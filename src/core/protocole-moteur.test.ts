@@ -96,7 +96,14 @@ const EVENEMENTS = {
   },
   demande: {
     genre: "demande", generation: 7, id: "noeud-2",
-    demande: { grapheACreer: { nodes: [{ ficheId: "echo", label: "Écho" }], edges: [{ source: 0, target: 0 }] }, paletteARelire: true },
+    demande: {
+      grapheACreer: {
+        nodes: [{ ficheId: "echo", label: "Écho", parametres: { Retard: 250 }, position: { x: 0, y: 120 }, nom: "Écho", nomEn: "Echo" }],
+        edges: [{ source: 0, target: 0, sortie: 0, entree: 0 }],
+        reprises: [{ entreeDuDemandeur: 0, target: 0, entree: 0 }], signature: "valse-1",
+      },
+      paletteARelire: true,
+    },
   },
   passeArretee: { genre: "passeArretee", generation: 7 },
   perimes: { genre: "perimes", generation: 7, numero: 12, ids: ["noeud-1", "meta-1"] },

@@ -53,6 +53,11 @@ const RECUPERES = new Map([
   ["morceaux", "le découpage posé sur la ligne de temps d'un montage, qu'aucune sauvegarde ne gardait"],
 ]);
 
+/** Ce que le projet écrit de plus qu'au 2026-11-11, chaque champ avec sa raison. */
+const AJOUTS_AU_PROJET = new Map([
+  ["engendrePar", "qui a demandé ce nœud et sous quelle signature : sans lui, un graphe engendré rouvert serait reposé au lancer suivant"],
+]);
+
 const tri = (s: Iterable<string>) => [...s].sort();
 
 describe("la table des genres de saisie", () => {
@@ -76,8 +81,12 @@ describe("la table des genres de saisie", () => {
       .toEqual(["audioChemin", "couleur", "morceaux"]);
   });
 
-  it("LE PROJET ÉCRIT LES VINGT CHAMPS QU'IL ÉCRIVAIT À LA MAIN, ni plus ni moins", () => {
-    expect(tri(CHAMPS_DU_PROJET), "la liste dérivée des tables doit être celle que le projet écrivait").toEqual(tri(AVANT.projet));
+  it("LE PROJET ÉCRIT LES VINGT CHAMPS QU'IL ÉCRIVAIT À LA MAIN, et ce qui s'y est ajouté depuis, nommé", () => {
+    expect(tri(CHAMPS_DU_PROJET), "la liste dérivée des tables doit être celle que le projet écrivait")
+      .toEqual(tri([...AVANT.projet, ...AJOUTS_AU_PROJET.keys()]));
+    for (const [champ, raison] of AJOUTS_AU_PROJET) {
+      expect(raison.length, `${champ} : écrire pourquoi le projet l'écrit`).toBeGreaterThan(20);
+    }
   });
 
   it("ET EXACTEMENT LES FICHIERS QUE L'OUVERTURE REFABRIQUE", () => {

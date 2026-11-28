@@ -17,6 +17,8 @@
 // range de lui-même, une interface sans signature ouverte ne s'y range pas.
 import type { Node } from "@xyflow/react";
 
+import type { EngendrePar } from "../core/types";
+
 /** Une zone choisie sur la forme d'onde d'un nœud, en secondes. */
 export interface Zone { debut: number; duree: number }
 
@@ -67,6 +69,8 @@ type StructureDuNoeud = {
   portsVisiblesSortie?: number;
   /** Le nom d'un port exposé, sur l'entrée ou la sortie d'une vue interne de méta-composant. */
   frontiereNom?: string;
+  /** Le nœud qui a demandé celui-ci et la signature de sa demande ; posé par la pose d'un graphe engendré. */
+  engendrePar?: EngendrePar;
 };
 
 /**

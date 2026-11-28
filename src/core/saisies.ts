@@ -165,6 +165,12 @@ export const CHAMPS_DE_STRUCTURE: Readonly<Record<string, ChampDeStructure>> = {
   // Le corps d'un nœud replié par le « − » de son en-tête. Le projet ne l'écrit pas, et un nœud
   // replié se rouvre déplié : c'est l'état relevé le 2026-11-11, non une décision.
   replie: { enregistre: false },
+  // Qui a demandé ce nœud, et sous quelle signature, posé par la pose d'un graphe engendré quand la
+  // demande est signée (`ui/hooks/usePoseGrapheEngendre.ts`). C'est par lui qu'un second lancer ne
+  // repose pas le même graphe ; enregistré, pour que cela tienne après la réouverture. Il ne suit pas
+  // une copie, comme tout champ de cette table : un nœud collé n'a pas été demandé, et s'il le
+  // portait, il empêcherait de reposer le graphe une fois l'original supprimé. Ajouté le 2026-11-28.
+  engendrePar: { enregistre: true },
 };
 
 /**
