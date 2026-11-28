@@ -63,6 +63,20 @@ export function lireActivite(texte: string): VoixActivite[] {
   return voix;
 }
 
+/**
+ * La voix de ce nom. Absente, une faute qui nomme les voix que la matrice porte : sans elles, « pas de
+ * voix « v1 » » ne disait pas quel nom écrire, et c'est par là que deux nœuds posés à leurs défauts et
+ * reliés échouaient sans le dire (relevé de Fabien, 2026-11-28).
+ */
+export function voixDeLaMatrice(matrice: readonly VoixActivite[], nom: string): VoixActivite {
+  const v = matrice.find((x) => x.nom === nom);
+  if (v) return v;
+  const noms = matrice.map((x) => x.nom).join(", ");
+  throw noms
+    ? new FauteActivite(`la matrice n'a pas de voix « ${nom} » ; elle a : ${noms}`, `the matrix has no voice « ${nom} »; it has: ${noms}`)
+    : new FauteActivite(`la matrice n'a pas de voix « ${nom} », ni aucune autre`, `the matrix has no voice « ${nom} », nor any other`);
+}
+
 /** Écrit la matrice : le nom aligné, un signe par section, les décalages quand ils ne sont pas nuls. */
 export function ecrireActivite(voix: readonly VoixActivite[]): string {
   const large = Math.max(0, ...voix.map((v) => v.nom.length));

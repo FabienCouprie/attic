@@ -135,6 +135,74 @@
     "entrée 0 « Harmonie » : contenu aucun → \"harmonie\""
    ],
    "raison": "Lot 4 du chantier SoundHelix : l'entrée déclare qu'elle attend une harmonie, pour que le banc lui donne une harmonie d'essai à sections. Le flux MIDI ne déclare aucune règle de contenu : aucun câble n'est refusé, ni au geste ni à la lecture, et un graphe enregistré s'ouvre comme avant. Le composant est né le même jour."
+  },
+  {
+   "composant": "arpege-duree-accord",
+   "version": 3,
+   "date": "2026-11-28",
+   "ruptures": [
+    "réglage « Voix » : défaut \"v1\" → \"arpege\""
+   ],
+   "raison": "Décision de Fabien du 2026-11-28, après son relevé sur un graphe de travail : la voix partait de « v1 » dans les deux langues, nom qu'aucune ligne de la matrice d'activité par défaut ne porte, si bien que le nœud et la matrice posés à leurs défauts et reliés échouaient toujours sur « la matrice n'a pas de voix « v1 » ». Le défaut est désormais le nom de la ligne d'arpège de la matrice par défaut, arpege, et arpeggio en anglais. Seul un graphe sans la clé change : l'application écrit chaque réglage déclaré à la création d'un nœud, si bien qu'il ne peut s'agir que d'un graphe écrit à la main, qui lisait « v1 » et lit désormais « arpege ». Un graphe enregistré garde sa valeur, « v1 » compris. Le seul graphe livré qui emploie ce composant, exemples/un-morceau-a-la-soundhelix.json, porte la clé ; aucun graphe de tests-e2e/ ni de presets/, relevé le 2026-11-28."
+  },
+  {
+   "composant": "batterie-motifs",
+   "version": 2,
+   "date": "2026-11-28",
+   "ruptures": [
+    "réglage « Lignes » : défaut \"36  v1  0,-,-,-,-,-,0,-,0,-,-,-,-,-,-,-\\n38  v1  -/4,0/4:900,-/4,0/4:900\\n42  v1  E(5,8,0:600,-)\\n46  v1  -/6,0/2:700\\n49  v1  -\" → \"36  batterie  0,-,-,-,-,-,0,-,0,-,-,-,-,-,-,-\\n38  batterie  -/4,0/4:900,-/4,0/4:900\\n42  batterie  E(5,8,0:600,-)\\n46  batterie  -/6,0/2:700\\n49  batterie  -\"",
+    "entrée 2 « Motif 1 » : contenu aucun → \"motif\"",
+    "entrée 3 « Motif 2 » : contenu aucun → \"motif\"",
+    "entrée 4 « Motif 3 » : contenu aucun → \"motif\"",
+    "entrée 5 « Motif 4 » : contenu aucun → \"motif\""
+   ],
+   "raison": "Décisions de Fabien du 2026-11-28. LES LIGNES, même défaut que l'arpège : les cinq lignes par défaut suivaient la voix « v1 », qu'aucune ligne de la matrice d'activité par défaut ne porte, et la batterie posée à ses défauts et reliée à la matrice échouait toujours. Elles suivent désormais la voix batterie, et drums en anglais ; les motifs et les hauteurs sont inchangés. Seul un graphe sans la clé change, qui ne peut être qu'écrit à la main ; un graphe enregistré garde ses lignes. LES QUATRE ENTRÉES « MOTIF » déclarent le contenu motif, comme l'entrée « Motif » des autres voix du chantier : sans lui, le banc leur donnait un texte ordinaire, que la batterie refusait comme motif. Un texte sans contenu déclaré y entre encore, et un contenu déclaré autre que le motif s'y refuse au geste seulement, jamais à la lecture (`plugins/sous-types-texte.test.ts`) : un graphe enregistré garde ses câbles. Le seul graphe livré qui emploie ce composant, exemples/un-morceau-a-la-soundhelix.json, porte la clé des lignes et câble « Motif par fragments », qui rend un motif, sur « Motif 1 » ; aucun graphe de tests-e2e/ ni de presets/, relevé le 2026-11-28."
+  },
+  {
+   "composant": "masque-activite",
+   "version": 3,
+   "date": "2026-11-28",
+   "ruptures": [
+    "réglage « Voix » : défaut \"v1\" → \"basse\""
+   ],
+   "raison": "Décision de Fabien du 2026-11-28, même défaut que l'arpège : la voix partait de « v1 », qu'aucune ligne de la matrice d'activité par défaut ne porte. Aucune ligne de la matrice ne revient en propre au masque, qui s'applique à tout fichier MIDI ; le défaut est la basse, basse et bass en anglais, la voix qui entre dans les trois premières sections et joue de la moitié aux neuf dixièmes du morceau, plutôt que le contrechant, qui peut ne jamais jouer et ferait rendre au masque un fichier vide. Seul un graphe sans la clé change, qui ne peut être qu'écrit à la main ; un graphe enregistré garde sa valeur. Aucun graphe de exemples/, de tests-e2e/ ni de presets/ n'emploie ce composant, relevé le 2026-11-28."
+  },
+  {
+   "composant": "melodie-harmonie",
+   "version": 2,
+   "date": "2026-11-28",
+   "ruptures": [
+    "réglage « Voix » : défaut \"v1\" → \"melodie\""
+   ],
+   "raison": "Décision de Fabien du 2026-11-28, même défaut que l'arpège : la voix partait de « v1 », qu'aucune ligne de la matrice d'activité par défaut ne porte. Le défaut est désormais le nom de la ligne de mélodie, melodie, et melody en anglais. Seul un graphe sans la clé change, qui ne peut être qu'écrit à la main ; un graphe enregistré garde sa valeur. Le seul graphe livré qui emploie ce composant, exemples/un-morceau-a-la-soundhelix.json, porte la clé ; aucun graphe de tests-e2e/ ni de presets/, relevé le 2026-11-28."
+  },
+  {
+   "composant": "motif-conditionnel",
+   "version": 2,
+   "date": "2026-11-28",
+   "ruptures": [
+    "réglage « Avant » : défaut \"-v1\" → \"-batterie\"",
+    "réglage « Après » : défaut \"+v1\" → \"+batterie\""
+   ],
+   "raison": "Décision de Fabien du 2026-11-28, même défaut que l'arpège, sous une autre forme : les conditions par défaut nommaient la voix « v1 », qu'aucune ligne de la matrice d'activité par défaut ne porte, et la recherche comptait une voix absente comme muette, si bien que « +v1 » ne tenait jamais et que le motif ne s'écrivait nulle part, sans faute. Elles nomment désormais la voix batterie, et drums en anglais, et écrivent le motif juste avant chaque entrée de la batterie ; une voix que la matrice ne porte pas est désormais une faute, qui nomme les voix de la matrice. Seul un graphe sans les clés change, qui ne peut être qu'écrit à la main ; un graphe enregistré garde ses conditions, et une condition qui nomme une voix absente y lève désormais au lieu d'être tenue pour muette. Le seul graphe livré qui emploie ce composant, exemples/un-morceau-a-la-soundhelix.json, porte les clés et ne nomme que la batterie ; aucun graphe de tests-e2e/ ni de presets/, relevé le 2026-11-28."
+  },
+  {
+   "composant": "nappe-accords",
+   "version": 3,
+   "date": "2026-11-28",
+   "ruptures": [
+    "réglage « Voix » : défaut \"v1\" → \"nappe\""
+   ],
+   "raison": "Décision de Fabien du 2026-11-28, même défaut que l'arpège : la voix partait de « v1 », qu'aucune ligne de la matrice d'activité par défaut ne porte. Le défaut est désormais le nom de la ligne de nappe, nappe, et pad en anglais. Seul un graphe sans la clé change, qui ne peut être qu'écrit à la main ; un graphe enregistré garde sa valeur. Le seul graphe livré qui emploie ce composant, exemples/un-morceau-a-la-soundhelix.json, porte la clé ; aucun graphe de tests-e2e/ ni de presets/, relevé le 2026-11-28."
+  },
+  {
+   "composant": "voix-sur-accord",
+   "version": 3,
+   "date": "2026-11-28",
+   "ruptures": [
+    "réglage « Voix » : défaut \"v1\" → \"accomp\""
+   ],
+   "raison": "Décision de Fabien du 2026-11-28, même défaut que l'arpège : la voix partait de « v1 », qu'aucune ligne de la matrice d'activité par défaut ne porte. Le défaut est désormais le nom de la ligne d'accompagnement, accomp, et comp en anglais : le motif par défaut du nœud est un motif d'accompagnement. Seul un graphe sans la clé change, qui ne peut être qu'écrit à la main ; un graphe enregistré garde sa valeur. Le seul graphe livré qui emploie ce composant, exemples/un-morceau-a-la-soundhelix.json, porte la clé sur ses trois nœuds ; aucun graphe de tests-e2e/ ni de presets/, relevé le 2026-11-28."
   }
  ]
 }

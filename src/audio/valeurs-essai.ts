@@ -121,8 +121,32 @@ export function modeleDEssai(): ModeleHarmonique {
  * la première frontière de section, pour qu'une coupe à la section ait un accord à couper.
  */
 export function harmonieDEssai(): File {
-  const h = calculerHarmonie({ motif: "Am/3,F/2,+F/2,C/2,G/3,+Dm/2,E/2", ticsParTemps: 4, tics: 20 * 16, registre: 3, rapprocher: true });
-  return new File([harmonieEnMidi(h, { tempo: 120, tempsParMesure: 4, ticsParTemps: 4 })], "harmonie.mid", { type: "audio/midi" });
+  return new File([harmonieEnMidi(harmonieCalculeeDEssai(), { tempo: 120, tempsParMesure: 4, ticsParTemps: 4 })], "harmonie.mid", { type: "audio/midi" });
+}
+
+function harmonieCalculeeDEssai() {
+  return calculerHarmonie({ motif: "Am/3,F/2,+F/2,C/2,G/3,+Dm/2,E/2", ticsParTemps: 4, tics: 20 * 16, registre: 3, rapprocher: true });
+}
+
+/**
+ * Les voix que la matrice d'activité porte par défaut, en français puis en anglais : chaque nœud de
+ * voix part du nom de l'une d'elles. Recopiées ici parce que le domaine ne lit pas les fiches ;
+ * `plugins/voix-de-la-matrice.test.ts` refuse qu'elles s'écartent des voix par défaut de la matrice.
+ */
+export const VOIX_DE_LA_MATRICE_PAR_DEFAUT = [
+  "nappe", "basse", "arpege", "accomp", "batterie", "melodie", "contre",
+  "pad", "bass", "arpeggio", "comp", "drums", "melody", "counter",
+];
+
+/**
+ * Une matrice d'activité d'essai : chaque voix par défaut, dans les deux langues, joue à chaque section
+ * de l'harmonie d'essai. UNE COLONNE PAR SECTION, et c'est la réparation du 2026-11-28 : la matrice
+ * d'essai n'en portait qu'une quand l'harmonie d'essai en compte quinze, et chaque nœud de voix nourri
+ * des deux refusait au banc, « la voix « v1 » a 1 sections, l'harmonie 15 ». On mesurait un refus.
+ */
+function activiteDEssai(): string {
+  const signes = "x".repeat(harmonieCalculeeDEssai().sections.length);
+  return ["# chaque voix par défaut, à chaque section", ...VOIX_DE_LA_MATRICE_PAR_DEFAUT.map((v) => `${v}  ${signes}`)].join("\n");
 }
 
 /** Le même matériau, écrit en fichier MIDI : c'est ce qu'attend un port « midi ». */
@@ -149,9 +173,8 @@ export function texteDEssai(sousType?: string): string {
     case "paroles": return "une phrase chantee sur quatre temps\net une seconde pour la suite";
     case "plan": return "intro 4 mesures\ncouplet 8 mesures\nrefrain 8 mesures";
     case "prompt": return "un motif simple, tempo moyen, sans voix";
-    // UNE SEULE SECTION, celle d'une harmonie sans marqueur, comme le MIDI d'essai ; et la voix sous
-    // le nom que les nœuds lisent par défaut, le même dans les deux langues.
-    case "activite": return "# une voix\n" + "v1  x";
+    // AUTANT DE SECTIONS QUE L'HARMONIE D'ESSAI, et chaque voix sous un nom qu'un nœud lit par défaut.
+    case "activite": return activiteDEssai();
     // Sans joker : sous « Libres », une note de passage est refusée, et l'on mesurerait le refus.
     case "motif": return "0/2,1,2,-/2,(0,1)*2,2/2";
     default: return "un texte d'essai, court et sans accent particulier";

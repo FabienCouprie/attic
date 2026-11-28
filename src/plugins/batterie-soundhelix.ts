@@ -15,7 +15,7 @@ import { avecDoc } from "./notices";
 import { langueCourante } from "../i18n";
 import { hasardDuNoeud } from "../core";
 import { FauteMotif, lireMotif } from "../audio/soundhelix-motifs";
-import { FauteActivite, lireActivite, segmentsDeVoix } from "../audio/soundhelix-activite";
+import { FauteActivite, lireActivite, segmentsDeVoix, voixDeLaMatrice } from "../audio/soundhelix-activite";
 import { VELOCITE_MAX, lireHarmonie } from "../audio/soundhelix-midi";
 import { appliquerConditionnel, lireConditions, rendreBatterie, type LigneBatterie } from "../audio/soundhelix-batterie";
 import { batterieEnMidi, grooverMidi, lireGroove, notesDuFichierBatterie } from "../audio/soundhelix-batterie-midi";
@@ -23,14 +23,21 @@ import { batterieEnMidi, grooverMidi, lireGroove, notesDuFichierBatterie } from 
 const TICS_PAR_TEMPS = ["2", "3", "4", "6", "8", "12"];
 const ENTREE_HARMONIE = { nom: "Harmonie", nomEn: "Harmony", type: "midi", sousType: "harmonie" } as const;
 
-/** Cinq lignes écrites pour Attic : grosse caisse, caisse claire, deux charlestons, une cymbale muette. */
-export const LIGNES_PAR_DEFAUT = [
-  "36  v1  0,-,-,-,-,-,0,-,0,-,-,-,-,-,-,-",
-  "38  v1  -/4,0/4:900,-/4,0/4:900",
-  "42  v1  E(5,8,0:600,-)",
-  "46  v1  -/6,0/2:700",
-  "49  v1  -",
-].join("\n");
+/** Cinq motifs écrits pour Attic : grosse caisse, caisse claire, deux charlestons, une cymbale muette. */
+const MOTIFS_PAR_DEFAUT = [
+  ["36", "0,-,-,-,-,-,0,-,0,-,-,-,-,-,-,-"],
+  ["38", "-/4,0/4:900,-/4,0/4:900"],
+  ["42", "E(5,8,0:600,-)"],
+  ["46", "-/6,0/2:700"],
+  ["49", "-"],
+];
+
+// LES LIGNES PARTENT DE LA VOIX QUE LA MATRICE PAR DÉFAUT NOMME BATTERIE, dans chaque langue, comme
+// « Avant » et « Après » du motif conditionnel. Elles partaient de `v1`, qu'aucune ligne de la matrice
+// ne porte : posée à ses défauts et reliée, la batterie échouait toujours (relevé de Fabien, 2026-11-28).
+const lignesSous = (voix: string) => MOTIFS_PAR_DEFAUT.map(([hauteur, motif]) => `${hauteur}  ${voix}  ${motif}`).join("\n");
+export const LIGNES_PAR_DEFAUT = lignesSous("batterie");
+export const LIGNES_PAR_DEFAUT_EN = lignesSous("drums");
 
 const enFaute = (e: unknown, en: boolean) => {
   if (e instanceof FauteMotif || e instanceof FauteActivite) return { valeurs: [null], erreur: true, message: en ? e.en : e.message };
@@ -46,11 +53,11 @@ const MOTIF_EN = "A pattern entry is written offset, /length in ticks, :velocity
 const MATRICE = "une ligne par voix, son nom, puis un signe par section d'accords, x quand la voix joue, . quand elle se tait";
 const MATRICE_EN = "one line per voice, its name, then one sign per chord section, x when the voice plays, . when it is silent";
 
-const NOTICE_BATTERIE = `Pose une ligne de batterie par percussion sur la grille de l'harmonie reçue, chacune gouvernée par sa voix de la matrice d'activité. ${MODELE}\n\n« Lignes » donne une ligne par percussion : sa hauteur MIDI, le nom de sa voix, puis son motif, séparés par des espaces, 36 v1 0,-,-,-,0,-,-,- par exemple. Le motif se pose depuis le début du morceau, en boucle ; un décalage s'ajoute à la hauteur, 0 la joue telle quelle. ${MOTIF} Les entrées « Motif 1 » à « Motif 4 », branchées, remplacent le motif des quatre premières lignes. « Tics par temps » est la résolution dans laquelle les motifs sont écrits, ramenée à la grille de l'harmonie.\n\nL'entrée « Activité » porte une matrice d'activité, ${MATRICE}. Une note ne part qu'à un tic où la voix de sa ligne joue. Sans matrice branchée, chaque ligne joue tout le morceau.\n\n« Vélocité » met à l'échelle la vélocité de chaque note.\n\nLa sortie « MIDI » porte les notes sur le canal 10, à la grille et au tempo de l'harmonie.\n\nLe message donne le nombre de notes et de lignes.`;
-const NOTICE_BATTERIE_EN = `Lays one drum line per percussion on the grid of the received harmony, each governed by its voice of the activity matrix. ${MODELE_EN}\n\n« Lines » gives one line per percussion: its MIDI pitch, the name of its voice, then its pattern, separated by spaces, 36 v1 0,-,-,-,0,-,-,- for instance. The pattern is laid from the start of the piece, in a loop; an offset is added to the pitch, 0 plays it as it is. ${MOTIF_EN} The « Pattern 1 » to « Pattern 4 » inputs, when connected, replace the pattern of the first four lines. « Ticks per beat » is the resolution the patterns are written in, brought to the grid of the harmony.\n\nThe « Activity » input carries an activity matrix, ${MATRICE_EN}. A note only starts on a tick where the voice of its line plays. Without a matrix connected, each line plays the whole piece.\n\n« Velocity » scales the velocity of each note.\n\nThe « MIDI » output carries the notes on channel 10, at the grid and tempo of the harmony.\n\nThe message gives the number of notes and lines.`;
+const NOTICE_BATTERIE = `Pose une ligne de batterie par percussion sur la grille de l'harmonie reçue, chacune gouvernée par sa voix de la matrice d'activité. ${MODELE}\n\n« Lignes » donne une ligne par percussion : sa hauteur MIDI, le nom de sa voix, puis son motif, séparés par des espaces, 36 batterie 0,-,-,-,0,-,-,- par exemple. Le motif se pose depuis le début du morceau, en boucle ; un décalage s'ajoute à la hauteur, 0 la joue telle quelle. ${MOTIF} Les entrées « Motif 1 » à « Motif 4 », branchées, remplacent le motif des quatre premières lignes. « Tics par temps » est la résolution dans laquelle les motifs sont écrits, ramenée à la grille de l'harmonie.\n\nL'entrée « Activité » porte une matrice d'activité, ${MATRICE}. Une note ne part qu'à un tic où la voix de sa ligne joue ; une voix que la matrice ne porte pas est une faute, et le message nomme celles qu'elle porte. Sans matrice branchée, chaque ligne joue tout le morceau.\n\n« Vélocité » met à l'échelle la vélocité de chaque note.\n\nLa sortie « MIDI » porte les notes sur le canal 10, à la grille et au tempo de l'harmonie.\n\nLe message donne le nombre de notes et de lignes.`;
+const NOTICE_BATTERIE_EN = `Lays one drum line per percussion on the grid of the received harmony, each governed by its voice of the activity matrix. ${MODELE_EN}\n\n« Lines » gives one line per percussion: its MIDI pitch, the name of its voice, then its pattern, separated by spaces, 36 drums 0,-,-,-,0,-,-,- for instance. The pattern is laid from the start of the piece, in a loop; an offset is added to the pitch, 0 plays it as it is. ${MOTIF_EN} The « Pattern 1 » to « Pattern 4 » inputs, when connected, replace the pattern of the first four lines. « Ticks per beat » is the resolution the patterns are written in, brought to the grid of the harmony.\n\nThe « Activity » input carries an activity matrix, ${MATRICE_EN}. A note only starts on a tick where the voice of its line plays; a voice the matrix does not carry is an error, and the message names the ones it carries. Without a matrix connected, each line plays the whole piece.\n\n« Velocity » scales the velocity of each note.\n\nThe « MIDI » output carries the notes on channel 10, at the grid and tempo of the harmony.\n\nThe message gives the number of notes and lines.`;
 
-const NOTICE_CONDITIONNEL = `Écrit un motif dans une batterie juste avant les frontières de section où la matrice d'activité tient ses conditions : le roulement avant l'entrée de la grosse caisse, la cymbale sur le premier temps. ${MODELE}\n\nLe motif s'écrit dans les tics qui précèdent la frontière, autant que sa longueur. « Avant » se juge sur chaque section que ces tics couvrent, « Après » sur la section qui commence : des voix séparées par des virgules, +voix quand elle doit jouer, -voix quand elle doit se taire ; une condition vide est toujours tenue. L'activité des percussions visées n'est pas consultée. « Probabilité » donne la chance d'écrire le motif à chaque frontière tenue ; « Graine » fixe ce tirage, 0 en tirant une à chaque exécution.\n\n« Motif » donne le motif ; l'entrée « Motif », branchée, le remplace. ${MOTIF} « Percussions visées » donne des hauteurs MIDI séparées par des virgules : les notes du motif se posent sur la première, un décalage s'y ajoutant. Sous « Mode » à « Remplacer », les notes des percussions visées qui partent dans ces tics sont retirées, et celles qui y entrent raccourcies ; à « Ajouter », elles restent. « Tics par temps » est la résolution dans laquelle le motif est écrit.\n\nL'entrée « MIDI » porte la batterie, dont chaque note est lue comme une percussion ; l'entrée « Harmonie » donne les sections et la grille, l'entrée « Activité » la matrice, ${MATRICE}.\n\nLa sortie « MIDI » porte la batterie sur le canal 10, à la grille et au tempo de l'harmonie.\n\nLe message donne le nombre de frontières où le motif s'est écrit, le nombre de notes et la graine.`;
-const NOTICE_CONDITIONNEL_EN = `Writes a pattern into a drum part just before the section boundaries where the activity matrix holds its conditions: the roll before the bass drum comes in, the cymbal on the first beat. ${MODELE_EN}\n\nThe pattern is written in the ticks before the boundary, as many as its length. « Before » is judged on each section these ticks cover, « After » on the section that starts: voices separated by commas, +voice when it must play, -voice when it must be silent; an empty condition always holds. The activity of the targeted percussions is not consulted. « Probability » gives the chance of writing the pattern at each boundary that holds; « Seed » fixes this draw, 0 drawing one at every run.\n\n« Pattern » gives the pattern; the « Pattern » input, when connected, replaces it. ${MOTIF_EN} « Targeted percussions » gives MIDI pitches separated by commas: the notes of the pattern are laid on the first one, an offset being added to it. With « Mode » on « Replace », the notes of the targeted percussions that start in these ticks are removed, and those that enter them are shortened; on « Add », they stay. « Ticks per beat » is the resolution the pattern is written in.\n\nThe « MIDI » input carries the drum part, each note of which is read as a percussion; the « Harmony » input gives the sections and the grid, the « Activity » input the matrix, ${MATRICE_EN}.\n\nThe « MIDI » output carries the drum part on channel 10, at the grid and tempo of the harmony.\n\nThe message gives the number of boundaries where the pattern was written, the number of notes and the seed.`;
+const NOTICE_CONDITIONNEL = `Écrit un motif dans une batterie juste avant les frontières de section où la matrice d'activité tient ses conditions : le roulement avant l'entrée de la grosse caisse, la cymbale sur le premier temps. ${MODELE}\n\nLe motif s'écrit dans les tics qui précèdent la frontière, autant que sa longueur. « Avant » se juge sur chaque section que ces tics couvrent, « Après » sur la section qui commence : des voix séparées par des virgules, +voix quand elle doit jouer, -voix quand elle doit se taire ; une condition vide est toujours tenue. Une voix que la matrice ne porte pas est une faute, et le message nomme celles qu'elle porte. Par défaut, « Avant » à -batterie et « Après » à +batterie écrivent le motif juste avant chaque entrée de la voix batterie. L'activité des percussions visées n'est pas consultée. « Probabilité » donne la chance d'écrire le motif à chaque frontière tenue ; « Graine » fixe ce tirage, 0 en tirant une à chaque exécution.\n\n« Motif » donne le motif ; l'entrée « Motif », branchée, le remplace. ${MOTIF} « Percussions visées » donne des hauteurs MIDI séparées par des virgules : les notes du motif se posent sur la première, un décalage s'y ajoutant. Sous « Mode » à « Remplacer », les notes des percussions visées qui partent dans ces tics sont retirées, et celles qui y entrent raccourcies ; à « Ajouter », elles restent. « Tics par temps » est la résolution dans laquelle le motif est écrit.\n\nL'entrée « MIDI » porte la batterie, dont chaque note est lue comme une percussion ; l'entrée « Harmonie » donne les sections et la grille, l'entrée « Activité » la matrice, ${MATRICE}.\n\nLa sortie « MIDI » porte la batterie sur le canal 10, à la grille et au tempo de l'harmonie.\n\nLe message donne le nombre de frontières où le motif s'est écrit, le nombre de notes et la graine.`;
+const NOTICE_CONDITIONNEL_EN = `Writes a pattern into a drum part just before the section boundaries where the activity matrix holds its conditions: the roll before the bass drum comes in, the cymbal on the first beat. ${MODELE_EN}\n\nThe pattern is written in the ticks before the boundary, as many as its length. « Before » is judged on each section these ticks cover, « After » on the section that starts: voices separated by commas, +voice when it must play, -voice when it must be silent; an empty condition always holds. A voice the matrix does not carry is an error, and the message names the ones it carries. By default, « Before » at -drums and « After » at +drums write the pattern just before each entry of the drums voice. The activity of the targeted percussions is not consulted. « Probability » gives the chance of writing the pattern at each boundary that holds; « Seed » fixes this draw, 0 drawing one at every run.\n\n« Pattern » gives the pattern; the « Pattern » input, when connected, replaces it. ${MOTIF_EN} « Targeted percussions » gives MIDI pitches separated by commas: the notes of the pattern are laid on the first one, an offset being added to it. With « Mode » on « Replace », the notes of the targeted percussions that start in these ticks are removed, and those that enter them are shortened; on « Add », they stay. « Ticks per beat » is the resolution the pattern is written in.\n\nThe « MIDI » input carries the drum part, each note of which is read as a percussion; the « Harmony » input gives the sections and the grid, the « Activity » input the matrix, ${MATRICE_EN}.\n\nThe « MIDI » output carries the drum part on channel 10, at the grid and tempo of the harmony.\n\nThe message gives the number of boundaries where the pattern was written, the number of notes and the seed.`;
 
 const NOTICE_GROOVE = `Déplace chaque événement d'un fichier MIDI selon un groove : la durée relative de chaque pas de la grille, en boucle. ${MODELE}\n\n« Groove » donne les durées relatives, séparées par des virgules : à 110,90, un pas sur deux s'allonge d'un dixième et l'autre se raccourcit d'autant, le balancement d'un swing léger. Les durées se ramènent à leur moyenne, si bien qu'un tour du groove garde sa longueur, et la mesure aussi. « Tics par temps » donne la grille des pas, en pas par temps : à 4, chaque double croche est un pas. Un événement entre deux pas prend sa part du pas où il tombe.\n\nLa sortie « MIDI » porte le fichier reçu sur l'entrée « MIDI », ses pistes, ses canaux, ses programmes et ses tempos gardés ; seuls les instants de ses événements changent. Un fichier de moins de 480 tics par noire y passe, ses tics multipliés, pour que le déplacement d'une fraction de pas ne se perde pas à l'arrondi.\n\nLe message donne le nombre de notes déplacées et le groove.`;
 const NOTICE_GROOVE_EN = `Moves each event of a MIDI file according to a groove: the relative length of each step of the grid, in a loop. ${MODELE_EN}\n\n« Groove » gives the relative lengths, separated by commas: at 110,90, one step in two is lengthened by a tenth and the other shortened as much, the sway of a light swing. The lengths are brought to their mean, so one turn of the groove keeps its length, and so does the bar. « Ticks per beat » gives the grid of the steps, in steps per beat: at 4, each sixteenth note is a step. An event between two steps takes its share of the step it falls in.\n\nThe « MIDI » output carries the file received on the « MIDI » input, its tracks, channels, programs and tempos kept; only the instants of its events change. A file of fewer than 480 ticks per quarter note is brought to it, its ticks multiplied, so that a shift of a fraction of a step is not lost to rounding.\n\nThe message gives the number of moved notes and the groove.`;
@@ -68,13 +75,16 @@ export const fiches: FicheAudio[] = ([
     entrees: [
       ENTREE_HARMONIE,
       { nom: "Activité", nomEn: "Activity", type: "texte", sousType: "activite", requis: false },
-      ...[1, 2, 3, 4].map((k) => ({ nom: `Motif ${k}`, nomEn: `Pattern ${k}`, type: "texte" as const, requis: false })),
+      // LE CONTENU `motif` EST DÉCLARÉ, comme sur l'entrée « Motif » des autres voix : sans lui, le banc
+      // donnait à ces quatre entrées un texte ordinaire, que la batterie refusait comme motif, et il
+      // mesurait un refus (relevé le 2026-11-28, corrigé à la demande de Fabien).
+      ...[1, 2, 3, 4].map((k) => ({ nom: `Motif ${k}`, nomEn: `Pattern ${k}`, type: "texte" as const, sousType: "motif", requis: false })),
     ],
     sorties: [{ nom: "MIDI", type: "midi" }],
     parametres: [
-      { nom: "Lignes", nomEn: "Lines", type: "texte", defaut: LIGNES_PAR_DEFAUT, defautEn: LIGNES_PAR_DEFAUT,
-        doc: "Une ligne par percussion : sa hauteur MIDI, le nom de sa voix et son motif, séparés par des espaces.",
-        docEn: "One line per percussion: its MIDI pitch, the name of its voice and its pattern, separated by spaces." },
+      { nom: "Lignes", nomEn: "Lines", type: "texte", defaut: LIGNES_PAR_DEFAUT, defautEn: LIGNES_PAR_DEFAUT_EN,
+        doc: "Une ligne par percussion : sa hauteur MIDI, le nom de sa voix et son motif, séparés par des espaces. Les lignes par défaut suivent la voix batterie, le nom que la matrice d'activité donne à la batterie.",
+        docEn: "One line per percussion: its MIDI pitch, the name of its voice and its pattern, separated by spaces. The default lines follow the voice drums, the name the activity matrix gives the drums." },
       TPB("La résolution dans laquelle les motifs sont écrits, en tics par temps, ramenée à la grille de l'harmonie.",
         "The resolution the patterns are written in, in ticks per beat, brought to the grid of the harmony."),
       { nom: "Vélocité", nomEn: "Velocity", plage: [1, 100], pas: 1, defaut: 100, unite: "%",
@@ -95,11 +105,7 @@ export const fiches: FicheAudio[] = ([
           if (!m) throw new FauteMotif(`ligne de batterie illisible : « ${texte} »`, `unreadable drum line: « ${texte} »`);
           const branche = k < 4 ? ctx.entree(2 + k) : null;
           let segments: number[] | null = null;
-          if (matrice) {
-            const v = matrice.find((x) => x.nom === m[2]);
-            if (!v) throw new FauteActivite(`la matrice n'a pas de voix « ${m[2]} »`, `the matrix has no voice « ${m[2]} »`);
-            segments = segmentsDeVoix(v, h.sections, h.tics);
-          }
+          if (matrice) segments = segmentsDeVoix(voixDeLaMatrice(matrice, m[2]), h.sections, h.tics);
           return { hauteur: Number(m[1]), motif: lireMotif(typeof branche === "string" ? branche : m[3], options), segments };
         });
         const echelle = Math.round(ctx.paramNombre("Vélocité", 100) * 10) / VELOCITE_MAX;
@@ -132,12 +138,12 @@ export const fiches: FicheAudio[] = ([
       { nom: "Percussions visées", nomEn: "Targeted percussions", type: "texte", defaut: "38", defautEn: "38",
         doc: "Des hauteurs MIDI séparées par des virgules : le motif se pose sur la première, et « Remplacer » les vide toutes.",
         docEn: "MIDI pitches separated by commas: the pattern is laid on the first one, and « Replace » empties them all." },
-      { nom: "Avant", nomEn: "Before", type: "texte", defaut: "-v1", defautEn: "-v1",
-        doc: "Les conditions des sections que le motif couvre, +voix ou -voix séparés par des virgules ; vide, toujours tenue.",
-        docEn: "The conditions of the sections the pattern covers, +voice or -voice separated by commas; empty, always held." },
-      { nom: "Après", nomEn: "After", type: "texte", defaut: "+v1", defautEn: "+v1",
-        doc: "Les conditions de la section qui commence, +voix ou -voix séparés par des virgules ; vide, toujours tenue.",
-        docEn: "The conditions of the section that starts, +voice or -voice separated by commas; empty, always held." },
+      { nom: "Avant", nomEn: "Before", type: "texte", defaut: "-batterie", defautEn: "-drums",
+        doc: "Les conditions des sections que le motif couvre, +voix ou -voix séparés par des virgules ; vide, toujours tenue. Par défaut -batterie : la voix de batterie se tait.",
+        docEn: "The conditions of the sections the pattern covers, +voice or -voice separated by commas; empty, always held. By default -drums: the drums voice is silent." },
+      { nom: "Après", nomEn: "After", type: "texte", defaut: "+batterie", defautEn: "+drums",
+        doc: "Les conditions de la section qui commence, +voix ou -voix séparés par des virgules ; vide, toujours tenue. Par défaut +batterie : la voix de batterie joue.",
+        docEn: "The conditions of the section that starts, +voice or -voice separated by commas; empty, always held. By default +drums: the drums voice plays." },
       { nom: "Mode", nomEn: "Mode", type: "choix", options: ["Remplacer", "Ajouter"], optionsEn: ["Replace", "Add"],
         optionIds: ["remplacer", "ajouter"], defaut: "Remplacer", defautEn: "Replace",
         doc: "Remplacer : les notes des percussions visées dans ces tics sont retirées. Ajouter : elles restent, et le motif s'y ajoute.",
@@ -171,9 +177,14 @@ export const fiches: FicheAudio[] = ([
         if (cibles.length === 0 || cibles.some((c) => !Number.isInteger(c) || c < 0 || c > 127)) {
           return { valeurs: [null], erreur: true, message: en ? "unreadable targeted percussions" : "percussions visées illisibles" };
         }
+        const avant = lireConditions(ctx.paramTexte("Avant", "-batterie"));
+        const apres = lireConditions(ctx.paramTexte("Après", "+batterie"));
+        // UNE VOIX QUE LA MATRICE N'A PAS EST UNE FAUTE, décision de Fabien du 2026-11-28. La recherche la
+        // comptait muette : « +v1 » ne tenait jamais, et le motif ne s'écrivait nulle part, sans rien dire.
+        for (const c of [...avant, ...apres]) voixDeLaMatrice(matrice, c.voix);
         const r = appliquerConditionnel({
           notes: notesDuFichierBatterie(new Uint8Array(await fichier.arrayBuffer()), h.ticsParTemps), sections: h.sections, tics: h.tics,
-          matrice, motif, cibles, avant: lireConditions(ctx.paramTexte("Avant", "-v1")), apres: lireConditions(ctx.paramTexte("Après", "+v1")),
+          matrice, motif, cibles, avant, apres,
           remplacer: ctx.paramTexte("Mode", "remplacer") !== "ajouter", probabilite: ctx.paramNombre("Probabilité", 100), aleatoire,
         });
         const message = en
