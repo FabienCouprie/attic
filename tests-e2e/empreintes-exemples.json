@@ -1309,6 +1309,37 @@
         }
       },
       "erreurs": []
+    },
+    "une-valse-a-la-soundhelix.json": {
+      "lecteurs": {
+        "euclide": {
+          "rms": 0.020543381843119376,
+          "crete": 0.543675422668457,
+          "trames": 3396583,
+          "canaux": 2,
+          "taux": 44100,
+          "centroide": 12026.801018130674,
+          "blocs": [
+            "fmt",
+            "fact",
+            "data"
+          ]
+        },
+        "ecoute": {
+          "rms": 0.0817771258545338,
+          "crete": 0.8352922797203064,
+          "trames": 3400113,
+          "canaux": 2,
+          "taux": 44100,
+          "centroide": 1466.1928593858818,
+          "blocs": [
+            "fmt",
+            "fact",
+            "data"
+          ]
+        }
+      },
+      "erreurs": []
     }
   }
 }
