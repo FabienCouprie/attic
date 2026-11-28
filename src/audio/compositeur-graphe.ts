@@ -41,10 +41,14 @@ export interface NoeudBati {
 
 export interface AreteBatie { de: string; sortie: number; vers: string; entree: number }
 
+/** Un réglage que le constructeur a posé de lui-même, ou retouché après la grille. */
+export interface Deduit { cle: string; reglage: string; valeur: number | string }
+
 export interface GrapheBati {
   noeuds: NoeudBati[];
   aretes: AreteBatie[];
   ecarts: Ecart[];
+  deduits: Deduit[];
   voix: { role: string; sorte: string }[];
   transposition: number;
 }
@@ -171,6 +175,8 @@ export function batirGraphe(lecture: Lecture, cat: Catalogue, phrase = ""): Grap
     }
     ecrits.set(n.cle, faits);
   }
+  // CE QUE LA GRILLE A ÉCRIT, gardé pour dire ensuite ce qui s'est déduit ou a été retouché.
+  const ecritsTels = new Map(noeuds.map((nd) => [nd.cle, { ...nd.parametres }]));
   // UNE SOUS-CIBLE QUE LA SORTE DE SA VOIX N'A PAS se dit ; un rôle absent du morceau se tait, puisque
   // la grille par défaut règle aussi les rôles que la phrase ne retient pas.
   for (const [cle] of cibles) {
@@ -283,6 +289,9 @@ export function batirGraphe(lecture: Lecture, cat: Catalogue, phrase = ""): Grap
     nom: `COMPOSÉ À LA SOUNDHELIX\n\n« ${phrase} »\n\nVoix : ${voix.map((v) => v.role).join(", ")}.`,
     nomEn: `COMPOSED IN THE SOUNDHELIX WAY\n\n« ${phrase} »\n\nVoices: ${voix.map((v) => v.role).join(", ")}.`,
   };
+  const deduits = noeuds.flatMap((nd) => Object.entries(nd.parametres)
+    .filter(([nom, v]) => ecritsTels.get(nd.cle)?.[nom] !== v)
+    .map(([reglage, valeur]) => ({ cle: nd.cle, reglage, valeur })));
   const tous = disposer([note, ...noeuds], voix.map((v) => v.role));
-  return { noeuds: tous, aretes, ecarts, voix, transposition };
+  return { noeuds: tous, aretes, ecarts, deduits, voix, transposition };
 }

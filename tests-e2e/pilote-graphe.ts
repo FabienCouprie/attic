@@ -230,21 +230,30 @@ export async function semer(
  * posent après le statut.
  */
 export async function relancerEtAttendre(page: Page, o: OptionsPilote = {}): Promise<void> {
-  await page.locator('button[title*="Lancer"]').first().click({ timeout: 15000 });
+  // LES NŒUDS POSÉS PENDANT LE RUN N'Y ONT PAS PRIS PART. Un composant peut demander au moteur de
+  // poser un graphe (« Composer à la SoundHelix », « Prompt → graphe ») : ses nœuds arrivent au bilan
+  // du run et restent « en attente » jusqu'au lancer suivant. Seuls comptent donc les nœuds présents
+  // avant le clic. Relevé le 2026-11-28 sur « Composer une valse » : dix-sept nœuds posés en attente,
+  // et un pilote qui attendait jusqu'à son délai un run déjà fini.
+  const presents = await page.evaluate(() => [...document.querySelectorAll("[data-id]")].map((n) => n.getAttribute("data-id") ?? ""));
+  // LE BOUTON SE TROUVE PAR SA CLASSE, et non par son infobulle, qui se traduit : l'interface anglaise
+  // dit « Run the graph », et un pilote qui cherchait « Lancer » n'y trouvait rien.
+  await page.locator("button.attic-btn-lancer").first().click({ timeout: 15000 });
   await passesPubliees(page);
 
-  await page.waitForFunction((admis) => {
+  await page.waitForFunction(([admis, avant]) => {
     const puces = document.querySelectorAll(".attic-node-statut-puce");
     if (puces.length === 0) return false;
     const enAttente = [...document.querySelectorAll(".attic-node-statut-puce.attente")]
-      .filter((p) => !admis.includes(p.closest("[data-id]")?.getAttribute("data-id") ?? ""));
+      .map((p) => p.closest("[data-id]")?.getAttribute("data-id") ?? "")
+      .filter((id) => avant.includes(id) && !admis.includes(id));
     // La quatrième correction de l'en-tête : le run entier, et non la passe, tient le bouton.
     const runEnCours = document.querySelector(".attic-btn-lancer.attic-btn-arreter") !== null;
     // La sixième : le ménage d'après passe a fini d'écrire.
     const passes = (window as unknown as { __attic_runs_simultanes__?: number }).__attic_runs_simultanes__;
     return passes === 0 && !runEnCours && document.querySelectorAll(".attic-node-statut-puce.en-cours").length === 0
       && enAttente.length === 0;
-  }, [...(o.attentesAdmises ?? [])], { timeout: o.delaiRunMs ?? DELAI_RUN_MS });
+  }, [[...(o.attentesAdmises ?? [])], presents] as const, { timeout: o.delaiRunMs ?? DELAI_RUN_MS });
 
   await apercusPoses(page);
 }

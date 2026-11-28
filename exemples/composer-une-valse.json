@@ -1,0 +1,14 @@
+{
+  "nodes": [
+    {"id":"note","type":"atelier","position":{"x":40,"y":40},"width":760,"height":330,"data":{"ficheId":"comment","parametres":{},"nom":"COMPOSER UNE VALSE\n\nUne phrase devient un graphe SoundHelix entier. « Composer à la SoundHelix » lit la phrase de l'« Entrée texte » par sa grille de vocabulaire, et demande au canevas l'harmonie, la matrice d'activité, les sept voix, le mélangeur, le groove et le point d'écoute qu'elle décrit, câblés et réglés.\n\nAu premier lancer, le graphe se pose à droite du compositeur, et la « Sortie texte » montre la Lecture : chaque mot lu, avec les réglages qu'il a posés, puis ce qui s'en est déduit. Au lancer suivant, le graphe posé joue la valse ; le compositeur, lui, ne repose rien, la lecture étant la même.","nomEn":"COMPOSING A WALTZ\n\nA sentence becomes a whole SoundHelix graph. « Compose in the SoundHelix Way » reads the sentence of the « Text Input » through its vocabulary grid, and asks the canvas for the harmony, the activity matrix, the seven voices, the mixer, the groove and the listening point it describes, wired and set.\n\nOn the first run, the graph is placed to the right of the composer, and the « Text Output » shows the Reading: each word read, with the settings it set, then what was derived from it. On the next run, the placed graph plays the waltz; the composer places nothing again, the reading being the same."}},
+    {"id":"phrase","type":"atelier","position":{"x":40,"y":420},"data":{"ficheId":"source-texte","parametres":{"Texte":"une valse lente et sombre en sol mineur, la mélodie au violon entre tard"}}},
+    {"id":"compositeur","type":"atelier","position":{"x":340,"y":420},"data":{"ficheId":"composer-soundhelix","parametres":{}}},
+    {"id":"lecture","type":"atelier","position":{"x":640,"y":420},"data":{"ficheId":"sortie-texte","parametres":{}}}
+  ],
+  "edges": [
+    {"id":"e-phrase-compositeur","source":"phrase","target":"compositeur","sourceHandle":"out:0","targetHandle":"in:0","type":"arete-personnalisee"},
+    {"id":"e-compositeur-lecture","source":"compositeur","target":"lecture","sourceHandle":"out:0","targetHandle":"in:0","type":"arete-personnalisee"}
+  ],
+  "metas": [],
+  "viewport": { "x": 0, "y": 0, "zoom": 0.6 }
+}

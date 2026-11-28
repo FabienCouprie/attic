@@ -89,6 +89,11 @@ const HORS_LEXIQUE_FR: ReadonlySet<string> = new Set([
   // jeter « dither », le seul mot de son nom : le composant ne pouvait pas se dire. Il se dit par
   // son nom parlé, « arrondi avec bruit », choisi par Fabien.
   "dither",
+  // ═══ UN MOT RELEVÉ LE 2026-11-28 PAR LE MÊME GARDE ═══
+  //
+  // « Composer à la SoundHelix » : le moteur jette « soundhelix », et le nom entrait amputé en
+  // « composer à la ». Le composant se dit par son nom parlé, « composer un morceau ».
+  "soundhelix",
 ]);
 
 /**

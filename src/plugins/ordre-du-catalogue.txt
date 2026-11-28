@@ -119,6 +119,7 @@ melodie-harmonie
 batterie-motifs
 motif-conditionnel
 groove-midi
+composer-soundhelix
 glissando-harmonique
 glissando-de-gamme
 pulsation
