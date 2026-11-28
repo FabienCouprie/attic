@@ -19,6 +19,7 @@ import { echantillonCubique } from "./interpolation";
 import { frequenceDeTravail } from "./frequence-de-travail";
 import { CourseEnveloppe, ENVELOPPE_PAR_DEFAUT, RELACHEMENT_ETOUFFE, enveloppeEnSecondes } from "./sf2-enveloppe";
 import { CourseModulation, FILTRE_PAR_DEFAUT, FiltreVoix, filtreOuvert, modulationEnSecondes } from "./sf2-filtre";
+import { attenuationJouee } from "./sf2-velocite";
 
 /** Une note jouée par une zone, prête à rendre : tout ce que la boucle d'échantillons lit. */
 interface Voix {
@@ -51,8 +52,10 @@ function preparerVoix(match: ZoneJouee, n: NoteEvenement, sr: number, vol: numbe
   const noteDiff = n.note - rootNote + (zone.coarseTune ?? 0) + (ech.correction + (zone.fineTune ?? 0)) / 100;
   const sampleRate = ech.taux || sr;
   const ratio = (sampleRate / sr) * (2 ** (noteDiff / 12));
-  const attenuation = zone.attenuation ?? 0;
-  const gain = (n.velocite / 127) * vol * 0.8 * Math.pow(10, -attenuation / 200);
+  // La vélocité ne multiplie plus l'amplitude : elle s'ajoute à l'atténuation des zones, en courbe
+  // concave, avant le bornage, comme le modulateur par défaut de FluidSynth. Voir `sf2-velocite.ts`.
+  const attenuation = attenuationJouee(match.attenuationDesZones, n.velocite);
+  const gain = vol * 0.8 * Math.pow(10, -attenuation / 200);
   const pan = panDe(match);
 
   const boucleActive = zone.boucleActive && ech.debutBoucle < ech.finBoucle && ech.finBoucle > 0;

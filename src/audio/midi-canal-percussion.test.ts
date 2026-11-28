@@ -70,9 +70,12 @@ async function octets(notes: Note[], canal: number, banque?: number, programme?:
   return new Uint8Array(await notesVersFichierMidi(notes, 120, canal, banque, programme).arrayBuffer());
 }
 
-/** Ce qu'un preset fait entendre sur la voie gauche, au milieu d'une frappe. */
+/**
+ * Ce qu'un preset fait entendre sur la voie gauche, au milieu d'une frappe. La vélocité y entre au
+ * carré : 400 · log10(127 / v) centibels, la courbe concave de FluidSynth (`sf2-velocite.ts`).
+ */
 function niveauDe(p: PresetFactice): number {
-  return (p.valeur / 32768) * (VELOCITE / 127) * (VOLUME / 100) * 0.8 * Math.sqrt(0.5);
+  return (p.valeur / 32768) * (VELOCITE / 127) ** 2 * (VOLUME / 100) * 0.8 * Math.sqrt(0.5);
 }
 
 /** Le preset entendu au milieu de la première frappe, ou `null` s'il n'est aucun d'eux. */

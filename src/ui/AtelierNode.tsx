@@ -134,7 +134,9 @@ export function categorieNoeud(ficheId: string, def?: FicheUI): string {
     return "effet"; // Effets, Montage, Conversion, etc.
   }
   if (def.univers === "Autres") {
-    if (def.famille === "Génération") return "generation";
+    // Python, Julia et Pure Data ont quitté « Génération » pour leur sous-menu « Processors » : un
+    // rangement de palette, qui ne change rien à ce qu'ils sont, et ne leur ôte pas leur couleur.
+    if (def.famille === "Génération" || def.famille === "Processors") return "generation";
     if (def.famille === "Magenta") return "generation";
     if (def.famille === "Text to Speech") return "generation";
     if (def.famille === "Speech to Text") return "analyse";

@@ -148,7 +148,7 @@ println("Processed: $(size(audio, 1)) samples, $channels channels")
 export const fiches: FicheAudio[] = ([
   fiche({
     id: "julia-processor", nomDicte: "programme julia", nom: "Julia Processor", nomEn: "Julia Processor",
-    univers: "Autres", famille: "Génération",
+    univers: "Autres", famille: "Processors",
     resume: "Éditeur de code Julia avec coloration syntaxique pour traiter l'audio.",
     resumeEn: "Julia code editor with syntax highlighting for audio processing.",
     // Le script est écrit par l'utilisateur : rien ne borne ce qu'il rend.

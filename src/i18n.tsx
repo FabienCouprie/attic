@@ -408,6 +408,7 @@ const DICO: Record<string, Record<Langue, string>> = {
   "famille.Lecture": { fr: "Lecture", en: "Playback" },
   "famille.Notation": { fr: "Notation", en: "Notation" },
   "famille.Csound wrapper": { fr: "Csound wrapper", en: "Csound wrapper" },
+  "famille.Processors": { fr: "Processors", en: "Processors" },
   "famille.Multicanal": { fr: "Multicanal", en: "Multichannel" },
   "quiz.score": { fr: "Score", en: "Score" },
   "quiz.suivante": { fr: "Question suivante", en: "Next question" },
