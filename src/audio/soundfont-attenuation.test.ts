@@ -41,7 +41,9 @@ describe("l'atténuation d'une zone de preset", () => {
   });
 
   it("UN PRESET QUI RETRANCHE SONNE, et au niveau que dit la somme", () => {
-    const b = rendreAvecSF2(SF2, [{ note: 69, velocite: 127, debut: 0, fin: 0.4 }], 100, 26, 8);
+    // Le canal est ouvert, CC 7 à 127 : sans contrôleur écrit, il partirait à 100, 41,52 centibels de
+    // plus (`sf2-controleurs.ts`).
+    const b = rendreAvecSF2(SF2, [{ note: 69, velocite: 127, debut: 0, fin: 0.4 }], 100, 26, 8, [{ instant: 0, controleur: 7, valeur: 127 }]);
     // Le sinus au quart de la pleine échelle, × 0,8, au centre, sous 86 centibels.
     expect(crete(b)).toBeCloseTo(0.25 * 0.8 * Math.SQRT1_2 * 10 ** (-86 / 200), 3);
   });
