@@ -32,7 +32,7 @@ import { noeudRegarde } from "../core/memoire";
 import type { EvenementDuMoteur, RecepteurDuMoteur, RenduDuVisible } from "../core/protocole-moteur";
 import { creerRemises } from "../core/remises";
 import { Respiration } from "../core/respirer";
-import type { DemandeAuMoteur } from "../core/types";
+import type { DemandeAuMoteur, GrapheACreer } from "../core/types";
 import { calculerCorrectifResultat, type PretsDeLAffichage } from "./correctif-resultat";
 import { definirPrioritaire, noeudPrioritaire } from "./priorite";
 import { poserResultat } from "./resultats";
@@ -54,7 +54,7 @@ const definirStatut = (nodeId: string, statut: string, progression?: string, pro
 /** Ce que le pont lie au rendu, lu au début de chaque passe : la langue et les deux rappels de l'atelier. */
 export interface LiaisonDuRecepteur {
   t: (cle: string) => string;
-  onGrapheGenere?: (nodeId: string, spec: { nodes: { ficheId: string; label: string }[]; edges: { source: number; target: number }[] }) => void;
+  onGrapheGenere?: (nodeId: string, spec: GrapheACreer) => void;
   onNodeInstalle?: () => void;
 }
 
@@ -205,11 +205,13 @@ export function creerRecepteurDuMoteur(p: PretsDuRecepteur): RecepteurDuShell {
 
     // LES DEMANDES SE LISENT DANS LE RETOUR DU RUN, et rien n'est à effacer ensuite : elles ne se
     // sont jamais posées sur un nœud. Le composant rend sa demande au lieu de l'écrire.
+    //
+    // ET LA DEMANDE PASSE ENTIÈRE. Elle était refaite ici en `{ nodes, edges }`, ce qui jetait tout
+    // champ porté en plus : la signature et les reprises d'un graphe réglé n'arrivaient pas à la pose.
     for (const [nodeId, demande] of demandes) {
       if (perime(nodeId)) continue;
-      if (liaison.onGrapheGenere && demande.grapheACreer?.nodes && demande.grapheACreer?.edges) {
-        liaison.onGrapheGenere(nodeId, { nodes: demande.grapheACreer.nodes, edges: demande.grapheACreer.edges });
-      }
+      const graphe = demande.grapheACreer;
+      if (liaison.onGrapheGenere && graphe?.nodes && graphe?.edges) liaison.onGrapheGenere(nodeId, graphe);
     }
     if (liaison.onNodeInstalle && [...demandes].some(([id, d]) => d.paletteARelire && !perime(id))) liaison.onNodeInstalle();
 

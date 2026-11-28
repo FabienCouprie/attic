@@ -227,7 +227,7 @@ function Atelier() {
   useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges });
 
   // ── Exécution du graphe, dans hooks/useExecutionGraphe.ts : lancer et arrêter ──
-  const poserGrapheEngendre = usePoseGrapheEngendre({ noeudsRef, setNodes, setEdges, lang });
+  const poserGrapheEngendre = usePoseGrapheEngendre({ noeudsRef, aretesRef, setNodes, setEdges, pushHistorique, lang });
   const { lancer, arreter } = useExecutionGraphe({
     pont, repertoire,
     // La pose d'un graphe demandé par un composant, dans hooks/usePoseGrapheEngendre.ts.

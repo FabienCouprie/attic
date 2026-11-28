@@ -221,6 +221,20 @@ describe("le bilan de la passe, posé dans l'ordre du ménage", () => {
     expect(relectures).toBe(1);
   });
 
+  it("LA DEMANDE DE GRAPHE PASSE ENTIÈRE : réglages, ports, positions, reprises et signature arrivent à la pose", async () => {
+    // Refaite ici en `{ nodes, edges }`, elle perdait la signature et les reprises d'un graphe réglé.
+    const recus: unknown[] = [];
+    const { r } = recepteur([], { onGrapheGenere: (_id, s) => { recus.push(s); } });
+    const spec = {
+      nodes: [{ ficheId: "gain", label: "Gain", parametres: { Gain: 3 }, position: { x: 0, y: 120 }, nom: "Gain", nomEn: "Gain" }],
+      edges: [{ source: 0, target: 0, sortie: 0, entree: 1 }],
+      reprises: [{ entreeDuDemandeur: 0, target: 0, entree: 0 }], signature: "valse-1",
+    };
+    r.recevoir({ genre: "demande", generation: 1, id: "g", demande: { grapheACreer: spec } });
+    await r.recevoir(bilan());
+    expect(recus).toEqual([spec]);
+  });
+
   it("LES CHAMPS AUTONOMES SONT REPORTÉS SUR L'ÉTAT, et un nœud inchangé garde son objet", async () => {
     const { r, journal, etatDesNoeuds } = recepteur([]);
     const pareil = { id: "pareil", data: { ficheId: "x", _carteSonore: "s" } };

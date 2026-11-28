@@ -139,18 +139,60 @@ export type FonctionPlugin<TValeur, TRuntime, TNom extends string = string> = (c
 
 /** Ce qu'un composant peut demander au moteur. Voir `moteur` dans le retour d'un exécuteur. */
 export interface DemandeAuMoteur {
-  /**
-   * Des nœuds et des arêtes à poser sur le canevas, décrits par leur fiche.
-   *
-   * Une arête désigne ses deux bouts par leur RANG dans `nodes`, et non par un identifiant : le
-   * composant qui décrit un graphe ne connaît pas les identifiants que le canevas donnera.
-   */
-  grapheACreer?: {
-    nodes: { ficheId: string; label: string }[];
-    edges: { source: number; target: number }[];
-  };
+  /** Des nœuds et des arêtes à poser sur le canevas, décrits par leur fiche. */
+  grapheACreer?: GrapheACreer;
   /** Un composant vient d'être installé : la palette doit se relire. */
   paletteARelire?: boolean;
+}
+
+/**
+ * Un graphe à poser sur le canevas, décrit par ses fiches.
+ *
+ * Une arête désigne ses deux bouts par leur RANG dans `nodes`, et non par un identifiant : le
+ * composant qui décrit un graphe ne connaît pas les identifiants que le canevas donnera.
+ *
+ * TOUT CE QUI S'AJOUTE À `ficheId`, `label`, `source` ET `target` EST FACULTATIF, depuis le
+ * 2026-11-28 : un composant qui bâtit un graphe RÉGLÉ doit pouvoir dire ses réglages, ses ports et sa
+ * disposition, que la pose jetait. Une demande qui n'en porte rien se pose comme avant : en rangée à
+ * droite du demandeur, réglages par défaut, premier couple de ports compatible, identifiants neufs.
+ */
+export interface GrapheACreer {
+  nodes: {
+    ficheId: string;
+    label: string;
+    /** Des réglages par leur nom français. Ceux qui manquent gardent leur défaut ; une clé que la fiche n'a pas est écartée et nommée. */
+    parametres?: Record<string, number | string>;
+    /** La place du nœud, RELATIVE à celle du demandeur. */
+    position?: { x: number; y: number };
+    /** Le nom donné au nœud, dans les deux langues. */
+    nom?: string;
+    nomEn?: string;
+  }[];
+  edges: {
+    source: number;
+    target: number;
+    /** Les rangs des deux ports, quand le demandeur les sait : ils sont alors vérifiés, et non cherchés. */
+    sortie?: number;
+    entree?: number;
+  }[];
+  /**
+   * Les câbles du demandeur à recopier : celui qui nourrit son entrée `in:entreeDuDemandeur` part
+   * aussi vers le nœud de rang `target`, sur son entrée `in:entree`. Le graphe posé se passe ainsi
+   * du demandeur, qu'on peut supprimer sans rien débrancher.
+   */
+  reprises?: { entreeDuDemandeur: number; target: number; entree: number }[];
+  /**
+   * Ce qui distingue ce graphe des autres que le demandeur peut bâtir. Donnée, elle rend les
+   * identifiants déterministes, et un graphe de même signature déjà posé par le même demandeur
+   * n'est pas reposé.
+   */
+  signature?: string;
+}
+
+/** Ce qu'un nœud posé par une demande signée retient d'elle : qui l'a demandé, et sous quelle signature. */
+export interface EngendrePar {
+  demandeur: string;
+  signature: string;
 }
 
 export interface PortDef {
