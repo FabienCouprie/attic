@@ -115,7 +115,7 @@ export async function rendreMidiDepuisBytes(
   banque?: number,
 ): Promise<AudioBuffer> {
   const midi = parseMidi(bytes);
-  const { notes, dureeTotale, canauxInstrument } = analyserMidi(midi);
+  const { notes, dureeTotale, canauxInstrument, controleurs } = analyserMidi(midi);
 
   if (notes.length === 0) {
     const ctx = new OfflineAudioContext(2, Math.ceil(0.5 * frequenceDeTravail()), frequenceDeTravail());
@@ -154,7 +154,8 @@ export async function rendreMidiDepuisBytes(
         const nomInst = preset ? sf2Global.instruments[preset.zones[0]?.instrumentIdx ?? 0]?.nom ?? "?" : "?";
         console.log(`[attic] rendreMidiDepuisBytes canal ${canal} -> programme ${prog} banque=${bq} -> preset "${preset?.nom ?? "?"}" -> instrument SF2 "${nomInst}" (${nc.length} notes)`);
         const an = nc.map((n) => ({ note: n.note, velocite: n.velocite, debut: n.debut, fin: n.fin }));
-        master = mixerCouche(master, rendreAvecSF2(sf2Global, an, volume, prog, bq));
+        // Le volume et l'expression du canal suivent ses voix au fil du temps : voir `sf2-controleurs.ts`.
+        master = mixerCouche(master, rendreAvecSF2(sf2Global, an, volume, prog, bq, controleurs.get(canal)));
       }
       await ajouterBatterieSynthetisee(master, auSynthetiseur, volume);
       normaliserBuffer(master);

@@ -19,6 +19,20 @@ export interface InstrumentCanal {
   banque: number;
 }
 
+/**
+ * Un changement du volume (CC 7), de l'expression (CC 11) ou une remise à zéro des contrôleurs
+ * (CC 121) sur un canal, à son instant en secondes. Le rendu SoundFont en tire l'atténuation de
+ * chaque voix au fil du temps : voir `sf2-controleurs.ts`.
+ */
+export interface ChangementControleur {
+  instant: number;
+  controleur: number;
+  valeur: number;
+}
+
+/** Les contrôleurs que le rendu SoundFont lit : volume, expression, remise à zéro. */
+const CONTROLEURS_DU_RENDU = new Set([7, 11, 121]);
+
 // L'ordre des événements dans un tick vit dans `midi-ordre.ts`, un module SANS aucun import :
 // le worker Magenta s'en sert, et il ne doit pas tirer `i18n.tsx` derrière lui. Réexporté ici pour
 // que les sept écrivains MIDI qui l'employaient ne changent pas d'adresse.
@@ -57,8 +71,11 @@ export function analyserMidi(midi: ReturnType<typeof parseMidi>): {
   notes: NoteMidi[];
   dureeTotale: number;
   canauxInstrument: Map<number, InstrumentCanal>;
+  /** Par canal, ses changements de volume, d'expression et ses remises à zéro, dans l'ordre du temps. */
+  controleurs: Map<number, ChangementControleur[]>;
 } {
   const tpm = midi.header.ticksPerBeat ?? 480;
+  const controlesEnTicks: { tick: number; canal: number; controleur: number; valeur: number }[] = [];
   const changementsTempo: { tick: number; tempo: number }[] = [{ tick: 0, tempo: 500000 }];
   const canauxInstrument = new Map<number, InstrumentCanal>();
   const bankMsb = new Map<number, number>();
@@ -80,6 +97,9 @@ export function analyserMidi(midi: ReturnType<typeof parseMidi>): {
       }
       if (evt.type === "controller") {
         const canal = evt.channel;
+        if (CONTROLEURS_DU_RENDU.has(evt.controllerType)) {
+          controlesEnTicks.push({ tick, canal, controleur: evt.controllerType, valeur: evt.value });
+        }
         if (evt.controllerType === 0) {
           bankMsb.set(canal, evt.value);
           const inst = canauxInstrument.get(canal) ?? { programme: 0, banque: 0 };
@@ -146,7 +166,15 @@ export function analyserMidi(midi: ReturnType<typeof parseMidi>): {
     }
   }
 
-  return { notes, dureeTotale: dureeMax, canauxInstrument };
+  // Le tri est stable : deux changements du même tick gardent l'ordre de leur piste.
+  const controleurs = new Map<number, ChangementControleur[]>();
+  for (const c of [...controlesEnTicks].sort((a, b) => a.tick - b.tick)) {
+    const liste = controleurs.get(c.canal) ?? [];
+    liste.push({ instant: tickEnSecondes(c.tick), controleur: c.controleur, valeur: c.valeur });
+    controleurs.set(c.canal, liste);
+  }
+
+  return { notes, dureeTotale: dureeMax, canauxInstrument, controleurs };
 }
 
 

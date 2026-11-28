@@ -20,6 +20,8 @@ import { frequenceDeTravail } from "./frequence-de-travail";
 import { CourseEnveloppe, ENVELOPPE_PAR_DEFAUT, RELACHEMENT_ETOUFFE, enveloppeEnSecondes } from "./sf2-enveloppe";
 import { CourseModulation, FILTRE_PAR_DEFAUT, FiltreVoix, filtreOuvert, modulationEnSecondes } from "./sf2-filtre";
 import { attenuationJouee } from "./sf2-velocite";
+import type { ChangementControleur } from "./midi";
+import { CourbeControleurs, GainParBlocs } from "./sf2-controleurs";
 
 /** Une note jouée par une zone, prête à rendre : tout ce que la boucle d'échantillons lit. */
 interface Voix {
@@ -29,6 +31,8 @@ interface Voix {
   nbEch: number;
   ratio: number;
   gain: number;
+  /** Le gain par blocs quand le volume ou l'expression du canal change pendant la voix, sinon rien. */
+  parBlocs: GainParBlocs | null;
   gainGauche: number;
   gainDroite: number;
   boucleActive: boolean;
@@ -42,7 +46,9 @@ const panDe = (match: ZoneJouee) => {
   return (t === 2 || t === 0x8002) ? 1 : (t === 4 || t === 0x8004) ? -1 : (match.zone.pan ?? 0) / 500;
 };
 
-function preparerVoix(match: ZoneJouee, n: NoteEvenement, sr: number, vol: number, etouffe?: number): Voix | null {
+function preparerVoix(
+  match: ZoneJouee, n: NoteEvenement, sr: number, vol: number, courbe: CourbeControleurs, etouffe?: number,
+): Voix | null {
   const ech = match.echantillon;
   const zone = match.zone;
   const srcLen = match.finSample - match.debutSample;
@@ -52,10 +58,12 @@ function preparerVoix(match: ZoneJouee, n: NoteEvenement, sr: number, vol: numbe
   const noteDiff = n.note - rootNote + (zone.coarseTune ?? 0) + (ech.correction + (zone.fineTune ?? 0)) / 100;
   const sampleRate = ech.taux || sr;
   const ratio = (sampleRate / sr) * (2 ** (noteDiff / 12));
-  // La vélocité ne multiplie plus l'amplitude : elle s'ajoute à l'atténuation des zones, en courbe
-  // concave, avant le bornage, comme le modulateur par défaut de FluidSynth. Voir `sf2-velocite.ts`.
-  const attenuation = attenuationJouee(match.attenuationDesZones, n.velocite);
-  const gain = vol * 0.8 * Math.pow(10, -attenuation / 200);
+  // La vélocité, le volume et l'expression du canal ne multiplient pas l'amplitude : ils s'ajoutent à
+  // l'atténuation des zones, en courbe concave, avant le bornage, comme les modulateurs par défaut de
+  // FluidSynth. Voir `sf2-velocite.ts` et `sf2-controleurs.ts`.
+  const gainA = (instant: number) =>
+    vol * 0.8 * Math.pow(10, -attenuationJouee(match.attenuationDesZones + courbe.attenuationA(instant), n.velocite) / 200);
+  const gain = gainA(n.debut);
   const pan = panDe(match);
 
   const boucleActive = zone.boucleActive && ech.debutBoucle < ech.finBoucle && ech.finBoucle > 0;
@@ -69,14 +77,16 @@ function preparerVoix(match: ZoneJouee, n: NoteEvenement, sr: number, vol: numbe
   // Sans boucle, la voix ne dure pas plus que son échantillon, quoi que dise le relâchement : un
   // relâchement de vingt-neuf secondes sur une frappe de trois dixièmes n'allonge pas le tampon.
   const finEchantillon = boucleActive ? Infinity : Math.ceil(srcLen / ratio);
+  const nbEch = Math.min(enveloppe.longueur, finEchantillon);
+  const parBlocs = courbe.constanteEntre(n.debut, (debutEch + nbEch) / sr) ? null : new GainParBlocs(gainA, debutEch, sr, n.debut);
   return {
-    match, debutEch, nbEch: Math.min(enveloppe.longueur, finEchantillon),
-    ratio, gain, gainGauche: Math.sqrt((1 - pan) / 2), gainDroite: Math.sqrt((1 + pan) / 2), boucleActive, enveloppe, filtre,
+    match, debutEch, nbEch, ratio, gain, parBlocs,
+    gainGauche: Math.sqrt((1 - pan) / 2), gainDroite: Math.sqrt((1 + pan) / 2), boucleActive, enveloppe, filtre,
   };
 }
 
 function jouerVoix(v: Voix, gauche: Float32Array, droite: Float32Array): void {
-  const { match, ratio, gain, gainGauche, gainDroite, boucleActive, enveloppe, debutEch, filtre } = v;
+  const { match, ratio, gain, parBlocs, gainGauche, gainDroite, boucleActive, enveloppe, debutEch, filtre } = v;
   const ech = match.echantillon;
   const donnees = match.donnees;
   const srcDebut = match.debutSample;
@@ -129,7 +139,7 @@ function jouerVoix(v: Voix, gauche: Float32Array, droite: Float32Array): void {
     };
     const lu = echantillonCubique(lire, srcDebut + srcPos);
     const g = filtre ? filtre.traiter(lu) : lu;
-    const mono = (g / 32768) * gain * enveloppe.suivant();
+    const mono = (g / 32768) * (parBlocs ? parBlocs.suivant() : gain) * enveloppe.suivant();
     gauche[posSortie] += mono * gainGauche;
     droite[posSortie] += mono * gainDroite;
   }
@@ -180,6 +190,8 @@ export function rendreAvecSF2(
   volume: number,
   programme = 0,
   banque = 0,
+  /** Les changements de volume et d'expression du canal ; sans eux, ceux d'un canal neuf, CC 7 à 100. */
+  controleurs: readonly ChangementControleur[] = [],
 ): AudioBuffer {
   if (notes.length === 0) {
     const ctx = new OfflineAudioContext(2, 22050, frequenceDeTravail());
@@ -188,6 +200,7 @@ export function rendreAvecSF2(
 
   const sr = frequenceDeTravail();
   const vol = Math.max(0, Math.min(1, volume / 100));
+  const courbe = new CourbeControleurs(controleurs);
 
   // PREMIÈRE PASSE : chaque zone qui joue chaque note, puis l'étouffement de chacune, puis les voix et
   // leur longueur, pour que le tampon tienne la queue la plus longue.
@@ -210,7 +223,7 @@ export function rendreAvecSF2(
   const voix: Voix[] = [];
   let length = Math.ceil(Math.max(notes.reduce((m, n) => Math.max(m, n.fin), 0), 0.5) * sr);
   jouees.forEach((j, k) => {
-    const v = preparerVoix(j.match, j.n, sr, vol, etouffements[k]);
+    const v = preparerVoix(j.match, j.n, sr, vol, courbe, etouffements[k]);
     if (!v) return;
     voix.push(v);
     length = Math.max(length, v.debutEch + v.nbEch);
