@@ -1,0 +1,111 @@
+// audio/compositeur-roles.ts — Les sortes de rôle du compositeur : quels nœuds une voix pose, et comment
+// ils se câblent entre eux, à l'harmonie, à la matrice et au mélangeur.
+//
+// CHANTIER « COMPOSER À LA SOUNDHELIX », lot 3 (plan du 2026-11-28). Le partage est voulu : le CODE
+// tient la sorte de chaque rôle, ses fiches et ses câbles, si bien qu'une grille modifiée ne peut pas
+// casser le câblage ; la GRILLE tient les rôles eux-mêmes et leurs réglages, sous `[toujours]`, et un
+// rôle neuf s'y ajoute par une ligne de `[voix]` et un `.genre`.
+//
+// LE CÂBLAGE EST CELUI DES DEUX EXEMPLES, port pour port : `exemples/un-morceau-a-la-soundhelix.json`
+// et `exemples/une-valse-a-la-soundhelix.json`. Une voix sur l'accord prend l'harmonie sur in:0, la
+// matrice sur in:1 et un motif sur in:2 ; la batterie prend sa grosse caisse d'un motif par fragments
+// sur in:2, puis passe par le roulement, qu'un motif en crescendo nourrit sur in:3, et par la cymbale ;
+// les claves viennent d'un rythme euclidien (sortie MIDI out:1) masqué par la matrice.
+
+/** Un nœud d'une sorte : son nom de sous-cible ("" pour le nœud principal) et sa fiche. */
+export interface NoeudDeSorte {
+  sous: string;
+  ficheId: string;
+  /** Retirable par `.present=non` sur sa sous-cible. */
+  facultatif?: boolean;
+  /** Posé seulement si ce sous-nœud l'est aussi. */
+  avec?: string;
+}
+
+/** Un câble interne, entre deux nœuds d'une même sorte. */
+export interface CableDeSorte { de: string; sortie: number; vers: string; entree: number }
+
+/** Une sorte de rôle. */
+export interface Sorte {
+  noeuds: NoeudDeSorte[];
+  /** La chaîne MIDI : chaque nœud posé prend le précédent sur in:0, le dernier va au mélangeur. */
+  chaine: string[];
+  cables: CableDeSorte[];
+  harmonie: { vers: string; entree: number }[];
+  matrice: { vers: string; entree: number }[];
+  /** Joue sur le canal 10 : le mélangeur ne la transpose pas. */
+  percussions?: boolean;
+}
+
+const SIMPLE = (ficheId: string): Sorte => ({
+  noeuds: [{ sous: "", ficheId }], chaine: [""], cables: [],
+  harmonie: [{ vers: "", entree: 0 }], matrice: [{ vers: "", entree: 1 }],
+});
+
+/** Les sortes, par le nom qu'en donne `.genre`. */
+export const SORTES: Record<string, Sorte> = {
+  nappe: SIMPLE("nappe-accords"),
+  accord: SIMPLE("voix-sur-accord"),
+  arpege: SIMPLE("arpege-duree-accord"),
+  melodie: SIMPLE("melodie-harmonie"),
+  "accord-hasard": {
+    ...SIMPLE("voix-sur-accord"),
+    noeuds: [{ sous: "", ficheId: "voix-sur-accord" }, { sous: "hasard", ficheId: "motif-au-hasard" }],
+    cables: [{ de: "hasard", sortie: 0, vers: "", entree: 2 }],
+  },
+  batterie: {
+    noeuds: [
+      { sous: "", ficheId: "batterie-motifs" },
+      { sous: "fragments", ficheId: "motif-par-fragments", facultatif: true },
+      { sous: "roulement", ficheId: "motif-conditionnel", facultatif: true },
+      { sous: "crescendo", ficheId: "motif-crescendo", facultatif: true, avec: "roulement" },
+      { sous: "cymbale", ficheId: "motif-conditionnel", facultatif: true },
+    ],
+    chaine: ["", "roulement", "cymbale"],
+    cables: [
+      { de: "fragments", sortie: 0, vers: "", entree: 2 },
+      { de: "crescendo", sortie: 0, vers: "roulement", entree: 3 },
+    ],
+    harmonie: [{ vers: "", entree: 0 }, { vers: "roulement", entree: 1 }, { vers: "cymbale", entree: 1 }],
+    matrice: [{ vers: "", entree: 1 }, { vers: "roulement", entree: 2 }, { vers: "cymbale", entree: 2 }],
+    percussions: true,
+  },
+  claves: {
+    noeuds: [{ sous: "", ficheId: "masque-activite" }, { sous: "euclide", ficheId: "rythme-euclidien" }],
+    chaine: [""],
+    cables: [{ de: "euclide", sortie: 1, vers: "", entree: 0 }],
+    harmonie: [{ vers: "", entree: 1 }],
+    matrice: [{ vers: "", entree: 2 }],
+    percussions: true,
+  },
+};
+
+/** Les nœuds fixes du graphe, par leur cible. */
+export const FIXES: Record<string, string> = {
+  harmonie: "harmonie-motifs", matrice: "matrice-activite", melange: "melangeur-midi",
+  groove: "groove-midi", ecoute: "point-ecoute-midi",
+};
+
+/** Le mélangeur a huit entrées : au-delà, une voix ne peut pas s'entendre. */
+export const VOIX_MAX = 8;
+
+/** Les pseudo-réglages d'un rôle : ce qu'ils disent ne va pas dans un nœud, mais au constructeur. */
+export const PSEUDO_ROLE = new Set(["genre", "present", "son"]);
+
+/** Les contraintes de matrice d'un rôle, et leur mot-clé français ; l'anglais y revient. */
+export const CONTRAINTES: Record<string, string> = {
+  part: "part", share: "part", entree: "entree", entry: "entree", sortie: "sortie", exit: "sortie",
+  segments: "segments", longueur: "longueur", length: "longueur", pause: "pause",
+  muette: "muette", silent: "muette", debut: "debut", fin: "fin",
+};
+
+/** L'ordre où les contraintes s'écrivent dans la ligne de la matrice. */
+export const ORDRE_CONTRAINTES = ["part", "entree", "sortie", "segments", "longueur", "pause", "muette", "debut", "fin"];
+
+/** La fiche d'une cible, connaissant la sorte de chaque rôle : `batterie.roulement` → motif-conditionnel. */
+export function ficheDeCible(cible: string, sorteDuRole: (role: string) => string | undefined): string | undefined {
+  if (FIXES[cible]) return FIXES[cible];
+  const [role, ...reste] = cible.split(".");
+  const sorte = SORTES[sorteDuRole(role) ?? ""];
+  return sorte?.noeuds.find((n) => n.sous === reste.join("."))?.ficheId;
+}
