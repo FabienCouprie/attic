@@ -427,6 +427,8 @@ export interface ZoneJouee {
   debutSample: number;
   finSample: number;
   instrumentIdx: number;
+  /** L'atténuation de l'instrument et du preset additionnés, NON bornée : la vélocité s'y ajoute avant le bornage (`sf2-velocite.ts`). */
+  attenuationDesZones: number;
 }
 
 export function chercherZonesInstrument(sf: StructureSF2, noteMidi: number, velocite: number, programme = 0, banque = 0): ZoneJouee[] {
@@ -472,7 +474,8 @@ function zonesDeLInstrument(
     if (!ech || ech.debut >= ech.fin) continue;
 
     // La norme borne la somme de 0 à 1440 centibels : une atténuation négative ne devient pas un gain.
-    const finalAttenuation = Math.max(0, Math.min(1440, (zone.attenuation ?? 0) + (presetZone?.attenuation ?? 0)));
+    const sommeAttenuation = (zone.attenuation ?? 0) + (presetZone?.attenuation ?? 0);
+    const finalAttenuation = Math.max(0, Math.min(1440, sommeAttenuation));
     const finalPan = Math.max(-500, Math.min(500, (zone.pan ?? 0) + (presetZone?.pan ?? 0)));
     const combinedZone: ZoneInstrument = {
       ...zone,
@@ -491,6 +494,7 @@ function zonesDeLInstrument(
       debutSample: ech.debut,
       finSample: ech.fin,
       instrumentIdx,
+      attenuationDesZones: sommeAttenuation,
     });
   }
 

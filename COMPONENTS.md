@@ -3,7 +3,7 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **538 components** in **7 categories** and **64 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **538 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
@@ -15,7 +15,7 @@ Attic ships **538 components** in **7 categories** and **64 families**. Every na
 | [Outputs](#outputs) | 14 | [Export](#export) (6) · [Monitoring](#monitoring) (8) |
 | [Collections](#collections) | 13 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (5) · [Export](#export-1) (5) · [Playback](#playback) (1) |
 | [Meta-components](#meta-components) | 2 | [Boundary](#boundary) (2) |
-| [Other & lab](#other--lab) | 97 | [Circle](#circle) (14) · [Csound wrapper](#csound-wrapper) (10) · [Generation](#generation-2) (7) · [Harmonization](#harmonization) (8) · [Installation](#installation) (1) · [Learning](#learning) (2) · [Magenta](#magenta) (7) · [Multichannel](#multichannel) (6) · [Speech to Text](#speech-to-text) (5) · [Test zone](#test-zone) (4) · [Text](#text-2) (16) · [Theory](#theory) (10) · [Video](#video) (7) |
+| [Other & lab](#other--lab) | 97 | [Circle](#circle) (14) · [Csound wrapper](#csound-wrapper) (10) · [Generation](#generation-2) (4) · [Harmonization](#harmonization) (8) · [Installation](#installation) (1) · [Learning](#learning) (2) · [Magenta](#magenta) (7) · [Multichannel](#multichannel) (6) · [Processors](#processors) (3) · [Speech to Text](#speech-to-text) (5) · [Test zone](#test-zone) (4) · [Text](#text-2) (16) · [Theory](#theory) (10) · [Video](#video) (7) |
 
 ## How to read this catalog
 
@@ -11555,10 +11555,7 @@ Draws a Csound score at random. A MIDI file carries only pitch, velocity and dur
 |---|---|
 | [Color → Sound AI](#color--sound-ai) | Generates a Suno/Udio script via AI from 1 or 2 colors with variability. |
 | [Harmonic Palette](#harmonic-palette) | Extracts dominant colors from an image and generates a melody, harmony or arpeggio. |
-| [Julia Processor](#julia-processor) | Julia code editor with syntax highlighting for audio processing. |
 | [Pixeltone](#pixeltone) | Converts an image to sound by mapping R, G, B to frequencies. |
-| [Pure Data](#pure-data) | Generates audio by running a Pure Data patch (.pd). |
-| [Python Processor](#python-processor) | Python code editor with syntax highlighting for audio processing. |
 | [Sound Drawing](#sound-drawing) | Sonifies the colored shapes of a drawing image into notes or chords. |
 
 #### Color → Sound AI
@@ -11610,28 +11607,6 @@ Extracts the dominant colors of an image and turns them into a musical sequence.
 | Tempo | number | 120 BPM | 40 – 240 BPM | Tempo of the MIDI file. |
 | Seed | number | 42 | 0 – 999999, step 1 | Seed for the palette extraction (k-means++ initialisation). The default is fixed: the same image must yield the same colours on every run. Changing it may surface other dominant hues. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
 
-#### Julia Processor
-
-`julia-processor` · Other & lab → Generation
-
-*Julia code editor with syntax highlighting for audio processing.*
-
-Julia code editor with syntax highlighting for audio, MIDI and text processing. Same architecture as the Python Processor. Variables: ARGS[2] = input WAV, ENV["ATTIC_OUTPUT_PATH"] = output WAV, ENV["ATTIC_SAMPLE_RATE"], ENV["ATTIC_CHANNELS"], ENV["ATTIC_TEXT_INPUT"], and ENV["ATTIC_OUTPUT_MIDI"] and ENV["ATTIC_OUTPUT_TEXT"] for outputs that are not sound. Requires Julia + WAV.jl package installed. A script that was not edited in the node's editor, such as one from an opened project, is shown before its first run, with its line count and SHA-256 fingerprint, and runs only once authorised; the authorisation is tied to the fingerprint, and a modified script loses it. The default code runs without asking.
-
-| Port | Name | Type | |
-|---|---|---|---|
-| input | Audio | audio |  |
-| input | MIDI | MIDI |  |
-| input | Text | text |  |
-| output | Audio | audio |  |
-| output | MIDI | MIDI |  |
-| output | Text | text |  |
-
-| Parameter | Type | Default | Values | Description |
-|---|---|---|---|---|
-| Code | text | `# Julia Processor — audio processing # Environment variab…` |  | Julia code to execute. Variables: ARGS[2] = input WAV, ENV["ATTIC_OUTPUT_PATH"] = output WAV, ENV["ATTIC_SAMPLE_RATE"], ENV["ATTIC_CHANNELS"]. Requires WAV.jl package. |
-| Timeout | number | 30 s | 5 – 120 s, step 5 | Maximum script execution time (in seconds). |
-
 #### Pixeltone
 
 `pixeltone` · Other & lab → Generation
@@ -11655,49 +11630,6 @@ Converts an image to sound following the pixeltone.js principle: each pixel beco
 | Scan | choice | Horizontal | Horizontal / Vertical / Zigzag | Pixel reading order: row by row, column by column, or horizontal zigzag. |
 | Channels | choice | Stereo | Mono / Stereo | Number of output audio channels. |
 | Volume | number | 80 % | 0 – 100 % | Output volume of the sound. |
-
-#### Pure Data
-
-`pure-data` · Other & lab → Generation
-
-*Generates audio by running a Pure Data patch (.pd).*
-
-Generates audio by running a Pure Data patch (.pd). The patch is interpreted by libpd in a WebAssembly AudioWorklet. The .pd file is loaded from the node's button. The patch runs on an empty buffer of the chosen duration and the output is captured from [dac~] objects. Patches must be written without [adc~]: this node receives no input audio. Settings: the object library (vanilla, cyclone, else, full) depending on the objects used by the patch. GUI objects (buttons, sliders, arrays…) can be ignored with the corresponding option.
-
-| Port | Name | Type | |
-|---|---|---|---|
-| output | Audio | audio |  |
-
-| Parameter | Type | Default | Values | Description |
-|---|---|---|---|---|
-| Libraries | choice | vanilla | vanilla / cyclone / else / full | The library of Pd objects available to the patch. vanilla = core objects, cyclone/else = common externals, full = everything. |
-| Duration | slider | 1 s | 0.1 – 10 s, step 0.1 | Duration of the audio generated by the patch. The patch runs on an empty buffer of this duration. |
-| Output channels | slider | 2 ch | 1 – 8 ch, step 1 | Number of channels of the audio output. The patch must write to the matching dac~ channels. |
-| Bang on start | choice | Yes | Yes / No | Send a bang to the [loadbang] object when audio starts. |
-| Ignore GUI objects | choice | No | No / Yes | Removes graphical objects (buttons, sliders, faders, arrays…) from the patch before execution. Some desktop patches use these for the UI but they are not supported by libpd in headless mode. |
-| Patch | text | — |  | Identifier of the loaded patch (updated automatically by the file picker). Used to invalidate the cache when the file changes. |
-
-#### Python Processor
-
-`python-processor` · Other & lab → Generation
-
-*Python code editor with syntax highlighting for audio processing.*
-
-Python code editor with syntax highlighting for audio processing. Input audio is converted to a temporary WAV and passed to the script via sys.argv[1]. The script must write the result to the path given by os.environ['ATTIC_OUTPUT_PATH']. Available variables: ATTIC_SAMPLE_RATE, ATTIC_CHANNELS, ATTIC_TEXT_INPUT, and ATTIC_OUTPUT_MIDI and ATTIC_OUTPUT_TEXT for outputs that are not sound. The default code reads the WAV, doubles the volume and writes the result. Requires Python + numpy installed on the machine. Python detection is automatic (python, python3, py) or via the ATTIC_PYTHON environment variable. Adjustable timeout (5-120s). A script that was not edited in the node's editor, such as one from an opened project, is shown before its first run, with its line count and SHA-256 fingerprint, and runs only once authorised; the authorisation is tied to the fingerprint, and a modified script loses it. The default code runs without asking.
-
-| Port | Name | Type | |
-|---|---|---|---|
-| input | Audio | audio |  |
-| input | MIDI | MIDI |  |
-| input | Text | text |  |
-| output | Audio | audio |  |
-| output | MIDI | MIDI |  |
-| output | Text | text |  |
-
-| Parameter | Type | Default | Values | Description |
-|---|---|---|---|---|
-| Code | text | `import numpy as np import wave import os import sys # in…` |  | Python code to execute. Variables: sys.argv[1] = input WAV, ATTIC_OUTPUT_PATH = output WAV, ATTIC_SAMPLE_RATE, ATTIC_CHANNELS. Requires numpy + wave. |
-| Timeout | number | 30 s | 5 – 120 s, step 5 | Maximum script execution time (in seconds). |
 
 #### Sound Drawing
 
@@ -12283,6 +12215,79 @@ Places a sound source in space, and returns it in the chosen layout. A sound com
 | Elevation max | slider | 60 ° | -90 – 90 °, step 1 | The elevation the curve's one means. With no curve, this setting does nothing. |
 | Distance min | slider | 1 | 1 – 10, step 0.1 | The distance a connected curve's zero means. With no curve, this setting does nothing. |
 | Distance max | slider | 4 | 1 – 10, step 0.1 | The distance the curve's one means. A rising curve moves the source away, and the amplitude follows 1/r. With no curve, this setting does nothing. |
+
+### Processors
+
+| Component | Summary |
+|---|---|
+| [Julia Processor](#julia-processor) | Julia code editor with syntax highlighting for audio processing. |
+| [Pure Data](#pure-data) | Generates audio by running a Pure Data patch (.pd). |
+| [Python Processor](#python-processor) | Python code editor with syntax highlighting for audio processing. |
+
+#### Julia Processor
+
+`julia-processor` · Other & lab → Processors
+
+*Julia code editor with syntax highlighting for audio processing.*
+
+Julia code editor with syntax highlighting for audio, MIDI and text processing. Same architecture as the Python Processor. Variables: ARGS[2] = input WAV, ENV["ATTIC_OUTPUT_PATH"] = output WAV, ENV["ATTIC_SAMPLE_RATE"], ENV["ATTIC_CHANNELS"], ENV["ATTIC_TEXT_INPUT"], and ENV["ATTIC_OUTPUT_MIDI"] and ENV["ATTIC_OUTPUT_TEXT"] for outputs that are not sound. Requires Julia + WAV.jl package installed. A script that was not edited in the node's editor, such as one from an opened project, is shown before its first run, with its line count and SHA-256 fingerprint, and runs only once authorised; the authorisation is tied to the fingerprint, and a modified script loses it. The default code runs without asking.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Audio | audio |  |
+| input | MIDI | MIDI |  |
+| input | Text | text |  |
+| output | Audio | audio |  |
+| output | MIDI | MIDI |  |
+| output | Text | text |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Code | text | `# Julia Processor — audio processing # Environment variab…` |  | Julia code to execute. Variables: ARGS[2] = input WAV, ENV["ATTIC_OUTPUT_PATH"] = output WAV, ENV["ATTIC_SAMPLE_RATE"], ENV["ATTIC_CHANNELS"]. Requires WAV.jl package. |
+| Timeout | number | 30 s | 5 – 120 s, step 5 | Maximum script execution time (in seconds). |
+
+#### Pure Data
+
+`pure-data` · Other & lab → Processors
+
+*Generates audio by running a Pure Data patch (.pd).*
+
+Generates audio by running a Pure Data patch (.pd). The patch is interpreted by libpd in a WebAssembly AudioWorklet. The .pd file is loaded from the node's button. The patch runs on an empty buffer of the chosen duration and the output is captured from [dac~] objects. Patches must be written without [adc~]: this node receives no input audio. Settings: the object library (vanilla, cyclone, else, full) depending on the objects used by the patch. GUI objects (buttons, sliders, arrays…) can be ignored with the corresponding option.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| output | Audio | audio |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Libraries | choice | vanilla | vanilla / cyclone / else / full | The library of Pd objects available to the patch. vanilla = core objects, cyclone/else = common externals, full = everything. |
+| Duration | slider | 1 s | 0.1 – 10 s, step 0.1 | Duration of the audio generated by the patch. The patch runs on an empty buffer of this duration. |
+| Output channels | slider | 2 ch | 1 – 8 ch, step 1 | Number of channels of the audio output. The patch must write to the matching dac~ channels. |
+| Bang on start | choice | Yes | Yes / No | Send a bang to the [loadbang] object when audio starts. |
+| Ignore GUI objects | choice | No | No / Yes | Removes graphical objects (buttons, sliders, faders, arrays…) from the patch before execution. Some desktop patches use these for the UI but they are not supported by libpd in headless mode. |
+| Patch | text | — |  | Identifier of the loaded patch (updated automatically by the file picker). Used to invalidate the cache when the file changes. |
+
+#### Python Processor
+
+`python-processor` · Other & lab → Processors
+
+*Python code editor with syntax highlighting for audio processing.*
+
+Python code editor with syntax highlighting for audio processing. Input audio is converted to a temporary WAV and passed to the script via sys.argv[1]. The script must write the result to the path given by os.environ['ATTIC_OUTPUT_PATH']. Available variables: ATTIC_SAMPLE_RATE, ATTIC_CHANNELS, ATTIC_TEXT_INPUT, and ATTIC_OUTPUT_MIDI and ATTIC_OUTPUT_TEXT for outputs that are not sound. The default code reads the WAV, doubles the volume and writes the result. Requires Python + numpy installed on the machine. Python detection is automatic (python, python3, py) or via the ATTIC_PYTHON environment variable. Adjustable timeout (5-120s). A script that was not edited in the node's editor, such as one from an opened project, is shown before its first run, with its line count and SHA-256 fingerprint, and runs only once authorised; the authorisation is tied to the fingerprint, and a modified script loses it. The default code runs without asking.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Audio | audio |  |
+| input | MIDI | MIDI |  |
+| input | Text | text |  |
+| output | Audio | audio |  |
+| output | MIDI | MIDI |  |
+| output | Text | text |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Code | text | `import numpy as np import wave import os import sys # in…` |  | Python code to execute. Variables: sys.argv[1] = input WAV, ATTIC_OUTPUT_PATH = output WAV, ATTIC_SAMPLE_RATE, ATTIC_CHANNELS. Requires numpy + wave. |
+| Timeout | number | 30 s | 5 – 120 s, step 5 | Maximum script execution time (in seconds). |
 
 ### Speech to Text
 

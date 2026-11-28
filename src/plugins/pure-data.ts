@@ -12,9 +12,10 @@ export const fiches: FicheAudio[] = ([
     nom: "Pure Data",
     nomEn: "Pure Data",
     // Un patch Pure Data n'est pas une source d'Attic : c'est un autre logiciel qu'on fait tourner
-    // à côté, dont on récupère le son. Sa place est au laboratoire, avec sa catégorie.
+    // à côté, dont on récupère le son. Sa place est au laboratoire, dans « Processors » avec les
+    // processeurs Python et Julia, qui font tourner de même un programme écrit ailleurs.
     univers: "Autres",
-    famille: "Génération",
+    famille: "Processors",
     resume: "Génère un audio en exécutant un patch Pure Data (.pd).",
     resumeEn: "Generates audio by running a Pure Data patch (.pd).",
     entrees: [],
