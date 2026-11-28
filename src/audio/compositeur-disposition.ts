@@ -1,0 +1,37 @@
+// audio/compositeur-disposition.ts — Où poser chaque nœud du graphe que le compositeur bâtit.
+//
+// CHANTIER « COMPOSER À LA SOUNDHELIX », lot 3 (plan du 2026-11-28). LA DISPOSITION EST CELLE DES DEUX
+// EXEMPLES SOUNDHELIX, pour qu'un graphe bâti se lise comme eux : la note en haut, l'harmonie et la
+// matrice en tête de la première colonne, les motifs générés sous elles ; une voix par rangée dans la
+// deuxième colonne ; le roulement et la cymbale à droite de la batterie ; le mélangeur, le groove et
+// l'écoute à droite, à mi-hauteur des voix.
+
+/** Ce que la disposition lit d'un nœud. */
+interface Posable { cle: string; role?: string; sous?: string; position: { x: number; y: number } }
+
+const COLONNES = { sources: 40, voix: 480, roulement: 900, cymbale: 1320, melange: 1320, groove: 1740, ecoute: 2120 };
+const HAUT = 520;
+const RANGEE_VOIX = 220;
+const RANGEE_SOURCE = 320;
+
+/** Pose chaque nœud, et rend la liste dans le même ordre, positions remplies. */
+export function disposer<N extends Posable>(noeuds: N[], roles: readonly string[]): N[] {
+  const rangDe = (role: string | undefined) => Math.max(0, role === undefined ? 0 : roles.indexOf(role));
+  const milieu = HAUT + RANGEE_VOIX * Math.floor(Math.max(0, roles.length - 1) / 2);
+  let source = 0;
+  return noeuds.map((n) => {
+    const pos = (x: number, y: number) => ({ ...n, position: { x, y } });
+    if (n.cle === "note") return pos(40, 40);
+    if (n.cle === "harmonie") return pos(COLONNES.sources, HAUT);
+    if (n.cle === "matrice") return pos(COLONNES.sources, HAUT + RANGEE_SOURCE);
+    if (n.cle === "melange") return pos(COLONNES.melange, milieu);
+    if (n.cle === "groove") return pos(COLONNES.groove, milieu);
+    if (n.cle === "ecoute") return pos(COLONNES.ecoute, milieu);
+    const y = HAUT + RANGEE_VOIX * rangDe(n.role);
+    if (!n.sous) return pos(COLONNES.voix, y);
+    if (n.sous === "roulement") return pos(COLONNES.roulement, y);
+    if (n.sous === "cymbale") return pos(COLONNES.cymbale, y);
+    // LES MOTIFS ET LE RYTHME EUCLIDIEN n'ont pas d'entrée : ils se rangent sous la matrice.
+    return pos(COLONNES.sources, HAUT + RANGEE_SOURCE * (2 + source++));
+  });
+}

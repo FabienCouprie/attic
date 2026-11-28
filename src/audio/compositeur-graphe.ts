@@ -1,0 +1,288 @@
+// audio/compositeur-graphe.ts — Bâtir le graphe SoundHelix qu'une lecture décrit : les nœuds, leurs
+// réglages, leurs câbles.
+//
+// CHANTIER « COMPOSER À LA SOUNDHELIX », lot 3 (plan du 2026-11-28), décision (c) de Fabien : la phrase
+// produit un graphe COMPLET, réglages posés, qu'il retouche ensuite à la main. Le module est pur : les
+// fiches et la canonisation des choix lui sont données par un `Catalogue`.
+//
+// CE QUE LA GRILLE DIT, ET CE QUI SE DÉDUIT. Une affectation de la lecture va au nœud de sa cible, sous
+// le nom français du réglage ; un nombre est borné à la plage du réglage, un choix ramené à son
+// identifiant, une case lue comme oui ou non, et chaque écart se dit. Le reste se déduit, sauf quand la
+// grille l'écrit : la ligne de chaque voix dans la matrice, sa « Voix », les tics des motifs (une
+// mesure), la cymbale au dernier tic, les conditions du roulement, le tempo du rythme euclidien égal à
+// celui de l'harmonie, les graines (la graine de base, puis une de plus par nœud), et la transposition
+// du mélangeur, qui porte la tonalité (décision D6 : tout s'écrit en la mineur, do central à 60).
+
+import type { ParametreDef } from "../core/types";
+import { plierCle } from "./compositeur-grille";
+import type { Lecture } from "./compositeur-lecture";
+import { CONTRAINTES, FIXES, ORDRE_CONTRAINTES, PSEUDO_ROLE, SORTES, type Sorte, VOIX_MAX } from "./compositeur-roles";
+import { disposer } from "./compositeur-disposition";
+
+/** Ce que le constructeur sait des fiches. */
+export interface Catalogue {
+  parametres(ficheId: string): readonly ParametreDef[] | undefined;
+  canoniserChoix(p: ParametreDef, valeur: string): string | number;
+}
+
+/** Un écart entre la lecture et le graphe bâti, dit dans les deux langues. */
+export interface Ecart { fr: string; en: string }
+
+export interface NoeudBati {
+  cle: string;
+  ficheId: string;
+  parametres: Record<string, number | string>;
+  position: { x: number; y: number };
+  role?: string;
+  sous?: string;
+  nom?: string;
+  nomEn?: string;
+}
+
+export interface AreteBatie { de: string; sortie: number; vers: string; entree: number }
+
+export interface GrapheBati {
+  noeuds: NoeudBati[];
+  aretes: AreteBatie[];
+  ecarts: Ecart[];
+  voix: { role: string; sorte: string }[];
+  transposition: number;
+}
+
+const NON = new Set(["non", "no", "0", "false", "faux"]);
+const OUI = new Set(["oui", "yes", "1", "true", "vrai", "coche"]);
+
+/** La transposition qui mène de la mineur (ou do majeur) à la tonalité dite, entre −6 et +5. */
+export function transpositionDeTonalite(tonique: number, majeur: boolean): number {
+  return ((((tonique - (majeur ? 0 : 9)) + 18) % 12) + 12) % 12 - 6;
+}
+
+const estNombre = (p: ParametreDef) => p.plage !== undefined || p.type === "nombre" || p.type === "curseur";
+
+/** Une valeur écrite, mise dans la forme du réglage ; null et un écart quand elle n'y entre pas. */
+function convertir(p: ParametreDef, brute: string, ou: string, cat: Catalogue, ecarts: Ecart[]): number | string | null {
+  if (p.type === "choix") {
+    const v = cat.canoniserChoix(p, brute);
+    if (p.optionIds && !p.optionIds.includes(String(v))) {
+      ecarts.push({ fr: `${ou} : « ${brute} » n'est pas un choix de « ${p.nom} »`, en: `${ou}: « ${brute} » is not a choice of « ${p.nomEn ?? p.nom} »` });
+      return null;
+    }
+    return v;
+  }
+  if (p.type === "case") {
+    const v = plierCle(brute);
+    if (OUI.has(v)) return 1;
+    if (NON.has(v)) return 0;
+    ecarts.push({ fr: `${ou} : « ${brute} » n'est ni oui ni non`, en: `${ou}: « ${brute} » is neither yes nor no` });
+    return null;
+  }
+  if (estNombre(p)) {
+    const n = Number(brute.replace(",", "."));
+    if (!Number.isFinite(n) || brute.trim() === "") {
+      ecarts.push({ fr: `${ou} : « ${brute} » n'est pas un nombre`, en: `${ou}: « ${brute} » is not a number` });
+      return null;
+    }
+    if (p.plage && (n < p.plage[0] || n > p.plage[1])) {
+      const b = Math.min(p.plage[1], Math.max(p.plage[0], n));
+      ecarts.push({ fr: `${ou} : ${n} borné à ${b}`, en: `${ou}: ${n} clamped to ${b}` });
+      return b;
+    }
+    return n;
+  }
+  return brute;
+}
+
+/** Les affectations de la lecture, rangées par cible ; les globales sous la clé "". */
+function parCible(lecture: Lecture): Map<string, { reglage: string; valeur: string }[]> {
+  const m = new Map<string, { reglage: string; valeur: string }[]>();
+  for (const a of lecture.affectations) {
+    const cle = a.cible ?? "";
+    m.set(cle, [...(m.get(cle) ?? []), { reglage: a.reglage, valeur: a.valeur }]);
+  }
+  return m;
+}
+
+const liste = (s: string | undefined) => (s ?? "").split(",").map((x) => plierCle(x)).filter((x) => x !== "");
+
+/** Bâtit le graphe d'une lecture. `phrase` va dans la note posée au-dessus du graphe. */
+export function batirGraphe(lecture: Lecture, cat: Catalogue, phrase = ""): GrapheBati {
+  const ecarts: Ecart[] = [];
+  const cibles = parCible(lecture);
+  const globale = (cle: string) => cibles.get("")?.filter((a) => plierCle(a.reglage) === cle).at(-1)?.valeur;
+  const pseudo = (cible: string, cle: string) => cibles.get(cible)?.filter((a) => plierCle(a.reglage) === cle).at(-1)?.valeur;
+
+  // ─── LES VOIX PRÉSENTES ───
+  const ensemble = liste(globale("ensemble"));
+  const candidates = globale("seulement") !== undefined && lecture.rolesNommes.length > 0
+    ? lecture.rolesNommes : [...ensemble, ...lecture.rolesNommes.filter((r) => !ensemble.includes(r))];
+  const voix: { role: string; sorte: string }[] = [];
+  for (const role of candidates) {
+    if (NON.has(plierCle(pseudo(role, "present") ?? "oui"))) continue;
+    const genre = plierCle(pseudo(role, "genre") ?? "");
+    if (!SORTES[genre]) {
+      ecarts.push({ fr: `le rôle « ${role} » n'a pas de genre connu`, en: `the role « ${role} » has no known genre` });
+      continue;
+    }
+    if (voix.length === VOIX_MAX) {
+      ecarts.push({ fr: `« ${role} » écarté : le mélangeur n'a que ${VOIX_MAX} entrées`, en: `« ${role} » left out: the mixer has only ${VOIX_MAX} inputs` });
+      continue;
+    }
+    voix.push({ role, sorte: genre });
+  }
+
+  // ─── LES NŒUDS ───
+  const noeuds: NoeudBati[] = [];
+  const poses = new Set<string>();
+  const poser = (cle: string, ficheId: string, role?: string, sous?: string) => {
+    noeuds.push({ cle, ficheId, parametres: {}, position: { x: 0, y: 0 }, role, sous });
+    poses.add(cle);
+  };
+  poser("harmonie", FIXES.harmonie);
+  poser("matrice", FIXES.matrice);
+  for (const { role, sorte } of voix) {
+    const s: Sorte = SORTES[sorte];
+    for (const n of s.noeuds) {
+      const cle = n.sous ? `${role}.${n.sous}` : role;
+      const retire = n.facultatif && NON.has(plierCle(pseudo(cle, "present") ?? "oui"));
+      const sansAppui = n.avec !== undefined && !poses.has(`${role}.${n.avec}`);
+      if (!retire && !sansAppui) poser(cle, n.ficheId, role, n.sous);
+    }
+  }
+  poser("melange", FIXES.melange);
+  poser("groove", FIXES.groove);
+  poser("ecoute", FIXES.ecoute);
+
+  // ─── LES RÉGLAGES ÉCRITS ───
+  const ecrits = new Map<string, Set<string>>();
+  for (const n of noeuds) {
+    const defs = cat.parametres(n.ficheId) ?? [];
+    const faits = new Set<string>();
+    for (const a of cibles.get(n.cle) ?? []) {
+      const pli = plierCle(a.reglage);
+      if (n.role !== undefined && (PSEUDO_ROLE.has(pli) || (n.sous === "" && pli in CONTRAINTES))) continue;
+      const p = defs.find((d) => plierCle(d.nom) === pli || (d.nomEn !== undefined && plierCle(d.nomEn) === pli));
+      if (!p) {
+        ecarts.push({ fr: `${n.cle} : réglage inconnu « ${a.reglage} »`, en: `${n.cle}: unknown setting « ${a.reglage} »` });
+        continue;
+      }
+      const brute = n.role !== undefined ? a.valeur.replace(/\{voix\}/g, n.role) : a.valeur;
+      const v = convertir(p, brute, `${n.cle}.${p.nom}`, cat, ecarts);
+      if (v !== null) { n.parametres[p.nom] = v; faits.add(p.nom); }
+    }
+    ecrits.set(n.cle, faits);
+  }
+  // UNE SOUS-CIBLE QUE LA SORTE DE SA VOIX N'A PAS se dit ; un rôle absent du morceau se tait, puisque
+  // la grille par défaut règle aussi les rôles que la phrase ne retient pas.
+  for (const [cle] of cibles) {
+    const [role, ...reste] = cle.split(".");
+    const v = voix.find((x) => x.role === role);
+    if (v && reste.length > 0 && !SORTES[v.sorte].noeuds.some((nd) => nd.sous === reste.join("."))) {
+      ecarts.push({ fr: `${cle} : la voix « ${role} » n'a pas de nœud « ${reste.join(".")} »`, en: `${cle}: the voice « ${role} » has no node « ${reste.join(".")} »` });
+    }
+  }
+
+  // ─── LES RÉGLAGES DÉDUITS ───
+  const noeud = (cle: string) => noeuds.find((n) => n.cle === cle);
+  const valeur = (cle: string, nom: string): number | string | undefined => {
+    const n = noeud(cle);
+    if (!n) return undefined;
+    if (n.parametres[nom] !== undefined) return n.parametres[nom];
+    const p = cat.parametres(n.ficheId)?.find((d) => d.nom === nom);
+    // LE DÉFAUT D'UN CHOIX EST UN LIBELLÉ, « Croche » ; la valeur posée est son identifiant, « croche ».
+    return p === undefined ? undefined : p.type === "choix" ? cat.canoniserChoix(p, String(p.defaut)) : p.defaut;
+  };
+  const deduire = (cle: string, nom: string, v: number | string) => {
+    const n = noeud(cle);
+    if (n && !ecrits.get(cle)?.has(nom)) n.parametres[nom] = v;
+  };
+  const tics = Number(valeur("harmonie", "Temps par mesure")) * Number(valeur("harmonie", "Tics par temps"));
+  const tempo = Number(valeur("harmonie", "Tempo"));
+
+  const lignes: string[] = [];
+  for (const { role, sorte } of voix) {
+    const contraintes = ORDRE_CONTRAINTES.flatMap((cleC) => {
+      const v = (cibles.get(role) ?? []).filter((a) => CONTRAINTES[plierCle(a.reglage)] === cleC).at(-1)?.valeur;
+      if (v === undefined) return [];
+      if (cleC === "muette") return OUI.has(plierCle(v)) ? ["muette"] : [];
+      return [`${cleC}=${v}`];
+    });
+    lignes.push(`${role.padEnd(9)} ${contraintes.join(" ")}`.trimEnd());
+    if (sorte !== "batterie" && noeud(role)) noeud(role)!.parametres["Voix"] = role;
+    if (sorte === "accord-hasard") deduire(`${role}.hasard`, "Tics", tics);
+    if (sorte === "batterie") {
+      deduire(`${role}.fragments`, "Tics", tics);
+      deduire(`${role}.crescendo`, "Tics", tics);
+      deduire(`${role}.roulement`, "Avant", `-${role}`);
+      deduire(`${role}.roulement`, "Après", `+${role}`);
+      deduire(`${role}.cymbale`, "Motif", `-/${tics - 1},0/1:900`);
+      deduire(`${role}.cymbale`, "Avant", "");
+      deduire(`${role}.cymbale`, "Après", `+${role}`);
+    }
+    if (sorte === "claves" && noeud(`${role}.euclide`)) {
+      noeud(`${role}.euclide`)!.parametres["Tempo"] = tempo;
+      const duree = String(valeur(`${role}.euclide`, "Durée d'un pas"));
+      const parTemps = ({ noire: 1, croche: 2, double: 4, triolet: 3 } as Record<string, number>)[duree];
+      const pas = Number(valeur(`${role}.euclide`, "Pas")) || 1;
+      if (parTemps === undefined) {
+        ecarts.push({ fr: `${role} : durée d'un pas inconnue « ${duree} »`, en: `${role}: unknown step length « ${duree} »` });
+      } else {
+        const voulues = Math.ceil(Number(valeur("harmonie", "Mesures")) * Number(valeur("harmonie", "Temps par mesure")) * parTemps / pas);
+        if (voulues > 32) ecarts.push({ fr: `${role} : le rythme euclidien s'arrête avant la fin, à 32 répétitions`, en: `${role}: the Euclidean rhythm stops before the end, at 32 repeats` });
+        deduire(`${role}.euclide`, "Répétitions", Math.min(32, voulues));
+      }
+    }
+  }
+  deduire("matrice", "Voix", lignes.join("\n"));
+  // LES COMPTES DE LA MATRICE SE BORNENT AU NOMBRE DE VOIX : « seulement une basse et une mélodie »
+  // n'a que deux voix, et une matrice qui en voudrait six ne se trouverait jamais.
+  const n = voix.length;
+  const matrice = noeud("matrice")!;
+  for (const [nom, bas] of [["Voix actives min", 0], ["Voix actives max", 1]] as const) {
+    if (Number(valeur("matrice", nom)) > n) matrice.parametres[nom] = Math.max(bas, n);
+  }
+  for (const nom of ["Entrée", "Sortie"]) {
+    const comptes = String(valeur("matrice", nom) ?? "").split(",").map((x) => x.trim()).filter((x) => x !== "").map(Number);
+    if (comptes.some((c) => c > n)) matrice.parametres[nom] = comptes.map((c) => Math.min(n, c)).join(",");
+  }
+
+  // LA TONALITÉ, au mélangeur, sur toutes les voix hors du canal 10.
+  const tonique = globale("tonalite");
+  const majeur = ["majeur", "major"].includes(plierCle(globale("mode") ?? "mineur"));
+  const transposition = tonique === undefined || !Number.isFinite(Number(tonique)) ? 0 : transpositionDeTonalite(Number(tonique), majeur);
+  voix.forEach((v, k) => {
+    if (transposition !== 0 && !SORTES[v.sorte].percussions) noeud("melange")!.parametres[`Transposition ${k + 1}`] = transposition;
+  });
+
+  // LES GRAINES : la graine de base, puis une de plus par nœud qui en porte une.
+  const base = Math.max(1, Math.round(Number(globale("graine") ?? 1)) || 1);
+  let k = 0;
+  for (const nd of noeuds) {
+    if (cat.parametres(nd.ficheId)?.some((d) => d.nom === "Graine")) deduire(nd.cle, "Graine", base + k++);
+  }
+
+  // ─── LES CÂBLES ───
+  const aretes: AreteBatie[] = [{ de: "harmonie", sortie: 0, vers: "matrice", entree: 0 }];
+  const relier = (de: string, sortie: number, vers: string, entree: number) => {
+    if (poses.has(de) && poses.has(vers)) aretes.push({ de, sortie, vers, entree });
+  };
+  voix.forEach(({ role, sorte }, i) => {
+    const s = SORTES[sorte];
+    const cle = (sous: string) => (sous ? `${role}.${sous}` : role);
+    for (const h of s.harmonie) relier("harmonie", 0, cle(h.vers), h.entree);
+    for (const m of s.matrice) relier("matrice", 0, cle(m.vers), m.entree);
+    for (const c of s.cables) relier(cle(c.de), c.sortie, cle(c.vers), c.entree);
+    const chaine = s.chaine.map(cle).filter((c) => poses.has(c));
+    for (let j = 1; j < chaine.length; j++) relier(chaine[j - 1], 0, chaine[j], 0);
+    relier(chaine[chaine.length - 1], 0, "melange", i);
+  });
+  relier("melange", 0, "groove", 0);
+  relier("groove", 0, "ecoute", 0);
+
+  const note: NoeudBati = {
+    cle: "note", ficheId: "comment", parametres: {}, position: { x: 0, y: 0 },
+    nom: `COMPOSÉ À LA SOUNDHELIX\n\n« ${phrase} »\n\nVoix : ${voix.map((v) => v.role).join(", ")}.`,
+    nomEn: `COMPOSED IN THE SOUNDHELIX WAY\n\n« ${phrase} »\n\nVoices: ${voix.map((v) => v.role).join(", ")}.`,
+  };
+  const tous = disposer([note, ...noeuds], voix.map((v) => v.role));
+  return { noeuds: tous, aretes, ecarts, voix, transposition };
+}
