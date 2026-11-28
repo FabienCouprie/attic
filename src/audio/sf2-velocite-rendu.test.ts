@@ -32,9 +32,15 @@ const SF2 = analyserSF2(ecrireSF2(
   ],
 ));
 
+/**
+ * Le canal est ouvert, CC 7 à 127, pour que la vélocité y soit seule : sans contrôleur écrit, il
+ * partirait à CC 7 = 100, 41,52 centibels de plus, qui déplacent le bornage (`sf2-controleurs.ts`).
+ */
+const OUVERT = [{ instant: 0, controleur: 7, valeur: 127 }];
+
 /** Valeur efficace du canal gauche dans le palier, de 0,1 à 0,35 s. */
 function efficace(velocite: number, programme = 0, banque = 0): number {
-  const b = rendreAvecSF2(SF2, [{ note: 69, velocite, debut: 0, fin: 0.4 }], 100, programme, banque);
+  const b = rendreAvecSF2(SF2, [{ note: 69, velocite, debut: 0, fin: 0.4 }], 100, programme, banque, OUVERT);
   const c = b.getChannelData(0).subarray(Math.round(0.1 * b.sampleRate), Math.round(0.35 * b.sampleRate));
   return Math.sqrt(c.reduce((s, x) => s + x * x, 0) / c.length);
 }
@@ -52,7 +58,7 @@ describe("la vélocité d'une note SoundFont", () => {
   it("LAISSE LA VÉLOCITÉ 127 AU NIVEAU D'AVANT : le modulateur y ajoute zéro centibel", () => {
     // Le sinus au quart de la pleine échelle, × 0,8, au centre. La crête, et non la valeur efficace :
     // une fenêtre qui ne tient pas un nombre entier de périodes biaise celle-ci de 0,09 dB.
-    const b = rendreAvecSF2(SF2, [{ note: 69, velocite: 127, debut: 0, fin: 0.4 }], 100);
+    const b = rendreAvecSF2(SF2, [{ note: 69, velocite: 127, debut: 0, fin: 0.4 }], 100, 0, 0, OUVERT);
     const crete = b.getChannelData(0).reduce((m, x) => Math.max(m, Math.abs(x)), 0);
     expect(crete).toBeCloseTo(0.25 * 0.8 * Math.SQRT1_2, 3);
   });
