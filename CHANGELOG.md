@@ -6,6 +6,40 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **COMPOSER À LA SOUNDHELIX, LOT 4 : LE NŒUD, QUI POSE SUR LE CANEVAS LE GRAPHE QU'UNE PHRASE DÉCRIT.** Quatrième lot du plan validé par Fabien le 2026-11-28, demandé par lui (« passe au lot 4 »). Le nœud « Composer à la SoundHelix » (`composer-soundhelix`, famille SoundHelix de la palette) lit une phrase par sa grille de vocabulaire, bâtit le graphe du lot 3 et le demande au canevas par le canal du lot 2. Décisions (a), (b) et (c) : la grille est un réglage enregistré avec le graphe, la même phrase sous la même grille rend le même graphe, et ce graphe est complet, réglé, à retoucher à la main.
+  - **Le nœud** (`plugins/compositeur-soundhelix.ts`) :
+    - **Entrée et réglages.** La phrase vient de l'entrée « Prompt », ou du réglage du même nom. « Grille » porte la grille par défaut dans la langue de l'interface. Il n'y a pas de réglage « Graine » : la graine est un mot de la grille.
+    - **Sortie « Lecture ».** Chaque mot lu y est écrit dans la syntaxe de la grille, ses affectations résolues, et une ligne se recopie telle quelle dans la Grille. Une valeur sur plusieurs lignes passe par un bloc `[bloc lecture-k]`. Suivent, en commentaire : les réglages déduits, les remplacements, les rôles que `{voix}` a pris par repli, les mots ignorés, les écarts et le tableau des voix.
+    - **Message.** Il compte les mots lus, les ignorés, les remplacements, les écarts, puis les nœuds et les câbles demandés, et il tait ce qui vaut zéro : « 7 mots lus · 2 remplacés · 18 nœuds, 33 câbles demandés ».
+    - **Faute de grille.** Elle arrête le nœud et donne sa ligne, en français et en anglais ; aucun graphe n'est alors demandé.
+    - **Nom parlé.** Il se dit « composer un morceau ». Le moteur vocal jette « soundhelix », que `tests-e2e/lexique-dictee.spec.ts` a relevé : le mot entre dans `plugins/lexique-vosk.ts`.
+  - **La demande au moteur** (`versDemande`, dans `audio/compositeur-ecriture.ts`) porte chaque nœud avec ses réglages et ses ports. Les positions se comptent depuis le compositeur, le bloc à sa droite. **La signature est l'empreinte FNV-1a du graphe demandé** : un second lancer de la même lecture ne repose rien, et une lecture nouvelle se pose à côté des précédentes.
+  - **`batirGraphe` dit ce qu'il a déduit** (`deduits`), y compris un réglage écrit puis retouché, comme le nombre de voix actives borné au nombre de voix.
+  - **Deux exemples.**
+    - « Composer une valse » (`exemples/composer-une-valse.json`) : une Entrée texte, le compositeur et une Sortie texte.
+    - « Une valse composée par la grille » (`exemples/une-valse-composee-par-la-grille.json`) : le graphe que la grille bâtit pour la même phrase. `audio/compositeur-exemple.test.ts` le compare octet pour octet, et `ECRIRE_EXEMPLES_COMPOSITEUR=1` le réécrit.
+  - **Le pilote des specs** (`tests-e2e/pilote-graphe.ts`) apprend deux choses, que `contrat-pilote-de-graphe.test.ts` écrit :
+    - le bouton Lancer se trouve par sa classe et non par son infobulle, qui se traduit : l'interface anglaise dit « Run the graph » ;
+    - un nœud posé pendant le run n'y a pas pris part. Sans cela, les dix-sept nœuds posés restaient « en attente », et le pilote attendait jusqu'à son délai un run déjà fini.
+  - **Le détecteur de français** tient une case de grille, `{voix}`, pour du code cité, comme une affectation. **`messages-anglais`** retire du message du nœud la parenthèse des mots ignorés, qui cite la phrase reçue, et vérifie le reste : le banc lui passe l'invite d'essai française.
+  - Le compte passe de 538 à 539 composants ; `COMPONENTS.md`, `INTERFACE.md`, `COMPATIBILITE.json` et `DEPENDANCES-AUDIO.md` sont régénérés.
+  - **Vérifié** :
+    - 22 cas neufs, dans `audio/compositeur-compte-rendu.test.ts`, `audio/compositeur-exemple.test.ts`, `plugins/compositeur-soundhelix.test.ts` et `ui/pose-graphe-compose.test.ts`. Ce dernier pose la demande sur le vrai registre : tous les nœuds, tous les câbles, tous les réglages, sans un avertissement.
+    - Treize fautes plantées hors de l'arbre, une à une, font chacune passer des cas au rouge ; le témoin reste vert, 57 sur 57. Elles portent sur les blocs, les zéros, les remplacements, la transposition du tableau, les déduits, la signature, le décalage, les ports, l'entrée, la faute de grille, la langue, la graine et la phrase de l'exemple.
+    - `npx tsc -b` vert, `npx oxlint` sans avertissement dans les fichiers touchés.
+    - **Dans l'application**, par `tests-e2e/compositeur-dans-application.spec.ts`, en français puis en anglais :
+      - le premier lancer pose 18 nœuds et 33 câbles sous les identifiants de la demande ;
+      - Ctrl+Z les retire d'un coup, Ctrl+Y les rend ;
+      - le fichier enregistré garde chaque réglage et chaque marque ;
+      - rouvert et relancé, le compositeur ne repose rien, et le point d'écoute rend la valse : 160,39 s, crête 0,353.
+    - La spec tombe sous une signature tirée au hasard.
+    - `GRAPHE=… npm run executer` passe sur les deux exemples. « Une valse composée par la grille » donne 17 nœuds, « 7 pistes · 906 notes · 160.00 s · 72 BPM » et une matrice exacte en 1 329 essais.
+    - `messages-anglais` : aucun message en français. `mesurer` : 77 ms, 20 ms de gel du fil.
+    - `lexique-dictee` ne relève plus « soundhelix » ; il relève encore « karplus », du nom de « Corde de Karplus-Strong », d'avant ce lot.
+    - **La base du son et les journaux de passe** reçoivent les deux exemples, relus identiques.
+      - « Composer une valse » : aucun lecteur ; 13 écritures à « lancer », 99 à « gestes ».
+      - « Une valse composée par la grille » : son point d'écoute à 160,39 s ; 70 et 93 écritures.
+    - Passe complète en 27,3 min : 941 fichiers et 13 906 cas, 13 886 verts et 20 sautés, aucun rouge.
 - **COMPOSER À LA SOUNDHELIX, LOT 3 : LA GRILLE PAR DÉFAUT, ET LE GRAPHE QU'UNE PHRASE BÂTIT.** Troisième lot du plan validé par Fabien le 2026-11-28, demandé par lui (« lance le lot 3 »). Décision (c) : la phrase produit un graphe SoundHelix complet, réglages posés, qu'il retouche ensuite. Cinq modules purs ; aucun nœud ne les appelle encore.
   - **`audio/compositeur-grille-defaut.ts`** : la grille que le compositeur portera avant toute retouche, écrite pour Attic (décision D8). Elle compte 112 entrées et des blocs, en français et en anglais ; seuls les titres de section changent avec la langue, et les noms de réglages restent les noms français des nœuds.
     - Huit rôles : mélodie, basse, accompagnement, arpège, nappe, contrechant, batterie, claves. Sous `[toujours]`, leurs réglages, pris de l'exemple « Un morceau à la SoundHelix ».

@@ -23,10 +23,10 @@
 //      · LA CLÉ DE PROFONDEUR D'EXPORT RENOMMÉE NE SE VOIT PAS NON PLUS : les empreintes porteraient
 //        soudain sur de l'audio quantifié selon la préférence du poste, sans que rien ne le dise.
 //
-// CE QU'IL NE GARDE PAS, PARCE QUE C'EST DÉJÀ TENU AILLEURS. Le pilote trouve le bouton par
-// `button[title*="Lancer"]`, donc par une TRADUCTION — et `src/ui/barre-outils-groupes.test.ts`
-// épingle déjà « Lancer l'exécution (Espace) » dans la passe ordinaire. Un second garde sur la même
-// chaîne vieillirait à côté du premier.
+// LE BOUTON SE TROUVE PAR SA CLASSE, `attic-btn-lancer`, que le premier cas ci-dessous garde avec les
+// autres. Il se trouvait d'abord par `button[title*="Lancer"]`, donc par une traduction : l'interface
+// anglaise dit « Run the graph », et le pilote n'y trouvait rien. Relevé le 2026-11-28, en menant
+// « Composer à la SoundHelix » dans les deux langues.
 //
 // ET IL NE DEMANDE PAS QU'UN SPEC CESSE DE PRESSER LANCER. Relevé avant d'écrire la règle : onze
 // specs le pressent et cinq lisent la pastille de statut, pour leurs propres raisons — la barre
@@ -240,9 +240,14 @@ describe("le pilote de graphe", () => {
     //
     // « SVG VERS PDF » Y PREND `semerEtLancer` deux fois et `etatDesNoeuds` : une partition gravée puis
     // imprimée, dans l'application construite, et le PDF écrit relu hors de la page.
+    //
+    // « COMPOSER À LA SOUNDHELIX » Y PREND `semer`, `relancerEtAttendre` deux fois, `etatDesNoeuds` et
+    // `apercusEnWav` : la pose d'un premier lancer, Ctrl+Z, l'enregistrement, la réouverture, puis le
+    // graphe posé qui joue. Il a appris au pilote deux choses : le bouton se trouve par sa classe, et
+    // un nœud posé pendant le run n'y a pas pris part.
     expect(appelants.sort(), "les appelants déclarés du pilote")
       .toEqual(["boucle-dans-lot-dans-application.spec.ts",
-        "boucle-reprise-dans-application.spec.ts", "conteneurs-dans-application.spec.ts",
+        "boucle-reprise-dans-application.spec.ts", "compositeur-dans-application.spec.ts", "conteneurs-dans-application.spec.ts",
         "copier-coller-annotations-dans-application.spec.ts",
         "copies-remises-a-zero-dans-application.spec.ts",
         "empreintes-exemples.spec.ts", "executer.spec.ts",
