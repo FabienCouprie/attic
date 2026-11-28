@@ -61,8 +61,9 @@ describe("les contenus du flux texte", () => {
     expect([compte("abc", "sorties"), compte("abc", "entrees")]).toEqual([3, 3]);
     expect([compte("paroles", "sorties"), compte("paroles", "entrees")]).toEqual([2, 3]);
     // PROMPT N'A AUCUN PRODUCTEUR, et il compte quand même : il refuse ce qui VA vers lui. Le
-    // huitième est celui de « Texte → image (MOSS) », né le 2026-10-28.
-    expect([compte("prompt", "sorties"), compte("prompt", "entrees")]).toEqual([0, 8]);
+    // huitième est celui de « Texte → image (MOSS) », né le 2026-10-28 ; le neuvième celui de
+    // « Composer à la SoundHelix », né le 2026-11-28.
+    expect([compte("prompt", "sorties"), compte("prompt", "entrees")]).toEqual([0, 9]);
     // LES DEUX CONTENUS DU CHANTIER SOUNDHELIX, nés le 2026-11-28 : la matrice entre dans « Voix sur
     // l'accord », « Masque d'activité », « Arpège par durée d'accord » et « Nappe d'accords », et
     // « Matrice d'activité » la rend ; le motif entre dans la première, dans l'arpège et dans la
@@ -71,7 +72,8 @@ describe("les contenus du flux texte", () => {
     // « Motif 1 » à « Motif 4 » de la batterie à motifs portent le motif depuis le 2026-11-28.
     expect([compte("activite", "sorties"), compte("activite", "entrees")]).toEqual([1, 7]);
     expect([compte("motif", "sorties"), compte("motif", "entrees")]).toEqual([3, 8]);
-    expect(ports.length).toBe(59);
+    // Soixante depuis l'entrée « Prompt » de « Composer à la SoundHelix », le 2026-11-28.
+    expect(ports.length).toBe(60);
   });
 
   // ─── Le cas fondateur ───

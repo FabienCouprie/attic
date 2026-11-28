@@ -56,6 +56,15 @@ const TOLERES = /(?<![a-zà-ÿ])(?:möbius|rössler|bembé|cheveigné|välimäki
  */
 const AFFECTATIONS = /(?<![a-zà-ÿ])[a-z_]+=[a-zà-ÿ0-9_-]+/gi;
 
+/**
+ * Une case de grille, « {voix} » : du code cité, comme une affectation.
+ *
+ * La grille de « Composer à la SoundHelix » lit ses cases sous leur nom français dans les deux
+ * langues, et sa notice anglaise doit les écrire telles qu'elles se tapent. Relevé le 2026-11-28,
+ * quand la notice anglaise du nœud a nommé « {voix} ».
+ */
+const CASES = /\{[a-zà-ÿ]+\}/gi;
+
 const ACCENTS = /[àâäçéèêëîïôöùûüÿœæ]/i;
 
 /**
@@ -100,6 +109,6 @@ export function virguleDecimale(texte: string | undefined | null): boolean {
 
 /** Ce qui, dans un texte destiné à l'anglais, trahit du français par ses mots. */
 export function francais(texte: string | undefined | null): boolean {
-  const t = String(texte ?? "").replace(TOLERES, "").replace(AFFECTATIONS, "");
+  const t = String(texte ?? "").replace(TOLERES, "").replace(AFFECTATIONS, "").replace(CASES, "");
   return ACCENTS.test(t) || MOTS_FR.test(t);
 }
