@@ -37,7 +37,9 @@ describe("les contenus du flux texte", () => {
     const parContenu = new Map(Object.entries(CONTENUS_TEXTE).map(([id, c]) => [c.nom, id]));
     const manquants: string[] = [], intrus: string[] = [];
     for (const p of portsTexte()) {
-      const attendu = parContenu.get(p.nom);
+      // UN NOM SUIVI DE SON RANG EST LE MÊME NOM : « Motif 1 » à « Motif 4 » de la batterie à motifs
+      // sont quatre entrées de motif, et portent le contenu depuis le 2026-11-28.
+      const attendu = parContenu.get(p.nom.replace(/ \d+$/, ""));
       if (attendu && p.sousType !== attendu) manquants.push(`${p.fiche} ${p.sens}[${p.rang}] « ${p.nom} »`);
       if (!attendu && p.sousType) intrus.push(`${p.fiche} ${p.sens}[${p.rang}] « ${p.nom} » porte ${p.sousType}`);
     }
@@ -65,10 +67,11 @@ describe("les contenus du flux texte", () => {
     // l'accord », « Masque d'activité », « Arpège par durée d'accord » et « Nappe d'accords », et
     // « Matrice d'activité » la rend ; le motif entre dans la première, dans l'arpège et dans la
     // mélodie, et les trois générateurs de motifs le rendent. La mélodie reçoit aussi la matrice, comme
-    // la batterie à motifs et le motif conditionnel, qui reçoit aussi un motif.
+    // la batterie à motifs et le motif conditionnel, qui reçoit aussi un motif. Les quatre entrées
+    // « Motif 1 » à « Motif 4 » de la batterie à motifs portent le motif depuis le 2026-11-28.
     expect([compte("activite", "sorties"), compte("activite", "entrees")]).toEqual([1, 7]);
-    expect([compte("motif", "sorties"), compte("motif", "entrees")]).toEqual([3, 4]);
-    expect(ports.length).toBe(55);
+    expect([compte("motif", "sorties"), compte("motif", "entrees")]).toEqual([3, 8]);
+    expect(ports.length).toBe(59);
   });
 
   // ─── Le cas fondateur ───

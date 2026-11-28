@@ -416,7 +416,7 @@
    ]
   },
   "arpege-duree-accord": {
-   "version": 2,
+   "version": 3,
    "entrees": [
     {"nom":"Harmonie","type":"midi","sousType":"harmonie"},
     {"nom":"Activité","type":"texte","sousType":"activite","requis":false},
@@ -427,7 +427,7 @@
    ],
    "reglages": [
     {"nom":"Motif","type":"texte","defaut":"0,1,2,1\n0,1,2,3,2,1,0,-\n0,1,2,3,4,5,4,3,2,1,0,-\n0/2,1,2,3/2,4,5,6/2,5,4,3/2,2,1"},
-    {"nom":"Voix","type":"texte","defaut":"v1"},
+    {"nom":"Voix","type":"texte","defaut":"arpege"},
     {"nom":"Couper à la section","type":"case","defaut":0},
     {"nom":"Position fondamentale","type":"case","defaut":1},
     {"nom":"Transposition","type":"curseur","defaut":0,"min":-48,"max":48,"unite":" ½-ton"},
@@ -677,20 +677,20 @@
    ]
   },
   "batterie-motifs": {
-   "version": 1,
+   "version": 2,
    "entrees": [
     {"nom":"Harmonie","type":"midi","sousType":"harmonie"},
     {"nom":"Activité","type":"texte","sousType":"activite","requis":false},
-    {"nom":"Motif 1","type":"texte","requis":false},
-    {"nom":"Motif 2","type":"texte","requis":false},
-    {"nom":"Motif 3","type":"texte","requis":false},
-    {"nom":"Motif 4","type":"texte","requis":false}
+    {"nom":"Motif 1","type":"texte","sousType":"motif","requis":false},
+    {"nom":"Motif 2","type":"texte","sousType":"motif","requis":false},
+    {"nom":"Motif 3","type":"texte","sousType":"motif","requis":false},
+    {"nom":"Motif 4","type":"texte","sousType":"motif","requis":false}
    ],
    "sorties": [
     {"nom":"MIDI","type":"midi"}
    ],
    "reglages": [
-    {"nom":"Lignes","type":"texte","defaut":"36  v1  0,-,-,-,-,-,0,-,0,-,-,-,-,-,-,-\n38  v1  -/4,0/4:900,-/4,0/4:900\n42  v1  E(5,8,0:600,-)\n46  v1  -/6,0/2:700\n49  v1  -"},
+    {"nom":"Lignes","type":"texte","defaut":"36  batterie  0,-,-,-,-,-,0,-,0,-,-,-,-,-,-,-\n38  batterie  -/4,0/4:900,-/4,0/4:900\n42  batterie  E(5,8,0:600,-)\n46  batterie  -/6,0/2:700\n49  batterie  -"},
     {"nom":"Tics par temps","type":"choix","defaut":"4","choix":["2","3","4","6","8","12"]},
     {"nom":"Vélocité","type":"curseur","defaut":100,"min":1,"max":100,"unite":"%"}
    ]
@@ -4902,7 +4902,7 @@
    ]
   },
   "masque-activite": {
-   "version": 2,
+   "version": 3,
    "entrees": [
     {"nom":"MIDI","type":"midi"},
     {"nom":"Harmonie","type":"midi","sousType":"harmonie"},
@@ -4912,7 +4912,7 @@
     {"nom":"MIDI","type":"midi"}
    ],
    "reglages": [
-    {"nom":"Voix","type":"texte","defaut":"v1"},
+    {"nom":"Voix","type":"texte","defaut":"basse"},
     {"nom":"Couper aux bords","type":"case","defaut":0}
    ]
   },
@@ -5088,7 +5088,7 @@
    ]
   },
   "melodie-harmonie": {
-   "version": 1,
+   "version": 2,
    "entrees": [
     {"nom":"Harmonie","type":"midi","sousType":"harmonie"},
     {"nom":"Activité","type":"texte","sousType":"activite","requis":false},
@@ -5103,7 +5103,7 @@
     {"nom":"Hauteur min","type":"curseur","defaut":0,"min":-24,"max":36,"unite":" ½-ton"},
     {"nom":"Hauteur max","type":"curseur","defaut":12,"min":-24,"max":36,"unite":" ½-ton"},
     {"nom":"Pas","type":"texte","defaut":"-2,-1,-1,1,1,2"},
-    {"nom":"Voix","type":"texte","defaut":"v1"},
+    {"nom":"Voix","type":"texte","defaut":"melodie"},
     {"nom":"Transposition","type":"curseur","defaut":0,"min":-48,"max":48,"unite":" ½-ton"},
     {"nom":"Vélocité","type":"curseur","defaut":100,"min":1,"max":100,"unite":"%"},
     {"nom":"Tics par temps","type":"choix","defaut":"4","choix":["2","3","4","6","8","12"]},
@@ -5541,7 +5541,7 @@
    ]
   },
   "motif-conditionnel": {
-   "version": 1,
+   "version": 2,
    "entrees": [
     {"nom":"MIDI","type":"midi"},
     {"nom":"Harmonie","type":"midi","sousType":"harmonie"},
@@ -5554,8 +5554,8 @@
    "reglages": [
     {"nom":"Motif","type":"texte","defaut":"(0/1)*16"},
     {"nom":"Percussions visées","type":"texte","defaut":"38"},
-    {"nom":"Avant","type":"texte","defaut":"-v1"},
-    {"nom":"Après","type":"texte","defaut":"+v1"},
+    {"nom":"Avant","type":"texte","defaut":"-batterie"},
+    {"nom":"Après","type":"texte","defaut":"+batterie"},
     {"nom":"Mode","type":"choix","defaut":"remplacer","choix":["remplacer","ajouter"]},
     {"nom":"Probabilité","type":"curseur","defaut":100,"min":0,"max":100,"unite":"%"},
     {"nom":"Tics par temps","type":"choix","defaut":"4","choix":["2","3","4","6","8","12"]},
@@ -5742,7 +5742,7 @@
    ]
   },
   "nappe-accords": {
-   "version": 2,
+   "version": 3,
    "entrees": [
     {"nom":"Harmonie","type":"midi","sousType":"harmonie"},
     {"nom":"Activité","type":"texte","sousType":"activite","requis":false}
@@ -5752,7 +5752,7 @@
    ],
    "reglages": [
     {"nom":"Notes","type":"texte","defaut":"0,1,2"},
-    {"nom":"Voix","type":"texte","defaut":"v1"},
+    {"nom":"Voix","type":"texte","defaut":"nappe"},
     {"nom":"Rejouer chaque accord","type":"case","defaut":0},
     {"nom":"Couper à la section","type":"case","defaut":0},
     {"nom":"Position fondamentale","type":"case","defaut":0},
@@ -9319,7 +9319,7 @@
    ]
   },
   "voix-sur-accord": {
-   "version": 2,
+   "version": 3,
    "entrees": [
     {"nom":"Harmonie","type":"midi","sousType":"harmonie"},
     {"nom":"Activité","type":"texte","sousType":"activite","requis":false},
@@ -9330,7 +9330,7 @@
    ],
    "reglages": [
     {"nom":"Motif","type":"texte","defaut":"0/2,-/2,1,2,-/2,(0,1)*2,+/2,-/2"},
-    {"nom":"Voix","type":"texte","defaut":"v1"},
+    {"nom":"Voix","type":"texte","defaut":"accomp"},
     {"nom":"Voix parallèles","type":"texte","defaut":"0"},
     {"nom":"Hauteurs","type":"choix","defaut":"accord","choix":["accord","libres"]},
     {"nom":"Reprise","type":"choix","defaut":"morceau","choix":["morceau","section","accord"]},

@@ -67,7 +67,7 @@ describe("le nœud Matrice d'activité", () => {
       "Voix actives min": 0, "Voix actives max": 1, Graine: 5 }, { entrees: [h] });
     expect(r.erreurRendue, r.message).toBe(false);
     expect(r.valeurs[0]).toMatch(/debut=-2 fin=3$/);
-    const v = await lancerFiche(ficheVoix, { Motif: "0/4" }, { entrees: [h, r.valeurs[0], null] });
+    const v = await lancerFiche(ficheVoix, { Motif: "0/4", Voix: "v1" }, { entrees: [h, r.valeurs[0], null] });
     expect(v.erreurRendue).toBe(false);
     expect(v.message).toMatch(/voix « v1 »/);
   });

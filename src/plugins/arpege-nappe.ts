@@ -4,8 +4,12 @@
 // ELLES REPRENNENT `ArpeggioSequenceEngine` et `PadSequenceEngine` de SoundHelix 0.9. Le calcul est
 // dans `audio/soundhelix-accompagnement.ts`, comparé note pour note aux rendus du programme par
 // `audio/soundhelix-accompagnement.test.ts`. L'activité, l'instrument et les hauteurs suivent les
-// décisions D5, D6 et D7 de Fabien du 2026-11-28, comme « Voix sur l'accord » ; le nom de voix par
-// défaut, `v1`, est le même dans les deux langues.
+// décisions D5, D6 et D7 de Fabien du 2026-11-28, comme « Voix sur l'accord ».
+//
+// LE NOM DE VOIX PAR DÉFAUT EST CELUI DE LA LIGNE QUI REVIENT AU NŒUD dans la matrice par défaut,
+// dans chaque langue : `arpege` et `arpeggio`, `nappe` et `pad`. Il valait `v1` pour les deux nœuds
+// et dans les deux langues, nom qu'aucune ligne de la matrice ne porte : posés à leurs défauts et
+// reliés, ils échouaient toujours (relevé de Fabien, 2026-11-28).
 
 import { fiche, lecteurDe, type ContexteQuiDeclare } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
@@ -15,7 +19,7 @@ import { appliquerInstrumentMidi } from "../audio";
 import { PARAMETRE_INSTRUMENT_SF2 } from "./soundfontGlobal";
 import { FauteMotif, lireMotif } from "../audio/soundhelix-motifs";
 import { FauteAccord } from "../audio/soundhelix-accords";
-import { FauteActivite, lireActivite, segmentsDeVoix } from "../audio/soundhelix-activite";
+import { FauteActivite, lireActivite, segmentsDeVoix, voixDeLaMatrice } from "../audio/soundhelix-activite";
 import { type HarmonieLue, VELOCITE_MAX, lireHarmonie, morceauEnMidi } from "../audio/soundhelix-midi";
 import { type EntreeLigne, appliquerPiste } from "../audio/soundhelix-voix";
 import { rendreArpege, rendreNappe } from "../audio/soundhelix-accompagnement";
@@ -32,13 +36,11 @@ async function lireCommun<N extends string>(ctx: ContexteQuiDeclare<N, "Voix">, 
   if (!(brute instanceof File)) return { faute: en ? "no harmony on the input" : "aucune harmonie en entrée" };
   const h = lireHarmonie(new Uint8Array(await brute.arrayBuffer()));
   const activite = ctx.entree(1);
-  const nomVoix = lu.paramTexte("Voix", "v1").trim();
+  // Le littéral n'est jamais lu : les deux fiches déclarent « Voix », chacune sous son défaut, et le
+  // moteur retombe sur le défaut déclaré (`core/contexte-de-passe.ts`).
+  const nomVoix = lu.paramTexte("Voix", "").trim();
   let segments: number[] | null = null;
-  if (typeof activite === "string") {
-    const v = lireActivite(activite).find((x) => x.nom === nomVoix);
-    if (!v) return { faute: en ? `the matrix has no voice « ${nomVoix} »` : `la matrice n'a pas de voix « ${nomVoix} »` };
-    segments = segmentsDeVoix(v, h.sections, h.tics);
-  }
+  if (typeof activite === "string") segments = segmentsDeVoix(voixDeLaMatrice(lireActivite(activite), nomVoix), h.sections, h.tics);
   return { h, segments, nomVoix };
 }
 
@@ -70,17 +72,20 @@ function enFaute(e: unknown, en: boolean) {
 const ENTREE_HARMONIE = { nom: "Harmonie", nomEn: "Harmony", type: "midi", sousType: "harmonie" } as const;
 const ENTREE_ACTIVITE = { nom: "Activité", nomEn: "Activity", type: "texte", sousType: "activite", requis: false } as const;
 
-const VOIX = { nom: "Voix", nomEn: "Voice", type: "texte", defaut: "v1", defautEn: "v1",
-  doc: "Le nom de la ligne de la matrice d'activité qui gouverne la voix. Sans effet quand l'entrée « Activité » est libre.",
-  docEn: "The name of the activity matrix line that governs the voice. No effect when the « Activity » input is free." } as const;
+const VOIX_ARPEGE = { nom: "Voix", nomEn: "Voice", type: "texte", defaut: "arpege", defautEn: "arpeggio",
+  doc: "Le nom de la ligne de la matrice d'activité qui gouverne la voix ; par défaut arpege, le nom que la matrice donne à l'arpège. Sans effet quand l'entrée « Activité » est libre.",
+  docEn: "The name of the activity matrix line that governs the voice; by default arpeggio, the name the matrix gives the arpeggio. No effect when the « Activity » input is free." } as const;
+const VOIX_NAPPE = { nom: "Voix", nomEn: "Voice", type: "texte", defaut: "nappe", defautEn: "pad",
+  doc: "Le nom de la ligne de la matrice d'activité qui gouverne la voix ; par défaut nappe, le nom que la matrice donne à la nappe. Sans effet quand l'entrée « Activité » est libre.",
+  docEn: "The name of the activity matrix line that governs the voice; by default pad, the name the matrix gives the pad. No effect when the « Activity » input is free." } as const;
 const TRANSPOSITION = { nom: "Transposition" as const, nomEn: "Transpose", plage: [-48, 48] as [number, number], pas: 1, defaut: 0,
   unite: " ½-ton", uniteEn: "st", doc: "Le décalage de toutes les notes, en demi-tons.", docEn: "The shift of all notes, in semitones." };
 const COUPER = { nom: "Couper à la section", nomEn: "Cut at the section", type: "case", defaut: 0,
   doc: "Coché, un début de section compte comme un changement d'accord, même quand le même accord court par-dessus la frontière. Sans effet sur une harmonie sans marqueur de section.",
   docEn: "Checked, a section start counts as a chord change, even when the same chord runs across the boundary. No effect over a harmony without section markers." } as const;
 
-const ACTIVITE = "L'entrée « Activité » porte une matrice d'activité : une ligne par voix, son nom, puis un signe par section d'accords, x quand la voix joue, . quand elle se tait ; debut= et fin=, facultatifs, déplacent en tics chaque entrée et chaque sortie de la voix. « Voix » désigne la ligne qui gouverne le nœud. Sans matrice branchée, la voix joue tout le morceau et « Voix » est sans effet.";
-const ACTIVITE_EN = "The « Activity » input carries an activity matrix: one line per voice, its name, then one sign per chord section, x when the voice plays, . when it is silent; debut= and fin=, optional, move each entry and each exit of the voice, in ticks. « Voice » names the line that governs the node. Without a matrix connected, the voice plays the whole piece and « Voice » has no effect.";
+const ACTIVITE = "L'entrée « Activité » porte une matrice d'activité : une ligne par voix, son nom, puis un signe par section d'accords, x quand la voix joue, . quand elle se tait ; debut= et fin=, facultatifs, déplacent en tics chaque entrée et chaque sortie de la voix. « Voix » désigne la ligne qui gouverne le nœud ; une voix que la matrice ne porte pas est une faute, et le message nomme celles qu'elle porte. Sans matrice branchée, la voix joue tout le morceau et « Voix » est sans effet.";
+const ACTIVITE_EN = "The « Activity » input carries an activity matrix: one line per voice, its name, then one sign per chord section, x when the voice plays, . when it is silent; debut= and fin=, optional, move each entry and each exit of the voice, in ticks. « Voice » names the line that governs the node; a voice the matrix does not carry is an error, and the message names the ones it carries. Without a matrix connected, the voice plays the whole piece and « Voice » has no effect.";
 
 const NOTICE_ARPEGE = `Arpège chaque accord de l'harmonie reçue par le motif dont la longueur couvre la durée de l'accord. Le modèle est celui du moteur d'arpège du générateur SoundHelix de Thomas Schürger (version 0.9, 2016).\n\n« Motif » donne les motifs, un par ligne, chacun d'une longueur en tics différente. À chaque accord, le composant prend le plus court qui dure au moins autant que l'accord, et le plus long quand aucun ne dure assez ; il le pose depuis le début de l'accord, le reprend en boucle au besoin et le coupe à la fin de l'accord. L'entrée « Motif », branchée, remplace le réglage. Une entrée de motif s'écrit décalage, puis ~ pour lier la note à la suivante, /durée en tics, :vélocité de 1 à 1000 ; - est un silence ; E(), (x)*n et (x)+d s'y emploient. 0, 1 et 2 sont la basse, le milieu et le haut de l'accord, 3 la basse à l'octave au-dessus, -1 le haut à l'octave au-dessous. « Tics par temps » est la résolution dans laquelle les motifs sont écrits, ramenée à la grille de l'harmonie.\n\n« Couper à la section » traite un début de section comme un changement d'accord. « Position fondamentale » ramène chaque accord à la position fondamentale que sa forme désigne avant d'y lire les décalages.\n\n${ACTIVITE} Une note ne part qu'à un tic où sa voix joue, et elle n'est pas coupée quand la voix se tait.\n\n« Transposition » décale toutes les notes, en demi-tons. « Vélocité » met à l'échelle la vélocité de chaque note. « Instrument » écrit le programme du canal dans le fichier.\n\nLa sortie « MIDI » porte les notes sur le canal 1, à la grille et au tempo de l'harmonie, le do central à 60.\n\nLe message donne le nombre de notes et la voix suivie.`;
 
@@ -106,7 +111,7 @@ export const fiches: FicheAudio[] = ([
       { nom: "Motif", nomEn: "Pattern", type: "texte", defaut: MOTIFS_ARPEGE, defautEn: MOTIFS_ARPEGE,
         doc: "Les motifs d'arpège, un par ligne, chacun d'une longueur en tics différente ; chaque accord prend le plus court qui le couvre, sinon le plus long. Sans effet quand l'entrée « Motif » est branchée.",
         docEn: "The arpeggio patterns, one per line, each of a different length in ticks; each chord takes the shortest one that covers it, otherwise the longest. No effect when the « Pattern » input is connected." },
-      VOIX,
+      VOIX_ARPEGE,
       COUPER,
       { nom: "Position fondamentale", nomEn: "Root position", type: "case", defaut: 1, doc: DOC_POSITION, docEn: DOC_POSITION_EN },
       TRANSPOSITION,
@@ -151,7 +156,7 @@ export const fiches: FicheAudio[] = ([
       { nom: "Notes", nomEn: "Notes", type: "texte", defaut: "0,1,2", defautEn: "0,1,2",
         doc: "Les décalages tenus, séparés par des virgules, une ligne chacun : 0,1,2 tient les trois notes de l'accord, -1,0,1,2,3 l'élargit d'une note de chaque côté.",
         docEn: "The held offsets, separated by commas, one line each: 0,1,2 holds the three notes of the chord, -1,0,1,2,3 widens it by one note on each side." },
-      VOIX,
+      VOIX_NAPPE,
       { nom: "Rejouer chaque accord", nomEn: "Retrigger each chord", type: "case", defaut: 0,
         doc: "Coché, chaque accord rejoue toutes ses notes. Décoché, une hauteur commune à deux accords qui se suivent continue de sonner.",
         docEn: "Checked, each chord plays all its notes again. Unchecked, a pitch shared by two chords in a row keeps sounding." },
