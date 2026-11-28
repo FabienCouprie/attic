@@ -14,7 +14,9 @@
 // et celui qui écoute — et aucun n'est présent en intégration continue.
 import { test, expect, _electron as electron, type ElectronApplication } from "@playwright/test";
 import { garderLExecution } from "./execution-gardee";
-import { existsSync } from "fs";
+import { existsSync, mkdtempSync } from "fs";
+import { tmpdir } from "os";
+import { effacerProfil } from "./demarrage-electron";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 
@@ -27,8 +29,17 @@ const PIPER = join(RACINE, "public", "piper-tts");
 const PHRASE = "Le chat noir dort sur le tapis rouge du salon.";
 const ATTENDUS = ["chat", "noir", "dort", "tapis", "rouge", "salon"];
 
-function lancer(): Promise<ElectronApplication> {
-  return electron.launch({ args: [RACINE], cwd: RACINE, env: { ...process.env, NODE_ENV: "" } });
+/**
+ * Sur un profil jetable : voir `src/docs/contrat-profil-jetable.test.ts`.
+ *
+ * LA VOIX VIENT DONC DU RÉSEAU À CHAQUE PASSE. Piper la prend sur `huggingface.co` par un `fetch`
+ * simple, et tout cache qui la garderait d'une session à l'autre vit dans le profil : ce cas demande
+ * une connexion, et non plus seulement le moteur de Piper sous `public/piper-tts`.
+ */
+function lancer(profil: string): Promise<ElectronApplication> {
+  return electron.launch({
+    args: [RACINE, `--user-data-dir=${profil}`], cwd: RACINE, env: { ...process.env, NODE_ENV: "" },
+  });
 }
 
 test.describe("dater les mots, de bout en bout", () => {
@@ -38,7 +49,8 @@ test.describe("dater les mots, de bout en bout", () => {
   test.setTimeout(420000);
 
   test("« DATER LES MOTS » TRAVERSE LE PONT ET REND DES INSTANTS QUI MONTENT", async () => {
-    const app = await lancer();
+    const profil = mkdtempSync(join(tmpdir(), "attic-profil-dater-les-mots-"));
+    const app = await lancer(profil);
     try {
       const page = await app.firstWindow();
       await page.waitForLoadState("domcontentloaded");
@@ -119,6 +131,7 @@ test.describe("dater les mots, de bout en bout", () => {
         .toBeLessThanOrEqual(duree! + 0.1);
     } finally {
       await app.close();
+      await effacerProfil(profil);
     }
   });
 });
