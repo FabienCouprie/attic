@@ -6,6 +6,38 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **« COMPOSER À LA SOUNDHELIX » CONNAÎT HUIT STYLES DE PLUS : JAZZ SWING, BLUES, FUNK, SAMBA, SALSA, COUNTRY, VALSE MUSETTE ET RUMBA FLAMENCA.** Lot L4 du plan « Composer par styles », lancé par Fabien le 2026-11-29 (« lot 4 »). Chacun est un fichier de `audio/styles-soundhelix/`, et la liste « Style » en offre seize.
+
+  | Style | Mesure | Tempo | Mode | Ce qui le signe |
+  |---|---|---|---|---|
+  | Jazz swing | 4/4 | 160 (120–200) | majeur, swing | la contrebasse sur les quatre temps, le charley sur le deuxième et le quatrième, la ride, le saxophone ténor, la trompette bouchée discrète |
+  | Blues | 12/8 | 66 (56–84) | mixolydien | la grille de douze mesures en accords de septième, la basse longue-brève sur chaque temps, l'harmonica, l'orgue discret |
+  | Funk | 4/4 | 104 (92–116) | dorien | le vamp Dm7–G7, la grosse caisse sur le premier temps, la double croche avant le deuxième, le « et » du troisième et le quatrième, la guitare étouffée, la basse slap |
+  | Samba | 2/4 | 100 (88–112) | majeur | la basse du surdo, appuyée sur le deuxième temps, la guitare nylon, le tambourin en doubles croches |
+  | Salsa | 4/4 | 176 (160–200) | mineur | la clave 3-2 sur le cercle de caisse, la cloche sur chaque temps, le tumbao de la basse sur le « et » du deuxième temps et sur le quatrième, les congas, la trompette |
+  | Country | 4/4 | 120 (100–140) | majeur | la basse alternée, fondamentale et quinte, la guitare folk sur le deuxième et le quatrième temps, le violon, le banjo discret |
+  | Valse musette | 3/4 | 180 (160–200) | mineur | l'accordéon, la contrebasse sur le premier temps, la guitare sur le deuxième et le troisième, la batterie aux balais discrète |
+  | Rumba flamenca | 4/4 | 100 (88–116) | phrygien | la cadence andalouse Am–G–F–E, les palmas sur les contretemps, la guitare nylon à la mélodie comme aux accords |
+
+  - **Le garde des différences** compare désormais les 120 paires des seize styles, sur quatre graines, et tient onze signatures rythmiques de plus, lues sur la basse, l'accompagnement, la grosse caisse, le charley ou les percussions.
+  - **Ce que le garde a trouvé en route.**
+    - La bossa et le jazz rendaient, à la graine 1, la même suite d'accords : leurs banques riches s'ouvraient toutes deux sur I–vi–ii–V. Le jazz écrit désormais d'autres motifs.
+    - Au premier jet, sept des huit styles neufs n'avaient pas trois suites d'accords sur quatre graines. Leurs banques riches gagnent des motifs, au moins cinq, et deux tables.
+    - La samba restait à deux suites : les graines 1 et 4 tiraient le même rang de motif et le même rang de table, comme les graines 2 et 3. Changer le contenu des tables n'y faisait rien, puisque les rangs restaient les mêmes. Ce sont donc ses motifs qui ont été réécrits.
+    - Un biais du générateur a été soupçonné, puis écarté par la mesure : sur 10 310 graines, le tirage d'un motif sur trois tombe à 33 % sur chacun.
+  - **Le croisement** déclare les voix que taisent les styles neufs, et le charleston sous la salsa et la rumba, dont la batterie régulière n'a pas de charley fermé.
+  - **Le garde des genres prenait « Style » pour un genre.** `plugins/genres-nomenclature.test.ts` reconnaît un réglage de genre à sa forme : trois identifiants au moins qui sont des clés de `PROGRESSIONS_GENRE`. À seize styles, « Style » en compte quatre, rock, reggae, jazz et blues, par homonymie : ses identifiants nomment un fichier de styles et ne passent jamais par cette table.
+    - Le garde écarte désormais le jeu exact des identifiants des fichiers de styles. Un identifiant de plus ou de moins le lui rend.
+    - Un cas neuf vérifie que cet écart ne vise que « Style » du compositeur.
+    - Les identifiants rock et reggae, fusionnés au lot L3, ne sont pas renommés : des graphes enregistrés les portent.
+  - **Dans l'application**, chaque style neuf composé à la graine 7 se pose au premier Lancer et joue au second, sans un nœud en faute. Ses crêtes vont de 0,36 à 0,39. Les rendus attendent l'écoute de Fabien.
+  - **Vérifié** le 2026-11-29 :
+    - `tsc -b` et `oxlint` propres ;
+    - le croisement du nœud vert ;
+    - les sept épreuves de `compositeur-dans-application.spec.ts` vertes, et les messages anglais verts, contre un vite de cet arbre ;
+    - les empreintes et les journaux des deux exemples du tango identiques ;
+    - la passe complète : 14 087 tests passés, 23 sautés, et trois rouges, tous dans `genres-nomenclature.test.ts`. Le garde est réparé, et son fichier est repassé au vert, 9 cas sur 9.
+
 - **« COMPOSER À LA SOUNDHELIX » OFFRE LES 128 PROGRAMMES DU GENERAL MIDI, ET LE SON DE CHAQUE PIÈCE DE LA BATTERIE.** Demande de Fabien du 2026-11-29 : le choix de l'instrument de chaque piste, batterie comprise. Il a retenu deux des quatre manques relevés : les 128 programmes, et le son de chaque ligne de la batterie.
   - **Les 128 programmes.** `audio/programmes-gm.ts`, une table commune nommée en français et en anglais, remplace la liste de 57 recopiée dans le nœud. Les 57 noms d'alors y sont repris mot pour mot, vérifié nom par nom. Les six voix à hauteur offrent les 128 programmes, puis « Son 1 » à « Son 3 ».
   - **Les pièces de la batterie.** Sur le canal 10, le programme choisit le kit, et la note choisit le son. Trois réglages suivent donc l'octave de la batterie. Chacun offre « Du style » puis les treize percussions que le synthétiseur sait rendre (`choixPercussion` de `audio/batterie-midi.ts`), et rejoue des notes du General MIDI :

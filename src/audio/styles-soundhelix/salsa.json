@@ -1,0 +1,103 @@
+{
+  "id": "salsa",
+  "nom": "Salsa",
+  "nomEn": "Salsa",
+  "mesure": "4/4",
+  "tempo": { "min": 160, "defaut": 176, "max": 200 },
+  "groove": "droit",
+  "mode": "mineur",
+  "harmonie": {
+    "mineur": {
+      "simple": {
+        "motifs": ["Am/4,E7/4", "Am/4,Dm/4,E7/8", "Am/8,0/8"],
+        "tables": ["E7,Dm"]
+      },
+      "riche": {
+        "motifs": ["Am/4,Dm/4,G/4,C/4,+F/4,Dm/4,E7/8", "Am/4,0/4,Dm/4,E7/4", "Dm/4,G/4,C/4,E7/4",
+          "Am/4,E7/4,1/4,E7/4", "Am/4,0/4,1/4,E7/4"],
+        "tables": ["F,Dm,G", "Dm,F,Bb7"]
+      },
+      "tendue": {
+        "motifs": ["Am/4,Bb7/4,E7/8", "Am/4,F/4,Bdim/4,E7/4,+Am/4,1/4,Dm/4,E7/4"],
+        "tables": ["F,Dm", "Bb7,B7"]
+      }
+    },
+    "majeur": {
+      "simple": { "motifs": ["C/4,F/4,G7/8"], "tables": [] },
+      "riche": { "motifs": ["C/4,F/4,G7/4,F/4"], "tables": [] }
+    }
+  },
+  "voix": {
+    "melodie": {
+      "presence": "presente", "instrument": 56,
+      "rythmes": {
+        "sobre": "#/8,+/8,#/16",
+        "regulier": "#/2,+/2,-/2,#/2,+/4,-/4,#/2,+/2,+/2,#/2,-/8",
+        "syncope": "-/2,#/2,+/2,-/2,#/3,+/3,+/2,-/4,#/4,+/4,-/4",
+        "dense": "#/1,+/1,+/1,+/1,#/2,+/2,#/1,+/1,+/1,+/1,#/2,+/2,#/4,+/4,-/8"
+      }
+    },
+    "contre": {
+      "presence": "discrete", "instrument": 57,
+      "rythmes": {
+        "sobre": { "hasard.Probabilité de note": 40, "hasard.Longueurs de note": "4,8", "hasard.Longueurs de silence": "4" },
+        "regulier": { "hasard.Probabilité de note": 55, "hasard.Longueurs de note": "2,4", "hasard.Longueurs de silence": "2" },
+        "syncope": { "hasard.Probabilité de note": 60, "hasard.Longueurs de note": "1,3", "hasard.Longueurs de silence": "1" },
+        "dense": { "hasard.Probabilité de note": 75, "hasard.Longueurs de note": "1,2", "hasard.Longueurs de silence": "1" }
+      }
+    },
+    "accomp": {
+      "presence": "presente", "instrument": 0,
+      "rythmes": {
+        "sobre": "0/4:700,-/4,0/4:650,-/4",
+        "regulier": "0/2:750,-/2,0/2:600,0/2:750,-/2,0/2:650,-/2,0/2:750,-/2,0/2:650,0/2:600,-/2,0/2:750,-/2,0/2:650,0/2:600",
+        "syncope": "-/2,0/2:700,-/2,0/2:650,0/2:700,-/2,0/4:650",
+        "dense": "(0/2:700,0/2:500)*8"
+      }
+    },
+    "arpege": {
+      "presence": "absente", "instrument": 0,
+      "rythmes": {
+        "sobre": "0/4,1/4,2/4,1/4",
+        "regulier": "0/2,2/2,1/2,2/2,0/2,2/2,1/2,3/2",
+        "syncope": "0/3,2/3,1/2,2/3,1/3,0/2",
+        "dense": "0/1,1/1,2/1,3/1,2/1,1/1,0/1,1/1,2/1,3/1,4/1,3/1,2/1,1/1,0/1,1/1"
+      }
+    },
+    "nappe": {
+      "presence": "absente", "instrument": 48,
+      "rythmes": {
+        "sobre": { "Rejouer chaque accord": 0, "Notes": "0,2" },
+        "regulier": { "Rejouer chaque accord": 0 },
+        "dense": { "Rejouer chaque accord": 1 }
+      }
+    },
+    "basse": {
+      "presence": "presente", "instrument": 32,
+      "rythmes": {
+        "sobre": "-/6,0/10:850",
+        "regulier": "-/6,0/6:900,0/4:850",
+        "syncope": "-/6,0/4:900,2/2:700,0/4:850",
+        "dense": "0/2:700,-/4,0/2:900,0/2:700,2/2:650,0/4:850"
+      }
+    },
+    "batterie": {
+      "presence": "discrete", "instrument": 0, "fragments": null,
+      "rythmes": {
+        "sobre": "37  {voix}  0/6:650,0/6:650,0/8:650,0/4:650,0/8:650\n36  {voix}  -/12,0/4:550",
+        "regulier": "37  {voix}  0/6:700,0/6:700,0/8:700,0/4:700,0/8:700\n56  {voix}  (0/4:600)*4\n36  {voix}  -/12,0/4:600",
+        "syncope": "37  {voix}  -/4,0/4:700,0/6:700,0/6:700,0/4:700,0/8:700\n56  {voix}  (0/4:600)*4\n36  {voix}  -/12,0/4:600",
+        "dense": "37  {voix}  0/6:700,0/6:700,0/8:700,0/4:700,0/8:700\n56  {voix}  (0/2:600,0/2:450)*4\n36  {voix}  -/12,0/4:600"
+      }
+    },
+    "percussions": {
+      "presence": "presente", "instrument": 63,
+      "rythmes": {
+        "sobre": "63  {voix}  -/12,0/2:600,0/2:600",
+        "regulier": "63  {voix}  -/4,0/2:500,0/2:400,-/4,0/2:650,0/2:650",
+        "syncope": "63  {voix}  0/2:450,-/2,0/2:500,0/2:400,-/2,0/2:450,0/2:650,0/2:650",
+        "dense": "63  {voix}  (0/1:450,0/1:350)*8"
+      }
+    }
+  }
+}

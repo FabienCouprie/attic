@@ -15,11 +15,19 @@
 // chaque instrument est un programme General MIDI.
 
 import ballade from "./styles-soundhelix/ballade.json";
+import blues from "./styles-soundhelix/blues.json";
 import bossa from "./styles-soundhelix/bossa.json";
 import communsBruts from "./styles-soundhelix/communs.json";
+import country from "./styles-soundhelix/country.json";
+import funk from "./styles-soundhelix/funk.json";
+import jazz from "./styles-soundhelix/jazz.json";
 import marche from "./styles-soundhelix/marche.json";
+import musette from "./styles-soundhelix/musette.json";
 import reggae from "./styles-soundhelix/reggae.json";
 import rock from "./styles-soundhelix/rock.json";
+import rumba from "./styles-soundhelix/rumba.json";
+import salsa from "./styles-soundhelix/salsa.json";
+import samba from "./styles-soundhelix/samba.json";
 import tango from "./styles-soundhelix/tango.json";
 import techno from "./styles-soundhelix/techno.json";
 import valse from "./styles-soundhelix/valse.json";
@@ -119,8 +127,10 @@ export interface Communs {
 
 export const COMMUNS = communsBruts as unknown as Communs;
 
-/** Les styles, dans l'ordre de la liste « Style » : les huit du premier lot (décision 9), le tango en tête. */
-export const STYLES: readonly Style[] = [tango, valse, bossa, marche, techno, ballade, rock, reggae] as unknown as Style[];
+/** Les styles, dans l'ordre de la liste « Style » : les huit du premier lot (décision 9), le tango en tête, puis les huit du second. */
+export const STYLES: readonly Style[] = [tango, valse, bossa, marche, techno, ballade, rock, reggae,
+  // LE SECOND LOT (L4, 2026-11-29), sur « lot 4 » de Fabien.
+  jazz, blues, funk, samba, salsa, country, musette, rumba] as unknown as Style[];
 
 export const styleDe = (id: string): Style | undefined => STYLES.find((s) => s.id === id);
 

@@ -76,8 +76,8 @@ beforeAll(async () => {
 }, 900_000);
 
 describe("deux styles différents", () => {
-  it("chaque paire des huit styles diffère par ses accords, sa mélodie et sa basse, à graine égale", () => {
-    expect(NOMS).toHaveLength(8);
+  it("chaque paire des seize styles diffère par ses accords, sa mélodie et sa basse, à graine égale", () => {
+    expect(NOMS).toHaveLength(16);
     for (const [i, x] of NOMS.entries()) {
       for (const y of NOMS.slice(i + 1)) {
         for (const graine of GRAINES) {
@@ -132,6 +132,18 @@ describe("le rythme de chaque style", () => {
     { style: "rock", dit: "la grosse caisse du rock frappe le premier et le troisième temps", voix: "batterie", hauteur: 36, temps: 4, departs: [0, 2, 2.5] },
     { style: "reggae", dit: "la grosse caisse du reggae ne frappe que le troisième temps", voix: "batterie", hauteur: 36, temps: 4, departs: [2] },
     { style: "reggae", dit: "ses accords, le deuxième et le quatrième", voix: "accomp", temps: 4, departs: [1, 3] },
+    // LE SECOND LOT (L4, 2026-11-29).
+    { style: "jazz", dit: "la basse du jazz marche sur les quatre temps", voix: "basse", temps: 4, departs: [0, 1, 2, 3] },
+    { style: "jazz", dit: "son charley se ferme sur le deuxième et le quatrième", voix: "batterie", hauteur: 42, temps: 4, departs: [1, 3] },
+    { style: "blues", dit: "la basse du blues en 12/8 joue la longue-brève de chaque temps", voix: "basse", temps: 4, departs: [0, 0.667, 1, 1.667, 2, 2.667, 3, 3.667] },
+    { style: "funk", dit: "la grosse caisse du funk tombe sur 1, sa double croche, le « et » de 3 et le 4", voix: "batterie", hauteur: 36, temps: 4, departs: [0, 0.75, 2.5, 3] },
+    { style: "samba", dit: "la basse de la samba, pointée, appuie le second temps", voix: "basse", temps: 2, departs: [0, 0.75, 1] },
+    { style: "salsa", dit: "la basse de la salsa, en tumbao, anticipe sur le « et » de 2 et sur le 4", voix: "basse", temps: 4, departs: [1.5, 3] },
+    { style: "country", dit: "la basse de la country : fondamentale, quinte, puis tierce en levée", voix: "basse", temps: 4, departs: [0, 2, 3.5] },
+    { style: "musette", dit: "la basse de la musette frappe le premier temps", voix: "basse", temps: 3, departs: [0] },
+    { style: "musette", dit: "sa guitare pompe le deuxième et le troisième", voix: "accomp", temps: 3, departs: [1, 2] },
+    { style: "rumba", dit: "la basse de la rumba : 1, le « et » de 2, 3 et 4", voix: "basse", temps: 4, departs: [0, 1.5, 2, 3] },
+    { style: "rumba", dit: "ses palmas sur chaque contretemps", voix: "percussions", temps: 4, departs: [0.5, 1.5, 2.5, 3.5] },
   ];
   for (const s of SIGNATURES) {
     it(`${s.dit}, dans chaque mesure où elle joue`, () => {
