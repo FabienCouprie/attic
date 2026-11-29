@@ -33,6 +33,12 @@ const TAISENT: Readonly<Partial<Record<Role, readonly string[]>>> = {
   percussions: ["tango", "valse", "marche", "ballade", "rock", "reggae"],
 };
 
+/** Les styles dont la batterie, au rythme régulier, n'a pas de charley fermé : « Charleston » n'y rejoue rien. */
+const SANS_CHARLEY: readonly string[] = ["tango", "bossa", "marche"];
+
+/** Les trois pièces de la batterie, réglées comme sa voix (demande de Fabien du 2026-11-29). */
+const PIECES = ["Grosse caisse", "Caisse claire", "Charleston"] as const;
+
 
 /** Ce que le tango, style par défaut du banc, écrit pour les voix qu'il pose : présence, instrument, octave. */
 const VOIX_DU_TANGO: Readonly<Partial<Record<Role, readonly [string, string, string]>>> = {
@@ -44,9 +50,10 @@ const GLOBAUX_DU_TANGO: Readonly<Record<string, string>> = { Mesure: "4/4", Mode
 
 const ABSENTE = "une voix absente n'est pas posée, et ce qui la règle n'a rien à régler ; grisé dans l'inspecteur, dit dans sa documentation";
 const TUE = "sous « Du style », la voix a la présence que son style écrit, et ce style la tait ; grisé dans l'inspecteur, dit dans sa documentation";
-const PERCUSSIVE ="chaque note de la batterie et des percussions nomme une frappe General MIDI : une octave changerait de frappe, et n'est pas appliquée ; grisé dans l'inspecteur, dit dans sa documentation";
+const PERCUSSIVE = "chaque note de la batterie et des percussions nomme une frappe General MIDI : une octave changerait de frappe, et n'est pas appliquée ; grisé dans l'inspecteur, dit dans sa documentation";
 const COMME_LE_TANGO = "« Du style » prend la valeur que le style écrit, et le banc compose sous le style par défaut, le tango, qui écrit celle-ci : les deux rendent la même composition";
 const REGULIER = "« Du style » joue le rythme régulier que le style écrit pour la voix : sous le tango, style par défaut du banc, les deux rendent la même composition";
+const SANS_CHARLEY_RAISON = "la batterie régulière de ce style n'a pas de charley fermé, les notes 42 et 44 que « Charleston » rejoue ; dit dans sa documentation";
 const TAIT = "le tango, style par défaut du banc, tait cette voix : sous « Du style » elle n'est pas posée, et chaque valeur de ce réglage rend la même composition";
 
 const percussive = (r: Role) => r === "batterie" || r === "percussions";
@@ -55,7 +62,7 @@ const ou = (nom: string) => `${ID}·${nom}`;
 /** Les inerties du nœud, chacune sous sa vraie condition. */
 export const INERTIES_DU_COMPOSITEUR: InertieConditionnee[] = ROLES.flatMap((r) => {
   const n = nomsDeVoix(r);
-  const reglees = percussive(r) ? [n.instrument, n.rythme] : [n.instrument, n.rythme, n.octave];
+  const reglees = r === "batterie" ? [n.instrument, n.rythme, ...PIECES] : percussive(r) ? [n.instrument, n.rythme] : [n.instrument, n.rythme, n.octave];
   const styles = TAISENT[r] ?? [];
   return [
     ...reglees.flatMap((nom): InertieConditionnee[] => [
@@ -64,6 +71,7 @@ export const INERTIES_DU_COMPOSITEUR: InertieConditionnee[] = ROLES.flatMap((r) 
     ]),
     // TOUJOURS VRAIE : aucun style n'est exclu, quel que soit le « Style » choisi.
     ...(percussive(r) ? [{ ou: ou(n.octave), quand: { reglage: "Style", sauf: [] }, raison: PERCUSSIVE }] : []),
+    ...(r === "batterie" ? [{ ou: ou("Charleston"), quand: { reglage: "Style", valeurs: SANS_CHARLEY }, raison: SANS_CHARLEY_RAISON }] : []),
   ];
 });
 
@@ -78,7 +86,7 @@ export const COINCIDENCES_DU_COMPOSITEUR: CoincidenceInscrite[] = [
     const ecrit = VOIX_DU_TANGO[r];
     if (!ecrit) {
       return [{ ou: ou(n.presence), valeurs: ["style", "absente"], raison: COMME_LE_TANGO },
-        ...[n.instrument, n.rythme, n.octave].map((nom) => ({ ou: ou(nom), valeurs: offertes(nom), raison: TAIT }))];
+        ...[n.instrument, n.rythme, n.octave, ...(r === "batterie" ? PIECES : [])].map((nom) => ({ ou: ou(nom), valeurs: offertes(nom), raison: TAIT }))];
     }
     const [presence, instrument, octave] = ecrit;
     return [

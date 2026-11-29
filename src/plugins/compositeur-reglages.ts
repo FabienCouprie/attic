@@ -1,4 +1,4 @@
-// plugins/compositeur-reglages.ts — Les quarante-trois réglages de « Composer à la SoundHelix » : leurs
+// plugins/compositeur-reglages.ts — Les quarante-six réglages de « Composer à la SoundHelix » : leurs
 // listes, dans les deux langues, et leur lecture en réglages de composition.
 //
 // LOT L2 DU PLAN DU 2026-11-29 (« Composer par styles »), décisions 2 à 7 de Fabien : onze réglages
@@ -12,9 +12,11 @@
 
 import type { ParametreDef } from "../core/types";
 import type { ReglagesComposition, ReglagesVoix } from "../audio/compositeur-dimensions";
+import { PERCUSSIONS_JOUABLES } from "../audio/batterie-midi";
 import { CLES } from "../audio/cles";
 import { MESURES, MODES as MODES_JOUES, ROLES, type Role, STYLES, styleDe } from "../audio/compositeur-styles";
 import { GAMMES } from "../audio/gammes";
+import { PROGRAMMES_GM } from "../audio/programmes-gm";
 
 type Choix = { fr: string; en: string; id: string };
 const choix = (fr: string, en: string, id: string): Choix => ({ fr, en, id });
@@ -39,9 +41,10 @@ const EN_ROLE: Readonly<Record<Role, string>> = {
 };
 type De<R extends Role> = (typeof DE_ROLE)[R];
 
-/** Les noms des quarante-trois réglages, littéraux, que la fiche déclare et que l'exécuteur lit. */
+/** Les noms des quarante-six réglages, littéraux, que la fiche déclare et que l'exécuteur lit. */
 export type NomReglage = "Style" | "Mesure" | "Tempo" | "Tonalité" | "Mode" | "Harmonie" | "Couleur" | "Groove"
-  | "Variations" | "Longueur" | "Graine" | `${"Présence" | "Instrument" | "Rythme" | "Octave"} ${De<Role>}`;
+  | "Variations" | "Longueur" | "Graine" | `${"Présence" | "Instrument" | "Rythme" | "Octave"} ${De<Role>}`
+  | "Grosse caisse" | "Caisse claire" | "Charleston";
 
 /** Les quatre noms des réglages d'une voix. */
 export function nomsDeVoix<R extends Role>(r: R) {
@@ -52,26 +55,8 @@ export function nomsDeVoix<R extends Role>(r: R) {
   };
 }
 
-/** Les programmes General MIDI offerts aux voix qui jouent des hauteurs. */
-const INSTRUMENTS: readonly Choix[] = ([
-  [0, "Piano", "Piano"], [1, "Piano clair", "Bright piano"], [4, "Piano électrique", "Electric piano"],
-  [6, "Clavecin", "Harpsichord"], [8, "Célesta", "Celesta"], [9, "Glockenspiel", "Glockenspiel"],
-  [10, "Boîte à musique", "Music box"], [11, "Vibraphone", "Vibraphone"], [12, "Marimba", "Marimba"],
-  [13, "Xylophone", "Xylophone"], [16, "Orgue électrique", "Drawbar organ"], [19, "Orgue d'église", "Church organ"],
-  [21, "Accordéon", "Accordion"], [22, "Harmonica", "Harmonica"], [23, "Bandonéon", "Bandoneon"],
-  [24, "Guitare nylon", "Nylon guitar"], [25, "Guitare acoustique", "Acoustic guitar"], [26, "Guitare jazz", "Jazz guitar"],
-  [27, "Guitare électrique", "Electric guitar"], [29, "Guitare saturée", "Overdriven guitar"],
-  [32, "Basse acoustique", "Acoustic bass"], [33, "Basse électrique", "Electric bass"], [35, "Basse fretless", "Fretless bass"],
-  [38, "Basse synthé", "Synth bass"], [39, "Basse synthé 2", "Synth bass 2"], [40, "Violon", "Violin"],
-  [41, "Alto", "Viola"], [42, "Violoncelle", "Cello"], [43, "Contrebasse", "Contrabass"], [45, "Pizzicato", "Pizzicato"],
-  [46, "Harpe", "Harp"], [48, "Cordes", "Strings"], [49, "Cordes lentes", "Slow strings"], [52, "Chœur", "Choir"],
-  [53, "Voix humaine", "Voice"], [56, "Trompette", "Trumpet"], [57, "Trombone", "Trombone"], [58, "Tuba", "Tuba"],
-  [60, "Cor", "Horn"], [61, "Cuivres", "Brass"], [65, "Saxophone alto", "Alto sax"], [66, "Saxophone ténor", "Tenor sax"],
-  [68, "Hautbois", "Oboe"], [69, "Cor anglais", "English horn"], [70, "Basson", "Bassoon"], [71, "Clarinette", "Clarinet"],
-  [72, "Piccolo", "Piccolo"], [73, "Flûte", "Flute"], [74, "Flûte à bec", "Recorder"], [75, "Flûte de pan", "Pan flute"],
-  [80, "Synthé carré", "Square lead"], [81, "Synthé en dent de scie", "Sawtooth lead"], [89, "Nappe chaude", "Warm pad"],
-  [90, "Polysynthé", "Polysynth"], [91, "Nappe chorale", "Choir pad"], [105, "Banjo", "Banjo"], [114, "Steel drum", "Steel drum"],
-] as const).map(([p, fr, en]) => choix(fr, en, String(p)));
+/** Les 128 programmes General MIDI, offerts aux voix qui jouent des hauteurs (`audio/programmes-gm.ts`). */
+const INSTRUMENTS: readonly Choix[] = PROGRAMMES_GM.map((p) => choix(p.fr, p.en, String(p.programme)));
 
 const SONS: readonly Choix[] = [1, 2, 3].map((k) => choix(`Son ${k}`, `Sound ${k}`, `son${k}`));
 
@@ -145,6 +130,34 @@ function reglagesDeVoix(r: Role): (ParametreDef & { nom: NomReglage })[] {
         inerteRaisonEn: "The voice's notes name percussion: an octave has no meaning there." }
       : { ...liste(n.octave, `${en} octave`, OCTAVES, DU_STYLE, "Déplace la voix de douze demi-tons par octave." + sans.fr,
         "Moves the voice by twelve semitones per octave." + sans.en), ...absente(r) },
+    ...(r === "batterie" ? reglagesDesPieces() : []),
+  ];
+}
+
+/** Les sons de percussion qu'une pièce de la batterie peut jouer : ceux que le synthétiseur sait rendre. */
+const SONS_DE_PERCUSSION: readonly Choix[] = [DU_STYLE, ...PERCUSSIONS_JOUABLES.map((p) => choix(p.fr, p.en, String(p.note)))];
+
+/** Les styles dont la batterie, au rythme régulier, n'a pas de charley fermé : « Charleston » y est sans effet. */
+const sansCharleston = (langue: "fr" | "en") => STYLES.filter((s) => !/^\s*4[24]\b/m.test(String(s.voix.batterie?.rythmes?.regulier ?? "")))
+  .map((s) => (langue === "en" ? s.nomEn : s.nom)).join(", ");
+
+/**
+ * LES TROIS PIÈCES DE LA BATTERIE (demande de Fabien du 2026-11-29) : le son de chacune, une note de
+ * percussion General MIDI dans le kit choisi. Le kit choisit le jeu de sons, la note le son ; ce que ces
+ * réglages rejouent est dit par `PIECES_BATTERIE` de `audio/compositeur-dimensions.ts`.
+ */
+function reglagesDesPieces(): (ParametreDef & { nom: NomReglage })[] {
+  const sans = siAbsente("batterie");
+  return [
+    { ...liste("Grosse caisse", "Kick", SONS_DE_PERCUSSION, DU_STYLE,
+      "Le son que jouent les lignes de grosse caisse de la batterie, les notes 35 et 36 du General MIDI, dans le kit choisi." + sans.fr,
+      "The sound the kick lines of the drums play, General MIDI notes 35 and 36, within the chosen kit." + sans.en), ...absente("batterie") },
+    { ...liste("Caisse claire", "Snare", SONS_DE_PERCUSSION, DU_STYLE,
+      "Le son que jouent les lignes de caisse claire de la batterie, de cercle de caisse et de clap, les notes 37 à 40 ; les roulements le suivent." + sans.fr,
+      "The sound the snare, side stick and clap lines of the drums play, notes 37 to 40; the fills follow it." + sans.en), ...absente("batterie") },
+    { ...liste("Charleston", "Hi-hat", SONS_DE_PERCUSSION, DU_STYLE,
+      `Le son que jouent les lignes de charley fermé de la batterie, les notes 42 et 44 ; le charley ouvert garde le sien.${sans.fr} Sans effet aussi sous un « Style » dont la batterie régulière n'a pas de charley fermé : ${sansCharleston("fr")}.`,
+      `The sound the closed hi-hat lines of the drums play, notes 42 and 44; the open hi-hat keeps its own.${sans.en} No effect either under a « Style » whose steady drums have no closed hi-hat: ${sansCharleston("en")}.`), ...absente("batterie") },
   ];
 }
 
@@ -161,7 +174,7 @@ const acceptees = (langue: "fr" | "en") => STYLES.filter((s) => s.mesures).map((
   `${langue === "en" ? s.nomEn : s.nom} ${langue === "en" ? "in" : "en"} ${Object.keys(s.mesures!).join(langue === "en" ? " or " : " ou ")}`)
   .join(", ");
 
-/** Les quarante-trois réglages, dans l'ordre de l'inspecteur. */
+/** Les quarante-six réglages, dans l'ordre de l'inspecteur : trois pour les pièces de la batterie depuis le 2026-11-29. */
 export function parametresDuCompositeur(): (ParametreDef & { nom: NomReglage })[] {
   const styles = STYLES.map((s) => choix(s.nom, s.nomEn, s.id));
   return [
@@ -211,6 +224,7 @@ export function lireReglages(paramTexte: (nom: NomReglage, defaut: string) => st
     mode: v("Mode"), harmonie: v("Harmonie"), couleur: v("Couleur"), groove: v("Groove"),
     variations: paramTexte("Variations", "moyenne") as ReglagesComposition["variations"],
     longueur: paramTexte("Longueur", "moyenne") as ReglagesComposition["longueur"], graine, voix,
+    pieces: { grosseCaisse: nombre(v("Grosse caisse")), caisseClaire: nombre(v("Caisse claire")), charleston: nombre(v("Charleston")) },
   };
 }
 

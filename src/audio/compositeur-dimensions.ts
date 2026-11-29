@@ -55,6 +55,31 @@ export interface ReglagesComposition {
   /** La graine résolue, au moins 1. */
   graine: number;
   voix: Readonly<Record<Role, ReglagesVoix>>;
+  /** Le son de chaque pièce de la batterie, une note de percussion General MIDI ; absent, celui du style. */
+  pieces?: Readonly<Partial<Record<PieceBatterie, DuStyle<number>>>>;
+}
+
+/**
+ * Les pièces de la batterie qu'un réglage rejoue sur un autre son (demande de Fabien du 2026-11-29), et
+ * les notes du General MIDI que chacune reprend dans les lignes du style. Le charley ouvert, 46, n'en est
+ * pas : la techno joue fermé et ouvert sur deux lignes, et un seul son les fondrait en une.
+ */
+export const PIECES_BATTERIE = {
+  grosseCaisse: [35, 36], caisseClaire: [37, 38, 39, 40], charleston: [42, 44],
+} as const satisfies Record<string, readonly number[]>;
+export type PieceBatterie = keyof typeof PIECES_BATTERIE;
+
+/**
+ * Les lignes d'une batterie, chaque note d'une pièce rejouée sur le son choisi. EN UNE SEULE PASSE, sur les
+ * notes d'origine : une caisse claire rejouée sur le charley fermé ne serait pas reprise par le charleston.
+ */
+export function rejouerLesPieces(lignes: string, pieces: ReglagesComposition["pieces"] = {}): string {
+  const vers = new Map<number, number>();
+  for (const [piece, notes] of Object.entries(PIECES_BATTERIE) as [PieceBatterie, readonly number[]][]) {
+    const choisie = pieces[piece];
+    if (typeof choisie === "number") for (const n of notes) vers.set(n, choisie);
+  }
+  return lignes.replace(/^(\s*)(\d+)/gm, (tout, blanc: string, note: string) => (vers.has(Number(note)) ? `${blanc}${vers.get(Number(note))}` : tout));
 }
 
 const TOUT_DU_STYLE: ReglagesVoix = { presence: "style", instrument: "style", rythme: "style", octave: "style" };
@@ -214,6 +239,12 @@ export function composer(r: ReglagesComposition): Composition {
     // LE KIT DE LA BATTERIE (lot L2, sur l'ordre de Fabien) : le programme de la banque 128, sur le canal 10.
     else if (instrument !== undefined && sorte === "batterie") reglages["Kit"] = instrument;
     else if (instrument !== undefined) reglages["Instrument"] = instrument;
+    // LES PIÈCES DE LA BATTERIE, rejouées sur le son choisi ; les roulements suivent la caisse claire, qu'ils
+    // remplacent avant chaque section, sans quoi ils ne la trouveraient plus.
+    if (sorte === "batterie" && typeof reglages["Lignes"] === "string") {
+      reglages["Lignes"] = rejouerLesPieces(reglages["Lignes"], r.pieces);
+      if (typeof r.pieces?.caisseClaire === "number") reglages["roulement.Percussions visées"] = String(r.pieces.caisseClaire);
+    }
 
     for (const [nom, valeur] of Object.entries(reglages)) {
       const k = nom.indexOf(".");
