@@ -26,6 +26,9 @@ const CATALOGUE: Catalogue = {
   canoniserChoix: (p, v) => valeurCanoniqueChoix(p, v),
 };
 
+/** Les kits que « Batterie à motifs » offre, lus sur sa fiche. */
+const KITS = (fiches.get("batterie-motifs")?.parametres as ParametreDef[] | undefined)?.find((p) => p.nom === "Kit")?.optionIds ?? [];
+
 /** Chaque motif d'une banque tiré seul sur trois graines, puis posé sur 64 mesures : une faute lève. */
 function tirerChaqueMotif(b: Banque) {
   const tables = b.tables.map((t) => t.split(",").map((a) => a.trim()));
@@ -53,8 +56,11 @@ describe("les fichiers de styles", () => {
       for (const [role, v] of Object.entries(s.voix)) {
         expect(ROLES, s.id).toContain(role);
         expect(PRESENCES, `${s.id} ${role}`).toContain(v!.presence);
-        const borne = role === "batterie" || role === "percussions" ? [27, 87] : [0, 127];
-        if (v!.instrument !== undefined) expect(v!.instrument >= borne[0] && v!.instrument <= borne[1], `${s.id} ${role} : instrument ${v!.instrument}`).toBe(true);
+        // L'INSTRUMENT DE LA BATTERIE EST UN KIT depuis le lot L2 : un programme de la banque 128 que
+        // « Batterie à motifs » offre. Celui des percussions est la hauteur d'une frappe General MIDI.
+        if (v!.instrument !== undefined && role === "batterie") expect(KITS, `${s.id} : kit ${v!.instrument}`).toContain(String(v!.instrument));
+        const borne = role === "percussions" ? [27, 87] : [0, 127];
+        if (v!.instrument !== undefined && role !== "batterie") expect(v!.instrument >= borne[0] && v!.instrument <= borne[1], `${s.id} ${role} : instrument ${v!.instrument}`).toBe(true);
         if (v!.octave !== undefined) expect(Math.abs(v!.octave) <= 2 && Number.isInteger(v!.octave), `${s.id} ${role}`).toBe(true);
         for (const n of Object.keys(v!.rythmes ?? {})) expect(NIVEAUX_RYTHME, `${s.id} ${role}`).toContain(n);
       }
@@ -86,5 +92,23 @@ describe("chaque style se joue à chaque niveau de rythme", () => {
         for (const { role } of g.voix) expect((await notesDuRole(jeu, g, role)).length, `${s.id} ${niveau} : « ${role} » ne joue rien`).toBeGreaterThan(0);
       }, 120_000);
     }
+  }
+});
+
+// LA MATRICE DE CHAQUE STYLE SE TROUVE, à ses réglages par défaut, sur quarante graines (lot L3, 2026-11-29).
+// Le rock et la valse tombaient sur 11 et 7 graines sur 40, une voix discrète dans un petit ensemble :
+// « Voix actives min » vaut 3, et la recherche exacte ne trouvait aucune matrice. Leurs présences ont
+// été changées sur cette mesure ; ce cas la refait pour chaque style neuf.
+describe("chaque style trouve sa matrice sur quarante graines", () => {
+  for (const s of STYLES) {
+    it(`${s.id} : aucun nœud en faute, de la graine 1 à 40`, async () => {
+      const fautives: string[] = [];
+      for (let graine = 1; graine <= 40; graine++) {
+        const c = composer(reglagesDuStyle(s.id, graine));
+        const jeu = await jouerJusquAuMelange(batirGraphe(c.lecture, CATALOGUE, c.titre.fr, [], { graineDe: c.graineDe }), fiches);
+        if (jeu.fautes.length > 0) fautives.push(`graine ${graine} : ${jeu.fautes.map((f) => f.cle).join(", ")}`);
+      }
+      expect(fautives).toEqual([]);
+    }, 300_000);
   }
 });

@@ -19,7 +19,7 @@ import { toutesLesFiches } from "../plugins/catalogue-pret";
 import { type Catalogue, type GrapheBati, batirGraphe } from "./compositeur-graphe";
 import { type ReglagesComposition, type ReglagesVoix, composer, reglagesDuStyle } from "./compositeur-dimensions";
 import { type FicheJouable, type Jeu, type NoteJouee, accordsDe, jouerJusquAuMelange, notesDuRole } from "./compositeur-jeu";
-import type { Role } from "./compositeur-styles";
+import { type Role, STYLES } from "./compositeur-styles";
 
 const fiches = new Map((toutesLesFiches as unknown as FicheJouable[]).map((f) => [f.id, f]));
 const CATALOGUE: Catalogue = {
@@ -63,25 +63,33 @@ function departsParMesure(notes: readonly NoteJouee[], temps: number): number[][
 
 const morceaux = new Map<string, Morceau>();
 const m = (cle: string) => morceaux.get(cle)!;
+const NOMS = STYLES.map((s) => s.id);
+const GRAINES = [1, 2, 3, 4];
 
 beforeAll(async () => {
-  for (const style of ["tango", "techno"]) for (const graine of [1, 2, 3, 4]) morceaux.set(`${style}-${graine}`, await jouer(style, graine));
+  for (const style of NOMS) for (const graine of GRAINES) morceaux.set(`${style}-${graine}`, await jouer(style, graine));
   morceaux.set("tango-1-melodie-retouchee", await jouer("tango", 1, { melodie: { instrument: 73, octave: 1 } }));
-}, 300_000);
+}, 900_000);
 
 describe("deux styles différents", () => {
-  it("le tango et la techno n'ont ni les mêmes accords ni la même mélodie, à graine égale", () => {
-    for (const graine of [1, 2, 3, 4]) {
-      const [a, b] = [m(`tango-${graine}`), m(`techno-${graine}`)];
-      expect(a.accords, `graine ${graine}`).not.toEqual(b.accords);
-      expect(partDifferente(a.notes.melodie, b.notes.melodie), `graine ${graine}`).toBeGreaterThan(0.5);
-      expect(partDifferente(a.notes.basse, b.notes.basse), `graine ${graine}`).toBeGreaterThan(0.5);
+  it("chaque paire des huit styles diffère par ses accords, sa mélodie et sa basse, à graine égale", () => {
+    expect(NOMS).toHaveLength(8);
+    for (const [i, x] of NOMS.entries()) {
+      for (const y of NOMS.slice(i + 1)) {
+        for (const graine of GRAINES) {
+          const [a, b] = [m(`${x}-${graine}`), m(`${y}-${graine}`)];
+          const ou = `${x} et ${y}, graine ${graine}`;
+          expect(a.accords, ou).not.toEqual(b.accords);
+          expect(partDifferente(a.notes.melodie, b.notes.melodie), `${ou} : mélodie`).toBeGreaterThan(0.5);
+          expect(partDifferente(a.notes.basse, b.notes.basse), `${ou} : basse`).toBeGreaterThan(0.5);
+        }
+      }
     }
   });
 });
 
 describe("deux graines d'un même style", () => {
-  for (const style of ["tango", "techno"]) {
+  for (const style of NOMS) {
     it(`${style} : au moins trois suites d'accords sur quatre graines, et des mélodies qui diffèrent`, () => {
       const suites = new Set([1, 2, 3, 4].map((g) => m(`${style}-${g}`).accords.join(" | ")));
       expect(suites.size).toBeGreaterThanOrEqual(3);
@@ -105,6 +113,37 @@ describe("le rythme de chaque style", () => {
       const mesures = departsParMesure(m(`techno-${g}`).notes.batterie.filter((n) => n.hauteur === 36), 4);
       expect(mesures.length).toBeGreaterThan(0);
       for (const d of mesures) expect(d).toEqual([0, 1, 2, 3]);
+    }
+  });
+
+  // LES SIX DU LOT L3 (2026-11-29). Une signature se lit sur la basse, l'accompagnement ou la grosse
+  // caisse, jamais sur la caisse claire : le roulement de la batterie la remplace avant chaque section.
+  const SIGNATURES: { style: string; dit: string; voix: Role; hauteur?: number; temps: number; departs: number[] }[] = [
+    { style: "valse", dit: "la basse de la valse frappe le premier temps", voix: "basse", temps: 3, departs: [0] },
+    { style: "valse", dit: "ses accords, le deuxième et le troisième", voix: "accomp", temps: 3, departs: [1, 2] },
+    { style: "marche", dit: "la basse de la marche frappe les deux temps", voix: "basse", temps: 2, departs: [0, 1] },
+    { style: "marche", dit: "ses accords, les deux contretemps", voix: "accomp", temps: 2, departs: [0.5, 1.5] },
+    { style: "bossa", dit: "la basse de la bossa anticipe le troisième et le premier temps", voix: "basse", temps: 4, departs: [0, 1.5, 2, 3.5] },
+    { style: "ballade", dit: "la basse de la ballade tient des blanches", voix: "basse", temps: 4, departs: [0, 2] },
+    { style: "rock", dit: "la grosse caisse du rock frappe le premier et le troisième temps", voix: "batterie", hauteur: 36, temps: 4, departs: [0, 2, 2.5] },
+    { style: "reggae", dit: "la grosse caisse du reggae ne frappe que le troisième temps", voix: "batterie", hauteur: 36, temps: 4, departs: [2] },
+    { style: "reggae", dit: "ses accords, le deuxième et le quatrième", voix: "accomp", temps: 4, departs: [1, 3] },
+  ];
+  for (const s of SIGNATURES) {
+    it(`${s.dit}, dans chaque mesure où elle joue`, () => {
+      for (const g of GRAINES) {
+        const notes = m(`${s.style}-${g}`).notes[s.voix] ?? [];
+        const mesures = departsParMesure(s.hauteur === undefined ? notes : notes.filter((n) => n.hauteur === s.hauteur), s.temps);
+        expect(mesures.length, `${s.style}, graine ${g}`).toBeGreaterThan(0);
+        for (const d of mesures) expect(d, `${s.style}, graine ${g}`).toEqual(s.departs);
+      }
+    });
+  }
+  it("la ballade joue son piano en arpège, sans accords plaqués, et la bossa son shaker", () => {
+    for (const g of GRAINES) {
+      expect(m(`ballade-${g}`).g.voix.map((v) => v.role)).toEqual(expect.arrayContaining(["arpege"]));
+      expect(m(`ballade-${g}`).g.voix.map((v) => v.role)).not.toContain("accomp");
+      expect(m(`bossa-${g}`).notes.percussions?.length ?? 0, `bossa, graine ${g}`).toBeGreaterThan(0);
     }
   });
 });

@@ -1,0 +1,77 @@
+{
+  "id": "reggae",
+  "nom": "Reggae",
+  "nomEn": "Reggae",
+  "mesure": "4/4",
+  "tempo": { "min": 68, "defaut": 76, "max": 90 },
+  "groove": "swing-leger",
+  "mode": "mineur",
+  "harmonie": {
+    "mineur": {
+      "simple": {
+        "motifs": ["Am/8,Dm/8", "Am/4,Dm/4,Am/4,Dm/4", "Am/8,0/8"],
+        "tables": ["Dm,Em"]
+      },
+      "riche": {
+        "motifs": ["Am/4,Dm/4,Em/4,Am/4", "Am/4,G/4,F/4,G/4", "Am/4,0/4,Dm/4,Em/4,+F/4,G/4,Am/8"],
+        "tables": ["Dm,C,G"]
+      },
+      "tendue": {
+        "motifs": ["Am/4,Dm/4,E7/4,Am/4", "Am/4,F/4,G/4,E7/4,+Am/4,1/4,Dm/4,E7/4", "Am/4,0/4,E7/8"],
+        "tables": ["Dm,C", "B7,Dm,F"]
+      }
+    },
+    "majeur": {
+      "simple": {
+        "motifs": ["C/8,F/8", "C/4,G/4,F/4,G/4"],
+        "tables": []
+      },
+      "riche": {
+        "motifs": ["C/4,Am/4,F/4,G/4", "C/4,0/4,F/8"],
+        "tables": ["Dm,Em"]
+      }
+    }
+  },
+  "voix": {
+    "melodie": {
+      "presence": "discrete", "instrument": 16,
+      "rythmes": {
+        "sobre": "-/8,#/8,+/16",
+        "regulier": "-/4,#/4,+/4,+/4,#/8,-/4,+/2,+/2",
+        "syncope": "-/2,#/2,+/4,-/2,#/2,+/4,+/4,#/6,+/2,-/4",
+        "dense": "#/2,+/2,+/2,+/2,#/4,+/4,#/2,+/2,+/2,+/2,#/8"
+      }
+    },
+    "contre": { "presence": "absente" },
+    "accomp": {
+      "presence": "presente", "instrument": 27,
+      "rythmes": {
+        "sobre": "-/4,0/1:750,-/3,-/4,0/1:750,-/3",
+        "regulier": "-/4,0/2:800,-/2,-/4,0/2:800,-/2",
+        "syncope": "-/2,0/2:700,0/2:800,-/2,-/2,0/2:700,0/2:800,-/2",
+        "dense": "(-/2,0/2:750)*4"
+      }
+    },
+    "arpege": { "presence": "absente" },
+    "nappe": { "presence": "absente" },
+    "basse": {
+      "presence": "presente", "instrument": 33,
+      "rythmes": {
+        "sobre": "0/6:850,-/2,2/6:800,-/2",
+        "regulier": "-/2,0/4:900,0/2:700,2/4:850,-/2,0/2:700",
+        "syncope": "0/3:900,0/1:600,-/4,2/3:850,0/1:600,-/2,0/2:700",
+        "dense": "0/2:900,0/2:600,-/2,0/2:700,2/2:850,2/2:600,-/2,0/2:700"
+      }
+    },
+    "batterie": {
+      "presence": "presente", "instrument": 8, "fragments": null,
+      "rythmes": {
+        "sobre": "36  {voix}  -/8,0/8:800\n37  {voix}  -/8,0/8:700",
+        "regulier": "36  {voix}  -/8,0/8\n37  {voix}  -/8,0/8:850\n42  {voix}  (0/2:400)*8",
+        "syncope": "36  {voix}  -/8,0/8\n37  {voix}  -/8,0/6:850,0/2:500\n42  {voix}  (0/2:400)*8",
+        "dense": "36  {voix}  (0/4)*4\n37  {voix}  -/8,0/8:850\n42  {voix}  (0/1:350)*16"
+      }
+    },
+    "percussions": { "presence": "absente" }
+  }
+}

@@ -25,16 +25,19 @@ const ID = "composer-soundhelix";
 
 /** Les styles qui taisent chaque voix sous « Du style ». */
 const TAISENT: Readonly<Partial<Record<Role, readonly string[]>>> = {
-  contre: ["techno"], arpege: ["tango"], nappe: ["tango"], batterie: ["tango"], percussions: ["tango"],
+  contre: ["bossa", "techno", "ballade", "rock", "reggae"],
+  accomp: ["ballade"],
+  arpege: ["tango", "bossa", "marche", "rock", "reggae"],
+  nappe: ["tango", "valse", "bossa", "marche", "reggae"],
+  batterie: ["tango"],
+  percussions: ["tango", "valse", "marche", "ballade", "rock", "reggae"],
 };
 
 /**
  * Les styles qui n'écrivent aucun rythme pour chaque voix : son nœud garde le sien, et la lecture le
  * dit dans ses écarts. Ce sont aujourd'hui les voix qu'ils taisent, posées à la main.
  */
-const SANS_RYTHME: Readonly<Partial<Record<Role, readonly string[]>>> = {
-  contre: ["techno"], arpege: ["tango"], nappe: ["tango"], batterie: ["tango"], percussions: ["tango"],
-};
+const SANS_RYTHME: Readonly<Partial<Record<Role, readonly string[]>>> = TAISENT;
 
 /** Ce que le tango, style par défaut du banc, écrit pour les voix qu'il pose : présence, instrument, octave. */
 const VOIX_DU_TANGO: Readonly<Partial<Record<Role, readonly [string, string, string]>>> = {
