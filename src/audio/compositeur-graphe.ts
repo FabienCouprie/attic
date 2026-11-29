@@ -21,6 +21,18 @@ import {
 } from "./compositeur-roles";
 import { canalDuSon, choisirLesSons, type VoixSurSon } from "./compositeur-sons";
 import { disposer } from "./compositeur-disposition";
+import { comptesTenables, ouvrirLaLigne } from "./compositeur-matrice";
+import { type ContraintesVoix, FauteArrangement, lireVoix } from "./soundhelix-arrangement";
+
+/** Les contraintes des voix de la matrice ; aucune quand une ligne est illisible, la matrice le dira au run. */
+function contraintesDeLaMatrice(texte: string): ContraintesVoix[] {
+  try {
+    return lireVoix(texte);
+  } catch (e) {
+    if (e instanceof FauteArrangement) return [];
+    throw e;
+  }
+}
 
 /** Ce que le constructeur sait des fiches. */
 export interface Catalogue {
@@ -262,16 +274,24 @@ export function batirGraphe(lecture: Lecture, cat: Catalogue, phrase = "", branc
     }
   }
   deduire("matrice", "Voix", lignes.join("\n"));
-  // LES COMPTES DE LA MATRICE SE BORNENT AU NOMBRE DE VOIX : « seulement une basse et une mélodie »
-  // n'a que deux voix, et une matrice qui en voudrait six ne se trouverait jamais.
-  const n = voix.length;
+  // LES COMPTES DE LA MATRICE SE BORNENT À CE QUE LES VOIX PRÉSENTES TIENNENT (lot L0 du 2026-11-29,
+  // `compositeur-matrice.ts`) : leur nombre, leurs fenêtres d'entrée et de sortie, leurs parts. Borner
+  // au seul nombre laissait « seulement la mélodie et la basse » demander deux voix à la deuxième
+  // section, quand la mélodie n'entre qu'à la cinquième : aucune matrice ne se trouvait.
   const matrice = noeud("matrice")!;
-  for (const [nom, bas] of [["Voix actives min", 0], ["Voix actives max", 1]] as const) {
-    if (Number(valeur("matrice", nom)) > n) matrice.parametres[nom] = Math.max(bas, n);
-  }
-  for (const nom of ["Entrée", "Sortie"]) {
-    const comptes = String(valeur("matrice", nom) ?? "").split(",").map((x) => x.trim()).filter((x) => x !== "").map(Number);
-    if (comptes.some((c) => c > n)) matrice.parametres[nom] = comptes.map((c) => Math.min(n, c)).join(",");
+  const comptes = (nom: string) => String(valeur("matrice", nom) ?? "").split(",").map((x) => x.trim()).filter((x) => x !== "").map(Number);
+  const contraintes = contraintesDeLaMatrice(String(valeur("matrice", "Voix") ?? ""));
+  const voixEcrites = ecrits.get("matrice")?.has("Voix") === true;
+  if (contraintes.length > 0) {
+    const avant = { entree: comptes("Entrée"), sortie: comptes("Sortie"),
+      min: Number(valeur("matrice", "Voix actives min")), max: Number(valeur("matrice", "Voix actives max")) };
+    const t = comptesTenables(contraintes, avant, !voixEcrites);
+    if (t.entree.join() !== avant.entree.join()) matrice.parametres["Entrée"] = t.entree.join(",");
+    if (t.sortie.join() !== avant.sortie.join()) matrice.parametres["Sortie"] = t.sortie.join(",");
+    if (t.min !== avant.min) matrice.parametres["Voix actives min"] = t.min;
+    if (t.max !== avant.max) matrice.parametres["Voix actives max"] = t.max;
+    // UNE LIGNE ÉCRITE PAR LA GRILLE N'EST PAS RÉCRITE : seules les lignes déduites s'ouvrent.
+    if (!voixEcrites) matrice.parametres["Voix"] = lignes.map((l) => ouvrirLaLigne(l, t)).join("\n");
   }
 
   // LA TONALITÉ, au mélangeur, sur toutes les voix hors du canal 10.
