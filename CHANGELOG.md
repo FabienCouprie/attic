@@ -65,7 +65,7 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
   | Style | Mesure | Tempo | Mode | Ce qui le signe |
   |---|---|---|---|---|
   | Valse | 3/4 | 150 (84–180) | majeur | la basse sur le premier temps, les accords de cordes sur le deuxième et le troisième, un violoncelle discret |
-  | Bossa nova | 4/4 | 132 (120–144) | majeur | ii–V–I, la basse qui anticipe le troisième temps, la guitare nylon syncopée sur deux mesures, le shaker |
+  | Bossa nova | 4/4 | 132 (120–144) | majeur | ii–V–I, la basse qui anticipe le troisième temps, la guitare nylon syncopée sur deux mesures, les maracas |
   | Marche | 2/4 | 112 (100–124) | majeur | la basse du tuba sur les deux temps, les cuivres sur les contretemps, la batterie d'orchestre |
   | Ballade | 4/4 | 72 (60–84) | majeur | le piano en arpèges, sans accords plaqués, la nappe de cordes, la basse en blanches, fondamentale puis tierce |
   | Rock | 4/4 | 120 (108–144) | mineur | la grosse caisse sur le premier et le troisième temps, les quintes à vide de la guitare saturée, l'orgue |
