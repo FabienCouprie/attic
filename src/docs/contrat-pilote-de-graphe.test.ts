@@ -244,7 +244,8 @@ describe("le pilote de graphe", () => {
     // « COMPOSER À LA SOUNDHELIX » Y PREND `semer`, `relancerEtAttendre` deux fois, `etatDesNoeuds` et
     // `apercusEnWav` : la pose d'un premier lancer, Ctrl+Z, l'enregistrement, la réouverture, puis le
     // graphe posé qui joue. Il a appris au pilote deux choses : le bouton se trouve par sa classe, et
-    // un nœud posé pendant le run n'y a pas pris part.
+    // un nœud posé pendant le run n'y a pas pris part. Et une troisième le 2026-11-29, `recharger` : une
+    // page rouverte attend son SoundFont avant d'être relancée, comme une page semée.
     expect(appelants.sort(), "les appelants déclarés du pilote")
       .toEqual(["boucle-dans-lot-dans-application.spec.ts",
         "boucle-reprise-dans-application.spec.ts", "compositeur-dans-application.spec.ts", "conteneurs-dans-application.spec.ts",

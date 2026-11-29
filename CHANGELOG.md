@@ -6,6 +6,69 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **« COMPOSER À LA SOUNDHELIX » CONNAÎT SIX STYLES DE PLUS : VALSE, BOSSA NOVA, MARCHE, BALLADE, ROCK ET REGGAE.** Lot L3 du plan « Composer par styles » du 2026-11-29, enchaîné sur la consigne de Fabien. Chacun est un fichier de `audio/styles-soundhelix/` (décision 8), et la liste « Style » en offre huit, le tango en tête (décision 9).
+
+  | Style | Mesure | Tempo | Mode | Ce qui le signe |
+  |---|---|---|---|---|
+  | Valse | 3/4 | 150 (84–180) | majeur | la basse sur le premier temps, les accords de cordes sur le deuxième et le troisième, un violoncelle discret |
+  | Bossa nova | 4/4 | 132 (120–144) | majeur | ii–V–I, la basse qui anticipe le troisième temps, la guitare nylon syncopée sur deux mesures, le shaker |
+  | Marche | 2/4 | 112 (100–124) | majeur | la basse du tuba sur les deux temps, les cuivres sur les contretemps, la batterie d'orchestre |
+  | Ballade | 4/4 | 72 (60–84) | majeur | le piano en arpèges, sans accords plaqués, la nappe de cordes, la basse en blanches, fondamentale puis tierce |
+  | Rock | 4/4 | 120 (108–144) | mineur | la grosse caisse sur le premier et le troisième temps, les quintes à vide de la guitare saturée, l'orgue |
+  | Reggae | 4/4 | 76 (68–90) | mineur, swing léger | le « one drop », la grosse caisse sur le seul troisième temps, l'accord sur le deuxième et le quatrième |
+
+  - **Trois écarts au plan.**
+    - La valse est droite : le groove « viennois » n'existe pas dans le moteur, qui offre droit, swing léger, swing et shuffle.
+    - L'orgue du rock est le 16, celui de la liste des instruments : le 18 n'y est pas.
+    - Chaque style écrit ses banques d'accords dans son mode, et cinq en écrivent aussi dans un second : le mineur pour la valse, la bossa et la ballade, le mixolydien pour le rock, le majeur pour le reggae. Les autres modes prennent les banques communes.
+  - **Le garde des différences** (`audio/compositeur-styles-differents.test.ts`) compare les vingt-huit paires de styles sur quatre graines. Leurs accords diffèrent, et leurs mélodies comme leurs basses diffèrent sur plus de la moitié des notes au même rang. Il tient aussi neuf signatures rythmiques, lues sur la basse, l'accompagnement ou la grosse caisse. Jamais sur la caisse claire : le roulement la remplace avant chaque section.
+  - **Les défauts trouvés en route.**
+    - Le garde des fichiers bornait l'instrument de la batterie à une hauteur de frappe, de 27 à 87 : depuis le lot L2, c'est un kit, et il les lit désormais sur la fiche de « Batterie à motifs ».
+    - La marche et la ballade n'avaient, à la graine 2, que 50 % de basses différentes : toutes deux alternaient fondamentale et quinte. La ballade passe à la fondamentale puis la tierce.
+  - **UNE VOIX DISCRÈTE DANS UN PETIT ENSEMBLE FAIT ÉCHOUER LA MATRICE.** C'est un défaut du lot L1, que les styles neufs ont montré. Mesuré sur les huit styles, chaque voix rendue discrète une à une, seize graines chacune : 119 échecs sur 1 024, « aucune matrice en 100 000 essais ». Le tango aux accords discrets échoue sur toutes ses graines.
+    - La cause : « Voix actives min » vaut 3, et un ensemble de quatre ou cinq voix dont l'une joue peu ne le tient pas.
+    - Trois remèdes ont été mesurés, et aucun n'est retenu ici, car chacun change d'autres morceaux. Élargir la part des voix forcées n'agit sur rien. Abaisser le minimum à 2 supprime les échecs mesurés, mais change le tango par défaut. La recherche gloutonne les supprime tous, mais rend une autre matrice dans 58 cas sur 64 aux réglages par défaut. **La décision revient à Fabien.**
+    - En attendant, les défauts des styles neufs sont sûrs : la nappe du rock est posée, la valse gagne un violoncelle discret, et la bossa pose sa batterie. Sur quarante graines, ils échouaient 11, 7 et 1 fois.
+    - Un garde neuf de `audio/compositeur-styles.test.ts` joue chaque style à ses réglages par défaut sur quarante graines. Vu rouge sur le rock aux voix discrètes : graines 2, 4, 23 et 31.
+  - **Le croisement** déclare les voix que chaque style tait (`audio/croisement-compositeur.ts`), et reste vert à huit styles. Le manifeste de compatibilité n'ajoute que les six valeurs de « Style ».
+  - **Dans l'application**, chaque style composé à la graine 7 se pose au premier Lancer et joue au second, sans un nœud en faute. Ses crêtes vont de 0,18 à 0,41 ; la ballade est la plus douce, à −38,8 dB efficaces. Les rendus attendent l'écoute de Fabien, qui fixera le second lot de styles (L4).
+  - **Vérifié** le 2026-11-29 :
+    - `tsc -b` et `oxlint` propres ;
+    - les sept épreuves de `compositeur-dans-application.spec.ts` vertes ;
+    - les empreintes et les journaux des deux exemples du tango identiques ;
+    - la passe complète verte, 13 972 tests passés et 23 sautés.
+
+- **COMPOSER PAR STYLES, LOT L1 : DES STYLES ÉCRITS EN DONNÉES, ET LE SENS DE CHAQUE RÉGLAGE DU NŒUD À VENIR.** Lot L1 du plan du 2026-11-29, lancé par Fabien (« ensuite lance l1 »). Il prépare le nœud réglé voix par voix du lot L2. **Rien n'est encore visible dans l'application** : « Composer à la SoundHelix » lit toujours sa grille de texte.
+  - **Ce qui manquait, mesuré** : sous la grille de texte, « un tango » et « de la techno » rendaient 2 148 notes identiques. Il n'y avait que trois suites d'accords en tout, et les mélodies de deux genres avaient 67 % de hauteurs égales au même rang.
+  - **Les styles sont des fichiers de données**, sous `src/audio/styles-soundhelix/` (décision 8) :
+    - le tango et la techno ;
+    - `communs.json` : les huit rôles et 24 banques communes, soit 8 modes par 3 niveaux d'harmonie. Le majeur et le mineur s'ajoutent aux six modes de la décision 6, pour qu'un style qui n'a pas sa banque en trouve une.
+
+    Rien ne vient des XML de SoundHelix (décision D8).
+  - **`audio/compositeur-styles.ts`** lit les styles. **`audio/compositeur-dimensions.ts`** traduit les réglages en affectations que `batirGraphe` pose déjà :
+    - les réglages globaux : Style, Mesure, Tempo, Tonalité, Mode, Harmonie, Couleur, Groove, Variations, Longueur, Graine ;
+    - pour chaque voix : Présence, Instrument, Rythme, Octave.
+
+    Un niveau ou un mode que le style n'écrit pas prend le plus proche, et le dit.
+  - **Dans le constructeur** :
+    - la graine de chaque nœud se tire par hachage de la graine, du style et de sa clé (décision 7) ;
+    - la transposition part du centre du mode, ré pour le dorien ;
+    - deux sortes de rôle neuves : l'accord par fragments, qui fait varier la basse d'une graine à l'autre, et les percussions, jouées par une seconde « Batterie à motifs ». Le rythme euclidien n'a ni le shaker, ni le tambourin, ni les congas.
+
+    Le chemin de l'ancienne grille ne change pas, et l'exemple doré est relu identique.
+  - **Mesuré note par note** : `audio/compositeur-jeu.ts` joue le graphe nœud par nœud jusqu'au mélangeur.
+    - Tango contre techno, à graine égale : 90 à 92 % des hauteurs de la mélodie diffèrent, et 80 à 86 % de celles de la basse.
+    - Deux graines d'un même style : la mélodie diffère de 71 à 89 %.
+    - Sur quatre graines : 3 suites d'accords distinctes pour le tango, 4 pour la techno.
+    - L'accompagnement du tango marque chaque temps, et le tango n'a pas de batterie ; la grosse caisse de la techno frappe chaque temps.
+  - **Tenu par** `audio/compositeur-styles.test.ts` (11 cas), `audio/compositeur-dimensions.test.ts` (17 cas) et `audio/compositeur-styles-differents.test.ts` (6 cas). Vu rouge, chaque faute plantée à son tour :
+    - le style ignoré fait tomber 2 cas ;
+    - la graine figée fait tomber 3 cas, et les graines par rang 3 aussi ;
+    - quatre fautes dans `tango.json` en font tomber 4 : un accompagnement qui ne marque plus les temps, un motif illisible, un accord « H7 », un instrument 243 ;
+    - une octave sans effet fait tomber 2 cas.
+  - **Pas encore fait** : le nœud lui-même et le kit de la batterie (lot L2, le kit sur l'ordre de Fabien), puis les six autres styles (lot L3).
+  - `npx tsc -b` vert, `npx oxlint` sans avertissement dans les fichiers touchés. `DEPENDANCES-AUDIO.md` est régénéré pour les trois modules neufs, tous purs.
+  - **Passe complète verte**, en 22 min 51 s : 948 fichiers et 13 997 cas, 13 974 verts et 23 sautés.
 - **COMPOSER À LA SOUNDHELIX, LOT 5 : DES VOIX JOUÉES PAR DES SONS FAITS DANS ATTIC.** Cinquième et dernier lot du plan validé par Fabien le 2026-11-28, demandé par lui (« lot 5 »). Décision (d) : les voix se règlent voix par voix, chacune sur un programme SF2 ou sur une banque faite d'un son d'Attic, et les voix rendues se mêlent en audio.
   - **Le nœud gagne trois entrées, « Son 1 » à « Son 3 »**, et la grille une section `[sons]` : « la mélodie au son 2 » pose `melodie.son=2`.
   - **La chaîne d'un son** (`audio/compositeur-sons.ts`, `audio/compositeur-graphe.ts`) :
@@ -250,6 +313,55 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Changed
 
+- **« COMPOSER À LA SOUNDHELIX » SE RÈGLE PAR UN STYLE, VOIX PAR VOIX, ET NE LIT PLUS DE PHRASE.** Lot L2 du plan « Composer par styles » du 2026-11-29, enchaîné sur la consigne de Fabien (« passe verte committe, pousse et PR enchaine en automatique jusqu'à la fin du programme »). Décision 1 : le nœud à phrase sort, et celui-ci le remplace sous le même identifiant et le même nom.
+  - **Le nœud** (`plugins/compositeur-soundhelix.ts`, réglages dans `plugins/compositeur-reglages.ts`) a 43 réglages :
+    - onze globaux : Style, Mesure, Tempo, Tonalité, Mode, Harmonie, Couleur, Groove, Variations, Longueur, Graine ;
+    - pour chacune des huit voix : Présence, Instrument, Rythme, Octave.
+
+    Chaque liste commence par « Du style ». Une voix absente grise ses trois autres réglages, qu'elle le soit par son réglage ou parce que le style la tait, et l'octave de la batterie et des percussions est toujours grise.
+  - **La graine** vaut 0 par défaut et se tire à chaque exécution du nœud, comme celle de tout nœud à graine (`core/cache-execution.ts`) :
+    - un Lancer sans changement reprend le résultat d'avant, et sa graine ;
+    - ↺ puis Lancer en tire une autre, et pose un graphe neuf à côté du premier.
+
+    La décision 7 disait « à chaque lancer ». Ce n'est le cas d'aucun nœud à graine du dépôt, et poser `jamaisCache` sur le seul compositeur l'aurait écarté de la règle commune.
+  - **L'inspecteur grise aussi une liste déroulante** déclarée `inerte` (`ui/Inspector.tsx`), comme il grisait déjà une glissière. Seul le compositeur déclare `inerte` sur une liste, et rien d'autre ne change à l'écran.
+  - **L'entrée « Style », au rang 0**, prend la place de « Prompt » (décision du même jour, « option 1 oui ») : un texte qui nomme un style y remplace le réglage, et un texte qui n'en nomme aucun est refusé, le message disant les styles connus. Le banc du texte étranger (`plugins/texte-etranger.test.ts`) le demande, l'entrée attendant un format. Elle ne porte pas le contenu « prompt », qui accepte tout texte. « Son 1 » à « Son 3 » gardent les rangs 1 à 3, et les câbles d'un graphe enregistré arrivent où ils arrivaient.
+  - **Les listes de « Mode », « Tonalité » et « Mesure »** prennent leurs valeurs dans les tables centrales : `GAMMES` (« Mineur naturel »), `CLES` (« Sol♯ ») et `MESURES` du compositeur. Le registre des nomenclatures compte trois formes de plus, de 51 à 54. Ce sont trois sous-ensembles bornés par l'algorithme, chacun précédé de « Du style », que `plugins/nomenclatures.ts` déclare en sentinelle et en coupe.
+  - **La Lecture** dit le style et la graine, chaque réglage posé, les réglages déduits, les écarts et le tableau des voix. **Le message** : « Tango · graine 7 · 4 voix · 12 nœuds, 17 câbles demandés ».
+  - **La grille de texte est retirée** : `audio/compositeur-grille.ts`, `-grille-defaut.ts`, `-lecture.ts` et leurs tests. Les types de la lecture et `plierCle` passent dans `compositeur-graphe.ts`. Les tests qui passaient par des phrases sont récrits sur la composition par styles : le constructeur, les sons, la matrice de L0, la pose et la spec de bout en bout. Les cas qui ne s'écrivent pas par des réglages passent par des lectures écrites à la main.
+  - **La rupture est déclarée** dans `src/docs/ruptures-declarees.json`, en version 3 du contrat : l'entrée 0 renommée, les réglages « Prompt » et « Grille » retirés.
+  - **Le kit de la batterie**, sur l'ordre de Fabien (« oui ajoute le réglage de kit en L2 »).
+    - « Batterie à motifs » gagne le réglage « Kit » : Standard, Pièce, Puissance, Électronique, TR-808, Jazz, Balais, Orchestre, soit le programme de la banque 128 écrit sur le canal 10. À Standard, aucun programme n'est écrit, et une batterie d'avant rend le même fichier.
+    - « Motif conditionnel » garde désormais le kit de la batterie qu'il reçoit : il récrivait le fichier note par note, et le programme s'y perdait avant le point d'écoute.
+    - `appliquerInstrumentMidi` prend un canal, de défaut 0, sans toucher à ses autres appelants.
+  - **Deux corrections de L1**, trouvées en récrivant le test des sons : les samplers des voix jouées par un son sont à 50 %, comme sous l'ancienne grille, faute de quoi la crête montait à 0,983 ; et une voix qui demande un son non branché garde l'instrument de son style.
+  - **Le réglage « Mode »**, que le garde des gammes relève comme un réglage de gamme :
+    - « Du style » s'ajoute aux valeurs que le domaine des gammes accepte ;
+    - le réglage est tenu par un garde neuf, `audio/compositeur-modes.test.ts`, qui joue le graphe posé sous les huit modes, en mi bémol et en mi, et lit chaque note des voix à hauteur avec la transposition du mélangeur. Vu rouge sur un centre faux du dorien.
+  - **Les exemples.** `composer-un-tango.json` et `un-tango-a-deux-sons-compose.json` remplacent `composer-une-valse.json` et `une-valse-a-deux-sons-composee.json`. `une-valse-composee-par-la-grille.json` devient `une-valse-lente-en-sol-mineur.json`, contenu inchangé. `AGENTS.md` compte 104 composants à graine.
+  - **Le croisement** (`CROISEMENT_FICHES=composer-soundhelix,batterie-motifs`, 34 577 lancers) relevait 6 687 inerties et 38 coïncidences. Trois natures sont voulues, et déclarées dans `audio/croisement-compositeur.ts`, chacune sous sa vraie condition et dite dans la documentation du réglage :
+    - une voix absente, par son réglage ou par son style, n'a rien à jouer ;
+    - l'octave de la batterie et des percussions n'est jamais appliquée ;
+    - « Du style » coïncide avec la valeur que le style écrit.
+
+    Les styles qui taisent une voix y sont recopiés à la main, et non lus dans leurs fichiers : une déclaration tirée des données qu'elle juge passerait d'elle-même.
+  - **Deux défauts trouvés par le croisement.**
+    - La nappe de la techno écrivait son rythme « sobre » comme son « régulier ». Elle tient désormais la quinte à vide, « Notes » valant `0,2`.
+    - Une voix que le style tait, posée à la main, ne reçoit de lui aucun rythme : son nœud garde le sien, et la lecture le dit en écart. C'est déclaré, et non réparé. Écrire ces rythmes reste à décider au lot L3, car un motif commun écrit sur 4 tics ne tomberait pas sur la grille d'un 6/8.
+  - **La spec de bout en bout** (`compositeur-dans-application.spec.ts`) attend le SoundFont après avoir rechargé la page. Sans cette attente, le tango rendu en anglais montait à une crête de 1,145, contre 0,177 en français : il se rendait sans le SoundFont. L'attente vit dans le pilote, `recharger` de `pilote-graphe.ts`, que `semer` appelle aussi : le contrat du pilote refuse qu'une spec garde la sienne. Elle borne désormais la crête du tango sous 0,8.
+
+    Elle gagne trois épreuves :
+    - l'inspecteur, en français et en anglais : les 43 réglages dans leur ordre, et les réglages de l'arpège grisés sous le tango, raison écrite, jusqu'à ce que sa présence le pose ;
+    - un graphe enregistré à l'ancienne, avec sa phrase sur l'entrée 0 et ses réglages « Prompt » et « Grille » : il s'ouvre, et le nœud refuse la phrase en nommant les styles ;
+    - la graine 0 : gardée par le cache, puis tirée à nouveau après ↺.
+  - **Vérifié** le 2026-11-29 :
+    - `tsc -b` et `oxlint` propres ;
+    - le croisement des deux nœuds vert ;
+    - les empreintes et les journaux des trois exemples touchés identiques ;
+    - les sept épreuves de `compositeur-dans-application.spec.ts` vertes, le tango à une crête de 0,177 en français comme en anglais ;
+    - `messages-anglais` et `graines` verts sur les deux nœuds.
+
+    La passe complète a compté 13 923 tests verts, 23 sautés, et un rouge : `plugins/nomenclatures.ts` montait à 404 lignes de code. Ses déclarations neuves tiennent désormais sur une ligne chacune, et le garde de la norme comme le registre des nomenclatures sont repassés au vert.
 - **LE CATALOGUE SE CHARGE PAR `import()`, CATÉGORIE PAR CATÉGORIE, ET L'ATELIER ATTEND QU'IL SOIT LÀ POUR SE PEINDRE.** Pièce 2 de la demande de Fabien du 2026-11-13, reprise le 2026-11-28 à sa demande. Sa PR, la #357, était empilée sur la #356 : la #356 est entrée dans `master` le 2026-11-13 à 23:09:25, la #357 a été fusionnée treize secondes plus tard dans sa base, `travaux/plugins-index-par-categorie`, et jamais dans `master`. Son commit `e648c4d8` est reporté ici sur `master` par `git apply --3way`.
   - **Ce qui change, comme dans la #357.**
     - `plugins/index.ts` rend `chargerToutesLesFiches()`, une promesse : les huit catégories s'y demandent par `import()`, ensemble, et se recousent dans l'ordre écrit. `audio/adaptateur.ts` les enregistre et fige le socle dans `chargerLeDomaine()`.

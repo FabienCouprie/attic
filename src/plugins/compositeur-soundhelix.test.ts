@@ -1,13 +1,16 @@
-// plugins/compositeur-soundhelix.test.ts — Le nœud « Composer à la SoundHelix » : la phrase vient de
-// l'entrée, sinon du réglage ; la Lecture, le message et la demande au moteur partent ensemble ; une
-// faute de grille arrête tout et dit sa ligne ; l'anglais parle anglais.
+// plugins/compositeur-soundhelix.test.ts — Le nœud « Composer à la SoundHelix » : le style vient de
+// l'entrée, sinon du réglage ; chaque réglage agit ; la Lecture, le message et la demande au moteur
+// partent ensemble ; une voix absente grise ses réglages ; l'anglais parle anglais.
 //
-// La lecture, le graphe et la Lecture écrite sont éprouvés dans `audio/compositeur-*.test.ts` ; la pose
-// de la demande sur le canevas, dans `ui/pose-graphe-compose.test.ts`. Ici, le CÂBLAGE du nœud.
+// LOT L2 DU 2026-11-29 : le nœud ne lit plus de phrase, et se règle par ses quarante-trois réglages. Le
+// graphe et la Lecture sont éprouvés dans `audio/compositeur-*.test.ts` ; la pose de la demande sur le
+// canevas, dans `ui/pose-graphe-compose.test.ts`. Ici, le CÂBLAGE du nœud.
 
 import { describe, expect, it } from "vitest";
-import type { GrapheACreer } from "../core/types";
-import { PHRASE_PAR_DEFAUT, PHRASE_PAR_DEFAUT_EN, fiches } from "./compositeur-soundhelix";
+import type { GrapheACreer, ParametreDef } from "../core/types";
+import { fiches } from "./compositeur-soundhelix";
+import { nomsDeVoix } from "./compositeur-reglages";
+import { STYLES } from "../audio/compositeur-styles";
 // LE NŒUD LIT LE REGISTRE PAR UN `import()` de l'adaptateur, au run : le registre doit être rempli,
 // ce que l'import de l'adaptateur ne fait plus depuis que le catalogue se charge par catégories.
 import "./catalogue-pret";
@@ -16,14 +19,18 @@ const fiche = fiches.find((f) => f.id === "composer-soundhelix")!;
 
 interface Rendu { valeurs: unknown[]; message: string; erreur?: boolean; moteur?: { grapheACreer?: GrapheACreer } }
 
-/** Lance le nœud comme le moteur : l'entrée 0 et les sons, puis les réglages, leur défaut sinon. */
-async function lancer(reglages: Record<string, string> = {}, entree?: string, sons: Record<number, unknown> = {}): Promise<Rendu> {
+/** Lance le nœud comme le moteur : l'entrée « Style » et les sons, puis les réglages, leur défaut sinon. */
+async function lancer(reglages: Record<string, string> = {}, style?: string, sons: Record<number, unknown> = {}): Promise<Rendu> {
+  const tous = { Graine: "7", ...reglages };
   const ctx = {
-    entree: (i: number) => (i === 0 ? entree : sons[i]),
-    paramTexte: (nom: string, defaut: string) => reglages[nom] ?? defaut,
+    entree: (i: number) => (i === 0 ? style : sons[i]),
+    paramTexte: (nom: string, defaut: string) => tous[nom as keyof typeof tous] ?? defaut,
+    paramNombre: (nom: string, defaut: number) => (tous[nom as keyof typeof tous] !== undefined ? Number(tous[nom as keyof typeof tous]) : defaut),
   };
   return (await fiche.executer(ctx as never)) as Rendu;
 }
+/** Les réglages qu'un nœud de la demande porte, par sa clé. */
+const noeud = (r: Rendu, label: string) => ({ parametres: r.moteur!.grapheACreer!.nodes.find((n) => n.label === label)?.parametres ?? {} });
 
 async function avecLangue<T>(langue: string, f: () => Promise<T>): Promise<T> {
   const avant = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
@@ -37,62 +44,79 @@ async function avecLangue<T>(langue: string, f: () => Promise<T>): Promise<T> {
   }
 }
 
+describe("la fiche", () => {
+  it("garde « Son 1 » à « Son 3 » aux rangs 1 à 3, derrière l'entrée « Style »", () => {
+    expect(fiche.entrees.map((e) => e.nom)).toEqual(["Style", "Son 1", "Son 2", "Son 3"]);
+  });
+  it("déclare onze réglages globaux et quatre par voix, chaque style dans la liste « Style »", () => {
+    expect(fiche.parametres).toHaveLength(43);
+    expect(fiche.parametres.find((p) => p.nom === "Style")?.optionIds).toEqual(STYLES.map((s) => s.id));
+    expect(fiche.parametres.find((p) => p.nom === "Graine")).toMatchObject({ graine: true, defaut: 0 });
+  });
+  it("UNE VOIX ABSENTE GRISE SES RÉGLAGES, qu'elle le soit par son réglage ou par son style ; l'octave d'une batterie est toujours grise", () => {
+    const p = (nom: string) => fiche.parametres.find((x) => x.nom === nom) as ParametreDef;
+    const m = nomsDeVoix("melodie"), a = nomsDeVoix("arpege");
+    expect(p(m.instrument).inerte!({ parametres: {} })).toBe(false);
+    expect(p(m.instrument).inerte!({ parametres: { [m.presence]: "absente" } })).toBe(true);
+    // LE TANGO TAIT L'ARPÈGE : ses réglages se grisent tant qu'on ne le pose pas.
+    expect(p(a.rythme).inerte!({ parametres: { Style: "tango" } })).toBe(true);
+    expect(p(a.rythme).inerte!({ parametres: { Style: "tango", [a.presence]: "presente" } })).toBe(false);
+    expect(p(nomsDeVoix("batterie").octave).inerte!({ parametres: {} })).toBe(true);
+  });
+});
+
 describe("le nœud Composer à la SoundHelix", () => {
-  it("lit sa phrase par défaut, rend la Lecture et demande le graphe, signé", async () => {
+  it("compose le style par défaut, rend la Lecture et demande le graphe, signé", async () => {
     const r = await lancer();
     expect(r.erreur).toBeUndefined();
     const demande = r.moteur!.grapheACreer!;
-    expect(demande.signature).toMatch(/^grille-[0-9a-f]{8}$/);
-    expect(demande.nodes[0].nom).toContain(PHRASE_PAR_DEFAUT);
-    expect(r.valeurs[0]).toMatch(/^en sol mineur => tonalite=7 ; mode=mineur$/m);
-    expect(r.valeurs[0]).toMatch(/^violon => melodie\.Instrument=40$/m);
-    expect(r.message).toMatch(new RegExp(`^\\d+ mots lus · \\d+ remplacés · ${demande.nodes.length} nœuds, ${demande.edges.length} câbles demandés$`));
+    expect(demande.signature).toMatch(/^compose-[0-9a-f]{8}$/);
+    expect(demande.nodes[0].nom).toContain("Tango · graine 7");
+    expect(r.valeurs[0]).toMatch(/^melodie\.Instrument = 23$/m);
+    expect(r.message).toBe(`Tango · graine 7 · 4 voix · ${demande.nodes.length} nœuds, ${demande.edges.length} câbles demandés`);
   });
 
-  it("L'ENTRÉE PASSE AVANT LE RÉGLAGE, et un texte vide sur l'entrée laisse lire le réglage", async () => {
-    const branchee = await lancer({ Prompt: "une marche" }, "une valse");
-    expect(branchee.moteur!.grapheACreer!.nodes[0].nom).toContain("« une valse »");
-    const vide = await lancer({ Prompt: "une marche" }, "  ");
-    expect(vide.moteur!.grapheACreer!.nodes[0].nom).toContain("« une marche »");
+  it("L'ENTRÉE « STYLE » PASSE AVANT LE RÉGLAGE ; vide, elle laisse lire le réglage ; inconnue, elle est refusée", async () => {
+    expect((await lancer({ Style: "tango" }, "techno")).message).toMatch(/^Techno · /);
+    expect((await lancer({ Style: "techno" }, "  ")).message).toMatch(/^Techno · /);
+    expect((await lancer({}, "TANGO")).message).toMatch(/^Tango · /);
+    const inconnu = await lancer({ Style: "techno" }, "zouk");
+    expect(inconnu).toMatchObject({ erreur: true, valeurs: [null], message: "« Style » attend le nom d'un style : Tango, Valse, Bossa nova, Marche, Techno, Ballade, Rock, Reggae" });
+    expect(inconnu.moteur, "un refus ne demande aucun graphe").toBeUndefined();
   });
 
-  it("la même phrase redonne la même signature ; une autre grille, une autre", async () => {
-    const a = (await lancer({}, "une valse")).moteur!.grapheACreer!.signature;
-    expect((await lancer({}, "une valse")).moteur!.grapheACreer!.signature).toBe(a);
-    const grille = "[voix]\nmelodie | la mélodie => voix=melodie\n[toujours]\n=> ensemble=melodie ; melodie.genre=melodie\nvalse => harmonie.Temps par mesure=3";
-    expect((await lancer({ Grille: grille }, "une valse")).moteur!.grapheACreer!.signature).not.toBe(a);
-  });
-
-  it("UNE FAUTE DE GRILLE ARRÊTE LE NŒUD, dit sa ligne, et ne demande aucun graphe", async () => {
-    const r = await lancer({ Grille: "[tempo]\nlent => harmonie.Tempo=72\nrapide harmonie.Tempo=150" });
-    expect(r).toEqual({ valeurs: [null], erreur: true, message: "ligne 3 : il manque « => » entre les mots et les réglages" });
+  it("CHAQUE RÉGLAGE AGIT sur le graphe demandé", async () => {
+    expect(noeud(await lancer({ Tempo: "rapide" }), "harmonie")!.parametres["Tempo"]).toBe(138);
+    expect((await lancer({ [nomsDeVoix("melodie").presence]: "absente" })).message).toContain(" · 3 voix · ");
+    expect(noeud(await lancer({ [nomsDeVoix("melodie").octave]: "1" }), "melodie")!.parametres["Transposition"]).toBe(24);
+    expect(noeud(await lancer({ [nomsDeVoix("basse").instrument]: "33" }), "basse")!.parametres["Instrument"]).toBe("33");
+    // LE KIT DE LA BATTERIE, posé sur « Batterie à motifs ».
+    expect(noeud(await lancer({ Style: "techno", [nomsDeVoix("batterie").instrument]: "8" }), "batterie")!.parametres["Kit"]).toBe("8");
+    expect((await lancer({ Graine: "8" })).moteur!.grapheACreer!.signature).not.toBe((await lancer()).moteur!.grapheACreer!.signature);
   });
 
   it("UN SON BRANCHÉ JOUE SA VOIX : la demande reprend le câble de « Son k » vers la banque de la voix", async () => {
     const son = new AudioBuffer({ numberOfChannels: 1, length: 4800, sampleRate: 48000 });
-    const r = await lancer({}, "une valse, la mélodie au son 2", { 2: son });
+    const r = await lancer({ [nomsDeVoix("melodie").instrument]: "son2" }, undefined, { 2: son });
     const d = r.moteur!.grapheACreer!;
     expect(d.reprises).toHaveLength(1);
     expect(d.reprises![0]).toMatchObject({ entreeDuDemandeur: 2, entree: 0 });
     expect(d.nodes[d.reprises![0].target].ficheId).toBe("banque-clavier");
-    expect(r.message).not.toContain("non branché");
     expect(r.valeurs[0]).toMatch(/^# melodie +melodie +melodie-harmonie +son 2 +0$/m);
   });
 
   it("UN SON DEMANDÉ ET NON BRANCHÉ : la voix garde son instrument, et le message le dit", async () => {
-    const r = await lancer({}, "une valse, la mélodie au son 2");
+    const r = await lancer({ [nomsDeVoix("melodie").instrument]: "son2" });
     expect(r.moteur!.grapheACreer!.reprises).toBeUndefined();
     expect(r.message).toMatch(/ · 1 écart · Son 2 non branché · \d+ nœuds, \d+ câbles demandés$/);
-    const en = await avecLangue("en", () => lancer({}, "a waltz, the melody on sound 2"));
+    const en = await avecLangue("en", () => lancer({ [nomsDeVoix("melodie").instrument]: "son2" }));
     expect(en.message).toMatch(/ · 1 deviation · Sound 2 not connected · \d+ nodes, \d+ cables requested$/);
   });
 
-  it("en anglais : la phrase par défaut, le message et la Lecture sont anglais", async () => {
+  it("en anglais : le message et la Lecture sont anglais", async () => {
     const r = await avecLangue("en", () => lancer());
-    expect(r.moteur!.grapheACreer!.nodes[0].nomEn).toContain(PHRASE_PAR_DEFAUT_EN);
-    expect(r.message).toMatch(/^\d+ words read · \d+ replaced · \d+ nodes, \d+ cables requested$/);
-    expect(r.valeurs[0]).toContain("# ─── Words read ───");
-    const faute = await avecLangue("en", () => lancer({ Grille: "lent harmonie.Tempo=72" }));
-    expect(faute.message).toBe("line 1: « => » is missing between the words and the settings");
+    expect(r.moteur!.grapheACreer!.nodes[0].nomEn).toContain("Tango · seed 7");
+    expect(r.message).toMatch(/^Tango · seed 7 · 4 voices · \d+ nodes, \d+ cables requested$/);
+    expect(r.valeurs[0]).toContain("# ─── Settings set ───");
   });
 });

@@ -72,18 +72,6 @@ interface Passe {
  */
 const MESSAGE_ECRIT_PAR_UN_MODELE = new Set(["ollama-llm"]);
 
-/**
- * Les fiches dont le message cite, entre parenthèses, les mots de l'invite qu'elles n'ont pas lus.
- *
- * « Composer à la SoundHelix » dit « 5 ignored (motif, simple, tempo, moyen, voix) » : ce sont les
- * mots de la phrase reçue, et le banc lui passe l'invite d'essai française. Ils ne sont pas un texte
- * de l'interface. La parenthèse seule est retirée avant le détecteur, et le reste du message reste
- * vérifié. Relevé le 2026-11-28, à la naissance du nœud.
- */
-const MESSAGE_QUI_CITE_SES_IGNORES = new Set(["composer-soundhelix"]);
-const sansCitation = (id: string, texte: string | null) =>
-  texte !== null && MESSAGE_QUI_CITE_SES_IGNORES.has(id) ? texte.replace(/\([^)]*\)/g, "") : texte;
-
 /** Ce que le détecteur reproche à un texte, ou `null`. */
 function reproche(texte: string | null): string | null {
   if (!texte) return null;
@@ -159,7 +147,7 @@ test.describe("messages en anglais", () => {
     await contexte.close();
 
     const fautifs = passes.filter((p) => !MESSAGE_ECRIT_PAR_UN_MODELE.has(p.id)).flatMap((p) => [
-      ...(reproche(sansCitation(p.id, p.message)) ? [`${p.id} [${p.rangs.join(",")}] message, ${reproche(sansCitation(p.id, p.message))} : ${p.message}`] : []),
+      ...(reproche(p.message) ? [`${p.id} [${p.rangs.join(",")}] message, ${reproche(p.message)} : ${p.message}`] : []),
       ...(reproche(p.erreur) ? [`${p.id} [${p.rangs.join(",")}] erreur, ${reproche(p.erreur)} : ${p.erreur}`] : []),
     ]);
 

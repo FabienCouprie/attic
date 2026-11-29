@@ -1,0 +1,114 @@
+// audio/compositeur-styles.test.ts — Les fichiers de styles se lisent : leurs champs sont des valeurs
+// que le compositeur connaît, leurs banques se tirent, et leurs motifs se jouent sans faute de nœud.
+//
+// LOT L1 DU PLAN DU 2026-11-29 (« Composer par styles »), décision 8 de Fabien : un fichier JSON par
+// style, tenu par un garde. UN MOTIF SE LIT PAR SON VRAI NŒUD : chaque style est joué à chacun des
+// quatre niveaux de rythme, toutes ses voix à la fois, et un motif illisible fait rendre une erreur au
+// nœud qui le lit. Un lecteur recopié ici serait un second lecteur, qui vieillirait sans le dire.
+
+import { describe, expect, it } from "vitest";
+import { creerAleatoire } from "../core/hasard";
+import type { ParametreDef } from "../core/types";
+import { valeurCanoniqueChoix } from "../i18n";
+import { toutesLesFiches } from "../plugins/catalogue-pret";
+import { type Catalogue, batirGraphe } from "./compositeur-graphe";
+import { type ReglagesComposition, composer, reglagesDuStyle } from "./compositeur-dimensions";
+import { type FicheJouable, jouerJusquAuMelange, notesDuRole } from "./compositeur-jeu";
+import { SORTES } from "./compositeur-roles";
+import {
+  type Banque, COMMUNS, GROOVES, MESURES, MODES, NIVEAUX_HARMONIE, NIVEAUX_RYTHME, PRESENCES, ROLES, STYLES,
+} from "./compositeur-styles";
+import { calculerHarmonie, tirerMotifAccords } from "./soundhelix-harmonie";
+
+const fiches = new Map((toutesLesFiches as unknown as FicheJouable[]).map((f) => [f.id, f]));
+const CATALOGUE: Catalogue = {
+  parametres: (id) => fiches.get(id)?.parametres as ParametreDef[] | undefined,
+  canoniserChoix: (p, v) => valeurCanoniqueChoix(p, v),
+};
+
+/** Les kits que « Batterie à motifs » offre, lus sur sa fiche. */
+const KITS = (fiches.get("batterie-motifs")?.parametres as ParametreDef[] | undefined)?.find((p) => p.nom === "Kit")?.optionIds ?? [];
+
+/** Chaque motif d'une banque tiré seul sur trois graines, puis posé sur 64 mesures : une faute lève. */
+function tirerChaqueMotif(b: Banque) {
+  const tables = b.tables.map((t) => t.split(",").map((a) => a.trim()));
+  for (const motif of b.motifs) {
+    for (const graine of [1, 2, 3]) {
+      const t = tirerMotifAccords([motif], tables, 3, creerAleatoire(graine));
+      calculerHarmonie({ motif: t.motif, ticsParTemps: 4, tics: 64 * 16, registre: 3, rapprocher: true });
+    }
+  }
+}
+
+describe("les fichiers de styles", () => {
+  it("chaque style a un identifiant à lui, et des valeurs que le compositeur connaît", () => {
+    expect(new Set(STYLES.map((s) => s.id)).size).toBe(STYLES.length);
+    for (const s of STYLES) {
+      expect(Object.keys(MESURES), s.id).toContain(s.mesure);
+      expect(Object.keys(GROOVES), s.id).toContain(s.groove);
+      expect(MODES, s.id).toContain(s.mode);
+      expect(40 <= s.tempo.min && s.tempo.min <= s.tempo.defaut && s.tempo.defaut <= s.tempo.max && s.tempo.max <= 240, s.id).toBe(true);
+      expect(s.harmonie[s.mode], `${s.id} : aucune banque dans son propre mode`).toBeDefined();
+      for (const [mode, niveaux] of Object.entries(s.harmonie)) {
+        expect(MODES, s.id).toContain(mode);
+        for (const n of Object.keys(niveaux ?? {})) expect(NIVEAUX_HARMONIE, `${s.id} ${mode}`).toContain(n);
+      }
+      for (const [role, v] of Object.entries(s.voix)) {
+        expect(ROLES, s.id).toContain(role);
+        expect(PRESENCES, `${s.id} ${role}`).toContain(v!.presence);
+        // L'INSTRUMENT DE LA BATTERIE EST UN KIT depuis le lot L2 : un programme de la banque 128 que
+        // « Batterie à motifs » offre. Celui des percussions est la hauteur d'une frappe General MIDI.
+        if (v!.instrument !== undefined && role === "batterie") expect(KITS, `${s.id} : kit ${v!.instrument}`).toContain(String(v!.instrument));
+        const borne = role === "percussions" ? [27, 87] : [0, 127];
+        if (v!.instrument !== undefined && role !== "batterie") expect(v!.instrument >= borne[0] && v!.instrument <= borne[1], `${s.id} ${role} : instrument ${v!.instrument}`).toBe(true);
+        if (v!.octave !== undefined) expect(Math.abs(v!.octave) <= 2 && Number.isInteger(v!.octave), `${s.id} ${role}`).toBe(true);
+        for (const n of Object.keys(v!.rythmes ?? {})) expect(NIVEAUX_RYTHME, `${s.id} ${role}`).toContain(n);
+      }
+    }
+  });
+
+  it("les rôles communs ont une sorte que le constructeur câble, et les banques communes couvrent chaque mode à chaque niveau", () => {
+    for (const role of ROLES) expect(Object.keys(SORTES), role).toContain(COMMUNS.roles[role].sorte);
+    for (const mode of MODES) for (const n of NIVEAUX_HARMONIE) expect(COMMUNS.harmonies[mode]?.[n]?.motifs.length, `${mode} ${n}`).toBeGreaterThan(0);
+  });
+
+  it("chaque banque se tire, motif par motif, celles des styles comme les communes", () => {
+    for (const s of STYLES) for (const niveaux of Object.values(s.harmonie)) for (const b of Object.values(niveaux ?? {})) tirerChaqueMotif(b!);
+    for (const mode of MODES) for (const n of NIVEAUX_HARMONIE) tirerChaqueMotif(COMMUNS.harmonies[mode][n]);
+  });
+});
+
+describe("chaque style se joue à chaque niveau de rythme", () => {
+  for (const s of STYLES) {
+    for (const niveau of NIVEAUX_RYTHME) {
+      it(`${s.id}, rythme ${niveau} : aucun nœud en faute, chaque voix présente joue`, async () => {
+        const base = reglagesDuStyle(s.id, 3);
+        const r: ReglagesComposition = { ...base, voix: Object.fromEntries(ROLES.map((role) => [role, { ...base.voix[role], rythme: niveau }])) as ReglagesComposition["voix"] };
+        const c = composer(r);
+        const g = batirGraphe(c.lecture, CATALOGUE, c.titre.fr, [], { graineDe: c.graineDe });
+        expect(g.ecarts).toEqual([]);
+        const jeu = await jouerJusquAuMelange(g, fiches);
+        expect(jeu.fautes).toEqual([]);
+        for (const { role } of g.voix) expect((await notesDuRole(jeu, g, role)).length, `${s.id} ${niveau} : « ${role} » ne joue rien`).toBeGreaterThan(0);
+      }, 120_000);
+    }
+  }
+});
+
+// LA MATRICE DE CHAQUE STYLE SE TROUVE, à ses réglages par défaut, sur quarante graines (lot L3, 2026-11-29).
+// Le rock et la valse tombaient sur 11 et 7 graines sur 40, une voix discrète dans un petit ensemble :
+// « Voix actives min » vaut 3, et la recherche exacte ne trouvait aucune matrice. Leurs présences ont
+// été changées sur cette mesure ; ce cas la refait pour chaque style neuf.
+describe("chaque style trouve sa matrice sur quarante graines", () => {
+  for (const s of STYLES) {
+    it(`${s.id} : aucun nœud en faute, de la graine 1 à 40`, async () => {
+      const fautives: string[] = [];
+      for (let graine = 1; graine <= 40; graine++) {
+        const c = composer(reglagesDuStyle(s.id, graine));
+        const jeu = await jouerJusquAuMelange(batirGraphe(c.lecture, CATALOGUE, c.titre.fr, [], { graineDe: c.graineDe }), fiches);
+        if (jeu.fautes.length > 0) fautives.push(`graine ${graine} : ${jeu.fautes.map((f) => f.cle).join(", ")}`);
+      }
+      expect(fautives).toEqual([]);
+    }, 300_000);
+  }
+});

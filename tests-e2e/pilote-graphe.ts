@@ -199,6 +199,15 @@ export async function semer(
     localStorage.setItem("attic-encours", g as string);
     localStorage.setItem("attic-profondeur-export", String(bits));
   }, [grapheJson, o.profondeurExport ?? 32] as const);
+  await recharger(page);
+}
+
+/**
+ * Recharge la page, et rend la main le SoundFont arrivé, comme `semer` : un graphe rouvert et relancé
+ * avant lui rendrait son MIDI sans lui. Le 2026-11-29, le tango de `compositeur-dans-application.spec.ts`,
+ * relancé ainsi, sautait d'une crête de 0,177 à 1,145 d'une langue à l'autre.
+ */
+export async function recharger(page: Page): Promise<void> {
   await page.reload();
   await page.waitForSelector(".attic-app", { timeout: 15000 });
   await page.waitForTimeout(2500);

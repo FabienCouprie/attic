@@ -12,15 +12,15 @@ import type { ParametreDef } from "../core/types";
 import { valeurCanoniqueChoix } from "../i18n";
 import { toutesLesFiches } from "../plugins/catalogue-pret";
 import { lancerFiche } from "./lancer-fiche";
-import { lireGrille } from "./compositeur-grille";
-import { grilleParDefaut } from "./compositeur-grille-defaut";
-import { lirePhrase } from "./compositeur-lecture";
 import { type Catalogue, type GrapheBati, batirGraphe } from "./compositeur-graphe";
+import { composer, reglagesDuStyle, retoucher } from "./compositeur-dimensions";
 
 type Fiche = { id: string; parametres: ParametreDef[]; entrees?: unknown[] };
 const fiches = new Map((toutesLesFiches as unknown as Fiche[]).map((f) => [f.id, f]));
 const CATALOGUE: Catalogue = { parametres: (id) => fiches.get(id)?.parametres, canoniserChoix: (p, v) => valeurCanoniqueChoix(p, v) };
-const PHRASE = "une valse lente en sol mineur, la mélodie au son 1, la nappe au son 2";
+// LA TECHNO EN SOL, sa mélodie sur le son 1 et sa nappe sur le son 2 : sa batterie doit aller au reste.
+const COMPOSITION = composer(retoucher(reglagesDuStyle("techno", 7), { tonalite: 7 },
+  { melodie: { presence: "presente", instrument: "son1" }, nappe: { presence: "presente", instrument: "son2" } }));
 
 /** Joue le graphe bâti jusqu'au répartiteur, chaque nœud quand ses entrées sont là. */
 async function jusquAuRepartiteur(g: GrapheBati): Promise<Map<string, unknown[]>> {
@@ -62,7 +62,7 @@ const canal = (n: string) => Number(n.split(":")[1]);
 
 describe("deux voix sur deux sons, jouées jusqu'au répartiteur", () => {
   it("LES PARTIES ET LE RESTE RENDENT TOUTES LES NOTES DU FICHIER MÊLÉ, aux mêmes instants", async () => {
-    const g = batirGraphe(lirePhrase(PHRASE, lireGrille(grilleParDefaut("fr"))), CATALOGUE, PHRASE, [1, 2]);
+    const g = batirGraphe(COMPOSITION.lecture, CATALOGUE, COMPOSITION.titre.fr, [1, 2], { graineDe: COMPOSITION.graineDe });
     expect(g.ecarts).toEqual([]);
     const r = await jusquAuRepartiteur(g);
     const mele = await notes(r.get("groove")![0]);

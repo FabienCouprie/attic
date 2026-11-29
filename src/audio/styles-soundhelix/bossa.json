@@ -1,0 +1,85 @@
+{
+  "id": "bossa",
+  "nom": "Bossa nova",
+  "nomEn": "Bossa nova",
+  "mesure": "4/4",
+  "tempo": { "min": 120, "defaut": 132, "max": 144 },
+  "groove": "droit",
+  "mode": "majeur",
+  "harmonie": {
+    "majeur": {
+      "simple": {
+        "motifs": ["Dm7/4,G7/4,C/8", "C/8,Dm7/4,G7/4", "C/4,0/4,Dm7/4,G7/4"],
+        "tables": ["Am7,F"]
+      },
+      "riche": {
+        "motifs": ["C/4,Am7/4,Dm7/4,G7/4", "C/4,0/4,Dm7/4,G7/4,+Em7/4,A7/4,Dm7/4,G7/4", "Dm7/4,G7/4,C/4,1/4"],
+        "tables": ["Am7,A7", "Am7,F"]
+      },
+      "tendue": {
+        "motifs": ["C/4,A7/4,Dm7/4,G7/4,+F/4,Fm/4,C/8", "Dm7/4,Db7/4,C/8", "C/4,0/4,F/4,Fm/4,+Em7/4,1/4,Dm7/4,G7/4"],
+        "tables": ["Am7,A7,E7", "A7,Eb7"]
+      }
+    },
+    "mineur": {
+      "simple": {
+        "motifs": ["Am7/4,Dm7/4,E7/8", "Am7/8,0/4,E7/4"],
+        "tables": ["Dm7,F"]
+      },
+      "riche": {
+        "motifs": ["Am7/4,Dm7/4,G7/4,C/4,+F/4,Bdim/4,E7/8", "Am7/4,0/4,Dm7/4,E7/4"],
+        "tables": ["F,Dm7,C"]
+      }
+    }
+  },
+  "voix": {
+    "melodie": {
+      "presence": "presente", "instrument": 73,
+      "rythmes": {
+        "sobre": "#/12,+/4,#/16",
+        "regulier": "#/3,+/3,+/2,#/4,+/4,#/6,+/2,+/8",
+        "syncope": "#/2,+/4,+/2,#/2,+/6,-/4,#/3,+/3,+/6",
+        "dense": "#/2,+/2,+/2,+/1,+/1,#/2,+/2,+/4,#/2,+/2,+/2,+/2,#/8"
+      }
+    },
+    "contre": { "presence": "absente" },
+    "accomp": {
+      "presence": "presente", "instrument": 24,
+      "rythmes": {
+        "sobre": "0/6:700,0/10:600,0/6:700,0/10:600",
+        "regulier": "0/3:800,0/3:600,0/4:700,0/2:600,0/4:700,-/2,0/3:600,0/3:700,0/4:600,0/2:700,0/2:600",
+        "syncope": "-/2,0/4:700,0/2:600,0/4:700,0/4:600,-/2,0/4:700,0/2:600,0/4:700,0/4:600",
+        "dense": "(0/2:700,0/1:500,0/1:600)*8"
+      }
+    },
+    "arpege": { "presence": "absente" },
+    "nappe": { "presence": "absente" },
+    "basse": {
+      "presence": "presente", "instrument": 32,
+      "rythmes": {
+        "sobre": "0/8:850,2/8:750",
+        "regulier": "0/6:900,2/2:700,2/6:850,0/2:700",
+        "syncope": "0/6:900,2/2:700,2/8:850",
+        "dense": "0/4:900,0/2:600,2/2:700,2/4:850,0/2:600,2/2:700"
+      }
+    },
+    "batterie": {
+      "presence": "presente", "instrument": 40, "fragments": null,
+      "rythmes": {
+        "sobre": "36  {voix}  0/8:650,0/8:600",
+        "regulier": "36  {voix}  0/6:700,0/2:500,0/6:700,0/2:500\n37  {voix}  0/6:650,0/6:650,0/8:650,0/6:650,0/6:650",
+        "syncope": "36  {voix}  0/6:700,0/2:500,0/6:700,0/2:500\n37  {voix}  -/2,0/4:600,0/6:650,0/4:600,0/4:650,0/6:600,0/6:650",
+        "dense": "36  {voix}  0/6:700,0/2:500,0/6:700,0/2:500\n37  {voix}  0/6:650,0/6:650,0/8:650,0/6:650,0/6:650\n42  {voix}  (0/1:300)*16"
+      }
+    },
+    "percussions": {
+      "presence": "presente", "instrument": 70,
+      "rythmes": {
+        "sobre": "70  {voix}  (0/2:400)*8",
+        "regulier": "70  {voix}  (0/1:450,0/1:250)*8",
+        "syncope": "70  {voix}  (0/3:450,0/3:300,0/2:350)*2",
+        "dense": "70  {voix}  (0/1:500)*16"
+      }
+    }
+  }
+}

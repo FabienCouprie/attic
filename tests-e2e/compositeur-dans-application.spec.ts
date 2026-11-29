@@ -1,32 +1,43 @@
 // tests-e2e/compositeur-dans-application.spec.ts — « Composer à la SoundHelix » dans l'application, en
-// français et en anglais, sur l'exemple « Composer une valse ».
+// français et en anglais, sur l'exemple « Composer un tango ».
 //
 // ═══ CE QU'IL TIENT, DANS L'ORDRE ═══
 //
-//   1. LE PREMIER LANCER POSE LE GRAPHE QUE LA PHRASE DÉCRIT : un nœud par nœud demandé, sous les
-//      identifiants de la demande. La Lecture arrive dans la « Sortie texte », le message dit les comptes.
+//   1. LE PREMIER LANCER POSE LE GRAPHE QUE LE STYLE ET LES RÉGLAGES DÉCRIVENT : un nœud par nœud
+//      demandé, sous les identifiants de la demande. La Lecture arrive dans la « Sortie texte », le
+//      message dit les comptes.
 //   2. CTRL+Z RETIRE LA POSE D'UN COUP, et Ctrl+Y la rend.
 //   3. ENREGISTRÉ, le fichier garde chaque nœud réglé comme la demande le dit et marqué d'elle, et
 //      chaque câble.
-//   4. ROUVERT ET RELANCÉ, le compositeur relit la même phrase et ne repose rien, la marque ayant
-//      survécu ; le graphe posé joue, et son point d'écoute rend la valse.
+//   4. ROUVERT ET RELANCÉ, le compositeur rend la même demande et ne repose rien, la marque ayant
+//      survécu ; le graphe posé joue, et son point d'écoute rend le tango.
+//   5. L'INSPECTEUR MONTRE LES 43 RÉGLAGES DANS LEUR ORDRE, et grise ceux d'une voix absente, raison
+//      écrite sous eux, jusqu'à ce que sa présence la pose.
+//   6. UN GRAPHE ENREGISTRÉ AVANT LES STYLES, sa phrase sur l'entrée 0 et ses réglages « Prompt » et
+//      « Grille », s'ouvre sur le nouveau nœud, qui refuse la phrase en nommant les styles qu'il connaît.
+//   7. À LA GRAINE 0, LA GRAINE SE TIRE À CHAQUE EXÉCUTION, comme celle de tout nœud à graine : un
+//      Lancer sans changement reprend le cache et sa graine, et ↺ puis Lancer en tire une autre et
+//      pose un graphe neuf, sans retirer le premier.
 //
 // LA DEMANDE ATTENDUE SE CALCULE DANS LA PAGE, par les modules qu'elle sert, et non par une copie de
-// ses règles ici.
+// ses règles ici. LOT L2 DU 2026-11-29 : le nœud se règle par un style, la grille de texte étant retirée.
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { apercusEnWav, etatDesNoeuds, relancerEtAttendre, semer } from "./pilote-graphe";
+import { apercusEnWav, etatDesNoeuds, recharger, relancerEtAttendre, semer } from "./pilote-graphe";
 import { serveurDeVerification } from "./serveur-de-developpement";
 
 const devUrl = serveurDeVerification(5298);
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), "..");
-const EXEMPLE = readFileSync(join(RACINE, "exemples", "composer-une-valse.json"), "utf8");
-const PHRASE = (JSON.parse(EXEMPLE) as { nodes: { id: string; data: { parametres: { Texte?: string } } }[] })
-  .nodes.find((n) => n.id === "phrase")!.data.parametres.Texte!;
-const EXEMPLE_SEUL = ["note", "phrase", "compositeur", "lecture"];
+
+interface Exemple { nodes: { id: string; data: { ficheId: string; parametres: Record<string, string | number> } }[] }
+const lireExemple = (nom: string) => readFileSync(join(RACINE, "exemples", nom), "utf8");
+const reglagesDuCompositeur = (texte: string) => (JSON.parse(texte) as Exemple).nodes.find((n) => n.id === "compositeur")!.data.parametres;
+const EXEMPLE = lireExemple("composer-un-tango.json");
+const STYLE = (JSON.parse(EXEMPLE) as Exemple).nodes.find((n) => n.id === "style")!.data.parametres.Texte as string;
+const EXEMPLE_SEUL = ["note", "style", "compositeur", "lecture"];
 
 interface Attendue {
   signature: string; nodes: { ficheId: string; parametres: Record<string, number | string> }[]; aretes: number;
@@ -34,24 +45,24 @@ interface Attendue {
 }
 
 /** La demande que le compositeur fera, et son message, calculés dans la page ; `branches` dit ses sons branchés. */
-async function attendue(page: Page, phrase: string, branches: number[] = []): Promise<Attendue> {
-  return page.evaluate(async ([p, sons]) => {
+async function attendue(page: Page, reglages: Record<string, string | number>, style: string, branches: number[] = []): Promise<Attendue> {
+  return page.evaluate(async ([r, s, sons]) => {
     const m = (chemin: string) => import(/* @vite-ignore */ chemin) as Promise<any>;
-    const [{ registreUI }, { lireGrille }, { grilleParDefaut }, { lirePhrase }, { batirGraphe }, { versDemande }, cr, i18n] = await Promise.all([
-      m("/src/ui/registre-actif.ts"), m("/src/audio/compositeur-grille.ts"), m("/src/audio/compositeur-grille-defaut.ts"),
-      m("/src/audio/compositeur-lecture.ts"), m("/src/audio/compositeur-graphe.ts"), m("/src/audio/compositeur-ecriture.ts"),
-      m("/src/audio/compositeur-compte-rendu.ts"), m("/src/i18n.tsx")]);
+    const [{ registreUI }, { batirGraphe }, { versDemande }, cr, i18n, dim, reg] = await Promise.all([
+      m("/src/ui/registre-actif.ts"), m("/src/audio/compositeur-graphe.ts"), m("/src/audio/compositeur-ecriture.ts"),
+      m("/src/audio/compositeur-compte-rendu.ts"), m("/src/i18n.tsx"), m("/src/audio/compositeur-dimensions.ts"),
+      m("/src/plugins/compositeur-reglages.ts")]);
     const langue = i18n.langueCourante() === "en" ? "en" : "fr";
-    const lecture = lirePhrase(p, lireGrille(grilleParDefaut(langue)));
-    const g = batirGraphe(lecture, {
+    const c = dim.composer(reg.lireReglages((nom: string, d: string) => (r[nom] !== undefined ? String(r[nom]) : d), s, Number(r.Graine)));
+    const g = batirGraphe(c.lecture, {
       parametres: (id: string) => registreUI().trouverDef(id)?.parametres,
       canoniserChoix: (d: unknown, v: string) => i18n.valeurCanoniqueChoix(d, v),
-    }, p, sons);
+    }, c.titre[langue], sons, { graineDe: c.graineDe });
     const d = versDemande(g);
     return { signature: d.signature, nodes: d.nodes.map((n: any) => ({ ficheId: n.ficheId, parametres: n.parametres })),
-      aretes: d.edges.length, reprises: (d.reprises ?? []).map((r: any) => ({ entree: r.entreeDuDemandeur, cible: r.target })),
-      message: cr.messageDeLecture(lecture, g, langue) };
-  }, [phrase, branches] as const);
+      aretes: d.edges.length, reprises: (d.reprises ?? []).map((x: any) => ({ entree: x.entreeDuDemandeur, cible: x.target })),
+      message: cr.messageDeLecture(c, g, langue) };
+  }, [reglages, style, branches] as const);
 }
 
 /** La crête et la durée d'un aperçu, décodé dans la page. */
@@ -75,11 +86,11 @@ async function noeuds(page: Page, n: number): Promise<string[]> {
 interface Fichier { nodes: { id: string; data: { ficheId: string; parametres: Record<string, unknown>; engendrePar?: unknown } }[]; edges: unknown[] }
 
 for (const langue of ["fr", "en"] as const) {
-  test(`« Composer une valse » (${langue}) : pose réglée, Ctrl+Z, enregistrée, rouverte ; relancée, elle joue sans reposer`, async ({ page }) => {
+  test(`« Composer un tango » (${langue}) : pose réglée, Ctrl+Z, enregistrée, rouverte ; relancée, elle joue sans reposer`, async ({ page }) => {
     test.setTimeout(600_000);
     await page.addInitScript((l) => { localStorage.setItem("attic-lang", l); }, langue);
     await semer(page, devUrl, EXEMPLE);
-    const a = await attendue(page, PHRASE);
+    const a = await attendue(page, reglagesDuCompositeur(EXEMPLE), STYLE);
     const ids = a.nodes.map((_, i) => `compositeur-${a.signature}-n${i}`);
     const tous = [...EXEMPLE_SEUL, ...ids];
 
@@ -91,7 +102,7 @@ for (const langue of ["fr", "en"] as const) {
     // LA SORTIE TEXTE MONTRE LA LECTURE DANS SON CORPS, et non dans le message du nœud.
     const montre = await page.locator('.react-flow__node[data-id="lecture"]').evaluate((n) =>
       [(n as HTMLElement).innerText, ...[...n.querySelectorAll("textarea")].map((t) => t.value)].join("\n"));
-    expect(montre).toContain("violon => melodie.Instrument=40");
+    expect(montre).toContain("melodie.Instrument = 23");
 
     // ─── 2. CTRL+Z RETIRE LA POSE D'UN COUP, CTRL+Y LA REND ───
     await page.locator(".react-flow__pane").click({ position: { x: 5, y: 5 } });
@@ -110,9 +121,9 @@ for (const langue of ["fr", "en"] as const) {
     });
     expect(fichier.edges).toHaveLength(2 + a.aretes);
 
-    // ─── 4. ROUVERT ET RELANCÉ : RIEN DE REPOSÉ, ET LA VALSE JOUE ───
-    await page.reload();
-    await page.waitForSelector(".attic-app", { timeout: 15000 });
+    // ─── 4. ROUVERT ET RELANCÉ : RIEN DE REPOSÉ, ET LE TANGO JOUE ───
+    // LE SOUNDFONT SE RECHARGE AVEC LA PAGE, et `recharger` l'attend : lancé avant lui, le MIDI se rend sans lui.
+    await recharger(page);
     expect(await noeuds(page, tous.length)).toEqual(tous);
     await relancerEtAttendre(page, { delaiRunMs: 400_000 });
     expect(await noeuds(page, tous.length)).toEqual(tous);
@@ -121,22 +132,21 @@ for (const langue of ["fr", "en"] as const) {
     const wav = (await apercusEnWav(page)).find((x) => x.id === ecoute);
     expect(wav, "le point d'écoute du graphe posé ne rend aucun son").toBeDefined();
     const son = await mesure(page, wav!.base64);
-    console.log(`[compositeur ${langue}] ${a.nodes.length} nœuds, ${a.aretes} câbles ; la valse : ${son.duree.toFixed(2)} s, crête ${son.crete.toFixed(3)}`);
+    console.log(`[compositeur ${langue}] ${a.nodes.length} nœuds, ${a.aretes} câbles ; le tango : ${son.duree.toFixed(2)} s, crête ${son.crete.toFixed(3)}`);
     expect(son.duree).toBeGreaterThan(60);
     expect(son.crete).toBeGreaterThan(0.1);
+    expect(son.crete, "le tango écrête").toBeLessThan(0.8);
   });
 }
 
-// ═══ LE LOT 5 : DEUX VOIX JOUÉES PAR DEUX SONS FAITS DANS ATTIC ═══
-test("« Une valse à deux sons, composée » : les deux sons repris vers leurs banques, et la sortie audio rend la valse", async ({ page }) => {
+// ═══ DEUX VOIX JOUÉES PAR DEUX SONS FAITS DANS ATTIC ═══
+test("« Un tango à deux sons, composé » : les deux sons repris vers leurs banques, et la sortie audio rend le tango", async ({ page }) => {
   test.setTimeout(600_000);
-  const exemple = readFileSync(join(RACINE, "exemples", "une-valse-a-deux-sons-composee.json"), "utf8");
-  const phrase = (JSON.parse(exemple) as { nodes: { id: string; data: { parametres: { Texte?: string } } }[] })
-    .nodes.find((n) => n.id === "phrase")!.data.parametres.Texte!;
-  const seuls = ["note", "phrase", "son1", "son2", "compositeur", "lecture"];
+  const exemple = lireExemple("un-tango-a-deux-sons-compose.json");
+  const seuls = ["note", "son1", "son2", "compositeur", "lecture"];
   await page.addInitScript(() => { localStorage.setItem("attic-lang", "fr"); });
   await semer(page, devUrl, exemple);
-  const a = await attendue(page, phrase, [1, 2]);
+  const a = await attendue(page, reglagesDuCompositeur(exemple), "tango", [1, 2]);
   const ids = a.nodes.map((_, i) => `compositeur-${a.signature}-n${i}`);
   const tous = [...seuls, ...ids];
   const id = (ficheId: string, k = 0) => ids.filter((_, i) => a.nodes[i].ficheId === ficheId)[k];
@@ -165,7 +175,101 @@ test("« Une valse à deux sons, composée » : les deux sons repris vers leurs 
   console.log(`[compositeur sons] ${Object.entries(releve).map(([k, v]) => `${k} ${v.duree.toFixed(2)} s, crête ${v.crete.toFixed(3)}`).join(" · ")}`);
   expect(releve.sortie.duree).toBeGreaterThan(60);
   expect(releve.sortie.crete).toBeGreaterThan(0.1);
-  // LE NIVEAU DES SAMPLERS, sous [toujours] : le mélangeur additionne sans borner, et deux samplers à 80 %
-  // portaient la crête de la sortie à 0,983. À 50 %, elle était de 0,618 le 2026-11-28.
+  // LE NIVEAU DES SAMPLERS, à 50 % dans les rôles communs : le mélangeur additionne sans borner, et deux
+  // samplers à 80 % portaient la crête de la sortie à 0,983 le 2026-11-28.
   expect(releve.sortie.crete).toBeLessThan(0.8);
+});
+
+// ═══ L'INSPECTEUR ═══
+for (const langue of ["fr", "en"] as const) {
+  test(`l'inspecteur (${langue}) : les 43 réglages dans leur ordre, et une voix absente grisée jusqu'à ce qu'elle soit posée`, async ({ page }) => {
+    await page.addInitScript((l) => { localStorage.setItem("attic-lang", l); }, langue);
+    await semer(page, devUrl, EXEMPLE);
+    // LES LIBELLÉS ATTENDUS, lus dans la fiche servie : le nom ou le nom anglais de chaque réglage.
+    const libelles = await page.evaluate(async (en) => {
+      const reg = await import(/* @vite-ignore */ "/src/plugins/compositeur-reglages.ts") as { parametresDuCompositeur: () => { nom: string; nomEn?: string }[] };
+      return Object.fromEntries(reg.parametresDuCompositeur().map((p) => [p.nom, en && p.nomEn ? p.nomEn : p.nom]));
+    }, langue === "en");
+    const ordre = Object.values(libelles);
+    expect(ordre).toHaveLength(43);
+    await page.locator('.react-flow__node[data-id="compositeur"]').click();
+    const lus = () => page.locator(".inspecteur-param > .inspecteur-param-ligne > label").allTextContents();
+    await expect.poll(async () => (await lus()).filter((x) => ordre.includes(x)), { timeout: 15_000 }).toEqual(ordre);
+
+    /** Le contrôle d'un réglage, grisé ou non, et la raison écrite sous son libellé. */
+    const etat = (nom: string) => page.locator(".inspecteur-param").filter({ has: page.locator(`label:text-is("${libelles[nom]}")`) }).first()
+      .evaluate((e) => ({
+        grise: (e.querySelector("select") as HTMLElement | null)?.style.opacity === "0.4",
+        raison: (e.querySelector(".inspecteur-param-doc") as HTMLElement | null)?.textContent ?? "",
+      }));
+    // LE TANGO TAIT L'ARPÈGE : ses trois réglages sont grisés, et disent pourquoi sans qu'on clique.
+    for (const nom of ["Instrument de l'arpège", "Rythme de l'arpège", "Octave de l'arpège"]) {
+      const e = await etat(nom);
+      expect(e.grise, `« ${nom} » n'est pas grisé`).toBe(true);
+      expect(e.raison, `« ${nom} » ne dit pas pourquoi`).toMatch(/absente|absent/i);
+    }
+    expect(await etat("Instrument de la mélodie")).toEqual({ grise: false, raison: "" });
+    expect((await etat("Octave de la batterie")).grise, "l'octave d'une batterie est toujours grisée").toBe(true);
+    // POSÉE, LA VOIX REND LA MAIN À SES RÉGLAGES.
+    await page.locator(".inspecteur-param").filter({ has: page.locator(`label:text-is("${libelles["Présence de l'arpège"]}")`) })
+      .first().locator("select").selectOption("presente");
+    await expect.poll(async () => (await etat("Instrument de l'arpège")).grise).toBe(false);
+  });
+}
+
+/** Le nombre de nœuds du canevas. */
+const compte = (page: Page) => page.locator(".react-flow__node").count();
+
+/** La graine que le message du compositeur dit. */
+async function graineDite(page: Page): Promise<number> {
+  const message = (await etatDesNoeuds(page)).find((n) => n.id === "compositeur")?.message ?? "";
+  return Number(/graine (\d+)/.exec(message)?.[1] ?? Number.NaN);
+}
+
+// ═══ L'ANCIEN GRAPHE ═══
+test("un graphe enregistré avant les styles s'ouvre sur le nouveau nœud, qui refuse sa phrase en nommant les styles", async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem("attic-lang", "fr"); });
+  // L'ANCIEN « Composer une valse » : sa phrase sur l'entrée 0, que le nœud lisait par sa grille, et deux
+  // réglages qu'il n'a plus.
+  const PHRASE = "une valse lente et sombre en sol mineur, la mélodie au violon entre tard";
+  const ancien = JSON.parse(EXEMPLE) as Exemple;
+  ancien.nodes.find((n) => n.id === "style")!.data.parametres = { Texte: PHRASE };
+  ancien.nodes.find((n) => n.id === "compositeur")!.data.parametres = { Prompt: PHRASE, Grille: "[valse]\nharmonie.Temps par mesure = 3" };
+  await semer(page, devUrl, JSON.stringify(ancien));
+  expect(await compte(page)).toBe(EXEMPLE_SEUL.length);
+  await relancerEtAttendre(page);
+  // L'ENTRÉE « STYLE » ATTEND LE NOM D'UN STYLE : la phrase n'en nomme aucun, et rien n'est posé.
+  expect((await etatDesNoeuds(page)).find((n) => n.id === "compositeur"))
+    .toMatchObject({ statut: "erreur", message: "« Style » attend le nom d'un style : Tango, Valse, Bossa nova, Marche, Techno, Ballade, Rock, Reggae" });
+  expect(await compte(page)).toBe(EXEMPLE_SEUL.length);
+});
+
+// ═══ LA GRAINE 0 ═══
+test("à la graine 0, le cache garde la graine tirée, et ↺ puis Lancer en tire une autre et pose un graphe neuf", async ({ page }) => {
+  test.setTimeout(900_000);
+  await page.addInitScript(() => { localStorage.setItem("attic-lang", "fr"); });
+  const sansGraine = JSON.parse(EXEMPLE) as Exemple;
+  sansGraine.nodes.find((n) => n.id === "compositeur")!.data.parametres = {};
+  await semer(page, devUrl, JSON.stringify(sansGraine));
+  await relancerEtAttendre(page);
+  const premier = (await etatDesNoeuds(page)).find((n) => n.id === "compositeur")!;
+  expect(premier.statut).toBe("termine");
+  expect(premier.message).toMatch(/^Tango · graine \d+ · 4 voix · \d+ nœuds, \d+ câbles demandés$/);
+  const poses = await compte(page) - EXEMPLE_SEUL.length;
+  expect(poses, "le premier Lancer ne pose aucun graphe").toBeGreaterThan(0);
+  const g1 = await graineDite(page);
+
+  // LE SECOND LANCER JOUE LE GRAPHE POSÉ ; le compositeur, rien n'ayant bougé, rend son résultat d'avant
+  // et sa graine (`core/cache-execution.ts`), et ne repose rien.
+  await relancerEtAttendre(page, { delaiRunMs: 400_000 });
+  expect(await graineDite(page), "rien n'a bougé : le cache rend la même graine").toBe(g1);
+  expect(await compte(page)).toBe(EXEMPLE_SEUL.length + poses);
+
+  // ↺ PUIS LANCER : le compositeur rejoue, tire une autre graine, et pose un graphe neuf à côté du premier.
+  await page.locator('[data-id="compositeur"] .attic-node-btn-reset').dispatchEvent("click", undefined, { timeout: 15000 });
+  await relancerEtAttendre(page, { delaiRunMs: 400_000 });
+  const g2 = await graineDite(page);
+  console.log(`[compositeur graine 0] ${poses} nœuds posés par Lancer ; graines ${g1} puis ${g2}`);
+  expect(g2, "la graine 0 n'a pas été tirée à nouveau").not.toBe(g1);
+  expect(await compte(page)).toBe(EXEMPLE_SEUL.length + 2 * poses);
 });

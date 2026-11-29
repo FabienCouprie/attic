@@ -315,8 +315,11 @@ describe("un concept, des formes déclarées", () => {
     // La paire ne tient plus qu'à l'apprentissage.
     // PUIS DE CINQUANTE-DEUX À CINQUANTE ET UN, le 2026-11-24 : l'apprentissage rejoint les cinq modes
     // (lot M3), et la paire « majeur, mineur » disparaît, comme annoncé.
+    // PUIS DE CINQUANTE ET UN À CINQUANTE-QUATRE, le 2026-11-29, ET LA MONTÉE EST LÉGITIME : le
+    // compositeur SoundHelix réglé par styles offre une gamme, une clé et une mesure, chacune précédée
+    // de « Du style » et bornée par son algorithme, leurs libellés pris dans les tables centrales.
     const enTrop = DOMAINES.reduce((s, d) => s + d.formesAssumees - 1, 0);
     expect(enTrop, "unifier un domaine fait baisser ce nombre ; en laisser un nouveau le fait monter")
-      .toBe(51);
+      .toBe(54);
   });
 });

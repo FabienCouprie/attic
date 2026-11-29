@@ -21,6 +21,7 @@
 import { OUI_NON } from "../core/oui-non";
 import type { CoincidenceInscrite, InertieConditionnee, InertieInscrite } from "./croisement-registre";
 import { COINCIDENCES_DES_CHOIX, INERTIES_DES_CHOIX } from "./croisement-choix";
+import { COINCIDENCES_DU_COMPOSITEUR, INERTIES_DU_COMPOSITEUR } from "./croisement-compositeur";
 import dette from "./croisement-dette.json";
 import { SIGNATURES } from "./signatures";
 import { GAMMES_DES_ROMAINS } from "./theorie-romains";
@@ -186,6 +187,8 @@ export const INERTIES_CONDITIONNEES: InertieConditionnee[] = [
   { ou: "matrice-activite·Essais", quand: { reglage: "Recherche", valeurs: ["gloutonne"] }, raison: "la recherche gloutonne s'arrête, à chaque section, au premier choix sans écart, et sous l'harmonie d'essai chaque section en trouve un avant le centième ; dit dans sa documentation" },
   // LE LOT 3e (2026-11-15) : tout réglage à choix gouverne, et ce qu'il fait voir est dans son module.
   ...INERTIES_DES_CHOIX,
+  // LE LOT L2 DES STYLES DU COMPOSITEUR (2026-11-29) : ce qu'une voix absente et « Du style » font voir.
+  ...INERTIES_DU_COMPOSITEUR,
 ];
 
 /** Les coïncidences légitimes, chacune avec sa raison. */
@@ -244,6 +247,7 @@ export const COINCIDENCES_DECLAREES: CoincidenceInscrite[] = [
   { ou: "matrice-activite·Recherche", valeurs: ["exacte", "gloutonne"], raison: "tant qu'aucune section n'est sans issue, les deux recherches gardent le même premier choix sans écart, et sous l'harmonie d'essai aucune ne l'est ; tenu par audio/soundhelix-arrangement.test.ts, où des contraintes impossibles les séparent ; dit dans sa documentation" },
   { ou: "accords-vers-notation·Gamme", valeurs: GAMMES_DES_ROMAINS.map((g) => g.id), raison: "sous la source par défaut, « Accords détectés », la gamme ne sert pas : elle ne lit que les chiffres romains d'une progression ; dit dans sa documentation" },
   ...COINCIDENCES_DES_CHOIX,
+  ...COINCIDENCES_DU_COMPOSITEUR,
 ];
 
 /** La dette des inerties relevées au lot 1, à trancher. */
