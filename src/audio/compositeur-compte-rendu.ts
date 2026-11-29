@@ -88,7 +88,10 @@ export function ecrireLecture(lecture: Lecture, g: GrapheBati, langue: LangueLec
   const rangees = g.voix.map((v, k) => {
     const principal = g.noeuds.find((n) => n.cle === v.role);
     const percussions = SORTES[v.sorte]?.percussions === true;
-    return [v.role, v.sorte, principal?.ficheId ?? "—", String(principal?.parametres["Instrument"] ?? "—"),
+    // UNE VOIX JOUÉE PAR UN SON n'a plus d'instrument du SoundFont : la colonne dit son son.
+    const son = g.sons.find((s) => s.role === v.role)?.son;
+    const instrument = son !== undefined ? `${langue === "en" ? "sound" : "son"} ${son}` : String(principal?.parametres["Instrument"] ?? "—");
+    return [v.role, v.sorte, principal?.ficheId ?? "—", instrument,
       percussions ? "—" : String(melange?.parametres[`Transposition ${k + 1}`] ?? 0)];
   });
   const largeurs = m.entete.map((t, c) => Math.max(t.length, ...rangees.map((r) => r[c].length)));
@@ -106,10 +109,13 @@ export function messageDeLecture(lecture: Lecture, g: GrapheBati, langue: Langue
   const n = lecture.reconnus.length, i = lecture.ignores.length, r = lecture.remplacements.length, e = g.ecarts.length;
   const ign = lecture.ignores.slice(0, PLUS_IGNORES).join(", ") + (i > PLUS_IGNORES ? ", …" : "");
   const nn = g.noeuds.length, na = g.aretes.length;
+  // UN SON DEMANDÉ ET NON BRANCHÉ SE DIT ICI, et non seulement parmi les écarts : la voix sonne, mais
+  // pas comme la phrase l'a voulu.
+  const absents = g.sonsAbsents.map((k) => (langue === "en" ? `Sound ${k} not connected` : `Son ${k} non branché`));
   const parties = langue === "en"
     ? [`${n} word${s(n)} read`, i ? `${i} ignored (${ign})` : "", r ? `${r} replaced` : "", e ? `${e} deviation${s(e)}` : "",
-      `${nn} node${s(nn)}, ${na} cable${s(na)} requested`]
+      ...absents, `${nn} node${s(nn)}, ${na} cable${s(na)} requested`]
     : [`${n} mot${s(n)} lu${s(n)}`, i ? `${i} ignoré${s(i)} (${ign})` : "", r ? `${r} remplacé${s(r)}` : "", e ? `${e} écart${s(e)}` : "",
-      `${nn} nœud${s(nn)}, ${na} câble${s(na)} demandé${s(na)}`];
+      ...absents, `${nn} nœud${s(nn)}, ${na} câble${s(na)} demandé${s(na)}`];
   return parties.filter((x) => x !== "").join(" · ");
 }

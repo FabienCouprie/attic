@@ -6,6 +6,42 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **COMPOSER À LA SOUNDHELIX, LOT 5 : DES VOIX JOUÉES PAR DES SONS FAITS DANS ATTIC.** Cinquième et dernier lot du plan validé par Fabien le 2026-11-28, demandé par lui (« lot 5 »). Décision (d) : les voix se règlent voix par voix, chacune sur un programme SF2 ou sur une banque faite d'un son d'Attic, et les voix rendues se mêlent en audio.
+  - **Le nœud gagne trois entrées, « Son 1 » à « Son 3 »**, et la grille une section `[sons]` : « la mélodie au son 2 » pose `melodie.son=2`.
+  - **La chaîne d'un son** (`audio/compositeur-sons.ts`, `audio/compositeur-graphe.ts`) :
+    - la voix passe au mélangeur MIDI sur le canal 10 + k ;
+    - après le groove, un répartiteur envoie ce canal à sa partie k, qu'un sampler joue avec une banque faite du son ;
+    - les parties libres et la batterie n'ont aucun canal, et leurs notes vont au « Reste », que le point d'écoute rend par le SoundFont ;
+    - un mélangeur audio réunit le tout avant une sortie audio.
+
+    La tonalité et le groove s'appliquent avant la coupure : les voix jouées par un son restent au ton et au pas des autres. Le câble de « Son k » est recopié vers la banque (une reprise du lot 2) : le graphe posé reste entier sans le compositeur.
+  - **Ce qui laisse une voix sur son instrument**, chaque fois dit en écart :
+    - un son non branché, que le message dit aussi : « Son 2 non branché » ;
+    - un son déjà pris par une autre voix, car un son, une partie et un canal ne servent qu'une voix ;
+    - un son au-delà de 3 ;
+    - la batterie et les claves, dont les notes nomment des percussions.
+
+    Les voix que la phrase nomme passent d'abord, dans son ordre. Sans aucune voix sur un son, le graphe est celui du lot 4, octet pour octet.
+  - **Les niveaux** : sous `[toujours]`, les samplers des six voix sans percussions sont à 50 %. Le mélangeur additionne sans borner, et à 80 % la crête de la sortie montait à 0,983.
+  - La Lecture écrit « son k » à la place de l'instrument d'une voix jouée par un son.
+  - **L'exemple** « Une valse à deux sons, composée » (`exemples/une-valse-a-deux-sons-composee.json`) : un « Générateur de fréquence » sur « Son 1 » joue la nappe, une « Barre modale » sur « Son 2 » la mélodie.
+  - **La grille par défaut change**, ce que le manifeste de compatibilité tient pour une rupture : elle est déclarée dans `src/docs/ruptures-declarees.json`, et `composer-soundhelix` passe en version 2 de contrat. Une phrase d'avant se lit à l'identique.
+  - **Vérifié** :
+    - 12 cas neufs, dans `audio/compositeur-sons.test.ts`, `audio/compositeur-sons-midi.test.ts`, `plugins/compositeur-soundhelix.test.ts` et `ui/pose-graphe-compose.test.ts`.
+    - Quinze fautes plantées hors de l'arbre, une à une, font chacune passer des cas au rouge ; le témoin reste vert, 72 sur 72. Les deux du plan en sont : « Batterie » laissée à 10, et une partie libre laissée à son défaut.
+    - **La conservation des notes.** Le graphe bâti pour « la mélodie au son 1, la nappe au son 2 » est joué nœud par nœud jusqu'au répartiteur. Les parties et le reste rendent toutes les notes du fichier mêlé, aux mêmes instants : chaque voix est dans sa partie, la batterie dans le reste. `filtrerCanauxMidi` n'y perd aucun délai, le mélangeur MIDI écrivant une piste par canal.
+    - **Dans l'application**, « Une valse à deux sons, composée » :
+      - 25 nœuds et 42 câbles sont posés, et les câbles des deux sons sont recopiés vers leurs banques ;
+      - relancée, elle donne au point d'écoute 161,10 s et une crête de 0,372 ; aux samplers, des crêtes de 0,324 et 0,368 ; à la sortie, 161,10 s et une crête de 0,618 ;
+      - sans les niveaux, la spec tombe, à 0,983.
+
+      Les deux cas du lot 4 restent verts, en français et en anglais.
+    - `executer` passe sur l'exemple. `messages-anglais` : aucun message en français. `mesurer` : 87 ms.
+    - **La base du son et le journal de passe de l'exemple** sont relus identiques, à 23 et 188 écritures. « Composer une valse » est relue identique sous la nouvelle grille.
+    - `npx tsc -b` vert, `npx oxlint` sans avertissement dans les fichiers touchés.
+    - **Passe complète, sous la charge des passes de trois autres sessions** : 942 fichiers et 13 913 cas, 13 887 verts et 24 sautés.
+      - Trois fichiers sans lien avec le lot sont tombés par délai. `ui/statuts.test.ts` et `plugins/metronome.test.ts`, relancés seuls, sont verts, 32 cas.
+      - `plugins/multicanal-traversee.test.ts` a dépassé deux fois son délai de 30 min, la seconde fois seul, pendant que deux autres sessions le faisaient tourner aussi. Il n'est donc pas vérifié ici ; la CI le fait tourner.
 - **COMPOSER À LA SOUNDHELIX, LOT 4 : LE NŒUD, QUI POSE SUR LE CANEVAS LE GRAPHE QU'UNE PHRASE DÉCRIT.** Quatrième lot du plan validé par Fabien le 2026-11-28, demandé par lui (« passe au lot 4 »). Le nœud « Composer à la SoundHelix » (`composer-soundhelix`, famille SoundHelix de la palette) lit une phrase par sa grille de vocabulaire, bâtit le graphe du lot 3 et le demande au canevas par le canal du lot 2. Décisions (a), (b) et (c) : la grille est un réglage enregistré avec le graphe, la même phrase sous la même grille rend le même graphe, et ce graphe est complet, réglé, à retoucher à la main.
   - **Le nœud** (`plugins/compositeur-soundhelix.ts`) :
     - **Entrée et réglages.** La phrase vient de l'entrée « Prompt », ou du réglage du même nom. « Grille » porte la grille par défaut dans la langue de l'interface. Il n'y a pas de réglage « Graine » : la graine est un mot de la grille.

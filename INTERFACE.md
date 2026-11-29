@@ -212,7 +212,7 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Cloner une voix | `cloner-voix` | 240 × 140 |
 | Color Looper | `color-looper` | 240 × 140 |
 | Composer un plan | `composer-plan` | 240 × 184 |
-| Composer à la SoundHelix | `composer-soundhelix` | 240 × 118 |
+| Composer à la SoundHelix | `composer-soundhelix` | 240 × 184 |
 | Compresseur | `compresseur` | 240 × 228 |
 | Compresseur multibande | `compresseur-multibande` | 240 × 338 |
 | Continuation AR | `continuation-spectrale-ar` | 240 × 118 |
