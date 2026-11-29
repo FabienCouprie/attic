@@ -45,6 +45,9 @@ const VUE_SEULE = "la taille ne règle que la vue, qui calcule son propre spectr
 
 /** Les numéros des huit entrées du mélangeur MIDI, dont chacune porte les mêmes réglages. */
 const ENTREES_DU_MELANGEUR = [1, 2, 3, 4, 5, 6, 7, 8];
+/** Les débuts de boucle à passes qui portent « Graines » depuis le 2026-11-29, en plus du corpus. */
+const DEBUTS_A_GRAINES_DES_PASSES = ["boucle-voix-debut", "boucle-creneau-debut", "cercle-boucle-debut", "boucle-collection-debut"];
+const GRAINES_DU_PILOTE = "les graines du corps sont réglées par le pilote, pour les nœuds rejoués à chaque passe, et non par ce nœud, que le banc lance seul ; tenu par ui/moteur/pilotes-graines.test.ts, qui mène le pilote";
 
 /** Les inerties légitimes, chacune dite dans la documentation du réglage gouverné. */
 export const INERTIES_DECLAREES: InertieInscrite[] = [
@@ -104,6 +107,7 @@ export const INERTIES_CONDITIONNEES: InertieConditionnee[] = [
   // VUE DEPUIS QUE « SOURCE » GOUVERNE (2026-11-25) : la même inertie que la coïncidence des deux
   // valeurs de « Graines », relevée sous le nouveau gouverneur.
   { ou: "corpus-fabriquer-debut·Graines", quand: { banc: true }, raison: "non mesurable au banc : les graines du corps sont réglées par le pilote, pour les nœuds rejoués à chaque passe, et non par ce nœud, que le banc lance seul ; tenu par core/graines-de-passe.test.ts et l'exemple un-corpus-fabrique.json" },
+  ...DEBUTS_A_GRAINES_DES_PASSES.map((id) => ({ ou: `${id}·Graines`, quand: { banc: true as const }, raison: `non mesurable au banc : ${GRAINES_DU_PILOTE}` })),
   ...ENTREES_DU_MELANGEUR.map((n) => ({
     ou: `melangeur-midi·Transposition ${n}`, quand: { reglage: `Canal ${n}`, valeurs: ["10"] },
     raison: "le canal 10 est celui des percussions, dont le numéro de note désigne un instrument et non une hauteur : ses notes ne se transposent pas ; dit dans sa documentation",
@@ -180,7 +184,7 @@ export const INERTIES_CONDITIONNEES: InertieConditionnee[] = [
   { ou: "boucle-creneau-fin·Plier", quand: { banc: true }, raison: HORS_BOUCLE },
   { ou: "boucle-creneau-fin·Une voix par créneau", quand: { banc: true }, raison: HORS_BOUCLE },
   // LA MATRICE D'ACTIVITÉ (2026-11-28) : sous l'harmonie d'essai, chaque section trouve un choix sans écart.
-  { ou: "matrice-activite·Essais", quand: { reglage: "Recherche", valeurs: ["gloutonne"] }, raison: "la recherche gloutonne s'arrête, à chaque section, au premier choix sans écart, et sous l'harmonie d'essai chaque section en trouve un avant le centième ; dit dans sa documentation" },
+  { ou: "matrice-activite·Essais", quand: { reglage: "Recherche", valeurs: ["gloutonne", "exacte-sinon-gloutonne"] }, raison: "la recherche gloutonne s'arrête, à chaque section, au premier choix sans écart, et sous l'harmonie d'essai chaque section en trouve un avant le centième ; sous la recherche mixte, une exacte coupée court est reprise par cette gloutonne, qui rend la même matrice ; dit dans sa documentation" },
   // LE LOT 3e (2026-11-15) : tout réglage à choix gouverne, et ce qu'il fait voir est dans son module.
   ...INERTIES_DES_CHOIX,
   // LE LOT L2 DES STYLES DU COMPOSITEUR (2026-11-29) : ce qu'une voix absente et « Du style » font voir.
@@ -192,6 +196,7 @@ export const COINCIDENCES_DECLAREES: CoincidenceInscrite[] = [
   { ou: "verifier-choral·Gamme", valeurs: ["majeur", "mixolydien"], raison: "le choral d'essai, le 175 de Bach lu en do, n'a aucun si bémol et aucun temps sur le iii : le mixolydien, dont la dominante prend la sensible, n'y a rien à séparer du majeur, et le juge rend le même rapport ; tenu par audio/choral-verifier.test.ts, dont la cadence I ♭VII IV I les sépare" },
   { ou: "harmoniser-choral·Pas", valeurs: ["noire", "croche"], raison: "au banc, un modèle est branché sur « Modèle », et sa grille, la noire, remplace celle de « Pas » ; sans modèle, « Pas » est tenu par audio/choral-harmoniser.test.ts" },
   { ou: "corpus-fabriquer-debut·Graines", valeurs: ["Une par tour", "Identiques"], raison: "les graines du corps sont réglées par le pilote, pour les nœuds rejoués à chaque passe, et non par ce nœud, que le banc lance seul ; tenu par core/graines-de-passe.test.ts et l'exemple un-corpus-fabrique.json" },
+  ...DEBUTS_A_GRAINES_DES_PASSES.map((id) => ({ ou: `${id}·Graines`, valeurs: ["Une par tour", "Identiques"], raison: GRAINES_DU_PILOTE })),
   { ou: "corpus-fabriquer-fin·Format", valeurs: ["midi", "musicxml"], raison: "sans dossier ni application de bureau, le banc n'écrit aucun fichier, et les deux formats rendent le même corpus ; tenu par plugins/fabriquer-corpus.test.ts" },
   { ou: "corpus-fabriquer-fin·Si le fichier existe", valeurs: ["erreur", "ecraser"], raison: "le réglage n'agit que sur un fichier écrit, ce que le banc de node ne fait pas ; tenu par plugins/fabriquer-corpus.test.ts" },
   { ou: "beat-repeat·Intervalle", valeurs: ["1/16", "1/16t", "1/32"], raison: "sous la taille par défaut, 1/16, un intervalle qui n'est pas plus long qu'elle rend l'entrée telle quelle" },
@@ -239,7 +244,7 @@ export const COINCIDENCES_DECLAREES: CoincidenceInscrite[] = [
   { ou: "boucle-creneau-fin·Une voix par créneau", valeurs: OUI_NON.ids, raison: HORS_BOUCLE },
   { ou: "midi-vers-abc·Métrique", valeurs: ["fichier", "4/4"], raison: "le MIDI d'essai est écrit par `notesVersFichierMidi`, qui inscrit toujours 4/4 : « Du fichier » y lit 4/4 ; dit dans la documentation du réglage" },
   { ou: "groove-midi·Tics par temps", valeurs: ["2", "4", "6", "8"], raison: "le MIDI d'essai ne pose ses notes que sur des temps ; sous une grille paire, chaque temps clôt un tour entier du groove de deux pas, et rien n'y bouge ; tenu par plugins/batterie-soundhelix.test.ts sur des doubles croches ; dit dans sa documentation" },
-  { ou: "matrice-activite·Recherche", valeurs: ["exacte", "gloutonne"], raison: "tant qu'aucune section n'est sans issue, les deux recherches gardent le même premier choix sans écart, et sous l'harmonie d'essai aucune ne l'est ; tenu par audio/soundhelix-arrangement.test.ts, où des contraintes impossibles les séparent ; dit dans sa documentation" },
+  { ou: "matrice-activite·Recherche", valeurs: ["exacte", "gloutonne", "exacte-sinon-gloutonne"], raison: "tant qu'aucune section n'est sans issue, les deux recherches gardent le même premier choix sans écart, et sous l'harmonie d'essai aucune ne l'est ; la troisième n'est l'une ou l'autre qu'à ce compte. Tenu par audio/soundhelix-arrangement.test.ts et plugins/matrice-activite.test.ts, où des contraintes impossibles les séparent ; dit dans sa documentation" },
   { ou: "accords-vers-notation·Gamme", valeurs: GAMMES_DES_ROMAINS.map((g) => g.id), raison: "sous la source par défaut, « Accords détectés », la gamme ne sert pas : elle ne lit que les chiffres romains d'une progression ; dit dans sa documentation" },
   ...COINCIDENCES_DES_CHOIX,
   ...COINCIDENCES_DU_COMPOSITEUR,

@@ -42,8 +42,24 @@
         "dense": "#/2,+/2,+/2,+/2,#/4,+/4,#/2,+/2,+/4,#/8"
       }
     },
-    "contre": { "presence": "absente" },
-    "accomp": { "presence": "absente" },
+    "contre": {
+      "presence": "absente", "instrument": 42,
+      "rythmes": {
+        "sobre": { "hasard.Probabilité de note": 40, "hasard.Longueurs de note": "8,16", "hasard.Longueurs de silence": "8" },
+        "regulier": { "hasard.Probabilité de note": 55, "hasard.Longueurs de note": "4,8", "hasard.Longueurs de silence": "4" },
+        "syncope": { "hasard.Probabilité de note": 60, "hasard.Longueurs de note": "2,6", "hasard.Longueurs de silence": "2" },
+        "dense": { "hasard.Probabilité de note": 70, "hasard.Longueurs de note": "2,4", "hasard.Longueurs de silence": "2" }
+      }
+    },
+    "accomp": {
+      "presence": "absente", "instrument": 0,
+      "rythmes": {
+        "sobre": "0/16:600",
+        "regulier": "0/8:650,0/8:550",
+        "syncope": "0/6:650,0/2:500,0/8:600",
+        "dense": "(0/4:600)*4"
+      }
+    },
     "arpege": {
       "presence": "presente", "instrument": 0,
       "rythmes": {
@@ -79,6 +95,14 @@
         "dense": "36  {voix}  0/6:650,0/2:500,0/4:600,-/4\n38  {voix}  -/4,0/4:500,-/4,0/4:550\n42  {voix}  (0/1:280)*16"
       }
     },
-    "percussions": { "presence": "absente" }
+    "percussions": {
+      "presence": "absente", "instrument": 70,
+      "rythmes": {
+        "sobre": "70  {voix}  -/8,0/8:350",
+        "regulier": "70  {voix}  (0/2:300)*8",
+        "syncope": "70  {voix}  (0/3:300,0/3:250,0/2:280)*2",
+        "dense": "70  {voix}  (0/1:300)*16"
+      }
+    }
   }
 }

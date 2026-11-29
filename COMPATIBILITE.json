@@ -803,7 +803,8 @@
     {"nom":"Audio","type":"audio"}
    ],
    "reglages": [
-    {"nom":"Dossier","type":"dossier","defaut":""}
+    {"nom":"Dossier","type":"dossier","defaut":""},
+    {"nom":"Graines","type":"choix","defaut":"Une par tour","choix":["Une par tour","Identiques"]}
    ]
   },
   "boucle-collection-fin": {
@@ -831,7 +832,8 @@
     {"nom":"Créneaux","type":"curseur","defaut":4,"min":1},
     {"nom":"Départs","type":"texte","defaut":"0:6"},
     {"nom":"Durées","type":"texte","defaut":"2"},
-    {"nom":"Tempo","type":"curseur","defaut":120,"min":20,"max":300,"unite":"BPM"}
+    {"nom":"Tempo","type":"curseur","defaut":120,"min":20,"max":300,"unite":"BPM"},
+    {"nom":"Graines","type":"choix","defaut":"Une par tour","choix":["Une par tour","Identiques"]}
    ]
   },
   "boucle-creneau-fin": {
@@ -931,7 +933,9 @@
     {"nom":"Séquence","type":"sequence"},
     {"nom":"Audio","type":"audio"}
    ],
-   "reglages": []
+   "reglages": [
+    {"nom":"Graines","type":"choix","defaut":"Une par tour","choix":["Une par tour","Identiques"]}
+   ]
   },
   "boucle-voix-fin": {
    "version": 1,
@@ -1200,7 +1204,8 @@
     {"nom":"Cercle","type":"cercle"}
    ],
    "reglages": [
-    {"nom":"Variations","type":"curseur","defaut":4,"min":1}
+    {"nom":"Variations","type":"curseur","defaut":4,"min":1},
+    {"nom":"Graines","type":"choix","defaut":"Une par tour","choix":["Une par tour","Identiques"]}
    ]
   },
   "cercle-boucle-fin": {
@@ -5005,7 +5010,7 @@
     {"nom":"Changement par section","type":"curseur","defaut":2,"min":1,"max":8},
     {"nom":"Entrée","type":"texte","defaut":"1,2,3,4"},
     {"nom":"Sortie","type":"texte","defaut":"3,2"},
-    {"nom":"Recherche","type":"choix","defaut":"exacte","choix":["exacte","gloutonne"]},
+    {"nom":"Recherche","type":"choix","defaut":"exacte","choix":["exacte","gloutonne","exacte-sinon-gloutonne"]},
     {"nom":"Essais","type":"curseur","defaut":100000,"min":100,"max":1000000},
     {"nom":"Graine","type":"curseur","defaut":0,"min":0,"max":999999,"graine":true}
    ]

@@ -112,3 +112,37 @@ describe("chaque style trouve sa matrice sur quarante graines", () => {
     }, 300_000);
   }
 });
+
+// CHAQUE STYLE ÉCRIT CHAQUE VOIX, celles qu'il tait comprises (décision de Fabien du 2026-11-29) : posée à
+// la main, une voix que le style tait jouait le motif par défaut de son nœud, et son « Rythme » était sans effet.
+// « Sobre » et « Régulier » diffèrent : le croisement n'essaie que les deux premières valeurs d'un réglage.
+describe("chaque style écrit ses huit voix", () => {
+  it("un instrument, et des rythmes dont le sobre n'est pas le régulier", () => {
+    const fautes: string[] = [];
+    for (const s of STYLES) for (const role of ROLES) {
+      const v = s.voix[role];
+      if (v?.instrument === undefined) fautes.push(`${s.id} ${role} : sans instrument`);
+      const [sobre, regulier] = [v?.rythmes?.sobre, v?.rythmes?.regulier];
+      if (sobre === undefined || regulier === undefined) fautes.push(`${s.id} ${role} : sans rythme sobre ou régulier`);
+      else if (JSON.stringify(sobre) === JSON.stringify(regulier)) fautes.push(`${s.id} ${role} : le sobre est le régulier`);
+    }
+    expect(fautes).toEqual([]);
+  });
+  for (const s of STYLES) {
+    it(`${s.id}, ses huit voix posées : aucun écart, aucun nœud en faute, chaque voix joue`, async () => {
+      const base = reglagesDuStyle(s.id, 3);
+      const r: ReglagesComposition = { ...base, voix: Object.fromEntries(ROLES.map((role) => [role, { ...base.voix[role], presence: "presente" }])) as ReglagesComposition["voix"] };
+      const c = composer(r);
+      const g = batirGraphe(c.lecture, CATALOGUE, c.titre.fr, [], { graineDe: c.graineDe });
+      expect([...c.ecarts, ...g.ecarts]).toEqual([]);
+      const jeu = await jouerJusquAuMelange(g, fiches);
+      expect(jeu.fautes).toEqual([]);
+      expect(g.voix.map((v) => v.role)).toEqual([...ROLES]);
+      for (const role of ROLES) {
+        // UNE VOIX `muette` PEUT SE TAIRE TOUT LE MORCEAU : c'est ce que dit sa contrainte, comme au garde de la matrice.
+        if (/\bmuette\b/.test(s.voix[role]?.contraintes ?? COMMUNS.roles[role].contraintes)) continue;
+        expect((await notesDuRole(jeu, g, role)).length, `${s.id} : « ${role} » ne joue rien`).toBeGreaterThan(0);
+      }
+    }, 120_000);
+  }
+});

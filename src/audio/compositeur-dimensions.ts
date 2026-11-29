@@ -152,6 +152,11 @@ export function composer(r: ReglagesComposition): Composition {
   poser("groove", "Groove", g.valeurs);
   poser("groove", "Tics par temps", g.tics);
   poser("matrice", "Changement par section", v.changement);
+  // « EXACTE, SINON GLOUTONNE », décision de Fabien du 2026-11-29 : sous l'exacte seule, une voix discrète
+  // dans un petit ensemble ne trouvait aucune matrice dans 119 cas sur 1 024 ; la gloutonne seule concédait
+  // 1,4 écart par morceau aux défauts, jusqu'à taire une voix. L'exacte garde ses matrices, la gloutonne ne
+  // reprend que celle qui n'aboutit pas.
+  poser("matrice", "Recherche", "exacte-sinon-gloutonne");
 
   // ─── LES VOIX ───
   const presentes: Role[] = [];

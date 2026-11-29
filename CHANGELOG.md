@@ -23,6 +23,11 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
     - la passe vitest complète verte, 938 fichiers passés et 7 sautés, 13 973 tests passés et 23 sautés, en 29,0 min ;
     - la base du son, 28 exemples identiques, en 7,6 min ;
     - le journal complet, en 31,2 min : les vingt-huit scénarios « reglage » identiques, aucun hors de portée, aucune écriture sur l'instantané ; 44 scénarios « lancer » et « gestes » identiques. Il tombe sur les douze autres, ceux de six exemples, que ce travail ne touche pas : `compositeur-sur-une-pulsion`, `deux-parties-dans-un-seul-midi`, `gammes-au-clavier`, `groove-etire-et-tourne`, `un-morceau-a-la-soundhelix` et `une-partition-pour-deux-timbres`. Les corrections SoundFont du 2026-11-28 (e2c9f265, c948e36c, 7f299ca9, 72bf46db) ont réécrit la base du son, mais pas ces références de master.
+  - **Fusionné avec master 3868b72a** (PR #511 à #513), le 2026-11-29, sur l'ordre de Fabien. La base du journal fusionnée est, à l'octet, celle de master avec les vingt-huit scénarios « reglage ». Les PR #512 et #513 changent le graphe que le compositeur pose : les deux tangos sont rétablis chacun seul, stables sur trois passes, au même nombre d'écritures, 61 et 142, mais à un contenu changé. La base garde 4 936 lignes de plus que celle de master, aucune ôtée. Vérifié ensuite :
+    - `tsc -b` propre, `oxlint` sans erreur, 27 avertissements, aucun dans les fichiers touchés ;
+    - la passe vitest complète verte, 939 fichiers passés et 7 sautés, 13 989 tests passés et 23 sautés, en 26,4 min ;
+    - le journal complet, en 35,2 min : les vingt-huit « reglage » et 44 « lancer » et « gestes » identiques, les mêmes douze écarts de master, aucune écriture sur l'instantané ;
+    - la base du son, 28 exemples identiques, en 8,0 min.
 
 - **« COMPOSER À LA SOUNDHELIX » CONNAÎT SIX STYLES DE PLUS : VALSE, BOSSA NOVA, MARCHE, BALLADE, ROCK ET REGGAE.** Lot L3 du plan « Composer par styles » du 2026-11-29, enchaîné sur la consigne de Fabien. Chacun est un fichier de `audio/styles-soundhelix/` (décision 8), et la liste « Style » en offre huit, le tango en tête (décision 9).
 
@@ -331,6 +336,42 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Changed
 
+- **« MATRICE D'ACTIVITÉ » GAGNE LA RECHERCHE « EXACTE, SINON GLOUTONNE », ET « COMPOSER À LA SOUNDHELIX » LA POSE.** Décision de Fabien du 2026-11-29 (« oui approuvé »). Sous l'exacte seule, une voix discrète dans un petit ensemble ne trouvait aucune matrice dans 119 cas sur 1 024. La gloutonne seule, qu'il avait d'abord choisie, concédait 1,4 écart par morceau aux réglages par défaut, et pouvait taire une voix demandée.
+  - **Le nœud.** Sous la troisième valeur de « Recherche », l'exacte part d'abord. Quand elle n'aboutit pas, la gloutonne la reprend sur la même graine, et le message le dit : « gloutonne en N essais, après M essais exacts ». « Essais » borne l'une puis l'autre.
+  - **Le compositeur** la pose. Partout où l'exacte trouve, la matrice est la sienne, à l'identique.
+  - **Tenu** par un cas neuf de `plugins/matrice-activite.test.ts`, vu rouge sans la reprise : sur une harmonie que l'exacte tient, la recherche mixte rend sa matrice et son message ; sur des contraintes impossibles, celle de la gloutonne.
+  - **Le croisement** étend deux déclarations :
+    - les trois recherches coïncident sur l'harmonie d'essai ;
+    - « Essais » y est sans effet sous la recherche mixte, l'exacte coupée court étant reprise par une gloutonne qui rend la même matrice.
+  - **Vérifié** le 2026-11-29 :
+    - le balayage des voix discrètes, 8 styles × 8 voix × 16 graines, tombe de 119 échecs à 0 sur 1 024 ;
+    - les gardes du compositeur et de la matrice sont verts, 193 cas, celui de la matrice du lot L0 compris ;
+    - le croisement de la matrice et du compositeur est vert ;
+    - les sept épreuves de bout en bout sont vertes ;
+    - la passe complète est verte : 13 982 tests passés, 23 sautés.
+  - **Les journaux des deux exemples du tango sont réinscrits** : les identifiants posés changent avec la signature, et leur son ne change pas.
+    - Le port 5284 de leur spec était tenu par le vite d'une autre session, qui mesurait son arbre en silence. Un journal faux y avait été écrit, puis retiré.
+    - Chaque vérification a été refaite contre un vite de cet arbre, par `DEV_URL`.
+
+- **CHAQUE STYLE DE « COMPOSER À LA SOUNDHELIX » ÉCRIT SES HUIT VOIX, CELLES QU'IL TAIT COMPRISES.** Ce lot suit les réponses de Fabien du 2026-11-29 aux questions des lots L2 et L3.
+  - **Réponse 3 (« oui »)** : une voix que le style tait, posée à la main, jouait le motif par défaut de son nœud, et son « Rythme » était sans effet. Les huit styles écrivent désormais un instrument et des rythmes pour chacune de leurs voix, vingt-trois voix tues en tout. Par exemple :
+    - les claves en 3-3-2 du tango ;
+    - le triangle de la valse ;
+    - l'orgue en contretemps de doubles croches du reggae.
+  - **La batterie de la techno** prend le kit TR-808 : son style n'écrivait aucun kit.
+  - **La déclaration du croisement retirée** : celle qui disait le rythme sans effet sous un style muet pour la voix. Le croisement reste vert. La documentation de « Rythme » le dit : chaque style écrit les siens pour chaque voix.
+  - **Deux cas neufs** dans `audio/compositeur-styles.test.ts` :
+    - chaque voix de chaque style a un instrument, et un rythme sobre qui n'est pas le régulier, puisque le croisement n'essaie que ces deux valeurs ;
+    - chaque style, ses huit voix posées, se joue sans un écart, et chaque voix y joue. Une voix `muette` peut s'y taire, comme au garde de la matrice.
+  - **L'exemple « Un tango à deux sons »** pose la nappe, que le tango tait. Son message perd l'écart « Tango n'écrit pas de rythme pour « nappe » », et son journal est réinscrit ; son empreinte est identique.
+  - **Réponse 2** : la graine 0 suit la règle commune des nœuds à graine. Le cache la garde tant que rien ne change, et ↺ puis Lancer en tire une autre. Rien ne change dans le code, et la décision 7 s'entend ainsi.
+  - **Réponse 1, reposée à Fabien.** Il a choisi la recherche gloutonne contre le défaut de « Discrète ». Posée dans le compositeur, elle a montré deux faits qu'il ne connaissait pas :
+    - elle concède en moyenne 1,4 écart par morceau aux réglages par défaut, 66 sur 48 morceaux, là où l'exacte n'en concède aucun ;
+    - un écart peut taire une voix demandée : les huit voix posées, graine 7, les percussions ne jouent jamais, et le garde de la matrice du lot L0 tombe.
+
+    La gloutonne n'est donc pas posée par ce lot, qui garde l'exacte. La question lui revient avec ces chiffres.
+  - **Réponse 4 (« oui »)** : les styles accepteront d'autres mesures que la leur, au lot suivant.
+
 - **« COMPOSER À LA SOUNDHELIX » SE RÈGLE PAR UN STYLE, VOIX PAR VOIX, ET NE LIT PLUS DE PHRASE.** Lot L2 du plan « Composer par styles » du 2026-11-29, enchaîné sur la consigne de Fabien (« passe verte committe, pousse et PR enchaine en automatique jusqu'à la fin du programme »). Décision 1 : le nœud à phrase sort, et celui-ci le remplace sous le même identifiant et le même nom.
   - **Le nœud** (`plugins/compositeur-soundhelix.ts`, réglages dans `plugins/compositeur-reglages.ts`) a 43 réglages :
     - onze globaux : Style, Mesure, Tempo, Tonalité, Mode, Harmonie, Couleur, Groove, Variations, Longueur, Graine ;
@@ -421,6 +462,17 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Fixed
 
+- **LES BOUCLES PAR VOIX, PAR CRÉNEAU, PAR CERCLE ET COLLECTION ONT LEURS GRAINES PAR PASSE, ET UNE GRAINE À ZÉRO SE REJOUE.** Point résiduel relevé par la session du chantier de l'harmonisation, évalué le 2026-11-23 ; décision de Fabien du 2026-11-29 : « une par passe ».
+  - **Ce qui se passait** : seule la boucle de corpus demandait ses graines au pilote. Dans les quatre autres boucles à passes, une graine à zéro posée dans le corps se tirait à neuf à chaque passe, et le message ne rendait que celle de la dernière. Mesuré par `executer` sur une boucle de trois créneaux, « Mélodie aléatoire » à zéro dans le corps : la graine affichée, 770207, reposée, rend un autre son que le premier lancement. Et une graine fixe donnait la même à toutes les passes, sans moyen d'en avoir une par passe.
+  - **Ce qui change** :
+    - les quatre débuts portent le réglage « Graines », « Une par passe » ou « Identiques », déclaré une fois (`REGLAGE_GRAINES_DES_PASSES`) et lu par le pilote, comme celui du corpus ;
+    - **« Une par passe » est le défaut, et vaut pour les graphes enregistrés**, qui n'ont pas le réglage : une graine fixe posée dans le corps d'une de ces boucles y rend désormais une graine différente à chaque passe. Aucun exemple livré n'en a : les quatre exemples à boucles à passes rendent le son d'avant, mesuré par `empreintes-exemples` ;
+    - **deux boucles emboîtées mêlent leurs deux numéros** (`passesDesCorps`, `core/graines-de-passe.ts`). Avant, la plus intérieure l'emportait pour les nœuds des deux corps, ce qui ne se voyait pas tant que seul le corpus demandait ses graines ; sans ce chaînage, chaque créneau aurait rejoué les mêmes voix ;
+    - le lot transmet sa passe au pilote des boucles, et ses bases valent pour tous ses fichiers ;
+    - la notice de « Début de boucle par cercle » disait qu'une permutation tirée dans la boucle donne la permutation de la permutation : ce n'est plus vrai que sous « Identiques », et elle le dit.
+  - **Mesuré dans l'application** par `executer` sur la même boucle : la base tirée, 990872, reposée, rend le même WAV à l'octet ; sous « Identiques », un autre, la même mélodie de six notes dans chaque créneau. L'épreuve de la conception (`test:graphe-complexite`) passe, et `un-corpus-fabrique`, `un-corpus-appris`, `deux-corpus-trois-harmonisations` et `gestion_graphe_complexite` sont identiques à leur empreinte. **Non vérifié** : le lot dans l'application, qui demande l'application de bureau ; il est tenu par le test.
+  - **Tenu par** `ui/moteur/pilotes-graines.test.ts`, 6 cas, qui mène le vrai pilote avec une passe simulée et résout la graine d'un nœud du corps comme `passe.ts` : six graines pour deux créneaux de trois voix, une graine à zéro tirée une fois et rejouée, « Identiques » sur la boucle intérieure, le lot seul et avec une boucle dedans, la déclaration sur les quatre débuts et sa lecture. **Vus rouges** sur la sélection de `master` limitée au corpus (la graine à zéro tirée six fois au lieu d'une), sur une boucle intérieure qui écrase l'extérieure (trois graines au lieu de six), sur un lot qui ne transmet pas sa passe, et sur un début sans le réglage.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans avertissement dans les fichiers touchés ; `COMPATIBILITE.json` et `COMPONENTS.md` régénérés, les quatre réglages rangés compatibles, inscrits au banc de croisement comme celui du corpus ; passe complète, 938 fichiers, 13 922 cas verts, aucun rouge, 1 601 s.
 - **LA MATRICE D'ACTIVITÉ SE TROUVE QUAND « COMPOSER À LA SOUNDHELIX » RETIRE DES VOIX.** Lot L0 du plan du 2026-11-29 (« Composer par styles »), lancé par Fabien (« L0 lance »). Il précède le nœud réglé voix par voix, où chaque voix peut être absente : « les accords seuls » ou « le rythme seul » doivent trouver leur forme.
   - **Ce qui se passait.** Le compositeur bornait les comptes de la matrice au seul nombre de voix, sans regarder ni les fenêtres d'entrée et de sortie des voix présentes, ni leurs parts. Dix-huit ensembles ont été joués sur cinq graines, l'harmonie puis la matrice, par `lancerFiche`. Huit ne trouvaient aucune matrice :
     - sans nappe, sans arpège ni batterie, et sa version courte : « bloquée : entree de melodie », l'« Entrée » 1,2,3,4 voulant quatre voix avant la cinquième section, où la mélodie et le contrechant ont le droit d'entrer ;

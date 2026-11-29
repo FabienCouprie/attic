@@ -85,6 +85,29 @@ describe("le nœud Matrice d'activité", () => {
     expect(gloutonne.message).toMatch(/gloutonne en \d+ essais · \d+ écarts/);
   });
 
+  it("« EXACTE, SINON GLOUTONNE » REND LA MATRICE DE L'EXACTE QUAND ELLE TIENT, ET CELLE DE LA GLOUTONNE QUAND ELLE NE TIENT PAS", async () => {
+    // DÉCISION DE FABIEN DU 2026-11-29 : la gloutonne seule concédait des écarts là où l'exacte n'en
+    // concédait aucun, jusqu'à taire une voix demandée ; elle ne reprend que l'exacte qui n'aboutit pas.
+    const h = await harmonie();
+    const possible = { Graine: 5 };
+    const [exacte, mixte] = await Promise.all([
+      lancerFiche(fiche, possible, { entrees: [h] }),
+      lancerFiche(fiche, { ...possible, Recherche: "exacte-sinon-gloutonne" }, { entrees: [h] }),
+    ]);
+    expect(mixte.valeurs).toEqual(exacte.valeurs);
+    expect(mixte.message).toBe(exacte.message);
+    const impossible = { Voix: "v1 part=100 entree=3-", Essais: 1000, Graine: 5 };
+    const [gloutonne, reprise] = await Promise.all([
+      lancerFiche(fiche, { ...impossible, Recherche: "gloutonne" }, { entrees: [h] }),
+      lancerFiche(fiche, { ...impossible, Recherche: "exacte-sinon-gloutonne" }, { entrees: [h] }),
+    ]);
+    expect(reprise.erreurRendue).toBe(false);
+    expect(reprise.valeurs).toEqual(gloutonne.valeurs);
+    expect(reprise.message).toMatch(/^1 voix · \d+ sections · gloutonne en \d+ essais, après 1000 essais exacts · \d+ écarts · graine 5$/);
+    const anglais = await avecLangue("en", () => lancerFiche(fiche, { ...impossible, Recherche: "exacte-sinon-gloutonne" }, { entrees: [h] }));
+    expect(anglais.message).toMatch(/greedy in \d+ tries, after 1000 exact tries · \d+ deviations · seed 5$/);
+  });
+
   it("lit les mots-clés anglais, et une voix illisible se dit", async () => {
     expect(lireVoix(VOIX_PAR_DEFAUT_EN).map((v) => [v.part, v.entree, v.sortie, v.longueur, v.muette]))
       .toEqual(lireVoix(VOIX_PAR_DEFAUT).map((v) => [v.part, v.entree, v.sortie, v.longueur, v.muette]));
