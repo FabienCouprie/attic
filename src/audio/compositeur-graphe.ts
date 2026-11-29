@@ -22,6 +22,7 @@ import {
 import { canalDuSon, choisirLesSons, type VoixSurSon } from "./compositeur-sons";
 import { disposer } from "./compositeur-disposition";
 import { comptesTenables, ouvrirLaLigne } from "./compositeur-matrice";
+import { CENTRES } from "./compositeur-styles";
 import { type ContraintesVoix, FauteArrangement, lireVoix } from "./soundhelix-arrangement";
 
 /** Les contraintes des voix de la matrice ; aucune quand une ligne est illisible, la matrice le dira au run. */
@@ -78,9 +79,23 @@ export interface GrapheBati {
 const NON = new Set(["non", "no", "0", "false", "faux"]);
 const OUI = new Set(["oui", "yes", "1", "true", "vrai", "coche"]);
 
+/** La transposition qui mène du centre d'un mode à la tonique dite, entre −6 et +5. */
+export function transpositionDepuis(centre: number, tonique: number): number {
+  return ((((tonique - centre) + 18) % 12) + 12) % 12 - 6;
+}
+
 /** La transposition qui mène de la mineur (ou do majeur) à la tonalité dite, entre −6 et +5. */
 export function transpositionDeTonalite(tonique: number, majeur: boolean): number {
-  return ((((tonique - (majeur ? 0 : 9)) + 18) % 12) + 12) % 12 - 6;
+  return transpositionDepuis(majeur ? 0 : 9, tonique);
+}
+
+/** Ce que le constructeur reçoit en plus de la lecture. */
+export interface OptionsBatir {
+  /**
+   * La graine d'un nœud par sa clé (lot L1, décision 7). Sans elle, la graine de base de la lecture,
+   * puis une de plus par nœud, comme le fait l'ancienne grille de texte.
+   */
+  graineDe?: (cle: string) => number;
 }
 
 const estNombre = (p: ParametreDef) => p.plage !== undefined || p.type === "nombre" || p.type === "curseur";
@@ -134,7 +149,7 @@ const liste = (s: string | undefined) => (s ?? "").split(",").map((x) => plierCl
  * Bâtit le graphe d'une lecture. `phrase` va dans la note posée au-dessus du graphe ; `branches` dit
  * quelles entrées « Son k » du compositeur reçoivent un son.
  */
-export function batirGraphe(lecture: Lecture, cat: Catalogue, phrase = "", branches: readonly number[] = []): GrapheBati {
+export function batirGraphe(lecture: Lecture, cat: Catalogue, phrase = "", branches: readonly number[] = [], o: OptionsBatir = {}): GrapheBati {
   const ecarts: Ecart[] = [];
   const cibles = parCible(lecture);
   const globale = (cle: string) => cibles.get("")?.filter((a) => plierCle(a.reglage) === cle).at(-1)?.valeur;
@@ -248,8 +263,11 @@ export function batirGraphe(lecture: Lecture, cat: Catalogue, phrase = "", branc
       return [`${cleC}=${v}`];
     });
     lignes.push(`${role.padEnd(9)} ${contraintes.join(" ")}`.trimEnd());
-    if (sorte !== "batterie" && noeud(role)) noeud(role)!.parametres["Voix"] = role;
+    // LA « VOIX » D'UN NŒUD NOMME SA LIGNE DANS LA MATRICE ; une batterie lit le nom de chacune de ses lignes.
+    const principal = noeud(role);
+    if (principal && cat.parametres(principal.ficheId)?.some((d) => d.nom === "Voix")) principal.parametres["Voix"] = role;
     if (sorte === "accord-hasard") deduire(`${role}.hasard`, "Tics", tics);
+    if (sorte === "accord-fragments") deduire(`${role}.fragments`, "Tics", tics);
     if (sorte === "batterie") {
       deduire(`${role}.fragments`, "Tics", tics);
       deduire(`${role}.crescendo`, "Tics", tics);
@@ -294,10 +312,12 @@ export function batirGraphe(lecture: Lecture, cat: Catalogue, phrase = "", branc
     if (!voixEcrites) matrice.parametres["Voix"] = lignes.map((l) => ouvrirLaLigne(l, t)).join("\n");
   }
 
-  // LA TONALITÉ, au mélangeur, sur toutes les voix hors du canal 10.
+  // LA TONALITÉ, au mélangeur, sur toutes les voix hors du canal 10. Elle part du centre du mode : un
+  // dorien s'écrit autour de ré, et sa tonique dite le transpose depuis ré (lot L1, décision 6).
   const tonique = globale("tonalite");
-  const majeur = ["majeur", "major"].includes(plierCle(globale("mode") ?? "mineur"));
-  const transposition = tonique === undefined || !Number.isFinite(Number(tonique)) ? 0 : transpositionDeTonalite(Number(tonique), majeur);
+  const mode = plierCle(globale("mode") ?? "mineur");
+  const centre = Object.hasOwn(CENTRES, mode) ? CENTRES[mode as keyof typeof CENTRES] : ["majeur", "major"].includes(mode) ? 0 : 9;
+  const transposition = tonique === undefined || !Number.isFinite(Number(tonique)) ? 0 : transpositionDepuis(centre, Number(tonique));
   voix.forEach((v, k) => {
     if (transposition !== 0 && !SORTES[v.sorte].percussions) noeud("melange")!.parametres[`Transposition ${k + 1}`] = transposition;
   });
@@ -315,11 +335,12 @@ export function batirGraphe(lecture: Lecture, cat: Catalogue, phrase = "", branc
     deduire("repartition", "Batterie", "");
   }
 
-  // LES GRAINES : la graine de base, puis une de plus par nœud qui en porte une.
+  // LES GRAINES : celle de chaque nœud par sa clé quand on la donne ; sinon la graine de base, puis une
+  // de plus par nœud qui en porte une.
   const base = Math.max(1, Math.round(Number(globale("graine") ?? 1)) || 1);
   let k = 0;
   for (const nd of noeuds) {
-    if (cat.parametres(nd.ficheId)?.some((d) => d.nom === "Graine")) deduire(nd.cle, "Graine", base + k++);
+    if (cat.parametres(nd.ficheId)?.some((d) => d.nom === "Graine")) deduire(nd.cle, "Graine", o.graineDe ? o.graineDe(nd.cle) : base + k++);
   }
 
   // ─── LES CÂBLES ───

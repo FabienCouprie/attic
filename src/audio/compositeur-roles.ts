@@ -53,6 +53,14 @@ export const SORTES: Record<string, Sorte> = {
     noeuds: [{ sous: "", ficheId: "voix-sur-accord" }, { sous: "hasard", ficheId: "motif-au-hasard" }],
     cables: [{ de: "hasard", sortie: 0, vers: "", entree: 2 }],
   },
+  // LOT L1 DU 2026-11-29 : une voix sur l'accord dont le motif s'assemble de fragments écrits par le
+  // style, que la graine tire. C'est ce qui fait varier la basse d'une graine à l'autre : le « Motif »
+  // d'une voix sur l'accord se joue tel quel, et ce nœud n'a pas de graine.
+  "accord-fragments": {
+    ...SIMPLE("voix-sur-accord"),
+    noeuds: [{ sous: "", ficheId: "voix-sur-accord" }, { sous: "fragments", ficheId: "motif-par-fragments" }],
+    cables: [{ de: "fragments", sortie: 0, vers: "", entree: 2 }],
+  },
   batterie: {
     noeuds: [
       { sous: "", ficheId: "batterie-motifs" },
@@ -70,6 +78,10 @@ export const SORTES: Record<string, Sorte> = {
     matrice: [{ vers: "", entree: 1 }, { vers: "roulement", entree: 2 }, { vers: "cymbale", entree: 2 }],
     percussions: true,
   },
+  // LOT L1 : les percussions d'un style, jouées par une seconde batterie à motifs. Le rythme euclidien
+  // des claves ne propose que treize frappes, sans le shaker, le tambourin ni les congas qu'un style
+  // demande ; une ligne de batterie prend n'importe quelle hauteur General MIDI.
+  percussions: { ...SIMPLE("batterie-motifs"), percussions: true },
   claves: {
     noeuds: [{ sous: "", ficheId: "masque-activite" }, { sous: "euclide", ficheId: "rythme-euclidien" }],
     chaine: [""],

@@ -6,6 +6,37 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **COMPOSER PAR STYLES, LOT L1 : DES STYLES ÉCRITS EN DONNÉES, ET LE SENS DE CHAQUE RÉGLAGE DU NŒUD À VENIR.** Lot L1 du plan du 2026-11-29, lancé par Fabien (« ensuite lance l1 »). Il prépare le nœud réglé voix par voix du lot L2. **Rien n'est encore visible dans l'application** : « Composer à la SoundHelix » lit toujours sa grille de texte.
+  - **Ce qui manquait, mesuré** : sous la grille de texte, « un tango » et « de la techno » rendaient 2 148 notes identiques. Il n'y avait que trois suites d'accords en tout, et les mélodies de deux genres avaient 67 % de hauteurs égales au même rang.
+  - **Les styles sont des fichiers de données**, sous `src/audio/styles-soundhelix/` (décision 8) :
+    - le tango et la techno ;
+    - `communs.json` : les huit rôles et 24 banques communes, soit 8 modes par 3 niveaux d'harmonie. Le majeur et le mineur s'ajoutent aux six modes de la décision 6, pour qu'un style qui n'a pas sa banque en trouve une.
+
+    Rien ne vient des XML de SoundHelix (décision D8).
+  - **`audio/compositeur-styles.ts`** lit les styles. **`audio/compositeur-dimensions.ts`** traduit les réglages en affectations que `batirGraphe` pose déjà :
+    - les réglages globaux : Style, Mesure, Tempo, Tonalité, Mode, Harmonie, Couleur, Groove, Variations, Longueur, Graine ;
+    - pour chaque voix : Présence, Instrument, Rythme, Octave.
+
+    Un niveau ou un mode que le style n'écrit pas prend le plus proche, et le dit.
+  - **Dans le constructeur** :
+    - la graine de chaque nœud se tire par hachage de la graine, du style et de sa clé (décision 7) ;
+    - la transposition part du centre du mode, ré pour le dorien ;
+    - deux sortes de rôle neuves : l'accord par fragments, qui fait varier la basse d'une graine à l'autre, et les percussions, jouées par une seconde « Batterie à motifs ». Le rythme euclidien n'a ni le shaker, ni le tambourin, ni les congas.
+
+    Le chemin de l'ancienne grille ne change pas, et l'exemple doré est relu identique.
+  - **Mesuré note par note** : `audio/compositeur-jeu.ts` joue le graphe nœud par nœud jusqu'au mélangeur.
+    - Tango contre techno, à graine égale : 90 à 92 % des hauteurs de la mélodie diffèrent, et 80 à 86 % de celles de la basse.
+    - Deux graines d'un même style : la mélodie diffère de 71 à 89 %.
+    - Sur quatre graines : 3 suites d'accords distinctes pour le tango, 4 pour la techno.
+    - L'accompagnement du tango marque chaque temps, et le tango n'a pas de batterie ; la grosse caisse de la techno frappe chaque temps.
+  - **Tenu par** `audio/compositeur-styles.test.ts` (11 cas), `audio/compositeur-dimensions.test.ts` (17 cas) et `audio/compositeur-styles-differents.test.ts` (6 cas). Vu rouge, chaque faute plantée à son tour :
+    - le style ignoré fait tomber 2 cas ;
+    - la graine figée fait tomber 3 cas, et les graines par rang 3 aussi ;
+    - quatre fautes dans `tango.json` en font tomber 4 : un accompagnement qui ne marque plus les temps, un motif illisible, un accord « H7 », un instrument 243 ;
+    - une octave sans effet fait tomber 2 cas.
+  - **Pas encore fait** : le nœud lui-même et le kit de la batterie (lot L2, le kit sur l'ordre de Fabien), puis les six autres styles (lot L3).
+  - `npx tsc -b` vert, `npx oxlint` sans avertissement dans les fichiers touchés. `DEPENDANCES-AUDIO.md` est régénéré pour les trois modules neufs, tous purs.
+  - **Passe complète verte**, en 22 min 51 s : 948 fichiers et 13 997 cas, 13 974 verts et 23 sautés.
 - **COMPOSER À LA SOUNDHELIX, LOT 5 : DES VOIX JOUÉES PAR DES SONS FAITS DANS ATTIC.** Cinquième et dernier lot du plan validé par Fabien le 2026-11-28, demandé par lui (« lot 5 »). Décision (d) : les voix se règlent voix par voix, chacune sur un programme SF2 ou sur une banque faite d'un son d'Attic, et les voix rendues se mêlent en audio.
   - **Le nœud gagne trois entrées, « Son 1 » à « Son 3 »**, et la grille une section `[sons]` : « la mélodie au son 2 » pose `melodie.son=2`.
   - **La chaîne d'un son** (`audio/compositeur-sons.ts`, `audio/compositeur-graphe.ts`) :
