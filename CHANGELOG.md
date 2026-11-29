@@ -6,6 +6,26 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **LES SONS D'ATTIC S'ÉCRIVENT EN PRESETS SOUNDFONT, ET S'AJOUTENT AU SOUNDFONT CHARGÉ SANS LE TOUCHER.** Lot 1 du plan « Les sons d'Attic dans le SoundFont », approuvé par Fabien le 2026-11-29 avec ses quatre décisions : tout le MIDI par le point d'écoute, le preset dans le graphe, le mode mélodique par zones, l'export dans ce chantier. Ce lot ne pose aucun nœud : il fait ce que les suivants emploieront.
+  - **L'écrivain sort des tests.** Il vivait dans `audio/sf2-essai.ts` et passe dans `audio/sf2-ecriture.ts`, dont `sf2-essai.ts` reprend les noms pour les tests. Il écrit dans un seul tampon typé, et ajoute ce qu'un fichier lu hors d'Attic demande :
+    - la liste `INFO` : `ifil` 2.01, `isng`, `INAM` et `ISFT` ;
+    - les paires stéréo liées ;
+    - la correction de hauteur de chaque échantillon.
+  - **Une banque du sampler devient un preset** (`audio/sf2-presets.ts`). Chaque zone devient une zone d'instrument : touches, vélocités, racine, accord, boucle au raccord fondu cuit dans le son. Le gain est cuit dans les échantillons, un son stéréo donne deux échantillons placés à −500 et +500.
+    - Une zone qui ne suit pas le clavier tempéré s'écrit touche par touche, chacune accordée sur la hauteur que le sampler lui donne : le générateur 56 qui le dirait n'est pas lu par `analyserSF2`.
+    - Une frappe de kit reçoit le relâchement le plus long de la norme, 8000 timecents : elle sonne jusqu'à la fin de son son, la note MIDI fût-elle de 20 ms.
+    - Les charleys 42, 44 et 46 d'un kit partagent la classe exclusive 1. Relevé sur FluidR3 : son kit Standard fait de même, son TR-808 non.
+    - Un son qui dépasse la pleine échelle est ramené sous elle, et le relevé dit de combien.
+  - **La fusion** (`audio/sf2-fusion.ts`) rend une structure neuve : le SoundFont chargé n'est pas touché, et ses échantillons ne sont pas recopiés. Un échantillon ajouté porte ses propres points, champ `donnees` de `EchantillonSF2`, seule retouche de `soundfont.ts`. Un preset de même banque et même programme prend la place de celui du fichier, à son rang : le repli sur le premier preset reste celui du fichier.
+  - **Mesuré contre FluidR3** (189 presets, 1 418 échantillons) :
+    - la fusion d'un kit de huit frappes et d'une nappe prend 0,027 ms en médiane ;
+    - les tableaux de FluidR3 et ses 148 Mo d'échantillons restent les mêmes objets ;
+    - le kit, la nappe et le piano de FluidR3 rendent à l'échantillon près, fusionnés ou seuls ;
+    - la voie du canal 10, réglée sur le kit 128.64, désigne le kit ajouté, et le Standard de FluidR3 sans lui ;
+    - écrire ces deux presets, sept secondes de son stéréo à 48 kHz, prend 92 ms pour 1,35 Mo.
+  - **Tenu par seize cas**, dans `audio/sf2-presets.test.ts` et `audio/sf2-fusion.test.ts`. Chaque touche fait entendre la hauteur que le sampler lui donne, à moins d'un demi-cent. Un preset ajouté joue, fusionné, exactement comme seul. La base, gelée pendant la fusion, rejoue ce qu'elle jouait. **Vus rouges sur quatre fautes plantées** : le décalage d'indice d'instrument oublié, le relâchement de kit oublié, les échantillons ajoutés lus dans le tableau du fichier chargé, le remplacement oublié.
+  - **Non vérifié dans l'application** : aucun nœud ne l'emploie avant les lots 2 et 3.
+
 - **« MESURE » CHANGE LE MORCEAU : LA MARCHE SE JOUE AUSSI EN 6/8, LA BALLADE ET LE ROCK EN 12/8.** Réponse de Fabien du 2026-11-29 (« oui ») à « « Mesure » ne change rien au morceau ». Un style déclare les mesures qu'il accepte en plus de la sienne (`mesures` dans son fichier). Chacune porte ses propres rythmes, puisqu'un motif se compte en tics sur la grille de la mesure.
   - **Les trois mesures**, ternaires, où trois croches de deux tics font un temps de noire pointée :
     - la marche en 6/8, à la Sousa : la basse du tuba sur les deux temps, les cuivres sur la troisième croche de chaque temps ;

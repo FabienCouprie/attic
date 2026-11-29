@@ -8,8 +8,8 @@ que comme récipient fige le fil et devient transposable dès qu'on en extrait u
 Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rendu ayant lieu ailleurs.
 
 - **rendu** : 32 · ne peut pas aller dans un worker, mais ne fige pas
-- **récipient** : 100 · fige, transposable après extraction d'un cœur par voie
-- **pur** : 344 · transposable tel quel
+- **récipient** : 101 · fige, transposable après extraction d'un cœur par voie
+- **pur** : 346 · transposable tel quel
 
 | module | classe | marqueur |
 | --- | --- | --- |
@@ -394,10 +394,13 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | sequence.ts | pur | — |
 | series-intervalles.ts | pur | — |
 | sf2-controleurs.ts | pur | — |
+| sf2-ecriture.ts | pur | — |
 | sf2-enveloppe.ts | pur | — |
 | sf2-essai.ts | pur | — |
 | sf2-filtre.ts | pur | — |
+| sf2-fusion.ts | pur | — |
 | sf2-generateurs.ts | pur | — |
+| sf2-presets.ts | recipient | AudioBuffer |
 | sf2-velocite.ts | pur | — |
 | sfz-entete.ts | pur | — |
 | sfz-noms.ts | recipient | AudioBuffer |
