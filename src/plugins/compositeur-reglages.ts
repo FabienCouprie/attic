@@ -156,6 +156,11 @@ const MODES: readonly Choix[] = [DU_STYLE, ...MODES_JOUES.map((id) => {
 })];
 const TONIQUES: readonly Choix[] = [DU_STYLE, ...CLES.map((c) => choix(c.fr, c.en, String(c.demiTon)))];
 
+/** Les mesures que les styles acceptent en plus de la leur, lues dans leurs fichiers : « Marche en 6/8 ». */
+const acceptees = (langue: "fr" | "en") => STYLES.filter((s) => s.mesures).map((s) =>
+  `${langue === "en" ? s.nomEn : s.nom} ${langue === "en" ? "in" : "en"} ${Object.keys(s.mesures!).join(langue === "en" ? " or " : " ou ")}`)
+  .join(", ");
+
 /** Les quarante-trois réglages, dans l'ordre de l'inspecteur. */
 export function parametresDuCompositeur(): (ParametreDef & { nom: NomReglage })[] {
   const styles = STYLES.map((s) => choix(s.nom, s.nomEn, s.id));
@@ -163,7 +168,8 @@ export function parametresDuCompositeur(): (ParametreDef & { nom: NomReglage })[
     liste("Style", "Style", styles, styles[0], "Le style dont les réglages « Du style » prennent leur valeur ; l'entrée « Style », branchée, le remplace.",
       "The style the « Style's » settings take their value from; the « Style » input, when connected, replaces it."),
     liste("Mesure", "Metre", [DU_STYLE, ...Object.keys(MESURES).map((m) => choix(m, m, m))], DU_STYLE,
-      "Une mesure pour laquelle le style n'écrit pas de motifs est refusée, et le message le dit.", "A metre the style writes no patterns for is refused, and the message says so."),
+      `Chaque style a sa mesure, et certains en acceptent d'autres, avec leurs propres motifs : ${acceptees("fr")}. Une mesure pour laquelle le style n'écrit pas de motifs est refusée, et le message le dit.`,
+      `Every style has its metre, and some accept others, with their own patterns: ${acceptees("en")}. A metre the style writes no patterns for is refused, and the message says so.`),
     liste("Tempo", "Tempo", [DU_STYLE, choix("Lent", "Slow", "lent"), choix("Modéré", "Moderate", "modere"), choix("Vif", "Lively", "vif"), choix("Rapide", "Fast", "rapide")], DU_STYLE,
       "Pris dans la plage de tempo du style, du plus lent au plus rapide.", "Taken within the style's tempo range, from the slowest to the fastest."),
     liste("Tonalité", "Key", TONIQUES, DU_STYLE, "La tonique ; « Du style » garde le centre du mode, sans transposition.", "The tonic; « Style's » keeps the centre of the mode, without transposition."),

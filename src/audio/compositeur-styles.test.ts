@@ -146,3 +146,42 @@ describe("chaque style écrit ses huit voix", () => {
     }, 120_000);
   }
 });
+
+// LES MESURES QU'UN STYLE ACCEPTE (réponse de Fabien du 2026-11-29). Un motif se compte en tics sur la grille
+// de la mesure : une voix écrite en motifs se réécrit donc dans chaque variante, et seule une voix réglée sans
+// motif, la nappe ou le contrechant, garde ceux du style.
+describe("les mesures qu'un style accepte", () => {
+  const variantes = STYLES.flatMap((s) => Object.entries(s.mesures ?? {}).map(([m, v]) => ({ s, m: m as keyof typeof MESURES, v: v! })));
+  it("une autre mesure que celle du style, connue, où chaque voix en motifs est réécrite", () => {
+    expect(variantes.length).toBeGreaterThan(0);
+    const fautes: string[] = [];
+    for (const { s, m, v } of variantes) {
+      if (!(m in MESURES) || m === s.mesure) fautes.push(`${s.id} ${m} : mesure inconnue ou la sienne`);
+      for (const role of ROLES) {
+        const enMotifs = Object.values(s.voix[role]?.rythmes ?? {}).some((x) => typeof x === "string");
+        const r = v.voix[role]?.rythmes;
+        if (enMotifs && (r?.sobre === undefined || r.regulier === undefined)) fautes.push(`${s.id} ${m} ${role} : non réécrite`);
+        else if (r && JSON.stringify(r.sobre) === JSON.stringify(r.regulier)) fautes.push(`${s.id} ${m} ${role} : le sobre est le régulier`);
+      }
+    }
+    expect(fautes).toEqual([]);
+  });
+  for (const { s, m } of variantes) {
+    for (const niveau of NIVEAUX_RYTHME) {
+      it(`${s.id} en ${m}, rythme ${niveau} : la mesure tenue, aucun nœud en faute, chaque voix présente joue`, async () => {
+        const base = reglagesDuStyle(s.id, 3);
+        const r: ReglagesComposition = { ...base, mesure: m, voix: Object.fromEntries(ROLES.map((role) => [role, { ...base.voix[role], rythme: niveau }])) as ReglagesComposition["voix"] };
+        const c = composer(r);
+        const g = batirGraphe(c.lecture, CATALOGUE, c.titre.fr, [], { graineDe: c.graineDe });
+        // COMME AU GARDE DES NIVEAUX : un niveau qu'une voix n'écrit pas prend le plus proche, et le dit, la
+        // nappe n'ayant pas de syncope ; seuls un refus de la mesure et un écart du graphe sont des fautes.
+        expect(c.ecarts.filter((e) => e.fr.includes("pas de motifs en"))).toEqual([]);
+        expect(g.ecarts).toEqual([]);
+        expect(c.lecture.affectations.find((a) => a.cible === "harmonie" && a.reglage === "Tics par temps")?.valeur).toBe(MESURES[m].tics);
+        const jeu = await jouerJusquAuMelange(g, fiches);
+        expect(jeu.fautes).toEqual([]);
+        for (const { role } of g.voix) expect((await notesDuRole(jeu, g, role)).length, `${s.id} ${m} ${niveau} : « ${role} » ne joue rien`).toBeGreaterThan(0);
+      }, 120_000);
+    }
+  }
+});
