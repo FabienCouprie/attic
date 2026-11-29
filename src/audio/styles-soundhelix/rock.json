@@ -1,0 +1,85 @@
+{
+  "id": "rock",
+  "nom": "Rock",
+  "nomEn": "Rock",
+  "mesure": "4/4",
+  "tempo": { "min": 108, "defaut": 120, "max": 144 },
+  "groove": "droit",
+  "mode": "mineur",
+  "harmonie": {
+    "mineur": {
+      "simple": {
+        "motifs": ["Am/4,G/4,F/4,G/4", "Am/8,F/4,G/4", "Am/4,0/4,G/8"],
+        "tables": ["F,C"]
+      },
+      "riche": {
+        "motifs": ["Am/4,F/4,C/4,G/4", "Am/4,0/4,C/4,G/4,+F/4,G/4,Am/8", "Am/4,C/4,1/4,G/4"],
+        "tables": ["F,Dm", "D,F,Em"]
+      },
+      "tendue": {
+        "motifs": ["Am/4,C/4,D/4,F/4,+Am/4,G/4,E/8", "Am/4,F/4,G/4,E/4", "Am/4,0/4,F/4,E7/4,+C/4,1/4,E/8"],
+        "tables": ["G,D,C", "D,G,Bb"]
+      }
+    },
+    "mixolydien": {
+      "simple": {
+        "motifs": ["G/4,F/4,C/4,G/4", "G/8,F/4,C/4"],
+        "tables": []
+      },
+      "riche": {
+        "motifs": ["G/4,F/4,C/4,G/4,+Em/4,F/4,C/8", "G/4,0/4,C/4,G/4"],
+        "tables": ["F,Dm,Am"]
+      }
+    }
+  },
+  "voix": {
+    "melodie": {
+      "presence": "presente", "instrument": 29,
+      "rythmes": {
+        "sobre": "#/8,+/8,#/16",
+        "regulier": "#/2,+/2,+/4,#/2,+/2,+/4,#/4,-/4,+/2,+/2,#/4",
+        "syncope": "#/3,+/3,+/2,-/2,#/2,+/4,#/3,+/3,+/6,-/4",
+        "dense": "#/1,+/1,+/2,#/1,+/1,+/2,#/1,+/1,+/2,#/1,+/1,+/2,#/2,+/2,+/4,#/8"
+      }
+    },
+    "contre": { "presence": "absente" },
+    "accomp": {
+      "presence": "presente", "instrument": 29, "octave": -1,
+      "reglages": { "Voix parallèles": "0,2" },
+      "rythmes": {
+        "sobre": "0/8:800,0/8:750",
+        "regulier": "(0/2:800)*8",
+        "syncope": "0/3:850,0/3:700,0/2:800,-/2,0/2:700,0/4:800",
+        "dense": "(0/1:800,0/1:600)*8"
+      }
+    },
+    "arpege": { "presence": "absente" },
+    "nappe": {
+      "presence": "presente", "instrument": 16,
+      "rythmes": {
+        "sobre": { "Rejouer chaque accord": 0, "Notes": "0,2" },
+        "regulier": { "Rejouer chaque accord": 0 },
+        "dense": { "Rejouer chaque accord": 1 }
+      }
+    },
+    "basse": {
+      "presence": "presente", "instrument": 33,
+      "rythmes": {
+        "sobre": "0/4:900,-/4,0/4:850,-/4",
+        "regulier": "(0/2:900)*8",
+        "syncope": "0/3:900,0/3:700,0/2:800,0/2:900,0/4:700,2/2:800",
+        "dense": "(0/1:900,0/1:600)*8"
+      }
+    },
+    "batterie": {
+      "presence": "presente", "instrument": 16, "fragments": null,
+      "rythmes": {
+        "sobre": "36  {voix}  0/4,-/4,0/4,-/4\n38  {voix}  -/4,0/4:850,-/4,0/4:850",
+        "regulier": "36  {voix}  0/4,-/4,0/2,0/2,-/4\n38  {voix}  -/4,0/4:900,-/4,0/4:900\n42  {voix}  (0/2:500)*8",
+        "syncope": "36  {voix}  0/3,0/1,-/4,0/2,0/2,-/4\n38  {voix}  -/4,0/4:900,-/4,0/3:900,0/1:500\n42  {voix}  (0/2:500)*8",
+        "dense": "36  {voix}  0/2,0/2,-/4,0/2,0/2,-/4\n38  {voix}  -/4,0/4:900,-/4,0/4:900\n42  {voix}  (0/1:450)*16"
+      }
+    },
+    "percussions": { "presence": "absente" }
+  }
+}

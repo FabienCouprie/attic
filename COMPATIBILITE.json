@@ -1767,7 +1767,7 @@
     {"nom":"Lecture","type":"texte"}
    ],
    "reglages": [
-    {"nom":"Style","type":"choix","defaut":"tango","choix":["tango","techno"]},
+    {"nom":"Style","type":"choix","defaut":"tango","choix":["tango","valse","bossa","marche","techno","ballade","rock","reggae"]},
     {"nom":"Mesure","type":"choix","defaut":"style","choix":["style","2/4","3/4","4/4","5/4","6/8","12/8"]},
     {"nom":"Tempo","type":"choix","defaut":"style","choix":["style","lent","modere","vif","rapide"]},
     {"nom":"Tonalité","type":"choix","defaut":"style","choix":["style","0","1","2","3","4","5","6","7","8","9","10","11"]},

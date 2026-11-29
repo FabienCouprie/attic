@@ -2522,7 +2522,7 @@ Places on the canvas the SoundHelix graph of a piece in a style: the harmony, th
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Style | choice | Tango | Tango / Techno | The style the « Style's » settings take their value from; the « Style » input, when connected, replaces it. |
+| Style | choice | Tango | Tango / Waltz / Bossa nova / March / Techno / Ballad / Rock / Reggae | The style the « Style's » settings take their value from; the « Style » input, when connected, replaces it. |
 | Metre | choice | Style's | Style's / 2/4 / 3/4 / 4/4 / 5/4 / 6/8 / 12/8 | A metre the style writes no patterns for is refused, and the message says so. |
 | Tempo | choice | Style's | Style's / Slow / Moderate / Lively / Fast | Taken within the style's tempo range, from the slowest to the fastest. |
 | Key | choice | Style's | Style's / C / C# / D / Eb / E / F / F# / G / G# / A / Bb / B | The tonic; « Style's » keeps the centre of the mode, without transposition. |

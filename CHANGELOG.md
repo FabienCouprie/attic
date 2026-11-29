@@ -6,6 +6,38 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **« COMPOSER À LA SOUNDHELIX » CONNAÎT SIX STYLES DE PLUS : VALSE, BOSSA NOVA, MARCHE, BALLADE, ROCK ET REGGAE.** Lot L3 du plan « Composer par styles » du 2026-11-29, enchaîné sur la consigne de Fabien. Chacun est un fichier de `audio/styles-soundhelix/` (décision 8), et la liste « Style » en offre huit, le tango en tête (décision 9).
+
+  | Style | Mesure | Tempo | Mode | Ce qui le signe |
+  |---|---|---|---|---|
+  | Valse | 3/4 | 150 (84–180) | majeur | la basse sur le premier temps, les accords de cordes sur le deuxième et le troisième, un violoncelle discret |
+  | Bossa nova | 4/4 | 132 (120–144) | majeur | ii–V–I, la basse qui anticipe le troisième temps, la guitare nylon syncopée sur deux mesures, le shaker |
+  | Marche | 2/4 | 112 (100–124) | majeur | la basse du tuba sur les deux temps, les cuivres sur les contretemps, la batterie d'orchestre |
+  | Ballade | 4/4 | 72 (60–84) | majeur | le piano en arpèges, sans accords plaqués, la nappe de cordes, la basse en blanches, fondamentale puis tierce |
+  | Rock | 4/4 | 120 (108–144) | mineur | la grosse caisse sur le premier et le troisième temps, les quintes à vide de la guitare saturée, l'orgue |
+  | Reggae | 4/4 | 76 (68–90) | mineur, swing léger | le « one drop », la grosse caisse sur le seul troisième temps, l'accord sur le deuxième et le quatrième |
+
+  - **Trois écarts au plan.**
+    - La valse est droite : le groove « viennois » n'existe pas dans le moteur, qui offre droit, swing léger, swing et shuffle.
+    - L'orgue du rock est le 16, celui de la liste des instruments : le 18 n'y est pas.
+    - Chaque style écrit ses banques d'accords dans son mode, et cinq en écrivent aussi dans un second : le mineur pour la valse, la bossa et la ballade, le mixolydien pour le rock, le majeur pour le reggae. Les autres modes prennent les banques communes.
+  - **Le garde des différences** (`audio/compositeur-styles-differents.test.ts`) compare les vingt-huit paires de styles sur quatre graines. Leurs accords diffèrent, et leurs mélodies comme leurs basses diffèrent sur plus de la moitié des notes au même rang. Il tient aussi neuf signatures rythmiques, lues sur la basse, l'accompagnement ou la grosse caisse. Jamais sur la caisse claire : le roulement la remplace avant chaque section.
+  - **Les défauts trouvés en route.**
+    - Le garde des fichiers bornait l'instrument de la batterie à une hauteur de frappe, de 27 à 87 : depuis le lot L2, c'est un kit, et il les lit désormais sur la fiche de « Batterie à motifs ».
+    - La marche et la ballade n'avaient, à la graine 2, que 50 % de basses différentes : toutes deux alternaient fondamentale et quinte. La ballade passe à la fondamentale puis la tierce.
+  - **UNE VOIX DISCRÈTE DANS UN PETIT ENSEMBLE FAIT ÉCHOUER LA MATRICE.** C'est un défaut du lot L1, que les styles neufs ont montré. Mesuré sur les huit styles, chaque voix rendue discrète une à une, seize graines chacune : 119 échecs sur 1 024, « aucune matrice en 100 000 essais ». Le tango aux accords discrets échoue sur toutes ses graines.
+    - La cause : « Voix actives min » vaut 3, et un ensemble de quatre ou cinq voix dont l'une joue peu ne le tient pas.
+    - Trois remèdes ont été mesurés, et aucun n'est retenu ici, car chacun change d'autres morceaux. Élargir la part des voix forcées n'agit sur rien. Abaisser le minimum à 2 supprime les échecs mesurés, mais change le tango par défaut. La recherche gloutonne les supprime tous, mais rend une autre matrice dans 58 cas sur 64 aux réglages par défaut. **La décision revient à Fabien.**
+    - En attendant, les défauts des styles neufs sont sûrs : la nappe du rock est posée, la valse gagne un violoncelle discret, et la bossa pose sa batterie. Sur quarante graines, ils échouaient 11, 7 et 1 fois.
+    - Un garde neuf de `audio/compositeur-styles.test.ts` joue chaque style à ses réglages par défaut sur quarante graines. Vu rouge sur le rock aux voix discrètes : graines 2, 4, 23 et 31.
+  - **Le croisement** déclare les voix que chaque style tait (`audio/croisement-compositeur.ts`), et reste vert à huit styles. Le manifeste de compatibilité n'ajoute que les six valeurs de « Style ».
+  - **Dans l'application**, chaque style composé à la graine 7 se pose au premier Lancer et joue au second, sans un nœud en faute. Ses crêtes vont de 0,18 à 0,41 ; la ballade est la plus douce, à −38,8 dB efficaces. Les rendus attendent l'écoute de Fabien, qui fixera le second lot de styles (L4).
+  - **Vérifié** le 2026-11-29 :
+    - `tsc -b` et `oxlint` propres ;
+    - les sept épreuves de `compositeur-dans-application.spec.ts` vertes ;
+    - les empreintes et les journaux des deux exemples du tango identiques ;
+    - la passe complète verte, 13 972 tests passés et 23 sautés.
+
 - **COMPOSER PAR STYLES, LOT L1 : DES STYLES ÉCRITS EN DONNÉES, ET LE SENS DE CHAQUE RÉGLAGE DU NŒUD À VENIR.** Lot L1 du plan du 2026-11-29, lancé par Fabien (« ensuite lance l1 »). Il prépare le nœud réglé voix par voix du lot L2. **Rien n'est encore visible dans l'application** : « Composer à la SoundHelix » lit toujours sa grille de texte.
   - **Ce qui manquait, mesuré** : sous la grille de texte, « un tango » et « de la techno » rendaient 2 148 notes identiques. Il n'y avait que trois suites d'accords en tout, et les mélodies de deux genres avaient 67 % de hauteurs égales au même rang.
   - **Les styles sont des fichiers de données**, sous `src/audio/styles-soundhelix/` (décision 8) :

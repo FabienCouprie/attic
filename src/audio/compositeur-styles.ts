@@ -14,9 +14,15 @@
 // fichiers sont tenus par `compositeur-styles.test.ts` : chaque motif se lit, chaque banque se tire,
 // chaque instrument est un programme General MIDI.
 
+import ballade from "./styles-soundhelix/ballade.json";
+import bossa from "./styles-soundhelix/bossa.json";
 import communsBruts from "./styles-soundhelix/communs.json";
+import marche from "./styles-soundhelix/marche.json";
+import reggae from "./styles-soundhelix/reggae.json";
+import rock from "./styles-soundhelix/rock.json";
 import tango from "./styles-soundhelix/tango.json";
 import techno from "./styles-soundhelix/techno.json";
+import valse from "./styles-soundhelix/valse.json";
 
 /** Les huit voix du compositeur, dans l'ordre de l'inspecteur (décision 2). */
 export const ROLES = ["melodie", "contre", "accomp", "arpege", "nappe", "basse", "batterie", "percussions"] as const;
@@ -102,8 +108,8 @@ export interface Communs {
 
 export const COMMUNS = communsBruts as unknown as Communs;
 
-/** Les styles, dans l'ordre de la liste « Style ». */
-export const STYLES: readonly Style[] = [tango, techno] as unknown as Style[];
+/** Les styles, dans l'ordre de la liste « Style » : les huit du premier lot (décision 9), le tango en tête. */
+export const STYLES: readonly Style[] = [tango, valse, bossa, marche, techno, ballade, rock, reggae] as unknown as Style[];
 
 export const styleDe = (id: string): Style | undefined => STYLES.find((s) => s.id === id);
 
