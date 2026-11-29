@@ -42,7 +42,15 @@
         "dense": "#/2,+/2,+/2,+/2,#/4,+/4,#/2,+/2,+/2,+/2,#/8"
       }
     },
-    "contre": { "presence": "absente" },
+    "contre": {
+      "presence": "absente", "instrument": 65,
+      "rythmes": {
+        "sobre": { "hasard.Probabilité de note": 35, "hasard.Longueurs de note": "4,8", "hasard.Longueurs de silence": "4" },
+        "regulier": { "hasard.Probabilité de note": 50, "hasard.Longueurs de note": "2,4", "hasard.Longueurs de silence": "2" },
+        "syncope": { "hasard.Probabilité de note": 60, "hasard.Longueurs de note": "1,3", "hasard.Longueurs de silence": "1" },
+        "dense": { "hasard.Probabilité de note": 70, "hasard.Longueurs de note": "1,2", "hasard.Longueurs de silence": "1" }
+      }
+    },
     "accomp": {
       "presence": "presente", "instrument": 27,
       "rythmes": {
@@ -52,8 +60,23 @@
         "dense": "(-/2,0/2:750)*4"
       }
     },
-    "arpege": { "presence": "absente" },
-    "nappe": { "presence": "absente" },
+    "arpege": {
+      "presence": "absente", "instrument": 16,
+      "rythmes": {
+        "sobre": "-/2,0/2,-/2,1/2,-/2,0/2,-/2,1/2",
+        "regulier": "-/1,0/1,-/1,1/1,-/1,0/1,-/1,2/1,-/1,0/1,-/1,1/1,-/1,0/1,-/1,2/1",
+        "syncope": "-/2,0/1,1/1,-/2,2/2,-/2,0/1,1/1,-/2,2/2",
+        "dense": "0/1,1/1,2/1,1/1,0/1,1/1,2/1,3/1,0/1,1/1,2/1,1/1,0/1,1/1,2/1,3/1"
+      }
+    },
+    "nappe": {
+      "presence": "absente", "instrument": 16,
+      "rythmes": {
+        "sobre": { "Rejouer chaque accord": 0, "Notes": "0,2" },
+        "regulier": { "Rejouer chaque accord": 0 },
+        "dense": { "Rejouer chaque accord": 1 }
+      }
+    },
     "basse": {
       "presence": "presente", "instrument": 33,
       "rythmes": {
@@ -72,6 +95,14 @@
         "dense": "36  {voix}  (0/4)*4\n37  {voix}  -/8,0/8:850\n42  {voix}  (0/1:350)*16"
       }
     },
-    "percussions": { "presence": "absente" }
+    "percussions": {
+      "presence": "absente", "instrument": 75,
+      "rythmes": {
+        "sobre": "75  {voix}  -/8,0/8:500",
+        "regulier": "75  {voix}  -/4,0/4:500,-/4,0/4:500",
+        "syncope": "75  {voix}  -/3,0/3:500,-/2,0/3:450,-/5",
+        "dense": "75  {voix}  (-/2,0/2:450)*4"
+      }
+    }
   }
 }
