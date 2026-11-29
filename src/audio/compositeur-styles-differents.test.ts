@@ -143,7 +143,7 @@ describe("le rythme de chaque style", () => {
       }
     });
   }
-  it("la ballade joue son piano en arpège, sans accords plaqués, et la bossa son shaker", () => {
+  it("la ballade joue son piano en arpège, sans accords plaqués, et la bossa ses maracas", () => {
     for (const g of GRAINES) {
       expect(m(`ballade-${g}`).g.voix.map((v) => v.role)).toEqual(expect.arrayContaining(["arpege"]));
       expect(m(`ballade-${g}`).g.voix.map((v) => v.role)).not.toContain("accomp");

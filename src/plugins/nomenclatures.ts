@@ -490,9 +490,13 @@ export const DOMAINES: Domaine[] = [
     nom: "percussion",
     table: () => PERCUSSIONS_JOUABLES.map((p) => String(p.note)),
     membre: (x) => PERCUSSIONS_JOUABLES.some((p) => String(p.note) === x),
+    sentinelles: [{ valeur: "style", raison: "« Du style » : la pièce de la batterie joue la note que le style du compositeur écrit" }],
     // UNE SEULE FORME, et elle vient d'être unifiée : « Rythme euclidien » recopiait sa liste à la
     // main, où « Tom grave » désignait une autre note que dans la table commune.
-    formesAssumees: 1,
+    // PUIS DEUX LE 2026-11-29, SANS RIEN RECOPIER : les trois pièces de la batterie du compositeur offrent
+    // la même table, précédée de « Du style ».
+    formesAssumees: 2,
+    pourquoi: "la table des percussions jouables, et la même précédée de « Du style » chez les trois pièces de la batterie du compositeur SoundHelix",
     remede: "offrir `choixPercussion` de `audio/batterie-midi.ts`",
   },
   {
