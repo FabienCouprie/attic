@@ -1,9 +1,10 @@
 // ui/pose-graphe-compose.test.ts — Le graphe que le compositeur demande se pose tout entier sur le vrai
-// registre : aucun réglage écarté, aucun câble refusé, chaque nœud réglé comme la grille le dit ; un
-// second lancer de la même lecture n'ajoute rien, une lecture nouvelle se pose plus bas.
+// registre : aucun réglage écarté, aucun câble refusé, chaque nœud réglé comme la composition le dit ; un
+// second lancer des mêmes réglages n'ajoute rien, un graphe nouveau se pose plus bas.
 //
 // C'est la rencontre des lots 2 et 4 : `versDemande` écrit la demande, la pose du canal du lot 2 la lit
-// avec les types de ports du registre, comme la souris.
+// avec les types de ports du registre, comme la souris. LOT L2 DU 2026-11-29 : la demande vient d'une
+// composition par styles, la grille de texte étant retirée.
 
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Edge } from "@xyflow/react";
@@ -11,22 +12,24 @@ import type { Edge } from "@xyflow/react";
 import { registre } from "../audio/adaptateur";
 import "../plugins/catalogue-pret";
 import { valeurCanoniqueChoix } from "../i18n";
-import { lireGrille } from "../audio/compositeur-grille";
-import { grilleParDefaut } from "../audio/compositeur-grille-defaut";
-import { lirePhrase } from "../audio/compositeur-lecture";
 import { batirGraphe } from "../audio/compositeur-graphe";
+import { type ReglagesComposition, type ReglagesVoix, composer, reglagesDuStyle, retoucher } from "../audio/compositeur-dimensions";
 import { versDemande } from "../audio/compositeur-ecriture";
+import type { Role } from "../audio/compositeur-styles";
 import { creerPoseGrapheEngendre } from "./hooks/usePoseGrapheEngendre";
 import { configurerRegistreUI, type RegistreUI } from "./registre-actif";
 
 beforeAll(() => { configurerRegistreUI(registre as unknown as RegistreUI); });
 afterEach(() => { vi.restoreAllMocks(); });
 
-const GRILLE = lireGrille(grilleParDefaut("fr"));
-const demande = (phrase: string, sons: number[] = []) => versDemande(batirGraphe(lirePhrase(phrase, GRILLE), {
-  parametres: (id) => registre.trouverDef(id)?.parametres,
-  canoniserChoix: (p, v) => valeurCanoniqueChoix(p, v),
-}, phrase, sons));
+/** La demande d'un style à une graine, retouché, les sons dits branchés. */
+function demande(style: string, graine = 7, voix: Partial<Record<Role, Partial<ReglagesVoix>>> = {}, sons: number[] = [], globaux: Partial<ReglagesComposition> = {}) {
+  const c = composer(retoucher(reglagesDuStyle(style, graine), globaux, voix));
+  return versDemande(batirGraphe(c.lecture, {
+    parametres: (id) => registre.trouverDef(id)?.parametres,
+    canoniserChoix: (p, v) => valeurCanoniqueChoix(p, v),
+  }, c.titre.fr, sons, { graineDe: c.graineDe }));
+}
 
 const COMPOSITEUR = { id: "compo", position: { x: 0, y: 0 }, width: 240, height: 160, data: { ficheId: "composer-soundhelix", parametres: {} } };
 
@@ -45,10 +48,12 @@ function canevas(autres: any[] = [], cables: Edge[] = []) {
 }
 
 describe("le graphe composé, posé sur le canevas", () => {
-  for (const phrase of ["une valse lente et sombre en sol mineur, la mélodie au violon entre tard", "une valse avec les claves", "un rock rapide, la batterie forte"]) {
-    it(`« ${phrase} » : tous les nœuds, tous les câbles, tous les réglages, sans un mot d'avertissement`, () => {
+  const TOUTES = { melodie: { presence: "presente" }, contre: { presence: "presente" }, nappe: { presence: "presente" }, percussions: { presence: "presente" } } as const;
+  for (const [nom, spec0] of [["le tango", () => demande("tango")], ["la techno, ses huit voix, en dorien sur sol", () => demande("techno", 7, TOUTES, [], { mode: "dorien", tonalite: 7 })],
+    ["la techno sombre et rapide", () => demande("techno", 3, {}, [], { couleur: "sombre", tempo: "rapide" })]] as const) {
+    it(`${nom} : tous les nœuds, tous les câbles, tous les réglages, sans un mot d'avertissement`, () => {
       const averti = vi.spyOn(console, "warn").mockImplementation(() => {});
-      const spec = demande(phrase);
+      const spec = spec0();
       const { etat, journal, pose } = canevas();
       pose("compo", spec);
       expect(averti).not.toHaveBeenCalled();
@@ -65,21 +70,21 @@ describe("le graphe composé, posé sur le canevas", () => {
     });
   }
 
-  it("UN SECOND LANCER DE LA MÊME LECTURE N'AJOUTE RIEN ; une lecture nouvelle se pose plus bas, sans rien recouvrir", () => {
+  it("UN SECOND LANCER DES MÊMES RÉGLAGES N'AJOUTE RIEN ; un graphe nouveau se pose plus bas, sans rien recouvrir", () => {
     const { etat, journal, pose, rendre } = canevas();
-    pose("compo", demande("une valse"));
+    pose("compo", demande("tango"));
     rendre();
     const apres = etat.nodes.length;
-    pose("compo", demande("une valse"));
+    pose("compo", demande("tango"));
     expect(etat.nodes).toHaveLength(apres);
     expect(journal).toEqual(["pushHistorique", "setNodes", "setEdges"]);
-    pose("compo", demande("une marche"));
+    pose("compo", demande("tango", 8));
     const premier = etat.nodes.slice(0, apres), second = etat.nodes.slice(apres);
     expect(second.length).toBeGreaterThan(0);
     const croise = (a: any, b: any) => a.position.x < b.position.x + b.width && b.position.x < a.position.x + a.width
       && a.position.y < b.position.y + b.height && b.position.y < a.position.y + a.height;
     expect(second.flatMap((b) => premier.filter((a) => croise(a, b)).map((a) => `${b.id} sur ${a.id}`))).toEqual([]);
-    // LA NOTE DE LA SECONDE LECTURE est sous celle de la première : le bloc est descendu.
+    // LA NOTE DU SECOND GRAPHE est sous celle du premier : le bloc est descendu.
     expect(second[0].position.y).toBeGreaterThan(premier[1].position.y);
   });
 
@@ -93,7 +98,7 @@ describe("le graphe composé, posé sur le canevas", () => {
       { id: "s1", source: "frequence", sourceHandle: "out:0", target: "compo", targetHandle: "in:1" },
       { id: "s2", source: "barre", sourceHandle: "out:0", target: "compo", targetHandle: "in:2" },
     ];
-    const spec = demande("une valse, la mélodie au son 1, la nappe au son 2", [1, 2]);
+    const spec = demande("tango", 7, { melodie: { instrument: "son1" }, nappe: { presence: "presente", instrument: "son2" } }, [1, 2]);
     const { etat, pose } = canevas(SOURCES, CABLES);
     pose("compo", spec);
     expect(averti).not.toHaveBeenCalled();

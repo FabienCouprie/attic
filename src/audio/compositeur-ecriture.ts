@@ -1,14 +1,13 @@
 // audio/compositeur-ecriture.ts — Écrire le graphe que le compositeur bâtit sous la forme d'un graphe
 // enregistré, celle des fichiers de `exemples/`.
 //
-// CHANTIER « COMPOSER À LA SOUNDHELIX », lot 3 (plan du 2026-11-28). Cette forme sert deux fois : un
-// exemple bâti par la grille s'écrit par elle et se compare à elle, et le validateur des graphes
-// (`validerGrapheEcrit`) la lit.
+// CHANTIER « COMPOSER À LA SOUNDHELIX », lot 3 (plan du 2026-11-28). Cette forme sert à écrire un
+// exemple bâti par le compositeur, et le validateur des graphes (`validerGrapheEcrit`) la lit.
 //
 // LA DEMANDE AU MOTEUR (lot 4) porte le même graphe au canevas, par le canal `grapheACreer` du lot 2 :
 // réglages, ports et positions, celles-ci comptées depuis le nœud qui demande. SA SIGNATURE EST
-// L'EMPREINTE DU GRAPHE DEMANDÉ : la même phrase sous la même grille redonne la même signature, et la
-// pose la saute ; une lecture nouvelle en donne une autre, et se pose à côté de la précédente.
+// L'EMPREINTE DU GRAPHE DEMANDÉ : les mêmes réglages et la même graine redonnent la même signature, et
+// la pose la saute ; un graphe nouveau en donne une autre, et se pose à côté du précédent.
 
 import type { GrapheACreer } from "../core/types";
 import type { GrapheBati } from "./compositeur-graphe";
@@ -57,5 +56,5 @@ export function versDemande(g: GrapheBati): GrapheACreer {
   // LES REPRISES (lot 5) : le câble qui nourrit l'entrée « Son k » du compositeur est recopié vers la
   // banque de la voix que ce son joue, si bien que le graphe posé reste entier sans le compositeur.
   const reprises = g.reprises.map((r) => ({ entreeDuDemandeur: r.entreeDuDemandeur, target: rang.get(r.vers)!, entree: r.entree }));
-  return { nodes, edges, ...(reprises.length > 0 ? { reprises } : {}), signature: `grille-${empreinteCorpus(JSON.stringify({ nodes, edges }))}` };
+  return { nodes, edges, ...(reprises.length > 0 ? { reprises } : {}), signature: `compose-${empreinteCorpus(JSON.stringify({ nodes, edges }))}` };
 }

@@ -14,8 +14,6 @@
 // du mélangeur, qui porte la tonalité (décision D6 : tout s'écrit en la mineur, do central à 60).
 
 import type { ParametreDef } from "../core/types";
-import { plierCle } from "./compositeur-grille";
-import type { Lecture } from "./compositeur-lecture";
 import {
   CONTRAINTES, FIXES, FIXES_SONS, NOEUDS_DU_SON, ORDRE_CONTRAINTES, PSEUDO_ROLE, SONS_MAX, SORTES, type Sorte, VOIX_MAX,
 } from "./compositeur-roles";
@@ -24,6 +22,21 @@ import { disposer } from "./compositeur-disposition";
 import { comptesTenables, ouvrirLaLigne } from "./compositeur-matrice";
 import { CENTRES } from "./compositeur-styles";
 import { type ContraintesVoix, FauteArrangement, lireVoix } from "./soundhelix-arrangement";
+
+/** Un réglage à poser : sa cible (`harmonie`, un rôle, `batterie.roulement`), ou aucune pour un réglage global. */
+export interface Affectation { cible: string | null; reglage: string; valeur: string }
+
+/**
+ * Ce que le constructeur reçoit : les réglages à poser, dans l'ordre, le plus tardif l'emportant, et les
+ * rôles nommés, qui passent d'abord quand des voix se disputent un son. LOT L2 DU 2026-11-29 : la grille
+ * de texte qui produisait cette lecture est retirée, et `compositeur-dimensions.ts` la produit seul.
+ */
+export interface Lecture { affectations: Affectation[]; rolesNommes: string[] }
+
+/** Une clé sans accents ni casse, ses espaces réduites : « Vélocité » et « velocite » se valent. */
+export function plierCle(s: string): string {
+  return s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
+}
 
 /** Les contraintes des voix de la matrice ; aucune quand une ligne est illisible, la matrice le dira au run. */
 function contraintesDeLaMatrice(texte: string): ContraintesVoix[] {

@@ -6,8 +6,8 @@
 // présence, instrument, rythme, octave (3) ; onze réglages globaux, dont Harmonie et Couleur séparées
 // (4, 5) ; huit modes (6) ; une graine dont celle de chaque nœud se tire par hachage (7).
 //
-// LA SORTIE EST UNE LECTURE, la même que celle de l'ancienne grille de texte : une liste d'affectations
-// `cible.Réglage=valeur` que `batirGraphe` sait déjà poser. Rien de neuf n'est donc demandé au
+// LA SORTIE EST UNE LECTURE, comme l'était celle de l'ancienne grille de texte, retirée au lot L2 : une
+// liste d'affectations `cible.Réglage=valeur` que `batirGraphe` sait déjà poser. Rien de neuf n'est donc demandé au
 // constructeur, sinon trois choses : la graine de chaque nœud par hachage, le centre de chaque mode
 // pour la transposition, et deux sortes de rôle, l'accord par fragments et les percussions.
 //
@@ -17,8 +17,7 @@
 // le tempo ou la couleur d'une voix ne change aucune note d'une autre.
 
 import { empreinteCorpus } from "./corpus-fichier";
-import type { Ecart } from "./compositeur-graphe";
-import type { Affectation, Lecture } from "./compositeur-lecture";
+import type { Affectation, Ecart, Lecture } from "./compositeur-graphe";
 import {
   COMMUNS, GROOVES, type Groove, MESURES, type Mesure, type Mode, type NiveauHarmonie, type NiveauRythme,
   type Presence, ROLES, type Role, STYLES, banqueDe, rythmeDe, styleDe,
@@ -67,6 +66,12 @@ export function reglagesDuStyle(style: string, graine = 1): ReglagesComposition 
     groove: "style", variations: "moyenne", longueur: "moyenne", graine,
     voix: Object.fromEntries(ROLES.map((r) => [r, TOUT_DU_STYLE])) as Record<Role, ReglagesVoix>,
   };
+}
+
+/** Des réglages retouchés : les globaux donnés remplacés, chaque voix nommée retouchée. */
+export function retoucher(r: ReglagesComposition, globaux: Partial<Omit<ReglagesComposition, "voix">> = {},
+  voix: Partial<Record<Role, Partial<ReglagesVoix>>> = {}): ReglagesComposition {
+  return { ...r, ...globaux, voix: Object.fromEntries(ROLES.map((role) => [role, { ...r.voix[role], ...voix[role] }])) as Record<Role, ReglagesVoix> };
 }
 
 /** Ce que « Variations » pose : mélodies reprises par section, plans des motifs tirés, changements d'activité. */
@@ -191,9 +196,14 @@ export function composer(r: ReglagesComposition): Composition {
     if (!percussive) reglages["Transposition"] = Number(reglages["Transposition"] ?? 0) + 12 * octave;
 
     const instrument = rv.instrument === "style" ? vs?.instrument : rv.instrument;
+    // UNE VOIX JOUÉE PAR UN SON GARDE L'INSTRUMENT DE SON STYLE : c'est lui qu'elle joue quand le son n'est
+    // pas branché, et le constructeur le dit en écart.
+    if (typeof instrument === "string" && vs?.instrument !== undefined && !percussive) reglages["Instrument"] = vs.instrument;
     if (typeof instrument === "string") poser(role, "son", instrument.slice(3));
     else if (instrument !== undefined && sorte === "percussions") reglages["Lignes"] = String(reglages["Lignes"] ?? "").replace(/^\s*\d+/gm, String(instrument));
-    else if (instrument !== undefined && sorte !== "batterie") reglages["Instrument"] = instrument;
+    // LE KIT DE LA BATTERIE (lot L2, sur l'ordre de Fabien) : le programme de la banque 128, sur le canal 10.
+    else if (instrument !== undefined && sorte === "batterie") reglages["Kit"] = instrument;
+    else if (instrument !== undefined) reglages["Instrument"] = instrument;
 
     for (const [nom, valeur] of Object.entries(reglages)) {
       const k = nom.indexOf(".");
@@ -202,7 +212,7 @@ export function composer(r: ReglagesComposition): Composition {
   }
   poser(null, "ensemble", presentes.join(","));
 
-  const lecture: Lecture = { affectations, reconnus: [], ignores: [], remplacements: [], replis: [], rolesNommes: [] };
+  const lecture: Lecture = { affectations, rolesNommes: [] };
   const graineDe = (cle: string) => 1 + (Number.parseInt(empreinteCorpus(`${r.graine}|${s.id}|${cle}`), 16) % 999999);
   return { lecture, ecarts, graineDe, titre: { fr: `${s.nom} · graine ${r.graine}`, en: `${s.nomEn} · seed ${r.graine}` } };
 }

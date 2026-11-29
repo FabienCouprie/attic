@@ -1,0 +1,16 @@
+{
+  "nodes": [
+    {"id":"note","type":"atelier","position":{"x":40,"y":40},"width":760,"height":360,"data":{"ficheId":"comment","parametres":{},"nom":"UN TANGO À DEUX SONS, COMPOSÉ\n\nDeux voix du tango sont jouées par deux sons faits ici : la nappe, que le style tait et que sa présence pose, par le « Générateur de fréquence » branché sur « Son 1 » ; la mélodie par la « Barre modale » branchée sur « Son 2 ». Les autres voix gardent l'instrument de leur style. Le morceau est en sol.\n\nAu premier lancer, « Composer à la SoundHelix » pose le graphe à sa droite. Chaque son y devient une banque, jouée par un sampler sur la partie de sa voix ; le reste passe par le point d'écoute, et un mélangeur réunit tout avant la sortie audio. Les câbles des deux sons sont recopiés vers leurs banques. Au lancer suivant, le graphe posé joue le tango, toutes les voix au même ton et au même pas.","nomEn":"A TANGO ON TWO SOUNDS, COMPOSED\n\nTwo voices of the tango are played by two sounds made here: the pad, which the style leaves out and its presence places, by the « Frequency Generator » connected to « Sound 1 »; the melody by the « Modal Bar » connected to « Sound 2 ». The other voices keep their style's instrument. The piece is in G.\n\nOn the first run, « Compose in the SoundHelix Way » places the graph to its right. Each sound becomes a bank there, played by a sampler on its voice's part; the rest goes through the listening point, and a mixer joins everything before the audio output. The cables of both sounds are copied to their banks. On the next run, the placed graph plays the tango, every voice in the same key and the same timing."}},
+    {"id":"son1","type":"atelier","position":{"x":40,"y":440},"data":{"ficheId":"generateur-frequence","parametres":{"Fréquence":220,"Forme":"Triangle","Durée":2,"Volume":70}}},
+    {"id":"son2","type":"atelier","position":{"x":40,"y":680},"data":{"ficheId":"barre-modale","parametres":{"Durée":1.5,"Volume":80}}},
+    {"id":"compositeur","type":"atelier","position":{"x":360,"y":440},"data":{"ficheId":"composer-soundhelix","parametres":{"Graine":7,"Tonalité":"7","Présence de la nappe":"presente","Instrument de la nappe":"son1","Instrument de la mélodie":"son2"}}},
+    {"id":"lecture","type":"atelier","position":{"x":360,"y":760},"data":{"ficheId":"sortie-texte","parametres":{}}}
+  ],
+  "edges": [
+    {"id":"e-son1-compositeur","source":"son1","target":"compositeur","sourceHandle":"out:0","targetHandle":"in:1","type":"arete-personnalisee"},
+    {"id":"e-son2-compositeur","source":"son2","target":"compositeur","sourceHandle":"out:0","targetHandle":"in:2","type":"arete-personnalisee"},
+    {"id":"e-compositeur-lecture","source":"compositeur","target":"lecture","sourceHandle":"out:0","targetHandle":"in:0","type":"arete-personnalisee"}
+  ],
+  "metas": [],
+  "viewport": { "x": 0, "y": 0, "zoom": 0.6 }
+}

@@ -1,53 +1,57 @@
-// audio/compositeur-graphe.test.ts — Une phrase bâtit un graphe SoundHelix valide, câblé comme les deux
-// exemples, réglé comme la grille le dit, borné quand il le faut, et toujours le même.
+// audio/compositeur-graphe.test.ts — Le constructeur bâtit un graphe SoundHelix valide, câblé par sorte de
+// rôle, réglé comme la lecture le dit, borné quand il le faut, et toujours le même.
+//
+// LOT L2 DU 2026-11-29 : la grille de texte est retirée, et ses phrases avec elle. Les cas du constructeur
+// seul passent par des lectures écrites ici, une affectation par ligne ; ceux d'un style, par la
+// composition de `compositeur-dimensions.ts`.
 
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { ParametreDef } from "../core/types";
 import { valeurCanoniqueChoix } from "../i18n";
 import { toutesLesFiches } from "../plugins/catalogue-pret";
 import { validerGrapheEcrit } from "../plugins/assemblage";
-import { lireGrille } from "./compositeur-grille";
-import { grilleParDefaut } from "./compositeur-grille-defaut";
-import { lirePhrase } from "./compositeur-lecture";
-import { type Catalogue, type GrapheBati, batirGraphe, transpositionDeTonalite } from "./compositeur-graphe";
+import {
+  type Catalogue, type GrapheBati, type Lecture, batirGraphe, transpositionDeTonalite, transpositionDepuis,
+} from "./compositeur-graphe";
+import { type ReglagesComposition, type ReglagesVoix, composer, reglagesDuStyle, retoucher } from "./compositeur-dimensions";
 import { versProjet } from "./compositeur-ecriture";
+import { ROLES, type Role } from "./compositeur-styles";
 
 const fiches = new Map((toutesLesFiches as { id: string; parametres: ParametreDef[] }[]).map((f) => [f.id, f]));
-const CATALOGUE: Catalogue = {
-  parametres: (id) => fiches.get(id)?.parametres,
-  canoniserChoix: (p, v) => valeurCanoniqueChoix(p, v),
-};
-const GRILLE = lireGrille(grilleParDefaut("fr"));
-const batir = (phrase: string, grille = GRILLE) => batirGraphe(lirePhrase(phrase, grille), CATALOGUE, phrase);
-const reglage = (g: GrapheBati, cle: string, nom: string) => g.noeuds.find((n) => n.cle === cle)?.parametres[nom];
+const CATALOGUE: Catalogue = { parametres: (id) => fiches.get(id)?.parametres, canoniserChoix: (p, v) => valeurCanoniqueChoix(p, v) };
 
-/** La topologie d'un graphe : ses fiches, et ses câbles de fiche à fiche, port pour port. */
-function topologie(g: { nodes: { id: string; data: { ficheId: string } }[]; edges: { source: string; target: string; sourceHandle: string; targetHandle: string }[] },
-  melangeSansRang = false) {
-  const fiche = new Map(g.nodes.map((n) => [n.id, n.data.ficheId]));
-  const cables = g.edges.map((e) => {
-    const vers = fiche.get(e.target)!;
-    const entree = melangeSansRang && vers === "melangeur-midi" ? "in:*" : e.targetHandle;
-    return `${fiche.get(e.source)}:${e.sourceHandle} → ${vers}:${entree}`;
-  });
-  return { fiches: g.nodes.map((n) => n.data.ficheId).filter((f) => f !== "comment").sort(), cables: cables.sort() };
+/** Le graphe d'un style, retouché. */
+function batirStyle(style: string, globaux: Partial<ReglagesComposition> = {}, voix: Partial<Record<Role, Partial<ReglagesVoix>>> = {}) {
+  const c = composer(retoucher(reglagesDuStyle(style, 7), globaux, voix));
+  return batirGraphe(c.lecture, CATALOGUE, c.titre.fr, [], { graineDe: c.graineDe });
 }
-const exemple = (nom: string) => JSON.parse(readFileSync(new URL(`../../exemples/${nom}`, import.meta.url), "utf8"));
 
-describe("vingt phrases", () => {
-  const phrases = [
-    "", "une valse", "une valse lente et sombre en sol mineur, la mélodie au violon entre tard",
-    "une marche vive en ré mineur", "une ballade lumineuse au piano", "une berceuse très lente, la nappe de cordes",
-    "un menuet en la mineur", "un hymne en do majeur, l'accompagnement à l'orgue", "une chanson swing en mi mineur",
-    "un rock rapide, la batterie forte, la basse électrique", "seulement la basse et la mélodie", "tutti, fin en fondu",
-    "une valse avec les claves", "un morceau avec les claves", "sans batterie, sans contrechant", "court, 90 bpm, dépouillé",
-    "a slow waltz in d minor, the melody on the flute comes in late", "dense, entrée progressive, sans roulement",
-    "une valse viennoise, la harpe", "long, en fa majeur, joyeux, la mélodie à la trompette", "graine 7, shuffle, 6 temps",
+/** Une lecture écrite à la main : `cible.Réglage=valeur` par ligne, ou `réglage=valeur` pour un global. */
+function lecture(lignes: readonly string[], rolesNommes: string[] = []): Lecture {
+  return {
+    rolesNommes,
+    affectations: lignes.map((l) => {
+      const k = l.indexOf("=");
+      const gauche = l.slice(0, k), valeur = l.slice(k + 1), p = gauche.lastIndexOf(".");
+      return p < 0 ? { cible: null, reglage: gauche, valeur } : { cible: gauche.slice(0, p), reglage: gauche.slice(p + 1), valeur };
+    }),
+  };
+}
+const DEUX_VOIX = ["ensemble=melodie,basse", "melodie.genre=melodie", "basse.genre=accord"];
+const reglage = (g: GrapheBati, cle: string, nom: string) => g.noeuds.find((n) => n.cle === cle)?.parametres[nom];
+const cables = (g: GrapheBati) => g.aretes.map((a) => `${a.de}:${a.sortie} → ${a.vers}:${a.entree}`);
+const TOUTES = Object.fromEntries(ROLES.map((r) => [r, { presence: "presente" }])) as Record<Role, Partial<ReglagesVoix>>;
+
+describe("un style bâtit un graphe valide", () => {
+  const cas: [string, string, Partial<ReglagesComposition>, Partial<Record<Role, Partial<ReglagesVoix>>>][] = [
+    ["le tango", "tango", {}, {}], ["la techno", "techno", {}, {}], ["la techno, ses huit voix", "techno", {}, TOUTES],
+    ["le tango en dorien sur sol", "tango", { mode: "dorien", tonalite: 7 }, {}],
+    ["la techno sombre, courte, aux variations fortes", "techno", { couleur: "sombre", longueur: "courte", variations: "forte" }, {}],
+    ["le tango sans accords, la mélodie au violon une octave plus haut", "tango", { harmonie: "tendue" }, { accomp: { presence: "absente" }, melodie: { instrument: 40, octave: 1 } }],
   ];
-  for (const phrase of phrases) {
-    it(`« ${phrase} » bâtit un graphe valide, sans écart`, () => {
-      const g = batir(phrase);
+  for (const [nom, style, globaux, voix] of cas) {
+    it(`${nom} : aucune fiche inconnue, aucun câble faux, aucun écart`, () => {
+      const g = batirStyle(style, globaux, voix);
       const rapport = validerGrapheEcrit(versProjet(g) as never);
       expect(rapport.fichesInconnues).toEqual([]);
       expect(rapport.problemes).toEqual([]);
@@ -56,107 +60,94 @@ describe("vingt phrases", () => {
   }
 });
 
-describe("la topologie des deux exemples", () => {
-  it("la grille par défaut, sans phrase, câble « Un morceau à la SoundHelix »", () => {
-    expect(topologie(versProjet(batir("")))).toEqual(topologie(exemple("un-morceau-a-la-soundhelix.json")));
+describe("chaque sorte de rôle se câble port pour port", () => {
+  it("l'harmonie et la matrice nourrissent chaque voix ; chaque chaîne finit au mélangeur, puis au groove et au point d'écoute", () => {
+    const g = batirStyle("techno", {}, TOUTES);
+    for (const role of ["melodie", "contre", "accomp", "arpege", "nappe", "basse", "batterie", "percussions"]) {
+      expect(cables(g)).toContain(`harmonie:0 → ${role}:0`);
+      expect(cables(g)).toContain(`matrice:0 → ${role}:1`);
+    }
+    for (const c of ["harmonie:0 → matrice:0", "contre.hasard:0 → contre:2", "batterie:0 → batterie.roulement:0",
+      "batterie.crescendo:0 → batterie.roulement:3", "batterie.roulement:0 → batterie.cymbale:0", "melange:0 → groove:0", "groove:0 → ecoute:0"]) {
+      expect(cables(g)).toContain(c);
+    }
+    expect(cables(g).filter((c) => c.includes("→ melange:"))).toHaveLength(8);
   });
-  it("« une valse avec les claves » câble « Une valse à la SoundHelix », au rang des voix au mélangeur près", () => {
-    expect(topologie(versProjet(batir("une valse avec les claves")), true))
-      .toEqual(topologie(exemple("une-valse-a-la-soundhelix.json"), true));
+  it("une voix par fragments prend son motif des fragments, sur son entrée 2", () => {
+    const g = batirStyle("tango");
+    expect(g.voix.find((v) => v.role === "basse")?.sorte).toBe("accord-fragments");
+    expect(cables(g)).toContain("basse.fragments:0 → basse:2");
+    expect(reglage(g, "basse.fragments", "Tics")).toBe(16);
+  });
+  it("« present=non » retire un nœud de la batterie, et la chaîne se referme sans lui", () => {
+    const c = composer(reglagesDuStyle("techno", 7));
+    c.lecture.affectations.push({ cible: "batterie.roulement", reglage: "present", valeur: "non" });
+    const g = batirGraphe(c.lecture, CATALOGUE, "", [], { graineDe: c.graineDe });
+    expect(g.noeuds.some((n) => n.cle === "batterie.roulement" || n.cle === "batterie.crescendo")).toBe(false);
+    expect(g.aretes).toContainEqual({ de: "batterie", sortie: 0, vers: "batterie.cymbale", entree: 0 });
   });
 });
 
 describe("les réglages écrits et déduits", () => {
-  const g = batir("une valse avec les claves");
-  it("la valse pose ses trois temps, son tempo, son groove et ses motifs", () => {
-    expect(reglage(g, "harmonie", "Temps par mesure")).toBe(3);
-    expect(reglage(g, "harmonie", "Tempo")).toBe(150);
-    expect(reglage(g, "groove", "Groove")).toBe("90,90,110,110,100,100");
-    expect(reglage(g, "groove", "Tics par temps")).toBe("2");
-    expect(String(reglage(g, "batterie", "Lignes")).split("\n")[0]).toBe("36  batterie  0/4,-/8");
-  });
-  it("déduit une mesure pour les motifs, la cymbale au dernier tic, le tempo et les répétitions des claves", () => {
-    expect(reglage(g, "batterie.fragments", "Tics")).toBe(12);
-    expect(reglage(g, "batterie.crescendo", "Tics")).toBe(12);
-    expect(reglage(g, "contre.hasard", "Tics")).toBe(12);
-    expect(reglage(g, "batterie.cymbale", "Motif")).toBe("-/11,0/1:900");
-    expect(reglage(g, "batterie.roulement", "Avant")).toBe("-batterie");
-    expect(reglage(g, "claves.euclide", "Tempo")).toBe(150);
-    expect(reglage(g, "claves.euclide", "Répétitions")).toBe(32);
-    expect(reglage(g, "claves.euclide", "Durée d'un pas")).toBe("croche");
-  });
-  it("écrit la ligne de chaque voix dans la matrice, et sa « Voix » dans son nœud", () => {
-    const lignes = String(reglage(batir("la mélodie entre tard"), "matrice", "Voix")).split("\n");
-    expect(lignes).toContain("melodie   part=20-50 entree=6- sortie=3- segments=1-3 longueur=2-");
+  it("écrit la ligne de chaque voix dans la matrice, et sa « Voix » dans le nœud qui en a une", () => {
+    const g = batirStyle("techno", {}, TOUTES);
+    const lignes = String(reglage(g, "matrice", "Voix")).split("\n");
     expect(lignes).toContain("contre    part=10-40 entree=5- longueur=2- muette");
     expect(reglage(g, "melodie", "Voix")).toBe("melodie");
-    expect(reglage(g, "claves", "Voix")).toBe("claves");
+    // UNE BATTERIE LIT LE NOM DE CHACUNE DE SES LIGNES, et n'a pas de « Voix ».
+    expect([reglage(g, "batterie", "Voix"), reglage(g, "percussions", "Voix")]).toEqual([undefined, undefined]);
   });
-  it("numérote les graines depuis la graine de base", () => {
-    expect(reglage(batir(""), "harmonie", "Graine")).toBe(1);
-    expect(reglage(batir(""), "matrice", "Graine")).toBe(2);
-    expect(reglage(batir("graine 7"), "harmonie", "Graine")).toBe(7);
+  it("déduit une mesure pour les motifs tirés, et la cymbale au dernier tic", () => {
+    const g = batirStyle("techno", {}, TOUTES);
+    expect([reglage(g, "contre.hasard", "Tics"), reglage(g, "batterie.crescendo", "Tics")]).toEqual([16, 16]);
+    expect(reglage(g, "batterie.cymbale", "Motif")).toBe("-/15,0/1:900");
+  });
+  it("sans graine par nœud, numérote les graines depuis la graine de base de la lecture", () => {
+    expect([reglage(batirGraphe(lecture(DEUX_VOIX), CATALOGUE), "harmonie", "Graine"), reglage(batirGraphe(lecture(DEUX_VOIX), CATALOGUE), "matrice", "Graine")])
+      .toEqual([1, 2]);
+    expect(reglage(batirGraphe(lecture([...DEUX_VOIX, "graine=7"]), CATALOGUE), "harmonie", "Graine")).toBe(7);
   });
 });
 
 describe("la tonalité", () => {
-  it("se transpose depuis la mineur, ou do majeur, entre −6 et +5", () => {
-    expect(transpositionDeTonalite(9, false)).toBe(0);
-    expect(transpositionDeTonalite(2, false)).toBe(5);
-    expect(transpositionDeTonalite(7, false)).toBe(-2);
-    expect(transpositionDeTonalite(4, false)).toBe(-5);
-    expect(transpositionDeTonalite(0, true)).toBe(0);
-    expect(transpositionDeTonalite(2, true)).toBe(2);
-    expect(transpositionDeTonalite(5, true)).toBe(5);
+  it("se transpose depuis le centre du mode, entre −6 et +5", () => {
+    expect([9, 2, 7, 4].map((t) => transpositionDeTonalite(t, false))).toEqual([0, 5, -2, -5]);
+    expect([0, 2, 5].map((t) => transpositionDeTonalite(t, true))).toEqual([0, 2, 5]);
+    // DORIEN, centré sur ré : sur sol, cinq demi-tons ; sur do, −2.
+    expect([transpositionDepuis(2, 7), transpositionDepuis(2, 0)]).toEqual([5, -2]);
   });
   it("va au mélangeur, sur chaque voix hors du canal 10", () => {
-    const g = batir("en ré mineur");
+    const g = batirStyle("techno", { tonalite: 2 }, TOUTES);
     expect(g.transposition).toBe(5);
-    const melange = g.noeuds.find((n) => n.cle === "melange")!.parametres;
-    expect([1, 2, 3, 4, 5, 6].map((k) => melange[`Transposition ${k}`])).toEqual([5, 5, 5, 5, 5, 5]);
-    expect(melange["Transposition 7"]).toBeUndefined();
-    expect(batir("en sol mineur").transposition).toBe(-2);
-    expect(batir("en do majeur").transposition).toBe(0);
+    g.voix.forEach((v, k) => {
+      const attendue = v.role === "batterie" || v.role === "percussions" ? undefined : 5;
+      expect(reglage(g, "melange", `Transposition ${k + 1}`), v.role).toBe(attendue);
+    });
   });
 });
 
-describe("les voix présentes et les bornes", () => {
-  // LES COMPTES SE BORNENT AUX VOIX QUI ONT LE DROIT DE JOUER (lot L0, `compositeur-matrice.ts`). Ce cas
-  // attendait « 1,2,2,2 » et « 2,2 » jusqu'au 2026-11-29 : deux voix aux sections 2 à 4 quand la mélodie
-  // n'entre qu'à la cinquième, deux aux deux dernières quand elle se tait avant. Aucune matrice ne les
-  // tenait, et rien ne le voyait, ce cas ne jouant pas la matrice.
-  it("« seulement » ne garde que les rôles nommés, et borne la matrice aux voix qui peuvent jouer", () => {
-    const g = batir("seulement la basse et la mélodie");
-    expect(g.voix.map((v) => v.role)).toEqual(["basse", "melodie"]);
-    expect(reglage(g, "matrice", "Voix actives max")).toBe(2);
-    expect(reglage(g, "matrice", "Entrée")).toBe("1,1,1,1");
-    expect(reglage(g, "matrice", "Sortie")).toBe("1,1");
-  });
-  it("« sans » retire une voix ; « sans roulement » relie la batterie à la cymbale", () => {
-    expect(batir("une valse sans batterie").noeuds.some((n) => n.role === "batterie")).toBe(false);
-    const g = batir("sans roulement");
-    expect(g.noeuds.some((n) => n.cle === "batterie.roulement" || n.cle === "batterie.crescendo")).toBe(false);
-    expect(g.aretes).toContainEqual({ de: "batterie", sortie: 0, vers: "batterie.cymbale", entree: 0 });
-  });
+describe("les bornes et les écarts", () => {
   it("borne un nombre à la plage de son réglage, et le dit", () => {
-    const g = batir("à 400 bpm");
+    const g = batirGraphe(lecture([...DEUX_VOIX, "harmonie.Tempo=400"]), CATALOGUE);
     expect(reglage(g, "harmonie", "Tempo")).toBe(240);
     expect(g.ecarts.map((e) => e.fr)).toEqual(["harmonie.Tempo : 400 borné à 240"]);
   });
   it("dit un réglage inconnu et un choix inconnu", () => {
-    const grille = lireGrille(`${grilleParDefaut("fr")}\n[essai]\nzut => harmonie.Tempi=3 ; groove.Tics par temps=5`);
-    expect(batir("zut", grille).ecarts.map((e) => e.fr))
+    expect(batirGraphe(lecture([...DEUX_VOIX, "harmonie.Tempi=3", "groove.Tics par temps=5"]), CATALOGUE).ecarts.map((e) => e.fr))
       .toEqual(["harmonie : réglage inconnu « Tempi »", "groove.Tics par temps : « 5 » n'est pas un choix de « Tics par temps »"]);
   });
   it("écarte la neuvième voix : le mélangeur n'en prend que huit", () => {
-    const grille = lireGrille(`${grilleParDefaut("fr")}\n[essai]\nneuf => ensemble=nappe,basse,arpege,accomp,contre,melodie,batterie,claves,solo\n[voix]\nle solo => voix=solo\n[toujours]\n=> solo.genre=melodie`);
-    const g = batir("neuf", grille);
+    const neuf = Array.from({ length: 9 }, (_, k) => `v${k + 1}`);
+    const g = batirGraphe(lecture([`ensemble=${neuf.join(",")}`, ...neuf.map((v) => `${v}.genre=melodie`)]), CATALOGUE);
     expect(g.voix).toHaveLength(8);
-    expect(g.ecarts.map((e) => e.fr)).toEqual(["« solo » écarté : le mélangeur n'a que 8 entrées"]);
+    expect(g.ecarts.map((e) => e.fr)).toEqual(["« v9 » écarté : le mélangeur n'a que 8 entrées"]);
+  });
+  it("« seulement » ne garde que les rôles nommés", () => {
+    const g = batirGraphe(lecture([...DEUX_VOIX, "ensemble=melodie,basse,nappe", "nappe.genre=nappe", "seulement=oui"], ["basse"]), CATALOGUE);
+    expect(g.voix.map((v) => v.role)).toEqual(["basse"]);
   });
 });
 
-it("bâtit le même graphe pour la même phrase", () => {
-  const phrase = "une valse lente et sombre en sol mineur, la mélodie au violon entre tard";
-  expect(batir(phrase)).toEqual(batir(phrase));
+it("bâtit le même graphe pour les mêmes réglages", () => {
+  expect(batirStyle("tango", { mode: "dorien" })).toEqual(batirStyle("tango", { mode: "dorien" }));
 });

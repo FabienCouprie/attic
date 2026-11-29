@@ -345,6 +345,8 @@ export function Inspector({ noeud, def, onChangerParametre, onChargerFichier, on
         // paragraphe de documentation déjà là, dont la condition s'élargit à `inerte`. Il a son style
         // et sa place, et `atelier.css` est en dette — elle ne grossit plus. Un commentaire JSX, lui,
         // compte comme du code pour le compteur de lignes : c'est pourquoi cette note est ici.
+        // UNE LISTE SE GRISE COMME UNE GLISSIÈRE depuis le 2026-11-29 : les trois réglages d'une voix
+        // absente de « Composer à la SoundHelix », que la décision 3 du chantier des styles veut grisés.
         const inerte = p.inerte?.(noeud.data as Record<string, unknown>) ? ((lang === "en" && p.inerteRaisonEn ? p.inerteRaisonEn : p.inerteRaison) ?? "") : "";
         const annonce = () => t("inspecteur.modulation.annonce").replace("{__VAR_0__}", portModule ? nomP(portModule) : t("inspecteur.modulation.port"));
         const docP = groupeBornes
@@ -389,7 +391,7 @@ export function Inspector({ noeud, def, onChangerParametre, onChargerFichier, on
                 : candidat;
               const optionValue = (i: number) => p.optionIds?.[i] ?? (p.options ?? [])[i];
               return (
-                <select value={valeur} onChange={(e) => onChangerParametre(p.nom, e.target.value)}>
+                <select value={valeur} onChange={(e) => onChangerParametre(p.nom, e.target.value)} style={inerte ? { opacity: 0.4, pointerEvents: "none" } : undefined}>
                   {p.options.map((o, i) => {
                     const id = optionValue(i);
                     const label = lang === "en" && p.optionsEn?.[i] ? p.optionsEn[i] : o;

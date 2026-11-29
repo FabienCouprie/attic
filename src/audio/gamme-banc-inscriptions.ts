@@ -31,6 +31,7 @@ export const TENUS_AILLEURS: Record<string, string> = {
   "glissando-de-gamme·Gamme de départ": "gammes-tenues-son.test.ts, par les pics du spectre de la tenue initiale",
   "glissando-de-gamme·Gamme d'arrivée": "gammes-tenues-son.test.ts, par les pics du spectre de la tenue finale",
   "verifier-choral·Gamme": "audio/choral-verifier.test.ts, qui plante sous les douze toniques et les cinq modes une sensible doublée là où le mode en a une, et en phrygien la seconde augmentée de la tonique ; le nœud rend un rapport, que le banc ne lit pas",
+  "composer-soundhelix·Mode": "audio/compositeur-modes.test.ts, qui joue le graphe posé sous chacun des huit modes, en mi bémol et en mi, et lit chaque note des voix à hauteur avec la transposition du mélangeur ; le nœud rend une Lecture, et le graphe qui joue ne se pose qu'après",
   "apprendre-corpus·Gamme": "plugins/apprendre-corpus.test.ts, qui écarte en les nommant les pièces des autres modes, et ramène celles d'un mode ancien sur sa finale aux touches blanches ; le nœud rend un modèle et un rapport, sans aucune note que le banc puisse lire",
 };
 

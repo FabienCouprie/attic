@@ -169,6 +169,7 @@ export const DOMAINES: Domaine[] = [
     seuil: 2,
     sentinelles: [
       { valeur: "roue", raison: "« Selon la roue » : la gamme vient du cercle dessiné, et non de la liste" },
+      { valeur: "style", raison: "« Du style » : le mode est celui que le style du compositeur écrit, et non un de la liste" },
     ],
     canonique: (id) => (gammeMondeDe(id) ? id : gammeDuNom(id)?.id),
     // LES SEPT ORTHOGRAPHES D'AVANT LA TABLE SONT PAYÉES, et la liste est vide pour cette raison.
@@ -194,8 +195,11 @@ export const DOMAINES: Domaine[] = [
     // disparaîtra avec elle.
     // DE TREIZE À DOUZE LE 2026-11-24 : l'apprentissage des chorals rejoint les cinq modes (lot M3), et
     // la paire « majeur, mineur » n'a plus aucun réglage.
-    formesAssumees: 12,
-    pourquoi: "quatre formes portent les MÊMES vingt-cinq gammes dans quatre ordres, que `completer` fige parce qu'un projet se résout par la position ; les autres sont des sous-ensembles bornés, dix-sept gammes pour les chiffres romains, cinq modes pour le juge, l'harmoniseur et l'apprentissage des chorals, dix gammes du monde, et les trente-cinq réunies",
+    // DE DOUZE À TREIZE LE 2026-11-29, ET LA MONTÉE EST LÉGITIME : le « Mode » de « Composer à la
+    // SoundHelix », un sous-ensemble borné par son algorithme et précédé de « Du style », ses libellés
+    // pris dans la table (décision 6 de Fabien, chantier des styles).
+    formesAssumees: 13,
+    pourquoi: "quatre formes portent les MÊMES vingt-cinq gammes dans quatre ordres, que `completer` fige parce qu'un projet se résout par la position ; les autres sont des sous-ensembles bornés, dix-sept gammes pour les chiffres romains, cinq modes pour le juge, l'harmoniseur et l'apprentissage des chorals, huit modes pour le compositeur SoundHelix, dix gammes du monde, et les trente-cinq réunies",
     remede: "offrir la liste de `audio/gammes.ts`, par `completer` pour garder l'ordre d'un composant ancien",
     // LES COUPES GARDÉES, décision de Fabien du 2026-11-14 sur le relevé du lot 2. Huit réglages qui
     // n'offraient que quatre à sept gammes ont été élargis aux vingt-cinq tempérées le même jour.
@@ -222,7 +226,8 @@ export const DOMAINES: Domaine[] = [
       { ou: "gammes-monde·Gamme", raison: "le nœud des gammes en cents, qui pose chaque degré à sa hauteur exacte ; les gammes tempérées ont leurs propres nœuds" },
       { ou: "verifier-choral·Gamme", raison: "un choral se juge dans les cinq modes où Bach a écrit les siens, majeur, mineur, dorien, phrygien et mixolydien ; le lydien et le locrien n'y paraissent pas, et les autres gammes n'ont ni la sensible ni la cadence que les règles du choral décrivent" },
       { ou: "harmoniser-choral·Gamme", raison: "un choral s'harmonise dans les cinq modes où Bach a écrit les siens, majeur, mineur, dorien, phrygien et mixolydien ; le lydien et le locrien n'y paraissent pas, et les autres gammes n'ont ni les fréquences de degrés ni la cadence sur lesquelles les accords se choisissent" },
-      { ou: "apprendre-corpus·Gamme", raison: "un modèle s'apprend dans les cinq modes où Bach a écrit ses chorals, ceux que le juge et l'harmoniseur offrent, majeur, mineur, dorien, phrygien et mixolydien ; le lydien et le locrien n'y paraissent pas, et aucune pièce d'une autre gamme n'a de tonalité lue" },
+      { ou: "composer-soundhelix·Mode", raison: "la mélodie du compositeur marche sur la seule gamme des notes blanches, et un mode y est cette gamme centrée sur une autre note : les sept modes d'église s'y jouent, le mineur harmonique n'y change que les accords, et aucune autre gamme n'y a de hauteur" },
+      { ou: "apprendre-corpus·Gamme", raison:"un modèle s'apprend dans les cinq modes où Bach a écrit ses chorals, ceux que le juge et l'harmoniseur offrent, majeur, mineur, dorien, phrygien et mixolydien ; le lydien et le locrien n'y paraissent pas, et aucune pièce d'une autre gamme n'a de tonalité lue" },
     ],
   },
   {
@@ -267,9 +272,7 @@ export const DOMAINES: Domaine[] = [
     // douze premiers nombres d'une liste qui n'en est pas une.
     membre: (x) => demiTonDeCle(x) !== undefined || (/^\d+$/.test(x) && Number(x) >= 0 && Number(x) <= 11),
     seuil: 12,
-    sentinelles: [
-      { valeur: "douze", raison: "la treizième entrée du paradoxe du triton, qui n'est pas une classe" },
-    ],
+    sentinelles: [{ valeur: "douze", raison: "la treizième entrée du paradoxe du triton, qui n'est pas une classe" }, { valeur: "style", raison: "« Du style » : la tonalité est celle que le style du compositeur écrit, le centre de son mode" }],
     // DOMAINE UNIFIÉ. Les trente-deux réglages sont branchés sur `audio/cles.ts`, et les deux
     // formes qui restent sont les deux qui doivent rester : vingt-trois offrent les clés PAR LEUR
     // NOM, neuf PAR LEUR DEMI-TON. Un composant qui nomme une tonalité veut un nom ; un composant
@@ -280,8 +283,11 @@ export const DOMAINES: Domaine[] = [
     //
     // PUIS DE DEUX À TROIS, SANS QUE RIEN N'EMPIRE : la troisième forme est celle du paradoxe du
     // triton, dont la treizième entrée « douze » faisait disparaître les douze classes du relevé.
-    formesAssumees: 3,
-    pourquoi: "deux variantes du même réglage partagé, le nom de note pour qui nomme et le demi-ton pour qui compte, et la table des classes de hauteur du paradoxe du triton, qui écrit ses cinq touches noires en dièse parce qu'une classe n'appartient à aucune tonalité",
+    //
+    // PUIS DE TROIS À QUATRE LE 2026-11-29, SANS QUE RIEN N'EMPIRE : la « Tonalité » du compositeur
+    // SoundHelix offre les douze de `CLES`, par leur demi-ton, précédées de « Du style ».
+    formesAssumees: 4,
+    pourquoi: "deux variantes du même réglage partagé, le nom de note pour qui nomme et le demi-ton pour qui compte ; les mêmes demi-tons précédés de « Du style » chez le compositeur SoundHelix ; et la table des classes de hauteur du paradoxe du triton, qui écrit ses cinq touches noires en dièse parce qu'une classe n'appartient à aucune tonalité",
     remede: "étaler `PARAMETRE_CLE` ou `PARAMETRE_TONIQUE` de `audio/cles.ts`, au lieu de recopier douze noms",
   },
   {
@@ -324,9 +330,7 @@ export const DOMAINES: Domaine[] = [
     membre: (x) => /^\d+\/\d+$/.test(x),
     distinctif: (x) => /^\d+\/\d+$/.test(x) && Number(x.split("/")[0]) > 1,
     seuil: 2,
-    sentinelles: [
-      { valeur: "fichier", raison: "« Du fichier » : la métrique est celle écrite dans le MIDI reçu" },
-    ],
+    sentinelles: [{ valeur: "fichier", raison: "« Du fichier » : la métrique est celle écrite dans le MIDI reçu" }, { valeur: "style", raison: "« Du style » : la mesure est celle que le style du compositeur écrit" }],
     // CE NOMBRE EST PASSÉ DE QUATRE À DEUX : le remède ci-dessous a été appliqué, et c'est
     // `audio/signatures.ts` qui porte la liste. Les deux formes qui restent sont cette liste, que
     // cinq composants offrent entière, et le sous-ensemble que la gravure MusicXML en FILTRE, sa
@@ -339,9 +343,13 @@ export const DOMAINES: Domaine[] = [
     // la gravure MusicXML n'offrait que dix-sept signatures sur trente, parce que SA LONGUEUR DE
     // MESURE S'ARRONDISSAIT. Sa grille descend désormais à l'unité du dénominateur, donc elle offre
     // la table entière et son sous-ensemble disparaît.
-    formesAssumees: 2,
-    pourquoi: "la liste entière de `audio/signatures.ts`, et le sous-ensemble que la gravure MusicXML en FILTRE, sa grille se comptant en noires ; un sous-ensemble dérivé de la table n'est pas une table de plus",
+    //
+    // PUIS DE DEUX À TROIS LE 2026-11-29 : la « Mesure » du compositeur SoundHelix, les six mesures
+    // que ses motifs savent écrire, précédées de « Du style », et déclarées en coupe ci-dessous.
+    formesAssumees: 3,
+    pourquoi: "la liste entière de `audio/signatures.ts`, la même précédée de « Du fichier », et les six mesures du compositeur SoundHelix précédées de « Du style », bornées par sa grille ; un sous-ensemble dérivé de la table n'est pas une table de plus",
     remede: "déclarer une liste centrale des signatures",
+    coupes: [{ ou: "composer-soundhelix·Mesure", raison: "les motifs du compositeur se comptent en tics sur une grille de 4 ou de 6 par temps (`MESURES` de `audio/compositeur-styles.ts`) : de deux à cinq noires, ou deux et quatre noires pointées ; une mesure à la blanche ou à la double croche n'y a pas de grille" }],
   },
   {
     nom: "valeur de note",

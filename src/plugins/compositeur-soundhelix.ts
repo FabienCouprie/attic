@@ -1,29 +1,28 @@
-// plugins/compositeur-soundhelix.ts — La fiche de « Composer à la SoundHelix » : une phrase lue par une
-// grille de vocabulaire, et le graphe SoundHelix qu'elle décrit, posé sur le canevas.
+// plugins/compositeur-soundhelix.ts — La fiche de « Composer à la SoundHelix » : un style et des
+// réglages voix par voix, et le graphe SoundHelix qu'ils décrivent, posé sur le canevas.
 //
-// CHANTIER « COMPOSER À LA SOUNDHELIX », lot 4 (plan validé par Fabien le 2026-11-28). Ses décisions :
-// la grille est un texte dans un réglage du nœud, enregistré avec le graphe (a) ; la phrase se lit par
-// la grille seule, sans modèle de langue, et la même phrase donne le même morceau (b) ; elle produit un
-// graphe complet, réglages posés, que l'on retouche ensuite à la main (c).
+// LOT L2 DU PLAN DU 2026-11-29 (« Composer par styles »). Décisions de Fabien du même jour : le nœud à
+// phrase sort, et celui-ci le remplace sous le même identifiant et le même nom (1) ; huit voix à rôle
+// fixe, chacune pouvant être absente (2), quatre réglages par voix (3), onze réglages globaux (4, 5),
+// huit modes (6), une graine de défaut 0 (7). Au rang 0, une entrée « Style » en texte remplace
+// « Prompt », pour que « Son 1 » à « Son 3 » gardent leurs rangs et leurs câbles.
 //
-// LE CALCUL EST AILLEURS, et pur : `audio/compositeur-grille.ts` lit la grille, `compositeur-lecture.ts`
-// la phrase, `compositeur-graphe.ts` bâtit le graphe, `compositeur-ecriture.ts` en fait la demande au
-// moteur, `compositeur-compte-rendu.ts` la Lecture et le message. La pose est celle du canal du lot 2 :
-// une signature déjà posée par ce nœud ne se repose pas, et Ctrl+Z retire la pose d'un coup.
-//
-// PAS DE RÉGLAGE « GRAINE » : une graine à 0 serait tirée à chaque lancer, et la même phrase ne
-// donnerait plus le même morceau. La graine est un mot de la grille (« graine 7 »).
+// LE CALCUL EST AILLEURS, et pur : `audio/compositeur-dimensions.ts` traduit les réglages, le style lu
+// dans `audio/styles-soundhelix/` ; `compositeur-graphe.ts` bâtit le graphe, `compositeur-ecriture.ts`
+// en fait la demande au moteur, `compositeur-compte-rendu.ts` la Lecture et le message. Les réglages
+// et leurs listes sont dans `compositeur-reglages.ts`.
 
 import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
 import { avecDoc } from "./notices";
+import { hasardDuNoeud } from "../core";
 import { langueCourante, valeurCanoniqueChoix } from "../i18n";
-import { FauteGrille, lireGrille } from "../audio/compositeur-grille";
-import { grilleParDefaut } from "../audio/compositeur-grille-defaut";
-import { lirePhrase } from "../audio/compositeur-lecture";
+import { composer } from "../audio/compositeur-dimensions";
 import { batirGraphe } from "../audio/compositeur-graphe";
 import { versDemande } from "../audio/compositeur-ecriture";
 import { ecrireLecture, messageDeLecture } from "../audio/compositeur-compte-rendu";
+import { STYLES } from "../audio/compositeur-styles";
+import { lireReglages, parametresDuCompositeur, styleNomme } from "./compositeur-reglages";
 
 // Import DYNAMIQUE du registre, comme `prompt-graphe.ts` : `audio/adaptateur` importe `plugins/index`,
 // qui importe ce fichier ; un import statique fermerait un cycle.
@@ -32,12 +31,9 @@ async function obtenirRegistre() {
   return registre;
 }
 
-export const PHRASE_PAR_DEFAUT = "une valse lente et sombre en sol mineur, la mélodie au violon entre tard";
-export const PHRASE_PAR_DEFAUT_EN = "a slow dark waltz in g minor, the melody on the violin comes in late";
+const NOTICE = "Pose sur le canevas le graphe SoundHelix d'un morceau dans un style : l'harmonie, la matrice d'activité, une voix par rôle, le mélangeur, le groove et le point d'écoute, câblés et réglés. Le graphe posé se retouche ensuite à la main ; le nœud peut être supprimé sans qu'il cesse de jouer.\n\n« Style » choisit le style. Chaque style écrit sa mesure, sa plage de tempo, son groove, son mode, ses banques d'accords par mode et par niveau d'harmonie, et pour chaque voix sa présence, son instrument, son octave et ses motifs à quatre niveaux de rythme. L'entrée « Style », branchée sur un texte qui nomme un style, remplace le réglage ; un texte qui n'en nomme aucun est refusé, et le message dit les styles connus. Chaque réglage dont la valeur est « Du style » prend celle que le style écrit.\n\n« Mesure » refuse une mesure pour laquelle le style n'écrit pas de motifs, et le message le dit. « Tempo » se prend dans la plage du style, de Lent à Rapide. « Tonalité » transpose le morceau depuis le centre du mode. « Mode » choisit la gamme des notes blanches centrée sur do pour le majeur, la pour le mineur, ré pour le dorien, sol pour le mixolydien, mi pour le phrygien, fa pour le lydien et si pour le locrien ; le mineur harmonique donne la dominante majeure aux accords, et la mélodie y reste en mineur naturel hors des notes de l'accord. Un mode que le style n'écrit pas prend une banque commune. « Harmonie » choisit la banque du style à ce niveau : Simple, Riche ou Tendue ; un niveau absent prend le plus proche. « Couleur » abaisse le registre des accords et adoucit les vélocités à Sombre, l'élève et les renforce à Claire, sans changer les accords. « Groove » donne la durée relative des tics : Droit, Swing léger, Swing ou Shuffle. « Variations » règle le nombre de mélodies par section, les plans des motifs tirés et les changements de voix d'une section à l'autre ; Faible ne garde que le premier motif d'accords. « Longueur » donne 32, 64 ou 128 mesures. « Graine » fixe le morceau, et la graine de chaque nœud se tire d'elle, du style et du nœud : changer l'instrument, l'octave, le tempo ou la couleur ne change aucune note. 0 tire une graine à chaque exécution, et le message la donne.\n\nChaque voix a quatre réglages. Sa présence : Absente, la voix n'est pas posée ; Discrète, elle joue de 10 à 30 % des sections, plus doucement ; Présente, la part que le style écrit ; Partout, de 80 à 100 %. Son instrument : un programme General MIDI, ou Son 1 à Son 3, le son branché sur l'entrée du même nom, que la voix joue par une banque faite de lui ; pour la batterie, un kit de la banque 128 du SoundFont ; pour les percussions, la hauteur de la frappe. Son rythme : Sobre, Régulier, Syncopé ou Dense, le motif que le style écrit pour elle à ce niveau ; un niveau absent prend le plus proche. Son octave, de -2 à +2 ; celle de la batterie et des percussions est sans effet. Les réglages d'une voix absente se grisent. Quand des voix manquent, les comptes et les parts de la matrice se bornent à ce que les voix présentes peuvent tenir.\n\nLes entrées « Son 1 » à « Son 3 » reçoivent des sons. Le graphe posé reprend leur câble vers la banque de la voix. Une voix qui demande un son non branché garde l'instrument de son style, et le message le dit. Un son ne joue qu'une voix. La tonalité et le groove s'appliquent à toutes les voix avant leur répartition.\n\nLe graphe se pose à droite du nœud, plus bas s'il chevaucherait des nœuds déjà là. Un second lancer qui rend le même graphe n'ajoute rien ; un graphe nouveau se pose à côté des précédents. Ctrl+Z retire une pose entière.\n\nLa sortie « Lecture » écrit le style et la graine, chaque réglage posé sur les nœuds, les réglages déduits, les écarts entre ce qui est demandé et ce que le style permet, et le tableau des voix.\n\nLe message donne le style, la graine, le nombre de voix, les écarts, les sons non branchés, et le nombre de nœuds et de câbles demandés.";
 
-const NOTICE = "Lit une phrase par une grille de vocabulaire et pose sur le canevas le graphe SoundHelix qu'elle décrit : l'harmonie, la matrice d'activité, une voix par rôle, le mélangeur, le groove et le point d'écoute, câblés et réglés. Le graphe posé se retouche ensuite à la main ; le nœud peut être supprimé sans qu'il cesse de jouer.\n\nLa phrase vient de l'entrée « Prompt », ou du réglage du même nom quand rien n'y est branché. « Grille » donne le vocabulaire, une ligne par entrée : des mots et leurs synonymes séparés par |, puis =>, puis des affectations cible.Réglage=valeur séparées par ;. La cible est harmonie, matrice, melange, groove, ecoute, un rôle déclaré par voix=, un nœud d'un rôle (batterie.roulement), ou {voix}, le rôle nommé dans la même proposition. Le réglage porte le nom français du réglage du nœud. [section] range les entrées, [toujours] porte ce qui se pose avant toute phrase, [bloc nom] des lignes qu'une valeur @nom cite ; # ouvre un commentaire. Les cases {n} et {note} prennent un nombre et un nom de note.\n\nLa lecture ne dépend que de la phrase et de la grille : la même phrase sous la même grille rend le même graphe. La phrase se coupe aux signes de ponctuation ; la correspondance la plus longue l'emporte, et à égalité la ligne la plus haute. « et » s'efface, « avec » ouvre la proposition suivante, « sans » la coupe. Un mot plus tardif remplace le précédent sur le même réglage. Un nombre est borné à la plage de son réglage et un choix ramené à l'un des siens ; un réglage inconnu est écarté, et chaque écart se dit.\n\nLes entrées « Son 1 » à « Son 3 » reçoivent des sons. Une voix que la grille fait jouer par un son, par l'affectation {voix}.son=k, sonne avec une banque faite du son branché sur « Son k » : la note d'origine du son est détectée, et chaque touche le transpose depuis elle. Le graphe posé reprend le câble de « Son k » vers cette banque. Un son ne joue qu'une voix ; la batterie et les claves ne jouent sur aucun son. Une voix qui demande un son non branché garde son instrument, et le message le dit. La tonalité et le groove s'appliquent à toutes les voix avant leur répartition : les voix jouées par un son restent au ton et au pas des autres, et un mélangeur réunit leur rendu et celui du point d'écoute avant la sortie audio.\n\nLe graphe se pose à droite du nœud, plus bas s'il chevaucherait des nœuds déjà là. Un second lancer de la même lecture n'ajoute rien ; une lecture nouvelle se pose à côté des précédentes, sans rien remplacer. Ctrl+Z retire une pose entière.\n\nLa sortie « Lecture » écrit chaque mot lu dans la syntaxe de la grille, ses affectations résolues, si bien qu'une ligne se recopie dans « Grille ». Suivent, en commentaire, les réglages déduits, les remplacements, les rôles que {voix} a pris par repli, les mots ignorés, les écarts et le tableau des voix.\n\nLe message donne le nombre de mots lus, les mots ignorés, les remplacements, les écarts, et le nombre de nœuds et de câbles demandés. Une faute de grille arrête le nœud et donne le numéro de sa ligne ; aucun graphe n'est alors demandé.";
-
-const NOTICE_EN = "Reads a sentence through a vocabulary grid and places on the canvas the SoundHelix graph it describes: the harmony, the activity matrix, one voice per role, the mixer, the groove and the listening point, wired and set. The placed graph can then be edited by hand; the node can be deleted without the graph ceasing to play.\n\nThe sentence comes from the « Prompt » input, or from the setting of the same name when nothing is connected. « Grid » gives the vocabulary, one line per entry: words and their synonyms separated by |, then =>, then assignments target.Setting=value separated by ;. The target is harmony, matrix, mixer, groove or listening, a role declared by an assignment such as voix=melodie, a node of a role written role.node, or {voix}, the role named in the same clause. The setting carries the French name of the node's setting. [section] sorts the entries, [always] carries what is set before any sentence, [block name] lines that a value @name cites; # opens a comment. The slots {n} and {note} take a number and a note name.\n\nThe reading depends only on the sentence and the grid: the same sentence under the same grid gives the same graph. The sentence is cut at punctuation marks; the longest match wins, and on a tie the highest line. « and » is erased, « with » opens the next clause, « without » cuts it. A later word replaces the earlier one on the same setting. A number is clamped to its setting's range and a choice brought back to one of its own; an unknown setting is left out, and each deviation is stated.\n\nThe « Sound 1 » to « Sound 3 » inputs receive sounds. A voice that the grid has played by a sound, through the assignment {voix}.son=k, sounds with a bank made from the sound connected to « Sound k »: the sound's source note is detected, and each key transposes it from there. The placed graph copies the cable of « Sound k » to that bank. A sound plays only one voice; the drums and the claves play on no sound. A voice that asks for an unconnected sound keeps its instrument, and the message says so. The key and the groove apply to all voices before they are split: the voices played by a sound stay in the key and the timing of the others, and a mixer joins their rendering and that of the listening point before the audio output.\n\nThe graph is placed to the right of the node, lower down if it would overlap nodes already there. A second run of the same reading adds nothing; a new reading is placed beside the previous ones, replacing nothing. Ctrl+Z removes a whole placement.\n\nThe « Reading » output writes each word read in the grid's syntax, its assignments resolved, so that a line can be copied into « Grid ». Then come, as comments, the derived settings, the replacements, the roles {voix} took by fallback, the ignored words, the deviations and the table of voices.\n\nThe message gives the number of words read, the ignored words, the replacements, the deviations, and the number of nodes and cables requested. A grid error stops the node and gives its line number; no graph is then requested.";
+const NOTICE_EN = "Places on the canvas the SoundHelix graph of a piece in a style: the harmony, the activity matrix, one voice per role, the mixer, the groove and the listening point, wired and set. The placed graph can then be edited by hand; the node can be deleted without the graph ceasing to play.\n\n« Style » chooses the style. Each style writes its metre, its tempo range, its groove, its mode, its chord banks per mode and per harmony level, and for each voice its presence, its instrument, its octave and its patterns at four rhythm levels. The « Style » input, connected to a text that names a style, replaces the setting; a text that names none is refused, and the message lists the known styles. Each setting whose value is « Style's » takes the one the style writes.\n\n« Metre » refuses a metre the style writes no patterns for, and the message says so. « Tempo » is taken within the style's range, from Slow to Fast. « Key » transposes the piece from the centre of the mode. « Mode » chooses the white-key scale centred on C for major, A for minor, D for Dorian, G for Mixolydian, E for Phrygian, F for Lydian and B for Locrian; harmonic minor gives the chords the major dominant, and the melody stays in natural minor outside the chord notes. A mode the style does not write takes a common bank. « Harmony » chooses the style's bank at this level: Simple, Rich or Tense; a missing level takes the closest one. « Colour » lowers the register of the chords and softens the velocities at Dark, raises it and strengthens them at Bright, without changing the chords. « Groove » gives the relative length of the ticks: Straight, Light swing, Swing or Shuffle. « Variations » sets the number of melodies per section, the plans of the drawn patterns and the voice changes from one section to the next; Low keeps only the first chord pattern. « Length » gives 32, 64 or 128 bars. « Seed » fixes the piece, and each node's seed is drawn from it, from the style and from the node: changing the instrument, the octave, the tempo or the colour changes no note. 0 draws a seed at every run, and the message gives it.\n\nEach voice has four settings. Its presence: Absent, the voice is not placed; Discreet, it plays 10 to 30 % of the sections, softer; Present, the share the style writes; Everywhere, 80 to 100 %. Its instrument: a General MIDI program, or Sound 1 to Sound 3, the sound connected to the input of the same name, which the voice plays through a bank made from it; for the drums, a SoundFont bank 128 kit; for the percussion, the pitch of the hit. Its rhythm: Sparse, Steady, Syncopated or Dense, the pattern the style writes for it at this level; a missing level takes the closest one. Its octave, from -2 to +2; that of the drums and the percussion has no effect. The settings of an absent voice are greyed out. When voices are missing, the counts and shares of the matrix are bounded to what the present voices can hold.\n\nThe « Sound 1 » to « Sound 3 » inputs receive sounds. The placed graph copies their cable to the voice's bank. A voice that asks for an unconnected sound keeps its style's instrument, and the message says so. A sound plays only one voice. The key and the groove apply to all voices before they are split.\n\nThe graph is placed to the right of the node, lower down if it would overlap nodes already there. A second run that gives the same graph adds nothing; a new graph is placed beside the previous ones. Ctrl+Z removes a whole placement.\n\nThe « Reading » output writes the style and the seed, each setting set on the nodes, the derived settings, the deviations between what is asked and what the style allows, and the table of voices.\n\nThe message gives the style, the seed, the number of voices, the deviations, the unconnected sounds, and the number of nodes and cables requested.";
 
 export const fiches: FicheAudio[] = ([
   fiche({
@@ -46,50 +42,46 @@ export const fiches: FicheAudio[] = ([
     id: "composer-soundhelix", nomDicte: "composer un morceau", nomDicteEn: "compose a piece",
     nom: "Composer à la SoundHelix", nomEn: "Compose in the SoundHelix Way",
     univers: "Entrées", famille: "Génération",
-    resume: "Lit une phrase par une grille de vocabulaire et pose le graphe SoundHelix qu'elle décrit.",
-    resumeEn: "Reads a sentence through a vocabulary grid and places the SoundHelix graph it describes.",
+    resume: "Pose le graphe SoundHelix d'un morceau dans un style, réglé voix par voix.",
+    resumeEn: "Places the SoundHelix graph of a piece in a style, set voice by voice.",
     notice: NOTICE, noticeEn: NOTICE_EN,
     entrees: [
-      { nom: "Prompt", nomEn: "Prompt", type: "texte", sousType: "prompt", requis: false },
-      // LES SONS (lot 5) : leur rang est celui que `{voix}.son=k` désigne, et que la reprise recopie.
+      // LE RANG 0 RESTE UNE ENTRÉE TEXTE (décision du 2026-11-29) : « Son 1 » à 3 gardent les rangs 1 à
+      // 3, et le câble d'un graphe enregistré arrive au même rang.
+      { nom: "Style", nomEn: "Style", type: "texte", requis: false },
       { nom: "Son 1", nomEn: "Sound 1", type: "audio", requis: false },
       { nom: "Son 2", nomEn: "Sound 2", type: "audio", requis: false },
       { nom: "Son 3", nomEn: "Sound 3", type: "audio", requis: false },
     ],
     sorties: [{ nom: "Lecture", nomEn: "Reading", type: "texte" }],
-    parametres: [
-      { nom: "Prompt", nomEn: "Prompt", type: "texte", defaut: PHRASE_PAR_DEFAUT, defautEn: PHRASE_PAR_DEFAUT_EN,
-        doc: "La phrase lue quand rien n'est branché sur l'entrée « Prompt ».",
-        docEn: "The sentence read when nothing is connected to the « Prompt » input." },
-      { nom: "Grille", nomEn: "Grid", type: "texte", defaut: grilleParDefaut("fr"), defautEn: grilleParDefaut("en"),
-        doc: "Le vocabulaire, une ligne par entrée : mots | synonymes => cible.Réglage=valeur ; … Sections [nom], [toujours] et [bloc nom], commentaires après #.",
-        docEn: "The vocabulary, one line per entry: words | synonyms => target.Setting=value ; … Sections [name], [always] and [block name], comments after #." },
-    ],
+    parametres: parametresDuCompositeur(),
     async executer(ctx) {
       const langue = langueCourante() === "en" ? "en" : "fr";
-      const branchee = ctx.entree(0);
-      const phrase = typeof branchee === "string" && branchee.trim() !== ""
-        ? branchee : ctx.paramTexte("Prompt", langue === "en" ? PHRASE_PAR_DEFAUT_EN : PHRASE_PAR_DEFAUT);
-      let grille;
-      try {
-        grille = lireGrille(ctx.paramTexte("Grille", grilleParDefaut(langue)));
-      } catch (e) {
-        if (e instanceof FauteGrille) return { valeurs: [null], erreur: true, message: langue === "en" ? e.en : e.message };
-        throw e;
+      const texte = ctx.entree(0);
+      const dit = typeof texte === "string" && texte.trim() !== "";
+      const nomme = dit ? styleNomme(texte) : undefined;
+      // UN TEXTE QUI NE NOMME AUCUN STYLE EST REFUSÉ, en nommant ceux qui existent (`plugins/texte-etranger.test.ts`) :
+      // composer le style du réglage aurait annoncé une réussite sur une phrase que le nœud ne lit plus.
+      if (dit && !nomme) {
+        const noms = STYLES.map((s) => (langue === "en" ? s.nomEn : s.nom)).join(", ");
+        return { valeurs: [null], erreur: true, message: langue === "en"
+          ? `« Style » expects the name of a style: ${noms}` : `« Style » attend le nom d'un style : ${noms}` };
       }
-      const lecture = lirePhrase(phrase, grille);
+      const style = nomme ?? ctx.paramTexte("Style", STYLES[0].id);
+      const { graine } = hasardDuNoeud(ctx.paramNombre("Graine", 0));
+      const c = composer(lireReglages((nom, d) => ctx.paramTexte(nom, d), style, graine));
       const registre = await obtenirRegistre();
-      // UN SON EST BRANCHÉ QUAND SON ENTRÉE PORTE UNE VALEUR : le son lui-même ne sert qu'au graphe posé,
-      // où la reprise recopie son câble vers la banque.
+      // UN SON EST BRANCHÉ QUAND SON ENTRÉE PORTE UNE VALEUR : le son ne sert qu'au graphe posé, où la
+      // reprise recopie son câble vers la banque.
       const branches = [1, 2, 3].filter((k) => ctx.entree(k) != null);
-      const g = batirGraphe(lecture, {
+      const g = batirGraphe(c.lecture, {
         parametres: (id) => registre.trouverDef(id)?.parametres,
         canoniserChoix: (p, v) => valeurCanoniqueChoix(p, v),
-      }, phrase, branches);
+      }, c.titre[langue], branches, { graineDe: c.graineDe });
       return {
-        valeurs: [ecrireLecture(lecture, g, langue)],
+        valeurs: [ecrireLecture(c, g, langue)],
         moteur: { grapheACreer: versDemande(g) },
-        message: messageDeLecture(lecture, g, langue),
+        message: messageDeLecture(c, g, langue),
       };
     },
   }),

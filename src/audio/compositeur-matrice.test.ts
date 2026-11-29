@@ -18,22 +18,31 @@ import type { ParametreDef } from "../core/types";
 import { valeurCanoniqueChoix } from "../i18n";
 import { toutesLesFiches } from "../plugins/catalogue-pret";
 import { lancerFiche } from "./lancer-fiche";
-import { lireGrille } from "./compositeur-grille";
-import { grilleParDefaut } from "./compositeur-grille-defaut";
-import { lirePhrase } from "./compositeur-lecture";
-import { type Catalogue, batirGraphe } from "./compositeur-graphe";
+import { type Affectation, type Catalogue, batirGraphe } from "./compositeur-graphe";
+import { composer, reglagesDuStyle, retoucher } from "./compositeur-dimensions";
 import { comptesTenables } from "./compositeur-matrice";
+import { ROLES, type Role } from "./compositeur-styles";
 import { lireActivite } from "./soundhelix-activite";
 import { lireVoix } from "./soundhelix-arrangement";
 
 type Fiche = { id: string; parametres: ParametreDef[]; entrees?: unknown[] };
 const fiches = new Map((toutesLesFiches as unknown as Fiche[]).map((f) => [f.id, f]));
 const CATALOGUE: Catalogue = { parametres: (id) => fiches.get(id)?.parametres, canoniserChoix: (p, v) => valeurCanoniqueChoix(p, v) };
-const GRILLE = lireGrille(grilleParDefaut("fr"));
 
-/** Le graphe bâti pour une phrase, son harmonie jouée, puis sa matrice jouée sur cette harmonie. */
-async function matriceDe(phrase: string) {
-  const g = batirGraphe(lirePhrase(phrase, GRILLE), CATALOGUE, phrase);
+/**
+ * Un ensemble de voix, toutes « Présente » sur la techno, dont aucune voix n'écrit ses contraintes : elles
+ * sont celles des rôles communs, recopiées de l'ancienne grille par défaut (lot L2, où la grille est
+ * retirée et ses phrases avec elle). `ajouts` porte ce que les réglages ne disent pas, l'entrée tardive
+ * d'une voix par exemple ; `style` remplace la techno, ses voix à leur présence quand `voix` manque.
+ */
+interface Ensemble { nom: string; voix?: readonly Role[]; style?: string; courte?: boolean; ajouts?: Affectation[] }
+
+/** Le graphe bâti pour un ensemble, son harmonie jouée, puis sa matrice jouée sur cette harmonie. */
+async function matriceDe(e: Ensemble, graine: number) {
+  const presences = e.voix ? Object.fromEntries(ROLES.map((r) => [r, { presence: e.voix!.includes(r) ? "presente" : "absente" }])) : {};
+  const c = composer(retoucher(reglagesDuStyle(e.style ?? "techno", graine), e.courte ? { longueur: "courte" } : {}, presences));
+  c.lecture.affectations.push(...(e.ajouts ?? []));
+  const g = batirGraphe(c.lecture, CATALOGUE, "", [], { graineDe: c.graineDe });
   const reglages = (cle: string) => g.noeuds.find((n) => n.cle === cle)!.parametres;
   const h = await lancerFiche(fiches.get("harmonie-motifs") as never, reglages("harmonie"), { entrees: [] });
   expect(h.erreurRendue, h.message).toBe(false);
@@ -41,17 +50,24 @@ async function matriceDe(phrase: string) {
   return { g, m, contraintes: lireVoix(String(reglages("matrice")["Voix"])) };
 }
 
+/** Les sept voix de l'ancienne grille par défaut : toutes, sauf les percussions. */
+const SEPT = ROLES.filter((r) => r !== "percussions");
+const QUATRE: Role[] = ["melodie", "contre", "accomp", "basse"];
+const tardive = (cible: string, reglage: string, valeur: string): Affectation[] => [{ cible, reglage, valeur }];
+
 /** Les ensembles éprouvés : chaque voix retirée seule, puis les ensembles réduits que le plan nomme. */
-const PHRASES = [
-  "", "sans la nappe", "sans la basse", "sans l'arpège", "sans l'accompagnement", "sans le contrechant",
-  "sans la mélodie", "sans la batterie", "tutti",
-  "sans la nappe, sans l'arpège, sans la batterie",
-  "court, sans la nappe, sans l'arpège, sans la batterie",
-  "seulement les accords", "seulement la nappe", "seulement la mélodie",
-  "seulement la mélodie et la basse", "seulement la batterie et les claves",
+const ENSEMBLES: Ensemble[] = [
+  { nom: "les sept voix par défaut", voix: SEPT },
+  ...SEPT.map((r) => ({ nom: `sans « ${r} »`, voix: SEPT.filter((x) => x !== r) })),
+  { nom: "les huit voix", voix: ROLES },
+  { nom: "sans nappe, arpège ni batterie", voix: QUATRE },
+  { nom: "le même, court", voix: QUATRE, courte: true },
+  { nom: "les accords seuls", voix: ["accomp"] }, { nom: "la nappe seule", voix: ["nappe"] }, { nom: "la mélodie seule", voix: ["melodie"] },
+  { nom: "la mélodie et la basse", voix: ["melodie", "basse"] }, { nom: "la batterie et les percussions", voix: ["batterie", "percussions"] },
   // UNE VOIX QUI ENTRE OU SORT AU MILIEU : le minimum du milieu ne compte que les voix qui y jouent.
-  "seulement la mélodie et la basse, la mélodie entre tard", "seulement la mélodie et la basse, la basse sort tôt",
-  "une valse sans la batterie", "une valse, seulement les accords",
+  { nom: "la mélodie et la basse, la mélodie entrant tard", voix: ["melodie", "basse"], ajouts: tardive("melodie", "entree", "6-") },
+  { nom: "la mélodie et la basse, la basse sortant tôt", voix: ["melodie", "basse"], ajouts: tardive("basse", "sortie", "4-") },
+  { nom: "le tango, ses voix", style: "tango" }, { nom: "le tango, les accords seuls", style: "tango", voix: ["accomp"] },
 ];
 const GRAINES = Array.from({ length: 30 }, (_, k) => k + 1);
 
@@ -67,15 +83,19 @@ it("sans ouverture, ni fenêtre ni part ne bouge, et les comptes restent bornés
     .toEqual([[], {}, [0, 0, 0, 0], [1, 1], 1, 1]);
 });
 
-// CE QUE LES VOIX TIENNENT N'EST PAS TOUCHÉ : les bornes ne changent ni les comptes ni les parts de la
-// grille par défaut, du tutti, ni de la phrase de l'exemple livré « Une valse composée par la grille ».
+// CE QUE LES VOIX TIENNENT N'EST PAS TOUCHÉ : les bornes ne changent ni les comptes ni les parts des sept
+// voix de l'ancienne grille par défaut, des huit, ni des sept quand la mélodie entre tard.
 describe("un ensemble qui tient garde ses comptes et ses parts", () => {
-  for (const phrase of ["", "tutti", "une valse lente et sombre en sol mineur, la mélodie au violon entre tard"]) {
-    it(`« ${phrase || "(la grille seule)"} »`, () => {
-      const g = batirGraphe(lirePhrase(phrase, GRILLE), CATALOGUE, phrase);
+  const INTACTS: Ensemble[] = [{ nom: "les sept voix", voix: SEPT }, { nom: "les huit voix", voix: ROLES },
+    { nom: "les sept voix, la mélodie entrant tard", voix: SEPT, ajouts: tardive("melodie", "entree", "6-") }];
+  for (const e of INTACTS) {
+    it(e.nom, () => {
+      const presences = Object.fromEntries(ROLES.map((r) => [r, { presence: e.voix!.includes(r) ? "presente" : "absente" }]));
+      const c = composer(retoucher(reglagesDuStyle("techno", 1), {}, presences));
+      c.lecture.affectations.push(...(e.ajouts ?? []));
+      const g = batirGraphe(c.lecture, CATALOGUE, "", [], { graineDe: c.graineDe });
       const m = g.noeuds.find((n) => n.cle === "matrice")!.parametres;
-      expect([m["Entrée"], m["Sortie"], m["Voix actives min"]]).toEqual([undefined, undefined, undefined]);
-      expect(m["Voix actives max"]).toBe(phrase === "tutti" ? 8 : undefined);
+      expect([m["Entrée"], m["Sortie"], m["Voix actives min"], m["Voix actives max"]]).toEqual([undefined, undefined, undefined, undefined]);
       const parts = String(m["Voix"]).split("\n").map((l) => `${l.split(/\s+/)[0]} ${/part=(\S+)/.exec(l)?.[1]}`);
       expect(parts).toEqual(expect.arrayContaining(["nappe 50-90", "basse 50-90", "arpege 30-70", "accomp 30-70", "contre 10-40", "melodie 20-50", "batterie 40-80"]));
     });
@@ -83,10 +103,10 @@ describe("un ensemble qui tient garde ses comptes et ses parts", () => {
 });
 
 describe("la matrice se trouve quelles que soient les voix retirées", () => {
-  for (const phrase of PHRASES) {
-    it(`« ${phrase || "(la grille seule)"} », graines ${GRAINES.join(", ")}`, async () => {
+  for (const e of ENSEMBLES) {
+    it(`${e.nom}, graines 1 à ${GRAINES.length}`, async () => {
       for (const graine of GRAINES) {
-        const { g, m, contraintes } = await matriceDe(`${phrase}, graine ${graine}`);
+        const { g, m, contraintes } = await matriceDe(e, graine);
         expect(m.levee, `graine ${graine}`).toBeNull();
         expect(m.erreurRendue, `graine ${graine} : ${m.message}`).toBe(false);
         const lue = lireActivite(String(m.valeurs[0]));

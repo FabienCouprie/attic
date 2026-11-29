@@ -54,7 +54,7 @@
     "nappe": {
       "presence": "discrete", "instrument": 89,
       "rythmes": {
-        "sobre": { "Rejouer chaque accord": 0 },
+        "sobre": { "Rejouer chaque accord": 0, "Notes": "0,2" },
         "regulier": { "Rejouer chaque accord": 0 },
         "dense": { "Rejouer chaque accord": 1 }
       }
