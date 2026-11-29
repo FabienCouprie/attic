@@ -54,5 +54,8 @@ export function versDemande(g: GrapheBati): GrapheACreer {
     ...(n.nom ? { nom: n.nom } : {}), ...(n.nomEn ? { nomEn: n.nomEn } : {}),
   }));
   const edges = g.aretes.map((a) => ({ source: rang.get(a.de)!, target: rang.get(a.vers)!, sortie: a.sortie, entree: a.entree }));
-  return { nodes, edges, signature: `grille-${empreinteCorpus(JSON.stringify({ nodes, edges }))}` };
+  // LES REPRISES (lot 5) : le câble qui nourrit l'entrée « Son k » du compositeur est recopié vers la
+  // banque de la voix que ce son joue, si bien que le graphe posé reste entier sans le compositeur.
+  const reprises = g.reprises.map((r) => ({ entreeDuDemandeur: r.entreeDuDemandeur, target: rang.get(r.vers)!, entree: r.entree }));
+  return { nodes, edges, ...(reprises.length > 0 ? { reprises } : {}), signature: `grille-${empreinteCorpus(JSON.stringify({ nodes, edges }))}` };
 }

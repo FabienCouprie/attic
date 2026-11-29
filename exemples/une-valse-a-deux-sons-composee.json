@@ -1,0 +1,18 @@
+{
+  "nodes": [
+    {"id":"note","type":"atelier","position":{"x":40,"y":40},"width":760,"height":360,"data":{"ficheId":"comment","parametres":{},"nom":"UNE VALSE À DEUX SONS, COMPOSÉE\n\nLa phrase fait jouer deux voix par deux sons faits ici : la nappe par le « Générateur de fréquence » branché sur « Son 1 », la mélodie par la « Barre modale » branchée sur « Son 2 ». Les cinq autres voix gardent leur instrument du SoundFont.\n\nAu premier lancer, « Composer à la SoundHelix » pose le graphe à sa droite. Chaque son y devient une banque, jouée par un sampler sur la partie de sa voix ; le reste passe par le point d'écoute, et un mélangeur réunit tout avant la sortie audio. Les câbles des deux sons sont recopiés vers leurs banques. Au lancer suivant, le graphe posé joue la valse, toutes les voix au même ton et au même pas.","nomEn":"A WALTZ ON TWO SOUNDS, COMPOSED\n\nThe sentence has two voices played by two sounds made here: the pad by the « Frequency Generator » connected to « Sound 1 », the melody by the « Modal Bar » connected to « Sound 2 ». The five other voices keep their SoundFont instrument.\n\nOn the first run, « Compose in the SoundHelix Way » places the graph to its right. Each sound becomes a bank there, played by a sampler on its voice's part; the rest goes through the listening point, and a mixer joins everything before the audio output. The cables of both sounds are copied to their banks. On the next run, the placed graph plays the waltz, every voice in the same key and the same timing."}},
+    {"id":"phrase","type":"atelier","position":{"x":40,"y":440},"data":{"ficheId":"source-texte","parametres":{"Texte":"une valse lente en sol mineur, la nappe au son 1, la mélodie au son 2"}}},
+    {"id":"son1","type":"atelier","position":{"x":40,"y":620},"data":{"ficheId":"generateur-frequence","parametres":{"Fréquence":220,"Forme":"Triangle","Durée":2,"Volume":70}}},
+    {"id":"son2","type":"atelier","position":{"x":40,"y":860},"data":{"ficheId":"barre-modale","parametres":{"Durée":1.5,"Volume":80}}},
+    {"id":"compositeur","type":"atelier","position":{"x":360,"y":440},"data":{"ficheId":"composer-soundhelix","parametres":{}}},
+    {"id":"lecture","type":"atelier","position":{"x":360,"y":760},"data":{"ficheId":"sortie-texte","parametres":{}}}
+  ],
+  "edges": [
+    {"id":"e-phrase-compositeur","source":"phrase","target":"compositeur","sourceHandle":"out:0","targetHandle":"in:0","type":"arete-personnalisee"},
+    {"id":"e-son1-compositeur","source":"son1","target":"compositeur","sourceHandle":"out:0","targetHandle":"in:1","type":"arete-personnalisee"},
+    {"id":"e-son2-compositeur","source":"son2","target":"compositeur","sourceHandle":"out:0","targetHandle":"in:2","type":"arete-personnalisee"},
+    {"id":"e-compositeur-lecture","source":"compositeur","target":"lecture","sourceHandle":"out:0","targetHandle":"in:0","type":"arete-personnalisee"}
+  ],
+  "metas": [],
+  "viewport": { "x": 0, "y": 0, "zoom": 0.6 }
+}

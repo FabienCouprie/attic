@@ -57,6 +57,9 @@ const SECTIONS: Section[] = [
     "=> batterie.fragments.Plan=A1,A2,A1,B1 ; batterie.crescendo.Vélocité min=150 ; batterie.crescendo.Vélocité max=950 ; batterie.crescendo.Exposant=2",
     "=> batterie.roulement.Percussions visées=38 ; batterie.roulement.Mode=remplacer ; batterie.cymbale.Percussions visées=49 ; batterie.cymbale.Mode=ajouter",
     "=> claves.genre=claves ; claves.part=20-50 ; claves.entree=5- ; claves.longueur=2- ; claves.euclide.Pas=16 ; claves.euclide.Frappes=5 ; claves.euclide.Percussion=75 ; claves.euclide.Vélocité=70 ; claves.euclide.Accent=15",
+    // LE NIVEAU D'UNE VOIX JOUÉE PAR UN SON (lot 5) : le mélangeur audio additionne sans borner, et deux
+    // samplers à 80 % portaient la crête de « Une valse à deux sons, composée » à 0,983.
+    "=> nappe.sampler.Volume=50 ; basse.sampler.Volume=50 ; arpege.sampler.Volume=50 ; accomp.sampler.Volume=50 ; contre.sampler.Volume=50 ; melodie.sampler.Volume=50",
   ] },
   { fr: "mesure et genre", en: "metre and genre", lignes: [
     "valse | waltz | valse viennoise | viennese waltz => harmonie.Temps par mesure=3 ; harmonie.Tempo=150 ; harmonie.Motifs d'accords=@accords-valse ; harmonie.Tables d'accords=@tables-valse ; groove.Groove=90,90,110,110,100,100 ; groove.Tics par temps=2 ; accomp.Motif=-/4,0/3,-/1,0/3,-/1 ; basse.Motif=0/4,-/8,2/4,-/4,+/4 ; arpege.Motif=@arpege-valse ; melodie.Motif=#/4,+/4,+/4,#/8,-/4,+/4,+/2,+/2,+/4,#/12 ; melodie.Mélodies par section=1,2 ; batterie.Lignes=@batterie-valse ; batterie.fragments.Fragments=@fragments-valse ; claves.euclide.Pas=12 ; claves.euclide.Durée d'un pas=croche",
@@ -155,6 +158,10 @@ const SECTIONS: Section[] = [
   ] },
   { fr: "variante", en: "variation", lignes: [
     "graine {n} | variante {n} | seed {n} | variation {n} => graine={n}",
+  ] },
+  // LES SONS (lot 5) : une voix jouée par le son branché sur l'entrée « Son {n} » du compositeur.
+  { fr: "sons", en: "sounds", lignes: [
+    "au son {n} | sur le son {n} | joue le son {n} | with sound {n} | on sound {n} | plays sound {n} => {voix}.son={n}",
   ] },
   { fr: "bloc batterie-binaire", en: "block batterie-binaire", lignes: [
     "36  {voix}  0,-,-,-,-,-,0,-,0,-,-,-,-,-,-,-", "38  {voix}  -/4,0/4:900,-/4,0/4:900",

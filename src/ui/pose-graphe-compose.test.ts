@@ -22,15 +22,15 @@ beforeAll(() => { configurerRegistreUI(registre as unknown as RegistreUI); });
 afterEach(() => { vi.restoreAllMocks(); });
 
 const GRILLE = lireGrille(grilleParDefaut("fr"));
-const demande = (phrase: string) => versDemande(batirGraphe(lirePhrase(phrase, GRILLE), {
+const demande = (phrase: string, sons: number[] = []) => versDemande(batirGraphe(lirePhrase(phrase, GRILLE), {
   parametres: (id) => registre.trouverDef(id)?.parametres,
   canoniserChoix: (p, v) => valeurCanoniqueChoix(p, v),
-}, phrase));
+}, phrase, sons));
 
 const COMPOSITEUR = { id: "compo", position: { x: 0, y: 0 }, width: 240, height: 160, data: { ficheId: "composer-soundhelix", parametres: {} } };
 
-function canevas() {
-  const etat: { nodes: any[]; edges: Edge[] } = { nodes: [COMPOSITEUR], edges: [] };
+function canevas(autres: any[] = [], cables: Edge[] = []) {
+  const etat: { nodes: any[]; edges: Edge[] } = { nodes: [...autres, COMPOSITEUR], edges: [...cables] };
   const journal: string[] = [];
   const noeudsRef = { current: etat.nodes }, aretesRef = { current: etat.edges };
   const pose = creerPoseGrapheEngendre({
@@ -52,6 +52,7 @@ describe("le graphe composé, posé sur le canevas", () => {
       pose("compo", spec);
       expect(averti).not.toHaveBeenCalled();
       const poses = etat.nodes.slice(1);
+      expect(spec.reprises).toBeUndefined();
       expect(poses).toHaveLength(spec.nodes.length);
       spec.nodes.forEach((n, i) => {
         expect(poses[i].id).toBe(`compo-${spec.signature}-n${i}`);
@@ -79,5 +80,29 @@ describe("le graphe composé, posé sur le canevas", () => {
     expect(second.flatMap((b) => premier.filter((a) => croise(a, b)).map((a) => `${b.id} sur ${a.id}`))).toEqual([]);
     // LA NOTE DE LA SECONDE LECTURE est sous celle de la première : le bloc est descendu.
     expect(second[0].position.y).toBeGreaterThan(premier[1].position.y);
+  });
+
+  it("DEUX SONS BRANCHÉS : leurs câbles sont recopiés vers les deux banques, et tout le reste se pose sans un avertissement", () => {
+    const averti = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const SOURCES = [
+      { id: "frequence", position: { x: -400, y: 0 }, width: 240, height: 140, data: { ficheId: "generateur-frequence", parametres: {} } },
+      { id: "barre", position: { x: -400, y: 200 }, width: 240, height: 140, data: { ficheId: "barre-modale", parametres: {} } },
+    ];
+    const CABLES: Edge[] = [
+      { id: "s1", source: "frequence", sourceHandle: "out:0", target: "compo", targetHandle: "in:1" },
+      { id: "s2", source: "barre", sourceHandle: "out:0", target: "compo", targetHandle: "in:2" },
+    ];
+    const spec = demande("une valse, la mélodie au son 1, la nappe au son 2", [1, 2]);
+    const { etat, pose } = canevas(SOURCES, CABLES);
+    pose("compo", spec);
+    expect(averti).not.toHaveBeenCalled();
+    const id = (cle: string) => `compo-${spec.signature}-n${spec.nodes.findIndex((n) => n.label === cle)}`;
+    expect(etat.nodes).toHaveLength(3 + spec.nodes.length);
+    expect(etat.edges).toHaveLength(2 + spec.edges.length + 2);
+    const reprises = etat.edges.filter((e) => e.id.includes("-r"));
+    expect(reprises.map((e) => [e.source, e.sourceHandle, e.target, e.targetHandle])).toEqual([
+      ["frequence", "out:0", id("melodie.banque"), "in:0"],
+      ["barre", "out:0", id("nappe.banque"), "in:0"],
+    ]);
   });
 });

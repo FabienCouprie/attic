@@ -13,10 +13,10 @@ const fiche = fiches.find((f) => f.id === "composer-soundhelix")!;
 
 interface Rendu { valeurs: unknown[]; message: string; erreur?: boolean; moteur?: { grapheACreer?: GrapheACreer } }
 
-/** Lance le nœud comme le moteur : l'entrée 0, puis les réglages, leur défaut sinon. */
-async function lancer(reglages: Record<string, string> = {}, entree?: string): Promise<Rendu> {
+/** Lance le nœud comme le moteur : l'entrée 0 et les sons, puis les réglages, leur défaut sinon. */
+async function lancer(reglages: Record<string, string> = {}, entree?: string, sons: Record<number, unknown> = {}): Promise<Rendu> {
   const ctx = {
-    entree: (i: number) => (i === 0 ? entree : undefined),
+    entree: (i: number) => (i === 0 ? entree : sons[i]),
     paramTexte: (nom: string, defaut: string) => reglages[nom] ?? defaut,
   };
   return (await fiche.executer(ctx as never)) as Rendu;
@@ -63,6 +63,25 @@ describe("le nœud Composer à la SoundHelix", () => {
   it("UNE FAUTE DE GRILLE ARRÊTE LE NŒUD, dit sa ligne, et ne demande aucun graphe", async () => {
     const r = await lancer({ Grille: "[tempo]\nlent => harmonie.Tempo=72\nrapide harmonie.Tempo=150" });
     expect(r).toEqual({ valeurs: [null], erreur: true, message: "ligne 3 : il manque « => » entre les mots et les réglages" });
+  });
+
+  it("UN SON BRANCHÉ JOUE SA VOIX : la demande reprend le câble de « Son k » vers la banque de la voix", async () => {
+    const son = new AudioBuffer({ numberOfChannels: 1, length: 4800, sampleRate: 48000 });
+    const r = await lancer({}, "une valse, la mélodie au son 2", { 2: son });
+    const d = r.moteur!.grapheACreer!;
+    expect(d.reprises).toHaveLength(1);
+    expect(d.reprises![0]).toMatchObject({ entreeDuDemandeur: 2, entree: 0 });
+    expect(d.nodes[d.reprises![0].target].ficheId).toBe("banque-clavier");
+    expect(r.message).not.toContain("non branché");
+    expect(r.valeurs[0]).toMatch(/^# melodie +melodie +melodie-harmonie +son 2 +0$/m);
+  });
+
+  it("UN SON DEMANDÉ ET NON BRANCHÉ : la voix garde son instrument, et le message le dit", async () => {
+    const r = await lancer({}, "une valse, la mélodie au son 2");
+    expect(r.moteur!.grapheACreer!.reprises).toBeUndefined();
+    expect(r.message).toMatch(/ · 1 écart · Son 2 non branché · \d+ nœuds, \d+ câbles demandés$/);
+    const en = await avecLangue("en", () => lancer({}, "a waltz, the melody on sound 2"));
+    expect(en.message).toMatch(/ · 1 deviation · Sound 2 not connected · \d+ nodes, \d+ cables requested$/);
   });
 
   it("en anglais : la phrase par défaut, le message et la Lecture sont anglais", async () => {

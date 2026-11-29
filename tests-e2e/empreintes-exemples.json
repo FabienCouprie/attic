@@ -1314,6 +1314,37 @@
       },
       "erreurs": []
     },
+    "une-valse-a-deux-sons-composee.json": {
+      "lecteurs": {
+        "son1": {
+          "rms": 0.2819534592541024,
+          "crete": 0.49000000953674316,
+          "trames": 88200,
+          "canaux": 2,
+          "taux": 44100,
+          "centroide": 562.3846605643386,
+          "blocs": [
+            "fmt",
+            "fact",
+            "data"
+          ]
+        },
+        "son2": {
+          "rms": 0.10551977728343062,
+          "crete": 0.7200000286102295,
+          "trames": 66150,
+          "canaux": 2,
+          "taux": 44100,
+          "centroide": 261.5810198657407,
+          "blocs": [
+            "fmt",
+            "fact",
+            "data"
+          ]
+        }
+      },
+      "erreurs": []
+    },
     "une-valse-a-la-soundhelix.json": {
       "lecteurs": {
         "euclide": {
