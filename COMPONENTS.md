@@ -3620,7 +3620,7 @@ Closes a voice loop and returns a sequence in which what each pass produced beco
 
 *Opens a loop: the graph is run once per voice, and this node returns the voice of the current pass.*
 
-Opens a loop over the voices of the received sequence: the graph is run once per voice, and this node returns the voice of the current pass, as an ordinary sequence. What is laid between this node and « Voice Loop End » therefore applies to each voice separately, and the end reunites them. Without this loop, one would have to extract each voice, treat it on its own branch and reunite them, knowing their number in advance. The number of passes is not set: it is that of the voices of the received sequence, and it is known only once the upstream has run. The first pass discovers it, the following ones repeat it. The voice returned is a single-voice sequence: its notes lose their number, which would no longer mean anything outside the polyphony they come from, and its written rhythm follows it when it carries one. A sequence that declares no voice counts as one, and the loop then makes a single pass. The « Sequence » output returns the voice of the current pass. The message gives the rank of the pass and the number of voices. The « Audio » output plays the sequence, in local synthesis with a sine timbre. It is computed only when a cable leaves it. To choose the engine, the timbre or the level, connect a listening point.
+Opens a loop over the voices of the received sequence: the graph is run once per voice, and this node returns the voice of the current pass, as an ordinary sequence. What is laid between this node and « Voice Loop End » therefore applies to each voice separately, and the end reunites them. Without this loop, one would have to extract each voice, treat it on its own branch and reunite them, knowing their number in advance. The number of passes is not set: it is that of the voices of the received sequence, and it is known only once the upstream has run. The first pass discovers it, the following ones repeat it. The voice returned is a single-voice sequence: its notes lose their number, which would no longer mean anything outside the polyphony they come from, and its written rhythm follows it when it carries one. A sequence that declares no voice counts as one, and the loop then makes a single pass. « Seeds » says what becomes of the seeds of the nodes replayed at each pass: « One per pass » mixes the number of the pass into each, « Identical » gives them all the same one. A seed at zero is drawn once for all the passes, and putting it back makes them all again. The « Sequence » output returns the voice of the current pass. The message gives the rank of the pass and the number of voices. The « Audio » output plays the sequence, in local synthesis with a sine timbre. It is computed only when a cable leaves it. To choose the engine, the timbre or the level, connect a listening point.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -3628,7 +3628,9 @@ Opens a loop over the voices of the received sequence: the graph is run once per
 | output | Sequence | sequence |  |
 | output | Audio | audio |  |
 
-*No parameters.*
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Seeds | choice | One per pass | One per pass / Identical | What becomes of the « Seed » settings of the nodes replayed at each pass. « One per pass » mixes the number of the pass into every seed, « Identical » gives them all the same one. A seed at zero is drawn once for all the passes, and putting it back makes them all again. |
 
 #### WAV → MP3
 
@@ -5419,7 +5421,7 @@ Closes a slot loop and returns a sequence in which what each pass produced occup
 
 *Opens a loop: what follows is computed once per slot, and knows the place it will occupy.*
 
-Opens a loop over slots: what is laid between this node and « Slot Loop End » is computed once per slot, and returns a sequence that the end lays in its place. This node returns a single-note sequence covering the slot of the current pass: its onset is that of the slot and its length that of the slot. It is by that note that the chain learns where it will be laid, and a formula on sequence reads « debut », « duree », « i » the rank of the slot and « n » their number. « Slots » sets their number. « Onsets » and « Lengths » describe them, in three ways: a single number holds for all, a series of numbers gives the first values and the last repeats, and two numbers separated by a colon make a straight ramp from the first to the second. What is not written this way makes the node refused, and the message names it. « Tempo » is carried by the returned sequence, so that the chain has it. The « Slot » output returns the note covering the current slot. The message gives the rank of the slot, its instant and its length.
+Opens a loop over slots: what is laid between this node and « Slot Loop End » is computed once per slot, and returns a sequence that the end lays in its place. This node returns a single-note sequence covering the slot of the current pass: its onset is that of the slot and its length that of the slot. It is by that note that the chain learns where it will be laid, and a formula on sequence reads « debut », « duree », « i » the rank of the slot and « n » their number. « Slots » sets their number. « Onsets » and « Lengths » describe them, in three ways: a single number holds for all, a series of numbers gives the first values and the last repeats, and two numbers separated by a colon make a straight ramp from the first to the second. What is not written this way makes the node refused, and the message names it. « Tempo » is carried by the returned sequence, so that the chain has it. « Seeds » says what becomes of the seeds of the nodes replayed at each pass: « One per pass » mixes the number of the pass into each, « Identical » gives them all the same one. A seed at zero is drawn once for all the passes, and putting it back makes them all again. The « Slot » output returns the note covering the current slot. The message gives the rank of the slot, its instant and its length.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -5431,6 +5433,7 @@ Opens a loop over slots: what is laid between this node and « Slot Loop End » 
 | Onsets | text | `0:6` |  | The instants of the slots. A number, a series, or a ramp written « from:to ». |
 | Lengths | text | `2` |  | The lengths of the slots, written the same way. |
 | Tempo | number | 120 BPM | 20 – 300 BPM, step 1 | The tempo carried by the returned sequence. |
+| Seeds | choice | One per pass | One per pass / Identical | What becomes of the « Seed » settings of the nodes replayed at each pass. « One per pass » mixes the number of the pass into every seed, « Identical » gives them all the same one. A seed at zero is drawn once for all the passes, and putting it back makes them all again. |
 
 #### Snap Cuts
 
@@ -10769,7 +10772,7 @@ This node writes the result of each pass into the output folder, under the name 
 
 *Opens a batch: the graph is run once per audio file in the folder, and this node returns the file of the current pass.*
 
-Applies a graph to every file in a folder. This node and « Collection Loop End » bracket the chain to apply. What is placed between them is any graph at all (an equaliser, a reverb, a loudness normalisation, a whole chain) and it is that graph which is applied to every file in the folder. The graph is run once per file, one after another, rather than copied as many times as there are files. The distinction is not theoretical: a repetition that unrolls the chain before execution makes every turn live at once. That is harmless on a two-second note, and would ask for 7.5 GB on thirty three-minute tracks. Here a pass releases its memory before the next one, so the number of files has no ceiling. The order is that of the names, not the one the file system returns: a batch whose order changed between runs would make any log incomparable. One collection loop start per graph. Two nested batches would make no sense here, each wanting to command the number of passes.
+Applies a graph to every file in a folder. This node and « Collection Loop End » bracket the chain to apply. What is placed between them is any graph at all (an equaliser, a reverb, a loudness normalisation, a whole chain) and it is that graph which is applied to every file in the folder. The graph is run once per file, one after another, rather than copied as many times as there are files. The distinction is not theoretical: a repetition that unrolls the chain before execution makes every turn live at once. That is harmless on a two-second note, and would ask for 7.5 GB on thirty three-minute tracks. Here a pass releases its memory before the next one, so the number of files has no ceiling. The order is that of the names, not the one the file system returns: a batch whose order changed between runs would make any log incomparable. « Seeds » says what becomes of the seeds of the nodes replayed at each pass: « One per pass » mixes the number of the pass into each, « Identical » gives them all the same one. A seed at zero is drawn once for all the passes, and putting it back makes them all again. One collection loop start per graph. Two nested batches would make no sense here, each wanting to command the number of passes.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -10778,6 +10781,7 @@ Applies a graph to every file in a folder. This node and « Collection Loop End 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
 | Folder | folder | — |  | The folder whose every audio file will be processed. Recognised extensions are wav, wave, ogg, mp3, flac, m4a, aac, aif and aiff; everything else is quietly ignored. The number of passes is the number of files found, and it is shown on this node as soon as the run starts. |
+| Seeds | choice | One per pass | One per pass / Identical | What becomes of the « Seed » settings of the nodes replayed at each pass. « One per pass » mixes the number of the pass into every seed, « Identical » gives them all the same one. A seed at zero is drawn once for all the passes, and putting it back makes them all again. |
 
 #### MIDI→MP3 conversion
 
@@ -11121,7 +11125,7 @@ Closes a variation loop and returns the series of circles the passes produced. T
 
 *Opens a variation loop: each pass receives the circle the previous one produced.*
 
-Opens a variation loop on the received circle: what is laid between this node and « Circle Loop End » is computed once per variation, and each pass receives the circle the previous pass produced. The first pass returns the input circle as it stands, the following ones return the result of the pass before. A rotation by one position laid inside the loop therefore gives the circle, then the circle turned by one position, then by two, and so on. A drawn permutation gives the permutation of the permutation, which is not the permutation of another seed. « Variations » sets the number of passes, hence the number of circles the end will collect. The number is free; what stops it is the total number of passes the run accepts, nested loops taken together, and the message then gives the rank reached out of the number asked for. The feedback does not go through a cable: connecting the end to the start would close a cycle, and a graph does not accept one. The start runs before the end within a pass, and reads what the end laid down on the turn before. The « Circle » output returns the circle of the current pass. The message gives the rank of the pass and the number of variations.
+Opens a variation loop on the received circle: what is laid between this node and « Circle Loop End » is computed once per variation, and each pass receives the circle the previous pass produced. The first pass returns the input circle as it stands, the following ones return the result of the pass before. A rotation by one position laid inside the loop therefore gives the circle, then the circle turned by one position, then by two, and so on. A permutation drawn with « Seeds » set to « Identical » gives the permutation of the permutation; with « One per pass », each pass draws its own. « Variations » sets the number of passes, hence the number of circles the end will collect. The number is free; what stops it is the total number of passes the run accepts, nested loops taken together, and the message then gives the rank reached out of the number asked for. The feedback does not go through a cable: connecting the end to the start would close a cycle, and a graph does not accept one. The start runs before the end within a pass, and reads what the end laid down on the turn before. « Seeds » says what becomes of the seeds of the nodes replayed at each pass: « One per pass » mixes the number of the pass into each, « Identical » gives them all the same one. A seed at zero is drawn once for all the passes, and putting it back makes them all again. The « Circle » output returns the circle of the current pass. The message gives the rank of the pass and the number of variations.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -11131,6 +11135,7 @@ Opens a variation loop on the received circle: what is laid between this node an
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
 | Variations | number | 4 | 1 – no ceiling, step 1 | How many times the chain is computed, hence how many circles the end collects. The number is free; the message gives the rank of the pass out of the number asked for, so that a value the total pass count does not allow shows up. |
+| Seeds | choice | One per pass | One per pass / Identical | What becomes of the « Seed » settings of the nodes replayed at each pass. « One per pass » mixes the number of the pass into every seed, « Identical » gives them all the same one. A seed at zero is drawn once for all the passes, and putting it back makes them all again. |
 
 #### Circle Mixer
 

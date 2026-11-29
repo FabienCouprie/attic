@@ -802,7 +802,8 @@
     {"nom":"Audio","type":"audio"}
    ],
    "reglages": [
-    {"nom":"Dossier","type":"dossier","defaut":""}
+    {"nom":"Dossier","type":"dossier","defaut":""},
+    {"nom":"Graines","type":"choix","defaut":"Une par tour","choix":["Une par tour","Identiques"]}
    ]
   },
   "boucle-collection-fin": {
@@ -830,7 +831,8 @@
     {"nom":"Créneaux","type":"curseur","defaut":4,"min":1},
     {"nom":"Départs","type":"texte","defaut":"0:6"},
     {"nom":"Durées","type":"texte","defaut":"2"},
-    {"nom":"Tempo","type":"curseur","defaut":120,"min":20,"max":300,"unite":"BPM"}
+    {"nom":"Tempo","type":"curseur","defaut":120,"min":20,"max":300,"unite":"BPM"},
+    {"nom":"Graines","type":"choix","defaut":"Une par tour","choix":["Une par tour","Identiques"]}
    ]
   },
   "boucle-creneau-fin": {
@@ -930,7 +932,9 @@
     {"nom":"Séquence","type":"sequence"},
     {"nom":"Audio","type":"audio"}
    ],
-   "reglages": []
+   "reglages": [
+    {"nom":"Graines","type":"choix","defaut":"Une par tour","choix":["Une par tour","Identiques"]}
+   ]
   },
   "boucle-voix-fin": {
    "version": 1,
@@ -1199,7 +1203,8 @@
     {"nom":"Cercle","type":"cercle"}
    ],
    "reglages": [
-    {"nom":"Variations","type":"curseur","defaut":4,"min":1}
+    {"nom":"Variations","type":"curseur","defaut":4,"min":1},
+    {"nom":"Graines","type":"choix","defaut":"Une par tour","choix":["Une par tour","Identiques"]}
    ]
   },
   "cercle-boucle-fin": {
