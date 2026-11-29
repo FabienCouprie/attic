@@ -93,6 +93,17 @@ export interface Style {
   mode: Mode;
   harmonie: Partial<Record<Mode, Partial<Record<NiveauHarmonie, Banque>>>>;
   voix: Partial<Record<Role, VoixStyle>>;
+  /** Les autres mesures que le style accepte, chacune avec ses propres motifs (réponse de Fabien du 2026-11-29). */
+  mesures?: Partial<Record<Mesure, VarianteMesure>>;
+}
+
+/**
+ * Une mesure qu'un style accepte en plus de la sienne : les rythmes et les fragments de ses voix, réécrits
+ * sur sa grille. Une voix qui n'y est pas garde ceux du style, ce que seuls des réglages, sans motif en
+ * tics, permettent (`compositeur-styles.test.ts`). Les banques d'accords se comptent en temps, et servent.
+ */
+export interface VarianteMesure {
+  voix: Partial<Record<Role, Pick<VoixStyle, "rythmes" | "fragments">>>;
 }
 
 export interface RoleCommun {

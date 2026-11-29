@@ -28,6 +28,21 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
     - la passe vitest complète verte, 939 fichiers passés et 7 sautés, 13 989 tests passés et 23 sautés, en 26,4 min ;
     - le journal complet, en 35,2 min : les vingt-huit « reglage » et 44 « lancer » et « gestes » identiques, les mêmes douze écarts de master, aucune écriture sur l'instantané ;
     - la base du son, 28 exemples identiques, en 8,0 min.
+  - **Puis fusionné avec master b8906dee** (PR #514), qui ne touche que les styles du compositeur, ni les bases ni les exemples : seul le CHANGELOG est entré en conflit. `tsc -b` propre, `oxlint` sans erreur, et la passe vitest complète verte, 939 fichiers passés et 7 sautés, 14 007 tests passés et 23 sautés, en 29,0 min.
+
+- **« MESURE » CHANGE LE MORCEAU : LA MARCHE SE JOUE AUSSI EN 6/8, LA BALLADE ET LE ROCK EN 12/8.** Réponse de Fabien du 2026-11-29 (« oui ») à « « Mesure » ne change rien au morceau ». Un style déclare les mesures qu'il accepte en plus de la sienne (`mesures` dans son fichier). Chacune porte ses propres rythmes, puisqu'un motif se compte en tics sur la grille de la mesure.
+  - **Les trois mesures**, ternaires, où trois croches de deux tics font un temps de noire pointée :
+    - la marche en 6/8, à la Sousa : la basse du tuba sur les deux temps, les cuivres sur la troisième croche de chaque temps ;
+    - la ballade en 12/8 : le piano arpège en triolets, douze notes par mesure ;
+    - le rock en 12/8, en shuffle : longue-brève à la guitare et à la basse, la grosse caisse sur le premier temps, le troisième et la dernière croche.
+  - **Les mesures binaires écartées.** Un tango ou une bossa en 2/4 garderaient les mêmes motifs par temps, la grille restant à quatre tics : le morceau serait seulement noté autrement et deux fois plus court.
+  - **Ce qu'une variante réécrit.** Une variante réécrit les rythmes des voix écrites en motifs. La nappe et le contrechant, réglés sans motif, gardent ceux du style. Les banques d'accords se comptent en temps, et servent telles quelles. Une mesure que le style n'accepte pas reste refusée, et le message le dit.
+  - **La documentation de « Mesure »** nomme les mesures acceptées, lues dans les fichiers de styles.
+  - **Tenu par deux gardes.**
+    - `audio/compositeur-styles.test.ts` : chaque variante a une mesure connue et autre que la sienne, et chaque voix en motifs y est réécrite. Elle se joue aux quatre niveaux de rythme sur la grille de sa mesure, sans un nœud en faute.
+    - `audio/compositeur-styles-differents.test.ts` : la signature de chacune, et des départs autres que dans la mesure du style, à graine égale. Vu rouge sur la marche en 6/8 rendue à ses accords de 2/4.
+  - **Dans l'application**, les trois variantes, composées à la graine 7, se posent et jouent sans écart ni nœud en faute.
+  - **Les rendus d'écoute des huit styles sont refaits** : la techno sonne désormais avec la TR-808 du lot précédent.
 
 - **« COMPOSER À LA SOUNDHELIX » CONNAÎT SIX STYLES DE PLUS : VALSE, BOSSA NOVA, MARCHE, BALLADE, ROCK ET REGGAE.** Lot L3 du plan « Composer par styles » du 2026-11-29, enchaîné sur la consigne de Fabien. Chacun est un fichier de `audio/styles-soundhelix/` (décision 8), et la liste « Style » en offre huit, le tango en tête (décision 9).
 
