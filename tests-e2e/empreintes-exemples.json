@@ -190,7 +190,7 @@
       },
       "erreurs": []
     },
-    "composer-une-valse.json": {
+    "composer-un-tango.json": {
       "lecteurs": {},
       "erreurs": []
     },
@@ -1179,6 +1179,37 @@
       },
       "erreurs": []
     },
+    "un-tango-a-deux-sons-compose.json": {
+      "lecteurs": {
+        "son1": {
+          "rms": 0.2819534592541024,
+          "crete": 0.49000000953674316,
+          "trames": 88200,
+          "canaux": 2,
+          "taux": 44100,
+          "centroide": 562.3846605643386,
+          "blocs": [
+            "fmt",
+            "fact",
+            "data"
+          ]
+        },
+        "son2": {
+          "rms": 0.10551977728343062,
+          "crete": 0.7200000286102295,
+          "trames": 66150,
+          "canaux": 2,
+          "taux": 44100,
+          "centroide": 261.5810198657407,
+          "blocs": [
+            "fmt",
+            "fact",
+            "data"
+          ]
+        }
+      },
+      "erreurs": []
+    },
     "une-chanson-prete-a-diffuser.json": {
       "lecteurs": {},
       "erreurs": [
@@ -1314,37 +1345,6 @@
       },
       "erreurs": []
     },
-    "une-valse-a-deux-sons-composee.json": {
-      "lecteurs": {
-        "son1": {
-          "rms": 0.2819534592541024,
-          "crete": 0.49000000953674316,
-          "trames": 88200,
-          "canaux": 2,
-          "taux": 44100,
-          "centroide": 562.3846605643386,
-          "blocs": [
-            "fmt",
-            "fact",
-            "data"
-          ]
-        },
-        "son2": {
-          "rms": 0.10551977728343062,
-          "crete": 0.7200000286102295,
-          "trames": 66150,
-          "canaux": 2,
-          "taux": 44100,
-          "centroide": 261.5810198657407,
-          "blocs": [
-            "fmt",
-            "fact",
-            "data"
-          ]
-        }
-      },
-      "erreurs": []
-    },
     "une-valse-a-la-soundhelix.json": {
       "lecteurs": {
         "euclide": {
@@ -1376,7 +1376,7 @@
       },
       "erreurs": []
     },
-    "une-valse-composee-par-la-grille.json": {
+    "une-valse-lente-en-sol-mineur.json": {
       "lecteurs": {
         "ecoute": {
           "rms": 0.015869756623099435,

@@ -9,7 +9,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 
 - **rendu** : 32 · ne peut pas aller dans un worker, mais ne fige pas
 - **récipient** : 100 · fige, transposable après extraction d'un cœur par voie
-- **pur** : 346 · transposable tel quel
+- **pur** : 344 · transposable tel quel
 
 | module | classe | marqueur |
 | --- | --- | --- |
@@ -104,10 +104,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | compositeur-disposition.ts | pur | — |
 | compositeur-ecriture.ts | pur | — |
 | compositeur-graphe.ts | pur | — |
-| compositeur-grille-defaut.ts | pur | — |
-| compositeur-grille.ts | pur | — |
 | compositeur-jeu.ts | pur | — |
-| compositeur-lecture.ts | pur | — |
 | compositeur-matrice.ts | pur | — |
 | compositeur-roles.ts | pur | — |
 | compositeur-sons.ts | pur | — |
@@ -141,6 +138,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | criteres-schaefferiens.ts | pur | — |
 | croisement-bases.ts | pur | — |
 | croisement-choix.ts | pur | — |
+| croisement-compositeur.ts | pur | — |
 | croisement-entrees-choix.ts | recipient | AudioBuffer |
 | croisement-entrees.ts | recipient | AudioBuffer |
 | croisement-inscriptions.ts | pur | — |

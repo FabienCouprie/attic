@@ -281,6 +281,55 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Changed
 
+- **« COMPOSER À LA SOUNDHELIX » SE RÈGLE PAR UN STYLE, VOIX PAR VOIX, ET NE LIT PLUS DE PHRASE.** Lot L2 du plan « Composer par styles » du 2026-11-29, enchaîné sur la consigne de Fabien (« passe verte committe, pousse et PR enchaine en automatique jusqu'à la fin du programme »). Décision 1 : le nœud à phrase sort, et celui-ci le remplace sous le même identifiant et le même nom.
+  - **Le nœud** (`plugins/compositeur-soundhelix.ts`, réglages dans `plugins/compositeur-reglages.ts`) a 43 réglages :
+    - onze globaux : Style, Mesure, Tempo, Tonalité, Mode, Harmonie, Couleur, Groove, Variations, Longueur, Graine ;
+    - pour chacune des huit voix : Présence, Instrument, Rythme, Octave.
+
+    Chaque liste commence par « Du style ». Une voix absente grise ses trois autres réglages, qu'elle le soit par son réglage ou parce que le style la tait, et l'octave de la batterie et des percussions est toujours grise.
+  - **La graine** vaut 0 par défaut et se tire à chaque exécution du nœud, comme celle de tout nœud à graine (`core/cache-execution.ts`) :
+    - un Lancer sans changement reprend le résultat d'avant, et sa graine ;
+    - ↺ puis Lancer en tire une autre, et pose un graphe neuf à côté du premier.
+
+    La décision 7 disait « à chaque lancer ». Ce n'est le cas d'aucun nœud à graine du dépôt, et poser `jamaisCache` sur le seul compositeur l'aurait écarté de la règle commune.
+  - **L'inspecteur grise aussi une liste déroulante** déclarée `inerte` (`ui/Inspector.tsx`), comme il grisait déjà une glissière. Seul le compositeur déclare `inerte` sur une liste, et rien d'autre ne change à l'écran.
+  - **L'entrée « Style », au rang 0**, prend la place de « Prompt » (décision du même jour, « option 1 oui ») : un texte qui nomme un style y remplace le réglage, et un texte qui n'en nomme aucun est refusé, le message disant les styles connus. Le banc du texte étranger (`plugins/texte-etranger.test.ts`) le demande, l'entrée attendant un format. Elle ne porte pas le contenu « prompt », qui accepte tout texte. « Son 1 » à « Son 3 » gardent les rangs 1 à 3, et les câbles d'un graphe enregistré arrivent où ils arrivaient.
+  - **Les listes de « Mode », « Tonalité » et « Mesure »** prennent leurs valeurs dans les tables centrales : `GAMMES` (« Mineur naturel »), `CLES` (« Sol♯ ») et `MESURES` du compositeur. Le registre des nomenclatures compte trois formes de plus, de 51 à 54. Ce sont trois sous-ensembles bornés par l'algorithme, chacun précédé de « Du style », que `plugins/nomenclatures.ts` déclare en sentinelle et en coupe.
+  - **La Lecture** dit le style et la graine, chaque réglage posé, les réglages déduits, les écarts et le tableau des voix. **Le message** : « Tango · graine 7 · 4 voix · 12 nœuds, 17 câbles demandés ».
+  - **La grille de texte est retirée** : `audio/compositeur-grille.ts`, `-grille-defaut.ts`, `-lecture.ts` et leurs tests. Les types de la lecture et `plierCle` passent dans `compositeur-graphe.ts`. Les tests qui passaient par des phrases sont récrits sur la composition par styles : le constructeur, les sons, la matrice de L0, la pose et la spec de bout en bout. Les cas qui ne s'écrivent pas par des réglages passent par des lectures écrites à la main.
+  - **La rupture est déclarée** dans `src/docs/ruptures-declarees.json`, en version 3 du contrat : l'entrée 0 renommée, les réglages « Prompt » et « Grille » retirés.
+  - **Le kit de la batterie**, sur l'ordre de Fabien (« oui ajoute le réglage de kit en L2 »).
+    - « Batterie à motifs » gagne le réglage « Kit » : Standard, Pièce, Puissance, Électronique, TR-808, Jazz, Balais, Orchestre, soit le programme de la banque 128 écrit sur le canal 10. À Standard, aucun programme n'est écrit, et une batterie d'avant rend le même fichier.
+    - « Motif conditionnel » garde désormais le kit de la batterie qu'il reçoit : il récrivait le fichier note par note, et le programme s'y perdait avant le point d'écoute.
+    - `appliquerInstrumentMidi` prend un canal, de défaut 0, sans toucher à ses autres appelants.
+  - **Deux corrections de L1**, trouvées en récrivant le test des sons : les samplers des voix jouées par un son sont à 50 %, comme sous l'ancienne grille, faute de quoi la crête montait à 0,983 ; et une voix qui demande un son non branché garde l'instrument de son style.
+  - **Le réglage « Mode »**, que le garde des gammes relève comme un réglage de gamme :
+    - « Du style » s'ajoute aux valeurs que le domaine des gammes accepte ;
+    - le réglage est tenu par un garde neuf, `audio/compositeur-modes.test.ts`, qui joue le graphe posé sous les huit modes, en mi bémol et en mi, et lit chaque note des voix à hauteur avec la transposition du mélangeur. Vu rouge sur un centre faux du dorien.
+  - **Les exemples.** `composer-un-tango.json` et `un-tango-a-deux-sons-compose.json` remplacent `composer-une-valse.json` et `une-valse-a-deux-sons-composee.json`. `une-valse-composee-par-la-grille.json` devient `une-valse-lente-en-sol-mineur.json`, contenu inchangé. `AGENTS.md` compte 104 composants à graine.
+  - **Le croisement** (`CROISEMENT_FICHES=composer-soundhelix,batterie-motifs`, 34 577 lancers) relevait 6 687 inerties et 38 coïncidences. Trois natures sont voulues, et déclarées dans `audio/croisement-compositeur.ts`, chacune sous sa vraie condition et dite dans la documentation du réglage :
+    - une voix absente, par son réglage ou par son style, n'a rien à jouer ;
+    - l'octave de la batterie et des percussions n'est jamais appliquée ;
+    - « Du style » coïncide avec la valeur que le style écrit.
+
+    Les styles qui taisent une voix y sont recopiés à la main, et non lus dans leurs fichiers : une déclaration tirée des données qu'elle juge passerait d'elle-même.
+  - **Deux défauts trouvés par le croisement.**
+    - La nappe de la techno écrivait son rythme « sobre » comme son « régulier ». Elle tient désormais la quinte à vide, « Notes » valant `0,2`.
+    - Une voix que le style tait, posée à la main, ne reçoit de lui aucun rythme : son nœud garde le sien, et la lecture le dit en écart. C'est déclaré, et non réparé. Écrire ces rythmes reste à décider au lot L3, car un motif commun écrit sur 4 tics ne tomberait pas sur la grille d'un 6/8.
+  - **La spec de bout en bout** (`compositeur-dans-application.spec.ts`) attend le SoundFont après avoir rechargé la page. Sans cette attente, le tango rendu en anglais montait à une crête de 1,145, contre 0,177 en français : il se rendait sans le SoundFont. L'attente vit dans le pilote, `recharger` de `pilote-graphe.ts`, que `semer` appelle aussi : le contrat du pilote refuse qu'une spec garde la sienne. Elle borne désormais la crête du tango sous 0,8.
+
+    Elle gagne trois épreuves :
+    - l'inspecteur, en français et en anglais : les 43 réglages dans leur ordre, et les réglages de l'arpège grisés sous le tango, raison écrite, jusqu'à ce que sa présence le pose ;
+    - un graphe enregistré à l'ancienne, avec sa phrase sur l'entrée 0 et ses réglages « Prompt » et « Grille » : il s'ouvre, et le nœud refuse la phrase en nommant les styles ;
+    - la graine 0 : gardée par le cache, puis tirée à nouveau après ↺.
+  - **Vérifié** le 2026-11-29 :
+    - `tsc -b` et `oxlint` propres ;
+    - le croisement des deux nœuds vert ;
+    - les empreintes et les journaux des trois exemples touchés identiques ;
+    - les sept épreuves de `compositeur-dans-application.spec.ts` vertes, le tango à une crête de 0,177 en français comme en anglais ;
+    - `messages-anglais` et `graines` verts sur les deux nœuds.
+
+    La passe complète a compté 13 923 tests verts, 23 sautés, et un rouge : `plugins/nomenclatures.ts` montait à 404 lignes de code. Ses déclarations neuves tiennent désormais sur une ligne chacune, et le garde de la norme comme le registre des nomenclatures sont repassés au vert.
 - **LE CATALOGUE SE CHARGE PAR `import()`, CATÉGORIE PAR CATÉGORIE, ET L'ATELIER ATTEND QU'IL SOIT LÀ POUR SE PEINDRE.** Pièce 2 de la demande de Fabien du 2026-11-13, reprise le 2026-11-28 à sa demande. Sa PR, la #357, était empilée sur la #356 : la #356 est entrée dans `master` le 2026-11-13 à 23:09:25, la #357 a été fusionnée treize secondes plus tard dans sa base, `travaux/plugins-index-par-categorie`, et jamais dans `master`. Son commit `e648c4d8` est reporté ici sur `master` par `git apply --3way`.
   - **Ce qui change, comme dans la #357.**
     - `plugins/index.ts` rend `chargerToutesLesFiches()`, une promesse : les huit catégories s'y demandent par `import()`, ensemble, et se recousent dans l'ordre écrit. `audio/adaptateur.ts` les enregistre et fige le socle dans `chargerLeDomaine()`.

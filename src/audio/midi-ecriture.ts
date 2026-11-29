@@ -119,11 +119,14 @@ export function recalerSurPremiereNote<N extends Pick<NoteEvenement, "debut" | "
 }
 
 
-/** Insère un changement de banque/programme en tête du premier canal du fichier MIDI.
- * La valeur `instrument` est encodée comme `banque * 128 + programme`. */
+/** Insère un changement de banque/programme en tête d'un canal du fichier MIDI, le premier par défaut.
+ * La valeur `instrument` est encodée comme `banque * 128 + programme`. LE CANAL 9, LE DIXIÈME, porte le
+ * kit d'une batterie (2026-11-29, « Composer par styles », lot L2) : le rendu y lit le programme d'un kit
+ * de la banque 128. */
 export async function appliquerInstrumentMidi(
   fichier: File,
   instrument: number,
+  canal = 0,
 ): Promise<File> {
   if (instrument <= 0) return fichier;
   const valeur = instrument;
@@ -131,7 +134,6 @@ export async function appliquerInstrumentMidi(
   const banque = Math.max(0, Math.floor(valeur / 128));
   const bytes = new Uint8Array(await fichier.arrayBuffer());
   const midi = parseMidi(bytes);
-  const canal = 0;
   const evts: any[] = [];
   if (banque > 0) {
     evts.push({ deltaTime: 0, type: "controller", channel: canal, controllerType: 0, value: Math.floor(banque / 128) });

@@ -139,3 +139,23 @@ describe("les fautes", () => {
     expect(cibles.message).toMatch(/percussions visées illisibles/);
   });
 });
+
+// LE KIT (2026-11-29, « Composer par styles », lot L2, sur l'ordre de Fabien) : le programme d'un kit de la
+// banque 128 sur le canal 10, que le rendu y lit. Il doit traverser le motif conditionnel, qui récrit le
+// fichier note par note : sans cela, le roulement et la cymbale le perdaient avant le point d'écoute.
+describe("le kit de la batterie", () => {
+  const programmes = async (f: unknown) => parseMidi(new Uint8Array(await (f as File).arrayBuffer())).tracks.flat()
+    .filter((e) => e.type === "programChange").map((e) => [(e as { channel: number }).channel, (e as { programNumber: number }).programNumber]);
+
+  it("Standard n'écrit aucun programme ; un autre kit écrit le sien sur le canal 10, et le motif conditionnel le garde", async () => {
+    const h = (await lancerFiche(ficheHarmonie, { "Motifs d'accords": "Am/16", Mesures: 8 }, { entrees: [] })).valeurs[0];
+    const standard = (await lancerFiche(batterie, {}, { entrees: [h, null, null, null, null, null] })).valeurs[0];
+    expect(await programmes(standard)).toEqual([]);
+    const piece = (await lancerFiche(batterie, { Kit: "8" }, { entrees: [h, null, null, null, null, null] })).valeurs[0];
+    expect(await programmes(piece)).toEqual([[9, 8]]);
+    const apres = await lancerFiche(conditionnel, { Avant: "", Après: "" }, { entrees: [piece, h, "batterie xx", null] });
+    expect(apres.erreurRendue, apres.message).toBe(false);
+    expect(await programmes(apres.valeurs[0])).toEqual([[9, 8]]);
+    expect(await programmes((await lancerFiche(conditionnel, { Avant: "", Après: "" }, { entrees: [standard, h, "batterie xx", null] })).valeurs[0])).toEqual([]);
+  });
+});

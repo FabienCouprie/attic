@@ -436,7 +436,8 @@ COMPOSANTS=boite-groove,markov-midi npm run graines
 
   Il lance chaque composant à graine fixée **deux fois** et compare ce qu'il entend. La liste vient
   du rôle `graine: true` au **registre**, jamais du libellé, et la valeur est ramenée dans la plage
-  du réglage. Le registre porte **103 composants à graine** depuis le 2026-11-28, les accords joués et
+  du réglage. Le registre porte **104 composants à graine** depuis le 2026-11-29, « Composer à la
+  SoundHelix » ayant gagné la sienne ce jour-là en se réglant par styles ; les accords joués et
   la gamme jouée ayant gagné la leur le 2026-11-14, la corde pincée la sienne le lendemain, le
   « Dither » étant né avec la sienne le même jour, « Harmoniser (Coconet) », « Harmoniser à quatre
   voix » et « Apprendre sur un corpus » avec la leur le 2026-11-22, la « Corde de Karplus-Strong »

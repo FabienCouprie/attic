@@ -1,0 +1,14 @@
+{
+  "nodes": [
+    {"id":"note","type":"atelier","position":{"x":40,"y":40},"width":760,"height":330,"data":{"ficheId":"comment","parametres":{},"nom":"COMPOSER UN TANGO\n\nUn style devient un graphe SoundHelix entier. « Composer à la SoundHelix » lit le nom du style sur son entrée « Style », ici le texte de l'« Entrée texte », et demande au canevas l'harmonie, la matrice d'activité, les voix du tango, le mélangeur, le groove et le point d'écoute, câblés et réglés. Ses réglages, voix par voix, retouchent ce que le style écrit.\n\nAu premier lancer, le graphe se pose à droite du compositeur, et la « Sortie texte » montre la Lecture : le style et la graine, chaque réglage posé, puis ce qui s'en est déduit. Au lancer suivant, le graphe posé joue le tango ; le compositeur, lui, ne repose rien, le graphe demandé étant le même.","nomEn":"COMPOSING A TANGO\n\nA style becomes a whole SoundHelix graph. « Compose in the SoundHelix Way » reads the name of the style on its « Style » input, here the text of the « Text Input », and asks the canvas for the harmony, the activity matrix, the tango's voices, the mixer, the groove and the listening point, wired and set. Its settings, voice by voice, edit what the style writes.\n\nOn the first run, the graph is placed to the right of the composer, and the « Text Output » shows the Reading: the style and the seed, each setting set, then what was derived from it. On the next run, the placed graph plays the tango; the composer places nothing again, the requested graph being the same."}},
+    {"id":"style","type":"atelier","position":{"x":40,"y":420},"data":{"ficheId":"source-texte","parametres":{"Texte":"tango"}}},
+    {"id":"compositeur","type":"atelier","position":{"x":340,"y":420},"data":{"ficheId":"composer-soundhelix","parametres":{"Graine":7}}},
+    {"id":"lecture","type":"atelier","position":{"x":640,"y":420},"data":{"ficheId":"sortie-texte","parametres":{}}}
+  ],
+  "edges": [
+    {"id":"e-style-compositeur","source":"style","target":"compositeur","sourceHandle":"out:0","targetHandle":"in:0","type":"arete-personnalisee"},
+    {"id":"e-compositeur-lecture","source":"compositeur","target":"lecture","sourceHandle":"out:0","targetHandle":"in:0","type":"arete-personnalisee"}
+  ],
+  "metas": [],
+  "viewport": { "x": 0, "y": 0, "zoom": 0.6 }
+}

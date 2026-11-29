@@ -19,6 +19,19 @@ import { placerAuGroove, type NoteBatterie } from "./soundhelix-batterie";
 export const millieme = (velocite: number): number => Math.ceil(((velocite - 1) * 999) / 126) + 1;
 
 /** Les notes d'un fichier, toutes pistes et tous canaux, ramenées à la grille de `ticsParTemps` par temps. */
+/**
+ * Le kit qu'un fichier de batterie désigne : le dernier changement de programme du canal 10, 0 sans lui.
+ * LOT L2 DU 2026-11-29 : un motif conditionnel le recopie dans le fichier qu'il récrit, pour que le kit
+ * d'une batterie à motifs arrive au point d'écoute.
+ */
+export function kitDuFichierBatterie(octets: Uint8Array): number {
+  let kit = 0;
+  for (const piste of parseMidi(octets).tracks) {
+    for (const e of piste) if (e.type === "programChange" && e.channel === 9) kit = e.programNumber;
+  }
+  return kit;
+}
+
 export function notesDuFichierBatterie(octets: Uint8Array, ticsParTemps: number): NoteBatterie[] {
   const midi = parseMidi(octets);
   const echelle = ticsParTemps / (midi.header.ticksPerBeat ?? 480);
