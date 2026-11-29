@@ -26,6 +26,26 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
     - les empreintes et les journaux des deux exemples du tango identiques ;
     - la passe complète : 14 000 tests passés, 23 sautés, et un rouge, `DEPENDANCES-AUDIO.md`, qui ne recensait pas encore `audio/programmes-gm.ts`. La table est régénérée, et son garde est repassé au vert.
 
+- **LES SONS D'ATTIC S'ÉCRIVENT EN PRESETS SOUNDFONT, ET S'AJOUTENT AU SOUNDFONT CHARGÉ SANS LE TOUCHER.** Lot 1 du plan « Les sons d'Attic dans le SoundFont », approuvé par Fabien le 2026-11-29 avec ses quatre décisions : tout le MIDI par le point d'écoute, le preset dans le graphe, le mode mélodique par zones, l'export dans ce chantier. Ce lot ne pose aucun nœud : il fait ce que les suivants emploieront.
+  - **L'écrivain sort des tests.** Il vivait dans `audio/sf2-essai.ts` et passe dans `audio/sf2-ecriture.ts`, dont `sf2-essai.ts` reprend les noms pour les tests. Il écrit dans un seul tampon typé, et ajoute ce qu'un fichier lu hors d'Attic demande :
+    - la liste `INFO` : `ifil` 2.01, `isng`, `INAM` et `ISFT` ;
+    - les paires stéréo liées ;
+    - la correction de hauteur de chaque échantillon.
+  - **Une banque du sampler devient un preset** (`audio/sf2-presets.ts`). Chaque zone devient une zone d'instrument : touches, vélocités, racine, accord, boucle au raccord fondu cuit dans le son. Le gain est cuit dans les échantillons, un son stéréo donne deux échantillons placés à −500 et +500.
+    - Une zone qui ne suit pas le clavier tempéré s'écrit touche par touche, chacune accordée sur la hauteur que le sampler lui donne : le générateur 56 qui le dirait n'est pas lu par `analyserSF2`.
+    - Une frappe de kit reçoit le relâchement le plus long de la norme, 8000 timecents : elle sonne jusqu'à la fin de son son, la note MIDI fût-elle de 20 ms.
+    - Les charleys 42, 44 et 46 d'un kit partagent la classe exclusive 1. Relevé sur FluidR3 : son kit Standard fait de même, son TR-808 non.
+    - Un son qui dépasse la pleine échelle est ramené sous elle, et le relevé dit de combien.
+  - **La fusion** (`audio/sf2-fusion.ts`) rend une structure neuve : le SoundFont chargé n'est pas touché, et ses échantillons ne sont pas recopiés. Un échantillon ajouté porte ses propres points, champ `donnees` de `EchantillonSF2`, seule retouche de `soundfont.ts`. Un preset de même banque et même programme prend la place de celui du fichier, à son rang : le repli sur le premier preset reste celui du fichier.
+  - **Mesuré contre FluidR3** (189 presets, 1 418 échantillons) :
+    - la fusion d'un kit de huit frappes et d'une nappe prend 0,027 ms en médiane ;
+    - les tableaux de FluidR3 et ses 148 Mo d'échantillons restent les mêmes objets ;
+    - le kit, la nappe et le piano de FluidR3 rendent à l'échantillon près, fusionnés ou seuls ;
+    - la voie du canal 10, réglée sur le kit 128.64, désigne le kit ajouté, et le Standard de FluidR3 sans lui ;
+    - écrire ces deux presets, sept secondes de son stéréo à 48 kHz, prend 92 ms pour 1,35 Mo.
+  - **Tenu par seize cas**, dans `audio/sf2-presets.test.ts` et `audio/sf2-fusion.test.ts`. Chaque touche fait entendre la hauteur que le sampler lui donne, à moins d'un demi-cent. Un preset ajouté joue, fusionné, exactement comme seul. La base, gelée pendant la fusion, rejoue ce qu'elle jouait. **Vus rouges sur quatre fautes plantées** : le décalage d'indice d'instrument oublié, le relâchement de kit oublié, les échantillons ajoutés lus dans le tableau du fichier chargé, le remplacement oublié.
+  - **Non vérifié dans l'application** : aucun nœud ne l'emploie avant les lots 2 et 3.
+
 - **« MESURE » CHANGE LE MORCEAU : LA MARCHE SE JOUE AUSSI EN 6/8, LA BALLADE ET LE ROCK EN 12/8.** Réponse de Fabien du 2026-11-29 (« oui ») à « « Mesure » ne change rien au morceau ». Un style déclare les mesures qu'il accepte en plus de la sienne (`mesures` dans son fichier). Chacune porte ses propres rythmes, puisqu'un motif se compte en tics sur la grille de la mesure.
   - **Les trois mesures**, ternaires, où trois croches de deux tics font un temps de noire pointée :
     - la marche en 6/8, à la Sousa : la basse du tuba sur les deux temps, les cuivres sur la troisième croche de chaque temps ;
@@ -473,6 +493,17 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Fixed
 
+- **LES BOUCLES PAR VOIX, PAR CRÉNEAU, PAR CERCLE ET COLLECTION ONT LEURS GRAINES PAR PASSE, ET UNE GRAINE À ZÉRO SE REJOUE.** Point résiduel relevé par la session du chantier de l'harmonisation, évalué le 2026-11-23 ; décision de Fabien du 2026-11-29 : « une par passe ».
+  - **Ce qui se passait** : seule la boucle de corpus demandait ses graines au pilote. Dans les quatre autres boucles à passes, une graine à zéro posée dans le corps se tirait à neuf à chaque passe, et le message ne rendait que celle de la dernière. Mesuré par `executer` sur une boucle de trois créneaux, « Mélodie aléatoire » à zéro dans le corps : la graine affichée, 770207, reposée, rend un autre son que le premier lancement. Et une graine fixe donnait la même à toutes les passes, sans moyen d'en avoir une par passe.
+  - **Ce qui change** :
+    - les quatre débuts portent le réglage « Graines », « Une par passe » ou « Identiques », déclaré une fois (`REGLAGE_GRAINES_DES_PASSES`) et lu par le pilote, comme celui du corpus ;
+    - **« Une par passe » est le défaut, et vaut pour les graphes enregistrés**, qui n'ont pas le réglage : une graine fixe posée dans le corps d'une de ces boucles y rend désormais une graine différente à chaque passe. Aucun exemple livré n'en a : les quatre exemples à boucles à passes rendent le son d'avant, mesuré par `empreintes-exemples` ;
+    - **deux boucles emboîtées mêlent leurs deux numéros** (`passesDesCorps`, `core/graines-de-passe.ts`). Avant, la plus intérieure l'emportait pour les nœuds des deux corps, ce qui ne se voyait pas tant que seul le corpus demandait ses graines ; sans ce chaînage, chaque créneau aurait rejoué les mêmes voix ;
+    - le lot transmet sa passe au pilote des boucles, et ses bases valent pour tous ses fichiers ;
+    - la notice de « Début de boucle par cercle » disait qu'une permutation tirée dans la boucle donne la permutation de la permutation : ce n'est plus vrai que sous « Identiques », et elle le dit.
+  - **Mesuré dans l'application** par `executer` sur la même boucle : la base tirée, 990872, reposée, rend le même WAV à l'octet ; sous « Identiques », un autre, la même mélodie de six notes dans chaque créneau. L'épreuve de la conception (`test:graphe-complexite`) passe, et `un-corpus-fabrique`, `un-corpus-appris`, `deux-corpus-trois-harmonisations` et `gestion_graphe_complexite` sont identiques à leur empreinte. **Non vérifié** : le lot dans l'application, qui demande l'application de bureau ; il est tenu par le test.
+  - **Tenu par** `ui/moteur/pilotes-graines.test.ts`, 6 cas, qui mène le vrai pilote avec une passe simulée et résout la graine d'un nœud du corps comme `passe.ts` : six graines pour deux créneaux de trois voix, une graine à zéro tirée une fois et rejouée, « Identiques » sur la boucle intérieure, le lot seul et avec une boucle dedans, la déclaration sur les quatre débuts et sa lecture. **Vus rouges** sur la sélection de `master` limitée au corpus (la graine à zéro tirée six fois au lieu d'une), sur une boucle intérieure qui écrase l'extérieure (trois graines au lieu de six), sur un lot qui ne transmet pas sa passe, et sur un début sans le réglage.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans avertissement dans les fichiers touchés ; `COMPATIBILITE.json` et `COMPONENTS.md` régénérés, les quatre réglages rangés compatibles, inscrits au banc de croisement comme celui du corpus ; passe complète, 938 fichiers, 13 922 cas verts, aucun rouge, 1 601 s.
 - **LA MATRICE D'ACTIVITÉ SE TROUVE QUAND « COMPOSER À LA SOUNDHELIX » RETIRE DES VOIX.** Lot L0 du plan du 2026-11-29 (« Composer par styles »), lancé par Fabien (« L0 lance »). Il précède le nœud réglé voix par voix, où chaque voix peut être absente : « les accords seuls » ou « le rythme seul » doivent trouver leur forme.
   - **Ce qui se passait.** Le compositeur bornait les comptes de la matrice au seul nombre de voix, sans regarder ni les fenêtres d'entrée et de sortie des voix présentes, ni leurs parts. Dix-huit ensembles ont été joués sur cinq graines, l'harmonie puis la matrice, par `lancerFiche`. Huit ne trouvaient aucune matrice :
     - sans nappe, sans arpège ni batterie, et sa version courte : « bloquée : entree de melodie », l'« Entrée » 1,2,3,4 voulant quatre voix avant la cinquième section, où la mélodie et le contrechant ont le droit d'entrer ;
