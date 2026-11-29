@@ -21,6 +21,7 @@ import { join, resolve } from "path";
 
 import { TAILLES_FENETRE, choixFenetre, choixFenetreNomme } from "./fenetres-analyse";
 import { registre } from "./adaptateur";
+import "../plugins/catalogue-pret";
 import { valeurCanoniqueChoix } from "../i18n";
 
 const RACINE = resolve(__dirname, "..");

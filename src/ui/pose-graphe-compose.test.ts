@@ -9,6 +9,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Edge } from "@xyflow/react";
 
 import { registre } from "../audio/adaptateur";
+import "../plugins/catalogue-pret";
 import { valeurCanoniqueChoix } from "../i18n";
 import { lireGrille } from "../audio/compositeur-grille";
 import { grilleParDefaut } from "../audio/compositeur-grille-defaut";

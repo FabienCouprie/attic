@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import { registre } from "../audio/adaptateur";
+import "./catalogue-pret";
 import { lancerFiche, type FicheLancable } from "../audio/lancer-fiche";
 import type { Sequence } from "../audio/sequence";
 

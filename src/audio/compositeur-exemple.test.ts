@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { ParametreDef } from "../core/types";
 import { valeurCanoniqueChoix } from "../i18n";
-import { toutesLesFiches } from "../plugins/index";
+import { toutesLesFiches } from "../plugins/catalogue-pret";
 import { PHRASE_PAR_DEFAUT } from "../plugins/compositeur-soundhelix";
 import { lireGrille } from "./compositeur-grille";
 import { grilleParDefaut } from "./compositeur-grille-defaut";

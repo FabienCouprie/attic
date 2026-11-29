@@ -8,7 +8,7 @@
 import "node-web-audio-api/polyfill.js";
 import { describe, expect, it } from "vitest";
 
-import { toutesLesFiches } from "./index";
+import { toutesLesFiches } from "./catalogue-pret";
 
 const liaisons = toutesLesFiches.flatMap((f) => f.parametres
   .filter((p) => p.defautSelon)

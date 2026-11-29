@@ -2,7 +2,7 @@
 // réglage qu'elle nomme existe dans la fiche de sa cible.
 
 import { describe, expect, it } from "vitest";
-import { toutesLesFiches } from "../plugins/index";
+import { toutesLesFiches } from "../plugins/catalogue-pret";
 import { lireGrille, plierCle } from "./compositeur-grille";
 import { grilleParDefaut } from "./compositeur-grille-defaut";
 import { CONTRAINTES, PSEUDO_ROLE, SORTES, ficheDeCible } from "./compositeur-roles";

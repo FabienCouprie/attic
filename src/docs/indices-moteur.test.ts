@@ -37,7 +37,7 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type { IndicesMoteur } from "../core/types";
-import { toutesLesFiches } from "../plugins";
+import { toutesLesFiches } from "../plugins/catalogue-pret";
 
 const RACINE = resolve(__dirname, "../..");
 

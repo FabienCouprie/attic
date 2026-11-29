@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { parseMidi, writeMidi } from "midi-file";
 import { registre } from "./adaptateur";
+import "../plugins/catalogue-pret";
 import { pasDeGrille, transposerQuantifierMidi } from "./midi-quantification";
 
 const TICKS = 480;

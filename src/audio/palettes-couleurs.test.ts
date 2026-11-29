@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync, statSync } from "fs";
 import { join, resolve } from "path";
 import { registre } from "./adaptateur";
+import "../plugins/catalogue-pret";
 import { valeurCanoniqueChoix } from "../i18n";
 import { PALETTES } from "./attracteurs-image-et-son";
 import { PALETTES_COULEURS, choixPaletteCouleurs } from "./palettes-couleurs";

@@ -35,7 +35,7 @@ import { describe, expect, it } from "vitest";
 
 import { ALIAS } from "../audio/alias";
 import { fichesDuCoeur, typesFluxDuCoeur } from "../core/fiches-du-coeur";
-import { toutesLesFiches } from "../plugins";
+import { toutesLesFiches } from "../plugins/catalogue-pret";
 
 const RACINE = resolve(__dirname, "..");
 const COEUR = join(RACINE, "core");

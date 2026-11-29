@@ -15,6 +15,7 @@
 import "node-web-audio-api/polyfill.js";
 import { describe, expect, it, vi } from "vitest";
 import { registre } from "../audio/adaptateur";
+import "./catalogue-pret";
 import { lancerFiche, type FicheLancable } from "../audio/lancer-fiche";
 import { lireMorceau } from "../audio/abc";
 import { lireNotes, type Temps } from "../audio/guitare-hauteurs";

@@ -24,6 +24,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { Edge } from "@xyflow/react";
 
 import { registre } from "../audio/adaptateur";
+import "../plugins/catalogue-pret";
 import { defautCanoniqueChoix, defautParametre } from "../i18n";
 import type { GrapheACreer } from "../core/types";
 import { premierLienCompatible } from "./dictee/pose-dictee";

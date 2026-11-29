@@ -26,7 +26,7 @@ import "node-web-audio-api/polyfill.js";
 import { afterEach, describe, expect, it } from "vitest";
 import { createRequire } from "node:module";
 
-import { toutesLesFiches } from "./index";
+import { toutesLesFiches } from "./catalogue-pret";
 import { registre } from "../audio/adaptateur";
 import "../composition";
 import { ctxDEssai } from "../core/contexte-essai";

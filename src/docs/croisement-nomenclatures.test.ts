@@ -30,7 +30,7 @@ import {
 } from "../audio/croisement-inscriptions";
 import type { FicheLancable } from "../audio/lancer-fiche";
 import { reglagesANomenclature } from "../plugins/nomenclatures";
-import { toutesLesFiches } from "../plugins";
+import { toutesLesFiches } from "../plugins/catalogue-pret";
 
 const FIN = String.fromCharCode(10);
 

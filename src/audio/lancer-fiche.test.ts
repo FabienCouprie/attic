@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import type { ParametreDef } from "../core/types";
 import { ctxDEssai } from "../core/contexte-essai";
 import { registre } from "./adaptateur";
+import "../plugins/catalogue-pret";
 import { GRAINE_FIXE, empreinteValeurs, entreesDEssai, lancerFiche, sonDEssai, valeursDEssai, type FicheLancable } from "./lancer-fiche";
 
 /** Une fiche minimale, dont l'exécuteur rend ce qu'il lit. */

@@ -8,6 +8,7 @@ import "node-web-audio-api/polyfill.js";
 import { describe, expect, it } from "vitest";
 
 import { registre } from "./adaptateur";
+import "../plugins/catalogue-pret";
 import { ALIAS } from "./alias";
 
 describe("les alias du domaine audio", () => {

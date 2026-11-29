@@ -28,7 +28,7 @@ import { describe, expect, it } from "vitest";
 
 import { registre } from "../audio/adaptateur";
 import { ALIAS } from "../audio/alias";
-import { toutesLesFiches } from "../plugins";
+import { toutesLesFiches } from "../plugins/catalogue-pret";
 import {
   homonymesDuContrat, manifesteDuRegistre, manifesteEnTexte, relecteurDuRegistre,
   type FicheContrat, type Manifeste,

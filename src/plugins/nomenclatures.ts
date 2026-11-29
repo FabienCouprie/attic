@@ -13,8 +13,9 @@
 // tout le registre, domaine par domaine.
 //
 // IL N'EST CHARGÉ PAR AUCUN COMPOSANT : il lit le catalogue entier, et un composant qui l'importerait
-// ferait un cycle entre les morceaux du bundle.
-import { toutesLesFiches } from "./index";
+// ferait un cycle entre les morceaux du bundle. Il le lit chargé, dans `catalogue-pret.ts`, que
+// seuls les tests importent : `categories-du-catalogue.test.ts` tient que ce module ne l'est que par eux.
+import { toutesLesFiches } from "./catalogue-pret";
 import { gammeDuNom } from "../audio/gammes";
 import { gammeParId as gammeMondeDe } from "../audio/gammes-monde";
 import { qualiteDe } from "../audio/qualites-accords";

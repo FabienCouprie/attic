@@ -8,6 +8,9 @@
 import { describe, expect, it } from "vitest";
 import type { GrapheACreer } from "../core/types";
 import { PHRASE_PAR_DEFAUT, PHRASE_PAR_DEFAUT_EN, fiches } from "./compositeur-soundhelix";
+// LE NŒUD LIT LE REGISTRE PAR UN `import()` de l'adaptateur, au run : le registre doit être rempli,
+// ce que l'import de l'adaptateur ne fait plus depuis que le catalogue se charge par catégories.
+import "./catalogue-pret";
 
 const fiche = fiches.find((f) => f.id === "composer-soundhelix")!;
 

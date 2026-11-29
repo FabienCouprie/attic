@@ -22,6 +22,7 @@ import "node-web-audio-api/polyfill.js";
 import { describe, expect, it } from "vitest";
 
 import { registre } from "../audio/adaptateur";
+import "../plugins/catalogue-pret";
 import { ALIAS } from "../audio/alias";
 import {
   manifesteDuRegistre, manifesteEnTexte, relecteurDuRegistre,
