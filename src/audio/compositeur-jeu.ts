@@ -1,0 +1,81 @@
+// audio/compositeur-jeu.ts — Jouer nœud par nœud le graphe que le compositeur bâtit, jusqu'au mélangeur
+// MIDI, et en lire les notes : ce que les gardes du compositeur comparent.
+//
+// POURQUOI CE MODULE. Le diagnostic du 2026-11-29 l'a mesuré : « un tango » et « de la techno »
+// rendaient le même morceau note pour note, et rien ne le voyait, aucun garde ne jouant le graphe. Un
+// garde qui ne lit que les réglages passe sur deux styles identiques. Les gardes du lot L1 jouent donc
+// le graphe, chaque nœud par `lancerFiche` quand ses entrées sont là, comme
+// `compositeur-sons-midi.test.ts`, et comparent les notes rendues.
+//
+// CE QUI N'EST PAS JOUÉ : le groove, le point d'écoute et la chaîne des sons. Les notes se comparent
+// donc sur la grille de l'harmonie, avant que le groove les déplace.
+
+import type { ParametreDef } from "../core/types";
+import type { GrapheBati } from "./compositeur-graphe";
+import { SORTES } from "./compositeur-roles";
+import { lancerFiche } from "./lancer-fiche";
+import { notesDuMidi } from "./midi";
+
+/** Ce qu'il faut d'une fiche pour la jouer ici. */
+export interface FicheJouable {
+  id: string;
+  parametres: readonly ParametreDef[];
+  entrees?: readonly unknown[];
+  executer: (ctx: never) => Promise<unknown>;
+}
+
+/** Ce qu'un graphe a rendu : les valeurs de chaque nœud par sa clé, et les nœuds en faute. */
+export interface Jeu {
+  valeurs: Map<string, unknown[]>;
+  fautes: { cle: string; message: string }[];
+}
+
+const HORS_JEU = new Set(["note", "groove", "ecoute", "repartition", "mix", "sortie"]);
+
+/** Joue le graphe jusqu'au mélangeur MIDI, chaque nœud quand les nœuds qui le nourrissent ont rendu. */
+export async function jouerJusquAuMelange(g: GrapheBati, fiches: ReadonlyMap<string, FicheJouable>): Promise<Jeu> {
+  const actifs = g.noeuds.filter((n) => !HORS_JEU.has(n.cle) && n.sous !== "banque" && n.sous !== "sampler");
+  const cles = new Set(actifs.map((n) => n.cle));
+  const valeurs = new Map<string, unknown[]>();
+  const fautes: Jeu["fautes"] = [];
+  const restants = [...actifs];
+  while (restants.length > 0) {
+    const i = restants.findIndex((n) => g.aretes.filter((a) => a.vers === n.cle && cles.has(a.de)).every((a) => valeurs.has(a.de)));
+    if (i < 0) throw new Error(`graphe sans ordre : ${restants.map((n) => n.cle).join(", ")}`);
+    const [n] = restants.splice(i, 1);
+    const fiche = fiches.get(n.ficheId);
+    if (!fiche) throw new Error(`fiche inconnue « ${n.ficheId} »`);
+    const entrees = (fiche.entrees ?? []).map((_, k) => {
+      const a = g.aretes.find((x) => x.vers === n.cle && x.entree === k);
+      return a ? valeurs.get(a.de)?.[a.sortie] ?? null : null;
+    });
+    const r = await lancerFiche(fiche as never, n.parametres, { entrees });
+    if (r.levee !== null || r.erreurRendue) fautes.push({ cle: n.cle, message: r.levee ?? r.message });
+    valeurs.set(n.cle, r.valeurs);
+  }
+  return { valeurs, fautes };
+}
+
+/** Une note jouée : son départ, en temps depuis le début du morceau, et sa hauteur. */
+export interface NoteJouee { temps: number; hauteur: number }
+
+/** Le nœud qui rend la voix d'un rôle : le dernier de sa chaîne qui a été posé. */
+export function finDeChaine(g: GrapheBati, role: string): string | undefined {
+  const v = g.voix.find((x) => x.role === role);
+  if (!v) return undefined;
+  const poses = new Set(g.noeuds.map((n) => n.cle));
+  return SORTES[v.sorte].chaine.map((sous) => (sous ? `${role}.${sous}` : role)).filter((c) => poses.has(c)).at(-1);
+}
+
+/** Les notes de la voix d'un rôle, rangées par départ puis par hauteur ; aucune quand le rôle est absent. */
+export async function notesDuRole(jeu: Jeu, g: GrapheBati, role: string): Promise<NoteJouee[]> {
+  const cle = finDeChaine(g, role);
+  const tempo = Number(g.noeuds.find((n) => n.cle === "harmonie")?.parametres["Tempo"] ?? 120);
+  const notes = cle ? await notesDuMidi(jeu.valeurs.get(cle)?.[0]) : null;
+  return (notes ?? [])
+    .map((x) => ({ temps: Math.round(((x.debut * tempo) / 60) * 1000) / 1000, hauteur: x.note }))
+    .sort((a, b) => a.temps - b.temps || a.hauteur - b.hauteur);
+}
+
+/** Les accords de chaque section, tels que l'harmonie les écrit sur sa sortie « Accords ». */
+export const accordsDe = (jeu: Jeu): string[] => String(jeu.valeurs.get("harmonie")?.[1] ?? "").split("\n").filter((l) => l !== "");

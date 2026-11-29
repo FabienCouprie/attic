@@ -1,0 +1,80 @@
+{
+  "id": "tango",
+  "nom": "Tango",
+  "nomEn": "Tango",
+  "mesure": "4/4",
+  "tempo": { "min": 112, "defaut": 126, "max": 138 },
+  "groove": "droit",
+  "mode": "mineur",
+  "harmonie": {
+    "mineur": {
+      "simple": {
+        "motifs": ["Am/4,0/4,E7/4,Am/4,+Dm/4,Am/4,E7/8", "Am/8,E7/8,+Am/4,Dm/4,E7/4,Am/4", "Am/4,Dm/4,E7/4,Am/4,+Am/4,0/4,E7/4,Am/4"],
+        "tables": ["Dm,Dm,Am"]
+      },
+      "riche": {
+        "motifs": ["Am/4,0/4,E7/4,Am/4,+F/4,1/4,E7/4,Am/4", "Am/8,0/4,E7/4,+Dm/4,Am/4,1/4,E7/4", "Am/4,Dm/4,0/4,E7/4,+C/4,1/4,E7/8"],
+        "tables": ["Dm,Dm,A7,F", "Dm,F,C,Dm"]
+      },
+      "tendue": {
+        "motifs": ["Am/4,E7/4,0/4,1!2/4,+Dm/4,Am/4,Bb/2,E7/2,Am/4", "Am/4,B7/4,E7/4,Am/4,+G#dim/2,A7/2,Dm/4,Bb/4,E7/4", "Am/4,0/4,B7/4,E7/4,+F/4,1/4,Bb/4,E7/4"],
+        "tables": ["Dm,Dm,A7,F", "B7,Dm,F,Bb"]
+      }
+    },
+    "majeur": {
+      "simple": {
+        "motifs": ["C/4,G7/4,C/8,+F/4,C/4,G7/8", "C/8,G7/8,+C/4,F/4,G7/4,C/4"],
+        "tables": []
+      },
+      "riche": {
+        "motifs": ["C/4,Am/4,Dm/4,G7/4,+C/4,0/4,G7/8", "C/4,0/4,G7/4,C/4,+F/4,Dm/4,G7/8"],
+        "tables": ["Am,F,Dm,E7"]
+      }
+    }
+  },
+  "voix": {
+    "melodie": {
+      "presence": "presente", "instrument": 23,
+      "rythmes": {
+        "sobre": "#/8,+/8,#/16",
+        "regulier": "#/6,+/2,+/4,+/4,#/8,-/4,+/2,+/2",
+        "syncope": "#/3,+/3,+/2,#/4,+/4,-/2,#/6,+/2,+/6",
+        "dense": "#/2,+/2,+/2,+/2,#/2,+/2,+/2,+/2,#/4,+/4,+/4,-/4"
+      }
+    },
+    "contre": {
+      "presence": "presente", "instrument": 40, "octave": 1,
+      "rythmes": {
+        "sobre": { "hasard.Probabilité de note": 35, "hasard.Longueurs de note": "4,8", "hasard.Longueurs de silence": "4,8" },
+        "regulier": { "hasard.Probabilité de note": 55, "hasard.Longueurs de note": "2,4", "hasard.Longueurs de silence": "2,4" },
+        "syncope": { "hasard.Probabilité de note": 60, "hasard.Longueurs de note": "1,3", "hasard.Longueurs de silence": "1,2" },
+        "dense": { "hasard.Probabilité de note": 75, "hasard.Longueurs de note": "1,2", "hasard.Longueurs de silence": "1" }
+      }
+    },
+    "accomp": {
+      "presence": "presente", "instrument": 0,
+      "rythmes": {
+        "sobre": "0/8:900,0/8:700",
+        "regulier": "0/4:900,0/4:600,0/4:900,0/4:600",
+        "syncope": "0/6:900,0/6:800,0/4:900",
+        "dense": "0/2:900,0/2:500,0/2:800,0/2:500,0/2:900,0/2:500,0/2:800,0/2:500"
+      }
+    },
+    "arpege": { "presence": "absente" },
+    "nappe": { "presence": "absente" },
+    "basse": {
+      "presence": "presente", "instrument": 43,
+      "rythmes": {
+        "sobre": "0/8:900,2/8:800",
+        "regulier": "0/4:950,0/4:550,2/4:900,0/4:550",
+        "syncope": "0/6:950,2/6:800,0/4:900",
+        "dense": "0/2:950,0/2:500,2/2:900,0/2:500,0/2:950,2/2:500,+/2:800,0/2:500"
+      },
+      "fragments": {
+        "regulier": "A : 0/4:950,0/4:550,2/4:900,0/4:550 | 0/4:950,2/4:600,0/4:900,+/4:600\nB : 0/6:950,2/6:800,0/4:900 | 0/4:950,-/4,2/4:900,+/4:700"
+      }
+    },
+    "batterie": { "presence": "absente" },
+    "percussions": { "presence": "absente" }
+  }
+}

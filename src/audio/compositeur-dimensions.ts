@@ -1,0 +1,208 @@
+// audio/compositeur-dimensions.ts — Le sens de chaque réglage du compositeur : comment une valeur de
+// l'inspecteur devient des réglages posés sur les nœuds que le constructeur bâtit.
+//
+// LOT L1 DU PLAN DU 2026-11-29 (« Composer par styles »). Les neuf décisions de Fabien du même jour le
+// dessinent : huit voix à rôle fixe, chacune pouvant être absente (2) ; quatre réglages par voix,
+// présence, instrument, rythme, octave (3) ; onze réglages globaux, dont Harmonie et Couleur séparées
+// (4, 5) ; huit modes (6) ; une graine dont celle de chaque nœud se tire par hachage (7).
+//
+// LA SORTIE EST UNE LECTURE, la même que celle de l'ancienne grille de texte : une liste d'affectations
+// `cible.Réglage=valeur` que `batirGraphe` sait déjà poser. Rien de neuf n'est donc demandé au
+// constructeur, sinon trois choses : la graine de chaque nœud par hachage, le centre de chaque mode
+// pour la transposition, et deux sortes de rôle, l'accord par fragments et les percussions.
+//
+// LA GRAINE D'UN NŒUD SE TIRE DE LA GRAINE, DU STYLE ET DE SA CLÉ (décision 7). Sous l'ancienne grille,
+// chaque nœud recevait la graine de base plus son rang : ajouter une voix décalait les rangs et
+// changeait des notes ailleurs, et la mélodie avait toujours 4. Ici, changer l'instrument, l'octave,
+// le tempo ou la couleur d'une voix ne change aucune note d'une autre.
+
+import { empreinteCorpus } from "./corpus-fichier";
+import type { Ecart } from "./compositeur-graphe";
+import type { Affectation, Lecture } from "./compositeur-lecture";
+import {
+  COMMUNS, GROOVES, type Groove, MESURES, type Mesure, type Mode, type NiveauHarmonie, type NiveauRythme,
+  type Presence, ROLES, type Role, STYLES, banqueDe, rythmeDe, styleDe,
+} from "./compositeur-styles";
+
+/** Une valeur qu'on peut laisser au style. */
+export type DuStyle<T> = "style" | T;
+
+export interface ReglagesVoix {
+  presence: DuStyle<Presence>;
+  /** Un programme General MIDI, ou le son branché sur l'entrée « Son k » ; la frappe, pour les percussions. */
+  instrument: DuStyle<number | "son1" | "son2" | "son3">;
+  rythme: DuStyle<NiveauRythme>;
+  /** En octaves. */
+  octave: DuStyle<number>;
+}
+
+export type Tempo = "lent" | "modere" | "vif" | "rapide";
+export type Couleur = "sombre" | "claire";
+export type Variations = "faible" | "moyenne" | "forte";
+export type Longueur = "courte" | "moyenne" | "longue";
+
+export interface ReglagesComposition {
+  style: string;
+  mesure: DuStyle<Mesure>;
+  tempo: DuStyle<Tempo>;
+  /** La tonique, en demi-tons depuis do ; « style » garde le centre du mode, sans transposition. */
+  tonalite: DuStyle<number>;
+  mode: DuStyle<Mode>;
+  harmonie: DuStyle<NiveauHarmonie>;
+  couleur: DuStyle<Couleur>;
+  groove: DuStyle<Groove>;
+  variations: Variations;
+  longueur: Longueur;
+  /** La graine résolue, au moins 1. */
+  graine: number;
+  voix: Readonly<Record<Role, ReglagesVoix>>;
+}
+
+const TOUT_DU_STYLE: ReglagesVoix = { presence: "style", instrument: "style", rythme: "style", octave: "style" };
+
+/** Tout laissé au style. */
+export function reglagesDuStyle(style: string, graine = 1): ReglagesComposition {
+  return {
+    style, mesure: "style", tempo: "style", tonalite: "style", mode: "style", harmonie: "style", couleur: "style",
+    groove: "style", variations: "moyenne", longueur: "moyenne", graine,
+    voix: Object.fromEntries(ROLES.map((r) => [r, TOUT_DU_STYLE])) as Record<Role, ReglagesVoix>,
+  };
+}
+
+/** Ce que « Variations » pose : mélodies reprises par section, plans des motifs tirés, changements d'activité. */
+const VARIATIONS: Readonly<Record<Variations, { melodies: string; plan: string; changement: number }>> = {
+  faible: { melodies: "1", plan: "A1,A1,A1,A1", changement: 1 },
+  moyenne: { melodies: "1,2", plan: "A1,A2,A1,B1", changement: 2 },
+  forte: { melodies: "1,2,2,3", plan: "A1,B1,A2,C1", changement: 3 },
+};
+
+const LONGUEURS: Readonly<Record<Longueur, number>> = { courte: 32, moyenne: 64, longue: 128 };
+
+/** Le réglage qu'un rythme écrit en texte remplace, par sorte de rôle ; une sorte absente n'en a pas. */
+const MOTIF_PRINCIPAL: Readonly<Record<string, string>> = {
+  accord: "Motif", "accord-fragments": "Motif", arpege: "Motif", melodie: "Motif", batterie: "Lignes", percussions: "Lignes",
+};
+
+/** Les sortes dont le nœud principal lit des tics par temps, et leurs sous-nœuds qui en lisent aussi. */
+const AVEC_TICS: Readonly<Record<string, readonly string[]>> = {
+  accord: [""], "accord-hasard": [""], "accord-fragments": [""], arpege: [""], melodie: [""],
+  batterie: ["", "roulement", "cymbale"], percussions: [""],
+};
+
+/** La part d'une ligne de contraintes remplacée, les autres contraintes gardées. */
+const avecPart = (contraintes: string, part: string) =>
+  /\bpart=\S*/.test(contraintes) ? contraintes.replace(/\bpart=\S*/, `part=${part}`) : `part=${part} ${contraintes}`;
+
+/** Les contraintes d'une ligne, mot par mot : `part=20-50` en (part, 20-50), `muette` en (muette, oui). */
+const lireContraintes = (texte: string): [string, string][] =>
+  texte.split(/\s+/).filter((m) => m !== "").map((m) => {
+    const k = m.indexOf("=");
+    return k < 0 ? [m, "oui"] : [m.slice(0, k), m.slice(k + 1)];
+  });
+
+/** La lecture d'une composition, les écarts entre ce qui est demandé et ce que le style permet, et les graines. */
+export interface Composition {
+  lecture: Lecture;
+  ecarts: Ecart[];
+  /** La graine d'un nœud, par sa clé (`harmonie`, `melodie`, `batterie.fragments`). */
+  graineDe: (cle: string) => number;
+  /** Ce qui se dit du morceau au-dessus du graphe posé. */
+  titre: { fr: string; en: string };
+}
+
+/** Compose : les affectations que les réglages, le style et les rôles communs demandent. */
+export function composer(r: ReglagesComposition): Composition {
+  const ecarts: Ecart[] = [];
+  const s = styleDe(r.style) ?? STYLES[0];
+  if (s.id !== r.style) ecarts.push({ fr: `style inconnu « ${r.style} » : ${s.nom} sert`, en: `unknown style « ${r.style} »: ${s.nomEn} is used` });
+  const affectations: Affectation[] = [];
+  const poser = (cible: string | null, reglage: string, valeur: string | number) => affectations.push({ cible, reglage, valeur: String(valeur) });
+
+  // ─── LE MORCEAU ───
+  if (r.mesure !== "style" && r.mesure !== s.mesure) {
+    ecarts.push({ fr: `${s.nom} n'a pas de motifs en ${r.mesure} : il garde ${s.mesure}`, en: `${s.nomEn} has no patterns in ${r.mesure}: it keeps ${s.mesure}` });
+  }
+  const { temps, tics } = MESURES[s.mesure];
+  poser("harmonie", "Temps par mesure", temps);
+  poser("harmonie", "Tics par temps", tics);
+  const t = s.tempo;
+  const tempo = r.tempo === "style" ? t.defaut
+    : { lent: t.min, modere: Math.round(t.min + (t.max - t.min) / 3), vif: Math.round(t.min + (2 * (t.max - t.min)) / 3), rapide: t.max }[r.tempo];
+  poser("harmonie", "Tempo", tempo);
+  poser("harmonie", "Mesures", LONGUEURS[r.longueur]);
+
+  const mode = r.mode === "style" ? s.mode : r.mode;
+  const voulu = r.harmonie === "style" ? "riche" : r.harmonie;
+  const { banque, niveau, commune } = banqueDe(s, mode, voulu);
+  if (commune) ecarts.push({ fr: `${s.nom} n'a pas de banque en ${mode} : la banque commune sert`, en: `${s.nomEn} has no bank in ${mode}: the common bank is used` });
+  else if (niveau !== voulu) ecarts.push({ fr: `${s.nom} n'a pas d'harmonie ${voulu} en ${mode} : ${niveau} sert`, en: `${s.nomEn} has no ${voulu} harmony in ${mode}: ${niveau} is used` });
+  const v = VARIATIONS[r.variations];
+  poser("harmonie", "Motifs d'accords", (r.variations === "faible" ? banque.motifs.slice(0, 1) : banque.motifs).join("\n"));
+  poser("harmonie", "Tables d'accords", banque.tables.join("\n"));
+  poser(null, "mode", mode);
+  if (r.tonalite !== "style") poser(null, "tonalite", r.tonalite);
+  if (r.couleur === "sombre") poser("harmonie", "Registre", 0);
+  if (r.couleur === "claire") poser("harmonie", "Registre", 6);
+  const g = GROOVES[r.groove === "style" ? s.groove : r.groove];
+  poser("groove", "Groove", g.valeurs);
+  poser("groove", "Tics par temps", g.tics);
+  poser("matrice", "Changement par section", v.changement);
+
+  // ─── LES VOIX ───
+  const presentes: Role[] = [];
+  for (const role of ROLES) {
+    const rv = r.voix[role];
+    const vs = s.voix[role];
+    const commun = COMMUNS.roles[role];
+    const presence = rv.presence === "style" ? (vs?.presence ?? "absente") : rv.presence;
+    if (presence === "absente") continue;
+    presentes.push(role);
+    const voulue = rv.rythme === "style" ? "regulier" : rv.rythme;
+    const rythme = rythmeDe(vs, voulue);
+    const fragments = vs?.fragments === null ? null : (rythme && vs?.fragments?.[rythme.niveau]) || undefined;
+    const sorte = commun.sorte === "accord" && fragments ? "accord-fragments" : commun.sorte;
+    poser(role, "genre", sorte);
+
+    let contraintes = vs?.contraintes ?? commun.contraintes;
+    if (presence === "discrete") contraintes = avecPart(contraintes, "10-30");
+    if (presence === "partout") contraintes = avecPart(contraintes, "80-100");
+    for (const [cle, valeur] of lireContraintes(contraintes)) poser(role, cle, valeur);
+
+    const reglages: Record<string, string | number> = { ...commun.reglages, ...vs?.reglages };
+    if (!rythme) {
+      ecarts.push({ fr: `${s.nom} n'écrit pas de rythme pour « ${role} » : son nœud garde le sien`, en: `${s.nomEn} writes no rhythm for « ${role} »: its node keeps its own` });
+    } else {
+      if (rythme.niveau !== voulue) ecarts.push({ fr: `« ${role} » n'a pas de rythme ${voulue} : ${rythme.niveau} sert`, en: `« ${role} » has no ${voulue} rhythm: ${rythme.niveau} is used` });
+      if (typeof rythme.valeur !== "string") Object.assign(reglages, rythme.valeur);
+      else if (MOTIF_PRINCIPAL[sorte]) reglages[MOTIF_PRINCIPAL[sorte]] = rythme.valeur;
+    }
+    if (fragments) Object.assign(reglages, { "fragments.Fragments": fragments, "fragments.Plan": v.plan });
+    // LA GROSSE CAISSE D'UNE BATTERIE vient des fragments sur « Motif 1 » quand le style en écrit ;
+    // sinon le nœud des fragments est retiré, et la ligne du style joue telle quelle.
+    if (sorte === "batterie" && !fragments) poser(`${role}.fragments`, "present", "non");
+    if (sorte === "accord-hasard") reglages["hasard.Plan"] = v.plan;
+    if (sorte === "melodie") reglages["Mélodies par section"] = v.melodies;
+    for (const sous of AVEC_TICS[sorte] ?? []) reglages[sous ? `${sous}.Tics par temps` : "Tics par temps"] = tics;
+
+    const echelle = (presence === "discrete" ? 0.7 : 1) * (r.couleur === "sombre" ? 0.85 : r.couleur === "claire" ? 1.1 : 1);
+    if (reglages["Vélocité"] !== undefined) reglages["Vélocité"] = Math.min(100, Math.max(1, Math.round(Number(reglages["Vélocité"]) * echelle)));
+    const percussive = sorte === "batterie" || sorte === "percussions";
+    const octave = rv.octave === "style" ? (vs?.octave ?? 0) : rv.octave;
+    if (!percussive) reglages["Transposition"] = Number(reglages["Transposition"] ?? 0) + 12 * octave;
+
+    const instrument = rv.instrument === "style" ? vs?.instrument : rv.instrument;
+    if (typeof instrument === "string") poser(role, "son", instrument.slice(3));
+    else if (instrument !== undefined && sorte === "percussions") reglages["Lignes"] = String(reglages["Lignes"] ?? "").replace(/^\s*\d+/gm, String(instrument));
+    else if (instrument !== undefined && sorte !== "batterie") reglages["Instrument"] = instrument;
+
+    for (const [nom, valeur] of Object.entries(reglages)) {
+      const k = nom.indexOf(".");
+      poser(k < 0 ? role : `${role}.${nom.slice(0, k)}`, k < 0 ? nom : nom.slice(k + 1), valeur);
+    }
+  }
+  poser(null, "ensemble", presentes.join(","));
+
+  const lecture: Lecture = { affectations, reconnus: [], ignores: [], remplacements: [], replis: [], rolesNommes: [] };
+  const graineDe = (cle: string) => 1 + (Number.parseInt(empreinteCorpus(`${r.graine}|${s.id}|${cle}`), 16) % 999999);
+  return { lecture, ecarts, graineDe, titre: { fr: `${s.nom} · graine ${r.graine}`, en: `${s.nomEn} · seed ${r.graine}` } };
+}
