@@ -41,8 +41,37 @@ export interface TablesDeDepliage {
  * faux, toutes les passes reçoivent la même. Dans les deux cas la BASE est partagée par les passes,
  * et c'est ce qui rend une graine à zéro rejouable : tirée une fois, rendue une fois, elle refait
  * toutes les pièces.
+ *
+ * `exterieure` est la passe de la boucle qui enferme celle-ci, quand le nœud est dans les deux. Voir
+ * `passesDesCorps`.
  */
-export interface PasseDuCorps { passe: number; parPasse: boolean }
+export interface PasseDuCorps { passe: number; parPasse: boolean; exterieure?: PasseDuCorps }
+
+/** Une boucle à passes vue du pilote : ce qu'elle rejoue, sa passe en cours, ce qu'elle demande de ses graines. */
+export interface BoucleAPasses {
+  corps: Iterable<string>;
+  passe: number;
+  mode: "identiques" | "par-passe" | null;
+}
+
+/**
+ * La passe de chaque nœud rejoué, les boucles données de la plus extérieure à la plus intérieure.
+ *
+ * LES BOUCLES S'EMBOÎTENT, ET LEURS PASSES AUSSI. Un nœud du corps d'une boucle par voix posée dans
+ * une boucle par créneau rejoue pour chaque voix de chaque créneau : sa graine doit mêler les deux
+ * numéros. Quand seule la boucle de corpus demandait ses graines, la plus intérieure l'emportait sur
+ * l'autre, ce qui ne se voyait pas ; depuis que toutes les boucles à passes les demandent, chaque
+ * créneau aurait rejoué les mêmes voix. La passe intérieure garde donc l'extérieure, et le résolveur
+ * les mêle toutes.
+ */
+export function passesDesCorps(boucles: readonly BoucleAPasses[]): Map<string, PasseDuCorps> {
+  const passes = new Map<string, PasseDuCorps>();
+  for (const b of boucles) {
+    if (!b.mode) continue;
+    for (const id of b.corps) passes.set(id, { passe: b.passe, parPasse: b.mode === "par-passe", exterieure: passes.get(id) });
+  }
+  return passes;
+}
 
 /**
  * Ce que le pilote d'une boucle à passes transmet à chaque passe.
@@ -87,8 +116,9 @@ export function creerResolveurDeGraines({ toursDesCopies, origines, expansions, 
       // Et c'est la CONVENTION DE GRAINE qui mêle le numéro du tour, jamais le moteur lui-même.
       valeur = tour === undefined ? base : graineDuTour(base, tour);
       // LA PASSE SE MÊLE APRÈS LE TOUR, par la même convention : une boucle de graphe dans le corps
-      // d'une boucle à passes garde ses tours différents, et chaque passe les décale tous.
-      if (passe?.parPasse) valeur = graineDuTour(valeur, passe.passe);
+      // d'une boucle à passes garde ses tours différents, et chaque passe les décale tous. Les
+      // passes des boucles qui l'enferment se mêlent ensuite, de l'intérieure à l'extérieure.
+      for (let p = passe; p; p = p.exterieure) if (p.parPasse) valeur = graineDuTour(valeur, p.passe);
     }
     graines.set(cle, valeur);
     // TIRÉE veut dire que l'utilisateur n'en avait pas posé : c'est celle-là qu'il faut lui rendre,

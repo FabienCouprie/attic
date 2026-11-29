@@ -27,7 +27,7 @@ import { planifierLot, publierLot } from "../../plugins/lotGlobal";
 // dérivé à la première qu'on aurait changée, et le test ne garderait plus que la copie du module.
 import { avancerBoucles, grainesDeLaBoucle, planifierBoucles, publierBoucles, PASSES_MAX_TOTAL } from "../../plugins/boucleSequencesGlobal";
 import { GRAINES_PAR_TOUR, REGLAGE_GRAINES } from "../../core/boucle-graphe";
-import type { GrainesDesPasses, PasseDuCorps } from "../../core/graines-de-passe";
+import { passesDesCorps, type BoucleAPasses, type GrainesDesPasses } from "../../core/graines-de-passe";
 import type { JetonDeRun } from "./ordonnanceur-runs";
 import { servicesOrchestration } from "../services-orchestration";
 import type { Emplacement, LancerUnePasse, PerimetreCible } from "./passe";
@@ -47,6 +47,14 @@ export interface OptionsPilotesDePasse {
 /** Ce que les pilotes rendent : le lot, qui mène les boucles par passes, qui mènent la passe. */
 export interface PilotesDePasse {
   lancerLeLot: LancerUnePasse;
+}
+
+/** La passe du lot que `lancerLeLot` transmet au pilote des boucles : le fichier en cours, et des bases pour tout le lot. */
+interface PasseDuLot {
+  debutId: string;
+  passe: number;
+  mode: BoucleAPasses["mode"];
+  basesDeGraine: Map<string, number>;
 }
 
 export function creerPilotesDePasse({ lancerUnePasse, graphe, cache, arretDuLot }: OptionsPilotesDePasse): PilotesDePasse {
@@ -70,7 +78,7 @@ export function creerPilotesDePasse({ lancerUnePasse, graphe, cache, arretDuLot 
    * contenu d'un méta-composant soit vu, et il se paie une fois par exécution, non une fois par
    * passe.
    */
-  const lancerBoucleValeur = async (noeudPrioritaireId?: string, perimetre?: PerimetreCible, jeton?: JetonDeRun): Promise<void> => {
+  const lancerBoucleValeur = async (noeudPrioritaireId?: string, perimetre?: PerimetreCible, jeton?: JetonDeRun, lot?: PasseDuLot): Promise<void> => {
     // LE PLAN SE FAIT SUR LE GRAPHE APLATI, ET NON SUR CELUI QU'ON VOIT — relevé par Fabien, qui
     // demandait si les changements faits sur les boucles valaient aussi pour les autres.
     //
@@ -98,7 +106,19 @@ export function creerPilotesDePasse({ lancerUnePasse, graphe, cache, arretDuLot 
       (id) => [...descendants(id, aretesG())],
       (id) => [...ancetres(id, aretesG())],
     );
-    if (!plan) { publierBoucles([]); return lancerUnePasse(noeudPrioritaireId, perimetre, jeton); }
+    // LES GRAINES DES PASSES, des bases pour le run ENTIER, et pour tout le lot quand il y en a un.
+    // Sans ces bases, chaque passe créait sa table, une graine à zéro se tirait à neuf à chaque
+    // passe, et le message ne rendait que celle de la dernière : rien ne se rejouait. Le lot est la
+    // boucle la plus extérieure ; son corps est l'aval de son début, ce que le lot oublie du cache.
+    const basesDeGraine = lot?.basesDeGraine ?? new Map<string, number>();
+    const corpsDuLot: BoucleAPasses[] = lot
+      ? [{ corps: [lot.debutId, ...descendants(lot.debutId, aretesG())], passe: lot.passe, mode: lot.mode }]
+      : [];
+    const graines = (boucles: readonly BoucleAPasses[]): GrainesDesPasses | undefined => {
+      const passes = passesDesCorps([...corpsDuLot, ...boucles]);
+      return passes.size > 0 ? { passes, basesDeGraine } : undefined;
+    };
+    if (!plan) { publierBoucles([]); return lancerUnePasse(noeudPrioritaireId, perimetre, jeton, graines([])); }
     if (plan.independantes) {
       console.warn("[attic] Deux boucles qui ne s'emboîtent pas : elles seront menées l'une dans l'autre.");
     }
@@ -124,22 +144,11 @@ export function creerPilotesDePasse({ lancerUnePasse, graphe, cache, arretDuLot 
       cache.oublier(aRejouer);
     };
 
-    // LES GRAINES D'UNE BOUCLE QUI LES DEMANDE, passe par passe, et des bases pour le run ENTIER.
-    // Sans ces bases, chaque passe créait sa table, une graine à zéro se tirait à neuf à chaque
-    // pièce, et le message ne rendait que celle de la dernière : rien ne se rejouait. Une boucle
-    // dans une autre l'emporte sur elle pour les nœuds qu'elles partagent, étant plus loin dans
-    // `etats`. Voir `grainesDeLaBoucle` pour les boucles qui le demandent.
-    const basesDeGraine = new Map<string, number>();
+    // Les boucles sont dans `etats` de l'extérieure à l'intérieure, et chaque passe garde celle des
+    // boucles qui l'enferment (`passesDesCorps`). Voir `grainesDeLaBoucle` pour ce que chacune demande.
     const modes = etats.map((e) => grainesDeLaBoucle(aplati.noeuds.find((n) => n.id === e.debutId), REGLAGE_GRAINES, GRAINES_PAR_TOUR));
-    const grainesDesPasses = (): GrainesDesPasses | undefined => {
-      const passes = new Map<string, PasseDuCorps>();
-      for (let k = 0; k < etats.length; k++) {
-        const mode = modes[k];
-        if (!mode) continue;
-        for (const id of corpsDe(k)) passes.set(id, { passe: etats[k].index, parPasse: mode === "par-passe" });
-      }
-      return passes.size > 0 ? { passes, basesDeGraine } : undefined;
-    };
+    const grainesDesPasses = (): GrainesDesPasses | undefined =>
+      graines(etats.map((e, k) => ({ corps: corpsDe(k), passe: e.index, mode: modes[k] })));
 
     try {
       publierBoucles(etats);
@@ -214,6 +223,10 @@ export function creerPilotesDePasse({ lancerUnePasse, graphe, cache, arretDuLot 
 
     const journal: string[] = [];
     const nomsEcrits: string[] = [];
+    // LES GRAINES DU LOT : son réglage « Graines », et des bases pour tous les fichiers, qu'une graine
+    // à zéro tirée une fois rejoue en entier.
+    const modeDuLot = grainesDeLaBoucle((graphe().noeuds as NoeudG[]).find((n) => n.id === plan.debutId), REGLAGE_GRAINES, GRAINES_PAR_TOUR);
+    const basesDuLot = new Map<string, number>();
     try {
       for (let index = 0; index < plan.passes; index++) {
         if (arretDuLot.current) break;
@@ -230,7 +243,8 @@ export function creerPilotesDePasse({ lancerUnePasse, graphe, cache, arretDuLot 
         // passe, la boucle ne bouclait pas, et rien ne le disait. Les trois répétitions s'emboîtent
         // maintenant dans l'ordre où elles se lisent : le lot dehors, les boucles par passes dedans,
         // et l'exécution du graphe au fond.
-        await lancerBoucleValeur(noeudPrioritaireId, perimetre, jeton);
+        await lancerBoucleValeur(noeudPrioritaireId, perimetre, jeton,
+          { debutId: plan.debutId, passe: index, mode: modeDuLot, basesDeGraine: basesDuLot });
       }
     } finally {
       publierLot(null);

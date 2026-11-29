@@ -23,6 +23,9 @@
 // module à part, que l'interface pose avant chaque passe.
 
 import type { Sequence } from "../audio/sequence";
+import { GRAINES_PAR_TOUR, REGLAGE_GRAINES } from "../core/boucle-graphe";
+import { reglagePartage } from "./fiche";
+import { FICHE_LOT_DEBUT } from "./lotGlobal";
 
 export const FICHE_BOUCLE_DEBUT = "boucle-voix-debut";
 export const FICHE_BOUCLE_FIN = "boucle-voix-fin";
@@ -40,22 +43,45 @@ export const FICHE_CORPUS_FIN = "corpus-fabriquer-fin";
  */
 export const GRAINES_PAR_PIECE = "Une par pièce";
 
+/** Le libellé de la même option sur les débuts de boucle par voix, par créneau, par cercle et collection. */
+export const GRAINES_PAR_PASSE = "Une par passe";
+
+/**
+ * Le réglage « Graines » des débuts de boucle par voix, par créneau, par cercle et collection, le même
+ * pour les quatre. Ce n'est pas une graine et il ne porte donc pas le rôle : c'est un choix que le
+ * pilote lit (`ui/moteur/pilotes.ts`), et que l'exécuteur du début ne lit pas.
+ */
+export const REGLAGE_GRAINES_DES_PASSES = reglagePartage({
+  nom: REGLAGE_GRAINES, nomEn: "Seeds", type: "choix",
+  options: [GRAINES_PAR_PASSE, "Identiques"], optionsEn: ["One per pass", "Identical"],
+  optionIds: [GRAINES_PAR_TOUR, "Identiques"], defaut: GRAINES_PAR_PASSE, defautEn: "One per pass",
+  doc: "Ce que deviennent les réglages « Graine » des composants rejoués à chaque passe. « Une par passe » mêle le numéro de la passe à chaque graine, « Identiques » leur donne à toutes la même. Une graine à zéro est tirée une fois pour toutes les passes, et la reposer les refait toutes.",
+  docEn: "What becomes of the « Seed » settings of the nodes replayed at each pass. « One per pass » mixes the number of the pass into every seed, « Identical » gives them all the same one. A seed at zero is drawn once for all the passes, and putting it back makes them all again.",
+});
+
+/** Les libellés qu'un graphe écrit à la main peut porter pour l'option qui mêle la passe, en plus de son identifiant. */
+const LIBELLES_PAR_PASSE: readonly unknown[] = [GRAINES_PAR_PIECE, "One per piece", GRAINES_PAR_PASSE, "One per pass"];
+
 /**
  * Ce qu'une boucle à passes demande de ses graines, lu sur son nœud de début, ou `null`.
  *
- * SEULE LA BOUCLE DE CORPUS LE DEMANDE. Les boucles par voix, par créneau et sur cercles résolvent
- * leurs graines comme avant, passe par passe, sans base partagée : les changer ferait sonner
- * autrement des graphes enregistrés. LE RÉGLAGE EST LU BRUT, comme celui d'une boucle de graphe
- * (`deplierBoucles`) : sa valeur rangée est l'identifiant, et un graphe écrit à la main qui
- * porterait le libellé est lu de même. Absent, il vaut son défaut, une graine par pièce.
+ * TOUTES LES BOUCLES À PASSES LE DEMANDENT DEPUIS LE 2026-11-29 : le corpus, les boucles par voix, par
+ * créneau et par cercle, et le lot. Avant, seul le corpus le faisait ; dans les autres, une graine à
+ * zéro se tirait à neuf à chaque passe, et le message ne rendait que celle de la dernière, si bien que
+ * rien ne se rejouait. Le défaut est « Une par passe », décision de Fabien du 2026-11-29, et vaut pour
+ * les graphes enregistrés, qui n'ont pas le réglage : une graine fixe posée dans le corps d'une de ces
+ * boucles y rend désormais une graine différente à chaque passe. LE RÉGLAGE EST LU BRUT, comme celui
+ * d'une boucle de graphe (`deplierBoucles`) : sa valeur rangée est l'identifiant, et un graphe écrit à
+ * la main qui porterait le libellé est lu de même.
  */
 export function grainesDeLaBoucle(
   debut: { data?: { ficheId?: string; parametres?: Record<string, unknown> } } | undefined,
   reglage: string, parTour: string,
 ): "identiques" | "par-passe" | null {
-  if (debut?.data?.ficheId !== FICHE_CORPUS_DEBUT) return null;
-  const brut = debut.data.parametres?.[reglage];
-  if (brut === undefined || brut === parTour || brut === GRAINES_PAR_PIECE || brut === "One per piece") return "par-passe";
+  const ficheId = debut?.data?.ficheId;
+  if (!ficheId || !(FICHES_BOUCLE_DEBUT.includes(ficheId) || ficheId === FICHE_LOT_DEBUT)) return null;
+  const brut = debut?.data?.parametres?.[reglage];
+  if (brut === undefined || brut === parTour || LIBELLES_PAR_PASSE.includes(brut)) return "par-passe";
   return "identiques";
 }
 
