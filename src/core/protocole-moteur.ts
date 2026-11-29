@@ -219,6 +219,12 @@ export type EvenementDuMoteur<TValeur> =
     champsAutonomes: ParNoeud<Readonly<Record<string, unknown>>>;
     /** Chaque conteneur dont un membre a tourné, et ceux de ses membres qui s'exécutent : son statut se lit sur ceux de toutes les passes. */
     conteneurs: ParNoeud<readonly string[]>;
+    /**
+     * Le graphe que la passe a exécuté : les nœuds qui calculent, dans son ordre, et le nœud visible
+     * dont chaque copie ou nœud aplati tient lieu. Le récepteur y relit le contenu d'une bulle née ou
+     * changée d'ici à la passe suivante. Voir `contenusDesBulles` dans `core/conteneurs.ts`.
+     */
+    execute: { executables: readonly string[]; visibles: ParNoeud<string> };
   }
   /**
    * Ce qu'un composant a demandé au moteur, par son troisième canal. Voir `moteur` dans `core/types.ts`.

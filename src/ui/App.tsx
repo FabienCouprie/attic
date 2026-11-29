@@ -380,7 +380,7 @@ function Atelier() {
 
   // La fiche d'une bulle est DÉRIVÉE de ses membres, donc refaite dès qu'ils changent — et retirée du
   // registre quand la bulle disparaît. Rien n'est stocké : le projet ne porte que le nœud et
-  // l'appartenance de ses membres.
+  // l'appartenance de ses membres. Son statut aussi en dérive, et le récepteur le repose ici.
   const signatureDesBulles = signatureBulles(
     nodes as unknown as NoeudG[], edges as unknown as AreteG[],
   );
@@ -390,7 +390,8 @@ function Atelier() {
       registreUI(),
     );
     if (inscrites.length || retirees.length) setPluginsVersion((v) => v + 1);
-  }, [signatureDesBulles, nomDeNoeud]);
+    pont.reposerStatutsDesBulles();
+  }, [signatureDesBulles, nomDeNoeud, pont]);
 
   // Une bulle vidée de son dernier membre se supprime d'elle-même.
   useEffect(() => { retirerBullesVides(); }, [nodes, retirerBullesVides]);

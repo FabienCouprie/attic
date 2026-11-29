@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ficheDeBulle } from "./bulles";
-import { aRemettreAZero, avecLeursBulles, conteneurs, statutDuContenu } from "./conteneurs";
+import { aRemettreAZero, avecLeursBulles, conteneurs, contenusDesBulles, estDecoratif, statutDuContenu } from "./conteneurs";
 import type { NoeudG } from "./meta";
 
 const noeud = (id: string, ficheId: string, bulle?: string): NoeudG => ({
@@ -107,5 +107,31 @@ describe("le ↺ d'un nœud", () => {
     expect(aRemettreAZero(VISIBLES, "a")).toEqual(["a"]);
     expect(aRemettreAZero(VISIBLES, "dehors")).toEqual(["dehors"]);
     expect(aRemettreAZero(VISIBLES, "inconnu")).toEqual(["inconnu"]);
+  });
+});
+
+describe("le contenu d'une bulle relu après la passe", () => {
+  // LA PASSE A TOURNÉ SANS AUCUNE BULLE : `b` et `bi` naissent ensuite, par « Clarifier ».
+  const PASSE = { executables: EXECUTES, visible, connus: new Set(VISIBLES.map((n) => n.id)) };
+
+  it("UNE BULLE NÉE APRÈS LA PASSE SE LIT SUR LE GRAPHE QU'ELLE A EXÉCUTÉ, copies et méta aplati compris", () => {
+    expect(new Map(contenusDesBulles(VISIBLES, PASSE, estMeta))).toEqual(new Map([
+      ["b", ["a", "deb#0::boucle", "deb#1::boucle", "c", "m::x", "m::y"]],
+      ["bi", ["c", "m::x", "m::y"]],
+    ]));
+  });
+
+  it("UN NŒUD POSÉ DEPUIS COMPTE POUR LUI-MÊME, et un décoratif posé depuis ne compte pas", () => {
+    const apres = [...VISIBLES, noeud("neuf", "gain", "bi"), noeud("note", "comment", "bi")];
+    expect(new Map(contenusDesBulles(apres, PASSE, estMeta)).get("bi"), [
+      "",
+      "LE NŒUD POSÉ APRÈS LA PASSE N'EST PAS DANS LE CONTENU DE SA BULLE.",
+      "Le graphe exécuté ne le connaît pas : l'ignorer dirait terminée une bulle dont un membre n'a jamais tourné.",
+      "",
+    ].join("\n")).toEqual(["c", "m::x", "m::y", "neuf"]);
+  });
+
+  it("LES DÉCORATIFS SONT LE COMMENTAIRE, LE CADRE ET LA BULLE", () => {
+    expect(["comment", "frame", ficheDeBulle("b"), "gain", undefined].map(estDecoratif)).toEqual([true, true, true, false, false]);
   });
 });

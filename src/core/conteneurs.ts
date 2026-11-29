@@ -79,6 +79,42 @@ export function statutDuContenu(statuts: readonly string[]): BilanContenu {
   return { statut: total > 0 && faits === total ? "termine" : "attente", faits, total };
 }
 
+/** Ce qui ne calcule rien : le commentaire, le cadre, et la bulle, dont seuls les membres calculent. */
+export const estDecoratif = (ficheId: string | undefined): boolean =>
+  ficheId === "comment" || ficheId === "frame" || estBulle(ficheId);
+
+/** Le graphe qu'une passe a exécuté, gardé pour relire le contenu des bulles d'ici à la suivante. */
+export interface GrapheExecute {
+  /** Les nœuds qui ont calculé, dans l'ordre de la passe, copies et nœuds aplatis compris. */
+  executables: readonly string[];
+  /** Le nœud visible dont un nœud exécuté tient lieu. */
+  visible: (id: string) => string;
+  /** Les nœuds visibles de la passe. */
+  connus: ReadonlySet<string>;
+}
+
+/**
+ * Le contenu de chaque bulle de ces nœuds, lu sur le graphe qu'une passe a exécuté.
+ *
+ * C'EST LA LECTURE DE LA FIN D'UNE PASSE, faite plus tard. Le statut d'une bulle se lit sur le graphe
+ * exécuté, qui n'existe que pendant la passe : une bulle née de « Clarifier » après elle n'en recevait
+ * donc aucun, et disait « En attente » sur des membres terminés jusqu'au run suivant. Relevé le
+ * 2026-11-01 en tournant la vidéo des bulles.
+ *
+ * UN NŒUD POSÉ DEPUIS COMPTE POUR LUI-MÊME. Le graphe exécuté ne le connaît pas ; l'ignorer dirait
+ * terminée une bulle dont un membre n'a jamais tourné.
+ */
+export function contenusDesBulles(
+  noeuds: readonly NoeudG[],
+  g: GrapheExecute,
+  estMeta: (ficheId: string) => boolean,
+): [string, string[]][] {
+  const neufs = noeuds.filter((n) => !g.connus.has(n.id) && !estDecoratif(n.data.ficheId)).map((n) => n.id);
+  const executes = [...g.executables, ...neufs];
+  const boites = conteneurs(noeuds, g.visible, estMeta);
+  return noeuds.filter((n) => estBulle(n.data.ficheId)).map((n) => [n.id, boites.contenu(n.id, executes)]);
+}
+
 /**
  * Ces nœuds, et les bulles qui les contiennent à toute profondeur.
  *

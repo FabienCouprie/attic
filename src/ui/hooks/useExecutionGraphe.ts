@@ -44,6 +44,8 @@ export interface Liaison extends LiaisonDuRecepteur {
 export interface Pont {
   envoyer: EnvoiAuMoteur;
   liaison: Liaison;
+  /** Le statut des bulles changées depuis la dernière passe, reposé par le récepteur. Voir `ui/recepteur-moteur.ts`. */
+  reposerStatutsDesBulles: () => void;
 }
 
 /** Ce que l'interface tient et que le moteur ou son récepteur lisent : des références vivantes et deux setters. */
@@ -98,7 +100,7 @@ function construireLePont(o: OptionsDuMoteur): Pont {
     canoniser: valeurCanoniqueChoix,
     direValeursInconnues,
   });
-  return { envoyer: moteur.envoyer, liaison };
+  return { envoyer: moteur.envoyer, liaison, reposerStatutsDesBulles: recepteur.reposerStatutsDesBulles };
 }
 
 /**

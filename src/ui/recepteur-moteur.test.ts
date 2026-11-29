@@ -15,6 +15,9 @@
 //   - le bilan se pose dans l'ordre du ménage d'avant la coupe : les causes de boucle, la pose finale
 //     de ce qui n'est pas posé ou dont le message a changé, les temps et les écarts, les demandes
 //     gardées, les champs autonomes, puis le statut des conteneurs, lu sur toutes les passes ;
+//   - une bulle née ou changée après la passe se relit sur le graphe qu'elle a exécuté, d'après
+//     l'état présent de ses membres, un nœud posé depuis comptant pour lui-même ; rien ne se repose
+//     pendant une passe, ni sur une bulle dont le contenu n'a pas changé ;
 //   - les lecteurs s'écrivent un par un, et un lecteur qui échoue n'emporte pas les suivants.
 //
 // La pose du correctif elle-même a ses propres tests (`ui/correctif-resultat.test.ts`) ; le journal
@@ -50,7 +53,7 @@ const visible = (id: string) => ({ id, data: { ficheId: "texte" } });
 /** Un bilan vide, sauf ce que le cas y met. */
 const bilan = (partiel: Partial<Bilan> = {}): Bilan => ({
   genre: "bilan", generation: 1, problemesDeBoucle: [], messagesCompletes: [], rendus: [], temps: [], ecarts: [],
-  champsAutonomes: [], conteneurs: [], ...partiel,
+  champsAutonomes: [], conteneurs: [], execute: { executables: [], visibles: [] }, ...partiel,
 });
 
 /**
@@ -265,6 +268,76 @@ describe("le bilan de la passe, posé dans l'ordre du ménage", () => {
     const ecrits = await releverPendant(() => recepteur([]).r.recevoir(bilan({ conteneurs: [["b", ["m1"]]] })));
     expect(ecrits).toEqual([]);
     expect(statutDe("b").progression).toBe("le sien");
+  });
+});
+
+describe("les bulles nées ou changées après la passe", () => {
+  // LA PASSE A TOURNÉ SUR DEUX MEMBRES SANS BULLE ; « Clarifier » les replie ensuite dans `b`.
+  const membres = [visible("m1"), visible("m2")];
+  const dansB = (id: string) => ({ id, data: { ficheId: "texte", bulle: "b" } });
+  const clarifies = [dansB("m1"), dansB("m2"), { id: "b", data: { ficheId: "bulle::b" } }];
+  /** Un récepteur dont les nœuds visibles sont ceux que le cas pose, après une passe finie sur les deux membres. */
+  async function apresUnePasse() {
+    let noeuds: any[] = membres;
+    const { r } = recepteur([], { noeudsVisibles: () => noeuds });
+    r.recevoir(commencee({ noeuds: membres as never }));
+    poserStatut("m1", "termine"); poserStatut("m2", "termine");
+    await r.recevoir(bilan({ execute: { executables: ["m1", "m2"], visibles: [] } }));
+    r.recevoir({ genre: "passeTerminee", generation: 1, raison: "fin" });
+    return { r, poser: (n: any[]) => { noeuds = n; } };
+  }
+
+  it("UNE BULLE NÉE APRÈS LA PASSE DIT L'ÉTAT DE SES MEMBRES", async () => {
+    const { r, poser } = await apresUnePasse();
+    poser(clarifies);
+    r.reposerStatutsDesBulles();
+    expect(statutDe("b").statut, [
+      "",
+      "UNE BULLE NÉE APRÈS LA PASSE DIT « EN ATTENTE » SUR DEUX MEMBRES TERMINÉS.",
+      "Son statut ne se posait qu'au bilan : elle n'en recevait aucun jusqu'au run suivant.",
+      "",
+    ].join("\n")).toBe("termine");
+  });
+
+  it("UNE BULLE DONT LE CONTENU N'A PAS CHANGÉ N'EST PAS REPOSÉE : remise à zéro, elle reste en attente sans compte", async () => {
+    // La bulle existait pendant la passe, et le bilan l'a dite terminée.
+    let noeuds: any[] = clarifies;
+    const { r } = recepteur([], { noeudsVisibles: () => noeuds });
+    r.recevoir(commencee({ noeuds: clarifies as never }));
+    poserStatut("m1", "termine"); poserStatut("m2", "termine");
+    await r.recevoir(bilan({ conteneurs: [["b", ["m1", "m2"]]], execute: { executables: ["m1", "m2"], visibles: [] } }));
+    r.recevoir({ genre: "passeTerminee", generation: 1, raison: "fin" });
+    expect(statutDe("b").statut).toBe("termine");
+    // Un membre remis à zéro emporte sa bulle (`avecLeursBulles`) ; puis un câble change ailleurs.
+    reinitialiserStatuts(["m2", "b"]);
+    noeuds = [...clarifies];
+    r.reposerStatutsDesBulles();
+    expect(statutsPoses(), "la bulle garde l'attente de sa remise à zéro, sans le compte d'une passe").not.toContain("b");
+  });
+
+  it("UN MEMBRE REMIS À ZÉRO DEPUIS LA PASSE LA LAISSE EN ATTENTE : l'état se lit au magasin, non sur la passe", async () => {
+    const { r, poser } = await apresUnePasse();
+    reinitialiserStatuts(["m2"]);
+    poser(clarifies);
+    r.reposerStatutsDesBulles();
+    expect(statutDe("b")).toMatchObject({ statut: "attente", progression: "conteneur.partiel" });
+  });
+
+  it("UN MEMBRE POSÉ DEPUIS LA PASSE LA LAISSE EN ATTENTE, avec le compte", async () => {
+    const { r, poser } = await apresUnePasse();
+    poser([...clarifies, dansB("neuf")]);
+    r.reposerStatutsDesBulles();
+    expect(statutDe("b")).toMatchObject({ statut: "attente", progression: "conteneur.partiel" });
+  });
+
+  it("RIEN NE SE REPOSE PENDANT UNE PASSE : sa fin s'en charge", async () => {
+    const { r, poser } = await apresUnePasse();
+    r.recevoir(commencee({ noeuds: membres as never }));
+    poser(clarifies);
+    r.reposerStatutsDesBulles();
+    expect(statutsPoses(), "pendant la passe, la bulle n'a rien reçu").not.toContain("b");
+    r.recevoir({ genre: "passeTerminee", generation: 1, raison: "fin" });
+    expect(statutDe("b").statut).toBe("termine");
   });
 });
 

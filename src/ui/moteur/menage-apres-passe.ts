@@ -186,7 +186,8 @@ export async function menageApresPasse(passe: EtatDePasse, a: ApresLaPasse): Pro
 
   // LES CONTENEURS QUE LA PASSE A TOUCHÉS, et ceux de leurs membres qui s'exécutent. Un conteneur
   // dont rien n'a tourné dans ce run n'y est pas ; les décoratifs ne comptent pas. Son statut, lui,
-  // se lit au récepteur, sur les statuts de toutes les passes.
+  // se lit au récepteur, sur les statuts de toutes les passes. Le graphe exécuté part avec : une
+  // bulle née après la passe se lit dessus.
   const executables = ordonnees.filter((id) => !idsDecoratifs.has(id));
   const conteneurs: [string, string[]][] = [];
   for (const c of boites.ids) {
@@ -197,5 +198,6 @@ export async function menageApresPasse(passe: EtatDePasse, a: ApresLaPasse): Pro
   await emettre({
     genre: "bilan", generation, problemesDeBoucle, messagesCompletes: [...messagesCompletes], rendus,
     temps: [...tempsParVisible], ecarts: [...ecartsParNoeud], champsAutonomes, conteneurs,
+    execute: { executables, visibles: [...expansions] },
   });
 }
