@@ -20,7 +20,9 @@
 // `pont-electron-vivant.spec.ts` : « Entrée audio » réclamerait un dialogue système que rien ne
 // sait piloter ici.
 import { test, expect, _electron as electron, type ElectronApplication } from "@playwright/test";
-import { existsSync } from "fs";
+import { existsSync, mkdtempSync } from "fs";
+import { tmpdir } from "os";
+import { effacerProfil } from "./demarrage-electron";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 
@@ -33,9 +35,14 @@ const MODELE_ALIGN = join(RACINE, "public", "audiocpp", "qwen3-forced-aligner-0.
 const TEXTE = "Le chat noir dort sur le tapis rouge devant la grande fenetre ouverte du salon";
 const MOTS_ATTENDUS = TEXTE.split(/\s+/).length;
 
-/** L'application hors mode développement : elle charge `dist/index.html` et n'attend aucun serveur. */
-function lancer(): Promise<ElectronApplication> {
-  return electron.launch({ args: [RACINE], cwd: RACINE, env: { ...process.env, NODE_ENV: "" } });
+/**
+ * L'application hors mode développement : elle charge `dist/index.html` et n'attend aucun serveur.
+ * Sur un profil jetable : voir `src/docs/contrat-profil-jetable.test.ts`.
+ */
+function lancer(profil: string): Promise<ElectronApplication> {
+  return electron.launch({
+    args: [RACINE, `--user-data-dir=${profil}`], cwd: RACINE, env: { ...process.env, NODE_ENV: "" },
+  });
 }
 
 /** Sème un graphe, recharge, lance, et rend le texte du nœud visé. */
@@ -82,7 +89,8 @@ test.describe("qui parle quand, de bout en bout", () => {
   test.setTimeout(300000);
 
   test("« QUI PARLE QUAND » TRAVERSE LE PONT, ET LE SON Y EST DESCENDU À 16 kHz", async () => {
-    const app = await lancer();
+    const profil = mkdtempSync(join(tmpdir(), "attic-profil-parole-"));
+    const app = await lancer(profil);
     try {
       const rendu = await jouer(app, {
         nodes: [
@@ -116,6 +124,7 @@ test.describe("qui parle quand, de bout en bout", () => {
         .toBeLessThanOrEqual(Number(lu![1]));
     } finally {
       await app.close();
+      await effacerProfil(profil);
     }
   });
 });
@@ -126,7 +135,8 @@ test.describe("aligner un texte, de bout en bout", () => {
   test.setTimeout(300000);
 
   test("« ALIGNER UN TEXTE » REND AUTANT DE MOTS QUE LE TEXTE EN PORTE", async () => {
-    const app = await lancer();
+    const profil = mkdtempSync(join(tmpdir(), "attic-profil-parole-"));
+    const app = await lancer(profil);
     try {
       const rendu = await jouer(app, {
         nodes: [
@@ -162,6 +172,7 @@ test.describe("aligner un texte, de bout en bout", () => {
       expect(Number(lu![2]), "tous les mots sont demandés, du premier au dernier").toBe(MOTS_ATTENDUS);
     } finally {
       await app.close();
+      await effacerProfil(profil);
     }
   });
 });

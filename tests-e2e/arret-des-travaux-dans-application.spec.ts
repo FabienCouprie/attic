@@ -17,17 +17,24 @@
 // la lance : un VRAI processus enfant qui dort une minute, l'appel que le rendu fait au pont, et la
 // mort constatée — par le registre, et par la promesse du travail qui se résout au lieu d'attendre.
 import { test, expect, _electron as electron, type ElectronApplication } from "@playwright/test";
-import { existsSync } from "fs";
+import { existsSync, mkdtempSync } from "fs";
+import { tmpdir } from "os";
+import { effacerProfil } from "./demarrage-electron";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BUILD = join(RACINE, "dist", "index.html");
 
-/** Lance l'application comme un utilisateur la lance, et non en mode développement. */
-function lancer(): Promise<ElectronApplication> {
+/**
+ * Lance l'application comme un utilisateur la lance, et non en mode développement.
+ *
+ * SUR UN PROFIL JETABLE : sans `--user-data-dir`, elle démarrerait sur celui de l'application
+ * installée et en effacerait les blobs posés sur le disque. Voir `src/docs/contrat-profil-jetable.test.ts`.
+ */
+function lancer(profil: string): Promise<ElectronApplication> {
   return electron.launch({
-    args: [RACINE],
+    args: [RACINE, `--user-data-dir=${profil}`],
     env: { ...process.env, NODE_ENV: "test", ATTIC_SANS_MAJ: "1" },
   });
 }
@@ -37,7 +44,8 @@ test.describe("l'arrêt d'un travail, dans l'application qui tourne", () => {
   test.setTimeout(120000);
 
   test("LE RENDU DEMANDE, LE PRINCIPAL TUE : un enfant qui dort meurt et sa promesse se résout", async () => {
-    const app = await lancer();
+    const profil = mkdtempSync(join(tmpdir(), "attic-profil-arret-"));
+    const app = await lancer(profil);
 
     try {
       const page = await app.firstWindow();
@@ -120,6 +128,7 @@ test.describe("l'arrêt d'un travail, dans l'application qui tourne", () => {
       expect(apres.enCours, "un mort reste au registre").toBe(0);
     } finally {
       await app.close();
+      await effacerProfil(profil);
     }
   });
 });
