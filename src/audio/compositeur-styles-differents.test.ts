@@ -29,10 +29,11 @@ const CATALOGUE: Catalogue = {
 
 interface Morceau { g: GrapheBati; jeu: Jeu; accords: string[]; notes: Record<string, NoteJouee[]> }
 
-/** Le morceau d'un style à une graine, une voix retouchée au besoin, joué jusqu'au mélangeur. */
-async function jouer(style: string, graine: number, voix: Partial<Record<Role, Partial<ReglagesVoix>>> = {}): Promise<Morceau> {
+/** Le morceau d'un style à une graine, une voix ou la mesure retouchées au besoin, joué jusqu'au mélangeur. */
+async function jouer(style: string, graine: number, voix: Partial<Record<Role, Partial<ReglagesVoix>>> = {},
+  mesure: ReglagesComposition["mesure"] = "style"): Promise<Morceau> {
   const base = reglagesDuStyle(style, graine);
-  const r: ReglagesComposition = { ...base,
+  const r: ReglagesComposition = { ...base, mesure,
     voix: { ...base.voix, ...Object.fromEntries(Object.entries(voix).map(([k, v]) => [k, { ...base.voix[k as Role], ...v }])) } };
   const c = composer(r);
   const g = batirGraphe(c.lecture, CATALOGUE, c.titre.fr, [], { graineDe: c.graineDe });
@@ -65,10 +66,13 @@ const morceaux = new Map<string, Morceau>();
 const m = (cle: string) => morceaux.get(cle)!;
 const NOMS = STYLES.map((s) => s.id);
 const GRAINES = [1, 2, 3, 4];
+/** Les mesures que les styles acceptent en plus de la leur, chacune jouée sur les quatre graines. */
+const VARIANTES = STYLES.flatMap((s) => Object.keys(s.mesures ?? {}).map((m) => [s.id, m as ReglagesComposition["mesure"]] as const));
 
 beforeAll(async () => {
   for (const style of NOMS) for (const graine of GRAINES) morceaux.set(`${style}-${graine}`, await jouer(style, graine));
   morceaux.set("tango-1-melodie-retouchee", await jouer("tango", 1, { melodie: { instrument: 73, octave: 1 } }));
+  for (const [style, mesure] of VARIANTES) for (const graine of GRAINES) morceaux.set(`${style}-${mesure}-${graine}`, await jouer(style, graine, {}, mesure));
 }, 900_000);
 
 describe("deux styles différents", () => {
@@ -144,6 +148,44 @@ describe("le rythme de chaque style", () => {
       expect(m(`ballade-${g}`).g.voix.map((v) => v.role)).toEqual(expect.arrayContaining(["arpege"]));
       expect(m(`ballade-${g}`).g.voix.map((v) => v.role)).not.toContain("accomp");
       expect(m(`bossa-${g}`).notes.percussions?.length ?? 0, `bossa, graine ${g}`).toBeGreaterThan(0);
+    }
+  });
+});
+
+// LES MESURES QU'UN STYLE ACCEPTE (réponse de Fabien du 2026-11-29) : elles changent le rythme, et non
+// la seule longueur. Une mesure ternaire se lit en temps de noire pointée, trois croches de deux tics.
+describe("les mesures qu'un style accepte", () => {
+  const SIGNES: { cle: string; dit: string; voix: Role; hauteur?: number; temps: number; departs: number[] }[] = [
+    { cle: "marche-6/8", dit: "la marche en 6/8 : la basse sur les deux temps", voix: "basse", temps: 2, departs: [0, 1] },
+    { cle: "marche-6/8", dit: "ses accords sur la troisième croche de chaque temps", voix: "accomp", temps: 2, departs: [0.667, 1.667] },
+    { cle: "rock-12/8", dit: "le rock en 12/8 : la grosse caisse du shuffle", voix: "batterie", hauteur: 36, temps: 4, departs: [0, 2, 3.333] },
+  ];
+  for (const s of SIGNES) {
+    it(`${s.dit}, dans chaque mesure où elle joue`, () => {
+      for (const g of GRAINES) {
+        const notes = m(`${s.cle}-${g}`).notes[s.voix] ?? [];
+        const mesures = departsParMesure(s.hauteur === undefined ? notes : notes.filter((n) => n.hauteur === s.hauteur), s.temps);
+        expect(mesures.length, `${s.cle}, graine ${g}`).toBeGreaterThan(0);
+        for (const d of mesures) expect(d, `${s.cle}, graine ${g}`).toEqual(s.departs);
+      }
+    });
+  }
+  it("la ballade en 12/8 arpège en triolets : douze notes par mesure", () => {
+    for (const g of GRAINES) {
+      const mesures = departsParMesure(m(`ballade-12/8-${g}`).notes.arpege ?? [], 4);
+      expect(mesures.length, `graine ${g}`).toBeGreaterThan(0);
+      for (const d of mesures) expect(d, `graine ${g}`).toHaveLength(12);
+    }
+  });
+  it("chaque mesure acceptée rend d'autres départs que la mesure du style, à graine égale", () => {
+    expect(VARIANTES.map(([s, mm]) => `${s} ${mm}`)).toEqual(["marche 6/8", "ballade 12/8", "rock 12/8"]);
+    // TOUTES LES VOIX ENSEMBLE : la basse de la marche frappe les deux temps en 6/8 comme en 2/4, et ce
+    // sont ses accords qui passent du contretemps à la troisième croche.
+    const departs = (x: Morceau) => [...new Set(Object.values(x.notes).flat().map((n) => Math.round(n.temps * 1000) / 1000))].sort((p, q) => p - q);
+    for (const [style, mesure] of VARIANTES) {
+      for (const g of GRAINES) {
+        expect(departs(m(`${style}-${mesure}-${g}`)), `${style} ${mesure}, graine ${g}`).not.toEqual(departs(m(`${style}-${g}`)));
+      }
     }
   });
 });

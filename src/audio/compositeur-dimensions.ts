@@ -124,10 +124,14 @@ export function composer(r: ReglagesComposition): Composition {
   const poser = (cible: string | null, reglage: string, valeur: string | number) => affectations.push({ cible, reglage, valeur: String(valeur) });
 
   // ─── LE MORCEAU ───
-  if (r.mesure !== "style" && r.mesure !== s.mesure) {
+  // UNE MESURE QUE LE STYLE ACCEPTE porte ses propres motifs (réponse de Fabien du 2026-11-29) ; une autre
+  // est refusée, et le style garde la sienne.
+  const autre = r.mesure !== "style" && r.mesure !== s.mesure;
+  const variante = autre ? s.mesures?.[r.mesure as Mesure] : undefined;
+  if (autre && !variante) {
     ecarts.push({ fr: `${s.nom} n'a pas de motifs en ${r.mesure} : il garde ${s.mesure}`, en: `${s.nomEn} has no patterns in ${r.mesure}: it keeps ${s.mesure}` });
   }
-  const { temps, tics } = MESURES[s.mesure];
+  const { temps, tics } = MESURES[variante ? (r.mesure as Mesure) : s.mesure];
   poser("harmonie", "Temps par mesure", temps);
   poser("harmonie", "Tics par temps", tics);
   const t = s.tempo;
@@ -162,7 +166,8 @@ export function composer(r: ReglagesComposition): Composition {
   const presentes: Role[] = [];
   for (const role of ROLES) {
     const rv = r.voix[role];
-    const vs = s.voix[role];
+    // LA VARIANTE D'UNE MESURE ne réécrit que les rythmes et les fragments ; le reste est celui du style.
+    const vs = variante?.voix[role] && s.voix[role] ? { ...s.voix[role], ...variante.voix[role] } : s.voix[role];
     const commun = COMMUNS.roles[role];
     const presence = rv.presence === "style" ? (vs?.presence ?? "absente") : rv.presence;
     if (presence === "absente") continue;
