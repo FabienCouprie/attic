@@ -313,6 +313,23 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Changed
 
+- **« MATRICE D'ACTIVITÉ » GAGNE LA RECHERCHE « EXACTE, SINON GLOUTONNE », ET « COMPOSER À LA SOUNDHELIX » LA POSE.** Décision de Fabien du 2026-11-29 (« oui approuvé »). Sous l'exacte seule, une voix discrète dans un petit ensemble ne trouvait aucune matrice dans 119 cas sur 1 024. La gloutonne seule, qu'il avait d'abord choisie, concédait 1,4 écart par morceau aux réglages par défaut, et pouvait taire une voix demandée.
+  - **Le nœud.** Sous la troisième valeur de « Recherche », l'exacte part d'abord. Quand elle n'aboutit pas, la gloutonne la reprend sur la même graine, et le message le dit : « gloutonne en N essais, après M essais exacts ». « Essais » borne l'une puis l'autre.
+  - **Le compositeur** la pose. Partout où l'exacte trouve, la matrice est la sienne, à l'identique.
+  - **Tenu** par un cas neuf de `plugins/matrice-activite.test.ts`, vu rouge sans la reprise : sur une harmonie que l'exacte tient, la recherche mixte rend sa matrice et son message ; sur des contraintes impossibles, celle de la gloutonne.
+  - **Le croisement** étend deux déclarations :
+    - les trois recherches coïncident sur l'harmonie d'essai ;
+    - « Essais » y est sans effet sous la recherche mixte, l'exacte coupée court étant reprise par une gloutonne qui rend la même matrice.
+  - **Vérifié** le 2026-11-29 :
+    - le balayage des voix discrètes, 8 styles × 8 voix × 16 graines, tombe de 119 échecs à 0 sur 1 024 ;
+    - les gardes du compositeur et de la matrice sont verts, 193 cas, celui de la matrice du lot L0 compris ;
+    - le croisement de la matrice et du compositeur est vert ;
+    - les sept épreuves de bout en bout sont vertes ;
+    - la passe complète est verte : 13 982 tests passés, 23 sautés.
+  - **Les journaux des deux exemples du tango sont réinscrits** : les identifiants posés changent avec la signature, et leur son ne change pas.
+    - Le port 5284 de leur spec était tenu par le vite d'une autre session, qui mesurait son arbre en silence. Un journal faux y avait été écrit, puis retiré.
+    - Chaque vérification a été refaite contre un vite de cet arbre, par `DEV_URL`.
+
 - **CHAQUE STYLE DE « COMPOSER À LA SOUNDHELIX » ÉCRIT SES HUIT VOIX, CELLES QU'IL TAIT COMPRISES.** Ce lot suit les réponses de Fabien du 2026-11-29 aux questions des lots L2 et L3.
   - **Réponse 3 (« oui »)** : une voix que le style tait, posée à la main, jouait le motif par défaut de son nœud, et son « Rythme » était sans effet. Les huit styles écrivent désormais un instrument et des rythmes pour chacune de leurs voix, vingt-trois voix tues en tout. Par exemple :
     - les claves en 3-3-2 du tango ;
