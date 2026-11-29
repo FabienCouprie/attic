@@ -26,8 +26,8 @@
 // les remet à neuf : les passes se suivent, l'ordonnanceur n'en fait jamais tourner deux. Le bilan
 // posé, le récepteur écrit les lecteurs, et `passeArretee` interrompt cette écriture.
 import type { Dispatch, SetStateAction } from "react";
-import { estCacheParBulle } from "../core";
-import { statutDuContenu } from "../core/conteneurs";
+import { estCacheParBulle, trouverMeta, type NoeudG } from "../core";
+import { contenusDesBulles, statutDuContenu, type GrapheExecute } from "../core/conteneurs";
 import { noeudRegarde } from "../core/memoire";
 import type { EvenementDuMoteur, RecepteurDuMoteur, RenduDuVisible } from "../core/protocole-moteur";
 import { creerRemises } from "../core/remises";
@@ -90,6 +90,12 @@ export interface RecepteurDuShell {
    * regardé, et pour le bilan, qui comprend l'écriture des lecteurs.
    */
   recevoir: RecepteurDuMoteur<unknown>;
+  /**
+   * Repose le statut des bulles dont le contenu a changé depuis la dernière passe, par la règle de sa
+   * fin et sur le graphe qu'elle a exécuté. L'atelier l'appelle quand ses bulles changent ; rien ne
+   * se pose pendant une passe, dont la fin s'en charge.
+   */
+  reposerStatutsDesBulles: () => void;
 }
 
 /** Ce qui est à une passe, et que `passeCommencee` remet à neuf. */
@@ -142,6 +148,32 @@ export function creerRecepteurDuMoteur(p: PretsDuRecepteur): RecepteurDuShell {
    */
   const remises = creerRemises();
   const perime = (id: string) => remises.depuis(id, passe.depart);
+  /**
+   * LE GRAPHE QUE LA DERNIÈRE PASSE A EXÉCUTÉ, et le contenu qu'il donnait à chaque bulle. Le statut
+   * d'une bulle se lit sur lui, qui n'existait que pendant la passe : une bulle née de « Clarifier »
+   * après elle disait « En attente » sur des membres terminés, jusqu'au run suivant. Relevé le
+   * 2026-11-01 en tournant la vidéo des bulles.
+   */
+  let dernierePasse: GrapheExecute | null = null;
+  let contenusLus = new Map<string, string>();
+  let enPasse = false;
+  /** Le statut d'un conteneur, celui de tout son contenu : lu dans le magasin, sur toutes les passes. */
+  const poserLeStatutDuContenu = (c: string, contenu: readonly string[], t: (cle: string) => string) => {
+    const s = statutDuContenu(contenu.map((id) => statutDe(id).statut));
+    const partiel = t("conteneur.partiel").replace("{n}", String(s.faits)).replace("{total}", String(s.total));
+    definirStatut(c, s.statut, s.statut === "attente" ? partiel : undefined);
+  };
+  const bullesDe = (noeuds: readonly unknown[], g: GrapheExecute) =>
+    contenusDesBulles(noeuds as NoeudG[], g, (f) => !!trouverMeta(f));
+  const reposerStatutsDesBulles = () => {
+    if (!dernierePasse || enPasse) return;
+    for (const [id, contenu] of bullesDe(noeudsVisibles(), dernierePasse)) {
+      const lu = contenu.join("\n");
+      if (contenusLus.get(id) === lu) continue;
+      contenusLus.set(id, lu);
+      poserLeStatutDuContenu(id, contenu, p.liaison().t);
+    }
+  };
   /**
    * Ce nœud-ci est-il celui qu'on REGARDE : sélectionné, ou terminal.
    *
@@ -238,16 +270,23 @@ export function creerRecepteurDuMoteur(p: PretsDuRecepteur): RecepteurDuShell {
     // « en cours » après le run ferait croire à un calcul qui n'en finit pas.
     for (const [c, contenu] of b.conteneurs) {
       if (perime(c) || statutDe(c).statut === "erreur") continue;
-      const s = statutDuContenu(contenu.map((id) => statutDe(id).statut));
-      const partiel = affichage.t("conteneur.partiel").replace("{n}", String(s.faits)).replace("{total}", String(s.total));
-      definirStatut(c, s.statut, s.statut === "attente" ? partiel : undefined);
+      poserLeStatutDuContenu(c, contenu, affichage.t);
     }
+    // LE GRAPHE EXÉCUTÉ EST GARDÉ, avec le contenu qu'il donne aux bulles de la passe : celles qui
+    // changeront d'ici à la suivante se reliront dessus. Voir `reposerStatutsDesBulles`.
+    const visibles = new Map(b.execute.visibles);
+    dernierePasse = {
+      executables: b.execute.executables, visible: (id) => visibles.get(id) ?? id,
+      connus: new Set(affichage.tousNoeudsG.map((n) => n.id)),
+    };
+    contenusLus = new Map(bullesDe(affichage.tousNoeudsG, dernierePasse).map(([id, c]) => [id, c.join("\n")]));
   };
 
   const recevoir = (e: EvenementDuMoteur<unknown>): Promise<void> | void => {
     switch (e.genre) {
       case "passeCommencee":
         passe = neuve(e.noeuds, e.numero);
+        enPasse = true;
         // SEULE UNE PASSE GLOBALE DIT QUE LE MOTEUR TOURNE : une passe ciblée ne doit pas effacer l'état
         // d'une passe globale encore en cours. La référence est mise à vrai avec l'état, sans attendre
         // React, pour bloquer les doubles clics.
@@ -281,6 +320,9 @@ export function creerRecepteurDuMoteur(p: PretsDuRecepteur): RecepteurDuShell {
         // suivant reste filtré sur l'ancien nœud prioritaire. Le magasin d'`ui/priorite.ts` la tient
         // vive, et ne prévient que le nœud qui la perd.
         if (noeudPrioritaire()) definirPrioritaire(null);
+        // LES BULLES CHANGÉES PENDANT LA PASSE se relisent maintenant : la passe les a laissées.
+        enPasse = false;
+        reposerStatutsDesBulles();
         return;
       case "passeArretee":
         passe.arretee = true;
@@ -372,5 +414,5 @@ export function creerRecepteurDuMoteur(p: PretsDuRecepteur): RecepteurDuShell {
     }
   };
 
-  return { recevoir };
+  return { recevoir, reposerStatutsDesBulles };
 }

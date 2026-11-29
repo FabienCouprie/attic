@@ -12,7 +12,7 @@
 // LA PRÉPARATION EST LE PLUS GROS GEL DU LANCEMENT, mesuré à 286 ms sur un graphe de cinq nœuds
 // qui ne font rien ; c'est pour cela que le moteur respire juste après. Elle ne change pas ici.
 import { deplierBoucles, type RoleDeBoucle } from "./boucle-graphe";
-import { conteneurs, type Conteneurs } from "./conteneurs";
+import { conteneurs, estDecoratif, type Conteneurs } from "./conteneurs";
 import { grapheSansConteneurs, type GrapheSansConteneurs } from "./formes-graphe";
 import { noeudsEnCycle, ordreTopologique, perimetreCible, placerEnDernier } from "./graphe";
 import { estBulle, estSubstitution } from "./bulles";
@@ -256,9 +256,7 @@ export function preparerLaPasse({
   // hors périmètre (branches déconnectées) — sinon ils passaient « en cours » puis
   // « erreur », donnant l'illusion d'un run global.
   // Une bulle rejoint le commentaire et le cadre : elle ne calcule rien, ses membres si.
-  const idsDecoratifs = new Set(nds.filter((n) =>
-    n.data?.ficheId === "comment" || n.data?.ficheId === "frame" || estBulle(n.data?.ficheId),
-  ).map((n) => n.id));
+  const idsDecoratifs = new Set(nds.filter((n) => estDecoratif(n.data?.ficheId)).map((n) => n.id));
   ordreFiltre = ordreFiltre.filter((id) => !idsDecoratifs.has(id));
   const ordreFinal = ordreFiltre;
   const estMetaEnScope = (nodeId: string) => ordreFinal.some((id) => id.startsWith(`${nodeId}::`));

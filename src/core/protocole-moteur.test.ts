@@ -93,6 +93,7 @@ const EVENEMENTS = {
     }]],
     temps: [["noeud-1", 12.5], ["meta-1", 30]], ecarts: [["noeud-1", -3.2]],
     champsAutonomes: [["carte", { _carteHtmlUrl: "blob:carte/1" }]], conteneurs: [["meta-1", ["meta-1::filtre"]]],
+    execute: { executables: ["noeud-1", "meta-1::filtre"], visibles: [["meta-1::filtre", "meta-1"]] },
   },
   demande: {
     genre: "demande", generation: 7, id: "noeud-2",

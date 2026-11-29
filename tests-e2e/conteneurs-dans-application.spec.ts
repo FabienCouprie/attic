@@ -29,6 +29,11 @@
 // écoutes d'aval repartaient. Économie coupée, rien. Fabien a gardé le ménage à partir du seuil des
 // aperçus, dix minutes, et l'a levé en deçà : voir `resultatRetenu` dans `core/memoire.ts`.
 //
+// UNE BULLE NÉE APRÈS LE RUN N'AVAIT AUCUN STATUT, relevé le même jour : trois effets terminés,
+// « Clarifier », et la bulle disait « En attente » jusqu'au run suivant. La règle ne s'appliquait
+// qu'au bilan d'une passe. Le récepteur garde maintenant le graphe que la passe a exécuté, et y relit
+// toute bulle dont le contenu change : voir `contenusDesBulles` dans `core/conteneurs.ts`.
+//
 // ═══ POURQUOI DE BOUT EN BOUT ═══
 //
 // La règle vit dans `core/conteneurs.ts` et ses cas unitaires l'éprouvent. Mais le périmètre d'un run
@@ -107,6 +112,61 @@ const GRAPHE_TYPES = JSON.stringify({
   ],
   edges: [],
 });
+
+/** Une chaîne sans bulle : la bulle naît après le run, par « Clarifier ». */
+const GRAPHE_CHAINE = JSON.stringify({
+  nodes: [ton("t1", 0, 1), ecoute("a1", 350, 0), ecoute("a2", 700, 0), ecoute("sa", 1050, 0)],
+  edges: [arete("t1", "a1"), arete("a1", "a2"), arete("a2", "sa")],
+});
+
+const idsAffiches = (page: Page): Promise<string[]> =>
+  page.locator(".react-flow__node").evaluateAll((ns) => ns.map((n) => n.getAttribute("data-id") ?? ""));
+
+/**
+ * Replie ces nœuds dans une bulle par le geste : Ctrl+clic sur chacun, puis « Clarifier » au clic
+ * droit. Rend l'identifiant de la bulle née.
+ */
+async function clarifierAuMenu(page: Page, ids: string[]): Promise<string> {
+  const avant = await idsAffiches(page);
+  const premier = (await page.locator(`[data-id="${ids[0]}"]`).boundingBox())!;
+  await page.mouse.click(premier.x + premier.width / 2, premier.y + premier.height + 250);
+  for (const id of ids) {
+    const b = (await page.locator(`[data-id="${id}"]`).boundingBox())!;
+    await page.keyboard.down("Control");
+    await page.mouse.click(b.x + 30, b.y + 10);
+    await page.keyboard.up("Control");
+  }
+  await expect.poll(() => page.locator(".react-flow__node.selected").count(), { message: "la sélection est faite" }).toBe(ids.length);
+  const d = (await page.locator(`[data-id="${ids[ids.length - 1]}"]`).boundingBox())!;
+  await page.mouse.click(d.x + d.width / 2, d.y + d.height / 2, { button: "right" });
+  await page.locator(".attic-menu-contextuel-item").filter({ hasText: /Clarifier|Clarify/ }).click();
+  await expect.poll(async () => (await idsAffiches(page)).filter((id) => !avant.includes(id)).length).toBe(1);
+  return (await idsAffiches(page)).find((id) => !avant.includes(id))!;
+}
+
+/** Dépose un « Point d'écoute » neuf sur le canevas, comme depuis le catalogue. Rend son identifiant. */
+async function deposerUneEcoute(page: Page, sous: string): Promise<string> {
+  const avant = await idsAffiches(page);
+  await page.evaluate((id) => {
+    const r = document.querySelector(`.react-flow__node[data-id="${id}"]`)!.getBoundingClientRect();
+    const dt = new DataTransfer();
+    dt.setData("application/attic-fiche-id", "point-ecoute");
+    for (const type of ["dragover", "drop"]) {
+      document.querySelector(".attic-canevas")!.dispatchEvent(new DragEvent(type,
+        { bubbles: true, cancelable: true, clientX: r.left, clientY: r.bottom + 150, dataTransfer: dt }));
+    }
+  }, sous);
+  await expect.poll(async () => (await idsAffiches(page)).filter((id) => !avant.includes(id)).length).toBe(1);
+  return (await idsAffiches(page)).find((id) => !avant.includes(id))!;
+}
+
+const BULLE_NEUVE_EN_ATTENTE = [
+  "",
+  "UNE BULLE FAITE APRÈS LE RUN DIT « EN ATTENTE » SUR DES MEMBRES TERMINÉS.",
+  "Son statut ne se posait qu'au bilan d'une passe : une bulle née de « Clarifier » après lui n'en",
+  "recevait aucun jusqu'au run suivant. Voir `reposerStatutsDesBulles` dans `ui/recepteur-moteur.ts`.",
+  "",
+].join("\n");
 
 /** Une bulle OUVERTE de deux écoutes que rien ne relie : deux entrées libres, deux sorties libres. */
 const GRAPHE_OUVERT = JSON.stringify({
@@ -349,6 +409,37 @@ test.describe("une bulle ou un méta dit l'état de tout son contenu", () => {
     await poser(page, GRAPHE_PUITS);
     await lancerLeNoeud(page, "p");
     expect(await statutDe(page, "p")).toBe("termine");
+  });
+
+  test("UNE BULLE FAITE APRÈS LE RUN DIT L'ÉTAT DE SES MEMBRES, sans attendre le run suivant", async ({ page }) => {
+    await poser(page, GRAPHE_CHAINE);
+    await relancerEtAttendre(page, { delaiRunMs: 60_000 });
+    expect([await statutDe(page, "a1"), await statutDe(page, "a2")], "les deux membres ont tourné").toEqual(["termine", "termine"]);
+    const b = await clarifierAuMenu(page, ["a1", "a2"]);
+    expect(await statutDe(page, b), BULLE_NEUVE_EN_ATTENTE).toBe("termine");
+  });
+
+  test("UNE BULLE FAITE APRÈS LE RUN RESTE EN ATTENTE sur un membre remis à zéro", async ({ page }) => {
+    await poser(page, GRAPHE_CHAINE);
+    await relancerEtAttendre(page, { delaiRunMs: 60_000 });
+    await page.locator('[data-id="a2"] .attic-node-btn-reset').click();
+    await expect.poll(() => statutDe(page, "a2"), { timeout: 10_000 }).toBe("attente");
+    const b = await clarifierAuMenu(page, ["a1", "a2"]);
+    expect(await statutDe(page, b), "le statut se lit sur l'état présent des membres, non sur celui du run").toBe("attente");
+  });
+
+  test("UNE BULLE FAITE APRÈS LE RUN RESTE EN ATTENTE sur un membre posé depuis", async ({ page }) => {
+    await poser(page, GRAPHE_CHAINE);
+    await relancerEtAttendre(page, { delaiRunMs: 60_000 });
+    const neuf = await deposerUneEcoute(page, "a1");
+    expect(await statutDe(page, neuf), "le nœud déposé n'a pas tourné").toBe("attente");
+    const b = await clarifierAuMenu(page, ["a1", neuf]);
+    expect(await statutDe(page, b), [
+      "",
+      "LA BULLE SE DIT TERMINÉE AVEC UN MEMBRE QUI N'A JAMAIS TOURNÉ.",
+      "Le graphe exécuté de la dernière passe ne le connaît pas : il doit compter pour lui-même, en attente.",
+      "",
+    ].join("\n")).toBe("attente");
   });
 
   test("UNE POIGNÉE DE BULLE AFFICHE LE TYPE DU PORT QU'ELLE DÉSIGNE, même après un câblage qui les réordonne", async ({ page }) => {
