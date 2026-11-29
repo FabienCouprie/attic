@@ -13,7 +13,9 @@
 // Elle se saute sans build, sans le moteur ou sans les modèles d'ACE-Step.
 import { test, expect, _electron as electron, type Page } from "@playwright/test";
 import { garderLExecution } from "./execution-gardee";
-import { existsSync, readFileSync, writeFileSync } from "fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "fs";
+import { tmpdir } from "os";
+import { effacerProfil } from "./demarrage-electron";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 
@@ -65,7 +67,11 @@ test.describe("« Une chanson prête à diffuser », de bout en bout", () => {
   test.setTimeout(900000);
 
   test("LA CHAÎNE REND UNE CRÊTE VRAIE SOUS −1 dBTP ET UNE SONIE DE −14 LUFS", async ({}, info) => {
-    const app = await electron.launch({ args: [RACINE], cwd: RACINE, env: { ...process.env, NODE_ENV: "" } });
+    // UN PROFIL JETABLE : voir `src/docs/contrat-profil-jetable.test.ts`.
+    const profil = mkdtempSync(join(tmpdir(), "attic-profil-chanson-"));
+    const app = await electron.launch({
+      args: [RACINE, `--user-data-dir=${profil}`], cwd: RACINE, env: { ...process.env, NODE_ENV: "" },
+    });
     try {
       const page = await app.firstWindow();
       await page.waitForLoadState("domcontentloaded");
@@ -102,6 +108,7 @@ test.describe("« Une chanson prête à diffuser », de bout en bout", () => {
       expect(Math.abs(lufs + 14), rapport).toBeLessThanOrEqual(0.5);
     } finally {
       await app.close();
+      await effacerProfil(profil);
     }
   });
 });

@@ -17,6 +17,7 @@ import { test, expect, _electron as electron, type ElectronApplication, type Pag
 import { garderLExecution } from "./execution-gardee";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
+import { effacerProfil } from "./demarrage-electron";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 
@@ -26,8 +27,11 @@ const RACINE = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BUILD = join(RACINE, "dist", "index.html");
 const MODELE = join(RACINE, "public", "audiocpp", "apollo-orig.gguf");
 
-function lancer(): Promise<ElectronApplication> {
-  return electron.launch({ args: [RACINE], cwd: RACINE, env: { ...process.env, NODE_ENV: "" } });
+/** Sur un profil jetable : voir `src/docs/contrat-profil-jetable.test.ts`. */
+function lancer(profil: string): Promise<ElectronApplication> {
+  return electron.launch({
+    args: [RACINE, `--user-data-dir=${profil}`], cwd: RACINE, env: { ...process.env, NODE_ENV: "" },
+  });
 }
 
 /** La durée du morceau que Fabien a fait passer, déduite des 40 143 349 760 octets refusés. */
@@ -79,7 +83,8 @@ test.describe("restaurer un son compressé, de bout en bout", () => {
   test.setTimeout(300000);
 
   test("« RESTAURER UN SON COMPRESSÉ » TRAVERSE LE PONT, ET LA DURÉE NE BOUGE PAS", async () => {
-    const app = await lancer();
+    const profil = mkdtempSync(join(tmpdir(), "attic-profil-restaurer-"));
+    const app = await lancer(profil);
     try {
       const page = await app.firstWindow();
       await page.waitForLoadState("domcontentloaded");
@@ -129,6 +134,7 @@ test.describe("restaurer un son compressé, de bout en bout", () => {
       expect(Math.abs(forme.sortie!.duree - forme.entree!.duree)).toBeLessThan(0.1);
     } finally {
       await app.close();
+      await effacerProfil(profil);
     }
   });
 
@@ -152,7 +158,8 @@ test.describe("restaurer un son compressé, de bout en bout", () => {
       const dossier = mkdtempSync(join(tmpdir(), "attic-apollo-long-"));
       const chemin = join(dossier, "morceau.wav");
       writeFileSync(chemin, morceau(DUREE_MORCEAU));
-      const app = await lancer();
+      const profil = mkdtempSync(join(tmpdir(), "attic-profil-restaurer-"));
+      const app = await lancer(profil);
       try {
         const page = await app.firstWindow();
         await page.waitForLoadState("domcontentloaded");
@@ -187,6 +194,7 @@ test.describe("restaurer un son compressé, de bout en bout", () => {
       } finally {
         await app.close();
         rmSync(dossier, { recursive: true, force: true });
+        await effacerProfil(profil);
       }
     });
   }

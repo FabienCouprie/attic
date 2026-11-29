@@ -16,7 +16,9 @@
 // écrit en tête de `src/plugins/convertir-voix.ts`.
 import { test, expect, _electron as electron, type ElectronApplication } from "@playwright/test";
 import { garderLExecution } from "./execution-gardee";
-import { existsSync } from "fs";
+import { existsSync, mkdtempSync } from "fs";
+import { tmpdir } from "os";
+import { effacerProfil } from "./demarrage-electron";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 
@@ -24,8 +26,11 @@ const RACINE = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BUILD = join(RACINE, "dist", "index.html");
 const MODELE = join(RACINE, "public", "audiocpp", "chatterbox-q8_0.gguf");
 
-function lancer(): Promise<ElectronApplication> {
-  return electron.launch({ args: [RACINE], cwd: RACINE, env: { ...process.env, NODE_ENV: "" } });
+/** Sur un profil jetable : voir `src/docs/contrat-profil-jetable.test.ts`. */
+function lancer(profil: string): Promise<ElectronApplication> {
+  return electron.launch({
+    args: [RACINE, `--user-data-dir=${profil}`], cwd: RACINE, env: { ...process.env, NODE_ENV: "" },
+  });
 }
 
 test.describe("convertir une voix, de bout en bout", () => {
@@ -34,7 +39,8 @@ test.describe("convertir une voix, de bout en bout", () => {
   test.setTimeout(420000);
 
   test("« CONVERTIR UNE VOIX » TRAVERSE LE PONT AVEC SES DEUX ENTRÉES", async () => {
-    const app = await lancer();
+    const profil = mkdtempSync(join(tmpdir(), "attic-profil-convertir-voix-"));
+    const app = await lancer(profil);
     try {
       const page = await app.firstWindow();
       await page.waitForLoadState("domcontentloaded");
@@ -84,6 +90,7 @@ test.describe("convertir une voix, de bout en bout", () => {
       expect(Math.abs(forme.sortie!.duree - forme.source!.duree)).toBeLessThan(0.3);
     } finally {
       await app.close();
+      await effacerProfil(profil);
     }
   });
 });

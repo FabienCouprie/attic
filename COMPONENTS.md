@@ -3,13 +3,13 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **538 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **539 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
 | Category | Components | Families |
 |---|---:|---|
-| [Inputs](#inputs) | 116 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (1) · [Fractals](#fractals) (7) · [Generation](#generation) (32) · [Image](#image) (4) · [Keyboards](#keyboards) (5) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix](#soundhelix) (12) · [Synthesizers](#synthesizers) (7) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
+| [Inputs](#inputs) | 117 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (1) · [Fractals](#fractals) (7) · [Generation](#generation) (32) · [Image](#image) (4) · [Keyboards](#keyboards) (5) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix](#soundhelix) (13) · [Synthesizers](#synthesizers) (7) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
 | [Processing](#processing) | 250 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (40) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (11) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (11) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
 | [Visualization](#visualization) | 46 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (8) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
 | [Outputs](#outputs) | 14 | [Export](#export) (6) · [Monitoring](#monitoring) (8) |
@@ -2398,6 +2398,7 @@ Programs a melody on a step-by-step piano-roll grid: each row is a scale note (h
 | [Activity Matrix](#activity-matrix) | Draws which voices play in each chord section, under each voice's constraints. |
 | [Arpeggio by Chord Length](#arpeggio-by-chord-length) | Arpeggiates each chord of the harmony with the pattern whose length covers its duration. |
 | [Chord Pad](#chord-pad) | Holds the notes of each chord of the harmony for the whole chord, one line per note. |
+| [Compose in the SoundHelix Way](#compose-in-the-soundhelix-way) | Reads a sentence through a vocabulary grid and places the SoundHelix graph it describes. |
 | [Conditional Pattern](#conditional-pattern) | Writes a pattern into a drum part before the section boundaries where the matrix holds its conditions. |
 | [Crescendo Pattern](#crescendo-pattern) | Repeats a pattern between a prefix and a suffix, the velocity rising from one end to the other. |
 | [Harmony from Patterns](#harmony-from-patterns) | Draws a chord pattern from a bank, repeats it over the whole piece and cuts it into sections. |
@@ -2502,6 +2503,27 @@ Holds the notes of each chord of the received harmony for the whole chord, one l
 | Transpose | number | 0 st | -48 – 48 st, step 1 | The shift of all notes, in semitones. |
 | Velocity | number | 70 % | 1 – 100 %, step 1 | The velocity of each note, out of 1000: at 70 %, 700. |
 | Instrument | SoundFont preset | program 0 |  | Preset of the loaded global SoundFont to use for rendering (ignored in FM mode). Load an SF2 file from the toolbar first. Drum kits (bank 128) are included if present. |
+
+#### Compose in the SoundHelix Way
+
+`composer-soundhelix` · Inputs → SoundHelix
+
+*Reads a sentence through a vocabulary grid and places the SoundHelix graph it describes.*
+
+Reads a sentence through a vocabulary grid and places on the canvas the SoundHelix graph it describes: the harmony, the activity matrix, one voice per role, the mixer, the groove and the listening point, wired and set. The placed graph can then be edited by hand; the node can be deleted without the graph ceasing to play. The sentence comes from the « Prompt » input, or from the setting of the same name when nothing is connected. « Grid » gives the vocabulary, one line per entry: words and their synonyms separated by |, then =>, then assignments target.Setting=value separated by ;. The target is harmony, matrix, mixer, groove or listening, a role declared by an assignment such as voix=melodie, a node of a role written role.node, or {voix}, the role named in the same clause. The setting carries the French name of the node's setting. [section] sorts the entries, [always] carries what is set before any sentence, [block name] lines that a value @name cites; # opens a comment. The slots {n} and {note} take a number and a note name. The reading depends only on the sentence and the grid: the same sentence under the same grid gives the same graph. The sentence is cut at punctuation marks; the longest match wins, and on a tie the highest line. « and » is erased, « with » opens the next clause, « without » cuts it. A later word replaces the earlier one on the same setting. A number is clamped to its setting's range and a choice brought back to one of its own; an unknown setting is left out, and each deviation is stated. The « Sound 1 » to « Sound 3 » inputs receive sounds. A voice that the grid has played by a sound, through the assignment {voix}.son=k, sounds with a bank made from the sound connected to « Sound k »: the sound's source note is detected, and each key transposes it from there. The placed graph copies the cable of « Sound k » to that bank. A sound plays only one voice; the drums and the claves play on no sound. A voice that asks for an unconnected sound keeps its instrument, and the message says so. The key and the groove apply to all voices before they are split: the voices played by a sound stay in the key and the timing of the others, and a mixer joins their rendering and that of the listening point before the audio output. The graph is placed to the right of the node, lower down if it would overlap nodes already there. A second run of the same reading adds nothing; a new reading is placed beside the previous ones, replacing nothing. Ctrl+Z removes a whole placement. The « Reading » output writes each word read in the grid's syntax, its assignments resolved, so that a line can be copied into « Grid ». Then come, as comments, the derived settings, the replacements, the roles {voix} took by fallback, the ignored words, the deviations and the table of voices. The message gives the number of words read, the ignored words, the replacements, the deviations, and the number of nodes and cables requested. A grid error stops the node and gives its line number; no graph is then requested.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Prompt | text (prompt) |  |
+| input | Sound 1 | audio |  |
+| input | Sound 2 | audio |  |
+| input | Sound 3 | audio |  |
+| output | Reading | text |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Prompt | text | `a slow dark waltz in g minor, the melody on the violin co…` |  | The sentence read when nothing is connected to the « Prompt » input. |
+| Grid | text | `# The composer's grid: one entry per line. #   word \| syn…` |  | The vocabulary, one line per entry: words \| synonyms => target.Setting=value ; … Sections [name], [always] and [block name], comments after #. |
 
 #### Conditional Pattern
 

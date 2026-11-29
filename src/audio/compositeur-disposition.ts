@@ -14,10 +14,21 @@ const HAUT = 520;
 const RANGEE_VOIX = 220;
 const RANGEE_SOURCE = 320;
 
+/**
+ * LA CHAÎNE DES SONS (lot 5) prend la place du point d'écoute et s'étend à sa droite : le répartiteur,
+ * puis le point d'écoute, le mélangeur audio et la sortie, à mi-hauteur ; sous eux, une rangée par voix
+ * jouée par un son, sa banque sous le répartiteur et son sampler sous le point d'écoute. Sans elle, la
+ * disposition est celle des deux exemples.
+ */
+const PAS_SONS = 420;
+const SOUS_LA_CHAINE = 320;
+
 /** Pose chaque nœud, et rend la liste dans le même ordre, positions remplies. */
 export function disposer<N extends Posable>(noeuds: N[], roles: readonly string[]): N[] {
   const rangDe = (role: string | undefined) => Math.max(0, role === undefined ? 0 : roles.indexOf(role));
   const milieu = HAUT + RANGEE_VOIX * Math.floor(Math.max(0, roles.length - 1) / 2);
+  const avecSons = noeuds.some((n) => n.cle === "repartition");
+  const surSons = [...new Set(noeuds.filter((n) => n.sous === "banque").map((n) => n.role))];
   let source = 0;
   return noeuds.map((n) => {
     const pos = (x: number, y: number) => ({ ...n, position: { x, y } });
@@ -26,7 +37,14 @@ export function disposer<N extends Posable>(noeuds: N[], roles: readonly string[
     if (n.cle === "matrice") return pos(COLONNES.sources, HAUT + RANGEE_SOURCE);
     if (n.cle === "melange") return pos(COLONNES.melange, milieu);
     if (n.cle === "groove") return pos(COLONNES.groove, milieu);
-    if (n.cle === "ecoute") return pos(COLONNES.ecoute, milieu);
+    if (n.cle === "ecoute") return pos(COLONNES.ecoute + (avecSons ? PAS_SONS : 0), milieu);
+    if (n.cle === "repartition") return pos(COLONNES.ecoute, milieu);
+    if (n.cle === "mix") return pos(COLONNES.ecoute + 2 * PAS_SONS, milieu);
+    if (n.cle === "sortie") return pos(COLONNES.ecoute + 3 * PAS_SONS, milieu);
+    if (n.sous === "banque" || n.sous === "sampler") {
+      const y = milieu + SOUS_LA_CHAINE + RANGEE_VOIX * Math.max(0, surSons.indexOf(n.role));
+      return pos(COLONNES.ecoute + (n.sous === "sampler" ? PAS_SONS : 0), y);
+    }
     const y = HAUT + RANGEE_VOIX * rangDe(n.role);
     if (!n.sous) return pos(COLONNES.voix, y);
     if (n.sous === "roulement") return pos(COLONNES.roulement, y);

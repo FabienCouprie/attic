@@ -190,6 +190,10 @@
       },
       "erreurs": []
     },
+    "composer-une-valse.json": {
+      "lecteurs": {},
+      "erreurs": []
+    },
     "compositeur-sur-une-pulsion.json": {
       "lecteurs": {
         "pulsion": {
@@ -1310,6 +1314,37 @@
       },
       "erreurs": []
     },
+    "une-valse-a-deux-sons-composee.json": {
+      "lecteurs": {
+        "son1": {
+          "rms": 0.2819534592541024,
+          "crete": 0.49000000953674316,
+          "trames": 88200,
+          "canaux": 2,
+          "taux": 44100,
+          "centroide": 562.3846605643386,
+          "blocs": [
+            "fmt",
+            "fact",
+            "data"
+          ]
+        },
+        "son2": {
+          "rms": 0.10551977728343062,
+          "crete": 0.7200000286102295,
+          "trames": 66150,
+          "canaux": 2,
+          "taux": 44100,
+          "centroide": 261.5810198657407,
+          "blocs": [
+            "fmt",
+            "fact",
+            "data"
+          ]
+        }
+      },
+      "erreurs": []
+    },
     "une-valse-a-la-soundhelix.json": {
       "lecteurs": {
         "euclide": {
@@ -1332,6 +1367,24 @@
           "canaux": 2,
           "taux": 44100,
           "centroide": 1466.1928597090475,
+          "blocs": [
+            "fmt",
+            "fact",
+            "data"
+          ]
+        }
+      },
+      "erreurs": []
+    },
+    "une-valse-composee-par-la-grille.json": {
+      "lecteurs": {
+        "ecoute": {
+          "rms": 0.015869756623099435,
+          "crete": 0.353093683719635,
+          "trames": 7073274,
+          "canaux": 2,
+          "taux": 44100,
+          "centroide": 1904.1767934066315,
           "blocs": [
             "fmt",
             "fact",

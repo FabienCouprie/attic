@@ -1,12 +1,12 @@
 # AGENTS.md — travailler sur Attic
 
 Attic est un éditeur nodal pour la musique et le son : Electron, Vite, React 19, TypeScript,
-538 composants. Le cœur (`src/core/`) ignore l'audio ; l'audio est un adaptateur branché dessus
+539 composants. Le cœur (`src/core/`) ignore l'audio ; l'audio est un adaptateur branché dessus
 (voir `PORTING-A-DOMAIN.md`). L'interface et les notices sont bilingues français / anglais.
 
 **La règle qui gouverne toutes les autres : ici, une affirmation se mesure.** Un chiffre annoncé
 sans avoir été relevé est traité comme une faute, pas comme une approximation. Le dépôt porte pour
-cela un banc de mesure, une base d'empreintes et quarante-quatre gardes sur lui-même : ils
+cela un banc de mesure, une base d'empreintes et quarante-cinq gardes sur lui-même : ils
 s'emploient, ils ne se réinventent pas.
 
 ---
@@ -198,7 +198,7 @@ se relève donc à l'oreille, et non par un garde.
 
 Ceux-là ne dépendent d'aucun harnais : `npx vitest run` les heurte tous.
 
-- **`src/docs/*.test.ts`** — quarante-quatre contrats sur le dépôt lui-même : registre des réglages,
+- **`src/docs/*.test.ts`** — quarante-cinq contrats sur le dépôt lui-même : registre des réglages,
   **le contrat de chaque composant tel qu'un graphe enregistré en dépend**, graines,
   cœurs par trames, registre anglais, **texte en dur des vues — qu'aucun ne dépende de la langue** —,
   caractères de contrôle, style de documentation, classement
@@ -206,7 +206,8 @@ Ceux-là ne dépendent d'aucun harnais : `npx vitest run` les heurte tous.
   Kellet ne s'écrive qu'une fois** —, frontière du domaine, **les identifiants
   de fiche — qu'aucune chaîne du cœur n'en nomme un, plus aucune dette depuis le 2026-11-21** —, frontière du cache
   du moteur, couverture des
-  empreintes, le serveur des specs de bout en bout, le pilote d'un graphe entier, **le croisement
+  empreintes, le serveur des specs de bout en bout, le pilote d'un graphe entier, **les profils
+  jetables — qu'aucune épreuve ne lance Electron sur le profil de l'application installée** —, **le croisement
   des nomenclatures — sous chaque valeur d'une nomenclature, chaque autre réglage agit encore** —,
   **la fréquence de travail — qu'aucun composant ne génère à celle de la carte son** —, **le socle figé —
   qu'aucun composant reçu ne prenne la place d'un natif** —, **les clés de réglage des graphes

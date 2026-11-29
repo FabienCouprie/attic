@@ -13,7 +13,9 @@
 // SANS LES DEUX MODÈLES, L'ÉPREUVE S'IGNORE EN LE DISANT : celui qui parle et celui qui écoute, dont
 // aucun n'est présent en intégration continue.
 import { test, expect, _electron as electron, type ElectronApplication } from "@playwright/test";
-import { existsSync } from "fs";
+import { existsSync, mkdtempSync } from "fs";
+import { tmpdir } from "os";
+import { effacerProfil } from "./demarrage-electron";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 
@@ -47,8 +49,16 @@ function compterMots(texte: string): number {
   return texte.split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).length;
 }
 
-function lancer(): Promise<ElectronApplication> {
-  return electron.launch({ args: [RACINE], cwd: RACINE, env: { ...process.env, NODE_ENV: "" } });
+/**
+ * Sur un profil jetable : voir `src/docs/contrat-profil-jetable.test.ts`.
+ *
+ * LA VOIX VIENT DONC DU RÉSEAU À CHAQUE PASSE, pour la raison écrite dans
+ * `dater-les-mots-dans-application.spec.ts` : ce cas demande une connexion.
+ */
+function lancer(profil: string): Promise<ElectronApplication> {
+  return electron.launch({
+    args: [RACINE, `--user-data-dir=${profil}`], cwd: RACINE, env: { ...process.env, NODE_ENV: "" },
+  });
 }
 
 test.describe("transcrire, de bout en bout", () => {
@@ -58,7 +68,8 @@ test.describe("transcrire, de bout en bout", () => {
   test.setTimeout(420000);
 
   test("« TRANSCRIRE » TRAVERSE LE PONT ET REND LA PHRASE QU'ON A FAIT DIRE", async () => {
-    const app = await lancer();
+    const profil = mkdtempSync(join(tmpdir(), "attic-profil-transcrire-"));
+    const app = await lancer(profil);
     try {
       const page = await app.firstWindow();
       await page.waitForLoadState("domcontentloaded");
@@ -116,6 +127,7 @@ test.describe("transcrire, de bout en bout", () => {
         .toBe(compterMots(texte));
     } finally {
       await app.close();
+      await effacerProfil(profil);
     }
   });
 });

@@ -102,10 +102,30 @@ export const CONTRAINTES: Record<string, string> = {
 /** L'ordre où les contraintes s'écrivent dans la ligne de la matrice. */
 export const ORDRE_CONTRAINTES = ["part", "entree", "sortie", "segments", "longueur", "pause", "muette", "debut", "fin"];
 
+/**
+ * LA CHAÎNE DES SONS (lot 5) : posée dès qu'une voix joue sur un son branché au compositeur. Le
+ * répartiteur coupe le MIDI mêlé, le point d'écoute rend le reste par le SoundFont, et le mélangeur
+ * audio réunit son rendu et ceux des samplers avant la sortie.
+ */
+export const FIXES_SONS: Record<string, string> = {
+  repartition: "repartiteur-midi", mix: "melangeur", sortie: "sortie-audio",
+};
+
+/** Ce qu'une voix prend quand elle joue sur un son : une banque faite du son, et un sampler qui la joue. */
+export const NOEUDS_DU_SON: readonly NoeudDeSorte[] = [
+  { sous: "banque", ficheId: "banque-clavier" }, { sous: "sampler", ficheId: "sampler-multizones" },
+];
+
+/** Le compositeur a trois entrées de son, et le répartiteur trois parties. */
+export const SONS_MAX = 3;
+
 /** La fiche d'une cible, connaissant la sorte de chaque rôle : `batterie.roulement` → motif-conditionnel. */
 export function ficheDeCible(cible: string, sorteDuRole: (role: string) => string | undefined): string | undefined {
   if (FIXES[cible]) return FIXES[cible];
+  if (FIXES_SONS[cible]) return FIXES_SONS[cible];
   const [role, ...reste] = cible.split(".");
   const sorte = SORTES[sorteDuRole(role) ?? ""];
-  return sorte?.noeuds.find((n) => n.sous === reste.join("."))?.ficheId;
+  const sous = reste.join(".");
+  return sorte?.noeuds.find((n) => n.sous === sous)?.ficheId
+    ?? (sorte && !sorte.percussions ? NOEUDS_DU_SON.find((n) => n.sous === sous)?.ficheId : undefined);
 }

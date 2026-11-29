@@ -18,7 +18,9 @@
 // le chemin qu'il tient. Il se saute sans le moteur, sans les quatre fichiers ou sans build.
 import { test, expect, _electron as electron, type ElectronApplication } from "@playwright/test";
 import { garderLExecution } from "./execution-gardee";
-import { existsSync, writeFileSync } from "fs";
+import { existsSync, mkdtempSync, writeFileSync } from "fs";
+import { tmpdir } from "os";
+import { effacerProfil } from "./demarrage-electron";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 
@@ -39,8 +41,11 @@ const MISE_EN_PAGE = JSON.stringify({
   bbox_coord_space: "abs_centralized", bbox_format: "yxyx",
 });
 
-function lancer(): Promise<ElectronApplication> {
-  return electron.launch({ args: [RACINE], cwd: RACINE, env: { ...process.env, NODE_ENV: "" } });
+/** Sur un profil jetable : voir `src/docs/contrat-profil-jetable.test.ts`. */
+function lancer(profil: string): Promise<ElectronApplication> {
+  return electron.launch({
+    args: [RACINE, `--user-data-dir=${profil}`], cwd: RACINE, env: { ...process.env, NODE_ENV: "" },
+  });
 }
 
 test.describe("MOSS-Image, de bout en bout", () => {
@@ -50,7 +55,8 @@ test.describe("MOSS-Image, de bout en bout", () => {
   test.setTimeout(900000);
 
   test("UNE MISE EN PAGE ACCENTUÉE DEVIENT UNE IMAGE, et l'avancement arrive pendant", async ({}, info) => {
-    const app = await lancer();
+    const profil = mkdtempSync(join(tmpdir(), "attic-profil-moss-"));
+    const app = await lancer(profil);
     try {
       const page = await app.firstWindow();
       await page.waitForLoadState("domcontentloaded");
@@ -106,6 +112,7 @@ test.describe("MOSS-Image, de bout en bout", () => {
       expect(Math.min(...place), "l'image doit occuper une place dans le nœud").toBeGreaterThanOrEqual(120);
     } finally {
       await app.close();
+      await effacerProfil(profil);
     }
   });
 
@@ -118,7 +125,8 @@ test.describe("MOSS-Image, de bout en bout", () => {
     const pret = await fetch("http://127.0.0.1:11434/api/tags").then((r) => r.json())
       .then((d: { models?: { name: string }[] }) => !!d.models?.some((m) => m.name === MODELE)).catch(() => false);
     test.skip(!pret, `Ollama injoignable ou ${MODELE} absent.`);
-    const app = await lancer();
+    const profil = mkdtempSync(join(tmpdir(), "attic-profil-moss-"));
+    const app = await lancer(profil);
     try {
       const page = await app.firstWindow();
       await page.waitForLoadState("domcontentloaded");
@@ -161,6 +169,7 @@ test.describe("MOSS-Image, de bout en bout", () => {
       await expect(page.locator('[data-id="moss"] img'), "le nœud ne montre pas l'image").toHaveCount(1);
     } finally {
       await app.close();
+      await effacerProfil(profil);
     }
   });
 });

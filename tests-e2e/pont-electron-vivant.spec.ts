@@ -24,6 +24,7 @@
 import { test, expect, _electron as electron, type ElectronApplication } from "@playwright/test";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
+import { effacerProfil } from "./demarrage-electron";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 
@@ -61,10 +62,15 @@ function sourceLaPlusRecente(dossiers: string[]): number {
   return recente;
 }
 
-/** Lance l'application comme un utilisateur la lance, et non en mode développement. */
-function lancer(racines?: string): Promise<ElectronApplication> {
+/**
+ * Lance l'application comme un utilisateur la lance, et non en mode développement.
+ *
+ * SUR UN PROFIL JETABLE : sans `--user-data-dir`, elle démarrerait sur celui de l'application
+ * installée et en effacerait les blobs posés sur le disque. Voir `src/docs/contrat-profil-jetable.test.ts`.
+ */
+function lancer(profil: string, racines?: string): Promise<ElectronApplication> {
   return electron.launch({
-    args: [RACINE],
+    args: [RACINE, `--user-data-dir=${profil}`],
     // NI MODE DÉVELOPPEMENT NI MISE À JOUR : l'un chercherait un serveur, l'autre sortirait sur le
     // réseau au démarrage. L'épreuve doit tenir sur une machine hors ligne.
     //
@@ -107,7 +113,8 @@ test.describe("le pont, dans l'application qui tourne", () => {
   test.setTimeout(120000);
 
   test("LE PONT EST VIVANT : préchargement posé, canaux tenus, aller-retour abouti", async () => {
-    const app = await lancer();
+    const profil = mkdtempSync(join(tmpdir(), "attic-profil-pont-"));
+    const app = await lancer(profil);
 
     try {
       const page = await app.firstWindow();
@@ -147,6 +154,7 @@ test.describe("le pont, dans l'application qui tourne", () => {
       expect((repertoire as string).length).toBeGreaterThan(0);
     } finally {
       await app.close();
+      await effacerProfil(profil);
     }
   });
 });
@@ -171,7 +179,8 @@ test.describe("les modèles livrés, sous le protocole de l'application empaquet
   test.setTimeout(120000);
 
   test("LA BASE SE RÉSOUT EN « attic-res: » ET UN FICHIER EN SORT VRAIMENT", async () => {
-    const app = await lancer();
+    const profil = mkdtempSync(join(tmpdir(), "attic-profil-pont-"));
+    const app = await lancer(profil);
 
     try {
       const page = await app.firstWindow();
@@ -208,6 +217,7 @@ test.describe("les modèles livrés, sous le protocole de l'application empaquet
       expect(interdit.refuse, "un dossier non déclaré doit être refusé").toBe(true);
     } finally {
       await app.close();
+      await effacerProfil(profil);
     }
   });
 });
@@ -231,7 +241,8 @@ test.describe("un composant à modèle, de bout en bout", () => {
   test.setTimeout(300000);
 
   test("« DÉCRIRE UN AUDIO » TRAVERSE LE PONT ET REND SES ÉTIQUETTES", async () => {
-    const app = await lancer();
+    const profil = mkdtempSync(join(tmpdir(), "attic-profil-pont-"));
+    const app = await lancer(profil);
 
     try {
       const page = await app.firstWindow();
@@ -278,6 +289,7 @@ test.describe("un composant à modèle, de bout en bout", () => {
         .toBeGreaterThan(0);
     } finally {
       await app.close();
+      await effacerProfil(profil);
     }
   });
 });
@@ -299,7 +311,8 @@ test.describe("le séparateur, de bout en bout", () => {
   test.setTimeout(300000);
 
   test("« ISOLER LA VOIX » TRAVERSE LE PONT ET REND SES DEUX PISTES", async () => {
-    const app = await lancer();
+    const profil = mkdtempSync(join(tmpdir(), "attic-profil-pont-"));
+    const app = await lancer(profil);
 
     try {
       const page = await app.firstWindow();
@@ -337,6 +350,7 @@ test.describe("le séparateur, de bout en bout", () => {
       expect(rendu, "aucune piste ne doit manquer").not.toMatch(/Piste « \w+ » absente/i);
     } finally {
       await app.close();
+      await effacerProfil(profil);
     }
   });
 });
@@ -386,7 +400,8 @@ test.describe("l'export SFZ écrit sur le disque", () => {
       "<region>", "sample=la.wav", "lokey=56 hikey=58 pitch_keycenter=57", "tune=-25", "",
     ].join("\n"));
 
-    const app = await lancer(travail);
+    const profil = mkdtempSync(join(tmpdir(), "attic-profil-pont-"));
+    const app = await lancer(profil, travail);
     try {
       const page = await app.firstWindow();
       await page.waitForLoadState("domcontentloaded");
@@ -427,6 +442,7 @@ test.describe("l'export SFZ écrit sur le disque", () => {
     } finally {
       await app.close();
       rmSync(travail, { recursive: true, force: true });
+      await effacerProfil(profil);
     }
   });
 });
@@ -450,7 +466,8 @@ test.describe("le clavier de l'ordinateur fait sonner le nœud", () => {
   test.setTimeout(180_000);
 
   test("UNE TOUCHE ENVOYÉE AVEC SA POSITION JOUE LA NOTE DE CETTE POSITION", async () => {
-    const app = await lancer();
+    const profil = mkdtempSync(join(tmpdir(), "attic-profil-pont-"));
+    const app = await lancer(profil);
     try {
       const page = await app.firstWindow();
       await page.waitForLoadState("domcontentloaded");
@@ -508,6 +525,7 @@ test.describe("le clavier de l'ordinateur fait sonner le nœud", () => {
       }
     } finally {
       await app.close();
+      await effacerProfil(profil);
     }
   });
 });
