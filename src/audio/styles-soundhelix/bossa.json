@@ -42,7 +42,15 @@
         "dense": "#/2,+/2,+/2,+/1,+/1,#/2,+/2,+/4,#/2,+/2,+/2,+/2,#/8"
       }
     },
-    "contre": { "presence": "absente" },
+    "contre": {
+      "presence": "absente", "instrument": 65,
+      "rythmes": {
+        "sobre": { "hasard.Probabilité de note": 40, "hasard.Longueurs de note": "4,8", "hasard.Longueurs de silence": "4" },
+        "regulier": { "hasard.Probabilité de note": 55, "hasard.Longueurs de note": "2,4", "hasard.Longueurs de silence": "2" },
+        "syncope": { "hasard.Probabilité de note": 60, "hasard.Longueurs de note": "1,3", "hasard.Longueurs de silence": "1" },
+        "dense": { "hasard.Probabilité de note": 75, "hasard.Longueurs de note": "1,2", "hasard.Longueurs de silence": "1" }
+      }
+    },
     "accomp": {
       "presence": "presente", "instrument": 24,
       "rythmes": {
@@ -52,8 +60,23 @@
         "dense": "(0/2:700,0/1:500,0/1:600)*8"
       }
     },
-    "arpege": { "presence": "absente" },
-    "nappe": { "presence": "absente" },
+    "arpege": {
+      "presence": "absente", "instrument": 24,
+      "rythmes": {
+        "sobre": "0/4,1/4,2/4,1/4",
+        "regulier": "0/2,2/2,1/2,2/2,0/2,2/2,1/2,3/2",
+        "syncope": "0/3,2/3,1/2,2/3,1/3,0/2",
+        "dense": "0/1,1/1,2/1,3/1,2/1,1/1,0/1,1/1,2/1,3/1,4/1,3/1,2/1,1/1,0/1,1/1"
+      }
+    },
+    "nappe": {
+      "presence": "absente", "instrument": 48,
+      "rythmes": {
+        "sobre": { "Rejouer chaque accord": 0, "Notes": "0,2" },
+        "regulier": { "Rejouer chaque accord": 0 },
+        "dense": { "Rejouer chaque accord": 1 }
+      }
+    },
     "basse": {
       "presence": "presente", "instrument": 32,
       "rythmes": {

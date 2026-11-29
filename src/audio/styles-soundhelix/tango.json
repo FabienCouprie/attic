@@ -60,8 +60,23 @@
         "dense": "0/2:900,0/2:500,0/2:800,0/2:500,0/2:900,0/2:500,0/2:800,0/2:500"
       }
     },
-    "arpege": { "presence": "absente" },
-    "nappe": { "presence": "absente" },
+    "arpege": {
+      "presence": "absente", "instrument": 0, "octave": 1,
+      "rythmes": {
+        "sobre": "0/4,1/4,2/4,1/4",
+        "regulier": "0/2,1/2,2/2,1/2,0/2,1/2,2/2,3/2",
+        "syncope": "0/3,1/3,2/2,1/3,2/3,0/2",
+        "dense": "0/1,1/1,2/1,3/1,2/1,1/1,0/1,1/1,2/1,3/1,4/1,3/1,2/1,1/1,0/1,1/1"
+      }
+    },
+    "nappe": {
+      "presence": "absente", "instrument": 48,
+      "rythmes": {
+        "sobre": { "Rejouer chaque accord": 0, "Notes": "0,2" },
+        "regulier": { "Rejouer chaque accord": 0 },
+        "dense": { "Rejouer chaque accord": 1 }
+      }
+    },
     "basse": {
       "presence": "presente", "instrument": 43,
       "rythmes": {
@@ -74,7 +89,23 @@
         "regulier": "A : 0/4:950,0/4:550,2/4:900,0/4:550 | 0/4:950,2/4:600,0/4:900,+/4:600\nB : 0/6:950,2/6:800,0/4:900 | 0/4:950,-/4,2/4:900,+/4:700"
       }
     },
-    "batterie": { "presence": "absente" },
-    "percussions": { "presence": "absente" }
+    "batterie": {
+      "presence": "absente", "instrument": 40,
+      "rythmes": {
+        "sobre": "36  {voix}  0/8:600,-/8\n38  {voix}  -/8,0/8:400",
+        "regulier": "36  {voix}  0/4:700,-/4,0/4:650,-/4\n38  {voix}  -/12,0/4:450",
+        "syncope": "36  {voix}  0/3:700,0/3:500,0/2:600,0/8:650\n38  {voix}  -/12,0/4:450",
+        "dense": "36  {voix}  (0/4:700)*4\n38  {voix}  -/4,0/4:450,-/4,0/4:450\n42  {voix}  (0/2:300)*8"
+      }
+    },
+    "percussions": {
+      "presence": "absente", "instrument": 75,
+      "rythmes": {
+        "sobre": "75  {voix}  0/8:600,-/8",
+        "regulier": "75  {voix}  0/6:650,0/6:650,0/4:650",
+        "syncope": "75  {voix}  0/3:600,0/3:600,0/2:600,-/8",
+        "dense": "75  {voix}  (0/2:550)*8"
+      }
+    }
   }
 }

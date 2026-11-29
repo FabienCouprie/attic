@@ -313,6 +313,25 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Changed
 
+- **CHAQUE STYLE DE « COMPOSER À LA SOUNDHELIX » ÉCRIT SES HUIT VOIX, CELLES QU'IL TAIT COMPRISES.** Ce lot suit les réponses de Fabien du 2026-11-29 aux questions des lots L2 et L3.
+  - **Réponse 3 (« oui »)** : une voix que le style tait, posée à la main, jouait le motif par défaut de son nœud, et son « Rythme » était sans effet. Les huit styles écrivent désormais un instrument et des rythmes pour chacune de leurs voix, vingt-trois voix tues en tout. Par exemple :
+    - les claves en 3-3-2 du tango ;
+    - le triangle de la valse ;
+    - l'orgue en contretemps de doubles croches du reggae.
+  - **La batterie de la techno** prend le kit TR-808 : son style n'écrivait aucun kit.
+  - **La déclaration du croisement retirée** : celle qui disait le rythme sans effet sous un style muet pour la voix. Le croisement reste vert. La documentation de « Rythme » le dit : chaque style écrit les siens pour chaque voix.
+  - **Deux cas neufs** dans `audio/compositeur-styles.test.ts` :
+    - chaque voix de chaque style a un instrument, et un rythme sobre qui n'est pas le régulier, puisque le croisement n'essaie que ces deux valeurs ;
+    - chaque style, ses huit voix posées, se joue sans un écart, et chaque voix y joue. Une voix `muette` peut s'y taire, comme au garde de la matrice.
+  - **L'exemple « Un tango à deux sons »** pose la nappe, que le tango tait. Son message perd l'écart « Tango n'écrit pas de rythme pour « nappe » », et son journal est réinscrit ; son empreinte est identique.
+  - **Réponse 2** : la graine 0 suit la règle commune des nœuds à graine. Le cache la garde tant que rien ne change, et ↺ puis Lancer en tire une autre. Rien ne change dans le code, et la décision 7 s'entend ainsi.
+  - **Réponse 1, reposée à Fabien.** Il a choisi la recherche gloutonne contre le défaut de « Discrète ». Posée dans le compositeur, elle a montré deux faits qu'il ne connaissait pas :
+    - elle concède en moyenne 1,4 écart par morceau aux réglages par défaut, 66 sur 48 morceaux, là où l'exacte n'en concède aucun ;
+    - un écart peut taire une voix demandée : les huit voix posées, graine 7, les percussions ne jouent jamais, et le garde de la matrice du lot L0 tombe.
+
+    La gloutonne n'est donc pas posée par ce lot, qui garde l'exacte. La question lui revient avec ces chiffres.
+  - **Réponse 4 (« oui »)** : les styles accepteront d'autres mesures que la leur, au lot suivant.
+
 - **« COMPOSER À LA SOUNDHELIX » SE RÈGLE PAR UN STYLE, VOIX PAR VOIX, ET NE LIT PLUS DE PHRASE.** Lot L2 du plan « Composer par styles » du 2026-11-29, enchaîné sur la consigne de Fabien (« passe verte committe, pousse et PR enchaine en automatique jusqu'à la fin du programme »). Décision 1 : le nœud à phrase sort, et celui-ci le remplace sous le même identifiant et le même nom.
   - **Le nœud** (`plugins/compositeur-soundhelix.ts`, réglages dans `plugins/compositeur-reglages.ts`) a 43 réglages :
     - onze globaux : Style, Mesure, Tempo, Tonalité, Mode, Harmonie, Couleur, Groove, Variations, Longueur, Graine ;

@@ -33,11 +33,6 @@ const TAISENT: Readonly<Partial<Record<Role, readonly string[]>>> = {
   percussions: ["tango", "valse", "marche", "ballade", "rock", "reggae"],
 };
 
-/**
- * Les styles qui n'écrivent aucun rythme pour chaque voix : son nœud garde le sien, et la lecture le
- * dit dans ses écarts. Ce sont aujourd'hui les voix qu'ils taisent, posées à la main.
- */
-const SANS_RYTHME: Readonly<Partial<Record<Role, readonly string[]>>> = TAISENT;
 
 /** Ce que le tango, style par défaut du banc, écrit pour les voix qu'il pose : présence, instrument, octave. */
 const VOIX_DU_TANGO: Readonly<Partial<Record<Role, readonly [string, string, string]>>> = {
@@ -49,7 +44,6 @@ const GLOBAUX_DU_TANGO: Readonly<Record<string, string>> = { Mesure: "4/4", Mode
 
 const ABSENTE = "une voix absente n'est pas posée, et ce qui la règle n'a rien à régler ; grisé dans l'inspecteur, dit dans sa documentation";
 const TUE = "sous « Du style », la voix a la présence que son style écrit, et ce style la tait ; grisé dans l'inspecteur, dit dans sa documentation";
-const SANS_MOTIF = "ce style n'écrit aucun rythme pour la voix : posée à la main, elle joue le motif par défaut de son nœud à chaque niveau, et la lecture le dit dans ses écarts ; dit dans sa documentation";
 const PERCUSSIVE ="chaque note de la batterie et des percussions nomme une frappe General MIDI : une octave changerait de frappe, et n'est pas appliquée ; grisé dans l'inspecteur, dit dans sa documentation";
 const COMME_LE_TANGO = "« Du style » prend la valeur que le style écrit, et le banc compose sous le style par défaut, le tango, qui écrit celle-ci : les deux rendent la même composition";
 const REGULIER = "« Du style » joue le rythme régulier que le style écrit pour la voix : sous le tango, style par défaut du banc, les deux rendent la même composition";
@@ -68,7 +62,6 @@ export const INERTIES_DU_COMPOSITEUR: InertieConditionnee[] = ROLES.flatMap((r) 
       { ou: ou(nom), quand: { reglage: n.presence, valeurs: ["absente"] }, raison: ABSENTE },
       ...(styles.length === 0 ? [] : [{ ou: ou(nom), quand: { tous: [{ reglage: n.presence, valeurs: ["style"] }, { reglage: "Style", valeurs: styles }] }, raison: TUE }]),
     ]),
-    ...((SANS_RYTHME[r] ?? []).length === 0 ? [] : [{ ou: ou(n.rythme), quand: { reglage: "Style", valeurs: SANS_RYTHME[r]! }, raison: SANS_MOTIF }]),
     // TOUJOURS VRAIE : aucun style n'est exclu, quel que soit le « Style » choisi.
     ...(percussive(r) ? [{ ou: ou(n.octave), quand: { reglage: "Style", sauf: [] }, raison: PERCUSSIVE }] : []),
   ];

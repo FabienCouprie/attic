@@ -136,10 +136,8 @@ function reglagesDeVoix(r: Role): (ParametreDef & { nom: NomReglage })[] {
     liste(n.presence, `${en} presence`, PRESENCES, DU_STYLE, "Absente, la voix n'est pas posée ; Discrète, elle joue de 10 à 30 % des sections, plus doucement ; Partout, de 80 à 100 %.",
       "Absent, the voice is not placed; Discreet, it plays 10 to 30 % of the sections, softer; Everywhere, 80 to 100 %."),
     { ...liste(n.instrument, `${en} instrument`, [DU_STYLE, ...instruments], DU_STYLE, docInstrument + sans.fr, docInstrumentEn + sans.en), ...absente(r) },
-    { ...liste(n.rythme, `${en} rhythm`, RYTHMES, DU_STYLE, "Le motif que le style écrit pour la voix à ce niveau ; un niveau qu'il n'écrit pas prend le plus proche." + sans.fr
-      + " Sans effet aussi sous un « Style » qui n'écrit aucun rythme pour la voix : son nœud garde le sien, et la lecture le dit dans ses écarts.",
-      "The pattern the style writes for the voice at this level; a level it does not write takes the closest one." + sans.en
-      + " No effect either under a « Style » that writes no rhythm for the voice: its node keeps its own, and the reading says so among its deviations."), ...absente(r) },
+    { ...liste(n.rythme, `${en} rhythm`, RYTHMES, DU_STYLE, "Le motif que le style écrit pour la voix à ce niveau ; un niveau qu'il n'écrit pas prend le plus proche. Chaque style écrit les siens pour chaque voix, celles qu'il tait comprises." + sans.fr,
+      "The pattern the style writes for the voice at this level; a level it does not write takes the closest one. Every style writes its own for every voice, those it leaves out included." + sans.en), ...absente(r) },
     percussive
       ? { ...liste(n.octave, `${en} octave`, OCTAVES, DU_STYLE, "Sans effet, quel que soit le « Style » : les notes de la voix nomment des percussions.",
         "No effect, whatever the « Style »: the voice's notes name percussion."),
