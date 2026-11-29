@@ -19,7 +19,7 @@ import { describe, expect, it } from "vitest";
 import { engendrer } from "../audio/courbe";
 import { reglagesApresChangement } from "../core/reglages-lies";
 import { FREQUENCE_CYCLES_PAR_SECONDE, FREQUENCE_PAS_PAR_SECONDE, fiches } from "./courbe";
-import { toutesLesFiches } from "./index";
+import { toutesLesFiches } from "./catalogue-pret";
 
 const COURBE = fiches.find((f) => f.id === "generateur-courbe");
 const OSCILLATEUR = toutesLesFiches.find((f) => f.id === "oscillateur");

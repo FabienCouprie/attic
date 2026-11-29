@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync, statSync } from "fs";
 import { join, resolve } from "path";
 import { registre } from "./adaptateur";
+import "../plugins/catalogue-pret";
 import { valeurCanoniqueChoix } from "../i18n";
 import {
   LIBELLES_HERITES_SENS, SENS_ARPEGE, SENS_D_UN_BALAYAGE, SENS_SANS_ORDRE_DE_JEU, choixSensArpege, ordreUneFois, sensDe, sensParmi,

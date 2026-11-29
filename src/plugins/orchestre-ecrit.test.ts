@@ -12,6 +12,7 @@
 import "node-web-audio-api/polyfill.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { registre } from "../audio/adaptateur";
+import "./catalogue-pret";
 import { lancerFiche, type FicheLancable } from "../audio/lancer-fiche";
 
 const ORCHESTRE = registre.trouverDef("orchestre-csound") as unknown as FicheLancable;

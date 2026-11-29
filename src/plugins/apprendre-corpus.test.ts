@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { registre } from "../audio/adaptateur";
+import "./catalogue-pret";
 import { lancerFiche, type FicheLancable } from "../audio/lancer-fiche";
 import { corpusDEssaiParLesRegles } from "../audio/choral-corpus-essai";
 import { estModeleHarmonique, type ModeleHarmonique } from "../audio/modele-harmonique";

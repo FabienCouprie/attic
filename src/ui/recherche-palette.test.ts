@@ -3,7 +3,7 @@
 // par lesquels on cherche un traitement dont on ignore le nom.
 import { describe, it, expect } from "vitest";
 import type { FicheAudio } from "../audio/types-domaine";
-import { toutesLesFiches } from "../plugins";
+import { toutesLesFiches } from "../plugins/catalogue-pret";
 import { filtrerFiches } from "./recherche-palette";
 
 function fiche(p: Partial<FicheAudio> & { id: string }): FicheAudio {

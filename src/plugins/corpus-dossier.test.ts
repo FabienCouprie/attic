@@ -7,6 +7,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { writeMidi } from "midi-file";
 import { registre } from "../audio/adaptateur";
+import "./catalogue-pret";
 import { lancerFiche, type FicheLancable, type Lancer } from "../audio/lancer-fiche";
 import { sequenceVersMidiParVoix } from "../audio/corpus-midi";
 import type { Corpus } from "../audio/corpus";

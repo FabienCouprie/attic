@@ -6,6 +6,7 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import { registre } from "../audio/adaptateur";
+import "./catalogue-pret";
 import { lancerFiche, type FicheLancable } from "../audio/lancer-fiche";
 import { corpusDEssai } from "../audio/valeurs-essai";
 import { sequenceDepuisMidiParPiste } from "../audio/corpus-midi";

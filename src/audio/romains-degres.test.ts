@@ -10,6 +10,7 @@ import { lireProgressionRomaine, romainDuDegre } from "./romains-degres";
 import { genererAccords } from "./generation-accords";
 import { notesDuMidi } from "./midi";
 import { registre } from "./adaptateur";
+import "../plugins/catalogue-pret";
 import { lancerFiche, type FicheLancable } from "./lancer-fiche";
 import { lireSorties, type PortDeSortie } from "./gamme-banc-hauteurs";
 

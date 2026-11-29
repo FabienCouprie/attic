@@ -32,7 +32,7 @@
 // la passe de croisement des réglages doit relever les MÊMES réglages que ce garde, et un relevé
 // écrit deux fois diverge sans que rien ne le dise.
 import { describe, expect, it } from "vitest";
-import { toutesLesFiches } from "./index";
+import { toutesLesFiches } from "./catalogue-pret";
 import { DOMAINES, choix, relevesDuDomaine } from "./nomenclatures";
 
 /**

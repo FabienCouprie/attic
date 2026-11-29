@@ -29,7 +29,12 @@ const INDEX = join(PLUGINS, "index.ts");
 const SRC = resolve(PLUGINS, "..");
 
 const nomCourt = (f: string) => relative(PLUGINS, f).replace(/\\/g, "/").replace(/\.ts$/, "");
-const lire = (f: string) => ts.createSourceFile(f, readFileSync(f, "utf8"), ts.ScriptTarget.Latest, true);
+const arbresLus = new Map<string, ts.SourceFile>();
+const lire = (f: string) => {
+  let sf = arbresLus.get(f);
+  if (!sf) arbresLus.set(f, sf = ts.createSourceFile(f, readFileSync(f, "utf8"), ts.ScriptTarget.Latest, true));
+  return sf;
+};
 const estModule = (n: string) => n.endsWith(".ts") && !n.includes(".test.");
 
 /** Le chemin qu'une spécification relative désigne depuis ce fichier, ou null pour un paquet. */
@@ -94,25 +99,29 @@ function fichesImportees(f: string, sf: ts.SourceFile): string[] {
   return vers;
 }
 
-/** Les fichiers de `categories/` que ce fichier désigne, par import statique ou par `import()`. */
-function categoriesDesignees(f: string, sf: ts.SourceFile): string[] {
-  const vers: string[] = [];
-  const voir = (spec: string) => {
+/** Les modules que ce fichier désigne, et si c'est par un import STATIQUE ou par `import()`. */
+function designations(f: string, sf: ts.SourceFile): { cible: string; statique: boolean }[] {
+  const vers: { cible: string; statique: boolean }[] = [];
+  const voir = (spec: string, statique: boolean) => {
     const c = cible(f, spec);
-    if (c && dirname(c) === CATEGORIES) vers.push(c);
+    if (c) vers.push({ cible: c, statique });
   };
   const visiter = (n: ts.Node) => {
     if ((ts.isImportDeclaration(n) || ts.isExportDeclaration(n)) && n.moduleSpecifier && ts.isStringLiteral(n.moduleSpecifier)) {
-      voir(n.moduleSpecifier.text);
+      voir(n.moduleSpecifier.text, true);
     } else if (ts.isCallExpression(n) && n.expression.kind === ts.SyntaxKind.ImportKeyword
       && n.arguments[0] && ts.isStringLiteral(n.arguments[0])) {
-      voir(n.arguments[0].text);
+      voir(n.arguments[0].text, false);
     }
     ts.forEachChild(n, visiter);
   };
   visiter(sf);
   return vers;
 }
+
+/** Les fichiers de `categories/` que ce fichier désigne, par import statique ou par `import()`. */
+const categoriesDesignees = (f: string, sf: ts.SourceFile) =>
+  designations(f, sf).filter((d) => dirname(d.cible) === CATEGORIES).map((d) => d.cible);
 
 /** Les catégories que ce fichier verse dans les siennes, ou qu'il charge par `import()`. */
 function categoriesChargees(f: string, sf: ts.SourceFile): string[] {
@@ -129,14 +138,42 @@ function categoriesChargees(f: string, sf: ts.SourceFile): string[] {
   return [...fichesImportees(f, sf).filter((c) => dirname(c) === CATEGORIES), ...dynamiques];
 }
 
-/** Tous les modules de `src/`, hors tests. */
-function modulesDeSrc(dossier = SRC, out: string[] = []): string[] {
+/** Tous les fichiers `.ts` et `.tsx` de `src/`, tests compris. */
+function fichiersDeSrc(dossier = SRC, out: string[] = []): string[] {
   for (const e of readdirSync(dossier, { withFileTypes: true })) {
     const p = join(dossier, e.name);
-    if (e.isDirectory()) modulesDeSrc(p, out);
-    else if (/\.tsx?$/.test(e.name) && !e.name.includes(".test.")) out.push(p);
+    if (e.isDirectory()) fichiersDeSrc(p, out);
+    else if (/\.tsx?$/.test(e.name)) out.push(p);
   }
   return out;
+}
+
+const estTest = (f: string) => f.includes(".test.");
+
+/** Tous les modules de `src/`, hors tests. */
+const modulesDeSrc = () => fichiersDeSrc().filter((f) => !estTest(f));
+
+/**
+ * Les modules que SEULS DES TESTS IMPORTENT, directement ou par d'autres modules de cette sorte :
+ * `plugins/nomenclatures.ts`, outil commun de sept tests, en est un. Un module que rien n'importe
+ * n'en est pas, puisque c'est une entrée de l'application, `main.tsx` ou un worker.
+ */
+function modulesDesSeulsTests(): Set<string> {
+  const fichiers = fichiersDeSrc();
+  const importeurs = new Map<string, Set<string>>();
+  for (const f of fichiers) {
+    for (const d of designations(f, lire(f))) importeurs.set(d.cible, (importeurs.get(d.cible) ?? new Set()).add(f));
+  }
+  const seuls = new Set<string>();
+  for (let neuf = true; neuf;) {
+    neuf = false;
+    for (const f of fichiers) {
+      if (estTest(f) || seuls.has(f)) continue;
+      const qui = [...(importeurs.get(f) ?? [])];
+      if (qui.length > 0 && qui.every((i) => estTest(i) || seuls.has(i))) { seuls.add(f); neuf = true; }
+    }
+  }
+  return seuls;
 }
 
 const plugins = readdirSync(PLUGINS).filter(estModule).map((n) => join(PLUGINS, n));
@@ -196,6 +233,31 @@ describe("les catégories du catalogue", () => {
     expect(autres.map((f) => relative(SRC, f).replace(/\\/g, "/")), [
       "Ces modules chargent une catégorie du catalogue sans passer par `plugins/index.ts`.",
       "Le catalogue est le seul endroit où l'ordre des catégories est écrit.",
+    ].join("\n")).toEqual([]);
+  });
+
+  // UN IMPORT STATIQUE D'UNE CATÉGORIE ANNULE LA COUPE EN SILENCE. Le build la remet alors dans le
+  // morceau de son importeur, et ne le dit que par un avertissement, `INEFFECTIVE_DYNAMIC_IMPORT`,
+  // perdu parmi les autres : l'application marche, et le catalogue est de nouveau d'un bloc.
+  it("LE CATALOGUE CHARGE SES CATÉGORIES PAR import(), ET PAR LÀ SEULEMENT", () => {
+    const statiques = designations(INDEX, lire(INDEX))
+      .filter((d) => d.statique && dirname(d.cible) === CATEGORIES).map((d) => nomCourt(d.cible));
+    expect(statiques, "`plugins/index.ts` importe statiquement ces catégories : elles ne sont plus chargées à part.")
+      .toEqual([]);
+  });
+
+  // SON `await` AU NIVEAU DU MODULE BLOQUERAIT TOUT CE QUI L'IMPORTE, et une catégorie qui
+  // réimporterait l'importeur attendrait sa propre fin : voir l'en-tête de `catalogue-pret.ts`.
+  // UN MODULE QUE SEULS DES TESTS IMPORTENT PEUT LE LIRE : ce qui compte est que l'application ne
+  // l'atteigne pas, et un composant qui importerait un tel module le ferait sortir de leur liste.
+  it("LE CATALOGUE PRÊT NE SERT QU'AUX TESTS : aucun module de l'application ne l'importe", () => {
+    const PRET = join(PLUGINS, "catalogue-pret.ts");
+    const seuls = modulesDesSeulsTests();
+    const fautifs = modulesDeSrc()
+      .filter((f) => f !== PRET && !seuls.has(f) && designations(f, lire(f)).some((d) => d.cible === PRET));
+    expect(fautifs.map((f) => relative(SRC, f).replace(/\\/g, "/")), [
+      "Ces modules de l'application importent `plugins/catalogue-pret.ts`, que seuls les tests lisent.",
+      "L'application attend le catalogue une fois, dans `main.tsx`, par `domainePret`.",
     ].join("\n")).toEqual([]);
   });
 });

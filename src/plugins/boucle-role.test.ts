@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
 import { registre } from "../audio/adaptateur";
 import type { AreteG, NoeudG } from "../core/meta";
 import { preparerLaPasse } from "../core/preparation-passe";
-import { toutesLesFiches } from "./index";
+import { toutesLesFiches } from "./catalogue-pret";
 
 const role = (id: string) => toutesLesFiches.find((f) => f.id === id);
 

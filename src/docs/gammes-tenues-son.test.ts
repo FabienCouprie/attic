@@ -12,6 +12,7 @@ import "node-web-audio-api/polyfill.js";
 import { describe, expect, it, vi } from "vitest";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { registre } from "../audio/adaptateur";
+import "../plugins/catalogue-pret";
 import type { FicheLancable } from "../audio/lancer-fiche";
 import { apparier } from "../audio/gamme-banc-lancer";
 import { releveEnMarkdown, releverUneGamme, type ReleveDeGamme } from "../audio/gamme-banc-releve";

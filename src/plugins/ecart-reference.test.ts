@@ -7,6 +7,7 @@
 // `tests-e2e/ecart-reference-dans-application.spec.ts`.
 import { describe, expect, it } from "vitest";
 import { registre } from "../audio/adaptateur";
+import "./catalogue-pret";
 import { ctxDEssai } from "../core/contexte-essai";
 import { francais, virguleDecimale } from "../docs/detecteur-francais";
 import { accord, bruitRose } from "../audio/ecart-reference-essai";

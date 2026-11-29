@@ -15,6 +15,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { registre } from "../audio/adaptateur";
+import "./catalogue-pret";
 import { lancerFiche, sonDEssai, type FicheLancable } from "../audio/lancer-fiche";
 import { pochetteDuWav } from "../audio/lecteur-pochette-essai";
 import { pngDEssai } from "../audio/png-essai";

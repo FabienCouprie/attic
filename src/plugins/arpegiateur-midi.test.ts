@@ -4,6 +4,7 @@ import "node-web-audio-api/polyfill.js";
 import { describe, expect, it } from "vitest";
 import { writeMidi } from "midi-file";
 import { registre } from "../audio/adaptateur";
+import "./catalogue-pret";
 import { ctxDEssai } from "../core/contexte-essai";
 import { DIRECTIONS, NOIRES_PAR_PAS } from "../audio/midi-arpege";
 import { VALEURS_NOTE } from "../audio/valeurs-note";

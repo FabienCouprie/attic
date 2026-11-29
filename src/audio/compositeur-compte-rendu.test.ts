@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { ParametreDef } from "../core/types";
 import { valeurCanoniqueChoix } from "../i18n";
-import { toutesLesFiches } from "../plugins/index";
+import { toutesLesFiches } from "../plugins/catalogue-pret";
 import { lireGrille } from "./compositeur-grille";
 import { grilleParDefaut } from "./compositeur-grille-defaut";
 import { lirePhrase } from "./compositeur-lecture";

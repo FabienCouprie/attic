@@ -12,6 +12,7 @@ import "node-web-audio-api/polyfill.js";
 import { describe, expect, it } from "vitest";
 
 import { registre } from "../audio/adaptateur";
+import "./catalogue-pret";
 import { racinesInstrument } from "../audio/instrument-depliage";
 import type { AreteG, NoeudG } from "../core/meta";
 import { preparerLaPasse } from "../core/preparation-passe";

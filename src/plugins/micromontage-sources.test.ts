@@ -7,6 +7,7 @@
 import "node-web-audio-api/polyfill.js";
 import { describe, expect, it } from "vitest";
 import { registre } from "../audio/adaptateur";
+import "./catalogue-pret";
 import { ctxDEssai } from "../core/contexte-essai";
 import { empreinteValeurs, sonDEssai } from "../audio/lancer-fiche";
 import { sonSecond } from "../audio/croisement-entrees";
