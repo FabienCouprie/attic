@@ -121,12 +121,16 @@ describe("la tonalité", () => {
 });
 
 describe("les voix présentes et les bornes", () => {
-  it("« seulement » ne garde que les rôles nommés, et borne la matrice à leur nombre", () => {
+  // LES COMPTES SE BORNENT AUX VOIX QUI ONT LE DROIT DE JOUER (lot L0, `compositeur-matrice.ts`). Ce cas
+  // attendait « 1,2,2,2 » et « 2,2 » jusqu'au 2026-11-29 : deux voix aux sections 2 à 4 quand la mélodie
+  // n'entre qu'à la cinquième, deux aux deux dernières quand elle se tait avant. Aucune matrice ne les
+  // tenait, et rien ne le voyait, ce cas ne jouant pas la matrice.
+  it("« seulement » ne garde que les rôles nommés, et borne la matrice aux voix qui peuvent jouer", () => {
     const g = batir("seulement la basse et la mélodie");
     expect(g.voix.map((v) => v.role)).toEqual(["basse", "melodie"]);
     expect(reglage(g, "matrice", "Voix actives max")).toBe(2);
-    expect(reglage(g, "matrice", "Entrée")).toBe("1,2,2,2");
-    expect(reglage(g, "matrice", "Sortie")).toBe("2,2");
+    expect(reglage(g, "matrice", "Entrée")).toBe("1,1,1,1");
+    expect(reglage(g, "matrice", "Sortie")).toBe("1,1");
   });
   it("« sans » retire une voix ; « sans roulement » relie la batterie à la cymbale", () => {
     expect(batir("une valse sans batterie").noeuds.some((n) => n.role === "batterie")).toBe(false);

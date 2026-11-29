@@ -291,6 +291,41 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Fixed
 
+- **LA MATRICE D'ACTIVITÉ SE TROUVE QUAND « COMPOSER À LA SOUNDHELIX » RETIRE DES VOIX.** Lot L0 du plan du 2026-11-29 (« Composer par styles »), lancé par Fabien (« L0 lance »). Il précède le nœud réglé voix par voix, où chaque voix peut être absente : « les accords seuls » ou « le rythme seul » doivent trouver leur forme.
+  - **Ce qui se passait.** Le compositeur bornait les comptes de la matrice au seul nombre de voix, sans regarder ni les fenêtres d'entrée et de sortie des voix présentes, ni leurs parts. Dix-huit ensembles ont été joués sur cinq graines, l'harmonie puis la matrice, par `lancerFiche`. Huit ne trouvaient aucune matrice :
+    - sans nappe, sans arpège ni batterie, et sa version courte : « bloquée : entree de melodie », l'« Entrée » 1,2,3,4 voulant quatre voix avant la cinquième section, où la mélodie et le contrechant ont le droit d'entrer ;
+    - l'accompagnement seul, la nappe seule, la mélodie seule, et une valse aux accords seuls : « part », une voix seule devant jouer tout le morceau au-delà de sa part maximale ;
+    - la mélodie et la basse ;
+    - la batterie et les claves : « entree de claves ».
+
+    Sur trente graines, un neuvième tombait aussi, et il tombait déjà avant le lot : sans la basse, graine 25, sur la part de la mélodie.
+  - **Ce qui change** (`audio/compositeur-matrice.ts`, appelé par `batirGraphe`) : six règles, qui ne sont que des bornes.
+    - Quand aucune voix n'a le droit de jouer à la première section, la fenêtre d'entrée de la plus précoce s'ouvre dès elle, et de même à la fin : la batterie seule ouvre le morceau.
+    - Les comptes d'« Entrée » et de « Sortie » ne dépassent pas les voix qui ont le droit d'y jouer.
+    - Le maximum ne dépasse pas le nombre de voix, et le minimum ne dépasse pas le maximum.
+    - Les comptes fixes se prolongent tant que la section suivante a moins de voix permises que ce maximum : une mélodie qui n'entre qu'à la sixième section laissait le milieu tirer deux voix à la cinquième, où la basse seule était permise.
+    - Les parts maximales s'élargissent dans la même proportion, sans passer 100 %, jusqu'à couvrir avec une marge de 1,2 le nombre moyen de voix tirées, estimé sur seize sections.
+  - **Ce qui ne change pas** : la grille par défaut, le tutti et la phrase de l'exemple livré gardent leurs comptes et leurs parts. « Une valse composée par la grille » est relue identique par `audio/compositeur-exemple.test.ts`.
+  - **Un cas changé** : `audio/compositeur-graphe.test.ts` attendait, pour « seulement la basse et la mélodie », une « Entrée » 1,2,2,2 et une « Sortie » 2,2, qu'aucune matrice ne tenait ; il attend 1,1,1,1 et 1,1.
+  - **À juger à l'écoute** : quand l'ensemble se réduit beaucoup, les parts s'élargissent fort. Sur quatre voix, elles s'élargissent d'un facteur 1,41, et la mélodie passe de 20-50 % à 20-83 % de ses sections. Une règle qui aurait aussi abaissé le minimum de voix actives a été écartée : retirée, le test restait vert.
+  - **Tenu par** `audio/compositeur-matrice.test.ts`, 24 cas :
+    - vingt ensembles, harmonie et matrice jouées sur trente graines ; aucune section muette au début ni à la fin ;
+    - trois ensembles qui doivent rester intacts ;
+    - des lignes de voix que la grille écrit elle-même : elles ne s'ouvrent pas, et les comptes se bornent sans les supposer ouvertes.
+
+    Vu rouge règle par règle, chacune retirée à son tour :
+    - l'ouverture des fenêtres sur quatre ensembles, deux à l'entrée et deux à la sortie ;
+    - la borne d'« Entrée » sur six, celle de « Sortie » sur trois ;
+    - le prolongement sur deux ;
+    - l'élargissement des parts sur onze ;
+    - la marge plantée à 1,4 fait tomber les trois ensembles intacts ;
+    - des parts élargies malgré des lignes écrites par la grille font tomber le cas qui les tient.
+  - **Vérifié dans l'application**, par `npm run executer`, sur trois graphes bâtis à la graine 3 :
+    - les accords seuls : matrice en 16 essais, 768 notes, 128,80 s, crête de 0,104 ;
+    - quatre voix : 95 essais, 1 403 notes, crête de 0,165 ;
+    - la batterie et les claves : 18 essais, 1 319 notes, 130,92 s, crête de 0,313.
+  - `npx tsc -b` vert, `npx oxlint` sans avertissement dans les fichiers touchés.
+  - **Passe complète**, en 30 min 13 s : 945 fichiers et 13 963 cas, 13 939 verts, 23 sautés, et un rouge. Ce rouge était `docs/generer-dependances-audio.test.ts`, la table des modules audio ignorant le module neuf, classé pur. `DEPENDANCES-AUDIO.md` a été régénéré ; le fichier est relancé vert, avec les 45 gardes de `src/docs/` (961 cas) et les tests du compositeur (68 cas).
 - **LE MIDI DE « POINT D'ÉCOUTE SÉQUENCE » ÉCRIT LES FRAPPES DE BATTERIE SUR LE DIXIÈME CANAL, DANS UNE PISTE À ELLES.** Vu en passant le 2026-11-23 pendant la PR 450, et réparé sur l'ordre de Fabien le même jour, ce travail n'était pas entré dans `master` : resté non committé, il est reporté le 2026-11-28 sur la base d'aujourd'hui, à sa demande.
   - **Ce qui se passait** : le point d'écoute écrivait les frappes sur le canal de leur voix, et non sur le dixième, où le rendu les joue. `notesVersFichierMidi` pose toute note d'un fichier sur le canal qu'on lui donne, sans lire celui de chaque note : un lecteur jouait donc chaque frappe comme une hauteur. La PR 455 et `67ab192b` ont fait jouer au SoundFont le kit du canal 10 d'une séquence, mais pas le fichier MIDI écrit.
   - **Ce qui change** : les frappes sont mises à part (`separerPercussions`) et écrites sur `CANAL_PERCUSSION`, comme le font les nœuds de batterie, puis jointes aux hauteurs par `fusionnerMidis`. La piste compte au message : une mélodie et sa batterie annoncent « 2 pistes MIDI ». Une séquence d'une seule voix sans batterie garde le fichier d'avant, à l'octet. La notice le dit, dans les deux langues.
