@@ -290,7 +290,7 @@ export function Inspector({ noeud, def, onChangerParametre, onChargerFichier, on
   }
 
   return (
-    <div className="inspecteur">
+    <div className="inspecteur" data-noeud={noeud.id}>
       <div className="inspecteur-entete">
         <h2>{nomFiche(def, lang)}</h2>
         {/* UN MÉTA-COMPOSANT EST LE SEUL À VOIR SON RÉSUMÉ ÉDITABLE, et c'est la différence de

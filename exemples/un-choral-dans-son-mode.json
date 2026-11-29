@@ -71,7 +71,8 @@
         "ficheId": "harmoniser-choral",
         "parametres": {
           "Gamme": "mixolydien",
-          "Tonique": "7"
+          "Tonique": "7",
+          "Graine": 7
         }
       }
     },
@@ -86,7 +87,8 @@
         "ficheId": "harmoniser-choral",
         "parametres": {
           "Gamme": "majeur",
-          "Tonique": "7"
+          "Tonique": "7",
+          "Graine": 7
         }
       }
     },

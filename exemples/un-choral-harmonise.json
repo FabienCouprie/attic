@@ -52,7 +52,9 @@
       },
       "data": {
         "ficheId": "harmoniser-choral",
-        "parametres": {}
+        "parametres": {
+          "Graine": 7
+        }
       }
     },
     {

@@ -72,7 +72,9 @@ composants surveillés (`tests-e2e/empreintes.json`).
 - **Ce qui le tient** : `src/core/saisies.test.ts` (rien ne se perd entre les deux bouts de la
   persistance), `src/plugins/cycle-de-vie-noeuds.test.ts` (une remise à zéro n'épargne aucun résultat
   et ne touche à aucune saisie, sur toutes les fiches), `src/ui/noeud-atelier.test.ts` (le type tenu
-  à ses sources, dans les deux sens).
+  à ses sources, dans les deux sens). Ce qu'un réglage garde au nœud réglé ne se voit dans
+  l'application que par le scénario « reglage » de `npm run test:journal-de-passe`, sur la
+  « Maquette » de `canon-de-proportions` et de `patch-openmusic`.
 - **À relancer** : `npx playwright test tests-e2e/persistance-aller-retour.spec.ts` après `npm run
   build`, l'aller-retour d'un projet par le disque dans l'application construite.
 
@@ -116,7 +118,8 @@ composants surveillés (`tests-e2e/empreintes.json`).
     avec sa raison. `exemples/ce-que-le-moteur-lit-sur-un-noeud.json` porte ceux qu'aucun autre
     exemple ne portait.
 - **À relancer** : `npm run test:journal-de-passe`, qui relève dans l'application l'ordre de toutes
-  les écritures d'une passe dans les trois magasins, Lancer, ▶ et ↺ compris ;
+  les écritures d'une passe dans les trois magasins, Lancer, ▶, ↺ et un réglage changé dans
+  l'inspecteur compris ;
   `npm run test:empreintes-exemples` ; `npm run test:graphe-complexite` ; et
   `GRAPHE=<exemple> npm run executer`, en lisant « 1 passed ».
 
@@ -126,7 +129,9 @@ composants surveillés (`tests-e2e/empreintes.json`).
   `src/ui/moteur/commandes.ts` (`oublier`, `regler`, `remettreAZero`, `exporterCache`,
   `importerCache`), `src/core/cache-execution.ts` (quand un composant rend son résultat d'avant et
   quand il rejoue), `src/core/remises.ts` (ce qui a été remis à zéro ou oublié, et à quel numéro de
-  passe), `src/core/saut-de-boucle.ts`.
+  passe), `src/core/saut-de-boucle.ts` ; et les gestes qui remettent à zéro,
+  `src/ui/hooks/useRemiseAZero.ts` (le bouton, le réglage, l'aval) et
+  `src/ui/hooks/useRelanceApresReglage.ts` (le réglage changé, et la relance qu'une fiche demande).
 - **Ce qu'une modification touche** : un résultat périmé servi comme frais, ou un recalcul inutile ;
   une passe qui réécrit ce qu'on vient d'effacer ; et le paquet `.attic`, qui emporte les clés du
   cache.
@@ -137,7 +142,9 @@ composants surveillés (`tests-e2e/empreintes.json`).
   `src/docs/indices-moteur.test.ts` tient qu'une vraie fiche le porte dans un exemple que le journal
   de passe joue.
 - **À relancer** : `npm run test:journal-de-passe`, dont le scénario des gestes refait Lancer après
-  un ↺ et voit donc un nœud repris du cache qui aurait dû tourner ;
+  un ↺ et voit donc un nœud repris du cache qui aurait dû tourner, et dont le scénario « reglage »
+  change un réglage par l'inspecteur : il voit la remise à zéro qui le suit, ce qu'elle garde au nœud
+  réglé (`CHAMPS_GARDES_AU_REGLAGE`) et la relance d'une « Maquette » ;
   `npx playwright test tests-e2e/evenements-perimes-dans-application.spec.ts` ;
   `npx playwright test tests-e2e/paquet-attic-dans-application.spec.ts` après `npm run build`.
 
