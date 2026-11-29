@@ -17,6 +17,12 @@ export interface EchantillonSF2 {
   noteOriginale: number;
   correction: number;
   type: number;
+  /**
+   * Les points de cet échantillon, quand ce ne sont pas ceux du fichier : `debut` et `fin` s'y lisent.
+   * Absent pour tout échantillon lu d'un fichier ; posé par `sf2-fusion.ts` sur ceux qu'un SoundFont
+   * ajouté apporte, ce qui évite de recopier les points du fichier chargé.
+   */
+  donnees?: Int16Array;
 }
 
 export interface ZoneInstrument {
@@ -490,7 +496,7 @@ function zonesDeLInstrument(
     matches.push({
       echantillon: ech,
       zone: combinedZone,
-      donnees: sf.smpl,
+      donnees: ech.donnees ?? sf.smpl,
       debutSample: ech.debut,
       finSample: ech.fin,
       instrumentIdx,
