@@ -12,6 +12,7 @@
 //
 // Ces deux valeurs par défaut sont donc du domaine de la justesse et non du goût, et c'est pour cela
 // qu'un test les tient. La mesure du son lui-même vit dans `audio/harmonie-spectrale.test.ts`.
+import "node-web-audio-api/polyfill.js";
 import { describe, expect, it } from "vitest";
 import { fiches } from "./sequence";
 import { ctxDEssai } from "../core/contexte-essai";
@@ -109,6 +110,40 @@ describe("le fichier MIDI d'une séquence à plusieurs voix", () => {
   it("LE MESSAGE DIT LE NOMBRE DE PISTES", async () => {
     const res = await fiche.executer(contexte([choral]) as any);
     expect(res.message).toContain("4 pistes MIDI");
+  });
+
+  it("LES FRAPPES DE BATTERIE PARTENT SUR LE DIXIÈME CANAL, dans une piste à elles", async () => {
+    // Relevé le 2026-11-23 et réparé sur l'ordre de Fabien : l'écriture commune posait toute note sur
+    // le canal du fichier, et une frappe partait sur celui de sa voix, jouée comme une hauteur.
+    // DÉFAUT REPLANTÉ en écrivant les frappes sans leur canal : ce cas et les deux suivants tombent.
+    const coups = [
+      { note: 36, velocite: 100, debut: 0, fin: 0.1, canal: 9 },
+      { note: 38, velocite: 100, debut: 1, fin: 1.1, canal: 9 },
+    ];
+    const melodie = [{ note: 67, velocite: 90, debut: 0, fin: 1 }, { note: 69, velocite: 90, debut: 1, fin: 2 }];
+    const res = await fiche.executer(contexte([{ notes: [...melodie, ...coups], tempo: 60 }]) as any);
+    const pistes = (await lire(res.valeurs[1])).tracks.map(notesDe).filter((p) => p.length > 0);
+    expect(pistes.map((p) => p.map((e: any) => `${e.channel}:${e.noteNumber}`))).toEqual([["0:67", "0:69"], ["9:36", "9:38"]]);
+    expect(res.message).toContain("2 pistes MIDI");
+    expect(res.message).toContain("2 à la batterie");
+  });
+
+  it("une séquence de batterie seule s'écrit tout entière sur le dixième canal", async () => {
+    const res = await fiche.executer(contexte([{ notes: [
+      { note: 36, velocite: 100, debut: 0, fin: 0.1, canal: 9 }, { note: 42, velocite: 80, debut: 0.5, fin: 0.6, canal: 9 },
+    ], tempo: 60 }]) as any);
+    const attaques = (await lire(res.valeurs[1])).tracks.flatMap(notesDe);
+    expect(attaques.map((e: any) => e.channel)).toEqual([9, 9]);
+    expect(res.message).not.toContain("pistes");
+  });
+
+  it("les quatre voix et la batterie : une piste chacune, la batterie seule sur le dixième canal", async () => {
+    const coup = { note: 36, velocite: 100, debut: 0, fin: 0.1, canal: 9, voix: 3 };
+    const res = await fiche.executer(contexte([{ ...choral, notes: [...choral.notes, coup] }]) as any);
+    const pistes = (await lire(res.valeurs[1])).tracks.map(notesDe).filter((p) => p.length > 0);
+    expect(pistes.map((p) => p[0].channel)).toEqual([0, 1, 2, 3, 9]);
+    expect(pistes[4].map((e: any) => e.noteNumber)).toEqual([36]);
+    expect(res.message).toContain("5 pistes MIDI");
   });
 
   it("UNE SÉQUENCE D'UNE SEULE VOIX GARDE LE FICHIER D'AVANT, À L'OCTET", async () => {
