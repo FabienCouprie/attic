@@ -8,12 +8,26 @@
 // voient rien, puisque le son final est le même. Ce garde-ci voit la SUITE des écritures, nœud par
 // nœud et champ par champ, telle qu'une passe la produit sur les exemples livrés.
 //
-// DEUX SCÉNARIOS PAR EXEMPLE, parce que Lancer n'est pas le seul geste qui fait écrire le moteur.
+// TROIS SCÉNARIOS PAR EXEMPLE, parce que Lancer n'est pas le seul geste qui fait écrire le moteur.
 //   « lancer » : le graphe semé, Lancer pressé, tout calculé à neuf.
 //   « gestes » : le graphe semé, le ▶ d'un nœud pressé, qui pose la priorité et ne calcule que ce dont
 //   ce nœud dépend ; puis son ↺, qui efface le nœud et son aval ; puis Lancer, qui reprend le reste du
 //   cache ; puis son ↺ encore, qui efface cette fois un aval calculé. Le nœud est le premier du
 //   fichier qui reçoit un câble et en rend un, son ▶ à l'écran.
+//   « reglage » : le graphe semé et lancé, puis un réglage changé dans l'inspecteur, comme la personne,
+//   d'abord sur un nœud dont la fiche demande une relance, s'il y en a, puis sur un nœud ordinaire ;
+//   puis Lancer, qui refait ce que le second a périmé. Voir `choisirLesReglages`. Le journal part du
+//   premier réglage : ce qui le précède est le scénario « lancer ». Un exemple où rien ne se règle par
+//   une glissière est hors de portée de ce scénario, et chaque passe le dit, voir `HORS_DE_PORTEE`.
+//
+// LE TROISIÈME EST NÉ D'UNE FAUTE QUI PASSAIT, le 2026-11-19 : la relance d'après réglage ôtée à
+// toutes les fiches dans `ui/hooks/useRelanceApresReglage.ts`, ce garde et la base du son restaient
+// verts, leurs gestes n'étant que Lancer, ▶ et ↺. Aucun garde de l'application ne changeait de
+// réglage, et donc aucun ne jouait la remise à zéro qui le suit (`reinitialiserPourReglage` de
+// `ui/hooks/useRemiseAZero.ts`), ni ce qu'elle garde (`CHAMPS_GARDES_AU_REGLAGE`). La même faute, le
+// 2026-11-20 : ce scénario tombe sur `canon-de-proportions` et `patch-openmusic`, au rang où la relance
+// devait partir, et les 46 autres scénarios restent identiques. `CHAMPS_GARDES_AU_REGLAGE` vidé, il
+// tombe sur les deux mêmes, à la ligne où la « Maquette » réglée perd `_designe`.
 //
 // LA SONDE EST ARMÉE PAR L'APPLICATION. La spec pose une globale avant le chargement de la page, et
 // `src/ui/journal-de-passe.ts`, importé par `main.tsx` avant l'application, s'abonne alors aux trois
@@ -44,17 +58,22 @@
 //
 //   npm run test:journal-de-passe
 //   EXEMPLE=canon-de-proportions npm run test:journal-de-passe
+//   SCENARIO=reglage npm run test:journal-de-passe
 //   ECRIRE_JOURNAUX_DE_PASSE=1 npm run test:journal-de-passe
 //
 // AVEC `EXEMPLE=`, L'ÉTABLISSEMENT NE RÉÉCRIT QUE CET EXEMPLE : les autres restent dans la base. La
-// base du son, elle, se réécrivait entière avec le seul exemple joué.
+// base du son, elle, se réécrivait entière avec le seul exemple joué. AVEC `SCENARIO=`, il ne réécrit
+// que ce scénario, les deux autres de chaque exemple restant tels qu'ils ont été établis.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 
 import type { EntreeDuJournal } from "../src/ui/journal-de-passe";
-import { debutsDeBoucle, lancerLeNoeudEtAttendre, relancerEtAttendre, semer, semerEtLancer } from "./pilote-graphe";
+import {
+  apercusPoses, debutsDeBoucle, lancerLeNoeudEtAttendre, ouvrirLaBulle, reglageDuNoeud, reglerEtAttendre,
+  relancerEtAttendre, semer, semerEtLancer, type ReglageDuNoeud,
+} from "./pilote-graphe";
 import { serveurDeVerification } from "./serveur-de-developpement";
 
 const devUrl = serveurDeVerification(5284);
@@ -65,14 +84,21 @@ const BASE_DU_SON = resolve(ICI, "empreintes-exemples.json");
 const ecrire = process.env.ECRIRE_JOURNAUX_DE_PASSE === "1";
 const SEUL = process.env.EXEMPLE ?? "";
 
-/** La forme de la référence. Une lecture qui ne la reconnaît pas refuse de comparer. */
+/**
+ * La forme de la référence. Une lecture qui ne la reconnaît pas refuse de comparer.
+ *
+ * UN SCÉNARIO AJOUTÉ NE LA CHANGE PAS, et le troisième ne l'a pas changée : c'est une clé de plus sous
+ * chaque exemple, et une base qui ne l'a pas encore le dit par la liste des scénarios à inscrire.
+ */
 const FORME = 1;
 
 /** Combien de fois l'établissement joue chaque scénario : deux tirages ne caractérisent pas un bruit. */
 const PASSES = 3;
 
-const SCENARIOS = ["lancer", "gestes"] as const;
+const SCENARIOS = ["lancer", "gestes", "reglage"] as const;
 type Scenario = (typeof SCENARIOS)[number];
+const SEUL_SCENARIO = process.env.SCENARIO ?? "";
+const scenariosJoues = SCENARIOS.filter((s) => !SEUL_SCENARIO || s === SEUL_SCENARIO);
 
 interface Base {
   forme: number;
@@ -228,13 +254,100 @@ async function remettreAZero(page: Page, id: string): Promise<void> {
 }
 
 /**
- * Joue un scénario d'un exemple par le pilote, et rend la suite des écritures, marques comprises.
+ * Les réglages du scénario « reglage », chacun sur son nœud : celui du premier nœud dont la fiche
+ * demande une relance, s'il y en a un, puis celui du premier nœud ordinaire.
+ *
+ * LA RELANCE SE LIT SUR LA FICHE, dans le registre que la page a chargé (`relanceAutomatique`), et non
+ * dans une liste tenue ici : une fiche qui la déclarerait demain serait réglée sans qu'on y pense.
+ *
+ * ELLE PASSE EN PREMIER, sur un graphe entièrement calculé. C'est là seulement que se voit ce qu'un
+ * réglage garde au nœud réglé, `_designe` (`core/classes-de-champs.ts`) : réglée après un nœud
+ * d'amont, la « Maquette » aurait déjà tout perdu par la remise à zéro de l'aval.
+ *
+ * L'ORDINAIRE SE CHOISIT DANS L'ORDRE DE LA CIBLE DES GESTES, voir `choisirLaCible` : le premier du
+ * fichier qui reçoit un câble et en rend un, à défaut qui en reçoit un, à défaut le premier ; sans
+ * relance, et avec une glissière qui agit (`reglageDuNoeud`). Il n'a pas à être à l'écran, le clic
+ * étant remis au nœud ; il doit être rendu, et un nœud replié dans une bulle ne l'est pas.
+ *
+ * SI RIEN NE SE RÈGLE À LA SURFACE, LES BULLES S'OUVRENT, comme la personne le ferait, puis le choix
+ * recommence. Sur `gestion_graphe_complexite`, tout ce qui calcule est replié dans deux bulles
+ * emboîtées : restent à la surface une note, la bulle du dessus et un point d'écoute, dont aucun n'a de
+ * glissière. Elles s'ouvrent de la plus haute à la plus profonde, et `avantDOuvrir` les nomme d'abord,
+ * pour que le journal le dise.
+ *
+ * SI RIEN NE SE RÈGLE ENCORE, LA LISTE EST VIDE, et l'exemple est hors de portée du scénario, voir
+ * `HORS_DE_PORTEE`.
+ */
+async function choisirLesReglages(
+  page: Page, graphe: string, avantDOuvrir: (bulles: string[]) => Promise<void>,
+): Promise<ReglageDuNoeud[]> {
+  const g = JSON.parse(graphe) as {
+    nodes: { id: string; data?: { ficheId?: string; bulle?: string; bulleOuverte?: boolean } }[];
+    edges: { source: string; target: string }[];
+  };
+  // UNE NOTE N'A PAS DE FICHE, et l'inspecteur ne la montre pas : elle n'est pas candidate.
+  const fiches = await page.evaluate(async (ids) => {
+    const { trouverDef } = await import("/src/ui/ports-canevas.ts") as unknown as
+      { trouverDef: (id: string) => { relanceAutomatique?: boolean } | undefined };
+    return ids.map((f) => ({ existe: trouverDef(f) !== undefined, relance: trouverDef(f)?.relanceAutomatique === true }));
+  }, g.nodes.map((n) => n.data?.ficheId ?? ""));
+  const relance = new Set(g.nodes.filter((_, i) => fiches[i].relance).map((n) => n.id));
+  const sansFiche = new Set(g.nodes.filter((_, i) => !fiches[i].existe).map((n) => n.id));
+  const rendu = async (id: string) => !sansFiche.has(id)
+    && (await page.locator(`.react-flow__node[data-id="${id}"]`).count()) === 1;
+  const premier = async (liste: { id: string }[]) => {
+    for (const n of liste) {
+      const r = await rendu(n.id) ? await reglageDuNoeud(page, n.id) : null;
+      if (r) return r;
+    }
+    return null;
+  };
+  const recoit = new Set(g.edges.map((e) => e.target));
+  const rend = new Set(g.edges.map((e) => e.source));
+  const ordinaires = g.nodes.filter((n) => !relance.has(n.id));
+  const choisir = async () => {
+    const ordinaire = await premier(ordinaires.filter((n) => recoit.has(n.id) && rend.has(n.id)))
+      ?? await premier(ordinaires.filter((n) => recoit.has(n.id))) ?? await premier(ordinaires);
+    return { ordinaire, choisis: [await premier(g.nodes.filter((n) => relance.has(n.id))), ordinaire]
+      .filter((r): r is ReglageDuNoeud => !!r) };
+  };
+  let { ordinaire, choisis } = await choisir();
+  const parent = new Map(g.nodes.map((n) => [n.id, n.data?.bulle]));
+  const profondeur = (id: string): number => { const p = parent.get(id); return p ? 1 + profondeur(p) : 0; };
+  const fermees = g.nodes.filter((n) => n.data?.bulleOuverte === false).map((n) => n.id)
+    .sort((a, b) => profondeur(a) - profondeur(b));
+  if (!ordinaire && fermees.length > 0) {
+    await avantDOuvrir(fermees);
+    for (const b of fermees) await ouvrirLaBulle(page, b, g.nodes.filter((n) => n.data?.bulle === b).map((n) => n.id));
+    await apercusPoses(page);
+    ({ ordinaire, choisis } = await choisir());
+  }
+  return choisis;
+}
+
+/**
+ * Pourquoi un exemple sort du scénario « reglage » : aucun de ses nœuds n'a de glissière qui agisse,
+ * même ses bulles ouvertes.
+ *
+ * MESURÉ À CHAQUE PASSE, ET NON TENU DANS UNE LISTE, décision de Fabien du 2026-11-29 : un exemple qui
+ * gagnerait une glissière rentrerait dans le scénario, et la base le dirait à inscrire. Le premier fut
+ * `composer-une-valse` : une source de texte, « Composer à la SoundHelix », dont les deux réglages
+ * étaient des textes, et une sortie texte ; le graphe que le compositeur pose n'arrive qu'au run, et le
+ * choix ne se fait que parmi les nœuds du fichier. Renommé `composer-un-tango` par la PR #509, qui a
+ * donné une « Graine » au compositeur, il est rentré dans le scénario. La base du son, de même, dit
+ * hors de portée l'exemple qui attend un fichier.
+ */
+const HORS_DE_PORTEE = "rien ne s'y règle par une glissière, même ses bulles ouvertes";
+
+/**
+ * Joue un scénario d'un exemple par le pilote, et rend la suite des écritures, marques comprises ; ou
+ * `null` quand l'exemple est hors de portée du scénario « reglage », voir `HORS_DE_PORTEE`.
  *
  * LE SOUNDFONT ET LA FIN DU MÉNAGE SONT ATTENDUS PAR LE PILOTE, cinquième et sixième corrections de
  * son en-tête. Ce garde les attendait d'abord pour son compte, et la base du son, qui emploie le même
  * pilote, restait exposée au même défaut.
  */
-async function jouer(page: Page, fichier: string, scenario: Scenario): Promise<Ligne[]> {
+async function jouer(page: Page, fichier: string, scenario: Scenario): Promise<Ligne[] | null> {
   const graphe = readFileSync(join(RACINE, "exemples", fichier), "utf8");
   if (scenario === "lancer") {
     await semerEtLancer(page, devUrl, graphe, {
@@ -242,6 +355,21 @@ async function jouer(page: Page, fichier: string, scenario: Scenario): Promise<L
       avantDeLancer: (p) => marquer(p, "Lancer", true),
       admettreLesDebutsDeBoucle: true,
     });
+  } else if (scenario === "reglage") {
+    await semerEtLancer(page, devUrl, graphe, { profondeurExport: 32, admettreLesDebutsDeBoucle: true });
+    let vider = true;
+    const reglages = await choisirLesReglages(page, graphe, async (bulles) => {
+      await marquer(page, `bulles ouvertes · ${bulles.join(", ")}`, true);
+      vider = false;
+    });
+    if (reglages.length === 0) return null;
+    for (const r of reglages) {
+      await marquer(page, `réglage ${r.id} · ${r.nom}`, vider);
+      vider = false;
+      await reglerEtAttendre(page, r);
+    }
+    await marquer(page, "Lancer");
+    await relancerEtAttendre(page, { attentesAdmises: await debutsDeBoucle(page, graphe) });
   } else {
     await semer(page, devUrl, graphe, { profondeurExport: 32 });
     const attentesAdmises = await debutsDeBoucle(page, graphe);
@@ -314,17 +442,30 @@ test.describe("le journal d'une passe", () => {
     expect(base.forme, `${CHEMIN} est de forme ${base.forme}, ce garde lit la forme ${FORME}`).toBe(FORME);
     expect(exemples.length, "aucun exemple à jouer : la base du son est vide, ou `EXEMPLE=` ne la touche pas")
       .toBeGreaterThan(0);
+    expect(scenariosJoues.length, `\`SCENARIO=${SEUL_SCENARIO}\` ne nomme aucun des scénarios : ${SCENARIOS.join(", ")}`)
+      .toBeGreaterThan(0);
 
     // ─── L'ÉTABLISSEMENT : chaque scénario joué trois fois, et ce qui ne se reproduit pas le dit ───
     if (ecrire) {
       for (const f of exemples) {
-        const parScenario: Partial<Record<Scenario, string[]>> = {};
-        for (const s of SCENARIOS) {
-          const passes: Ligne[][] = [];
-          for (let i = 0; i < PASSES; i++) passes.push(await jouer(page, f, s));
-          const r = etablir(passes);
+        const parScenario: Partial<Record<Scenario, string[]>> = { ...base.exemples[f] };
+        for (const s of scenariosJoues) {
           const cle = cleDe(f, s);
-          delete base.variables[cle]; delete base.bruit[cle];
+          const passes: Ligne[][] = [];
+          for (let i = 0; i < PASSES; i++) {
+            const vu = await jouer(page, f, s);
+            if (vu) { passes.push(vu); continue; }
+            // UN EXEMPLE HORS DE PORTÉE L'EST À LA PREMIÈRE PASSE, ou il ne l'est pas : le choix ne
+            // dépend que du graphe et des fiches.
+            if (i > 0) throw new Error(`${cle} : hors de portée à la passe ${i + 1}, et non à la première`);
+            break;
+          }
+          delete base.variables[cle]; delete base.bruit[cle]; delete parScenario[s];
+          if (passes.length === 0) {
+            console.log(`${cle.padEnd(52)} HORS DE PORTÉE · ${HORS_DE_PORTEE}`);
+            continue;
+          }
+          const r = etablir(passes);
           if ("variable" in r) {
             base.variables[cle] = r.variable;
             console.log(`${cle.padEnd(52)} VARIABLE · ${r.variable.slice(0, 110)}`);
@@ -349,11 +490,22 @@ test.describe("le journal d'une passe", () => {
     const neufs: string[] = [];
     const releves: string[] = [];
     for (const f of exemples) {
-      for (const s of SCENARIOS) {
+      for (const s of scenariosJoues) {
         const cle = cleDe(f, s);
         const ref = base.exemples[f]?.[s];
+        // UN SCÉNARIO SANS RÉFÉRENCE EST JOUÉ S'IL PEUT ÊTRE HORS DE PORTÉE : c'est la passe qui le
+        // dit, et un exemple qui a gagné une glissière doit se dire à inscrire.
+        if (!ref && !base.variables[cle] && s === "reglage" && (await jouer(page, f, s)) === null) {
+          console.log(`${cle.padEnd(52)} HORS DE PORTÉE · ${HORS_DE_PORTEE}`);
+          continue;
+        }
         if (!ref) { if (!base.variables[cle]) neufs.push(cle); continue; }
         const vu = await jouer(page, f, s);
+        if (!vu) {
+          ecarts.push(`${cle} · la référence attend ${ref.length} lignes, et ${HORS_DE_PORTEE}`);
+          console.log(`${cle.padEnd(52)} ÉCART`);
+          continue;
+        }
         releves.push(...(await ecrituresRelevees(page)).map((x) => `${cle} · ${x}`));
         const e = ecartEntre(ref, vu, cle);
         if (e) ecarts.push(e);
@@ -364,7 +516,8 @@ test.describe("le journal d'une passe", () => {
     // tomber : relevée d'abord, décision 3 du plan des messages. Voir `core/instantane-de-graphe.ts`.
     console.log(`écritures sur l'instantané : ${releves.length}${releves.length ? `\n  ${releves.join("\n  ")}` : ""}`);
     // UN TROU DÉCIDÉ DOIT ÊTRE UN TROU VISIBLE : ce qui est déclaré variable le dit à chaque passe.
-    for (const [cle, raison] of Object.entries(base.variables).filter(([x]) => exemples.some((f) => x.startsWith(`${f} · `)))) {
+    const joue = (x: string) => exemples.some((f) => scenariosJoues.some((s) => x === cleDe(f, s)));
+    for (const [cle, raison] of Object.entries(base.variables).filter(([x]) => joue(x))) {
       console.log(`${cle.padEnd(52)} NON SURVEILLÉ · suite variable · ${raison.slice(0, 100)}`);
     }
     expect(neufs, ["", "Ces scénarios ne sont pas dans la base des journaux :", ...neufs.map((c) => `  ${c}`),
