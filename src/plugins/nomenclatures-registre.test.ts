@@ -318,8 +318,10 @@ describe("un concept, des formes déclarées", () => {
     // PUIS DE CINQUANTE ET UN À CINQUANTE-QUATRE, le 2026-11-29, ET LA MONTÉE EST LÉGITIME : le
     // compositeur SoundHelix réglé par styles offre une gamme, une clé et une mesure, chacune précédée
     // de « Du style » et bornée par son algorithme, leurs libellés pris dans les tables centrales.
+    // PUIS DE CINQUANTE-QUATRE À CINQUANTE-CINQ, le même jour, ET LA MONTÉE EST LÉGITIME : les trois pièces
+    // de sa batterie offrent la table commune des percussions, précédée de « Du style ».
     const enTrop = DOMAINES.reduce((s, d) => s + d.formesAssumees - 1, 0);
     expect(enTrop, "unifier un domaine fait baisser ce nombre ; en laisser un nouveau le fait monter")
-      .toBe(54);
+      .toBe(55);
   });
 });

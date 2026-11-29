@@ -48,8 +48,14 @@ describe("la fiche", () => {
   it("garde « Son 1 » à « Son 3 » aux rangs 1 à 3, derrière l'entrée « Style »", () => {
     expect(fiche.entrees.map((e) => e.nom)).toEqual(["Style", "Son 1", "Son 2", "Son 3"]);
   });
-  it("déclare onze réglages globaux et quatre par voix, chaque style dans la liste « Style »", () => {
-    expect(fiche.parametres).toHaveLength(43);
+  it("déclare onze réglages globaux, quatre par voix et trois pièces de batterie, chaque style dans la liste « Style »", () => {
+    expect(fiche.parametres).toHaveLength(46);
+    // LES 128 PROGRAMMES DU GENERAL MIDI, puis les trois sons (demande de Fabien du 2026-11-29).
+    expect(fiche.parametres.find((p) => p.nom === nomsDeVoix("melodie").instrument)?.optionIds).toHaveLength(1 + 128 + 3);
+    // LES TROIS PIÈCES suivent l'octave de la batterie, et offrent « Du style » puis les treize percussions jouables.
+    const k = fiche.parametres.findIndex((p) => p.nom === nomsDeVoix("batterie").octave);
+    expect(fiche.parametres.slice(k + 1, k + 4).map((p) => p.nom)).toEqual(["Grosse caisse", "Caisse claire", "Charleston"]);
+    expect(fiche.parametres[k + 1].optionIds).toHaveLength(1 + 13);
     expect(fiche.parametres.find((p) => p.nom === "Style")?.optionIds).toEqual(STYLES.map((s) => s.id));
     expect(fiche.parametres.find((p) => p.nom === "Graine")).toMatchObject({ graine: true, defaut: 0 });
   });
@@ -62,6 +68,24 @@ describe("la fiche", () => {
     expect(p(a.rythme).inerte!({ parametres: { Style: "tango" } })).toBe(true);
     expect(p(a.rythme).inerte!({ parametres: { Style: "tango", [a.presence]: "presente" } })).toBe(false);
     expect(p(nomsDeVoix("batterie").octave).inerte!({ parametres: {} })).toBe(true);
+    // LES PIÈCES SE GRISENT AVEC LA BATTERIE : le tango la tait, la techno la pose.
+    expect(p("Caisse claire").inerte!({ parametres: { Style: "tango" } })).toBe(true);
+    expect(p("Caisse claire").inerte!({ parametres: { Style: "techno" } })).toBe(false);
+  });
+
+  it("LES PIÈCES DE LA BATTERIE REJOUENT LEURS LIGNES SUR LE SON CHOISI, en une passe, et les roulements suivent la caisse claire", async () => {
+    // Demande de Fabien du 2026-11-29 : choisir le son de chaque pièce, et non le seul kit.
+    const { rejouerLesPieces } = await import("../audio/compositeur-dimensions");
+    const lignes = "36  v  (0/4)*4\n39  v  -/4,0/4\n42  v  (0/2)*8\n46  v  (-/2,0/2)*4";
+    expect(rejouerLesPieces(lignes, { grosseCaisse: 41, caisseClaire: 42, charleston: 56 }))
+      .toBe("41  v  (0/4)*4\n42  v  -/4,0/4\n56  v  (0/2)*8\n46  v  (-/2,0/2)*4");
+    expect(rejouerLesPieces(lignes, {})).toBe(lignes);
+    // LA CLOCHE ET NON LA 38 : les roulements visent la 38 par défaut, et un suivi manquant ne se verrait pas.
+    const r = await lancer({ Style: "techno", "Caisse claire": "56" }, "");
+    expect(r.valeurs[0]).toMatch(/^batterie\.roulement\.Percussions visées = 56$/m);
+    // LE CLAP DE LA TECHNO, sa caisse claire, est rejoué sur la cloche, la 56 ; aucune ligne ne garde la 39.
+    expect(r.valeurs[0]).toMatch(/^ {2}56 {2}\S/m);
+    expect(r.valeurs[0]).not.toMatch(/^ {2}39 {2}\S/m);
   });
 });
 

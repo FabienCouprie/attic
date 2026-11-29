@@ -11,7 +11,7 @@
 //      chaque câble.
 //   4. ROUVERT ET RELANCÉ, le compositeur rend la même demande et ne repose rien, la marque ayant
 //      survécu ; le graphe posé joue, et son point d'écoute rend le tango.
-//   5. L'INSPECTEUR MONTRE LES 43 RÉGLAGES DANS LEUR ORDRE, et grise ceux d'une voix absente, raison
+//   5. L'INSPECTEUR MONTRE LES 46 RÉGLAGES DANS LEUR ORDRE, et grise ceux d'une voix absente, raison
 //      écrite sous eux, jusqu'à ce que sa présence la pose.
 //   6. UN GRAPHE ENREGISTRÉ AVANT LES STYLES, sa phrase sur l'entrée 0 et ses réglages « Prompt » et
 //      « Grille », s'ouvre sur le nouveau nœud, qui refuse la phrase en nommant les styles qu'il connaît.
@@ -182,7 +182,7 @@ test("« Un tango à deux sons, composé » : les deux sons repris vers leurs ba
 
 // ═══ L'INSPECTEUR ═══
 for (const langue of ["fr", "en"] as const) {
-  test(`l'inspecteur (${langue}) : les 43 réglages dans leur ordre, et une voix absente grisée jusqu'à ce qu'elle soit posée`, async ({ page }) => {
+  test(`l'inspecteur (${langue}) : les 46 réglages dans leur ordre, et une voix absente grisée jusqu'à ce qu'elle soit posée`, async ({ page }) => {
     await page.addInitScript((l) => { localStorage.setItem("attic-lang", l); }, langue);
     await semer(page, devUrl, EXEMPLE);
     // LES LIBELLÉS ATTENDUS, lus dans la fiche servie : le nom ou le nom anglais de chaque réglage.
@@ -191,7 +191,7 @@ for (const langue of ["fr", "en"] as const) {
       return Object.fromEntries(reg.parametresDuCompositeur().map((p) => [p.nom, en && p.nomEn ? p.nomEn : p.nom]));
     }, langue === "en");
     const ordre = Object.values(libelles);
-    expect(ordre).toHaveLength(43);
+    expect(ordre).toHaveLength(46);
     await page.locator('.react-flow__node[data-id="compositeur"]').click();
     const lus = () => page.locator(".inspecteur-param > .inspecteur-param-ligne > label").allTextContents();
     await expect.poll(async () => (await lus()).filter((x) => ordre.includes(x)), { timeout: 15_000 }).toEqual(ordre);

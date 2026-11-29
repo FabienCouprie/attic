@@ -6,6 +6,26 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **« COMPOSER À LA SOUNDHELIX » OFFRE LES 128 PROGRAMMES DU GENERAL MIDI, ET LE SON DE CHAQUE PIÈCE DE LA BATTERIE.** Demande de Fabien du 2026-11-29 : le choix de l'instrument de chaque piste, batterie comprise. Il a retenu deux des quatre manques relevés : les 128 programmes, et le son de chaque ligne de la batterie.
+  - **Les 128 programmes.** `audio/programmes-gm.ts`, une table commune nommée en français et en anglais, remplace la liste de 57 recopiée dans le nœud. Les 57 noms d'alors y sont repris mot pour mot, vérifié nom par nom. Les six voix à hauteur offrent les 128 programmes, puis « Son 1 » à « Son 3 ».
+  - **Les pièces de la batterie.** Sur le canal 10, le programme choisit le kit, et la note choisit le son. Trois réglages suivent donc l'octave de la batterie. Chacun offre « Du style » puis les treize percussions que le synthétiseur sait rendre (`choixPercussion` de `audio/batterie-midi.ts`), et rejoue des notes du General MIDI :
+    - « Grosse caisse » rejoue les notes 35 et 36 ;
+    - « Caisse claire » rejoue les notes 37 à 40 : la caisse claire, le cercle de caisse du reggae et de la bossa, et le clap de la techno. Les roulements, qui la remplacent avant chaque section, visent le son choisi.
+    - « Charleston » rejoue le charley fermé, les notes 42 et 44. Le charley ouvert garde le sien : la techno joue fermé et ouvert sur deux lignes, et un seul son les fondrait en une. Sans effet au tango, à la bossa et à la marche, dont la batterie régulière n'a pas de charley fermé, et la documentation le dit.
+
+    Les trois se rejouent en une seule passe, sur les notes d'origine : une caisse claire rejouée sur le charley fermé n'est pas reprise par le charleston.
+  - **L'inspecteur passe de 43 à 46 réglages.** Les trois pièces se grisent avec la batterie.
+  - **Tenu par un cas neuf** de `plugins/compositeur-soundhelix.test.ts`.
+    - Il vérifie la passe unique.
+    - Il vérifie aussi le clap de la techno rejoué sur la cloche, roulements compris, vu rouge sans eux. Un premier essai, sur la 38, restait vert sans eux : c'était la cible par défaut des roulements, et le cas ne prouvait rien.
+  - **Le registre des nomenclatures** compte une forme de plus au domaine « percussion », la table commune précédée de « Du style » : de 54 à 55.
+  - **Le croisement** déclare les trois pièces sous une batterie absente, et le charleston sous les trois styles sans charley fermé.
+  - **Vérifié** le 2026-11-29 :
+    - le croisement du nœud vert, 69 426 lancers ;
+    - les sept épreuves de bout en bout, l'inspecteur à 46 réglages, et les messages anglais verts contre un vite de cet arbre ;
+    - les empreintes et les journaux des deux exemples du tango identiques ;
+    - la passe complète : 14 000 tests passés, 23 sautés, et un rouge, `DEPENDANCES-AUDIO.md`, qui ne recensait pas encore `audio/programmes-gm.ts`. La table est régénérée, et son garde est repassé au vert.
+
 - **« MESURE » CHANGE LE MORCEAU : LA MARCHE SE JOUE AUSSI EN 6/8, LA BALLADE ET LE ROCK EN 12/8.** Réponse de Fabien du 2026-11-29 (« oui ») à « « Mesure » ne change rien au morceau ». Un style déclare les mesures qu'il accepte en plus de la sienne (`mesures` dans son fichier). Chacune porte ses propres rythmes, puisqu'un motif se compte en tics sur la grille de la mesure.
   - **Les trois mesures**, ternaires, où trois croches de deux tics font un temps de noire pointée :
     - la marche en 6/8, à la Sousa : la basse du tuba sur les deux temps, les cuivres sur la troisième croche de chaque temps ;
