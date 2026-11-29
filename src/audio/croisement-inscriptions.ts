@@ -180,7 +180,7 @@ export const INERTIES_CONDITIONNEES: InertieConditionnee[] = [
   { ou: "boucle-creneau-fin·Plier", quand: { banc: true }, raison: HORS_BOUCLE },
   { ou: "boucle-creneau-fin·Une voix par créneau", quand: { banc: true }, raison: HORS_BOUCLE },
   // LA MATRICE D'ACTIVITÉ (2026-11-28) : sous l'harmonie d'essai, chaque section trouve un choix sans écart.
-  { ou: "matrice-activite·Essais", quand: { reglage: "Recherche", valeurs: ["gloutonne"] }, raison: "la recherche gloutonne s'arrête, à chaque section, au premier choix sans écart, et sous l'harmonie d'essai chaque section en trouve un avant le centième ; dit dans sa documentation" },
+  { ou: "matrice-activite·Essais", quand: { reglage: "Recherche", valeurs: ["gloutonne", "exacte-sinon-gloutonne"] }, raison: "la recherche gloutonne s'arrête, à chaque section, au premier choix sans écart, et sous l'harmonie d'essai chaque section en trouve un avant le centième ; sous la recherche mixte, une exacte coupée court est reprise par cette gloutonne, qui rend la même matrice ; dit dans sa documentation" },
   // LE LOT 3e (2026-11-15) : tout réglage à choix gouverne, et ce qu'il fait voir est dans son module.
   ...INERTIES_DES_CHOIX,
   // LE LOT L2 DES STYLES DU COMPOSITEUR (2026-11-29) : ce qu'une voix absente et « Du style » font voir.
@@ -239,7 +239,7 @@ export const COINCIDENCES_DECLAREES: CoincidenceInscrite[] = [
   { ou: "boucle-creneau-fin·Une voix par créneau", valeurs: OUI_NON.ids, raison: HORS_BOUCLE },
   { ou: "midi-vers-abc·Métrique", valeurs: ["fichier", "4/4"], raison: "le MIDI d'essai est écrit par `notesVersFichierMidi`, qui inscrit toujours 4/4 : « Du fichier » y lit 4/4 ; dit dans la documentation du réglage" },
   { ou: "groove-midi·Tics par temps", valeurs: ["2", "4", "6", "8"], raison: "le MIDI d'essai ne pose ses notes que sur des temps ; sous une grille paire, chaque temps clôt un tour entier du groove de deux pas, et rien n'y bouge ; tenu par plugins/batterie-soundhelix.test.ts sur des doubles croches ; dit dans sa documentation" },
-  { ou: "matrice-activite·Recherche", valeurs: ["exacte", "gloutonne"], raison: "tant qu'aucune section n'est sans issue, les deux recherches gardent le même premier choix sans écart, et sous l'harmonie d'essai aucune ne l'est ; tenu par audio/soundhelix-arrangement.test.ts, où des contraintes impossibles les séparent ; dit dans sa documentation" },
+  { ou: "matrice-activite·Recherche", valeurs: ["exacte", "gloutonne", "exacte-sinon-gloutonne"], raison: "tant qu'aucune section n'est sans issue, les deux recherches gardent le même premier choix sans écart, et sous l'harmonie d'essai aucune ne l'est ; la troisième n'est l'une ou l'autre qu'à ce compte. Tenu par audio/soundhelix-arrangement.test.ts et plugins/matrice-activite.test.ts, où des contraintes impossibles les séparent ; dit dans sa documentation" },
   { ou: "accords-vers-notation·Gamme", valeurs: GAMMES_DES_ROMAINS.map((g) => g.id), raison: "sous la source par défaut, « Accords détectés », la gamme ne sert pas : elle ne lit que les chiffres romains d'une progression ; dit dans sa documentation" },
   ...COINCIDENCES_DES_CHOIX,
   ...COINCIDENCES_DU_COMPOSITEUR,

@@ -5005,7 +5005,7 @@
     {"nom":"Changement par section","type":"curseur","defaut":2,"min":1,"max":8},
     {"nom":"Entrée","type":"texte","defaut":"1,2,3,4"},
     {"nom":"Sortie","type":"texte","defaut":"3,2"},
-    {"nom":"Recherche","type":"choix","defaut":"exacte","choix":["exacte","gloutonne"]},
+    {"nom":"Recherche","type":"choix","defaut":"exacte","choix":["exacte","gloutonne","exacte-sinon-gloutonne"]},
     {"nom":"Essais","type":"curseur","defaut":100000,"min":100,"max":1000000},
     {"nom":"Graine","type":"curseur","defaut":0,"min":0,"max":999999,"graine":true}
    ]
