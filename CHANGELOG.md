@@ -6,6 +6,40 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **« MÉLODIE SUR L'HARMONIE » MARCHE SUR UNE GAMME CHOISIE, ET NON PLUS SEULEMENT SUR LES NOTES BLANCHES.** Lot 1 du chantier « La gamme de la mélodie », lancé par Fabien le 2026-11-30 (« lance le lot 1 ») sur ses quatre décisions du même jour.
+  - **Le manque, mesuré** sur les seize styles de « Composer à la SoundHelix », graines 1 à 4. Les pas + de la mélodie marchaient sur la seule gamme de do majeur. Un mode n'y est que les notes blanches centrées ailleurs, et la tonalité vient à la transposition finale.
+    - Le blues, en mixolydien, ne jouait sa tierce mineure que pour 6 % de ses notes, et seulement quand l'accord de C7 la portait. Il ne jouait jamais sa quinte diminuée, et sa tierce majeure faisait 16 % de ses notes.
+    - Le funk jouait le 2 et le 6, 11 % chacun.
+    - La country jouait le 4 et le 7, 16 % et 12 %.
+    - Le tango et la musette n'avaient leur sensible que sur 3 % et 1 % de leurs notes.
+  - **Deux réglages neufs** suivent « Pas » (décision 1) :
+    - « Gamme » offre la table commune `GAMMES` (`audio/gammes.ts`), ses vingt-cinq gammes tempérées ;
+    - « Tonique » offre les douze toniques, de do à si, par `PARAMETRE_TONIQUE`.
+
+    À Majeur sur Do, leurs défauts, + marche sur les notes blanches comme avant. Un graphe enregistré sans eux rend la même mélodie, note pour note. La gamme Blues sur Sol avance sur sol, si bémol, do, ré bémol, ré et fa.
+  - **Les pas # ne changent pas** (décision 4) : # et un décalage écrit avancent parmi les notes de l'accord, et la première note de chaque mélodie reste une note de l'accord. Une note bleue vient donc d'un pas +, et frotte contre la tierce de l'accord.
+  - **Le moteur.** `notesDeGamme` de `audio/soundhelix-melodie.ts` prend des degrés et une tonique, et rend do majeur quand ils manquent.
+  - **Le compositeur ne change pas encore.** Il ne pose ni l'un ni l'autre, et ses morceaux restent les mêmes. Son réglage « Gamme de la mélodie » est le lot 2 (décisions 2 et 3).
+  - **Tenu par deux cas neufs** de `plugins/melodie-harmonie.test.ts` :
+    - à Majeur sur Do, la mélodie est celle des réglages absents, note pour note, sur cinq graines, et sans note noire ;
+    - sous la gamme Blues sur Sol, sur quatre graines, chaque pas + tombe dans la gamme, et le ré bémol se fait entendre ; Majeur sur Ré joue fa dièse et do dièse.
+  - **Vus rouges sur trois fautes plantées** :
+    - le moteur qui ignore la gamme ;
+    - la fiche qui ne passe pas la tonique ;
+    - la mineure comme gamme par défaut.
+
+    Un premier essai, une tonique de repli décalée dans `paramTexte`, restait vert : ce repli n'est jamais lu, le défaut de la fiche passant avant lui.
+  - **Les déclarations.**
+    - Le registre des nomenclatures compte « Gamme » parmi les coupes de la table : la marche avance en demi-tons, et les dix gammes en cents n'y ont pas de hauteur.
+    - Le banc des gammes déclare que seuls les pas + suivent la gamme : # et la première note sont des notes de l'accord reçu. Il déclare aussi que la tonique ne transpose pas l'harmonie reçue.
+    - Le croisement déclare « Tonique » sans effet sous la gamme chromatique, qui contient les douze degrés, et sa documentation le dit.
+  - **Vérifié** le 2026-11-30 :
+    - `tsc -b` et `oxlint` propres ;
+    - le croisement du nœud vert, 364 lancers ; le banc des gammes et sa passe profonde verts ;
+    - les empreintes et les journaux des cinq exemples qui posent le nœud. Quatre sont identiques : `une-valse-a-la-soundhelix`, `une-valse-lente-en-sol-mineur` et les deux tangos. `un-morceau-a-la-soundhelix` a son empreinte et son scénario « reglage » identiques. Ses scénarios « lancer » et « gestes » s'écartent par la seule longueur du son, 5 375 995 échantillons attendus et 5 378 199 vus : c'est l'écart de master, venu de la queue de relâchement du SoundFont (e2c9f265) ;
+    - les messages et le catalogue anglais du nœud verts ;
+    - la passe complète verte, seule sur la machine : 941 fichiers passés et 7 sautés, 14 028 tests passés et 23 sautés, en 23,7 min.
+
 - **LE JOURNAL DE PASSE CHANGE UN RÉGLAGE DANS L'APPLICATION, COMME LA PERSONNE DEPUIS L'INSPECTEUR, ET `relanceAutomatique` EST JOUÉ.** Troisième scénario de `tests-e2e/journal-de-passe.spec.ts`, « reglage », sur les vingt-huit exemples surveillés. Suite du point 3 du diagnostic d'`ARCHITECTURE.md`, dans l'ordre décidé par Fabien le 2026-11-21 ; le scénario n'était jamais entré dans master, et il y est reporté à sa demande du 2026-11-28, sur le commit 5ad1c509 (PR #510).
   - **Le trou, mesuré le 2026-11-19.** La relance d'après réglage ôtée à toutes les fiches dans `ui/hooks/useRelanceApresReglage.ts`, le journal et la base du son restaient verts sur `canon-de-proportions` : leurs gestes n'étaient que Lancer, ▶ et ↺. Aucun garde de l'application ne changeait de réglage, donc aucun ne jouait la remise à zéro qui le suit (`reinitialiserPourReglage`) ni ce qu'elle garde au nœud réglé (`CHAMPS_GARDES_AU_REGLAGE`).
   - **Le scénario.** Le graphe semé et lancé, un réglage changé, d'abord sur le premier nœud dont la fiche porte `relanceAutomatique`, lu dans le registre de la page, puis sur le premier nœud ordinaire dans l'ordre de la cible des gestes ; puis Lancer. Le journal part du premier réglage, ce qui le précède étant le scénario « lancer ». Trente réglages sur vingt-huit exemples : la « Maquette » et un nœud ordinaire sur `canon-de-proportions` et `patch-openmusic`, un nœud ordinaire ailleurs. Sur `gestion_graphe_complexite`, rien ne se règle à la surface, une note, une bulle et un point d'écoute : les deux bulles s'ouvrent par leur menu du clic droit, et le journal le dit par une marque. Sur `un-echo-en-boucle-et-un-instrument`, le nœud ordinaire est la fin de boucle, réglée sur « Fondu » ; ses débuts de boucle restent « en attente », et le scénario les admet aux deux Lancer, comme les deux autres scénarios (`debutsDeBoucle` du pilote).
