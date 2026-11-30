@@ -7455,7 +7455,7 @@
    ]
   },
   "reverberation": {
-   "version": 1,
+   "version": 2,
    "entrees": [
     {"nom":"Audio","type":"audio","sousType":"stereo"},
     {"nom":"Modulation","type":"courbe","requis":false,"module":"Mix"}
@@ -7465,7 +7465,8 @@
    ],
    "reglages": [
     {"nom":"Taille","type":"curseur","defaut":50,"unite":"%"},
-    {"nom":"Decay","type":"curseur","defaut":2,"unite":"s"},
+    {"nom":"Decay","type":"curseur","defaut":2,"min":0.5,"max":8},
+    {"nom":"Temps de réverbération","type":"curseur","defaut":0,"min":0,"max":10,"unite":"s"},
     {"nom":"Mix","type":"curseur","defaut":50,"unite":"%"},
     {"nom":"Graine","type":"curseur","defaut":42,"min":0,"max":999999,"graine":true},
     {"nom":"Modulation min","type":"curseur","defaut":0,"min":0,"max":100,"unite":"%"},

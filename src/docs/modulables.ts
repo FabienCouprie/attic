@@ -246,7 +246,7 @@ export const ECARTES_REGLAGE: Record<string, string> = {
     "idem, l'importance donnée au centre de gravité du spectre dans la même recherche",
 
   // UNE RÉPONSE IMPULSIONNELLE EST REFAITE À CHAQUE VALEUR, et c'est la raison qui écarte déjà
-  // `reverb-fractale`, `reverbe-convolution` et `piece-lucier` en entier. Ces quatre réglages-ci
+  // `reverb-fractale`, `reverbe-convolution` et `piece-lucier` en entier. Ces cinq réglages-ci
   // décident de la durée du noyau que leur composant convolue : une courbe demanderait un noyau
   // par échantillon, c'est-à-dire une réverbération refaite quarante-quatre mille fois par seconde.
   "reverbe-hachee/Décroissance":
@@ -255,6 +255,8 @@ export const ECARTES_REGLAGE: Record<string, string> = {
     "idem, la durée de la réponse que chaque génération convolue",
   "reverberation/Decay":
     "idem, le facteur de décroissance de la réponse impulsionnelle bâtie avant le rendu",
+  "reverberation/Temps de réverbération":
+    "idem, le temps de réverbération qui fixe la durée et la chute de la même réponse",
   "reverberation-velours/Chute":
     "idem, le temps de chute de la réponse de velours, bâtie avant le rendu",
   "ampleur/Pré-délai":
