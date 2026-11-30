@@ -224,6 +224,16 @@
     "réglage « Grille » retiré, plus rien ne le relit"
    ],
    "raison": "Lot L2 du plan « Composer par styles », décisions de Fabien du 2026-11-29 : le nœud à phrase sort, et celui-ci le remplace sous le même identifiant et le même nom (décision 1). La phrase et sa grille de texte n'existent plus : le nœud se règle par un style et quarante-trois réglages, voix par voix. Au rang 0, une entrée « Style » en texte remplace « Prompt », sur la décision de Fabien du même jour (« option 1 oui ») : un port se tient par son rang, et « Son 1 » à « Son 3 » gardent ainsi les rangs 1 à 3 et leurs câbles. Un graphe enregistré qui portait une phrase sur l'entrée 0 la voit lue comme un nom de style : un texte qui n'en nomme aucun laisse le réglage « Style » servir, et le message le dit. Le graphe qu'un ancien nœud avait posé joue sans lui, et ne change pas. Les deux graphes livrés qui emploient ce composant sont refaits : exemples/composer-un-tango.json et exemples/un-tango-a-deux-sons-compose.json remplacent composer-une-valse.json et une-valse-a-deux-sons-composee.json."
+  },
+  {
+   "composant": "reverberation",
+   "version": 2,
+   "date": "2026-11-30",
+   "ruptures": [
+    "réglage « Decay » : bornes [aucun, aucun] → [0.5, 8]",
+    "réglage « Decay » : unité \"s\" → aucun"
+   ],
+   "raison": "Décision de Fabien du 2026-11-30 (« B, ajoute le temps de réverbération ») : « Decay » est l'exposant de l'enveloppe de la réponse impulsionnelle, et non un temps, alors que sa documentation disait « Temps de déclin » en secondes ; plus il est grand, plus la queue est courte. L'unité « s » est retirée, et sa course réelle déclarée, de 0,5 à 8 au pas de 0,1 : le calcul bornait déjà la valeur à cette course, si bien qu'aucun graphe enregistré ne change de son. Relevé le 2026-11-30 : rendu identique au bit près à celui de master (b25b65e9) sous quatre réglages, zéro échantillon différent. Sans plage, l'inspecteur montrait une course de 0 à 100 au pas de 1, dont les positions 8 à 100 rendaient le même son. Le nom est gardé, un graphe désignant un réglage par son nom. Un réglage « Temps de réverbération » est ajouté à côté, dont le zéro rend l'ancien son."
   }
  ]
 }
