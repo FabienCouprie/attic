@@ -4,7 +4,7 @@
 // puis un limiteur à crête vraie, des nœuds du catalogue posés en complément, chacun indépendant, leurs
 // réglages venant de `communs.json` que chaque style peut corriger. LE GARDE LIT LE GRAPHE DES SEIZE
 // STYLES, PUIS JOUE LA CHAÎNE POSÉE, ses réglages compris, sur un son mono au niveau du tango : la sonie
-// doit arriver à celle que le normaliseur vise plus le gain du limiteur, la crête vraie rester sous le
+// doit arriver à celle que Fabien a décidée, −16 LUFS (S6, 2026-11-30), la crête vraie rester sous le
 // plafond, et les deux côtés s'écarter. La première moitié dit que les réglages sont posés et la chaîne
 // câblée ; la seconde, que ces réglages font ce qu'on en attend : une réverbération à 20 %, posée en
 // bonne place, y tombe.
@@ -109,14 +109,59 @@ describe("la chaîne de fin du compositeur", () => {
     }
     const sortie = son as AudioBuffer;
     const [l, r] = [sortie.getChannelData(0), sortie.getChannelData(1)];
-    const cible = Number(reglages.get("sonie")!["Sonie cible"]) + Number(reglages.get("limite")!["Gain"]);
+    // LA SONIE DÉCIDÉE, ÉCRITE ICI ET NON TIRÉE DES RÉGLAGES POSÉS (S6, « Option 2 ») : tirée d'eux, elle
+    // aurait suivi n'importe quel gain remis dans `communs.json`.
+    const cible = -16;
     expect(Math.abs(sonieEtPlage([l, r], sr).integree - cible), "sonie à la cible").toBeLessThan(1);
     expect(creteVraieDb(sortie), "crête vraie sous le plafond").toBeLessThanOrEqual(Number(reglages.get("limite")!["Plafond"]) + 0.05);
     let lr = 0, ll = 0, rr = 0;
     for (let i = 0; i < l.length; i++) { lr += l[i] * r[i]; ll += l[i] * l[i]; rr += r[i] * r[i]; }
     const correlation = lr / Math.sqrt(ll * rr);
     console.log(`[chaîne de fin] ${avant.toFixed(1)} LUFS → ${sonieEtPlage([l, r], sr).integree.toFixed(1)} LUFS, crête vraie ${creteVraieDb(sortie).toFixed(2)} dBTP, corrélation 1 → ${correlation.toFixed(3)}`);
-    // 0,888 À 50 % DE RÉVERBÉRATION (2026-11-30) ; 0,992 à 20 %, que les seize rendus ont montré trop peu.
+    // 0,870 AVEC LA SALLE DU TANGO (S5, 2026-11-30) ; 0,992 à 20 % de mélange, que les seize rendus ont
+    // montré trop peu.
     expect(correlation, "les deux côtés s'écartent").toBeLessThan(0.95);
   }, 120_000);
+});
+
+// ═══ LA RÉVERBÉRATION DE CHAQUE STYLE (décision S5 de Fabien, 2026-11-30, « Option 2 ») ═══
+// Trois familles : la pièce en commun, la salle pour les styles lents, le sec pour ceux que la grosse
+// caisse mène. LE GARDE MESURE LE TEMPS DE RÉVERBÉRATION DE LA RÉVERBÉRATION POSÉE, en la jouant sur une
+// impulsion, et non ses réglages : son « Decay » est un exposant, et un « Decay » plus grand y donne une
+// queue plus courte (mesuré le même jour). Les familles sont écrites ici, et non lues dans les styles.
+const FAMILLES: Readonly<Record<string, readonly string[]>> = {
+  salle: ["valse", "ballade", "tango", "musette"], sec: ["techno", "funk", "reggae"],
+};
+/** Les temps de réverbération (T30, ISO 3382) que chaque famille tient, en secondes. */
+const BORNES: Readonly<Record<string, readonly [number, number]>> = { salle: [2.4, 3.2], piece: [0.95, 1.45], sec: [0.55, 0.95] };
+const familleDe = (style: string) => Object.keys(FAMILLES).find((f) => FAMILLES[f].includes(style)) ?? "piece";
+
+/** Le temps de réverbération d'une réponse, par la courbe de Schroeder entre −5 et −35 dB. */
+function tempsDeReverberation(b: AudioBuffer): number {
+  const n = b.length, e = new Float64Array(n);
+  for (let c = 0; c < b.numberOfChannels; c++) { const x = b.getChannelData(c); for (let i = 0; i < n; i++) e[i] += x[i] * x[i]; }
+  const s = new Float64Array(n);
+  let acc = 0;
+  for (let i = n - 1; i >= 0; i--) { acc += e[i]; s[i] = acc; }
+  const instant = (db: number) => { for (let i = 0; i < n; i++) if (10 * Math.log10(s[i] / s[0]) <= db) return i / b.sampleRate; return Number.NaN; };
+  return 2 * (instant(-35) - instant(-5));
+}
+
+describe("la réverbération de chaque style, par famille", () => {
+  for (const s of STYLES) {
+    const nom = ({ salle: "la salle", piece: "la pièce", sec: "le sec" } as Record<string, string>)[familleDe(s.id)];
+    it(`${s.id} : ${nom}, mesuré sur une impulsion`, async () => {
+      const reverbe = batir(s.id).noeuds.find((n) => n.cle === "reverbe")!;
+      const sr = 44100, impulsion = new AudioBuffer({ numberOfChannels: 2, length: sr / 10, sampleRate: sr });
+      impulsion.getChannelData(0)[0] = 1;
+      impulsion.getChannelData(1)[0] = 1;
+      // TOUTE MOUILLÉE : la sortie est alors la réponse de la pièce que le style pose.
+      const r = await lancerFiche(fiches.get(reverbe.ficheId) as never, { ...reverbe.parametres, Mix: 100 }, { entrees: [impulsion] });
+      const tr = tempsDeReverberation(r.valeurs[0] as AudioBuffer);
+      const [min, max] = BORNES[familleDe(s.id)];
+      console.log(`[réverbération] ${s.id} · ${familleDe(s.id)} · ${tr.toFixed(2)} s`);
+      expect(tr, `${s.id} : ${tr.toFixed(2)} s`).toBeGreaterThanOrEqual(min);
+      expect(tr, `${s.id} : ${tr.toFixed(2)} s`).toBeLessThanOrEqual(max);
+    }, 60_000);
+  }
 });
