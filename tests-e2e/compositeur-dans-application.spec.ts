@@ -240,7 +240,7 @@ test("un graphe enregistré avant les styles s'ouvre sur le nouveau nœud, qui r
   await relancerEtAttendre(page);
   // L'ENTRÉE « STYLE » ATTEND LE NOM D'UN STYLE : la phrase n'en nomme aucun, et rien n'est posé.
   expect((await etatDesNoeuds(page)).find((n) => n.id === "compositeur"))
-    .toMatchObject({ statut: "erreur", message: "« Style » attend le nom d'un style : Tango, Valse, Bossa nova, Marche, Techno, Ballade, Rock, Reggae" });
+    .toMatchObject({ statut: "erreur", message: "« Style » attend le nom d'un style : Tango, Valse, Bossa nova, Marche, Techno, Ballade, Rock, Reggae, Jazz swing, Blues, Funk, Samba, Salsa, Country, Valse musette, Rumba flamenca" });
   expect(await compte(page)).toBe(EXEMPLE_SEUL.length);
 });
 

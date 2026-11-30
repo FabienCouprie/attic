@@ -25,16 +25,16 @@ const ID = "composer-soundhelix";
 
 /** Les styles qui taisent chaque voix sous « Du style ». */
 const TAISENT: Readonly<Partial<Record<Role, readonly string[]>>> = {
-  contre: ["bossa", "techno", "ballade", "rock", "reggae"],
+  contre: ["bossa", "techno", "ballade", "rock", "reggae", "blues", "funk", "samba", "musette", "rumba"],
   accomp: ["ballade"],
-  arpege: ["tango", "bossa", "marche", "rock", "reggae"],
-  nappe: ["tango", "valse", "bossa", "marche", "reggae"],
+  arpege: ["tango", "bossa", "marche", "rock", "reggae", "jazz", "blues", "funk", "samba", "salsa", "country", "musette", "rumba"],
+  nappe: ["tango", "valse", "bossa", "marche", "reggae", "jazz", "funk", "samba", "salsa", "country", "musette", "rumba"],
   batterie: ["tango"],
-  percussions: ["tango", "valse", "marche", "ballade", "rock", "reggae"],
+  percussions: ["tango", "valse", "marche", "ballade", "rock", "reggae", "jazz", "blues", "country", "musette"],
 };
 
 /** Les styles dont la batterie, au rythme régulier, n'a pas de charley fermé : « Charleston » n'y rejoue rien. */
-const SANS_CHARLEY: readonly string[] = ["tango", "bossa", "marche"];
+const SANS_CHARLEY: readonly string[] = ["tango", "bossa", "marche", "salsa", "rumba"];
 
 /** Les trois pièces de la batterie, réglées comme sa voix (demande de Fabien du 2026-11-29). */
 const PIECES = ["Grosse caisse", "Caisse claire", "Charleston"] as const;

@@ -17,26 +17,37 @@ import { describe, expect, it } from "vitest";
 import { ctxDEssai } from "../core/contexte-essai";
 import { toutesLesFiches } from "./catalogue-pret";
 import { PROGRESSIONS_GENRE, genererDepuisScript, normaliserGenre } from "../audio/generation";
+import { STYLES } from "../audio/compositeur-styles";
 
 /** La progression personnalisée n'est pas un genre : elle dit « lis le champ d'à côté ». */
 const HORS_TABLE = ["custom"];
 
+/** Le vocabulaire des fichiers de `audio/styles-soundhelix/`, que `compositeur-styles.test.ts`
+ *  tient. Ses identifiants nomment un fichier et ne passent jamais par `PROGRESSIONS_GENRE` :
+ *  depuis le lot L4, quatre d'entre eux (rock, reggae, jazz, blues) en sont des clés par
+ *  homonymie, assez pour que la forme le prenne pour un genre. Seul le jeu exact est écarté :
+ *  un identifiant de plus, ou de moins, le rend au garde. */
+const IDS_DES_STYLES = STYLES.map((s) => s.id).sort().join(",");
+const estLeVocabulaireDesStyles = (ids: string[]) => [...ids].sort().join(",") === IDS_DES_STYLES;
+
 interface Reglage { ou: string; ids: string[]; fr: string[]; en: string[] }
+
+function reglagesAChoix() {
+  return (toutesLesFiches as { id: string; parametres?: unknown[] }[]).flatMap((f) =>
+    ((f.parametres ?? []) as {
+      nom: string; type?: string; options?: unknown[]; optionsEn?: unknown[]; optionIds?: string[];
+    }[]).map((p) => ({ f, p, ids: (p.optionIds ?? (p.type === "choix" ? p.options : undefined) ?? []).map(String) })));
+}
 
 function reglagesDeGenre(): Reglage[] {
   const out: Reglage[] = [];
-  for (const f of toutesLesFiches as { id: string; parametres?: unknown[] }[]) {
-    for (const p of (f.parametres ?? []) as {
-      nom: string; type?: string; options?: unknown[]; optionsEn?: unknown[]; optionIds?: string[];
-    }[]) {
-      const ids = (p.optionIds ?? (p.type === "choix" ? p.options : undefined) ?? []).map(String);
-      const connus = ids.filter((x) => PROGRESSIONS_GENRE[x]).length;
-      if (connus < 3) continue;
-      out.push({
-        ou: `${f.id}·${p.nom}`, ids,
-        fr: (p.options ?? []).map(String), en: (p.optionsEn ?? []).map(String),
-      });
-    }
+  for (const { f, p, ids } of reglagesAChoix()) {
+    const connus = ids.filter((x) => PROGRESSIONS_GENRE[x]).length;
+    if (connus < 3 || estLeVocabulaireDesStyles(ids)) continue;
+    out.push({
+      ou: `${f.id}·${p.nom}`, ids,
+      fr: (p.options ?? []).map(String), en: (p.optionsEn ?? []).map(String),
+    });
   }
   return out;
 }
@@ -49,6 +60,14 @@ describe("le genre offert nomme une progression", () => {
       "generateur-accords·Genre",
       "generateur-musical·Genre",
     ]);
+  });
+
+  it("le vocabulaire des styles n'est écarté que sur « Style » du compositeur, qui en offre le jeu exact", () => {
+    // L'écart ne doit pas taire un réglage de genre : il ne vise que le jeu exact des fichiers de
+    // styles, et ce jeu-là a bien quatre homonymes de genre, sans quoi l'écart serait inutile.
+    const ecartes = reglagesAChoix().filter(({ ids }) => estLeVocabulaireDesStyles(ids)).map(({ f, p }) => `${f.id}·${p.nom}`);
+    expect(ecartes).toEqual(["composer-soundhelix·Style"]);
+    expect(STYLES.map((s) => s.id).filter((x) => PROGRESSIONS_GENRE[x]).sort()).toEqual(["blues", "jazz", "reggae", "rock"]);
   });
 
   it("TOUT IDENTIFIANT OFFERT NOMME UNE PROGRESSION, ou dit de lire le champ d'à côté", () => {
