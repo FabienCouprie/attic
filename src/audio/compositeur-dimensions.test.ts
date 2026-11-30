@@ -36,7 +36,7 @@ describe("le style", () => {
     expect(g.voix.find((v) => v.role === "basse")?.sorte).toBe("accord-fragments");
     expect([reglage(g, "harmonie", "Temps par mesure"), reglage(g, "harmonie", "Tempo"), reglage(g, "groove", "Groove")]).toEqual([4, 126, "100"]);
     // L'INSTRUMENT EST UN RÉGLAGE DU SOUNDFONT, posé en texte comme sous l'ancienne grille : le nœud le relit en nombre.
-    expect([reglage(g, "melodie", "Instrument"), reglage(g, "basse", "Instrument")]).toEqual(["23", "43"]);
+    expect([reglage(g, "melodie", "Instrument"), reglage(g, "basse", "Instrument")]).toEqual([23, 43]);
   });
   it("la batterie sans fragments écrits garde la grosse caisse de ses lignes", () => {
     const { g } = batir("techno");
@@ -107,7 +107,7 @@ describe("les réglages d'une voix", () => {
     expect(reglage(batir("tango", {}, { basse: { octave: -1 } }).g, "basse", "Transposition")).toBe(-24);
   });
   it("l'instrument pose un programme, ou fait jouer la voix par un son", () => {
-    expect(reglage(batir("tango", {}, { melodie: { instrument: 73 } }).g, "melodie", "Instrument")).toBe("73");
+    expect(reglage(batir("tango", {}, { melodie: { instrument: 73 } }).g, "melodie", "Instrument")).toBe(73);
     const { g } = (() => {
       const base = reglagesDuStyle("tango", 7);
       const c = composer({ ...base, voix: { ...base.voix, melodie: { ...base.voix.melodie, instrument: "son2" } } });

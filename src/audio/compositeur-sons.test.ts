@@ -90,7 +90,7 @@ describe("ce qui laisse une voix sur son instrument", () => {
     expect(g.sonsAbsents).toEqual([2]);
     expect(g.ecarts.map((e) => e.fr)).toEqual(["« Son 2 » n'est pas branché : « melodie » reste sur son instrument"]);
     // LE GRAPHE EST CELUI DU STYLE SANS LE SON DEMANDÉ : même bandonéon, mêmes nœuds, mêmes câbles.
-    expect(reglage(g, "melodie", "Instrument")).toBe("23");
+    expect(reglage(g, "melodie", "Instrument")).toBe(23);
     const sans = versProjet(batir("tango", {}).g), avec = versProjet(g);
     expect(avec.nodes).toEqual(sans.nodes);
     expect(avec.edges).toEqual(sans.edges);

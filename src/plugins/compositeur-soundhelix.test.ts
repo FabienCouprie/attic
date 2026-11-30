@@ -113,7 +113,7 @@ describe("le nœud Composer à la SoundHelix", () => {
     expect(noeud(await lancer({ Tempo: "rapide" }), "harmonie")!.parametres["Tempo"]).toBe(138);
     expect((await lancer({ [nomsDeVoix("melodie").presence]: "absente" })).message).toContain(" · 3 voix · ");
     expect(noeud(await lancer({ [nomsDeVoix("melodie").octave]: "1" }), "melodie")!.parametres["Transposition"]).toBe(24);
-    expect(noeud(await lancer({ [nomsDeVoix("basse").instrument]: "33" }), "basse")!.parametres["Instrument"]).toBe("33");
+    expect(noeud(await lancer({ [nomsDeVoix("basse").instrument]: "33" }), "basse")!.parametres["Instrument"]).toBe(33);
     // LE KIT DE LA BATTERIE, posé sur « Batterie à motifs ».
     expect(noeud(await lancer({ Style: "techno", [nomsDeVoix("batterie").instrument]: "8" }), "batterie")!.parametres["Kit"]).toBe("8");
     expect((await lancer({ Graine: "8" })).moteur!.grapheACreer!.signature).not.toBe((await lancer()).moteur!.grapheACreer!.signature);

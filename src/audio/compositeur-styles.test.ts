@@ -6,6 +6,7 @@
 // quatre niveaux de rythme, toutes ses voix à la fois, et un motif illisible fait rendre une erreur au
 // nœud qui le lit. Un lecteur recopié ici serait un second lecteur, qui vieillirait sans le dire.
 
+import { parseMidi } from "midi-file";
 import { describe, expect, it } from "vitest";
 import { creerAleatoire } from "../core/hasard";
 import type { ParametreDef } from "../core/types";
@@ -16,7 +17,7 @@ import { type ReglagesComposition, composer, reglagesDuStyle } from "./composite
 import { type FicheJouable, jouerJusquAuMelange, notesDuRole } from "./compositeur-jeu";
 import { SORTES } from "./compositeur-roles";
 import {
-  type Banque, COMMUNS, GROOVES, MESURES, MODES, NIVEAUX_HARMONIE, NIVEAUX_RYTHME, PRESENCES, ROLES, STYLES,
+  type Banque, COMMUNS, GROOVES, MESURES, MODES, NIVEAUX_HARMONIE, NIVEAUX_RYTHME, PRESENCES, ROLES, type Role, STYLES,
 } from "./compositeur-styles";
 import { calculerHarmonie, tirerMotifAccords } from "./soundhelix-harmonie";
 
@@ -150,6 +151,33 @@ describe("chaque style écrit ses huit voix", () => {
 // LES MESURES QU'UN STYLE ACCEPTE (réponse de Fabien du 2026-11-29). Un motif se compte en tics sur la grille
 // de la mesure : une voix écrite en motifs se réécrit donc dans chaque variante, et seule une voix réglée sans
 // motif, la nappe ou le contrechant, garde ceux du style.
+// L'INSTRUMENT S'ÉCRIT DANS LE FICHIER DE LA VOIX (relevé le 2026-11-30, sur le rapport de Fabien) : le
+// constructeur laissait « Instrument » en texte, `paramNombre` le lisait au défaut, et toutes les voix
+// jouaient le piano. Le garde du lot des instruments ne lisait que la Lecture, la demande ; celui-ci lit
+// le programme dans le MIDI que la voix rend.
+describe("chaque voix à hauteur joue l'instrument de son style, ou celui qu'on choisit", () => {
+  const programmes = async (v: unknown) => (v instanceof File
+    ? parseMidi(new Uint8Array(await v.arrayBuffer())).tracks.flat()
+      .flatMap((e) => (e.type === "programChange" ? [e.programNumber] : []))
+    : []);
+  for (const s of STYLES) {
+    it(`${s.id} : le programme de chaque voix est dans son fichier MIDI`, async () => {
+      const base = reglagesDuStyle(s.id, 7);
+      // La mélodie reçoit un instrument choisi, la flûte 73 : celui de l'inspecteur, et non celui du style.
+      const r: ReglagesComposition = { ...base, voix: { ...base.voix, melodie: { ...base.voix.melodie, instrument: 73 } } };
+      const c = composer(r);
+      const g = batirGraphe(c.lecture, CATALOGUE, c.titre.fr, [], { graineDe: c.graineDe });
+      const jeu = await jouerJusquAuMelange(g, fiches);
+      const roles = g.voix.map((v) => v.role).filter((role) => role !== "batterie" && role !== "percussions");
+      expect(roles.length, s.id).toBeGreaterThan(1);
+      for (const role of roles) {
+        const attendu = role === "melodie" ? 73 : Number(s.voix[role as Role]!.instrument);
+        expect(await programmes(jeu.valeurs.get(role)?.[0]), `${s.id} « ${role} »`).toEqual(attendu > 0 ? [attendu] : []);
+      }
+    }, 120_000);
+  }
+});
+
 describe("les mesures qu'un style accepte", () => {
   const variantes = STYLES.flatMap((s) => Object.entries(s.mesures ?? {}).map(([m, v]) => ({ s, m: m as keyof typeof MESURES, v: v! })));
   it("une autre mesure que celle du style, connue, où chaque voix en motifs est réécrite", () => {
