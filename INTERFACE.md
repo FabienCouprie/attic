@@ -18,7 +18,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 - **Lecteur générique** : `non` veut dire qu'une vue de ce composant déclare porter elle-même un
   moyen d'écouter, et que le nœud retire donc le sien.
 
-**539 composants**, dont **100** avec une vue propre et **7** sans lecteur générique.
+**540 composants**, dont **100** avec une vue propre et **7** sans lecteur générique.
 
 ## Les composants habillés d'une vue
 
@@ -413,6 +413,7 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Oscillateur analogique | `oscillateur-analogique` | 240 × 118 |
 | Oscillateur à table d'onde | `oscillateur-table-onde` | 240 × 184 |
 | Palette harmonique | `palette-harmonique` | 240 × 140 |
+| Panoramique MIDI | `panoramique-midi` | 240 × 118 |
 | Paradoxe du triton | `paradoxe-triton` | 240 × 140 |
 | Parole vers MIDI | `parole-vers-sequence` | 240 × 184 |
 | Particules | `particules` | 240 × 140 |

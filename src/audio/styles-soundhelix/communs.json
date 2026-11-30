@@ -2,39 +2,40 @@
   "roles": {
     "melodie": {
       "sorte": "melodie", "contraintes": "part=20-50 entree=5- sortie=3- segments=1-3 longueur=2-",
-      "reglages": { "Transposition": 12, "Hauteur min": 0, "Hauteur max": 12, "Vélocité": 100, "Instrument": 1, "sampler.Volume": 50 }
+      "reglages": { "Transposition": 12, "Hauteur min": 0, "Hauteur max": 12, "Vélocité": 100, "Instrument": 1, "sampler.Volume": 50,
+        "place.Position": 0 }
     },
     "contre": {
       "sorte": "accord-hasard", "contraintes": "part=10-40 entree=5- longueur=2- muette",
       "reglages": { "Transposition": -12, "Vélocité": 75, "Instrument": 39, "sampler.Volume": 50,
-        "hasard.Décalages": "0,1,2,3", "hasard.Probabilité de liaison": 15 }
+        "hasard.Décalages": "0,1,2,3", "hasard.Probabilité de liaison": 15, "place.Position": 35 }
     },
     "accomp": {
       "sorte": "accord", "contraintes": "part=30-70 longueur=2-",
-      "reglages": { "Voix parallèles": "0,1,2", "Vélocité": 75, "Instrument": 0, "sampler.Volume": 50 }
+      "reglages": { "Voix parallèles": "0,1,2", "Vélocité": 75, "Instrument": 0, "sampler.Volume": 50, "place.Position": -30 }
     },
     "arpege": {
       "sorte": "arpege", "contraintes": "part=30-70 longueur=2-",
-      "reglages": { "Transposition": 12, "Vélocité": 70, "Instrument": 0, "sampler.Volume": 50 }
+      "reglages": { "Transposition": 12, "Vélocité": 70, "Instrument": 0, "sampler.Volume": 50, "place.Position": 25 }
     },
     "nappe": {
       "sorte": "nappe", "contraintes": "part=50-90 longueur=2-",
-      "reglages": { "Vélocité": 45, "Instrument": 91, "sampler.Volume": 50 }
+      "reglages": { "Vélocité": 45, "Instrument": 91, "sampler.Volume": 50, "place.Position": -15 }
     },
     "basse": {
       "sorte": "accord", "contraintes": "part=50-90 entree=1-3 longueur=2-",
-      "reglages": { "Transposition": -12, "Vélocité": 90, "Instrument": 39, "sampler.Volume": 50 }
+      "reglages": { "Transposition": -12, "Vélocité": 90, "Instrument": 39, "sampler.Volume": 50, "place.Position": 0 }
     },
     "batterie": {
       "sorte": "batterie", "contraintes": "part=40-80 entree=3- longueur=2-",
       "reglages": { "Vélocité": 85,
         "crescendo.Vélocité min": 150, "crescendo.Vélocité max": 950, "crescendo.Exposant": 2,
         "roulement.Percussions visées": "38", "roulement.Mode": "remplacer",
-        "cymbale.Percussions visées": "49", "cymbale.Mode": "ajouter" }
+        "cymbale.Percussions visées": "49", "cymbale.Mode": "ajouter", "place.Position": 0 }
     },
     "percussions": {
       "sorte": "percussions", "contraintes": "part=20-50 entree=5- longueur=2-",
-      "reglages": { "Vélocité": 70 }
+      "reglages": { "Vélocité": 70, "place.Position": 0 }
     }
   },
   "harmonies": {

@@ -54,7 +54,7 @@ describe("le gain par blocs", () => {
 });
 
 describe("la lecture d'un fichier MIDI", () => {
-  it("REND LE VOLUME, L'EXPRESSION ET LA REMISE À ZÉRO DE CHAQUE CANAL, À LEUR INSTANT", () => {
+  it("REND LE VOLUME, LE PANORAMIQUE, L'EXPRESSION ET LA REMISE À ZÉRO DE CHAQUE CANAL, À LEUR INSTANT", () => {
     const pistes = [[
       { deltaTime: 0, type: "controller", channel: 0, controllerType: 0, value: 1 },
       { deltaTime: 0, type: "controller", channel: 0, controllerType: 7, value: 90 },
@@ -68,11 +68,12 @@ describe("la lecture d'un fichier MIDI", () => {
     ]];
     const octets = writeMidi({ header: { format: 0, numTracks: 1, ticksPerBeat: 480 }, tracks: pistes } as never);
     const { controleurs, canauxInstrument } = analyserMidi(parseMidi(new Uint8Array(octets)));
-    // 120 BPM par défaut : une noire, une demi-seconde. Le panoramique (CC 10) n'y est pas.
+    // 120 BPM par défaut : une noire, une demi-seconde. La banque (CC 0) n'y est pas.
     expect(controleurs.get(0)).toEqual([
       { instant: 0, controleur: 7, valeur: 90 },
       { instant: 0.5, controleur: 11, valeur: 64 },
       { instant: 1, controleur: 121, valeur: 0 },
+      { instant: 1, controleur: 10, valeur: 20 },
     ]);
     expect(controleurs.get(2)).toEqual([{ instant: 0.5, controleur: 7, valeur: 30 }]);
     expect(canauxInstrument.get(0)?.banque).toBe(128);

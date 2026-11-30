@@ -23,32 +23,40 @@ const RANGEE_SOURCE = 320;
 const PAS_SONS = 420;
 const SOUS_LA_CHAINE = 320;
 
+/**
+ * LA PLACE DE CHAQUE VOIX (2026-11-30) : son « Panoramique MIDI » se pose sur la rangée de la voix,
+ * dans une colonne à droite de la cymbale, et tout ce qui suit le mélangeur se décale d'un pas.
+ */
+const COLONNE_PLACE = 1320 + PAS_SONS;
+
 /** Pose chaque nœud, et rend la liste dans le même ordre, positions remplies. */
 export function disposer<N extends Posable>(noeuds: N[], roles: readonly string[]): N[] {
   const rangDe = (role: string | undefined) => Math.max(0, role === undefined ? 0 : roles.indexOf(role));
   const milieu = HAUT + RANGEE_VOIX * Math.floor(Math.max(0, roles.length - 1) / 2);
   const avecSons = noeuds.some((n) => n.cle === "repartition");
   const surSons = [...new Set(noeuds.filter((n) => n.sous === "banque").map((n) => n.role))];
+  const d = noeuds.some((n) => n.sous === "place") ? COLONNE_PLACE + PAS_SONS - COLONNES.melange : 0;
   let source = 0;
   return noeuds.map((n) => {
     const pos = (x: number, y: number) => ({ ...n, position: { x, y } });
     if (n.cle === "note") return pos(40, 40);
     if (n.cle === "harmonie") return pos(COLONNES.sources, HAUT);
     if (n.cle === "matrice") return pos(COLONNES.sources, HAUT + RANGEE_SOURCE);
-    if (n.cle === "melange") return pos(COLONNES.melange, milieu);
-    if (n.cle === "groove") return pos(COLONNES.groove, milieu);
-    if (n.cle === "ecoute") return pos(COLONNES.ecoute + (avecSons ? PAS_SONS : 0), milieu);
-    if (n.cle === "repartition") return pos(COLONNES.ecoute, milieu);
-    if (n.cle === "mix") return pos(COLONNES.ecoute + 2 * PAS_SONS, milieu);
-    if (n.cle === "sortie") return pos(COLONNES.ecoute + 3 * PAS_SONS, milieu);
+    if (n.cle === "melange") return pos(COLONNES.melange + d, milieu);
+    if (n.cle === "groove") return pos(COLONNES.groove + d, milieu);
+    if (n.cle === "ecoute") return pos(COLONNES.ecoute + d + (avecSons ? PAS_SONS : 0), milieu);
+    if (n.cle === "repartition") return pos(COLONNES.ecoute + d, milieu);
+    if (n.cle === "mix") return pos(COLONNES.ecoute + d + 2 * PAS_SONS, milieu);
+    if (n.cle === "sortie") return pos(COLONNES.ecoute + d + 3 * PAS_SONS, milieu);
     if (n.sous === "banque" || n.sous === "sampler") {
       const y = milieu + SOUS_LA_CHAINE + RANGEE_VOIX * Math.max(0, surSons.indexOf(n.role));
-      return pos(COLONNES.ecoute + (n.sous === "sampler" ? PAS_SONS : 0), y);
+      return pos(COLONNES.ecoute + d + (n.sous === "sampler" ? PAS_SONS : 0), y);
     }
     const y = HAUT + RANGEE_VOIX * rangDe(n.role);
     if (!n.sous) return pos(COLONNES.voix, y);
     if (n.sous === "roulement") return pos(COLONNES.roulement, y);
     if (n.sous === "cymbale") return pos(COLONNES.cymbale, y);
+    if (n.sous === "place") return pos(COLONNE_PLACE, y);
     // LES MOTIFS ET LE RYTHME EUCLIDIEN n'ont pas d'entrée : ils se rangent sous la matrice.
     return pos(COLONNES.sources, HAUT + RANGEE_SOURCE * (2 + source++));
   });

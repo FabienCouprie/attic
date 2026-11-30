@@ -30,8 +30,8 @@ export interface ChangementControleur {
   valeur: number;
 }
 
-/** Les contrôleurs que le rendu SoundFont lit : volume, expression, remise à zéro. */
-const CONTROLEURS_DU_RENDU = new Set([7, 11, 121]);
+/** Les contrôleurs que le rendu SoundFont lit : volume, panoramique, expression, remise à zéro. */
+const CONTROLEURS_DU_RENDU = new Set([7, 10, 11, 121]);
 
 // L'ordre des événements dans un tick vit dans `midi-ordre.ts`, un module SANS aucun import :
 // le worker Magenta s'en sert, et il ne doit pas tirer `i18n.tsx` derrière lui. Réexporté ici pour

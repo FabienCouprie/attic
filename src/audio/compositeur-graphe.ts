@@ -15,7 +15,7 @@
 
 import type { ParametreDef } from "../core/types";
 import {
-  CONTRAINTES, FIXES, FIXES_SONS, NOEUDS_DU_SON, ORDRE_CONTRAINTES, PSEUDO_ROLE, SONS_MAX, SORTES, type Sorte, VOIX_MAX,
+  CONTRAINTES, FIXES, FIXES_SONS, NOEUD_DE_PLACE, NOEUDS_DU_SON, ORDRE_CONTRAINTES, PSEUDO_ROLE, SONS_MAX, SORTES, type Sorte, VOIX_MAX,
 } from "./compositeur-roles";
 import { canalDuSon, choisirLesSons, type VoixSurSon } from "./compositeur-sons";
 import { disposer } from "./compositeur-disposition";
@@ -207,6 +207,7 @@ export function batirGraphe(lecture: Lecture, cat: Catalogue, phrase = "", branc
       const sansAppui = n.avec !== undefined && !poses.has(`${role}.${n.avec}`);
       if (!retire && !sansAppui) poser(cle, n.ficheId, role, n.sous);
     }
+    if (!surSons.some((v) => v.role === role)) poser(`${role}.${NOEUD_DE_PLACE.sous}`, NOEUD_DE_PLACE.ficheId, role, NOEUD_DE_PLACE.sous);
   }
   poser("melange", FIXES.melange);
   poser("groove", FIXES.groove);
@@ -241,13 +242,14 @@ export function batirGraphe(lecture: Lecture, cat: Catalogue, phrase = "", branc
   const ecritsTels = new Map(noeuds.map((nd) => [nd.cle, { ...nd.parametres }]));
   // UNE SOUS-CIBLE QUE LA SORTE DE SA VOIX N'A PAS se dit ; un rôle absent du morceau se tait, puisque
   // la grille par défaut règle aussi les rôles que la phrase ne retient pas. La banque et le sampler
-  // d'une voix sans percussions se taisent de même quand elle ne joue sur aucun son.
+  // d'une voix sans percussions se taisent de même quand elle ne joue sur aucun son, et la place d'une
+  // voix quand elle joue sur un son, qui ne la lit pas.
   for (const [cle] of cibles) {
     const [role, ...reste] = cle.split(".");
     const v = voix.find((x) => x.role === role);
     const sous = reste.join(".");
     const duSon = !SORTES[v?.sorte ?? ""]?.percussions && NOEUDS_DU_SON.some((nd) => nd.sous === sous);
-    if (v && reste.length > 0 && !duSon && !SORTES[v.sorte].noeuds.some((nd) => nd.sous === sous)) {
+    if (v && reste.length > 0 && !duSon && sous !== NOEUD_DE_PLACE.sous && !SORTES[v.sorte].noeuds.some((nd) => nd.sous === sous)) {
       ecarts.push({ fr: `${cle} : la voix « ${role} » n'a pas de nœud « ${reste.join(".")} »`, en: `${cle}: the voice « ${role} » has no node « ${reste.join(".")} »` });
     }
   }
@@ -369,7 +371,7 @@ export function batirGraphe(lecture: Lecture, cat: Catalogue, phrase = "", branc
     for (const h of s.harmonie) relier("harmonie", 0, cle(h.vers), h.entree);
     for (const m of s.matrice) relier("matrice", 0, cle(m.vers), m.entree);
     for (const c of s.cables) relier(cle(c.de), c.sortie, cle(c.vers), c.entree);
-    const chaine = s.chaine.map(cle).filter((c) => poses.has(c));
+    const chaine = [...s.chaine, NOEUD_DE_PLACE.sous].map(cle).filter((c) => poses.has(c));
     for (let j = 1; j < chaine.length; j++) relier(chaine[j - 1], 0, chaine[j], 0);
     relier(chaine[chaine.length - 1], 0, "melange", i);
   });

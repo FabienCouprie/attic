@@ -32,6 +32,27 @@
 //
 // UN ÉCART, ÉCRIT : les blocs sont ceux du tampon de sortie, comptés à la fréquence de travail, et non
 // ceux d'un synthétiseur qui tournerait en continu.
+//
+// ═══ LE PANORAMIQUE (CC 10), TROISIÈME MODULATEUR PAR DÉFAUT ═══
+//
+// Avant le 2026-11-30, le rendu ignorait le panoramique du canal : un fichier qui place ses voix dans
+// l'espace sonnait au centre. Repris du même commit 5500b607, lu le 2026-11-30 :
+// - `fluid_synth.c`, `default_pan_mod` (section 8.4.6 de la norme) : CC 10, linéaire, bipolaire,
+//   positif, vers le générateur 17, pour 500 dixièmes de pour cent. Il s'ajoute au panoramique de la
+//   zone (`fluid_voice_gen_value` : valeur, plus modulation), et la somme est bornée à ±500 par
+//   `fluid_pan`.
+// - `fluid_mod.c`, `fluid_mod_transform_source_value` : la valeur se lit sur 128, `−1 + 2 × v / 128`,
+//   sauf 127, qui garde `127 / 128`. CC 10 = 0 rend −500, 64 rend 0, 127 rend 496,1.
+// - `fluid_chan.c` : un canal part à CC 10 = 64, le centre, et la remise à zéro (CC 121) GARDE le
+//   panoramique, comme elle garde le volume.
+// - Un changement agit sur les notes qui sonnent, comme le volume : les gains de gauche et de droite
+//   se recalculent à chaque bloc de 64 et glissent sur lui.
+//
+// UN SECOND ÉCART, ÉCRIT : la loi de partage reste celle du rendu, `√((1 ∓ p) / 2)`, que suivent déjà les
+// zones de batterie placées par le SoundFont. FluidSynth lit une table en sinus (`fluid_pan.cpp`). Les
+// deux gardent la puissance et valent −3,01 dB au centre ; le côté qui monte s'en écarte de 0,56 dB au
+// plus, celui qui baisse davantage : à mi-course, CC 10 = 96, −6,02 dB ici contre −8,35 dB chez
+// FluidSynth, à CC 10 = 120, −12,04 dB contre −20,18 dB.
 import type { ChangementControleur } from "./midi";
 import { attenuationDeVelocite } from "./sf2-velocite";
 
@@ -42,31 +63,26 @@ export const EXPRESSION_PAR_DEFAUT = 127;
 /** La longueur d'un bloc, `FLUID_BUFSIZE` : l'amplitude s'y recalcule, puis glisse jusqu'au suivant. */
 export const BLOC = 64;
 
-const VOLUME = 7, EXPRESSION = 11, REMISE_A_ZERO = 121;
+const VOLUME = 7, PANORAMIQUE = 10, EXPRESSION = 11, REMISE_A_ZERO = 121;
 
 /** Les centibels que le volume et l'expression d'un canal retranchent à ses voix. */
 export function attenuationDesControleurs(volume: number, expression: number): number {
   return attenuationDeVelocite(volume) + attenuationDeVelocite(expression);
 }
 
-/** Ce que les contrôleurs d'un canal retranchent à chaque instant : une valeur qui tient par paliers. */
-export class CourbeControleurs {
-  /** Ce qu'ils retranchent avant tout changement : 41,52 centibels. */
-  readonly initiale = attenuationDesControleurs(VOLUME_PAR_DEFAUT, EXPRESSION_PAR_DEFAUT);
-  private readonly instants: number[] = [];
-  private readonly valeurs: number[] = [];
+/** Les dixièmes de pour cent que le panoramique d'un canal ajoute à celui de ses zones : −500 à 496,1. */
+export function modulationDePanoramique(valeur: number): number {
+  const v = valeur / 128;
+  return 500 * (v === 127 / 128 ? v : -1 + 2 * v);
+}
 
-  /** Les changements doivent être rangés dans l'ordre du temps, comme `analyserMidi` les rend. */
-  constructor(changements: readonly ChangementControleur[] = []) {
-    let volume = VOLUME_PAR_DEFAUT, expression = EXPRESSION_PAR_DEFAUT;
-    for (const c of changements) {
-      if (c.controleur === VOLUME) volume = c.valeur;
-      else if (c.controleur === EXPRESSION) expression = c.valeur;
-      else if (c.controleur === REMISE_A_ZERO) expression = EXPRESSION_PAR_DEFAUT;
-      else continue;
-      this.instants.push(c.instant);
-      this.valeurs.push(attenuationDesControleurs(volume, expression));
-    }
+/** Une grandeur qui tient par paliers : la valeur du dernier changement à un instant, ou l'initiale. */
+class Paliers {
+  readonly instants: number[] = [];
+  readonly valeurs: number[] = [];
+  private readonly initiale: number;
+  constructor(initiale: number) {
+    this.initiale = initiale;
   }
 
   /** Le dernier changement à l'instant ou avant lui, ou −1 : une recherche par dichotomie. */
@@ -79,16 +95,61 @@ export class CourbeControleurs {
     return trouve;
   }
 
-  /** Les centibels retranchés à un instant, en secondes. */
-  attenuationA(instant: number): number {
+  a(instant: number): number {
     const k = this.rang(instant);
     return k < 0 ? this.initiale : this.valeurs[k];
   }
 
-  /** Vrai quand rien ne change après `debut` et jusqu'à `fin` : une voix y garde alors un gain fixe. */
   constanteEntre(debut: number, fin: number): boolean {
     const k = this.rang(debut);
     return k + 1 >= this.instants.length || this.instants[k + 1] > fin;
+  }
+}
+
+/** Ce que les contrôleurs d'un canal retranchent à chaque instant, et où ils le placent. */
+export class CourbeControleurs {
+  /** Ce qu'ils retranchent avant tout changement : 41,52 centibels. */
+  readonly initiale = attenuationDesControleurs(VOLUME_PAR_DEFAUT, EXPRESSION_PAR_DEFAUT);
+  private readonly attenuation = new Paliers(this.initiale);
+  /** Un canal neuf est au centre, CC 10 = 64 ; la remise à zéro n'y touche pas. */
+  private readonly panoramique = new Paliers(0);
+
+  /** Les changements doivent être rangés dans l'ordre du temps, comme `analyserMidi` les rend. */
+  constructor(changements: readonly ChangementControleur[] = []) {
+    let volume = VOLUME_PAR_DEFAUT, expression = EXPRESSION_PAR_DEFAUT;
+    for (const c of changements) {
+      if (c.controleur === PANORAMIQUE) {
+        this.panoramique.instants.push(c.instant);
+        this.panoramique.valeurs.push(modulationDePanoramique(c.valeur));
+        continue;
+      }
+      if (c.controleur === VOLUME) volume = c.valeur;
+      else if (c.controleur === EXPRESSION) expression = c.valeur;
+      else if (c.controleur === REMISE_A_ZERO) expression = EXPRESSION_PAR_DEFAUT;
+      else continue;
+      this.attenuation.instants.push(c.instant);
+      this.attenuation.valeurs.push(attenuationDesControleurs(volume, expression));
+    }
+  }
+
+  /** Les centibels retranchés à un instant, en secondes. */
+  attenuationA(instant: number): number {
+    return this.attenuation.a(instant);
+  }
+
+  /** Vrai quand rien ne change après `debut` et jusqu'à `fin` : une voix y garde alors un gain fixe. */
+  constanteEntre(debut: number, fin: number): boolean {
+    return this.attenuation.constanteEntre(debut, fin);
+  }
+
+  /** Les dixièmes de pour cent que le panoramique du canal ajoute à un instant, en secondes. */
+  panoramiqueA(instant: number): number {
+    return this.panoramique.a(instant);
+  }
+
+  /** Vrai quand le panoramique ne change pas après `debut` et jusqu'à `fin`. */
+  panoramiqueConstantEntre(debut: number, fin: number): boolean {
+    return this.panoramique.constanteEntre(debut, fin);
   }
 }
 

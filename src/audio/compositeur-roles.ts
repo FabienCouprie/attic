@@ -131,6 +131,13 @@ export const NOEUDS_DU_SON: readonly NoeudDeSorte[] = [
 /** Le compositeur a trois entrées de son, et le répartiteur trois parties. */
 export const SONS_MAX = 3;
 
+/**
+ * LA PLACE D'UNE VOIX DANS L'ESPACE STÉRÉO (décisions de Fabien du 2026-11-30) : un « Panoramique
+ * MIDI » au bout de la chaîne de chaque voix, juste avant le mélangeur, qu'on garde ou qu'on retire.
+ * Une voix jouée par un son n'en a pas : son sampler ne lit pas le panoramique.
+ */
+export const NOEUD_DE_PLACE: NoeudDeSorte = { sous: "place", ficheId: "panoramique-midi" };
+
 /** La fiche d'une cible, connaissant la sorte de chaque rôle : `batterie.roulement` → motif-conditionnel. */
 export function ficheDeCible(cible: string, sorteDuRole: (role: string) => string | undefined): string | undefined {
   if (FIXES[cible]) return FIXES[cible];
@@ -138,6 +145,7 @@ export function ficheDeCible(cible: string, sorteDuRole: (role: string) => strin
   const [role, ...reste] = cible.split(".");
   const sorte = SORTES[sorteDuRole(role) ?? ""];
   const sous = reste.join(".");
+  if (sorte && sous === NOEUD_DE_PLACE.sous) return NOEUD_DE_PLACE.ficheId;
   return sorte?.noeuds.find((n) => n.sous === sous)?.ficheId
     ?? (sorte && !sorte.percussions ? NOEUDS_DU_SON.find((n) => n.sous === sous)?.ficheId : undefined);
 }
