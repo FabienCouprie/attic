@@ -8088,7 +8088,7 @@ Reverb whose mix gradually evolves from dry to wet over an adjustable fade durat
 
 *Convolution reverb.*
 
-Simulates room acoustics via convolution. Size and decay set the extent and length of the reverb tail.
+Simulates room acoustics via convolution: the sound is convolved with a synthetic impulse response, a noise under a decaying envelope. The shape of that envelope is set in two ways. • « Reverb time » above zero: the tail decays exponentially and loses 60 dB in that time, in seconds, then stops. It is the RT60 of the ISO 3382-1 standard; the slope is the same over the whole decay. « Size » and « Decay » then have no effect. • « Reverb time » at zero: « Size » sets the length of the response, from 0.2 s at 0 % to 6.2 s at 100 %, and « Decay » its curvature, exponent of the envelope (1 − t)^Decay, from 0.5 to 8, without unit. The larger « Decay » is, the earlier the tail falls. The decay is not exponential there: in decibels it starts slowly then plunges at the end of the response, so that its slope over the first ten decibels is gentler than over the next thirty. « Mix » sets the balance of direct sound and reverberation: 0 % gives the direct sound alone, 100 % the reverberation alone. A curve connected to the « Modulation » input takes the place of « Mix »: « Modulation min » and « Modulation max » then say what the zero and the one of that curve are worth. « Seed » fixes the noise of the response: another seed gives another room, with the same decay. The « Audio » output lasts the length of the input, plus that of the response and one second.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -8098,8 +8098,9 @@ Simulates room acoustics via convolution. Size and decay set the extent and leng
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Size | number | 50 % |  | Simulated room size. |
-| Decay | number | 2 s |  | Reverb decay time. |
+| Size | number | 50 % |  | Length of the impulse response: 0.2 s at 0 %, 6.2 s at 100 %. The tail stops at that length. No effect when « Reverb time » is above zero. |
+| Decay | number | 2 | 0.5 – 8, step 0.1 | Curvature of the decay, without unit: exponent of the response envelope, from 0.5 to 8. The larger it is, the earlier the tail falls and the shorter it sounds. No effect when « Reverb time » is above zero. |
+| Reverb time | number | 0 s | 0 – 10 s, step 0.1 | Time in which the tail loses 60 dB, on an exponential decay: the RT60 of the ISO 3382-1 standard. At zero, the tail follows « Size » and « Decay ». |
 | Mix | number | 50 % |  | Dry/wet balance. |
 | Seed | number | 42 | 0 – 999999, step 1 | Seed for the impulse-response noise. The default is fixed: a reverb that moves to a different room on every run would be a defect. Changing it gives another room of the same dimensions. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
 | Modulation min | slider | 0 % | 0 – 100 %, step 1 | Value of « Mix » that a connected curve's zero means. With no curve, this setting does nothing. |

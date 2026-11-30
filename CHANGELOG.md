@@ -686,6 +686,31 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Fixed
 
+- **LE « DECAY » DE LA « RÉVERBÉRATION » SE DISAIT UN TEMPS, EN SECONDES ; C'EST UN EXPOSANT, ET PLUS IL EST GRAND, PLUS LA QUEUE EST COURTE. UN VRAI « TEMPS DE RÉVERBÉRATION » EST AJOUTÉ À CÔTÉ.** Trouvé pendant les mesures de la décision S5 de « Composer à la SoundHelix », dont la chaîne de fin pose cette réverbération. Décision de Fabien du 2026-11-30 : « B, ajoute le temps de réverbération ». Les sons déjà enregistrés ne changent pas.
+  - **Le défaut.** La documentation disait « Temps de déclin de la réverbération », en secondes, défaut 2. Le calcul se sert de « Decay » comme exposant de l'enveloppe de la réponse impulsionnelle, (1 − t)^Decay, borné de 0,5 à 8. La durée de la réponse vient de « Taille » : 0,2 s à 0 %, 6,2 s à 100 %. Sans plage déclarée, l'inspecteur montrait une course de 0 à 100 au pas de 1, et les positions 8 à 100 rendaient toutes le même son.
+  - **Mesuré sur ce que la fiche rend** à une impulsion, tout humide, par la courbe de Schroeder (ISO 3382-1), temps lus par régression : à Taille 30, le T30 passe de 3,02 s à Decay 0,5 à 2,53 s à Decay 2, puis 1,25 s à Decay 8. La chute n'est pas exponentielle : en décibels, elle part lentement et plonge à la fin de la réponse. À Taille 30 et Decay 2, la décroissance initiale (EDT) vaut 4,45 s, le T30 2,53 s, et la queue passe sous −60 dB dès 1,87 s.
+  - **Où le réglage était posé.** Aucun graphe livré ne pose ce composant. Trois nœuds des graphes de travail de Fabien, à Taille 50 et Decay 2. La chaîne de fin du compositeur (PR #522) : Taille 30, Decay 2, dans la section `fin` de `communs.json`. Elle garde son son, « Temps de réverbération » n'y étant pas posé.
+  - **« Decay » garde son nom et son calcul, au bit près.** Sa documentation dit désormais ce qu'il fait, dans les deux langues. Son unité est retirée, et sa course réelle est déclarée, de 0,5 à 8 au pas de 0,1. Ce sont deux ruptures au manifeste de compatibilité, déclarées dans `ruptures-declarees.json`, sans effet sur le son : le calcul bornait déjà la valeur. La documentation de « Taille » dit la durée de la réponse.
+  - **« Temps de réverbération »**, réglage neuf, de 0 à 10 s au pas de 0,1 :
+    - à zéro, son défaut, la queue suit « Taille » et « Decay » comme avant ;
+    - au-dessus de zéro, la réponse décroît en exponentielle et perd 60 dB en ce temps, le RT60 d'ISO 3382-1, puis s'arrête. « Taille » et « Decay » sont alors sans effet, et leur documentation le dit.
+    - Mesuré à 0,1, 0,3, 1, 2,5, 6 et 10 s : l'EDT, le T20 et le T30 rendus tombent à 1 % près du temps demandé. Une valeur de 15 s est ramenée à 10 s.
+  - **La notice est réécrite** : les deux façons de régler la chute, puis « Mix », l'entrée « Modulation », « Graine », et la durée de la sortie.
+  - **Tenu par un garde neuf**, `audio/reverbe-temps.test.ts`, 14 cas, qui mesure la queue rendue et jamais le réglage demandé :
+    - à 0,3, 1, 2,5 et 6 s, l'EDT, le T20 et le T30 rendus sont à 5 % du temps demandé, et la sortie dure l'entrée, la réponse et une seconde ;
+    - « Taille » et « Decay » n'agissent plus au-dessus de zéro ;
+    - le défaut du réglage est zéro ;
+    - à zéro, six T30 gardent à 2 % les valeurs du calcul d'avant, relevées sur master avant toute retouche ;
+    - le T30 décroît de « Decay » 0,5 à 8, et 0 et 20 rendent ce que rendent 0,5 et 8 ;
+    - à zéro, la pente des dix premiers décibels reste plus douce que celle du T30.
+    - **Vu rouge sur huit fautes plantées**, chacune servie sous le chemin du vrai fichier sans toucher à l'arbre : l'exposant faux, le réglage que la fiche oublie de passer, chacune des deux bornes de « Decay », la formule de la taille, la seconde ajoutée à la sortie, la taille qui fuit dans le temps de réverbération, et le zéro pris pour un temps.
+  - **Le même son, au bit près.** La fiche de master (b25b65e9) et la fiche retouchée, lancées sur le son d'essai sous quatre réglages, dont le défaut : zéro échantillon différent.
+  - **L'inventaire des modulables** écarte « Temps de réverbération », pour la raison qui écarte déjà « Decay » : la réponse impulsionnelle est bâtie une fois, avant le rendu.
+  - **Vérifié dans l'application**, serveur de développement de l'arbre :
+    - au banc, l'empreinte du composant par défaut reste 0.131046675/0.402920425, celle de `tests-e2e/empreintes.json`. Avec « Temps de réverbération » à 2 s, elle devient 0.125479699/0.295666158, ce qui prouve que la version servie est la neuve ;
+    - `npm run varier` sur le son de référence, tout humide, Taille 30 : à 2,5 s, la queue est à −44,5 dB pour Decay 0,5, à −56,5 dB pour 2 et à −82,3 dB pour 8.
+  - **Vérifié** : `npx tsc -b` propre, `npx oxlint` muet sur les fichiers touchés, et la passe complète, 945 fichiers passés et 7 sautés, 14 155 tests passés et 23 sautés, en 29,5 min.
+
 - **« COMPOSER À LA SOUNDHELIX » JOUAIT TOUTES SES VOIX AU PIANO, QUEL QUE SOIT L'INSTRUMENT CHOISI.** Rapport de Fabien du 2026-11-30 : « le changement d'instrument ne fonctionne pas, on est toujours sur du piano ».
   - **Mesuré** sur le tango et la techno, graphe joué nœud par nœud jusqu'au mélangeur. Le compositeur réglait bien « Instrument » : 23 pour la mélodie du tango, 40 pour le contrechant, 43 pour la basse. Aucun fichier MIDI de voix ne portait pourtant de changement de programme, ni le mélange. Seule la batterie gardait le sien, le kit 25 sur le canal 10.
   - **La cause.** `convertir`, dans `audio/compositeur-graphe.ts`, met chaque valeur dans la forme de son réglage. Il ne tenait pour nombres que les réglages à plage, « nombre » et « curseur ». Le préréglage du SoundFont, de type `sf2instrument`, restait en texte, « 23 ». Or `paramNombre` ne lit qu'un nombre, et il retombait sur le défaut, 0, le piano. « Kit », réglage à plage, passait.
