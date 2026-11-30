@@ -1,0 +1,103 @@
+{
+  "id": "jazz",
+  "nom": "Jazz swing",
+  "nomEn": "Swing jazz",
+  "mesure": "4/4",
+  "tempo": { "min": 120, "defaut": 160, "max": 200 },
+  "groove": "swing",
+  "mode": "majeur",
+  "harmonie": {
+    "majeur": {
+      "simple": {
+        "motifs": ["Dm7/4,G7/4,C/8", "C/4,Am7/4,Dm7/4,G7/4", "C/8,Dm7/4,G7/4"],
+        "tables": ["Am7,Em7"]
+      },
+      "riche": {
+        "motifs": ["C/4,A7/4,Dm7/4,G7/4", "C/4,0/4,Dm7/4,G7/4,+Em7/4,A7/4,Dm7/4,G7/4", "Em7/4,A7/4,Dm7/4,G7/4",
+          "C/4,C7/4,F/4,1/4,+Em7/4,A7/4,Dm7/4,G7/4", "Dm7/4,G7/4,C/4,0/4"],
+        "tables": ["A7,Em7,Ebdim", "Fm,Bb7,F7"]
+      },
+      "tendue": {
+        "motifs": ["C/4,Eb7/4,Dm7/4,Db7/4", "Em7/4,A7/4,Dm7/4,G7/4,+C/4,1/4,Dm7/4,Db7/4", "C/4,0/4,F7/4,Bb7/4"],
+        "tables": ["A7,E7,Ebdim", "Eb7,Ab7"]
+      }
+    },
+    "mineur": {
+      "simple": { "motifs": ["Am/4,Dm7/4,E7/8", "Am/8,0/4,E7/4"], "tables": ["Dm7,F"] },
+      "riche": { "motifs": ["Am/4,Bdim/4,E7/4,Am/4,+Dm7/4,G7/4,C/4,E7/4", "Am/4,0/4,Dm7/4,E7/4"], "tables": ["F,Dm7"] }
+    }
+  },
+  "voix": {
+    "melodie": {
+      "presence": "presente", "instrument": 66,
+      "rythmes": {
+        "sobre": "#/8,+/8,#/16",
+        "regulier": "#/2,+/2,+/2,+/2,#/4,-/4,+/2,+/2,#/2,+/2,#/8",
+        "syncope": "-/2,#/2,+/4,#/2,+/2,-/4,#/6,+/2,+/8",
+        "dense": "#/2,+/2,+/2,+/2,#/2,+/2,+/2,+/2,#/2,+/2,+/2,+/2,#/4,+/4"
+      }
+    },
+    "contre": {
+      "presence": "discrete", "instrument": 59,
+      "rythmes": {
+        "sobre": { "hasard.Probabilité de note": 35, "hasard.Longueurs de note": "4,8", "hasard.Longueurs de silence": "4" },
+        "regulier": { "hasard.Probabilité de note": 50, "hasard.Longueurs de note": "2,4", "hasard.Longueurs de silence": "2" },
+        "syncope": { "hasard.Probabilité de note": 60, "hasard.Longueurs de note": "1,3", "hasard.Longueurs de silence": "1" },
+        "dense": { "hasard.Probabilité de note": 70, "hasard.Longueurs de note": "1,2", "hasard.Longueurs de silence": "1" }
+      }
+    },
+    "accomp": {
+      "presence": "presente", "instrument": 0,
+      "rythmes": {
+        "sobre": "0/16:650",
+        "regulier": "0/6:750,0/10:650",
+        "syncope": "-/2,0/4:700,0/6:650,0/4:700",
+        "dense": "-/4,0/4:700,-/4,0/4:700"
+      }
+    },
+    "arpege": {
+      "presence": "absente", "instrument": 26,
+      "rythmes": {
+        "sobre": "0/4,1/4,2/4,1/4",
+        "regulier": "0/2,1/2,2/2,3/2,2/2,1/2,0/2,1/2",
+        "syncope": "0/3,2/3,1/2,3/3,2/3,1/2",
+        "dense": "0/1,1/1,2/1,3/1,2/1,1/1,0/1,1/1,2/1,3/1,4/1,3/1,2/1,1/1,0/1,1/1"
+      }
+    },
+    "nappe": {
+      "presence": "absente", "instrument": 48,
+      "rythmes": {
+        "sobre": { "Rejouer chaque accord": 0, "Notes": "0,2" },
+        "regulier": { "Rejouer chaque accord": 0 },
+        "dense": { "Rejouer chaque accord": 1 }
+      }
+    },
+    "basse": {
+      "presence": "presente", "instrument": 32,
+      "rythmes": {
+        "sobre": "0/8:850,2/8:750",
+        "regulier": "0/4:850,1/4:750,2/4:800,+/4:700",
+        "syncope": "0/4:850,1/4:750,2/2:800,+/2:650,3/4:750",
+        "dense": "0/2:850,1/2:650,2/2:750,3/2:650,2/2:750,1/2:650,0/2:750,+/2:650"
+      }
+    },
+    "batterie": {
+      "presence": "presente", "instrument": 32, "fragments": null,
+      "rythmes": {
+        "sobre": "36  {voix}  0/4:450,-/12\n42  {voix}  -/4,0/4:600,-/4,0/4:600\n51  {voix}  (0/4:650)*4",
+        "regulier": "36  {voix}  0/4:500,-/12\n38  {voix}  -/14,0/2:350\n42  {voix}  -/4,0/4:650,-/4,0/4:650\n51  {voix}  0/4:700,0/2:550,0/2:600,0/4:700,0/2:550,0/2:600",
+        "syncope": "36  {voix}  0/4:500,-/12\n38  {voix}  -/6,0/2:450,-/6,0/2:450\n42  {voix}  -/4,0/4:650,-/4,0/4:650\n51  {voix}  0/4:700,0/2:550,0/2:600,0/4:700,0/2:550,0/2:600",
+        "dense": "36  {voix}  0/4:500,-/8,0/4:450\n38  {voix}  -/2,0/2:450,-/4,0/2:400,-/4,0/2:450\n42  {voix}  -/4,0/4:650,-/4,0/4:650\n51  {voix}  (0/2:650)*8"
+      }
+    },
+    "percussions": {
+      "presence": "absente", "instrument": 69,
+      "rythmes": {
+        "sobre": "69  {voix}  -/4,0/4:400,-/4,0/4:400",
+        "regulier": "69  {voix}  (0/2:350)*8",
+        "syncope": "69  {voix}  (0/3:350,0/3:300,0/2:320)*2",
+        "dense": "69  {voix}  (0/1:350)*16"
+      }
+    }
+  }
+}

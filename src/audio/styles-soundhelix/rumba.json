@@ -1,0 +1,103 @@
+{
+  "id": "rumba",
+  "nom": "Rumba flamenca",
+  "nomEn": "Flamenco rumba",
+  "mesure": "4/4",
+  "tempo": { "min": 88, "defaut": 100, "max": 116 },
+  "groove": "droit",
+  "mode": "phrygien",
+  "harmonie": {
+    "phrygien": {
+      "simple": {
+        "motifs": ["Am/4,G/4,F/4,E/4", "E/8,F/8", "Am/4,G/4,F/8,+E/16"],
+        "tables": []
+      },
+      "riche": {
+        "motifs": ["Am/4,G/4,F/4,E/4,+Dm/4,Am/4,F/4,E/4", "E/4,F/4,G/4,F/4", "Am/4,0/4,F/4,E/4",
+          "Am/4,1/4,F/4,E/4,+Dm/4,0/4,F/4,E/4", "E/4,F/4,0/4,E/4"],
+        "tables": ["G,C,Dm", "G,Dm,C"]
+      },
+      "tendue": {
+        "motifs": ["Am/4,G/4,F/4,E7/4,+Bb/4,Am/4,F/4,E/4", "E/4,F/4,Dm/4,E7/4", "Am/4,G/4,Bb/4,E/4"],
+        "tables": []
+      }
+    },
+    "mineur": {
+      "simple": { "motifs": ["Am/4,G/4,F/4,E/4", "Am/8,E/8"], "tables": [] },
+      "riche": { "motifs": ["Am/4,G/4,F/4,E/4,+Dm/4,Am/4,F/4,E7/4"], "tables": [] }
+    }
+  },
+  "voix": {
+    "melodie": {
+      "presence": "presente", "instrument": 24,
+      "rythmes": {
+        "sobre": "#/8,+/8,#/16",
+        "regulier": "#/2,+/1,+/1,#/4,+/2,+/2,#/4,#/2,+/2,+/4,#/8",
+        "syncope": "-/2,#/2,+/1,+/1,#/2,-/2,#/3,+/3,+/2,-/2,#/4,+/8",
+        "dense": "#/1,+/1,+/1,+/1,#/1,+/1,+/1,+/1,#/2,+/2,#/2,+/2,#/1,+/1,+/1,+/1,#/8,-/4"
+      }
+    },
+    "contre": {
+      "presence": "absente", "instrument": 73,
+      "rythmes": {
+        "sobre": { "hasard.Probabilité de note": 35, "hasard.Longueurs de note": "4,8", "hasard.Longueurs de silence": "4" },
+        "regulier": { "hasard.Probabilité de note": 50, "hasard.Longueurs de note": "2,4", "hasard.Longueurs de silence": "2" },
+        "syncope": { "hasard.Probabilité de note": 60, "hasard.Longueurs de note": "1,3", "hasard.Longueurs de silence": "1" },
+        "dense": { "hasard.Probabilité de note": 70, "hasard.Longueurs de note": "1,2", "hasard.Longueurs de silence": "1" }
+      }
+    },
+    "accomp": {
+      "presence": "presente", "instrument": 24,
+      "rythmes": {
+        "sobre": "0/4:750,-/2,0/2:650,0/4:750,-/2,0/2:650",
+        "regulier": "0/2:850,-/1,0/1:500,-/2,0/2:800,0/2:850,-/1,0/1:500,-/2,0/2:800",
+        "syncope": "0/3:800,0/3:600,0/2:750,0/3:800,0/3:600,0/2:750",
+        "dense": "(0/1:700,0/1:450)*8"
+      }
+    },
+    "arpege": {
+      "presence": "absente", "instrument": 24,
+      "rythmes": {
+        "sobre": "0/4,1/4,2/4,1/4",
+        "regulier": "0/2,2/2,1/2,2/2,0/2,2/2,1/2,3/2",
+        "syncope": "0/3,2/3,1/2,2/3,1/3,0/2",
+        "dense": "0/1,1/1,2/1,3/1,2/1,1/1,0/1,1/1,2/1,3/1,4/1,3/1,2/1,1/1,0/1,1/1"
+      }
+    },
+    "nappe": {
+      "presence": "absente", "instrument": 48,
+      "rythmes": {
+        "sobre": { "Rejouer chaque accord": 0, "Notes": "0,2" },
+        "regulier": { "Rejouer chaque accord": 0 },
+        "dense": { "Rejouer chaque accord": 1 }
+      }
+    },
+    "basse": {
+      "presence": "presente", "instrument": 32,
+      "rythmes": {
+        "sobre": "0/8:850,2/8:750",
+        "regulier": "0/6:900,2/2:700,0/4:850,2/4:700",
+        "syncope": "0/3:900,0/3:700,2/2:800,0/4:850,2/4:700",
+        "dense": "0/2:900,0/1:600,0/1:650,2/2:800,0/2:850,0/2:600,2/2:800,0/2:650,2/2:700"
+      }
+    },
+    "batterie": {
+      "presence": "discrete", "instrument": 8, "fragments": null,
+      "rythmes": {
+        "sobre": "36  {voix}  0/8:700,0/8:650\n38  {voix}  -/4,0/4:750,-/4,0/4:750",
+        "regulier": "36  {voix}  0/6:800,0/2:600,0/8:750\n38  {voix}  -/4,0/4:850,-/4,0/4:850",
+        "syncope": "36  {voix}  0/3:800,0/3:600,0/2:700,0/8:750\n38  {voix}  -/4,0/4:850,-/4,0/4:850",
+        "dense": "36  {voix}  0/3:800,0/3:600,0/2:700,0/3:800,0/3:600,0/2:700\n38  {voix}  (-/2,0/2:600)*4"
+      }
+    },
+    "percussions": {
+      "presence": "presente", "instrument": 39,
+      "rythmes": {
+        "sobre": "39  {voix}  -/4,0/4:550,-/4,0/4:550",
+        "regulier": "39  {voix}  -/2,0/2:600,-/2,0/2:600,-/2,0/2:600,-/2,0/2:600",
+        "syncope": "39  {voix}  0/3:600,0/3:450,0/2:550,0/3:600,0/3:450,0/2:550",
+        "dense": "39  {voix}  (0/1:550,0/1:400)*8"
+      }
+    }
+  }
+}

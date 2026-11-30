@@ -1,0 +1,99 @@
+{
+  "id": "musette",
+  "nom": "Valse musette",
+  "nomEn": "Musette waltz",
+  "mesure": "3/4",
+  "tempo": { "min": 160, "defaut": 180, "max": 200 },
+  "groove": "droit",
+  "mode": "mineur",
+  "harmonie": {
+    "mineur": {
+      "simple": {
+        "motifs": ["Am/3,E7/3,Am/6,+Dm/3,E7/3,Am/6", "Am/6,Dm/3,E7/3", "Am/3,0/3,E7/6"],
+        "tables": ["Dm,F"]
+      },
+      "riche": {
+        "motifs": ["Am/3,Dm/3,G7/3,C/3,+F/3,Dm/3,E7/6", "Am/6,0/3,E7/3,+Am/3,A7/3,Dm/6", "Dm/3,E7/3,Am/3,1/3,+F/3,E7/3,Am/6",
+          "Am/3,0/3,E7/3,Am/3,+1/3,E7/3,Am/6", "Am/6,E7/3,0/3"],
+        "tables": ["Dm,F,C", "A7,G7,Dm"]
+      },
+      "tendue": {
+        "motifs": ["Am/3,B7/3,E7/3,Am/3,+Dm/3,G#dim/3,Am/3,E7/3", "Am/3,F/3,Bdim/3,E7/3"],
+        "tables": []
+      }
+    }
+  },
+  "voix": {
+    "melodie": {
+      "presence": "presente", "instrument": 21,
+      "rythmes": {
+        "sobre": "#/6,+/6,#/12",
+        "regulier": "#/2,+/2,+/2,#/2,+/2,+/2,#/4,+/4,+/4",
+        "syncope": "#/3,+/1,+/2,#/2,+/4,#/6,+/2,+/4",
+        "dense": "#/1,+/1,+/1,+/1,#/1,+/1,+/1,+/1,#/2,+/2,+/2,#/2,+/2,+/2,#/4"
+      }
+    },
+    "contre": {
+      "presence": "absente", "instrument": 23,
+      "rythmes": {
+        "sobre": { "hasard.Probabilité de note": 40, "hasard.Longueurs de note": "6,12", "hasard.Longueurs de silence": "6" },
+        "regulier": { "hasard.Probabilité de note": 55, "hasard.Longueurs de note": "4,8", "hasard.Longueurs de silence": "4" },
+        "syncope": { "hasard.Probabilité de note": 60, "hasard.Longueurs de note": "2,6", "hasard.Longueurs de silence": "2" },
+        "dense": { "hasard.Probabilité de note": 75, "hasard.Longueurs de note": "2,4", "hasard.Longueurs de silence": "2" }
+      }
+    },
+    "accomp": {
+      "presence": "presente", "instrument": 24,
+      "rythmes": {
+        "sobre": "-/4,0/2:650,-/6",
+        "regulier": "-/4,0/2:700,-/2,0/2:650,-/2",
+        "syncope": "-/2,0/2:600,0/2:700,-/2,0/2:650,-/2",
+        "dense": "-/4,0/1:700,-/1,0/1:600,-/1,0/1:700,-/1,0/1:600,-/1"
+      }
+    },
+    "arpege": {
+      "presence": "absente", "instrument": 46,
+      "rythmes": {
+        "sobre": "0/4,1/4,2/4",
+        "regulier": "0/2,1/2,2/2,3/2,2/2,1/2",
+        "syncope": "0/3,2/1,1/2,3/2,2/4",
+        "dense": "0/1,1/1,2/1,3/1,4/1,3/1,2/1,1/1,0/1,1/1,2/1,1/1"
+      }
+    },
+    "nappe": {
+      "presence": "absente", "instrument": 48,
+      "rythmes": {
+        "sobre": { "Rejouer chaque accord": 0, "Notes": "0,2" },
+        "regulier": { "Rejouer chaque accord": 0 },
+        "dense": { "Rejouer chaque accord": 1 }
+      }
+    },
+    "basse": {
+      "presence": "presente", "instrument": 43,
+      "rythmes": {
+        "sobre": "0/12:850,2/12:750",
+        "regulier": "0/4:900,-/8,2/4:850,-/8",
+        "syncope": "0/4:900,-/4,2/4:700,2/4:850,-/8",
+        "dense": "0/4:900,2/4:650,1/4:600,2/4:850,0/4:650,1/4:600"
+      }
+    },
+    "batterie": {
+      "presence": "discrete", "instrument": 40, "fragments": null,
+      "rythmes": {
+        "sobre": "36  {voix}  0/4:550,-/8\n38  {voix}  -/4,0/8:350",
+        "regulier": "36  {voix}  0/4:600,-/8\n38  {voix}  -/4,0/4:400,0/4:400\n42  {voix}  -/4,0/2:300,0/2:250,0/4:300",
+        "syncope": "36  {voix}  0/4:600,-/6,0/2:450\n38  {voix}  -/4,0/4:400,0/4:400\n42  {voix}  -/4,0/2:300,0/2:250,0/4:300",
+        "dense": "36  {voix}  0/4:600,-/8\n38  {voix}  -/4,0/2:400,0/2:300,0/2:400,0/2:300\n42  {voix}  (0/2:280)*6"
+      }
+    },
+    "percussions": {
+      "presence": "absente", "instrument": 81,
+      "rythmes": {
+        "sobre": "81  {voix}  0/12:500",
+        "regulier": "81  {voix}  -/4,0/4:450,0/4:450",
+        "syncope": "81  {voix}  0/6:500,0/6:400",
+        "dense": "81  {voix}  (0/2:400)*6"
+      }
+    }
+  }
+}
