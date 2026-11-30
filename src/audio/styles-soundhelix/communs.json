@@ -38,6 +38,11 @@
       "reglages": { "Vélocité": 70, "place.Position": 0 }
     }
   },
+  "fin": {
+    "reverbe.Taille": 30, "reverbe.Decay": 2, "reverbe.Mix": 50,
+    "sonie.Mode": "sonie", "sonie.Sonie cible": -18, "sonie.Plafond": 0,
+    "limite.Gain": 4, "limite.Plafond": -1
+  },
   "harmonies": {
     "majeur": {
       "simple": { "motifs": ["C/4,F/4,G/4,C/4", "C/8,G7/8", "C/4,G/4,F/4,C/4"], "tables": [] },

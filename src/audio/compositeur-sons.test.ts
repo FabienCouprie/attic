@@ -64,9 +64,12 @@ describe("deux voix jouées par deux sons", () => {
     expect(cables(g)).not.toContain("groove:0 → ecoute:0");
     for (const c of ["groove:0 → repartition:0", "repartition:4 → ecoute:0", "ecoute:0 → mix:0",
       "repartition:0 → melodie.sampler:0", "melodie.banque:0 → melodie.sampler:1", "melodie.sampler:0 → mix:0",
-      "repartition:1 → nappe.sampler:0", "nappe.banque:0 → nappe.sampler:1", "nappe.sampler:0 → mix:0", "mix:0 → sortie:0"]) {
+      "repartition:1 → nappe.sampler:0", "nappe.banque:0 → nappe.sampler:1", "nappe.sampler:0 → mix:0",
+      // LA CHAÎNE DE FIN (décision S4, 2026-11-30) se pose entre le mélangeur audio et la sortie.
+      "mix:0 → reverbe:0", "reverbe:0 → sonie:0", "sonie:0 → limite:0", "limite:0 → sortie:0"]) {
       expect(cables(g)).toContain(c);
     }
+    expect(cables(g)).not.toContain("mix:0 → sortie:0");
     expect(g.reprises).toEqual([{ entreeDuDemandeur: 1, vers: "melodie.banque", entree: 0 }, { entreeDuDemandeur: 2, vers: "nappe.banque", entree: 0 }]);
     const d = versDemande(g);
     expect(d.reprises?.map((r) => [r.entreeDuDemandeur, g.noeuds[r.target].cle, r.entree])).toEqual([[1, "melodie.banque", 0], [2, "nappe.banque", 0]]);

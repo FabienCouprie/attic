@@ -138,10 +138,22 @@ export const SONS_MAX = 3;
  */
 export const NOEUD_DE_PLACE: NoeudDeSorte = { sous: "place", ficheId: "panoramique-midi" };
 
+/**
+ * LA CHAÎNE DE FIN (décision S4 de Fabien, 2026-11-30, « Option 2 ») : une réverbération, puis un
+ * normaliseur en sonie, puis un limiteur à crête vraie, dans cet ordre, au bout du graphe. Ce sont des
+ * nœuds du catalogue, posés en complément, chacun indépendant : on les garde ou on les retire. Leurs
+ * réglages viennent de `communs.json`, que chaque style peut corriger, et non de l'inspecteur.
+ */
+export const CHAINE_DE_FIN: readonly { cle: string; ficheId: string }[] = [
+  { cle: "reverbe", ficheId: "reverberation" }, { cle: "sonie", ficheId: "normaliseur" }, { cle: "limite", ficheId: "limiteur-crete-vraie" },
+];
+
 /** La fiche d'une cible, connaissant la sorte de chaque rôle : `batterie.roulement` → motif-conditionnel. */
 export function ficheDeCible(cible: string, sorteDuRole: (role: string) => string | undefined): string | undefined {
   if (FIXES[cible]) return FIXES[cible];
   if (FIXES_SONS[cible]) return FIXES_SONS[cible];
+  const fin = CHAINE_DE_FIN.find((n) => n.cle === cible);
+  if (fin) return fin.ficheId;
   const [role, ...reste] = cible.split(".");
   const sorte = SORTES[sorteDuRole(role) ?? ""];
   const sous = reste.join(".");

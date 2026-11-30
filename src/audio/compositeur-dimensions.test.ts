@@ -129,7 +129,8 @@ describe("les graines", () => {
   const graines = (g: GrapheBati) => Object.fromEntries(g.noeuds.filter((n) => n.parametres["Graine"] !== undefined).map((n) => [n.cle, n.parametres["Graine"]]));
   it("se tirent de la graine, du style et de la clé du nœud, jamais de leur rang", () => {
     const a = graines(batir("tango").g);
-    expect(Object.keys(a).sort()).toEqual(["basse.fragments", "contre.hasard", "harmonie", "matrice", "melodie"]);
+    // LA RÉVERBÉRATION DE LA CHAÎNE DE FIN (décision S4, 2026-11-30) a une graine : sa pièce change avec le morceau.
+    expect(Object.keys(a).sort()).toEqual(["basse.fragments", "contre.hasard", "harmonie", "matrice", "melodie", "reverbe"]);
     // RETIRER UNE VOIX ne change la graine d'aucune autre, ce que le rang faisait.
     const { contre: _, ...sansContre } = a as Record<string, unknown>;
     const b = graines(batir("tango", {}, { contre: { presence: "absente" } }).g);
