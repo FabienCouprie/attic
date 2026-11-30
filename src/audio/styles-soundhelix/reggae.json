@@ -6,6 +6,7 @@
   "tempo": { "min": 68, "defaut": 76, "max": 90 },
   "groove": "swing-leger",
   "mode": "mineur",
+  "fin": { "reverbe.Taille": 10, "reverbe.Decay": 4, "reverbe.Mix": 60 },
   "harmonie": {
     "mineur": {
       "simple": {

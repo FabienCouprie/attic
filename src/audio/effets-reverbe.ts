@@ -19,6 +19,9 @@ import { traiterParPaires } from "./multicanal";
  */
 export const CANAUX_CONVOLUEUR = [1, 2, 4];
 
+/** Le plus long temps de réverbération que la réverbération accepte, en secondes. */
+export const TEMPS_REVERB_MAX = 10;
+
 /**
  * La réverbération d'un son à n'importe quel nombre de canaux.
  *
@@ -26,19 +29,36 @@ export const CANAUX_CONVOLUEUR = [1, 2, 4];
  * enregistrées du dépôt en dépendent. Les autres sont traités PAR PAIRES, comme les trois nœuds
  * SoundTouch le font depuis le 2026-10-21 et pour la même raison — une bibliothèque qui ne sait
  * pas compter au-delà de deux voies ne doit pas pour autant faire tomber un 5.1.
+ *
+ * « DECAY » N'EST PAS UN TEMPS, et sa documentation l'a dit jusqu'au 2026-11-30 (« Temps de déclin »,
+ * en secondes). C'est l'exposant de l'enveloppe (1 − t/D)^decay, sur la durée D que fixe la taille :
+ * plus il est grand, plus la queue tombe tôt. En décibels, cette chute part lentement et plonge à la
+ * fin de D, si bien qu'elle n'a pas un temps de réverbération mais plusieurs : à taille 30 et decay
+ * 2, la décroissance initiale (EDT) vaut 4,45 s, le T30 2,53 s, et la queue passe sous −60 dB dès
+ * 1,87 s (mesuré sur la fiche le 2026-11-30). CE CHEMIN EST GARDÉ AU BIT PRÈS, temps de
+ * réverbération nul : un graphe enregistré en dépend, et l'empreinte du composant le tient.
+ *
+ * LE TEMPS DE RÉVERBÉRATION, au-dessus de zéro, est celui de la norme ISO 3382-1 : la réponse
+ * décroît en exponentielle et perd 60 dB en ce temps, où elle s'arrête. L'EDT, le T20 et le T30 y
+ * valent tous ce nombre, et c'est ce que `reverbe-temps.test.ts` mesure sur la sortie rendue. La
+ * taille et le decay n'y servent plus.
  */
 export async function appliquerReverberation(
   entree: AudioBuffer,
   taille: number,
-  decaySec: number,
+  decay: number,
   mix: number | Float32Array,
   hasard: () => number = Math.random,
+  tempsReverb = 0,
 ): Promise<AudioBuffer> {
   if (!CANAUX_CONVOLUEUR.includes(entree.numberOfChannels)) {
-    return traiterParPaires(entree, (p) => appliquerReverberation(p, taille, decaySec, mix, hasard));
+    return traiterParPaires(entree, (p) => appliquerReverberation(p, taille, decay, mix, hasard, tempsReverb));
   }
-  const dureeImpulsion = 0.2 + (Math.max(0, Math.min(100, taille)) / 100) * 6;
-  const facteurDecay = Math.max(0.5, Math.min(8, decaySec));
+  const exponentielle = tempsReverb > 0;
+  const dureeImpulsion = exponentielle
+    ? Math.min(TEMPS_REVERB_MAX, tempsReverb)
+    : 0.2 + (Math.max(0, Math.min(100, taille)) / 100) * 6;
+  const facteurDecay = Math.max(0.5, Math.min(8, decay));
   const coda = dureeImpulsion + 1;
   const duree = entree.duration + coda;
   const offline = new OfflineAudioContext(
@@ -56,7 +76,11 @@ export async function appliquerReverberation(
     const donnees = impulsion.getChannelData(c);
     for (let i = 0; i < donnees.length; i++) {
       const t = i / donnees.length;
-      donnees[i] = (hasard() * 2 - 1) * Math.pow(1 - t, facteurDecay);
+      // 10^(−3t) EN AMPLITUDE, soit 10^(−6t) en énergie : −60 dB au bout de la réponse, qui dure
+      // le temps de réverbération. L'autre branche est l'expression d'origine, inchangée.
+      donnees[i] = exponentielle
+        ? (hasard() * 2 - 1) * Math.pow(10, -3 * t)
+        : (hasard() * 2 - 1) * Math.pow(1 - t, facteurDecay);
     }
   }
 

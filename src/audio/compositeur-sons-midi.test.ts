@@ -14,6 +14,7 @@ import { toutesLesFiches } from "../plugins/catalogue-pret";
 import { lancerFiche } from "./lancer-fiche";
 import { type Catalogue, type GrapheBati, batirGraphe } from "./compositeur-graphe";
 import { composer, reglagesDuStyle, retoucher } from "./compositeur-dimensions";
+import { CHAINE_DE_FIN } from "./compositeur-roles";
 
 type Fiche = { id: string; parametres: ParametreDef[]; entrees?: unknown[] };
 const fiches = new Map((toutesLesFiches as unknown as Fiche[]).map((f) => [f.id, f]));
@@ -24,7 +25,9 @@ const COMPOSITION = composer(retoucher(reglagesDuStyle("techno", 7), { tonalite:
 
 /** Joue le graphe bâti jusqu'au répartiteur, chaque nœud quand ses entrées sont là. */
 async function jusquAuRepartiteur(g: GrapheBati): Promise<Map<string, unknown[]>> {
-  const actifs = g.noeuds.filter((n) => !["note", "ecoute", "mix", "sortie"].includes(n.cle) && n.sous !== "banque" && n.sous !== "sampler");
+  // LA CHAÎNE DE FIN (décision S4, 2026-11-30) traite l'audio qui suit le mélangeur : elle n'est pas jouée.
+  const horsJeu = ["note", "ecoute", "mix", "sortie", ...CHAINE_DE_FIN.map((c) => c.cle)];
+  const actifs = g.noeuds.filter((n) => !horsJeu.includes(n.cle) && n.sous !== "banque" && n.sous !== "sampler");
   const cles = new Set(actifs.map((n) => n.cle));
   const resultats = new Map<string, unknown[]>();
   const restants = [...actifs];

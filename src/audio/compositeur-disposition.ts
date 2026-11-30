@@ -6,6 +6,8 @@
 // deuxième colonne ; le roulement et la cymbale à droite de la batterie ; le mélangeur, le groove et
 // l'écoute à droite, à mi-hauteur des voix.
 
+import { CHAINE_DE_FIN } from "./compositeur-roles";
+
 /** Ce que la disposition lit d'un nœud. */
 interface Posable { cle: string; role?: string; sous?: string; position: { x: number; y: number } }
 
@@ -29,6 +31,12 @@ const SOUS_LA_CHAINE = 320;
  */
 const COLONNE_PLACE = 1320 + PAS_SONS;
 
+/**
+ * LA CHAÎNE DE FIN (décision S4, 2026-11-30) : la réverbération, le normaliseur et le limiteur se posent à
+ * mi-hauteur, un pas après l'autre, à droite du dernier nœud audio ; la sortie des sons vient après eux.
+ */
+const FIN = CHAINE_DE_FIN.map((n) => n.cle);
+
 /** Pose chaque nœud, et rend la liste dans le même ordre, positions remplies. */
 export function disposer<N extends Posable>(noeuds: N[], roles: readonly string[]): N[] {
   const rangDe = (role: string | undefined) => Math.max(0, role === undefined ? 0 : roles.indexOf(role));
@@ -36,6 +44,9 @@ export function disposer<N extends Posable>(noeuds: N[], roles: readonly string[
   const avecSons = noeuds.some((n) => n.cle === "repartition");
   const surSons = [...new Set(noeuds.filter((n) => n.sous === "banque").map((n) => n.role))];
   const d = noeuds.some((n) => n.sous === "place") ? COLONNE_PLACE + PAS_SONS - COLONNES.melange : 0;
+  // LE DERNIER NŒUD AUDIO : le point d'écoute, ou le mélangeur des sons deux pas plus loin.
+  const dernier = COLONNES.ecoute + d + (avecSons ? 2 * PAS_SONS : 0);
+  const fin = FIN.filter((c) => noeuds.some((n) => n.cle === c));
   let source = 0;
   return noeuds.map((n) => {
     const pos = (x: number, y: number) => ({ ...n, position: { x, y } });
@@ -47,7 +58,8 @@ export function disposer<N extends Posable>(noeuds: N[], roles: readonly string[
     if (n.cle === "ecoute") return pos(COLONNES.ecoute + d + (avecSons ? PAS_SONS : 0), milieu);
     if (n.cle === "repartition") return pos(COLONNES.ecoute + d, milieu);
     if (n.cle === "mix") return pos(COLONNES.ecoute + d + 2 * PAS_SONS, milieu);
-    if (n.cle === "sortie") return pos(COLONNES.ecoute + d + 3 * PAS_SONS, milieu);
+    if (fin.includes(n.cle)) return pos(dernier + PAS_SONS * (1 + fin.indexOf(n.cle)), milieu);
+    if (n.cle === "sortie") return pos(dernier + PAS_SONS * (1 + fin.length), milieu);
     if (n.sous === "banque" || n.sous === "sampler") {
       const y = milieu + SOUS_LA_CHAINE + RANGEE_VOIX * Math.max(0, surSons.indexOf(n.role));
       return pos(COLONNES.ecoute + d + (n.sous === "sampler" ? PAS_SONS : 0), y);

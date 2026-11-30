@@ -6,6 +6,75 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **« COMPOSER À LA SOUNDHELIX » REND SES MORCEAUX À −16 LUFS.** Décision S6 de Fabien du 2026-11-30 (« Option 2 »). Le normaliseur de la chaîne de fin vise toujours −18 LUFS ; le gain du limiteur passe de +4 à +2 dB (`communs.json`).
+  - **Trois sonies cibles, mesurées avant de choisir** par une sonde hors du dépôt, sur les seize rendus et chaque style avec la réverbération de sa famille :
+    - −14 LUFS, niveau des plateformes de diffusion : quinze styles de −14,5 à −12,4 LUFS, le funk à −16,6, une limitation jusqu'à 5,0 dB (techno, funk) ;
+    - −16 LUFS, retenue : quinze styles de −16,0 à −14,4 LUFS, le funk à −18,1, une limitation de 3,0 dB au plus (techno, funk), et huit styles que le limiteur ne touche pas ;
+    - −23 LUFS, norme EBU R 128 : de −23,0 à −21,4 LUFS, le funk compris, sans aucune limitation.
+  - **Le funk reste plus bas, et c'est voulu.** Sa crête vraie est vingt décibels au-dessus de sa sonie : le normaliseur s'arrête à son plafond, et l'amener au niveau des autres demanderait 7 dB de limitation.
+  - **L'écart entre les styles autour de la cible tient surtout à la mesure de `vumetre.ts`**, qui lit le jazz 1,6 LU trop bas et lui donne autant de gain en trop. Sa correction, menée à part, les resserrera.
+  - **Le garde** (`compositeur-fin.test.ts`) écrit la sonie décidée, −16 LUFS, au lieu de la tirer des réglages posés, qui l'auraient suivie : le son mono de −30,1 LUFS en ressort à −16,0. Vu rouge avec le gain remis à +4, à 2,0 LU de la cible.
+  - **Vérifié pour S5 et S6 ensemble**, sur l'état commité :
+    - `npx tsc -b` propre, `npx oxlint` muet sur le garde ;
+    - les 12 fichiers de tests du compositeur, 329 tests, passent ;
+    - dans l'application, les 7 épreuves du compositeur passent, et la sortie du tango à deux sons a une crête de 0,657 ;
+    - les journaux de passe des deux tangos sont réécrits puis relus verts, et ce sont les deux seules entrées qui changent ;
+    - les empreintes du son des deux exemples sont identiques.
+  - **Non vérifié au moment du commit** : la passe complète locale et les seize rendus d'écoute tournaient encore. La CI fait tourner la passe complète.
+
+- **LA RÉVERBÉRATION DE « COMPOSER À LA SOUNDHELIX » SE DOSE PAR FAMILLE DE STYLES : UNE PIÈCE EN COMMUN, UNE SALLE POUR LES STYLES LENTS, UN SON SEC POUR CEUX QUE LA GROSSE CAISSE MÈNE.** Décision S5 de Fabien du 2026-11-30 (« Option 2 »).
+  - **Le manque, mesuré.** La réverbération posée par la chaîne de fin (Taille 30, « Decay » 2) avait un temps de réverbération de 2,4 s (T30, ISO 3382), celui d'une grande salle de concert, sur tout le mélange, grosse caisse et basse comprises.
+  - **Le « Decay » de la Réverbération trompe.** Sa notice en fait un temps ; le calcul en fait l'exposant de l'enveloppe, et un « Decay » plus grand y donne une queue plus courte. Les dosages sont donc choisis par le temps mesuré. Le nœud est corrigé à part.
+  - **Les trois familles**, la pièce dans `communs.json`, les deux autres dans la section `fin` de leurs styles :
+
+    | Famille | Styles | Réglages | Temps de réverbération |
+    |---|---|---|---|
+    | pièce | bossa, marche, rock, jazz, blues, samba, salsa, country, rumba | Taille 15, Decay 3, Mix 60 | 1,17 s |
+    | salle | valse, ballade, tango, musette | Taille 40, Decay 3, Mix 50 | 2,77 s |
+    | sec | techno, funk, reggae | Taille 10, Decay 4, Mix 60 | 0,75 s |
+
+  - **La largeur, mesurée avant de choisir** (corrélation entre la gauche et la droite, sonde hors du dépôt). Une réverbération plus courte élargit moins, et un mélange plus fort compense. Avec la pièce, la rumba est à 0,874, le rock à 0,827, le jazz à 0,825, contre 0,880, 0,879 et 0,846 avec la grande salle d'avant. Avec le sec, la techno est à 0,858 et le reggae à 0,903. Avec la salle, la valse est à 0,276 et le tango à 0,483.
+  - **Le garde** (`compositeur-fin.test.ts`) gagne seize cas. Chacun joue la réverbération posée pour un style sur une impulsion, toute mouillée, et mesure le temps de réverbération de la réponse, et non ses réglages. Les familles et leurs bornes y sont écrites, et non lues dans les styles. Vu rouge sur deux fautes plantées :
+    - le dosage commun remis à la grande salle : les neuf styles de la pièce, au-dessus de sa borne de 1,45 s ;
+    - la techno privée de sa correction : à 1,17 s au lieu de 0,95 s au plus.
+
+- **« COMPOSER À LA SOUNDHELIX » FINIT SON GRAPHE PAR UNE RÉVERBÉRATION, UN NORMALISEUR EN SONIE ET UN LIMITEUR À CRÊTE VRAIE.** Deuxième pas de l'axe « le son » du chantier « se rapprocher des exemples officiels de SoundHelix », sur la décision S4 de Fabien du 2026-11-30 (« Option 2 »). Les trois nœuds sont ceux du catalogue, posés en complément, chacun indépendant : on les garde ou on les retire. Leurs réglages viennent de `communs.json`, que chaque style peut corriger par une section `fin` (`compositeur-styles.ts`), et non de l'inspecteur, selon la règle de Fabien du même jour.
+  - **Le manque, mesuré** sur les seize rendus placés, graine 7 :
+    - aucune réverbération ;
+    - une sonie de −16,7 LUFS (rock) à −32,7 LUFS (tango) ;
+    - la rumba, le rock, le reggae, le blues, la salsa et la techno à plus de 0,98 de corrélation entre la gauche et la droite.
+  - **La chaîne** (`CHAINE_DE_FIN`, `compositeur-roles.ts`, clés `reverbe`, `sonie` et `limite`) suit le point d'écoute, ou le mélangeur audio quand des voix jouent un son, et précède alors la sortie. Elle se pose à mi-hauteur, un pas après l'autre (`compositeur-disposition.ts`).
+  - **Ses réglages, provisoires, mesurés avant d'être posés** par une sonde hors du dépôt, sur les seize rendus et à quatre dosages de réverbération :
+    - réverbération : Taille 30, Decay 2 s, Mix 50 %. À 20 %, la corrélation de la rumba ne passait que de 0,988 à 0,984 ; à 35 %, à 0,958 ; à 50 %, à 0,880. Le rock (0,991 à 0,879), le reggae (0,993 à 0,879) et la techno (0,981 à 0,864) suivent la même pente ; le tango et la valse, déjà larges, bougent moins (0,600 à 0,543 ; 0,330 à 0,299) ;
+    - normaliseur : mode sonie, −18 LUFS, plafond 0 dBTP ;
+    - limiteur : gain +4 dB, plafond −1 dBTP.
+  - **Pourquoi le normaliseur vise sous la sonie finale.** Les rendus ont jusqu'à vingt décibels entre leur crête vraie et leur sonie. Réglé sur −14 LUFS et plafonné à 0 dBTP, le normaliseur ne menait pas la rumba au-delà de −16,3 LUFS, et il le disait. C'est le gain du limiteur qui monte la sonie, les crêtes ramenées sous son plafond.
+  - **Ce que la chaîne rend dans l'application**, seize rendus refaits dans `E:\sdcpp\ecoute\styles-fin` et mesurés selon BS.1770 :
+    - quinze styles entre −14,2 LUFS (techno) et −12,4 LUFS (jazz), le tango à −13,7 au lieu de −32,7 ;
+    - le funk reste à −16,1 LUFS : sa crête vraie est vingt décibels au-dessus de sa sonie, et le normaliseur s'arrête à son plafond, ce que son message dit ;
+    - la crête à −1,0 dBFS, sauf le rock et la country, à −1,2 et −1,1 ;
+    - la réduction la plus forte du limiteur : 5,0 dB pour le funk, 4,4 dB pour la techno, 3,8 dB pour le reggae ; aucune pour le tango et le rock ;
+    - la corrélation : de 0,988 à 0,886 pour la rumba, de 0,991 à 0,857 pour le rock, de 0,993 à 0,883 pour le reggae, de 0,600 à 0,463 pour le tango, de 0,330 à 0,288 pour la valse.
+  - **Un défaut de conversion du compositeur, réparé** (`compositeur-graphe.ts`). Un réglage sans genre ni plage dont le défaut est un nombre, la forme des effets écrits par `param()`, se posait en texte : la Taille, le Decay et le Mix de la réverbération valaient « 30 », « 2 » et « 50 ». Il se pose désormais en nombre.
+  - **Un écart signalé, et non corrigé ici.** Les deux mesures de sonie du dépôt ne s'accordent pas : sur les rendus, `vumetre.ts`, que le VU-mètre et le normaliseur emploient, lit de 0,3 à 1,6 LU plus bas que `sonie-bs1770.ts` (rock : −18,16 contre −16,67 ; jazz : −22,14 contre −20,51). Son filtre de pondération K n'est pas celui de la norme ; `sonie-bs1770.ts` s'accorde avec une mesure indépendante. Les −18 LUFS du normaliseur sont donc lus par sa propre mesure.
+  - **Le garde neuf**, `compositeur-fin.test.ts`, 18 cas :
+    - pour les seize styles, les trois nœuds, leurs réglages et leurs câbles, depuis le point d'écoute jusqu'au limiteur, qui est le bout du graphe ;
+    - avec des voix jouées par un son, la chaîne entre le mélangeur audio et la sortie ;
+    - la chaîne jouée avec les réglages posés, sur un son mono de −30,1 LUFS : −14,0 LUFS en sortie, crête vraie −3,34 dBTP, corrélation 0,888.
+  - **Vu rouge sur quatre fautes plantées** :
+    - la chaîne posée sans câbles : 17 cas ;
+    - ses réglages non posés : 16 cas ;
+    - le limiteur avant le normaliseur : 17 cas. Une première version du garde lisait l'ordre attendu dans `CHAINE_DE_FIN` même, et elle est restée verte sur cette faute ; l'ordre décidé est désormais écrit dans le garde ;
+    - une réverbération à 20 % : le cas joué, à 0,992 de corrélation.
+  - **Trois tests existants attendaient l'ancien graphe**, et ils sont mis à jour :
+    - `compositeur-dimensions.test.ts` : la réverbération a une graine, tirée de la graine, du style et de sa clé ;
+    - `compositeur-sons.test.ts` : le mélangeur audio va à la réverbération, et non plus à la sortie ;
+    - `compositeur-sons-midi.test.ts` : la chaîne de fin ne se joue pas, comme le point d'écoute. `compositeur-jeu.ts` la met de même hors du jeu.
+  - **Les épreuves dans l'application** (`compositeur-dans-application.spec.ts`) : les 7 passent. Le tango pose 19 nœuds et 24 câbles, au lieu de 16 et 21.
+  - **Une épreuve changée.** « Un tango à deux sons » exigeait une crête de sortie sous 0,8, pour garder le niveau des samplers. Le limiteur amène désormais la sortie à son plafond, et elle y était, à 0,891. Le seuil de 0,8 se lit maintenant au mélangeur audio, à 0,607, et la sortie doit tenir −1 dBTP.
+  - **Les journaux de passe des deux exemples du tango sont rétablis**, et ce sont les deux seules entrées qui changent. Relus sans écrire, les deux passent. Les empreintes du son des deux exemples sont identiques.
+  - **Vérifié** : `npx tsc -b` propre, `npx oxlint` muet sur les fichiers touchés, et la passe complète, 945 fichiers passés et 7 sautés, 14 159 tests passés et 23 sautés, en 22,8 min.
+
 - **CHAQUE VOIX DE « COMPOSER À LA SOUNDHELIX » A SA PLACE DANS L'ESPACE STÉRÉO : UN NŒUD NEUF, « PANORAMIQUE MIDI », ET LE RENDU DU SOUNDFONT QUI LIT LE PANORAMIQUE.** Premier pas de l'axe « le son » du chantier « se rapprocher des exemples officiels de SoundHelix », sur quatre décisions de Fabien du 2026-11-30 : l'ordre « le son, puis la forme, puis des styles électroniques » ; le placement par le MIDI ; un nœud sur le câble de chaque voix, juste avant le mélangeur ; les positions dans une table commune par rôle, que chaque style peut corriger. Sa règle, du même jour : les réglages de mixage n'entrent pas dans le compositeur, ce sont des nœuds posés à la fin, chacun indépendant, qu'on garde ou qu'on retire.
   - **Le manque, mesuré** sur les seize rendus d'écoute des styles, graine 7, par la sonie BS.1770 et la corrélation entre les deux côtés :
     - aucune voix n'était placée. La largeur ne venait que des échantillons stéréo de quelques presets : la valse (corrélation 0,224), le tango (0,423), la country (0,489) et la ballade (0,505) étaient larges, la rumba (1,000), le reggae (0,999) et le rock (0,997) pratiquement mono ;
@@ -645,6 +714,31 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
     - **Les 23 scénarios déplacés par la réparation sont rétablis**, sur accord de Fabien du 2026-11-30, et eux seuls : un lancement par exemple, ou par scénario quand l'exemple n'est touché qu'en partie. Chacun est stable sur trois passes, sans valeur masquée, et garde son nombre de lignes. Relu par comparaison des deux bases : 63 lignes changent, toutes par la seule valeur de l'écart de niveau, déplacée de 0,001 à 2,313 dB. Le plus grand déplacement est celui du passe-haut de `deux-effets-deux-passages`, de −9,353 à −7,040 : un son dont on a retiré le grave est plus brillant, et l'ancienne mesure le lisait trop bas. La forme, les variables et le bruit de la base ne changent pas.
     - **Rejoué sans écrire après le rétablissement** : 72 scénarios identiques. Restent les 12 qui s'écartaient déjà sur master, avec les mêmes premiers écarts ; ils sont laissés à la session qui en cherche la cause. Le « mix » de `compositeur-sur-une-pulsion` est le seul qu'elles partagent : il vaudra 11,898 avec cette réparation, et 11,800 sans elle.
   - **Vérifié** : `npx tsc -b` propre ; `npx oxlint` sans erreur ni avertissement dans les fichiers touchés ; passe complète, 946 fichiers passés et 6 sautés, 14 169 tests passés et 21 sautés, en 31 min.
+
+- **LE « DECAY » DE LA « RÉVERBÉRATION » SE DISAIT UN TEMPS, EN SECONDES ; C'EST UN EXPOSANT, ET PLUS IL EST GRAND, PLUS LA QUEUE EST COURTE. UN VRAI « TEMPS DE RÉVERBÉRATION » EST AJOUTÉ À CÔTÉ.** Trouvé pendant les mesures de la décision S5 de « Composer à la SoundHelix », dont la chaîne de fin pose cette réverbération. Décision de Fabien du 2026-11-30 : « B, ajoute le temps de réverbération ». Les sons déjà enregistrés ne changent pas.
+  - **Le défaut.** La documentation disait « Temps de déclin de la réverbération », en secondes, défaut 2. Le calcul se sert de « Decay » comme exposant de l'enveloppe de la réponse impulsionnelle, (1 − t)^Decay, borné de 0,5 à 8. La durée de la réponse vient de « Taille » : 0,2 s à 0 %, 6,2 s à 100 %. Sans plage déclarée, l'inspecteur montrait une course de 0 à 100 au pas de 1, et les positions 8 à 100 rendaient toutes le même son.
+  - **Mesuré sur ce que la fiche rend** à une impulsion, tout humide, par la courbe de Schroeder (ISO 3382-1), temps lus par régression : à Taille 30, le T30 passe de 3,02 s à Decay 0,5 à 2,53 s à Decay 2, puis 1,25 s à Decay 8. La chute n'est pas exponentielle : en décibels, elle part lentement et plonge à la fin de la réponse. À Taille 30 et Decay 2, la décroissance initiale (EDT) vaut 4,45 s, le T30 2,53 s, et la queue passe sous −60 dB dès 1,87 s.
+  - **Où le réglage était posé.** Aucun graphe livré ne pose ce composant. Trois nœuds des graphes de travail de Fabien, à Taille 50 et Decay 2. La chaîne de fin du compositeur (PR #522) : Taille 30, Decay 2, dans la section `fin` de `communs.json`. Elle garde son son, « Temps de réverbération » n'y étant pas posé.
+  - **« Decay » garde son nom et son calcul, au bit près.** Sa documentation dit désormais ce qu'il fait, dans les deux langues. Son unité est retirée, et sa course réelle est déclarée, de 0,5 à 8 au pas de 0,1. Ce sont deux ruptures au manifeste de compatibilité, déclarées dans `ruptures-declarees.json`, sans effet sur le son : le calcul bornait déjà la valeur. La documentation de « Taille » dit la durée de la réponse.
+  - **« Temps de réverbération »**, réglage neuf, de 0 à 10 s au pas de 0,1 :
+    - à zéro, son défaut, la queue suit « Taille » et « Decay » comme avant ;
+    - au-dessus de zéro, la réponse décroît en exponentielle et perd 60 dB en ce temps, le RT60 d'ISO 3382-1, puis s'arrête. « Taille » et « Decay » sont alors sans effet, et leur documentation le dit.
+    - Mesuré à 0,1, 0,3, 1, 2,5, 6 et 10 s : l'EDT, le T20 et le T30 rendus tombent à 1 % près du temps demandé. Une valeur de 15 s est ramenée à 10 s.
+  - **La notice est réécrite** : les deux façons de régler la chute, puis « Mix », l'entrée « Modulation », « Graine », et la durée de la sortie.
+  - **Tenu par un garde neuf**, `audio/reverbe-temps.test.ts`, 14 cas, qui mesure la queue rendue et jamais le réglage demandé :
+    - à 0,3, 1, 2,5 et 6 s, l'EDT, le T20 et le T30 rendus sont à 5 % du temps demandé, et la sortie dure l'entrée, la réponse et une seconde ;
+    - « Taille » et « Decay » n'agissent plus au-dessus de zéro ;
+    - le défaut du réglage est zéro ;
+    - à zéro, six T30 gardent à 2 % les valeurs du calcul d'avant, relevées sur master avant toute retouche ;
+    - le T30 décroît de « Decay » 0,5 à 8, et 0 et 20 rendent ce que rendent 0,5 et 8 ;
+    - à zéro, la pente des dix premiers décibels reste plus douce que celle du T30.
+    - **Vu rouge sur huit fautes plantées**, chacune servie sous le chemin du vrai fichier sans toucher à l'arbre : l'exposant faux, le réglage que la fiche oublie de passer, chacune des deux bornes de « Decay », la formule de la taille, la seconde ajoutée à la sortie, la taille qui fuit dans le temps de réverbération, et le zéro pris pour un temps.
+  - **Le même son, au bit près.** La fiche de master (b25b65e9) et la fiche retouchée, lancées sur le son d'essai sous quatre réglages, dont le défaut : zéro échantillon différent.
+  - **L'inventaire des modulables** écarte « Temps de réverbération », pour la raison qui écarte déjà « Decay » : la réponse impulsionnelle est bâtie une fois, avant le rendu.
+  - **Vérifié dans l'application**, serveur de développement de l'arbre :
+    - au banc, l'empreinte du composant par défaut reste 0.131046675/0.402920425, celle de `tests-e2e/empreintes.json`. Avec « Temps de réverbération » à 2 s, elle devient 0.125479699/0.295666158, ce qui prouve que la version servie est la neuve ;
+    - `npm run varier` sur le son de référence, tout humide, Taille 30 : à 2,5 s, la queue est à −44,5 dB pour Decay 0,5, à −56,5 dB pour 2 et à −82,3 dB pour 8.
+  - **Vérifié** : `npx tsc -b` propre, `npx oxlint` muet sur les fichiers touchés, et la passe complète, 945 fichiers passés et 7 sautés, 14 155 tests passés et 23 sautés, en 29,5 min.
 
 - **« COMPOSER À LA SOUNDHELIX » JOUAIT TOUTES SES VOIX AU PIANO, QUEL QUE SOIT L'INSTRUMENT CHOISI.** Rapport de Fabien du 2026-11-30 : « le changement d'instrument ne fonctionne pas, on est toujours sur du piano ».
   - **Mesuré** sur le tango et la techno, graphe joué nœud par nœud jusqu'au mélangeur. Le compositeur réglait bien « Instrument » : 23 pour la mélodie du tango, 40 pour le contrechant, 43 pour la basse. Aucun fichier MIDI de voix ne portait pourtant de changement de programme, ni le mélange. Seule la batterie gardait le sien, le kit 25 sur le canal 10.

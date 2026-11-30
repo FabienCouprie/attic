@@ -24,7 +24,7 @@ qu'une fois par trame, non par échantillon. La marque est relevée sur la sourc
 - **réglages déjà pilotés par une courbe** : 171, sur 71 composants
 - **réglages restant à faire** : 42, sur 7 composants et 14 couples composant / famille
 - **dont le cœur travaille par trames** : 2
-- **réglages écartés un par un** : 49, sur 22 composants qui gardent les leurs
+- **réglages écartés un par un** : 50, sur 22 composants qui gardent les leurs
 - **composants écartés** : 50, dont 1 famille de la palette écartée en bloc
 
 ## Ce qui reste, par famille
@@ -138,6 +138,7 @@ Ici la raison ne porte que sur **un réglage** : le composant garde les siens, e
 - `reverbe-hachee/Décroissance` : elle est la durée de la réponse impulsionnelle que le composant convolue, bâtie une fois avant le rendu
 - `shimmer/Décroissance` : idem, la durée de la réponse que chaque génération convolue
 - `reverberation/Decay` : idem, le facteur de décroissance de la réponse impulsionnelle bâtie avant le rendu
+- `reverberation/Temps de réverbération` : idem, le temps de réverbération qui fixe la durée et la chute de la même réponse
 - `reverberation-velours/Chute` : idem, le temps de chute de la réponse de velours, bâtie avant le rendu
 - `ampleur/Pré-délai` : idem, il décale la suite de réflexions de velours, dont les positions sont tirées une fois avant le rendu : la faire bouger au fil du son demanderait de retirer la suite entière à chaque échantillon
 - `reverbe-reseau/Retard court` : elle fixe la plus courte des huit lignes à retard, allouées avant la boucle ; la faire varier demanderait de réallouer le réseau à chaque échantillon
