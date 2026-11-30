@@ -27,7 +27,10 @@
 //
 // UN EXEMPLE SURVEILLÉ est un exemple que jouent les deux gardes de l'application : inscrit dans la
 // base du son (`tests-e2e/empreintes-exemples.json`), que le journal relit pour savoir quoi jouer, et
-// dont les deux scénarios sont dans la base des journaux (`tests-e2e/journaux-de-passe.json`).
+// dont les scénarios « lancer » et « gestes » sont dans la base des journaux
+// (`tests-e2e/journaux-de-passe.json`). Le troisième, « reglage », ne règle que les nœuds qu'il
+// choisit : un indice que seul un réglage fait lire doit être porté par l'un d'eux, ce que relit un
+// cas à part.
 //
 // CE QU'IL NE PROUVE PAS : qu'une faute se voie. La présence d'une fiche n'en dit rien, et c'est la
 // faute plantée qui le mesure ; ce garde tient seulement que le représentant ne disparaisse pas sans
@@ -89,10 +92,13 @@ const INDICES = {
       + "nœud relié à rien.",
   },
   relanceAutomatique: {
-    nonEprouve: "« Maquette » le porte dans `canon-de-proportions` et `patch-openmusic`, mais seul un "
-      + "changement de réglage le lit (`ui/hooks/useRelanceApresReglage.ts`), et les deux gardes n'en "
-      + "font aucun : leurs gestes sont Lancer, ▶ et ↺. Mesuré le 2026-11-19, la relance ôtée à toutes "
-      + "les fiches : les deux gardes restent verts sur `canon-de-proportions`.",
+    joue: "« Maquette » dans `canon-de-proportions` et `patch-openmusic`, que le scénario « reglage » du "
+      + "journal règle d'un cran par l'inspecteur sur le graphe calculé, avant un nœud ordinaire. Seul un "
+      + "réglage changé lit l'indice (`ui/hooks/useRelanceApresReglage.ts`) : le 2026-11-19, la relance "
+      + "ôtée à toutes les fiches laissait les deux gardes verts, leurs gestes n'étant que Lancer, ▶ et ↺. "
+      + "Mesuré le 2026-11-20, la même faute : le journal tombe sur le scénario « reglage » de ces deux "
+      + "exemples, au rang où la relance devait partir (21 sur 173, 13 sur 174), et ses 46 autres "
+      + "scénarios restent identiques. La base du son, qui ne règle rien, ne la voit pas.",
   },
   apercuEstLeFichier: {
     joue: `« Sortie audio » dans \`deux-sons-deux-roles\`, dans ${EPREUVE} et dans d'autres exemples `
@@ -131,6 +137,9 @@ const INDICES = {
 } satisfies Record<keyof IndicesMoteur, Declaration>;
 
 type Indice = keyof typeof INDICES;
+
+/** Les indices que seul un réglage changé fait lire : leur représentant doit être un nœud réglé. */
+const JOUES_PAR_UN_REGLAGE: readonly Indice[] = ["relanceAutomatique"];
 
 const lireJson = <T>(chemin: string): T => JSON.parse(readFileSync(join(RACINE, chemin), "utf8")) as T;
 
@@ -204,6 +213,28 @@ describe("les indices du moteur, joués par de vrais composants", () => {
       "le journal de passe et la base du son. Une faute du cache ou de la remise à zéro sur eux passerait",
       "donc les deux gardes. Remettez un représentant dans un exemple surveillé, ou déclarez l'indice",
       "non éprouvé ou hors de portée, avec sa raison :", ...manquants, ""].join("\n")).toEqual([]);
+  });
+
+  // LA PRÉSENCE NE SUFFIT PAS À CELUI-LÀ : seul un réglage changé le lit, et le journal ne règle que les
+  // nœuds qu'il choisit. Ce cas relit donc les marques de son scénario « reglage » dans la base.
+  it("UN INDICE JOUÉ PAR UN RÉGLAGE EST PORTÉ PAR UN NŒUD QUE LE JOURNAL RÈGLE", () => {
+    const journaux = lireJson<{ exemples: Record<string, { reglage?: string[] }> }>("tests-e2e/journaux-de-passe.json");
+    const regles = exemplesSurveilles().flatMap((ex) => {
+      const fiches = new Map(lireJson<{ nodes: { id: string; data?: { ficheId?: string } }[] }>(join("exemples", ex))
+        .nodes.map((n) => [n.id, n.data?.ficheId ?? ""]));
+      return (journaux.exemples[ex]?.reglage ?? []).flatMap((l) => {
+        const id = /^— réglage (\S+) · /.exec(l)?.[1];
+        return id ? [{ ex, id, fiche: toutesLesFiches.find((f) => f.id === fiches.get(id)) }] : [];
+      });
+    });
+    expect(regles.length, "aucune marque « réglage » dans la base des journaux : le motif ne mord plus").toBeGreaterThan(0);
+    const manquants = JOUES_PAR_UN_REGLAGE
+      .filter((i) => sorte(INDICES[i]) === "joue" && !regles.some((r) => porte(i)(r.fiche ?? {})))
+      .map((i) => `  ${i} : nœuds réglés ${regles.map((r) => `${r.ex} · ${r.id}`).join(", ")}`);
+    expect(manquants, ["",
+      "Ces indices sont déclarés joués, et aucun nœud que règle le scénario « reglage » du journal de passe",
+      "ne les porte. Rétablissez la base, ou déclarez l'indice non éprouvé, avec sa raison :", ...manquants, ""].join("\n"))
+      .toEqual([]);
   });
 
   it("UNE DÉCLARATION HORS DE PORTÉE TOMBE QUAND UNE PORTEUSE ENTRE DANS UN EXEMPLE SURVEILLÉ", () => {

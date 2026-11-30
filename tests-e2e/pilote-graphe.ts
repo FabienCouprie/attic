@@ -295,6 +295,103 @@ export async function lancerLeNoeudEtAttendre(page: Page, id: string, o: Options
   await apercusPoses(page);
 }
 
+/** Un réglage qu'un geste de l'inspecteur peut changer : le nœud, le rang de sa rangée, son nom. */
+export interface ReglageDuNoeud {
+  id: string;
+  rang: number;
+  nom: string;
+}
+
+/** Sélectionne un nœud par un clic, et rend son inspecteur une fois qu'il montre CE nœud-là. */
+async function inspecter(page: Page, id: string) {
+  await page.locator(`.react-flow__node[data-id="${id}"]`).dispatchEvent("click", undefined, { timeout: 15000 });
+  const inspecteur = page.locator(`.inspecteur[data-noeud="${id}"]`);
+  await inspecteur.waitFor({ timeout: 15000 });
+  return inspecteur;
+}
+
+/**
+ * Le réglage d'un nœud que `reglerEtAttendre` changera, ou `null` s'il n'en a aucun : la première
+ * glissière de son inspecteur qui agit. Le nœud est sélectionné au passage.
+ *
+ * LE CLIC EST REMIS AU NŒUD LUI-MÊME, comme le ↺ du journal de passe, et non donné à la souris : sur
+ * `canon-de-proportions`, la palette recouvre le coin de `maquette`. Sélectionner n'ouvre aucun
+ * contexte audio. ET LES RÉGLAGES LUS SONT CEUX DE CE NŒUD : juste après le clic, l'inspecteur peut
+ * montrer encore le nœud d'avant, et c'est sous l'identifiant qu'il porte (`data-noeud`) qu'on lit.
+ *
+ * UNE GLISSIÈRE GRISÉE A CESSÉ D'AGIR, et elle est passée : voir `inerte` dans `Inspector.tsx`. Un
+ * réglage sans glissière, une liste ou un texte, l'est aussi.
+ */
+export async function reglageDuNoeud(page: Page, id: string): Promise<ReglageDuNoeud | null> {
+  const trouve = await (await inspecter(page, id)).evaluate((el) => {
+    const rangees = [...el.querySelectorAll(".inspecteur-param")];
+    const rang = rangees.findIndex((r) => {
+      const g = r.querySelector<HTMLElement>(".inspecteur-range");
+      return !!g && g.style.pointerEvents !== "none" && !!g.querySelector('input[type="range"]');
+    });
+    return rang < 0 ? null : { rang, nom: rangees[rang].querySelector("label")?.textContent ?? "" };
+  });
+  return trouve && { id, ...trouve };
+}
+
+/**
+ * Ouvrir une bulle repliée par son menu du clic droit, comme la personne, et rendre la main quand ses
+ * membres sont rendus. Un nœud replié dans une bulle n'est pas sur le canevas : pour le régler, on
+ * l'ouvre, et c'est l'entrée « Ouvrir », la première du menu d'une bulle repliée
+ * (`ui/hooks/useMenuContextuel.ts`).
+ *
+ * LE CLIC DROIT EST REMIS À LA BULLE, comme le clic qui sélectionne : elle peut être hors du cadre.
+ * Le menu, lui, se place dans la fenêtre, et son entrée reçoit un vrai clic.
+ */
+export async function ouvrirLaBulle(page: Page, id: string, membres: readonly string[]): Promise<void> {
+  await page.locator(`.react-flow__node[data-id="${id}"]`).dispatchEvent("contextmenu", { button: 2 }, { timeout: 15000 });
+  await page.locator(".attic-menu-contextuel-item").first().click({ timeout: 15000 });
+  await page.waitForFunction((ids) => ids.every((m) => document.querySelector(`.react-flow__node[data-id="${m}"]`) !== null),
+    [...membres], { timeout: 15000 });
+}
+
+/**
+ * Changer un réglage par l'inspecteur, comme la personne, et rendre la main quand ce qu'il déclenche
+ * est fini : la relance d'une fiche qui la demande, ou rien.
+ *
+ * LA GLISSIÈRE BOUGE D'UN CRAN AU CLAVIER, flèche droite, ou gauche si elle est en butée. Un cran fait
+ * un seul changement de valeur. Une glissière qu'on traîne en fait cent, et le champ numérique deux,
+ * à la frappe puis à la sortie du champ : si la seconde vient après le délai de la relance, celle-ci
+ * part deux fois, et la suite des écritures dépendrait de la vitesse de la machine.
+ *
+ * LA FIN SE LIT SUR DEUX COMPTES, SANS HORLOGE. `__attic_relances_en_attente__` dit qu'une relance est
+ * due (`ui/hooks/useRelanceApresReglage.ts`), `__attic_runs_simultanes__` qu'une passe tourne, qui
+ * est la sixième correction de l'en-tête ; le premier ne retombe qu'après que le second est monté.
+ * Une relance qui n'est pas programmée laisse le premier à zéro, et le pilote rend la main aussitôt :
+ * c'est à l'appelant de voir qu'elle manque, ce que fait le journal de passe. Attendre un délai à la
+ * place serait un seuil sur la charge de la machine : trop court, il rend la main avant la relance.
+ */
+export async function reglerEtAttendre(page: Page, r: ReglageDuNoeud, o: OptionsPilote = {}): Promise<void> {
+  const glissiere = (await inspecter(page, r.id)).locator(".inspecteur-param").nth(r.rang)
+    .locator('.inspecteur-range input[type="range"]');
+  const avant = await glissiere.inputValue();
+  await glissiere.press("ArrowRight");
+  if (await glissiere.inputValue() === avant) await glissiere.press("ArrowLeft");
+  const apres = await glissiere.inputValue();
+  if (apres === avant) throw new Error(`la glissière « ${r.nom} » de ${r.id} n'a pas bougé d'un cran`);
+
+  const due = await page.evaluate(() =>
+    (window as unknown as { __attic_relances_en_attente__?: unknown }).__attic_relances_en_attente__);
+  if (typeof due !== "number") {
+    throw new Error("`__attic_relances_en_attente__` n'est pas publié : `ui/hooks/useRelanceApresReglage.ts` ne le "
+      + "pose plus sous ce nom, et le pilote ne saurait plus si une relance est due");
+  }
+  await page.waitForFunction(() => {
+    const w = window as unknown as { __attic_relances_en_attente__?: number; __attic_runs_simultanes__?: number };
+    return w.__attic_relances_en_attente__ === 0 && (w.__attic_runs_simultanes__ ?? 0) === 0
+      && document.querySelectorAll(".attic-node-statut-puce.en-cours").length === 0;
+  }, undefined, { timeout: o.delaiRunMs ?? DELAI_RUN_MS });
+  // UNE RELANCE DUE A FAIT PUBLIER LE COMPTE DES PASSES : lu `undefined`, il aurait été renommé, et
+  // l'attente l'aurait pris pour zéro.
+  if (due > 0) await passesPubliees(page);
+  await apercusPoses(page);
+}
+
 /**
  * Lève si l'ordonnanceur ne publie plus son compte de passes, ce qui se lit juste après le clic.
  *

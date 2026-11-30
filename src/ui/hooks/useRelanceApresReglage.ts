@@ -25,6 +25,23 @@ import { trouverDef } from "../ports-canevas";
  *  qu'on entende le résultat du geste qu'on vient de faire. */
 const DELAI_RELANCE_MS = 350;
 
+/**
+ * LE NOMBRE DE RELANCES EN ATTENTE, PUBLIÉ POUR QU'UN CAS DE BOUT EN BOUT SACHE S'IL EN VIENT UNE.
+ *
+ * UN RÉGLAGE NE DIT PAS À L'ÉCRAN QU'IL VA RELANCER : pendant le délai, le nœud est « en attente »
+ * comme celui d'une fiche qui ne relance pas, et l'ordonnanceur ne compte encore aucune passe. Un
+ * pilote qui attendrait la relance n'aurait qu'une horloge, qui est un seuil sur la charge de la
+ * machine et non sur le code : trop courte, elle rend la main avant la relance ; nulle, elle ne voit
+ * jamais qu'il en manque une. Ce compte passe à un dans le gestionnaire même du réglage, et revient à
+ * zéro au départ du minuteur, APRÈS que la relance a été confiée à l'ordonnanceur, qui la compte
+ * alors sous `__attic_runs_simultanes__` : les deux ne sont jamais nuls ensemble pendant qu'une
+ * relance est due. Voir `reglerEtAttendre` dans `tests-e2e/pilote-graphe.ts`.
+ */
+const PORTEE = globalThis as unknown as { __attic_relances_en_attente__?: number };
+const publierLesRelances = (minuteurs: ReadonlyMap<string, number>) => {
+  PORTEE.__attic_relances_en_attente__ = minuteurs.size;
+};
+
 type Noeud = { id: string; data: { ficheId: string; parametres: Record<string, number | string>; [k: string]: unknown } };
 
 export interface OptionsRelanceApresReglage {
@@ -53,7 +70,9 @@ export function useRelanceApresReglage({
       // qui suivait restait donc à « En attente », et depuis l'aval — où l'on écoute et où l'on
       // exporte — le réglage paraissait mort. Voir `PerimetreCible`.
       lancerRef.current?.(nid, { versLAval: true });
+      publierLesRelances(minuteursRelance.current);
     }, DELAI_RELANCE_MS));
+    publierLesRelances(minuteursRelance.current);
   }, [noeudsRef, lancerRef]);
 
   /**
@@ -102,10 +121,15 @@ export function useRelanceApresReglage({
   }, [noeudsRef, setNodes, perimerEtRelancer]);
 
   // Les minuteurs en vol meurent avec la fenêtre : sans cela, une relance pourrait partir après le
-  // démontage, sur un graphe qui n'existe plus.
-  useEffect(() => () => {
-    for (const id of minuteursRelance.current.values()) window.clearTimeout(id);
-    minuteursRelance.current.clear();
+  // démontage, sur un graphe qui n'existe plus. LE COMPTE EST PUBLIÉ DÈS LE MONTAGE, nul : un réglage
+  // d'une fiche qui ne relance pas ne le touche pas, et le pilote doit pouvoir le lire quand même.
+  useEffect(() => {
+    publierLesRelances(minuteursRelance.current);
+    return () => {
+      for (const id of minuteursRelance.current.values()) window.clearTimeout(id);
+      minuteursRelance.current.clear();
+      publierLesRelances(minuteursRelance.current);
+    };
   }, []);
 
   return { perimerEtRelancer, changerReglage };

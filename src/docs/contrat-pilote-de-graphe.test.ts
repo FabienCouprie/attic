@@ -64,9 +64,11 @@ function interfaceEntiere(): string {
 }
 
 describe("le pilote de graphe", () => {
+  // CELLES DE L'INSPECTEUR Y SONT DEPUIS QU'IL CHANGE UN RÉGLAGE, le 2026-11-20 : renommées, le
+  // pilote ne trouverait plus de glissière sur aucun nœud, et dirait qu'il n'y en a pas.
   it("LES CLASSES QU'IL LIT EXISTENT DANS L'INTERFACE", () => {
     const ui = interfaceEntiere();
-    const classes = [...new Set([...codeSeul(source(PILOTE)).matchAll(/\.(attic-[a-z0-9-]+)/g)]
+    const classes = [...new Set([...codeSeul(source(PILOTE)).matchAll(/\.((?:attic|inspecteur)-[a-z0-9-]+)/g)]
       .map((m) => m[1]))].sort();
     expect(classes.length, "le pilote doit lire l'interface par des classes `attic-…`")
       .toBeGreaterThanOrEqual(3);
@@ -228,7 +230,10 @@ describe("le pilote de graphe", () => {
     // `lancerLeNoeudEtAttendre` puis `relancerEtAttendre`, le ↺ entre les deux. Il ne relève que ce
     // que la passe écrit dans les magasins. Il attendait d'abord pour son compte le SoundFont et la
     // fin du ménage d'après passe, par `expect.poll` : ce sont devenues la cinquième et la sixième
-    // correction du pilote, parce que la base du son restait exposée au même défaut.
+    // correction du pilote, parce que la base du son restait exposée au même défaut. Son troisième
+    // scénario y prend `semerEtLancer`, puis `reglageDuNoeud`, `reglerEtAttendre` et `ouvrirLaBulle`,
+    // nés pour lui : un réglage changé par l'inspecteur, la relance qu'il déclenche attendue sur son
+    // compte publié, sans horloge, et une bulle ouverte par son menu quand rien ne se règle hors d'elle.
     //
     // LES COPIES REMISES À ZÉRO Y PRENNENT `semerEtLancer`, puis `relancerEtAttendre` après chaque ↺,
     // et relisent ce que la fin fait entendre par `apercusEnWav` : le son seul dit si les copies d'une
