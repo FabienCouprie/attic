@@ -66,6 +66,36 @@ describe("le nœud Mélodie sur l'harmonie", () => {
     expect(r.message).toMatch(/voix « chant »/);
   });
 
+  it("à Majeur sur Do, la marche reste celle des notes blanches, note pour note", async () => {
+    // Le défaut de « Gamme » et de « Tonique » est la marche d'avant : un graphe enregistré sans
+    // eux, et chaque voix que pose le compositeur, rendent la même mélodie.
+    const h = await harmonie();
+    for (const graine of [1, 2, 3, 4, 5]) {
+      const sans = await departs((await lancerFiche(fiche, { Graine: graine }, { entrees: [h, null, null] })).valeurs[0]);
+      const dits = await departs((await lancerFiche(fiche, { Graine: graine, Gamme: "majeur", Tonique: "0" }, { entrees: [h, null, null] })).valeurs[0]);
+      expect(dits, `graine ${graine}`).toEqual(sans);
+      expect(sans.filter(([, p]) => [1, 3, 6, 8, 10].includes(p % 12)), `graine ${graine}`).toEqual([]);
+    }
+  });
+
+  it("une gamme posée sur sa tonique : la gamme Blues sur Sol fait entendre le ré bémol, et + ne sort pas d'elle", async () => {
+    // Le motif n'avance que par +, sauf la première note de chaque section, une note de l'accord.
+    const h = await harmonie();
+    const BLUES_SUR_SOL = [7, 10, 0, 1, 2, 5];
+    const pas = await Promise.all([1, 2, 3, 4].map(async (graine) => (await departs((await lancerFiche(fiche,
+      { Graine: graine, Gamme: "blues", Tonique: "7", "Mélodies par section": "1" }, { entrees: [h, null, "+/2"] })).valeurs[0]))
+      .filter(([t]) => t % 16 !== 0).map(([, p]) => p % 12)));
+    const toutes = pas.flat();
+    expect(toutes.length).toBeGreaterThan(100);
+    expect(toutes.filter((c) => !BLUES_SUR_SOL.includes(c))).toEqual([]);
+    expect(toutes.filter((c) => c === 1).length, "le ré bémol, quinte diminuée de sol").toBeGreaterThan(0);
+    // La tonique seule déplace la gamme : Majeur sur Ré joue fa dièse et do dièse.
+    const re = (await departs((await lancerFiche(fiche, { Graine: 1, Tonique: "2" }, { entrees: [h, null, "+/2"] })).valeurs[0]))
+      .filter(([t]) => t % 16 !== 0).map(([, p]) => p % 12);
+    expect(re.filter((c) => c === 6 || c === 1).length).toBeGreaterThan(0);
+    expect(re.filter((c) => [0, 3, 5, 8, 10].includes(c))).toEqual([]);
+  });
+
   it("une faute se dit : des pas illisibles, une voix absente", async () => {
     const h = await harmonie();
     const pas = await lancerFiche(fiche, { Pas: "1,a" }, { entrees: [h, null, null] });

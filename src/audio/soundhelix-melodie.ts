@@ -11,7 +11,8 @@
 // la répétition avec variation : le refrain revient avec sa mélodie, ou l'une des siennes.
 //
 // LA MARCHE. Le motif donne le rythme, repris au début de chaque section. `+` avance d'un pas tiré
-// dans « Pas », en degrés de la gamme de do majeur ; `#` et un décalage écrit avancent d'un pas parmi
+// dans « Pas », en degrés de la gamme posée sur sa tonique, do majeur quand rien d'autre n'est dit ;
+// `#` et un décalage écrit avancent d'un pas parmi
 // les notes de l'accord du moment ; `*` répète la note d'avant. La marche reste entre la hauteur
 // minimale et la maximale : un pas qui en sortirait se tire à nouveau, et après vingt essais il se
 // fait vers l'intérieur. La première note de chaque mélodie est une note de l'accord tirée dans la
@@ -28,14 +29,17 @@ import { joueAuTic } from "./soundhelix-activite";
 import type { HarmonieLue } from "./soundhelix-midi";
 import type { EntreeLigne } from "./soundhelix-voix";
 
-/** La seule gamme de SoundHelix, do majeur : la tonalité se choisit à la transposition finale (D6). */
-const GAMME = degresDeGamme("majeur");
-const dansLaGamme = (p: number) => GAMME.includes(((p % 12) + 12) % 12);
+/** La gamme de SoundHelix, do majeur, quand rien d'autre n'est dit : la tonalité se choisit à la
+ *  transposition finale (D6), et un mode s'y lit comme les notes blanches centrées ailleurs. */
+const MAJEUR = degresDeGamme("majeur");
+const classe = (p: number) => ((p % 12) + 12) % 12;
 
-/** Les notes de la gamme de do majeur entre deux hauteurs, bornes comprises. */
-export function notesDeGamme(min: number, max: number): number[] {
+/** Les notes d'une gamme posée sur sa tonique, entre deux hauteurs, bornes comprises ; do majeur
+ *  quand rien d'autre n'est dit. La tonique se compte en demi-tons depuis do. */
+export function notesDeGamme(min: number, max: number, degres: readonly number[] = MAJEUR, tonique = 0): number[] {
+  const classes = new Set(degres.map((d) => classe(d + tonique)));
   const out: number[] = [];
-  for (let p = min; p <= max; p++) if (dansLaGamme(p)) out.push(p);
+  for (let p = min; p <= max; p++) if (classes.has(classe(p))) out.push(p);
   return out;
 }
 
@@ -56,6 +60,10 @@ export interface OptionsMelodie {
   max: number;
   pas: readonly number[];
   aleatoire: () => number;
+  /** Les degrés où marche `+`, en demi-tons depuis la tonique ; do majeur quand ils manquent. */
+  gamme?: readonly number[];
+  /** La tonique de la gamme, en demi-tons depuis do. */
+  tonique?: number;
 }
 
 /** Une étendue de section : son début, sa fin, et la clé de sa sorte. */
@@ -83,7 +91,7 @@ function tirerMelodie(o: OptionsMelodie, s: SectionDuMorceau): { tic: number; ti
     return a.length === 3 ? normaliserAccord(a as readonly [number, number, number]) : a;
   };
   const tirer = <T>(l: readonly T[]) => l[Math.floor(o.aleatoire() * l.length)];
-  const gamme = notesDeGamme(o.min, o.max);
+  const gamme = notesDeGamme(o.min, o.max, o.gamme, o.tonique);
   // Un pas dans une liste de notes, depuis la note la plus proche de la note courante.
   const marcher = (liste: readonly number[], depuis: number): number => {
     if (liste.length === 0) return depuis;

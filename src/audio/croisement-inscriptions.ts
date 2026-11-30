@@ -132,6 +132,7 @@ export const INERTIES_CONDITIONNEES: InertieConditionnee[] = [
   { ou: "arbre-rythmique·Tonique", quand: { reglage: "Gamme", valeurs: ["chromatique"] }, raison: CHROMATIQUE },
   { ou: "evolution-melodie·Tonique", quand: { reglage: "Gamme", valeurs: ["chromatique"] }, raison: CHROMATIQUE },
   { ou: "solveur-contraintes·Tonique", quand: { reglage: "Gamme", valeurs: ["chromatique"] }, raison: CHROMATIQUE },
+  { ou: "melodie-harmonie·Tonique", quand: { reglage: "Gamme", valeurs: ["chromatique"] }, raison: CHROMATIQUE },
   { ou: "zones-vers-midi·Clé", quand: { reglage: "Gamme", valeurs: ["chromatique"] }, raison: CHROMATIQUE },
   { ou: "motif-eclaircir·Durée d'un temps", quand: { reglage: "Garder les temps", valeurs: ["non"] }, raison: "la durée d'un temps ne sert qu'à reconnaître les événements posés sur un temps, pour les garder ; dit dans sa documentation" },
   { ou: "serie-infinie·Lecture", quand: { reglage: "Gamme", valeurs: ["chromatique"] }, raison: "dans la gamme chromatique, chaque degré vaut un demi-ton, et les deux lectures rendent les mêmes notes ; dit dans sa documentation" },

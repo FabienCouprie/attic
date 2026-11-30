@@ -43,12 +43,14 @@ export const SANS_TRANSPOSITION: Record<string, string> = {
   "zones-vers-midi·Gamme": "il suit une courbe reçue, qui ne bouge pas : sous une autre clé, il rend d'autres degrés, sans rien déplacer",
   "l-systeme·Gamme": "une note qui sort de son registre devient un silence : monter la clé d'un demi-ton y pousse une note limite, et le nombre de notes change",
   "harmoniser-choral·Gamme": "le soprano reçu ressort tel quel et ne bouge pas avec la clé : sous une autre tonique, ce sont les accords écrits autour de lui qui changent",
+  "melodie-harmonie·Gamme": "il marche sur une harmonie reçue, qui ne bouge pas avec la tonique, et dans un registre borné : sous une autre tonique, les pas + tombent sur d'autres notes, et # et la première note restent celles de l'accord",
 };
 
 /** Les nœuds dont l'appartenance ne se juge pas sous le banc, et pourquoi. */
 export const APPARTENANCE_DECLAREE: Record<string, string> = {
   "accords-vers-notation·Gamme": "sous sa source par défaut, « Accords détectés », il écrit les accords d'une entrée fixe, que la gamme ne gouverne pas",
   "harmoniser-choral·Gamme": "le soprano reçu ressort tel quel, ses notes hors de la gamme comprises, et une note qu'aucun accord de la tonalité ne contient reçoit une dominante secondaire ou un accord emprunté, hors de la gamme par nature ; en dorien, en phrygien et en mixolydien, les accords de la sensible ajoutée et la tonique majeure du phrygien en sortent aussi",
+  "melodie-harmonie·Gamme": "seuls les pas + marchent sur la gamme : # et la première note de chaque mélodie sont des notes de l'accord reçu, que la gamme ne gouverne pas (décision de Fabien du 2026-11-30) ; plugins/melodie-harmonie.test.ts tient les pas + sous la gamme Blues sur Sol et le Majeur sur Ré",
 };
 
 /**

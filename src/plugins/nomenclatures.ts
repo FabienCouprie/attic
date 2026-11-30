@@ -213,7 +213,7 @@ export const DOMAINES: Domaine[] = [
         "partition-aleatoire-csound·Gamme", "sampler-personnalise·Gamme", "sequenceur-accords·Gamme",
         "zones-vers-midi·Gamme", "reservoir-musical·Gamme", "multi-reservoirs·Gamme", "sequenceur-melodique·Gamme",
         "serie-infinie·Gamme", "arbre-rythmique·Gamme", "correction-hauteur·Gamme", "evolution-melodie·Gamme",
-        "solveur-contraintes·Gamme",
+        "solveur-contraintes·Gamme", "melodie-harmonie·Gamme",
       ),
       ...coupesPour(
         // DÉCISION DE FABIEN DU 2026-11-23 : la casse d'un chiffre dit la qualité, la gamme place les
