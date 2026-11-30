@@ -103,6 +103,8 @@ export interface Style {
   voix: Partial<Record<Role, VoixStyle>>;
   /** Les autres mesures que le style accepte, chacune avec ses propres motifs (réponse de Fabien du 2026-11-29). */
   mesures?: Partial<Record<Mesure, VarianteMesure>>;
+  /** Ce que le style corrige dans les réglages communs de la chaîne de fin (`reverbe.Mix`). */
+  fin?: Readonly<Record<string, string | number>>;
 }
 
 /**
@@ -123,6 +125,11 @@ export interface RoleCommun {
 export interface Communs {
   roles: Readonly<Record<Role, RoleCommun>>;
   harmonies: Readonly<Record<Mode, Readonly<Record<NiveauHarmonie, Banque>>>>;
+  /**
+   * Les réglages de la chaîne de fin (décision S4 de Fabien, 2026-11-30), chacun précédé de la clé de son
+   * nœud : `reverbe.Mix`, `sonie.Sonie cible`, `limite.Plafond`. Un style en corrige par les siens.
+   */
+  fin: Readonly<Record<string, string | number>>;
 }
 
 export const COMMUNS = communsBruts as unknown as Communs;

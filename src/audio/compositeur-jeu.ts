@@ -7,12 +7,13 @@
 // le graphe, chaque nœud par `lancerFiche` quand ses entrées sont là, comme
 // `compositeur-sons-midi.test.ts`, et comparent les notes rendues.
 //
-// CE QUI N'EST PAS JOUÉ : le groove, le point d'écoute et la chaîne des sons. Les notes se comparent
-// donc sur la grille de l'harmonie, avant que le groove les déplace.
+// CE QUI N'EST PAS JOUÉ : le groove, le point d'écoute, la chaîne des sons et la chaîne de fin, qui
+// traitent de l'audio. Les notes se comparent donc sur la grille de l'harmonie, avant que le groove
+// les déplace.
 
 import type { ParametreDef } from "../core/types";
 import type { GrapheBati } from "./compositeur-graphe";
-import { SORTES } from "./compositeur-roles";
+import { CHAINE_DE_FIN, SORTES } from "./compositeur-roles";
 import { lancerFiche } from "./lancer-fiche";
 import { notesDuMidi } from "./midi";
 
@@ -30,7 +31,7 @@ export interface Jeu {
   fautes: { cle: string; message: string }[];
 }
 
-const HORS_JEU = new Set(["note", "groove", "ecoute", "repartition", "mix", "sortie"]);
+const HORS_JEU = new Set(["note", "groove", "ecoute", "repartition", "mix", "sortie", ...CHAINE_DE_FIN.map((n) => n.cle)]);
 
 /** Joue le graphe jusqu'au mélangeur MIDI, chaque nœud quand les nœuds qui le nourrissent ont rendu. */
 export async function jouerJusquAuMelange(g: GrapheBati, fiches: ReadonlyMap<string, FicheJouable>): Promise<Jeu> {

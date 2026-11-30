@@ -6,6 +6,43 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **« COMPOSER À LA SOUNDHELIX » FINIT SON GRAPHE PAR UNE RÉVERBÉRATION, UN NORMALISEUR EN SONIE ET UN LIMITEUR À CRÊTE VRAIE.** Deuxième pas de l'axe « le son » du chantier « se rapprocher des exemples officiels de SoundHelix », sur la décision S4 de Fabien du 2026-11-30 (« Option 2 »). Les trois nœuds sont ceux du catalogue, posés en complément, chacun indépendant : on les garde ou on les retire. Leurs réglages viennent de `communs.json`, que chaque style peut corriger par une section `fin` (`compositeur-styles.ts`), et non de l'inspecteur, selon la règle de Fabien du même jour.
+  - **Le manque, mesuré** sur les seize rendus placés, graine 7 :
+    - aucune réverbération ;
+    - une sonie de −16,7 LUFS (rock) à −32,7 LUFS (tango) ;
+    - la rumba, le rock, le reggae, le blues, la salsa et la techno à plus de 0,98 de corrélation entre la gauche et la droite.
+  - **La chaîne** (`CHAINE_DE_FIN`, `compositeur-roles.ts`, clés `reverbe`, `sonie` et `limite`) suit le point d'écoute, ou le mélangeur audio quand des voix jouent un son, et précède alors la sortie. Elle se pose à mi-hauteur, un pas après l'autre (`compositeur-disposition.ts`).
+  - **Ses réglages, provisoires, mesurés avant d'être posés** par une sonde hors du dépôt, sur les seize rendus et à quatre dosages de réverbération :
+    - réverbération : Taille 30, Decay 2 s, Mix 50 %. À 20 %, la corrélation de la rumba ne passait que de 0,988 à 0,984 ; à 35 %, à 0,958 ; à 50 %, à 0,880. Le rock (0,991 à 0,879), le reggae (0,993 à 0,879) et la techno (0,981 à 0,864) suivent la même pente ; le tango et la valse, déjà larges, bougent moins (0,600 à 0,543 ; 0,330 à 0,299) ;
+    - normaliseur : mode sonie, −18 LUFS, plafond 0 dBTP ;
+    - limiteur : gain +4 dB, plafond −1 dBTP.
+  - **Pourquoi le normaliseur vise sous la sonie finale.** Les rendus ont jusqu'à vingt décibels entre leur crête vraie et leur sonie. Réglé sur −14 LUFS et plafonné à 0 dBTP, le normaliseur ne menait pas la rumba au-delà de −16,3 LUFS, et il le disait. C'est le gain du limiteur qui monte la sonie, les crêtes ramenées sous son plafond.
+  - **Ce que la chaîne rend dans l'application**, seize rendus refaits dans `E:\sdcpp\ecoute\styles-fin` et mesurés selon BS.1770 :
+    - quinze styles entre −14,2 LUFS (techno) et −12,4 LUFS (jazz), le tango à −13,7 au lieu de −32,7 ;
+    - le funk reste à −16,1 LUFS : sa crête vraie est vingt décibels au-dessus de sa sonie, et le normaliseur s'arrête à son plafond, ce que son message dit ;
+    - la crête à −1,0 dBFS, sauf le rock et la country, à −1,2 et −1,1 ;
+    - la réduction la plus forte du limiteur : 5,0 dB pour le funk, 4,4 dB pour la techno, 3,8 dB pour le reggae ; aucune pour le tango et le rock ;
+    - la corrélation : de 0,988 à 0,886 pour la rumba, de 0,991 à 0,857 pour le rock, de 0,993 à 0,883 pour le reggae, de 0,600 à 0,463 pour le tango, de 0,330 à 0,288 pour la valse.
+  - **Un défaut de conversion du compositeur, réparé** (`compositeur-graphe.ts`). Un réglage sans genre ni plage dont le défaut est un nombre, la forme des effets écrits par `param()`, se posait en texte : la Taille, le Decay et le Mix de la réverbération valaient « 30 », « 2 » et « 50 ». Il se pose désormais en nombre.
+  - **Un écart signalé, et non corrigé ici.** Les deux mesures de sonie du dépôt ne s'accordent pas : sur les rendus, `vumetre.ts`, que le VU-mètre et le normaliseur emploient, lit de 0,3 à 1,6 LU plus bas que `sonie-bs1770.ts` (rock : −18,16 contre −16,67 ; jazz : −22,14 contre −20,51). Son filtre de pondération K n'est pas celui de la norme ; `sonie-bs1770.ts` s'accorde avec une mesure indépendante. Les −18 LUFS du normaliseur sont donc lus par sa propre mesure.
+  - **Le garde neuf**, `compositeur-fin.test.ts`, 18 cas :
+    - pour les seize styles, les trois nœuds, leurs réglages et leurs câbles, depuis le point d'écoute jusqu'au limiteur, qui est le bout du graphe ;
+    - avec des voix jouées par un son, la chaîne entre le mélangeur audio et la sortie ;
+    - la chaîne jouée avec les réglages posés, sur un son mono de −30,1 LUFS : −14,0 LUFS en sortie, crête vraie −3,34 dBTP, corrélation 0,888.
+  - **Vu rouge sur quatre fautes plantées** :
+    - la chaîne posée sans câbles : 17 cas ;
+    - ses réglages non posés : 16 cas ;
+    - le limiteur avant le normaliseur : 17 cas. Une première version du garde lisait l'ordre attendu dans `CHAINE_DE_FIN` même, et elle est restée verte sur cette faute ; l'ordre décidé est désormais écrit dans le garde ;
+    - une réverbération à 20 % : le cas joué, à 0,992 de corrélation.
+  - **Trois tests existants attendaient l'ancien graphe**, et ils sont mis à jour :
+    - `compositeur-dimensions.test.ts` : la réverbération a une graine, tirée de la graine, du style et de sa clé ;
+    - `compositeur-sons.test.ts` : le mélangeur audio va à la réverbération, et non plus à la sortie ;
+    - `compositeur-sons-midi.test.ts` : la chaîne de fin ne se joue pas, comme le point d'écoute. `compositeur-jeu.ts` la met de même hors du jeu.
+  - **Les épreuves dans l'application** (`compositeur-dans-application.spec.ts`) : les 7 passent. Le tango pose 19 nœuds et 24 câbles, au lieu de 16 et 21.
+  - **Une épreuve changée.** « Un tango à deux sons » exigeait une crête de sortie sous 0,8, pour garder le niveau des samplers. Le limiteur amène désormais la sortie à son plafond, et elle y était, à 0,891. Le seuil de 0,8 se lit maintenant au mélangeur audio, à 0,607, et la sortie doit tenir −1 dBTP.
+  - **Les journaux de passe des deux exemples du tango sont rétablis**, et ce sont les deux seules entrées qui changent. Relus sans écrire, les deux passent. Les empreintes du son des deux exemples sont identiques.
+  - **Vérifié** : `npx tsc -b` propre, `npx oxlint` muet sur les fichiers touchés, et la passe complète, 945 fichiers passés et 7 sautés, 14 159 tests passés et 23 sautés, en 22,8 min.
+
 - **CHAQUE VOIX DE « COMPOSER À LA SOUNDHELIX » A SA PLACE DANS L'ESPACE STÉRÉO : UN NŒUD NEUF, « PANORAMIQUE MIDI », ET LE RENDU DU SOUNDFONT QUI LIT LE PANORAMIQUE.** Premier pas de l'axe « le son » du chantier « se rapprocher des exemples officiels de SoundHelix », sur quatre décisions de Fabien du 2026-11-30 : l'ordre « le son, puis la forme, puis des styles électroniques » ; le placement par le MIDI ; un nœud sur le câble de chaque voix, juste avant le mélangeur ; les positions dans une table commune par rôle, que chaque style peut corriger. Sa règle, du même jour : les réglages de mixage n'entrent pas dans le compositeur, ce sont des nœuds posés à la fin, chacun indépendant, qu'on garde ou qu'on retire.
   - **Le manque, mesuré** sur les seize rendus d'écoute des styles, graine 7, par la sonie BS.1770 et la corrélation entre les deux côtés :
     - aucune voix n'était placée. La largeur ne venait que des échantillons stéréo de quelques presets : la valse (corrélation 0,224), le tango (0,423), la country (0,489) et la ballade (0,505) étaient larges, la rumba (1,000), le reggae (0,999) et le rock (0,997) pratiquement mono ;

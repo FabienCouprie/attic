@@ -253,6 +253,12 @@ export function composer(r: ReglagesComposition): Composition {
   }
   poser(null, "ensemble", presentes.join(","));
 
+  // ─── LA CHAÎNE DE FIN ─── (décision S4 de Fabien, 2026-11-30) : les réglages communs, que le style corrige.
+  for (const [nom, valeur] of Object.entries({ ...COMMUNS.fin, ...s.fin })) {
+    const k = nom.indexOf(".");
+    poser(nom.slice(0, k), nom.slice(k + 1), valeur);
+  }
+
   const lecture: Lecture = { affectations, rolesNommes: [] };
   const graineDe = (cle: string) => 1 + (Number.parseInt(empreinteCorpus(`${r.graine}|${s.id}|${cle}`), 16) % 999999);
   return { lecture, ecarts, graineDe, titre: { fr: `${s.nom} · graine ${r.graine}`, en: `${s.nomEn} · seed ${r.graine}` } };

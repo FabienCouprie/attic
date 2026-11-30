@@ -170,7 +170,7 @@ test("« Un tango à deux sons, composé » : les deux sons repris vers leurs ba
   const apercus = await apercusEnWav(page);
   const releve: Record<string, { duree: number; crete: number }> = {};
   for (const [nom, cle] of [["écoute", id("point-ecoute-midi")], ["sampler 1", id("sampler-multizones", 0)],
-    ["sampler 2", id("sampler-multizones", 1)], ["sortie", id("sortie-audio")]] as const) {
+    ["sampler 2", id("sampler-multizones", 1)], ["mélangeur", id("melangeur")], ["sortie", id("sortie-audio")]] as const) {
     const wav = apercus.find((x) => x.id === cle);
     expect(wav, `« ${nom} » ne rend aucun son`).toBeDefined();
     releve[nom] = await mesure(page, wav!.base64);
@@ -179,8 +179,11 @@ test("« Un tango à deux sons, composé » : les deux sons repris vers leurs ba
   expect(releve.sortie.duree).toBeGreaterThan(60);
   expect(releve.sortie.crete).toBeGreaterThan(0.1);
   // LE NIVEAU DES SAMPLERS, à 50 % dans les rôles communs : le mélangeur additionne sans borner, et deux
-  // samplers à 80 % portaient la crête de la sortie à 0,983 le 2026-11-28.
-  expect(releve.sortie.crete).toBeLessThan(0.8);
+  // samplers à 80 % portaient la crête de la sortie à 0,983 le 2026-11-28. Il se lit au mélangeur depuis que
+  // la chaîne de fin (décision S4, 2026-11-30) le suit : son limiteur amène la sortie à son plafond.
+  expect(releve.mélangeur.crete).toBeLessThan(0.8);
+  // LA SORTIE TIENT LE PLAFOND DU LIMITEUR, −1 dBTP, soit 0,891 en échantillons ; elle y était le 2026-11-30.
+  expect(releve.sortie.crete).toBeLessThanOrEqual(10 ** (-1 / 20) + 0.001);
 });
 
 // ═══ L'INSPECTEUR ═══

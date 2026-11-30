@@ -15,7 +15,7 @@
 
 import type { ParametreDef } from "../core/types";
 import {
-  CONTRAINTES, FIXES, FIXES_SONS, NOEUD_DE_PLACE, NOEUDS_DU_SON, ORDRE_CONTRAINTES, PSEUDO_ROLE, SONS_MAX, SORTES, type Sorte, VOIX_MAX,
+  CHAINE_DE_FIN, CONTRAINTES, FIXES, FIXES_SONS, NOEUD_DE_PLACE, NOEUDS_DU_SON, ORDRE_CONTRAINTES, PSEUDO_ROLE, SONS_MAX, SORTES, type Sorte, VOIX_MAX,
 } from "./compositeur-roles";
 import { canalDuSon, choisirLesSons, type VoixSurSon } from "./compositeur-sons";
 import { disposer } from "./compositeur-disposition";
@@ -112,8 +112,12 @@ export interface OptionsBatir {
 }
 
 // UN PRÉRÉGLAGE DU SOUNDFONT EST UN NOMBRE, banque × 128 + programme. Laissé en texte, « Instrument »
-// retombait au défaut dans `paramNombre`, le piano, sur toutes les voix (relevé le 2026-11-30).
-const estNombre = (p: ParametreDef) => p.plage !== undefined || p.type === "nombre" || p.type === "curseur" || p.type === "sf2instrument";
+// retombait au défaut dans `paramNombre`, le piano, sur toutes les voix (relevé le 2026-11-30). UN
+// RÉGLAGE SANS GENRE NI PLAGE DONT LE DÉFAUT EST UN NOMBRE en est un aussi : c'est la forme des effets
+// écrits par `param()`, dont la « Taille », le « Decay » et le « Mix » de la réverbération se posaient
+// en texte, « 30 » au lieu de 30.
+const estNombre = (p: ParametreDef) => p.plage !== undefined || p.type === "nombre" || p.type === "curseur" || p.type === "sf2instrument"
+  || (p.type === undefined && typeof p.defaut === "number");
 
 /** Une valeur écrite, mise dans la forme du réglage ; null et un écart quand elle n'y entre pas. */
 function convertir(p: ParametreDef, brute: string, ou: string, cat: Catalogue, ecarts: Ecart[]): number | string | null {
@@ -216,8 +220,9 @@ export function batirGraphe(lecture: Lecture, cat: Catalogue, phrase = "", branc
     poser("repartition", FIXES_SONS.repartition);
     for (const s of surSons) for (const n of NOEUDS_DU_SON) poser(`${s.role}.${n.sous}`, n.ficheId, s.role, n.sous);
     poser("mix", FIXES_SONS.mix);
-    poser("sortie", FIXES_SONS.sortie);
   }
+  for (const n of CHAINE_DE_FIN) poser(n.cle, n.ficheId);
+  if (surSons.length > 0) poser("sortie", FIXES_SONS.sortie);
 
   // ─── LES RÉGLAGES ÉCRITS ───
   const ecrits = new Map<string, Set<string>>();
@@ -391,8 +396,11 @@ export function batirGraphe(lecture: Lecture, cat: Catalogue, phrase = "", branc
       relier(`${s.role}.sampler`, 0, "mix", 0);
       reprises.push({ entreeDuDemandeur: s.son, vers: `${s.role}.banque`, entree: 0 });
     }
-    relier("mix", 0, "sortie", 0);
   }
+  // LA CHAÎNE DE FIN suit le dernier nœud audio, le point d'écoute ou le mélangeur des sons ; la sortie,
+  // posée seulement quand des voix jouent un son, vient après elle.
+  const fin = [surSons.length === 0 ? "ecoute" : "mix", ...CHAINE_DE_FIN.map((n) => n.cle), "sortie"].filter((c) => poses.has(c));
+  for (let j = 1; j < fin.length; j++) relier(fin[j - 1], 0, fin[j], 0);
 
   const note: NoeudBati = {
     cle: "note", ficheId: "comment", parametres: {}, position: { x: 0, y: 0 },
