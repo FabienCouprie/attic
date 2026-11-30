@@ -6,6 +6,40 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **CHAQUE VOIX DE « COMPOSER À LA SOUNDHELIX » A SA PLACE DANS L'ESPACE STÉRÉO : UN NŒUD NEUF, « PANORAMIQUE MIDI », ET LE RENDU DU SOUNDFONT QUI LIT LE PANORAMIQUE.** Premier pas de l'axe « le son » du chantier « se rapprocher des exemples officiels de SoundHelix », sur quatre décisions de Fabien du 2026-11-30 : l'ordre « le son, puis la forme, puis des styles électroniques » ; le placement par le MIDI ; un nœud sur le câble de chaque voix, juste avant le mélangeur ; les positions dans une table commune par rôle, que chaque style peut corriger. Sa règle, du même jour : les réglages de mixage n'entrent pas dans le compositeur, ce sont des nœuds posés à la fin, chacun indépendant, qu'on garde ou qu'on retire.
+  - **Le manque, mesuré** sur les seize rendus d'écoute des styles, graine 7, par la sonie BS.1770 et la corrélation entre les deux côtés :
+    - aucune voix n'était placée. La largeur ne venait que des échantillons stéréo de quelques presets : la valse (corrélation 0,224), le tango (0,423), la country (0,489) et la ballade (0,505) étaient larges, la rumba (1,000), le reggae (0,999) et le rock (0,997) pratiquement mono ;
+    - aucun nœud n'écrivait le panoramique d'un canal MIDI, et le rendu du SoundFont ne le lisait pas.
+  - **Le rendu lit le panoramique (CC 10) comme FluidSynth**, repris du source au commit 5500b607 (`sf2-controleurs.ts`) :
+    - le modulateur par défaut de la norme, section 8.4.6 : la valeur se lit sur 128, 0 rend −500 dixièmes de pour cent, 64 le centre, 127 rend 496,1 ;
+    - il s'ajoute au panoramique de la zone, et la somme est bornée à ±500 ;
+    - un canal neuf est au centre, et la remise à zéro (CC 121) garde le panoramique ;
+    - un changement agit sur les notes qui sonnent : les deux côtés se recalculent par blocs de 64 et glissent sur eux, comme le volume.
+  - **Un écart à FluidSynth, écrit et non corrigé** : la loi de partage reste la racine carrée du rendu, que suivent déjà les zones de batterie placées par le SoundFont. FluidSynth lit une table en sinus. Les deux valent −3,01 dB au centre ; le côté qui monte s'en écarte de 0,56 dB au plus, celui qui baisse davantage : −6,02 dB contre −8,35 dB à CC 10 = 96, −12,04 dB contre −20,18 dB à CC 10 = 120.
+  - **« Panoramique MIDI »**, nœud neuf de la famille « Montage » : un réglage « Position », de −100, tout à gauche, à 100, tout à droite, écrit en contrôleur 10 au tic zéro de chaque canal qui porte une note. Il remplace les panoramiques que le fichier contenait, et laisse le reste à son tic. Le « Mélangeur MIDI » emporte ce contrôleur avec les notes quand il change le canal d'une entrée, et le « Groove » le garde.
+  - **Le compositeur pose un « Panoramique MIDI » au bout de la chaîne de chaque voix**, câblé à son entrée du mélangeur, dans une colonne entre la cymbale et le mélangeur. La position vient du réglage « place.Position » de chaque rôle dans `communs.json`, qu'un style peut corriger par le sien :
+    - au centre : la mélodie, la basse, la batterie et les percussions ;
+    - à gauche : les accords à −30 et la nappe à −15 ;
+    - à droite : l'arpège à +25 et le contrechant à +35.
+  - **Deux limites, dites** :
+    - la batterie et les percussions jouent toutes deux sur le canal 10, et un canal n'a qu'une place : elles partagent la leur ;
+    - une voix jouée par un son d'Attic passe par le sampler, qui ne lit pas le panoramique : le compositeur ne lui pose pas de nœud.
+  - **Trois gardes neufs** :
+    - `sf2-panoramique-rendu.test.ts`, 7 cas : la lecture de la source, le centre identique au rendu d'avant, les positions écrites, la somme avec la zone, un changement pendant la note, la remise à zéro, et le fichier MIDI jusqu'au rendu. Vu rouge sur deux fautes plantées, le changement pendant la note ignoré et le contrôleur 10 retiré de la lecture du fichier ;
+    - `panoramique-midi.test.ts`, 5 cas : les valeurs, les canaux, le tic zéro, le reste qui traverse, le message ;
+    - `compositeur-place.test.ts`, 17 cas : pour les seize styles, chaque voix a son nœud, câblé au mélangeur, et le fichier du mélangeur porte sa valeur sur son canal ; une voix jouée par un son n'en a pas. Vu rouge sur 16 styles quand le nœud sort de la chaîne, et sur les 16 plus 2 cas du nœud quand il écrit toujours le centre.
+  - **Un test existant attendait l'ancien comportement**, le panoramique absent de la lecture d'un fichier (`sf2-controleurs.test.ts`) : il attend maintenant le contrôleur 10.
+  - **Vérifié dans l'application**, serveur de développement : le nœud est au registre, notice en français et en anglais, et une flûte (programme 73) rendue par le SoundFont de l'application passe, pour la droite contre la gauche, de −7,78 dB à la position −100 à +6,24 dB à 100, par −5,06, −1,24 et +3,35 dB. La flûte de FluidR3 est stéréo : tout à gauche, son échantillon droit revient au centre, comme chez FluidSynth.
+  - **Les épreuves dans l'application** (`compositeur-dans-application.spec.ts`) : les 7 passent. Le tango pose 16 nœuds et 21 câbles au lieu de 12 et 17, et sa crête passe de 0,099 à 0,110.
+  - **Les journaux de passe des deux exemples du tango sont rétablis.** Leur écart ne tient qu'aux nœuds posés : les comptes de nœuds et d'étapes, et les messages des panoramiques, −30 écrit 45, 0 écrit 64, +35 écrit 86. « Un tango à deux sons, composé » pose 3 panoramiques pour 5 voix : les deux voix jouées par un son n'en ont pas. Relus sans écrire, les deux passent.
+  - **Les empreintes du son des deux exemples sont identiques** : elles ne surveillent que l'entrée de son du second.
+  - **Ce que les places changent, mesuré** sur les seize rendus d'écoute refaits, graine 7, dans `E:\sdcpp\ecoute\styles-places` : peu de chose, et ce n'est pas encore l'élargissement attendu.
+    - Les styles presque mono s'ouvrent à peine : la corrélation entre gauche et droite passe de 1,000 à 0,988 pour la rumba, de 0,999 à 0,993 pour le reggae, de 0,997 à 0,991 pour le rock. La mélodie, la basse et la batterie, au centre, portent l'essentiel de l'énergie.
+    - Les styles aux instruments stéréo se resserrent : de 0,423 à 0,600 pour le tango, de 0,224 à 0,330 pour la valse. Le panoramique déplace les deux échantillons d'un instrument stéréo du même côté, et celui qui était à l'opposé revient vers le centre.
+    - Des positions doublées, essayées sur six styles sans être gardées, ne font guère mieux : 0,945 pour la rumba, 0,970 pour le rock, 0,973 pour le reggae, 0,974 pour la techno.
+    - La sonie ne bouge pas de plus de 0,3 LU.
+  - **Vérifié** : `npx tsc -b` propre, `npx oxlint` muet sur les fichiers touchés, et la passe complète, 944 fichiers passés et 7 sautés, 14 141 tests passés et 23 sautés, en 21,5 min.
+
 - **« MÉLODIE SUR L'HARMONIE » MARCHE SUR UNE GAMME CHOISIE, ET NON PLUS SEULEMENT SUR LES NOTES BLANCHES.** Lot 1 du chantier « La gamme de la mélodie », lancé par Fabien le 2026-11-30 (« lance le lot 1 ») sur ses quatre décisions du même jour.
   - **Le manque, mesuré** sur les seize styles de « Composer à la SoundHelix », graines 1 à 4. Les pas + de la mélodie marchaient sur la seule gamme de do majeur. Un mode n'y est que les notes blanches centrées ailleurs, et la tonalité vient à la transposition finale.
     - Le blues, en mixolydien, ne jouait sa tierce mineure que pour 6 % de ses notes, et seulement quand l'accord de C7 la portait. Il ne jouait jamais sa quinte diminuée, et sa tierce majeure faisait 16 % de ses notes.

@@ -6059,6 +6059,18 @@
     {"nom":"Graine","type":"nombre","defaut":42,"min":0,"max":999999,"graine":true}
    ]
   },
+  "panoramique-midi": {
+   "version": 1,
+   "entrees": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "sorties": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "reglages": [
+    {"nom":"Position","type":"curseur","defaut":0,"min":-100,"max":100}
+   ]
+  },
   "paradoxe-triton": {
    "version": 1,
    "entrees": [],

@@ -154,7 +154,7 @@ export async function rendreMidiDepuisBytes(
         const nomInst = preset ? sf2Global.instruments[preset.zones[0]?.instrumentIdx ?? 0]?.nom ?? "?" : "?";
         console.log(`[attic] rendreMidiDepuisBytes canal ${canal} -> programme ${prog} banque=${bq} -> preset "${preset?.nom ?? "?"}" -> instrument SF2 "${nomInst}" (${nc.length} notes)`);
         const an = nc.map((n) => ({ note: n.note, velocite: n.velocite, debut: n.debut, fin: n.fin }));
-        // Le volume et l'expression du canal suivent ses voix au fil du temps : voir `sf2-controleurs.ts`.
+        // Le volume, le panoramique et l'expression du canal suivent ses voix : voir `sf2-controleurs.ts`.
         master = mixerCouche(master, rendreAvecSF2(sf2Global, an, volume, prog, bq, controleurs.get(canal)));
       }
       await ajouterBatterieSynthetisee(master, auSynthetiseur, volume);

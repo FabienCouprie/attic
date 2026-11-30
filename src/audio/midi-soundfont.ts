@@ -35,16 +35,23 @@ interface Voix {
   parBlocs: GainParBlocs | null;
   gainGauche: number;
   gainDroite: number;
+  /** Les deux côtés par blocs quand le panoramique du canal change pendant la voix, sinon rien. */
+  cotesParBlocs: { gauche: GainParBlocs; droite: GainParBlocs } | null;
   boucleActive: boolean;
   enveloppe: CourseEnveloppe;
   /** Le passe-bas de la zone, ou rien quand il est ouvert : voir `sf2-filtre.ts`. */
   filtre: FiltreVoix | null;
 }
 
+/** Le panoramique de la zone, en dixièmes de pour cent : un échantillon stéréo est tout d'un côté. */
 const panDe = (match: ZoneJouee) => {
   const t = match.echantillon.type;
-  return (t === 2 || t === 0x8002) ? 1 : (t === 4 || t === 0x8004) ? -1 : (match.zone.pan ?? 0) / 500;
+  return (t === 2 || t === 0x8002) ? 500 : (t === 4 || t === 0x8004) ? -500 : (match.zone.pan ?? 0);
 };
+
+/** La place d'une voix, de −1 à 1 : la zone et le panoramique du canal, bornés ensemble (`fluid_pan`). */
+const placeA = (match: ZoneJouee, courbe: CourbeControleurs) => (instant: number) =>
+  Math.max(-500, Math.min(500, panDe(match) + courbe.panoramiqueA(instant))) / 500;
 
 function preparerVoix(
   match: ZoneJouee, n: NoteEvenement, sr: number, vol: number, courbe: CourbeControleurs, etouffe?: number,
@@ -64,7 +71,8 @@ function preparerVoix(
   const gainA = (instant: number) =>
     vol * 0.8 * Math.pow(10, -attenuationJouee(match.attenuationDesZones + courbe.attenuationA(instant), n.velocite) / 200);
   const gain = gainA(n.debut);
-  const pan = panDe(match);
+  const place = placeA(match, courbe);
+  const pan = place(n.debut);
 
   const boucleActive = zone.boucleActive && ech.debutBoucle < ech.finBoucle && ech.finBoucle > 0;
   const tenue = Math.floor((n.fin - n.debut) * sr);
@@ -79,14 +87,19 @@ function preparerVoix(
   const finEchantillon = boucleActive ? Infinity : Math.ceil(srcLen / ratio);
   const nbEch = Math.min(enveloppe.longueur, finEchantillon);
   const parBlocs = courbe.constanteEntre(n.debut, (debutEch + nbEch) / sr) ? null : new GainParBlocs(gainA, debutEch, sr, n.debut);
+  // UN PANORAMIQUE QUI BOUGE PENDANT LA VOIX la déplace par blocs, comme le volume : voir `sf2-controleurs.ts`.
+  const cotesParBlocs = courbe.panoramiqueConstantEntre(n.debut, (debutEch + nbEch) / sr) ? null : {
+    gauche: new GainParBlocs((t) => Math.sqrt((1 - place(t)) / 2), debutEch, sr, n.debut),
+    droite: new GainParBlocs((t) => Math.sqrt((1 + place(t)) / 2), debutEch, sr, n.debut),
+  };
   return {
-    match, debutEch, nbEch, ratio, gain, parBlocs,
+    match, debutEch, nbEch, ratio, gain, parBlocs, cotesParBlocs,
     gainGauche: Math.sqrt((1 - pan) / 2), gainDroite: Math.sqrt((1 + pan) / 2), boucleActive, enveloppe, filtre,
   };
 }
 
 function jouerVoix(v: Voix, gauche: Float32Array, droite: Float32Array): void {
-  const { match, ratio, gain, parBlocs, gainGauche, gainDroite, boucleActive, enveloppe, debutEch, filtre } = v;
+  const { match, ratio, gain, parBlocs, gainGauche, gainDroite, cotesParBlocs, boucleActive, enveloppe, debutEch, filtre } = v;
   const ech = match.echantillon;
   const donnees = match.donnees;
   const srcDebut = match.debutSample;
@@ -140,8 +153,8 @@ function jouerVoix(v: Voix, gauche: Float32Array, droite: Float32Array): void {
     const lu = echantillonCubique(lire, srcDebut + srcPos);
     const g = filtre ? filtre.traiter(lu) : lu;
     const mono = (g / 32768) * (parBlocs ? parBlocs.suivant() : gain) * enveloppe.suivant();
-    gauche[posSortie] += mono * gainGauche;
-    droite[posSortie] += mono * gainDroite;
+    gauche[posSortie] += mono * (cotesParBlocs ? cotesParBlocs.gauche.suivant() : gainGauche);
+    droite[posSortie] += mono * (cotesParBlocs ? cotesParBlocs.droite.suivant() : gainDroite);
   }
 }
 
@@ -190,7 +203,7 @@ export function rendreAvecSF2(
   volume: number,
   programme = 0,
   banque = 0,
-  /** Les changements de volume et d'expression du canal ; sans eux, ceux d'un canal neuf, CC 7 à 100. */
+  /** Les changements de volume, de panoramique et d'expression du canal ; sans eux, ceux d'un canal neuf. */
   controleurs: readonly ChangementControleur[] = [],
 ): AudioBuffer {
   if (notes.length === 0) {
@@ -215,7 +228,7 @@ export function rendreAvecSF2(
       const zone = first.zone;
       const root = zone.rootKey ?? ech.noteOriginale;
       const env = enveloppeEnSecondes(zone.enveloppe ?? ENVELOPPE_PAR_DEFAUT, n.note);
-      console.log(`[attic] SF2 note ${n.note} vel=${n.velocite} -> inst=${first.instrumentIdx} zones=${matches.length} sample="${ech.nom}" root=${root} sr=${ech.taux || 44100} loop=${zone.boucleActive} att=${zone.attenuation ?? 0} type=${ech.type} pan=${zone.pan ?? 0} effPan=${panDe(first).toFixed(2)} palier=${env.palier}cB rel=${env.relachement.toFixed(3)}s`);
+      console.log(`[attic] SF2 note ${n.note} vel=${n.velocite} -> inst=${first.instrumentIdx} zones=${matches.length} sample="${ech.nom}" root=${root} sr=${ech.taux || 44100} loop=${zone.boucleActive} att=${zone.attenuation ?? 0} type=${ech.type} pan=${zone.pan ?? 0} effPan=${(panDe(first) / 500).toFixed(2)} palier=${env.palier}cB rel=${env.relachement.toFixed(3)}s`);
     }
     for (const match of matches) jouees.push({ match, n, debutEch: Math.max(0, Math.floor(n.debut * sr)) });
   });
