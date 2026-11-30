@@ -3,14 +3,13 @@
 //
 // ═══ POURQUOI UN SECOND MODULE DE SONIE ═══
 //
-// `vumetre.ts` en porte un, et sa pondération K n'est pas celle de la norme. Relevé le 2026-11-25 sur
-// un sinus stéréo d'amplitude 0,1, à 44,1 comme à 48 kHz : il lit 0,08 dB trop haut à 445 Hz, 0,35 dB
-// à 1 kHz, puis 3,3 dB trop BAS à 3 kHz et 4,0 dB à 8 et 15 kHz. Son « étage en plateau » ne monte pas
-// de quatre décibels dans l'aigu, il fait une bosse vers un kilohertz et retombe. Deux sons qui ne
-// diffèrent que par leur brillance s'y écartent donc de plusieurs unités de sonie qu'aucune oreille ne
-// confirme, et c'est précisément ce qu'un écart à une référence doit éviter. Le corriger là-bas
-// changerait le son du normaliseur, du recalage et du vu-mètre : c'est une décision à part, et ce
-// module ne la prend pas.
+// `vumetre.ts` en porte un, écrit pour le VU-mètre : sommes par quarts de bloc, sonie momentanée la
+// plus haute et la plus basse. Jusqu'au 2026-11-30 il avait aussi sa propre pondération K, qui n'était
+// pas celle de la norme : relevé le 2026-11-25 sur un sinus stéréo d'amplitude 0,1, à 44,1 comme à
+// 48 kHz, elle lisait 0,08 dB trop haut à 445 Hz, 0,35 dB à 1 kHz, puis 3,3 dB trop BAS à 3 kHz et
+// 4,0 dB à 8 et 15 kHz. Il emploie désormais `ponderationK` d'ici, et `sonie-conformite.test.ts` tient
+// les deux mesures au même nombre, à 0,1 LU près, sur les cas de l'EBU Tech 3341 et sur des sinus de
+// 50 Hz à 15 kHz.
 //
 // ═══ CE QU'IL CALCULE ═══
 //

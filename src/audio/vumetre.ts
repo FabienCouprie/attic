@@ -4,6 +4,7 @@
 
 import { creteVraieDb } from "./crete-vraie";
 import { versDb } from "./decibels";
+import { ponderationK } from "./sonie-bs1770";
 
 export interface MesuresNiveau {
   rmsDb: number;        // RMS moyen en dBFS
@@ -16,48 +17,19 @@ export interface MesuresNiveau {
   vraiPicDb: number;    // crête vraie selon BS.1770-4, suréchantillonnée 4×, en dBTP (voir `crete-vraie.ts`)
 }
 
-// Filtre "K-weighting" pour LUFS : filtre high-shelf + high-pass (simulation ITU-R BS.1770).
-// On utilise une approximation par biquads en temps discret.
-function prefilterK(samples: Float32Array, sr: number): Float32Array {
-  // Stage 1: high-shelf (+4 dB) ~ 1500 Hz
-  const f1 = 1500, g1 = 4;
-  const a1 = Math.pow(10, g1 / 40);
-  const w1 = 2 * Math.PI * f1 / sr;
-  const tan1 = Math.sin(w1) / (2 * a1);
-  const b10 = (1 + a1 * tan1) / (1 + tan1);
-  const b11 = -2 * Math.cos(w1) / (1 + tan1);
-  const b12 = (1 - a1 * tan1) / (1 + tan1);
-  const a11 = b11, a12 = (1 - tan1) / (1 + tan1);
-
-  // Stage 2: high-pass ~ 38 Hz
-  const f2 = 38;
-  const w2 = 2 * Math.PI * f2 / sr;
-  const tan2 = Math.sin(w2) / (2 * 0.5);
-  const b20 = 1 / (1 + tan2);
-  const b21 = -2 * b20;
-  const b22 = b20;
-  const a21 = -2 * Math.cos(w2) / (1 + tan2), a22 = (1 - tan2) / (1 + tan2);
-
-  const out = new Float32Array(samples.length);
-  let x1 = 0, x2 = 0, y1 = 0, y2 = 0; // stage 1
-  let x3 = 0, x4 = 0, y3 = 0, y4 = 0; // stage 2
-  for (let i = 0; i < samples.length; i++) {
-    const x = samples[i];
-    // Stage 1
-    const s1 = b10 * x + b11 * x1 + b12 * x2 - a11 * y1 - a12 * y2;
-    x2 = x1; x1 = x; y2 = y1; y1 = s1;
-    // Stage 2
-    const s2 = b20 * s1 + b21 * x3 + b22 * x4 - a21 * y3 - a22 * y4;
-    x4 = x3; x3 = s1; y4 = y3; y3 = s2;
-    out[i] = s2;
-  }
-  return out;
-}
-
 /**
  * La sonie intégrée, selon ITU-R BS.1770-4, et la plage selon EBU Tech 3342.
  *
- * TROIS DÉFAUTS ONT ÉTÉ CORRIGÉS ICI, ET LE PREMIER RENDAIT LA MESURE INUTILISABLE.
+ * LA PONDÉRATION K EST CELLE DE `sonie-bs1770.ts`, et non un filtre écrit ici. Jusqu'au 2026-11-30,
+ * ce module portait le sien, dont l'« étage en plateau » n'avait pas la forme du plateau de la
+ * norme : une bosse vers un kilohertz au lieu de quatre décibels tenus dans l'aigu. Il lisait un
+ * sinus à 1 kHz 0,35 dB trop haut et un sinus à 8 kHz 4,0 dB trop bas, si bien que deux sons qui ne
+ * différaient que par leur brillance s'écartaient de plusieurs unités ; sur seize rendus de
+ * « Composer à la SoundHelix », il lisait jusqu'à 1,6 LU sous la mesure de la norme. Le VU-mètre, le
+ * normaliseur et le recalage du niveau en dépendaient. `sonie-conformite.test.ts` tient désormais
+ * les deux mesures à 0,1 LU des cas de l'EBU Tech 3341 et de la réponse des coefficients publiés.
+ *
+ * TROIS DÉFAUTS ONT ÉTÉ CORRIGÉS ICI AUPARAVANT, ET LE PREMIER RENDAIT LA MESURE INUTILISABLE.
  *
  *  1. ON MOYENNAIT DES DÉCIBELS. La somme se faisait sur les niveaux de bloc en LUFS, puis on
  *     divisait par leur nombre : c'est une moyenne de logarithmes, là où la norme moyenne les
@@ -132,7 +104,7 @@ export function sonieIntegree(buffer: AudioBuffer, sr: number, nch: number, leng
   // puissances des canaux, elle ne les moyenne pas.
   const quarts = new Float64Array(nbQuarts);
   for (let c = 0; c < nch; c++) {
-    const filtre = prefilterK(buffer.getChannelData(c), sr);
+    const filtre = ponderationK(buffer.getChannelData(c), sr);
     // Les canaux arrière d'une diffusion multicanale prèsent 1,41 dans la norme ; jusqu'à deux
     // canaux, tous pèsent un, ce qui couvre tout ce qu'Attic produit.
     const poids = 1;
