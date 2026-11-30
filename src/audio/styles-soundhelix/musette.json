@@ -6,6 +6,7 @@
   "tempo": { "min": 160, "defaut": 180, "max": 200 },
   "groove": "droit",
   "mode": "mineur",
+  "fin": { "reverbe.Taille": 40, "reverbe.Decay": 3, "reverbe.Mix": 50 },
   "harmonie": {
     "mineur": {
       "simple": {

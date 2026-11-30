@@ -6,6 +6,38 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **« COMPOSER À LA SOUNDHELIX » REND SES MORCEAUX À −16 LUFS.** Décision S6 de Fabien du 2026-11-30 (« Option 2 »). Le normaliseur de la chaîne de fin vise toujours −18 LUFS ; le gain du limiteur passe de +4 à +2 dB (`communs.json`).
+  - **Trois sonies cibles, mesurées avant de choisir** par une sonde hors du dépôt, sur les seize rendus et chaque style avec la réverbération de sa famille :
+    - −14 LUFS, niveau des plateformes de diffusion : quinze styles de −14,5 à −12,4 LUFS, le funk à −16,6, une limitation jusqu'à 5,0 dB (techno, funk) ;
+    - −16 LUFS, retenue : quinze styles de −16,0 à −14,4 LUFS, le funk à −18,1, une limitation de 3,0 dB au plus (techno, funk), et huit styles que le limiteur ne touche pas ;
+    - −23 LUFS, norme EBU R 128 : de −23,0 à −21,4 LUFS, le funk compris, sans aucune limitation.
+  - **Le funk reste plus bas, et c'est voulu.** Sa crête vraie est vingt décibels au-dessus de sa sonie : le normaliseur s'arrête à son plafond, et l'amener au niveau des autres demanderait 7 dB de limitation.
+  - **L'écart entre les styles autour de la cible tient surtout à la mesure de `vumetre.ts`**, qui lit le jazz 1,6 LU trop bas et lui donne autant de gain en trop. Sa correction, menée à part, les resserrera.
+  - **Le garde** (`compositeur-fin.test.ts`) écrit la sonie décidée, −16 LUFS, au lieu de la tirer des réglages posés, qui l'auraient suivie : le son mono de −30,1 LUFS en ressort à −16,0. Vu rouge avec le gain remis à +4, à 2,0 LU de la cible.
+  - **Vérifié pour S5 et S6 ensemble**, sur l'état commité :
+    - `npx tsc -b` propre, `npx oxlint` muet sur le garde ;
+    - les 12 fichiers de tests du compositeur, 329 tests, passent ;
+    - dans l'application, les 7 épreuves du compositeur passent, et la sortie du tango à deux sons a une crête de 0,657 ;
+    - les journaux de passe des deux tangos sont réécrits puis relus verts, et ce sont les deux seules entrées qui changent ;
+    - les empreintes du son des deux exemples sont identiques.
+  - **Non vérifié au moment du commit** : la passe complète locale et les seize rendus d'écoute tournaient encore. La CI fait tourner la passe complète.
+
+- **LA RÉVERBÉRATION DE « COMPOSER À LA SOUNDHELIX » SE DOSE PAR FAMILLE DE STYLES : UNE PIÈCE EN COMMUN, UNE SALLE POUR LES STYLES LENTS, UN SON SEC POUR CEUX QUE LA GROSSE CAISSE MÈNE.** Décision S5 de Fabien du 2026-11-30 (« Option 2 »).
+  - **Le manque, mesuré.** La réverbération posée par la chaîne de fin (Taille 30, « Decay » 2) avait un temps de réverbération de 2,4 s (T30, ISO 3382), celui d'une grande salle de concert, sur tout le mélange, grosse caisse et basse comprises.
+  - **Le « Decay » de la Réverbération trompe.** Sa notice en fait un temps ; le calcul en fait l'exposant de l'enveloppe, et un « Decay » plus grand y donne une queue plus courte. Les dosages sont donc choisis par le temps mesuré. Le nœud est corrigé à part.
+  - **Les trois familles**, la pièce dans `communs.json`, les deux autres dans la section `fin` de leurs styles :
+
+    | Famille | Styles | Réglages | Temps de réverbération |
+    |---|---|---|---|
+    | pièce | bossa, marche, rock, jazz, blues, samba, salsa, country, rumba | Taille 15, Decay 3, Mix 60 | 1,17 s |
+    | salle | valse, ballade, tango, musette | Taille 40, Decay 3, Mix 50 | 2,77 s |
+    | sec | techno, funk, reggae | Taille 10, Decay 4, Mix 60 | 0,75 s |
+
+  - **La largeur, mesurée avant de choisir** (corrélation entre la gauche et la droite, sonde hors du dépôt). Une réverbération plus courte élargit moins, et un mélange plus fort compense. Avec la pièce, la rumba est à 0,874, le rock à 0,827, le jazz à 0,825, contre 0,880, 0,879 et 0,846 avec la grande salle d'avant. Avec le sec, la techno est à 0,858 et le reggae à 0,903. Avec la salle, la valse est à 0,276 et le tango à 0,483.
+  - **Le garde** (`compositeur-fin.test.ts`) gagne seize cas. Chacun joue la réverbération posée pour un style sur une impulsion, toute mouillée, et mesure le temps de réverbération de la réponse, et non ses réglages. Les familles et leurs bornes y sont écrites, et non lues dans les styles. Vu rouge sur deux fautes plantées :
+    - le dosage commun remis à la grande salle : les neuf styles de la pièce, au-dessus de sa borne de 1,45 s ;
+    - la techno privée de sa correction : à 1,17 s au lieu de 0,95 s au plus.
+
 - **« COMPOSER À LA SOUNDHELIX » FINIT SON GRAPHE PAR UNE RÉVERBÉRATION, UN NORMALISEUR EN SONIE ET UN LIMITEUR À CRÊTE VRAIE.** Deuxième pas de l'axe « le son » du chantier « se rapprocher des exemples officiels de SoundHelix », sur la décision S4 de Fabien du 2026-11-30 (« Option 2 »). Les trois nœuds sont ceux du catalogue, posés en complément, chacun indépendant : on les garde ou on les retire. Leurs réglages viennent de `communs.json`, que chaque style peut corriger par une section `fin` (`compositeur-styles.ts`), et non de l'inspecteur, selon la règle de Fabien du même jour.
   - **Le manque, mesuré** sur les seize rendus placés, graine 7 :
     - aucune réverbération ;
