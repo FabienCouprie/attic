@@ -134,7 +134,10 @@ for (const langue of ["fr", "en"] as const) {
     const son = await mesure(page, wav!.base64);
     console.log(`[compositeur ${langue}] ${a.nodes.length} nœuds, ${a.aretes} câbles ; le tango : ${son.duree.toFixed(2)} s, crête ${son.crete.toFixed(3)}`);
     expect(son.duree).toBeGreaterThan(60);
-    expect(son.crete).toBeGreaterThan(0.1);
+    // LE PLANCHER DIT SEULEMENT QUE LE TANGO SONNE. Il était de 0,1 quand toutes les voix jouaient le piano,
+    // à 0,177 de crête ; depuis qu'elles jouent leur instrument (2026-11-30), bandonéon, violon et
+    // contrebasse, des sons tenus aux attaques moins vives, la crête est de 0,099.
+    expect(son.crete).toBeGreaterThan(0.05);
     expect(son.crete, "le tango écrête").toBeLessThan(0.8);
   });
 }

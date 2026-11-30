@@ -549,6 +549,21 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Fixed
 
+- **« COMPOSER À LA SOUNDHELIX » JOUAIT TOUTES SES VOIX AU PIANO, QUEL QUE SOIT L'INSTRUMENT CHOISI.** Rapport de Fabien du 2026-11-30 : « le changement d'instrument ne fonctionne pas, on est toujours sur du piano ».
+  - **Mesuré** sur le tango et la techno, graphe joué nœud par nœud jusqu'au mélangeur. Le compositeur réglait bien « Instrument » : 23 pour la mélodie du tango, 40 pour le contrechant, 43 pour la basse. Aucun fichier MIDI de voix ne portait pourtant de changement de programme, ni le mélange. Seule la batterie gardait le sien, le kit 25 sur le canal 10.
+  - **La cause.** `convertir`, dans `audio/compositeur-graphe.ts`, met chaque valeur dans la forme de son réglage. Il ne tenait pour nombres que les réglages à plage, « nombre » et « curseur ». Le préréglage du SoundFont, de type `sf2instrument`, restait en texte, « 23 ». Or `paramNombre` ne lit qu'un nombre, et il retombait sur le défaut, 0, le piano. « Kit », réglage à plage, passait.
+  - **La réparation.** `sf2instrument` est un nombre, banque × 128 + programme, et `convertir` le pose comme tel.
+  - **Pourquoi rien ne l'a vu.** Le garde du lot des instruments (PR #516) lisait la Lecture et les réglages posés, c'est-à-dire la demande, jamais le programme écrit dans le fichier. Quatre tests attendaient même la valeur en texte. Ils attendent désormais un nombre.
+  - **Tenu par un garde neuf** de `audio/compositeur-styles.test.ts`. Pour les seize styles, il lit le programme dans le MIDI que rend chaque voix à hauteur : celui du style, et la flûte 73 choisie pour la mélodie. Vu rouge sans la réparation, sur les seize styles.
+  - **Ce qui change à l'écoute.** Les voix jouent leur instrument, et le niveau des morceaux monte : de −31 à −36 dB efficaces au piano, il passe de −21 à −29 dB. Le tango fait exception, à −36,1 dB et 0,099 de crête : seul son accompagnement est un piano, et ses autres voix, bandonéon, violon et contrebasse, sont des sons plus doux. Le plancher de crête de `compositeur-dans-application.spec.ts`, qui ne dit que « le tango sonne », passe de 0,1 à 0,05.
+  - **Les rendus d'écoute des lots L3 et L4 jouaient tous au piano.** Ils sont refaits avec les vrais instruments, dans `E:\sdcpp\ecoute\styles-instruments`.
+  - **Les journaux des deux exemples du tango sont rétablis.** L'identifiant des nœuds que le compositeur pose est la signature du graphe, et elle change avec le type de la valeur. Une fois la signature masquée, il ne reste que la longueur du son, 5 393 637 échantillons au lieu de 5 415 693 (la queue du piano était plus longue), et l'écart de niveau, de 16,8 à 15,7. Les empreintes du son sont identiques.
+  - **Vérifié** le 2026-11-30 :
+    - les 276 tests du compositeur verts ;
+    - les sept épreuves de `compositeur-dans-application.spec.ts` vertes contre un vite de cet arbre ;
+    - les deux journaux rétablis stables sur trois passes, puis identiques à la comparaison ;
+    - `tsc -b` propre, et la passe complète verte, seule sur la machine : 941 fichiers passés et 7 sautés, 14 108 tests passés et 23 sautés, en 22,1 min.
+
 - **LES BOUCLES PAR VOIX, PAR CRÉNEAU, PAR CERCLE ET COLLECTION ONT LEURS GRAINES PAR PASSE, ET UNE GRAINE À ZÉRO SE REJOUE.** Point résiduel relevé par la session du chantier de l'harmonisation, évalué le 2026-11-23 ; décision de Fabien du 2026-11-29 : « une par passe ».
   - **Ce qui se passait** : seule la boucle de corpus demandait ses graines au pilote. Dans les quatre autres boucles à passes, une graine à zéro posée dans le corps se tirait à neuf à chaque passe, et le message ne rendait que celle de la dernière. Mesuré par `executer` sur une boucle de trois créneaux, « Mélodie aléatoire » à zéro dans le corps : la graine affichée, 770207, reposée, rend un autre son que le premier lancement. Et une graine fixe donnait la même à toutes les passes, sans moyen d'en avoir une par passe.
   - **Ce qui change** :

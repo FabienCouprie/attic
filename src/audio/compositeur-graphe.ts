@@ -111,7 +111,9 @@ export interface OptionsBatir {
   graineDe?: (cle: string) => number;
 }
 
-const estNombre = (p: ParametreDef) => p.plage !== undefined || p.type === "nombre" || p.type === "curseur";
+// UN PRÉRÉGLAGE DU SOUNDFONT EST UN NOMBRE, banque × 128 + programme. Laissé en texte, « Instrument »
+// retombait au défaut dans `paramNombre`, le piano, sur toutes les voix (relevé le 2026-11-30).
+const estNombre = (p: ParametreDef) => p.plage !== undefined || p.type === "nombre" || p.type === "curseur" || p.type === "sf2instrument";
 
 /** Une valeur écrite, mise dans la forme du réglage ; null et un écart quand elle n'y entre pas. */
 function convertir(p: ParametreDef, brute: string, ou: string, cat: Catalogue, ecarts: Ecart[]): number | string | null {
