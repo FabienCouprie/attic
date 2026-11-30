@@ -39,7 +39,7 @@
     }
   },
   "fin": {
-    "reverbe.Taille": 15, "reverbe.Decay": 3, "reverbe.Mix": 60,
+    "reverbe.Temps de réverbération": 1.2, "reverbe.Mix": 60,
     "sonie.Mode": "sonie", "sonie.Sonie cible": -18, "sonie.Plafond": 0,
     "limite.Gain": 2, "limite.Plafond": -1
   },
