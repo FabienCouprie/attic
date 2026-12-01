@@ -118,17 +118,18 @@ describe("la chaîne de fin du compositeur", () => {
     for (let i = 0; i < l.length; i++) { lr += l[i] * r[i]; ll += l[i] * l[i]; rr += r[i] * r[i]; }
     const correlation = lr / Math.sqrt(ll * rr);
     console.log(`[chaîne de fin] ${avant.toFixed(1)} LUFS → ${sonieEtPlage([l, r], sr).integree.toFixed(1)} LUFS, crête vraie ${creteVraieDb(sortie).toFixed(2)} dBTP, corrélation 1 → ${correlation.toFixed(3)}`);
-    // 0,870 AVEC LA SALLE DU TANGO (S5, 2026-11-30) ; 0,992 à 20 % de mélange, que les seize rendus ont
-    // montré trop peu.
+    // 0,842 AVEC LA SALLE DU TANGO, 2,8 s (S5, 2026-11-30) ; 0,992 à 20 % de mélange, que les seize rendus
+    // ont montré trop peu.
     expect(correlation, "les deux côtés s'écartent").toBeLessThan(0.95);
   }, 120_000);
 });
 
 // ═══ LA RÉVERBÉRATION DE CHAQUE STYLE (décision S5 de Fabien, 2026-11-30, « Option 2 ») ═══
 // Trois familles : la pièce en commun, la salle pour les styles lents, le sec pour ceux que la grosse
-// caisse mène. LE GARDE MESURE LE TEMPS DE RÉVERBÉRATION DE LA RÉVERBÉRATION POSÉE, en la jouant sur une
-// impulsion, et non ses réglages : son « Decay » est un exposant, et un « Decay » plus grand y donne une
-// queue plus courte (mesuré le même jour). Les familles sont écrites ici, et non lues dans les styles.
+// caisse mène. Leurs dosages s'écrivent en secondes, par le « Temps de réverbération » du nœud, sur la
+// demande de Fabien (« dose la reverb en seconde »), et non plus en « Taille » et « Decay », dont le
+// second est un exposant. LE GARDE MESURE LE TEMPS DE RÉVERBÉRATION DE LA RÉVERBÉRATION POSÉE, en la
+// jouant sur une impulsion, et non ses réglages. Les familles sont écrites ici, et non lues dans les styles.
 const FAMILLES: Readonly<Record<string, readonly string[]>> = {
   salle: ["valse", "ballade", "tango", "musette"], sec: ["techno", "funk", "reggae"],
 };

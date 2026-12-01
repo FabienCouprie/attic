@@ -6,7 +6,7 @@
   "tempo": { "min": 60, "defaut": 72, "max": 84 },
   "groove": "droit",
   "mode": "majeur",
-  "fin": { "reverbe.Taille": 40, "reverbe.Decay": 3, "reverbe.Mix": 50 },
+  "fin": { "reverbe.Temps de réverbération": 2.8, "reverbe.Mix": 50 },
   "harmonie": {
     "majeur": {
       "simple": {

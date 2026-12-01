@@ -6,7 +6,7 @@
   "tempo": { "min": 92, "defaut": 104, "max": 116 },
   "groove": "droit",
   "mode": "dorien",
-  "fin": { "reverbe.Taille": 10, "reverbe.Decay": 4, "reverbe.Mix": 60 },
+  "fin": { "reverbe.Temps de réverbération": 0.8, "reverbe.Mix": 60 },
   "harmonie": {
     "dorien": {
       "simple": {
