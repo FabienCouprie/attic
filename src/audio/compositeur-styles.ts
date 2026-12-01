@@ -136,6 +136,11 @@ export interface Communs {
    * première est celle d'avant F2, que « Variations : faible » garde.
    */
   formes: { entrees: readonly string[]; sorties: readonly string[] };
+  /**
+   * Les rôles qui tirent leur rythme mesure par mesure (décisions F4 et F5, 2026-12-01,
+   * `compositeur-tirages.ts`), et pour chacun les niveaux écrits que tire chaque groupe du plan.
+   */
+  tirages: Readonly<Partial<Record<Role, Readonly<Record<string, readonly NiveauRythme[]>>>>>;
 }
 
 export const COMMUNS = communsBruts as unknown as Communs;
