@@ -823,6 +823,18 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Fixed
 
+- **« COMPOSER À LA SOUNDHELIX » : SOUS « VARIATIONS : FORTE », LA BASSE DU TANGO NE TOMBE PLUS EN FAUTE.** Défaut relevé le 2026-12-01 en mesurant la mélodie de F4, corrigé sur l'ordre de Fabien.
+  - **Le défaut.** Sous « Forte », le plan des motifs tirés est A1,B1,A2,C1. Les fragments de basse du tango n'écrivent que les groupes A et B : le motif par fragments ne trouvait rien pour C, tombait en faute, et la basse du tango se taisait. Le tango est le seul style qui écrit des fragments de basse. Aucun cas ne jouait les styles sous « Forte ».
+  - **La correction.** Une lettre du plan que les fragments n'écrivent pas prend le dernier groupe écrit avant elle, avec une variante neuve. Chez le tango, C1 devient B2, et la basse joue ses quatre mesures écrites. Aucun fragment n'est inventé, et la correction vaut pour tout style qui écrirait des fragments plus tard. « Faible » et « Moyenne » ne changent pas, ni les exemples, qui restent à « Moyenne ».
+  - **Le garde neuf**, `compositeur-variations.test.ts`, 3 cas :
+    - le plan ramené aux groupes écrits, sur cinq plans, dont une partie reprise qui garde sa variante ;
+    - le plan de la basse du tango à « Faible », « Moyenne » et « Forte » ;
+    - les seize styles joués sans faute aux trois valeurs de « Variations ».
+    - Vu rouge sur la faute remise, le plan posé tel quel : sur 48 morceaux, seul « tango forte : basse.fragments » tombait.
+  - **Vérifié** :
+    - `npx tsc -b` est propre, et `npx oxlint` ne signale rien sur les fichiers touchés ;
+    - les tests du compositeur passent : 17 fichiers et 343 tests ;
+    - la passe complète : 952 fichiers et 14 236 tests passés.
 - **LE VU-MÈTRE, LE NORMALISEUR ET LE RECALAGE MESURENT LA SONIE AVEC LA PONDÉRATION K DE LA NORME : LES DEUX MESURES DU DÉPÔT RENDENT LE MÊME NOMBRE.** Défaut relevé le 2026-11-30 pendant le lot « chaîne de fin » de « Composer à la SoundHelix », dont le normaliseur vise −18 LUFS par cette mesure.
   - **Deux mesures de la sonie intégrée, qui ne s'accordaient pas.**
     - `mesurerNiveau` et `sonieIntegree`, de `audio/vumetre.ts`. Les emploient le « VU-mètre / LUFS », la « Fiche technique », le « Normaliseur » et « Recaler le niveau » en mode Sonie, la pastille d'écart de sonie de chaque nœud, les épreuves du « Parcours » et l'axe de sonie de `npm run comparer`.

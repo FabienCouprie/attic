@@ -166,6 +166,36 @@ export function fragmentsDeLaMelodie(rythmes: VoixStyle["rythmes"], ticsParMesur
   return [groupe("A", [...regulier, ...syncope]), groupe("B", dense), groupe("C", syncope)].join("\n");
 }
 
+/**
+ * LE PLAN RAMENÉ AUX GROUPES QUE LES FRAGMENTS ÉCRIVENT (correction du 2026-12-01, sur l'ordre de
+ * Fabien). Sous « Variations : forte », le plan A1,B1,A2,C1 demandait un groupe C que les fragments de
+ * basse du tango n'écrivent pas : le motif par fragments tombait en faute, et la basse se taisait. Une
+ * lettre sans groupe prend le dernier groupe écrit avant elle, avec une variante neuve : chez le tango,
+ * C1 devient B2, et la basse joue ses quatre mesures écrites. Aucun fragment n'est inventé.
+ */
+export function planDesGroupes(plan: string, fragments: string): string {
+  const ecrits = [...new Set(fragments.split(/\r?\n/).flatMap((l) => {
+    const m = /^\s*([A-Za-z])\s*:/.exec(l);
+    return m ? [m[1].toUpperCase()] : [];
+  }))].sort();
+  const parties = plan.split(",").map((p) => p.trim()).filter((p) => p !== "");
+  if (ecrits.length === 0) return parties.join(",");
+  const dernier = new Map<string, number>();
+  for (const p of parties) dernier.set(p[0].toUpperCase(), Math.max(dernier.get(p[0].toUpperCase()) ?? 0, Number(p.slice(1)) || 0));
+  const vers = new Map<string, string>();
+  return parties.map((p) => {
+    const lettre = p[0].toUpperCase();
+    if (ecrits.includes(lettre)) return p;
+    if (!vers.has(p)) {
+      const cible = [...ecrits].reverse().find((x) => x < lettre) ?? ecrits[0];
+      const n = (dernier.get(cible) ?? 0) + 1;
+      dernier.set(cible, n);
+      vers.set(p, `${cible}${n}`);
+    }
+    return vers.get(p)!;
+  }).join(",");
+}
+
 /** La part d'une ligne de contraintes remplacée, les autres contraintes gardées. */
 const avecPart = (contraintes: string, part: string) =>
   /\bpart=\S*/.test(contraintes) ? contraintes.replace(/\bpart=\S*/, `part=${part}`) : `part=${part} ${contraintes}`;
@@ -280,7 +310,7 @@ export function composer(r: ReglagesComposition): Composition {
       if (typeof rythme.valeur !== "string") Object.assign(reglages, rythme.valeur);
       else if (MOTIF_PRINCIPAL[sorte]) reglages[MOTIF_PRINCIPAL[sorte]] = rythme.valeur;
     }
-    if (fragments) Object.assign(reglages, { "fragments.Fragments": fragments, "fragments.Plan": v.plan });
+    if (fragments) Object.assign(reglages, { "fragments.Fragments": fragments, "fragments.Plan": planDesGroupes(v.plan, fragments) });
     if (tires) Object.assign(reglages, { "fragments.Fragments": tires, "fragments.Plan": v.plan });
     // LA GROSSE CAISSE D'UNE BATTERIE vient des fragments sur « Motif 1 » quand le style en écrit ;
     // sinon le nœud des fragments est retiré, et la ligne du style joue telle quelle.
