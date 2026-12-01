@@ -564,6 +564,10 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Changed
 
+- **`IMPACT.md` DIT DE RELANCER LE JOURNAL DE PASSE QUAND UN SON D'EXEMPLE CHANGE.** Demandé par Fabien le 2026-12-01, après le rétablissement du journal sur six exemples (PR #526) : les lots du rendu SoundFont du 2026-11-28 avaient réécrit la base du son et non le journal, que la CI ne lance pas, et rien ne l'avait dit pendant deux jours.
+  - **Le §8**, les modules audio partagés, gagne « Ce qui en dépend aussi » : le journal surveille l'ordre des écritures, mais relève sur les exemples de la base du son la longueur de chaque tampon, les messages, l'écart de niveau au millième de décibel et l'avancement des nœuds. Son « À relancer » nomme `npm run test:journal-de-passe` à côté des deux bases du son, et dit comment chacune se rétablit : le journal exemple par exemple, par `EXEMPLE=` et `SCENARIO=` ; la base du son, établie avec `EXEMPLE=`, entière avec ce seul exemple, relu dans `empreintes-exemples.spec.ts`.
+  - **Le §1**, le contrat d'un composant, nomme le journal avec la base du son des exemples.
+  - **Vérifié** : chaque chemin et chaque script cité existe ; aucun garde ne lit `IMPACT.md`. Le code ne change pas.
 - **« MATRICE D'ACTIVITÉ » GAGNE LA RECHERCHE « EXACTE, SINON GLOUTONNE », ET « COMPOSER À LA SOUNDHELIX » LA POSE.** Décision de Fabien du 2026-11-29 (« oui approuvé »). Sous l'exacte seule, une voix discrète dans un petit ensemble ne trouvait aucune matrice dans 119 cas sur 1 024. La gloutonne seule, qu'il avait d'abord choisie, concédait 1,4 écart par morceau aux réglages par défaut, et pouvait taire une voix demandée.
   - **Le nœud.** Sous la troisième valeur de « Recherche », l'exacte part d'abord. Quand elle n'aboutit pas, la gloutonne la reprend sur la même graine, et le message le dit : « gloutonne en N essais, après M essais exacts ». « Essais » borne l'une puis l'autre.
   - **Le compositeur** la pose. Partout où l'exacte trouve, la matrice est la sienne, à l'identique.
