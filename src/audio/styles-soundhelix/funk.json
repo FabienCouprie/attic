@@ -57,7 +57,7 @@
       }
     },
     "arpege": {
-      "presence": "absente", "instrument": 4,
+      "presence": "discrete", "instrument": 4,
       "rythmes": {
         "sobre": "0/4,1/4,2/4,1/4",
         "regulier": "0/2,1/2,2/2,1/2,0/2,1/2,2/2,3/2",
@@ -66,7 +66,7 @@
       }
     },
     "nappe": {
-      "presence": "absente", "instrument": 16,
+      "presence": "discrete", "instrument": 16,
       "rythmes": {
         "sobre": { "Rejouer chaque accord": 0, "Notes": "0,2" },
         "regulier": { "Rejouer chaque accord": 0 },

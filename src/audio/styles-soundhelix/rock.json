@@ -62,7 +62,7 @@
       }
     },
     "arpege": {
-      "presence": "absente", "instrument": 27,
+      "presence": "discrete", "instrument": 27,
       "rythmes": {
         "sobre": "0/4,1/4,2/4,1/4",
         "regulier": "0/2,1/2,2/2,1/2,0/2,1/2,2/2,1/2",

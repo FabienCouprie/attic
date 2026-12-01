@@ -35,11 +35,11 @@ describe("la Lecture", () => {
   });
 
   it("dit ce qui s'est déduit, en commentaire, et un réglage écrit puis borné", () => {
-    const { c, g } = composerEtBatir("tango");
+    const { c, g } = composerEtBatir("ballade");
     const texte = ecrireLecture(c, g, "fr");
     expect(texte).toMatch(/^# matrice\.Voix =\n# {3}melodie /m);
-    // LE TANGO A QUATRE VOIX : la matrice les borne, et le dit.
-    expect(g.deduits).toContainEqual({ cle: "matrice", reglage: "Voix actives max", valeur: 4 });
+    // LA BALLADE A CINQ VOIX (le tango en a six depuis la décision F3) : la matrice les borne, et le dit.
+    expect(g.deduits).toContainEqual({ cle: "matrice", reglage: "Voix actives max", valeur: 5 });
   });
 
   it("dit les écarts de la composition et ceux du graphe, et le tableau des voix", () => {
@@ -65,8 +65,8 @@ describe("la Lecture", () => {
 describe("le message", () => {
   it("dit le style, la graine, les voix, les nœuds et les câbles, dans les deux langues", () => {
     const { c, g } = composerEtBatir("tango");
-    expect(messageDeLecture(c, g, "fr")).toBe(`Tango · graine 7 · 4 voix · ${g.noeuds.length} nœuds, ${g.aretes.length} câbles demandés`);
-    expect(messageDeLecture(c, g, "en")).toBe(`Tango · seed 7 · 4 voices · ${g.noeuds.length} nodes, ${g.aretes.length} cables requested`);
+    expect(messageDeLecture(c, g, "fr")).toBe(`Tango · graine 7 · 6 voix · ${g.noeuds.length} nœuds, ${g.aretes.length} câbles demandés`);
+    expect(messageDeLecture(c, g, "en")).toBe(`Tango · seed 7 · 6 voices · ${g.noeuds.length} nodes, ${g.aretes.length} cables requested`);
   });
 
   it("tait ce qui vaut zéro, et compte les écarts de la composition avec ceux du graphe", () => {

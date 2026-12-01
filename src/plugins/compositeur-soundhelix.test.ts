@@ -61,10 +61,11 @@ describe("la fiche", () => {
   });
   it("UNE VOIX ABSENTE GRISE SES RÉGLAGES, qu'elle le soit par son réglage ou par son style ; l'octave d'une batterie est toujours grise", () => {
     const p = (nom: string) => fiche.parametres.find((x) => x.nom === nom) as ParametreDef;
-    const m = nomsDeVoix("melodie"), a = nomsDeVoix("arpege");
+    const m = nomsDeVoix("melodie"), a = nomsDeVoix("percussions");
     expect(p(m.instrument).inerte!({ parametres: {} })).toBe(false);
     expect(p(m.instrument).inerte!({ parametres: { [m.presence]: "absente" } })).toBe(true);
-    // LE TANGO TAIT L'ARPÈGE : ses réglages se grisent tant qu'on ne le pose pas.
+    // LE TANGO TAIT LES PERCUSSIONS (son arpège joue, discret, depuis la décision F3) : leurs réglages se
+    // grisent tant qu'on ne les pose pas.
     expect(p(a.rythme).inerte!({ parametres: { Style: "tango" } })).toBe(true);
     expect(p(a.rythme).inerte!({ parametres: { Style: "tango", [a.presence]: "presente" } })).toBe(false);
     expect(p(nomsDeVoix("batterie").octave).inerte!({ parametres: {} })).toBe(true);
@@ -97,7 +98,7 @@ describe("le nœud Composer à la SoundHelix", () => {
     expect(demande.signature).toMatch(/^compose-[0-9a-f]{8}$/);
     expect(demande.nodes[0].nom).toContain("Tango · graine 7");
     expect(r.valeurs[0]).toMatch(/^melodie\.Instrument = 23$/m);
-    expect(r.message).toBe(`Tango · graine 7 · 4 voix · ${demande.nodes.length} nœuds, ${demande.edges.length} câbles demandés`);
+    expect(r.message).toBe(`Tango · graine 7 · 6 voix · ${demande.nodes.length} nœuds, ${demande.edges.length} câbles demandés`);
   });
 
   it("L'ENTRÉE « STYLE » PASSE AVANT LE RÉGLAGE ; vide, elle laisse lire le réglage ; inconnue, elle est refusée", async () => {
@@ -111,7 +112,7 @@ describe("le nœud Composer à la SoundHelix", () => {
 
   it("CHAQUE RÉGLAGE AGIT sur le graphe demandé", async () => {
     expect(noeud(await lancer({ Tempo: "rapide" }), "harmonie")!.parametres["Tempo"]).toBe(138);
-    expect((await lancer({ [nomsDeVoix("melodie").presence]: "absente" })).message).toContain(" · 3 voix · ");
+    expect((await lancer({ [nomsDeVoix("melodie").presence]: "absente" })).message).toContain(" · 5 voix · ");
     expect(noeud(await lancer({ [nomsDeVoix("melodie").octave]: "1" }), "melodie")!.parametres["Transposition"]).toBe(24);
     expect(noeud(await lancer({ [nomsDeVoix("basse").instrument]: "33" }), "basse")!.parametres["Instrument"]).toBe(33);
     // LE KIT DE LA BATTERIE, posé sur « Batterie à motifs ».
@@ -140,7 +141,7 @@ describe("le nœud Composer à la SoundHelix", () => {
   it("en anglais : le message et la Lecture sont anglais", async () => {
     const r = await avecLangue("en", () => lancer());
     expect(r.moteur!.grapheACreer!.nodes[0].nomEn).toContain("Tango · seed 7");
-    expect(r.message).toMatch(/^Tango · seed 7 · 4 voices · \d+ nodes, \d+ cables requested$/);
+    expect(r.message).toMatch(/^Tango · seed 7 · 6 voices · \d+ nodes, \d+ cables requested$/);
     expect(r.valeurs[0]).toContain("# ─── Settings set ───");
   });
 });
