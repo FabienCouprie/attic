@@ -9,7 +9,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 
 - **rendu** : 32 · ne peut pas aller dans un worker, mais ne fige pas
 - **récipient** : 101 · fige, transposable après extraction d'un cœur par voie
-- **pur** : 348 · transposable tel quel
+- **pur** : 349 · transposable tel quel
 
 | module | classe | marqueur |
 | --- | --- | --- |
@@ -107,6 +107,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | compositeur-jeu.ts | pur | — |
 | compositeur-matrice.ts | pur | — |
 | compositeur-roles.ts | pur | — |
+| compositeur-sections.ts | pur | — |
 | compositeur-sons.ts | pur | — |
 | compositeur-styles.ts | pur | — |
 | concatenatif.ts | pur | — |
