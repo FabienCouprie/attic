@@ -106,6 +106,12 @@ const siAbsente = (r: Role) => ({
   en: ` No effect when « ${EN_ROLE[r]} presence » is « Absent », or « Style's » under a « Style » that leaves the voice out.`,
 });
 
+/** Ce que « Du style » fait du rythme de la mélodie (décision F4 du 2026-12-01). */
+const MELODIE_DU_STYLE = {
+  fr: " À « Du style », la mélodie tire son rythme mesure par mesure parmi les mesures que le style écrit à Régulier, Syncopé et Dense ; sous « Variations » à « Faible », elle joue le motif Régulier.",
+  en: " At « Style's », the melody draws its rhythm bar by bar among the bars the style writes at Steady, Syncopated and Dense; under « Variations » at « Low », it plays the Steady pattern.",
+};
+
 /** Les quatre réglages d'une voix. */
 function reglagesDeVoix(r: Role): (ParametreDef & { nom: NomReglage })[] {
   const n = nomsDeVoix(r);
@@ -121,8 +127,10 @@ function reglagesDeVoix(r: Role): (ParametreDef & { nom: NomReglage })[] {
     liste(n.presence, `${en} presence`, PRESENCES, DU_STYLE, "Absente, la voix n'est pas posée ; Discrète, elle joue de 10 à 30 % des sections, plus doucement ; Partout, de 80 à 100 %.",
       "Absent, the voice is not placed; Discreet, it plays 10 to 30 % of the sections, softer; Everywhere, 80 to 100 %."),
     { ...liste(n.instrument, `${en} instrument`, [DU_STYLE, ...instruments], DU_STYLE, docInstrument + sans.fr, docInstrumentEn + sans.en), ...absente(r) },
-    { ...liste(n.rythme, `${en} rhythm`, RYTHMES, DU_STYLE, "Le motif que le style écrit pour la voix à ce niveau ; un niveau qu'il n'écrit pas prend le plus proche. Chaque style écrit les siens pour chaque voix, celles qu'il tait comprises." + sans.fr,
-      "The pattern the style writes for the voice at this level; a level it does not write takes the closest one. Every style writes its own for every voice, those it leaves out included." + sans.en), ...absente(r) },
+    { ...liste(n.rythme, `${en} rhythm`, RYTHMES, DU_STYLE, "Le motif que le style écrit pour la voix à ce niveau ; un niveau qu'il n'écrit pas prend le plus proche. Chaque style écrit les siens pour chaque voix, celles qu'il tait comprises."
+        + (r === "melodie" ? MELODIE_DU_STYLE.fr : "") + sans.fr,
+      "The pattern the style writes for the voice at this level; a level it does not write takes the closest one. Every style writes its own for every voice, those it leaves out included."
+        + (r === "melodie" ? MELODIE_DU_STYLE.en : "") + sans.en), ...absente(r) },
     percussive
       ? { ...liste(n.octave, `${en} octave`, OCTAVES, DU_STYLE, "Sans effet, quel que soit le « Style » : les notes de la voix nomment des percussions.",
         "No effect, whatever the « Style »: the voice's notes name percussion."),
@@ -195,8 +203,8 @@ export function parametresDuCompositeur(): (ParametreDef & { nom: NomReglage })[
     liste("Groove", "Groove", [DU_STYLE, choix("Droit", "Straight", "droit"), choix("Swing léger", "Light swing", "swing-leger"), choix("Swing", "Swing", "swing"), choix("Shuffle", "Shuffle", "shuffle")], DU_STYLE,
       "La durée relative des tics, appliquée à toutes les voix.", "The relative length of the ticks, applied to every voice."),
     liste("Variations", "Variations", [choix("Faible", "Low", "faible"), choix("Moyenne", "Medium", "moyenne"), choix("Forte", "High", "forte")], choix("Moyenne", "Medium", "moyenne"),
-      "Le nombre de mélodies par section, les plans des motifs tirés, les changements de voix d'une section à l'autre ; Faible ne garde qu'un motif d'accords.",
-      "The number of melodies per section, the plans of the drawn patterns, the voice changes from one section to the next; Low keeps a single chord pattern."),
+      "Le nombre de mélodies par section, les plans des motifs tirés, les changements de voix d'une section à l'autre ; Faible ne garde qu'un motif d'accords, et la mélodie y joue son motif Régulier au lieu de tirer son rythme.",
+      "The number of melodies per section, the plans of the drawn patterns, the voice changes from one section to the next; Low keeps a single chord pattern, and the melody plays its Steady pattern there instead of drawing its rhythm."),
     liste("Longueur", "Length", [choix("Courte", "Short", "courte"), choix("Moyenne", "Medium", "moyenne"), choix("Longue", "Long", "longue")], choix("Moyenne", "Medium", "moyenne"),
       "64, 128 ou 192 mesures.", "64, 128 or 192 bars."),
     { nom: "Graine" as const, nomEn: "Seed", graine: true, plage: [0, 999999], pas: 1, defaut: 0,

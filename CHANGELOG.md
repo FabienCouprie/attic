@@ -564,6 +564,41 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Changed
 
+- **« COMPOSER À LA SOUNDHELIX » TIRE LE RYTHME DE LA MÉLODIE MESURE PAR MESURE, PARMI LES MESURES QUE SON STYLE ÉCRIT : 5,0 NOTES PAR QUATRE TEMPS AU LIEU DE 4,4, ET TROIS RYTHMES DE MESURE PAR MORCEAU AU LIEU D'UN OU DEUX.** Décision F4 du 2026-12-01 (« Option 2 »), quatrième pas de l'axe « la forme ».
+  - **Le manque, mesuré.**
+    - Les exemples officiels tirent le rythme de leur mélodie au hasard, sur la croche, avec 75 % de notes. Leurs MIDI de référence jouent de 5,0 à 7,4 notes par mesure jouée, et de 4 à 12 rythmes de mesure différents par morceau : « Piano » 5,0 à 6,0, « Popcorn » 7,4, « Piano2 » 6,1 et 4,0.
+    - Notre mélodie reprenait à chaque section le motif régulier de son style : 4,4 notes par quatre temps en moyenne, de 3,0 à 8,0 selon le style, et neuf styles à 4 ou moins. Elle ne jouait qu'un ou deux rythmes de mesure tout le morceau.
+    - Les hauteurs étaient déjà comparables, et ne changent pas : 40 à 60 % de pas d'au plus deux demi-tons, contre 39 à 64 %.
+  - **Ce qui change.**
+    - Au rythme « Du style », la mélodie prend un « Motif par fragments » sur son entrée « Motif », comme la basse depuis le lot L1. Ses fragments sont les mesures que le style écrit déjà à Régulier, Syncopé et Dense, coupées à la barre : aucune n'est inventée.
+    - Le plan est celui des « Variations ». À « Moyenne », A1,A2,A1,B1 : les mesures A viennent du régulier et du syncopé, la mesure B, qui relance la fin de chaque phrase, vient du dense. À « Forte », A1,B1,A2,C1, où C vient du syncopé.
+    - Un rythme choisi à la main, de Sobre à Dense, joue toujours le motif écrit. « Variations : faible » garde le motif Régulier.
+    - Le graphe posé compte un nœud et un câble de plus.
+  - **Mesuré** par une sonde hors du dépôt, sur 16 styles et 4 graines :
+    - 5,0 notes par quatre temps en moyenne au lieu de 4,4, de 3,0 à 7,7 selon le style. Trois styles restent à 4 ou moins au lieu de neuf : le tango (3,8), la ballade (3,3) et le blues (3,0) ;
+    - 2,95 rythmes de mesure par morceau au lieu de 2,06, et 3,56 sous « Variations : forte » ;
+    - par style, en notes par quatre temps, avant puis après : tango 3,5 puis 3,8 ; valse 3,1 puis 4,2 ; bossa nova 4,0 puis 4,6 ; marche 5,6 puis 7,7 ; techno 3,0 puis 4,9 ; ballade 3,0 puis 3,3 ; rock 5,0 puis 6,4 ; reggae 3,0 puis 4,3 ; jazz 5,0 puis 4,8 ; blues 3,0 puis 3,0 ; funk 4,0 puis 4,8 ; samba 8,0 puis 7,0 ; salsa 4,0 puis 4,5 ; country 5,0 puis 5,4 ; musette 6,0 puis 7,0 ; rumba 5,5 puis 5,0 ;
+    - le jazz, la samba et la rumba baissent un peu : leur syncopé est plus clairsemé que leur régulier. La densité varie aussi d'une graine à l'autre, de 2,5 à 6,3 pour la salsa ;
+    - les mêmes chiffres à 64 et à 128 mesures : le motif tiré fait quatre mesures, que chaque section reprend ;
+    - toutes les mesures écrites des seize styles, et celles du 12/8 de la ballade et du rock et du 6/8 de la marche, se coupent net à la barre.
+  - **Les options écartées** :
+    - prendre pour chaque style le niveau écrit le plus proche de six notes : la moyenne montait à 5,6, mais la mélodie gardait un seul rythme répété tout le morceau ;
+    - tirer le rythme au hasard comme les officiels, par « Motif au hasard » : le rythme propre à chaque style disparaissait, et ce nœud ne vise que des notes de l'accord, si bien que la mélodie perdait ses pas sur la gamme ;
+    - réécrire à la main un rythme régulier plus dense pour chaque style : seize choix de goût, sans écoute.
+  - **La documentation** de « Rythme de la mélodie » et de « Variations », et la notice du nœud, disent ce que « Du style » et « Faible » font du rythme de la mélodie, en français et en anglais. `COMPONENTS.md` est régénéré.
+  - **Les deux exemples du tango changent à l'écoute** : leur mélodie tire son rythme. Dans l'application, le tango pose 24 nœuds et 33 câbles au lieu de 23 et 32. Leurs journaux de passe sont réécrits puis relus verts, et ce sont les deux seules entrées qui changent. Leurs empreintes sont identiques.
+  - **Le garde neuf**, `compositeur-melodie.test.ts`, 4 cas :
+    - il coupe les rythmes de mélodie des seize styles, et ceux des mesures qu'ils acceptent en plus, à part du code qui les coupe pour le nœud : aucun ne reste sans se couper net ;
+    - il écrit à la main les fragments du tango, groupe par groupe ;
+    - il lit le plan posé sous « Moyenne » et sous « Forte », et le motif écrit sous « Faible » et sous un niveau choisi à la main ;
+    - il joue les seize styles sur deux graines, et lit les départs de la mélodie mesure par mesure : chaque mesure jouée tient dans une mesure que le style écrit, chaque morceau joue au moins une mesure que son régulier n'a pas, et au moins deux rythmes de mesure ;
+    - vu rouge sur quatre fautes plantées une à une : la mélodie qui ne passe jamais aux fragments ; le groupe B tiré du régulier ; « Faible » qui tire quand même ; la mesure coupée à quatre tics par temps, fausse en 12/8.
+  - **Trois cas existants** attendaient le genre « melodie » dans le tableau des voix, ou la liste des graines sans les fragments de la mélodie. Ils sont dans `compositeur-dimensions.test.ts`, `compositeur-compte-rendu.test.ts` et `compositeur-soundhelix.test.ts`.
+  - **Vérifié** :
+    - `npx tsc -b` est propre, et `npx oxlint` ne signale rien sur les fichiers touchés ;
+    - les tests du compositeur passent ;
+    - dans l'application, les 7 épreuves du compositeur passent, et le tango dure 122,18 s avec une crête de 0,124 ;
+    - la passe complète : 950 fichiers et 14 232 tests passés. Le seul échec venait de `COMPONENTS.md`, qui ne reprenait pas encore la notice changée : régénéré par `npm run docs:components`, son test passe.
 - **« COMPOSER À LA SOUNDHELIX » FAIT JOUER LA NAPPE ET L'ARPÈGE DE CHAQUE STYLE, EN VOIX DISCRÈTES : DE CINQ À HUIT VOIX AU LIEU DE QUATRE À SEPT.** Décision F3 du 2026-12-01, troisième pas de l'axe « la forme ». Comme pour F2, Fabien a demandé de la mener jusqu'à la PR sans s'arrêter, et l'option retenue est celle que je recommandais.
   - **Le manque, mesuré.**
     - Les exemples officiels « Piano » et « Popcorn » ont huit et dix voix, dont une nappe et un arpège qui vont et viennent par-dessus la mélodie, les accords, la basse et la batterie. « Piano2 » en a quatre.
