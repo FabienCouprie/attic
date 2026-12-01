@@ -47,7 +47,8 @@ describe("la Lecture", () => {
     const texte = ecrireLecture(c, g, "fr");
     expect(texte).toMatch(/^# Tango n'a pas de banque en dorien : la banque commune sert$/m);
     expect(texte).toMatch(/^# rôle +genre +nœud +instrument +transposition$/m);
-    expect(texte).toMatch(/^# melodie +melodie +melodie-harmonie +23 +5$/m);
+    // AU RYTHME DU STYLE, la mélodie tire le sien par fragments (décision F4) : c'est son genre.
+    expect(texte).toMatch(/^# melodie +melodie-fragments +melodie-harmonie +23 +5$/m);
     const techno = composerEtBatir("techno");
     expect(ecrireLecture(techno.c, techno.g, "fr")).toMatch(/^# batterie +batterie +batterie-motifs +— +—$/m);
   });

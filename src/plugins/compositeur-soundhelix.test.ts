@@ -127,7 +127,7 @@ describe("le nœud Composer à la SoundHelix", () => {
     expect(d.reprises).toHaveLength(1);
     expect(d.reprises![0]).toMatchObject({ entreeDuDemandeur: 2, entree: 0 });
     expect(d.nodes[d.reprises![0].target].ficheId).toBe("banque-clavier");
-    expect(r.valeurs[0]).toMatch(/^# melodie +melodie +melodie-harmonie +son 2 +0$/m);
+    expect(r.valeurs[0]).toMatch(/^# melodie +melodie-fragments +melodie-harmonie +son 2 +0$/m);
   });
 
   it("UN SON DEMANDÉ ET NON BRANCHÉ : la voix garde son instrument, et le message le dit", async () => {

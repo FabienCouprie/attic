@@ -61,6 +61,13 @@ export const SORTES: Record<string, Sorte> = {
     noeuds: [{ sous: "", ficheId: "voix-sur-accord" }, { sous: "fragments", ficheId: "motif-par-fragments" }],
     cables: [{ de: "fragments", sortie: 0, vers: "", entree: 2 }],
   },
+  // DÉCISION F4 DU 2026-12-01 : la mélodie au rythme du style tire le sien mesure par mesure, parmi les
+  // mesures que le style écrit, par un motif par fragments sur son entrée « Motif » (in:2).
+  "melodie-fragments": {
+    ...SIMPLE("melodie-harmonie"),
+    noeuds: [{ sous: "", ficheId: "melodie-harmonie" }, { sous: "fragments", ficheId: "motif-par-fragments" }],
+    cables: [{ de: "fragments", sortie: 0, vers: "", entree: 2 }],
+  },
   batterie: {
     noeuds: [
       { sous: "", ficheId: "batterie-motifs" },
