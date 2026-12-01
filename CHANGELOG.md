@@ -14,29 +14,33 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
   - **Le funk reste plus bas, et c'est voulu.** Sa crête vraie est vingt décibels au-dessus de sa sonie : le normaliseur s'arrête à son plafond, et l'amener au niveau des autres demanderait 7 dB de limitation.
   - **L'écart entre les styles autour de la cible tient surtout à la mesure de `vumetre.ts`**, qui lit le jazz 1,6 LU trop bas et lui donne autant de gain en trop. Sa correction, menée à part, les resserrera.
   - **Le garde** (`compositeur-fin.test.ts`) écrit la sonie décidée, −16 LUFS, au lieu de la tirer des réglages posés, qui l'auraient suivie : le son mono de −30,1 LUFS en ressort à −16,0. Vu rouge avec le gain remis à +4, à 2,0 LU de la cible.
-  - **Vérifié pour S5 et S6 ensemble**, sur l'état commité :
+  - **Vérifié pour S5 et S6 ensemble, réverbération dosée en secondes :**
     - `npx tsc -b` propre, `npx oxlint` muet sur le garde ;
-    - les 12 fichiers de tests du compositeur, 329 tests, passent ;
-    - dans l'application, les 7 épreuves du compositeur passent, et la sortie du tango à deux sons a une crête de 0,657 ;
+    - les tests du compositeur et `reverbe-temps.test.ts`, 13 fichiers et 343 tests, passent ;
+    - dans l'application, les 7 épreuves du compositeur passent, et la sortie du tango à deux sons a une crête de 0,688 ;
     - les journaux de passe des deux tangos sont réécrits puis relus verts, et ce sont les deux seules entrées qui changent ;
     - les empreintes du son des deux exemples sont identiques.
-  - **Non vérifié au moment du commit** : la passe complète locale et les seize rendus d'écoute tournaient encore. La CI fait tourner la passe complète.
+  - **Non vérifié en local** : la passe complète. La machine était prise par les journaux de passe d'une autre session ; c'est la CI qui la fait tourner.
 
 - **LA RÉVERBÉRATION DE « COMPOSER À LA SOUNDHELIX » SE DOSE PAR FAMILLE DE STYLES : UNE PIÈCE EN COMMUN, UNE SALLE POUR LES STYLES LENTS, UN SON SEC POUR CEUX QUE LA GROSSE CAISSE MÈNE.** Décision S5 de Fabien du 2026-11-30 (« Option 2 »).
   - **Le manque, mesuré.** La réverbération posée par la chaîne de fin (Taille 30, « Decay » 2) avait un temps de réverbération de 2,4 s (T30, ISO 3382), celui d'une grande salle de concert, sur tout le mélange, grosse caisse et basse comprises.
-  - **Le « Decay » de la Réverbération trompe.** Sa notice en fait un temps ; le calcul en fait l'exposant de l'enveloppe, et un « Decay » plus grand y donne une queue plus courte. Les dosages sont donc choisis par le temps mesuré. Le nœud est corrigé à part.
+  - **Les dosages s'écrivent en secondes**, sur la demande de Fabien (« dose la reverb en seconde »), par le « Temps de réverbération » que la #523 a ajouté au nœud : sa réponse décroît en exponentielle et perd 60 dB en ce temps. « Taille » et « Decay », qui n'agissent plus au-dessus de zéro, ne sont plus posés. Le « Decay » est un exposant et non un temps, et un « Decay » plus grand donne une queue plus courte.
   - **Les trois familles**, la pièce dans `communs.json`, les deux autres dans la section `fin` de leurs styles :
 
-    | Famille | Styles | Réglages | Temps de réverbération |
+    | Famille | Styles | Temps de réverbération | Mix |
     |---|---|---|---|
-    | pièce | bossa, marche, rock, jazz, blues, samba, salsa, country, rumba | Taille 15, Decay 3, Mix 60 | 1,17 s |
-    | salle | valse, ballade, tango, musette | Taille 40, Decay 3, Mix 50 | 2,77 s |
-    | sec | techno, funk, reggae | Taille 10, Decay 4, Mix 60 | 0,75 s |
+    | pièce | bossa, marche, rock, jazz, blues, samba, salsa, country, rumba | 1,2 s | 60 % |
+    | salle | valse, ballade, tango, musette | 2,8 s | 50 % |
+    | sec | techno, funk, reggae | 0,8 s | 60 % |
 
-  - **La largeur, mesurée avant de choisir** (corrélation entre la gauche et la droite, sonde hors du dépôt). Une réverbération plus courte élargit moins, et un mélange plus fort compense. Avec la pièce, la rumba est à 0,874, le rock à 0,827, le jazz à 0,825, contre 0,880, 0,879 et 0,846 avec la grande salle d'avant. Avec le sec, la techno est à 0,858 et le reggae à 0,903. Avec la salle, la valse est à 0,276 et le tango à 0,483.
-  - **Le garde** (`compositeur-fin.test.ts`) gagne seize cas. Chacun joue la réverbération posée pour un style sur une impulsion, toute mouillée, et mesure le temps de réverbération de la réponse, et non ses réglages. Les familles et leurs bornes y sont écrites, et non lues dans les styles. Vu rouge sur deux fautes plantées :
-    - le dosage commun remis à la grande salle : les neuf styles de la pièce, au-dessus de sa borne de 1,45 s ;
-    - la techno privée de sa correction : à 1,17 s au lieu de 0,95 s au plus.
+    Le sec devait durer 0,75 s, et il dure 0,8 s : le réglage avance par pas de 0,1 s, et un curseur de l'inspecteur ne tiendrait pas 0,75. À temps égal, la chute exponentielle paraît plus courte au début que celle de l'ancienne enveloppe, dont la décroissance initiale était une fois et demie plus longue que son T30.
+  - **La largeur, mesurée** (corrélation entre la gauche et la droite, sonde hors du dépôt, chaîne de fin à −16 LUFS). Une réverbération plus courte élargit moins, et un mélange plus fort compense :
+    - avec la pièce, la rumba est à 0,885, le rock à 0,825 et le jazz à 0,825, contre 0,880, 0,879 et 0,846 avec la grande salle d'avant ;
+    - avec le sec, la techno est à 0,858 et le reggae à 0,904 ;
+    - avec la salle, la valse est à 0,304 et le tango à 0,446.
+  - **Le garde** (`compositeur-fin.test.ts`) gagne seize cas. Chacun joue la réverbération posée pour un style sur une impulsion, toute mouillée, et mesure le temps de réverbération de la réponse, et non ses réglages : 2,80 s, 1,20 s et 0,80 s. Les familles et leurs bornes y sont écrites, et non lues dans les styles. Vu rouge sur deux fautes plantées :
+    - le dosage commun remis à la grande salle : les neuf styles de la pièce, au-dessus de leur borne de 1,45 s ;
+    - la techno privée de sa correction : à 1,20 s au lieu de 0,95 s au plus.
 
 - **« COMPOSER À LA SOUNDHELIX » FINIT SON GRAPHE PAR UNE RÉVERBÉRATION, UN NORMALISEUR EN SONIE ET UN LIMITEUR À CRÊTE VRAIE.** Deuxième pas de l'axe « le son » du chantier « se rapprocher des exemples officiels de SoundHelix », sur la décision S4 de Fabien du 2026-11-30 (« Option 2 »). Les trois nœuds sont ceux du catalogue, posés en complément, chacun indépendant : on les garde ou on les retire. Leurs réglages viennent de `communs.json`, que chaque style peut corriger par une section `fin` (`compositeur-styles.ts`), et non de l'inspecteur, selon la règle de Fabien du même jour.
   - **Le manque, mesuré** sur les seize rendus placés, graine 7 :
@@ -576,15 +580,20 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
     Les longueurs et le compte de sections attendus y sont écrits, et non lus dans le module qui les pose. Vu rouge sur trois fautes plantées : l'ancienne table (32 au lieu de 64, 64 au lieu de 128, 128 au lieu de 192), les motifs posés sans la règle (32 et 48 sections au lieu de 16), une copie qui tire de nouveau ses accords.
   - **Deux tests existants attendaient l'ancien compositeur** (`compositeur-dimensions.test.ts`) : la table, qui attend maintenant 64, 128 et 192, et le motif de la banque commune, qui se lit maintenant repris deux fois dans sa section à la longueur par défaut.
   - **« Panoramique MIDI » laisse passer un fichier sans note**, et le dit, au lieu de tomber en erreur. En huit sections, une voix que la matrice taisait jusqu'au bout arrêtait le graphe du compositeur sur sa place. Son test refusait ce fichier : il attend maintenant qu'il passe.
+  - **Un défaut de l'outil des tests, que les morceaux plus longs ont montré, réparé** (`notesDuRole`, `compositeur-jeu.ts`) :
+    - **La cause.** Il comptait les temps d'une note avec le tempo exact, quand le fichier MIDI porte le sien en microsecondes entières par noire (476 190 pour 126 à la noire).
+    - **L'effet.** L'écart grandissait avec le morceau : 0,12 ms au bout de 64 mesures, qui s'arrondissait encore à zéro, puis 0,24 ms au bout de 128, qui faisait lire une note du premier temps à 3,999.
+    - **Les cas touchés.** Trois cas de `compositeur-styles-differents.test.ts` tombaient ainsi : le tango, la techno et la bossa. Ils passent avec le tempo du fichier.
   - **Vérifié** :
     - `npx tsc -b` propre, `npx oxlint` muet sur les fichiers touchés ;
     - les tests du compositeur et du « Panoramique MIDI », 15 fichiers et 353 tests, passent en 176 s sur une machine sans autre passe ;
     - dans l'application, les 7 épreuves du compositeur passent ; les journaux de passe des deux tangos, relus sans écrire, passent tels quels, et leurs empreintes sont identiques ;
     - la passe complète : 945 fichiers et 14 196 tests passés. Deux gardes de tables générées y tombaient, `COMPONENTS.md` et `DEPENDANCES-AUDIO.md`. Ces tables sont régénérées, et leurs gardes repassés verts.
-  - **Un défaut de l'outil des tests, que les morceaux plus longs ont montré, réparé** (`notesDuRole`, `compositeur-jeu.ts`) :
-    - **La cause.** Il comptait les temps d'une note avec le tempo exact, quand le fichier MIDI porte le sien en microsecondes entières par noire (476 190 pour 126 à la noire).
-    - **L'effet.** L'écart grandissait avec le morceau : 0,12 ms au bout de 64 mesures, qui s'arrondissait encore à zéro, puis 0,24 ms au bout de 128, qui faisait lire une note du premier temps à 3,999.
-    - **Les cas touchés.** Trois cas de `compositeur-styles-differents.test.ts` tombaient ainsi : le tango, la techno et la bossa. Ils passent avec le tempo du fichier.
+
+- **`IMPACT.md` DIT DE RELANCER LE JOURNAL DE PASSE QUAND UN SON D'EXEMPLE CHANGE.** Demandé par Fabien le 2026-12-01, après le rétablissement du journal sur six exemples (PR #526) : les lots du rendu SoundFont du 2026-11-28 avaient réécrit la base du son et non le journal, que la CI ne lance pas, et rien ne l'avait dit pendant deux jours.
+  - **Le §8**, les modules audio partagés, gagne « Ce qui en dépend aussi » : le journal surveille l'ordre des écritures, mais relève sur les exemples de la base du son la longueur de chaque tampon, les messages, l'écart de niveau au millième de décibel et l'avancement des nœuds. Son « À relancer » nomme `npm run test:journal-de-passe` à côté des deux bases du son, et dit comment chacune se rétablit : le journal exemple par exemple, par `EXEMPLE=` et `SCENARIO=` ; la base du son, établie avec `EXEMPLE=`, entière avec ce seul exemple, relu dans `empreintes-exemples.spec.ts`.
+  - **Le §1**, le contrat d'un composant, nomme le journal avec la base du son des exemples.
+  - **Vérifié** : chaque chemin et chaque script cité existe ; aucun garde ne lit `IMPACT.md`. Le code ne change pas.
 
 - **« MATRICE D'ACTIVITÉ » GAGNE LA RECHERCHE « EXACTE, SINON GLOUTONNE », ET « COMPOSER À LA SOUNDHELIX » LA POSE.** Décision de Fabien du 2026-11-29 (« oui approuvé »). Sous l'exacte seule, une voix discrète dans un petit ensemble ne trouvait aucune matrice dans 119 cas sur 1 024. La gloutonne seule, qu'il avait d'abord choisie, concédait 1,4 écart par morceau aux réglages par défaut, et pouvait taire une voix demandée.
   - **Le nœud.** Sous la troisième valeur de « Recherche », l'exacte part d'abord. Quand elle n'aboutit pas, la gloutonne la reprend sur la même graine, et le message le dit : « gloutonne en N essais, après M essais exacts ». « Essais » borne l'une puis l'autre.
@@ -712,6 +721,15 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Fixed
 
+- **LE JOURNAL DE PASSE EST RÉÉTABLI SUR SIX EXEMPLES DONT LES LOTS SOUNDFONT DU 2026-11-28 ONT CHANGÉ LE SON.** Relevé le 2026-11-30 par la session qui accorde la sonie de `vumetre.ts` : rejoué sur master à `b25b65e9`, le journal tombait sur douze scénarios, « lancer » et « gestes » de six exemples. Chaque écart suit un changement voulu, après lequel la base du son avait été réécrite sur l'accord de Fabien, et non la base des journaux, qui ne tourne pas en CI. Rétabli sur son accord du même jour.
+  - **Les commits, datés par sondes** sur les fusions de master, avec la spec, le pilote et le journal de `b25b65e9` remis à chaque commit : à la PR #488, les douze scénarios sont identiques ; à la PR #489, les douze s'écartent.
+    - `e2c9f265` (PR #489, enveloppe de volume SF2) : le rendu d'un fichier MIDI garde la queue de sa dernière note. « partition » de `une-partition-pour-deux-timbres` passe de 705 600 à 731 087 échantillons, et son message de « 16.0 s » à « 16.6 s » ; « do-majeur » et « la-mineur » de `gammes-au-clavier` de 360 818 à 396 104, « diminuee » de 216 491 à 251 777 ; « ecoute » et « accords » de `deux-parties-dans-un-seul-midi` de 423 360 à 449 825 et de 176 400 à 253 417 ; « ecoute » de `un-morceau-a-la-soundhelix` de 5 375 995 à 5 378 199. Dans `groove-etire-et-tourne`, le rendu de la boîte à groove passe de 396 199 à 402 516 échantillons : l'avancement de Paulstretch se compte en pas décalés, 29 % devenant 30 %, et ce qui suit s'allonge, de 3 170 304 à 3 227 648 échantillons, « 71,9 s » devenant « 73,2 s ».
+    - L'écart de niveau du « mix » de `compositeur-sur-une-pulsion`, 15,361 dB, a bougé quatre fois : 15,308 à `e2c9f265`, 15,277 à `c948e36c` (PR #490, filtre), 14,545 à `7f299ca9` (PR #492, vélocité), 11,800 à `72bf46db` (PR #494, CC 7 et 11). Sa référence, la plus faible des entrées, est la pulsion, dont le son ne change pas ; ce sont les accords rendus par le SoundFont qui baissent. Les PR #491, #493 et #496 n'y changent rien.
+    - Les écarts de niveau de « stretch », « phaser » et « reverb » de `groove-etire-et-tourne`, et le message de son ambisonie, suivent le son de la boîte à groove, que les PR #489, #490 et #492 ont changé d'après la base du son. Ils ne sont pas datés un par un.
+  - **L'ordre des écritures n'a pas changé** : chaque scénario garde son nombre de lignes, et seules des valeurs bougent, 52 lignes en tout.
+  - **Chaque exemple est rétabli seul**, par `EXEMPLE=`, « lancer » puis « gestes », stable sur trois passes et sans valeur masquée, et chaque scénario rétabli est identique à un établissement à blanc fait avant l'accord. Le son des six exemples n'a plus bougé depuis `72bf46db` : 28 aperçus de la base du son comparés.
+  - **« reglage » est établi à son tour sur les six, et sort identique à la base.** Établir un seul scénario le retire de l'exemple et le remet à la fin : après « lancer » et « gestes », « reglage » passait en tête, et le diff déplaçait des blocs entiers. Le rétablir rend l'ordre lancer, gestes, reglage.
+  - **Vérifié** : le journal entier sans écrire, 84 scénarios identiques sur 84, 0 écriture sur l'instantané, 1 passed en 43,6 min ; `tsc -b` vert, `oxlint` à 27 avertissements et 0 erreur, `indices-moteur` et `caracteres-controle` à 7 cas verts. Le code ne change pas. Non lancée : la passe complète de vitest.
 - **LE « DECAY » DE LA « RÉVERBÉRATION » SE DISAIT UN TEMPS, EN SECONDES ; C'EST UN EXPOSANT, ET PLUS IL EST GRAND, PLUS LA QUEUE EST COURTE. UN VRAI « TEMPS DE RÉVERBÉRATION » EST AJOUTÉ À CÔTÉ.** Trouvé pendant les mesures de la décision S5 de « Composer à la SoundHelix », dont la chaîne de fin pose cette réverbération. Décision de Fabien du 2026-11-30 : « B, ajoute le temps de réverbération ». Les sons déjà enregistrés ne changent pas.
   - **Le défaut.** La documentation disait « Temps de déclin de la réverbération », en secondes, défaut 2. Le calcul se sert de « Decay » comme exposant de l'enveloppe de la réponse impulsionnelle, (1 − t)^Decay, borné de 0,5 à 8. La durée de la réponse vient de « Taille » : 0,2 s à 0 %, 6,2 s à 100 %. Sans plage déclarée, l'inspecteur montrait une course de 0 à 100 au pas de 1, et les positions 8 à 100 rendaient toutes le même son.
   - **Mesuré sur ce que la fiche rend** à une impulsion, tout humide, par la courbe de Schroeder (ISO 3382-1), temps lus par régression : à Taille 30, le T30 passe de 3,02 s à Decay 0,5 à 2,53 s à Decay 2, puis 1,25 s à Decay 8. La chute n'est pas exponentielle : en décibels, elle part lentement et plonge à la fin de la réponse. À Taille 30 et Decay 2, la décroissance initiale (EDT) vaut 4,45 s, le T30 2,53 s, et la queue passe sous −60 dB dès 1,87 s.
