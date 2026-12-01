@@ -71,7 +71,7 @@
       }
     },
     "nappe": {
-      "presence": "absente", "instrument": 48,
+      "presence": "discrete", "instrument": 48,
       "rythmes": {
         "sobre": { "Rejouer chaque accord": 0, "Notes": "0,2" },
         "regulier": { "Rejouer chaque accord": 0 },

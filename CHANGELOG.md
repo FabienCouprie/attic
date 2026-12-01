@@ -564,6 +564,37 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Changed
 
+- **« COMPOSER À LA SOUNDHELIX » FAIT JOUER LA NAPPE ET L'ARPÈGE DE CHAQUE STYLE, EN VOIX DISCRÈTES : DE CINQ À HUIT VOIX AU LIEU DE QUATRE À SEPT.** Décision F3 du 2026-12-01, troisième pas de l'axe « la forme ». Comme pour F2, Fabien a demandé de la mener jusqu'à la PR sans s'arrêter, et l'option retenue est celle que je recommandais.
+  - **Le manque, mesuré.**
+    - Les exemples officiels « Piano » et « Popcorn » ont huit et dix voix, dont une nappe et un arpège qui vont et viennent par-dessus la mélodie, les accords, la basse et la batterie. « Piano2 » en a quatre.
+    - Nos seize styles en avaient de quatre à sept, 5,1 en moyenne. Au milieu du morceau, 3,98 voix jouaient en moyenne, contre 4,1 à 4,9 dans les MIDI de référence de « Piano » et 4,1 à 4,2 dans ceux de « Popcorn ». Ces MIDI mettent toute la batterie sur un seul canal, ce qui les compte un peu bas.
+    - La nappe manquait à douze styles, et l'arpège à treize.
+  - **Ce qui change.**
+    - Dans quinze fichiers de style, la nappe et l'arpège absents passent en « discrète », soit 25 voix. Une voix discrète joue de 10 à 30 % des sections.
+    - Chacune garde l'instrument et les rythmes que son style lui écrivait déjà pour le jour où on l'allumait : aucun instrument n'est choisi ici.
+    - La ballade et la techno avaient déjà les deux, et ne changent pas.
+    - Le tango, la valse musette et le reggae passent de quatre voix à six ; la salsa, de six à huit.
+  - **Mesuré** par une sonde hors du dépôt, en allumant ces voix par l'inspecteur, sur 16 styles et 4 graines à 128 mesures, avec la forme de F2 :
+    - de cinq à huit voix, 6,6 en moyenne ;
+    - 4,28 voix actives au milieu du morceau, au lieu de 3,98 ; au plus six, comme avant, sous « Voix actives max » ;
+    - aux trois longueurs, aucune voix n'est muette et aucun nœud n'est en faute ;
+    - la recherche gloutonne reprend dans 2 morceaux sur 64 au lieu de 4 (tango graine 1, reggae 1).
+  - **Les options écartées** :
+    - choisir pour chaque style une voix de plus et son instrument, ce qui demandait seize choix de goût sans écoute ;
+    - partager la batterie en deux voix de la matrice, grosse caisse et caisse claire d'un côté, charleston et cymbales de l'autre, comme les exemples officiels. C'est un changement des rôles, que Fabien a fixés à huit ;
+    - relever « Voix actives max » sans ajouter de voix, ce qui ne change rien quand toutes les voix jouent déjà.
+  - **Les deux exemples du tango jouent six voix**, la nappe aux cordes (48) et l'arpège au piano (0) en plus. Dans l'application, le tango pose 23 nœuds et 32 câbles au lieu de 19 et 24. Leurs journaux de passe sont réécrits puis relus verts, et ce sont les deux seules entrées qui changent. La sonie que reçoit le normaliseur du tango passe de −37,4 à −36,8 LUFS. Leurs empreintes sont identiques.
+  - **Le garde neuf**, `compositeur-voix.test.ts`, 2 cas :
+    - il joue les seize styles jusqu'au mélangeur, sur deux graines, et lit dans les notes de chaque rôle ceux qui jouent ;
+    - les voix attendues de chaque style y sont écrites, et non lues dans les fichiers de style ;
+    - vu rouge sur trois fautes plantées une à une : une voix discrète qui n'est plus posée ; une voix discrète que la matrice tait (part de 0 %) ; la nappe du tango remise à « absente ».
+  - **Huit cas existants supposaient le tango à quatre voix**, ou son arpège absent. Ils attendent maintenant six voix, et grisent les réglages des percussions ou de la batterie, que le tango tait toujours. Ils sont dans `compositeur-dimensions.test.ts`, `compositeur-compte-rendu.test.ts`, `compositeur-soundhelix.test.ts` et l'épreuve de l'inspecteur. Le cas des bornes lues dans le compte rendu passe à la ballade, qui a cinq voix.
+  - **Vérifié** :
+    - `npx tsc -b` est propre, et `npx oxlint` ne signale rien sur les fichiers touchés ;
+    - les tests du compositeur passent ;
+    - dans l'application, les 7 épreuves du compositeur passent, et le tango dure 122,18 s avec une crête de 0,123 ;
+    - la passe complète : 950 fichiers et 14 229 tests passés.
+
 - **« COMPOSER À LA SOUNDHELIX » TIRE LA FORME DE L'ENTRÉE ET DE LA SORTIE DE CHAQUE MORCEAU PAR SA GRAINE.** Décision F2 du 2026-12-01, deuxième pas de l'axe « la forme ». Fabien a demandé de mener F2 puis F3 jusqu'à la PR sans s'arrêter entre les deux. L'option retenue est donc celle que je recommandais, et les options écartées sont dites plus bas.
   - **Le manque annoncé avant F1 venait de la mesure.**
     - On lisait que nos morceaux entraient sur deux ou trois voix et finissaient sur trois, contre une voix et deux pour les exemples officiels.

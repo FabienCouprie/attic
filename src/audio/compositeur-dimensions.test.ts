@@ -32,7 +32,8 @@ describe("le style", () => {
     const { c, g } = batir("tango");
     expect(c.ecarts).toEqual([]);
     expect(g.ecarts).toEqual([]);
-    expect(g.voix.map((v) => v.role)).toEqual(["melodie", "contre", "accomp", "basse"]);
+    // LA NAPPE ET L'ARPÈGE JOUENT, DISCRETS, depuis la décision F3.
+    expect(g.voix.map((v) => v.role)).toEqual(["melodie", "contre", "accomp", "arpege", "nappe", "basse"]);
     expect(g.voix.find((v) => v.role === "basse")?.sorte).toBe("accord-fragments");
     expect([reglage(g, "harmonie", "Temps par mesure"), reglage(g, "harmonie", "Tempo"), reglage(g, "groove", "Groove")]).toEqual([4, 126, "100"]);
     // L'INSTRUMENT EST UN RÉGLAGE DU SOUNDFONT, posé en texte comme sous l'ancienne grille : le nœud le relit en nombre.
@@ -90,10 +91,10 @@ describe("les réglages globaux", () => {
 describe("les réglages d'une voix", () => {
   it("absente, la voix n'est pas posée", () => {
     const { g } = batir("tango", {}, { contre: { presence: "absente" } });
-    expect(g.voix.map((v) => v.role)).toEqual(["melodie", "accomp", "basse"]);
+    expect(g.voix.map((v) => v.role)).toEqual(["melodie", "accomp", "arpege", "nappe", "basse"]);
   });
   // LA PART SE LIT DANS LA COMPOSITION : le constructeur l'élargit ensuite quand l'ensemble est réduit
-  // (lot L0, `compositeur-matrice.ts`), et le tango n'a que quatre voix.
+  // (lot L0, `compositeur-matrice.ts`), et le tango n'a que six voix.
   it("discrète, elle joue moins et plus doucement ; partout, elle joue presque toujours", () => {
     const { c, g } = batir("tango", {}, { basse: { presence: "discrete" }, melodie: { presence: "partout" } });
     const part = (role: string) => c.lecture.affectations.filter((a) => a.cible === role && a.reglage === "part").at(-1)?.valeur;
@@ -102,8 +103,8 @@ describe("les réglages d'une voix", () => {
     expect(ligneDe(g, "melodie")).toMatch(/part=80-100\b/);
   });
   it("une voix absente du style se pose quand on la demande", () => {
-    const { g } = batir("tango", {}, { nappe: { presence: "presente" } });
-    expect(g.voix.map((v) => v.role)).toContain("nappe");
+    const { g } = batir("tango", {}, { percussions: { presence: "presente" } });
+    expect(g.voix.map((v) => v.role)).toContain("percussions");
   });
   it("l'octave transpose de douze demi-tons par octave, depuis la transposition du rôle", () => {
     expect(reglage(batir("tango", {}, { melodie: { octave: 1 } }).g, "melodie", "Transposition")).toBe(24);

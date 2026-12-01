@@ -208,8 +208,9 @@ for (const langue of ["fr", "en"] as const) {
         grise: (e.querySelector("select") as HTMLElement | null)?.style.opacity === "0.4",
         raison: (e.querySelector(".inspecteur-param-doc") as HTMLElement | null)?.textContent ?? "",
       }));
-    // LE TANGO TAIT L'ARPÈGE : ses trois réglages sont grisés, et disent pourquoi sans qu'on clique.
-    for (const nom of ["Instrument de l'arpège", "Rythme de l'arpège", "Octave de l'arpège"]) {
+    // LE TANGO TAIT LA BATTERIE (son arpège joue, discret, depuis la décision F3) : ses réglages sont
+    // grisés, et disent pourquoi sans qu'on clique.
+    for (const nom of ["Instrument de la batterie", "Rythme de la batterie"]) {
       const e = await etat(nom);
       expect(e.grise, `« ${nom} » n'est pas grisé`).toBe(true);
       expect(e.raison, `« ${nom} » ne dit pas pourquoi`).toMatch(/absente|absent/i);
@@ -217,9 +218,9 @@ for (const langue of ["fr", "en"] as const) {
     expect(await etat("Instrument de la mélodie")).toEqual({ grise: false, raison: "" });
     expect((await etat("Octave de la batterie")).grise, "l'octave d'une batterie est toujours grisée").toBe(true);
     // POSÉE, LA VOIX REND LA MAIN À SES RÉGLAGES.
-    await page.locator(".inspecteur-param").filter({ has: page.locator(`label:text-is("${libelles["Présence de l'arpège"]}")`) })
+    await page.locator(".inspecteur-param").filter({ has: page.locator(`label:text-is("${libelles["Présence de la batterie"]}")`) })
       .first().locator("select").selectOption("presente");
-    await expect.poll(async () => (await etat("Instrument de l'arpège")).grise).toBe(false);
+    await expect.poll(async () => (await etat("Instrument de la batterie")).grise).toBe(false);
   });
 }
 
@@ -260,7 +261,7 @@ test("à la graine 0, le cache garde la graine tirée, et ↺ puis Lancer en tir
   await relancerEtAttendre(page);
   const premier = (await etatDesNoeuds(page)).find((n) => n.id === "compositeur")!;
   expect(premier.statut).toBe("termine");
-  expect(premier.message).toMatch(/^Tango · graine \d+ · 4 voix · \d+ nœuds, \d+ câbles demandés$/);
+  expect(premier.message).toMatch(/^Tango · graine \d+ · 6 voix · \d+ nœuds, \d+ câbles demandés$/);
   const poses = await compte(page) - EXEMPLE_SEUL.length;
   expect(poses, "le premier Lancer ne pose aucun graphe").toBeGreaterThan(0);
   const g1 = await graineDite(page);
