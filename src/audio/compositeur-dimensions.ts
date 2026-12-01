@@ -151,6 +151,7 @@ export function composer(r: ReglagesComposition): Composition {
   if (s.id !== r.style) ecarts.push({ fr: `style inconnu « ${r.style} » : ${s.nom} sert`, en: `unknown style « ${r.style} »: ${s.nomEn} is used` });
   const affectations: Affectation[] = [];
   const poser = (cible: string | null, reglage: string, valeur: string | number) => affectations.push({ cible, reglage, valeur: String(valeur) });
+  const graineDe = (cle: string) => 1 + (Number.parseInt(empreinteCorpus(`${r.graine}|${s.id}|${cle}`), 16) % 999999);
 
   // ─── LE MORCEAU ───
   // UNE MESURE QUE LE STYLE ACCEPTE porte ses propres motifs (réponse de Fabien du 2026-11-29) ; une autre
@@ -194,6 +195,15 @@ export function composer(r: ReglagesComposition): Composition {
   // 1,4 écart par morceau aux défauts, jusqu'à taire une voix. L'exacte garde ses matrices, la gloutonne ne
   // reprend que celle qui n'aboutit pas.
   poser("matrice", "Recherche", "exacte-sinon-gloutonne");
+  // LA FORME DE L'ENTRÉE ET DE LA SORTIE SE TIRE PAR LA GRAINE (décision F2, 2026-12-01), comme chaque
+  // exemple officiel de SoundHelix tire la sienne dans une liste. Avant, tous les morceaux montaient par
+  // 1,2,3,4 et finissaient par 3,2 ; mesuré sur 16 styles et 4 graines, les 64 entraient et sortaient de
+  // même. La table monte d'une voix par section depuis 1 ou 2, jusqu'à 3 ou 4, et descend de même vers
+  // 2 ou 1. Le constructeur borne ensuite ces comptes à ce que les voix présentes tiennent.
+  const formes = COMMUNS.formes;
+  const tirer = (liste: readonly string[], cle: string) => (r.variations === "faible" ? liste[0] : liste[graineDe(cle) % liste.length]);
+  poser("matrice", "Entrée", tirer(formes.entrees, "forme.entree"));
+  poser("matrice", "Sortie", tirer(formes.sorties, "forme.sortie"));
 
   // ─── LES VOIX ───
   const presentes: Role[] = [];
@@ -268,6 +278,5 @@ export function composer(r: ReglagesComposition): Composition {
   }
 
   const lecture: Lecture = { affectations, rolesNommes: [] };
-  const graineDe = (cle: string) => 1 + (Number.parseInt(empreinteCorpus(`${r.graine}|${s.id}|${cle}`), 16) % 999999);
   return { lecture, ecarts, graineDe, titre: { fr: `${s.nom} · graine ${r.graine}`, en: `${s.nomEn} · seed ${r.graine}` } };
 }
