@@ -6,6 +6,37 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **« COMPOSER À LA SOUNDHELIX » CONNAÎT QUATRE STYLES ÉLECTRONIQUES : ÉLECTRO-POP, HOUSE, TRANCE ET AMBIENT.** Décision E1 du 2026-12-01 (« Option 1 »), premier pas de l'axe 3 du chantier « se rapprocher des exemples officiels de SoundHelix », ouvert quand l'axe « la forme » s'est clos sur F5. Les exemples officiels sont surtout de la pop électronique vers 130 BPM, et la techno était seule de sa famille. Chacun est un fichier de `audio/styles-soundhelix/`, écrit pour Attic, rien n'y venant des XML (D8), et la liste « Style » en offre vingt.
+  - **Les quatre styles** :
+
+  | Style | Mesure | Tempo | Mode, groove | Ce qui le signe | Instruments |
+  |---|---|---|---|---|---|
+  | Électro-pop | 4/4 | 128 (120–132) | majeur, droit | la basse en octaves sur les croches, la grosse caisse sur chaque temps, le claquement sur 2 et 4 | lead carré 80, piano électrique 5, dent de scie 81, polysynth 90, basse synthé 39, kit Électronique |
+  | House | 4/4 | 124 (118–128) | dorien, swing léger | les accords de piano sur chaque contretemps, le charley ouvert aussi, la grosse caisse sur chaque temps | lead voix 85, piano 0, Rhodes 4, nappe chaude 89, basse synthé 38, kit TR-808, shaker |
+  | Trance | 4/4 | 138 (132–142) | mineur, droit | la basse qui roule sur les trois doubles croches de chaque temps, l'arpège qui monte jusqu'à la quinte à l'octave | dent de scie 81, calliope 82, polysynth 90, nappe 95, basse synthé 39, kit Électronique |
+  | Ambient | 4/4 | 70 (60–80) | lydien, droit | une nappe partout, un arpège lent de harpe, une basse grave qui tient la ronde ; ni accords plaqués, ni batterie | flûte de Pan 75, harpe 46, nappe New Age 88, basse synthé 38 |
+
+  - **Chaque style écrit ses huit voix**, celles qu'il tait comprises, à quatre niveaux de rythme, et ses banques d'accords à trois niveaux d'harmonie dans son mode. La réverbération suit les familles de S5 : le sec pour les trois que la grosse caisse mène, la salle pour l'ambient.
+  - **L'arpège de l'ambient est lent** : son niveau dense est en croches. Le garde de F5, qui voulait douze départs par quatre temps à chaque arpège, lui donne son propre plancher, six.
+  - **Mesuré** par une sonde hors du dépôt, sur deux graines à 128 mesures, en départs par quatre temps :
+    - la mélodie : 6,2 en électro-pop, 5,3 en house, 5,8 en trance, 2,4 en ambient (les officiels 5 à 7,4) ;
+    - l'arpège : 16 dans les trois premiers, 7,7 en ambient ;
+    - la basse : 8 en électro-pop, 6 en house, 12 en trance, 1 en ambient ;
+    - aucun nœud n'est en faute.
+  - **Relevé en écrivant** :
+    - l'électro-pop tirait le même motif d'accords sur les quatre graines, et le garde demande trois suites : un cinquième motif et un renvoi à sa table lui en donnent trois. Comme au lot L4, c'est le nombre de motifs qui règle le tirage ;
+    - deux motifs de la trance étaient ceux du rock, un autre celui de la ballade, et un motif simple de la house celui du funk : tous réécrits ;
+    - à la graine 2, la progression vi–IV–I–V de l'électro-pop rendait les accords du rock, i–VI–III–VII sur la même tonique : devenue vi–IV–V–I ;
+    - la basse de l'ambient et celle de la salsa ne différaient qu'à 50 % : l'ambient descend d'une octave, en basse grave ;
+    - l'ambient est le cinquième identifiant de style qui nomme aussi un genre de `PROGRESSIONS_GENRE`, après rock, reggae, jazz et blues.
+  - **Le cas neuf** du garde des différences, « deux styles ne partagent pas une banque » : une banque recopiée d'un style à l'autre ne se voyait pas toujours dans ce qui est joué, la graine d'un nœud se tirant aussi du nom du style. Vu rouge sur l'électro-pop à la banque de la trance, que le cas des paires laissait passer.
+  - **Les gardes reprennent les quatre styles** : six signatures de plus, les voix jouées par style, les familles de réverbération, les voix tues du croisement, le message qui nomme les styles connus. La signature fausse, les accords de la house sur le temps, est vue rouge.
+  - **Vérifié** :
+    - `npx tsc -b` est propre, et `npx oxlint` ne signale rien sur les fichiers touchés ;
+    - les tests du compositeur passent : 19 fichiers et 407 tests, dont la matrice de chaque style sur quarante graines et chaque niveau de rythme ;
+    - dans l'application, les 7 épreuves du compositeur passent, une fois repris le message attendu qui nomme les styles connus ; les journaux des deux tangos se relisent verts sans être réécrits, et leurs empreintes sont identiques ;
+    - dans l'application, chaque style composé à la graine 7 se pose et joue sans un nœud en faute, la techno à côté pour comparer : le normaliseur reçoit l'électro-pop à −26,5 LUFS, la house à −25,4, la trance à −26,0 et l'ambient à −35,2, et les mène tous à −18. Les rendus et leurs graphes attendent l'écoute de Fabien, dans `E:\sdcpp\ecoute\styles-electroniques` ;
+    - la passe complète : 952 fichiers et 14 291 tests passés. Le seul échec venait de `COMPATIBILITE.json`, qui ne connaissait pas les quatre valeurs neuves de « Style », quatre écarts compatibles : régénéré par `npm run docs:compatibilite`, son test passe. `COMPONENTS.md` est régénéré lui aussi.
 - **« COMPOSER À LA SOUNDHELIX » REND SES MORCEAUX À −16 LUFS.** Décision S6 de Fabien du 2026-11-30 (« Option 2 »). Le normaliseur de la chaîne de fin vise toujours −18 LUFS ; le gain du limiteur passe de +4 à +2 dB (`communs.json`).
   - **Trois sonies cibles, mesurées avant de choisir** par une sonde hors du dépôt, sur les seize rendus et chaque style avec la réverbération de sa famille :
     - −14 LUFS, niveau des plateformes de diffusion : quinze styles de −14,5 à −12,4 LUFS, le funk à −16,6, une limitation jusqu'à 5,0 dB (techno, funk) ;

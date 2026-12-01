@@ -14,12 +14,15 @@
 // fichiers sont tenus par `compositeur-styles.test.ts` : chaque motif se lit, chaque banque se tire,
 // chaque instrument est un programme General MIDI.
 
+import ambient from "./styles-soundhelix/ambient.json";
 import ballade from "./styles-soundhelix/ballade.json";
 import blues from "./styles-soundhelix/blues.json";
 import bossa from "./styles-soundhelix/bossa.json";
 import communsBruts from "./styles-soundhelix/communs.json";
 import country from "./styles-soundhelix/country.json";
+import electropop from "./styles-soundhelix/electropop.json";
 import funk from "./styles-soundhelix/funk.json";
+import house from "./styles-soundhelix/house.json";
 import jazz from "./styles-soundhelix/jazz.json";
 import marche from "./styles-soundhelix/marche.json";
 import musette from "./styles-soundhelix/musette.json";
@@ -30,6 +33,7 @@ import salsa from "./styles-soundhelix/salsa.json";
 import samba from "./styles-soundhelix/samba.json";
 import tango from "./styles-soundhelix/tango.json";
 import techno from "./styles-soundhelix/techno.json";
+import trance from "./styles-soundhelix/trance.json";
 import valse from "./styles-soundhelix/valse.json";
 
 /** Les huit voix du compositeur, dans l'ordre de l'inspecteur (décision 2). */
@@ -145,10 +149,16 @@ export interface Communs {
 
 export const COMMUNS = communsBruts as unknown as Communs;
 
-/** Les styles, dans l'ordre de la liste « Style » : les huit du premier lot (décision 9), le tango en tête, puis les huit du second. */
+/**
+ * Les styles, dans l'ordre de la liste « Style » : les huit du premier lot (décision 9), le tango en tête,
+ * puis les huit du second, puis les quatre styles électroniques.
+ */
 export const STYLES: readonly Style[] = [tango, valse, bossa, marche, techno, ballade, rock, reggae,
   // LE SECOND LOT (L4, 2026-11-29), sur « lot 4 » de Fabien.
-  jazz, blues, funk, samba, salsa, country, musette, rumba] as unknown as Style[];
+  jazz, blues, funk, samba, salsa, country, musette, rumba,
+  // LES STYLES ÉLECTRONIQUES (axe 3, décision E1 du 2026-12-01, « Option 1 ») : les exemples officiels de
+  // SoundHelix sont surtout de la pop électronique vers 130 BPM, et la techno était seule de sa famille.
+  electropop, house, trance, ambient] as unknown as Style[];
 
 export const styleDe = (id: string): Style | undefined => STYLES.find((s) => s.id === id);
 

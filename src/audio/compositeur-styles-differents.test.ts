@@ -76,8 +76,8 @@ beforeAll(async () => {
 }, 900_000);
 
 describe("deux styles différents", () => {
-  it("chaque paire des seize styles diffère par ses accords, sa mélodie et sa basse, à graine égale", () => {
-    expect(NOMS).toHaveLength(16);
+  it("chaque paire des vingt styles diffère par ses accords, sa mélodie et sa basse, à graine égale", () => {
+    expect(NOMS).toHaveLength(20);
     for (const [i, x] of NOMS.entries()) {
       for (const y of NOMS.slice(i + 1)) {
         for (const graine of GRAINES) {
@@ -89,6 +89,24 @@ describe("deux styles différents", () => {
         }
       }
     }
+  });
+});
+
+// UNE BANQUE RECOPIÉE D'UN STYLE À L'AUTRE ne se voit pas toujours dans ce qui est joué : la graine d'un
+// nœud se tire aussi du nom du style, et deux styles à la même banque y tirent d'autres motifs. Relevé
+// en écrivant les styles électroniques (décision E1, 2026-12-01) : l'électro-pop à la banque de la trance
+// passait le cas du dessus. Ce cas compare les banques elles-mêmes, niveau par niveau.
+describe("deux styles ne partagent pas une banque", () => {
+  it("aucune banque d'un mode et d'un niveau n'est celle d'un autre style", () => {
+    const vues = new Map<string, string>();
+    const copies: string[] = [];
+    for (const s of STYLES) for (const [mode, niveaux] of Object.entries(s.harmonie)) for (const [n, b] of Object.entries(niveaux ?? {})) {
+      const cle = JSON.stringify(b!.motifs);
+      const deja = vues.get(cle);
+      if (deja && !deja.startsWith(`${s.id} `)) copies.push(`${s.id} ${mode} ${n} = ${deja}`);
+      else vues.set(cle, `${s.id} ${mode} ${n}`);
+    }
+    expect(copies).toEqual([]);
   });
 });
 
@@ -144,6 +162,14 @@ describe("le rythme de chaque style", () => {
     { style: "musette", dit: "sa guitare pompe le deuxième et le troisième", voix: "accomp", temps: 3, departs: [1, 2] },
     { style: "rumba", dit: "la basse de la rumba : 1, le « et » de 2, 3 et 4", voix: "basse", temps: 4, departs: [0, 1.5, 2, 3] },
     { style: "rumba", dit: "ses palmas sur chaque contretemps", voix: "percussions", temps: 4, departs: [0.5, 1.5, 2.5, 3.5] },
+    // LES STYLES ÉLECTRONIQUES (axe 3, décision E1 du 2026-12-01).
+    { style: "electropop", dit: "la basse de l'électro-pop court en croches", voix: "basse", temps: 4, departs: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5] },
+    { style: "electropop", dit: "sa grosse caisse frappe chaque temps", voix: "batterie", hauteur: 36, temps: 4, departs: [0, 1, 2, 3] },
+    { style: "house", dit: "les accords de la house tombent sur chaque contretemps", voix: "accomp", temps: 4, departs: [0.5, 1.5, 2.5, 3.5] },
+    { style: "house", dit: "son charley ouvert aussi", voix: "batterie", hauteur: 46, temps: 4, departs: [0.5, 1.5, 2.5, 3.5] },
+    { style: "trance", dit: "la basse de la trance roule sur les trois doubles croches de chaque temps", voix: "basse", temps: 4,
+      departs: [0.25, 0.5, 0.75, 1.25, 1.5, 1.75, 2.25, 2.5, 2.75, 3.25, 3.5, 3.75] },
+    { style: "ambient", dit: "la basse de l'ambient tient la ronde", voix: "basse", temps: 4, departs: [0] },
   ];
   for (const s of SIGNATURES) {
     it(`${s.dit}, dans chaque mesure où elle joue`, () => {

@@ -67,7 +67,8 @@ describe("le genre offert nomme une progression", () => {
     // styles, et ce jeu-là a bien quatre homonymes de genre, sans quoi l'écart serait inutile.
     const ecartes = reglagesAChoix().filter(({ ids }) => estLeVocabulaireDesStyles(ids)).map(({ f, p }) => `${f.id}·${p.nom}`);
     expect(ecartes).toEqual(["composer-soundhelix·Style"]);
-    expect(STYLES.map((s) => s.id).filter((x) => PROGRESSIONS_GENRE[x]).sort()).toEqual(["blues", "jazz", "reggae", "rock"]);
+    // L'AMBIENT EN EST UN CINQUIÈME depuis les styles électroniques (décision E1, 2026-12-01).
+    expect(STYLES.map((s) => s.id).filter((x) => PROGRESSIONS_GENRE[x]).sort()).toEqual(["ambient", "blues", "jazz", "reggae", "rock"]);
   });
 
   it("TOUT IDENTIFIANT OFFERT NOMME UNE PROGRESSION, ou dit de lire le champ d'à côté", () => {

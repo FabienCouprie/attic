@@ -106,7 +106,7 @@ describe("le nœud Composer à la SoundHelix", () => {
     expect((await lancer({ Style: "techno" }, "  ")).message).toMatch(/^Techno · /);
     expect((await lancer({}, "TANGO")).message).toMatch(/^Tango · /);
     const inconnu = await lancer({ Style: "techno" }, "zouk");
-    expect(inconnu).toMatchObject({ erreur: true, valeurs: [null], message: "« Style » attend le nom d'un style : Tango, Valse, Bossa nova, Marche, Techno, Ballade, Rock, Reggae, Jazz swing, Blues, Funk, Samba, Salsa, Country, Valse musette, Rumba flamenca" });
+    expect(inconnu).toMatchObject({ erreur: true, valeurs: [null], message: "« Style » attend le nom d'un style : Tango, Valse, Bossa nova, Marche, Techno, Ballade, Rock, Reggae, Jazz swing, Blues, Funk, Samba, Salsa, Country, Valse musette, Rumba flamenca, Électro-pop, House, Trance, Ambient" });
     expect(inconnu.moteur, "un refus ne demande aucun graphe").toBeUndefined();
   });
 
