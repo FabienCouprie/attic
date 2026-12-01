@@ -73,11 +73,15 @@ describe("Panoramique MIDI", () => {
     expect(r.message).toBe("c1+3 · position 50 · contrôleur 10 = 96 · 1 panoramique remplacé");
   });
 
-  it("UN FICHIER SANS NOTE EST REFUSÉ, et l'entrée vide le dit", async () => {
+  // REFUSÉ JUSQU'AU 2026-12-01 : une voix que la matrice tait jusqu'au bout arrêtait le graphe du compositeur.
+  it("UN FICHIER SANS NOTE PASSE TEL QUEL, et l'entrée vide le dit", async () => {
     const vide = new Uint8Array(writeMidi({ header: { format: 0, numTracks: 1, ticksPerBeat: 480 }, tracks: [[{ deltaTime: 0, meta: true, type: "endOfTrack" }]] } as never));
-    const r = await fiche.executer(ctxDEssai([new File([vide as BlobPart], "v.mid")], {}, { ficheId: "panoramique-midi" }) as never) as
-      { valeurs: unknown[]; erreur?: boolean };
-    expect(r.erreur).toBe(true);
+    const recu = new File([vide as BlobPart], "v.mid");
+    const r = await fiche.executer(ctxDEssai([recu], {}, { ficheId: "panoramique-midi" }) as never) as
+      { valeurs: unknown[]; erreur?: boolean; message?: string };
+    expect(r.erreur).toBeUndefined();
+    expect(r.valeurs).toEqual([recu]);
+    expect(r.message).toBe("Aucune note : le fichier passe tel quel.");
     const rien = await fiche.executer(ctxDEssai([null], {}, { ficheId: "panoramique-midi" }) as never) as { valeurs: unknown[] };
     expect(rien.valeurs).toEqual([null]);
   });

@@ -198,7 +198,7 @@ export function parametresDuCompositeur(): (ParametreDef & { nom: NomReglage })[
       "Le nombre de mélodies par section, les plans des motifs tirés, les changements de voix d'une section à l'autre ; Faible ne garde qu'un motif d'accords.",
       "The number of melodies per section, the plans of the drawn patterns, the voice changes from one section to the next; Low keeps a single chord pattern."),
     liste("Longueur", "Length", [choix("Courte", "Short", "courte"), choix("Moyenne", "Medium", "moyenne"), choix("Longue", "Long", "longue")], choix("Moyenne", "Medium", "moyenne"),
-      "32, 64 ou 128 mesures.", "32, 64 or 128 bars."),
+      "64, 128 ou 192 mesures.", "64, 128 or 192 bars."),
     { nom: "Graine" as const, nomEn: "Seed", graine: true, plage: [0, 999999], pas: 1, defaut: 0,
       doc: "La graine du morceau ; celle de chaque nœud s'en tire. 0 = tirée à chaque exécution, et donnée dans le message pour être recopiée ici.",
       docEn: "The seed of the piece; each node's seed is drawn from it. 0 = drawn at every run, and given in the message so it can be copied back here." },

@@ -564,10 +564,37 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Changed
 
+- **« COMPOSER À LA SOUNDHELIX » COMPOSE DES MORCEAUX DEUX FOIS PLUS LONGS, EN SEIZE SECTIONS : « LONGUEUR » DONNE 64, 128 OU 192 MESURES, EN SECTIONS DE 4, 8 OU 12 MESURES.** Décisions F1 de Fabien du 2026-12-01, premier pas de l'axe « la forme » du chantier « se rapprocher des exemples officiels de SoundHelix » : allonger d'un cran (« option 2 »), des sections de huit mesures comme les exemples officiels (« Option 2 »), puis seize sections à toute longueur (« Oui, 16 sections »).
+  - **Le manque, mesuré** sur leurs MIDI et sur nos seize styles. Les exemples officiels durent de 96 à 224 mesures, de 3 à 7 minutes, avec des motifs d'accords de 32 temps, soit des sections de huit mesures (`Standard-HarmonyEngine.xml`). Nos morceaux duraient 64 mesures par défaut, environ 2 minutes, en sections de quatre mesures. Par défaut, le tango dure maintenant 128 mesures, environ 4 minutes à 126 à la noire, en sections de huit mesures.
+  - **Pourquoi seize sections, mesuré** sur quatre styles et trois graines, puis sur les seize styles :
+    - allonger seul donnait 32 sections de quatre mesures à 128 mesures. La recherche exacte de la matrice d'activité échouait dans onze morceaux sur douze, et la gloutonne prenait le relais en 5 à 9 secondes, au lieu de quelques centièmes ;
+    - des sections de huit mesures fixes ne laissaient que huit sections à 64 mesures. Les contraintes des voix se comptent en sections et ont été écrites pour seize : la mélodie de chaque style ne jouait plus que deux sections sur huit, et le contrechant de la valse, de la salsa et de la country se taisait ;
+    - en seize sections, la matrice est la même aux trois longueurs pour une même graine. Sur seize styles, quatre graines et trois longueurs, aucune voix muette et aucun nœud en faute. La recherche gloutonne prend le relais dans 6 morceaux sur 64 à chaque longueur, tous du blues et de la musette, comme avant à 64 mesures.
+  - **La règle** (`compositeur-sections.ts`). Le motif d'accords est répété dans sa section autant qu'il faut : deux fois à 128 mesures, trois fois à 192. Les sections consécutives d'un motif se regroupent, et le « + » qui les séparait tombe. Un tirage dans une table, dans une copie, devient un renvoi à celui de la première, pour que les deux moitiés d'une section jouent les mêmes accords : le rythme et la suite des accords ne changent pas. À 64 mesures, les motifs restent tels quels, et le compositeur est celui d'avant.
+  - **Les deux exemples du tango gardent 64 mesures**, sur la décision de Fabien : « Longueur : courte » est écrit dans `composer-un-tango.json` et `un-tango-a-deux-sons-compose.json`. Ils n'enregistraient que leur graine, et leur longueur venait du défaut. Le graphe qu'ils posent est celui d'avant.
+  - **Les textes** du réglage et de la notice du compositeur disent 64, 128 ou 192 mesures, en français et en anglais ; le catalogue est régénéré.
+  - **Le garde neuf**, `compositeur-longueur.test.ts`, 9 cas :
+    - il joue le tango jusqu'au mélangeur à chaque longueur et lit la mesure où commence sa dernière note : 64, 128 et 192 ;
+    - il compte seize sections dans l'harmonie jouée des seize styles, à 128 et à 192 mesures ;
+    - il éprouve la règle : les motifs tels quels à quatre mesures, repris deux et trois fois, le tirage repris en renvoi, les sections regroupées.
+    Les longueurs et le compte de sections attendus y sont écrits, et non lus dans le module qui les pose. Vu rouge sur trois fautes plantées : l'ancienne table (32 au lieu de 64, 64 au lieu de 128, 128 au lieu de 192), les motifs posés sans la règle (32 et 48 sections au lieu de 16), une copie qui tire de nouveau ses accords.
+  - **Deux tests existants attendaient l'ancien compositeur** (`compositeur-dimensions.test.ts`) : la table, qui attend maintenant 64, 128 et 192, et le motif de la banque commune, qui se lit maintenant repris deux fois dans sa section à la longueur par défaut.
+  - **« Panoramique MIDI » laisse passer un fichier sans note**, et le dit, au lieu de tomber en erreur. En huit sections, une voix que la matrice taisait jusqu'au bout arrêtait le graphe du compositeur sur sa place. Son test refusait ce fichier : il attend maintenant qu'il passe.
+  - **Un défaut de l'outil des tests, que les morceaux plus longs ont montré, réparé** (`notesDuRole`, `compositeur-jeu.ts`) :
+    - **La cause.** Il comptait les temps d'une note avec le tempo exact, quand le fichier MIDI porte le sien en microsecondes entières par noire (476 190 pour 126 à la noire).
+    - **L'effet.** L'écart grandissait avec le morceau : 0,12 ms au bout de 64 mesures, qui s'arrondissait encore à zéro, puis 0,24 ms au bout de 128, qui faisait lire une note du premier temps à 3,999.
+    - **Les cas touchés.** Trois cas de `compositeur-styles-differents.test.ts` tombaient ainsi : le tango, la techno et la bossa. Ils passent avec le tempo du fichier.
+  - **Vérifié** :
+    - `npx tsc -b` propre, `npx oxlint` muet sur les fichiers touchés ;
+    - les tests du compositeur et du « Panoramique MIDI », 15 fichiers et 353 tests, passent en 176 s sur une machine sans autre passe ;
+    - dans l'application, les 7 épreuves du compositeur passent ; les journaux de passe des deux tangos, relus sans écrire, passent tels quels, et leurs empreintes sont identiques ;
+    - la passe complète : 945 fichiers et 14 196 tests passés. Deux gardes de tables générées y tombaient, `COMPONENTS.md` et `DEPENDANCES-AUDIO.md`. Ces tables sont régénérées, et leurs gardes repassés verts.
+
 - **`IMPACT.md` DIT DE RELANCER LE JOURNAL DE PASSE QUAND UN SON D'EXEMPLE CHANGE.** Demandé par Fabien le 2026-12-01, après le rétablissement du journal sur six exemples (PR #526) : les lots du rendu SoundFont du 2026-11-28 avaient réécrit la base du son et non le journal, que la CI ne lance pas, et rien ne l'avait dit pendant deux jours.
   - **Le §8**, les modules audio partagés, gagne « Ce qui en dépend aussi » : le journal surveille l'ordre des écritures, mais relève sur les exemples de la base du son la longueur de chaque tampon, les messages, l'écart de niveau au millième de décibel et l'avancement des nœuds. Son « À relancer » nomme `npm run test:journal-de-passe` à côté des deux bases du son, et dit comment chacune se rétablit : le journal exemple par exemple, par `EXEMPLE=` et `SCENARIO=` ; la base du son, établie avec `EXEMPLE=`, entière avec ce seul exemple, relu dans `empreintes-exemples.spec.ts`.
   - **Le §1**, le contrat d'un composant, nomme le journal avec la base du son des exemples.
   - **Vérifié** : chaque chemin et chaque script cité existe ; aucun garde ne lit `IMPACT.md`. Le code ne change pas.
+
 - **« MATRICE D'ACTIVITÉ » GAGNE LA RECHERCHE « EXACTE, SINON GLOUTONNE », ET « COMPOSER À LA SOUNDHELIX » LA POSE.** Décision de Fabien du 2026-11-29 (« oui approuvé »). Sous l'exacte seule, une voix discrète dans un petit ensemble ne trouvait aucune matrice dans 119 cas sur 1 024. La gloutonne seule, qu'il avait d'abord choisie, concédait 1,4 écart par morceau aux réglages par défaut, et pouvait taire une voix demandée.
   - **Le nœud.** Sous la troisième valeur de « Recherche », l'exacte part d'abord. Quand elle n'aboutit pas, la gloutonne la reprend sur la même graine, et le message le dit : « gloutonne en N essais, après M essais exacts ». « Essais » borne l'une puis l'autre.
   - **Le compositeur** la pose. Partout où l'exacte trouve, la matrice est la sienne, à l'identique.

@@ -17,6 +17,7 @@
 // le tempo ou la couleur d'une voix ne change aucune note d'une autre.
 
 import { empreinteCorpus } from "./corpus-fichier";
+import { SECTIONS_PAR_MORCEAU, enSectionsDe } from "./compositeur-sections";
 import type { Affectation, Ecart, Lecture } from "./compositeur-graphe";
 import {
   COMMUNS, GROOVES, type Groove, MESURES, type Mesure, type Mode, type NiveauHarmonie, type NiveauRythme,
@@ -106,7 +107,10 @@ const VARIATIONS: Readonly<Record<Variations, { melodies: string; plan: string; 
   forte: { melodies: "1,2,2,3", plan: "A1,B1,A2,C1", changement: 3 },
 };
 
-const LONGUEURS: Readonly<Record<Longueur, number>> = { courte: 32, moyenne: 64, longue: 128 };
+// DÉCALÉES D'UN CRAN LE 2026-12-01 (décision F1 de Fabien, « option 2 ») : 32, 64 et 128 mesures
+// faisaient un morceau par défaut de deux minutes, la moitié du plus court des exemples officiels de
+// SoundHelix (96 à 224 mesures). La moyenne, défaut, tombe dans leur fourchette.
+const LONGUEURS: Readonly<Record<Longueur, number>> = { courte: 64, moyenne: 128, longue: 192 };
 
 /** Le réglage qu'un rythme écrit en texte remplace, par sorte de rôle ; une sorte absente n'en a pas. */
 const MOTIF_PRINCIPAL: Readonly<Record<string, string>> = {
@@ -171,7 +175,11 @@ export function composer(r: ReglagesComposition): Composition {
   if (commune) ecarts.push({ fr: `${s.nom} n'a pas de banque en ${mode} : la banque commune sert`, en: `${s.nomEn} has no bank in ${mode}: the common bank is used` });
   else if (niveau !== voulu) ecarts.push({ fr: `${s.nom} n'a pas d'harmonie ${voulu} en ${mode} : ${niveau} sert`, en: `${s.nomEn} has no ${voulu} harmony in ${mode}: ${niveau} is used` });
   const v = VARIATIONS[r.variations];
-  poser("harmonie", "Motifs d'accords", (r.variations === "faible" ? banque.motifs.slice(0, 1) : banque.motifs).join("\n"));
+  // SEIZE SECTIONS À TOUTE LONGUEUR (décisions F1, `compositeur-sections.ts`) : de quatre mesures à 64,
+  // les motifs tels quels ; de huit à 128 ; de douze à 192.
+  const mesuresParSection = LONGUEURS[r.longueur] / SECTIONS_PAR_MORCEAU;
+  const motifs = (r.variations === "faible" ? banque.motifs.slice(0, 1) : banque.motifs).map((m) => enSectionsDe(m, temps, mesuresParSection));
+  poser("harmonie", "Motifs d'accords", motifs.join("\n"));
   poser("harmonie", "Tables d'accords", banque.tables.join("\n"));
   poser(null, "mode", mode);
   if (r.tonalite !== "style") poser(null, "tonalite", r.tonalite);

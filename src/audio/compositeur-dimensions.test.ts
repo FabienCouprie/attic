@@ -53,9 +53,11 @@ describe("les réglages globaux", () => {
     const tempos = (["lent", "modere", "vif", "rapide"] as const).map((t) => reglage(batir("tango", { tempo: t }).g, "harmonie", "Tempo"));
     expect(tempos).toEqual([112, 121, 129, 138]);
   });
-  it("la longueur donne 32, 64 ou 128 mesures", () => {
+  // 32, 64 ET 128 JUSQU'AU 2026-12-01, décalées d'un cran par la décision F1 de Fabien ; la longueur
+  // jouée est tenue par `compositeur-longueur.test.ts`.
+  it("la longueur donne 64, 128 ou 192 mesures", () => {
     const m = (["courte", "moyenne", "longue"] as const).map((l) => reglage(batir("tango", { longueur: l }).g, "harmonie", "Mesures"));
-    expect(m).toEqual([32, 64, 128]);
+    expect(m).toEqual([64, 128, 192]);
   });
   it("une mesure que le style n'écrit pas est refusée, et le refus se dit", () => {
     const { c, g } = batir("tango", { mesure: "3/4" });
@@ -65,7 +67,8 @@ describe("les réglages globaux", () => {
   it("un mode sans banque du style prend la banque commune, transposée depuis le centre du mode", () => {
     const { c, g } = batir("tango", { mode: "dorien", tonalite: 7 });
     expect(c.ecarts.map((e) => e.fr)).toEqual(["Tango n'a pas de banque en dorien : la banque commune sert"]);
-    expect(String(reglage(g, "harmonie", "Motifs d'accords")).split("\n")[0]).toBe("Dm/4,G/4,Am/4,C/4");
+    // À LA LONGUEUR PAR DÉFAUT, 128 MESURES, une section dure deux tours du motif (décision F1).
+    expect(String(reglage(g, "harmonie", "Motifs d'accords")).split("\n")[0]).toBe("Dm/4,G/4,Am/4,C/4,Dm/4,G/4,Am/4,C/4");
     // DORIEN SUR SOL : de ré, centre du dorien, à sol, cinq demi-tons.
     expect(g.transposition).toBe(5);
   });
