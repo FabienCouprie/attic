@@ -55,8 +55,9 @@ composants surveillés (`tests-e2e/empreintes.json`).
 - **Ce qu'il ne voit pas** : le son. Un réglage ajouté est compatible si son défaut rend l'ancien son,
   et seules les empreintes le disent.
 - **À relancer** : `npm run docs:compatibilite` pour un changement compatible ; `npm run
-  test:empreintes` si le composant est surveillé ; `npm run test:empreintes-exemples` si un exemple
-  l'emploie.
+  test:empreintes` si le composant est surveillé ; `npm run test:empreintes-exemples` et `npm run
+  test:journal-de-passe` si un exemple l'emploie, le second relevant des longueurs, des messages et
+  des écarts de niveau que le son change (§8).
 
 ## 2. Ce qu'un nœud porte : saisies, structure, résultats
 
@@ -222,9 +223,20 @@ composants surveillés (`tests-e2e/empreintes.json`).
   celle des exemples, `tests-e2e/empreintes-exemples.json`. Un composant hors de ces deux bases n'a
   aucun garde sur son son ; `src/docs/couverture-empreintes.test.ts` exige seulement qu'un worker de
   calcul soit réclamé par un composant surveillé.
-- **À relancer** : `npm run test:empreintes` et `npm run test:empreintes-exemples` ; pour un
-  composant non surveillé, `COMPOSANT=<id> npm run mesurer`, et `COMPOSANT=<id> REGLAGE=<nom>
-  VALEURS=a,b npm run varier` pour voir ce qu'un réglage change.
+- **Ce qui en dépend aussi** : le journal de passe, `tests-e2e/journaux-de-passe.json`. Il surveille
+  l'ordre des écritures d'une passe, et non le son, mais il relève sur les exemples de la base du son
+  la longueur de chaque tampon, les messages des nœuds, leur écart de niveau au millième de décibel
+  et l'avancement de ceux qui le disent. Un module qui change l'une de ces valeurs sur un exemple le
+  fait tomber, l'ordre n'ayant pas bougé, et la CI ne le lance pas : les lots du rendu SoundFont du
+  2026-11-28 ont réécrit la seule base du son, et le journal est resté en écart sans que rien ne le
+  dise jusqu'au relevé du 2026-11-30.
+- **À relancer** : `npm run test:empreintes`, `npm run test:empreintes-exemples` et `npm run
+  test:journal-de-passe`. Un écart voulu se rétablit dans la base du son ET dans le journal. Le
+  journal se rétablit exemple par exemple : `EXEMPLE=` et `SCENARIO=` n'y réécrivent que ce qu'ils
+  jouent. La base du son, établie avec `EXEMPLE=`, se réécrit au contraire entière avec ce seul
+  exemple (`tests-e2e/empreintes-exemples.spec.ts`). Pour un composant non surveillé,
+  `COMPOSANT=<id> npm run mesurer`, et `COMPOSANT=<id> REGLAGE=<nom> VALEURS=a,b npm run varier`
+  pour voir ce qu'un réglage change.
 
 ## 9. L'habillage des nœuds : vues, tailles, lecteur
 
