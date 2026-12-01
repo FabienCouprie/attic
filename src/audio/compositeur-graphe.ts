@@ -289,7 +289,7 @@ export function batirGraphe(lecture: Lecture, cat: Catalogue, phrase = "", branc
     const principal = noeud(role);
     if (principal && cat.parametres(principal.ficheId)?.some((d) => d.nom === "Voix")) principal.parametres["Voix"] = role;
     if (sorte === "accord-hasard") deduire(`${role}.hasard`, "Tics", tics);
-    if (sorte === "accord-fragments" || sorte === "melodie-fragments") deduire(`${role}.fragments`, "Tics", tics);
+    if (sorte === "accord-fragments" || sorte === "melodie-fragments" || sorte === "arpege-fragments") deduire(`${role}.fragments`, "Tics", tics);
     if (sorte === "batterie") {
       deduire(`${role}.fragments`, "Tics", tics);
       deduire(`${role}.crescendo`, "Tics", tics);

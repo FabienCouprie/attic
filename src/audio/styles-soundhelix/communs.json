@@ -47,6 +47,10 @@
     "entrees": ["1,2,3,4", "1,2,3", "2,3,4", "2,3"],
     "sorties": ["3,2", "2,1", "4,3,2", "3,2,1"]
   },
+  "tirages": {
+    "melodie": { "A": ["regulier", "syncope"], "B": ["dense"], "C": ["syncope"] },
+    "arpege": { "A": ["dense"], "B": ["regulier", "syncope"], "C": ["syncope"] }
+  },
   "harmonies": {
     "majeur": {
       "simple": { "motifs": ["C/4,F/4,G/4,C/4", "C/8,G7/8", "C/4,G/4,F/4,C/4"], "tables": [] },

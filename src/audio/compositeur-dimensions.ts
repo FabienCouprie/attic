@@ -21,9 +21,9 @@ import { SECTIONS_PAR_MORCEAU, enSectionsDe } from "./compositeur-sections";
 import type { Affectation, Ecart, Lecture } from "./compositeur-graphe";
 import {
   COMMUNS, GROOVES, type Groove, MESURES, type Mesure, type Mode, type NiveauHarmonie, type NiveauRythme,
-  type Presence, ROLES, type Role, STYLES, type VoixStyle, banqueDe, rythmeDe, styleDe,
+  type Presence, ROLES, type Role, STYLES, banqueDe, rythmeDe, styleDe,
 } from "./compositeur-styles";
-import { lireMotif, ticsDuMotif } from "./soundhelix-motifs";
+import { fragmentsTires } from "./compositeur-tirages";
 
 /** Une valeur qu'on peut laisser au style. */
 export type DuStyle<T> = "style" | T;
@@ -115,56 +115,21 @@ const LONGUEURS: Readonly<Record<Longueur, number>> = { courte: 64, moyenne: 128
 
 /** Le réglage qu'un rythme écrit en texte remplace, par sorte de rôle ; une sorte absente n'en a pas. */
 const MOTIF_PRINCIPAL: Readonly<Record<string, string>> = {
-  accord: "Motif", "accord-fragments": "Motif", arpege: "Motif", melodie: "Motif", "melodie-fragments": "Motif",
+  accord: "Motif", "accord-fragments": "Motif", arpege: "Motif", "arpege-fragments": "Motif", melodie: "Motif", "melodie-fragments": "Motif",
   batterie: "Lignes", percussions: "Lignes",
 };
 
 /** Les sortes dont le nœud principal lit des tics par temps, et leurs sous-nœuds qui en lisent aussi. */
 const AVEC_TICS: Readonly<Record<string, readonly string[]>> = {
-  accord: [""], "accord-hasard": [""], "accord-fragments": [""], arpege: [""], melodie: [""], "melodie-fragments": [""],
+  accord: [""], "accord-hasard": [""], "accord-fragments": [""], arpege: [""], "arpege-fragments": [""], melodie: [""], "melodie-fragments": [""],
   batterie: ["", "roulement", "cymbale"], percussions: [""],
 };
 
 /**
- * LE RYTHME DE LA MÉLODIE SE TIRE MESURE PAR MESURE (décision F4 de Fabien, 2026-12-01, « Option 2 »).
- * Les exemples officiels de SoundHelix tirent celui de leur mélodie, de 5 à 7,4 notes par mesure jouée et
- * de 4 à 12 rythmes de mesure par morceau ; la nôtre reprenait à chaque section le motif régulier de son
- * style, 4,4 notes par quatre temps en moyenne et un ou deux rythmes. Ses fragments sont les mesures
- * que le style écrit déjà, aucune n'est inventée : A tient celles du régulier et du syncopé, B celles du
- * dense, la relance de chaque fin de phrase sous le plan « A1,A2,A1,B1 », C celles du syncopé, que seul
- * le plan de « Variations : forte » demande. Null quand un de ces rythmes manque, n'est pas un motif
- * écrit ou ne se coupe pas net à la barre : la mélodie joue alors son rythme écrit.
+ * LA SORTE D'UNE VOIX QUI TIRE SON RYTHME par un motif par fragments (décisions F4 et F5, 2026-12-01,
+ * `compositeur-tirages.ts`), par la sorte de son rôle. L'arpège reprend le motif à chaque accord.
  */
-export function fragmentsDeLaMelodie(rythmes: VoixStyle["rythmes"], ticsParMesure: number): string | null {
-  const mesures = (niveau: NiveauRythme): string[] | null => {
-    const motif = rythmes?.[niveau];
-    if (typeof motif !== "string") return null;
-    const coupees: string[] = [];
-    let mesure: string[] = [];
-    let t = 0;
-    for (const entree of motif.split(",").map((e) => e.trim()).filter((e) => e !== "")) {
-      try {
-        t += ticsDuMotif(lireMotif(entree, { jokers: "+#*", velociteMax: 1000, ticsParTemps: 4 }));
-      } catch {
-        return null;
-      }
-      mesure.push(entree);
-      if (t > ticsParMesure) return null;
-      if (t === ticsParMesure) {
-        // Une note liée à la suivante sur la barre serait déliée par le tirage.
-        if (entree.includes("~")) return null;
-        coupees.push(mesure.join(","));
-        mesure = [];
-        t = 0;
-      }
-    }
-    return mesure.length === 0 && coupees.length > 0 ? coupees : null;
-  };
-  const [regulier, syncope, dense] = [mesures("regulier"), mesures("syncope"), mesures("dense")];
-  if (!regulier || !syncope || !dense) return null;
-  const groupe = (lettre: string, ms: readonly string[]) => `${lettre} : ${[...new Set(ms)].join(" | ")}`;
-  return [groupe("A", [...regulier, ...syncope]), groupe("B", dense), groupe("C", syncope)].join("\n");
-}
+const SORTE_TIREE: Readonly<Record<string, string>> = { melodie: "melodie-fragments", arpege: "arpege-fragments" };
 
 /**
  * LE PLAN RAMENÉ AUX GROUPES QUE LES FRAGMENTS ÉCRIVENT (correction du 2026-12-01, sur l'ordre de
@@ -291,10 +256,14 @@ export function composer(r: ReglagesComposition): Composition {
     const voulue = rv.rythme === "style" ? "regulier" : rv.rythme;
     const rythme = rythmeDe(vs, voulue);
     const fragments = vs?.fragments === null ? null : (rythme && vs?.fragments?.[rythme.niveau]) || undefined;
-    // UN RYTHME CHOISI À LA MAIN, ou « Variations : faible », garde le motif écrit (décision F4).
-    const tires = commun.sorte === "melodie" && rv.rythme === "style" && r.variations !== "faible"
-      ? fragmentsDeLaMelodie(vs?.rythmes, temps * Number(tics)) : null;
-    const sorte = commun.sorte === "accord" && fragments ? "accord-fragments" : tires ? "melodie-fragments" : commun.sorte;
+    // LE RYTHME SE TIRE MESURE PAR MESURE (décisions F4 et F5) pour un rôle que `tirages` nomme. Un rythme
+    // choisi à la main, « Variations : faible », ou des fragments que le style écrit lui-même gardent ce
+    // que le style écrit. L'ARPÈGE NE TIRE QUE DANS LA MESURE PROPRE DU STYLE (« Arpège seul », Fabien,
+    // 2026-12-01) : une mesure acceptée en plus porte sa signature, comme les triolets de la ballade en 12/8.
+    const groupes = COMMUNS.tirages[role];
+    const tires = groupes && SORTE_TIREE[commun.sorte] && !fragments && rv.rythme === "style" && r.variations !== "faible"
+      && !(variante && commun.sorte === "arpege") ? fragmentsTires(vs?.rythmes, temps * Number(tics), groupes) : null;
+    const sorte = commun.sorte === "accord" && fragments ? "accord-fragments" : tires ? SORTE_TIREE[commun.sorte] : commun.sorte;
     poser(role, "genre", sorte);
 
     let contraintes = vs?.contraintes ?? commun.contraintes;

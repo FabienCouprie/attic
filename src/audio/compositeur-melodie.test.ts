@@ -15,9 +15,12 @@ import type { ParametreDef } from "../core/types";
 import { valeurCanoniqueChoix } from "../i18n";
 import { toutesLesFiches } from "../plugins/catalogue-pret";
 import { type Catalogue, type GrapheBati, batirGraphe } from "./compositeur-graphe";
-import { composer, fragmentsDeLaMelodie, reglagesDuStyle, retoucher } from "./compositeur-dimensions";
+import { composer, reglagesDuStyle, retoucher } from "./compositeur-dimensions";
 import { type FicheJouable, jouerJusquAuMelange, notesDuRole } from "./compositeur-jeu";
-import { MESURES, type NiveauRythme, STYLES, type VoixStyle, styleDe } from "./compositeur-styles";
+import { COMMUNS, MESURES, type NiveauRythme, STYLES, type VoixStyle, styleDe } from "./compositeur-styles";
+import { fragmentsTires } from "./compositeur-tirages";
+
+const fragmentsDeLaMelodie = (rythmes: VoixStyle["rythmes"], ticsParMesure: number) => fragmentsTires(rythmes, ticsParMesure, COMMUNS.tirages.melodie!);
 import { lireMotif, ticsDuMotif } from "./soundhelix-motifs";
 
 const fiches = new Map((toutesLesFiches as unknown as FicheJouable[]).map((f) => [f.id, f]));

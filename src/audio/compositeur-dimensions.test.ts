@@ -134,8 +134,8 @@ describe("les graines", () => {
   it("se tirent de la graine, du style et de la clé du nœud, jamais de leur rang", () => {
     const a = graines(batir("tango").g);
     // LA RÉVERBÉRATION DE LA CHAÎNE DE FIN (décision S4, 2026-11-30) a une graine : sa pièce change avec le morceau.
-    // LES FRAGMENTS DE LA MÉLODIE (décision F4, 2026-12-01) en ont une : ils tirent son rythme.
-    expect(Object.keys(a).sort()).toEqual(["basse.fragments", "contre.hasard", "harmonie", "matrice", "melodie", "melodie.fragments", "reverbe"]);
+    // LES FRAGMENTS DE LA MÉLODIE ET DE L'ARPÈGE (décisions F4 et F5, 2026-12-01) en ont une : ils tirent leur rythme.
+    expect(Object.keys(a).sort()).toEqual(["arpege.fragments", "basse.fragments", "contre.hasard", "harmonie", "matrice", "melodie", "melodie.fragments", "reverbe"]);
     // RETIRER UNE VOIX ne change la graine d'aucune autre, ce que le rang faisait.
     const { contre: _, ...sansContre } = a as Record<string, unknown>;
     const b = graines(batir("tango", {}, { contre: { presence: "absente" } }).g);

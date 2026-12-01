@@ -68,6 +68,13 @@ export const SORTES: Record<string, Sorte> = {
     noeuds: [{ sous: "", ficheId: "melodie-harmonie" }, { sous: "fragments", ficheId: "motif-par-fragments" }],
     cables: [{ de: "fragments", sortie: 0, vers: "", entree: 2 }],
   },
+  // DÉCISION F5 DU 2026-12-01 : l'arpège de même, sur son entrée « Motif » (in:2). Il reprend le motif à
+  // chaque accord, si bien qu'il n'en joue la fin que sous un accord assez long.
+  "arpege-fragments": {
+    ...SIMPLE("arpege-duree-accord"),
+    noeuds: [{ sous: "", ficheId: "arpege-duree-accord" }, { sous: "fragments", ficheId: "motif-par-fragments" }],
+    cables: [{ de: "fragments", sortie: 0, vers: "", entree: 2 }],
+  },
   batterie: {
     noeuds: [
       { sous: "", ficheId: "batterie-motifs" },

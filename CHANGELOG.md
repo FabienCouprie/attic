@@ -564,6 +564,37 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Changed
 
+- **« COMPOSER À LA SOUNDHELIX » FAIT COURIR L'ARPÈGE EN DOUBLES CROCHES : 16,4 DÉPARTS PAR QUATRE TEMPS AU LIEU DE 8,8, COMME LES EXEMPLES OFFICIELS (15,3 À 17).** Décision F5 du 2026-12-01 (« Arpège seul »), cinquième pas de l'axe « la forme ».
+  - **Le manque, mesuré** voix par voix, sur nos seize styles et deux graines, contre les MIDI de référence :
+    - l'arpège des officiels court en doubles croches, 15,3 à 17 départs par mesure ; le nôtre en croches dans quatorze styles, 8,8 en moyenne ;
+    - l'accompagnement (4,4 départs) et la basse (4,1) restent dans la fourchette des officiels (2 à 13, et 4 à 10), mais ne jouent qu'un rythme de mesure, contre un à quatre ;
+    - la nappe (1,2 départ) et la batterie (9,2) sont déjà proches.
+  - **Ce qui change.**
+    - Au rythme « Du style », l'arpège prend un « Motif par fragments » sur son entrée « Motif », comme la mélodie depuis F4. Ses fragments sont les mesures que le style écrit déjà : A celles du dense, B celles du régulier et du syncopé, C celles du syncopé.
+    - Le nœud d'arpège reprend son motif à chaque accord : il joue donc surtout ses mesures denses, et sa mesure B, plus légère, seulement sous un accord d'au moins quatre mesures.
+    - L'arpège ne tire que dans la mesure propre du style. Une mesure acceptée en plus porte sa signature, comme les triolets de la ballade en 12/8, et garde son motif écrit. Un rythme choisi à la main et « Variations : faible » gardent aussi le motif écrit.
+    - Les groupes de chaque rôle sont une table de `communs.json`, `tirages`, qui reprend ceux de la mélodie. La coupe en mesures passe dans `compositeur-tirages.ts`, qui déplie les groupes `(x)*n` et répète jusqu'à la barre un motif plus court qu'une mesure, comme l'arpège de la techno.
+  - **L'option 3 proposée d'abord**, le même tirage pour l'accompagnement et la basse, cassait la signature de chaque style que tient `compositeur-styles-differents.test.ts`, dans 17 cas : la basse de la valse sur le premier temps, l'accompagnement du tango sur chaque temps, et les autres. Fabien a retenu l'arpège seul : l'accompagnement et la basse gardent leur rythme écrit.
+  - **Mesuré** par une sonde hors du dépôt, sur 16 styles et 2 graines à 128 mesures :
+    - l'arpège joue 16,4 départs par quatre temps, de 15,0 à 23,0 (le blues en 12/8 court en sextolets) ; quinze styles sont à 16 ou presque ;
+    - il joue 1,1 rythme de mesure, comme avant : sa mesure légère ne vient que sous un long accord ;
+    - l'accompagnement, la basse, la nappe et la batterie ne changent pas ;
+    - aucun nœud n'est en faute.
+  - **La documentation** de « Rythme de l'arpège » et de « Variations », et la notice du nœud, le disent, en français et en anglais. `COMPONENTS.md` est régénéré.
+  - **Les deux exemples du tango changent à l'écoute** : leur arpège, discret, court en doubles croches. Dans l'application, le tango pose 25 nœuds et 34 câbles au lieu de 24 et 33. Leurs journaux de passe sont réécrits puis relus verts, et ce sont les deux seules entrées qui changent. Leurs empreintes sont identiques.
+  - **Le garde neuf**, `compositeur-tirages.test.ts`, 5 cas :
+    - la table des groupes, écrite à la main ;
+    - la coupe en mesures : un groupe déplié, un motif court répété jusqu'à la barre, et trois refus (une note à cheval, deux lignes, un rythme qui n'est pas un texte) ;
+    - les rythmes de l'arpège des seize styles, qui se coupent tous net ;
+    - l'accompagnement et la basse qui ne tirent pas, la basse du tango qui garde ses propres fragments, et l'arpège des mesures acceptées en plus qui garde son motif écrit ;
+    - l'arpège des seize styles joué sur deux graines, à douze départs par quatre temps au moins ;
+    - vu rouge sur quatre fautes plantées une à une : l'arpège qui tire A dans le régulier ; l'arpège qui tire aussi dans une mesure acceptée, que la signature de la ballade en 12/8 voit aussi ; l'accompagnement qui tire ; le motif court qui n'est plus répété jusqu'à la barre.
+  - **Le garde de F4** lit les fragments de la mélodie par la table commune, et le cas des graines compte celle des fragments de l'arpège.
+  - **Vérifié** :
+    - `npx tsc -b` est propre, et `npx oxlint` ne signale rien sur les fichiers touchés ;
+    - les tests du compositeur passent : 18 fichiers et 348 tests, dont les 18 signatures de style ;
+    - dans l'application, les 7 épreuves du compositeur passent, et le tango dure 122,18 s avec une crête de 0,127 ;
+    - la passe complète : 952 fichiers et 14 240 tests passés. Le seul échec venait de `DEPENDANCES-AUDIO.md`, qui ne classait pas encore le module neuf `compositeur-tirages.ts`, pur : régénérée par `npm run docs:dependances`, sa table passe.
 - **« COMPOSER À LA SOUNDHELIX » TIRE LE RYTHME DE LA MÉLODIE MESURE PAR MESURE, PARMI LES MESURES QUE SON STYLE ÉCRIT : 5,0 NOTES PAR QUATRE TEMPS AU LIEU DE 4,4, ET TROIS RYTHMES DE MESURE PAR MORCEAU AU LIEU D'UN OU DEUX.** Décision F4 du 2026-12-01 (« Option 2 »), quatrième pas de l'axe « la forme ».
   - **Le manque, mesuré.**
     - Les exemples officiels tirent le rythme de leur mélodie au hasard, sur la croche, avec 75 % de notes. Leurs MIDI de référence jouent de 5,0 à 7,4 notes par mesure jouée, et de 4 à 12 rythmes de mesure différents par morceau : « Piano » 5,0 à 6,0, « Popcorn » 7,4, « Piano2 » 6,1 et 4,0.
