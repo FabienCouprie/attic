@@ -91,11 +91,13 @@ describe("un ensemble qui tient garde ses comptes et ses parts", () => {
   for (const e of INTACTS) {
     it(e.nom, () => {
       const presences = Object.fromEntries(ROLES.map((r) => [r, { presence: e.voix!.includes(r) ? "presente" : "absente" }]));
-      const c = composer(retoucher(reglagesDuStyle("techno", 1), {}, presences));
+      // LA FORME D'AVANT F2, 1,2,3,4 PUIS 3,2, que « Variations : faible » garde : les formes plus
+      // courtes que la graine tire depuis F2 se prolongent par la règle 4, ce que ce cas ne mesure pas.
+      const c = composer(retoucher(reglagesDuStyle("techno", 1), { variations: "faible" }, presences));
       c.lecture.affectations.push(...(e.ajouts ?? []));
       const g = batirGraphe(c.lecture, CATALOGUE, "", [], { graineDe: c.graineDe });
       const m = g.noeuds.find((n) => n.cle === "matrice")!.parametres;
-      expect([m["Entrée"], m["Sortie"], m["Voix actives min"], m["Voix actives max"]]).toEqual([undefined, undefined, undefined, undefined]);
+      expect([m["Entrée"], m["Sortie"], m["Voix actives min"], m["Voix actives max"]]).toEqual(["1,2,3,4", "3,2", undefined, undefined]);
       const parts = String(m["Voix"]).split("\n").map((l) => `${l.split(/\s+/)[0]} ${/part=(\S+)/.exec(l)?.[1]}`);
       expect(parts).toEqual(expect.arrayContaining(["nappe 50-90", "basse 50-90", "arpege 30-70", "accomp 30-70", "contre 10-40", "melodie 20-50", "batterie 40-80"]));
     });

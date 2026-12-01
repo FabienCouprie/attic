@@ -564,6 +564,42 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Changed
 
+- **« COMPOSER À LA SOUNDHELIX » TIRE LA FORME DE L'ENTRÉE ET DE LA SORTIE DE CHAQUE MORCEAU PAR SA GRAINE.** Décision F2 du 2026-12-01, deuxième pas de l'axe « la forme ». Fabien a demandé de mener F2 puis F3 jusqu'à la PR sans s'arrêter entre les deux. L'option retenue est donc celle que je recommandais, et les options écartées sont dites plus bas.
+  - **Le manque annoncé avant F1 venait de la mesure.**
+    - On lisait que nos morceaux entraient sur deux ou trois voix et finissaient sur trois, contre une voix et deux pour les exemples officiels.
+    - Ce relevé comptait les voix par blocs de huit mesures. Nos sections en faisaient alors quatre, et chaque bloc en couvrait deux.
+    - Depuis F1, les sections font huit mesures, et nos 64 morceaux (16 styles, 4 graines) entrent tous sur une voix et finissent tous sur deux.
+  - **Le manque qui reste.** Ces 64 morceaux avaient tous la même forme : 1,2,3,4 à l'entrée, 3,2 à la sortie. Chacun des quatre XML officiels tire la sienne dans une liste. Leurs MIDI de référence entrent sur une, deux ou trois voix, et finissent sur deux ou trois.
+  - **Ce qui change.**
+    - `communs.json` gagne une table commune, `formes`.
+    - Elle donne quatre entrées : 1,2,3,4 ; 1,2,3 ; 2,3,4 ; 2,3. Elle donne aussi quatre sorties : 3,2 ; 2,1 ; 4,3,2 ; 3,2,1.
+    - La règle de la table : monter d'une voix par section depuis 1 ou 2 jusqu'à 3 ou 4, puis descendre de même vers 2 ou 1.
+    - La graine tire une entrée et une sortie par hachage de la graine, du style et d'une clé propre à la forme. Aucune note d'aucune voix ne change pour autant.
+    - Sous « Variations : faible », la forme d'avant reste, comme le premier motif d'accords y reste déjà.
+    - Le constructeur borne ensuite ces comptes à ce que les voix présentes tiennent. Au tango, par exemple, une entrée « 2,3 » devient « 2,2,2,2 », comme « 1,2,3,4 » y devenait « 1,2,2,2 ».
+  - **Mesuré** sur 16 styles, 4 graines et 3 longueurs, soit 192 morceaux, par une sonde hors du dépôt :
+    - les quatre entrées et les quatre sorties sont tirées ;
+    - à 128 mesures, 38 morceaux sur 64 entrent sur une voix et 26 sur deux ; 35 finissent sur une voix et 29 sur deux ;
+    - dans chaque morceau, la première et la dernière section jouent le nombre de voix posé, et la forme est la même aux trois longueurs ;
+    - aucune voix n'est muette et aucun nœud n'est en faute ;
+    - la recherche gloutonne reprend la main dans 4 morceaux sur 64 à chaque longueur, au lieu de 6 (reggae graine 1, blues 7, musette 7, rumba 3).
+  - **Les options écartées** :
+    - ne rien changer, puisque F1 avait comblé l'écart mesuré ;
+    - une table par style ;
+    - un réglage de plus dans l'inspecteur, dont les lignes ont été décidées.
+  - **Les deux exemples du tango changent de forme.** À la graine 7, ils entraient sur une voix et finissaient sur deux (1,2,2,2 puis 3,2). Ils entrent maintenant sur deux voix et finissent sur une (2,2,2,2 puis 2,1). Leurs journaux de passe sont réécrits puis relus verts, et ce sont les deux seules entrées qui changent. La sonie que reçoit le normaliseur du tango passe de −37,2 à −37,4 LUFS. Leurs empreintes sont identiques.
+  - **Le garde neuf**, `compositeur-forme.test.ts`, compte 3 cas :
+    - la table décidée y est écrite, et non lue dans le module qui la tire ;
+    - sous « Variations : faible », les seize styles gardent la forme d'avant ;
+    - les seize styles sont joués jusqu'au mélangeur sur deux graines, et la première et la dernière section jouent le nombre de voix que la matrice a reçu. Une voix y compte quand une de ses notes commence avant la dernière mesure de la section, pour que le roulement d'avant l'entrée de la batterie n'en soit pas une. Les quatre formes de chaque côté y sont tirées.
+    - Vu rouge sur trois fautes plantées une à une : le tirage figé sur la première forme ; l'entrée qui n'est plus posée ; la matrice qui ignore les comptes reçus.
+  - **Un test existant** (`compositeur-matrice.test.ts`) vérifiait que les bornes ne touchent pas les comptes de sept et huit voix. Il passe maintenant par « Variations : faible », sur la forme d'avant F2, et écrit ces comptes en clair. Une forme plus courte se prolonge par la règle 4 des bornes, ce que ce cas ne mesurait pas.
+  - **Vérifié** :
+    - `npx tsc -b` est propre, et `npx oxlint` ne signale rien sur les fichiers touchés ;
+    - les tests du compositeur passent ;
+    - dans l'application, les 7 épreuves du compositeur passent, et le tango dure 122,18 s avec une crête de 0,110 ;
+    - la passe complète : 949 fichiers et 14 227 tests passés.
+
 - **« COMPOSER À LA SOUNDHELIX » COMPOSE DES MORCEAUX DEUX FOIS PLUS LONGS, EN SEIZE SECTIONS : « LONGUEUR » DONNE 64, 128 OU 192 MESURES, EN SECTIONS DE 4, 8 OU 12 MESURES.** Décisions F1 de Fabien du 2026-12-01, premier pas de l'axe « la forme » du chantier « se rapprocher des exemples officiels de SoundHelix » : allonger d'un cran (« option 2 »), des sections de huit mesures comme les exemples officiels (« Option 2 »), puis seize sections à toute longueur (« Oui, 16 sections »).
   - **Le manque, mesuré** sur leurs MIDI et sur nos seize styles. Les exemples officiels durent de 96 à 224 mesures, de 3 à 7 minutes, avec des motifs d'accords de 32 temps, soit des sections de huit mesures (`Standard-HarmonyEngine.xml`). Nos morceaux duraient 64 mesures par défaut, environ 2 minutes, en sections de quatre mesures. Par défaut, le tango dure maintenant 128 mesures, environ 4 minutes à 126 à la noire, en sections de huit mesures.
   - **Pourquoi seize sections, mesuré** sur quatre styles et trois graines, puis sur les seize styles :

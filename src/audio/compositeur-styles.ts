@@ -130,6 +130,12 @@ export interface Communs {
    * nœud : `reverbe.Mix`, `sonie.Sonie cible`, `limite.Plafond`. Un style en corrige par les siens.
    */
   fin: Readonly<Record<string, string | number>>;
+  /**
+   * Les formes de l'entrée et de la sortie du morceau (décision F2, 2026-12-01), en nombres de voix par
+   * section : « Entrée » et « Sortie » de la matrice d'activité. La graine en tire une de chaque ; la
+   * première est celle d'avant F2, que « Variations : faible » garde.
+   */
+  formes: { entrees: readonly string[]; sorties: readonly string[] };
 }
 
 export const COMMUNS = communsBruts as unknown as Communs;
