@@ -190,6 +190,33 @@ describe("le rythme de chaque style", () => {
   });
 });
 
+// LA COUPURE DES STYLES À DANSER (décision E2 de Fabien, 2026-12-01, « Option 1 »). Dans les exemples
+// officiels, la batterie sort une ou deux sections au milieu du morceau, puis revient ; la nôtre jouait
+// d'un bloc dans 9 morceaux sur 16, et les 7 autres la perdaient quatre à six sections. Une voix compte
+// dans une section quand une note y part avant sa dernière mesure : le roulement qui annonce son retour
+// ne la compte pas.
+describe("la coupure des styles à danser", () => {
+  it("la batterie de l'électro-pop, de la house, de la trance et de la techno sort au milieu du morceau, une à quatre sections, puis revient", () => {
+    const fautes: string[] = [];
+    for (const style of ["electropop", "house", "trance", "techno"]) for (const g of GRAINES) {
+      const x = m(`${style}-${g}`);
+      const h = x.g.noeuds.find((n) => n.cle === "harmonie")!;
+      const temps = Number(h.parametres["Temps par mesure"]);
+      const parSection = Number(h.parametres["Mesures"]) / 16;
+      const sections = new Array(16).fill(".");
+      for (const n of x.notes.batterie ?? []) {
+        const mesure = Math.floor(n.temps / temps + 1e-9);
+        const k = Math.floor(mesure / parSection);
+        if (k < 16 && mesure < (k + 1) * parSection - 1) sections[k] = "x";
+      }
+      const trace = sections.join("");
+      const trou = /x(\.+)x/.exec(trace)?.[1].length ?? 0;
+      if ((trace.match(/x+/g) ?? []).length !== 2 || trou < 1 || trou > 4) fautes.push(`${style} ${g} : ${trace}`);
+    }
+    expect(fautes).toEqual([]);
+  });
+});
+
 // LES MESURES QU'UN STYLE ACCEPTE (réponse de Fabien du 2026-11-29) : elles changent le rythme, et non
 // la seule longueur. Une mesure ternaire se lit en temps de noire pointée, trois croches de deux tics.
 describe("les mesures qu'un style accepte", () => {

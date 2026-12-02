@@ -595,6 +595,20 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Changed
 
+- **« COMPOSER À LA SOUNDHELIX » : LA BATTERIE DES STYLES À DANSER SORT AU MILIEU DU MORCEAU, PUIS REVIENT.** Décision E2 du 2026-12-01 (« Option 1 »), deuxième pas de l'axe 3, les styles électroniques.
+  - **Le manque, mesuré.**
+    - Dans les exemples officiels, la batterie sort une ou deux sections au milieu du morceau, puis revient. La grosse caisse et la caisse claire de « Piano » s'arrêtent une section, son charley aussi ; la batterie de « Popcorn » s'arrête deux fois, deux sections chaque fois.
+    - Chez nous, sur l'électro-pop, la house, la trance et la techno à quatre graines, la batterie jouait d'un bloc dans 9 morceaux sur 16, de son entrée à la fin. Les 7 autres la perdaient quatre à six sections : une absence plus qu'une coupure.
+  - **Ce qui change.** Ces quatre styles écrivent pour leur batterie leurs propres contraintes de matrice, `part=60-85 entree=3- segments=2-3 longueur=2-`, au lieu des communes, `part=40-80 entree=3- longueur=2-`. Ce sont des données seules : rien ne change dans le code. Le roulement de la batterie, qui joue avant chaque entrée de sa voix, annonce son retour.
+  - **Mesuré** par une sonde hors du dépôt, sur les mêmes 16 morceaux : chacun coupe sa batterie au milieu, en deux segments ; la coupure dure une ou deux sections dans 15 d'entre eux, et quatre dans le dernier, l'électro-pop à la graine 1. Le même relevé, fait d'abord en mémoire sans toucher aux fichiers, avait rendu ces chiffres-là.
+  - **Le cas neuf** du garde des styles, `compositeur-styles-differents.test.ts` : la batterie des quatre styles, sur quatre graines, joue en deux segments séparés d'une à quatre sections. Vu rouge sur la trance remise aux contraintes communes, aux graines 2 et 3.
+  - **Un cas existant** de `compositeur-matrice.test.ts` lisait la part de la batterie de la techno parmi les parts communes : il lit maintenant 60-85.
+  - **Les signatures de style** ne bougent pas : elles se vérifient mesure par mesure, là où la batterie joue.
+  - **Vérifié** :
+    - `npx tsc -b` est propre, et `npx oxlint` ne signale rien sur les fichiers touchés ;
+    - les tests du compositeur passent ;
+    - la passe complète : 953 fichiers et 14 293 tests passés ;
+    - les rendus d'écoute des styles électroniques, refaits à la graine 7 dans `E:\sdcpp\ecoute\styles-electroniques` : chacun des quatre styles à danser y coupe sa batterie, une section pour l'électro-pop, la house et la trance, trois pour la techno, sans un nœud en faute.
 - **« COMPOSER À LA SOUNDHELIX » FAIT COURIR L'ARPÈGE EN DOUBLES CROCHES : 16,4 DÉPARTS PAR QUATRE TEMPS AU LIEU DE 8,8, COMME LES EXEMPLES OFFICIELS (15,3 À 17).** Décision F5 du 2026-12-01 (« Arpège seul »), cinquième pas de l'axe « la forme ».
   - **Le manque, mesuré** voix par voix, sur nos seize styles et deux graines, contre les MIDI de référence :
     - l'arpège des officiels court en doubles croches, 15,3 à 17 départs par mesure ; le nôtre en croches dans quatorze styles, 8,8 en moyenne ;
