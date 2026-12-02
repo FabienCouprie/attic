@@ -16,6 +16,12 @@
 // CE QUE CHAQUE STYLE ÉCRIT EST RECOPIÉ ICI À LA MAIN, et non lu dans ses fichiers : une déclaration
 // tirée des données qu'elle juge passerait d'elle-même. Un style neuf qui tait une voix la fait relever
 // par la passe, et s'ajoute à `TAISENT`.
+//
+// REMISES À JOUR LE 2026-12-02, sur le relevé borné au nœud de ce jour (64 779 lancers), qui tombait sur
+// 7 coïncidences non inscrites et 6 166 inscriptions périmées. La décision F3 (PR #531) a fait passer
+// l'arpège et la nappe d'« absente » à « discrete » dans quatorze styles, tango compris : plus aucun style
+// ne les tait, et le tango les pose. Les décisions F4 (PR #532) et F5 (PR #535) font tirer à la mélodie
+// et à l'arpège leur rythme mesure par mesure sous « Du style » : il ne coïncide plus avec « Régulier ».
 
 import type { CoincidenceInscrite, InertieConditionnee } from "./croisement-registre";
 import { ROLES, type Role } from "./compositeur-styles";
@@ -23,12 +29,10 @@ import { nomsDeVoix, parametresDuCompositeur } from "../plugins/compositeur-regl
 
 const ID = "composer-soundhelix";
 
-/** Les styles qui taisent chaque voix sous « Du style ». */
+/** Les styles qui taisent chaque voix sous « Du style ». L'arpège et la nappe n'y sont plus : chaque style les pose. */
 const TAISENT: Readonly<Partial<Record<Role, readonly string[]>>> = {
   contre: ["bossa", "techno", "ballade", "rock", "reggae", "blues", "funk", "samba", "musette", "rumba", "electropop", "house", "trance", "ambient"],
   accomp: ["ballade", "ambient"],
-  arpege: ["tango", "bossa", "marche", "rock", "reggae", "jazz", "blues", "funk", "samba", "salsa", "country", "musette", "rumba"],
-  nappe: ["tango", "valse", "bossa", "marche", "reggae", "jazz", "funk", "samba", "salsa", "country", "musette", "rumba"],
   batterie: ["tango", "ambient"],
   percussions: ["tango", "valse", "marche", "ballade", "rock", "reggae", "jazz", "blues", "country", "musette", "trance", "ambient"],
 };
@@ -42,8 +46,12 @@ const PIECES = ["Grosse caisse", "Caisse claire", "Charleston"] as const;
 
 /** Ce que le tango, style par défaut du banc, écrit pour les voix qu'il pose : présence, instrument, octave. */
 const VOIX_DU_TANGO: Readonly<Partial<Record<Role, readonly [string, string, string]>>> = {
-  melodie: ["presente", "23", "0"], contre: ["presente", "40", "1"], accomp: ["presente", "0", "0"], basse: ["presente", "43", "0"],
+  melodie: ["presente", "23", "0"], contre: ["presente", "40", "1"], accomp: ["presente", "0", "0"],
+  arpege: ["discrete", "0", "1"], nappe: ["discrete", "48", "0"], basse: ["presente", "43", "0"],
 };
+
+/** Les voix qui, sous « Du style », tirent leur rythme mesure par mesure (`tirages` de `communs.json`) au lieu de jouer le régulier. */
+const TIRENT: readonly Role[] = ["melodie", "arpege"];
 
 /** Ce que le tango écrit pour les réglages globaux que « Du style » lui laisse, et dont le banc offre la valeur. */
 const GLOBAUX_DU_TANGO: Readonly<Record<string, string>> = { Mesure: "4/4", Mode: "mineur", Harmonie: "riche", Groove: "droit" };
@@ -92,7 +100,7 @@ export const COINCIDENCES_DU_COMPOSITEUR: CoincidenceInscrite[] = [
     return [
       { ou: ou(n.presence), valeurs: ["style", presence], raison: COMME_LE_TANGO },
       { ou: ou(n.instrument), valeurs: ["style", instrument], raison: COMME_LE_TANGO },
-      { ou: ou(n.rythme), valeurs: ["style", "regulier"], raison: REGULIER },
+      ...(TIRENT.includes(r) ? [] : [{ ou: ou(n.rythme), valeurs: ["style", "regulier"], raison: REGULIER }]),
       { ou: ou(n.octave), valeurs: ["style", octave], raison: COMME_LE_TANGO },
     ];
   }),

@@ -981,6 +981,20 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Fixed
 
+- **« COMPOSER À LA SOUNDHELIX » : LES INERTIES ET LES COÏNCIDENCES DU CROISEMENT SUIVENT LES STYLES DE F3, F4 ET F5.** Relevé le 2026-12-02 : le croisement borné au nœud, `CROISEMENT_FICHES=composer-soundhelix npm run croisement`, 64 779 lancers en 68 min, tombait sur 7 coïncidences non inscrites et 6 166 inscriptions périmées. Toutes sont antérieures au synthé soustractif.
+  - **Les causes.** Les déclarations de `audio/croisement-compositeur.ts` sont recopiées à la main des styles, et trois décisions ne les avaient pas suivies :
+    - F3 (PR #531) a fait passer l'arpège et la nappe d'« Absente » à « Discrète » dans quatorze styles, tango compris : vingt-cinq voix, treize arpèges et douze nappes. Leurs inerties déclarées sous ces styles étaient démenties. Sous le tango, style par défaut du banc, chaque valeur de leurs réglages était déclarée coïncider avec chaque autre, alors que les deux voix y jouent.
+    - F4 (PR #532) et F5 (PR #535) font tirer à la mélodie et à l'arpège leur rythme mesure par mesure sous « Du style » : « Du style » n'y coïncide plus avec « Régulier ».
+  - **La correction**, relue dans les vingt styles de master :
+    - aucun style ne tait plus l'arpège ni la nappe, qui sortent de `TAISENT` ; les listes du contrechant, des accords, de la batterie et des percussions étaient justes et ne changent pas ;
+    - le tango écrit l'arpège « Discrète », instrument 0, octave 1, et la nappe « Discrète », instrument 48, octave 0 : les deux entrent dans `VOIX_DU_TANGO` ;
+    - la coïncidence de « Du style » avec « Régulier » ne se déclare plus pour les voix qui tirent leur rythme, la mélodie et l'arpège (`TIRENT`). La nappe, le contrechant, les accords et la basse la gardent.
+  - **Vérifié** :
+    - une sonde qui rejoue `confronter` sur le relevé du 2026-12-02 retrouve 7 et 6 166 sur la version de master du fichier, et 0 et 0 sur la nouvelle ;
+    - `npx tsc -b` est propre, et `npx oxlint` ne signale rien sur le fichier touché ;
+    - l'étage léger de `croisement-nomenclatures.test.ts` et `contrat-reglages.test.ts` passent : 39 cas ;
+    - le croisement borné relancé sur master et le nouveau fichier est vert : 32 cas sur 32, 62 989 lancers en 64 min 24 s, `nonInscrites` et `perimees` vides. Il lance 1 790 fois de moins que le relevé du 2026-12-02, qui venait de la branche du lot 3 du synthé : ses six réglages « Instrument » y offrent cinq préréglages de plus. La sonde a confronté ce relevé-là au nouveau fichier, avec 0 et 0.
+  - **Non vérifié en local** : la passe complète, laissée à la CI pour ne pas mener deux passes lourdes à la fois.
 - **« COMPOSER À LA SOUNDHELIX » : SOUS « VARIATIONS : FORTE », LA BASSE DU TANGO NE TOMBE PLUS EN FAUTE.** Défaut relevé le 2026-12-01 en mesurant la mélodie de F4, corrigé sur l'ordre de Fabien.
   - **Le défaut.** Sous « Forte », le plan des motifs tirés est A1,B1,A2,C1. Les fragments de basse du tango n'écrivent que les groupes A et B : le motif par fragments ne trouvait rien pour C, tombait en faute, et la basse du tango se taisait. Le tango est le seul style qui écrit des fragments de basse. Aucun cas ne jouait les styles sous « Forte ».
   - **La correction.** Une lettre du plan que les fragments n'écrivent pas prend le dernier groupe écrit avant elle, avec une variante neuve. Chez le tango, C1 devient B2, et la basse joue ses quatre mesures écrites. Aucun fragment n'est inventé, et la correction vaut pour tout style qui écrirait des fragments plus tard. « Faible » et « Moyenne » ne changent pas, ni les exemples, qui restent à « Moyenne ».
