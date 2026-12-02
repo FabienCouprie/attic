@@ -99,7 +99,8 @@ describe("un ensemble qui tient garde ses comptes et ses parts", () => {
       const m = g.noeuds.find((n) => n.cle === "matrice")!.parametres;
       expect([m["Entrée"], m["Sortie"], m["Voix actives min"], m["Voix actives max"]]).toEqual(["1,2,3,4", "3,2", undefined, undefined]);
       const parts = String(m["Voix"]).split("\n").map((l) => `${l.split(/\s+/)[0]} ${/part=(\S+)/.exec(l)?.[1]}`);
-      expect(parts).toEqual(expect.arrayContaining(["nappe 50-90", "basse 50-90", "arpege 30-70", "accomp 30-70", "contre 10-40", "melodie 20-50", "batterie 40-80"]));
+      // LA BATTERIE DE LA TECHNO ÉCRIT SA PART depuis la coupure des styles à danser (décision E2, 2026-12-01).
+      expect(parts).toEqual(expect.arrayContaining(["nappe 50-90", "basse 50-90", "arpege 30-70", "accomp 30-70", "contre 10-40", "melodie 20-50", "batterie 60-85"]));
     });
   }
 });
