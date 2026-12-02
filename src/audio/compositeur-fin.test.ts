@@ -57,7 +57,7 @@ const FIN: readonly string[] = DECIDEE.map(([cle]) => cle);
 
 describe("la chaîne de fin du compositeur", () => {
   for (const s of STYLES) {
-    it(`${s.id} : réverbération, normaliseur et limiteur après le point d'écoute, leurs réglages posés`, () => {
+    it(`${s.id} : réverbération, normaliseur et limiteur après le point d'écoute, ou le mélangeur audio des voix au synthé, leurs réglages posés`, () => {
       const g = batir(s.id);
       expect(g.ecarts, s.id).toEqual([]);
       for (const [cle, reglages] of attendus(s)) {
@@ -65,10 +65,13 @@ describe("la chaîne de fin du compositeur", () => {
         expect(n?.ficheId, `${s.id} ${cle}`).toBe(DECIDEE.find(([c]) => c === cle)?.[1]);
         for (const [nom, valeur] of Object.entries(reglages)) expect(n?.parametres[nom], `${s.id} ${cle}.${nom}`).toBe(valeur);
       }
-      for (const a of maillons(["ecoute", ...FIN])) expect(g.aretes, s.id).toContainEqual(a);
-      // RIEN D'AUTRE n'entre dans la chaîne ni n'en sort : le limiteur est le bout du graphe.
+      // LES VOIX AU SYNTHÉ (décision 7 du plan du synthé, 2026-12-02) arrivent au mélangeur audio : la chaîne
+      // le suit, et précède la sortie.
+      const auSynthe = g.synthes.length > 0;
+      for (const a of maillons([auSynthe ? "mix" : "ecoute", ...FIN, ...(auSynthe ? ["sortie"] : [])])) expect(g.aretes, s.id).toContainEqual(a);
+      // RIEN D'AUTRE n'entre dans la chaîne ni n'en sort : le limiteur est le bout du graphe, ou mène à la sortie.
       expect(g.aretes.filter((a) => FIN.includes(a.vers)).length, s.id).toBe(FIN.length);
-      expect(g.aretes.filter((a) => a.de === FIN.at(-1)), s.id).toEqual([]);
+      expect(g.aretes.filter((a) => a.de === FIN.at(-1)).map((a) => a.vers), s.id).toEqual(auSynthe ? ["sortie"] : []);
     });
   }
 

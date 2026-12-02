@@ -34,8 +34,25 @@ export interface Jeu {
 const HORS_JEU = new Set(["note", "groove", "ecoute", "repartition", "mix", "sortie", ...CHAINE_DE_FIN.map((n) => n.cle)]);
 
 /** Joue le graphe jusqu'au mélangeur MIDI, chaque nœud quand les nœuds qui le nourrissent ont rendu. */
-export async function jouerJusquAuMelange(g: GrapheBati, fiches: ReadonlyMap<string, FicheJouable>): Promise<Jeu> {
-  const actifs = g.noeuds.filter((n) => !HORS_JEU.has(n.cle) && n.sous !== "banque" && n.sous !== "sampler");
+export function jouerJusquAuMelange(g: GrapheBati, fiches: ReadonlyMap<string, FicheJouable>): Promise<Jeu> {
+  // LE GROOVE ET LE SYNTHÉ D'UNE VOIX AU SYNTHÉ (décision 7 du plan du synthé) traitent son MIDI après sa
+  // place, puis en font de l'audio : ils ne sont pas joués non plus.
+  return jouerNoeuds(g, fiches, g.noeuds.filter((n) => !HORS_JEU.has(n.cle) && !["banque", "sampler", "groove", "synthe"].includes(n.sous ?? "")));
+}
+
+/** Joue les nœuds qui mènent aux clés données, elles comprises, l'audio compris (lot 3 du plan du synthé). */
+export function jouerVers(g: GrapheBati, fiches: ReadonlyMap<string, FicheJouable>, cibles: readonly string[]): Promise<Jeu> {
+  const voulus = new Set<string>();
+  const remonter = (cle: string) => {
+    if (voulus.has(cle)) return;
+    voulus.add(cle);
+    for (const a of g.aretes) if (a.vers === cle) remonter(a.de);
+  };
+  for (const c of cibles) remonter(c);
+  return jouerNoeuds(g, fiches, g.noeuds.filter((n) => voulus.has(n.cle)));
+}
+
+async function jouerNoeuds(g: GrapheBati, fiches: ReadonlyMap<string, FicheJouable>, actifs: readonly GrapheBati["noeuds"][number][]): Promise<Jeu> {
   const cles = new Set(actifs.map((n) => n.cle));
   const valeurs = new Map<string, unknown[]>();
   const fautes: Jeu["fautes"] = [];
@@ -46,10 +63,14 @@ export async function jouerJusquAuMelange(g: GrapheBati, fiches: ReadonlyMap<str
     const [n] = restants.splice(i, 1);
     const fiche = fiches.get(n.ficheId);
     if (!fiche) throw new Error(`fiche inconnue « ${n.ficheId} »`);
-    const entrees = (fiche.entrees ?? []).map((_, k) => {
-      const a = g.aretes.find((x) => x.vers === n.cle && x.entree === k);
-      return a ? valeurs.get(a.de)?.[a.sortie] ?? null : null;
-    });
+    // UNE ENTRÉE DYNAMIQUE, celle du mélangeur audio, prend tous ses câbles : chacun va à `lancerFiche` comme
+    // une entrée de plus, que `ctx.entrees()` rend toutes.
+    const dynamique = (fiche.entrees?.[0] as { dynamique?: boolean } | undefined)?.dynamique === true;
+    const entrees = dynamique ? g.aretes.filter((x) => x.vers === n.cle).map((a) => valeurs.get(a.de)?.[a.sortie] ?? null)
+      : (fiche.entrees ?? []).map((_, k) => {
+        const a = g.aretes.find((x) => x.vers === n.cle && x.entree === k);
+        return a ? valeurs.get(a.de)?.[a.sortie] ?? null : null;
+      });
     const r = await lancerFiche(fiche as never, n.parametres, { entrees });
     if (r.levee !== null || r.erreurRendue) fautes.push({ cle: n.cle, message: r.levee ?? r.message });
     valeurs.set(n.cle, r.valeurs);

@@ -37,15 +37,26 @@ const COLONNE_PLACE = 1320 + PAS_SONS;
  */
 const FIN = CHAINE_DE_FIN.map((n) => n.cle);
 
+/**
+ * UNE VOIX AU SYNTHÉ (décision 7 du plan du synthé, 2026-12-02) pose son groove puis son synthé sur sa
+ * rangée, un pas après l'autre à droite de sa place ; tout ce qui suit le mélangeur MIDI se décale de deux
+ * pas, pour que ces nœuds ne tombent pas sur ceux de mi-hauteur.
+ */
+const SUR_LA_RANGEE: Readonly<Record<string, number>> = { groove: 1, synthe: 2 };
+
 /** Pose chaque nœud, et rend la liste dans le même ordre, positions remplies. */
 export function disposer<N extends Posable>(noeuds: N[], roles: readonly string[]): N[] {
   const rangDe = (role: string | undefined) => Math.max(0, role === undefined ? 0 : roles.indexOf(role));
   const milieu = HAUT + RANGEE_VOIX * Math.floor(Math.max(0, roles.length - 1) / 2);
   const avecSons = noeuds.some((n) => n.cle === "repartition");
   const surSons = [...new Set(noeuds.filter((n) => n.sous === "banque").map((n) => n.role))];
-  const d = noeuds.some((n) => n.sous === "place") ? COLONNE_PLACE + PAS_SONS - COLONNES.melange : 0;
-  // LE DERNIER NŒUD AUDIO : le point d'écoute, ou le mélangeur des sons deux pas plus loin.
-  const dernier = COLONNES.ecoute + d + (avecSons ? 2 * PAS_SONS : 0);
+  const avecSynthes = noeuds.some((n) => n.sous === "synthe");
+  const d = (noeuds.some((n) => n.sous === "place") ? COLONNE_PLACE + PAS_SONS - COLONNES.melange : 0) + (avecSynthes ? 2 * PAS_SONS : 0);
+  // LE DERNIER NŒUD AUDIO : le mélangeur audio, un pas après le point d'écoute ; sans lui, le point
+  // d'écoute, ou le synthé de la seule voix.
+  const ecoute = COLONNES.ecoute + d + (avecSons ? PAS_SONS : 0);
+  const dernier = noeuds.some((n) => n.cle === "mix") ? ecoute + PAS_SONS
+    : noeuds.some((n) => n.cle === "ecoute") ? ecoute : COLONNE_PLACE + PAS_SONS * SUR_LA_RANGEE.synthe;
   const fin = FIN.filter((c) => noeuds.some((n) => n.cle === c));
   let source = 0;
   return noeuds.map((n) => {
@@ -55,9 +66,9 @@ export function disposer<N extends Posable>(noeuds: N[], roles: readonly string[
     if (n.cle === "matrice") return pos(COLONNES.sources, HAUT + RANGEE_SOURCE);
     if (n.cle === "melange") return pos(COLONNES.melange + d, milieu);
     if (n.cle === "groove") return pos(COLONNES.groove + d, milieu);
-    if (n.cle === "ecoute") return pos(COLONNES.ecoute + d + (avecSons ? PAS_SONS : 0), milieu);
+    if (n.cle === "ecoute") return pos(ecoute, milieu);
     if (n.cle === "repartition") return pos(COLONNES.ecoute + d, milieu);
-    if (n.cle === "mix") return pos(COLONNES.ecoute + d + 2 * PAS_SONS, milieu);
+    if (n.cle === "mix") return pos(ecoute + PAS_SONS, milieu);
     if (fin.includes(n.cle)) return pos(dernier + PAS_SONS * (1 + fin.indexOf(n.cle)), milieu);
     if (n.cle === "sortie") return pos(dernier + PAS_SONS * (1 + fin.length), milieu);
     if (n.sous === "banque" || n.sous === "sampler") {
@@ -69,6 +80,7 @@ export function disposer<N extends Posable>(noeuds: N[], roles: readonly string[
     if (n.sous === "roulement") return pos(COLONNES.roulement, y);
     if (n.sous === "cymbale") return pos(COLONNES.cymbale, y);
     if (n.sous === "place") return pos(COLONNE_PLACE, y);
+    if (n.sous !== undefined && Object.hasOwn(SUR_LA_RANGEE, n.sous)) return pos(COLONNE_PLACE + PAS_SONS * SUR_LA_RANGEE[n.sous], y);
     // LES MOTIFS ET LE RYTHME EUCLIDIEN n'ont pas d'entrée : ils se rangent sous la matrice.
     return pos(COLONNES.sources, HAUT + RANGEE_SOURCE * (2 + source++));
   });

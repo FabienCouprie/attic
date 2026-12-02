@@ -83,6 +83,12 @@ export interface VoixStyle {
   presence: Presence;
   /** Le programme General MIDI ; pour les percussions, la hauteur de la frappe. */
   instrument?: number;
+  /**
+   * Le préréglage du « Synthé soustractif » que la voix joue sous « Du style » (décision 7 du plan du
+   * synthé, 2026-12-02) ; `instrument` reste le programme que son fichier MIDI porte. Des réglages
+   * `synthe.<Réglage>` de `reglages` le corrigent quand la voix joue ce préréglage.
+   */
+  synthe?: PrereglageSynthe;
   /** En octaves, depuis la transposition commune du rôle. */
   octave?: number;
   rythmes?: Partial<Record<NiveauRythme, ValeurRythme>>;
@@ -152,6 +158,13 @@ export interface Communs {
    * Tenus par `synthe-prereglages.test.ts`, sur ce que le synthé rend.
    */
   synthes: Readonly<Record<PrereglageSynthe, Readonly<Record<string, string | number>>>>;
+  /**
+   * LE DOSAGE DES VOIX AU SYNTHÉ (lot 3 du plan du synthé, 2026-12-02), en dB par rôle, appliqué au « Volume »
+   * du préréglage : chaque préréglage sonne à −27 LUFS sur sa phrase, et ce gain met la voix où la même
+   * voix sonnait au SoundFont, en moyenne sur les cinq styles électroniques. Tenu par
+   * `compositeur-synthes-niveau.test.ts`, sur FluidR3.
+   */
+  dosageSynthe: Readonly<Partial<Record<Role, number>>>;
 }
 
 /** Les préréglages du synthé, dans l'ordre de la décision 6 : un par voix qu'il joue, et le supersaw. */

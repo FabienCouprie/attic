@@ -15,9 +15,11 @@
 
 import type { ParametreDef } from "../core/types";
 import {
-  CHAINE_DE_FIN, CONTRAINTES, FIXES, FIXES_SONS, NOEUD_DE_PLACE, NOEUDS_DU_SON, ORDRE_CONTRAINTES, PSEUDO_ROLE, SONS_MAX, SORTES, type Sorte, VOIX_MAX,
+  CHAINE_DE_FIN, CONTRAINTES, FIXES, FIXES_SONS, NOEUD_DE_PLACE, NOEUDS_DU_SON, NOEUDS_DU_SYNTHE, ORDRE_CONTRAINTES, PSEUDO_ROLE, SONS_MAX, SORTES, type Sorte,
+  VOIX_MAX,
 } from "./compositeur-roles";
 import { canalDuSon, choisirLesSons, type VoixSurSon } from "./compositeur-sons";
+import { choisirLesSynthes, type VoixAuSynthe } from "./compositeur-synthes";
 import { disposer } from "./compositeur-disposition";
 import { comptesTenables, ouvrirLaLigne } from "./compositeur-matrice";
 import { CENTRES } from "./compositeur-styles";
@@ -85,6 +87,8 @@ export interface GrapheBati {
   /** Les voix jouées par un son, et les sons demandés que rien n'a branchés. */
   sons: VoixSurSon[];
   sonsAbsents: number[];
+  /** Les voix jouées au « Synthé soustractif », et leur préréglage. */
+  synthes: VoixAuSynthe[];
   voix: { role: string; sorte: string }[];
   transposition: number;
 }
@@ -192,7 +196,12 @@ export function batirGraphe(lecture: Lecture, cat: Catalogue, phrase = "", branc
     }
     voix.push({ role, sorte: genre });
   }
-  const { surSons, absents } = choisirLesSons(voix, (role) => pseudo(role, "son"), branches, ecarts, lecture.rolesNommes);
+  // LES VOIX AU SYNTHÉ (décision 7 du plan du synthé, 2026-12-02) ne passent pas par le mélangeur MIDI :
+  // les autres y gardent un rang qui se suit, et seules elles peuvent jouer sur un son.
+  const synthes = choisirLesSynthes(voix, (role) => pseudo(role, "synthe"), ecarts);
+  const auSynthe = (role: string) => synthes.some((s) => s.role === role);
+  const parMidi = voix.filter((v) => !auSynthe(v.role));
+  const { surSons, absents } = choisirLesSons(parMidi, (role) => pseudo(role, "son"), branches, ecarts, lecture.rolesNommes);
 
   // ─── LES NŒUDS ───
   const noeuds: NoeudBati[] = [];
@@ -212,24 +221,34 @@ export function batirGraphe(lecture: Lecture, cat: Catalogue, phrase = "", branc
       if (!retire && !sansAppui) poser(cle, n.ficheId, role, n.sous);
     }
     if (!surSons.some((v) => v.role === role)) poser(`${role}.${NOEUD_DE_PLACE.sous}`, NOEUD_DE_PLACE.ficheId, role, NOEUD_DE_PLACE.sous);
+    if (auSynthe(role)) for (const n of NOEUDS_DU_SYNTHE) poser(`${role}.${n.sous}`, n.ficheId, role, n.sous);
   }
-  poser("melange", FIXES.melange);
-  poser("groove", FIXES.groove);
-  poser("ecoute", FIXES.ecoute);
+  // TOUTES LES VOIX AU SYNTHÉ, le mélangeur MIDI n'aurait rien à mêler : ni lui, ni le groove du morceau,
+  // ni le point d'écoute ne se posent.
+  const parLeMelange = parMidi.length > 0 || synthes.length === 0;
+  if (parLeMelange) {
+    poser("melange", FIXES.melange);
+    poser("groove", FIXES.groove);
+    poser("ecoute", FIXES.ecoute);
+  }
   if (surSons.length > 0) {
     poser("repartition", FIXES_SONS.repartition);
     for (const s of surSons) for (const n of NOEUDS_DU_SON) poser(`${s.role}.${n.sous}`, n.ficheId, s.role, n.sous);
-    poser("mix", FIXES_SONS.mix);
   }
+  // LE MÉLANGEUR AUDIO réunit le point d'écoute, les samplers et les synthés, dès qu'ils sont deux.
+  const sources = [...(parLeMelange ? ["ecoute"] : []), ...surSons.map((s) => `${s.role}.sampler`), ...synthes.map((s) => `${s.role}.synthe`)];
+  if (sources.length > 1) poser("mix", FIXES_SONS.mix);
   for (const n of CHAINE_DE_FIN) poser(n.cle, n.ficheId);
-  if (surSons.length > 0) poser("sortie", FIXES_SONS.sortie);
+  if (surSons.length > 0 || synthes.length > 0) poser("sortie", FIXES_SONS.sortie);
 
   // ─── LES RÉGLAGES ÉCRITS ───
   const ecrits = new Map<string, Set<string>>();
   for (const n of noeuds) {
     const defs = cat.parametres(n.ficheId) ?? [];
     const faits = new Set<string>();
-    for (const a of cibles.get(n.cle) ?? []) {
+    // LE GROOVE D'UNE VOIX AU SYNTHÉ prend les réglages du groove du morceau, puis les siens.
+    const aPoser = n.sous === "groove" ? [...(cibles.get("groove") ?? []), ...(cibles.get(n.cle) ?? [])] : cibles.get(n.cle) ?? [];
+    for (const a of aPoser) {
       const pli = plierCle(a.reglage);
       if (n.role !== undefined && (PSEUDO_ROLE.has(pli) || (n.sous === "" && pli in CONTRAINTES))) continue;
       const p = defs.find((d) => plierCle(d.nom) === pli || (d.nomEn !== undefined && plierCle(d.nomEn) === pli));
@@ -247,13 +266,14 @@ export function batirGraphe(lecture: Lecture, cat: Catalogue, phrase = "", branc
   const ecritsTels = new Map(noeuds.map((nd) => [nd.cle, { ...nd.parametres }]));
   // UNE SOUS-CIBLE QUE LA SORTE DE SA VOIX N'A PAS se dit ; un rôle absent du morceau se tait, puisque
   // la grille par défaut règle aussi les rôles que la phrase ne retient pas. La banque et le sampler
-  // d'une voix sans percussions se taisent de même quand elle ne joue sur aucun son, et la place d'une
-  // voix quand elle joue sur un son, qui ne la lit pas.
+  // d'une voix sans percussions se taisent de même quand elle ne joue sur aucun son, son groove et son
+  // synthé quand elle ne joue pas au synthé, et la place d'une voix quand elle joue sur un son, qui ne
+  // la lit pas.
   for (const [cle] of cibles) {
     const [role, ...reste] = cle.split(".");
     const v = voix.find((x) => x.role === role);
     const sous = reste.join(".");
-    const duSon = !SORTES[v?.sorte ?? ""]?.percussions && NOEUDS_DU_SON.some((nd) => nd.sous === sous);
+    const duSon = !SORTES[v?.sorte ?? ""]?.percussions && [...NOEUDS_DU_SON, ...NOEUDS_DU_SYNTHE].some((nd) => nd.sous === sous);
     if (v && reste.length > 0 && !duSon && sous !== NOEUD_DE_PLACE.sous && !SORTES[v.sorte].noeuds.some((nd) => nd.sous === sous)) {
       ecarts.push({ fr: `${cle} : la voix « ${role} » n'a pas de nœud « ${reste.join(".")} »`, en: `${cle}: the voice « ${role} » has no node « ${reste.join(".")} »` });
     }
@@ -340,9 +360,19 @@ export function batirGraphe(lecture: Lecture, cat: Catalogue, phrase = "", branc
   const mode = plierCle(globale("mode") ?? "mineur");
   const centre = Object.hasOwn(CENTRES, mode) ? CENTRES[mode as keyof typeof CENTRES] : ["majeur", "major"].includes(mode) ? 0 : 9;
   const transposition = tonique === undefined || !Number.isFinite(Number(tonique)) ? 0 : transpositionDepuis(centre, Number(tonique));
-  voix.forEach((v, k) => {
+  parMidi.forEach((v, k) => {
     if (transposition !== 0 && !SORTES[v.sorte].percussions) noeud("melange")!.parametres[`Transposition ${k + 1}`] = transposition;
   });
+  // UNE VOIX AU SYNTHÉ ne passe pas par le mélangeur : la tonalité s'ajoute à la « Transposition » de sa
+  // voix, qui décale toutes ses notes comme le mélangeur l'aurait fait, bornée à la plage du réglage.
+  for (const s of synthes) {
+    const n = noeud(s.role);
+    const p = n === undefined ? undefined : cat.parametres(n.ficheId)?.find((d) => d.nom === "Transposition");
+    if (transposition !== 0 && n !== undefined && p !== undefined) {
+      const [min, max] = p.plage ?? [-Infinity, Infinity];
+      n.parametres["Transposition"] = Math.min(max, Math.max(min, Number(valeur(s.role, "Transposition")) + transposition));
+    }
+  }
 
   // LA CHAÎNE DES SONS : chaque voix jouée par un son passe sur le canal 10 + k, et le répartiteur envoie
   // ce canal à sa partie k ; les parties libres et la batterie n'ont aucun canal, et leurs notes vont au
@@ -370,20 +400,22 @@ export function batirGraphe(lecture: Lecture, cat: Catalogue, phrase = "", branc
   const relier = (de: string, sortie: number, vers: string, entree: number) => {
     if (poses.has(de) && poses.has(vers)) aretes.push({ de, sortie, vers, entree });
   };
-  voix.forEach(({ role, sorte }, i) => {
+  voix.forEach(({ role, sorte }) => {
     const s = SORTES[sorte];
     const cle = (sous: string) => (sous ? `${role}.${sous}` : role);
     for (const h of s.harmonie) relier("harmonie", 0, cle(h.vers), h.entree);
     for (const m of s.matrice) relier("matrice", 0, cle(m.vers), m.entree);
     for (const c of s.cables) relier(cle(c.de), c.sortie, cle(c.vers), c.entree);
-    const chaine = [...s.chaine, NOEUD_DE_PLACE.sous].map(cle).filter((c) => poses.has(c));
+    // UNE VOIX AU SYNTHÉ prolonge sa chaîne par son groove et son synthé ; les autres vont au mélangeur MIDI.
+    const chaine = [...s.chaine, NOEUD_DE_PLACE.sous, ...(auSynthe(role) ? NOEUDS_DU_SYNTHE.map((n) => n.sous) : [])].map(cle).filter((c) => poses.has(c));
     for (let j = 1; j < chaine.length; j++) relier(chaine[j - 1], 0, chaine[j], 0);
-    relier(chaine[chaine.length - 1], 0, "melange", i);
+    if (!auSynthe(role)) relier(chaine[chaine.length - 1], 0, "melange", parMidi.findIndex((v) => v.role === role));
   });
   relier("melange", 0, "groove", 0);
   const reprises: RepriseBatie[] = [];
   if (surSons.length === 0) {
     relier("groove", 0, "ecoute", 0);
+    relier("ecoute", 0, "mix", 0);
   } else {
     // LE RÉPARTITEUR A QUATRE SORTIES AVANT LE RESTE : trois parties, puis la batterie.
     relier("groove", 0, "repartition", 0);
@@ -397,9 +429,12 @@ export function batirGraphe(lecture: Lecture, cat: Catalogue, phrase = "", branc
       reprises.push({ entreeDuDemandeur: s.son, vers: `${s.role}.banque`, entree: 0 });
     }
   }
-  // LA CHAÎNE DE FIN suit le dernier nœud audio, le point d'écoute ou le mélangeur des sons ; la sortie,
-  // posée seulement quand des voix jouent un son, vient après elle.
-  const fin = [surSons.length === 0 ? "ecoute" : "mix", ...CHAINE_DE_FIN.map((n) => n.cle), "sortie"].filter((c) => poses.has(c));
+  // LE MÉLANGEUR AUDIO A UNE ENTRÉE DYNAMIQUE : chaque synthé y arrive sur in:0, comme chaque sampler.
+  for (const s of synthes) relier(`${s.role}.synthe`, 0, "mix", 0);
+  // LA CHAÎNE DE FIN suit le dernier nœud audio, le mélangeur audio quand il est posé, sinon la seule
+  // source, le point d'écoute ou un synthé ; la sortie, posée quand des voix jouent un son ou au synthé,
+  // vient après elle.
+  const fin = [poses.has("mix") ? "mix" : sources[0], ...CHAINE_DE_FIN.map((n) => n.cle), "sortie"].filter((c) => poses.has(c));
   for (let j = 1; j < fin.length; j++) relier(fin[j - 1], 0, fin[j], 0);
 
   const note: NoeudBati = {
@@ -411,5 +446,5 @@ export function batirGraphe(lecture: Lecture, cat: Catalogue, phrase = "", branc
     .filter(([nom, v]) => ecritsTels.get(nd.cle)?.[nom] !== v)
     .map(([reglage, valeur]) => ({ cle: nd.cle, reglage, valeur })));
   const tous = disposer([note, ...noeuds], voix.map((v) => v.role));
-  return { noeuds: tous, aretes, reprises, ecarts, deduits, voix, transposition, sons: surSons, sonsAbsents: absents };
+  return { noeuds: tous, aretes, reprises, ecarts, deduits, voix, transposition, sons: surSons, sonsAbsents: absents, synthes };
 }

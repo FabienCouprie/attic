@@ -14,7 +14,9 @@ import type { ParametreDef } from "../core/types";
 import type { ReglagesComposition, ReglagesVoix } from "../audio/compositeur-dimensions";
 import { PERCUSSIONS_JOUABLES } from "../audio/batterie-midi";
 import { CLES } from "../audio/cles";
-import { MESURES, MODES as MODES_JOUES, ROLES, type Role, STYLES, styleDe } from "../audio/compositeur-styles";
+import {
+  MESURES, MODES as MODES_JOUES, PREREGLAGES_SYNTHE, type PrereglageSynthe, ROLES, type Role, STYLES, styleDe,
+} from "../audio/compositeur-styles";
 import { GAMMES } from "../audio/gammes";
 import { PROGRAMMES_GM } from "../audio/programmes-gm";
 
@@ -59,6 +61,15 @@ export function nomsDeVoix<R extends Role>(r: R) {
 const INSTRUMENTS: readonly Choix[] = PROGRAMMES_GM.map((p) => choix(p.fr, p.en, String(p.programme)));
 
 const SONS: readonly Choix[] = [1, 2, 3].map((k) => choix(`Son ${k}`, `Sound ${k}`, `son${k}`));
+
+/**
+ * LES CINQ PRÉRÉGLAGES DU « SYNTHÉ SOUSTRACTIF » (décision 7 du plan du synthé, Fabien, 2026-12-02) :
+ * chacun pose le synthé sur la voix, réglé par le préréglage de `communs.json`.
+ */
+const NOMS_SYNTHE: Readonly<Record<PrereglageSynthe, readonly [string, string]>> = {
+  lead: ["lead", "lead"], basse: ["basse", "bass"], nappe: ["nappe", "pad"], arpege: ["arpège", "arpeggio"], supersaw: ["supersaw", "supersaw"],
+};
+const SYNTHES: readonly Choix[] = PREREGLAGES_SYNTHE.map((id) => choix(`Synthé : ${NOMS_SYNTHE[id][0]}`, `Synth: ${NOMS_SYNTHE[id][1]}`, `synthe-${id}`));
 
 /** Les kits de la banque 128 du SoundFont, par leur programme. */
 const KITS: readonly Choix[] = ([
@@ -124,11 +135,13 @@ function reglagesDeVoix(r: Role): (ParametreDef & { nom: NomReglage })[] {
   const en = EN_ROLE[r];
   const sans = siAbsente(r);
   const percussive = r === "batterie" || r === "percussions";
-  const instruments = r === "batterie" ? KITS : r === "percussions" ? FRAPPES : [...INSTRUMENTS, ...SONS];
+  const instruments = r === "batterie" ? KITS : r === "percussions" ? FRAPPES : [...INSTRUMENTS, ...SYNTHES, ...SONS];
   const docInstrument = r === "batterie" ? "Le kit de la banque 128 du SoundFont, que la batterie joue sur le canal 10."
-    : r === "percussions" ? "La hauteur General MIDI de la frappe que les percussions jouent." : "Le programme General MIDI de la voix, ou le son branché sur « Son 1 » à « Son 3 ».";
+    : r === "percussions" ? "La hauteur General MIDI de la frappe que les percussions jouent."
+    : "Le programme General MIDI de la voix, le « Synthé soustractif » réglé par l'un de ses cinq préréglages, ou le son branché sur « Son 1 » à « Son 3 ».";
   const docInstrumentEn = r === "batterie" ? "The SoundFont bank 128 kit the drums play on channel 10."
-    : r === "percussions" ? "The General MIDI pitch of the hit the percussion plays." : "The voice's General MIDI program, or the sound connected to « Sound 1 » to « Sound 3 ».";
+    : r === "percussions" ? "The General MIDI pitch of the hit the percussion plays."
+    : "The voice's General MIDI program, the « Subtractive Synth » set by one of its five presets, or the sound connected to « Sound 1 » to « Sound 3 ».";
   return [
     liste(n.presence, `${en} presence`, PRESENCES, DU_STYLE, "Absente, la voix n'est pas posée ; Discrète, elle joue de 10 à 30 % des sections, plus doucement ; Partout, de 80 à 100 %.",
       "Absent, the voice is not placed; Discreet, it plays 10 to 30 % of the sections, softer; Everywhere, 80 to 100 %."),
@@ -229,7 +242,7 @@ export function lireReglages(paramTexte: (nom: NomReglage, defaut: string) => st
     const instrument = v(n.instrument);
     const lue: ReglagesVoix = {
       presence: v(n.presence), rythme: v(n.rythme), octave: nombre(v(n.octave)) as ReglagesVoix["octave"],
-      instrument: (instrument === "style" || instrument.startsWith("son") ? instrument : Number(instrument)) as ReglagesVoix["instrument"],
+      instrument: (instrument === "style" || instrument.startsWith("son") || instrument.startsWith("synthe-") ? instrument : Number(instrument)) as ReglagesVoix["instrument"],
     };
     return [r, lue];
   })) as Record<Role, ReglagesVoix>;
