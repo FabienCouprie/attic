@@ -49,14 +49,19 @@ export function ecrireLecture(c: Composition, g: GrapheBati, langue: LangueLectu
 
   titre(m.voix);
   const melange = g.noeuds.find((n) => n.cle === "melange");
-  const rangees = g.voix.map((v, k) => {
+  // LE RANG D'UNE VOIX AU MÉLANGEUR MIDI : les voix au synthé n'y passent pas.
+  const parMidi = g.voix.filter((v) => !g.synthes.some((s) => s.role === v.role));
+  const rangees = g.voix.map((v) => {
     const principal = g.noeuds.find((n) => n.cle === v.role);
     const percussions = SORTES[v.sorte]?.percussions === true;
-    // UNE VOIX JOUÉE PAR UN SON n'a plus d'instrument du SoundFont : la colonne dit son son.
+    // UNE VOIX JOUÉE PAR UN SON OU AU SYNTHÉ n'a plus d'instrument du SoundFont : la colonne dit son son, ou
+    // le préréglage du synthé ; la tonalité de celle-ci est dans sa propre « Transposition ».
     const son = g.sons.find((s) => s.role === v.role)?.son;
-    const instrument = son !== undefined ? `${langue === "en" ? "sound" : "son"} ${son}` : String(principal?.parametres["Instrument"] ?? "—");
-    return [v.role, v.sorte, principal?.ficheId ?? "—", instrument,
-      percussions ? "—" : String(melange?.parametres[`Transposition ${k + 1}`] ?? 0)];
+    const synthe = g.synthes.find((s) => s.role === v.role)?.prereglage;
+    const instrument = son !== undefined ? `${langue === "en" ? "sound" : "son"} ${son}`
+      : synthe !== undefined ? `${langue === "en" ? "synth" : "synthé"} ${synthe}` : String(principal?.parametres["Instrument"] ?? "—");
+    const transposition = synthe !== undefined ? g.transposition : melange?.parametres[`Transposition ${parMidi.indexOf(v) + 1}`] ?? 0;
+    return [v.role, v.sorte, principal?.ficheId ?? "—", instrument, percussions ? "—" : String(transposition)];
   });
   const largeurs = m.entete.map((t, col) => Math.max(t.length, ...rangees.map((r) => r[col].length)));
   for (const r of [[...m.entete], ...rangees]) l.push(`# ${r.map((x, col) => x.padEnd(largeurs[col])).join("  ").trimEnd()}`);

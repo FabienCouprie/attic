@@ -25,7 +25,7 @@
   },
   "voix": {
     "melodie": {
-      "presence": "discrete", "instrument": 75,
+      "presence": "discrete", "instrument": 75, "synthe": "lead",
       "rythmes": {
         "sobre": "#/16,+/16",
         "regulier": "#/8,+/8,#/12,+/4",
@@ -52,7 +52,7 @@
       }
     },
     "arpege": {
-      "presence": "presente", "instrument": 46,
+      "presence": "presente", "instrument": 46, "synthe": "arpege",
       "rythmes": {
         "sobre": "0/8,2/8",
         "regulier": "0/4,1/4,2/4,1/4",
@@ -61,7 +61,7 @@
       }
     },
     "nappe": {
-      "presence": "partout", "instrument": 88,
+      "presence": "partout", "instrument": 88, "synthe": "nappe",
       "rythmes": {
         "sobre": { "Rejouer chaque accord": 0, "Notes": "0,2" },
         "regulier": { "Rejouer chaque accord": 0, "Notes": "0,1,2,3" },
@@ -69,7 +69,7 @@
       }
     },
     "basse": {
-      "presence": "presente", "instrument": 38, "octave": -1,
+      "presence": "presente", "instrument": 38, "synthe": "basse", "octave": -1,
       "rythmes": {
         "sobre": "0/32",
         "regulier": "0/16",

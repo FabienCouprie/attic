@@ -93,6 +93,7 @@
       "Onde du LFO": "sine", "Vitesse du LFO": 5, "LFO vers la hauteur": 0, "LFO vers la coupure": 0, "Volume": 19
     }
   },
+  "dosageSynthe": { "melodie": 0.5, "contre": -5, "accomp": -2.5, "arpege": -5.5, "nappe": -9, "basse": -1.5 },
   "harmonies": {
     "majeur": {
       "simple": { "motifs": ["C/4,F/4,G/4,C/4", "C/8,G7/8", "C/4,G/4,F/4,C/4"], "tables": [] },

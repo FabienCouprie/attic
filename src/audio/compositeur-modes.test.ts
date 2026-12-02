@@ -40,8 +40,12 @@ async function jouer(mode: Mode, tonique: number) {
   const g = batirGraphe(c.lecture, CATALOGUE, c.titre.fr, [], { graineDe: c.graineDe });
   const jeu = await jouerJusquAuMelange(g, fiches);
   expect(jeu.fautes, `${mode} sur ${tonique}`).toEqual([]);
-  const hauteurs = Object.fromEntries(await Promise.all(VOIX.map(async (v) =>
-    [v, (await notesDuRole(jeu, g, v)).map((n) => n.hauteur + g.transposition)] as const)));
+  // UNE VOIX AU SYNTHÉ porte la tonalité dans sa propre « Transposition » (décision 7 du plan du synthé,
+  // 2026-12-02) ; les autres la prennent au mélangeur, après le nœud dont les notes se lisent ici.
+  const hauteurs = Object.fromEntries(await Promise.all(VOIX.map(async (v) => {
+    const decalage = g.synthes.some((s) => s.role === v) ? 0 : g.transposition;
+    return [v, (await notesDuRole(jeu, g, v)).map((n) => n.hauteur + decalage)] as const;
+  })));
   return { hauteurs, transposition: g.transposition };
 }
 

@@ -50,8 +50,11 @@ describe("la fiche", () => {
   });
   it("déclare onze réglages globaux, quatre par voix et trois pièces de batterie, chaque style dans la liste « Style »", () => {
     expect(fiche.parametres).toHaveLength(46);
-    // LES 128 PROGRAMMES DU GENERAL MIDI, puis les trois sons (demande de Fabien du 2026-11-29).
-    expect(fiche.parametres.find((p) => p.nom === nomsDeVoix("melodie").instrument)?.optionIds).toHaveLength(1 + 128 + 3);
+    // LES 128 PROGRAMMES DU GENERAL MIDI, puis les cinq préréglages du synthé (décision 7 du plan du synthé,
+    // 2026-12-02), puis les trois sons (demande de Fabien du 2026-11-29).
+    const instruments = fiche.parametres.find((p) => p.nom === nomsDeVoix("melodie").instrument)?.optionIds ?? [];
+    expect(instruments).toHaveLength(1 + 128 + 5 + 3);
+    expect(instruments.slice(129)).toEqual(["synthe-lead", "synthe-basse", "synthe-nappe", "synthe-arpege", "synthe-supersaw", "son1", "son2", "son3"]);
     // LES TROIS PIÈCES suivent l'octave de la batterie, et offrent « Du style » puis les treize percussions jouables.
     const k = fiche.parametres.findIndex((p) => p.nom === nomsDeVoix("batterie").octave);
     expect(fiche.parametres.slice(k + 1, k + 4).map((p) => p.nom)).toEqual(["Grosse caisse", "Caisse claire", "Charleston"]);

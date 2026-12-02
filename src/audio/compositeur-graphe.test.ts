@@ -61,7 +61,7 @@ describe("un style bâtit un graphe valide", () => {
 });
 
 describe("chaque sorte de rôle se câble port pour port", () => {
-  it("l'harmonie et la matrice nourrissent chaque voix ; chaque chaîne finit au mélangeur, puis au groove et au point d'écoute", () => {
+  it("l'harmonie et la matrice nourrissent chaque voix ; chaque chaîne finit au mélangeur, puis au groove et au point d'écoute, ou à son synthé", () => {
     const g = batirStyle("techno", {}, TOUTES);
     for (const role of ["melodie", "contre", "accomp", "arpege", "nappe", "basse", "batterie", "percussions"]) {
       expect(cables(g)).toContain(`harmonie:0 → ${role}:0`);
@@ -71,7 +71,10 @@ describe("chaque sorte de rôle se câble port pour port", () => {
       "batterie.crescendo:0 → batterie.roulement:3", "batterie.roulement:0 → batterie.cymbale:0", "melange:0 → groove:0", "groove:0 → ecoute:0"]) {
       expect(cables(g)).toContain(c);
     }
-    expect(cables(g).filter((c) => c.includes("→ melange:"))).toHaveLength(8);
+    // LES QUATRE VOIX QUE LA TECHNO JOUE AU SYNTHÉ (décision 7 du plan du synthé, 2026-12-02) vont au
+    // mélangeur audio, chacune par son synthé : `compositeur-synthes.test.ts`.
+    expect(cables(g).filter((c) => c.includes("→ melange:"))).toHaveLength(4);
+    expect(cables(g).filter((c) => c.endsWith(".synthe:0 → mix:0"))).toHaveLength(4);
   });
   it("une voix par fragments prend son motif des fragments, sur son entrée 2", () => {
     const g = batirStyle("tango");
@@ -116,10 +119,11 @@ describe("la tonalité", () => {
     // DORIEN, centré sur ré : sur sol, cinq demi-tons ; sur do, −2.
     expect([transpositionDepuis(2, 7), transpositionDepuis(2, 0)]).toEqual([5, -2]);
   });
-  it("va au mélangeur, sur chaque voix hors du canal 10", () => {
+  it("va au mélangeur, sur chaque voix hors du canal 10 qui y passe", () => {
     const g = batirStyle("techno", { tonalite: 2 }, TOUTES);
     expect(g.transposition).toBe(5);
-    g.voix.forEach((v, k) => {
+    // UNE VOIX AU SYNTHÉ la porte dans sa propre « Transposition » : `compositeur-synthes.test.ts`.
+    g.voix.filter((v) => !g.synthes.some((s) => s.role === v.role)).forEach((v, k) => {
       const attendue = v.role === "batterie" || v.role === "percussions" ? undefined : 5;
       expect(reglage(g, "melange", `Transposition ${k + 1}`), v.role).toBe(attendue);
     });

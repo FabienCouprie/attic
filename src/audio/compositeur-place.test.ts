@@ -3,7 +3,9 @@
 // Décisions de Fabien du 2026-11-30 : le placement des voix passe par le MIDI, par un « Panoramique
 // MIDI » posé au bout de la chaîne de chaque voix, juste avant le mélangeur ; on le garde ou on le
 // retire. LE GARDE LIT LE CONTRÔLEUR 10 DANS LE FICHIER DU MÉLANGEUR, canal par canal, pour les seize
-// styles : c'est là que le rendu le lit, et un panoramique perdu en route ne s'y trouverait pas.
+// styles : c'est là que le rendu le lit, et un panoramique perdu en route ne s'y trouverait pas. UNE VOIX
+// AU SYNTHÉ (décision 7 du plan du synthé, 2026-12-02) va de sa place à son groove, puis à son synthé,
+// qui lit le contrôleur 10 : elle se lit au bout de sa place.
 
 import { describe, expect, it } from "vitest";
 import { parseMidi } from "midi-file";
@@ -43,21 +45,36 @@ describe("chaque voix arrive au mélangeur à sa place", () => {
       const g = batirGraphe(c.lecture, CATALOGUE, c.titre.fr, [], { graineDe: c.graineDe });
       expect(g.ecarts, s.id).toEqual([]);
       const attendus = new Map<number, number>();
-      g.voix.forEach(({ role, sorte }, i) => {
+      const auSynthe = new Map<string, number>();
+      const parMidi = g.voix.filter((v) => !g.synthes.some((x) => x.role === v.role));
+      g.voix.forEach(({ role, sorte }) => {
         const place = g.noeuds.find((n) => n.cle === `${role}.place`);
         expect(place?.ficheId, `${s.id} « ${role} »`).toBe("panoramique-midi");
         expect(place?.parametres["Position"], `${s.id} « ${role} »`).toBe(positionDe(s, role as Role));
+        const valeur = valeurDePanoramique(positionDe(s, role as Role));
+        if (g.synthes.some((x) => x.role === role)) {
+          expect(g.aretes, `${s.id} « ${role} »`).toContainEqual({ de: `${role}.place`, sortie: 0, vers: `${role}.groove`, entree: 0 });
+          auSynthe.set(role, valeur);
+          return;
+        }
+        const i = parMidi.findIndex((v) => v.role === role);
         expect(g.aretes, `${s.id} « ${role} »`).toContainEqual({ de: `${role}.place`, sortie: 0, vers: "melange", entree: i });
         // LE MÉLANGEUR, EN « AUTOMATIQUE », met l'entrée k sur le canal k et laisse le canal 10 aux percussions.
-        attendus.set(SORTES[sorte].percussions ? 9 : i, valeurDePanoramique(positionDe(s, role as Role)));
+        attendus.set(SORTES[sorte].percussions ? 9 : i, valeur);
       });
       const jeu = await jouerJusquAuMelange(g, fiches);
       expect(jeu.fautes, s.id).toEqual([]);
-      const lus = await panoramiques(jeu.valeurs.get("melange")?.[0]);
+      const lus = parMidi.length > 0 ? await panoramiques(jeu.valeurs.get("melange")?.[0]) : new Map<number, number[]>();
       expect([...lus.keys()].sort((a, b) => a - b), s.id).toEqual([...attendus.keys()].sort((a, b) => a - b));
       for (const [canal, valeur] of attendus) {
         expect(lus.get(canal)?.length, `${s.id} canal ${canal + 1}`).toBeGreaterThan(0);
         expect(new Set(lus.get(canal)), `${s.id} canal ${canal + 1}`).toEqual(new Set([valeur]));
+      }
+      // UNE VOIX AU SYNTHÉ porte sa place sur le canal 1, où sa voix la joue.
+      for (const [role, valeur] of auSynthe) {
+        const sienne = await panoramiques(jeu.valeurs.get(`${role}.place`)?.[0]);
+        expect([...sienne.keys()], `${s.id} « ${role} »`).toEqual([0]);
+        expect(new Set(sienne.get(0)), `${s.id} « ${role} »`).toEqual(new Set([valeur]));
       }
     }, 120_000);
   }

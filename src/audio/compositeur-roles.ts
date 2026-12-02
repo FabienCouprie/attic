@@ -116,7 +116,7 @@ export const FIXES: Record<string, string> = {
 export const VOIX_MAX = 8;
 
 /** Les pseudo-réglages d'un rôle : ce qu'ils disent ne va pas dans un nœud, mais au constructeur. */
-export const PSEUDO_ROLE = new Set(["genre", "present", "son"]);
+export const PSEUDO_ROLE = new Set(["genre", "present", "son", "synthe"]);
 
 /** Les contraintes de matrice d'un rôle, et leur mot-clé français ; l'anglais y revient. */
 export const CONTRAINTES: Record<string, string> = {
@@ -146,6 +146,16 @@ export const NOEUDS_DU_SON: readonly NoeudDeSorte[] = [
 export const SONS_MAX = 3;
 
 /**
+ * CE QU'UNE VOIX PREND QUAND ELLE JOUE AU SYNTHÉ (décision 7 du plan du synthé, Fabien, 2026-12-02,
+ * « Option A ») : après sa place, son propre groove, puis un « Synthé soustractif » réglé par son
+ * préréglage, qui rend l'audio au mélangeur audio. Elle ne passe ni par le mélangeur MIDI ni par le
+ * répartiteur, dont les trois parties sont prises par « Son 1 » à « Son 3 ».
+ */
+export const NOEUDS_DU_SYNTHE: readonly NoeudDeSorte[] = [
+  { sous: "groove", ficheId: "groove-midi" }, { sous: "synthe", ficheId: "synthe-soustractif" },
+];
+
+/**
  * LA PLACE D'UNE VOIX DANS L'ESPACE STÉRÉO (décisions de Fabien du 2026-11-30) : un « Panoramique
  * MIDI » au bout de la chaîne de chaque voix, juste avant le mélangeur, qu'on garde ou qu'on retire.
  * Une voix jouée par un son n'en a pas : son sampler ne lit pas le panoramique.
@@ -173,5 +183,5 @@ export function ficheDeCible(cible: string, sorteDuRole: (role: string) => strin
   const sous = reste.join(".");
   if (sorte && sous === NOEUD_DE_PLACE.sous) return NOEUD_DE_PLACE.ficheId;
   return sorte?.noeuds.find((n) => n.sous === sous)?.ficheId
-    ?? (sorte && !sorte.percussions ? NOEUDS_DU_SON.find((n) => n.sous === sous)?.ficheId : undefined);
+    ?? (sorte && !sorte.percussions ? [...NOEUDS_DU_SON, ...NOEUDS_DU_SYNTHE].find((n) => n.sous === sous)?.ficheId : undefined);
 }

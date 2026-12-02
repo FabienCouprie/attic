@@ -21,17 +21,22 @@ import { SECTIONS_PAR_MORCEAU, enSectionsDe } from "./compositeur-sections";
 import type { Affectation, Ecart, Lecture } from "./compositeur-graphe";
 import {
   COMMUNS, GROOVES, type Groove, MESURES, type Mesure, type Mode, type NiveauHarmonie, type NiveauRythme,
-  type Presence, ROLES, type Role, STYLES, banqueDe, rythmeDe, styleDe,
+  type PrereglageSynthe, type Presence, ROLES, type Role, STYLES, banqueDe, rythmeDe, styleDe,
 } from "./compositeur-styles";
 import { fragmentsTires } from "./compositeur-tirages";
 
 /** Une valeur qu'on peut laisser au style. */
 export type DuStyle<T> = "style" | T;
 
+/**
+ * Ce qu'une voix joue : un programme General MIDI, le son branché sur l'entrée « Son k », ou le « Synthé
+ * soustractif » sur l'un de ses préréglages (décision 7 du plan du synthé) ; la frappe, pour les percussions.
+ */
+export type InstrumentVoix = number | "son1" | "son2" | "son3" | `synthe-${PrereglageSynthe}`;
+
 export interface ReglagesVoix {
   presence: DuStyle<Presence>;
-  /** Un programme General MIDI, ou le son branché sur l'entrée « Son k » ; la frappe, pour les percussions. */
-  instrument: DuStyle<number | "son1" | "son2" | "son3">;
+  instrument: DuStyle<InstrumentVoix>;
   rythme: DuStyle<NiveauRythme>;
   /** En octaves. */
   octave: DuStyle<number>;
@@ -271,7 +276,11 @@ export function composer(r: ReglagesComposition): Composition {
     if (presence === "partout") contraintes = avecPart(contraintes, "80-100");
     for (const [cle, valeur] of lireContraintes(contraintes)) poser(role, cle, valeur);
 
-    const reglages: Record<string, string | number> = { ...commun.reglages, ...vs?.reglages };
+    // LES CORRECTIONS DU SYNTHÉ que le style écrit (`synthe.<Réglage>`) se posent après le préréglage, et
+    // seulement quand la voix joue le sien.
+    const ecrits = Object.entries({ ...commun.reglages, ...vs?.reglages });
+    const reglages: Record<string, string | number> = Object.fromEntries(ecrits.filter(([nom]) => !nom.startsWith("synthe.")));
+    const corrections = Object.fromEntries(ecrits.filter(([nom]) => nom.startsWith("synthe.")));
     if (!rythme) {
       ecarts.push({ fr: `${s.nom} n'écrit pas de rythme pour « ${role} » : son nœud garde le sien`, en: `${s.nomEn} writes no rhythm for « ${role} »: its node keeps its own` });
     } else {
@@ -294,11 +303,22 @@ export function composer(r: ReglagesComposition): Composition {
     const octave = rv.octave === "style" ? (vs?.octave ?? 0) : rv.octave;
     if (!percussive) reglages["Transposition"] = Number(reglages["Transposition"] ?? 0) + 12 * octave;
 
-    const instrument = rv.instrument === "style" ? vs?.instrument : rv.instrument;
+    // SOUS « DU STYLE », une voix dont le style écrit un préréglage joue au synthé (décision 7 du plan du synthé).
+    const instrument: InstrumentVoix | undefined = rv.instrument !== "style" ? rv.instrument
+      : vs?.synthe !== undefined && !percussive ? `synthe-${vs.synthe}` : vs?.instrument;
     // UNE VOIX JOUÉE PAR UN SON GARDE L'INSTRUMENT DE SON STYLE : c'est lui qu'elle joue quand le son n'est
-    // pas branché, et le constructeur le dit en écart.
+    // pas branché, et le constructeur le dit en écart. Une voix au synthé le garde dans son fichier MIDI.
     if (typeof instrument === "string" && vs?.instrument !== undefined && !percussive) reglages["Instrument"] = vs.instrument;
-    if (typeof instrument === "string") poser(role, "son", instrument.slice(3));
+    if (typeof instrument === "string" && instrument.startsWith("synthe-")) {
+      // TOUS LES RÉGLAGES DU PRÉRÉGLAGE se posent sur le synthé de la voix (décision 6), son « Volume » dosé
+      // pour le rôle (`dosageSynthe` de `communs.json`), puis les corrections du style.
+      const prereglage = instrument.slice("synthe-".length) as PrereglageSynthe;
+      poser(role, "synthe", prereglage);
+      for (const [nom, valeur] of Object.entries(COMMUNS.synthes[prereglage] ?? {})) reglages[`synthe.${nom}`] = valeur;
+      const volume = Number(reglages["synthe.Volume"]);
+      if (Number.isFinite(volume)) reglages["synthe.Volume"] = Math.min(100, Math.max(0, Math.round(volume * 10 ** ((COMMUNS.dosageSynthe[role] ?? 0) / 20))));
+      if (prereglage === vs?.synthe) Object.assign(reglages, corrections);
+    } else if (typeof instrument === "string") poser(role, "son", instrument.slice(3));
     else if (instrument !== undefined && sorte === "percussions") reglages["Lignes"] = String(reglages["Lignes"] ?? "").replace(/^\s*\d+/gm, String(instrument));
     // LE KIT DE LA BATTERIE (lot L2, sur l'ordre de Fabien) : le programme de la banque 128, sur le canal 10.
     else if (instrument !== undefined && sorte === "batterie") reglages["Kit"] = instrument;
