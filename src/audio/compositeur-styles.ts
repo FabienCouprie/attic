@@ -145,7 +145,18 @@ export interface Communs {
    * `compositeur-tirages.ts`), et pour chacun les niveaux écrits que tire chaque groupe du plan.
    */
   tirages: Readonly<Partial<Record<Role, Readonly<Record<string, readonly NiveauRythme[]>>>>>;
+  /**
+   * Les préréglages du « Synthé soustractif » (décision 6 du plan du synthé, 2026-12-02, « Option A ») :
+   * chacun écrit tous les réglages du nœud, par leur nom dans l'inspecteur, un choix par son identifiant.
+   * Le compositeur les pose sur chaque voix jouée au synthé ; un style en corrige par ses données.
+   * Tenus par `synthe-prereglages.test.ts`, sur ce que le synthé rend.
+   */
+  synthes: Readonly<Record<PrereglageSynthe, Readonly<Record<string, string | number>>>>;
 }
+
+/** Les préréglages du synthé, dans l'ordre de la décision 6 : un par voix qu'il joue, et le supersaw. */
+export const PREREGLAGES_SYNTHE = ["lead", "basse", "nappe", "arpege", "supersaw"] as const;
+export type PrereglageSynthe = (typeof PREREGLAGES_SYNTHE)[number];
 
 export const COMMUNS = communsBruts as unknown as Communs;
 

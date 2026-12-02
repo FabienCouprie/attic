@@ -6,6 +6,38 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **LES CINQ PRÉRÉGLAGES DU « SYNTHÉ SOUSTRACTIF » : LEAD, BASSE, NAPPE, ARPÈGE ET SUPERSAW.** Lot 2 du plan du synthé, sur la décision 6 du 2026-12-02 (« Option A »), lancé par Fabien le même jour (« Oui, lance le lot 2 »). Ils vivent dans la table `synthes` de `src/audio/styles-soundhelix/communs.json`, déclarée dans `compositeur-styles.ts`. Ils n'agissent pas encore : le lot 3 les posera sur les voix jouées au synthé.
+  - **Chacun écrit les 32 réglages du nœud**, par leur nom dans l'inspecteur, chaque choix par son identifiant. Le compositeur les posera tous, et un style pourra en corriger.
+  - **Ce qui les distingue** :
+
+  | Préréglage | Oscillateurs | Filtre | Volume : attaque, déclin, maintien, relâchement | Unisson | Volume |
+  |---|---|---|---|---|---|
+  | Lead | dent de scie, et carré à 40 % désaccordé de 6 cents ; mélange 35 % | 1 500 Hz, 24 dB, résonance 25 %, enveloppe +2,5 oct | 5 ms, 0,3 s, 80 %, 0,15 s | une voix | 58 % |
+  | Basse | dent de scie, et carré une octave plus bas ; mélange 40 % | 300 Hz, 24 dB, résonance 35 %, enveloppe +3 oct qui retombe en 0,2 s | 3 ms, 0,3 s, 85 %, 0,08 s | une voix | 67 % |
+  | Nappe | deux dents de scie, la seconde désaccordée de −9 cents ; mélange 50 % | 900 Hz, 12 dB, enveloppe +1,5 oct qui monte en 1 s, LFO en triangle à 0,25 Hz sur ±0,5 oct | 0,6 s, 1,5 s, 85 %, 1,2 s | quatre voix sur 24 cents, largeur 80 % | 32 % |
+  | Arpège | carré à 25 %, et dent de scie une octave plus haut ; mélange 25 % | 700 Hz, 24 dB, résonance 40 %, enveloppe +3,5 oct qui retombe en 0,15 s | 2 ms, 0,5 s, 15 %, 0,2 s | une voix | 92 % |
+  | Supersaw | dent de scie, et dent de scie une octave plus bas ; mélange 20 % | 4 000 Hz, 12 dB, enveloppe +1 oct | 10 ms, 0,6 s, 85 %, 0,35 s | sept voix sur 40 cents, largeur 100 % | 19 % |
+
+  - **Le garde** `src/audio/synthe-prereglages.test.ts` lance le nœud comme le moteur le lance, le préréglage pour réglages. Il le fait jouer sur une phrase écrite comme la voix qu'il jouera, aux vélocités des rôles de `communs.json`. Il tient :
+    - les cinq noms, dans l'ordre de la décision 6 ;
+    - les 32 réglages de chacun, et aucun autre, chacun dans sa plage, sur son pas ou parmi ses choix ;
+    - la sonie de chaque phrase, à −27 LUFS à 1 LU près ;
+    - la crête d'un accord de six notes à pleine vélocité, sous 0,95, si bien que le plafond du nœud n'y agit jamais ;
+    - le caractère de chacun : le lead mono, clair et tenu ; la basse mono, grave, éteinte net ; la nappe lente à monter, qui traîne et s'étale ; l'arpège pincé et mono ; le supersaw étalé et tenu.
+  - **Mesuré** :
+    - les cinq phrases sonnent entre −27,1 et −26,9 LUFS ;
+    - la plus haute crête de l'accord de six notes est celle de la basse, 0,572 ;
+    - le centroïde du spectre est de 1 634 Hz pour le lead et de 136 Hz pour la basse ;
+    - la nappe est à −24,9 dB de son maintien dans son premier dixième de seconde, et encore à −16,6 dB entre 0,2 et 0,4 s après la note ;
+    - l'arpège perd 13,6 dB de son attaque à son maintien ;
+    - la corrélation des deux côtés vaut 0,764 pour la nappe et 0,670 pour le supersaw.
+  - **Vu rouge** sur treize fautes plantées dans `communs.json`, une série à la fois :
+    - six fautes de forme : un réglage manquant, un nom inconnu, une valeur hors de sa plage, une hors de son pas, une écrite en texte, un choix qui n'existe pas ;
+    - sept fautes de son : un lead étalé, une basse ouverte à 3 000 Hz, une nappe à attaque courte, un arpège tenu, un supersaw à une voix, un lead au volume 100, une basse à résonance et volume pleins.
+  - **Vérifié** :
+    - `npx tsc -b` est propre, et `npx oxlint` ne signale rien sur les fichiers touchés ;
+    - la passe complète : 958 fichiers et 14 317 tests passés, 23 sautés.
+  - **Non vérifié** : les préréglages n'ont pas été écoutés, et leur niveau face aux voix du SoundFont n'est pas mesuré. Ces deux points viennent avec le branchement, au lot 3, puis avec les rendus d'écoute, au lot 4.
 - **UN NŒUD NEUF, LE « SYNTHÉ SOUSTRACTIF », REND UN FICHIER MIDI EN STÉRÉO.** Décision E3 du 2026-12-02 (« Option 2 »), lot 1 du plan en huit points : le nœud seul, avec ses gardes. Les préréglages (lot 2), le branchement dans « Composer à la SoundHelix » (lot 3) et les rendus d'écoute (lot 4) viennent ensuite. Il est en JavaScript pur, rendu hors ligne note par note, dans la famille « Synthétiseurs ».
   - **Ce qu'il porte, en 32 réglages** :
     - deux oscillateurs (dent de scie, carré à largeur d'impulsion, triangle, sinus, table d'onde), le second à son octave et son désaccord, un mélange, du bruit ;
@@ -18,7 +50,7 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
     - le temps de rendu, sur 128 mesures de quatre voix à 130 BPM (un morceau de 236 s) : 31,1 s contre 34,0 s pour FluidR3, un rapport de 0,91 ;
     - le repliement, pour les notes MIDI 81, 93 et 100, reste sous −60 dB ;
     - sur le banc de `mesurer`, huit notes rendues en 81 ms, à 0,149 de crête.
-  - **Quatre écarts au plan, à trancher par Fabien** :
+  - **Quatre écarts au plan, gardés par Fabien le 2026-12-02** (« Oui, lance le lot 2 ») :
     - les oscillateurs lisent des tables à bande limitée, la procédure de `table-onde.ts`, et non l'oscillateur PolyBLEP ;
     - la saturation du filtre ne porte que sur le retour : posée sur l'entrée, elle repliait à −58,7 dB sous une dent de scie à 880 Hz ;
     - la notice décrit le nœud et ne donne pas de recettes, que le contrat des notices refuse ;
