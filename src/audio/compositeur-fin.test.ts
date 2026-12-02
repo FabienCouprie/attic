@@ -131,7 +131,7 @@ describe("la chaîne de fin du compositeur", () => {
 // second est un exposant. LE GARDE MESURE LE TEMPS DE RÉVERBÉRATION DE LA RÉVERBÉRATION POSÉE, en la
 // jouant sur une impulsion, et non ses réglages. Les familles sont écrites ici, et non lues dans les styles.
 const FAMILLES: Readonly<Record<string, readonly string[]>> = {
-  salle: ["valse", "ballade", "tango", "musette"], sec: ["techno", "funk", "reggae"],
+  salle: ["valse", "ballade", "tango", "musette", "ambient"], sec: ["techno", "funk", "reggae", "electropop", "house", "trance"],
 };
 /** Les temps de réverbération (T30, ISO 3382) que chaque famille tient, en secondes. */
 const BORNES: Readonly<Record<string, readonly [number, number]>> = { salle: [2.4, 3.2], piece: [0.95, 1.45], sec: [0.55, 0.95] };

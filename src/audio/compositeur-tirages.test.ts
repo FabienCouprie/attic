@@ -75,6 +75,8 @@ describe("le rythme tiré de l'arpège", () => {
   });
 
   it("L'ARPÈGE DE CHAQUE STYLE COURT EN DOUBLES CROCHES : au moins douze départs par quatre temps, sur deux graines", async () => {
+    // L'AMBIENT ÉCRIT UN ARPÈGE LENT (décision E1, 2026-12-01) : son dense est en croches, huit départs.
+    const PLANCHERS: Readonly<Record<string, number>> = { ambient: 6 };
     const lents: string[] = [];
     for (const s of STYLES) for (const graine of [1, 2]) {
       const { temps } = MESURES[s.mesure];
@@ -89,7 +91,7 @@ describe("le rythme tiré de l'arpège", () => {
       }
       const departs = [...parMesure.values()].reduce((a, d) => a + d.size, 0);
       const parQuatre = (departs / Math.max(1, parMesure.size)) * (4 / temps);
-      if (parMesure.size === 0 || parQuatre < 12) lents.push(`${s.id} ${graine} : ${parQuatre.toFixed(1)}`);
+      if (parMesure.size === 0 || parQuatre < (PLANCHERS[s.id] ?? 12)) lents.push(`${s.id} ${graine} : ${parQuatre.toFixed(1)}`);
     }
     expect(lents).toEqual([]);
   }, 300_000);

@@ -43,10 +43,15 @@ const DECIDEES: Readonly<Record<string, string>> = {
   country: "melodie contre accomp arpege nappe basse batterie",
   musette: "melodie accomp arpege nappe basse batterie",
   rumba: "melodie accomp arpege nappe basse batterie percussions",
+  // LES STYLES ÉLECTRONIQUES (décision E1, 2026-12-01) : l'ambient n'a ni accords plaqués, ni batterie.
+  electropop: "melodie accomp arpege nappe basse batterie percussions",
+  house: "melodie accomp arpege nappe basse batterie percussions",
+  trance: "melodie accomp arpege nappe basse batterie",
+  ambient: "melodie arpege nappe basse",
 };
 
 describe("les voix que chaque style joue", () => {
-  it("LES SEIZE STYLES SONT DANS LA TABLE", () => {
+  it("LES VINGT STYLES SONT DANS LA TABLE", () => {
     expect(STYLES.map((s) => s.id).sort()).toEqual(Object.keys(DECIDEES).sort());
   });
 

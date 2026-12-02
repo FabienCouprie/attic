@@ -25,12 +25,12 @@ const ID = "composer-soundhelix";
 
 /** Les styles qui taisent chaque voix sous « Du style ». */
 const TAISENT: Readonly<Partial<Record<Role, readonly string[]>>> = {
-  contre: ["bossa", "techno", "ballade", "rock", "reggae", "blues", "funk", "samba", "musette", "rumba"],
-  accomp: ["ballade"],
+  contre: ["bossa", "techno", "ballade", "rock", "reggae", "blues", "funk", "samba", "musette", "rumba", "electropop", "house", "trance", "ambient"],
+  accomp: ["ballade", "ambient"],
   arpege: ["tango", "bossa", "marche", "rock", "reggae", "jazz", "blues", "funk", "samba", "salsa", "country", "musette", "rumba"],
   nappe: ["tango", "valse", "bossa", "marche", "reggae", "jazz", "funk", "samba", "salsa", "country", "musette", "rumba"],
-  batterie: ["tango"],
-  percussions: ["tango", "valse", "marche", "ballade", "rock", "reggae", "jazz", "blues", "country", "musette"],
+  batterie: ["tango", "ambient"],
+  percussions: ["tango", "valse", "marche", "ballade", "rock", "reggae", "jazz", "blues", "country", "musette", "trance", "ambient"],
 };
 
 /** Les styles dont la batterie, au rythme régulier, n'a pas de charley fermé : « Charleston » n'y rejoue rien. */
