@@ -3,13 +3,13 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **540 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **541 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
 | Category | Components | Families |
 |---|---:|---|
-| [Inputs](#inputs) | 117 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (1) · [Fractals](#fractals) (7) · [Generation](#generation) (32) · [Image](#image) (4) · [Keyboards](#keyboards) (5) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix](#soundhelix) (13) · [Synthesizers](#synthesizers) (7) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
+| [Inputs](#inputs) | 118 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (1) · [Fractals](#fractals) (7) · [Generation](#generation) (32) · [Image](#image) (4) · [Keyboards](#keyboards) (5) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix](#soundhelix) (13) · [Synthesizers](#synthesizers) (8) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
 | [Processing](#processing) | 251 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (41) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (11) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (11) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
 | [Visualization](#visualization) | 46 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (8) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
 | [Outputs](#outputs) | 14 | [Export](#export) (6) · [Monitoring](#monitoring) (8) |
@@ -2789,6 +2789,7 @@ Lays a pattern over the received harmony, entry after entry, from the start of t
 | [Pluck Synth](#pluck-synth) | Generates a plucked string note using Karplus-Strong synthesis. |
 | [Poly Synth](#poly-synth) | Generates a polyphonic chord with an ADSR envelope. |
 | [Six-Operator FM](#six-operator-fm) | Six operators and eight routings: the routing is what makes the timbre. |
+| [Subtractive Synth](#subtractive-synth) | Plays a MIDI file through two oscillators, a ladder filter and their envelopes. |
 
 #### FM / AM Synth
 
@@ -2980,6 +2981,54 @@ Synthesises a note by frequency modulation between six operators. An operator is
 | Ratio 6 | slider | 3 | 0.1 – 16, step 0.1 | Ratio between the frequency of operator 6 and that of the note. A whole ratio gives a harmonic spectrum, a fractional one a bell or a metal. |
 | Level 6 | slider | 25 % | 0 – 100 %, step 1 | Level of operator 6. If it is a carrier in the chosen routing, this is an amplitude; if it modulates, it is a modulation index, and it then enriches the one it modulates. At zero it is silent, which also cuts the stack above it: its ratio and its decay then have no effect. |
 | Decay 6 | slider | 0.3 s | 0.05 – 10 s, step 0.05 | Decay time of operator 6. Giving the modulators a shorter decay than the carrier makes a sound that clears as it dies away, which is how a struck string behaves. |
+
+#### Subtractive Synth
+
+`synthe-soustractif` · Inputs → Synthesizers
+
+*Plays a MIDI file through two oscillators, a ladder filter and their envelopes.*
+
+The subtractive synth plays the notes of a MIDI file through two oscillators and noise, shaped by a ladder low-pass filter, each note following two envelopes and a slow oscillator. Notes on channel 10 are not played. With no file on the « MIDI » input, it plays a C3 lasting one and a half seconds, at velocity 100. « Wave 1 » and « Wave 2 » give the wave of each oscillator: Sawtooth, Square, Triangle, Sine or Wavetable. Each wave keeps only the harmonics that stay below half the sample rate, at the highest pitch the note reaches. « Pulse width » gives the part of the period the Square is high. « Table » chooses the family of cycles of a Wavetable, and « Table position » the cycle read, from the first to the last. « Octave 2 » and « Detune 2 » shift the second oscillator, and « Mix » balances the two: at 0 %, the first alone; at 100 %, the second alone. « Noise » adds a white noise, the same at every rendering. « Unison » plays each note with one to seven voices, whose pitches spread over the « Unison detune » gap and whose places spread over « Width », from left to right. A single voice stays in the centre. The filter is a ladder of four low-pass stages, whose output returns to its input. « Cutoff » gives the natural frequency of each stage. « Resonance » sets that feedback: it raises the frequencies near the cutoff and, at 100 %, makes the filter whistle by itself; a light saturation bounds its amplitude. « Slope » takes the output after the four stages, at 24 dB per octave, or after the first two, at 12 dB per octave. « Key tracking » makes the cutoff rise with the note: at 100 %, by one octave per octave above middle C. « Filter envelope » gives, in octaves, what the filter envelope adds to the cutoff at its peak; this envelope is set by « Filter attack », « Filter decay », « Filter sustain » and « Filter release ». « Attack », « Decay », « Sustain » and « Release » set the volume envelope. The attack rises in a straight line over its time. The decay falls to the sustain, and the release to silence, exponentially: their time is that of 60 dB of travel. The release starts from the level where the note stops. « Velocity to volume » and « Velocity to filter » give the part of the volume and of the filter envelope that the note's velocity drives; at 0 %, the velocity changes nothing there. The LFO is a slow oscillator shared by all notes. « LFO wave » gives its wave and « LFO rate » its frequency. « LFO to pitch » gives the pitch deviation it creates on either side of the note, in cents, and « LFO to cutoff » the cutoff deviation, in octaves. The channel's volume and expression, controllers 7 and 11, take centibels off along the piece from their default values, 100 and 127. The pan, controller 10, adds to the place of each voice, and the sum is shared between the two sides by a square root. « Volume » sets the output level. The « Audio » output returns the piece in stereo, at the working rate, its peak brought back to 0.99 when it exceeds it.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | MIDI | MIDI |  |
+| output | Audio | audio (stereo) |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Wave 1 | choice | Sawtooth | Sine / Square / Sawtooth / Triangle / Wavetable | The wave of the first oscillator. |
+| Wave 2 | choice | Square | Sine / Square / Sawtooth / Triangle / Wavetable | The wave of the second oscillator. |
+| Pulse width | number | 30 % | 5 – 95 %, step 1 | The part of the period the square is high, read when « Wave 1 » or « Wave 2 » is « Square ». |
+| Table | choice | Sine to sawtooth | Sine to sawtooth / Sine to square / Sliding harmonic / Odd towards even | The family of cycles read when « Wave 1 » or « Wave 2 » is « Wavetable ». |
+| Table position | number | 50 % | 0 – 100 %, step 1 | The cycle read in the family, from first to last, when « Wave 1 » or « Wave 2 » is « Wavetable ». |
+| Octave 2 | number | 0  oct | -2 – 2  oct, step 1 | The octave of the second oscillator. |
+| Detune 2 | number | 7  cents | -100 – 100  cents, step 1 | The detune of the second oscillator. |
+| Mix | number | 30 % | 0 – 100 %, step 1 | The share of the second oscillator: at 0 %, the first alone; at 100 %, the second alone. |
+| Noise | number | 0 % | 0 – 100 %, step 1 | The white noise added to the oscillators. |
+| Unison | number | 1 | 1 – 7, step 1 | The number of detuned voices per note. |
+| Unison detune | number | 20  cents | 0 – 100  cents, step 1 | The gap between the lowest and the highest unison voice; no effect when « Unison » is 1. |
+| Width | number | 60 % | 0 – 100 %, step 1 | The spread of the unison voices from left to right; no effect when « Unison » is 1. |
+| Cutoff | number | 2000  Hz | 20 – 20000  Hz, step 1 | The natural frequency of each stage of the filter. |
+| Resonance | number | 20 % | 0 – 100 %, step 1 | The feedback of the filter's output to its input: at 100 %, it whistles by itself at the cutoff. |
+| Slope | choice | 24 dB per octave | 24 dB per octave / 12 dB per octave | The filter's output: after its four stages, or after the first two. |
+| Key tracking | number | 50 % | 0 – 100 %, step 1 | At 100 %, the cutoff rises one octave per octave above middle C. |
+| Filter envelope | number | 2  oct | -8 – 8  oct, step 0.1 | What the filter envelope adds to the cutoff at its peak. |
+| Filter attack | number | 0.01  s | 0 – 10  s, step 0.001 | The rise of the filter envelope. |
+| Filter decay | number | 0.6  s | 0 – 10  s, step 0.001 | The fall to the sustain, down to 60 dB from it. |
+| Filter sustain | number | 30 % | 0 – 100 %, step 1 | The level held while the note lasts. |
+| Filter release | number | 0.4  s | 0 – 10  s, step 0.001 | The fall after the end of the note, down to 60 dB. |
+| Attack | number | 0.005  s | 0 – 10  s, step 0.001 | The rise of the volume at the start of the note. |
+| Decay | number | 0.4  s | 0 – 10  s, step 0.001 | The fall to the sustain, down to 60 dB from it. |
+| Sustain | number | 70 % | 0 – 100 %, step 1 | The volume held while the note lasts. |
+| Release | number | 0.4  s | 0 – 10  s, step 0.001 | The fall after the end of the note, down to 60 dB. |
+| Velocity to volume | number | 60 % | 0 – 100 %, step 1 | The part of the volume the velocity drives. |
+| Velocity to filter | number | 40 % | 0 – 100 %, step 1 | The part of the filter envelope the velocity drives. |
+| LFO wave | choice | Sine | Sine / Square / Sawtooth / Triangle | The wave of the slow oscillator; no effect when « LFO to pitch » and « LFO to cutoff » are 0. |
+| LFO rate | number | 5  Hz | 0.05 – 20  Hz, step 0.01 | The frequency of the slow oscillator; no effect when « LFO to pitch » and « LFO to cutoff » are 0. |
+| LFO to pitch | number | 0  cents | 0 – 1200  cents, step 1 | The pitch deviation the LFO gives, on either side of the note. |
+| LFO to cutoff | number | 0  oct | 0 – 4  oct, step 0.01 | The cutoff deviation the LFO gives, on either side. |
+| Volume | number | 70 % | 0 – 100 %, step 1 | The output level. |
 
 ### Text
 
