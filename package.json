@@ -252,7 +252,7 @@
     "seedrandom": "^3.0.5",
     "sharp": "^0.35.5",
     "soundtouchjs": "^0.3.0",
-    "tar": "^7.5.22",
+    "tar": "^8.0.2",
     "tesseract.js": "^7.0.0",
     "time-stretch": "^1.2.1",
     "tonal": "^6.4.3",
