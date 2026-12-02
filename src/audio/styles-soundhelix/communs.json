@@ -51,6 +51,48 @@
     "melodie": { "A": ["regulier", "syncope"], "B": ["dense"], "C": ["syncope"] },
     "arpege": { "A": ["dense"], "B": ["regulier", "syncope"], "C": ["syncope"] }
   },
+  "synthes": {
+    "lead": {
+      "Onde 1": "sawtooth", "Onde 2": "square", "Largeur d'impulsion": 40, "Table": "sinus-scie", "Position dans la table": 50,
+      "Octave 2": 0, "Désaccord 2": 6, "Mélange": 35, "Bruit": 0, "Unisson": 1, "Désaccord de l'unisson": 20, "Largeur": 0,
+      "Coupure": 1500, "Résonance": 25, "Pente": "24", "Suivi du clavier": 60, "Enveloppe du filtre": 2.5,
+      "Attaque du filtre": 0.005, "Déclin du filtre": 0.4, "Maintien du filtre": 35, "Relâchement du filtre": 0.3,
+      "Attaque": 0.005, "Déclin": 0.3, "Maintien": 80, "Relâchement": 0.15, "Vélocité vers le volume": 50, "Vélocité vers le filtre": 50,
+      "Onde du LFO": "sine", "Vitesse du LFO": 5, "LFO vers la hauteur": 0, "LFO vers la coupure": 0, "Volume": 58
+    },
+    "basse": {
+      "Onde 1": "sawtooth", "Onde 2": "square", "Largeur d'impulsion": 50, "Table": "sinus-scie", "Position dans la table": 50,
+      "Octave 2": -1, "Désaccord 2": 0, "Mélange": 40, "Bruit": 0, "Unisson": 1, "Désaccord de l'unisson": 20, "Largeur": 0,
+      "Coupure": 300, "Résonance": 35, "Pente": "24", "Suivi du clavier": 30, "Enveloppe du filtre": 3,
+      "Attaque du filtre": 0.002, "Déclin du filtre": 0.2, "Maintien du filtre": 10, "Relâchement du filtre": 0.1,
+      "Attaque": 0.003, "Déclin": 0.3, "Maintien": 85, "Relâchement": 0.08, "Vélocité vers le volume": 40, "Vélocité vers le filtre": 60,
+      "Onde du LFO": "sine", "Vitesse du LFO": 5, "LFO vers la hauteur": 0, "LFO vers la coupure": 0, "Volume": 67
+    },
+    "nappe": {
+      "Onde 1": "sawtooth", "Onde 2": "sawtooth", "Largeur d'impulsion": 50, "Table": "sinus-scie", "Position dans la table": 50,
+      "Octave 2": 0, "Désaccord 2": -9, "Mélange": 50, "Bruit": 0, "Unisson": 4, "Désaccord de l'unisson": 24, "Largeur": 80,
+      "Coupure": 900, "Résonance": 15, "Pente": "12", "Suivi du clavier": 40, "Enveloppe du filtre": 1.5,
+      "Attaque du filtre": 1, "Déclin du filtre": 2, "Maintien du filtre": 40, "Relâchement du filtre": 1.5,
+      "Attaque": 0.6, "Déclin": 1.5, "Maintien": 85, "Relâchement": 1.2, "Vélocité vers le volume": 20, "Vélocité vers le filtre": 20,
+      "Onde du LFO": "triangle", "Vitesse du LFO": 0.25, "LFO vers la hauteur": 0, "LFO vers la coupure": 0.5, "Volume": 32
+    },
+    "arpege": {
+      "Onde 1": "square", "Onde 2": "sawtooth", "Largeur d'impulsion": 25, "Table": "sinus-scie", "Position dans la table": 50,
+      "Octave 2": 1, "Désaccord 2": 4, "Mélange": 25, "Bruit": 0, "Unisson": 1, "Désaccord de l'unisson": 20, "Largeur": 0,
+      "Coupure": 700, "Résonance": 40, "Pente": "24", "Suivi du clavier": 50, "Enveloppe du filtre": 3.5,
+      "Attaque du filtre": 0.001, "Déclin du filtre": 0.15, "Maintien du filtre": 0, "Relâchement du filtre": 0.1,
+      "Attaque": 0.002, "Déclin": 0.5, "Maintien": 15, "Relâchement": 0.2, "Vélocité vers le volume": 40, "Vélocité vers le filtre": 50,
+      "Onde du LFO": "sine", "Vitesse du LFO": 5, "LFO vers la hauteur": 0, "LFO vers la coupure": 0, "Volume": 92
+    },
+    "supersaw": {
+      "Onde 1": "sawtooth", "Onde 2": "sawtooth", "Largeur d'impulsion": 50, "Table": "sinus-scie", "Position dans la table": 50,
+      "Octave 2": -1, "Désaccord 2": 0, "Mélange": 20, "Bruit": 0, "Unisson": 7, "Désaccord de l'unisson": 40, "Largeur": 100,
+      "Coupure": 4000, "Résonance": 10, "Pente": "12", "Suivi du clavier": 50, "Enveloppe du filtre": 1,
+      "Attaque du filtre": 0.01, "Déclin du filtre": 0.8, "Maintien du filtre": 60, "Relâchement du filtre": 0.5,
+      "Attaque": 0.01, "Déclin": 0.6, "Maintien": 85, "Relâchement": 0.35, "Vélocité vers le volume": 30, "Vélocité vers le filtre": 30,
+      "Onde du LFO": "sine", "Vitesse du LFO": 5, "LFO vers la hauteur": 0, "LFO vers la coupure": 0, "Volume": 19
+    }
+  },
   "harmonies": {
     "majeur": {
       "simple": { "motifs": ["C/4,F/4,G/4,C/4", "C/8,G7/8", "C/4,G/4,F/4,C/4"], "tables": [] },
