@@ -968,8 +968,9 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
   - **Vérifié** :
     - une sonde qui rejoue `confronter` sur le relevé du 2026-12-02 retrouve 7 et 6 166 sur la version de master du fichier, et 0 et 0 sur la nouvelle ;
     - `npx tsc -b` est propre, et `npx oxlint` ne signale rien sur le fichier touché ;
-    - l'étage léger de `croisement-nomenclatures.test.ts` et `contrat-reglages.test.ts` passent : 39 cas.
-  - **Non vérifié au commit** : le croisement borné relancé sur le nouveau fichier, en cours, et la passe complète, laissée à la CI pour ne pas mener deux passes lourdes à la fois.
+    - l'étage léger de `croisement-nomenclatures.test.ts` et `contrat-reglages.test.ts` passent : 39 cas ;
+    - le croisement borné relancé sur master et le nouveau fichier est vert : 32 cas sur 32, 62 989 lancers en 64 min 24 s, `nonInscrites` et `perimees` vides. Il lance 1 790 fois de moins que le relevé du 2026-12-02, qui venait de la branche du lot 3 du synthé : ses six réglages « Instrument » y offrent cinq préréglages de plus. La sonde a confronté ce relevé-là au nouveau fichier, avec 0 et 0.
+  - **Non vérifié en local** : la passe complète, laissée à la CI pour ne pas mener deux passes lourdes à la fois.
 - **« COMPOSER À LA SOUNDHELIX » : SOUS « VARIATIONS : FORTE », LA BASSE DU TANGO NE TOMBE PLUS EN FAUTE.** Défaut relevé le 2026-12-01 en mesurant la mélodie de F4, corrigé sur l'ordre de Fabien.
   - **Le défaut.** Sous « Forte », le plan des motifs tirés est A1,B1,A2,C1. Les fragments de basse du tango n'écrivent que les groupes A et B : le motif par fragments ne trouvait rien pour C, tombait en faute, et la basse du tango se taisait. Le tango est le seul style qui écrit des fragments de basse. Aucun cas ne jouait les styles sous « Forte ».
   - **La correction.** Une lettre du plan que les fragments n'écrivent pas prend le dernier groupe écrit avant elle, avec une variante neuve. Chez le tango, C1 devient B2, et la basse joue ses quatre mesures écrites. Aucun fragment n'est inventé, et la correction vaut pour tout style qui écrirait des fragments plus tard. « Faible » et « Moyenne » ne changent pas, ni les exemples, qui restent à « Moyenne ».
