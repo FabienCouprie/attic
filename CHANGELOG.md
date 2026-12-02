@@ -6,6 +6,32 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **UN NŒUD NEUF, LE « SYNTHÉ SOUSTRACTIF », REND UN FICHIER MIDI EN STÉRÉO.** Décision E3 du 2026-12-02 (« Option 2 »), lot 1 du plan en huit points : le nœud seul, avec ses gardes. Les préréglages (lot 2), le branchement dans « Composer à la SoundHelix » (lot 3) et les rendus d'écoute (lot 4) viennent ensuite. Il est en JavaScript pur, rendu hors ligne note par note, dans la famille « Synthétiseurs ».
+  - **Ce qu'il porte, en 32 réglages** :
+    - deux oscillateurs (dent de scie, carré à largeur d'impulsion, triangle, sinus, table d'onde), le second à son octave et son désaccord, un mélange, du bruit ;
+    - un unisson de 1 à 7 voix, désaccordées et étalées de la gauche à la droite ;
+    - un filtre en échelle de transistors à quatre étages, 24 dB par octave ou 12 dB par sa prise du deuxième étage, avec résonance jusqu'au sifflement, suivi du clavier et enveloppe ;
+    - deux enveloppes ADSR en secondes, la vélocité vers le volume et vers le filtre, un LFO vers la hauteur et vers la coupure ;
+    - le volume, l'expression et le panoramique du canal (CC 7, 11 et 10), sous la loi du rendu du SoundFont.
+  - **Sans MIDI**, il joue un do 3 d'une seconde et demie. Un fichier qui n'a que le canal 10 est refusé, en le disant.
+  - **Mesuré** :
+    - le temps de rendu, sur 128 mesures de quatre voix à 130 BPM (un morceau de 236 s) : 31,1 s contre 34,0 s pour FluidR3, un rapport de 0,91 ;
+    - le repliement, pour les notes MIDI 81, 93 et 100, reste sous −60 dB ;
+    - sur le banc de `mesurer`, huit notes rendues en 81 ms, à 0,149 de crête.
+  - **Quatre écarts au plan, à trancher par Fabien** :
+    - les oscillateurs lisent des tables à bande limitée, la procédure de `table-onde.ts`, et non l'oscillateur PolyBLEP ;
+    - la saturation du filtre ne porte que sur le retour : posée sur l'entrée, elle repliait à −58,7 dB sous une dent de scie à 880 Hz ;
+    - la notice décrit le nœud et ne donne pas de recettes, que le contrat des notices refuse ;
+    - le seuil de corrélation des deux côtés sous l'unisson, 0,6, n'est pas dans le plan : il a été fixé en écrivant le garde, sur un relevé de 0,52.
+  - **Les gardes**, chacun vu rouge sous une faute plantée : le filtre (coupure à ±5 % à 200, 1 000 et 5 000 Hz, pentes, résonance, sifflement borné), le rendu (repliement, enveloppes, LFO, largeur, contrôleurs, vélocité), la fiche lancée comme le moteur la lance, et le temps de rendu, au plus le double du SoundFont (décision 8). Ce dernier ne tourne que là où FluidR3 est présent, et se déclare sauté sur l'intégration continue.
+  - **Le croisement** a relevé 114 lignes sous les défauts : neuf inerties sont déclarées sous leur vraie condition, dites dans la documentation de chaque réglage, et deux coïncidences.
+  - **Les ondes s'offrent sous la table commune**, `FORMES_ONDE_CHOIX` : le LFO la prend telle quelle, et les deux oscillateurs y ajoutent la table d'onde, déclarée en sentinelle du domaine « forme d'onde ». Le registre des nomenclatures compte une forme de plus, de 55 à 56. Le nœud se dit « synthétiseur à filtre » à la dictée, le moteur vocal ne connaissant pas « soustractif ».
+  - **Vérifié** :
+    - `npx tsc -b` est propre, et `npx oxlint` ne signale rien sur les fichiers touchés ;
+    - le croisement du nœud passe, 32 cas sur 32 ;
+    - dans l'application, `mesurer` rend le nœud sans faute, et `messages-anglais` ne trouve aucun message en français ;
+    - la passe complète : 957 fichiers et 14 308 tests passés, 23 sautés. Les deux passes d'avant avaient vu cinq gardes rouges, tous réparés : les clés de traduction, les identifiants d'onde, le nom parlé et les deux cas du registre des nomenclatures ;
+    - l'inspecteur qui grise les réglages n'a pas été regardé dans l'application.
 - **« COMPOSER À LA SOUNDHELIX » CONNAÎT QUATRE STYLES ÉLECTRONIQUES : ÉLECTRO-POP, HOUSE, TRANCE ET AMBIENT.** Décision E1 du 2026-12-01 (« Option 1 »), premier pas de l'axe 3 du chantier « se rapprocher des exemples officiels de SoundHelix », ouvert quand l'axe « la forme » s'est clos sur F5. Les exemples officiels sont surtout de la pop électronique vers 130 BPM, et la techno était seule de sa famille. Chacun est un fichier de `audio/styles-soundhelix/`, écrit pour Attic, rien n'y venant des XML (D8), et la liste « Style » en offre vingt.
   - **Les quatre styles** :
 

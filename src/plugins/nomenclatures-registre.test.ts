@@ -320,8 +320,11 @@ describe("un concept, des formes déclarées", () => {
     // de « Du style » et bornée par son algorithme, leurs libellés pris dans les tables centrales.
     // PUIS DE CINQUANTE-QUATRE À CINQUANTE-CINQ, le même jour, ET LA MONTÉE EST LÉGITIME : les trois pièces
     // de sa batterie offrent la table commune des percussions, précédée de « Du style ».
+    // PUIS DE CINQUANTE-CINQ À CINQUANTE-SIX, le 2026-12-02, ET LA MONTÉE EST LÉGITIME : les deux
+    // oscillateurs du synthé soustractif offrent la table commune des formes d'onde, suivie d'une
+    // table d'onde, que la forme d'onde déclare en sentinelle.
     const enTrop = DOMAINES.reduce((s, d) => s + d.formesAssumees - 1, 0);
     expect(enTrop, "unifier un domaine fait baisser ce nombre ; en laisser un nouveau le fait monter")
-      .toBe(55);
+      .toBe(56);
   });
 });

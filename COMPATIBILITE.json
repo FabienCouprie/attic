@@ -8571,6 +8571,49 @@
     {"nom":"Orientation","type":"choix","defaut":"portrait","choix":["portrait","paysage"]}
    ]
   },
+  "synthe-soustractif": {
+   "version": 1,
+   "entrees": [
+    {"nom":"MIDI","type":"midi","requis":false}
+   ],
+   "sorties": [
+    {"nom":"Audio","type":"audio","sousType":"stereo"}
+   ],
+   "reglages": [
+    {"nom":"Onde 1","type":"choix","defaut":"sawtooth","choix":["sine","square","sawtooth","triangle","table"],"optionsHeritees":{"Carré":"square","Dents de scie":"sawtooth","Saw":"sawtooth","Sawtooth":"sawtooth","Scie":"sawtooth","Sinus":"sine","Triangle":"triangle","carre":"square","dents-de-scie":"sawtooth","saw":"sawtooth","sinus":"sine"}},
+    {"nom":"Onde 2","type":"choix","defaut":"square","choix":["sine","square","sawtooth","triangle","table"],"optionsHeritees":{"Carré":"square","Dents de scie":"sawtooth","Saw":"sawtooth","Sawtooth":"sawtooth","Scie":"sawtooth","Sinus":"sine","Triangle":"triangle","carre":"square","dents-de-scie":"sawtooth","saw":"sawtooth","sinus":"sine"}},
+    {"nom":"Largeur d'impulsion","type":"curseur","defaut":30,"min":5,"max":95,"unite":"%"},
+    {"nom":"Table","type":"choix","defaut":"sinus-scie","choix":["sinus-scie","sinus-carre","harmonique-glissante","impair-vers-pair"]},
+    {"nom":"Position dans la table","type":"curseur","defaut":50,"min":0,"max":100,"unite":"%"},
+    {"nom":"Octave 2","type":"curseur","defaut":0,"min":-2,"max":2,"unite":" oct"},
+    {"nom":"Désaccord 2","type":"curseur","defaut":7,"min":-100,"max":100,"unite":" cents"},
+    {"nom":"Mélange","type":"curseur","defaut":30,"min":0,"max":100,"unite":"%"},
+    {"nom":"Bruit","type":"curseur","defaut":0,"min":0,"max":100,"unite":"%"},
+    {"nom":"Unisson","type":"curseur","defaut":1,"min":1,"max":7},
+    {"nom":"Désaccord de l'unisson","type":"curseur","defaut":20,"min":0,"max":100,"unite":" cents"},
+    {"nom":"Largeur","type":"curseur","defaut":60,"min":0,"max":100,"unite":"%"},
+    {"nom":"Coupure","type":"curseur","defaut":2000,"min":20,"max":20000,"unite":" Hz"},
+    {"nom":"Résonance","type":"curseur","defaut":20,"min":0,"max":100,"unite":"%"},
+    {"nom":"Pente","type":"choix","defaut":"24","choix":["24","12"]},
+    {"nom":"Suivi du clavier","type":"curseur","defaut":50,"min":0,"max":100,"unite":"%"},
+    {"nom":"Enveloppe du filtre","type":"curseur","defaut":2,"min":-8,"max":8,"unite":" oct"},
+    {"nom":"Attaque du filtre","type":"curseur","defaut":0.01,"min":0,"max":10,"unite":" s"},
+    {"nom":"Déclin du filtre","type":"curseur","defaut":0.6,"min":0,"max":10,"unite":" s"},
+    {"nom":"Maintien du filtre","type":"curseur","defaut":30,"min":0,"max":100,"unite":"%"},
+    {"nom":"Relâchement du filtre","type":"curseur","defaut":0.4,"min":0,"max":10,"unite":" s"},
+    {"nom":"Attaque","type":"curseur","defaut":0.005,"min":0,"max":10,"unite":" s"},
+    {"nom":"Déclin","type":"curseur","defaut":0.4,"min":0,"max":10,"unite":" s"},
+    {"nom":"Maintien","type":"curseur","defaut":70,"min":0,"max":100,"unite":"%"},
+    {"nom":"Relâchement","type":"curseur","defaut":0.4,"min":0,"max":10,"unite":" s"},
+    {"nom":"Vélocité vers le volume","type":"curseur","defaut":60,"min":0,"max":100,"unite":"%"},
+    {"nom":"Vélocité vers le filtre","type":"curseur","defaut":40,"min":0,"max":100,"unite":"%"},
+    {"nom":"Onde du LFO","type":"choix","defaut":"sine","choix":["sine","square","sawtooth","triangle"],"optionsHeritees":{"Carré":"square","Dents de scie":"sawtooth","Saw":"sawtooth","Sawtooth":"sawtooth","Scie":"sawtooth","Sinus":"sine","Triangle":"triangle","carre":"square","dents-de-scie":"sawtooth","saw":"sawtooth","sinus":"sine"}},
+    {"nom":"Vitesse du LFO","type":"curseur","defaut":5,"min":0.05,"max":20,"unite":" Hz"},
+    {"nom":"LFO vers la hauteur","type":"curseur","defaut":0,"min":0,"max":1200,"unite":" cents"},
+    {"nom":"LFO vers la coupure","type":"curseur","defaut":0,"min":0,"max":4,"unite":" oct"},
+    {"nom":"Volume","type":"curseur","defaut":70,"min":0,"max":100,"unite":"%"}
+   ]
+  },
   "synthese-features": {
    "version": 1,
    "entrees": [

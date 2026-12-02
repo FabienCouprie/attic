@@ -407,6 +407,7 @@ export const DOMAINES: Domaine[] = [
     sentinelles: [
       { valeur: "impulsion", raison: "une impulsion par période, de quoi exciter un résonateur" },
       { valeur: "bruit", raison: "du bruit, qui n'a pas de période" },
+      { valeur: "table", raison: "une table d'onde, dont le cycle se choisit dans une famille, par un autre réglage" },
     ],
     // CE NOMBRE EST PASSÉ DE CINQ À UNE : huit réglages prennent désormais `FORMES_ONDE_CHOIX`.
     // Les cinq formes étaient l'identifiant `saw` chez l'un et `sawtooth` chez les autres, le même
@@ -417,7 +418,9 @@ export const DOMAINES: Domaine[] = [
     // de « Frontière de note », qui offre les quatre ondes PLUS une impulsion et du bruit. Ses deux
     // sentinelles le faisaient disparaître du relevé ; un surensemble déclaré n'est pas une faute,
     // mais il est une forme, et il doit se voir.
-    formesAssumees: 2,
+    // PUIS DE DEUX À TROIS, le 2026-12-02 : les deux oscillateurs du « Synthé soustractif » offrent
+    // les quatre ondes PLUS une table d'onde, dont le cycle se règle à part.
+    formesAssumees: 3,
     // LE REMÈDE D'AVANT N'ÉTAIT PAS EXÉCUTABLE : `FORMES_ONDE` n'est pas exportée, et c'est une
     // table d'alias qui relit une valeur, non une liste ordonnée avec ses libellés.
     pourquoi: "la liste des quatre formes, et celle de l'excitateur d'un résonateur, qui ajoute l'impulsion et le bruit : une impulsion par période n'est pas une onde, et du bruit n'a pas de période",

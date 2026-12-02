@@ -42,6 +42,8 @@ const UNE_SUITE = "la suite trouvée à la graine d'essai évite les degrés où
 // fait naître ou grandir. Chacune remplace une ligne de la dette, devenue fausse quand la liste a
 // gagné des valeurs, et chaque raison d'entrée a été vue se défaire sous une entrée qui donne prise.
 const VUE_SEULE = "la taille ne règle que la vue, qui calcule son propre spectre : le nœud rend son entrée telle quelle";
+/** Le synthé soustractif dit chacune de ses inerties deux fois : dans la documentation, et dans l'inspecteur, qui grise le réglage. */
+const GRISE_PAR_L_INSPECTEUR = "dit dans sa documentation, et l'inspecteur grise le réglage";
 
 /** Les numéros des huit entrées du mélangeur MIDI, dont chacune porte les mêmes réglages. */
 const ENTREES_DU_MELANGEUR = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -186,6 +188,11 @@ export const INERTIES_CONDITIONNEES: InertieConditionnee[] = [
   { ou: "boucle-creneau-fin·Une voix par créneau", quand: { banc: true }, raison: HORS_BOUCLE },
   // LA MATRICE D'ACTIVITÉ (2026-11-28) : sous l'harmonie d'essai, chaque section trouve un choix sans écart.
   { ou: "matrice-activite·Essais", quand: { reglage: "Recherche", valeurs: ["gloutonne", "exacte-sinon-gloutonne"] }, raison: "la recherche gloutonne s'arrête, à chaque section, au premier choix sans écart, et sous l'harmonie d'essai chaque section en trouve un avant le centième ; sous la recherche mixte, une exacte coupée court est reprise par cette gloutonne, qui rend la même matrice ; dit dans sa documentation" },
+  // LE SYNTHÉ SOUSTRACTIF (2026-12-02) : ce que l'inspecteur grise, sous la même condition.
+  ...["Table", "Position dans la table"].map((nom) => ({ ou: `synthe-soustractif·${nom}`, quand: { tous: ["Onde 1", "Onde 2"].map((reglage) => ({ reglage, sauf: ["table"] })) }, raison: `aucune des deux ondes n'est une table d'onde, et rien ne lit la table ; ${GRISE_PAR_L_INSPECTEUR}` })),
+  { ou: "synthe-soustractif·Largeur d'impulsion", quand: { tous: ["Onde 1", "Onde 2"].map((reglage) => ({ reglage, sauf: ["square"] })) }, raison: `aucune des deux ondes n'est un carré, et seul le carré a une largeur d'impulsion ; ${GRISE_PAR_L_INSPECTEUR}` },
+  ...["Désaccord de l'unisson", "Largeur"].map((nom) => ({ ou: `synthe-soustractif·${nom}`, quand: { reglage: "Unisson", valeurs: ["1"] }, raison: `une seule voix par note n'a ni écart ni étalement ; ${GRISE_PAR_L_INSPECTEUR}` })),
+  ...["Onde du LFO", "Vitesse du LFO"].map((nom) => ({ ou: `synthe-soustractif·${nom}`, quand: { tous: ["LFO vers la hauteur", "LFO vers la coupure"].map((reglage) => ({ reglage, valeurs: ["0"] })) }, raison: `à profondeurs nulles, le LFO ne module rien ; ${GRISE_PAR_L_INSPECTEUR}` })),
   // LE LOT 3e (2026-11-15) : tout réglage à choix gouverne, et ce qu'il fait voir est dans son module.
   ...INERTIES_DES_CHOIX,
   // LE LOT L2 DES STYLES DU COMPOSITEUR (2026-11-29) : ce qu'une voix absente et « Du style » font voir.
@@ -247,6 +254,8 @@ export const COINCIDENCES_DECLAREES: CoincidenceInscrite[] = [
   { ou: "groove-midi·Tics par temps", valeurs: ["2", "4", "6", "8"], raison: "le MIDI d'essai ne pose ses notes que sur des temps ; sous une grille paire, chaque temps clôt un tour entier du groove de deux pas, et rien n'y bouge ; tenu par plugins/batterie-soundhelix.test.ts sur des doubles croches ; dit dans sa documentation" },
   { ou: "matrice-activite·Recherche", valeurs: ["exacte", "gloutonne", "exacte-sinon-gloutonne"], raison: "tant qu'aucune section n'est sans issue, les deux recherches gardent le même premier choix sans écart, et sous l'harmonie d'essai aucune ne l'est ; la troisième n'est l'une ou l'autre qu'à ce compte. Tenu par audio/soundhelix-arrangement.test.ts et plugins/matrice-activite.test.ts, où des contraintes impossibles les séparent ; dit dans sa documentation" },
   { ou: "accords-vers-notation·Gamme", valeurs: GAMMES_DES_ROMAINS.map((g) => g.id), raison: "sous la source par défaut, « Accords détectés », la gamme ne sert pas : elle ne lit que les chiffres romains d'une progression ; dit dans sa documentation" },
+  { ou: "synthe-soustractif·Table", valeurs: ["sinus-scie", "sinus-carre", "harmonique-glissante", "impair-vers-pair"], raison: `sous les ondes par défaut, la dent de scie et le carré, aucune table n'est lue ; ${GRISE_PAR_L_INSPECTEUR}` },
+  { ou: "synthe-soustractif·Onde du LFO", valeurs: ["sine", "triangle", "square", "sawtooth"], raison: `sous les profondeurs par défaut, nulles, le LFO ne module rien ; ${GRISE_PAR_L_INSPECTEUR}` },
   ...COINCIDENCES_DES_CHOIX,
   ...COINCIDENCES_DU_COMPOSITEUR,
 ];
