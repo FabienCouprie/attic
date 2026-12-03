@@ -6,6 +6,29 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **LES PRÉRÉGLAGES « 808 » ET « 909 » DE LA BATTERIE SYNTHÉTISÉE.** Lot 2 du plan de la batterie, sur la décision 6 du 2026-12-03 (« Option A »), enchaîné sur l'ordre de Fabien du même jour (« enchaîne directement avec le lot 2 selon les mêmes directives »).
+  - **Ils vivent dans la table `batteries` de `communs.json`**, déclarée dans `compositeur-styles.ts` (`PREREGLAGES_BATTERIE`). Chacun écrit les vingt-sept réglages du nœud, par leur nom dans l'inspecteur. Ils n'agissent pas encore : le lot 3 les posera sur la batterie et les percussions jouées au synthé.
+  - **Ce qui les distingue** :
+
+  | Préréglage | Grosse caisse | Caisse claire | Charleys | Volume |
+  |---|---|---|---|---|
+  | 808 | trois demi-tons plus bas, déclin de 0,9 s, glissement d'une octave, clic 20 % | timbre 40 %, déclin 0,2 s | accord 0, déclin 0,06 s | 96 % |
+  | 909 | déclin de 0,5 s, glissement de deux octaves, clic 70 % | deux demi-tons plus haut, timbre 70 % | trois demi-tons plus haut, déclin 0,07 s | 100 % |
+
+  - **Le dosage** : chaque préréglage sonne au niveau du kit du SoundFont qu'il remplacera, mesuré sur la moitié centrale de la batterie et des percussions que chaque style joue (graine 7, longueur courte), FluidR3 au volume 80 du point d'écoute.
+    - Le 909, à la place des kits TR-808 et Électronique de la techno, de la house et de la trance : −0,95, −0,22 et −0,06 dB du synthé au SoundFont, −0,41 dB en moyenne.
+    - Le 808, à la place du kit Électronique de l'électro-pop : 0,00 dB.
+    - Le 909 a demandé son Volume et ses niveaux presque au plus haut : à 80 partout, il sonnait 4,1 dB sous les kits.
+  - **Le garde** `src/audio/batterie-prereglages.test.ts` lance le nœud sur chaque préréglage. Il tient :
+    - les deux noms, dans l'ordre de la décision 6 ;
+    - les vingt-sept réglages de chacun, et aucun autre, chacun dans sa plage et sur son pas ;
+    - le 808 et le 909 distincts à la mesure : la grosse caisse du 808 plus grave et plus longue, celle du 909 plus frappée ; la caisse claire du 909 plus bruitée, ses charleys plus brillants ;
+    - la crête d'un kit entier frappé ensemble, ramenée à 0,99 au plus ;
+    - le niveau de chacun à 1 dB du kit qu'il remplace, en moyenne sur les styles qui le jouent, sur FluidR3 ; il se déclare sauté là où le SoundFont manque.
+  - **Vu rouge** sur douze fautes plantées dans `communs.json`, une à la fois : un réglage manquant, un nom inconnu, une valeur hors de sa plage, une hors de son pas, une écrite en texte, le 808 à l'accord du 909, sa grosse caisse au déclin du 909, le 909 au clic du 808, au timbre plus sourd, aux charleys plus sombres, et chaque Volume à 60. Le clic du 909 ramené à celui du 808 est d'abord resté vert : la part aiguë des premières millisecondes dépend aussi du sinus, et le 909 en gardait 2,25 fois plus que le 808 à clic égal. Le seuil est passé de 1,5 à 5 fois, sous les 26 fois mesurées.
+  - **Vérifié** : `npx tsc -b` est propre, `npx oxlint` ne signale rien sur les fichiers touchés, et la passe complète compte 966 fichiers et 14 360 tests passés, 23 sautés.
+  - **Non vérifié** : rien n'a été écouté ; le lot 4 rendra les styles avec leur batterie au synthé.
+
 - **UN NŒUD NEUF, « BATTERIE SYNTHÉTISÉE » : LE CANAL 10 D'UN FICHIER MIDI JOUÉ PAR DES FRAPPES CALCULÉES.** Lot 1 du plan de la batterie synthétisée, huit décisions de Fabien du 2026-12-03, toutes sur l'option recommandée (notes partagées, `batterie-synthetisee-2026-12-03.md`), lancé le même jour (« Oui, lance le lot 1 »).
   - **Le nœud** prend un MIDI et rend de l'audio stéréo, hors ligne, en JS pur, à la fréquence de travail (décision 1). Il joue les notes du canal 10, de 35 à 81 ; les autres canaux, et les notes du canal 10 hors de 35 à 81, ne sont pas jouées, et le message compte ces dernières. Sans MIDI, il joue deux mesures où chaque groupe frappe. Un fichier sans canal 10, ou dont aucune note n'est une frappe, est refusé en le disant.
   - **Les 47 frappes du General MIDI sonnent toutes** (décision 2), chacune par un modèle de sa famille, à la façon des boîtes à rythmes analogiques :
