@@ -6,6 +6,35 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **LA SALLE DU POINT D'ÉCOUTE MIDI : UNE RÉVERBE COMMUNE, NOURRIE PAR L'ENVOI DE CHAQUE CANAL (CC 91).** Lot 1 du plan du mélangeur MIDI, sur les décisions 1, 2 et 4 de Fabien du 2026-12-03 (« Option A », « Option B », « Option A ») : le fichier porte les envois, le nœud qui rend le son porte la salle.
+  - **Trois réglages neufs sur le point d'écoute MIDI** :
+    - « Réverbe » (en anglais « Reverb »), de 0 à 100 %, défaut 0 : l'envoi de chaque canal au début du fichier ;
+    - « Taille de la salle » (« Room size »), de 0 à 100 %, défaut 50 : les retards du réseau, de 23 à 79 ms à 50 %, doublés à 100 %, réduits de moitié à 0 % ;
+    - « Durée de la réverbe » (« Reverb time »), de 0,1 à 10 s, défaut 2 : le temps que met la réverbe à perdre 60 dB dans le grave, l'aigu s'éteignant en 0,35 fois ce temps.
+  - **Un contrôleur 91 du fichier remplace la « Réverbe » sur son canal**, à partir de son instant, une valeur v envoyant v / 127 du son. Un changement glisse sur un bloc de 64 échantillons. La remise à zéro des contrôleurs (CC 121) garde l'envoi.
+  - **La salle** est la réverbération à réseau de retards du catalogue (`traiterFdn`), à huit lignes, dans un module neuf, `src/audio/reverbe-de-bus.ts`. Chaque canal y entre par la moyenne de ses deux voies, et le retour est étalonné sur l'énergie de la réponse de la salle : un son tenu, envoyé à 100 %, en ressort avec son énergie, quelles que soient la taille et la durée. Le rendu s'allonge de la queue.
+  - **Rien ne change tant que rien n'est envoyé.** Sans envoi, le rendu est celui d'avant au bit près, au SoundFont comme en FM. Seul le CC 91 ouvre la salle, et non le générateur `reverbEffectsSend` des zones d'un SoundFont. Aucun des huit MIDI du dépôt n'écrit de CC 91. Les onze autres fiches qui rendent un MIDI par `rendreMidiDepuisBytes` ne reçoivent pas de salle, et rendent comme avant.
+  - **Mesuré** :
+    - un bruit stationnaire envoyé à 100 % ressort à −0,19 / +0,07 dB (taille 0 %, 0,5 s), +0,29 / −0,04 dB (50 %, 2 s), +0,02 / −0,22 dB (100 %, 4 s) et +0,06 / −0,46 dB (100 %, 10 s), voie gauche / voie droite ;
+    - le temps de la queue rendue au SoundFont, mesuré à 441 Hz par l'intégrale de Schroeder, vaut 0,43, 0,82, 2,14, 2,89 et 6,52 s pour 0,5, 1, 2, 3 et 6 s demandées ;
+    - 41 s de bruit à 22 050 Hz traversent la salle la plus longue en 240 ms.
+  - **Le garde** `src/audio/reverbe-de-bus.test.ts` tient, en seize cas :
+    - l'envoi d'un canal : la « Réverbe » au départ, les CC 91 à leur instant, les autres contrôleurs ignorés, le CC 121 qui garde l'envoi, un CC 91 nul à l'instant zéro qui remplace le départ ;
+    - la salle : la taille et la durée lues, l'énergie rendue à 0,75 dB près dans trois salles, le mélange rendu tel quel sans envoi ;
+    - au SoundFont et en FM : le rendu d'avant au bit près sans salle ou sans envoi, le retour de deux canaux égal à celui du seul canal qui envoie, rien avant l'instant d'un CC 91, la « Réverbe » du nœud qui envoie seule, la queue ajoutée ;
+    - le temps de la queue qui suit la durée demandée ;
+    - le point d'écoute : ses trois réglages lus, et le son d'avant à leurs défauts.
+  - **Vu rouge** sur treize fautes plantées, une à la fois : un autre contrôleur lu comme l'envoi, un envoi sans CC 91, le CC 91 lu sur le canal 0, la queue coupée, l'étalonnage retiré, la durée ou la taille ignorée, l'envoi anticipé de 40 blocs, le départ servi malgré un CC 91 à l'instant zéro, le mauvais canal rejoué en FM ou ajouté au SoundFont, la « Réverbe » ou la taille non lue par le point d'écoute.
+  - **Repris** : `CONTROLEURS_DU_RENDU` (`midi.ts`) lit aussi le CC 91 ; les rendus qui lisent le volume et le panoramique l'ignorent. `Paliers` (`sf2-controleurs.ts`) est exporté. La note en FM de `rendreMidiDepuisBytes` est sortie dans `ecrireNoteFm`, sans un calcul changé.
+  - **Le croisement** ne porte pas sur le point d'écoute MIDI, hors de son périmètre : ses trois réglages sont tenus par le garde ci-dessus.
+  - **Vérifié dans l'application**, au SoundFont FluidR3, sur l'exemple `une-valse-lente-en-sol-mineur` rendu jusqu'à son point d'écoute :
+    - aux défauts, 160,39 s, et l'empreinte du son de l'exemple est identique ;
+    - « Réverbe » à 60 %, 162,39 s, la queue de 2,00 s de la durée par défaut, le niveau efficace de −35,8 à −33,4 dB ;
+    - « Réverbe » à 60 %, taille 90 %, durée 4 s, 164,39 s ;
+    - aucun nœud en erreur. L'affichage des trois réglages dans l'inspecteur n'a pas été regardé.
+  - **Vérifié** : `npx tsc -b` est propre, et `npx oxlint` ne signale rien sur les fichiers touchés. La passe complète compte 14 408 tests passés, 23 sautés, et un échec : le titre « LA SALLE » de la notice, en capitales, que `style-documentation.test.ts` refuse. Il est récrit, et ce garde repasse seul.
+  - **Non vérifié** : rien n'a été écouté.
+
 - **LA BATTERIE ET LES PERCUSSIONS SUR LA « BATTERIE SYNTHÉTISÉE » DANS LE COMPOSITEUR.** Lot 3 du plan de la batterie, sur la décision 7 du 2026-12-03 (« Option A »), enchaîné sur l'ordre de Fabien du même jour.
   - **« Instrument de la batterie » gagne deux valeurs**, « Synthétisée : 808 » et « Synthétisée : 909 » (en anglais, « Synthesized: 808 » et « Synthesized: 909 »). Chacune pose une « Batterie synthétisée » réglée par les vingt-sept réglages de son préréglage, puis les corrections que le style écrit quand il joue le sien. Le fichier MIDI de la batterie garde le kit du SoundFont de son style.
   - **Les percussions suivent la batterie** : elles jouent sur une seconde batterie synthétisée au même préréglage, que la batterie soit posée ou non, et gardent leur frappe.

@@ -10752,7 +10752,7 @@ Intermediate listening point: lets you audition the signal at a spot in the chai
 
 *Auditions the MIDI without interrupting the chain.*
 
-Intermediate listening point for MIDI: lets you audition the MIDI signal at a spot in the chain without interrupting it. The received MIDI is passed through unchanged to the output.
+Intermediate listening point for MIDI: lets you audition the MIDI signal at a spot in the chain without interrupting it. The received MIDI is passed through unchanged to the output. The rendering can go through a shared reverberation, a room that each channel feeds at its own level. A channel's level, its send, comes from two sources: • « Reverb » sets each channel's send at the start of the file, from 0 to 100 %; • a controller 91 in the file, the General MIDI reverb send, replaces it on its channel from its instant on: a value v sends v / 127 of the sound. A change of send glides over 64 samples. Reset All Controllers (controller 121) keeps the send. The room is a network of eight delay lines whose reverberation decays faster in the high range than in the low range. « Room size » sets its delays: 23 to 79 ms at 50 %, doubled at 100 %, halved at 0 %. « Reverb time » is the time the reverberation takes to lose 60 dB in the low range; the high range dies away in 0.35 times this time. Each channel enters the room as the average of its two sides, placed by its pan. The return is calibrated on the room's energy: a sustained sound sent at 100 % comes out with as much energy as went in, whatever the size and the time. The rendered sound grows longer by the reverberation's tail. When no channel sends anything, the room does not run and the rendering is the dry sound alone. The room applies to the SoundFont rendering as to the FM rendering.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -10765,6 +10765,9 @@ Intermediate listening point for MIDI: lets you audition the MIDI signal at a sp
 | Synthesis | choice | Auto | Auto / FM/Oscillators / SoundFont | Auto = SoundFont if an SF2 file is loaded, else FM. FM = local synthesis. SoundFont = samples. |
 | Instrument | SoundFont preset | follow MIDI |  | SoundFont preset to use, or Follow MIDI to use the program/bank changes already in the MIDI file. Channel 10, the percussion channel, plays a bank 128 kit: the one the file names, kit 0 otherwise. A kit picked here replaces it; a preset from another bank leaves it alone. With no kit in the SoundFont, and in FM, its hits go through the drum synthesizer. |
 | Volume | number | 80 % | 0 – 100 % | Output level, from 0 (silence) to 100%. |
+| Reverb | slider | 0 % | 0 – 100 %, step 1 | Send of each channel to the room, from the start of the file. A controller 91 in the file replaces it on its channel, from its instant. At 0 %, only channels that receive a controller 91 sound in the room. |
+| Room size | slider | 50 % | 0 – 100 %, step 1 | Size of the room: the delays of its network, 23 to 79 ms at 50 %, doubled at 100 %, halved at 0 %. No effect when no channel sends anything. |
+| Reverb time | slider | 2 s | 0.1 – 10 s, step 0.1 | Time the reverb takes to lose 60 dB in the low range; the high range dies away in 0.35 times this time. No effect when no channel sends anything. |
 
 #### MIDI output
 
