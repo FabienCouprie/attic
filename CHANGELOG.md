@@ -6,6 +6,41 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **UN NŒUD NEUF, « SÉPARATEUR MIDI PAR CANAL » : UN FICHIER MIDI, UN CANAL PAR SORTIE.** Lot 4 du plan du mélangeur MIDI, sur la décision 3 de Fabien du 2026-12-03 (« Option B ») : seize sorties, « Canal 1 » à « Canal 16 », sans réglage, montrées à la demande ; le répartiteur MIDI reste tel quel.
+  - **La fiche** `separateur-midi-canaux`, « Séparateur MIDI par canal » (« MIDI Channel Splitter »), sous Traitement, famille Montage.
+    - Une entrée « MIDI » et seize sorties « Canal 1 » à « Canal 16 » (« Channel 1 » à « Channel 16 »).
+    - Deux sorties sont dessinées à la naissance, et les boutons « + » et « − » en montrent jusqu'à seize (`sortiesExtensibles`).
+  - **La sortie k porte le canal k** :
+    - ses notes, et ses autres événements : changements de programme, contrôleurs, variations de hauteur, pressions ;
+    - les événements qui ne sont d'aucun canal : le tempo, la mesure, la tonalité, les textes, les messages système exclusifs.
+  - **Un canal sans note sort vide**, même s'il porte des contrôleurs. Le canal 10 sort par « Canal 10 ». Le message donne les notes de chaque canal : « 6 notes · 3 canaux · c1·2 c2·2 c10·2 ».
+  - **Les instants sont gardés**, par un découpage neuf, `src/audio/midi-par-canal.ts` (`garderUnCanal`), et non par `filtrerCanauxMidi`, que le plan désignait.
+    - `filtrerCanauxMidi` retire les événements des autres canaux sans reporter leur délai, et avance ainsi tout ce qui les suit dans la piste. Cela reste sans effet tant que chaque canal a sa piste, comme dans le fichier du mélangeur MIDI.
+    - Sur un fichier de format 0, deux canaux entrelacés dans une seule piste, il rejouait la seconde note du canal 1 à 0,50 s au lieu de 1,00 s, et la première du canal 2 à 0,00 s au lieu de 0,50 s.
+    - `filtrerCanauxMidi` n'est pas touché par ce lot : le répartiteur MIDI et les autres nœuds qui l'emploient découpent comme avant.
+  - **Les comptes** passent à 543 composants dans le README, `package.json`, `AGENTS.md` et `INTERFACE.md`.
+  - **Le garde** `src/plugins/separateur-midi-canaux.test.ts` tient sept cas :
+    - la fiche, ses seize sorties et ses deux sorties dessinées ;
+    - chaque note sortie par son canal, la batterie par « Canal 10 », et la somme des notes égale à celle du fichier ;
+    - chaque note à son début et à sa fin, dans un fichier de format 0 à canaux entrelacés comme dans un fichier à une piste par canal ;
+    - ce qui n'est d'aucun canal dans chaque sortie, ce qui est d'un autre canal dans aucune, le format et la résolution gardés ;
+    - un canal sans note sorti vide ;
+    - un mélange de trois entrées en « Automatique », dont la batterie et une entrée à un autre tempo, rendu entrée par entrée, à 2 ms près ;
+    - le message dans les deux langues, et les refus sans entrée, sans note et devant un fichier illisible.
+  - **Vu rouge** sur neuf fautes plantées, une à la fois :
+    - dans le découpage : le délai des événements écartés perdu, les événements sans canal retirés, les seules notes filtrées par canal, le format changé ;
+    - dans le nœud : la batterie sortie par « Canal 16 », un fichier pour chaque canal même sans note, un fichier sans note accepté, le message décalé d'un canal, le fichier illisible annoncé sans note.
+  - **Le croisement** ne porte que sur les nœuds à choix : un nœud sans réglage n'y entre pas.
+  - **Vérifié** :
+    - `npx tsc -b` est propre, et `npx oxlint` ne signale rien sur les fichiers touchés ;
+    - la passe complète compte 14 442 tests passés, 23 sautés, aucun échec.
+  - **Vérifié dans l'application**, sur l'exemple « deux parties dans un seul MIDI », dont le mélange passe aussi par le séparateur, avec un point d'écoute sur chacune de ses deux sorties :
+    - le séparateur dit « 22 notes · 2 canaux · c1·19 c2·3 », et « 2 channels » en anglais ;
+    - il naît avec deux sorties dessinées, « Canal 1 » et « Canal 2 » (« Channel 1 », « Channel 2 »), et ses boutons « − » et « + » ;
+    - la sortie « Canal 1 » rend la mélodie en 10,20 s, comme le mélange entier ; la sortie « Canal 2 » rend les accords en 6,33 s, comme les accords seuls du mélangeur ;
+    - aucun nœud en erreur ;
+    - rien n'a été écouté.
+
 - **LE MÉLANGEUR MIDI RÈGLE LE VOLUME ET LA RÉVERBE DE CHAQUE ENTRÉE : « VOLUME K » EN CC 7, « RÉVERBE K » EN CC 91.** Lot 3 du plan du mélangeur MIDI, sur la décision 1 de Fabien du 2026-12-03 (« Option A ») : le fichier porte les envois et les volumes, le nœud qui rend le son porte la salle (lots 1 et 2).
   - **Deux réglages neufs par entrée**, entre « Transposition k » et « Muet k », tenus par leur entrée comme les quatre autres : six par entrée, quarante-huit en tout.
     - « Volume k », du même nom en anglais, de −40 à +4 dB, au pas de 0,5, défaut 0.

@@ -7861,6 +7861,31 @@
     {"nom":"URL du modèle","type":"texte","defaut":""}
    ]
   },
+  "separateur-midi-canaux": {
+   "version": 1,
+   "entrees": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "sorties": [
+    {"nom":"Canal 1","type":"midi"},
+    {"nom":"Canal 2","type":"midi"},
+    {"nom":"Canal 3","type":"midi"},
+    {"nom":"Canal 4","type":"midi"},
+    {"nom":"Canal 5","type":"midi"},
+    {"nom":"Canal 6","type":"midi"},
+    {"nom":"Canal 7","type":"midi"},
+    {"nom":"Canal 8","type":"midi"},
+    {"nom":"Canal 9","type":"midi"},
+    {"nom":"Canal 10","type":"midi"},
+    {"nom":"Canal 11","type":"midi"},
+    {"nom":"Canal 12","type":"midi"},
+    {"nom":"Canal 13","type":"midi"},
+    {"nom":"Canal 14","type":"midi"},
+    {"nom":"Canal 15","type":"midi"},
+    {"nom":"Canal 16","type":"midi"}
+   ],
+   "reglages": []
+  },
   "separation-harmonique-percussive": {
    "version": 1,
    "entrees": [

@@ -42,6 +42,7 @@ import { fiches as f_instrument } from "../instrument-graphe";
 import { fiches as f_clavier_sfz } from "../clavier-sfz";
 import { fiches as f_repartiteur_midi } from "../repartiteur-midi";
 import { fiches as f_melangeur_midi } from "../melangeur-midi";
+import { fiches as f_separateur_midi_canaux } from "../separateur-midi-canaux";
 import { fiches as f_panoramique_midi } from "../panoramique-midi";
 import { fiches as f_banque_sfz } from "../banque-sfz";
 import { fiches as f_csound_partition } from "../csound-partition";
@@ -86,6 +87,7 @@ export const fiches = [
   ...f_clavier_sfz,
   ...f_repartiteur_midi,
   ...f_melangeur_midi,
+  ...f_separateur_midi_canaux,
   ...f_panoramique_midi,
   ...f_banque_sfz,
   ...f_csound_partition,

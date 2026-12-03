@@ -3,14 +3,14 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **542 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **543 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
 | Category | Components | Families |
 |---|---:|---|
 | [Inputs](#inputs) | 119 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (1) · [Fractals](#fractals) (7) · [Generation](#generation) (32) · [Image](#image) (4) · [Keyboards](#keyboards) (5) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix](#soundhelix) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
-| [Processing](#processing) | 251 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (41) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (11) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (11) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
+| [Processing](#processing) | 252 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (42) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (11) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (11) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
 | [Visualization](#visualization) | 46 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (8) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
 | [Outputs](#outputs) | 14 | [Export](#export) (6) · [Monitoring](#monitoring) (8) |
 | [Collections](#collections) | 13 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (5) · [Export](#export-1) (5) · [Playback](#playback) (1) |
@@ -4695,6 +4695,7 @@ Repeats the signal with an independently adjustable left/right delay, creating a
 | [Loop Start](#loop-start) | Marks the start of a graph loop: what follows is replayed N times, each pass starting from the previous result. |
 | [Maquette](#maquette) | Lays sequences on a timeline, each at its own instant, length and pitch. |
 | [Micromontage](#micromontage) | Assembles a sound from thousands of fragments, each cut and laid at its own place. |
+| [MIDI Channel Splitter](#midi-channel-splitter) | Cuts a MIDI file into one file per channel: the « Channel k » output carries the notes of channel k. |
 | [MIDI Join](#midi-join) | Places two MIDI files one after another with an overlap. |
 | [MIDI Loop](#midi-loop) | Repeats a MIDI file a given number of times. |
 | [MIDI Mixer](#midi-mixer) | Joins several MIDI files into one, one track per input, each with its own velocity, channel, transposition, volume and reverb send. |
@@ -5179,6 +5180,36 @@ Assembles a sound from short fragments cut out of the received sources, each wit
 | Level out | slider | 80 % | 0 – 100 %, step 1 | The level of the montage. Density does not affect it: the sum is already brought back to the square root of the mean overlap. |
 | Level out min | slider | 0 % | 0 – 100 %, step 1 | Value of « Level out » that a connected curve's zero means. With no curve, this setting does nothing. |
 | Level out max | slider | 100 % | 0 – 100 %, step 1 | Value of « Level out » that the curve's one means. With no curve, this setting does nothing. |
+
+#### MIDI Channel Splitter
+
+`separateur-midi-canaux` · Processing → Editing
+
+*Cuts a MIDI file into one file per channel: the « Channel k » output carries the notes of channel k.*
+
+Cuts a MIDI file into one file per channel: the « Channel k » output carries the notes of channel k, from 1 to 16. Each output carries: • the channel's notes and its other events: program changes, controllers, pitch bends and pressures; • the file's events that belong to no channel: tempo, time signature, key, texts and system exclusive messages. Every event keeps its instant, whether the file keeps its channels on separate tracks or all on one track, as format 0 does. The file's tracks, resolution and format are kept. A channel without notes comes out empty, even if it carries controllers or a program change. Channel 10, which General MIDI reserves for percussion, comes out through « Channel 10 » like the others. The node shows two outputs to begin with; the « + » and « − » buttons make it longer or shorter, up to sixteen. The « − » is refused while a connected output lies beyond. A hidden output still exists and carries the notes of its channel. The message gives the number of notes and channels in the file, then, for each channel that plays, its number and its number of notes: « c1·19 c10·12 ».
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | MIDI | MIDI |  |
+| output | Channel 1 | MIDI |  |
+| output | Channel 2 | MIDI |  |
+| output | Channel 3 | MIDI |  |
+| output | Channel 4 | MIDI |  |
+| output | Channel 5 | MIDI |  |
+| output | Channel 6 | MIDI |  |
+| output | Channel 7 | MIDI |  |
+| output | Channel 8 | MIDI |  |
+| output | Channel 9 | MIDI |  |
+| output | Channel 10 | MIDI |  |
+| output | Channel 11 | MIDI |  |
+| output | Channel 12 | MIDI |  |
+| output | Channel 13 | MIDI |  |
+| output | Channel 14 | MIDI |  |
+| output | Channel 15 | MIDI |  |
+| output | Channel 16 | MIDI |  |
+
+*No parameters.*
 
 #### MIDI Join
 
