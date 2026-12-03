@@ -6,6 +6,39 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **LE COMPOSITEUR DONNE UNE SEULE SALLE À TOUS SES RENDUS.** Lot 5 du plan du mélangeur MIDI, sur la décision 2 de Fabien du 2026-12-03 (« Option B ») : la salle se règle sur chaque nœud qui rend le son, et chaque style donne la même à tous ses rendus.
+  - **`communs.json` porte la salle** : « Taille de la salle » à 50 % et « Durée de la réverbe » à 2 s, les défauts des nœuds. Un style la corrige par son propre champ `salle`, et aucun ne le fait encore.
+  - **« Composer à la SoundHelix » la pose** sur le point d'écoute MIDI et sur le synthé de chaque voix qui en joue un, synthé soustractif ou batterie synthétisée. Une voix jouée par un son n'en reçoit pas : son sampler n'a pas de salle.
+  - **Aucun envoi n'est posé**, ni la « Réverbe » de ces nœuds, ni les « Réverbe k » du mélangeur MIDI. Sans envoi, la salle ne tourne pas, et les morceaux officiels ne changent pas d'un bit.
+  - **La notice** du compositeur le dit, en français et en anglais.
+  - **Le garde** `src/audio/compositeur-salle.test.ts` tient vingt-six cas :
+    - dans les vingt styles, avec leurs voix puis avec toutes les voix, chaque nœud de rendu porte la salle commune, sans envoi, ni dans le mélangeur MIDI, et sans écart ;
+    - un nœud de rendu s'y reconnaît à sa forme, un réglage « Taille de la salle », et non à son nom ;
+    - la techno pose sa salle sur trois fiches : le point d'écoute, le synthé soustractif et la batterie synthétisée ;
+    - toutes les voix au synthé, sans point d'écoute, chaque synthé porte la salle, sans écart ;
+    - une voix sur un son n'a pas de salle ;
+    - la salle d'un style corrige la commune sur tous ses rendus, et un autre style garde la commune ;
+    - le synthé et la batterie d'une techno composée rendent, salle posée, le son d'avant au bit près.
+  - **Deux gardes suivent** : `compositeur-synthes.test.ts` et `compositeur-batterie-synthe.test.ts` disaient que le synthé ne prend que son préréglage. Ils disent maintenant son préréglage et la salle.
+  - **Vu rouge** sur dix fautes plantées, une à la fois :
+    - la salle oubliée sur les synthés, sur le point d'écoute, sur la batterie synthétisée seule, sur le synthé soustractif seul ;
+    - la salle du style ignorée, puis écrasée par la commune ;
+    - un envoi posé sur les nœuds de rendu, puis dans le mélangeur MIDI ;
+    - la durée retirée de la salle commune, puis mal nommée.
+  - **Vérifié** :
+    - par une sonde jetable, hors du dépôt, sur 300 cas : vingt styles, trois graines, cinq jeux de voix. Le compositeur d'avant ce lot et celui-ci posent le même graphe, aux 1 590 réglages de salle près, tous égaux aux défauts de leur fiche. La sonde, sur une durée plantée à 2,5 s, voit les 300 cas différer ;
+    - `npx tsc -b` est propre, et `npx oxlint` ne signale rien sur les fichiers touchés ;
+    - la passe complète compte 14 468 tests passés, 23 sautés, aucun échec ;
+    - le croisement de « Composer à la SoundHelix » passe ses 32 cas.
+  - **Vérifié dans l'application**, sur l'électro-pop à la graine 7, longueur courte, posée par le compositeur :
+    - les six synthés et le point d'écoute portent la salle commune, sans envoi, dans le graphe que l'application enregistre ;
+    - rendu tel quel, le morceau sonne à −29,8 LUFS avant le normaliseur, et le limiteur réduit de 0,9 dB, comme le rendu de la batterie synthétisée d'avant les lots de la salle.
+  - **Rendus d'écoute**, hors du dépôt, dans `E:\sdcpp\ecoute\salle-electropop\` : le même morceau sans envoi, puis avec des envois réglés à la main, de 0 à 40 % selon la voix, dans le mélangeur MIDI et sur les synthés.
+    - Chaque synthé qui envoie s'allonge de 2,0 s, la durée de la salle ; la basse, à 0 %, ne bouge pas.
+    - Le morceau gagne 0,3 dB avant le normaliseur et s'élargit de 2,2 dB ; l'écart entre les deux rendus est à −12,0 dB sous le niveau du premier.
+    - `releve.md` donne les envois, les mesures et la façon de les refaire.
+  - **Non vérifié** : rien n'a été écouté.
+
 - **UN NŒUD NEUF, « SÉPARATEUR MIDI PAR CANAL » : UN FICHIER MIDI, UN CANAL PAR SORTIE.** Lot 4 du plan du mélangeur MIDI, sur la décision 3 de Fabien du 2026-12-03 (« Option B ») : seize sorties, « Canal 1 » à « Canal 16 », sans réglage, montrées à la demande ; le répartiteur MIDI reste tel quel.
   - **La fiche** `separateur-midi-canaux`, « Séparateur MIDI par canal » (« MIDI Channel Splitter »), sous Traitement, famille Montage.
     - Une entrée « MIDI » et seize sorties « Canal 1 » à « Canal 16 » (« Channel 1 » à « Channel 16 »).

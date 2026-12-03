@@ -256,6 +256,7 @@ export function composer(r: ReglagesComposition): Composition {
   const kitSynthe = typeof choixBatterie === "string" && choixBatterie.startsWith("synthetisee-")
     ? (choixBatterie.slice("synthetisee-".length) as PrereglageBatterie) : undefined;
   const presentes: Role[] = [];
+  const auSynthe: Role[] = [];
   for (const role of ROLES) {
     const rv = r.voix[role];
     // LA VARIANTE D'UNE MESURE ne réécrit que les rythmes et les fragments ; le reste est celui du style.
@@ -319,6 +320,7 @@ export function composer(r: ReglagesComposition): Composition {
       // LA BATTERIE ET LES PERCUSSIONS À LA BATTERIE SYNTHÉTISÉE : les vingt-sept réglages du préréglage, dosés
       // au lot 2 face aux kits du SoundFont, puis les corrections du style quand il joue le sien.
       poser(role, "synthe", kitSynthe);
+      auSynthe.push(role);
       for (const [nom, valeur] of Object.entries(COMMUNS.batteries[kitSynthe] ?? {})) reglages[`synthe.${nom}`] = valeur;
       if (kitSynthe === s.voix.batterie?.kitSynthe) Object.assign(reglages, corrections);
     }
@@ -327,6 +329,7 @@ export function composer(r: ReglagesComposition): Composition {
       // pour le rôle (`dosageSynthe` de `communs.json`), puis les corrections du style.
       const prereglage = instrument.slice("synthe-".length) as PrereglageSynthe;
       poser(role, "synthe", prereglage);
+      auSynthe.push(role);
       for (const [nom, valeur] of Object.entries(COMMUNS.synthes[prereglage] ?? {})) reglages[`synthe.${nom}`] = valeur;
       const volume = Number(reglages["synthe.Volume"]);
       if (Number.isFinite(volume)) reglages["synthe.Volume"] = Math.min(100, Math.max(0, Math.round(volume * 10 ** ((COMMUNS.dosageSynthe[role] ?? 0) / 20))));
@@ -356,6 +359,13 @@ export function composer(r: ReglagesComposition): Composition {
   for (const [nom, valeur] of Object.entries({ ...COMMUNS.fin, ...s.fin })) {
     const k = nom.indexOf(".");
     poser(nom.slice(0, k), nom.slice(k + 1), valeur);
+  }
+  // ─── LA SALLE ─── (lot 5 du plan du mélangeur MIDI, décision 2 de Fabien du 2026-12-03) : la même sur
+  // tous les nœuds de rendu, le point d'écoute et le synthé de chaque voix qui en joue un. Aucun envoi
+  // n'est posé : sans envoi la salle ne tourne pas. Le point d'écoute absent, ses réglages ne vont nulle part.
+  const salle = { ...COMMUNS.salle, ...s.salle };
+  for (const cible of ["ecoute", ...auSynthe.map((role) => `${role}.synthe`)]) {
+    for (const [nom, valeur] of Object.entries(salle)) poser(cible, nom, valeur);
   }
 
   const lecture: Lecture = { affectations, rolesNommes: [] };

@@ -52,11 +52,12 @@ describe("la batterie et les percussions sur la batterie synthétisée", () => {
     for (const r of ["batterie", "percussions"]) expect(g.noeuds.find((n) => n.cle === `${r}.synthe`)?.ficheId, r).toBe("batterie-synthetisee");
   });
 
-  it("CHACUNE PREND LES VINGT-SEPT RÉGLAGES DE SON PRÉRÉGLAGE, et rien d'autre ; aucune tonalité ne s'y ajoute", () => {
+  it("CHACUNE PREND LES VINGT-SEPT RÉGLAGES DE SON PRÉRÉGLAGE et la salle, rien d'autre ; aucune tonalité ne s'y ajoute", () => {
     for (const [style, kit] of [["house", "909"], ["electropop", "808"]] as const) {
       const g = batir(style, { tonalite: 2 }, TOUTES);
       for (const r of ["batterie", "percussions"]) {
-        expect(g.noeuds.find((n) => n.cle === `${r}.synthe`)?.parametres, `${style} ${r}`).toEqual(COMMUNS.batteries[kit]);
+        // LA SALLE du morceau, que le lot 5 du plan du mélangeur MIDI pose sur chaque nœud de rendu.
+        expect(g.noeuds.find((n) => n.cle === `${r}.synthe`)?.parametres, `${style} ${r}`).toEqual({ ...COMMUNS.batteries[kit], ...COMMUNS.salle });
         expect(g.noeuds.find((n) => n.cle === r)?.parametres["Transposition"], `${style} ${r}`).toBeUndefined();
       }
     }
