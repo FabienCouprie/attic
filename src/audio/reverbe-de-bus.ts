@@ -40,6 +40,10 @@
 // par voie qu'à l'entrée, quelles que soient la taille et la durée. Une voix au centre, envoyée à
 // 100 %, a donc une réverbe aussi forte que son son sec ; changer de salle ne change pas son niveau.
 // `reverbe-de-bus.test.ts` le mesure.
+//
+// QUI LA REND. Le point d'écoute MIDI, par `rendreMidiDepuisBytes` (lot 1) ; le synthé soustractif, la
+// batterie synthétisée et « FM à six opérateurs », par `avecLaSalle` (lot 2), chacun sous ses trois
+// réglages. `salle-des-synthes.test.ts` tient ces trois-là.
 import type { ChangementControleur } from "./midi";
 import { BLOC, Paliers } from "./sf2-controleurs";
 import { reponseFdn, traiterFdn, type OptionsFdn } from "./fdn";
@@ -63,6 +67,12 @@ export interface Salle {
   taille: number;
   /** Le temps de réverbération du grave, en secondes, de 0,1 à 10. */
   duree: number;
+}
+
+/** Le rendu d'un synthé : ses deux voies. */
+export interface DeuxVoies {
+  gauche: Float32Array;
+  droite: Float32Array;
 }
 
 /** Les défauts des trois réglages : aucun envoi, la taille du nœud FDN, deux secondes. */
@@ -183,10 +193,9 @@ export class BusDeReverbe {
 
   /** Le mélange et le retour de la salle, allongé de sa queue ; le mélange lui-même si rien n'est entré. */
   retourner(melange: AudioBuffer): AudioBuffer {
-    if (this.fin === 0) return melange;
-    const o = optionsDeLaSalle(this.salle, this.sampleRate);
-    const k = etalonnage(o);
-    const { gauche, droite } = traiterFdn(this.bus.subarray(0, this.fin), o);
+    const retour = this.retour();
+    if (!retour) return melange;
+    const { gauche, droite, k } = retour;
     let cible = melange;
     if (gauche.length > melange.length) {
       cible = new AudioBuffer({ numberOfChannels: melange.numberOfChannels, length: gauche.length, sampleRate: melange.sampleRate });
@@ -201,6 +210,32 @@ export class BusDeReverbe {
     return cible;
   }
 
+  /** Le même retour, ajouté à deux voies d'un synthé ; ces voies elles-mêmes si rien n'est entré. */
+  retournerDans(rendu: DeuxVoies): DeuxVoies {
+    const retour = this.retour();
+    if (!retour) return rendu;
+    const { k } = retour;
+    const longueur = Math.max(rendu.gauche.length, retour.gauche.length);
+    const voies = [rendu.gauche, rendu.droite].map((v) => {
+      if (v.length >= longueur) return v;
+      const neuve = new Float32Array(longueur);
+      neuve.set(v);
+      return neuve;
+    });
+    [retour.gauche, retour.droite].forEach((src, c) => {
+      const dst = voies[c];
+      for (let i = 0; i < src.length; i++) dst[i] += k * src[i];
+    });
+    return { gauche: voies[0], droite: voies[1] };
+  }
+
+  /** Ce que la salle rend du bus, et son étalonnage ; rien quand aucun canal n'y est entré. */
+  private retour(): { gauche: Float32Array; droite: Float32Array; k: number } | null {
+    if (this.fin === 0) return null;
+    const o = optionsDeLaSalle(this.salle, this.sampleRate);
+    return { ...traiterFdn(this.bus.subarray(0, this.fin), o), k: etalonnage(o) };
+  }
+
   /** Allonge le bus pour qu'il tienne `longueur` échantillons, par moitiés pour ne pas recopier à chaque canal. */
   private reserver(longueur: number): void {
     if (longueur <= this.bus.length) return;
@@ -208,4 +243,29 @@ export class BusDeReverbe {
     neuf.set(this.bus);
     this.bus = neuf;
   }
+}
+
+/**
+ * La salle d'un synthé qui rend un MIDI : chaque canal qui envoie entre dans le bus, puis le retour
+ * s'ajoute aux deux voies du rendu, allongées de sa queue. Sans envoi, le rendu lui-même, au bit près.
+ *
+ * LE SON SEC NE CHANGE PAS : la salle ne fait qu'ajouter son retour. Un rendu d'un seul canal entre
+ * dans le bus tel qu'il est. Un rendu de plusieurs canaux est rendu de nouveau par `rendreCanal`, canal
+ * par canal et pour le bus seul, et seuls les canaux qui envoient le sont. Le bruit d'un synthé y est
+ * donc tiré de nouveau : le retour en porte un autre tirage que le son sec, au même niveau.
+ */
+export function avecLaSalle(rendu: DeuxVoies, canaux: Iterable<number>, salle: Salle, sampleRate: number,
+  controleurs: ReadonlyMap<number, readonly ChangementControleur[]>, rendreCanal: (canal: number) => DeuxVoies): DeuxVoies {
+  const bus = new BusDeReverbe(salle, sampleRate, controleurs);
+  const distincts = [...new Set(canaux)].sort((a, b) => a - b);
+  if (!bus.ouvert(distincts)) return rendu;
+  if (distincts.length === 1) bus.ajouter(distincts[0], rendu.gauche, rendu.droite);
+  else {
+    for (const c of distincts) {
+      if (!bus.envoie(c)) continue;
+      const part = rendreCanal(c);
+      bus.ajouter(c, part.gauche, part.droite);
+    }
+  }
+  return bus.retournerDans(rendu);
 }

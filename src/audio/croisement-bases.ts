@@ -118,6 +118,15 @@ export const BASES_PROPRES: Record<string, { reglages: Reglages; raison: string 
     reglages: { "Transposition, fin": 12 },
     raison: "aux bornes par défaut, 0 et 0, la loi de transposition n'avait aucun écart à répartir, et ses trois valeurs rendaient la même transposition nulle ; une seconde borne à 12 lui en donne un",
   },
+  // LA SALLE DES SYNTHÉS (lot 2 du plan du mélangeur MIDI, 2026-12-03).
+  "synthe-soustractif": {
+    reglages: { Réverbe: 30 },
+    raison: "à l'envoi par défaut, nul, la salle ne tourne pas, et sa taille comme sa durée n'avaient rien à changer : un envoi de 30 % la fait tourner",
+  },
+  "batterie-synthetisee": {
+    reglages: { Réverbe: 30 },
+    raison: "à l'envoi par défaut, nul, la salle ne tourne pas, et sa taille comme sa durée n'avaient rien à changer : un envoi de 30 % la fait tourner",
+  },
   "terrain-onde": {
     reglages: { "Centre X": 30 },
     raison: "au centre par défaut, les deux décalages que la passe essaie, ±200 %, sont des multiples de la période du produit de sinus, qui ne voyait rien bouger, et l'orbite centrée sur les ondes concentriques ne rendait que du silence ; un centre à 30 % ôte l'un et l'autre",

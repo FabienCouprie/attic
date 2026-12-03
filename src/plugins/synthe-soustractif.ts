@@ -9,6 +9,9 @@
 // mélange ne lui donne rien, l'onde du premier quand il lui donne tout, la largeur d'impulsion sans
 // carré, la table et sa position sans table d'onde, l'écart et la largeur de l'unisson à une seule
 // voix, l'onde et la vitesse du LFO quand il ne module rien.
+//
+// LA SALLE (lot 2 du plan du mélangeur MIDI, 2026-12-03) : « Réverbe », « Taille de la salle » et « Durée
+// de la réverbe », déclarés par `reglages-de-la-salle.ts`. Sans envoi, le son est celui d'avant au bit près.
 
 import { type NomDeReglage, fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
@@ -18,7 +21,9 @@ import { creerAleatoire } from "../core/hasard";
 import { plafonnerCrete } from "../audio/commun";
 import { frequenceDeTravail } from "../audio/frequence-de-travail";
 import { type ChangementControleur, type NoteMidi, lireMidi } from "../audio/midi";
-import { rendreSynthe } from "../audio/synthe-soustractif";
+import { type ReglagesSynthe, rendreSynthe } from "../audio/synthe-soustractif";
+import { avecLaSalle } from "../audio/reverbe-de-bus";
+import { lireSalle, reglagesDeLaSalle } from "./reglages-de-la-salle";
 import type { Onde } from "../audio/synthe-ondes";
 import type { OndeLfo } from "../audio/synthe-enveloppes";
 import { FAMILLES, type FamilleId } from "../audio/table-onde";
@@ -140,6 +145,10 @@ export const fiches = ([
         doc: "L'écart de coupure que le LFO donne, de part et d'autre.", docEn: "The cutoff deviation the LFO gives, on either side." },
       { nom: "Volume", nomEn: "Volume", plage: [0, 100], pas: 1, defaut: 70, unite: "%",
         doc: "Le niveau de sortie.", docEn: "The output level." },
+      ...reglagesDeLaSalle({
+        doc: "L'envoi de chaque canal vers la salle, au départ du fichier. Un contrôleur 91 du fichier le remplace sur son canal, à son instant. À 0 %, seuls les canaux qui reçoivent un contrôleur 91 sonnent dans la salle.",
+        docEn: "The send of each channel to the room, from the start of the file. A controller 91 in the file replaces it on its channel, from its instant. At 0 %, only channels that receive a controller 91 sound in the room.",
+      }),
     ],
     async executer(ctx) {
       const en = langueCourante() === "en";
@@ -158,7 +167,7 @@ export const fiches = ([
       const texte = (nom: NomDeReglage<typeof ctx>, defaut: string) => ctx.paramTexte(nom, defaut);
       const p = (nom: NomDeReglage<typeof ctx>, defaut: number) => ctx.paramNombre(nom, defaut);
       const sr = frequenceDeTravail();
-      const { gauche, droite } = rendreSynthe(jouees, controleurs, {
+      const reglagesDuSon: ReglagesSynthe = {
         onde1: texte("Onde 1", "sawtooth") as Onde, onde2: texte("Onde 2", "square") as Onde,
         largeurImpulsion: p("Largeur d'impulsion", 30) / 100, famille: texte("Table", FAMILLES[0].id) as FamilleId,
         position: p("Position dans la table", 50) / 100, octave2: Math.round(p("Octave 2", 0)), desaccord2: p("Désaccord 2", 7),
@@ -171,7 +180,10 @@ export const fiches = ([
         velociteVolume: p("Vélocité vers le volume", 60) / 100, velociteFiltre: p("Vélocité vers le filtre", 40) / 100,
         lfoOnde: texte("Onde du LFO", "sine") as OndeLfo, lfoVitesse: p("Vitesse du LFO", 5),
         lfoHauteur: p("LFO vers la hauteur", 0), lfoCoupure: p("LFO vers la coupure", 0), volume: p("Volume", 70) / 100,
-      }, sr, creerAleatoire(GRAINE_DU_SOUFFLE));
+      };
+      const rendre = (n: readonly NoteMidi[]) => rendreSynthe(n, controleurs, reglagesDuSon, sr, creerAleatoire(GRAINE_DU_SOUFFLE));
+      const { gauche, droite } = avecLaSalle(rendre(jouees), jouees.map((x) => x.canal), lireSalle(ctx), sr, controleurs,
+        (canal) => rendre(jouees.filter((x) => x.canal === canal)));
       const sortie = new AudioBuffer({ numberOfChannels: 2, length: gauche.length, sampleRate: sr });
       sortie.getChannelData(0).set(gauche);
       sortie.getChannelData(1).set(droite);

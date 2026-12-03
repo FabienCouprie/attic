@@ -8,6 +8,10 @@
 //
 // VINGT-SEPT RÉGLAGES (décisions 3 et 5) : sept groupes à niveau, accord et déclin ; le glissement et le
 // clic de la grosse caisse, le timbre de la caisse claire ; la largeur du kit, la vélocité, le volume.
+//
+// LA SALLE (lot 2 du plan du mélangeur MIDI, 2026-12-03) ajoute trois réglages, « Réverbe », « Taille de
+// la salle » et « Durée de la réverbe », déclarés par `reglages-de-la-salle.ts`. Ils ne sont pas du kit :
+// les préréglages « 808 » et « 909 » ne les écrivent pas. Sans envoi, le son est celui d'avant au bit près.
 
 import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
@@ -20,6 +24,8 @@ import { frequenceDeTravail } from "../audio/frequence-de-travail";
 import { type ChangementControleur, type NoteMidi, lireMidi } from "../audio/midi";
 import { DECLINS, GROUPES, type Groupe } from "../audio/batterie-frappes";
 import { CANAL_BATTERIE, rendreBatterie } from "../audio/batterie-synthetisee";
+import { avecLaSalle } from "../audio/reverbe-de-bus";
+import { lireSalle, reglagesDeLaSalle } from "./reglages-de-la-salle";
 import { NOTICE_BATTERIE, NOTICE_BATTERIE_EN } from "./batterie-synthetisee-notice";
 
 /** Les groupes, comme les noms des réglages les disent. LITTÉRAUX : `fiche()` déduit les noms de réglage d'eux. */
@@ -103,6 +109,10 @@ export const fiches = ([
         docEn: "The share of the SoundFont's velocity law that applies: at 100 %, the same decibels as in the SoundFont; at 0 %, the velocity changes nothing." },
       { nom: "Volume" as const, nomEn: "Volume", plage: [0, 100], pas: 1, defaut: 80, unite: "%",
         doc: "Le niveau de sortie.", docEn: "The output level." },
+      ...reglagesDeLaSalle({
+        doc: "L'envoi du canal 10 vers la salle, au départ du fichier. Un contrôleur 91 du canal 10 le remplace, à son instant. À 0 %, le kit ne sonne dans la salle que s'il reçoit un contrôleur 91.",
+        docEn: "The send of channel 10 to the room, from the start of the file. A controller 91 on channel 10 replaces it, from its instant. At 0 %, the kit sounds in the room only if it receives a controller 91.",
+      }),
     ],
     async executer(ctx) {
       const en = langueCourante() === "en";
@@ -130,9 +140,11 @@ export const fiches = ([
       if (rendu.jouees === 0) {
         return { valeurs: [null], erreur: true, message: en ? "no channel 10 note is a hit from 35 to 81" : "aucune note du canal 10 n'est une frappe de 35 à 81" };
       }
-      const sortie = new AudioBuffer({ numberOfChannels: 2, length: rendu.gauche.length, sampleRate: sr });
-      sortie.getChannelData(0).set(rendu.gauche);
-      sortie.getChannelData(1).set(rendu.droite);
+      // LE SEUL CANAL JOUÉ EST LE 10 : son rendu entre tel quel dans la salle.
+      const { gauche, droite } = avecLaSalle(rendu, [CANAL_BATTERIE], lireSalle(ctx), sr, controleurs, () => rendu);
+      const sortie = new AudioBuffer({ numberOfChannels: 2, length: gauche.length, sampleRate: sr });
+      sortie.getChannelData(0).set(gauche);
+      sortie.getChannelData(1).set(droite);
       plafonnerCrete(sortie);
       const secondes = (sortie.length / sr).toFixed(1);
       const hors = rendu.horsDuKit;
