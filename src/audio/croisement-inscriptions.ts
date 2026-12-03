@@ -193,6 +193,9 @@ export const INERTIES_CONDITIONNEES: InertieConditionnee[] = [
   { ou: "synthe-soustractif·Largeur d'impulsion", quand: { tous: ["Onde 1", "Onde 2"].map((reglage) => ({ reglage, sauf: ["square"] })) }, raison: `aucune des deux ondes n'est un carré, et seul le carré a une largeur d'impulsion ; ${GRISE_PAR_L_INSPECTEUR}` },
   ...["Désaccord de l'unisson", "Largeur"].map((nom) => ({ ou: `synthe-soustractif·${nom}`, quand: { reglage: "Unisson", valeurs: ["1"] }, raison: `une seule voix par note n'a ni écart ni étalement ; ${GRISE_PAR_L_INSPECTEUR}` })),
   ...["Onde du LFO", "Vitesse du LFO"].map((nom) => ({ ou: `synthe-soustractif·${nom}`, quand: { tous: ["LFO vers la hauteur", "LFO vers la coupure"].map((reglage) => ({ reglage, valeurs: ["0"] })) }, raison: `à profondeurs nulles, le LFO ne module rien ; ${GRISE_PAR_L_INSPECTEUR}` })),
+  // L'ENTRÉE MIDI DE « FM À SIX OPÉRATEURS » (2026-12-03) : sans elle, le nœud rend le son d'avant au bit près,
+  // et ses trois réglages n'ont rien à commander ; ils ne paraissent dans l'inspecteur qu'elle branchée.
+  ...["Relâchement", "Vélocité vers le volume", "Vélocité vers l'indice"].map((nom) => ({ ou: `fm-six-operateurs·${nom}`, quand: { port: "MIDI" }, raison: "il ne commande que les notes d'un MIDI, et la passe ne le branche pas, pour éprouver le nœud seul ; dit dans sa documentation" })),
   // LE LOT 3e (2026-11-15) : tout réglage à choix gouverne, et ce qu'il fait voir est dans son module.
   ...INERTIES_DES_CHOIX,
   // LE LOT L2 DES STYLES DU COMPOSITEUR (2026-11-29) : ce qu'une voix absente et « Du style » font voir.

@@ -265,6 +265,11 @@ const SURVEILLES: {
   // Elle reçoit le MIDI d'essai, que le banc donne à son entrée MIDI ; « Pluck Synth » aussi, depuis
   // qu'il a la sienne (2026-11-28), et son empreinte a été réécrite ce jour-là.
   { id: "karplus-strong", parametres: { "Graine": 1 } },
+  // « FM À SIX OPÉRATEURS », SANS SON MIDI. Il a reçu une entrée MIDI le 2026-12-03, sous la contrainte
+  // que sans elle il rende le son d'avant ; son empreinte a été écrite ce jour-là sur le code d'avant.
+  // Aucun rang n'est nourri : le banc donnerait sinon le MIDI d'essai à l'entrée 0, et mesurerait l'autre
+  // chemin. Le chemin MIDI est tenu par `src/audio/fm-midi.test.ts`.
+  { id: "fm-six-operateurs", entreesAudio: [] },
 ];
 
 interface Ligne {

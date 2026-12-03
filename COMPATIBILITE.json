@@ -3510,7 +3510,9 @@
   },
   "fm-six-operateurs": {
    "version": 1,
-   "entrees": [],
+   "entrees": [
+    {"nom":"MIDI","type":"midi","requis":false}
+   ],
    "sorties": [
     {"nom":"Audio","type":"audio"}
    ],
@@ -3537,7 +3539,10 @@
     {"nom":"Déclin 5","type":"curseur","defaut":0.4,"min":0.05,"max":10,"unite":"s"},
     {"nom":"Rapport 6","type":"curseur","defaut":3,"min":0.1,"max":16},
     {"nom":"Niveau 6","type":"curseur","defaut":25,"min":0,"max":100,"unite":"%"},
-    {"nom":"Déclin 6","type":"curseur","defaut":0.3,"min":0.05,"max":10,"unite":"s"}
+    {"nom":"Déclin 6","type":"curseur","defaut":0.3,"min":0.05,"max":10,"unite":"s"},
+    {"nom":"Relâchement","type":"curseur","defaut":0.3,"min":0,"max":10,"unite":"s"},
+    {"nom":"Vélocité vers le volume","type":"curseur","defaut":60,"min":0,"max":100,"unite":"%"},
+    {"nom":"Vélocité vers l'indice","type":"curseur","defaut":50,"min":0,"max":100,"unite":"%"}
    ]
   },
   "fm-synth": {
