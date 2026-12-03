@@ -63,6 +63,7 @@
 //
 // CE QU'IL NE FAIT PAS : juger. Il rend l'état de chaque nœud et ce que chacun fait entendre ;
 // c'est à l'appelant de décider si cela lui convient.
+import { constants } from "node:buffer";
 import type { Page } from "@playwright/test";
 
 /** Au-delà, on considère que le graphe ne finira pas : un graphe bloqué ne bloque pas la passe. */
@@ -479,6 +480,16 @@ export async function etatDesNoeuds(page: Page): Promise<EtatNoeud[]> {
 }
 
 /**
+ * Le plus long base64 qu'un aperçu peut porter, en caractères : la plus longue chaîne que Node sache
+ * faire, moins un mégaoctet pour l'enveloppe du message qui le rapporte. Voir `apercusEnWav`.
+ *
+ * C'EST UN WAV DE 401 Mo ENVIRON, dix-neuf minutes de stéréo en trente-deux bits flottants à
+ * 44,1 kHz. Au-delà, l'aperçu ne tient dans aucune chaîne de Node, et `apercusEnWav` lève en le
+ * nommant au lieu de le rapporter.
+ */
+export const PLAFOND_BASE64_APERCU = constants.MAX_STRING_LENGTH - 1_000_000;
+
+/**
  * Ce que chaque nœud fait ENTENDRE, en WAV encodé en base64.
  *
  * TOUT NŒUD QUI PRODUIT DE L'AUDIO EXPOSE SON APERÇU, et pas seulement « Sortie audio » : relevé en
@@ -487,20 +498,52 @@ export async function etatDesNoeuds(page: Page): Promise<EtatNoeud[]> {
  *
  * LE BASE64 SE FAIT PAR TRANCHES de trente-deux kilo-octets : `String.fromCharCode(...octets)` fait
  * déborder la pile dès le mégaoctet, et trois secondes en seize bits stéréo en pèsent 1,15.
+ *
+ * UN RETOUR PAR LECTEUR, ET NON UN POUR TOUS. Le message du protocole qui rapporte un `evaluate` se
+ * lit côté Node en UNE chaîne (`PipeTransport` de Playwright, `Buffer.concat(…).toString()`), et Node
+ * n'en fait pas de plus longue que `MAX_STRING_LENGTH`, 536 870 888 caractères. Au-delà, l'exception
+ * part dans le gestionnaire du tube, hors de toute promesse, et le tampon n'est pas vidé : chaque
+ * message suivant du navigateur la relève, l'`evaluate` ne rend jamais la main, la fermeture de la
+ * page non plus, et rien ne calcule. RELEVÉ LE 2026-12-03 sur la techno de « Composer à la
+ * SoundHelix », graine 7, voix au synthé : dix aperçus, 544 043 432 caractères de base64 en un seul
+ * retour, sept millions de trop, et le pilote figé à 0 % jusqu'à ce qu'on le tue, après quatre
+ * « Cannot create a string longer than 0x1fffffe8 characters » côté Node. Le seuil a été vu sans
+ * Attic, deux chaînes rendues par une page vide : 10 000 caractères sous la limite, le retour arrive
+ * en 7 s ; 10 000 au-dessus, la même exception, et plus rien.
+ *
+ * UN SEUL APERÇU PLUS LONG QUE `plafondBase64` LÈVE, en nommant son nœud et son poids : son base64
+ * ne tiendrait dans aucune chaîne de Node, et le rapporter figerait le pilote comme ci-dessus. Le
+ * contrôle se fait dans la page, avant l'encodage. `plafondBase64` n'est à changer que pour éprouver
+ * ce refus sans quatre cents mégaoctets : voir `docs/contrat-pilote-de-graphe.test.ts`.
  */
-export async function apercusEnWav(page: Page): Promise<{ id: string; base64: string; octets: number }[]> {
-  return await page.evaluate(async () => {
-    const out: { id: string; base64: string; octets: number }[] = [];
+export async function apercusEnWav(
+  page: Page, plafondBase64: number = PLAFOND_BASE64_APERCU,
+): Promise<{ id: string; base64: string; octets: number }[]> {
+  const lecteurs = await page.evaluate(() => {
+    const out: { id: string; src: string }[] = [];
     for (const a of Array.from(document.querySelectorAll("[data-id] audio")) as HTMLAudioElement[]) {
       const id = (a.closest("[data-id]") as HTMLElement | null)?.dataset.id;
-      if (!id || !a.src) continue;
-      const octets = new Uint8Array(await (await fetch(a.src)).arrayBuffer());
+      if (id && a.src) out.push({ id, src: a.src });
+    }
+    return out;
+  });
+  const out: { id: string; base64: string; octets: number }[] = [];
+  for (const { id, src } of lecteurs) {
+    const lu = await page.evaluate(async ([source, plafond]) => {
+      const octets = new Uint8Array(await (await fetch(source)).arrayBuffer());
+      if (4 * Math.ceil(octets.length / 3) > plafond) return { base64: null, octets: octets.length };
       let s = "";
       for (let i = 0; i < octets.length; i += 0x8000) {
         s += String.fromCharCode.apply(null, octets.subarray(i, i + 0x8000) as unknown as number[]);
       }
-      out.push({ id, base64: btoa(s), octets: octets.length });
+      return { base64: btoa(s), octets: octets.length };
+    }, [src, plafondBase64] as const);
+    if (lu.base64 === null) {
+      throw new Error(`l'aperçu de ${id} pèse ${lu.octets} octets, soit ${4 * Math.ceil(lu.octets / 3)} caractères `
+        + `de base64, au-delà des ${plafondBase64} qu'un retour de \`page.evaluate\` peut porter : Node ne lit pas `
+        + "de chaîne plus longue, et le rapporter figerait le pilote sans erreur. Un graphe aussi long se découpe.");
     }
-    return out;
-  });
+    out.push({ id, base64: lu.base64, octets: lu.octets });
+  }
+  return out;
 }

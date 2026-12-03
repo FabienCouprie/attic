@@ -32,9 +32,16 @@
 // specs le pressent et cinq lisent la pastille de statut, pour leurs propres raisons — la barre
 // d'outils, l'arrêt d'une exécution, un nœud précis dans l'application. La règle ne porte donc que
 // sur CE QUI APPELLE LE PILOTE : un appelant n'a pas le droit de garder son pilotage à côté.
+//
+// 3. ET CE QU'IL RAPPORTE D'UNE PAGE TIENT DANS UN MESSAGE. Un retour de `page.evaluate` se lit côté
+//    Node en une seule chaîne, et Node n'en fait pas de plus longue que 536 870 888 caractères :
+//    au-delà, le pilote se fige sans une erreur. Le second bloc de ce fichier le tient, sur une page
+//    factice dont le transport lève là où le vrai fige.
+import { constants } from "node:buffer";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { pathToFileURL } from "node:url";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 const RACINE = resolve(__dirname, "../..");
 const DOSSIER = resolve(RACINE, "tests-e2e");
@@ -281,5 +288,109 @@ describe("le pilote de graphe", () => {
       "défaut. `serveur-de-developpement.ts` a été extrait de trente-trois specs pour cette raison,",
       "dont une portait seule le délai de crochet que les trente-deux autres auraient dû avoir.",
     ].join("\n")).toEqual([]);
+  });
+});
+
+/** Des octets connus et propres à chaque aperçu, pour qu'un échange entre deux se voie. */
+const octetsDe = (graine: number, n: number) => Uint8Array.from({ length: n }, (_, i) => (i * 31 + graine * 97) & 0xff);
+
+/**
+ * Une page de Playwright réduite à `evaluate`, sur un faux document : chaque lecteur est un `<audio>`
+ * dans un nœud `[data-id]`, et son `src` rend des octets connus.
+ *
+ * LA FONCTION PASSE PAR SON TEXTE, comme Playwright la passe à la page : une fonction de page qui
+ * lirait une variable du pilote marcherait si on l'appelait ici, et lèverait dans le navigateur.
+ *
+ * ET LE RETOUR PASSE PAR UN TRANSPORT BORNÉ À `limite` CARACTÈRES, comme celui de Node l'est à
+ * `MAX_STRING_LENGTH`. Le vrai, franchi, fige le pilote sans erreur ; celui-ci lève, et le cas tombe
+ * au lieu de pendre. La borne est réduite à un million pour que la preuve ne coûte pas un demi-
+ * gigaoctet : c'est le rapport entre un aperçu, leur cumul et la borne qui est éprouvé.
+ */
+function pageFactice(lecteurs: { id: string; src: string; octets?: Uint8Array }[], limite: number) {
+  const messages: number[] = [];
+  vi.stubGlobal("document", {
+    querySelectorAll: () => lecteurs.map((l) => ({ src: l.src, closest: () => ({ dataset: { id: l.id } }) })),
+  });
+  vi.stubGlobal("fetch", async (src: string) => {
+    const l = lecteurs.find((x) => x.src === src && x.octets);
+    if (!l) throw new TypeError(`Failed to fetch ${src}`);
+    return { arrayBuffer: async () => l.octets!.slice().buffer };
+  });
+  const page = {
+    async evaluate(fn: (arg: unknown) => unknown, arg?: unknown) {
+      const dansLaPage = new Function("arg", `return (${fn.toString()})(arg);`) as (a: unknown) => unknown;
+      const valeur = await dansLaPage(arg === undefined ? undefined : JSON.parse(JSON.stringify(arg)));
+      const message = JSON.stringify(valeur === undefined ? null : valeur);
+      messages.push(message.length);
+      if (message.length > limite) {
+        throw new Error(`transport factice : un retour de ${message.length} caractères, plus long que les ${limite} `
+          + "qu'il porte. Le vrai, à `MAX_STRING_LENGTH`, ne lève pas : il fige le pilote.");
+      }
+      return JSON.parse(message);
+    },
+  };
+  return { page, messages };
+}
+
+/**
+ * Ce que ce bloc prend du pilote, chargé par un import DYNAMIQUE.
+ *
+ * UN IMPORT STATIQUE FERAIT VÉRIFIER LE PILOTE PAR `tsc -b` sous la configuration de l'application,
+ * qui n'est pas la sienne : il y tombe sur l'import de `/src/…` qu'il fait dans la page, et les types
+ * de Playwright y tirent ceux d'Electron, dont la surcharge de `createElement("webview")` fait tomber
+ * `ui/ecriture-projet.test.ts`. Relevé à l'écriture de ce bloc, le 2026-12-03.
+ */
+interface CeQueLePiloteRapporte {
+  apercusEnWav(page: unknown, plafondBase64?: number): Promise<{ id: string; base64: string; octets: number }[]>;
+  PLAFOND_BASE64_APERCU: number;
+}
+
+describe("ce que le pilote rapporte d'une page", () => {
+  let apercusEnWav: CeQueLePiloteRapporte["apercusEnWav"];
+  let PLAFOND_BASE64_APERCU: number;
+  beforeAll(async () => {
+    ({ apercusEnWav, PLAFOND_BASE64_APERCU } = await import(/* @vite-ignore */ pathToFileURL(PILOTE).href) as CeQueLePiloteRapporte);
+  });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  const LIMITE = 1_000_000;
+
+  // LA FAUTE QUE CE CAS TIENT, relevée le 2026-12-03 : `apercusEnWav` rendait tous les aperçus en un
+  // seul retour. Sur la techno de « Composer à la SoundHelix », graine 7, voix au synthé, dix aperçus
+  // et 544 043 432 caractères de base64, sept millions de plus que la plus longue chaîne de Node :
+  // le pilote figé à 0 % de calcul, sans une erreur, jusqu'à ce qu'on le tue. Ici, dix aperçus de
+  // 400 000 caractères de base64 chacun, quatre fois la borne en tout, chacun loin sous elle.
+  it("LES APERÇUS SE RAPPORTENT UN PAR RETOUR, et leur cumul peut dépasser ce qu'un retour porte", async () => {
+    const sons = Array.from({ length: 10 }, (_, k) => ({ id: `voix-${k}`, src: `blob:voix-${k}`, octets: octetsDe(k, 300_000) }));
+    const { page, messages } = pageFactice([...sons, { id: "sans-source", src: "" }], LIMITE);
+    const rendus = await apercusEnWav(page, LIMITE - 1000);
+
+    expect(rendus.map((r) => r.id), "chaque lecteur qui a une source, dans l'ordre du document")
+      .toEqual(sons.map((s) => s.id));
+    rendus.forEach((r, k) => {
+      expect(r.octets).toBe(300_000);
+      expect(Buffer.from(r.base64, "base64").equals(Buffer.from(sons[k].octets)), `les octets de ${r.id}`).toBe(true);
+    });
+    // LE CAS NE PROUVE QUELQUE CHOSE QUE SI UN RETOUR UNIQUE N'Y AURAIT PAS TENU.
+    expect(rendus.reduce((s, r) => s + r.base64.length, 0)).toBeGreaterThan(LIMITE);
+    expect(Math.max(...messages)).toBeLessThanOrEqual(LIMITE);
+  });
+
+  // ET UN SEUL APERÇU PLUS LONG QU'UN RETOUR NE SE RAPPORTE PAS : il figerait le pilote comme leur
+  // cumul le faisait. Le refus doit venir de la page, avant l'encodage, et nommer le nœud.
+  it("UN APERÇU PLUS LONG QU'UN RETOUR LÈVE EN NOMMANT SON NŒUD, sans avoir été rapporté", async () => {
+    const { page, messages } = pageFactice([
+      { id: "court", src: "blob:court", octets: octetsDe(1, 1000) },
+      { id: "fleuve", src: "blob:fleuve", octets: octetsDe(2, 900_000) },
+    ], LIMITE);
+    await expect(apercusEnWav(page, LIMITE - 1000)).rejects.toThrow(/l'aperçu de fleuve pèse 900000 octets/);
+    expect(Math.max(...messages)).toBeLessThanOrEqual(LIMITE);
+  });
+
+  // LE PLAFOND PAR DÉFAUT EST CELUI DE NODE, moins l'enveloppe : au-dessus, un aperçu seul figerait
+  // le pilote ; très en dessous, des aperçus que Node sait lire seraient refusés.
+  it("LE PLAFOND PAR DÉFAUT EST SOUS LA PLUS LONGUE CHAÎNE DE NODE, et tout près d'elle", () => {
+    expect(PLAFOND_BASE64_APERCU).toBeLessThan(constants.MAX_STRING_LENGTH);
+    expect(PLAFOND_BASE64_APERCU).toBeGreaterThan(constants.MAX_STRING_LENGTH - 10_000_000);
   });
 });
