@@ -8,8 +8,10 @@
 // VINGT-TROIS RÉGLAGES, ET C'EST LE NOMBRE JUSTE. Trois par opérateur, rapport, niveau et
 // déclin, font dix-huit ; les cinq autres sont le branchement, la hauteur, la durée, la
 // rétroaction et le volume. Les réduire reviendrait à rendre des opérateurs identiques entre
-// eux, ce qui est précisément ce qu'un synthé à six opérateurs n'est pas. Trois autres
-// n'appartiennent qu'à l'entrée MIDI, et ne paraissent que lorsqu'elle est branchée.
+// eux, ce qui est précisément ce qu'un synthé à six opérateurs n'est pas. Six autres
+// n'appartiennent qu'à l'entrée MIDI, et ne paraissent que lorsqu'elle est branchée : les trois
+// des notes, et les trois de la salle (lot 2 du plan du mélangeur MIDI, 2026-12-03), déclarés par
+// `reglages-de-la-salle.ts`.
 //
 // L'ENTRÉE MIDI, demandée par Fabien le 2026-12-03 et réglée par sept décisions (notes
 // partagées, `fm-six-operateurs-midi-2026-12-03.md`). Branchée, chaque note est jouée seule
@@ -27,7 +29,9 @@ import { avecDoc } from "./notices";
 import { FREQUENCE_ECH, versBuffer } from "./instruments-communs";
 import { ALGORITHMES, OPERATEURS, algorithmeDe, synthetiserFm } from "../audio/fm-operateurs";
 import { notesJouees, rendreFmMidi } from "../audio/fm-midi";
-import { lireMidi } from "../audio/midi";
+import { type NoteMidi, lireMidi } from "../audio/midi";
+import { avecLaSalle } from "../audio/reverbe-de-bus";
+import { lireSalle, reglagesDeLaSalle } from "./reglages-de-la-salle";
 import { plafonnerCrete } from "../audio/commun";
 
 // LES DEUX PILES PARTENT ÉQUILIBRÉES, et un balayage de tous les réglages dans l'application
@@ -127,6 +131,10 @@ export const fiches: FicheAudio[] = ([
         inerte: sansModulateur,
         inerteRaison: "« Branchement » vaut « Six porteuses » : aucun opérateur ne module.",
         inerteRaisonEn: "« Routing » is « Six carriers »: no operator modulates." },
+      ...reglagesDeLaSalle({
+        doc: "L'envoi vers la salle de chaque canal du fichier reçu sur l'entrée « MIDI », au départ du fichier. Un contrôleur 91 du fichier le remplace sur son canal, à son instant. À 0 %, seuls les canaux qui reçoivent un contrôleur 91 sonnent dans la salle.",
+        docEn: "The send to the room of each channel of the file received on the « MIDI » input, from the start of the file. A controller 91 in the file replaces it on its channel, from its instant. At 0 %, only channels that receive a controller 91 sound in the room.",
+      }, { port: 0, nom: "MIDI", nomEn: "MIDI" }),
     ],
     async executer(ctx) {
       const algorithme = ctx.paramTexte("Branchement", "deux-piles");
@@ -147,13 +155,16 @@ export const fiches: FicheAudio[] = ([
         const jouees = notesJouees(lu.notes);
         if (jouees.length === 0) return { valeurs: [null], erreur: true, message: traduire("msg.fm.canal_10") };
         const sr = FREQUENCE_ECH();
-        const { gauche, droite } = rendreFmMidi(jouees, lu.controleurs, {
+        const reglagesDesNotes = {
           algorithme, operateurs, retroaction: ctx.paramNombre("Rétroaction", 0) / 100,
           relachement: ctx.paramNombre("Relâchement", 0.3),
           velociteVolume: ctx.paramNombre("Vélocité vers le volume", 60) / 100,
           velociteIndice: ctx.paramNombre("Vélocité vers l'indice", 50) / 100,
           volume: Math.max(0, Math.min(1, ctx.paramNombre("Volume", 80) / 100)),
-        }, sr);
+        };
+        const rendre = (n: readonly NoteMidi[]) => rendreFmMidi(n, lu.controleurs, reglagesDesNotes, sr);
+        const { gauche, droite } = avecLaSalle(rendre(jouees), jouees.map((x) => x.canal), lireSalle(ctx), sr, lu.controleurs,
+          (canal) => rendre(jouees.filter((x) => x.canal === canal)));
         const sortie = new AudioBuffer({ numberOfChannels: 2, length: gauche.length, sampleRate: sr });
         sortie.getChannelData(0).set(gauche);
         sortie.getChannelData(1).set(droite);

@@ -1,6 +1,6 @@
 // plugins/batterie-synthetisee.test.ts — La « Batterie synthétisée », lancée comme le moteur la lance.
 //
-// LE GARDE EXERCE LA FICHE, et non les modules seuls : la lecture du fichier, les vingt-sept réglages lus par
+// LE GARDE EXERCE LA FICHE, et non les modules seuls : la lecture du fichier, les trente réglages lus par
 // leur nom, le plafond de la crête, les refus. Ce que les frappes et le morceau promettent est tenu par
 // `audio/batterie-frappes.test.ts` et `audio/batterie-synthetisee.test.ts`.
 
@@ -31,13 +31,14 @@ const ecart = (a: AudioBuffer, b: AudioBuffer) => {
 };
 
 describe("la batterie synthétisée, lancée comme le moteur", () => {
-  it("VINGT-SEPT RÉGLAGES : sept groupes à niveau, accord et déclin, le glissement, le clic, le timbre, la largeur, la vélocité, le volume", () => {
+  it("VINGT-SEPT RÉGLAGES DU KIT : sept groupes à niveau, accord et déclin, le glissement, le clic, le timbre, la largeur, la vélocité, le volume ; puis les trois de la salle", () => {
     expect(PARAMETRES.map((p) => p.nom)).toEqual([
       "Niveau de la grosse caisse", "Accord de la grosse caisse", "Déclin de la grosse caisse", "Glissement de la grosse caisse", "Clic de la grosse caisse",
       "Niveau de la caisse claire", "Accord de la caisse claire", "Déclin de la caisse claire", "Timbre de la caisse claire",
       "Niveau du clap", "Accord du clap", "Déclin du clap", "Niveau des toms", "Accord des toms", "Déclin des toms",
       "Niveau des charleys", "Accord des charleys", "Déclin des charleys", "Niveau des cymbales", "Accord des cymbales", "Déclin des cymbales",
       "Niveau des percussions", "Accord des percussions", "Déclin des percussions", "Largeur du kit", "Vélocité vers le volume", "Volume",
+      "Réverbe", "Taille de la salle", "Durée de la réverbe",
     ]);
   });
 
@@ -51,12 +52,16 @@ describe("la batterie synthétisée, lancée comme le moteur", () => {
     expect(r.message).toMatch(/^23 coups · \d+\.\d s$/);
   });
 
-  it("CHAQUE RÉGLAGE AGIT sur les deux mesures jouées sans MIDI", async () => {
-    const base = (await lancer({})).valeurs[0] as AudioBuffer;
+  it("CHAQUE RÉGLAGE AGIT sur les deux mesures jouées sans MIDI ; la taille et la durée de la salle, sous un envoi", async () => {
+    // SANS ENVOI, LA SALLE NE TOURNE PAS : sa taille et sa durée s'éprouvent sous une « Réverbe » de 30 %.
+    const envoi = (nom: string): Reglages => (nom === "Taille de la salle" || nom === "Durée de la réverbe" ? { Réverbe: 30 } : {});
+    const sec = (await lancer({})).valeurs[0] as AudioBuffer;
+    const envoye = (await lancer({ Réverbe: 30 })).valeurs[0] as AudioBuffer;
     for (const p of PARAMETRES) {
+      const base = "Réverbe" in envoi(p.nom) ? envoye : sec;
       const [min, max] = p.plage!;
       const autre = Number(p.defaut) === max ? min : max;
-      const b = (await lancer({ [p.nom]: autre })).valeurs[0] as AudioBuffer;
+      const b = (await lancer({ ...envoi(p.nom), [p.nom]: autre })).valeurs[0] as AudioBuffer;
       expect(ecart(b, base), `« ${p.nom} » à ${autre}`).toBeGreaterThan(1e-4);
     }
   }, 120_000);

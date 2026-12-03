@@ -21,6 +21,7 @@ import type { ParametreDef } from "../core/types";
 import { valeurCanoniqueChoix } from "../i18n";
 import { toutesLesFiches } from "../plugins/catalogue-pret";
 import { fiches as fichesBatterie } from "../plugins/batterie-synthetisee";
+import { NOMS_DE_LA_SALLE } from "../plugins/reglages-de-la-salle";
 import { type Catalogue, batirGraphe } from "./compositeur-graphe";
 import { composer, reglagesDuStyle, retoucher } from "./compositeur-dimensions";
 import { type FicheJouable, jouerJusquAuMelange } from "./compositeur-jeu";
@@ -36,7 +37,9 @@ import { analyserSF2 } from "./soundfont";
 const FLUIDR3 = fileURLToPath(new URL("../../public/sf2/FluidR3_GM.sf2", import.meta.url));
 const ficheBrute = fichesBatterie.find((f) => f.id === "batterie-synthetisee")!;
 const fiche = ficheBrute as unknown as FicheLancable;
-const PARAMETRES = ficheBrute.parametres as readonly ParametreDef[];
+// LA SALLE N'EST PAS DU KIT : ses trois réglages viennent du style (lot 5 du plan du mélangeur MIDI, du
+// 2026-12-03), et un préréglage ne les écrit pas.
+const PARAMETRES = (ficheBrute.parametres as readonly ParametreDef[]).filter((p) => !(NOMS_DE_LA_SALLE as readonly string[]).includes(p.nom));
 const SR = 44100;
 
 /** Un coup seul, joué par le nœud sur un préréglage. */
@@ -84,7 +87,7 @@ describe("les préréglages de la batterie synthétisée", () => {
     expect([...PREREGLAGES_BATTERIE]).toEqual(["808", "909"]);
   });
 
-  it("CHACUN ÉCRIT LES VINGT-SEPT RÉGLAGES DU NŒUD, et aucun autre, chacun dans sa plage et sur son pas", () => {
+  it("CHACUN ÉCRIT LES VINGT-SEPT RÉGLAGES DU KIT, et aucun autre, chacun dans sa plage et sur son pas", () => {
     for (const id of PREREGLAGES_BATTERIE) {
       const p = COMMUNS.batteries[id];
       expect(Object.keys(p).sort(), id).toEqual(PARAMETRES.map((d) => d.nom).sort());

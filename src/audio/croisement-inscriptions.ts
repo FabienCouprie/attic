@@ -196,6 +196,8 @@ export const INERTIES_CONDITIONNEES: InertieConditionnee[] = [
   // L'ENTRÉE MIDI DE « FM À SIX OPÉRATEURS » (2026-12-03) : sans elle, le nœud rend le son d'avant au bit près,
   // et ses trois réglages n'ont rien à commander ; ils ne paraissent dans l'inspecteur qu'elle branchée.
   ...["Relâchement", "Vélocité vers le volume", "Vélocité vers l'indice"].map((nom) => ({ ou: `fm-six-operateurs·${nom}`, quand: { port: "MIDI" }, raison: "il ne commande que les notes d'un MIDI, et la passe ne le branche pas, pour éprouver le nœud seul ; dit dans sa documentation" })),
+  // SA SALLE (lot 2 du plan du mélangeur MIDI, 2026-12-03) ne reçoit que les canaux d'un MIDI.
+  ...["Réverbe", "Taille de la salle", "Durée de la réverbe"].map((nom) => ({ ou: `fm-six-operateurs·${nom}`, quand: { port: "MIDI" }, raison: "il ne règle que la salle où passent les canaux d'un MIDI, et la passe ne le branche pas, pour éprouver le nœud seul ; dit dans sa documentation" })),
   // LE LOT 3e (2026-11-15) : tout réglage à choix gouverne, et ce qu'il fait voir est dans son module.
   ...INERTIES_DES_CHOIX,
   // LE LOT L2 DES STYLES DU COMPOSITEUR (2026-11-29) : ce qu'une voix absente et « Du style » font voir.

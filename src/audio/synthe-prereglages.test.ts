@@ -24,6 +24,7 @@
 import { describe, expect, it } from "vitest";
 import { COMMUNS, PREREGLAGES_SYNTHE, type PrereglageSynthe, type Role } from "./compositeur-styles";
 import { fiches } from "../plugins/synthe-soustractif";
+import { NOMS_DE_LA_SALLE } from "../plugins/reglages-de-la-salle";
 import { lancerFiche, type FicheLancable } from "./lancer-fiche";
 import { notesVersFichierMidi } from "./midi-ecriture";
 import { sonieEtPlage } from "./sonie-bs1770";
@@ -32,7 +33,9 @@ import type { ParametreDef } from "../core/types";
 
 const ficheBrute = fiches.find((f) => f.id === "synthe-soustractif")!;
 const fiche = ficheBrute as unknown as FicheLancable;
-const PARAMETRES = ficheBrute.parametres as readonly ParametreDef[];
+// LA SALLE N'EST PAS DU TIMBRE : ses trois réglages viennent du style (lot 5 du plan du mélangeur MIDI, du
+// 2026-12-03), et un préréglage ne les écrit pas.
+const PARAMETRES = (ficheBrute.parametres as readonly ParametreDef[]).filter((p) => !(NOMS_DE_LA_SALLE as readonly string[]).includes(p.nom));
 const TEMPO = 130, TEMPS = 60 / TEMPO, MESURE = 4 * TEMPS;
 type Note = { note: number; velocite: number; debut: number; fin: number };
 
@@ -115,7 +118,7 @@ describe("les préréglages du synthé soustractif", () => {
     expect(Object.keys(COMMUNS.synthes)).toEqual([...PREREGLAGES_SYNTHE]);
   });
 
-  it("CHACUN ÉCRIT TOUS LES RÉGLAGES DU NŒUD, ET AUCUN AUTRE, chacun dans sa plage, sur son pas ou parmi ses choix", () => {
+  it("CHACUN ÉCRIT TOUS LES RÉGLAGES DU NŒUD HORS DE LA SALLE, ET AUCUN AUTRE, chacun dans sa plage, sur son pas ou parmi ses choix", () => {
     const noms = PARAMETRES.map((p) => p.nom).sort();
     for (const id of PREREGLAGES_SYNTHE) {
       const pre = COMMUNS.synthes[id];

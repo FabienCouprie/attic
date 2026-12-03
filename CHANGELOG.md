@@ -6,6 +6,38 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **LA SALLE DES TROIS SYNTHÉS : LE SYNTHÉ SOUSTRACTIF, LA BATTERIE SYNTHÉTISÉE ET « FM À SIX OPÉRATEURS ».** Lot 2 du plan du mélangeur MIDI, sur les décisions 2 et 4 de Fabien du 2026-12-03 (« Option B », « Option A ») : chaque nœud qui rend le son porte sa salle.
+  - **Trois réglages neufs sur chacun**, ceux du point d'écoute MIDI : « Réverbe », « Taille de la salle » et « Durée de la réverbe », mêmes plages et mêmes défauts, déclarés une fois dans `src/plugins/reglages-de-la-salle.ts`.
+    - La « Réverbe » de la batterie envoie le canal 10, celle des deux autres chaque canal joué ; un CC 91 du fichier la remplace sur son canal, à son instant.
+    - Sous « FM à six opérateurs », les trois ne paraissent que lorsque l'entrée « MIDI » est branchée, comme les trois réglages des notes. Sans MIDI, la note seule ne passe par aucune salle.
+  - **La salle est celle du lot 1**, `src/audio/reverbe-de-bus.ts`, par une aide neuve, `avecLaSalle`, et un retour sur deux voies, `retournerDans`.
+    - Un rendu d'un seul canal entre tel quel dans la salle. C'est toujours le cas de la batterie, et c'est celui d'une voix du compositeur.
+    - Un rendu de plusieurs canaux est rendu de nouveau pour la salle seule, canal par canal, et seulement pour les canaux qui envoient. Le bruit du synthé y est tiré de nouveau : le retour en porte un autre tirage que le son sec, au même niveau.
+    - Le son sec ne change pas, et le retour s'ajoute avant le plafond de la crête.
+  - **Rien ne change tant que rien n'est envoyé.** Une sonde jetable a comparé les trois fiches à celles d'avant le lot, au bit près : dix-huit cas identiques, avec et sans MIDI, aux défauts et sous des réglages remués, la taille et la durée poussées au maximum, et un CC 91 nul au départ sous une « Réverbe » de 100 %.
+  - **Les préréglages ne portent pas la salle.** « 808 », « 909 » et les cinq préréglages du synthé écrivent toujours le kit ou le timbre seuls ; leurs gardes comptent les réglages du nœud hors de la salle. La salle du style viendra au lot 5.
+  - **Les notices** des trois nœuds, en français et en anglais, décrivent la salle, son envoi et ses deux réglages.
+  - **Le garde** `src/audio/salle-des-synthes.test.ts` tient, en dix-sept cas, pour chacun des trois nœuds lancé comme le moteur le lance :
+    - sans envoi, la taille et la durée sans effet au bit près, un CC 91 nul au départ qui remplace la « Réverbe », un CC 91 hors des canaux joués qui n'ouvre rien ;
+    - la « Réverbe » qui envoie, la queue qui allonge le rendu de la « Durée de la réverbe » à l'échantillon près, la taille qui change le son ;
+    - rien dans la salle avant l'instant d'un CC 91, et ce qui le suit qui y entre ;
+    - la crête sous 0,99 à volume et envoi pleins ;
+    - sous le synthé et la FM, le retour de deux canaux égal à celui du seul canal qui envoie, joué seul ;
+    - sous la FM sans MIDI, la note seule inchangée au bit près ;
+    - `retournerDans` égal à `retourner` voie par voie, et `avecLaSalle` qui rend le rendu lui-même sans envoi.
+  - **Vu rouge** sur seize fautes plantées, une à la fois :
+    - dans la salle : le retour jamais ajouté, le canal unique pris pour le canal 1, le rendu entier envoyé pour chaque canal, la queue coupée, l'étalonnage retiré, une voie recopiée sur l'autre ;
+    - dans les fiches : la batterie sur le canal 1 ou sans salle, le synthé et la FM qui rendent tous les canaux pour un seul, le synthé qui ne voit que le canal 1, la salle du synthé ou de la FM non lue ;
+    - dans la lecture des réglages : la « Réverbe », la taille ou la durée non lue.
+  - **Le croisement** passe le synthé et la batterie sous une « Réverbe » de 30 % (`croisement-bases.ts`), pour que la taille et la durée y agissent. Les trois réglages de salle de la FM y sont inscrits comme liés à l'entrée « MIDI », et leur documentation la nomme.
+  - **Vérifié dans l'application**, sur un graphe d'épreuve : un séquenceur mélodique qui joue le synthé et la FM, et la batterie sur ses deux mesures.
+    - Aux défauts, le synthé rend 3,76 s, la FM 3,66 s et la batterie 4,47 s.
+    - Sous une « Réverbe » de 60 %, chacun s'allonge de 2,00 s, la durée par défaut, et sa dernière seconde tombe sous −68 dB.
+    - Sous une salle de 90 % et 4 s, chacun s'allonge de 4,00 s.
+    - Aucun nœud en erreur.
+    - L'inspecteur montre les trois réglages, en français et en anglais, avec leurs valeurs et leurs unités, sous le synthé, la batterie et la FM branchée. Sous une FM sans MIDI, ils n'y paraissent pas.
+    - Rien n'a été écouté.
+
 - **LA SALLE DU POINT D'ÉCOUTE MIDI : UNE RÉVERBE COMMUNE, NOURRIE PAR L'ENVOI DE CHAQUE CANAL (CC 91).** Lot 1 du plan du mélangeur MIDI, sur les décisions 1, 2 et 4 de Fabien du 2026-12-03 (« Option A », « Option B », « Option A ») : le fichier porte les envois, le nœud qui rend le son porte la salle.
   - **Trois réglages neufs sur le point d'écoute MIDI** :
     - « Réverbe » (en anglais « Reverb »), de 0 à 100 %, défaut 0 : l'envoi de chaque canal au début du fichier ;

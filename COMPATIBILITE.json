@@ -731,7 +731,10 @@
     {"nom":"Déclin des percussions","type":"curseur","defaut":0.25,"min":0.03,"max":2,"unite":" s"},
     {"nom":"Largeur du kit","type":"curseur","defaut":60,"min":0,"max":100,"unite":"%"},
     {"nom":"Vélocité vers le volume","type":"curseur","defaut":100,"min":0,"max":100,"unite":"%"},
-    {"nom":"Volume","type":"curseur","defaut":80,"min":0,"max":100,"unite":"%"}
+    {"nom":"Volume","type":"curseur","defaut":80,"min":0,"max":100,"unite":"%"},
+    {"nom":"Réverbe","type":"curseur","defaut":0,"min":0,"max":100,"unite":"%"},
+    {"nom":"Taille de la salle","type":"curseur","defaut":50,"min":0,"max":100,"unite":"%"},
+    {"nom":"Durée de la réverbe","type":"curseur","defaut":2,"min":0.1,"max":10,"unite":"s"}
    ]
   },
   "beat-repeat": {
@@ -3580,7 +3583,10 @@
     {"nom":"Déclin 6","type":"curseur","defaut":0.3,"min":0.05,"max":10,"unite":"s"},
     {"nom":"Relâchement","type":"curseur","defaut":0.3,"min":0,"max":10,"unite":"s"},
     {"nom":"Vélocité vers le volume","type":"curseur","defaut":60,"min":0,"max":100,"unite":"%"},
-    {"nom":"Vélocité vers l'indice","type":"curseur","defaut":50,"min":0,"max":100,"unite":"%"}
+    {"nom":"Vélocité vers l'indice","type":"curseur","defaut":50,"min":0,"max":100,"unite":"%"},
+    {"nom":"Réverbe","type":"curseur","defaut":0,"min":0,"max":100,"unite":"%"},
+    {"nom":"Taille de la salle","type":"curseur","defaut":50,"min":0,"max":100,"unite":"%"},
+    {"nom":"Durée de la réverbe","type":"curseur","defaut":2,"min":0.1,"max":10,"unite":"s"}
    ]
   },
   "fm-synth": {
@@ -8657,7 +8663,10 @@
     {"nom":"Vitesse du LFO","type":"curseur","defaut":5,"min":0.05,"max":20,"unite":" Hz"},
     {"nom":"LFO vers la hauteur","type":"curseur","defaut":0,"min":0,"max":1200,"unite":" cents"},
     {"nom":"LFO vers la coupure","type":"curseur","defaut":0,"min":0,"max":4,"unite":" oct"},
-    {"nom":"Volume","type":"curseur","defaut":70,"min":0,"max":100,"unite":"%"}
+    {"nom":"Volume","type":"curseur","defaut":70,"min":0,"max":100,"unite":"%"},
+    {"nom":"Réverbe","type":"curseur","defaut":0,"min":0,"max":100,"unite":"%"},
+    {"nom":"Taille de la salle","type":"curseur","defaut":50,"min":0,"max":100,"unite":"%"},
+    {"nom":"Durée de la réverbe","type":"curseur","defaut":2,"min":0.1,"max":10,"unite":"s"}
    ]
   },
   "synthese-features": {
