@@ -448,6 +448,7 @@ fm-synth
 pluck-synth
 drum-synth
 synthe-soustractif
+batterie-synthetisee
 karplus-strong
 phase-vocoder-tempo
 phase-vocoder-tonalite

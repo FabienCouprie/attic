@@ -6,6 +6,42 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **UN NŒUD NEUF, « BATTERIE SYNTHÉTISÉE » : LE CANAL 10 D'UN FICHIER MIDI JOUÉ PAR DES FRAPPES CALCULÉES.** Lot 1 du plan de la batterie synthétisée, huit décisions de Fabien du 2026-12-03, toutes sur l'option recommandée (notes partagées, `batterie-synthetisee-2026-12-03.md`), lancé le même jour (« Oui, lance le lot 1 »).
+  - **Le nœud** prend un MIDI et rend de l'audio stéréo, hors ligne, en JS pur, à la fréquence de travail (décision 1). Il joue les notes du canal 10, de 35 à 81 ; les autres canaux, et les notes du canal 10 hors de 35 à 81, ne sont pas jouées, et le message compte ces dernières. Sans MIDI, il joue deux mesures où chaque groupe frappe. Un fichier sans canal 10, ou dont aucune note n'est une frappe, est refusé en le disant.
+  - **Les 47 frappes du General MIDI sonnent toutes** (décision 2), chacune par un modèle de sa famille, à la façon des boîtes à rythmes analogiques :
+    - la grosse caisse : un sinus qui tombe vers sa hauteur en 35 ms, et un clic de bruit passe-haut ;
+    - la caisse claire : deux sinus, à 1,78 fois l'un de l'autre, et un bruit passe-haut ; le cercle : un sinus aigu et un bruit bref ;
+    - le clap : trois salves de bruit passe-bande à 11 ms d'écart, puis une queue ;
+    - les toms, bongos, congas et timbales : un sinus qui glisse un peu, et une claque ;
+    - les charleys, les cymbales et le tambourin : les six carrés inharmoniques de la TR-808 et un bruit, passés deux fois au passe-haut ;
+    - la cloche et les agogos : deux carrés en passe-bande ; les claves et les blocs : un sinus très bref ;
+    - les maracas, le cabasa, le güiro et le vibraslap : des bruits filtrés ; les sifflets, la cuíca et le triangle : des sinus.
+  - **Vingt-sept réglages** (décisions 3 et 5) :
+    - sept groupes, chacun avec son Niveau, son Accord en demi-tons et son Déclin en secondes : grosse caisse, caisse claire et cercle, clap, toms et peaux, charleys, cymbales, percussions ;
+    - le Glissement et le Clic de la grosse caisse, le Timbre de la caisse claire ;
+    - la Largeur du kit, la Vélocité vers le volume et le Volume.
+  - **Le morceau** :
+    - chaque coup sonne jusqu'au bout de sa frappe, et chaque frappe se calcule une fois par rendu, puis se recopie ;
+    - le charley fermé et le charley au pied coupent l'ouvert ; le sifflet, le güiro, la cuíca et le triangle coupent chacun sa jumelle (décision 4), par un fondu de 8 ms ;
+    - chaque frappe a sa place dans un kit vu du public (décision 5) : la grosse caisse et la caisse claire au centre, les charleys à droite, le ride à gauche, les toms des aigus à droite aux graves à gauche ;
+    - la vélocité suit la loi du SoundFont dans la part que « Vélocité vers le volume » lui donne ; les contrôleurs 7, 10 et 11 suivent celle de son rendu ;
+    - la crête est ramenée à 0,99 quand elle la dépasse.
+  - **Les gardes** (décision 8) :
+    - `src/audio/batterie-frappes.test.ts` : les 47 notes sonnent ; la hauteur, le glissement, le déclin et le clic de la grosse caisse ; les deux partiels et le timbre de la caisse claire ; l'ordre et l'accord des toms ; l'énergie aiguë et l'ordre des déclins des charleys et des cymbales ; les trois salves du clap ;
+    - `src/audio/batterie-synthetisee.test.ts` : un coup jusqu'au bout de sa frappe ; les coupures, et rien d'autre ; la coupure sans clic ; les places ; les contrôleurs et la vélocité ; les niveaux ; le canal 10 seul ;
+    - `src/plugins/batterie-synthetisee.test.ts` : les 27 réglages ; les deux mesures sans MIDI ; chaque réglage agit ; la crête sous un kit entier au plus fort ; les refus ;
+    - `src/audio/batterie-synthetisee-temps.test.ts` : le temps de rendu, au plus le double du kit TR-808 de FluidR3 ; il se déclare sauté là où le SoundFont manque.
+  - **Mesuré** :
+    - la grosse caisse finit à 55,1 Hz ; ses soixante premières millisecondes passent de 55,0 Hz sans glissement à 120,9 Hz à deux octaves ; son déclin réglé à 0,5 s se mesure à 0,500 s, et réglé à 1,2 s à 1,205 s ;
+    - les toms 41 à 50 sonnent à 82,4, 98,5, 110,6, 131,7, 147,8 et 175,9 Hz ;
+    - les charleys et les cymbales gardent de 90,6 % (la cloche du ride) à 99,9 % (le charley fermé) de leur énergie au-dessus de 5 kHz ; le fermé s'éteint en 0,082 s, l'ouvert en 0,485 s, le crash en 1,815 s ;
+    - la part du bruit de la caisse claire au-dessus de 1 kHz passe de 50,6 % à 99,3 % quand le Timbre va de 20 à 80 % ;
+    - trente-deux mesures de techno se rendent en 0,20 s, contre 1,62 s au kit TR-808 de FluidR3, un rapport de 0,12.
+  - **Vu rouge** sur 22 fautes plantées, une à la fois : une note qui manque, l'accord, le glissement, le déclin et le clic de la grosse caisse, un partiel et le timbre de la caisse claire, un tom hors de son rang, le passe-haut des métaux, un charley ouvert trop bref, un clap d'une seule salve, les classes oubliées, la coupure sans fondu, les places, le volume du canal, une vélocité linéaire, le niveau d'un groupe, les autres canaux joués, un réglage non lu, le plafond de la crête, un refus oublié, une lenteur.
+  - **Repris** : `README.md` et `package.json` annoncent 542 nœuds, `AGENTS.md` 542 composants et 380 qui rendent de l'audio ; `COMPONENTS.md`, `COMPATIBILITE.json`, `DEPENDANCES-AUDIO.md`, `INTERFACE.md` et l'ordre du catalogue sont régénérés.
+  - **Vérifié** : `npx tsc -b` est propre, `npx oxlint` ne signale rien sur les fichiers touchés, et la passe complète compte 965 fichiers et 14 355 tests passés, 23 sautés.
+  - **Non vérifié** : rien n'a été écouté. Les préréglages « 808 » et « 909 » viennent au lot 2, le branchement dans le compositeur au lot 3, les rendus d'écoute au lot 4. Le croisement ne porte pas sur ce nœud, qui n'a aucun réglage à choix.
+
 - **LES VOIX AU « SYNTHÉ SOUSTRACTIF » DANS LE COMPOSITEUR.** Lot 3 du plan du synthé, sur la décision 7 du 2026-12-02 (« Option A »), lancé par Fabien le même jour (« Oui, lance le lot 3 »).
   - **L'« Instrument » de chaque voix à hauteurs gagne cinq valeurs** : « Synthé : lead », « Synthé : basse », « Synthé : nappe », « Synthé : arpège » et « Synthé : supersaw » (en anglais, « Synth: lead » à « Synth: supersaw »). Chacune pose un « Synthé soustractif » réglé par son préréglage : ses 32 réglages, son « Volume » ajusté au rôle de la voix, puis les corrections que le style écrit pour elle (`synthe.<Réglage>` parmi ses réglages), quand elle joue le préréglage du style.
   - **Le câblage** : une voix au synthé va de sa place à son propre groove, réglé comme celui du morceau, puis à son synthé, dont l'audio rejoint le mélangeur audio. Elle ne passe ni par le mélangeur MIDI ni par le répartiteur, et la tonalité s'ajoute à la « Transposition » de sa voix. Les autres voix gardent au mélangeur MIDI des entrées qui se suivent. Quand toutes les voix jouent au synthé, ni le mélangeur MIDI, ni le groove du morceau, ni le point d'écoute ne sont posés ; une seule source audio se passe du mélangeur audio. Le groove et le synthé d'une voix se posent sur sa rangée, à droite de sa place.

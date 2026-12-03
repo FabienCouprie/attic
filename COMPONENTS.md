@@ -3,13 +3,13 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **541 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **542 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
 | Category | Components | Families |
 |---|---:|---|
-| [Inputs](#inputs) | 118 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (1) · [Fractals](#fractals) (7) · [Generation](#generation) (32) · [Image](#image) (4) · [Keyboards](#keyboards) (5) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix](#soundhelix) (13) · [Synthesizers](#synthesizers) (8) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
+| [Inputs](#inputs) | 119 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (1) · [Fractals](#fractals) (7) · [Generation](#generation) (32) · [Image](#image) (4) · [Keyboards](#keyboards) (5) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix](#soundhelix) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
 | [Processing](#processing) | 251 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (41) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (11) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (11) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
 | [Visualization](#visualization) | 46 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (8) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
 | [Outputs](#outputs) | 14 | [Export](#export) (6) · [Monitoring](#monitoring) (8) |
@@ -2790,6 +2790,7 @@ Lays a pattern over the received harmony, entry after entry, from the start of t
 | [Poly Synth](#poly-synth) | Generates a polyphonic chord with an ADSR envelope. |
 | [Six-Operator FM](#six-operator-fm) | Six operators and eight routings: the routing is what makes the timbre. |
 | [Subtractive Synth](#subtractive-synth) | Plays a MIDI file through two oscillators, a ladder filter and their envelopes. |
+| [Synthesized Drums](#synthesized-drums) | Plays channel 10 of a MIDI file with computed hits, in the manner of analogue drum machines. |
 
 #### FM / AM Synth
 
@@ -3029,6 +3030,49 @@ The subtractive synth plays the notes of a MIDI file through two oscillators and
 | LFO to pitch | number | 0  cents | 0 – 1200  cents, step 1 | The pitch deviation the LFO gives, on either side of the note. |
 | LFO to cutoff | number | 0  oct | 0 – 4  oct, step 0.01 | The cutoff deviation the LFO gives, on either side. |
 | Volume | number | 70 % | 0 – 100 %, step 1 | The output level. |
+
+#### Synthesized Drums
+
+`batterie-synthetisee` · Inputs → Synthesizers
+
+*Plays channel 10 of a MIDI file with computed hits, in the manner of analogue drum machines.*
+
+The synthesized drums play the notes of channel 10 of a MIDI file, each one as the percussion hit General MIDI gives it, from 35 to 81. Each hit is computed by a model of its family: sines whose pitch glides, metallic squares, filtered noises. Notes on other channels, and those of channel 10 outside 35 to 81, are not played. With no file on the « MIDI » input, they play two bars at 120 beats per minute, where every group strikes at least once. The families: the kick, a sine falling to its pitch, with a click; the snare, two sines and a noise; the side stick, a high sine and a short noise; the clap, three bursts of noise then a tail; the toms, bongos, congas and timbales, a sine that glides a little, with a slap; the hi-hats, the cymbals and the tambourine, six inharmonic squares and a noise, filtered above several kilohertz; the cowbell and the agogos, two squares; the claves and the blocks, a very short sine; the maracas, the cabasa, the guiro and the vibraslap, filtered noises; the whistles, the cuica and the triangle, sines. The hits fall into seven groups: kick; snare, with the side stick; clap; toms, with the bongos, the congas and the timbales; hi-hats; cymbals; percussion, all the rest. Each group has three settings. « Level » sets its strength. « Tune » shifts it in semitones: the pitch of the sines and the squares, the colour of the noises. « Decay » gives, in seconds, the time its main hit takes to lose 60 dB: kick 36, snare 38, the clap, low tom 45, the closed hi-hat, crash 49, the tambourine; the other hits of the group keep its proportion. « Kick sweep » gives, in octaves, how far the kick's pitch starts above its final pitch, which it reaches within a few hundredths of a second. « Kick click » sets the short noise of its attack. « Snare tone » gives the share of its noise against that of its two sines. Each hit sounds to the end of its sound, whatever the length of its note. Some cut each other: the closed and the pedal hi-hat stop the open one, and each of the three stops the previous one; likewise the short and the long whistle, the short and the long guiro, the muted and the open cuica, the muted and the open triangle. The cut is an 8 ms fade. Each hit has its place in a kit seen from the audience: the kick and the snare in the centre, the hi-hats on the right, the ride on the left, the toms from the high ones on the right to the low ones on the left. « Kit width » spreads these places from the centre; at 0 %, the whole kit is in the centre. The channel's pan, controller 10, moves the whole kit, and the place of each hit is shared between the two sides by a square root. « Velocity to volume » gives the share of the SoundFont's velocity law that applies: at 100 %, a hit loses the same decibels as in the SoundFont at the same velocity; at 0 %, the velocity changes nothing. The channel's volume and expression, controllers 7 and 11, take centibels off along the piece from their default values, 100 and 127. « Volume » sets the output level. The « Audio » output returns the piece in stereo, at the working rate, its peak brought back to 0.99 when it exceeds it. The message gives the number of hits played, the length, and the number of channel 10 notes outside 35 to 81.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | MIDI | MIDI |  |
+| output | Audio | audio (stereo) |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Kick level | number | 80 % | 0 – 100 %, step 1 | The strength of the kick hits. |
+| Kick tune | number | 0  st | -12 – 12  st, step 1 | Shifts the kick hits in semitones: the pitch of their sines and squares, the colour of their noises. |
+| Kick decay | number | 0.5  s | 0.05 – 3  s, step 0.01 | The time kick 36 takes to lose 60 dB, in seconds; the other hits of the group keep its proportion. |
+| Kick sweep | number | 1.5  oct | 0 – 4  oct, step 0.1 | How far the kick's pitch starts above its final pitch, in octaves; it reaches it within a few hundredths of a second. |
+| Kick click | number | 40 % | 0 – 100 %, step 1 | The strength of the short noise of the kick's attack. |
+| Snare level | number | 80 % | 0 – 100 %, step 1 | The strength of the snare hits. |
+| Snare tune | number | 0  st | -12 – 12  st, step 1 | Shifts the snare hits in semitones: the pitch of their sines and squares, the colour of their noises. |
+| Snare decay | number | 0.25  s | 0.03 – 2  s, step 0.01 | The time snare 38 takes to lose 60 dB, in seconds; the other hits of the group keep its proportion. |
+| Snare tone | number | 55 % | 0 – 100 %, step 1 | The share of noise in the snare, against that of its two sines: at 0 %, the sines alone; at 100 %, the noise alone. |
+| Clap level | number | 80 % | 0 – 100 %, step 1 | The strength of the clap hits. |
+| Clap tune | number | 0  st | -12 – 12  st, step 1 | Shifts the clap hits in semitones: the pitch of their sines and squares, the colour of their noises. |
+| Clap decay | number | 0.3  s | 0.03 – 2  s, step 0.01 | The time clap 39 takes to lose 60 dB, in seconds; the other hits of the group keep its proportion. |
+| Tom level | number | 80 % | 0 – 100 %, step 1 | The strength of the tom hits. |
+| Tom tune | number | 0  st | -12 – 12  st, step 1 | Shifts the tom hits in semitones: the pitch of their sines and squares, the colour of their noises. |
+| Tom decay | number | 0.45  s | 0.05 – 3  s, step 0.01 | The time low tom 45 takes to lose 60 dB, in seconds; the other hits of the group keep its proportion. |
+| Hi-hat level | number | 80 % | 0 – 100 %, step 1 | The strength of the hi-hat hits. |
+| Hi-hat tune | number | 0  st | -12 – 12  st, step 1 | Shifts the hi-hat hits in semitones: the pitch of their sines and squares, the colour of their noises. |
+| Hi-hat decay | number | 0.08  s | 0.01 – 1  s, step 0.01 | The time closed hi-hat 42 takes to lose 60 dB, in seconds; the other hits of the group keep its proportion. |
+| Cymbal level | number | 80 % | 0 – 100 %, step 1 | The strength of the cymbal hits. |
+| Cymbal tune | number | 0  st | -12 – 12  st, step 1 | Shifts the cymbal hits in semitones: the pitch of their sines and squares, the colour of their noises. |
+| Cymbal decay | number | 1.8  s | 0.2 – 8  s, step 0.01 | The time crash 49 takes to lose 60 dB, in seconds; the other hits of the group keep its proportion. |
+| Percussion level | number | 80 % | 0 – 100 %, step 1 | The strength of the percussion hits. |
+| Percussion tune | number | 0  st | -12 – 12  st, step 1 | Shifts the percussion hits in semitones: the pitch of their sines and squares, the colour of their noises. |
+| Percussion decay | number | 0.25  s | 0.03 – 2  s, step 0.01 | The time tambourine 54 takes to lose 60 dB, in seconds; the other hits of the group keep its proportion. |
+| Kit width | number | 60 % | 0 – 100 %, step 1 | The spread of the hits around the centre, in a kit seen from the audience: at 0 %, the whole kit is in the centre. |
+| Velocity to volume | number | 100 % | 0 – 100 %, step 1 | The share of the SoundFont's velocity law that applies: at 100 %, the same decibels as in the SoundFont; at 0 %, the velocity changes nothing. |
+| Volume | number | 80 % | 0 – 100 %, step 1 | The output level. |
 
 ### Text
 

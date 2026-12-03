@@ -696,6 +696,44 @@
     {"nom":"Kit","type":"choix","defaut":"0","choix":["0","8","16","24","25","32","40","48"]}
    ]
   },
+  "batterie-synthetisee": {
+   "version": 1,
+   "entrees": [
+    {"nom":"MIDI","type":"midi","requis":false}
+   ],
+   "sorties": [
+    {"nom":"Audio","type":"audio","sousType":"stereo"}
+   ],
+   "reglages": [
+    {"nom":"Niveau de la grosse caisse","type":"curseur","defaut":80,"min":0,"max":100,"unite":"%"},
+    {"nom":"Accord de la grosse caisse","type":"curseur","defaut":0,"min":-12,"max":12,"unite":" ½-ton"},
+    {"nom":"Déclin de la grosse caisse","type":"curseur","defaut":0.5,"min":0.05,"max":3,"unite":" s"},
+    {"nom":"Glissement de la grosse caisse","type":"curseur","defaut":1.5,"min":0,"max":4,"unite":" oct"},
+    {"nom":"Clic de la grosse caisse","type":"curseur","defaut":40,"min":0,"max":100,"unite":"%"},
+    {"nom":"Niveau de la caisse claire","type":"curseur","defaut":80,"min":0,"max":100,"unite":"%"},
+    {"nom":"Accord de la caisse claire","type":"curseur","defaut":0,"min":-12,"max":12,"unite":" ½-ton"},
+    {"nom":"Déclin de la caisse claire","type":"curseur","defaut":0.25,"min":0.03,"max":2,"unite":" s"},
+    {"nom":"Timbre de la caisse claire","type":"curseur","defaut":55,"min":0,"max":100,"unite":"%"},
+    {"nom":"Niveau du clap","type":"curseur","defaut":80,"min":0,"max":100,"unite":"%"},
+    {"nom":"Accord du clap","type":"curseur","defaut":0,"min":-12,"max":12,"unite":" ½-ton"},
+    {"nom":"Déclin du clap","type":"curseur","defaut":0.3,"min":0.03,"max":2,"unite":" s"},
+    {"nom":"Niveau des toms","type":"curseur","defaut":80,"min":0,"max":100,"unite":"%"},
+    {"nom":"Accord des toms","type":"curseur","defaut":0,"min":-12,"max":12,"unite":" ½-ton"},
+    {"nom":"Déclin des toms","type":"curseur","defaut":0.45,"min":0.05,"max":3,"unite":" s"},
+    {"nom":"Niveau des charleys","type":"curseur","defaut":80,"min":0,"max":100,"unite":"%"},
+    {"nom":"Accord des charleys","type":"curseur","defaut":0,"min":-12,"max":12,"unite":" ½-ton"},
+    {"nom":"Déclin des charleys","type":"curseur","defaut":0.08,"min":0.01,"max":1,"unite":" s"},
+    {"nom":"Niveau des cymbales","type":"curseur","defaut":80,"min":0,"max":100,"unite":"%"},
+    {"nom":"Accord des cymbales","type":"curseur","defaut":0,"min":-12,"max":12,"unite":" ½-ton"},
+    {"nom":"Déclin des cymbales","type":"curseur","defaut":1.8,"min":0.2,"max":8,"unite":" s"},
+    {"nom":"Niveau des percussions","type":"curseur","defaut":80,"min":0,"max":100,"unite":"%"},
+    {"nom":"Accord des percussions","type":"curseur","defaut":0,"min":-12,"max":12,"unite":" ½-ton"},
+    {"nom":"Déclin des percussions","type":"curseur","defaut":0.25,"min":0.03,"max":2,"unite":" s"},
+    {"nom":"Largeur du kit","type":"curseur","defaut":60,"min":0,"max":100,"unite":"%"},
+    {"nom":"Vélocité vers le volume","type":"curseur","defaut":100,"min":0,"max":100,"unite":"%"},
+    {"nom":"Volume","type":"curseur","defaut":80,"min":0,"max":100,"unite":"%"}
+   ]
+  },
   "beat-repeat": {
    "version": 1,
    "entrees": [

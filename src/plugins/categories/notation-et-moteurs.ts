@@ -25,6 +25,7 @@ import { fiches as f_cantor } from "../cantor";
 import { fiches as f_tone_synths } from "../tone-synths";
 import { fiches as f_tone_synths_fm } from "../tone-synths-fm";
 import { fiches as f_synthe_soustractif } from "../synthe-soustractif";
+import { fiches as f_batterie_synthetisee } from "../batterie-synthetisee";
 import { fiches as f_karplus_strong } from "../karplus-strong";
 import { fiches as f_phase_vocoder } from "../phase-vocoder";
 import { fiches as f_resonance } from "../resonance";
@@ -60,6 +61,7 @@ export const fiches = [
   ...f_tone_synths,
   ...f_tone_synths_fm,
   ...f_synthe_soustractif,
+  ...f_batterie_synthetisee,
   ...f_karplus_strong,
   ...f_phase_vocoder,
   ...f_resonance,
