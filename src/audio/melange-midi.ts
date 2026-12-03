@@ -24,8 +24,14 @@
 // CE QU'UNE ENTRÉE DÉPLACÉE PERD : les événements des canaux qui ne portent aucune de ses notes. Ils
 // ne font rien entendre d'elle, et emmenés dans le mélange, un changement de programme orphelin
 // changerait l'instrument d'une autre entrée.
+//
+// LE VOLUME ET LA RÉVERBE S'ÉCRIVENT EN CONTRÔLEURS, que les rendus lisent : le CC 7 et le CC 91.
+// Décision de Fabien du 2026-12-03 (« Option A »). Ils s'écrivent sur les canaux du fichier rendu,
+// après le changement de canal. Un canal ne porte qu'un volume et qu'un envoi : deux entrées sur un
+// même canal se les partagent, et le bilan le dit (`partages`). À 0 dB et à 0 %, rien n'est écrit.
 
 import { parseMidi, writeMidi } from "midi-file";
+import { VOLUME_PAR_DEFAUT } from "./sf2-controleurs";
 import { comparerEvenementsMidi } from "./midi-ordre";
 import { fusionnerMidis } from "./midi-ecriture";
 import { CANAL_BATTERIE } from "./repartition-midi";
@@ -56,6 +62,10 @@ export interface EntreeMelange {
   /** En demi-tons entiers. */
   transposition: number;
   canal: CanalDemande;
+  /** Le gain de « Volume », en dB ; 0 ou absent n'écrit rien. */
+  gain?: number;
+  /** L'envoi de « Réverbe », en pour cent ; 0 ou absent n'écrit rien. */
+  envoi?: number;
 }
 
 export interface BilanEntree {
@@ -69,6 +79,14 @@ export interface BilanEntree {
   horsClavier: number;
   /** Vrai quand ses instants ont été convertis vers le tempo ou la résolution de la référence. */
   convertie: boolean;
+  /** Les dB que le plafond de 127 a retirés au plus fort de ses CC 7, 0 quand aucun ne l'a touché. */
+  plafond: number;
+}
+
+/** Un canal du fichier où jouent plusieurs entrées, dont l'une au moins règle un volume ou un envoi. */
+export interface CanalPartage {
+  canal: number;
+  rangs: number[];
 }
 
 export interface Melange {
@@ -76,6 +94,8 @@ export interface Melange {
   bilans: BilanEntree[];
   /** Le tempo écrit au début du fichier, en BPM. */
   tempo: number;
+  /** Les canaux partagés : ils n'ont qu'un volume et qu'un envoi, le dernier écrit. */
+  partages: CanalPartage[];
 }
 
 type Evt = { deltaTime: number; type: string; channel?: number; noteNumber?: number; velocity?: number; microsecondsPerBeat?: number; [k: string]: unknown };
@@ -84,6 +104,20 @@ type Midi = { header: { ticksPerBeat?: number }; tracks: Evt[][] };
 /** Ce qui ne passe que pour la référence : un second tempo, une seconde mesure contrediraient la sienne. */
 const META_DE_REFERENCE = new Set(["setTempo", "timeSignature", "keySignature", "smpteOffset"]);
 const NOTES = new Set(["noteOn", "noteOff", "noteAftertouch"]);
+const VOLUME = 7, REVERBE = 91;
+
+/**
+ * Le facteur que « Volume » applique à la valeur d'un CC 7. Le rendu du SoundFont, que les deux synthés
+ * et la FM suivent, retranche à un canal `attenuationDeVelocite(v)` centibels, 400·log10(127/v), soit
+ * 40·log10(127/v) dB : un gain de g dB multiplie donc la valeur par 10^(g/40), et non par 10^(g/20).
+ */
+const facteurDeGain = (db: number): number => 10 ** (db / 40);
+
+/** Les dB qu'une valeur voulue au-delà de 127 perd au plafond, par la loi du rendu. */
+const perteAuPlafond = (voulu: number): number => 40 * Math.log10(voulu / 127);
+
+/** L'envoi d'une « Réverbe » en pour cent, en valeur de CC 91. */
+const valeurDEnvoi = (pourCent: number): number => Math.max(0, Math.min(127, Math.round((127 * pourCent) / 100)));
 
 /** Un segment de tempo : son tick, sa noire en microsecondes, et l'instant où il commence. */
 interface Segment { tick: number; uspq: number; sec: number }
@@ -154,8 +188,17 @@ function destinations(demande: CanalDemande, canaux: Set<number>, rang: number):
 /** Une entrée préparée : une piste sur la base de temps de la référence. */
 function preparer(e: EntreeMelange, midi: Midi, versReference: (tick: number) => number, gardeMeta: boolean) {
   const vers = destinations(e.canal, canauxDesNotes(midi), e.rang);
-  const bilan = { notes: 0, canaux: new Set<number>(), horsClavier: 0 };
+  const bilan = { notes: 0, canaux: new Set<number>(), horsClavier: 0, plafond: 0 };
   const absolus: (Evt & { tick: number })[] = [];
+  const f = facteurDeGain(e.gain ?? 0);
+  const envoi = e.envoi ?? 0;
+  /** Les canaux qui ont déjà un CC 7 au tick zéro, dans le fichier rendu. */
+  const volumesDeDepart = new Set<number>();
+  const mettreALEchelle = (v: number) => {
+    const voulu = v * f;
+    if (Math.round(voulu) > 127) bilan.plafond = Math.max(bilan.plafond, perteAuPlafond(voulu));
+    return Math.max(0, Math.min(127, Math.round(voulu)));
+  };
   // LA FIN DE PISTE GARDE SON INSTANT, la plus tardive des pistes de l'entrée : c'est elle qui porte
   // un silence de fin, qu'une piste refermée sur son dernier événement perdrait.
   let fin = 0;
@@ -170,6 +213,14 @@ function preparer(e: EntreeMelange, midi: Midi, versReference: (tick: number) =>
         const c = vers.get(evt.channel);
         if (c === undefined) continue;
         evt.channel = c;
+      }
+      if (evt.type === "controller") {
+        // L'ENVOI DEMANDÉ REMPLACE CEUX DE L'ENTRÉE, qui changeraient le sien en cours de route.
+        if (evt.controllerType === REVERBE && envoi > 0) continue;
+        if (evt.controllerType === VOLUME && f !== 1) {
+          evt.value = mettreALEchelle(evt.value as number);
+          if (versReference(tick) === 0) volumesDeDepart.add(evt.channel!);
+        }
       }
       if (NOTES.has(evt.type)) {
         if (evt.channel !== CANAL_BATTERIE && e.transposition !== 0) {
@@ -188,6 +239,14 @@ function preparer(e: EntreeMelange, midi: Midi, versReference: (tick: number) =>
       }
       absolus.push({ ...evt, tick: versReference(tick) });
     }
+  }
+  // UN CANAL SANS CC 7 AU DÉPART joue à 100 jusqu'au premier qu'il lit : il reçoit le sien, au gain
+  // demandé. L'envoi s'écrit au départ de chacun de ses canaux.
+  const controleur = (channel: number, controllerType: number, value: number) =>
+    ({ tick: 0, deltaTime: 0, type: "controller", channel, controllerType, value });
+  for (const canal of [...bilan.canaux].sort((a, b) => a - b)) {
+    if (f !== 1 && !volumesDeDepart.has(canal)) absolus.push(controleur(canal, VOLUME, mettreALEchelle(VOLUME_PAR_DEFAUT)));
+    if (envoi > 0) absolus.push(controleur(canal, REVERBE, valeurDEnvoi(envoi)));
   }
   absolus.sort(comparerEvenementsMidi);
   let avant = 0;
@@ -237,8 +296,23 @@ export function melangerMidis(entrees: readonly EntreeMelange[]): Melange {
     return {
       rang: e.rang, piste: rangPiste, notes: bilan.notes,
       canaux: [...bilan.canaux].sort((a, b) => a - b), horsClavier: bilan.horsClavier, convertie,
+      plafond: bilan.plafond,
     };
   });
   if (bilans.every((b) => b.notes === 0)) throw new RefusMelange("sans-note", null);
-  return { octets: fusionnerMidis(fichiers), bilans, tempo: 60_000_000 / carteRef[0].uspq };
+  return {
+    octets: fusionnerMidis(fichiers), bilans, tempo: 60_000_000 / carteRef[0].uspq,
+    partages: canauxPartages(entrees, bilans),
+  };
+}
+
+/** Les canaux où jouent plusieurs entrées, quand l'une d'elles y écrit un volume ou un envoi. */
+function canauxPartages(entrees: readonly EntreeMelange[], bilans: readonly BilanEntree[]): CanalPartage[] {
+  const regle = new Set(entrees.filter((e) => (e.gain ?? 0) !== 0 || (e.envoi ?? 0) > 0).map((e) => e.rang));
+  const parCanal = new Map<number, number[]>();
+  for (const b of bilans) for (const c of b.canaux) parCanal.set(c, [...(parCanal.get(c) ?? []), b.rang]);
+  return [...parCanal.entries()]
+    .filter(([, rangs]) => rangs.length > 1 && rangs.some((r) => regle.has(r)))
+    .sort((a, b) => a[0] - b[0])
+    .map(([canal, rangs]) => ({ canal, rangs }));
 }
