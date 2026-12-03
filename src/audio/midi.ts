@@ -20,9 +20,10 @@ export interface InstrumentCanal {
 }
 
 /**
- * Un changement du volume (CC 7), de l'expression (CC 11) ou une remise à zéro des contrôleurs
- * (CC 121) sur un canal, à son instant en secondes. Le rendu SoundFont en tire l'atténuation de
- * chaque voix au fil du temps : voir `sf2-controleurs.ts`.
+ * Un changement du volume (CC 7), du panoramique (CC 10), de l'expression (CC 11), de l'envoi de
+ * réverbe (CC 91) ou une remise à zéro des contrôleurs (CC 121) sur un canal, à son instant en
+ * secondes. Les rendus en tirent l'atténuation et la place de chaque voix au fil du temps (voir
+ * `sf2-controleurs.ts`), et son envoi vers la salle (voir `reverbe-de-bus.ts`).
  */
 export interface ChangementControleur {
   instant: number;
@@ -30,8 +31,11 @@ export interface ChangementControleur {
   valeur: number;
 }
 
-/** Les contrôleurs que le rendu SoundFont lit : volume, panoramique, expression, remise à zéro. */
-const CONTROLEURS_DU_RENDU = new Set([7, 10, 11, 121]);
+/**
+ * Les contrôleurs que les rendus lisent : volume, panoramique, expression, envoi de réverbe (CC 91,
+ * `reverbe-de-bus.ts`), remise à zéro.
+ */
+const CONTROLEURS_DU_RENDU = new Set([7, 10, 11, 91, 121]);
 
 // L'ordre des événements dans un tick vit dans `midi-ordre.ts`, un module SANS aucun import :
 // le worker Magenta s'en sert, et il ne doit pas tirer `i18n.tsx` derrière lui. Réexporté ici pour

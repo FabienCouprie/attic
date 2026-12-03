@@ -7,6 +7,7 @@ import { avecDoc } from "./notices";
 import { rendreMidi, appliquerInstrumentMidi } from "../audio";
 import { sf2Chargee, normaliserModeSynthèse, PARAMETRE_SYNTHESE, PARAMETRE_INSTRUMENT_SF2_SUIVI, decoderInstrumentSF2 } from "./soundfontGlobal";
 import { entreeAudio, sansEntree } from "./lire-entree";
+import { SALLE_PAR_DEFAUT, type Salle } from "../audio/reverbe-de-bus";
 import { pochetteDuRun } from "./pochette-entree";
 
 export const fiches: FicheAudio[] = ([
@@ -109,6 +110,17 @@ export const fiches: FicheAudio[] = ([
         docEn: "Auto = SoundFont if an SF2 file is loaded, else FM. FM = local synthesis. SoundFont = samples." },
       PARAMETRE_INSTRUMENT_SF2_SUIVI,
       { nom: "Volume", nomEn: "Volume", plage: [0,100], defaut: 80, unite: "%" },
+      // LA SALLE, décisions 2 et 4 de Fabien du 2026-12-03 : le fichier porte les envois (CC 91),
+      // le nœud qui rend le son porte la salle. Voir `audio/reverbe-de-bus.ts`.
+      { nom: "Réverbe", nomEn: "Reverb", type: "curseur", plage: [0, 100], pas: 1, defaut: 0, unite: "%",
+        doc: "Envoi de chaque canal vers la salle, au départ du fichier. Un contrôleur 91 du fichier le remplace sur son canal, à son instant. À 0 %, seuls les canaux qui reçoivent un contrôleur 91 sonnent dans la salle.",
+        docEn: "Send of each channel to the room, from the start of the file. A controller 91 in the file replaces it on its channel, from its instant. At 0 %, only channels that receive a controller 91 sound in the room." },
+      { nom: "Taille de la salle", nomEn: "Room size", type: "curseur", plage: [0, 100], pas: 1, defaut: 50, unite: "%",
+        doc: "Taille de la salle : les retards de son réseau, de 23 à 79 ms à 50 %, doublés à 100 %, réduits de moitié à 0 %. Sans effet quand aucun canal n'envoie rien.",
+        docEn: "Size of the room: the delays of its network, 23 to 79 ms at 50 %, doubled at 100 %, halved at 0 %. No effect when no channel sends anything." },
+      { nom: "Durée de la réverbe", nomEn: "Reverb time", type: "curseur", plage: [0.1, 10], pas: 0.1, defaut: 2, unite: "s",
+        doc: "Temps que met la réverbe à perdre 60 dB dans le grave ; l'aigu s'éteint en 0,35 fois ce temps. Sans effet quand aucun canal n'envoie rien.",
+        docEn: "Time the reverb takes to lose 60 dB in the low range; the high range dies away in 0.35 times this time. No effect when no channel sends anything." },
     ],
     async executer(ctx) {
       console.log("[attic] Point d'écoute MIDI : exécution démarrée");
@@ -119,7 +131,12 @@ export const fiches: FicheAudio[] = ([
       const { programme: instrument, banque } = decoderInstrumentSF2(ctx.paramNombre("Instrument", -1));
       const modeRendu: "FM/Oscillateurs" | "SoundFont" = mode === "SoundFont" || (mode === "Automatique" && sf2Chargee()) ? "SoundFont" : "FM/Oscillateurs";
       console.log(`[attic] Point d'écoute MIDI : mode=${mode}, modeRendu=${modeRendu}, sf2Chargee=${!!sf2Chargee()}, instrument=${instrument}, banque=${banque}`);
-      const buffer = await rendreMidi(midi, modeRendu, volume, instrument, banque);
+      const salle: Salle = {
+        reverbe: ctx.paramNombre("Réverbe", SALLE_PAR_DEFAUT.reverbe),
+        taille: ctx.paramNombre("Taille de la salle", SALLE_PAR_DEFAUT.taille),
+        duree: ctx.paramNombre("Durée de la réverbe", SALLE_PAR_DEFAUT.duree),
+      };
+      const buffer = await rendreMidi(midi, modeRendu, volume, instrument, banque, salle);
       const midiFinal = await appliquerInstrumentMidi(midi, ctx.paramNombre("Instrument", -1));
       console.log(`[attic] Point d'écoute MIDI : buffer rendu, durée=${buffer.duration}`);
       return { valeurs: [buffer, midiFinal] };

@@ -13,6 +13,8 @@ import { frequenceDeTravail } from "./frequence-de-travail";
 import { frequenceDeNoteMidi } from "./commun";
 import { ajouterBatterieSynthetisee, voieDuCanal } from "./midi-canal-percussion";
 import { separerPercussions } from "./sequence-percussion";
+import { BusDeReverbe, type Salle } from "./reverbe-de-bus";
+import type { Note } from "./note";
 
 export async function joindreMidi(
   fichier1: File,
@@ -101,18 +103,27 @@ export async function rendreMidi(
   volume: number,
   instrument?: number,
   banque?: number,
+  salle?: Salle,
 ): Promise<AudioBuffer> {
   const bytes = new Uint8Array(await fichier.arrayBuffer());
-  return rendreMidiDepuisBytes(bytes, mode, volume, instrument, banque);
+  return rendreMidiDepuisBytes(bytes, mode, volume, instrument, banque, salle);
 }
 
 
+/**
+ * Le rendu d'un fichier MIDI, au SoundFont ou à la FM.
+ *
+ * LA SALLE EST FACULTATIVE, et seul le point d'écoute MIDI la donne (`reverbe-de-bus.ts`). Sans elle,
+ * ou quand aucun canal n'y envoie rien, le rendu suit son chemin d'avant au bit près : les onze
+ * autres fiches qui rendent un MIDI par ici ne la reçoivent pas.
+ */
 export async function rendreMidiDepuisBytes(
   bytes: Uint8Array,
   mode: "FM/Oscillateurs" | "SoundFont",
   volume: number,
   instrument?: number,
   banque?: number,
+  salle?: Salle,
 ): Promise<AudioBuffer> {
   const midi = parseMidi(bytes);
   const { notes, dureeTotale, canauxInstrument, controleurs } = analyserMidi(midi);
@@ -125,6 +136,8 @@ export async function rendreMidiDepuisBytes(
   const sr = frequenceDeTravail();
   const duree = Math.max(dureeTotale, 0.5);
   const vol = Math.max(0, Math.min(1, volume / 100));
+  const salleOuverte = salle ? new BusDeReverbe(salle, sr, controleurs) : null;
+  const bus = salleOuverte?.ouvert(notes.map((n) => n.canal)) ? salleOuverte : null;
 
   if (mode === "SoundFont") {
     const sf2Global = sf2Chargee();
@@ -155,9 +168,12 @@ export async function rendreMidiDepuisBytes(
         console.log(`[attic] rendreMidiDepuisBytes canal ${canal} -> programme ${prog} banque=${bq} -> preset "${preset?.nom ?? "?"}" -> instrument SF2 "${nomInst}" (${nc.length} notes)`);
         const an = nc.map((n) => ({ note: n.note, velocite: n.velocite, debut: n.debut, fin: n.fin }));
         // Le volume, le panoramique et l'expression du canal suivent ses voix : voir `sf2-controleurs.ts`.
-        master = mixerCouche(master, rendreAvecSF2(sf2Global, an, volume, prog, bq, controleurs.get(canal)));
+        const couche = rendreAvecSF2(sf2Global, an, volume, prog, bq, controleurs.get(canal));
+        bus?.ajouter(canal, couche.getChannelData(0), couche.getChannelData(1));
+        master = mixerCouche(master, couche);
       }
-      await ajouterBatterieSynthetisee(master, auSynthetiseur, volume);
+      master = await ajouterBatterie(master, auSynthetiseur, volume, bus);
+      if (bus) master = bus.retourner(master);
       normaliserBuffer(master);
       return master;
     }
@@ -172,37 +188,84 @@ export async function rendreMidiDepuisBytes(
   // LE CANAL DIX N'EST PAS UNE HAUTEUR : ses frappes vont au synthétiseur de percussions, et les
   // autres canaux à la FM. Voir `midi-canal-percussion.ts`.
   const { frappes, hauteurs } = separerPercussions(notes);
-  for (const n of hauteurs) {
-    const dureeNote = n.fin - n.debut;
-    if (dureeNote <= 0.001) continue;
-    const freq = frequenceDeNoteMidi(n.note);
-    const gain = (n.velocite / 127) * vol * 0.4;
-    const ratio = 2;
-    const idxMod = 3;
-    const debutEch = Math.floor(n.debut * sr);
-    const finEch = Math.min(debutEch + Math.ceil(dureeNote * sr), length);
-    const a = 0.005;
-    const d = 0.08;
-    const sVal = 0.7;
-    const r = 0.04;
+  for (const n of hauteurs) ecrireNoteFm(n, sr, vol, gauche, droite);
 
-    for (let i = debutEch; i < finEch; i++) {
-      const t = (i - debutEch) / sr;
-      const mod = idxMod * Math.sin(2 * Math.PI * freq * ratio * t);
-      const echantillon = Math.sin(2 * Math.PI * freq * t + mod);
-      let env: number;
-      if (t < a) env = t / a;
-      else if (t < a + d) env = 1 - (1 - sVal) * ((t - a) / d);
-      else if (t < dureeNote - r) env = sVal;
-      else env = sVal * (1 - (t - (dureeNote - r)) / r);
-      const val = echantillon * gain * env;
-      gauche[i] += val;
-      droite[i] += val;
+  // LA SALLE REÇOIT LES CANAUX QUI Y ENVOIENT, rejoués chacun à part : le son sec reste écrit tel
+  // qu'avant, note par note, dans le même ordre.
+  if (bus) {
+    const partG = new Float32Array(length), partD = new Float32Array(length);
+    for (const canal of new Set(hauteurs.map((n) => n.canal ?? 0))) {
+      if (!bus.envoie(canal)) continue;
+      partG.fill(0);
+      partD.fill(0);
+      for (const n of hauteurs) if ((n.canal ?? 0) === canal) ecrireNoteFm(n, sr, vol, partG, partD);
+      bus.ajouter(canal, partG, partD);
     }
   }
 
-  await ajouterBatterieSynthetisee(buffer, frappes, volume);
-  return buffer;
+  const rendu = await ajouterBatterie(buffer, frappes, volume, bus);
+  return bus ? bus.retourner(rendu) : rendu;
+}
+
+/** Une note en FM, ajoutée aux deux voies : deux sinus, le modulateur à l'octave, une enveloppe ADSR. */
+function ecrireNoteFm(n: Note, sr: number, vol: number, gauche: Float32Array, droite: Float32Array): void {
+  const dureeNote = n.fin - n.debut;
+  if (dureeNote <= 0.001) return;
+  const freq = frequenceDeNoteMidi(n.note);
+  const gain = (n.velocite / 127) * vol * 0.4;
+  const ratio = 2;
+  const idxMod = 3;
+  const debutEch = Math.floor(n.debut * sr);
+  const finEch = Math.min(debutEch + Math.ceil(dureeNote * sr), gauche.length);
+  const a = 0.005;
+  const d = 0.08;
+  const sVal = 0.7;
+  const r = 0.04;
+
+  for (let i = debutEch; i < finEch; i++) {
+    const t = (i - debutEch) / sr;
+    const mod = idxMod * Math.sin(2 * Math.PI * freq * ratio * t);
+    const echantillon = Math.sin(2 * Math.PI * freq * t + mod);
+    let env: number;
+    if (t < a) env = t / a;
+    else if (t < a + d) env = 1 - (1 - sVal) * ((t - a) / d);
+    else if (t < dureeNote - r) env = sVal;
+    else env = sVal * (1 - (t - (dureeNote - r)) / r);
+    const val = echantillon * gain * env;
+    gauche[i] += val;
+    droite[i] += val;
+  }
+}
+
+/**
+ * Les frappes du synthétiseur de percussions, ajoutées au mélange, et leur part dans la salle.
+ *
+ * Sans salle ouverte sur leurs canaux, elles s'ajoutent au mélange comme avant. Sinon elles sont
+ * rendues à part, sur la longueur du mélange, puis ajoutées : la même somme, au bit près, et une
+ * part que la salle reçoit. Des frappes sur plusieurs canaux sont rejouées canal par canal pour la
+ * salle seule, chacun à son envoi.
+ */
+async function ajouterBatterie(
+  cible: AudioBuffer, frappes: readonly Note[], volume: number, bus: BusDeReverbe | null,
+): Promise<AudioBuffer> {
+  const canaux = new Set(frappes.map((n) => n.canal ?? 0));
+  if (!bus || !bus.ouvert(canaux)) {
+    await ajouterBatterieSynthetisee(cible, frappes, volume);
+    return cible;
+  }
+  const seule = new AudioBuffer({ numberOfChannels: 2, length: cible.length, sampleRate: cible.sampleRate });
+  await ajouterBatterieSynthetisee(seule, frappes, volume);
+  if (canaux.size === 1) {
+    bus.ajouter([...canaux][0], seule.getChannelData(0), seule.getChannelData(1));
+  } else {
+    for (const canal of canaux) {
+      if (!bus.envoie(canal)) continue;
+      const part = new AudioBuffer({ numberOfChannels: 2, length: cible.length, sampleRate: cible.sampleRate });
+      await ajouterBatterieSynthetisee(part, frappes.filter((n) => (n.canal ?? 0) === canal), volume);
+      bus.ajouter(canal, part.getChannelData(0), part.getChannelData(1));
+    }
+  }
+  return mixerCouche(cible, seule);
 }
 
 

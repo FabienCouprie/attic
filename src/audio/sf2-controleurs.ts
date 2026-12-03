@@ -77,7 +77,7 @@ export function modulationDePanoramique(valeur: number): number {
 }
 
 /** Une grandeur qui tient par paliers : la valeur du dernier changement à un instant, ou l'initiale. */
-class Paliers {
+export class Paliers {
   readonly instants: number[] = [];
   readonly valeurs: number[] = [];
   private readonly initiale: number;
