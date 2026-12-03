@@ -1185,6 +1185,8 @@ const DICO_RUNTIME: Record<string, Record<Langue, string>> = {
   "msg.table-onde.engendree": { fr: "Banque engendrée, {__VAR_0__} cases · {__VAR_1__} Hz", en: "Generated bank, {__VAR_0__} slots · {__VAR_1__} Hz" },
   "msg.classification_modele_absent": { fr: "Modèle de genre absent : prenez-le par l'icône « Récupérer les modèles IA » de la barre d'outils.", en: "Genre model missing: take it from the « Fetch the AI models » icon in the toolbar." },
   "msg.fm.resultat": { fr: "{__VAR_0__} · {__VAR_1__} porteuse(s) · {__VAR_2__} Hz", en: "{__VAR_0__} · {__VAR_1__} carrier(s) · {__VAR_2__} Hz" },
+  "msg.fm.midi": { fr: "{__VAR_0__} · {__VAR_1__} note(s) du MIDI · {__VAR_2__} s", en: "{__VAR_0__} · {__VAR_1__} MIDI note(s) · {__VAR_2__} s" },
+  "msg.fm.canal_10": { fr: "Le fichier MIDI n'a aucune note hors du canal 10.", en: "The MIDI file has no note outside channel 10." },
   "msg.fof.resultat": { fr: "Voyelle {__VAR_0__} · {__VAR_1__} bouffées · graine {__VAR_2__}", en: "Vowel {__VAR_0__} · {__VAR_1__} bursts · seed {__VAR_2__}" },
   "msg.mosaique.tropCourt": { fr: "Un des deux sons est plus court qu'un grain : raccourcissez la taille des grains.", en: "One of the two sounds is shorter than a grain: reduce the grain size." },
   "msg.mosaique.resultat": { fr: "{__VAR_0__} grains reconstruits · {__VAR_1__} distincts sur {__VAR_2__}", en: "{__VAR_0__} grains rebuilt · {__VAR_1__} distinct out of {__VAR_2__}" },

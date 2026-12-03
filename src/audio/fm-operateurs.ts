@@ -107,7 +107,16 @@ export interface ReglagesFm {
   operateurs: Operateur[];
   /** Part de sa propre sortie que le sixième opérateur se renvoie, de 0 à 1. */
   retroaction: number;
+  /**
+   * La fin d'une note jouée par un MIDI, comptée depuis son début, et la descente qui la suit, en secondes
+   * pour 60 dB : voir `fm-midi.ts`. Absente, rien ne descend, et c'est le son d'une note seule, que des
+   * graphes enregistrés tiennent au bit près.
+   */
+  relache?: { debut: number; duree: number };
 }
+
+/** Le logarithme de mille : une exponentielle de constante τ perd 60 dB en τ fois lui. */
+const LN_MILLE = Math.log(1000);
 
 /**
  * L'enveloppe d'un opérateur : une montée courte, puis une décroissance exponentielle.
@@ -138,10 +147,16 @@ export function ondeFm(r: ReglagesFm, echantillonnage: number): Float32Array {
     pas[o] = (r.frequence * (r.operateurs[o]?.rapport ?? 1)) / echantillonnage;
   }
   const retroaction = Math.max(0, Math.min(1, r.retroaction));
+  const relache = r.relache;
   let precedent = 0;
 
   for (let i = 0; i < total; i++) {
     const t = i / echantillonnage;
+    // LA DESCENTE DE LA FIN D'UNE NOTE, commune aux six. Elle vaut exactement un tant qu'elle n'a pas
+    // commencé, et un produit par un est exact : le son d'une note seule ne change pas d'un bit.
+    const descente = relache && t > relache.debut
+      ? (relache.duree > 0 ? Math.exp(((relache.debut - t) * LN_MILLE) / relache.duree) : 0)
+      : 1;
     // DE SIX À UN : un opérateur se calcule après ceux qui le modulent, et tous les
     // branchements livrés ont leurs modulateurs d'indice plus grand.
     for (let o = OPERATEURS - 1; o >= 0; o--) {
@@ -150,7 +165,7 @@ export function ondeFm(r: ReglagesFm, echantillonnage: number): Float32Array {
       for (const m of algo.modulateurs[o]) phase += valeurs[m];
       if (o === OPERATEURS - 1) phase += retroaction * INDICE_MAX * precedent;
       const brut = Math.sin(phase);
-      const niveau = Math.max(0, op.niveau) * enveloppe(t, op.declin);
+      const niveau = Math.max(0, op.niveau) * enveloppe(t, op.declin) * descente;
       // Ce qui sort est une amplitude si l'opérateur s'entend, un nombre de radians s'il
       // module : le facteur n'est appliqué qu'au second emploi.
       valeurs[o] = algo.porteuses.includes(o) ? brut * niveau : brut * niveau * INDICE_MAX;

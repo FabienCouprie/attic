@@ -9,7 +9,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 
 - **rendu** : 32 · ne peut pas aller dans un worker, mais ne fige pas
 - **récipient** : 101 · fige, transposable après extraction d'un cœur par voie
-- **pur** : 358 · transposable tel quel
+- **pur** : 359 · transposable tel quel
 
 | module | classe | marqueur |
 | --- | --- | --- |
@@ -221,6 +221,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | fft.ts | pur | — |
 | filtre-echelle.ts | pur | — |
 | filtre-tb303.ts | pur | — |
+| fm-midi.ts | pur | — |
 | fm-operateurs.ts | pur | — |
 | fof.ts | pur | — |
 | fondamentale-manquante.ts | pur | — |
