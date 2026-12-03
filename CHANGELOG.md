@@ -6,6 +6,25 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **LA BATTERIE ET LES PERCUSSIONS SUR LA « BATTERIE SYNTHÉTISÉE » DANS LE COMPOSITEUR.** Lot 3 du plan de la batterie, sur la décision 7 du 2026-12-03 (« Option A »), enchaîné sur l'ordre de Fabien du même jour.
+  - **« Instrument de la batterie » gagne deux valeurs**, « Synthétisée : 808 » et « Synthétisée : 909 » (en anglais, « Synthesized: 808 » et « Synthesized: 909 »). Chacune pose une « Batterie synthétisée » réglée par les vingt-sept réglages de son préréglage, puis les corrections que le style écrit quand il joue le sien. Le fichier MIDI de la batterie garde le kit du SoundFont de son style.
+  - **Les percussions suivent la batterie** : elles jouent sur une seconde batterie synthétisée au même préréglage, que la batterie soit posée ou non, et gardent leur frappe.
+  - **Le câblage** est celui d'une voix au synthé : la batterie va de sa chaîne (motifs, roulement, cymbale) à sa place, à son propre groove, à sa batterie synthétisée, puis au mélangeur audio, sans passer par le mélangeur MIDI ; les percussions de même. Aucune tonalité ne s'y ajoute. Les pièces rejouées (« Grosse caisse », « Caisse claire », « Charleston ») gardent leur sens.
+  - **Les styles** : à « Du style », la techno, la house et la trance jouent leur batterie et leurs percussions au 909, l'électro-pop au 808 (`"kitSynthe"` dans leurs fichiers). Les autres styles gardent les kits du SoundFont.
+  - **Une voix à hauteurs ne joue pas sur la batterie synthétisée**, et une voix percussive pas sur le synthé soustractif : l'écart le dit.
+  - **Le garde** `src/audio/compositeur-batterie-synthe.test.ts` tient :
+    - les styles qui jouent la batterie synthétisée, et sur quel préréglage ;
+    - le câblage port pour port, et la fiche posée ;
+    - les vingt-sept réglages du préréglage, sans tonalité ;
+    - « Synthétisée : 808 » sur une batterie de tango, le kit de son style gardé ; les percussions qui suivent une batterie absente ; un kit du SoundFont qui la rend au SoundFont ;
+    - les pièces rejouées ;
+    - l'inspecteur, sa relecture, et le refus d'une voix à hauteurs ;
+    - la batterie et les percussions de la techno qui jouent, jusqu'au mélangeur audio.
+  - **Repris** : six gardes qui prenaient la batterie de la techno pour une voix du SoundFont (`compositeur-synthes`, `-graphe`, `-place`, `-compte-rendu`, `-sons-midi`, `-synthes-niveau`). `compositeur-sons-midi` joue désormais la techno au kit TR-808, pour garder une batterie au reste du répartiteur.
+  - **Vu rouge** sur dix fautes plantées, une à la fois : un style sans son préréglage, des percussions qui ne suivent pas, un préréglage faux, la fiche du synthé soustractif posée à la place, la sous-cible refusée, une batterie refusée, une voix à hauteurs acceptée, l'inspecteur sans les deux valeurs, sa relecture, le kit du style perdu. Ce dernier est d'abord resté vert, faute de cas qui le lise.
+  - **Vérifié** : `npx tsc -b` est propre, `npx oxlint` ne signale rien sur les fichiers touchés, et la passe complète compte 970 fichiers et 14 390 tests passés, 23 sautés.
+  - **Non vérifié** : rien n'a été écouté ; c'est le lot 4.
+
 - **LES PRÉRÉGLAGES « 808 » ET « 909 » DE LA BATTERIE SYNTHÉTISÉE.** Lot 2 du plan de la batterie, sur la décision 6 du 2026-12-03 (« Option A »), enchaîné sur l'ordre de Fabien du même jour (« enchaîne directement avec le lot 2 selon les mêmes directives »).
   - **Ils vivent dans la table `batteries` de `communs.json`**, déclarée dans `compositeur-styles.ts` (`PREREGLAGES_BATTERIE`). Chacun écrit les vingt-sept réglages du nœud, par leur nom dans l'inspecteur. Ils n'agissent pas encore : le lot 3 les posera sur la batterie et les percussions jouées au synthé.
   - **Ce qui les distingue** :

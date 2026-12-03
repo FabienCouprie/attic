@@ -1846,7 +1846,7 @@
     {"nom":"Rythme de la basse","type":"choix","defaut":"style","choix":["style","sobre","regulier","syncope","dense"]},
     {"nom":"Octave de la basse","type":"choix","defaut":"style","choix":["style","-2","-1","0","1","2"]},
     {"nom":"Présence de la batterie","type":"choix","defaut":"style","choix":["style","absente","discrete","presente","partout"]},
-    {"nom":"Instrument de la batterie","type":"choix","defaut":"style","choix":["style","0","8","16","24","25","32","40","48"]},
+    {"nom":"Instrument de la batterie","type":"choix","defaut":"style","choix":["style","0","8","16","24","25","32","40","48","synthetisee-808","synthetisee-909"]},
     {"nom":"Rythme de la batterie","type":"choix","defaut":"style","choix":["style","sobre","regulier","syncope","dense"]},
     {"nom":"Octave de la batterie","type":"choix","defaut":"style","choix":["style","-2","-1","0","1","2"]},
     {"nom":"Grosse caisse","type":"choix","defaut":"style","choix":["style","36","38","39","42","46","49","41","45","47","48","50","56","75"]},

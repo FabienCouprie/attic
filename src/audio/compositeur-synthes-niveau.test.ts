@@ -59,7 +59,8 @@ describe.skipIf(!existsSync(FLUIDR3))("le niveau des voix au synthé face au Sou
       const voix = Object.fromEntries(ROLES.map((r) => [r, { presence: "presente", ...(r in AU_DEFAUT ? { instrument: AU_DEFAUT[r as keyof typeof AU_DEFAUT] } : {}) }]));
       const c = composer(retoucher(reglagesDuStyle(style, 7), { longueur: "courte" }, voix));
       const g = batirGraphe(c.lecture, CATALOGUE, c.titre.fr, [], { graineDe: c.graineDe });
-      expect(g.synthes.map((v) => v.role), style).toEqual([...ROLES]);
+      // LES VOIX AU SYNTHÉ SOUSTRACTIF ; la batterie synthétisée a son propre dosage (`batterie-prereglages.test.ts`).
+      expect(g.synthes.filter((v) => v.ficheId === "synthe-soustractif").map((v) => v.role), style).toEqual([...ROLES]);
       const jeu = await jouerJusquAuMelange(g, fiches);
       expect(jeu.fautes, style).toEqual([]);
       const tempo = Number(g.noeuds.find((n) => n.cle === "harmonie")!.parametres["Tempo"]);

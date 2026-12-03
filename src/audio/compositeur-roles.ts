@@ -182,6 +182,9 @@ export function ficheDeCible(cible: string, sorteDuRole: (role: string) => strin
   const sorte = SORTES[sorteDuRole(role) ?? ""];
   const sous = reste.join(".");
   if (sorte && sous === NOEUD_DE_PLACE.sous) return NOEUD_DE_PLACE.ficheId;
+  // LE SYNTHÉ D'UNE VOIX PERCUSSIVE est la batterie synthétisée (décision 7 du plan de la batterie).
+  if (sorte?.percussions && sous === "synthe") return "batterie-synthetisee";
   return sorte?.noeuds.find((n) => n.sous === sous)?.ficheId
-    ?? (sorte && !sorte.percussions ? [...NOEUDS_DU_SON, ...NOEUDS_DU_SYNTHE].find((n) => n.sous === sous)?.ficheId : undefined);
+    ?? (sorte && !sorte.percussions ? NOEUDS_DU_SON.find((n) => n.sous === sous)?.ficheId : undefined)
+    ?? (sorte ? NOEUDS_DU_SYNTHE.find((n) => n.sous === sous)?.ficheId : undefined);
 }

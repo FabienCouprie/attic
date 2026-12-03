@@ -19,9 +19,11 @@ import { CHAINE_DE_FIN } from "./compositeur-roles";
 type Fiche = { id: string; parametres: ParametreDef[]; entrees?: unknown[] };
 const fiches = new Map((toutesLesFiches as unknown as Fiche[]).map((f) => [f.id, f]));
 const CATALOGUE: Catalogue = { parametres: (id) => fiches.get(id)?.parametres, canoniserChoix: (p, v) => valeurCanoniqueChoix(p, v) };
-// LA TECHNO EN SOL, sa mélodie sur le son 1 et sa nappe sur le son 2 : sa batterie doit aller au reste.
+// LA TECHNO EN SOL, sa mélodie sur le son 1 et sa nappe sur le son 2 : sa batterie doit aller au reste. ELLE
+// JOUE ICI SON KIT TR-808 DU SOUNDFONT : sous « Du style », elle jouerait sur la batterie synthétisée, hors
+// du mélangeur MIDI (décision 7 du plan de la batterie), et le reste n'aurait plus de canal 10 à rendre.
 const COMPOSITION = composer(retoucher(reglagesDuStyle("techno", 7), { tonalite: 7 },
-  { melodie: { presence: "presente", instrument: "son1" }, nappe: { presence: "presente", instrument: "son2" } }));
+  { melodie: { presence: "presente", instrument: "son1" }, nappe: { presence: "presente", instrument: "son2" }, batterie: { instrument: 25 } }));
 
 /** Joue le graphe bâti jusqu'au répartiteur, chaque nœud quand ses entrées sont là. */
 async function jusquAuRepartiteur(g: GrapheBati): Promise<Map<string, unknown[]>> {

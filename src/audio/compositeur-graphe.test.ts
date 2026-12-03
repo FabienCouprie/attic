@@ -71,10 +71,11 @@ describe("chaque sorte de rôle se câble port pour port", () => {
       "batterie.crescendo:0 → batterie.roulement:3", "batterie.roulement:0 → batterie.cymbale:0", "melange:0 → groove:0", "groove:0 → ecoute:0"]) {
       expect(cables(g)).toContain(c);
     }
-    // LES QUATRE VOIX QUE LA TECHNO JOUE AU SYNTHÉ (décision 7 du plan du synthé, 2026-12-02) vont au
-    // mélangeur audio, chacune par son synthé : `compositeur-synthes.test.ts`.
-    expect(cables(g).filter((c) => c.includes("→ melange:"))).toHaveLength(4);
-    expect(cables(g).filter((c) => c.endsWith(".synthe:0 → mix:0"))).toHaveLength(4);
+    // LES QUATRE VOIX QUE LA TECHNO JOUE AU SYNTHÉ (décision 7 du plan du synthé, 2026-12-02), ET SA BATTERIE
+    // ET SES PERCUSSIONS À LA BATTERIE SYNTHÉTISÉE (décision 7 du plan de la batterie, 2026-12-03), vont au
+    // mélangeur audio, chacune par son synthé : `compositeur-synthes.test.ts`, `compositeur-batterie-synthe.test.ts`.
+    expect(cables(g).filter((c) => c.includes("→ melange:"))).toHaveLength(2);
+    expect(cables(g).filter((c) => c.endsWith(".synthe:0 → mix:0"))).toHaveLength(6);
   });
   it("une voix par fragments prend son motif des fragments, sur son entrée 2", () => {
     const g = batirStyle("tango");

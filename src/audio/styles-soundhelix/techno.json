@@ -78,7 +78,7 @@
       }
     },
     "batterie": {
-      "presence": "presente", "instrument": 25, "fragments": null,
+      "presence": "presente", "instrument": 25, "kitSynthe": "909", "fragments": null,
       "contraintes": "part=60-85 entree=3- segments=2-3 longueur=2-",
       "rythmes": {
         "sobre": "36  {voix}  (0/4)*4\n46  {voix}  (-/2,0/2:650)*4",

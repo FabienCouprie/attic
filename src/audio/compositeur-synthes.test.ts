@@ -22,7 +22,7 @@ import { type Catalogue, type GrapheBati, type Lecture, batirGraphe } from "./co
 import { type ReglagesComposition, type ReglagesVoix, composer, reglagesDuStyle, retoucher } from "./compositeur-dimensions";
 import { versProjet } from "./compositeur-ecriture";
 import { CHAINE_DE_FIN } from "./compositeur-roles";
-import { COMMUNS, ROLES, type Role, STYLES, styleDe } from "./compositeur-styles";
+import { COMMUNS, type PrereglageSynthe, ROLES, type Role, STYLES, styleDe } from "./compositeur-styles";
 
 const fiches = new Map((toutesLesFiches as { id: string; parametres: ParametreDef[] }[]).map((f) => [f.id, f]));
 const CATALOGUE: Catalogue = { parametres: (id) => fiches.get(id)?.parametres, canoniserChoix: (p, v) => valeurCanoniqueChoix(p, v) };
@@ -39,10 +39,13 @@ const SEULES = (...roles: Role[]) => Object.fromEntries(ROLES.map((r) => [r, { p
 const ELECTRONIQUES = ["techno", "electropop", "house", "trance", "ambient"];
 const AU_SYNTHE: readonly Role[] = ["melodie", "arpege", "nappe", "basse"];
 const FIN = CHAINE_DE_FIN.map((n) => n.cle);
+/** Les voix au synthé soustractif seul ; la batterie synthétisée a son garde. */
+const soustractifs = (g: GrapheBati) => g.synthes.filter((v) => v.ficheId === "synthe-soustractif");
 
 describe("les voix que chaque style joue au synthé", () => {
   it("LES CINQ STYLES ÉLECTRONIQUES JOUENT LEUR MÉLODIE, LEUR ARPÈGE, LEUR NAPPE ET LEUR BASSE AU SYNTHÉ, aucun autre style ni aucune autre voix", () => {
-    const jouees = Object.fromEntries(STYLES.map((s) => [s.id, batirStyle(s.id, {}, TOUTES).synthes.map((v) => `${v.role}:${v.prereglage}`)]));
+    // LA BATTERIE SYNTHÉTISÉE, qui joue la batterie et les percussions, est tenue par `compositeur-batterie-synthe.test.ts`.
+    const jouees = Object.fromEntries(STYLES.map((s) => [s.id, soustractifs(batirStyle(s.id, {}, TOUTES)).map((v) => `${v.role}:${v.prereglage}`)]));
     const attendues = Object.fromEntries(STYLES.map((s) => [s.id, !ELECTRONIQUES.includes(s.id) ? []
       : AU_SYNTHE.map((r) => `${r}:${r === "melodie" ? (s.id === "trance" ? "supersaw" : "lead") : r}`)]));
     expect(jouees).toEqual(attendues);
@@ -59,17 +62,17 @@ describe("une voix au synthé se câble port pour port", () => {
       expect(cables(g)).toEqual(expect.arrayContaining([`${r}:0 → ${r}.place:0`, `${r}.place:0 → ${r}.groove:0`, `${r}.groove:0 → ${r}.synthe:0`, `${r}.synthe:0 → mix:0`]));
       expect(cables(g).filter((c) => c.startsWith(`${r}`) && c.includes("→ melange:"))).toEqual([]);
     }
-    // LES QUATRE AUTRES VOIX gardent au mélangeur MIDI des entrées qui se suivent, dans l'ordre des voix.
-    expect(cables(g).filter((c) => c.includes("→ melange:"))).toEqual([
-      "contre.place:0 → melange:0", "accomp.place:0 → melange:1", "batterie.place:0 → melange:2", "percussions.place:0 → melange:3"]);
+    // LES DEUX VOIX QUI RESTENT AU SOUNDFONT gardent au mélangeur MIDI des entrées qui se suivent ; la batterie et
+    // les percussions de la techno jouent sur la batterie synthétisée (`compositeur-batterie-synthe.test.ts`).
+    expect(cables(g).filter((c) => c.includes("→ melange:"))).toEqual(["contre.place:0 → melange:0", "accomp.place:0 → melange:1"]);
     expect(cables(g)).toEqual(expect.arrayContaining(["melange:0 → groove:0", "groove:0 → ecoute:0", "ecoute:0 → mix:0", `mix:0 → ${FIN[0]}:0`, `${FIN.at(-1)}:0 → sortie:0`]));
     expect(g.noeuds.filter((n) => n.ficheId === "repartiteur-midi")).toEqual([]);
   });
 
   it("LE SYNTHÉ PREND TOUS LES RÉGLAGES DE SON PRÉRÉGLAGE, et rien d'autre ; son « Volume » est dosé pour le rôle", () => {
     const g = batirStyle("trance", {}, TOUTES);
-    for (const v of g.synthes) {
-      const p = COMMUNS.synthes[v.prereglage];
+    for (const v of soustractifs(g)) {
+      const p = COMMUNS.synthes[v.prereglage as PrereglageSynthe];
       const dose = Math.round(Number(p["Volume"]) * 10 ** ((COMMUNS.dosageSynthe[v.role as Role] ?? 0) / 20));
       expect(g.noeuds.find((n) => n.cle === `${v.role}.synthe`)?.parametres, v.role).toEqual({ ...p, Volume: dose });
     }
@@ -97,10 +100,11 @@ describe("une voix au synthé se câble port pour port", () => {
 describe("l'inspecteur et les écarts", () => {
   it("« SYNTHÉ : … » MET TOUTE VOIX À HAUTEURS AU SYNTHÉ ; un programme General MIDI la rend au SoundFont", () => {
     const tango = batirStyle("tango", {}, { melodie: { instrument: "synthe-nappe" }, basse: { instrument: "synthe-basse" } });
-    expect(tango.synthes).toEqual([{ role: "melodie", prereglage: "nappe" }, { role: "basse", prereglage: "basse" }]);
+    expect(tango.synthes).toEqual([
+      { role: "melodie", prereglage: "nappe", ficheId: "synthe-soustractif" }, { role: "basse", prereglage: "basse", ficheId: "synthe-soustractif" }]);
     expect(tango.ecarts).toEqual([]);
     const techno = batirStyle("techno", {}, { ...TOUTES, melodie: { presence: "presente", instrument: 81 }, nappe: { presence: "presente", instrument: "son1" } }, [1]);
-    expect(techno.synthes.map((v) => v.role)).toEqual(["arpege", "basse"]);
+    expect(soustractifs(techno).map((v) => v.role)).toEqual(["arpege", "basse"]);
     expect(techno.sons).toEqual([{ role: "nappe", son: 1, rang: 3 }]);
     expect(cables(techno)).toEqual(expect.arrayContaining(["melodie.place:0 → melange:0", "nappe.sampler:0 → mix:0", "arpege.synthe:0 → mix:0"]));
   });
