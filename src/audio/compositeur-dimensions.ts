@@ -21,7 +21,7 @@ import { SECTIONS_PAR_MORCEAU, enSectionsDe } from "./compositeur-sections";
 import type { Affectation, Ecart, Lecture } from "./compositeur-graphe";
 import {
   COMMUNS, GROOVES, type Groove, MESURES, type Mesure, type Mode, type NiveauHarmonie, type NiveauRythme,
-  type PrereglageSynthe, type Presence, ROLES, type Role, STYLES, banqueDe, rythmeDe, styleDe,
+  type PrereglageBatterie, type PrereglageSynthe, type Presence, ROLES, type Role, STYLES, banqueDe, rythmeDe, styleDe,
 } from "./compositeur-styles";
 import { fragmentsTires } from "./compositeur-tirages";
 
@@ -32,7 +32,7 @@ export type DuStyle<T> = "style" | T;
  * Ce qu'une voix joue : un programme General MIDI, le son branché sur l'entrée « Son k », ou le « Synthé
  * soustractif » sur l'un de ses préréglages (décision 7 du plan du synthé) ; la frappe, pour les percussions.
  */
-export type InstrumentVoix = number | "son1" | "son2" | "son3" | `synthe-${PrereglageSynthe}`;
+export type InstrumentVoix = number | "son1" | "son2" | "son3" | `synthe-${PrereglageSynthe}` | `synthetisee-${PrereglageBatterie}`;
 
 export interface ReglagesVoix {
   presence: DuStyle<Presence>;
@@ -249,6 +249,12 @@ export function composer(r: ReglagesComposition): Composition {
   poser("matrice", "Sortie", tirer(formes.sorties, "forme.sortie"));
 
   // ─── LES VOIX ───
+  // LA BATTERIE SYNTHÉTISÉE (décision 7 du plan de la batterie, 2026-12-03) : le préréglage que la batterie
+  // joue, sous « Du style » celui que le style écrit ; les percussions le suivent, la batterie posée ou non.
+  const choixBatterie = r.voix.batterie.instrument !== "style" ? r.voix.batterie.instrument
+    : s.voix.batterie?.kitSynthe !== undefined ? `synthetisee-${s.voix.batterie.kitSynthe}` : undefined;
+  const kitSynthe = typeof choixBatterie === "string" && choixBatterie.startsWith("synthetisee-")
+    ? (choixBatterie.slice("synthetisee-".length) as PrereglageBatterie) : undefined;
   const presentes: Role[] = [];
   for (const role of ROLES) {
     const rv = r.voix[role];
@@ -309,6 +315,13 @@ export function composer(r: ReglagesComposition): Composition {
     // UNE VOIX JOUÉE PAR UN SON GARDE L'INSTRUMENT DE SON STYLE : c'est lui qu'elle joue quand le son n'est
     // pas branché, et le constructeur le dit en écart. Une voix au synthé le garde dans son fichier MIDI.
     if (typeof instrument === "string" && vs?.instrument !== undefined && !percussive) reglages["Instrument"] = vs.instrument;
+    if (percussive && kitSynthe !== undefined) {
+      // LA BATTERIE ET LES PERCUSSIONS À LA BATTERIE SYNTHÉTISÉE : les vingt-sept réglages du préréglage, dosés
+      // au lot 2 face aux kits du SoundFont, puis les corrections du style quand il joue le sien.
+      poser(role, "synthe", kitSynthe);
+      for (const [nom, valeur] of Object.entries(COMMUNS.batteries[kitSynthe] ?? {})) reglages[`synthe.${nom}`] = valeur;
+      if (kitSynthe === s.voix.batterie?.kitSynthe) Object.assign(reglages, corrections);
+    }
     if (typeof instrument === "string" && instrument.startsWith("synthe-")) {
       // TOUS LES RÉGLAGES DU PRÉRÉGLAGE se posent sur le synthé de la voix (décision 6), son « Volume » dosé
       // pour le rôle (`dosageSynthe` de `communs.json`), puis les corrections du style.
@@ -318,7 +331,9 @@ export function composer(r: ReglagesComposition): Composition {
       const volume = Number(reglages["synthe.Volume"]);
       if (Number.isFinite(volume)) reglages["synthe.Volume"] = Math.min(100, Math.max(0, Math.round(volume * 10 ** ((COMMUNS.dosageSynthe[role] ?? 0) / 20))));
       if (prereglage === vs?.synthe) Object.assign(reglages, corrections);
-    } else if (typeof instrument === "string") poser(role, "son", instrument.slice(3));
+    } else if (typeof instrument === "string" && instrument.startsWith("son")) poser(role, "son", instrument.slice(3));
+    // UNE BATTERIE SYNTHÉTISÉE garde le kit de son style dans son fichier MIDI.
+    else if (typeof instrument === "string") { if (sorte === "batterie" && vs?.instrument !== undefined) reglages["Kit"] = vs.instrument; }
     else if (instrument !== undefined && sorte === "percussions") reglages["Lignes"] = String(reglages["Lignes"] ?? "").replace(/^\s*\d+/gm, String(instrument));
     // LE KIT DE LA BATTERIE (lot L2, sur l'ordre de Fabien) : le programme de la banque 128, sur le canal 10.
     else if (instrument !== undefined && sorte === "batterie") reglages["Kit"] = instrument;

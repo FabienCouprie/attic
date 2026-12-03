@@ -50,7 +50,9 @@ describe("la Lecture", () => {
     // AU RYTHME DU STYLE, la mélodie tire le sien par fragments (décision F4) : c'est son genre.
     expect(texte).toMatch(/^# melodie +melodie-fragments +melodie-harmonie +23 +5$/m);
     const techno = composerEtBatir("techno");
-    expect(ecrireLecture(techno.c, techno.g, "fr")).toMatch(/^# batterie +batterie +batterie-motifs +— +—$/m);
+    // LA BATTERIE DE LA TECHNO JOUE SUR LA BATTERIE SYNTHÉTISÉE, au 909 (décision 7 du plan de la batterie) ;
+    // une batterie ne se transpose pas.
+    expect(ecrireLecture(techno.c, techno.g, "fr")).toMatch(/^# batterie +batterie +batterie-motifs +synthé 909 +—$/m);
   });
 
   it("en anglais, les titres sont anglais", () => {

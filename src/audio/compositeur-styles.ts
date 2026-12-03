@@ -89,6 +89,11 @@ export interface VoixStyle {
    * `synthe.<Réglage>` de `reglages` le corrigent quand la voix joue ce préréglage.
    */
   synthe?: PrereglageSynthe;
+  /**
+   * Le préréglage de la « Batterie synthétisée » que la batterie joue sous « Du style » (décision 7 du plan de
+   * la batterie, 2026-12-03), les percussions suivant la batterie ; `instrument` reste son kit du SoundFont.
+   */
+  kitSynthe?: PrereglageBatterie;
   /** En octaves, depuis la transposition commune du rôle. */
   octave?: number;
   rythmes?: Partial<Record<NiveauRythme, ValeurRythme>>;

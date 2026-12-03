@@ -15,7 +15,7 @@ import type { ReglagesComposition, ReglagesVoix } from "../audio/compositeur-dim
 import { PERCUSSIONS_JOUABLES } from "../audio/batterie-midi";
 import { CLES } from "../audio/cles";
 import {
-  MESURES, MODES as MODES_JOUES, PREREGLAGES_SYNTHE, type PrereglageSynthe, ROLES, type Role, STYLES, styleDe,
+  MESURES, MODES as MODES_JOUES, PREREGLAGES_BATTERIE, PREREGLAGES_SYNTHE, type PrereglageSynthe, ROLES, type Role, STYLES, styleDe,
 } from "../audio/compositeur-styles";
 import { GAMMES } from "../audio/gammes";
 import { PROGRAMMES_GM } from "../audio/programmes-gm";
@@ -77,6 +77,12 @@ const KITS: readonly Choix[] = ([
   [25, "TR-808", "TR-808"], [32, "Jazz", "Jazz"], [40, "Balais", "Brush"], [48, "Orchestre", "Orchestra"],
 ] as const).map(([p, fr, en]) => choix(fr, en, String(p)));
 
+/**
+ * LES DEUX PRÉRÉGLAGES DE LA « BATTERIE SYNTHÉTISÉE » (décision 7 du plan de la batterie, Fabien, 2026-12-03) :
+ * chacun pose la batterie synthétisée sur la batterie, et les percussions la suivent.
+ */
+const KITS_SYNTHETISES: readonly Choix[] = PREREGLAGES_BATTERIE.map((id) => choix(`Synthétisée : ${id}`, `Synthesized: ${id}`, `synthetisee-${id}`));
+
 /** Les frappes que les percussions jouent, par leur hauteur General MIDI. */
 const FRAPPES: readonly Choix[] = ([
   [37, "Cercle de caisse", "Side stick"], [39, "Claquement de mains", "Hand clap"], [54, "Tambourin", "Tambourine"],
@@ -135,11 +141,11 @@ function reglagesDeVoix(r: Role): (ParametreDef & { nom: NomReglage })[] {
   const en = EN_ROLE[r];
   const sans = siAbsente(r);
   const percussive = r === "batterie" || r === "percussions";
-  const instruments = r === "batterie" ? KITS : r === "percussions" ? FRAPPES : [...INSTRUMENTS, ...SYNTHES, ...SONS];
-  const docInstrument = r === "batterie" ? "Le kit de la banque 128 du SoundFont, que la batterie joue sur le canal 10."
+  const instruments = r === "batterie" ? [...KITS, ...KITS_SYNTHETISES] : r === "percussions" ? FRAPPES : [...INSTRUMENTS, ...SYNTHES, ...SONS];
+  const docInstrument = r === "batterie" ? "Le kit de la banque 128 du SoundFont, que la batterie joue sur le canal 10, ou la « Batterie synthétisée » sur l'un de ses deux préréglages ; les percussions suivent la batterie."
     : r === "percussions" ? "La hauteur General MIDI de la frappe que les percussions jouent."
     : "Le programme General MIDI de la voix, le « Synthé soustractif » réglé par l'un de ses cinq préréglages, ou le son branché sur « Son 1 » à « Son 3 ».";
-  const docInstrumentEn = r === "batterie" ? "The SoundFont bank 128 kit the drums play on channel 10."
+  const docInstrumentEn = r === "batterie" ? "The SoundFont bank 128 kit the drums play on channel 10, or the « Synthesized Drums » on one of their two presets; the percussion follows the drums."
     : r === "percussions" ? "The General MIDI pitch of the hit the percussion plays."
     : "The voice's General MIDI program, the « Subtractive Synth » set by one of its five presets, or the sound connected to « Sound 1 » to « Sound 3 ».";
   return [
@@ -242,7 +248,7 @@ export function lireReglages(paramTexte: (nom: NomReglage, defaut: string) => st
     const instrument = v(n.instrument);
     const lue: ReglagesVoix = {
       presence: v(n.presence), rythme: v(n.rythme), octave: nombre(v(n.octave)) as ReglagesVoix["octave"],
-      instrument: (instrument === "style" || instrument.startsWith("son") || instrument.startsWith("synthe-") ? instrument : Number(instrument)) as ReglagesVoix["instrument"],
+      instrument: (instrument === "style" || instrument.startsWith("son") || instrument.startsWith("synthe") ? instrument : Number(instrument)) as ReglagesVoix["instrument"],
     };
     return [r, lue];
   })) as Record<Role, ReglagesVoix>;

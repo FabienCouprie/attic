@@ -221,7 +221,9 @@ export function batirGraphe(lecture: Lecture, cat: Catalogue, phrase = "", branc
       if (!retire && !sansAppui) poser(cle, n.ficheId, role, n.sous);
     }
     if (!surSons.some((v) => v.role === role)) poser(`${role}.${NOEUD_DE_PLACE.sous}`, NOEUD_DE_PLACE.ficheId, role, NOEUD_DE_PLACE.sous);
-    if (auSynthe(role)) for (const n of NOEUDS_DU_SYNTHE) poser(`${role}.${n.sous}`, n.ficheId, role, n.sous);
+    // LE SYNTHÉ D'UNE VOIX est le synthé soustractif, ou la batterie synthétisée pour une voix percussive.
+    const auSien = synthes.find((x) => x.role === role);
+    if (auSien) for (const n of NOEUDS_DU_SYNTHE) poser(`${role}.${n.sous}`, n.sous === "synthe" ? auSien.ficheId : n.ficheId, role, n.sous);
   }
   // TOUTES LES VOIX AU SYNTHÉ, le mélangeur MIDI n'aurait rien à mêler : ni lui, ni le groove du morceau,
   // ni le point d'écoute ne se posent.
@@ -273,7 +275,7 @@ export function batirGraphe(lecture: Lecture, cat: Catalogue, phrase = "", branc
     const [role, ...reste] = cle.split(".");
     const v = voix.find((x) => x.role === role);
     const sous = reste.join(".");
-    const duSon = !SORTES[v?.sorte ?? ""]?.percussions && [...NOEUDS_DU_SON, ...NOEUDS_DU_SYNTHE].some((nd) => nd.sous === sous);
+    const duSon = (!SORTES[v?.sorte ?? ""]?.percussions && NOEUDS_DU_SON.some((nd) => nd.sous === sous)) || NOEUDS_DU_SYNTHE.some((nd) => nd.sous === sous);
     if (v && reste.length > 0 && !duSon && sous !== NOEUD_DE_PLACE.sous && !SORTES[v.sorte].noeuds.some((nd) => nd.sous === sous)) {
       ecarts.push({ fr: `${cle} : la voix « ${role} » n'a pas de nœud « ${reste.join(".")} »`, en: `${cle}: the voice « ${role} » has no node « ${reste.join(".")} »` });
     }
@@ -364,7 +366,8 @@ export function batirGraphe(lecture: Lecture, cat: Catalogue, phrase = "", branc
     if (transposition !== 0 && !SORTES[v.sorte].percussions) noeud("melange")!.parametres[`Transposition ${k + 1}`] = transposition;
   });
   // UNE VOIX AU SYNTHÉ ne passe pas par le mélangeur : la tonalité s'ajoute à la « Transposition » de sa
-  // voix, qui décale toutes ses notes comme le mélangeur l'aurait fait, bornée à la plage du réglage.
+  // voix, qui décale toutes ses notes comme le mélangeur l'aurait fait, bornée à la plage du réglage. Une
+  // batterie n'a pas de « Transposition » : ses notes nomment des frappes, et rien ne s'y ajoute.
   for (const s of synthes) {
     const n = noeud(s.role);
     const p = n === undefined ? undefined : cat.parametres(n.ficheId)?.find((d) => d.nom === "Transposition");

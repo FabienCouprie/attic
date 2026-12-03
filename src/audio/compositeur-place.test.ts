@@ -70,11 +70,13 @@ describe("chaque voix arrive au mélangeur à sa place", () => {
         expect(lus.get(canal)?.length, `${s.id} canal ${canal + 1}`).toBeGreaterThan(0);
         expect(new Set(lus.get(canal)), `${s.id} canal ${canal + 1}`).toEqual(new Set([valeur]));
       }
-      // UNE VOIX AU SYNTHÉ porte sa place sur le canal 1, où sa voix la joue.
+      // UNE VOIX AU SYNTHÉ porte sa place sur le canal où sa voix la joue : le canal 1, ou le canal 10 pour une
+      // batterie ou des percussions sur la batterie synthétisée.
       for (const [role, valeur] of auSynthe) {
+        const canal = role === "batterie" || role === "percussions" ? 9 : 0;
         const sienne = await panoramiques(jeu.valeurs.get(`${role}.place`)?.[0]);
-        expect([...sienne.keys()], `${s.id} « ${role} »`).toEqual([0]);
-        expect(new Set(sienne.get(0)), `${s.id} « ${role} »`).toEqual(new Set([valeur]));
+        expect([...sienne.keys()], `${s.id} « ${role} »`).toEqual([canal]);
+        expect(new Set(sienne.get(canal)), `${s.id} « ${role} »`).toEqual(new Set([valeur]));
       }
     }, 120_000);
   }
