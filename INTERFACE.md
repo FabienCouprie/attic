@@ -18,7 +18,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 - **Lecteur générique** : `non` veut dire qu'une vue de ce composant déclare porter elle-même un
   moyen d'écouter, et que le nœud retire donc le sien.
 
-**542 composants**, dont **100** avec une vue propre et **7** sans lecteur générique.
+**543 composants**, dont **100** avec une vue propre et **7** sans lecteur générique.
 
 ## Les composants habillés d'une vue
 
@@ -492,6 +492,7 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Sampler multi-zones | `sampler-multizones` | 240 × 140 |
 | Secoueurs | `secoueurs` | 240 × 118 |
 | Séparateur canaux | `separateur-canaux` | 240 × 140 |
+| Séparateur MIDI par canal | `separateur-midi-canaux` | 240 × 140 |
 | Séparation harmonique / percussive | `separation-harmonique-percussive` | 240 × 140 |
 | Séparer les voix | `separer-voix` | 240 × 162 |
 | Jointure de séquences | `sequence-jointure` | 240 × 140 |

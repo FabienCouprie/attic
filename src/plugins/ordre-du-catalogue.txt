@@ -352,6 +352,7 @@ instrument-fin
 clavier-sfz
 repartiteur-midi
 melangeur-midi
+separateur-midi-canaux
 panoramique-midi
 banque-sfz
 partition-csound
