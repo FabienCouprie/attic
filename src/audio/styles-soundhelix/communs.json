@@ -43,6 +43,7 @@
     "sonie.Mode": "sonie", "sonie.Sonie cible": -18, "sonie.Plafond": 0,
     "limite.Gain": 2, "limite.Plafond": -1
   },
+  "salle": { "Taille de la salle": 50, "Durée de la réverbe": 2 },
   "formes": {
     "entrees": ["1,2,3,4", "1,2,3", "2,3,4", "2,3"],
     "sorties": ["3,2", "2,1", "4,3,2", "3,2,1"]

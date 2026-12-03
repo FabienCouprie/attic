@@ -69,12 +69,13 @@ describe("une voix au synthé se câble port pour port", () => {
     expect(g.noeuds.filter((n) => n.ficheId === "repartiteur-midi")).toEqual([]);
   });
 
-  it("LE SYNTHÉ PREND TOUS LES RÉGLAGES DE SON PRÉRÉGLAGE, et rien d'autre ; son « Volume » est dosé pour le rôle", () => {
+  it("LE SYNTHÉ PREND TOUS LES RÉGLAGES DE SON PRÉRÉGLAGE et la salle, rien d'autre ; son « Volume » est dosé pour le rôle", () => {
     const g = batirStyle("trance", {}, TOUTES);
     for (const v of soustractifs(g)) {
       const p = COMMUNS.synthes[v.prereglage as PrereglageSynthe];
       const dose = Math.round(Number(p["Volume"]) * 10 ** ((COMMUNS.dosageSynthe[v.role as Role] ?? 0) / 20));
-      expect(g.noeuds.find((n) => n.cle === `${v.role}.synthe`)?.parametres, v.role).toEqual({ ...p, Volume: dose });
+      // LA SALLE du morceau, que le lot 5 du plan du mélangeur MIDI pose sur chaque nœud de rendu.
+      expect(g.noeuds.find((n) => n.cle === `${v.role}.synthe`)?.parametres, v.role).toEqual({ ...p, Volume: dose, ...COMMUNS.salle });
     }
     expect(g.synthes.find((v) => v.role === "melodie")?.prereglage).toBe("supersaw");
     // La nappe à −9 dB : 32 % du préréglage deviennent 11 %.

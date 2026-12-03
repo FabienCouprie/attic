@@ -120,6 +120,8 @@ export interface Style {
   mesures?: Partial<Record<Mesure, VarianteMesure>>;
   /** Ce que le style corrige dans les réglages communs de la chaîne de fin (`reverbe.Mix`). */
   fin?: Readonly<Record<string, string | number>>;
+  /** Ce que le style corrige dans la salle commune de ses nœuds de rendu (`Durée de la réverbe`). */
+  salle?: Readonly<Record<string, number>>;
 }
 
 /**
@@ -145,6 +147,15 @@ export interface Communs {
    * nœud : `reverbe.Mix`, `sonie.Sonie cible`, `limite.Plafond`. Un style en corrige par les siens.
    */
   fin: Readonly<Record<string, string | number>>;
+  /**
+   * LA SALLE (lot 5 du plan du mélangeur MIDI, décision 2 de Fabien du 2026-12-03, « Option B ») :
+   * « Taille de la salle » et « Durée de la réverbe », que le compositeur pose sur tous ses nœuds de rendu,
+   * le point d'écoute MIDI et chaque synthé, pour qu'un morceau sonne dans une seule salle. Un style en
+   * corrige par les siens. Les envois, la « Réverbe » de ces nœuds et celles du mélangeur MIDI, restent à
+   * 0 : sans envoi la salle ne tourne pas, et le rendu ne change pas d'un bit. Tenue par
+   * `compositeur-salle.test.ts`.
+   */
+  salle: Readonly<Record<string, number>>;
   /**
    * Les formes de l'entrée et de la sortie du morceau (décision F2, 2026-12-01), en nombres de voix par
    * section : « Entrée » et « Sortie » de la matrice d'activité. La graine en tire une de chaque ; la
