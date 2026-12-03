@@ -94,6 +94,28 @@
     }
   },
   "dosageSynthe": { "melodie": 0.5, "contre": -5, "accomp": -2.5, "arpege": -5.5, "nappe": -9, "basse": -1.5 },
+  "batteries": {
+    "808": {
+      "Niveau de la grosse caisse": 90, "Accord de la grosse caisse": -3, "Déclin de la grosse caisse": 0.9, "Glissement de la grosse caisse": 1, "Clic de la grosse caisse": 20,
+      "Niveau de la caisse claire": 75, "Accord de la caisse claire": 0, "Déclin de la caisse claire": 0.2, "Timbre de la caisse claire": 40,
+      "Niveau du clap": 75, "Accord du clap": 0, "Déclin du clap": 0.35,
+      "Niveau des toms": 70, "Accord des toms": 0, "Déclin des toms": 0.6,
+      "Niveau des charleys": 60, "Accord des charleys": 0, "Déclin des charleys": 0.06,
+      "Niveau des cymbales": 55, "Accord des cymbales": 0, "Déclin des cymbales": 1.5,
+      "Niveau des percussions": 65, "Accord des percussions": 0, "Déclin des percussions": 0.25,
+      "Largeur du kit": 50, "Vélocité vers le volume": 100, "Volume": 96
+    },
+    "909": {
+      "Niveau de la grosse caisse": 100, "Accord de la grosse caisse": 0, "Déclin de la grosse caisse": 0.5, "Glissement de la grosse caisse": 2, "Clic de la grosse caisse": 70,
+      "Niveau de la caisse claire": 100, "Accord de la caisse claire": 2, "Déclin de la caisse claire": 0.25, "Timbre de la caisse claire": 70,
+      "Niveau du clap": 100, "Accord du clap": 1, "Déclin du clap": 0.3,
+      "Niveau des toms": 100, "Accord des toms": 2, "Déclin des toms": 0.4,
+      "Niveau des charleys": 100, "Accord des charleys": 3, "Déclin des charleys": 0.07,
+      "Niveau des cymbales": 90, "Accord des cymbales": 2, "Déclin des cymbales": 1.8,
+      "Niveau des percussions": 100, "Accord des percussions": 0, "Déclin des percussions": 0.25,
+      "Largeur du kit": 60, "Vélocité vers le volume": 100, "Volume": 100
+    }
+  },
   "harmonies": {
     "majeur": {
       "simple": { "motifs": ["C/4,F/4,G/4,C/4", "C/8,G7/8", "C/4,G/4,F/4,C/4"], "tables": [] },

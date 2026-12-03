@@ -165,7 +165,18 @@ export interface Communs {
    * `compositeur-synthes-niveau.test.ts`, sur FluidR3.
    */
   dosageSynthe: Readonly<Partial<Record<Role, number>>>;
+  /**
+   * Les préréglages de la « Batterie synthétisée » (décision 6 du plan de la batterie, 2026-12-03, « Option A ») :
+   * chacun écrit ses vingt-sept réglages, par leur nom dans l'inspecteur. Le compositeur les pose sur la
+   * batterie et les percussions qu'il joue au synthé ; leur « Volume » est dosé au niveau du kit du
+   * SoundFont qu'ils remplacent. Tenus par `batterie-prereglages.test.ts`.
+   */
+  batteries: Readonly<Record<PrereglageBatterie, Readonly<Record<string, number>>>>;
 }
+
+/** Les préréglages de la batterie synthétisée, dans l'ordre de la décision 6. */
+export const PREREGLAGES_BATTERIE = ["808", "909"] as const;
+export type PrereglageBatterie = (typeof PREREGLAGES_BATTERIE)[number];
 
 /** Les préréglages du synthé, dans l'ordre de la décision 6 : un par voix qu'il joue, et le supersaw. */
 export const PREREGLAGES_SYNTHE = ["lead", "basse", "nappe", "arpege", "supersaw"] as const;
