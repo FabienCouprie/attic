@@ -6,6 +6,41 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **LE MÉLANGEUR MIDI RÈGLE LE VOLUME ET LA RÉVERBE DE CHAQUE ENTRÉE : « VOLUME K » EN CC 7, « RÉVERBE K » EN CC 91.** Lot 3 du plan du mélangeur MIDI, sur la décision 1 de Fabien du 2026-12-03 (« Option A ») : le fichier porte les envois et les volumes, le nœud qui rend le son porte la salle (lots 1 et 2).
+  - **Deux réglages neufs par entrée**, entre « Transposition k » et « Muet k », tenus par leur entrée comme les quatre autres : six par entrée, quarante-huit en tout.
+    - « Volume k », du même nom en anglais, de −40 à +4 dB, au pas de 0,5, défaut 0.
+    - « Réverbe k » (« Reverb k »), de 0 à 100 %, défaut 0.
+  - **Le volume suit la loi du rendu.** Le rendu du SoundFont, que les deux synthés et la FM suivent, retranche à un canal 40 × log10(127 / v) dB pour un CC 7 de valeur v. Un gain de g dB multiplie donc chaque CC 7 de l'entrée par 10^(g/40), et non par 10^(g/20).
+    - Un canal de l'entrée qui ne porte aucun CC 7 au tick zéro en reçoit un, 100 × 10^(g/40) : il jouait à 100 jusqu'à son premier CC 7.
+    - Une valeur est bornée à 127. Le message dit alors les décibels perdus au plus fort, « volume plafonné −4.0 dB » pour un CC 7 à 127 monté de 4 dB.
+  - **La réverbe écrit un CC 91 au départ de chaque canal de l'entrée**, 127 × r / 100, arrondi, et retire les CC 91 que l'entrée portait.
+  - **Les deux s'écrivent sur les canaux du fichier rendu**, après le changement de canal : une entrée jouée sur le canal 1 et placée sur le canal 2 reçoit ses contrôleurs sur le canal 2.
+  - **Un canal n'a qu'un volume et qu'un envoi.** Deux entrées placées sur un même canal se les partagent ; à un même instant, le contrôleur de l'entrée au plus grand numéro l'emporte, sa piste étant lue la dernière. Le message le dit dès que l'une d'elles règle un volume ou une réverbe : « c3 partagé par les entrées 1 et 2 : un seul volume, une seule réverbe ».
+  - **À 0 dB et à 0 %, rien n'est écrit.** Une sonde jetable a comparé la fiche à celle d'avant le lot, dans quarante cas tirés au hasard (une à cinq entrées, des CC 7 et des CC 91, plusieurs canaux, la batterie, trois tempos, deux résolutions, des vélocités, des canaux, des transpositions et des entrées muettes) : le même fichier à l'octet et le même message dans les quarante.
+  - **La notice**, en français et en anglais, décrit les deux réglages, leur loi et le canal partagé.
+  - **Le garde** `src/audio/melange-midi-volume.test.ts` tient, en huit cas :
+    - à 0 dB et à 0 %, les contrôleurs rendus sont ceux des entrées ;
+    - les CC 7 relus après un gain, sur le canal du fichier rendu : 100 et 64 deviennent 71 et 45 à −6 dB ;
+    - le CC 7 de départ d'un canal qui n'en a pas, ou n'en a qu'un plus tard, sur chacun des canaux d'une entrée qui en garde plusieurs, la batterie comprise ;
+    - le plafond compté, 4,0 dB pour un CC 7 à 127 monté de 4 dB, et nul pour le CC 7 de départ, 126 ;
+    - le CC 91 écrit au départ de chaque canal, ceux de l'entrée retirés, les autres contrôleurs gardés ;
+    - le canal partagé, et le volume de l'entrée au plus grand numéro relu au départ du canal ;
+    - au rendu du SoundFont, −6, −20 et +4 dB mesurés à 0,25 dB près ;
+    - une piste réverbérée à côté d'une piste sèche, rendue au SoundFont dans une salle : le retour de la salle est celui de la seule piste qui envoie, rendue seule.
+  - **Le test du nœud** (`src/plugins/melangeur-midi.test.ts`) compte quarante-huit réglages, vérifie que « Volume 2 » et « Réverbe 2 » n'écrivent que sur le canal de l'entrée 2, et lit le message du plafond et du canal partagé, en français et en anglais.
+  - **Vu rouge** sur seize fautes plantées, une à la fois :
+    - dans le calcul : la loi écrite en 10^(g/20), le contrôleur écrit sur le canal d'avant le changement de canal, les CC 91 de l'entrée gardés, un CC 7 ou un CC 91 écrit à 0, aucun CC 7 de départ, un CC 7 tardif pris pour celui du départ, le plafond tu, la borne de 127 retirée, le canal partagé tu ou dit sans réglage, l'envoi écrit en pour cent au lieu de sa valeur ;
+    - dans le nœud : « Réverbe k » non lue, « Volume 1 » lu pour toutes les entrées, le plafond ou le partage absent du message.
+  - **Le croisement** du mélangeur passe : 32 cas, sans échec ni réglage non éprouvé.
+  - **Vérifié dans l'application**, sur l'exemple « deux parties dans un seul MIDI » (une mélodie au piano et des accords aux cordes, mélangés puis rendus par le point d'écoute MIDI) :
+    - aux défauts, le message du mélangeur est celui d'avant, et le rendu dure 10,20 s ;
+    - les accords seuls rendent −33,45 dB efficaces, et −45,49 dB sous « Volume 2 » à −12 dB, soit 12,04 dB de moins ;
+    - sous « Réverbe 1 » à 60 %, le rendu s'allonge de 2,00 s, la durée de la salle par défaut ;
+    - les deux entrées placées sur le canal 3, sous « Réverbe 1 » à 40 %, le message dit le canal partagé, en français et en anglais ;
+    - aucun nœud en erreur ;
+    - l'inspecteur montre « Volume k » et « Réverbe k » (« Reverb k ») sous chaque entrée branchée, avec leurs unités, en français et en anglais ;
+    - rien n'a été écouté.
+
 - **LA SALLE DES TROIS SYNTHÉS : LE SYNTHÉ SOUSTRACTIF, LA BATTERIE SYNTHÉTISÉE ET « FM À SIX OPÉRATEURS ».** Lot 2 du plan du mélangeur MIDI, sur les décisions 2 et 4 de Fabien du 2026-12-03 (« Option B », « Option A ») : chaque nœud qui rend le son porte sa salle.
   - **Trois réglages neufs sur chacun**, ceux du point d'écoute MIDI : « Réverbe », « Taille de la salle » et « Durée de la réverbe », mêmes plages et mêmes défauts, déclarés une fois dans `src/plugins/reglages-de-la-salle.ts`.
     - La « Réverbe » de la batterie envoie le canal 10, celle des deux autres chaque canal joué ; un CC 91 du fichier la remplace sur son canal, à son instant.
