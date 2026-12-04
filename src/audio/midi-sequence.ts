@@ -14,6 +14,7 @@ import { frequenceDeTravail } from "./frequence-de-travail";
 import { frequenceDeNoteMidi } from "./commun";
 import { CANAL_PERCUSSION } from "./batterie-midi";
 import { voieDuCanal } from "./midi-canal-percussion";
+import { presetDuRang } from "./sf2-repli";
 
 export type NoteEvenement = Note;
 
@@ -202,7 +203,7 @@ async function rendreHauteurs(
     }
     const prog = instrument !== undefined && instrument >= 0 ? instrument : 0;
     const bq = banque !== undefined && banque >= 0 ? banque : 0;
-    const preset = sf2Global.presets.find(p => p.programme === prog && p.banque === bq) ?? sf2Global.presets[0];
+    const { preset } = presetDuRang(sf2Global.presets, prog, bq);
     const nomInst = preset ? sf2Global.instruments[preset.zones[0]?.instrumentIdx ?? 0]?.nom ?? "?" : "?";
     console.log(`[attic] rendreSequence utilise SF2 global : ${sf2Global.nom}, programme ${prog}, preset "${preset?.nom ?? "?"}" -> instrument "${nomInst}" (${notes.length} notes)`);
     // La voie SoundFont calcule sa propre longueur sur les notes, relâchement compris : on la ramène

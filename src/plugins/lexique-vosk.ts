@@ -98,6 +98,12 @@ const HORS_LEXIQUE_FR: ReadonlySet<string> = new Set([
   // elle, a vu le moteur jeter « karplus » : le nom entrait amputé en « corde de strong ». Le
   // composant se dit par son nom parlé, « corde numérique », choisi par Fabien.
   "karplus",
+  // ═══ DEUX MOTS RELEVÉS LE 2026-12-04 PAR LE MÊME GARDE ═══
+  //
+  // Les nœuds du chantier « Les sons d'Attic dans le SoundFont » : le moteur jette « soundfont » et
+  // « sf2 », et « Lire un SoundFont », « Fusion de SoundFont », « Preset SoundFont » et « Export SF2 »
+  // entraient amputés en « lire un », « fusion de », « preset » et « export ».
+  "soundfont", "sf2",
 ]);
 
 /**

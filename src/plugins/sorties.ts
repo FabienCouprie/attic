@@ -9,8 +9,9 @@ import { sf2Chargee, normaliserModeSynthèse, PARAMETRE_SYNTHESE, PARAMETRE_INST
 import { entreeAudio, sansEntree } from "./lire-entree";
 import { SALLE_PAR_DEFAUT, type Salle } from "../audio/reverbe-de-bus";
 import { pochetteDuRun } from "./pochette-entree";
-import { messagePresetsRecus, soundFontDuRendu } from "./presets-recus";
+import { messagePresetsRecus, messageRangsRemplaces, soundFontDuRendu } from "./presets-recus";
 import { rangsDe } from "../audio/soundfont-attic";
+import type { RangRemplace } from "../audio/sf2-repli";
 
 export const fiches: FicheAudio[] = ([
   fiche({
@@ -147,11 +148,16 @@ export const fiches: FicheAudio[] = ([
         taille: ctx.paramNombre("Taille de la salle", SALLE_PAR_DEFAUT.taille),
         duree: ctx.paramNombre("Durée de la réverbe", SALLE_PAR_DEFAUT.duree),
       };
-      const buffer = await rendreMidi(midi, modeRendu, volume, instrument, banque, salle, recus && sf2 ? sf2 : undefined);
+      const remplaces: RangRemplace[] = [];
+      const buffer = await rendreMidi(midi, modeRendu, volume, instrument, banque, salle, recus && sf2 ? sf2 : undefined, remplaces);
       const midiFinal = await appliquerInstrumentMidi(midi, ctx.paramNombre("Instrument", -1));
       console.log(`[attic] Point d'écoute MIDI : buffer rendu, durée=${buffer.duration}`);
-      if (!recus) return { valeurs: [buffer, midiFinal] };
-      return { valeurs: [buffer, midiFinal], message: messagePresetsRecus(recus, modeRendu !== "SoundFont") };
+      const messages = [
+        ...(recus ? [messagePresetsRecus(recus, modeRendu !== "SoundFont")] : []),
+        ...(remplaces.length > 0 ? [messageRangsRemplaces(remplaces)] : []),
+      ];
+      if (messages.length === 0) return { valeurs: [buffer, midiFinal] };
+      return { valeurs: [buffer, midiFinal], message: messages.join(" · ") };
    },
   }),
 ] as FicheAudio[]).map(avecDoc);

@@ -11,8 +11,12 @@
 // désigne par ses changements de banque (CC 0 et CC 32) et de programme ; le canal 10 joue un kit de
 // la banque 128, le programme du fichier ou du réglage « Instrument » le choisissant
 // (`audio/midi-canal-percussion.ts`).
+//
+// UN RANG QUE LE MIDI DEMANDE ET QUE LE SOUNDFONT N'A PAS joue son remplaçant General MIDI
+// (`audio/sf2-repli.ts`), et le message nomme chacun : le canal, le rang absent, ce qui le joue.
 import { langueCourante } from "../i18n";
 import { fusionnerSF2 } from "../audio/sf2-fusion";
+import type { RangRemplace } from "../audio/sf2-repli";
 import type { StructureSF2 } from "../audio/soundfont";
 import { estSoundFontAttic, estVide, nomDeRang, rangsDe, type SoundFontAttic } from "../audio/soundfont-attic";
 import { structureDe } from "../audio/soundfont-attic-ecrit";
@@ -28,10 +32,10 @@ export function soundFontDuRendu(recu: unknown): { recus: SoundFontAttic | null;
 const LISTES_AU_PLUS = 8;
 
 /** Les premiers éléments d'une liste, joints, et le nombre de ceux qu'elle tait. */
-export function listeCoupee(elements: readonly string[]): string {
+export function listeCoupee(elements: readonly string[], separateur = ", "): string {
   const tus = elements.length - LISTES_AU_PLUS;
-  const suite = tus <= 0 ? "" : langueCourante() === "en" ? `, and ${tus} more` : `, et ${tus} autre${tus > 1 ? "s" : ""}`;
-  return elements.slice(0, LISTES_AU_PLUS).join(", ") + suite;
+  const suite = tus <= 0 ? "" : langueCourante() === "en" ? `${separateur}and ${tus} more` : `${separateur}et ${tus} autre${tus > 1 ? "s" : ""}`;
+  return elements.slice(0, LISTES_AU_PLUS).join(separateur) + suite;
 }
 
 /** Ce que le message dit des presets reçus : leur rang et leur nom, ou qu'ils ne servent pas en FM. */
@@ -45,4 +49,21 @@ export function messagePresetsRecus(recus: SoundFontAttic, enFM: boolean): strin
       : `FM : ${n === 1 ? "le preset reçu ne sert" : `les ${n} presets reçus ne servent`} pas (${liste})`;
   }
   return en ? `${n} received preset${s}: ${liste}` : `${n} preset${s} reçu${s} : ${liste}`;
+}
+
+/** Ce que le message dit des rangs absents du SoundFont : chacun, son canal compté de 1, et ce qui l'a joué. */
+export function messageRangsRemplaces(remplaces: readonly RangRemplace[]): string {
+  const en = langueCourante() === "en";
+  const parQui = (r: RangRemplace) => {
+    if (r.repli === "synthetiseur") return en ? "the drum synthesizer" : "le synthétiseur de percussions";
+    const preset = `${nomDeRang(r.joue)} « ${r.joue.nom} »`;
+    if (r.repli !== "premier") return preset;
+    return en ? `the file's first preset, ${preset}` : `le premier preset du fichier, ${preset}`;
+  };
+  const elements = remplaces.map((r) => en
+    ? `${nomDeRang(r)} on channel ${r.canal + 1}, played by ${parQui(r)}`
+    : `${nomDeRang(r)} au canal ${r.canal + 1}, joué par ${parQui(r)}`);
+  const s = remplaces.length > 1 ? "s" : "";
+  const liste = listeCoupee(elements, en ? "; " : " ; ");
+  return en ? `Rank${s} missing from the SoundFont: ${liste}` : `Rang${s} absent${s} du SoundFont : ${liste}`;
 }

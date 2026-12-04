@@ -56,7 +56,7 @@ const libellePercussion = (note: number) => PERCUSSIONS_JOUABLES.find((p) => p.n
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "preset-soundfont", nom: "Preset SoundFont", nomEn: "SoundFont Preset",
+    id: "preset-soundfont", nomDicte: "preset de fonte sonore", nom: "Preset SoundFont", nomEn: "SoundFont Preset",
     univers: "Traitement", famille: "Effets",
     resume: "Fait des sons reçus un preset SoundFont, mélodique ou kit, rangé à une banque et à un programme.",
     resumeEn: "Turns the received sounds into a SoundFont preset, melodic or a kit, filed under a bank and a program.",

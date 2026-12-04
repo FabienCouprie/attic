@@ -270,6 +270,10 @@ const SURVEILLES: {
   // Aucun rang n'est nourri : le banc donnerait sinon le MIDI d'essai à l'entrée 0, et mesurerait l'autre
   // chemin. Le chemin MIDI est tenu par `src/audio/fm-midi.test.ts`.
   { id: "fm-six-operateurs", entreesAudio: [] },
+  // « PRESET SOUNDFONT », inscrit le 2026-12-04. Son aperçu est joué par le rendu SoundFont sur le
+  // preset qu'il écrit puis relit : il traverse l'écrivain SF2, l'analyseur et la recherche des zones,
+  // sans SoundFont chargé, ce que le banc permet. Le son d'essai entre à « Son 1 », le rang 2.
+  { id: "preset-soundfont", entreesAudio: [2] },
 ];
 
 interface Ligne {
