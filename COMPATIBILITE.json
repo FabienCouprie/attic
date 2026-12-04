@@ -3292,6 +3292,18 @@
     {"nom":"Nom","type":"texte","defaut":"export.png"}
    ]
   },
+  "export-sf2": {
+   "version": 1,
+   "entrees": [
+    {"nom":"SoundFont","type":"soundfont"}
+   ],
+   "sorties": [
+    {"nom":"Chemin","type":"texte"}
+   ],
+   "reglages": [
+    {"nom":"Nom","type":"texte","defaut":"presets.sf2"}
+   ]
+  },
   "export-sfz": {
    "version": 1,
    "entrees": [

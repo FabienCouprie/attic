@@ -39,6 +39,7 @@ import { fiches as f_fdn } from "../fdn";
 import { fiches as f_clavier_banque } from "../clavier-banque";
 import { fiches as f_export_sfz } from "../export-sfz";
 import { fiches as f_preset_soundfont } from "../preset-soundfont";
+import { fiches as f_export_sf2 } from "../export-sf2";
 import { fiches as f_instrument } from "../instrument-graphe";
 import { fiches as f_clavier_sfz } from "../clavier-sfz";
 import { fiches as f_repartiteur_midi } from "../repartiteur-midi";
@@ -85,6 +86,7 @@ export const fiches = [
   ...f_clavier_banque,
   ...f_preset_soundfont,
   ...f_export_sfz,
+  ...f_export_sf2,
   ...f_instrument,
   ...f_clavier_sfz,
   ...f_repartiteur_midi,

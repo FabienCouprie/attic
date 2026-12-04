@@ -6,6 +6,27 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **« EXPORT SF2 » ÉCRIT LES PRESETS FAITS DE SONS D'ATTIC EN FICHIER SOUNDFONT 2.** Lot 5, le dernier, du plan « Les sons d'Attic dans le SoundFont » du 2026-11-29, sur la décision 4 de Fabien : l'export dans ce chantier.
+  - **L'entrée « SoundFont »** reçoit les presets d'un ou plusieurs « Preset SoundFont ». Le fichier est écrit dans le répertoire de travail par l'écrivain du lot 1, celui dont le point d'écoute MIDI relit ce qu'il joue.
+  - **Le contenu** :
+    - chaque preset, son instrument, ses zones, ses échantillons sur seize bits ;
+    - les paires stéréo liées ;
+    - la liste `INFO` que la norme 2.01 demande.
+  - **« Nom »** nomme le fichier, « .sf2 » ajouté s'il manque, et, sans l'extension, la banque.
+  - **Le fichier se relit avant de s'écrire** par `analyserSF2`. Un preset reçu qui n'y serait pas fait refuser l'écriture.
+  - **Dans la vraie application, Electron**, sur un profil et un dossier de travail jetables : un son à 110 Hz, un kit, l'export.
+    - Le fichier `epreuve.sf2` est posé en 25 ms : 353 520 octets, en-tête RIFF `sfbk`, `ifil` 2.01, banque « epreuve », preset « Kit d'essai » en 128.64.
+    - Le message du nœud le dit.
+  - **Tenu par quatre cas** (`plugins/export-sf2.test.ts`) :
+    - le fichier écrit se relit par `analyserSF2`, presets, zones, en-têtes d'échantillons et points à l'identique de ce que le point d'écoute joue ;
+    - chargé comme SoundFont, il fait rendre au point d'écoute, sans câble, exactement ce que le câble lui faisait rendre, mélodie et kit, à l'échantillon près ;
+    - l'extension ;
+    - les refus.
+
+    Vus rouges sur deux fautes plantées : un preset perdu à l'écriture, la banque nommée autrement que le fichier.
+  - **Passe complète**, seule sur la machine : 981 fichiers et 14 511 cas verts.
+  - **Non vérifié** : la lecture du fichier par un autre lecteur SoundFont, FluidSynth ou Polyphone, absents de la machine.
+
 - **LES PRESETS FAITS DE SONS D'ATTIC SE CHOISISSENT DANS TOUT LE MIDI.** Lot 4 du plan « Les sons d'Attic dans le SoundFont » du 2026-11-29, enchaîné sur l'ordre de Fabien du 2026-12-04.
   - **Le sélecteur d'instrument** (`vues-domaine/SelecteurInstrumentSF2.tsx`), qu'emploient tous les nœuds à réglage « Instrument », offre les presets que déclarent les nœuds « Preset SoundFont » du graphe ouvert, marqués « du graphe ».
     - Ils sont lus dans les réglages des nœuds, sans attendre un lancer (`plugins/presets-declares.ts`).
