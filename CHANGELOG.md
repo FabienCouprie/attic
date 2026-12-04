@@ -6,6 +6,24 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **LES PRESETS FAITS DE SONS D'ATTIC SE CHOISISSENT DANS TOUT LE MIDI.** Lot 4 du plan « Les sons d'Attic dans le SoundFont » du 2026-11-29, enchaîné sur l'ordre de Fabien du 2026-12-04.
+  - **Le sélecteur d'instrument** (`vues-domaine/SelecteurInstrumentSF2.tsx`), qu'emploient tous les nœuds à réglage « Instrument », offre les presets que déclarent les nœuds « Preset SoundFont » du graphe ouvert, marqués « du graphe ».
+    - Ils sont lus dans les réglages des nœuds, sans attendre un lancer (`plugins/presets-declares.ts`).
+    - Un preset du graphe prend la place d'un preset chargé de même rang, comme au rendu.
+  - **Une valeur que rien ne porte se montre absente.** Le sélecteur affichait jusque-là le premier preset de la liste, et laissait croire qu'il était choisi. Sans SoundFont chargé ni preset du graphe, il se grise comme avant.
+  - **« Kit Attic »**, le programme 64 de la banque 128, entre dans les listes de kits de « Batterie à motifs » et de « Composer à la SoundHelix ». Un point d'écoute MIDI qui reçoit le kit fait de sons le joue sur le canal 10 ; sans câble, le canal 10 retombe sur le kit Standard.
+  - **Dans l'application** : un graphe à deux « Preset SoundFont » et un point d'écoute dont l'« Instrument » désignait 64.69.
+    - Le sélecteur montre « 64.69. absent », puis « 64.5. Nappe d'essai · du graphe » et « 128.64. Kit d'essai · du graphe » parmi les 189 presets de FluidR3.
+    - Choisie dans la liste, la nappe tient, l'entrée absente disparaît.
+    - Le graphe lancé, le point d'écoute rend 5,50 s et dit « 2 presets reçus ».
+  - **Tenu par cinq cas** (`plugins/presets-declares.test.ts`) :
+    - le preset déclaré est celui que la fiche rend, banque, programme et nom ;
+    - les options du sélecteur, la valeur absente comprise ;
+    - « Kit Attic » écrit le programme 64 sur le canal 10, et le point d'écoute qui reçoit le kit y joue le son branché, à 110 Hz ; sans câble, il n'y joue pas.
+
+    Vus rouges sur deux fautes plantées : la banque lue sous un autre nom de réglage, la valeur absente remplacée par le premier preset.
+  - **Le croisement** borné à « Batterie à motifs » et « Composer à la SoundHelix » : 64 993 lancers verts, le programme 64 tombant sous les coïncidences déjà déclarées. **Passe complète**, seule sur la machine : 980 fichiers et 14 507 cas verts.
+
 - **LE POINT D'ÉCOUTE MIDI JOUE LES PRESETS FAITS DE SONS D'ATTIC.** Lot 3 du plan « Les sons d'Attic dans le SoundFont » du 2026-11-29, enchaîné sur l'ordre de Fabien du 2026-12-04.
   - **Une entrée « SoundFont »**, la seconde, facultative. Un graphe enregistré garde son câble MIDI au rang 0.
   - **Les presets reçus s'ajoutent au SoundFont chargé, pour ce rendu seulement** (`plugins/presets-recus.ts`, `audio/sf2-fusion.ts`). Un preset reçu prend la place d'un preset chargé de même banque et de même programme. `__attic_sf2__` ne change pas.

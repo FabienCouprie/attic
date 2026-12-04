@@ -495,6 +495,8 @@ const DICO: Record<string, Record<Langue, string>> = {
   "inspecteur.sf2NonCharge": { fr: "SoundFont non chargé", en: "SoundFont not loaded" },
   "inspecteur.sf2AucunPreset": { fr: "Aucun preset", en: "No preset" },
   "inspecteur.suivreMidi": { fr: "Suivre le MIDI", en: "Follow MIDI" },
+  "inspecteur.presetDuGraphe": { fr: "du graphe", en: "from the graph" },
+  "inspecteur.presetAbsent": { fr: "absent", en: "missing" },
   "msg.connecter.audio": { fr: "Connectez une entrée audio → Lancer", en: "Connect audio input → Run" },
   "msg.sf2.non.charge": { fr: "SoundFont non chargé (barre du haut).", en: "SoundFont not loaded (top bar)." },
   "msg.songsee.ecriture impossible": { fr: "Impossible d'écrire le fichier audio temporaire pour Songsee.", en: "Unable to write the temporary audio file for Songsee." },
