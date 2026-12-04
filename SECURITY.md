@@ -118,41 +118,6 @@ reviewer finds rather than a silence.
 path reaches the production tree, or if any of our own code starts formatting
 with a string it did not write itself.*
 
-### `cross-spawn` 7.0.6 under `builder-util` — GHSA-ghv9-86vm-4v8m (critical, kept for the installer build)
-
-> cross-spawn: Command injection on Windows when spawning batch files
-
-**The patched versions break the Windows installer.** Since 7.1.0, cross-spawn
-quotes each argument of a batch file and doubles the quotes inside it (`""`).
-electron-builder runs NSIS through `makensis.cmd`, which forwards `%*` to
-`makensis.exe`, and `makensis.exe` reads a doubled quote inside a quoted
-argument as one that closes it. The argument
-`-XVIAddVersionKey /LANG=1033 LegalCopyright "Copyright © 2026 Attic"` is then
-cut at its first space, and the build fails with "unterminated string parsing
-line at <command line>:39". cross-spawn's README lists this as a known
-limitation, and 8.0.0 escapes the same way.
-
-**So `builder-util` alone keeps 7.0.6**, through
-`"builder-util": {"cross-spawn": "7.0.6"}` in `overrides`. Every other consumer
-(`cross-env`, `@malept/cross-spawn-promise`) gets 7.1.2 from the global
-override.
-
-**It is not in the shipped application.** `npm ls cross-spawn --omit=dev`
-returns an empty tree: `builder-util` comes with electron-builder, a development
-dependency, and the lock file marks the copy `dev`.
-
-**What the advisory needs is untrusted input in the arguments of a batch
-file.** During a build, `builder-util` runs three batch files through
-cross-spawn: `npm prefix -w`, whose arguments are constants, and `makensis.cmd`
-twice, whose arguments come from `package.json`, its `build` configuration and
-the paths of the build machine. Whoever can change those can already change
-the scripts the build runs. Releases are built from a tag pushed by the
-maintainer.
-
-*Remove the override and this entry once electron-builder launches the NSIS
-compiler directly (electron-builder pull request 10676, open on 2026-12-04), or
-re-examine it if `builder-util` starts passing outside input to a batch file.*
-
 ## Acknowledgments
 
 We thank the following people who have responsibly reported security vulnerabilities in Attic:
