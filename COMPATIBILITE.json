@@ -6653,6 +6653,40 @@
     {"nom":"Fondu","type":"nombre","defaut":3,"min":0,"max":50,"unite":"ms"}
    ]
   },
+  "preset-soundfont": {
+   "version": 1,
+   "entrees": [
+    {"nom":"SoundFont","type":"soundfont","requis":false},
+    {"nom":"Banque","type":"banque","requis":false},
+    {"nom":"Son 1","type":"audio","requis":false},
+    {"nom":"Son 2","type":"audio","requis":false},
+    {"nom":"Son 3","type":"audio","requis":false},
+    {"nom":"Son 4","type":"audio","requis":false},
+    {"nom":"Son 5","type":"audio","requis":false},
+    {"nom":"Son 6","type":"audio","requis":false},
+    {"nom":"Son 7","type":"audio","requis":false},
+    {"nom":"Son 8","type":"audio","requis":false}
+   ],
+   "sorties": [
+    {"nom":"SoundFont","type":"soundfont"},
+    {"nom":"Aperçu","type":"audio"}
+   ],
+   "reglages": [
+    {"nom":"Mode","type":"choix","defaut":"melodique","choix":["melodique","batterie"]},
+    {"nom":"Nom","type":"texte","defaut":"Sons d'Attic"},
+    {"nom":"Numéro de banque","type":"curseur","defaut":64,"min":0,"max":127},
+    {"nom":"Programme","type":"curseur","defaut":64,"min":0,"max":127},
+    {"nom":"Relâchement","type":"curseur","defaut":300,"min":10,"max":3000,"unite":"ms"},
+    {"nom":"Note du son 1","type":"choix","defaut":"36","choix":["36","38","39","42","46","49","41","45","47","48","50","56","75"]},
+    {"nom":"Note du son 2","type":"choix","defaut":"38","choix":["36","38","39","42","46","49","41","45","47","48","50","56","75"]},
+    {"nom":"Note du son 3","type":"choix","defaut":"42","choix":["36","38","39","42","46","49","41","45","47","48","50","56","75"]},
+    {"nom":"Note du son 4","type":"choix","defaut":"46","choix":["36","38","39","42","46","49","41","45","47","48","50","56","75"]},
+    {"nom":"Note du son 5","type":"choix","defaut":"39","choix":["36","38","39","42","46","49","41","45","47","48","50","56","75"]},
+    {"nom":"Note du son 6","type":"choix","defaut":"49","choix":["36","38","39","42","46","49","41","45","47","48","50","56","75"]},
+    {"nom":"Note du son 7","type":"choix","defaut":"45","choix":["36","38","39","42","46","49","41","45","47","48","50","56","75"]},
+    {"nom":"Note du son 8","type":"choix","defaut":"50","choix":["36","38","39","42","46","49","41","45","47","48","50","56","75"]}
+   ]
+  },
   "profil-bruit": {
    "version": 1,
    "entrees": [

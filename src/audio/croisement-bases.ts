@@ -33,6 +33,10 @@ const MOTIF_BATTERIE = ["9000000090000000", "0000900000009000", "999999999999999
 
 /** Par fiche, les réglages qui remplacent ses défauts dans la passe, et pourquoi. */
 export const BASES_PROPRES: Record<string, { reglages: Reglages; raison: string }> = {
+  "preset-soundfont": {
+    reglages: { Mode: "batterie" },
+    raison: "en « Mélodique », le défaut, aucune « Note du son » n'agit : partir d'un kit les fait agir sous chaque gouverneur, et « Mode » essaie encore ses deux valeurs",
+  },
   "arbre-rythmique": {
     reglages: { Numéro: 339 },
     raison: "l'arbre n° 0 du catalogue, le défaut, n'a qu'une note : l'écart entre deux notes n'avait rien à borner, et une note seule tombait au même rang dans plusieurs gammes ; le n° 339, quatre triolets, en a douze",

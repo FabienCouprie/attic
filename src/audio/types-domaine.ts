@@ -24,6 +24,7 @@ import type { Courbe } from "./courbe";
 import type { ObjetSonore } from "./multicanal";
 import type { Sequence } from "./sequence";
 import type { SpectrogrammeMel } from "./spectrogramme-mel";
+import type { SoundFontAttic } from "./soundfont-attic";
 
 /** Une zone de son, en secondes : ce qu'un sélecteur désigne dans un tampon. */
 export interface Zone {
@@ -71,6 +72,7 @@ export type ValeurAudio =
   | Accordage
   | Corpus
   | ModeleHarmonique
+  | SoundFontAttic
   | null;
 
 /** Runtime passé aux plugins audio (Web Audio). */

@@ -18,7 +18,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 - **Lecteur générique** : `non` veut dire qu'une vue de ce composant déclare porter elle-même un
   moyen d'écouter, et que le nœud retire donc le sien.
 
-**543 composants**, dont **100** avec une vue propre et **7** sans lecteur générique.
+**544 composants**, dont **100** avec une vue propre et **7** sans lecteur générique.
 
 ## Les composants habillés d'une vue
 
@@ -438,6 +438,7 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Point d'écoute MIDI | `point-ecoute-midi` | 240 × 140 |
 | Poly Synth | `poly-synth` | 240 × 118 |
 | Poussière de Cantor | `poussiere-cantor` | 240 × 118 |
+| Preset SoundFont | `preset-soundfont` | 240 × 316 |
 | Profil de bruit | `profil-bruit` | 240 × 118 |
 | Profil mélodique | `profil-melodique` | 240 × 162 |
 | Prolonger une chanson | `prolonger-chanson` | 240 × 162 |

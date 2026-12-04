@@ -238,4 +238,10 @@ export const ENTREES_PROPRES: Record<string, Record<string, { valeur: () => unkn
       raison: "sans modèle, « Arêtes rapportées » est sans effet, et sa documentation le dit : un modèle appris sur le corpus d'essai lui donne des passages à nommer",
     },
   },
+  // Tous les ports sont facultatifs, et le nœud refuse de ne rien faire : deux sons de hauteurs
+  // différentes, le son commun et le second, lui donnent de quoi faire un kit comme des zones.
+  "preset-soundfont": {
+    "Son 1": { valeur: () => sonDEssai(), raison: "un port facultatif reste débranché, et le nœud sans son ni banque refuse de rien faire" },
+    "Son 2": { valeur: sonSecond, raison: "un second son, à 330 Hz contre 220 : deux sons sur la même touche seraient refusés en « Mélodique »" },
+  },
 };

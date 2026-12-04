@@ -28,6 +28,7 @@ import { CONTENUS_TEXTE } from "./sous-types-texte";
 import type { Sequence } from "./sequence";
 import type { Corpus, PieceDuCorpus } from "./corpus";
 import type { ModeleHarmonique } from "./modele-harmonique";
+import type { SoundFontAttic } from "./soundfont-attic";
 import { apprendreSurCorpus } from "./champ-apprentissage";
 import { calculerHarmonie } from "./soundhelix-harmonie";
 import { harmonieEnMidi } from "./soundhelix-harmonie-midi";
@@ -200,6 +201,14 @@ export function banqueDEssai(source: AudioBuffer): Banque {
 }
 
 /**
+ * Des presets SoundFont d'essai : un seul, fait de la banque d'essai, à la banque 64 et au programme
+ * 64, ceux que « Preset SoundFont » pose par défaut.
+ */
+export function soundFontDEssai(source: AudioBuffer): SoundFontAttic {
+  return { presets: [{ nom: "Essai", banque: 64, programme: 64, source: banqueDEssai(source), relachement: 0.3 }] };
+}
+
+/**
  * Une valeur de contrôle, selon le CONTENU que le port déclare.
  *
  * LE TYPE `controle` PORTE QUATRE CHOSES, et c'est pourquoi il a fallu lui donner des contenus
@@ -301,6 +310,7 @@ export function valeurDEssai(type: string, sousType?: string, o: OptionsEssai = 
     case "texte": return texteDEssai(sousType);
     case "accordage": return accordageDEssai();
     case "banque": return o.source ? banqueDEssai(o.source) : null;
+    case "soundfont": return o.source ? soundFontDEssai(o.source) : null;
     case "controle": return controleDEssai(sousType, o.source);
     case "image": return imageDEssai();
     case "video": return videoDEssai();

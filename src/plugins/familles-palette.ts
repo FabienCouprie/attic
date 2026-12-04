@@ -71,7 +71,7 @@ export const FAMILLES_EFFETS: Record<string, string[]> = {
   // Ils reçoivent des notes et rendent un son : ce ne sont pas des effets, ce sont des instruments.
   "Instruments": [
     "barre-modale", "secoueurs", "vent-guide-onde", "voyelle-fof", "terrain-onde",
-    "synthese-scanning", "drum-synth", "sampler-midi", "sampler-multizones", "banque-clavier",
+    "synthese-scanning", "drum-synth", "sampler-midi", "sampler-multizones", "banque-clavier", "preset-soundfont",
     "ddsp-tone-transfer",
   ],
   // Ils transforment un motif de notes, sans toucher à un son.

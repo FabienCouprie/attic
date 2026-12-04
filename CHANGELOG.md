@@ -6,6 +6,30 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **« PRESET SOUNDFONT » FAIT DES SONS REÇUS UN PRESET, MÉLODIQUE OU KIT, ET LE PORTE SUR UN CÂBLE NEUF.** Lot 2 du plan « Les sons d'Attic dans le SoundFont » du 2026-11-29. Le point d'écoute MIDI saura le jouer au lot 3 ; ce lot fait le nœud et le câble.
+  - **Le câble « SoundFont »**, un type de flux neuf, bleu glacier pâle (`#87e1f0`). Couleur choisie par la mesure sur les dix-sept du registre : à 22,3 ΔE2000 de sa plus proche voisine, la menthe du modèle harmonique, la meilleure de la recherche. Le magenta qui gagnait en CIE76 n'était qu'à 13,1 ΔE2000 de la courbe. Il porte la description des presets, chacun avec la banque du sampler qui le fait, et non le fichier écrit : l'empreinte du cache la lit comme une banque. Le fichier s'écrit une fois par valeur, et la structure jouée en est relue par `analyserSF2`.
+  - **« Mode »**.
+    - En « Mélodique », chaque son branché sur « Son 1 » à « Son 8 » se pose à la touche la plus proche de sa hauteur mesurée, l'écart en cents porté par l'accord de la zone. Le clavier se partage à mi-chemin entre deux sons, et un son seul le couvre entier. Le preset va à « Numéro de banque » et « Programme », 64 et 64 par défaut.
+    - En « Batterie », chaque son se pose sur la note de son réglage « Note du son 1 » à 8, sur les treize percussions jouables, défauts 36, 38, 42, 46, 39, 49, 45, 50. Le preset est un kit de la banque 128, au programme 64 par défaut.
+  - **L'entrée « Banque »** prend une banque du sampler : ses zones deviennent celles du preset. En « Batterie », les sons s'y ajoutent et remplacent les zones de leur note.
+  - **L'entrée « SoundFont »** chaîne les presets d'un autre exemplaire.
+  - **Les refus** : deux sons sur une même touche ou une même note, la banque et des sons ensemble en « Mélodique », un preset qui reprend la banque et le programme d'un preset d'amont, rien de branché.
+  - **L'aperçu** est joué par le rendu SoundFont, sur le fichier écrit et relu.
+  - **Dans l'application**, par le pilote de graphe : deux générateurs à 110 et 330 Hz, un kit et une nappe chaînés.
+    - Le kit rend 2,28 s : la seconde frappe part à 0,28 s et sonne ses deux secondes entières, sa note n'en durant que 0,25.
+    - La frappe 36 rend 110,000 Hz, le son tel qu'il a été branché.
+    - La nappe pose le son de 330 Hz sur la touche 64, qui rend 329,619 Hz : le mi tempéré vaut 329,628.
+  - **Au banc** : 657 ms pour un son de trois secondes en « Mélodique », mesure de hauteur comprise ; 117 ms pour deux sons en « Batterie ». Le calcul ne quitte pas le fil, qui reste gelé pendant ce temps. Crête de l'aperçu : 0,163 et 0,285.
+  - **Le croisement**, 2 164 lancers bornés au nœud. Il part d'un kit (`croisement-bases.ts`) et reçoit deux sons de hauteurs différentes (`croisement-entrees.ts`) : sans eux, ses 106 premiers lancers tombaient tous sur le refus, et la passe était verte sans rien mesurer. Les inerties sont déclarées par leur vraie condition (`croisement-preset-soundfont.ts`) :
+    - « Note du son » en « Mélodique », ou son port libre ;
+    - « Numéro de banque » et « Relâchement » en « Batterie ».
+
+    « Relâchement » passait dans la valeur du câble sans rien changer au son d'un kit ; il n'y est plus porté.
+  - **Tenu par vingt et un cas**, dans `audio/sf2-sons.test.ts` et `plugins/preset-soundfont.test.ts`, dont le message dans l'interface anglaise. Vus rouges sur trois fautes plantées : la « Note du son » ignorée, le signe de l'accord inversé, les presets d'amont perdus. Passe complète sur `74bc7534`, seule sur la machine : 977 fichiers et 14 489 cas verts, traversée multicanal comprise.
+  - **Ce qui n'est pas fait.**
+    - Le nœud n'entre pas dans la base des empreintes, dont le banc ne nourrit que les ports requis ; celui-ci n'en a aucun.
+    - Que la dictée sache dire « Preset SoundFont » n'est pas vérifié. Le lexique ne nomme ni « preset » ni « SoundFont » parmi les mots manquants, et le garde des noms parlés refuse donc un nom de remplacement.
+
 - **LE COMPOSITEUR DONNE UNE SEULE SALLE À TOUS SES RENDUS.** Lot 5 du plan du mélangeur MIDI, sur la décision 2 de Fabien du 2026-12-03 (« Option B ») : la salle se règle sur chaque nœud qui rend le son, et chaque style donne la même à tous ses rendus.
   - **`communs.json` porte la salle** : « Taille de la salle » à 50 % et « Durée de la réverbe » à 2 s, les défauts des nœuds. Un style la corrige par son propre champ `salle`, et aucun ne le fait encore.
   - **« Composer à la SoundHelix » la pose** sur le point d'écoute MIDI et sur le synthé de chaque voix qui en joue un, synthé soustractif ou batterie synthétisée. Une voix jouée par un son n'en reçoit pas : son sampler n'a pas de salle.

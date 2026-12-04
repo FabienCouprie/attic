@@ -33,6 +33,7 @@ import { estCercle } from "./cercle";
 import { estSequence } from "./sequence";
 import { estCorpus } from "./corpus";
 import { estModeleHarmonique } from "./modele-harmonique";
+import { estSoundFontAttic } from "./soundfont-attic";
 import { depuisPaquetAudio, versPaquetAudio } from "./paquet-audio";
 import { ALIAS } from "./alias";
 
@@ -215,6 +216,18 @@ if (typeof window !== "undefined") {
   // LE LOSANGE est celui de l'accordage, et pour la même raison : un modèle appris n'est ni du son ni
   // des notes, c'est une règle qu'on applique à des hauteurs. Voir `audio/modele-harmonique.ts`.
   registre.enregistrerTypeFlux({ id: "modele-harmonique", couleur: "#00ffcc", forme: "losange", libelle: "Modèle harmonique", estDuType: estModeleHarmonique });
+  // BLEU GLACIER PÂLE, choisi par la mesure le 2026-11-29 sur les dix-sept couleurs du registre et
+  // le fond #0f0b17, parmi les teintes de clarté L* 55 au moins, sur une grille de quinze en quinze.
+  //
+  // LE CRITÈRE EST LA CIEDE2000 : à 22,3 de sa plus proche voisine, la menthe du modèle harmonique,
+  // c'est la meilleure de la recherche. En CIE76, la mesure du garde, elle est à 31,7 de l'audio. Le
+  // magenta pur qui gagnait en CIE76, à 53,7 de la courbe, n'en était qu'à 13,1 en CIEDE2000. L* 84,6,
+  // et 85,9 du fond du canevas.
+  //
+  // UN PORT QUI PORTE DES PRESETS SOUNDFONT faits de sons du graphe, chacun à sa banque et à son
+  // programme : ni du son, ni une banque du sampler, qui ne se choisit pas par un changement de
+  // programme. Voir `audio/soundfont-attic.ts`.
+  registre.enregistrerTypeFlux({ id: "soundfont", couleur: "#87e1f0", libelle: "SoundFont", estDuType: estSoundFontAttic });
 
 let domaine: Promise<void> | null = null;
 

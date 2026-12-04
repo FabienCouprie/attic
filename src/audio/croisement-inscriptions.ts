@@ -22,6 +22,7 @@ import { OUI_NON } from "../core/oui-non";
 import type { CoincidenceInscrite, InertieConditionnee, InertieInscrite } from "./croisement-registre";
 import { COINCIDENCES_DES_CHOIX, INERTIES_DES_CHOIX } from "./croisement-choix";
 import { COINCIDENCES_DU_COMPOSITEUR, INERTIES_DU_COMPOSITEUR } from "./croisement-compositeur";
+import { COINCIDENCES_DU_PRESET_SF2, INERTIES_DU_PRESET_SF2 } from "./croisement-preset-soundfont";
 import dette from "./croisement-dette.json";
 import { SIGNATURES } from "./signatures";
 import { GAMMES_DES_ROMAINS } from "./theorie-romains";
@@ -202,6 +203,7 @@ export const INERTIES_CONDITIONNEES: InertieConditionnee[] = [
   ...INERTIES_DES_CHOIX,
   // LE LOT L2 DES STYLES DU COMPOSITEUR (2026-11-29) : ce qu'une voix absente et « Du style » font voir.
   ...INERTIES_DU_COMPOSITEUR,
+  ...INERTIES_DU_PRESET_SF2,
 ];
 
 /** Les coïncidences légitimes, chacune avec sa raison. */
@@ -263,6 +265,7 @@ export const COINCIDENCES_DECLAREES: CoincidenceInscrite[] = [
   { ou: "synthe-soustractif·Onde du LFO", valeurs: ["sine", "triangle", "square", "sawtooth"], raison: `sous les profondeurs par défaut, nulles, le LFO ne module rien ; ${GRISE_PAR_L_INSPECTEUR}` },
   ...COINCIDENCES_DES_CHOIX,
   ...COINCIDENCES_DU_COMPOSITEUR,
+  ...COINCIDENCES_DU_PRESET_SF2,
 ];
 
 /** La dette des inerties relevées au lot 1, à trancher. */

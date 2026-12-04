@@ -346,6 +346,7 @@ phase-pghi
 reverbe-reseau
 banque-clavier
 sampler-multizones
+preset-soundfont
 export-sfz
 frontiere-note
 instrument-fin
