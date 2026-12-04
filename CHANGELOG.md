@@ -1287,6 +1287,27 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Fixed
 
+- **LE RÉPARTITEUR MIDI GARDE LES INSTANTS QUAND UNE PISTE MÊLE PLUSIEURS CANAUX.** `filtrerCanauxMidi` (`src/audio/midi-montage.ts`) retirait les événements des canaux écartés sans reporter leur délai. Tout ce qui suivait dans la piste avançait d'autant. Ce filtre découpe les parties du « Répartiteur MIDI » en « Automatique » comme en « Par canaux ». Le défaut restait sans effet tant que chaque canal avait sa propre piste, et devenait faux dès qu'une piste en mêlait plusieurs : c'est le cas d'un fichier de format 0, et des fichiers qu'écrit le programme SoundHelix.
+  - **Mesuré** :
+    - sur un fichier de format 0, deux canaux entrelacés, une noire chacun à tour de rôle, le canal 1 rejouait sa seconde note à 0,50 s au lieu de 1,00 s ;
+    - sur les huit témoins SoundHelix du dépôt (une piste, cinq à huit canaux, 4 tics par noire), presque toutes les notes d'un canal pris seul arrivaient en avance, de 111 à 961 tics au plus selon le canal, soit jusqu'à 240 noires.
+  - **La correction.** Le délai d'un événement écarté passe au suivant gardé. La fin de piste ne le reprend pas : une piste vidée de ses notes finit où finit ce qu'elle garde, comme avant.
+  - **Ce qui ne change pas**, relevé par une sonde hors du dépôt qui confronte l'ancien filtre au nouveau : le « Générateur musical » (douze scripts) et la boîte à rythmes (vingt graines) écrivent une piste par canal, et leurs pistes filtrées ressortent identiques à l'octet. Le mélangeur MIDI écrit une piste par entrée.
+  - **Le garde**, `src/audio/filtrer-canaux-midi.test.ts`, tient six cas :
+    - le format 0 entrelacé ;
+    - quarante fichiers de format 0 tirés au hasard, chaque choix de canaux, chaque événement gardé à son tick ;
+    - le tempo, la mesure et les textes à leur tick ;
+    - la fin d'une piste vidée, non prolongée ;
+    - les fichiers à une piste par canal, identiques à l'octet à ceux de l'ancien filtre ;
+    - le répartiteur en « Automatique » sur un fichier de format 0, chaque partie à ses instants.
+
+    Cinq fautes plantées le font rougir : le report retiré, le report pris par la fin de piste, le report jamais remis à zéro, seul le dernier délai reporté, le report refusé aux méta-événements.
+  - **Hors de la correction** : les événements de hauteur (pitch bend) et de pression (aftertouch) suivent toujours tous les canaux, comme avant.
+  - **Vérifié** :
+    - dans la page de l'application, le « Répartiteur MIDI » en « Automatique » sur trois témoins SoundHelix rend chaque canal de chaque partie avec les notes et les tics de la source : 15 canaux sur 15 ;
+    - passe complète en 30 min 10 s : 974 fichiers verts, 14 444 cas verts et 27 sautés, aucune empreinte d'exemple changée ;
+    - `multicanal-traversee.test.ts`, tombé sous la charge de la passe sur le délai de 30 min de son `beforeAll`, est vert relancé seul : 4 cas en 23 min.
+
 - **LE PILOTE DE GRAPHE NE SE FIGE PLUS SUR UN GRAPHE AUX APERÇUS NOMBREUX ET LONGS.** Relevé le 2026-12-03 par le guichet d'écoute du lot 4 du synthé, sur la techno de « Composer à la SoundHelix », graine 7, longueur courte, voix au synthé : `apercusEnWav` (`tests-e2e/pilote-graphe.ts`) restait figé sans fin après le jeu, la page et le pilote à 0 % de calcul, sans une erreur, une fois pendant 38 minutes. Il sert `npm run executer` et douze autres specs.
   - **La cause, établie.** `apercusEnWav` rendait tous les aperçus en un seul retour de `page.evaluate`. Ce retour se lit côté Node en une seule chaîne, dans `PipeTransport._dispatch` de Playwright (`Buffer.concat(…).toString()`), et Node n'en fait pas de plus longue que 536 870 888 caractères (`MAX_STRING_LENGTH`). Au-delà, `ERR_STRING_TOO_LONG` part du gestionnaire `data` du tube, hors de toute promesse. Le tampon n'est pas vidé, et chaque message suivant du navigateur relève la même exception : l'`evaluate` ne rend jamais la main, la fermeture de la page non plus.
   - **Mesuré** :
@@ -1650,6 +1671,24 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
   - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur ni avertissement dans les fichiers touchés ; aucune tournure relevée par le contrat des notices, lancé à la main, le crochet ne lisant pas un arbre de session ; `COMPONENTS.md` régénéré, les cinq autres tables inchangées ; passe complète en 23 min 31 s, 888 fichiers et 13 356 cas, 13 333 verts et 23 sautés, aucun rouge. **Non vérifié** : dans l'application de bureau, seul Chromium ayant été mené.
 
 ### Security
+
+- **L'INSTALLEUR WINDOWS SE CONSTRUIT DE NOUVEAU : `builder-util` GARDE `cross-spawn` 7.0.6 PAR UN OVERRIDE RESTREINT.** Relevé le 2026-12-03 en éprouvant `tar` 8, isolé et mesuré le 2026-12-04 ; le remède est celui que Fabien a choisi le même jour, parmi quatre mesurés.
+  - **Le défaut** : depuis l'override `"cross-spawn": "^7.1.2"` de l'entrée suivante, `electron-builder --win` tombait sur makensis, « makensis.cmd process failed ERR_ELECTRON_BUILDER_CANNOT_EXECUTE » et « Error: unterminated string parsing line at <command line>:39 » avec le nom de la release (`Attic-Setup-${version}.${ext}`), ligne 35 avec le nom par défaut. La prochaine release Windows serait tombée. La CI ordinaire ne construit pas l'installeur, et la cible `--dir` employée pour l'entrée suivante n'appelle pas makensis : rien ne l'avait vu. La v5.1.3 précède ce changement.
+  - **Le mécanisme** : `builder-util` lance `makensis.cmd` du paquet NSIS 3.12 (toolset `1.2.1`), qui repasse ses arguments par `"%MAKENSIS_EXE%" %*`. Depuis la 7.1.0, `cross-spawn` met chaque argument d'un fichier batch entre guillemets et y double les guillemets internes (`""`) ; la 7.0.6 écrivait `\"`. makensis.exe lit un `""` à l'intérieur d'une zone entre guillemets comme un guillemet qui ferme la zone : une sonde lui passe `-DSONDE=x "a b" y`, qu'il reçoit en `SONDE=x "a` sous 7.1.2, et entier sous 7.0.6.
+    - L'argument refusé est `-XVIAddVersionKey /LANG=1033 LegalCopyright "Copyright © 2026 Attic"`, le premier `-X` dont la valeur entre guillemets contient une espace ; `FileDescription` tombe aussi, passé seul. Avec le nom par défaut, c'est `-XOutFile "…Attic Setup 5.1.3.exe"` qui tombe le premier.
+    - Le README de `cross-spawn` range ce cas parmi ses limites, et la 8.0.0 garde le même échappement, lu dans sa source.
+    - En amont : l'issue electron-builder 10689, et la PR 10676, qui lance le compilateur directement, ouverte et non fusionnée au 2026-12-04. electron-builder 26.18.0 ne la contient pas.
+  - **Le remède** : `"builder-util": {"cross-spawn": "7.0.6"}` dans `overrides`, à côté de l'override global, qui reste. Le verrou gagne une seule entrée, `node_modules/builder-util/node_modules/cross-spawn` 7.0.6, marquée `dev` ; `cross-env` et `@malept/cross-spawn-promise` gardent 7.1.2. `npm ls cross-spawn --omit=dev` est vide : aucune copie n'entre dans l'application livrée.
+  - **Ce qu'il rouvre** : GHSA-ghv9-86vm-4v8m (critique) sur cette copie. `npm audit` la cite en remontant la chaîne d'`electron-builder`, sept paquets critiques ; `tar` y reste seul en haute, comme sur master. GHSA-w3gc-668g-rf8f et GHSA-m6qr-m48x-3xhh, avis du dépôt `cross-spawn`, ne sont pas dans la base de GitHub au 2026-12-04.
+    - `builder-util` lance par `cross-spawn` trois fichiers batch pendant la construction, relevés par une sonde sur `child_process.spawn` : `npm prefix -w`, d'arguments constants, et `makensis.cmd` deux fois, dont les arguments viennent de `package.json` et des chemins de la machine. Rien d'extérieur au dépôt n'y entre.
+    - Consigné dans `SECURITY.md`, section « Accepted risks ».
+  - **Les autres remèdes, mesurés et écartés** :
+    - retirer l'override ne change rien : npm garde 7.1.2, qui satisfait le `^7.0.6` de `builder-util`, et l'installeur tombe de même, ligne 39 ;
+    - `ELECTRON_BUILDER_NSIS_DIR` sur le dossier `windows/` du paquet NSIS, augmenté d'`elevate.exe`, construit l'installeur sans rien rouvrir, mais demande une étape neuve dans `release.yml` et sur chaque poste qui construit ;
+    - l'ancien NSIS 3.0.4.1 est écarté sans mesure par 7ab78350, qui gardait la 3.12 contre l'échec du makensis 32 bits au-delà de 2 Go.
+  - **Construit** : depuis `npm ci --ignore-scripts`, `electron-builder --win --publish never` avec le nom de la release rend `Attic-Setup-5.1.3.exe`, 164 065 709 octets, dont les métadonnées gardent le tiret long de la description et le « © » du copyright. Sans `dist/` ni les grosses ressources, absentes de l'arbre : les arguments de makensis n'en dépendent pas, hors l'empreinte et la taille de l'archive. **Non vérifié** : sur le runner Windows de GitHub, où l'issue 10689 rapporte le même échec.
+  - **À retirer** quand electron-builder publiera la PR 10676.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur ; les gardes des dépendances et de l'installateur verts (six fichiers, 48 cas, deux sautés) ; passe complète en 28 min 38 s, 981 fichiers et 14 465 cas, 14 438 verts et 27 sautés, aucun rouge.
 
 - **LES ALERTES DEPENDABOT N° 127 ET 128 SONT LEVÉES : `minimatch` PASSE DE 11.0.3 À 11.0.10, ET `cross-spawn` DE 7.0.6 À 7.1.2.** Signalées par Fabien le 2026-12-01, ouvertes le même jour ; `cross-spawn` ajouté à sa demande le même soir.
   - **Les deux failles** : n° 128 (haute, GHSA-cf2h-pxjq-68xw), un temps de compilation quadratique sur les motifs génériques longs, de 11.0.0 à 11.0.6 ; n° 127 (moyenne, GHSA-hqmv-qgp3-jx75), un cache de motifs qui garde de grandes expansions jusqu'à épuiser la mémoire, de 11.0.3 à 11.0.7. La 11.0.8 corrige les deux.
