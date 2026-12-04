@@ -9,6 +9,7 @@ import { sf2Chargee, normaliserModeSynthèse, PARAMETRE_SYNTHESE, PARAMETRE_INST
 import { entreeAudio, sansEntree } from "./lire-entree";
 import { SALLE_PAR_DEFAUT, type Salle } from "../audio/reverbe-de-bus";
 import { pochetteDuRun } from "./pochette-entree";
+import { messagePresetsRecus, soundFontDuRendu } from "./presets-recus";
 
 export const fiches: FicheAudio[] = ([
   fiche({
@@ -102,7 +103,13 @@ export const fiches: FicheAudio[] = ([
     id: "point-ecoute-midi", nom: "Point d'écoute MIDI", nomEn: "MIDI Listening Point", univers: "Sorties", famille: "Écoute",
     resume: "Auditionne le MIDI sans interrompre la chaîne.",
     resumeEn: "Auditions the MIDI without interrupting the chain.",
-    entrees: [{ nom: "MIDI", type: "midi", requis: false }],
+    // L'ENTRÉE « SOUNDFONT » EST LA SECONDE (lot 3 des sons d'Attic dans le SoundFont, 2026-12-04) :
+    // un graphe enregistré avant elle garde son câble MIDI au rang 0, et sans elle le rendu est celui
+    // d'avant. Voir `presets-recus.ts`.
+    entrees: [
+      { nom: "MIDI", type: "midi", requis: false },
+      { nom: "SoundFont", nomEn: "SoundFont", type: "soundfont", requis: false },
+    ],
     sorties: [{ nom: "Audio", type: "audio" }, { nom: "MIDI", type: "midi" }],
     parametres: [
       { ...PARAMETRE_SYNTHESE,
@@ -129,17 +136,21 @@ export const fiches: FicheAudio[] = ([
       const mode = normaliserModeSynthèse(ctx.paramTexte("Synthèse", "Automatique"));
       const volume = ctx.paramNombre("Volume", 80);
       const { programme: instrument, banque } = decoderInstrumentSF2(ctx.paramNombre("Instrument", -1));
-      const modeRendu: "FM/Oscillateurs" | "SoundFont" = mode === "SoundFont" || (mode === "Automatique" && sf2Chargee()) ? "SoundFont" : "FM/Oscillateurs";
-      console.log(`[attic] Point d'écoute MIDI : mode=${mode}, modeRendu=${modeRendu}, sf2Chargee=${!!sf2Chargee()}, instrument=${instrument}, banque=${banque}`);
+      // LES PRESETS REÇUS S'AJOUTENT AU SOUNDFONT CHARGÉ, pour ce rendu seulement ; sans SoundFont
+      // chargé, ils suffisent au mode « Automatique ».
+      const { recus, sf2 } = soundFontDuRendu(ctx.entree(1));
+      const modeRendu: "FM/Oscillateurs" | "SoundFont" = mode === "SoundFont" || (mode === "Automatique" && sf2) ? "SoundFont" : "FM/Oscillateurs";
+      console.log(`[attic] Point d'écoute MIDI : mode=${mode}, modeRendu=${modeRendu}, sf2Chargee=${!!sf2Chargee()}, presets reçus=${recus?.presets.length ?? 0}, instrument=${instrument}, banque=${banque}`);
       const salle: Salle = {
         reverbe: ctx.paramNombre("Réverbe", SALLE_PAR_DEFAUT.reverbe),
         taille: ctx.paramNombre("Taille de la salle", SALLE_PAR_DEFAUT.taille),
         duree: ctx.paramNombre("Durée de la réverbe", SALLE_PAR_DEFAUT.duree),
       };
-      const buffer = await rendreMidi(midi, modeRendu, volume, instrument, banque, salle);
+      const buffer = await rendreMidi(midi, modeRendu, volume, instrument, banque, salle, recus && sf2 ? sf2 : undefined);
       const midiFinal = await appliquerInstrumentMidi(midi, ctx.paramNombre("Instrument", -1));
       console.log(`[attic] Point d'écoute MIDI : buffer rendu, durée=${buffer.duration}`);
-      return { valeurs: [buffer, midiFinal] };
+      if (!recus) return { valeurs: [buffer, midiFinal] };
+      return { valeurs: [buffer, midiFinal], message: messagePresetsRecus(recus, modeRendu !== "SoundFont") };
    },
   }),
 ] as FicheAudio[]).map(avecDoc);

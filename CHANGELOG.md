@@ -6,6 +6,19 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **LE POINT D'ÉCOUTE MIDI JOUE LES PRESETS FAITS DE SONS D'ATTIC.** Lot 3 du plan « Les sons d'Attic dans le SoundFont » du 2026-11-29, enchaîné sur l'ordre de Fabien du 2026-12-04.
+  - **Une entrée « SoundFont »**, la seconde, facultative. Un graphe enregistré garde son câble MIDI au rang 0.
+  - **Les presets reçus s'ajoutent au SoundFont chargé, pour ce rendu seulement** (`plugins/presets-recus.ts`, `audio/sf2-fusion.ts`). Un preset reçu prend la place d'un preset chargé de même banque et de même programme. `__attic_sf2__` ne change pas.
+  - **Le fichier les désigne** par ses changements de banque et de programme. Le canal 10 joue un kit de la banque 128, que le réglage « Instrument » peut imposer.
+  - **Sans SoundFont chargé**, les presets reçus suffisent au mode « Automatique ». En « FM/Oscillateurs », ils ne sont pas joués, et le message le dit ; sinon, il les nomme.
+  - **Le rendu** prend la structure à jouer en dernier argument de `rendreMidi` et `rendreMidiDepuisBytes`, à défaut le SoundFont global. Les autres appelants ne changent pas, et la salle de la PR #548 s'applique ensuite comme avant.
+  - **Dans l'application**, par le pilote de graphe : deux générateurs à 110 et 330 Hz, un kit et une nappe chaînés, un rythme euclidien et une gamme de do, chacun vers un point d'écoute MIDI.
+    - Sur le canal 10, la grosse caisse rend 110,000 Hz, le son branché sur le kit.
+    - La gamme, jouée sur le son de 330 Hz, rend do, ré, mi, fa à 261,619, 293,670, 329,600 et 349,226 Hz, pour 261,626, 293,665, 329,628 et 349,228 tempérés.
+  - **Tenu par sept cas** (`plugins/point-ecoute-presets.test.ts`). Ils couvrent la nappe et le kit avec et sans SoundFont chargé, le SoundFont chargé intact, le rendu sans câble identique à l'échantillon près, le message en FM, et l'empreinte du câble.
+  - **Vus rouges sur deux fautes plantées**, le rendu qui préfère le SoundFont global et le point d'écoute qui y écrit la fusion. La première est d'abord passée verte : aucun cas n'éprouvait un preset reçu en présence d'un SoundFont chargé. Le cas qui le fait a été ajouté.
+  - **Passe complète**, seule sur la machine : 978 fichiers et 14 496 cas verts.
+
 - **« PRESET SOUNDFONT » FAIT DES SONS REÇUS UN PRESET, MÉLODIQUE OU KIT, ET LE PORTE SUR UN CÂBLE NEUF.** Lot 2 du plan « Les sons d'Attic dans le SoundFont » du 2026-11-29. Le point d'écoute MIDI saura le jouer au lot 3 ; ce lot fait le nœud et le câble.
   - **Le câble « SoundFont »**, un type de flux neuf, bleu glacier pâle (`#87e1f0`). Couleur choisie par la mesure sur les dix-sept du registre : à 22,3 ΔE2000 de sa plus proche voisine, la menthe du modèle harmonique, la meilleure de la recherche. Le magenta qui gagnait en CIE76 n'était qu'à 13,1 ΔE2000 de la courbe. Il porte la description des presets, chacun avec la banque du sampler qui le fait, et non le fichier écrit : l'empreinte du cache la lit comme une banque. Le fichier s'écrit une fois par valeur, et la structure jouée en est relue par `analyserSF2`.
   - **« Mode »**.

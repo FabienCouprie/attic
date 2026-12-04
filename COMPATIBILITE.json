@@ -6605,7 +6605,8 @@
   "point-ecoute-midi": {
    "version": 1,
    "entrees": [
-    {"nom":"MIDI","type":"midi","requis":false}
+    {"nom":"MIDI","type":"midi","requis":false},
+    {"nom":"SoundFont","type":"soundfont","requis":false}
    ],
    "sorties": [
     {"nom":"Audio","type":"audio"},

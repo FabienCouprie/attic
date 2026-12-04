@@ -15,6 +15,7 @@ import { ajouterBatterieSynthetisee, voieDuCanal } from "./midi-canal-percussion
 import { separerPercussions } from "./sequence-percussion";
 import { BusDeReverbe, type Salle } from "./reverbe-de-bus";
 import type { Note } from "./note";
+import type { StructureSF2 } from "./soundfont";
 
 export async function joindreMidi(
   fichier1: File,
@@ -116,9 +117,10 @@ export async function rendreMidi(
   instrument?: number,
   banque?: number,
   salle?: Salle,
+  sf2?: StructureSF2,
 ): Promise<AudioBuffer> {
   const bytes = new Uint8Array(await fichier.arrayBuffer());
-  return rendreMidiDepuisBytes(bytes, mode, volume, instrument, banque, salle);
+  return rendreMidiDepuisBytes(bytes, mode, volume, instrument, banque, salle, sf2);
 }
 
 
@@ -128,6 +130,10 @@ export async function rendreMidi(
  * LA SALLE EST FACULTATIVE, et seul le point d'écoute MIDI la donne (`reverbe-de-bus.ts`). Sans elle,
  * ou quand aucun canal n'y envoie rien, le rendu suit son chemin d'avant au bit près : les onze
  * autres fiches qui rendent un MIDI par ici ne la reçoivent pas.
+ *
+ * LE SOUNDFONT JOUÉ EST LE GLOBAL, SAUF QUAND L'APPELANT EN DONNE UN. Le point d'écoute MIDI passe le
+ * SoundFont chargé augmenté des presets qu'il reçoit sur son câble (`sf2-fusion.ts`), pour son rendu
+ * seulement : le SoundFont global n'en sait rien, et les autres appelants jouent ce qu'ils jouaient.
  */
 export async function rendreMidiDepuisBytes(
   bytes: Uint8Array,
@@ -136,6 +142,7 @@ export async function rendreMidiDepuisBytes(
   instrument?: number,
   banque?: number,
   salle?: Salle,
+  sf2?: StructureSF2,
 ): Promise<AudioBuffer> {
   const midi = parseMidi(bytes);
   const { notes, dureeTotale, canauxInstrument, controleurs } = analyserMidi(midi);
@@ -152,11 +159,11 @@ export async function rendreMidiDepuisBytes(
   const bus = salleOuverte?.ouvert(notes.map((n) => n.canal)) ? salleOuverte : null;
 
   if (mode === "SoundFont") {
-    const sf2Global = sf2Chargee();
+    const sf2Global = sf2 ?? sf2Chargee();
     if (!sf2Global) {
       throw new Error(traduire("msg.sf2.non.charge"));
     }
-    console.log(`[attic] rendreMidiDepuisBytes utilise SF2 global : ${sf2Global.nom} (${sf2Global.presets.length} presets, ${sf2Global.instruments.length} instruments, ${sf2Global.echantillons.length} échantillons)`);
+    console.log(`[attic] rendreMidiDepuisBytes utilise SF2 ${sf2 ? "reçu" : "global"} : ${sf2Global.nom} (${sf2Global.presets.length} presets, ${sf2Global.instruments.length} instruments, ${sf2Global.echantillons.length} échantillons)`);
     const sr = frequenceDeTravail();
     const duree = Math.max(dureeTotale, 0.5);
     // Le mélange part de la durée du fichier et s'allonge de la queue la plus longue : `mixerCouche`.
