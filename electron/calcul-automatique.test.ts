@@ -13,7 +13,10 @@ const require_ = createRequire(import.meta.url);
 const calcul = require_("./calcul-automatique.cjs");
 const { dosEtCarte } = require_("./muscriptor.cjs");
 
-afterEach(() => calcul.poserCalculAutomatique("auto", "windows"));
+afterEach(async () => {
+  calcul.poserCalculAutomatique("auto", "windows");
+  await calcul.armerCarteDirectML(() => ({ gpuDevice: [] }));
+});
 
 describe("le sens d'« Automatique »", () => {
   it("SANS CLÉ, RIEN NE CHANGE : le moteur choisit, et DirectML essaie la carte puis le processeur", () => {
@@ -76,5 +79,65 @@ describe("tout site qui donne un périphérique à un moteur passe par la règle
   it("CHACUN TRADUIT LE RÉGLAGE DU NŒUD", () => {
     const sourds = sites.filter(({ src }) => !/\b(?:calculDuPont|fournisseurDirectML|dosEtCarte)\(/.test(src)).map((s) => s.f);
     expect(sourds, "ces moteurs passent le réglage du nœud sans traduire « Automatique »").toEqual([]);
+  });
+
+  it("CHAQUE SITE DIRECTML DONNE À ONNXRUNTIME LE NUMÉRO DE LA CARTE RETENUE", () => {
+    // SANS NUMÉRO, `"dml"` PREND L'ADAPTATEUR 0 : l'Intel UHD sur la machine de développement.
+    const dml = sites.filter(({ src }) => /FOURNISSEURS\s*=\s*\{[^}]*["']dml["']/.test(src));
+    expect(dml.map((s) => s.f)).toEqual(expect.arrayContaining(["sdxs-image.cjs", "stable-audio-3.cjs"]));
+    const sansNumero = dml.filter(({ src }) => !/\bfournisseurOnnx\(/.test(src)).map((s) => s.f);
+    expect(sansNumero, "ces moteurs ouvrent DirectML sans le numéro de la carte").toEqual([]);
+    // ET AUCUN FICHIER N'ÉCRIT `"dml"` EN DUR DANS SES FOURNISSEURS, table ou pas.
+    const enDur = readdirSync(DOSSIER).filter((f) => f.endsWith(".cjs"))
+      .filter((f) => /executionProviders\s*:\s*\[[^\]]*["']dml["']/.test(readFileSync(join(DOSSIER, f), "utf8")));
+    expect(enDur).toEqual([]);
+  });
+});
+
+describe("la carte de DirectML : celle que le système désigne comme la plus performante", () => {
+  // LA LISTE RELEVÉE LE 2026-12-04 sur la machine de développement, par `app.getGPUInfo("basic")` dans
+  // Electron 43.8.3 : l'ordre est celui d'`EnumAdapters1`, le `deviceId` de DirectML, et la RTX y
+  // porte `gpuPreference: 3`. `"dml"` sans numéro prenait l'adaptateur 0, l'Intel.
+  const MACHINE_DE_DEVELOPPEMENT = [
+    { deviceString: "Intel(R) UHD Graphics", gpuPreference: 2, vendorId: 32902 },
+    { deviceString: "NVIDIA GeForce RTX 2060", gpuPreference: 3, vendorId: 4318 },
+    { deviceString: "Intel(R) UHD Graphics", gpuPreference: 0, vendorId: 32902 },
+    { deviceString: "Microsoft Basic Render Driver", gpuPreference: 0, vendorId: 5140 },
+  ];
+
+  it("LA CARTE HAUTE PERFORMANCE EST RETENUE, ET NON L'ADAPTATEUR 0", () => {
+    expect(calcul.choisirCarteDirectML(MACHINE_DE_DEVELOPPEMENT)).toEqual({ deviceId: 1, nom: "NVIDIA GeForce RTX 2060" });
+  });
+
+  it("SANS CARTE DÉSIGNÉE, OU SANS LISTE, L'ADAPTATEUR 0, celui d'avant", () => {
+    const sansHautePerformance = MACHINE_DE_DEVELOPPEMENT.map((c) => ({ ...c, gpuPreference: c.gpuPreference === 3 ? 0 : c.gpuPreference }));
+    for (const liste of [sansHautePerformance, [], undefined, null, "?"]) {
+      expect(calcul.choisirCarteDirectML(liste), String(liste)).toEqual({ deviceId: 0, nom: null });
+    }
+  });
+
+  it("« dml » PORTE LE NUMÉRO RETENU, et les autres fournisseurs passent tels quels", async () => {
+    await calcul.armerCarteDirectML(() => Promise.resolve({ gpuDevice: MACHINE_DE_DEVELOPPEMENT }));
+    expect(await calcul.fournisseurOnnx("dml")).toEqual({ name: "dml", deviceId: 1 });
+    expect(await calcul.fournisseurOnnx("cpu")).toBe("cpu");
+    expect(calcul.calculAutomatique().carteDirectML).toEqual({ deviceId: 1, nom: "NVIDIA GeForce RTX 2060" });
+  });
+
+  it("UNE SESSION DEMANDÉE AVANT LA RÉPONSE DE CHROMIUM ATTEND LE CHOIX, au lieu de partir sur l'adaptateur 0", async () => {
+    let rendre: (v: unknown) => void = () => {};
+    calcul.armerCarteDirectML(() => new Promise((r) => (rendre = r)));
+    const demandee = calcul.fournisseurOnnx("dml");
+    rendre({ gpuDevice: MACHINE_DE_DEVELOPPEMENT });
+    expect(await demandee).toEqual({ name: "dml", deviceId: 1 });
+  });
+
+  it("UNE LISTE QUI ÉCHOUE OU NE RÉPOND PAS LAISSE L'ADAPTATEUR 0, et le dit", async () => {
+    const echec = await calcul.armerCarteDirectML(() => {
+      throw new Error("GPU process indisponible");
+    });
+    expect(echec).toMatchObject({ deviceId: 0, nom: null, erreur: "GPU process indisponible" });
+    const muette = await calcul.armerCarteDirectML(() => new Promise(() => {}), 20);
+    expect(muette).toMatchObject({ deviceId: 0, nom: null, erreur: "pas de réponse en 20 ms" });
+    expect(await calcul.fournisseurOnnx("dml")).toEqual({ name: "dml", deviceId: 0 });
   });
 });

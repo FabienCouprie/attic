@@ -68,7 +68,7 @@ Generates a sound from a description in words: an impact, a creak, an ambience, 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
 | Model | choice | Stable Audio 3 (sound effects) | Stable Audio 3 (sound effects) | The engine that generates the sound. Only one is wired so far. |
-| Compute | choice | Automatic | Automatic / Graphics card / Processor | The compute device. « Automatic » tries the graphics card and falls back to the processor if it refuses the model. « Graphics card » and « Processor » impose one or the other, and report a refusal rather than using the other without warning. |
+| Compute | choice | Automatic | Automatic / Graphics card / Processor | The compute device. « Automatic » tries the graphics card and falls back to the processor if it refuses the model. « Graphics card » and « Processor » impose one or the other, and report a refusal rather than using the other without warning. On a machine with several cards, the graphics card is the one the system designates as the highest-performing. |
 | Prompt | text | `a heavy wooden door creaking open slowly, close mic, dry …` |  | Description of the sound to generate, in English. The recording describes itself as much as the sound does: « close mic », « dry room », « field recording » steer the result as much as the subject. |
 | Duration | slider | 6 s | 1 – 120 s, step 1 | Length of the generated sound. The model adds six seconds of internal headroom. |
 | Steps | slider | 8 | 1 – 20, step 1 | Number of denoising steps. Few steps give a rougher sound, and give it faster. |
@@ -1606,7 +1606,7 @@ Generates a 512×512 image from a text prompt using SDXS-512 (1-step distilled U
 | Prompt | text | `a red apple on a wooden table, photo` |  | Text description of the image to generate (English for best results). |
 | Seed | slider | -1 | -1 – 999999, step 1 | Random seed. -1 = random. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
 | Model path | folder | — |  | Folder of the SDXS-512 bundle (empty = bundled model in resources/oonx/sdxs-512-texte-image). |
-| Compute | choice | Automatic | Automatic / Graphics card / Processor | The compute device. On the machine where it was measured, the graphics card renders the image in two thirds of the processor's time; the first image costs some twenty seconds more, while the driver compiles. « Automatic » tries the graphics card and falls back to the processor if it refuses the model. « Graphics card » and « Processor » impose one or the other, and report a refusal rather than using the other without warning. |
+| Compute | choice | Automatic | Automatic / Graphics card / Processor | The compute device. On a dedicated graphics card with six gigabytes, the image renders in a third of a second, against a dozen seconds on the processor; the first image costs a few seconds more, while the driver compiles. « Automatic » tries the graphics card and falls back to the processor if it refuses the model. « Graphics card » and « Processor » impose one or the other, and report a refusal rather than using the other without warning. On a machine with several cards, the graphics card is the one the system designates as the highest-performing. |
 
 #### Text to image (MOSS)
 
