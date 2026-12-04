@@ -2,11 +2,11 @@
 //
 // LES INSTANTS SONT GARDÉS. Dans une piste, chaque événement porte son délai depuis le précédent :
 // en retirer un sans reporter son délai avance tout ce qui le suit. `filtrerCanauxMidi`
-// (`midi-montage.ts`) le fait, et ce n'est sans effet que lorsque chaque canal a sa propre piste.
-// Mesuré le 2026-12-03 sur un fichier de format 0, deux canaux entrelacés dans une piste, une noire
-// chacun à tour de rôle : le canal 1 y rejouait sa seconde note à 0,50 s au lieu de 1,00 s, et le
-// canal 2 commençait à 0,00 s au lieu de 0,50 s. Ici, chaque événement gardé reprend son tick
-// absolu, et le délai de ce qui reste se recalcule.
+// (`midi-montage.ts`) le faisait jusqu'au 2026-12-04, sans effet tant que chaque canal avait sa
+// propre piste. Mesuré le 2026-12-03 sur un fichier de format 0, deux canaux entrelacés dans une
+// piste, une noire chacun à tour de rôle : le canal 1 y rejouait sa seconde note à 0,50 s au lieu de
+// 1,00 s, et le canal 2 commençait à 0,00 s au lieu de 0,50 s. Ici, chaque événement gardé reprend
+// son tick absolu, et le délai de ce qui reste se recalcule.
 //
 // CE QUI N'EST D'AUCUN CANAL suit chaque canal : le tempo, la mesure, la tonalité, les textes, les
 // messages système exclusifs et la fin de piste. Un méta-événement « préfixe de canal » porte un

@@ -2,9 +2,9 @@
 // nœud jusqu'au répartiteur : les parties et le reste rendent toutes les notes du fichier mêlé, aux mêmes
 // instants, chaque voix sur un son dans sa partie et rien d'autre, la batterie dans le reste.
 //
-// LE RISQUE ÉCRIT AU PLAN : `filtrerCanauxMidi` ne garde pas le délai des événements qu'il écarte. Ce
-// n'est sûr qu'avec une piste par canal, ce que le mélangeur MIDI fait. Si ce cas tombait sur les
-// instants, la correction serait annoncée à part.
+// LE RISQUE ÉCRIT AU PLAN : `filtrerCanauxMidi` ne gardait pas le délai des événements qu'il écartait,
+// ce qui n'était sûr qu'avec une piste par canal, ce que le mélangeur MIDI fait. Il le garde depuis le
+// 2026-12-04 (`filtrer-canaux-midi.test.ts`) ; ce cas tient les instants de bout en bout.
 
 import { parseMidi } from "midi-file";
 import { describe, expect, it } from "vitest";
