@@ -3,7 +3,7 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **544 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **545 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
@@ -12,7 +12,7 @@ Attic ships **544 components** in **7 categories** and **65 families**. Every na
 | [Inputs](#inputs) | 119 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (1) · [Fractals](#fractals) (7) · [Generation](#generation) (32) · [Image](#image) (4) · [Keyboards](#keyboards) (5) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix](#soundhelix) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
 | [Processing](#processing) | 253 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (42) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (12) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (11) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
 | [Visualization](#visualization) | 46 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (8) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
-| [Outputs](#outputs) | 14 | [Export](#export) (6) · [Monitoring](#monitoring) (8) |
+| [Outputs](#outputs) | 15 | [Export](#export) (7) · [Monitoring](#monitoring) (8) |
 | [Collections](#collections) | 13 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (5) · [Export](#export-1) (5) · [Playback](#playback) (1) |
 | [Meta-components](#meta-components) | 2 | [Boundary](#boundary) (2) |
 | [Other & lab](#other--lab) | 97 | [Circle](#circle) (14) · [Csound wrapper](#csound-wrapper) (10) · [Generation](#generation-2) (4) · [Harmonization](#harmonization) (8) · [Installation](#installation) (1) · [Learning](#learning) (2) · [Magenta](#magenta) (7) · [Multichannel](#multichannel) (6) · [Processors](#processors) (3) · [Speech to Text](#speech-to-text) (5) · [Test zone](#test-zone) (4) · [Text](#text-2) (16) · [Theory](#theory) (10) · [Video](#video) (7) |
@@ -10660,6 +10660,7 @@ Generates a tablature (SVG) from a string-fret text notation. Format: « string-
 |---|---|
 | [Image Export](#image-export) | Saves an image to disk and returns its path. |
 | [Instrument End](#instrument-end) | Closes an instrument chain and gathers every note's render into a keyboard bank. |
+| [SF2 Export](#sf2-export) | Writes the received presets as a SoundFont 2 file, readable by a SoundFont player. |
 | [SFZ Export](#sfz-export) | Writes a keyboard bank as SFZ: a text file and its samples, readable by any sampler. |
 | [SVG Export](#svg-export) | Saves an SVG file to disk and returns its path. |
 | [SVG to PDF](#svg-to-pdf) | Prints an SVG into a PDF file, under a title, and returns its path. |
@@ -10703,6 +10704,23 @@ Closes an instrument chain and gathers every note's render into a keyboard bank,
 | Highest key | slider | 108 | 21 – 108, step 1 | Last key covered. 108 = C8. |
 | Sustain loop | choice | Yes | Yes / No | Places in each zone a loop replayed while the key is held. Useful if the excitation is short and held notes are wanted. |
 | Loop start | slider | 50 % | 5 – 90 %, step 1 | Where the loop starts within the sample, after the attack, then. |
+
+#### SF2 Export
+
+`export-sf2` · Outputs → Export
+
+*Writes the received presets as a SoundFont 2 file, readable by a SoundFont player.*
+
+This node writes the presets received on the « SoundFont » input as a SoundFont 2 file, in the working directory. The file is read by a SoundFont player or a bank editor, and can also be loaded as the SoundFont from the toolbar. Each preset keeps its bank, program and name in it; each has its instrument, and each zone its sample, in sixteen bits, with its key and velocity ranges, its root key, its tuning, its loop and its release. A stereo sound is a pair of linked samples there, left and right. The file carries the information list the SoundFont 2.01 standard requires: its version, the target engine and the bank's name. « Name » is the file's name; « .sf2 » is added if missing. Without its extension, it is also the bank's name. The node reads the file back before writing it, and refuses to write it if a received preset is missing from it. The « Path » output returns the path of the written file. The message gives the file's name, the number of presets and their bank and program, the number of samples and the file's size. Writing requires the desktop application and a working directory.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | SoundFont | soundfont |  |
+| output | Path | text |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Name | text | `presets.sf2` |  | Name of the file, written in the working directory; « .sf2 » is added if missing. Without its extension, it is also the bank's name, the one a SoundFont player shows. |
 
 #### SFZ Export
 

@@ -348,6 +348,7 @@ banque-clavier
 sampler-multizones
 preset-soundfont
 export-sfz
+export-sf2
 frontiere-note
 instrument-fin
 clavier-sfz

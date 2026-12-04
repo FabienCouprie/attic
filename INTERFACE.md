@@ -18,7 +18,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 - **Lecteur générique** : `non` veut dire qu'une vue de ce composant déclare porter elle-même un
   moyen d'écouter, et que le nœud retire donc le sien.
 
-**544 composants**, dont **100** avec une vue propre et **7** sans lecteur générique.
+**545 composants**, dont **100** avec une vue propre et **7** sans lecteur générique.
 
 ## Les composants habillés d'une vue
 
@@ -285,6 +285,7 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Faire évoluer une mélodie | `evolution-melodie` | 240 × 162 |
 | Exciter / Aural enhancer | `exciter` | 240 × 162 |
 | Export image | `export-image` | 240 × 118 |
+| Export SF2 | `export-sf2` | 240 × 118 |
 | Export SFZ | `export-sfz` | 240 × 118 |
 | Export SVG | `export-svg` | 240 × 118 |
 | Export vidéo | `export-video` | 240 × 118 |
