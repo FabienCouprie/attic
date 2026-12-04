@@ -75,6 +75,8 @@ const SYNTHES: readonly Choix[] = PREREGLAGES_SYNTHE.map((id) => choix(`Synthé 
 const KITS: readonly Choix[] = ([
   [0, "Standard", "Standard"], [8, "Pièce", "Room"], [16, "Puissance", "Power"], [24, "Électronique", "Electronic"],
   [25, "TR-808", "TR-808"], [32, "Jazz", "Jazz"], [40, "Balais", "Brush"], [48, "Orchestre", "Orchestra"],
+  // Le kit fait de sons du graphe, au programme 64 : voir `batterie-soundhelix.ts`.
+  [64, "Kit Attic", "Attic kit"],
 ] as const).map(([p, fr, en]) => choix(fr, en, String(p)));
 
 /**
@@ -142,10 +144,10 @@ function reglagesDeVoix(r: Role): (ParametreDef & { nom: NomReglage })[] {
   const sans = siAbsente(r);
   const percussive = r === "batterie" || r === "percussions";
   const instruments = r === "batterie" ? [...KITS, ...KITS_SYNTHETISES] : r === "percussions" ? FRAPPES : [...INSTRUMENTS, ...SYNTHES, ...SONS];
-  const docInstrument = r === "batterie" ? "Le kit de la banque 128 du SoundFont, que la batterie joue sur le canal 10, ou la « Batterie synthétisée » sur l'un de ses deux préréglages ; les percussions suivent la batterie."
+  const docInstrument = r === "batterie" ? "Le kit de la banque 128 du SoundFont, que la batterie joue sur le canal 10, ou la « Batterie synthétisée » sur l'un de ses deux préréglages ; les percussions suivent la batterie. Le programme 64 est le kit que « Preset SoundFont » fait de sons du graphe, joué par le point d'écoute MIDI qui le reçoit."
     : r === "percussions" ? "La hauteur General MIDI de la frappe que les percussions jouent."
     : "Le programme General MIDI de la voix, le « Synthé soustractif » réglé par l'un de ses cinq préréglages, ou le son branché sur « Son 1 » à « Son 3 ».";
-  const docInstrumentEn = r === "batterie" ? "The SoundFont bank 128 kit the drums play on channel 10, or the « Synthesized Drums » on one of their two presets; the percussion follows the drums."
+  const docInstrumentEn = r === "batterie" ? "The SoundFont bank 128 kit the drums play on channel 10, or the « Synthesized Drums » on one of their two presets; the percussion follows the drums. Program 64 is the kit « SoundFont Preset » makes of the graph's sounds, played by the MIDI listening point that receives it."
     : r === "percussions" ? "The General MIDI pitch of the hit the percussion plays."
     : "The voice's General MIDI program, the « Subtractive Synth » set by one of its five presets, or the sound connected to « Sound 1 » to « Sound 3 ».";
   return [

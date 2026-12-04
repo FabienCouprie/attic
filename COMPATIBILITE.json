@@ -693,7 +693,7 @@
     {"nom":"Lignes","type":"texte","defaut":"36  batterie  0,-,-,-,-,-,0,-,0,-,-,-,-,-,-,-\n38  batterie  -/4,0/4:900,-/4,0/4:900\n42  batterie  E(5,8,0:600,-)\n46  batterie  -/6,0/2:700\n49  batterie  -"},
     {"nom":"Tics par temps","type":"choix","defaut":"4","choix":["2","3","4","6","8","12"]},
     {"nom":"Vélocité","type":"curseur","defaut":100,"min":1,"max":100,"unite":"%"},
-    {"nom":"Kit","type":"choix","defaut":"0","choix":["0","8","16","24","25","32","40","48"]}
+    {"nom":"Kit","type":"choix","defaut":"0","choix":["0","8","16","24","25","32","40","48","64"]}
    ]
   },
   "batterie-synthetisee": {
@@ -1849,7 +1849,7 @@
     {"nom":"Rythme de la basse","type":"choix","defaut":"style","choix":["style","sobre","regulier","syncope","dense"]},
     {"nom":"Octave de la basse","type":"choix","defaut":"style","choix":["style","-2","-1","0","1","2"]},
     {"nom":"Présence de la batterie","type":"choix","defaut":"style","choix":["style","absente","discrete","presente","partout"]},
-    {"nom":"Instrument de la batterie","type":"choix","defaut":"style","choix":["style","0","8","16","24","25","32","40","48","synthetisee-808","synthetisee-909"]},
+    {"nom":"Instrument de la batterie","type":"choix","defaut":"style","choix":["style","0","8","16","24","25","32","40","48","64","synthetisee-808","synthetisee-909"]},
     {"nom":"Rythme de la batterie","type":"choix","defaut":"style","choix":["style","sobre","regulier","syncope","dense"]},
     {"nom":"Octave de la batterie","type":"choix","defaut":"style","choix":["style","-2","-1","0","1","2"]},
     {"nom":"Grosse caisse","type":"choix","defaut":"style","choix":["style","36","38","39","42","46","49","41","45","47","48","50","56","75"]},
