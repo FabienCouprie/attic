@@ -3,14 +3,14 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **545 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **546 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
 | Category | Components | Families |
 |---|---:|---|
 | [Inputs](#inputs) | 119 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (1) · [Fractals](#fractals) (7) · [Generation](#generation) (32) · [Image](#image) (4) · [Keyboards](#keyboards) (5) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix](#soundhelix) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
-| [Processing](#processing) | 253 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (42) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (12) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (11) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
+| [Processing](#processing) | 254 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (42) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (13) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (11) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
 | [Visualization](#visualization) | 46 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (8) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
 | [Outputs](#outputs) | 15 | [Export](#export) (7) · [Monitoring](#monitoring) (8) |
 | [Collections](#collections) | 13 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (5) · [Export](#export-1) (5) · [Playback](#playback) (1) |
@@ -6525,6 +6525,7 @@ Optical character recognition (OCR) using Tesseract.js (WASM). Connect an image 
 | [Multi-Zone Sampler](#multi-zone-sampler) | Plays MIDI with a keyboard bank: each note takes its nearest zone. |
 | [Scanned Synthesis](#scanned-synthesis) | Reads the shape of a slowly moving mechanical object as a wavetable: the timbre evolves endlessly while the note stays in tune. |
 | [Shakers](#shakers) | Shaken percussion (maracas, cabasa, tambourine, sleigh bells) from a stochastic particle model. |
+| [SoundFont Merge](#soundfont-merge) | Joins two SoundFonts into one; a setting decides between two presets with the same bank and program. |
 | [SoundFont Preset](#soundfont-preset) | Turns the received sounds into a SoundFont preset, melodic or a kit, filed under a bank and a program. |
 | [Spread Across Keyboard](#spread-across-keyboard) | Turns one sound into a sample bank playable across the 88 keys, in zones. |
 | [Sung Vowel (FOF)](#sung-vowel-fof) | Synthesises a vowel from its formants, after Peterson and Barney's table: pitch and timbre never touch. |
@@ -6684,6 +6685,24 @@ Shaken percussion from a stochastic particle model. Perry Cook posed the problem
 | Duration | number | 4 s | 0.2 – 30 s, step 0.1 | Duration produced, when no MIDI is connected. |
 | Seed | number | 0 | 0 – 999999, step 1 | 0 = drawn at random on every run, and shown in the message. Any other value replays the exact same sound, which no real tambourine does, and which is needed here. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
 | Volume | number | 80 % | 0 – 100 %, step 1 | Output volume. |
+
+#### SoundFont Merge
+
+`fusion-soundfont` · Processing → Instruments
+
+*Joins two SoundFonts into one; a setting decides between two presets with the same bank and program.*
+
+This node joins the presets received on « SoundFont 1 » and on « SoundFont 2 » into a single SoundFont, returned on the « SoundFont » output. The presets of « SoundFont 1 » come first, then those of « SoundFont 2 », each with its bank, program and name. « On duplicate » says what becomes of a preset both inputs carry at the same bank and program. « SoundFont 1 wins » keeps the one from « SoundFont 1 », « SoundFont 2 wins » the one from « SoundFont 2 », and the message names the discarded preset. « Refuse » returns nothing, and the message names the duplicated bank and program. The loaded SoundFont does not enter the result: the MIDI listening point that receives the output adds it to its rendering. The « SoundFont » output returns the joined presets; the message gives their number and the input they come from.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | SoundFont 1 | soundfont |  |
+| input | SoundFont 2 | soundfont |  |
+| output | SoundFont | soundfont |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| On duplicate | choice | SoundFont 1 wins | SoundFont 1 wins / SoundFont 2 wins / Refuse | What becomes of a preset both inputs carry at the same bank and program. « SoundFont 1 wins » keeps the one from « SoundFont 1 », « SoundFont 2 wins » the one from « SoundFont 2 »; the message names the discarded preset. « Refuse » returns nothing, and the message names the duplicated bank and program. |
 
 #### SoundFont Preset
 

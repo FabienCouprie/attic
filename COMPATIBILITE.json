@@ -3732,6 +3732,19 @@
     {"nom":"Vélocité","type":"curseur","defaut":100,"min":1,"max":127}
    ]
   },
+  "fusion-soundfont": {
+   "version": 1,
+   "entrees": [
+    {"nom":"SoundFont 1","type":"soundfont"},
+    {"nom":"SoundFont 2","type":"soundfont"}
+   ],
+   "sorties": [
+    {"nom":"SoundFont","type":"soundfont"}
+   ],
+   "reglages": [
+    {"nom":"En cas de doublon","type":"choix","defaut":"un","choix":["un","deux","refuser"]}
+   ]
+  },
   "fusion-stereo": {
    "version": 1,
    "entrees": [
