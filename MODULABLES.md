@@ -22,8 +22,8 @@ qu'une fois par trame, non par échantillon. La marque est relevée sur la sourc
 `coeurs-par-trames.ts` ; elle n'écarte rien d'elle-même, elle dit de regarder avant de proposer.
 
 - **réglages déjà pilotés par une courbe** : 171, sur 71 composants
-- **réglages restant à faire** : 42, sur 7 composants et 14 couples composant / famille
-- **dont le cœur travaille par trames** : 2
+- **réglages restant à faire** : 43, sur 8 composants et 15 couples composant / famille
+- **dont le cœur travaille par trames** : 3
 - **réglages écartés un par un** : 50, sur 22 composants qui gardent les leurs
 - **composants écartés** : 50, dont 1 famille de la palette écartée en bloc
 
@@ -47,15 +47,16 @@ qu'une fois par trame, non par échantillon. La marque est relevée sur la sourc
 - Corde de Karplus-Strong `karplus-strong` : Gain de boucle, Volume
 - Limiteur à crête vraie `limiteur-crete-vraie` : Gain
 
+### temps · 3
+
+- Corde de Karplus-Strong `karplus-strong` : Relâchement
+- Limiteur à crête vraie `limiteur-crete-vraie` : Maintien, Relâchement
+- Preset SoundFont `preset-soundfont` : Relâchement · **⟨trames⟩** hauteurDuSon (appelle suivreHauteur)
+
 ### espace · 2
 
 - Granulation spectrale `granulation-spectrale` : Position, Dispersion · **⟨trames⟩** granulationSpectraleVoie (appelle granulerSpectre)
 - Corde de Karplus-Strong `karplus-strong` : Étirement, Position du pincement
-
-### temps · 2
-
-- Corde de Karplus-Strong `karplus-strong` : Relâchement
-- Limiteur à crête vraie `limiteur-crete-vraie` : Maintien, Relâchement
 
 ### melange · 1
 

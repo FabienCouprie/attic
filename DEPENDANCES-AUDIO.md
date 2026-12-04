@@ -8,8 +8,8 @@ que comme récipient fige le fil et devient transposable dès qu'on en extrait u
 Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rendu ayant lieu ailleurs.
 
 - **rendu** : 32 · ne peut pas aller dans un worker, mais ne fige pas
-- **récipient** : 102 · fige, transposable après extraction d'un cœur par voie
-- **pur** : 360 · transposable tel quel
+- **récipient** : 103 · fige, transposable après extraction d'un cœur par voie
+- **pur** : 363 · transposable tel quel
 
 | module | classe | marqueur |
 | --- | --- | --- |
@@ -148,6 +148,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | croisement-entrees-choix.ts | recipient | AudioBuffer |
 | croisement-entrees.ts | recipient | AudioBuffer |
 | croisement-inscriptions.ts | pur | — |
+| croisement-preset-soundfont.ts | pur | — |
 | croisement-registre.ts | pur | — |
 | croisement-reglages.ts | pur | — |
 | csound-aleatoire.ts | pur | — |
@@ -413,6 +414,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | sf2-fusion.ts | pur | — |
 | sf2-generateurs.ts | pur | — |
 | sf2-presets.ts | recipient | AudioBuffer |
+| sf2-sons.ts | recipient | AudioBuffer |
 | sf2-velocite.ts | pur | — |
 | sfz-entete.ts | pur | — |
 | sfz-noms.ts | recipient | AudioBuffer |
@@ -422,6 +424,8 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | sms.ts | pur | — |
 | sonie-bs1770.ts | pur | — |
 | sopranos-modaux-dcml.ts | pur | — |
+| soundfont-attic-ecrit.ts | pur | — |
+| soundfont-attic.ts | pur | — |
 | soundfont.ts | pur | — |
 | soundhelix-accompagnement.ts | pur | — |
 | soundhelix-accords.ts | pur | — |

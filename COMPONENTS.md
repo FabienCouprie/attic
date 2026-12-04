@@ -3,14 +3,14 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **543 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **544 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
 | Category | Components | Families |
 |---|---:|---|
 | [Inputs](#inputs) | 119 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (1) · [Fractals](#fractals) (7) · [Generation](#generation) (32) · [Image](#image) (4) · [Keyboards](#keyboards) (5) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix](#soundhelix) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
-| [Processing](#processing) | 252 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (42) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (11) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (11) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
+| [Processing](#processing) | 253 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (42) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (12) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (11) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
 | [Visualization](#visualization) | 46 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (8) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
 | [Outputs](#outputs) | 14 | [Export](#export) (6) · [Monitoring](#monitoring) (8) |
 | [Collections](#collections) | 13 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (5) · [Export](#export-1) (5) · [Playback](#playback) (1) |
@@ -6525,6 +6525,7 @@ Optical character recognition (OCR) using Tesseract.js (WASM). Connect an image 
 | [Multi-Zone Sampler](#multi-zone-sampler) | Plays MIDI with a keyboard bank: each note takes its nearest zone. |
 | [Scanned Synthesis](#scanned-synthesis) | Reads the shape of a slowly moving mechanical object as a wavetable: the timbre evolves endlessly while the note stays in tune. |
 | [Shakers](#shakers) | Shaken percussion (maracas, cabasa, tambourine, sleigh bells) from a stochastic particle model. |
+| [SoundFont Preset](#soundfont-preset) | Turns the received sounds into a SoundFont preset, melodic or a kit, filed under a bank and a program. |
 | [Spread Across Keyboard](#spread-across-keyboard) | Turns one sound into a sample bank playable across the 88 keys, in zones. |
 | [Sung Vowel (FOF)](#sung-vowel-fof) | Synthesises a vowel from its formants, after Peterson and Barney's table: pitch and timbre never touch. |
 | [Wave Terrain](#wave-terrain) | Travels a surface z = f(x, y) along an orbit: the orbit makes the pitch, the relief makes the timbre. |
@@ -6683,6 +6684,45 @@ Shaken percussion from a stochastic particle model. Perry Cook posed the problem
 | Duration | number | 4 s | 0.2 – 30 s, step 0.1 | Duration produced, when no MIDI is connected. |
 | Seed | number | 0 | 0 – 999999, step 1 | 0 = drawn at random on every run, and shown in the message. Any other value replays the exact same sound, which no real tambourine does, and which is needed here. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
 | Volume | number | 80 % | 0 – 100 %, step 1 | Output volume. |
+
+#### SoundFont Preset
+
+`preset-soundfont` · Processing → Instruments
+
+*Turns the received sounds into a SoundFont preset, melodic or a kit, filed under a bank and a program.*
+
+This node turns the received sounds into a SoundFont preset, filed under a bank and a program, and returns it on the « SoundFont » output together with the presets received upstream. A MIDI bank and program change designates the preset by those two numbers. « Mode » says what the sounds are. In « Melodic », each sound connected to « Sound 1 » to « Sound 8 » goes to the key nearest its pitch, which the node measures; the gap in cents is corrected, so that the key sounds the tempered pitch. The keyboard is split halfway between two neighbouring sounds, the middle key going to the lower one, and a single sound covers all 128 keys. The other keys play the sound transposed, shorter toward the treble, longer toward the bass. A sound whose pitch cannot be measured goes to key 60, and the message says so. Two sounds falling on the same key are refused. In « Drums », each sound goes to the percussion note given by its setting, « Sound 1 note » to « Sound 8 note », untransposed, and rings to the end of its sample whatever the note's length. The closed and the open hi-hat choke each other. Two sounds on the same note are refused. The preset is then a kit, filed under bank 128, which General MIDI reserves for percussion. The « Bank » input receives a sampler bank, whose zones become the preset's, their keys, velocity layers, tuning and loop included; the loop join is crossfaded into the sample. In « Melodic », the bank excludes the sounds: both together are refused. In « Drums », the sounds are added to it, and a sound replaces the bank zones covering its note. The « SoundFont » input receives the presets of another instance of this node: the preset is added to them, and the output carries them all. A preset whose bank and program are already held is refused. « Name » is the preset's name, twenty characters at most. « Bank number » is its bank in « Melodic », from 0 to 127; in « Drums », the bank is 128. « Program » is its program, from 0 to 127. « Release » is a note's fade-out time after it ends, in « Melodic ». The sounds are written in sixteen bits; a sound exceeding full scale is brought under it, and the message says by how much. The « SoundFont » output returns the received presets and this one. The « Preview » output plays the preset through the SoundFont renderer, each root one after another. The message gives the bank and program, the number of zones and their roots.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | SoundFont | soundfont |  |
+| input | Bank | bank |  |
+| input | Sound 1 | audio |  |
+| input | Sound 2 | audio |  |
+| input | Sound 3 | audio |  |
+| input | Sound 4 | audio |  |
+| input | Sound 5 | audio |  |
+| input | Sound 6 | audio |  |
+| input | Sound 7 | audio |  |
+| input | Sound 8 | audio |  |
+| output | SoundFont | soundfont |  |
+| output | Preview | audio |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Mode | choice | Melodic | Melodic / Drums | What the sounds are. « Melodic »: each sound goes to the key nearest its pitch, and the keyboard is shared between them. « Drums »: each sound goes to the percussion note of its setting, untransposed, and the preset is a bank 128 kit. |
+| Name | text | `Attic sounds` |  | The preset's name, twenty characters at most: beyond that, it is cut. |
+| Bank number | slider | 64 | 0 – 127, step 1 | The preset's bank when « Mode » is « Melodic », from 0 to 127; in « Drums », the kit goes to bank 128. A preset of the loaded SoundFont at the same bank and program is replaced by this one. |
+| Program | slider | 64 | 0 – 127, step 1 | The preset's program, from 0 to 127, the one a MIDI program change designates. |
+| Release | slider | 300 ms | 10 – 3000 ms, step 10 | A note's fade-out time after it ends, when « Mode » is « Melodic »; in « Drums », each hit rings to the end of its sample. |
+| Sound 1 note | choice | Kick | Kick / Snare / Clap / Closed hi-hat / Open hi-hat / Crash cymbal / Low floor tom / Low tom / Low-mid tom / Hi-mid tom / High tom / Cowbell / Claves | The percussion note where the sound connected to « Sound 1 » goes, when « Mode » is « Drums ». |
+| Sound 2 note | choice | Snare | Kick / Snare / Clap / Closed hi-hat / Open hi-hat / Crash cymbal / Low floor tom / Low tom / Low-mid tom / Hi-mid tom / High tom / Cowbell / Claves | The percussion note where the sound connected to « Sound 2 » goes, when « Mode » is « Drums ». |
+| Sound 3 note | choice | Closed hi-hat | Kick / Snare / Clap / Closed hi-hat / Open hi-hat / Crash cymbal / Low floor tom / Low tom / Low-mid tom / Hi-mid tom / High tom / Cowbell / Claves | The percussion note where the sound connected to « Sound 3 » goes, when « Mode » is « Drums ». |
+| Sound 4 note | choice | Open hi-hat | Kick / Snare / Clap / Closed hi-hat / Open hi-hat / Crash cymbal / Low floor tom / Low tom / Low-mid tom / Hi-mid tom / High tom / Cowbell / Claves | The percussion note where the sound connected to « Sound 4 » goes, when « Mode » is « Drums ». |
+| Sound 5 note | choice | Clap | Kick / Snare / Clap / Closed hi-hat / Open hi-hat / Crash cymbal / Low floor tom / Low tom / Low-mid tom / Hi-mid tom / High tom / Cowbell / Claves | The percussion note where the sound connected to « Sound 5 » goes, when « Mode » is « Drums ». |
+| Sound 6 note | choice | Crash cymbal | Kick / Snare / Clap / Closed hi-hat / Open hi-hat / Crash cymbal / Low floor tom / Low tom / Low-mid tom / Hi-mid tom / High tom / Cowbell / Claves | The percussion note where the sound connected to « Sound 6 » goes, when « Mode » is « Drums ». |
+| Sound 7 note | choice | Low tom | Kick / Snare / Clap / Closed hi-hat / Open hi-hat / Crash cymbal / Low floor tom / Low tom / Low-mid tom / Hi-mid tom / High tom / Cowbell / Claves | The percussion note where the sound connected to « Sound 7 » goes, when « Mode » is « Drums ». |
+| Sound 8 note | choice | High tom | Kick / Snare / Clap / Closed hi-hat / Open hi-hat / Crash cymbal / Low floor tom / Low tom / Low-mid tom / Hi-mid tom / High tom / Cowbell / Claves | The percussion note where the sound connected to « Sound 8 » goes, when « Mode » is « Drums ». |
 
 #### Spread Across Keyboard
 
