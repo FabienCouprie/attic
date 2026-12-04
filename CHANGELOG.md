@@ -6,6 +6,21 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **« FUSION DE SOUNDFONT » RÉUNIT DEUX SOUNDFONT EN UN.** Demande de Fabien du 2026-12-04 : « 2 soundfont en entrée, une seule en sortie combinant les deux ». Lot 1, sur le câble « SoundFont » tel qu'il est ; les fichiers `.sf2` viennent au lot 2 (décision 1).
+  - **« SoundFont 1 » et « SoundFont 2 »** : leurs presets sont réunis sur la sortie, ceux de la première entrée d'abord (`audio/sf2-fusion-presets.ts`).
+  - **« En cas de doublon »** (décision 2) : un preset que les deux entrées portent à la même banque et au même programme.
+    - « SoundFont 1 l'emporte », le défaut, ou « SoundFont 2 l'emporte » ; le message nomme le preset écarté.
+    - « Refuser » ne rend rien, et le message nomme le rang en double.
+    - La renumérotation a été écartée : elle changerait sans le dire le preset qu'un fichier MIDI désigne.
+  - **Le SoundFont chargé reste hors du résultat** (décision 3) : le point d'écoute MIDI l'ajoute à son rendu, comme avant.
+  - **Dans l'application**, par le pilote de graphe : deux presets au même rang 64.64, « Courte » (relâchement 0,1 s) et « Longue » (3 s), fusionnés sous les deux règles, puis joués par une gamme de do.
+    - « SoundFont 1 l'emporte » garde « Courte », et le point d'écoute rend 5,43 s.
+    - « SoundFont 2 l'emporte » garde « Longue », et le rendu fait 5,93 s.
+    - Chaque message de fusion nomme le preset écarté, et la gamme part à 261,6 Hz des deux côtés.
+  - **Tenu par cinq cas** (`plugins/fusion-soundfont.test.ts`) : l'union, les trois règles, et le point d'écoute qui joue le preset retenu à sa hauteur. Vus rouges sur deux fautes plantées : la règle ignorée, le preset écarté passé sous silence.
+  - **Le croisement** a une entrée propre, un second preset au même rang : sans elle, les deux règles rendaient la même chose. 3 lancers verts, « Refuser » en refus.
+  - **Passe complète**, seule sur la machine : 982 fichiers et 14 516 cas verts.
+
 - **« EXPORT SF2 » ÉCRIT LES PRESETS FAITS DE SONS D'ATTIC EN FICHIER SOUNDFONT 2.** Lot 5, le dernier, du plan « Les sons d'Attic dans le SoundFont » du 2026-11-29, sur la décision 4 de Fabien : l'export dans ce chantier.
   - **L'entrée « SoundFont »** reçoit les presets d'un ou plusieurs « Preset SoundFont ». Le fichier est écrit dans le répertoire de travail par l'écrivain du lot 1, celui dont le point d'écoute MIDI relit ce qu'il joue.
   - **Le contenu** :

@@ -347,6 +347,7 @@ reverbe-reseau
 banque-clavier
 sampler-multizones
 preset-soundfont
+fusion-soundfont
 export-sfz
 export-sf2
 frontiere-note

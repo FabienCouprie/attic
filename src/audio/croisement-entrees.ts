@@ -13,7 +13,7 @@ import { sonDEssai } from "./lancer-fiche";
 import { notesVersFichierMidi } from "./midi-ecriture";
 import { comparerEvenementsMidi } from "./midi-ordre";
 import { etiqueter } from "./multicanal";
-import { modeleDEssai, sequenceDEssai } from "./valeurs-essai";
+import { modeleDEssai, sequenceDEssai, soundFontDEssai } from "./valeurs-essai";
 import { lireTableDcml } from "./dcml-tsv";
 import { TABLE_175 } from "./choral-175-dcml";
 import { MODES_CHORAL } from "./choral-regles";
@@ -243,5 +243,13 @@ export const ENTREES_PROPRES: Record<string, Record<string, { valeur: () => unkn
   "preset-soundfont": {
     "Son 1": { valeur: () => sonDEssai(), raison: "un port facultatif reste débranché, et le nœud sans son ni banque refuse de rien faire" },
     "Son 2": { valeur: sonSecond, raison: "un second son, à 330 Hz contre 220 : deux sons sur la même touche seraient refusés en « Mélodique »" },
+  },
+  // Les deux entrées communes portent le même preset d'essai, si bien que « SoundFont 1 l'emporte » et
+  // « SoundFont 2 l'emporte » rendraient la même chose : la seconde porte un autre preset au même rang.
+  "fusion-soundfont": {
+    "SoundFont 2": {
+      valeur: () => ({ presets: soundFontDEssai(sonSecond()).presets.map((p) => ({ ...p, nom: "Second", relachement: 0.6 })) }),
+      raison: "un preset au même rang que celui de « SoundFont 1 », d'un autre son et d'un autre nom : le doublon a deux candidats distincts",
+    },
   },
 };
