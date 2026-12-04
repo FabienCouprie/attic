@@ -10,6 +10,7 @@ import { entreeAudio, sansEntree } from "./lire-entree";
 import { SALLE_PAR_DEFAUT, type Salle } from "../audio/reverbe-de-bus";
 import { pochetteDuRun } from "./pochette-entree";
 import { messagePresetsRecus, soundFontDuRendu } from "./presets-recus";
+import { rangsDe } from "../audio/soundfont-attic";
 
 export const fiches: FicheAudio[] = ([
   fiche({
@@ -140,7 +141,7 @@ export const fiches: FicheAudio[] = ([
       // chargé, ils suffisent au mode « Automatique ».
       const { recus, sf2 } = soundFontDuRendu(ctx.entree(1));
       const modeRendu: "FM/Oscillateurs" | "SoundFont" = mode === "SoundFont" || (mode === "Automatique" && sf2) ? "SoundFont" : "FM/Oscillateurs";
-      console.log(`[attic] Point d'écoute MIDI : mode=${mode}, modeRendu=${modeRendu}, sf2Chargee=${!!sf2Chargee()}, presets reçus=${recus?.presets.length ?? 0}, instrument=${instrument}, banque=${banque}`);
+      console.log(`[attic] Point d'écoute MIDI : mode=${mode}, modeRendu=${modeRendu}, sf2Chargee=${!!sf2Chargee()}, presets reçus=${recus ? rangsDe(recus).length : 0}, instrument=${instrument}, banque=${banque}`);
       const salle: Salle = {
         reverbe: ctx.paramNombre("Réverbe", SALLE_PAR_DEFAUT.reverbe),
         taille: ctx.paramNombre("Taille de la salle", SALLE_PAR_DEFAUT.taille),

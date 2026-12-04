@@ -1,0 +1,276 @@
+// audio/sf2-fusion-octets.ts — Deux fichiers SoundFont 2 réunis en un, sur leurs octets.
+//
+// LE LOT 2 DE LA FUSION DE SOUNDFONT (décision 1 de Fabien, 2026-12-04 : les fichiers `.sf2` entrent
+// aussi). Un fichier venu d'ailleurs porte ce qu'`analyserSF2` ne lit pas : ses modulateurs, ses
+// LFO, ses envois de chorus et de réverbe, et d'autres générateurs. Le réécrire par l'écrivain du
+// chantier les perdrait. La fusion recopie donc chaque enregistrement tel qu'il est, et ne touche
+// qu'aux nombres qui désignent un autre enregistrement :
+//
+//  · les points du second fichier suivent ceux du premier dans `smpl`, si bien que ses en-têtes
+//    d'échantillon (début, fin, bornes de boucle) se décalent du nombre de points du premier, et
+//    son lien stéréo du nombre d'échantillons du premier ;
+//  · le générateur 53 de ses zones d'instrument désigne un échantillon, et se décale de même ;
+//  · le générateur 41 de ses zones de preset désigne un instrument, et se décale du nombre
+//    d'instruments du premier ;
+//  · les indices de sacs, de générateurs et de modulateurs sont recalculés en écrivant.
+//
+// UN PRESET ÉCARTÉ PAR LA RÈGLE DE DOUBLON PERD SON EN-TÊTE ET SES SACS ; ses instruments et ses
+// échantillons restent, sans preset qui les désigne, ce que la norme permet.
+//
+// LA LISTE `INFO` EST REFAITE : version 2.01, moteur, nom de la banque, outil. La date, l'auteur, le
+// produit, le copyright et le commentaire de chaque fichier y sont gardés, joints quand les deux
+// diffèrent, et les références de ROM reprises du premier qui en porte. Le chunk `sm24` (les
+// huit bits de poids faible d'un échantillon sur vingt-quatre) n'est gardé que si chaque fichier qui
+// porte des points le porte ; sinon il est laissé, les points restant sur seize bits, et le relevé
+// le dit. Renommer un fichier est le fusionner avec un fichier vide (`renommerOctetsSF2`).
+//
+// LES INDICES SONT DES MOTS DE SEIZE BITS : une fusion qui passerait 65 535 sacs, générateurs,
+// modulateurs, instruments ou échantillons est refusée, plutôt qu'écrite avec des indices repliés.
+
+import { ecrireSF2 } from "./sf2-ecriture";
+
+const RECORD = { phdr: 38, pbag: 4, pmod: 10, pgen: 4, inst: 22, ibag: 4, imod: 10, igen: 4, shdr: 46 } as const;
+type Table = keyof typeof RECORD;
+
+/** Une entité (preset ou instrument) : son en-tête, puis ses zones, chacune ses générateurs et modulateurs. */
+interface Entite { entete: Uint8Array; zones: Array<{ gens: Uint8Array[]; mods: Uint8Array[] }> }
+
+interface Tables {
+  info: Map<string, Uint8Array>; smpl: Uint8Array; sm24: Uint8Array | null;
+  presets: Entite[]; instruments: Entite[]; echantillons: Uint8Array[];
+}
+
+/** Le plus grand indice qu'un mot de seize bits porte : sacs, générateurs, instruments, échantillons. */
+const MOT = 0xffff;
+
+const cc = (o: Uint8Array, p: number) => String.fromCharCode(o[p], o[p + 1], o[p + 2], o[p + 3]);
+const u16 = (o: Uint8Array, p: number) => o[p] | (o[p + 1] << 8);
+const u32 = (o: Uint8Array, p: number) => (o[p] | (o[p + 1] << 8) | (o[p + 2] << 16) | (o[p + 3] << 24)) >>> 0;
+
+/** Les sous-chunks d'un intervalle, par identifiant ; une liste est rangée sous `LIST:type`. */
+function sousChunks(o: Uint8Array, debut: number, fin: number): Map<string, Uint8Array> {
+  const m = new Map<string, Uint8Array>();
+  for (let p = debut; p + 8 <= fin;) {
+    const id = cc(o, p), taille = u32(o, p + 4);
+    if (taille > fin - p - 8) break;
+    m.set(id === "LIST" ? `LIST:${cc(o, p + 8)}` : id, o.subarray(id === "LIST" ? p + 12 : p + 8, p + 8 + taille));
+    p += 8 + taille + (taille % 2);
+  }
+  return m;
+}
+
+/** Les entités d'une famille, chacune avec ses zones, lues dans leurs quatre tables. */
+function entites(entetes: Uint8Array, taille: number, sacs: Uint8Array, gens: Uint8Array, mods: Uint8Array, rangDuSac: number): Entite[] {
+  const n = entetes.length / taille - 1;
+  const sac = (k: number) => ({ g: u16(sacs, 4 * k), m: u16(sacs, 4 * k + 2) });
+  const liste: Entite[] = [];
+  for (let i = 0; i < n; i++) {
+    const de = u16(entetes, taille * i + rangDuSac), a = u16(entetes, taille * (i + 1) + rangDuSac);
+    const zones = [];
+    for (let z = de; z < a; z++) {
+      const s0 = sac(z), s1 = sac(z + 1);
+      zones.push({
+        gens: Array.from({ length: s1.g - s0.g }, (_, k) => gens.subarray(4 * (s0.g + k), 4 * (s0.g + k + 1))),
+        mods: Array.from({ length: s1.m - s0.m }, (_, k) => mods.subarray(10 * (s0.m + k), 10 * (s0.m + k + 1))),
+      });
+    }
+    liste.push({ entete: entetes.subarray(taille * i, taille * (i + 1)), zones });
+  }
+  return liste;
+}
+
+/** Les tables d'un fichier, prêtes à recopier. */
+function lireTables(octets: ArrayBuffer): Tables {
+  const o = new Uint8Array(octets);
+  if (cc(o, 0) !== "RIFF" || cc(o, 8) !== "sfbk") throw new Error("pas un fichier SoundFont 2");
+  const haut = sousChunks(o, 12, Math.min(o.length, 8 + u32(o, 4)));
+  const sdta = haut.get("LIST:sdta"), pdta = haut.get("LIST:pdta");
+  if (!sdta || !pdta) throw new Error("fichier SoundFont 2 sans sdta ou pdta");
+  const s = sousChunks(sdta, 0, sdta.length), t = sousChunks(pdta, 0, pdta.length);
+  const table = (id: Table) => {
+    const c = t.get(id);
+    if (!c || c.length % RECORD[id] !== 0) throw new Error(`table ${id} absente ou mal formée`);
+    return c;
+  };
+  const shdr = table("shdr");
+  const info = haut.get("LIST:INFO");
+  return {
+    info: info ? sousChunks(info, 0, info.length) : new Map(),
+    smpl: s.get("smpl") ?? new Uint8Array(0),
+    sm24: s.get("sm24") ?? null,
+    presets: entites(table("phdr"), 38, table("pbag"), table("pgen"), table("pmod"), 24),
+    instruments: entites(table("inst"), 22, table("ibag"), table("igen"), table("imod"), 20),
+    echantillons: Array.from({ length: shdr.length / 46 - 1 }, (_, i) => shdr.subarray(46 * i, 46 * (i + 1))),
+  };
+}
+
+/**
+ * Les champs texte de la liste `INFO` que la fusion garde : date, auteur, produit, copyright et
+ * commentaire, chacun avec la longueur que la norme lui permet et ce qui joint deux valeurs.
+ */
+const INFO_GARDEE: ReadonlyArray<readonly [string, number, string]> = [
+  ["ICRD", 255, " ; "], ["IENG", 255, " ; "], ["IPRD", 255, " ; "], ["ICOP", 255, " ; "], ["ICMT", 65535, "\n"],
+];
+
+/** Un champ texte de la liste `INFO`, jusqu'à son premier octet nul. */
+function texteDe(c: Uint8Array | undefined): string {
+  let s = "";
+  for (const x of c ?? []) {
+    if (x === 0) break;
+    s += String.fromCharCode(x);
+  }
+  return s.trim();
+}
+
+/** La banque et le programme d'un en-tête de preset, écrits `banque.programme`. */
+const rangDeLEntete = (e: Uint8Array) => `${u16(e, 22)}.${u16(e, 20)}`;
+
+/** Les presets d'un fichier : banque, programme et nom, dans l'ordre du fichier. */
+export function rangsDuFichier(octets: ArrayBuffer): Array<{ banque: number; programme: number; nom: string }> {
+  return lireTables(octets).presets.map(({ entete: e }) => ({
+    banque: u16(e, 22), programme: u16(e, 20),
+    nom: String.fromCharCode(...e.subarray(0, 20)).split(String.fromCharCode(0))[0],
+  }));
+}
+
+/** Un générateur recopié, son montant décalé quand il désigne un instrument (41) ou un échantillon (53). */
+function decale(g: Uint8Array, type: number, de: number): Uint8Array {
+  if (de === 0 || u16(g, 0) !== type) return g;
+  const c = g.slice();
+  const v = u16(c, 2) + de;
+  c[2] = v & 0xff; c[3] = (v >> 8) & 0xff;
+  return c;
+}
+
+/** Un tampon d'octets assemblé morceau par morceau. */
+class Assemblage {
+  morceaux: Uint8Array[] = [];
+  taille = 0;
+  ajouter(o: Uint8Array) { this.morceaux.push(o); this.taille += o.length; }
+  u16(x: number) { this.ajouter(Uint8Array.of(x & 0xff, (x >> 8) & 0xff)); }
+  u32(x: number) { this.ajouter(Uint8Array.of(x & 0xff, (x >> 8) & 0xff, (x >> 16) & 0xff, (x >>> 24) & 0xff)); }
+  cc(id: string) { this.ajouter(Uint8Array.from(id, (c) => c.charCodeAt(0))); }
+  texte(s: string, max = 255) {
+    const t = Array.from(s.slice(0, max), (c) => (c.charCodeAt(0) < 256 ? c.charCodeAt(0) : 0x3f));
+    t.push(0);
+    if (t.length % 2) t.push(0);
+    this.ajouter(Uint8Array.from(t));
+  }
+  /** Un chunk dont le corps est écrit par `corps` dans un assemblage à part. */
+  chunk(id: string, corps: (a: Assemblage) => void, type?: string) {
+    const a = new Assemblage();
+    if (type) a.cc(type);
+    corps(a);
+    this.cc(id); this.u32(a.taille);
+    for (const m of a.morceaux) this.ajouter(m);
+    if (a.taille % 2) this.ajouter(Uint8Array.of(0));
+  }
+  versArrayBuffer(): ArrayBuffer {
+    const sortie = new Uint8Array(this.taille);
+    let p = 0;
+    for (const m of this.morceaux) { sortie.set(m, p); p += m.length; }
+    return sortie.buffer;
+  }
+}
+
+/** Les quatre tables d'une famille d'entités, recalculées, avec leur enregistrement terminal. */
+function ecrireFamille(pdta: Assemblage, liste: Entite[], noms: [Table, Table, Table, Table], fin: Uint8Array, rangDuSac: number) {
+  const [tEntete, tSac, tMod, tGen] = noms;
+  const total = (f: (z: Entite["zones"][number]) => number) => liste.reduce((n, e) => n + e.zones.reduce((m, z) => m + f(z), 0), 0);
+  for (const [table, n] of [[tSac, total(() => 1)], [tGen, total((z) => z.gens.length)], [tMod, total((z) => z.mods.length)]] as const) {
+    if (n > MOT) throw new Error(`${n} enregistrements ${table}, au-delà des ${MOT} qu'un fichier SoundFont 2 indexe`);
+  }
+  let sacs = 0, gens = 0, mods = 0;
+  const entetes: Uint8Array[] = [];
+  for (const e of liste) {
+    const c = e.entete.slice();
+    c[rangDuSac] = sacs & 0xff; c[rangDuSac + 1] = (sacs >> 8) & 0xff;
+    entetes.push(c);
+    sacs += e.zones.length;
+  }
+  const terminal = fin.slice();
+  terminal[rangDuSac] = sacs & 0xff; terminal[rangDuSac + 1] = (sacs >> 8) & 0xff;
+  pdta.chunk(tEntete, (a) => { for (const c of entetes) a.ajouter(c); a.ajouter(terminal); });
+  pdta.chunk(tSac, (a) => {
+    for (const e of liste) for (const z of e.zones) { a.u16(gens); a.u16(mods); gens += z.gens.length; mods += z.mods.length; }
+    a.u16(gens); a.u16(mods);
+  });
+  pdta.chunk(tMod, (a) => { for (const e of liste) for (const z of e.zones) for (const m of z.mods) a.ajouter(m); a.ajouter(new Uint8Array(10)); });
+  pdta.chunk(tGen, (a) => { for (const e of liste) for (const z of e.zones) for (const g of z.gens) a.ajouter(g); a.ajouter(new Uint8Array(4)); });
+}
+
+function terminalNomme(taille: number, nom: string): Uint8Array {
+  const t = new Uint8Array(taille);
+  for (let i = 0; i < nom.length; i++) t[i] = nom.charCodeAt(i);
+  return t;
+}
+
+export interface FusionDOctets { octets: ArrayBuffer; sm24Laisse: boolean }
+
+/**
+ * Les deux fichiers réunis : les presets du premier, puis ceux du second, moins ceux que la règle
+ * écarte, donnés par leur rang `banque.programme` pour chaque fichier.
+ */
+export function fusionnerOctetsSF2(
+  premier: ArrayBuffer, second: ArrayBuffer, o: { nom: string; ecartesDuPremier?: ReadonlySet<string>; ecartesDuSecond?: ReadonlySet<string> },
+): FusionDOctets {
+  const a = lireTables(premier), b = lireTables(second);
+  for (const [quoi, n] of [["échantillons", a.echantillons.length + b.echantillons.length], ["instruments", a.instruments.length + b.instruments.length]] as const) {
+    if (n > MOT) throw new Error(`${n} ${quoi}, au-delà des ${MOT} qu'un fichier SoundFont 2 indexe`);
+  }
+  const pointsDeA = a.smpl.length / 2;
+  // Le `sm24` se garde quand chaque fichier qui porte des points le porte aussi : un fichier vide
+  // (celui d'un renommage) ne le fait pas perdre à l'autre.
+  const sansSm24 = (t: Tables) => t.smpl.length > 0 && !t.sm24;
+  const avecSm24 = (!!a.sm24 || !!b.sm24) && !sansSm24(a) && !sansSm24(b);
+  const echantillonsDeB = b.echantillons.map((s) => {
+    const c = s.slice();
+    for (const p of [20, 24, 28, 32]) {
+      const v = u32(c, p) + pointsDeA;
+      c[p] = v & 0xff; c[p + 1] = (v >> 8) & 0xff; c[p + 2] = (v >> 16) & 0xff; c[p + 3] = (v >>> 24) & 0xff;
+    }
+    // Le lien stéréo désigne un échantillon du même fichier ; un échantillon mono (type 1) n'en a pas.
+    if ((u16(c, 44) & 0x7fff) !== 1) {
+      const lien = u16(c, 42) + a.echantillons.length;
+      c[42] = lien & 0xff; c[43] = (lien >> 8) & 0xff;
+    }
+    return c;
+  });
+  const instrumentsDeB = b.instruments.map((e) => ({ entete: e.entete, zones: e.zones.map((z) => ({ mods: z.mods, gens: z.gens.map((g) => decale(g, 53, a.echantillons.length)) })) }));
+  const garde = (liste: Entite[], ecartes?: ReadonlySet<string>) => liste.filter((e) => !ecartes?.has(rangDeLEntete(e.entete)));
+  const presetsDeB = garde(b.presets, o.ecartesDuSecond).map((e) => ({ entete: e.entete, zones: e.zones.map((z) => ({ mods: z.mods, gens: z.gens.map((g) => decale(g, 41, a.instruments.length)) })) }));
+
+  const riff = new Assemblage();
+  riff.chunk("RIFF", (r) => {
+    r.chunk("LIST", (info) => {
+      info.chunk("ifil", (x) => { x.u16(2); x.u16(1); });
+      info.chunk("isng", (x) => x.texte("EMU8000"));
+      info.chunk("INAM", (x) => x.texte(o.nom));
+      for (const id of ["irom", "iver"]) {
+        const brut = a.info.get(id) ?? b.info.get(id);
+        if (brut) info.chunk(id, (x) => x.ajouter(brut));
+      }
+      for (const [id, max, joint] of INFO_GARDEE) {
+        const v = [...new Set([a, b].map((t) => texteDe(t.info.get(id))).filter((x) => x !== ""))].join(joint);
+        if (v) info.chunk(id, (x) => x.texte(v, max));
+      }
+      info.chunk("ISFT", (x) => x.texte("Attic"));
+    }, "INFO");
+    r.chunk("LIST", (sdta) => {
+      sdta.chunk("smpl", (x) => { x.ajouter(a.smpl); x.ajouter(b.smpl); });
+      if (avecSm24) sdta.chunk("sm24", (x) => { if (a.sm24) x.ajouter(a.sm24.subarray(0, pointsDeA)); if (b.sm24) x.ajouter(b.sm24); });
+    }, "sdta");
+    r.chunk("LIST", (pdta) => {
+      ecrireFamille(pdta, [...garde(a.presets, o.ecartesDuPremier), ...presetsDeB], ["phdr", "pbag", "pmod", "pgen"], terminalNomme(38, "EOP"), 24);
+      ecrireFamille(pdta, [...a.instruments, ...instrumentsDeB], ["inst", "ibag", "imod", "igen"], terminalNomme(22, "EOI"), 20);
+      pdta.chunk("shdr", (x) => { for (const s of [...a.echantillons, ...echantillonsDeB]) x.ajouter(s); x.ajouter(terminalNomme(46, "EOS")); });
+    }, "pdta");
+  }, "sfbk");
+  return { octets: riff.versArrayBuffer(), sm24Laisse: (!!a.sm24 || !!b.sm24) && !avecSm24 };
+}
+
+/** Un fichier SoundFont vide : ses tables n'ont que leur enregistrement terminal. */
+const VIDE = () => ecrireSF2([], [], []);
+
+/** Le même fichier, sa liste `INFO` refaite au nom donné ; tout le reste est recopié tel quel. */
+export const renommerOctetsSF2 = (octets: ArrayBuffer, nom: string): ArrayBuffer => fusionnerOctetsSF2(octets, VIDE(), { nom }).octets;

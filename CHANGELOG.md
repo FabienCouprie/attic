@@ -6,6 +6,36 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **LES FICHIERS `.SF2` ENTRENT DANS LA FUSION DE SOUNDFONT.** Lot 2, sur la décision 1 de Fabien du 2026-12-04 : « oui aussi un fichier ».
+  - **« Lire un SoundFont »**, nœud neuf (547 composants), pose un fichier sur le câble « SoundFont », tel qu'il est.
+    - « Source » : un fichier `.sf2` lu par l'application de bureau, ou le SoundFont chargé, posé sans être recopié.
+    - Ce qui n'est pas un SoundFont 2 est refusé, et le message dit pourquoi.
+  - **La fusion sur les octets** (`audio/sf2-fusion-octets.ts`) : dès qu'un fichier entre, chaque enregistrement est recopié tel quel.
+    - Modulateurs, générateurs que l'analyseur ne lit pas, échantillons : rien n'est réinterprété.
+    - Seuls changent les nombres qui désignent un autre enregistrement : positions et liens d'échantillons, générateurs 41 et 53, indices de sacs.
+    - Des presets faits de sons y sont d'abord écrits par l'écrivain du chantier.
+    - La même règle de doublon ; un preset écarté perd son en-tête et ses sacs.
+  - **La liste `INFO`** prend le nom de la fusion, et garde la date, l'auteur, le produit, le copyright et le commentaire de chaque fichier.
+  - **Le `sm24`** (vingt-quatre bits) se garde quand chaque fichier le porte ; sinon les points restent sur seize bits, et le message le dit.
+  - **Une fusion qui passerait 65 535** sacs, générateurs, modulateurs, instruments ou échantillons est refusée, au lieu d'être écrite avec des indices repliés.
+  - **Le reste du câble suit** :
+    - le point d'écoute MIDI joue un fichier reçu, et sa liste de presets s'arrête à huit en disant combien elle en tait ;
+    - « Export SF2 » écrit un fichier reçu sans le réécrire, sa banque renommée ;
+    - « Preset SoundFont » ajoute son preset à un fichier reçu en amont, sur ses octets.
+  - **Dans la vraie application, Electron**, sur un profil et un dossier jetables : FluidR3 posé par « Lire un SoundFont », un preset ajouté, la fusion avec un petit `.sf2` lu sur le disque sous « SoundFont 2 l'emporte », l'export, l'écoute.
+    - Le run entier prend 4,5 s ; le fichier écrit pèse 149,02 Mo, 190 presets et 1 421 échantillons.
+    - Ses rangs sont ceux de FluidR3, moins « Yamaha Grand Piano » écarté, puis « Nappe » et « Sinus ».
+    - Sa liste `INFO` garde le copyright et la licence MIT de FluidR3.
+    - La première note de la gamme sonne à 269,29 Hz, cinquante cents au-dessus du do : c'est le sinus du petit fichier, accordé ainsi, et non le piano de FluidR3.
+  - **Tenu par quinze cas** (`audio/sf2-fusion-octets.test.ts`, `plugins/lire-soundfont.test.ts`) :
+    - chaque preset retenu joue dans le fichier réuni exactement ce qu'il jouait dans le sien ;
+    - la paire stéréo garde son lien, et un envoi de réverbe traverse tel quel ;
+    - la liste `INFO`, le `sm24`, le refus au-delà de seize bits ;
+    - la lecture, la fusion avec des presets, le doublon, le point d'écoute, l'export et le preset en amont.
+    - Vus rouges sur neuf fautes plantées, une par chemin.
+  - **Le croisement** mesure la fusion sous ses trois règles. « Lire un SoundFont » ne s'y mesure pas : le banc n'a ni application de bureau ni SoundFont chargé.
+  - **Passe complète**, seule sur la machine : 984 fichiers et 14 531 cas verts.
+
 - **« FUSION DE SOUNDFONT » RÉUNIT DEUX SOUNDFONT EN UN.** Demande de Fabien du 2026-12-04 : « 2 soundfont en entrée, une seule en sortie combinant les deux ». Lot 1, sur le câble « SoundFont » tel qu'il est ; les fichiers `.sf2` viennent au lot 2 (décision 1).
   - **« SoundFont 1 » et « SoundFont 2 »** : leurs presets sont réunis sur la sortie, ceux de la première entrée d'abord (`audio/sf2-fusion-presets.ts`).
   - **« En cas de doublon »** (décision 2) : un preset que les deux entrées portent à la même banque et au même programme.
