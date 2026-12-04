@@ -6,6 +6,7 @@
 //  · Le message nomme chaque rang absent, son canal compté de 1, et ce qui l'a joué ; il s'ajoute à
 //    celui des presets reçus, et se tait en FM.
 //  · Le rendu de séquence joue le même remplaçant, et son message le nomme.
+//  · « Sortie MIDI » et « Lecteur MIDI », qui rendent par le même chemin, le disent aussi.
 import "node-web-audio-api/polyfill.js";
 import { afterEach, describe, expect, it } from "vitest";
 import { registre } from "../audio/adaptateur";
@@ -15,6 +16,8 @@ import { notesVersFichierMidi } from "../audio/midi-ecriture";
 import { ecrireSF2, plage } from "../audio/sf2-essai";
 import { analyserSF2, type StructureSF2 } from "../audio/soundfont";
 import type { SoundFontAttic } from "../audio/soundfont-attic";
+import { ctxDEssai } from "../core/contexte-essai";
+import { fiches } from "./sorties";
 
 const F = registre.trouverDef("point-ecoute-midi") as unknown as FicheLancable;
 const g = globalThis as { __attic_sf2__?: StructureSF2 | null };
@@ -119,5 +122,28 @@ describe("le rendu de séquence devant un rang absent", () => {
     const r = await lancerFiche(S, { Synthèse: "SoundFont", Instrument: 8 * 128 }, { entrees: [sequence] });
     expect(frequence(r.valeurs[0] as AudioBuffer, 0.05, 0.5)).toBeCloseTo(441, 0);
     expect(r.message).toMatch(/^SoundFont · Piano \(repli\) · /);
+  });
+});
+
+describe("« Sortie MIDI » et « Lecteur MIDI » devant un rang absent", () => {
+  const ATTENDU = "Rang absent du SoundFont : 8.0 au canal 1, joué par 0.0 « Piano »";
+
+  it("« SORTIE MIDI » JOUE LE MÊME PROGRAMME EN BANQUE 0, et le dit", async () => {
+    charger(["Gun Shot", "Piano"]);
+    const S = registre.trouverDef("sortie-midi") as unknown as FicheLancable;
+    const r = await lancerFiche(S, {}, { entrees: [la(8, 0)] });
+    expect(frequence(r.valeurs[0] as AudioBuffer, 0.05, 0.5)).toBeCloseTo(441, 0);
+    expect(r.message).toBe(ATTENDU);
+    expect((await lancerFiche(S, {}, { entrees: [la(0, 0)] })).message).toBe("");
+  });
+
+  it("« LECTEUR MIDI » JOUE LE MÊME PROGRAMME EN BANQUE 0, et le dit", async () => {
+    charger(["Gun Shot", "Piano"]);
+    const L = fiches.find((f) => f.id === "lecteur-midi")!;
+    const lire = (midiFichier: File) => L.executer(ctxDEssai([], {}, { ficheId: "lecteur-midi", data: { midiFichier } }) as never);
+    const r = await lire(la(8, 0));
+    expect(frequence(r.valeurs[0] as AudioBuffer, 0.05, 0.5)).toBeCloseTo(441, 0);
+    expect(r.message).toBe(ATTENDU);
+    expect((await lire(la(0, 0))).message).toBeUndefined();
   });
 });

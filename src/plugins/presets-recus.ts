@@ -67,3 +67,8 @@ export function messageRangsRemplaces(remplaces: readonly RangRemplace[]): strin
   const liste = listeCoupee(elements, en ? "; " : " ; ");
   return en ? `Rank${s} missing from the SoundFont: ${liste}` : `Rang${s} absent${s} du SoundFont : ${liste}`;
 }
+
+/** Le message d'un rendu MIDI qui n'a que ses remplacements à dire : rien quand aucun rang ne manque. */
+export function messageDesRemplaces(remplaces: readonly RangRemplace[]): { message?: string } {
+  return remplaces.length > 0 ? { message: messageRangsRemplaces(remplaces) } : {};
+}
