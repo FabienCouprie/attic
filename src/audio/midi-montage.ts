@@ -82,18 +82,30 @@ export async function bouclerMidi(
 
 /** Filtre un fichier MIDI pour ne conserver que les canaux demandés.
  * Garde les méta-événements (tempo, signature) et les événements de canal
- * sélectionnés (note, programme, contrôleurs). */
+ * sélectionnés (note, programme, contrôleurs).
+ *
+ * LES INSTANTS SONT GARDÉS (décision de Fabien du 2026-12-04) : le délai d'un événement écarté passe
+ * au suivant gardé. Sans ce report, tout ce qui suivait dans la piste avançait : sur un fichier de
+ * format 0, deux canaux entrelacés dans une piste, le canal 1 rejouait sa seconde note à 0,50 s au lieu
+ * de 1,00 s. LA FIN DE PISTE NE REPREND PAS CE DÉLAI : une piste vidée de ses notes finit où finit ce
+ * qu'elle garde, comme avant, et un fichier à une piste par canal ressort identique à l'octet. */
 export function filtrerCanauxMidi(bytes: Uint8Array, canaux: number[]): Uint8Array {
   const midi = parseMidi(bytes);
   const canauxSet = new Set(canaux);
-  const tracks = midi.tracks.map((piste) =>
-    piste.filter((evt) => {
-      if (evt.type === "noteOn" || evt.type === "noteOff" || evt.type === "programChange" || evt.type === "controller") {
-        return canauxSet.has(evt.channel);
+  const tracks = midi.tracks.map((piste) => {
+    const gardes: typeof piste = [];
+    let report = 0;
+    for (const evt of piste) {
+      const deCanal = evt.type === "noteOn" || evt.type === "noteOff" || evt.type === "programChange" || evt.type === "controller";
+      if (deCanal && !canauxSet.has(evt.channel)) {
+        report += evt.deltaTime;
+        continue;
       }
-      return true;
-    })
-  );
+      gardes.push(report > 0 && evt.type !== "endOfTrack" ? { ...evt, deltaTime: evt.deltaTime + report } : evt);
+      report = 0;
+    }
+    return gardes;
+  });
   return new Uint8Array(writeMidi({ header: midi.header, tracks } as any));
 }
 
