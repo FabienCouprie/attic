@@ -33,7 +33,7 @@ const sansExtension = (nom: string): string => nom.replace(/\.[^./\\]*$/, "");
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "export-sf2", nom: "Export SF2", nomEn: "SF2 Export",
+    id: "export-sf2", nomDicte: "écrire la fonte sonore", nom: "Export SF2", nomEn: "SF2 Export",
     univers: "Sorties", famille: "Export",
     resume: "Écrit les presets reçus en un fichier SoundFont 2, lisible par un lecteur SoundFont.",
     resumeEn: "Writes the received presets as a SoundFont 2 file, readable by a SoundFont player.",

@@ -1371,6 +1371,25 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Fixed
 
+- **UN RANG ABSENT DU SOUNDFONT JOUE SON REMPLAÇANT GENERAL MIDI, ET LE POINT D'ÉCOUTE LE DIT.** Défaut relevé le 2026-12-04 sur FluidR3 ; règle de Fabien du même jour.
+  - **Le défaut.** Un fichier MIDI qui demandait un rang absent du SoundFont jouait le premier preset du fichier, sans rien dire. Dans FluidR3, c'est 0.127 « Gun Shot » : une nappe 64.64, une variation 1.0 ou 8.1 sonnaient en coups de feu.
+  - **La règle** (`src/audio/sf2-repli.ts`), celle d'un lecteur General MIDI :
+    - un rang mélodique absent joue le même programme en banque 0 ;
+    - un kit absent joue le kit 128.0, sinon le kit de plus petit programme de la banque 128 ;
+    - le premier preset du fichier ne sert plus qu'à défaut de tout cela, pour un SoundFont qui ne suit pas le General MIDI.
+  - **Partout où le moteur cherche un preset** : la recherche des zones, le journal du rendu MIDI et du rendu de séquence, et le nom que « Point d'écoute séquence » affiche, marqué « (repli) ».
+  - **Le message du point d'écoute MIDI** nomme chaque rang absent, son canal compté de 1, et ce qui l'a joué : « Rang absent du SoundFont : 8.0 au canal 1, joué par 0.0 « Piano » ». Le premier preset est dit tel, et le synthétiseur de percussions aussi, pour un canal 10 sans aucun kit. Le message s'ajoute à celui des presets reçus, et se tait en FM.
+  - **Tenu par quatorze cas** (`src/audio/sf2-repli.test.ts`, `src/plugins/point-ecoute-repli.test.ts`) : chaque repli de la règle, le son de chacun mesuré à sa hauteur sur un SoundFont d'essai dont le premier preset est un « Gun Shot », le canal 10 qui tombe sur le kit que sa voie joue, les messages en français et en anglais. Vus rouges sur douze fautes plantées, une par chemin.
+  - **Les exemples ne changent pas** : les vingt-huit exemples surveillés, joués avec FluidR3, rendent le son qu'ils rendaient (`tests-e2e/empreintes-exemples.spec.ts`). Aucun ne demandait un rang absent.
+  - **Passe complète**, seule sur la machine, avec les deux entrées qui suivent : 987 fichiers et 14 548 cas verts. Son seul rouge, le nombre de composants surveillés qu'annonce `AGENTS.md`, a été corrigé et son fichier relancé.
+
+- **LES NŒUDS DU SOUNDFONT SE DISENT À LA DICTÉE.** Le garde `tests-e2e/lexique-dictee.spec.ts`, lancé le 2026-12-04, a vu le moteur vocal jeter « soundfont » et « sf2 ». « Lire un SoundFont », « Fusion de SoundFont », « Preset SoundFont » et « Export SF2 » entraient amputés dans la grammaire, en « lire un », « fusion de », « preset » et « export ».
+  - Les deux mots rejoignent `HORS_LEXIQUE_FR` (`src/plugins/lexique-vosk.ts`).
+  - Les quatre nœuds se disent par leur nom parlé : « lire une fonte sonore », « fusion de fontes sonores », « preset de fonte sonore », « écrire la fonte sonore ». Le garde, relancé, ne relève plus aucun mot jeté, et le catalogue reste sans composant indicible.
+
+- **« PRESET SOUNDFONT » ENTRE DANS LA BASE DES EMPREINTES** (`tests-e2e/empreintes.spec.ts`). Son aperçu traverse l'écrivain SF2, l'analyseur et la recherche des zones, sans SoundFont chargé : le banc le mesure, le son d'essai à « Son 1 ». L'entrée a été ajoutée seule à la base, et la comparaison est verte sur tous les composants.
+  - **Ce que l'établissement a montré au passage** : sur un poste où `public/sf2/` porte FluidR3, l'application le charge au démarrage, et « Accord mets-musique » et « Parfum → motif », en « Automatique », rendent alors au SoundFont et non en FM. Leur empreinte locale s'écarte de la base, écrite comme sur la CI sans SoundFont. La comparaison se fait donc le SoundFont écarté.
+
 - **LE RÉPARTITEUR MIDI GARDE LES INSTANTS QUAND UNE PISTE MÊLE PLUSIEURS CANAUX.** `filtrerCanauxMidi` (`src/audio/midi-montage.ts`) retirait les événements des canaux écartés sans reporter leur délai. Tout ce qui suivait dans la piste avançait d'autant. Ce filtre découpe les parties du « Répartiteur MIDI » en « Automatique » comme en « Par canaux ». Le défaut restait sans effet tant que chaque canal avait sa propre piste, et devenait faux dès qu'une piste en mêlait plusieurs : c'est le cas d'un fichier de format 0, et des fichiers qu'écrit le programme SoundHelix.
   - **Mesuré** :
     - sur un fichier de format 0, deux canaux entrelacés, une noire chacun à tour de rôle, le canal 1 rejouait sa seconde note à 0,50 s au lieu de 1,00 s ;

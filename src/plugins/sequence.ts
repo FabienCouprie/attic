@@ -22,6 +22,7 @@ import { compterMicrotons, dureeSequence, estSequence } from "../audio/sequence"
 import { sequenceVersMidiParVoix } from "../audio/corpus-midi";
 import { separerPercussions } from "../audio/sequence-percussion";
 import { CANAL_PERCUSSION } from "../audio/batterie-midi";
+import { presetDuRang } from "../audio/sf2-repli";
 import { fusionnerMidis } from "../audio/midi-ecriture";
 import { CARACTERES_CHOIX, libelleCaractere } from "../audio/timbres";
 import { sf2Chargee, normaliserModeSynthèse, PARAMETRE_SYNTHESE, PARAMETRE_INSTRUMENT_SF2, decoderInstrumentSF2 } from "./soundfontGlobal";
@@ -40,18 +41,17 @@ const en = () => langueCourante() === "en";
  * que le moteur faisait. La règle est la même que pour le paquet de bruitage — ce qui a servi est
  * nommé par celui qui a servi, et non par le réglage.
  *
- * LA RÉSOLUTION EST CELLE DU MOTEUR, repli compris : à défaut du programme demandé, la recherche
- * prend le premier preset du fichier, et c'est justement ce repli qu'il faut pouvoir voir.
+ * LA RÉSOLUTION EST CELLE DU MOTEUR, repli compris : à défaut du rang demandé, la recherche prend
+ * son remplaçant General MIDI (`audio/sf2-repli.ts`), et c'est justement ce repli qu'il faut voir.
  */
 function presetSf2(programme: number, banque: number): string {
   const sf = sf2Chargee();
   if (!sf) return "?";
   const prog = programme >= 0 ? programme : 0;
   const bq = banque >= 0 ? banque : 0;
-  const exact = sf.presets.find((p) => p.programme === prog && p.banque === bq);
-  if (exact) return exact.nom;
-  const repli = sf.presets[0];
-  return repli ? `${repli.nom} ${en() ? "(fallback)" : "(repli)"}` : "?";
+  const { preset, repli } = presetDuRang(sf.presets, prog, bq);
+  if (!preset) return "?";
+  return repli ? `${preset.nom} ${en() ? "(fallback)" : "(repli)"}` : preset.nom;
 }
 
 export const fiches: FicheAudio[] = ([

@@ -599,6 +599,13 @@
         "0.239614857/0.720000029"
       ],
       "message": "Deux piles de trois · 2 porteuse(s) · 220 Hz"
+    },
+    "preset-soundfont": {
+      "empreintes": [
+        null,
+        "0.060535033/0.163288370"
+      ],
+      "message": "Preset 64.64 « Sons d'Attic » : 1 zone, racine 57"
     }
   }
 }

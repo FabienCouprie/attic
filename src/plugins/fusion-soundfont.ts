@@ -20,7 +20,7 @@ const entree = (k: 1 | 2) => `« SoundFont ${k} »`;
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "fusion-soundfont", nom: "Fusion de SoundFont", nomEn: "SoundFont Merge",
+    id: "fusion-soundfont", nomDicte: "fusion de fontes sonores", nom: "Fusion de SoundFont", nomEn: "SoundFont Merge",
     univers: "Traitement", famille: "Effets",
     resume: "Réunit deux SoundFont en un seul ; un réglage tranche entre deux presets de même banque et de même programme.",
     resumeEn: "Joins two SoundFonts into one; a setting decides between two presets with the same bank and program.",

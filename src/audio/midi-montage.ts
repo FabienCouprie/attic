@@ -11,7 +11,8 @@ import { mixerCouche, normaliserBuffer, rendreAvecSF2 } from "./midi-soundfont";
 import { bpmInitial, evenementsAbsolus } from "./midi-ecriture";
 import { frequenceDeTravail } from "./frequence-de-travail";
 import { frequenceDeNoteMidi } from "./commun";
-import { ajouterBatterieSynthetisee, voieDuCanal } from "./midi-canal-percussion";
+import { ajouterBatterieSynthetisee, rangDemande, voieDuCanal } from "./midi-canal-percussion";
+import { presetDuRang, type RangRemplace } from "./sf2-repli";
 import { separerPercussions } from "./sequence-percussion";
 import { BusDeReverbe, type Salle } from "./reverbe-de-bus";
 import type { Note } from "./note";
@@ -118,9 +119,10 @@ export async function rendreMidi(
   banque?: number,
   salle?: Salle,
   sf2?: StructureSF2,
+  remplaces?: RangRemplace[],
 ): Promise<AudioBuffer> {
   const bytes = new Uint8Array(await fichier.arrayBuffer());
-  return rendreMidiDepuisBytes(bytes, mode, volume, instrument, banque, salle, sf2);
+  return rendreMidiDepuisBytes(bytes, mode, volume, instrument, banque, salle, sf2, remplaces);
 }
 
 
@@ -134,6 +136,9 @@ export async function rendreMidi(
  * LE SOUNDFONT JOUÉ EST LE GLOBAL, SAUF QUAND L'APPELANT EN DONNE UN. Le point d'écoute MIDI passe le
  * SoundFont chargé augmenté des presets qu'il reçoit sur son câble (`sf2-fusion.ts`), pour son rendu
  * seulement : le SoundFont global n'en sait rien, et les autres appelants jouent ce qu'ils jouaient.
+ *
+ * UN RANG ABSENT DU SOUNDFONT JOUE SON REMPLAÇANT GENERAL MIDI (`sf2-repli.ts`), et l'appelant qui
+ * donne `remplaces` reçoit chacun de ces remplacements, canal par canal, pour le dire.
  */
 export async function rendreMidiDepuisBytes(
   bytes: Uint8Array,
@@ -143,6 +148,7 @@ export async function rendreMidiDepuisBytes(
   banque?: number,
   salle?: Salle,
   sf2?: StructureSF2,
+  remplaces?: RangRemplace[],
 ): Promise<AudioBuffer> {
   const midi = parseMidi(bytes);
   const { notes, dureeTotale, canauxInstrument, controleurs } = analyserMidi(midi);
@@ -175,14 +181,20 @@ export async function rendreMidiDepuisBytes(
         const nc = notes.filter((n) => n.canal === canal);
         if (!nc.length) continue;
         const instCanal = canauxInstrument.get(canal) ?? { programme: 0, banque: 0 };
-        const voie = voieDuCanal(sf2Global.presets, canal, instCanal, { programme: instrument, banque });
+        const impose = { programme: instrument, banque };
+        const voie = voieDuCanal(sf2Global.presets, canal, instCanal, impose);
+        const demande = rangDemande(canal, instCanal, impose);
         if (voie.voie === "synthetiseur") {
           console.log(`[attic] rendreMidiDepuisBytes canal ${canal} -> aucun kit en banque 128 -> synthétiseur de percussions (${nc.length} notes)`);
+          remplaces?.push({ canal, ...demande, repli: "synthetiseur", joue: null });
           auSynthetiseur.push(...nc);
           continue;
         }
         const { programme: prog, banque: bq } = voie;
-        const preset = sf2Global.presets.find(p => p.programme === prog && p.banque === bq) ?? sf2Global.presets[0];
+        // Le rang demandé résolu par la règle du moteur : au canal dix, elle choisit le kit que
+        // `voieDuCanal` a choisi ; ailleurs, le preset que `chercherZonesInstrument` jouera.
+        const { preset, repli } = presetDuRang(sf2Global.presets, demande.programme, demande.banque);
+        if (preset && repli) remplaces?.push({ canal, ...demande, repli, joue: preset });
         const nomInst = preset ? sf2Global.instruments[preset.zones[0]?.instrumentIdx ?? 0]?.nom ?? "?" : "?";
         console.log(`[attic] rendreMidiDepuisBytes canal ${canal} -> programme ${prog} banque=${bq} -> preset "${preset?.nom ?? "?"}" -> instrument SF2 "${nomInst}" (${nc.length} notes)`);
         const an = nc.map((n) => ({ note: n.note, velocite: n.velocite, debut: n.debut, fin: n.fin }));

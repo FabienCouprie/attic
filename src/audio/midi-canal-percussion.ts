@@ -52,12 +52,38 @@ export type VoieDuCanal =
   | { voie: "synthetiseur" };
 
 /**
- * La voie qui rend un canal, au SoundFont.
+ * Le rang qu'un canal demande au SoundFont, avant de savoir s'il y est.
  *
- * @param presets les presets du SoundFont chargé.
  * @param duFichier le programme et la banque que le fichier donne à ce canal.
  * @param impose le programme et la banque d'un réglage « Instrument » ; négatifs ou absents, le
  *        fichier est suivi.
+ */
+export function rangDemande(
+  canal: number,
+  duFichier: { programme: number; banque: number },
+  impose: { programme?: number; banque?: number } = {},
+): { programme: number; banque: number } {
+  const { programme: programmeImpose = -1, banque: banqueImposee = -1 } = impose;
+  if (canal !== CANAL_PERCUSSION) {
+    return {
+      programme: programmeImpose >= 0 ? programmeImpose : duFichier.programme,
+      banque: banqueImposee >= 0 ? banqueImposee : duFichier.banque,
+    };
+  }
+  const kitImpose = programmeImpose >= 0 && banqueImposee >= BANQUE_PERCUSSION_SF2;
+  return kitImpose
+    ? { programme: programmeImpose, banque: banqueImposee }
+    : {
+      programme: duFichier.programme,
+      banque: duFichier.banque >= BANQUE_PERCUSSION_SF2 ? duFichier.banque : BANQUE_PERCUSSION_SF2,
+    };
+}
+
+/**
+ * La voie qui rend un canal, au SoundFont.
+ *
+ * @param presets les presets du SoundFont chargé.
+ * @param duFichier et `impose` : voir `rangDemande`.
  */
 export function voieDuCanal(
   presets: readonly Pick<PresetSF2, "programme" | "banque">[],
@@ -65,22 +91,8 @@ export function voieDuCanal(
   duFichier: { programme: number; banque: number },
   impose: { programme?: number; banque?: number } = {},
 ): VoieDuCanal {
-  const { programme: programmeImpose = -1, banque: banqueImposee = -1 } = impose;
-  if (canal !== CANAL_PERCUSSION) {
-    return {
-      voie: "soundfont",
-      programme: programmeImpose >= 0 ? programmeImpose : duFichier.programme,
-      banque: banqueImposee >= 0 ? banqueImposee : duFichier.banque,
-    };
-  }
-
-  const kitImpose = programmeImpose >= 0 && banqueImposee >= BANQUE_PERCUSSION_SF2;
-  const voulu = kitImpose
-    ? { programme: programmeImpose, banque: banqueImposee }
-    : {
-      programme: duFichier.programme,
-      banque: duFichier.banque >= BANQUE_PERCUSSION_SF2 ? duFichier.banque : BANQUE_PERCUSSION_SF2,
-    };
+  const voulu = rangDemande(canal, duFichier, impose);
+  if (canal !== CANAL_PERCUSSION) return { voie: "soundfont", ...voulu };
 
   const existe = (programme: number, banque: number) =>
     presets.some((p) => p.programme === programme && p.banque === banque);

@@ -6,6 +6,7 @@ import {
 import {
   AUCUN_DECALAGE_FILTRE, FILTRE_PAR_DEFAUT, additionnerFiltres, filtreDeZone, lireGenerateurFiltre, type GenerateursFiltre,
 } from "./sf2-filtre";
+import { presetDuRang } from "./sf2-repli";
 
 export interface EchantillonSF2 {
   nom: string;
@@ -438,11 +439,8 @@ export interface ZoneJouee {
 }
 
 export function chercherZonesInstrument(sf: StructureSF2, noteMidi: number, velocite: number, programme = 0, banque = 0): ZoneJouee[] {
-  // Trouver le preset demandé, sinon le premier preset disponible
-  let preset = sf.presets.find(p => p.programme === programme && p.banque === banque);
-  if (!preset && sf.presets.length > 0) {
-    preset = sf.presets[0];
-  }
+  // Le preset demandé, sinon son remplaçant General MIDI : voir `sf2-repli.ts`.
+  const { preset } = presetDuRang(sf.presets, programme, banque);
   if (!preset) return sf.instruments.length > 0 ? zonesDeLInstrument(sf, 0, undefined, noteMidi, velocite) : [];
 
   // ═══ LA PREMIÈRE ZONE DE PRESET QUI SONNE, ET NON LA PREMIÈRE QUI COUVRE LA NOTE ═══
