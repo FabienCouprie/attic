@@ -12,6 +12,9 @@
 //
 // LE NOM DE LA BANQUE EST CELUI DU FICHIER, sans son extension : c'est le nom qu'un lecteur montre
 // pour la banque entière (`INAM`).
+//
+// UN FICHIER REÇU (lot 2 de la fusion de SoundFont) n'est pas réécrit : seule sa liste `INFO` est
+// refaite au nom du fichier, par `renommerOctetsSF2`, et tout le reste est recopié tel quel.
 import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
 import { langueCourante, traduire } from "../i18n";
@@ -19,8 +22,10 @@ import { avecDoc } from "./notices";
 import { cheminDansTravail } from "./pont-electron";
 import { enMo } from "../core/octets";
 import { ecrirePresetsAttic } from "../audio/sf2-presets";
+import { renommerOctetsSF2 } from "../audio/sf2-fusion-octets";
 import { analyserSF2 } from "../audio/soundfont";
-import { estSoundFontAttic, nomDeRang } from "../audio/soundfont-attic";
+import { estSoundFontAttic, estVide, nomDeRang, rangsDe } from "../audio/soundfont-attic";
+import { listeCoupee } from "./presets-recus";
 import { NOTICE_EXPORT_SF2, NOTICE_EXPORT_SF2_EN } from "./export-sf2-notice";
 
 const en = () => langueCourante() === "en";
@@ -46,7 +51,7 @@ export const fiches: FicheAudio[] = ([
       const api = (globalThis as { window?: { api?: { ecrireFichier?: (c: string, o: Uint8Array) => Promise<unknown> } } }).window?.api;
       if (!api?.ecrireFichier) return { valeurs: [null], message: traduire("msg.n_cessite_electron") };
       const recus = ctx.entree(0);
-      if (!estSoundFontAttic(recus) || recus.presets.length === 0) {
+      if (!estSoundFontAttic(recus) || estVide(recus)) {
         return { valeurs: [null], erreur: true, message: en() ? "No preset received." : "Aucun preset reçu." };
       }
       const brut = ctx.paramTexte("Nom", "presets.sf2").trim() || "presets.sf2";
@@ -54,9 +59,15 @@ export const fiches: FicheAudio[] = ([
       const cible = cheminDansTravail(ctx.repertoireTravail, nom);
       if (!cible.ok) return { valeurs: [null], message: cible.message };
 
-      const { octets, releve } = ecrirePresetsAttic(recus.presets, sansExtension(nom));
+      let octets: ArrayBuffer;
+      try {
+        octets = recus.fichier ? renommerOctetsSF2(recus.fichier.octets, sansExtension(nom)) : ecrirePresetsAttic(recus.presets, sansExtension(nom)).octets;
+      } catch (e) {
+        const raison = (e as Error).message;
+        return { valeurs: [null], erreur: true, message: en() ? `Not written: ${raison}.` : `Non écrit : ${raison}.` };
+      }
       const relu = analyserSF2(octets);
-      const manquants = recus.presets.filter((p) => !relu.presets.some((q) => q.banque === p.banque && q.programme === p.programme));
+      const manquants = rangsDe(recus).filter((p) => !relu.presets.some((q) => q.banque === p.banque && q.programme === p.programme));
       if (manquants.length > 0) {
         const liste = manquants.map(nomDeRang).join(", ");
         return { valeurs: [null], erreur: true, message: en() ? `Not written: the file reads back without ${liste}.` : `Non écrit : le fichier se relit sans ${liste}.` };
@@ -65,13 +76,14 @@ export const fiches: FicheAudio[] = ([
       if (!ok) return { valeurs: [null], message: traduire("msg.sfz.echec", nom) };
 
       const n = relu.presets.length, s = n > 1 ? "s" : "";
-      const rangs = relu.presets.map(nomDeRang).join(", ");
+      const rangs = listeCoupee(relu.presets.map(nomDeRang));
       const mo = enMo(octets.byteLength).toFixed(2);
+      const echantillons = relu.echantillons.length;
       return {
         valeurs: [cible.chemin],
         message: en()
-          ? `${nom} written · ${n} preset${s} (${rangs}) · ${releve.echantillons} samples · ${mo} MB`
-          : `${nom} écrit · ${n} preset${s} (${rangs}) · ${releve.echantillons} échantillons · ${mo.replace(".", ",")} Mo`,
+          ? `${nom} written · ${n} preset${s} (${rangs}) · ${echantillons} samples · ${mo} MB`
+          : `${nom} écrit · ${n} preset${s} (${rangs}) · ${echantillons} échantillons · ${mo.replace(".", ",")} Mo`,
       };
     },
   }),

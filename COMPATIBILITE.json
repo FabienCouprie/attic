@@ -4810,6 +4810,17 @@
     {"nom":"Tempo","type":"nombre","defaut":0,"min":0,"max":300,"unite":"BPM"}
    ]
   },
+  "lire-soundfont": {
+   "version": 1,
+   "entrees": [],
+   "sorties": [
+    {"nom":"SoundFont","type":"soundfont"}
+   ],
+   "reglages": [
+    {"nom":"Source","type":"choix","defaut":"fichier","choix":["fichier","charge"]},
+    {"nom":"Fichier","type":"fichier","defaut":""}
+   ]
+  },
   "magenta-continuation": {
    "version": 1,
    "entrees": [

@@ -21,8 +21,9 @@ import { NOTES_PERCUSSION_GM, PERCUSSIONS_JOUABLES, choixPercussion } from "../a
 import { rendreAvecSF2 } from "../audio/midi-soundfont";
 import { RACINE_SANS_HAUTEUR, banqueDeHauteurs, banqueDeKit, hauteurDuSon, racineDe, racinesEnDouble } from "../audio/sf2-sons";
 import type { PresetAttic } from "../audio/sf2-presets";
-import { estSoundFontAttic, nomDeRang, type SoundFontAttic } from "../audio/soundfont-attic";
+import { estSoundFontAttic, nomDeRang, rangsDe, type SoundFontAttic } from "../audio/soundfont-attic";
 import { ecritureDe } from "../audio/soundfont-attic-ecrit";
+import { fusionnerValeurs } from "../audio/sf2-fusion-valeurs";
 import { NOTICE_PRESET_SF2, NOTICE_PRESET_SF2_EN } from "./preset-soundfont-notice";
 
 const en = () => langueCourante() === "en";
@@ -153,11 +154,21 @@ export const fiches: FicheAudio[] = ([
       // câble sans rien changer au son, et ferait rejouer l'aval pour rien.
       const relachement = batterie ? 0 : ctx.paramNombre("Relâchement", 300) / 1000;
       const preset: PresetAttic = { nom, banque, programme, source, relachement };
-      const avant = estSoundFontAttic(amont) ? amont.presets : [];
+      const avant = estSoundFontAttic(amont) ? rangsDe(amont) : [];
       if (avant.some((p) => p.banque === banque && p.programme === programme)) {
         return echec(`Un preset en amont occupe déjà ${nomDeRang(preset)}.`, `A preset upstream already holds ${nomDeRang(preset)}.`);
       }
-      const sortie: SoundFontAttic = { presets: [...avant, preset] };
+      // UN FICHIER EN AMONT GARDE SES OCTETS : le preset y est ajouté par la fusion sur les octets, et
+      // la sortie porte le fichier réuni ; des presets en amont s'allongent du nouveau.
+      let sortie: SoundFontAttic;
+      if (estSoundFontAttic(amont) && amont.fichier) {
+        try {
+          sortie = fusionnerValeurs(amont, { presets: [preset] }, "refuser").valeur!;
+        } catch (e) {
+          const raison = (e as Error).message;
+          return echec(`Ajout impossible au fichier en amont : ${raison}.`, `Cannot add to the upstream file: ${raison}.`);
+        }
+      } else sortie = { presets: [...(estSoundFontAttic(amont) ? amont.presets : []), preset] };
       const seul = ecritureDe({ presets: [preset] });
 
       // L'APERÇU EST JOUÉ PAR LE RENDU SOUNDFONT, sur le fichier écrit et relu : ce qu'on entend est

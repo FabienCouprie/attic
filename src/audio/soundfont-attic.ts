@@ -20,18 +20,45 @@
 import type { Banque } from "./clavier-banque";
 import type { PresetAttic } from "./sf2-presets";
 
-/** Des presets faits de sons d'Attic, dans l'ordre où la chaîne les a ajoutés. */
+/**
+ * Un fichier `.sf2` posé sur le câble TEL QU'IL EST, octets compris (lot 2 de la fusion de
+ * SoundFont, 2026-12-04). Ses rangs et son poids sont dits à côté : l'empreinte du cache ne lit pas
+ * un `ArrayBuffer`, et c'est par eux que deux fichiers se distinguent ; un amont qui rejoue entraîne
+ * de toute façon son aval.
+ */
+export interface FichierSoundFont {
+  nom: string;
+  octets: ArrayBuffer;
+  taille: number;
+  rangs: readonly { banque: number; programme: number; nom: string }[];
+}
+
+/**
+ * Ce que porte un câble « SoundFont » : des presets faits de sons d'Attic, dans l'ordre où la chaîne
+ * les a ajoutés, OU un fichier. Une valeur qui porte un fichier n'a pas de presets à côté : ceux
+ * qu'une fusion y a joints sont déjà écrits dedans.
+ */
 export interface SoundFontAttic {
   presets: readonly PresetAttic[];
+  fichier?: FichierSoundFont;
 }
 
 const estBanque = (v: unknown): v is Banque => !!v && typeof v === "object" && Array.isArray((v as Banque).zones);
 
-/** Une valeur de câble « SoundFont » se reconnaît à sa forme : des presets, chacun sa banque. */
+/** Une valeur de câble « SoundFont » se reconnaît à sa forme : des presets, chacun sa banque, et un fichier s'il y en a un. */
 export function estSoundFontAttic(v: unknown): v is SoundFontAttic {
   if (!v || typeof v !== "object" || !Array.isArray((v as SoundFontAttic).presets)) return false;
+  const f = (v as SoundFontAttic).fichier;
+  if (f !== undefined && !(f && f.octets instanceof ArrayBuffer && Array.isArray(f.rangs))) return false;
   return (v as SoundFontAttic).presets.every((p) => !!p && typeof p.banque === "number" && typeof p.programme === "number" && estBanque(p.source));
 }
+
+/** Les rangs que porte une valeur : ceux de son fichier, ou ceux de ses presets. */
+export const rangsDe = (sf: SoundFontAttic): readonly { banque: number; programme: number; nom: string }[] =>
+  sf.fichier ? sf.fichier.rangs : sf.presets.map((p) => ({ banque: p.banque, programme: p.programme, nom: p.nom }));
+
+/** Une valeur qui ne porte rien : ni preset, ni fichier. */
+export const estVide = (sf: SoundFontAttic) => !sf.fichier && sf.presets.length === 0;
 
 /** Un preset écrit `banque.programme`, comme le sélecteur d'instrument l'affiche. */
 export const nomDeRang = (p: { banque: number; programme: number }) => `${p.banque}.${p.programme}`;
