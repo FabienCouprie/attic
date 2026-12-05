@@ -74,6 +74,8 @@ export interface ReglageManifeste {
   choix?: string[];
   optionsHeritees?: Record<string, string>;
   nomsHerites?: string[];
+  /** Ce par quoi se multiplie au chargement une valeur trouvée sous un nom hérité : l'unité a changé avec le nom. */
+  facteurHerite?: number;
 }
 
 export interface ComposantManifeste {
@@ -166,6 +168,7 @@ function reglage(p: ParametreDef): ReglageManifeste {
     ...(p.optionsHeritees && Object.keys(p.optionsHeritees).length > 0
       ? { optionsHeritees: trier(p.optionsHeritees) } : {}),
     ...(p.nomsHerites && p.nomsHerites.length > 0 ? { nomsHerites: [...p.nomsHerites] } : {}),
+    ...(p.nomsHerites && p.nomsHerites.length > 0 && p.facteurHerite !== undefined ? { facteurHerite: p.facteurHerite } : {}),
   };
 }
 

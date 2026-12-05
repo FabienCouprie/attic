@@ -311,6 +311,19 @@ export interface ParametreDef {
    * valeur. `src/plugins/noms-herites.test.ts` le refuse.
    */
   nomsHerites?: string[];
+  /**
+   * Ce par quoi se multiplie, au chargement, une valeur trouvée sous l'un des `nomsHerites`.
+   *
+   * POUR UN RÉGLAGE QUI CHANGE D'UNITÉ, et c'est pourquoi il change aussi de nom. Un projet
+   * n'enregistre que le nombre, jamais l'unité dans laquelle il a été écrit : sous le même nom, une
+   * seconde enregistrée se relirait une milliseconde, et rien ne permettrait de distinguer l'ancien
+   * nombre du nouveau. Le nom neuf dit l'unité neuve, le nom hérité dit l'ancienne, et ce facteur
+   * passe de l'une à l'autre : 1000 pour des secondes devenues des millisecondes.
+   *
+   * IL NE S'APPLIQUE QU'À UNE VALEUR NUMÉRIQUE, et qu'au passage du nom hérité au nom vivant. Une
+   * valeur déjà écrite sous le nom vivant est dans l'unité d'aujourd'hui, et ne se touche pas.
+   */
+  facteurHerite?: number;
   plage?: [number, number];
   pas?: number;
   defaut: string | number;

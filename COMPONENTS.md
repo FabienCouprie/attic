@@ -4743,7 +4743,7 @@ Repeats the signal with an independently adjustable left/right delay, creating a
 
 *Adds silence at the beginning and/or end of the track.*
 
-Adds silence at the beginning and/or end of the audio track. Independently set the silence durations before and after (in seconds, 0 to 60s). Useful for fitting a track in a mix, creating a silent intro/outro, or syncing with a reference.
+Adds silence at the start and end of the track received on the « Audio » input. Settings: • « Silence before »: length of the silence placed before the track, 0 to 240,000 ms; • « Silence after »: length of the silence placed after the track, 0 to 240,000 ms. Each length is rounded to the nearest sample, at the track's sample rate. With both settings at 0, the track comes out unchanged. The « Audio » output keeps the input's channel count and sample rate; its length is the input's plus both silences.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -4752,8 +4752,8 @@ Adds silence at the beginning and/or end of the audio track. Independently set t
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Before | number | 1 s | 0 – 240 s, step 0.1 | Silence added at the beginning of the track (in seconds). |
-| After | number | 1 s | 0 – 240 s, step 0.1 | Silence added at the end of the track (in seconds). |
+| Silence before | number | 1000 ms | 0 – 240000 ms, step 1 | Length of the silence added at the start of the track, in milliseconds, 0 to 240,000 ms (4 min). 1000 ms is one second. |
+| Silence after | number | 1000 ms | 0 – 240000 ms, step 1 | Length of the silence added at the end of the track, in milliseconds, 0 to 240,000 ms (4 min). 1000 ms is one second. |
 
 #### Align text to speech
 

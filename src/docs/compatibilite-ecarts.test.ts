@@ -60,6 +60,34 @@ describe("un réglage se tient par sa clé", () => {
     expect(vus).toContain("~ x · réglage « Gain » retiré de la fiche, encore lu par l'exécuteur");
   });
 
+  it("RENOMMÉ EN CHANGEANT D'UNITÉ, AVEC SON FACTEUR, il se compare dans l'unité d'aujourd'hui", () => {
+    // Des secondes devenues des millisecondes : le chargement multiplie la valeur par mille, donc
+    // le défaut d'une seconde est le défaut de mille millisecondes, et les bornes de même.
+    const duree = { nom: "Avant", type: "curseur", defaut: 1, min: 0, max: 240, unite: "s" };
+    const a = { ...base(), reglages: [structuredClone(duree)] };
+    const b = { ...base(), reglages: [{ nom: "Silence avant", type: "curseur", defaut: 1000, min: 0, max: 240000, unite: "ms",
+      nomsHerites: ["Avant"], facteurHerite: 1000 }] };
+    expect(ecarts(manifeste({ x: a }), manifeste({ x: b }))).toEqual([
+      "~ x · réglage « Avant » renommé « Silence avant », l'ancien nom est relu",
+      "~ x · réglage « Avant » relu × 1000 sous « Silence avant », unité \"s\" → \"ms\"",
+    ]);
+    // SANS LE FACTEUR, la même déclaration ferait relire une seconde comme une milliseconde.
+    delete (b.reglages[0] as { facteurHerite?: number }).facteurHerite;
+    expect(ecarts(manifeste({ x: a }), manifeste({ x: b })).filter((l) => l.startsWith("!"))).toEqual([
+      "! x · réglage « Avant » : défaut 1 → 1000",
+      "! x · réglage « Avant » : unité \"s\" → \"ms\"",
+    ]);
+  });
+
+  it("UN FACTEUR CHANGÉ SOUS UN NOM HÉRITÉ DÉJÀ DÉCLARÉ EST UNE RUPTURE : l'ancienne valeur arrive autrement", () => {
+    const a = base();
+    a.reglages[0] = { ...a.reglages[0], nomsHerites: ["Volume"], facteurHerite: 100 };
+    const b = base();
+    b.reglages[0] = { ...b.reglages[0], nomsHerites: ["Volume"] };
+    expect(ecarts(manifeste({ x: a }), manifeste({ x: b })))
+      .toEqual(["! x · réglage « Gain » : facteur des noms hérités 100 → 1"]);
+  });
+
   it("UNE MIGRATION RETIRÉE EST UNE RUPTURE : le nom hérité ne se relit plus", () => {
     const a = base();
     a.reglages[0] = { ...a.reglages[0], nomsHerites: ["Volume"] };

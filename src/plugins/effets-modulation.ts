@@ -54,21 +54,32 @@ export const fiches: FicheAudio[] = ([
     resumeEn: "Adds silence at the beginning and/or end of the track.",
     entrees: [{ nom: "Audio", type: "audio" }],
     sorties: [{ nom: "Audio", type: "audio" }],
+    // EN MILLISECONDES DEPUIS LE 2026-12-05, sur la même étendue de temps : de 0 à 240 s. Les deux
+    // réglages s'appelaient « Avant » et « Après » et se comptaient en secondes. Ils ont changé de
+    // nom en changeant d'unité, parce qu'un projet n'enregistre que le nombre : sous le même nom, la
+    // seconde d'un graphe enregistré se serait relue une milliseconde. Le chargement passe l'ancien
+    // nom au nouveau multiplié par `facteurHerite` (`ui/pertes-chargement.ts`).
     parametres: [
-      { nom: "Avant", nomEn: "Before", plage: [0, 240], pas: 0.1, defaut: 1, unite: "s",
-        doc: "Silence ajouté au début de la piste (en secondes).", docEn: "Silence added at the beginning of the track (in seconds)." },
-      { nom: "Après", nomEn: "After", plage: [0, 240], pas: 0.1, defaut: 1, unite: "s",
-        doc: "Silence ajouté à la fin de la piste (en secondes).", docEn: "Silence added at the end of the track (in seconds)." },
+      { nom: "Silence avant", nomEn: "Silence before", plage: [0, 240000], pas: 1, defaut: 1000, unite: "ms",
+        nomsHerites: ["Avant"], facteurHerite: 1000,
+        doc: "Durée du silence ajouté au début de la piste, en millisecondes, de 0 à 240 000 ms (4 min). 1000 ms valent une seconde.",
+        docEn: "Length of the silence added at the start of the track, in milliseconds, 0 to 240,000 ms (4 min). 1000 ms is one second." },
+      { nom: "Silence après", nomEn: "Silence after", plage: [0, 240000], pas: 1, defaut: 1000, unite: "ms",
+        nomsHerites: ["Après"], facteurHerite: 1000,
+        doc: "Durée du silence ajouté à la fin de la piste, en millisecondes, de 0 à 240 000 ms (4 min). 1000 ms valent une seconde.",
+        docEn: "Length of the silence added at the end of the track, in milliseconds, 0 to 240,000 ms (4 min). 1000 ms is one second." },
     ],
     async executer(ctx) {
       const a = entreeAudio(ctx, 0);
       if (sansEntree(a)) return a;
-      const avant = Math.max(0, ctx.paramNombre("Avant", 1));
-      const apres = Math.max(0, ctx.paramNombre("Après", 1));
+      const avant = Math.max(0, ctx.paramNombre("Silence avant", 1000));
+      const apres = Math.max(0, ctx.paramNombre("Silence après", 1000));
       if (avant === 0 && apres === 0) return { valeurs: [a], message: traduire("msg.aucun_silence_ajouter") };
       const sr = a.sampleRate;
-      const debutEch = Math.round(avant * sr);
-      const finEch = Math.round(apres * sr);
+      // LE PRODUIT AVANT LA DIVISION : pour une durée en millisecondes entières, `ms × sr` est un
+      // entier exact, et sa division par mille ne porte pas l'erreur binaire de 0,001.
+      const debutEch = Math.round(avant * sr / 1000);
+      const finEch = Math.round(apres * sr / 1000);
       const totalLen = a.length + debutEch + finEch;
       const resultat = new AudioBuffer({ numberOfChannels: a.numberOfChannels, length: totalLen, sampleRate: sr });
       for (let c = 0; c < a.numberOfChannels; c++) {
@@ -76,7 +87,7 @@ export const fiches: FicheAudio[] = ([
         const dst = resultat.getChannelData(c);
         dst.set(src, debutEch);
       }
-      return { valeurs: [resultat], message: traduire("msg.var_0_s_avant_var_1_s_apr_s_total_var_2_s", avant, apres, resultat.duration.toFixed(1)) };
+      return { valeurs: [resultat], message: traduire("msg.var_0_ms_avant_var_1_ms_apr_s_total_var_2_s", avant, apres, resultat.duration.toFixed(3)) };
    },
  }),
   fiche({

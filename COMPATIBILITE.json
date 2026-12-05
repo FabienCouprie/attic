@@ -149,8 +149,8 @@
     {"nom":"Audio","type":"audio"}
    ],
    "reglages": [
-    {"nom":"Avant","type":"curseur","defaut":1,"min":0,"max":240,"unite":"s"},
-    {"nom":"Après","type":"curseur","defaut":1,"min":0,"max":240,"unite":"s"}
+    {"nom":"Silence avant","type":"curseur","defaut":1000,"min":0,"max":240000,"unite":"ms","nomsHerites":["Avant"],"facteurHerite":1000},
+    {"nom":"Silence après","type":"curseur","defaut":1000,"min":0,"max":240000,"unite":"ms","nomsHerites":["Après"],"facteurHerite":1000}
    ]
   },
   "alignement-dtw": {

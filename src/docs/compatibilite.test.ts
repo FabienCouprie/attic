@@ -73,6 +73,7 @@ function rapportDesRuptures(liste: Ecart[]): string {
     "",
     "PREMIÈRE SORTIE, LA BONNE QUAND ELLE EXISTE : poser la migration, qui rend le changement compatible.",
     "  · un réglage renommé : l'ancien nom dans `nomsHerites` du nouveau ;",
+    "  · un réglage qui change d'unité : un nom neuf, l'ancien dans `nomsHerites` et la conversion dans `facteurHerite` (1000 pour des secondes devenues des millisecondes) ;",
     "  · une valeur de choix retirée : `optionsHeritees`, de l'ancienne valeur vers l'identifiant qui la remplace ;",
     "  · un réglage retiré que l'exécuteur relit encore : `anciensReglages` de la fiche ;",
     "  · un réglage remplacé par plusieurs : `reglagesScindes` de la fiche, avec la part de chacun ;",

@@ -356,7 +356,7 @@ Attic devrait être organisé en trois couches avec des interfaces explicites :
   (PR 370), compare la version de l'application qui a écrit le paquet, et non celle du contrat de
   chaque nœud. Le 2026-12-05, une cinquième migration, `reglagesScindes` : un ancien réglage que le
   chargement partage entre plusieurs réglages d'aujourd'hui, chacun par son facteur. Le garde
-  sépare depuis dix-huit sortes de rupture, une part changée en étant une, de quatorze sortes de
+  sépare désormais dix-neuf sortes de rupture, une part changée en étant une, de quinze sortes de
   changement compatible.
 
 ---
