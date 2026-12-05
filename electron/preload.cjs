@@ -15,6 +15,11 @@ contextBridge.exposeInMainWorld("api", {
   separerDemucs: (options) => ipcRenderer.invoke("demucs:separer", options),
   genererStableAudio3: (options) => ipcRenderer.invoke("stable-audio-3:generer", options),
   genererImageSdxs: (options) => ipcRenderer.invoke("sdxs-image:generer", options),
+  // text2midi : les deux passes du modèle. La boucle de « Composer un MIDI » vit dans la page.
+  text2midiOuvrir: (options) => ipcRenderer.invoke("text2midi:ouvrir", options),
+  text2midiEncoder: (options) => ipcRenderer.invoke("text2midi:encoder", options),
+  text2midiPas: (options) => ipcRenderer.invoke("text2midi:pas", options),
+  text2midiLiberer: (options) => ipcRenderer.invoke("text2midi:liberer", options),
   // Les cartes que DirectML peut prendre, par leur nom, pour le réglage « Calcul ». Vide sous Linux.
   cartesDirectML: () => ipcRenderer.invoke("directml:cartes"),
   noterTrancheEsthetique: (options) => ipcRenderer.invoke("esthetique:noter-tranche", options),

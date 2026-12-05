@@ -63,8 +63,9 @@ describe("les contenus du flux texte", () => {
     // PROMPT N'A AUCUN PRODUCTEUR, et il compte quand même : il refuse ce qui VA vers lui. Le
     // huitième est celui de « Texte → image (MOSS) », né le 2026-10-28. Celui de « Composer à la
     // SoundHelix », né le 2026-11-28, est devenu l'entrée « Style » le 2026-11-29 : elle attend le
-    // nom d'un style, et non un prompt.
-    expect([compte("prompt", "sorties"), compte("prompt", "entrees")]).toEqual([0, 8]);
+    // nom d'un style, et non un prompt. Le neuvième est celui de « Composer un MIDI », né le
+    // 2026-12-05.
+    expect([compte("prompt", "sorties"), compte("prompt", "entrees")]).toEqual([0, 9]);
     // LES DEUX CONTENUS DU CHANTIER SOUNDHELIX, nés le 2026-11-28 : la matrice entre dans « Voix sur
     // l'accord », « Masque d'activité », « Arpège par durée d'accord » et « Nappe d'accords », et
     // « Matrice d'activité » la rend ; le motif entre dans la première, dans l'arpège et dans la
@@ -74,8 +75,9 @@ describe("les contenus du flux texte", () => {
     expect([compte("activite", "sorties"), compte("activite", "entrees")]).toEqual([1, 7]);
     expect([compte("motif", "sorties"), compte("motif", "entrees")]).toEqual([3, 8]);
     // Soixante depuis l'entrée « Prompt » de « Composer à la SoundHelix », le 2026-11-28 ; cinquante-neuf
-    // depuis qu'elle est devenue « Style », le 2026-11-29.
-    expect(ports.length).toBe(59);
+    // depuis qu'elle est devenue « Style », le 2026-11-29 ; soixante depuis l'entrée « Prompt » de
+    // « Composer un MIDI », le 2026-12-05.
+    expect(ports.length).toBe(60);
   });
 
   // ─── Le cas fondateur ───

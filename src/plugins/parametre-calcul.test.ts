@@ -48,6 +48,9 @@ const SOUS_DIRECTML: Readonly<Record<string, string>> = {
   "texte-image": "SDXS-512 tourne sous `onnxruntime-node`. Mesuré le 2026-10-26 sur une RTX "
     + "2060 : l'unet rend en 6,88 s sur la carte contre 11,3 s au processeur, soit environ 7,6 s "
     + "par image contre 11,9 s.",
+  "composer-midi": "text2midi tourne sous `onnxruntime-node` : `electron/text2midi.cjs` ouvre ses "
+    + "deux graphes par `fournisseursPour`, comme Stable Audio 3. Mesuré le 2026-12-05 sur une RTX "
+    + "2060 : 1000 jetons en 193 s sur la carte contre 429 s au processeur, en float32.",
 };
 
 const fiches = () => registre.tousLesPlugins()

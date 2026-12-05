@@ -1770,6 +1770,8 @@ const DICO_RUNTIME: Record<string, Record<Langue, string>> = {
   // Elle ne paraît que si le paquet manque vraiment, et elle en donne la taille : de 33 Mo à 1,8 Go.
   "progress.modele.premiere_fois": { fr: "Le modèle ({__VAR_0__}) est récupéré d'abord : la première fois seulement, et cela peut prendre plusieurs minutes.", en: "The model ({__VAR_0__}) is fetched first: on the first run only, and this can take several minutes." },
   "progress.bruitage.generation": { fr: "Génération du son…", en: "Generating the sound..." },
+  "progress.text2midi.ouverture": { fr: "Ouverture du modèle…", en: "Opening the model..." },
+  "progress.text2midi.jetons": { fr: "Composition : {__VAR_0__} jetons sur {__VAR_1__}", en: "Composing: {__VAR_0__} of {__VAR_1__} tokens" },
   // Les sept nœuds Magenta annoncent leur modèle avant de le charger : l'installeur allégé peut ne
   // pas l'avoir, et l'annonce est ce qui le dit puis propose de le prendre.
   "msg.progress.magenta.batterie": { fr: "Génération de la batterie…", en: "Generating the drums..." },

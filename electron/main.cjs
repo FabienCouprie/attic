@@ -367,8 +367,8 @@ const {
 } = installerIpcModeles({ ipcMain, contexteRessources, dossierRessourcesUtilisateur });
 
 // ─── Les moteurs ───
-// Leurs vingt canaux, Ollama compris, vivent dans `ipc-moteurs.cjs` depuis le 2026-11-08. Ils
-// s'enregistrent ici, juste après les modèles : deux d'entre eux prennent eux-mêmes leur paquet par
+// Leurs vingt-quatre canaux, Ollama compris, vivent dans `ipc-moteurs.cjs` depuis le 2026-11-08. Ils
+// s'enregistrent ici, juste après les modèles : trois d'entre eux prennent eux-mêmes leur paquet par
 // ce que l'appel du dessus rend, et ne peuvent le recevoir qu'une fois qu'il a été rendu.
 installerIpcMoteurs({
   ipcMain, contexteRessources,

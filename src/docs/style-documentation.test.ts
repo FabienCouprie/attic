@@ -47,6 +47,8 @@ const SIGLES = new Set([
   "SDXS", "GTCRN", "MDX", "UVR", "WASM", "CPU", "GPU", "RAM",
   // MOSS-Image, d'OpenMOSS : le nom du modèle s'écrit ainsi, comme SDXS.
   "MOSS",
+  // AMAAI Lab, le laboratoire qui publie text2midi (« Composer un MIDI ») : son nom s'écrit ainsi.
+  "AMAAI",
   // Musique et notation
   "ABC", "BWV", "IPA", "MEI", "I", "II", "III", "IV", "V", "VI", "VII",
   // DADGAD : l'accordage de guitare se nomme par ses six cordes, comme « Partition guitare » l'offre.
