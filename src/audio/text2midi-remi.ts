@@ -66,6 +66,16 @@ export function dureeEnTics(valeur: string, ticsDuTemps: number): number {
   return Math.floor(((temps * resolution + position) * ticsDuTemps) / resolution);
 }
 
+/**
+ * Les mesures du tokeniseur publié, numérateurs par dénominateur, dans l'ordre de ses jetons
+ * `TimeSig_*` : `TIME_SIGNATURE_RANGE` de miditok, que text2midi garde tel quel.
+ */
+export const MESURES_DU_TOKENISEUR: ReadonlyArray<readonly [number, readonly number[]]> = [[8, [3, 12, 6]], [4, [5, 6, 3, 2, 1, 4]]];
+
+/** Les mêmes, écrites « num/den », dans l'ordre des jetons. */
+export const mesuresDuTokeniseur = (): string[] =>
+  MESURES_DU_TOKENISEUR.flatMap(([d, ns]) => ns.map((n) => `${n}/${d}`));
+
 /** Le type et la valeur d'un jeton : « Program_-1 » rend « Program » et « -1 ». */
 function lire(jeton: string): [string, string] {
   const i = jeton.indexOf("_");

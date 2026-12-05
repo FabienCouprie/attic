@@ -169,7 +169,7 @@ export const DOMAINES: Domaine[] = [
     seuil: 2,
     sentinelles: [
       { valeur: "roue", raison: "« Selon la roue » : la gamme vient du cercle dessiné, et non de la liste" },
-      { valeur: "style", raison: "« Du style » : le mode est celui que le style du compositeur écrit, et non un de la liste" },
+      { valeur: "style", raison: "« Du style » : le mode est celui que le style du compositeur écrit, et non un de la liste" }, { valeur: "modele", raison: "« Au modèle » : aucune gamme n'est imposée, et text2midi joue les hauteurs qu'il choisit" },
     ],
     canonique: (id) => (gammeMondeDe(id) ? id : gammeDuNom(id)?.id),
     // LES SEPT ORTHOGRAPHES D'AVANT LA TABLE SONT PAYÉES, et la liste est vide pour cette raison.
@@ -198,8 +198,11 @@ export const DOMAINES: Domaine[] = [
     // DE DOUZE À TREIZE LE 2026-11-29, ET LA MONTÉE EST LÉGITIME : le « Mode » de « Composer à la
     // SoundHelix », un sous-ensemble borné par son algorithme et précédé de « Du style », ses libellés
     // pris dans la table (décision 6 de Fabien, chantier des styles).
-    formesAssumees: 13,
-    pourquoi: "quatre formes portent les MÊMES vingt-cinq gammes dans quatre ordres, que `completer` fige parce qu'un projet se résout par la position ; les autres sont des sous-ensembles bornés, dix-sept gammes pour les chiffres romains, cinq modes pour le juge, l'harmoniseur et l'apprentissage des chorals, huit modes pour le compositeur SoundHelix, dix gammes du monde, et les trente-cinq réunies",
+    // DE TREIZE À QUATORZE LE 2026-12-05, ET LA MONTÉE EST LÉGITIME : la « Gamme » de « Composer un
+    // MIDI », les vingt-cinq gammes tempérées de la table précédées de « Au modèle », un champ que la
+    // décision D2 de Fabien laisse au modèle par défaut.
+    formesAssumees: 14,
+    pourquoi: "quatre formes portent les MÊMES vingt-cinq gammes dans quatre ordres, que `completer` fige parce qu'un projet se résout par la position ; une cinquième les fait précéder de « Au modèle » ; les autres sont des sous-ensembles bornés, dix-sept gammes pour les chiffres romains, cinq modes pour le juge, l'harmoniseur et l'apprentissage des chorals, huit modes pour le compositeur SoundHelix, dix gammes du monde, et les trente-cinq réunies",
     remede: "offrir la liste de `audio/gammes.ts`, par `completer` pour garder l'ordre d'un composant ancien",
     // LES COUPES GARDÉES, décision de Fabien du 2026-11-14 sur le relevé du lot 2. Huit réglages qui
     // n'offraient que quatre à sept gammes ont été élargis aux vingt-cinq tempérées le même jour.
@@ -213,7 +216,7 @@ export const DOMAINES: Domaine[] = [
         "partition-aleatoire-csound·Gamme", "sampler-personnalise·Gamme", "sequenceur-accords·Gamme",
         "zones-vers-midi·Gamme", "reservoir-musical·Gamme", "multi-reservoirs·Gamme", "sequenceur-melodique·Gamme",
         "serie-infinie·Gamme", "arbre-rythmique·Gamme", "correction-hauteur·Gamme", "evolution-melodie·Gamme",
-        "solveur-contraintes·Gamme", "melodie-harmonie·Gamme",
+        "solveur-contraintes·Gamme", "melodie-harmonie·Gamme", "composer-midi·Gamme",
       ),
       ...coupesPour(
         // DÉCISION DE FABIEN DU 2026-11-23 : la casse d'un chiffre dit la qualité, la gamme place les
@@ -330,7 +333,7 @@ export const DOMAINES: Domaine[] = [
     membre: (x) => /^\d+\/\d+$/.test(x),
     distinctif: (x) => /^\d+\/\d+$/.test(x) && Number(x.split("/")[0]) > 1,
     seuil: 2,
-    sentinelles: [{ valeur: "fichier", raison: "« Du fichier » : la métrique est celle écrite dans le MIDI reçu" }, { valeur: "style", raison: "« Du style » : la mesure est celle que le style du compositeur écrit" }],
+    sentinelles: [{ valeur: "fichier", raison: "« Du fichier » : la métrique est celle écrite dans le MIDI reçu" }, { valeur: "style", raison: "« Du style » : la mesure est celle que le style du compositeur écrit" }, { valeur: "modele", raison: "« Au modèle » : la mesure est celle que text2midi choisit" }],
     // CE NOMBRE EST PASSÉ DE QUATRE À DEUX : le remède ci-dessous a été appliqué, et c'est
     // `audio/signatures.ts` qui porte la liste. Les deux formes qui restent sont cette liste, que
     // cinq composants offrent entière, et le sous-ensemble que la gravure MusicXML en FILTRE, sa
@@ -346,10 +349,13 @@ export const DOMAINES: Domaine[] = [
     //
     // PUIS DE DEUX À TROIS LE 2026-11-29 : la « Mesure » du compositeur SoundHelix, les six mesures
     // que ses motifs savent écrire, précédées de « Du style », et déclarées en coupe ci-dessous.
-    formesAssumees: 3,
-    pourquoi: "la liste entière de `audio/signatures.ts`, la même précédée de « Du fichier », et les six mesures du compositeur SoundHelix précédées de « Du style », bornées par sa grille ; un sous-ensemble dérivé de la table n'est pas une table de plus",
+    //
+    // PUIS DE TROIS À QUATRE LE 2026-12-05 : la « Mesure » de « Composer un MIDI », les neuf mesures
+    // qu'a le vocabulaire de text2midi, précédées de « Au modèle », et déclarées en coupe ci-dessous.
+    formesAssumees: 4,
+    pourquoi: "la liste entière de `audio/signatures.ts`, la même précédée de « Du fichier », les six mesures du compositeur SoundHelix précédées de « Du style », bornées par sa grille, et les neuf de text2midi précédées de « Au modèle », bornées par son vocabulaire ; un sous-ensemble dérivé de la table n'est pas une table de plus",
     remede: "déclarer une liste centrale des signatures",
-    coupes: [{ ou: "composer-soundhelix·Mesure", raison: "les motifs du compositeur se comptent en tics sur une grille de 4 ou de 6 par temps (`MESURES` de `audio/compositeur-styles.ts`) : de deux à cinq noires, ou deux et quatre noires pointées ; une mesure à la blanche ou à la double croche n'y a pas de grille" }],
+    coupes: [{ ou: "composer-soundhelix·Mesure", raison: "les motifs du compositeur se comptent en tics sur une grille de 4 ou de 6 par temps (`MESURES` de `audio/compositeur-styles.ts`) : de deux à cinq noires, ou deux et quatre noires pointées ; une mesure à la blanche ou à la double croche n'y a pas de grille" }, { ou: "composer-midi·Mesure", raison: "le tokeniseur publié de text2midi n'a que neuf jetons de mesure (`TimeSig_*`) : une autre mesure ne peut pas s'écrire, et le modèle n'en a jamais vu" }],
   },
   {
     nom: "valeur de note",

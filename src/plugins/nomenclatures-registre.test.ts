@@ -323,8 +323,11 @@ describe("un concept, des formes déclarées", () => {
     // PUIS DE CINQUANTE-CINQ À CINQUANTE-SIX, le 2026-12-02, ET LA MONTÉE EST LÉGITIME : les deux
     // oscillateurs du synthé soustractif offrent la table commune des formes d'onde, suivie d'une
     // table d'onde, que la forme d'onde déclare en sentinelle.
+    // PUIS DE CINQUANTE-SIX À CINQUANTE-HUIT, le 2026-12-05, ET LA MONTÉE EST LÉGITIME : « Composer un
+    // MIDI » offre la gamme et la mesure précédées de « Au modèle » (décision D2 de Fabien), la gamme
+    // prise dans la table commune, la mesure bornée aux neuf jetons du vocabulaire de text2midi.
     const enTrop = DOMAINES.reduce((s, d) => s + d.formesAssumees - 1, 0);
     expect(enTrop, "unifier un domaine fait baisser ce nombre ; en laisser un nouveau le fait monter")
-      .toBe(56);
+      .toBe(58);
   });
 });

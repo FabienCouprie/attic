@@ -506,6 +506,7 @@ etirement-dtw
 pca-neuronale
 continuation-spectrale-ar
 continuation-spectrale-lstm
+composer-midi
 accords-vers-notation
 glissando-risset
 rythme-risset

@@ -21,6 +21,7 @@ export const HORS_DE_PORTEE: Record<string, string> = {
   "gammes-monde·Gamme": "le nœud rend un texte libre, la liste de ses degrés, sans hauteur que le banc sache lire",
   "partition-aleatoire-csound·Gamme": "le nœud rend une partition Csound, que le banc ne sait pas encore lire",
   "cercle-pulsant·Gamme": "la clé du nœud suit la roue de Camelot et change en cours de rendu ; le banc ne sait pas encore la suivre",
+  "composer-midi·Gamme": "le nœud exige le modèle text2midi et le pont de l'application de bureau, absents du banc de node ; le masque des hauteurs sous la gamme est tenu dans audio/text2midi-composition.test.ts, et la gamme posée sur la tonique dans plugins/composer-midi.test.ts",
 };
 
 /** Les réglages tenus par un autre garde, qui sait lire ce que leur nœud rend. */
