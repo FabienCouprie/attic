@@ -19,6 +19,7 @@ import {
 } from "../audio/compositeur-styles";
 import { GAMMES } from "../audio/gammes";
 import { PROGRAMMES_GM } from "../audio/programmes-gm";
+import { KITS_SOUNDFONT } from "../audio/kits-soundfont";
 
 type Choix = { fr: string; en: string; id: string };
 const choix = (fr: string, en: string, id: string): Choix => ({ fr, en, id });
@@ -71,13 +72,8 @@ const NOMS_SYNTHE: Readonly<Record<PrereglageSynthe, readonly [string, string]>>
 };
 const SYNTHES: readonly Choix[] = PREREGLAGES_SYNTHE.map((id) => choix(`Synthé : ${NOMS_SYNTHE[id][0]}`, `Synth: ${NOMS_SYNTHE[id][1]}`, `synthe-${id}`));
 
-/** Les kits de la banque 128 du SoundFont, par leur programme. */
-const KITS: readonly Choix[] = ([
-  [0, "Standard", "Standard"], [8, "Pièce", "Room"], [16, "Puissance", "Power"], [24, "Électronique", "Electronic"],
-  [25, "TR-808", "TR-808"], [32, "Jazz", "Jazz"], [40, "Balais", "Brush"], [48, "Orchestre", "Orchestra"],
-  // Le kit fait de sons du graphe, au programme 64 : voir `batterie-soundhelix.ts`.
-  [64, "Kit Attic", "Attic kit"],
-] as const).map(([p, fr, en]) => choix(fr, en, String(p)));
+/** Les kits de la banque 128 du SoundFont, par leur programme : la liste de `audio/kits-soundfont.ts`. */
+const KITS: readonly Choix[] = KITS_SOUNDFONT.map((k) => choix(k.fr, k.en, String(k.programme)));
 
 /**
  * LES DEUX PRÉRÉGLAGES DE LA « BATTERIE SYNTHÉTISÉE » (décision 7 du plan de la batterie, Fabien, 2026-12-03) :

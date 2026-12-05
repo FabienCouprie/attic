@@ -7,6 +7,9 @@ import {
   AUCUN_DECALAGE_FILTRE, FILTRE_PAR_DEFAUT, additionnerFiltres, filtreDeZone, lireGenerateurFiltre, type GenerateursFiltre,
 } from "./sf2-filtre";
 import { presetDuRang } from "./sf2-repli";
+import {
+  chercherList, chercherSousChunk, lireChaine, lireInt8, lireQuatreCc, lireUint16, lireUint32, lireUint8,
+} from "./sf2-riff";
 
 export interface EchantillonSF2 {
   nom: string;
@@ -24,6 +27,8 @@ export interface EchantillonSF2 {
    * ajouté apporte, ce qui évite de recopier les points du fichier chargé.
    */
   donnees?: Int16Array;
+  /** Les huit bits bas de `donnees`, quand l'échantillon ajouté vient d'un fichier en 24 bits. */
+  bas?: Uint8Array;
 }
 
 export interface ZoneInstrument {
@@ -80,28 +85,24 @@ export interface StructureSF2 {
   echantillons: EchantillonSF2[];
   instruments: InstrumentSF2[];
   smpl: Int16Array;
+  /** Les huit bits bas de chaque point de `smpl`, quand le fichier est en 24 bits : voir `sm24Entendu`. */
+  sm24?: Uint8Array;
   bufferOriginal: ArrayBuffer;
 }
 
-function lireUint8(v: DataView, pos: number): number {
-  return v.getUint8(pos);
-}
-
-function lireUint16(v: DataView, pos: number): number {
-  return v.getUint16(pos, true);
-}
-
-function lireUint32(v: DataView, pos: number): number {
-  return v.getUint32(pos, true);
-}
-
-function lireInt8(v: DataView, pos: number): number {
-  return v.getInt8(pos);
-}
-
-function lireQuatreCc(v: DataView, pos: number): string {
-  return String.fromCharCode(v.getUint8(pos), v.getUint8(pos + 1), v.getUint8(pos + 2), v.getUint8(pos + 3));
-}
+/**
+ * LES HUIT BITS BAS D'UN SOUNDFONT EN 24 BITS, le chunk `sm24`, lus depuis le 2026-12-05 sur l'ordre de
+ * Fabien : avant, un fichier en 24 bits jouait en 16. Un point vaut `smpl` + `sm24` / 256, en unités de
+ * seize bits.
+ *
+ * LA RÈGLE EST CELLE DE FLUIDSYNTH 2.6.3, mesurée sur des fichiers d'essai : le chunk n'est entendu que
+ * si `ifil` dit une version 2 à partir de 2.04, et si sa taille vaut le nombre de points arrondi au pair
+ * supérieur. Hors
+ * de là, FluidSynth joue le fichier en 16 bits, et Attic aussi : un fichier sonne pareil dans les deux.
+ * La fusion d'octets (`sf2-fusion-octets.ts`) suit la même règle.
+ */
+export const sm24Entendu = (majeur: number, mineur: number, taille: number, points: number): boolean =>
+  majeur === 2 && mineur >= 4 && taille === points + (points % 2);
 
 /**
  * Le nom que la banque se donne : le sous-chunk `INAM` de sa liste `INFO`.
@@ -115,43 +116,6 @@ export function nomDeBanqueSF2(v: DataView, limite: number): string {
   const inam = chercherSousChunk(v, info.pos, info.pos + info.taille, "INAM");
   if (!inam || inam.taille === 0) return "";
   return lireChaine(v, inam.pos, Math.min(inam.taille, 256));
-}
-
-function lireChaine(v: DataView, pos: number, taille: number): string {
-  let s = "";
-  for (let i = 0; i < taille; i++) {
-    const c = v.getUint8(pos + i);
-    if (c === 0) break;
-    s += String.fromCharCode(c);
-  }
-  return s;
-}
-
-function chercherSousChunk(v: DataView, pos: number, limite: number, id: string): { pos: number; taille: number } | null {
-  let p = pos;
-  while (p + 8 <= limite) {
-    const cc = lireQuatreCc(v, p);
-    const taille = lireUint32(v, p + 4);
-    if (taille > limite - p - 8) break;
-    if (cc === id) return { pos: p + 8, taille };
-    p += 8 + taille + (taille % 2);
-  }
-  return null;
-}
-
-function chercherList(v: DataView, pos: number, limite: number, id: string): { pos: number; taille: number } | null {
-  let p = pos;
-  while (p + 12 <= limite) {
-    const cc = lireQuatreCc(v, p);
-    const taille = lireUint32(v, p + 4);
-    if (taille > limite - p - 8) break;
-    if (cc === "LIST") {
-      const type = lireQuatreCc(v, p + 8);
-      if (type === id) return { pos: p + 12, taille: taille - 4 };
-    }
-    p += 8 + taille + (taille % 2);
-  }
-  return null;
 }
 
 // GenOper types used in SF2
@@ -186,6 +150,7 @@ export function analyserSF2(buffer: ArrayBuffer): StructureSF2 {
   const nbSamples = Math.floor(smplChunk.taille / 2);
   if (smplChunk.pos & 1) throw new Error(traduire("msg.chunk_smpl_mal_align"));
   const smpl = new Int16Array(buffer, smplChunk.pos, nbSamples);
+  const sm24 = huitBitsBas(v, limite, sdta, nbSamples);
 
   // --- Sample headers (shdr) ---
   const shdrChunk = chercherSousChunk(v, pdta.pos, pdta.pos + pdta.taille, "shdr");
@@ -423,7 +388,17 @@ export function analyserSF2(buffer: ArrayBuffer): StructureSF2 {
   // qui n'en porterait pas.
   const nom = nomDeBanqueSF2(v, limite) || (presets.length > 0 ? presets[0].nom : "");
 
-  return { programme, nom, presets, echantillons, instruments, smpl, bufferOriginal: buffer };
+  return { programme, nom, presets, echantillons, instruments, smpl, ...(sm24 ? { sm24 } : {}), bufferOriginal: buffer };
+}
+
+/** Le `sm24` du fichier, s'il est entendu ; sinon rien, et le fichier joue en 16 bits. */
+function huitBitsBas(v: DataView, limite: number, sdta: { pos: number; taille: number }, points: number): Uint8Array | undefined {
+  const info = chercherList(v, 12, limite, "INFO");
+  const ifil = info ? chercherSousChunk(v, info.pos, info.pos + info.taille, "ifil") : null;
+  const sm24 = chercherSousChunk(v, sdta.pos, sdta.pos + sdta.taille, "sm24");
+  if (!ifil || ifil.taille < 4 || !sm24) return undefined;
+  if (!sm24Entendu(lireUint16(v, ifil.pos), lireUint16(v, ifil.pos + 2), sm24.taille, points)) return undefined;
+  return new Uint8Array(v.buffer, sm24.pos, points);
 }
 
 /** Une zone d'instrument retenue pour jouer une note, ses réglages de preset déjà ajoutés. */
@@ -431,6 +406,8 @@ export interface ZoneJouee {
   echantillon: EchantillonSF2;
   zone: ZoneInstrument;
   donnees: Int16Array;
+  /** Les huit bits bas de `donnees`, d'un fichier en 24 bits ; absents, les points sont sur seize bits. */
+  bas?: Uint8Array;
   debutSample: number;
   finSample: number;
   instrumentIdx: number;
@@ -495,6 +472,7 @@ function zonesDeLInstrument(
       echantillon: ech,
       zone: combinedZone,
       donnees: ech.donnees ?? sf.smpl,
+      bas: ech.donnees ? ech.bas : sf.sm24,
       debutSample: ech.debut,
       finSample: ech.fin,
       instrumentIdx,

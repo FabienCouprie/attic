@@ -6,6 +6,26 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **UN SOUNDFONT EN 24 BITS JOUE SES 24 BITS, ET ATTIC LES GARDE QUAND IL LE RÉÉCRIT.** Ordre de Fabien du 2026-12-05, « lire les échantillons sm24 ».
+  - **Le manque.** Un fichier SoundFont en 24 bits range les seize bits hauts de chaque point dans `smpl`, et les huit bits bas dans un chunk `sm24`. `analyserSF2` ne lisait pas ce chunk : Attic jouait ces fichiers en 16 bits. FluidR3, le SoundFont par défaut, n'a pas de `sm24`, et son rendu ne change pas.
+  - **La règle, mesurée sur FluidSynth 2.6.3** avec sept fichiers d'essai, en sortie flottante :
+    - il lit le `sm24` quand `ifil` dit 2.04 et que la taille du chunk vaut le nombre de points arrondi au pair ;
+    - il l'ignore sous 2.01, trop court d'un octet ou de moitié, et à la taille exacte d'un nombre impair de points.
+    - Attic suit la même règle (`sm24Entendu`, `src/audio/soundfont.ts`). Sur les sept fichiers, il lit ou ignore le chunk comme FluidSynth. Lu, l'écart au rendu en 16 bits vaut −80,1 dB dans Attic et −80,2 dB dans FluidSynth.
+  - **Le rendu** (`src/audio/midi-soundfont.ts`) ajoute à chaque point ses huit bits bas, soit `smpl` + `sm24` / 256 en unités de seize bits, signe compris. La fusion en mémoire (`src/audio/sf2-fusion.ts`) les fait suivre aux points d'un SoundFont ajouté.
+  - **Un défaut de la fusion d'octets, corrigé au passage** (`src/audio/sf2-fusion-octets.ts`). Elle gardait le `sm24` de deux fichiers en 24 bits, mais écrivait `ifil` 2.01, et une taille impaire quand le total des points l'était. FluidSynth jouait donc en 16 bits ce qu'« Export SF2 » écrivait d'un fichier en 24 bits : mesuré, le rendu de l'export était identique à celui du fichier en 16 bits. Elle écrit désormais 2.04 et complète la taille. Un `sm24` qu'aucun lecteur n'entend n'est pas gardé, pour ne pas faire entendre ce que le fichier taisait.
+  - **Par les vrais nœuds**, hors du dépôt : un fichier en 24 bits lu par « Lire un SoundFont » et réécrit par « Export SF2 » joue dans FluidSynth exactement comme sa source, écart nul.
+  - **Dans Polyphone 2.7.3** (version portable, téléchargée sur l'accord de Fabien), en ligne de commande :
+    - il relit et réenregistre quatre fichiers écrits par Attic : l'export en 24 bits ; le même sous l'ancienne version 2.01 ; les presets faits de sons d'Attic ; FluidR3 fusionné à ces presets (148,7 Mo).
+    - Chaque copie garde les mêmes presets, de mêmes rangs et noms, instruments et échantillons : 191 presets, 195 instruments et 1 421 échantillons pour la fusion. Attic rend à l'identique, depuis la copie, chaque preset essayé : la nappe 64.64, le Kit Attic 128.64, et 0.0, 0.48, 128.0 et 8.4 de FluidR3.
+    - Son export SFZ de l'export d'Attic en 24 bits écrit un WAV de 24 bits, dont les 44 100 points sont ceux du sinus d'origine.
+    - Polyphone, lui, lit le `sm24` même sous 2.01 : là, les lecteurs divergent. Attic suit FluidSynth, qui l'ignore.
+  - **Tenu par cinq cas neufs** (`src/audio/sf2-sm24.test.ts`) : la valeur d'un point, la règle de FluidSynth, les deux fusions, et le `sm24` qu'aucun lecteur n'entend. Ils ont été vus rouges sur dix fautes plantées, une par chemin. Le cas de la fusion qui garde le `sm24` (`sf2-fusion-octets.test.ts`) fabrique désormais un vrai fichier en 24 bits, par une aide commune, `en24Bits` (`src/audio/sf2-essai.ts`).
+  - **La norme de taille** : `soundfont.ts` passait à 406 lignes de code. Ses lectures RIFF élémentaires sortent telles quelles dans `src/audio/sf2-riff.ts`.
+  - **Passe complète**, avec la liste unique des kits : 998 fichiers, 14 610 cas verts, deux rouges.
+    - `DEPENDANCES-AUDIO.md` n'avait pas les deux modules neufs, tous deux purs. La table est régénérée, et son garde repasse vert.
+    - `scripts/makensis-sans-cmd.test.ts` lit le `node_modules` de l'arbre, installé avant la PR #562. La CI installe depuis le verrou.
+
 - **LE RÉGLAGE « CALCUL » DES NŒUDS DIRECTML NOMME UNE CARTE DE LA MACHINE.** Demande de Fabien du 2026-12-05 : un choix du périphérique dans l'inspecteur, « Refus, par nom ».
   - **La liste** de « Bruitage IA » et de « Texte → image (SDXS) » est suivie des cartes que DirectML voit, par leur nom : sur la machine de développement, « Intel(R) UHD Graphics » et « NVIDIA GeForce RTX 2060 ».
     - La liste de Chromium (`app.getGPUInfo("basic").gpuDevice`) y porte quatre adaptateurs pour deux circuits : l'Intel deux fois, et le rendu logiciel de Windows (`vendorId` 0x1414), écarté. Un nom déjà vu garde son premier numéro.
@@ -1095,6 +1115,11 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
   - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` à 27 avertissements et 0 erreur, aucun dans les fichiers touchés ; les contrats des notices et des composants relus à la main, leurs crochets ne lisant pas un arbre de session ; `CROISEMENT_FICHES=corpus-fabriquer-debut,corpus-fabriquer-fin npm run croisement`, 32 cas verts ; `COMPOSANTS=corpus-fabriquer-debut,corpus-fabriquer-fin npm run messages-anglais`, aucun message en français ; passe complète en 24 min 18 s, 889 fichiers et 13 359 cas, 13 336 verts et 23 sautés, aucun rouge. **Non vérifié** : le garde-fou du dossier lu dans l'application, éprouvé seulement sur le pont simulé, pour ne rien risquer sur `D:\corpus satie` ; l'interface anglaise dans l'application.
 
 ### Changed
+
+- **LES KITS DE LA BANQUE 128 VIENNENT D'UNE SEULE LISTE.** Ordre de Fabien du 2026-12-05, « unifier les deux listes de kits ».
+  - **Avant.** « Batterie à motifs » (`src/plugins/batterie-soundhelix.ts`) et la batterie de « Composer à la SoundHelix » (`src/plugins/compositeur-reglages.ts`) portaient chacune sa copie des neuf kits, recopiées l'une de l'autre. Un kit ajouté à l'une pouvait manquer à l'autre.
+  - **Maintenant**, les deux lisent `KITS_SOUNDFONT` (`src/audio/kits-soundfont.ts`). Les libellés, les identifiants et l'ordre sont ceux des deux copies, identiques : rien ne change à l'écran ni dans un graphe enregistré.
+  - **Tenu par deux cas neufs** (`src/plugins/kits-soundfont.test.ts`). Le premier vérifie que les deux nœuds offrent la même liste. Le second, qu'aucun kit n'a changé de libellé, d'identifiant ni de place. Ils ont été vus rouges sur cinq fautes plantées : un nœud privé du Kit Attic, puis de sa propre copie, des langues inversées, un libellé changé, deux kits permutés.
 
 - **« COMPOSER À LA SOUNDHELIX » : LA BATTERIE DES STYLES À DANSER SORT AU MILIEU DU MORCEAU, PUIS REVIENT.** Décision E2 du 2026-12-01 (« Option 1 »), deuxième pas de l'axe 3, les styles électroniques.
   - **Le manque, mesuré.**
