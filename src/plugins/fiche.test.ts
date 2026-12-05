@@ -183,12 +183,15 @@ describe("une fiche ne lit que les réglages qu'elle déclare", () => {
     let anciens = 0;
     for (const f of toutesLesFiches) {
       const vivants = new Set(f.parametres.flatMap((p: ParametreDef) => [p.nom, ...(p.nomsHerites ?? [])]));
-      for (const nom of f.anciensReglages ?? []) {
+      // UN RÉGLAGE SCINDÉ AUSSI : le chargement le partage avant de traduire les noms hérités, et un
+      // nom réclamé par les deux migrations irait à l'une selon l'ordre du code.
+      for (const nom of [...(f.anciensReglages ?? []), ...(f.reglagesScindes ?? []).map((s) => s.ancien)]) {
         anciens++;
         if (vivants.has(nom)) fautes.push(`${f.id} : « ${nom} » est encore un réglage, ou un nom hérité`);
       }
     }
-    // « Fondu » du masque de zones et « Instrument » de la boîte à groove, le 2026-11-11.
+    // « Instrument » de la boîte à groove, ancien réglage depuis le 2026-11-11, et « Fondu » du masque
+    // de zones, ancien réglage le même jour, scindé au chargement depuis le 2026-12-05.
     expect(anciens, "le garde doit voir les anciens réglages déclarés").toBeGreaterThanOrEqual(2);
     expect(fautes).toEqual([]);
   });

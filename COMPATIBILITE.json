@@ -5125,7 +5125,7 @@
     {"nom":"Fondu d'entrée","type":"curseur","defaut":10,"min":0,"max":2000,"unite":"ms"},
     {"nom":"Fondu de sortie","type":"curseur","defaut":10,"min":0,"max":2000,"unite":"ms"}
    ],
-   "anciensReglages": ["Fondu"]
+   "reglagesScindes": [{"ancien":"Fondu","vers":{"Fondu d'entrée":0.5,"Fondu de sortie":0.5}}]
   },
   "matrice-activite": {
    "version": 1,

@@ -43,5 +43,5 @@ export { estResultatEnErreur } from "./execution";
 // et passée en paramètre générique. Côté audio, c'est `ValeurAudio` de `audio/types-domaine.ts`.
 export type {
   ContexteExecution, FonctionPlugin,
-  PortDef, ParametreDef, PluginDef,
+  PortDef, ParametreDef, PluginDef, ReglageScinde,
 } from "./types";

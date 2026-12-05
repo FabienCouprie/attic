@@ -10,10 +10,13 @@
 //
 // Écrit dans le hook, ce calcul n'aurait pu être éprouvé que par un rendu React. Ici, il se mesure
 // directement, avec un registre que le cas fournit.
-import type { PerteAuChargement } from "../core";
+import type { PerteAuChargement, ReglageScinde } from "../core";
 
 /** Ce qu'il faut savoir d'une fiche pour dire si un réglage enregistré est encore lu. */
-export interface FicheMinimale { parametres: { nom: string; nomsHerites?: string[]; facteurHerite?: number }[] }
+export interface FicheMinimale {
+  parametres: { nom: string; nomsHerites?: string[]; facteurHerite?: number }[];
+  reglagesScindes?: readonly ReglageScinde[];
+}
 
 export interface NoeudCharge {
   id: string;
@@ -77,6 +80,9 @@ export function pertesDesNoeuds(
  * enregistrée arrive en mille millisecondes et non en une. Le produit est ramené à quinze chiffres
  * significatifs : 1,1 × 1000 rend 1100,0000000000002 en virgule flottante, et c'est 1100 que
  * l'inspecteur doit montrer.
+ *
+ * ELLE PARTAGE AUSSI LES ANCIENS RÉGLAGES SCINDÉS, `reglagesScindes` sur la fiche : voir `scinder`.
+ * Le compte rendu est celui des valeurs écrites sous un nom d'aujourd'hui.
  */
 export function traduireNomsHerites(
   noeuds: NoeudCharge[],
@@ -97,6 +103,7 @@ export function traduireNomsHerites(
         versAujourdhui.set(ancien, { nom: p.nom, facteur: p.facteurHerite });
       }
     }
+    traduits += scinder(parametres, def.reglagesScindes ?? [], vivants);
     if (versAujourdhui.size === 0) continue;
     for (const cle of Object.keys(parametres)) {
       const neuf = versAujourdhui.get(cle);
@@ -112,6 +119,35 @@ export function traduireNomsHerites(
 function convertir(valeur: unknown, facteur: number | undefined): unknown {
   if (facteur === undefined || typeof valeur !== "number" || !Number.isFinite(valeur)) return valeur;
   return Number((valeur * facteur).toPrecision(15));
+}
+
+/**
+ * Partage chaque ancien réglage scindé entre les réglages d'aujourd'hui, puis retire l'ancienne clé.
+ *
+ * LES RÈGLES DES NOMS HÉRITÉS VALENT ICI, et pour les mêmes raisons : un réglage d'aujourd'hui que
+ * le fichier porte déjà garde sa valeur, et seul l'autre côté reçoit sa part ; un ancien nom qui est
+ * aussi un nom vivant est ignoré ; une destination qui n'est pas un réglage vivant ne reçoit rien.
+ *
+ * UNE VALEUR QUI N'EST PAS UN NOMBRE RESTE EN PLACE, et le rapport la dit perdue. La multiplier
+ * rendrait `NaN`, que le moteur lirait comme un nombre : pire que le défaut, et sans un mot.
+ */
+function scinder(
+  parametres: Record<string, unknown>, scissions: readonly ReglageScinde[], vivants: ReadonlySet<string>,
+): number {
+  let ecrits = 0;
+  for (const { ancien, vers } of scissions) {
+    if (vivants.has(ancien) || !(ancien in parametres)) continue;
+    const brut = parametres[ancien];
+    const valeur = typeof brut === "number" ? brut : typeof brut === "string" && brut.trim() !== "" ? Number(brut) : NaN;
+    if (!Number.isFinite(valeur)) continue;
+    for (const [neuf, facteur] of Object.entries(vers)) {
+      if (facteur === undefined || !vivants.has(neuf) || neuf in parametres) continue;
+      parametres[neuf] = convertir(valeur, facteur);
+      ecrits += 1;
+    }
+    delete parametres[ancien];
+  }
+  return ecrits;
 }
 
 /**

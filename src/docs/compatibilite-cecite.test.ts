@@ -100,6 +100,11 @@ const RUPTURES: [SorteEcart, (m: Manifeste) => string][] = [
     const [id, i] = premierReglage((r) => (r.choix ?? []).length > 0, "un choix");
     m.composants[id].reglages[i].choix!.push("__valeur disparue"); return id;
   }],
+  ["scission-changee", (m) => {
+    const id = premier((c) => (c.reglagesScindes ?? []).length > 0, "un réglage scindé");
+    const s = m.composants[id].reglagesScindes![0];
+    const [nom] = Object.keys(s.vers); s.vers[nom] += 1; return id;
+  }],
   ["port-retire", (m) => {
     m.composants[ids[0]].sorties.push({ nom: "__port disparu", type: "audio" }); return ids[0];
   }],
@@ -170,6 +175,11 @@ const COMPATIBLES: [SorteEcart, (m: Manifeste) => string][] = [
   ["port-facultatif", (m) => {
     const id = premier((c) => c.entrees.some((p) => p.requis === false), "une entrée facultative");
     delete m.composants[id].entrees.find((p) => p.requis === false)!.requis; return id;
+  }],
+  ["reglage-scinde", (m) => {
+    const id = premier((c) => (c.reglagesScindes ?? []).length > 0, "un réglage scindé");
+    m.composants[id].reglages.push({ nom: m.composants[id].reglagesScindes![0].ancien, type: "curseur", defaut: 0 });
+    return id;
   }],
 ];
 

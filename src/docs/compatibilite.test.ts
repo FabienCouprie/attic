@@ -76,6 +76,7 @@ function rapportDesRuptures(liste: Ecart[]): string {
     "  · un réglage qui change d'unité : un nom neuf, l'ancien dans `nomsHerites` et la conversion dans `facteurHerite` (1000 pour des secondes devenues des millisecondes) ;",
     "  · une valeur de choix retirée : `optionsHeritees`, de l'ancienne valeur vers l'identifiant qui la remplace ;",
     "  · un réglage retiré que l'exécuteur relit encore : `anciensReglages` de la fiche ;",
+    "  · un réglage remplacé par plusieurs : `reglagesScindes` de la fiche, avec la part de chacun ;",
     "  · un composant retiré : la table `ALIAS` de `src/audio/alias.ts`.",
     "",
     "SECONDE SORTIE : déclarer la rupture dans `src/docs/ruptures-declarees.json`, raison écrite, puis",

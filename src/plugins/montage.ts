@@ -236,9 +236,12 @@ export const fiches: FicheAudio[] = ([
         doc: "Durée de la rampe qui suit chaque zone, à l'extérieur d'elle également. Deux zones dont les rampes se rencontrent prennent la plus haute des deux valeurs.",
         docEn: "Length of the ramp after each zone, outside it as well. Two zones whose ramps meet take the higher of the two values." },
     ],
-    // L'ancien fondu unique, que les deux fondus nommés ont remplacé : un projet enregistré avant eux
-    // le porte encore, et l'exécuteur en tire la moitié de chaque côté.
-    anciensReglages: ["Fondu"],
+    // L'ANCIEN FONDU UNIQUE, que les deux fondus nommés ont remplacé le 2026-09-27. Il posait une
+    // rampe de la moitié de sa valeur de chaque côté : un projet enregistré avant eux s'ouvre donc
+    // avec cette moitié dans chacun, sauf celui qu'il porte déjà. La conversion se fait au
+    // chargement (`ui/pertes-chargement.ts`) : lue ici en repli d'un réglage déclaré, la moitié
+    // n'était jamais prise, le moteur rendant le défaut déclaré, et « Fondu: 40 » sonnait à 10 ms.
+    reglagesScindes: [{ ancien: "Fondu", vers: { "Fondu d'entrée": 0.5, "Fondu de sortie": 0.5 } }],
     async executer(ctx) {
       const a = entreeAudio(ctx, 0);
       if (sansEntree(a)) return a;
@@ -251,15 +254,10 @@ export const fiches: FicheAudio[] = ([
       // L'ENVELOPPE EST CELLE DU DOSAGE, et c'est ce qui garantit que les deux nœuds marquent les
       // mêmes frontières. Lus sur les mêmes zones, un masque et un dosage doivent monter et
       // descendre aux mêmes échantillons, sans quoi les combiner laisserait un bord découvert.
-      //
-      // LES DEUX FONDUS HÉRITENT DE L'ANCIEN RÉGLAGE UNIQUE, ET DE SA MOITIÉ. « Fondu » posait une
-      // rampe de la moitié de sa valeur de chaque côté ; un projet enregistré avec 20 ms garde donc
-      // ses rampes de 10 ms, et les nouveaux réglages disent, eux, exactement la durée de la rampe.
-      const heritage = ctx.paramNombre("Fondu", 20) / 2;
       const g = enveloppeDeZones({
         longueur: len, sampleRate: sr, zones,
-        fonduEntreeSec: Math.max(0, ctx.paramNombre("Fondu d'entrée", heritage)) / 1000,
-        fonduSortieSec: Math.max(0, ctx.paramNombre("Fondu de sortie", heritage)) / 1000,
+        fonduEntreeSec: Math.max(0, ctx.paramNombre("Fondu d'entrée", 10)) / 1000,
+        fonduSortieSec: Math.max(0, ctx.paramNombre("Fondu de sortie", 10)) / 1000,
         horsZones: !garder,
       });
 
