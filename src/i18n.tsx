@@ -809,7 +809,7 @@ const DICO_RUNTIME: Record<string, Record<Langue, string>> = {
   "msg.branchez_une_piste_aligner_entr_e_2": { fr: "Branchez une piste à aligner (entrée 2).", en: "Connect a track to align (input 2)." },
   "msg.var_0_var_1_2": { fr: "{__VAR_0__} · {__VAR_1__}", en: "{__VAR_0__} · {__VAR_1__}" },
   "msg.aucun_silence_ajouter": { fr: "Aucun silence à ajouter.", en: "No silence to add." },
-  "msg.var_0_s_avant_var_1_s_apr_s_total_var_2_s": { fr: "{__VAR_0__}s avant + {__VAR_1__}s après · total {__VAR_2__}s", en: "{__VAR_0__}s before + {__VAR_1__}s after · total {__VAR_2__}s" },
+  "msg.var_0_ms_avant_var_1_ms_apr_s_total_var_2_s": { fr: "{__VAR_0__} ms avant + {__VAR_1__} ms après · total {__VAR_2__} s", en: "{__VAR_0__} ms before + {__VAR_1__} ms after · total {__VAR_2__} s" },
   "msg.var_0_x_var_1_x_var_2_s_var_3_s": { fr: "{__VAR_0__}x → {__VAR_1__}x · {__VAR_2__}s → {__VAR_3__}s", en: "{__VAR_0__}x → {__VAR_1__}x · {__VAR_2__}s → {__VAR_3__}s" },
   "msg.var_0_motions_var_1": { fr: "{__VAR_0__} émotions{__VAR_1__}", en: "{__VAR_0__} emotions{__VAR_1__}" },
   "msg.aucun_fichier": { fr: "Aucun fichier.", en: "No file." },

@@ -82,13 +82,30 @@ describe("les noms de réglage hérités", () => {
     ].join("\n")).toEqual([]);
   });
 
-  it("et le catalogue en compte UN aujourd'hui, ce qui est dit plutôt que tu", () => {
+  it("UN FACTEUR D'HÉRITAGE EST UN NOMBRE FINI NON NUL, ET NE VA PAS SANS NOM HÉRITÉ", () => {
+    // Zéro effacerait la valeur, NaN la rendrait illisible, et un facteur sans nom hérité ne
+    // convertirait rien : sa déclaration mentirait sur ce que le chargement fait.
+    const fautifs: string[] = [];
+    for (const d of fiches()) {
+      const ps = (d as unknown as { parametres?: { nom: string; nomsHerites?: string[]; facteurHerite?: number }[] }).parametres ?? [];
+      for (const p of ps) {
+        if (p.facteurHerite === undefined) continue;
+        if (!Number.isFinite(p.facteurHerite) || p.facteurHerite === 0) fautifs.push(`${d.id} · « ${p.nom} » : facteur ${p.facteurHerite}`);
+        if ((p.nomsHerites ?? []).length === 0) fautifs.push(`${d.id} · « ${p.nom} » : facteur sans nom hérité`);
+      }
+    }
+    expect(fautifs).toEqual([]);
+  });
+
+  it("et le catalogue en compte TROIS aujourd'hui, ce qui est dit plutôt que tu", () => {
     // ═══ UN GARDE QUI SURVEILLE LE VIDE NE PROUVE RIEN TANT QU'IL NE LE DIT PAS ═══
     //
     // Le mécanisme a précédé son premier usage. Ce chiffre n'est pas un plafond : il monte à chaque
     // renommage. Le premier, le 2026-11-27 : « Bruit » de « Reprendre une chanson », devenu « Départ
     // sur l'audio » parce que le moteur lit cette valeur en sens contraire de l'ancien nom
-    // (`plugins/reprendre-chanson.test.ts`).
+    // (`plugins/reprendre-chanson.test.ts`). Les deux suivants, le 2026-12-05 : « Avant » et
+    // « Après » d'« Ajouter silence », devenus « Silence avant » et « Silence après » en passant
+    // des secondes aux millisecondes, avec un facteur de mille (`plugins/ajouter-silence.test.ts`).
     expect(heritages().length, [
       "",
       "LE NOMBRE DE NOMS HÉRITÉS A CHANGÉ.",
@@ -99,6 +116,6 @@ describe("les noms de réglage hérités", () => {
       "S'il a DESCENDU : un héritage a été retiré. Un projet enregistré qui porte encore l'ancien",
       "nom reperdra donc son réglage, en silence. Le retirer se décide, il ne se subit pas.",
       "",
-    ].join("\n")).toBe(1);
+    ].join("\n")).toBe(3);
   });
 });

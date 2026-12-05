@@ -13,7 +13,7 @@
 import type { PerteAuChargement } from "../core";
 
 /** Ce qu'il faut savoir d'une fiche pour dire si un réglage enregistré est encore lu. */
-export interface FicheMinimale { parametres: { nom: string; nomsHerites?: string[] }[] }
+export interface FicheMinimale { parametres: { nom: string; nomsHerites?: string[]; facteurHerite?: number }[] }
 
 export interface NoeudCharge {
   id: string;
@@ -71,6 +71,12 @@ export function pertesDesNoeuds(
  *     de déclaration vide un réglage en service.
  *   · LE PREMIER DÉCLARANT L'EMPORTE, pour que deux réglages qui revendiqueraient le même ancien
  *     nom ne dépendent pas de l'ordre d'itération d'un objet.
+ *
+ * ET UN RÉGLAGE QUI A CHANGÉ D'UNITÉ EN MÊME TEMPS QUE DE NOM déclare `facteurHerite` : la valeur
+ * numérique trouvée sous l'ancien nom passe au nouveau multipliée par lui, de sorte qu'une seconde
+ * enregistrée arrive en mille millisecondes et non en une. Le produit est ramené à quinze chiffres
+ * significatifs : 1,1 × 1000 rend 1100,0000000000002 en virgule flottante, et c'est 1100 que
+ * l'inspecteur doit montrer.
  */
 export function traduireNomsHerites(
   noeuds: NoeudCharge[],
@@ -84,22 +90,28 @@ export function traduireNomsHerites(
     const def = trouverFiche(ficheId);
     if (!def) continue;
     const vivants = new Set(def.parametres.map((p) => p.nom));
-    const versAujourdhui = new Map<string, string>();
+    const versAujourdhui = new Map<string, { nom: string; facteur?: number }>();
     for (const p of def.parametres) {
       for (const ancien of p.nomsHerites ?? []) {
         if (vivants.has(ancien) || versAujourdhui.has(ancien)) continue;
-        versAujourdhui.set(ancien, p.nom);
+        versAujourdhui.set(ancien, { nom: p.nom, facteur: p.facteurHerite });
       }
     }
     if (versAujourdhui.size === 0) continue;
     for (const cle of Object.keys(parametres)) {
       const neuf = versAujourdhui.get(cle);
       if (!neuf) continue;
-      if (!(neuf in parametres)) { parametres[neuf] = parametres[cle]; traduits += 1; }
+      if (!(neuf.nom in parametres)) { parametres[neuf.nom] = convertir(parametres[cle], neuf.facteur); traduits += 1; }
       delete parametres[cle];
     }
   }
   return traduits;
+}
+
+/** Une valeur héritée dans l'unité d'aujourd'hui : multipliée si elle est un nombre et qu'un facteur est déclaré. */
+function convertir(valeur: unknown, facteur: number | undefined): unknown {
+  if (facteur === undefined || typeof valeur !== "number" || !Number.isFinite(valeur)) return valeur;
+  return Number((valeur * facteur).toPrecision(15));
 }
 
 /**

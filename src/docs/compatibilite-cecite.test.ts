@@ -92,6 +92,10 @@ const RUPTURES: [SorteEcart, (m: Manifeste) => string][] = [
     const [id, i] = premierReglage((r) => r.graine === true, "une graine");
     delete m.composants[id].reglages[i].graine; return id;
   }],
+  ["reglage-facteur", (m) => {
+    const [id, i] = premierReglage((r) => r.facteurHerite !== undefined, "un nom hérité converti");
+    delete m.composants[id].reglages[i].facteurHerite; return id;
+  }],
   ["choix-retire", (m) => {
     const [id, i] = premierReglage((r) => (r.choix ?? []).length > 0, "un choix");
     m.composants[id].reglages[i].choix!.push("__valeur disparue"); return id;
@@ -138,6 +142,19 @@ const COMPATIBLES: [SorteEcart, (m: Manifeste) => string][] = [
   ["reglage-ajoute", (m) => {
     const id = premier((c) => c.reglages.length > 0 && !c.entrees.some((p) => p.module), "un réglage hors modulation");
     m.composants[id].reglages.pop(); return id;
+  }],
+  // L'ANCIEN CONTRAT EST CELUI D'AVANT LE RENOMMAGE : l'ancien nom, les nombres dans l'ancienne unité.
+  ["reglage-converti", (m) => {
+    const [id, i] = premierReglage((r) => r.facteurHerite !== undefined, "un nom hérité converti");
+    const { nomsHerites, facteurHerite, defaut, min, max, ...reste } = m.composants[id].reglages[i];
+    const f = facteurHerite!;
+    m.composants[id].reglages[i] = {
+      ...reste, nom: nomsHerites![0],
+      ...(typeof defaut === "number" ? { defaut: defaut / f } : { defaut }),
+      ...(min !== undefined ? { min: min / f } : {}), ...(max !== undefined ? { max: max / f } : {}),
+      unite: "__ancienne unité",
+    };
+    return id;
   }],
   ["choix-ajoute", (m) => {
     const [id, i] = premierReglage((r) => (r.choix ?? []).length > 1 && r.choix![r.choix!.length - 1] !== r.defaut, "un choix à deux valeurs");
