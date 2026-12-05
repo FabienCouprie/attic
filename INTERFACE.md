@@ -18,7 +18,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 - **Lecteur générique** : `non` veut dire qu'une vue de ce composant déclare porter elle-même un
   moyen d'écouter, et que le nœud retire donc le sien.
 
-**549 composants**, dont **100** avec une vue propre et **7** sans lecteur générique.
+**550 composants**, dont **100** avec une vue propre et **7** sans lecteur générique.
 
 ## Les composants habillés d'une vue
 
@@ -151,6 +151,7 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Anneau de Möbius | `anneau-moebius` | 240 × 118 |
 | Apparier sur une référence | `apparier-reference` | 240 × 140 |
 | Apprendre sur un corpus | `apprendre-corpus` | 240 × 140 |
+| Apprendre un style | `apprendre-style` | 240 × 140 |
 | Arc-en-ciel acoustique | `arc-en-ciel-acoustique` | 240 × 162 |
 | Arpège par durée d'accord | `arpege-duree-accord` | 240 × 162 |
 | Arpège flocon de Koch | `arpege-koch` | 240 × 140 |
@@ -212,7 +213,7 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Cloche de Risset | `cloche-risset` | 240 × 118 |
 | Cloner une voix | `cloner-voix` | 240 × 140 |
 | Color Looper | `color-looper` | 240 × 140 |
-| Composer un MIDI | `composer-midi` | 240 × 118 |
+| Composer un MIDI | `composer-midi` | 240 × 140 |
 | Composer un plan | `composer-plan` | 240 × 184 |
 | Composer à la SoundHelix | `composer-soundhelix` | 240 × 184 |
 | Compresseur | `compresseur` | 240 × 228 |

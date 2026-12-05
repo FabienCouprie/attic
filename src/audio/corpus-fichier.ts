@@ -76,6 +76,7 @@ export function corpusDepuisJson(texte: string): CorpusRelu {
     return {
       source: p.source,
       tonalite: p.tonalite ?? null,
+      ...(p.metrique ? { metrique: p.metrique } : {}),
       sequence: { notes, tempo: 60, titre: p.source, voix: p.voix.map((nom, numero) => ({ numero, ...(nom ? { nom } : {}) })) },
     };
   });

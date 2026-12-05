@@ -376,6 +376,7 @@ const DICO: Record<string, Record<Langue, string>> = {
   "typeFlux.accordage": { fr: "Accordage", en: "Tuning" },
   "typeFlux.corpus": { fr: "Corpus", en: "Corpus" },
   "typeFlux.modele-harmonique": { fr: "Modèle harmonique", en: "Harmonic model" },
+  "typeFlux.style-appris": { fr: "Style appris", en: "Learned style" },
   "typeFlux.soundfont": { fr: "SoundFont", en: "SoundFont" },
   "univers.Entrées": { fr: "Entrées", en: "Inputs" },
   "univers.Traitement": { fr: "Traitement", en: "Processing" },

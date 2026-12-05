@@ -30,6 +30,7 @@ import type { Corpus, PieceDuCorpus } from "./corpus";
 import type { ModeleHarmonique } from "./modele-harmonique";
 import type { SoundFontAttic } from "./soundfont-attic";
 import { apprendreSurCorpus } from "./champ-apprentissage";
+import { ajouterAuStyle, jetonsDeSequence, nouveauStyle, type ModeleDeStyle } from "./text2midi-style";
 import { calculerHarmonie } from "./soundhelix-harmonie";
 import { harmonieEnMidi } from "./soundhelix-harmonie-midi";
 
@@ -108,6 +109,13 @@ export function modeleDEssai(): ModeleHarmonique {
   });
   if (!r.modele) throw new Error("le corpus d'essai n'apprend aucun modèle");
   return r.modele;
+}
+
+/** Un style appris à l'ordre 4 sur le corpus d'essai, octave comprise : de quoi nourrir une entrée « Style ». */
+export function styleDEssai(): ModeleDeStyle {
+  const m = nouveauStyle(4, true);
+  for (const p of corpusDEssai().pieces) ajouterAuStyle(m, jetonsDeSequence(p.sequence, { programme: 0, mesure: p.metrique }));
+  return m;
 }
 
 /**
@@ -306,6 +314,7 @@ export function valeurDEssai(type: string, sousType?: string, o: OptionsEssai = 
     case "sequence": return sequenceDEssai();
     case "corpus": return corpusDEssai();
     case "modele-harmonique": return modeleDEssai();
+    case "style-appris": return styleDEssai();
     case "midi": return sousType === "harmonie" ? harmonieDEssai() : midiDEssai();
     case "texte": return texteDEssai(sousType);
     case "accordage": return accordageDEssai();

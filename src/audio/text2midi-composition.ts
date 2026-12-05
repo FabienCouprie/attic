@@ -256,6 +256,8 @@ export interface OptionsComposition {
   surJeton?: (ecrits: number) => void;
   /** Lève pour arrêter : rappelé avant chaque passe du modèle. */
   verifierArret?: () => void;
+  /** Retouche les logits du modèle avant les contraintes, la suite écrite en main : un style appris. */
+  orienter?: (logits: Float32Array, jetons: readonly number[]) => void;
 }
 
 /** Les jetons écrits, sans BOS, jusqu'à la longueur demandée ou au jeton de fin. */
@@ -266,6 +268,7 @@ export async function composerJetons(o: OptionsComposition): Promise<number[]> {
     if (jeton === null) {
       o.verifierArret?.();
       const logits = Float32Array.from(await o.pas(jetons));
+      o.orienter?.(logits, jetons);
       o.contraintes.masquer(logits);
       jeton = tirer(logits, o.temperature, o.aleatoire());
     }

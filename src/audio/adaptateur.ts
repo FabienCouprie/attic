@@ -33,6 +33,7 @@ import { estCercle } from "./cercle";
 import { estSequence } from "./sequence";
 import { estCorpus } from "./corpus";
 import { estModeleHarmonique } from "./modele-harmonique";
+import { estStyleAppris } from "./text2midi-style-valeur";
 import { estSoundFontAttic } from "./soundfont-attic";
 import { depuisPaquetAudio, versPaquetAudio } from "./paquet-audio";
 import { ouvrirRecueilDesRangs } from "./sf2-repli";
@@ -230,6 +231,20 @@ if (typeof window !== "undefined") {
   // programme : ni du son, ni une banque du sampler, qui ne se choisit pas par un changement de
   // programme. Voir `audio/soundfont-attic.ts`.
   registre.enregistrerTypeFlux({ id: "soundfont", couleur: "#87e1f0", libelle: "SoundFont", estDuType: estSoundFontAttic });
+  // PERVENCHE PÂLE ET POINT EN LOSANGE, choisis par la mesure le 2026-12-05 sur les dix-huit
+  // couleurs du registre et le fond #0f0b17, parmi les teintes de clarté L* 55 au moins, sur une
+  // grille de quinze en quinze.
+  //
+  // LE CRITÈRE EST LA CIEDE2000, comme pour le SoundFont. Le meilleur de la recherche était un olive
+  // terne (#968700), à 20,5 du MIDI, mais à 23,5 de l'accordage, qui est un losange lui aussi : deux
+  // ports de même forme et de teintes voisines. La pervenche (#b4c3ff) est à 19,4 du texte, son plus
+  // proche voisin, dont le point est rond, et à 54,1 et 38,2 des deux autres losanges, l'accordage
+  // et le modèle harmonique. En CIE76, la mesure du garde, elle est à 25,4 du texte. L* 79,6.
+  //
+  // LE LOSANGE est celui des deux autres règles qu'on applique à des hauteurs : un style appris sur
+  // un corpus n'est ni du son ni des notes, c'est ce que « Composer un MIDI » suit en écrivant. Voir
+  // `audio/text2midi-style.ts`.
+  registre.enregistrerTypeFlux({ id: "style-appris", couleur: "#b4c3ff", forme: "losange", libelle: "Style appris", estDuType: estStyleAppris });
 
 let domaine: Promise<void> | null = null;
 

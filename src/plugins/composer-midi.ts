@@ -30,6 +30,7 @@ import { ErreurAnnulation, estAnnulation } from "../core/annulation";
 import { SIGNATURES } from "../audio/signatures";
 import { lireModeleSentencePiece, tokeniserT5, type ModeleSentencePiece } from "../audio/text2midi-tokeniseur";
 import { composerJetons, DecodageContraint, type ChampsText2midi } from "../audio/text2midi-composition";
+import { estStyleAppris, orienterParStyle } from "../audio/text2midi-style";
 import { decoderRemi, mesuresDuTokeniseur, partitionVersMidi } from "../audio/text2midi-remi";
 import { NOTICE_COMPOSER_MIDI, NOTICE_COMPOSER_MIDI_EN } from "./composer-midi-notice";
 
@@ -37,6 +38,14 @@ const en = () => langueCourante() === "en";
 
 /** Une légende à la façon de MidiCaps, sur laquelle le modèle a appris : elle vaut exemple. */
 export const PROMPT_DEFAUT = "A melodic and relaxing classical piece featuring piano and strings, in C major at a moderate tempo, with a 4/4 time signature.";
+
+/**
+ * Le poids du style par défaut. MESURÉ sur douze chorals de Bach écartés de l'apprentissage, style
+ * d'ordre 8 avec l'octave : 1,276 bit par jeton pour le modèle seul, 1,103 au poids 0,25, 1,123 à
+ * 0,5, 1,279 à 1. Le demi garde presque tout le gain et s'entend mieux en composition libre : les
+ * durées s'approchent de celles du corpus (distance de Jensen-Shannon de 0,58 sans style à 0,16).
+ */
+export const POIDS_DU_STYLE = 0.5;
 
 /** Les deux paquets, par la précision ; `electron/text2midi.cjs` porte les mêmes. */
 const PAQUETS = { fp32: "text2midi", fp16: "text2midi-fp16" } as const;
@@ -110,7 +119,10 @@ export const fiches: FicheAudio[] = ([
     resumeEn: "Writes a piece as MIDI from a description in words, under the requested instruments, metre, tempo and scale.",
     notice: NOTICE_COMPOSER_MIDI,
     noticeEn: NOTICE_COMPOSER_MIDI_EN,
-    entrees: [{ nom: "Prompt", nomEn: "Prompt", type: "texte", sousType: "prompt", requis: false }],
+    entrees: [
+      { nom: "Prompt", nomEn: "Prompt", type: "texte", sousType: "prompt", requis: false },
+      { nom: "Style", nomEn: "Style", type: "style-appris", requis: false },
+    ],
     sorties: [{ nom: "MIDI", type: "midi" }],
     parametres: [
       { nom: "Prompt", nomEn: "Prompt", type: "texte", defaut: PROMPT_DEFAUT, defautEn: PROMPT_DEFAUT,
@@ -155,6 +167,9 @@ export const fiches: FicheAudio[] = ([
       { nom: "Température", nomEn: "Temperature", type: "curseur", plage: [0.1, 2], pas: 0.05, defaut: 0.9,
         doc: "Basse, le modèle prend ce qu'il préfère ; haute, il s'en écarte.",
         docEn: "Low, the model takes what it prefers; high, it strays from it." },
+      { nom: "Poids du style", nomEn: "Style weight", type: "curseur", plage: [0, 2], pas: 0.05, defaut: POIDS_DU_STYLE,
+        doc: "La part du style branché sur l'entrée « Style » dans chaque choix du modèle. À zéro, ou sans style branché, il n'agit pas.",
+        docEn: "The share of the style connected to the « Style » input in every choice of the model. At zero, or with no style connected, it does not act." },
       { nom: "Arrêt à la fin", nomEn: "Stop at the end", type: "choix", ...choixOuiNon("non"), defaut: "Non", defautEn: "No",
         doc: "« Oui » laisse le modèle finir le morceau avant la longueur demandée. « Non » écrit toujours toute la longueur.",
         docEn: "« Yes » lets the model end the piece before the requested length. « No » always writes the whole length." },
@@ -176,6 +191,8 @@ export const fiches: FicheAudio[] = ([
       const longueur = Math.round(Math.min(2000, Math.max(100, ctx.paramNombre("Longueur", 1000))));
       const temperature = Math.max(0.05, ctx.paramNombre("Température", 0.9));
       const { graine, aleatoire } = hasardDuNoeud(ctx.paramNombre("Graine", 0));
+      const style = ctx.entree(1);
+      const poids = estStyleAppris(style) ? Math.max(0, ctx.paramNombre("Poids du style", POIDS_DU_STYLE)) : 0;
 
       // L'AUTRE PAQUET EST ÉCARTÉ : la précision choisie n'a besoin que du sien.
       await annoncerModele(ctx, "composer-midi", traduire("progress.text2midi.ouverture"), [PAQUETS[precision === "fp16" ? "fp32" : "fp16"]]);
@@ -198,6 +215,7 @@ export const fiches: FicheAudio[] = ([
             return r.logits;
           },
           contraintes, longueur, temperature, aleatoire,
+          ...(poids > 0 && estStyleAppris(style) ? { orienter: orienterParStyle(style, ouvert.jetons, poids) } : {}),
           surJeton: (n) => { if (n % 10 === 0) ctx.onProgress(traduire("progress.text2midi.jetons", n, longueur)); },
           verifierArret: () => { if (ctx.signal?.aborted) throw new ErreurAnnulation(); },
         });
@@ -220,6 +238,7 @@ export const fiches: FicheAudio[] = ([
             `${Math.round(partition.tempos[0].bpm * 100) / 100} BPM`,
             `${numerateur}/${denominateur}`,
             en() ? `seed ${graine}` : `graine ${graine}`,
+            ...(poids > 0 ? [`style ${en() ? poids : String(poids).replace(".", ",")}`] : []),
             `${secondes} s`,
           ].join(" · "),
         };

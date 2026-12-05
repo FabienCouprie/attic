@@ -6,6 +6,39 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **« APPRENDRE UN STYLE », ET L'ENTRÉE « STYLE » DE « COMPOSER UN MIDI » : TEXT2MIDI APPREND D'UN CORPUS, VOIE 1.** Ordres de Fabien du 2026-12-05, « oui lance lot 1 et la voie 1 », puis « Lance le lot 2 ». Le réseau n'est pas réentraîné : un modèle de suites appris sur un corpus s'ajoute à ses logits à chaque jeton (la fusion superficielle des modèles de langue en reconnaissance de la parole).
+  - **L'encodeur REMI de miditok 3.0.3, refait en TypeScript** (`audio/text2midi-encodage.ts`), l'inverse du décodeur du lot 2 : le rééchantillonnage de symusic, la fusion des pistes d'un même programme, les mesures retardées à la barre suivante, vélocités, durées et tempos au plus proche, puis barres et positions. Identique à miditok sur 652 cas (les 361 chorals, cinq suites du lot 0, quinze cas faits main, trois cents au hasard), 429 985 jetons. Un seul écart voulu : une partition qui mêle des mesures en x/4 et en x/8 est refusée, miditok la rééchantillonnant par sections avec un indice relatif pris pour absolu. 54 de ces cas sont gardés dans `text2midi-encodage.miditok.json`.
+  - **Le style** (`audio/text2midi-style.ts`) est un n-gramme interpolé, au lissage de Witten et Bell, sur une vue des jetons : une hauteur y devient l'intervalle depuis la précédente du même instrument, avec son octave ; un instrument, un tempo, une mesure n'y sont plus que leur classe. L'ordre 8 par défaut est le meilleur mesuré : sur 37 chorals écartés de l'apprentissage, 1,30 bit par symbole à l'ordre 6, 1,26 à l'ordre 8, 1,27 à l'ordre 12.
+  - **L'octave est nécessaire.** Sans elle, une composition sur trois restait dans l'aigu, à une hauteur moyenne de 93 à 99 et jusqu'à 108. Avec elle, les six compositions ont tenu le registre des chorals : 58 à 62,5 de moyenne, pour 60,8 au corpus.
+  - **Le gain, mesuré** sur douze chorals écartés, à partir des logits de text2midi float16 mis en cache :
+    - modèle seul : 1,276 bit par jeton ; style au poids 0,25 : 1,103 ; au poids 0,5 : 1,123 ;
+    - un poids par famille de jeton ne gagne que 1,4 % de plus : un seul réglage suffit ;
+    - en composition libre, le style rapproche les durées de celles des chorals (distance de Jensen-Shannon de 0,58 à 0,16) et supprime les changements de tempo erratiques du modèle seul ;
+    - en revanche, il écrit trop d'accords plaqués : 76 à 91 % d'attaques à quatre notes, contre 51 % dans le corpus.
+  - **« Apprendre un style »**, nœud `apprendre-style`, « Autres » → « Test zone » :
+    - une entrée « Corpus », et deux sorties, « Style » et « Rapport » ;
+    - deux réglages : « Ordre » (8 par défaut) et « Octave » (cochée par défaut) ;
+    - chaque pièce est écrite sur un seul instrument, sous la mesure que porte son fichier, ou en 4/4 à défaut. La lecture d'un corpus garde désormais cette mesure (`PieceDuCorpus.metrique`) ;
+    - un corpus en fabrication est attendu ;
+    - l'apprentissage se fait dans le fil, pièce par pièce, en rendant la main à la page entre deux pièces.
+  - **« Composer un MIDI »** reçoit une entrée « Style » et un réglage « Poids du style », de 0 à 2, à 0,5 par défaut. Le message donne le poids quand un style agit. Sans style, ou à poids nul, le fichier rendu est identique à l'octet.
+  - **Un type de port neuf, `style-appris`**, de couleur pervenche pâle (#b4c3ff), en losange. La couleur a été mesurée : elle est à 19,4 en CIEDE2000 du texte, son plus proche voisin, dont le point est rond, et à 54,1 et 38,2 des deux autres losanges.
+  - **Tenu par 77 cas** :
+    - 58 sur l'encodeur, contre miditok ;
+    - 12 sur le style ;
+    - 6 sur « Apprendre un style », par son exécuteur ;
+    - 1 sur l'entrée « Style » de « Composer un MIDI », sur le faux pont : sans style, le faux modèle jette ses notes de 21 à 101, et sous le style des chorals d'essai elles restent de 50 à 81 ;
+    - la mesure gardée à la relecture d'un corpus.
+
+    Ces cas ont été vus rouges sur neuf fautes plantées. Deux d'entre elles restaient vertes au premier passage, et deux cas ont été ajoutés pour elles : les clés de contexte écrites à l'envers, et la mesure du fichier ignorée.
+  - **Éprouvé dans l'application** (Electron sur `dist/`, profil jetable, RTX 2060), sur un graphe « Lire un corpus » → « Apprendre un style » → « Composer un MIDI » float16, et un second « Composer un MIDI » sans style :
+    - 360 chorals appris en 961 ms : 370 383 jetons, 118 459 contextes, et les mesures lues dans le fichier (4/4 × 324, 3/4 × 35, 6/4 × 1) ;
+    - 400 jetons composés en 51 s avec le style, et le message dit « style 0,5 » ;
+    - sur toute l'exécution, 5 879 images, dont la plus longue attendue 72 ms ;
+    - rejouée après la fusion de la transposition au centième (#574) : les deux fichiers MIDI identiques à l'octet, 989 ms d'apprentissage, et sur 6 612 images, la plus longue attendue 100 ms.
+  - Tables régénérées : `COMPONENTS.md`, `INTERFACE.md`, `COMPATIBILITE.json`, `DEPENDANCES-AUDIO.md` (trois modules purs neufs), l'ordre du catalogue. Le compte passe à 550 composants dans `AGENTS.md`, le README et `package.json`, avec « Transposition de séquence ».
+  - **La forme du style vit à part** (`audio/text2midi-style-valeur.ts`), sans aucun import, et `text2midi-style.ts` la réexporte. L'union des valeurs (`types-domaine.ts`) la nomme. Le garde de la frontière du moteur suit les imports, types compris, et il est tombé quand le type était lu dans le module du style : de là, `text2midi-remi.ts`, la batterie MIDI et `i18n.tsx` menaient à React.
+
 - **UNE TRANSPOSITION AU CENTIÈME DE DEMI-TON, SUR LE SON, LE MIDI ET LA SÉQUENCE.** Demande de Fabien du 2026-12-05 : « pourquoi ne pas en avoir un qui permet une écriture fractionnaire avec des transpositions à 2.38 », puis « on devrait pouvoir rendre le son, le midi et les séquences ». Huit décisions du même jour, D1 à D8.
   - **L'inspecteur** calait la valeur saisie sur le pas du réglage : au pas de 1, 2,38 devenait 2. Le calage sort dans `ui/caler-parametre.ts` et arrondit aux décimales du pas, sans quoi 2,38 s'affichait 2,380000000000001 (4 934 des 7 203 valeurs au centième de trois plages usuelles).
   - **Le son (D2, les huit transposeurs)** : Phase Vocoder Tonalité, SoundTouch Tonalité, SMS, Shift formants, Vitesse variable, Harmonizer, Glissando de tonalité et Pitch progressif passent au pas de 0,01, messages à deux décimales.

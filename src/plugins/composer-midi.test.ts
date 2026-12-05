@@ -9,6 +9,7 @@ import { parseMidi } from "midi-file";
 import { lancerFiche, type FicheLancable } from "../audio/lancer-fiche";
 import { VOCABULAIRE_TEXT2MIDI_ESSAI as NOMS } from "../audio/text2midi-essai";
 import { ErreurAnnulation, estAnnulation } from "../core/annulation";
+import { styleDEssai } from "../audio/valeurs-essai";
 import { fiches, lireChamps } from "./composer-midi";
 
 const fiche = fiches[0] as unknown as FicheLancable;
@@ -113,6 +114,33 @@ describe("Composer un MIDI", () => {
     expect(hauteurs.length).toBeGreaterThan(10);
     expect(hauteurs.every((h) => [0, 2, 4, 5, 7, 9, 11].includes(h % 12))).toBe(true);
     expect(r.message).toMatch(/^text2midi · dml · 200 jetons · \d+ notes · 1 pistes · 90 BPM · 3\/4 · graine 5 · \d+ s$/);
+  });
+
+  it("suit le style branché sur l'entrée « Style », au poids réglé, et le dit", async () => {
+    // Le faux modèle préfère le do, que la polyphonie lui refuse dans une même attaque : il jette alors
+    // ses notes sur tout le clavier. Le style des chorals d'essai, octave comprise, les tient dans leur
+    // registre. À poids nul, ou sur une entrée qui n'est pas un style, rien ne change, à l'octet.
+    poserPont();
+    const hauteursDe = async (r: Awaited<ReturnType<typeof lancerFiche>>) => {
+      const [, ...pistes] = await evenementsDe(r.valeurs[0] as File);
+      return pistes.flatMap((p) => p.flatMap((e) => (e.type === "noteOn" && "noteNumber" in e ? [e.noteNumber] : [])));
+    };
+    const octets = async (r: Awaited<ReturnType<typeof lancerFiche>>) => [...new Uint8Array(await (r.valeurs[0] as File).arrayBuffer())];
+    const style = styleDEssai();
+    const seul = await lancerFiche(fiche, IMPOSE, { entrees: [null] });
+    const suivi = await lancerFiche(fiche, { ...IMPOSE, "Poids du style": 2 }, { entrees: [null, style] });
+    expect(suivi.erreurRendue).toBe(false);
+    expect(suivi.message).toMatch(/ · graine 5 · style 2 · \d+ s$/);
+    const etendue = (hs: number[]) => Math.max(...hs) - Math.min(...hs);
+    // Relevé à la graine 5 : de 21 à 101 seul, de 50 à 81 sous le style, le registre des chorals.
+    expect(etendue(await hauteursDe(seul))).toBeGreaterThan(60);
+    expect(etendue(await hauteursDe(suivi))).toBeLessThan(40);
+    const nul = await lancerFiche(fiche, { ...IMPOSE, "Poids du style": 0 }, { entrees: [null, style] });
+    const pasUnStyle = await lancerFiche(fiche, { ...IMPOSE, "Poids du style": 2 }, { entrees: [null, "a"] });
+    for (const r of [nul, pasUnStyle]) {
+      expect(r.message).not.toContain("style");
+      expect(await octets(r)).toEqual(await octets(seul));
+    }
   });
 
   it("prend le prompt de l'entrée quand elle est branchée", async () => {
