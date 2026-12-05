@@ -118,6 +118,74 @@ reviewer finds rather than a silence.
 path reaches the production tree, or if any of our own code starts formatting
 with a string it did not write itself.*
 
+### `glob` 7.2.3 — GHSA-c6wh-w8c3-cv3g / CVE-2026-144291 (moderate, dismissed as *inaccurate*)
+
+> Glob: Absolute `ignore` pattern silently bypassed when `root`/`cwd` path
+> contains braces
+
+**The flaw is not in the version we carry.** GitHub lists every release up to
+14.0.5, but the defect lives in the `Ignore` class that glob 9 introduced. That
+class pastes the resolved `root`/`cwd` path into a pattern string, escapes it
+without `magicalBraces`, and parses it again, so braces in the path get
+expanded and the ignore rule stops matching. The advisory was tested on 14.0.4
+only and says that earlier versions were not checked. Our only copy is glob
+7.2.3, which has no such class: `common.js` compiles each ignore pattern
+exactly as the caller wrote it and matches it against the paths it returns.
+`root` and `cwd` are never pasted into a pattern.
+
+**Reproduced against both sides.** We made the same calls on a directory named
+`racine-simple` and on one named `racine{7,8}`, in the five forms the advisory
+describes, using copies installed outside the repository. The braces changed
+the result in:
+
+- 0 of 5 forms with 7.2.3 as published, with its own `minimatch` 3.1.5;
+- 2 of 5 with 14.0.5, the two ignore rules anchored at `root`;
+- 0 of 5 with 14.0.6.
+
+A sixth form, where the caller pastes the path into its own pattern, differs
+in all three versions, the fix included. That is how glob syntax works, not
+this defect.
+
+**Attic never runs it, and does not ship it.**
+
+- Our own code imports neither `glob` nor `rimraf`.
+- `@csound/browser` 6.17.3 declares `rimraf` 3, hence the alert's runtime
+  scope, but never loads it. The only mention of it in the package is its
+  `package.json`.
+- `app-builder-lib` 26.15.3 calls only `createPackageFromStreams` and
+  `statFile` from `@electron/asar` 3.4.1. Inside asar, glob is reached only
+  through `createPackageWithOptions`, and the release build sets `asar: false`
+  anyway.
+- The Windows target is `nsis` only. `electron-winstaller`, Squirrel's
+  builder, never runs, and neither does the `temp` → `rimraf` 2 chain under
+  it.
+- The release workflow cuts the dependencies down to four packages before
+  packaging. Their production closure, 34 packages read from the lockfile,
+  contains no glob. The same walk over all our dependencies does find 7.2.3,
+  through `@csound/browser`.
+- Since the `minimatch` override of alerts 127 and 128, glob 7.2.3 runs with
+  `minimatch` 11 and throws on any wildcard pattern (see `CHANGELOG.md`). Any
+  caller that did exercise it would fail loudly.
+
+**Forcing glob 14 would break the packages that ask for 7.** An override to
+14.0.6 would close the alert through the lockfile. But glob 14 cannot be
+called as a function, and its `glob()` takes no callback:
+
+- `rimraf` 2 and 3 would throw on a wildcard path;
+- the `promisify(glob.glob)` in `@electron/asar` 3.4.1 would never resolve.
+
+Upgrading those packages does not help either:
+
+- `@csound/browser` 7 ships a different Csound engine;
+- `app-builder-lib` pins `@electron/asar` 3.4.1;
+- `temp` 0.9.4 is its latest release, and it still requires `rimraf` ~2.6.2.
+
+**The alert is dismissed as inaccurate on GitHub**, with a pointer to this
+section.
+
+*Re-examine this entry if an advisory names glob 7 itself, if glob reaches the
+production tree, or if any of our own code starts calling glob.*
+
 ## Acknowledgments
 
 We thank the following people who have responsibly reported security vulnerabilities in Attic:

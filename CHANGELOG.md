@@ -1801,6 +1801,34 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Security
 
+- **L'ALERTE DEPENDABOT N° 151 EST REJETÉE COMME INEXACTE : `glob` 7.2.3 N'A PAS LE DÉFAUT DE GHSA-c6wh-w8c3-cv3g.** Confiée par Fabien le 2026-12-05 ; le remède est celui qu'il a choisi le même jour, « Rejeter comme inexacte ».
+  - **L'alerte** : ouverte le 2026-12-04 à 23:07 UTC, au moment où se fermaient les alertes 149 et 150. Gravité moyenne, portée `runtime`. Elle vise `glob` `<= 14.0.5`, corrigé en 14.0.6. Le défaut : une exclusion absolue (`ignore`) ne filtre plus rien quand le chemin `root` ou `cwd` contient des accolades.
+  - **La copie visée** : l'unique copie du dépôt, `glob` 7.2.3. Trois paquets la demandent :
+    - `rimraf` 3.0.2, sous `@csound/browser`, d'où la portée `runtime` ;
+    - `@electron/asar` 3.4.1, en dev ;
+    - `rimraf` 2.6.3, sous `temp` 0.9.4, en dev.
+  - **Où vit le défaut** : dans la classe `Ignore` de `glob` 9 et suivants. Elle colle le chemin `root` dans une chaîne de motif, l'échappe sans `magicalBraces`, puis la relit avec `minimatch`. Les accolades du chemin se font alors développer. L'avis n'a été éprouvé que sur 14.0.4 et dit que les versions antérieures n'ont pas été vérifiées. `glob` 7 n'a pas cette classe : `common.js` compile chaque exclusion telle que l'appelant l'a écrite, et n'y colle jamais `root` ni `cwd`.
+  - **Reproduit** hors du dépôt : le même appel sur un dossier `racine-simple` et sur un dossier `racine{7,8}`, dans les cinq formes de l'avis. Les accolades changent le rendu :
+    - 7.2.3 telle que publiée, avec son `minimatch` 3.1.5 : aucune des cinq formes ;
+    - 14.0.5 : deux formes, les deux exclusions ancrées à `root` ;
+    - 14.0.6 : aucune forme.
+
+    L'instrument voit donc le défaut et sa correction. Une sixième forme, où l'appelant colle lui-même le chemin dans son motif, diffère dans les trois versions, correctif compris : c'est la syntaxe des motifs, pas le défaut.
+  - **Attic ne l'exerce pas et ne l'embarque pas** :
+    - le code d'Attic n'importe ni `glob` ni `rimraf` ;
+    - `@csound/browser` déclare `rimraf` sans le charger : son `package.json` est la seule occurrence dans le paquet ;
+    - `app-builder-lib` n'appelle d'`@electron/asar` que `createPackageFromStreams` et `statFile`. Seule `createPackageWithOptions` passe par `glob`, et la release pose de toute façon `asar: false` ;
+    - la cible Windows est `nsis` seule : `electron-winstaller`, donc `temp` et son `rimraf` 2, ne tournent pas ;
+    - les quatre dépendances que `release.yml` garde avant l'élagage tirent 34 paquets, lus dans le verrou, et aucun n'est `glob`. Le même parcours depuis les neuf dépendances de la racine le trouve bien, par `@csound/browser` ;
+    - avec `minimatch` 11, `glob` 7.2.3 lève sur tout motif à joker, comme le relevait l'entrée des alertes 127 et 128 : un appel réel tomberait.
+  - **Écarté** :
+    - L'override `"glob": "^14.0.6"` fermerait l'alerte par le verrou. Mais `glob` 14 n'est plus appelable comme une fonction, et son `glob()` ne prend pas de rappel. `rimraf` 2 et 3 lèveraient sur un chemin à joker, et le `promisify(glob.glob)` d'`@electron/asar` 3.4.1 attendrait sans fin.
+    - Les montées ne suffisent pas. `@csound/browser` 7.0.0 change de moteur Csound. `app-builder-lib` épingle `@electron/asar` 3.4.1, dont la version 4 demande Node 22.12. `temp` 0.9.4, sa dernière version, demande toujours `rimraf` ~2.6.2, qui tire `glob` 7.
+  - **`SECURITY.md`** : une entrée « Accepted risks » consigne cette analyse, au format de celles d'`adm-zip` et de `sprintf-js`. L'alerte est rejetée sur GitHub comme `inaccurate`, avec un renvoi à cette entrée.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur. Seuls `CHANGELOG.md` et `SECURITY.md` changent, et aucun test ne les lit.
+  - **Non lancé** : la passe complète de vitest et l'épreuve dans l'application. Aucun code, aucune dépendance ni aucun verrou ne change.
+  - **À réexaminer** si un avis vise `glob` 7 lui-même, si `glob` entre dans l'arbre de production, ou si le code d'Attic se met à appeler `glob`.
+
 - **LES ALERTES DEPENDABOT N° 149 ET 150 SE FERMENT : `builder-util` REÇOIT `cross-spawn` 7.1.2, ET UN CROCHET D'ELECTRON-BUILDER FAIT LANCER `makensis.exe` SANS `makensis.cmd`.** Demandé par Fabien le 2026-12-04 ; le remède est celui qu'il a choisi le même jour, « Crochet beforePack ».
   - **Les alertes** : ouvertes le 2026-12-04 à 00:56 UTC, portée `development`, sur la copie 7.0.6 que l'entrée suivante gardait sous `builder-util` : n° 149, critique, GHSA-ghv9-86vm-4v8m (`>= 7.0.0, < 7.1.0`) ; n° 150, haute, GHSA-m6qr-m48x-3xhh (`>= 7.0.4, < 7.1.0`), entrée dans la base de GitHub à 00:14 UTC le même jour. GHSA-w3gc-668g-rf8f (haute, `>= 7.0.0, < 7.1.1`) y est entrée à 19:52 UTC et vise la même copie ; aucune alerte n'était ouverte pour elle au dernier relevé.
   - **L'amont n'a rien publié** : la PR electron-builder 10676 (« launch the bundled Windows compiler directly ») et l'issue 10689 sont ouvertes au 2026-12-04. La PR vise la branche `master`, en 27.0.0-alpha ; aucune version 26 ne la contient, la dernière, 26.18.1, datant du 2026-10-26. La release épingle electron-builder 26.15.3.
