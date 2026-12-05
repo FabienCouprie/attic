@@ -6,6 +6,41 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **LE TEXTE ET LES JETONS DE TEXT2MIDI, LUS EN TYPESCRIPT : LOT 2 DE « COMPOSER UN MIDI ».** Ordre de Fabien du 2026-12-05, « continue avec le lot 2 ». Les deux bouts du modèle, sans Python : la consigne en identifiants, les jetons en MIDI.
+  - **`audio/text2midi-tokeniseur.ts`** refait SentencePiece 0.2.0 pour le `spiece.model` de FLAN-T5, tel que `T5Tokenizer` (transformers 4.47.0) l'appelle dans le code de text2midi :
+    - la lecture du fichier, un protobuf lu sans dépendance ; un modèle autre qu'unigramme, à pièces d'utilisateur ou à repli sur les octets est refusé ;
+    - la normalisation : la table précompilée `nmt_nfkc` (un double tableau darts-clone, la plus longue règle l'emporte), les blancs de tête, de queue et répétés, le blanc ajouté en tête, écrit « ▁ » ;
+    - la segmentation de Viterbi de `EncodeOptimized`, scores additionnés en float32, égalités tranchées dans l'ordre du C++, inconnus consécutifs fondus en un ; puis `</s>`, et la troncature à 512.
+    - Un écart connu : T5Tokenizer remplace par leur identifiant ses jetons spéciaux écrits en toutes lettres dans le texte (« </s> », « <extra_id_0> »…) ; ce module les lit comme du texte.
+  - **`audio/text2midi-remi.ts`** décode les jetons REMI comme `decode` de miditok 3.0.3 avec le tokeniseur publié, règle par règle, y compris sur les suites mal formées que le modèle écrit : une hauteur sans vélocité ni durée derrière elle ne fait pas de note, une position avant la première mesure l'ouvre, une mesure qui change recale la grille. Puis il écrit le MIDI :
+    - format 1, 480 tics par noire comme tout MIDI d'Attic, une piste de tempos et de mesures, une piste par instrument avec son programme ;
+    - la batterie au canal 10, les autres instruments sur les quinze autres canaux dans l'ordre où ils entrent ;
+    - le tempo en microsecondes arrondies, comme symusic ; deux notes de même hauteur et de même début fondues en une (`recouvrement-hauteur.ts`).
+  - **Tenu par deux gardes de référence**, dont les valeurs sortent du code Python lui-même :
+    - `text2midi-remi.miditok.json` : 19 suites décodées par miditok (trois suites réelles du modèle, huit cas écrits pour une règle chacun, huit suites de 250 jetons tirées dans tout le vocabulaire), 291 notes ; le décodage TypeScript les rend à l'identique ;
+    - `text2midi-t5.tokenizer.json` : 19 textes passés par T5Tokenizer (consignes réelles, français, blancs de toutes sortes, accents décomposés, ligatures, pleine chasse, emoji, idéogrammes, un texte tronqué), rendus à l'identique. Ce garde demande le `spiece.model` téléchargé et se saute sans lui.
+    - Huit cas tournent partout sur un modèle SentencePiece écrit octet par octet, dont une table de normalisation d'une règle, une égalité et un arrondi float32 que les 19 textes ne mettent pas en jeu.
+    - Vus rouges sur six fautes plantées : trois dans le décodeur, trois dans le tokeniseur (table de normalisation ôtée, égalités tranchées à l'envers, scores en float64).
+  - **De bout en bout, hors du dépôt** : les 18 suites complètes du lot 0 (100 à 2000 jetons), décodées et écrites ici, contre le MIDI que miditok et symusic avaient écrit pour elles. Mêmes attaques (instrument, instant, hauteur), mêmes tempos, mêmes mesures. Chaque note qui diffère est un doublon ou un recouvrement de même hauteur, fondu ou arrêté comme partout dans Attic. Le modèle en écrit beaucoup : la suite « cinématique » porte 246 notes chez symusic, dont 212 doublent une autre note de même instrument, de même instant et de même hauteur ; il en reste 34.
+  - **Non fait** : aucun nœud n'appelle encore ces modules. Le décodage contraint (D2), le tempo imposé réécrit dans le fichier (D3) et l'inférence sont le lot 3 ; les deux gardes de `message-modele.test.ts` restent rouges jusque-là.
+
+- **TEXT2MIDI EXPORTÉ EN ONNX, ÉPROUVÉ ET PUBLIÉ : LOT 1 DE « COMPOSER UN MIDI ».** Ordre de Fabien du 2026-12-05, « Oui, lance le lot 1 », sur les décisions D4 (« fp32 ou fp16 au choix ») et D7 (« Oui, publier »). Le nœud lui-même est le lot 3.
+  - **`scripts/export-text2midi.py`** exporte le modèle d'`amaai-lab/text2midi` (commit `9bc9147`) en deux paquets complets, un par précision, pour qu'un réglage du nœud n'en fasse télécharger qu'un :
+    - `text2midi/` en float32 (encodeur 439 Mo, décodeur 464 Mo), sur la carte ou au processeur ;
+    - `text2midi-fp16/` en float16 (220 + 232 Mo), sur la carte seulement ;
+    - dans chacun, `vocab_remi.json` (les 524 jetons REMI, lisibles sans miditok), `spiece.model` (le tokeniseur de FLAN-T5), `LICENSE` (Apache-2.0) et un `README.md`.
+  - **Le calcul est celui du code de référence, défauts compris** : l'encodeur aléatoire, aucune position encodée, une auto-attention qui mêle les positions et interdit tout cache. Le décodeur rend les logits de la dernière position ; la mémoire de l'encodeur se calcule une fois.
+  - **Quatre retouches de l'export, sans effet sur le calcul**, écrites dans le script : la rotation morte remplacée par un tenseur vide, l'attention croisée réécrite (celle de torch figeait la longueur du texte dans le graphe), l'attention causale réécrite en float16 (son masque sortait en float32), le pliage des constantes coupé en float16 (les poids sortaient en float32, 393 Mo au lieu de 232). Le paquet `onnx` n'est pas requis.
+  - **Fidélité, mesurée contre le code de référence intact** (torch 2.5.1), avec onnxruntime-node 1.29, celui d'Attic, sur deux consignes et des suites de 1 à 2000 jetons :
+    - float32, au processeur et sous DirectML : logits à 1,6e-5 près, argmax toujours égal ; deux générations de 300 jetons, gloutonne et tirée avec les mêmes uniformes, identiques jeton pour jeton ;
+    - float16 sous DirectML : logits à 3,2e-2 près, argmax toujours égal, lois de tirage à 3,4e-3 près en variation totale. Avec les mêmes uniformes, la suite tirée diverge au pas 10, la gloutonne au pas 30 (deux logits de tête à 2e-3).
+  - **Temps sur la machine de développement** (générations réelles de 1000 jetons ; 2000 jetons intégrés depuis les temps par pas) :
+    - float16 sur la RTX 2060 : 143 s, environ 6,8 min pour 2000, 949 Mio de carte ;
+    - float32 sur la RTX 2060 : 193 s, environ 9,4 min pour 2000, 1 480 Mio de carte ;
+    - float32 au processeur : 7,2 min, environ 40 min pour 2000.
+  - **Publiés sur la release `assets`** sous `text2midi.zip` (833,9 Mo) et `text2midi-fp16.zip` (409,6 Mo), avec leur entrée au manifeste ; la taille et le dernier Mio de chaque asset sont ceux de l'archive locale. `THIRD_PARTY.md` reçoit une ligne par fichier et une note : la citation (AAAI 2025), MidiCaps et SymphonyNet avec leurs licences, et l'encodeur qui n'a de FLAN-T5 que sa configuration et ses normalisations.
+  - **Non fait, et pourquoi** : le manifeste attribue les deux paquets à `composer-midi`, qui n'existe pas encore. Les deux gardes de `message-modele.test.ts` qui apparient le manifeste aux nœuds restent donc rouges jusqu'au lot 3, qui crée le nœud. Le tokeniseur et le décodeur REMI en TypeScript sont le lot 2.
+
 - **LE RÉGLAGE « CALCUL » DES NŒUDS DIRECTML NOMME UNE CARTE DE LA MACHINE.** Demande de Fabien du 2026-12-05 : un choix du périphérique dans l'inspecteur, « Refus, par nom ».
   - **La liste** de « Bruitage IA » et de « Texte → image (SDXS) » est suivie des cartes que DirectML voit, par leur nom : sur la machine de développement, « Intel(R) UHD Graphics » et « NVIDIA GeForce RTX 2060 ».
     - La liste de Chromium (`app.getGPUInfo("basic").gpuDevice`) y porte quatre adaptateurs pour deux circuits : l'Intel deux fois, et le rendu logiciel de Windows (`vendorId` 0x1414), écarté. Un nom déjà vu garde son premier numéro.

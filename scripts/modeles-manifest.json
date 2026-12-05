@@ -983,6 +983,100 @@
       ]
     },
     {
+      "id": "text2midi",
+      "nom": "Composer un MIDI (fp32)",
+      "nomEn": "Compose a MIDI (fp32)",
+      "noeuds": [
+        "composer-midi"
+      ],
+      "octets": 903245416,
+      "source": {
+        "type": "archive",
+        "url": "https://github.com/FabienCouprie/attic/releases/download/assets/text2midi.zip",
+        "octets": 833875419,
+        "sha256": "8a78f592784f90ea0eadf8cfae89ad7b4caec9b7ba9ea29ebde6c3fd0fc7b453"
+      },
+      "fichiers": [
+        {
+          "chemin": "oonx/text2midi/LICENSE",
+          "octets": 11358,
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        },
+        {
+          "chemin": "oonx/text2midi/README.md",
+          "octets": 1897,
+          "sha256": "1811c28629aafd052713a913fa18f37615c014e0e84630c8beeb662214cc359a"
+        },
+        {
+          "chemin": "oonx/text2midi/decodeur.onnx",
+          "octets": 463685758,
+          "sha256": "524a8fec5214ad26060c5d72555ee4670373d46d3500bf67caf05ad8e164907e"
+        },
+        {
+          "chemin": "oonx/text2midi/encodeur.onnx",
+          "octets": 438742537,
+          "sha256": "95472e075b6d96ae2c4d173d74214863451d75d32f6dfef02ff454a4bb86d6d9"
+        },
+        {
+          "chemin": "oonx/text2midi/spiece.model",
+          "octets": 791656,
+          "sha256": "d60acb128cf7b7f2536e8f38a5b18a05535c9e14c7a355904270e15b0945ea86"
+        },
+        {
+          "chemin": "oonx/text2midi/vocab_remi.json",
+          "octets": 12210,
+          "sha256": "fad1f47fee66d22cb6f62cdfce960a13a6f52c619e6b95fb64fc2d9995da0282"
+        }
+      ]
+    },
+    {
+      "id": "text2midi-fp16",
+      "nom": "Composer un MIDI (fp16)",
+      "nomEn": "Compose a MIDI (fp16)",
+      "noeuds": [
+        "composer-midi"
+      ],
+      "octets": 452573570,
+      "source": {
+        "type": "archive",
+        "url": "https://github.com/FabienCouprie/attic/releases/download/assets/text2midi-fp16.zip",
+        "octets": 409574870,
+        "sha256": "1117531aae2be58257c1c876f5cc1567942260595895f0458627412739b0a4aa"
+      },
+      "fichiers": [
+        {
+          "chemin": "oonx/text2midi-fp16/LICENSE",
+          "octets": 11358,
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        },
+        {
+          "chemin": "oonx/text2midi-fp16/README.md",
+          "octets": 1989,
+          "sha256": "b44b836d276da7834b2224eba7e39a5baa1966e5c51aed330e4edcb9e3785905"
+        },
+        {
+          "chemin": "oonx/text2midi-fp16/decodeur.onnx",
+          "octets": 232217873,
+          "sha256": "c199169d15b8d5259e8cde934d388bf0dead0b930072fad4480ed962bd2b1e36"
+        },
+        {
+          "chemin": "oonx/text2midi-fp16/encodeur.onnx",
+          "octets": 219538484,
+          "sha256": "a389bb373252df1781a69cc986bcafc6348099d1ea98d6eef1e80b0a90888e3d"
+        },
+        {
+          "chemin": "oonx/text2midi-fp16/spiece.model",
+          "octets": 791656,
+          "sha256": "d60acb128cf7b7f2536e8f38a5b18a05535c9e14c7a355904270e15b0945ea86"
+        },
+        {
+          "chemin": "oonx/text2midi-fp16/vocab_remi.json",
+          "octets": 12210,
+          "sha256": "fad1f47fee66d22cb6f62cdfce960a13a6f52c619e6b95fb64fc2d9995da0282"
+        }
+      ]
+    },
+    {
       "id": "vosk-fr",
       "nom": "Vosk français (petit)",
       "nomEn": "Vosk French (small)",
