@@ -1400,6 +1400,19 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Fixed
 
+- **LA GRAINE TIRÉE FINIT LA PREMIÈRE LIGNE DU MESSAGE, CELLE DU NŒUD.** Relevé le 2026-12-05 dans l'épreuve du rang remplacé du SoundFont ; choix de Fabien du même jour.
+  - **Le défaut.** Le ménage d'après passe (`src/ui/moteur/menage-apres-passe.ts`) ajoutait « · graine N » au bout du message entier. Sous la ligne du nœud, le moteur ajoute parfois les siennes : une valeur de choix inconnue, et le rang remplacé du SoundFont (PR #566). La graine finissait alors la dernière de ces lignes, et semblait appartenir au défaut employé ou au remplaçant joué.
+  - **Ce qui change.** Elle finit la première ligne, et les lignes du moteur restent dessous, telles quelles. Un nœud qui n'a rien dit n'a pas de ligne à lui : la graine finit alors la première ligne du moteur. Une graine dont le nombre est déjà dans le message reste tue, comme avant.
+  - **Tenu par un cas neuf** (`menage-apres-passe.test.ts`) : un message de deux lignes, un de trois avec deux tirages, et un message sans ligne du nœud. Vu rouge sur cinq fautes plantées.
+  - **Dans l'application**, par le pilote de graphe, FluidR3 chargé :
+    - « Gamme jouée » réglée sur la nappe 64.64 dit « Do Majeur · 8 notes · 4.4 s · graine 331204 », puis la ligne du rang remplacé, sans graine ;
+    - réglée sur une gamme inexistante, elle dit la graine sur la même première ligne, puis la ligne de la valeur inconnue ;
+    - l'ancien geste planté, la même épreuve rougit : la graine y finit la ligne du rang, ou celle de la valeur inconnue.
+  - **Passe complète** : 994 fichiers, 14 562 cas verts, six rouges, aucun dans le moteur.
+    - Cinq délais dépassés sous charge : `algebre`, `gammes-tenues-tous`, `metronome` et deux cas d'`integration`. Relancés seuls, les quatre fichiers passent, 128 cas.
+    - `scripts/makensis-sans-cmd.test.ts` lit le `node_modules` de l'arbre, installé avant la PR #562 : il y trouve cross-spawn 7.0.6, que le verrou n'a plus. La CI installe depuis le verrou.
+    - `multicanal-traversee` est tombé au délai de 30 min de sa préparation, sans qu'aucun cas n'ait tourné, dans la passe puis seul. Une génération text2midi d'une autre session tenait six à sept cœurs. Ce fichier ne charge rien de `src/ui/moteur/` ; son verdict est celui de la CI.
+
 - **LA BANQUE D'UN FICHIER MIDI SE LIT ET S'ÉCRIT COMME LA LIT FLUIDSYNTH : UNE VARIATION GS OU UN FICHIER GM2 NE SONNENT PLUS EN BATTERIE, ET LA NAPPE 64.64 D'ATTIC JOUE DANS FLUIDSYNTH.** Défaut relevé le 2026-12-04 ; convention de Fabien, « Option 2 en deux temps », et « CC0 seul » pour l'écriture.
   - **Le défaut.** Attic lisait et écrivait la banque sur 14 bits, CC0 × 128 + CC32. Un SoundFont range ses banques de 0 à 127, plus 128 pour les kits, et ce numéro est celui des variations GS : FluidR3 range « Detuned EP 1 » en 8.4. FluidSynth le lit dans CC0, et c'est son mode par défaut.
     - En lecture, une variation GS (CC0 = 8) devenait la banque 1024, un en-tête GM2 la banque 15488 (121) ou 15360 (120), un kit XG la banque 16256 (127). Aucun de ces rangs n'existe, et le repli jouait le kit 128.0 : la 8.4 de FluidR3 et un fichier GM2 entier sonnaient en batterie. Aucun des cinq modes de banque de FluidSynth 2.6.3 ne fait cela.

@@ -135,12 +135,18 @@ export async function menageApresPasse(passe: EtatDePasse, a: ApresLaPasse): Pro
   // est rangée sous l'identifiant VISIBLE, quand la boucle, elle, tourne sur des copies. Ajouter
   // le tirage au message d'une copie l'aurait perdu, la vue lisant `messages` sous l'identifiant
   // qu'elle affiche.
+  //
+  // ELLE VA AU BOUT DE LA PREMIÈRE LIGNE, celle du nœud, décision de Fabien du 2026-12-05. Le moteur
+  // ajoute ses propres lignes sous celle du nœud (valeurs de choix inconnues, rang remplacé du
+  // SoundFont) : au bout de la dernière, la graine semblait être celle du remplaçant. Un nœud qui
+  // n'a rien dit n'a pas de ligne à lui, et la graine finit alors la première ligne du moteur.
   for (const [visible, tirees] of grainesTirees) {
     const dit = messages.get(visible) ?? "";
     const aDire = tirees.filter((g) => !dit.includes(String(g.valeur)));
     if (!aDire.length) continue;
     const bout = aDire.map((g) => `${g.nom.toLowerCase()} ${g.valeur}`).join(" · ");
-    messages.set(visible, dit ? `${dit} · ${bout}` : bout);
+    const [premiere, ...suite] = dit.split("\n");
+    messages.set(visible, dit ? [`${premiere} · ${bout}`, ...suite].join("\n") : bout);
   }
 
   // CE QUE LA POSE FINALE REPRENDRA, MÊME DÉJÀ POSÉ : les nœuds dont le message a été complété après

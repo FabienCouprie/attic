@@ -125,6 +125,29 @@ describe("les messages complétés, puis les rendus de la pose finale", () => {
     expect(bilan().messagesCompletes).toEqual(["a", "b", "c"]);
   });
 
+  it("LA GRAINE FINIT LA PREMIÈRE LIGNE, celle du nœud, et non une ligne que le moteur a ajoutée dessous", async () => {
+    const rang = "Rang absent du SoundFont : 64.64 au canal 1, joué par 0.64 « Soprano Sax »";
+    const passe = etat({
+      messages: new Map([
+        ["a", `Do Majeur · 8 notes\n${rang}`],
+        ["b", `joué\nValeur inconnue : x\n${rang}`],
+        ["c", rang],
+      ]),
+    });
+    const { a } = apres({
+      grainesTirees: new Map([
+        ["a", [{ nom: "Graine", valeur: 123456 }]],
+        ["b", [{ nom: "Graine", valeur: 9001 }, { nom: "Hasard", valeur: 77 }]],
+        ["c", [{ nom: "Graine", valeur: 5555 }]],
+      ]),
+    });
+    await menageApresPasse(passe, a);
+    expect(passe.messages.get("a")).toBe(`Do Majeur · 8 notes · graine 123456\n${rang}`);
+    expect(passe.messages.get("b")).toBe(`joué · graine 9001 · hasard 77\nValeur inconnue : x\n${rang}`);
+    // Sans ligne à lui, le nœud n'a que celles du moteur : la graine finit la première.
+    expect(passe.messages.get("c")).toBe(`${rang} · graine 5555`);
+  });
+
   it("LES RENDUS SONT CHOISIS UNE FOIS LES MESSAGES COMPLÉTÉS, et un nœud sans rien à montrer n'en a pas", async () => {
     const valeur = { tampon: "a" };
     const passe = etat({ resultats: new Map([["a", [valeur]]]), messages: new Map([["a", "joué"]]) });
