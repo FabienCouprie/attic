@@ -9,9 +9,8 @@ import { sf2Chargee, normaliserModeSynthèse, PARAMETRE_SYNTHESE, PARAMETRE_INST
 import { entreeAudio, sansEntree } from "./lire-entree";
 import { SALLE_PAR_DEFAUT, type Salle } from "../audio/reverbe-de-bus";
 import { pochetteDuRun } from "./pochette-entree";
-import { messageDesRemplaces, messagePresetsRecus, messageRangsRemplaces, soundFontDuRendu } from "./presets-recus";
+import { messagePresetsRecus, soundFontDuRendu } from "./presets-recus";
 import { rangsDe } from "../audio/soundfont-attic";
-import type { RangRemplace } from "../audio/sf2-repli";
 
 export const fiches: FicheAudio[] = ([
   fiche({
@@ -69,10 +68,9 @@ export const fiches: FicheAudio[] = ([
       const volume = ctx.paramNombre("Volume", 80);
       const { programme: instrument, banque } = decoderInstrumentSF2(ctx.paramNombre("Instrument", -1));
       const modeRendu: "FM/Oscillateurs" | "SoundFont" = mode === "SoundFont" || (mode === "Automatique" && sf2Chargee()) ? "SoundFont" : "FM/Oscillateurs";
-      const remplaces: RangRemplace[] = [];
-      const buffer = await rendreMidi(fichier, modeRendu, volume, instrument, banque, undefined, undefined, remplaces);
+      const buffer = await rendreMidi(fichier, modeRendu, volume, instrument, banque);
       const midiFinal = await appliquerInstrumentMidi(fichier, ctx.paramNombre("Instrument", -1));
-      return { valeurs: [buffer, midiFinal, { debut: 0, duree: buffer.duration }], ...messageDesRemplaces(remplaces) };
+      return { valeurs: [buffer, midiFinal, { debut: 0, duree: buffer.duration }] };
    },
   }),
   fiche({
@@ -97,10 +95,9 @@ export const fiches: FicheAudio[] = ([
       const volume = ctx.paramNombre("Volume", 80);
       const { programme: instrument, banque } = decoderInstrumentSF2(ctx.paramNombre("Instrument", -1));
       const modeRendu: "FM/Oscillateurs" | "SoundFont" = mode === "SoundFont" || (mode === "Automatique" && sf2Chargee()) ? "SoundFont" : "FM/Oscillateurs";
-      const remplaces: RangRemplace[] = [];
-      const buffer = await rendreMidi(midi, modeRendu, volume, instrument, banque, undefined, undefined, remplaces);
+      const buffer = await rendreMidi(midi, modeRendu, volume, instrument, banque);
       const midiFinal = await appliquerInstrumentMidi(midi, ctx.paramNombre("Instrument", -1));
-      return { valeurs: [buffer, midiFinal], ...messageDesRemplaces(remplaces) };
+      return { valeurs: [buffer, midiFinal] };
    },
   }),
   fiche({
@@ -150,16 +147,12 @@ export const fiches: FicheAudio[] = ([
         taille: ctx.paramNombre("Taille de la salle", SALLE_PAR_DEFAUT.taille),
         duree: ctx.paramNombre("Durée de la réverbe", SALLE_PAR_DEFAUT.duree),
       };
-      const remplaces: RangRemplace[] = [];
-      const buffer = await rendreMidi(midi, modeRendu, volume, instrument, banque, salle, recus && sf2 ? sf2 : undefined, remplaces);
+      const buffer = await rendreMidi(midi, modeRendu, volume, instrument, banque, salle, recus && sf2 ? sf2 : undefined);
       const midiFinal = await appliquerInstrumentMidi(midi, ctx.paramNombre("Instrument", -1));
       console.log(`[attic] Point d'écoute MIDI : buffer rendu, durée=${buffer.duration}`);
-      const messages = [
-        ...(recus ? [messagePresetsRecus(recus, modeRendu !== "SoundFont")] : []),
-        ...(remplaces.length > 0 ? [messageRangsRemplaces(remplaces)] : []),
-      ];
-      if (messages.length === 0) return { valeurs: [buffer, midiFinal] };
-      return { valeurs: [buffer, midiFinal], message: messages.join(" · ") };
+      // Un rang absent du SoundFont, le moteur le dit à la ligne suivante (`audio/sf2-repli.ts`).
+      if (!recus) return { valeurs: [buffer, midiFinal] };
+      return { valeurs: [buffer, midiFinal], message: messagePresetsRecus(recus, modeRendu !== "SoundFont") };
    },
   }),
 ] as FicheAudio[]).map(avecDoc);

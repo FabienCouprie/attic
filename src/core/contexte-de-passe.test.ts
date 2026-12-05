@@ -4,10 +4,11 @@
 // fiche, la canonisation d'un choix, la graine. Les cas sont ceux que les commentaires du moteur
 // racontent : le repli sur le DÉFAUT DÉCLARÉ et non sur le littéral, la graine résolue au centre, le
 // choix canonisé, la question des sorties retenue, et l'`onProgress` qui lève après annulation.
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { ErreurAnnulation } from "./annulation";
-import { annoterValeursInconnues, contexteDePasse } from "./contexte-de-passe";
+import { annoterValeursInconnues, contexteDePasse, executerEtRecueillir } from "./contexte-de-passe";
+import { configurerServicesDomaine, oublierServicesDomaine } from "./services-domaine";
 import { resoudreEntree, valeursEntrantes } from "./graphe";
 import type { AreteG } from "./meta";
 import type { ParametreDef } from "./types";
@@ -130,5 +131,26 @@ describe("le contexte d'une passe", () => {
     });
     expect(n.ctx.entree(0)).toBe("x");
     expect(n.ctx.entrees()).toEqual(["x"]);
+  });
+});
+
+describe("le recueil du domaine autour d'un nœud (décision de Fabien du 2026-12-04)", () => {
+  afterEach(() => oublierServicesDomaine());
+
+  it("AJOUTE À SON MESSAGE CE QUE LE DOMAINE A NOTÉ, et le ferme même quand le nœud lève", async () => {
+    const journal: string[] = [];
+    let aDire: string | undefined = "noté";
+    configurerServicesDomaine({ ouvrirRecueil: () => { journal.push("ouvert"); return () => { journal.push("fermé"); return aDire; }; } });
+    expect(await executerEtRecueillir(async () => ({ message: "fait" }))).toEqual({ message: "fait\nnoté" });
+    expect(await executerEtRecueillir(() => ({ valeurs: [1] }))).toEqual({ valeurs: [1], message: "noté" });
+    expect(await executerEtRecueillir(async () => undefined)).toBeUndefined();
+    aDire = undefined;
+    expect(await executerEtRecueillir(async () => ({ message: "fait" }))).toEqual({ message: "fait" });
+    await expect(executerEtRecueillir(async () => { throw new Error("boum"); })).rejects.toThrow("boum");
+    expect(journal).toEqual(Array.from({ length: 5 }, () => ["ouvert", "fermé"]).flat());
+  });
+
+  it("SANS DOMAINE, RIEN NE S'AJOUTE", async () => {
+    expect(await executerEtRecueillir(async () => ({ message: "fait" }))).toEqual({ message: "fait" });
   });
 });

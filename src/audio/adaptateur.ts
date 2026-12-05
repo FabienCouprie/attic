@@ -35,6 +35,8 @@ import { estCorpus } from "./corpus";
 import { estModeleHarmonique } from "./modele-harmonique";
 import { estSoundFontAttic } from "./soundfont-attic";
 import { depuisPaquetAudio, versPaquetAudio } from "./paquet-audio";
+import { ouvrirRecueilDesRangs } from "./sf2-repli";
+import { messageRangsRemplaces } from "../plugins/presets-recus";
 import { ALIAS } from "./alias";
 
 // LES ANCIENS IDENTIFIANTS DU DOMAINE SONT REMIS AU REGISTRE, et non lus par le cœur dans une table à
@@ -344,5 +346,15 @@ configurerServicesDomaine({
   // que des tables faibles tiennent à côté de lui. Voir `audio/paquet-audio.ts`.
   versPaquet: versPaquetAudio,
   depuisPaquet: depuisPaquetAudio,
+
+  // UN RANG ABSENT DU SOUNDFONT, JOUÉ PAR UN AUTRE, SE DIT DANS LE MESSAGE DU NŒUD QUI L'A RENDU,
+  // décision de Fabien du 2026-12-04 : le rendu le note (`sf2-repli.ts`), le moteur l'écrit.
+  ouvrirRecueil: () => {
+    const fermer = ouvrirRecueilDesRangs();
+    return () => {
+      const remplaces = fermer();
+      return remplaces.length > 0 ? messageRangsRemplaces(remplaces) : undefined;
+    };
+  },
 });
 

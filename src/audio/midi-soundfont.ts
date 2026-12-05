@@ -22,6 +22,7 @@ import { CourseModulation, FILTRE_PAR_DEFAUT, FiltreVoix, filtreOuvert, modulati
 import { attenuationJouee } from "./sf2-velocite";
 import type { ChangementControleur } from "./midi";
 import { CourbeControleurs, GainParBlocs } from "./sf2-controleurs";
+import { noterRang } from "./sf2-repli";
 
 /** Une note jouée par une zone, prête à rendre : tout ce que la boucle d'échantillons lit. */
 interface Voix {
@@ -210,6 +211,8 @@ export function rendreAvecSF2(
     const ctx = new OfflineAudioContext(2, 22050, frequenceDeTravail());
     return ctx.startRendering() as unknown as AudioBuffer;
   }
+  // UN RANG ABSENT EST NOTÉ AU RECUEIL DU NŒUD QUI TOURNE, et le moteur le dit (`sf2-repli.ts`).
+  noterRang(sf.presets, { programme, banque });
 
   const sr = frequenceDeTravail();
   const vol = Math.max(0, Math.min(1, volume / 100));

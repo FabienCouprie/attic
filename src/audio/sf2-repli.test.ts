@@ -5,8 +5,10 @@
 //  · Un kit absent joue le kit 128.0, sinon le kit de plus petit programme, quel que soit l'ordre.
 //  · Le premier preset ne sert qu'à défaut de tout cela.
 //  · La recherche des zones joue ce remplaçant, et le canal dix tombe sur le même kit que sa voie.
+//  · Le recueil du nœud qui tourne reçoit chaque remplacement, une fois par rang et par canal, et
+//    rien n'est noté hors d'un recueil (le moteur le dit : décision de Fabien du 2026-12-04).
 import { describe, expect, it } from "vitest";
-import { presetDuRang } from "./sf2-repli";
+import { noterRang, noterSynthetiseur, ouvrirRecueilDesRangs, presetDuRang } from "./sf2-repli";
 import { rangDemande, voieDuCanal } from "./midi-canal-percussion";
 import { ecrireSF2, plage } from "./sf2-essai";
 import { analyserSF2, chercherZonesInstrument } from "./soundfont";
@@ -60,5 +62,38 @@ describe("la recherche des zones", () => {
     expect(chercherZonesInstrument(sf, 69, 100, 64, 8)[0].echantillon.nom).toBe("Sax");
     expect(chercherZonesInstrument(sf, 69, 100, 0, 1)[0].echantillon.nom).toBe("Piano");
     expect(chercherZonesInstrument(sf, 69, 100, 5, 8)[0].echantillon.nom).toBe("Gun");
+  });
+});
+
+describe("le recueil des rangs remplacés, que le moteur dit", () => {
+  const rangs = (r: readonly { canal?: number; banque: number; programme: number; repli: string }[]) =>
+    r.map((x) => [x.canal, `${x.banque}.${x.programme}`, x.repli]);
+
+  it("NOTE AU DERNIER RECUEIL OUVERT, et rien hors d'un recueil", () => {
+    noterRang([GUN, PIANO], { programme: 0, banque: 8 }, 0);
+    const fermerA = ouvrirRecueilDesRangs();
+    noterRang([GUN, PIANO], { programme: 0, banque: 8 }, 0);
+    const fermerB = ouvrirRecueilDesRangs();
+    noterSynthetiseur({ programme: 0, banque: 128 }, 9);
+    expect(fermerB()).toEqual([{ canal: 9, programme: 0, banque: 128, repli: "synthetiseur", joue: null }]);
+    noterRang([GUN, PIANO], { programme: 0, banque: 0 });
+    expect(fermerA()).toEqual([{ canal: 0, programme: 0, banque: 8, repli: "banque-0", joue: PIANO }]);
+    expect(ouvrirRecueilDesRangs()()).toEqual([]);
+  });
+
+  it("UN RANG PAR CANAL, ET SANS CANAL IL NE DOUBLE PAS UN RANG DÉJÀ NOTÉ", () => {
+    const fermer = ouvrirRecueilDesRangs();
+    for (const canal of [0, 0, 1, undefined]) noterRang([GUN, PIANO], { programme: 0, banque: 8 }, canal);
+    noterRang([GUN, PIANO], { programme: 5, banque: 8 });
+    noterRang([GUN, PIANO], { programme: 5, banque: 8 });
+    expect(rangs(fermer())).toEqual([[0, "8.0", "banque-0"], [1, "8.0", "banque-0"], [undefined, "8.5", "premier"]]);
+  });
+
+  it("UN RECUEIL FERMÉ AVANT UN PLUS RÉCENT NE FERME QUE LUI", () => {
+    const fermerA = ouvrirRecueilDesRangs();
+    const fermerB = ouvrirRecueilDesRangs();
+    expect(fermerA()).toEqual([]);
+    noterRang([GUN, PIANO], { programme: 0, banque: 8 }, 0);
+    expect(rangs(fermerB())).toEqual([[0, "8.0", "banque-0"]]);
   });
 });
