@@ -9,14 +9,16 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import cas from "./text2midi-t5.tokenizer.json";
 import { lireModeleSentencePiece, normaliser, segmenter, tokeniserT5 } from "./text2midi-tokeniseur";
 
 const SPIECE = fileURLToPath(new URL("../../public/oonx/text2midi/spiece.model", import.meta.url));
 
 describe.skipIf(!existsSync(SPIECE))("tokeniserT5, comme T5Tokenizer sur le spiece.model publié", () => {
-  const modele = lireModeleSentencePiece(new Uint8Array(readFileSync(SPIECE)));
+  // Lu dans `beforeAll`, que la suite sautée n'appelle pas : son corps, lui, s'exécute à la collecte.
+  let modele: ReturnType<typeof lireModeleSentencePiece>;
+  beforeAll(() => { modele = lireModeleSentencePiece(new Uint8Array(readFileSync(SPIECE))); });
 
   it("lit les 32 000 pièces, l'inconnu, la fin et les règles d'espace de T5", () => {
     expect(modele.scores.length).toBe(32_000);
