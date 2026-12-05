@@ -104,6 +104,7 @@
     "toolsets": {
       "nsis": "1.2.1"
     },
+    "beforePack": "./scripts/makensis-sans-cmd.cjs",
     "compression": "normal",
     "files": [
       "dist/**/*",
@@ -267,9 +268,6 @@
   "overrides": {
     "adm-zip": "^0.6.1",
     "brace-expansion": "^5.0.12",
-    "builder-util": {
-      "cross-spawn": "7.0.6"
-    },
     "cross-spawn": "^7.1.2",
     "fast-uri": "^3.1.6",
     "http-cache-semantics": "^4.3.0",
