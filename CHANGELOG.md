@@ -1371,6 +1371,31 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Fixed
 
+- **DIRECTML TOURNE SUR LA CARTE QUE LE SYSTÈME DÉSIGNE COMME LA PLUS PERFORMANTE, ET NON SUR LE CIRCUIT INTÉGRÉ.** Relevé le 2026-12-04 pendant l'évaluation de text2midi ; règle choisie par Fabien le même jour, entre elle et la plus grande mémoire dédiée.
+  - **Le défaut.** « Bruitage IA » (Stable Audio 3) et « Texte → image (SDXS) » ouvraient `"dml"` sans numéro, soit l'adaptateur 0 de DXGI. Sur la machine de développement, c'est l'Intel UHD ; la RTX 2060 est le 1.
+    - Relevé dans Electron par les compteurs Windows du processus, mémoire et temps moteur par adaptateur : en « Carte graphique » comme en « Automatique », tout allait à l'Intel, rien à la RTX.
+    - Les chiffres « mesurés sur une RTX 2060 » en tête de `stable-audio-3.cjs` et de `sdxs-image.cjs` étaient ceux de l'Intel. Ils sont réécrits, avec ceux de la RTX.
+  - **La règle** (`electron/calcul-automatique.cjs`) : au démarrage, `app.getGPUInfo("basic")` liste les adaptateurs dans l'ordre du numéro de DirectML, et marque `gpuPreference: 3` celui que Windows désigne pour la haute performance. Ce numéro accompagne désormais `"dml"`.
+    - Sans carte désignée, ou si la liste ne répond pas en 5 s, l'adaptateur 0, comme avant.
+    - Une session demandée avant la réponse l'attend.
+    - Le journal du processus principal nomme la carte : « DirectML : carte 1 (NVIDIA GeForce RTX 2060), désignée haute performance par le système ».
+    - Les clés `performance_preference` et `device_filter` d'onnxruntime ne sont pas une route : le binding de Node 1.29.0 ne transmet que `deviceId`, et une session qui les porte reste sur l'Intel.
+  - **Ce que cela change**, sur la RTX contre l'Intel, sessions ouvertes, dans une épreuve Electron sur les modules :
+    - dix secondes de bruitage : 1,3 s contre 15,8 s, le même son (corrélation 0,9999) ;
+    - une image SDXS : 0,34 s contre 8,0 s, et 13,6 s au processeur.
+  - **Dans l'application construite**, sous un profil jetable, par le vrai pont `window.api`, en « Automatique » :
+    - le journal dit « carte 1 (NVIDIA GeForce RTX 2060) » ;
+    - le bruitage rend dix secondes en 0,7 s à la seconde génération, et SDXS une image en 0,32 s ;
+    - le processus principal tient 3 491 Mio dédiés sur la RTX et rien sur l'Intel.
+  - **Ce qui ne change pas** : le paquet musical de Stable Audio 3, exporté en int4, est refusé par DirectML sur les deux cartes (`80070057`) ; « Automatique » le replie toujours sur le processeur.
+  - **La doc du réglage « Calcul »** des deux nœuds dit quelle carte est prise, et celle de SDXS donne les temps d'une carte dédiée, ceux qu'elle donnait étant ceux de l'Intel. `CONFIGURATION.md` le dit aussi.
+  - **Tenu par six cas neufs** (`electron/calcul-automatique.test.ts`) : la liste relevée sur la machine, l'absence de carte désignée, une liste qui échoue ou se tait, une session qui attend, et un garde. Ce garde exige que chaque site DirectML passe le numéro, et qu'aucun fichier n'écrive `"dml"` en dur. Il a été vu rouge sur deux fautes plantées, une par assertion.
+  - **Non remesuré** : `demucs.cjs` et `esthetique.cjs` ont écarté DirectML sur des échecs relevés avec `"dml"` sans numéro, donc sur l'Intel. Sur la RTX, ils ne sont pas mesurés.
+  - **Passe complète** : 993 fichiers, 14 542 cas verts, deux fichiers rouges.
+    - `style-documentation` a refusé « RTX » en capitales dans la doc de SDXS. Le texte est réécrit, et le garde est revu vert.
+    - `multicanal-traversee` est tombé au délai de son `beforeAll` (30 min), sans assertion rouge. C'était pendant une autre passe complète, puis à la relance sans autre vitest, mais sous une génération text2midi sur huit fils : 1 838 s, encore au délai.
+    - Ce test ne charge aucun fichier d'`electron/`, et le changement de `src/` se borne à deux textes de doc. La CI, qui le lance sur une machine propre, tranche.
+
 - **UN RANG ABSENT DU SOUNDFONT JOUE SON REMPLAÇANT GENERAL MIDI, ET LE POINT D'ÉCOUTE LE DIT.** Défaut relevé le 2026-12-04 sur FluidR3 ; règle de Fabien du même jour.
   - **Le défaut.** Un fichier MIDI qui demandait un rang absent du SoundFont jouait le premier preset du fichier, sans rien dire. Dans FluidR3, c'est 0.127 « Gun Shot » : une nappe 64.64, une variation 1.0 ou 8.1 sonnaient en coups de feu.
   - **La règle** (`src/audio/sf2-repli.ts`), celle d'un lecteur General MIDI :

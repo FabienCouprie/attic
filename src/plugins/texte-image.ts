@@ -62,8 +62,8 @@ export const fiches: FicheAudio[] = ([
         docEn: "Folder of the SDXS-512 bundle (empty = bundled model in resources/oonx/sdxs-512-texte-image).", defautEn: "",
       },
       parametreCalculDirectML(
-        "Sur la machine où il a été mesuré, la carte graphique rend l'image en deux tiers du temps du processeur ; la première image coûte une vingtaine de secondes de plus, le temps que le pilote compile.",
-        "On the machine where it was measured, the graphics card renders the image in two thirds of the processor's time; the first image costs some twenty seconds more, while the driver compiles.",
+        "Sur une carte graphique dédiée de six gigaoctets, l'image se rend en un tiers de seconde, contre une douzaine de secondes au processeur ; la première image coûte quelques secondes de plus, le temps que le pilote compile.",
+        "On a dedicated graphics card with six gigabytes, the image renders in a third of a second, against a dozen seconds on the processor; the first image costs a few seconds more, while the driver compiles.",
       ),
     ],
     async executer(ctx) {

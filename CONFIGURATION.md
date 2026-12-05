@@ -181,6 +181,10 @@ machine : sur une machine à deux circuits, `Vulkan0` est souvent le circuit int
 carte précise, la choisir par son numéro dans le nœud. Le journal du processus principal dit ce que
 vaut « Automatique » quand la clé le change.
 
+**La carte des moteurs DirectML est celle que le système désigne comme la plus performante**, et non
+le premier adaptateur, qui est souvent le circuit intégré. Le journal du processus principal la nomme
+au démarrage, par exemple « DirectML : carte 1 (NVIDIA GeForce RTX 2060) ». Aucune clé ne la change.
+
 ### `affichage`, X11 ou Wayland sous Linux
 
 Electron choisit lui-même entre X11 et Wayland. L'interface n'a jamais été vue sous Wayland ; en cas

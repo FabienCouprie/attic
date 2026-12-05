@@ -9,7 +9,7 @@ const ort = require("onnxruntime-node");
 const { Tokenizer } = require("@huggingface/tokenizers");
 const fs = require("fs");
 const path = require("path");
-const { fournisseurDirectML } = require("./calcul-automatique.cjs");
+const { fournisseurDirectML, fournisseurOnnx } = require("./calcul-automatique.cjs");
 
 const LATENT_SIZE = 64; // 512 / 8 (facteur de sous-échantillonnage VAE)
 const IMAGE_SIZE = 512;
@@ -50,19 +50,25 @@ function loadTokenizer(modelDir) {
 /**
  * Les fournisseurs essayés pour chaque choix, et pourquoi « auto » seul replie.
  *
- * MESURÉ LE 2026-10-26 SUR UNE RTX 2060, graphe par graphe, trois exécutions chacun :
+ * MESURÉ LE 2026-10-26, graphe par graphe, trois exécutions chacun, sur ce qu'on croyait être la
+ * RTX 2060. C'était l'Intel UHD de la machine, l'adaptateur 0 que `"dml"` prend sans numéro :
  *
- *   unet_int8          11,3 s au processeur,  6,88 s sur la carte   (1,64 fois plus rapide)
+ *   unet_int8          11,3 s au processeur,  6,88 s sur l'Intel   (1,64 fois plus rapide)
  *   text_encoder_int8  0,115 s                0,354 s              (trois fois plus LENT)
  *   vae_decoder        0,470 s                0,407 s
  *
- * Soit, pour une image, environ 11,9 s contre 7,6 s. La première exécution sur la carte coûte
+ * Soit, pour une image, environ 11,9 s contre 7,6 s. La première exécution sur l'Intel coûte
  * 18,8 s, le temps que DirectML compile ; les suivantes sont stables.
+ *
+ * SUR LA RTX 2060, relevé le 2026-12-04 dans Electron, image entière : 0,34 s, contre 8,0 s sur
+ * l'Intel et 13,6 s au processeur ce jour-là ; la première image coûte 6,9 s, ouverture des trois
+ * graphes comprise. La carte retenue est désormais celle que le système désigne comme la plus
+ * performante : voir `calcul-automatique.cjs`.
  *
  * TOUS LES GRAPHES SUR LE MÊME FOURNISSEUR, OU AUCUN, comme pour Stable Audio 3 : un paquet dont
  * l'unet tombe sur la carte et dont l'encodeur y tient donnerait un mélange qu'aucune mesure ne
- * décrit. Les chiffres ci-dessus disent qu'un partage ferait gagner 0,24 s de plus — assez peu
- * pour ne pas payer cette complication, et la mesure est là si l'on change d'avis.
+ * décrit. Les chiffres de l'Intel disaient qu'un partage ferait gagner 0,24 s de plus — assez peu
+ * pour ne pas payer cette complication ; sur la RTX, le partage n'a pas été mesuré.
  */
 const FOURNISSEURS = {
   auto: ["dml", "cpu"],
@@ -76,8 +82,11 @@ const fournisseursPour = (calcul) => FOURNISSEURS[fournisseurDirectML(calcul)] ?
 async function loadSessions(modelDir, calcul) {
   const onnxDir = path.join(modelDir, "onnx");
   const ouvrirTout = async (fournisseur) => {
+    // `"dml"` PORTE LE NUMÉRO DE LA CARTE RETENUE, sans quoi DirectML prend l'adaptateur 0, souvent
+    // le circuit intégré. Voir `calcul-automatique.cjs`.
+    const fourni = await fournisseurOnnx(fournisseur);
     const create = (name) =>
-      ort.InferenceSession.create(path.join(onnxDir, name), { executionProviders: [fournisseur] });
+      ort.InferenceSession.create(path.join(onnxDir, name), { executionProviders: [fourni] });
     return {
       textEncoder: await create("text_encoder_int8.onnx"),
       unet: await create("unet_int8.onnx"),

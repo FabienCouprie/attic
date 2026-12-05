@@ -88,7 +88,7 @@ const { dossierRessourcesVoulu, migrerRessources } = require("./dossier-ressourc
 const { SCHEMA: SCHEMA_MEDIA, cheminDepuisUrl, typeMedia, analyserPlage } = require("./plage-media.cjs");
 const { SCHEMA: SCHEMA_RESSOURCE, servir: servirRessource } = require("./ressource-locale.cjs");
 const { chargerConfiguration, cheminDe, formulerProbleme, proposition } = require("./configuration.cjs");
-const { poserCalculAutomatique, calculAutomatique } = require("./calcul-automatique.cjs");
+const { poserCalculAutomatique, calculAutomatique, armerCarteDirectML } = require("./calcul-automatique.cjs");
 const { appliquerAffichage } = require("./affichage-linux.cjs");
 const { poserHorsLigne, armerHorsLigne } = require("./hors-ligne.cjs");
 
@@ -594,6 +594,14 @@ ipcMain.handle("memoire:mesurer", async () => {
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
+
+  // LA CARTE DE DIRECTML est celle que le système désigne comme la plus performante, et non
+  // l'adaptateur 0, qui est souvent le circuit intégré. Les moteurs ONNX attendent ce choix avant
+  // d'ouvrir une session, et le journal le dit. Voir `electron/calcul-automatique.cjs`.
+  if (process.platform === "win32") {
+    armerCarteDirectML(() => app.getGPUInfo("basic")).then(({ deviceId, nom, erreur }) => console.log(`[attic] DirectML : carte ${deviceId}`
+      + (erreur ? ` (adaptateur 0 par défaut, la liste des cartes n'a pas répondu : ${erreur})` : nom ? ` (${nom}), désignée haute performance par le système` : " (aucune carte désignée haute performance)")));
+  }
 
   // LE RELEVÉ DES DESTINATIONS, s'il est demandé par `ATTIC_JOURNAL_CHEMINS=1`. Il sert à DÉRIVER
   // les racines autorisées du pont au lieu de les deviner : quinze fichiers écrivent par là, et
