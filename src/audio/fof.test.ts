@@ -8,6 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { VOYELLES, bouffee, laVoyelle, synthetiserFof } from "./fof";
 import { fft } from "./fft";
+import { picEnCents } from "./pic-en-cents-essai";
 
 const FS = 44100;
 
@@ -131,22 +132,19 @@ describe("hauteur et formants indépendants", () => {
     }
   });
 
-  it("change la période avec la fondamentale", () => {
-    const periode = (f: number) => {
-      const { signal } = chanter({ frequence: f, duree: 0.5 });
-      const debut = Math.floor(FS * 0.2), termes = 4000;
-      let meilleur = 0, max = -Infinity;
-      for (let lag = Math.floor(FS / 500); lag < Math.floor(FS / 50); lag++) {
-        let s = 0;
-        for (let i = 0; i < termes; i++) s += signal[debut + i] * signal[debut + i + lag];
-        if (s > max) { max = s; meilleur = lag; }
-      }
-      return FS / meilleur;
-    };
-    // La période est un nombre entier d'échantillons : la hauteur obtenue est donc la plus
-    // proche possible, à un demi-hertz près à 220 Hz, et c'est exact.
-    expect(Math.abs(periode(110) - 110) / 110).toBeLessThan(0.01);
-    expect(Math.abs(periode(220) - 220) / 220).toBeLessThan(0.01);
+  it("change la période avec la fondamentale, et chante celle-ci à moins d'un demi-cent", () => {
+    // LA PÉRIODE ÉTAIT ARRONDIE À L'ÉCHANTILLON, et l'erreur s'ajoutait : un la à 440 Hz, période de
+    // 100,23 échantillons, sonnait à 441 Hz ; le la plus 0,38 demi-ton montait de 35 cents au lieu de 38.
+    // 441 Hz tombe juste sur cent échantillons : la position accumulée ne doit pas l'abîmer.
+    //
+    // LA MESURE EST SPECTRALE. Ce cas cherchait la période par autocorrélation, aux décalages entiers :
+    // une période de 200,45 échantillons n'en a plus, et quatre périodes, 801,8, tombaient plus près
+    // d'un entier qu'une seule.
+    for (const frequence of [110, 220, 440, 440 * 2 ** (0.38 / 12), 880, 441]) {
+      const { signal } = chanter({ frequence, duree: 1.2 });
+      const x = signal.slice(Math.floor(0.1 * FS), Math.floor(1.1 * FS));
+      expect(Math.abs(picEnCents(x, FS, frequence, -60, 60)), `${frequence.toFixed(2)} Hz`).toBeLessThan(0.5);
+    }
   });
 
   it("déplace les formants, et eux seuls, quand on change la taille du conduit", () => {

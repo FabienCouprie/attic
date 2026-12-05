@@ -46,10 +46,13 @@ describe("« Renversements et voicings » sur le flux séquence", () => {
     for (const n of fractions) expect(n.note % 1).toBeCloseTo(0.5, 12);
   });
 
-  it("LE MESSAGE DIT D'OÙ VIENNENT LES NOTES, et combien le MIDI arrondit", async () => {
+  // LE MIDI ARRONDISSAIT ; depuis le 2026-12-05, il porte l'écart par le pitch bend. Chaque accord
+  // n'a qu'une note hors du demi-ton : la molette garde les deux autres, et elle seule est déplacée.
+  it("LE MESSAGE DIT D'OÙ VIENNENT LES NOTES, ce que le MIDI porte, et combien il en déplace", async () => {
     const res = await voicings.executer(contexte([null, microtonale()]) as any);
     expect(res.message).toContain("Séquence");
-    expect(res.message).toContain("2");
+    expect(res.message).toContain("2 hauteurs hors du demi-ton, par le pitch bend dans le MIDI");
+    expect(res.message).toContain("2 notes déplacées");
   });
 
   it("LES DÉPARTS ET LES DURÉES NE BOUGENT PAS, seules les hauteurs", async () => {

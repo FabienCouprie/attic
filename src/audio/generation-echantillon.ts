@@ -4,6 +4,7 @@
 // de calcul n'a ete retouchee au passage.
 
 import { type NoteEvenement } from "./midi-sequence";
+import { hauteurJouee } from "./note";
 import { echantillonCubique } from "./interpolation";
 import { frequenceDeTravail } from "./frequence-de-travail";
 
@@ -34,7 +35,7 @@ export function rendreAvecEchantillon(
 
   for (const n of notes) {
     if (n.fin <= n.debut) continue;
-    const ratio = 2 ** ((n.note - noteReference) / 12);
+    const ratio = 2 ** ((hauteurJouee(n) - noteReference) / 12);
     const dureeEchantillon = srcLen / sr;
     const dureeJouee = dureeEchantillon / ratio;
     const dureeCible = n.fin - n.debut;

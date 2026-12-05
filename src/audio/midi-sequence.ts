@@ -6,7 +6,7 @@
 import type { CaractereTimbreId } from "./timbres";
 import { sf2Chargee } from "../plugins/soundfontGlobal";
 import { traduire } from "../i18n";
-import type { Note } from "./note";
+import { hauteurJouee, type Note } from "./note";
 import { melangerTampons, RESERVE_BATTERIE, separerPercussions, tamponSilencieux } from "./sequence-percussion";
 import { rendreAvecSF2 } from "./midi-soundfont";
 import { sansRecouvrementDeHauteur } from "./recouvrement-hauteur";
@@ -227,7 +227,8 @@ async function rendreHauteurs(
   for (const n of notes) {
     const dureeNote = n.fin - n.debut;
     if (dureeNote <= 0.001) continue;
-    const freq = frequenceDeNoteMidi(n.note);
+    // L'écart du pitch bend d'une note lue dans un MIDI s'y ajoute : voir `Note.ecart`.
+    const freq = frequenceDeNoteMidi(hauteurJouee(n));
     const gain = gainDeNote(n.velocite, volume);
     // Le caractère du timbre, s'il est demandé ; sans lui, le réglage d'origine, inchangé.
     const { ratio, idxMod, a, d, sVal, r } = CARACTERES_FM[caractere ?? "origine"];

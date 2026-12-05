@@ -194,14 +194,20 @@ export function shiftFormantsVoie(x: Float32Array, o: OptionsFormants): Float32A
   const len = x.length;
 
   // Étape 1 : pitch shift en domaine temporel (préserve la phase)
+  //
+  // TOUTE TRANSPOSITION NON NULLE EST APPLIQUÉE, et c'est une réparation du 2026-12-05. Le seuil
+  // était un rapport à moins de 1 % de un : entre −17,4 et +17,2 cents, la hauteur était laissée telle
+  // quelle sans que rien le dise. Au pas d'un demi-ton il ne mordait jamais ; au centième, une
+  // transposition de 0,1 demi-ton n'aurait rien fait. Le seuil des formants, lui, reste : leur réglage
+  // va par pour cent, et 0,99 comme 1,01 le franchissent déjà.
   let pitchShifted = x;
-  if (Math.abs(pitchRatio - 1) > 0.01) {
+  if (pitchRatio !== 1) {
     pitchShifted = reechantillonnerVoie(etirerDureeVoie(x, pitchRatio), pitchRatio, len);
   }
 
   // Étape 2 : correction formantique en domaine spectral
   // Si pas de pitch shift et pas de formant shift → retourner tel quel
-  if (Math.abs(pitchRatio - 1) < 0.01 && Math.abs(o.formantRatio - 1) < 0.01) {
+  if (pitchRatio === 1 && Math.abs(o.formantRatio - 1) < 0.01) {
     return x;
   }
 
@@ -214,7 +220,7 @@ export function shiftFormants(
   formantRatio: number,
 ): AudioBuffer {
   const pitchRatio = Math.pow(2, pitchSemiTons / 12);
-  if (Math.abs(pitchRatio - 1) < 0.01 && Math.abs(formantRatio - 1) < 0.01) {
+  if (pitchRatio === 1 && Math.abs(formantRatio - 1) < 0.01) {
     return buffer;
   }
   const resultat = new AudioBuffer({

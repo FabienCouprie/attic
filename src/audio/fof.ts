@@ -143,18 +143,25 @@ export function synthetiserFof(config: ConfigFof, aleatoire: () => number): Resu
   }));
   const bouffees = formants.map((f) => bouffee(f, fs, config.attaque));
 
+  // LA POSITION S'ACCUMULE EN FLOTTANT, et seul le départ de chaque bouffée tombe sur l'échantillon
+  // le plus proche. La période était arrondie à l'échantillon, et l'erreur s'ajoutait d'une période à
+  // l'autre : un la à 440 Hz sonnait à 441 Hz, vers 880 Hz l'écart allait à 17 cents, et un pitch bend
+  // de 0,38 demi-ton montait de 35 cents au lieu de 38 (relevé du 2026-12-05). Le départ arrondi
+  // déplace une bouffée d'un demi-échantillon au plus, sans que l'erreur ne s'ajoute : la période
+  // moyenne est exacte.
   let position = 0, compte = 0;
-  while (position < longueur) {
-    const t = position / fs;
+  while (Math.round(position) < longueur) {
+    const debut = Math.round(position);
+    const t = debut / fs;
     const vib = 1 + config.vibrato * 0.04
       * Math.sin(2 * Math.PI * config.frequenceVibrato * t);
     // Le jitter est ce qui empêche une voix de sonner comme un orgue : d'une période à
     // l'autre, la fondamentale d'une vraie voix varie de quelques millièmes.
     const gigue = 1 + config.jitter * 0.03 * (2 * aleatoire() - 1);
-    const periode = Math.max(2, Math.round(fs / Math.max(20, config.frequence * vib * gigue)));
+    const periode = Math.max(2, fs / Math.max(20, config.frequence * vib * gigue));
     for (const b of bouffees) {
-      const n = Math.min(b.length, longueur - position);
-      for (let i = 0; i < n; i++) signal[position + i] += b[i];
+      const n = Math.min(b.length, longueur - debut);
+      for (let i = 0; i < n; i++) signal[debut + i] += b[i];
       compte++;
     }
     position += periode;

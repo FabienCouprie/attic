@@ -1,4 +1,4 @@
-import type { Note } from "./note";
+import { ecartDe, type Note } from "./note";
 // audio/motifs-midi.ts — Quatre transformations de motifs, prises au live-coding.
 //
 // Attic traite le MIDI par jointure, boucle, arpège et transposition ; il lui manquait
@@ -51,7 +51,8 @@ export function imposerRythme(hauteurs: NoteMotif[], grille: NoteMotif[]): NoteM
     const debut = frappe[0].debut;
     const fin = frappe[0].fin;
     for (const h of accord) {
-      sortie.push({ note: h.note, velocite: frappe[0].velocite, debut, fin, canal: h.canal });
+      // La hauteur vient des hauteurs, écart du pitch bend compris (`Note.ecart`).
+      sortie.push({ note: h.note, velocite: frappe[0].velocite, debut, fin, canal: h.canal, ...ecartDe(h) });
     }
   });
   return sortie;
@@ -93,6 +94,7 @@ export function echoNotes(notes: NoteMotif[], o: OptionsEcho): NoteMotif[] {
         debut: n.debut + o.decalage * k,
         fin: n.fin + o.decalage * k,
         canal: n.canal,
+        ...ecartDe(n),
       });
     }
   }

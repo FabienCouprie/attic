@@ -4,6 +4,7 @@
 // de calcul n'a ete retouchee au passage.
 
 import { parseMidi } from "midi-file";
+import { CONTROLEURS_DE_HAUTEUR, ecartAuTick, ecartsParCanal, type ReglageHauteur } from "./midi-pitch-bend";
 
 export interface NoteMidi {
   note: number;
@@ -11,6 +12,11 @@ export interface NoteMidi {
   debut: number;
   fin: number;
   canal: number;
+  /**
+   * L'écart de hauteur, en demi-tons, que le pitch bend de son canal porte au départ de la note.
+   * Absent quand il est nul ; la hauteur jouée est `note + ecart`. Voir `Note.ecart`.
+   */
+  ecart?: number;
 }
 
 
@@ -104,6 +110,7 @@ export function analyserMidi(midi: ReturnType<typeof parseMidi>): {
 } {
   const tpm = midi.header.ticksPerBeat ?? 480;
   const controlesEnTicks: { tick: number; canal: number; controleur: number; valeur: number }[] = [];
+  const reglagesHauteur: ReglageHauteur[] = [];
   const changementsTempo: { tick: number; tempo: number }[] = [{ tick: 0, tempo: 500000 }];
   const canauxInstrument = new Map<number, InstrumentCanal>();
   const bankMsb = new Map<number, number>();
@@ -119,6 +126,10 @@ export function analyserMidi(midi: ReturnType<typeof parseMidi>): {
     for (const evt of piste) {
       tick += evt.deltaTime;
       if (evt.type === "setTempo") changementsTempo.push({ tick, tempo: evt.microsecondsPerBeat });
+      if (evt.type === "pitchBend") reglagesHauteur.push({ tick, canal: evt.channel, valeur: evt.value });
+      if (evt.type === "controller" && CONTROLEURS_DE_HAUTEUR.has(evt.controllerType)) {
+        reglagesHauteur.push({ tick, canal: evt.channel, controleur: evt.controllerType, valeur: evt.value });
+      }
       if (evt.type === "programChange") {
         const inst = canauxInstrument.get(evt.channel) ?? { programme: 0, banque: 0 };
         canauxInstrument.set(evt.channel, { ...inst, programme: evt.programNumber });
@@ -156,10 +167,13 @@ export function analyserMidi(midi: ReturnType<typeof parseMidi>): {
 
   const notes: NoteMidi[] = [];
   let dureeMax = 0;
+  // L'ÉCART DU PITCH BEND, AU DÉPART DE CHAQUE NOTE : voir `midi-pitch-bend.ts`. Le numéro de note
+  // reste la touche ; un fichier sans bend rend les notes d'avant, sans le champ.
+  const ecarts = ecartsParCanal(reglagesHauteur);
 
   for (const piste of midi.tracks) {
     let tick = 0;
-    const actifs = new Map<string, { note: number; debut: number; velocite: number; canal: number }>();
+    const actifs = new Map<string, { note: number; debut: number; velocite: number; canal: number; ecart?: number }>();
 
     for (const evt of piste) {
       tick += evt.deltaTime;
@@ -171,7 +185,8 @@ export function analyserMidi(midi: ReturnType<typeof parseMidi>): {
           notes.push({ ...existant, fin: t });
           if (t > dureeMax) dureeMax = t;
         }
-        actifs.set(cle, { note: evt.noteNumber, debut: t, velocite: evt.velocity, canal: evt.channel });
+        const ecart = ecartAuTick(ecarts.get(evt.channel), tick);
+        actifs.set(cle, { note: evt.noteNumber, debut: t, velocite: evt.velocity, canal: evt.channel, ...(ecart !== 0 ? { ecart } : {}) });
       }
       if (evt.type === "noteOff" || (evt.type === "noteOn" && evt.velocity === 0)) {
         const t = tickEnSecondes(tick);

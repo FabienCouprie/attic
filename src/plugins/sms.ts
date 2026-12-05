@@ -29,7 +29,7 @@ export const fiches: FicheAudio[] = ([
       { nom: "Résidu", nomEn: "Residual", type: "audio" },
     ],
     parametres: [
-      { nom: "Transposition", nomEn: "Transpose", type: "curseur", plage: [-24, 24], pas: 1, defaut: 0,
+      { nom: "Transposition", nomEn: "Transpose", type: "curseur", plage: [-24, 24], pas: 0.01, defaut: 0,
         unite: " ½-ton", uniteEn: " st",
         doc: "Transposition des seuls partiels. Le résidu (souffle, archet, bruit d'attaque) n'en sait rien et reste à sa place : ce qu'une transposition ordinaire ne permet pas. Dès qu'elle n'est pas nulle, les partiels sont refabriqués par addition d'oscillateurs plutôt que découpés dans le son d'origine.",
         docEn: "Transposes the partials only. The residual (breath, bow, attack noise) knows nothing of it and stays where it is: which an ordinary pitch shift does not allow. As soon as it is non-zero, the partials are rebuilt by adding oscillators rather than cut out of the original sound." },
@@ -56,7 +56,9 @@ export const fiches: FicheAudio[] = ([
     async executer(ctx) {
       const entree = entreeAudio(ctx, 0, { sorties: 3 });
       if (sansEntree(entree)) return entree;
-      const transposition = Math.round(ctx.paramNombre("Transposition", 0));
+      // LA FRACTION EST GARDÉE depuis le 2026-12-05 : le moteur rend 2^(t/12) sans arrondi
+      // (`audio/sms.ts`), et c'est la lecture qui coupait au demi-ton.
+      const transposition = ctx.paramNombre("Transposition", 0);
       const gainPartiels = ctx.paramNombre("Gain des partiels", 100) / 100;
       const gainResidu = ctx.paramNombre("Gain du résidu", 100) / 100;
       const options = {

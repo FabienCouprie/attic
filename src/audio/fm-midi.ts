@@ -32,6 +32,7 @@
 import { frequenceDeNoteMidi } from "./commun";
 import { algorithmeDe, synthetiserFm, type Operateur } from "./fm-operateurs";
 import type { ChangementControleur, NoteMidi } from "./midi";
+import { hauteurJouee } from "./note";
 import { CourbeControleurs, GainParBlocs } from "./sf2-controleurs";
 
 /** Le logarithme de mille : une exponentielle de constante τ perd 60 dB en τ fois lui. */
@@ -107,7 +108,7 @@ function rendreNote(n: NoteMidi, duree: number, r: ReglagesFmMidi, sr: number,
   const indice = facteurDeVelocite(r.velociteIndice, n.velocite);
   const operateurs = r.operateurs.map((op, o) => (algo.porteuses.includes(o) ? op : { ...op, niveau: op.niveau * indice }));
   const onde = synthetiserFm({
-    frequence: frequenceDeNoteMidi(n.note), duree, algorithme: r.algorithme, operateurs, retroaction: r.retroaction,
+    frequence: frequenceDeNoteMidi(hauteurJouee(n)), duree, algorithme: r.algorithme, operateurs, retroaction: r.retroaction,
     relache: { debut: Math.max(0, n.fin - n.debut), duree: Math.max(0, r.relachement) },
   }, sr);
   let crete = 0;

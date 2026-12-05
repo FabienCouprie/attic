@@ -15,7 +15,7 @@ import { ajouterBatterieSynthetisee, rangDemande, voieDuCanal } from "./midi-can
 import { noterRang, noterSynthetiseur, presetDuRang } from "./sf2-repli";
 import { separerPercussions } from "./sequence-percussion";
 import { BusDeReverbe, type Salle } from "./reverbe-de-bus";
-import type { Note } from "./note";
+import { ecartDe, hauteurJouee, type Note } from "./note";
 import type { StructureSF2 } from "./soundfont";
 
 export async function joindreMidi(
@@ -196,7 +196,8 @@ export async function rendreMidiDepuisBytes(
         noterRang(sf2Global.presets, demande, canal);
         const nomInst = preset ? sf2Global.instruments[preset.zones[0]?.instrumentIdx ?? 0]?.nom ?? "?" : "?";
         console.log(`[attic] rendreMidiDepuisBytes canal ${canal} -> programme ${prog} banque=${bq} -> preset "${preset?.nom ?? "?"}" -> instrument SF2 "${nomInst}" (${nc.length} notes)`);
-        const an = nc.map((n) => ({ note: n.note, velocite: n.velocite, debut: n.debut, fin: n.fin }));
+        // L'écart du pitch bend suit la note jusqu'au rendu : voir `Note.ecart`.
+        const an = nc.map((n) => ({ note: n.note, velocite: n.velocite, debut: n.debut, fin: n.fin, ...ecartDe(n) }));
         // Le volume, le panoramique et l'expression du canal suivent ses voix : voir `sf2-controleurs.ts`.
         const couche = rendreAvecSF2(sf2Global, an, volume, prog, bq, controleurs.get(canal));
         bus?.ajouter(canal, couche.getChannelData(0), couche.getChannelData(1));
@@ -241,7 +242,7 @@ export async function rendreMidiDepuisBytes(
 function ecrireNoteFm(n: Note, sr: number, vol: number, gauche: Float32Array, droite: Float32Array): void {
   const dureeNote = n.fin - n.debut;
   if (dureeNote <= 0.001) return;
-  const freq = frequenceDeNoteMidi(n.note);
+  const freq = frequenceDeNoteMidi(hauteurJouee(n));
   const gain = (n.velocite / 127) * vol * 0.4;
   const ratio = 2;
   const idxMod = 3;

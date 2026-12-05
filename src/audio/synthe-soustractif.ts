@@ -22,6 +22,7 @@ import { CourbeControleurs, GainParBlocs } from "./sf2-controleurs";
 import { type OndeLfo, type ReglagesEnveloppe, traine, valeurEnveloppe, valeurLfo } from "./synthe-enveloppes";
 import { type LectureOnde, type Onde, lectureOnde, rangPour } from "./synthe-ondes";
 import type { FamilleId } from "./table-onde";
+import { hauteurJouee } from "./note";
 
 export interface ReglagesSynthe {
   onde1: Onde;
@@ -103,7 +104,8 @@ function rendreNote(n: NoteMidi, r: ReglagesSynthe, sr: number, courbe: CourbeCo
   const duree = Math.max(0, n.fin - n.debut);
   const nb = Math.min(gauche.length - debutEch, Math.ceil((duree + traine(r.enveloppeVolume)) * sr) + 1);
   if (nb <= 0) return;
-  const f0 = frequenceDeNoteMidi(n.note);
+  // La hauteur jouée, écart du pitch bend compris ; le suivi de clavier du filtre reste sur la touche.
+  const f0 = frequenceDeNoteMidi(hauteurJouee(n));
   const U = Math.min(7, Math.max(1, Math.round(r.unisson)));
   const ratio2 = 2 ** r.octave2 * 2 ** (r.desaccord2 / 1200);
   // LA TABLE SE CHOISIT POUR LA HAUTEUR LA PLUS HAUTE DE LA NOTE : la voix d'unisson la plus aiguë,

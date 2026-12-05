@@ -24,6 +24,7 @@ import { calculerCordePincee } from "../audio/corde-pincee";
 import { excitationDeCorde, type GenreExcitation } from "../audio/excitation-corde";
 import { versMono } from "../audio/multicanal";
 import { FREQUENCE_ECH, frequenceDe, melanger, versBuffer } from "./instruments-communs";
+import { hauteurJouee } from "../audio/note";
 
 /** La plus haute vélocité MIDI, celle à laquelle la nuance vaut la « Brillance ». */
 const VELOCITE_PLEINE = 127;
@@ -120,7 +121,7 @@ export const fiches: FicheAudio[] = ([
       const fin = Math.max(...notes.map((n) => n.fin)) + queue + 0.05;
       const somme = new Float32Array(Math.ceil(fin * sr));
       for (const n of notes) {
-        const frequence = frequenceDe(n.note);
+        const frequence = frequenceDe(hauteurJouee(n));
         const nuance = Math.max(0, Math.min(1, n.velocite / VELOCITE_PLEINE));
         const excitation = excitationDeCorde({
           genre, periode: sr / frequence, longueur: reglages.longueur,

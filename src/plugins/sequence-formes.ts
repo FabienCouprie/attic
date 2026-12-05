@@ -1,4 +1,4 @@
-// plugins/sequence-formes.ts — Les deux traitements élémentaires d'une suite de notes.
+// plugins/sequence-formes.ts — Les traitements élémentaires d'une suite de notes.
 //
 // POURQUOI CES DEUX-LÀ. Le flux de séquence avait une entrée, une source et deux sorties, mais un
 // seul traitement au milieu. Ce qui fait l'intérêt d'un graphe est pourtant la composition : deux
@@ -8,6 +8,11 @@
 // LE PROFIL RENCONTRE UN FLUX QUI EXISTAIT DÉJÀ. Le type `courbe` a son générateur et ses suiveurs ;
 // la hauteur d'une mélodie peut donc être pilotée par ce qui pilote une fréquence de coupure,
 // jusqu'à l'enveloppe relevée sur un son. Aucun troisième type n'a été nécessaire.
+//
+// LA TRANSPOSITION EST VENUE ENSUITE, le 2026-12-05, à la demande de Fabien : « on devrait pouvoir
+// rendre le son, le MIDI et les séquences » à une transposition fractionnaire. Le flux de séquence
+// portait déjà des hauteurs continues ; ce qui manquait était un composant qui les déplace d'un
+// intervalle qui n'est pas un demi-ton entier.
 
 import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
@@ -16,7 +21,8 @@ import { avecDoc } from "./notices";
 import { estCourbe } from "../audio/courbe";
 import { estSequence, type Sequence } from "../audio/sequence";
 import { poserArbre } from "../audio/voix";
-import { filtrerNotes, imposerProfil, profilDeSequence } from "../audio/sequence-formes";
+import { filtrerNotes, imposerProfil, profilDeSequence, transposerNotes } from "../audio/sequence-formes";
+import { ecrireDemiTons } from "./ecrire-demi-tons";
 
 const en = () => langueCourante() === "en";
 
@@ -135,6 +141,38 @@ export const fiches: FicheAudio[] = ([
         message: `${notes.length} notes · ${en() ? "strength" : "force"} ${Math.round(force * 100)} % · `
           + `${basse.toFixed(1)} ${en() ? "to" : "à"} ${haute.toFixed(1)}`,
       };
+    },
+  }),
+  fiche({
+    id: "transposition-sequence",
+    nom: "Transposition de séquence", nomEn: "Sequence Transpose",
+    univers: "Traitement", famille: "Conversion",
+    resume: "Monte ou descend toutes les hauteurs d'une séquence, d'un intervalle qui peut ne pas être un demi-ton entier.",
+    resumeEn: "Raises or lowers every pitch of a sequence, by an interval that need not be a whole semitone.",
+    notice: "Monte ou descend toutes les hauteurs d'une séquence du même intervalle, sans toucher à ses rythmes.\n\n« Transposition » donne l'intervalle en demi-tons, de moins vingt-quatre à plus vingt-quatre, au centième près. La fraction est gardée : à 2,38, chaque note monte de deux cent trente-huit cents. À zéro, la séquence sort inchangée.\n\nLes débuts, les fins, les nuances, les canaux, les voix et l'écriture mesurée sont ceux de la séquence reçue.\n\nLes notes du dixième canal, celui de la batterie, ne bougent pas : leur numéro y désigne un tambour et non une hauteur.\n\nUne hauteur qui sortirait de l'étendue de zéro à cent vingt-sept est ramenée à la borne la plus proche.\n\nLe message donne le nombre de notes transposées et l'intervalle, puis, s'il y en a, le nombre de frappes laissées en place et celui des hauteurs ramenées.",
+    noticeEn: "Raises or lowers every pitch of a sequence by the same interval, without touching its rhythms.\n\n« Transpose » gives the interval in semitones, from minus twenty-four to plus twenty-four, to the hundredth. The fraction is kept: at 2.38, each note rises by two hundred and thirty-eight cents. At zero, the sequence comes out unchanged.\n\nStarts, ends, velocities, channels, voices and measured writing are those of the sequence received.\n\nThe notes of the tenth channel, the drum channel, do not move: their number there names a drum and not a pitch.\n\nA pitch that would leave the range from zero to one hundred and twenty-seven is brought back to the nearest bound.\n\nThe message gives the number of notes transposed and the interval, then, if there are any, the number of drum hits left in place and of pitches brought back.",
+    entrees: [{ nom: "Séquence", nomEn: "Sequence", type: "sequence" }],
+    sorties: [{ nom: "Séquence", nomEn: "Sequence", type: "sequence" }],
+    parametres: [
+      { nom: "Transposition", nomEn: "Transpose", plage: [-24, 24], pas: 0.01, defaut: 0,
+        unite: " ½-ton", uniteEn: " st",
+        doc: "L'intervalle en demi-tons, fraction comprise : 2,38 monte chaque note de deux cent trente-huit cents. Le dixième canal, celui de la batterie, ne bouge pas.",
+        docEn: "The interval in semitones, fraction included: 2.38 raises each note by two hundred and thirty-eight cents. The tenth channel, the drum channel, does not move." },
+    ],
+    async executer(ctx) {
+      const entree = ctx.entree(0);
+      if (!estSequence(entree)) return { valeurs: [null], message: traduire("msg.aucune_entr_e") };
+      const demiTons = ctx.paramNombre("Transposition", 0);
+      const { notes, frappes, bornees } = transposerNotes(entree.notes, demiTons);
+      // SEULES LES HAUTEURS CHANGENT : le tempo, la durée voulue, les voix et l'écriture mesurée,
+      // qui ne décrit que des attaques, valent pour la séquence transposée comme pour la reçue.
+      const sortie: Sequence = { ...entree, notes };
+      const parties = [en()
+        ? `${notes.length - frappes} notes transposed by ${ecrireDemiTons(demiTons)} st`
+        : `${notes.length - frappes} notes transposées de ${ecrireDemiTons(demiTons)} demi-tons`];
+      if (frappes > 0) parties.push(en() ? `${frappes} drum hits left in place` : `${frappes} frappes laissées en place`);
+      if (bornees > 0) parties.push(en() ? `${bornees} pitches brought within 0 to 127` : `${bornees} hauteurs ramenées entre 0 et 127`);
+      return { valeurs: [sortie], message: parties.join(" · ") };
     },
   }),
 ] as FicheAudio[]).map(avecDoc);

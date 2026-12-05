@@ -24,6 +24,7 @@ import { hauteurOuRefus } from "../audio/noms-de-notes";
 import { SECOUEURS, secoueur, secoussesRegulieres, synthetiserSecoueur, type Secousse } from "../audio/phisem";
 import { synthetiserVent, type Vent } from "../audio/guides-onde";
 import { BARRES, barre, synthetiserBarre } from "../audio/barre-modale";
+import { hauteurJouee } from "../audio/note";
 
 // UNE FONCTION ET NON UNE CONSTANTE : `const FS = FREQUENCE_ECH` gelait la valeur à l'import, de
 // sorte qu'ouvrir un projet à 48 kHz après le chargement du module n'y changeait rien.
@@ -166,7 +167,7 @@ export const fiches: FicheAudio[] = ([
         const nuance = 0.6 + 0.4 * (n.velocite / 127);
         const { signal, parle } = synthetiserVent({
           ...commun,
-          frequence: frequenceDe(n.note),
+          frequence: frequenceDe(hauteurJouee(n)),
           duree,
           pression: commun.pression * nuance,
           niveau: nuance,
@@ -248,7 +249,7 @@ export const fiches: FicheAudio[] = ([
       for (const n of notes) {
         const signal = synthetiserBarre({
           ...commun,
-          frequence: frequenceDe(n.note),
+          frequence: frequenceDe(hauteurJouee(n)),
           duree: Math.min(queue + 0.2, fin - n.debut),
           // Une note forte est frappée plus sèchement : c'est le geste du percussionniste.
           durete: Math.max(0, Math.min(1, commun.durete * (0.5 + (n.velocite / 127)))),

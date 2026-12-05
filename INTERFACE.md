@@ -18,7 +18,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 - **Lecteur générique** : `non` veut dire qu'une vue de ce composant déclare porter elle-même un
   moyen d'écouter, et que le nœud retire donc le sien.
 
-**547 composants**, dont **100** avec une vue propre et **7** sans lecteur générique.
+**548 composants**, dont **100** avec une vue propre et **7** sans lecteur générique.
 
 ## Les composants habillés d'une vue
 
@@ -551,6 +551,7 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Transfert d'enveloppe | `transfert-enveloppe` | 240 × 162 |
 | Transient Shaper | `transient-shaper` | 240 × 184 |
 | Transposeur/Quantiseur MIDI | `transposeur-quantiseur-midi` | 240 × 118 |
+| Transposition de séquence | `transposition-sequence` | 240 × 140 |
 | Tremolo | `tremolo` | 240 × 162 |
 | Trémolo harmonique | `tremolo-harmonique` | 240 × 184 |
 | Tresse | `tresse` | 240 × 118 |

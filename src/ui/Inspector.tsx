@@ -10,6 +10,7 @@ import { TexteAvecLiens } from "./texteAvecLiens";
 import { nomFiche, noticeFiche, resumeFiche } from "./libelles-fiche";
 import { libelleDefaut, parametreModifie, valeurDefaut } from "./parametre-modifie";
 import { estUniteMultiplicative } from "../audio/courbe";
+import { calerParametre } from "./caler-parametre";
 import { decrireMeta, estMeta, trouverMeta } from "../core";
 
 import { LecteurAudio } from "./lecteur-audio";
@@ -40,16 +41,6 @@ interface Props {
   portsBranches?: number[];
 }
 
-// Borne à la plage du paramètre et cale sur son pas. Utilisé par le champ
-// numérique (au blur) ET le curseur Hz logarithmique (dont 10^x n'est jamais
-// naturellement un multiple du pas).
-function calerParametre(p: { plage?: [number, number]; pas?: number }, v: number): number {
-  const [mn, mx] = p.plage ?? [0, 100];
-  const pas = p.pas ?? 1;
-  // `Math.min` AVEC L'INFINI REND CE QU'ON LUI DONNE, donc un réglage sans plafond n'a rien de
-  // particulier à faire ici : c'est la borne qui est ouverte, pas le calage.
-  return Math.min(mx, Math.max(mn, Math.round((v - mn) / pas) * pas + mn));
-}
 
 /**
  * Ce réglage a-t-il un plafond ?

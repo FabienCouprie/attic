@@ -65,6 +65,32 @@ export interface Note {
    * Absent, la séquence est d'une seule voix, ce qu'elle était jusqu'ici.
    */
   voix?: number;
+  /**
+   * L'écart de hauteur, en demi-tons, que le pitch bend de son canal porte au départ de la note.
+   *
+   * LA TOUCHE RESTE `note`, ET LA HAUTEUR JOUÉE EST `note + ecart` (`hauteurJouee`). Une note lue
+   * dans un fichier MIDI garde son numéro entier, qui choisit la zone d'un échantillon et le tambour
+   * d'un kit ; l'écart ne déplace que la fréquence. C'est ce que fait un synthétiseur : le bend ne
+   * change pas de touche. Absent, il vaut zéro, et toute note qui ne vient pas d'un fichier MIDI en
+   * est là. Lu par `analyserMidi` depuis le 2026-12-05, à la demande de Fabien (`midi-pitch-bend.ts`).
+   */
+  ecart?: number;
+}
+
+/** La hauteur qu'une note fait entendre, en demi-tons : sa touche, plus l'écart du pitch bend. */
+export function hauteurJouee(n: { note: number; ecart?: number }): number {
+  return n.note + (n.ecart ?? 0);
+}
+
+/**
+ * L'écart d'une note, à étaler dans une note recopiée champ par champ : `{ ...ecartDe(n) }`.
+ *
+ * UNE RECOPIE QUI NOMME SES CHAMPS PERD CELUI QU'ELLE NE NOMME PAS, et c'est ainsi qu'un pitch bend
+ * lu disparaîtrait avant le rendu. Rien n'est ajouté quand l'écart est nul : la note recopiée reste
+ * alors exactement celle d'avant.
+ */
+export function ecartDe(n: { ecart?: number }): { ecart?: number } {
+  return n.ecart ? { ecart: n.ecart } : {};
 }
 
 /** Une note dont le canal est connu : ce qui part vers un fichier MIDI ou un instrument. */

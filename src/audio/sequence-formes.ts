@@ -1,4 +1,5 @@
-// audio/sequence-formes.ts — Ce qu'on fait subir à une suite de notes : la filtrer, lui donner un profil.
+// audio/sequence-formes.ts — Ce qu'on fait subir à une suite de notes : la filtrer, lui donner un
+// profil, la transposer.
 //
 // CE QUE CELA AJOUTE. Le flux de séquence avait une entrée, une source et deux sorties, mais un
 // seul traitement au milieu. Or ce qui fait l'intérêt d'un graphe est la composition : deux
@@ -15,6 +16,7 @@
 
 import { reechantillonner, type Courbe } from "./courbe";
 import type { Note } from "./note";
+import { estFrappe } from "./sequence-percussion";
 
 // ── Filtrer ────────────────────────────────────────────────────────────
 
@@ -134,4 +136,41 @@ export function imposerProfil(notes: readonly Note[], courbe: Courbe, o: Options
     const melangee = n.note * (1 - force) + visee * force;
     return { ...n, note: o.arrondir ? Math.round(melangee) : melangee };
   });
+}
+
+// ── Transposer ─────────────────────────────────────────────────────────
+
+/** Ce que rend une transposition : les notes, et ce qu'il a fallu laisser ou borner. */
+export interface Transposition {
+  notes: Note[];
+  /** Les frappes du canal de batterie, laissées à leur numéro. */
+  frappes: number;
+  /** Les hauteurs ramenées dans l'étendue du clavier MIDI. */
+  bornees: number;
+}
+
+/**
+ * Les notes montées ou descendues de `demiTons`, fraction comprise.
+ *
+ * LA FRACTION ARRIVE TELLE QUELLE. Le flux de séquence porte des hauteurs continues et la synthèse
+ * les rend à leur fréquence exacte : 2,38 demi-tons font 238 cents, ni 200 ni 250. Décision de Fabien
+ * du 2026-12-05, « le son, le MIDI et les séquences ».
+ *
+ * LES FRAPPES NE BOUGENT PAS. Sur le canal de batterie, un numéro désigne un tambour et non une
+ * hauteur : le transposer changerait d'instrument. La règle est celle du rendu, `estFrappe`.
+ *
+ * L'ÉTENDUE EST CELLE DU CLAVIER MIDI, de 0 à 127. Une hauteur qui en sortirait y est ramenée et
+ * comptée, pour que le message le dise : l'écriture d'un fichier poserait sinon un numéro de note
+ * qui ne tient pas dans ses sept bits.
+ */
+export function transposerNotes(notes: readonly Note[], demiTons: number): Transposition {
+  let frappes = 0, bornees = 0;
+  const sortie = notes.map((n) => {
+    if (estFrappe(n)) { frappes++; return n; }
+    const visee = n.note + demiTons;
+    const note = Math.min(127, Math.max(0, visee));
+    if (note !== visee) bornees++;
+    return { ...n, note };
+  });
+  return { notes: sortie, frappes, bornees };
 }

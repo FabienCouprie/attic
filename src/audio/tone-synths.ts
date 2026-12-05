@@ -12,7 +12,8 @@ import {
 } from "./percussions-placement";
 
 export interface OptionsMembraneSynth {
-  note: string;
+  /** Un nom de note, ou une fréquence en hertz quand la hauteur tombe entre deux touches. */
+  note: string | number;
   duree: number;
   volume: number;
   pitchDecay?: number;
@@ -23,7 +24,8 @@ export interface OptionsMembraneSynth {
 }
 
 export interface OptionsMetalSynth {
-  note: string;
+  /** Un nom de note, ou une fréquence en hertz quand la hauteur tombe entre deux touches. */
+  note: string | number;
   duree: number;
   volume: number;
   harmonicity?: number;
@@ -88,7 +90,8 @@ export async function genererMembraneSynth(opts: OptionsMembraneSynth): Promise<
 }
 
 export interface OptionsPolySynth {
-  notes: string[];
+  /** Des noms de notes, ou des fréquences en hertz quand la hauteur tombe entre deux touches. */
+  notes: (string | number)[];
   dureeNote: number;
   volume: number;
   waveform?: string;
@@ -150,7 +153,8 @@ export async function genererPolySynth(opts: OptionsPolySynth): Promise<AudioBuf
 }
 
 export interface OptionsModulationSynth {
-  note: string;
+  /** Un nom de note, ou une fréquence en hertz quand la hauteur tombe entre deux touches. */
+  note: string | number;
   duree: number;
   volume: number;
   mode: "FM" | "AM";
@@ -212,7 +216,8 @@ export async function genererModulationSynth(opts: OptionsModulationSynth): Prom
 }
 
 export interface OptionsPluckSynth {
-  note: string;
+  /** Un nom de note, ou une fréquence en hertz quand la hauteur tombe entre deux touches. */
+  note: string | number;
   duree: number;
   volume: number;
   attackNoise?: number;
@@ -248,7 +253,7 @@ export async function genererPluckSynth(opts: OptionsPluckSynth): Promise<AudioB
     aleatoire,
   } = opts;
 
-  const freq = Note.freq(note);
+  const freq = typeof note === "number" ? note : Note.freq(note);
   if (freq === null) throw new Error(`Note invalide : ${note}`);
   const son = calculerCordePincee({
     frequence: freq,

@@ -29,12 +29,17 @@
 // Décision de Fabien du 2026-12-03 (« Option A »). Ils s'écrivent sur les canaux du fichier rendu,
 // après le changement de canal. Un canal ne porte qu'un volume et qu'un envoi : deux entrées sur un
 // même canal se les partagent, et le bilan le dit (`partages`). À 0 dB et à 0 %, rien n'est écrit.
+//
+// LA TRANSPOSITION VA AU CENTIÈME, décision de Fabien du 2026-12-05 : la partie entière sur les notes,
+// le reste par le pitch bend des canaux rendus. Un canal n'a qu'une molette : deux entrées qui s'y
+// retrouvent se la partagent, et le bilan le dit aussi.
 
 import { parseMidi, writeMidi } from "midi-file";
 import { VOLUME_PAR_DEFAUT } from "./sf2-controleurs";
 import { comparerEvenementsMidi } from "./midi-ordre";
 import { fusionnerMidis } from "./midi-ecriture";
 import { CANAL_BATTERIE } from "./repartition-midi";
+import { desaccorderParBend, type EvenementMidi } from "./midi-pitch-bend-ecriture";
 
 /** « auto », « garder », ou un canal de 0 à 15. */
 export type CanalDemande = "auto" | "garder" | number;
@@ -59,7 +64,10 @@ export interface EntreeMelange {
   octets: Uint8Array;
   /** Facteur de vélocité, 1 la laisse telle quelle. */
   velocite: number;
-  /** En demi-tons entiers. */
+  /**
+   * En demi-tons, au centième depuis le 2026-12-05 : la partie entière, arrondie au plus proche, déplace
+   * les notes, et le reste s'écrit par le pitch bend des canaux de l'entrée (`midi-pitch-bend-ecriture.ts`).
+   */
   transposition: number;
   canal: CanalDemande;
   /** Le gain de « Volume », en dB ; 0 ou absent n'écrit rien. */
@@ -81,12 +89,21 @@ export interface BilanEntree {
   convertie: boolean;
   /** Les dB que le plafond de 127 a retirés au plus fort de ses CC 7, 0 quand aucun ne l'a touché. */
   plafond: number;
+  /** La part de sa transposition écrite par le pitch bend, de −0,5 à 0,5 ; 0 quand rien n'est écrit. */
+  bend: number;
+  /** Ses canaux dont l'étendue a été élargie d'un demi-ton, parce qu'ils portaient déjà des bends. */
+  elargis: number[];
 }
 
-/** Un canal du fichier où jouent plusieurs entrées, dont l'une au moins règle un volume ou un envoi. */
+/**
+ * Un canal du fichier où jouent plusieurs entrées, dont l'une au moins règle un volume ou un envoi
+ * (`reglage`), ou écrit une part de sa transposition par le pitch bend (`molette`).
+ */
 export interface CanalPartage {
   canal: number;
   rangs: number[];
+  reglage: boolean;
+  molette: boolean;
 }
 
 export interface Melange {
@@ -188,7 +205,10 @@ function destinations(demande: CanalDemande, canaux: Set<number>, rang: number):
 /** Une entrée préparée : une piste sur la base de temps de la référence. */
 function preparer(e: EntreeMelange, midi: Midi, versReference: (tick: number) => number, gardeMeta: boolean) {
   const vers = destinations(e.canal, canauxDesNotes(midi), e.rang);
-  const bilan = { notes: 0, canaux: new Set<number>(), horsClavier: 0, plafond: 0 };
+  const bilan = { notes: 0, canaux: new Set<number>(), horsClavier: 0, plafond: 0, bend: 0, elargis: [] as number[] };
+  const entier = Math.round(e.transposition);
+  // Au millionième : 2,38 − 2 vaut 0,37999… en flottant, et le bilan dit 0,38.
+  const reste = Math.round((e.transposition - entier) * 1e6) / 1e6;
   const absolus: (Evt & { tick: number })[] = [];
   const f = facteurDeGain(e.gain ?? 0);
   const envoi = e.envoi ?? 0;
@@ -223,8 +243,8 @@ function preparer(e: EntreeMelange, midi: Midi, versReference: (tick: number) =>
         }
       }
       if (NOTES.has(evt.type)) {
-        if (evt.channel !== CANAL_BATTERIE && e.transposition !== 0) {
-          const n = evt.noteNumber! + e.transposition;
+        if (evt.channel !== CANAL_BATTERIE && entier !== 0) {
+          const n = evt.noteNumber! + entier;
           if (n < 0 || n > 127) {
             if (evt.type === "noteOn" && (evt.velocity ?? 0) > 0) bilan.horsClavier++;
             continue;
@@ -256,6 +276,12 @@ function preparer(e: EntreeMelange, midi: Midi, versReference: (tick: number) =>
     return { ...evt, deltaTime: delta };
   });
   piste.push({ deltaTime: Math.max(0, fin - avant), type: "endOfTrack", meta: true });
+  // LA FRACTION S'ÉCRIT SUR LES CANAUX RENDUS, après le changement de canal : c'est là que sonnent les
+  // notes. Le canal 10 n'en reçoit pas, comme il n'est pas transposé.
+  if (reste !== 0) {
+    const d = desaccorderParBend([piste as EvenementMidi[]], reste);
+    if (d.canaux.length > 0) { bilan.bend = reste; bilan.elargis = d.elargis; }
+  }
   return { piste, bilan };
 }
 
@@ -296,7 +322,7 @@ export function melangerMidis(entrees: readonly EntreeMelange[]): Melange {
     return {
       rang: e.rang, piste: rangPiste, notes: bilan.notes,
       canaux: [...bilan.canaux].sort((a, b) => a - b), horsClavier: bilan.horsClavier, convertie,
-      plafond: bilan.plafond,
+      plafond: bilan.plafond, bend: bilan.bend, elargis: bilan.elargis,
     };
   });
   if (bilans.every((b) => b.notes === 0)) throw new RefusMelange("sans-note", null);
@@ -306,13 +332,21 @@ export function melangerMidis(entrees: readonly EntreeMelange[]): Melange {
   };
 }
 
-/** Les canaux où jouent plusieurs entrées, quand l'une d'elles y écrit un volume ou un envoi. */
+/**
+ * Les canaux où jouent plusieurs entrées, quand l'une d'elles y écrit un volume, un envoi ou un pitch
+ * bend : un canal n'a qu'une molette, et le bend d'une entrée désaccorde aussi les notes de l'autre.
+ */
 function canauxPartages(entrees: readonly EntreeMelange[], bilans: readonly BilanEntree[]): CanalPartage[] {
   const regle = new Set(entrees.filter((e) => (e.gain ?? 0) !== 0 || (e.envoi ?? 0) > 0).map((e) => e.rang));
+  const molette = new Set(bilans.filter((b) => b.bend !== 0).map((b) => b.rang));
   const parCanal = new Map<number, number[]>();
   for (const b of bilans) for (const c of b.canaux) parCanal.set(c, [...(parCanal.get(c) ?? []), b.rang]);
   return [...parCanal.entries()]
-    .filter(([, rangs]) => rangs.length > 1 && rangs.some((r) => regle.has(r)))
-    .sort((a, b) => a[0] - b[0])
-    .map(([canal, rangs]) => ({ canal, rangs }));
+    .map(([canal, rangs]) => ({
+      canal, rangs,
+      reglage: rangs.some((r) => regle.has(r)),
+      molette: canal !== CANAL_BATTERIE && rangs.some((r) => molette.has(r)),
+    }))
+    .filter(({ rangs, reglage, molette }) => rangs.length > 1 && (reglage || molette))
+    .sort((a, b) => a.canal - b.canal);
 }

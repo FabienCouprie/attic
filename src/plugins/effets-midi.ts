@@ -15,6 +15,8 @@ import { eclaircir, echoNotes, evenements, imposerRythme, palindrome, repeterEtT
 import { PARAMETRE_INSTRUMENT_SF2, PARAMETRE_SYNTHESE, decoderInstrumentSF2, normaliserModeSynthèse, sf2Chargee } from "./soundfontGlobal";
 import { PARAMETRE_TONIQUE } from "../audio/cles";
 import { TEMPERAMENTS, noteTemperee, tableEcarts, temperament } from "../audio/temperaments";
+import { ecartDe } from "../audio/note";
+import { ecrireDemiTons } from "./ecrire-demi-tons";
 import { apprendre, engendrer, statistiques, tableEnTexte } from "../audio/markov";
 
 import { canalDominant, rendreMotif, PARAMETRES_RENDU_MOTIF, SORTIES_MOTIF } from "./effets-aides";
@@ -312,11 +314,13 @@ export const fiches: FicheAudio[] = ([
       // Les hauteurs deviennent FRACTIONNAIRES : c'est l'écart qui s'entend. Les deux
       // rendus d'Attic l'acceptent, puisqu'ils en tirent une fréquence ou un rapport de
       // lecture d'échantillon.
-      const temperees = notes.map((n: any) => ({
+      // L'écart du pitch bend lu s'ajoute à la hauteur tempérée de sa touche (`Note.ecart`).
+      const temperees = notes.map((n) => ({
         note: noteTemperee(n.note, tonique, temp),
         velocite: n.velocite ?? 90,
         debut: n.debut,
         fin: n.fin,
+        ...ecartDe(n),
       }));
       const mode = normaliserModeSynthèse(ctx.paramTexte("Synthèse", "Automatique"));
       const modeRendu: "FM/Oscillateurs" | "SoundFont" = mode === "SoundFont" || (mode === "Automatique" && sf2Chargee()) ? "SoundFont" : "FM/Oscillateurs";
@@ -343,9 +347,9 @@ export const fiches: FicheAudio[] = ([
     entrees: [{ nom: "MIDI", type: "midi" }],
     sorties: [{ nom: "MIDI", type: "midi" }],
     parametres: [
-      { nom: "Transposition", nomEn: "Transpose", plage: [-24, 24], pas: 1, defaut: 0, unite: " ½-ton", uniteEn: "st",
-        doc: "Transposition en demi-tons (−24 à +24). 0 = aucune transposition.",
-        docEn: "Transposition in semitones (−24 to +24). 0 = no transposition." },
+      { nom: "Transposition", nomEn: "Transpose", plage: [-24, 24], pas: 0.01, defaut: 0, unite: " ½-ton", uniteEn: "st",
+        doc: "Transposition en demi-tons, au centième (−24 à +24). 0 = aucune transposition. La partie entière, arrondie au plus proche, déplace les notes ; le reste, d'au plus un demi-ton, s'écrit par le pitch bend de chaque canal : 2,38 donne deux demi-tons sur les notes et 0,38 sur la molette. Un canal sans pitch bend reçoit une étendue de deux demi-tons ; un canal qui en porte déjà voit son étendue élargie d'un demi-ton, et ses bends gardés. Le canal 10, celui des percussions, n'est ni transposé ni désaccordé.",
+        docEn: "Transposition in semitones, to the hundredth (−24 to +24). 0 = no transposition. The whole part, rounded to the nearest, moves the notes; the rest, at most a semitone, is written through each channel's pitch bend: 2.38 gives two semitones on the notes and 0.38 on the wheel. A channel without pitch bend receives a range of two semitones; a channel that already carries some has its range widened by a semitone, and its bends kept. Channel 10, the percussion one, is neither transposed nor detuned." },
       // LA SENTINELLE RESTE À CE COMPOSANT, les valeurs viennent de la table. « Aucune » n'est pas
       // une valeur de note : elle dit qu'il n'y a pas de grille, et les instants restent ceux du jeu.
       { nom: "Quantisation", nomEn: "Quantization", type: "choix",
@@ -364,18 +368,36 @@ export const fiches: FicheAudio[] = ([
       PARAMETRE_INSTRUMENT_SF2,
     ],
     async executer(ctx) {
-      const { transposerQuantifierMidi } = await import("../audio");
+      const { transposerEtQuantifier } = await import("../audio");
       const fichier = ctx.entree(0);
       if (!(fichier instanceof File)) return { valeurs: [null], message: traduire("msg.aucun_fichier_midi_en_entr_e") };
-      const demiTons = Math.round(ctx.paramNombre("Transposition", 0));
+      // AU CENTIÈME depuis le 2026-12-05 : la valeur était arrondie au demi-ton, et 2,38 jouait 2.
+      const demiTons = Math.round(ctx.paramNombre("Transposition", 0) * 100) / 100;
       const grille = ctx.paramTexte("Quantisation", "1/16");
       const quantifierFin = estOui(ctx.paramTexte("Quantifier fins", "non"));
-      const nouvFichier = await appliquerInstrumentMidi(
-        await transposerQuantifierMidi(fichier, demiTons, grille, quantifierFin),
-        ctx.paramNombre("Instrument", 0),
-      );
+      const { fichier: transpose, bilan } = await transposerEtQuantifier(fichier, demiTons, grille, quantifierFin);
+      const nouvFichier = await appliquerInstrumentMidi(transpose, ctx.paramNombre("Instrument", 0));
       const msgs: string[] = [];
-      if (demiTons !== 0) msgs.push(traduire("msg.transposition_var_0_var_1", `${demiTons > 0 ? "+" : ""}${demiTons}`, Math.abs(demiTons) > 1 ? "s" : ""));
+      const en = langueCourante() === "en";
+      if (demiTons !== 0) {
+        const ecrit = Number.isInteger(demiTons) ? String(demiTons) : ecrireDemiTons(demiTons);
+        msgs.push(traduire("msg.transposition_var_0_var_1", `${demiTons > 0 ? "+" : ""}${ecrit}`, Math.abs(demiTons) > 1 ? "s" : ""));
+      }
+      const d = bilan.desaccord;
+      if (d && d.canaux.length > 0) {
+        const fraction = demiTons - Math.round(demiTons);
+        const canaux = d.canaux.map((c) => c + 1).join(", ");
+        const signe = fraction > 0 ? "+" : "", plusieurs = d.canaux.length > 1;
+        msgs.push(en
+          ? `${signe}${fraction.toFixed(2)} st through the pitch bend of channel${plusieurs ? "s" : ""} ${canaux}`
+          : `${signe}${fraction.toFixed(2)} ½-ton par le pitch bend ${plusieurs ? "des canaux" : "du canal"} ${canaux}`);
+        if (d.elargis.length > 0) {
+          const elargis = d.elargis.map((c) => c + 1).join(", ");
+          msgs.push(en ? `range widened by a semitone on ${elargis}` : `étendue élargie d'un demi-ton sur ${elargis}`);
+        }
+      }
+      if (bilan.percussions > 0) msgs.push(en ? `${bilan.percussions} channel 10 notes left in place` : `${bilan.percussions} notes du canal 10 laissées en place`);
+      if (bilan.bornees > 0) msgs.push(en ? `${bilan.bornees} pitches brought within 0 to 127` : `${bilan.bornees} hauteurs ramenées entre 0 et 127`);
       if (grille !== "none") msgs.push(traduire("msg.quantification_var_0_var_1", grille, quantifierFin ? " +fins" : ""));
       return { valeurs: [nouvFichier], message: msgs.length > 0 ? msgs.join(" · ") : traduire("msg.aucune_modification") };
    },

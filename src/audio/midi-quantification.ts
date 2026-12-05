@@ -1,10 +1,12 @@
 // audio/midi-quantification.ts — Transposer et quantifier.
 //
 // Une part de ce qui tenait dans un seul fichier, decoupee selon ses dependances. Aucune ligne
-// de calcul n'a ete retouchee au passage.
+// de calcul n'a ete retouchee au passage. La transposition au centième et le canal 10 laissé en
+// place datent du 2026-12-05 : voir `transposerEtQuantifier`.
 
 import { parseMidi, writeMidi } from "midi-file";
 import { comparerEvenementsMidi } from "./midi-ordre";
+import { CANAL_PERCUSSIONS, desaccorderParBend, type Desaccord, type EvenementMidi } from "./midi-pitch-bend-ecriture";
 
 // ─── Transposition + quantification MIDI ───
 
@@ -41,24 +43,62 @@ export const pasDeGrille = (grilleNom: string, ticksParTemps: number): number =>
   return divisions > 0 ? Math.round(ticksParTemps / divisions) : 0;
 };
 
+/** Ce qu'une transposition a fait, pour le message du composant. */
+export interface BilanTransposition {
+  /** Les notes du canal 10, laissées en place. */
+  percussions: number;
+  /** Les notes que la transposition sortait du clavier, ramenées entre 0 et 127. */
+  bornees: number;
+  /** Le désaccord par le pitch bend, quand la transposition n'est pas un nombre entier de demi-tons. */
+  desaccord: Desaccord | null;
+}
+
 export async function transposerQuantifierMidi(
   fichier: File,
   demiTons: number,
   grilleNom: string,
   quantifierFin: boolean,
 ): Promise<File> {
+  return (await transposerEtQuantifier(fichier, demiTons, grilleNom, quantifierFin)).fichier;
+}
+
+/**
+ * Transpose, puis quantifie, et dit ce que la transposition a fait.
+ *
+ * AU CENTIÈME DE DEMI-TON depuis le 2026-12-05 : la partie entière, arrondie au plus proche, va aux
+ * numéros de note, et le reste, de −0,5 à 0,5, au pitch bend de chaque canal (`midi-pitch-bend-ecriture.ts`).
+ * Le canal 10 n'est ni transposé ni désaccordé : un numéro de note y choisit un instrument, et le
+ * transposer changeait la caisse claire en tom.
+ */
+export async function transposerEtQuantifier(
+  fichier: File,
+  demiTons: number,
+  grilleNom: string,
+  quantifierFin: boolean,
+): Promise<{ fichier: File; bilan: BilanTransposition }> {
   const bytes = new Uint8Array(await fichier.arrayBuffer());
   const midi = parseMidi(bytes);
   const tpm = midi.header.ticksPerBeat ?? 480;
   const pasGrille = pasDeGrille(grilleNom, tpm);
+  const entier = Math.round(demiTons);
+  // Au millionième : 2,38 − 2 vaut 0,37999… en flottant.
+  const fraction = Math.round((demiTons - entier) * 1e6) / 1e6;
+  const bilan: BilanTransposition = { percussions: 0, bornees: 0, desaccord: null };
 
   for (const piste of midi.tracks) {
     for (const evt of piste) {
       if (evt.type === "noteOn" || evt.type === "noteOff") {
-        evt.noteNumber = Math.max(0, Math.min(127, evt.noteNumber + demiTons));
+        if (evt.channel === CANAL_PERCUSSIONS) {
+          if (evt.type === "noteOn" && evt.velocity > 0 && demiTons !== 0) bilan.percussions++;
+          continue;
+        }
+        const visee = evt.noteNumber + entier;
+        evt.noteNumber = Math.max(0, Math.min(127, visee));
+        if (evt.noteNumber !== visee && evt.type === "noteOn" && evt.velocity > 0) bilan.bornees++;
       }
     }
   }
+  if (fraction !== 0) bilan.desaccord = desaccorderParBend(midi.tracks as unknown as EvenementMidi[][], fraction);
 
   if (pasGrille > 0) {
     for (const piste of midi.tracks) {
@@ -120,6 +160,6 @@ export async function transposerQuantifierMidi(
 
   const nomBase = fichier.name.replace(/\.mid$/i, "");
   const nouvBytes = new Uint8Array(writeMidi(midi as any));
-  return new File([nouvBytes], `${nomBase}_tq.mid`, { type: "audio/midi" });
+  return { fichier: new File([nouvBytes], `${nomBase}_tq.mid`, { type: "audio/midi" }), bilan };
 }
 

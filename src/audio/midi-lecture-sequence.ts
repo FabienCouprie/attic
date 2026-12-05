@@ -10,10 +10,22 @@
 // LE NOM DIT « LECTURE », et il le faut : `midi-sequence.ts` existe déjà et rend l'inverse, une
 // séquence en son. Les deux sens ne se rangent pas sous le même nom.
 //
-// CE QU'ELLE NE PRÉTEND PAS RENDRE. Un fichier MIDI ne porte pas de cents : les hauteurs qui en
-// sortent sont entières, et le restent tant qu'un traitement ne les a pas déplacées.
+// LES CENTS VIENNENT DU PITCH BEND. Le numéro de note d'un fichier MIDI est entier ; l'écart que le
+// pitch bend de son canal porte au départ de la note (`Note.ecart`, lu depuis le 2026-12-05) entre
+// dans la hauteur, puisqu'une séquence porte ses hauteurs fractionnaires telles quelles. Sans bend,
+// les hauteurs qui sortent sont entières, comme avant. Une frappe du canal de batterie garde sa
+// touche, qui désigne un tambour, et son écart à part.
 
+import type { Note } from "./note";
 import type { Sequence } from "./sequence";
+import { estFrappe } from "./sequence-percussion";
+
+/** Une note lue dans un MIDI, sa hauteur de séquence faite : touche plus écart, sauf pour une frappe. */
+function enHauteurDeSequence(n: Note): Note {
+  if (!n.ecart || estFrappe(n)) return n;
+  const { ecart, ...reste } = n;
+  return { ...reste, note: n.note + ecart };
+}
 
 export interface LectureMidi {
   /** La séquence lue, ou rien quand aucune note ne répond au canal demandé. */
@@ -39,7 +51,7 @@ export async function lireMidiEnSequence(
   const lu = await midiDuFichier(fichier);
   const { notes } = analyserMidi(lu);
   const rang = Math.round(canal);
-  const gardees = rang < 0 ? notes : notes.filter((n: any) => n.canal === rang);
+  const gardees = (rang < 0 ? notes : notes.filter((n: any) => n.canal === rang)).map(enHauteurDeSequence);
 
   // LE TEMPO DU FICHIER L'EMPORTE SUR CELUI QU'ON PROPOSE : il est écrit par celui qui a produit la
   // pièce, alors que le nôtre n'est qu'un défaut pour les fichiers qui n'en portent pas.

@@ -239,6 +239,7 @@ rendu-sequence
 midi-vers-sequence
 filtre-sequence
 profil-melodique
+transposition-sequence
 serie-tous-intervalles
 morphologie
 arbre-rythmique

@@ -33,13 +33,13 @@ export const fiches: FicheAudio[] = ([
     ],
     sorties: [{ nom: "Audio", nomEn: "Audio", type: "audio" }],
     parametres: [
-      { nom: "Transposition", nomEn: "Transposition", type: "curseur", plage: [-48, 48], pas: 0.1, defaut: -12, unite: "demi-tons", uniteEn: "semitones",
+      { nom: "Transposition", nomEn: "Transposition", type: "curseur", plage: [-48, 48], pas: 0.01, defaut: -12, unite: "demi-tons", uniteEn: "semitones",
         doc: "De combien la bande est accélérée (positif) ou ralentie (négatif). +12 : une octave plus haut et deux fois plus court ; −12 : une octave plus bas et deux fois plus long. Quatre octaves au plus de chaque côté.",
         docEn: "How much the tape is sped up (positive) or slowed down (negative). +12: an octave up and half as long; -12: an octave down and twice as long. Four octaves at most either way." },
-      { nom: "Transposition min", nomEn: "Transposition min", modulationDe: "Transposition", type: "curseur", plage: [-48, 48], pas: 0.1, defaut: -12, unite: "demi-tons", uniteEn: "semitones",
+      { nom: "Transposition min", nomEn: "Transposition min", modulationDe: "Transposition", type: "curseur", plage: [-48, 48], pas: 0.01, defaut: -12, unite: "demi-tons", uniteEn: "semitones",
         doc: "Transposition que vaut le zéro d'une courbe branchée. Sans courbe, ce réglage ne sert pas.",
         docEn: "Transposition that a connected curve's zero means. With no curve, this setting does nothing." },
-      { nom: "Transposition max", nomEn: "Transposition max", modulationDe: "Transposition", type: "curseur", plage: [-48, 48], pas: 0.1, defaut: 12, unite: "demi-tons", uniteEn: "semitones",
+      { nom: "Transposition max", nomEn: "Transposition max", modulationDe: "Transposition", type: "curseur", plage: [-48, 48], pas: 0.01, defaut: 12, unite: "demi-tons", uniteEn: "semitones",
         doc: "Transposition que vaut le un de la courbe.", docEn: "Transposition that the curve's one means." },
     ],
     async executer(ctx) {

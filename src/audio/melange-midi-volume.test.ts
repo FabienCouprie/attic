@@ -140,14 +140,14 @@ describe("le volume et la réverbe d'une entrée du mélange", () => {
       entree(0, partie([60]), { canal: 2, gain: g1 }), entree(1, partie([64]), { canal: c2, gain: g2 }),
     ]);
     const m = deux(-10, -20, 2);
-    expect(m.partages).toEqual([{ canal: 2, rangs: [0, 1] }]);
+    expect(m.partages).toEqual([{ canal: 2, rangs: [0, 1], reglage: true, molette: false }]);
     const auDepart = analyserMidi(parseMidi(m.octets) as never).controleurs.get(2)!.filter((c) => c.controleur === 7 && c.instant === 0);
     expect(auDepart.map((c) => c.valeur)).toEqual([56, 32]);
-    expect(deux(-10, 0, 2).partages).toEqual([{ canal: 2, rangs: [0, 1] }]);
+    expect(deux(-10, 0, 2).partages).toEqual([{ canal: 2, rangs: [0, 1], reglage: true, molette: false }]);
     expect(deux(0, 0, 2).partages).toEqual([]);
     expect(deux(-10, -20, 5).partages).toEqual([]);
     const envoi = melangerMidis([entree(0, partie([60]), { canal: 2, envoi: 30 }), entree(1, partie([64]), { canal: 2 })]);
-    expect(envoi.partages).toEqual([{ canal: 2, rangs: [0, 1] }]);
+    expect(envoi.partages).toEqual([{ canal: 2, rangs: [0, 1], reglage: true, molette: false }]);
   });
 
   it("AU RENDU DU SOUNDFONT, LE GAIN DEMANDÉ SE MESURE, à l'arrondi du CC 7 près", async () => {
