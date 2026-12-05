@@ -100,7 +100,7 @@ et `onnxruntime-node`. Une seule est native.
 |---|---|---|---|
 | `electron/travaux.cjs:93-104` | `taskkill /T /F` pour tuer l'arbre d'un travail | Déjà gardé par `process.platform === "win32"` ; ailleurs `enfant.kill()`, qui ne tue que l'enfant direct | Voir § 6.3 |
 | `electron/travaux.cjs:116` | `spawn(binaire, args, { windowsHide: true })` | Le chargeur Linux ne cherche pas les `.so` à côté de l'exécutable, contrairement à Windows pour les DLL | Voir § 5.5 |
-| `electron/sdxs-image.cjs:66-70`, `electron/stable-audio-3.cjs:121-125` | Fournisseur `dml` (DirectML) | N'existe pas ; « auto » doit retomber sur `cpu`, « carte » échoue | Voir § 10.1 |
+| `electron/sdxs-image.cjs:73-77`, `electron/stable-audio-3.cjs:125-129` | Fournisseur `dml` (DirectML) | N'existe pas ; « auto » doit retomber sur `cpu`, « carte » et une carte nommée échouent | Voir § 10.1 |
 | `electron/main.cjs:209-221`, `270-274` | Chemins connus de Python et Julia sous `C:\` et `%LOCALAPPDATA%` | Listes vides hors Windows ; on passe au `PATH` | Rien, sauf § 6.2 |
 | `electron/main.cjs:1284-1286` | Filtre `.exe` du dialogue Python | Déjà « Tous » hors Windows | Rien |
 
@@ -491,6 +491,7 @@ Lancé depuis un terminal, les erreurs du processus principal s'y lisent.
 | Génération de chanson | `bin/acestep` |
 | Stable Audio 3 ou SDXS en « auto » | onnxruntime chargé, repli de `dml` sur `cpu` |
 | Le même en « carte » | Le message d'échec est lisible (§ 10.1) |
+| Le même sur une carte nommée, venue d'un graphe Windows | Refusé : « DirectML ne voit aucune carte » ; la liste « Calcul » n'offre aucune carte |
 | Arrêter un travail en cours, puis `ps --ppid <pid d'attic>` | Aucun orphelin (§ 6.3) |
 | Un nœud script Python | `python3` trouvé ; puis lancé depuis le menu (§ 6.2) |
 | Télécharger un modèle, relancer, il est trouvé | `userData` sous `~/.config` |
@@ -502,20 +503,31 @@ Lancé depuis un terminal, les erreurs du processus principal s'y lisent.
 ### 10.1 Le calcul ONNX sur la carte graphique
 
 Les ponts qui proposent la carte ne connaissent que DirectML : `auto: ["dml", "cpu"]`,
-`carte: ["dml"]` (`electron/sdxs-image.cjs:66-70`, `electron/stable-audio-3.cjs:121-125`). DirectML
+`carte: ["dml"]` (`electron/sdxs-image.cjs:73-77`, `electron/stable-audio-3.cjs:125-129`). DirectML
 est une API Windows ; onnxruntime ne le porte pas sous Linux (la liste `linux/x64` de son paquet n'a
-que `libonnxruntime.so.1` et la liaison, mesuré dans `node_modules`). Donc, sous Linux :
+que `libonnxruntime.so.1` et la liaison, mesuré dans `node_modules`). La liaison `linux/x64` de la
+1.29.0 connaît `cpu`, `tensorrt` et `webgpu`, celle de `linux/arm64` `cpu` seul, et toutes deux
+portent le refus « Invalid argument: sessionOptions.executionProviders[…] is unsupported: '…' ».
+Lu dans les binaires le 2026-12-05, **non exécuté** : ni WSL ni la CI ne lancent l'application sous
+Linux. Donc, sous Linux :
 
-- **« auto »** retombe sur le processeur, puisque l'ouverture sur `dml` lève et que la boucle de
-  `loadSessions` passe au suivant (`electron/sdxs-image.cjs:87-97`). Que onnxruntime **lève** bien
-  sur un fournisseur inconnu, plutôt que de l'ignorer en silence, n'est **pas vérifié**.
-- **« carte »** échoue. C'est le comportement voulu (`electron/stable-audio-3.cjs:117-119` : qui
-  demande un périphérique veut savoir s'il répond), mais le message doit dire que la carte n'est pas
-  offerte sous Linux plutôt que de rendre l'erreur brute d'onnxruntime.
+- **« Automatique »** retombe sur le processeur : l'ouverture sur `dml` lève ce refus, et la boucle
+  de `loadSessions` passe au suivant (`electron/sdxs-image.cjs:101-108`).
+- **« Carte graphique »** échoue. C'est le comportement voulu (`electron/stable-audio-3.cjs:122-123` :
+  qui demande un périphérique veut savoir s'il répond), mais le message doit dire que la carte n'est
+  pas offerte sous Linux plutôt que de rendre l'erreur brute d'onnxruntime.
+- **Une carte nommée** (`carte:<nom>`, choisie par son nom dans la liste sous Windows) est refusée
+  avant onnxruntime, par un message lisible : la liste des cartes n'est armée que sous Windows, et
+  sous Linux le nœud dit que « DirectML ne voit aucune carte ». La liste du réglage n'en offre aucune.
+- **La clé `calcul: carte`** de `config.json` y vaut `auto`, et le journal du processus principal
+  le dit.
 
-Ce que coûte le processeur est mesuré sous Windows : Stable Audio 3, paquet de bruitage, 65,0 s
-contre 35,1 s sur la carte pour dix secondes (`electron/stable-audio-3.cjs:112-113`) ; SDXS, environ
-11,9 s contre 7,6 s par image (`electron/sdxs-image.cjs:58`).
+Ce que coûte le processeur est mesuré sous Windows, sessions ouvertes, les 2026-12-04 et 2026-12-05 :
+Stable Audio 3, paquet de bruitage, une minute environ (69,1 s, sous charge) pour dix secondes de
+son à huit étapes, contre 1,3 s sur une carte dédiée (RTX 2060) et 15,8 s sur un circuit intégré
+(Intel UHD) ; SDXS, 13,6 s par image contre 0,34 s et 8,0 s. Les chiffres que ce paragraphe donnait
+auparavant, 35,1 s et 7,6 s « sur la carte », étaient ceux de l'Intel
+(`electron/stable-audio-3.cjs:113-119`).
 
 ### 10.2 CUDA
 

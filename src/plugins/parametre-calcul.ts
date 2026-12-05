@@ -130,18 +130,47 @@ export const IDS_CALCUL_DML: readonly string[] = CALCULS_DML.map((c) => c.id);
 const DML_FR = "« Automatique » essaie la carte graphique et retombe sur le processeur si elle"
   + " refuse le modèle. « Carte graphique » et « Processeur » imposent l'un ou l'autre, et"
   + " signalent un refus plutôt que d'employer l'autre sans prévenir. Sur une machine à plusieurs"
-  + " cartes, la carte graphique est celle que le système désigne comme la plus performante.";
+  + " cartes, la carte graphique est celle que le système désigne comme la plus performante. Les"
+  + " cartes de la machine suivent dans la liste, par leur nom, pour en imposer une autre ; un graphe"
+  + " qui nomme une carte absente de la machine où il s'ouvre refuse de s'exécuter plutôt que d'en"
+  + " prendre une autre. Sous Linux, où DirectML n'existe pas, aucune carte n'est offerte, « Carte"
+  + " graphique » refuse et « Automatique » calcule au processeur.";
 
 const DML_EN = "« Automatic » tries the graphics card and falls back to the processor if it"
   + " refuses the model. « Graphics card » and « Processor » impose one or the other, and report"
   + " a refusal rather than using the other without warning. On a machine with several cards, the"
-  + " graphics card is the one the system designates as the highest-performing.";
+  + " graphics card is the one the system designates as the highest-performing. The machine's cards"
+  + " follow in the list, by name, to impose another one; a graph that names a card absent from the"
+  + " machine where it opens refuses to run rather than take another. On Linux, where DirectML does"
+  + " not exist, no card is offered, « Graphics card » refuses and « Automatic » computes on the"
+  + " processor.";
+
+// ═══ UNE CARTE NOMMÉE, ENREGISTRÉE PAR SON NOM ═══
+//
+// Décision de Fabien du 2026-12-05 : le réglage offre aussi les cartes de la machine, par le nom que
+// Chromium leur donne, et une carte absente de la machine est refusée. La valeur enregistrée est
+// `carte:` suivi de ce nom ; le préfixe est déclaré sur le réglage (`prefixeMachine`), ce qui la
+// fait reconnaître à l'exécution au lieu de la remplacer par le défaut. Le processus principal porte
+// le même préfixe, et c'est lui qui trouve le numéro ou refuse : voir `electron/calcul-automatique.cjs`.
+
+/** Le préfixe d'une carte nommée ; `electron/calcul-automatique.cjs` porte le même. */
+export const PREFIXE_CARTE = "carte:";
+
+/** Les cartes de la machine, pour la liste de l'inspecteur ; vide hors de l'application de bureau. */
+export async function cartesDeLaMachine(): Promise<{ valeur: string; libelle: string }[]> {
+  const api = typeof window !== "undefined" ? (window as unknown as { api?: { cartesDirectML?: () => Promise<unknown> } }).api : undefined;
+  const liste = await api?.cartesDirectML?.();
+  return Array.isArray(liste)
+    ? liste.filter((c) => typeof c?.valeur === "string" && typeof c?.nom === "string").map((c) => ({ valeur: c.valeur, libelle: c.nom }))
+    : [];
+}
 
 /** Le réglage de périphérique d'un nœud qui tourne sous `onnxruntime-node`. */
 export const parametreCalculDirectML = (mesure?: string, mesureEn?: string) => reglagePartage({
   nom: "Calcul", nomEn: "Compute", type: "choix" as const,
   options: CALCULS_DML.map((c) => c.fr), optionsEn: CALCULS_DML.map((c) => c.en),
   optionIds: CALCULS_DML.map((c) => c.id),
+  prefixeMachine: PREFIXE_CARTE,
   defaut: "Automatique", defautEn: "Automatic",
   doc: `Le périphérique de calcul.${mesure ? ` ${mesure}` : ""} ${DML_FR}`,
   docEn: `The compute device.${mesureEn ? ` ${mesureEn}` : ""} ${DML_EN}`,

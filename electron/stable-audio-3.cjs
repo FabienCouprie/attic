@@ -148,8 +148,9 @@ async function loadSessions(modelDir, calcul) {
   // donc la série entière, et un seul refus renvoie toute la série au repli.
   const ouvrirTout = async (fournisseur) => {
     // `"dml"` PORTE LE NUMÉRO DE LA CARTE RETENUE, sans quoi DirectML prend l'adaptateur 0, souvent
-    // le circuit intégré. Voir `calcul-automatique.cjs`.
-    const fourni = await fournisseurOnnx(fournisseur);
+    // le circuit intégré ; ou celui de la carte que le réglage nomme, refusée si la machine ne la
+    // porte pas. Voir `calcul-automatique.cjs`.
+    const fourni = await fournisseurOnnx(fournisseur, calcul);
     const create = (name) =>
       ort.InferenceSession.create(path.join(onnxDir, name), { executionProviders: [fourni] });
     const sessions = {

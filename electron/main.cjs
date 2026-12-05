@@ -88,7 +88,7 @@ const { dossierRessourcesVoulu, migrerRessources } = require("./dossier-ressourc
 const { SCHEMA: SCHEMA_MEDIA, cheminDepuisUrl, typeMedia, analyserPlage } = require("./plage-media.cjs");
 const { SCHEMA: SCHEMA_RESSOURCE, servir: servirRessource } = require("./ressource-locale.cjs");
 const { chargerConfiguration, cheminDe, formulerProbleme, proposition } = require("./configuration.cjs");
-const { poserCalculAutomatique, calculAutomatique, armerCarteDirectML } = require("./calcul-automatique.cjs");
+const { poserCalculAutomatique, calculAutomatique, armerCarteDirectML, cartesDirectML } = require("./calcul-automatique.cjs");
 const { appliquerAffichage } = require("./affichage-linux.cjs");
 const { poserHorsLigne, armerHorsLigne } = require("./hors-ligne.cjs");
 
@@ -591,6 +591,11 @@ installerIpcPdf({ ipcMain, WebContentsView, session });
 ipcMain.handle("memoire:mesurer", async () => {
   return app.getAppMetrics().map((m) => ({ type: m.type, memory: { workingSetSize: m.memory?.workingSetSize ?? 0 } }));
 });
+
+// LES CARTES QUE DIRECTML PEUT PRENDRE, PAR LEUR NOM, pour le réglage « Calcul » des nœuds qui
+// l'emploient. La liste attend celle de Chromium ; sous Linux, elle est vide. Voir
+// `electron/calcul-automatique.cjs`.
+ipcMain.handle("directml:cartes", () => cartesDirectML());
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);

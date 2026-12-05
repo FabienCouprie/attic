@@ -153,6 +153,7 @@ const DICO: Record<string, Record<Langue, string>> = {
   // chacun dans l'état où il est vrai.
   // LE NOM DU PORT EST SUBSTITUÉ : dix composants en portent plusieurs, et ils s'appellent alors
   // « Modulation coupure », « Modulation azimut », « Modulation feedback ».
+  "inspecteur.machine.absente": { fr: "{__VAR_0__} — absente de cette machine", en: "{__VAR_0__} — not on this machine" },
   "inspecteur.modulation.annonce": { fr: "Une courbe branchée sur l'entrée « {__VAR_0__} » remplace ce réglage par la course qu'elle parcourt.", en: "A curve connected to the « {__VAR_0__} » input replaces this setting with the range it travels." },
   "inspecteur.modulation.port": { fr: "Modulation", en: "Modulation" },
   "inspecteur.modulation.aide": { fr: "Une courbe commande ce réglage : son zéro vaut « de », son un vaut « à », et elle parcourt la course entre les deux au fil du son. Les deux bornes peuvent se croiser, la course se parcourt alors à l'envers et la flèche descend. Deux bornes égales donnent une course nulle, signalée par un signe égal : la courbe ne commande plus rien.", en: "A curve drives this setting: its zero is « from », its one is « to », and it travels the range between them along the sound. The two bounds may cross, the range is then travelled backwards and the arrow points down. Two equal bounds give an empty range, marked by an equals sign: the curve no longer drives anything." },

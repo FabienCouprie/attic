@@ -2,8 +2,9 @@
 import { useState, useRef, useEffect } from "react";
 import { useTexteEnCours } from "./texte-en-cours";
 
-import { useI18n, defautParametre, uniteParametre, valeurCanoniqueChoix, defautCanoniqueChoix } from "../i18n";
+import { useI18n, defautParametre, uniteParametre } from "../i18n";
 import { SaisieCouleurs } from "./SaisieCouleurs";
+import { SaisieChoix } from "./SaisieChoix";
 import { genreDomaine } from "./widgets-parametre";
 import { TexteAvecLiens } from "./texteAvecLiens";
 import { nomFiche, noticeFiche, resumeFiche } from "./libelles-fiche";
@@ -381,25 +382,8 @@ export function Inspector({ noeud, def, onChangerParametre, onChargerFichier, on
           </div>
           {(isOpen || inerte) && (inerte || docP) && <p className="inspecteur-param-doc"><TexteAvecLiens texte={inerte || docP || ""} /></p>}
           {p.type === "choix" && p.options ? (
-            (() => {
-              const defautCanonique = defautCanoniqueChoix(p);
-              const raw = String(params[p.nom] ?? defautCanonique);
-              const candidat = String(valeurCanoniqueChoix(p, raw));
-              const hasIds = p.optionIds && p.optionIds.length > 0;
-              const valeur = hasIds
-                ? (p.optionIds!.includes(candidat) ? candidat : String(defautCanonique))
-                : candidat;
-              const optionValue = (i: number) => p.optionIds?.[i] ?? (p.options ?? [])[i];
-              return (
-                <select value={valeur} onChange={(e) => onChangerParametre(p.nom, e.target.value)} style={inerte ? { opacity: 0.4, pointerEvents: "none" } : undefined}>
-                  {p.options.map((o, i) => {
-                    const id = optionValue(i);
-                    const label = lang === "en" && p.optionsEn?.[i] ? p.optionsEn[i] : o;
-                    return <option key={id} value={id}>{label}</option>;
-                  })}
-                </select>
-              );
-            })()
+            <SaisieChoix p={{ ...p, options: p.options }} brut={params[p.nom]} lang={lang} inerte={!!inerte}
+              onChanger={(v) => onChangerParametre(p.nom, v)} />
           ) : genreDomaine(p.type) ? (
             // UN GENRE DÉCLARÉ PAR LE DOMAINE, et l'inspecteur n'a pas à savoir lequel. Il portait
             // ici une branche nommant `"sf2instrument"` et le composant qui le rend : du domaine

@@ -87,10 +87,40 @@ describe("tout site qui donne un périphérique à un moteur passe par la règle
     expect(dml.map((s) => s.f)).toEqual(expect.arrayContaining(["sdxs-image.cjs", "stable-audio-3.cjs"]));
     const sansNumero = dml.filter(({ src }) => !/\bfournisseurOnnx\(/.test(src)).map((s) => s.f);
     expect(sansNumero, "ces moteurs ouvrent DirectML sans le numéro de la carte").toEqual([]);
+    // ET CHACUN LUI PASSE LE RÉGLAGE DU NŒUD : sans lui, une carte nommée prendrait la carte retenue
+    // par défaut, en silence, au lieu d'être trouvée ou refusée.
+    const sansReglage = dml.filter(({ src }) => !/\bfournisseurOnnx\(\s*\w+\s*,\s*\w+\s*\)/.test(src)).map((s) => s.f);
+    expect(sansReglage, "ces moteurs ne passent pas le réglage du nœud à `fournisseurOnnx`").toEqual([]);
     // ET AUCUN FICHIER N'ÉCRIT `"dml"` EN DUR DANS SES FOURNISSEURS, table ou pas.
     const enDur = readdirSync(DOSSIER).filter((f) => f.endsWith(".cjs"))
       .filter((f) => /executionProviders\s*:\s*\[[^\]]*["']dml["']/.test(readFileSync(join(DOSSIER, f), "utf8")));
     expect(enDur).toEqual([]);
+  });
+
+  // DEMUCS ET L'ESTHÉTIQUE RESTENT AU PROCESSEUR, ET C'EST MESURÉ, PAS SUPPOSÉ. Remesurés le
+  // 2026-12-05 sur la RTX 2060 (règle « haute performance »), et sur l'Intel UHD le 2026-10-26 :
+  //   — Demucs n'y rend AUCUNE tranche. Six stems : `8007000E`, mémoire insuffisante, dans le nœud
+  //     fusionné de DirectML. fp16 : aucune erreur, mais 4,6 Go dédiés et 29 Go de mémoire PARTAGÉE
+  //     prise dans la RAM, plus de dix minutes sans rendre — un repli sur erreur ne le rattrape
+  //     pas. Sur l'Intel, `887A0005`, le périphérique retiré.
+  //   — L'esthétique tombe à `node_Reshape_2052` (`8007023E`) sur les deux cartes : les 160 `Reshape`
+  //     du modèle livré portent `allowzero=1`, que DirectML refuse. Une copie à `allowzero=0` passe ;
+  //     elle n'est pas livrée.
+  // OFFRIR « CALCUL » À L'UN D'EUX DONNERAIT UNE OPTION QUI CASSE, ou qui prend la RAM du reste de la
+  // machine. Rouvrir la carte suppose un autre modèle : ce cas tombe alors, et sa raison avec.
+  it("DEMUCS ET L'ESTHÉTIQUE N'OUVRENT QUE LE PROCESSEUR, ET LEURS NŒUDS N'OFFRENT PAS DE « CALCUL »", () => {
+    const moteurs = ["demucs.cjs", "esthetique.cjs"].map((f) => ({ f, src: readFileSync(join(DOSSIER, f), "utf8") }));
+    const ouverts = moteurs
+      .filter(({ src }) => !/executionProviders\s*:\s*\[\s*["']cpu["']\s*\]/.test(src) || /["']dml["']|\bfournisseurOnnx\(|FOURNISSEURS/.test(src))
+      .map((m) => m.f);
+    expect(ouverts, "ces moteurs peuvent ouvrir autre chose que le processeur").toEqual([]);
+    const PLUGINS = join(DOSSIER, "..", "src", "plugins");
+    const noeuds = readdirSync(PLUGINS).filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"))
+      .map((f) => ({ f, src: readFileSync(join(PLUGINS, f), "utf8") }))
+      .filter(({ src }) => /\b(?:separerDemucs|noterTrancheEsthetique)\(/.test(src));
+    expect(noeuds.map((n) => n.f).sort(), "les nœuds de Demucs et de l'esthétique ne sont plus trouvés").toEqual(["esthetique.ts", "separation.ts"]);
+    const offrent = noeuds.filter(({ src }) => /\bparametreCalcul(?:DirectML)?\b|nom:\s*"Calcul"/.test(src)).map((n) => n.f);
+    expect(offrent, "ces nœuds offrent un réglage « Calcul » que leur moteur ne peut pas suivre").toEqual([]);
   });
 });
 
@@ -139,5 +169,57 @@ describe("la carte de DirectML : celle que le système désigne comme la plus pe
     const muette = await calcul.armerCarteDirectML(() => new Promise(() => {}), 20);
     expect(muette).toMatchObject({ deviceId: 0, nom: null, erreur: "pas de réponse en 20 ms" });
     expect(await calcul.fournisseurOnnx("dml")).toEqual({ name: "dml", deviceId: 0 });
+  });
+
+  describe("une carte nommée par le nœud, décision de Fabien du 2026-12-05", () => {
+    const INTEL = "carte:Intel(R) UHD Graphics";
+    const RTX = "carte:NVIDIA GeForce RTX 2060";
+
+    it("LA LISTE OFFERTE ÉCARTE LE RENDU LOGICIEL ET LE CIRCUIT LISTÉ DEUX FOIS, chacun gardant son numéro DirectML", () => {
+      expect(calcul.listerCartesDirectML(MACHINE_DE_DEVELOPPEMENT)).toEqual([
+        { deviceId: 0, nom: "Intel(R) UHD Graphics" },
+        { deviceId: 1, nom: "NVIDIA GeForce RTX 2060" },
+      ]);
+      for (const liste of [[], undefined, null, "?", [{}, { deviceString: "  " }]]) {
+        expect(calcul.listerCartesDirectML(liste), JSON.stringify(liste)).toEqual([]);
+      }
+    });
+
+    it("L'INSPECTEUR REÇOIT LA VALEUR À ENREGISTRER, LE NOM, ET LA CARTE RETENUE PAR DÉFAUT", async () => {
+      await calcul.armerCarteDirectML(() => ({ gpuDevice: MACHINE_DE_DEVELOPPEMENT }));
+      expect(await calcul.cartesDirectML()).toEqual([
+        { valeur: INTEL, nom: "Intel(R) UHD Graphics", deviceId: 0, hautePerformance: false },
+        { valeur: RTX, nom: "NVIDIA GeForce RTX 2060", deviceId: 1, hautePerformance: true },
+      ]);
+    });
+
+    it("UNE CARTE NOMMÉE DONNE SON NUMÉRO, quelle que soit la carte retenue par défaut", async () => {
+      await calcul.armerCarteDirectML(() => ({ gpuDevice: MACHINE_DE_DEVELOPPEMENT }));
+      expect(await calcul.fournisseurOnnx("dml", INTEL)).toEqual({ name: "dml", deviceId: 0 });
+      expect(await calcul.fournisseurOnnx("dml", RTX)).toEqual({ name: "dml", deviceId: 1 });
+      // Le processeur reste le processeur, et un réglage ordinaire garde la carte retenue.
+      expect(await calcul.fournisseurOnnx("cpu", INTEL)).toBe("cpu");
+      expect(await calcul.fournisseurOnnx("dml", "carte")).toEqual({ name: "dml", deviceId: 1 });
+    });
+
+    it("ELLE PASSE PAR LA TABLE COMME « CARTE », SANS REPLI, et l'emporte sur `config.json`", () => {
+      calcul.poserCalculAutomatique("processeur", "windows");
+      expect(calcul.fournisseurDirectML(RTX)).toBe("carte");
+    });
+
+    it("UNE CARTE ABSENTE DE LA MACHINE EST REFUSÉE, et le refus nomme celles qui y sont", async () => {
+      await calcul.armerCarteDirectML(() => ({ gpuDevice: MACHINE_DE_DEVELOPPEMENT }));
+      await expect(calcul.fournisseurOnnx("dml", "carte:AMD Radeon RX 7900")).rejects.toThrow(
+        "La carte « AMD Radeon RX 7900 » n'est pas sur cette machine, qui porte : Intel(R) UHD Graphics, NVIDIA GeForce RTX 2060.",
+      );
+    });
+
+    it("SANS LISTE — SOUS LINUX, OU QUAND CHROMIUM N'A PAS RÉPONDU —, TOUTE CARTE NOMMÉE EST REFUSÉE", async () => {
+      await calcul.armerCarteDirectML(() => {
+        throw new Error("GPU process indisponible");
+      });
+      expect(await calcul.cartesDirectML()).toEqual([]);
+      await expect(calcul.fournisseurOnnx("dml", RTX)).rejects.toThrow("où DirectML ne voit aucune carte");
+    });
   });
 });

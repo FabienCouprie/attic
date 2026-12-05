@@ -183,7 +183,10 @@ vaut « Automatique » quand la clé le change.
 
 **La carte des moteurs DirectML est celle que le système désigne comme la plus performante**, et non
 le premier adaptateur, qui est souvent le circuit intégré. Le journal du processus principal la nomme
-au démarrage, par exemple « DirectML : carte 1 (NVIDIA GeForce RTX 2060) ». Aucune clé ne la change.
+au démarrage, par exemple « DirectML : carte 1 (NVIDIA GeForce RTX 2060) ». Aucune clé ne la change ;
+un nœud en impose une autre en la choisissant par son nom dans son réglage « Calcul ». Ce nom est
+enregistré avec le graphe, et une machine qui ne porte pas cette carte refuse le nœud plutôt que de
+calculer ailleurs.
 
 ### `affichage`, X11 ou Wayland sous Linux
 

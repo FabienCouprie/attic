@@ -281,6 +281,17 @@ export interface ParametreDef {
    */
   optionsHeritees?: Record<string, string>;
   /**
+   * Le préfixe des valeurs que LA MACHINE ajoute à ce choix, au-delà de ses options.
+   *
+   * POURQUOI CE CHAMP EXISTE. Une liste écrite dans une fiche ne peut pas nommer ce que seule la
+   * machine connaît, ses cartes graphiques par exemple. Une valeur qui commence par ce préfixe est
+   * donc CONNUE : l'exécution la passe telle quelle au nœud au lieu de la remplacer par le défaut, et
+   * c'est le nœud qui dit si la machine la porte. Toute autre valeur inconnue retombe sur le défaut,
+   * comme avant. L'inspecteur ajoute ces valeurs à la liste par la source que le domaine déclare pour
+   * le préfixe (`ui/options-machine.ts`), et en montre une absente de la machine pour ce qu'elle est.
+   */
+  prefixeMachine?: string;
+  /**
    * Les noms que CE RÉGLAGE a portés autrefois, sous lesquels un projet enregistré le cherche.
    *
    * ═══ POURQUOI IL FAUT CE CHAMP, ET POURQUOI IL N'Y EN A PAS D'AUTRE MOYEN ═══

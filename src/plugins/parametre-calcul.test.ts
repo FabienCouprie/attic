@@ -20,12 +20,13 @@
 // Le garde inscrit donc l'exception AVEC SA RAISON, pour que la prochaine homogénéisation ne la
 // prenne pas pour un oubli.
 import { readFileSync, readdirSync, statSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { CALCULS_RETIRES, IDS_CALCUL, IDS_CALCUL_DML } from "./parametre-calcul";
+import { CALCULS_RETIRES, IDS_CALCUL, IDS_CALCUL_DML, PREFIXE_CARTE } from "./parametre-calcul";
 import { registre } from "../audio/adaptateur";
 import "./catalogue-pret";
 import "../composition";
@@ -137,6 +138,23 @@ describe("le réglage de périphérique", () => {
       "`optionsHeritees: CALCULS_RETIRES` dans `parametreCalcul`.",
       "",
     ].join("\n")).toEqual([]);
+  });
+
+  it("UNE CARTE NOMMÉE S'ÉCRIT AVEC LE MÊME PRÉFIXE DES DEUX CÔTÉS, ET SEULS LES NŒUDS DIRECTML LE DÉCLARENT", () => {
+    // LE PRÉFIXE EST ÉCRIT DEUX FOIS, faute de module commun entre la fenêtre et le processus
+    // principal : une divergence ferait lire au second une carte nommée comme un réglage inconnu,
+    // donc la carte retenue par défaut, en silence.
+    const principal = createRequire(import.meta.url)("../../electron/calcul-automatique.cjs") as { PREFIXE_CARTE: string };
+    expect(principal.PREFIXE_CARTE).toBe(PREFIXE_CARTE);
+    const directml = reglagesCalcul().filter((r) => SOUS_DIRECTML[r.id]);
+    expect(directml.length, "aucun nœud DirectML trouvé : le cas n'éprouverait rien").toBeGreaterThan(0);
+    const sansPrefixe = directml.filter((r) => r.p.prefixeMachine !== PREFIXE_CARTE).map((r) => r.id);
+    expect(sansPrefixe, "ces nœuds DirectML n'offrent pas les cartes de la machine").toEqual([]);
+    // Un autre réglage qui le porterait laisserait passer une valeur que son moteur ne sait pas lire.
+    const ailleurs = fiches().flatMap((d) => ((d as unknown as { parametres?: ParametreDef[] }).parametres ?? [])
+      .filter((p) => p?.prefixeMachine !== undefined && !(p.nom === "Calcul" && SOUS_DIRECTML[d.id]))
+      .map((p) => `${d.id} : ${p.nom}`));
+    expect(ailleurs).toEqual([]);
   });
 
   it("ET UNE VALEUR RETIRÉE N'EST PLUS OFFERTE, ET DÉSIGNE UNE OPTION QUI L'EST", () => {
