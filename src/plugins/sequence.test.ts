@@ -18,6 +18,7 @@ import { fiches } from "./sequence";
 import { ctxDEssai } from "../core/contexte-essai";
 import { parseMidi } from "midi-file";
 import { notesVersFichierMidi } from "../audio";
+import { analyserMidi, midiDuFichier } from "../audio/midi";
 
 const fiche = fiches.find((f) => f.id === "rendu-sequence")!;
 const reglage = (nom: string) => fiche.parametres.find((p) => p.nom === nom)!;
@@ -58,12 +59,21 @@ describe("le message du nœud", () => {
     expect(res.message).toContain("Sinus");
   });
 
-  it("DIT COMBIEN DE HAUTEURS LA SORTIE MIDI ARRONDIT, au lieu de le taire", async () => {
+  // LA SORTIE MIDI ARRONDISSAIT, et le message le disait. Depuis le 2026-12-05, elle porte l'écart
+  // par le pitch bend ; ce qu'elle ne peut pas porter, deux écarts sur une même molette, se dit.
+  it("DIT CE QUE LA SORTIE MIDI PORTE PAR LE PITCH BEND, et combien de notes elle déplace", async () => {
     const res = await fiche.executer(contexte([sequence]) as any);
-    expect(res.message).toContain("1 hauteurs arrondies");
+    expect(res.message).toContain("1 hauteurs hors du demi-ton, par le pitch bend dans le MIDI");
+    // Le la et le la un quart de ton plus haut partent ensemble sur un seul canal : l'un est déplacé.
+    expect(res.message).toContain("1 note déplacée");
+    const ecarts = (await analyserMidi(await midiDuFichier(res.valeurs[1] as File))).notes.map((n) => n.ecart ?? 0);
+    expect(ecarts.sort()).toEqual([-0.5, -0.5]);
+    const seule = { notes: [{ note: 69.5, velocite: 100, debut: 0, fin: 1 }] };
+    const resSeule = await fiche.executer(contexte([seule]) as any);
+    expect(resSeule.message).not.toContain("déplacée");
     const entier = { notes: [{ note: 69, velocite: 100, debut: 0, fin: 1 }] };
-    const sansPerte = await fiche.executer(contexte([entier]) as any);
-    expect(sansPerte.message).toContain("aucune hauteur arrondie");
+    const sansEcart = await fiche.executer(contexte([entier]) as any);
+    expect(sansEcart.message).toContain("toutes les hauteurs sur un demi-ton");
   });
 
   it("refuse ce qui n'est pas une séquence, sans faire semblant", async () => {

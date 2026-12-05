@@ -9,6 +9,7 @@ import { CANAL_PERCUSSION } from "./batterie-midi";
 import { comparerEvenementsMidi } from "./midi-ordre";
 import { sansRecouvrementDeHauteur } from "./recouvrement-hauteur";
 import type { NoteEvenement } from "./midi-sequence";
+import { ecartAEcrire, planDeMolette, toucheAEcrire, type NoteAEcrire } from "./midi-pitch-bend-ecriture";
 
 /**
  * Des notes écrites en fichier MIDI, chacune à son instant.
@@ -70,6 +71,7 @@ export function notesVersFichierMidi(
   // un canal n'a qu'une voix par hauteur, donc un lecteur conforme relance la note au second
   // `noteOn` et le premier `noteOff` éteint tout. Le rendu résout la même chose, de la même façon,
   // pour que le fichier sonne comme ce qu'on entend. Voir `recouvrement-hauteur.ts`.
+  const aEcrire: NoteAEcrire[] = [];
   for (const n of sansRecouvrementDeHauteur(notes)) {
     // UN INSTANT NÉGATIF NE S'ÉCRIT PAS, et le rendu ne joue d'une telle note que la part qui suit
     // zéro. Le fichier fait de même : la note est rognée à zéro, et ne se tait que si elle finit
@@ -81,13 +83,16 @@ export function notesVersFichierMidi(
     const tickDebut = Math.max(0, tickBrut);
     // LE NUMÉRO DE NOTE EST UN OCTET, ET IL S'ARRONDIT ICI. Une hauteur peut ne pas tomber sur un
     // demi-ton, la conversion en fréquence étant continue ; le format MIDI, lui, ne sait pas porter
-    // de cents. L'écriture tronquait : 69,5 partait en 69, soit jusqu'à quatre-vingt-dix-neuf cents
-    // trop bas au lieu de cinquante au pire. Arrondir ne rend pas le microton, cela cesse
-    // seulement de le fausser dans un seul sens.
-    const numero = Math.round(n.note);
+    // de cents sur la touche. L'écriture tronquait : 69,5 partait en 69, soit jusqu'à quatre-vingt-dix-
+    // neuf cents trop bas au lieu de cinquante au pire. CE QUE LA TOUCHE NE PORTE PAS VA AU PITCH BEND
+    // depuis le 2026-12-05, avec l'écart que la note tenait déjà de son fichier : `planDeMolette`.
+    const numero = toucheAEcrire(n);
+    const tickArret = Math.max(tickDebut + 1, tickFin);
     lignes.push({ tick: tickDebut, type: "noteOn", channel: canal, noteNumber: numero, velocity: Math.max(1, n.velocite) });
-    lignes.push({ tick: Math.max(tickDebut + 1, tickFin), type: "noteOff", channel: canal, noteNumber: numero, velocity: 0 });
+    lignes.push({ tick: tickArret, type: "noteOff", channel: canal, noteNumber: numero, velocity: 0 });
+    aEcrire.push({ debut: tickDebut, fin: tickArret, ecart: ecartAEcrire(n) });
   }
+  for (const { tick, deltaTime: _, ...evt } of planDeMolette(aEcrire, canal).evenements) lignes.push({ tick, ...evt });
 
   lignes.sort(comparerEvenementsMidi);
 

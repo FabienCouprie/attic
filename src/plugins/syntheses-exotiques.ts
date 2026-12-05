@@ -23,6 +23,7 @@ import { hauteurOuRefus } from "../audio/noms-de-notes";
 import { synthetiserScanning } from "../audio/scanning";
 import { synthetiserTerrain, type Orbite, type Terrain } from "../audio/terrain-onde";
 import { VOYELLES, laVoyelle, synthetiserFof } from "../audio/fof";
+import { hauteurJouee } from "../audio/note";
 import {
   apparier, assembler, decrireGrains, rapporter, type Grain,
 } from "../audio/concatenatif";
@@ -111,7 +112,7 @@ export const fiches: FicheAudio[] = ([
       for (const n of notes) {
         const { signal, pas } = synthetiserScanning({
           ...commun,
-          frequence: frequenceDe(n.note),
+          frequence: frequenceDe(hauteurJouee(n)),
           duree: Math.max(0.1, n.fin - n.debut) + 0.1,
           force: niveauDe(n.velocite),
         }, aleatoire);
@@ -218,7 +219,7 @@ export const fiches: FicheAudio[] = ([
       for (const n of notes) {
         const r = synthetiserTerrain({
           ...commun,
-          frequence: frequenceDe(n.note),
+          frequence: frequenceDe(hauteurJouee(n)),
           duree: Math.max(0.05, n.fin - n.debut),
           rayon: commun.rayon * (0.5 + 0.5 * (n.velocite / 127)),
         }, evaluer);
@@ -312,7 +313,7 @@ export const fiches: FicheAudio[] = ([
       let total = 0;
       for (const n of notes) {
         const { signal, bouffees } = synthetiserFof({
-          ...commun, frequence: frequenceDe(n.note), duree: Math.max(0.08, n.fin - n.debut),
+          ...commun, frequence: frequenceDe(hauteurJouee(n)), duree: Math.max(0.08, n.fin - n.debut),
           niveau: niveauDe(n.velocite),
         }, aleatoire);
         total += bouffees;

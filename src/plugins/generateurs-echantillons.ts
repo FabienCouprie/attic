@@ -23,6 +23,7 @@ import { avecDoc } from "./notices";
 import { GENRES_ACCORDS, GAMMES_ACCORDS_IDS } from "./generateurs-aides";
 import { LIBELLES_HERITES_GAMMES } from "../audio/gammes";
 import { PARAMETRE_CLE } from "../audio/cles";
+import { ecartDe } from "../audio/note";
 
 export const fiches: FicheAudio[] = ([
   fiche({
@@ -48,7 +49,8 @@ export const fiches: FicheAudio[] = ([
       if (!notes.length) return { valeurs: [null, midiFile], message: traduire("msg.aucune_note_dans_le_midi") };
       const vol = ctx.paramNombre("Volume", 80);
       const noteRef = ctx.paramNombre("Note référence", 60);
-      const adapt = notes.map((n: any) => ({ note: n.note, velocite: n.velocite, debut: n.debut, fin: n.fin }));
+      // L'écart du pitch bend suit la note jusqu'au rendu : voir `Note.ecart`.
+      const adapt = notes.map((n) => ({ note: n.note, velocite: n.velocite, debut: n.debut, fin: n.fin, ...ecartDe(n) }));
       const buf = rendreAvecEchantillon(adapt, sample, vol, noteRef);
       return { valeurs: [buf, midiFile], message: traduire("msg.var_0_notes_chantillon_var_1", notes.length, audioFichier.name) };
     },

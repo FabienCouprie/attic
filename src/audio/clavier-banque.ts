@@ -464,12 +464,16 @@ export interface Voix {
  * demi-ton et demi, ce qui arrive dès qu'une bibliothèque SFZ mélange deux fréquences.
  */
 export function voixPourNote(
-  banque: Banque, note: number, velocite = 100, volume = 1, srSortie?: number,
+  banque: Banque, note: number, velocite = 100, volume = 1, srSortie?: number, ecart = 0,
 ): Voix | null {
   const zone = choisirZone(banque, note, velocite);
   if (!zone) return null;
   // Une zone qui ne suit pas la touche garde sa vitesse : seul son désaccord éventuel s'applique.
   const demiTons = zone.suitLaTouche === false ? 0 : note - zone.racine;
+  // L'ÉCART DU PITCH BEND (`Note.ecart`) S'AJOUTE APRÈS LE CHOIX DE LA ZONE, que fait la touche, et
+  // en vrais demi-tons : il ne compte pas des touches, et un tempérament de zone ne l'étire pas. Une
+  // zone qui ne suit pas la touche le reçoit aussi, comme un synthétiseur courbe un kit entier. Nul,
+  // il laisse l'exposant tel qu'il était, au bit près.
   const conversion = srSortie && srSortie > 0 ? zone.audio.sampleRate / srSortie : 1;
   // LE CHEMIN ORDINAIRE RESTE CELUI QU'IL ÉTAIT, `demiTons / 12`, et la raison est plus étroite que
   // je ne l'ai d'abord écrite. Mesuré sur les deux cent cinquante-cinq écarts ENTIERS de la gamme
@@ -479,9 +483,9 @@ export function voixPourNote(
   // littérale est donc gardée par prudence mesurée, non par nécessité démontrée.
   //
   // Le chemin en cents n'est pris que par une zone qui déclare un autre tempérament.
-  const exposant = zone.centsParTouche === undefined
+  const exposant = (zone.centsParTouche === undefined
     ? demiTons / 12
-    : (demiTons * zone.centsParTouche) / 1200;
+    : (demiTons * zone.centsParTouche) / 1200) + ecart / 12;
   return {
     zone,
     ratio: conversion * Math.pow(2, exposant + (zone.accord ?? 0) / 1200),
@@ -629,7 +633,7 @@ export function rendreNotes(
   // Une zone `unCoup` sonne jusqu'au bout de son échantillon, au-delà de la touche : le tampon doit
   // la contenir. Sans elle, la durée est celle d'avant, au bit près.
   const finUnCoup = (m: number, n: NoteJouee): number => {
-    const v = n.fin > n.debut ? voixPourNote(banque, n.note, n.velocite, volume, sr) : null;
+    const v = n.fin > n.debut ? voixPourNote(banque, n.note, n.velocite, volume, sr, n.ecart) : null;
     return v?.zone.unCoup ? Math.max(m, n.debut + v.zone.audio.length / v.ratio / sr) : m;
   };
   const duree = Math.max(notes.reduce((m, n) => Math.max(m, n.fin), 0) + relachement, notes.reduce(finUnCoup, 0)) + 0.1;
@@ -640,7 +644,7 @@ export function rendreNotes(
   for (const n of notes) {
     // `sr` est la fréquence de sortie : la passer ici est ce qui aligne une zone dont l'échantillon
     // a été enregistré à une autre fréquence.
-    const voix = n.fin > n.debut ? voixPourNote(banque, n.note, n.velocite, volume, sr) : null;
+    const voix = n.fin > n.debut ? voixPourNote(banque, n.note, n.velocite, volume, sr, n.ecart) : null;
     if (!voix) continue;
     const { zone, ratio, gain } = voix;
     // LE MÊME ÉCHANTILLON QUE LE JEU EN DIRECT, raccord de boucle déjà fondu. Le rendu avait sa

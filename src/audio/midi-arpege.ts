@@ -20,6 +20,8 @@
 import { parseMidi, writeMidi } from "midi-file";
 import { resoudreRecouvrements } from "./midi-recouvrement";
 import { analyserMidi } from "./midi";
+import { ecartAEcrire, planDeMolette, toucheAEcrire, type NoteAEcrire } from "./midi-pitch-bend-ecriture";
+import { hauteurJouee } from "./note";
 import { SENS_ARPEGE } from "./sens-arpege";
 
 /**
@@ -139,14 +141,16 @@ export async function arpegerMidi(
   // L'ordre d'arrivée des notes est gardé, pour la direction « ordre de jeu ».
   const tol = 0.03;
   const accords: { temps: number; jouees: number[]; velocite: number; fin: number }[] = [];
+  // LA HAUTEUR JOUÉE, écart du pitch bend compris (`Note.ecart`) : l'arpège la déroule comme une autre,
+  // et l'écriture rend à la touche sa part entière, au pitch bend le reste.
   for (const n of [...notes].sort((a, b) => a.debut - b.debut)) {
     const dernier = accords[accords.length - 1];
     if (dernier && Math.abs(n.debut - dernier.temps) < tol) {
-      dernier.jouees.push(n.note);
+      dernier.jouees.push(hauteurJouee(n));
       dernier.velocite = Math.max(dernier.velocite, n.velocite);
       dernier.fin = Math.max(dernier.fin, n.fin);
     } else {
-      accords.push({ temps: n.debut, jouees: [n.note], velocite: n.velocite, fin: n.fin });
+      accords.push({ temps: n.debut, jouees: [hauteurJouee(n)], velocite: n.velocite, fin: n.fin });
     }
   }
 
@@ -155,6 +159,7 @@ export async function arpegerMidi(
   const dureeNote = pas * (dureeNotePct / 100);
 
   const lignes: { tick: number; type: string; [key: string]: any }[] = [];
+  const aEcrire: NoteAEcrire[] = [];
   for (const accord of accords) {
     const suite = appliquerMotif(deroulerArpege(accord.jouees, direction, octaves, hasard), motif);
     if (suite.length === 0) continue;
@@ -167,9 +172,11 @@ export async function arpegerMidi(
       suite.forEach((hauteur, i) => {
         const t = debut + (c * suite.length + i) * pas;
         const tickDebut = Math.round(t * carte.tpm);
-        const noteNumber = Math.max(0, Math.min(127, hauteur));
+        const tickFin = Math.max(tickDebut + 1, Math.round((t + dureeNote) * carte.tpm));
+        const noteNumber = Math.max(0, Math.min(127, toucheAEcrire({ note: hauteur })));
         lignes.push({ tick: tickDebut, type: "noteOn", channel: 0, noteNumber, velocity });
-        lignes.push({ tick: Math.max(tickDebut + 1, Math.round((t + dureeNote) * carte.tpm)), type: "noteOff", channel: 0, noteNumber, velocity: 0 });
+        lignes.push({ tick: tickFin, type: "noteOff", channel: 0, noteNumber, velocity: 0 });
+        aEcrire.push({ debut: tickDebut, fin: tickFin, ecart: ecartAEcrire({ note: hauteur }) });
       });
     }
   }
@@ -188,6 +195,8 @@ export async function arpegerMidi(
     numerator: signature?.type === "timeSignature" ? signature.numerator : 4,
     denominator: signature?.type === "timeSignature" ? signature.denominator : 4,
   });
+  // L'étendue et les bends, avant les notes de leur tick : le tri qui suit est stable.
+  for (const { tick, deltaTime: _, ...evt } of planDeMolette(aEcrire, 0).evenements) metas.push({ tick, ...evt });
   let tickCourant = 0;
   const events: { deltaTime: number; type: string; [key: string]: any }[] = [];
   for (const l of [...metas, ...ordonnees].sort((a, b) => a.tick - b.tick)) {

@@ -21,6 +21,7 @@ import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
 import { traduire, langueCourante } from "../i18n";
 import { avecDoc } from "./notices";
+import { ecartDe, type Note } from "../audio/note";
 import {
   lireMidi, notesVersFichierMidi, rendreSequence, appliquerInstrumentMidi,
   type NoteEvenement,
@@ -85,8 +86,8 @@ export const fiches: FicheAudio[] = ([
       const { notes: brutes } = await lireMidi(fichier);
       if (brutes.length === 0) return { valeurs: [null, null, null], message: traduire("msg.aucune_note") };
 
-      const toutes: NoteJouee[] = brutes.map((n) => ({
-        note: n.note, debut: n.debut, fin: n.fin, canal: n.canal, velocite: n.velocite ?? 90,
+      const toutes: (NoteJouee & Pick<Note, "ecart">)[] = brutes.map((n) => ({
+        note: n.note, debut: n.debut, fin: n.fin, canal: n.canal, velocite: n.velocite ?? 90, ...ecartDe(n),
       }));
       const ecartMax = Math.round(ctx.paramNombre("Écart de main", 12));
 
@@ -129,7 +130,7 @@ export const fiches: FicheAudio[] = ([
       ].filter(Boolean).join("\n");
 
       const evenements: NoteEvenement[] = retenues.map((n) => ({
-        note: n.note, velocite: n.velocite ?? 90, debut: n.debut, fin: n.fin,
+        note: n.note, velocite: n.velocite ?? 90, debut: n.debut, fin: n.fin, ...ecartDe(n),
       }));
       const mode = normaliserModeSynthèse(ctx.paramTexte("Synthèse", "Automatique"));
       const { programme: instrument, banque } = decoderInstrumentSF2(ctx.paramNombre("Instrument", 0));

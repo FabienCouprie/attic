@@ -15,6 +15,7 @@
 import type { StructureSF2, ZoneJouee } from "./soundfont";
 import { chercherZonesInstrument } from "./soundfont";
 import type { NoteEvenement } from "./midi-sequence";
+import { hauteurJouee } from "./note";
 import { echantillonCubique } from "./interpolation";
 import { frequenceDeTravail } from "./frequence-de-travail";
 import { CourseEnveloppe, ENVELOPPE_PAR_DEFAUT, RELACHEMENT_ETOUFFE, enveloppeEnSecondes } from "./sf2-enveloppe";
@@ -63,7 +64,9 @@ function preparerVoix(
   if (srcLen < 2) return null;
 
   const rootNote = zone.rootKey ?? ech.noteOriginale;
-  const noteDiff = n.note - rootNote + (zone.coarseTune ?? 0) + (ech.correction + (zone.fineTune ?? 0)) / 100;
+  // LA HAUTEUR JOUÉE, ÉCART DU PITCH BEND COMPRIS ; la zone, elle, a été choisie sur la touche entière,
+  // comme le fait un synthétiseur. Voir `Note.ecart`.
+  const noteDiff = hauteurJouee(n) - rootNote + (zone.coarseTune ?? 0) + (ech.correction + (zone.fineTune ?? 0)) / 100;
   const sampleRate = ech.taux || sr;
   const ratio = (sampleRate / sr) * (2 ** (noteDiff / 12));
   // La vélocité, le volume et l'expression du canal ne multiplient pas l'amplitude : ils s'ajoutent à

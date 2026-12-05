@@ -19,7 +19,8 @@ export async function decalerFormantsHorsFil(
   const pitchRatio = Math.pow(2, pitchSemiTons / 12);
   // Le raccourci de la version en fil : sans transposition ni décalage, rien à faire, et il serait
   // absurde de démarrer un worker pour recopier un tampon.
-  if (Math.abs(pitchRatio - 1) < 0.01 && Math.abs(formantRatio - 1) < 0.01) return buffer;
+  // Le même que `shiftFormants` : toute transposition non nulle compte (voir `shiftFormantsVoie`).
+  if (pitchRatio === 1 && Math.abs(formantRatio - 1) < 0.01) return buffer;
 
   const voies = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c));
   const parVoie = await parCanal<OptionsFormants, Float32Array>(

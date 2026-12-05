@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 import { registre } from "../audio/adaptateur";
 import "./catalogue-pret";
 import { entreesDEssai, lancerFiche, type FicheLancable } from "../audio/lancer-fiche";
-import { notesDuMidi } from "../audio/midi";
+import { analyserMidi, midiDuFichier, notesDuMidi } from "../audio/midi";
 import { estSequence } from "../audio/sequence";
 
 const F = (id: string) => registre.trouverDef(id) as unknown as FicheLancable;
@@ -99,12 +99,17 @@ describe("UNE LISTE DE HAUTEURS SE LIT D'UNE SEULE FAÇON", () => {
   }, 60_000);
 
   // « Keep it in the sound » : la première voix joue seule les trois premiers pas, 0,6 s au pas de 0,2 s.
-  it("le Canon joue 60,5 dans son son, et son fichier MIDI, qui ne porte que des entiers, l'arrondit en le disant", async () => {
+  // Le fichier MIDI arrondissait ; depuis le 2026-12-05, la touche la plus proche, 61, porte un pitch
+  // bend d'un demi-ton vers le bas.
+  it("le Canon joue 60,5 dans son son et dans son fichier MIDI, par le pitch bend, en le disant", async () => {
     const r = await CANON("60.5 64 67 72");
     expect(r.r.erreurRendue, r.r.message).toBe(false);
     expect(Math.abs(entendue(r.r.valeurs[0] as AudioBuffer, 60.5, 0.05, 0.55) - 60.5)).toBeLessThan(0.15);
     expect(new Set(r.sorties[1])).toEqual(new Set([61, 64, 67, 72]));
+    const relues = (await analyserMidi(await midiDuFichier(r.r.valeurs[1] as File))).notes;
+    expect(new Set(relues.map((n) => n.note + (n.ecart ?? 0)))).toEqual(new Set([60.5, 64, 67, 72]));
     expect(r.r.message).toContain("60.5");
+    expect(r.r.message).toContain("pitch bend");
   }, 60_000);
 
   const CANTUS = (texte: string) => lancer("contrepoint-solveur", { "Cantus firmus": texte, Graine: 1 }, [null]);

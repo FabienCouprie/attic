@@ -22,6 +22,7 @@ import type { FicheAudio } from "../audio/types-domaine";
 import { traduire } from "../i18n";
 import { avecDoc } from "./notices";
 import { writeMidi } from "midi-file";
+import { ecartDe } from "../audio/note";
 import { analyserMidi, midiDuFichier, rendreSequence, appliquerInstrumentMidi, type NoteEvenement } from "../audio";
 import {
   DUREE_MIN_DEFAUT, etirerNotes, facteurDepuisTempo, facteurValide, reglerTempoMidi,
@@ -87,7 +88,7 @@ export const fiches: FicheAudio[] = ([
 
       const dureeMin = Math.max(0, ctx.paramNombre("Durée minimale", DUREE_MIN_DEFAUT * 1000) / 1000);
       const evenements: NoteEvenement[] = notes.map((n) => ({
-        note: n.note, velocite: n.velocite ?? 90, debut: n.debut, fin: n.fin,
+        note: n.note, velocite: n.velocite ?? 90, debut: n.debut, fin: n.fin, ...ecartDe(n),
       }));
       const { notes: etirees, ecourtees } = etirerNotes(evenements, facteur, { dureeMin });
 

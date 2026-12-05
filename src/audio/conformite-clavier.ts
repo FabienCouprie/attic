@@ -295,9 +295,11 @@ export interface OptionsAdaptation extends ReglagesMain {
  * demandée est un choix. Le repliement par octaves est le seul qui préserve la classe de
  * hauteur — donc l'harmonie — au prix du registre.
  */
-export function adapterAuClavier(
-  notes: NoteJouee[], o: OptionsAdaptation = {},
-): { notes: NoteJouee[]; repliees: number; retirees: number } {
+export function adapterAuClavier<N extends NoteJouee>(
+  notes: N[], o: OptionsAdaptation = {},
+): { notes: N[]; repliees: number; retirees: number } {
+  // GÉNÉRIQUE SUR LA NOTE, pour qu'un champ que ce jugement ne regarde pas traverse l'adaptation avec
+  // son type : l'écart du pitch bend d'une note lue (`Note.ecart`) en est un.
   let repliees = 0, retirees = 0;
   let sortie = notes.slice();
 
@@ -326,19 +328,19 @@ export function adapterAuClavier(
   }
   if (o.polyphonieMax !== undefined) {
     const max = Math.max(1, o.polyphonieMax);
-    const parInstant = new Map<number, NoteJouee[]>();
+    const parInstant = new Map<number, N[]>();
     for (const n of sortie) {
       const l = parInstant.get(n.debut) ?? [];
       l.push(n);
       parInstant.set(n.debut, l);
     }
-    const garde = new Set<NoteJouee>();
+    const garde = new Set<N>();
     for (const l of parInstant.values()) {
       if (l.length <= max) { for (const n of l) garde.add(n); continue; }
       // On garde les extrêmes — la basse et le chant —, puis on complète vers le centre :
       // c'est ce qu'un arrangeur garde quand il doit réduire.
       const triees = [...l].sort((a, b) => a.note - b.note);
-      const choisies: NoteJouee[] = [];
+      const choisies: N[] = [];
       let g = 0, d = triees.length - 1;
       while (choisies.length < max && g <= d) {
         choisies.push(triees[g++]);

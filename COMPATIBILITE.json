@@ -9212,6 +9212,19 @@
     {"nom":"Instrument","type":"sf2instrument","defaut":0}
    ]
   },
+  "transposition-sequence": {
+   "version": 1,
+   "entrees": [
+    {"nom":"Séquence","type":"sequence"}
+   ],
+   "sorties": [
+    {"nom":"Séquence","type":"sequence"},
+    {"nom":"Audio","type":"audio"}
+   ],
+   "reglages": [
+    {"nom":"Transposition","type":"curseur","defaut":0,"min":-24,"max":24,"unite":" ½-ton"}
+   ]
+  },
   "tremolo": {
    "version": 1,
    "entrees": [

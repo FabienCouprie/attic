@@ -47,7 +47,7 @@ export const FAMILLES_EFFETS: Record<string, string[]> = {
   "Hauteur": [
     "changement-tonalite", "soundtouch-tonalite", "phase-vocoder-tonalite", "correction-hauteur",
     "pitch-progressif", "glissando-tonalite", "harmonizer", "octaver", "glissando-risset",
-    "temperament", "transposeur-quantiseur-midi",
+    "temperament", "transposeur-quantiseur-midi", "transposition-sequence",
   ],
   // Décider de ce qui passe, et à quel niveau.
   "Égalisation et filtres": [

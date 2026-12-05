@@ -8,7 +8,7 @@
 import { valeurA } from "../audio/courbe";
 
 import { Note as NoteTonal } from "tonal";
-import type { Note } from "../audio/note";
+import { hauteurJouee, type Note } from "../audio/note";
 import { frequenceDeTravail } from "../audio/frequence-de-travail";
 import { frequenceDeNoteMidi, plafonnerCrete } from "../audio/commun";
 export const FREQUENCE_ECH = () => frequenceDeTravail();
@@ -26,6 +26,16 @@ export const frequenceDe = (note: number): number => frequenceDeNoteMidi(note);
 export const nomDeNoteMidi = (midi: number): string => NoteTonal.fromMidi(Math.round(midi));
 
 /**
+ * Ce qu'un synthétiseur de Tone.js joue pour une note : son nom quand elle est sur sa touche, sa
+ * fréquence en hertz quand le pitch bend l'en écarte (`Note.ecart`, 2026-12-05).
+ *
+ * UN NOM NE PORTE PAS DE FRACTION, une fréquence si, et Tone.js prend l'un comme l'autre. Le nom reste
+ * pour une note sans écart : le son d'avant ne change pas d'un échantillon.
+ */
+export const hauteurTone = (n: Note): string | number =>
+  n.ecart ? frequenceDeNoteMidi(hauteurJouee(n)) : nomDeNoteMidi(n.note);
+
+/**
  * Joue chaque note d'un MIDI par le rendu d'une note seule, posé à son début, à sa vélocité.
  *
  * LES SYNTHÉTISEURS DE LA FAMILLE NE SAVAIENT JOUER QU'UNE NOTE, réglée en texte (2026-11-28, demandé
@@ -38,14 +48,14 @@ export const nomDeNoteMidi = (midi: number): string => NoteTonal.fromMidi(Math.r
  * l'une après l'autre, pour qu'un hasard semé les tire toujours dans le même ordre.
  */
 export async function jouerLeMidi(
-  notes: readonly Note[], rendre: (n: Note, nom: string) => Promise<AudioBuffer>, sampleRate = FREQUENCE_ECH(),
+  notes: readonly Note[], rendre: (n: Note, hauteur: string | number) => Promise<AudioBuffer>, sampleRate = FREQUENCE_ECH(),
 ): Promise<AudioBuffer> {
   const poses: { depart: number; gain: number; tampon: AudioBuffer }[] = [];
   for (const n of notes) {
     poses.push({
       depart: Math.max(0, Math.floor(n.debut * sampleRate)),
       gain: Math.max(0, Math.min(1, n.velocite / 127)),
-      tampon: await rendre(n, nomDeNoteMidi(n.note)),
+      tampon: await rendre(n, hauteurTone(n)),
     });
   }
   const longueur = poses.reduce((m, p) => Math.max(m, p.depart + p.tampon.length), 1);

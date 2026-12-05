@@ -13,6 +13,8 @@ import { traduire, langueCourante } from "../i18n";
 import { avecDoc } from "./notices";
 import { notesDuMidi } from "../audio/midi";
 import { temposDuFichier, type ChangementDeTempo } from "../audio/midi-lecture-sequence";
+import { notesDeplacees } from "../audio/midi-pitch-bend-ecriture";
+import { ecrireDeplacees } from "./ecrire-demi-tons";
 import { refusDeSuite } from "../audio/noms-de-notes";
 import { PARAMETRE_TONIQUE } from "../audio/cles";
 import {
@@ -413,14 +415,18 @@ export const fiches: FicheAudio[] = ([
         notes: [...sortie].sort((a, b) => a.debut - b.debut || a.note - b.note),
         tempo: recu.tempo, duree: recu.duree,
       }, recu.arbre);
+      // LE MIDI PORTE L'ÉCART PAR LE PITCH BEND depuis le 2026-12-05, et il l'arrondissait. Les notes
+      // d'un accord sonnent ensemble sur un seul canal : à deux écarts, l'une est déplacée, et on le dit.
       const fractions = sortie.filter((n) => !Number.isInteger(n.note)).length;
       const en = langueCourante() === "en";
+      const deplacees = ecrireDeplacees(notesDeplacees(sortie), en);
       return {
         valeurs: [audio, midi, sequence],
         message: `${traduire("msg.voicings.resultat", groupes.length, accordsMultiples)} · ${recu.provenance}`
           + (fractions > 0
-            ? ` · ${fractions} ${en ? "pitches off the semitone, rounded in the MIDI" : "hauteurs hors du demi-ton, arrondies dans le MIDI"}`
-            : ""),
+            ? ` · ${fractions} ${en ? "pitches off the semitone, through the pitch bend in the MIDI" : "hauteurs hors du demi-ton, par le pitch bend dans le MIDI"}`
+            : "")
+          + (deplacees ? ` · ${deplacees}` : ""),
       };
     },
   }),

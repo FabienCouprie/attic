@@ -30,7 +30,7 @@
 import { bufferVersWavBlob } from "./io";
 import { mixdownMono } from "./commun";
 
-import type { Note } from "./note";
+import { hauteurJouee, type Note } from "./note";
 import { frequenceDeTravail } from "./frequence-de-travail";
 import { frequenceDeNoteMidi } from "./commun";
 /**
@@ -232,7 +232,9 @@ export function partitionDepuisNotes(notes: NoteCsound[], instrument = 1): strin
     .sort((a, b) => a.debut - b.debut || a.note - b.note)
     .map((n) => {
       const duree = Math.max(0.01, n.fin - n.debut);
-      const frequence = frequenceDeNoteMidi(n.note);
+      // `p4` PORTE LA HAUTEUR JOUÉE, écart du pitch bend compris (`Note.ecart`) ; `p6` garde la touche,
+      // le numéro de note entier qu'un orchestre peut employer comme indice.
+      const frequence = frequenceDeNoteMidi(hauteurJouee(n));
       return `i${instrument} ${n.debut.toFixed(4)} ${duree.toFixed(4)} `
         + `${frequence.toFixed(3)} ${(n.velocite / 127).toFixed(3)} ${n.note}`;
     })

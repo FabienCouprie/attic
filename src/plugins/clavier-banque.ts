@@ -10,6 +10,9 @@ import { degresParPeriode, type Accordage } from "../audio/accordage";
 import { avecDoc } from "./notices";
 import { entreeAudio, sansEntree } from "./lire-entree";
 import { analyserMidi } from "../audio/midi";
+import { ecartDe } from "../audio/note";
+import { CANAL_BATTERIE } from "../audio/repartition-midi";
+import { ecrireDemiTons } from "./ecrire-demi-tons";
 import { hauteurMediane, suivreHauteur } from "../audio/hauteur";
 import {
   NOTE_DO8, NOTE_LA0, appliquerPanoramique, choisirZone, ecartDeZone, planZones,
@@ -223,10 +226,10 @@ export const fiches: FicheAudio[] = ([
       { nom: "Panoramique", nomEn: "Pan", type: "curseur", plage: [-100, 100], pas: 1, defaut: 0, unite: "%",
         doc: "Place la partie dans l'espace stéréo : −100 tout à gauche, 0 au centre, +100 tout à droite. C'est ce qui permet d'écarter quatre instruments les uns des autres sans ajouter quatre composants de spatialisation, le mélangeur, lui, n'a aucun réglage par piste. La loi est en cosinus : un son déplacé garde le même niveau perçu en passant par le centre, là où un panoramique linéaire y perd trois décibels.",
         docEn: "Places the part in the stereo field: −100 hard left, 0 centre, +100 hard right. This is what lets four instruments be spread apart without adding four spatialization nodes. The law is a cosine one: a moved sound keeps the same perceived level when passing through the centre, where a linear pan would lose three decibels." },
-      { nom: "Transposition", nomEn: "Transpose", type: "curseur", plage: [-24, 24], pas: 1, defaut: 0,
+      { nom: "Transposition", nomEn: "Transpose", type: "curseur", plage: [-24, 24], pas: 0.01, defaut: 0,
         unite: " demi-tons", uniteEn: " semitones",
-        doc: "Décale les notes reçues avant de les jouer, par demi-tons. Utile pour une basse écrite une octave trop haut, ou pour caler une banque dont la racine n'est pas celle qu'on croyait. Sur un kit, cela change d'instrument et non de hauteur, décaler de deux fait jouer la caisse claire à la place de la grosse caisse, ce qui est rarement voulu.",
-        docEn: "Shifts incoming notes before playing them, in semitones. Useful for a bass written an octave too high, or to align a bank whose root was not the expected one. On a kit it changes instrument rather than pitch, shifting by two plays the snare instead of the kick, which is rarely the intent." },
+        doc: "Décale les notes reçues avant de les jouer, en demi-tons, au centième. Utile pour une basse écrite une octave trop haut, ou pour caler une banque dont la racine n'est pas celle qu'on croyait. La partie entière, arrondie au plus proche, change la touche, donc la zone qui joue ; le reste désaccorde le son de la zone, sans en changer. Sur un kit, la partie entière change d'instrument et non de hauteur, décaler de deux fait jouer la caisse claire à la place de la grosse caisse, ce qui est rarement voulu. Les notes du canal 10, celui des percussions, ne sont ni transposées ni désaccordées.",
+        docEn: "Shifts incoming notes before playing them, in semitones, to the hundredth. Useful for a bass written an octave too high, or to align a bank whose root was not the expected one. The whole part, rounded to the nearest, changes the key, hence the zone that plays; the rest detunes the zone's sound, without changing zone. On a kit the whole part changes instrument rather than pitch, shifting by two plays the snare instead of the kick, which is rarely the intent. Notes on channel 10, the percussion one, are neither transposed nor detuned." },
       { nom: "Note basse", nomEn: "Lowest key", type: "curseur", plage: [0, 127], pas: 1, defaut: 0,
         doc: "Première note jouée par cette banque. Les notes en dessous sont ignorées, et le message les compte. Avec « Note haute », cela partage un même MIDI entre deux banques (une basse sous le do3, un piano au-dessus) sans toucher au fichier.",
         docEn: "First note this bank plays. Notes below are ignored, and the message counts them. Together with « Highest key », this splits one MIDI file between two banks (a bass below C3, a piano above) without touching the file." },
@@ -250,14 +253,22 @@ export const fiches: FicheAudio[] = ([
       // note de l'étendue de la banque — la zone la plus proche s'en chargera.
       const basse = Math.round(ctx.paramNombre("Note basse", 0));
       const haute = Math.max(basse, Math.round(ctx.paramNombre("Note haute", 127)));
-      const transposition = Math.round(ctx.paramNombre("Transposition", 0));
+      // AU CENTIÈME depuis le 2026-12-05 : la partie entière choisit la touche, donc la zone ; le reste
+      // s'ajoute à l'écart du pitch bend, qui désaccorde la zone sans en changer. Le canal 10 n'est ni
+      // transposé ni désaccordé : un numéro de note y nomme un instrument.
+      const transposition = Math.round(ctx.paramNombre("Transposition", 0) * 100) / 100;
+      const entier = Math.round(transposition);
+      const fraction = Math.round((transposition - entier) * 1e6) / 1e6;
       let ignorees = 0;
       const jouees: NoteJouee[] = [];
-      for (const n of notes as any[]) {
+      for (const n of notes) {
         if (n.note < basse || n.note > haute) { ignorees++; continue; }
+        const frappe = n.canal === CANAL_BATTERIE;
         jouees.push({
-          note: Math.max(0, Math.min(127, n.note + transposition)),
-          velocite: n.velocite ?? n.velocite ?? 100, debut: n.debut, fin: n.fin,
+          note: frappe ? n.note : Math.max(0, Math.min(127, n.note + entier)),
+          velocite: n.velocite ?? 100, debut: n.debut, fin: n.fin,
+          // L'écart du pitch bend suit la note jusqu'au rendu : voir `Note.ecart`.
+          ...ecartDe({ ecart: (n.ecart ?? 0) + (frappe ? 0 : fraction) }),
         });
       }
       if (jouees.length === 0) {
@@ -291,7 +302,10 @@ export const fiches: FicheAudio[] = ([
       const morceaux = [traduire("msg.banque.jouee", String(jouees.length), String(banque.zones.length), String(ecartMax))];
       if (ignorees) morceaux.push(traduire("msg.banque.ignorees", String(ignorees)));
       if (muettes) morceaux.push(traduire("msg.banque.muettes", String(muettes)));
-      if (transposition) morceaux.push(traduire("msg.banque.transposee", (transposition > 0 ? "+" : "") + transposition));
+      if (transposition) {
+        const ecrit = Number.isInteger(transposition) ? String(transposition) : ecrireDemiTons(transposition);
+        morceaux.push(traduire("msg.banque.transposee", (transposition > 0 ? "+" : "") + ecrit));
+      }
       if ((banque.couches ?? 1) > 1) {
         const distinctes = new Set([...couchesVues].map((z) => `${z.velBasse ?? 0}:${z.velHaute ?? 127}`)).size;
         morceaux.push(traduire("msg.banque.couchesJouees", String(distinctes), String(banque.couches)));

@@ -312,8 +312,8 @@ export const fiches: FicheAudio[] = ([
       { nom: "Répétitions", nomEn: "Repeats", type: "nombre", plage: [1, 16], pas: 1, defaut: 4,
         doc: "Nombre de tours joués.", docEn: "Number of cycles played." },
       { nom: "Hauteurs", nomEn: "Pitches", type: "texte", defaut: "60 64 67 72", defautEn: "60 64 67 72",
-        doc: "Une hauteur par voix, en numéro MIDI de 0 à 127 ou en nom de note avec son octave, « C4 », « Do4 ». C'est ce qui rend le pavage audible : à hauteur unique, on n'entendrait qu'une pulsation régulière, ce qu'est justement tout canon par pavage, sans entendre qu'elle est partagée. Une hauteur décimale sonne telle quelle ; le fichier MIDI, qui ne porte que des entiers, l'arrondit, et le message le dit. Une liste vide, ou dont un jeton ne se lit pas, est refusée.",
-        docEn: "One pitch per voice, as a MIDI number from 0 to 127 or a note name with its octave, « C4 ». This is what makes the tiling audible: on a single pitch one would hear only a steady pulse, which is exactly what every tiling canon is, without hearing that it is shared. A decimal pitch sounds as written; the MIDI file, which carries whole numbers only, rounds it, and the message says so. An empty list, or one with an unreadable token, is refused." },
+        doc: "Une hauteur par voix, en numéro MIDI de 0 à 127 ou en nom de note avec son octave, « C4 », « Do4 ». C'est ce qui rend le pavage audible : à hauteur unique, on n'entendrait qu'une pulsation régulière, ce qu'est justement tout canon par pavage, sans entendre qu'elle est partagée. Une hauteur décimale sonne telle quelle ; le fichier MIDI la porte aussi, par la touche la plus proche et le pitch bend pour le reste, et le message le dit. Une liste vide, ou dont un jeton ne se lit pas, est refusée.",
+        docEn: "One pitch per voice, as a MIDI number from 0 to 127 or a note name with its octave, « C4 ». This is what makes the tiling audible: on a single pitch one would hear only a steady pulse, which is exactly what every tiling canon is, without hearing that it is shared. A decimal pitch sounds as written; the MIDI file carries it too, through the nearest key and the pitch bend for the rest, and the message says so. An empty list, or one with an unreadable token, is refused." },
       ...PARAMETRES_RENDU,
     ],
     async executer(ctx) {
@@ -346,15 +346,17 @@ export const fiches: FicheAudio[] = ([
       // LES HAUTEURS, PAR LE SEUL LECTEUR DES LISTES. Revue des notations en texte, 2026-11-22 :
       // « 60;64;67;72 » mettait les quatre voix sur do, un jeton illisible décalait les voix, 200
       // s'écrivait dans le fichier MIDI, et une liste vide jouait do. Décision de Fabien du même jour,
-      // « Keep it in the sound » : une hauteur décimale sonne telle quelle, et le fichier MIDI, qui ne
-      // porte que des entiers, l'arrondit ; le message le dit.
+      // « Keep it in the sound » : une hauteur décimale sonne telle quelle. Le fichier MIDI, qui ne
+      // porte que des touches entières, l'arrondissait ; depuis le 2026-12-05, il en écrit le reste par
+      // le pitch bend, et le message le dit. Les notes d'un canon ne se recouvrent pas : aucune n'est
+      // déplacée par celle qui la suit.
       const en = langueCourante() === "en";
       const lue = lireListe(ctx.paramTexte("Hauteurs", "60 64 67 72"), "hauteurs", en ? "Pitches" : "Hauteurs");
       if ("refus" in lue) return { valeurs: [null, null, null], erreur: true, message: lue.refus };
       const hauteurs = lue.valeurs;
       const pas = ctx.paramNombre("Valeur d'un pas", 0.4) * 60 / ctx.paramNombre("Tempo", 120);
       const notes = canonEnNotes(canon, pas, hauteurs, Math.round(ctx.paramNombre("Répétitions", 4)));
-      const arrondies = [...new Set(hauteurs.filter((h) => !Number.isInteger(h)))].map((h) => `${h} → ${Math.round(h)}`);
+      const fractions = [...new Set(hauteurs.filter((h) => !Number.isInteger(h)))];
       const grille = [
         `${en ? "Motif" : "Motif"} : ${canon.rythme.join(" ")}`,
         `${en ? "Entries" : "Entrées"} : ${canon.entrees.join(" ")}`,
@@ -369,7 +371,7 @@ export const fiches: FicheAudio[] = ([
       return {
         valeurs: [audio, midi, grille],
         message: traduire("msg.canon.resultat", canon.entrees.length, canon.rythme.length, canon.n)
-          + (arrondies.length ? ` · ${traduire("msg.canon.midi_arrondi_var_0", arrondies.join(", "))}` : ""),
+          + (fractions.length ? ` · ${traduire("msg.canon.midi_bend_var_0", fractions.join(", "))}` : ""),
       };
     },
   }),

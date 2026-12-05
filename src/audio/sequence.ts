@@ -126,8 +126,8 @@ export function dureeSequence(s: Sequence): number {
 /**
  * Combien de notes ne tombent pas sur un demi-ton.
  *
- * Sert à le DIRE là où l'on va les perdre : une sortie MIDI arrondit, et le message du nœud doit
- * annoncer combien de hauteurs y laissent leur écart plutôt que de le taire.
+ * Sert à le DIRE dans un message : une sortie MIDI les porte par le pitch bend depuis le 2026-12-05,
+ * et elle les arrondissait auparavant.
  */
 export function compterMicrotons(s: Sequence): number {
   return s.notes.filter((n) => !Number.isInteger(n.note)).length;

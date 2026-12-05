@@ -9,6 +9,7 @@ import { avecDoc } from "./notices";
 import { entreeAudio, sansEntree } from "./lire-entree";
 import { appliquerSoundTouch } from "./soundtouch";
 import { rendreProgression, planProgression } from "../audio/pitch-progressif";
+import { ecrireDemiTons } from "./ecrire-demi-tons";
 
 export const fiches: FicheAudio[] = ([
   fiche({
@@ -25,7 +26,7 @@ export const fiches: FicheAudio[] = ([
       { nom: "Pause", nomEn: "Gap", type: "nombre", plage: [0, 60], pas: 0.5, defaut: 10, unite: "s",
         doc: "Silence entre deux passages. Il n'y en a pas après le dernier : avec 3 boucles, la sortie compte trois pauses, pas quatre.",
         docEn: "Silence between passes. None after the last one: with 3 loops the output holds three gaps, not four." },
-      { nom: "Progression", nomEn: "Step", type: "nombre", plage: [-12, 12], pas: 0.5, defaut: -5, unite: "st",
+      { nom: "Progression", nomEn: "Step", type: "nombre", plage: [-12, 12], pas: 0.01, defaut: -5, unite: "st",
         doc: "Transposition ajoutée à chaque reprise, en demi-tons. −5 descend de 5, puis 10, puis 15 demi-tons sous l'original. Négatif pour descendre, positif pour monter.",
         docEn: "Pitch added at each repeat, in semitones. −5 goes 5, then 10, then 15 semitones below the original. Negative descends, positive rises." },
     ],
@@ -53,7 +54,7 @@ export const fiches: FicheAudio[] = ([
         message: traduire(
           "msg.tonalite_progressive_var_0_var_1_var_2",
           plan.length,
-          (dernier >= 0 ? "+" : "") + dernier.toFixed(1),
+          (dernier >= 0 ? "+" : "") + ecrireDemiTons(dernier),
           sortie.duration.toFixed(1),
         ),
       };

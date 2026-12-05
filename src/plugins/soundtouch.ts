@@ -10,6 +10,7 @@ import type { FicheAudio } from "../audio/types-domaine";
 import { traduire } from "../i18n";
 import { avecDoc } from "./notices";
 import { entreeAudio, sansEntree } from "./lire-entree";
+import { ecrireDemiTons } from "./ecrire-demi-tons";
 import { SoundTouch, SimpleFilter, WebAudioBufferSource } from "soundtouchjs";
 
 interface SoundTouchParams {
@@ -162,7 +163,7 @@ export const fiches: FicheAudio[] = ([
     entrees: [{ nom: "Audio", type: "audio", requis: true }],
     sorties: [{ nom: "Audio", type: "audio" }],
     parametres: [
-      { nom: "Tonalité", nomEn: "Pitch", plage: [-12, 12], pas: 0.5, defaut: 0, unite: "st",
+      { nom: "Tonalité", nomEn: "Pitch", plage: [-12, 12], pas: 0.01, defaut: 0, unite: "st",
         doc: "Transposition en demi-tons. 0 = original, +12 = une octave plus haut, -12 = une octave plus bas.",
         docEn: "Pitch shift in semitones. 0 = original, +12 = one octave up, -12 = one octave down." },
     ],
@@ -172,7 +173,7 @@ export const fiches: FicheAudio[] = ([
       const semi = ctx.paramNombre("Tonalité", 0);
       const out = appliquerSoundTouch(buffer, { pitchSemitones: semi });
       const signe = semi >= 0 ? "+" : "";
-      return { valeurs: [out], message: traduire("msg.tonalit_var_0_var_1_st_var_2_s", signe, semi.toFixed(1), out.duration.toFixed(1)) };
+      return { valeurs: [out], message: traduire("msg.tonalit_var_0_var_1_st_var_2_s", signe, ecrireDemiTons(semi), out.duration.toFixed(1)) };
     },
   }),
   fiche({

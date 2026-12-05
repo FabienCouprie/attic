@@ -110,8 +110,10 @@ function declarationsDeNote(): Declaration[] {
 const FORMES_ADMISES = new Set([
   // La note canonique, et sa variante dont le canal est connu. La voix y est facultative comme le
   // canal, et pour la même raison : elle n'a de sens qu'au bord, là où l'on grave des portées.
-  "canal?,debut,fin,note,velocite,voix?",
-  "canal,debut,fin,note,velocite",
+  // L'écart du pitch bend aussi, depuis le 2026-12-05 : seule une note lue dans un fichier MIDI en
+  // porte un, et la touche reste `note` (`audio/midi-pitch-bend.ts`).
+  "canal?,debut,ecart?,fin,note,velocite,voix?",
+  "canal,debut,ecart?,fin,note,velocite",
   // Sans nuance : une note de théorie, qui ne dit que sa place.
   "debut,fin,note",
   // Une partition importée ne donne pas toujours la nuance, et une contrainte de clavier ne

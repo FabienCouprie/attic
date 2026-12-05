@@ -96,6 +96,10 @@ export function refleterNotes(notes: NoteReflet[], tonique: number, mode: ModeRe
     note: dansLeClavier(mode === "miroir"
       ? refleterAutourDe(n.note, axe)
       : refleterDansOctave(n.note, tonique)),
+    // UNE RÉFLEXION RETOURNE AUSSI L'ÉCART DU PITCH BEND (`Note.ecart`) : la hauteur jouée `note + ecart`
+    // a pour image celle de la touche, moins l'écart. Recopié tel quel, il déplacerait l'image du
+    // mauvais côté.
+    ...(n.ecart ? { ecart: -n.ecart } : {}),
   }));
 }
 
