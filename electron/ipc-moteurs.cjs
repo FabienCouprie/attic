@@ -6,14 +6,14 @@
 // Aucune ligne de calcul n'a été retouchée : les deux blocs sont les mêmes, indentés d'un cran dans
 // la fonction qui les installe, et mis bout à bout dans leur ordre d'avant.
 //
-// LES VINGT CANAUX : les quatre moteurs ONNX du premier bloc (`demucs:`, `stable-audio-3:`,
-// `esthetique:`, `sdxs-image:`), puis Ollama et les moteurs du second (`songsee:`, `acestep:`,
+// LES VINGT-QUATRE CANAUX : les cinq moteurs ONNX du premier bloc (`demucs:`, `stable-audio-3:`,
+// `esthetique:`, `sdxs-image:`, `text2midi:`), puis Ollama et les moteurs du second (`songsee:`, `acestep:`,
 // `muscriptor:`, `sdcpp:`, `chatterbox:`, `qwen3asr:`, `parakeet:`, `apollo:`, `parole:`, `ced:`,
 // `roformer:`). OLLAMA EN EST, bien qu'il ne tourne ni dans un processus enfant ni par ONNX : c'est
 // un modèle de langue servi par un serveur local, et il génère comme les autres.
 //
 // ILS S'ENREGISTRENT ENSEMBLE, juste après les modèles, et non à la place de leur premier bloc.
-// Deux d'entre eux, `stable-audio-3:generer` et `sdcpp:moss`, prennent eux-mêmes leur paquet par
+// Trois d'entre eux, `stable-audio-3:generer`, `sdcpp:moss` et `text2midi:ouvrir`, prennent eux-mêmes leur paquet par
 // ce que l'appel d'`ipc-modeles.cjs` rend : posé plus haut, cet appel-ci lirait ces noms avant
 // qu'ils existent. Les canaux du premier bloc s'inscrivent donc un peu plus tard qu'avant, ceux du
 // second un peu plus tôt, toujours au chargement et avant toute fenêtre ; aucun canal ne dépend de
@@ -33,6 +33,9 @@ const { generate: genererStableAudio3 } = require("./stable-audio-3.cjs");
 const { generate: genererSdxsImage } = require("./sdxs-image.cjs");
 const { noterTranche: noterTrancheEsthetique, FICHIER_MODELE: MODELE_ESTHETIQUE } = require("./esthetique.cjs");
 const { genererSongsee } = require("./songsee.cjs");
+const {
+  PAQUETS: PAQUETS_TEXT2MIDI, ouvrir: ouvrirText2midi, encoder: encoderText2midi, pas: pasText2midi, liberer: libererText2midi,
+} = require("./text2midi.cjs");
 const { inventaire: inventaireModeles } = require("./telechargement-modeles.cjs");
 const { refusHorsLigne } = require("./hors-ligne.cjs");
 
@@ -186,6 +189,51 @@ function installerIpcMoteurs({
       console.error("[attic] sdxs-image:generer erreur:", err);
       return { ok: false, erreur: String(err && err.message ? err.message : err) };
     }
+  });
+
+  // --- IPC : text2midi, les deux passes de « Composer un MIDI » (process principal, onnxruntime-node) ---
+  // La boucle, le tokeniseur, le décodage contraint et l'écriture du MIDI vivent dans la page : voir
+  // `text2midi.cjs`. `ouvrir` prend le paquet à la première utilisation, comme Stable Audio 3.
+  const dossierText2midi = (precision) => resoudreRessource(path.join("oonx", PAQUETS_TEXT2MIDI[precision].dossier), contexteRessources());
+  ipcMain.handle("text2midi:ouvrir", async (evenement, options) => {
+    try {
+      const precision = options?.precision === "fp16" ? "fp16" : "fp32";
+      const paquet = PAQUETS_TEXT2MIDI[precision];
+      let dossier = dossierText2midi(precision);
+      if (!dossier || !fs.existsSync(path.join(dossier, "decodeur.onnx"))) {
+        const entree = (lireManifesteModeles().modeles ?? []).find((m) => m.id === paquet.id && m.source?.url);
+        if (!entree) return { ok: false, erreur: `Paquet « ${paquet.dossier} » introuvable, et absent du manifeste des modèles.` };
+        if (telechargementEnCours()) return { ok: false, erreur: "Un téléchargement de modèle est déjà en cours ; relancez quand il sera fini." };
+        const pris = await telechargerModeles([entree], (etat) => evenement.sender.send("modeles:progression", etat));
+        if (!pris.ok) return { ok: false, erreur: `Le paquet « ${entree.nom} » n'a pas pu être récupéré : ${pris.erreur ?? "annulé"}` };
+        dossier = dossierText2midi(precision);
+      }
+      if (!dossier || !fs.existsSync(dossier)) return { ok: false, erreur: `Paquet « ${paquet.dossier} » introuvable, même après téléchargement.` };
+      const ouvert = await ouvrirText2midi(dossier, precision, options?.calcul || "auto");
+      return { ok: true, jetons: ouvert.jetons, spiece: new Uint8Array(ouvert.spiece), fournisseur: ouvert.fournisseur, paquet: paquet.dossier, dossier };
+    } catch (err) {
+      return { ok: false, erreur: String(err && err.message ? err.message : err) };
+    }
+  });
+  ipcMain.handle("text2midi:encoder", async (_event, options) => {
+    try {
+      const precision = options?.precision === "fp16" ? "fp16" : "fp32";
+      const ouvert = await ouvrirText2midi(dossierText2midi(precision), precision, options?.calcul || "auto");
+      return { ok: true, numero: await encoderText2midi(ouvert, options.ids) };
+    } catch (err) {
+      return { ok: false, erreur: String(err && err.message ? err.message : err) };
+    }
+  });
+  ipcMain.handle("text2midi:pas", async (_event, options) => {
+    try {
+      return { ok: true, logits: await pasText2midi(options.numero, options.jetons) };
+    } catch (err) {
+      return { ok: false, erreur: String(err && err.message ? err.message : err) };
+    }
+  });
+  ipcMain.handle("text2midi:liberer", (_event, options) => {
+    libererText2midi(options?.numero);
+    return { ok: true };
   });
 
   // --- IPC : Ollama (LLM local) ---

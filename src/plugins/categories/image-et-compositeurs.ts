@@ -34,6 +34,7 @@ import { fiches as f_alignement_dtw } from "../alignement-dtw";
 import { fiches as f_etirement_dtw } from "../etirement-dtw";
 import { fiches as f_pca_neuronale } from "../pca-neuronale";
 import { fiches as f_continuation_spectrale } from "../continuation-spectrale";
+import { fiches as f_composer_midi } from "../composer-midi";
 import { fiches as f_accords_vers_notation } from "../accords-vers-notation";
 import { fiches as f_risset } from "../risset";
 import { fiches as f_lucier } from "../lucier";
@@ -84,6 +85,7 @@ export const fiches = [
   ...f_etirement_dtw,
   ...f_pca_neuronale,
   ...f_continuation_spectrale,
+  ...f_composer_midi,
   ...f_accords_vers_notation,
   ...f_risset,
   ...f_lucier,
