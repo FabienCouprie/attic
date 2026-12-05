@@ -25,7 +25,8 @@ export function fusionnerSF2(base: StructureSF2 | null, ajout: StructureSF2): St
   const decalageEch = base.echantillons.length, decalageInst = base.instruments.length;
   const echantillons = [
     ...base.echantillons,
-    ...ajout.echantillons.map((e) => ({ ...e, donnees: e.donnees ?? ajout.smpl })),
+    // Les huit bits bas suivent leurs points : ceux de l'ajout, s'il est en 24 bits (`sm24`).
+    ...ajout.echantillons.map((e) => ({ ...e, donnees: e.donnees ?? ajout.smpl, bas: e.donnees ? e.bas : ajout.sm24 })),
   ];
   const instruments = [
     ...base.instruments,

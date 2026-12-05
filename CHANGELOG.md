@@ -59,6 +59,26 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
   - **Publiés sur la release `assets`** sous `text2midi.zip` (833,9 Mo) et `text2midi-fp16.zip` (409,6 Mo), avec leur entrée au manifeste ; la taille et le dernier Mio de chaque asset sont ceux de l'archive locale. `THIRD_PARTY.md` reçoit une ligne par fichier et une note : la citation (AAAI 2025), MidiCaps et SymphonyNet avec leurs licences, et l'encodeur qui n'a de FLAN-T5 que sa configuration et ses normalisations.
   - **Non fait, et pourquoi** : le manifeste attribue les deux paquets à `composer-midi`, qui n'existe pas encore. Les deux gardes de `message-modele.test.ts` qui apparient le manifeste aux nœuds restent donc rouges jusqu'au lot 3, qui crée le nœud. Le tokeniseur et le décodeur REMI en TypeScript sont le lot 2.
 
+- **UN SOUNDFONT EN 24 BITS JOUE SES 24 BITS, ET ATTIC LES GARDE QUAND IL LE RÉÉCRIT.** Ordre de Fabien du 2026-12-05, « lire les échantillons sm24 ».
+  - **Le manque.** Un fichier SoundFont en 24 bits range les seize bits hauts de chaque point dans `smpl`, et les huit bits bas dans un chunk `sm24`. `analyserSF2` ne lisait pas ce chunk : Attic jouait ces fichiers en 16 bits. FluidR3, le SoundFont par défaut, n'a pas de `sm24`, et son rendu ne change pas.
+  - **La règle, mesurée sur FluidSynth 2.6.3** avec sept fichiers d'essai, en sortie flottante :
+    - il lit le `sm24` quand `ifil` dit 2.04 et que la taille du chunk vaut le nombre de points arrondi au pair ;
+    - il l'ignore sous 2.01, trop court d'un octet ou de moitié, et à la taille exacte d'un nombre impair de points.
+    - Attic suit la même règle (`sm24Entendu`, `src/audio/soundfont.ts`). Sur les sept fichiers, il lit ou ignore le chunk comme FluidSynth. Lu, l'écart au rendu en 16 bits vaut −80,1 dB dans Attic et −80,2 dB dans FluidSynth.
+  - **Le rendu** (`src/audio/midi-soundfont.ts`) ajoute à chaque point ses huit bits bas, soit `smpl` + `sm24` / 256 en unités de seize bits, signe compris. La fusion en mémoire (`src/audio/sf2-fusion.ts`) les fait suivre aux points d'un SoundFont ajouté.
+  - **Un défaut de la fusion d'octets, corrigé au passage** (`src/audio/sf2-fusion-octets.ts`). Elle gardait le `sm24` de deux fichiers en 24 bits, mais écrivait `ifil` 2.01, et une taille impaire quand le total des points l'était. FluidSynth jouait donc en 16 bits ce qu'« Export SF2 » écrivait d'un fichier en 24 bits : mesuré, le rendu de l'export était identique à celui du fichier en 16 bits. Elle écrit désormais 2.04 et complète la taille. Un `sm24` qu'aucun lecteur n'entend n'est pas gardé, pour ne pas faire entendre ce que le fichier taisait.
+  - **Par les vrais nœuds**, hors du dépôt : un fichier en 24 bits lu par « Lire un SoundFont » et réécrit par « Export SF2 » joue dans FluidSynth exactement comme sa source, écart nul.
+  - **Dans Polyphone 2.7.3** (version portable, téléchargée sur l'accord de Fabien), en ligne de commande :
+    - il relit et réenregistre quatre fichiers écrits par Attic : l'export en 24 bits ; le même sous l'ancienne version 2.01 ; les presets faits de sons d'Attic ; FluidR3 fusionné à ces presets (148,7 Mo).
+    - Chaque copie garde les mêmes presets, de mêmes rangs et noms, instruments et échantillons : 191 presets, 195 instruments et 1 421 échantillons pour la fusion. Attic rend à l'identique, depuis la copie, chaque preset essayé : la nappe 64.64, le Kit Attic 128.64, et 0.0, 0.48, 128.0 et 8.4 de FluidR3.
+    - Son export SFZ de l'export d'Attic en 24 bits écrit un WAV de 24 bits, dont les 44 100 points sont ceux du sinus d'origine.
+    - Polyphone, lui, lit le `sm24` même sous 2.01 : là, les lecteurs divergent. Attic suit FluidSynth, qui l'ignore.
+  - **Tenu par cinq cas neufs** (`src/audio/sf2-sm24.test.ts`) : la valeur d'un point, la règle de FluidSynth, les deux fusions, et le `sm24` qu'aucun lecteur n'entend. Ils ont été vus rouges sur dix fautes plantées, une par chemin. Le cas de la fusion qui garde le `sm24` (`sf2-fusion-octets.test.ts`) fabrique désormais un vrai fichier en 24 bits, par une aide commune, `en24Bits` (`src/audio/sf2-essai.ts`).
+  - **La norme de taille** : `soundfont.ts` passait à 406 lignes de code. Ses lectures RIFF élémentaires sortent telles quelles dans `src/audio/sf2-riff.ts`.
+  - **Passe complète**, avec la liste unique des kits : 998 fichiers, 14 610 cas verts, deux rouges.
+    - `DEPENDANCES-AUDIO.md` n'avait pas les deux modules neufs, tous deux purs. La table est régénérée, et son garde repasse vert.
+    - `scripts/makensis-sans-cmd.test.ts` lit le `node_modules` de l'arbre, installé avant la PR #562. La CI installe depuis le verrou.
+
 - **LE RÉGLAGE « CALCUL » DES NŒUDS DIRECTML NOMME UNE CARTE DE LA MACHINE.** Demande de Fabien du 2026-12-05 : un choix du périphérique dans l'inspecteur, « Refus, par nom ».
   - **La liste** de « Bruitage IA » et de « Texte → image (SDXS) » est suivie des cartes que DirectML voit, par leur nom : sur la machine de développement, « Intel(R) UHD Graphics » et « NVIDIA GeForce RTX 2060 ».
     - La liste de Chromium (`app.getGPUInfo("basic").gpuDevice`) y porte quatre adaptateurs pour deux circuits : l'Intel deux fois, et le rendu logiciel de Windows (`vendorId` 0x1414), écarté. Un nom déjà vu garde son premier numéro.
@@ -1149,6 +1169,11 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Changed
 
+- **LES KITS DE LA BANQUE 128 VIENNENT D'UNE SEULE LISTE.** Ordre de Fabien du 2026-12-05, « unifier les deux listes de kits ».
+  - **Avant.** « Batterie à motifs » (`src/plugins/batterie-soundhelix.ts`) et la batterie de « Composer à la SoundHelix » (`src/plugins/compositeur-reglages.ts`) portaient chacune sa copie des neuf kits, recopiées l'une de l'autre. Un kit ajouté à l'une pouvait manquer à l'autre.
+  - **Maintenant**, les deux lisent `KITS_SOUNDFONT` (`src/audio/kits-soundfont.ts`). Les libellés, les identifiants et l'ordre sont ceux des deux copies, identiques : rien ne change à l'écran ni dans un graphe enregistré.
+  - **Tenu par deux cas neufs** (`src/plugins/kits-soundfont.test.ts`). Le premier vérifie que les deux nœuds offrent la même liste. Le second, qu'aucun kit n'a changé de libellé, d'identifiant ni de place. Ils ont été vus rouges sur cinq fautes plantées : un nœud privé du Kit Attic, puis de sa propre copie, des langues inversées, un libellé changé, deux kits permutés.
+
 - **« COMPOSER À LA SOUNDHELIX » : LA BATTERIE DES STYLES À DANSER SORT AU MILIEU DU MORCEAU, PUIS REVIENT.** Décision E2 du 2026-12-01 (« Option 1 »), deuxième pas de l'axe 3, les styles électroniques.
   - **Le manque, mesuré.**
     - Dans les exemples officiels, la batterie sort une ou deux sections au milieu du morceau, puis revient. La grosse caisse et la caisse claire de « Piano » s'arrêtent une section, son charley aussi ; la batterie de « Popcorn » s'arrête deux fois, deux sections chaque fois.
@@ -1452,6 +1477,22 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
   - **Vérifié** : le graphe dans l'application, par `GRAPHE=un-morceau-a-la-soundhelix npm run executer`, 121,90 s, crête 0,897, les programmes relus dans le fichier mêlé ; l'empreinte de l'exemple rétablie seule, stable sur trois passes et relue « identique » ; ses deux journaux de passe rétablis, inchangés ; passe complète en 23 min 52 s, 920 fichiers et 13 699 cas, 13 676 verts et 23 sautés, aucun rouge. **Reste** : la nappe sort d'un seul côté, parce que le lecteur SF2 lit le pan des zones sans son signe ; sa correction est confiée à la session des enveloppes SF2, et l'empreinte de l'exemple sera à refaire avec elle.
 
 ### Fixed
+
+- **LA NOTE DE L'EXEMPLE « DEUX PARTIES DANS UN SEUL MIDI » NOMME LES SIX RÉGLAGES DE CHAQUE ENTRÉE.** Relevé pendant le chantier du mélangeur MIDI ; demande de Fabien du 2026-12-05.
+  - **Le défaut.** La note (`exemples/deux-parties-dans-un-seul-midi.json`) donnait à chaque entrée sa vélocité, son canal, sa transposition et son « Muet » : les quatre réglages d'avant la PR #550, qui a ajouté « Volume k » et « Réverbe k ».
+  - **Ce qui change.** La note nomme les six réglages, dit en une phrase ce que règlent « Volume » et « Réverbe », et renvoie la salle, sa taille et sa durée, à « Point d'écoute MIDI ». Le texte anglais suit, avec les noms anglais. Le graphe de l'exemple ne change pas.
+  - **Vérifié** :
+    - `npx tsc -b` et `npx oxlint` sont propres ;
+    - les dix fichiers de test qui lisent les exemples ou l'anglais (dont `exemples`, `contrat-graphe`, `contrat-cles-de-reglage`, `anglais-registre` et `vues-anglais`) passent : 274 cas ;
+    - dans l'application, l'exemple ouvert en français puis en anglais porte la phrase neuve, et chaque nom qu'elle cite figure dans l'inspecteur : « Volume 1 » à « Réverbe 2 » sur le mélangeur, « Taille de la salle » et « Durée de la réverbe » (« Room size », « Reverb time ») sur le point d'écoute.
+  - **Non lancée** : la passe complète. Seul change le texte d'une note, qu'aucun exécuteur ne lit ; la CI la passera.
+
+- **LES COMMENTAIRES DE DEMUCS ET DE L'ESTHÉTIQUE NE DONNENT PLUS L'INTEL POUR LA RTX.** Demande de Fabien du 2026-12-05.
+  - **Le défaut.** `electron/demucs.cjs` et `electron/esthetique.cjs` disaient leur échec sous DirectML « mesuré sur une RTX 2060 » le 2026-10-26. Ces mesures ont été faites sur l'Intel UHD, l'adaptateur que DirectML prend quand on ne lui donne pas de numéro (PR #564). `demucs.cjs` donnait aussi pour ceux de la RTX les temps de `stable-audio-3.cjs` (52,1 s contre 29,5 s), qui étaient ceux de l'Intel.
+  - **Ce qui change.** Chaque commentaire dit ce qui a été mesuré sur chaque carte, d'après les mesures du 2026-12-05 sur la RTX :
+    - Demucs : le périphérique retiré (`887A0005`) sur l'Intel ; sur la RTX, la mémoire qui manque, `8007000E` pour le modèle à six pistes, 29 Go de RAM partagée sans tranche rendue pour le fp16 ;
+    - l'esthétique : le même échec sur les deux cartes, dont la cause est dans le modèle (`allowzero=1` sur ses 160 `Reshape`), et ce que donne la copie à `allowzero=0`, non livrée.
+  - La conclusion ne change pas : les deux modules restent au processeur, et aucun code ne bouge.
 
 - **LA GRAINE TIRÉE FINIT LA PREMIÈRE LIGNE DU MESSAGE, CELLE DU NŒUD.** Relevé le 2026-12-05 dans l'épreuve du rang remplacé du SoundFont ; choix de Fabien du même jour.
   - **Le défaut.** Le ménage d'après passe (`src/ui/moteur/menage-apres-passe.ts`) ajoutait « · graine N » au bout du message entier. Sous la ligne du nœud, le moteur ajoute parfois les siennes : une valeur de choix inconnue, et le rang remplacé du SoundFont (PR #566). La graine finissait alors la dernière de ces lignes, et semblait appartenir au défaut employé ou au remplaçant joué.

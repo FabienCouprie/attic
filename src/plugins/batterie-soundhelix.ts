@@ -20,6 +20,7 @@ import { VELOCITE_MAX, lireHarmonie } from "../audio/soundhelix-midi";
 import { appliquerConditionnel, lireConditions, rendreBatterie, type LigneBatterie } from "../audio/soundhelix-batterie";
 import { batterieEnMidi, grooverMidi, kitDuFichierBatterie, lireGroove, notesDuFichierBatterie } from "../audio/soundhelix-batterie-midi";
 import { appliquerInstrumentMidi } from "../audio/midi-ecriture";
+import { KITS_SOUNDFONT } from "../audio/kits-soundfont";
 
 const TICS_PAR_TEMPS = ["2", "3", "4", "6", "8", "12"];
 const ENTREE_HARMONIE = { nom: "Harmonie", nomEn: "Harmony", type: "midi", sousType: "harmonie" } as const;
@@ -66,18 +67,6 @@ const NOTICE_GROOVE_EN = `Moves each event of a MIDI file according to a groove:
 /** LE CANAL 10, compté depuis 0 : celui de la batterie du General MIDI. */
 const CANAL_DIX = 9;
 
-/**
- * LE KIT DE LA BATTERIE (2026-11-29, « Composer par styles », lot L2, sur l'ordre de Fabien) : le programme
- * d'un kit de la banque 128, que le rendu lit sur le canal 10. Le kit 0, Standard, est celui que le
- * rendu joue sans programme : il n'en écrit pas, et une batterie d'avant rend le même fichier.
- */
-const KITS = [["0", "Standard", "Standard"], ["8", "Pièce", "Room"], ["16", "Puissance", "Power"], ["24", "Électronique", "Electronic"],
-  ["25", "TR-808", "TR-808"], ["32", "Jazz", "Jazz"], ["40", "Balais", "Brush"], ["48", "Orchestre", "Orchestra"],
-  // LE KIT FAIT DE SONS DU GRAPHE (lot 4 des sons d'Attic dans le SoundFont, 2026-12-04) : le programme
-  // 64, celui que « Preset SoundFont » donne par défaut à un kit. Un point d'écoute MIDI le joue quand il
-  // le reçoit sur son câble « SoundFont » ; sans lui, le canal 10 retombe sur le kit Standard.
-  ["64", "Kit Attic", "Attic kit"]] as const;
-
 const TPB = (doc: string, docEn: string) => ({ nom: "Tics par temps" as const, nomEn: "Ticks per beat", type: "choix" as const,
   options: TICS_PAR_TEMPS, optionIds: TICS_PAR_TEMPS, optionsEn: TICS_PAR_TEMPS, defaut: "4", doc, docEn });
 
@@ -105,8 +94,12 @@ export const fiches: FicheAudio[] = ([
         "The resolution the patterns are written in, in ticks per beat, brought to the grid of the harmony."),
       { nom: "Vélocité", nomEn: "Velocity", plage: [1, 100], pas: 1, defaut: 100, unite: "%",
         doc: "La vélocité de chaque note, mise à l'échelle.", docEn: "The velocity of each note, scaled." },
-      { nom: "Kit", nomEn: "Kit", type: "choix", options: KITS.map((k) => k[1]), optionsEn: KITS.map((k) => k[2]),
-        optionIds: KITS.map((k) => k[0]), defaut: "Standard", defautEn: "Standard",
+      // LE KIT DE LA BATTERIE (2026-11-29, « Composer par styles », lot L2, sur l'ordre de Fabien) : le programme
+      // d'un kit de la banque 128, que le rendu lit sur le canal 10. Le kit 0, Standard, est celui que le
+      // rendu joue sans programme : il n'en écrit pas, et une batterie d'avant rend le même fichier. La liste
+      // est celle de `audio/kits-soundfont.ts`, que « Composer à la SoundHelix » offre aussi.
+      { nom: "Kit", nomEn: "Kit", type: "choix", options: KITS_SOUNDFONT.map((k) => k.fr), optionsEn: KITS_SOUNDFONT.map((k) => k.en),
+        optionIds: KITS_SOUNDFONT.map((k) => String(k.programme)), defaut: "Standard", defautEn: "Standard",
         doc: "Le kit de la banque 128 que le SoundFont joue sur le canal 10 ; à Standard, aucun programme n'est écrit. Le programme 64 est celui du kit que « Preset SoundFont » fait de sons du graphe, joué par le point d'écoute MIDI qui le reçoit.",
         docEn: "The bank 128 kit the SoundFont plays on channel 10; at Standard, no program is written. Program 64 is that of the kit « SoundFont Preset » makes of the graph's sounds, played by the MIDI listening point that receives it." },
     ],

@@ -11,7 +11,7 @@
 //  · Le sm24 se garde quand chaque fichier le porte ; un indice qui passerait seize bits fait refuser.
 import { describe, expect, it } from "vitest";
 import { rendreAvecSF2 } from "./midi-soundfont";
-import { ecrireSF2, plage } from "./sf2-essai";
+import { en24Bits, ecrireSF2, plage } from "./sf2-essai";
 import { fusionnerOctetsSF2, rangsDuFichier, renommerOctetsSF2 } from "./sf2-fusion-octets";
 import { analyserSF2 } from "./soundfont";
 
@@ -145,11 +145,8 @@ const finInfo = (o: ArrayBuffer) => 20 + lu32(new Uint8Array(o), 16);
 const avecInfo = (o: ArrayBuffer, id: string, texte: string) =>
   inserer(o, finInfo(o), chunk(id, Uint8Array.from([...Array.from(texte, (c) => c.charCodeAt(0)), 0])), 16);
 
-/** Un sm24 d'un octet par point, posé juste après `smpl`, premier chunk de la liste sdta. */
-function avecSm24(o: ArrayBuffer): ArrayBuffer {
-  const sdta = finInfo(o), tailleSmpl = lu32(new Uint8Array(o), sdta + 16);
-  return inserer(o, sdta + 20 + tailleSmpl, chunk("sm24", new Uint8Array(tailleSmpl / 2).fill(0x7f)), sdta + 4);
-}
+/** Le fichier en 24 bits, un octet bas par point : un `sm24` que FluidSynth entend (`en24Bits`). */
+const avecSm24 = (o: ArrayBuffer): ArrayBuffer => en24Bits(o, new Uint8Array(analyserSF2(o).smpl.length).fill(0x7f));
 
 /** La taille d'un chunk, cherché par son identifiant d'un bout à l'autre du fichier ; null s'il manque. */
 function tailleDe(o: ArrayBuffer, id: string): number | null {
