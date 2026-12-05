@@ -39,6 +39,11 @@ export interface PieceDuCorpus {
   /** Le fichier lu, ou le nom donné à la pièce fabriquée. */
   source: string;
   tonalite: TonaliteLue | null;
+  /**
+   * La mesure écrite dans le fichier du corpus (« 4/4 », « 4/4, 3/4 » quand elle change), quand il
+   * en porte une. Un style appris en a besoin pour écrire les barres et les temps.
+   */
+  metrique?: string;
 }
 
 /** Un corpus : des pièces dans un ordre fixe, celui de la lecture ou de la fabrication. */

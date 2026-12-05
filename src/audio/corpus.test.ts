@@ -34,6 +34,8 @@ describe("le fichier de corpus", () => {
       expect(p.sequence.voix?.map((x) => x.nom)).toEqual(["soprano", "alto", "ténor", "basse"]);
     }
     expect(relu.metriques.get("essai-do-majeur")).toBe("4/4");
+    // La mesure suit aussi la pièce, pour qui ne reçoit que le corpus ; une pièce sans mesure n'en a pas.
+    expect(relu.corpus.pieces.map((p) => p.metrique)).toEqual(["4/4", undefined]);
   });
 
   it("refuse en le disant un texte qui n'est pas un corpus", () => {
