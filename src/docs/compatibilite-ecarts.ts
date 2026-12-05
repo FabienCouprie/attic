@@ -28,11 +28,11 @@ import type { ComposantManifeste, Manifeste, PortManifeste, Relecteur, ReglageMa
 export const SORTES = {
   "composant-retire": true, "alias-retire": true, "alias-deplace": true,
   "reglage-retire": true, "reglage-type": true, "reglage-defaut": true, "reglage-bornes": true,
-  "reglage-unite": true, "reglage-graine": true, "choix-retire": true,
+  "reglage-unite": true, "reglage-graine": true, "reglage-facteur": true, "choix-retire": true,
   "port-retire": true, "port-type": true, "port-contenu": true, "port-module": true,
   "port-renomme": true, "port-requis": true, "port-ajoute-requis": true,
   "composant-ajoute": false, "composant-remplace": false, "alias-ajoute": false,
-  "reglage-ajoute": false, "reglage-renomme": false, "reglage-ancien": false, "migration-ajoutee": false,
+  "reglage-ajoute": false, "reglage-renomme": false, "reglage-converti": false, "reglage-ancien": false, "migration-ajoutee": false,
   "choix-ajoute": false, "choix-relu": false, "bornes-elargies": false,
   "port-ajoute": false, "port-facultatif": false, "retouche": false,
 } as const;
@@ -108,6 +108,11 @@ function comparerReglage(p: ReglageManifeste, q: ReglageManifeste, relire: (nom:
     p2(bornesResserrees(p, q) ? "reglage-bornes" : "bornes-elargies", texte);
   }
   if ((p.unite ?? "") !== (q.unite ?? "")) p2("reglage-unite", `${ou} : unité ${j(p.unite)} → ${j(q.unite)}`);
+  // UN FACTEUR CHANGÉ SOUS DES NOMS HÉRITÉS DÉJÀ DÉCLARÉS relit autrement les graphes qui les portent :
+  // une valeur enregistrée sous l'ancien nom n'arrive plus au même nombre.
+  if ((p.nomsHerites?.length ?? 0) > 0 && (p.facteurHerite ?? 1) !== (q.facteurHerite ?? 1)) {
+    p2("reglage-facteur", `${ou} : facteur des noms hérités ${j(p.facteurHerite ?? 1)} → ${j(q.facteurHerite ?? 1)}`);
+  }
   if (Boolean(p.graine) !== Boolean(q.graine)) {
     p2("reglage-graine", `${ou} : ${q.graine ? "devient une graine" : "cesse d'être une graine"}`);
   }
@@ -128,8 +133,25 @@ function comparerReglage(p: ReglageManifeste, q: ReglageManifeste, relire: (nom:
   // CE QUE RIEN N'A NOMMÉ reste un écart, compatible : une option héritée ajoutée, par exemple. Le
   // manifeste a changé, et le rapport doit le dire plutôt que de laisser croire qu'il n'a pas bougé.
   // Le nom et les noms hérités n'y entrent pas : les clés lues sont comparées au niveau du composant.
-  const sansNom = (r: ReglageManifeste) => JSON.stringify({ ...r, nom: "", nomsHerites: undefined });
+  const sansNom = (r: ReglageManifeste) => JSON.stringify({ ...r, nom: "", nomsHerites: undefined, facteurHerite: undefined });
   if (ecarts === 0 && sansNom(p) !== sansNom(q)) pousser("retouche", `${ou} : retouché sans rupture`);
+}
+
+/**
+ * L'ancien contrat d'un réglage, ses nombres multipliés comme le chargement multiplie la valeur.
+ *
+ * LES CLÉS GARDENT LEUR ORDRE : la retouche se lit sur le texte JSON des deux contrats, et un ordre
+ * changé y passerait pour un écart.
+ */
+function converti(p: ReglageManifeste, facteur: number, unite: string | undefined): ReglageManifeste {
+  const fois = (v: number) => Number((v * facteur).toPrecision(15));
+  const sortie: Record<string, unknown> = {};
+  for (const [cle, v] of Object.entries(p)) {
+    if (cle === "unite") { if (unite) sortie.unite = unite; continue; }
+    sortie[cle] = (cle === "defaut" || cle === "min" || cle === "max") && typeof v === "number" ? fois(v) : v;
+  }
+  if (unite && !("unite" in sortie)) sortie.unite = unite;
+  return sortie as unknown as ReglageManifeste;
 }
 
 function comparerReglages(a: ComposantManifeste, b: ComposantManifeste, relire: (nom: string, v: string) => string | null, pousser: Pousser): void {
@@ -147,7 +169,15 @@ function comparerReglages(a: ComposantManifeste, b: ComposantManifeste, relire: 
     }
     apparies.add(q.nom);
     if (q.nom !== p.nom) pousser("reglage-renomme", `réglage « ${p.nom} » renommé « ${q.nom} », l'ancien nom est relu`);
-    comparerReglage(p, q, relire, pousser);
+    // UN RENOMMAGE QUI PORTE UN FACTEUR CONVERTIT LA VALEUR AU CHARGEMENT (`ui/pertes-chargement.ts`).
+    // L'ancien contrat se compare donc au nouveau DANS L'UNITÉ D'AUJOURD'HUI : un défaut d'une
+    // seconde devenu mille millisecondes est le même défaut, et l'unité changée est ce que le facteur
+    // déclare. Sous le même nom, aucun facteur ne s'applique, et une unité changée reste une rupture.
+    const facteur = q.nom !== p.nom ? q.facteurHerite : undefined;
+    if (facteur !== undefined) {
+      pousser("reglage-converti", `réglage « ${p.nom} » relu × ${facteur} sous « ${q.nom} », unité ${j(p.unite)} → ${j(q.unite)}`);
+    }
+    comparerReglage(facteur !== undefined ? converti(p, facteur, q.unite) : p, q, relire, pousser);
   }
   for (const q of b.reglages) if (!apparies.has(q.nom)) pousser("reglage-ajoute", `réglage « ${q.nom} » ajouté`);
   const vivants = new Set(b.reglages.map((r) => r.nom));

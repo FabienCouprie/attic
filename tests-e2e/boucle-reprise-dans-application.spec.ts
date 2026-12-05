@@ -32,7 +32,7 @@ const GRAPHE = JSON.stringify({
     { id: "source", position: { x: 0, y: 0 }, data: { ficheId: "illusion-octave", parametres: { "Alternances": 6 } } },
     { id: "debut", position: { x: 300, y: 0 }, data: { ficheId: "boucle-graphe-debut", parametres: { "Tours": 3, "Graines": "Identiques" } } },
     { id: "transpose", position: { x: 600, y: 0 }, data: { ficheId: "soundtouch-tonalite", parametres: { "Tonalité": 2 } } },
-    { id: "silence", position: { x: 900, y: 0 }, data: { ficheId: "ajouter-silence", parametres: { "Avant": 0.2, "Après": 0.2 } } },
+    { id: "silence", position: { x: 900, y: 0 }, data: { ficheId: "ajouter-silence", parametres: { "Silence avant": 200, "Silence après": 200 } } },
     { id: "fin", position: { x: 1200, y: 0 }, data: { ficheId: "boucle-graphe-fin-c", parametres: { "Niveau": 0 } } },
   ],
   edges: [

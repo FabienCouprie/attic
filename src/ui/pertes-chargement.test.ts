@@ -139,6 +139,47 @@ describe("les pertes d'un chargement", () => {
     });
   });
 
+  // ═══ UN RÉGLAGE QUI A CHANGÉ D'UNITÉ EN CHANGEANT DE NOM ═══
+  //
+  // Le fichier n'enregistre que le nombre. Des secondes devenues des millisecondes se déclarent par
+  // `facteurHerite: 1000`, et la valeur arrive multipliée sous le nom d'aujourd'hui.
+  describe("un réglage renommé qui a changé d'unité", () => {
+    const CONVERTIS: Record<string, FicheMinimale> = {
+      "silence-ms": {
+        parametres: [
+          { nom: "Silence avant", nomsHerites: ["Avant"], facteurHerite: 1000 },
+          { nom: "Silence après", nomsHerites: ["Après"], facteurHerite: 1000 },
+        ],
+      },
+    };
+    const avec = (id: string) => CONVERTIS[id];
+
+    it("ARRIVE MULTIPLIÉE PAR SON FACTEUR : une seconde enregistrée devient mille millisecondes", () => {
+      const n = noeud("n-1", "silence-ms", { Avant: 1, Après: 2.5 });
+      expect(traduireNomsHerites([n], avec)).toBe(2);
+      expect(n.data!.parametres).toEqual({ "Silence avant": 1000, "Silence après": 2500 });
+      expect(pertesDesNoeuds([n], avec, new Set()).reglages, "rien n'est perdu").toEqual([]);
+    });
+
+    it("SANS LE BRUIT DE LA VIRGULE FLOTTANTE : 1,1 s se relit 1100 ms, et non 1100,0000000000002", () => {
+      const n = noeud("n-1", "silence-ms", { Avant: 1.1, Après: 0.3 });
+      traduireNomsHerites([n], avec);
+      expect(n.data!.parametres).toEqual({ "Silence avant": 1100, "Silence après": 300 });
+    });
+
+    it("UNE VALEUR DÉJÀ SOUS LE NOM D'AUJOURD'HUI EST DANS L'UNITÉ D'AUJOURD'HUI, et ne se touche pas", () => {
+      const n = noeud("n-1", "silence-ms", { "Silence avant": 250, Avant: 4 });
+      traduireNomsHerites([n], avec);
+      expect(n.data!.parametres).toEqual({ "Silence avant": 250 });
+    });
+
+    it("et une valeur qui n'est pas un nombre passe telle quelle, sans devenir NaN", () => {
+      const n = noeud("n-1", "silence-ms", { Avant: "2" });
+      traduireNomsHerites([n], avec);
+      expect(n.data!.parametres).toEqual({ "Silence avant": "2" });
+    });
+  });
+
   it("et un graphe sain ne dit rien du tout", () => {
     const p = pertesDesNoeuds([
       noeud("n-1", "oscillateur", { Forme: "Sinus", Fréquence: 440 }),
