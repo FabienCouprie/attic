@@ -1400,6 +1400,15 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Fixed
 
+- **LA NOTE DE L'EXEMPLE « DEUX PARTIES DANS UN SEUL MIDI » NOMME LES SIX RÉGLAGES DE CHAQUE ENTRÉE.** Relevé pendant le chantier du mélangeur MIDI ; demande de Fabien du 2026-12-05.
+  - **Le défaut.** La note (`exemples/deux-parties-dans-un-seul-midi.json`) donnait à chaque entrée sa vélocité, son canal, sa transposition et son « Muet » : les quatre réglages d'avant la PR #550, qui a ajouté « Volume k » et « Réverbe k ».
+  - **Ce qui change.** La note nomme les six réglages, dit en une phrase ce que règlent « Volume » et « Réverbe », et renvoie la salle, sa taille et sa durée, à « Point d'écoute MIDI ». Le texte anglais suit, avec les noms anglais. Le graphe de l'exemple ne change pas.
+  - **Vérifié** :
+    - `npx tsc -b` et `npx oxlint` sont propres ;
+    - les dix fichiers de test qui lisent les exemples ou l'anglais (dont `exemples`, `contrat-graphe`, `contrat-cles-de-reglage`, `anglais-registre` et `vues-anglais`) passent : 274 cas ;
+    - dans l'application, l'exemple ouvert en français puis en anglais porte la phrase neuve, et chaque nom qu'elle cite figure dans l'inspecteur : « Volume 1 » à « Réverbe 2 » sur le mélangeur, « Taille de la salle » et « Durée de la réverbe » (« Room size », « Reverb time ») sur le point d'écoute.
+  - **Non lancée** : la passe complète. Seul change le texte d'une note, qu'aucun exécuteur ne lit ; la CI la passera.
+
 - **LES COMMENTAIRES DE DEMUCS ET DE L'ESTHÉTIQUE NE DONNENT PLUS L'INTEL POUR LA RTX.** Demande de Fabien du 2026-12-05.
   - **Le défaut.** `electron/demucs.cjs` et `electron/esthetique.cjs` disaient leur échec sous DirectML « mesuré sur une RTX 2060 » le 2026-10-26. Ces mesures ont été faites sur l'Intel UHD, l'adaptateur que DirectML prend quand on ne lui donne pas de numéro (PR #564). `demucs.cjs` donnait aussi pour ceux de la RTX les temps de `stable-audio-3.cjs` (52,1 s contre 29,5 s), qui étaient ceux de l'Intel.
   - **Ce qui change.** Chaque commentaire dit ce qui a été mesuré sur chaque carte, d'après les mesures du 2026-12-05 sur la RTX :
