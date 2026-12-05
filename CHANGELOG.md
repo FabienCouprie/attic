@@ -1552,6 +1552,36 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Fixed
 
+- **UN PROJET ENREGISTRÉ AVEC L'ANCIEN « FONDU » DU MASQUE DE ZONES RETROUVE SES RAMPES.** Relevé le 2026-12-05 pendant le passage d'« Ajouter silence » en millisecondes. Deux décisions de Fabien du même jour : la conversion se fait au chargement, et elle se déclare sur la fiche.
+  - **Le défaut.** Le « Fondu » unique, remplacé le 2026-09-27 par « Fondu d'entrée » et « Fondu de sortie », posait une rampe de la moitié de sa valeur de chaque côté. L'exécuteur passait cette moitié en repli des deux fondus déclarés. Or, depuis le 2026-10-11 (`ace11811`), un réglage déclaré et absent du nœud rend son défaut déclaré, 10 ms, et ce repli n'était jamais pris.
+    - Un projet à « Fondu: 40 » rendait 10 ms de chaque côté au lieu de 20.
+    - Un projet resté au défaut d'alors, 20 ms, sonnait juste par coïncidence.
+    - L'inspecteur montrait 10 et 10 quelle que soit la valeur, et le rapport de chargement disait « Fondu » perdu.
+  - **Une cinquième migration, `reglagesScindes`** (`core/types.ts`) : un ancien réglage que le chargement partage entre des réglages d'aujourd'hui, chacun par son facteur. `nomsHerites` ne pouvait pas servir : il copie la valeur à l'identique, et son garde refuse que deux réglages réclament le même ancien nom. `fiche()` fait vérifier par le compilateur que chaque destination est un réglage déclaré.
+  - **La conversion** se fait dans `traduireNomsHerites` (`ui/pertes-chargement.ts`), donc à l'import d'un projet et à la reprise du travail en cours, avant le rapport de chargement.
+    - Un fondu que le fichier porte déjà garde sa valeur, l'autre reçoit sa moitié, et l'ancienne clé disparaît.
+    - Une valeur qui n'est pas un nombre reste en place, et le rapport la dit perdue.
+  - **Le masque de zones** déclare `reglagesScindes: [{ ancien: "Fondu", vers: { "Fondu d'entrée": 0.5, "Fondu de sortie": 0.5 } }]` à la place d'`anciensReglages`. Son exécuteur ne lit plus que les deux fondus.
+  - **Le manifeste de compatibilité** écrit le champ, et compte l'ancien nom parmi les clés relues.
+    - Deux sortes d'écart neuves : un réglage retiré et partagé au chargement est compatible ; une part changée est une rupture.
+    - Une scission dont l'ancien nom est vivant, ou qui vise un réglage non déclaré, est refusée.
+    - `COMPATIBILITE.json` régénéré : une ligne change, celle du masque.
+    - Les textes qui comptaient quatre migrations en comptent cinq : `AGENTS.md`, `ARCHITECTURE.md`, `IMPACT.md`, `ADDING-A-NODE.md`.
+  - **Tenu par quatorze cas** :
+    - 4 sur le masque, par la traduction puis par `lancerFiche`, c'est-à-dire le contexte du moteur. Ils ne passent pas par `ctxDEssai`, qui prend le littéral de l'appel et masquait le défaut. Trois sont vus rouges sur le `montage.ts` d'avant : 10 et 10 ms, puis 5 et 10, et aucune valeur écrite. Le quatrième, le témoin à 10 ms, est vert des deux côtés ;
+    - 5 sur le partage, avec des fiches d'essai ;
+    - 3 sur le manifeste, avec des contrats d'essai, et 2 sur le vrai registre, où une part changée est vue seule.
+
+    Trois gardes suivent le changement. Celui des anciens réglages compte aussi les réglages scindés. Celui du repli n'attend plus qu'une lecture de migration, « Instrument » de la boîte à groove. Celui de la cécité éprouve la sorte de rupture neuve. Les tests du masque qui passaient l'ancien « Fondu » à 0 passent désormais les deux fondus.
+  - **Vérifié** :
+    - `npx tsc -b` et `npx oxlint` sont propres ;
+    - la passe complète, `CI=1`, passe : 1 004 fichiers, 14 878 cas, en 1 508 s ;
+    - dans l'application (guichet `executer`, Chromium, serveur de l'arbre), sur un ancien graphe avec une source constante à 0,15 et une zone de 0,5 à 0,6 s, le masque à « Fondu: 40 » rend 20,00 ms de rampe de chaque côté, et un masque sans réglage 10,00 ms ;
+    - sur le `montage.ts` d'avant, le même graphe rend 10,00 ms ;
+    - `canon-de-proportions`, le seul exemple qui porte le masque, est identique à sa base du son.
+  - **Non vérifié** : l'affichage de l'inspecteur sur un projet rouvert. Il a été lu dans le code : l'inspecteur montre la valeur du nœud, que la conversion a écrite.
+  - **Hors de portée** : les graphes intérieurs d'un méta-composant ne passent pas par la traduction, pas plus que pour `nomsHerites` (lu dans le code, non mesuré). Aucun exemple livré ne portait l'ancien « Fondu ».
+
 - **LA NOTE DE L'EXEMPLE « DEUX PARTIES DANS UN SEUL MIDI » NOMME LES SIX RÉGLAGES DE CHAQUE ENTRÉE.** Relevé pendant le chantier du mélangeur MIDI ; demande de Fabien du 2026-12-05.
   - **Le défaut.** La note (`exemples/deux-parties-dans-un-seul-midi.json`) donnait à chaque entrée sa vélocité, son canal, sa transposition et son « Muet » : les quatre réglages d'avant la PR #550, qui a ajouté « Volume k » et « Réverbe k ».
   - **Ce qui change.** La note nomme les six réglages, dit en une phrase ce que règlent « Volume » et « Réverbe », et renvoie la salle, sa taille et sa durée, à « Point d'écoute MIDI ». Le texte anglais suit, avec les noms anglais. Le graphe de l'exemple ne change pas.

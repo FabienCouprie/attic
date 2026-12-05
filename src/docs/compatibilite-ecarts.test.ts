@@ -96,6 +96,37 @@ describe("un réglage se tient par sa clé", () => {
   });
 });
 
+// Le « Fondu » unique du masque de zones, devenu deux fondus d'une moitié chacun : le registre le
+// porte, mais déjà sous sa forme d'arrivée, et ses passages ne peuvent s'éprouver qu'ici.
+describe("un réglage scindé se tient par sa clé et par ses parts", () => {
+  const scinde = (vers: Record<string, number>): ComposantManifeste => {
+    const b = base();
+    b.reglages.shift();
+    delete b.entrees[1].module;
+    b.reglages.push({ ...structuredClone(gain), nom: "Gauche" }, { ...structuredClone(gain), nom: "Droite" });
+    b.reglagesScindes = [{ ancien: "Gain", vers }];
+    return b;
+  };
+
+  it("RETIRÉ DE LA FICHE ET PARTAGÉ AU CHARGEMENT, il est compatible", () => {
+    const vus = ecarts(manifeste({ x: base() }), manifeste({ x: scinde({ Gauche: 0.5, Droite: 0.5 }) }));
+    expect(vus.filter((l) => l.startsWith("!"))).toEqual(["! x · entrée 1 « Courbe » : module \"Gain\" → aucun"]);
+    expect(vus).toContain("~ x · réglage « Gain » retiré de la fiche, partagé au chargement {\"Gauche\":0.5,\"Droite\":0.5}");
+  });
+
+  it("UNE PART CHANGÉE EST UNE RUPTURE : un projet enregistré ne s'ouvre plus sur la même valeur", () => {
+    const vus = ecarts(manifeste({ x: scinde({ Gauche: 0.5, Droite: 0.5 }) }), manifeste({ x: scinde({ Gauche: 1, Droite: 0.5 }) }));
+    expect(vus).toEqual(["! x · réglage scindé « Gain » : parts {\"Gauche\":0.5,\"Droite\":0.5} → {\"Gauche\":1,\"Droite\":0.5}"]);
+  });
+
+  it("ET LA SCISSION RETIRÉE AUSSI : l'ancienne clé ne se relit plus", () => {
+    const b = scinde({ Gauche: 0.5, Droite: 0.5 });
+    delete b.reglagesScindes;
+    expect(ecarts(manifeste({ x: scinde({ Gauche: 0.5, Droite: 0.5 }) }), manifeste({ x: b })))
+      .toEqual(["! x · réglage « Gain » retiré, plus rien ne le relit"]);
+  });
+});
+
 describe("une valeur de choix se tient si le chargement la reconnaît", () => {
   it("RETIRÉE AVEC UNE OPTION HÉRITÉE qui la ramène à une autre, elle est relue", () => {
     const b = base();
@@ -175,6 +206,7 @@ describe("le manifeste en texte", () => {
       { nom: "Graine", type: "nombre", defaut: 0, graine: true },
     ],
     anciensReglages: ["Fondu"],
+    reglagesScindes: [{ ancien: "Mix", vers: { Gain: 0.5, Absente: undefined } }],
   });
 
   it("SE RELIT À L'IDENTIQUE, et range les composants par identifiant", () => {
@@ -187,6 +219,8 @@ describe("le manifeste en texte", () => {
     // Le défaut d'un choix est canonique, le genre absent est un curseur.
     expect(m.composants.a.reglages[1].defaut).toBe("sine");
     expect(m.composants.a.reglages[0].type).toBe("curseur");
+    // Une part sans facteur ne s'écrit pas : le chargement ne l'écrit pas davantage.
+    expect(m.composants.a.reglagesScindes).toEqual([{ ancien: "Mix", vers: { Gain: 0.5 } }]);
   });
 
   it("UNE BORNE INFINIE NE S'ÉCRIT PAS, et la fermer reste une rupture une fois relue du fichier", () => {
@@ -209,9 +243,12 @@ describe("le manifeste en texte", () => {
     const f = fiche("a");
     f.parametres.push({ nom: "Gain", defaut: 1 });
     f.anciensReglages = ["Forme"];
+    f.reglagesScindes = [{ ancien: "Graine", vers: { Gain: 1 } }, { ancien: "Mix", vers: { Perdu: 0.5 } }];
     expect(homonymesDuContrat([f, fiche("b")], { b: "a", perdu: "nulle-part" })).toEqual([
       "a · deux réglages se nomment « Gain »",
       "a · l'ancien réglage « Forme » porte le nom d'un réglage vivant",
+      "a · le réglage scindé « Graine » porte le nom d'un réglage vivant",
+      "a · « Mix » se partage vers « Perdu », que la fiche ne déclare pas",
       "l'alias « b » porte l'identifiant d'un composant inscrit",
       "l'alias « perdu » mène à « nulle-part », qui n'est pas inscrit",
     ]);

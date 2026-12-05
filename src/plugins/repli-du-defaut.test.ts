@@ -17,8 +17,13 @@
 //
 // ET IL N'EXEMPTE QUE LA LECTURE DE MIGRATION DÉCLARÉE. Un appel qui lit un réglage que sa fiche ne
 // déclare plus n'a pas de déclaration à comparer : `paramNombre` y retombe sur le littéral, qui est
-// alors la valeur de l'ancien réglage, et c'est son seul emploi légitime. Le masque de zones lit
-// ainsi « Fondu », qu'il a remplacé par deux fondus nommés.
+// alors la valeur de l'ancien réglage, et c'est son seul emploi légitime. La boîte à groove lit
+// ainsi « Instrument », qu'elle a remplacé par une case par partie.
+//
+// CE QU'IL NE VOIT PAS : un repli qui n'est pas un littéral. Le masque de zones passait la moitié de
+// son ancien « Fondu » en repli de ses deux fondus déclarés, que le moteur ne prend jamais, et un
+// projet à « Fondu: 40 » rendait 10 ms au lieu de 20 jusqu'au 2026-12-05. Ce partage se fait
+// désormais au chargement, par `reglagesScindes`.
 //
 // CE CAS DÉDUISAIT LA MIGRATION D'UNE ABSENCE, jusqu'au 2026-11-11 : tout nom que la fiche ne
 // déclarait pas passait pour un ancien réglage, une faute de frappe comprise. La migration est
@@ -87,8 +92,9 @@ describe("le repli d'un réglage absent du nœud", () => {
     expect(ecarts, ecarts.length === 0 ? "" :
       `${ecarts.length} littéral(aux) diffèrent du défaut déclaré :\n  ${ecarts.join("\n  ")}`)
       .toEqual([]);
-    // « Fondu » du masque de zones et « Instrument » de la boîte à groove, le 2026-11-11.
-    expect(migrations, "le cas doit voir les lectures de migration déclarées").toBeGreaterThanOrEqual(2);
+    // « Instrument » de la boîte à groove, le 2026-11-11. « Fondu » du masque de zones en est sorti le
+    // 2026-12-05 : l'exécuteur ne le lit plus, le chargement le partage (`reglagesScindes`).
+    expect(migrations, "le cas doit voir les lectures de migration déclarées").toBeGreaterThanOrEqual(1);
     expect(nonDeclares, [
       "Ces appels lisent un réglage que leur fiche ne déclare pas. Une faute de frappe : corrigez le nom.",
       "Un réglage remplacé que l'exécuteur lit encore : nommez-le dans `anciensReglages` sur la fiche.",

@@ -4,9 +4,11 @@ import { describe, it, expect } from "vitest";
 import { registre } from "../audio/adaptateur";
 import "./catalogue-pret";
 import { ctxDEssai } from "../core/contexte-essai";
+import { lancerFiche } from "../audio/lancer-fiche";
+import { pertesDesNoeuds, traduireNomsHerites } from "../ui/pertes-chargement";
 
 function ctx(audio: AudioBuffer, zones: any[], action: string) {
-  return ctxDEssai([audio, zones], { Action: action, Fondu: 0 });
+  return ctxDEssai([audio, zones], { Action: action, "Fondu d'entrée": 0, "Fondu de sortie": 0 });
 }
 
 const SR = 3000;
@@ -58,7 +60,7 @@ describe("montage plugin", () => {
     const SR_FADE = 10000;
     const audio = makeBuffer(SR_FADE, SR_FADE);
     const zones = [{ debut: 3000 / SR_FADE, duree: 15 / SR_FADE }];
-    const ctxFade = (action: string) => ctxDEssai([audio, zones], { Action: action, Fondu: 20 });
+    const ctxFade = (action: string) => ctxDEssai([audio, zones], { Action: action, "Fondu d'entrée": 10, "Fondu de sortie": 10 });
 
     const resSupprimer = await f.executer(ctxFade("mute") as any);
     const outSupprimer = resSupprimer.valeurs[0] as AudioBuffer;
@@ -109,6 +111,56 @@ describe("montage plugin", () => {
     const res = await f.executer(ctxExtraire(audio, [], "selected") as any);
     expect(res.valeurs[0]).toBeNull();
     expect(res.message).toContain("Aucune zone");
+  });
+});
+
+// L'ANCIEN FONDU UNIQUE DU MASQUE, PAR LE CHEMIN D'UN PROJET OUVERT : la traduction du chargement,
+// puis le contexte du moteur. `lancerFiche` prête au composant celui de `core/contexte-de-passe.ts`,
+// où un réglage absent prend son défaut DÉCLARÉ, 10 ms pour chacun des deux fondus. `ctxDEssai`
+// prend au contraire le littéral de l'appel, et c'est ce qui a caché le défaut du 2026-10-11 : la
+// moitié de l'ancien « Fondu » passait en littéral, et le moteur rendait 10 ms à un projet
+// enregistré à « Fondu: 40 », qui en promet 20. Vu rouge avant la réparation : 10 et 10, puis 5 et
+// 10 au deuxième cas.
+describe("Masque de zones : l'ancien réglage « Fondu », chargé puis lancé par le moteur", () => {
+  const SR_M = 10000;
+  // Une zone de 0,5 s à 0,6 s, échantillons 5000 à 5999, sur un son constant d'une seconde.
+  const zones = [{ debut: 0.5, duree: 0.1 }];
+  const trouver = (id: string) => registre.trouverDef(id);
+  const noeud = (reglages: Record<string, string | number>) =>
+    ({ id: "masque", data: { ficheId: "masque-zones", parametres: { Action: "Supprimer les zones", ...reglages } } });
+
+  /** La durée en millisecondes des rampes avant et après la zone, lues sur le son masqué. */
+  async function rampes(reglages: Record<string, string | number>) {
+    const f = registre.trouverDef("masque-zones")!;
+    const n = noeud(reglages);
+    traduireNomsHerites([n], trouver);
+    const r = await lancerFiche(f, n.data.parametres, { entrees: [makeBuffer(SR_M, SR_M), zones] });
+    expect(r.levee, "le composant ne lève pas").toBeNull();
+    const d = (r.valeurs[0] as AudioBuffer).getChannelData(0);
+    // Une rampe de n échantillons en porte n - 1 strictement entre zéro et un : le bord qui vaut un
+    // est hors de la zone, celui qui vaut zéro est dedans.
+    const entre = (de: number, a: number) => { let k = 0; for (let i = de; i < a; i++) if (d[i] > 0 && d[i] < 1) k++; return k; };
+    const ms = (k: number) => ((k + 1) * 1000) / SR_M;
+    return { entree: ms(entre(0, 5000)), sortie: ms(entre(6000, SR_M)) };
+  }
+
+  it("un projet enregistré à « Fondu: 40 » rend une rampe de 20 ms de chaque côté", async () => {
+    expect(await rampes({ Fondu: 40 })).toEqual({ entree: 20, sortie: 20 });
+  });
+
+  it("un fondu nommé, posé après la réouverture, l'emporte de son seul côté", async () => {
+    expect(await rampes({ Fondu: 40, "Fondu d'entrée": 5 })).toEqual({ entree: 5, sortie: 20 });
+  });
+
+  it("un projet sans l'ancien réglage garde les défauts déclarés, 10 ms", async () => {
+    expect(await rampes({})).toEqual({ entree: 10, sortie: 10 });
+  });
+
+  it("l'ancienne clé disparaît, l'inspecteur lit les deux moitiés, et le rapport ne dit rien de perdu", () => {
+    const n = noeud({ Fondu: 40 });
+    expect(traduireNomsHerites([n], trouver), "deux valeurs écrites").toBe(2);
+    expect(n.data.parametres).toEqual({ Action: "Supprimer les zones", "Fondu d'entrée": 20, "Fondu de sortie": 20 });
+    expect(pertesDesNoeuds([n], trouver, new Set()).reglages).toEqual([]);
   });
 });
 

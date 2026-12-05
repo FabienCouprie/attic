@@ -69,9 +69,11 @@ type NomsLitteraux<N extends string> = [string] extends [N]
  * `N` vaut `never` quand la fiche ne déclare aucun réglage : son exécuteur n'en lit alors aucun.
  */
 export function fiche<N extends string = never, A extends string = never>(
-  f: Omit<FicheAudio, "parametres" | "anciensReglages" | "executer"> & {
+  f: Omit<FicheAudio, "parametres" | "anciensReglages" | "reglagesScindes" | "executer"> & {
     parametres: (ParametreDef & { nom: N })[] & NomsLitteraux<N>;
     anciensReglages?: readonly A[];
+    /** Un ancien réglage partagé au chargement : chaque destination est un réglage déclaré. */
+    reglagesScindes?: readonly { ancien: string; vers: { readonly [K in N]?: number } }[];
     executer: FonctionPlugin<ValeurAudio, RuntimeAudio, N | A>;
   },
 ): FicheAudio {

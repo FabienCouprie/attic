@@ -7,9 +7,11 @@
 // (ajouter, retirer, renommer) mais de ce que le chargement en fait :
 //
 //   · UN RÉGLAGE SE TIENT PAR SA CLÉ. Ce qui compte est l'ensemble des clés qu'un projet peut porter
-//     et que le moteur relit encore : les noms vivants, leurs `nomsHerites` et les `anciensReglages`.
-//     Une clé qui en sort est une valeur perdue ; un renommage déclaré par `nomsHerites` n'en perd
-//     aucune, et c'est pourquoi il est compatible.
+//     et que le moteur relit encore : les noms vivants, leurs `nomsHerites`, les `anciensReglages`
+//     et les `reglagesScindes`. Une clé qui en sort est une valeur perdue ; un renommage déclaré par
+//     `nomsHerites` n'en perd aucune, et c'est pourquoi il est compatible.
+//   · UNE SCISSION SE TIENT PAR SES PARTS. Changer le facteur d'une destination, en ajouter ou en
+//     retirer une, change ce qu'un projet enregistré lit en s'ouvrant, comme un défaut changé.
 //   · UN PORT SE TIENT PAR SON RANG. Un câble enregistré arrive au même rang, quel que soit le port
 //     qui s'y trouve désormais. Un nom changé à un rang est donc une rupture, et non une retouche :
 //     le garde ne distingue pas un renommage d'un port remplacé par un autre, et deux ports du même
@@ -29,10 +31,12 @@ export const SORTES = {
   "composant-retire": true, "alias-retire": true, "alias-deplace": true,
   "reglage-retire": true, "reglage-type": true, "reglage-defaut": true, "reglage-bornes": true,
   "reglage-unite": true, "reglage-graine": true, "reglage-facteur": true, "choix-retire": true,
+  "scission-changee": true,
   "port-retire": true, "port-type": true, "port-contenu": true, "port-module": true,
   "port-renomme": true, "port-requis": true, "port-ajoute-requis": true,
   "composant-ajoute": false, "composant-remplace": false, "alias-ajoute": false,
-  "reglage-ajoute": false, "reglage-renomme": false, "reglage-converti": false, "reglage-ancien": false, "migration-ajoutee": false,
+  "reglage-ajoute": false, "reglage-renomme": false, "reglage-converti": false, "reglage-ancien": false,
+  "reglage-scinde": false, "migration-ajoutee": false,
   "choix-ajoute": false, "choix-relu": false, "bornes-elargies": false,
   "port-ajoute": false, "port-facultatif": false, "retouche": false,
 } as const;
@@ -55,6 +59,7 @@ const j = (v: unknown) => (v === undefined ? "aucun" : JSON.stringify(v));
 /** Les clés qu'un projet peut porter pour ce composant, et que le moteur relit encore. */
 function clesLues(c: ComposantManifeste): Set<string> {
   const cles = new Set<string>(c.anciensReglages ?? []);
+  for (const s of c.reglagesScindes ?? []) cles.add(s.ancien);
   for (const r of c.reglages) {
     cles.add(r.nom);
     for (const h of r.nomsHerites ?? []) cles.add(h);
@@ -165,6 +170,8 @@ function comparerReglages(a: ComposantManifeste, b: ComposantManifeste, relire: 
     const q = parNom.get(p.nom) ?? parHeritage.get(p.nom);
     if (!q) {
       if (b.anciensReglages?.includes(p.nom)) pousser("reglage-ancien", `réglage « ${p.nom} » retiré de la fiche, encore lu par l'exécuteur`);
+      const scinde = b.reglagesScindes?.find((s) => s.ancien === p.nom);
+      if (scinde) pousser("reglage-scinde", `réglage « ${p.nom} » retiré de la fiche, partagé au chargement ${j(scinde.vers)}`);
       continue;
     }
     apparies.add(q.nom);
@@ -180,6 +187,11 @@ function comparerReglages(a: ComposantManifeste, b: ComposantManifeste, relire: 
     comparerReglage(facteur !== undefined ? converti(p, facteur, q.unite) : p, q, relire, pousser);
   }
   for (const q of b.reglages) if (!apparies.has(q.nom)) pousser("reglage-ajoute", `réglage « ${q.nom} » ajouté`);
+  const partsAvant = new Map((a.reglagesScindes ?? []).map((s) => [s.ancien, j(s.vers)] as const));
+  for (const s of b.reglagesScindes ?? []) {
+    const avant = partsAvant.get(s.ancien);
+    if (avant !== undefined && avant !== j(s.vers)) pousser("scission-changee", `réglage scindé « ${s.ancien} » : parts ${avant} → ${j(s.vers)}`);
+  }
   const vivants = new Set(b.reglages.map((r) => r.nom));
   for (const k of lusApres) {
     if (!lusAvant.has(k) && !vivants.has(k)) pousser("migration-ajoutee", `l'ancienne clé « ${k} » est désormais relue`);

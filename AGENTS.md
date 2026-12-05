@@ -475,9 +475,9 @@ npm run docs:components && npm run docs:lignes && npm run docs:dependances && np
 
 - **`COMPATIBILITE.json` + `src/docs/compatibilite.test.ts`** — le contrat de chaque composant au
   dernier commit, tel qu'un graphe enregistré en dépend : ports par rang, réglages par nom, défaut,
-  bornes, unité, graine, valeurs de choix, les quatre migrations (`nomsHerites`, `optionsHeritees`,
-  `anciensReglages`, `ALIAS`) et une version de contrat. Le garde range chaque écart au registre en
-  **compatible**, qui ne demande que `npm run docs:compatibilite`, ou en **rupture** : ce qu'un
+  bornes, unité, graine, valeurs de choix, les cinq migrations (`nomsHerites`, `optionsHeritees`,
+  `anciensReglages`, `reglagesScindes`, `ALIAS`) et une version de contrat. Le garde range chaque
+  écart au registre en **compatible**, qui ne demande que `npm run docs:compatibilite`, ou en **rupture** : ce qu'un
   graphe déjà enregistré perd ou change en s'ouvrant. Une rupture fait échouer la suite tant
   qu'elle n'a ni sa migration dans le code ni sa déclaration, raison écrite, dans
   `src/docs/ruptures-declarees.json`, et la régénération refuse alors d'écrire. **Il ne mesure pas
