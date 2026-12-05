@@ -20,7 +20,7 @@
 // échantillon sur 97 ; celle-ci les lit tous, ainsi que les octets de chaque fichier. Elle sert à
 // dire qu'un réglage n'a RIEN changé, et un échantillonnage peut taire un changement réel.
 
-import { annoterValeursInconnues, contexteDePasse } from "../core/contexte-de-passe";
+import { annoterValeursInconnues, contexteDePasse, executerEtRecueillir } from "../core/contexte-de-passe";
 import { creerAleatoire } from "../core/hasard";
 import type { ParametreDef } from "../core/types";
 import { valeurCanoniqueChoix } from "../i18n";
@@ -113,8 +113,8 @@ export async function lancerFiche(
     poserProgression: () => {},
   });
   try {
-    // LE MESSAGE EST CELUI QUE LE MOTEUR POSERAIT, valeurs de choix inconnues comprises.
-    const r = annoterValeursInconnues((await fiche.executer(ctx as never)) as {
+    // LE MESSAGE EST CELUI QUE LE MOTEUR POSERAIT, valeurs de choix inconnues et recueil du domaine compris.
+    const r = annoterValeursInconnues((await executerEtRecueillir(() => fiche.executer(ctx as never))) as {
       valeurs?: unknown[]; message?: string; erreur?: boolean; affichage?: Record<string, unknown>;
     } | undefined, valeursInconnues(), direValeursInconnues);
     return { valeurs: r?.valeurs ?? [], message: r?.message ?? "", erreurRendue: r?.erreur === true, levee: null,

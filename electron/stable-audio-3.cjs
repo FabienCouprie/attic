@@ -5,7 +5,7 @@
 const ort = require("onnxruntime-node");
 const fs = require("fs");
 const path = require("path");
-const { fournisseurDirectML } = require("./calcul-automatique.cjs");
+const { fournisseurDirectML, fournisseurOnnx } = require("./calcul-automatique.cjs");
 
 const SAMPLE_RATE = 44100;
 const LATENT_CHANNELS = 256;
@@ -110,10 +110,13 @@ function loadTokenizer(modelDir) {
 /**
  * Les fournisseurs d'exécution à essayer, dans l'ordre.
  *
- * MESURÉ SUR UNE RTX 2060, même paquet et mêmes réglages : le paquet de bruitage, exporté en
- * fp16, passe de 65,0 s à 35,1 s pour dix secondes de son en allant sur la carte. Le paquet
- * musical, exporté en int4, est refusé par DirectML à l'initialisation et reste sur le
- * processeur, où il tient de toute façon en 18,1 s.
+ * MESURÉ, même paquet et mêmes réglages : le paquet de bruitage, exporté en fp16, passait de
+ * 65,0 s au processeur à 35,1 s sur la « carte » pour dix secondes de son. Cette carte était
+ * l'Intel UHD de la machine, l'adaptateur 0 que `"dml"` prend sans numéro. SUR LA RTX 2060,
+ * relevé le 2026-12-04 dans Electron : 1,3 s une fois les sessions ouvertes, contre 15,8 s sur
+ * l'Intel, l'ouverture des trois graphes coûtant environ 28 s sur l'une comme sur l'autre ; le son
+ * est le même (corrélation 0,9999). Le paquet musical, exporté en int4, est refusé par DirectML à
+ * l'initialisation SUR LES DEUX CARTES, et reste sur le processeur, où il tient en 18,1 s.
  *
  * « auto » essaie donc la carte et retombe sur le processeur, ce qui sert les deux paquets avec
  * un seul réglage. Les deux autres choix ne replient pas : qui demande un périphérique veut
@@ -144,8 +147,11 @@ async function loadSessions(modelDir, calcul) {
   // carte et dont l'encodeur y tient donnerait un mélange qu'aucune mesure ne décrit. On ouvre
   // donc la série entière, et un seul refus renvoie toute la série au repli.
   const ouvrirTout = async (fournisseur) => {
+    // `"dml"` PORTE LE NUMÉRO DE LA CARTE RETENUE, sans quoi DirectML prend l'adaptateur 0, souvent
+    // le circuit intégré. Voir `calcul-automatique.cjs`.
+    const fourni = await fournisseurOnnx(fournisseur);
     const create = (name) =>
-      ort.InferenceSession.create(path.join(onnxDir, name), { executionProviders: [fournisseur] });
+      ort.InferenceSession.create(path.join(onnxDir, name), { executionProviders: [fourni] });
     const sessions = {
       textEncoder: await create(texteFichier),
       dit: await create(ditFichier),

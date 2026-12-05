@@ -129,11 +129,13 @@ export const IDS_CALCUL_DML: readonly string[] = CALCULS_DML.map((c) => c.id);
 
 const DML_FR = "« Automatique » essaie la carte graphique et retombe sur le processeur si elle"
   + " refuse le modèle. « Carte graphique » et « Processeur » imposent l'un ou l'autre, et"
-  + " signalent un refus plutôt que d'employer l'autre sans prévenir.";
+  + " signalent un refus plutôt que d'employer l'autre sans prévenir. Sur une machine à plusieurs"
+  + " cartes, la carte graphique est celle que le système désigne comme la plus performante.";
 
 const DML_EN = "« Automatic » tries the graphics card and falls back to the processor if it"
   + " refuses the model. « Graphics card » and « Processor » impose one or the other, and report"
-  + " a refusal rather than using the other without warning.";
+  + " a refusal rather than using the other without warning. On a machine with several cards, the"
+  + " graphics card is the one the system designates as the highest-performing.";
 
 /** Le réglage de périphérique d'un nœud qui tourne sous `onnxruntime-node`. */
 export const parametreCalculDirectML = (mesure?: string, mesureEn?: string) => reglagePartage({
