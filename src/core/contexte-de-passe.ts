@@ -10,6 +10,7 @@
 import { ErreurAnnulation } from "./annulation";
 import { resoudreEntree, valeursEntrantes } from "./graphe";
 import type { AreteG } from "./meta";
+import { servicesDomaine } from "./services-domaine";
 import type { ContexteExecution, ParametreDef } from "./types";
 
 /** Ce que le moteur sait d'une fiche, et dont les deux lecteurs de réglage ont besoin. */
@@ -29,10 +30,32 @@ export interface ValeurInconnue { parametre: ParametreDef; valeur: string; repli
 export function annoterValeursInconnues<R>(
   res: R, inconnues: readonly ValeurInconnue[], dire: ((i: readonly ValeurInconnue[]) => string) | undefined,
 ): R {
-  if (!inconnues.length || !dire || !res || typeof res !== "object") return res;
-  const ligne = dire(inconnues);
+  if (!inconnues.length || !dire) return res;
+  return ajouterLigne(res, dire(inconnues));
+}
+
+/** Le retour d'un nœud, une ligne ajoutée à son message. Un retour qui n'est pas un objet reste tel. */
+function ajouterLigne<R>(res: R, ligne: string): R {
+  if (!res || typeof res !== "object") return res;
   const message = (res as { message?: unknown }).message;
   return { ...res, message: typeof message === "string" && message ? `${message}\n${ligne}` : ligne };
+}
+
+/**
+ * Exécute un nœud, le recueil du domaine ouvert, et ajoute à son message ce que le domaine y a noté.
+ * Le recueil se ferme aussi quand le nœud lève. Voir `ouvrirRecueil` dans `services-domaine.ts`.
+ */
+export async function executerEtRecueillir<R>(executer: () => R | Promise<R>): Promise<R> {
+  const fermer = servicesDomaine().ouvrirRecueil();
+  let res: R;
+  try {
+    res = await executer();
+  } catch (e) {
+    fermer();
+    throw e;
+  }
+  const ligne = fermer();
+  return ligne ? ajouterLigne(res, ligne) : res;
 }
 
 export interface OptionsContexteDePasse<TValeur, TRuntime> {

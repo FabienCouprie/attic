@@ -13,8 +13,8 @@ import { sansRecouvrementDeHauteur } from "./recouvrement-hauteur";
 import { frequenceDeTravail } from "./frequence-de-travail";
 import { frequenceDeNoteMidi } from "./commun";
 import { CANAL_PERCUSSION } from "./batterie-midi";
-import { voieDuCanal } from "./midi-canal-percussion";
-import { presetDuRang } from "./sf2-repli";
+import { rangDemande, voieDuCanal } from "./midi-canal-percussion";
+import { noterRang, noterSynthetiseur, presetDuRang } from "./sf2-repli";
 
 export type NoteEvenement = Note;
 
@@ -150,7 +150,13 @@ async function rendreFrappes(
 ): Promise<{ tampon: AudioBuffer; auKit: boolean }> {
   const sf2 = mode === "SoundFont" ? sf2Chargee() : null;
   if (sf2) {
-    const voie = voieDuCanal(sf2.presets, CANAL_PERCUSSION, { programme: 0, banque: 0 }, { programme: instrument, banque });
+    const impose = { programme: instrument, banque };
+    const voie = voieDuCanal(sf2.presets, CANAL_PERCUSSION, { programme: 0, banque: 0 }, impose);
+    // LE KIT DEMANDÉ, NON CELUI QUE LA VOIE A RÉSOLU, est noté au recueil du nœud : `rendreAvecSF2`
+    // ne reçoit que le second, et n'y verrait aucun remplacement (`sf2-repli.ts`).
+    const demande = rangDemande(CANAL_PERCUSSION, { programme: 0, banque: 0 }, impose);
+    if (voie.voie === "synthetiseur") noterSynthetiseur(demande);
+    else noterRang(sf2.presets, demande);
     if (voie.voie === "soundfont") {
       console.log(`[attic] rendreSequence canal ${CANAL_PERCUSSION} -> kit programme ${voie.programme} banque=${voie.banque} (${frappes.length} frappes)`);
       return { tampon: rendreAvecSF2(sf2, frappes, volume, voie.programme, voie.banque), auKit: true };

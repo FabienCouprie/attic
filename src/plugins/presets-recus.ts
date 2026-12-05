@@ -13,7 +13,8 @@
 // (`audio/midi-canal-percussion.ts`).
 //
 // UN RANG QUE LE MIDI DEMANDE ET QUE LE SOUNDFONT N'A PAS joue son remplaçant General MIDI
-// (`audio/sf2-repli.ts`), et le message nomme chacun : le canal, le rang absent, ce qui le joue.
+// (`audio/sf2-repli.ts`), et le moteur le dit, pour tout nœud qui rend au SoundFont, par la ligne de
+// `messageRangsRemplaces` : le rang absent, son canal, ce qui le joue.
 import { langueCourante } from "../i18n";
 import { fusionnerSF2 } from "../audio/sf2-fusion";
 import type { RangRemplace } from "../audio/sf2-repli";
@@ -51,7 +52,11 @@ export function messagePresetsRecus(recus: SoundFontAttic, enFM: boolean): strin
   return en ? `${n} received preset${s}: ${liste}` : `${n} preset${s} reçu${s} : ${liste}`;
 }
 
-/** Ce que le message dit des rangs absents du SoundFont : chacun, son canal compté de 1, et ce qui l'a joué. */
+/**
+ * La ligne que le moteur ajoute au message d'un nœud dont le rendu a remplacé des rangs absents du
+ * SoundFont : chacun, son canal compté de 1 quand c'est celui d'un fichier MIDI, et ce qui l'a joué.
+ * L'adaptateur du domaine la passe au moteur (`audio/adaptateur.ts`, `ouvrirRecueil`).
+ */
 export function messageRangsRemplaces(remplaces: readonly RangRemplace[]): string {
   const en = langueCourante() === "en";
   const parQui = (r: RangRemplace) => {
@@ -60,15 +65,11 @@ export function messageRangsRemplaces(remplaces: readonly RangRemplace[]): strin
     if (r.repli !== "premier") return preset;
     return en ? `the file's first preset, ${preset}` : `le premier preset du fichier, ${preset}`;
   };
+  const canal = (r: RangRemplace) => (r.canal === undefined ? "" : en ? ` on channel ${r.canal + 1}` : ` au canal ${r.canal + 1}`);
   const elements = remplaces.map((r) => en
-    ? `${nomDeRang(r)} on channel ${r.canal + 1}, played by ${parQui(r)}`
-    : `${nomDeRang(r)} au canal ${r.canal + 1}, joué par ${parQui(r)}`);
+    ? `${nomDeRang(r)}${canal(r)}, played by ${parQui(r)}`
+    : `${nomDeRang(r)}${canal(r)}, joué par ${parQui(r)}`);
   const s = remplaces.length > 1 ? "s" : "";
   const liste = listeCoupee(elements, en ? "; " : " ; ");
   return en ? `Rank${s} missing from the SoundFont: ${liste}` : `Rang${s} absent${s} du SoundFont : ${liste}`;
-}
-
-/** Le message d'un rendu MIDI qui n'a que ses remplacements à dire : rien quand aucun rang ne manque. */
-export function messageDesRemplaces(remplaces: readonly RangRemplace[]): { message?: string } {
-  return remplaces.length > 0 ? { message: messageRangsRemplaces(remplaces) } : {};
 }

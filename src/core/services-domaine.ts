@@ -113,6 +113,20 @@ export interface ServicesDomaine {
 
   /** L'inverse : la valeur que décrit une forme, ou `null` quand la forme n'est pas du domaine. */
   depuisPaquet(forme: Record<string, unknown>): unknown;
+
+  /**
+   * Ouvre le recueil de ce que le domaine aura à dire d'un nœud qui commence. La fonction rendue le
+   * ferme, et rend la ligne que le moteur ajoute au message du nœud, ou rien.
+   *
+   * LE MOTEUR LE DIT, ET NON CHAQUE NŒUD, décision de Fabien du 2026-12-04 : un remplacement que le
+   * calcul du domaine décide en profondeur (un rang absent du SoundFont, joué par un autre) touche
+   * des dizaines de nœuds, qui n'en savent rien. Le domaine le note pendant que le nœud tourne, et le
+   * moteur l'écrit, comme il écrit les valeurs de choix inconnues (`contexte-de-passe.ts`).
+   *
+   * LE MOTEUR EXÉCUTE UN NŒUD À LA FOIS (`ui/moteur/ordonnanceur-runs.ts`, et la boucle de
+   * `execution.ts`), et c'est ce qui permet au domaine de savoir à qui il parle sans qu'on le lui dise.
+   */
+  ouvrirRecueil(): () => string | undefined;
 }
 
 const NEUTRES: ServicesDomaine = {
@@ -128,6 +142,7 @@ const NEUTRES: ServicesDomaine = {
   depuisTransport: (valeur) => valeur,
   versPaquet: () => null,
   depuisPaquet: () => null,
+  ouvrirRecueil: () => () => undefined,
 };
 
 let services: ServicesDomaine = NEUTRES;
