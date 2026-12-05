@@ -1409,6 +1409,13 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
     - dans l'application, l'exemple ouvert en français puis en anglais porte la phrase neuve, et chaque nom qu'elle cite figure dans l'inspecteur : « Volume 1 » à « Réverbe 2 » sur le mélangeur, « Taille de la salle » et « Durée de la réverbe » (« Room size », « Reverb time ») sur le point d'écoute.
   - **Non lancée** : la passe complète. Seul change le texte d'une note, qu'aucun exécuteur ne lit ; la CI la passera.
 
+- **LES COMMENTAIRES DE DEMUCS ET DE L'ESTHÉTIQUE NE DONNENT PLUS L'INTEL POUR LA RTX.** Demande de Fabien du 2026-12-05.
+  - **Le défaut.** `electron/demucs.cjs` et `electron/esthetique.cjs` disaient leur échec sous DirectML « mesuré sur une RTX 2060 » le 2026-10-26. Ces mesures ont été faites sur l'Intel UHD, l'adaptateur que DirectML prend quand on ne lui donne pas de numéro (PR #564). `demucs.cjs` donnait aussi pour ceux de la RTX les temps de `stable-audio-3.cjs` (52,1 s contre 29,5 s), qui étaient ceux de l'Intel.
+  - **Ce qui change.** Chaque commentaire dit ce qui a été mesuré sur chaque carte, d'après les mesures du 2026-12-05 sur la RTX :
+    - Demucs : le périphérique retiré (`887A0005`) sur l'Intel ; sur la RTX, la mémoire qui manque, `8007000E` pour le modèle à six pistes, 29 Go de RAM partagée sans tranche rendue pour le fp16 ;
+    - l'esthétique : le même échec sur les deux cartes, dont la cause est dans le modèle (`allowzero=1` sur ses 160 `Reshape`), et ce que donne la copie à `allowzero=0`, non livrée.
+  - La conclusion ne change pas : les deux modules restent au processeur, et aucun code ne bouge.
+
 - **LA GRAINE TIRÉE FINIT LA PREMIÈRE LIGNE DU MESSAGE, CELLE DU NŒUD.** Relevé le 2026-12-05 dans l'épreuve du rang remplacé du SoundFont ; choix de Fabien du même jour.
   - **Le défaut.** Le ménage d'après passe (`src/ui/moteur/menage-apres-passe.ts`) ajoutait « · graine N » au bout du message entier. Sous la ligne du nœud, le moteur ajoute parfois les siennes : une valeur de choix inconnue, et le rang remplacé du SoundFont (PR #566). La graine finissait alors la dernière de ces lignes, et semblait appartenir au défaut employé ou au remplaçant joué.
   - **Ce qui change.** Elle finit la première ligne, et les lignes du moteur restent dessous, telles quelles. Un nœud qui n'a rien dit n'a pas de ligne à lui : la graine finit alors la première ligne du moteur. Une graine dont le nombre est déjà dans le message reste tue, comme avant.
