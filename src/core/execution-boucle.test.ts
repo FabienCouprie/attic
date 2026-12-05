@@ -451,4 +451,23 @@ describe("la boucle d'une passe", () => {
     expect(premier.rendu.aPoser).not.toContain("b");
     expect(premier.rendu.aPoser).toContain("a");
   });
+
+  it("LE MESSAGE D'UN NŒUD PORTE CE QUE LE DOMAINE A NOTÉ PENDANT QU'IL TOURNAIT, et le cache le garde", async () => {
+    // Décision de Fabien du 2026-12-04 : le moteur dit ce que le domaine note (`ouvrirRecueil`).
+    let ouverts = 0, fermes = 0;
+    configurerServicesDomaine({ reglagesDeProjet: () => ({ frequence: 48000 }), ouvrirRecueil: () => {
+      ouverts++;
+      return () => { fermes++; return "noté"; };
+    } });
+    const cache = new Map<string, unknown>();
+    const messages = async () => new Map((await jouer("les erreurs", nouveau, cache)).tables.messages as [string, string][]);
+    const premier = await messages();
+    expect(premier.get("a")).toBe("noté");
+    expect(premier.get("b")).toBe("rien\nnoté");
+    // `d` a levé : son recueil est fermé comme les autres.
+    expect([ouverts, fermes]).toEqual([4, 4]);
+    const second = await messages();
+    expect(second.get("a")).toBe("noté");
+    expect(ouverts).toBeLessThan(8);
+  });
 });

@@ -1433,10 +1433,24 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
     - le premier preset du fichier ne sert plus qu'à défaut de tout cela, pour un SoundFont qui ne suit pas le General MIDI.
   - **Partout où le moteur cherche un preset** : la recherche des zones, le journal du rendu MIDI et du rendu de séquence, et le nom que « Point d'écoute séquence » affiche, marqué « (repli) ».
   - **Le message du point d'écoute MIDI** nomme chaque rang absent, son canal compté de 1, et ce qui l'a joué : « Rang absent du SoundFont : 8.0 au canal 1, joué par 0.0 « Piano » ». Le premier preset est dit tel, et le synthétiseur de percussions aussi, pour un canal 10 sans aucun kit. Le message s'ajoute à celui des presets reçus, et se tait en FM.
-  - **« Sortie MIDI » et « Lecteur MIDI »**, qui rendent par le même chemin, disent le même message quand un rang manque, et rien sinon.
+  - **« Sortie MIDI » et « Lecteur MIDI »**, qui rendent par le même chemin, disent le même message quand un rang manque, et rien sinon. Le moteur le dit désormais pour tout nœud : voir l'entrée suivante.
   - **Tenu par seize cas** (`src/audio/sf2-repli.test.ts`, `src/plugins/point-ecoute-repli.test.ts`) : chaque repli de la règle, le son de chacun mesuré à sa hauteur sur un SoundFont d'essai dont le premier preset est un « Gun Shot », le canal 10 qui tombe sur le kit que sa voie joue, les messages en français et en anglais, et ceux des deux autres nœuds. Vus rouges sur quinze fautes plantées, une par chemin.
   - **Les exemples ne changent pas** : les vingt-huit exemples surveillés, joués avec FluidR3, rendent le son qu'ils rendaient (`tests-e2e/empreintes-exemples.spec.ts`). Aucun ne demandait un rang absent.
   - **Passe complète**, seule sur la machine, avec les deux entrées qui suivent : 987 fichiers et 14 548 cas verts. Son seul rouge, le nombre de composants surveillés qu'annonce `AGENTS.md`, a été corrigé et son fichier relancé.
+
+- **LE MOTEUR DIT LE RANG REMPLACÉ, POUR TOUT NŒUD QUI REND AU SOUNDFONT.** Décision de Fabien du 2026-12-04 : « le moteur le dit », et non chaque nœud.
+  - **Le défaut.** Hors du point d'écoute MIDI, de « Sortie MIDI » et de « Lecteur MIDI », des dizaines de nœuds rendent leur propre aperçu au SoundFont chargé : 40 appels dans 29 fichiers de `src/plugins/`, d'autres dans `src/audio/`, pour « Gamme jouée », « Accords joués », « Texte vers MIDI », les générateurs fractals, « Cercle pulsant », etc. Ils jouaient le remplaçant General MIDI d'un rang absent sans rien en dire. Par exemple, « Gamme jouée » réglée sur la nappe 64.64 d'un graphe jouait le saxophone 0.64 de FluidR3.
+  - **Le domaine note, le moteur écrit.** Un service neuf du domaine, `ouvrirRecueil` (`src/core/services-domaine.ts`), s'ouvre autour de chaque nœud par `executerEtRecueillir` (`src/core/contexte-de-passe.ts`), dans le moteur (`src/core/execution.ts`) comme au banc (`src/audio/lancer-fiche.ts`). La ligne s'ajoute au message du nœud, comme celle des valeurs de choix inconnues, et le cache la garde. Sans domaine, rien ne s'ajoute.
+  - **Trois endroits notent, ceux qui connaissent le rang demandé** (`src/audio/sf2-repli.ts`) :
+    - `rendreAvecSF2`, pour tout rang qu'on lui demande ;
+    - le rendu d'un fichier MIDI, avec le canal ;
+    - le rendu des frappes d'une séquence, dont le kit est résolu avant le rendu.
+    Un rang se dit une fois par canal. Une séquence n'a pas de canal : « Rang absent du SoundFont : 8.0, joué par 0.0 « Piano » ».
+  - **Les trois nœuds qui le disaient eux-mêmes n'en écrivent plus rien** (`src/plugins/sorties.ts`) : leur message porte la ligne du moteur. Celle du point d'écoute vient à la ligne, sous les presets reçus, et non plus après un « · ».
+  - **Une limite, écrite en tête de `sf2-repli.ts`.** Le recueil sait à qui il parle parce que le moteur n'exécute qu'un nœud à la fois. Un clavier joué au SoundFont pendant une passe ferait noter son rang au nœud qui tourne.
+  - **Tenu par huit cas neufs et trois cas repris**, dans quatre fichiers (`sf2-repli.test.ts`, `point-ecoute-repli.test.ts`, `contexte-de-passe.test.ts`, `execution-boucle.test.ts`) : le recueil, sa fermeture même quand le nœud lève, le message dans la boucle du moteur et depuis le cache, « Gamme jouée », le kit et le synthétiseur des frappes d'une séquence. Vus rouges sur seize fautes plantées, une par chemin.
+  - **Dans l'application**, par le pilote de graphe, FluidR3 chargé : « Gamme jouée » réglée sur 64.64 dit « Rang absent du SoundFont : 64.64 au canal 1, joué par 0.64 « Soprano Sax » », le point d'écoute qui reçoit son MIDI aussi, et la même gamme sur 0.0 ne dit rien. La graine tirée, que le ménage d'après passe ajoute au bout du message, vient alors au bout de cette ligne.
+  - **Passe complète** : 993 fichiers, 14 552 cas verts, 2 rouges et 3 fichiers en échec, tous sur un délai. `integration.test.ts` et `metronome.test.ts`, relancés seuls, passent. `multicanal-traversee.test.ts` est tombé trois fois sur le délai de 30 min de sa préparation, sans qu'aucun cas ne tourne. La machine n'était pas calme : une autre traversée, puis une génération text2midi sur sept cœurs. Le verdict de ce fichier est celui de la CI.
 
 - **LES NŒUDS DU SOUNDFONT SE DISENT À LA DICTÉE.** Le garde `tests-e2e/lexique-dictee.spec.ts`, lancé le 2026-12-04, a vu le moteur vocal jeter « soundfont » et « sf2 ». « Lire un SoundFont », « Fusion de SoundFont », « Preset SoundFont » et « Export SF2 » entraient amputés dans la grammaire, en « lire un », « fusion de », « preset » et « export ».
   - Les deux mots rejoignent `HORS_LEXIQUE_FR` (`src/plugins/lexique-vosk.ts`).
@@ -1829,6 +1843,34 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
   - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur ni avertissement dans les fichiers touchés ; aucune tournure relevée par le contrat des notices, lancé à la main, le crochet ne lisant pas un arbre de session ; `COMPONENTS.md` régénéré, les cinq autres tables inchangées ; passe complète en 23 min 31 s, 888 fichiers et 13 356 cas, 13 333 verts et 23 sautés, aucun rouge. **Non vérifié** : dans l'application de bureau, seul Chromium ayant été mené.
 
 ### Security
+
+- **L'ALERTE DEPENDABOT N° 151 EST REJETÉE COMME INEXACTE : `glob` 7.2.3 N'A PAS LE DÉFAUT DE GHSA-c6wh-w8c3-cv3g.** Confiée par Fabien le 2026-12-05 ; le remède est celui qu'il a choisi le même jour, « Rejeter comme inexacte ».
+  - **L'alerte** : ouverte le 2026-12-04 à 23:07 UTC, au moment où se fermaient les alertes 149 et 150. Gravité moyenne, portée `runtime`. Elle vise `glob` `<= 14.0.5`, corrigé en 14.0.6. Le défaut : une exclusion absolue (`ignore`) ne filtre plus rien quand le chemin `root` ou `cwd` contient des accolades.
+  - **La copie visée** : l'unique copie du dépôt, `glob` 7.2.3. Trois paquets la demandent :
+    - `rimraf` 3.0.2, sous `@csound/browser`, d'où la portée `runtime` ;
+    - `@electron/asar` 3.4.1, en dev ;
+    - `rimraf` 2.6.3, sous `temp` 0.9.4, en dev.
+  - **Où vit le défaut** : dans la classe `Ignore` de `glob` 9 et suivants. Elle colle le chemin `root` dans une chaîne de motif, l'échappe sans `magicalBraces`, puis la relit avec `minimatch`. Les accolades du chemin se font alors développer. L'avis n'a été éprouvé que sur 14.0.4 et dit que les versions antérieures n'ont pas été vérifiées. `glob` 7 n'a pas cette classe : `common.js` compile chaque exclusion telle que l'appelant l'a écrite, et n'y colle jamais `root` ni `cwd`.
+  - **Reproduit** hors du dépôt : le même appel sur un dossier `racine-simple` et sur un dossier `racine{7,8}`, dans les cinq formes de l'avis. Les accolades changent le rendu :
+    - 7.2.3 telle que publiée, avec son `minimatch` 3.1.5 : aucune des cinq formes ;
+    - 14.0.5 : deux formes, les deux exclusions ancrées à `root` ;
+    - 14.0.6 : aucune forme.
+
+    L'instrument voit donc le défaut et sa correction. Une sixième forme, où l'appelant colle lui-même le chemin dans son motif, diffère dans les trois versions, correctif compris : c'est la syntaxe des motifs, pas le défaut.
+  - **Attic ne l'exerce pas et ne l'embarque pas** :
+    - le code d'Attic n'importe ni `glob` ni `rimraf` ;
+    - `@csound/browser` déclare `rimraf` sans le charger : son `package.json` est la seule occurrence dans le paquet ;
+    - `app-builder-lib` n'appelle d'`@electron/asar` que `createPackageFromStreams` et `statFile`. Seule `createPackageWithOptions` passe par `glob`, et la release pose de toute façon `asar: false` ;
+    - la cible Windows est `nsis` seule : `electron-winstaller`, donc `temp` et son `rimraf` 2, ne tournent pas ;
+    - les quatre dépendances que `release.yml` garde avant l'élagage tirent 34 paquets, lus dans le verrou, et aucun n'est `glob`. Le même parcours depuis les neuf dépendances de la racine le trouve bien, par `@csound/browser` ;
+    - avec `minimatch` 11, `glob` 7.2.3 lève sur tout motif à joker, comme le relevait l'entrée des alertes 127 et 128 : un appel réel tomberait.
+  - **Écarté** :
+    - L'override `"glob": "^14.0.6"` fermerait l'alerte par le verrou. Mais `glob` 14 n'est plus appelable comme une fonction, et son `glob()` ne prend pas de rappel. `rimraf` 2 et 3 lèveraient sur un chemin à joker, et le `promisify(glob.glob)` d'`@electron/asar` 3.4.1 attendrait sans fin.
+    - Les montées ne suffisent pas. `@csound/browser` 7.0.0 change de moteur Csound. `app-builder-lib` épingle `@electron/asar` 3.4.1, dont la version 4 demande Node 22.12. `temp` 0.9.4, sa dernière version, demande toujours `rimraf` ~2.6.2, qui tire `glob` 7.
+  - **`SECURITY.md`** : une entrée « Accepted risks » consigne cette analyse, au format de celles d'`adm-zip` et de `sprintf-js`. L'alerte est rejetée sur GitHub comme `inaccurate`, avec un renvoi à cette entrée.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur. Seuls `CHANGELOG.md` et `SECURITY.md` changent, et aucun test ne les lit.
+  - **Non lancé** : la passe complète de vitest et l'épreuve dans l'application. Aucun code, aucune dépendance ni aucun verrou ne change.
+  - **À réexaminer** si un avis vise `glob` 7 lui-même, si `glob` entre dans l'arbre de production, ou si le code d'Attic se met à appeler `glob`.
 
 - **LES ALERTES DEPENDABOT N° 149 ET 150 SE FERMENT : `builder-util` REÇOIT `cross-spawn` 7.1.2, ET UN CROCHET D'ELECTRON-BUILDER FAIT LANCER `makensis.exe` SANS `makensis.cmd`.** Demandé par Fabien le 2026-12-04 ; le remède est celui qu'il a choisi le même jour, « Crochet beforePack ».
   - **Les alertes** : ouvertes le 2026-12-04 à 00:56 UTC, portée `development`, sur la copie 7.0.6 que l'entrée suivante gardait sous `builder-util` : n° 149, critique, GHSA-ghv9-86vm-4v8m (`>= 7.0.0, < 7.1.0`) ; n° 150, haute, GHSA-m6qr-m48x-3xhh (`>= 7.0.4, < 7.1.0`), entrée dans la base de GitHub à 00:14 UTC le même jour. GHSA-w3gc-668g-rf8f (haute, `>= 7.0.0, < 7.1.1`) y est entrée à 19:52 UTC et vise la même copie ; aucune alerte n'était ouverte pour elle au dernier relevé.

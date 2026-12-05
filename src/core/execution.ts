@@ -21,7 +21,7 @@ import type { DemandeAuMoteur, FonctionPlugin, PluginDef } from "./types";
 import {
   peutReutiliserLeCache, sourceRetraitee, type CachePrecedent, type EmpreintesDuRun, type EntreeDeCache,
 } from "./cache-execution";
-import { annoterValeursInconnues, contexteDePasse, type OptionsContexteDePasse, type ValeurInconnue } from "./contexte-de-passe";
+import { annoterValeursInconnues, contexteDePasse, executerEtRecueillir, type OptionsContexteDePasse, type ValeurInconnue } from "./contexte-de-passe";
 import { empreinteEntrees, empreinteParametres, empreinteSorties, empreinteValeursEntrantes, valeursEntrantes } from "./graphe";
 import type { AreteG, NoeudG } from "./meta";
 import { respirer } from "./respirer";
@@ -488,8 +488,9 @@ export async function executerLesNoeuds<TRuntime>(
     // Le `try` couvre l'exécuteur ET son retour : ce qui lève dans l'un ou l'autre est l'échec du nœud.
     const quiATourne = { id: nodeId, noeud: node, empreintes: decision.empreintes, aConsulteSesSorties, debut: start };
     try {
-      // UNE VALEUR DE CHOIX INCONNUE SE DIT dans le message du nœud, défaut H du contrôle des gammes.
-      const res = annoterValeursInconnues(await fn(contexteDuNoeud), valeursInconnues(), p.direValeursInconnues);
+      // UNE VALEUR DE CHOIX INCONNUE SE DIT dans le message du nœud, défaut H du contrôle des gammes,
+      // et ce que le domaine a noté pendant que le nœud tournait aussi (`ouvrirRecueil`).
+      const res = annoterValeursInconnues(await executerEtRecueillir(() => fn(contexteDuNoeud)), valeursInconnues(), p.direValeursInconnues);
       // Le nœud a été réinitialisé pendant que sa promesse était en vol (le plugin a ignoré
       // `signal`, ou a fini pile au moment de l'annulation) : ne pas écraser l'état déjà remis à
       // « attente » par le reset avec un résultat ou un statut périmé.
