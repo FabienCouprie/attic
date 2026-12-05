@@ -106,6 +106,9 @@ function jouerVoix(v: Voix, gauche: Float32Array, droite: Float32Array): void {
   const { match, ratio, gain, parBlocs, gainGauche, gainDroite, cotesParBlocs, boucleActive, enveloppe, debutEch, filtre } = v;
   const ech = match.echantillon;
   const donnees = match.donnees;
+  // UN FICHIER EN 24 BITS ajoute à chaque point ses huit bits bas, en fraction de l'unité de seize bits
+  // (`sm24Entendu`, dans `soundfont.ts`) : la suite du calcul reste celle d'un point de seize bits.
+  const bas = match.bas;
   const srcDebut = match.debutSample;
   const srcLen = match.finSample - srcDebut;
   const debutBoucle = (ech.debutBoucle - ech.debut);
@@ -152,7 +155,8 @@ function jouerVoix(v: Voix, gauche: Float32Array, droite: Float32Array): void {
           rel = finBoucle - ((debutBoucle - rel) % longueurBoucle);
         }
       }
-      return donnees[srcDebut + Math.min(srcLen - 1, Math.max(0, rel))];
+      const k = srcDebut + Math.min(srcLen - 1, Math.max(0, rel));
+      return bas ? donnees[k] + bas[k] / 256 : donnees[k];
     };
     const lu = echantillonCubique(lire, srcDebut + srcPos);
     const g = filtre ? filtre.traiter(lu) : lu;

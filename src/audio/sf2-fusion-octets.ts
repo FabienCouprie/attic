@@ -22,12 +22,14 @@
 // diffèrent, et les références de ROM reprises du premier qui en porte. Le chunk `sm24` (les
 // huit bits de poids faible d'un échantillon sur vingt-quatre) n'est gardé que si chaque fichier qui
 // porte des points le porte ; sinon il est laissé, les points restant sur seize bits, et le relevé
-// le dit. Renommer un fichier est le fusionner avec un fichier vide (`renommerOctetsSF2`).
+// le dit. Gardé, il fait écrire la version 2.04, sans laquelle aucun lecteur ne l'entend (relevé le
+// 2026-12-05 sur FluidSynth). Renommer un fichier est le fusionner avec un fichier vide (`renommerOctetsSF2`).
 //
 // LES INDICES SONT DES MOTS DE SEIZE BITS : une fusion qui passerait 65 535 sacs, générateurs,
 // modulateurs, instruments ou échantillons est refusée, plutôt qu'écrite avec des indices repliés.
 
 import { ecrireSF2 } from "./sf2-ecriture";
+import { sm24Entendu } from "./soundfont";
 
 const RECORD = { phdr: 38, pbag: 4, pmod: 10, pgen: 4, inst: 22, ibag: 4, imod: 10, igen: 4, shdr: 46 } as const;
 type Table = keyof typeof RECORD;
@@ -94,10 +96,15 @@ function lireTables(octets: ArrayBuffer): Tables {
   };
   const shdr = table("shdr");
   const info = haut.get("LIST:INFO");
+  const infoLue = info ? sousChunks(info, 0, info.length) : new Map<string, Uint8Array>();
+  const smpl = s.get("smpl") ?? new Uint8Array(0), sm24 = s.get("sm24"), ifil = infoLue.get("ifil");
+  // Un `sm24` qu'aucun lecteur n'entend (`sm24Entendu`) est tenu pour absent : le garder, sous une
+  // version 2.04, ferait entendre ce que le fichier n'a jamais fait entendre.
+  const entendu = !!sm24 && !!ifil && ifil.length >= 4 && sm24Entendu(u16(ifil, 0), u16(ifil, 2), sm24.length, smpl.length / 2);
   return {
-    info: info ? sousChunks(info, 0, info.length) : new Map(),
-    smpl: s.get("smpl") ?? new Uint8Array(0),
-    sm24: s.get("sm24") ?? null,
+    info: infoLue,
+    smpl,
+    sm24: entendu ? sm24.subarray(0, smpl.length / 2) : null,
     presets: entites(table("phdr"), 38, table("pbag"), table("pgen"), table("pmod"), 24),
     instruments: entites(table("inst"), 22, table("ibag"), table("igen"), table("imod"), 20),
     echantillons: Array.from({ length: shdr.length / 46 - 1 }, (_, i) => shdr.subarray(46 * i, 46 * (i + 1))),
@@ -243,7 +250,8 @@ export function fusionnerOctetsSF2(
   const riff = new Assemblage();
   riff.chunk("RIFF", (r) => {
     r.chunk("LIST", (info) => {
-      info.chunk("ifil", (x) => { x.u16(2); x.u16(1); });
+      // 2.04 quand le `sm24` est gardé : sous 2.01, FluidSynth et `analyserSF2` l'ignorent.
+      info.chunk("ifil", (x) => { x.u16(2); x.u16(avecSm24 ? 4 : 1); });
       info.chunk("isng", (x) => x.texte("EMU8000"));
       info.chunk("INAM", (x) => x.texte(o.nom));
       for (const id of ["irom", "iver"]) {
@@ -258,7 +266,11 @@ export function fusionnerOctetsSF2(
     }, "INFO");
     r.chunk("LIST", (sdta) => {
       sdta.chunk("smpl", (x) => { x.ajouter(a.smpl); x.ajouter(b.smpl); });
-      if (avecSm24) sdta.chunk("sm24", (x) => { if (a.sm24) x.ajouter(a.sm24.subarray(0, pointsDeA)); if (b.sm24) x.ajouter(b.sm24); });
+      // Un octet par point, et un de plus quand leur nombre est impair : la taille que `sm24Entendu` exige.
+      if (avecSm24) sdta.chunk("sm24", (x) => {
+        x.ajouter(a.sm24 ?? new Uint8Array(pointsDeA)); x.ajouter(b.sm24 ?? new Uint8Array(b.smpl.length / 2));
+        if ((pointsDeA + b.smpl.length / 2) % 2) x.ajouter(new Uint8Array(1));
+      });
     }, "sdta");
     r.chunk("LIST", (pdta) => {
       ecrireFamille(pdta, [...garde(a.presets, o.ecartesDuPremier), ...presetsDeB], ["phdr", "pbag", "pmod", "pgen"], terminalNomme(38, "EOP"), 24);
