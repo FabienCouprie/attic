@@ -6,6 +6,7 @@
 
 import { writeMidi } from "midi-file";
 import type { MorceauAbc } from "./abc";
+import { controlesDeBanque } from "./midi-ecriture";
 
 export type OptionsMidiAbc = {
   tempoParDefaut: number;
@@ -37,8 +38,7 @@ export function morceauVersMidi(m: MorceauAbc, o: OptionsMidiAbc): { octets: Uin
     const lignes: { tick: number; ordre: number; e: any }[] = [];
     const banque = Math.floor(instrument / 128), programme = instrument % 128;
     if (banque > 0) {
-      lignes.push({ tick: 0, ordre: 0, e: { type: "controller", channel: ch, controllerType: 0, value: Math.floor(banque / 128) } });
-      lignes.push({ tick: 0, ordre: 0, e: { type: "controller", channel: ch, controllerType: 32, value: banque % 128 } });
+      for (const c of controlesDeBanque(banque, ch)) lignes.push({ tick: 0, ordre: 0, e: { type: "controller", channel: ch, ...c } });
     }
     lignes.push({ tick: 0, ordre: 0, e: { type: "programChange", channel: ch, programNumber: programme } });
     for (const n of evenements) {

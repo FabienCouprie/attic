@@ -1371,6 +1371,31 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Fixed
 
+- **LA BANQUE D'UN FICHIER MIDI SE LIT ET S'ÉCRIT COMME LA LIT FLUIDSYNTH : UNE VARIATION GS OU UN FICHIER GM2 NE SONNENT PLUS EN BATTERIE, ET LA NAPPE 64.64 D'ATTIC JOUE DANS FLUIDSYNTH.** Défaut relevé le 2026-12-04 ; convention de Fabien, « Option 2 en deux temps », et « CC0 seul » pour l'écriture.
+  - **Le défaut.** Attic lisait et écrivait la banque sur 14 bits, CC0 × 128 + CC32. Un SoundFont range ses banques de 0 à 127, plus 128 pour les kits, et ce numéro est celui des variations GS : FluidR3 range « Detuned EP 1 » en 8.4. FluidSynth le lit dans CC0, et c'est son mode par défaut.
+    - En lecture, une variation GS (CC0 = 8) devenait la banque 1024, un en-tête GM2 la banque 15488 (121) ou 15360 (120), un kit XG la banque 16256 (127). Aucun de ces rangs n'existe, et le repli jouait le kit 128.0 : la 8.4 de FluidR3 et un fichier GM2 entier sonnaient en batterie. Aucun des cinq modes de banque de FluidSynth 2.6.3 ne fait cela.
+    - En écriture, la nappe 64.64 s'écrivait CC0 = 0, CC32 = 64, et FluidSynth la jouait en 0.64. Le kit du canal 10 s'écrivait CC0 = 1, et le mode « xg » de FluidSynth en faisait un canal mélodique.
+  - **La lecture** (`banqueDesControleurs`, `src/audio/midi.ts`). Un CC0 de 2 ou plus donne la banque, et CC32 est ignoré, comme dans le mode « gs ». Un CC0 de 0 ou 1 se lit toujours sur 14 bits : c'est ce qu'Attic écrivait, et aucun fichier déjà écrit ne change de lecture. Au canal 10, les en-têtes 120 et 127 donnent le kit de leur programme ; un en-tête 121, absent du SoundFont, joue le même programme en banque 0.
+  - **L'écriture** (`controlesDeBanque`, `src/audio/midi-ecriture.ts`), par les cinq écrivains : `notesVersFichierMidi`, `appliquerInstrumentMidi`, `appliquerInstrumentsParCanal`, le morceau ABC et la Boîte à groove.
+    - Une banque de 2 à 127 s'écrit CC0 = banque, CC32 = 0.
+    - Le kit du canal 10 s'écrit par son seul programme. C'est le seul encodage que les cinq modes de FluidSynth lisent tous.
+    - Les banques 0 et 1, et le kit hors du canal 10, gardent leurs octets : CC0 = 1, CC32 = 0 désigne déjà le kit dans les fichiers écrits.
+  - **Mesuré** sur un SoundFont d'essai où chaque rang sonne à sa propre fréquence, par « Point d'écoute MIDI » et par FluidSynth 2.6.3 :
+    - dans Attic, les cinq fichiers écrits par ses écrivains rendent les mêmes 220, 440, 277, 180 et 150 Hz qu'avant : piano 0.0, nappe 64.64, variation 8.0, kit 128.64 au canal 10, kit 128.25 au canal 1 ;
+    - lue par Attic, la variation GS passe de 110 Hz (le kit 128.0) à 277 Hz (8.0), et l'en-tête GM2 121 à 220 Hz (0.0, annoncé comme repli) ; le kit XG 127 et le kit GM2 120 au canal 10 passent de 110 à 150 Hz (128.25, le kit que désigne leur programme) ;
+    - jouée par FluidSynth en « gs », la nappe 64.64 rend 440 Hz au lieu de 330, la variation 8.0 277 Hz au lieu de 220 ; le kit du canal 10 rend 180 Hz dans les cinq modes, « xg » compris ;
+    - sur FluidR3, FluidSynth en « gs » joue la 8.4 qu'Attic écrit, et non plus la 0.4 ; Attic joue sans repli la 8.4 reçue en CC0 = 8.
+  - **Ce que la convention coûte**, dit d'avance et mesuré. Une banque de 2 à 127 écrite par Attic ne joue plus juste dans FluidSynth en « gm2 », « xg » ni « mma » (330 Hz au lieu de 440 pour la nappe). Elle sonne en batterie dans un Attic antérieur, qui la lit sur 14 bits. Les banques 120 à 127 se confondent avec les en-têtes XG et GM2.
+  - **Tenu par** `src/audio/midi-banque.test.ts`, douze cas :
+    - trois pour la lecture, vus rouges à deux sur trois avant le changement (« banque: 1024 » lu au lieu de 8) ;
+    - neuf pour l'écriture, par chacun des écrivains, vus rouges à sept sur neuf avant le changement. Les deux qui passaient sont les deux encodages que la convention garde.
+    - Les deux cas de la Boîte à groove dans `src/plugins/generateurs.test.ts` relisent le kit par `rangDemande`, la règle du rendu, puisque le kit s'écrit sans banque.
+  - **Les exemples ne changent pas** : les vingt-huit exemples surveillés, joués avec FluidR3, rendent le son qu'ils rendaient (`tests-e2e/empreintes-exemples.spec.ts`, 12,9 min). Le seul qui écrive une banque non nulle, `groove-etire-et-tourne`, écrit désormais le kit de la Boîte à groove par son seul programme ; sa batterie est rendue par le synthétiseur, et son son est identique.
+  - **Vérifié** :
+    - `tsc -b` passe ; `oxlint` relève 27 avertissements, aucun dans les fichiers touchés.
+    - Passe complète sur les deux temps : 986 fichiers et 14 553 cas verts, 7 fichiers et 27 cas sautés.
+    - Un fichier tombe : `src/plugins/multicanal-traversee.test.ts`, au délai de 30 min de sa préparation, sans qu'aucun cas ait tourné. Une génération text2midi d'une autre session tenait sept cœurs, et une troisième session faisait sa passe complète. Sous cette charge, il est tombé trois fois la même nuit pour une autre session ; son verdict est donc celui de la CI.
+
 - **DIRECTML TOURNE SUR LA CARTE QUE LE SYSTÈME DÉSIGNE COMME LA PLUS PERFORMANTE, ET NON SUR LE CIRCUIT INTÉGRÉ.** Relevé le 2026-12-04 pendant l'évaluation de text2midi ; règle choisie par Fabien le même jour, entre elle et la plus grande mémoire dédiée.
   - **Le défaut.** « Bruitage IA » (Stable Audio 3) et « Texte → image (SDXS) » ouvraient `"dml"` sans numéro, soit l'adaptateur 0 de DXGI. Sur la machine de développement, c'est l'Intel UHD ; la RTX 2060 est le 1.
     - Relevé dans Electron par les compteurs Windows du processus, mémoire et temps moteur par adaptateur : en « Carte graphique » comme en « Automatique », tout allait à l'Intel, rien à la RTX.
