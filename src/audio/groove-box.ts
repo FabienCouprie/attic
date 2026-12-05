@@ -4,6 +4,7 @@
 // aux notes de l'accord courant pour rester consonante.
 
 import { writeMidi } from "midi-file";
+import { controlesDeBanque } from "./midi-ecriture";
 import { resoudreRecouvrements } from "./midi-recouvrement";
 import { genererReservoirMusical, type ConfigReservoir, type NoteGeneree } from "./reservoir";
 import type { NoteMidi } from "./note";
@@ -353,11 +354,12 @@ export function genererGrooveBox(config: ConfigGrooveBox): ResultatGrooveBox {
   const pisteMelodie: any[] = [
     { deltaTime: 0, type: "programChange", channel: 2, programNumber: 80 },
   ];
-  const pisteBatterie: any[] = [
-    { deltaTime: 0, type: "controller", channel: 9, controllerType: 0, value: 1 },
-    { deltaTime: 0, type: "controller", channel: 9, controllerType: 32, value: 0 },
+  // Le kit Standard, 128.0, s'écrit comme tout kit du canal dix : voir `controlesDeBanque`.
+  const kitStandard = (): any[] => [
+    ...controlesDeBanque(128, 9).map((c) => ({ deltaTime: 0, type: "controller", channel: 9, ...c })),
     { deltaTime: 0, type: "programChange", channel: 9, programNumber: 0 },
   ];
+  const pisteBatterie: any[] = kitStandard();
 
   for (const n of notes) {
     const piste = n.canal === 0 ? pisteAccords : n.canal === 1 ? pisteBasse : n.canal === 2 ? pisteMelodie : pisteBatterie;
@@ -382,11 +384,7 @@ export function genererGrooveBox(config: ConfigGrooveBox): ResultatGrooveBox {
   const midiMelodie = midiCanalUnique(notes, 2, config, [
     { deltaTime: 0, type: "programChange", channel: 2, programNumber: 80 },
   ]);
-  const midiBatterie = midiCanalUnique(notes, 9, config, [
-    { deltaTime: 0, type: "controller", channel: 9, controllerType: 0, value: 1 },
-    { deltaTime: 0, type: "controller", channel: 9, controllerType: 32, value: 0 },
-    { deltaTime: 0, type: "programChange", channel: 9, programNumber: 0 },
-  ]);
+  const midiBatterie = midiCanalUnique(notes, 9, config, kitStandard());
 
   const progressionTexte = progression.map(romainDuDegre).join("–");
 

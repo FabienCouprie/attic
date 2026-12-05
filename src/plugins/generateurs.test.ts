@@ -6,6 +6,7 @@ import { describe, it, expect } from "vitest";
 import { registre } from "../audio/adaptateur";
 import "./catalogue-pret";
 import { analyserMidi } from "../audio/midi";
+import { rangDemande } from "../audio/midi-canal-percussion";
 import { joindreMidi } from "../audio/midi-montage";
 import { parseMidi } from "midi-file";
 import { estResultatEnErreur } from "../core/execution";
@@ -115,12 +116,15 @@ describe("Groove Box : une seule fréquence pour le mix", () => {
   // « Standard » (banque 128, programme 0) ecrit en dur par le generateur. Le
   // reglage doit voyager AVEC le fichier MIDI, sans quoi le noeud qui le rendra
   // ensuite retombera sur ce kit-la et le choix restera sans effet.
+  //
+  // Le kit s'ecrit au canal dix par son seul programme (`controlesDeBanque`, 2026-12-05) : la banque
+  // 128 est celle que le rendu en tire, par `rangDemande`, et c'est elle que ces tests relisent.
   it("laisse le kit standard dans la sortie MIDI par defaut", async () => {
     const fiche = registre.trouverDef("boite-groove")!;
     const res = await fiche.executer(ctxRuntime(config, 44100) as any);
     const bytes = new Uint8Array(await (res.valeurs[1] as File).arrayBuffer());
     const inst = analyserMidi(parseMidi(bytes)).canauxInstrument.get(9)!;
-    expect({ banque: inst.banque, programme: inst.programme }).toEqual({ banque: 128, programme: 0 });
+    expect(rangDemande(9, inst)).toEqual({ banque: 128, programme: 0 });
   });
 
   it("ecrit le kit choisi dans la sortie MIDI batterie", async () => {
@@ -130,7 +134,7 @@ describe("Groove Box : une seule fréquence pour le mix", () => {
     const res = await fiche.executer(ctxRuntime({ ...config, "Kit de batterie": 16420 }, 44100) as any);
     const bytes = new Uint8Array(await (res.valeurs[1] as File).arrayBuffer());
     const inst = analyserMidi(parseMidi(bytes)).canauxInstrument.get(9)!;
-    expect({ banque: inst.banque, programme: inst.programme }).toEqual({ banque: 128, programme: 36 });
+    expect(rangDemande(9, inst)).toEqual({ banque: 128, programme: 36 });
   });
 
   it("ne decale pas les frappes en ecrivant le kit", async () => {

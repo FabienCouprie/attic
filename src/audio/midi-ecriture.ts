@@ -5,6 +5,7 @@
 // 2026-11-21, et `notesVersFichierMidi` dit pourquoi.
 
 import { parseMidi, writeMidi } from "midi-file";
+import { CANAL_PERCUSSION } from "./batterie-midi";
 import { comparerEvenementsMidi } from "./midi-ordre";
 import { sansRecouvrementDeHauteur } from "./recouvrement-hauteur";
 import type { NoteEvenement } from "./midi-sequence";
@@ -61,8 +62,7 @@ export function notesVersFichierMidi(
   ];
 
   if (banque !== undefined && programme !== undefined) {
-    lignes.push({ tick: 0, type: "controller", channel: canal, controllerType: 0, value: Math.floor(banque / 128) });
-    lignes.push({ tick: 0, type: "controller", channel: canal, controllerType: 32, value: banque % 128 });
+    for (const c of controlesDeBanque(banque, canal)) lignes.push({ tick: 0, type: "controller", channel: canal, ...c });
     lignes.push({ tick: 0, type: "programChange", channel: canal, programNumber: programme });
   }
 
@@ -119,6 +119,28 @@ export function recalerSurPremiereNote<N extends Pick<NoteEvenement, "debut" | "
 }
 
 
+/**
+ * Les sélections de banque qu'Attic écrit devant le changement de programme d'un canal.
+ *
+ * UNE BANQUE DE 2 À 127 S'ÉCRIT EN CC0 SEUL, CC32 NUL. Dans un SoundFont, c'est le numéro de
+ * variation des cartes GS (FluidR3 range « Detuned EP 1 » en 8.4), et FluidSynth le lit dans CC0 par
+ * défaut : écrite sur 14 bits (CC0 = 0, CC32 = 64), la nappe 64.64 y jouait 0.64, relevé le
+ * 2026-12-04. LE KIT DU CANAL DIX S'ÉCRIT PAR SON SEUL PROGRAMME, le seul encodage que les cinq modes
+ * de banque de FluidSynth 2.6.3 lisent tous : CC0 = 1 en faisait un canal mélodique en « xg », et la
+ * norme GS ne reçoit le programme d'une partie de batterie que sous CC0 nul.
+ *
+ * LA BANQUE 0, LA BANQUE 1 ET TOUTE AUTRE BANQUE DE 128 OU PLUS GARDENT LEURS 14 BITS. CC0 = 1,
+ * CC32 = 0 désigne le kit dans les fichiers déjà écrits, la banque 1 ne peut donc pas s'écrire en
+ * CC0 ; et `analyserMidi` lit un CC0 de 0 ou 1 sur 14 bits, comme avant. Second temps de la
+ * convention de banque, décision de Fabien du 2026-12-05 (« CC0 seul ») ; garde :
+ * `midi-banque.test.ts`.
+ */
+export function controlesDeBanque(banque: number, canal: number): { controllerType: number; value: number }[] {
+  if (canal === CANAL_PERCUSSION && banque === 128) return [];
+  if (banque >= 2 && banque <= 127) return [{ controllerType: 0, value: banque }, { controllerType: 32, value: 0 }];
+  return [{ controllerType: 0, value: Math.floor(banque / 128) }, { controllerType: 32, value: banque % 128 }];
+}
+
 /** Insère un changement de banque/programme en tête d'un canal du fichier MIDI, le premier par défaut.
  * La valeur `instrument` est encodée comme `banque * 128 + programme`. LE CANAL 9, LE DIXIÈME, porte le
  * kit d'une batterie (2026-11-29, « Composer par styles », lot L2) : le rendu y lit le programme d'un kit
@@ -136,8 +158,7 @@ export async function appliquerInstrumentMidi(
   const midi = parseMidi(bytes);
   const evts: any[] = [];
   if (banque > 0) {
-    evts.push({ deltaTime: 0, type: "controller", channel: canal, controllerType: 0, value: Math.floor(banque / 128) });
-    evts.push({ deltaTime: 0, type: "controller", channel: canal, controllerType: 32, value: banque % 128 });
+    for (const c of controlesDeBanque(banque, canal)) evts.push({ deltaTime: 0, type: "controller", channel: canal, ...c });
   }
   evts.push({ deltaTime: 0, type: "programChange", channel: canal, programNumber: programme });
   if (midi.tracks.length === 0) {
@@ -231,8 +252,7 @@ export function appliquerInstrumentsParCanal(
     const programme = Math.max(0, Math.min(127, Math.round(valeur % 128)));
     const banque = Math.max(0, Math.floor(valeur / 128));
     if (banque > 0) {
-      entete.push({ deltaTime: 0, type: "controller", channel: canal, controllerType: 0, value: Math.floor(banque / 128) });
-      entete.push({ deltaTime: 0, type: "controller", channel: canal, controllerType: 32, value: banque % 128 });
+      for (const c of controlesDeBanque(banque, canal)) entete.push({ deltaTime: 0, type: "controller", channel: canal, ...c });
     }
     entete.push({ deltaTime: 0, type: "programChange", channel: canal, programNumber: programme });
   }

@@ -37,6 +37,30 @@ export interface ChangementControleur {
  */
 const CONTROLEURS_DU_RENDU = new Set([7, 10, 11, 91, 121]);
 
+/**
+ * La banque d'un canal, de ses deux contrôleurs de sélection : CC 0 (`msb`) et CC 32 (`lsb`).
+ *
+ * UN CC0 DE 2 OU PLUS SE LIT COMME LE LIT FLUIDSYNTH PAR DÉFAUT, en mode « gs » : la banque est CC0,
+ * et CC32, la « map » des cartes GS, est ignoré. Un SoundFont range ses banques de 0 à 127, et 128
+ * pour les kits (SF2 2.04, §7.2), et ses variations sont celles du GS : FluidR3 range
+ * « Detuned EP 1 » en 8.4. Lus sur 14 bits, une variation GS (CC0 = 8) devenait 1024, un en-tête
+ * GM2 15488 (121) ou 15360 (120), un kit XG 16256 (127), et `sf2-repli.ts` jouait le kit 128.0 :
+ * relevé le 2026-12-04, la 8.4 de FluidR3 et un fichier GM2 entier sonnaient en batterie, ce
+ * qu'aucun des cinq modes de banque de FluidSynth 2.6.3 ne fait. Au canal dix, 120 et 127
+ * deviennent le kit de leur programme (`midi-canal-percussion.ts`) ; 121, absent, joue le même
+ * programme en banque 0.
+ *
+ * UN CC0 DE 0 OU 1 SE LIT TOUJOURS SUR 14 BITS, CC0 × 128 + CC32 : c'est tout ce qu'Attic écrivait
+ * pour une banque inférieure à 256 jusqu'au 2026-12-05, et ce qu'il écrit encore pour les banques 0
+ * et 1 et pour un kit hors du canal dix (`controlesDeBanque`, `midi-ecriture.ts`). Aucun fichier déjà
+ * écrit ne change donc de lecture : ni le kit écrit CC0 = 1, CC32 = 0, ni la nappe écrite CC0 = 0,
+ * CC32 = 64. Décision de Fabien du 2026-12-04, premier temps de la convention de banque ; le second,
+ * l'écriture en CC0 seul, est dans `controlesDeBanque`.
+ */
+function banqueDesControleurs(msb: number, lsb: number): number {
+  return msb >= 2 ? msb : msb * 128 + lsb;
+}
+
 // L'ordre des événements dans un tick vit dans `midi-ordre.ts`, un module SANS aucun import :
 // le worker Magenta s'en sert, et il ne doit pas tirer `i18n.tsx` derrière lui. Réexporté ici pour
 // que les sept écrivains MIDI qui l'employaient ne changent pas d'adresse.
@@ -107,11 +131,11 @@ export function analyserMidi(midi: ReturnType<typeof parseMidi>): {
         if (evt.controllerType === 0) {
           bankMsb.set(canal, evt.value);
           const inst = canauxInstrument.get(canal) ?? { programme: 0, banque: 0 };
-          canauxInstrument.set(canal, { ...inst, banque: (bankMsb.get(canal) ?? 0) * 128 + (bankLsb.get(canal) ?? 0) });
+          canauxInstrument.set(canal, { ...inst, banque: banqueDesControleurs(bankMsb.get(canal) ?? 0, bankLsb.get(canal) ?? 0) });
         } else if (evt.controllerType === 32) {
           bankLsb.set(canal, evt.value);
           const inst = canauxInstrument.get(canal) ?? { programme: 0, banque: 0 };
-          canauxInstrument.set(canal, { ...inst, banque: (bankMsb.get(canal) ?? 0) * 128 + (bankLsb.get(canal) ?? 0) });
+          canauxInstrument.set(canal, { ...inst, banque: banqueDesControleurs(bankMsb.get(canal) ?? 0, bankLsb.get(canal) ?? 0) });
         }
       }
     }
