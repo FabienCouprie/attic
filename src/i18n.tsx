@@ -448,7 +448,9 @@ const DICO: Record<string, Record<Langue, string>> = {
   "famille.Résonance sensorielle": { fr: "Résonance sensorielle", en: "Sensory resonance" },
   "famille.Séquenceurs": { fr: "Séquenceurs", en: "Sequencers" },
   "famille.Xenakis": { fr: "Xenakis", en: "Xenakis" },
-  "famille.SoundHelix": { fr: "SoundHelix", en: "SoundHelix" },
+  // « variant » parce que ces nœuds s'écartent largement du générateur d'origine (Fabien, 2026-12-05).
+  // Seul le libellé change : la clé « SoundHelix » reste celle de `familles-palette.ts`.
+  "famille.SoundHelix": { fr: "SoundHelix variant", en: "SoundHelix variant" },
   "famille.Rythmes": { fr: "Rythmes", en: "Rhythms" },
   "famille.Générateurs AI": { fr: "Générateurs AI", en: "AI generators" },
   // Les familles de « Visualisation » (cf. plugins/familles-palette.ts).
