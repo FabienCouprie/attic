@@ -83,6 +83,7 @@ executes in the graph.
 | `entrees` / `sorties` | ✅ (arrays, possibly empty) | Ports. See below. |
 | `parametres` | ✅ (array, possibly empty) | Settings exposed in the inspector. See below. |
 | `anciensReglages` | optional | Parameters the sheet no longer declares and that `executer` still reads, for projects saved before they were replaced. They are never shown. |
+| `reglagesScindes` | optional | Old parameters that loading a project shares among today's parameters, each receiving the old value times its factor: `[{ ancien: "Fondu", vers: { "Fondu d'entrée": 0.5, "Fondu de sortie": 0.5 } }]`. `executer` then reads only today's names. |
 | `executer` | ✅ | The computation function. See the contract below. |
 | `etiquettes` | optional | Search keywords, read by the palette search (`src/ui/recherche-palette.ts`) besides the names, summaries, family and notice: the name of a device or a use that the notice does not need to say (`"leslie"`, `"dx7"`). `src/ui/recherche-palette.test.ts` checks that every declared keyword finds its node. |
 | engine hints | optional | `jamaisCache`, `sortieNullePermise`, `entreesExtensibles`, `sortiesExtensibles` and the others of the "Indices pour le moteur" block of `PluginDef`, each documented there. |
@@ -284,7 +285,10 @@ The Listening Point needs none of them. Add them only if relevant:
 
 - **Replace a parameter** — saved projects still carry the old one. If `executer` keeps reading it
   as a fallback, name it in the sheet's `anciensReglages`: the compiler then accepts the read, and
-  `plugins/repli-du-defaut.test.ts` knows it is a migration and not a misspelling.
+  `plugins/repli-du-defaut.test.ts` knows it is a migration and not a misspelling. Never pass the
+  old value as the call's default for a declared parameter: an absent declared parameter takes its
+  declared default, and the old value is never read. When the old value must reach today's
+  parameters, share it on load with `reglagesScindes` instead.
 
 - **Change an existing node's contract** — a saved graph holds ports by rank and settings by name.
   `npm run docs:compatibilite` rewrites `COMPATIBILITE.json` for a compatible change (a setting

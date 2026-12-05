@@ -67,7 +67,7 @@ describe("chaînes critiques", () => {
     expect(resSelector.valeurs[1]).toEqual(zones);
 
     const masque = registre.trouverDef("masque-zones")!;
-    const resMask = await masque.executer(ctx({ Action: "mute", Fondu: 0 }, [audio, zones]) as any);
+    const resMask = await masque.executer(ctx({ Action: "mute", "Fondu d'entrée": 0, "Fondu de sortie": 0 }, [audio, zones]) as any);
     const out = resMask.valeurs[0] as AudioBuffer;
     const d = out.getChannelData(0);
     for (let i = 600; i < 900; i++) expect(d[i]).toBe(0);
@@ -82,7 +82,7 @@ describe("chaînes critiques", () => {
     expect(resSelector.valeurs[1]).toEqual(zones);
 
     const masque = registre.trouverDef("masque-zones")!;
-    const resMask = await masque.executer(ctx({ Action: "keep", Fondu: 0 }, [audio, zones]) as any);
+    const resMask = await masque.executer(ctx({ Action: "keep", "Fondu d'entrée": 0, "Fondu de sortie": 0 }, [audio, zones]) as any);
     const out = resMask.valeurs[0] as AudioBuffer;
     const d = out.getChannelData(0);
     for (let i = 600; i < 900; i++) expect(d[i]).toBe(1);
@@ -94,7 +94,7 @@ describe("chaînes critiques", () => {
     const audio = makeBuffer(3000, 3000);
     const zones = [{ debut: 0.2, duree: 0.1 }];
     // Simulation d'un projet sauvegardé avec les libellés français.
-    const res = await masque.executer(ctx({ Action: "Supprimer les zones", Fondu: 0 }, [audio, zones]) as any);
+    const res = await masque.executer(ctx({ Action: "Supprimer les zones", "Fondu d'entrée": 0, "Fondu de sortie": 0 }, [audio, zones]) as any);
     const out = res.valeurs[0] as AudioBuffer;
     const d = out.getChannelData(0);
     for (let i = 600; i < 900; i++) expect(d[i]).toBe(0);

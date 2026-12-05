@@ -413,6 +413,15 @@ export interface ParametreDef {
 }
 
 /**
+ * Un ancien réglage que le chargement partage entre des réglages d'aujourd'hui : chaque nom de `vers`
+ * reçoit l'ancienne valeur multipliée par son facteur. Voir `reglagesScindes` sur la fiche.
+ */
+export interface ReglageScinde {
+  ancien: string;
+  vers: { readonly [nom: string]: number | undefined };
+}
+
+/**
  * Les indices qu'une fiche donne au moteur : sa passe, son cache, son ménage, son récepteur, le
  * correctif de ses résultats et la relance après un réglage les lisent. Un seul n'a pas encore de
  * lecteur, `memoire`, qui annonce un travail par blocs à venir ; la table du garde le dit.
@@ -577,11 +586,31 @@ export interface PluginDef<TValeur, TRuntime> extends IndicesMoteur {
    *
    * UNE LECTURE DE MIGRATION EST UN FAIT DÉCLARÉ, et non l'absence d'une déclaration. Lire un nom
    * que `parametres` ne porte pas retombe sur le défaut de l'appel ; c'est voulu pour un réglage
-   * remplacé (le « Fondu » unique du masque de zones, devenu deux fondus), et c'est une faute
-   * partout ailleurs. Nommé ici, le réglage entre dans les noms que l'exécuteur peut lire, sans
-   * paraître dans l'inspecteur ni dans aucune liste de réglages.
+   * remplacé (l'ancienne case « Instrument » de la boîte à groove, devenue une case par partie), et
+   * c'est une faute partout ailleurs. Nommé ici, le réglage entre dans les noms que l'exécuteur peut
+   * lire, sans paraître dans l'inspecteur ni dans aucune liste de réglages.
+   *
+   * UNE VALEUR HÉRITÉE NE SE PASSE PAS EN REPLI D'UN RÉGLAGE DÉCLARÉ. Depuis le 2026-10-11, un
+   * réglage déclaré et absent du nœud rend son défaut déclaré, jamais le littéral de l'appel : la
+   * valeur héritée n'y serait jamais prise. Elle se convertit au chargement, par `reglagesScindes`.
    */
   anciensReglages?: readonly string[];
+  /**
+   * Les anciens réglages que le chargement d'un projet partage entre plusieurs réglages d'aujourd'hui,
+   * chacun recevant l'ancienne valeur multipliée par son facteur.
+   *
+   * POURQUOI CE CHAMP, ET NON `nomsHerites`. Un nom hérité traduit une clé en une autre, à
+   * l'identique, et ne désigne qu'un réglage : `plugins/noms-herites.test.ts` refuse que deux
+   * réglages le réclament. Le « Fondu » unique du masque de zones posait une rampe de la moitié de
+   * sa valeur de chaque côté ; devenu deux fondus, il se partage en deux moitiés.
+   *
+   * POURQUOI AU CHARGEMENT, ET NON DANS L'EXÉCUTEUR, décision de Fabien du 2026-12-05. Lue dans
+   * l'exécuteur, la moitié passait en repli d'un réglage déclaré, que le moteur ne prend jamais :
+   * un projet à « Fondu: 40 » rendait 10 ms au lieu de 20. Convertie au chargement, elle s'affiche
+   * dans l'inspecteur, se réenregistre sous les noms d'aujourd'hui, et le rapport de chargement
+   * cesse de déclarer perdue une valeur retrouvée. Voir `ui/pertes-chargement.ts`.
+   */
+  reglagesScindes?: readonly ReglageScinde[];
   executer: FonctionPlugin<TValeur, TRuntime>;
   etiquettes?: string[];
 

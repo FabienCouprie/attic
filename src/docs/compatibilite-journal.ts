@@ -2,9 +2,10 @@
 //
 // ═══ POURQUOI UN JOURNAL, ET NON UNE EXEMPTION ═══
 //
-// Quatre ruptures ont une migration dans le code, et la poser les rend compatibles : `nomsHerites`
+// Cinq ruptures ont une migration dans le code, et la poser les rend compatibles : `nomsHerites`
 // pour un réglage renommé, `optionsHeritees` pour une valeur de choix retirée, `anciensReglages`
-// pour un réglage que l'exécuteur relit encore, la table `ALIAS` pour un composant retiré. Les
+// pour un réglage que l'exécuteur relit encore, `reglagesScindes` pour un réglage que le chargement
+// partage entre plusieurs, la table `ALIAS` pour un composant retiré. Les
 // autres n'en ont aucune et n'en auront pas : un défaut changé, un type changé, un port déplacé.
 // Celles-là ne se réparent pas, elles se DÉCIDENT, et le journal est l'endroit où la décision est
 // écrite, avec ce qu'un graphe enregistré y perd.

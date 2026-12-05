@@ -10,9 +10,9 @@
 //   · `plugins/fiche.ts` fait vérifier par le compilateur qu'un exécuteur ne lit que ses réglages
 //     déclarés. Il dit ce que le code lit AUJOURD'HUI ; il ne sait rien de ce qu'un fichier écrit
 //     HIER portait.
-//   · `nomsHerites`, `optionsHeritees`, `anciensReglages` et la table `ALIAS` sont les quatre
-//     migrations du dépôt. Rien n'exige qu'on les pose : un réglage renommé sans `nomsHerites`
-//     compile, passe, et fait retomber chaque projet de quelqu'un sur le défaut.
+//   · `nomsHerites`, `optionsHeritees`, `anciensReglages`, `reglagesScindes` et la table `ALIAS`
+//     sont les cinq migrations du dépôt. Rien n'exige qu'on les pose : un réglage renommé sans
+//     `nomsHerites` compile, passe, et fait retomber chaque projet de quelqu'un sur le défaut.
 //   · `contrat-cles-de-reglage.test.ts` relit les clés des graphes LIVRÉS. Les projets de
 //     l'utilisateur, eux, sont sur son disque, et ne se relisent pas d'ici.
 //   · `ordre-du-catalogue.txt` voit un composant disparaître, et se réécrit sans demander d'alias.
@@ -37,7 +37,7 @@
 //   · LES VALEURS D'UN CHOIX SOUS LEUR FORME CANONIQUE : l'identifiant quand la fiche en déclare,
 //     le libellé français sinon. C'est ce que l'inspecteur écrit et ce que `valeurCanoniqueChoix`
 //     relit. Les libellés traduits n'y sont pas : un graphe ne les porte plus depuis les identifiants.
-//   · LES QUATRE MIGRATIONS ELLES-MÊMES, pour qu'en retirer une soit vu comme la rupture que c'est.
+//   · LES CINQ MIGRATIONS ELLES-MÊMES, pour qu'en retirer une soit vu comme la rupture que c'est.
 //
 // N'en font pas partie : les notices, les libellés anglais, `defautEn` (le moteur ne le lit jamais au
 // run), le pas d'un curseur, et les indices du moteur (`jamaisCache`, `memoire`…), qu'aucun fichier
@@ -47,7 +47,7 @@
 // `ruptures-declarees.json`. Elle ne se tient donc pas à la main : le manifeste est une fonction du
 // registre et du journal, et le régénérer deux fois rend le même fichier.
 import { valeurCanoniqueChoix } from "../i18n";
-import type { ParametreDef, PortDef } from "../core/types";
+import type { ParametreDef, PortDef, ReglageScinde } from "../core/types";
 
 /** Un port, à son rang. */
 export interface PortManifeste {
@@ -84,6 +84,8 @@ export interface ComposantManifeste {
   sorties: PortManifeste[];
   reglages: ReglageManifeste[];
   anciensReglages?: string[];
+  /** L'ancien réglage, et la part que chaque réglage d'aujourd'hui en reçoit au chargement. */
+  reglagesScindes?: { ancien: string; vers: Record<string, number> }[];
 }
 
 /** Un composant qui a quitté le registre après une rupture déclarée : sa dernière version. */
@@ -103,6 +105,14 @@ export interface FicheContrat {
   sorties: PortDef[];
   parametres: ParametreDef[];
   anciensReglages?: readonly string[];
+  reglagesScindes?: readonly ReglageScinde[];
+}
+
+/** Une scission telle que le manifeste l'écrit : ses parts déclarées, dans leur ordre. */
+function scission(s: ReglageScinde): { ancien: string; vers: Record<string, number> } {
+  const vers: Record<string, number> = {};
+  for (const [nom, facteur] of Object.entries(s.vers)) if (facteur !== undefined) vers[nom] = facteur;
+  return { ancien: s.ancien, vers };
 }
 
 /**
@@ -182,6 +192,7 @@ export function manifesteDuRegistre(
       sorties: f.sorties.map((p) => port(p, false)),
       reglages: f.parametres.map(reglage),
       ...(f.anciensReglages && f.anciensReglages.length > 0 ? { anciensReglages: [...f.anciensReglages] } : {}),
+      ...(f.reglagesScindes && f.reglagesScindes.length > 0 ? { reglagesScindes: f.reglagesScindes.map(scission) } : {}),
     };
   }
   const retires: Record<string, RetireManifeste> = {};
@@ -209,6 +220,7 @@ export function manifesteEnTexte(m: Manifeste): string {
     lignes.push(`   "sorties": ${liste(c.sorties, "   ")}`);
     lignes.push(`   "reglages": ${liste(c.reglages, "   ")}`);
     if (c.anciensReglages) lignes.push(`   "anciensReglages": ${j(c.anciensReglages)}`);
+    if (c.reglagesScindes) lignes.push(`   "reglagesScindes": ${j(c.reglagesScindes)}`);
     return `  ${j(id)}: {\n${lignes.join(",\n")}\n  }`;
   });
   const retires = Object.entries(m.retires).map(([id, r]) => `  ${j(id)}: ${j(r)}`);
@@ -256,7 +268,10 @@ export function relecteurDuManifeste(m: Manifeste): Relecteur {
  *   · DEUX RÉGLAGES DU MÊME NOM dans une fiche : un projet n'en garde qu'une valeur, et le manifeste,
  *     qui les range par nom, ne saurait pas lequel il compare.
  *   · UN ANCIEN RÉGLAGE QUI PORTE LE NOM D'UN RÉGLAGE VIVANT : le retirer de la fiche ne serait plus
- *     vu, la clé restant « lue » par l'ancien.
+ *     vu, la clé restant « lue » par l'ancien. Un réglage scindé aussi, et le chargement ne le
+ *     partagerait jamais.
+ *   · UNE SCISSION VERS UN RÉGLAGE QUE LA FICHE NE DÉCLARE PAS : sa part ne serait jamais écrite.
+ *     `fiche()` le fait déjà refuser au compilateur ; une fiche qui n'y passe pas est vue ici.
  *   · UN ALIAS QUI PORTE L'IDENTIFIANT D'UN COMPOSANT INSCRIT : `resoudre` passe avant la fiche, et
  *     le composant de ce nom deviendrait injoignable.
  *   · UN ALIAS VERS UN COMPOSANT QUI N'EST PAS INSCRIT : un graphe qui le porte perd son nœud.
@@ -276,6 +291,12 @@ export function homonymesDuContrat(
     }
     for (const a of f.anciensReglages ?? []) {
       if (vus.has(a)) fautes.push(`${f.id} · l'ancien réglage « ${a} » porte le nom d'un réglage vivant`);
+    }
+    for (const s of f.reglagesScindes ?? []) {
+      if (vus.has(s.ancien)) fautes.push(`${f.id} · le réglage scindé « ${s.ancien} » porte le nom d'un réglage vivant`);
+      for (const nom of Object.keys(scission(s).vers)) {
+        if (!vus.has(nom)) fautes.push(`${f.id} · « ${s.ancien} » se partage vers « ${nom} », que la fiche ne déclare pas`);
+      }
     }
   }
   for (const [a, cible] of Object.entries(alias)) {

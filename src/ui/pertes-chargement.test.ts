@@ -139,6 +139,59 @@ describe("les pertes d'un chargement", () => {
     });
   });
 
+  // ═══ LE PARTAGE D'UN ANCIEN RÉGLAGE ═══
+  //
+  // Un ancien réglage remplacé par plusieurs se partage entre eux, chacun recevant sa part. C'est le
+  // « Fondu » unique du masque de zones, devenu deux fondus d'une moitié chacun ; le cas réel est
+  // éprouvé, par le chemin du moteur, dans `plugins/montage.test.ts`.
+  describe("un réglage scindé", () => {
+    const SCINDEES: Record<string, FicheMinimale> = {
+      "masque": {
+        parametres: [{ nom: "Entrée" }, { nom: "Sortie" }],
+        reglagesScindes: [{ ancien: "Fondu", vers: { Entrée: 0.5, Sortie: 0.5 } }],
+      },
+      // DEUX FAUTES DE DÉCLARATION, qu'un garde du catalogue refuse : l'ancien nom est vivant, et une
+      // destination n'est pas un réglage. Le chargement n'en pâtit pas.
+      "scission-fautive": {
+        parametres: [{ nom: "Gain" }, { nom: "Niveau" }],
+        reglagesScindes: [{ ancien: "Gain", vers: { Niveau: 2 } }, { ancien: "Vieux", vers: { Niveau: 3, Absent: 3 } }],
+      },
+    };
+    const avec = (id: string) => SCINDEES[id];
+
+    it("CHAQUE RÉGLAGE D'AUJOURD'HUI REÇOIT SA PART, et l'ancienne clé disparaît du rapport", () => {
+      const n = noeud("n-1", "masque", { Fondu: 40 });
+      expect(traduireNomsHerites([n], avec), "deux valeurs écrites").toBe(2);
+      expect(n.data!.parametres).toEqual({ Entrée: 20, Sortie: 20 });
+      expect(pertesDesNoeuds([n], avec, new Set()).reglages).toEqual([]);
+    });
+
+    it("UN RÉGLAGE QUE LE FICHIER PORTE DÉJÀ GARDE SA VALEUR, et seul l'autre côté reçoit sa part", () => {
+      const n = noeud("n-1", "masque", { Fondu: 40, Entrée: 5 });
+      expect(traduireNomsHerites([n], avec)).toBe(1);
+      expect(n.data!.parametres).toEqual({ Entrée: 5, Sortie: 20 });
+    });
+
+    it("UNE VALEUR QUI N'EST PAS UN NOMBRE RESTE EN PLACE, et le rapport la dit perdue", () => {
+      const n = noeud("n-1", "masque", { Fondu: "long" });
+      expect(traduireNomsHerites([n], avec)).toBe(0);
+      expect(n.data!.parametres).toEqual({ Fondu: "long" });
+      expect(pertesDesNoeuds([n], avec, new Set()).reglages).toEqual(["n-1 (masque) · Fondu"]);
+    });
+
+    it("et un nombre écrit en texte, dans un fichier fait à la main, se partage comme un nombre", () => {
+      const n = noeud("n-1", "masque", { Fondu: "30" });
+      traduireNomsHerites([n], avec);
+      expect(n.data!.parametres).toEqual({ Entrée: 15, Sortie: 15 });
+    });
+
+    it("UN ANCIEN NOM VIVANT N'EST PAS PARTAGÉ, et une destination qui n'est pas un réglage ne reçoit rien", () => {
+      const n = noeud("n-1", "scission-fautive", { Gain: 3, Vieux: 1 });
+      expect(traduireNomsHerites([n], avec)).toBe(1);
+      expect(n.data!.parametres).toEqual({ Gain: 3, Niveau: 3 });
+    });
+  });
+
   it("et un graphe sain ne dit rien du tout", () => {
     const p = pertesDesNoeuds([
       noeud("n-1", "oscillateur", { Forme: "Sinus", Fréquence: 440 }),

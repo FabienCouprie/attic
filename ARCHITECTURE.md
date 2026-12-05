@@ -354,7 +354,10 @@ Attic devrait être organisé en trois couches avec des interfaces explicites :
   c'est une suite à décider avec le format de projet. Relu le 2026-11-19 : toujours pas fait, aucun
   fichier hors de `src/docs/` ne lit le manifeste. L'export `.attic`, fusionné le 2026-11-16
   (PR 370), compare la version de l'application qui a écrit le paquet, et non celle du contrat de
-  chaque nœud.
+  chaque nœud. Le 2026-12-05, une cinquième migration, `reglagesScindes` : un ancien réglage que le
+  chargement partage entre plusieurs réglages d'aujourd'hui, chacun par son facteur. Le garde
+  sépare depuis dix-huit sortes de rupture, une part changée en étant une, de quatorze sortes de
+  changement compatible.
 
 ---
 
