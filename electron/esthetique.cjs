@@ -27,9 +27,16 @@ async function obtenirSession(cheminModele) {
   let session = sessions.get(cheminModele);
   if (!session) {
     // LE PROCESSEUR EST MESURÉ, NON SUPPOSÉ. `onnxruntime-node` livre `DirectML.dll` sur Windows
-    // et `stable-audio-3.cjs` s'en sert ; ce graphe-ci ne s'y exécute pas. Mesuré le 2026-10-26
-    // sur une RTX 2060 : DirectML OUVRE le modèle en 0,9 s, puis l'exécution tombe sur
-    // `node_Reshape_2052` avec `8007023E`. Le processeur rend la tranche en 0,66 s.
+    // et `stable-audio-3.cjs` s'en sert ; ce graphe-ci ne s'y exécute sur aucune carte. Mesuré le
+    // 2026-10-26 sur l'Intel UHD (l'adaptateur que DirectML prend quand on ne lui donne pas de
+    // numéro), puis le 2026-12-05 sur la RTX 2060 : DirectML OUVRE le modèle, puis l'exécution
+    // tombe sur `node_Reshape_2052` avec `8007023E`, aux quatre niveaux d'optimisation.
+    //
+    // LA CAUSE EST DANS LE MODÈLE, PAS DANS LA CARTE : les 160 `Reshape` du fichier livré portent
+    // `allowzero=1`, que DirectML refuse. Aucune de leurs formes cibles ne contient de zéro, si bien
+    // qu'une copie à `allowzero=0` fait le même calcul (au bit près sur le processeur) et passe :
+    // 0,40 s la tranche sur la RTX, mais 1,8 s sur l'Intel, plus lent que le processeur. Cette
+    // copie n'est pas livrée. Le processeur rend la tranche en 0,66 s.
     //
     // UN RÉGLAGE « CALCUL » OFFRIRAIT DONC UNE OPTION QUI ÉCHOUE, et le contrat de composant
     // refuse déjà le réglage qui ne peut rien changer ; celui-là serait pire.
