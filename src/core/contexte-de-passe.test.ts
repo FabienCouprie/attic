@@ -17,6 +17,7 @@ const FICHE = { parametres: [
   { nom: "Graine", defaut: 0, graine: true },
   { nom: "Couleur", type: "choix", options: ["Bleu", "Rouge"], optionIds: ["bleu", "rouge"], defaut: "Bleu" },
   { nom: "Mode", type: "texte", defaut: "doux" },
+  { nom: "Carte", type: "choix", options: ["Automatique"], optionIds: ["auto"], prefixeMachine: "machine:", defaut: "Automatique" },
 ] as unknown as ParametreDef[] };
 const trouverDef = (id: string) => (id === "f" ? FICHE : undefined);
 /** Une canonisation de banc : un identifiant d'option devient son libellé français. */
@@ -101,6 +102,22 @@ describe("le contexte d'une passe", () => {
     const dire = (i: readonly { valeur: string }[]) => `inconnues : ${i.map((x) => x.valeur).join(", ")}`;
     expect(annoterValeursInconnues({ message: "fait" }, n.valeursInconnues(), dire).message).toBe("fait\ninconnues : vert");
     expect(annoterValeursInconnues({ valeurs: [] }, n.valeursInconnues(), dire)).toEqual({ valeurs: [], message: "inconnues : vert" });
+  });
+
+  it("UNE VALEUR QUI PORTE LE PRÉFIXE DE LA MACHINE EST CONNUE : elle passe telle quelle, et le reste retombe comme avant", () => {
+    // `prefixeMachine` : une carte graphique nommée ne peut pas figurer dans la liste de la fiche, et
+    // c'est le nœud qui dira si la machine la porte. La remplacer par le défaut lui ferait prendre
+    // une autre carte en silence.
+    const machine = neuf(noeud({ Carte: "machine:Une carte" }), new AbortController().signal, []);
+    expect(machine.ctx.paramTexte("Carte", "?")).toBe("machine:Une carte");
+    expect(machine.valeursInconnues()).toEqual([]);
+    // Sans le préfixe, une valeur inconnue retombe sur le défaut et se dit, comme avant.
+    const autre = neuf(noeud({ Carte: "ailleurs" }), new AbortController().signal, []);
+    expect(autre.ctx.paramTexte("Carte", "?")).toBe("Automatique");
+    expect(autre.valeursInconnues().map((x) => [x.parametre.nom, x.valeur, x.repli])).toEqual([["Carte", "ailleurs", "Automatique"]]);
+    // Et un choix qui ne déclare pas de préfixe ne l'accepte pas.
+    const sansPrefixe = neuf(noeud({ Couleur: "machine:Une carte" }), new AbortController().signal, []);
+    expect(sansPrefixe.ctx.paramTexte("Couleur", "?")).toBe("Bleu");
   });
 
   it("RETIENT QU'ON A POSÉ LA QUESTION DES SORTIES, et répond par les arêtes", () => {

@@ -124,8 +124,11 @@ export function contexteDePasse<TValeur, TRuntime>({
         // l'inspecteur montre ; le message se compose à la fin du nœud (`annoterValeursInconnues`).
         // Connue sous l'une de ses trois formes : l'identifiant, le libellé français, l'anglais. La
         // canonisation rend l'une d'elles, et laisse une valeur inconnue telle quelle.
+        // UNE VALEUR DE LA MACHINE, QUI PORTE LE PRÉFIXE DÉCLARÉ, EST CONNUE : la liste fixe ne peut
+        // pas la nommer, et c'est le nœud qui dit si la machine la porte (`prefixeMachine`).
         const connues = pDef.type === "choix" ? [...(pDef.optionIds ?? []), ...(pDef.options ?? []), ...(pDef.optionsEn ?? [])] : [];
-        if (connues.length && !connues.map(String).includes(String(c))) {
+        const deLaMachine = !!pDef.prefixeMachine && String(c).startsWith(pDef.prefixeMachine);
+        if (connues.length && !deLaMachine && !connues.map(String).includes(String(c))) {
           const repli = canoniser(pDef, pDef.defaut as string | number);
           if (!inconnues.some((x) => x.parametre.nom === nom)) inconnues.push({ parametre: pDef, valeur: p, repli });
           return String(repli);

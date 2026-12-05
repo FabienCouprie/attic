@@ -15,6 +15,8 @@ contextBridge.exposeInMainWorld("api", {
   separerDemucs: (options) => ipcRenderer.invoke("demucs:separer", options),
   genererStableAudio3: (options) => ipcRenderer.invoke("stable-audio-3:generer", options),
   genererImageSdxs: (options) => ipcRenderer.invoke("sdxs-image:generer", options),
+  // Les cartes que DirectML peut prendre, par leur nom, pour le réglage « Calcul ». Vide sous Linux.
+  cartesDirectML: () => ipcRenderer.invoke("directml:cartes"),
   noterTrancheEsthetique: (options) => ipcRenderer.invoke("esthetique:noter-tranche", options),
   genererSongsee: (options) => ipcRenderer.invoke("songsee:generer", options),
 

@@ -6,6 +6,35 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **LE RÉGLAGE « CALCUL » DES NŒUDS DIRECTML NOMME UNE CARTE DE LA MACHINE.** Demande de Fabien du 2026-12-05 : un choix du périphérique dans l'inspecteur, « Refus, par nom ».
+  - **La liste** de « Bruitage IA » et de « Texte → image (SDXS) » est suivie des cartes que DirectML voit, par leur nom : sur la machine de développement, « Intel(R) UHD Graphics » et « NVIDIA GeForce RTX 2060 ».
+    - La liste de Chromium (`app.getGPUInfo("basic").gpuDevice`) y porte quatre adaptateurs pour deux circuits : l'Intel deux fois, et le rendu logiciel de Windows (`vendorId` 0x1414), écarté. Un nom déjà vu garde son premier numéro.
+    - Le processus principal la sert par `window.api.cartesDirectML()`, canal `directml:cartes`.
+  - **Enregistrée par son nom** (`carte:NVIDIA GeForce RTX 2060`), jamais par son numéro, qui dépend de la machine : un graphe ouvert ailleurs aurait calculé sur un autre circuit sans le dire.
+  - **Une carte que la machine ne porte pas est refusée**, sans repli. Le nœud échoue en nommant les cartes présentes, et l'inspecteur l'affiche « — absente de cette machine » plutôt que comme le défaut.
+  - **Sous Linux**, où DirectML n'existe pas, la liste est vide et une carte nommée est refusée. La doc du réglage le dit, avec ce que font « Automatique » (le processeur) et « Carte graphique » (un refus).
+  - **Le cœur** remplace par le défaut une valeur de choix qu'aucune option ne reconnaît (décision du 2026-11-21). Le champ neuf `prefixeMachine` de `ParametreDef` en exempte les valeurs qui portent le préfixe déclaré.
+  - **L'inspecteur** : la liste déroulante d'un choix sort dans `ui/SaisieChoix.tsx`, le rendu d'un choix ordinaire inchangé, et l'inspecteur y perd des lignes. `ui/options-machine.ts` tient les sources que le domaine déclare dans `composition.ts`.
+  - **Demucs et l'esthétique n'offrent pas « Calcul »**, remesurés sur la RTX le 2026-12-05 :
+    - Demucs : le modèle à six pistes épuise la mémoire de la carte (`8007000E`) ; le fp16 ne lève aucune erreur, mais déborde en mémoire partagée jusqu'à 29 Go de RAM sans rendre une tranche ;
+    - l'esthétique tombe sur `node_Reshape_2052` sur les deux cartes : ses 160 `Reshape` portent `allowzero=1`. Une copie à `allowzero=0` rend les mêmes scores, en 0,40 s sur la RTX contre 0,84 s au processeur et 1,8 s sur l'Intel. Livrer ce modèle reste à décider.
+    - Un garde neuf tient les deux modules au processeur et leurs nœuds sans « Calcul ».
+  - **La notice de « Bruitage IA »** donnait des temps relevés sur l'Intel. Elle donne ceux de la RTX (un peu plus d'une seconde pour dix secondes de son à huit étapes), de l'Intel (une quinzaine) et du processeur (une minute environ).
+  - **La notice de « Texte → image (SDXS) »** donnait « environ 7,6 s par image sur la carte graphique », chiffre de l'Intel, que la PR #564 avait corrigé dans la doc du réglage mais pas dans la notice. Elle donne ceux de la RTX (un tiers de seconde), de l'Intel (huit secondes environ) et du processeur (une douzaine), et dit que « Calcul » peut nommer une carte.
+  - **`CONFIGURATION.md`** dit qu'un nœud peut imposer une carte par son nom.
+  - **`BUILD-LINUX.md` § 10.1** :
+    - il dit ce que devient une carte nommée sous Linux, et l'ajoute à la liste des épreuves ;
+    - il remplace « n'est pas vérifié » par ce que les liaisons `linux/x64` et `linux/arm64` d'onnxruntime-node 1.29.0 portent : le refus d'un fournisseur inconnu (lu dans les binaires, non exécuté) ;
+    - il donne les temps de la RTX et de l'Intel au lieu des 35,1 s et 7,6 s « sur la carte », qui étaient ceux de l'Intel ;
+    - ses renvois de lignes sont recalés.
+  - **Dans l'application construite**, sous un profil jetable, deux « Texte → image » semés, l'un sur « Intel(R) UHD Graphics », l'autre sur « Carte Z » :
+    - `cartesDirectML()` rend l'Intel (numéro 0) et la RTX (numéro 1, haute performance), sans doublon ni rendu logiciel ;
+    - l'inspecteur montre l'Intel choisie dans la liste, et « Carte Z — absente de cette machine » pour l'autre ;
+    - au Lancer, le premier rend son image, et le processus principal n'a travaillé que sur l'Intel : 10,4 s de moteur, rien sur la RTX ;
+    - le second échoue sur « La carte « Carte Z » n'est pas sur cette machine, qui porte : Intel(R) UHD Graphics, NVIDIA GeForce RTX 2060 » ;
+    - une image demandée ensuite sur la RTX, par son nom, y travaille à son tour.
+  - **Tenu par treize cas neufs** (`electron/calcul-automatique.test.ts`, `core/contexte-de-passe.test.ts`, `ui/SaisieChoix.test.ts`, `plugins/parametre-calcul.test.ts`), et par le garde des sites DirectML, qui exige désormais le réglage du nœud. Vus rouges sur huit fautes plantées, une par chemin.
+
 - **LES FICHIERS `.SF2` ENTRENT DANS LA FUSION DE SOUNDFONT.** Lot 2, sur la décision 1 de Fabien du 2026-12-04 : « oui aussi un fichier ».
   - **« Lire un SoundFont »**, nœud neuf (547 composants), pose un fichier sur le câble « SoundFont », tel qu'il est.
     - « Source » : un fichier `.sf2` lu par l'application de bureau, ou le SoundFont chargé, posé sans être recopié.
@@ -1390,7 +1419,7 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
   - **Ce qui ne change pas** : le paquet musical de Stable Audio 3, exporté en int4, est refusé par DirectML sur les deux cartes (`80070057`) ; « Automatique » le replie toujours sur le processeur.
   - **La doc du réglage « Calcul »** des deux nœuds dit quelle carte est prise, et celle de SDXS donne les temps d'une carte dédiée, ceux qu'elle donnait étant ceux de l'Intel. `CONFIGURATION.md` le dit aussi.
   - **Tenu par six cas neufs** (`electron/calcul-automatique.test.ts`) : la liste relevée sur la machine, l'absence de carte désignée, une liste qui échoue ou se tait, une session qui attend, et un garde. Ce garde exige que chaque site DirectML passe le numéro, et qu'aucun fichier n'écrive `"dml"` en dur. Il a été vu rouge sur deux fautes plantées, une par assertion.
-  - **Non remesuré** : `demucs.cjs` et `esthetique.cjs` ont écarté DirectML sur des échecs relevés avec `"dml"` sans numéro, donc sur l'Intel. Sur la RTX, ils ne sont pas mesurés.
+  - **Non remesuré** : `demucs.cjs` et `esthetique.cjs` ont écarté DirectML sur des échecs relevés avec `"dml"` sans numéro, donc sur l'Intel. Remesurés sur la RTX le 2026-12-05 : ils y échouent aussi, voir « Le réglage « Calcul » des nœuds DirectML nomme une carte ».
   - **Passe complète** : 993 fichiers, 14 542 cas verts, deux fichiers rouges.
     - `style-documentation` a refusé « RTX » en capitales dans la doc de SDXS. Le texte est réécrit, et le garde est revu vert.
     - `multicanal-traversee` est tombé au délai de son `beforeAll` (30 min), sans assertion rouge. C'était pendant une autre passe complète, puis à la relance sans autre vitest, mais sous une génération text2midi sur huit fils : 1 838 s, encore au délai.
