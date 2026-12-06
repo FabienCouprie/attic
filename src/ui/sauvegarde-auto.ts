@@ -49,8 +49,13 @@ export function decisionSauvegardeAuto(etat: {
   active?: boolean;
   cheminFichier?: string | null;
   ecritureDirecte: boolean;
+  /** Ce qu'on écrirait. Avec `rendu`, c'est le projet SANS ce que l'affichage pose : voir `contenuEtRendu`. */
   json: string;
+  /** Ce que le fichier courant porte déjà : écrit en dernier, ou ouvert. */
   dernierJson?: string | null;
+  /** Ce que l'affichage pose à l'instant, et ce que le fichier en porte. Absents : cela ne se compare pas. */
+  rendu?: string;
+  dernierRendu?: string;
 }): DecisionSauvegarde {
   // Coupée, elle l'est pour de bon : ni au battement, ni à la fermeture. « Désactiver la
   // sauvegarde automatique » ne peut pas vouloir dire « sauf une fois de temps en temps ».
@@ -59,6 +64,63 @@ export function decisionSauvegardeAuto(etat: {
   // Sans `ecrireFichier`, sauvegarder passerait par un dialogue ou un téléchargement :
   // une sauvegarde automatique doit rester invisible, ou ne pas avoir lieu.
   if (!etat.ecritureDirecte) return "sans-ecriture-directe";
-  if (etat.dernierJson !== undefined && etat.dernierJson !== null && etat.json === etat.dernierJson) return "inchange";
-  return "a-ecrire";
+  if (etat.dernierJson === undefined || etat.dernierJson === null || etat.json !== etat.dernierJson) return "a-ecrire";
+  // LE PROJET N'A PAS BOUGÉ, RESTE CE QUE L'AFFICHAGE POSE : la vue, et la taille des nœuds. Une vue
+  // déplacée ou une note agrandie s'écrivent, comme avant. Mais pour un fichier qu'on vient d'ouvrir,
+  // rien de cela n'est connu : la vue se pose après le graphe, un fichier qui n'en porte pas est
+  // cadré, et chaque nœud reçoit la taille que son rendu mesure. Inconnu, cela ne fait rien écrire.
+  if (etat.rendu === undefined || etat.dernierRendu === undefined) return "inchange";
+  return etat.rendu === etat.dernierRendu ? "inchange" : "a-ecrire";
 }
+
+/**
+ * Un projet à écrire, coupé en deux : ce qu'il contient, et ce que l'affichage y pose de lui-même.
+ *
+ * CE QUE L'AFFICHAGE POSE : la vue du canevas, et la largeur et la hauteur de chaque nœud de la
+ * racine. `AtelierNode.tsx` recopie sur un nœud la taille que son rendu mesure, au montage puis à
+ * chaque changement de son contenu ; mesuré dans l'application le 2026-12-06, un nœud ouvert sans
+ * taille recevait 316 × 101 moins de 200 ms après l'ouverture, sans que personne y touche.
+ *
+ * LES DEUX SE COMPARENT À PART depuis ce jour. La sauvegarde automatique comparait le texte entier à
+ * ce qu'elle avait écrit en dernier, et l'import ne lui disait rien de ce qu'il ouvrait : trente
+ * secondes après l'ouverture, ou à la fermeture, elle réécrivait le fichier sans que personne y ait
+ * touché. L'ouverture note désormais le contenu du projet ; ce que l'affichage pose reste inconnu
+ * jusqu'au premier battement, qui le retient sans écrire.
+ */
+export function contenuEtRendu(json: string): { contenu: string; rendu: string } {
+  const projet = JSON.parse(json) as Record<string, unknown>;
+  const noeuds = Array.isArray(projet.nodes) ? projet.nodes as Record<string, unknown>[] : [];
+  const tailles = noeuds.map((n) => {
+    const taille = [n.id, n.width ?? null, n.height ?? null];
+    delete n.width;
+    delete n.height;
+    return taille;
+  });
+  const rendu = JSON.stringify({ vue: projet.viewport ?? null, tailles });
+  delete projet.viewport;
+  return { contenu: JSON.stringify(projet), rendu };
+}
+
+/** Ce que le fichier courant porte déjà. Sans `rendu` : ouvert, et ce que l'affichage pose pas encore relevé. */
+export interface DejaEcrit { contenu: string; rendu?: string }
+
+/**
+ * L'en-cours à écrire, marqué `fichierAJour` quand son fichier porte déjà ce qu'il contient.
+ *
+ * LA SÉANCE REPRISE AU LANCEMENT SUIVANT EN A BESOIN. L'en-cours revient avec son fichier, et la
+ * sauvegarde automatique ne savait rien de ce que ce fichier portait : elle l'écrivait au premier
+ * battement. Mesuré dans l'application le 2026-12-06, une fois l'ouverture corrigée : un projet de
+ * format 99, ouvert puis refermé sans y toucher, revenait au format 1 trente secondes après le
+ * lancement suivant, sans le champ que cette version ne lit pas.
+ *
+ * LA MARQUE VOYAGE DANS L'EN-COURS, et non à côté : elle parle de ce graphe-là, et deux fenêtres
+ * écrivent chacune le leur. Un en-cours qui porte du travail pas encore écrit ne la reçoit pas, et
+ * le premier battement l'écrit comme avant ; un en-cours d'une version antérieure non plus.
+ */
+export function enCoursMarque<T extends object>(encours: T, contenu: string, fichier: string | null, deja: DejaEcrit | null): T {
+  return fichier && deja && contenu === deja.contenu ? { ...encours, fichierAJour: true } : encours;
+}
+
+/** Un en-cours relu dit-il que son fichier porte déjà ce qu'il contient ? Voir `enCoursMarque`. */
+export const fichierDejaAJour = (encours: unknown): boolean =>
+  typeof encours === "object" && encours !== null && (encours as { fichierAJour?: unknown }).fichierAJour === true;

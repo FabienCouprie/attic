@@ -3,10 +3,11 @@
 //
 // SORTI DE `ui/hooks/usePersistance.ts` le 2026-11-09, troisième pièce de son découpage (lot 2 de la
 // revue d'architecture du 2026-10-31). C'est le bloc d'`importer`, recopié ligne pour ligne, dans
-// l'ordre exact de ses effets : le fichier courant posé avant l'analyse, les métas enregistrés avant
-// les nœuds, le rechargement des fichiers avant les réglages du domaine, le graphe posé avant le
-// rapport. Le crochet l'appelle à la place exacte du bloc : l'ordre des crochets de React ne change
-// donc pas, et `importer` change d'identité à chaque rendu, comme avant.
+// l'ordre exact de ses effets : les métas enregistrés avant les nœuds, le rechargement des fichiers
+// avant les réglages du domaine, le graphe posé avant le rapport. Le crochet l'appelle à la place
+// exacte du bloc : l'ordre des crochets de React ne change donc pas, et `importer` change d'identité
+// à chaque rendu, comme avant. UN SEUL EFFET A CHANGÉ DE PLACE, le 2026-12-06 : le fichier courant,
+// posé jusque-là avant l'analyse, l'est désormais avec le graphe.
 //
 // IL NE PARTAGE RIEN AVEC LA SAUVEGARDE, que l'objet des options et la traduction `t`, que le
 // crochet lui prête au lieu d'en demander une seconde au contexte.
@@ -60,6 +61,8 @@ export interface OptionsImportProjet {
   setCurrentFilePath: (path: string | null) => void;
   /** Le lancement du moteur, pour la passe qui repose le cache d'un paquet. */
   lancerRef?: MutableRefObject<any>;
+  /** Appelé quand le graphe ouvert vient d'être posé : la sauvegarde automatique le tient pour déjà écrit. */
+  noterOuverture?: () => void;
 }
 
 /**
@@ -114,9 +117,6 @@ export async function importerProjet(
   const texte = paquet ? paquet.projet : (lu as { texte: string }).texte;
   const chemin = lu.chemin;
   console.log("[persistance] importer chemin=", chemin);
-  // UN PAQUET N'EST PAS UN FICHIER COURANT : la sauvegarde automatique y écrirait du JSON, et
-  // effacerait les données qu'il porte. Le projet ouvert est donc sans fichier, comme un exemple.
-  o.setCurrentFilePath(paquet ? null : chemin);
   let json: any;
   try {
     json = JSON.parse(texte);
@@ -200,8 +200,18 @@ export async function importerProjet(
   perte.fiches.push(...fiches);
   perte.reglages.push(...reglages);
   const aretesValides = filtrerAretesInvalides(importedNodes, json.edges || [], perte.aretes);
+  // LE FICHIER COURANT CHANGE AVEC LE GRAPHE, DANS LE MÊME RENDU, ET JAMAIS AVANT. Il était posé
+  // avant l'analyse : un fichier illisible devenait le fichier courant alors que le projet d'avant
+  // restait à l'écran, et la sauvegarde automatique écrivait ce projet dedans, au battement suivant
+  // ou à la fermeture. Relevé par la revue du 2026-12-06, mesuré dans l'application : le fichier
+  // refusé recevait les 8 nœuds du projet ouvert.
+  // UN PAQUET N'EST PAS UN FICHIER COURANT : la sauvegarde automatique y écrirait du JSON, et
+  // effacerait les données qu'il porte. Le projet ouvert est donc sans fichier, comme un exemple.
+  o.setCurrentFilePath(paquet ? null : chemin);
   o.setNodes(importedNodes);
   o.setEdges(aretesValides);
+  // ET CE QUI VIENT D'ÊTRE OUVERT N'EST PAS À ÉCRIRE : voir `ouvertureANoterRef` de `usePersistance`.
+  o.noterOuverture?.();
   // LE GRAPHE D'AVANT EST ABANDONNÉ AVEC SA PASSE, s'il en tourne une : ce qu'elle dira encore est
   // écarté, et rien ne s'écrit sur le graphe importé. Voir `perimes`.
   o.envoyer({ genre: "oublier", ids: "tout", grapheAbandonne: true });

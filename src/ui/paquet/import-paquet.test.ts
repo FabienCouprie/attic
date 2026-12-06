@@ -30,7 +30,7 @@ function temoins() {
   const lancer = vi.fn();
   const o = {
     setNodes: vi.fn(note("setNodes")), setEdges: vi.fn(note("setEdges")), setPile: vi.fn(note("setPile")),
-    setCurrentFilePath: vi.fn(note("setCurrentFilePath")), rfInstance: null, repertoire: "",
+    setCurrentFilePath: vi.fn(note("setCurrentFilePath")), noterOuverture: vi.fn(note("noterOuverture")), rfInstance: null, repertoire: "",
     grapheRacineRef: { current: racine }, vueAPoserRef: { current: vue },
     envoyer: ((m) => { m.envoyer({ genre: "importerCache", entrees: [["ancien", { valeurs: [1] } as never]] }); return m.envoyer; })(creerMoteurDuCache()),
     lancerRef: { current: lancer },
@@ -155,22 +155,34 @@ describe("un paquet sain s'ouvre avec son cache", () => {
   });
 });
 
-describe("un .json s'ouvre comme avant", () => {
-  it("SANS CACHE NI REPOSE, et son fichier courant posé avant l'analyse, comme avant", async () => {
+describe("un .json s'ouvre sans cache, et son fichier courant change avec le graphe", () => {
+  // LE FICHIER COURANT ÉTAIT POSÉ AVANT L'ANALYSE, et ces deux cas le tenaient « comme avant ». Relevé
+  // par la revue du 2026-12-06 : un fichier illisible devenait ainsi le fichier courant du projet
+  // resté à l'écran, que la sauvegarde automatique écrivait dedans.
+  it("SANS CACHE NI REPOSE, le fichier courant posé juste avant le graphe, et l'ouverture notée juste après", async () => {
     const { o, appels, lancer } = temoins();
     vi.stubGlobal("window", { api: { cheminFichier: () => "C:/p/projet.attic" } });
     await importerProjet(o, t, new File([PROJET], "projet.attic"));
-    expect(appels.slice(0, 2)).toEqual(["setCurrentFilePath", "setPile"]);
+    expect(appels).toEqual(["setPile", "setCurrentFilePath", "setNodes", "setEdges", "noterOuverture"]);
     expect(o.setCurrentFilePath).toHaveBeenCalledWith("C:/p/projet.attic");
     expect(cles(o).length).toBe(0);
     expect(lancer).not.toHaveBeenCalled();
   });
 
-  it("UN JSON ILLISIBLE POSE ENCORE LE FICHIER COURANT AVANT L'ANALYSE, comme avant, et n'ouvre rien", async () => {
-    const { o, appels } = temoins();
+  it("UN JSON ILLISIBLE NE TOUCHE À RIEN : ni le fichier courant, ni le graphe, ni la pile", async () => {
+    const { o, appels, vue, racine } = temoins();
+    vi.stubGlobal("window", { api: { cheminFichier: () => "C:/p/casse.json" } });
     await importerProjet(o, t, new File(["{pas du json"], "casse.json"));
-    expect(appels).toEqual(["setCurrentFilePath"]);
+    expect(appels).toEqual([]);
+    expect(cles(o)).toEqual(["ancien"]);
+    expect([o.vueAPoserRef.current, o.grapheRacineRef.current]).toEqual([vue, racine]);
     expect(alertes).toEqual(["persistance.importInvalide"]);
+  });
+
+  it("UN PAQUET SAIN NOTE SON OUVERTURE LUI AUSSI, après son graphe", async () => {
+    const { o, appels } = temoins();
+    await importerProjet(o, t, new File([await paquetSain() as BlobPart], "projet.attic"));
+    expect(appels).toEqual(["setPile", "setCurrentFilePath", "setNodes", "setEdges", "noterOuverture"]);
   });
 });
 

@@ -18,6 +18,7 @@ import { demarrage } from "../fenetre";
 import { couleurArete } from "../ports-canevas";
 import { noeudsRelus } from "../en-cours-a-relire";
 import { rechargerFichiersPersistes } from "../rechargerFichiers";
+import { fichierDejaAJour } from "../sauvegarde-auto";
 import { filtrerAretesInvalides } from "../validerGraphe";
 
 export interface OptionsEnCours {
@@ -26,9 +27,11 @@ export interface OptionsEnCours {
   rfInstance: any;
   setNodes: Dispatch<SetStateAction<any[]>>;
   setEdges: Dispatch<SetStateAction<Edge[]>>;
+  /** Levé quand la séance reprise est posée et que son fichier la porte déjà : voir `usePersistance`. */
+  ouvertureANoterRef: { current: boolean };
 }
 
-export function useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges }: OptionsEnCours) {
+export function useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges, ouvertureANoterRef }: OptionsEnCours) {
   const enCoursCharge = useRef(false);
   useEffect(() => {
     if (enCoursCharge.current) return;
@@ -49,6 +52,12 @@ export function useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges }: O
         // Les nœuds rechargés sont rendus, et non écrits en place : voir `ui/rechargerFichiers.ts`.
         setNodes(await rechargerFichiersPersistes(nodesRestaures));
         setEdges(edgesValides);
+        // LA SÉANCE REPRISE N'EST PAS À ÉCRIRE QUAND SON FICHIER LA PORTE DÉJÀ. Mesuré le 2026-12-06 :
+        // la sauvegarde automatique écrivait le fichier repris trente secondes après chaque
+        // lancement, et un projet d'un format plus récent, ouvert la veille sans y toucher, y perdait
+        // ce que cette version ne lit pas. L'en-cours le dit lui-même (`enCoursMarque` de
+        // `ui/sauvegarde-auto.ts`), et le drapeau se lève avec le graphe, dans le même rendu.
+        if (fichierDejaAJour(data)) ouvertureANoterRef.current = true;
         // Les réglages de domaine de l'en-cours, comme le cadrage : une séance reprise rend ce
         // qu'elle rendait. Côté audio, sa fréquence de travail ; un en-cours sans elle vaut 44 100.
         servicesDomaine().appliquerReglagesDeProjet(data);
