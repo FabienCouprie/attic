@@ -22,6 +22,7 @@ import type {
 } from "../plugins/formes-des-canaux";
 
 import { LecteurAudio } from "../ui/lecteur-audio";
+import { DessinSur } from "../ui/DessinSur";
 export function VueCouleurSunoIA({ data }: VueProps) {
   const { t, lang } = useI18n();
   const p = data.parametres ?? {};
@@ -131,7 +132,7 @@ export function VueGravure({ data }: VueProps) {
   // pas, et sa gravure était écrasée à zéro.
   return (
     <div className="attic-node-vue-gravure">
-      <div className="attic-node-vue-gravure-inner" dangerouslySetInnerHTML={{ __html: svg }} />
+      <DessinSur className="attic-node-vue-gravure-inner" svg={svg} />
     </div>
   );
 }
@@ -149,7 +150,7 @@ export function VueVexFlow({ data }: VueProps) {
   }
   return (
     <div className="attic-node-vue-vexflow">
-      <div className="attic-node-vue-vexflow-inner" dangerouslySetInnerHTML={{ __html: svg }} />
+      <DessinSur className="attic-node-vue-vexflow-inner" svg={svg} />
     </div>
   );
 }
@@ -372,7 +373,8 @@ export function VueAnimationSvg({ data }: VueProps) {
   if (!svg.includes("<svg")) {
     return <div className="attic-node-vue-animation" style={{ padding: 4 }}><div style={{ fontSize: 11, opacity: 0.5 }}>{t("export.avantLancer")}</div></div>;
   }
-  // L'animation est écrite en SMIL : posée telle quelle dans la page, elle tourne.
+  // L'animation est écrite en SMIL : posée dans la page, elle tourne. Elle y est posée par
+  // `DessinSur`, qui refait ses balises et garde celles de l'animation.
   //
   // SA HAUTEUR EST SA LARGEUR, et ne se déduit d'aucun ancêtre : voir `.attic-node-vue-animation`
   // dans atelier.css. Ces classes-là ne sont pas celles des nœuds VexFlow, qu'elle empruntait et
@@ -384,7 +386,7 @@ export function VueAnimationSvg({ data }: VueProps) {
   // suite de pulsations, elles s'écoutent au même endroit.
   return (
     <div className="attic-node-vue-animation">
-      <div ref={boite} className="attic-node-vue-animation-inner" dangerouslySetInnerHTML={{ __html: svg }} />
+      <DessinSur boite={boite} className="attic-node-vue-animation-inner" svg={svg} />
       {typeof data.audioResultatUrl === "string" && (
         <LecteurAudio
           key={data.audioResultatUrl}

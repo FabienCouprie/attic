@@ -6,7 +6,7 @@ Attic est un éditeur nodal pour la musique et le son : Electron, Vite, React 19
 
 **La règle qui gouverne toutes les autres : ici, une affirmation se mesure.** Un chiffre annoncé
 sans avoir été relevé est traité comme une faute, pas comme une approximation. Le dépôt porte pour
-cela un banc de mesure, une base d'empreintes et quarante-six gardes sur lui-même : ils
+cela un banc de mesure, une base d'empreintes et quarante-sept gardes sur lui-même : ils
 s'emploient, ils ne se réinventent pas.
 
 ---
@@ -198,7 +198,7 @@ se relève donc à l'oreille, et non par un garde.
 
 Ceux-là ne dépendent d'aucun harnais : `npx vitest run` les heurte tous.
 
-- **`src/docs/*.test.ts`** — quarante-six contrats sur le dépôt lui-même : registre des réglages,
+- **`src/docs/*.test.ts`** — quarante-sept contrats sur le dépôt lui-même : registre des réglages,
   **le contrat de chaque composant tel qu'un graphe enregistré en dépend**, graines,
   cœurs par trames, registre anglais, **texte en dur des vues — qu'aucun ne dépende de la langue** —,
   caractères de contrôle, style de documentation, classement
@@ -214,7 +214,9 @@ Ceux-là ne dépendent d'aucun harnais : `npx vitest run` les heurte tous.
   qu'aucun composant reçu ne prenne la place d'un natif** —, **les clés de réglage des graphes
   livrés — une valeur enregistrée doit encore être lue** —, **les écritures refusées — qu'aucun
   appel à `ecrireFichier` ne jette son résultat, la sanction par racines étant armée** —, **les vues
-  d'image — qu'aucun composant qui rend une image ne la cache à son nœud** —, **les options lues —
+  d'image — qu'aucun composant qui rend une image ne la cache à son nœud** —, **les puits HTML —
+  qu'aucun fichier de `src/` ne verse un texte dans la page comme du HTML, un dessin SVG reçu passant
+  par `ui/DessinSur.tsx`, qui le refait balise par balise** —, **les options lues —
   qu'aucun champ du type des options d'un module audio ne reste sans lecteur** —, **le fichier de
   configuration — qu'aucune de ses clés ne reste sans lecteur ni sans sa ligne dans `CONFIGURATION.md`** —,
   **les indices du moteur — que chacun soit porté par une vraie fiche d'un exemple que jouent le journal

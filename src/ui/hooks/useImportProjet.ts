@@ -29,6 +29,7 @@ import {
   type MetaComposant, type PerteAuChargement,
 } from "../../core";
 import { servicesDomaine } from "../../core/services-domaine";
+import { CHAMPS_DU_PROJET } from "../../core/saisies";
 import { messageMetasRefuses, type RefusDuRegistre } from "../../refus-du-registre";
 import { registreUI } from "../registre-actif";
 import { pertesDesNoeuds, traduireNomsHerites } from "../pertes-chargement";
@@ -155,7 +156,16 @@ export async function importerProjet(
     ...n,
     // AUCUN GESTE N'EST POSÉ ICI : le nœud importé les reçoit du contexte de `ui/gestes-noeud.ts`,
     // les mêmes que tout autre nœud, et aucune correction ne peut plus s'appliquer qu'à moitié.
-    data: { ...n.data },
+    //
+    // ET UN FICHIER NE POSE SUR UN NŒUD QUE CE QU'UN PROJET ÉCRIT, `CHAMPS_DU_PROJET` : ses saisies
+    // conservées et sa structure. `data` était recopié tel quel, quand l'écrivain et la reprise de
+    // séance ne gardent que ces champs-là : un fichier fabriqué posait donc sur un nœud ce que seule
+    // une exécution dépose, un message, un dessin, une adresse de son, et la vue le montrait sans
+    // Lancer. Relevé par la revue du 2026-12-06. L'ordre des champs est celui du fichier. Un fichier
+    // écrit par Attic ne porte rien d'autre, à trois champs anciens près : `sf2InstrumentIdx` et
+    // `pistesVidees`, que plus rien ne lit, et `replie`, qu'un seul commit a écrit et que la table
+    // déclare non enregistré.
+    data: Object.fromEntries(Object.entries(n.data ?? {}).filter(([c]) => CHAMPS_DU_PROJET.has(c))),
   }));
 
   // Recharger les fichiers persistés (Electron) : le File n'est pas sérialisable, mais le chemin
