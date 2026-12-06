@@ -59,7 +59,7 @@ function poserPont(o: { refusOuvrir?: string; refusPas?: number; surPas?: (n: nu
         journal.ouvert.push(options);
         return o.refusOuvrir
           ? { ok: false, erreur: o.refusOuvrir }
-          : { ok: true, jetons: NOMS, spiece: SPIECE, fournisseur: "dml", paquet: "text2midi" };
+          : { ok: true, jetons: NOMS, spiece: SPIECE, fournisseur: "dml", paquet: "text2midi-v2" };
       },
       text2midiEncoder: async (options: { ids: number[] }) => { journal.ids.push(options.ids); return { ok: true, numero: 7 }; },
       text2midiPas: async (options: { numero: number; jetons: number[] }) => {
@@ -113,7 +113,7 @@ describe("Composer un MIDI", () => {
     const hauteurs = pistes[0].flatMap((e) => (e.type === "noteOn" && "noteNumber" in e ? [e.noteNumber] : []));
     expect(hauteurs.length).toBeGreaterThan(10);
     expect(hauteurs.every((h) => [0, 2, 4, 5, 7, 9, 11].includes(h % 12))).toBe(true);
-    expect(r.message).toMatch(/^text2midi · dml · 200 jetons · \d+ notes · 1 pistes · 90 BPM · 3\/4 · graine 5 · \d+ s$/);
+    expect(r.message).toMatch(/^text2midi-v2 · dml · 200 jetons · \d+ notes · 1 pistes · 90 BPM · 3\/4 · graine 5 · \d+ s$/);
   });
 
   it("suit le style branché sur l'entrée « Style », au poids réglé, et le dit", async () => {

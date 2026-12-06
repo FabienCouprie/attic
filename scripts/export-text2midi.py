@@ -19,51 +19,57 @@
 # télécharge les 990 Mo de poids de FLAN-T5 puis les écrase (`_reset_parameters` suit `from_pretrained`),
 # de sorte que l'encodeur publié n'a de FLAN-T5 que sa configuration et ses normalisations.
 #
-# CE QUI EST ÉCRIT : deux dossiers, un par précision (décision D4 du 2026-12-05, « fp32 ou fp16 au
-# choix »), chacun complet pour que l'on n'en télécharge qu'un :
-#   <sortie>/text2midi/       encodeur.onnx, decodeur.onnx en float32 (439 + 464 Mo), carte ou processeur
-#   <sortie>/text2midi-fp16/  les mêmes, calcul en float16 (220 + 232 Mo), carte seulement
-# et dans chacun `vocab_remi.json` (la table des 524 jetons REMI, lisible sans miditok), `spiece.model`,
-# `LICENSE` et un `README.md`. Les deux graphes prennent et rendent du float32 dans les deux précisions : les
-# entrées et sorties float16 d'onnxruntime-node avaient échoué au lot 0.
+# LE DÉCODEUR TOURNE DANS LE RÉGIME DE SON ENTRAÎNEMENT, et non dans celui du `generate` publié.
+#   — L'entraînement (`model/data_loader_remi.py`, `model/train_accelerate.py` du dépôt GitHub) complète
+#     chaque suite par PAD jusqu'à 2048 jetons, et le décodeur lit `tgt[:, :-1]` : n = 2047, toujours.
+#   — L'auto-attention découpe ses têtes par `.view(b, 8, n, -1)` SANS TRANSPOSITION : la tranche s (96
+#     valeurs) de la position t devient la ligne f = 8t + s, rangée dans la pseudo-tête ⌊f / n⌋, et
+#     l'attention causale ne lui montre que les lignes de [n·⌊f / n⌋, f]. Ce que voit une position dépend
+#     donc de n.
+#   — `generate` fait croître n de 1 à la longueur demandée : le modèle compose dans une disposition qu'il
+#     n'a jamais vue. Mesuré le 2026-12-06 sur douze chorals écartés : 1,270 bit par jeton dans le régime
+#     de `generate`, 0,685 dans celui de l'entraînement, poids et consigne inchangés.
+# À n fixé à 2047, l'état d'une position ne change plus quand la suite grandit : ses clés et ses valeurs,
+# une fois calculées, sont gardées, et chaque pas ne calcule plus que sa position. D'où trois graphes :
 #
 #   encodeur  input_ids int64 [1, m], attention_mask int64 [1, m]  ->  memoire float32 [1, m, 768]
-#   decodeur  jetons int64 [1, n] (BOS = 1 en tête), memoire       ->  logits float32 [1, 524]
+#   croisee   memoire                                               ->  croiseeK, croiseeV float32 [18, m, 768]
+#   pas       jeton, position, debut int64 [1], cacheK, cacheV float32 [18, W, 768],
+#             croiseeK, croiseeV                                    ->  logits float32 [524], k, v float32 [18, 768]
 #
-# Le décodeur ne rend que les logits de la DERNIÈRE position : c'est tout ce que lit la boucle de
-# génération, et le modèle publié n'admet aucun cache (voir plus bas). Chaque pas repasse donc la suite
-# entière ; la mémoire de l'encodeur, elle, se calcule une fois (la référence la recalcule à chaque pas,
-# pour la même valeur).
+# `pas` écrit le jeton de la position `position` et rend les logits du suivant, avec ses clés et valeurs
+# d'auto-attention, couche par couche. `cacheK` et `cacheV` portent celles des positions `debut` à
+# `position - 1`, où `debut` est la première position qu'une ligne de `position` peut voir :
+# ⌊2047·⌊8·position / 2047⌋ / 8⌋. La suite ne peut pas dépasser 2047 jetons, BOS compris.
 #
-# LE CALCUL EST CELUI DE LA RÉFÉRENCE, DÉFAUTS COMPRIS, et ils sont trois. L'encodeur est aléatoire
-# (xavier, cf. plus haut). `PositionalEncoding` indexe le lot (`pe[:x.size(0)]`) : chaque jeton reçoit
-# la même position 0. Et l'auto-attention découpe ses têtes par `.view(b, 8, n, -1)` sans transposition,
-# ce qui mêle les positions : les états passés changent à chaque jeton, d'où l'absence de cache. Les
-# corriger changerait le modèle que les poids ont appris.
+# LES AUTRES DÉFAUTS DE LA RÉFÉRENCE SONT GARDÉS, puisque les poids les ont appris : l'encodeur aléatoire
+# (xavier, cf. plus haut), et `PositionalEncoding`, qui indexe le lot (`pe[:x.size(0)]`) et ajoute à toute
+# la suite le même pe[0].
 #
-# FIDÉLITÉ, MESURÉE le 2026-12-05 avec onnxruntime-node 1.29 contre le code de référence intact (torch
-# 2.5.1, processeur), sur deux consignes (76 et 27 jetons de texte) et des suites de 1 à 2000 jetons :
-#   float32, processeur et DirectML : mémoire à 8e-7 près, logits à 1,6e-5 près, argmax toujours égal,
-#     lois de tirage à 0,9 à 2,4e-6 près en variation totale ; deux générations de 300 jetons
-#     (gloutonne, et tirée avec les mêmes uniformes) identiques jeton pour jeton.
-#   float16, DirectML : mémoire à 2,6e-3 près, logits à 3,2e-2 près, argmax toujours égal, lois de
-#     tirage à 3,4e-3 près en variation totale. La loi est la même, la suite ne l'est plus : avec les
-#     mêmes uniformes, la génération tirée diverge au pas 10, la gloutonne au pas 30, sur deux logits
-#     de tête à 2e-3 l'un de l'autre. L'encodeur float32 devant le décodeur float16 n'y change rien
-#     (variation totale 4,3e-3 au plus) : le paquet float16 est float16 de bout en bout.
+# CE QUI EST ÉCRIT : deux dossiers, un par précision (décision D4 du 2026-12-05, « fp32 ou fp16 au
+# choix »), chacun complet pour que l'on n'en télécharge qu'un :
+#   <sortie>/text2midi-v2/       encodeur, croisee, pas en float32 (439 + 85 + 372 Mo)
+#   <sortie>/text2midi-v2-fp16/  les mêmes, calcul en float16 (220 + 43 + 186 Mo), carte seulement
+# et dans chacun `vocab_remi.json` (la table des 524 jetons REMI, lisible sans miditok), `spiece.model`,
+# `LICENSE` et un `README.md`. Les graphes prennent et rendent du float32 dans les deux précisions : les
+# entrées et sorties float16 d'onnxruntime-node avaient échoué au lot 0. Les paquets d'avant
+# (`text2midi`, `text2midi-fp16`, régime de `generate`) gardent leur nom : un contenu neuf en prend un.
 #
-# RETOUCHES, SANS EFFET SUR LE CALCUL :
-# - `precompute_freqs_cis` rend un tenseur vide : la référence la calcule à chaque passe sans s'en servir
-#   (l'appel de la rotation est commenté), et elle produit un tenseur complexe que l'export ne sait pas
-#   écrire ;
-# - l'attention croisée (`nn.MultiheadAttention`) est réécrite à l'identique par `attention_croisee` :
-#   celle de torch fige dans le graphe la longueur de la mémoire vue au traçage ;
-# - en float16 seulement, `scaled_dot_product_attention` est réécrite par `sdpa_explicite` : sa
-#   traduction ONNX pose le masque causal en float32, et onnxruntime refuse un graphe qui mêle les types ;
-# - en float16 seulement, sans pliage des constantes : plié, chaque poids transposé sortait en float32
-#   suivi d'un Cast (393 Mo au lieu de 232) ;
-# - `_add_onnxscript_fn` de l'exporteur est rendue neutre : elle n'insère que des fonctions onnxscript
-#   personnalisées, que ce modèle n'a pas, et exige pour cela le paquet `onnx`.
+# FIDÉLITÉ, MESURÉE le 2026-12-06 avec onnxruntime-node 1.29 contre la passe complète du régime de
+# l'entraînement, faite par le code de référence intact (torch 2.5.1, processeur), sur 2001 positions
+# (frontières des pseudo-têtes comprises) :
+#   torch, pas à cache contre passe complète : logits à 2,5e-5 près, argmax toujours égal ;
+#   float32, processeur : logits à 3,0e-5, loi de tirage à 0,9 à 5e-6 en variation totale, 31 ms par pas ;
+#   float32, DirectML (RTX 2060) : logits à 1,6e-5, 34 ms par pas ;
+#   float16, DirectML : logits à 0,105, loi à 1,2e-2, argmax égal à 99,65 %, 34 ms par pas ;
+#   float16, processeur : 747 ms par pas, d'où le refus du processeur en float16.
+#
+# RETOUCHES DE L'EXPORTEUR, SANS EFFET SUR LE CALCUL :
+# - `_add_onnxscript_fn` est rendue neutre : elle n'insère que des fonctions onnxscript personnalisées, que
+#   ce modèle n'a pas, et exige pour cela le paquet `onnx` ;
+# - en float16, sans pliage des constantes : plié, chaque poids transposé sortait en float32 suivi d'un
+#   Cast. Les tranches de `in_proj` de l'attention croisée sont donc copiées à part : découpées dans le
+#   calcul, elles auraient emporté la matrice entière.
 import copy
 import hashlib
 import importlib.util
@@ -89,6 +95,10 @@ COMMIT = "9bc9147"
 APACHE_SHA256 = "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
 assert hashlib.sha256(LICENCE.read_bytes()).hexdigest() == APACHE_SHA256, f"{LICENCE} n'est pas le texte d'Apache-2.0"
 
+N = 2047          # la longueur que le décodeur a toujours vue à l'entraînement
+TETES, D, COUCHES = 8, 768, 18
+LARGEUR = D // TETES
+
 # LES TROIS IMPORTS DE LA RÉFÉRENCE QUI NE SERVENT PAS EN GÉNÉRATION, bouchés plutôt qu'installés :
 # `st_moe_pytorch` ne sert que si use_moe=True (le modèle publié tourne sans), `jsonlines` qu'à
 # l'entraînement, et `rearrange` n'est jamais appelé.
@@ -109,41 +119,7 @@ T5EncoderModel.from_pretrained = classmethod(depuis_config)
 spec = importlib.util.spec_from_file_location("transformer_model", MODELE / "transformer_model.py")
 tm = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(tm)
-tm.precompute_freqs_cis = lambda **k: torch.zeros(0)
 onnx_proto_utils._add_onnxscript_fn = lambda proto, opsets: proto
-
-
-def attention_croisee(self, query, key, value, key_padding_mask=None, need_weights=True, attn_mask=None,
-                      average_attn_weights=True, is_causal=False):
-    """L'attention croisée du décodeur : projections, SDPA à l'échelle 1/√96, projection de sortie, en
-    `reshape(b, -1, …)` qui laisse les deux longueurs libres. Seul le cas de la référence est pris."""
-    assert key_padding_mask is None and attn_mask is None and not is_causal and self.batch_first
-    assert self._qkv_same_embed_dim and self.bias_k is None and not self.add_zero_attn
-    E, H = self.embed_dim, self.num_heads
-    w_q, w_k, w_v = self.in_proj_weight.chunk(3)
-    b_q, b_k, b_v = self.in_proj_bias.chunk(3)
-    b = query.shape[0]
-
-    def tetes(t):
-        return t.reshape(b, -1, H, E // H).transpose(1, 2)
-
-    o = F.scaled_dot_product_attention(tetes(F.linear(query, w_q, b_q)), tetes(F.linear(key, w_k, b_k)),
-                                       tetes(F.linear(value, w_v, b_v)))
-    return F.linear(o.transpose(1, 2).reshape(b, -1, E), self.out_proj.weight, self.out_proj.bias), None
-
-
-torch.nn.MultiheadAttention.forward = attention_croisee
-SDPA_TORCH = F.scaled_dot_product_attention
-
-
-def sdpa_explicite(q, k, v, attn_mask=None, dropout_p=0.0, is_causal=False, scale=None):
-    """L'attention à produit scalaire, en clair : q mis à l'échelle 1/√d avant le produit, masque
-    triangulaire inférieur, softmax, produit par v. Pour l'export en float16 seulement."""
-    assert attn_mask is None and dropout_p == 0.0 and scale is None
-    s = torch.matmul(q * (1.0 / math.sqrt(q.shape[-1])), k.transpose(-2, -1))
-    if is_causal:
-        s = s.masked_fill(~torch.ones(q.shape[-2], k.shape[-2], dtype=torch.bool).tril(), float("-inf"))
-    return torch.matmul(torch.softmax(s, dim=-1), v)
 
 
 class Encodeur(torch.nn.Module):
@@ -155,20 +131,71 @@ class Encodeur(torch.nn.Module):
         return self.enc(input_ids=input_ids, attention_mask=attention_mask).last_hidden_state.float()
 
 
-class Decodeur(torch.nn.Module):
-    """Le corps de `Transformer.forward` sans l'encodeur, et la projection de la dernière position."""
+def tranches(couches, rang):
+    """La tranche `rang` (0 = Q, 1 = K, 2 = V) de `in_proj` de l'attention croisée, couche par couche."""
+    poids = torch.stack([c.multihead_attn.in_proj_weight.chunk(3)[rang].detach().clone() for c in couches])
+    biais = torch.stack([c.multihead_attn.in_proj_bias.chunk(3)[rang].detach().clone() for c in couches])
+    return poids, biais
+
+
+class Croisee(torch.nn.Module):
+    """Les clés et valeurs de l'attention croisée : la mémoire ne change pas d'un pas à l'autre."""
 
     def __init__(self, m):
         super().__init__()
-        self.input_emb, self.pos_encoder = m.input_emb, m.pos_encoder
-        self.decoder, self.projection = m.decoder, m.projection
-        self.echelle = math.sqrt(m.d_model)
+        for nom, rang in (("K", 1), ("V", 2)):
+            w, b = tranches(m.decoder.layers, rang)
+            self.register_buffer(f"w{nom}", w)
+            self.register_buffer(f"b{nom}", b)
 
-    def forward(self, jetons, memoire):
-        x = self.pos_encoder(self.input_emb(jetons) * self.echelle)
-        h = self.decoder(x, memoire.to(self.projection.weight.dtype), memory_mask=None,
-                         memory_key_padding_mask=None, tgt_is_causal=True, memory_is_causal=False)
-        return self.projection(h[:, -1]).float()
+    def forward(self, memoire):
+        x = memoire[0].to(self.wK.dtype)
+        return ((torch.matmul(x, self.wK.transpose(1, 2)) + self.bK[:, None, :]).float(),
+                (torch.matmul(x, self.wV.transpose(1, 2)) + self.bV[:, None, :]).float())
+
+
+class Pas(torch.nn.Module):
+    """Une position du décodeur, dans la disposition de l'entraînement (n = 2047), depuis les clés et valeurs
+    gardées. Le calcul est celui de `TransformerDecoderLayer` (normes après, ReLU), ligne pour ligne."""
+
+    def __init__(self, m):
+        super().__init__()
+        self.input_emb, self.projection = m.input_emb, m.projection
+        self.couches, self.norme = m.decoder.layers, m.decoder.norm
+        # `PositionalEncoding` ajoute pe[:taille du lot] : au lot 1, le même pe[0] à toutes les positions.
+        self.register_buffer("pe0", m.pos_encoder.pe[0, 0].detach().clone())
+        w, b = tranches(self.couches, 0)
+        self.register_buffer("wQ", w)
+        self.register_buffer("bQ", b)
+        self.echelle = math.sqrt(D)
+
+    def forward(self, jeton, position, debut, cacheK, cacheV, croiseeK, croiseeV):
+        t = self.pe0.dtype
+        cacheK, cacheV, croiseeK, croiseeV = (x.to(t) for x in (cacheK, cacheV, croiseeK, croiseeV))
+        x = self.input_emb(jeton) * self.echelle + self.pe0                     # [1, 768]
+        lignes_t = position * TETES + torch.arange(TETES)                       # les lignes de la position
+        lignes = debut * TETES + torch.arange((cacheK.shape[1] + 1) * TETES)    # celles des clés, elle comprise
+        depart = torch.div(lignes_t, N, rounding_mode="floor") * N              # le début de leur pseudo-tête
+        permis = (lignes[None, :] >= depart[:, None]) & (lignes[None, :] <= lignes_t[:, None])
+        ks, vs = [], []
+        for i, c in enumerate(self.couches):
+            q, k, v = c.self_attn.to_qkv(x).chunk(3, dim=-1)
+            K = torch.cat([cacheK[i], k], 0).reshape(-1, LARGEUR)
+            V = torch.cat([cacheV[i], v], 0).reshape(-1, LARGEUR)
+            s = torch.matmul(q.reshape(TETES, LARGEUR) * (1.0 / math.sqrt(LARGEUR)), K.t())
+            s = s.masked_fill(~permis, float("-inf"))
+            x = c.norm1(x + c.self_attn.to_out(torch.matmul(torch.softmax(s, -1), V).reshape(1, D)))
+            # L'attention croisée, têtes standard (transposées) : celle de `nn.MultiheadAttention`.
+            q2 = F.linear(x, self.wQ[i], self.bQ[i]).reshape(TETES, 1, LARGEUR)
+            Kc = croiseeK[i].reshape(-1, TETES, LARGEUR).transpose(0, 1)
+            Vc = croiseeV[i].reshape(-1, TETES, LARGEUR).transpose(0, 1)
+            s2 = torch.matmul(q2 * (1.0 / math.sqrt(LARGEUR)), Kc.transpose(1, 2))
+            o2 = torch.matmul(torch.softmax(s2, -1), Vc).reshape(1, D)
+            x = c.norm2(x + F.linear(o2, c.multihead_attn.out_proj.weight, c.multihead_attn.out_proj.bias))
+            x = c.norm3(x + c.linear2(F.relu(c.linear1(x))))
+            ks.append(k[0])
+            vs.append(v[0])
+        return self.projection(self.norme(x))[0].float(), torch.stack(ks).float(), torch.stack(vs).float()
 
 
 def exporter(module, args, chemin, entrees, sorties, axes, plier):
@@ -198,21 +225,30 @@ base_model: amaai-lab/text2midi
 library_name: onnxruntime
 ---
 
-# text2midi — export ONNX {precision} (pour Attic)
+# text2midi — export ONNX {precision}, régime de l'entraînement (pour Attic)
 
 Export ONNX du modèle [amaai-lab/text2midi](https://huggingface.co/amaai-lab/text2midi), commit `{commit}`,
 pour le nœud « Composer un MIDI » d'[Attic](https://github.com/FabienCouprie/attic). Engendré par
-`scripts/export-text2midi.py` du dépôt d'Attic, qui documente l'export, ses retouches et la fidélité mesurée.
+`scripts/export-text2midi.py` du dépôt d'Attic, qui documente l'export, le régime de calcul et la fidélité mesurée.
 
 | Fichier | Rôle |
 |---|---|
 | `encodeur.onnx` | encodeur T5-base : `input_ids`, `attention_mask` int64 [1, m] → `memoire` float32 [1, m, 768] |
-| `decodeur.onnx` | décodeur 18 couches : `jetons` int64 [1, n], `memoire` → `logits` float32 [1, 524] de la dernière position |
+| `croisee.onnx` | clés et valeurs de l'attention croisée : `memoire` → `croiseeK`, `croiseeV` float32 [18, m, 768] |
+| `pas.onnx` | une position du décodeur : `jeton`, `position`, `debut` int64 [1], `cacheK`, `cacheV` float32 [18, W, 768], `croiseeK`, `croiseeV` → `logits` float32 [524], `k`, `v` float32 [18, 768] |
 | `vocab_remi.json` | les 524 jetons REMI (miditok 3.0.3), rangés par identifiant, et la configuration du tokeniseur |
 | `spiece.model` | le tokeniseur SentencePiece de google/flan-t5-base (Apache-2.0) |
 | `LICENSE` | le texte de la licence Apache-2.0, sous laquelle tous ces fichiers sont rediffusés |
 
 Calcul : {calcul}
+
+## Régime de calcul
+
+Le décodeur a appris sur des suites complétées à 2048 jetons, et son auto-attention découpe ses têtes sans
+transposition : ce que voit une position dépend de la longueur de la suite. Ces graphes reproduisent la
+disposition de l'entraînement (2047 positions), où l'état d'une position ne change plus quand la suite
+grandit ; chaque pas ne calcule que la sienne, depuis les clés et valeurs gardées des précédentes. Une
+suite compte au plus 2047 jetons.
 
 ## Provenance et licence
 
@@ -223,37 +259,40 @@ sur SymphonyNet, dont la licence des données n'est pas écrite.
 
 L'encodeur n'est pas FLAN-T5 : le code de référence réinitialise ses poids (xavier) après les avoir
 chargés, et le fichier publié le confirme. Il n'en garde que la configuration et les normalisations.
-L'export reproduit le calcul de référence, défauts compris : aucune position n'est encodée, et
-l'auto-attention mêle les positions, ce qui interdit tout cache entre deux pas.
+Aucune position n'est encodée : la référence ajoute le même vecteur à toutes.
 """
 
 
-def ecrire_dossier(nom, encodeur, decodeur, f16, vocab):
+def ecrire_dossier(nom, model, f16, vocab):
     dossier = SORTIE / nom
     dossier.mkdir(parents=True, exist_ok=True)
     ids = torch.tensor([[363, 7, 3, 9, 1295, 2, 17, 5, 8, 21, 4, 1]], dtype=torch.long)
-    jetons = torch.tensor([[1, 4, 200, 189, 300, 5, 6]], dtype=torch.long)
-    memoire = torch.zeros(1, ids.shape[1], 768)
-    F.scaled_dot_product_attention = sdpa_explicite if f16 else SDPA_TORCH
-    exporter(encodeur, (ids, torch.ones_like(ids)), dossier / "encodeur.onnx", ["input_ids", "attention_mask"],
+    memoire = torch.zeros(1, ids.shape[1], D)
+    W = 5
+    croisee = Croisee(model).eval()
+    with torch.inference_mode():
+        cK, cV = croisee(memoire)
+    pas = (torch.tensor([7]), torch.tensor([W]), torch.tensor([0]), torch.zeros(COUCHES, W, D), torch.zeros(COUCHES, W, D), cK, cV)
+    exporter(Encodeur(model.encoder), (ids, torch.ones_like(ids)), dossier / "encodeur.onnx", ["input_ids", "attention_mask"],
              ["memoire"], {"input_ids": {1: "m"}, "attention_mask": {1: "m"}, "memoire": {1: "m"}}, True)
-    exporter(decodeur, (jetons, memoire), dossier / "decodeur.onnx", ["jetons", "memoire"], ["logits"],
-             {"jetons": {1: "n"}, "memoire": {1: "m"}}, not f16)
+    exporter(croisee, (memoire,), dossier / "croisee.onnx", ["memoire"], ["croiseeK", "croiseeV"],
+             {"memoire": {1: "m"}, "croiseeK": {1: "m"}, "croiseeV": {1: "m"}}, not f16)
+    exporter(Pas(model).eval(), pas, dossier / "pas.onnx", ["jeton", "position", "debut", "cacheK", "cacheV", "croiseeK", "croiseeV"],
+             ["logits", "k", "v"], {"cacheK": {1: "W"}, "cacheV": {1: "W"}, "croiseeK": {1: "m"}, "croiseeV": {1: "m"}}, not f16)
     json.dump(vocab, open(dossier / "vocab_remi.json", "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=1)
     shutil.copyfile(T5 / "spiece.model", dossier / "spiece.model")
     shutil.copyfile(LICENCE, dossier / "LICENSE")
     calcul = ("float16 (entrées et sorties en float32), sur la carte graphique seulement ; au processeur, le "
-              "float16 est dix fois plus lent que le float32." if f16 else "float32, sur la carte graphique ou au processeur.")
+              "float16 est vingt fois plus lent que le float32." if f16 else "float32, sur la carte graphique ou au processeur.")
     with open(dossier / "README.md", "w", encoding="utf-8", newline="\n") as f:
         f.write(LISEZMOI.format(precision="float16" if f16 else "float32", commit=COMMIT, calcul=calcul))
 
 
 SORTIE.mkdir(parents=True, exist_ok=True)
-model = tm.Transformer(524, 768, 8, 2048, 18, 1024, False, 8, device="cpu")
+model = tm.Transformer(524, D, TETES, 2048, COUCHES, 1024, False, 8, device="cpu")
 etat = torch.load(MODELE / "pytorch_model.bin", map_location="cpu", weights_only=True)
 print("chargement :", model.load_state_dict(etat), flush=True)
 model.eval()
 vocab = vocabulaire()
-ecrire_dossier("text2midi", Encodeur(model.encoder), Decodeur(model), False, vocab)
-moitie = copy.deepcopy(model).half()
-ecrire_dossier("text2midi-fp16", Encodeur(moitie.encoder), Decodeur(moitie), True, vocab)
+ecrire_dossier("text2midi-v2", model, False, vocab)
+ecrire_dossier("text2midi-v2-fp16", copy.deepcopy(model).half(), True, vocab)

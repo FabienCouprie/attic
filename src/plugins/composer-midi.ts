@@ -2,9 +2,12 @@
 //
 // LE MODÈLE EST text2midi d'AMAAI Lab (AAAI 2025), sous Apache 2.0 : un encodeur de texte T5 et un
 // décodeur qui écrit des jetons REMI, appris sur les légendes de MidiCaps. Il est exporté en ONNX et
-// publié par le lot 1 (`scripts/export-text2midi.py`), en deux paquets, float32 et float16.
+// publié par `scripts/export-text2midi.py`, en deux paquets, float32 et float16. Depuis le 2026-12-06,
+// le décodeur tourne dans le régime de son entraînement (2047 positions), une position à la fois avec
+// un cache : dans celui du `generate` publié, qui relisait toute la suite à chaque pas, il composait
+// dans une disposition de ses têtes qu'il n'avait jamais vue (voir l'en-tête du script).
 //
-// LA BOUCLE VIT ICI, DANS LA PAGE, et le processus principal ne fait que les deux passes du modèle
+// LA BOUCLE VIT ICI, DANS LA PAGE, et le processus principal ne fait que les passes du modèle
 // (`electron/text2midi.cjs`). Le tokeniseur du texte (`audio/text2midi-tokeniseur.ts`), le décodage
 // contraint (`audio/text2midi-composition.ts`) et l'écriture du MIDI (`audio/text2midi-remi.ts`) sont
 // en TypeScript, rendus à l'identique du code de référence par le lot 2. Entre deux pas, la page peut
@@ -40,15 +43,16 @@ const en = () => langueCourante() === "en";
 export const PROMPT_DEFAUT = "A melodic and relaxing classical piece featuring piano and strings, in C major at a moderate tempo, with a 4/4 time signature.";
 
 /**
- * Le poids du style par défaut. MESURÉ sur douze chorals de Bach écartés de l'apprentissage, style
- * d'ordre 8 avec l'octave : 1,276 bit par jeton pour le modèle seul, 1,103 au poids 0,25, 1,123 à
- * 0,5, 1,279 à 1. Le demi garde presque tout le gain et s'entend mieux en composition libre : les
- * durées s'approchent de celles du corpus (distance de Jensen-Shannon de 0,58 sans style à 0,16).
+ * Le poids du style par défaut. MESURÉ le 2026-12-06 sur douze chorals de Bach écartés de
+ * l'apprentissage, style d'ordre 8 avec l'octave, dans le régime de l'entraînement : 0,685 bit par
+ * jeton pour le modèle seul, 0,641 au poids 0,1, 0,636 à 0,2, 0,673 à 0,5, 0,818 à 1. Le modèle prédit
+ * presque deux fois mieux que dans le régime d'avant (1,276 bit), où le défaut était 0,5 : le style y
+ * corrige moins, et le demi ne gagne presque plus rien.
  */
-export const POIDS_DU_STYLE = 0.5;
+export const POIDS_DU_STYLE = 0.2;
 
 /** Les deux paquets, par la précision ; `electron/text2midi.cjs` porte les mêmes. */
-const PAQUETS = { fp32: "text2midi", fp16: "text2midi-fp16" } as const;
+const PAQUETS = { fp32: "text2midi-v2", fp16: "text2midi-v2-fp16" } as const;
 
 /** Les mesures que le tokeniseur publié sait écrire, dans l'ordre de la table commune. */
 export const MESURES_TEXT2MIDI: readonly string[] = SIGNATURES.filter((s) => mesuresDuTokeniseur().includes(s));
@@ -131,8 +135,8 @@ export const fiches: FicheAudio[] = ([
       { nom: "Précision", nomEn: "Precision", type: "choix",
         options: ["Float32", "Float16"], optionsEn: ["Float32", "Float16"], optionIds: ["fp32", "fp16"],
         defaut: "Float32", defautEn: "Float32",
-        doc: "Le paquet du modèle. « Float32 » rend exactement le modèle publié, sur la carte ou au processeur. « Float16 » pèse moitié moins et va plus vite, sur la carte graphique seulement ; ses morceaux diffèrent de ceux du float32 à graine égale.",
-        docEn: "The model package. « Float32 » gives exactly the published model, on the card or the processor. « Float16 » weighs half as much and runs faster, on the graphics card only; its pieces differ from the float32 ones at equal seed." },
+        doc: "Le paquet du modèle. « Float32 » rend exactement le modèle publié, sur la carte ou au processeur. « Float16 » pèse moitié moins à télécharger, sans aller plus vite, et sur la carte graphique seulement ; ses morceaux diffèrent de ceux du float32 à graine égale.",
+        docEn: "The model package. « Float32 » gives exactly the published model, on the card or the processor. « Float16 » is half the download, without running faster, and on the graphics card only; its pieces differ from the float32 ones at equal seed." },
       parametreCalculDirectML(
         "En « Float16 », « Automatique » ne retombe pas sur le processeur, et « Processeur » est refusé.",
         "In « Float16 », « Automatic » does not fall back to the processor, and « Processor » is refused.",
