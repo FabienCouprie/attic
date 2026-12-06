@@ -138,10 +138,11 @@ test.describe("le rétablissement", () => {
     await page.waitForSelector(".attic-app", { timeout: 20000 });
     // `accept` CONTIENT « .json », il ne l'égale plus : l'import prend aussi les paquets `.attic`
     // depuis la PR 370, et le sélecteur exact attendait son délai sans rien trouver. Seule l'entrée
-    // d'import de la barre d'outils contient « .json ».
+    // d'import de la barre d'outils contient « .json ». LE DÉLAI EST DE 15 S, et non celui du cas :
+    // un sélecteur périmé tombe alors vite.
     await page.locator('input[type=file][accept*=".json"]').setInputFiles({
       name: "essai.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(GRAPHE)),
-    });
+    }, { timeout: 15000 });
     await expect.poll(() => ids(page), { timeout: 15000 }).toEqual(["a", "b", "c"]);
     const nom = page.locator(".attic-nom-fichier");
     await expect(nom).toContainText("essai.json");

@@ -339,11 +339,12 @@ test.describe("les autres naissances d'URL de médias", () => {
     const avant = (await nees(page)).length;
     // `accept` CONTIENT « .json », il ne l'égale plus : l'import prend aussi les paquets `.attic`
     // depuis la PR 370, et le sélecteur exact attendait son délai sans rien trouver. Seule l'entrée
-    // d'import de la barre d'outils contient « .json ».
+    // d'import de la barre d'outils contient « .json ». LE DÉLAI EST DE 15 S, et non celui du cas :
+    // un sélecteur périmé tombe alors vite.
     await page.locator('input[type=file][accept*=".json"]').setInputFiles({
       name: "projet.json", mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify({ nodes: [{ ...entree("a", 0), data: { ficheId: "entree-audio", parametres: { Chemin: "C:/sons/essai.wav" } } }], edges: [] })),
-    });
+    }, { timeout: 15000 });
     await expect(page.locator('.react-flow__node[data-id="a"]')).toContainText("essai.wav", { timeout: 15000 });
     const neesALouverture = (await nees(page)).slice(avant);
     expect(neesALouverture, "le fichier relu a une adresse").toHaveLength(1);
