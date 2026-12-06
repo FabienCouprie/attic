@@ -8,6 +8,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { configurerRegistreMeta, creerRegistre } from "../../core";
 import { configurerServicesDomaine, oublierServicesDomaine } from "../../core/services-domaine";
+import { CHAMPS_DU_PROJET } from "../../core/saisies";
 import { depuisPaquetAudio, versPaquetAudio } from "../../audio/paquet-audio";
 import { configurerRegistreUI } from "../registre-actif";
 import { importerProjet, type OptionsImportProjet } from "../hooks/useImportProjet";
@@ -170,5 +171,34 @@ describe("un .json s'ouvre comme avant", () => {
     await importerProjet(o, t, new File(["{pas du json"], "casse.json"));
     expect(appels).toEqual(["setCurrentFilePath"]);
     expect(alertes).toEqual(["persistance.importInvalide"]);
+  });
+});
+
+describe("un fichier ne pose sur un nœud que ce qu'un projet écrit", () => {
+  // LE DÉFAUT, relevé par la revue du 2026-12-06 : l'import recopiait `data` tel quel, quand
+  // l'écrivain et la reprise de séance ne gardent que `CHAMPS_DU_PROJET`. Un fichier fabriqué posait
+  // donc sur un nœud ce que seule une exécution dépose, et la vue le montrait sans Lancer.
+  const SAISIES = { ficheId: "source", parametres: { Gain: 2 }, audioNom: "voix.wav", portsVisibles: 3, bulle: "b1" };
+  const DEPOSES = {
+    scriptGenere: "<svg></svg>", audioResultatMessage: "<svg></svg>", audioResultatUrl: "blob:ailleurs",
+    imageResultatUrl: "blob:ailleurs", _affichage: { animationSvg: "<svg></svg>" }, _designe: { notes: [] }, statut: "termine",
+  };
+  const recu = (enveloppe: "json" | "attic") => {
+    const projet = JSON.stringify({ formatVersion: 1, nodes: [
+      { id: "a", type: "atelier", position: { x: 0, y: 0 }, data: { ...SAISIES, ...DEPOSES } },
+    ], edges: [] });
+    return enveloppe === "json" ? Promise.resolve(new TextEncoder().encode(projet))
+      : ecrirePaquet({ projet, application: VERSION_APPLICATION, cache: new Map(), noeuds: [] }).then((p) => p.octets);
+  };
+
+  it.each(["json", "attic"] as const)("UN .%s : les saisies et la structure arrivent, ce qu'une exécution dépose n'arrive pas", async (enveloppe) => {
+    const { o } = temoins();
+    await importerProjet(o, t, new File([await recu(enveloppe) as BlobPart], `recu.${enveloppe}`));
+    const noeuds = (o.setNodes as unknown as { mock: { calls: unknown[][] } }).mock.calls[0][0] as { data: Record<string, unknown> }[];
+    expect(noeuds.length).toBe(1);
+    expect(Object.keys(noeuds[0].data).filter((c) => !CHAMPS_DU_PROJET.has(c)), "des champs qu'aucun projet n'écrit sont arrivés au nœud").toEqual([]);
+    // ET RIEN DE CE QU'UN PROJET ÉCRIT N'EST PERDU, dans l'ordre du fichier.
+    expect(noeuds[0].data).toEqual(SAISIES);
+    expect(Object.keys(noeuds[0].data)).toEqual(Object.keys(SAISIES));
   });
 });
