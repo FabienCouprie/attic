@@ -89,9 +89,24 @@ describe("cache d'exécution — empreinteEntrees", () => {
     expect(h1).not.toBe(h2);
   });
 
-  it("est insensible à l'ordre des arêtes", () => {
+  it("est insensible à l'ordre des arêtes qui vont à des entrées différentes", () => {
+    // Ce cas posait ses deux arêtes sur la même entrée jusqu'au 2026-12-06, et la clé ne disait que
+    // les sources. Le nœud lit ses entrées par leur rang : l'ordre du tableau ne lui change rien.
+    expect(empreinteEntrees("D", [a("C", "D", "out:0", "in:1"), a("A", "D", "out:0", "in:0")]))
+      .toBe(empreinteEntrees("D", [a("A", "D", "out:0", "in:0"), a("C", "D", "out:0", "in:1")]));
+  });
+
+  it("MAIS SUIT L'ORDRE DES ARÊTES D'UNE MÊME ENTRÉE, que `valeursEntrantes` rend tel quel", () => {
+    // Un port dynamique reçoit ses câbles dans l'ordre du tableau : un assemblage de séquences ou un
+    // montage rend autre chose quand cet ordre change. Voir `core/cablage-entree.test.ts`.
     expect(empreinteEntrees("D", [a("C", "D"), a("A", "D")]))
-      .toBe(empreinteEntrees("D", [a("A", "D"), a("C", "D")]));
+      .not.toBe(empreinteEntrees("D", [a("A", "D"), a("C", "D")]));
+  });
+
+  it("change quand un câble passe d'une entrée à l'autre, ou d'une sortie à l'autre de la même source", () => {
+    const base = empreinteEntrees("D", [a("A", "D", "out:0", "in:0")]);
+    expect(empreinteEntrees("D", [a("A", "D", "out:0", "in:1")])).not.toBe(base);
+    expect(empreinteEntrees("D", [a("A", "D", "out:1", "in:0")])).not.toBe(base);
   });
 });
 

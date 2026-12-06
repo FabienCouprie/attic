@@ -34,8 +34,8 @@
 //   · la fin elle-même a changé : ses réglages, son câblage d'entrée, ou son câblage de sortie
 //     quand elle l'a consulté.
 import type { AreteG, NoeudG } from "./meta";
-import type { CachePrecedent } from "./cache-execution";
-import { empreinteEntrees, empreinteParametres, empreinteSorties, empreinteValeur } from "./graphe";
+import { cablageDEntreeTenu, type CachePrecedent } from "./cache-execution";
+import { empreinteEntrees, empreinteParametres, empreinteSorties, empreinteSourcesEntrantes, empreinteValeur } from "./graphe";
 import { resultatRetenu } from "./memoire";
 
 /** Ce que le dépliage dit d'une boucle, et dont la décision a besoin. */
@@ -113,7 +113,11 @@ export function peutSauterLaBoucle(b: BoucleDepliee, m: MoteurDuRun, retraites: 
   if (aretesDeLaBoucle(b, m.aretes, corps).some((a) => !corps.has(a.source) && retraites.has(a.source))) return false;
   const finNoeud = m.noeuds.find((n) => n.id === b.finId);
   const hashParams = empreinteParametres((finNoeud?.data ?? {}) as Record<string, unknown>) + m.reglages;
-  if (fin.hashParams !== hashParams || fin.hashEntree !== empreinteEntrees(b.finId, m.aretes as AreteG[])) return false;
+  // LE CÂBLAGE DE LA FIN SE COMPARE COMME CELUI D'UN NŒUD SEUL, clé d'avant les poignées comprise :
+  // la boucle d'un paquet `.attic` écrit avant le 2026-12-06 doit encore se reprendre.
+  const aretes = m.aretes as AreteG[];
+  if (fin.hashParams !== hashParams) return false;
+  if (!cablageDEntreeTenu(fin.hashEntree, empreinteEntrees(b.finId, aretes), empreinteSourcesEntrantes(b.finId, aretes))) return false;
   if (fin.consulteSorties && fin.hashSorties !== empreinteSorties(b.finId, m.aretes as AreteG[])) return false;
   return fin.empreinteBoucle === empreinteDeBoucle(b, m);
 }

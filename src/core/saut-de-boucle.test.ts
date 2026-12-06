@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { deplierBoucles } from "./boucle-graphe";
 import { FICHE_DEBUT, FICHE_FIN, rolesDEssai } from "./boucles-essai";
-import { empreinteEntrees, empreinteParametres, empreinteSorties } from "./graphe";
+import { empreinteEntrees, empreinteParametres, empreinteSorties, empreinteSourcesEntrantes } from "./graphe";
 import type { AreteG, NoeudG } from "./meta";
 import {
   empreinteDeBoucle, lacherLeCorps, peutSauterLaBoucle, sautsDeBoucles, type CacheDeFin, type MoteurDuRun,
@@ -136,6 +136,19 @@ describe("le saut d'une boucle", () => {
     // Le même changement, sur une fin qui n'a rien demandé, ne la périme pas.
     x.cache.set("f", { ...finAyantTourne(x), hashSorties: "un autre câblage" });
     expect(peutSauterLaBoucle(x.boucle, x.m, new Set())).toBe(true);
+  });
+
+  it("LA FIN D'UN PAQUET ÉCRIT AVANT LES POIGNÉES SE REPREND ENCORE, par ses sources seules", () => {
+    // Sa clé de câblage ne disait que les sources (`empreinteSourcesEntrantes`) : elle se compare à
+    // l'ancienne manière, comme celle d'un nœud seul. Voir `core/cache-execution.ts`.
+    const x = monter();
+    const neuve = finAyantTourne(x);
+    const ancienne = empreinteSourcesEntrantes("f", x.r.aretes);
+    expect([neuve.hashEntree === ancienne, ancienne.length > 0]).toEqual([false, true]);
+    x.cache.set("f", { ...neuve, hashEntree: ancienne });
+    expect(peutSauterLaBoucle(x.boucle, x.m, new Set())).toBe(true);
+    x.cache.set("f", { ...neuve, hashEntree: `${ancienne},une-autre-source` });
+    expect(peutSauterLaBoucle(x.boucle, x.m, new Set())).toBe(false);
   });
 });
 
