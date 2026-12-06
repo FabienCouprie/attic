@@ -137,16 +137,20 @@ describe("la partition d'essai", () => {
     expect(fm).toContain("indice");
   });
 
-  it("le bus de réverbération lance SA réverbération avant les notes", () => {
-    // Sans le `i99` en tête, la réverbération ne tourne pas et l'on n'entend que le son sec : c'est
-    // la faute classique de cette structure.
-    const lignes = lignesNotes(trouverFormule("reverbe-bus")!.partition);
-    expect(lignes[0]).toMatch(/^i99 0 /);
-    const duree = Number(lignes[0].split(/\s+/)[2]);
-    const derniereNote = Math.max(...lignes.slice(1).map((l) => {
+  it("le bus de réverbération lance SA réverbération dans l'orchestre, et sa partition laisse sonner la queue", () => {
+    // Une réverbération lancée par la partition ne tourne pas quand la partition est tirée d'un MIDI,
+    // qui n'a pas de ligne pour elle : l'orchestre la lance, décision de Fabien du 2026-12-06. Par
+    // `schedule` à durée négative, `alwayson` n'existant pas dans ce Csound. Et la fin de la partition
+    // l'arrête : son `f0` doit dépasser la dernière note.
+    const bus = trouverFormule("reverbe-bus")!;
+    expect(bus.orchestre).toContain("schedule 99, 0, -1");
+    const lignes = lignesNotes(bus.partition);
+    expect(lignes.filter((l) => l.startsWith("i99"))).toEqual([]);
+    const f0 = Number(/^f0 ([\d.]+)/m.exec(bus.partition.join("\n"))![1]);
+    const derniereNote = Math.max(...lignes.map((l) => {
       const p = l.split(/\s+/);
       return Number(p[1]) + Number(p[2]);
     }));
-    expect(duree).toBeGreaterThan(derniereNote);
+    expect(f0).toBeGreaterThan(derniereNote + 2);
   });
 });

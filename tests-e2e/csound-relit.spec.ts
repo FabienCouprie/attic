@@ -204,6 +204,120 @@ test.describe("Csound relit ce que les nœuds écrivent", () => {
     expect.soft(tambour.periodicite, releve).toBeLessThan(0.5);
   });
 
+  // CHAQUE FORMULE JOUE DEPUIS UN MIDI, relevé le 2026-11-27 et tenu ici depuis le 2026-12-06. La
+  // partition tirée d'un MIDI écrit p4 la fréquence, p5 l'amplitude, p6 le numéro de note, et rien
+  // au-delà. Les formules lisaient p6 comme leur propre champ : la FM comme son indice, l'additive
+  // comme son nombre d'harmoniques, l'anneau comme son rapport, le bus comme sa part de
+  // réverbération, et la soustractive et le granulaire, qui lisaient aussi p7 et p8, à zéro, étaient
+  // refusés par Csound. L'épreuve de Karplus-Strong ci-dessus en est le modèle, et celle-ci la tient
+  // pour toutes : jouée depuis un MIDI, chaque formule sonne sans toucher le limiteur ; et la même
+  // partition, p6 remplacé par 0 puis par 127, rend le même son, ce qui dit que p6 n'est pas lu.
+  // LA VARIATION SE FAIT SUR DEUX PARTITIONS, celle du MIDI et celle d'essai de la formule. Sur la
+  // seule partition du MIDI, la FM et l'additive passaient : leur p7 y vaut zéro, un rapport de
+  // modulante nul pour l'une, une décroissance nulle pour l'autre, et ce zéro rendait inerte le champ
+  // que p6 nourrissait. Elles sonnaient en sinus purs, mesuré le 2026-12-06. La partition d'essai pose
+  // tous les champs, et p6 y redevient audible s'il est lu.
+  // LE NŒUD JOUE À VOLUME 100. Il ramène toute crête au-delà de 0,95 à 0,95 avant d'appliquer son
+  // volume : à 80 %, son défaut, une sortie limitée vaut 0,76, et un seuil à 0,95 n'y voit rien. Et
+  // les deux notes sont séparées de 0,4 s, plus que la queue de 0,3 s de la FM : jouée legato, cette
+  // queue chevauche la note suivante et les deux s'additionnent, ce qui est l'affaire du MIDI et non
+  // de la formule. ET LA VÉLOCITÉ EST DE 80, p5 = 0,63 : la limite du nœud est sous l'amplitude pleine
+  // qu'une partition tirée d'un MIDI écrit à 127, où toutes les formules rendent 1 ou plus avant
+  // limitation, le bus 1,276 et karplus 1,14, mesuré le 2026-12-06 ; le bus passe 1,004 dès 100. Le
+  // seuil sert ici à voir un champ qui gonfle le son, comme le bus qui lisait 57 pour sa part.
+  test("chaque formule joue depuis un MIDI, sans lire le numéro de note comme un de ses champs", async ({ page }) => {
+    test.setTimeout(600_000);
+    const rendus = await page.evaluate(async (m) => {
+      const { lancerFiche } = await import(/* @vite-ignore */ m.lancer);
+      const { registre } = await import(/* @vite-ignore */ m.registre);
+      const { partitionDepuisNotes } = await import(/* @vite-ignore */ m.csound);
+      const { notesVersFichierMidi } = await import(/* @vite-ignore */ m.midi);
+      const { FORMULES } = await import(/* @vite-ignore */ m.formules);
+      const F = (id: string) => registre.trouverDef(id);
+      const notes = [
+        { note: 57, velocite: 80, debut: 0, fin: 0.8 },
+        { note: 64, velocite: 80, debut: 1.2, fin: 2 },
+      ];
+      const midi = notesVersFichierMidi(notes, 120);
+      // La partition que le nœud écrit depuis ce MIDI, puis la même dont seul p6 change.
+      const texte = String(partitionDepuisNotes(notes));
+      const NL = String.fromCharCode(10);
+      // p6 remplacé sur chaque note de l'instrument 1 qui le porte ; le reste du texte tel quel.
+      const avecP6 = (partition: string, v: number) => partition.split(NL).map((l) => {
+        const p = l.trim().split(/\s+/);
+        if (!/^i1$/.test(p[0]) || p.length < 6) return l;
+        p[5] = String(v);
+        return p.join(" ");
+      }).join(NL);
+      const ecartMax = (a: AudioBuffer | null, b: AudioBuffer | null) => {
+        if (!a || !b) return Number.POSITIVE_INFINITY;
+        if (a.length !== b.length || a.numberOfChannels !== b.numberOfChannels) return Number.POSITIVE_INFINITY;
+        let e = 0;
+        for (let c = 0; c < a.numberOfChannels; c++) {
+          const x = a.getChannelData(c), y = b.getChannelData(c);
+          for (let i = 0; i < x.length; i++) e = Math.max(e, Math.abs(x[i] - y[i]));
+        }
+        return e;
+      };
+      const crete = (b: AudioBuffer | null) => {
+        let c = 0;
+        for (let k = 0; b && k < b.numberOfChannels; k++) for (const x of b.getChannelData(k)) c = Math.max(c, Math.abs(x));
+        return c;
+      };
+      // Le niveau efficace des 50 dernières millisecondes, en dB sous la crête : une fin coupée net y reste haute.
+      const queue = (b: AudioBuffer | null) => {
+        if (!b) return 0;
+        const n = Math.round(0.05 * b.sampleRate);
+        let s = 0;
+        for (let k = 0; k < b.numberOfChannels; k++) for (const x of b.getChannelData(k).subarray(b.length - n)) s += x * x;
+        return 10 * Math.log10(s / (n * b.numberOfChannels) + 1e-20) - 20 * Math.log10(crete(b) + 1e-20);
+      };
+      const refus = (r: { erreurRendue?: boolean; levee?: unknown; message?: unknown }) =>
+        r.erreurRendue || r.levee ? String(r.levee ?? r.message).slice(0, 300) : null;
+      const sortie: { id: string; refus: string | null; duree: number; crete: number; queue: number; ecartP6: number; refusP6: string | null }[] = [];
+      for (const f of FORMULES as { id: string; canaux: number }[]) {
+        const ecrit = await lancerFiche(F("formules-csound"), { Formule: f.id }, { entrees: [] });
+        const orchestre = ecrit.valeurs[0];
+        const reglages = { Canaux: f.canaux === 2 ? "stereo" : "mono", Volume: 100 };
+        const joue = await lancerFiche(F("csound"), reglages, { entrees: [null, midi, orchestre, null] });
+        const audio = joue.valeurs[0] as AudioBuffer | null;
+        // Par l'entrée Partition : le texte tel que le MIDI l'écrit, et la partition d'essai, chacun
+        // tel quel puis p6 à 0 et à 127.
+        let ecartP6 = 0;
+        let refusP6: string | null = null;
+        for (const partition of [texte, String(ecrit.valeurs[1])]) {
+          const base = await lancerFiche(F("csound"), reglages, { entrees: [null, null, orchestre, partition] });
+          refusP6 ??= refus(base);
+          for (const v of [0, 127]) {
+            const variante = await lancerFiche(F("csound"), reglages, { entrees: [null, null, orchestre, avecP6(partition, v)] });
+            refusP6 ??= refus(variante);
+            ecartP6 = Math.max(ecartP6, ecartMax(base.valeurs[0] as AudioBuffer | null, variante.valeurs[0] as AudioBuffer | null));
+          }
+        }
+        sortie.push({ id: f.id, refus: refus(joue), duree: audio?.duration ?? 0, crete: crete(audio), queue: queue(audio), ecartP6, refusP6 });
+      }
+      return sortie;
+    }, MODULES);
+    console.log(`depuis un MIDI : ${JSON.stringify(rendus.map((r) => ({ id: r.id, refus: r.refus, duree: +r.duree.toFixed(2), crete: +r.crete.toFixed(3), queue: +r.queue.toFixed(1), ecartP6: Number.isFinite(r.ecartP6) ? r.ecartP6 : "sans son" })))}`);
+    expect(rendus.length).toBeGreaterThan(0);
+    for (const r of rendus) {
+      // Chaque défaut se dit pour chaque formule, sans que le premier cache les suivants.
+      expect.soft(r.refus, `${r.id} : refusée depuis un MIDI`).toBeNull();
+      expect.soft(r.duree, `${r.id} : durée`).toBeGreaterThan(1.5);
+      expect.soft(r.crete, `${r.id} : muette depuis un MIDI`).toBeGreaterThan(0.01);
+      // À volume 100, une crête limitée vaut 0,95 à l'arrondi près : c'est une saturation.
+      expect.soft(r.crete, `${r.id} : sature depuis un MIDI`).toBeLessThan(0.949);
+      expect.soft(r.refusP6, `${r.id} : refusée sur la partition du MIDI`).toBeNull();
+      expect.soft(r.ecartP6, `${r.id} : le son change avec p6, le numéro de note`).toBe(0);
+    }
+    // LE BUS LAISSE S'ÉTEINDRE SA RÉVERBÉRATION. Une partition tirée d'un MIDI s'arrête à sa dernière
+    // note, ici à 2 s, et la queue y était coupée net ; décision de Fabien du 2026-12-06, chaque note
+    // de la formule tient la pièce ouverte trois secondes par `xtratim 3`.
+    const bus = rendus.find((r) => r.id === "reverbe-bus");
+    expect.soft(bus?.duree, "reverbe-bus : la pièce s'arrête avec la dernière note").toBeGreaterThan(4.5);
+    expect.soft(bus?.queue, "reverbe-bus : la queue de réverbération est coupée net").toBeLessThan(-60);
+  });
+
   // L'ENTRÉE AUDIO DU NŒUD « CSOUND » SERT, et cette épreuve le tient. Fabien a demandé le 2026-11-27
   // si elle servait à quelque chose ; le son y arrive comme un fichier, « entree1.wav », que l'orchestre
   // lit par `diskin2` ou la partition par une table GEN01. Un sinus de 440 Hz doit en ressortir tel

@@ -60,7 +60,7 @@ describe("le nœud Formules Csound", () => {
     const res = await fiche.executer(contexte({ "Formule": "reverbe-bus" }) as any);
     expect(res.message).toContain("stéréo");
     expect(res.valeurs[0]).toContain("outs");
-    // Et sa partition lance bien la réverbération.
-    expect(res.valeurs[1]).toContain("i99 0 ");
+    // Et son orchestre lance la réverbération, que la partition soit la sienne ou celle d'un MIDI.
+    expect(res.valeurs[0]).toMatch(/^schedule 99, 0, -1$/m);
   });
 });
