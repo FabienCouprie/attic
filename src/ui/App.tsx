@@ -196,7 +196,9 @@ function Atelier() {
   const plugins = useMemo(() => tousLesPlugins(), [pluginsVersion]);
 
   // ── Chargement automatique de l'en-cours sauvegardé, dans hooks/useEnCours.ts ──
-  useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges });
+  // Le drapeau dit à `usePersistance` qu'un graphe vient d'être posé et que son fichier le porte déjà.
+  const ouvertureANoterRef = useRef(false);
+  useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges, ouvertureANoterRef });
 
   // ── Exécution du graphe, dans hooks/useExecutionGraphe.ts : lancer et arrêter ──
   const poserGrapheEngendre = usePoseGrapheEngendre({ noeudsRef, aretesRef, setNodes, setEdges, pushHistorique, lang });
@@ -420,7 +422,7 @@ function Atelier() {
     nodes, edges, setNodes, setEdges, rfInstance, repertoire,
     sauvegarderContexteCourant, grapheRacineRef, setPile, vueAPoserRef,
     reinitialiserNoeud, supprimerNoeud, lancerRef, envoyer,
-    currentFilePath, setCurrentFilePath,
+    currentFilePath, setCurrentFilePath, ouvertureANoterRef,
   });
 
   /**

@@ -9,7 +9,9 @@
 // Le minuteur est désormais monté une fois par fichier ; ces tests tiennent l'autre
 // moitié : ce que chaque battement décide.
 import { describe, expect, it } from "vitest";
-import { CLE_PREFERENCE, PERIODE_SAUVEGARDE_MS, decisionSauvegardeAuto, lirePreference } from "./sauvegarde-auto";
+import {
+  CLE_PREFERENCE, PERIODE_SAUVEGARDE_MS, contenuEtRendu, decisionSauvegardeAuto, enCoursMarque, fichierDejaAJour, lirePreference,
+} from "./sauvegarde-auto";
 
 const BASE = { cheminFichier: "C:/projets/morceau.json", ecritureDirecte: true, json: "{a:1}" };
 
@@ -43,6 +45,87 @@ describe("décision de sauvegarde automatique", () => {
 
   it("garde une période de 30 secondes", () => {
     expect(PERIODE_SAUVEGARDE_MS).toBe(30_000);
+  });
+});
+
+describe("le projet et ce que l'affichage y pose se comparent à part", () => {
+  const ECRIT = { ...BASE, dernierJson: BASE.json };
+
+  it("UNE VUE DÉPLACÉE OU UNE NOTE AGRANDIE S'ÉCRIVENT, comme avant, quand le fichier en porte de connues", () => {
+    expect(decisionSauvegardeAuto({ ...ECRIT, rendu: "{x:5}", dernierRendu: "{x:0}" })).toBe("a-ecrire");
+    expect(decisionSauvegardeAuto({ ...ECRIT, rendu: "{x:0}", dernierRendu: "{x:0}" })).toBe("inchange");
+  });
+
+  it("POUR UN FICHIER QU'ON VIENT D'OUVRIR, RIEN DE CELA N'EST CONNU, ET NE FAIT RIEN ÉCRIRE", () => {
+    // La vue se pose après le graphe, un fichier sans vue est cadré, et chaque nœud reçoit la taille
+    // que son rendu mesure : les comparer à l'instant réécrirait un projet que personne n'a touché.
+    expect(decisionSauvegardeAuto({ ...ECRIT, rendu: "{x:5}", dernierRendu: undefined })).toBe("inchange");
+  });
+
+  it("MAIS UN PROJET CHANGÉ S'ÉCRIT, connu ou non ce que l'affichage pose", () => {
+    expect(decisionSauvegardeAuto({ ...BASE, dernierJson: "{a:0}", rendu: "{x:0}", dernierRendu: "{x:0}" })).toBe("a-ecrire");
+    expect(decisionSauvegardeAuto({ ...BASE, dernierJson: "{a:0}", rendu: "{x:0}" })).toBe("a-ecrire");
+  });
+
+  type Essai = { vue?: unknown; x?: number; taille?: [number, number] };
+  const texte = ({ vue, x = 0, taille }: Essai = {}) => JSON.stringify({
+    formatVersion: 1,
+    nodes: [{ id: "a", position: { x, y: 0 }, width: taille?.[0], height: taille?.[1], data: { viewport: "un champ de nœud", width: 7, parametres: { height: 3 } } }],
+    edges: [],
+    metas: [{ id: "m", sousNoeuds: [{ id: "s", width: 120, height: 60 }] }],
+    viewport: vue,
+  }, null, 2);
+
+  it("`contenuEtRendu` ÔTE DU PROJET LA VUE ET LA TAILLE DE SES NŒUDS, ET ELLES SEULES", () => {
+    const { contenu, rendu } = contenuEtRendu(texte({ vue: { x: 1, y: 2, zoom: 0.5 }, taille: [316, 101] }));
+    expect(JSON.parse(rendu)).toEqual({ vue: { x: 1, y: 2, zoom: 0.5 }, tailles: [["a", 316, 101]] });
+    const projet = JSON.parse(contenu) as { nodes: Record<string, unknown>[]; metas: { sousNoeuds: unknown[] }[] };
+    expect(Object.keys(projet), "la vue est restée dans le contenu").toEqual(["formatVersion", "nodes", "edges", "metas"]);
+    expect(Object.keys(projet.nodes[0]), "la taille est restée dans le contenu").toEqual(["id", "position", "data"]);
+    // CE QUI PORTE LES MÊMES NOMS AILLEURS RESTE DU CONTENU : un champ d'un nœud, un réglage, et
+    // l'intérieur d'un méta, que rien ne mesure tant qu'on n'y entre pas.
+    expect(projet.nodes[0].data).toEqual({ viewport: "un champ de nœud", width: 7, parametres: { height: 3 } });
+    expect(projet.metas[0].sousNoeuds).toEqual([{ id: "s", width: 120, height: 60 }]);
+  });
+
+  it("le même projet sous deux vues ou deux tailles a le même contenu, et deux projets non", () => {
+    const un = contenuEtRendu(texte({ vue: { x: 1, y: 2, zoom: 0.5 }, taille: [316, 101] }));
+    const autreVue = contenuEtRendu(texte({ vue: { x: -40, y: 9, zoom: 2 }, taille: [316, 101] }));
+    const autreTaille = contenuEtRendu(texte({ vue: { x: 1, y: 2, zoom: 0.5 }, taille: [320, 140] }));
+    expect([autreVue.contenu, autreTaille.contenu]).toEqual([un.contenu, un.contenu]);
+    expect(autreVue.rendu).not.toBe(un.rendu);
+    expect(autreTaille.rendu).not.toBe(un.rendu);
+    expect(contenuEtRendu(texte({ x: 60 })).contenu).not.toBe(contenuEtRendu(texte({ x: 0 })).contenu);
+  });
+
+  it("un fichier écrit sans vue ni taille a le contenu de celui qui en porte", () => {
+    expect(JSON.parse(contenuEtRendu(texte()).rendu)).toEqual({ vue: null, tailles: [["a", null, null]] });
+    expect(contenuEtRendu(texte()).contenu).toBe(contenuEtRendu(texte({ vue: { x: 1, y: 2, zoom: 0.5 }, taille: [316, 101] })).contenu);
+  });
+});
+
+describe("l'en-cours dit quand son fichier le porte déjà, pour la séance reprise", () => {
+  const ENCOURS = { nodes: [{ id: "a" }], date: "2026-12-06T10:00:00.000Z" };
+  const DEJA = { contenu: "{a:1}" };
+
+  it("MARQUÉ quand le fichier courant porte ce contenu, et l'objet reçu n'est pas touché", () => {
+    const marque = enCoursMarque(ENCOURS, "{a:1}", "C:/p/un.json", DEJA);
+    expect(marque).toEqual({ ...ENCOURS, fichierAJour: true });
+    expect("fichierAJour" in ENCOURS).toBe(false);
+    expect(fichierDejaAJour(JSON.parse(JSON.stringify(marque)))).toBe(true);
+  });
+
+  it("PAS MARQUÉ quand le contenu a changé, quand rien n'a été écrit ni ouvert, ou sans fichier", () => {
+    expect(enCoursMarque(ENCOURS, "{a:2}", "C:/p/un.json", DEJA)).toBe(ENCOURS);
+    expect(enCoursMarque(ENCOURS, "{a:1}", "C:/p/un.json", null)).toBe(ENCOURS);
+    expect(enCoursMarque(ENCOURS, "{a:1}", null, DEJA)).toBe(ENCOURS);
+    expect(enCoursMarque(ENCOURS, "{a:1}", "", DEJA)).toBe(ENCOURS);
+  });
+
+  it("un en-cours sans marque, d'une version antérieure ou illisible, ne dit rien de son fichier", () => {
+    for (const e of [ENCOURS, { ...ENCOURS, fichierAJour: "oui" }, { ...ENCOURS, fichierAJour: false }, null, undefined, "texte", 1]) {
+      expect(fichierDejaAJour(e), JSON.stringify(e)).toBe(false);
+    }
   });
 });
 

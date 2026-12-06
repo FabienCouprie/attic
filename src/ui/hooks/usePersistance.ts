@@ -13,7 +13,7 @@ import { ecrireParLePont, telechargerProjet } from "../ecriture-projet";
 import { useJournalDeSession } from "./useJournalDeSession";
 import { useImportProjet } from "./useImportProjet";
 import { useI18n } from "../../i18n";
-import { decisionSauvegardeAuto, type DecisionSauvegarde } from "../sauvegarde-auto";
+import { contenuEtRendu, decisionSauvegardeAuto, enCoursMarque, type DecisionSauvegarde, type DejaEcrit } from "../sauvegarde-auto";
 import { ecrireEncours, ecrireEncoursPropre } from "../fenetre";
 import { exporterPaquet } from "../paquet/exporter-paquet";
 import { registreUI } from "../registre-actif";
@@ -42,6 +42,11 @@ export interface OptionsPersistance {
   envoyer: EnvoiDuCache;
   currentFilePath: string | null;
   setCurrentFilePath: (path: string | null) => void;
+  /**
+   * Levé par qui vient de poser un graphe que son fichier porte déjà : l'import ici, et la séance
+   * reprise dans `hooks/useEnCours.ts`. Le premier rendu qui porte ce graphe le note comme déjà écrit.
+   */
+  ouvertureANoterRef: MutableRefObject<boolean>;
 }
 
 export function usePersistance(o: OptionsPersistance) {
@@ -49,9 +54,9 @@ export function usePersistance(o: OptionsPersistance) {
   // Référence stable vers le fichier courant pour éviter les stale closures
   // dans les raccourcis clavier / callbacks de la barre d'outils.
   const currentFilePathRef = useRef(o.currentFilePath);
-  // Le dernier contenu écrit : la sauvegarde automatique s'abstient quand rien n'a bougé,
-  // pour ne pas réécrire le même fichier toutes les trente secondes.
-  const dernierJsonRef = useRef<string | null>(null);
+  // Ce que le fichier courant porte déjà, écrit en dernier ou ouvert : la sauvegarde automatique
+  // s'abstient quand rien n'a bougé, pour ne pas réécrire le même fichier toutes les trente secondes.
+  const dejaEcritRef = useRef<DejaEcrit | null>(null);
   /** Le fichier dont la sauvegarde automatique a déjà signalé un refus : on ne le redit pas. */
   const echecSignaleRef = useRef<string | null>(null);
   useEffect(() => {
@@ -70,6 +75,8 @@ export function usePersistance(o: OptionsPersistance) {
     console.log("[persistance] sauvegarder called forceDialog=", forceDialog, "currentFilePath=", currentFilePath);
     const { json, encours } = buildExportData();
     const defaultName = currentFilePath ? undefined : `attic-${new Date().toISOString().slice(0, 10)}.json`;
+    /** Le fichier que le pont vient d'écrire ; `null` pour un dialogue fermé ou un téléchargement. */
+    let ecritDans: string | null = null;
 
     if ((window as any).api?.sauvegarderFichier) {
       const api = (window as any).api;
@@ -84,6 +91,7 @@ export function usePersistance(o: OptionsPersistance) {
         // Tout de suite, et non à l'effet du prochain rendu : l'en-cours écrit ci-dessous emporte
         // son fichier, et ce doit être celui qu'on vient de choisir.
         currentFilePathRef.current = filePath;
+        ecritDans = filePath;
         console.log(`[attic] Sauvegardé : ${filePath}`);
       }
     } else {
@@ -91,12 +99,37 @@ export function usePersistance(o: OptionsPersistance) {
       telechargerProjet(json, defaultName);
     }
 
-    // Toujours mettre à jour l'en-cours, avec le fichier de cette fenêtre : voir `ui/fenetre.ts`.
+    // CE QUI EST TENU POUR ÉCRIT EST CE QUE LE PONT VIENT D'ÉCRIRE. Un dialogue d'enregistrement fermé
+    // n'a rien écrit, et son contenu était pourtant tenu pour écrit : la sauvegarde automatique
+    // n'écrivait plus ce qui attendait, jusqu'à la modification suivante. Relevé le 2026-12-06, parce
+    // que la marque de l'en-cours aurait porté ce faux jusqu'au lancement suivant.
+    const ecrit = ecritDans ? contenuEtRendu(json) : null;
+    if (ecrit) dejaEcritRef.current = ecrit;
+    // Toujours mettre à jour l'en-cours, avec le fichier de cette fenêtre : voir `ui/fenetre.ts`. Et
+    // il dit que ce fichier le porte déjà, pour la séance reprise : voir `enCoursMarque`.
     try {
-      ecrireEncours(encours, currentFilePathRef.current);
+      ecrireEncours(ecrit ? enCoursMarque(encours, ecrit.contenu, ecritDans, ecrit) : encours, currentFilePathRef.current);
     } catch {}
-    dernierJsonRef.current = json;
   }, [o, buildExportData]);
+
+  // CE QU'ON VIENT D'OUVRIR EST DÉJÀ SUR LE DISQUE, ET N'EST DONC PAS À ÉCRIRE. Relevé par la revue
+  // du 2026-12-06 : l'import ne disait rien à la sauvegarde automatique, qui comparait le graphe
+  // ouvert à ce qu'elle avait écrit AVANT lui. Trente secondes après l'ouverture, ou à la fermeture,
+  // elle réécrivait le fichier tel que cette version le comprend, sans que personne y ait touché :
+  // un projet d'un format plus récent y perdait ce qu'Attic ne lit pas.
+  //
+  // LE CONTENU SE RELÈVE AU PREMIER RENDU QUI PORTE LE GRAPHE OUVERT, par le chemin même du
+  // battement : ce qu'il écrirait à cet instant est ce que le fichier porte, à sa forme près. CE QUE
+  // L'AFFICHAGE POSE, la vue et la taille des nœuds, reste inconnu : il se pose après ce rendu. Voir
+  // `contenuEtRendu` et `decisionSauvegardeAuto`.
+  //
+  // LA SÉANCE REPRISE AU LANCEMENT SUIVANT PASSE PAR LE MÊME DRAPEAU, levé par `hooks/useEnCours.ts`
+  // quand l'en-cours dit que son fichier le porte déjà : voir `enCoursMarque`.
+  useEffect(() => {
+    if (!o.ouvertureANoterRef.current) return;
+    o.ouvertureANoterRef.current = false;
+    dejaEcritRef.current = { contenu: contenuEtRendu(buildExportData().json).contenu };
+  });
 
   /**
    * Sauvegarde automatique : écrit le fichier courant, sans dialogue et sans rien
@@ -113,13 +146,20 @@ export function usePersistance(o: OptionsPersistance) {
     // Coupée : on ne construit même pas l'export, qui parcourt tout le graphe.
     if (!active) return "desactivee";
     const { json, encours } = buildExportData();
+    const courant = contenuEtRendu(json);
     const decision = decisionSauvegardeAuto({
       active,
       cheminFichier: currentFilePathRef.current,
       ecritureDirecte: !!api?.ecrireFichier,
-      json,
-      dernierJson: dernierJsonRef.current,
+      json: courant.contenu,
+      dernierJson: dejaEcritRef.current?.contenu,
+      rendu: courant.rendu,
+      dernierRendu: dejaEcritRef.current?.rendu,
     });
+    // CE QUE L'AFFICHAGE POSE SUR UN FICHIER OUVERT SE RELÈVE ICI, au premier battement qui trouve son
+    // contenu intact : la vue et les tailles sont posées depuis longtemps, et une vue déplacée ou une
+    // note agrandie s'écriront à partir d'elles.
+    if (decision === "inchange" && dejaEcritRef.current) dejaEcritRef.current.rendu = courant.rendu;
     if (decision !== "a-ecrire") return decision;
     const chemin = currentFilePathRef.current;
     const ecrit = await api.ecrireFichier(chemin, json);
@@ -134,10 +174,11 @@ export function usePersistance(o: OptionsPersistance) {
       return "echec";
     }
     echecSignaleRef.current = null;
-    dernierJsonRef.current = json;
-    // L'en-cours suit, avec son fichier : c'est lui qui est relu au démarrage.
+    dejaEcritRef.current = courant;
+    // L'en-cours suit, avec son fichier : c'est lui qui est relu au démarrage. Et il dit que ce
+    // fichier le porte déjà : voir `enCoursMarque`.
     try {
-      ecrireEncours(encours, chemin);
+      ecrireEncours(enCoursMarque(encours, courant.contenu, chemin, courant), chemin);
     } catch {}
     return decision;
   }, [buildExportData]);
@@ -152,9 +193,14 @@ export function usePersistance(o: OptionsPersistance) {
    */
   const memoriserEncours = useCallback((partage = true): boolean => {
     try {
-      const { encours } = buildExportData();
+      const { json, encours } = buildExportData();
+      // L'EN-COURS DIT SI SON FICHIER LE PORTE DÉJÀ, pour que la séance reprise ne le réécrive pas :
+      // voir `enCoursMarque`. Le contenu ne se calcule que s'il y a de quoi le comparer.
+      const fichier = currentFilePathRef.current;
+      const deja = dejaEcritRef.current;
+      const marque = enCoursMarque(encours, fichier && deja ? contenuEtRendu(json).contenu : "", fichier, deja);
       // `partage` faux : seule la copie de la fenêtre, l'en-cours partagé étant à une autre.
-      (partage ? ecrireEncours : ecrireEncoursPropre)(encours, currentFilePathRef.current);
+      (partage ? ecrireEncours : ecrireEncoursPropre)(marque, fichier);
       return true;
     } catch {
       return false;
@@ -186,8 +232,8 @@ export function usePersistance(o: OptionsPersistance) {
 
   // L'IMPORT D'UN PROJET, du fichier lu au graphe posé et au rapport de ce qui s'est perdu, vit dans
   // `hooks/useImportProjet.ts`. Il est appelé ici, à la place exacte de son ancien bloc : l'ordre des
-  // crochets ne change pas.
-  const importer = useImportProjet(o, t);
+  // crochets ne change pas. Il prévient quand il pose son graphe : voir `ouvertureANoterRef`.
+  const importer = useImportProjet({ ...o, noterOuverture: () => { o.ouvertureANoterRef.current = true; } }, t);
 
   return { sauvegarder, sauvegarderAuto, exporter, exporterAvecDonnees, importer, memoriserEncours };
 }

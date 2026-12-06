@@ -1611,6 +1611,47 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Fixed
 
+- **LA SAUVEGARDE AUTOMATIQUE N'ÉCRIT PLUS UN PROJET QUE PERSONNE N'A TOUCHÉ : NI TRENTE SECONDES APRÈS SON OUVERTURE, NI À LA FERMETURE, NI AU LANCEMENT SUIVANT. ET UN FICHIER ILLISIBLE NE DEVIENT PLUS LE FICHIER COURANT.** Troisième défaut de la revue du dépôt du 2026-12-06, corrigé le même jour sur l'ordre de Fabien, « passe à la suite ».
+  - **Le défaut, mesuré** dans l'application construite sur `master` aa03af5d, profil et dossiers jetables, les fichiers écrits sur une ligne pour que toute réécriture se voie aux octets :
+    - un projet ouvert par le dialogue était réécrit au premier battement de trente secondes, sans que personne y ait touché ;
+    - un projet de format 99, portant un champ que cette version ne lit pas, revenait « format 1, 8 nœuds, champ du futur absent », après un battement comme après la fermeture de la fenêtre. Le rapport de chargement venait de dire « Enregistrer par-dessus l'effacerait définitivement » ;
+    - un fichier illisible ouvert par-dessus un projet devenait le fichier courant, et recevait à la fermeture le projet resté à l'écran : 10 115 caractères, format 1, 8 nœuds ;
+    - l'ouverture corrigée, la perte n'était que reportée : le même projet de format 99, ouvert puis refermé sans y toucher, revenait au format 1 trente secondes après le lancement suivant.
+  - **Quatre causes.**
+    - La sauvegarde automatique comparait ce qu'elle écrirait à ce qu'elle avait écrit en dernier, et l'import ne lui disait rien de ce qu'il ouvrait.
+    - Le fichier courant était posé avant l'analyse du fichier (`setCurrentFilePath` avant `JSON.parse`).
+    - L'affichage pose de lui-même deux choses sur un projet ouvert : la vue, soixante millisecondes après le graphe, et la taille de chaque nœud, qu'`AtelierNode.tsx` recopie de son rendu. Relevé par une sonde dans l'application : un nœud ouvert sans taille recevait 316 × 101 moins de 200 ms après l'ouverture. Noter le texte entier à l'ouverture ne suffisait donc pas : les projets étaient encore réécrits.
+    - La séance reprise au lancement revenait avec son fichier, sans rien dire de ce que ce fichier portait : le premier battement l'écrivait.
+  - **La correction.**
+    - Le fichier courant change avec le graphe, dans le même rendu, et jamais avant l'analyse (`ui/hooks/useImportProjet.ts`). Un JSON illisible ne touche plus à rien.
+    - L'import prévient la persistance, qui relève au premier rendu du graphe ouvert ce que le fichier porte déjà, par le chemin même du battement (`ui/hooks/usePersistance.ts`).
+    - Le projet et ce que l'affichage y pose se comparent à part (`contenuEtRendu` de `ui/sauvegarde-auto.ts`) : la vue du canevas, et la largeur et la hauteur des nœuds de la racine. À l'ouverture, ce second lot est inconnu et ne fait rien écrire ; le premier battement qui trouve le projet intact le retient. Ensuite, une vue déplacée ou une note agrandie s'écrivent comme avant.
+    - L'en-cours dit quand son fichier le porte déjà (`enCoursMarque`, champ `fichierAJour`), et la séance reprise le lit (`ui/hooks/useEnCours.ts`) ; `App.tsx` relie les deux crochets par un drapeau. Un en-cours qui porte du travail pas encore écrit, celui d'un plantage, n'a pas la marque : le premier battement l'écrit, comme avant. Un en-cours d'une version antérieure non plus.
+    - Un dialogue d'enregistrement fermé n'a rien écrit, et son contenu était pourtant tenu pour écrit : la sauvegarde automatique n'écrivait plus ce qui attendait, jusqu'à la modification suivante. La marque de l'en-cours aurait porté ce faux jusqu'au lancement suivant ; seul ce que le pont vient d'écrire est désormais tenu pour écrit. Lu dans le code et tenu par un cas, non mesuré dans l'application.
+  - **Ce qui ne change pas** : « Enregistrer » écrit toujours ; un projet modifié s'écrit au battement suivant, et à la fermeture ; un paquet `.attic` n'a pas de fichier courant ; la bascule de la barre d'outils coupe tout, comme avant.
+  - **Tenu par 46 cas de trois fichiers**, dont un neuf :
+    - `ui/hooks/usePersistance-ouverture.test.ts`, 13 cas, monte les deux crochets branchés comme dans `App.tsx`, sur un pont témoin qui note chaque écriture : le projet ouvert, le fichier sans vue, le nœud que son rendu mesure, le nœud déplacé avant le premier battement, l'enregistrement à la main, le dialogue fermé, la vue déplacée, le JSON illisible, et quatre cas de la reprise, d'une séance à la suivante ;
+    - `ui/sauvegarde-auto.test.ts` tient la décision, la coupe du projet en contenu et rendu, et la marque ;
+    - `ui/paquet/import-paquet.test.ts` tient l'ordre de l'import. Deux cas y affirmaient l'ancien ordre, « le fichier courant posé avant l'analyse, comme avant » : c'était le relevé de deux découpages, et non une décision. Ils affirment désormais le nouveau.
+    - **Vus rouges sur 24 fautes plantées**, servies par un greffon de Vite sous le chemin du vrai fichier, sans toucher à l'arbre : chacune fait tomber de un à neuf cas, et la passe sans faute est verte. Parmi elles : le fichier courant posé avant l'analyse, l'ouverture non notée, notée avant le graphe ou relevée au battement, la vue ou la taille laissées dans le contenu, le rendu jamais comparé, la reprise non notée ou toujours notée, la marque posée sans comparer, et le dialogue fermé tenu pour écrit.
+  - **Vérifié dans l'application** (`tests-e2e/ouverture-sans-reecriture.spec.ts`, quatre cas sur `dist/`, profil et dossiers jetables) :
+    - un projet ouvert reste, octet pour octet, ce qu'il était après un battement entier, puis un nœud déplacé à la souris s'écrit ;
+    - le projet de format 99 : « format 99, 8 nœuds, champ du futur gardé » après un battement, après la fermeture, et un battement après le lancement suivant ;
+    - le fichier illisible est « intact » après la fermeture, et le projet ouvert garde son fichier ;
+    - les 34 exemples livrés, ouverts tour à tour depuis une copie : 0 réécrit.
+    - **Vue rouge trois fois** : sur `master`, par les mesures du défaut ; l'ouverture seule corrigée, au lancement suivant ; et sur la forme finale, la note de l'import retirée : quatre cas rouges, « 34 exemples ouverts, 34 réécrits ».
+    - `persistance-aller-retour` et `sauvegarde-sous-sanction` restent vertes sur le même build : 3 cas.
+  - **Ce qui n'est pas fait.**
+    - Un projet ouvert AVEC PERTES (format plus récent, fiche inconnue, câble écarté) n'est plus réécrit tant qu'on n'y touche pas ; la première modification le fait encore écrire tel que cette version le comprend. Suspendre la sauvegarde automatique d'un tel projet jusqu'à un enregistrement explicite reste à décider.
+    - Une vue déplacée ou une note agrandie avant le premier battement qui suit l'ouverture est retenue sans être écrite : elle part avec la modification suivante, et l'en-cours la garde.
+    - Un JSON lisible qui n'est pas un objet (`null`, `[]`, `42`) n'est pas refusé.
+    - L'import remet la pile des métas à zéro avant d'attendre la relecture des fichiers : il n'est pas d'un seul tenant.
+  - **L'ordre de vérification**, sur l'arbre à jour de `master` b802a20a :
+    - `npx tsc -b` est vert ;
+    - `npx oxlint` donne 27 avertissements et 0 erreur, aucun dans les fichiers touchés ;
+    - la passe complète rend 14 998 cas verts et 44 sautés sur 15 042, 1 022 fichiers dont 7 sautés, aucun rouge, en 497,4 s ;
+    - dans l'application construite, les trois épreuves de la sauvegarde rendent 7 cas verts en 4,7 min. Une passe d'avant avait vu le premier cas tomber sur la condition de son geste, « le nœud à déplacer n'est pas sous la souris », pendant que les fautes plantées tournaient sur la même machine ; relancé seul puis dans la passe finale, il est vert. La cause n'est pas établie, et la condition dit désormais ce qui est sous le point et la taille de la fenêtre.
+  - **Non vérifié** : la reprise après un plantage dans l'application, tenue par un cas du crochet ; deux fenêtres ouvertes sur le même profil ; l'application installée. L'épreuve Electron ne tourne pas en CI, comme la plupart de celles du dossier.
 - **UN RECÂBLAGE FAIT REJOUER LE NŒUD QUI LE REÇOIT : LA CLÉ DE CACHE DIT LE RANG DE CHAQUE ENTRÉE ET DE CHAQUE SORTIE, ET NON PLUS LES SOURCES SEULES. UN PAQUET `.ATTIC` D'AVANT GARDE SON CACHE.** Deuxième des trois défauts graves relevés par une revue du dépôt le 2026-12-06 ; corrigé le même jour.
   - **Le défaut, mesuré dans la boucle du moteur** (`executerLesNoeuds`, `master` cc259877). `empreinteEntrees` (`core/graphe.ts`), inchangée depuis le premier commit, ne gardait du câblage d'entrée d'un nœud que les identifiants de ses sources, triés. L'empreinte des valeurs ne rattrapait rien : elle décrit un son par sa forme (longueur, fréquence, canaux), non par ses échantillons. Et poser un câble ne purge aucun cache (`useConnexions.ts`). Quatre recâblages rendaient donc le résultat de l'ancien câblage, « terminé », sans qu'aucun nœud tourne, dès que les valeurs avaient la même forme :
     - la sortie 1 prise à la place de la sortie 0 du même nœud : `1-rien` rendu, `2-rien` attendu ;
