@@ -9,7 +9,7 @@ Attic ships **550 components** in **7 categories** and **65 families**. Every na
 
 | Category | Components | Families |
 |---|---:|---|
-| [Inputs](#inputs) | 120 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (1) · [Fractals](#fractals) (7) · [Generation](#generation) (32) · [Image](#image) (4) · [Keyboards](#keyboards) (6) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix](#soundhelix) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
+| [Inputs](#inputs) | 120 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (1) · [Fractals](#fractals) (7) · [Generation](#generation) (32) · [Image](#image) (4) · [Keyboards](#keyboards) (6) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix variant](#soundhelix-variant) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
 | [Processing](#processing) | 255 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (42) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (13) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
 | [Visualization](#visualization) | 46 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (8) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
 | [Outputs](#outputs) | 15 | [Export](#export) (7) · [Monitoring](#monitoring) (8) |
@@ -2408,7 +2408,7 @@ Programs a melody on a step-by-step piano-roll grid: each row is a scale note (h
 | Instrument | SoundFont preset | program 0 |  | Preset of the loaded global SoundFont to use for rendering (ignored in FM mode). Load an SF2 file from the toolbar first. Drum kits (bank 128) are included if present. |
 | Pattern | text | `0000000000000000\|0000000000000000\|0000000000000000\|000000…` |  | Encoded pattern (edited via the node grid): 13 rows (low to high pitch) of steps separated by « \| », each step 0 or 1. A character the grid does not write, a space included, makes the pattern refused, and the message names it. A row shorter than the number of steps is filled with rests, and a longer one is cut. A pattern with more rows than the sequencer plays is refused, and the message says how many; a missing row is silent. |
 
-### SoundHelix
+### SoundHelix variant
 
 | Component | Summary |
 |---|---|
@@ -2428,7 +2428,7 @@ Programs a melody on a step-by-step piano-roll grid: each row is a scale note (h
 
 #### Activity Mask
 
-`masque-activite` · Inputs → SoundHelix
+`masque-activite` · Inputs → SoundHelix variant
 
 *Keeps the notes of a MIDI file that start while a voice of the activity matrix plays.*
 
@@ -2448,7 +2448,7 @@ Keeps the notes of a MIDI file that start while a voice of the activity matrix p
 
 #### Activity Matrix
 
-`matrice-activite` · Inputs → SoundHelix
+`matrice-activite` · Inputs → SoundHelix variant
 
 *Draws which voices play in each chord section, under each voice's constraints.*
 
@@ -2473,7 +2473,7 @@ Draws which voices play in each chord section of the received harmony, under eac
 
 #### Arpeggio by Chord Length
 
-`arpege-duree-accord` · Inputs → SoundHelix
+`arpege-duree-accord` · Inputs → SoundHelix variant
 
 *Arpeggiates each chord of the harmony with the pattern whose length covers its duration.*
 
@@ -2499,7 +2499,7 @@ Arpeggiates each chord of the received harmony with the pattern whose length cov
 
 #### Chord Pad
 
-`nappe-accords` · Inputs → SoundHelix
+`nappe-accords` · Inputs → SoundHelix variant
 
 *Holds the notes of each chord of the harmony for the whole chord, one line per note.*
 
@@ -2524,7 +2524,7 @@ Holds the notes of each chord of the received harmony for the whole chord, one l
 
 #### Compose in the SoundHelix Way
 
-`composer-soundhelix` · Inputs → SoundHelix
+`composer-soundhelix` · Inputs → SoundHelix variant
 
 *Places the SoundHelix graph of a piece in a style, set voice by voice.*
 
@@ -2589,7 +2589,7 @@ Places on the canvas the SoundHelix graph of a piece in a style: the harmony, th
 
 #### Conditional Pattern
 
-`motif-conditionnel` · Inputs → SoundHelix
+`motif-conditionnel` · Inputs → SoundHelix variant
 
 *Writes a pattern into a drum part before the section boundaries where the matrix holds its conditions.*
 
@@ -2616,7 +2616,7 @@ Writes a pattern into a drum part just before the section boundaries where the a
 
 #### Crescendo Pattern
 
-`motif-crescendo` · Inputs → SoundHelix
+`motif-crescendo` · Inputs → SoundHelix variant
 
 *Repeats a pattern between a prefix and a suffix, the velocity rising from one end to the other.*
 
@@ -2638,7 +2638,7 @@ Repeats a pattern between a prefix and a suffix, the velocity rising from one en
 
 #### Harmony from Patterns
 
-`harmonie-motifs` · Inputs → SoundHelix
+`harmonie-motifs` · Inputs → SoundHelix variant
 
 *Draws a chord pattern from a bank, repeats it over the whole piece and cuts it into sections.*
 
@@ -2664,7 +2664,7 @@ Draws a chord pattern from a bank, resolves its table references, then repeats i
 
 #### Melody over the Harmony
 
-`melodie-harmonie` · Inputs → SoundHelix
+`melodie-harmonie` · Inputs → SoundHelix variant
 
 *Draws one melody per kind of section, a walk on the scale and the chord, repeated when the section comes back.*
 
@@ -2695,7 +2695,7 @@ Draws one melody for each kind of section of the received harmony, a random walk
 
 #### Pattern Drums
 
-`batterie-motifs` · Inputs → SoundHelix
+`batterie-motifs` · Inputs → SoundHelix variant
 
 *Lays one drum line per percussion, each under its voice of the activity matrix.*
 
@@ -2720,7 +2720,7 @@ Lays one drum line per percussion on the grid of the received harmony, each gove
 
 #### Pattern from Fragments
 
-`motif-par-fragments` · Inputs → SoundHelix
+`motif-par-fragments` · Inputs → SoundHelix variant
 
 *Assembles a pattern from written fragments, drawn at random up to the length of each part.*
 
@@ -2740,7 +2740,7 @@ Assembles a pattern from written fragments, drawn at random up to the exact leng
 
 #### Random Pattern
 
-`motif-au-hasard` · Inputs → SoundHelix
+`motif-au-hasard` · Inputs → SoundHelix variant
 
 *Draws a pattern of notes and rests, part by part, with its variations.*
 
@@ -2770,7 +2770,7 @@ Draws a pattern of notes and rests, part by part, with its variations. The model
 
 #### Voice on the Chord
 
-`voix-sur-accord` · Inputs → SoundHelix
+`voix-sur-accord` · Inputs → SoundHelix variant
 
 *Lays a pattern over the harmony, note by note on the current chord or in free pitches, one line per pattern.*
 

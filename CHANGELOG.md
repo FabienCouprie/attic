@@ -1220,6 +1220,19 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Changed
 
+- **LA FAMILLE « SOUNDHELIX » DE LA PALETTE S'APPELLE « SOUNDHELIX VARIANT », EN FRANÇAIS COMME EN ANGLAIS.** Demande de Fabien du 2026-12-05 : « renommer "soundhelix" dans le menu en "soundhelix variant", car nous l'avons largement modifié ». Décision du même jour : seule l'entrée du menu change (« Le menu seulement »).
+  - **Ce qui change.** Le libellé `famille.SoundHelix` de `src/i18n.tsx`, que lisent la palette, le chemin de la démo, le quiz et `COMPONENTS.md`. Dans `COMPONENTS.md`, régénéré, quinze lignes changent : la ligne des familles, le titre de la section et les treize lignes « Inputs → SoundHelix variant ». L'ancre devient `#soundhelix-variant`, et aucun fichier du dépôt ne pointait vers l'ancienne.
+  - **Ce qui ne change pas.**
+    - La clé de famille « SoundHelix » de `plugins/familles-palette.ts` et les identifiants des treize nœuds. Un graphe enregistré ne garde que l'identifiant du nœud, et il s'ouvre comme avant.
+    - Les noms des nœuds, dont « Composer à la SoundHelix » (« Compose in the SoundHelix Way »).
+    - Les notices et les mentions de provenance, qui citent le générateur SoundHelix de Thomas Schürger.
+    - L'ordre des familles : celle-ci reste entre « Séquenceurs » et « Synthétiseurs », et entre « Sequencers » et « Synthesizers » en anglais.
+  - **Vérifié dans l'application**, sur un serveur de l'arbre de travail (port 5297, source servie relue) :
+    - en français, la palette affiche « SoundHelix variant » et ses 13 composants ;
+    - en anglais, de même, avec ses 13 composants ;
+    - dans la recherche, « soundhelix » trouve les 13 composants dans les deux langues, et « variant » les trouve en anglais.
+  - **Ce qui reste.** En français, « variant » n'en trouve que 2, ceux dont le texte contient le mot. La recherche française lit la clé de famille, et non son libellé affiché : c'est déjà le cas des familles dont le libellé diffère de la clé.
+
 - **« AJOUTER SILENCE » SE RÈGLE EN MILLISECONDES, SUR LA MÊME ÉTENDUE DE 0 À 240 S.** Demande de Fabien du 2026-12-05 : « le node "add silence" garde les mêmes bornes temporelles (1-240s) mais passe en millisecondes ». Deux décisions du même jour : la valeur d'un graphe enregistré est convertie au chargement, plutôt que relue par l'exécuteur sous son ancien nom ; le minimum reste 0, qui permet de n'ajouter du silence que d'un côté.
   - **Les réglages.** « Avant » et « Après », en secondes de 0 à 240 au pas de 0,1, deviennent « Silence avant » et « Silence après » (« Silence before », « Silence after »), en millisecondes de 0 à 240 000 au pas de 1, 1000 par défaut. Le message dit « 1500 ms avant + 1500 ms après · total 4.000 s ». La notice, qui annonçait 0 à 60 s, dit les bornes réelles et ce que rend la sortie.
   - **Pourquoi le nom change aussi.** Un projet n'enregistre que le nombre, jamais son unité : sous le même nom, le « Avant: 1 » d'un graphe enregistré se serait relu une milliseconde.
