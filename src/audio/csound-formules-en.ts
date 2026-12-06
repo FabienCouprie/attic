@@ -66,8 +66,26 @@ export const COMMENTAIRES_EN: Readonly<Record<string, string>> = {
     "  ; p6 carries the note number in a score drawn from a MIDI file: the method is not read there,",
   "  ; et toute autre valeur de p7, zéro compris, prend la moyenne.":
     "  ; and any other value of p7, zero included, takes the average.",
+  "  ; LA LONGUEUR DE TABLE ET LE PAS SONT CHOISIS POUR LA NOTE. pluck lit sa table à un pas tronqué":
+    "  ; THE TABLE LENGTH AND THE STEP ARE CHOSEN FOR THE NOTE. pluck reads its table at a step truncated",
+  "  ; au 256e de point, et ne compense qu'un demi-point de retard par passage : la note sortait":
+    "  ; to 1/256 of a point, and compensates only half a point of delay per pass: the note came out",
+  "  ; jusqu'à 6,8 cents trop basse, et près de 18 avec le filtre récursif, qui retarde d'un point.":
+    "  ; up to 6.8 cents flat, and nearly 18 with the recursive filter, which delays by one point.",
+  "  ; Parmi les dix-sept longueurs autour de la période, on garde celle dont le pas entier tombe le":
+    "  ; Among the seventeen lengths around the period, the one whose integer step falls closest",
+  "  ; plus près de la note.":
+    "  ; to the note is kept.",
+  "  ; icps donne la longueur de table, kcps le pas, que pluck tronque : d'où le demi de plus.":
+    "  ; icps sets the table length, kcps the step, which pluck truncates: hence the extra half.",
+  "  ; LA FIN DE LA NOTE ÉTOUFFE LA CORDE en 0,1 s, comme la main : sans ce relâchement, elle se":
+    "  ; THE END OF THE NOTE DAMPS THE STRING in 0.1 s, like the hand: without this release, it was",
+  "  ; coupait net, à 22 dB environ sous sa crête.":
+    "  ; cut off sharply, about 22 dB below its peak.",
   "; Les trois méthodes sur le même la : la moyenne, le filtre récursif, plus sombre, puis le tambour.":
     "; The three methods on the same A: the average, the recursive filter, darker, then the drum.",
+  "; Chaque note se tait 0,1 s avant la suivante, le temps que la corde s'étouffe.":
+    "; Each note stops 0.1 s before the next one, the time it takes the string to be damped.",
   // Anneau
   "  ; Deux sinus multipliés : il ne reste que la somme et la différence de leurs fréquences.":
     "  ; Two sines multiplied: only the sum and the difference of their frequencies remain.",
