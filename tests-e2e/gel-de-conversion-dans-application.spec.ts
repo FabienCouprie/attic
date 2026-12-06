@@ -6,9 +6,10 @@
 // « Les nœuds Entrée audio et Explorateur musique sont devenus lents et gèlent pendant
 // l'exécution. » Les deux décodent un fichier à SA fréquence (`audio/frequence-source.ts`), et le
 // moteur porte ensuite toute sortie à la fréquence du projet (`porterALaFrequenceDeTravail`). Quand
-// on DESCEND, la conversion passe par un passe-bas de 191 coefficients, calculé dans le fil de
+// on DESCEND, la conversion passait par un passe-bas de 191 coefficients, calculé dans le fil de
 // l'interface : 19,5 ms par seconde de son et par canal, mesuré dans V8. Quatorze des quinze pistes
-// de la collection sont à 48 kHz, et le projet travaille par défaut à 44,1.
+// de la collection sont à 48 kHz, et le projet travaille par défaut à 44,1. Le noyau de Kaiser qui
+// l'a remplacé le 2026-12-06 coûte 10,9 ms en descendant, 10,7 en montant : toujours hors du fil.
 //
 // ═══ CE QU'IL MESURE, ET LE TÉMOIN QUI LE REND DÉCIDABLE ═══
 //

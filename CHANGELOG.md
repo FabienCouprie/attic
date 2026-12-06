@@ -1568,6 +1568,32 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Fixed
 
+- **UN SON PORTÉ À LA FRÉQUENCE DU PROJET GARDE SON AIGU, ET NE GAGNE PLUS DE RAIES QU'IL N'AVAIT PAS.** Relevé le 2026-12-06 ; Fabien a décidé la correction le même jour.
+  - **Le défaut.** `reechantillonnerCanal` (`audio/convertir-frequence.ts`) porte toute sortie à la fréquence du projet, dans le moteur. Il interpolait par Catmull-Rom, précédé d'un passe-bas de 191 coefficients en descendant. Le passe-bas ne pesait rien sous 20 kHz (−0,001 dB) ; toute la perte venait du noyau cubique :
+    - de 48 à 44,1 kHz, −1,54 dB à 16 kHz et −3,33 dB à 20 kHz ; de 44,1 à 48 kHz, −2,07 et −4,44 dB ;
+    - chaque raie aiguë revenait en image inharmonique, repliée dans la bande : 16 kHz porté de 44,1 à 48 kHz laissait une raie à 19,9 kHz à −13,7 dB ;
+    - sur un morceau réel porté de 48 à 44,1 kHz, la couleur par tiers d'octave s'écartait de 0,30 dB efficaces, et de −1,35 dB à 16 kHz.
+    - Le cas existant ne regardait qu'une raie à 1 kHz, et le repliement. Les « −112,6 dB » de repliement de l'en-tête venaient d'une annulation de hasard entre l'attaque aux bords et le repliement établi. Au milieu du signal, l'ancien module tenait −102,8 dB.
+  - **La correction.** Un sinc fenêtré de Kaiser (Smith et Gossett, 1984) remplace le passe-bas et le cubique.
+    - Sa bande passante va jusqu'à 20 kHz pour 44,1 kHz, en proportion de la plus basse des deux fréquences. Il atténue de 100 dB dès la moitié de celle-ci.
+    - Il prend 152 échantillons par échantillon rendu de 48 à 44,1 kHz, 140 de 44,1 à 48. Les poids de chaque phase sont gardés quand les deux fréquences sont entières.
+    - Mesuré au pas de 100 Hz : plat à 0,00007 dB près jusqu'à 20 kHz, images sous −108 dB, repliement à −119,0 dB au milieu du signal. La raie à 1 kHz domine ses parasites de 126,7 dB, contre 89,3.
+    - Sur le même morceau, l'écart de couleur tombe à 0,13 dB efficace, sans pente : +0,03 dB à 16 kHz. L'aller-retour de 48 à 44,1 puis 48 kHz rend 0,000 dB.
+    - Coût par seconde de son mono : 10,9 ms en descendant au lieu de 19,6 ; 10,7 ms en montant au lieu de 1,0. Le calcul reste hors du fil de l'interface.
+  - **Tenu par six cas neufs** dans `convertir-frequence.test.ts`. Un étalonne l'instrument. Deux par sens demandent une courbe plate à 0,01 dB jusqu'à 20 kHz et aucune image au-dessus de −90 dB. Le sixième passe par deux fréquences sans rapport simple, où les phases se recalculent.
+    - Rejoué contre le module d'avant, le témoin tombe sur ses cinq cas de courbe : 3,33 et 4,44 dB de perte, images à −10,2 et −8,3 dB.
+    - Le cas du repliement lit désormais sans les 500 premiers et derniers échantillons, et exige en plus −100 dB.
+    - Sept fautes plantées font toutes tomber au moins un cas : l'ancien module, la coupure sur la plus haute fréquence, un noyau à 40 dB, une fenêtre rectangulaire, une seule phase gardée, une fraction oubliée sur une fréquence non entière ou sur des phases recalculées.
+  - **Le garde des 44 100** déclare la raison de ce fichier : la bande passante est une proportion, et non une fréquence de travail.
+  - **Vérifié** :
+    - `npx tsc -b` et `npx oxlint` sont propres ;
+    - la passe complète compte 1 016 fichiers et 14 957 cas, en 1 558 s. Deux cas y tombaient. Le garde des 44 100, réparé depuis, passe rejoué seul. L'autre, le lanceur d'Electron, échoue parce que l'arbre de travail n'a pas téléchargé l'exécutable d'Electron ; ce module n'y est pour rien ;
+    - dans l'application, serveur de l'arbre et Chromium :
+      - `gel-de-conversion-dans-application` passe. Le son converti par deux travailleurs ne diffère du calcul dans le fil sur aucun de ses 132 300 échantillons. Le plus long gel est de 532 ms, contre 504 au témoin qui ne convertit rien ;
+      - `frequence-de-travail-dans-application` et `melange-frequences-dans-application` passent ;
+      - `empreintes-exemples` est identique sur les 28 exemples surveillés.
+  - **Ce que les empreintes ne voient pas.** `empreintes.spec.ts` est identique avant et après, et cela ne prouve rien. Il mesure la sortie d'un composant avant que le moteur la porte à la fréquence du projet, si bien que ce module n'est jamais sur son chemin.
+
 - **UN PROJET ENREGISTRÉ AVEC L'ANCIEN « FONDU » DU MASQUE DE ZONES RETROUVE SES RAMPES.** Relevé le 2026-12-05 pendant le passage d'« Ajouter silence » en millisecondes. Deux décisions de Fabien du même jour : la conversion se fait au chargement, et elle se déclare sur la fiche.
   - **Le défaut.** Le « Fondu » unique, remplacé le 2026-09-27 par « Fondu d'entrée » et « Fondu de sortie », posait une rampe de la moitié de sa valeur de chaque côté. L'exécuteur passait cette moitié en repli des deux fondus déclarés. Or, depuis le 2026-10-11 (`ace11811`), un réglage déclaré et absent du nœud rend son défaut déclaré, 10 ms, et ce repli n'était jamais pris.
     - Un projet à « Fondu: 40 » rendait 10 ms de chaque côté au lieu de 20.

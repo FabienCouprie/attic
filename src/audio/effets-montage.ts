@@ -47,8 +47,8 @@ export function extraireZone(buffer: AudioBuffer, debutSec: number, dureeSec: nu
 
 // LA CONVERSION EST CELLE D'`audio/convertir-frequence.ts`, et ce fichier en portait une copie.
 // Elle passait par un `OfflineAudioContext`, dont le rééchantillonnage est une interpolation
-// LINÉAIRE — mesuré à 62,26 dB dans Chromium contre 89,3 pour le module partagé, et sans filtre
-// avant décimation, ce qui repliait de cent un décibels de plus. Un montage qui mélange des pistes
+// LINÉAIRE — mesuré à 62,26 dB dans Chromium contre 89,3 pour le module partagé (126,7 depuis son
+// noyau de Kaiser, le 2026-12-06), et sans filtre avant décimation, ce qui repliait de cent un décibels de plus. Un montage qui mélange des pistes
 // de fréquences différentes était donc le pire endroit du dépôt pour cette copie.
 const resamplerVers = (buffer: AudioBuffer, sampleRate: number, numberOfChannels: number) =>
   convertirVersFrequence(buffer, sampleRate, numberOfChannels);
