@@ -15,24 +15,42 @@ export const COMMENTAIRES_EN: Readonly<Record<string, string>> = {
     "  ; THE INDEX FALLS DURING THE NOTE: this is what makes Chowning's bell, many partials",
   "  ; partiels à l'attaque, un son presque pur à la fin.":
     "  ; at the attack, an almost pure sound at the end.",
+  "  ; p6 porte le numéro de note dans une partition tirée d'un MIDI, et n'est pas lu. Un indice ou":
+    "  ; p6 carries the note number in a score drawn from a MIDI file, and is not read. A zero index or",
+  "  ; un rapport nul, ce que valent p7 et p8 quand elle ne les écrit pas, ne module plus rien :":
+    "  ; ratio, which is what p7 and p8 are when such a score does not write them, modulates nothing:",
+  "  ; zéro ou moins vaut alors 5 pour l'indice, 1 pour le rapport.":
+    "  ; zero or less then means 5 for the index, 1 for the ratio.",
   "; Le même la, avec un indice de plus en plus fort : le timbre s'enrichit sans changer de note.":
     "; The same A, with a stronger and stronger index: the timbre grows richer without changing pitch.",
   "; Puis un rapport non entier : la cloche, inharmonique.":
     "; Then a non-integer ratio: the bell, inharmonic.",
   // Soustractive
-  "  ; Le filtre BALAIE de p6 à p7 fois la fréquence de la note : c'est le geste du synthétiseur":
-    "  ; The filter SWEEPS from p6 to p7 times the note's frequency: the gesture of the analog",
+  "  ; Le filtre BALAIE de p7 à p8 fois la fréquence de la note : c'est le geste du synthétiseur":
+    "  ; The filter SWEEPS from p7 to p8 times the note's frequency: the gesture of the analog",
   "  ; analogique, et la raison d'être de l'échelle de Moog.":
     "  ; synthesizer, and the reason for the Moog ladder.",
+  "  ; p6 porte le numéro de note dans une partition tirée d'un MIDI, et n'est pas lu. Une coupure":
+    "  ; p6 carries the note number in a score drawn from a MIDI file, and is not read. A zero cutoff,",
+  "  ; nulle, ce que valent p7 et p8 quand elle ne les écrit pas, est refusée par expseg : zéro ou":
+    "  ; which is what p7 and p8 are when such a score does not write them, is refused by expseg: zero or",
+  "  ; moins vaut alors 16 au départ et 1 à la fin, le balayage qui descend.":
+    "  ; less then means 16 at onset and 1 at the end, the falling sweep.",
   "; Un balayage qui descend, puis un qui monte, puis le même très résonant.":
     "; A sweep going down, then one going up, then the same one very resonant.",
   // Additive
-  "  ; `gbuzz` empile p6 harmoniques dont l'amplitude décroît d'un facteur p7 à chaque rang.":
-    "  ; `gbuzz` stacks p6 harmonics whose amplitude falls by a factor p7 at each rank.",
+  "  ; `gbuzz` empile p7 harmoniques dont l'amplitude décroît d'un facteur p8 à chaque rang.":
+    "  ; `gbuzz` stacks p7 harmonics whose amplitude falls by a factor p8 at each rank.",
   "  ; C'est la synthèse additive d'avant les ordinateurs rapides : une seule formule pour une":
     "  ; This is additive synthesis from before fast computers: a single formula for a",
   "  ; somme d'harmoniques.":
     "  ; sum of harmonics.",
+  "  ; p6 porte le numéro de note dans une partition tirée d'un MIDI, et n'est pas lu. Aucun":
+    "  ; p6 carries the note number in a score drawn from a MIDI file, and is not read. No harmonic",
+  "  ; harmonique ou une décroissance nulle, ce que valent p7 et p8 quand elle ne les écrit pas,":
+    "  ; or a zero roll-off, which is what p7 and p8 are when such a score does not write them,",
+  "  ; ne laissent qu'un sinus : zéro ou moins vaut alors 30 harmoniques et 0,8 par rang.":
+    "  ; leave only a sine: zero or less then means 30 harmonics and 0.8 per rank.",
   "; Le spectre se vide pendant la note : trente harmoniques au départ, un seul à la fin.":
     "; The spectrum empties during the note: thirty harmonics at the start, a single one at the end.",
   // Karplus-Strong
@@ -53,15 +71,27 @@ export const COMMENTAIRES_EN: Readonly<Record<string, string>> = {
   // Anneau
   "  ; Deux sinus multipliés : il ne reste que la somme et la différence de leurs fréquences.":
     "  ; Two sines multiplied: only the sum and the difference of their frequencies remain.",
-  "  ; Avec p6 non entier, plus aucun harmonique n'est en rapport simple — le son de cloche fêlée.":
-    "  ; With a non-integer p6, no harmonic is in a simple ratio any more: the cracked bell sound.",
+  "  ; Avec p7 non entier, plus aucun harmonique n'est en rapport simple — le son de cloche fêlée.":
+    "  ; With a non-integer p7, no harmonic is in a simple ratio any more: the cracked bell sound.",
+  "  ; p6 porte le numéro de note dans une partition tirée d'un MIDI, et n'est pas lu. Un rapport":
+    "  ; p6 carries the note number in a score drawn from a MIDI file, and is not read. A zero ratio,",
+  "  ; nul, ce que vaut p7 quand elle ne l'écrit pas, fait taire la modulante : zéro ou moins vaut":
+    "  ; which is what p7 is when such a score does not write it, silences the modulator: zero or less",
+  "  ; alors 2, qui garde la fondamentale à la note jouée.":
+    "  ; then means 2, which keeps the fundamental at the note played.",
   "; Rapport entier, puis quinte, puis irrationnel : le dernier n'a plus de fondamentale.":
     "; Integer ratio, then a fifth, then irrational: the last one has no fundamental left.",
   // Granulaire
-  "  ; Des centaines de grains par seconde, chacun d'une durée de p7, dispersés en hauteur de p8.":
-    "  ; Hundreds of grains per second, each lasting p7, scattered in pitch by p8.",
-  "  ; La densité est en p6 : au-delà de quelques dizaines, les grains fusionnent en une texture.":
-    "  ; The density is in p6: beyond a few dozen, the grains merge into a texture.",
+  "  ; Des centaines de grains par seconde, chacun d'une durée de p8, dispersés en hauteur de p9.":
+    "  ; Hundreds of grains per second, each lasting p8, scattered in pitch by p9.",
+  "  ; La densité est en p7 : au-delà de quelques dizaines, les grains fusionnent en une texture.":
+    "  ; The density is in p7: beyond a few dozen, the grains merge into a texture.",
+  "  ; p6 porte le numéro de note dans une partition tirée d'un MIDI, et n'est pas lu. Quand elle":
+    "  ; p6 carries the note number in a score drawn from a MIDI file, and is not read. When such a",
+  "  ; n'écrit ni p7 ni p8, ils valent zéro : une densité nulle ne lance qu'un grain, et grain":
+    "  ; score writes neither p7 nor p8, they are zero: a zero density launches a single grain, and grain",
+  "  ; refuse une durée nulle. Zéro ou moins vaut alors 8 grains par seconde et 0,08 s.":
+    "  ; refuses a zero duration. Zero or less then means 8 grains per second and 0.08 s.",
   "; Le même nuage de plus en plus dense : on passe d'un pointillé à une texture continue.":
     "; The same cloud, denser and denser: from a stipple to a continuous texture.",
   "; L'AMPLITUDE BAISSE QUAND LA DENSITÉ MONTE, en raison inverse de sa racine : des grains qui":
@@ -77,14 +107,30 @@ export const COMMENTAIRES_EN: Readonly<Record<string, string>> = {
     "; reads. This is the structure a one-instrument orchestra cannot show, and that of",
   "; presque toutes les pièces sérieuses.":
     "; almost every serious piece.",
-  "  ; p6 décide de la part envoyée à la réverbération : 0 sec, 1 noyé.":
-    "  ; p6 decides the share sent to the reverb: 0 dry, 1 drowned.",
-  "  ; La réverbération tourne pendant TOUTE la pièce : elle est lancée par la partition, et sa":
-    "  ; The reverb runs for the WHOLE piece: the score launches it and writes its",
-  "  ; durée y est écrite. Sans elle, les queues seraient coupées net.":
-    "  ; duration. Without it, the tails would be cut short.",
-  "; La réverbération d'abord, sur toute la durée — sans cette ligne, on n'entend rien d'elle.":
-    "; The reverb first, over the whole duration: without this line, nothing of it is heard.",
-  "; Puis des notes de plus en plus noyées.":
-    "; Then notes more and more drowned.",
+  "; LA RÉVERBÉRATION SE LANCE ICI, et non dans la partition : une durée négative la tient du temps":
+    "; THE REVERB IS LAUNCHED HERE, not in the score: a negative duration holds it from time zero to",
+  "; zéro à la fin de la pièce. Une partition tirée d'un MIDI n'a pas de ligne pour elle, et le bus":
+    "; the end of the piece. A score drawn from a MIDI file has no line for it, and the bus",
+  "; n'y serait jamais lu.":
+    "; would never be read there.",
+  "  ; CHAQUE NOTE TIENT LA PIÈCE OUVERTE TROIS SECONDES APRÈS SA FIN : une partition tirée d'un MIDI":
+    "  ; EACH NOTE KEEPS THE PIECE OPEN THREE SECONDS AFTER ITS END: a score drawn from a MIDI file",
+  "  ; s'arrête à sa dernière note, et la queue, qui met 2,5 s environ à perdre 60 dB, y serait coupée.":
+    "  ; stops at its last note, and the tail, which takes about 2.5 s to lose 60 dB, would be cut there.",
+  "  ; p7 décide de la part envoyée à la réverbération, de presque sec à 1, noyé. p6 porte le":
+    "  ; p7 decides the share sent to the reverb, from almost dry to 1, drowned. p6 carries the",
+  "  ; numéro de note dans une partition tirée d'un MIDI, et n'est pas lu. Une part nulle, ce que":
+    "  ; note number in a score drawn from a MIDI file, and is not read. A zero share, which is what",
+  "  ; vaut p7 quand elle ne l'écrit pas, ne ferait rien entendre du bus : zéro ou moins vaut 0,3.":
+    "  ; p7 is when such a score does not write it, would let nothing of the bus be heard: zero or less means 0.3.",
+  "  ; La réverbération tourne pendant TOUTE la pièce, lancée par schedule. La fin de la pièce":
+    "  ; The reverb runs for the WHOLE piece, launched by schedule. The end of the piece",
+  "  ; l'arrête : le xtratim de l'instrument 1, ou un f0 plus lointain, laisse sa queue s'éteindre.":
+    "  ; stops it: the xtratim of instrument 1, or a later f0, lets its tail die away.",
+  "; La réverbération n'a pas de ligne : l'orchestre la lance. Ce f0 tient la pièce ouverte":
+    "; The reverb has no line: the orchestra launches it. This f0 keeps the piece open",
+  "; jusqu'à 8 s, pour que sa queue s'éteigne.":
+    "; until 8 s, so that its tail can die away.",
+  "; Puis des notes de plus en plus noyées, la première presque sèche, une part nulle valant 0,3.":
+    "; Then notes more and more drowned, the first one almost dry, a zero share meaning 0.3.",
 };

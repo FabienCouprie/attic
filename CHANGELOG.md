@@ -1568,6 +1568,39 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Fixed
 
+- **« FORMULES CSOUND » : CHAQUE FORMULE JOUE DEPUIS UN MIDI. P6 Y RESTE LE NUMÉRO DE NOTE, QU'AUCUNE NE LIT, LEURS CHAMPS COMMENCENT EN P7, ET UN CHAMP ABSENT FAIT ENCORE ENTENDRE LA TECHNIQUE.** Relevé de la session « karplus-strong » du 2026-11-27, traité le 2026-12-06. Trois décisions de Fabien le même jour : « A, la technique » pour les champs à zéro, « A, alwayson » pour la réverbération du bus, « Oui, xtratim 3 » pour sa queue.
+  - **Le défaut.** La partition que le nœud « Csound » écrit depuis son entrée MIDI porte p4 la fréquence, p5 l'amplitude, p6 le numéro de note, et rien au-delà. Six formules sur huit lisaient p6 comme un de leurs champs, et p7 ou p8 à zéro :
+    - « Soustractive à filtre balayé » était refusée : « INIT ERROR in instr 1 (opcode expseg) line 22: ival2 is zero » ;
+    - « Nuage granulaire » aussi : « PERF ERROR in instr 1 (opcode grain) line 26: grain: grain length zero » ;
+    - « FM à indice variable » et « Additive à harmoniques comptés » rendaient un sinus pur : leur p7 à zéro, rapport de la modulante pour l'une, décroissance des harmoniques pour l'autre, rendait inerte le champ que p6 nourrissait ;
+    - « Modulation en anneau » prenait 57 pour son rapport, et sortait vers 12 kHz ;
+    - « Instrument et réverbération (bus global) » prenait 57 pour sa part envoyée au bus, et saturait. Sa réverbération, lancée par une ligne `i99` de la partition d'essai, ne se lançait jamais depuis un MIDI ;
+    - « Oscillateur à vibrato » ne lit que p4 et p5, et « Corde de Karplus-Strong », réparée le 2026-11-27, sert de modèle.
+  - **La correction.**
+    - p6 est déclaré dans les champs de chaque formule comme le numéro de note MIDI, que la formule ne lit pas. Les champs propres passent en p7 et au-delà, et chaque partition d'essai gagne un p6.
+    - Un champ à zéro, ce qu'il vaut depuis un MIDI, prend une valeur qui fait entendre la technique là où zéro l'éteindrait ou serait refusé : l'indice 5 et le rapport 1 de la FM, le balayage de 16 à 1 fois la note de la soustractive, trente harmoniques décroissant de 0,8, le rapport 2 de l'anneau, qui garde la fondamentale à la note jouée, huit grains par seconde de 0,08 s, une part de réverbération de 0,3. La résonance et la dispersion des grains gardent leur zéro, qui est un réglage.
+    - La réverbération du bus se lance dans l'orchestre. `alwayson` n'existe pas dans le Csound 6.17.3 de `@csound/browser`, erreur de syntaxe sur un numéro comme sur un nom : c'est donc `schedule 99, 0, -1`, dont la durée négative la tient jusqu'à la fin de la pièce. La partition d'essai perd sa ligne `i99` et garde son `f0 8`.
+    - Chaque note du bus tient la pièce ouverte trois secondes après sa fin, par `xtratim 3`. La partition d'un MIDI s'arrête à sa dernière note, et la queue, qui met de 2,35 à 2,6 s à perdre 60 dB, y était coupée net : 11,7 dB sous la crête dans les 50 dernières millisecondes.
+    - Les commentaires neufs de l'orchestre et de la partition ont leur traduction dans `audio/csound-formules-en.ts`. La notice dit p6, p7, les valeurs d'un champ à zéro, et le lancement de la réverbération avec sa queue.
+  - **Tenu par une épreuve neuve de `tests-e2e/csound-relit.spec.ts`.** Chaque formule y est jouée par le nœud « Csound » depuis un MIDI de deux notes, et doit sonner sans refus, plus de 1,5 s, sous la limite du nœud. Puis la partition du MIDI et la partition d'essai, p6 remplacé par 0 puis par 127, doivent rendre le même son à l'échantillon près. Le bus doit durer plus de 4,5 s, et finir 60 dB sous sa crête.
+    - La variation se fait sur les deux partitions : sur la seule partition du MIDI, la FM et l'additive passaient, leur p7 à zéro rendant p6 inaudible.
+    - Le nœud y joue à « Volume » 100. Il ramène toute crête au-delà de 0,95 à 0,95 avant d'appliquer son volume, et à 80 %, son défaut, une sortie limitée vaut 0,76.
+    - **Vu rouge** sur les formules d'avant : la FM change de 1,487 avec p6, l'additive de 0,444, le bus de 1,580 et touche la limite, la soustractive et le granulaire sont refusés, l'anneau se tait quand p6 vaut 0. L'oscillateur et la corde restent verts. Les deux assertions de la queue, vues rouges sans `xtratim` : 1,96 s, −11,7 dB.
+    - `audio/csound-formules.test.ts` et `plugins/csound-formules.test.ts` exigent `schedule 99, 0, -1` dans l'orchestre du bus, et le premier refuse une ligne `i99` dans sa partition.
+  - **Vérifié** :
+    - `npx tsc -b` vert ; `npx oxlint` à 27 avertissements et 0 erreur, aucun dans les fichiers touchés ;
+    - passe complète sur l'état final en 504 s : 1 016 fichiers et 14 957 cas, 14 913 verts et 44 sautés, aucun rouge. `COMPONENTS.md` régénéré, seule la notice y change ;
+    - `csound-relit.spec.ts`, ses cinq épreuves vertes deux fois de suite sur l'état final ;
+    - le contrat des notices passé à la main, sans tournure relevée : son crochet ne lit pas les champs `fr:` et `en:` de `plugins/notices.ts` ;
+    - dans l'application servie par l'arbre, par `npm run executer` sur un graphe d'épreuve : un « ABC → MIDI » de six notes, de 220 à 880 Hz, joué par chaque formule dans son nœud « Csound ». Les huit rendent leurs six notes sans refus, en 3,50 s, la FM en 3,80 s pour son relâchement, le bus en 6,49 s, ses 50 dernières millisecondes à −88,5 dB ;
+    - la hauteur de chaque note, mesurée dans ces rendus : l'additive et l'anneau à 0,3 cent près, la porteuse de l'oscillateur à 0,1, la FM à 0,7 une fois éteint le relâchement de la note précédente, le bus à 1,9, le granulaire à 3,5. La soustractive descend de −0,3 à −12 cents : c'est la phase du filtre qui balaie pendant la note, et le calcul en prévoit −14 cents à la fin d'une noire à 220 Hz, −0,6 au milieu de la blanche.
+  - **Relevé en chemin, non corrigé** :
+    - `scripts/contrat-notice.mjs` ne voit pas `plugins/notices.ts` : il cherche `notice:`, `doc:` ou `resume:`, et ce fichier écrit `fr:` et `en:` ;
+    - la formule « Corde de Karplus-Strong » joue de 2 à 6,5 cents trop bas, d'une note à l'autre, mesuré par l'autocorrélation et par la raie la plus forte, et sa corde se coupe à la fin de la note, à −28 dB ;
+    - la FM jouée legato touche la limite du nœud : son relâchement de 0,3 s chevauche la note suivante, et deux voix s'additionnent. Son enveloppe est celle d'avant ;
+    - la première épreuve de `csound-relit.spec.ts`, sur les partitions d'essai, joue à « Volume » 80 : son seuil de 0,95 ne peut pas y tomber ;
+    - « Partition Csound » n'écrit que jusqu'à p7, et p8 et p9 des formules lui restent hors d'atteinte ;
+    - plus bas dans cette section, la ligne « Vérifié » de l'entrée des cordes pincées porte, collée après sa dernière phrase, une copie de la fin du titre et du premier paragraphe de l'entrée des trois nœuds Csound pilotés par une courbe, qui suit en entier quelques lignes plus bas.
 - **UN SON PORTÉ À LA FRÉQUENCE DU PROJET GARDE SON AIGU, ET NE GAGNE PLUS DE RAIES QU'IL N'AVAIT PAS.** Relevé le 2026-12-06 ; Fabien a décidé la correction le même jour.
   - **Le défaut.** `reechantillonnerCanal` (`audio/convertir-frequence.ts`) porte toute sortie à la fréquence du projet, dans le moteur. Il interpolait par Catmull-Rom, précédé d'un passe-bas de 191 coefficients en descendant. Le passe-bas ne pesait rien sous 20 kHz (−0,001 dB) ; toute la perte venait du noyau cubique :
     - de 48 à 44,1 kHz, −1,54 dB à 16 kHz et −3,33 dB à 20 kHz ; de 44,1 à 48 kHz, −2,07 et −4,44 dB ;
