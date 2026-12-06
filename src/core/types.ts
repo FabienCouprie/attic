@@ -423,6 +423,19 @@ export interface ParametreDef {
    * Aucun composant n'a à changer : `hasardDuNoeud` est idempotente sur une graine déjà résolue.
    */
   graine?: true;
+  /**
+   * Ce réglage est un BUDGET DE CALCUL, et zéro y veut dire « automatique ».
+   *
+   * SEUL LE BANC MULTICANAL LE LIT (`plugins/multicanal-traversee.test.ts`), pour borner ce qui
+   * coûte sans rien éprouver de plus. Depuis le 2026-10-27, le budget automatique des continuations
+   * spectrales est une quantité de travail fixe, pour que la graine tienne : sur l'entrée du banc, les
+   * deux y prenaient 1 195 s des 1 242. Le moteur n'en fait rien.
+   *
+   * LA FORME NE SUFFISAIT PAS À LE RECONNAÎTRE, d'où la déclaration, comme pour `graine`. L'unité
+   * « ms », un défaut nul et une plage partant de zéro désignent neuf réglages du catalogue ; pour six
+   * d'entre eux, fondus, profondeurs et pauses, zéro veut dire « rien » et non « automatique ».
+   */
+  budget?: true;
 }
 
 /**

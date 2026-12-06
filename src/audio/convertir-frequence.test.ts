@@ -14,11 +14,24 @@
 //   · EN DESCENDANT, l'interpolateur n'est plus le sujet : tout ce qui passe au-dessus du nouveau
 //     Nyquist REVIENT dans la bande, à une fréquence qu'on peut calculer, et c'est l'énergie à
 //     CETTE fréquence-là qu'il faut relever. Un rapport global n'y verrait rien.
+//
+// ═══ ET LA COURBE DANS LA BANDE, QUE CES DEUX MOITIÉS NE VOYAIENT PAS ═══
+//
+// Les deux mesures ci-dessus prennent une raie à 1 kHz ou une raie au-dessus de Nyquist. Aucune ne
+// demandait ce que devient un 16 kHz, et c'est là que la conversion perdait, du temps où elle filtrait
+// puis interpolait en Catmull-Rom. Relevé le 2026-12-06, sinus par sinus : 48 → 44,1 kHz rendait
+// 16 kHz à −1,54 dB et 20 kHz à −3,33 ; 44,1 → 48 kHz, −2,07 et −4,44. Le filtre n'y était pour rien
+// (−0,001 dB à 20 kHz) : la chaîne valait filtre plus noyau de Catmull-Rom au dix-millième de
+// décibel, et la transformée de ce noyau rendait la perte au millième. Le même noyau rendait aussi
+// une IMAGE de chaque raie aiguë, inharmonique et dans la bande : un 16 kHz porté de 44,1 à 48 kHz
+// revenait à 19,9 kHz, à −13,7 dB. Sur un vrai morceau à 48 kHz porté à 44,1, la couleur par tiers
+// d'octave s'écartait de l'original de −1,35 dB à 16 kHz. Les cas de la courbe ont été vus rouges
+// sur ce code-là, avant que le noyau de Kaiser le remplace.
 import "node-web-audio-api/polyfill.js";
 import { describe, expect, it } from "vitest";
 import { convertirVersFrequence, reechantillonnerCanal, reechantillonnerLineaire, reechantillonnerParLeNavigateur } from "./convertir-frequence";
 import { echantillonCubique, echantillonLineaire } from "./interpolation";
-import { raieSurParasites } from "./mesure-raie";
+import { amplitudeDeRaie, raieSurParasites } from "./mesure-raie";
 
 const N = 2048;
 
@@ -65,7 +78,7 @@ function energie(y: Float32Array, hz: number, sr: number): number {
 }
 
 describe("la conversion vers la fréquence de travail", () => {
-  it("EN MONTANT, ELLE BAT L'INTERPOLATION LINÉAIRE DU NAVIGATEUR DE VINGT-SEPT DÉCIBELS", () => {
+  it("EN MONTANT, ELLE BAT L'INTERPOLATION LINÉAIRE DU NAVIGATEUR DE PLUS DE VINGT DÉCIBELS", () => {
     // Le rang 43 place la raie à 1 007,8 Hz dans l'analyse de SORTIE, où l'oreille entend le mieux
     // un parasite. La fréquence de sortie se choisit d'abord — voir `mesure-raie.ts`.
     const DEPART = 44100, ARRIVEE = 48000, RANG = 43;
@@ -112,22 +125,31 @@ describe("la conversion vers la fréquence de travail", () => {
     const cubNu = parInterpolation(source, DEPART, ARRIVEE, echantillonCubique);
     const linNu = parInterpolation(source, DEPART, ARRIVEE, echantillonLineaire);
 
+    // LE REPLIEMENT SE LIT AU MILIEU, CINQ CENTS ÉCHANTILLONS DE CHAQUE BORD ÉCARTÉS. Un sinus qui
+    // commence d'un coup n'est pas à bande limitée : son attaque porte de l'énergie sous Nyquist, que
+    // tout noyau correct laisse passer, et ce n'est pas un repliement. Mesuré sur toute la sortie,
+    // l'ancien module annonçait −112,6 dB : l'attaque et le repliement établi s'y compensaient par
+    // hasard, et le milieu disait −102,8.
     const dB = (v: number) => 20 * Math.log10(Math.max(v, 1e-12));
-    const [e, c, l] = [nous, cubNu, linNu].map((y) => energie(y, 21100, ARRIVEE));
+    const [e, c, l] = [nous, cubNu, linNu].map((y) => energie(y.subarray(500, y.length - 500), 21100, ARRIVEE));
     console.log(`48 → 44,1 kHz · repliement de 23 kHz vers 21,1 kHz · moteur ${dB(e).toFixed(1)} dB`
       + ` · cubique nu ${dB(c).toFixed(1)} dB · linéaire nu ${dB(l).toFixed(1)} dB`);
 
     // LE TÉMOIN EST LE CUBIQUE NU, et non le linéaire : c'est la comparaison qui isole l'apport DU
-    // FILTRE. Les deux interpolateurs replient autant — c'est la décimation qui replie, pas eux.
-    expect(dB(e), [
+    // NOYAU. Les deux interpolateurs replient autant — c'est la décimation qui replie, pas eux.
+    const message = [
       "",
       "UN SON AU-DESSUS DU NOUVEAU NYQUIST REVIENT DANS LA BANDE.",
       "",
-      "Le passe-bas de `convertir-frequence.ts` ne s'applique plus, ou plus avant la décimation.",
-      "Filtrer APRÈS ne sert à rien : le repliement est alors déjà dans la bande, et c'est tout ce",
-      "que le mot veut dire. Vérifier que `reechantillonnerCanal` filtre quand `arrivee < depart`.",
+      "La coupure de `convertir-frequence.ts` ne suit plus la plus basse des deux fréquences, ou le",
+      "noyau ne s'applique plus avant la décimation. Filtrer APRÈS ne sert à rien : le repliement est",
+      "alors déjà dans la bande, et c'est tout ce que le mot veut dire.",
       "",
-    ].join("\n")).toBeLessThan(dB(c) - 40);
+    ].join("\n");
+    expect(dB(e), message).toBeLessThan(dB(c) - 40);
+    // ET LE GABARIT PROMET CENT DÉCIBELS DÈS NYQUIST : un noyau raccourci passerait encore la
+    // comparaison au cubique nu, de quarante décibels seulement.
+    expect(dB(e), message).toBeLessThan(-100);
   });
 
   it("ET UN SON DÉJÀ À LA BONNE FRÉQUENCE EST RENDU TEL QUEL, sans copie", async () => {
@@ -155,7 +177,7 @@ describe("la conversion vers la fréquence de travail", () => {
   });
 
   it("et un son vide ne fait pas tomber la conversion", async () => {
-    // Un tampon d'un seul échantillon : le filtre à 191 rangs lit bien au-delà de ses bords, et sa
+    // Un tampon d'un seul échantillon : le noyau de 152 rangs lit bien au-delà de ses bords, et sa
     // réflexion doit tenir. Un run entier tomberait sinon sur un nœud qui rend presque rien.
     const court = new AudioBuffer({ numberOfChannels: 1, length: 1, sampleRate: 48000 });
     expect((await convertirVersFrequence(court, 44100)).length).toBeGreaterThan(0);
@@ -180,6 +202,104 @@ describe("la conversion vers la fréquence de travail", () => {
     for (let c = 0; c < 3; c++) {
       expect(horsDuFil.getChannelData(c), `le canal ${c} n'est pas celui du calcul dans le fil`)
         .toEqual(dansLeFil.getChannelData(c));
+    }
+  });
+});
+
+describe("la courbe de la conversion dans la bande", () => {
+  // ═══ LA BORNE : PLATE À UN CENTIÈME DE DÉCIBEL JUSQU'À 20 kHz, ET AUCUNE IMAGE AU-DESSUS DE −90 dB ═══
+  //
+  // 20 kHz parce que c'est le bord de la bande passante du noyau pour un son à 44,1 kHz : au-delà
+  // commence la transition, qui tient entière sous Nyquist, et que ce cas ne juge pas. Un centième de décibel parce que l'instrument voit le millième (premier cas), et
+  // qu'une conversion ne doit rien changer à la couleur d'un son : le moteur la fait à la sortie de
+  // chaque nœud dont la fréquence n'est pas celle du projet, et des conversions en chaîne additionnent
+  // leurs pertes. −90 dB pour l'image, l'ordre du bruit de quantification d'un son à seize bits.
+  //
+  // Pas de 500 Hz : une ondulation de bande passante a une période de l'ordre de la fréquence divisée
+  // par la longueur du noyau, plusieurs centaines de hertz pour un noyau de cent cinquante rangs.
+  const BORNE = 20000, TOLERANCE_DB = 0.01, IMAGE_MAX_DB = -90;
+  const dB = (v: number) => 20 * Math.log10(Math.max(v, 1e-12));
+  const FREQUENCES = Array.from({ length: BORNE / 500 }, (_, i) => 500 * (i + 1));
+
+  /** Où revient l'image principale d'une raie : départ − f, repliée dans la bande d'arrivée. */
+  const image = (f: number, depart: number, arrivee: number) => {
+    const g = (((depart - f) % arrivee) + arrivee) % arrivee;
+    return g > arrivee / 2 ? arrivee - g : g;
+  };
+
+  /** Chaque sinus converti une fois, raie et image relevées ensemble, au milieu d'une seconde. */
+  const releves = new Map<string, { f: number; raie: number; image: number }[]>();
+  const releve = (depart: number, arrivee: number) => {
+    const cle = `${depart}>${arrivee}`;
+    if (!releves.has(cle)) {
+      releves.set(cle, FREQUENCES.map((f) => {
+        const y = reechantillonnerCanal(sinus(f, depart, depart), depart, arrivee);
+        return {
+          f,
+          raie: dB(amplitudeDeRaie(y, arrivee, 0.1, 0.9, f)),
+          image: dB(amplitudeDeRaie(y, arrivee, 0.1, 0.9, image(f, depart, arrivee))),
+        };
+      }));
+    }
+    return releves.get(cle)!;
+  };
+
+  it("l'instrument voit le millième de décibel : un sinus non converti y rend 0 dB", () => {
+    for (const f of [500, 10000, BORNE]) {
+      expect(Math.abs(dB(amplitudeDeRaie(sinus(f, 48000, 48000), 48000, 0.1, 0.9, f)))).toBeLessThan(0.001);
+      expect(Math.abs(dB(amplitudeDeRaie(sinus(f, 48000, 48000).map((v) => v / 2), 48000, 0.1, 0.9, f)) + 6.0206))
+        .toBeLessThan(0.001);
+    }
+  });
+
+  for (const [depart, arrivee] of [[48000, 44100], [44100, 48000]] as const) {
+    it(`${depart / 1000} → ${arrivee / 1000} kHz : PLATE À UN CENTIÈME DE DÉCIBEL JUSQU'À 20 kHz`, () => {
+      const pire = releve(depart, arrivee).reduce((a, b) => (Math.abs(b.raie) > Math.abs(a.raie) ? b : a));
+      expect(Math.abs(pire.raie), [
+        "",
+        `LA CONVERSION ${depart} → ${arrivee} Hz CHANGE LA COULEUR : ${pire.raie.toFixed(3)} dB à ${pire.f} Hz.`,
+        "",
+        "Le moteur convertit la sortie de tout nœud dont la fréquence n'est pas celle du projet :",
+        "une perte ici assourdit l'aigu de tout graphe à fréquences mêlées, et rien ne l'annonce.",
+        "Un noyau de Catmull-Rom perdait 1,54 dB à 16 kHz de 48 à 44,1 kHz, et 2,07 dB de 44,1 à 48 :",
+        "un interpolateur à quatre points ne peut pas être plat aussi près de Nyquist.",
+        "",
+      ].join("\n")).toBeLessThan(TOLERANCE_DB);
+    });
+
+    it(`${depart / 1000} → ${arrivee / 1000} kHz : AUCUNE RAIE NE REVIENT EN IMAGE DANS LA BANDE`, () => {
+      const pire = releve(depart, arrivee).reduce((a, b) => (b.image > a.image ? b : a));
+      expect(pire.image, [
+        "",
+        `UNE RAIE À ${pire.f} Hz REVIENT À ${Math.round(image(pire.f, depart, arrivee))} Hz, À ${pire.image.toFixed(1)} dB.`,
+        "",
+        "C'est un son qui n'existait pas, et il est inharmonique : sa fréquence est départ − f, et non",
+        "un multiple de f. L'interpolateur le fabrique à partir de l'image de la raie au-dessus de",
+        "Nyquist, qu'un noyau court n'atténue pas : Catmull-Rom rendait un 16 kHz porté de 44,1 à",
+        "48 kHz à 19,9 kHz et à −13,7 dB.",
+        "",
+      ].join("\n")).toBeLessThan(IMAGE_MAX_DB);
+    });
+  }
+
+  it("UNE FRÉQUENCE SANS RAPPORT SIMPLE PASSE PAR LE MÊME NOYAU, phases recalculées", () => {
+    // DEUX CHEMINS QUE 48 ET 44,1 kHz N'EMPRUNTENT PAS. De 44 100 à 47 993 Hz, deux nombres premiers
+    // entre eux, la position d'un échantillon de sortie prend 47 993 parties fractionnaires : trop
+    // pour garder leurs poids, chacun se recalcule. 47 999 ne suffirait pas : son plus grand diviseur
+    // commun avec 44 100 vaut 7, et ses 6 857 phases se gardent encore. Et une fréquence non entière
+    // n'a pas de reste exact : la position se prend en flottant. Un fichier peut porter l'une ou
+    // l'autre, et le noyau doit y être le même.
+    for (const [depart, arrivee] of [[44100, 47993], [44100.5, 48000]] as const) {
+      for (const f of [1000, 10000, 19000]) {
+        const n = Math.round(depart);
+        const x = new Float32Array(n);
+        for (let i = 0; i < n; i++) x[i] = Math.sin((2 * Math.PI * f * i) / depart);
+        const y = reechantillonnerCanal(x, depart, arrivee);
+        const raie = dB(amplitudeDeRaie(y, arrivee, 0.1, 0.9, f));
+        const img = dB(amplitudeDeRaie(y, arrivee, 0.1, 0.9, image(f, depart, arrivee)));
+        expect(Math.abs(raie), `${depart} → ${arrivee} Hz, raie à ${f} Hz : ${raie.toFixed(4)} dB`).toBeLessThan(TOLERANCE_DB);
+        expect(img, `${depart} → ${arrivee} Hz, image d'une raie à ${f} Hz : ${img.toFixed(1)} dB`).toBeLessThan(IMAGE_MAX_DB);
+      }
     }
   });
 });

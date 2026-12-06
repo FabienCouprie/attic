@@ -27,9 +27,11 @@ import { parUneFois } from "./hors-lot";
  * de front, et le fil de l'interface ne calcule rien.
  *
  * LA CONVERSION GELAIT L'INTERFACE, signalé par Fabien le 2026-10-27 sur Entrée audio et
- * Explorateur musique. Toute descente passe par un passe-bas de 191 coefficients, 19,5 ms par
- * seconde de son et par canal dans V8 ; quatorze des quinze pistes de la collection sont à 48 kHz,
- * et un projet travaille par défaut à 44,1. Le même son est rendu : c'est le même calcul, déplacé.
+ * Explorateur musique. Toute descente passait alors par un passe-bas de 191 coefficients, 19,5 ms
+ * par seconde de son et par canal dans V8 ; quatorze des quinze pistes de la collection sont à
+ * 48 kHz, et un projet travaille par défaut à 44,1. Le même son est rendu : c'est le même calcul,
+ * déplacé. Le noyau de Kaiser qui a remplacé ce filtre le 2026-12-06 coûte 10,9 ms en descendant,
+ * 10,7 en montant au lieu de 1,0 : la raison de sortir le calcul du fil n'a pas changé.
  */
 const porterHorsDuFil: PorterCanal = (x, depart, arrivee) => parUneFois({ x, depart, arrivee }, {
   creerWorker: () => new Worker(new URL("../workers/frequence-worker.ts", import.meta.url), { type: "module" }),

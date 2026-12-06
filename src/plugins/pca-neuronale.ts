@@ -66,6 +66,7 @@ export const fiches: FicheAudio[] = ([
       },
       {
         nom: "Budget", nomEn: "Budget", type: "nombre", plage: [0, 300000], pas: 1000, defaut: 0, unite: "ms",
+        budget: true,
         doc: "Budget temps d'entraînement en millisecondes. 0 = automatique (dépend de n_frames × n_bins). Un budget qui interrompt l'entraînement rend le résultat non reproductible, le point d'arrêt dépendant de la machine ; voir « Graine ».",
         docEn: "Training time budget in milliseconds. 0 = automatic (depends on n_frames × n_bins). A budget that interrupts training makes the result non reproducible, the stopping point depending on the machine; see « Seed ».",
       },

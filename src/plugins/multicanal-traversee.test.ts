@@ -76,9 +76,26 @@ async function executer(fiche: { id: string }, canaux = 6): Promise<unknown[]> {
     // LA FORME EST CHERCHÉE, NON UN NOM : l'unité « s » dit qu'un réglage est une durée, donc un
     // composant neuf qui en porte une sera borné sans qu'on y pense. Nommer les deux coupables
     // aurait laissé le troisième arriver sans garde.
-    const q = p as { unite?: string; plage?: [number, number] };
+    const q = p as { unite?: string; plage?: [number, number]; budget?: true };
     if (q.unite === "s" && Array.isArray(q.plage)) {
       params[p.nom] = Math.max(q.plage[0], Math.min(q.plage[1], DUREE));
+    }
+    // UN BUDGET DE CALCUL EST BORNÉ DE MÊME, et c'est la même raison : son défaut d'usage mettait le
+    // coût de ce banc à la main d'un choix qui ne le regarde pas. Depuis le 2026-10-27 (`d5fe13a4`),
+    // le budget automatique des continuations spectrales est une quantité de travail fixe, pour que
+    // la graine tienne, au lieu de trois secondes d'horloge par canal sur cette entrée. Mesuré le
+    // 2026-12-06 : vingt et une époques par canal pour l'AR, trente-sept pour le LSTM, et les deux
+    // prenaient 1 195 s des 1 242 de la passe seule, 1 349 s des 1 507 sous la charge d'une autre
+    // passe, à 84 % de la limite. Bornés à la durée de l'entrée, ils font une époque par canal : le
+    // fichier passe en 118,6 s seul, et en 395 s sous la charge d'une passe complète. Les composants
+    // éprouvés sont les mêmes 195.
+    //
+    // ET LE RÔLE EST DÉCLARÉ (`budget: true`), parce que la forme ne le désignait pas : l'unité
+    // « ms », un défaut nul et une plage partant de zéro attrapaient aussi six fondus, profondeurs
+    // et pauses, pour lesquels zéro veut dire « rien ». Voir `PLANCHER_BUDGETS`.
+    if (q.budget === true && Array.isArray(q.plage)) {
+      params[p.nom] = Math.max(q.plage[0], Math.min(q.plage[1], DUREE * (q.unite === "ms" ? 1000 : 1)));
+      budgetsBornes.add(`${fiche.id} · ${p.nom}`);
     }
   }
   const ent = (def.entrees ?? []).map((p) => entreeSynthetique(p, canaux));
@@ -117,6 +134,14 @@ const candidats = (toutesLesFiches as unknown as Fiche[]).filter(
 /** Le plancher de composants réellement éprouvés : un banc qui n'exerce plus rien passe au vert en
  *  mentant, et c'est le piège où le banc de conformité MIDI est tombé avant d'être repris. */
 const PLANCHER_EPROUVES = 170;
+
+/**
+ * Le plancher des budgets de calcul bornés : les deux continuations spectrales et `pca-neuronale`.
+ * Une marque perdue ou renommée laisserait le banc lire le budget automatique sans que rien ne le
+ * dise, sinon un temps qui revient à vingt minutes.
+ */
+const PLANCHER_BUDGETS = 3;
+const budgetsBornes = new Set<string>();
 
 /**
  * LES NON-CONFORMITÉS CONNUES, qu'il faut nommer pour les tolérer. La table est VIDE depuis le
@@ -186,6 +211,8 @@ describe("ce qu'un composant fait d'un son à six canaux", () => {
     // spectrale en rendait, son modèle divergeant parfois pendant l'entraînement.
     expect(nonFinis).toEqual([]);
     expect(eprouves).toBeGreaterThanOrEqual(PLANCHER_EPROUVES);
+    expect(budgetsBornes.size, `budgets de calcul bornés : ${[...budgetsBornes].sort().join(" | ") || "aucun"}`
+      + " — sans eux, ce banc revient à vingt minutes").toBeGreaterThanOrEqual(PLANCHER_BUDGETS);
   });
 
   it("AUCUNE SORTIE N'ALLOUE PLUS DE DEUX CANAUX POUR N'EN REMPLIR QUE DEUX", () => {
