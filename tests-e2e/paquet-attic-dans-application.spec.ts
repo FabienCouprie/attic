@@ -21,6 +21,9 @@
 // 5. LA RÈGLE DES VERSIONS, décidée par Fabien le 2026-11-16, sur deux copies dont seul le manifeste
 //    change : celle d'un Attic plus récent est refusée et dit sa version ; celle d'un Attic plus
 //    ancien s'ouvre avec ses résultats, sans un nœud recalculé.
+// 6. UN PAQUET D'AVANT LES POIGNÉES, depuis le 2026-12-06 : la clé de câblage de chaque nœud y est
+//    ramenée à ses sources seules, la forme qu'écrivait tout Attic jusque-là. Il s'ouvre avec ses
+//    résultats, et presser Lancer ne recalcule rien. Voir `core/cache-execution.ts`.
 //
 // LES APERÇUS SONT EN FLOTTANTS 32 BITS (`attic-profondeur-export`), comme ceux du pilote de graphe :
 // des octets égaux y sont des échantillons égaux.
@@ -127,6 +130,36 @@ async function ecritPar(octets: Uint8Array, application: string): Promise<Uint8A
   return await ecrireZip(entrees);
 }
 
+/**
+ * Le même paquet, tel qu'un Attic d'avant le 2026-12-06 l'écrivait : la clé de câblage de chaque nœud
+ * ramenée à ses sources triées. Rend aussi le nombre de clés réécrites, qui doit dépasser zéro : une
+ * copie restée identique n'éprouverait rien.
+ *
+ * `donnees.json` CHANGE, donc sa ligne du manifeste aussi : sa taille et son empreinte.
+ */
+async function avantLesPoignees(octets: Uint8Array): Promise<{ octets: Uint8Array; reecrites: number }> {
+  const contenus = new Map<string, Uint8Array>();
+  for (const [nom, e] of lireRepertoire(octets)) contenus.set(nom, await extraire(octets, e, 1e9));
+  const lire = (nom: string) => JSON.parse(new TextDecoder().decode(contenus.get(nom)!));
+  const donnees = lire("donnees.json") as { cache: [string, { empreintes: Record<string, string> }][] };
+  let reecrites = 0;
+  for (const [, entree] of donnees.cache) {
+    const cle = entree.empreintes.hashEntree;
+    if (!cle.startsWith("ports:")) continue;
+    entree.empreintes.hashEntree = (JSON.parse(cle.slice("ports:".length)) as [number, string, number][]).map((c) => c[1]).sort().join(",");
+    reecrites++;
+  }
+  const neuves = new TextEncoder().encode(JSON.stringify(donnees));
+  contenus.set("donnees.json", neuves);
+  const manifeste = lire("paquet.json") as { entrees: { nom: string; octets: number; sha256: string }[] };
+  const ligne = manifeste.entrees.find((e) => e.nom === "donnees.json")!;
+  ligne.octets = neuves.length;
+  ligne.sha256 = createHash("sha256").update(neuves).digest("hex");
+  contenus.set("paquet.json", new TextEncoder().encode(JSON.stringify(manifeste)));
+  const entrees: EntreeAEcrire[] = [...contenus].map(([nom, o]) => ({ nom, octets: o, compresser: nom.endsWith(".json") }));
+  return { octets: await ecrireZip(entrees), reecrites };
+}
+
 /** Ouvre le fichier suivant du dialogue et attend sa passe de repose, que le journal dit d'une ligne `[lancer]`. */
 async function ouvrirEtAttendreLaRepose(app: { page: Page; journal: string[] }) {
   const avant = app.journal.filter((l) => l.startsWith("[lancer]")).length;
@@ -142,7 +175,7 @@ test.describe("un paquet .attic d'une application à l'autre", () => {
     const d = mkdtempSync(join(tmpdir(), "attic-paquet-"));
     const profils = [mkdtempSync(join(tmpdir(), "attic-paquet-profil-")), mkdtempSync(join(tmpdir(), "attic-paquet-profil-"))];
     const voix = join(d, "voix.wav"), projet = join(d, "projet.json"), paquet = join(d, "projet.attic"), abime = join(d, "abime.attic");
-    const recent = join(d, "recent.attic"), ancien = join(d, "ancien.attic");
+    const recent = join(d, "recent.attic"), ancien = join(d, "ancien.attic"), sansPoignees = join(d, "sans-poignees.attic");
     copyFileSync(SON, voix);
     const g = JSON.parse(readFileSync(EXEMPLE, "utf8")) as { nodes: { id: string; data: Record<string, any> }[] };
     const source = g.nodes.find((n) => n.data.ficheId === "entree-audio")!;
@@ -198,9 +231,18 @@ test.describe("un paquet .attic d'une application à l'autre", () => {
       writeFileSync(abime, octets.subarray(0, octets.length - 40));
       writeFileSync(recent, await ecritPar(octets, "99.0.0"));
       writeFileSync(ancien, await ecritPar(octets, "0.0.1"));
+      // LE PAQUET D'AVANT LES POIGNÉES : au moins une clé y change, et aucune clé neuve n'y reste.
+      const dAvant = await avantLesPoignees(octets);
+      mesures.clesReecrites = dAvant.reecrites;
+      expect(dAvant.reecrites, "aucune clé de câblage à ramener à ses sources : la copie n'éprouverait rien").toBeGreaterThan(0);
+      expect(donnees, "le paquet écrit aujourd'hui porte la clé neuve").toContain("\"hashEntree\":\"ports:");
+      const rDAvant = lireRepertoire(dAvant.octets);
+      expect(new TextDecoder().decode(await extraire(dAvant.octets, rDAvant.get("donnees.json")!, 1e8)),
+        "une clé neuve est restée dans la copie").not.toContain("\"hashEntree\":\"ports:");
+      writeFileSync(sansPoignees, dAvant.octets);
 
       // ═══ 3. UNE SECONDE APPLICATION OUVRE LE PAQUET ═══
-      const deux = await lancer(profils[1], [paquet, abime, recent, ancien], []);
+      const deux = await lancer(profils[1], [paquet, abime, recent, ancien, sansPoignees], []);
       try {
         await observerLesRelances(deux.page);
         const t2 = Date.now();
@@ -238,6 +280,18 @@ test.describe("un paquet .attic d'une application à l'autre", () => {
         await lecteursPoses(deux.page, Object.keys(entendu).length);
         expect(await alertes(deux.page), "une alerte a paru à l'ouverture d'un paquet plus ancien").toEqual([]);
         expect(await lireLesRelances(deux.page), "un paquet d'un Attic plus ancien a fait recalculer un nœud").toEqual([]);
+        expect(await cequonEntend(deux.page)).toEqual(entendu);
+
+        // ═══ 6. UN PAQUET D'AVANT LES POIGNÉES S'OUVRE AVEC SES RÉSULTATS, ET LANCER NE REFAIT RIEN ═══
+        await ouvrirEtAttendreLaRepose(deux);
+        await lecteursPoses(deux.page, Object.keys(entendu).length);
+        expect(await alertes(deux.page), "une alerte a paru à l'ouverture d'un paquet d'avant les poignées").toEqual([]);
+        expect(await lireLesRelances(deux.page), "un paquet d'avant les poignées a fait recalculer un nœud").toEqual([]);
+        expect((await etatDesNoeuds(deux.page)).filter((e) => e.statut !== "termine").map((e) => e.id),
+          "un nœud d'un paquet d'avant les poignées n'a pas son résultat").toEqual([]);
+        expect(await cequonEntend(deux.page)).toEqual(entendu);
+        await relancerEtAttendre(deux.page);
+        expect(await lireLesRelances(deux.page), "Lancer a recalculé un nœud d'un paquet d'avant les poignées").toEqual([]);
         expect(await cequonEntend(deux.page)).toEqual(entendu);
         mesures.journalB = deux.journal.filter((l) => l.startsWith("[lancer]") || l.startsWith("[attic] Import"));
       } finally {

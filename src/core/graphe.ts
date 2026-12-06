@@ -168,11 +168,57 @@ export function descendants(depart: string, aretes: AreteG[]): Set<string> {
   return set;
 }
 
-// Empreinte des sources entrantes d'un nœud (clé de cache « entrées »).
-// Deux graphes identiques en amont d'un nœud donnent la même empreinte.
+/** Le rang qu'une poignée désigne, tel que `resoudreEntree` le lit : absente, elle vaut son défaut. */
+const rangDe = (poignee: string | null | undefined, defaut: string): number =>
+  parseInt((poignee ?? defaut).split(":")[1]);
+
+/** Ce par quoi commence une clé de câblage écrite depuis que les poignées y entrent. */
+const MARQUE_DES_POIGNEES = "ports:";
+
+/**
+ * Empreinte du CÂBLAGE D'ENTRÉE d'un nœud (clé de cache « entrées ») : pour chaque câble qui arrive,
+ * le rang de l'entrée, la source, et le rang de sa sortie.
+ *
+ * LES POIGNÉES Y SONT DEPUIS LE 2026-12-06, et la clé ne disait jusque-là que les sources. Un câble
+ * déplacé d'une entrée à l'autre, deux câbles intervertis, ou la sortie 1 prise à la place de la
+ * sortie 0 du même nœud laissaient donc la clé intacte. L'empreinte des valeurs ne rattrape rien dès
+ * que les deux valeurs ont la même forme (`core/cache-execution.ts`) : le nœud rendait le résultat de
+ * l'ancien câblage. Mesuré dans la boucle du moteur, sur quatre recâblages.
+ *
+ * ELLE DIT CE QUE LE NŒUD REÇOIT, ET RIEN DE PLUS. Les rangs sont ceux que `resoudreEntree` lit : une
+ * poignée absente ou illisible s'y écrit comme le moteur la comprend. Les câbles sont rangés par
+ * entrée, donc l'ordre du tableau ne compte pas entre deux entrées différentes. SUR UNE MÊME ENTRÉE
+ * IL COMPTE, et c'est voulu : `valeursEntrantes` rend à un port dynamique ses câbles dans l'ordre du
+ * tableau, et un assemblage de séquences ou un montage en dépend.
+ *
+ * SANS CÂBLE, LA CLÉ RESTE VIDE, comme avant : un nœud sans entrée garde la sienne.
+ */
 export function empreinteEntrees(nodeId: string, aretes: AreteG[]): string {
+  const cables = aretes.filter((a) => a.target === nodeId)
+    .map((a) => [rangDe(a.targetHandle, "in:-1"), a.source, rangDe(a.sourceHandle, "out:0")] as const);
+  if (cables.length === 0) return "";
+  // LE TRI EST STABLE (ECMAScript 2019) : deux câbles d'une même entrée gardent l'ordre du tableau.
+  // Un rang illisible vaut NaN, que rien n'ordonne : il se range après les rangs lisibles, et
+  // `JSON.stringify` l'écrit `null`.
+  const ordre = (r: number) => (Number.isNaN(r) ? Number.MAX_SAFE_INTEGER : r);
+  cables.sort((x, y) => ordre(x[0]) - ordre(y[0]));
+  return MARQUE_DES_POIGNEES + JSON.stringify(cables);
+}
+
+/**
+ * La clé de câblage D'AVANT les poignées : les sources seules, triées.
+ *
+ * ELLE NE SERT PLUS QU'À RELIRE. Un paquet `.attic` porte les clés de son cache, et « le cache se
+ * reprend pour les versions futures » (`ui/paquet/format-paquet.ts`) : une entrée écrite avant le
+ * 2026-12-06 se compare donc encore à cette forme, une fois, puis prend sa clé neuve. Voir
+ * `cablageDEntreeTenu` dans `core/cache-execution.ts`.
+ */
+export function empreinteSourcesEntrantes(nodeId: string, aretes: AreteG[]): string {
   return aretes.filter((a) => a.target === nodeId).map((a) => a.source).sort().join(",");
 }
+
+/** Vrai pour une clé de câblage écrite avant que les poignées n'y entrent. La clé vide vaut les deux. */
+export const estCleDAvantLesPoignees = (cle: string): boolean => !cle.startsWith(MARQUE_DES_POIGNEES);
 
 /**
  * Empreinte des SORTIES branchées d'un nœud (clé de cache « sorties »).

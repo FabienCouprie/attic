@@ -33,7 +33,7 @@ The graph logic, previously **inlined in the `lancer` loop**, is extracted into
 |---|---|
 | `ordreTopologique(ids, aretes)` | topological sort (Kahn) → execution order |
 | `ancetres(cible, aretes)` | transitive upstream of a node ("priority" mode) |
-| `empreinteEntrees(nodeId, aretes)` | "incoming sources" cache key |
+| `empreinteEntrees(nodeId, aretes)` | "incoming wiring" cache key: each cable's input rank, source and output rank (sources only until 2026-12-06) |
 | `empreinteParametres(data)` | "parameters" cache key (current, audio-tinted) |
 | `resoudreEntree(nodeId, i, aretes, resultats)` | value connected to input `i` |
 | `valeursEntrantes(nodeId, aretes, resultats)` | all inputs (variadic) |

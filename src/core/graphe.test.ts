@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  ordreTopologique, ancetres, descendants, empreinteEntrees, empreinteParametres,
+  ordreTopologique, ancetres, descendants, empreinteEntrees, empreinteParametres, empreinteSourcesEntrantes,
   fermeraitUnCycle, noeudsEnCycle, perimetreCible, resoudreEntree, valeursEntrantes, placerEnDernier,
 } from "./graphe";
 import type { AreteG } from "./meta";
@@ -170,8 +170,11 @@ describe("logique de graphe (filet de sécurité du moteur)", () => {
     expect([...set].sort()).toEqual(["A", "B", "C", "D"]);
   });
 
-  it("empreinte des entrées = sources triées", () => {
-    expect(empreinteEntrees("D", [a("C", "D"), a("A", "D")])).toBe("A,C");
+  it("empreinte des entrées = chaque câble avec ses rangs, rangés par entrée ; les sources triées n'en sont plus que l'ancienne forme", () => {
+    // Jusqu'au 2026-12-06 la clé valait « A,C » : les sources seules. Voir `core/cablage-entree.test.ts`.
+    const aretes = [a("C", "D", "out:0", "in:1"), a("A", "D", "out:2", "in:0")];
+    expect(empreinteEntrees("D", aretes)).toBe("ports:[[0,\"A\",2],[1,\"C\",0]]");
+    expect(empreinteSourcesEntrantes("D", aretes)).toBe("A,C");
     expect(empreinteEntrees("Z", [a("A", "B")])).toBe("");
   });
 

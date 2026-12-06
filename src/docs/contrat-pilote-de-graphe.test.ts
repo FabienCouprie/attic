@@ -258,6 +258,10 @@ describe("le pilote de graphe", () => {
     // graphe posé qui joue. Il a appris au pilote deux choses : le bouton se trouve par sa classe, et
     // un nœud posé pendant le run n'y a pas pris part. Et une troisième le 2026-11-29, `recharger` : une
     // page rouverte attend son SoundFont avant d'être relancée, comme une page semée.
+    //
+    // LE RECÂBLAGE Y PREND `semerEtLancer`, puis `observerLesRelances`, `relancerEtAttendre` et
+    // `lireLesRelances` après avoir interverti deux câbles à la souris, et relit par `apercusEnWav` ce
+    // que la sortie fait entendre. Le câblage posé s'attend par `expect.poll`, sur l'en-cours.
     expect(appelants.sort(), "les appelants déclarés du pilote")
       .toEqual(["boucle-dans-lot-dans-application.spec.ts",
         "boucle-reprise-dans-application.spec.ts", "compositeur-dans-application.spec.ts", "conteneurs-dans-application.spec.ts",
@@ -273,7 +277,8 @@ describe("le pilote de graphe", () => {
         "montage-gains-pistes.spec.ts", "montage-piste-branchee.spec.ts",
         "paquet-attic-dans-application.spec.ts", "partition-guitare-dans-application.spec.ts",
         "partition-piano-dans-application.spec.ts", "prise-midi-dans-application.spec.ts",
-        "profondeur-dans-application.spec.ts", "rendu-image-taille-dans-application.spec.ts",
+        "profondeur-dans-application.spec.ts", "recablage-dans-application.spec.ts",
+        "rendu-image-taille-dans-application.spec.ts",
         "restaurer-dans-application.spec.ts",
         "sorties-extensibles-dans-application.spec.ts", "svg-vers-pdf-dans-application.spec.ts",
         "types-au-port.spec.ts",

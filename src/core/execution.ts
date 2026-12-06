@@ -22,7 +22,10 @@ import {
   peutReutiliserLeCache, sourceRetraitee, type CachePrecedent, type EmpreintesDuRun, type EntreeDeCache,
 } from "./cache-execution";
 import { annoterValeursInconnues, contexteDePasse, executerEtRecueillir, type OptionsContexteDePasse, type ValeurInconnue } from "./contexte-de-passe";
-import { empreinteEntrees, empreinteParametres, empreinteSorties, empreinteValeursEntrantes, valeursEntrantes } from "./graphe";
+import {
+  empreinteEntrees, empreinteParametres, empreinteSorties, empreinteSourcesEntrantes, empreinteValeursEntrantes,
+  estCleDAvantLesPoignees, valeursEntrantes,
+} from "./graphe";
 import type { AreteG, NoeudG } from "./meta";
 import { respirer } from "./respirer";
 import { servicesDomaine } from "./services-domaine";
@@ -54,7 +57,9 @@ export function estResultatEnErreur<TV, TR>(
  *     échoué. L'ordre topologique garantit que la source est déjà traitée.
  *   — `absent` : il n'est pas dans le graphe exécuté.
  *   — `copieSautee` : une copie d'une boucle inchangée, que `core/saut-de-boucle.ts` saute.
- *   — `cache` : il rend son résultat d'avant, et l'entrée de cache le porte.
+ *   — `cache` : il rend son résultat d'avant, et l'entrée de cache le porte. `rajeunie` dit que cette
+ *     entrée portait une clé de câblage d'avant les poignées et vient de recevoir la neuve : la boucle
+ *     la range, et elle ne se relit plus à l'ancienne manière.
  *   — `executer` : il tourne, avec les quatre empreintes que l'entrée de cache rangera.
  */
 export type DecisionDuNoeud<TEntree> =
@@ -62,7 +67,7 @@ export type DecisionDuNoeud<TEntree> =
   | { genre: "entreeEnErreur"; source: string }
   | { genre: "absent" }
   | { genre: "copieSautee"; noeud: NoeudG }
-  | { genre: "cache"; noeud: NoeudG; entree: TEntree }
+  | { genre: "cache"; noeud: NoeudG; entree: TEntree; rajeunie?: true }
   | { genre: "executer"; noeud: NoeudG; empreintes: EmpreintesDuRun };
 
 /** Ce que le moteur prête pour décider. */
@@ -116,9 +121,17 @@ export function deciderDuNoeud<TEntree extends CachePrecedent>(
   // LA DÉCISION EST DANS `core/cache-execution.ts`, AVEC SES CAS ET SON PRIX. Une fin de boucle
   // reprise rend son entrée sans comparer ses empreintes : c'est la boucle entière qui a été jugée.
   const cacheIdentique = entree && (d.sauts.finReprise(nodeId) || peutReutiliserLeCache(
-    jamaisCache, sourceReprocessee, entree, empreintes,
+    jamaisCache, sourceReprocessee, entree, empreintes, empreinteSourcesEntrantes(nodeId, d.aretes),
   ));
-  return cacheIdentique ? { genre: "cache", noeud, entree } : { genre: "executer", noeud, empreintes };
+  if (!cacheIdentique) return { genre: "executer", noeud, empreintes };
+  // UNE ENTRÉE D'AVANT LES POIGNÉES PREND ICI SA CLÉ NEUVE. Elle vient d'un paquet `.attic` écrit avant
+  // le 2026-12-06, et sa clé de câblage ne dit que les sources. Reconnue une fois à l'ancienne manière,
+  // ici ou par `peutSauterLaBoucle` pour une fin de boucle, elle repart avec la clé du câblage qu'elle
+  // retrouve : le recâblage suivant se verra. Voir `core/cache-execution.ts`.
+  if (estCleDAvantLesPoignees(entree.hashEntree) && entree.hashEntree !== empreintes.hashEntree) {
+    return { genre: "cache", noeud, entree: { ...entree, hashEntree: empreintes.hashEntree }, rajeunie: true };
+  }
+  return { genre: "cache", noeud, entree };
 }
 
 // ═══ CE QUE LE MOTEUR FAIT DU RETOUR D'UN EXÉCUTEUR ═══
@@ -147,7 +160,7 @@ export interface PretsDuRetour {
   ecartsParNoeud: Map<string, number>;
   tempsParVisible: Map<string, number>;
   noeudsEnErreur: Set<string>;
-  /** Range une entrée de cache. La seule écriture du cache de tout le moteur passe par là. */
+  /** Range une entrée de cache. Toute écriture du cache par le moteur passe par là : un résultat, ou une clé rajeunie. */
   ecrireCache: (id: string, entree: EntreeDeCache) => void;
   /** Pour une fin de boucle, l'empreinte de sa boucle entière. Voir `core/saut-de-boucle.ts`. */
   empreinteBoucle: (id: string) => string | undefined;
@@ -232,8 +245,9 @@ export async function enregistrerLeRetour(n: NoeudQuiATourne, res: RetourDeNoeud
     const { jeton } = p;
     // ═══ UNE EXÉCUTION PÉRIMÉE N'ÉCRIT PLUS DANS LE CACHE ═══
     //
-    // C'est la seule écriture du cache de tout le moteur, et c'est donc le seul endroit où ce
-    // jeton compte. La sérialisation empêche deux runs de tourner ensemble ; ce qu'elle ne peut
+    // C'est la seule écriture d'un RÉSULTAT dans le cache, et c'est donc là que ce jeton compte ;
+    // l'autre écriture, une clé rajeunie sur un coup de cache, le consulte aussi. La sérialisation
+    // empêche deux runs de tourner ensemble ; ce qu'elle ne peut
     // pas empêcher, c'est qu'un composant lance son propre travail asynchrone sans consulter
     // son signal — « continue en arrière-plan et écrase l'état qu'on vient de réinitialiser »,
     // ce que `reinitialiserIds` dit déjà de lui. Son résultat arriverait alors dans le cache
@@ -433,6 +447,9 @@ export async function executerLesNoeuds<TRuntime>(
 
     if (decision.genre === "cache") {
       const entreeCache = decision.entree;
+      // La seconde écriture du cache, et elle ne change qu'une clé : voir `deciderDuNoeud`. Une passe
+      // périmée ne l'écrit pas plus qu'elle n'écrit un résultat.
+      if (decision.rajeunie && !p.jeton?.perime()) p.ecrireCache(nodeId, entreeCache);
       resultats.set(nodeId, entreeCache.valeurs);
       if (entreeCache.message) messages.set(nodeId, entreeCache.message);
       // LE CACHE PORTE AUSSI CE QUE LE NŒUD MONTRAIT, et il ne le portait pas. Un raccourci de

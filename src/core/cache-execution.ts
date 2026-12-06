@@ -109,11 +109,39 @@
 // UNE EMPREINTE DE DÉRIVATION DOIT DONC EXCLURE TOUT NŒUD DONT LA FERMETURE AMONT N'EST PAS CACHABLE.
 // C'est faisable, et c'est la condition que « Build Systems à la carte » appelle la constructivité.
 
+// ═══ LE CÂBLAGE D'ENTRÉE SE COMPARE AVEC SES POIGNÉES, ET UNE CLÉ D'AVANT SE RELIT UNE FOIS ═══
+//
+// Défaut 2 d'une revue du dépôt, 2026-12-06. La clé de câblage ne disait que les SOURCES : déplacer un
+// câble d'une entrée à l'autre, intervertir deux câbles, ou prendre la sortie 1 à la place de la
+// sortie 0 du même composant ne la changeait pas, et le composant rendait le résultat de l'ancien
+// câblage dès que les valeurs avaient la même forme. `empreinteEntrees` (`core/graphe.ts`) porte
+// désormais le rang de chaque entrée et de chaque sortie.
+//
+// UN PAQUET `.attic` ÉCRIT AVANT PORTE L'ANCIENNE CLÉ, et son cache doit se reprendre : c'est décidé
+// (`ui/paquet/format-paquet.ts`). Une entrée de cette forme se compare donc à l'ancienne manière, aux
+// sources seules. ELLE NE LE FAIT QU'UNE FOIS : reconnue, elle reçoit la clé neuve du câblage qu'elle
+// vient de retrouver (`deciderDuNoeud`, `core/execution.ts`), et tout recâblage ultérieur se voit. Ce
+// qu'on ne peut pas rattraper : un paquet exporté APRÈS un recâblage que l'ancienne clé ne voyait pas
+// porte un résultat périmé que rien, dans ce qu'il contient, ne distingue d'un bon.
+
+import { estCleDAvantLesPoignees } from "./graphe";
+
+/**
+ * Le câblage d'entrée retenu au run d'avant est-il celui d'aujourd'hui ?
+ *
+ * `sourcesSeules` est la clé d'avant les poignées pour le câblage courant (`empreinteSourcesEntrantes`).
+ * Absente, seule la clé neuve compte : c'est ce que veulent les cas qui n'éprouvent que la règle.
+ */
+export function cablageDEntreeTenu(retenu: string, courant: string, sourcesSeules?: string): boolean {
+  if (retenu === courant) return true;
+  return sourcesSeules !== undefined && estCleDAvantLesPoignees(retenu) && retenu === sourcesSeules;
+}
+
 /** Les quatre empreintes d'un composant pour un run. */
 export interface EmpreintesDuRun {
   /** Ses réglages. */
   hashParams: string;
-  /** Le câblage de ses entrées : quels ports, depuis quels composants. */
+  /** Le câblage de ses entrées : quels ports, depuis quels composants. Voir `empreinteEntrees`. */
   hashEntree: string;
   /** Le câblage de ses sorties. Ne compte que pour un composant qui le consulte, cf. `CachePrecedent`. */
   hashSorties: string;
@@ -183,18 +211,21 @@ export function sourceRetraitee(
  *
  * `precedentes` vaut `undefined` pour un composant qui n'a pas encore tourné : il n'y a alors rien
  * à rejouer, et la réponse est non.
+ *
+ * `sourcesSeules` ne sert qu'à relire une entrée d'avant les poignées. Voir `cablageDEntreeTenu`.
  */
 export function peutReutiliserLeCache(
   jamaisCache: boolean,
   entreeRetraitee: boolean,
   precedentes: CachePrecedent | undefined,
   courantes: EmpreintesDuRun,
+  sourcesSeules?: string,
 ): boolean {
   if (jamaisCache || entreeRetraitee || !precedentes) return false;
   // LE CÂBLAGE AVAL N'EST COMPARÉ QUE POUR QUI L'A CONSULTÉ. Voir l'en-tête : la réponse est un
   // fait observé au run précédent, non une déclaration qu'on aurait pu oublier de poser.
   if (precedentes.consulteSorties && precedentes.hashSorties !== courantes.hashSorties) return false;
   return precedentes.hashParams === courantes.hashParams
-    && precedentes.hashEntree === courantes.hashEntree
+    && cablageDEntreeTenu(precedentes.hashEntree, courantes.hashEntree, sourcesSeules)
     && precedentes.hashValeursEntree === courantes.hashValeursEntree;
 }
