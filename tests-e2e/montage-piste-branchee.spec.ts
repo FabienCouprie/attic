@@ -125,11 +125,13 @@ test.describe("une piste branchée du montage", () => {
     //
     // `accept` CONTIENT « .json », il ne l'égale plus : l'import prend aussi les paquets `.attic`
     // depuis la PR 370, et le sélecteur exact attendait son délai sans rien trouver. Seule l'entrée
-    // d'import de la barre d'outils contient « .json ».
+    // d'import de la barre d'outils contient « .json ». LE DÉLAI EST DE 15 S, et non celui du cas :
+    // un sélecteur périmé tombe alors vite.
     page.on("dialog", (d) => { void d.accept(); });
     await semer(page, devUrl, GRAPHE, { profondeurExport: 32 });
     await page.setInputFiles('input[type="file"][accept*=".json"]',
-      { name: "projet-avec-piste-videe.json", mimeType: "application/json", buffer: Buffer.from(GRAPHE, "utf8") });
+      { name: "projet-avec-piste-videe.json", mimeType: "application/json", buffer: Buffer.from(GRAPHE, "utf8") },
+      { timeout: 15_000 });
     await page.waitForTimeout(2500);
     await relancerEtAttendre(page, { profondeurExport: 32 });
     const ouvert = await barresP3(page), nOuvert = await niveauxPiste3(page);

@@ -21,7 +21,7 @@ gardes de vitest, ceux de `src/docs/` compris. La CI (`.github/workflows/ci.yml`
 composants surveillés (`tests-e2e/empreintes.json`).
 
 **Toute autre épreuve de `tests-e2e/` ne tourne que si on la lance.** C'est l'objet des lignes
-« À relancer » ci-dessous. Trois précautions valent pour toutes :
+« À relancer » ci-dessous. Quatre précautions valent pour toutes :
 
 - une épreuve qui ouvre Electron sur `dist/` **s'ignore sans build**, et le dit par un « skipped » :
   `npm run build` d'abord, puis lire « passed », jamais le seul code de sortie ;
@@ -31,7 +31,10 @@ composants surveillés (`tests-e2e/empreintes.json`).
   été mesurées avec lui. Git l'ignore, et un arbre séparé installé par `npm ci --ignore-scripts` ne
   l'a donc pas ;
 - un graphe se pilote par `tests-e2e/pilote-graphe.ts`, et une spec neuve qui sème un graphe se
-  déclare parmi ses appelants (`src/docs/contrat-pilote-de-graphe.test.ts`).
+  déclare parmi ses appelants (`src/docs/contrat-pilote-de-graphe.test.ts`) ;
+- une spec qui vise une entrée de fichier par son `accept` est confrontée aux valeurs que `src/` pose
+  en dur (`src/docs/selecteurs-accept.test.ts`) : changer l'`accept` d'une entrée fait tomber vitest
+  sur chaque spec qui la cherchait encore, sans attendre qu'on la lance.
 
 ---
 

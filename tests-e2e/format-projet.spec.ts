@@ -73,7 +73,8 @@ test.describe("le format de projet", () => {
       // `accept` CONTIENT « .json », il ne l'égale plus : l'import prend aussi les paquets `.attic`
       // depuis la PR 370, et le sélecteur exact attendait son délai sans rien trouver. Seule
       // l'entrée d'import de la barre d'outils contient « .json » ; les deux cas suivants aussi.
-      await page.setInputFiles('input[type="file"][accept*=".json"]', fichier);
+      // LE DÉLAI EST DE 15 S, et non celui du cas : un sélecteur périmé tombe alors vite.
+      await page.setInputFiles('input[type="file"][accept*=".json"]', fichier, { timeout: 15_000 });
       await page.waitForTimeout(3000);
 
       const rapport = messages.join("\n");
@@ -102,7 +103,7 @@ test.describe("le format de projet", () => {
       page.on("dialog", async (d) => { messages.push(d.message()); await d.accept(); });
       await page.goto(devUrl, { waitUntil: "domcontentloaded" });
       await page.waitForSelector(".react-flow", { timeout: 60_000 });
-      await page.setInputFiles('input[type="file"][accept*=".json"]', fichier);
+      await page.setInputFiles('input[type="file"][accept*=".json"]', fichier, { timeout: 15_000 });
       await page.waitForTimeout(3000);
       console.log(`messages sur un projet sain : ${messages.length}`);
       expect(messages.join("\n")).toBe("");
@@ -121,7 +122,7 @@ test.describe("le format de projet", () => {
       const fichier = join(bac, "depart.json");
       writeFileSync(fichier, JSON.stringify(PROJET_SAIN, null, 2), "utf8");
       page.on("dialog", async (d) => { await d.accept(); });
-      await page.setInputFiles('input[type="file"][accept*=".json"]', fichier);
+      await page.setInputFiles('input[type="file"][accept*=".json"]', fichier, { timeout: 15_000 });
       await page.waitForTimeout(2000);
 
       // EN MODE WEB, ENREGISTRER DÉCLENCHE UN TÉLÉCHARGEMENT — c'est écrit dans le hook. On le
