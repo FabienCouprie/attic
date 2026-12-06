@@ -301,7 +301,9 @@ composants surveillés (`tests-e2e/empreintes.json`).
   l'application construite, que le serveur de développement ne montre pas.
 - **Ce qui le tient** : `electron/pont-canaux.test.ts`, `electron/fichiers-entiers-ipc.test.ts`
   (aucun handler ne lit ni n'écrit un fichier entier d'un bloc, hors exceptions déclarées),
-  `electron/frontiere-des-modules.test.ts`, `electron/configuration.test.ts`, et
+  `electron/frontiere-des-modules.test.ts`, `electron/configuration.test.ts`,
+  `electron/profil-developpement.test.ts` (le développement sur `attic-dev`, posé avant toute
+  lecture de `userData`, un `--user-data-dir` donné l'emportant), et
   `src/docs/configuration.test.ts` (aucune clé du fichier sans lecteur ni sans sa ligne dans
   `CONFIGURATION.md`).
 - **À relancer** : `npm run build` puis `npm run test:electron`, et
