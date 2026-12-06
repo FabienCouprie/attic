@@ -13,7 +13,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import cas from "./text2midi-t5.tokenizer.json";
 import { lireModeleSentencePiece, normaliser, segmenter, tokeniserT5 } from "./text2midi-tokeniseur";
 
-const SPIECE = fileURLToPath(new URL("../../public/oonx/text2midi/spiece.model", import.meta.url));
+const SPIECE = fileURLToPath(new URL("../../public/oonx/text2midi-v2/spiece.model", import.meta.url));
 
 describe.skipIf(!existsSync(SPIECE))("tokeniserT5, comme T5Tokenizer sur le spiece.model publié", () => {
   // Lu dans `beforeAll`, que la suite sautée n'appelle pas : son corps, lui, s'exécute à la collecte.

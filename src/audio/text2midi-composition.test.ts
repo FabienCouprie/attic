@@ -14,7 +14,7 @@ import {
 } from "./text2midi-composition";
 
 const plage = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
-const VOCABULAIRE_DU_PAQUET = "public/oonx/text2midi/vocab_remi.json";
+const VOCABULAIRE_DU_PAQUET = "public/oonx/text2midi-v2/vocab_remi.json";
 const id = (n: string) => {
   const i = NOMS.indexOf(n);
   if (i < 0) throw new Error(n);

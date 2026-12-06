@@ -1220,6 +1220,22 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Changed
 
+- **« COMPOSER UN MIDI » FAIT TOURNER TEXT2MIDI DANS LE RÉGIME DE SON ENTRAÎNEMENT, UNE POSITION À LA FOIS.** Ordre de Fabien du 2026-12-06 : « commençons par le lot qui porte le régime dans le composer ».
+  - **Le défaut trouvé.** L'entraînement complète chaque suite par PAD jusqu'à 2048 jetons, et le décodeur lit alors 2047 positions. Son auto-attention découpe ses têtes par un `.view` sans transposition : ce que voit une position dépend donc de la longueur de la suite. Le `generate` publié fait grandir cette longueur, et le modèle compose dans une disposition qu'il n'a jamais vue.
+  - **Le gain, mesuré sur douze chorals écartés** : 1,270 bit par jeton dans le régime de `generate`, 0,685 dans celui de l'entraînement, poids et consigne inchangés.
+  - **Un cache exact.** À 2047 positions fixes, les clés et les valeurs d'une position ne changent plus quand la suite grandit. Trois graphes remplacent l'encodeur et le décodeur :
+    - l'encodeur, identique à l'octet ;
+    - `croisee.onnx`, les clés et valeurs de l'attention croisée, calculées une fois par composition ;
+    - `pas.onnx`, une position du décodeur depuis les clés et valeurs gardées.
+    Contre une passe complète du code de référence intact, sur 2001 positions : logits à 3,0e-5 près, argmax toujours égal, en float32 au processeur.
+  - **Plus rapide.** Un pas coûte 31 ms au processeur en float32, et 34 ms sur la RTX 2060 en float32 comme en float16 : mille jetons demandent environ une demi-minute, contre 193 s sur la carte et 429 s au processeur auparavant. Le float16 n'est plus plus rapide, seulement moitié moins lourd à télécharger ; au processeur, il reste refusé (747 ms par pas).
+  - **Deux paquets neufs**, `text2midi-v2` (896,6 Mo) et `text2midi-v2-fp16` (449,0 Mo), engendrés par `scripts/export-text2midi.py` réécrit, publiés sur la release `assets` sous `text2midi-v2.zip` (828,1 Mo) et `text2midi-v2-fp16.zip` (406,7 Mo), avec leurs entrées au manifeste ; l'empreinte que GitHub calcule pour chaque asset est celle du manifeste. `text2midi` et `text2midi-fp16` restent sur la release, mais sortent du manifeste.
+  - **Le cache vit dans le processus principal** (`electron/text2midi-cache.cjs`), sous le numéro de la mémoire de l'encodeur. La page envoie toujours la suite entière : seules les positions que le cache n'a pas sont calculées, en repartant du préfixe commun si la suite change. Une suite compte au plus 2047 jetons ; la longueur maximale du nœud, 2000, y tient.
+  - **« Poids du style » passe de 0,5 à 0,2 par défaut**, rupture déclarée (version de contrat 2). Remesuré dans ce régime : 0,636 bit au poids 0,2, 0,673 à 0,5, 0,818 à 1. Un graphe enregistré garde sa valeur.
+  - **La notice** dit la nouvelle durée, le temps qui croît comme la longueur, et le float16 qui ne va plus plus vite.
+  - **Tenu par 6 cas neufs** sur le cache (`electron/text2midi-cache.test.ts`) : le début de ce que voit une position, la fenêtre à travers les agrandissements, le préfixe commun, la longueur bornée.
+  - **Ce qui ne change pas** : l'encodeur reste aléatoire, défaut que les poids ont appris et qu'aucun régime ne répare. Le nœud reste sous « Test zone ».
+
 - **LA FAMILLE « SOUNDHELIX » DE LA PALETTE S'APPELLE « SOUNDHELIX VARIANT », EN FRANÇAIS COMME EN ANGLAIS.** Demande de Fabien du 2026-12-05 : « renommer "soundhelix" dans le menu en "soundhelix variant", car nous l'avons largement modifié ». Décision du même jour : seule l'entrée du menu change (« Le menu seulement »).
   - **Ce qui change.** Le libellé `famille.SoundHelix` de `src/i18n.tsx`, que lisent la palette, le chemin de la démo, le quiz et `COMPONENTS.md`. Dans `COMPONENTS.md`, régénéré, quinze lignes changent : la ligne des familles, le titre de la section et les treize lignes « Inputs → SoundHelix variant ». L'ancre devient `#soundhelix-variant`, et aucun fichier du dépôt ne pointait vers l'ancienne.
   - **Ce qui ne change pas.**

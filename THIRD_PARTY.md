@@ -27,12 +27,12 @@ included in Attic.
 | `audiocpp/mel-band-roformer-f16.gguf` | MIT | Mel-Band RoFormer vocal separation. GGUF conversion published by the audio.cpp project (`audio-cpp/audio.cpp-gguf`, `Mel-Band-RoFormer-GGUF/`), whose licence table gives MIT and names `mlx-community/mel-roformer-mlx` as the original weights; that repository declares MIT in turn. Its model card is empty, so no original training checkpoint is named and the attribution stops at those two publications |
 | `tts-speecht5/` | MIT | Copyright (c) Microsoft Corporation — SpeechT5 (`microsoft/speecht5_tts`, `microsoft/speecht5_hifigan`). ONNX export by Xenova, which declares no licence of its own. Speaker embeddings from the CMU ARCTIC corpus, Carnegie Mellon University |
 | `tts-mms/` | **weights: non-commercial use only** (CC-BY-NC 4.0) | Copyright (c) Meta Platforms, Inc. — MMS-TTS (`facebook/mms-tts`), seven languages. ONNX export by Xenova |
-| `text2midi/encodeur.onnx` | Apache-2.0 | AMAAI Lab — text2midi (Keshav Bhandari, Abhinaba Roy, Kyra Wang, Geeta Puri, Simon Colton, Dorien Herremans, « Text2midi: Generating Symbolic Music from Captions », AAAI 2025), weights `amaai-lab/text2midi` at commit `9bc9147`: the T5-base text encoder, exported to ONNX (FP32) for Attic by `scripts/export-text2midi.py` (see note below) |
-| `text2midi/decodeur.onnx` | Apache-2.0 | AMAAI Lab — text2midi, same weights: the 18-layer MIDI decoder, exported to ONNX (FP32) for Attic |
-| `text2midi-fp16/encodeur.onnx` | Apache-2.0 | AMAAI Lab — text2midi, same weights: the text encoder, exported to ONNX with FP16 computation for Attic |
-| `text2midi-fp16/decodeur.onnx` | Apache-2.0 | AMAAI Lab — text2midi, same weights: the MIDI decoder, exported to ONNX with FP16 computation for Attic |
-| `text2midi/vocab_remi.json`, `text2midi-fp16/vocab_remi.json` | Apache-2.0 | AMAAI Lab — text2midi, the REMI vocabulary `vocab_remi.pkl` (a MidiTok 3.0.3 tokenizer) at commit `9bc9147`, rewritten as JSON |
-| `text2midi/spiece.model`, `text2midi-fp16/spiece.model` | Apache-2.0 | Google — the SentencePiece model of FLAN-T5 (`google/flan-t5-base`), taken byte-for-byte |
+| `text2midi-v2/encodeur.onnx` | Apache-2.0 | AMAAI Lab — text2midi (Keshav Bhandari, Abhinaba Roy, Kyra Wang, Geeta Puri, Simon Colton, Dorien Herremans, « Text2midi: Generating Symbolic Music from Captions », AAAI 2025), weights `amaai-lab/text2midi` at commit `9bc9147`: the T5-base text encoder, exported to ONNX (FP32) for Attic by `scripts/export-text2midi.py` (see note below) |
+| `text2midi-v2/croisee.onnx`, `text2midi-v2/pas.onnx` | Apache-2.0 | AMAAI Lab — text2midi, same weights: the 18-layer MIDI decoder, exported to ONNX (FP32) for Attic as its cross-attention keys and values and one cached step |
+| `text2midi-v2-fp16/encodeur.onnx` | Apache-2.0 | AMAAI Lab — text2midi, same weights: the text encoder, exported to ONNX with FP16 computation for Attic |
+| `text2midi-v2-fp16/croisee.onnx`, `text2midi-v2-fp16/pas.onnx` | Apache-2.0 | AMAAI Lab — text2midi, same weights: the MIDI decoder, exported to ONNX with FP16 computation for Attic, as above |
+| `text2midi-v2/vocab_remi.json`, `text2midi-v2-fp16/vocab_remi.json` | Apache-2.0 | AMAAI Lab — text2midi, the REMI vocabulary `vocab_remi.pkl` (a MidiTok 3.0.3 tokenizer) at commit `9bc9147`, rewritten as JSON |
+| `text2midi-v2/spiece.model`, `text2midi-v2-fp16/spiece.model` | Apache-2.0 | Google — the SentencePiece model of FLAN-T5 (`google/flan-t5-base`), taken byte-for-byte |
 
 #### Note — Demucs weights (`htdemucs_6s.onnx`, `htdemucs_fp16weights.onnx`)
 
@@ -72,7 +72,7 @@ Required attributions:
 - Training dataset: Rafii, Z., Liutkus, A., Stöter, F. R., Mimilakis, S. I., & Bittner, R. (2019).
   *MUSDB18-HQ — An uncompressed version of MUSDB18.* https://doi.org/10.5281/zenodo.3338373
 
-#### Note — text2midi (`text2midi/`, `text2midi-fp16/`)
+#### Note — text2midi (`text2midi-v2/`, `text2midi-v2-fp16/`)
 
 The weights and the REMI vocabulary are published by the AMAAI Lab under Apache-2.0
 (`amaai-lab/text2midi` on Hugging Face, commit `9bc9147`); the code that defines the model is MIT.
@@ -99,8 +99,12 @@ encoder keeps only FLAN-T5's configuration and its normalisation weights. Only F
 SentencePiece model, `spiece.model` (Apache-2.0, Google), is taken from `google/flan-t5-base`.
 
 **The export reproduces the reference computation, its defects included**: no position is encoded,
-and the self-attention mixes positions, which rules out a cache between two steps. Its fidelity is
-measured and written in `scripts/export-text2midi.py`.
+and the self-attention splits its heads without a transpose, so that what a position sees depends on
+the length of the sequence. The decoder is exported in the layout of its training (2047 positions),
+where a position's keys and values no longer change as the sequence grows: `croisee.onnx` computes
+the cross-attention keys and values once, and `pas.onnx` computes one position from the cached ones.
+Its fidelity, against a full pass of the unmodified reference code, is measured and written in
+`scripts/export-text2midi.py`.
 
 #### Note — Stable Audio 3 (`stable-audio-3-small-music/`)
 

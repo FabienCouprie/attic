@@ -200,7 +200,7 @@ function installerIpcMoteurs({
       const precision = options?.precision === "fp16" ? "fp16" : "fp32";
       const paquet = PAQUETS_TEXT2MIDI[precision];
       let dossier = dossierText2midi(precision);
-      if (!dossier || !fs.existsSync(path.join(dossier, "decodeur.onnx"))) {
+      if (!dossier || !fs.existsSync(path.join(dossier, "pas.onnx"))) {
         const entree = (lireManifesteModeles().modeles ?? []).find((m) => m.id === paquet.id && m.source?.url);
         if (!entree) return { ok: false, erreur: `Paquet « ${paquet.dossier} » introuvable, et absent du manifeste des modèles.` };
         if (telechargementEnCours()) return { ok: false, erreur: "Un téléchargement de modèle est déjà en cours ; relancez quand il sera fini." };

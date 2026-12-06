@@ -1,35 +1,49 @@
-// electron/text2midi.cjs — Les deux passes de text2midi, et rien d'autre : l'encodeur une fois, le décodeur
-// à chaque pas.
+// electron/text2midi.cjs — Les graphes de text2midi, et rien d'autre : l'encodeur et l'attention croisée
+// une fois par composition, le décodeur une position à la fois.
 //
 // LA BOUCLE VIT DANS LA PAGE, ET C'EST VOULU. Le tokeniseur du texte, le décodage contraint par les
 // champs, le tirage et l'écriture du MIDI sont en TypeScript, éprouvés contre le code de référence
 // (`src/audio/text2midi-*.ts`). Ici ne restent que les graphes ONNX, qu'un `require` de Node ouvre et que
-// la page ne peut pas ouvrir. Un pas coûte de 0,1 à 3 s selon la longueur et le périphérique ; l'aller et
-// retour du message, moins d'une milliseconde. La page peut donc s'arrêter entre deux pas, et dire où elle
-// en est, sans que ce fichier ait à le savoir.
+// la page ne peut pas ouvrir. Un pas coûte une trentaine de millisecondes ; l'aller et retour du message,
+// moins d'une. La page peut donc s'arrêter entre deux pas, et dire où elle en est, sans que ce fichier ait
+// à le savoir.
 //
-// LA MÉMOIRE DE L'ENCODEUR RESTE ICI, sous un numéro que la page reçoit : elle ne change pas d'un pas à
-// l'autre, et la renvoyer à chaque pas ferait voyager des dizaines de kilo-octets pour rien. La page la
-// rend par `liberer` ; au-delà de quatre, la plus ancienne est oubliée, pour qu'une page qui a fermé sans
-// rendre ne garde rien indéfiniment.
+// LE DÉCODEUR TOURNE DANS LE RÉGIME DE SON ENTRAÎNEMENT (2047 positions), où les clés et les valeurs
+// d'une position ne changent plus quand la suite grandit : elles sont gardées ici, et chaque pas ne
+// calcule que la position nouvelle. Voir `text2midi-cache.cjs` et `scripts/export-text2midi.py`.
+//
+// LA MÉMOIRE DE L'ENCODEUR RESTE ICI, sous un numéro que la page reçoit, avec ce qu'en tire l'attention
+// croisée et le cache du décodeur : rien de cela ne voyage. La page la rend par `liberer` ; au-delà de
+// quatre, la plus ancienne est oubliée, pour qu'une page qui a fermé sans rendre ne garde rien
+// indéfiniment. Un cache pèse 113 Ko par jeton (226 Mo à 2047 jetons).
 //
 // LES DEUX PAQUETS NE SE SERVENT PAS DE LA MÊME FAÇON (décision D4 de Fabien du 2026-12-05) :
-//   — `text2midi`, en float32, sur la carte ou au processeur ; « Automatique » replie ;
-//   — `text2midi-fp16`, en float16, SUR LA CARTE SEULEMENT. Au processeur, onnxruntime le calcule dix fois
-//     plus lentement que le float32 (mesuré au lot 1) : « Automatique » n'y replie donc pas, et
-//     « Processeur » est refusé en le disant, plutôt que de faire attendre des heures.
+//   — `text2midi-v2`, en float32, sur la carte ou au processeur ; « Automatique » replie ;
+//   — `text2midi-v2-fp16`, en float16, SUR LA CARTE SEULEMENT. Au processeur, onnxruntime calcule son pas
+//     vingt fois plus lentement que celui du float32 (747 ms contre 31, mesuré le 2026-12-06) :
+//     « Automatique » n'y replie donc pas, et « Processeur » est refusé en le disant.
 "use strict";
 
 const ort = require("onnxruntime-node");
 const fs = require("fs");
 const path = require("path");
 const { fournisseurDirectML, fournisseurOnnx } = require("./calcul-automatique.cjs");
+const cache = require("./text2midi-cache.cjs");
 
-/** Les deux paquets, par leur précision : le dossier sous `oonx/`, et l'identifiant au manifeste. */
+/**
+ * Les deux paquets, par leur précision : le dossier sous `oonx/`, et l'identifiant au manifeste.
+ *
+ * `-v2` : LE RÉGIME DE L'ENTRAÎNEMENT. Les paquets `text2midi` et `text2midi-fp16` portaient un décodeur
+ * qui relisait toute la suite à chaque pas, dans le régime du `generate` publié ; un contenu neuf prend
+ * un nom neuf, pour qu'un paquet déjà téléchargé ne passe pas pour l'autre.
+ */
 const PAQUETS = {
-  fp32: { dossier: "text2midi", id: "text2midi" },
-  fp16: { dossier: "text2midi-fp16", id: "text2midi-fp16" },
+  fp32: { dossier: "text2midi-v2", id: "text2midi-v2" },
+  fp16: { dossier: "text2midi-v2-fp16", id: "text2midi-v2-fp16" },
 };
+
+/** Les trois graphes d'un paquet. */
+const GRAPHES = ["encodeur", "croisee", "pas"];
 
 /** Les fournisseurs essayés pour chaque choix de « Calcul », en float32 : la règle de SDXS. */
 const FOURNISSEURS = {
@@ -45,7 +59,7 @@ function fournisseursPour(precision, calcul) {
   if (precision !== "fp16") return liste;
   const carte = liste.filter((f) => f !== "cpu");
   if (!carte.length) {
-    throw new Error("La précision float16 ne se calcule que sur la carte graphique : au processeur, elle serait dix fois plus lente que le float32. Choisir « Float32 », ou une carte dans « Calcul ».");
+    throw new Error("La précision float16 ne se calcule que sur la carte graphique : au processeur, elle serait vingt fois plus lente que le float32. Choisir « Float32 », ou une carte dans « Calcul ».");
   }
   return carte;
 }
@@ -65,7 +79,7 @@ function lireRessources(dossier) {
 }
 
 /**
- * Les deux sessions du paquet, sur le premier fournisseur qui les ouvre toutes deux.
+ * Les trois sessions du paquet, sur le premier fournisseur qui les ouvre toutes.
  *
  * GARDÉES D'UN APPEL À L'AUTRE, et le réglage entre dans la clé : en changer doit rouvrir les graphes
  * sur l'autre périphérique, sans quoi le réglage ne changerait rien.
@@ -83,7 +97,7 @@ const enUsage = (o) => o.encodages > 0 || [...memoires.values()].some((m) => m.s
 /**
  * Rend les graphes que rien n'emploie.
  *
- * UN PAQUET FLOAT32 TIENT 1,5 GO DE CARTE, et les graphes d'avant sont rendus avant d'en ouvrir
+ * UN PAQUET FLOAT32 PÈSE 0,9 GO, AUTANT AU MOINS SUR LA CARTE, et les graphes d'avant sont rendus avant d'en ouvrir
  * d'autres. SAUF CEUX QU'UNE COMPOSITION EMPLOIE : deux « Composer un MIDI » d'un même graphe, l'un en
  * float32 et l'autre en float16, tournent ensemble, et fermer le paquet de l'un ferait échouer son pas
  * suivant.
@@ -91,11 +105,11 @@ const enUsage = (o) => o.encodages > 0 || [...memoires.values()].some((m) => m.s
 async function fermerInutilises() {
   const inutilises = [...ouverts].filter(([, o]) => !enUsage(o));
   for (const [cle] of inutilises) ouverts.delete(cle);
-  await Promise.all(inutilises.flatMap(([, o]) => [o.encodeur, o.decodeur]).map((s) => s.release().catch(() => {})));
+  await Promise.all(inutilises.flatMap(([, o]) => GRAPHES.map((g) => o[g])).map((s) => s.release().catch(() => {})));
 }
 
 async function ouvrirDeFait(cle, dossier, precision, calcul) {
-  if (!fs.existsSync(path.join(dossier, "decodeur.onnx"))) throw new Error(`Paquet text2midi introuvable : ${dossier}`);
+  if (!fs.existsSync(path.join(dossier, "pas.onnx"))) throw new Error(`Paquet text2midi introuvable : ${dossier}`);
   await fermerInutilises();
   let dernierRefus = null;
   for (const fournisseur of fournisseursPour(precision, calcul)) {
@@ -105,10 +119,11 @@ async function ouvrirDeFait(cle, dossier, precision, calcul) {
       // `calcul-automatique.cjs`.
       const fourni = await fournisseurOnnx(fournisseur, calcul);
       const options = { executionProviders: [fourni], logSeverityLevel: 3 };
-      for (const fichier of ["encodeur.onnx", "decodeur.onnx"]) {
-        sessions.push(await ort.InferenceSession.create(path.join(dossier, fichier), options));
+      for (const graphe of GRAPHES) {
+        sessions.push(await ort.InferenceSession.create(path.join(dossier, `${graphe}.onnx`), options));
       }
-      const ouvert = { cle, encodeur: sessions[0], decodeur: sessions[1], fournisseur, encodages: 0, ...lireRessources(dossier) };
+      const ouvert = { cle, fournisseur, encodages: 0, ...lireRessources(dossier) };
+      GRAPHES.forEach((g, i) => { ouvert[g] = sessions[i]; });
       ouverts.set(cle, ouvert);
       return ouvert;
     } catch (erreur) {
@@ -121,39 +136,72 @@ async function ouvrirDeFait(cle, dossier, precision, calcul) {
 
 const entiers64 = (liste) => BigInt64Array.from(liste, (x) => BigInt(x));
 
-/** Le texte encodé, gardé sous un numéro. `ids` sont ceux du tokeniseur T5, `</s>` compris. */
+/**
+ * Le texte encodé, gardé sous un numéro, avec les clés et valeurs que l'attention croisée en tire et un
+ * cache vide pour le décodeur. `ids` sont ceux du tokeniseur T5, `</s>` compris.
+ */
 async function encoder(sessions, ids) {
   const n = ids.length;
   // L'ENCODAGE TIENT LE PAQUET OUVERT dès son début : la mémoire n'existe qu'à sa fin.
   sessions.encodages++;
-  let sortie;
+  let croisee;
   try {
-    sortie = await sessions.encodeur.run({
+    const { memoire } = await sessions.encodeur.run({
       input_ids: new ort.Tensor("int64", entiers64(ids), [1, n]),
       attention_mask: new ort.Tensor("int64", entiers64(new Array(n).fill(1)), [1, n]),
     });
+    croisee = await sessions.croisee.run({ memoire });
   } finally {
     sessions.encodages--;
   }
   const numero = prochainNumero++;
-  memoires.set(numero, { sessions, memoire: sortie.memoire });
+  memoires.set(numero, { sessions, croiseeK: croisee.croiseeK, croiseeV: croisee.croiseeV, cache: cache.creerCache(), file: Promise.resolve() });
   while (memoires.size > MEMOIRES_GARDEES) memoires.delete(memoires.keys().next().value);
   return numero;
 }
 
-/** Les logits du dernier pas, pour la suite de jetons donnée (BOS en tête). */
-async function pas(numero, jetons) {
+const tenseurFenetre = (donnees, W) => new ort.Tensor("float32", donnees, [cache.COUCHES, W, cache.D]);
+
+/** Calcule les positions que le cache n'a pas, et rend les logits de la dernière. */
+async function avancer(garde, jetons) {
+  const c = garde.cache;
+  const depart = cache.preparer(c, jetons);
+  let logits = null;
+  for (let t = depart; t < jetons.length; t++) {
+    const debut = cache.debutDe(t);
+    const sortie = await garde.sessions.pas.run({
+      jeton: new ort.Tensor("int64", entiers64([jetons[t]]), [1]),
+      position: new ort.Tensor("int64", entiers64([t]), [1]),
+      debut: new ort.Tensor("int64", entiers64([debut]), [1]),
+      cacheK: tenseurFenetre(cache.fenetre(c, "K", debut, t), t - debut),
+      cacheV: tenseurFenetre(cache.fenetre(c, "V", debut, t), t - debut),
+      croiseeK: garde.croiseeK,
+      croiseeV: garde.croiseeV,
+    });
+    cache.ranger(c, "K", sortie.k.data, t);
+    cache.ranger(c, "V", sortie.v.data, t);
+    cache.noter(c, t, jetons[t]);
+    logits = sortie.logits.data;
+  }
+  return Float32Array.from(logits);
+}
+
+/**
+ * Les logits du jeton suivant, pour la suite de jetons donnée (BOS en tête).
+ *
+ * LA PAGE ENVOIE LA SUITE ENTIÈRE, comme au décodeur d'avant : seules les positions que le cache n'a pas
+ * sont calculées. Les appels d'un même numéro passent l'un après l'autre, puisqu'ils partagent un cache.
+ */
+function pas(numero, jetons) {
   const garde = memoires.get(numero);
-  if (!garde) throw new Error("La mémoire de l'encodeur n'est plus là : relancer la composition.");
-  const sortie = await garde.sessions.decodeur.run({
-    jetons: new ort.Tensor("int64", entiers64(jetons), [1, jetons.length]),
-    memoire: garde.memoire,
-  });
-  return Float32Array.from(sortie.logits.data);
+  if (!garde) return Promise.reject(new Error("La mémoire de l'encodeur n'est plus là : relancer la composition."));
+  const suite = garde.file.then(() => avancer(garde, jetons));
+  garde.file = suite.catch(() => {});
+  return suite;
 }
 
 function liberer(numero) {
   memoires.delete(numero);
 }
 
-module.exports = { PAQUETS, FOURNISSEURS, fournisseursPour, ouvrir, encoder, pas, liberer };
+module.exports = { PAQUETS, GRAPHES, FOURNISSEURS, fournisseursPour, ouvrir, encoder, pas, liberer };

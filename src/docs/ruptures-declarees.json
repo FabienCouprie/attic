@@ -234,6 +234,15 @@
     "réglage « Decay » : unité \"s\" → aucun"
    ],
    "raison": "Décision de Fabien du 2026-11-30 (« B, ajoute le temps de réverbération ») : « Decay » est l'exposant de l'enveloppe de la réponse impulsionnelle, et non un temps, alors que sa documentation disait « Temps de déclin » en secondes ; plus il est grand, plus la queue est courte. L'unité « s » est retirée, et sa course réelle déclarée, de 0,5 à 8 au pas de 0,1 : le calcul bornait déjà la valeur à cette course, si bien qu'aucun graphe enregistré ne change de son. Relevé le 2026-11-30 : rendu identique au bit près à celui de master (b25b65e9) sous quatre réglages, zéro échantillon différent. Sans plage, l'inspecteur montrait une course de 0 à 100 au pas de 1, dont les positions 8 à 100 rendaient le même son. Le nom est gardé, un graphe désignant un réglage par son nom. Un réglage « Temps de réverbération » est ajouté à côté, dont le zéro rend l'ancien son."
+  },
+  {
+   "composant": "composer-midi",
+   "version": 2,
+   "date": "2026-12-06",
+   "ruptures": [
+    "réglage « Poids du style » : défaut 0.5 → 0.2"
+   ],
+   "raison": "Lot du régime de l'entraînement, demandé par Fabien le 2026-12-06 ; le nouveau défaut lui a été annoncé le même jour, mesure à l'appui. Le décodeur tourne désormais dans la disposition de son apprentissage, où il prédit presque deux fois mieux (0,685 bit par jeton sur douze chorals écartés, contre 1,276) : le style y corrige moins. Mesuré dans ce régime : 0,636 bit au poids 0,2, le meilleur, 0,673 à 0,5, qui ne gagne presque plus rien, 0,818 à 1. Seul un nœud sans la clé change, qui ne peut être qu'écrit à la main ; un graphe enregistré garde sa valeur. Aucun graphe livré n'emploie ce composant (exemples/, presets/, tests-e2e/, relevé le 2026-12-06), et il reste rangé sous « Test zone »."
   }
  ]
 }

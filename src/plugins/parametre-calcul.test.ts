@@ -49,8 +49,9 @@ const SOUS_DIRECTML: Readonly<Record<string, string>> = {
     + "2060 : l'unet rend en 6,88 s sur la carte contre 11,3 s au processeur, soit environ 7,6 s "
     + "par image contre 11,9 s.",
   "composer-midi": "text2midi tourne sous `onnxruntime-node` : `electron/text2midi.cjs` ouvre ses "
-    + "deux graphes par `fournisseursPour`, comme Stable Audio 3. Mesuré le 2026-12-05 sur une RTX "
-    + "2060 : 1000 jetons en 193 s sur la carte contre 429 s au processeur, en float32.",
+    + "trois graphes par `fournisseursPour`, comme Stable Audio 3. Mesuré le 2026-12-06, pas à pas "
+    + "avec un cache : 34 ms par jeton sur une RTX 2060 contre 31 ms au processeur, en float32 ; le "
+    + "float16 ne se calcule que sur la carte.",
 };
 
 const fiches = () => registre.tousLesPlugins()

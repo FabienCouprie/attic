@@ -163,18 +163,21 @@ const CONNUS = {
     licence: { nom: "OpenRAIL++", credit: "IDKiro — SDXS-512-0.9 ; export ONNX par Attic", rediffusable: true,
       note: "La licence et ses restrictions d'usage voyagent avec le modèle : le README de l'archive les porte." },
   },
-  // TEXT2MIDI EN DEUX PAQUETS, UN PAR PRÉCISION, chacun complet (encodeur, décodeur, vocabulaire REMI,
-  // tokeniseur) : la décision D4 du 2026-12-05 laisse choisir le fp32 ou le fp16, et un réglage du
-  // nœud ne doit faire télécharger que celui qu'il emploie. Le fp16 ne tourne que sur la carte
-  // graphique. Engendrés par `scripts/export-text2midi.py`, qui écrit leur fidélité mesurée.
-  "text2midi": {
-    id: "text2midi", nom: "Composer un MIDI (fp32)", nomEn: "Compose a MIDI (fp32)",
+  // TEXT2MIDI EN DEUX PAQUETS, UN PAR PRÉCISION, chacun complet (encodeur, attention croisée, pas du
+  // décodeur, vocabulaire REMI, tokeniseur) : la décision D4 du 2026-12-05 laisse choisir le fp32 ou le
+  // fp16, et un réglage du nœud ne doit faire télécharger que celui qu'il emploie. Le fp16 ne tourne que
+  // sur la carte graphique. Engendrés par `scripts/export-text2midi.py`, qui écrit leur fidélité mesurée.
+  // `-v2` : le décodeur dans le régime de son entraînement, pas à pas avec un cache (2026-12-06). Les
+  // paquets `text2midi` et `text2midi-fp16`, régime du `generate` publié, restent sur la release mais
+  // sortent du manifeste : plus rien ne les lit.
+  "text2midi-v2": {
+    id: "text2midi-v2", nom: "Composer un MIDI (fp32)", nomEn: "Compose a MIDI (fp32)",
     noeuds: ["composer-midi"], archive: true,
     licence: { nom: "Apache-2.0", credit: "AMAAI Lab — text2midi (Bhandari, Roy, Wang, Puri, Colton, Herremans, AAAI 2025), amaai-lab/text2midi au commit 9bc9147 ; export ONNX par Attic", rediffusable: true,
       note: "Poids et vocabulaire publiés en Apache-2.0 ; le tokeniseur `spiece.model` vient de google/flan-t5-base, Apache-2.0 aussi. Le modèle a appris sur MidiCaps (MIDI du Lakh en CC-BY 4.0, légendes en CC BY-SA 4.0) et sur SymphonyNet, dont la licence des données n'est écrite nulle part ; aucune donnée d'entraînement n'est rediffusée. L'encodeur n'a de FLAN-T5 que sa configuration et ses normalisations : le code de référence réinitialise ses poids après les avoir chargés. DÉCISION D7 DU PROPRIÉTAIRE D'ATTIC, prise le 2026-12-05 : publier." },
   },
-  "text2midi-fp16": {
-    id: "text2midi-fp16", nom: "Composer un MIDI (fp16)", nomEn: "Compose a MIDI (fp16)",
+  "text2midi-v2-fp16": {
+    id: "text2midi-v2-fp16", nom: "Composer un MIDI (fp16)", nomEn: "Compose a MIDI (fp16)",
     noeuds: ["composer-midi"], archive: true,
     licence: { nom: "Apache-2.0", credit: "AMAAI Lab — text2midi (Bhandari, Roy, Wang, Puri, Colton, Herremans, AAAI 2025), amaai-lab/text2midi au commit 9bc9147 ; export ONNX fp16 par Attic", rediffusable: true,
       note: "Mêmes poids, même licence et même décision que le paquet fp32 ; calcul en float16, entrées et sorties en float32." },
