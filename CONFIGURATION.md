@@ -18,6 +18,11 @@ Le dossier est celui des réglages de l'application (`userData`), et sous Linux 
 convention XDG leur réserve (`$XDG_CONFIG_HOME/attic`). Jamais à côté de l'exécutable : le dossier
 d'installation n'est pas inscriptible, et un AppImage est en lecture seule.
 
+**En développement** (`npm run dev:electron`, ou `electron . --dev`), le profil est son voisin
+`attic-dev` : `%APPDATA%\attic-dev\config.json` sous Windows, `~/.config/attic-dev/config.json` sous
+Linux, sauf si `--user-data-dir` est donné. Le défaut de `dossierModeles` y reste le dossier des
+modèles du profil installé.
+
 **`config.json` n'existe que si la personne l'écrit.** Absent, ce sont les défauts.
 
 **`config.propose.json` est réécrit à chaque lancement** avec les valeurs en vigueur sur cette

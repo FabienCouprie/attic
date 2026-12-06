@@ -91,6 +91,17 @@ const { chargerConfiguration, cheminDe, formulerProbleme, proposition } = requir
 const { poserCalculAutomatique, calculAutomatique, armerCarteDirectML, cartesDirectML } = require("./calcul-automatique.cjs");
 const { appliquerAffichage } = require("./affichage-linux.cjs");
 const { poserHorsLigne, armerHorsLigne } = require("./hors-ligne.cjs");
+const { poserProfilDeDeveloppement } = require("./profil-developpement.cjs");
+
+// ═══ LE PROFIL DU DÉVELOPPEMENT, POSÉ AVANT TOUTE LECTURE DE `userData` ═══
+//
+// En développement, Electron prend `attic-dev`, voisin du profil de l'application installée, sauf si
+// `--user-data-dir` est donné. Partager le profil de l'installée effaçait son stockage, ou laissait le
+// développement sans stockage durable quand elle tournait : mesuré le 2026-12-06, voir
+// `electron/profil-developpement.cjs`. Un `getPath("userData")` placé avant cette ligne lirait encore
+// le profil installé ; `electron/profil-developpement.test.ts` le refuse.
+const DEV = process.env.NODE_ENV === "development" || process.argv.includes("--dev");
+const { profil: PROFIL_DE_DEVELOPPEMENT, profilElectron: PROFIL_D_ELECTRON } = poserProfilDeDeveloppement({ app, dev: DEV });
 
 // ═══ LE FICHIER DE CONFIGURATION, LU UNE FOIS, AVANT QUE L'APPLICATION NE SOIT PRÊTE ═══
 //
@@ -107,13 +118,17 @@ const DOSSIER_CONFIGURATION = app.getPath("userData");
 const CONFIGURATION = chargerConfiguration({
   chemin: path.join(DOSSIER_CONFIGURATION, "config.json"),
   plateforme: process.platform, env: process.env, home: app.getPath("home"),
-  userData: DOSSIER_CONFIGURATION, ressources: process.resourcesPath,
+  // LES DÉFAUTS SE CALCULENT CONTRE LE PROFIL QU'ELECTRON A CHOISI, et non contre celui du
+  // développement : le seul qui en dépende, `dossierModeles`, garde ainsi en développement les modèles
+  // du profil installé (30,11 Go chez Fabien le 2026-12-06), au lieu d'en retélécharger une part.
+  userData: PROFIL_D_ELECTRON, ressources: process.resourcesPath,
   // LA MÉMOIRE DE LA MACHINE, pour le défaut du budget (pièce C2) : `constrainedMemory` dit sous Linux
   // la limite d'un groupe de contrôle, et rend 0 sans contrainte.
   memoire: { totale: os.totalmem(), contrainte: typeof process.constrainedMemory === "function" ? process.constrainedMemory() : 0 },
   lire: (c) => fs.readFileSync(c, "utf8"), statut: (c) => fs.statSync(c),
 });
 for (const p of CONFIGURATION.problemes) console.warn(`[attic] configuration (${CONFIGURATION.chemin}) : ${formulerProbleme(p)}`);
+if (PROFIL_DE_DEVELOPPEMENT) console.log(`[attic] profil de développement : ${PROFIL_DE_DEVELOPPEMENT} ; modèles sous ${CONFIGURATION.valeurs.dossierModeles}`);
 // LE SENS D'« AUTOMATIQUE » DANS LE RÉGLAGE « CALCUL » DES NŒUDS (pièce C5), posé avant tout moteur.
 // Changé, il se dit ; sous Linux, « carte » est sans effet pour DirectML, et cela se dit aussi.
 poserCalculAutomatique(CONFIGURATION.valeurs.calcul, CONFIGURATION.systeme);
@@ -207,7 +222,6 @@ const contexteRessources = () => ({
   dossierUtilisateur: dossierRessourcesUtilisateur(),
 });
 
-const DEV = process.env.NODE_ENV === "development" || process.argv.includes("--dev");
 console.log(`[attic] main.cjs loaded from ${__dirname} — DEV=${DEV}`);
 
 // ─── Auto-updater (electron-updater) ───
