@@ -1593,6 +1593,20 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
       - `frequence-de-travail-dans-application` et `melange-frequences-dans-application` passent ;
       - `empreintes-exemples` est identique sur les 28 exemples surveillés.
   - **Ce que les empreintes ne voient pas.** `empreintes.spec.ts` est identique avant et après, et cela ne prouve rien. Il mesure la sortie d'un composant avant que le moteur la porte à la fréquence du projet, si bien que ce module n'est jamais sur son chemin.
+- **LE BANC MULTICANAL TIENT SA LIMITE AVEC DE LA MARGE : 118,6 s SEUL AU LIEU DE 1 242.** `plugins/multicanal-traversee.test.ts` passe environ deux cents composants dans un seul `beforeAll`, limité à trente minutes. Il tombait sur ce délai, sans aucune assertion rouge, dès qu'une autre passe tournait sur la machine. Relevé et corrigé le 2026-12-06 ; Fabien a choisi la marque déclarée.
+  - **La cause, mesurée composant par composant.** Les continuations spectrales AR et LSTM prenaient 1 195 s des 1 242 de la passe seule. Sous la charge d'une passe complète, elles en prenaient 1 349 des 1 507, à 84 % de la limite. Les 230 autres composants tiennent en 46 s.
+    - Depuis le 2026-10-27 (`d5fe13a4`), leur budget automatique est une quantité de travail fixe, pour que la graine tienne. Il avait remplacé trois secondes d'horloge par canal sur l'entrée de ce banc.
+    - Sur une demi-seconde à six canaux, cela fait 21 époques par canal pour l'AR, soit 106 s par canal, et 37 pour le LSTM, soit 77 s par canal.
+    - Raccourcir l'entrée n'y changerait rien : la quantité de travail est fixe, et le modèle ferait seulement plus d'époques sur moins de données.
+  - **La correction.** Une marque `budget: true`, déclarée dans `core/types.ts` à côté de `graine`, est posée sur le « Budget » des deux continuations et sur celui de `pca-neuronale`. Le banc borne les réglages marqués à la durée de son entrée, 500 ms, comme il le fait déjà pour tout réglage en secondes. Chaque continuation fait alors une époque par canal.
+    - **Le rôle se déclare, parce que la forme ne le désignait pas.** L'unité « ms », un défaut nul et une plage partant de zéro attrapent neuf réglages du catalogue. Pour six d'entre eux, zéro veut dire « rien » et non « automatique » : des fondus, des profondeurs, une pause.
+    - Le moteur ne lit pas la marque, et le manifeste de compatibilité ne l'écrit pas.
+  - **Tenu par un plancher**, `PLANCHER_BUDGETS = 3`, dans le premier cas du banc. Une marque perdue sur `pca-neuronale`, plantée par le chargeur de Vite sans toucher `src/`, le fait tomber à deux budgets bornés, et l'échec les nomme.
+  - **Vérifié** :
+    - `npx tsc -b` et `npx oxlint` sont propres ; les gardes de `src/docs` et de `scripts` passent, hormis le lanceur d'Electron, absent de cet arbre de travail ;
+    - le fichier passe seul en 118,6 s. Une sonde qui recopie son préambule met 395 s sous la charge d'une passe complète. Les issues sont identiques avant et après : 195 composants éprouvés, 34 sans sortie, 3 qui tombent aussi en stéréo ;
+    - la passe complète, qui attendait ce fichier, tombe de 1 558 s à 501 s : 1 016 fichiers et 14 957 cas.
+  - **Non tenu** : un composant neuf qui porterait un budget automatique sans la marque ralentirait le banc sans que rien ne le dise. Seule la limite de trente minutes le verrait, et de loin.
 
 - **UN PROJET ENREGISTRÉ AVEC L'ANCIEN « FONDU » DU MASQUE DE ZONES RETROUVE SES RAMPES.** Relevé le 2026-12-05 pendant le passage d'« Ajouter silence » en millisecondes. Deux décisions de Fabien du même jour : la conversion se fait au chargement, et elle se déclare sur la fiche.
   - **Le défaut.** Le « Fondu » unique, remplacé le 2026-09-27 par « Fondu d'entrée » et « Fondu de sortie », posait une rampe de la moitié de sa valeur de chaque côté. L'exécuteur passait cette moitié en repli des deux fondus déclarés. Or, depuis le 2026-10-11 (`ace11811`), un réglage déclaré et absent du nœud rend son défaut déclaré, 10 ms, et ce repli n'était jamais pris.
