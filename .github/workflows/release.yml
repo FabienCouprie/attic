@@ -20,6 +20,17 @@ on:
         required: false
         type: boolean
         default: false
+      # RÉPÉTER UNE PUBLICATION SANS RIEN PUBLIER. Né le 2026-12-06 : les trois publications tombées
+      # (v5.0.1, v5.1.1, v5.1.3) sont tombées à la CONSTRUCTION, après l'étiquette, sur des fautes
+      # qui ne se voient que dans ce workflow : la compilation de NSIS deux fois, `npm ci` sous Linux
+      # une fois, l'installeur Windows étant déjà publié. Cette case construit tout, contrôle et
+      # lance l'application construite sur les deux systèmes, et saute les deux téléversements.
+      # « tag » reçoit alors ce qu'on répète : une branche ou un commit, avant de poser l'étiquette.
+      essai:
+        description: 'Tout construire et lancer, ne rien publier (« tag » peut être une branche)'
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   release:
@@ -158,11 +169,24 @@ jobs:
           # Contrôle a posteriori : ce qui est réellement dans l'application construite.
           node scripts/verify-bundled-resources.cjs --paquet release/win-unpacked/resources
           if ($LASTEXITCODE -ne 0) { throw "Ressource embarquee absente ou incomplete dans l'application" }
+          # ET CE QUE LE PROCESSUS PRINCIPAL REQUIERT EST DANS LE PAQUET, avec toute la chaîne de ses
+          # dépendances. C'est la liste réduite écrite plus haut qui en décide, et `npm prune` ne dit
+          # rien de ce qu'il retire ; `scripts/modules-du-paquet.test.ts` tient cette liste égale à
+          # ce que `electron/*.cjs` requiert.
+          node scripts/modules-du-paquet.cjs --paquet release/win-unpacked/resources/app
+          if ($LASTEXITCODE -ne 0) { throw "Module requis absent de l'application construite" }
+          # PUIS L'APPLICATION CONSTRUITE EST LANCÉE, AVANT QUE RIEN NE SOIT PUBLIÉ : ses modules
+          # requis pour de bon, sa page montée depuis `file:`, son pont, ses exemples livrés. Profil
+          # jetable, hors ligne strict. Voir l'en-tête de `scripts/lancer-le-paquet.cjs`.
+          node scripts/lancer-le-paquet.cjs release/win-unpacked/Attic.exe
+          if ($LASTEXITCODE -ne 0) { throw "L'application construite ne demarre pas comme attendu" }
         env:
           # electron-builder can exceed the default Node heap on larger apps.
           NODE_OPTIONS: --max-old-space-size=14336
 
       - name: Publish the installer to the GitHub release
+        # Une répétition s'arrête ici : tout est construit, contrôlé et lancé, rien n'est publié.
+        if: ${{ github.event.inputs.essai != 'true' }}
         shell: pwsh
         run: |
           $tag = "${{ github.event.inputs.tag || github.ref_name }}"
@@ -306,6 +330,13 @@ jobs:
           for f in songsee/songsee acestep/ace-lm acestep/ace-synth audiocpp/audiocpp_cli sdcpp/sd-cli; do
             test -x "release/linux-unpacked/resources/bin/$f" || { echo "Non executable : $f"; exit 1; }
           done
+          # LES DEUX CONTRÔLES DU JOB WINDOWS, pour les mêmes raisons : les modules requis sont dans
+          # le paquet, puis l'application construite est lancée avant d'être publiée. L'image n'a
+          # pas d'écran, d'où `xvfb-run` ; et le bac à sable de Chromium y est refusé à un binaire
+          # déplié, dont `chrome-sandbox` n'appartient pas à root, d'où `--sans-bac-a-sable`. Ce
+          # lancement éprouve le chargement des modules, de la page et du pont, pas le bac à sable.
+          node scripts/modules-du-paquet.cjs --paquet release/linux-unpacked/resources/app
+          xvfb-run -a node scripts/lancer-le-paquet.cjs release/linux-unpacked/attic --sans-bac-a-sable
           df -h .
         env:
           NODE_OPTIONS: --max-old-space-size=14336
@@ -313,6 +344,7 @@ jobs:
       # L'AppImage porte sa table de blocs EN ELLE-MÊME (`blockMapSize` dans latest-linux.yml) :
       # il n'y a pas de `.blockmap` à part, contrairement à l'installeur NSIS. Deux assets, donc.
       - name: Publish the AppImage to the GitHub release
+        if: ${{ github.event.inputs.essai != 'true' }}
         run: |
           set -euo pipefail
           tag="${{ github.event.inputs.tag || github.ref_name }}"

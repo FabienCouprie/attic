@@ -101,6 +101,15 @@ jobs:
       - name: Electron end-to-end
         run: npm run test:electron
 
+      # L'INSTRUMENT QUI LANCE L'APPLICATION CONSTRUITE AVANT SA PUBLICATION TOURNE ICI AUSSI, sur le
+      # dépôt lui-même et son `dist/`. `scripts/lancer-le-paquet.cjs` ne sert pour de bon que dans le
+      # workflow de release : sans cette étape il ne tournerait que le jour d'une publication, et une
+      # faute dans ce qui ne tourne qu'après l'étiquette se découvre après l'étiquette. C'est la
+      # leçon de l'étape NSIS ci-dessus. Il requiert pour de bon chaque paquet du processus
+      # principal, monte la page, interroge le pont et compte les exemples livrés.
+      - name: Launch check on the repository build
+        run: node scripts/lancer-le-paquet.cjs node_modules/electron/dist/electron.exe --app .
+
       # LES EMPREINTES TOURNENT ICI, ET NULLE PART AILLEURS.
       #
       # `tests-e2e/empreintes.json` certifie que le son d'un composant n'a pas changé : deux nombres
