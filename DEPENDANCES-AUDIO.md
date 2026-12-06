@@ -157,7 +157,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | csound-opcodes.ts | pur | — |
 | csound-orchestre.ts | pur | — |
 | csound-partition.ts | pur | — |
-| csound.ts | rendu | OfflineAudioContext |
+| csound.ts | rendu | new AudioContext |
 | dcml-tsv.ts | pur | — |
 | decalage-frequence.ts | pur | — |
 | decibels.ts | pur | — |

@@ -25,6 +25,7 @@ const MODULES = {
   csound: "/src/audio/csound.ts",
   midi: "/src/audio/midi-ecriture.ts",
   formules: "/src/audio/csound-formules.ts",
+  frequence: "/src/audio/frequence-de-travail.ts",
 };
 
 test.describe("Csound relit ce que les nœuds écrivent", () => {
@@ -43,7 +44,9 @@ test.describe("Csound relit ce que les nœuds écrivent", () => {
       const sortie: { id: string; refus: string | null; duree: number; crete: number }[] = [];
       for (const f of FORMULES as { id: string; canaux: number }[]) {
         const ecrit = await lancerFiche(F("formules-csound"), { Formule: f.id }, { entrees: [] });
-        const joue = await lancerFiche(F("csound"), { Canaux: f.canaux === 2 ? "stereo" : "mono" },
+        // À VOLUME 100 : le nœud ramène toute crête au-delà de 0,95 à 0,95 AVANT d'appliquer son
+        // volume. À 80 %, son défaut, une sortie limitée vaut 0,76, et le seuil ne pouvait pas tomber.
+        const joue = await lancerFiche(F("csound"), { Canaux: f.canaux === 2 ? "stereo" : "mono", Volume: 100 },
           { entrees: [null, null, ecrit.valeurs[0], ecrit.valeurs[1]] });
         const audio = joue.valeurs[0] as AudioBuffer | null;
         let crete = 0;
@@ -60,8 +63,8 @@ test.describe("Csound relit ce que les nœuds écrivent", () => {
       expect(r.refus, r.id).toBeNull();
       expect(r.duree, r.id).toBeGreaterThan(1);
       expect(r.crete, r.id).toBeGreaterThan(0.01);
-      // Le limiteur du nœud coupe à 0,95 : une crête qui l'atteint est une saturation.
-      expect(r.crete, r.id).toBeLessThan(0.95);
+      // À volume 100, une crête limitée vaut 0,95 à l'arrondi près : c'est une saturation.
+      expect(r.crete, r.id).toBeLessThan(0.949);
     }
   });
 
@@ -204,6 +207,61 @@ test.describe("Csound relit ce que les nœuds écrivent", () => {
     expect.soft(tambour.periodicite, releve).toBeLessThan(0.5);
   });
 
+  // LA CORDE DE KARPLUS-STRONG JOUE JUSTE, relevé le 2026-12-06. `pluck` lit sa table à un pas tronqué
+  // au 256e de point, et ne compense qu'un demi-point de retard par passage : avec Csound à 48 kHz, la
+  // corde sortait jusqu'à 6,8 cents trop basse avec la moyenne, près de 18 avec le filtre récursif, qui
+  // retarde d'un point. La formule choisit désormais la longueur de table et le pas pour la note,
+  // décision de Fabien du 2026-12-06. LA HAUTEUR SE MESURE PAR L'AUTOCORRÉLATION NORMALISÉE : dans
+  // l'aigu, la corde du filtre récursif perd plus de 200 dB par seconde, et l'autocorrélation brute y
+  // penche vers un retard plus court, donc une note plus haute ; elle annonçait −6,4 cents pour −13,1.
+  test("la corde de Karplus-Strong joue juste, avec la moyenne comme avec le filtre récursif", async ({ page }) => {
+    test.setTimeout(300_000);
+    const NOTES = [40, 52, 57, 64, 69, 76, 81, 88, 93];
+    const r = await page.evaluate(async ({ m, NOTES }) => {
+      const { lancerFiche } = await import(/* @vite-ignore */ m.lancer);
+      const { registre } = await import(/* @vite-ignore */ m.registre);
+      const { notesVersFichierMidi } = await import(/* @vite-ignore */ m.midi);
+      const F = (id: string) => registre.trouverDef(id);
+      const ecrit = await lancerFiche(F("formules-csound"), { Formule: "karplus" }, { entrees: [] });
+      const hz = (n: number) => 440 * 2 ** ((n - 69) / 12);
+      /** Le plus petit retard dont l'autocorrélation normalisée passe 0,9 du maximum, affiné par une parabole. */
+      const hauteur = (x: Float32Array, fe: number, f: number) => {
+        const lmin = Math.floor(fe / (f * 1.3)), lmax = Math.ceil(fe / (f / 1.3));
+        const ac = new Float64Array(lmax + 2);
+        for (let l = lmin - 1; l <= lmax + 1; l++) {
+          let s = 0, ea = 0, eb = 0;
+          for (let i = 0; i + l < x.length; i++) { s += x[i] * x[i + l]; ea += x[i] * x[i]; eb += x[i + l] * x[i + l]; }
+          ac[l] = s / Math.sqrt(ea * eb || 1);
+        }
+        let max = -Infinity;
+        for (let l = lmin; l <= lmax; l++) max = Math.max(max, ac[l]);
+        for (let l = lmin; l <= lmax; l++) {
+          if (ac[l] >= 0.9 * max && ac[l] >= ac[l - 1] && ac[l] >= ac[l + 1]) {
+            return fe / (l + (ac[l - 1] - ac[l + 1]) / (2 * (ac[l - 1] - 2 * ac[l] + ac[l + 1])));
+          }
+        }
+        return Number.NaN;
+      };
+      /** L'écart de chaque note en cents : une note par seconde, mesurée de 0,1 à 0,5 s. */
+      const ecarts = (b: AudioBuffer | null) => NOTES.map((n, i) => {
+        if (!b) return Number.NaN;
+        const x = b.getChannelData(0), fe = b.sampleRate;
+        return 1200 * Math.log2(hauteur(x.subarray(Math.round((i + 0.1) * fe), Math.round((i + 0.5) * fe)), fe, hz(n)) / hz(n));
+      });
+      // La moyenne depuis un MIDI, qui ne l'écrit pas ; le filtre récursif par une partition, en p7.
+      const midi = notesVersFichierMidi(NOTES.map((n, i) => ({ note: n, velocite: 100, debut: i, fin: i + 0.9 })), 120);
+      const parMidi = await lancerFiche(F("csound"), {}, { entrees: [null, midi, ecrit.valeurs[0], null] });
+      const recursif = NOTES.map((n, i) => `i1 ${i} 0.9 ${hz(n).toFixed(4)} 0.5 ${n} 6 0`).join(String.fromCharCode(10));
+      const parPartition = await lancerFiche(F("csound"), {}, { entrees: [null, null, ecrit.valeurs[0], recursif] });
+      return { moyenne: ecarts(parMidi.valeurs[0] as AudioBuffer | null), recursif: ecarts(parPartition.valeurs[0] as AudioBuffer | null) };
+    }, { m: MODULES, NOTES });
+    console.log(`karplus juste : ${JSON.stringify({ moyenne: r.moyenne.map((c) => +c.toFixed(2)), recursif: r.recursif.map((c) => +c.toFixed(2)) })}`);
+    NOTES.forEach((n, i) => {
+      expect.soft(Math.abs(r.moyenne[i]), `note ${n}, la moyenne depuis un MIDI : ${r.moyenne[i].toFixed(2)} cents`).toBeLessThan(1.5);
+      expect.soft(Math.abs(r.recursif[i]), `note ${n}, le filtre récursif : ${r.recursif[i].toFixed(2)} cents`).toBeLessThan(1.5);
+    });
+  });
+
   // CHAQUE FORMULE JOUE DEPUIS UN MIDI, relevé le 2026-11-27 et tenu ici depuis le 2026-12-06. La
   // partition tirée d'un MIDI écrit p4 la fréquence, p5 l'amplitude, p6 le numéro de note, et rien
   // au-delà. Les formules lisaient p6 comme leur propre champ : la FM comme son indice, l'additive
@@ -272,9 +330,21 @@ test.describe("Csound relit ce que les nœuds écrivent", () => {
         for (let k = 0; k < b.numberOfChannels; k++) for (const x of b.getChannelData(k).subarray(b.length - n)) s += x * x;
         return 10 * Math.log10(s / (n * b.numberOfChannels) + 1e-20) - 20 * Math.log10(crete(b) + 1e-20);
       };
+      // Les 10 dernières millisecondes contre les 50 qui finissent 0,15 s avant, en dB : un son coupé net
+      // y garde son niveau, un son qui s'éteint le perd.
+      const etouffe = (b: AudioBuffer | null) => {
+        if (!b) return 0;
+        const efficace = (debut: number, fin: number) => {
+          let s = 0;
+          for (let k = 0; k < b.numberOfChannels; k++) for (const x of b.getChannelData(k).subarray(debut, fin)) s += x * x;
+          return s / Math.max(1, (fin - debut) * b.numberOfChannels);
+        };
+        const fe = b.sampleRate, n = b.length;
+        return 10 * Math.log10((efficace(n - Math.round(0.01 * fe), n) + 1e-20) / (efficace(n - Math.round(0.2 * fe), n - Math.round(0.15 * fe)) + 1e-20));
+      };
       const refus = (r: { erreurRendue?: boolean; levee?: unknown; message?: unknown }) =>
         r.erreurRendue || r.levee ? String(r.levee ?? r.message).slice(0, 300) : null;
-      const sortie: { id: string; refus: string | null; duree: number; crete: number; queue: number; ecartP6: number; refusP6: string | null }[] = [];
+      const sortie: { id: string; refus: string | null; duree: number; crete: number; queue: number; fin: number; ecartP6: number; refusP6: string | null }[] = [];
       for (const f of FORMULES as { id: string; canaux: number }[]) {
         const ecrit = await lancerFiche(F("formules-csound"), { Formule: f.id }, { entrees: [] });
         const orchestre = ecrit.valeurs[0];
@@ -294,11 +364,11 @@ test.describe("Csound relit ce que les nœuds écrivent", () => {
             ecartP6 = Math.max(ecartP6, ecartMax(base.valeurs[0] as AudioBuffer | null, variante.valeurs[0] as AudioBuffer | null));
           }
         }
-        sortie.push({ id: f.id, refus: refus(joue), duree: audio?.duration ?? 0, crete: crete(audio), queue: queue(audio), ecartP6, refusP6 });
+        sortie.push({ id: f.id, refus: refus(joue), duree: audio?.duration ?? 0, crete: crete(audio), queue: queue(audio), fin: etouffe(audio), ecartP6, refusP6 });
       }
       return sortie;
     }, MODULES);
-    console.log(`depuis un MIDI : ${JSON.stringify(rendus.map((r) => ({ id: r.id, refus: r.refus, duree: +r.duree.toFixed(2), crete: +r.crete.toFixed(3), queue: +r.queue.toFixed(1), ecartP6: Number.isFinite(r.ecartP6) ? r.ecartP6 : "sans son" })))}`);
+    console.log(`depuis un MIDI : ${JSON.stringify(rendus.map((r) => ({ id: r.id, refus: r.refus, duree: +r.duree.toFixed(2), crete: +r.crete.toFixed(3), queue: +r.queue.toFixed(1), fin: +r.fin.toFixed(1), ecartP6: Number.isFinite(r.ecartP6) ? r.ecartP6 : "sans son" })))}`);
     expect(rendus.length).toBeGreaterThan(0);
     for (const r of rendus) {
       // Chaque défaut se dit pour chaque formule, sans que le premier cache les suivants.
@@ -316,7 +386,68 @@ test.describe("Csound relit ce que les nœuds écrivent", () => {
     const bus = rendus.find((r) => r.id === "reverbe-bus");
     expect.soft(bus?.duree, "reverbe-bus : la pièce s'arrête avec la dernière note").toBeGreaterThan(4.5);
     expect.soft(bus?.queue, "reverbe-bus : la queue de réverbération est coupée net").toBeLessThan(-60);
+    // LA CORDE S'ÉTOUFFE EN 0,1 s à la fin de la note, décision de Fabien du 2026-12-06 : elle se coupait
+    // net, à 22 dB environ sous sa crête. Le seuil ne demande que 10 dB de chute sur la fin, parce que
+    // le rendu du nœud perd le reste de son dernier tampon : il s'arrête au multiple de 2 048 trames qui
+    // précède la fin de la partition, la moitié de son « -b 4096 ». À 44,1 kHz, il perd ici 10 des
+    // 100 ms du relâchement. Relevé le 2026-12-06, non corrigé : il rogne la fin de toutes les formules.
+    const corde = rendus.find((r) => r.id === "karplus");
+    expect.soft(corde?.fin, "karplus : la corde se coupe net à la fin de la note").toBeLessThan(-10);
   });
+
+  // CSOUND CALCULE À LA FRÉQUENCE DU PROJET, décision de Fabien du 2026-12-06. Livré à lui-même,
+  // `@csound/browser` se créait un contexte à la fréquence de la carte son, 48 kHz ici, et le décodeur
+  // du navigateur portait ensuite son rendu à celle du projet : le son dépendait de la machine. Chaque
+  // cas part d'une page neuve, donc d'une instance neuve, qui doit imprimer « sr = » la fréquence du
+  // projet. Puis le projet change de fréquence et l'instance reste : le rendu doit arriver à la
+  // nouvelle, porté par le rééchantillonneur d'Attic, un sinus de 1 kHz à sa hauteur et à son niveau.
+  for (const [projet, ensuite] of [[44100, 48000], [48000, 44100]] as const) {
+    test(`Csound calcule à ${projet} Hz quand le projet y est, et porte son rendu quand il en change`, async ({ page }) => {
+      test.setTimeout(120_000);
+      const r = await page.evaluate(async ({ m, projet, ensuite }) => {
+        const { construireCsd, rendreCsd } = await import(/* @vite-ignore */ m.csound);
+        const { publierFrequenceDeTravail } = await import(/* @vite-ignore */ m.frequence);
+        const orchestre = ["instr 1", "  asig oscili 0.5, 1000", "  out asig", "endin"].join(String.fromCharCode(10));
+        const rendre = async () => {
+          const res = await rendreCsd(construireCsd({ orchestre, partition: "i1 0 1", nchnls: 1, graine: 1 }));
+          const b = res.audio as AudioBuffer | null;
+          const sr = (res.messages as string[]).join(" ").match(/sr = (\d+)/)?.[1];
+          // Sur 0,1-0,9 s, loin des bords : la hauteur par les passages par zéro montants, interpolés,
+          // et la crête.
+          let hz = 0, crete = 0;
+          if (b) {
+            const d = b.getChannelData(0), fe = b.sampleRate;
+            let premier = -1, dernier = -1, n = 0;
+            for (let i = Math.round(0.1 * fe); i < Math.round(0.9 * fe); i++) {
+              crete = Math.max(crete, Math.abs(d[i]));
+              if (d[i - 1] < 0 && d[i] >= 0) {
+                const t = i - 1 + d[i - 1] / (d[i - 1] - d[i]);
+                if (premier < 0) premier = t; else n++;
+                dernier = t;
+              }
+            }
+            hz = (n * fe) / (dernier - premier);
+          }
+          return { erreur: res.erreur ?? null, sr: sr ? Number(sr) : null, fe: b?.sampleRate ?? null, hz, crete };
+        };
+        publierFrequenceDeTravail(projet);
+        const avant = await rendre();
+        publierFrequenceDeTravail(ensuite);
+        const apres = await rendre();
+        return { avant, apres };
+      }, { m: MODULES, projet, ensuite });
+      console.log(`csound à ${projet} puis ${ensuite} : ${JSON.stringify(r)}`);
+      expect.soft(r.avant.erreur).toBeNull();
+      expect.soft(r.avant.sr, "Csound ne calcule pas à la fréquence du projet").toBe(projet);
+      expect.soft(r.avant.fe).toBe(projet);
+      expect.soft(Math.abs(r.avant.hz - 1000), "hauteur à la fréquence du projet").toBeLessThan(0.01);
+      expect.soft(r.apres.erreur).toBeNull();
+      expect.soft(r.apres.sr, "l'instance a changé de fréquence").toBe(projet);
+      expect.soft(r.apres.fe, "le rendu n'est pas porté à la nouvelle fréquence du projet").toBe(ensuite);
+      expect.soft(Math.abs(r.apres.hz - 1000), "hauteur après le portage").toBeLessThan(0.01);
+      expect.soft(Math.abs(r.apres.crete - 0.5), "niveau après le portage").toBeLessThan(0.005);
+    });
+  }
 
   // L'ENTRÉE AUDIO DU NŒUD « CSOUND » SERT, et cette épreuve le tient. Fabien a demandé le 2026-11-27
   // si elle servait à quelque chose ; le son y arrive comme un fichier, « entree1.wav », que l'orchestre

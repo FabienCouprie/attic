@@ -19,11 +19,14 @@
 //     qu'il réussit silencieusement. Voir `nomDuContenu`.
 //  3. LIRE AVANT DE NETTOYER. `cleanup()` retronque le fichier de sortie à son en-tête de
 //     quatre-vingts octets. On lit le WAV, ensuite seulement on remet Csound à zéro.
-//  4. LA FRÉQUENCE D'ÉCHANTILLONNAGE EST IMPOSÉE par la carte son, souvent 48 kHz, et
-//     `--sample-rate` est ignoré. On décode donc le WAV dans un contexte à 44 100 Hz : le
-//     rééchantillonneur du décodeur fait la conversion, et il la fait BIEN — mesuré à 82,9 dB
-//     de rapport signal/erreur à 10 kHz, là où une interpolation cubique donne 29 dB. Cette
-//     conversion ne coûte rien puisqu'il fallait décoder de toute façon.
+//  4. CSOUND CALCULE À LA FRÉQUENCE DU CONTEXTE AUDIO QUI LE PORTE, et ignore tout `sr` écrit
+//     dans l'orchestre comme `--sample-rate`. Livré à lui-même, `@csound/browser` se crée un
+//     contexte à la fréquence de la carte son, 48 kHz ici, et c'est le décodeur du navigateur qui
+//     ramenait ensuite son rendu à la fréquence du projet : le son changeait d'une machine à
+//     l'autre, et sa conversion passait par un autre moteur que celui d'Attic. L'instance reçoit
+//     donc un contexte à la fréquence du projet, décision de Fabien du 2026-12-06 ; son WAV se
+//     décode à SA fréquence, et seul un projet qui en a changé depuis l'y fait porter, par le
+//     rééchantillonneur d'Attic, comme toute autre sortie.
 //  5. LA SORTIE PEUT DÉPASSER L'UNITÉ — crête de 2,18 mesurée sur un morphing spectral.
 //     Csound ne limite pas, c'est à l'appelant de le faire.
 
@@ -33,12 +36,14 @@ import { mixdownMono } from "./commun";
 import { hauteurJouee, type Note } from "./note";
 import { frequenceDeTravail } from "./frequence-de-travail";
 import { frequenceDeNoteMidi } from "./commun";
+import { decoderSansReechantillonner } from "./frequence-source";
+import { convertirVersFrequence } from "./convertir-frequence";
 /**
- * La frequence a laquelle on RAMENE ce que Csound a rendu.
+ * La fréquence de ce que le nœud rend : celle du projet.
  *
- * Csound rend a celle de la carte son et ignore tout `sr` ecrit dans l'orchestre ; c'est donc
- * ici que la conversion a lieu, par `decodeAudioData`. ELLE SUIT LE PROJET depuis le point 5 :
- * elle valait 44 100 en dur, de sorte qu'un projet declare a 48 kHz recevait du 44,1.
+ * L'instance calcule à la fréquence que le projet avait quand elle a été créée (point 4) ; un rendu
+ * n'y est porté que si le projet en a changé depuis. ELLE SUIT LE PROJET depuis le point 5 : elle
+ * valait 44 100 en dur, de sorte qu'un projet déclaré à 48 kHz recevait du 44,1.
  */
 export const FREQUENCE_ECH = () => frequenceDeTravail();
 
@@ -299,11 +304,15 @@ export function noteRefusee(messages: string[]): string | null {
 }
 
 /**
- * Limite la sortie à l'unité, par écrasement doux.
+ * Ramène la crête du rendu à `seuil` quand elle le dépasse, par UN SEUL GAIN sur tout le tampon.
  *
  * Csound ne borne rien : un orchestre mal réglé rend des crêtes au-delà de un, et le buffer
- * saturerait à la lecture. On écrase donc au-dessus d'un seuil au lieu de normaliser, pour
- * que deux rendus successifs gardent le même niveau relatif.
+ * saturerait à la lecture. Rien n'est écrasé : la forme d'onde reste intacte, et un rendu sous le
+ * seuil ressort tel quel. Mais un rendu qui le dépasse descend tout entier, sa crête posée sur le
+ * seuil : deux rendus au-delà ressortent à la même crête, quel que soit leur écart d'avant. Le
+ * « Volume » du nœud s'applique ensuite : à 80 %, son défaut, une sortie limitée vaut 0,76.
+ *
+ * Rend la crête d'avant la limitation, que le nœud annonce.
  */
 export function limiter(canaux: Float32Array[], seuil = 0.95): number {
   let crete = 0;
@@ -366,10 +375,11 @@ function adapterAddModule(): void {
 }
 
 /**
- * L'instance unique, créée à la première demande.
+ * L'instance unique, créée à la première demande, dans un contexte à la fréquence du projet.
  *
  * On ne la détruit jamais : la détruire pour en recréer une mène au blocage décrit en tête
- * de fichier. Elle est remise à zéro entre deux rendus, ce qui suffit.
+ * de fichier. Elle est remise à zéro entre deux rendus, ce qui suffit. C'est aussi pourquoi un
+ * projet qui change de fréquence ne la recrée pas : son rendu est porté (point 4).
  */
 async function obtenirCsound(): Promise<any> {
   if (instance) return instance;
@@ -377,7 +387,8 @@ async function obtenirCsound(): Promise<any> {
     chargement = (async () => {
       adapterAddModule();
       const { Csound } = await import("@csound/browser");
-      const cs = await Csound({ useWorker: false, useSAB: false, autoConnect: false });
+      const audioContext = new AudioContext({ sampleRate: FREQUENCE_ECH() });
+      const cs = await Csound({ useWorker: false, useSAB: false, autoConnect: false, audioContext });
       if (!cs) throw new Error("Csound n'a pas pu être initialisé");
       instance = cs;
       return cs;
@@ -626,11 +637,12 @@ async function rendreCsdSansFile(
       };
     }
 
-    // Décodage DANS un contexte à 44 100 Hz : c'est lui qui fait la conversion de taux.
-    const decodeur = new OfflineAudioContext(1, 1, FREQUENCE_ECH());
-    const audio = await decodeur.decodeAudioData(
+    // Décodé À SA FRÉQUENCE, celle de l'instance, puis porté à celle du projet par le
+    // rééchantillonneur d'Attic, si le projet en a changé depuis la création de l'instance.
+    const brut = await decoderSansReechantillonner(
       octets.buffer.slice(octets.byteOffset, octets.byteOffset + octets.byteLength) as ArrayBuffer,
     );
+    const audio = await convertirVersFrequence(brut, FREQUENCE_ECH());
     const canaux: Float32Array[] = [];
     for (let c = 0; c < audio.numberOfChannels; c++) canaux.push(audio.getChannelData(c));
     const crete = limiter(canaux);

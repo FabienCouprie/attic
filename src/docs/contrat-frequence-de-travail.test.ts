@@ -100,7 +100,6 @@ describe("la fréquence de travail", () => {
       "plugins/effets.ts": "la PLAGE d'un réglage : la fréquence simulée d'un casseur de bits",
       "plugins/isoler-voix.ts": "la fréquence qu'EXIGE un modèle, et elle ne se négocie pas",
       "plugins/julia-processor.ts": "le défaut d'une variable d'environnement, dans du code Julia",
-      "plugins/notices.ts": "des notices qui décrivent un comportement mesuré",
       "plugins/python-processor.ts": "le défaut d'une variable d'environnement, dans du code Python",
       "plugins/spectrogramme-image.ts": "un réglage à choix de l'utilisateur, dont 44 100 est le défaut",
       "vues-domaine/generation-code.ts": "le défaut d'une variable d'environnement, dans du code Python et Julia donné en exemple",
