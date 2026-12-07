@@ -3,13 +3,16 @@
 // ═══ POURQUOI CES CAS ═══
 //
 // UN FAUX RAPPORT EST PIRE QUE PAS DE RAPPORT. Trois sortes de nœuds n'ont légitimement pas de fiche
-// au registre — une note, un cadre, une bulle repliée —, et un méta porté par le fichier lui-même
-// vient d'être enregistré. Quatre exemptions, donc quatre occasions d'annoncer une perte qui n'a pas
-// eu lieu, et d'envoyer chercher une panne qui n'existe pas.
+// au registre — une note, un cadre, une bulle repliée —, un méta porté par le fichier lui-même
+// vient d'être enregistré, et un réglage retiré de sa fiche peut être encore lu par l'exécuteur.
+// Cinq exemptions, donc cinq occasions d'annoncer une perte qui n'a pas eu lieu, et d'envoyer
+// chercher une panne qui n'existe pas.
+import "node-web-audio-api/polyfill.js";
 import { describe, expect, it } from "vitest";
 import {
   pertesDesNoeuds, traduireNomsHerites, type FicheMinimale, type NoeudCharge,
 } from "./pertes-chargement";
+import { toutesLesFiches } from "../plugins/catalogue-pret";
 
 const FICHES: Record<string, FicheMinimale> = {
   "reponse-filtre": { parametres: [{ nom: "Type" }, { nom: "Fréquence de coupure" }, { nom: "Résonance" }] },
@@ -230,6 +233,27 @@ describe("les pertes d'un chargement", () => {
       const n = noeud("n-1", "silence-ms", { Avant: "2" });
       traduireNomsHerites([n], avec);
       expect(n.data!.parametres).toEqual({ "Silence avant": "2" });
+    });
+  });
+
+  // ═══ UN RÉGLAGE RETIRÉ QUE L'EXÉCUTEUR LIT ENCORE ═══
+  //
+  // La fiche ne le déclare plus et ne le montre pas, mais elle le nomme dans `anciensReglages` :
+  // un projet enregistré avant le remplacement le porte, et l'exécuteur s'en sert. Le dire perdu
+  // enverrait chercher une valeur qui agit. Mesuré sur la vraie fiche, et non sur une fiche du cas.
+  describe("un ancien réglage encore lu", () => {
+    const groove = toutesLesFiches.find((f) => f.id === "boite-groove")!;
+    const avec = (id: string) => (id === groove.id ? groove : undefined);
+
+    it("« INSTRUMENT » DE LA BOÎTE À GROOVE N'EST PAS UNE PERTE : l'exécuteur le lit en repli des trois cases", () => {
+      expect(groove.anciensReglages, "la fiche déclare le réglage remplacé").toContain("Instrument");
+      const n = noeud("n-1", "boite-groove", { Instrument: 24, "Instrument basse": 33 });
+      expect(pertesDesNoeuds([n], avec, new Set()).reglages).toEqual([]);
+    });
+
+    it("mais sur la même fiche, une clé ni déclarée ni ancienne reste une perte", () => {
+      const n = noeud("n-1", "boite-groove", { Instrument: 24, Inconnu: 1 });
+      expect(pertesDesNoeuds([n], avec, new Set()).reglages).toEqual(["n-1 (boite-groove) · Inconnu"]);
     });
   });
 
