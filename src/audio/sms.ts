@@ -64,10 +64,15 @@ export interface OptionsPics {
 /**
  * Les pics spectraux d'une trame.
  *
- * Un pic est un maximum local du module. Sa fréquence est ensuite AFFINÉE par interpolation
- * parabolique sur trois bins en décibels : sans cela, la résolution serait celle des bins —
- * vingt et un hertz à 2048 points — et un la 440 se lirait à 431 ou 452. Avec elle, l'erreur
- * tombe sous le hertz, ce qui est ce qu'il faut pour transposer proprement.
+ * Un pic est un maximum local du module. Sa fréquence est ensuite AFFINÉE sur trois bins : sans
+ * cela, la résolution serait celle des bins — vingt et un hertz à 2048 points — et un la 440 se
+ * lirait à 431 ou 452.
+ *
+ * L'AFFINAGE EST CELUI DU LOBE DE HANN, ET NON UNE PARABOLE, depuis le 2026-12-05. La parabole en
+ * décibels n'épousait ce lobe qu'à peu près : le la 440, à 0,43 bin du centre du sien, se lisait
+ * 0,196 Hz trop haut, et toute transposition sonnait 0,772 cent trop haut. Sous la fenêtre de Hann,
+ * les modules a, b, c des trois bins d'une sinusoïde donnent exactement son décalage au bin central,
+ * 2 (c − a) / (a + 2b + c) : l'erreur tombe sous le centième de cent (`sms.test.ts`).
  */
 export function picsDeTrame(
   re: Float64Array, im: Float64Array, sampleRate: number, o: OptionsPics = {},
@@ -102,15 +107,17 @@ export function picsDeTrame(
     const tri = Array.prototype.slice.call(voisinage, 0, compte).sort((u: number, v: number) => u - v);
     const fond = tri[compte >> 1];
     if (fond > 1e-12 && versDb(mod[k] / fond) < saillieDb) continue;
-    // Interpolation parabolique en décibels : c'est la forme d'un lobe de fenêtre de Hann au
-    // voisinage de son sommet, et c'est pourquoi on interpole là plutôt que sur l'amplitude.
+    // L'AMPLITUDE, par une parabole en décibels, approchée du lobe de Hann près de son sommet.
     const a = versDb(Math.max(1e-12, mod[k - 1]));
     const b = versDb(Math.max(1e-12, mod[k]));
     const c = versDb(Math.max(1e-12, mod[k + 1]));
     const d = (a - c) / (2 * (a - 2 * b + c));
     const decalage = Number.isFinite(d) ? Math.max(-0.5, Math.min(0.5, d)) : 0;
+    // LA FRÉQUENCE, par le rapport exact du lobe de Hann, sur les modules eux-mêmes : voir plus haut.
+    const h = (2 * (mod[k + 1] - mod[k - 1])) / (mod[k - 1] + 2 * mod[k] + mod[k + 1]);
+    const decalageHann = Number.isFinite(h) ? Math.max(-0.5, Math.min(0.5, h)) : 0;
     pics.push({
-      frequence: ((k + decalage) * sampleRate) / taille,
+      frequence: ((k + decalageHann) * sampleRate) / taille,
       amplitude: mod[k] * 10 ** ((-(a - 2 * b + c) * decalage * decalage) / 80),
       bin: k,
     });

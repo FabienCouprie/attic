@@ -131,10 +131,25 @@ export async function arpegerMidi(
   dureeNotePct: number,
   hasard: () => number = Math.random,
 ): Promise<File> {
+  return (await arpegerMidiAvecBilan(fichier, motif, direction, vitesseNom, octaves, dureeNotePct, hasard)).fichier;
+}
+
+/** L'arpège, et le nombre de notes que la molette du canal ne porte pas à leur hauteur : le fichier
+ *  n'a qu'un canal, donc qu'un pitch bend, et deux notes de cents différents qui se recouvrent ne
+ *  peuvent pas sonner justes ensemble (`planDeMolette`). Le composant le dit dans son message. */
+export async function arpegerMidiAvecBilan(
+  fichier: File,
+  motif: string,
+  direction: string,
+  vitesseNom: string,
+  octaves: number,
+  dureeNotePct: number,
+  hasard: () => number = Math.random,
+): Promise<{ fichier: File; deplacees: number }> {
   const bytes = new Uint8Array(await fichier.arrayBuffer());
   const midi = parseMidi(bytes);
   const { notes } = analyserMidi(midi);
-  if (notes.length === 0) return fichier;
+  if (notes.length === 0) return { fichier, deplacees: 0 };
   const carte = carteDesTempos(midi);
 
   // Deux notes sont dans le même accord quand elles commencent à moins de 30 ms l'une de l'autre.
@@ -196,7 +211,8 @@ export async function arpegerMidi(
     denominator: signature?.type === "timeSignature" ? signature.denominator : 4,
   });
   // L'étendue et les bends, avant les notes de leur tick : le tri qui suit est stable.
-  for (const { tick, deltaTime: _, ...evt } of planDeMolette(aEcrire, 0).evenements) metas.push({ tick, ...evt });
+  const molette = planDeMolette(aEcrire, 0);
+  for (const { tick, deltaTime: _, ...evt } of molette.evenements) metas.push({ tick, ...evt });
   let tickCourant = 0;
   const events: { deltaTime: number; type: string; [key: string]: any }[] = [];
   for (const l of [...metas, ...ordonnees].sort((a, b) => a.tick - b.tick)) {
@@ -209,5 +225,5 @@ export async function arpegerMidi(
   const nouvMidi = { header: { format: 1 as const, numTracks: 1, ticksPerBeat: carte.tpm }, tracks: [events] };
   const nouvBytes = new Uint8Array(writeMidi(nouvMidi as any));
   const nomBase = fichier.name.replace(/\.mid$/i, "");
-  return new File([nouvBytes], `${nomBase}_arp.mid`, { type: "audio/midi" });
+  return { fichier: new File([nouvBytes], `${nomBase}_arp.mid`, { type: "audio/midi" }), deplacees: molette.deplacees };
 }

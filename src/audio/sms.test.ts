@@ -48,6 +48,21 @@ describe("la détection de pics", () => {
     expect(pics[0].frequence).toBeCloseTo(440, 0);
   });
 
+  // LE BIAIS DE LA PARABOLE. Relevé le 2026-12-05 : la transposition de SMS sonnait 0,772 cent trop
+  // haut sur un la à 440 Hz, à toute transposition. La parabole en décibels n'épouse le lobe de Hann
+  // qu'à peu près, et son erreur dépend de la place du sinus dans son bin : 440 Hz tombe à 0,43 bin
+  // du centre du sien. Le cas balaie un bin entier, et d'autres registres.
+  it("trouve une sinusoïde au centième de cent, où qu'elle tombe dans son bin", () => {
+    const bin = SR / 2048;
+    const frequences = [440, 1000, 2345.6, 5000, ...Array.from({ length: 11 }, (_, i) => (20 + i / 10) * bin)];
+    for (const f of frequences) {
+      const [re, im] = trame(somme([f]), 8192);
+      const [pic] = picsDeTrame(re, im, SR);
+      const cents = 1200 * Math.log2(pic.frequence / f);
+      expect(Math.abs(cents), `${f.toFixed(3)} Hz lu à ${pic.frequence.toFixed(4)}, ${cents.toFixed(4)} cents`).toBeLessThan(0.01);
+    }
+  });
+
   it("trouve les trois partiels d'un son à trois partiels", () => {
     const [re, im] = trame(somme([300, 600, 900]), 8192);
     const pics = picsDeTrame(re, im, SR, { seuilDb: 40 });

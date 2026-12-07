@@ -8,9 +8,16 @@
 //
 // UNE VOIX EST UNE PISTE QUI PORTE DES NOTES, numérotées dans l'ordre du fichier. Une piste de tempo
 // sans notes, la piste 0 d'un fichier de format 1, ne compte pas.
+//
+// LES CENTS VIENNENT DU PITCH BEND, comme à la lecture ordinaire (`midi-lecture-sequence.ts`) :
+// l'écart du canal au départ de la note entre dans sa hauteur, sauf pour une frappe du canal de
+// batterie. L'écriture d'une voix pose ce bend depuis le 2026-12-05, et la lecture l'ignorait : une
+// pièce à 60,5 relue d'un fichier écrit ici revenait à 61.
 
 import { parseMidi } from "midi-file";
 import { fusionnerMidis, notesVersFichierMidi } from "./midi-ecriture";
+import { CONTROLEURS_DE_HAUTEUR, ecartAuTick, ecartsParCanal, type ReglageHauteur } from "./midi-pitch-bend";
+import { CANAL_PERCUSSION } from "./batterie-midi";
 import type { InfoVoix, Sequence } from "./sequence";
 import type { Note } from "./note";
 
@@ -43,14 +50,20 @@ export function sequenceDepuisMidiParPiste(octets: Uint8Array): MidiParPiste {
   const tpm = midi.header.ticksPerBeat ?? 480;
   // LA CARTE DES TEMPOS, prise dans toutes les pistes : un fichier de format 1 la met dans la
   // première, un fichier de format 0 dans l'unique.
+  // Les réglages de hauteur aussi, pris de même : un bend peut être posé sur une autre piste que les
+  // notes de son canal.
   const tempos: { tick: number; uspq: number }[] = [];
+  const reglages: ReglageHauteur[] = [];
   for (const piste of midi.tracks) {
     let tick = 0;
     for (const e of piste as any[]) {
       tick += e.deltaTime ?? 0;
       if (e.type === "setTempo") tempos.push({ tick, uspq: e.microsecondsPerBeat });
+      if (e.type === "pitchBend") reglages.push({ tick, canal: e.channel, valeur: e.value });
+      if (e.type === "controller" && CONTROLEURS_DE_HAUTEUR.has(e.controllerType)) reglages.push({ tick, canal: e.channel, controleur: e.controllerType, valeur: e.value });
     }
   }
+  const ecarts = ecartsParCanal(reglages);
   tempos.sort((a, b) => a.tick - b.tick);
   // UN TEMPO PAR TICK : un fichier écrit piste par piste répète le sien au tick zéro dans chacune,
   // et deux entrées au même tick faisaient un segment vide qui arrêtait le calcul, toutes les notes
@@ -86,7 +99,9 @@ export function sequenceDepuisMidiParPiste(octets: Uint8Array): MidiParPiste {
       } else if (e.type === "noteOff" || (e.type === "noteOn" && e.velocity === 0)) {
         const debut = ouvertes.get(cle)?.shift();
         if (!debut) { orphelines++; continue; }
-        lues.push({ note: e.noteNumber, velocite: debut.velocite, debut: secondes(debut.tick), fin: secondes(tick), voix: voix.length });
+        const canal = e.channel ?? 0;
+        const ecart = canal === CANAL_PERCUSSION ? 0 : ecartAuTick(ecarts.get(canal), debut.tick);
+        lues.push({ note: e.noteNumber + ecart, velocite: debut.velocite, debut: secondes(debut.tick), fin: secondes(tick), voix: voix.length });
       }
     }
     for (const pile of ouvertes.values()) orphelines += pile.length;

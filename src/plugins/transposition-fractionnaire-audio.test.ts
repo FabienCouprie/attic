@@ -47,17 +47,12 @@ interface Cas {
   autres?: Record<string, number>;
   /** La part de la sortie à mesurer, loin des bords et, pour Pitch progressif, sur le passage transposé. */
   fenetre?: [number, number];
-  /**
-   * Mesuré contre sa propre sortie à 2 demi-tons, et non contre l'entrée.
-   *
-   * SMS REND UN BIAIS CONSTANT, ET IL NE VIENT PAS DE LA FRACTION. Relevé le 2026-12-05 sur ce
-   * sinus : +0,772 cent à 0,38, à 1, à 2, à 2,38 et à 3 demi-tons, zéro à 0, la transposition nulle
-   * passant par le masque plutôt que par la resynthèse. C'est l'estimation de la fréquence des
-   * partiels qui le porte, au demi-ton entier comme ailleurs. Ce cas éprouve donc que la fraction
-   * arrive, ce qui est sa question ; le biais est signalé à part.
-   */
-  relatif?: boolean;
 }
+
+// SMS SE MESURAIT CONTRE SA PROPRE SORTIE À 2 DEMI-TONS : il rendait un biais de +0,772 cent à toute
+// transposition non nulle, entière comprise, relevé le 2026-12-05. Il venait de l'estimation de la
+// fréquence des partiels, une parabole sur le lobe de Hann ; corrigée le même jour (`audio/sms.ts`),
+// SMS se mesure contre l'entrée comme les autres.
 
 /** La hauteur de la sortie d'un cas, transposé de `demiTons`, en cents au-dessus de l'entrée. */
 async function mesurer(c: Cas, demiTons: number): Promise<number> {
@@ -74,7 +69,7 @@ async function mesurer(c: Cas, demiTons: number): Promise<number> {
 const CAS: Cas[] = [
   { id: "phase-vocoder-tonalite", reglages: ["Tonalité"] },
   { id: "soundtouch-tonalite", reglages: ["Tonalité"] },
-  { id: "sms-sinusoides-bruit", reglages: ["Transposition"], relatif: true },
+  { id: "sms-sinusoides-bruit", reglages: ["Transposition"] },
   { id: "shift-formants", reglages: ["Hauteur"], autres: { Formants: 100 } },
   { id: "vitesse-variable", reglages: ["Transposition"] },
   { id: "harmonizer", reglages: ["Voix 1"], autres: { "Mix 1": 100, "Voix 2": 0, "Mix 2": 0 } },
@@ -104,17 +99,9 @@ describe("une transposition de 2,38 demi-tons dans les huit transposeurs audio",
   });
 
   for (const c of CAS) {
-    const titre = c.relatif
-      ? `${c.id} : la sortie à 2,38 est à 38 cents de la sortie à 2, à moins d'un demi-cent`
-      : `${c.id} : la sortie est à 238 cents de l'entrée, à moins d'un demi-cent`;
-    it(titre, async () => {
+    it(`${c.id} : la sortie est à 238 cents de l'entrée, à moins d'un demi-cent`, async () => {
       const mesure = await mesurer(c, DEMI_TONS);
-      if (c.relatif) {
-        const auDemiTon = await mesurer(c, 2);
-        expect(Math.abs(mesure - auDemiTon - 38), `${c.id} : ${mesure.toFixed(3)} contre ${auDemiTon.toFixed(3)} cents`).toBeLessThan(0.5);
-      } else {
-        expect(Math.abs(mesure - ATTENDU), `${c.id} : ${mesure.toFixed(3)} cents`).toBeLessThan(0.5);
-      }
+      expect(Math.abs(mesure - ATTENDU), `${c.id} : ${mesure.toFixed(3)} cents`).toBeLessThan(0.5);
     });
   }
 });
