@@ -16,7 +16,7 @@ const SR = () => frequenceDeTravail();
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "paradoxe-triton", nom: "Paradoxe du triton", nomEn: "Tritone Paradox",
+    id: "paradoxe-triton", nomDicteEn: "tri tone paradox", nom: "Paradoxe du triton", nomEn: "Tritone Paradox",
     univers: "Entrées", famille: "Génération",
     resume: "Deux sons séparés d'un demi-octave, dont le sens du mouvement dépend de qui écoute.",
     resumeEn: "Two tones half an octave apart, whose direction of movement depends on who is listening.",

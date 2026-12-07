@@ -27,7 +27,7 @@ function trousDepuisZones(zones: unknown, sampleRate: number, longueur: number):
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "remplissage-trou", nom: "Remplissage de trou", nomEn: "Audio Inpainting",
+    id: "remplissage-trou", nomDicteEn: "gap filling", nom: "Remplissage de trou", nomEn: "Audio Inpainting",
     univers: "Traitement", famille: "Effets",
     resume: "Reconstruit un passage manquant en prolongeant la résonance du son de part et d'autre.",
     resumeEn: "Rebuilds a missing passage by continuing the sound's own resonance from both sides.",

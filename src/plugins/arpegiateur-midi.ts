@@ -29,7 +29,7 @@ import { ecrireDeplacees } from "./ecrire-demi-tons";
 export const VITESSES_ARPEGE = choixValeurs(VALEURS_NOTE.map((v) => v.id));
 
 export const ARPEGIATEUR_MIDI = fiche({
-  id: "arpegiateur-midi", nomDicte: "notes en cascade", nom: "Arpégiateur MIDI", nomEn: "MIDI Arpeggiator",
+  id: "arpegiateur-midi", nomDicte: "notes en cascade", nomDicteEn: "cascading notes", nom: "Arpégiateur MIDI", nomEn: "MIDI Arpeggiator",
   univers: "Traitement", famille: "Effets",
   resume: "Arpège les accords d'un fichier MIDI selon un motif et une direction.",
   resumeEn: "Arpeggiates chords from a MIDI file according to a pattern and direction.",

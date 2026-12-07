@@ -205,7 +205,7 @@ export function tableauDesMots(mots: MotVosk[], en: boolean): string {
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "vosk-asr", nomDicte: "reconnaissance vocale", nom: "Vosk (reconnaissance vocale)", nomEn: "Vosk (speech recognition)",
+    id: "vosk-asr", nomDicte: "reconnaissance vocale", nomDicteEn: "speech recognition", nom: "Vosk (reconnaissance vocale)", nomEn: "Vosk (speech recognition)",
     // RANGÉ AVEC LES AUTRES TRANSCRIPTIONS, à la demande de Fabien le 2026-10-29 : il était sous
     // « Traitement → Analyse », à l'écart des quatre composants qui transcrivent la parole.
     univers: "Autres", famille: "Speech to Text",

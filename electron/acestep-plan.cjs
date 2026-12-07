@@ -81,6 +81,42 @@ const MODELES = { rapide: MODELE_RAPIDE, base: MODELE_BASE };
  */
 const GUIDAGE_DU_MODELE = { [MODELE_RAPIDE]: 1, [MODELE_BASE]: 7.5 };
 
+/**
+ * La correction DCW, telle qu'un rendu l'écrit quand son nœud la demande.
+ *
+ * DCW, « Differential Correction in Wavelet domain » : une correction de chaque pas de débruitage,
+ * faite par bandes dans le domaine des ondelettes (Yu, Sun, Zeng, Chu et Zhan, « Elucidating the
+ * SNR-t Bias of Diffusion Probabilistic Models », CVPR 2026, arXiv:2604.16044). LE MOTEUR LA LAISSE
+ * ÉTEINTE, `dcw_scaler` à zéro, là où le pipeline d'origine d'ACE-Step l'allume pour le modèle
+ * rapide en mode `double`, à 0,05 sur la bande basse et 0,02 sur la bande haute. Ce sont ces trois
+ * valeurs que la table porte, et aucune autre n'a été mesurée.
+ *
+ * MESURÉ LE 2026-12-07 sur une RTX 2060, modèle rapide, guidage 1, mêmes plans et mêmes graines,
+ * la correction éteinte puis allumée :
+ *
+ *   violon seul, 30 s   +12 dB entre 5 et 8 kHz ; bord à −60 dB passé de 8,5 à 12,3 kHz
+ *   chanson, 30 s       +3,6 dB entre 1,4 et 2,8 kHz
+ *   voix seule, 20 s    rapport harmoniques sur bruit passé de 18,0 à 13,3 dB, une seule prise
+ *
+ * SUR LE MODÈLE DE BASE, guidage 7,5, le même plan du violon, une seule prise : le moteur corrige
+ * 49 pas sur 50, l'aigu monte davantage, +11,9 dB entre 5 et 8 kHz, +14,9 dB entre 8 et 12 kHz, bord
+ * à −60 dB passé de 12,3 à 19,9 kHz, et le médium baisse, −7,0 dB entre 1,4 et 2,8 kHz. Ces parts
+ * sont celles de chaque bande dans la puissance totale. Le pipeline d'origine donne ses valeurs pour
+ * le rapide ; ce qu'il fait sur la base n'a pas été relevé.
+ *
+ * ELLE N'EST DONC PAS ALLUMÉE D'OFFICE, par décision du propriétaire du 2026-12-07 : elle rend au
+ * rapide l'aigu qui lui manque, et elle abîme la voix sur la seule prise mesurée. C'est un choix qui
+ * se fait à l'oreille, rendu par rendu, et la même décision l'offre sur les deux débruiteurs.
+ *
+ * LES TROIS CHAMPS PARTENT ENSEMBLE, OU AUCUN. Le mode du moteur, quand il n'est pas écrit, est
+ * `low`, relevé dans son journal (`dcw_mode=low scaler=0.100 high_scaler=0.000` pour un `dcw_scaler`
+ * posé seul), et `dcw_high_scaler` n'est lu qu'en mode `double` (`request.h` d'acestep.cpp) : un
+ * champ écrit sans les deux autres allumerait une autre correction que celle-ci.
+ *
+ * CE QUE LA MESURE NE DIT PAS : rien n'a été écouté, et la voix ne porte qu'une prise.
+ */
+const DCW_OFFICIEL = Object.freeze({ dcw_mode: "double", dcw_scaler: 0.05, dcw_high_scaler: 0.02 });
+
 const TACHES = {
   text2music: { source: false, base: false, piste: false, offerte: true },
   cover: { source: true, base: false, piste: false, offerte: true },
@@ -165,6 +201,10 @@ function appliquerTache(plan, options = {}) {
   else if (!guidageDuPlan && Object.hasOwn(GUIDAGE_DU_MODELE, sortie.synth_model)) {
     sortie.guidance_scale = GUIDAGE_DU_MODELE[sortie.synth_model];
   }
+  // LA CORRECTION DCW NE S'ÉCRIT QUE DEMANDÉE, et par `true` seul : voir `DCW_OFFICIEL`. Non
+  // demandée, la requête ne porte aucun des trois champs, et reste celle d'avant ce réglage ; un plan
+  // qui porte déjà les siens les garde, comme il garde son modèle et son guidage.
+  if (options.dcw === true) Object.assign(sortie, DCW_OFFICIEL);
   if (fiche.base && sortie.synth_model === MODELE_RAPIDE) {
     return {
       ok: false,
@@ -256,7 +296,7 @@ function requetePlanification(options = {}) {
 }
 
 module.exports = {
-  TACHES, MODES, MODELE_RAPIDE, MODELE_BASE, MODELES, GUIDAGE_DU_MODELE,
+  TACHES, MODES, MODELE_RAPIDE, MODELE_BASE, MODELES, GUIDAGE_DU_MODELE, DCW_OFFICIEL,
   appliquerTache, plageProlongement, plageDemandee, modeValide, requetePlanification,
   TEMPO_DU_PLAN,
 };

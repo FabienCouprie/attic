@@ -176,7 +176,7 @@ export const fiches: FicheAudio[] = ([
     },
   }),
   fiche({
-    id: "arpege-koch", nomDicte: "flocon de notes", nom: "Arpège flocon de Koch", nomEn: "Koch Snowflake Arpeggiator", univers: "Entrées", famille: "Génération",
+    id: "arpege-koch", nomDicte: "flocon de notes", nomDicteEn: "koch snowflake notes", nom: "Arpège flocon de Koch", nomEn: "Koch Snowflake Arpeggiator", univers: "Entrées", famille: "Génération",
     resume: "Trois voix qui jouent trois niveaux du même flocon de Koch, à trois vitesses : le motif et ses réductions entendus ensemble.",
     resumeEn: "Three voices playing three levels of the same Koch snowflake at three speeds: the pattern and its reductions heard together.",
     entrees: [], sorties: [{ nom: "Audio", type: "audio" }, { nom: "MIDI", type: "midi" }],
@@ -283,7 +283,7 @@ export const fiches: FicheAudio[] = ([
     },
   }),
   fiche({
-    id: "attracteur-ifs", nomDicte: "forme chaotique", nom: "Attracteur / IFS", nomEn: "Attractor / IFS", univers: "Entrées", famille: "Génération",
+    id: "attracteur-ifs", nomDicte: "forme chaotique", nomDicteEn: "chaotic shape", nom: "Attracteur / IFS", nomEn: "Attractor / IFS", univers: "Entrées", famille: "Génération",
     resume: "Rend un attracteur chaotique ou un IFS en image + audio.",
     resumeEn: "Renders a chaotic attractor or IFS as image + audio.",
     entrees: [], sorties: [{ nom: "Image", type: "image" }, { nom: "Audio", type: "audio" }],

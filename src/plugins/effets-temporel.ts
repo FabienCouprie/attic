@@ -167,7 +167,7 @@ export const fiches: FicheAudio[] = ([
    },
  }),
   fiche({
-    id: "octaver", nomDicte: "ajout d'octave", nom: "Octaver", nomEn: "Octaver", univers: "Traitement", famille: "Effets",
+    id: "octaver", nomDicte: "ajout d'octave", nomDicteEn: "octave adder", nom: "Octaver", nomEn: "Octaver", univers: "Traitement", famille: "Effets",
     memoire: "flux", // redresseur, etat dans trois scalaires
     resume: "Ajoute une octave supérieure et/ou inférieure.",
     resumeEn: "Adds an upper and/or lower octave.",

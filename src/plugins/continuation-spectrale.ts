@@ -149,7 +149,7 @@ export const fiches: FicheAudio[] = ([
     },
   }),
   fiche({
-    id: "continuation-spectrale-lstm", nomDicte: "continuation du spectre",
+    id: "continuation-spectrale-lstm", nomDicte: "continuation du spectre", nomDicteEn: "spectrum continuation",
     nom: "Continuation LSTM",
     nomEn: "LSTM Continuation",
     univers: "Autres",

@@ -31,7 +31,7 @@ const SANS_COURBE_EN = "With no curve, this setting has no effect.";
 export const fiches: FicheAudio[] = ([
   fiche({
     // « 303 » manque au lexique du moteur vocal : le nom parlé le remplace à la dictée.
-    id: "filtre-tb303", nomDicte: "filtre à diodes", nom: "Filtre TB-303", nomEn: "TB-303 Filter",
+    id: "filtre-tb303", nomDicte: "filtre à diodes", nomDicteEn: "diode filter", nom: "Filtre TB-303", nomEn: "TB-303 Filter",
     univers: "Traitement", famille: "Effets",
     resume: "Filtre le son par le passe-bas à échelle de diodes de la Roland TB-303, son enveloppe et son accent.",
     resumeEn: "Filters the sound through the diode-ladder low-pass of the Roland TB-303, with its envelope and accent.",

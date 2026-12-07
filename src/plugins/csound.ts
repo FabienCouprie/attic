@@ -124,7 +124,7 @@ function auVolume(audio: AudioBuffer, volume: number): AudioBuffer {
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "csound", nomDicte: "langage sonore", nom: "Csound", nomEn: "Csound",
+    id: "csound", nomDicte: "langage sonore", nomDicteEn: "c sound", nom: "Csound", nomEn: "Csound",
     univers: "Autres", famille: "Csound wrapper",
     resume: "Exécute un orchestre et une partition Csound, et rend l'audio produit.",
     resumeEn: "Runs a Csound orchestra and score, and outputs the audio produced.",
@@ -237,7 +237,7 @@ export const fiches: FicheAudio[] = ([
     },
   }),
   fiche({
-    id: "csound-instrument", nomDicte: "instrument programmé", nom: "Instrument Csound", nomEn: "Csound Instrument",
+    id: "csound-instrument", nomDicte: "instrument programmé", nomDicteEn: "c sound instrument", nom: "Instrument Csound", nomEn: "Csound Instrument",
     univers: "Autres", famille: "Csound wrapper",
     resume: "Joue un MIDI avec un orchestre Csound : chaque note devient un événement de partition.",
     resumeEn: "Plays a MIDI file with a Csound orchestra: each note becomes a score event.",
@@ -300,7 +300,7 @@ export const fiches: FicheAudio[] = ([
     },
   }),
   fiche({
-    id: "csound-effet", nomDicte: "effet programmé", nom: "Effet Csound", nomEn: "Csound Effect",
+    id: "csound-effet", nomDicte: "effet programmé", nomDicteEn: "c sound effect", nom: "Effet Csound", nomEn: "Csound Effect",
     univers: "Autres", famille: "Csound wrapper",
     resume: "Traite un ou deux sons par un orchestre Csound.",
     resumeEn: "Processes one or two sounds through a Csound orchestra.",
@@ -389,7 +389,7 @@ endin`,
     },
   }),
   fiche({
-    id: "csound-instruments-physiques", nomDicte: "instruments programmés", nom: "Instruments Csound", nomEn: "Csound Instruments",
+    id: "csound-instruments-physiques", nomDicte: "instruments programmés", nomDicteEn: "c sound instruments", nom: "Instruments Csound", nomEn: "Csound Instruments",
     univers: "Autres", famille: "Csound wrapper",
     resume: "Les instruments de Perry Cook tels que Csound les porte : corde frottée, clarinette, flûte, cuivre, corde pincée, formants.",
     resumeEn: "Perry Cook's instruments as Csound carries them: bowed string, clarinet, flute, brass, plucked string, formants.",
@@ -464,7 +464,7 @@ endin`,
     },
   }),
   fiche({
-    id: "csound-spectral", nomDicte: "spectral programmé", nom: "Spectral Csound", nomEn: "Csound Spectral",
+    id: "csound-spectral", nomDicte: "spectral programmé", nomDicteEn: "c sound spectral", nom: "Spectral Csound", nomEn: "Csound Spectral",
     univers: "Autres", famille: "Csound wrapper",
     resume: "Morphing spectral, vocodeur et étirement à phase verrouillée, par les opcodes de flux spectral de Csound.",
     resumeEn: "Spectral morphing, vocoder and phase-locked stretching, through Csound's streaming spectral opcodes.",

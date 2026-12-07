@@ -233,7 +233,7 @@ export const fiches: FicheAudio[] = ([
     },
   }),
   fiche({
-    id: "voyelle-fof", nomDicte: "voyelle chantée", nom: "Voyelle chantée (FOF)", nomEn: "Sung Vowel (FOF)",
+    id: "voyelle-fof", nomDicte: "voyelle chantée", nomDicteEn: "sung vowel", nom: "Voyelle chantée (FOF)", nomEn: "Sung Vowel (FOF)",
     univers: "Traitement", famille: "Effets",
     resume: "Synthétise une voyelle par ses formants, d'après la table de Peterson et Barney : la hauteur et le timbre ne se touchent pas.",
     resumeEn: "Synthesises a vowel from its formants, after Peterson and Barney's table: pitch and timbre never touch.",
@@ -326,7 +326,7 @@ export const fiches: FicheAudio[] = ([
     },
   }),
   fiche({
-    id: "mosaiquage", nomDicte: "mosaïque par corpus", nom: "Mosaïquage par corpus", nomEn: "Corpus Mosaicing",
+    id: "mosaiquage", nomDicte: "mosaïque par corpus", nomDicteEn: "corpus mosaic", nom: "Mosaïquage par corpus", nomEn: "Corpus Mosaicing",
     univers: "Traitement", famille: "Effets",
     resume: "Reconstruit un son avec les grains d'un autre : la forme de la cible, la matière du corpus.",
     resumeEn: "Rebuilds one sound from another's grains: the target's shape, the corpus's material.",

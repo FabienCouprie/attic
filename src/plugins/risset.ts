@@ -12,7 +12,7 @@ import { entreeAudio, sansEntree } from "./lire-entree";
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "glissando-risset", nomDicte: "glissement sans fin", nom: "Glissando de Risset", nomEn: "Risset Glissando",
+    id: "glissando-risset", nomDicte: "glissement sans fin", nomDicteEn: "endless glide", nom: "Glissando de Risset", nomEn: "Risset Glissando",
     univers: "Traitement", famille: "Effets",
     resume: "Transforme un son en hauteur qui descend (ou monte) sans fin.",
     resumeEn: "Turns a sound into a pitch that falls (or rises) endlessly.",
@@ -78,7 +78,7 @@ export const fiches: FicheAudio[] = ([
     },
   }),
   fiche({
-    id: "rythme-risset", nomDicte: "rythme sans fin", nom: "Rythme de Risset", nomEn: "Risset Rhythm",
+    id: "rythme-risset", nomDicte: "rythme sans fin", nomDicteEn: "endless rhythm", nom: "Rythme de Risset", nomEn: "Risset Rhythm",
     univers: "Traitement", famille: "Effets",
     resume: "Transforme une boucle en pulsation qui accélère (ou ralentit) sans fin.",
     resumeEn: "Turns a loop into a pulse that speeds up (or slows down) endlessly.",
@@ -133,7 +133,7 @@ export const fiches: FicheAudio[] = ([
     },
   }),
   fiche({
-    id: "cloche-risset", nomDicte: "cloche sans fin", nom: "Cloche de Risset", nomEn: "Risset Bell",
+    id: "cloche-risset", nomDicte: "cloche sans fin", nomDicteEn: "endless bell", nom: "Cloche de Risset", nomEn: "Risset Bell",
     // « Entrées » et non « Traitement » : ce nœud n'a aucune entrée, il produit
     // un son de toutes pièces. Sa place est parmi les sources, avec les autres
     // générateurs.

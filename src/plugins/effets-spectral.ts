@@ -23,7 +23,7 @@ import { entreeAudio, sansEntree } from "./lire-entree";
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "paulstretch", nomDicte: "étirement extrême", nom: "Paulstretch", nomEn: "Paulstretch", univers: "Traitement", famille: "Effets",
+    id: "paulstretch", nomDicte: "étirement extrême", nomDicteEn: "extreme stretch", nom: "Paulstretch", nomEn: "Paulstretch", univers: "Traitement", famille: "Effets",
     resume: "Étirement extrême par randomisation des phases (stéréo).",
     resumeEn: "Extreme phase-randomization time-stretch (stereo).",
     entrees: [

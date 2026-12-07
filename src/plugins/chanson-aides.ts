@@ -80,6 +80,35 @@ export function paquetsEcartes<N extends string>(ctx: ContexteQuiDeclare<N, "Mod
 }
 
 /**
+ * La correction DCW, sur les quatre rendus qui choisissent leur débruiteur.
+ *
+ * ELLE EST DÉCOCHÉE PAR DÉFAUT, par décision du propriétaire du 2026-12-07, et décochée elle ne
+ * transmet rien : la requête du moteur reste celle d'avant ce réglage. Cochée, le processus principal
+ * écrit les trois champs de `DCW_OFFICIEL` (`electron/acestep-plan.cjs`), où sont la mesure et ses
+ * réserves : l'aigu revient sur les deux débruiteurs, et sur le rapide la voix se dégrade, une prise.
+ *
+ * HORS DE `PARAMETRES_RENDU`, COMME « Modèle ». « Accompagner une voix » étale cette liste, et la
+ * même décision ne lui offre pas la correction : rien n'y est mesuré, sa tâche ne tournant que sur la
+ * base. Les quatre fiches qui l'offrent la déclarent donc une à une, à côté de « Modèle ».
+ */
+export const PARAMETRE_DCW = reglagePartage({
+  nom: "Correction DCW", nomEn: "DCW correction", type: "case" as const, defaut: 0,
+  doc: "Correction différentielle dans le domaine des ondelettes, appliquée à chaque étape de débruitage en mode double, à 0,05 sur la bande basse et 0,02 sur la bande haute. Cochée, le rendu gagne de l'aigu, sur « Rapide » comme sur « Base », et une voix peut y perdre de sa netteté. Décochée, aucune correction n'est appliquée.",
+  docEn: "Differential correction in the wavelet domain, applied at every denoising step in double mode, at 0.05 on the low band and 0.02 on the high band. Checked, the render gains treble, on « Fast » as on « Base », and a voice may lose some of its clarity. Unchecked, no correction is applied.",
+});
+
+/**
+ * La correction DCW à passer au pont, ou rien.
+ *
+ * DÉCOCHÉE, LE CHAMP RESTE ABSENT, et c'est ce qui garde la requête d'avant : `appliquerTache`
+ * n'écrit les champs du moteur que sur `true`. Seules les fiches qui déclarent le réglage l'appellent,
+ * et le compilateur l'exige.
+ */
+export function dcwDe<N extends string>(ctx: ContexteQuiDeclare<N, "Correction DCW">) {
+  return lecteurDe<"Correction DCW">(ctx).paramNombre("Correction DCW", 0) >= 0.5 ? { dcw: true } : {};
+}
+
+/**
  * Les réglages que tout rendu partage : le débruitage, le périphérique et le découpage du
  * décodage. Les quatre nœuds qui appellent le moteur de rendu les portent tous, et aucun ne les
  * recopie.
@@ -228,11 +257,28 @@ export const ENTREES_SOURCE = [
 
 export const SORTIE_AUDIO = [{ nom: "Audio", type: "audio" as const, sousType: "stereo" as const }];
 
+/**
+ * Le paragraphe de la correction DCW, écrit une fois pour les quatre notices qui le portent : les
+ * trois d'ici par `NOTICE_RENDU_FR`, et « Rendre une chanson », qui écrit ses réglages elle-même.
+ */
+export const NOTICE_DCW_FR =
+  "« Correction DCW » applique à chaque étape de débruitage une correction différentielle dans le "
+  + "domaine des ondelettes (Yu, Sun, Zeng, Chu et Zhan, 2026), en mode double, à 0,05 sur la "
+  + "bande basse et 0,02 sur la bande haute. Cochée, le rendu gagne de l'aigu, sur « Rapide » comme "
+  + "sur « Base », et une voix peut y perdre de sa netteté. Décochée, aucune correction n'est "
+  + "appliquée.\n\n";
+export const NOTICE_DCW_EN =
+  "« DCW correction » applies at every denoising step a differential correction in the wavelet "
+  + "domain (Yu, Sun, Zeng, Chu and Zhan, 2026), in double mode, at 0.05 on the low band and 0.02 "
+  + "on the high band. Checked, the render gains treble, on « Fast » as on « Base », and a voice may "
+  + "lose some of its clarity. Unchecked, no correction is applied.\n\n";
+
 /** Le paragraphe des réglages partagés, écrit une fois pour toutes les notices qui le portent. */
 export const NOTICE_RENDU_FR =
   "« Modèle » choisit le débruiteur qui rend le son. « Rapide » et « Base » rendent un morceau "
   + "différent du même plan. « Base » est un second fichier de modèle, pris depuis le panneau des "
   + "modèles ; absent, le composant le signale et ne rend rien.\n\n"
+  + NOTICE_DCW_FR
   + "« Pas de débruitage » décide du nombre d'étapes. À zéro, le modèle prend le sien : huit pour "
   + "« Rapide », cinquante pour « Base ». Le calcul s'allonge avec le nombre d'étapes.\n\n"
   + "« Glissement » déplace les instants auxquels le débruitage travaille. À zéro, le modèle prend "
@@ -250,6 +296,7 @@ export const NOTICE_RENDU_EN =
   "« Model » chooses the denoiser that renders the sound. « Fast » and « Base » render a different "
   + "piece from the same plan. « Base » is a second model file, taken from the models panel; when it "
   + "is missing, the component reports it and returns nothing.\n\n"
+  + NOTICE_DCW_EN
   + "« Denoising steps » decides the number of steps. At zero, the model takes its own: eight for "
   + "« Fast », fifty for « Base ». The computation lengthens with the number of steps.\n\n"
   + "« Shift » moves the instants at which denoising works. At zero, the model takes its own value: "

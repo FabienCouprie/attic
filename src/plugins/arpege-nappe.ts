@@ -100,7 +100,7 @@ const DOC_POSITION_EN = "Checked, each chord is brought to its root position bef
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "arpege-duree-accord", nomDicte: "accords en cascade", nom: "Arpège par durée d'accord", nomEn: "Arpeggio by Chord Length",
+    id: "arpege-duree-accord", nomDicte: "accords en cascade", nomDicteEn: "cascading chords", nom: "Arpège par durée d'accord", nomEn: "Arpeggio by Chord Length",
     univers: "Entrées", famille: "Génération",
     resume: "Arpège chaque accord de l'harmonie par le motif dont la longueur couvre sa durée.",
     resumeEn: "Arpeggiates each chord of the harmony with the pattern whose length covers its duration.",
