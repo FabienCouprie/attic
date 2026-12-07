@@ -10,7 +10,7 @@ import { entreeAudio, sansEntree } from "./lire-entree";
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "hard-panner", nomDicte: "panoramique dur",
+    id: "hard-panner", nomDicte: "panoramique dur", nomDicteEn: "hard pan",
     memoire: "flux", // dstL[i] / dstR[i] depuis src[i]
     nom: "Hard panner",
     nomEn: "Hard panner",

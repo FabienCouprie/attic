@@ -67,7 +67,7 @@ function isVoixKokoro(v: string): v is VoixKokoro {
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "tts-kokoro", nomDicte: "voix parlée naturelle",
+    id: "tts-kokoro", nomDicte: "voix parlée naturelle", nomDicteEn: "natural speech",
     nom: "Kokoro TTS",
     nomEn: "Kokoro TTS",
     univers: "Entrées",

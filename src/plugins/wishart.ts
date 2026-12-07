@@ -9,7 +9,7 @@ import { entreeAudio, sansEntree } from "./lire-entree";
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "wavesets-wishart", nomDicte: "paquets d'ondes", nom: "Wavesets (Wishart)", nomEn: "Wavesets (Wishart)",
+    id: "wavesets-wishart", nomDicte: "paquets d'ondes", nomDicteEn: "wave sets", nom: "Wavesets (Wishart)", nomEn: "Wavesets (Wishart)",
     univers: "Traitement", famille: "Effets",
     resume: "Découpe le son aux passages par zéro et rejoue les segments autrement.",
     resumeEn: "Cuts the sound at zero crossings and replays the segments differently.",

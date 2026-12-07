@@ -408,10 +408,17 @@ const CONVENTION_GRAINE = {
  *
  * ET RASSEMBLER CES SEIZE NOMS SE RELIT MIEUX : un nom parlé est une décision de nomenclature, et
  * les voir ensemble est ce qu'on veut quand on les revoit.
+ *
+ * LA SECONDE TABLE PORTE LES NOMS ANGLAIS, et chacune vit seule : un nom anglais qui ne se dit pas
+ * n'a pas toujours un nom français qui ne se dit pas, ni l'inverse.
  */
-export const avecNomDicte = (table: Readonly<Record<string, string>>) =>
+export const avecNomDicte = (
+  table: Readonly<Record<string, string>>,
+  tableEn: Readonly<Record<string, string>> = {},
+) =>
   (def: FicheAudio): FicheAudio => {
     if (table[def.id] && !def.nomDicte) def.nomDicte = table[def.id];
+    if (tableEn[def.id] && !def.nomDicteEn) def.nomDicteEn = tableEn[def.id];
     return def;
   };
 

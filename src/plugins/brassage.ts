@@ -27,7 +27,7 @@ function parCanal(entree: AudioBuffer, f: (x: Float32Array) => Float32Array): Au
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "brassage", nom: "Brassage", nomEn: "Brassage",
+    id: "brassage", nomDicteEn: "granular shuffle", nom: "Brassage", nomEn: "Brassage",
     univers: "Traitement", famille: "Effets",
     resume: "Un seul moteur de segments : étirement, transposition, granulation et brouillage sont quatre réglages du même geste.",
     resumeEn: "A single segment engine: stretching, transposition, granulation and scrambling are four settings of the same gesture.",

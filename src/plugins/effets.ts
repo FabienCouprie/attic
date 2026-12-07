@@ -44,6 +44,24 @@ const NOMS_PARLES: Readonly<Record<string, string>> = {
   "harmonizer": "doubleur d'octave",
 };
 
+/**
+ * Et leurs noms parlés ANGLAIS, pour ceux dont le nom anglais ne se prononce pas.
+ *
+ * Le modèle anglais n'a pas les mêmes manques que le français : il jette « bitcrusher »,
+ * « flanger », « multiband » et « glissando », mais il a « de-esser » et « ring modulator ». Relevé
+ * le 2026-11-28 par `tests-e2e/lexique-dictee.spec.ts`, noms choisis par Fabien.
+ */
+const NOMS_PARLES_EN: Readonly<Record<string, string>> = {
+  "bitcrusher": "bit reducer",
+  "quadrafuzz": "four band fuzz",
+  "exciter": "aural enhancer",
+  "flanger": "flange effect",
+  "compresseur-multibande": "multi band compressor",
+  "dereverberation": "remove reverb",
+  "glissando-tonalite": "pitch glide",
+  "harmonizer": "octave doubling",
+};
+
 export const fiches: FicheAudio[] = ([
   effet("delay-stereo", "Delay stéréo", "Stereo Delay", "Delay indépendant gauche/droite.", "Independent left/right delay.",
     // LES TROIS COURSES SONT DÉCLARÉES, et elles ne l'étaient pas. Un réglage sans `plage` est
@@ -205,7 +223,7 @@ export const fiches: FicheAudio[] = ([
      { parametre: "Fréq Low", bornes: [40, 1000], defauts: [80, 600], unite: "Hz" },
      { parametre: "Fréq High", bornes: [1000, 12000], defauts: [2000, 8000], unite: "Hz" }]),
   fiche({
-    id: "gate-expandeur", nomDicte: "porte de bruit", nom: "Gate/Expandeur", nomEn: "Gate/Expander",
+    id: "gate-expandeur", nomDicte: "porte de bruit", nomDicteEn: "noise gate", nom: "Gate/Expandeur", nomEn: "Gate/Expander",
     memoire: "flux", // enveloppe recursive, un seul scalaire
     univers: "Traitement", famille: "Effets",
     resume: "Gate ou expandeur dynamique (coupe ou atténue le signal sous un seuil).",
@@ -308,7 +326,7 @@ export const fiches: FicheAudio[] = ([
      { ...modulationNommee("Fréquence", "Frequency", [1, 8000], "Hz"), defauts: [50, 2000],
        echelle: "logarithmique" }]),
   fiche({
-    id: "vocoder", nomDicte: "voix synthétique", nom: "Vocoder", nomEn: "Vocoder",
+    id: "vocoder", nomDicte: "voix synthétique", nomDicteEn: "voice coder", nom: "Vocoder", nomEn: "Vocoder",
     univers: "Traitement", famille: "Effets",
     resume: "Vocoder filterbank : modulateur + porteuse → effet robot.",
     resumeEn: "Filterbank vocoder: modulator + carrier → robot voice effect.",
@@ -375,7 +393,7 @@ export const fiches: FicheAudio[] = ([
   // DEUX MODES, ET LE SECOND MANQUAIT DEPUIS LE DÉBUT. Attic MESURAIT la sonie — le VU-mètre rend
   // des LUFS — sans savoir y amener un son : normaliser à la crête est la réponse d'avant 2015.
   fiche({
-    id: "normaliseur", nomDicte: "mise à niveau", nom: "Normaliseur", nomEn: "Normalizer",
+    id: "normaliseur", nomDicte: "mise à niveau", nomDicteEn: "normalize", nom: "Normaliseur", nomEn: "Normalizer",
     univers: "Traitement", famille: "Effets",
     resume: "Amène le son à un niveau cible, en crête ou en sonie (LUFS).",
     resumeEn: "Brings the sound to a target level, by peak or by loudness (LUFS).",
@@ -472,4 +490,4 @@ export const fiches: FicheAudio[] = ([
     // des bornes « Modulation min » à côté de « Mix 2 min » ne dirait pas laquelle borne quoi.
     [modulationNommee("Mix 1", "Mix 1", [0, 100], "%"),
      modulationNommee("Mix 2", "Mix 2", [0, 100], "%")]),
-] as FicheAudio[]).map(avecDoc).map(avecNomDicte(NOMS_PARLES)).concat(limiteurCreteVraie);
+] as FicheAudio[]).map(avecDoc).map(avecNomDicte(NOMS_PARLES, NOMS_PARLES_EN)).concat(limiteurCreteVraie);

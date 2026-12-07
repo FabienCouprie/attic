@@ -14,7 +14,7 @@ const RAPPORTS: RapportTore[] = ["1:1", "1:2", "2:3", "3:5", "5:8", "or"];
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "tore", nom: "Tore", nomEn: "Torus",
+    id: "tore", nomDicteEn: "donut", nom: "Tore", nomEn: "Torus",
     univers: "Traitement", famille: "Effets",
     resume: "Fait tourner la position et le niveau du son à deux vitesses : ils ne se retrouvent qu'au tour q, ou jamais.",
     resumeEn: "Rotates the sound's position and level at two speeds: they only meet again at lap q, or never.",

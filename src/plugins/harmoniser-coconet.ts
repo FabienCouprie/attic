@@ -44,7 +44,7 @@ const ou = (debut: number, tempo: number): string => {
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "harmoniser-coconet", nomDicte: "harmoniser par le réseau",
+    id: "harmoniser-coconet", nomDicte: "harmoniser par le réseau", nomDicteEn: "harmonize by network",
     nom: "Harmoniser (Coconet)", nomEn: "Harmonize (Coconet)",
     univers: "Autres", famille: "Harmonisation",
     resume: "Harmonise une mélodie à quatre voix par un réseau entraîné sur les chorals de Bach.",

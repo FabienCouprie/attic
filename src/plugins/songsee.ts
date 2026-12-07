@@ -16,7 +16,7 @@ const VIZS = ["spectrogram", "mel", "chroma", "hpss", "selfsim", "loudness", "te
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "visualisation-songsee", nomDicte: "vue du morceau",
+    id: "visualisation-songsee", nomDicte: "vue du morceau", nomDicteEn: "song view",
     nom: "Visualisation Songsee",
     nomEn: "Songsee Visualizer",
     univers: "Visualisation",

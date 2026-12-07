@@ -279,10 +279,11 @@ npm run test:graphe-complexite
   dit dans le spec est commentée pour le jour où elle changerait.
 - **`tests-e2e/lexique-dictee.spec.ts`** — le **seul** instrument qui puisse vérifier que le moteur
   vocal sait prononcer la grammaire qu'on lui donne. `plugins/lexique-vosk.ts` tient la liste des
-  mots que le modèle français n'a pas, et cette liste est **incomplète par construction** : elle se
-  fait en lançant la dictée et en relevant chaque ligne « Ignoring word missing in vocabulary ».
-  Tout garde unitaire qui s'y fie l'est donc aussi. Ce spec lance la dictée pour de bon, avec un
-  micro simulé, et refuse qu'un seul mot soit jeté.
+  mots que chacun des deux modèles, français et anglais, n'a pas, et ces listes sont **incomplètes
+  par construction** : elles se font en lançant la dictée et en relevant chaque ligne « Ignoring
+  word missing in vocabulary ». Tout garde unitaire qui s'y fie l'est donc aussi. Ce spec lance la
+  dictée pour de bon, dans l'interface française puis dans l'anglaise, avec un micro simulé, et
+  refuse qu'un seul mot soit jeté.
 
 ```bash
 npm run test:lexique-dictee

@@ -25,7 +25,7 @@ const sourceDans = (data: Record<string, unknown>) =>
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "lire-soundfont", nomDicte: "lire une fonte sonore", nom: "Lire un SoundFont", nomEn: "Read SoundFont",
+    id: "lire-soundfont", nomDicte: "lire une fonte sonore", nomDicteEn: "read sound font", nom: "Lire un SoundFont", nomEn: "Read SoundFont",
     univers: "Entrées", famille: "Audio",
     resume: "Pose un fichier SoundFont 2, ou le SoundFont chargé, sur un câble « SoundFont », tel qu'il est.",
     resumeEn: "Puts a SoundFont 2 file, or the loaded SoundFont, on a « SoundFont » cable, as it is.",
