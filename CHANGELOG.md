@@ -40,7 +40,12 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
     | `require("verovio")` ajouté dans un `try` muet | rouge | rouge |
 
     Chaque contrôle voit donc ce que l'autre ne voit pas. **Et sur 46 fautes plantées dans les deux scripts, les deux workflows, les trois listes, `package.json` et deux fichiers d'`electron/`**, sur un miroir jetable : chacune fait tomber de 1 à 5 cas, la passe sans faute rendant 38 cas verts avant et après.
-  - **Ce qui n'est pas vérifié.** Le `release.yml` modifié n'a jamais tourné : seule une répétition par la case `essai` le prouvera. Rien n'est vérifié sous Linux, ni la présence de `xvfb-run` sur l'image, ni le lancement sans bac à sable. Le paquet reconstitué n'est pas passé par les filtres d'electron-builder. Le lancement n'éprouve ni l'installeur NSIS, ni l'AppImage elle-même, ni la mise à jour, ni le bac à sable de Chromium.
+  - **La répétition, lancée le 2026-12-06 depuis la branche** sur l'ordre de Fabien (run 47711294826, case `essai`, commit c6e01c5f) : verte sur les deux systèmes, en 10 min 32 s, sur les applications qu'electron-builder a construites.
+    - **Windows**, 6 min 9 s : 4 paquets requis, 34 avec leurs dépendances, tous dans `release/win-unpacked/resources/app`. Lancé, `Attic.exe` 5.1.3 se tient pour empaqueté, charge les 4 paquets, monte la page depuis `file:`, porte 100 fonctions au pont et trouve 34 exemples sous `resources\exemples`. Le lancement prend 2,8 s.
+    - **Linux**, 4 min 17 s : le même relevé sur `release/linux-unpacked/attic`, par `xvfb-run` et sans bac à sable, en 7,0 s.
+    - Les deux téléversements sont sautés : la dernière release reste v5.1.3, du 2026-11-25.
+    - **Et dans `ci.yml`**, sur le même commit (run 47711139928) : l'étape « Launch check on the repository build » verte à sa première passe sur le runner, en 12 s, après les épreuves Electron.
+  - **Ce qui n'est pas vérifié.** Le lancement n'éprouve ni l'installeur NSIS, ni l'AppImage elle-même, ni la mise à jour, ni le bac à sable de Chromium. Et aucune publication réelle, étiquette poussée, n'a encore tourné avec ces étapes : la répétition en saute les deux téléversements.
   - **Ce qui reste du bloc, et qui est une décision** : faire dépendre la publication d'une intégration verte sur le commit étiqueté ; signer l'installeur et la mise à jour ; une intégration sous Linux.
   - **Relevé au passage, non touché** : `ATTIC_SANS_MAJ`, que 21 specs et un script npm posent, n'est lu nulle part dans `electron/` ; `BUILD-LINUX.md` cite la liste réduite à des numéros de ligne périmés.
   - **L'ordre de vérification** :
