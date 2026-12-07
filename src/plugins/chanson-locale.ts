@@ -46,6 +46,8 @@ const locales = ([
       + "« Langue du chant » dit en quelle langue chanter, parmi les dix que le modèle tient le mieux. « Durée » "
       + "fixe la longueur visée en secondes ; à zéro, le planificateur la choisit. « Graine » rend le plan "
       + "reproductible ; à moins un, chaque exécution diffère.\n\n"
+      + "« Tempo » impose le nombre de battements par minute du plan, de 30 à 300. À zéro, le planificateur "
+      + "le choisit, et son choix ne suit pas toujours « Description ».\n\n"
       + "« Calcul » nomme le périphérique employé. La sortie « Plan » rend le document à passer au rendu, et la "
       + "sortie « Paroles » le texte chanté, qui se lit et se corrige avant de rendre.",
     noticeEn: "This component writes a song's plan from a description, and returns it as text. The plan carries the "
@@ -57,6 +59,8 @@ const locales = ([
       + "word for word and only settles the form, which shortens its work.\n\n"
       + "« Singing language » says in which language to sing, among the ten the model holds best. « Length » sets the target length in seconds; at zero, "
       + "the planner chooses it. « Seed » makes the plan reproducible; at minus one, every run differs.\n\n"
+      + "« Tempo » imposes the plan's number of beats per minute, from 30 to 300. At zero, the planner chooses "
+      + "it, and its choice does not always follow « Description ».\n\n"
       + "« Compute » names the device used. The « Plan » output returns the document to pass to the render, and the "
       + "« Lyrics » output the sung text, which can be read and corrected before rendering.",
     entrees: [
@@ -84,6 +88,12 @@ const locales = ([
       { nom: "Durée", nomEn: "Length", type: "nombre", plage: [0, 600], pas: 10, defaut: 60, unite: "s",
         doc: "Longueur visée. À zéro, le planificateur choisit, et il voit large.",
         docEn: "Target length. At zero, the planner chooses, and it aims long." },
+      // ZÉRO LAISSE LE CHOIX AU PLANIFICATEUR, comme pour « Durée », et c'est le défaut : un graphe
+      // enregistré avant ce réglage planifie comme avant. Les bornes 30 et 300 sont celles du moteur,
+      // tenues dans `TEMPO_DU_PLAN` de `electron/acestep-plan.cjs`, qui borne et arrondit la valeur.
+      { nom: "Tempo", nomEn: "Tempo", type: "nombre", plage: [0, 300], pas: 1, defaut: 0, unite: "BPM",
+        doc: "Le tempo imposé au plan, de 30 à 300 battements par minute. À zéro, le planificateur le choisit, et son choix ne suit pas toujours « Description ».",
+        docEn: "The tempo imposed on the plan, from 30 to 300 beats per minute. At zero, the planner chooses it, and its choice does not always follow « Description »." },
       { nom: "Graine", graine: true, nomEn: "Seed", type: "nombre", plage: [-1, 999999], pas: 1, defaut: -1,
         doc: "Rend le plan reproductible. À moins un, chaque exécution diffère. Quand « Paroles » est vide, elle décide aussi du texte écrit, qui ne suit pas toujours la langue demandée : donner les paroles est le seul moyen de fixer ce qui sera chanté.",
         docEn: "Makes the plan reproducible. At minus one, every run differs. When « Lyrics » is empty, it also decides the written text, which does not always follow the requested language: giving the lyrics is the only way to settle what will be sung." },
@@ -107,6 +117,7 @@ const locales = ([
             paroles: typeof entreeParoles === "string" && entreeParoles.trim()
               ? entreeParoles : ctx.paramTexte("Paroles", ""),
             dureeSec: ctx.paramNombre("Durée", 60),
+            tempo: ctx.paramNombre("Tempo", 0),
             langue: ctx.paramTexte("Langue du chant", "fr"),
             graine: ctx.paramNombre("Graine", -1),
             peripherique: ctx.paramTexte("Calcul", "").trim(),

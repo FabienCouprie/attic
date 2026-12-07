@@ -6,6 +6,40 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **« PLANIFIER UNE CHANSON » REÇOIT UN RÉGLAGE « TEMPO » : LE TEMPO DU PLAN S'IMPOSE, DE 30 À 300 BATTEMENTS PAR MINUTE, ET ZÉRO LAISSE LE PLANIFICATEUR CHOISIR.** Levier retenu par Fabien le 2026-12-07, parmi ceux du relevé du même jour sur la qualité du son d'ACE-Step.
+  - **Ce qui était vrai.** Le planificateur écrit lui-même le tempo du plan, sans rapport avec la description : sur onze plans relevés ce jour-là, il a rendu 188, 100, 158, 111, 136, 30 et 37 battements par minute pour « slow », « calm » ou « ballad ». « Planifier une chanson » n'offrait rien pour l'imposer, alors que le moteur garde un `bpm` posé dans la requête : il force la valeur dans l'automate des métadonnées, dont l'arbre va de 30 à 300 (`metadata-fsm.h` d'acestep.cpp).
+  - **Le réglage.** « Tempo », de 0 à 300 BPM, zéro par défaut. La page l'envoie tel quel, et `requetePlanification` de `electron/acestep-plan.cjs` décide : zéro, un nombre négatif ou ce qui n'est pas un nombre n'écrivent rien ; une valeur posée est arrondie, le moteur lisant un entier, puis ramenée entre les bornes de `TEMPO_DU_PLAN`. « Écrire une chanson » n'a pas ce réglage.
+  - **Ce que cela change aux graphes enregistrés : rien.** Un graphe sans la clé planifie comme avant. La requête écrite est la même champ par champ, et deux plans rendus par le planificateur, un violon et une chanson, sont identiques à l'octet à ceux du matin.
+  - **Un tempo imposé change tout le plan, et pas seulement son chiffre** : le planificateur écrit la suite d'après lui. Relevé, durée de trente secondes :
+
+    | Plan | « Tempo » | Tempo du plan | Mesure | Tonalité |
+    | --- | --- | --- | --- | --- |
+    | Violon seul « slow », graine 4242 | 0 | 188 | à 4 | sol mineur |
+    | | 60 | 60 | à 2 | sol majeur |
+    | | 30 | 30 | à 2 | aucune |
+    | | 300 | 300 | à 2 | la mineur |
+    | Ballade pop, graine 1 | 0 | 100 | à 2 | la majeur |
+    | | 80 | 80 | à 2 | la majeur |
+
+  - **Ce que le tempo imposé fait aux notes du violon**, une prise par cas, même description et même graine, durée des notes après un passe-haut à 180 Hz :
+
+    | Débruiteur | Plan à 188 BPM, choisi par le planificateur | Plan à 60 BPM, imposé |
+    | --- | --- | --- |
+    | Rapide, guidage 1 | médiane 128 ms ; 63 % des notes sous 150 ms | médiane 107 ms ; 70 % sous 150 ms |
+    | Base, guidage 7,5 | médiane 448 ms ; 19 % sous 150 ms | médiane 853 ms ; 33 % sous 150 ms |
+
+    Sur « Base », la note médiane double presque, et la part des notes courtes monte aussi. Sur « Rapide », rien ne s'allonge.
+  - **Les notices**, en français et en anglais : l'infobulle de « Tempo » et un paragraphe de la notice disent les bornes et le sens du zéro. `COMPONENTS.md` les reprend, et `COMPATIBILITE.json` porte le réglage, sans rupture à déclarer.
+  - **Tenu par** `electron/acestep-plan.test.ts`, six cas sur le tempo, et `src/plugins/tempo-plan.test.ts`, huit cas : le réglage et ses bornes, les bornes de la table retrouvées dans les quatre textes, et la page éprouvée avec le processus principal, du composant à la requête écrite. **Vu rouge sur vingt-deux fautes plantées**, une à la fois, de un à huit cas chacune : les bornes de la table, le zéro écrit, l'arrondi et la borne retirés, le champ absent ou mal nommé d'un côté puis de l'autre, le repli et le défaut à 120, la plage qui part de 30, les quatre textes, et un tempo envoyé par « Écrire une chanson ».
+  - **Vérifié sur le planificateur**, par la requête qu'écrit `requetePlanification` : six plans en 27 s, ceux du premier tableau. Sur le code d'avant, le même tempo demandé n'était pas écrit, et le plan restait à 188.
+  - **Vérifié dans l'application**, Electron sur le `dist/` construit depuis l'arbre, profil jetable, trois plans de dix secondes en 14 s : sans la clé, le plan sort à 188 BPM ; avec « Tempo » à 60 dans le graphe, à 60 ; avec 90 tapé dans le champ de l'inspecteur, qui montrait zéro, à 90. Le message du composant le dit chaque fois.
+  - **L'ordre de vérification** :
+    - `npx tsc -b` est vert ;
+    - `npx oxlint` donne 27 avertissements et 0 erreur, aucun dans les fichiers touchés ;
+    - la passe complète rend 15 062 cas verts et 49 sautés sur 15 111, 1 015 fichiers passés et 10 sautés sur 1 025, en 443 s, sans un rouge ;
+    - `npm run build` est vert.
+  - **Non vérifié.** Rien n'a été écouté. Les deux tableaux portent une prise par cas, et deux plans de tempos différents diffèrent aussi par leur mesure, leur tonalité et leurs codes : l'allongement des notes sur « Base » n'est pas établi au-delà de ce violon. La mesure et la tonalité restent choisies par le planificateur. Le mode d'« Écrire une chanson » n'a pas été éprouvé avec un tempo.
+
 - **L'APPLICATION CONSTRUITE EST CONTRÔLÉE ET LANCÉE AVANT D'ÊTRE PUBLIÉE, ET LA LISTE RÉDUITE DE SES DÉPENDANCES EST TENUE ÉGALE À CE QUE LE PROCESSUS PRINCIPAL REQUIERT.** Bloc « Publication » de la revue du 2026-12-06, sur l'ordre « la suite » de Fabien.
   - **Ce qui était vrai.** Le workflow de publication réduit `dependencies` à quatre paquets écrits en dur, et cette liste existe en trois exemplaires : les deux jobs de `release.yml` et `scripts/build-electron.cjs`. Aucun garde ne la reliait aux `require` de `electron/*.cjs`. Rien ne lançait l'application construite avant son téléversement. Et `electron/main.cjs` requiert `electron-updater` dans un `try` dont le `catch` est vide : un paquet publié sans lui démarre normalement et ne se met plus jamais à jour.
   - **Les trois publications tombées, relues** sur leurs journaux : v5.0.1 (NSIS, « could not resolve label »), v5.1.1 (NSIS, « failed creating mmap »), v5.1.3 (`npm ci` en 404 sous Linux, l'installeur Windows étant déjà publié). Toutes à la construction, après l'étiquette ; aucune au lancement.

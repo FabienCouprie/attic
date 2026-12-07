@@ -6632,6 +6632,7 @@
     {"nom":"Paroles","type":"texte","defaut":""},
     {"nom":"Langue du chant","type":"choix","defaut":"fr","choix":["fr","en","es","de","it","pt","ru","ja","ko","zh"],"optionsHeritees":{"Auto":"","auto":""}},
     {"nom":"Durée","type":"nombre","defaut":60,"min":0,"max":600,"unite":"s"},
+    {"nom":"Tempo","type":"nombre","defaut":0,"min":0,"max":300,"unite":"BPM"},
     {"nom":"Graine","type":"nombre","defaut":-1,"min":-1,"max":999999,"graine":true},
     {"nom":"Calcul","type":"choix","defaut":"","choix":["","CPU","Vulkan0","Vulkan1"],"optionsHeritees":{"CUDA 0":"","CUDA0":""}}
    ]

@@ -207,6 +207,26 @@ function modeValide(mode) {
 }
 
 /**
+ * LES BORNES DU TEMPO QU'ON PEUT IMPOSER AU PLAN, en battements par minute : celles de l'arbre de
+ * valeurs du planificateur (`metadata-fsm.h` d'acestep.cpp, « BPM 30-300 »). Un `bpm` posé dans la
+ * requête force cette valeur dans l'automate des métadonnées ; le moteur écrirait aussi bien un 12
+ * ou un 400, que le modèle n'a jamais vus, d'où la borne posée ici.
+ */
+const TEMPO_DU_PLAN = Object.freeze({ min: 30, max: 300 });
+
+/**
+ * Le tempo à écrire dans la requête, ou néant quand le planificateur doit le choisir.
+ *
+ * ZÉRO, UN NOMBRE NÉGATIF OU CE QUI N'EST PAS UN NOMBRE NE DEMANDENT RIEN : le champ reste absent, et
+ * la requête est celle d'avant ce réglage. Une valeur posée est ARRONDIE, parce que le moteur lit un
+ * entier et tronquerait 72,6 en 72, puis ramenée entre les bornes.
+ */
+function tempoDemande(tempo) {
+  if (!Number.isFinite(tempo) || tempo <= 0) return null;
+  return Math.min(TEMPO_DU_PLAN.max, Math.max(TEMPO_DU_PLAN.min, Math.round(tempo)));
+}
+
+/**
  * La requête de planification, telle que le moteur la lit.
  *
  * LA GRAINE PART DANS LES DEUX CHAMPS DE GRAINE, et c'est ce qui la rend vraie. Mesuré : avec
@@ -214,14 +234,20 @@ function modeValide(mode) {
  * secondes à 111 BPM puis deux cents secondes à 158 BPM sur la même demande, parce que le modèle
  * de langue tire son propre `lm_seed` au hasard à chaque appel. Les deux champs posés, le plan
  * ressort identique à l'octet. Une graine qui ne part qu'à moitié est une graine qui mentait.
+ *
+ * LE TEMPO N'EST ÉCRIT QUE S'IL EST DEMANDÉ. Sans lui, le planificateur écrit le sien, sans rapport
+ * avec la description : relevé le 2026-12-07 sur onze plans, 188, 100, 158, 111, 136, 30 et 37
+ * battements par minute pour « slow », « calm » ou « ballad ». Voir `tempoDemande`.
  */
 function requetePlanification(options = {}) {
   const graine = Number(options.graine);
   const posee = Number.isFinite(graine) && graine >= 0;
+  const tempo = tempoDemande(options.tempo);
   return {
     caption: options.description || "instrumental",
     ...(options.paroles ? { lyrics: options.paroles } : {}),
     ...(options.dureeSec ? { duration: options.dureeSec } : {}),
+    ...(tempo !== null ? { bpm: tempo } : {}),
     ...(posee ? { seed: graine, lm_seed: graine } : {}),
     vocal_language: options.langue || "fr",
     ...(modeValide(options.mode) ? { lm_mode: modeValide(options.mode) } : {}),
@@ -232,4 +258,5 @@ function requetePlanification(options = {}) {
 module.exports = {
   TACHES, MODES, MODELE_RAPIDE, MODELE_BASE, MODELES, GUIDAGE_DU_MODELE,
   appliquerTache, plageProlongement, plageDemandee, modeValide, requetePlanification,
+  TEMPO_DU_PLAN,
 };
