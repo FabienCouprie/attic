@@ -16,7 +16,8 @@ type Fiche = { source: boolean; base: boolean; piste: boolean; offerte: boolean 
 type Resultat = { ok: boolean; plan?: Record<string, unknown>; erreur?: string };
 
 const {
-  TACHES, MODES, MODELE_RAPIDE, MODELE_BASE, MODELES, appliquerTache, plageProlongement, requetePlanification,
+  TACHES, MODES, MODELE_RAPIDE, MODELE_BASE, MODELES, GUIDAGE_DU_MODELE, appliquerTache, plageProlongement,
+  requetePlanification,
 } =
   createRequire(import.meta.url)("./acestep-plan.cjs") as {
     TACHES: Record<string, Fiche>;
@@ -24,6 +25,7 @@ const {
     MODELE_RAPIDE: string;
     MODELE_BASE: string;
     MODELES: Record<string, string>;
+    GUIDAGE_DU_MODELE: Record<string, number>;
     appliquerTache: (plan: unknown, options?: Record<string, unknown>) => Resultat;
     plageProlongement: (cote: string, ajout: number, duree: number) => { debut: number; fin: number } | null;
     requetePlanification: (options?: Record<string, unknown>) => Record<string, unknown>;
@@ -108,21 +110,70 @@ describe("le guidage", () => {
   // MESURÉ, ET C'EST POURQUOI CE RÉGLAGE EXISTE : sur une voix seule, le guidage décide de tout.
   // À 1,0 la sortie corrèle à 0,964 avec la voix et deux descriptions opposées rendent presque le
   // même son, 0,9935 ; à 7,5 la corrélation tombe à 0,598 et les deux descriptions se séparent.
-  it("n'est écrit que lorsqu'il est demandé", () => {
-    expect(Object.hasOwn(appliquerTache(PLAN, {}).plan ?? {}, "guidance_scale")).toBe(false);
+  //
+  // ET LE MOTEUR NE LE FAIT PAS SUIVRE LE MODÈLE : absent, il vaut 1,0 pour tous. Mesuré le
+  // 2026-12-07 sur une voix seule, quatre plans : de 1 à 7,5, le rapport harmoniques sur bruit médian
+  // du rapide baisse sur quatre plans sur quatre, de 1,8 dB en moyenne ; celui de la base passe de
+  // 15,5 à 18,4 dB, une prise. Le guidage non demandé est donc celui du débruiteur retenu, par
+  // décision du propriétaire, et ces cas sont là pour que la décision se VOIE.
+  it("SUIT LE MODÈLE quand il n'est pas demandé : un sur le rapide, sept et demi sur la base", () => {
+    expect(appliquerTache(PLAN, {}).plan?.guidance_scale).toBe(1);
+    expect(appliquerTache(PLAN, { modele: "rapide" }).plan?.guidance_scale).toBe(1);
+    expect(appliquerTache(PLAN, { modele: "base" }).plan?.guidance_scale).toBe(7.5);
   });
 
-  it("est écrit tel quel quand il l'est", () => {
-    for (const guidage of [1, 4, 7.5, 10]) {
-      expect(appliquerTache(PLAN, { guidage }).plan?.guidance_scale, `guidage ${guidage}`).toBe(guidage);
+  it("suit le débruiteur que la TÂCHE retient, et non celui que le nœud aurait nommé", () => {
+    for (const [tache, fiche] of Object.entries(TACHES)) {
+      const r = appliquerTache(PLAN, optionsCompletes(tache));
+      expect(r.plan?.guidance_scale, tache).toBe(GUIDAGE_DU_MODELE[fiche.base ? MODELE_BASE : MODELE_RAPIDE]);
     }
   });
 
-  it("ignore ce qui n'est pas un nombre, plutôt que d'écrire un champ illisible", () => {
-    for (const guidage of [undefined, "fort", Number.NaN, Number.POSITIVE_INFINITY]) {
-      expect(Object.hasOwn(appliquerTache(PLAN, { guidage }).plan ?? {}, "guidance_scale"),
-        `guidage ${String(guidage)}`).toBe(false);
+  it("la table porte chaque débruiteur qu'un nœud peut choisir, et aucun autre", () => {
+    expect(Object.keys(GUIDAGE_DU_MODELE).sort()).toEqual(Object.values(MODELES).sort());
+    for (const [fichier, guidage] of Object.entries(GUIDAGE_DU_MODELE)) {
+      // AU MOINS UN : au-dessous, le moteur n'écoute plus la description du plan.
+      expect(guidage, fichier).toBeGreaterThanOrEqual(1);
     }
+  });
+
+  it("est écrit tel quel quand il est demandé, sur l'un et l'autre débruiteur", () => {
+    for (const modele of Object.keys(MODELES)) {
+      for (const guidage of [1, 4, 7.5, 10]) {
+        expect(appliquerTache(PLAN, { modele, guidage }).plan?.guidance_scale, `${modele}, guidage ${guidage}`)
+          .toBe(guidage);
+      }
+    }
+  });
+
+  it("tient zéro et ce qui n'est pas un nombre pour « non demandé », plutôt que d'écrire un champ illisible", () => {
+    for (const guidage of [undefined, "fort", Number.NaN, Number.POSITIVE_INFINITY, 0, -1]) {
+      expect(appliquerTache(PLAN, { guidage }).plan?.guidance_scale, `guidage ${String(guidage)}`).toBe(1);
+      expect(appliquerTache(PLAN, { modele: "base", guidage }).plan?.guidance_scale, `base, guidage ${String(guidage)}`)
+        .toBe(7.5);
+    }
+  });
+
+  it("laisse un plan qui porte déjà son guidage garder le sien, et le réglage du nœud passer devant", () => {
+    const porteur = { ...PLAN, guidance_scale: 3 };
+    expect(appliquerTache(porteur, {}).plan?.guidance_scale).toBe(3);
+    expect(appliquerTache(porteur, { modele: "base" }).plan?.guidance_scale).toBe(3);
+    expect(appliquerTache(porteur, { guidage: 5 }).plan?.guidance_scale).toBe(5);
+    // UN ZÉRO DANS LE PLAN N'EST PAS UNE CONSIGNE : le moteur le lit comme « non posé », et le
+    // rendrait par 1,0 sur la base aussi.
+    expect(appliquerTache({ ...PLAN, guidance_scale: 0 }, { modele: "base" }).plan?.guidance_scale).toBe(7.5);
+  });
+
+  it("ne donne rien à un débruiteur que la table ne connaît pas", () => {
+    const etranger = { ...PLAN, synth_model: "un-autre-debruiteur.gguf" };
+    expect(Object.hasOwn(appliquerTache(etranger, {}).plan ?? {}, "guidance_scale")).toBe(false);
+  });
+
+  it("ne touche pas au plan reçu, qui se rend plusieurs fois sur des débruiteurs différents", () => {
+    const plan = { ...PLAN };
+    appliquerTache(plan, { modele: "base" });
+    expect(Object.hasOwn(plan, "guidance_scale")).toBe(false);
+    expect(appliquerTache(plan, { modele: "rapide" }).plan?.guidance_scale).toBe(1);
   });
 });
 

@@ -77,7 +77,7 @@ Le glissement est régulier en demi-tons, et non en hertz : chaque instant vaut 
 
 « Volume » règle le niveau de crête. Il tient compte du nombre de voix et de partiels, de sorte qu'une gamme de douze degrés n'écrête pas.
 
-La sortie « Audio » porte le son. Il n'y a pas de sortie MIDI : un fichier MIDI ne sait pas porter un glissement, et il ne saurait pas davantage porter un quart de ton.
+La sortie « Audio » porte le son. Il n'y a pas de sortie MIDI : les degrés glissent tous ensemble, chacun de son propre intervalle, et un canal MIDI n'a qu'une molette de hauteur, donc une seule courbe pour toutes les notes qu'il porte.
 
 La sortie « Trajet » donne, degré par degré, la note de départ, celle d'arrivée et l'écart en demi-tons. Une note qui ne tombe pas sur une touche y porte son écart en cents.`,
     noticeEn: `Sounds every degree of a scale together, slides them onto a second scale's, and holds that one. Each degree joins the one of the same rank, passing through every intermediate pitch.
@@ -104,7 +104,7 @@ The glide is even in semitones, not in hertz: every instant is worth the same in
 
 « Volume » sets the peak level. It accounts for the number of voices and partials, so a twelve-degree scale does not clip.
 
-The « Audio » output carries the sound. There is no MIDI output: a MIDI file cannot carry a glide, and could carry a quarter tone no better.
+The « Audio » output carries the sound. There is no MIDI output: the degrees all glide together, each by its own interval, and a MIDI channel has a single pitch wheel, hence a single curve for every note it carries.
 
 The « Journey » output gives, degree by degree, the starting note, the arrival note and the gap in semitones. A note that does not fall on a key carries its offset in cents.`,
     entrees: [],

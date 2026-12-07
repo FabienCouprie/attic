@@ -1,6 +1,7 @@
 // audio/corpus.test.ts — Le type corpus, son fichier, son MIDI à une piste par voix, et sa tonalité.
 
 import { describe, expect, it } from "vitest";
+import { writeMidi } from "midi-file";
 import { estCorpus, voixDeLaPiece } from "./corpus";
 import { corpusDepuisJson, corpusVersJson } from "./corpus-fichier";
 import { sequenceDepuisMidiParPiste, sequenceVersMidiParVoix } from "./corpus-midi";
@@ -61,6 +62,26 @@ describe("le MIDI d'une pièce, une piste par voix", () => {
     const notes = [0, 1, 2, 2.5, 3].map((debut) => ({ note: 60, velocite: 80, debut, fin: debut + 0.5 }));
     const fichier = new Uint8Array(await (await import("./midi-ecriture")).notesVersFichierMidi(notes, 60, 0, undefined, undefined, [{ debut: 2, bpm: 120 }]).arrayBuffer());
     expect(sequenceDepuisMidiParPiste(fichier).sequence.notes.map((n) => [n.debut, n.fin])).toEqual(notes.map((n) => [n.debut, n.fin]));
+  });
+
+  it("GARDE LES CENTS QUE LE PITCH BEND PORTE, et laisse sa touche à une frappe", async () => {
+    // L'écriture pose le bend de chaque voix depuis le 2026-12-05 ; la lecture l'ignorait, et la pièce
+    // revenait au demi-ton : 60,5 à 61, 62,25 à 62.
+    const piece: Sequence = { tempo: 120, notes: [
+      { note: 60.5, velocite: 80, debut: 0, fin: 0.5, voix: 0 },
+      { note: 62.25, velocite: 80, debut: 0.5, fin: 1, voix: 0 },
+      { note: 48, velocite: 80, debut: 0, fin: 1, voix: 1 },
+    ] };
+    const relue = sequenceDepuisMidiParPiste(await sequenceVersMidiParVoix(piece));
+    expect([voixDe(relue.sequence, 0), voixDe(relue.sequence, 1)]).toEqual([voixDe(piece, 0), voixDe(piece, 1)]);
+    // Une frappe du canal 10 sous un bend : sa touche désigne un tambour, elle reste entière.
+    const frappe = writeMidi({ header: { format: 0, numTracks: 1, ticksPerBeat: 480 }, tracks: [[
+      { deltaTime: 0, type: "pitchBend", channel: 9, value: 4096 },
+      { deltaTime: 0, type: "noteOn", channel: 9, noteNumber: 36, velocity: 100 },
+      { deltaTime: 240, type: "noteOff", channel: 9, noteNumber: 36, velocity: 0 },
+      { deltaTime: 0, meta: true, type: "endOfTrack" },
+    ]] } as never);
+    expect(sequenceDepuisMidiParPiste(new Uint8Array(frappe)).sequence.notes.map((n) => n.note)).toEqual([36]);
   });
 });
 

@@ -6797,7 +6797,7 @@
    ]
   },
   "prolonger-chanson": {
-   "version": 1,
+   "version": 2,
    "entrees": [
     {"nom":"Plan","type":"texte","sousType":"plan"},
     {"nom":"Audio","type":"audio"},
@@ -6812,7 +6812,7 @@
     {"nom":"Modèle","type":"choix","defaut":"rapide","choix":["rapide","base"]},
     {"nom":"Pas de débruitage","type":"nombre","defaut":0,"min":0,"max":50},
     {"nom":"Glissement","type":"nombre","defaut":0,"min":0,"max":6},
-    {"nom":"Guidage","type":"curseur","defaut":7.5,"min":0,"max":20},
+    {"nom":"Guidage","type":"curseur","defaut":0,"min":0,"max":20},
     {"nom":"Calcul","type":"choix","defaut":"","choix":["","CPU","Vulkan0","Vulkan1"],"optionsHeritees":{"CUDA 0":"","CUDA0":""}},
     {"nom":"Tuile du décodeur","type":"nombre","defaut":256,"min":64,"max":1024,"unite":"trames"},
     {"nom":"Recouvrement","type":"nombre","defaut":32,"min":0,"max":128,"unite":"trames"}
@@ -7079,7 +7079,7 @@
    ]
   },
   "rendre-chanson": {
-   "version": 1,
+   "version": 2,
    "entrees": [
     {"nom":"Plan","type":"texte","sousType":"plan"},
     {"nom":"Paroles","type":"texte","sousType":"paroles","requis":false},
@@ -7092,7 +7092,7 @@
     {"nom":"Modèle","type":"choix","defaut":"rapide","choix":["rapide","base"]},
     {"nom":"Pas de débruitage","type":"nombre","defaut":0,"min":0,"max":50},
     {"nom":"Glissement","type":"nombre","defaut":0,"min":0,"max":6},
-    {"nom":"Guidage","type":"curseur","defaut":7.5,"min":0,"max":20},
+    {"nom":"Guidage","type":"curseur","defaut":0,"min":0,"max":20},
     {"nom":"Calcul","type":"choix","defaut":"","choix":["","CPU","Vulkan0","Vulkan1"],"optionsHeritees":{"CUDA 0":"","CUDA0":""}},
     {"nom":"Tuile du décodeur","type":"nombre","defaut":256,"min":64,"max":1024,"unite":"trames"},
     {"nom":"Recouvrement","type":"nombre","defaut":32,"min":0,"max":128,"unite":"trames"}
@@ -7247,7 +7247,7 @@
    ]
   },
   "reprendre-chanson": {
-   "version": 1,
+   "version": 2,
    "entrees": [
     {"nom":"Plan","type":"texte","sousType":"plan"},
     {"nom":"Audio","type":"audio"},
@@ -7263,7 +7263,7 @@
     {"nom":"Modèle","type":"choix","defaut":"rapide","choix":["rapide","base"]},
     {"nom":"Pas de débruitage","type":"nombre","defaut":0,"min":0,"max":50},
     {"nom":"Glissement","type":"nombre","defaut":0,"min":0,"max":6},
-    {"nom":"Guidage","type":"curseur","defaut":7.5,"min":0,"max":20},
+    {"nom":"Guidage","type":"curseur","defaut":0,"min":0,"max":20},
     {"nom":"Calcul","type":"choix","defaut":"","choix":["","CPU","Vulkan0","Vulkan1"],"optionsHeritees":{"CUDA 0":"","CUDA0":""}},
     {"nom":"Tuile du décodeur","type":"nombre","defaut":256,"min":64,"max":1024,"unite":"trames"},
     {"nom":"Recouvrement","type":"nombre","defaut":32,"min":0,"max":128,"unite":"trames"}
@@ -7492,7 +7492,7 @@
    ]
   },
   "retoucher-chanson": {
-   "version": 1,
+   "version": 2,
    "entrees": [
     {"nom":"Plan","type":"texte","sousType":"plan"},
     {"nom":"Audio","type":"audio"},
@@ -7507,7 +7507,7 @@
     {"nom":"Modèle","type":"choix","defaut":"rapide","choix":["rapide","base"]},
     {"nom":"Pas de débruitage","type":"nombre","defaut":0,"min":0,"max":50},
     {"nom":"Glissement","type":"nombre","defaut":0,"min":0,"max":6},
-    {"nom":"Guidage","type":"curseur","defaut":7.5,"min":0,"max":20},
+    {"nom":"Guidage","type":"curseur","defaut":0,"min":0,"max":20},
     {"nom":"Calcul","type":"choix","defaut":"","choix":["","CPU","Vulkan0","Vulkan1"],"optionsHeritees":{"CUDA 0":"","CUDA0":""}},
     {"nom":"Tuile du décodeur","type":"nombre","defaut":256,"min":64,"max":1024,"unite":"trames"},
     {"nom":"Recouvrement","type":"nombre","defaut":32,"min":0,"max":128,"unite":"trames"}

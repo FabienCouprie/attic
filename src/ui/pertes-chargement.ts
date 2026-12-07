@@ -4,9 +4,9 @@
 //
 // CE CALCUL EST LA PARTIE QUI PEUT SE TROMPER. Reconnaître qu'une fiche manque demande de savoir
 // qu'un méta du fichier vient d'être enregistré, qu'une bulle repliée n'a pas de fiche au registre,
-// et qu'une note n'en a jamais eu : trois exemptions, donc trois occasions de déclarer perdu ce qui
-// ne l'est pas. Un faux rapport est pire que pas de rapport — il envoie chercher une panne qui
-// n'existe pas.
+// qu'une note et un cadre n'en ont jamais eu, et qu'un réglage retiré de la fiche peut être encore
+// lu par son exécuteur : cinq exemptions, donc cinq occasions de déclarer perdu ce qui ne l'est pas.
+// Un faux rapport est pire que pas de rapport — il envoie chercher une panne qui n'existe pas.
 //
 // Écrit dans le hook, ce calcul n'aurait pu être éprouvé que par un rendu React. Ici, il se mesure
 // directement, avec un registre que le cas fournit.
@@ -16,6 +16,8 @@ import type { PerteAuChargement, ReglageScinde } from "../core";
 export interface FicheMinimale {
   parametres: { nom: string; nomsHerites?: string[]; facteurHerite?: number }[];
   reglagesScindes?: readonly ReglageScinde[];
+  /** Les réglages que la fiche ne déclare plus et que son exécuteur lit encore : pas une perte. */
+  anciensReglages?: readonly string[];
 }
 
 export interface NoeudCharge {
@@ -28,6 +30,10 @@ export interface NoeudCharge {
  *
  * `metasDuFichier` sont les identifiants des métas que le fichier porte lui-même : ils viennent
  * d'être enregistrés, et les tenir pour inconnus signalerait une perte qui n'a pas eu lieu.
+ *
+ * UN RÉGLAGE QUE LA FICHE NOMME DANS `anciensReglages` N'EST PAS PERDU : elle ne le déclare plus et
+ * ne le montre pas, mais son exécuteur le lit encore. C'est « Instrument » de la boîte à groove, lu
+ * en repli de ses trois cases par partie. Le dire perdu enverrait chercher une valeur qui agit.
  */
 export function pertesDesNoeuds(
   noeuds: NoeudCharge[],
@@ -44,9 +50,9 @@ export function pertesDesNoeuds(
       if (!metasDuFichier.has(ficheId)) fiches.push(`${n.id} (${ficheId})`);
       continue;
     }
-    const declares = new Set(def.parametres.map((p) => p.nom));
+    const lus = new Set([...def.parametres.map((p) => p.nom), ...(def.anciensReglages ?? [])]);
     for (const cle of Object.keys(n.data?.parametres ?? {})) {
-      if (!declares.has(cle)) reglages.push(`${n.id} (${ficheId}) · ${cle}`);
+      if (!lus.has(cle)) reglages.push(`${n.id} (${ficheId}) · ${cle}`);
     }
   }
   return { fiches, reglages };

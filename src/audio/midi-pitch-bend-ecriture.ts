@@ -143,15 +143,32 @@ export function desaccorderParBend(pistes: EvenementMidi[][], fraction: number):
 /** Une note à écrire sur un canal : ses ticks, et l'écart que sa touche entière ne porte pas. */
 export interface NoteAEcrire { debut: number; fin: number; ecart: number }
 
-/** La touche qu'une note écrit : sa hauteur arrondie au demi-ton le plus proche. */
-export const toucheAEcrire = (n: { note: number }): number => Math.round(n.note);
+/**
+ * La note ramenée sur le clavier MIDI, de 0 à 127, quand sa touche ou sa hauteur jouée en sort ;
+ * telle quelle sinon. Une note ramenée perd son écart : elle sonne à la borne.
+ *
+ * UN NUMÉRO DE NOTE TIENT EN SEPT BITS, et `midi-file` écrit l'octet sans le vérifier : 130 partait
+ * en 0x82, que la relecture prend pour un octet de statut, et le fichier se lisait de travers à partir
+ * de là. La règle est celle de « Transposition de séquence » (`transposerNotes`).
+ */
+export function bornerAuClavier<T extends { note: number; ecart?: number }>(n: T): T {
+  const touche = Math.round(n.note), jouee = n.note + (n.ecart ?? 0);
+  if (touche >= 0 && touche <= 127 && jouee >= 0 && jouee <= 127) return n;
+  const { ecart: _, ...sans } = n;
+  return { ...sans, note: Math.min(127, Math.max(0, jouee)) } as T;
+}
+
+/** La touche qu'une note écrit : sa hauteur arrondie au demi-ton le plus proche, sur le clavier MIDI. */
+export const toucheAEcrire = (n: { note: number; ecart?: number }): number => Math.round(bornerAuClavier(n).note);
 
 /**
  * Ce que la touche d'une note ne porte pas, en demi-tons, au millionième : la part fractionnaire de
  * sa hauteur, et l'écart qu'elle tenait de son fichier (`Note.ecart`).
  */
-export const ecartAEcrire = (n: { note: number; ecart?: number }): number =>
-  Math.round((n.note - toucheAEcrire(n) + (n.ecart ?? 0)) * 1e6) / 1e6;
+export const ecartAEcrire = (n: { note: number; ecart?: number }): number => {
+  const b = bornerAuClavier(n);
+  return Math.round((b.note - Math.round(b.note) + (b.ecart ?? 0)) * 1e6) / 1e6;
+};
 
 /**
  * Les notes qu'un fichier écrit d'un seul canal ferait sonner à une autre hauteur que la leur, parce

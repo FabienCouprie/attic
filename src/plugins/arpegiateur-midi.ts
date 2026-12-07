@@ -19,6 +19,7 @@ import { appliquerInstrumentMidi } from "../audio";
 import { PARAMETRE_INSTRUMENT_SF2 } from "./soundfontGlobal";
 import { LIBELLES_HERITES_VALEURS, VALEURS_NOTE, choixValeurs, valeurNote } from "../audio/valeurs-note";
 import { SENS_ARPEGE, choixSensArpege } from "../audio/sens-arpege";
+import { ecrireDeplacees } from "./ecrire-demi-tons";
 
 // LES DIRECTIONS SONT LA TABLE DU SENS D'UN ARPÈGE, `audio/sens-arpege.ts`, depuis le lot 3c de la
 // passe de complétude (2026-11-14) : elles y sont entières, avec les écritures d'avant de ce
@@ -63,7 +64,7 @@ export const ARPEGIATEUR_MIDI = fiche({
     PARAMETRE_INSTRUMENT_SF2,
   ],
   async executer(ctx) {
-    const { arpegerMidi } = await import("../audio");
+    const { arpegerMidiAvecBilan } = await import("../audio");
     const fichier = ctx.entree(0);
     if (!(fichier instanceof File)) return { valeurs: [null], message: traduire("msg.aucun_fichier_midi_en_entr_e") };
     const direction = ctx.paramTexte("Direction", "montant");
@@ -72,16 +73,19 @@ export const ARPEGIATEUR_MIDI = fiche({
     const octaves = Math.round(ctx.paramNombre("Octaves", 1));
     const dureeNote = ctx.paramNombre("Durée note", 50);
     const { graine, aleatoire: aleatoireArpege } = hasardDuNoeud(ctx.paramNombre("Graine", 0));
-    const nouvFichier = await appliquerInstrumentMidi(
-      await arpegerMidi(fichier, motif, direction, vitesse, octaves, dureeNote, aleatoireArpege),
-      ctx.paramNombre("Instrument", 0),
-    );
+    const arpege = await arpegerMidiAvecBilan(fichier, motif, direction, vitesse, octaves, dureeNote, aleatoireArpege);
+    const nouvFichier = await appliquerInstrumentMidi(arpege.fichier, ctx.paramNombre("Instrument", 0));
     // LA DIRECTION ET LA VITESSE SE DISENT PAR LEUR LIBELLÉ, dans la langue de l'interface.
     const en = langueCourante() === "en";
     const rang = (SENS_ARPEGE.ids as readonly string[]).indexOf(direction);
     const directionDite = rang < 0 ? direction : (en ? SENS_ARPEGE.en : SENS_ARPEGE.fr)[rang];
     const valeur = valeurNote(vitesse);
     const vitesseDite = valeur ? (en ? valeur.en : valeur.fr) : vitesse;
-    return { valeurs: [nouvFichier], message: traduire("msg.var_0_graine_var_1", traduire("msg.arp_ge_var_0_var_1_var_2_oct", directionDite, vitesseDite, octaves), graine) };
+    // LES NOTES QUE LE PITCH BEND NE PORTE PAS À LEUR HAUTEUR se disent, comme dans Séquence → MIDI :
+    // l'arpège n'a qu'un canal, donc qu'une molette, et deux hauteurs de cents différents qui se
+    // recouvrent ne sonnent pas justes ensemble.
+    const deplacees = ecrireDeplacees(arpege.deplacees, en);
+    const arpegeDit = traduire("msg.arp_ge_var_0_var_1_var_2_oct", directionDite, vitesseDite, octaves) + (deplacees ? ` · ${deplacees}` : "");
+    return { valeurs: [nouvFichier], message: traduire("msg.var_0_graine_var_1", arpegeDit, graine) };
   },
 });
