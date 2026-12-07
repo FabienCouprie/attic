@@ -288,7 +288,9 @@ The Listening Point needs none of them. Add them only if relevant:
   `plugins/repli-du-defaut.test.ts` knows it is a migration and not a misspelling. Never pass the
   old value as the call's default for a declared parameter: an absent declared parameter takes its
   declared default, and the old value is never read. When the old value must reach today's
-  parameters, share it on load with `reglagesScindes` instead.
+  parameters, share it on load with `reglagesScindes` instead. The same test holds this: for a
+  declared parameter, the call's default is the declared default, written or as a named constant,
+  and a default computed at run time is refused.
 
 - **Change an existing node's contract** — a saved graph holds ports by rank and settings by name.
   `npm run docs:compatibilite` rewrites `COMPATIBILITE.json` for a compatible change (a setting
