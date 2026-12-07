@@ -21,9 +21,24 @@ function accord(): File {
   return new File([new Uint8Array(writeMidi({ header: { format: 0, numTracks: 1, ticksPerBeat: 480 }, tracks: [ev] }))], "accord.mid");
 }
 
+/** Deux accords d'une note qui se recouvrent : un do haussé d'un quart de demi-ton sur le canal 0, de
+ *  0 à 4 noires, et un mi juste sur le canal 1, de 1 à 4 noires, à 120 BPM. */
+function deuxCanaux(): File {
+  const ev: any[] = [
+    { deltaTime: 0, meta: true, type: "setTempo", microsecondsPerBeat: 500000 },
+    { deltaTime: 0, type: "pitchBend", channel: 0, value: 1024 },
+    { deltaTime: 0, type: "noteOn", channel: 0, noteNumber: 60, velocity: 100 },
+    { deltaTime: 480, type: "noteOn", channel: 1, noteNumber: 64, velocity: 100 },
+    { deltaTime: 1440, type: "noteOff", channel: 0, noteNumber: 60, velocity: 0 },
+    { deltaTime: 0, type: "noteOff", channel: 1, noteNumber: 64, velocity: 0 },
+    { deltaTime: 0, meta: true, type: "endOfTrack" },
+  ];
+  return new File([new Uint8Array(writeMidi({ header: { format: 0, numTracks: 1, ticksPerBeat: 480 }, tracks: [ev] }))], "deux.mid");
+}
+
 /** Exécute la fiche ; rend le fichier MIDI en base64 et le message. */
-async function lancer(reglages: Record<string, string | number>): Promise<{ octets: string; message: string }> {
-  const r = await fiche().executer(ctxDEssai([accord()], { Graine: 7, Octaves: 2, ...reglages }) as never) as { valeurs: unknown[]; message?: string };
+async function lancer(reglages: Record<string, string | number>, entree: File = accord()): Promise<{ octets: string; message: string }> {
+  const r = await fiche().executer(ctxDEssai([entree], { Graine: 7, Octaves: 2, ...reglages }) as never) as { valeurs: unknown[]; message?: string };
   return { octets: Buffer.from(await (r.valeurs[0] as File).arrayBuffer()).toString("base64"), message: r.message ?? "" };
 }
 
@@ -86,5 +101,16 @@ describe("le message", () => {
     const reglages = { Direction: "aller-retour", Vitesse: "1/8t" };
     expect((await lancer(reglages)).message).toMatch(/^Arpège Aller-retour · 1\/8 de triolet · 2 oct\./);
     expect((await avecLangue("en", () => lancer(reglages))).message).toMatch(/^Arpeggio Round trip · 1\/8 triplet · 2 oct\./);
+  });
+
+  it("COMPTE LES NOTES QUE LE PITCH BEND NE PORTE PAS À LEUR HAUTEUR, et se tait quand il n'y en a pas", async () => {
+    // L'arpège n'écrit qu'un canal, donc qu'une molette. Les deux arpèges se recouvrent de la noire 1 à
+    // la noire 4 et partent aux mêmes doubles croches : à chaque départ commun, la molette suit le mi
+    // juste, et les douze notes du do haussé qui tombent là sonnent un quart de demi-ton trop bas.
+    // Avant, le message n'en disait rien.
+    const reglages = { Direction: "montant", Vitesse: "1/16", Motif: "Droit", "Durée note": 50 };
+    expect((await lancer(reglages, deuxCanaux())).message).toContain(" · 12 notes déplacées dans le MIDI, un pitch bend par canal · graine 7");
+    expect((await avecLangue("en", () => lancer(reglages, deuxCanaux()))).message).toContain(" · 12 notes off pitch in the MIDI, one pitch bend per channel · seed 7");
+    expect((await lancer(reglages)).message).not.toMatch(/déplacée/);
   });
 });

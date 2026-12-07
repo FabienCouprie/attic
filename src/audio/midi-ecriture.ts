@@ -9,7 +9,7 @@ import { CANAL_PERCUSSION } from "./batterie-midi";
 import { comparerEvenementsMidi } from "./midi-ordre";
 import { sansRecouvrementDeHauteur } from "./recouvrement-hauteur";
 import type { NoteEvenement } from "./midi-sequence";
-import { ecartAEcrire, planDeMolette, toucheAEcrire, type NoteAEcrire } from "./midi-pitch-bend-ecriture";
+import { bornerAuClavier, ecartAEcrire, planDeMolette, toucheAEcrire, type NoteAEcrire } from "./midi-pitch-bend-ecriture";
 
 /**
  * Des notes écrites en fichier MIDI, chacune à son instant.
@@ -70,9 +70,11 @@ export function notesVersFichierMidi(
   // DEUX NOTES DE MÊME HAUTEUR QUI SE RECOUVRENT SONT AMBIGUËS, et le fichier ne doit pas l'être :
   // un canal n'a qu'une voix par hauteur, donc un lecteur conforme relance la note au second
   // `noteOn` et le premier `noteOff` éteint tout. Le rendu résout la même chose, de la même façon,
-  // pour que le fichier sonne comme ce qu'on entend. Voir `recouvrement-hauteur.ts`.
+  // pour que le fichier sonne comme ce qu'on entend. Voir `recouvrement-hauteur.ts`. Les notes sont
+  // d'abord ramenées sur le clavier MIDI (`bornerAuClavier`) : deux hauteurs ramenées sur la même
+  // touche, 130 et 131, s'y recouvriraient sinon.
   const aEcrire: NoteAEcrire[] = [];
-  for (const n of sansRecouvrementDeHauteur(notes)) {
+  for (const n of sansRecouvrementDeHauteur(notes.map(bornerAuClavier))) {
     // UN INSTANT NÉGATIF NE S'ÉCRIT PAS, et le rendu ne joue d'une telle note que la part qui suit
     // zéro. Le fichier fait de même : la note est rognée à zéro, et ne se tait que si elle finit
     // avant. Tant que tout se recalait sur la première note, aucun instant n'était négatif, et cette

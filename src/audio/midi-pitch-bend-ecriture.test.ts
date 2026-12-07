@@ -144,6 +144,22 @@ describe("l'écriture depuis des notes, décision 7 : l'écart réécrit en pitc
     }
   });
 
+  // UN NUMÉRO DE NOTE TIENT EN SEPT BITS. `midi-file` écrit l'octet tel quel : 130 partait en 0x82, que
+  // la relecture prend pour un octet de statut, et le fichier se lisait de travers à partir de là.
+  it("une hauteur hors du clavier MIDI est ramenée entre 0 et 127, et le fichier reste lisible", async () => {
+    const notes = [note(130, 0, 1), note(-3, 1, 2), note(127.6, 2, 3), note(128, 3, 4, -1), note(60.5, 4, 5)];
+    const sortie = notesVersFichierMidi(notes, 120);
+    expect((await evenements(sortie)).filter((e) => e.type === "noteOn").map((e) => e.noteNumber)).toEqual([127, 0, 127, 127, 61]);
+    const hauteurs = (await lire(sortie)).map((n) => Math.round((n.note + (n.ecart ?? 0)) * 1000) / 1000);
+    expect(hauteurs).toEqual([127, 0, 127, 127, 60.5]);
+  });
+
+  it("deux hauteurs ramenées sur la même touche ne s'y recouvrent pas", async () => {
+    const sortie = notesVersFichierMidi([note(130, 0, 2), note(131, 1, 3)], 120);
+    const touches = (await evenements(sortie)).filter((e) => e.type === "noteOn" || e.type === "noteOff").map((e) => `${e.type} ${e.noteNumber}`);
+    expect(touches).toEqual(["noteOn 127", "noteOff 127", "noteOn 127", "noteOff 127"]);
+  });
+
   it("un écart plus grand que deux demi-tons élargit l'étendue écrite", async () => {
     const sortie = notesVersFichierMidi([note(60, 0, 1, 6.38)], 120);
     expect(Math.abs(((await lire(sortie))[0].ecart ?? 0) - 6.38)).toBeLessThan(PRES);

@@ -112,7 +112,7 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
   - **L'inspecteur** calait la valeur saisie sur le pas du réglage : au pas de 1, 2,38 devenait 2. Le calage sort dans `ui/caler-parametre.ts` et arrondit aux décimales du pas, sans quoi 2,38 s'affichait 2,380000000000001 (4 934 des 7 203 valeurs au centième de trois plages usuelles).
   - **Le son (D2, les huit transposeurs)** : Phase Vocoder Tonalité, SoundTouch Tonalité, SMS, Shift formants, Vitesse variable, Harmonizer, Glissando de tonalité et Pitch progressif passent au pas de 0,01, messages à deux décimales.
     - Deux arrondis cachés dans le moteur sont retirés : le `Math.round` de SMS, et le seuil de 1 % de Shift formants, qui sautait toute transposition entre −17,4 et +17,2 cents.
-    - Mesuré sur un sinus de 440 Hz, à 238 cents à moins d'un demi-cent pour sept d'entre eux. SMS rend un biais constant de +0,772 cent à toute transposition non nulle, entière comprise : il est mesuré contre sa propre sortie à 2 demi-tons, et signalé à part.
+    - Mesuré sur un sinus de 440 Hz, contre l'entrée, les huit sonnent à 238 cents à moins d'un demi-cent. SMS y rendait d'abord un biais de +0,772 cent à toute transposition non nulle, entière comprise ; sa cause est corrigée le même jour (voir Fixed, « SMS lit la fréquence de ses partiels au centième de cent »).
   - **La séquence (D1)** : « Transposition de séquence », composant neuf (549 composants avec « Composer un MIDI »), monte ou descend chaque hauteur du même intervalle, fraction gardée, le canal 10 laissé en place (D5).
   - **La lecture du MIDI (D3)** : `audio/midi-pitch-bend.ts` lit le pitch bend de chaque canal au départ de chaque note, son étendue par le RPN 0 (deux demi-tons par défaut), un NRPN qui détourne l'entrée de données, et le CC 121 qui recentre la molette. La touche reste entière et l'écart va dans `Note.ecart`, que chaque rendu ajoute à la hauteur. Un bend qui bouge pendant la note n'est pas suivi.
     - Garde `plugins/pitch-bend-rendus.test.ts` : chaque composant MIDI → son est éprouvé ou exempté avec sa raison ; 26 sonnent à 37,99 cents à moins d'un cent, les autres par leur propre mesure (bandes latérales, partition Csound, touche voisine). Vu rouge sur quatre fautes plantées, dix cas.
@@ -1900,6 +1900,30 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
     - `canon-de-proportions`, le seul exemple qui porte le masque, est identique à sa base du son.
   - **Non vérifié** : l'affichage de l'inspecteur sur un projet rouvert. Il a été lu dans le code : l'inspecteur montre la valeur du nœud, que la conversion a écrite.
   - **Hors de portée** : les graphes intérieurs d'un méta-composant ne passent pas par la traduction, pas plus que pour `nomsHerites` (lu dans le code, non mesuré). Aucun exemple livré ne portait l'ancien « Fondu ».
+
+- **UNE HAUTEUR HORS DU CLAVIER MIDI NE CORROMPT PLUS LE FICHIER ÉCRIT.** Suivi du chantier de la transposition au centième ; demande de Fabien du 2026-12-05.
+  - **Le défaut.** `notesVersFichierMidi`, qu'appellent 38 modules du dépôt, écrivait la touche sans la borner, et `midi-file` en garde l'octet bas : 130 partait en 0x82, −3 en 0xFD. Un octet de 128 ou plus est un octet de statut pour qui relit, et le fichier se lisait de travers à partir de là.
+  - **Ce qui change.** Une note dont la touche ou la hauteur jouée sort de 0 à 127 y est ramenée, et sonne à la borne, sans écart : la règle de « Transposition de séquence ». Le bornage précède la résolution des recouvrements, sans quoi 130 et 131, ramenées toutes deux sur 127, s'y recouvriraient. L'arpégiateur suit la même règle, par les mêmes fonctions : une hauteur de 127,6 n'y sonne plus à 126,6.
+  - **Tenu par deux cas** de `audio/midi-pitch-bend-ecriture.test.ts`, vus rouges sur l'ancien code (touches écrites 130, 253 et 128 ; deux `noteOn` de suite).
+
+- **SMS LIT LA FRÉQUENCE DE SES PARTIELS AU CENTIÈME DE CENT.** Suivi du chantier de la transposition au centième ; demande de Fabien du 2026-12-05, « corrige les autres suivis ».
+  - **Le défaut.** La fréquence de chaque pic était affinée par une parabole sur trois bins en décibels, qui n'épouse le lobe de la fenêtre de Hann qu'à peu près. Son erreur dépend de la place du sinus dans son bin : le la à 440 Hz, à 0,43 bin du centre du sien, se lisait 0,196 Hz trop haut, et toute transposition de « Sinusoïdes + bruit (SMS) » sonnait 0,772 cent trop haut.
+  - **Ce qui change.** La fréquence prend le décalage exact du lobe de Hann, 2 (c − a) / (a + 2b + c) sur les modules des trois bins (`audio/sms.ts`). L'amplitude garde sa parabole. SMS se mesure désormais contre l'entrée, comme les sept autres transposeurs, à 238 cents à moins d'un demi-cent.
+  - **Tenu par un cas** de `audio/sms.test.ts`, qui lit quinze sinus, quatre registres et onze places dans un même bin, à moins d'un centième de cent ; vu rouge sur l'ancien code à 0,772 cent.
+
+- **L'ARPÉGIATEUR MIDI COMPTE LES NOTES QUE SON PITCH BEND NE PORTE PAS À LEUR HAUTEUR.** Même suivi, même demande.
+  - **Le défaut.** L'arpège n'écrit qu'un canal, donc qu'une molette. Deux arpèges de cents différents qui se recouvrent ne peuvent pas sonner justes ensemble, et le composant le taisait, quand Séquence → MIDI, le Canon par pavage et les voicings le disent.
+  - **Ce qui change.** Le message ajoute « N notes déplacées dans le MIDI, un pitch bend par canal », en anglais « N notes off pitch in the MIDI, one pitch bend per channel », et se tait quand il n'y en a aucune.
+  - **Tenu par un cas** de `plugins/arpegiateur-midi.test.ts`, un do haussé d'un quart de demi-ton et un mi juste sur deux canaux, qui se recouvrent : douze notes déplacées, dites en français et en anglais. Vu rouge sur l'ancien code.
+
+- **LA NOTICE DU GLISSANDO DE GAMME DONNE LA VRAIE RAISON DE SON ABSENCE DE SORTIE MIDI.** Même suivi, même demande.
+  - **Le défaut.** Elle disait qu'un fichier MIDI « ne saurait pas davantage porter un quart de ton », ce que le pitch bend fait.
+  - **Ce qui change.** La raison donnée est la bonne : les degrés glissent tous ensemble, chacun de son propre intervalle, et un canal n'a qu'une molette de hauteur, donc une seule courbe pour toutes ses notes. En français et en anglais ; `COMPONENTS.md` régénéré.
+
+- **LA LECTURE D'UN CORPUS MIDI GARDE LES CENTS DU PITCH BEND.** Même suivi, même demande.
+  - **Le défaut.** « Lire un corpus » et « Fabriquer un corpus » sur un dossier lisent un MIDI une voix par piste (`audio/corpus-midi.ts`), sans le pitch bend. Une pièce écrite par ce même module, qui pose le bend de chaque voix depuis la transposition au centième, revenait au demi-ton : 60,5 à 61.
+  - **Ce qui change.** L'écart du canal au départ de chaque note entre dans sa hauteur, la règle de la lecture ordinaire du MIDI : réglages de hauteur pris sur toutes les pistes, étendue par le RPN 0, et une frappe du canal 10 qui garde sa touche.
+  - **Tenu par un cas** de `audio/corpus.test.ts` : 60,5 et 62,25 relus tels quels, vu rouge sur l'ancien code ; une frappe sous un bend relue sur sa touche, vue rouge sur une faute plantée qui retire l'exception du canal 10.
 
 - **LA NOTE DE L'EXEMPLE « DEUX PARTIES DANS UN SEUL MIDI » NOMME LES SIX RÉGLAGES DE CHAQUE ENTRÉE.** Relevé pendant le chantier du mélangeur MIDI ; demande de Fabien du 2026-12-05.
   - **Le défaut.** La note (`exemples/deux-parties-dans-un-seul-midi.json`) donnait à chaque entrée sa vélocité, son canal, sa transposition et son « Muet » : les quatre réglages d'avant la PR #550, qui a ajouté « Volume k » et « Réverbe k ».
