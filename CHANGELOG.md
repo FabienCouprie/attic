@@ -6,6 +6,49 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **L'APPLICATION CONSTRUITE EST CONTRÔLÉE ET LANCÉE AVANT D'ÊTRE PUBLIÉE, ET LA LISTE RÉDUITE DE SES DÉPENDANCES EST TENUE ÉGALE À CE QUE LE PROCESSUS PRINCIPAL REQUIERT.** Bloc « Publication » de la revue du 2026-12-06, sur l'ordre « la suite » de Fabien.
+  - **Ce qui était vrai.** Le workflow de publication réduit `dependencies` à quatre paquets écrits en dur, et cette liste existe en trois exemplaires : les deux jobs de `release.yml` et `scripts/build-electron.cjs`. Aucun garde ne la reliait aux `require` de `electron/*.cjs`. Rien ne lançait l'application construite avant son téléversement. Et `electron/main.cjs` requiert `electron-updater` dans un `try` dont le `catch` est vide : un paquet publié sans lui démarre normalement et ne se met plus jamais à jour.
+  - **Les trois publications tombées, relues** sur leurs journaux : v5.0.1 (NSIS, « could not resolve label »), v5.1.1 (NSIS, « failed creating mmap »), v5.1.3 (`npm ci` en 404 sous Linux, l'installeur Windows étant déjà publié). Toutes à la construction, après l'étiquette ; aucune au lancement.
+  - **`scripts/modules-du-paquet.cjs`** (250 lignes) relève ce que `electron/*.cjs` requiert, commentaires et chaînes écartés : 50 fichiers, 94 fichiers voisins, 4 paquets, et aucun appel qu'il ne sache lire. Avec `--paquet <racine de l'application construite>`, il vérifie que ces paquets y sont avec la chaîne de leurs dépendances, 34 paquets aujourd'hui, et que chaque fichier voisin requis y est. Il ne cherche jamais au-dessus de la racine : l'application dépliée vit dans le dépôt, dont le `node_modules` cacherait l'absence.
+  - **`scripts/lancer-le-paquet.cjs`** (357 lignes) lance l'exécutable construit sur un profil jetable, hors ligne strict, et lit par l'inspecteur de Node, sans dépendance :
+    - que chaque paquet se charge pour de bon, et depuis l'application ;
+    - que l'exécutable se tient pour empaqueté, à la version du paquet ;
+    - qu'une fenêtre s'ouvre, que la page s'y monte depuis `file:` ;
+    - que le pont porte plus de 40 fonctions, et qu'un aller-retour rend le dossier de travail ;
+    - que les exemples livrés sont trouvés, et non vides.
+
+    Un processus principal qui tombe au démarrage ouvre un dialogue et n'écrit rien : le lanceur pose un écouteur avant le premier `require`, et rend le texte de l'erreur au lieu d'attendre le délai.
+  - **Les branchements.** Dans `release.yml`, les deux contrôles tournent dans les deux jobs, avant le téléversement ; sous Linux, par `xvfb-run` et sans bac à sable. Une case `essai` construit, contrôle et lance tout, depuis une branche ou un commit, et saute les deux téléversements. Dans `ci.yml`, le lanceur tourne sur le dépôt après les épreuves Electron, pour ne pas servir que le jour d'une publication. `README.md`, « Releasing », le dit en deux paragraphes.
+  - **Le garde** : `scripts/modules-du-paquet.test.ts` (22 cas) et `scripts/lancer-le-paquet.test.ts` (16 cas). Les trois exemplaires de la liste sont comparés à ce que le processus principal requiert, dans les deux sens ; la chaîne trouvée dans l'arbre installé est celle que le verrou de npm décrit ; l'ordre « modules, lancement, téléversement » est lu dans le workflow, sur les deux systèmes.
+  - **Mesuré le 2026-12-06.**
+    - Sur le dépôt (`electron.exe --app .`) : version 5.1.3, 4 paquets chargés, page montée depuis `file:`, 100 fonctions au pont, 34 exemples.
+    - Sur un paquet reconstitué hors du dépôt, exécutable renommé, 34 paquets copiés d'après le verrou : les deux contrôles verts, l'application se tenant pour empaquetée.
+    - **Un Electron empaqueté ne cherche pas ses modules au-dessus de `resources/`** : `adm-zip` déplacé juste au-dessus rend « Cannot find module ». Lancé nu sur un dossier, il remonte comme Node.
+  - **Vu rouge sur dix fautes plantées dans le paquet reconstitué**, une à la fois :
+
+    | Faute | Modules | Lancement |
+    | --- | --- | --- |
+    | `electron-updater` retiré | rouge | rouge |
+    | `builder-util-runtime` retiré, dépendance d'`electron-updater` | rouge | rouge |
+    | `adm-zip` déplacé au-dessus du paquet | rouge | rouge |
+    | liaison native d'`onnxruntime-node` retirée | vert | rouge, avec le chemin du `.node` |
+    | `preload.cjs` retiré | vert | rouge, 0 fonction |
+    | `dist/index.html` retiré | vert | rouge, page non montée |
+    | `resources/exemples` retiré | vert | rouge |
+    | `etat-maj.cjs` retiré, voisin requis | rouge | rouge, avec le texte de l'erreur |
+    | `require` non littéral ajouté | rouge | vert |
+    | `require("verovio")` ajouté dans un `try` muet | rouge | rouge |
+
+    Chaque contrôle voit donc ce que l'autre ne voit pas. **Et sur 46 fautes plantées dans les deux scripts, les deux workflows, les trois listes, `package.json` et deux fichiers d'`electron/`**, sur un miroir jetable : chacune fait tomber de 1 à 5 cas, la passe sans faute rendant 38 cas verts avant et après.
+  - **Ce qui n'est pas vérifié.** Le `release.yml` modifié n'a jamais tourné : seule une répétition par la case `essai` le prouvera. Rien n'est vérifié sous Linux, ni la présence de `xvfb-run` sur l'image, ni le lancement sans bac à sable. Le paquet reconstitué n'est pas passé par les filtres d'electron-builder. Le lancement n'éprouve ni l'installeur NSIS, ni l'AppImage elle-même, ni la mise à jour, ni le bac à sable de Chromium.
+  - **Ce qui reste du bloc, et qui est une décision** : faire dépendre la publication d'une intégration verte sur le commit étiqueté ; signer l'installeur et la mise à jour ; une intégration sous Linux.
+  - **Relevé au passage, non touché** : `ATTIC_SANS_MAJ`, que 21 specs et un script npm posent, n'est lu nulle part dans `electron/` ; `BUILD-LINUX.md` cite la liste réduite à des numéros de ligne périmés.
+  - **L'ordre de vérification** :
+    - `npx tsc -b` est vert ;
+    - `npx oxlint` donne 27 avertissements et 0 erreur, aucun dans `scripts/` ;
+    - la passe complète rend 15 036 cas verts et 44 sautés sur 15 080, 1 017 fichiers verts et 7 sautés sur 1 024, en 8 min 26 s ;
+    - les deux lancements, sur le dépôt et sur le paquet reconstitué, refaits après la passe sur les fichiers définitifs, sont verts.
+
 - **UN GARDE CONFRONTE CHAQUE SÉLECTEUR `accept` DES SPECS AUX ENTRÉES DE FICHIER QUE L'APPLICATION POSE : LA DÉRIVE DE LA PR 370 TOMBE À LA PASSE DE VITEST.** Proposé le 2026-12-06 avec le délai de 15 s des specs d'import (voir « Changed »), écrit sur l'accord de Fabien.
   - **Ce qu'il tient** (`src/docs/selecteurs-accept.test.ts`, 198 lignes dont 149 de code) : chaque sélecteur d'attribut sur `accept` que portent les chaînes de `tests-e2e/` doit désigner au moins une valeur posée en dur par un fichier de `src/`, tests exclus. Une valeur posée est un attribut JSX, une affectation `x.accept = "…"` ou un `setAttribute("accept", "…")`, lus sur l'arbre syntaxique : un commentaire ne compte pas. Un sélecteur coupé par une substitution, ou qui porte un drapeau que Chromium ne connaît pas, est refusé.
   - **La règle est celle de Chromium, mesurée** sur le navigateur de Playwright : `[accept=".JSON,.ATTIC"]` trouve `accept=".json,.attic"`, quand le même essai sur un `data-x` ne trouve rien ; `[accept~=".json"]` ne trouve pas `.json,.attic` ; un sélecteur portant le drapeau `s` est refusé comme invalide.
