@@ -20,8 +20,8 @@ import { messageEchecPont } from "./pont-electron";
 import { choixLangues } from "../core/langues";
 import {
   CANAL_PLANIFIER, ENTREES_SOURCE, LANGUES, NOTICE_RENDU_EN, NOTICE_RENDU_FR, NOTICE_TIMBRE_EN,
-  NOTICE_TIMBRE_FR, PARAMETRES_RENDU, PARAMETRE_MODELE, SORTIE_AUDIO, SORTIE_NOTICE_EN,
-  SORTIE_NOTICE_FR, api, modeleChoisi, paquetsEcartes, rendreSurAudio, suivre,
+  NOTICE_TIMBRE_FR, PARAMETRES_RENDU, PARAMETRE_DCW, PARAMETRE_MODELE, SORTIE_AUDIO, SORTIE_NOTICE_EN,
+  SORTIE_NOTICE_FR, api, dcwDe, modeleChoisi, paquetsEcartes, rendreSurAudio, suivre,
 } from "./chanson-aides";
 import { PARAMETRE_CALCUL } from "./parametre-calcul";
 
@@ -122,12 +122,14 @@ export const fiches = ([
         doc: "Traitement des codes audio tirés de l'audio reçu. « Avec » les quantifie, et le rendu s'écarte de l'audio dans le détail ; « Sans » les garde continus, et le rendu le suit de bien plus près, dans sa forme comme dans son harmonie.",
         docEn: "How the audio codes drawn from the received audio are treated. « With » quantizes them, and the render departs from the audio in the detail; « Without » keeps them continuous, and the render follows it much more closely, in its form as in its harmony." },
       PARAMETRE_MODELE,
+      PARAMETRE_DCW,
       ...PARAMETRES_RENDU,
     ],
     async executer(ctx) {
       const annoncer = () => annoncerModele(ctx, "reprendre-chanson", traduire("progress.chanson.modeles"), paquetsEcartes(ctx));
       return rendreSurAudio(ctx, annoncer, (c) => ({
         ...modeleChoisi(c),
+        ...dcwDe(c),
         // LA LISTE PORTE LE NOM DE LA TÂCHE DANS SON IDENTIFIANT D'OPTION : « Avec » vaut `cover`
         // et « Sans » vaut `cover-nofsq`, donc le choix se lit sans table de correspondance.
         tache: c.paramTexte("Quantification des codes", "cover") || "cover",
@@ -169,12 +171,14 @@ export const fiches = ([
         doc: "Instant où le passage refait finit. Il doit être après « Début ».",
         docEn: "Instant at which the repainted passage ends. It must be after « Start »." },
       PARAMETRE_MODELE,
+      PARAMETRE_DCW,
       ...PARAMETRES_RENDU,
     ],
     async executer(ctx) {
       const annoncer = () => annoncerModele(ctx, "retoucher-chanson", traduire("progress.chanson.modeles"), paquetsEcartes(ctx));
       return rendreSurAudio(ctx, annoncer, (c) => ({
         ...modeleChoisi(c),
+        ...dcwDe(c),
         tache: "repaint",
         debut: c.paramNombre("Début", 0),
         fin: c.paramNombre("Fin", 8),
@@ -214,12 +218,14 @@ export const fiches = ([
         doc: "Longueur ajoutée au son reçu.",
         docEn: "Length added to the received sound." },
       PARAMETRE_MODELE,
+      PARAMETRE_DCW,
       ...PARAMETRES_RENDU,
     ],
     async executer(ctx) {
       const annoncer = () => annoncerModele(ctx, "prolonger-chanson", traduire("progress.chanson.modeles"), paquetsEcartes(ctx));
       return rendreSurAudio(ctx, annoncer, (c, source) => ({
         ...modeleChoisi(c),
+        ...dcwDe(c),
         // LA PLAGE SE CALCULE DANS LE PROCESSUS PRINCIPAL, qui porte le relevé des deux formules.
         // Le nœud ne transmet que le côté, la durée et celle de l'audio reçu.
         tache: "repaint",

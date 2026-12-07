@@ -78,6 +78,10 @@ const SIGLES = new Set([
   // RLP, LPR, LPL : les compositions neo-riemanniennes de N, S et H, que le Tonnetz lit. Ce sont des
   // suites d'operations, comme PLPLPL, et non des mots.
   "RLP", "LPR", "LPL",
+  // DCW : « Differential Correction in Wavelet domain », la correction du debruitage que quatre rendus
+  // de chanson offrent. C'est le nom du reglage a l'ecran, « Correction DCW », tel que l'article de Yu
+  // et al. (2026) et le moteur l'ecrivent : la notice ne peut pas nommer son reglage autrement.
+  "DCW",
 ]);
 
 /**
