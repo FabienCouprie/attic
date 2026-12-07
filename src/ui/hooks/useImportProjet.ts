@@ -188,7 +188,9 @@ export async function importerProjet(
   // en dur —, et c'est pourquoi ouvrir un ancien projet ne change rien à ce qu'il rend.
   servicesDomaine().appliquerReglagesDeProjet(json as Record<string, unknown>);
   // LE CALCUL VIT DANS `ui/pertes-chargement.ts`, où il s'éprouve : c'est lui qui peut se tromper,
-  // trois exemptions valant trois occasions de déclarer perdu ce qui ne l'est pas.
+  // cinq exemptions valant cinq occasions de déclarer perdu ce qui ne l'est pas. Un méta du
+  // fichier, une note, un cadre et une bulle repliée n'ont pas de fiche au registre ; un réglage
+  // retiré de sa fiche peut être encore lu par l'exécuteur.
   // ET LA TRADUCTION PASSE AVANT LE RAPPORT : un réglage renommé que la fiche sait retrouver
   // n'est plus une perte, et l'annoncer comme telle enverrait chercher ce qui vient de revenir.
   traduireNomsHerites(importedNodes, (ficheId) => registreUI().trouverDef(ficheId));
