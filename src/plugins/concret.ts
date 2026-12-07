@@ -21,7 +21,7 @@ const en = () => langueCourante() === "en";
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "vitesse-variable", nom: "Vitesse variable", nomEn: "Varispeed",
+    id: "vitesse-variable", nomDicteEn: "variable speed", nom: "Vitesse variable", nomEn: "Varispeed",
     univers: "Traitement", famille: "Effets",
     resume: "La bande qu'on accélère ou qu'on freine : hauteur et durée liées, pilotables par une courbe.",
     resumeEn: "The tape you speed up or slow down: pitch and duration tied together, drivable by a curve.",

@@ -186,7 +186,7 @@ export const fiches: FicheAudio[] = ([
     },
   }),
   fiche({
-    id: "rendu-cercles",
+    id: "rendu-cercles", nomDicteEn: "circle rendering",
     nom: "Rendu de cercles", nomEn: "Circle Renderer",
     univers: "Autres", famille: "Circle",
     resume: "Fait tourner jusqu'à huit cercles ensemble et en rend une séquence de notes.",

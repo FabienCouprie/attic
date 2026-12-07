@@ -249,7 +249,7 @@ export const fiches: FicheAudio[] = ([
     },
   }),
   fiche({
-    id: "ambisonique", nomDicte: "rotation du champ", nom: "Rotation ambisonique", nomEn: "Ambisonic Rotation",
+    id: "ambisonique", nomDicte: "rotation du champ", nomDicteEn: "sound field rotation", nom: "Rotation ambisonique", nomEn: "Ambisonic Rotation",
     univers: "Traitement", famille: "Effets",
     resume: "Encode la prise en champ sonore, le fait tourner autour de l'auditeur, et le redescend en stéréo.",
     resumeEn: "Encodes the take as a sound field, turns it around the listener, and brings it back down to stereo.",

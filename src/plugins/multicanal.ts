@@ -123,7 +123,7 @@ const resumeTrajectoire = (t: Trajectoire): string => {
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "spatialiseur", nomDicte: "placer dans l'espace", nom: "Spatialiseur", nomEn: "Spatialiser", univers: UNIVERS, famille: FAMILLE,
+    id: "spatialiseur", nomDicte: "placer dans l'espace", nomDicteEn: "position in space", nom: "Spatialiseur", nomEn: "Spatialiser", univers: UNIVERS, famille: FAMILLE,
     resume: "Place un son sur une trajectoire (azimut, élévation, distance) dans une disposition au choix : anneau de concert, 5.1 à 7.1.4, ou champ ambisonique.",
     resumeEn: "Places a sound on a trajectory (azimuth, elevation, distance) in a layout of your choice: concert ring, 5.1 to 7.1.4, or ambisonic field.",
     notice: "Place une source sonore dans l'espace, et la rend dans la disposition choisie. Un son entre, mono ou non : il est d'abord ramené au mono, car c'est une source qu'on place et non un champ, et il ressort dans la disposition choisie, étiqueté comme tel : la disposition voyage ensuite avec lui jusqu'à l'export, à travers n'importe quel effet ordinaire.\n\nLes trois trajectoires sont des entrées de modulation. Une courbe sur l'azimut fait tourner la source ; sur l'élévation, elle la fait monter ; sur la distance, elle l'éloigne. Sans courbe, chaque réglage tient sa valeur. Dans l'inspecteur, une trajectoire branchée s'affiche comme sa plage, dans ses degrés.\n\nPour un anneau ou une disposition à canaux, le placement suit le panoramique par vecteurs de Ville Pulkki : une source n'excite que les haut-parleurs qui l'encadrent, et la puissance reste constante où qu'elle se trouve, une source qui passe entre deux enceintes ne se creuse ni ne gonfle. Les hauteurs du 7.1.4 se traitent par couches, l'oreille et le plafond. Le caisson de graves ne reçoit jamais de panoramique : il n'a pas de direction.\n\nPour l'ambisonie, la source est encodée dans le champ selon la convention AmbiX, ordre des canaux ACN, normalisation SN3D, celle que les décodeurs et les outils de production attendent. Le champ ne choisit aucune salle : un décodeur ou l'écoute binaurale le feront ensuite.\n\nLe lecteur sous ce composant joue un repliement stéréo calculé par le composant, qui sait décoder l'ambisonie : il ressemble à la pièce au sixième de son poids, mais l'avant et l'arrière s'y confondent, comme dans toute stéréo. L'espace composé s'écoute au casque par un rendu binaural. Le fichier enregistré, lui, reste multicanal ; il est refait depuis le tampon complet, et non depuis l'aperçu.",
@@ -185,7 +185,7 @@ export const fiches: FicheAudio[] = ([
     },
   }),
   fiche({
-    id: "decodeur-ambisonique", nomDicte: "décodeur du champ", nom: "Décodeur ambisonique", nomEn: "Ambisonic Decoder", univers: UNIVERS, famille: FAMILLE,
+    id: "decodeur-ambisonique", nomDicte: "décodeur du champ", nomDicteEn: "sound field decoder", nom: "Décodeur ambisonique", nomEn: "Ambisonic Decoder", univers: UNIVERS, famille: FAMILLE,
     resume: "Décode un champ ambisonique vers une salle réelle : anneau de concert ou format à canaux.",
     resumeEn: "Decodes an ambisonic field to a real room: concert ring or channel format.",
     notice: "Un champ ambisonique ne choisit aucune salle, et c'est sa force : écrit une fois, il se décode vers un anneau de huit, de seize, un 5.1 ou un 7.1.4. Ce composant fait ce décodage.\n\nLe décodeur est échantillonnant : chaque haut-parleur reçoit le champ lu dans sa propre direction. Deux précautions le rendent juste. La normalisation SN3D de l'entrée est défaite au décodage, l'oublier donne un champ dominé par sa composante omnidirectionnelle, où tout paraît venir de partout. Et les poids « max-rE » de Zotter et Frank concentrent l'énergie vers la bonne direction en réduisant les lobes arrière : c'est le réglage à préférer pour l'écoute, et le défaut.\n\nL'ordre du champ se lit sur son étiquette. Un fichier AmbiX chargé depuis le disque se déclare d'abord avec « Déclarer la disposition ». Un ordre plus élevé localise mieux, à condition d'avoir assez de haut-parleurs pour le porter : un ordre trois sur quatre enceintes n'apporte rien.",
@@ -278,7 +278,7 @@ export const fiches: FicheAudio[] = ([
     },
   }),
   fiche({
-    id: "rendu-objets", nom: "Rendu d'objets", nomEn: "Object Renderer", univers: UNIVERS, famille: FAMILLE,
+    id: "rendu-objets", nomDicteEn: "object rendering", nom: "Rendu d'objets", nomEn: "Object Renderer", univers: UNIVERS, famille: FAMILLE,
     resume: "Rend tous les objets sonores branchés dans une seule salle, choisie ici et changeable à tout moment.",
     resumeEn: "Renders every connected sound object into a single room, chosen here and changeable at any time.",
     notice: "Le point où la salle se décide. Tous les objets branchés (autant qu'on veut, sur la même entrée) sont placés chacun sur sa trajectoire dans la disposition choisie, puis additionnés. Changer la disposition rejoue toute la pièce dans une autre salle : un anneau de seize pour le concert, un 7.1.4 pour la diffusion, l'ambisonie pour un décodage ultérieur, sans toucher à un seul objet.\n\nLes objets sont rendus à la fréquence du premier d'entre eux ; des objets de fréquences différentes devraient être rééchantillonnés avant, et le composant le signale plutôt que de mélanger des secondes qui n'ont pas la même longueur.",

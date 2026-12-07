@@ -34,7 +34,7 @@ const CLE_PORTEE = reglagePartage({
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "vexflow-portee", nomDicte: "portée gravée", nom: "Portée VexFlow", nomEn: "VexFlow Staff",
+    id: "vexflow-portee", nomDicte: "portée gravée", nomDicteEn: "vex flow staff", nom: "Portée VexFlow", nomEn: "VexFlow Staff",
     univers: "Visualisation", famille: "Notation",
     resume: "Affiche une portée de notation musicale à partir d'une notation texte.",
     resumeEn: "Displays a musical staff from a text notation.",
@@ -100,7 +100,7 @@ export const fiches: FicheAudio[] = ([
    },
  }),
   fiche({
-    id: "vexflow-tab", nomDicte: "tablature gravée", nom: "Tablature VexFlow", nomEn: "VexFlow Tab",
+    id: "vexflow-tab", nomDicte: "tablature gravée", nomDicteEn: "vex flow tab", nom: "Tablature VexFlow", nomEn: "VexFlow Tab",
     univers: "Visualisation", famille: "Notation",
     resume: "Affiche une tablature à partir d'une notation texte.",
     resumeEn: "Displays a tablature from a text notation.",
@@ -150,7 +150,7 @@ export const fiches: FicheAudio[] = ([
    },
  }),
   fiche({
-    id: "vexflow-grille", nomDicte: "grille d'accords gravée", nom: "Grille d'accords VexFlow", nomEn: "VexFlow Chord Chart",
+    id: "vexflow-grille", nomDicte: "grille d'accords gravée", nomDicteEn: "vex flow chord chart", nom: "Grille d'accords VexFlow", nomEn: "VexFlow Chord Chart",
     univers: "Visualisation", famille: "Notation",
     resume: "Affiche une grille d'accords à partir d'une liste de symboles.",
     resumeEn: "Displays a chord chart from a list of symbols.",

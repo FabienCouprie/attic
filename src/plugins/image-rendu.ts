@@ -8,7 +8,7 @@ import { avecDoc } from "./notices";
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "rendu-image",
+    id: "rendu-image", nomDicteEn: "image rendering",
     nom: "Rendu image",
     nomEn: "Image Renderer",
     univers: "Visualisation",

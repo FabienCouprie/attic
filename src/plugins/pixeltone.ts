@@ -11,7 +11,7 @@ import { frequenceDeTravail } from "../audio/frequence-de-travail";
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "pixeltone", nomDicte: "image en points sonores",
+    id: "pixeltone", nomDicte: "image en points sonores", nomDicteEn: "pixel tone",
     nom: "Pixeltone",
     nomEn: "Pixeltone",
     univers: "Autres",

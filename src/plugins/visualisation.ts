@@ -209,7 +209,7 @@ export const fiches: FicheAudio[] = ([
    },
  }),
   fiche({
-    id: "vu-metre", nomDicte: "aiguille de niveau", nom: "VU-mètre / LUFS", nomEn: "VU-meter / LUFS",
+    id: "vu-metre", nomDicte: "aiguille de niveau", nomDicteEn: "vu meter", nom: "VU-mètre / LUFS", nomEn: "VU-meter / LUFS",
     univers: "Visualisation", famille: "Analyse",
     resume: "Mesure et affiche les niveaux audio : RMS, peak, true peak, LUFS.",
     resumeEn: "Measures and displays audio levels: RMS, peak, true peak, LUFS.",
@@ -226,7 +226,7 @@ export const fiches: FicheAudio[] = ([
    },
  }),
   fiche({
-    id: "colorsynth", nomDicte: "synthèse par couleurs", nom: "ColorSynth", nomEn: "ColorSynth",
+    id: "colorsynth", nomDicte: "synthèse par couleurs", nomDicteEn: "color synth", nom: "ColorSynth", nomEn: "ColorSynth",
     univers: "Visualisation", famille: "Analyse",
     resume: "Déduit une palette de couleurs depuis le spectre audio (voir le timbre).",
     resumeEn: "Derives a color palette from the audio spectrum (see the timbre).",

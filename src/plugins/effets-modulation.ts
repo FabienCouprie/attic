@@ -91,7 +91,7 @@ export const fiches: FicheAudio[] = ([
    },
  }),
   fiche({
-    id: "tremolo", nomDicte: "variation de volume", nom: "Tremolo", nomEn: "Tremolo", univers: "Traitement", famille: "Effets",
+    id: "tremolo", nomDicte: "variation de volume", nomDicteEn: "volume variation", nom: "Tremolo", nomEn: "Tremolo", univers: "Traitement", famille: "Effets",
     memoire: "flux", // dst[i] = src[i] * gain
     resume: "Modulation d'amplitude (variations de volume périodiques).",
     resumeEn: "Amplitude modulation (periodic volume variations).",
@@ -159,7 +159,7 @@ export const fiches: FicheAudio[] = ([
    },
  }),
   fiche({
-    id: "spatialisation-stereo", nom: "Spatialisation stéréo", nomEn: "Stereo Spatialization", univers: "Traitement", famille: "Effets",
+    id: "spatialisation-stereo", nomDicteEn: "stereo placement", nom: "Spatialisation stéréo", nomEn: "Stereo Spatialization", univers: "Traitement", famille: "Effets",
     resume: "Positionne le son dans l'espace stéréo (gauche/droite).",
     resumeEn: "Positions the sound in stereo space (left/right).",
     entrees: [

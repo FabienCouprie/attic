@@ -17,10 +17,19 @@
 // donnerait « réverbération à ir », « midi » pour DEUX composants différents, « de » pour le
 // de-esser, et « spectral » pour deux autres. Un nom parlé est donc une décision de nomenclature,
 // et c'est pourquoi il se déclare sur la fiche plutôt que de se calculer.
+//
+// ═══ L'ANGLAIS, MESURÉ LE 2026-11-28 ═══
+//
+// Ce fichier ne regardait que le français, la liste anglaise étant vide faute de mesure. Le modèle
+// anglais jette quatre-vingt-sept mots de la grammaire, et **112 composants sur 535** avaient un nom
+// anglais qu'il ne sait pas dire : Flanger, Vocoder, Tremolo, Csound, MP3, ADSR. Les mêmes règles
+// valent donc dans les deux langues, chacune avec son nom affiché et son nom parlé. Remesuré le
+// 2026-12-07 sur 547 composants : trois mots de plus, « sf2 », « soundfont » et « soundhelix », et
+// quatre composants SoundFont de plus à nommer ; « Compose in the SoundHelix Way » avait déjà le sien.
 import { describe, expect, it } from "vitest";
 
 import { estDicible } from "./lexique-vosk";
-import { normaliserPourDictee } from "./prompt-graphe";
+import { nomsDeDictee, normaliserPourDictee } from "./prompt-graphe";
 import { registre } from "../audio/adaptateur";
 import "./catalogue-pret";
 import "../composition";
@@ -29,25 +38,38 @@ import "../composition";
 const fiches = () => registre.tousLesPlugins()
   .filter((d) => !d.id.startsWith("__") && !d.id.startsWith("frontiere"));
 
-/**
- * Les composants qu'aucun nom ne permet de dire aujourd'hui.
- *
- * IL NE PEUT QUE DESCENDRE : un composant neuf dont le nom porte un mot hors lexique le fait
- * monter, et c'est précisément ce qu'on veut voir — sans ce chiffre, la dictée perdrait des
- * composants sans que rien ne le dise, ce qui est exactement ce qui s'est passé.
- */
-const INDICIBLES = 0;
+type Fiche = ReturnType<typeof fiches>[number];
 
-describe("les noms parlés du catalogue", () => {
+/**
+ * Les composants qu'aucun nom ne permet de dire aujourd'hui, par langue.
+ *
+ * ILS NE PEUVENT QUE DESCENDRE : un composant neuf dont le nom porte un mot hors lexique fait
+ * monter le sien, et c'est précisément ce qu'on veut voir — sans ce chiffre, la dictée perdrait
+ * des composants sans que rien ne le dise, ce qui est exactement ce qui s'est passé.
+ */
+const INDICIBLES = { fr: 0, en: 0 };
+
+/** Ce qu'une langue lit d'une fiche : le nom qu'elle affiche, et le nom parlé qui le remplace. */
+const LANGUES = [
+  { langue: "fr", en: false, champ: "nomDicte", nom: (d: Fiche) => d.nom, parle: (d: Fiche) => d.nomDicte },
+  {
+    langue: "en", en: true, champ: "nomDicteEn",
+    nom: (d: Fiche) => d.nomEn || d.nom, parle: (d: Fiche) => d.nomDicteEn,
+  },
+] as const;
+
+describe.each(LANGUES)("les noms parlés du catalogue ($langue)", ({ langue, en, champ, nom, parle }) => {
+  const dicible = (s: string) => estDicible(normaliserPourDictee(s), en);
+
   it("UN NOM PARLÉ DÉCLARÉ DOIT LUI-MÊME SE PRONONCER, sans quoi il ne sert à rien", () => {
     // Un alias qui porte à son tour un mot hors lexique est ignoré en silence : le composant reste
     // indicible, et l'on croit l'avoir réparé.
     const fautifs = fiches()
-      .filter((d) => d.nomDicte && !estDicible(normaliserPourDictee(d.nomDicte), false))
-      .map((d) => `${d.id} « ${d.nomDicte} »`);
+      .filter((d) => parle(d) && !dicible(parle(d)!))
+      .map((d) => `${d.id} « ${parle(d)} »`);
     expect(fautifs, [
       "",
-      "UN NOM PARLÉ PORTE UN MOT QUE LE MOTEUR NE SAIT PAS PRONONCER.",
+      `UN NOM PARLÉ (\`${champ}\`) PORTE UN MOT QUE LE MOTEUR NE SAIT PAS PRONONCER.`,
       "",
       "Il sera écarté comme le nom qu'il remplace, et le composant restera indicible — en donnant",
       "l'impression d'avoir été réparé. Les mots manquants sont dans `plugins/lexique-vosk.ts`.",
@@ -62,11 +84,11 @@ describe("les noms parlés du catalogue", () => {
     const pris = new Map<string, string>();
     const doublons: string[] = [];
     for (const d of fiches()) {
-      const nom = normaliserPourDictee(d.nom);
-      const retenu = estDicible(nom, false)
-        ? nom
-        : (d.nomDicte && estDicible(normaliserPourDictee(d.nomDicte), false)
-          ? normaliserPourDictee(d.nomDicte) : "");
+      const affiche = normaliserPourDictee(nom(d));
+      const alias = parle(d);
+      const retenu = estDicible(affiche, en)
+        ? affiche
+        : (alias && dicible(alias) ? normaliserPourDictee(alias) : "");
       if (!retenu) continue;
       const deja = pris.get(retenu);
       if (deja) doublons.push(`« ${retenu} » : ${deja} et ${d.id}`);
@@ -86,12 +108,42 @@ describe("les noms parlés du catalogue", () => {
     // Il ne remplace rien : le nom de la fiche se prononce, donc c'est lui qui entre. Le déclarer
     // laisse croire qu'on peut dire l'un ou l'autre, alors que l'alias n'est jamais atteint.
     const inutiles = fiches()
-      .filter((d) => d.nomDicte && estDicible(normaliserPourDictee(d.nom), false))
-      .map((d) => `${d.id} : « ${d.nom} » se dit déjà, « ${d.nomDicte} » ne servira jamais`);
+      .filter((d) => parle(d) && dicible(nom(d)))
+      .map((d) => `${d.id} : « ${nom(d)} » se dit déjà, « ${parle(d)} » ne servira jamais`);
     expect(inutiles).toEqual([]);
   });
 
-  it("ET IL S'ÉCRIT EN FRANÇAIS, PARCE QUE L'INFOBULLE LE MONTRE TEL QUEL", () => {
+  it("LE NOMBRE DE COMPOSANTS INDICIBLES NE REMONTE PAS", () => {
+    // ═══ C'EST CE CHIFFRE QUI MANQUAIT, ET SON ABSENCE A COÛTÉ LA DÉCOUVERTE PAR L'USAGE ═══
+    //
+    // Deux composants avaient disparu de la dictée, et c'est en essayant de les dire qu'on l'a su.
+    // Il descend à chaque nom parlé déclaré, et un composant neuf dont le nom porte un mot hors
+    // lexique le fait monter.
+    const indicibles = fiches().filter((d) => {
+      const affiche = normaliserPourDictee(nom(d));
+      if (!affiche || estDicible(affiche, en)) return false;
+      const alias = parle(d);
+      return !(alias && dicible(alias));
+    });
+    expect(indicibles.length, [
+      "",
+      `LE CATALOGUE COMPTE ${indicibles.length} COMPOSANTS QU'AUCUN NOM NE PERMET DE DIRE EN « ${langue} », CONTRE ${INDICIBLES[langue]} INSCRITS.`,
+      "",
+      "S'il a MONTÉ : un composant neuf porte un mot absent du lexique du moteur vocal. Lui donner",
+      `un \`${champ}\` dans sa fiche, ou inscrire le nouveau chiffre en disant pourquoi on l'accepte.`,
+      "",
+      "S'il a DESCENDU : un nom parlé vient d'être déclaré. Abaisser le chiffre, une liste qu'on ne",
+      "réduit pas finissant par décrire un état qui n'existe plus.",
+      "",
+      "Les premiers de la liste aujourd'hui :",
+      ...indicibles.slice(0, 12).map((d) => `  ${d.id} « ${nom(d)} »`),
+      "",
+    ].join("\n")).toBe(INDICIBLES[langue]);
+  });
+});
+
+describe("les noms parlés du catalogue, ce qui ne vaut que pour une langue", () => {
+  it("UN NOM PARLÉ FRANÇAIS S'ÉCRIT EN FRANÇAIS, PARCE QUE L'INFOBULLE LE MONTRE TEL QUEL", () => {
     // ═══ POURQUOI CETTE RÈGLE A DÛ ÊTRE ÉCRITE : TREIZE NOMS L'ENFREIGNAIENT ═══
     //
     // `normaliserPourDictee` efface toute ponctuation, de sorte que « critères de l'objet sonore »
@@ -118,33 +170,6 @@ describe("les noms parlés du catalogue", () => {
     ].join("\n")).toEqual([]);
   });
 
-  it("LE NOMBRE DE COMPOSANTS INDICIBLES NE REMONTE PAS", () => {
-    // ═══ C'EST CE CHIFFRE QUI MANQUAIT, ET SON ABSENCE A COÛTÉ LA DÉCOUVERTE PAR L'USAGE ═══
-    //
-    // Deux composants avaient disparu de la dictée, et c'est en essayant de les dire qu'on l'a su.
-    // Il descend à chaque nom parlé déclaré, et un composant neuf dont le nom porte un mot hors
-    // lexique le fait monter.
-    const indicibles = fiches().filter((d) => {
-      const nom = normaliserPourDictee(d.nom);
-      if (!nom || estDicible(nom, false)) return false;
-      return !(d.nomDicte && estDicible(normaliserPourDictee(d.nomDicte), false));
-    });
-    expect(indicibles.length, [
-      "",
-      `LE CATALOGUE COMPTE ${indicibles.length} COMPOSANTS QU'AUCUN NOM NE PERMET DE DIRE, CONTRE ${INDICIBLES} INSCRITS.`,
-      "",
-      "S'il a MONTÉ : un composant neuf porte un mot absent du lexique du moteur vocal. Lui donner",
-      "un `nomDicte` dans sa fiche, ou inscrire le nouveau chiffre en disant pourquoi on l'accepte.",
-      "",
-      "S'il a DESCENDU : un nom parlé vient d'être déclaré. Abaisser le chiffre, une liste qu'on ne",
-      "réduit pas finissant par décrire un état qui n'existe plus.",
-      "",
-      "Les premiers de la liste aujourd'hui :",
-      ...indicibles.slice(0, 12).map((d) => `  ${d.id} « ${d.nom} »`),
-      "",
-    ].join("\n")).toBe(INDICIBLES);
-  });
-
   it("et les deux réverbérations relevées se disent maintenant", () => {
     // Le cas qui a ouvert ce chantier, gardé nommément : ce sont elles qu'on ne pouvait pas dire.
     for (const [id, parle] of [
@@ -155,5 +180,28 @@ describe("les noms parlés du catalogue", () => {
       expect(d?.nomDicte, id).toBe(parle);
       expect(estDicible(normaliserPourDictee(parle), false), parle).toBe(true);
     }
+  });
+
+  it("EN ANGLAIS, LA GRAMMAIRE NE PREND QUE LE NOM ANGLAIS OU LE NOM PARLÉ ANGLAIS", async () => {
+    // ═══ LE REPLI QUI AURAIT MIS DU FRANÇAIS DANS LA GRAMMAIRE ANGLAISE ═══
+    //
+    // `nomsDeDictee` prenait, en anglais, le `nomDicte` français quand la fiche n'avait pas de
+    // `nomDicteEn`. Sans effet tant que la liste anglaise était vide ; mesurée, elle écarte cent
+    // douze noms anglais, dont quatre-vingt-dix-neuf ont un nom parlé français. Ce cas interroge le
+    // vrai chemin, et non une copie de sa règle : c'est la liste que la dictée anglaise reçoit.
+    const parId = new Map(fiches().map((d) => [d.id, d]));
+    const etrangers = (await nomsDeDictee(true)).filter(({ ficheId, nom }) => {
+      const d = parId.get(ficheId);
+      if (!d) return false;
+      return nom !== normaliserPourDictee(d.nomEn || d.nom)
+        && nom !== normaliserPourDictee(d.nomDicteEn ?? "");
+    }).map(({ ficheId, nom }) => `${ficheId} « ${nom} »`);
+    expect(etrangers, [
+      "",
+      "LA GRAMMAIRE ANGLAISE PORTE UN NOM QUI N'EST NI LE NOM ANGLAIS NI LE NOM PARLÉ ANGLAIS.",
+      "",
+      "C'est le repli sur `nomDicte` : un nom français que le modèle anglais jetterait mot à mot.",
+      "",
+    ].join("\n")).toEqual([]);
   });
 });
