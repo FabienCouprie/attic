@@ -16,8 +16,8 @@ type Fiche = { source: boolean; base: boolean; piste: boolean; offerte: boolean 
 type Resultat = { ok: boolean; plan?: Record<string, unknown>; erreur?: string };
 
 const {
-  TACHES, MODES, MODELE_RAPIDE, MODELE_BASE, MODELES, GUIDAGE_DU_MODELE, appliquerTache, plageProlongement,
-  requetePlanification,
+  TACHES, MODES, MODELE_RAPIDE, MODELE_BASE, MODELES, GUIDAGE_DU_MODELE, DCW_OFFICIEL, appliquerTache,
+  plageProlongement, requetePlanification,
 } =
   createRequire(import.meta.url)("./acestep-plan.cjs") as {
     TACHES: Record<string, Fiche>;
@@ -26,6 +26,7 @@ const {
     MODELE_BASE: string;
     MODELES: Record<string, string>;
     GUIDAGE_DU_MODELE: Record<string, number>;
+    DCW_OFFICIEL: Record<string, unknown>;
     appliquerTache: (plan: unknown, options?: Record<string, unknown>) => Resultat;
     plageProlongement: (cote: string, ajout: number, duree: number) => { debut: number; fin: number } | null;
     requetePlanification: (options?: Record<string, unknown>) => Record<string, unknown>;
@@ -34,6 +35,10 @@ const {
 /** Tout champ de la requête dont le nom désigne une graine, cherché par sa FORME. */
 const champsDeGraine = (requete: Record<string, unknown>) =>
   Object.keys(requete).filter((c) => /(^|_)seed$/.test(c)).sort();
+
+/** Tout champ de la requête qui règle la correction DCW, cherché par sa FORME. */
+const champsDcw = (requete: Record<string, unknown> = {}) =>
+  Object.keys(requete).filter((c) => c.startsWith("dcw")).sort();
 
 const PLAN = { caption: "une ballade", lyrics: "[Instrumental]", duration: 30 };
 const SOURCE = new Uint8Array([1, 2, 3]);
@@ -174,6 +179,83 @@ describe("le guidage", () => {
     appliquerTache(plan, { modele: "base" });
     expect(Object.hasOwn(plan, "guidance_scale")).toBe(false);
     expect(appliquerTache(plan, { modele: "rapide" }).plan?.guidance_scale).toBe(1);
+  });
+});
+
+describe("la correction DCW", () => {
+  // LE MOTEUR LA LAISSE ÉTEINTE, ET UN RENDU NE L'ALLUME QUE SI SON NŒUD LA DEMANDE, par décision du
+  // propriétaire du 2026-12-07. Mesuré ce jour-là sur le rapide, mêmes plans et mêmes graines : un
+  // violon seul gagne 12 dB entre 5 et 8 kHz, et une voix seule perd 4,7 dB de rapport harmoniques
+  // sur bruit, une prise. Ce qui la rend délicate tient en deux points que ces cas gardent : éteinte,
+  // la requête doit rester celle d'avant, au champ près ; allumée, ses trois champs partent ensemble,
+  // puisque le mode du moteur est `low` quand il n'est pas écrit et que la bande haute n'est lue
+  // qu'en mode `double`.
+  it("NON DEMANDÉE, n'écrit aucun champ, quels que soient la tâche et le débruiteur", () => {
+    let eprouves = 0;
+    for (const tache of Object.keys(TACHES)) {
+      for (const modele of [undefined, ...Object.keys(MODELES)]) {
+        const r = appliquerTache(PLAN, { ...optionsCompletes(tache), modele });
+        if (!r.ok) continue;
+        expect(champsDcw(r.plan), `${tache}, modèle ${String(modele)}`).toEqual([]);
+        eprouves++;
+      }
+    }
+    // Trois tâches refusent le rapide : il reste dix-huit requêtes écrites sur vingt et une.
+    expect(eprouves, "requêtes réellement écrites").toBe(18);
+  });
+
+  it("ne s'allume que sur `true` : toute autre valeur laisse la requête d'avant, à l'octet", () => {
+    for (const modele of Object.keys(MODELES)) {
+      const sans = JSON.stringify(appliquerTache(PLAN, { modele }).plan);
+      for (const dcw of [undefined, false, null, 0, 1, 0.05, "true", "double", {}]) {
+        expect(JSON.stringify(appliquerTache(PLAN, { modele, dcw }).plan), `${modele}, dcw ${JSON.stringify(dcw)}`)
+          .toBe(sans);
+      }
+    }
+  });
+
+  it("DEMANDÉE, écrit ses trois champs ensemble, pour chaque tâche et sur l'un et l'autre débruiteur", () => {
+    let eprouves = 0;
+    for (const tache of Object.keys(TACHES)) {
+      for (const modele of Object.keys(MODELES)) {
+        const r = appliquerTache(PLAN, { ...optionsCompletes(tache), modele, dcw: true });
+        if (!r.ok) continue;
+        expect(champsDcw(r.plan), `${tache} sur « ${modele} »`).toEqual(["dcw_high_scaler", "dcw_mode", "dcw_scaler"]);
+        expect(r.plan, `${tache} sur « ${modele} »`).toMatchObject(DCW_OFFICIEL);
+        eprouves++;
+      }
+    }
+    expect(eprouves, "requêtes réellement écrites").toBe(11);
+  });
+
+  it("porte les valeurs du pipeline d'origine, écrites en clair : mode double, 0,05 et 0,02", () => {
+    // LES VALEURS MESURÉES, ET AUCUNE AUTRE : qui change la table voit ce cas tomber, et relit alors
+    // la mesure écrite à côté d'elle, qui ne vaut que pour ces trois-là.
+    expect(DCW_OFFICIEL).toEqual({ dcw_mode: "double", dcw_scaler: 0.05, dcw_high_scaler: 0.02 });
+    expect(Object.isFrozen(DCW_OFFICIEL), "une table partagée entre les rendus ne se modifie pas").toBe(true);
+  });
+
+  it("ne change rien d'autre : la requête allumée est la requête éteinte, plus ses trois champs", () => {
+    for (const modele of Object.keys(MODELES)) {
+      const avec = appliquerTache(PLAN, { modele, dcw: true }).plan ?? {};
+      const reste = Object.fromEntries(Object.entries(avec).filter(([champ]) => !champ.startsWith("dcw")));
+      expect(reste, modele).toEqual(appliquerTache(PLAN, { modele }).plan);
+    }
+  });
+
+  it("laisse un plan qui porte déjà sa correction la garder, et la demande du nœud passer devant", () => {
+    const porteur = { ...PLAN, dcw_mode: "low", dcw_scaler: 0.1 };
+    const garde = appliquerTache(porteur, {}).plan ?? {};
+    expect([garde.dcw_mode, garde.dcw_scaler]).toEqual(["low", 0.1]);
+    expect(champsDcw(garde)).toEqual(["dcw_mode", "dcw_scaler"]);
+    expect(appliquerTache(porteur, { dcw: true }).plan).toMatchObject(DCW_OFFICIEL);
+  });
+
+  it("ne touche pas au plan reçu, qui se rend avec la correction puis sans elle", () => {
+    const plan = { ...PLAN };
+    appliquerTache(plan, { dcw: true });
+    expect(champsDcw(plan)).toEqual([]);
+    expect(champsDcw(appliquerTache(plan, {}).plan)).toEqual([]);
   });
 });
 

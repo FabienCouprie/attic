@@ -21,8 +21,8 @@ import { avecDoc } from "./notices";
 import { annoncerModele } from "./message-modele";
 import { messageEchecPont } from "./pont-electron";
 import {
-  CANAL_PLANIFIER, CANAL_RENDRE, LANGUES, PARAMETRES_RENDU, PARAMETRE_MODELE, api, guidageDe, modeleChoisi,
-  octetsWav, paquetsEcartes, suivre,
+  CANAL_PLANIFIER, CANAL_RENDRE, LANGUES, NOTICE_DCW_EN, NOTICE_DCW_FR, PARAMETRES_RENDU, PARAMETRE_DCW,
+  PARAMETRE_MODELE, api, dcwDe, guidageDe, modeleChoisi, octetsWav, paquetsEcartes, suivre,
 } from "./chanson-aides";
 import { PARAMETRE_CALCUL } from "./parametre-calcul";
 import { fiches as variantes } from "./chanson-variantes";
@@ -146,6 +146,7 @@ const locales = ([
       + "« Modèle » choisit le débruiteur qui rend le son. « Rapide » et « Base » rendent un morceau "
       + "différent du même plan. « Base » est un second fichier de modèle, pris depuis le panneau des "
       + "modèles ; absent, le composant le signale et ne rend rien.\n\n"
+      + NOTICE_DCW_FR
       + "« Pas de débruitage » décide du nombre d'étapes. À zéro, le modèle prend le sien : huit pour "
       + "« Rapide », cinquante pour « Base ». Le calcul s'allonge avec le nombre d'étapes.\n\n"
       + "« Glissement » déplace les instants auxquels le débruitage travaille. À zéro, le modèle prend "
@@ -169,6 +170,7 @@ const locales = ([
       + "« Model » chooses the denoiser that renders the sound. « Fast » and « Base » render a different "
       + "piece from the same plan. « Base » is a second model file, taken from the models panel; when it "
       + "is missing, the component reports it and returns nothing.\n\n"
+      + NOTICE_DCW_EN
       + "« Denoising steps » decides the number of steps. At zero, the model takes its own: eight for "
       + "« Fast », fifty for « Base ». The computation lengthens with the number of steps.\n\n"
       + "« Shift » moves the instants at which denoising works. At zero, the model takes its own value: "
@@ -199,7 +201,7 @@ const locales = ([
     // sur « Base », par décision du propriétaire du 2026-12-07. C'est sur ce composant qu'elle a été
     // mesurée, voix seule sans audio source : `electron/acestep-plan.cjs` porte la table et ses
     // réserves, `chanson-aides.ts` ce que 7,5 coûtait aux trois autres.
-    parametres: [PARAMETRE_MODELE, ...PARAMETRES_RENDU],
+    parametres: [PARAMETRE_MODELE, PARAMETRE_DCW, ...PARAMETRES_RENDU],
     async executer(ctx) {
       const pont = api();
       if (!pont?.acestepRendre) {
@@ -221,6 +223,7 @@ const locales = ([
             paroles: typeof paroles === "string" && paroles.trim() ? paroles : undefined,
             audioTimbre: timbre,
             ...modeleChoisi(ctx),
+            ...dcwDe(ctx),
             pas: ctx.paramNombre("Pas de débruitage", 0),
             shift: ctx.paramNombre("Glissement", 0),
             peripherique: ctx.paramTexte("Calcul", "").trim(),
