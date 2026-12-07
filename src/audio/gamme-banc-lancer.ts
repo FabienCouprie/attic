@@ -50,6 +50,10 @@ const sansSentinelles = (r: ReleveDeDomaine) => {
  * départ et d'arrivée du glissando, s'apparient par le suffixe de leur nom : « Gamme de départ » avec
  * « Tonique de départ ». Une gamme qu'aucune règle n'apparie à l'une de plusieurs toniques est rendue
  * ambiguë, et le garde la refuse tant qu'elle n'est pas déclarée.
+ *
+ * PLUSIEURS GAMMES ET UNE SEULE TONIQUE : sans suffixe qui les apparie, chacune prend cette tonique, et il
+ * n'y a pas d'ambiguïté. C'est « Composer à la SoundHelix » depuis le 2026-12-07 : « Tonalité » transpose
+ * le « Mode » et la « Gamme de la mélodie » ensemble.
  */
 export function apparier(releves: readonly ReleveDeDomaine[]): { paires: ReglageDeGamme[]; ambigues: string[] } {
   const parFiche = new Map<string, { gammes: ReleveDeDomaine[]; toniques: ReleveDeDomaine[] }>();
@@ -67,6 +71,7 @@ export function apparier(releves: readonly ReleveDeDomaine[]): { paires: Reglage
       if (gammes.length > 1) {
         const suffixe = g.reglage.replace(/^Gamme/, "");
         t = suffixe ? toniques.find((x) => x.reglage.endsWith(suffixe)) : undefined;
+        if (!t && toniques.length === 1) t = toniques[0];
       }
       if (toniques.length > 0 && !t) ambigues.push(`${fiche}·${g.reglage}`);
       paires.push({ fiche, gamme: g.reglage, ids: sansSentinelles(g), ...(t ? { tonique: { reglage: t.reglage, ids: sansSentinelles(t) } } : {}) });

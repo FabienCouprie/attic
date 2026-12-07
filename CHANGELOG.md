@@ -6,6 +6,33 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **« COMPOSER À LA SOUNDHELIX » GAGNE « GAMME DE LA MÉLODIE », POSÉE SUR LE CENTRE DU MODE.** Lot 2 du chantier « La gamme de la mélodie », demandé par Fabien le 2026-12-07 (« Gamme, lot 2 ») sur ses décisions 2 à 4 du 2026-11-30. Le lot 1 (PR #519) avait donné à « Mélodie sur l'harmonie » ses réglages « Gamme » et « Tonique » ; le compositeur ne les posait pas.
+  - **Le réglage** suit « Mode » dans l'inspecteur, qui compte désormais 47 réglages. Il offre « Du mode », puis les vingt-cinq gammes de la table commune `GAMMES` (`audio/gammes.ts`). Son nom anglais est « Melody scale », sa première valeur « Mode's ».
+  - **Ce qu'il pose** (décision 2) : « Gamme » sur le nœud de la mélodie, et « Tonique » au centre du mode joué, sol pour le mixolydien, ré pour le dorien, la pour le mineur. La « Tonalité » transpose ensuite la mélodie avec le reste. Sous le blues, en mixolydien, Blues fait avancer la mélodie sur sol, si bémol, do, ré bémol, ré et fa.
+  - **« Du mode » n'écrit rien** (décision 3, « choix 1 ») : la mélodie garde le majeur sur do, les notes blanches, qui sont la gamme de chaque mode. Aucun style ne change, et la composition sous « Du mode » est celle d'avant le réglage, affectation pour affectation, sous le tango, le blues, la techno et la valse.
+  - **Les pas sur l'accord ne changent pas** (décision 4) : seuls les pas + suivent la gamme, et la première note de chaque mélodie reste une note de l'accord.
+  - **Une mélodie absente ne reçoit rien**, et le réglage se grise avec les autres réglages de la voix. Le croisement le déclare inerte sous « Présence de la mélodie » à « Absente ».
+  - **Tenu par `audio/compositeur-gamme-melodie.test.ts`** (8 cas, 12,6 s), qui joue la mélodie du graphe posé :
+    - sous chacune des vingt-cinq gammes, en mixolydien centré sur sol, chaque note est de la gamme posée sur sol ou des notes blanches de l'accord ;
+    - la mélodie change sous les vingt-quatre gammes qui ne sont pas les notes blanches, et reste la même sous la vingt-cinquième, le mixolydien ;
+    - sous Blues, elle joue les deux notes bleues, si bémol et ré bémol ; en dorien, centré sur ré, le la bémol.
+
+    **Une seule graine ne suffisait pas.** Sous la graine 5, la marche ne fait aucun pas qui tombe sur le si : le dorien sur sol, qui ne change que lui, rendait la même mélodie. Le garde essaie jusqu'à huit graines avant de conclure qu'une gamme n'agit pas.
+  - **Vu rouge sur trois fautes plantées** : la tonique non posée (7 cas rouges), la tonique prise au mode du style et non au mode joué (5), la gamme écrite aussi sous « Du mode » (5).
+  - **Les gardes du catalogue.**
+    - Le banc des gammes déclare le réglage tenu par ce garde (`TENUS_AILLEURS`), comme le « Mode ».
+    - L'appariement des gammes à leur tonique (`audio/gamme-banc-lancer.ts`) déclarait ambiguë une fiche à deux gammes et une seule tonique. Chacune prend désormais cette tonique, ici « Tonalité », qui transpose le mode et la gamme de la mélodie ensemble ; `docs/gammes-tenues.test.ts` l'épingle, avec les deux paires du glissando, qui s'apparient toujours par leur suffixe.
+    - La nomenclature des gammes passe de quatorze à quinze formes, la table précédée de « Du mode », sentinelle déclarée. Le réglage s'ajoute aux coupes des gammes en cents.
+  - **Dans l'application**, sur le serveur de l'arbre (port 5293, module servi relu) :
+    - le blues, graine 7, longueur courte, « Gamme de la mélodie » à Blues, rend « Blues · graine 7 · 6 voix · 26 nœuds, 39 câbles demandés » ;
+    - le nœud de la mélodie posé porte « Gamme » Blues et « Tonique » 7, sans transposition au mélangeur ;
+    - au second lancer, les 27 nœuds finissent « Terminé », aucun en erreur, et la mélodie rend 88 notes ;
+    - l'inspecteur montre le réglage après « Mode », à Blues, en français et en anglais.
+
+    **Non vérifié** : l'écoute du morceau.
+  - **Le croisement borné au nœud** (`CROISEMENT_FICHES=composer-soundhelix npm run croisement`) : 67 633 lancers en 50 min, 32 cas verts ; la seule inertie neuve est celle déclarée.
+  - **Passe complète**, seule sur la machine au départ : 1 015 fichiers et 15 040 cas verts, 10 fichiers sautés, en 7 min 43 s.
+
 - **L'APPLICATION CONSTRUITE EST CONTRÔLÉE ET LANCÉE AVANT D'ÊTRE PUBLIÉE, ET LA LISTE RÉDUITE DE SES DÉPENDANCES EST TENUE ÉGALE À CE QUE LE PROCESSUS PRINCIPAL REQUIERT.** Bloc « Publication » de la revue du 2026-12-06, sur l'ordre « la suite » de Fabien.
   - **Ce qui était vrai.** Le workflow de publication réduit `dependencies` à quatre paquets écrits en dur, et cette liste existe en trois exemplaires : les deux jobs de `release.yml` et `scripts/build-electron.cjs`. Aucun garde ne la reliait aux `require` de `electron/*.cjs`. Rien ne lançait l'application construite avant son téléversement. Et `electron/main.cjs` requiert `electron-updater` dans un `try` dont le `catch` est vide : un paquet publié sans lui démarre normalement et ne se met plus jamais à jour.
   - **Les trois publications tombées, relues** sur leurs journaux : v5.0.1 (NSIS, « could not resolve label »), v5.1.1 (NSIS, « failed creating mmap »), v5.1.3 (`npm ci` en 404 sous Linux, l'installeur Windows étant déjà publié). Toutes à la construction, après l'étiquette ; aucune au lancement.

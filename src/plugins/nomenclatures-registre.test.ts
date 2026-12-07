@@ -326,8 +326,11 @@ describe("un concept, des formes déclarées", () => {
     // PUIS DE CINQUANTE-SIX À CINQUANTE-HUIT, le 2026-12-05, ET LA MONTÉE EST LÉGITIME : « Composer un
     // MIDI » offre la gamme et la mesure précédées de « Au modèle » (décision D2 de Fabien), la gamme
     // prise dans la table commune, la mesure bornée aux neuf jetons du vocabulaire de text2midi.
+    // PUIS DE CINQUANTE-HUIT À CINQUANTE-NEUF, le 2026-12-07, ET LA MONTÉE EST LÉGITIME : la « Gamme de
+    // la mélodie » du compositeur SoundHelix offre la table commune des gammes, précédée de « Du mode »
+    // (décisions 2 et 3 de Fabien du 2026-11-30).
     const enTrop = DOMAINES.reduce((s, d) => s + d.formesAssumees - 1, 0);
     expect(enTrop, "unifier un domaine fait baisser ce nombre ; en laisser un nouveau le fait monter")
-      .toBe(58);
+      .toBe(59);
   });
 });

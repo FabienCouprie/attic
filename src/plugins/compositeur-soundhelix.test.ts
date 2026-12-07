@@ -11,6 +11,7 @@ import type { GrapheACreer, ParametreDef } from "../core/types";
 import { fiches } from "./compositeur-soundhelix";
 import { nomsDeVoix } from "./compositeur-reglages";
 import { STYLES } from "../audio/compositeur-styles";
+import { GAMMES } from "../audio/gammes";
 // LE NŒUD LIT LE REGISTRE PAR UN `import()` de l'adaptateur, au run : le registre doit être rempli,
 // ce que l'import de l'adaptateur ne fait plus depuis que le catalogue se charge par catégories.
 import "./catalogue-pret";
@@ -48,8 +49,12 @@ describe("la fiche", () => {
   it("garde « Son 1 » à « Son 3 » aux rangs 1 à 3, derrière l'entrée « Style »", () => {
     expect(fiche.entrees.map((e) => e.nom)).toEqual(["Style", "Son 1", "Son 2", "Son 3"]);
   });
-  it("déclare onze réglages globaux, quatre par voix et trois pièces de batterie, chaque style dans la liste « Style »", () => {
-    expect(fiche.parametres).toHaveLength(46);
+  it("déclare douze réglages globaux, quatre par voix et trois pièces de batterie, chaque style dans la liste « Style »", () => {
+    expect(fiche.parametres).toHaveLength(47);
+    // LA GAMME DE LA MÉLODIE suit le « Mode », et offre « Du mode » puis la table entière des gammes.
+    const k0 = fiche.parametres.findIndex((p) => p.nom === "Mode");
+    expect(fiche.parametres[k0 + 1].nom).toBe("Gamme de la mélodie");
+    expect(fiche.parametres[k0 + 1].optionIds).toEqual(["mode", ...GAMMES.map((g) => g.id)]);
     // LES 128 PROGRAMMES DU GENERAL MIDI, puis les cinq préréglages du synthé (décision 7 du plan du synthé,
     // 2026-12-02), puis les trois sons (demande de Fabien du 2026-11-29).
     const instruments = fiche.parametres.find((p) => p.nom === nomsDeVoix("melodie").instrument)?.optionIds ?? [];
@@ -118,6 +123,8 @@ describe("le nœud Composer à la SoundHelix", () => {
     expect((await lancer({ [nomsDeVoix("melodie").presence]: "absente" })).message).toContain(" · 5 voix · ");
     expect(noeud(await lancer({ [nomsDeVoix("melodie").octave]: "1" }), "melodie")!.parametres["Transposition"]).toBe(24);
     expect(noeud(await lancer({ [nomsDeVoix("basse").instrument]: "33" }), "basse")!.parametres["Instrument"]).toBe(33);
+    // LA GAMME DE LA MÉLODIE, posée sur le centre du mode : la, sous le mineur du tango.
+    expect(noeud(await lancer({ "Gamme de la mélodie": "blues" }), "melodie")!.parametres).toMatchObject({ Gamme: "blues", Tonique: "9" });
     // LE KIT DE LA BATTERIE, posé sur « Batterie à motifs ».
     expect(noeud(await lancer({ Style: "techno", [nomsDeVoix("batterie").instrument]: "8" }), "batterie")!.parametres["Kit"]).toBe("8");
     expect((await lancer({ Graine: "8" })).moteur!.grapheACreer!.signature).not.toBe((await lancer()).moteur!.grapheACreer!.signature);
