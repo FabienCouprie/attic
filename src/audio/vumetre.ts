@@ -105,7 +105,7 @@ export function sonieIntegree(buffer: AudioBuffer, sr: number, nch: number, leng
   const quarts = new Float64Array(nbQuarts);
   for (let c = 0; c < nch; c++) {
     const filtre = ponderationK(buffer.getChannelData(c), sr);
-    // Les canaux arrière d'une diffusion multicanale prèsent 1,41 dans la norme ; jusqu'à deux
+    // Les canaux arrière d'une diffusion multicanale pèsent 1,41 dans la norme ; jusqu'à deux
     // canaux, tous pèsent un, ce qui couvre tout ce qu'Attic produit.
     const poids = 1;
     for (let q = 0; q < nbQuarts; q++) {
