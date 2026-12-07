@@ -38,15 +38,30 @@ export async function ecrireParLePont(api: any, demande: DemandeEcriture): Promi
   const { json, currentFilePath, forceDialog, defaultName, repertoire, t } = demande;
   console.log("[persistance] api available, ecrireFichier=", !!api.ecrireFichier);
   let filePath = currentFilePath;
-  // Si pas de fichier courant ou "Save as" demandé, on ouvre le dialogue.
-  if (!filePath || forceDialog) {
+  // LE MESSAGE DU DIALOGUE, si l'on y désigne le dossier des exemples : il est traduit ici, où l'on
+  // connaît la langue de l'interface, et le processus principal le montre avant de rouvrir le
+  // dialogue. Voir `electron/exemples-proteges.cjs`.
+  const messageExemple = t("persistance.exemplesDossierProtege");
+  // UN EXEMPLE LIVRÉ NE S'ÉCRASE PAS, décidé par Fabien le 2026-12-01 : l'édition reste libre, et
+  // l'enregistrer passe par « Enregistrer sous », vers le dossier de travail, sous le même nom. Le
+  // message dit pourquoi, sauf à qui a déjà demandé « Exporter le projet ». LE REFUS NE DÉPEND PAS
+  // DE CETTE QUESTION : le pont refuse d'écrire sous le dossier des exemples quoi qu'on lui passe.
+  const exemple = !!filePath && !!(await api.exempleProtege?.(filePath));
+  if (exemple && !forceDialog && typeof alert !== "undefined") {
+    alert(t("persistance.exempleProtege").replace("{nom}", nomDuFichier(filePath!)));
+  }
+  // Si pas de fichier courant, "Save as" demandé ou un exemple, on ouvre le dialogue.
+  if (!filePath || forceDialog || exemple) {
     let dossier = repertoire;
     if (!dossier) dossier = await api.obtenirRepertoireTravail?.();
-    const defaultPath = filePath || (dossier ? `${dossier}\\${defaultName}` : defaultName);
+    const nom = exemple ? nomDuFichier(filePath!) : defaultName;
+    const defaultPath = (!exemple && filePath) || (dossier ? `${dossier}\\${nom}` : nom);
     filePath = await api.sauvegarderFichier({
       defaultPath,
       filters: [{ name: "Workflow Attic", extensions: ["json"] }],
       data: json,
+      messageExemple,
+      dossierTravail: dossier || undefined,
     });
   } else if (api?.ecrireFichier) {
     // Écriture directe dans le fichier courant sans dialogue.
@@ -67,6 +82,8 @@ export async function ecrireParLePont(api: any, demande: DemandeEcriture): Promi
         defaultPath: filePath,
         filters: [{ name: "Workflow Attic", extensions: ["json"] }],
         data: json,
+        messageExemple,
+        dossierTravail: repertoire || undefined,
       });
       if (!filePath) {
         if (typeof alert !== "undefined") alert(t("persistance.ecritureRefusee").replace("{chemin}", String(currentFilePath)));
@@ -79,10 +96,15 @@ export async function ecrireParLePont(api: any, demande: DemandeEcriture): Promi
       defaultPath: filePath,
       filters: [{ name: "Workflow Attic", extensions: ["json"] }],
       data: json,
+      messageExemple,
+      dossierTravail: repertoire || undefined,
     });
   }
   return { abandon: false, chemin: filePath };
 }
+
+/** Le nom d'un fichier, sans son dossier : « …\exemples\un-tango.json » donne « un-tango.json ». */
+export const nomDuFichier = (chemin: string): string => chemin.split(/[\\/]/).pop() || chemin;
 
 /**
  * Le temps laissé au navigateur pour prendre le fichier avant que son adresse soit révoquée : celui

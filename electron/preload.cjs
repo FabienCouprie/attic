@@ -30,6 +30,8 @@ contextBridge.exposeInMainWorld("api", {
   ouvrirFichier: (options) => ipcRenderer.invoke("fichier:ouvrir", options),
   // Le dossier des graphes d'exemple, pour y ouvrir le classeur. `null` s'il n'est pas livré.
   dossierExemples: () => ipcRenderer.invoke("exemples:dossier"),
+  // Ce chemin est-il un exemple livré, qui ne s'écrase pas ? Voir `exemples-proteges.cjs`.
+  exempleProtege: (chemin) => ipcRenderer.invoke("exemples:protege", chemin),
 
   sauvegarderBinaire: (options) => ipcRenderer.invoke("fichier:sauvegarder-binaire", options),
 

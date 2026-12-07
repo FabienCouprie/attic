@@ -364,11 +364,12 @@ ipcMain.handle("capture:ma-fenetre", (event) => {
 });
 
 // ─── Les fichiers et les dossiers ───
-// Leurs vingt canaux vivent dans `ipc-fichiers.cjs` depuis le 2026-11-08, et s'enregistrent ici, à
-// la place du premier de leurs trois blocs. L'appel rend le calcul du dossier de travail par défaut,
-// que le démarrage déclare racine.
+// Leurs vingt et un canaux vivent dans `ipc-fichiers.cjs` depuis le 2026-11-08, et s'enregistrent
+// ici, à la place du premier de leurs trois blocs. L'appel rend le calcul du dossier de travail par
+// défaut, que le démarrage déclare racine. `dialog` sert au message d'un exemple livré désigné au
+// dialogue d'enregistrement, qui ne s'écrase pas (`exemples-proteges.cjs`).
 const { dossierDeTravailParDefaut } = installerIpcFichiers({
-  ipcMain, app, BrowserWindow, shell, showSaveDialogSuivi, showOpenDialogSuivi, contexteRessources,
+  ipcMain, app, BrowserWindow, dialog, shell, showSaveDialogSuivi, showOpenDialogSuivi, contexteRessources,
 });
 
 // ─── Les téléchargements et les modèles ───

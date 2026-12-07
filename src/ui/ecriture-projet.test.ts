@@ -16,11 +16,18 @@ import { DELAI_AVANT_REVOCATION_MS, ecrireParLePont, telechargerProjet, type Dem
 const FILTRES = [{ name: "Workflow Attic", extensions: ["json"] }];
 const JSON_PROJET = '{"formatVersion":3,"nodes":[]}';
 const NOM_DU_JOUR = "attic-2026-11-09.json";
+/** Le message que le dialogue montre si l'on y désigne le dossier des exemples ; le témoin rend la clé. */
+const MSG = "persistance.exemplesDossierProtege";
+const EXEMPLE = "E:\\attic\\exemples\\un-tango.json";
 
 type Appel = [string, ...unknown[]];
 
-/** Un pont témoin : il note chaque appel et rend, dans l'ordre, les réponses qu'on lui donne. */
-function pont(reponses: { dialogue?: (string | undefined)[]; ecriture?: unknown[]; dossier?: string | undefined },
+/**
+ * Un pont témoin : il note chaque appel et rend, dans l'ordre, les réponses qu'on lui donne.
+ * `protege` dit ce que le pont répond à « ce fichier est-il un exemple livré ? » ; absent, le pont
+ * ne sait pas le dire, comme avant le 2026-12-01.
+ */
+function pont(reponses: { dialogue?: (string | undefined)[]; ecriture?: unknown[]; dossier?: string | undefined; protege?: boolean },
   sans: { ecriture?: boolean; dossier?: boolean } = {}) {
   const appels: Appel[] = [];
   const dialogues = [...(reponses.dialogue ?? [])];
@@ -30,6 +37,7 @@ function pont(reponses: { dialogue?: (string | undefined)[]; ecriture?: unknown[
   };
   if (!sans.ecriture) api.ecrireFichier = async (c: string, d: string) => { appels.push(["ecrireFichier", c, d]); return ecritures.shift(); };
   if (!sans.dossier) api.obtenirRepertoireTravail = async () => { appels.push(["obtenirRepertoireTravail"]); return reponses.dossier; };
+  if (reponses.protege !== undefined) api.exempleProtege = async (c: string) => { appels.push(["exempleProtege", c]); return reponses.protege; };
   return { api, appels };
 }
 
@@ -39,7 +47,7 @@ const demande = (d: Partial<DemandeEcriture> = {}): DemandeEcriture => ({
   forceDialog: false,
   defaultName: d.currentFilePath ? undefined : NOM_DU_JOUR,
   repertoire: "",
-  t: (cle) => (cle === "persistance.ecritureRefusee" ? "refusé : {chemin}" : cle),
+  t: (cle) => (cle === "persistance.ecritureRefusee" ? "refusé : {chemin}" : cle === "persistance.exempleProtege" ? "exemple : {nom}" : cle),
   ...d,
 });
 
@@ -55,7 +63,7 @@ describe("la cascade qui choisit où un projet s'écrit", () => {
   it("SANS FICHIER COURANT, LE DIALOGUE S'OUVRE DANS LE DOSSIER DE TRAVAIL, sous le nom du jour", async () => {
     const { api, appels } = pont({ dialogue: ["D:\\travail\\choisi.json"] });
     const issue = await ecrireParLePont(api, demande({ repertoire: "D:\\travail" }));
-    expect(appels).toEqual([["sauvegarderFichier", { defaultPath: `D:\\travail\\${NOM_DU_JOUR}`, filters: FILTRES, data: JSON_PROJET }]]);
+    expect(appels).toEqual([["sauvegarderFichier", { defaultPath: `D:\\travail\\${NOM_DU_JOUR}`, filters: FILTRES, data: JSON_PROJET, messageExemple: MSG, dossierTravail: "D:\\travail" }]]);
     expect(issue).toEqual({ abandon: false, chemin: "D:\\travail\\choisi.json" });
     expect(alertes).toEqual([]);
   });
@@ -65,15 +73,15 @@ describe("la cascade qui choisit où un projet s'écrit", () => {
     await ecrireParLePont(a.api, demande());
     expect(a.appels).toEqual([
       ["obtenirRepertoireTravail"],
-      ["sauvegarderFichier", { defaultPath: `E:\\w\\${NOM_DU_JOUR}`, filters: FILTRES, data: JSON_PROJET }],
+      ["sauvegarderFichier", { defaultPath: `E:\\w\\${NOM_DU_JOUR}`, filters: FILTRES, data: JSON_PROJET, messageExemple: MSG, dossierTravail: "E:\\w" }],
     ]);
     const b = pont({ dialogue: ["x.json"], dossier: undefined });
     await ecrireParLePont(b.api, demande());
-    expect(b.appels[1]).toEqual(["sauvegarderFichier", { defaultPath: NOM_DU_JOUR, filters: FILTRES, data: JSON_PROJET }]);
+    expect(b.appels[1]).toEqual(["sauvegarderFichier", { defaultPath: NOM_DU_JOUR, filters: FILTRES, data: JSON_PROJET, messageExemple: MSG }]);
     // Un pont qui ne sait pas dire son dossier : la même chose, sans erreur.
     const c = pont({ dialogue: ["x.json"] }, { dossier: true });
     await ecrireParLePont(c.api, demande());
-    expect(c.appels).toEqual([["sauvegarderFichier", { defaultPath: NOM_DU_JOUR, filters: FILTRES, data: JSON_PROJET }]]);
+    expect(c.appels).toEqual([["sauvegarderFichier", { defaultPath: NOM_DU_JOUR, filters: FILTRES, data: JSON_PROJET, messageExemple: MSG }]]);
   });
 
   it("UN DIALOGUE FERMÉ REND UN CHEMIN VIDE, ET NON UN ABANDON : la sauvegarde écrit quand même l'en-cours", async () => {
@@ -85,7 +93,7 @@ describe("la cascade qui choisit où un projet s'écrit", () => {
   it("« ENREGISTRER SOUS » OUVRE LE DIALOGUE SUR LE FICHIER COURANT, sans écriture directe", async () => {
     const { api, appels } = pont({ dialogue: ["D:\\p\\copie.json"] });
     const issue = await ecrireParLePont(api, demande({ currentFilePath: "D:\\p\\projet.json", forceDialog: true, repertoire: "D:\\travail" }));
-    expect(appels).toEqual([["sauvegarderFichier", { defaultPath: "D:\\p\\projet.json", filters: FILTRES, data: JSON_PROJET }]]);
+    expect(appels).toEqual([["sauvegarderFichier", { defaultPath: "D:\\p\\projet.json", filters: FILTRES, data: JSON_PROJET, messageExemple: MSG, dossierTravail: "D:\\travail" }]]);
     expect(issue).toEqual({ abandon: false, chemin: "D:\\p\\copie.json" });
   });
 
@@ -101,7 +109,7 @@ describe("la cascade qui choisit où un projet s'écrit", () => {
     const issue = await ecrireParLePont(api, demande({ currentFilePath: "D:\\p\\projet.json" }));
     expect(appels).toEqual([
       ["ecrireFichier", "D:\\p\\projet.json", JSON_PROJET],
-      ["sauvegarderFichier", { defaultPath: "D:\\p\\projet.json", filters: FILTRES, data: JSON_PROJET }],
+      ["sauvegarderFichier", { defaultPath: "D:\\p\\projet.json", filters: FILTRES, data: JSON_PROJET, messageExemple: MSG }],
     ]);
     expect(issue).toEqual({ abandon: false, chemin: "D:\\p\\projet.json" });
     expect(alertes).toEqual([]);
@@ -118,8 +126,42 @@ describe("la cascade qui choisit où un projet s'écrit", () => {
   it("SANS ÉCRITURE DIRECTE, LE DIALOGUE S'OUVRE PRÉREMPLI DU FICHIER COURANT", async () => {
     const { api, appels } = pont({ dialogue: ["D:\\p\\projet.json"] }, { ecriture: true });
     const issue = await ecrireParLePont(api, demande({ currentFilePath: "D:\\p\\projet.json" }));
-    expect(appels).toEqual([["sauvegarderFichier", { defaultPath: "D:\\p\\projet.json", filters: FILTRES, data: JSON_PROJET }]]);
+    expect(appels).toEqual([["sauvegarderFichier", { defaultPath: "D:\\p\\projet.json", filters: FILTRES, data: JSON_PROJET, messageExemple: MSG }]]);
     expect(issue).toEqual({ abandon: false, chemin: "D:\\p\\projet.json" });
+  });
+
+  it("UN EXEMPLE LIVRÉ NE S'ÉCRIT PAS : le message le dit, puis le dialogue s'ouvre dans le dossier de travail, sous le même nom", async () => {
+    // DÉCIDÉ PAR FABIEN LE 2026-12-01 : l'édition reste libre, l'écriture sur le fichier est refusée.
+    const { api, appels } = pont({ protege: true, ecriture: [true], dialogue: ["D:\\travail\\un-tango.json"] });
+    const issue = await ecrireParLePont(api, demande({ currentFilePath: EXEMPLE, repertoire: "D:\\travail" }));
+    expect(appels).toEqual([
+      ["exempleProtege", EXEMPLE],
+      ["sauvegarderFichier", { defaultPath: "D:\\travail\\un-tango.json", filters: FILTRES, data: JSON_PROJET, messageExemple: MSG, dossierTravail: "D:\\travail" }],
+    ]);
+    expect(alertes, "le message nomme l'exemple").toEqual(["exemple : un-tango.json"]);
+    expect(issue, "la copie devient le fichier courant").toEqual({ abandon: false, chemin: "D:\\travail\\un-tango.json" });
+  });
+
+  it("SANS DOSSIER RÉGLÉ, la copie d'un exemple va dans celui du pont ; un dialogue fermé n'écrit rien", async () => {
+    const { api, appels } = pont({ protege: true, dossier: "E:\\attic\\work", dialogue: [undefined] });
+    const issue = await ecrireParLePont(api, demande({ currentFilePath: EXEMPLE }));
+    expect(appels.map((a) => a[0])).toEqual(["exempleProtege", "obtenirRepertoireTravail", "sauvegarderFichier"]);
+    expect((appels[2][1] as { defaultPath: string }).defaultPath).toBe("E:\\attic\\work\\un-tango.json");
+    expect(issue).toEqual({ abandon: false, chemin: undefined });
+  });
+
+  it("« EXPORTER LE PROJET » SUR UN EXEMPLE ne répète pas le message, et propose aussi le dossier de travail", async () => {
+    const { api, appels } = pont({ protege: true, dialogue: ["D:\\travail\\autre.json"] });
+    await ecrireParLePont(api, demande({ currentFilePath: EXEMPLE, forceDialog: true, repertoire: "D:\\travail" }));
+    expect(appels[1]).toEqual(["sauvegarderFichier", { defaultPath: "D:\\travail\\un-tango.json", filters: FILTRES, data: JSON_PROJET, messageExemple: MSG, dossierTravail: "D:\\travail" }]);
+    expect(alertes).toEqual([]);
+  });
+
+  it("UN FICHIER QUI N'EST PAS UN EXEMPLE s'écrit directement, la question posée", async () => {
+    const { api, appels } = pont({ protege: false, ecriture: [true] });
+    await ecrireParLePont(api, demande({ currentFilePath: "D:\\p\\projet.json" }));
+    expect(appels).toEqual([["exempleProtege", "D:\\p\\projet.json"], ["ecrireFichier", "D:\\p\\projet.json", JSON_PROJET]]);
+    expect(alertes).toEqual([]);
   });
 
   it("LA CONSOLE DIT, COMME AVANT, SI LE PONT ÉCRIT DIRECTEMENT", async () => {

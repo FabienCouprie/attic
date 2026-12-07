@@ -35,6 +35,14 @@ export type DecisionSauvegarde =
   | "sans-ecriture-directe"
   /** Rien n'a changé depuis la dernière écriture : ne pas toucher au fichier. */
   | "inchange"
+  /**
+   * Le fichier ouvert est un exemple livré avec l'application : il ne s'écrase pas, décidé par
+   * Fabien le 2026-12-01. ELLE S'EN ABSTIENT SANS RIEN DIRE : c'est elle qui réécrivait les exemples,
+   * trente secondes après qu'on y avait touché, et le message de l'exemple est celui de
+   * « Sauvegarder l'en-cours », qui ouvre « Enregistrer sous ». L'édition reste libre, et
+   * l'en-cours garde le travail. Voir `electron/exemples-proteges.cjs`.
+   */
+  | "exemple-livre"
   | "a-ecrire"
   /**
    * L'écriture a été tentée et REFUSÉE — disque plein, fichier verrouillé, dossier hors des
@@ -56,6 +64,8 @@ export function decisionSauvegardeAuto(etat: {
   /** Ce que l'affichage pose à l'instant, et ce que le fichier en porte. Absents : cela ne se compare pas. */
   rendu?: string;
   dernierRendu?: string;
+  /** Le fichier est un exemple livré, d'après le pont. Absent : il n'en est pas un. */
+  exempleLivre?: boolean;
 }): DecisionSauvegarde {
   // Coupée, elle l'est pour de bon : ni au battement, ni à la fermeture. « Désactiver la
   // sauvegarde automatique » ne peut pas vouloir dire « sauf une fois de temps en temps ».
@@ -64,13 +74,23 @@ export function decisionSauvegardeAuto(etat: {
   // Sans `ecrireFichier`, sauvegarder passerait par un dialogue ou un téléchargement :
   // une sauvegarde automatique doit rester invisible, ou ne pas avoir lieu.
   if (!etat.ecritureDirecte) return "sans-ecriture-directe";
-  if (etat.dernierJson === undefined || etat.dernierJson === null || etat.json !== etat.dernierJson) return "a-ecrire";
+  if (etat.dernierJson === undefined || etat.dernierJson === null || etat.json !== etat.dernierJson) return saufUnExemple(etat);
   // LE PROJET N'A PAS BOUGÉ, RESTE CE QUE L'AFFICHAGE POSE : la vue, et la taille des nœuds. Une vue
   // déplacée ou une note agrandie s'écrivent, comme avant. Mais pour un fichier qu'on vient d'ouvrir,
   // rien de cela n'est connu : la vue se pose après le graphe, un fichier qui n'en porte pas est
   // cadré, et chaque nœud reçoit la taille que son rendu mesure. Inconnu, cela ne fait rien écrire.
   if (etat.rendu === undefined || etat.dernierRendu === undefined) return "inchange";
-  return etat.rendu === etat.dernierRendu ? "inchange" : "a-ecrire";
+  return etat.rendu === etat.dernierRendu ? "inchange" : saufUnExemple(etat);
+}
+
+/**
+ * Ce qu'on écrirait, sauf sur un exemple livré, qui ne s'écrase pas, quoi qu'on y ait touché.
+ *
+ * LES DEUX GARDES SE COMPLÈTENT. « Inchangé » épargne un projet que personne n'a touché, exemple ou
+ * non ; celui-ci épargne un exemple qu'on a modifié, que la sauvegarde automatique aurait écrit.
+ */
+function saufUnExemple(etat: { exempleLivre?: boolean }): DecisionSauvegarde {
+  return etat.exempleLivre ? "exemple-livre" : "a-ecrire";
 }
 
 /**
