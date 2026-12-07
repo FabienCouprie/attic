@@ -53,6 +53,34 @@ const MODELE_BASE = "acestep-v15-base-Q6_K.gguf";
  */
 const MODELES = { rapide: MODELE_RAPIDE, base: MODELE_BASE };
 
+/**
+ * Le guidage de chaque débruiteur, quand le nœud ne le pose pas.
+ *
+ * LE MOTEUR NE LE FAIT PAS SUIVRE LE MODÈLE, à la différence des pas et du glissement : un
+ * `guidance_scale` absent vaut 1,0 pour tous, base comprise (`pipeline-synth-ops.cpp` d'acestep.cpp,
+ * « 0 = auto (1.0 for all models) »). C'est donc ici que le zéro du nœud devient la valeur du
+ * modèle, et une requête de rendu nomme son guidage comme elle nomme son modèle.
+ *
+ * MESURÉ LE 2026-12-07 sur une RTX 2060, voix seule de vingt secondes, rapport harmoniques sur
+ * bruit de la voix après un passe-haut à 150 Hz, mêmes plans et mêmes graines :
+ *
+ *   rapide   de 1 à 7,5   le rapport médian baisse sur quatre plans sur quatre, de 0,2 à 3,2 dB,
+ *                         1,8 dB en moyenne ; au quart le plus bruité, 2,7 dB en moyenne
+ *   base     de 1 à 7,5   15,5 → 18,4 dB, une seule prise
+ *
+ * Le rapide est distillé pour tourner sans guidage : le moteur avertit lui-même, au-dessus de 1,
+ * « stacking CFG on top usually oversaturates », et le rendu s'allonge, de 10,5 à 11,1 s au guidage 1
+ * contre 13,7 à 14,7 s à 7,5 sur ces vingt secondes, chargement compris. La base, elle, en a besoin :
+ * à 1,0 sur une voix à accompagner, elle ne construit rien (voir `chanson-accompagnement.ts`).
+ *
+ * CE QUE LA MESURE NE DIT PAS : rien n'a été écouté, et le rapport harmoniques sur bruit n'est qu'un
+ * indice de voix éraillée. La base ne porte qu'une prise.
+ *
+ * UN DÉBRUITEUR QUE LA TABLE NE CONNAÎT PAS NE REÇOIT RIEN : un plan peut nommer le sien, et le
+ * moteur garde alors sa propre consigne.
+ */
+const GUIDAGE_DU_MODELE = { [MODELE_RAPIDE]: 1, [MODELE_BASE]: 7.5 };
+
 const TACHES = {
   text2music: { source: false, base: false, piste: false, offerte: true },
   cover: { source: true, base: false, piste: false, offerte: true },
@@ -128,7 +156,15 @@ function appliquerTache(plan, options = {}) {
   // ZÉRO NE POSE RIEN, et le moteur prend alors la valeur du modèle : voir `MODELES`.
   if (Number.isFinite(options.pas) && options.pas > 0) sortie.inference_steps = options.pas;
   if (Number.isFinite(options.shift) && options.shift > 0) sortie.shift = options.shift;
-  if (Number.isFinite(options.guidage)) sortie.guidance_scale = options.guidage;
+  // LE GUIDAGE SUIT LE MODÈLE quand le nœud ne le pose pas : voir `GUIDAGE_DU_MODELE`. Il se lit
+  // APRÈS le choix du débruiteur, puisque c'est le fichier retenu qui décide. Un plan qui porte déjà
+  // le sien le garde, comme il garde son modèle. ZÉRO N'EST PAS UNE CONSIGNE, ni dans les options ni
+  // dans le plan : le moteur le lirait comme 1,0, sur la base aussi.
+  const guidageDuPlan = Number.isFinite(sortie.guidance_scale) && sortie.guidance_scale > 0;
+  if (Number.isFinite(options.guidage) && options.guidage > 0) sortie.guidance_scale = options.guidage;
+  else if (!guidageDuPlan && Object.hasOwn(GUIDAGE_DU_MODELE, sortie.synth_model)) {
+    sortie.guidance_scale = GUIDAGE_DU_MODELE[sortie.synth_model];
+  }
   if (fiche.base && sortie.synth_model === MODELE_RAPIDE) {
     return {
       ok: false,
@@ -194,6 +230,6 @@ function requetePlanification(options = {}) {
 }
 
 module.exports = {
-  TACHES, MODES, MODELE_RAPIDE, MODELE_BASE, MODELES,
+  TACHES, MODES, MODELE_RAPIDE, MODELE_BASE, MODELES, GUIDAGE_DU_MODELE,
   appliquerTache, plageProlongement, plageDemandee, modeValide, requetePlanification,
 };

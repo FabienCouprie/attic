@@ -150,6 +150,9 @@ const locales = ([
       + "« Rapide », cinquante pour « Base ». Le calcul s'allonge avec le nombre d'étapes.\n\n"
       + "« Glissement » déplace les instants auxquels le débruitage travaille. À zéro, le modèle prend "
       + "sa propre valeur : trois pour « Rapide », un pour « Base ».\n\n"
+      + "« Guidage » décide du poids que la description du plan porte dans le rendu. À zéro, le modèle "
+      + "prend le sien : un pour « Rapide », sept et demi pour « Base ». En montant, le rendu suit la "
+      + "description de plus près, et le risque d'artefacts croît avec elle.\n\n"
       + "« Calcul » nomme le périphérique employé.\n\n"
       + "« Tuile du décodeur » et « Recouvrement » décident du découpage du décodage audio. La mémoire "
       + "demandée suit la taille de la tuile, jamais la durée du morceau : une tuile de mille vingt-quatre "
@@ -170,6 +173,9 @@ const locales = ([
       + "« Fast », fifty for « Base ». The computation lengthens with the number of steps.\n\n"
       + "« Shift » moves the instants at which denoising works. At zero, the model takes its own value: "
       + "three for « Fast », one for « Base ».\n\n"
+      + "« Guidance » decides how much weight the plan's description carries in the render. At zero, "
+      + "the model takes its own: one for « Fast », seven and a half for « Base ». Higher up, the render "
+      + "follows the description more closely, and the risk of artefacts grows with it.\n\n"
       + "« Compute » names the device used.\n\n"
       + "« Decoder tile » and « Overlap » decide how the audio decoding is cut up. The memory required follows "
       + "the tile size, never the piece's length: a tile of one thousand and twenty-four frames asks for more "
@@ -188,11 +194,11 @@ const locales = ([
       { nom: "Timbre", nomEn: "Timbre", type: "audio", requis: false },
     ],
     sorties: [{ nom: "Audio", type: "audio", sousType: "stereo" }],
-    // LE GUIDAGE EST DANS LA LISTE PARTAGÉE, À 7,5, et ce composant n'a donc rien à surcharger :
-    // les quatre rendus partent de la même valeur, par décision du propriétaire. C'est ici que la
-    // mesure la soutient le mieux, ce composant n'ayant pas d'audio source : le guidage n'y arbitre
-    // qu'entre le rendu et la description, et 7,5 sort plus fort et plus ouvert dans l'aigu que le
-    // défaut du moteur. `chanson-aides.ts` porte ce que cela coûte aux trois autres.
+    // LE GUIDAGE EST DANS LA LISTE PARTAGÉE, À ZÉRO, et ce composant n'a donc rien à surcharger :
+    // les quatre rendus partent de la valeur de leur débruiteur, un sur « Rapide » et sept et demi
+    // sur « Base », par décision du propriétaire du 2026-12-07. C'est sur ce composant qu'elle a été
+    // mesurée, voix seule sans audio source : `electron/acestep-plan.cjs` porte la table et ses
+    // réserves, `chanson-aides.ts` ce que 7,5 coûtait aux trois autres.
     parametres: [PARAMETRE_MODELE, ...PARAMETRES_RENDU],
     async executer(ctx) {
       const pont = api();

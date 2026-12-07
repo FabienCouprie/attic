@@ -243,6 +243,42 @@
     "réglage « Poids du style » : défaut 0.5 → 0.2"
    ],
    "raison": "Lot du régime de l'entraînement, demandé par Fabien le 2026-12-06 ; le nouveau défaut lui a été annoncé le même jour, mesure à l'appui. Le décodeur tourne désormais dans la disposition de son apprentissage, où il prédit presque deux fois mieux (0,685 bit par jeton sur douze chorals écartés, contre 1,276) : le style y corrige moins. Mesuré dans ce régime : 0,636 bit au poids 0,2, le meilleur, 0,673 à 0,5, qui ne gagne presque plus rien, 0,818 à 1. Seul un nœud sans la clé change, qui ne peut être qu'écrit à la main ; un graphe enregistré garde sa valeur. Aucun graphe livré n'emploie ce composant (exemples/, presets/, tests-e2e/, relevé le 2026-12-06), et il reste rangé sous « Test zone »."
+  },
+  {
+   "composant": "rendre-chanson",
+   "version": 2,
+   "date": "2026-12-07",
+   "ruptures": [
+    "réglage « Guidage » : défaut 7.5 → 0"
+   ],
+   "raison": "Décision de Fabien du 2026-12-07 (« Oui, fais-le »), sur la mesure du même jour : le guidage suit le débruiteur. À zéro, le nœud ne transmet rien et le processus principal pose un sur « Rapide » et sept et demi sur « Base » (electron/acestep-plan.cjs). Le défaut de 7,5 s'appliquait aux deux. Mesuré sur une voix seule de vingt secondes, quatre plans, RTX 2060 : de 1 à 7,5, le rapport harmoniques sur bruit médian du rapide baisse sur quatre plans sur quatre, de 1,8 dB en moyenne, et le moteur avertit lui-même qu'un guidage au-dessus de 1 sature un modèle distillé ; celui de la base passe de 15,5 à 18,4 dB, une seule prise. Rien n'a été écouté. Un graphe enregistré qui porte la clé garde sa valeur, 7,5 compris, sur l'un comme sur l'autre débruiteur. Seul un graphe sans la clé change, écrit avant ce réglage ou à la main : sur « Rapide » il envoyait 7,5 depuis l'arrivée du réglage, et rend désormais à 1, ce que le moteur prenait de lui-même avant ; sur « Base » il rend à 7,5, comme hier. LE SENS DU ZÉRO CHANGE AUSSI, ce que le manifeste ne lit pas : un graphe qui porte zéro sur « Base » rendait à 1,0, la consigne du moteur pour tous les modèles, et rend désormais à 7,5 ; un le lui rend. Sur « Rapide », zéro rend le même fichier à l'octet, relevé le 2026-12-07. Les trois graphes livrés qui emploient ce composant, exemples/generer-une-piste-audio.json, exemples/une-chanson-prete-a-diffuser.json et exemples/une-piste-devient-une-chanson.json, portent « Guidage » à 7,5 sans « Modèle », donc sur « Rapide » : ils gardent 7,5 tant que Fabien n'en décide pas autrement. Aucun graphe de tests-e2e/ ni de presets/, relevé le 2026-12-07."
+  },
+  {
+   "composant": "reprendre-chanson",
+   "version": 2,
+   "date": "2026-12-07",
+   "ruptures": [
+    "réglage « Guidage » : défaut 7.5 → 0"
+   ],
+   "raison": "Même décision de Fabien du 2026-12-07 que pour « Rendre une chanson », le réglage venant de la même liste partagée : à zéro, le guidage est celui du débruiteur, un sur « Rapide » et sept et demi sur « Base ». La mesure du jour porte sur un rendu sans audio source ; sur une reprise, le relevé d'avant disait déjà que 7,5 coûtait un tiers de la ressemblance à l'audio reçu, corrélation 0,2099 sans guidage contre 0,1408 à 7,5. Un graphe enregistré qui porte la clé garde sa valeur. Seul un graphe sans la clé change, écrit avant ce réglage ou à la main : il rend à 1 sur « Rapide » au lieu de 7,5, et à 7,5 sur « Base » comme hier. Un graphe qui porte zéro sur « Base » rend désormais à 7,5 là où le moteur prenait 1,0, ce que le manifeste ne lit pas. Aucun graphe de exemples/, de tests-e2e/ ni de presets/ n'emploie ce composant, relevé le 2026-12-07."
+  },
+  {
+   "composant": "retoucher-chanson",
+   "version": 2,
+   "date": "2026-12-07",
+   "ruptures": [
+    "réglage « Guidage » : défaut 7.5 → 0"
+   ],
+   "raison": "Même décision de Fabien du 2026-12-07 que pour « Rendre une chanson », le réglage venant de la même liste partagée : à zéro, le guidage est celui du débruiteur, un sur « Rapide » et sept et demi sur « Base ». L'effet du guidage sur une retouche n'a pas été mesuré : la mesure du jour porte sur un rendu sans audio source. Un graphe enregistré qui porte la clé garde sa valeur. Seul un graphe sans la clé change, écrit avant ce réglage ou à la main : il rend à 1 sur « Rapide » au lieu de 7,5, et à 7,5 sur « Base » comme hier. Un graphe qui porte zéro sur « Base » rend désormais à 7,5 là où le moteur prenait 1,0, ce que le manifeste ne lit pas. Aucun graphe de exemples/, de tests-e2e/ ni de presets/ n'emploie ce composant, relevé le 2026-12-07."
+  },
+  {
+   "composant": "prolonger-chanson",
+   "version": 2,
+   "date": "2026-12-07",
+   "ruptures": [
+    "réglage « Guidage » : défaut 7.5 → 0"
+   ],
+   "raison": "Même décision de Fabien du 2026-12-07 que pour « Rendre une chanson », le réglage venant de la même liste partagée : à zéro, le guidage est celui du débruiteur, un sur « Rapide » et sept et demi sur « Base ». L'effet du guidage sur un prolongement n'a pas été mesuré : la mesure du jour porte sur un rendu sans audio source. Un graphe enregistré qui porte la clé garde sa valeur. Seul un graphe sans la clé change, écrit avant ce réglage ou à la main : il rend à 1 sur « Rapide » au lieu de 7,5, et à 7,5 sur « Base » comme hier. Un graphe qui porte zéro sur « Base » rend désormais à 7,5 là où le moteur prenait 1,0, ce que le manifeste ne lit pas. Aucun graphe de exemples/, de tests-e2e/ ni de presets/ n'emploie ce composant, relevé le 2026-12-07."
   }
  ]
 }
