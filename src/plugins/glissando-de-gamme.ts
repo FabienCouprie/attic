@@ -49,7 +49,7 @@ function cote<S extends Cote>(suffixeFr: S, suffixeEn: string, gamme: number, oc
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "glissando-de-gamme", nomDicte: "glissement de gamme", nom: "Glissando de gamme", nomEn: "Scale Glissando",
+    id: "glissando-de-gamme", nomDicte: "glissement de gamme", nomDicteEn: "scale glide", nom: "Glissando de gamme", nomEn: "Scale Glissando",
     univers: "Entrées", famille: "Génération",
     resume: "Fait glisser tous les degrés d'une gamme vers ceux d'une autre, chacun vers celui de même rang.",
     resumeEn: "Slides every degree of a scale onto another's, each onto the one of the same rank.",

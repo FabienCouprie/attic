@@ -9,7 +9,7 @@ import { avecDoc } from "./notices";
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "gendyn-xenakis", nomDicte: "synthèse stochastique", nom: "GENDYN (Xenakis)", nomEn: "GENDYN (Xenakis)",
+    id: "gendyn-xenakis", nomDicte: "synthèse stochastique", nomDicteEn: "stochastic synthesis", nom: "GENDYN (Xenakis)", nomEn: "GENDYN (Xenakis)",
     // Générateur sans entrée : sa place est parmi les sources.
     univers: "Entrées", famille: "Génération",
     resume: "Synthèse stochastique : la forme d'onde est une marche aléatoire bornée.",

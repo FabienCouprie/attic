@@ -238,9 +238,18 @@ const sansAccents = (s: string): string => s.toLowerCase().normalize("NFD").repl
 export const normaliserPourDictee = (s: string): string =>
   s.toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim();
 
-/** Le nom parlé d'une fiche dans la langue demandée, normalisé, ou la chaîne vide. */
+/**
+ * Le nom parlé d'une fiche dans la langue demandée, normalisé, ou la chaîne vide.
+ *
+ * L'ANGLAIS NE SE REPLIE PAS SUR LE NOM PARLÉ FRANÇAIS. Il le faisait, et c'était sans effet tant
+ * que `HORS_LEXIQUE_EN` était vide, aucun nom anglais n'étant alors écarté. Relevé à la mesure du
+ * modèle anglais le 2026-11-28 : sur les cent douze composants dont le nom anglais ne se dit pas,
+ * quatre-vingt-dix-neuf portent un `nomDicte`, et le repli aurait versé « réducteur de bits » ou
+ * « voix synthétique » dans la grammaire anglaise : la table de mots du modèle anglais n'a ni
+ * « réducteur », ni « voix », ni « synthétique », et il les aurait jetés à leur tour.
+ */
 const parle = (fr: string | undefined, en2: string | undefined, en: boolean): string =>
-  normaliserPourDictee(((en && en2) || fr) ?? "");
+  normaliserPourDictee((en ? en2 : fr) ?? "");
 
 export async function nomsDeDictee(en = false): Promise<{ ficheId: string; nom: string }[]> {
   const registre = await obtenirRegistre();

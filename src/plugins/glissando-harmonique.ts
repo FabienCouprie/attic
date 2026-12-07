@@ -52,7 +52,7 @@ function cote<S extends Cote>(suffixeFr: S, suffixeEn: string, octaveDefaut: num
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "glissando-harmonique", nomDicte: "glissement harmonique", nom: "Glissando harmonique", nomEn: "Harmonic Glissando",
+    id: "glissando-harmonique", nomDicte: "glissement harmonique", nomDicteEn: "harmonic glide", nom: "Glissando harmonique", nomEn: "Harmonic Glissando",
     univers: "Entrées", famille: "Génération",
     resume: "Fait glisser un accord entier vers un autre, chaque voix rejoignant la sienne sans jamais se poser.",
     resumeEn: "Slides a whole chord into another, each voice joining its own without ever settling.",

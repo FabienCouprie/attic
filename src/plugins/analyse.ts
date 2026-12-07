@@ -61,7 +61,7 @@ export const fiches: FicheAudio[] = ([
    }, nomEn: "Audio Analysis", resumeEn: "Analyse tempo, key, song/instrumental type.",
  }),
   fiche({
-    id: "musicxml", nomDicte: "partition en fichier", nom: "MusicXML", nomEn: "MusicXML", univers: "Visualisation", famille: "Analyse",
+    id: "musicxml", nomDicte: "partition en fichier", nomDicteEn: "music x m l", nom: "MusicXML", nomEn: "MusicXML", univers: "Visualisation", famille: "Analyse",
     resume: "Convertit un MIDI en partition MusicXML, le format que lisent MuseScore, Finale et Sibelius.",
     resumeEn: "Converts MIDI into a MusicXML score, the format MuseScore, Finale and Sibelius read.",
     // UNE SECONDE ENTRÉE, APRÈS LA PREMIÈRE ET NON À SA PLACE : les arêtes enregistrées visent le
@@ -314,7 +314,7 @@ export const fiches: FicheAudio[] = ([
    }, nomEn: "Analysis Player", resumeEn: "Displays an analysis result and allows listening.",
  }),
   fiche({
-    id: "classificateur-genre", nom: "Classificateur de genre", univers: "Visualisation", famille: "Analyse",
+    id: "classificateur-genre", nomDicteEn: "genre detector", nom: "Classificateur de genre", univers: "Visualisation", famille: "Analyse",
     resume: "Identifie le genre musical d'un morceau via IA ou heuristiques.",
     entrees: [{ nom: "Audio", type: "audio" }],
     sorties: [{ nom: "Audio", type: "audio" }, { nom: "Genres", type: "texte" }],
@@ -396,4 +396,11 @@ export const fiches: FicheAudio[] = ([
   "rms-meyda": "niveau efficace",
   "zcr-meyda": "passages par zéro",
   "rolloff-spectral-meyda": "limite du spectre",
+}, {
+  // En anglais aussi : le modèle anglais n'a ni « meyda », ni « centroid », ni « zcr », ni
+  // « rolloff ». Relevé le 2026-11-28, noms choisis par Fabien.
+  "centroide-spectral": "spectrum center",
+  "rms-meyda": "rms level",
+  "zcr-meyda": "zero crossings",
+  "rolloff-spectral-meyda": "spectral roll off",
 }));

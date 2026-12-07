@@ -8,7 +8,7 @@ import { entreeAudio, sansEntree } from "./lire-entree";
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "enveloppe-adsr", nomDicte: "enveloppe en quatre temps", nom: "Enveloppe ADSR", nomEn: "ADSR Envelope",
+    id: "enveloppe-adsr", nomDicte: "enveloppe en quatre temps", nomDicteEn: "a d s r envelope", nom: "Enveloppe ADSR", nomEn: "ADSR Envelope",
     univers: "Traitement", famille: "Effets",
     resume: "Modèle le volume du son dans le temps (attaque, déclin, maintien, relâchement).",
     resumeEn: "Shapes the sound's volume over time (attack, decay, sustain, release).",

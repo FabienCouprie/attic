@@ -107,14 +107,47 @@ const HORS_LEXIQUE_FR: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * LE MODÈLE ANGLAIS N'A PAS ÉTÉ MESURÉ, et sa liste est donc vide.
+ * Les mots du catalogue absents du lexique du modèle VOSK ANGLAIS, `vosk-model-small-en-us-0.15`.
  *
- * La dire vide plutôt que de recopier la française est la seule chose honnête : les deux
- * lexiques n'ont pas les mêmes manques, et « flanger » ou « vocoder », absents du français,
- * sont des mots anglais ordinaires. L'anglais garde donc le comportement d'avant, et ce qui
- * s'y passe reste à relever.
+ * ═══ QUATRE-VINGT-DIX MOTS RELEVÉS PAR LE GARDE `tests-e2e/lexique-dictee.spec.ts` ═══
+ *
+ * La liste était vide « faute de mesure », et ce commentaire disait « flanger » et « vocoder » des
+ * mots anglais ordinaires, que le modèle anglais aurait donc. C'était faux : il jette l'un et
+ * l'autre. Lancée dans l'interface anglaise le 2026-11-28, la dictée a vu le moteur jeter
+ * quatre-vingt-sept mots, et cent douze composants entraient amputés dans la grammaire anglaise :
+ * « phase vocoder pitch » y devenait « phase pitch », « csound score » y devenait « score ».
+ * Relancée le 2026-12-07 sur le catalogue d'alors, elle en a vu jeter trois de plus, « sf2 »,
+ * « soundfont » et « soundhelix », portés par cinq composants venus entre-temps.
+ *
+ * LE MÊME RELEVÉ SE FAIT SANS LANCER LA DICTÉE, et il a été fait pour le contre-vérifier. Le
+ * modèle n'a pas de `words.txt` : sa table de mots est dans `graph/Gr.fst`, 152 217 entrées
+ * triées, chacune un entier de longueur, les octets du mot et sa clé. Croisée avec la grammaire,
+ * elle a prédit, les deux fois, exactement les mots que le moteur a jetés, ni plus ni moins.
+ *
+ * UN DICTIONNAIRE ANGLAIS NE DIT PAS CE QUE CE MODÈLE A. « tremolo », « torus », « quantize »,
+ * « tritone », « exciter » et « palindrome » sont des mots anglais, et ce petit modèle ne les a
+ * pas ; « granular », « looper » et « reverb », qui manquent au modèle français, il les a. Seule
+ * la mesure tranche, ce que la liste vide disait déjà.
  */
-const HORS_LEXIQUE_EN: ReadonlySet<string> = new Set();
+const HORS_LEXIQUE_EN: ReadonlySet<string> = new Set([
+  // Noms propres, marques et mots qu'on en a tirés
+  "coconet", "colorsynth", "csound", "distilgpt", "gendyn", "karplus", "kokoro", "lucier",
+  "meyda", "möbius", "nancarrow", "nørgård", "ollama", "paulstretch", "pixeltone", "quadrafuzz",
+  "qwen2", "risset", "songsee", "soundtouch", "speecht5", "tonnetz", "vexflow", "vosim", "vosk",
+  "bitcrusher", "bytebeat", "schaefferian", "soundfont", "soundhelix",
+  // Sigles
+  "adsr", "ddsp", "fof", "lstm", "lufs", "mp3", "musicxml", "pghi", "sf2", "sfz", "stn", "zcr",
+  // Termes techniques que le lexique du modèle n'a pas
+  "aligner", "ambisonic", "arpeggiator", "arpeggio", "attractor", "brassage", "centroid",
+  "classifier", "declipper", "denoise", "dereverb", "exciter", "expander", "flanger",
+  "glissando", "harmonizer", "inpainting", "isomorphic", "micromontage", "mosaicing",
+  "multiband", "normalizer", "octaver", "palindrome", "panner", "quantize", "quantizer",
+  "renderer", "rolloff", "sinusoids", "spatialiser", "spatialization", "torus", "transposer",
+  "tremolo", "tritone", "varispeed", "visualizer", "vocoder", "voicings", "wavelets",
+  "wavesets", "wavetable",
+  // Chiffres isolés, laissés par la normalisation des noms qui en portent
+  "0", "2", "5", "5b", "303",
+]);
 
 export const horsLexique = (en: boolean): ReadonlySet<string> =>
   (en ? HORS_LEXIQUE_EN : HORS_LEXIQUE_FR);

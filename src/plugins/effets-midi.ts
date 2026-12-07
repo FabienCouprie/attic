@@ -140,7 +140,7 @@ export const fiches: FicheAudio[] = ([
     },
   }),
   fiche({
-    id: "motif-retrograde", nomDicte: "motif à l'envers", nom: "Rétrograde et palindrome", nomEn: "Retrograde and Palindrome",
+    id: "motif-retrograde", nomDicte: "motif à l'envers", nomDicteEn: "backwards motif", nom: "Rétrograde et palindrome", nomEn: "Retrograde and Palindrome",
     univers: "Traitement", famille: "Effets",
     resume: "Joue un motif à l'envers, ou en aller-retour.",
     resumeEn: "Plays a pattern backwards, or there and back.",
@@ -340,7 +340,7 @@ export const fiches: FicheAudio[] = ([
     },
   }),
   fiche({
-    id: "transposeur-quantiseur-midi", nomDicte: "transposition et calage", nom: "Transposeur/Quantiseur MIDI", nomEn: "MIDI Transposer/Quantizer",
+    id: "transposeur-quantiseur-midi", nomDicte: "transposition et calage", nomDicteEn: "transpose and snap", nom: "Transposeur/Quantiseur MIDI", nomEn: "MIDI Transposer/Quantizer",
     univers: "Traitement", famille: "Effets",
     resume: "Transpose et/ou quantifie un fichier MIDI.",
     resumeEn: "Transposes and/or quantizes a MIDI file.",
@@ -453,7 +453,7 @@ export const fiches: FicheAudio[] = ([
     },
   }),
   fiche({
-    id: "aligneur-piste", nomDicte: "alignement de piste", nom: "Aligneur de piste", nomEn: "Track Aligner",
+    id: "aligneur-piste", nomDicte: "alignement de piste", nomDicteEn: "track alignment", nom: "Aligneur de piste", nomEn: "Track Aligner",
     univers: "Traitement", famille: "Montage",
     // AUCUN LECTEUR ICI. L'aperçu joue la PREMIÈRE sortie audio, et celle-ci est « Référence »,
     // c'est-à-dire l'entrée rendue telle quelle : le lecteur proposait d'écouter ce qu'on venait de

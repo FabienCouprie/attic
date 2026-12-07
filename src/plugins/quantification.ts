@@ -35,7 +35,7 @@ function lireMetrique(texte: string): [number, number] {
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "quantifier-rythme",
+    id: "quantifier-rythme", nomDicteEn: "snap to grid",
     nom: "Quantifier", nomEn: "Quantize",
     univers: "Traitement", famille: "Conversion",
     resume: "Écrit en rythme mesuré une séquence dont les durées sont quelconques.",

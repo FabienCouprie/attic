@@ -28,7 +28,7 @@ import {
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "oscillateur-table-onde", nom: "Oscillateur à table d'onde", nomEn: "Wavetable Oscillator",
+    id: "oscillateur-table-onde", nomDicteEn: "wave table oscillator", nom: "Oscillateur à table d'onde", nomEn: "Wavetable Oscillator",
     univers: "Entrées", famille: "Génération",
     resume: "Lit une banque de cycles et la balaie : le timbre voyage, la hauteur ne bouge pas.",
     resumeEn: "Reads a bank of cycles and scans it: the timbre travels, the pitch stays put.",

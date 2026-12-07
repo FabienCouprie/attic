@@ -21,7 +21,7 @@ const RAPPORTS: Record<string, number> = {
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "canon-nancarrow", nomDicte: "canon de tempo", nom: "Canon de tempo (Nancarrow)", nomEn: "Tempo Canon (Nancarrow)",
+    id: "canon-nancarrow", nomDicte: "canon de tempo", nomDicteEn: "tempo canon", nom: "Canon de tempo (Nancarrow)", nomEn: "Tempo Canon (Nancarrow)",
     univers: "Traitement", famille: "Effets",
     resume: "Superpose un motif à lui-même dans un rapport de tempo fixe.",
     resumeEn: "Layers a pattern against itself at a fixed tempo ratio.",

@@ -79,7 +79,7 @@ function trio<G extends Grandeur>(
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    id: "micromontage", nomDicte: "montage très fin",
+    id: "micromontage", nomDicte: "montage très fin", nomDicteEn: "micro montage",
     nom: "Micromontage", nomEn: "Micromontage",
     univers: "Traitement", famille: "Montage",
     resume: "Assemble un son à partir de milliers de fragments, chacun découpé et posé à sa place.",

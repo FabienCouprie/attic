@@ -31,8 +31,8 @@ const VELOCITE_PLEINE = 127;
 
 export const fiches: FicheAudio[] = ([
   fiche({
-    // « karplus » manque au lexique du moteur vocal : le nom parlé le remplace à la dictée.
-    id: "karplus-strong", nomDicte: "corde numérique", nom: "Corde de Karplus-Strong", nomEn: "Karplus-Strong String",
+    // « karplus » manque au lexique des deux moteurs vocaux : les noms parlés le remplacent à la dictée.
+    id: "karplus-strong", nomDicte: "corde numérique", nomDicteEn: "digital string", nom: "Corde de Karplus-Strong", nomEn: "Karplus-Strong String",
     univers: "Entrées", famille: "Génération",
     resume: "Joue chaque note d'un MIDI sur une corde de Karplus-Strong : une ligne à retard remplie de bruit, moyennée à chaque tour.",
     resumeEn: "Plays each note of a MIDI file on a Karplus-Strong string: a delay line filled with noise, averaged on each pass.",
