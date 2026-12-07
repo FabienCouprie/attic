@@ -94,9 +94,10 @@ export const fiches = ([
         docEn: "The line-up built around the vocal. The four tell apart the better the higher « Guidance » is." },
       ...parametresRenduAvec({
         // LE GUIDAGE VIENT DÉSORMAIS DE LA LISTE PARTAGÉE, avec ici sa propre plage et son propre
-        // défaut : zéro, qui ailleurs laisse le moteur décider, n'a pas de sens pour cette tâche.
-        // Mesuré : à 1,0 la sortie corrèle encore à 0,964 avec la voix reçue, c'est-à-dire qu'elle
-        // ne construit rien. La plage part donc de 1 et le défaut est 7,5.
+        // défaut : zéro, qui ailleurs prend la valeur du modèle, n'a rien à choisir sur un composant
+        // qui ne tourne que sur la base. Mesuré : à 1,0 la sortie corrèle encore à 0,964 avec la voix
+        // reçue, c'est-à-dire qu'elle ne construit rien. La plage part donc de 1 et le défaut est
+        // 7,5, écrit en clair, qui est aussi la valeur de ce modèle.
         "Guidage": {
           plage: [1, 10], defaut: 7.5,
           doc: "Poids de la description du plan. Au plus bas, l'accompagnement reste proche de la voix reçue ; en montant, il s'en éloigne et suit la description.",
