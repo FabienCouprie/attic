@@ -8,6 +8,9 @@
 //  · Un preset retiré par sa place disparaît, et lui seul quand un autre du même fichier porte le
 //    même rang.
 //  · Le sm24 ne se garde que si chacun des fichiers à points le porte.
+//  · Une boucle écrite avant son échantillon garde la boucle que l'original fait jouer à FluidSynth
+//    (FM SWEEP, relevé le 2026-12-08) ; une boucle bien formée, ou qui ne finit qu'au-delà de son
+//    échantillon, est décalée comme le reste.
 import { describe, expect, it } from "vitest";
 import { rendreAvecSF2 } from "./midi-soundfont";
 import { en24Bits, ecrireSF2, plage } from "./sf2-essai";
@@ -81,5 +84,25 @@ describe("la fusion de plusieurs fichiers sur leurs octets", () => {
     expect([tous.sm24Laisse, !!analyserSF2(tous.octets).sm24]).toEqual([false, true]);
     const unSans = fusionnerPlusieursOctetsSF2([{ octets: en24(seul("a", 100)) }, { octets: double() }, { octets: en24(seul("c", 80)) }], "x");
     expect([unSans.sm24Laisse, !!analyserSF2(unSans.octets).sm24]).toEqual([true, false]);
+  });
+
+  it("ÉCRIT LA BOUCLE QUE L'ORIGINAL FAIT JOUER quand le décalage en changerait le sens, et décale les autres", () => {
+    const n = Math.round(0.4 * SR);
+    // Comme FM SWEEP : un début de boucle écrit 500 points avant l'échantillon, 2³² − 500 dans le
+    // fichier. FluidSynth l'échange avec la fin, puis ramène la fin, au-delà de `smpl`, à celle de
+    // l'échantillon : il boucle les seize derniers points. Décalé tel quel, le début tomberait
+    // avant l'échantillon, ramené à son début : presque tout l'échantillon bouclerait.
+    const avant = ecrireSF2(
+      [
+        { nom: "Avant", donnees: sinus(100, 0.4), taux: SR, noteOriginale: 69, boucle: [-500, n - 16] },
+        { nom: "Bien", donnees: sinus(100, 0.4), taux: SR, noteOriginale: 69, boucle: [1000, 2000] },
+        { nom: "Longue", donnees: sinus(100, 0.4), taux: SR, noteOriginale: 69, boucle: [1000, n + 20] },
+      ],
+      [{ nom: "x", zones: [[[43, plage(0, 127)], [54, 1], [53, 0]]] }],
+      [{ nom: "x", programme: 0, banque: 0, zones: [[[41, 0]]] }],
+    );
+    const { octets } = fusionnerPlusieursOctetsSF2([{ octets: seul("Piano", 100) }, { octets: avant }], "x");
+    const boucles = analyserSF2(octets).echantillons.slice(1).map((e) => [e.nom, e.debutBoucle - e.debut, e.finBoucle - e.debut]);
+    expect(boucles).toEqual([["Avant", n - 16, n], ["Bien", 1000, 2000], ["Longue", 1000, n + 20]]);
   });
 });

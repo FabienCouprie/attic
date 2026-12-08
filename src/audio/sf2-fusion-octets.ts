@@ -14,6 +14,14 @@
 //    d'instruments qui le précèdent ;
 //  · les indices de sacs, de générateurs et de modulateurs sont recalculés en écrivant.
 //
+// UNE BOUCLE MAL ÉCRITE GARDE LE SENS QU'ELLE AVAIT (2026-12-08). Un lecteur corrige une boucle hors
+// de son échantillon d'après le début de l'échantillon et la longueur de `smpl` (`boucleJouee`) ; la
+// fusion change les deux. Le début de boucle de FM SWEEP, écrit 91 887 points avant son échantillon,
+// est échangé avec la fin depuis l'original, mais ramené au début de l'échantillon depuis la fusion :
+// FluidSynth bouclait les seize derniers points d'un côté, presque tout l'échantillon de l'autre.
+// Quand le décalage change ainsi la boucle jouée, la fusion écrit celle que l'original fait jouer ;
+// sinon les bornes sont décalées comme les autres nombres, et une boucle bien formée ne bouge pas.
+//
 // À N FICHIERS DEPUIS LE 2026-12-08, pour « Fusion d'un dossier de SoundFont » : enchaîner les
 // fusions deux à deux recopierait le résultat grandissant à chaque fichier, cent soixante fois sur le
 // dossier de validation. La fusion de deux fichiers est le cas N = 2, et ses cas n'ont pas bougé.
@@ -233,20 +241,43 @@ export interface PartDeFusion {
   deplaces?: ReadonlyMap<number, RangSF2>;
 }
 
-/** Un en-tête d'échantillon dont les bornes et le lien stéréo sont décalés des fichiers qui le précèdent. */
-function echantillonDecale(s: Uint8Array, points: number, echantillons: number): Uint8Array {
-  if (points === 0 && echantillons === 0) return s;
+/**
+ * La boucle que FluidSynth 2.6.3 joue d'un échantillon `[debut, fin)` dans un `smpl` de `n` points,
+ * bornes lues en entiers non signés de 32 bits (règle lue dans son source, dix cas mesurés à l'octet
+ * le 2026-12-08) : un début après la fin est échangé avec elle ; un début avant l'échantillon ou
+ * au-delà de `smpl` devient `debut`, une fin dans ce cas devient `fin` ; puis les deux sont ramenées
+ * dans `[debut, fin]`.
+ */
+function boucleJouee(debut: number, fin: number, de: number, a: number, n: number): [number, number] {
+  if (de > a) [de, a] = [a, de];
+  if (de < debut || de > n) de = debut;
+  if (a < debut || a > n) a = fin;
+  const dedans = (x: number) => Math.min(Math.max(x, debut), fin);
+  return [dedans(de), dedans(a)];
+}
+
+/** Un nombre non signé de 32 bits écrit à l'octet `p`, replié modulo 2³² comme dans le fichier. */
+function ecrireU32(c: Uint8Array, p: number, v: number) {
+  c[p] = v & 0xff; c[p + 1] = (v >> 8) & 0xff; c[p + 2] = (v >> 16) & 0xff; c[p + 3] = (v >>> 24) & 0xff;
+}
+
+/**
+ * Un en-tête d'échantillon dont les bornes et le lien stéréo sont décalés des fichiers qui le
+ * précèdent ; sa boucle, celle que son fichier de `n` points faisait jouer quand le décalage dans un
+ * `smpl` de `total` points en ferait jouer une autre.
+ */
+function echantillonDecale(s: Uint8Array, points: number, echantillons: number, n: number, total: number): Uint8Array {
   const c = s.slice();
-  for (const p of [20, 24, 28, 32]) {
-    const v = u32(c, p) + points;
-    c[p] = v & 0xff; c[p + 1] = (v >> 8) & 0xff; c[p + 2] = (v >> 16) & 0xff; c[p + 3] = (v >>> 24) & 0xff;
-  }
+  for (const p of [20, 24, 28, 32]) ecrireU32(c, p, u32(c, p) + points);
+  const [de, a] = boucleJouee(u32(s, 20), u32(s, 24), u32(s, 28), u32(s, 32), n);
+  const [deFusion, aFusion] = boucleJouee(u32(c, 20), u32(c, 24), u32(c, 28), u32(c, 32), total);
+  if (deFusion !== de + points || aFusion !== a + points) { ecrireU32(c, 28, de + points); ecrireU32(c, 32, a + points); }
   // Le lien stéréo désigne un échantillon du même fichier ; un échantillon mono (type 1) n'en a pas.
   if ((u16(c, 44) & 0x7fff) !== 1) {
     const lien = u16(c, 42) + echantillons;
     c[42] = lien & 0xff; c[43] = (lien >> 8) & 0xff;
   }
-  return c;
+  return c.every((x, i) => x === s[i]) ? s : c;
 }
 
 /** Les zones d'une entité, le générateur `type` de chacune décalé de `de`. */
@@ -278,9 +309,10 @@ export function fusionnerPlusieursOctetsSF2(parts: readonly PartDeFusion[], nom:
   const avecSm24 = unSm24 && !tables.some(sansSm24);
   const presets: Entite[] = [], instruments: Entite[] = [], echantillons: Uint8Array[] = [];
   let points = 0, nEch = 0, nInst = 0;
+  const total = somme((t) => t.smpl.length / 2);
   tables.forEach((t, k) => {
     const { ecartes, retires, deplaces } = parts[k];
-    for (const s of t.echantillons) echantillons.push(echantillonDecale(s, points, nEch));
+    for (const s of t.echantillons) echantillons.push(echantillonDecale(s, points, nEch, t.smpl.length / 2, total));
     for (const e of t.instruments) instruments.push({ entete: e.entete, zones: zonesDecalees(e, 53, nEch) });
     t.presets.forEach((e, i) => {
       if (ecartes?.has(rangDeLEntete(e.entete)) || retires?.has(i)) return;
