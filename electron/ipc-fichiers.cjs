@@ -11,7 +11,9 @@
 // déclare ce dossier racine avant toute fenêtre : la fonction qui installe les canaux le rend donc à
 // `main.cjs`.
 //
-// LES VINGT CANAUX S'ENREGISTRENT ENSEMBLE, à la place du premier des trois blocs. Ceux des deux
+// LES VINGT CANAUX S'ENREGISTRENT ENSEMBLE, à la place du premier des trois blocs ; un vingt et
+// unième, `exemples:protege`, les a rejoints le 2026-12-01 avec le refus d'écraser un exemple livré
+// (`exemples-proteges.cjs`). Ceux des deux
 // autres s'enregistrent donc un peu plus tôt qu'avant, toujours au chargement et avant toute
 // fenêtre ; un canal ne dépend pas de l'ordre où les autres s'inscrivent.
 //
@@ -28,15 +30,17 @@ const fs = require("fs");
 const path = require("path");
 const { ouvertureAutorisee, ecritureAutorisee, inscrireChemin } = require("./chemin-sur.cjs");
 const { declarerRacine, verdictRacine, racinesConnues } = require("./capacites-chemins.cjs");
+const { declarerDossierExemples, sousLesExemples, verdictExemple, messageDuDossier } = require("./exemples-proteges.cjs");
 const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { fenetreDe } = require("./fenetres.cjs");
 
 /**
- * Installe les vingt canaux `fichier:`, `dossier:`, `exemples:` et `mp3:`.
+ * Installe les vingt et un canaux `fichier:`, `dossier:`, `exemples:` et `mp3:`.
  *
  * @param ipcMain               le récepteur des IPC, déjà emballé par `main.cjs` ;
  * @param app                   pour l'empaquetage, `userData`, « Documents » ;
  * @param BrowserWindow         pour rattacher un dialogue à la fenêtre qui le demande ;
+ * @param dialog                pour le message d'un exemple désigné au dialogue d'enregistrement ;
  * @param shell                 pour ouvrir un chemin dans l'application par défaut ;
  * @param showSaveDialogSuivi   le dialogue d'enregistrement de `main.cjs`, qui accorde la racine ;
  * @param showOpenDialogSuivi   le dialogue d'ouverture de `main.cjs`, qui accorde la racine ;
@@ -44,28 +48,56 @@ const { fenetreDe } = require("./fenetres.cjs");
  * @returns `dossierDeTravailParDefaut`, que le démarrage appelle pour déclarer la racine.
  */
 function installerIpcFichiers({
-  ipcMain, app, BrowserWindow, shell, showSaveDialogSuivi, showOpenDialogSuivi, contexteRessources,
+  ipcMain, app, BrowserWindow, dialog, shell, showSaveDialogSuivi, showOpenDialogSuivi, contexteRessources,
 }) {
+  /**
+   * Le dialogue d'enregistrement, tant qu'il ne désigne pas un exemple livré. `null` s'il est fermé.
+   *
+   * UN EXEMPLE DÉSIGNÉ NE S'ÉCRASE PAS, décidé par Fabien le 2026-12-01 (`exemples-proteges.cjs`) : le
+   * message le dit, puis le dialogue se rouvre sur le dossier de travail, sous le même nom. Fermer le
+   * dialogue reste possible à chaque tour, et rien n'est alors écrit. LE MESSAGE VIENT DU RENDU,
+   * traduit, par `messageExemple` ; le repli suit la langue du système. LE DOSSIER AUSSI, par
+   * `dossierTravail` ; le repli est celui que l'application calcule.
+   */
+  async function dialogueHorsDesExemples(event, options, canal) {
+    const fenetre = fenetreDe(BrowserWindow, event);
+    let proposition = options.defaultPath || undefined;
+    for (;;) {
+      const resultat = await showSaveDialogSuivi(fenetre, {
+        defaultPath: proposition,
+        filters: options.filters || [{ name: "Tous", extensions: ["*"] }],
+      });
+      if (resultat.canceled || !resultat.filePath) return null;
+      if (!sousLesExemples(resultat.filePath)) return resultat.filePath;
+      inscrireChemin(canal, resultat.filePath, false, true);
+      console.error(`[attic] fichier:${canal} REFUSE: ${resultat.filePath} — ${verdictExemple(resultat.filePath).raison}`);
+      const message = typeof options.messageExemple === "string" && options.messageExemple.trim()
+        ? options.messageExemple : messageDuDossier(app.getLocale());
+      await (fenetre ? dialog.showMessageBox(fenetre, { type: "warning", message }) : dialog.showMessageBox({ type: "warning", message }));
+      const dossier = (typeof options.dossierTravail === "string" && options.dossierTravail.trim())
+        ? options.dossierTravail : dossierDeTravailParDefaut();
+      const nom = path.basename(resultat.filePath);
+      proposition = dossier ? path.join(dossier, nom) : nom;
+    }
+  }
+
   // --- IPC : enregistrer un fichier (dialogue + écriture) ---
   ipcMain.handle("fichier:sauvegarder", async (event, options) => {
-    const { defaultPath, filters, data } = options;
-    const resultat = await showSaveDialogSuivi(fenetreDe(BrowserWindow, event), {
-      defaultPath: defaultPath || undefined,
-      filters: filters || [{ name: "Tous", extensions: ["*"] }],
-    });
-    if (resultat.canceled || !resultat.filePath) return null;
+    const { data } = options;
+    const choisi = await dialogueHorsDesExemples(event, options, "sauvegarder");
+    if (!choisi) return null;
     // SÛR PAR CONSTRUCTION — la capacité est mintée et consommée dans le même geste —, MAIS LA RÈGLE
     // D'EXTENSION S'APPLIQUE QUAND MÊME : un appelant peut proposer `piege.bat` en `defaultPath`, et
     // l'on enregistre sans toujours lire le nom. Le relevé note la destination, ce qui apprend aussi
     // les dossiers où l'on enregistre vraiment.
-    const vS = ecritureAutorisee(resultat.filePath);
-    inscrireChemin("sauvegarder", resultat.filePath, vS.ok, true);
-    if (!vS.ok) { console.error(`[attic] fichier:sauvegarder REFUSE: ${resultat.filePath} — ${vS.raison}`); return null; }
+    const vS = ecritureAutorisee(choisi);
+    inscrireChemin("sauvegarder", choisi, vS.ok, true);
+    if (!vS.ok) { console.error(`[attic] fichier:sauvegarder REFUSE: ${choisi} — ${vS.raison}`); return null; }
     // PROMIS ET NON SYNCHRONE, comme les huit autres lectures et écritures de fichiers entiers des
     // handlers de ce fichier depuis le 2026-11-07 : le processus principal sert la fenêtre, les menus
     // et tous les IPC, et un fichier de 258 Mo le rendait sourd jusqu'à 411 ms. Voir `CHANGELOG.md`.
-    await fs.promises.writeFile(resultat.filePath, data, "utf-8");
-    return resultat.filePath;
+    await fs.promises.writeFile(choisi, data, "utf-8");
+    return choisi;
   });
 
   // --- IPC : ouvrir un fichier binaire (dialogue + lecture brute) ---
@@ -99,6 +131,16 @@ function installerIpcFichiers({
 
   ipcMain.handle("exemples:dossier", () => (fs.existsSync(dossierExemples()) ? dossierExemples() : null));
 
+  // CE DOSSIER NE S'ÉCRIT PAS, déclaré ici, au chargement, avant toute fenêtre : voir
+  // `exemples-proteges.cjs`. Les cinq canaux qui écrivent ou effacent le consultent.
+  declarerDossierExemples(dossierExemples());
+
+  // --- IPC : ce chemin est-il celui d'un exemple livré ? ---
+  // L'interface le demande avant d'enregistrer, pour dire pourquoi elle ouvre « Enregistrer sous »
+  // au lieu d'écrire ; et la sauvegarde automatique, pour s'abstenir. Le refus, lui, ne dépend pas
+  // de cette question : les canaux d'écriture le tiennent d'eux-mêmes.
+  ipcMain.handle("exemples:protege", (_event, chemin) => sousLesExemples(chemin));
+
   ipcMain.handle("fichier:ouvrir", async (event, options) => {
     const { defaultPath, filters } = options;
     const resultat = await showOpenDialogSuivi(fenetreDe(BrowserWindow, event), {
@@ -130,19 +172,17 @@ function installerIpcFichiers({
 
   // --- IPC : sauvegarder un fichier binaire (audio WAV) ---
   ipcMain.handle("fichier:sauvegarder-binaire", async (event, options) => {
-    const { defaultPath, filters, buffer } = options;
-    const resultat = await showSaveDialogSuivi(fenetreDe(BrowserWindow, event), {
-      defaultPath: defaultPath || undefined,
-      filters: filters || [{ name: "Tous", extensions: ["*"] }],
-    });
-    if (resultat.canceled || !resultat.filePath) return null;
+    const { buffer } = options;
+    // LE MÊME DIALOGUE, qui ne laisse rien enregistrer dans le dossier des exemples.
+    const choisi = await dialogueHorsDesExemples(event, options, "sauvegarder-binaire");
+    if (!choisi) return null;
     // Même règle que la sauvegarde texte, et pour la même raison.
-    const vB = ecritureAutorisee(resultat.filePath);
-    inscrireChemin("sauvegarder-binaire", resultat.filePath, vB.ok, true);
-    if (!vB.ok) { console.error(`[attic] fichier:sauvegarder-binaire REFUSE: ${resultat.filePath} — ${vB.raison}`); return null; }
+    const vB = ecritureAutorisee(choisi);
+    inscrireChemin("sauvegarder-binaire", choisi, vB.ok, true);
+    if (!vB.ok) { console.error(`[attic] fichier:sauvegarder-binaire REFUSE: ${choisi} — ${vB.raison}`); return null; }
     const buf = Buffer.from(buffer);
-    await fs.promises.writeFile(resultat.filePath, buf);
-    return resultat.filePath;
+    await fs.promises.writeFile(choisi, buf);
+    return choisi;
   });
 
   // --- IPC : choisir un dossier ---
@@ -208,14 +248,20 @@ function installerIpcFichiers({
     // `chemin-sur.cjs`. ELLE NE DISTINGUE PLUS CE QUI S'ECRIT DE CE QUI S'OUVRE : l'exemption des
     // interpretes a ete retiree le 2026-10-26, sa justification etant fausse — `python:executer` et
     // `julia:executer` materialisent eux-memes leurs scripts, et ne passent jamais par ce pont.
+    //
+    // UN EXEMPLE LIVRÉ NE S'ÉCRASE PAS, et c'est ce canal qui l'écrasait : Ctrl+S sur un fichier
+    // courant, la sauvegarde automatique et celle de la fermeture passent toutes par lui. Le refus
+    // tient même sous une racine accordée, ce que le dossier des exemples devient au premier dialogue
+    // d'ouverture qui y choisit un fichier. Voir `exemples-proteges.cjs`.
     const verdict = ecritureAutorisee(chemin);
+    const exemple = verdict.ok ? verdictExemple(chemin) : { ok: true };
     // ET LE BORNAGE PAR RACINES, dont la sanction est ARMÉE par défaut depuis le 2026-10-27 :
     // hors racine, on refuse. `ATTIC_RACINES_STRICTES=0` l'éteint pour un diagnostic. Le refus rend
     // `null`, et chaque appelant le DIT : `src/docs/contrat-ecritures-refusees.test.ts` y veille.
-    const racine = verdict.ok ? verdictRacine(chemin) : { ok: false, sousRacine: false };
-    inscrireChemin("ecrire", chemin, verdict.ok && racine.ok, racine.sousRacine);
-    if (!verdict.ok || !racine.ok) {
-      const pourquoi = verdict.raison || racine.raison;
+    const racine = verdict.ok && exemple.ok ? verdictRacine(chemin) : { ok: false, sousRacine: false };
+    inscrireChemin("ecrire", chemin, verdict.ok && exemple.ok && racine.ok, racine.sousRacine);
+    if (!verdict.ok || !exemple.ok || !racine.ok) {
+      const pourquoi = verdict.raison || exemple.raison || racine.raison;
       console.error(`[attic] fichier:ecrire REFUSE: ${chemin} — ${pourquoi}`);
       if (racine.raison) console.error(`[attic] racines déclarées : ${racinesConnues().join(", ") || "aucune"}`);
       return null;
@@ -242,11 +288,13 @@ function installerIpcFichiers({
     //
     // Relevé en comptant les écritures directes du processus principal : il y en a DIX, et la barrière
     // n'en couvrait qu'UNE. C'est la cible qui est contrôlée, la source n'étant que lue.
+    // Et la cible n'est pas un exemple livré, pour la même raison que l'écriture.
     const verdictC = ecritureAutorisee(cible);
-    const racineC = verdictC.ok ? verdictRacine(cible) : { ok: false, sousRacine: false };
-    inscrireChemin("copier", cible, verdictC.ok && racineC.ok, racineC.sousRacine);
-    if (!verdictC.ok || !racineC.ok) {
-      console.error(`[attic] fichier:copier REFUSE: ${cible} — ${verdictC.raison || racineC.raison}`);
+    const exempleC = verdictC.ok ? verdictExemple(cible) : { ok: true };
+    const racineC = verdictC.ok && exempleC.ok ? verdictRacine(cible) : { ok: false, sousRacine: false };
+    inscrireChemin("copier", cible, verdictC.ok && exempleC.ok && racineC.ok, racineC.sousRacine);
+    if (!verdictC.ok || !exempleC.ok || !racineC.ok) {
+      console.error(`[attic] fichier:copier REFUSE: ${cible} — ${verdictC.raison || exempleC.raison || racineC.raison}`);
       return null;
     }
     try {
@@ -491,11 +539,14 @@ function installerIpcFichiers({
   // ET IL FAUDRA QUE LE DOSSIER TEMPORAIRE SOIT UNE RACINE AVANT D'ARMER LA SANCTION : `python:executer`
   // et `julia:executer` y ecrivent leurs scripts, et les noeuds y suppriment leurs fichiers de
   // travail. Armer sans l'avoir declare casserait ces suppressions-la, en silence.
+  //
+  // UN EXEMPLE LIVRÉ NE S'EFFACE PAS NON PLUS : effacer est la forme la plus complète de l'écraser.
   ipcMain.handle("fichier:supprimer", async (_event, chemin) => {
-    const racine = verdictRacine(chemin);
-    inscrireChemin("supprimer", chemin, racine.ok, racine.sousRacine);
-    if (!racine.ok) {
-      console.error(`[attic] fichier:supprimer REFUSE: ${chemin} — ${racine.raison}`);
+    const exemple = verdictExemple(chemin);
+    const racine = exemple.ok ? verdictRacine(chemin) : { ok: false, sousRacine: false };
+    inscrireChemin("supprimer", chemin, exemple.ok && racine.ok, racine.sousRacine);
+    if (!exemple.ok || !racine.ok) {
+      console.error(`[attic] fichier:supprimer REFUSE: ${chemin} — ${exemple.raison || racine.raison}`);
       return false;
     }
     try {

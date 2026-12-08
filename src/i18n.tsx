@@ -21,6 +21,18 @@ const DICO: Record<string, Record<Langue, string>> = {
     fr: "La sauvegarde automatique de « {chemin} » a été refusée (disque plein, fichier verrouillé, ou dossier non autorisé). Elle réessaiera toutes les 30 secondes. Ctrl+S ouvrira le dialogue d'enregistrement : confirmer l'emplacement autorise l'application à y écrire.",
     en: "The autosave of « {chemin} » was refused (disk full, file locked, or folder not allowed). It will retry every 30 seconds. Ctrl+S will open the save dialog: confirming the location allows the application to write there.",
   },
+  // UN EXEMPLE LIVRÉ NE S'ÉCRASE PAS, décidé par Fabien le 2026-12-01 : l'édition reste libre, l'écriture
+  // sur son fichier est refusée. Le premier message est celui de « Sauvegarder l'en-cours » sur un
+  // exemple ; le second, celui du dialogue où l'on a désigné le dossier des exemples, et
+  // `electron/exemples-proteges.cjs` en garde le même texte en repli.
+  "persistance.exempleProtege": {
+    fr: "« {nom} » est un exemple livré avec Attic : il ne s'écrase pas. Vos modifications restent dans la fenêtre ; pour les garder, enregistrez-en une copie dans votre dossier de travail. La fenêtre « Enregistrer sous » s'ouvre pour cela ; « Exporter le projet » (Ctrl+Maj+S) l'ouvre aussi.",
+    en: "« {nom} » is an example shipped with Attic: it is not overwritten. Your changes stay in the window; to keep them, save a copy in your working folder. The « Save As » window opens for that; « Export the project » (Ctrl+Shift+S) opens it too.",
+  },
+  "persistance.exemplesDossierProtege": {
+    fr: "Ce dossier contient les exemples livrés avec Attic : ils ne s'écrasent pas, et rien ne s'y enregistre. Choisissez un emplacement dans votre dossier de travail.",
+    en: "This folder holds the examples shipped with Attic: they are not overwritten, and nothing is saved there. Choose a location in your working folder.",
+  },
   "persistance.importInvalide": { fr: "Fichier invalide : ce n'est pas un workflow Attic (JSON illisible).", en: "Invalid file: not an Attic workflow (unreadable JSON)." },
   // LE PAQUET `.attic`, demandé par Fabien le 2026-11-16 : un projet et les données de son cache.
   "persistance.paquetRefuse": { fr: "Ce paquet .attic n'a pas été ouvert, et le projet ouvert n'a pas changé : {raison}", en: "This .attic package was not opened, and the open project has not changed: {raison}" },
@@ -133,7 +145,7 @@ const DICO: Record<string, Record<Langue, string>> = {
   "note.ajouter": { fr: "Ajouter une note...", en: "Add a note..." },
   "film.enregistrer": { fr: "Enregistrer le film", en: "Save the film" },
   "cadre.titre": { fr: "Cadre", en: "Frame" },
-  "barre.exemples.copie": { fr: "Un exemple s'ouvre sans fichier : l'enregistrer en fait une copie dans le dossier de travail.", en: "An example opens with no file: saving it makes a copy in the working folder." },
+  "barre.exemples.copie": { fr: "Un exemple livré ne s'écrase pas : l'enregistrer en fait une copie dans le dossier de travail.", en: "A shipped example is not overwritten: saving it makes a copy in the working folder." },
   "barre.sauvegardeAutoActiver": { fr: "Activer la sauvegarde automatique", en: "Turn on automatic saving" },
   "barre.sauvegardeAutoCouper": { fr: "Couper la sauvegarde automatique", en: "Turn off automatic saving" },
   "barre.sauvegardeAuto.periode": { fr: "toutes les 30 s et à la fermeture", en: "every 30 s and on closing" },
