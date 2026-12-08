@@ -459,6 +459,56 @@ describe("le mode de planification", () => {
   });
 });
 
+describe("le tempo du plan", () => {
+  // LE DÉFAUT QUE CE RÉGLAGE RÉPARE, relevé sur onze plans le 2026-12-07 : le planificateur écrit un
+  // tempo sans rapport avec la description, 188 battements par minute pour un violon « slow », et
+  // rien ne permettait de l'imposer. Le moteur garde un `bpm` posé dans la requête, de 30 à 300.
+  const { TEMPO_DU_PLAN } = createRequire(import.meta.url)("./acestep-plan.cjs") as {
+    TEMPO_DU_PLAN: { min: number; max: number };
+  };
+  const DEMANDE = { description: "test", paroles: "[Instrumental]", dureeSec: 30, graine: 3 };
+
+  it("la table porte les bornes de l'arbre du moteur", () => {
+    expect(TEMPO_DU_PLAN).toEqual({ min: 30, max: 300 });
+    expect(Object.isFrozen(TEMPO_DU_PLAN)).toBe(true);
+  });
+
+  it("N'ÉCRIT RIEN QUAND IL N'EST PAS DEMANDÉ : la requête est celle d'avant le réglage", () => {
+    const sans = requetePlanification(DEMANDE);
+    expect(Object.hasOwn(sans, "bpm")).toBe(false);
+    for (const tempo of [0, -1, -120, undefined, null, Number.NaN, Number.POSITIVE_INFINITY, "90", "", true]) {
+      const requete = requetePlanification({ ...DEMANDE, tempo });
+      expect(Object.hasOwn(requete, "bpm"), `tempo ${String(tempo)}`).toBe(false);
+      expect(requete, `tempo ${String(tempo)}`).toEqual(sans);
+    }
+  });
+
+  it("écrit un tempo demandé, d'une borne à l'autre, sans toucher au reste de la requête", () => {
+    const sans = requetePlanification(DEMANDE);
+    for (const tempo of [TEMPO_DU_PLAN.min, 60, 120, 188, TEMPO_DU_PLAN.max]) {
+      expect(requetePlanification({ ...DEMANDE, tempo }), `tempo ${tempo}`).toEqual({ ...sans, bpm: tempo });
+    }
+  });
+
+  it("ramène à la borne un tempo que le modèle n'a jamais vu", () => {
+    expect(requetePlanification({ ...DEMANDE, tempo: 12 }).bpm).toBe(TEMPO_DU_PLAN.min);
+    expect(requetePlanification({ ...DEMANDE, tempo: 0.4 }).bpm).toBe(TEMPO_DU_PLAN.min);
+    expect(requetePlanification({ ...DEMANDE, tempo: 400 }).bpm).toBe(TEMPO_DU_PLAN.max);
+  });
+
+  it("ARRONDIT, car le moteur lit un entier et tronquerait 72,6 en 72", () => {
+    expect(requetePlanification({ ...DEMANDE, tempo: 72.6 }).bpm).toBe(73);
+    expect(requetePlanification({ ...DEMANDE, tempo: 72.4 }).bpm).toBe(72);
+    expect(Number.isInteger(requetePlanification({ ...DEMANDE, tempo: 299.7 }).bpm)).toBe(true);
+  });
+
+  it("ne touche pas aux options reçues", () => {
+    const options = { ...DEMANDE, tempo: 72.6 };
+    requetePlanification(options);
+    expect(options).toEqual({ ...DEMANDE, tempo: 72.6 });
+  });
+});
+
 describe("le plan reçu", () => {
   it("n'est jamais modifié, car le même plan se rend plusieurs fois", () => {
     const original = { ...PLAN };

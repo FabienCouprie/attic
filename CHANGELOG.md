@@ -6,6 +6,40 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **« PLANIFIER UNE CHANSON » REÇOIT UN RÉGLAGE « TEMPO » : LE TEMPO DU PLAN S'IMPOSE, DE 30 À 300 BATTEMENTS PAR MINUTE, ET ZÉRO LAISSE LE PLANIFICATEUR CHOISIR.** Levier retenu par Fabien le 2026-12-07, parmi ceux du relevé du même jour sur la qualité du son d'ACE-Step.
+  - **Ce qui était vrai.** Le planificateur écrit lui-même le tempo du plan, sans rapport avec la description : sur onze plans relevés ce jour-là, il a rendu 188, 100, 158, 111, 136, 30 et 37 battements par minute pour « slow », « calm » ou « ballad ». « Planifier une chanson » n'offrait rien pour l'imposer, alors que le moteur garde un `bpm` posé dans la requête : il force la valeur dans l'automate des métadonnées, dont l'arbre va de 30 à 300 (`metadata-fsm.h` d'acestep.cpp).
+  - **Le réglage.** « Tempo », de 0 à 300 BPM, zéro par défaut. La page l'envoie tel quel, et `requetePlanification` de `electron/acestep-plan.cjs` décide : zéro, un nombre négatif ou ce qui n'est pas un nombre n'écrivent rien ; une valeur posée est arrondie, le moteur lisant un entier, puis ramenée entre les bornes de `TEMPO_DU_PLAN`. « Écrire une chanson » n'a pas ce réglage.
+  - **Ce que cela change aux graphes enregistrés : rien.** Un graphe sans la clé planifie comme avant. La requête écrite est la même champ par champ, et deux plans rendus par le planificateur, un violon et une chanson, sont identiques à l'octet à ceux du matin.
+  - **Un tempo imposé change tout le plan, et pas seulement son chiffre** : le planificateur écrit la suite d'après lui. Relevé, durée de trente secondes :
+
+    | Plan | « Tempo » | Tempo du plan | Mesure | Tonalité |
+    | --- | --- | --- | --- | --- |
+    | Violon seul « slow », graine 4242 | 0 | 188 | à 4 | sol mineur |
+    | | 60 | 60 | à 2 | sol majeur |
+    | | 30 | 30 | à 2 | aucune |
+    | | 300 | 300 | à 2 | la mineur |
+    | Ballade pop, graine 1 | 0 | 100 | à 2 | la majeur |
+    | | 80 | 80 | à 2 | la majeur |
+
+  - **Ce que le tempo imposé fait aux notes du violon**, une prise par cas, même description et même graine, durée des notes après un passe-haut à 180 Hz :
+
+    | Débruiteur | Plan à 188 BPM, choisi par le planificateur | Plan à 60 BPM, imposé |
+    | --- | --- | --- |
+    | Rapide, guidage 1 | médiane 128 ms ; 63 % des notes sous 150 ms | médiane 107 ms ; 70 % sous 150 ms |
+    | Base, guidage 7,5 | médiane 448 ms ; 19 % sous 150 ms | médiane 853 ms ; 33 % sous 150 ms |
+
+    Sur « Base », la note médiane double presque, et la part des notes courtes monte aussi. Sur « Rapide », rien ne s'allonge.
+  - **Les notices**, en français et en anglais : l'infobulle de « Tempo » et un paragraphe de la notice disent les bornes et le sens du zéro. `COMPONENTS.md` les reprend, et `COMPATIBILITE.json` porte le réglage, sans rupture à déclarer.
+  - **Tenu par** `electron/acestep-plan.test.ts`, six cas sur le tempo, et `src/plugins/tempo-plan.test.ts`, huit cas : le réglage et ses bornes, les bornes de la table retrouvées dans les quatre textes, et la page éprouvée avec le processus principal, du composant à la requête écrite. **Vu rouge sur vingt-deux fautes plantées**, une à la fois, de un à huit cas chacune : les bornes de la table, le zéro écrit, l'arrondi et la borne retirés, le champ absent ou mal nommé d'un côté puis de l'autre, le repli et le défaut à 120, la plage qui part de 30, les quatre textes, et un tempo envoyé par « Écrire une chanson ».
+  - **Vérifié sur le planificateur**, par la requête qu'écrit `requetePlanification` : six plans en 27 s, ceux du premier tableau. Sur le code d'avant, le même tempo demandé n'était pas écrit, et le plan restait à 188.
+  - **Vérifié dans l'application**, Electron sur le `dist/` construit depuis l'arbre, profil jetable, trois plans de dix secondes en 14 s : sans la clé, le plan sort à 188 BPM ; avec « Tempo » à 60 dans le graphe, à 60 ; avec 90 tapé dans le champ de l'inspecteur, qui montrait zéro, à 90. Le message du composant le dit chaque fois.
+  - **L'ordre de vérification** :
+    - `npx tsc -b` est vert ;
+    - `npx oxlint` donne 27 avertissements et 0 erreur, aucun dans les fichiers touchés ;
+    - la passe complète rend 15 062 cas verts et 49 sautés sur 15 111, 1 015 fichiers passés et 10 sautés sur 1 025, en 443 s, sans un rouge ;
+    - `npm run build` est vert.
+  - **Non vérifié.** Rien n'a été écouté. Les deux tableaux portent une prise par cas, et deux plans de tempos différents diffèrent aussi par leur mesure, leur tonalité et leurs codes : l'allongement des notes sur « Base » n'est pas établi au-delà de ce violon. La mesure et la tonalité restent choisies par le planificateur. Le mode d'« Écrire une chanson » n'a pas été éprouvé avec un tempo.
+
 - **« COMPOSER À LA SOUNDHELIX » GAGNE « GAMME DE LA MÉLODIE », POSÉE SUR LE CENTRE DU MODE.** Lot 2 du chantier « La gamme de la mélodie », demandé par Fabien le 2026-12-07 (« Gamme, lot 2 ») sur ses décisions 2 à 4 du 2026-11-30. Le lot 1 (PR #519) avait donné à « Mélodie sur l'harmonie » ses réglages « Gamme » et « Tonique » ; le compositeur ne les posait pas.
   - **Le réglage** suit « Mode » dans l'inspecteur, qui compte désormais 47 réglages. Il offre « Du mode », puis les vingt-cinq gammes de la table commune `GAMMES` (`audio/gammes.ts`). Son nom anglais est « Melody scale », sa première valeur « Mode's ».
   - **Ce qu'il pose** (décision 2) : « Gamme » sur le nœud de la mélodie, et « Tonique » au centre du mode joué, sol pour le mixolydien, ré pour le dorien, la pour le mineur. La « Tonalité » transpose ensuite la mélodie avec le reste. Sous le blues, en mixolydien, Blues fait avancer la mélodie sur sol, si bémol, do, ré bémol, ré et fa.
