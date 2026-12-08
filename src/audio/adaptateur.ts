@@ -7,14 +7,13 @@
 //
 // C'est le SEUL endroit où `enregistrer()` est appelé. Importer un module de
 // plugin n'a plus d'effet de bord — les fiches sont exportées, pas enregistrées.
-import { creerRegistre, ecartsDeType, typesFluxDuCoeur, type Registre } from "../core";
+import { ecartsDeType, typesFluxDuCoeur, type Registre } from "../core";
 import { configurerRegistre as configurerRegistreMeta } from "../core/metastore";
 import { configurerServicesDomaine } from "../core/services-domaine";
 import { configurerRegistreNodes } from "../core/nodes-installes";
 import { configurerRegistreGestion } from "../plugins/gestion-nodes";
 import { configurerRegistreQuiz } from "../plugins/quiz";
 import { chargerToutesLesFiches } from "../plugins";
-import type { ValeurAudio, RuntimeAudio } from "./types-domaine";
 import { frequenceDeTravail, frequenceDuProjet, publierFrequenceDeTravail } from "./frequence-de-travail";
 import { contenusControleCompatibles } from "./sous-types-controle";
 import { contenusTexteCompatibles } from "./sous-types-texte";
@@ -38,11 +37,12 @@ import { estSoundFontAttic } from "./soundfont-attic";
 import { depuisPaquetAudio, versPaquetAudio } from "./paquet-audio";
 import { ouvrirRecueilDesRangs } from "./sf2-repli";
 import { messageRangsRemplaces } from "../plugins/presets-recus";
-import { ALIAS } from "./alias";
+import { registre } from "./registre-du-domaine";
 
-// LES ANCIENS IDENTIFIANTS DU DOMAINE SONT REMIS AU REGISTRE, et non lus par le cœur dans une table à
-// lui : voir `audio/alias.ts`, et `OptionsDuRegistre` de `core/registre.ts`.
-export const registre = creerRegistre<ValeurAudio, RuntimeAudio>({ alias: ALIAS });
+// LE REGISTRE EST CRÉÉ DANS SON PROPRE MODULE, ET RÉEXPORTÉ ICI. Un second chargement de ce module,
+// sous une adresse horodatée par le HMR de Vite, en créait un second, vide : voir
+// `registre-du-domaine.ts`.
+export { registre };
 
 // LE REGISTRE EST JOIGNABLE DEPUIS LA PAGE, pour les épreuves de bout en bout et pour elles seules.
 // C'est ce qui permet à `tests-e2e/types-au-port.spec.ts` de DÉSARMER un prédicat et de vérifier que
