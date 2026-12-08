@@ -41,7 +41,8 @@ contextBridge.exposeInMainWorld("api", {
   // type « fichier », là où `ouvrirFichier` et `ouvrirFichierBinaire` lisent tout le contenu.
   choisirFichier: (options) => ipcRenderer.invoke("fichier:choisir", options),
 
-  lireDossier: (chemin) => ipcRenderer.invoke("dossier:lire", chemin),
+  // `options` : `{ extensions: [".sf2"], recursif: true }` ; sans lui, l'audio et le MIDI du dossier même.
+  lireDossier: (chemin, options) => ipcRenderer.invoke("dossier:lire", chemin, options),
 
   // L'adresse `data:` que les appelants attendent est fabriquée ICI, dans la fenêtre, et non plus
   // dans le processus principal, qui gardait la chaîne base64 sans jamais la rendre (cf. main.cjs).

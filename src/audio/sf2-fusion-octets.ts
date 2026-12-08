@@ -1,4 +1,4 @@
-// audio/sf2-fusion-octets.ts — Deux fichiers SoundFont 2 réunis en un, sur leurs octets.
+// audio/sf2-fusion-octets.ts — Des fichiers SoundFont 2 réunis en un, sur leurs octets.
 //
 // LE LOT 2 DE LA FUSION DE SOUNDFONT (décision 1 de Fabien, 2026-12-04 : les fichiers `.sf2` entrent
 // aussi). Un fichier venu d'ailleurs porte ce qu'`analyserSF2` ne lit pas : ses modulateurs, ses
@@ -6,19 +6,32 @@
 // chantier les perdrait. La fusion recopie donc chaque enregistrement tel qu'il est, et ne touche
 // qu'aux nombres qui désignent un autre enregistrement :
 //
-//  · les points du second fichier suivent ceux du premier dans `smpl`, si bien que ses en-têtes
-//    d'échantillon (début, fin, bornes de boucle) se décalent du nombre de points du premier, et
-//    son lien stéréo du nombre d'échantillons du premier ;
+//  · les points de chaque fichier suivent ceux des fichiers qui le précèdent dans `smpl`, si bien que
+//    ses en-têtes d'échantillon (début, fin, bornes de boucle) se décalent du nombre de points qui le
+//    précèdent, et son lien stéréo du nombre d'échantillons qui le précèdent ;
 //  · le générateur 53 de ses zones d'instrument désigne un échantillon, et se décale de même ;
 //  · le générateur 41 de ses zones de preset désigne un instrument, et se décale du nombre
-//    d'instruments du premier ;
+//    d'instruments qui le précèdent ;
 //  · les indices de sacs, de générateurs et de modulateurs sont recalculés en écrivant.
 //
+// UNE BOUCLE MAL ÉCRITE GARDE LE SENS QU'ELLE AVAIT (2026-12-08). Un lecteur corrige une boucle hors
+// de son échantillon d'après le début de l'échantillon et la longueur de `smpl` (`boucleJouee`) ; la
+// fusion change les deux. Le début de boucle de FM SWEEP, écrit 91 887 points avant son échantillon,
+// est échangé avec la fin depuis l'original, mais ramené au début de l'échantillon depuis la fusion :
+// FluidSynth bouclait les seize derniers points d'un côté, presque tout l'échantillon de l'autre.
+// Quand le décalage change ainsi la boucle jouée, la fusion écrit celle que l'original fait jouer ;
+// sinon les bornes sont décalées comme les autres nombres, et une boucle bien formée ne bouge pas.
+//
+// À N FICHIERS DEPUIS LE 2026-12-08, pour « Fusion d'un dossier de SoundFont » : enchaîner les
+// fusions deux à deux recopierait le résultat grandissant à chaque fichier, cent soixante fois sur le
+// dossier de validation. La fusion de deux fichiers est le cas N = 2, et ses cas n'ont pas bougé.
+//
 // UN PRESET ÉCARTÉ PAR LA RÈGLE DE DOUBLON PERD SON EN-TÊTE ET SES SACS ; ses instruments et ses
-// échantillons restent, sans preset qui les désigne, ce que la norme permet.
+// échantillons restent, sans preset qui les désigne, ce que la norme permet. UN PRESET DÉPLACÉ ne
+// change que sa banque et son programme, dans son en-tête ; ses zones sont recopiées.
 //
 // LA LISTE `INFO` EST REFAITE : version 2.01, moteur, nom de la banque, outil. La date, l'auteur, le
-// produit, le copyright et le commentaire de chaque fichier y sont gardés, joints quand les deux
+// produit, le copyright et le commentaire de chaque fichier y sont gardés, joints quand ils
 // diffèrent, et les références de ROM reprises du premier qui en porte. Le chunk `sm24` (les
 // huit bits de poids faible d'un échantillon sur vingt-quatre) n'est gardé que si chaque fichier qui
 // porte des points le porte ; sinon il est laissé, les points restant sur seize bits, et le relevé
@@ -214,38 +227,100 @@ function terminalNomme(taille: number, nom: string): Uint8Array {
 
 export interface FusionDOctets { octets: ArrayBuffer; sm24Laisse: boolean }
 
+/** Une banque et un programme. */
+export interface RangSF2 { banque: number; programme: number }
+
+/** Un fichier qui entre dans une fusion, avec les presets qu'elle en écarte et ceux qu'elle déplace. */
+export interface PartDeFusion {
+  octets: ArrayBuffer;
+  /** Les rangs `banque.programme` dont les presets sont écartés. */
+  ecartes?: ReadonlySet<string>;
+  /** Les presets écartés par leur place dans la liste des presets de leur fichier. */
+  retires?: ReadonlySet<number>;
+  /** Le rang neuf d'un preset, par sa place dans la liste des presets de son fichier. */
+  deplaces?: ReadonlyMap<number, RangSF2>;
+}
+
 /**
- * Les deux fichiers réunis : les presets du premier, puis ceux du second, moins ceux que la règle
- * écarte, donnés par leur rang `banque.programme` pour chaque fichier.
+ * La boucle que FluidSynth 2.6.3 joue d'un échantillon `[debut, fin)` dans un `smpl` de `n` points,
+ * bornes lues en entiers non signés de 32 bits (règle lue dans son source, dix cas mesurés à l'octet
+ * le 2026-12-08) : un début après la fin est échangé avec elle ; un début avant l'échantillon ou
+ * au-delà de `smpl` devient `debut`, une fin dans ce cas devient `fin` ; puis les deux sont ramenées
+ * dans `[debut, fin]`.
  */
-export function fusionnerOctetsSF2(
-  premier: ArrayBuffer, second: ArrayBuffer, o: { nom: string; ecartesDuPremier?: ReadonlySet<string>; ecartesDuSecond?: ReadonlySet<string> },
-): FusionDOctets {
-  const a = lireTables(premier), b = lireTables(second);
-  for (const [quoi, n] of [["échantillons", a.echantillons.length + b.echantillons.length], ["instruments", a.instruments.length + b.instruments.length]] as const) {
+function boucleJouee(debut: number, fin: number, de: number, a: number, n: number): [number, number] {
+  if (de > a) [de, a] = [a, de];
+  if (de < debut || de > n) de = debut;
+  if (a < debut || a > n) a = fin;
+  const dedans = (x: number) => Math.min(Math.max(x, debut), fin);
+  return [dedans(de), dedans(a)];
+}
+
+/** Un nombre non signé de 32 bits écrit à l'octet `p`, replié modulo 2³² comme dans le fichier. */
+function ecrireU32(c: Uint8Array, p: number, v: number) {
+  c[p] = v & 0xff; c[p + 1] = (v >> 8) & 0xff; c[p + 2] = (v >> 16) & 0xff; c[p + 3] = (v >>> 24) & 0xff;
+}
+
+/**
+ * Un en-tête d'échantillon dont les bornes et le lien stéréo sont décalés des fichiers qui le
+ * précèdent ; sa boucle, celle que son fichier de `n` points faisait jouer quand le décalage dans un
+ * `smpl` de `total` points en ferait jouer une autre.
+ */
+function echantillonDecale(s: Uint8Array, points: number, echantillons: number, n: number, total: number): Uint8Array {
+  const c = s.slice();
+  for (const p of [20, 24, 28, 32]) ecrireU32(c, p, u32(c, p) + points);
+  const [de, a] = boucleJouee(u32(s, 20), u32(s, 24), u32(s, 28), u32(s, 32), n);
+  const [deFusion, aFusion] = boucleJouee(u32(c, 20), u32(c, 24), u32(c, 28), u32(c, 32), total);
+  if (deFusion !== de + points || aFusion !== a + points) { ecrireU32(c, 28, de + points); ecrireU32(c, 32, a + points); }
+  // Le lien stéréo désigne un échantillon du même fichier ; un échantillon mono (type 1) n'en a pas.
+  if ((u16(c, 44) & 0x7fff) !== 1) {
+    const lien = u16(c, 42) + echantillons;
+    c[42] = lien & 0xff; c[43] = (lien >> 8) & 0xff;
+  }
+  return c.every((x, i) => x === s[i]) ? s : c;
+}
+
+/** Les zones d'une entité, le générateur `type` de chacune décalé de `de`. */
+const zonesDecalees = (e: Entite, type: number, de: number): Entite["zones"] =>
+  e.zones.map((z) => ({ mods: z.mods, gens: z.gens.map((g) => decale(g, type, de)) }));
+
+/** Un en-tête de preset porté à un autre rang : le programme (octet 20) et la banque (octet 22). */
+function enteteAuRang(e: Uint8Array, r: RangSF2): Uint8Array {
+  const c = e.slice();
+  c[20] = r.programme & 0xff; c[21] = (r.programme >> 8) & 0xff;
+  c[22] = r.banque & 0xff; c[23] = (r.banque >> 8) & 0xff;
+  return c;
+}
+
+/**
+ * Les fichiers réunis dans leur ordre : les presets de chacun à la suite, moins ceux que la règle
+ * écarte, chacun à son rang ou à celui où la règle le déplace.
+ */
+export function fusionnerPlusieursOctetsSF2(parts: readonly PartDeFusion[], nom: string): FusionDOctets {
+  const tables = parts.map((p) => lireTables(p.octets));
+  const somme = (f: (t: Tables) => number) => tables.reduce((n, t) => n + f(t), 0);
+  for (const [quoi, n] of [["échantillons", somme((t) => t.echantillons.length)], ["instruments", somme((t) => t.instruments.length)]] as const) {
     if (n > MOT) throw new Error(`${n} ${quoi}, au-delà des ${MOT} qu'un fichier SoundFont 2 indexe`);
   }
-  const pointsDeA = a.smpl.length / 2;
   // Le `sm24` se garde quand chaque fichier qui porte des points le porte aussi : un fichier vide
-  // (celui d'un renommage) ne le fait pas perdre à l'autre.
+  // (celui d'un renommage) ne le fait pas perdre aux autres.
   const sansSm24 = (t: Tables) => t.smpl.length > 0 && !t.sm24;
-  const avecSm24 = (!!a.sm24 || !!b.sm24) && !sansSm24(a) && !sansSm24(b);
-  const echantillonsDeB = b.echantillons.map((s) => {
-    const c = s.slice();
-    for (const p of [20, 24, 28, 32]) {
-      const v = u32(c, p) + pointsDeA;
-      c[p] = v & 0xff; c[p + 1] = (v >> 8) & 0xff; c[p + 2] = (v >> 16) & 0xff; c[p + 3] = (v >>> 24) & 0xff;
-    }
-    // Le lien stéréo désigne un échantillon du même fichier ; un échantillon mono (type 1) n'en a pas.
-    if ((u16(c, 44) & 0x7fff) !== 1) {
-      const lien = u16(c, 42) + a.echantillons.length;
-      c[42] = lien & 0xff; c[43] = (lien >> 8) & 0xff;
-    }
-    return c;
+  const unSm24 = tables.some((t) => !!t.sm24);
+  const avecSm24 = unSm24 && !tables.some(sansSm24);
+  const presets: Entite[] = [], instruments: Entite[] = [], echantillons: Uint8Array[] = [];
+  let points = 0, nEch = 0, nInst = 0;
+  const total = somme((t) => t.smpl.length / 2);
+  tables.forEach((t, k) => {
+    const { ecartes, retires, deplaces } = parts[k];
+    for (const s of t.echantillons) echantillons.push(echantillonDecale(s, points, nEch, t.smpl.length / 2, total));
+    for (const e of t.instruments) instruments.push({ entete: e.entete, zones: zonesDecalees(e, 53, nEch) });
+    t.presets.forEach((e, i) => {
+      if (ecartes?.has(rangDeLEntete(e.entete)) || retires?.has(i)) return;
+      const vers = deplaces?.get(i);
+      presets.push({ entete: vers ? enteteAuRang(e.entete, vers) : e.entete, zones: zonesDecalees(e, 41, nInst) });
+    });
+    points += t.smpl.length / 2; nEch += t.echantillons.length; nInst += t.instruments.length;
   });
-  const instrumentsDeB = b.instruments.map((e) => ({ entete: e.entete, zones: e.zones.map((z) => ({ mods: z.mods, gens: z.gens.map((g) => decale(g, 53, a.echantillons.length)) })) }));
-  const garde = (liste: Entite[], ecartes?: ReadonlySet<string>) => liste.filter((e) => !ecartes?.has(rangDeLEntete(e.entete)));
-  const presetsDeB = garde(b.presets, o.ecartesDuSecond).map((e) => ({ entete: e.entete, zones: e.zones.map((z) => ({ mods: z.mods, gens: z.gens.map((g) => decale(g, 41, a.instruments.length)) })) }));
 
   const riff = new Assemblage();
   riff.chunk("RIFF", (r) => {
@@ -253,32 +328,42 @@ export function fusionnerOctetsSF2(
       // 2.04 quand le `sm24` est gardé : sous 2.01, FluidSynth et `analyserSF2` l'ignorent.
       info.chunk("ifil", (x) => { x.u16(2); x.u16(avecSm24 ? 4 : 1); });
       info.chunk("isng", (x) => x.texte("EMU8000"));
-      info.chunk("INAM", (x) => x.texte(o.nom));
+      info.chunk("INAM", (x) => x.texte(nom));
       for (const id of ["irom", "iver"]) {
-        const brut = a.info.get(id) ?? b.info.get(id);
+        const brut = tables.map((t) => t.info.get(id)).find((c) => c !== undefined);
         if (brut) info.chunk(id, (x) => x.ajouter(brut));
       }
       for (const [id, max, joint] of INFO_GARDEE) {
-        const v = [...new Set([a, b].map((t) => texteDe(t.info.get(id))).filter((x) => x !== ""))].join(joint);
+        const v = [...new Set(tables.map((t) => texteDe(t.info.get(id))).filter((x) => x !== ""))].join(joint);
         if (v) info.chunk(id, (x) => x.texte(v, max));
       }
       info.chunk("ISFT", (x) => x.texte("Attic"));
     }, "INFO");
     r.chunk("LIST", (sdta) => {
-      sdta.chunk("smpl", (x) => { x.ajouter(a.smpl); x.ajouter(b.smpl); });
+      sdta.chunk("smpl", (x) => { for (const t of tables) x.ajouter(t.smpl); });
       // Un octet par point, et un de plus quand leur nombre est impair : la taille que `sm24Entendu` exige.
       if (avecSm24) sdta.chunk("sm24", (x) => {
-        x.ajouter(a.sm24 ?? new Uint8Array(pointsDeA)); x.ajouter(b.sm24 ?? new Uint8Array(b.smpl.length / 2));
-        if ((pointsDeA + b.smpl.length / 2) % 2) x.ajouter(new Uint8Array(1));
+        for (const t of tables) x.ajouter(t.sm24 ?? new Uint8Array(t.smpl.length / 2));
+        if (points % 2) x.ajouter(new Uint8Array(1));
       });
     }, "sdta");
     r.chunk("LIST", (pdta) => {
-      ecrireFamille(pdta, [...garde(a.presets, o.ecartesDuPremier), ...presetsDeB], ["phdr", "pbag", "pmod", "pgen"], terminalNomme(38, "EOP"), 24);
-      ecrireFamille(pdta, [...a.instruments, ...instrumentsDeB], ["inst", "ibag", "imod", "igen"], terminalNomme(22, "EOI"), 20);
-      pdta.chunk("shdr", (x) => { for (const s of [...a.echantillons, ...echantillonsDeB]) x.ajouter(s); x.ajouter(terminalNomme(46, "EOS")); });
+      ecrireFamille(pdta, presets, ["phdr", "pbag", "pmod", "pgen"], terminalNomme(38, "EOP"), 24);
+      ecrireFamille(pdta, instruments, ["inst", "ibag", "imod", "igen"], terminalNomme(22, "EOI"), 20);
+      pdta.chunk("shdr", (x) => { for (const s of echantillons) x.ajouter(s); x.ajouter(terminalNomme(46, "EOS")); });
     }, "pdta");
   }, "sfbk");
-  return { octets: riff.versArrayBuffer(), sm24Laisse: (!!a.sm24 || !!b.sm24) && !avecSm24 };
+  return { octets: riff.versArrayBuffer(), sm24Laisse: unSm24 && !avecSm24 };
+}
+
+/**
+ * Les deux fichiers réunis : les presets du premier, puis ceux du second, moins ceux que la règle
+ * écarte, donnés par leur rang `banque.programme` pour chaque fichier.
+ */
+export function fusionnerOctetsSF2(
+  premier: ArrayBuffer, second: ArrayBuffer, o: { nom: string; ecartesDuPremier?: ReadonlySet<string>; ecartesDuSecond?: ReadonlySet<string> },
+): FusionDOctets {
+  return fusionnerPlusieursOctetsSF2([{ octets: premier, ecartes: o.ecartesDuPremier }, { octets: second, ecartes: o.ecartesDuSecond }], o.nom);
 }
 
 /** Un fichier SoundFont vide : ses tables n'ont que leur enregistrement terminal. */

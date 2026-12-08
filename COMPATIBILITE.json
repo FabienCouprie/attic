@@ -3777,6 +3777,21 @@
     {"nom":"Vélocité","type":"curseur","defaut":100,"min":1,"max":127}
    ]
   },
+  "fusion-dossier-soundfont": {
+   "version": 1,
+   "entrees": [],
+   "sorties": [
+    {"nom":"SoundFont","type":"soundfont"},
+    {"nom":"Chemin","type":"texte"},
+    {"nom":"Journal","type":"texte"}
+   ],
+   "reglages": [
+    {"nom":"Dossier d'entrée","type":"dossier","defaut":""},
+    {"nom":"Dossier de sortie","type":"dossier","defaut":""},
+    {"nom":"Nom","type":"texte","defaut":"fusion.sf2"},
+    {"nom":"En cas de doublon","type":"choix","defaut":"banque","choix":["banque","preset","premier","refuser"]}
+   ]
+  },
   "fusion-soundfont": {
    "version": 1,
    "entrees": [

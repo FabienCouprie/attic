@@ -3,14 +3,14 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **550 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **551 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
 | Category | Components | Families |
 |---|---:|---|
 | [Inputs](#inputs) | 120 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (1) · [Fractals](#fractals) (7) · [Generation](#generation) (32) · [Image](#image) (4) · [Keyboards](#keyboards) (6) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix variant](#soundhelix-variant) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
-| [Processing](#processing) | 255 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (42) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (13) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
+| [Processing](#processing) | 256 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (42) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
 | [Visualization](#visualization) | 46 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (8) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
 | [Outputs](#outputs) | 15 | [Export](#export) (7) · [Monitoring](#monitoring) (8) |
 | [Collections](#collections) | 13 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (5) · [Export](#export-1) (5) · [Playback](#playback) (1) |
@@ -6549,6 +6549,7 @@ Optical character recognition (OCR) using Tesseract.js (WASM). Connect an image 
 | [Multi-Zone Sampler](#multi-zone-sampler) | Plays MIDI with a keyboard bank: each note takes its nearest zone. |
 | [Scanned Synthesis](#scanned-synthesis) | Reads the shape of a slowly moving mechanical object as a wavetable: the timbre evolves endlessly while the note stays in tune. |
 | [Shakers](#shakers) | Shaken percussion (maracas, cabasa, tambourine, sleigh bells) from a stochastic particle model. |
+| [SoundFont Folder Merge](#soundfont-folder-merge) | Joins into a single file the SoundFonts of a folder and of all its subfolders, and writes it to the output folder. |
 | [SoundFont Merge](#soundfont-merge) | Joins two SoundFonts into one; a setting decides between two presets with the same bank and program. |
 | [SoundFont Preset](#soundfont-preset) | Turns the received sounds into a SoundFont preset, melodic or a kit, filed under a bank and a program. |
 | [Spread Across Keyboard](#spread-across-keyboard) | Turns one sound into a sample bank playable across the 88 keys, in zones. |
@@ -6709,6 +6710,27 @@ Shaken percussion from a stochastic particle model. Perry Cook posed the problem
 | Duration | number | 4 s | 0.2 – 30 s, step 0.1 | Duration produced, when no MIDI is connected. |
 | Seed | number | 0 | 0 – 999999, step 1 | 0 = drawn at random on every run, and shown in the message. Any other value replays the exact same sound, which no real tambourine does, and which is needed here. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
 | Volume | number | 80 % | 0 – 100 %, step 1 | Output volume. |
+
+#### SoundFont Folder Merge
+
+`fusion-dossier-soundfont` · Processing → Instruments
+
+*Joins into a single file the SoundFonts of a folder and of all its subfolders, and writes it to the output folder.*
+
+This node joins into a single SoundFont 2 file the .sf2 files of « Input folder » and of all its subfolders, and writes it to « Output folder » under the name given by « Name ». The files are read in the alphabetical order of their paths, and their presets follow one another in that order, each with its name. The files are joined record by record, without rereading or rewriting anything: their modulators, generators and samples are kept as they are, and only the references from one record to another are shifted. A file identical byte for byte to a file already read enters only once. A file that does not read as a SoundFont 2 is discarded, and the join is made without it. A result that would exceed 65,535 records in one table, the standard's limit, is refused. Twenty-four-bit samples only stay so if all the files carry them; otherwise they are brought to sixteen, and the message says so. The file is read back before it is written: it is only written if each kept preset is found in it, at its rank and under its name. « Input folder » designates the folder that is walked, at any depth. « Output folder » designates the folder where the file is written; a file of that name already there is replaced. It can be neither the input folder nor one of its subfolders. « Name » gives the file's name, « .sf2 » being added if missing; without its extension, it is also the bank's name. « On duplicate » says what becomes of a preset whose bank and program are already taken by an earlier file: · « Change bank » moves its whole file into the first bank where each of its programs is free; its presets keep their programs, and stay together. Banks 0 to 127 are tried in order. When none takes the whole file, its taken presets are moved one by one, as under « Move the preset ». · « Move the preset » moves only that preset, to the first free rank, bank by bank and program by program; the free ranks of its file are reserved first. · « First one wins » discards it, and the message names it. · « Refuse » returns nothing, and the message names the taken ranks. A percussion kit, in bank 128, keeps its bank under every option, and takes the first free program of that bank. Two presets of one file at the same rank stay as the file places them. The « SoundFont » output returns the joined file, which the MIDI listening point receiving it plays. The « Path » output returns the path of the written file. The « Log » output returns one line per preset of each file read, with its rank, and the rank it was moved to or the reason it was discarded, then one line per left-out or unreadable file. The message gives the number of presets and files joined, the number of moved presets, the discarded presets, the left-out and unreadable files, and the size of the written file.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| output | SoundFont | soundfont |  |
+| output | Path | text |  |
+| output | Log | text |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Input folder | folder | — |  | The folder whose .sf2 files are joined, those of all its subfolders included, in the alphabetical order of their paths. |
+| Output folder | folder | — |  | The folder where the joined file is written; a file of that name already there is replaced. It can be neither the input folder nor one of its subfolders. |
+| Name | text | `fusion.sf2` |  | The name of the written file; « .sf2 » is added if missing. Without its extension, it is also the bank's name, the one a SoundFont player shows. |
+| On duplicate | choice | Change bank | Change bank / Move the preset / First one wins / Refuse | What becomes of a preset whose bank and program are already taken by an earlier file. « Change bank » moves its whole file into the first bank where each of its programs is free. « Move the preset » moves only that preset, to the first free rank. « First one wins » discards it. « Refuse » returns nothing, and the message names the taken ranks. A percussion kit keeps its bank, and takes the first free program. |
 
 #### SoundFont Merge
 

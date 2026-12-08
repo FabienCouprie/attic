@@ -33,6 +33,7 @@ const { declarerRacine, verdictRacine, racinesConnues } = require("./capacites-c
 const { declarerDossierExemples, sousLesExemples, verdictExemple, messageDuDossier } = require("./exemples-proteges.cjs");
 const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { fenetreDe } = require("./fenetres.cjs");
+const { listerDossier } = require("./lister-dossier.cjs");
 
 /**
  * Installe les vingt et un canaux `fichier:`, `dossier:`, `exemples:` et `mp3:`.
@@ -195,21 +196,13 @@ function installerIpcFichiers({
   });
 
   // --- IPC : lister les fichiers audio d'un dossier ---
-  ipcMain.handle("dossier:lire", async (_event, cheminDossier) => {
+  // Sans options, l'audio et le MIDI du dossier même ; `options` demande d'autres extensions et la
+  // descente dans les sous-dossiers (`lister-dossier.cjs`, 2026-12-08).
+  ipcMain.handle("dossier:lire", async (_event, cheminDossier, options) => {
     try {
       // En production, résoudre les chemins relatifs vers resourcesPath
       const chemin = resoudreRessource(cheminDossier, contexteRessources());
-      const fichiers = fs.readdirSync(chemin);
-      const audios = [".mp3", ".wav", ".flac", ".ogg", ".m4a", ".aac", ".wma", ".mid", ".midi"];
-      const resultats = [];
-      for (const f of fichiers) {
-        const ext = path.extname(f).toLowerCase();
-        if (audios.includes(ext)) {
-          resultats.push({ nom: f, chemin: path.join(chemin, f) });
-        }
-      }
-      resultats.sort((a, b) => a.nom.localeCompare(b.nom));
-      return resultats;
+      return await listerDossier(chemin, options);
     } catch {
       return null;
     }
