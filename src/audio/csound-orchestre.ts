@@ -158,9 +158,32 @@ export const INSTRUMENTS_ORCHESTRE: readonly InstrumentOrchestre[] = [
     id: "pluck", fr: "Karplus-Strong (pluck)", en: "Karplus-Strong (pluck)",
     famille: "Synthèse", familleEn: "Synthesis",
     gain: 2,
-    corps: ["asig pluck p5, p4, p4, 0, 1"],
-    note: "L'algorithme de Kevin Karplus et Alex Strong, 1983 : une ligne à retard remplie de bruit, moyennée à chaque tour. Juste à ±7 cents.",
-    noteEn: "Kevin Karplus and Alex Strong's algorithm, 1983: a delay line filled with noise, averaged on each pass. In tune within ±7 cents.",
+    // LA LONGUEUR DE TABLE ET LE PAS SONT CHOISIS POUR LA NOTE, décision de Fabien du 2026-12-08, comme
+    // dans la formule « Corde de Karplus-Strong » (`csound-formules.ts`). `pluck p5, p4, p4, 0, 1` lit sa
+    // table à un pas tronqué au 256e de point et ne compense qu'un demi-point de retard : la note sortait
+    // toujours trop basse, de 0,3 à 6,3 cents selon la hauteur, mesuré du mi1 au mi7. Parmi les
+    // dix-sept longueurs autour de la période, on garde celle dont le pas entier tombe le plus près.
+    corps: [
+      "iperiode = int(sr / p4)",
+      "iperiode = (iperiode < 64 ? 64 : iperiode)",
+      "ilong = (iperiode - 8 < 64 ? 64 : iperiode - 8)",
+      "iecart = 1",
+      "ichoix = iperiode",
+      "ipas = 256",
+      "while ilong <= iperiode + 8 do",
+      "  ivoulu = 256 * p4 * (ilong + 0.5) / sr",
+      "  if abs(round(ivoulu) / ivoulu - 1) < iecart then",
+      "    iecart = abs(round(ivoulu) / ivoulu - 1)",
+      "    ichoix = ilong",
+      "    ipas = round(ivoulu)",
+      "  endif",
+      "  ilong = ilong + 1",
+      "od",
+      "isicps = (256 * ichoix + 128) / sr",
+      "asig pluck p5, (ipas + 0.5) / isicps, sr / (ichoix + 0.5), 0, 1",
+    ],
+    note: "L'algorithme de Kevin Karplus et Alex Strong, 1983 : une ligne à retard remplie de bruit, moyennée à chaque tour. La longueur de table et le pas sont choisis pour la note : juste au cent près.",
+    noteEn: "Kevin Karplus and Alex Strong's algorithm, 1983: a delay line filled with noise, averaged on each pass. The table length and the step are chosen for the note: in tune to the cent.",
   },
   {
     id: "vco2", fr: "Soustractive (vco2 + moogladder)", en: "Subtractive (vco2 + moogladder)",

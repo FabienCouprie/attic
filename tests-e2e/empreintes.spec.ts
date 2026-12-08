@@ -256,11 +256,14 @@ const SURVEILLES: {
   // leur défaut, zéro, tire au sort à chaque exécution.
   { id: "pluck-synth", parametres: { Graine: 7 } },
   { id: "generateur-bruit", parametres: { Type: "Rose", Graine: 7 } },
-  // « Instruments Csound » sur `wgpluck2` est écarté de la base, le même jour : son rendu ne se
-  // reproduit pas d'une machine à l'autre. Ici, trois passages à 0,273423763 de valeur efficace ;
-  // sur l'intégration continue, 0,268730044, soit 1,7 %, dix-sept fois la tolérance de « Particules »,
-  // et une tolérance assez large pour l'absorber laisserait passer un changement de niveau de
-  // 0,15 dB. Son réglage « Réflexion » est tenu par `src/plugins/csound.test.ts`.
+  // « INSTRUMENTS CSOUND » SUR `wgpluck2` REVIENT DANS LA BASE le 2026-12-08, comparé au chiffre près,
+  // décision de Fabien du même jour. Il en était sorti le 2026-11-28 : 0,273423763 de valeur efficace
+  // ici, 0,268730044 sur l'intégration continue. L'écart ne venait pas du processeur mais de la
+  // fréquence de la carte son, à laquelle Csound calculait (48 kHz ici, 44,1 sur le coureur) : depuis
+  // qu'il calcule à celle du projet, le code de master rend ici 0,268730044, au chiffre de la CI. Sa
+  // ligne a été écrite sur le rendu complet (voir la note de `TOLERANCES`). Son réglage « Réflexion »
+  // est tenu par `src/plugins/csound.test.ts`.
+  { id: "csound-instruments-physiques", parametres: { Instrument: "wgpluck2" } },
   // LA CORDE DE KARPLUS-STRONG, née le 2026-11-27 sur le même `audio/corde-pincee.ts`, graine épinglée.
   // Elle reçoit le MIDI d'essai, que le banc donne à son entrée MIDI ; « Pluck Synth » aussi, depuis
   // qu'il a la sienne (2026-11-28), et son empreinte a été réécrite ce jour-là.
@@ -285,15 +288,26 @@ interface Ligne {
  * Les composants dont le rendu n'est pas reproductible au bit près d'une machine à l'autre, et la
  * tolérance RELATIVE déclarée pour chacun.
  *
- * POURQUOI CETTE LISTE EXISTE, ET ELLE N'A QU'UNE ENTRÉE. Mise en intégration continue, cette base a
+ * ELLE EST VIDE DEPUIS LE 2026-12-08, décision de Fabien du même jour, et ce qui suit dit pourquoi elle
+ * a existé. LA DÉRIVE NE VENAIT PAS DU PROCESSEUR. Csound calculait à la fréquence de la carte son :
+ * 48 kHz sur la machine qui a écrit la base, 44,1 kHz sur le coureur de l'intégration continue. Depuis
+ * le 2026-12-06, il calcule à celle du projet, et la machine qui avait écrit 0,148725542 rend au
+ * chiffre près ce que le coureur rendait, 0,148697419 (« Instruments Csound » sur `wgpluck2` de même,
+ * voir sa ligne plus haut). ET LA TOLÉRANCE CACHAIT UN VRAI CHANGEMENT : le rendu de Csound perdait sa
+ * fin, jusqu'à 46 ms, et le réparer a fait passer « Particules » à 0,148575995, 8,2 × 10⁻⁴ en relatif,
+ * sous le millième. Seul son message changeait, de 3,99 à 4,00 s, et `messageTolerant` le masquait.
+ * Comparé au chiffre, un tel changement se voit. Le mécanisme reste, pour un composant dont le rendu
+ * ne se reproduirait vraiment pas.
+ *
+ * POURQUOI CETTE LISTE A EXISTÉ, AVEC UNE ENTRÉE. Mise en intégration continue, cette base a
  * tenu pour soixante et onze composants sur soixante-douze. Le soixante-douzième a dérivé :
  *
  *   particules : ["0.148725542/0.299995363"] → ["0.148697419/0.299998105"]
  *
  * Soit 1,9 × 10⁻⁴ en relatif sur la valeur efficace et 9 × 10⁻⁶ sur la crête. « Particules » est LE
  * SEUL des soixante-douze à rendre son son par CSOUND, en WebAssembly, et ce rendu n'est pas
- * identique au bit près d'un processeur à l'autre. La base, elle, a été enregistrée sur une seule
- * machine.
+ * identique au bit près d'un processeur à l'autre — c'est ce que je croyais, et c'était faux : voir
+ * plus haut. La base, elle, a été enregistrée sur une seule machine.
  *
  * POURQUOI UNE TOLÉRANCE PLUTÔT QU'UN RETRAIT. Retirer « Particules » de la surveillance rendrait la
  * base verte en cessant de regarder un composant, ce qui est le contraire de ce qu'on veut. La
@@ -310,7 +324,7 @@ interface Ligne {
  * longueur réelle du tampon rendu. Voir `messageTolerant` : l'espèce et la cadence restent comparées,
  * la longueur non, et pour les composants déclarés ici seulement.
  */
-const TOLERANCES: Record<string, number> = { particules: 1e-3 };
+const TOLERANCES: Record<string, number> = {};
 
 /**
  * Deux empreintes disent-elles la même chose, à la tolérance déclarée pour ce composant près ?
