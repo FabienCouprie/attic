@@ -24,6 +24,7 @@ import { attenuationJouee } from "./sf2-velocite";
 import type { ChangementControleur } from "./midi";
 import { CourbeControleurs, GainParBlocs } from "./sf2-controleurs";
 import { noterRang } from "./sf2-repli";
+import { boucleJouee, type BoucleJouee } from "./sf2-boucle";
 
 /** Une note jouée par une zone, prête à rendre : tout ce que la boucle d'échantillons lit. */
 interface Voix {
@@ -39,7 +40,8 @@ interface Voix {
   gainDroite: number;
   /** Les deux côtés par blocs quand le panoramique du canal change pendant la voix, sinon rien. */
   cotesParBlocs: { gauche: GainParBlocs; droite: GainParBlocs } | null;
-  boucleActive: boolean;
+  /** La boucle jouée, corrigée à la règle de FluidSynth (`sf2-boucle.ts`), ou rien. */
+  boucle: BoucleJouee | null;
   enveloppe: CourseEnveloppe;
   /** Le passe-bas de la zone, ou rien quand il est ouvert : voir `sf2-filtre.ts`. */
   filtre: FiltreVoix | null;
@@ -78,7 +80,8 @@ function preparerVoix(
   const place = placeA(match, courbe);
   const pan = place(n.debut);
 
-  const boucleActive = zone.boucleActive && ech.debutBoucle < ech.finBoucle && ech.finBoucle > 0;
+  // UNE BOUCLE ÉCRITE HORS DE L'ÉCHANTILLON se corrige comme FluidSynth le fait : voir `sf2-boucle.ts`.
+  const boucle = zone.boucleActive ? boucleJouee(ech, match.donnees.length) : null;
   const tenue = Math.floor((n.fin - n.debut) * sr);
   const debutEch = Math.max(0, Math.floor(n.debut * sr));
   const etouffement = etouffe === undefined ? undefined : { debut: etouffe - debutEch, relachement: RELACHEMENT_ETOUFFE };
@@ -88,7 +91,7 @@ function preparerVoix(
     f.versCoupure !== 0 ? new CourseModulation(modulationEnSecondes(f, n.note), sr, tenue, etouffement) : null);
   // Sans boucle, la voix ne dure pas plus que son échantillon, quoi que dise le relâchement : un
   // relâchement de vingt-neuf secondes sur une frappe de trois dixièmes n'allonge pas le tampon.
-  const finEchantillon = boucleActive ? Infinity : Math.ceil(srcLen / ratio);
+  const finEchantillon = boucle ? Infinity : Math.ceil(srcLen / ratio);
   const nbEch = Math.min(enveloppe.longueur, finEchantillon);
   const parBlocs = courbe.constanteEntre(n.debut, (debutEch + nbEch) / sr) ? null : new GainParBlocs(gainA, debutEch, sr, n.debut);
   // UN PANORAMIQUE QUI BOUGE PENDANT LA VOIX la déplace par blocs, comme le volume : voir `sf2-controleurs.ts`.
@@ -98,21 +101,21 @@ function preparerVoix(
   };
   return {
     match, debutEch, nbEch, ratio, gain, parBlocs, cotesParBlocs,
-    gainGauche: Math.sqrt((1 - pan) / 2), gainDroite: Math.sqrt((1 + pan) / 2), boucleActive, enveloppe, filtre,
+    gainGauche: Math.sqrt((1 - pan) / 2), gainDroite: Math.sqrt((1 + pan) / 2), boucle, enveloppe, filtre,
   };
 }
 
 function jouerVoix(v: Voix, gauche: Float32Array, droite: Float32Array): void {
-  const { match, ratio, gain, parBlocs, gainGauche, gainDroite, cotesParBlocs, boucleActive, enveloppe, debutEch, filtre } = v;
-  const ech = match.echantillon;
+  const { match, ratio, gain, parBlocs, gainGauche, gainDroite, cotesParBlocs, boucle, enveloppe, debutEch, filtre } = v;
   const donnees = match.donnees;
   // UN FICHIER EN 24 BITS ajoute à chaque point ses huit bits bas, en fraction de l'unité de seize bits
   // (`sm24Entendu`, dans `soundfont.ts`) : la suite du calcul reste celle d'un point de seize bits.
   const bas = match.bas;
   const srcDebut = match.debutSample;
   const srcLen = match.finSample - srcDebut;
-  const debutBoucle = (ech.debutBoucle - ech.debut);
-  const finBoucle = (ech.finBoucle - ech.debut);
+  const boucleActive = boucle !== null;
+  const debutBoucle = boucle?.debut ?? 0;
+  const finBoucle = boucle?.fin ?? 0;
   const longueurBoucle = finBoucle - debutBoucle;
 
   for (let j = 0; j < v.nbEch; j++) {
