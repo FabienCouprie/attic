@@ -160,10 +160,14 @@ export const fiches: FicheAudio[] = ([
       }
       // UN FICHIER EN AMONT GARDE SES OCTETS : le preset y est ajouté par la fusion sur les octets, et
       // la sortie porte le fichier réuni ; des presets en amont s'allongent du nouveau.
-      let sortie: SoundFontAttic;
+      // Un fichier en amont qui n'est qu'en seize bits y ramène le preset (`sf2-fusion-octets.ts`, règle
+      // de Fabien du 2026-12-07) : le message le dit.
+      let sortie: SoundFontAttic, ramene = false;
       if (estSoundFontAttic(amont) && amont.fichier) {
         try {
-          sortie = fusionnerValeurs(amont, { presets: [preset] }, "refuser").valeur!;
+          const fusion = fusionnerValeurs(amont, { presets: [preset] }, "refuser");
+          sortie = fusion.valeur!;
+          ramene = fusion.sm24Laisse;
         } catch (e) {
           const raison = (e as Error).message;
           return echec(`Ajout impossible au fichier en amont : ${raison}.`, `Cannot add to the upstream file: ${raison}.`);
@@ -183,6 +187,7 @@ export const fiches: FicheAudio[] = ([
         const n = seul.releve.ramenes, s = n > 1 ? "s" : "";
         notes.push(en() ? `${compte(n, "", "sound")} brought under full scale, by up to ${db} dB` : `${n} son${s} ramené${s} sous la pleine échelle, de ${db.replace(".", ",")} dB au plus`);
       }
+      if (ramene) notes.push(en() ? "brought to 16 bits, like the upstream file" : "ramené à 16 bits, comme le fichier en amont");
       if (avant.length > 0) notes.push(en() ? `${compte(avant.length, "", "preset")} upstream` : `${compte(avant.length, "preset", "")} en amont`);
       const n = source.zones.length;
       const quoi = batterie

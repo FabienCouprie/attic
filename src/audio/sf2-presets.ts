@@ -38,9 +38,14 @@
 // une batterie. Relevé le 2026-11-29 : le kit Standard de FluidR3 les met tous trois en classe 1,
 // son TR-808 n'en met aucun.
 //
+// LES POINTS S'ÉCRIVENT SUR VINGT-QUATRE BITS, décision de Fabien du 2026-12-07 : les seize bits
+// hauts dans `smpl`, les huit bas dans `sm24` (`sf2-ecriture.ts`). L'arrondi d'un point s'écarte du
+// son de 256 fois moins qu'en seize bits, 48 dB plus bas. Le fichier y gagne un octet par point, la
+// moitié du poids de ses échantillons.
+//
 // CE QUI NE SE TRADUIT PAS. `suiviVelocite` (`amp_veltrack`) demanderait un modulateur : le niveau
 // d'une zone suit la vélocité par la courbe par défaut des lecteurs. Un son qui dépasse la pleine
-// échelle ne peut s'écrire en seize bits : l'échantillon est ramené sous elle, et le relevé le dit.
+// échelle ne peut s'écrire en entiers : l'échantillon est ramené sous elle, et le relevé le dit.
 import { audioBoucleFondue, type Banque, type Zone } from "./clavier-banque";
 import { GEN, ecrireSF2, plage, type EchantillonEcrit, type InstrumentEcrit, type PresetEcrit, type ZoneEcrite } from "./sf2-ecriture";
 
@@ -96,8 +101,14 @@ function touchesDe(z: Zone): Array<{ basse: number; haute: number; cents: number
 /** Un nom d'échantillon de vingt caractères au plus : le preset, la racine, le côté. */
 const nomEchantillon = (preset: string, racine: number, cote: string) => `${preset.slice(0, 12)} ${racine}${cote}`.slice(0, 20);
 
-/** Les échantillons d'un son, en seize bits, gain cuit et ramenés sous la pleine échelle s'il le faut. */
-function versSeizeBits(audio: AudioBuffer, gain: number, releve: ReleveEcriture): Int16Array[] {
+/** La plus grande valeur d'un point sur vingt-quatre bits. */
+const PLEINE_ECHELLE_24 = 0x7fffff;
+
+/**
+ * Les échantillons d'un son, sur vingt-quatre bits, gain cuit et ramenés sous la pleine échelle s'il le
+ * faut : les seize bits hauts de chaque point, et ses huit bits bas, tels que `smpl` et `sm24` les portent.
+ */
+function versVingtQuatreBits(audio: AudioBuffer, gain: number, releve: ReleveEcriture): Array<{ donnees: Int16Array; bas: Uint8Array }> {
   const voies = Array.from({ length: Math.min(2, audio.numberOfChannels) }, (_, c) => audio.getChannelData(c));
   let crete = 0;
   for (const v of voies) for (let i = 0; i < v.length; i++) crete = Math.max(crete, Math.abs(v[i]));
@@ -107,7 +118,15 @@ function versSeizeBits(audio: AudioBuffer, gain: number, releve: ReleveEcriture)
     releve.ramenes++;
     releve.reductionMaxDb = Math.max(releve.reductionMaxDb, 20 * Math.log10(crete * gain));
   }
-  return voies.map((v) => Int16Array.from(v, (x) => Math.max(-32768, Math.min(32767, Math.round(x * k * 32767)))));
+  return voies.map((v) => {
+    const donnees = new Int16Array(v.length), bas = new Uint8Array(v.length);
+    for (let i = 0; i < v.length; i++) {
+      const p = Math.max(-PLEINE_ECHELLE_24 - 1, Math.min(PLEINE_ECHELLE_24, Math.round(v[i] * k * PLEINE_ECHELLE_24)));
+      donnees[i] = p >> 8;
+      bas[i] = p & 0xff;
+    }
+    return { donnees, bas };
+  });
 }
 
 /**
@@ -135,13 +154,13 @@ export function ecrirePresetsAttic(presets: readonly PresetAttic[], nom: string)
       const parCle = dejaEcrits.get(z.audio) ?? new Map<string, number[]>();
       let rangs = parCle.get(cle);
       if (!rangs) {
-        const voies = versSeizeBits(audio, z.gain ?? 1, releve);
+        const voies = versVingtQuatreBits(audio, z.gain ?? 1, releve);
         const premier = echantillons.length;
-        rangs = voies.map((donnees, c) => {
+        rangs = voies.map(({ donnees, bas }, c) => {
           const stereo = voies.length === 2;
           echantillons.push({
             nom: nomEchantillon(p.nom, z.racine, stereo ? (c === 0 ? "L" : "R") : ""),
-            donnees, taux: sr, noteOriginale: Math.max(0, Math.min(127, Math.round(z.racine))),
+            donnees, bas, taux: sr, noteOriginale: Math.max(0, Math.min(127, Math.round(z.racine))),
             ...(z.boucle ? { boucle: [z.boucle.debut, z.boucle.fin] as [number, number] } : {}),
             ...(stereo ? { type: c === 0 ? 4 : 2, lien: premier + 1 - c } as const : {}),
           });

@@ -6,7 +6,8 @@
 //  · Un fichier et des presets faits de sons se fusionnent en un fichier, que le point d'écoute MIDI
 //    joue : chaque preset à sa banque et à son programme, à sa hauteur.
 //  · L'export écrit un fichier reçu sans le réécrire, sa banque renommée ; un preset s'ajoute à un
-//    fichier reçu en amont, et un rang déjà pris y est refusé.
+//    fichier reçu en amont, et un rang déjà pris y est refusé. Un fichier en amont qui n'est qu'en
+//    seize bits y ramène le preset, écrit en vingt-quatre, et le message le dit (2026-12-07).
 import "node-web-audio-api/polyfill.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { registre } from "../audio/adaptateur";
@@ -16,6 +17,7 @@ import { lancerFiche, type FicheLancable } from "../audio/lancer-fiche";
 import { notesVersFichierMidi } from "../audio/midi-ecriture";
 import { analyserSF2, type StructureSF2 } from "../audio/soundfont";
 import { ecrireSF2, plage } from "../audio/sf2-essai";
+import { ecrirePresetsAttic } from "../audio/sf2-presets";
 import { rangsDe, type SoundFontAttic } from "../audio/soundfont-attic";
 import { valeurDeFichier } from "../audio/soundfont-attic-ecrit";
 
@@ -99,7 +101,8 @@ describe("un fichier sur le câble « SoundFont »", () => {
     const v = (await lancerFiche(lire, { Fichier: "D:/Banque.sf2" }, {})).valeurs[0];
     const r = await lancerFiche(fusion, {}, { entrees: [nappe(), v] });
     expect(rangs(r.valeurs[0])).toEqual(["64.64 Nappe", "0.0 Piano"]);
-    expect(r.message).toBe("2 presets : 1 de « SoundFont 1 », 1 de « SoundFont 2 » · un fichier .sf2");
+    // Le fichier n'est qu'en seize bits : la nappe, écrite en vingt-quatre, y est ramenée.
+    expect(r.message).toBe("2 presets : 1 de « SoundFont 1 », 1 de « SoundFont 2 » · un fichier .sf2 · échantillons de 24 bits ramenés à 16");
     expect(frequence(await joue(r.valeurs[0], 69, 64, 64), 0.05, 0.5)).toBeCloseTo(440, 0);
     expect(frequence(await joue(r.valeurs[0], 69, 0, 0), 0.05, 0.5)).toBeCloseTo(441, 0);
   });
@@ -146,5 +149,17 @@ describe("un fichier sur le câble « SoundFont »", () => {
     expect((ok.valeurs[0] as SoundFontAttic).fichier).toBeDefined();
     const pris = await lancerFiche(preset, { Nom: "Nappe", "Numéro de banque": 0, Programme: 0 }, { entrees: [v, ...sons] });
     expect([pris.erreurRendue, pris.message]).toEqual([true, "Un preset en amont occupe déjà 0.0."]);
+  });
+
+  it("RAMÈNE À SEIZE BITS UN PRESET AJOUTÉ À UN FICHIER QUI N'EST QU'EN SEIZE, et le dit ; en vingt-quatre, il le reste", async () => {
+    const sons = [null, sinus(220)];
+    const seize = await lancerFiche(preset, { Nom: "Nappe" }, { entrees: [valeurDeFichier("Banque.sf2", fichier()), ...sons] });
+    expect(seize.message).toBe("Preset 64.64 « Nappe » : 1 zone, racine 57 · ramené à 16 bits, comme le fichier en amont · 1 preset en amont");
+    expect(analyserSF2((seize.valeurs[0] as SoundFontAttic).fichier!.octets).sm24).toBeUndefined();
+
+    const attic = valeurDeFichier("Attic.sf2", ecrirePresetsAttic(nappe().presets, "Attic").octets);
+    const vingtQuatre = await lancerFiche(preset, { Nom: "Nappe", Programme: 65 }, { entrees: [attic, ...sons] });
+    expect(vingtQuatre.message).toBe("Preset 64.65 « Nappe » : 1 zone, racine 57 · 1 preset en amont");
+    expect(analyserSF2((vingtQuatre.valeurs[0] as SoundFontAttic).fichier!.octets).sm24).toBeDefined();
   });
 });
