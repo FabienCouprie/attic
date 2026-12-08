@@ -756,6 +756,10 @@ Pour une vraie cohabitation, il faudrait namespacer ces deux-là. Les clés
 
 1. `src/<domaine>/types-domaine.ts` — `TValeur`, `TRuntime` et les alias.
 2. `src/<domaine>/adaptateur.ts` — `creerRegistre` (avec ses alias, s'il en a), types de flux, fiches, `figerLesNatifs`, injection.
+   Si une fiche lit le registre au run par un `import()` de l'adaptateur, créez le registre dans un
+   module à lui, que l'adaptateur réexporte, comme `audio/registre-du-domaine.ts` : en dev, Vite peut
+   charger l'adaptateur une seconde fois sous une adresse horodatée, et la fiche lirait alors un
+   registre vide.
 3. Un premier plugin source (sans entrée) + un plugin de sortie. Vérifiez que la
    palette les affiche et qu'une arête se connecte, avec ses deux poignées `out:N`
    et `in:N` (§3).

@@ -10,7 +10,7 @@
 // autre domaine compris. Une fiche d'un autre domaine nommée `filtre` ou `boucle` y aurait été
 // introuvable, `trouverDef` cherchant `reponse-filtre` ou `simple-boucle`. Relevé par la relecture de
 // `PORTING-A-DOMAIN.md` (PR 403) ; Fabien a décidé le 2026-11-20 de la donner au registre. C'est
-// `audio/adaptateur.ts` qui la lui remet, par `creerRegistre({ alias: ALIAS })`.
+// `audio/registre-du-domaine.ts` qui la lui remet, par `creerRegistre({ alias: ALIAS })`.
 //
 // EXPORTÉE POUR ÊTRE ÉNUMÉRÉE : le manifeste (`docs/compatibilite.ts`) dit pour chaque composant les
 // identifiants qui l'ouvrent. `trouverDef` résout un alias, il ne sait pas les lister.
