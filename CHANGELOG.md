@@ -6,6 +6,49 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **« FUSION D'UN DOSSIER DE SOUNDFONT » : LES .sf2 D'UN DOSSIER ET DE TOUS SES SOUS-DOSSIERS RÉUNIS EN UN SEUL FICHIER, ÉCRIT DANS UN DOSSIER DE SORTIE SOUS LE NOM DONNÉ.** Demande de Fabien du 2026-12-08, qui va plus loin que « Fusion de SoundFont » ; ses quatre décisions du même jour (« Propositions OK ») sont ci-dessous. Le catalogue passe à 551 composants.
+  - **Le nœud.** Rangé dans la palette sous Instruments, après « Fusion de SoundFont », sans entrée. Ses réglages sont « Dossier d'entrée », parcouru à toute profondeur, « Dossier de sortie », « Nom » (« fusion.sf2 » par défaut, « .sf2 » ajouté s'il manque, et le nom de la banque sans lui) et « En cas de doublon ». Ses sorties sont « SoundFont », le fichier réuni que le point d'écoute MIDI joue, « Chemin » et « Journal », une ligne par preset lu. Il ne tourne que dans l'application de bureau, et ne passe jamais par le cache, son résultat dépendant du disque.
+  - **Les quatre décisions.**
+    - Un preset dont la banque et le programme sont déjà pris par un fichier précédent change de banque par défaut : son fichier entier passe dans la première banque où chacun de ses programmes est libre, et ses presets restent ensemble. Faute d'une telle banque, ses presets pris sont déplacés un à un. Les trois autres options sont « Déplacer le preset », au premier rang libre, « Le premier l'emporte » et « Refuser ». Un kit, en banque 128, garde sa banque sous chaque option.
+    - Un fichier identique octet pour octet à un fichier déjà lu n'entre qu'une fois, et le message le nomme.
+    - Un fichier illisible est écarté et nommé, et la fusion continue sans lui.
+    - Un fichier de sortie déjà présent est remplacé. Un dossier de sortie sous le dossier d'entrée est refusé avant toute lecture.
+  - **La fusion reste celle de « Fusion de SoundFont »**, enregistrement par enregistrement, sur les octets. `fusionnerPlusieursOctetsSF2` (`audio/sf2-fusion-octets.ts`) la mène sur N fichiers d'un coup, et `fusionnerOctetsSF2`, celle du nœud à deux entrées, passe désormais par elle. Seize fichiers de ce nœud, réunis et renommés, sortent identiques à l'octet à ceux de `master`, et ses 35 cas restent verts. Un preset déplacé ne change que la banque et le programme de son en-tête. Le plan des rangs vit dans `audio/sf2-fusion-dossier.ts`, module pur.
+  - **Le fichier se relit avant d'être écrit**, comme un ensemble de rangs et de noms : un preset perdu est seul nommé (« Non écrit : le fichier se relit sans 1.0 « Orgue ». »), et un preset en trop fait refuser aussi.
+  - **`dossier:lire` prend des options** `{ extensions, recursif }`, dans `electron/lister-dossier.cjs`. Sans elles, il rend comme avant l'audio et le MIDI du seul dossier. En descente, il rend le chemin relatif de chaque fichier, ne suit pas les liens, et saute un sous-dossier illisible.
+  - **Sur le dossier de validation de Fabien**, `E:\soundfont\soundfontfusion`, lu et jamais écrit : 160 `.sf2` dans 18 dossiers, 387 presets, tous en banque 0, sur 108 rangs distincts. « Le premier l'emporte » en aurait perdu 279.
+    - Le nœud réunit 382 presets de 155 fichiers en 470 ms, en déplace 350 dans les banques 1 à 26, n'en écarte aucun, et ignore cinq fichiers identiques à un autre, qu'il nomme. Le fichier pèse 131,4 Mo.
+    - Chaque preset de chaque fichier d'entrée a sa ligne au journal. Chaque preset retenu se retrouve au rang dit, sous son nom, et 381 sur 382 ont la même structure, champ par champ, que dans leur fichier : zones, instruments, échantillons et empreinte de leurs points. Le dernier est « FM SWEEP », ci-dessous.
+    - **FluidSynth 2.6.3 rend les 382 presets à l'identique**, à l'octet près, depuis la fusion à leur rang neuf et depuis leur fichier à leur rang d'origine, chacun seul et en sortie flottante.
+    - Le lecteur d'Attic en rend 15 à l'identique, les autres à un pas de flottant près (1,5·10⁻⁸ au plus) : il lit chaque point à sa position absolue dans `smpl`, et la fraction d'interpolation y perd des bits loin dans le fichier.
+  - **Vérifié dans l'application**, Electron sur le `dist/` construit depuis l'arbre, profil jetable. Le dossier de sortie, au bac à sable, est déclaré par `ATTIC_RACINES`, à la place du dialogue qui en ferait une racine.
+    - Le graphe de six nœuds tourne en 8,7 s. Le nœud écrit 131 397 630 octets par `fichier:ecrire`, identiques à l'octet (SHA-256) au fichier de la sonde.
+    - Le point d'écoute MIDI joue « FAT SYNTH 883 », déplacé en 20.0, à 9,3·10⁻¹⁰ près du même preset joué depuis son fichier en 0.0.
+    - Rien n'a été écrit dans le dossier de validation.
+  - **Les notices**, en français et en anglais, disent ce que fait le nœud, chaque réglage, les quatre options, les kits et les trois sorties.
+  - **Tenu par** quatre fichiers neufs, 21 cas :
+    - `electron/lister-dossier.test.ts`, 4 cas ;
+    - `audio/sf2-fusion-dossier.test.ts`, 7 cas, le plan des rangs sous chaque option ;
+    - `audio/sf2-fusion-plusieurs.test.ts`, 3 cas : chaque preset joue à son rang neuf ce qu'il jouait à son rang d'origine ;
+    - `plugins/fusion-dossier-soundfont.test.ts`, 7 cas : le nœud sur un dossier en mémoire, la relecture qui refuse un fichier faussé, et le point d'écoute qui joue le preset déplacé à sa hauteur.
+  - **Vu rouge sur huit fautes plantées**, une à la fois, de un à huit cas chacune :
+    - le rang neuf non écrit dans l'en-tête ;
+    - les décalages de points non cumulés d'un fichier au suivant ;
+    - la descente coupée dans `lister-dossier.cjs` ;
+    - le kit qui change de banque ;
+    - le fichier identique pris deux fois ;
+    - la sortie sous l'entrée acceptée ;
+    - « Déplacer le preset » qui ne réserve plus les rangs libres de son fichier ;
+    - la relecture éteinte.
+  - **Les tables régénérées** : `COMPONENTS.md`, `INTERFACE.md`, `COMPATIBILITE.json`, où le nœud entre en version 1, `DEPENDANCES-AUDIO.md`, un module pur de plus, et l'ordre du catalogue. Le compte passe à 551 dans `AGENTS.md`, le README et `package.json`.
+  - **L'ordre de vérification** :
+    - `npx tsc -b` est vert ;
+    - `npx oxlint` ne relève rien dans les fichiers touchés ;
+    - les gardes du catalogue, `src/docs`, `scripts` et les gardes des fiches, rendent 80 fichiers et 1 288 cas verts ;
+    - la passe complète, seule sur la machine, rend 15 175 cas verts et 49 sautés sur 15 225, 1 025 fichiers passés et 10 sautés sur 1 036, en 495 s. Son seul rouge, `docs/generer-catalogue.test.ts`, venait de la notice retouchée après la régénération de `COMPONENTS.md` ; régénéré, il repasse avec les gardes de la documentation et les tests du nœud, 71 fichiers et 1 221 cas verts ;
+    - `vite build` est vert.
+  - **Reste, non corrigé.** L'échantillon de « FM SWEEP » (`DX_Sound/DX7/Synthesizers`) écrit son début de boucle 91 887 points avant son début, soit 2³² − 91 887 ; c'est le seul des 817 échantillons du dossier. FluidSynth le corrige, et rend le preset pareil depuis les deux fichiers. Le lecteur d'Attic ne le corrige pas : depuis l'original, il ne boucle pas, et depuis la fusion, décalée modulo 2³², il boucle sur les points du fichier précédent. C'est le lecteur qui est en cause, et la fusion à deux entrées fait de même. **Non vérifié** : l'écoute, et le choix du dossier de sortie par le dialogue. **Non lancé** : le croisement borné au nœud, où chaque lancer serait un refus, faute d'Electron.
+
 - **« PLANIFIER UNE CHANSON » REÇOIT UN RÉGLAGE « TEMPO » : LE TEMPO DU PLAN S'IMPOSE, DE 30 À 300 BATTEMENTS PAR MINUTE, ET ZÉRO LAISSE LE PLANIFICATEUR CHOISIR.** Levier retenu par Fabien le 2026-12-07, parmi ceux du relevé du même jour sur la qualité du son d'ACE-Step.
   - **Ce qui était vrai.** Le planificateur écrit lui-même le tempo du plan, sans rapport avec la description : sur onze plans relevés ce jour-là, il a rendu 188, 100, 158, 111, 136, 30 et 37 battements par minute pour « slow », « calm » ou « ballad ». « Planifier une chanson » n'offrait rien pour l'imposer, alors que le moteur garde un `bpm` posé dans la requête : il force la valeur dans l'automate des métadonnées, dont l'arbre va de 30 à 300 (`metadata-fsm.h` d'acestep.cpp).
   - **Le réglage.** « Tempo », de 0 à 300 BPM, zéro par défaut. La page l'envoie tel quel, et `requetePlanification` de `electron/acestep-plan.cjs` décide : zéro, un nombre négatif ou ce qui n'est pas un nombre n'écrivent rien ; une valeur posée est arrondie, le moteur lisant un entier, puis ramenée entre les bornes de `TEMPO_DU_PLAN`. « Écrire une chanson » n'a pas ce réglage.

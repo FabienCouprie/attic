@@ -18,7 +18,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 - **Lecteur générique** : `non` veut dire qu'une vue de ce composant déclare porter elle-même un
   moyen d'écouter, et que le nœud retire donc le sien.
 
-**550 composants**, dont **100** avec une vue propre et **7** sans lecteur générique.
+**551 composants**, dont **100** avec une vue propre et **7** sans lecteur générique.
 
 ## Les composants habillés d'une vue
 
@@ -311,6 +311,7 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Formule sur séquence | `formule-sequence` | 240 × 162 |
 | Formules Csound | `formules-csound` | 240 × 140 |
 | Note d'instrument | `frontiere-note` | 240 × 162 |
+| Fusion d'un dossier de SoundFont | `fusion-dossier-soundfont` | 240 × 162 |
 | Fusion de SoundFont | `fusion-soundfont` | 240 × 140 |
 | Fusionner en stéréo | `fusion-stereo` | 240 × 140 |
 | Gamme jouée | `gamme-jouee` | 240 × 162 |

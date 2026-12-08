@@ -72,7 +72,7 @@ export const FAMILLES_EFFETS: Record<string, string[]> = {
   "Instruments": [
     "barre-modale", "secoueurs", "vent-guide-onde", "voyelle-fof", "terrain-onde",
     "synthese-scanning", "drum-synth", "sampler-midi", "sampler-multizones", "banque-clavier", "preset-soundfont", "fusion-soundfont",
-    "ddsp-tone-transfer",
+    "fusion-dossier-soundfont", "ddsp-tone-transfer",
   ],
   // Ils transforment un motif de notes, sans toucher à un son.
   "Motifs MIDI": ["arpegiateur-midi", "markov-midi", "motif-eclaircir", "motif-imposer-rythme"],
