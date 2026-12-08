@@ -20,7 +20,7 @@ import { empreinteCorpus } from "./corpus-fichier";
 import { SECTIONS_PAR_MORCEAU, enSectionsDe } from "./compositeur-sections";
 import type { Affectation, Ecart, Lecture } from "./compositeur-graphe";
 import {
-  COMMUNS, GROOVES, type Groove, MESURES, type Mesure, type Mode, type NiveauHarmonie, type NiveauRythme,
+  CENTRES, COMMUNS, GROOVES, type Groove, MESURES, type Mesure, type Mode, type NiveauHarmonie, type NiveauRythme,
   type PrereglageBatterie, type PrereglageSynthe, type Presence, ROLES, type Role, STYLES, banqueDe, rythmeDe, styleDe,
 } from "./compositeur-styles";
 import { fragmentsTires } from "./compositeur-tirages";
@@ -54,6 +54,11 @@ export interface ReglagesComposition {
   /** La tonique, en demi-tons depuis do ; « style » garde le centre du mode, sans transposition. */
   tonalite: DuStyle<number>;
   mode: DuStyle<Mode>;
+  /**
+   * La gamme où la mélodie avance d'un degré au suivant, un identifiant de `GAMMES` posé sur le centre du
+   * mode ; « mode », ou absente, garde la gamme du mode.
+   */
+  gammeMelodie?: string;
   harmonie: DuStyle<NiveauHarmonie>;
   couleur: DuStyle<Couleur>;
   groove: DuStyle<Groove>;
@@ -94,7 +99,7 @@ const TOUT_DU_STYLE: ReglagesVoix = { presence: "style", instrument: "style", ry
 /** Tout laissé au style. */
 export function reglagesDuStyle(style: string, graine = 1): ReglagesComposition {
   return {
-    style, mesure: "style", tempo: "style", tonalite: "style", mode: "style", harmonie: "style", couleur: "style",
+    style, mesure: "style", tempo: "style", tonalite: "style", mode: "style", gammeMelodie: "mode", harmonie: "style", couleur: "style",
     groove: "style", variations: "moyenne", longueur: "moyenne", graine,
     voix: Object.fromEntries(ROLES.map((r) => [r, TOUT_DU_STYLE])) as Record<Role, ReglagesVoix>,
   };
@@ -302,6 +307,13 @@ export function composer(r: ReglagesComposition): Composition {
     if (sorte === "batterie" && !fragments) poser(`${role}.fragments`, "present", "non");
     if (sorte === "accord-hasard") reglages["hasard.Plan"] = v.plan;
     if (sorte === "melodie" || sorte === "melodie-fragments") reglages["Mélodies par section"] = v.melodies;
+    // LA GAMME DE LA MÉLODIE (décisions 2 à 4 de Fabien du 2026-11-30) se pose sur le centre du mode joué,
+    // et la tonalité la transpose ensuite avec le reste. « Du mode » n'écrit rien : le nœud garde le majeur
+    // sur do, les notes blanches, qui sont la gamme de chaque mode, et aucun morceau ne change.
+    if ((sorte === "melodie" || sorte === "melodie-fragments") && r.gammeMelodie !== undefined && r.gammeMelodie !== "mode") {
+      reglages["Gamme"] = r.gammeMelodie;
+      reglages["Tonique"] = CENTRES[mode];
+    }
     for (const sous of AVEC_TICS[sorte] ?? []) reglages[sous ? `${sous}.Tics par temps` : "Tics par temps"] = tics;
 
     const echelle = (presence === "discrete" ? 0.7 : 1) * (r.couleur === "sombre" ? 0.85 : r.couleur === "claire" ? 1.1 : 1);

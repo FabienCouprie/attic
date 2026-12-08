@@ -45,6 +45,14 @@ describe("l'inventaire des nœuds à gamme", () => {
     for (const p of paires) expect(fiche(p.fiche), p.fiche).toBeDefined();
   });
 
+  it("deux gammes et une seule tonique s'apparient toutes deux à elle ; deux gammes et deux toniques, par le suffixe", () => {
+    const toniqueDe = (f: string, g: string) => paires.find((p) => p.fiche === f && p.gamme === g)?.tonique?.reglage;
+    expect(toniqueDe("composer-soundhelix", "Mode")).toBe("Tonalité");
+    expect(toniqueDe("composer-soundhelix", "Gamme de la mélodie")).toBe("Tonalité");
+    expect(toniqueDe("glissando-de-gamme", "Gamme de départ")).toBe("Tonique de départ");
+    expect(toniqueDe("glissando-de-gamme", "Gamme d'arrivée")).toBe("Tonique d'arrivée");
+  });
+
   it("chaque gamme offerte est une gamme de la table, en demi-tons ou en cents", () => {
     for (const p of paires) for (const id of p.ids) expect(degresDe(id), `${p.fiche}·${p.gamme} : ${id}`).toBeDefined();
   });

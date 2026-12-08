@@ -40,6 +40,33 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
     - `npm run build` est vert.
   - **Non vérifié.** Rien n'a été écouté. Les deux tableaux portent une prise par cas, et deux plans de tempos différents diffèrent aussi par leur mesure, leur tonalité et leurs codes : l'allongement des notes sur « Base » n'est pas établi au-delà de ce violon. La mesure et la tonalité restent choisies par le planificateur. Le mode d'« Écrire une chanson » n'a pas été éprouvé avec un tempo.
 
+- **« COMPOSER À LA SOUNDHELIX » GAGNE « GAMME DE LA MÉLODIE », POSÉE SUR LE CENTRE DU MODE.** Lot 2 du chantier « La gamme de la mélodie », demandé par Fabien le 2026-12-07 (« Gamme, lot 2 ») sur ses décisions 2 à 4 du 2026-11-30. Le lot 1 (PR #519) avait donné à « Mélodie sur l'harmonie » ses réglages « Gamme » et « Tonique » ; le compositeur ne les posait pas.
+  - **Le réglage** suit « Mode » dans l'inspecteur, qui compte désormais 47 réglages. Il offre « Du mode », puis les vingt-cinq gammes de la table commune `GAMMES` (`audio/gammes.ts`). Son nom anglais est « Melody scale », sa première valeur « Mode's ».
+  - **Ce qu'il pose** (décision 2) : « Gamme » sur le nœud de la mélodie, et « Tonique » au centre du mode joué, sol pour le mixolydien, ré pour le dorien, la pour le mineur. La « Tonalité » transpose ensuite la mélodie avec le reste. Sous le blues, en mixolydien, Blues fait avancer la mélodie sur sol, si bémol, do, ré bémol, ré et fa.
+  - **« Du mode » n'écrit rien** (décision 3, « choix 1 ») : la mélodie garde le majeur sur do, les notes blanches, qui sont la gamme de chaque mode. Aucun style ne change, et la composition sous « Du mode » est celle d'avant le réglage, affectation pour affectation, sous le tango, le blues, la techno et la valse.
+  - **Les pas sur l'accord ne changent pas** (décision 4) : seuls les pas + suivent la gamme, et la première note de chaque mélodie reste une note de l'accord.
+  - **Une mélodie absente ne reçoit rien**, et le réglage se grise avec les autres réglages de la voix. Le croisement le déclare inerte sous « Présence de la mélodie » à « Absente ».
+  - **Tenu par `audio/compositeur-gamme-melodie.test.ts`** (8 cas, 12,6 s), qui joue la mélodie du graphe posé :
+    - sous chacune des vingt-cinq gammes, en mixolydien centré sur sol, chaque note est de la gamme posée sur sol ou des notes blanches de l'accord ;
+    - la mélodie change sous les vingt-quatre gammes qui ne sont pas les notes blanches, et reste la même sous la vingt-cinquième, le mixolydien ;
+    - sous Blues, elle joue les deux notes bleues, si bémol et ré bémol ; en dorien, centré sur ré, le la bémol.
+
+    **Une seule graine ne suffisait pas.** Sous la graine 5, la marche ne fait aucun pas qui tombe sur le si : le dorien sur sol, qui ne change que lui, rendait la même mélodie. Le garde essaie jusqu'à huit graines avant de conclure qu'une gamme n'agit pas.
+  - **Vu rouge sur trois fautes plantées** : la tonique non posée (7 cas rouges), la tonique prise au mode du style et non au mode joué (5), la gamme écrite aussi sous « Du mode » (5).
+  - **Les gardes du catalogue.**
+    - Le banc des gammes déclare le réglage tenu par ce garde (`TENUS_AILLEURS`), comme le « Mode ».
+    - L'appariement des gammes à leur tonique (`audio/gamme-banc-lancer.ts`) déclarait ambiguë une fiche à deux gammes et une seule tonique. Chacune prend désormais cette tonique, ici « Tonalité », qui transpose le mode et la gamme de la mélodie ensemble ; `docs/gammes-tenues.test.ts` l'épingle, avec les deux paires du glissando, qui s'apparient toujours par leur suffixe.
+    - La nomenclature des gammes passe de quatorze à quinze formes, la table précédée de « Du mode », sentinelle déclarée. Le réglage s'ajoute aux coupes des gammes en cents.
+  - **Dans l'application**, sur le serveur de l'arbre (port 5293, module servi relu) :
+    - le blues, graine 7, longueur courte, « Gamme de la mélodie » à Blues, rend « Blues · graine 7 · 6 voix · 26 nœuds, 39 câbles demandés » ;
+    - le nœud de la mélodie posé porte « Gamme » Blues et « Tonique » 7, sans transposition au mélangeur ;
+    - au second lancer, les 27 nœuds finissent « Terminé », aucun en erreur, et la mélodie rend 88 notes ;
+    - l'inspecteur montre le réglage après « Mode », à Blues, en français et en anglais.
+
+    **Non vérifié** : l'écoute du morceau.
+  - **Le croisement borné au nœud** (`CROISEMENT_FICHES=composer-soundhelix npm run croisement`) : 67 633 lancers en 50 min, 32 cas verts ; la seule inertie neuve est celle déclarée.
+  - **Passe complète**, seule sur la machine au départ : 1 015 fichiers et 15 040 cas verts, 10 fichiers sautés, en 7 min 43 s.
+
 - **« CORRECTION DCW », UNE CASE DES QUATRE RENDUS D'ACE-STEP, DÉCOCHÉE PAR DÉFAUT : COCHÉE, LE MOTEUR CORRIGE CHAQUE ÉTAPE DE DÉBRUITAGE DANS LE DOMAINE DES ONDELETTES, EN MODE DOUBLE, À 0,05 ET 0,02.** Trois décisions de Fabien du 2026-12-07, après le relevé du même jour sur la qualité du son d'ACE-Step : une case à cocher plutôt que trois réglages ; sur « Rendre une chanson », « Reprendre une chanson », « Retoucher une chanson » et « Prolonger une chanson », sous « Rapide » comme sous « Base » ; éteinte par défaut, pour en juger à l'oreille depuis l'application.
   - **Ce qui était vrai.** acestep.cpp sait corriger chaque étape de débruitage dans le domaine des ondelettes : DCW, « Differential Correction in Wavelet domain » (Yu, Sun, Zeng, Chu et Zhan, « Elucidating the SNR-t Bias of Diffusion Probabilistic Models », CVPR 2026, arXiv:2604.16044). Trois champs de la requête la règlent, `dcw_mode`, `dcw_scaler` et `dcw_high_scaler`. Le moteur la laisse éteinte quand la requête ne dit rien, et aucun rendu de l'application n'écrivait ces champs. Le pipeline d'origine d'ACE-Step l'allume sur le modèle rapide, en mode `double`, à 0,05 sur la bande basse et 0,02 sur la bande haute.
   - **Pourquoi elle n'est pas allumée d'office.** Le relevé du 2026-12-07, sur une RTX 2060, modèle rapide, guidage 1, mêmes plans et mêmes graines : un violon seul gagne 12 dB entre 5 et 8 kHz et son bord à −60 dB passe de 8,5 à 12,3 kHz ; une chanson gagne 3,6 dB entre 1,4 et 2,8 kHz ; mais le rapport harmoniques sur bruit d'une voix seule tombe de 18,0 à 13,3 dB, sur une seule prise. L'aigu gagné peut se payer d'une voix moins nette : la décision se prend à l'écoute.

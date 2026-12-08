@@ -1,10 +1,11 @@
-// plugins/compositeur-reglages.ts — Les quarante-six réglages de « Composer à la SoundHelix » : leurs
+// plugins/compositeur-reglages.ts — Les quarante-sept réglages de « Composer à la SoundHelix » : leurs
 // listes, dans les deux langues, et leur lecture en réglages de composition.
 //
 // LOT L2 DU PLAN DU 2026-11-29 (« Composer par styles »), décisions 2 à 7 de Fabien : onze réglages
 // globaux, puis quatre par voix pour huit voix à rôle fixe. Chaque liste commence par « Du style »,
-// sauf Variations et Longueur, qui n'en ont pas. Le sens de chaque valeur est dans
-// `audio/compositeur-dimensions.ts`, et ce module n'en sait rien : il nomme, il lit.
+// sauf Variations et Longueur, qui n'en ont pas, et « Gamme de la mélodie », ajoutée au lot 2 de la
+// gamme de la mélodie (décision 2 de Fabien du 2026-11-30), qui commence par « Du mode ». Le sens de
+// chaque valeur est dans `audio/compositeur-dimensions.ts`, et ce module n'en sait rien : il nomme, il lit.
 //
 // UNE VOIX ABSENTE GRISE SES TROIS AUTRES RÉGLAGES, avec sa raison écrite à côté (décision 3), qu'elle
 // soit absente parce qu'on l'a dit ou parce que le style la tait. L'octave de la batterie et des
@@ -44,8 +45,8 @@ const EN_ROLE: Readonly<Record<Role, string>> = {
 };
 type De<R extends Role> = (typeof DE_ROLE)[R];
 
-/** Les noms des quarante-six réglages, littéraux, que la fiche déclare et que l'exécuteur lit. */
-export type NomReglage = "Style" | "Mesure" | "Tempo" | "Tonalité" | "Mode" | "Harmonie" | "Couleur" | "Groove"
+/** Les noms des quarante-sept réglages, littéraux, que la fiche déclare et que l'exécuteur lit. */
+export type NomReglage = "Style" | "Mesure" | "Tempo" | "Tonalité" | "Mode" | "Gamme de la mélodie" | "Harmonie" | "Couleur" | "Groove"
   | "Variations" | "Longueur" | "Graine" | `${"Présence" | "Instrument" | "Rythme" | "Octave"} ${De<Role>}`
   | "Grosse caisse" | "Caisse claire" | "Charleston";
 
@@ -200,12 +201,20 @@ const MODES: readonly Choix[] = [DU_STYLE, ...MODES_JOUES.map((id) => {
 })];
 const TONIQUES: readonly Choix[] = [DU_STYLE, ...CLES.map((c) => choix(c.fr, c.en, String(c.demiTon)))];
 
+/**
+ * LA GAMME DE LA MÉLODIE (décisions 2 à 4 de Fabien du 2026-11-30) : la table entière de `audio/gammes.ts`,
+ * précédée de « Du mode », qui garde la gamme du mode joué. Aucun style n'écrit de gamme à lui : la
+ * première valeur ne s'appelle donc pas « Du style ».
+ */
+const DU_MODE = choix("Du mode", "Mode's", "mode");
+const GAMMES_MELODIE: readonly Choix[] = [DU_MODE, ...GAMMES.map((g) => choix(g.fr, g.en, g.id))];
+
 /** Les mesures que les styles acceptent en plus de la leur, lues dans leurs fichiers : « Marche en 6/8 ». */
 const acceptees = (langue: "fr" | "en") => STYLES.filter((s) => s.mesures).map((s) =>
   `${langue === "en" ? s.nomEn : s.nom} ${langue === "en" ? "in" : "en"} ${Object.keys(s.mesures!).join(langue === "en" ? " or " : " ou ")}`)
   .join(", ");
 
-/** Les quarante-six réglages, dans l'ordre de l'inspecteur : trois pour les pièces de la batterie depuis le 2026-11-29. */
+/** Les quarante-sept réglages, dans l'ordre de l'inspecteur : trois pour les pièces de la batterie depuis le 2026-11-29, la gamme de la mélodie depuis le lot 2 de son chantier. */
 export function parametresDuCompositeur(): (ParametreDef & { nom: NomReglage })[] {
   const styles = STYLES.map((s) => choix(s.nom, s.nomEn, s.id));
   return [
@@ -219,6 +228,11 @@ export function parametresDuCompositeur(): (ParametreDef & { nom: NomReglage })[
     liste("Tonalité", "Key", TONIQUES, DU_STYLE, "La tonique ; « Du style » garde le centre du mode, sans transposition.", "The tonic; « Style's » keeps the centre of the mode, without transposition."),
     liste("Mode", "Mode", MODES, DU_STYLE, "La gamme des notes blanches centrée sur ré, mi, fa, sol, la, si ou do ; le mineur harmonique ne change que les accords.",
       "The white-key scale centred on D, E, F, G, A, B or C; harmonic minor changes only the chords."),
+    { ...liste("Gamme de la mélodie", "Melody scale", GAMMES_MELODIE, DU_MODE,
+      "La gamme sur laquelle la mélodie avance d'un degré au suivant, posée sur le centre du mode, puis transposée avec le morceau par « Tonalité » ; « Du mode » garde la gamme du mode. Les pas sur les notes de l'accord et la première note de chaque mélodie restent des notes de l'accord."
+        + siAbsente("melodie").fr,
+      "The scale the melody moves on from one degree to the next, set on the centre of the mode, then transposed with the piece by « Key »; « Mode's » keeps the scale of the mode. The steps on the notes of the chord and the first note of each melody remain notes of the chord."
+        + siAbsente("melodie").en), ...absente("melodie") },
     liste("Harmonie", "Harmony", [DU_STYLE, choix("Simple", "Simple", "simple"), choix("Riche", "Rich", "riche"), choix("Tendue", "Tense", "tendue")], DU_STYLE,
       "La banque d'accords que le style écrit à ce niveau ; un mode qu'il n'écrit pas prend la banque commune.", "The chord bank the style writes at this level; a mode it does not write takes the common bank."),
     liste("Couleur", "Colour", [DU_STYLE, choix("Sombre", "Dark", "sombre"), choix("Claire", "Bright", "claire")], DU_STYLE,
@@ -252,7 +266,7 @@ export function lireReglages(paramTexte: (nom: NomReglage, defaut: string) => st
   })) as Record<Role, ReglagesVoix>;
   return {
     style, mesure: v("Mesure"), tempo: v("Tempo"), tonalite: nombre(v("Tonalité")) as ReglagesComposition["tonalite"],
-    mode: v("Mode"), harmonie: v("Harmonie"), couleur: v("Couleur"), groove: v("Groove"),
+    mode: v("Mode"), gammeMelodie: paramTexte("Gamme de la mélodie", "mode"), harmonie: v("Harmonie"), couleur: v("Couleur"), groove: v("Groove"),
     variations: paramTexte("Variations", "moyenne") as ReglagesComposition["variations"],
     longueur: paramTexte("Longueur", "moyenne") as ReglagesComposition["longueur"], graine, voix,
     pieces: { grosseCaisse: nombre(v("Grosse caisse")), caisseClaire: nombre(v("Caisse claire")), charleston: nombre(v("Charleston")) },
