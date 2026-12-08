@@ -37,6 +37,7 @@ import { useRemiseAZero } from "./hooks/useRemiseAZero";
 import { useCopierColler } from "./hooks/useCopierColler";
 import { definirPrioritaire } from "./priorite";
 import { FournisseurDeGestes, useGestesStables } from "./gestes-noeud";
+import { FrontiereLocale } from "./FrontiereLocale";
 import { categorieNoeud, COULEURS_CATEGORIE } from "./AtelierNode";
 import { BarreOutils } from "./BarreOutils";
 import { Palette } from "./Palette";
@@ -482,9 +483,13 @@ function Atelier() {
   useSauvegardeAutomatique({ currentFilePath, sauvegardeAutoActive, sauvegarderAuto });
   useFiletGlissement({ pointerDownRef, rfRef });
 
+  // CHAQUE PANNEAU EST DERRIÈRE SA FRONTIÈRE D'ERREUR (`ui/FrontiereLocale.tsx`) : celui dont le rendu
+  // lève dit son erreur à sa place, et les autres restent montés, avec le graphe et son état, qui
+  // vivent ici, au-dessus d'eux. L'inspecteur porte la sienne à l'intérieur de son panneau.
+  // `ui/frontieres-posees.test.ts` refuse qu'un composant entre dans cet arbre sans en avoir une.
   const atelier = (
     <div className="attic-app" style={{ gridTemplateColumns: paletteOuverte ? "260px 1fr 280px" : "40px 1fr 280px" }}>
-      <BarreOutils
+      <FrontiereLocale lieu="frontiere.barreOutils" forme="panneau" style={{ gridColumn: "1 / -1" }}><BarreOutils
         theme={theme} setTheme={setTheme}
         enExecution={enExecution}
         repertoire={repertoire}
@@ -512,19 +517,19 @@ function Atelier() {
         onBasculerEconomieMemoire={basculerEconomieMemoire}
         onImporter={importer}
         onOuvrirExemple={ouvrirExemple}
-      />
-      <Palette
+      /></FrontiereLocale>
+      <FrontiereLocale lieu="frontiere.palette" forme="panneau"><Palette
         ouverte={paletteOuverte}
         onToggle={togglePalette}
         plugins={plugins.filter((p) => !estFrontiere(p.id))}
         onSupprimerMeta={supprimerMetaDuCatalogue}
-      />
+      /></FrontiereLocale>
       <div className={`attic-canevas ${pendingAdd ? "attic-canevas-pending" : ""}`} ref={wrapperRef} onDrop={onDrop} onDragOver={(e) => e.preventDefault()} onPointerDownCapture={surPointerDown} onContextMenu={surClicDroitFond}>
-        <BarreMeta
+        <FrontiereLocale lieu="frontiere.barreMeta" forme="panneau"><BarreMeta
           pile={pile} ajouterNoeud={ajouterNoeud} grouperAvecBulles={grouperAvecBulles}
           degrouper={degrouper} renommer={renommer} remonterA={remonterA} fermerOnglet={fermerOnglet}
-        />
-        <ReactFlow<NoeudAtelier>
+        /></FrontiereLocale>
+        <FrontiereLocale lieu="frontiere.canevas" forme="panneau" style={{ flex: 1 }}><ReactFlow<NoeudAtelier>
           ref={rfRef}
           nodes={nodes} edges={edges}
           onNodesChange={onNodesChange} onEdgesChange={onEdgesChange}
@@ -549,15 +554,15 @@ function Atelier() {
           <Background />
           <Controls />
           <MiniMap pannable zoomable nodeColor={nodeColor} />
-        </ReactFlow>
-        <MenuContextuel etat={menu} onFermer={fermerMenu} />
+        </ReactFlow></FrontiereLocale>
+        <FrontiereLocale lieu="frontiere.menu" forme="vue" reprise={menu} fermer={fermerMenu}><MenuContextuel etat={menu} onFermer={fermerMenu} /></FrontiereLocale>
       </div>
       <InspecteurDuCanevas
         nodes={nodes} edges={edges} sel={sel} setSel={setSel} setNodes={setNodes} envoyer={envoyer}
         changerReglage={changerReglage} pushHistorique={pushHistorique}
         supprimerNoeud={supprimerNoeud} reinitialiserNoeud={reinitialiserNoeud}
       />
-      {calqueDemo}
+      <FrontiereLocale lieu="frontiere.demonstration" forme="vue" style={{ gridColumn: "1 / -1" }}>{calqueDemo}</FrontiereLocale>
     </div>
   );
   return <FournisseurDeGestes value={gestes}>{atelier}</FournisseurDeGestes>;

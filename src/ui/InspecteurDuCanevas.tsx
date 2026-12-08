@@ -8,6 +8,7 @@ import type { Dispatch, SetStateAction } from "react";
 import type { EnvoiDuCache } from "./moteur";
 import type { Edge } from "@xyflow/react";
 
+import { FrontiereLocale } from "./FrontiereLocale";
 import { useGestes } from "./gestes-noeud";
 import { Inspector } from "./Inspector";
 import type { NoeudAtelier } from "./noeud-atelier";
@@ -33,7 +34,9 @@ export function InspecteurDuCanevas({
   const gestes = useGestes();
   return (
     <PanneauInspecteur>
-      <Inspector
+      {/* L'INSPECTEUR EST DERRIÈRE SA FRONTIÈRE, DANS SON PANNEAU : s'il lève sur un nœud, le panneau
+          et sa poignée restent, et l'erreur s'y dit. Sélectionner un autre nœud le relève. */}
+      <FrontiereLocale lieu="frontiere.inspecteur" forme="panneau" reprise={sel?.id}><Inspector
         noeud={nodes.find((n) => n.id === sel?.id) ?? null}
         def={sel ? trouverDef(sel.data.ficheId) : undefined}
         // Calculé ici et non dans l'inspecteur : retrouver quels ports sont de type courbe demande
@@ -98,7 +101,7 @@ export function InspecteurDuCanevas({
           // convient pas : il poserait un réglage « Chemin » que cette fiche ne déclare pas.
           reinitialiserNoeud(id);
         }}
-      />
+      /></FrontiereLocale>
     </PanneauInspecteur>
   );
 }

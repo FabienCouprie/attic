@@ -12,6 +12,7 @@ import { useStatut } from "./statuts";
 import { useResultat } from "./resultats";
 import { useEstPrioritaire } from "./priorite";
 import { useGestes } from "./gestes-noeud";
+import { FrontiereLocale } from "./FrontiereLocale";
 import type { NoeudAtelier } from "./noeud-atelier";
 import { etatPorts } from "./ports-extensibles";
 import { ColonnePorts } from "./ColonnePorts";
@@ -651,8 +652,8 @@ export function AtelierNode({ id, data: donneesDuGraphe, selected }: NodeProps<N
             </div>
           )}
 
-          {/* Vues spécifiques (avant le lecteur) */}
-          {vuesAvant.map((Vue, i) => <Vue key={`av-${i}`} id={id} data={data} def={def} />)}
+          {/* Vues spécifiques (avant le lecteur). Chacune est derrière sa frontière d'erreur (`ui/FrontiereLocale.tsx`) : celle qui lève dit son erreur à sa place, et retente dès que `data` change. */}
+          {vuesAvant.map((Vue, i) => <FrontiereLocale key={`av-${i}`} lieu="frontiere.vue" forme="vue" reprise={data}><Vue id={id} data={data} def={def} /></FrontiereLocale>)}
 
           {/* Lecteur + message (générique) — masqué si une vue custom gère déjà l'audio */}
           {data.audioResultatUrl && !lecteurPorteParUneVue && (
@@ -685,7 +686,7 @@ export function AtelierNode({ id, data: donneesDuGraphe, selected }: NodeProps<N
           )}
 
           {/* Vues spécifiques (après le lecteur) */}
-          {vuesApres.map((Vue, i) => <Vue key={`ap-${i}`} id={id} data={data} def={def} />)}
+          {vuesApres.map((Vue, i) => <FrontiereLocale key={`ap-${i}`} lieu="frontiere.vue" forme="vue" reprise={data}><Vue id={id} data={data} def={def} /></FrontiereLocale>)}
         </>
       )}
 

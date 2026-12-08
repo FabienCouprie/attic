@@ -18,6 +18,27 @@ function libellePort(node: any, handleId: string | null | undefined, kind: "sour
   return def.entrees[idx]?.nom;
 }
 
+/**
+ * Le câble quand son dessin a levé : un trait droit, en pointillé, entre ses deux bouts.
+ *
+ * UN CÂBLE QUI DISPARAÎTRAIT FERAIT CROIRE À UN NŒUD DÉBRANCHÉ. L'arête est toujours dans le graphe et
+ * le moteur la suit ; seul son dessin est tombé. Le repli ne lit que les coordonnées, que React Flow
+ * a déjà calculées. Posé par `reactflowTypes.ts`.
+ *
+ * IL SE SÉLECTIONNE ENCORE, par le même trait posé large et invisible, comme le fait `BaseEdge` : un
+ * trait de deux points ne se clique pas. C'est en le sélectionnant qu'on lui fait retenter son dessin,
+ * un trait n'ayant pas de bouton, et qu'on peut le supprimer.
+ */
+export function AreteDeRepli({ sourceX, sourceY, targetX, targetY }: EdgeProps) {
+  const trait = `M ${sourceX},${sourceY} L ${targetX},${targetY}`;
+  return (
+    <>
+      <path className="attic-arete-repli" d={trait} fill="none" stroke="#e44" strokeWidth={2} strokeDasharray="6 4" />
+      <path className="react-flow__edge-interaction" d={trait} fill="none" strokeOpacity={0} strokeWidth={20} />
+    </>
+  );
+}
+
 export function AretePersonnalisee({
   id, source, target, sourceHandleId, targetHandleId,
   sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, style,
