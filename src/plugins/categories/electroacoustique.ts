@@ -41,6 +41,7 @@ import { fiches as f_export_sfz } from "../export-sfz";
 import { fiches as f_preset_soundfont } from "../preset-soundfont";
 import { fiches as f_export_sf2 } from "../export-sf2";
 import { fiches as f_fusion_soundfont } from "../fusion-soundfont";
+import { fiches as f_fusion_dossier_soundfont } from "../fusion-dossier-soundfont";
 import { fiches as f_lire_soundfont } from "../lire-soundfont";
 import { fiches as f_instrument } from "../instrument-graphe";
 import { fiches as f_clavier_sfz } from "../clavier-sfz";
@@ -88,6 +89,7 @@ export const fiches = [
   ...f_clavier_banque,
   ...f_preset_soundfont,
   ...f_fusion_soundfont,
+  ...f_fusion_dossier_soundfont,
   ...f_lire_soundfont,
   ...f_export_sfz,
   ...f_export_sf2,
