@@ -62,7 +62,8 @@ describe("« Export SF2 »", () => {
   it("ÉCRIT UN FICHIER QUI SE RELIT : presets, zones et échantillons à l'identique de ce que le point d'écoute joue", async () => {
     const { r, chemin, octets } = await exporter(recus, { Nom: "mes-sons" });
     expect(chemin).toBe("D:/t/mes-sons.sf2");
-    expect(r.message).toBe("mes-sons.sf2 écrit · 2 presets (64.64, 128.64) · 4 échantillons · 0,39 Mo");
+    // 0,58 Mo : les points sur vingt-quatre bits, un octet de plus par point qu'en seize (0,39 Mo).
+    expect(r.message).toBe("mes-sons.sf2 écrit · 2 presets (64.64, 128.64) · 4 échantillons · 0,58 Mo");
     const relu = analyserSF2(buffer(octets!));
     expect(relu.nom).toBe("mes-sons");
     expect(relu.presets.map((p) => [p.banque, p.programme, p.nom])).toEqual([[64, 64, "Nappe"], [128, 64, "Kit Attic"]]);
@@ -71,6 +72,7 @@ describe("« Export SF2 »", () => {
     expect(relu.echantillons.map(({ nom, debut, fin, debutBoucle, finBoucle, taux, noteOriginale, type }) => ({ nom, debut, fin, debutBoucle, finBoucle, taux, noteOriginale, type })))
       .toEqual(joue.echantillons.map(({ nom, debut, fin, debutBoucle, finBoucle, taux, noteOriginale, type }) => ({ nom, debut, fin, debutBoucle, finBoucle, taux, noteOriginale, type })));
     expect(relu.smpl).toEqual(joue.smpl);
+    expect(relu.sm24).toEqual(joue.sm24);
   });
 
   it("CHARGÉ COMME SOUNDFONT, FAIT RENDRE AU POINT D'ÉCOUTE CE QUE LE CÂBLE LUI FAISAIT RENDRE", async () => {

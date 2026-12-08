@@ -10,14 +10,23 @@
 //  1. UN SEUL TAMPON TYPÉ, et non plus un tableau de nombres poussés un à un puis recopiés à chaque
 //     chunk. Un son de dix secondes en stéréo fait près de deux millions d'octets.
 //  2. LA LISTE `INFO`, que la norme SoundFont 2.01 déclare obligatoire et que l'écrivain d'essai
-//     n'écrivait pas : `ifil` (la version, 2.01), `isng` (le moteur visé, « EMU8000 »), `INAM` (le
-//     nom de la banque), et `ISFT`, l'outil qui l'a écrite. FluidR3 porte les quatre, et cinq autres.
+//     n'écrivait pas : `ifil` (la version, 2.01, ou 2.04 en vingt-quatre bits), `isng` (le moteur
+//     visé, « EMU8000 »), `INAM` (le nom de la banque), et `ISFT`, l'outil qui l'a écrite. FluidR3
+//     porte les quatre, et cinq autres.
 //  3. LES PAIRES STÉRÉO : un échantillon porte son type (1 mono, 2 droite, 4 gauche) et le rang de
 //     celui qui lui est lié, `wSampleLink`. L'écrivain d'essai écrivait tout en mono, sans lien.
 //  4. LA CORRECTION DE HAUTEUR de l'échantillon, en cents, `chPitchCorrection`.
 //
+// LES VINGT-QUATRE BITS, décision de Fabien du 2026-12-07 : un échantillon qui porte ses huit bits bas
+// (`bas`) les fait écrire dans un chunk `sm24`, juste après `smpl`, et la version passe à 2.04. C'est
+// la règle que FluidSynth 2.6.3 suit, mesurée sur sept fichiers (`sm24Entendu`, dans `soundfont.ts`) :
+// sous 2.01, ou à une autre taille qu'un octet par point arrondi au pair, le chunk est ignoré. Un
+// lecteur qui ne le lit pas joue les seize bits hauts de `smpl` : le son entier, chaque point
+// tronqué vers le bas au pas de seize bits plutôt qu'arrondi au plus proche.
+//
 // CE QU'IL ÉCRIT : RIFF `sfbk` ; la liste `INFO` ; la liste `sdta` et son `smpl`, chaque échantillon
-// suivi des quarante-six points nuls que la norme demande ; la liste `pdta` et ses neuf sous-chunks,
+// suivi des quarante-six points nuls que la norme demande, puis le `sm24` s'il y a des bits bas ; la
+// liste `pdta` et ses neuf sous-chunks,
 // chacun fini par son enregistrement terminal. Les modulateurs sont vides : un lecteur applique ses
 // modulateurs par défaut, vélocité et contrôleurs compris. Une zone se donne par la liste de ses
 // générateurs, dans l'ordre où la norme les veut : la plage de touches d'abord, celle des vélocités
@@ -30,6 +39,8 @@
 export interface EchantillonEcrit {
   nom: string;
   donnees: Int16Array;
+  /** Les huit bits bas de chaque point, pour un échantillon sur vingt-quatre bits : point = donnée + bas / 256. */
+  bas?: Uint8Array;
   taux: number;
   noteOriginale: number;
   /** Correction de hauteur de l'échantillon, en cents, de −99 à 99. */
@@ -99,6 +110,8 @@ class Octets {
     for (let i = 0; i < d.length; i++) this.vue.setInt16(this.n + 2 * i, d[i], true);
     this.n += 2 * d.length;
   }
+  octets(d: Uint8Array) { this.place(d.length); this.buf.set(d, this.n); this.n += d.length; }
+  zeros(k: number) { this.place(k); this.buf.fill(0, this.n, this.n + k); this.n += k; }
   /** Ouvre un chunk : son identifiant, puis sa taille, écrite à la fermeture. */
   ouvrir(id: string, type?: string): number {
     this.cc(id); const pos = this.n; this.u32(0);
@@ -144,11 +157,12 @@ export function ecrireSF2(
   info: InfoSF2 = {},
 ): ArrayBuffer {
   const points = echantillons.reduce((s, e) => s + e.donnees.length + NUL_APRES_ECHANTILLON, 0);
-  const o = new Octets(2 * points + 4096 + 64 * (echantillons.length + instruments.length + presets.length));
+  const avecBas = echantillons.some((e) => e.bas);
+  const o = new Octets((avecBas ? 3 : 2) * points + 4096 + 64 * (echantillons.length + instruments.length + presets.length));
   const riff = o.ouvrir("RIFF", "sfbk");
 
   const liste = o.ouvrir("LIST", "INFO");
-  o.chunk("ifil", () => { o.u16(2); o.u16(1); });
+  o.chunk("ifil", () => { o.u16(2); o.u16(avecBas ? 4 : 1); });
   o.chunk("isng", () => o.texte("EMU8000"));
   o.chunk("INAM", () => o.texte(info.nom ?? ""));
   o.chunk("ISFT", () => o.texte("Attic"));
@@ -164,6 +178,15 @@ export function ecrireSF2(
       for (let i = 0; i < NUL_APRES_ECHANTILLON; i++) o.u16(0);
       pos += ech.donnees.length + NUL_APRES_ECHANTILLON;
     }
+  });
+  // Un octet par point de `smpl`, nuls pour un échantillon qui n'a pas de bits bas, et un de plus
+  // quand le nombre de points est impair : la taille que `sm24Entendu` exige, dans le chunk même.
+  if (avecBas) o.chunk("sm24", () => {
+    for (const ech of echantillons) {
+      if (ech.bas) o.octets(ech.bas.subarray(0, ech.donnees.length));
+      o.zeros(ech.donnees.length - (ech.bas ? Math.min(ech.bas.length, ech.donnees.length) : 0) + NUL_APRES_ECHANTILLON);
+    }
+    if (points % 2) o.u8(0);
   });
   o.fermer(sdta);
 

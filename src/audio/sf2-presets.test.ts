@@ -64,10 +64,10 @@ function listeInfo(octets: ArrayBuffer): Map<string, Uint8Array> {
 const texte = (o: Uint8Array) => String.fromCharCode(...o).split(String.fromCharCode(0))[0];
 
 describe("le fichier", () => {
-  it("PORTE SA LISTE INFO : la version 2.01, le moteur, le nom de la banque et l'outil", () => {
+  it("PORTE SA LISTE INFO : la version 2.04, celle des vingt-quatre bits, le moteur, le nom de la banque et l'outil", () => {
     const { octets } = ecrirePresetsAttic([preset(banque([{ racine: 69, basse: 0, haute: 127, audio: sinus(440, 0.2) }]))], "Sons d'Attic");
     const info = listeInfo(octets);
-    expect([...info.get("ifil")!]).toEqual([2, 0, 1, 0]);
+    expect([...info.get("ifil")!]).toEqual([2, 0, 4, 0]);
     expect(texte(info.get("isng")!)).toBe("EMU8000");
     expect(texte(info.get("INAM")!)).toBe("Sons d'Attic");
     expect(texte(info.get("ISFT")!)).toBe("Attic");
@@ -98,11 +98,11 @@ describe("une banque de hauteurs", () => {
     expect([ech.debutBoucle - ech.debut, ech.finBoucle - ech.debut, ech.taux, ech.noteOriginale]).toEqual([20000, 40000, SR, 72]);
   });
 
-  it("GARDE LES POINTS du son, en seize bits", () => {
+  it("GARDE LES POINTS du son, sur vingt-quatre bits : les seize hauts en smpl, les huit bas en sm24", () => {
     const ech = sf.echantillons[sf.instruments[0].zones[0].echantillonId];
-    const lus = sf.smpl.subarray(ech.debut, ech.fin), source = grave.audio.getChannelData(0);
+    const lus = sf.smpl.subarray(ech.debut, ech.fin), bas = sf.sm24!.subarray(ech.debut, ech.fin), source = grave.audio.getChannelData(0);
     expect(lus.length).toBe(source.length);
-    for (let i = 0; i < source.length; i += 97) expect(lus[i]).toBe(Math.round(source[i] * 32767));
+    for (let i = 0; i < source.length; i += 97) expect(lus[i] * 256 + bas[i]).toBe(Math.round(source[i] * 0x7fffff));
   });
 
   it("FAIT ENTENDRE À CHAQUE TOUCHE LA HAUTEUR QUE LE SAMPLER LUI DONNE, accord compris", () => {
