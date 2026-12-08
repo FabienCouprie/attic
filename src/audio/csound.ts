@@ -17,15 +17,22 @@
 //     — cinq rendus successifs mesurés à 127, 124, 101, 97 puis 91 ms, sans fuite.
 //  2. SON SYSTÈME DE FICHIERS N'ÉCRASE RIEN, et c'est le piège le plus vicieux des cinq parce
 //     qu'il réussit silencieusement. Voir `nomDuContenu`.
-//  3. LIRE AVANT DE NETTOYER. `cleanup()` retronque le fichier de sortie à son en-tête de
-//     quatre-vingts octets. On lit le WAV, ensuite seulement on remet Csound à zéro.
+//  3. LA SORTIE EST BRUTE, ET SE LIT APRÈS `cleanup()`. Le système de fichiers de
+//     `@csound/browser` VIDE un fichier dès qu'on y écrit à la position zéro. Or `cleanup()` écrit
+//     d'abord le dernier tampon de sortie, puis le WAV y réécrit son en-tête : il n'en restait que
+//     les quatre-vingts octets de l'en-tête. Le WAV se lisait donc AVANT `cleanup()`, sans ce
+//     dernier tampon, et le rendu s'arrêtait au multiple de 2 048 trames qui précède la fin de la
+//     partition, jusqu'à 46 ms perdues (relevé du 2026-12-06). Une sortie sans en-tête (`-h`) n'a
+//     rien à réécrire : lue après `cleanup()`, elle porte toutes les trames calculées. Mais rien ne
+//     s'efface dans ce système de fichiers (`unlink` n'y fait rien) : chaque sortie lue est vidée
+//     par le rendu suivant, qui y écrit un octet à la position zéro (voir `viderSorties`).
 //  4. CSOUND CALCULE À LA FRÉQUENCE DU CONTEXTE AUDIO QUI LE PORTE, et ignore tout `sr` écrit
 //     dans l'orchestre comme `--sample-rate`. Livré à lui-même, `@csound/browser` se crée un
 //     contexte à la fréquence de la carte son, 48 kHz ici, et c'est le décodeur du navigateur qui
 //     ramenait ensuite son rendu à la fréquence du projet : le son changeait d'une machine à
 //     l'autre, et sa conversion passait par un autre moteur que celui d'Attic. L'instance reçoit
-//     donc un contexte à la fréquence du projet, décision de Fabien du 2026-12-06 ; son WAV se
-//     décode à SA fréquence, et seul un projet qui en a changé depuis l'y fait porter, par le
+//     donc un contexte à la fréquence du projet, décision de Fabien du 2026-12-06 ; sa sortie se
+//     lit à SA fréquence, et seul un projet qui en a changé depuis l'y fait porter, par le
 //     rééchantillonneur d'Attic, comme toute autre sortie.
 //  5. LA SORTIE PEUT DÉPASSER L'UNITÉ — crête de 2,18 mesurée sur un morphing spectral.
 //     Csound ne limite pas, c'est à l'appelant de le faire.
@@ -36,7 +43,6 @@ import { mixdownMono } from "./commun";
 import { hauteurJouee, type Note } from "./note";
 import { frequenceDeTravail } from "./frequence-de-travail";
 import { frequenceDeNoteMidi } from "./commun";
-import { decoderSansReechantillonner } from "./frequence-source";
 import { convertirVersFrequence } from "./convertir-frequence";
 /**
  * La fréquence de ce que le nœud rend : celle du projet.
@@ -93,6 +99,12 @@ const BLOCS_MAX = 10_000;
  * le rattraper. La reprise est gardée parce qu'elle ne coûte rien et que le mode existe, non parce
  * qu'une mesure l'a validée.
  *
+ * DEPUIS LA SORTIE BRUTE (2026-12-08), UNE PERTE SE RECONNAÎT AU COMPTE, et non plus à un fichier de
+ * moins de 128 octets : la sortie doit porter chaque trame que l'instance dit avoir calculée. Relevé
+ * le même jour sur « Particules » par défaut, six cents rendus de chaque voie sur une même instance :
+ * l'ancienne boucle (WAV lu avant `cleanup()`) a rendu une fois l'en-tête seul, la nouvelle aucune
+ * perte. Une contre zéro ne prouve pas que les pertes ont disparu : les tentatives restent.
+ *
  * SAUF QUAND UNE NOTE A ÉTÉ REFUSÉE À L'INITIALISATION : voir `noteRefusee`. La cause est alors dans
  * l'orchestre, et la reprendre ne la change pas : relevé le 2026-11-27, cinq tentatives sur cinq
  * portaient la même INIT ERROR, sur diskin2, soundin et un fichier stéréo lu par une seule sortie.
@@ -125,8 +137,11 @@ export interface OptionsCsd {
  * rendu précédent — c'est-à-dire l'en-tête de quatre-vingts octets laissé par son `cleanup()`,
  * et le nœud annonçait alors « l'orchestre n'a rien produit » sans rien avoir à se reprocher.
  * Mesuré à trois échecs sur vingt rendus identiques, zéro après.
+ *
+ * « .raw » ET NON PLUS « .wav » depuis le 2026-12-08 : le fichier n'a pas d'en-tête (`-h`), il
+ * porte les échantillons en flottants de 32 bits, canaux entrelacés (point 3 de l'en-tête).
  */
-export const NOM_SORTIE = "sortie.wav";
+export const NOM_SORTIE = "sortie.raw";
 
 export function construireCsd(o: OptionsCsd): string {
   // « -b 4096 » fixe le tampon logiciel à 4096 trames, ce qui n'a rien d'esthétique : c'est
@@ -134,7 +149,9 @@ export function construireCsd(o: OptionsCsd): string {
   // de notre boucle de rendu. Mesuré dans l'application, une boucle par bloc de ksmps
   // demandait des milliers d'allers-retours vers le worklet et mettait près d'une minute
   // par nœud ; avec ce tampon, il en faut une soixantaine pour cinq secondes.
-  const options = [`-o ${NOM_SORTIE}`, "-W", "--format=float", "-m0", "-d", "-b 4096",
+  //
+  // « -h » écrit la sortie SANS EN-TÊTE, ce qui la garde entière (point 3 de l'en-tête du module).
+  const options = [`-o ${NOM_SORTIE}`, "-h", "--format=float", "-m0", "-d", "-b 4096",
     ...(o.options ?? [])];
   const entetes = [
     `ksmps = ${Math.max(1, Math.floor(o.ksmps ?? 32))}`,
@@ -458,6 +475,50 @@ export function substituerNom(csd: string, ancien: string, nouveau: string): str
   return csd.split(ancien).join(nouveau);
 }
 
+/**
+ * Ajoute au CSD le code qui VIDE les sorties déjà lues : un octet écrit à la position zéro de chacune.
+ *
+ * RIEN NE S'EFFACE DANS CE SYSTÈME DE FICHIERS. Lu dans `@csound/browser` 6.17.3 : `unlink` trouve
+ * l'entrée par son chemin, puis supprime la clé qui vaut l'entrée elle-même au lieu de son numéro, et
+ * n'efface donc rien. Une sortie brute de quatre secondes en stéréo, 1,4 Mo, resterait en mémoire à
+ * chaque rendu, pour toute la session. Mais une écriture à la position zéro remplace tout le contenu
+ * du fichier, la règle même qui vidait le WAV (point 3 de l'en-tête) : `fprints`, exécuté à
+ * l'initialisation de l'orchestre, ouvre le fichier en écriture et y écrit un octet. Mesuré le
+ * 2026-12-08 : une sortie d'une seconde, 176 384 octets, en garde un.
+ *
+ * Le code va en FIN d'orchestre : il ne décale aucune ligne de celui qu'on rend, et les erreurs de
+ * Csound gardent les numéros de ligne de l'utilisateur.
+ */
+export function viderSorties(csd: string, noms: readonly string[]): string {
+  const fin = csd.lastIndexOf("</CsInstruments>");
+  if (noms.length === 0 || fin < 0) return csd;
+  const code = noms.map((n) => `fprints "/${n}", "x"\n`).join("");
+  return csd.slice(0, fin) + code + csd.slice(fin);
+}
+
+/**
+ * Les sorties lues que le prochain rendu videra (voir `viderSorties`) : celles du dernier rendu, et
+ * celles qu'un orchestre refusé à la compilation n'a pas pu vider.
+ */
+const sortiesAVider: string[] = [];
+
+/**
+ * Range une sortie brute dans un AudioBuffer : flottants de 32 bits dans l'ordre de la machine,
+ * petit-boutiste partout où Attic tourne, canaux entrelacés, à la fréquence de l'instance.
+ */
+export function audioDuBrut(octets: Uint8Array, canaux: number, fe: number): AudioBuffer {
+  const utiles = octets.byteLength - (octets.byteLength % (4 * canaux));
+  const echantillons = new Float32Array(octets.buffer.slice(octets.byteOffset, octets.byteOffset + utiles));
+  const trames = echantillons.length / canaux;
+  const audio = new AudioBuffer({ numberOfChannels: canaux, length: Math.max(1, trames), sampleRate: fe });
+  for (let c = 0; c < canaux; c++) {
+    const canal = new Float32Array(trames);
+    for (let i = 0; i < trames; i++) canal[i] = echantillons[i * canaux + c];
+    audio.copyToChannel(canal, c);
+  }
+  return audio;
+}
+
 /** Réduit un buffer à un canal, par moyenne. */
 function versMono(buffer: AudioBuffer): AudioBuffer {
   if (buffer.numberOfChannels === 1) return buffer;
@@ -480,7 +541,7 @@ export interface ResultatCsound {
 }
 
 /**
- * Rend un CSD et en ramène un AudioBuffer à 44 100 Hz.
+ * Rend un CSD et en ramène un AudioBuffer à la fréquence du projet, toutes trames calculées.
  *
  * Les fichiers d'entrée sont écrits en WAV dans le système de fichiers virtuel, où
  * `diskin2` et `soundin` savent les lire par leur nom.
@@ -544,17 +605,23 @@ async function rendreCsdSansFile(
       : () => csound.performKsmps();
 
     let octets = new Uint8Array(0);
+    let attendus = 0;
+    let nbCanaux = 1;
+    let fe = FREQUENCE_ECH();
     let blocs = 0;
     let sansFin = false;
     for (let essai = 1; essai <= TENTATIVES; essai++) {
-      // La sortie porte un nom neuf à chaque tentative. Ce nom-là ne s'accumule pas : le
-      // `cleanup()` de la fin retronque le fichier à son en-tête dès qu'il est lu, et il ne
-      // reste qu'une entrée de répertoire de quatre-vingts octets.
-      const nomSortie = `sortie-${++numeroRendu}.wav`;
+      // La sortie porte un nom neuf à chaque tentative. Ce nom-là ne s'accumule pas : le rendu
+      // suivant le vide (`viderSorties`), et il ne reste qu'une entrée d'un octet.
+      const nomSortie = `sortie-${++numeroRendu}.raw`;
       // Les messages de CETTE tentative commencent ici : une note refusée se lit dans les siens.
       const depuis = messages.length;
-      const code = await csound.compileCsdText(substituerNom(programme, NOM_SORTIE, nomSortie));
+      const aVider = sortiesAVider.splice(0);
+      const code = await csound.compileCsdText(
+        viderSorties(substituerNom(programme, NOM_SORTIE, nomSortie), aVider));
       if (code !== 0) {
+        // L'orchestre refusé n'a rien vidé : le rendu suivant s'en chargera.
+        sortiesAVider.push(...aVider);
         // Remettre l'instance à zéro même ici : la laisser avec un orchestre à moitié compilé
         // fait que le rendu SUIVANT ne s'arrête jamais — mesuré, et c'est indéchiffrable.
         await csound.reset?.();
@@ -569,10 +636,16 @@ async function rendreCsdSansFile(
       while (blocs < BLOCS_MAX && (await avancer()) === 0) blocs++;
       sansFin = blocs >= BLOCS_MAX;
 
-      // LIRE MAINTENANT : cleanup() retronque le fichier à son en-tête.
-      octets = await csound.fs.readFile(`/${nomSortie}`);
+      // CE QUE LA SORTIE DOIT PORTER, demandé à l'instance avant `cleanup()` : sa fréquence, ses
+      // canaux, et chaque trame calculée, quatre octets par canal.
+      fe = Number(await csound.getSr());
+      nbCanaux = Math.max(1, Number(await csound.getNchnls()));
+      attendus = Number(await csound.getCurrentTimeSamples()) * nbCanaux * 4;
+      // LIRE APRÈS cleanup() : c'est lui qui écrit le dernier tampon (point 3 de l'en-tête).
       await csound.cleanup?.();
+      octets = (await csound.fs.readFile(`/${nomSortie}`)) ?? new Uint8Array(0);
       await csound.reset?.();
+      sortiesAVider.push(nomSortie);
       // Pas d'effacement des entrées : `unlink()` résout sans effacer (voir `nomDuContenu`), et
       // les fichiers n'ont plus besoin de disparaître puisqu'un nom ne désigne qu'un contenu.
 
@@ -583,14 +656,17 @@ async function rendreCsdSansFile(
       // ses réglages par défaut, donc une partition IDENTIQUE à chaque rendu : une perte sur
       // quarante au repos, une sur quarante sous charge, et les deux fois `sansFin`. Une partition
       // qui se termine trente-neuf fois sur quarante n'est pas une partition sans fin.
-      if (!sansFin && octets.length > 128) break;
+      //
+      // ET LA SORTIE EST COMPLÈTE OU PERDUE, au compte près : autant d'octets que de trames
+      // calculées. Un fichier plus court n'est plus pris pour un rendu.
+      if (!sansFin && octets.length > 0 && octets.length === attendus) break;
       // Une note refusée à l'initialisation explique le plafond : elle est rendue telle que Csound
       // l'a dite, sans reprise ni trace de perte, le moteur n'ayant rien perdu.
       const refusee = sansFin ? noteRefusee(messages.slice(depuis)) : null;
       if (refusee) return { ...vide, erreur: refusee, blocs, ms: performance.now() - debut };
       const perdue = sansFin
         ? `tentative ${essai} perdue : ${blocs} blocs sans fin de partition`
-        : `tentative ${essai} perdue : ${octets.length} octets écrits`;
+        : `tentative ${essai} perdue : ${octets.length} octets écrits sur ${attendus}`;
       messages.push(`(${perdue})`);
       // ET LA PERTE LAISSE UNE TRACE DANS LA CONSOLE, parce qu'elle est invisible autrement. Les
       // messages partent sur une sortie du composant, que l'appelant ne lit pas toujours : un rendu
@@ -625,24 +701,22 @@ async function rendreCsdSansFile(
         ms: performance.now() - debut,
       };
     }
-    if (octets.length <= 128) {
+    if (octets.length === 0 || octets.length !== attendus) {
       return {
         ...vide,
-        // La taille est dite : un fichier de quatre-vingts octets est un en-tête WAV seul, et
-        // c'est une panne du côté de Csound, pas une erreur d'orchestre.
-        erreur: premiereErreur(messages)
-          ?? `l'orchestre n'a rien produit (fichier de sortie de ${octets.length} octets)`,
+        // Les tailles sont dites : une sortie plus courte que les trames calculées est une panne
+        // du côté de Csound, pas une erreur d'orchestre.
+        erreur: premiereErreur(messages) ?? (octets.length === 0
+          ? "l'orchestre n'a rien produit (fichier de sortie vide)"
+          : `la sortie est incomplète : ${octets.length} octets lus pour ${attendus} calculés`),
         blocs,
         ms: performance.now() - debut,
       };
     }
 
-    // Décodé À SA FRÉQUENCE, celle de l'instance, puis porté à celle du projet par le
+    // Lue À SA FRÉQUENCE, celle de l'instance, puis portée à celle du projet par le
     // rééchantillonneur d'Attic, si le projet en a changé depuis la création de l'instance.
-    const brut = await decoderSansReechantillonner(
-      octets.buffer.slice(octets.byteOffset, octets.byteOffset + octets.byteLength) as ArrayBuffer,
-    );
-    const audio = await convertirVersFrequence(brut, FREQUENCE_ECH());
+    const audio = await convertirVersFrequence(audioDuBrut(octets, nbCanaux, fe), FREQUENCE_ECH());
     const canaux: Float32Array[] = [];
     for (let c = 0; c < audio.numberOfChannels; c++) canaux.push(audio.getChannelData(c));
     const crete = limiter(canaux);

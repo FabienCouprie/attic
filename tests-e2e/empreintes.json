@@ -401,10 +401,10 @@
     },
     "particules": {
       "empreintes": [
-        "0.148697419/0.299998105",
+        "0.148575995/0.299998105",
         null
       ],
-      "message": "Grains · 60 grains/s · 3.99 s"
+      "message": "Grains · 60 grains/s · 4.00 s"
     },
     "exciter": {
       "empreintes": [
@@ -587,6 +587,13 @@
         "0.170539144/0.720000029"
       ],
       "message": "Bruit rose · 2.0s · graine 7"
+    },
+    "csound-instruments-physiques": {
+      "empreintes": [
+        "0.267971924/0.448312908",
+        null
+      ],
+      "message": "wgpluck2 · 4.25 s · « durée »"
     },
     "karplus-strong": {
       "empreintes": [

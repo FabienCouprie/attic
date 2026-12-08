@@ -7,8 +7,8 @@
 // ramener sous l'unité sans changer les rapports de niveau.
 import { describe, expect, it } from "vitest";
 import {
-  NOM_SORTIE, construireCsd, limiter, messagesUtiles, nomDuContenu, noteRefusee, orchestreLit,
-  partitionDepuisNotes, premiereErreur, sourcePartition, substituerNom, texteBranche,
+  NOM_SORTIE, audioDuBrut, construireCsd, limiter, messagesUtiles, nomDuContenu, noteRefusee, orchestreLit,
+  partitionDepuisNotes, premiereErreur, sourcePartition, substituerNom, texteBranche, viderSorties,
 } from "./csound";
 import {
   OPCODES, opcode, opcodeDe, orchestreInstrument, orchestreSpectral, tablesInstrument, tablesSpectral,
@@ -30,7 +30,7 @@ describe("assemblage du CSD", () => {
   });
 
   it("dirige la sortie vers le fichier que le module relira", () => {
-    expect(construireCsd({ orchestre: ORCHESTRE, partition: "i1 0 1" })).toContain("-o sortie.wav");
+    expect(construireCsd({ orchestre: ORCHESTRE, partition: "i1 0 1" })).toContain("-o sortie.raw");
   });
 
   it("ferme la partition par « e », sans la doubler", () => {
@@ -61,7 +61,7 @@ describe("assemblage du CSD", () => {
 
   it("ajoute les options demandées sans perdre les siennes", () => {
     const csd = construireCsd({ orchestre: ORCHESTRE, partition: "i1 0 1", options: ["--omacro:X=1"] });
-    expect(csd).toContain("-o sortie.wav");
+    expect(csd).toContain("-o sortie.raw");
     expect(csd).toContain("--omacro:X=1");
   });
 });
@@ -214,7 +214,35 @@ describe("noms de fichiers du système virtuel", () => {
   it("nomme la sortie par une constante, puisqu'elle est substituée avant chaque rendu", () => {
     expect(construireCsd({ orchestre: ORCHESTRE, partition: "i1 0 1" }))
       .toContain(`-o ${NOM_SORTIE}`);
-    expect(substituerNom(`-o ${NOM_SORTIE}`, NOM_SORTIE, "sortie-7.wav")).toBe("-o sortie-7.wav");
+    expect(substituerNom(`-o ${NOM_SORTIE}`, NOM_SORTIE, "sortie-7.raw")).toBe("-o sortie-7.raw");
+  });
+});
+
+// LA SORTIE EST BRUTE ET LUE APRÈS `cleanup()` depuis le 2026-12-08 : le rendu s'arrêtait au multiple
+// de 2 048 trames qui précède la fin de la partition. Le rendu lui-même s'éprouve dans
+// `tests-e2e/csound-relit.spec.ts` ; ici, ce qui l'entoure.
+describe("sortie brute", () => {
+  it("écrit la sortie sans en-tête, en flottants", () => {
+    const csd = construireCsd({ orchestre: ORCHESTRE, partition: "i1 0 1" });
+    expect(csd).toMatch(/^-o sortie\.raw -h --format=float /m);
+    expect(csd).not.toMatch(/(^|\s)-W(\s|$)/m);
+  });
+
+  it("vide les sorties lues en fin d'orchestre, sans décaler une ligne de l'utilisateur", () => {
+    const csd = construireCsd({ orchestre: ORCHESTRE, partition: "i1 0 1" });
+    const vide = viderSorties(csd, ["sortie-3.raw", "sortie-4.raw"]);
+    const fin = csd.indexOf("</CsInstruments>");
+    expect(vide.slice(0, fin)).toBe(csd.slice(0, fin));
+    expect(vide.slice(fin)).toBe(`fprints "/sortie-3.raw", "x"\nfprints "/sortie-4.raw", "x"\n${csd.slice(fin)}`);
+    expect(viderSorties(csd, [])).toBe(csd);
+  });
+
+  it("désentrelace les canaux, à la fréquence de l'instance, et jette une trame incomplète", () => {
+    const echantillons = new Float32Array([0.1, -0.1, 0.2, -0.2, 0.3, -0.3, 0.4]);
+    const audio = audioDuBrut(new Uint8Array(echantillons.buffer), 2, 48000);
+    expect([audio.numberOfChannels, audio.length, audio.sampleRate]).toEqual([2, 3, 48000]);
+    expect(Array.from(audio.getChannelData(0))).toEqual(Array.from(new Float32Array([0.1, 0.2, 0.3])));
+    expect(Array.from(audio.getChannelData(1))).toEqual(Array.from(new Float32Array([-0.1, -0.2, -0.3])));
   });
 });
 

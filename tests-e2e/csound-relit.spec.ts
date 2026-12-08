@@ -96,7 +96,8 @@ test.describe("Csound relit ce que les nœuds écrivent", () => {
       // UN PREMIER RENDU À BLANC. Sur le premier rendu d'une page neuve, les messages de Csound sont
       // arrivés une fois en double, mesuré le 2026-11-22 : une passe sur trois lisait six notes pour
       // trois écrites, chaque ligne deux fois, les mêmes valeurs. Ce n'est pas l'affaire des
-      // écrivains que ce spec éprouve ; le rendu à blanc le met hors de la mesure.
+      // écrivains que ce spec éprouve ; le rendu à blanc le met hors de la mesure. (Le même symptôme,
+      // rejoué le 2026-12-08, venait d'une tentative perdue puis reprise : voir plus bas.)
       await rendreCsd(construireCsd({ orchestre: "instr 1\n  out oscili:a(0.01, 440)\nendin", partition: "i1 0 0.1\ne" }));
       for (const [id, texte] of Object.entries(partitions)) {
         // Les instructions « i » telles qu'écrites, commentaires ôtés.
@@ -109,7 +110,14 @@ test.describe("Csound relit ce que les nœuds écrivent", () => {
         const orchestre = [...new Set(ecrits.map((e) => e[0]))]
           .map((n) => `instr ${n}\n  prints "P${" %f".repeat(nb)}\\n", ${champs.join(", ")}\n  out oscili:a(0.01, 440)\nendin`).join("\n");
         const rendu = await rendreCsd(construireCsd({ orchestre, partition: `${String(texte)}\ne` }));
-        const lus = (rendu.messages as string[]).flatMap((x) => x.split("\n")).map((x) => x.trim())
+        // LES MESSAGES DE LA TENTATIVE RETENUE SEULEMENT. `rendreCsd` garde ceux d'une tentative perdue,
+        // suivis de sa trace « (tentative N perdue : …) », et la reprise imprime chaque note une seconde
+        // fois. C'est le symptôme relevé le 2026-12-06, chaque note lue en double, une passe sur trois :
+        // rejoué le 2026-12-08 sur quinze pages neuves, la seule partition lue en double portait la trace
+        // « (tentative 1 perdue : 80 octets écrits) ».
+        const messages = rendu.messages as string[];
+        const retenue = messages.slice(messages.findLastIndex((x) => x.startsWith("(tentative ")) + 1);
+        const lus = retenue.flatMap((x) => x.split("\n")).map((x) => x.trim())
           .filter((x) => x.startsWith("P ")).map((x) => x.slice(2).trim().split(/\s+/).map(Number));
         sortie[id] = { ecrits, lus, erreur: rendu.erreur };
       }
@@ -214,7 +222,7 @@ test.describe("Csound relit ce que les nœuds écrivent", () => {
   // décision de Fabien du 2026-12-06. LA HAUTEUR SE MESURE PAR L'AUTOCORRÉLATION NORMALISÉE : dans
   // l'aigu, la corde du filtre récursif perd plus de 200 dB par seconde, et l'autocorrélation brute y
   // penche vers un retard plus court, donc une note plus haute ; elle annonçait −6,4 cents pour −13,1.
-  test("la corde de Karplus-Strong joue juste, avec la moyenne comme avec le filtre récursif", async ({ page }) => {
+  test("la corde de Karplus-Strong joue juste, avec la moyenne comme avec le filtre récursif, et dans l'orchestre", async ({ page }) => {
     test.setTimeout(300_000);
     const NOTES = [40, 52, 57, 64, 69, 76, 81, 88, 93];
     const r = await page.evaluate(async ({ m, NOTES }) => {
@@ -253,12 +261,22 @@ test.describe("Csound relit ce que les nœuds écrivent", () => {
       const parMidi = await lancerFiche(F("csound"), {}, { entrees: [null, midi, ecrit.valeurs[0], null] });
       const recursif = NOTES.map((n, i) => `i1 ${i} 0.9 ${hz(n).toFixed(4)} 0.5 ${n} 6 0`).join(String.fromCharCode(10));
       const parPartition = await lancerFiche(F("csound"), {}, { entrees: [null, null, ecrit.valeurs[0], recursif] });
-      return { moyenne: ecarts(parMidi.valeurs[0] as AudioBuffer | null), recursif: ecarts(parPartition.valeurs[0] as AudioBuffer | null) };
+      // ET LA CORDE DE « ORCHESTRE CSOUND », corrigée de même le 2026-12-08, décision de Fabien du même
+      // jour : `pluck p5, p4, p4, 0, 1` sortait toujours trop bas, de 0,3 à 6,3 cents selon la note.
+      const orchestre = await lancerFiche(F("orchestre-csound"), { Instruments: "pluck" }, { entrees: [] });
+      const parOrchestre = await lancerFiche(F("csound"), {}, { entrees: [null, midi, orchestre.valeurs[0], null] });
+      return {
+        moyenne: ecarts(parMidi.valeurs[0] as AudioBuffer | null),
+        recursif: ecarts(parPartition.valeurs[0] as AudioBuffer | null),
+        orchestre: ecarts(parOrchestre.valeurs[0] as AudioBuffer | null),
+      };
     }, { m: MODULES, NOTES });
-    console.log(`karplus juste : ${JSON.stringify({ moyenne: r.moyenne.map((c) => +c.toFixed(2)), recursif: r.recursif.map((c) => +c.toFixed(2)) })}`);
+    const cents = (s: number[]) => s.map((c) => +c.toFixed(2));
+    console.log(`karplus juste : ${JSON.stringify({ moyenne: cents(r.moyenne), recursif: cents(r.recursif), orchestre: cents(r.orchestre) })}`);
     NOTES.forEach((n, i) => {
       expect.soft(Math.abs(r.moyenne[i]), `note ${n}, la moyenne depuis un MIDI : ${r.moyenne[i].toFixed(2)} cents`).toBeLessThan(1.5);
       expect.soft(Math.abs(r.recursif[i]), `note ${n}, le filtre récursif : ${r.recursif[i].toFixed(2)} cents`).toBeLessThan(1.5);
+      expect.soft(Math.abs(r.orchestre[i]), `note ${n}, « Orchestre Csound » : ${r.orchestre[i].toFixed(2)} cents`).toBeLessThan(1.5);
     });
   });
 
@@ -387,12 +405,48 @@ test.describe("Csound relit ce que les nœuds écrivent", () => {
     expect.soft(bus?.duree, "reverbe-bus : la pièce s'arrête avec la dernière note").toBeGreaterThan(4.5);
     expect.soft(bus?.queue, "reverbe-bus : la queue de réverbération est coupée net").toBeLessThan(-60);
     // LA CORDE S'ÉTOUFFE EN 0,1 s à la fin de la note, décision de Fabien du 2026-12-06 : elle se coupait
-    // net, à 22 dB environ sous sa crête. Le seuil ne demande que 10 dB de chute sur la fin, parce que
-    // le rendu du nœud perd le reste de son dernier tampon : il s'arrête au multiple de 2 048 trames qui
-    // précède la fin de la partition, la moitié de son « -b 4096 ». À 44,1 kHz, il perd ici 10 des
-    // 100 ms du relâchement. Relevé le 2026-12-06, non corrigé : il rogne la fin de toutes les formules.
+    // net, à 22 dB environ sous sa crête. Le seuil ne demandait que 10 dB de chute sur la fin, parce que
+    // le rendu perdait alors le reste de son dernier tampon, ici 10 des 100 ms du relâchement. Il va
+    // jusqu'au bout depuis le 2026-12-08 (voir « le rendu va jusqu'à la fin de la partition ») : la fin
+    // tombe à 25,6 dB, et le seuil en demande 20.
     const corde = rendus.find((r) => r.id === "karplus");
-    expect.soft(corde?.fin, "karplus : la corde se coupe net à la fin de la note").toBeLessThan(-10);
+    expect.soft(corde?.fin, "karplus : la corde se coupe net à la fin de la note").toBeLessThan(-20);
+  });
+
+  // LE RENDU VA JUSQU'À LA FIN DE LA PARTITION, relevé le 2026-12-06 et corrigé le 2026-12-08. Il
+  // s'arrêtait au multiple de 2 048 trames qui la précède : `cleanup()` écrit le dernier tampon, puis le
+  // WAV y réécrivait son en-tête, ce qui vide le fichier dans le système de fichiers de
+  // `@csound/browser` ; on le lisait donc avant, sans ce tampon. La sortie est désormais brute et lue
+  // après. Csound arrête la partition au cycle de contrôle le plus proche, 32 trames ici : un sinus doit
+  // durer ce compte-là, et sonner jusqu'à sa dernière trame, en mono comme en stéréo.
+  test("le rendu va jusqu'à la fin de la partition, au cycle de contrôle près", async ({ page }) => {
+    test.setTimeout(120_000);
+    const rendus = await page.evaluate(async (m) => {
+      const { construireCsd, rendreCsd } = await import(/* @vite-ignore */ m.csound);
+      const sortie: { canaux: number; duree: number; erreur: string | null; trames: number; attendues: number; finale: number }[] = [];
+      for (const canaux of [1, 2]) {
+        for (const duree of [1, 1.03, 0.7]) {
+          const orchestre = canaux === 1 ? "instr 1\n  out oscili(0.5, 440)\nendin"
+            : "instr 1\n  a1 oscili 0.5, 440\n  outs a1, -a1\nendin";
+          const r = await rendreCsd(construireCsd({ orchestre, partition: `i1 0 ${duree}`, nchnls: canaux, ksmps: 32 }));
+          const b = r.audio as AudioBuffer | null;
+          let finale = 0;
+          for (let c = 0; b && c < b.numberOfChannels; c++) {
+            for (const x of b.getChannelData(c).subarray(b.length - 32)) finale = Math.max(finale, Math.abs(x));
+          }
+          sortie.push({ canaux, duree, erreur: r.erreur, trames: b?.length ?? 0,
+            attendues: b ? Math.round((duree * b.sampleRate) / 32) * 32 : -1, finale });
+        }
+      }
+      return sortie;
+    }, MODULES);
+    console.log(`fin du rendu : ${JSON.stringify(rendus)}`);
+    for (const r of rendus) {
+      const nom = `${r.canaux === 1 ? "mono" : "stéréo"}, ${r.duree} s`;
+      expect.soft(r.erreur, `${nom} : refusé`).toBeNull();
+      expect.soft(r.trames, `${nom} : le rendu s'arrête avant la fin de la partition`).toBe(r.attendues);
+      expect.soft(r.finale, `${nom} : les 32 dernières trames sont muettes`).toBeGreaterThan(0.1);
+    }
   });
 
   // CSOUND CALCULE À LA FRÉQUENCE DU PROJET, décision de Fabien du 2026-12-06. Livré à lui-même,
