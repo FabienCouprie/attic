@@ -43,6 +43,17 @@ describe("décision de sauvegarde automatique", () => {
     expect(decisionSauvegardeAuto({ ...BASE, cheminFichier: null, ecritureDirecte: false })).toBe("sans-fichier");
   });
 
+  it("N'ÉCRIT PAS UN EXEMPLE LIVRÉ, même changé : c'est elle qui les réécrivait trente secondes après", () => {
+    // DÉCIDÉ PAR FABIEN LE 2026-12-01 : l'édition reste libre, l'écriture sur le fichier est refusée.
+    expect(decisionSauvegardeAuto({ ...BASE, dernierJson: "{a:0}", exempleLivre: true })).toBe("exemple-livre");
+    expect(decisionSauvegardeAuto({ ...BASE, exempleLivre: true }), "ni la première fois").toBe("exemple-livre");
+    // Le reste prime, comme pour tout fichier : rien n'est à décider s'il n'y a rien à écrire.
+    expect(decisionSauvegardeAuto({ ...BASE, dernierJson: BASE.json, exempleLivre: true })).toBe("inchange");
+    expect(decisionSauvegardeAuto({ ...BASE, active: false, exempleLivre: true })).toBe("desactivee");
+    // Et un fichier qui n'en est pas un s'écrit comme avant.
+    expect(decisionSauvegardeAuto({ ...BASE, dernierJson: "{a:0}", exempleLivre: false })).toBe("a-ecrire");
+  });
+
   it("garde une période de 30 secondes", () => {
     expect(PERIODE_SAUVEGARDE_MS).toBe(30_000);
   });

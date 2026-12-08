@@ -147,21 +147,25 @@ export function usePersistance(o: OptionsPersistance) {
     if (!active) return "desactivee";
     const { json, encours } = buildExportData();
     const courant = contenuEtRendu(json);
+    const chemin = currentFilePathRef.current;
+    // UN EXEMPLE LIVRÉ NE S'ÉCRIT PAS : le pont le dit, et le refuserait de toute façon. Le demander
+    // évite l'alerte d'un refus qui n'est pas une panne. Voir `ui/sauvegarde-auto.ts`.
+    const exempleLivre = !!chemin && !!(await api?.exempleProtege?.(chemin));
     const decision = decisionSauvegardeAuto({
       active,
-      cheminFichier: currentFilePathRef.current,
+      cheminFichier: chemin,
       ecritureDirecte: !!api?.ecrireFichier,
       json: courant.contenu,
       dernierJson: dejaEcritRef.current?.contenu,
       rendu: courant.rendu,
       dernierRendu: dejaEcritRef.current?.rendu,
+      exempleLivre,
     });
     // CE QUE L'AFFICHAGE POSE SUR UN FICHIER OUVERT SE RELÈVE ICI, au premier battement qui trouve son
     // contenu intact : la vue et les tailles sont posées depuis longtemps, et une vue déplacée ou une
     // note agrandie s'écriront à partir d'elles.
     if (decision === "inchange" && dejaEcritRef.current) dejaEcritRef.current.rendu = courant.rendu;
     if (decision !== "a-ecrire") return decision;
-    const chemin = currentFilePathRef.current;
     const ecrit = await api.ecrireFichier(chemin, json);
     // UN REFUS N'EST PAS UNE ÉCRITURE : le contenu reste « à écrire », et le battement suivant
     // réessaie. La personne l'apprend une fois par fichier — une alerte toutes les trente

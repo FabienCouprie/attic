@@ -428,16 +428,17 @@ function Atelier() {
   /**
    * Ouvre un exemple livré avec l'application.
    *
-   * IL N'A PAS DE FICHIER, ET C'EST CE QUI LE REND NON MODIFIABLE. Le graphe vient du paquet ;
-   * l'import reçoit donc un fichier qui n'est sur aucun disque, et le chemin courant est remis à
-   * rien. La sauvegarde automatique s'abstient alors faute de fichier, et l'enregistrement manuel
-   * passe par le dialogue, qui propose le dossier de travail. Recopier pour modifier n'est pas une
-   * règle à faire respecter, c'est la seule chose qui puisse arriver.
+   * SOUS ELECTRON, IL GARDE SON FICHIER, ET LE PONT REFUSE DE L'ÉCRASER, décidé par Fabien le
+   * 2026-12-01 (`electron/exemples-proteges.cjs`). Le chemin courant était remis à rien, ce qui ne
+   * protégeait que l'exemple ouvert par ce bouton : ouvert par « Importer un projet » ou par dépôt,
+   * il gardait son chemin, et la sauvegarde automatique le réécrivait. Le refus tient désormais du
+   * côté qui écrit, quel que soit le chemin d'ouverture. L'édition reste libre ; « Sauvegarder
+   * l'en-cours » dit pourquoi l'exemple ne s'écrase pas et ouvre « Enregistrer sous » vers le dossier
+   * de travail, sous le même nom ; la sauvegarde automatique s'en abstient.
    *
-   * LA REMISE À RIEN EST ÉCRITE ICI, EXPRÈS, plutôt que déduite de ce que l'import fait d'un
-   * fichier sans chemin : ouvrir un exemple alors qu'un projet est ouvert ne doit en aucun cas
-   * laisser l'ancien chemin en place, sans quoi le premier Ctrl+S écraserait ce projet par
-   * l'exemple.
+   * LE CHEMIN EST POSÉ ICI, EXPRÈS : l'import reçoit un fichier construit, sans chemin, et le remet à
+   * rien. Ouvrir un exemple alors qu'un projet est ouvert ne laisse donc pas l'ancien chemin en
+   * place. HORS D'ELECTRON, la liste compilée sert de repli, et un exemple n'y a pas de fichier.
    */
   const ouvrirExemple = useCallback(async (id?: string) => {
     const api = (window as any).api;
@@ -459,7 +460,7 @@ function Atelier() {
       const normaliser = (c: string) => c.replace(/\\/g, "/").toLowerCase();
       const estExemple = !!dossier && normaliser(choisi.chemin).startsWith(normaliser(dossier) + "/");
       await importer(new File([choisi.contenu], choisi.nom, { type: "application/json" }), { cadrer: estExemple });
-      if (estExemple) setCurrentFilePath(null);
+      if (estExemple) setCurrentFilePath(choisi.chemin);
       return;
     }
     const ex = EXEMPLES.find((e) => e.id === id);
