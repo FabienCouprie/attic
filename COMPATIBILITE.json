@@ -1862,6 +1862,7 @@
     {"nom":"Tempo","type":"choix","defaut":"style","choix":["style","lent","modere","vif","rapide"]},
     {"nom":"Tonalité","type":"choix","defaut":"style","choix":["style","0","1","2","3","4","5","6","7","8","9","10","11"]},
     {"nom":"Mode","type":"choix","defaut":"style","choix":["style","majeur","mineur","dorien","mixolydien","phrygien","lydien","locrien","mineur-harmonique"]},
+    {"nom":"Gamme de la mélodie","type":"choix","defaut":"mode","choix":["mode","majeur","mineur","dorien","phrygien","lydien","mixolydien","locrien","mineur-harmonique","mineur-melodique","pentatonique-majeure","pentatonique-mineure","blues","alteree","lydien-dominant","phrygien-dominant","bebop-dominant","ton-entier","diminuee-ton-demi","diminuee-demi-ton","augmentee","double-seconde-augmentee","hongroise-mineure","hirajoshi","in-sen","chromatique"]},
     {"nom":"Harmonie","type":"choix","defaut":"style","choix":["style","simple","riche","tendue"]},
     {"nom":"Couleur","type":"choix","defaut":"style","choix":["style","sombre","claire"]},
     {"nom":"Groove","type":"choix","defaut":"style","choix":["style","droit","swing-leger","swing","shuffle"]},

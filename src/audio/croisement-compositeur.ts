@@ -43,6 +43,9 @@ const SANS_CHARLEY: readonly string[] = ["tango", "bossa", "marche", "salsa", "r
 /** Les trois pièces de la batterie, réglées comme sa voix (demande de Fabien du 2026-11-29). */
 const PIECES = ["Grosse caisse", "Caisse claire", "Charleston"] as const;
 
+/** La gamme de la mélodie, qui ne règle que la mélodie (lot 2 du chantier de la gamme de la mélodie). */
+const GAMME_MELODIE = "Gamme de la mélodie";
+
 
 /** Ce que le tango, style par défaut du banc, écrit pour les voix qu'il pose : présence, instrument, octave. */
 const VOIX_DU_TANGO: Readonly<Partial<Record<Role, readonly [string, string, string]>>> = {
@@ -70,7 +73,8 @@ const ou = (nom: string) => `${ID}·${nom}`;
 /** Les inerties du nœud, chacune sous sa vraie condition. */
 export const INERTIES_DU_COMPOSITEUR: InertieConditionnee[] = ROLES.flatMap((r) => {
   const n = nomsDeVoix(r);
-  const reglees = r === "batterie" ? [n.instrument, n.rythme, ...PIECES] : percussive(r) ? [n.instrument, n.rythme] : [n.instrument, n.rythme, n.octave];
+  const reglees = r === "batterie" ? [n.instrument, n.rythme, ...PIECES] : percussive(r) ? [n.instrument, n.rythme]
+    : [n.instrument, n.rythme, n.octave, ...(r === "melodie" ? [GAMME_MELODIE] : [])];
   const styles = TAISENT[r] ?? [];
   return [
     ...reglees.flatMap((nom): InertieConditionnee[] => [

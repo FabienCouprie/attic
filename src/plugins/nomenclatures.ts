@@ -170,6 +170,7 @@ export const DOMAINES: Domaine[] = [
     sentinelles: [
       { valeur: "roue", raison: "« Selon la roue » : la gamme vient du cercle dessiné, et non de la liste" },
       { valeur: "style", raison: "« Du style » : le mode est celui que le style du compositeur écrit, et non un de la liste" }, { valeur: "modele", raison: "« Au modèle » : aucune gamme n'est imposée, et text2midi joue les hauteurs qu'il choisit" },
+      { valeur: "mode", raison: "« Du mode » : la mélodie du compositeur garde la gamme du mode joué, et non une de la liste" },
     ],
     canonique: (id) => (gammeMondeDe(id) ? id : gammeDuNom(id)?.id),
     // LES SEPT ORTHOGRAPHES D'AVANT LA TABLE SONT PAYÉES, et la liste est vide pour cette raison.
@@ -201,8 +202,11 @@ export const DOMAINES: Domaine[] = [
     // DE TREIZE À QUATORZE LE 2026-12-05, ET LA MONTÉE EST LÉGITIME : la « Gamme » de « Composer un
     // MIDI », les vingt-cinq gammes tempérées de la table précédées de « Au modèle », un champ que la
     // décision D2 de Fabien laisse au modèle par défaut.
-    formesAssumees: 14,
-    pourquoi: "quatre formes portent les MÊMES vingt-cinq gammes dans quatre ordres, que `completer` fige parce qu'un projet se résout par la position ; une cinquième les fait précéder de « Au modèle » ; les autres sont des sous-ensembles bornés, dix-sept gammes pour les chiffres romains, cinq modes pour le juge, l'harmoniseur et l'apprentissage des chorals, huit modes pour le compositeur SoundHelix, dix gammes du monde, et les trente-cinq réunies",
+    // DE QUATORZE À QUINZE LE 2026-12-07, ET LA MONTÉE EST LÉGITIME : la « Gamme de la mélodie » de
+    // « Composer à la SoundHelix », les vingt-cinq gammes tempérées de la table précédées de « Du mode »,
+    // qui garde la gamme du mode joué (décisions 2 et 3 de Fabien du 2026-11-30).
+    formesAssumees: 15,
+    pourquoi: "quatre formes portent les MÊMES vingt-cinq gammes dans quatre ordres, que `completer` fige parce qu'un projet se résout par la position ; une cinquième les fait précéder de « Au modèle », une sixième de « Du mode » ; les autres sont des sous-ensembles bornés, dix-sept gammes pour les chiffres romains, cinq modes pour le juge, l'harmoniseur et l'apprentissage des chorals, huit modes pour le compositeur SoundHelix, dix gammes du monde, et les trente-cinq réunies",
     remede: "offrir la liste de `audio/gammes.ts`, par `completer` pour garder l'ordre d'un composant ancien",
     // LES COUPES GARDÉES, décision de Fabien du 2026-11-14 sur le relevé du lot 2. Huit réglages qui
     // n'offraient que quatre à sept gammes ont été élargis aux vingt-cinq tempérées le même jour.
@@ -216,7 +220,7 @@ export const DOMAINES: Domaine[] = [
         "partition-aleatoire-csound·Gamme", "sampler-personnalise·Gamme", "sequenceur-accords·Gamme",
         "zones-vers-midi·Gamme", "reservoir-musical·Gamme", "multi-reservoirs·Gamme", "sequenceur-melodique·Gamme",
         "serie-infinie·Gamme", "arbre-rythmique·Gamme", "correction-hauteur·Gamme", "evolution-melodie·Gamme",
-        "solveur-contraintes·Gamme", "melodie-harmonie·Gamme", "composer-midi·Gamme",
+        "solveur-contraintes·Gamme", "melodie-harmonie·Gamme", "composer-midi·Gamme", "composer-soundhelix·Gamme de la mélodie",
       ),
       ...coupesPour(
         // DÉCISION DE FABIEN DU 2026-11-23 : la casse d'un chiffre dit la qualité, la gamme place les
