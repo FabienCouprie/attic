@@ -6,7 +6,7 @@
 // d'imports laisserait un tableau de réglages à `undefined` au moment où une fiche l'étale, selon
 // l'ordre d'évaluation des modules. Les pièces communes n'ont donc aucune dépendance sur les
 // fiches, et les deux fichiers de fiches en dépendent tous les deux.
-import { traduire } from "../i18n";
+import { langueCourante, traduire } from "../i18n";
 import { lecteurDe, reglagePartage, type ContexteQuiDeclare } from "./fiche";
 import { entreeAudio, sansEntree } from "./lire-entree";
 import { PARAMETRE_CALCUL } from "./parametre-calcul";
@@ -69,6 +69,31 @@ export const PARAMETRE_MODELE = reglagePartage({
 export function modeleChoisi<N extends string>(ctx: ContexteQuiDeclare<N, "Modèle">) {
   const id = lecteurDe<"Modèle">(ctx).paramTexte("Modèle", "");
   return id ? { modele: id } : {};
+}
+
+/**
+ * Le message d'un rendu que le processus principal a refusé.
+ *
+ * LE CAS, RELEVÉ PAR FABIEN LE 2026-12-09 : « Reprendre une chanson » sur « SFT » ne rendait rien.
+ * Son application de développement tournait depuis 01:07:31, et `E:\attic` avait reçu le SFT à
+ * 02:02:45. La page, servie par Vite, offrait « SFT », et le panneau, qui relit le manifeste à chaque
+ * appel, l'a fait prendre ; le processus principal, lui, avait chargé `electron/acestep-plan.cjs` au
+ * démarrage, avec deux débruiteurs, et répondait « Modèle inconnu : « sft ». ». C'est le cas de
+ * `pont-electron.ts` pour un canal absent, sur un choix au lieu d'un canal.
+ *
+ * LE REFUS N'EST TRADUIT QUE POUR UN CHOIX QUE LA PAGE OFFRE : la page et le processus principal ne
+ * peuvent alors être en désaccord que si l'un est plus vieux que l'autre. Un identifiant que la page
+ * ne connaît pas non plus (un graphe d'une autre version) garde le refus brut. La reconnaissance se
+ * fait sur le texte du processus principal, qui est celui de son ancienne version : il n'y a pas d'autre
+ * signe à lire, et ne pas reconnaître rend le message brut, comme avant.
+ */
+export function messageRefusRendu(journal: string | undefined, modele: unknown): string {
+  const texte = journal ?? "";
+  const choix = MODELES_RENDU.find((m) => m.id === modele);
+  if (choix && texte.includes(`Modèle inconnu : « ${choix.id} »`)) {
+    return traduire("msg.chanson.modelePrincipalPerime", langueCourante() === "en" ? choix.en : choix.fr);
+  }
+  return texte.slice(-240);
 }
 
 /**
@@ -365,7 +390,9 @@ export async function rendreSurAudio<N extends string>(
   const debrancher = suivre(ctx);
   try {
     let r: { ok: boolean; donnees?: Uint8Array; journal?: string };
+    let propres: Record<string, unknown> = {};
     try {
+      propres = supplements(ctx, source);
       r = await pont.acestepRendre({
         plan, audioSource, audioTimbre,
         pas: lu.paramNombre("Pas de débruitage", 0),
@@ -374,14 +401,15 @@ export async function rendreSurAudio<N extends string>(
         tuile: lu.paramNombre("Tuile du décodeur", 256),
         recouvrement: lu.paramNombre("Recouvrement", 32),
         ...guidageDe(lu),
-        ...supplements(ctx, source),
+        ...propres,
       }) as typeof r;
     } catch (erreur) {
       // Même cas que pour les deux premiers nœuds : le canal peut manquer au processus principal.
       return { valeurs: [null], erreur: true, message: messageEchecPont(erreur, CANAL_RENDRE) };
     }
     if (!r.ok || !r.donnees) {
-      return { valeurs: [null], erreur: true, message: (r.journal ?? "").slice(-240) };
+      // UN PROCESSUS PRINCIPAL PLUS VIEUX QUE LA PAGE se dit en clair : voir `messageRefusRendu`.
+      return { valeurs: [null], erreur: true, message: messageRefusRendu(r.journal, propres.modele) };
     }
     const { decoderBlob } = await import("../audio");
     const audio = await decoderBlob(new Blob([new Uint8Array(r.donnees)]), ctx.runtime);
