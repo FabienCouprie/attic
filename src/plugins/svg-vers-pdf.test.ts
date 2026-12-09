@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { fiches, nomAvecExtensionPdf } from "./svg-vers-pdf";
+import { assemblerPages } from "./pages-svg";
 import { ctxDEssai } from "../core/contexte-essai";
 
 const SVG_TEXTE = "<?xml version=\"1.0\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 40 10\"><text x=\"1\" y=\"8\">Allegro</text></svg>";
@@ -58,11 +59,22 @@ describe("SVG vers PDF : ce qui part à l'impression", () => {
   it("LE SVG PART TEL QU'IL EST ENTRÉ, et le PDF rendu s'écrit, octet pour octet, sous le chemin rendu", async () => {
     const r = await lancer(SVG, "Gamme");
     expect(r.erreur).toBeUndefined();
-    expect(demandes).toEqual([{ svg: SVG_TEXTE, titre: "Gamme", nom: "partition", format: "a4", orientation: "portrait" }]);
+    expect(demandes).toEqual([{ pages: [SVG_TEXTE], titre: "Gamme", nom: "partition", format: "a4", orientation: "portrait" }]);
     expect(r.ecrits).toEqual(["partition.pdf"]);
     expect(r.valeurs).toEqual([`${dossier}/partition.pdf`]);
     expect(new Uint8Array(readFileSync(join(dossier, "partition.pdf")))).toEqual(PDF);
     expect(r.message).toContain("partition.pdf");
+  });
+
+  // UNE PARTITION DE PLUSIEURS PAGES arrive en un seul SVG, ses pages l'une sous l'autre : elle part à
+  // l'impression redécoupée, une page par feuille, chacune telle que son graveur l'a rendue.
+  it("UN SVG DE TROIS PAGES PART EN TROIS PAGES, dans l'ordre, et le message les compte", async () => {
+    const pages = [1, 2, 3].map((n) => SVG_TEXTE.replace("Allegro", `Page ${n}`).replace(/^<\?xml[^>]*\?>\n/, ""));
+    const r = await lancer(new File([assemblerPages(pages)], "piano.svg", { type: "image/svg+xml" }), "Gamme");
+    expect(r.erreur).toBeUndefined();
+    expect((demandes[0].pages as string[]).map((p) => p.replace(/^<svg data-page="\d" x="0" y="\d+" width="40" height="10"/, "<svg")))
+      .toEqual(pages);
+    expect(r.message).toMatch(/· 3 pages$/);
   });
 
   it("LE TITRE BRANCHÉ L'EMPORTE SUR LE RÉGLAGE, et le réglage le donne quand rien n'est branché", async () => {

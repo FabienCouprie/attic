@@ -14,7 +14,9 @@
 //     l'accord final à gauche, onze. La ligne mi ré do si la si do ré mi fa sol au point fixe du do 4 :
 //     si la si à gauche, trois notes ; les huit autres à droite ;
 //   — DANS LE PDF, une page A4, le titre, en tête de page et dans les propriétés du document, et des
-//     tracés : les lignes des deux portées, l'accolade, les hampes et les glyphes.
+//     tracés : les lignes des deux portées, l'accolade, les hampes et les glyphes ;
+//   — POUR UNE PIÈCE DE DEUX PAGES, une gamme de 48 mesures : ses 192 notes dans le nœud, et deux
+//     feuilles A4 dans le PDF, le titre sur la première seule.
 //
 // UN PROFIL JETABLE, TOUJOURS. Le répertoire de travail d'une application non empaquetée est `work/`
 // de la racine, ignoré par git : les PDF y sont écrits, puis effacés.
@@ -153,5 +155,19 @@ test.describe("SVG vers PDF, derrière Partition piano, dans l'application", () 
     expect(message).toContain("ABC · partage au C4 · page 1 sur 1");
     expect(gravure!.notes, "si la si à gauche, les huit autres à droite").toEqual([8, 3]);
     expect(pdf.pages).toBe(1);
+  });
+
+  // UNE PIÈCE DE DEUX PAGES SE GRAVE ET S'IMPRIME EN ENTIER. Signalé par Fabien le 2026-12-09 : le message
+  // annonçait « page 1 sur 2 », le nœud et le PDF n'en portaient qu'une, 35 mesures sur 48.
+  test("DEUX PAGES : les 48 mesures dans le nœud, et deux feuilles dans le PDF, le titre sur la première", async () => {
+    const gamme = "X:1\nT:Gamme\nM:4/4\nL:1/4\nK:C\n" +
+      Array.from({ length: 48 }, (_, k) => ["C D E F", "G A B c", "c B A G", "F E D C"][k % 4]).join(" | ") + " |]";
+    const { message, gravure, pdf } = await imprimer(`epreuve-partition-piano-pages-${process.pid}`, gamme, {});
+    console.log(message, JSON.stringify(gravure), JSON.stringify(pdf));
+    expect(message).toContain("ABC · partage par la main · 2 pages");
+    expect(gravure!.notes[0] + gravure!.notes[1], "les 192 notes des 48 mesures, sur les deux portées").toBe(192);
+    expect(pdf.pages).toBe(2);
+    expect(pdf.mm![0]).toBeCloseTo(210, 0);
+    expect(pdf.texte.split(TITRE).length - 1, "le titre, une fois").toBe(1);
   });
 });
