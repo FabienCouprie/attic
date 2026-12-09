@@ -143,10 +143,10 @@ describe("de la case au plan écrit", () => {
         }
       }
     }
-    expect(ecrits.length, "quatre rendus, deux débruiteurs, la clé absente puis à zéro").toBe(16);
+    expect(ecrits.length, "quatre rendus, trois débruiteurs, la clé absente puis à zéro").toBe(24);
   });
 
-  it("COCHÉE, chaque rendu écrit les trois champs, sur « Rapide » comme sur « Base »", async () => {
+  it("COCHÉE, chaque rendu écrit les trois champs, sur chaque débruiteur", async () => {
     for (const id of RENDUS) {
       for (const m of MODELES_RENDU) {
         await lancer(id, { "Modèle": m.id, [NOM]: 1 });
@@ -154,7 +154,7 @@ describe("de la case au plan écrit", () => {
         expect(ecrits.at(-1), `${id} sur « ${m.id} »`).toMatchObject(DCW_OFFICIEL);
       }
     }
-    expect(ecrits.length, "quatre rendus, deux débruiteurs").toBe(8);
+    expect(ecrits.length, "quatre rendus, trois débruiteurs").toBe(12);
   });
 
   it("LA CASE NE CHANGE QUE SES TROIS CHAMPS : le reste du plan écrit est le même, cochée ou non", async () => {

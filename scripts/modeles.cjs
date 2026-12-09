@@ -272,6 +272,16 @@ const CONNUS = {
     noeuds: ["accompagner-voix", "rendre-chanson", "reprendre-chanson", "retoucher-chanson", "prolonger-chanson"],
     licence: { nom: "MIT", credit: "ACE-Step — acestep-v15-base, converti en GGUF par Serveurperso", rediffusable: true },
   },
+  // LE SFT EST UN TROISIÈME DÉBRUITEUR, ajouté le 2026-12-09 à la demande du propriétaire : le
+  // modèle de base affiné par apprentissage supervisé, au même poids que lui. Il ne sert QUE les
+  // quatre rendus et non « Accompagner une voix » : la carte officielle d'ACE-Step 1.5 ne lui donne
+  // ni le lego ni la complétion, et `electron/acestep-plan.cjs` refuse ces tâches sur lui.
+  "acestep-v15-sft-Q6_K.gguf": {
+    id: "acestep-debruiteur-sft", nom: "Débruiteur SFT (ACE-Step)", nomEn: "SFT denoiser (ACE-Step)",
+    racine: "acestep",
+    noeuds: ["rendre-chanson", "reprendre-chanson", "retoucher-chanson", "prolonger-chanson"],
+    licence: { nom: "MIT", credit: "ACE-Step — acestep-v15-sft, converti en GGUF par Serveurperso", rediffusable: true },
+  },
   "vae-BF16.gguf": {
     id: "acestep-decodeur", nom: "Décodeur audio (ACE-Step)", nomEn: "Audio decoder (ACE-Step)",
     racine: "acestep", noeuds: [

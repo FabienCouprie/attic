@@ -38,7 +38,7 @@ afterEach(() => {
 const PLAN = JSON.stringify({ caption: "une ballade", lyrics: "[Instrumental]", duration: 10 });
 
 describe("le débruiteur choisi et absent", () => {
-  it("se refuse en français, en nommant le fichier qui manque, pour chacun des deux", async () => {
+  it("se refuse en français, en nommant le fichier qui manque, pour chacun des débruiteurs", async () => {
     for (const [id, fichier] of Object.entries(MODELES)) {
       const r = await rendre({ plan: PLAN, tache: "text2music", modele: id }, () => {}, racineVide());
       expect(r.ok, id).toBe(false);

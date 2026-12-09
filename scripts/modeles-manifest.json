@@ -1348,6 +1348,31 @@
       ]
     },
     {
+      "id": "acestep-debruiteur-sft",
+      "nom": "Débruiteur SFT (ACE-Step)",
+      "nomEn": "SFT denoiser (ACE-Step)",
+      "noeuds": [
+        "rendre-chanson",
+        "reprendre-chanson",
+        "retoucher-chanson",
+        "prolonger-chanson"
+      ],
+      "octets": 1970472000,
+      "source": {
+        "type": "fichier",
+        "url": "https://github.com/FabienCouprie/attic/releases/download/assets/acestep-v15-sft-Q6_K.gguf",
+        "octets": 1970472000,
+        "sha256": "8ebf354d21058283fc65f377ceb3488901159cfc96866dd23f2c49347535061b"
+      },
+      "fichiers": [
+        {
+          "chemin": "acestep/acestep-v15-sft-Q6_K.gguf",
+          "octets": 1970472000,
+          "sha256": "8ebf354d21058283fc65f377ceb3488901159cfc96866dd23f2c49347535061b"
+        }
+      ]
+    },
+    {
       "id": "acestep-decodeur",
       "nom": "Décodeur audio (ACE-Step)",
       "nomEn": "Audio decoder (ACE-Step)",
