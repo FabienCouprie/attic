@@ -1,5 +1,5 @@
 // plugins/verovio-lecture.ts — Ce que les graveurs par Verovio partagent : lire une notation et ses
-// refus, graver chaque air et rendre la page voulue.
+// refus, graver chaque air et rendre toutes ses pages, ou la page voulue.
 //
 // SORTI DE `plugins/verovio.ts` le 2026-11-23, sans rien y changer, quand « Partition guitare » est
 // venue prendre les mêmes entrées que « Partition gravée ». Deux nœuds qui lisent le même texte doivent
@@ -16,6 +16,8 @@ import { decouperMorceaux, lireMorceau } from "../audio/abc";
 import { refusAbc } from "../audio/abc-fautes";
 import { abcPourGravure, refusTournures } from "../audio/abc-gravure";
 import { outilVerovio } from "./verovio-outil";
+import { assemblerPages } from "./pages-svg";
+import { lecteurDe, reglagePartage, type ContexteQuiDeclare } from "./fiche";
 
 const en = () => langueCourante() === "en";
 
@@ -71,54 +73,108 @@ export function refusDuGraveur(lecture: Lecture, i: number): string {
   return en() ? `${quoi} refused by the engraver: check the notation.` : `${quoi} refusé par le graveur : vérifiez la notation.`;
 }
 
-/** La page rendue : son SVG, l'air d'où elle vient, son rang parmi toutes, et leur nombre. */
-export type PageGravee = { svg: string; air: number; page: number; total: number };
+/**
+ * La gravure rendue : son SVG, et le nombre de pages de tous les airs. Quand une seule page est rendue,
+ * l'air d'où elle vient et son rang parmi toutes ; quand toutes le sont, `air` et `page` sont nuls.
+ */
+export type PageGravee = { svg: string; air: number | null; page: number | null; total: number };
+
+const vide = () => ({ refus: en() ? "Empty engraving." : "Gravure vide." });
+
+/** Les deux réglages qui disent ce qui est rendu, écrits une fois pour les trois graveurs. */
+export const REGLAGES_PAGES = [
+  reglagePartage({ nom: "Pages", nomEn: "Pages", type: "choix" as const,
+    options: ["Toutes", "Une seule"], optionsEn: ["All", "Only one"], optionIds: ["toutes", "une"], defaut: "Toutes", defautEn: "All",
+    doc: "« Toutes » rend toutes les pages, l'une sous l'autre dans un seul SVG. « Une seule » ne rend que la page que donne « Page ».",
+    docEn: "« All » renders every page, one below the other in a single SVG. « Only one » renders only the page given by « Page »." }),
+  reglagePartage({ nom: "Page", nomEn: "Page", type: "nombre" as const, plage: [1, 200], pas: 1, defaut: 1,
+    doc: "La page rendue sous « Une seule ». Au-delà de la dernière, c'est la dernière qui est rendue. Sans effet sous « Toutes », qui les rend toutes.",
+    docEn: "The page rendered under « Only one ». Beyond the last one, the last one is rendered. No effect under « All », which renders them all." }),
+];
 
 /**
- * Grave chaque air et rend la page voulue.
+ * Ce que demandent « Pages » et « Page » : toutes les pages, ou le rang d'une seule.
+ *
+ * « TOUTES » EST LE DÉFAUT, ET UN GRAPHE ENREGISTRÉ S'Y OUVRE. Décision de Fabien du 2026-12-09 : un
+ * graphe enregistré porte « Page » à 1, écrit à la pose du nœud, et n'a pas « Pages » ; il rend donc
+ * toutes les pages sans qu'on y touche, et un graphe réglé sur une page la retrouve en passant à
+ * « Une seule ».
+ */
+export function pageVoulue<N extends string>(ctx: ContexteQuiDeclare<N, "Pages" | "Page">): number | "toutes" {
+  const lu = lecteurDe<"Pages" | "Page">(ctx);
+  return String(lu.paramTexte("Pages", "toutes")) === "une" ? lu.paramNombre("Page", 1) : "toutes";
+}
+
+/**
+ * Grave chaque air, et rend toutes les pages ou la page voulue.
  *
  * `charger` reçoit le rang de l'air et rend le toolkit chargé, ou le refus nommé : c'est là qu'un
  * graveur dit ce qu'il donne à Verovio. Chaque toolkit est détruit après usage.
  *
- * La page voulue, ou la dernière de la dernière pièce quand on demande au-delà. « Page » parcourt les
- * pages de tous les airs.
+ * TOUTES LES PAGES, l'une sous l'autre dans un seul SVG (`pages-svg.ts`), chaque air à partir d'une
+ * page neuve. Elles étaient comptées dans le message et une seule était rendue : décision de Fabien
+ * du 2026-12-09, un seul SVG qui les porte toutes.
+ *
+ * UNE PAGE, sinon : la voulue, ou la dernière de la dernière pièce quand on demande au-delà. Le rang
+ * parcourt les pages de tous les airs.
  */
 export async function graverAirs(
-  lecture: Lecture, page: number,
+  lecture: Lecture, page: number | "toutes",
   charger: (i: number) => Promise<{ tk: any } | { refus: string }>,
 ): Promise<PageGravee | { refus: string }> {
-  const voulue = pageDemandee(page, Number.MAX_SAFE_INTEGER);
+  const voulue = page === "toutes" ? 0 : pageDemandee(page, Number.MAX_SAFE_INTEGER);
   let total = 0, rendu: { svg: unknown; air: number; page: number } | null = null;
+  const pages: unknown[] = [];
   try {
     for (let i = 0; i < lecture.airs.length; i++) {
       const charge = await charger(i);
       if ("refus" in charge) return charge;
       const tk = charge.tk;
       try {
-        const pages = tk.getPageCount();
-        const ici = voulue <= total + pages ? voulue - total : i === lecture.airs.length - 1 ? pages : 0;
-        if (!rendu && ici > 0) rendu = { svg: tk.renderToSVG(ici), air: i + 1, page: total + ici };
-        total += pages;
+        const nombre = tk.getPageCount();
+        if (page === "toutes") {
+          for (let p = 1; p <= nombre; p++) pages.push(tk.renderToSVG(p));
+        } else {
+          const ici = voulue <= total + nombre ? voulue - total : i === lecture.airs.length - 1 ? nombre : 0;
+          if (!rendu && ici > 0) rendu = { svg: tk.renderToSVG(ici), air: i + 1, page: total + ici };
+        }
+        total += nombre;
       } finally {
         tk?.destroy?.();
       }
     }
+    const estPage = (svg: unknown): svg is string => typeof svg === "string" && svg.includes("<svg");
+    if (page === "toutes") {
+      if (pages.length === 0 || !pages.every(estPage)) return vide();
+      return { svg: assemblerPages(pages), air: null, page: null, total };
+    }
+    if (!rendu || !estPage(rendu.svg)) return vide();
+    return { svg: rendu.svg, air: rendu.air, page: rendu.page, total };
   } catch (e: any) {
     return { refus: e?.message ?? String(e) };
   }
-  const svg = rendu?.svg;
-  if (!rendu || typeof svg !== "string" || !svg.includes("<svg")) {
-    return { refus: en() ? "Empty engraving." : "Gravure vide." };
-  }
-  return { svg, air: rendu.air, page: rendu.page, total };
 }
 
 /** Le nom du format dans un message. */
 export const nomDuFormat = (format: FormatNotation) => format === "musicxml" ? "MusicXML" : format.toUpperCase();
 
-/** « · air 2 sur 3 » quand le texte en porte plusieurs, rien sinon. */
-export const mentionAir = (lecture: Lecture, air: number) =>
-  lecture.airs.length > 1 ? (en() ? ` · tune ${air} of ${lecture.airs.length}` : ` · air ${air} sur ${lecture.airs.length}`) : "";
+/**
+ * Quand le texte porte plusieurs airs : « · air 2 sur 3 » pour une page rendue, « · 3 airs » quand
+ * toutes le sont. Rien pour un air seul.
+ */
+export const mentionAir = (lecture: Lecture, air: number | null) => {
+  const n = lecture.airs.length;
+  if (n <= 1) return "";
+  if (air === null) return en() ? ` · ${n} tunes` : ` · ${n} airs`;
+  return en() ? ` · tune ${air} of ${n}` : ` · air ${air} sur ${n}`;
+};
 
-/** « page 1 sur 3 », dans la langue de l'interface. */
-export const mentionPage = (rendu: PageGravee) => en() ? `page ${rendu.page}/${rendu.total}` : `page ${rendu.page} sur ${rendu.total}`;
+/**
+ * « page 1 sur 3 » pour une page rendue ; « 3 pages » quand toutes le sont. Une gravure d'une seule
+ * page se dit « page 1 sur 1 » dans les deux cas.
+ */
+export const mentionPage = (rendu: PageGravee) => {
+  if (rendu.page === null && rendu.total > 1) return `${rendu.total} pages`;
+  const rang = rendu.page ?? 1;
+  return en() ? `page ${rang}/${rendu.total}` : `page ${rang} sur ${rendu.total}`;
+};
