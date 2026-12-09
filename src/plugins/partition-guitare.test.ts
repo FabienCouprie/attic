@@ -166,15 +166,16 @@ describe("chaque réglage agit sur la gravure", () => {
   it("« Format » : imposer le MEI à un texte ABC le fait refuser", async () => {
     expect((await graver(DO, { Format: "mei" })).erreurRendue).toBe(true);
   }, 60_000);
-  it("« Largeur », « Échelle », « Déroulé » et « Page » changent la page", async () => {
+  it("« Largeur », « Échelle », « Déroulé », « Pages » et « Page » changent la gravure", async () => {
     const long = `X:1\nM:4/4\nL:1/4\nK:C\n${"C D E F | G A B c | ".repeat(24)}|]`;
-    const base = await graver(long);
-    for (const reglages of [{ Largeur: 3000 }, { "Échelle": 80 }, { "Déroulé": "oui" }, { Page: 2 }] as Reglages[]) {
-      const autre = await graver(long, reglages);
+    const base = await graver(long, { Pages: "une" });
+    for (const reglages of [{ Largeur: 3000 }, { "Échelle": 80 }, { "Déroulé": "oui" }, { Page: 2 }, { Pages: "toutes" }] as Reglages[]) {
+      const autre = await graver(long, { Pages: "une", ...reglages });
       expect(autre.erreurRendue, JSON.stringify(reglages)).toBeFalsy();
       expect(autre.svg, JSON.stringify(reglages)).not.toBe(base.svg);
     }
-    expect(base.message).toMatch(/page 1 sur [2-9]/);
+    expect(base.message).toMatch(/page 1 sur [2-9]$/);
+    expect((await graver(long)).message).toMatch(/· [2-9] pages$/);
   }, 120_000);
 });
 

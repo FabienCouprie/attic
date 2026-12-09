@@ -17,6 +17,7 @@ import "./catalogue-pret";
 import { lancerFiche, type FicheLancable } from "../audio/lancer-fiche";
 import { notesVersFichierMidi } from "../audio/midi-ecriture";
 import { lireGravure } from "./partition-lue";
+import { pagesDuSvg } from "./pages-svg";
 
 const F = (id: string) => registre.trouverDef(id) as unknown as FicheLancable;
 const graver = (texte: string) => lancerFiche(F("partition-verovio"), { Notation: texte }, { entrees: [null] });
@@ -197,9 +198,19 @@ describe("LE HUMDRUM SE GRAVE", () => {
 // airs se gravaient à la suite comme une seule pièce, sans titre, quand ABC → MIDI n'en jouait qu'un.
 describe("CHAQUE AIR D'UN TEXTE SE GRAVE, AVEC SON TITRE", () => {
   const DEUX = "X:1\nT:Un\nM:4/4\nL:1/4\nK:C\nC D E F |\n\nX:2\nT:Deux\nM:4/4\nL:1/4\nK:G\nF G A B |";
-  const page = (n: number) => lancerFiche(F("partition-verovio"), { Notation: DEUX, Page: n }, { entrees: [null] });
+  const page = (n: number) => lancerFiche(F("partition-verovio"), { Notation: DEUX, Pages: "une", Page: n }, { entrees: [null] });
 
-  it("chacun commence sa page, sous son titre, et « Page » les parcourt", async () => {
+  it("SOUS « TOUTES », LES DEUX AIRS SE GRAVENT L'UN SOUS L'AUTRE, chacun sur sa page et sous son titre", async () => {
+    const r = await lancerFiche(F("partition-verovio"), { Notation: DEUX }, { entrees: [null] });
+    expect(r.message).toMatch(/^ABC · (2 airs|2 tunes) · 2 pages$/);
+    const [a, b] = pagesDuSvg(String(r.valeurs[0])).map(lireGravure);
+    expect(a.titres).toEqual(["Un"]);
+    expect(a.notes).toEqual([[60, 0, 1], [62, 1, 2], [64, 2, 3], [65, 3, 4]]);
+    expect(b.titres).toEqual(["Deux"]);
+    expect(b.notes).toEqual([[66, 0, 1], [67, 1, 2], [69, 2, 3], [71, 3, 4]]);
+  }, 60_000);
+
+  it("chacun commence sa page, sous son titre, et « Page » les parcourt sous « Une seule »", async () => {
     const un = await page(1), deux = await page(2);
     expect(un.message).toMatch(/air 1 sur 2 · page 1 sur 2|tune 1 of 2 · page 1\/2/);
     expect(deux.message).toMatch(/air 2 sur 2 · page 2 sur 2|tune 2 of 2 · page 2\/2/);

@@ -1,8 +1,13 @@
 // plugins/svg-vers-pdf.ts — Nœud « SVG vers PDF » : imprime un SVG et son titre dans un fichier PDF
 // du répertoire de travail, et rend son chemin. Nécessite Electron.
 //
-// FAIT POUR « PARTITION GRAVÉE », dont la sortie « Fichier SVG » est une page de partition. Son
-// graveur n'écrit pas de titre : celui-ci arrive par la seconde entrée, ou par le réglage du même nom.
+// FAIT POUR « PARTITION GRAVÉE », dont la sortie « Fichier SVG » porte la partition. Son graveur
+// n'écrit pas de titre : celui-ci arrive par la seconde entrée, ou par le réglage du même nom.
+//
+// UNE FEUILLE PAR PAGE. Une partition de plusieurs pages arrive en un seul SVG, ses pages l'une sous
+// l'autre (`pages-svg.ts`) : elle est redécoupée ici, et chaque page part à l'impression sur sa
+// feuille. Un SVG que le graveur n'a pas assemblé est une page. Avant le 2026-12-09, le graveur ne
+// rendait qu'une page sur plusieurs, et l'impression n'en connaissait qu'une.
 //
 // LA FORME EST CELLE D'« EXPORT IMAGE » : le chemin dans le répertoire de travail par
 // `cheminDansTravail`, l'écriture par le pont, le chemin rendu sur la sortie « Chemin ». Seule la
@@ -18,6 +23,7 @@ import { traduire } from "../i18n";
 import { avecDoc } from "./notices";
 import { cheminDansTravail, messageEchecPont } from "./pont-electron";
 import { typeImageDesOctets } from "../core/type-image";
+import { pagesDuSvg } from "./pages-svg";
 
 /** Le nom du fichier à écrire : le nom saisi, privé de son extension `.pdf` s'il en porte une, puis `.pdf`. */
 export function nomAvecExtensionPdf(nom: string): string {
@@ -90,10 +96,11 @@ export const fiches: FicheAudio[] = ([
       const cible = cheminDansTravail(ctx.repertoireTravail, nomFinal);
       if (!cible.ok) return { valeurs: [null], erreur: true, message: cible.message };
 
+      const pages = pagesDuSvg(new TextDecoder().decode(octets));
       let reponse: ReponseImpression;
       try {
         reponse = await api.svgVersPdf({
-          svg: new TextDecoder().decode(octets),
+          pages,
           titre,
           nom: nomFinal.replace(/\.pdf$/, ""),
           format: ctx.paramTexte("Format", "a4"),
@@ -111,7 +118,7 @@ export const fiches: FicheAudio[] = ([
       }
       return {
         valeurs: [cible.chemin],
-        message: traduire("msg.svg_vers_pdf.termine_var_0_var_1", nomFinal, reponse.pdf.length),
+        message: traduire("msg.svg_vers_pdf.termine_var_0_var_1", nomFinal, reponse.pdf.length) + (pages.length > 1 ? ` · ${pages.length} pages` : ""),
       };
     },
   }),

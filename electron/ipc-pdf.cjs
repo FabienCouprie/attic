@@ -1,4 +1,5 @@
-// electron/ipc-pdf.cjs — Un SVG et son titre, imprimés en PDF par le Chromium d'Electron.
+// electron/ipc-pdf.cjs — Les pages d'un SVG et leur titre, imprimées en PDF par le Chromium d'Electron,
+// une feuille par page.
 //
 // ═══ POURQUOI CHROMIUM, ET AUCUN PAQUET ═══
 //
@@ -45,6 +46,7 @@ const MARGE_MM = 15;
 /** Ce qu'on retire à la hauteur utile, pour qu'un arrondi de Chromium n'ouvre pas une page blanche. */
 const JEU_MM = 1;
 const SVG_MAX = 64 * 1024 * 1024;
+const PAGES_MAX = 500;
 const TITRE_MAX = 300;
 const DELAI_MS = 60_000;
 const PARTITION = "attic-impression-pdf";
@@ -64,14 +66,15 @@ function echapperHtml(texte) {
  */
 function demandeValide(d) {
   if (!d || typeof d !== "object") return { ok: false, refus: "forme" };
-  const { svg, titre = "", nom = "", format, orientation } = d;
-  if (typeof svg !== "string" || !/<svg[\s>]/i.test(svg)) return { ok: false, refus: "svg" };
-  if (svg.length > SVG_MAX) return { ok: false, refus: "taille" };
+  const { pages, titre = "", nom = "", format, orientation } = d;
+  if (!Array.isArray(pages) || pages.length === 0 || pages.length > PAGES_MAX) return { ok: false, refus: "pages" };
+  if (!pages.every((svg) => typeof svg === "string" && /<svg[\s>]/i.test(svg))) return { ok: false, refus: "svg" };
+  if (pages.reduce((n, svg) => n + svg.length, 0) > SVG_MAX) return { ok: false, refus: "taille" };
   if (typeof titre !== "string" || titre.length > TITRE_MAX) return { ok: false, refus: "titre" };
   if (typeof nom !== "string" || nom.length > TITRE_MAX) return { ok: false, refus: "nom" };
   if (!Object.hasOwn(FORMATS, format)) return { ok: false, refus: "format" };
   if (!ORIENTATIONS.includes(orientation)) return { ok: false, refus: "orientation" };
-  return { ok: true, demande: { svg, titre: titre.trim(), nom: nom.trim(), format, orientation } };
+  return { ok: true, demande: { pages: [...pages], titre: titre.trim(), nom: nom.trim(), format, orientation } };
 }
 
 /** La taille de la page, en millimètres : largeur, puis hauteur. */
@@ -81,19 +84,29 @@ function taillePage(format, orientation) {
 }
 
 /**
- * La page à imprimer : le titre en tête s'il y en a un, puis le SVG, à la largeur de la page.
+ * Le document à imprimer : une feuille par page reçue, le titre en tête de la première s'il y en a un,
+ * puis la page, à la largeur de la feuille.
  *
- * UNE SEULE PAGE, QUOI QU'IL ARRIVE. Le corps fait la hauteur utile, le titre prend ce qu'il lui faut,
- * sur autant de lignes qu'il faut, et l'image se réduit dans ce qui reste en gardant ses proportions
- * (`object-fit: contain`). Une image ne se coupe pas d'une page à l'autre : trop haute, elle
- * déborderait sur une seconde page qu'elle ne remplirait pas.
+ * UNE PAGE REÇUE TIENT SUR UNE FEUILLE, QUOI QU'IL ARRIVE. Chaque feuille fait la hauteur utile, le
+ * titre prend ce qu'il lui faut, sur autant de lignes qu'il faut, et l'image se réduit dans ce qui reste
+ * en gardant ses proportions (`object-fit: contain`). Une image ne se coupe pas d'une feuille à
+ * l'autre : trop haute, elle déborderait sur une feuille qu'elle ne remplirait pas.
+ *
+ * PLUSIEURS PAGES, PLUSIEURS FEUILLES : chaque feuille après la première commence par un saut de page.
+ * Une partition de trois pages, assemblée par son graveur en un seul SVG, se réduisait sur une seule
+ * feuille ; « SVG vers PDF » la redécoupe en pages, et chacune a désormais la sienne.
  *
  * LE TITRE DU DOCUMENT est celui de la partition, ou à défaut le nom du fichier : sans lui, Chromium
  * écrit dans les propriétés du PDF le nom de la page temporaire.
  */
-function pageDImpression({ svg, titre, nom, format, orientation }) {
+function pageDImpression({ pages, titre, nom, format, orientation }) {
   const [largeur, hauteur] = taillePage(format, orientation);
-  const image = `data:image/svg+xml;base64,${Buffer.from(svg, "utf8").toString("base64")}`;
+  const feuilles = pages.map((svg, k) => [
+    "<section>",
+    k === 0 && titre ? `<h1>${echapperHtml(titre)}</h1>` : "",
+    `<img alt="" src="data:image/svg+xml;base64,${Buffer.from(svg, "utf8").toString("base64")}">`,
+    "</section>",
+  ].join(""));
   return [
     "<!doctype html>",
     '<html><head><meta charset="utf-8">',
@@ -102,12 +115,12 @@ function pageDImpression({ svg, titre, nom, format, orientation }) {
     "<style>",
     `@page { size: ${largeur}mm ${hauteur}mm; margin: ${MARGE_MM}mm; }`,
     "html, body { margin: 0; background: #fff; }",
-    `body { display: flex; flex-direction: column; height: ${Math.round((hauteur - 2 * MARGE_MM - JEU_MM) * 100) / 100}mm; overflow: hidden; }`,
+    `section { display: flex; flex-direction: column; height: ${Math.round((hauteur - 2 * MARGE_MM - JEU_MM) * 100) / 100}mm; overflow: hidden; }`,
+    "section + section { break-before: page; }",
     "h1 { flex: none; margin: 0 0 6mm; font: bold 20pt/1.25 Times, serif; text-align: center; overflow-wrap: anywhere; }",
     "img { display: block; flex: 0 1 auto; min-height: 0; width: 100%; object-fit: contain; object-position: top center; }",
     "</style></head><body>",
-    titre ? `<h1>${echapperHtml(titre)}</h1>` : "",
-    `<img alt="" src="${image}">`,
+    ...feuilles,
     "</body></html>",
   ].join("\n");
 }

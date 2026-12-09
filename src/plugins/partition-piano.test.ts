@@ -269,8 +269,8 @@ describe("les réglages de page", () => {
     expect((await graver(LONG)).lu!.systemes).toBeGreaterThan(1);
     expect((await graver(LONG, { "Déroulé": "oui" })).lu!.systemes).toBe(1);
   }, 60_000);
-  it("« Page » au-delà de la dernière rend la dernière", async () => {
-    const r = await graver(LONG, { Page: 200, Largeur: 900, "Échelle": 60 });
+  it("« Page » au-delà de la dernière rend la dernière, sous « Une seule »", async () => {
+    const r = await graver(LONG, { Pages: "une", Page: 200, Largeur: 900, "Échelle": 60 });
     expect(r.message).toMatch(/· page (\d+) sur \1$/);
   }, 60_000);
 });

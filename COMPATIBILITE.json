@@ -6401,6 +6401,7 @@
     {"nom":"Largeur","type":"curseur","defaut":1800,"min":600,"max":6000},
     {"nom":"Échelle","type":"curseur","defaut":40,"min":10,"max":200,"unite":"%"},
     {"nom":"Déroulé","type":"choix","defaut":"non","choix":["non","oui"]},
+    {"nom":"Pages","type":"choix","defaut":"toutes","choix":["toutes","une"]},
     {"nom":"Page","type":"nombre","defaut":1,"min":1,"max":200}
    ]
   },
@@ -6422,6 +6423,7 @@
     {"nom":"Largeur","type":"curseur","defaut":1800,"min":600,"max":6000},
     {"nom":"Échelle","type":"curseur","defaut":40,"min":10,"max":200,"unite":"%"},
     {"nom":"Déroulé","type":"choix","defaut":"non","choix":["non","oui"]},
+    {"nom":"Pages","type":"choix","defaut":"toutes","choix":["toutes","une"]},
     {"nom":"Page","type":"nombre","defaut":1,"min":1,"max":200}
    ]
   },
@@ -6440,6 +6442,7 @@
     {"nom":"Largeur","type":"curseur","defaut":1800,"min":600,"max":6000},
     {"nom":"Échelle","type":"curseur","defaut":40,"min":10,"max":200,"unite":"%"},
     {"nom":"Déroulé","type":"choix","defaut":"non","choix":["non","oui"]},
+    {"nom":"Pages","type":"choix","defaut":"toutes","choix":["toutes","une"]},
     {"nom":"Page","type":"nombre","defaut":1,"min":1,"max":200}
    ]
   },
