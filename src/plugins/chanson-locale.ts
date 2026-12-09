@@ -22,7 +22,7 @@ import { annoncerModele } from "./message-modele";
 import { messageEchecPont } from "./pont-electron";
 import {
   CANAL_PLANIFIER, CANAL_RENDRE, LANGUES, NOTICE_DCW_EN, NOTICE_DCW_FR, PARAMETRES_RENDU, PARAMETRE_DCW,
-  PARAMETRE_MODELE, api, dcwDe, guidageDe, modeleChoisi, octetsWav, paquetsEcartes, suivre,
+  PARAMETRE_MODELE, api, dcwDe, guidageDe, messageRefusRendu, modeleChoisi, octetsWav, paquetsEcartes, suivre,
 } from "./chanson-aides";
 import { PARAMETRE_CALCUL } from "./parametre-calcul";
 import { fiches as variantes } from "./chanson-variantes";
@@ -251,7 +251,8 @@ const locales = ([
           return { valeurs: [null], erreur: true, message: messageEchecPont(erreur, CANAL_RENDRE) };
         }
         if (!r.ok || !r.donnees) {
-          return { valeurs: [null], erreur: true, message: (r.journal ?? "").slice(-240) };
+          // UN PROCESSUS PRINCIPAL PLUS VIEUX QUE LA PAGE se dit en clair : voir `messageRefusRendu`.
+          return { valeurs: [null], erreur: true, message: messageRefusRendu(r.journal, modeleChoisi(ctx).modele) };
         }
         const { decoderBlob } = await import("../audio");
         const audio = await decoderBlob(new Blob([new Uint8Array(r.donnees)]), ctx.runtime);
