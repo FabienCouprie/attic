@@ -66,6 +66,28 @@ export function racineXml(texte: string): string | null {
   }
 }
 
+/**
+ * Vrai quand Verovio n'a rien lu du texte, d'après le MEI qu'il en rend : aucune de ses couches ne
+ * porte rien, ou elles ne portent que des espaces, sur des portées dont aucune clé n'est visible.
+ *
+ * RIEN DE LU, ET NON AUCUNE NOTE. Décision de Fabien du 2026-12-09, sur la gravure vide sous un
+ * « Format » imposé : la refuser quand rien n'a été lu, et graver une partition faite seulement de
+ * silences. Les deux formes du rien, relevées sur Verovio 6.3.0 :
+ * - un texte qui n'est pas du MusicXML, lu comme tel, rend une portée déclarée sans une mesure ;
+ * - un texte sans colonne que Verovio grave (`**kern`, `**mens`), lu comme du Humdrum, rend une
+ *   portée posée par le lecteur : une ligne, une clé de percussion invisible, un seul espace.
+ *
+ * Ce qui se lit sans note reste lu : les silences (`rest`, `mRest`, `multiRest`), les mesures vides
+ * (`mSpace`), les silences invisibles d'une portée qui a sa clé, et le mensural, qui n'a pas de mesure.
+ */
+export function rienDeLu(mei: string): boolean {
+  const contenus = [...mei.matchAll(/<layer\b[^>]*?(?:\/>|>([\s\S]*?)<\/layer>)/g)]
+    .flatMap((m) => [...(m[1] ?? "").matchAll(/<([A-Za-z][\w.-]*)/g)].map((e) => e[1]));
+  if (contenus.length === 0) return true;
+  if (!contenus.every((nom) => nom === "space")) return false;
+  return ![...mei.matchAll(/<clef\b[^>]*>/g)].some((m) => !/\bvisible="false"/.test(m[0]));
+}
+
 /** Ce que Verovio attend dans `setOptions` pour `inputFrom`. */
 export function entreeVerovio(format: FormatNotation): string {
   return format === "musicxml" ? "musicxml" : format;
