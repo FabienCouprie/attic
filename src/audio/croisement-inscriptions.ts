@@ -23,6 +23,7 @@ import type { CoincidenceInscrite, InertieConditionnee, InertieInscrite } from "
 import { COINCIDENCES_DES_CHOIX, INERTIES_DES_CHOIX } from "./croisement-choix";
 import { COINCIDENCES_DU_COMPOSITEUR, INERTIES_DU_COMPOSITEUR } from "./croisement-compositeur";
 import { COINCIDENCES_DU_PRESET_SF2, INERTIES_DU_PRESET_SF2 } from "./croisement-preset-soundfont";
+import { COINCIDENCES_DES_GRAVEURS, INERTIES_DES_GRAVEURS } from "./croisement-graveurs";
 import dette from "./croisement-dette.json";
 import { SIGNATURES } from "./signatures";
 import { GAMMES_DES_ROMAINS } from "./theorie-romains";
@@ -204,6 +205,8 @@ export const INERTIES_CONDITIONNEES: InertieConditionnee[] = [
   // LE LOT L2 DES STYLES DU COMPOSITEUR (2026-11-29) : ce qu'une voix absente et « Du style » font voir.
   ...INERTIES_DU_COMPOSITEUR,
   ...INERTIES_DU_PRESET_SF2,
+  // LES GRAVEURS PAR VEROVIO (2026-12-09), à leur premier croisement vrai.
+  ...INERTIES_DES_GRAVEURS,
 ];
 
 /** Les coïncidences légitimes, chacune avec sa raison. */
@@ -266,6 +269,7 @@ export const COINCIDENCES_DECLAREES: CoincidenceInscrite[] = [
   ...COINCIDENCES_DES_CHOIX,
   ...COINCIDENCES_DU_COMPOSITEUR,
   ...COINCIDENCES_DU_PRESET_SF2,
+  ...COINCIDENCES_DES_GRAVEURS,
 ];
 
 /** La dette des inerties relevées au lot 1, à trancher. */

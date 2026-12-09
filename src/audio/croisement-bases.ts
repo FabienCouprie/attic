@@ -31,6 +31,23 @@ const MOTIF_ACCORDS = grille(21, (r, s) => ({ 0: 0, 12: 4, 15: 8, 9: 12, 18: 7 }
 /** Le charley fermé sur chaque pas, les grosses caisses et la caisse claire par défaut : des contretemps. */
 const MOTIF_BATTERIE = ["9000000090000000", "0000900000009000", "9999999999999999", ...Array<string>(5).fill("0".repeat(16))].join("|");
 
+// LES GRAVEURS PAR VEROVIO (2026-12-09), croisés pour de bon depuis que leurs identifiants ne sont plus
+// tirés au hasard : la notation par défaut de chacun tient sur une page, et « Page » n'avait rien à
+// choisir. Deux airs en font deux pages, chacun gravé à partir de la sienne.
+const SECOND_AIR = "\n\nX:2\nT:Deux\nM:3/4\nL:1/4\nK:D\nD E F | A B A | D3 |]";
+const DEUX_AIRS = "une pièce sur deux pages, deux airs, chacun gravé à partir de la sienne, donne à « Page » de quoi choisir ; la notation par défaut tient sur une seule";
+
+/**
+ * Les deux airs de la guitare, entre le mi 4 et le mi 5 : l'« Octave » et la « Dernière case » s'y
+ * éprouvent, sondé le 2026-12-09.
+ *
+ * À ±2, les deux valeurs que la passe essaie, la gamme par défaut sortait de la tessiture des deux
+ * côtés, sol 1 et ré 6, et chaque lancer était refusé : l'« Octave » n'était jamais décidée. Au-dessus
+ * du mi 4, deux octaves plus bas restent sur le manche. Et la main monte au-delà de la case 12, où une
+ * « Dernière case » de 12 la fait jouer ailleurs ; sur la gamme par défaut, elle n'y montait jamais.
+ */
+const AIRS_HAUTS = "X:1\nT:Haute\nM:4/4\nL:1/4\nK:G\nE F G A | B c d e | [GBe]4 |]\n\nX:2\nT:Deux\nM:3/4\nL:1/4\nK:D\nF G A | d c B | A3 |]";
+
 /** Par fiche, les réglages qui remplacent ses défauts dans la passe, et pourquoi. */
 export const BASES_PROPRES: Record<string, { reglages: Reglages; raison: string }> = {
   "preset-soundfont": {
@@ -130,6 +147,18 @@ export const BASES_PROPRES: Record<string, { reglages: Reglages; raison: string 
   "batterie-synthetisee": {
     reglages: { Réverbe: 30 },
     raison: "à l'envoi par défaut, nul, la salle ne tourne pas, et sa taille comme sa durée n'avaient rien à changer : un envoi de 30 % la fait tourner",
+  },
+  "partition-verovio": {
+    reglages: { Notation: `X:1\nT:Gamme\nM:4/4\nL:1/4\nK:C\nC D E F | G A B c |]${SECOND_AIR}` },
+    raison: DEUX_AIRS,
+  },
+  "partition-piano": {
+    reglages: { Notation: `X:1\nT:Menuet\nM:3/4\nL:1/4\nK:G\n[G,,B,,D,] d c | [C,E,G,] B A | [D,^F,A,] G F | [G,,D,B,G]3 |]${SECOND_AIR}` },
+    raison: DEUX_AIRS,
+  },
+  "partition-guitare": {
+    reglages: { Notation: AIRS_HAUTS },
+    raison: `${DEUX_AIRS} ; entre le mi 4 et le mi 5, l'« Octave » à −2 reste dans la tessiture, quand la gamme par défaut en sortait à +2 comme à −2, et la main passe la case 12, que la « Dernière case » peut lui interdire`,
   },
   "terrain-onde": {
     reglages: { "Centre X": 30 },

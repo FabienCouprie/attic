@@ -74,6 +74,17 @@ export function refusDuGraveur(lecture: Lecture, i: number): string {
 }
 
 /**
+ * Le refus d'un texte dont le moteur n'a rien lu (`rienDeLu`, dans `audio/verovio.ts`), qui nomme le
+ * format sous lequel il a été lu. Il se juge sur la PREMIÈRE lecture, celle du texte, et non sur le
+ * MEI que le piano et la guitare réécrivent ensuite.
+ */
+export function refusRienDeLu(lecture: Lecture): string {
+  const nom = nomDuFormat(lecture.format);
+  return en() ? `Nothing was read as ${nom}: check the notation and the « Format » setting.`
+    : `Rien n'a été lu en ${nom} : vérifiez la notation et le réglage « Format ».`;
+}
+
+/**
  * La gravure rendue : son SVG, et le nombre de pages de tous les airs. Quand une seule page est rendue,
  * l'air d'où elle vient et son rang parmi toutes ; quand toutes le sont, `air` et `page` sont nuls.
  */
@@ -88,8 +99,8 @@ export const REGLAGES_PAGES = [
     doc: "« Toutes » rend toutes les pages, l'une sous l'autre dans un seul SVG. « Une seule » ne rend que la page que donne « Page ».",
     docEn: "« All » renders every page, one below the other in a single SVG. « Only one » renders only the page given by « Page »." }),
   reglagePartage({ nom: "Page", nomEn: "Page", type: "nombre" as const, plage: [1, 200], pas: 1, defaut: 1,
-    doc: "La page rendue sous « Une seule ». Au-delà de la dernière, c'est la dernière qui est rendue. Sans effet sous « Toutes », qui les rend toutes.",
-    docEn: "The page rendered under « Only one ». Beyond the last one, the last one is rendered. No effect under « All », which renders them all." }),
+    doc: "La page rendue quand « Pages » vaut « Une seule ». Au-delà de la dernière, c'est la dernière qui est rendue. Sans effet sous « Toutes », qui les rend toutes.",
+    docEn: "The page rendered when « Pages » is « Only one ». Beyond the last one, the last one is rendered. No effect under « All », which renders them all." }),
 ];
 
 /**
@@ -153,6 +164,20 @@ export async function graverAirs(
   } catch (e: any) {
     return { refus: e?.message ?? String(e) };
   }
+}
+
+/**
+ * Le MEI qu'un premier moteur a lu, en document, sans l'heure de sa lecture.
+ *
+ * L'HEURE EST RETIRÉE, relevé le 2026-12-09. Verovio écrit l'heure de chaque lecture, à la seconde,
+ * dans `<application isodate>`, et les graveurs piano et guitare font graver ce MEI réécrit par un
+ * second moteur, qui tire ses identifiants de ce qu'il charge (`verovio-outil.ts`). Gardée, elle
+ * changeait la gravure d'une seconde à l'autre ; rien de ce qui se grave ne la lit.
+ */
+export function meiLu(mei: string): Document {
+  const doc = new DOMParser().parseFromString(mei, "application/xml");
+  for (const application of [...doc.getElementsByTagName("application")]) application.removeAttribute("isodate");
+  return doc;
 }
 
 /** Le nom du format dans un message. */

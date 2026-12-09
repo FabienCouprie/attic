@@ -489,9 +489,30 @@ async function rendreLaMemoire(): Promise<void> {
   gc();
 }
 
+/**
+ * Pose pour la passe ce que le navigateur donne et que node n'a pas : `DOMParser` et `XMLSerializer`.
+ *
+ * LES GRAVEURS PIANO ET GUITARE NE SE CROISAIENT PAS, relevé le 2026-12-09. Ils lisent en document le
+ * MEI que Verovio rend, puis le réécrivent : chacun de leurs lancers tombait sur « DOMParser is not
+ * defined », quinze sur seize pour la guitare, huit sur neuf pour le piano, le dernier étant un MEI
+ * refusé. Un lancer qui lève ne décide rien (`croiserFiche`), et la passe sortait verte sur eux sans en
+ * avoir éprouvé un seul réglage. Ce sont les deux seuls exécuteurs du catalogue qui s'en servent ; le
+ * « Lecteur SVG » demande aussi `document`, qui n'est pas posé, et refuse sans lui comme avant. Les
+ * classes sont celles de jsdom, l'environnement des tests de ces deux graveurs.
+ */
+async function poserLeDom(): Promise<void> {
+  const g = globalThis as { DOMParser?: unknown; XMLSerializer?: unknown };
+  if (g.DOMParser && g.XMLSerializer) return;
+  const { JSDOM } = await import("jsdom");
+  const { window } = new JSDOM("");
+  g.DOMParser ??= window.DOMParser;
+  g.XMLSerializer ??= window.XMLSerializer;
+}
+
 describe.runIf(process.env.BANC_CROISEMENT === "1")("la passe de croisement sur le catalogue", () => {
   it("chaque nœud à choix, sous chaque valeur offerte", async () => {
     expect(typeof (globalThis as { gc?: unknown }).gc, "lancer la passe avec --execArgv=--expose-gc, comme `npm run croisement`").toBe("function");
+    await poserLeDom();
     const filtre = (process.env.CROISEMENT_FICHES ?? "").split(",").map((x) => x.trim()).filter(Boolean);
     const rapports: (RapportCroisement & { domaines: Record<string, string[]>; ms: number; facultatifsBranches?: true })[] = [];
     for (const [id, gouverneurs] of perimetre()) {

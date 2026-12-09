@@ -11,3 +11,6 @@ declare const __APP_VERSION__: string;
 declare module "verovio/wasm";
 declare module "verovio/wasm-hum";
 declare module "verovio/esm";
+
+// jsdom, que la passe de croisement charge pour donner aux graveurs le `DOMParser` d'un navigateur.
+declare module "jsdom";
