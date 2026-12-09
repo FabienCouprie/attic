@@ -1047,6 +1047,10 @@ const DICO_RUNTIME: Record<string, Record<Langue, string>> = {
   "msg.cloner.rendu": { fr: "{__VAR_0__} s de parole · temps réel ×{__VAR_1__}", en: "{__VAR_0__} s of speech · real time ×{__VAR_1__}" },
   "msg.tts.langueRetiree": { fr: "La langue « {__VAR_0__} » n’est plus disponible : son modèle a disparu de l’amont. Choisir une autre langue.", en: "The « {__VAR_0__} » language is no longer available: its model vanished upstream. Pick another language." },
   "msg.chanson.rendu": { fr: "{__VAR_0__} s rendues · {__VAR_1__} Hz · {__VAR_2__} canaux", en: "{__VAR_0__} s rendered · {__VAR_1__} Hz · {__VAR_2__} channels" },
+  "msg.chanson.modelePrincipalPerime": {
+    fr: "L’application en cours ne connaît pas encore le modèle « {__VAR_0__} » : son processus principal a démarré avant la mise à jour qui l’apporte. Quittez-la et relancez-la : un rechargement de fenêtre ne suffit pas.",
+    en: "The running application does not know the « {__VAR_0__} » model yet: its main process started before the update that brings it. Quit it and start it again: reloading the window is not enough.",
+  },
   "msg.incrustation.resume": { fr: "{__VAR_0__} sous-titres gravés · {__VAR_1__} images · {__VAR_2__} Mo · {__VAR_3__} s", en: "{__VAR_0__} subtitles burnt in · {__VAR_1__} frames · {__VAR_2__} MB · {__VAR_3__} s" },
   "msg.incrustation.aucunFilm": { fr: "Brancher un film sur l’entrée « Vidéo ».", en: "Connect a film to the « Video » input." },
   "msg.incrustation.aucunSousTitre": { fr: "Aucun sous-titre dans le texte reçu : le film ressort tel quel.", en: "No subtitle in the received text: the film comes out as is." },
