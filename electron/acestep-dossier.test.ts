@@ -79,10 +79,12 @@ const sauf = (fichier: string) => TOUS.filter((f) => f !== fichier);
 const DISPOSITIONS: [string, () => Contexte][] = [
   ["développement, la base livrée seulement", () => disposition(false, sauf(MODELES.base), TOUS)],
   ["développement, le rapide livré seulement", () => disposition(false, sauf(MODELES.rapide), TOUS)],
+  ["développement, le SFT livré seulement", () => disposition(false, sauf(MODELES.sft), TOUS)],
   ["développement, tout chez l'utilisateur", () => disposition(false, TOUS, null)],
   ["développement, rien chez l'utilisateur", () => disposition(false, null, TOUS)],
   ["installé, tout chez l'utilisateur", () => disposition(true, TOUS, null)],
   ["installé, la base pas encore prise", () => disposition(true, sauf(MODELES.base), null)],
+  ["installé, le SFT pas encore pris", () => disposition(true, sauf(MODELES.sft), null)],
 ];
 
 describe("le débruiteur, vu par le panneau et par le pont", () => {

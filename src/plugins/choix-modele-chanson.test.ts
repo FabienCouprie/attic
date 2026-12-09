@@ -37,7 +37,7 @@ const offrantLeChoix = () => toutesLesFiches
   .map((f) => f.id).sort();
 
 describe("les trois tables s'accordent", () => {
-  it("le choix est offert par les quatre rendus qui peuvent prendre l'un ou l'autre", () => {
+  it("le choix est offert par les quatre rendus qui peuvent prendre chacun des débruiteurs", () => {
     expect(offrantLeChoix()).toEqual(["prolonger-chanson", "rendre-chanson", "reprendre-chanson", "retoucher-chanson"]);
   });
 
@@ -53,7 +53,7 @@ describe("les trois tables s'accordent", () => {
     }
   });
 
-  it("chaque nœud qui offre le choix est relié aux deux paquets, sans quoi l'annonce se tairait", () => {
+  it("chaque nœud qui offre le choix est relié à chaque paquet, sans quoi l'annonce se tairait", () => {
     for (const id of offrantLeChoix()) {
       for (const m of MODELES_RENDU) {
         expect(paquets.find((x) => x.id === m.paquet)?.noeuds, `${id} et ${m.paquet}`).toContain(id);
@@ -67,14 +67,14 @@ describe("l'annonce ne parle que du débruiteur choisi", () => {
   // qui déclare « Modèle », ce que le compilateur vérifie sur les vraies fiches.
   const ctx = (id: string) => ({ paramTexte: (nom: string, repli: string) => (nom === "Modèle" ? id : repli) }) as never;
 
-  it("écarte chaque fois l'autre paquet, et lui seul", () => {
+  it("écarte chaque fois les autres paquets, et eux seuls", () => {
     for (const m of MODELES_RENDU) {
       expect(paquetsEcartes(ctx(m.id))).toEqual(MODELES_RENDU.filter((x) => x.id !== m.id).map((x) => x.paquet));
     }
   });
 
-  it("écarte la base quand rien n'est choisi, le rapide étant le défaut", () => {
-    expect(paquetsEcartes(ctx(""))).toEqual(["acestep-debruiteur-base"]);
+  it("écarte la base et le SFT quand rien n'est choisi, le rapide étant le défaut", () => {
+    expect(paquetsEcartes(ctx(""))).toEqual(["acestep-debruiteur-base", "acestep-debruiteur-sft"]);
   });
 });
 
@@ -126,8 +126,12 @@ describe("le choix arrive au pont", () => {
   });
 
   it("chaque rendu n'annonce que le téléchargement du débruiteur choisi", async () => {
-    // L'INVENTAIRE DIT LES DEUX ABSENTS, et c'est ce qui rend le cas discriminant : un nœud qui
-    // oublierait d'écarter l'autre annoncerait la somme des deux, près de quatre gigaoctets.
+    // L'INVENTAIRE DIT LES TROIS ABSENTS, et c'est ce qui rend le cas discriminant : un nœud qui
+    // oublierait d'écarter les autres annoncerait leur somme, près de six gigaoctets.
+    //
+    // CE QU'IL NE DÉPARTAGE PAS : la base et le SFT pèsent le même nombre d'octets, et l'annonce de
+    // l'un ne se distingue pas de celle de l'autre par sa taille. C'est le cas de `paquetsEcartes`,
+    // plus haut, qui tient lequel est écarté.
     const absents = paquets.filter((p) => MODELES_RENDU.some((m) => m.paquet === p.id));
     const fenetre = globalThis as unknown as { window?: unknown };
     fenetre.window = { api: { modelesEtat: async () => ({

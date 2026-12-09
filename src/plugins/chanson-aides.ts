@@ -27,7 +27,7 @@ import type { ContexteExecution, ParametreDef } from "../core";
 export const LANGUES = ["fr", "en", "es", "de", "it", "pt", "ru", "ja", "ko", "zh"];
 
 /**
- * Les deux débruiteurs qu'un rendu peut prendre, et le paquet du manifeste qui porte chacun.
+ * Les trois débruiteurs qu'un rendu peut prendre, et le paquet du manifeste qui porte chacun.
  *
  * L'IDENTIFIANT VOYAGE, JAMAIS LE FICHIER : `electron/acestep-plan.cjs` tient la correspondance
  * avec les noms de fichier et refuse ce qu'il ne connaît pas. Le paquet sert à l'annonce du
@@ -38,10 +38,14 @@ export const LANGUES = ["fr", "en", "es", "de", "it", "pt", "ru", "ja", "ko", "z
  * prix sur les deux (8,56 s et 8,71 s pour huit pas), la base prend cinquante pas quand on la laisse
  * faire (53,6 s), la carte reste à 2 004 Mio, et les deux rendent un morceau différent du même
  * plan (corrélation 0,16 à 0,20).
+ *
+ * LE SFT EST ARRIVÉ LE 2026-12-09, à la demande du propriétaire : le modèle de base affiné, cinquante
+ * pas comme elle, le même temps de rendu et la même place sur la carte, mesurés le même jour.
  */
 export const MODELES_RENDU = [
   { id: "rapide", fr: "Rapide", en: "Fast", paquet: "acestep-debruiteur" },
   { id: "base", fr: "Base", en: "Base", paquet: "acestep-debruiteur-base" },
+  { id: "sft", fr: "SFT", en: "SFT", paquet: "acestep-debruiteur-sft" },
 ] as const;
 
 /** Le choix du débruiteur, sur les quatre rendus qui peuvent prendre l'un ou l'autre. */
@@ -50,8 +54,8 @@ export const PARAMETRE_MODELE = reglagePartage({
   options: MODELES_RENDU.map((m) => m.fr), optionsEn: MODELES_RENDU.map((m) => m.en),
   optionIds: MODELES_RENDU.map((m) => m.id),
   defaut: MODELES_RENDU[0].fr, defautEn: MODELES_RENDU[0].en,
-  doc: "Le débruiteur qui rend le son. « Pas de débruitage » à zéro, « Rapide » débruite en huit pas et « Base » en cinquante, ce qui allonge le calcul d'autant. Les deux rendent un morceau différent du même plan. « Base » est un second fichier de modèle, pris depuis le panneau des modèles.",
-  docEn: "The denoiser that renders the sound. With « Denoising steps » at zero, « Fast » denoises in eight steps and « Base » in fifty, which lengthens the computation as much. The two render a different piece from the same plan. « Base » is a second model file, taken from the models panel.",
+  doc: "Le débruiteur qui rend le son. « Pas de débruitage » à zéro, « Rapide » débruite en huit pas, « Base » et « SFT » en cinquante, ce qui allonge le calcul d'autant. Chacun rend un morceau différent du même plan. « SFT » est le modèle de base affiné par apprentissage supervisé. « Base » et « SFT » sont deux fichiers de modèle de plus, pris depuis le panneau des modèles.",
+  docEn: "The denoiser that renders the sound. With « Denoising steps » at zero, « Fast » denoises in eight steps, « Base » and « SFT » in fifty, which lengthens the computation as much. Each renders a different piece from the same plan. « SFT » is the base model refined by supervised fine-tuning. « Base » and « SFT » are two further model files, taken from the models panel.",
 });
 
 /**
@@ -120,11 +124,11 @@ export function dcwDe<N extends string>(ctx: ContexteQuiDeclare<N, "Correction D
  */
 export const PARAMETRES_RENDU = [
   reglagePartage({ nom: "Pas de débruitage", nomEn: "Denoising steps", type: "nombre" as const, plage: [0, 50], pas: 1, defaut: 0,
-    doc: "Nombre d'étapes de débruitage. À zéro, celui du modèle : huit pour « Rapide », cinquante pour « Base ».",
-    docEn: "Number of denoising steps. At zero, the model's own: eight for « Fast », fifty for « Base »." }),
+    doc: "Nombre d'étapes de débruitage. À zéro, celui du modèle : huit pour « Rapide », cinquante pour « Base » et « SFT ».",
+    docEn: "Number of denoising steps. At zero, the model's own: eight for « Fast », fifty for « Base » and « SFT »." }),
   reglagePartage({ nom: "Glissement", nomEn: "Shift", type: "nombre" as const, plage: [0, 6], pas: 0.5, defaut: 0,
-    doc: "Déplace les instants auxquels le débruitage travaille. À zéro, la valeur du modèle : trois pour « Rapide », un pour « Base ».",
-    docEn: "Moves the instants at which denoising works. At zero, the model's own value: three for « Fast », one for « Base »." }),
+    doc: "Déplace les instants auxquels le débruitage travaille. À zéro, la valeur du modèle : trois pour « Rapide », un pour « Base » et « SFT ».",
+    docEn: "Moves the instants at which denoising works. At zero, the model's own value: three for « Fast », one for « Base » and « SFT »." }),
   // LE SEUL RÉGLAGE DONT L'EFFET SUR LE SON EST NET, et il n'était offert que par un nœud sur six.
   // Le moteur lit `guidance_scale` et `acestep-plan.cjs` sait l'écrire depuis l'origine ; seul
   // « Accompagner une voix » le passait, de sorte que les cinq autres rendus tournaient sur le
@@ -142,7 +146,8 @@ export const PARAMETRES_RENDU = [
   // temps pour rien. C'est donc ici que se règle le son, et non là.
   //
   // ZÉRO DONNE LA VALEUR DU MODÈLE, comme pour les pas et le glissement : la page ne transmet rien,
-  // et `electron/acestep-plan.cjs` pose un sur « Rapide » et sept et demi sur « Base ». Le moteur,
+  // et `electron/acestep-plan.cjs` pose un sur « Rapide », sept et demi sur « Base » et sept sur
+  // « SFT » (ce dernier par décision du propriétaire du 2026-12-09). Le moteur,
   // lui, ne fait pas suivre : absent, son guidage vaut 1,0 pour tous, la base comprise.
   //
   // LE DÉFAUT EST ZÉRO SUR LES QUATRE RENDUS DEPUIS LE 2026-12-07, par décision du propriétaire. Il
@@ -172,8 +177,8 @@ export const PARAMETRES_RENDU = [
   // Elle dit qu'il monte le niveau et l'aigu, et qu'il abaisse la périodicité de la voix sur le
   // rapide ; en diffusion, le prix habituel en est la saturation et les artefacts, et cela s'écoute.
   reglagePartage({ nom: "Guidage", nomEn: "Guidance", type: "curseur" as const, plage: [0, 20], pas: 0.5, defaut: 0,
-    doc: "Poids de la description du plan dans le rendu. À zéro, celui du modèle : un pour « Rapide », sept et demi pour « Base ». En montant, le rendu suit la description de plus près, et le risque d'artefacts croît avec elle. Sur un rendu qui part d'une entrée « Audio », monter le guidage éloigne aussi le résultat de cet audio.",
-    docEn: "How much weight the plan's description carries in the render. At zero, the model's own: one for « Fast », seven and a half for « Base ». Higher up, the render follows the description more closely, and the risk of artefacts grows with it. On a render that starts from an « Audio » input, raising the guidance also moves the result away from that audio." }),
+    doc: "Poids de la description du plan dans le rendu. À zéro, celui du modèle : un pour « Rapide », sept et demi pour « Base », sept pour « SFT ». En montant, le rendu suit la description de plus près, et le risque d'artefacts croît avec elle. Sur un rendu qui part d'une entrée « Audio », monter le guidage éloigne aussi le résultat de cet audio.",
+    docEn: "How much weight the plan's description carries in the render. At zero, the model's own: one for « Fast », seven and a half for « Base », seven for « SFT ». Higher up, the render follows the description more closely, and the risk of artefacts grows with it. On a render that starts from an « Audio » input, raising the guidance also moves the result away from that audio." }),
   PARAMETRE_CALCUL,
   reglagePartage({ nom: "Tuile du décodeur", nomEn: "Decoder tile", type: "nombre" as const, plage: [64, 1024], pas: 64, defaut: 256,
     unite: "trames", uniteEn: "frames",
@@ -275,36 +280,39 @@ export const NOTICE_DCW_EN =
 
 /** Le paragraphe des réglages partagés, écrit une fois pour toutes les notices qui le portent. */
 export const NOTICE_RENDU_FR =
-  "« Modèle » choisit le débruiteur qui rend le son. « Rapide » et « Base » rendent un morceau "
-  + "différent du même plan. « Base » est un second fichier de modèle, pris depuis le panneau des "
-  + "modèles ; absent, le composant le signale et ne rend rien.\n\n"
+  "« Modèle » choisit le débruiteur qui rend le son. « Rapide », « Base » et « SFT » rendent chacun "
+  + "un morceau différent du même plan ; « SFT » est le modèle de base affiné par apprentissage "
+  + "supervisé. « Base » et « SFT » sont deux fichiers de modèle de plus, pris depuis le panneau des "
+  + "modèles ; quand le modèle choisi est absent, le composant le signale et ne rend rien.\n\n"
   + NOTICE_DCW_FR
   + "« Pas de débruitage » décide du nombre d'étapes. À zéro, le modèle prend le sien : huit pour "
-  + "« Rapide », cinquante pour « Base ». Le calcul s'allonge avec le nombre d'étapes.\n\n"
+  + "« Rapide », cinquante pour « Base » et « SFT ». Le calcul s'allonge avec le nombre d'étapes.\n\n"
   + "« Glissement » déplace les instants auxquels le débruitage travaille. À zéro, le modèle prend "
-  + "sa propre valeur : trois pour « Rapide », un pour « Base ».\n\n"
+  + "sa propre valeur : trois pour « Rapide », un pour « Base » et « SFT ».\n\n"
   + "« Guidage » décide du poids que la description du plan porte dans le rendu. À zéro, le modèle "
-  + "prend le sien : un pour « Rapide », sept et demi pour « Base ». En montant, le rendu suit la "
-  + "description de plus près, et le risque d'artefacts croît avec elle. Sur un rendu qui part d'une "
-  + "entrée « Audio », monter le guidage éloigne aussi le résultat de cet audio.\n\n"
+  + "prend le sien : un pour « Rapide », sept et demi pour « Base », sept pour « SFT ». En montant, "
+  + "le rendu suit la description de plus près, et le risque d'artefacts croît avec elle. Sur un rendu "
+  + "qui part d'une entrée « Audio », monter le guidage éloigne aussi le résultat de cet audio.\n\n"
   + "« Calcul » nomme le périphérique employé.\n\n"
   + "« Tuile du décodeur » et « Recouvrement » décident du découpage du décodage audio. La mémoire "
   + "demandée suit la taille de la tuile, jamais la durée du morceau. Le recouvrement est ce qui "
   + "empêche une jointure de s'entendre.\n\n";
 
 export const NOTICE_RENDU_EN =
-  "« Model » chooses the denoiser that renders the sound. « Fast » and « Base » render a different "
-  + "piece from the same plan. « Base » is a second model file, taken from the models panel; when it "
-  + "is missing, the component reports it and returns nothing.\n\n"
+  "« Model » chooses the denoiser that renders the sound. « Fast », « Base » and « SFT » each render "
+  + "a different piece from the same plan; « SFT » is the base model refined by supervised "
+  + "fine-tuning. « Base » and « SFT » are two further model files, taken from the models panel; when "
+  + "the chosen model is missing, the component reports it and returns nothing.\n\n"
   + NOTICE_DCW_EN
   + "« Denoising steps » decides the number of steps. At zero, the model takes its own: eight for "
-  + "« Fast », fifty for « Base ». The computation lengthens with the number of steps.\n\n"
+  + "« Fast », fifty for « Base » and « SFT ». The computation lengthens with the number of steps.\n\n"
   + "« Shift » moves the instants at which denoising works. At zero, the model takes its own value: "
-  + "three for « Fast », one for « Base ».\n\n"
+  + "three for « Fast », one for « Base » and « SFT ».\n\n"
   + "« Guidance » decides how much weight the plan's description carries in the render. At zero, "
-  + "the model takes its own: one for « Fast », seven and a half for « Base ». Higher up, the render "
-  + "follows the description more closely, and the risk of artefacts grows with it. On a render that "
-  + "starts from an « Audio » input, raising the guidance also moves the result away from that audio.\n\n"
+  + "the model takes its own: one for « Fast », seven and a half for « Base », seven for « SFT ». "
+  + "Higher up, the render follows the description more closely, and the risk of artefacts grows with "
+  + "it. On a render that starts from an « Audio » input, raising the guidance also moves the result "
+  + "away from that audio.\n\n"
   + "« Compute » names the device used.\n\n"
   + "« Decoder tile » and « Overlap » decide how the audio decoding is cut up. The memory required "
   + "follows the tile size, never the piece's length. The overlap is what keeps a seam from being "

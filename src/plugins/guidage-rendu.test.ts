@@ -101,6 +101,7 @@ describe("le défaut du guidage, rendu par rendu", () => {
     // ici fait tomber le cas : c'est le moment d'écrire la nouvelle dans les deux langues.
     const EN_LETTRES: Record<string, { fr: string; en: string }> = {
       "1": { fr: "un", en: "one" }, "7.5": { fr: "sept et demi", en: "seven and a half" },
+      "7": { fr: "sept", en: "seven" },
     };
     // LE PARAGRAPHE DU GUIDAGE SEUL, et non la notice entière : « trois pour « Rapide » » y est
     // aussi, à propos du glissement, et une table passée à trois s'y retrouverait par hasard.
@@ -121,7 +122,7 @@ describe("le défaut du guidage, rendu par rendu", () => {
         eprouves += 4;
       }
     }
-    expect(eprouves, "quatre textes, quatre rendus, deux débruiteurs").toBe(32);
+    expect(eprouves, "quatre textes, quatre rendus, trois débruiteurs").toBe(48);
   });
 });
 
@@ -150,7 +151,7 @@ describe("de la page au plan écrit", () => {
       .executer(ctxDEssai([plan, id === "rendre-chanson" ? null : audio()], reglages));
   const RENDUS = ["rendre-chanson", "reprendre-chanson", "retoucher-chanson", "prolonger-chanson"];
 
-  it("AU DÉFAUT, chaque rendu écrit le guidage de son débruiteur : un sur « Rapide », 7,5 sur « Base »", async () => {
+  it("AU DÉFAUT, chaque rendu écrit le guidage de son débruiteur : 1 sur « Rapide », 7,5 sur « Base », 7 sur « SFT »", async () => {
     for (const id of RENDUS) {
       for (const m of MODELES_RENDU) {
         await lancer(id, { "Modèle": m.id, "Guidage": 0 });
@@ -159,10 +160,11 @@ describe("de la page au plan écrit", () => {
       }
     }
     expect(ecrits.length).toBe(RENDUS.length * MODELES_RENDU.length);
-    expect([GUIDAGE_DU_MODELE[MODELES.rapide], GUIDAGE_DU_MODELE[MODELES.base]]).toEqual([1, 7.5]);
+    expect([GUIDAGE_DU_MODELE[MODELES.rapide], GUIDAGE_DU_MODELE[MODELES.base], GUIDAGE_DU_MODELE[MODELES.sft]])
+      .toEqual([1, 7.5, 7]);
   });
 
-  it("un guidage posé sur le nœud passe devant celui du débruiteur, sur l'un comme sur l'autre", async () => {
+  it("un guidage posé sur le nœud passe devant celui du débruiteur, sur chacun", async () => {
     for (const id of RENDUS) {
       for (const m of MODELES_RENDU) {
         await lancer(id, { "Modèle": m.id, "Guidage": 4 });

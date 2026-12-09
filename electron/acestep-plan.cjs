@@ -41,6 +41,36 @@ const MODELE_RAPIDE = "acestep-v15-turbo-Q6_K.gguf";
 const MODELE_BASE = "acestep-v15-base-Q6_K.gguf";
 
 /**
+ * Le débruiteur SFT : le modèle de base affiné par apprentissage supervisé, ajouté le 2026-12-09 à
+ * la demande du propriétaire.
+ *
+ * LE MOTEUR LE TRAITE COMME LA BASE, relevé dans son journal : `turbo=no`, le guidage disponible,
+ * et sans consigne cinquante pas et un glissement de un. Il pèse le même poids que la base, Q6_K,
+ * 1 970 472 000 octets.
+ *
+ * IL NE FAIT PAS LES TÂCHES DE LA BASE. La carte officielle d'ACE-Step 1.5 lui donne le texte vers
+ * musique, la reprise et la retouche, et lui refuse l'extraction, le lego et la complétion ; le
+ * moteur, lui, ne l'en avertit pas, son avertissement ne regardant que les modèles rapides. Le refus
+ * est donc écrit ici, dans `appliquerTache`, comme celui du rapide.
+ *
+ * MESURÉ LE 2026-12-09 sur une RTX 2060, trente secondes de son, mêmes plans et mêmes graines que la
+ * base : 75,5 à 76,1 s par rendu au guidage 7,5, comme la base ; 1 586 Mio de carte pendant le
+ * débruitage, comme la base, et une crête de 2 047 Mio au décodage, la même pour les trois.
+ */
+const MODELE_SFT = "acestep-v15-sft-Q6_K.gguf";
+
+/**
+ * Les débruiteurs qui ne savent pas faire les tâches réservées à la base, et pourquoi.
+ *
+ * UN PLAN QUI NOMME UN AUTRE FICHIER GARDE LE SIEN, et n'est pas refusé : seuls les débruiteurs que
+ * le dépôt connaît sont jugés ici.
+ */
+const SANS_TACHES_DE_BASE = {
+  [MODELE_RAPIDE]: "le modèle rapide rend un son incohérent",
+  [MODELE_SFT]: "le modèle SFT n'est pas entraîné pour elle",
+};
+
+/**
  * Les débruiteurs qu'un nœud peut choisir, par un IDENTIFIANT et non par un nom de fichier.
  *
  * LA PAGE NE NOMME AUCUN FICHIER. Ce qu'elle envoie part dans `synth_model`, que `ace-synth` cherche
@@ -49,9 +79,10 @@ const MODELE_BASE = "acestep-v15-base-Q6_K.gguf";
  *
  * LES PAS ET LE GLISSEMENT SUIVENT LE MODÈLE quand le nœud ne les pose pas, mesuré le 2026-10-31
  * en laissant les deux champs absents : le moteur résout seul `steps=8, shift=3.0` sur le rapide et
- * `steps=50, shift=1.0` sur la base. C'est ce que veut dire leur zéro côté nœud.
+ * `steps=50, shift=1.0` sur la base, et sur le SFT comme sur la base (relevé le 2026-12-09). C'est ce
+ * que veut dire leur zéro côté nœud.
  */
-const MODELES = { rapide: MODELE_RAPIDE, base: MODELE_BASE };
+const MODELES = { rapide: MODELE_RAPIDE, base: MODELE_BASE, sft: MODELE_SFT };
 
 /**
  * Le guidage de chaque débruiteur, quand le nœud ne le pose pas.
@@ -76,10 +107,16 @@ const MODELES = { rapide: MODELE_RAPIDE, base: MODELE_BASE };
  * CE QUE LA MESURE NE DIT PAS : rien n'a été écouté, et le rapport harmoniques sur bruit n'est qu'un
  * indice de voix éraillée. La base ne porte qu'une prise.
  *
+ * LE SFT PREND SEPT, la valeur que la documentation d'inférence d'ACE-Step 1.5 donne pour la base et
+ * le SFT (« defaults target the base/SFT models », plage usuelle de 5 à 9), par décision du
+ * propriétaire du 2026-12-09. La mesure ne départage pas : sur le SFT, de 1 à 7,5, la note médiane
+ * d'un violon passe de 192 à 277 ms, et le rapport harmoniques sur bruit d'une voix de 17,0 à 12,9 dB
+ * (une prise chacun).
+ *
  * UN DÉBRUITEUR QUE LA TABLE NE CONNAÎT PAS NE REÇOIT RIEN : un plan peut nommer le sien, et le
  * moteur garde alors sa propre consigne.
  */
-const GUIDAGE_DU_MODELE = { [MODELE_RAPIDE]: 1, [MODELE_BASE]: 7.5 };
+const GUIDAGE_DU_MODELE = { [MODELE_RAPIDE]: 1, [MODELE_BASE]: 7.5, [MODELE_SFT]: 7 };
 
 /**
  * La correction DCW, telle qu'un rendu l'écrit quand son nœud la demande.
@@ -205,10 +242,10 @@ function appliquerTache(plan, options = {}) {
   // demandée, la requête ne porte aucun des trois champs, et reste celle d'avant ce réglage ; un plan
   // qui porte déjà les siens les garde, comme il garde son modèle et son guidage.
   if (options.dcw === true) Object.assign(sortie, DCW_OFFICIEL);
-  if (fiche.base && sortie.synth_model === MODELE_RAPIDE) {
+  if (fiche.base && Object.hasOwn(SANS_TACHES_DE_BASE, sortie.synth_model)) {
     return {
       ok: false,
-      erreur: `La tâche « ${tache} » réclame le modèle de base ; le modèle rapide rend un son incohérent.`,
+      erreur: `La tâche « ${tache} » réclame le modèle de base ; ${SANS_TACHES_DE_BASE[sortie.synth_model]}.`,
     };
   }
 
@@ -296,7 +333,7 @@ function requetePlanification(options = {}) {
 }
 
 module.exports = {
-  TACHES, MODES, MODELE_RAPIDE, MODELE_BASE, MODELES, GUIDAGE_DU_MODELE, DCW_OFFICIEL,
+  TACHES, MODES, MODELE_RAPIDE, MODELE_BASE, MODELE_SFT, MODELES, GUIDAGE_DU_MODELE, DCW_OFFICIEL,
   appliquerTache, plageProlongement, plageDemandee, modeValide, requetePlanification,
   TEMPO_DU_PLAN,
 };

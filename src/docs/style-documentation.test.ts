@@ -82,6 +82,10 @@ const SIGLES = new Set([
   // de chanson offrent. C'est le nom du reglage a l'ecran, « Correction DCW », tel que l'article de Yu
   // et al. (2026) et le moteur l'ecrivent : la notice ne peut pas nommer son reglage autrement.
   "DCW",
+  // SFT : « Supervised Fine-Tuning », le troisieme debruiteur d'ACE-Step que quatre rendus de
+  // chanson offrent. C'est le nom du choix a l'ecran, « SFT », tel que le fichier de modele
+  // (`acestep-v15-sft`) et la carte officielle d'ACE-Step 1.5 l'ecrivent.
+  "SFT",
 ]);
 
 /**

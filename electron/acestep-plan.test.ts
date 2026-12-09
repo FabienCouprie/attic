@@ -16,14 +16,15 @@ type Fiche = { source: boolean; base: boolean; piste: boolean; offerte: boolean 
 type Resultat = { ok: boolean; plan?: Record<string, unknown>; erreur?: string };
 
 const {
-  TACHES, MODES, MODELE_RAPIDE, MODELE_BASE, MODELES, GUIDAGE_DU_MODELE, DCW_OFFICIEL, appliquerTache,
-  plageProlongement, requetePlanification,
+  TACHES, MODES, MODELE_RAPIDE, MODELE_BASE, MODELE_SFT, MODELES, GUIDAGE_DU_MODELE, DCW_OFFICIEL,
+  appliquerTache, plageProlongement, requetePlanification,
 } =
   createRequire(import.meta.url)("./acestep-plan.cjs") as {
     TACHES: Record<string, Fiche>;
     MODES: Record<string, boolean>;
     MODELE_RAPIDE: string;
     MODELE_BASE: string;
+    MODELE_SFT: string;
     MODELES: Record<string, string>;
     GUIDAGE_DU_MODELE: Record<string, number>;
     DCW_OFFICIEL: Record<string, unknown>;
@@ -106,7 +107,23 @@ describe("les exigences de chaque tâche", () => {
     for (const tache of reclamantes) {
       const r = appliquerTache(PLAN, { ...optionsCompletes(tache), modele: "rapide" });
       expect(r.ok, `${tache} sur le modèle rapide`).toBe(false);
-      expect(r.erreur).toMatch(/modèle de base/);
+      expect(r.erreur).toMatch(/modèle de base ; le modèle rapide/);
+    }
+  });
+
+  it("refuse aussi sur le SFT les tâches réservées à la base, dont le moteur ne l'avertit pas", () => {
+    // LA CARTE OFFICIELLE D'ACE-STEP 1.5 lui refuse l'extraction, le lego et la complétion, et le
+    // moteur ne regarde que le drapeau `is_turbo`, que le SFT ne porte pas : il lancerait sans un mot.
+    const reclamantes = Object.entries(TACHES).filter(([, f]) => f.base).map(([t]) => t);
+    for (const tache of reclamantes) {
+      const r = appliquerTache(PLAN, { ...optionsCompletes(tache), modele: "sft" });
+      expect(r.ok, `${tache} sur le SFT`).toBe(false);
+      expect(r.erreur).toMatch(/modèle de base ; le modèle SFT/);
+    }
+    for (const tache of Object.keys(TACHES).filter((t) => !reclamantes.includes(t))) {
+      const r = appliquerTache(PLAN, { ...optionsCompletes(tache), modele: "sft" });
+      expect(r.ok, `${tache} sur le SFT`).toBe(true);
+      expect(r.plan?.synth_model, tache).toBe(MODELE_SFT);
     }
   });
 });
@@ -121,10 +138,14 @@ describe("le guidage", () => {
   // du rapide baisse sur quatre plans sur quatre, de 1,8 dB en moyenne ; celui de la base passe de
   // 15,5 à 18,4 dB, une prise. Le guidage non demandé est donc celui du débruiteur retenu, par
   // décision du propriétaire, et ces cas sont là pour que la décision se VOIE.
-  it("SUIT LE MODÈLE quand il n'est pas demandé : un sur le rapide, sept et demi sur la base", () => {
+  //
+  // LE SFT PREND SEPT, la valeur de la documentation officielle pour la base et le SFT, par décision
+  // du propriétaire du 2026-12-09 (« Oui, guidage 7,0 »).
+  it("SUIT LE MODÈLE quand il n'est pas demandé : un sur le rapide, 7,5 sur la base, sept sur le SFT", () => {
     expect(appliquerTache(PLAN, {}).plan?.guidance_scale).toBe(1);
     expect(appliquerTache(PLAN, { modele: "rapide" }).plan?.guidance_scale).toBe(1);
     expect(appliquerTache(PLAN, { modele: "base" }).plan?.guidance_scale).toBe(7.5);
+    expect(appliquerTache(PLAN, { modele: "sft" }).plan?.guidance_scale).toBe(7);
   });
 
   it("suit le débruiteur que la TÂCHE retient, et non celui que le nœud aurait nommé", () => {
@@ -142,7 +163,7 @@ describe("le guidage", () => {
     }
   });
 
-  it("est écrit tel quel quand il est demandé, sur l'un et l'autre débruiteur", () => {
+  it("est écrit tel quel quand il est demandé, sur chaque débruiteur", () => {
     for (const modele of Object.keys(MODELES)) {
       for (const guidage of [1, 4, 7.5, 10]) {
         expect(appliquerTache(PLAN, { modele, guidage }).plan?.guidance_scale, `${modele}, guidage ${guidage}`)
@@ -200,8 +221,9 @@ describe("la correction DCW", () => {
         eprouves++;
       }
     }
-    // Trois tâches refusent le rapide : il reste dix-huit requêtes écrites sur vingt et une.
-    expect(eprouves, "requêtes réellement écrites").toBe(18);
+    // Trois tâches refusent le rapide et le SFT : il reste vingt-deux requêtes écrites sur
+    // vingt-huit (sept tâches, sans modèle puis sur chacun des trois).
+    expect(eprouves, "requêtes réellement écrites").toBe(22);
   });
 
   it("ne s'allume que sur `true` : toute autre valeur laisse la requête d'avant, à l'octet", () => {
@@ -214,7 +236,7 @@ describe("la correction DCW", () => {
     }
   });
 
-  it("DEMANDÉE, écrit ses trois champs ensemble, pour chaque tâche et sur l'un et l'autre débruiteur", () => {
+  it("DEMANDÉE, écrit ses trois champs ensemble, pour chaque tâche et sur chaque débruiteur", () => {
     let eprouves = 0;
     for (const tache of Object.keys(TACHES)) {
       for (const modele of Object.keys(MODELES)) {
@@ -225,7 +247,8 @@ describe("la correction DCW", () => {
         eprouves++;
       }
     }
-    expect(eprouves, "requêtes réellement écrites").toBe(11);
+    // SEPT TÂCHES SUR TROIS DÉBRUITEURS, moins les trois tâches de base refusées au rapide et au SFT.
+    expect(eprouves, "requêtes réellement écrites").toBe(15);
   });
 
   it("porte les valeurs du pipeline d'origine, écrites en clair : mode double, 0,05 et 0,02", () => {
@@ -282,8 +305,8 @@ describe("le modèle de rendu", () => {
   });
 
   it("se choisit par un identifiant, que le processus principal traduit en fichier", () => {
-    expect(Object.keys(MODELES).length, "la table doit porter les deux débruiteurs").toBe(2);
-    expect(Object.values(MODELES).sort()).toEqual([MODELE_BASE, MODELE_RAPIDE].sort());
+    expect(Object.keys(MODELES).length, "la table doit porter les trois débruiteurs").toBe(3);
+    expect(Object.values(MODELES).sort()).toEqual([MODELE_BASE, MODELE_RAPIDE, MODELE_SFT].sort());
     for (const [id, fichier] of Object.entries(MODELES)) {
       const r = appliquerTache(PLAN, { tache: "text2music", modele: id });
       expect(r.ok, id).toBe(true);
@@ -294,7 +317,7 @@ describe("le modèle de rendu", () => {
   it("refuse un identifiant inconnu, et d'abord un nom de fichier venu de la page", () => {
     // LA PAGE NE NOMME AUCUN FICHIER : ce qui part dans `synth_model` est cherché parmi ceux du
     // dossier des modèles. `constructor` éprouve la lecture de la table par ses propres clés.
-    for (const modele of [MODELE_BASE, MODELE_RAPIDE, "../modele.gguf", "constructor", "Base"]) {
+    for (const modele of [MODELE_BASE, MODELE_RAPIDE, MODELE_SFT, "../modele.gguf", "constructor", "Base", "SFT"]) {
       const r = appliquerTache(PLAN, { tache: "text2music", modele });
       expect(r.ok, `« ${modele} » devrait être refusé`).toBe(false);
       expect(r.erreur).toContain(modele);
