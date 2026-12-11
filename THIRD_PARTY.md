@@ -3,6 +3,11 @@
 This file lists the licenses and copyrights of assets and dependencies
 included in Attic.
 
+Attic itself is licensed under the GNU General Public License, version 3 or any later version
+(`LICENSE`), with an additional permission for Microsoft DirectML, the DirectX Shader Compiler and
+the Visual C++ Redistributable, worded in `TERMS_OF_USE.txt`. The components and assets below keep
+their own licences.
+
 The full texts of the licences under which components are shipped are at the end of this file:
 the GNU Lesser General Public License 2.1, the MIT License, the GNU General Public License 3, the
 GNU Lesser General Public License 3 (which is read together with the former), the Apache License
@@ -917,7 +922,7 @@ SOFTWARE.
 
 ## GNU General Public License v3
 
-The following text is the license of eSpeak NG, which `ephone`, `phonemizer`, `piper-tts-web` and the sherpa-onnx WebAssembly module embed (see « eSpeak NG » above).
+The following text is the license of Attic itself, and of eSpeak NG, which `ephone`, `phonemizer`, `piper-tts-web` and the sherpa-onnx WebAssembly module embed (see « eSpeak NG » above).
 
 ```
                     GNU GENERAL PUBLIC LICENSE

@@ -1477,6 +1477,27 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Changed
 
+- **ATTIC PASSE SOUS LA GNU GPL, VERSION 3 OU ULTÉRIEURE (GPL-3.0-or-later).** Décision de Fabien du 2026-12-12 (« puis GPL-3.0-or-later, après la mise en conformité ci-dessus »), prise après l'évaluation du 2026-12-11 et la mise en conformité de `THIRD_PARTY.md` (voir Fixed). Les versions publiées jusqu'à la v5.1.3, et le code antérieur à ce changement, restent sous MIT : une licence accordée ne se retire pas.
+  - **Fabien pouvait changer seul.** Il est le seul auteur humain d'après git et GitHub. Les 14 commits de dependabot sont des montées de version ; il n'y a ni issue, ni fork, ni PR extérieure.
+  - **`LICENSE`** porte le texte de la GPL-3.0 tel que la FSF le publie : 35 149 octets, pris de l'API des licences de GitHub. Il est identique au `COPYING` d'`ephone`, aux adresses https près.
+  - **`package.json`** déclare `"license": "GPL-3.0-or-later"`, et l'entrée racine de `package-lock.json` aussi, à la place où npm l'écrit. `LICENSE` part désormais dans l'installeur par `extraResources`, à côté de `TERMS_OF_USE.txt` et de `THIRD_PARTY.md`.
+  - **`TERMS_OF_USE.txt` devient un avis qui ne demande aucune acceptation**, choix de Fabien. L'ancien texte exigeait « By using… you agree », ainsi qu'une indemnisation par l'utilisateur ; la GPLv3 ne permet d'imposer ni l'une ni l'autre (§9, §10).
+    - L'avis porte la mention de copyright et la formule « or any later version ». Il renvoie aux §15 et 16 pour l'absence de garantie.
+    - Il dit que rien n'est à accepter, et que le bouton de la page de l'installeur ne fait que continuer.
+    - Il donne l'adresse des sources et renvoie à `THIRD_PARTY.md` pour les composants et les modèles tiers.
+    - La loi applicable et l'indemnisation disparaissent.
+    - L'installeur le montre toujours. Le texte reste en ASCII, comme l'ancien.
+  - **Une permission additionnelle au sens du §7 de la GPLv3**, choix de Fabien. La combinaison d'Attic avec DirectML, le compilateur de shaders DirectX et le runtime Visual C++, qu'ONNX Runtime charge sous Windows dans le processus principal, peut être transmise sans la source de ces bibliothèques. Le texte suit le modèle d'exception de lien de la FSF. Il est dans `TERMS_OF_USE.txt`, et le README et `THIRD_PARTY.md` y renvoient.
+  - **Pas d'en-tête SPDX** dans les fichiers sources, choix de Fabien. La licence se lit dans `LICENSE`, `README.md`, `package.json`, `TERMS_OF_USE.txt` et `THIRD_PARTY.md`.
+  - **`README.md`** : la section License est réécrite ; le badge suit GitHub de lui-même. La liste des documents renvoyait à un `TERMS_OF_USE.md` qui n'existe pas : elle nomme désormais `TERMS_OF_USE.txt` et dit ce qu'il est. Elle ne dit plus que l'étude OpenMusic conclut à un portage exclu par la licence. **`THIRD_PARTY.md`** dit la licence d'Attic en tête, et présente le texte de la GPL-3.0 comme le sien.
+  - **Deux études raisonnaient sur « Attic est en MIT »** ; elles disent désormais le fait, daté. Selon `COMPOSITION-ASSISTEE.md` §4, traduire OpenMusic n'est plus exclu par la licence. Selon `QUANTIFICATION-RYTHMIQUE.md` §1 et §7, il en va de même pour RQ et qparse. Aucun portage n'est décidé.
+  - **Vérifié.** `tsc -b` et `oxlint` sortent à 0. La passe complète, avec `package.json` retouché, donne les mêmes résultats que la précédente : 1 009 fichiers verts, 10 sautés, et 23 tombés faute de modules sous l'arbre, qui passent tous après l'installation. `npm ci --offline` accepte le verrou retouché. Les gardes qui lisent `package.json`, le README et les manifestes ont été relancés après les dernières retouches : 72 cas, plus 3 sautés. L'installeur n'a pas été construit, et sa page de licence n'a donc pas été vue.
+  - **Ce qui n'est pas fait.**
+    - Choisir la version qui portera la GPL. Une 6.0.0 rendrait la frontière lisible ; ce n'est qu'une proposition.
+    - Fermer les points de la mise en conformité restés ouverts (voir Fixed).
+    - Poser un accord de contributeur, si un tiers contribue un jour et que Fabien veut garder la possibilité d'une double licence.
+    - Vérifier que GitHub annonce la GPL. Il le lira dans `LICENSE` une fois ce changement sur master ; ce n'est pas vérifié.
+
 - **LE GARDE DU REPLI JUGE AUSSI UN REPLI QUI N'EST PAS UN NOMBRE ÉCRIT : UNE CONSTANTE DOIT VALOIR LE DÉFAUT DÉCLARÉ, ET UN REPLI CALCULÉ EST REFUSÉ.** Demande de Fabien du 2026-12-05, après le « Fondu » du masque de zones : qu'un défaut qui se répète soit tenu par un contrat. Règle choisie par Fabien le même jour, parmi trois.
   - **Le trou.** Depuis le 2026-10-11, `paramNombre` rend le défaut déclaré d'un réglage absent du nœud, et le repli de l'appel n'est plus qu'une redondance. `repli-du-defaut.test.ts` exigeait cette redondance égale au défaut, mais ne lisait les appels que par un motif, sur un nombre écrit. Le masque de zones passait la moitié de son ancien « Fondu » en repli de ses deux fondus déclarés : le run ne le prenait jamais, et le garde ne le voyait pas.
   - **La règle.** Sur un réglage que la fiche déclare, à défaut numérique, un littéral ou une constante nommée doit valoir le défaut déclaré, et un repli calculé au run est refusé. Le message dit d'écrire le défaut, ou de déclarer sur la fiche le partage d'un ancien réglage (`reglagesScindes`). Deux règles écartées : imposer un littéral partout (38 lignes à réécrire dans 16 fichiers, et des noms comme `NOTE_LA0` perdus), et ne juger que les constantes (le masque passait).
