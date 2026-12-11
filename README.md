@@ -224,6 +224,11 @@ Microsoft DirectML, the DirectX Shader Compiler and the Microsoft Visual C++ Red
 ONNX Runtime loads on Windows. [TERMS_OF_USE.txt](TERMS_OF_USE.txt), the notice the installer
 shows, gives its exact wording; installing or running Attic requires accepting nothing.
 
+The demo music collection bundled with Attic is licensed under the Creative Commons
+Attribution-ShareAlike 4.0 International licence ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)),
+except one third-party sound effect under CC0; [THIRD_PARTY.md](THIRD_PARTY.md) lists its files
+and credits.
+
 Powered by Stability AI — the "AI Sound Effect" node runs Stable Audio 3 small-sfx, licensed under
 the [Stability AI Community License](https://stability.ai/community-license-agreement). Model
 licences and required attributions are listed in [THIRD_PARTY.md](THIRD_PARTY.md); note that the

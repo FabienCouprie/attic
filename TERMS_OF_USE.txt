@@ -23,6 +23,8 @@ Third-party components and models
 
 Attic ships components and model weights that are not covered by this licence and keep their own. THIRD_PARTY.md, installed next to this file, lists them with their licences, the notices they require, and where the source of the components under the GNU licences is. Some model weights are licensed for non-commercial use only, and some carry use-based restrictions; THIRD_PARTY.md says which.
 
+The demo music collection installed with Attic is licensed under the Creative Commons Attribution-ShareAlike 4.0 International licence (https://creativecommons.org/licenses/by-sa/4.0/), except one third-party sound effect under CC0. THIRD_PARTY.md lists its files and credits.
+
 You remain responsible for respecting the rights of others in what you bring into Attic and in what you make with it.
 
 

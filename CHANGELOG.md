@@ -1498,6 +1498,26 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
     - Poser un accord de contributeur, si un tiers contribue un jour et que Fabien veut garder la possibilité d'une double licence.
     - Vérifier que GitHub annonce la GPL. Il le lira dans `LICENSE` une fois ce changement sur master ; ce n'est pas vérifié.
 
+- **LA COLLECTION DE MUSIQUES LIVRÉE PASSE SOUS CC BY-SA 4.0, ET « ВЕТЕР » EN SORT.** Demande de Fabien du 2026-12-12 (« Après cela, passe la collection de musiques livrée en licence copyleft »). La provenance de `music collection` n'était écrite nulle part ; elle a été relevée dans les étiquettes des fichiers.
+  - **Ce qu'elle contenait : quinze fichiers.**
+    - Treize MP3 portent « made with suno », l'adresse du morceau sur suno.com et le compte qui les a créés, du 2025-08-09 au 2026-06-04.
+    - `waterdrop.mp3` porte seulement « Copyright CC0 / WTFPL / Public domain ».
+    - `space_annoucement.wav` n'a aucune étiquette.
+  - **Les droits.**
+    - Les conditions de Suno (révision du 10 août 2026, en vigueur depuis le 3 septembre) cèdent à l'abonné Pro ou Premier les droits de Suno sur ce qu'il génère. Sur le plan gratuit, Suno les garde, et l'usage est limité au personnel et au non commercial.
+    - Fabien avait un abonnement payant à la création des treize morceaux.
+    - `space_annoucement.wav` est de lui. `waterdrop.mp3` est un son tiers sous CC0, dont l'auteur n'est pas consigné.
+  - **« Ветер » est retiré, choix de Fabien.** Sa description le dit « adapté de Poème nuptial – Louise de Vilmorin », une œuvre protégée jusqu'en 2039. Il quitte `scripts/music-collection.manifest.json` : la récupération n'extrait de l'archive que les fichiers que le manifeste nomme, et la release ne le livrera plus. Il y était depuis `5219bcea` (2026-09-15), donc dans les étiquettes v4.0.0 et suivantes.
+  - **La licence, choix de Fabien.** Les douze morceaux Suno et `space_annoucement.wav` passent sous CC BY-SA 4.0, au crédit de Fabien Couprie ; `waterdrop.mp3` reste sous CC0.
+    - `THIRD_PARTY.md` donne la table des fichiers et l'adresse de la licence. Il nomme les textes du domaine public que quatre chansons mettent en musique : Rossetti, Ronsard (sur un thème de Beethoven), Stevenson, et Dickinson avec Housman.
+    - Le README et l'avis de l'installeur le disent aussi.
+    - Les fichiers ne sont pas modifiés. Ils gardent les métadonnées de Suno, que ses conditions interdisent de retirer.
+  - **Vérifié.** La fonction de comparaison du script de récupération a été appliquée au dossier de Fabien avec le manifeste neuf : les 14 fichiers sont conformes en taille et en SHA-256, et « Ветер.mp3 » est signalé hors manifeste.
+  - **Ce qui n'est pas fait.**
+    - L'archive `music-collection.zip` de la release `assets` contient encore « Ветер », qui reste téléchargeable par elle. La remplacer avant la fusion casserait toute récupération faite depuis master, dont le manifeste le nomme encore. Elle se republie donc après la fusion, avec l'accord de Fabien.
+    - Le dossier local de Fabien le contient aussi. Un `--pack` lancé depuis ce dossier le remettrait au manifeste, et une construction locale l'embarquerait.
+    - Les releases déjà publiées v5.1.2 et v5.1.3 le portent.
+
 - **LE GARDE DU REPLI JUGE AUSSI UN REPLI QUI N'EST PAS UN NOMBRE ÉCRIT : UNE CONSTANTE DOIT VALOIR LE DÉFAUT DÉCLARÉ, ET UN REPLI CALCULÉ EST REFUSÉ.** Demande de Fabien du 2026-12-05, après le « Fondu » du masque de zones : qu'un défaut qui se répète soit tenu par un contrat. Règle choisie par Fabien le même jour, parmi trois.
   - **Le trou.** Depuis le 2026-10-11, `paramNombre` rend le défaut déclaré d'un réglage absent du nœud, et le repli de l'appel n'est plus qu'une redondance. `repli-du-defaut.test.ts` exigeait cette redondance égale au défaut, mais ne lisait les appels que par un motif, sur un nombre écrit. Le masque de zones passait la moitié de son ancien « Fondu » en repli de ses deux fondus déclarés : le run ne le prenait jamais, et le garde ne le voyait pas.
   - **La règle.** Sur un réglage que la fiche déclare, à défaut numérique, un littéral ou une constante nommée doit valoir le défaut déclaré, et un repli calculé au run est refusé. Le message dit d'écrire le défaut, ou de déclarer sur la fiche le partage d'un ancien réglage (`reglagesScindes`). Deux règles écartées : imposer un littéral partout (38 lignes à réécrire dans 16 fichiers, et des noms comme `NOTE_LA0` perdus), et ne juger que les constantes (le masque passait).
@@ -1927,7 +1947,7 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
     - Publier la source correspondante des parties GPL, par exemple sur la release `assets`. Cela demande un accord.
     - Retrouver la révision d'eSpeak NG des trois copies qui ne la consignent pas.
     - Lire les conditions de DirectML.
-    - Établir la provenance de `music collection`.
+    - Établir la provenance de `music collection`. Elle l'a été le lendemain ; la collection a reçu sa licence dans la même branche (voir Changed).
     - Reformuler la phrase « Attic is free, open-source and non-commercial », qui revient à Fabien.
     - Rédiger la notice des quelque quatre cents paquets transitifs, et un garde qui empêche un paquet livré de manquer à ce fichier.
   - **Vérifié** : `tsc -b` sort à 0, `oxlint` aussi (sans erreur ; les avertissements portent sur des fichiers non touchés). `scripts/modeles.test.ts`, `scripts/outils-natifs.test.ts` et `scripts/bundled-resources.test.ts` passent : 38 cas, plus un sauté, l'empreinte du modèle Audiobox, absent de l'arbre. La passe complète, dans l'arbre de session sans `node_modules` : 1 009 fichiers verts, 10 sautés, et 23 tombés, tous parce qu'un module manquait sous l'arbre. Après `npm ci --ignore-scripts --offline` (714 paquets tirés du cache), les 23 passent : 355 cas, plus un sauté. Rien dans l'application ne lit ces deux fichiers, et l'installeur n'a pas été construit.

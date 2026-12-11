@@ -244,6 +244,24 @@ itself** — the same synthesis as the Advanced Drum Sequencer, rendered to WAV 
 `npm run kit:generer` — so no third-party sample, recording or library is redistributed. Listed here
 because it is a bundled resource an auditor will find in the installer, not because a licence is owed.
 
+### Music collection (`music collection/`)
+
+The demo collection that Attic's music player, sound map, music explorer and training exercises
+open by default. The list of its files, with their sizes and SHA-256, is
+`scripts/music-collection.manifest.json`.
+
+| File | License | Copyright |
+|---|---|---|
+| `A Birthday.mp3`, `A bunch of blue crushed glass.mp3`, `A cosmic spiral in my desk drawer.mp3`, `A gust of wind sent Emmanuelle’s hat flying.mp3`, `A.mp3`, `Air (instrumental).mp3`, `Bonjour mon coeur.mp3`, `Follow me  (instrumental).mp3`, `Icy Monday.mp3`, `Night train 4.mp3`, `The night air 2.mp3`, `Winter-Time.mp3` | CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) | Fabien Couprie — made with Suno under a Pro or Premier subscription, whose terms assign Suno's rights in the output to the subscriber. Each file keeps the metadata Suno wrote, among them the song's address on suno.com and « made with suno » |
+| `space_annoucement.wav` | CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) | Fabien Couprie |
+| `waterdrop.mp3` | CC0-1.0, as its own tag states | A third-party sound effect whose author is not recorded. It is not covered by the CC BY-SA licence of the rest of the collection |
+
+Four songs set texts that are in the public domain: Christina Rossetti, « A Birthday »
+(`A Birthday.mp3`); Pierre de Ronsard, on a theme by Ludwig van Beethoven (`Bonjour mon coeur.mp3`);
+Robert Louis Stevenson, « Winter-Time » (`Winter-Time.mp3`); lines by Emily Dickinson and
+A. E. Housman (`A bunch of blue crushed glass.mp3`). The licence covers the recordings and what
+Fabien Couprie wrote; it claims no right over those texts. The files are shipped unmodified.
+
 ### External Binaries
 
 | Binary | License | Copyright |
