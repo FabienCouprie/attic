@@ -171,12 +171,12 @@ electron/
 - [`COMPONENTS.md`](COMPONENTS.md) — Generated catalog of every node, with its ports and parameters (regenerate with `npm run docs:components`; a test fails when it no longer matches the registry)
 - `LINE-COUNT.md` — Per-file line counts of `src/`, **generated on demand and not versioned** (write it with `npm run docs:lignes`). A versioned copy was touched by every branch that added or removed a file, so two live branches conflicted on it every time; what it measures is held by `src/docs/generer-compte-lignes.test.ts`, which counts `src/` on every run
 - [`MODELES-BRUITAGE.md`](MODELES-BRUITAGE.md) — Working note on sound-effect generation: why the installed Stable Audio bundle drifts to music, what was measured, and the surveyed alternatives with their licences
-- [`COMPOSITION-ASSISTEE.md`](COMPOSITION-ASSISTEE.md) — Evaluation of hosting computer-assisted composition (OpenMusic): what already matches, the one representation that blocks the rest, and why porting is ruled out by licence
+- [`COMPOSITION-ASSISTEE.md`](COMPOSITION-ASSISTEE.md) — Evaluation of hosting computer-assisted composition (OpenMusic): what already matches, the one representation that blocks the rest, and the licence question, which ruled porting out while Attic was under the MIT License
 - [`QUANTIFICATION-RYTHMIQUE.md`](QUANTIFICATION-RYTHMIQUE.md) — State of the art before writing a line of rhythm quantisation: what GTTM frames and does not solve, the Kant–RQ–qparse lineage that outputs a rhythm tree, why the recent neural work targets a different problem, and the licences
 - [`APP-BREAKDOWN.md`](APP-BREAKDOWN.md) — Historical record of the `App.tsx` → hooks extraction (a completed milestone; `App.tsx` has since grown again as features were added)
 - [`EXERCISE-WORKBOOK.md`](EXERCISE-WORKBOOK.md) — Guided exercises for learning the app
 - [`SECURITY.md`](SECURITY.md) — Vulnerability reporting policy
-- [`TERMS_OF_USE.md`](TERMS_OF_USE.md) — Terms of use
+- [`TERMS_OF_USE.txt`](TERMS_OF_USE.txt) — The licence notice the installer shows: copyright, GPL-3.0-or-later, the additional permission for DirectML; nothing to accept
 
 ## Releasing
 
@@ -215,7 +215,19 @@ The demo **`music collection`** — opened by default by the Music player, Sound
 
 ## License
 
-MIT — see [LICENSE](LICENSE)
+Copyright (C) 2026 Fabien Couprie. Attic is free software, licensed under the GNU General Public
+License, version 3 or (at your option) any later version — see [LICENSE](LICENSE). Versions up to
+5.1.3 were published under the MIT License and remain available under it.
+
+As an additional permission under section 7 of that licence, Attic may be linked or combined with
+Microsoft DirectML, the DirectX Shader Compiler and the Microsoft Visual C++ Redistributable, which
+ONNX Runtime loads on Windows. [TERMS_OF_USE.txt](TERMS_OF_USE.txt), the notice the installer
+shows, gives its exact wording; installing or running Attic requires accepting nothing.
+
+The demo music collection bundled with Attic is licensed under the Creative Commons
+Attribution-ShareAlike 4.0 International licence ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)),
+except one third-party sound effect under CC0; [THIRD_PARTY.md](THIRD_PARTY.md) lists its files
+and credits.
 
 Powered by Stability AI — the "AI Sound Effect" node runs Stable Audio 3 small-sfx, licensed under
 the [Stability AI Community License](https://stability.ai/community-license-agreement). Model

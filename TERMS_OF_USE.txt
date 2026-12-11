@@ -1,20 +1,31 @@
-Terms of Use
+Attic - licence and notices
 
-By downloading, installing, or using this music software (the "Software"), you agree to the following terms:
+Copyright (C) 2026 Fabien Couprie
 
-1. Copyright Compliance
-You must not infringe any copyright, trademark, or intellectual property rights when using the Software. All music and content generated through this Software must comply with applicable copyright laws.
+Attic is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
 
-2. No Warranty
-The Software is provided "as is" without any warranties, express or implied, including but not limited to fitness for a particular purpose.
+Attic is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details, in particular its sections 15 and 16. You should have received a copy of the GNU General Public License along with Attic, in the file LICENSE installed next to this one; if not, see <https://www.gnu.org/licenses/>.
 
-3. Limitation of Liability
-Creator shall not be liable for any direct, indirect, incidental, or consequential damages arising from your use of the Software.
+Nothing here needs to be accepted. You may install and run Attic without accepting anything, as section 9 of the GNU General Public License says. On the installer's page that shows this notice, the button only continues the installation.
 
-4. Indemnification
-You agree to indemnify and hold software creator harmless from any claims, damages, or liabilities resulting from your misuse of the Software or violation of these terms.
 
-5. Governing Law
-These terms shall be governed by and construed in accordance with the laws of your country.
+Additional permission under GNU GPL version 3 section 7
 
-By using the Software, you acknowledge that you have read, understood, and agreed to these Terms of Use.
+If you modify Attic, or any covered work, by linking or combining it with Microsoft DirectML (DirectML.dll), the DirectX Shader Compiler (dxcompiler.dll, dxil.dll) or the Microsoft Visual C++ Redistributable (or a modified version of those libraries), containing parts covered by the terms of their Microsoft licences, the licensors of Attic grant you additional permission to convey the resulting work. The Corresponding Source of such a combination need not include the source code of those libraries.
+
+
+Source code
+
+The source code of Attic is at https://github.com/FabienCouprie/attic. Each published version is tagged there, and the release page of each installer offers the source code of that version next to it. Requests about the source can be made at https://github.com/FabienCouprie/attic/issues.
+
+
+Third-party components and models
+
+Attic ships components and model weights that are not covered by this licence and keep their own. THIRD_PARTY.md, installed next to this file, lists them with their licences, the notices they require, and where the source of the components under the GNU licences is. Some model weights are licensed for non-commercial use only, and some carry use-based restrictions; THIRD_PARTY.md says which.
+
+The demo music collection installed with Attic is licensed under the Creative Commons Attribution-ShareAlike 4.0 International licence (https://creativecommons.org/licenses/by-sa/4.0/), except one third-party sound effect under CC0. THIRD_PARTY.md lists its files and credits.
+
+You remain responsible for respecting the rights of others in what you bring into Attic and in what you make with it.
+
+
+Versions published up to 5.1.3 were released under the MIT License, and remain available under it.

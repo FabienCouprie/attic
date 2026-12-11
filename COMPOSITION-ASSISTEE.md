@@ -77,12 +77,15 @@ début, une durée, et calcule sa valeur dans ce contexte : les nœuds de montag
 la moitié. Et les **fonctions d'ordre supérieur**, une fonction passée comme valeur, qu'Attic n'a
 pas du tout.
 
-## 4. Les licences tranchent la question du portage
+## 4. Les licences et la question du portage
 
-**Attic est en MIT. OpenMusic est en GPL-3.0.**
+**Attic est en GPL-3.0-or-later depuis le 2026-12-12 ; il était en MIT quand cette étude a été
+écrite. OpenMusic est en GPL-3.0.**
 
-- **Traduire son Lisp en TypeScript est exclu.** Ce serait une œuvre dérivée, et Attic devrait
-  passer en GPL-3.0. Ce n'est pas une nuance à négocier, c'est une impasse.
+- **Traduire son Lisp en TypeScript n'est plus exclu par la licence.** Ce serait une œuvre dérivée
+  d'OpenMusic : sous MIT, c'était une impasse, puisque Attic aurait dû passer en GPL-3.0. Il y est
+  désormais, et une telle traduction est licite si elle garde les mentions d'origine et si
+  l'ensemble reste sous GPL-3.0. La faire ou non n'est pas décidé.
 - **L'appeler comme processus séparé reste licite** : la frontière admise est celle du processus.
   Mais c'est l'objection déjà faite au pont ComfyUI, en plus lourd, puisqu'il faudrait embarquer une
   application Lisp à interface graphique et que la chaîne deviendrait `attic → OpenMusic → IRCAM`.

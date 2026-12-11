@@ -564,30 +564,36 @@ const CONNUS = {
   // vérifiait l'intégrité de ce qui arrivait ; et ils venaient d'un tiers, contre la règle du dépôt.
   //
   // CINQ POUR SEPT NŒUDS : deux paires partagent leur modèle, et le champ `noeuds` le dit.
+  //
+  // LEUR LICENCE EST « NON ÉCRITE », ET NON APACHE-2.0. Ces cinq entrées annonçaient Apache-2.0
+  // depuis le 2026-10-04, la licence du code de magenta-js qui les charge. Relue à la source le
+  // 2026-11-22 (THIRD_PARTY.md) : la page des points de contrôle de magenta-js invite à les
+  // télécharger et à les héberger, sans dire de licence, et leurs dossiers ne portent que poids et
+  // configuration, sans fichier de licence. La table dit désormais ce que dit THIRD_PARTY.md.
   "drums_2bar_nade_9_q2": {
     id: "magenta-drums-vae", nom: "Batterie neuronale (MusicVAE)", nomEn: "Neural drums (MusicVAE)",
     racine: "magenta", noeuds: ["magenta-drums", "magenta-generer-batterie"], archive: true,
-    licence: { nom: "Apache-2.0", credit: "Google Magenta — MusicVAE drums_2bar_nade_9_q2", rediffusable: true },
+    licence: { nom: "non écrite", credit: "Google Magenta — MusicVAE drums_2bar_nade_9_q2", rediffusable: true },
   },
   "melody_rnn": {
     id: "magenta-melody-rnn", nom: "Continuation de mélodie (MusicRNN)", nomEn: "Melody continuation (MusicRNN)",
     racine: "magenta", noeuds: ["magenta-continuation", "magenta-generer-melodie"], archive: true,
-    licence: { nom: "Apache-2.0", credit: "Google Magenta — MusicRNN melody_rnn", rediffusable: true },
+    licence: { nom: "non écrite", credit: "Google Magenta — MusicRNN melody_rnn", rediffusable: true },
   },
   "mel_2bar_small": {
     id: "magenta-mel-2bar", nom: "Interpolation de mélodies (MusicVAE)", nomEn: "Melody interpolation (MusicVAE)",
     racine: "magenta", noeuds: ["magenta-interpoler-midi"], archive: true,
-    licence: { nom: "Apache-2.0", credit: "Google Magenta — MusicVAE mel_2bar_small", rediffusable: true },
+    licence: { nom: "non écrite", credit: "Google Magenta — MusicVAE mel_2bar_small", rediffusable: true },
   },
   "groovae_2bar_humanize": {
     id: "magenta-groovae", nom: "Humanisation de groove (GrooVAE)", nomEn: "Groove humanization (GrooVAE)",
     racine: "magenta", noeuds: ["magenta-humaniser-groove"], archive: true,
-    licence: { nom: "Apache-2.0", credit: "Google Magenta — GrooVAE groovae_2bar_humanize", rediffusable: true },
+    licence: { nom: "non écrite", credit: "Google Magenta — GrooVAE groovae_2bar_humanize", rediffusable: true },
   },
   "piano_genie": {
     id: "magenta-piano-genie", nom: "Improvisation au piano (Piano Genie)", nomEn: "Piano improvisation (Piano Genie)",
     racine: "magenta", noeuds: ["magenta-improvisation"], archive: true,
-    licence: { nom: "Apache-2.0", credit: "Google Magenta — Piano Genie, modèle epiano", rediffusable: true },
+    licence: { nom: "non écrite", credit: "Google Magenta — Piano Genie, modèle epiano", rediffusable: true },
   },
   // COCONET, LE SIXIÈME POINT DE CONTRÔLE, entré le 2026-11-22 pour l'harmonisation à quatre voix.
   // Sa licence est déclarée « non écrite » parce qu'elle l'est : ni le dossier du point de contrôle

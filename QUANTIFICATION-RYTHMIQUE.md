@@ -9,7 +9,8 @@
 
 **Le travail exact que nous voulons faire a été fait trois fois, et sa dernière version rend
 précisément la structure que nous avons construite : un arbre rythmique.** Aucune de ces
-implémentations n'est réutilisable comme dépendance, toutes étant en copyleft. La méthode, elle,
+implémentations n'était réutilisable comme dépendance tant qu'Attic était en MIT, toutes étant en
+copyleft ; Attic est en GPL-3.0-or-later depuis le 2026-12-12 (voir §7). La méthode, elle,
 est publiée et se réimplémente librement — c'est la règle que nous avions déjà adoptée pour
 OpenMusic.
 
@@ -147,8 +148,8 @@ universels. Ni le code ni les poids ne sont annoncés comme publiés.
 
 | | licence | rend un arbre ? | réutilisable ici |
 | --- | --- | --- | --- |
-| qparse / qparselib | CeCILL v2.1 | oui | non, copyleft |
-| RQ (OpenMusic) | GPL-3.0 | oui | non, copyleft |
+| qparse / qparselib | CeCILL v2.1 | oui | non sous MIT, copyleft ; compatible depuis la GPL (voir plus bas) |
+| RQ (OpenMusic) | GPL-3.0 | oui | non sous MIT, copyleft ; compatible depuis la GPL (voir plus bas) |
 | OMKant | — | oui | n'existe plus |
 | music21 `quantize()` | BSD | **non** | oui, mais ne fait que caler sur une grille |
 | modèles neuronaux 2022-2026 | non publiés | non | non |
@@ -161,6 +162,11 @@ aucune notion de complexité d'écriture, aucun arbre, aucun classement d'altern
 Le même constat que pour OpenMusic vaut donc ici : **traduire du code sous copyleft est exclu,
 réimplémenter d'après les publications est libre**, à la condition de ne pas lire leur code en
 écrivant le nôtre.
+
+**Ce constat valait sous MIT.** Depuis le 2026-12-12, Attic est en GPL-3.0-or-later. RQ (GPL-3.0)
+et qparse (CeCILL v2.1, que sa clause de compatibilité permet de combiner avec la GPL) ne sont plus
+exclus par la licence, à condition d'en garder les mentions d'origine. Reprendre leur code n'est pas
+décidé : la quantification d'Attic a été réimplémentée d'après les publications, et elle le reste.
 
 ## 8. Ce que je recommande
 
