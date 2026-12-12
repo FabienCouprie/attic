@@ -92,8 +92,15 @@ export function jugerEcriture(fichier, depart) {
 }
 
 // `git`, ses options globales, puis `commit`. Le dossier est celui de `-C`, sinon celui de la charge.
-const COMMIT = /\bgit((?:\s+(?:-C\s+(?:"[^"]*"|'[^']*'|[^\s;&|]+)|-c\s+[^\s;&|]+|--[\w-]+(?:=[^\s;&|]+)?|-[pP]))*)\s+commit\b/g;
-const OPTION_C = /-C\s+("[^"]*"|'[^']*'|[^\s;&|]+)/g;
+//
+// UN MOT SANS GUILLEMETS NE COMMENCE PAS PAR UN GUILLEMET. Le premier motif laissait lire `""` de
+// deux façons, entre guillemets ou comme un mot nu : sur une suite de `-C ""` sans `commit` au bout,
+// le moteur essayait les deux lectures de chacun, soit 2^n chemins. CodeQL l'a relevé sur la PR #638,
+// et la mesure l'a confirmé : 347 ms à 22 répétitions, le quadruple à chaque paire de plus, pour un
+// crochet lancé avant chaque commande. Exclusives par leur premier caractère, les trois formes n'ont
+// plus qu'une lecture : 10 000 répétitions se lisent en moins d'une milliseconde.
+const COMMIT = /\bgit((?:\s+(?:-C\s+(?:"[^"]*"|'[^']*'|[^\s;&|"'][^\s;&|]*)|-c\s+[^\s;&|]+|--[\w-]+(?:=[^\s;&|]+)?|-[pP]))*)\s+commit\b/g;
+const OPTION_C = /-C\s+("[^"]*"|'[^']*'|[^\s;&|"'][^\s;&|]*)/g;
 
 /** Les dossiers depuis lesquels la commande lance `git commit`. */
 export function dossiersDesCommits(commande, depart) {

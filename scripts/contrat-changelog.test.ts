@@ -164,4 +164,15 @@ describe("la lecture de la commande", () => {
     expect(dossiersDesCommits("git -C a -C b --no-pager commit", d)).toEqual([resolve(d, "a", "b")]);
     expect(dossiersDesCommits("git log --oneline; git show HEAD", d)).toEqual([]);
   });
+
+  it("lit une longue suite de -C \"\" en temps linéaire", () => {
+    // LE PREMIER MOTIF LISAIT `""` DE DEUX FAÇONS, relevé par CodeQL sur la PR #638 : 347 ms à 22
+    // répétitions, le quadruple à chaque paire de plus, soit plusieurs secondes ici, avant chaque
+    // commande de la session.
+    const d = resolve(bac, "depart");
+    const debut = performance.now();
+    expect(dossiersDesCommits(`git${' -C ""'.repeat(26)} status`, d)).toEqual([]);
+    expect(dossiersDesCommits(`git${' -C ""'.repeat(26)} commit`, d)).toEqual([d]);
+    expect(performance.now() - debut).toBeLessThan(100);
+  });
 });

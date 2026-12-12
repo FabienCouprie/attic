@@ -10,7 +10,8 @@
   - **Les pull requests ouvertes** qui écrivaient encore dans le CHANGELOG, #631, #632, #634 et #635, sont laissées telles quelles. À leur prochain conflit sur le CHANGELOG, elles reprennent la version de `master` et déplacent leur entrée en fragment.
   - **Tenu par** `scripts/verser-changelog.test.ts` et `scripts/contrat-changelog.test.ts`.
     - Le premier a 24 cas. Le texte versé y est comparé ligne pour ligne, chaque faute a son cas, et le script est lancé sur une copie. Le dernier cas est le garde du dépôt : chaque fragment en attente se verse sans faute sur le vrai CHANGELOG.
-    - Le second a 9 cas, sur un vrai dépôt git jetable, le contrat lancé comme le hook le lance.
+    - Le second a 10 cas, sur un vrai dépôt git jetable, le contrat lancé comme le hook le lance.
+    - Le motif qui reconnaît `git … commit` est linéaire. Le premier lisait `""` de deux façons, et CodeQL a relevé sur la PR un retour arrière exponentiel : 347 ms à 22 répétitions de `-C ""`, le quadruple à chaque paire de plus. Un mot sans guillemets ne commence plus par un guillemet, et 10 000 répétitions se lisent en 0,6 ms. Un cas à 26 répétitions rougit sous le premier motif.
     - Fautes plantées une à une : neuf dans le versement, dix dans le contrat. Chacune fait rougir au moins un cas, en plus du garde.
   - **Éprouvé sur l'arbre réel.** Une charge Edit sur le `CHANGELOG.md` de la branche est refusée en code 2, avec le fragment à écrire. Un fragment, et un `git commit` lancé par `-C` sans CHANGELOG modifié, passent. `E:\attic`, qui n'a pas encore `changelog.d/`, n'est pas touché. Le contrat coûte environ 170 ms par commande ordinaire et 510 ms par `git commit`, relevés pendant une passe de vitest.
   - **Versement d'essai.** Ce fragment, versé sur une copie du CHANGELOG, prend la tête de « ### Changed » ; aucune autre ligne ne bouge.
