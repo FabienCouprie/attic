@@ -25,8 +25,84 @@ const os = require("os");
 
 const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { cheminBinaire, dosEtCarte, lancer, relevesDuJournal } = require("./muscriptor.cjs");
+// LE REFUS DE MÉMOIRE SE LIT PAR LA FONCTION D'APOLLO, premier pont à en avoir eu besoin : le journal
+// qu'elle lit est celui de tout audio.cpp, et une seconde lecture écrite ici divergerait de la sienne.
+const { memoireRefusee } = require("./apollo.cjs");
 
 const MODELE = "chatterbox-q8_0.gguf";
+
+/**
+ * Le plus long passage sans blanc que le moteur reçoit, en caractères.
+ *
+ * LE MOTEUR DÉCOUPE LE TEXTE LUI-MÊME, en morceaux de 128 caractères au plus, aux fins de phrase,
+ * aux sauts de ligne et aux espaces ASCII, et nulle part ailleurs. Un passage qui n'en a aucun part
+ * donc entier dans un seul morceau, et la carte ne le tient pas. Relevé le 2026-12-12 sur une
+ * RTX 2060 (6 144 Mio), découpage du moteur désactivé : 255 caractères d'un tenant passent, 285
+ * tombent en « failed to allocate backend tensors », et cela sur une carte presque vide. Avec son
+ * découpage, deux textes tombaient encore : une phrase de 790 caractères dont les espaces étaient
+ * insécables, partie en un seul morceau, et un refrain « La-la-la… » de 298 caractères sans espace.
+ * Leurs blancs rendus ordinaires et leurs traits d'union remplacés par des espaces, ils passent en
+ * 7 et 4 morceaux.
+ *
+ * SOIXANTE-QUATRE, LA MOITIÉ D'UN MORCEAU DU MOTEUR : entre deux passages ainsi bornés, il trouve
+ * toujours une espace où couper avant 128 caractères.
+ */
+const PASSAGE_MAX = 64;
+
+/**
+ * Où un passage trop long se coupe d'abord : traits d'union et tirets (la catégorie Unicode `Pd`,
+ * qui les tient tous), soulignés, barres obliques.
+ */
+const SEPARATEURS = /[\p{Pd}_/]+/u;
+
+/** Coupe un passage trop long à ses séparateurs, puis ce qui reste trop long en tranches égales. */
+function couperPassage(passage) {
+  return passage.split(SEPARATEURS).filter(Boolean)
+    .flatMap((morceau) => {
+      const tranches = [];
+      for (let i = 0; i < morceau.length; i += PASSAGE_MAX) tranches.push(morceau.slice(i, i + PASSAGE_MAX));
+      return tranches;
+    })
+    .join(" ");
+}
+
+/**
+ * Le texte tel que le moteur le reçoit : ses blancs rendus ordinaires, ses passages trop longs coupés.
+ *
+ * LES BLANCS DEVIENNENT DES ESPACES ASCII, les sauts de ligne restant des sauts de ligne, où le
+ * moteur coupe aussi. L'espace insécable de la typographie française, devant « : ; ! ? » ou dans
+ * les nombres, n'est pas un point de coupe pour lui.
+ *
+ * UN PASSAGE DE PLUS DE `PASSAGE_MAX` CARACTÈRES SANS BLANC se coupe à ses séparateurs, remplacés
+ * par une espace : « La-la-la » part « La la la ». Ce qui reste trop long se coupe tous les
+ * `PASSAGE_MAX` caractères. Un passage plus court arrive tel quel, ses traits d'union compris.
+ */
+function texteADire(texte) {
+  return String(texte ?? "")
+    .replace(/\r\n?/g, "\n")
+    .replace(/[^\S\n]/g, " ")
+    .replace(/\S+/g, (passage) => (passage.length > PASSAGE_MAX ? couperPassage(passage) : passage))
+    .trim();
+}
+
+/**
+ * Les arguments du moteur pour un clonage.
+ *
+ * LE TEXTE PASSE PAR `texteADire` ICI, au seul endroit d'où il part vers le moteur : c'est ce que
+ * le garde de `cloner-voix.test.ts` vérifie sur les arguments eux-mêmes.
+ */
+function argumentsDuClonage({ modele, reference, sortie, texte, langue, transcription, calcul }) {
+  const { backend, device } = dosEtCarte(calcul);
+  const args = [
+    "--task", "clon", "--family", "chatterbox", "--model", modele,
+    "--backend", backend,
+    ...(device === undefined ? [] : ["--device", device]),
+    "--voice-ref", reference, "--text", texteADire(texte), "--out", sortie, "--metrics",
+  ];
+  if (langue) args.push("--language", langue);
+  if (transcription) args.push("--reference-text", transcription);
+  return args;
+}
 
 /**
  * Le GGUF, téléchargé à la demande ou livré : `resoudreRessource` sait les deux.
@@ -74,18 +150,15 @@ async function cloner(options = {}, surAvancement, contexte) {
     fs.writeFileSync(reference, Buffer.from(options.voix));
     const sortie = path.join(travail, "clone.wav");
 
-    const { backend, device } = dosEtCarte(options.calcul);
-    const args = [
-      "--task", "clon", "--family", "chatterbox", "--model", modele,
-      "--backend", backend,
-      ...(device === undefined ? [] : ["--device", device]),
-      "--voice-ref", reference, "--text", texte, "--out", sortie, "--metrics",
-    ];
-    if (options.langue) args.push("--language", options.langue);
-    if (options.transcription) args.push("--reference-text", options.transcription);
+    const args = argumentsDuClonage({
+      modele, reference, sortie, texte,
+      langue: options.langue, transcription: options.transcription, calcul: options.calcul,
+    });
 
     const { code, journal } = await lancer(cheminBinaire(contexte), args, surAvancement);
-    if (code !== 0 || !fs.existsSync(sortie)) return { ok: false, journal };
+    // UN REFUS DE MÉMOIRE PART AVEC SES CHIFFRES, que le nœud dit dans la langue de l'interface ;
+    // `memoire` vaut `null` pour tout autre échec, et le nœud garde alors la fin du journal.
+    if (code !== 0 || !fs.existsSync(sortie)) return { ok: false, journal, memoire: memoireRefusee(journal) };
     return { ok: true, donnees: fs.readFileSync(sortie), releves: relevesDuJournal(journal), journal };
   } finally {
     nettoyer(travail);
@@ -148,4 +221,4 @@ async function convertir(options = {}, surAvancement, contexte) {
   }
 }
 
-module.exports = { cloner, convertir, cheminModele };
+module.exports = { cloner, convertir, cheminModele, texteADire, argumentsDuClonage, PASSAGE_MAX };
