@@ -5,6 +5,7 @@
 // tiennent les pièces dont `main.cjs` se sert pour l'éviter.
 import { describe, it, expect, vi } from "vitest";
 import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
 
 import { PARAMETRE_FENETRE as PARAMETRE_RENDU, VALEUR_NOUVELLE as VALEUR_RENDU } from "../src/ui/fenetre";
 
@@ -20,6 +21,15 @@ describe("les fenêtres du processus principal", () => {
     // sur le document de la première, sans que rien ne casse.
     expect(PARAMETRE_FENETRE).toBe(PARAMETRE_RENDU);
     expect(VALEUR_NOUVELLE).toBe(VALEUR_RENDU);
+  });
+
+  it("UN CALCUL NE RALENTIT PAS QUAND LA FENÊTRE PRINCIPALE EST CACHÉE (D17-A)", () => {
+    // Avec le bridage de Chromium, une fenêtre seulement recouverte calculait un glissando de Risset
+    // de 60 s en 88 s au lieu de 4,3 s : `core/respirer.ts` cède par des minuteurs, qu'il bride.
+    const code = readFileSync(new URL("./main.cjs", import.meta.url), "utf8").replace(/\/\/.*$/gm, "");
+    const preferences = code.match(/webPreferences:\s*\{[^}]*preload\.cjs[^}]*\}/)?.[0] ?? "";
+    expect(preferences, "préférences de la fenêtre principale introuvables").not.toBe("");
+    expect(preferences).toMatch(/backgroundThrottling:\s*false/);
   });
 
   it("une fenêtre neuve est marquée, la première ne l'est pas", () => {

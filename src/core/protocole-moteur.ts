@@ -107,9 +107,10 @@ export type CommandeAuMoteur =
     genre: "oublier";
     ids: readonly string[] | "tout";
     /**
-     * Vrai quand l'interface abandonne le graphe lui-même, à l'import, par Ctrl+Z ou en fermant
-     * l'onglet : ce que la passe en cours dirait encore de ces nœuds est périmé, et le récepteur
-     * l'écarte. Le SoundFont et l'ouverture d'un méta ne l'abandonnent pas.
+     * Vrai quand l'interface abandonne le graphe lui-même, à l'import, en fermant l'onglet, ou par un
+     * Ctrl+Z qui change de niveau de méta : ce que la passe en cours dirait encore de ces nœuds est
+     * périmé, et le récepteur l'écarte. Le SoundFont et l'ouverture d'un méta ne l'abandonnent pas. Un
+     * Ctrl+Z au même niveau n'abandonne rien : il remet à zéro ce qu'il change (`ui/historique.ts`).
      */
     grapheAbandonne?: boolean;
   }

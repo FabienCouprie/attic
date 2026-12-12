@@ -2,8 +2,9 @@
 // de Ctrl+Z et de Ctrl+Y.
 import "node-web-audio-api/polyfill.js";
 import { describe, expect, it, vi } from "vitest";
+import { PREFIXE_SUBSTITUTION } from "../core/bulles";
 import {
-  annuler, copierPourHistorique, instantane, empiler, noterAction, pilesVides, retablir,
+  annuler, ceQueChangeLaPose, copierPourHistorique, instantane, empiler, noterAction, pilesVides, retablir,
   type EntreeHistorique, type PilesHistorique,
 } from "./historique";
 
@@ -164,5 +165,53 @@ describe("annuler et rétablir : les deux piles", () => {
     for (let i = 0; i < 4; i++) a.annuler();
     expect(a.ecran).toBe("H");
     expect(noms(a.piles.retablissement)).toEqual(["K", "J", "I"]);
+  });
+});
+
+// ── Ce que poser une entrée change au calcul : ce que Ctrl+Z remet à zéro, et ce qu'il laisse tourner ──
+describe("ceQueChangeLaPose", () => {
+  type N = { id: string; position?: { x: number; y: number }; data: Record<string, unknown> };
+  const n = (id: string, data: Record<string, unknown> = {}): N =>
+    ({ id, position: { x: 0, y: 0 }, data: { ficheId: "oscillateur", parametres: { Gain: 1 }, ...data } });
+  const a = (source: string, target: string, id = `e-${source}-${target}`) =>
+    ({ id, source, target, sourceHandle: "out:0", targetHandle: "in:0" });
+  const trie = (s: Set<string>) => [...s].sort();
+
+  it("UN NŒUD DÉPLACÉ, REPLIÉ OU RANGÉ DANS UNE BULLE NE CHANGE RIEN, ni l'instantané d'un graphe inchangé", () => {
+    const avant = { nodes: [n("s"), n("t")], edges: [a("s", "t")] };
+    expect(trie(ceQueChangeLaPose(avant, instantane(avant.nodes, avant.edges)))).toEqual([]);
+    const apres = {
+      nodes: [{ ...n("s"), position: { x: 300, y: 40 } }, n("t", { replie: true, bulle: "b1" })],
+      edges: [a("s", "t"), { ...a("s", "t", `${PREFIXE_SUBSTITUTION}b1-s-t`), targetHandle: "in:3" }],
+    };
+    expect(trie(ceQueChangeLaPose(avant, apres))).toEqual([]);
+  });
+
+  it("UNE SAISIE RENDUE TOUCHE SON NŒUD ET SON AVAL, et ni son amont ni sa branche sœur", () => {
+    const aretes = [a("src", "lent"), a("lent", "fin"), a("src", "soeur")];
+    const avant = { nodes: [n("src"), n("lent"), n("fin"), n("soeur")], edges: aretes };
+    const apres = { nodes: [n("src"), n("lent", { parametres: { Gain: 2 } }), n("fin"), n("soeur")], edges: aretes };
+    expect(trie(ceQueChangeLaPose(avant, apres))).toEqual(["fin", "lent"]);
+  });
+
+  it("UN NŒUD APPARU OU DISPARU TOUCHE LUI-MÊME ET SON AVAL", () => {
+    const avant = { nodes: [n("s"), n("x"), n("y")], edges: [a("s", "x"), a("x", "y")] };
+    const apres = { nodes: [n("s"), n("y"), n("neuf")], edges: [] };
+    expect(trie(ceQueChangeLaPose(avant, apres))).toEqual(["neuf", "x", "y"]);
+  });
+
+  it("UN CÂBLE POSÉ OU RETIRÉ TOUCHE SA CIBLE ET SON AVAL, lu dans les deux graphes, et jamais sa source", () => {
+    const noeuds = [n("s"), n("t"), n("u"), n("v")];
+    const avant = { nodes: noeuds, edges: [a("s", "t"), a("t", "u")] };
+    const apres = { nodes: noeuds, edges: [a("t", "u"), a("s", "v")] };
+    expect(trie(ceQueChangeLaPose(avant, apres))).toEqual(["t", "u", "v"]);
+  });
+
+  it("UN FICHIER SE COMPARE PAR IDENTITÉ : le même rendu ne change rien, un autre du même nom change tout", () => {
+    const fichier = new File([new Uint8Array([1])], "piste.wav");
+    const avant = { nodes: [n("e", { audioFichier: fichier, audioNom: "piste.wav" })], edges: [] };
+    expect(trie(ceQueChangeLaPose(avant, instantane(avant.nodes, [])))).toEqual([]);
+    const autre = { nodes: [n("e", { audioFichier: new File([new Uint8Array([2])], "piste.wav"), audioNom: "piste.wav" })], edges: [] };
+    expect(trie(ceQueChangeLaPose(avant, autre))).toEqual(["e"]);
   });
 });

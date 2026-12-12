@@ -8,15 +8,15 @@
 // `hooks/useCopierColler.ts`.
 //
 // LE RÉTABLISSEMENT, demandé par Fabien le 2026-11-10 : la seconde pile. Annuler et rétablir posent
-// une entrée de la même façon, gestionnaires rattachés, navigation et fichier rendus, cache vidé,
-// résultats des nœuds abandonnés oubliés ; ils ne diffèrent que par la pile qu'ils vident.
+// une entrée de la même façon, gestionnaires rattachés, navigation et fichier rendus, ce qu'elle change
+// remis à zéro, résultats des nœuds abandonnés oubliés ; ils ne diffèrent que par la pile qu'ils vident.
 import { useCallback, useRef } from "react";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import type { EnvoiDuCache } from "../moteur";
 import type { Edge } from "@xyflow/react";
 
 import {
-  annuler, instantane, noterAction, pilesVides, retablir,
+  annuler, ceQueChangeLaPose, instantane, noterAction, pilesVides, retablir,
   type ContexteHistorique, type EntreeHistorique, type PilesHistorique,
 } from "../historique";
 import { idsDe, oublierNoeuds } from "../oubli-noeuds";
@@ -32,6 +32,8 @@ export interface OptionsHistorique {
   aretesRef: MutableRefObject<Edge[]>;
   grapheRacineRef: MutableRefObject<GrapheRacine>;
   envoyer: EnvoiDuCache;
+  /** La remise à zéro de ce qu'une entrée posée change : `reinitialiserApresHistorique` de `useRemiseAZero`. */
+  remettreAZero: (ids: ReadonlySet<string>) => void;
   setNodes: Dispatch<SetStateAction<any[]>>;
   setEdges: Dispatch<SetStateAction<Edge[]>>;
   setPile: Dispatch<SetStateAction<Niveau[]>>;
@@ -44,7 +46,7 @@ export interface OptionsHistorique {
 }
 
 export function useHistorique({
-  noeudsRef, aretesRef, grapheRacineRef, envoyer,
+  noeudsRef, aretesRef, grapheRacineRef, envoyer, remettreAZero,
   setNodes, setEdges, setPile, setSel, setCurrentFilePath, pile, currentFilePath, nodes,
 }: OptionsHistorique) {
   const pilesRef = useRef<PilesHistorique<any, any>>(pilesVides());
@@ -80,6 +82,15 @@ export function useHistorique({
 
   /** Pose une entrée de l'une ou l'autre pile. */
   const poser = useCallback((prev: EntreeHistorique<any, any>) => {
+    // CE QUE L'ENTRÉE CHANGE SE LIT AVANT DE LA POSER, sur le graphe à l'écran : voir
+    // `ceQueChangeLaPose`. Une entrée qui change de niveau de méta ne se compare pas au canevas
+    // qu'elle remplace, qui montre un autre graphe : elle seule abandonne encore le graphe entier.
+    const pileRendue = prev.contexte?.pile ?? pileRef.current;
+    const memeNiveau = pileRendue.length === pileRef.current.length
+      && pileRendue.every((niveau, i) => niveau.metaId === pileRef.current[i].metaId);
+    const touches = memeNiveau
+      ? ceQueChangeLaPose({ nodes: noeudsRef.current, edges: aretesRef.current }, prev)
+      : null;
     setNodes(prev.nodes.map((n: any) => ({ ...n, data: { ...n.data } })));
     setEdges(prev.edges);
     if (prev.contexte) {
@@ -90,14 +101,20 @@ export function useHistorique({
       setCurrentFilePath(prev.contexte.cheminFichier);
     }
     setSel(null);
-    // LE GRAPHE QUI TOURNE EST ABANDONNÉ : ce que sa passe dira encore est écarté. Voir `perimes`.
-    envoyer({ genre: "oublier", ids: "tout", grapheAbandonne: true });
+    // CE QUI CHANGE EST REMIS À ZÉRO, AVAL COMPRIS, ET RIEN D'AUTRE. La passe qui exécute l'un de ces
+    // nœuds est coupée, et celui qu'elle calculait dit « Arrêté avant la fin », s'il n'est pas lui-même
+    // remis à zéro ; celle qui n'en exécute aucun continue, et ce qu'elle rend s'affiche et reste au
+    // cache. Le graphe entier était déclaré abandonné. Mesuré dans l'application le 2026-12-12, sur un
+    // PGHI d'une trentaine de secondes : un commentaire supprimé puis rendu par Ctrl+Z laissait le
+    // calcul tourner encore 34,9 s, puis le PGHI revenait « En attente », sans résultat ni message.
+    if (!touches) envoyer({ genre: "oublier", ids: "tout", grapheAbandonne: true });
+    else if (touches.size > 0) remettreAZero(touches);
     // CE QUE L'ANNULATION ABANDONNE S'OUBLIE AUSSI. Les résultats et les statuts vivent hors du
     // tableau des nœuds, et remettre un graphe d'avant les laissait en place : un nœud du graphe
     // annulé gardait son entrée, qu'un nœud neuf portant le même identifiant retrouvait ensuite.
     // Voir `ui/oubli-noeuds.ts`.
     oublierNoeuds([...idsDe(prev.nodes), ...idsDe(prev.contexte?.racine?.nodes)]);
-  }, [setNodes, setEdges]);
+  }, [setNodes, setEdges, remettreAZero]);
 
   // LES GESTES NE SE RÉ-ATTACHENT PLUS. Un instantané perdait ceux que les nœuds portaient, et l'on
   // les recopiait sur chaque nœud rendu, faute de quoi ses boutons restaient sans effet ; Ctrl+Z

@@ -93,9 +93,11 @@ describe("les naissances d'URL d'objet dans l'interface", () => {
   });
 
   it("LES NAISSANCES DE MÉDIA PASSENT PAR LE REGISTRE, dans chacun des cinq fichiers qui en portent", () => {
+    // `ui/rechargerFichiers.ts` EN PORTE TROIS depuis le 2026-12-12 : la prise au micro, relue de son
+    // chemin à l'ouverture, reçoit son adresse écoutable par le registre, comme le son relu.
     const portes: Record<string, number> = {
       "ui/hooks/useChargementMedias.ts": 2, "ui/hooks/useDepot.ts": 1,
-      "ui/rechargerFichiers.ts": 2, "vues-domaine/vues-explorateur.tsx": 1,
+      "ui/rechargerFichiers.ts": 3, "vues-domaine/vues-explorateur.tsx": 1,
       "ui/demo/useRealisateurDemo.tsx": 1,
     };
     const vus: Record<string, number> = {};

@@ -18,7 +18,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 - **Lecteur générique** : `non` veut dire qu'une vue de ce composant déclare porter elle-même un
   moyen d'écouter, et que le nœud retire donc le sien.
 
-**554 composants**, dont **101** avec une vue propre et **7** sans lecteur générique.
+**554 composants**, dont **101** avec une vue propre et **8** sans lecteur générique.
 
 ## Les composants habillés d'une vue
 
@@ -98,7 +98,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 | Sampler personnalisé | `sampler-personnalise` | VueUploadAudio | — | 240 × 118 | non | non | non |
 | Score esthétique | `score-esthetique` | VueEsthetique | — | 420 × 380 | non | oui | non |
 | Sélecteur multi-zones | `selecteur-multi-zones` | VueSelecteurMultiZones | — | 460 × 340 | non | non | non |
-| Sélecteur multi-zones MIDI | `selecteur-multi-zones-midi` | SelecteurZonesMidi | — | 480 × 420 | non | oui | non |
+| Sélecteur multi-zones MIDI | `selecteur-multi-zones-midi` | SelecteurZonesMidi | — | 480 × 420 | non | non | non |
 | Séparateur IA | `separateur-ia` | VueUploadOnnx | — | 240 × 228 | non | oui | non |
 | Séparer image et son | `separer-image-son` | — | VueVideoMuette | 240 × 140 | non | oui | non |
 | Séquenceur d'accords | `sequenceur-accords` | VueSequenceurAccords | — | 480 × 380 | non | oui | non |
@@ -298,7 +298,7 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Extraire durée | `extraire-duree` | 240 × 140 |
 | Extraire une voix | `extraire-voix` | 240 × 162 |
 | Extraire une zone | `extraire-zone` | 240 × 140 |
-| Extraire zones MIDI (sélecteur) | `extraire-zones-midi` | 240 × 140 |
+| Extraire zones MIDI (sélecteur) | `extraire-zones-midi` | 240 × 184 |
 | Extraire zones (sélecteur) | `extraire-zones-selecteur` | 240 × 140 |
 | Fiche technique | `fiche-technique` | 240 × 140 |
 | Filtrage par un spectre | `filtrage-spectre` | 240 × 140 |

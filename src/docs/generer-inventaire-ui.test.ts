@@ -83,6 +83,9 @@ const SANS_LECTEUR_GENERIQUE_ET_SORTIE_AUDIO = [
   // Le sélecteur multi-zones, dont l'onde porte son `<audio>` caché, son bouton, son compteur et sa
   // tête de lecture. On y cherche un instant en cliquant le dessin, là où se tracent les zones.
   "selecteur-multi-zones",
+  // Le sélecteur multi-zones MIDI depuis le lot 4 (D11 B) : son rouleau porte l'`<audio>` caché du
+  // rendu, le bouton, la position et la tête de lecture rouge ; un clic sans glisser y place la tête.
+  "selecteur-multi-zones-midi",
 ];
 
 // ET L'AUTRE SENS : UNE VUE QUI PORTE DÉJÀ UN LECTEUR DOIT LE DÉCLARER — relevé par Fabien : « le

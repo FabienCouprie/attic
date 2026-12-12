@@ -79,6 +79,8 @@
     "docs:modulables": "cross-env ECRIRE_MODULABLES=1 vitest run src/docs/generer-modulables.test.ts",
     "docs:compatibilite": "cross-env ECRIRE_COMPATIBILITE=1 vitest run src/docs/compatibilite.test.ts",
     "docs:lignes": "cross-env ECRIRE_LIGNES=1 vitest run src/docs/generer-compte-lignes.test.ts",
+    "changelog:essai": "node scripts/verser-changelog.mjs --essai",
+    "changelog:verser": "node scripts/verser-changelog.mjs",
     "decrire": "cross-env ECRIRE_DESCRIPTION=1 vitest run src/plugins/verbes.test.ts",
     "valider": "vitest run src/plugins/verbes.test.ts",
     "mesurer": "playwright test tests-e2e/mesurer.spec.ts",

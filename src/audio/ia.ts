@@ -1,6 +1,7 @@
 import * as ort from "onnxruntime-web";
 import { fft } from "./fft";
 import { fenetreHann } from "./stft";
+import { noterSession } from "./carte-onnx";
 
 // Fournisseurs d'exécution réellement disponibles avec l'import par défaut
 // d'onnxruntime-web : le backend « wasm » et, via le même module WASM/JSEP,
@@ -49,6 +50,8 @@ export async function preparerSession(
       ...options,
       executionProviders: providers,
     });
+    // Une session sur la carte est suivie : si la carte lâche, le worker doit être quitté (D16-C).
+    noterSession(session, providers);
   } catch (err) {
     // Repli sur le CPU (WASM) si le fournisseur demandé (ex. WebGPU) échoue.
     if (providers.length === 1 && providers[0] === "wasm") throw err;

@@ -35,6 +35,7 @@ import { messageMetasRefuses, type RefusDuRegistre } from "../../refus-du-regist
 import { registreUI } from "../registre-actif";
 import { pertesDesNoeuds, traduireNomsHerites } from "../pertes-chargement";
 import { rechargerFichiersPersistes } from "../rechargerFichiers";
+import { prisesIntrouvables } from "../prises";
 import { filtrerAretesInvalides } from "../validerGraphe";
 import { idsDe, oublierNoeuds } from "../oubli-noeuds";
 import { avecLesMedias, lireLeFichierAOuvrir } from "../paquet/ouvrir-paquet";
@@ -201,6 +202,9 @@ export async function importerProjet(
   );
   perte.fiches.push(...fiches);
   perte.reglages.push(...reglages);
+  // UNE PRISE QUE LE DISQUE N'A PAS RENDUE SE DIT : le projet ne la garde que par son chemin, et un
+  // fichier déplacé ou effacé laissait le nœud vide. Voir `ui/prises.ts`.
+  perte.medias.push(...prisesIntrouvables(importedNodes));
   const aretesValides = filtrerAretesInvalides(importedNodes, json.edges || [], perte.aretes);
   // LE FICHIER COURANT CHANGE AVEC LE GRAPHE, DANS LE MÊME RENDU, ET JAMAIS AVANT. Il était posé
   // avant l'analyse : un fichier illisible devenait le fichier courant alors que le projet d'avant
@@ -243,6 +247,7 @@ export async function importerProjet(
       fiches: (n) => t("chargement.fichesInconnues").replace("{nb}", String(n)),
       reglages: (n) => t("chargement.reglagesPerdus").replace("{nb}", String(n)),
       aretes: (n) => t("chargement.aretesRejetees").replace("{nb}", String(n)),
+      medias: (n) => t("chargement.prisesIntrouvables").replace("{nb}", String(n)),
     });
     console.warn(`[attic] chargement : pertes\n${detail}`);
   }

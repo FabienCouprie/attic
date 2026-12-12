@@ -108,6 +108,8 @@ const EPROUVES: Record<string, Cas> = {
   "motif-eclaircir": {}, "motif-imposer-rythme": {}, "motif-repeter-tourner": {}, "motif-retrograde": {},
   "sampler-multizones": { autres: { 1: banqueLa } },
   "sequence-sur-banque": {},
+  // Sans zone, le sélecteur rend le fichier reçu tel quel : son son est celui qu'écoute sa vue.
+  "selecteur-multi-zones-midi": {},
 };
 
 /** Les composants qui ne jouent pas une hauteur prise au fichier, et pourquoi. */
@@ -122,6 +124,7 @@ const EXEMPTES: Record<string, string> = {
   "serie-dodecaphonique": "il engendre une série neuve des classes de hauteurs reçues",
   "tonnetz": "le MIDI n'y sert qu'à reconnaître l'accord de départ ; les notes jouées sont neuves",
   "midi-vers-sequence": "sa sortie est une séquence, éprouvée par `audio/midi-pitch-bend.test.ts`",
+  "extraire-zones-midi": "sa sortie « Audio » fait entendre la séquence extraite, et non le fichier ; l'écart de chaque note y est gardé (`audio/zones-sequence.test.ts`)",
   "sampler-midi": "il lit son échantillon dans un fichier chargé à l'inspecteur ; son rendu est `rendreAvecEchantillon`",
 };
 

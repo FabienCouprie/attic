@@ -12,6 +12,7 @@
 import * as ort from "onnxruntime-web";
 import { preparerSession, separerAvecSession, type ResultatSeparation } from "./ia";
 import { debruiterParTrames, GTCRN_BINS } from "./gtcrn";
+import { carteEnPanne, estSurLaCarte } from "./carte-onnx";
 
 /** Débruiter un signal 16 kHz mono par GTCRN. */
 export interface DemandeGtcrn {
@@ -87,7 +88,14 @@ export async function debruiterGtcrn(d: DemandeGtcrn, avancement: (fraction: num
 /** La voix et le reste, canal par canal ; `avancement` reçoit un pourcentage. */
 export async function separerMdx(d: DemandeMdx, avancement: (pct: number) => void): Promise<ResultatSeparation> {
   const session = await preparerSession(d.modele, d.fournisseur, d.cle);
-  return separerAvecSession({ canaux: d.canaux }, session, avancement);
+  try {
+    return await separerAvecSession({ canaux: d.canaux }, session, avancement);
+  } catch (err) {
+    // UNE ERREUR SUR LA CARTE FAIT QUITTER LE WORKER (D16-A) : mesuré, la session d'un appareil perdu
+    // lève une fois, puis bloque sans fin au run suivant.
+    if (estSurLaCarte(session)) carteEnPanne(String((err as Error)?.message ?? err));
+    throw err;
+  }
 }
 
 /** Ce que le worker sert : une demande, une réponse. */

@@ -20,6 +20,7 @@ const LIBELLES = {
   fiches: (n: number) => `fiches ${n}`,
   reglages: (n: number) => `reglages ${n}`,
   aretes: (n: number) => `aretes ${n}`,
+  medias: (n: number) => `medias ${n}`,
 };
 
 describe("la version du format de projet", () => {
@@ -65,6 +66,8 @@ describe("le rapport de chargement", () => {
       (p: ReturnType<typeof perteAuChargementVide>) => p.fiches.push("n-1 (parti)"),
       (p: ReturnType<typeof perteAuChargementVide>) => p.reglages.push("n-1 · Fréquence"),
       (p: ReturnType<typeof perteAuChargementVide>) => { p.formatFutur = 9; },
+      // UNE PRISE INTROUVABLE À SON CHEMIN, ajoutée le 2026-12-12 : le nœud s'ouvrait vide sans un mot.
+      (p: ReturnType<typeof perteAuChargementVide>) => p.medias.push("r (enregistreur-audio) · D:/prises/a.webm"),
     ]) {
       const p = perteAuChargementVide();
       remplir(p);
@@ -73,14 +76,15 @@ describe("le rapport de chargement", () => {
     }
   });
 
-  it("LE PLUS GRAVE EST EN TÊTE : le format, puis les fiches, puis les réglages, puis les câbles", () => {
+  it("LE PLUS GRAVE EST EN TÊTE : le format, puis les fiches, puis les réglages, puis les câbles, puis les médias", () => {
     const p = perteAuChargementVide();
     p.formatFutur = 9;
     p.fiches.push("n-1 (parti)");
     p.reglages.push("n-2 · Fréquence");
     p.aretes.push("e-1");
+    p.medias.push("r (enregistreur-audio) · D:/prises/a.webm");
     const lignes = rapportDuChargement(p, LIBELLES).split("\n").filter((l) => !l.startsWith("  "));
-    expect(lignes).toEqual(["format 9", "fiches 1", "reglages 1", "aretes 1"]);
+    expect(lignes).toEqual(["format 9", "fiches 1", "reglages 1", "aretes 1", "medias 1"]);
   });
 
   it("ET LA BORNE EST PAR NATURE, sans quoi la perte la plus grave disparaît sous la plus nombreuse", () => {

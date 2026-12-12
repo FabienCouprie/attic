@@ -19,6 +19,7 @@ import type { Dispatch, SetStateAction } from "react";
 import type { EnvoiDuCache } from "../moteur";
 
 import { creerUrlMedia } from "../urls-medias";
+import { avecLeCheminDeLaPrise, garderLaPrise, messagePriseNonEcrite } from "../prises";
 
 /** Les cinq matières qu'un nœud reçoit par son bouton « Charger », avec le paramètre « Chemin ». */
 export type SorteDeMedia = "audio" | "midi" | "image" | "svg" | "pdf";
@@ -27,9 +28,11 @@ export interface OptionsChargementMedias {
   envoyer: EnvoiDuCache;
   setNodes: Dispatch<SetStateAction<any[]>>;
   reinitialiserNoeud: (nid: string) => void;
+  /** Le dossier de travail réglé ; vide, le pont donne le sien. Une prise s'écrit sous lui. */
+  repertoire?: string;
 }
 
-export function useChargementMedias({ envoyer, setNodes, reinitialiserNoeud }: OptionsChargementMedias) {
+export function useChargementMedias({ envoyer, setNodes, reinitialiserNoeud, repertoire = "" }: OptionsChargementMedias) {
   const chargerMedia = useCallback((nid: string, sorte: SorteDeMedia, fichier: File) => {
     envoyer({ genre: "oublier", ids: [nid] });
     const api = (window as any).api;
@@ -46,14 +49,26 @@ export function useChargementMedias({ envoyer, setNodes, reinitialiserNoeud }: O
     reinitialiserNoeud(nid);
   }, [envoyer, setNodes, reinitialiserNoeud]);
 
-  /** Une prise au micro : un blob, et son URL écoutable. Pas de chemin disque, elle n'en a pas. */
+  /**
+   * Une prise au micro : un blob et son URL écoutable, tout de suite ; puis son chemin, une fois écrite.
+   *
+   * ELLE S'ÉCRIT SUR LE DISQUE DÈS L'ARRÊT, et le nœud garde le chemin que le projet et la séance
+   * reprise écrivent : voir `ui/prises.ts`. Le chemin de la prise remplacée part avec elle, sans quoi
+   * l'ouverture relirait l'ancienne. Un refus se dit ici, au moment où la perte devient certaine.
+   */
   const changerEnregistrement = useCallback((nid: string, blob: Blob) => {
     envoyer({ genre: "oublier", ids: [nid] });
     // Par le registre, comme le son chargé : la prise qu'elle remplace part d'elle-même.
     const url = creerUrlMedia(blob);
-    setNodes((nds2) => nds2.map((n) => n.id === nid ? { ...n, data: { ...n.data, enregistrementBlob: blob, enregistrementUrl: url } } : n));
+    setNodes((nds2) => nds2.map((n) => n.id === nid
+      ? { ...n, data: { ...n.data, enregistrementBlob: blob, enregistrementUrl: url, enregistrementChemin: undefined } }
+      : n));
     reinitialiserNoeud(nid);
-  }, [envoyer, setNodes, reinitialiserNoeud]);
+    garderLaPrise((window as any).api, blob, repertoire, nid).then((issue) => {
+      if ("chemin" in issue) setNodes((nds2) => avecLeCheminDeLaPrise(nds2, nid, blob, issue.chemin));
+      else if ("refus" in issue && typeof alert !== "undefined") alert(messagePriseNonEcrite(issue));
+    }, (e) => console.error("[attic] prise non écrite", e));
+  }, [envoyer, setNodes, reinitialiserNoeud, repertoire]);
 
   /**
    * UN FICHIER QUE LE NŒUD GARDE SANS PARAMÈTRE « CHEMIN » : la réponse impulsionnelle d'une

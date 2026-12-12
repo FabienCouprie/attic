@@ -83,7 +83,15 @@ export function ClavierIsomorphe({ id, data, def }: VueProps) {
 
   // ─── Le son d'une touche : la synthèse interne, continue par construction ───
   const ctxRef = useRef<AudioContext | null>(null);
-  function getCtx() { if (!ctxRef.current) ctxRef.current = new AudioContext(); return ctxRef.current; }
+  // UN CONTEXTE SUSPENDU SE REPREND À LA NOTE SUIVANTE (D15-A, décision de Fabien du 2026-12-12). La
+  // mort du service audio de Chromium suspend un contexte ouvert, et rien d'autre ne reprenait celui-ci :
+  // le clavier restait muet jusqu'au remontage de la vue. La suspension est mesurée sur le contexte du
+  // moteur ; la lecture vive, le montage vidéo et la friction du pointeur reprennent déjà le leur.
+  function getCtx() {
+    if (!ctxRef.current) ctxRef.current = new AudioContext();
+    if (ctxRef.current.state === "suspended") void ctxRef.current.resume();
+    return ctxRef.current;
+  }
   const volumeRef = useRef(80);
   volumeRef.current = Number(params?.["Volume"] ?? 80);
 
