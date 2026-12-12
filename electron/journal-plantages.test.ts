@@ -2,13 +2,14 @@
 //
 // Ce que ces cas protègent : une ligne JSON par événement sur le disque, le fichier borné avec une
 // génération gardée (décision D6-A du 2026-12-12), la séance précédente relue au démarrage pour
-// qu'une mort brutale se lise après coup, la console de la page laissée hors du fichier, et le
-// détail qui ne chasse jamais une erreur de la mémoire.
+// qu'une mort brutale se lise après coup, la console de la page laissée hors du fichier, le détail
+// qui ne chasse jamais une erreur de la mémoire, et la séance précédente reconnue finie ou arrêtée
+// d'un coup (demande de Fabien du 2026-12-12).
 import { describe, it, expect, vi } from "vitest";
 import { createRequire } from "node:module";
 
 const require_ = createRequire(import.meta.url);
-const { creerJournal, capturerConsole, FICHIER, dernieresLignes } = require_("./journal-plantages.cjs");
+const { creerJournal, capturerConsole, FICHIER, dernieresLignes, seancePrecedente } = require_("./journal-plantages.cjs");
 
 /** Les chemins de la doublure, en barres obliques : `path.join` écrit des barres inverses sous Windows. */
 const norme = (c: string) => c.replace(/\\/g, "/");
@@ -167,5 +168,41 @@ describe("la console du principal", () => {
       ["detail", "console", "menu"],
     ]);
     expect(j.nonVues()).toBe(0);
+  });
+});
+
+describe("la séance précédente", () => {
+  /** Une ligne du fichier, telle que `noter` l'écrit ; sans clé, c'est une ligne de console. */
+  const ligne = (t: string, cle?: string) => `${JSON.stringify({ t, niveau: "info", source: "principal", message: cle ?? "[attic] …", ...(cle ? { cle } : {}) })}\n`;
+  const relire = (texte: string) => {
+    const fs = disque();
+    fs.fichiers.set(CHEMIN, texte);
+    return seancePrecedente(creerJournal({ dossier: "/profil", fs }).entrees());
+  };
+
+  it("est finie quand une fin suit son dernier démarrage, même si la console écrit encore après", () => {
+    expect(relire(ligne("t1", "demarrage") + ligne("t2") + ligne("t3", "seance.fin") + ligne("t4")))
+      .toEqual({ finie: true, derniere: "t4" });
+    expect(relire(ligne("t1", "demarrage") + ligne("t2", "seance.fin.systeme"))).toEqual({ finie: true, derniere: "t2" });
+  });
+
+  it("s'est arrêtée d'un coup quand son dernier démarrage n'a pas de fin, celle d'une séance plus ancienne ne comptant pas", () => {
+    expect(relire(ligne("t1", "demarrage") + ligne("t2", "seance.fin") + ligne("t3", "demarrage") + ligne("t4")))
+      .toEqual({ finie: false, derniere: "t4" });
+  });
+
+  it("se lit encore quand son démarrage n'est plus dans le fichier, qui a tourné pendant elle", () => {
+    expect(relire(ligne("t1") + ligne("t2", "seance.fin"))).toEqual({ finie: true, derniere: "t2" });
+    expect(relire(ligne("t1") + ligne("t2"))).toEqual({ finie: false, derniere: "t2" });
+  });
+
+  it("date sa dernière ligne entière, quand la mort a coupé la suivante", () => {
+    expect(relire(`${ligne("t1", "demarrage")}${ligne("t2")}{"t":"t3","niv`)).toEqual({ finie: false, derniere: "t2" });
+  });
+
+  it("n'existe pas au premier lancement, et la séance qui commence n'en est pas une", () => {
+    const j = creerJournal({ dossier: "/profil", fs: disque() });
+    j.noter({ niveau: "info", source: "principal", message: "démarre", cle: "demarrage" });
+    expect(seancePrecedente(j.entrees())).toBeNull();
   });
 });

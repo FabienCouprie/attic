@@ -10,6 +10,10 @@
 // message. Le journal garde chaque événement, dans la mémoire pour la fenêtre du journal, et sur le
 // disque pour la séance suivante, quand la précédente est morte d'un coup.
 //
+// UNE MORT BRUTALE DU PRINCIPAL N'A PAS D'ÉCOUTEUR : la sixième mort du GPU, un `taskkill`, une
+// coupure de courant. Une sortie propre écrit donc sa fin, et une séance relue sans elle s'est
+// arrêtée d'un coup : `seancePrecedente` le lit, et le lancement suivant le dit.
+//
 // ═══ LE FICHIER, `plantages.log` DANS `userData` ═══
 //
 // Une ligne JSON par événement, borné à 1 Mio avec une génération gardée (`plantages.log.1`) :
@@ -45,6 +49,25 @@ const CAPACITE_DETAIL = 1000;
 
 /** Les lignes de la séance précédente reprises au démarrage, pour qu'une mort brutale se lise après. */
 const REPRISE = 300;
+
+/** Les entrées qu'une sortie propre écrit. Une séance qui n'en a aucune s'est arrêtée d'un coup. */
+const FINS_DE_SEANCE = ["seance.fin", "seance.fin.systeme"];
+
+/**
+ * Comment la séance précédente s'est finie, lue dans ses lignes reprises : `null` quand il n'y a rien
+ * à lire (premier lancement), sinon `{ finie, derniere }`, `derniere` étant l'heure de sa dernière
+ * ligne. La séance est ce qui suit son dernier « demarrage ». Quand celui-ci n'est plus dans les
+ * lignes reprises (le fichier a tourné pendant la séance, ou elle en a écrit plus que la reprise),
+ * tout ce qui a été relu est d'elle.
+ */
+function seancePrecedente(entrees) {
+  const anciennes = entrees.filter((e) => e.anterieure);
+  if (anciennes.length === 0) return null;
+  let debut = -1;
+  anciennes.forEach((e, i) => { if (e.cle === "demarrage") debut = i; });
+  const finie = anciennes.slice(debut + 1).some((e) => FINS_DE_SEANCE.includes(e.cle));
+  return { finie, derniere: anciennes[anciennes.length - 1].t };
+}
 
 /** Les dernières lignes non vides d'un texte. */
 function dernieresLignes(texte, n) {
@@ -158,4 +181,6 @@ function capturerConsole(cons, journal, formater) {
   }
 }
 
-module.exports = { NIVEAUX, FICHIER, LIMITE_OCTETS, REPRISE, creerJournal, capturerConsole, dernieresLignes };
+module.exports = {
+  NIVEAUX, FICHIER, LIMITE_OCTETS, REPRISE, FINS_DE_SEANCE, creerJournal, capturerConsole, dernieresLignes, seancePrecedente,
+};
