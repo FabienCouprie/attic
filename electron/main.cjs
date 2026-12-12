@@ -82,7 +82,7 @@ const { installerIpcMoteurs } = require("./ipc-moteurs.cjs");
 const { installerIpcPdf } = require("./ipc-pdf.cjs");
 const { installerSauvegardeAvantFermeture } = require("./fermeture-sauvegarde.cjs");
 const {
-  fenetreDe, uneSeuleFois, requeteDeFenetre, adresseDeDeveloppement,
+  fenetreDe, uneSeuleFois, requeteDeFenetre, adresseDeDeveloppement, ADRESSE_DE_DEVELOPPEMENT,
 } = require("./fenetres.cjs");
 const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { dossierRessourcesVoulu, migrerRessources } = require("./dossier-ressources.cjs");
@@ -104,6 +104,13 @@ const { installerPlantages } = require("./plantages.cjs");
 // le profil installé ; `electron/profil-developpement.test.ts` le refuse.
 const DEV = process.env.NODE_ENV === "development" || process.argv.includes("--dev");
 const { profil: PROFIL_DE_DEVELOPPEMENT, profilElectron: PROFIL_D_ELECTRON } = poserProfilDeDeveloppement({ app, dev: DEV });
+
+// UNE FENÊTRE NE QUITTE PAS LES PAGES DE L'APPLICATION, ET LE PONT NE RÉPOND QU'À ELLES. Posé avant le
+// premier canal, ceux du journal compris : un canal enregistré plus tôt échapperait à l'enveloppe.
+// Voir `electron/navigation-et-pont.cjs`.
+require("./navigation-et-pont.cjs").installerNavigationEtPont({
+  app, ipcMain, shell, dev: DEV, dossierDist: path.join(__dirname, "..", "dist"), adresseDev: ADRESSE_DE_DEVELOPPEMENT,
+});
 
 // LE JOURNAL ET LES ÉCOUTEURS DE PLANTAGE, posés dès que `userData` est le bon, avant la première
 // ligne de console qu'ils doivent recueillir. Voir `electron/plantages.cjs`.
@@ -312,6 +319,11 @@ async function creerFenetre({ nouvelle = false } = {}) {
       preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,
       nodeIntegration: false,
+      // ÉCRITS, BIEN QU'ILS SOIENT LES DÉFAUTS D'ELECTRON 43, pour ne plus dépendre d'un défaut :
+      // le rendu en bac à sable, et un lien ou un fichier déposé hors du canevas qui ne fait pas
+      // naviguer la fenêtre. Mesurés tous deux le 2026-12-12 ; voir `electron/navigation-et-pont.cjs`.
+      sandbox: true,
+      navigateOnDragDrop: false,
       devTools: true,
     },
   });
@@ -340,7 +352,7 @@ async function creerFenetre({ nouvelle = false } = {}) {
 
   if (DEV) {
     await viderLesCachesDeDeveloppement(f.webContents.session);
-    f.loadURL(adresseDeDeveloppement("http://localhost:5175", nouvelle));
+    f.loadURL(adresseDeDeveloppement(ADRESSE_DE_DEVELOPPEMENT, nouvelle));
   } else {
     const cheminDist = path.join(__dirname, "..", "dist", "index.html");
     if (!fs.existsSync(cheminDist)) {

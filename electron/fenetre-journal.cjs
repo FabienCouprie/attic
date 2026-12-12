@@ -17,11 +17,12 @@
 const path = require("path");
 const { NIVEAUX } = require("./journal-plantages.cjs");
 const T = require("./plantages-textes.cjs");
+const { ADRESSE_DE_DEVELOPPEMENT } = require("./fenetres.cjs");
 
 const PAGE = "journal.html";
 
 function installerFenetreJournal({ app, BrowserWindow, ipcMain, shell, clipboard, journal, etat, dev,
-  adresseDev = "http://localhost:5175", dist = path.join(__dirname, "..", "dist", PAGE) }) {
+  adresseDev = ADRESSE_DE_DEVELOPPEMENT, dist = path.join(__dirname, "..", "dist", PAGE) }) {
   let fenetre = null;
   const vivante = () => Boolean(fenetre) && !fenetre.isDestroyed();
   const estLeJournal = (contenu) => vivante() && fenetre.webContents === contenu;
