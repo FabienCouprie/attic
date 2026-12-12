@@ -18,7 +18,7 @@ const PISTES = [
   { nom: "Piste 1.wav", sr: 44100, canaux: 2, trames: 33075, hz: 220 },
 ];
 
-const FAUSSE_API = ([pistes]: [typeof PISTES]) => {
+const FAUSSE_API = ([pistes, illisibles]: [typeof PISTES, string[]]) => {
   const wav = (p: typeof PISTES[number]) => {
     const n = p.trames, octets = n * p.canaux * 2;
     const buf = new ArrayBuffer(44 + octets), v = new DataView(buf);
@@ -40,6 +40,8 @@ const FAUSSE_API = ([pistes]: [typeof PISTES]) => {
       : [...disque.keys()].map((c) => ({ nom: c.split("/").pop(), chemin: c })),
     lireFichierAudio: async (chemin: string) => {
       const p = pistes.find((x) => String(chemin).endsWith(x.nom))!;
+      // Un fichier illisible : des octets qui ne sont pas un son, et le début de boucle échoue.
+      if (illisibles.includes(p.nom)) return { url: `data:audio/wav;base64,${btoa("pas un son")}`, nom: p.nom };
       const octets = wav(p);
       let bin = "";
       for (let i = 0; i < octets.length; i++) bin += String.fromCharCode(octets[i]);
@@ -80,8 +82,8 @@ const graphe = (ordre: string) => ({
 const hauteursProches = (relevees: number[], attendues: number[]) =>
   relevees.length === attendues.length && relevees.every((h, i) => Math.abs(h - attendues[i]) <= 2);
 
-async function lancer(page: any, ordre: string) {
-  await page.addInitScript(FAUSSE_API, [PISTES]);
+async function lancer(page: any, ordre: string, illisibles: string[] = [], longueurs = [33075, 22050, 22050]) {
+  await page.addInitScript(FAUSSE_API, [PISTES, illisibles]);
   await page.addInitScript(([g]: string[]) => { localStorage.setItem("attic-encours", g); }, [JSON.stringify(graphe(ordre))]);
   await page.goto(devUrl);
   await page.waitForSelector(".attic-app", { timeout: 20000 });
@@ -118,10 +120,11 @@ async function lancer(page: any, ordre: string) {
     return {
       fichier: true, canaux, sr, bits, donnees, taille: f.length, riff: v.getUint32(4, true), hauteurs,
       message: (document.querySelector('.react-flow__node[data-id="f"]') as HTMLElement).innerText.replace(/\s+/g, " "),
+      statut: document.querySelector('.react-flow__node[data-id="f"] .attic-node-statut-puce')?.className ?? "",
       journal: ((document.querySelector('[data-id="txt"] textarea') as HTMLTextAreaElement | null)?.value
         ?? document.querySelector('[data-id="txt"] pre')?.textContent ?? "").replace(/\s+/g, " "),
     };
-  }, [[33075, 22050, 22050]]);
+  }, [longueurs]);
 }
 
 test.describe("boucle collection, un seul fichier", () => {
@@ -145,6 +148,21 @@ test.describe("boucle collection, un seul fichier", () => {
     expect(r.journal).toContain("C:/sortie/compilation.wav");
     expect(r.journal).toMatch(/Piste 1\.wav.*Piste 2\.wav.*converti depuis 1 canal.*Piste 10\.wav/);
     expect(r.journal).not.toContain("48000 Hz");
+  });
+
+  // LA DERNIÈRE PASSE ÉCHOUE : « Piste 10 » est illisible, et c'est la dernière en ordre numérique.
+  // Avant `recoitLesEchecs`, la fin passait « Entrée en erreur » et le journal du lot quittait l'écran.
+  test("LA DERNIÈRE PASSE EN ÉCHEC SE NOMME, ET LE JOURNAL RESTE", async ({ page }) => {
+    test.setTimeout(180000);
+    const r = await lancer(page, "Numérique", ["Piste 10.wav"], [33075, 22050]);
+    console.log(JSON.stringify({ ...r, journal: r.journal?.slice(0, 400) }));
+    expect(r.fichier).toBe(true);
+    // Piste 1 et Piste 2 seules : rien de la passe en échec n'est écrit.
+    expect(r.donnees).toBe((33075 + 22050) * 6);
+    expect(hauteursProches(r.hauteurs, [220, 440]), JSON.stringify(r.hauteurs)).toBe(true);
+    expect(r.statut).toContain("termine");
+    expect(r.message).toContain("3/3 non joint : la passe a échoué en amont");
+    expect(r.journal).toMatch(/Piste 1\.wav.*Piste 2\.wav.*Piste 10\.wav — non joint : la passe a échoué en amont/);
   });
 
   test("ET L'ALPHABÉTIQUE MET « Piste 10 » AVANT « Piste 2 »", async ({ page }) => {
