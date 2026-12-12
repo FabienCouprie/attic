@@ -108,6 +108,12 @@ describe("les valeurs d'essai d'un réglage", () => {
     expect(valeursDEssai({ nom: "Octaves", plage: [1, 4], pas: 1, defaut: 1 } as ParametreDef)).toEqual([4, 2, 3]);
   });
 
+  it("UNE BORNE INFINIE NE S'ESSAIE PAS : elle cède sa place au double du défaut, ou au défaut écarté d'un", () => {
+    // `new Array(Infinity)` lève : sept lancers du croisement tombaient ainsi le 2026-12-12.
+    expect(valeursDEssai({ nom: "Créneaux", plage: [1, Infinity], pas: 1, defaut: 4 } as ParametreDef)).toEqual([8, 1, 3, 5]);
+    expect(valeursDEssai({ nom: "Écart", plage: [-Infinity, Infinity], pas: 1, defaut: 0 } as ParametreDef)).toEqual([1, -1]);
+  });
+
   it("un choix rend ses autres valeurs, une case son autre état, un texte rien", () => {
     expect(valeursDEssai({ nom: "S", type: "choix", options: ["A", "B", "C"], optionIds: ["a", "b", "c"], defaut: "B" } as ParametreDef)).toEqual(["a", "c"]);
     expect(valeursDEssai({ nom: "I", type: "case", defaut: 0 } as ParametreDef)).toEqual([1]);

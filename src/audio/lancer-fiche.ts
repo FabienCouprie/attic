@@ -199,6 +199,14 @@ export async function empreinteValeurs(valeurs: readonly unknown[]): Promise<str
  * compter. Plusieurs valeurs plutôt que la seule borne la plus loin : un réglage qui agit modulo une
  * longueur peut tomber pile sur un multiple et paraître mort. Un texte, un fichier ou un dossier
  * n'ont pas de valeur d'essai : une valeur arbitraire ferait retomber le nœud sur son défaut.
+ *
+ * UNE BORNE INFINIE NE S'ESSAIE PAS, relevé le 2026-12-12. Les nombres libres d'un début de boucle
+ * (« Créneaux », « Variations », « Pièces », « Tours ») ont la plage `[1, Infinity]`, et leur
+ * première valeur d'essai était l'infini, que le champ de l'interface ne peut pas saisir. Sept
+ * lancers du croisement levaient « Invalid array length » ; un lancer qui lève ne décidant rien,
+ * ces réglages n'étaient éprouvés que sur une valeur. La borne infinie cède sa place au défaut
+ * augmenté de sa propre grandeur, le double d'un défaut positif, comme une durée s'éprouve entre sa
+ * base et le double (`essaisDe` de `croisement-reglages.ts`).
  */
 export function valeursDEssai(p: ParametreDef): (string | number)[] {
   const pd = p as ParametreDef & { plage?: [number, number]; pas?: number; defaut?: string | number };
@@ -212,8 +220,16 @@ export function valeursDEssai(p: ParametreDef): (string | number)[] {
   const numerique = p.type === undefined || p.type === "nombre" || p.type === "curseur";
   if (!numerique || !Array.isArray(pd.plage)) return [];
   const d = Number(pd.defaut ?? 0);
-  const [min, max] = pd.plage;
+  const [min, max] = bornesFinies(pd.plage, Number.isFinite(d) ? d : 0);
   const entier = (pd.pas ?? 0) >= 1 || (Number.isInteger(d) && Number.isInteger(min) && Number.isInteger(max));
   const brut = [max, min, min + (max - min) / 3, (min + max) / 2];
   return [...new Set(brut.map((v) => (entier ? Math.round(v) : v)))].filter((v) => v !== d);
+}
+
+/** Une plage dont chaque borne non finie est remplacée par le défaut, écarté de sa grandeur (au moins un). */
+function bornesFinies([min, max]: readonly [number, number], d: number): [number, number] {
+  const ecart = Math.max(Math.abs(d), 1);
+  const haut = Number.isFinite(max) ? max : Math.max(d, Number.isFinite(min) ? min : d) + ecart;
+  const bas = Number.isFinite(min) ? min : Math.min(d, haut) - ecart;
+  return [bas, haut];
 }

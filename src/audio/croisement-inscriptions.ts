@@ -61,6 +61,8 @@ const DEBUTS_A_GRAINES_DES_PASSES = ["boucle-voix-debut", "boucle-creneau-debut"
  */
 const DEBUTS_RENDUS_AU_BANC = DEBUTS_A_GRAINES_DES_PASSES.filter((id) => id !== "boucle-collection-debut");
 const GRAINES_DU_PILOTE = "les graines du corps sont réglées par le pilote, pour les nœuds rejoués à chaque passe, et non par ce nœud, que le banc lance seul ; tenu par ui/moteur/pilotes-graines.test.ts, qui mène le pilote";
+/** Pourquoi le nombre de passes d'un début de boucle ne se voit pas au banc. */
+const COMPTE_DU_PILOTE = "le nombre de passes n'est lu que par le pilote de la boucle, à qui le nœud le publie (`decouvrirPour`) ; lancé seul, le nœud ne rend que sa première passe, la même quel que soit le compte, qui ne paraît que dans son message";
 
 /** Les inerties légitimes, chacune dite dans la documentation du réglage gouverné. */
 export const INERTIES_DECLAREES: InertieInscrite[] = [
@@ -121,6 +123,11 @@ export const INERTIES_CONDITIONNEES: InertieConditionnee[] = [
   // valeurs de « Graines », relevée sous le nouveau gouverneur.
   { ou: "corpus-fabriquer-debut·Graines", quand: { banc: true }, raison: "non mesurable au banc : les graines du corps sont réglées par le pilote, pour les nœuds rejoués à chaque passe, et non par ce nœud, que le banc lance seul ; tenu par core/graines-de-passe.test.ts et l'exemple un-corpus-fabrique.json" },
   ...DEBUTS_A_GRAINES_DES_PASSES.map((id) => ({ ou: `${id}·Graines`, quand: { banc: true as const }, raison: `non mesurable au banc : ${GRAINES_DU_PILOTE}` })),
+  // LES NOMBRES DE PASSES, ÉPROUVÉS POUR LA PREMIÈRE FOIS LE 2026-12-12 : leur plage `[1, Infinity]`
+  // les faisait essayer d'abord à l'infini, et ce lancer levait sans rien décider (`valeursDEssai`).
+  { ou: "boucle-creneau-debut·Créneaux", quand: { banc: true }, raison: `non mesurable au banc : ${COMPTE_DU_PILOTE} ; tenu par plugins/boucle-creneau.test.ts, qui mène la boucle à un, trois et quatre créneaux` },
+  { ou: "cercle-boucle-debut·Variations", quand: { banc: true }, raison: `non mesurable au banc : ${COMPTE_DU_PILOTE} ; tenu par plugins/cercle-boucle.test.ts, qui mène la boucle à deux, quatre et sept variations` },
+  { ou: "corpus-fabriquer-debut·Pièces", quand: { banc: true }, raison: `non mesurable au banc : ${COMPTE_DU_PILOTE} ; tenu par plugins/fabriquer-corpus.test.ts, qui mène la boucle à trois pièces` },
   ...ENTREES_DU_MELANGEUR.map((n) => ({
     ou: `melangeur-midi·Transposition ${n}`, quand: { reglage: `Canal ${n}`, valeurs: ["10"] },
     raison: "le canal 10 est celui des percussions, dont le numéro de note désigne un instrument et non une hauteur : ses notes ne se transposent pas ; dit dans sa documentation",
