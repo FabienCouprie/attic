@@ -120,7 +120,7 @@ test.describe.serial("la fenêtre reste sur l'application, et le pont ne répond
     const profil = join(dossier, "profil");
     application = await electron.launch({
       args: [RACINE, `--user-data-dir=${profil}`],
-      env: { ...process.env, NODE_ENV: "test", ATTIC_SANS_MAJ: "1", ATTIC_HORS_LIGNE: "1" },
+      env: { ...process.env, NODE_ENV: "test", ATTIC_HORS_LIGNE: "1" },
     });
     page = await application.firstWindow();
     await page.waitForSelector(".attic-app", { timeout: 60000 });

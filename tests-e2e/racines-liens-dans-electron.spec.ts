@@ -36,7 +36,7 @@ test.describe("un lien dans une racine du pont, dans Electron", () => {
   test("ÉCRIRE, COPIER ET SUPPRIMER À TRAVERS UNE JONCTION SONT REFUSÉS, ET LE DEHORS N'EST PAS TOUCHÉ", async () => {
     const profil = profilAvec(null);
     const dehors = mkdtempSync(join(tmpdir(), "attic-dehors-"));
-    const app = await electron.launch({ args: [RACINE, `--user-data-dir=${profil}`], cwd: RACINE, env: { ...process.env, NODE_ENV: "test", ATTIC_SANS_MAJ: "1" } });
+    const app = await electron.launch({ args: [RACINE, `--user-data-dir=${profil}`], cwd: RACINE, env: { ...process.env, NODE_ENV: "test" } });
     try {
       const page = await app.firstWindow();
       await page.waitForSelector(".attic-app", { timeout: 60_000 });

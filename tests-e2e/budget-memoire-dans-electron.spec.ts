@@ -33,7 +33,7 @@ interface Releve { recue: { systeme?: string; valeurs: Record<string, unknown> }
 /** Lance l'application sur ce `config.json`, fait tenir 1,8 Go à la page, et rend ce que l'indicateur montre. */
 async function releverSous(config: string | null, attendreAlerte: boolean): Promise<Releve> {
   const profil = profilAvec(config);
-  const app = await electron.launch({ args: [RACINE, `--user-data-dir=${profil}`], cwd: RACINE, env: { ...process.env, NODE_ENV: "test", ATTIC_SANS_MAJ: "1" } });
+  const app = await electron.launch({ args: [RACINE, `--user-data-dir=${profil}`], cwd: RACINE, env: { ...process.env, NODE_ENV: "test" } });
   try {
     const page = await app.firstWindow();
     await page.waitForSelector(".attic-app", { timeout: 60_000 });

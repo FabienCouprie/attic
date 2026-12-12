@@ -56,7 +56,7 @@ function projet(): Projet {
 async function lancer(profil: string, ouvrir: string[]) {
   const app = await electron.launch({
     args: [RACINE, `--user-data-dir=${profil}`],
-    env: { ...process.env, NODE_ENV: "test", ATTIC_SANS_MAJ: "1" },
+    env: { ...process.env, NODE_ENV: "test" },
   });
   await app.evaluate(({ dialog }, fichiers) => {
     const aOuvrir = [...fichiers];

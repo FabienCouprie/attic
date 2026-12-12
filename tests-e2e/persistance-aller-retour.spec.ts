@@ -103,7 +103,7 @@ const LIGNES_DE_PERSISTANCE = [
 async function lancer(profil: string, ouvrir: string[], enregistrer: string[], journal: string[]) {
   const app = await electron.launch({
     args: [RACINE, `--user-data-dir=${profil}`],
-    env: { ...process.env, NODE_ENV: "test", ATTIC_SANS_MAJ: "1" },
+    env: { ...process.env, NODE_ENV: "test" },
   });
   await app.evaluate(({ dialog }, files) => {
     const proposes: string[] = [];

@@ -37,7 +37,7 @@ test.describe("le relevé des chemins", () => {
       args: [RACINE, `--user-data-dir=${profil}`],
       // LE DRAPEAU EST POSÉ ICI, dans l'environnement du processus principal — c'est le seul endroit
       // qui compte, et c'est précisément ce qui n'avait jamais été éprouvé.
-      env: { ...process.env, NODE_ENV: "test", ATTIC_SANS_MAJ: "1", ATTIC_JOURNAL_CHEMINS: "1" },
+      env: { ...process.env, NODE_ENV: "test", ATTIC_JOURNAL_CHEMINS: "1" },
     });
     try {
       // ON DEMANDE À L'APPLICATION, et l'on ne devine pas : c'est la faute que ce cas répare.
@@ -190,7 +190,7 @@ test.describe("le relevé des chemins", () => {
     const app = await electron.launch({
       args: [RACINE, `--user-data-dir=${profil}`],
       env: {
-        ...process.env, NODE_ENV: "test", ATTIC_SANS_MAJ: "1",
+        ...process.env, NODE_ENV: "test",
         ATTIC_JOURNAL_CHEMINS: "1", ATTIC_RACINES_STRICTES: "1",
       },
     });
@@ -262,7 +262,7 @@ test.describe("le relevé des chemins", () => {
     const profil = mkdtempSync(join(tmpdir(), "attic-profil-"));
     const app = await electron.launch({
       args: [RACINE, `--user-data-dir=${profil}`],
-      env: { ...process.env, NODE_ENV: "test", ATTIC_SANS_MAJ: "1", ATTIC_JOURNAL_CHEMINS: "" },
+      env: { ...process.env, NODE_ENV: "test", ATTIC_JOURNAL_CHEMINS: "" },
     });
     try {
       const userData = await app.evaluate(({ app: a }) => a.getPath("userData"));
