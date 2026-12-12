@@ -51,6 +51,15 @@ const GRISE_PAR_L_INSPECTEUR = "dit dans sa documentation, et l'inspecteur grise
 const ENTREES_DU_MELANGEUR = [1, 2, 3, 4, 5, 6, 7, 8];
 /** Les débuts de boucle à passes qui portent « Graines » depuis le 2026-11-29, en plus du corpus. */
 const DEBUTS_A_GRAINES_DES_PASSES = ["boucle-voix-debut", "boucle-creneau-debut", "cercle-boucle-debut", "boucle-collection-debut"];
+/**
+ * Ceux que le banc fait rendre, et dont les deux valeurs de « Graines » y coïncident donc.
+ *
+ * LE DÉBUT DE BOUCLE COLLECTION N'EN EST PAS. Sans lot en cours, il ne rend rien, et chacun de ses
+ * lancers au banc est un rendu vide, qui ne décide rien. Inscrite le 2026-11-29 avec les trois autres,
+ * sa coïncidence n'y a jamais été vue, et le croisement la refusait depuis la PR #511 (relevé le
+ * 2026-12-12). Ses deux valeurs sont tenues par ui/moteur/pilotes-graines.test.ts, qui mène un lot.
+ */
+const DEBUTS_RENDUS_AU_BANC = DEBUTS_A_GRAINES_DES_PASSES.filter((id) => id !== "boucle-collection-debut");
 const GRAINES_DU_PILOTE = "les graines du corps sont réglées par le pilote, pour les nœuds rejoués à chaque passe, et non par ce nœud, que le banc lance seul ; tenu par ui/moteur/pilotes-graines.test.ts, qui mène le pilote";
 
 /** Les inerties légitimes, chacune dite dans la documentation du réglage gouverné. */
@@ -214,7 +223,7 @@ export const COINCIDENCES_DECLAREES: CoincidenceInscrite[] = [
   { ou: "verifier-choral·Gamme", valeurs: ["majeur", "mixolydien"], raison: "le choral d'essai, le 175 de Bach lu en do, n'a aucun si bémol et aucun temps sur le iii : le mixolydien, dont la dominante prend la sensible, n'y a rien à séparer du majeur, et le juge rend le même rapport ; tenu par audio/choral-verifier.test.ts, dont la cadence I ♭VII IV I les sépare" },
   { ou: "harmoniser-choral·Pas", valeurs: ["noire", "croche"], raison: "au banc, un modèle est branché sur « Modèle », et sa grille, la noire, remplace celle de « Pas » ; sans modèle, « Pas » est tenu par audio/choral-harmoniser.test.ts" },
   { ou: "corpus-fabriquer-debut·Graines", valeurs: ["Une par tour", "Identiques"], raison: "les graines du corps sont réglées par le pilote, pour les nœuds rejoués à chaque passe, et non par ce nœud, que le banc lance seul ; tenu par core/graines-de-passe.test.ts et l'exemple un-corpus-fabrique.json" },
-  ...DEBUTS_A_GRAINES_DES_PASSES.map((id) => ({ ou: `${id}·Graines`, valeurs: ["Une par tour", "Identiques"], raison: GRAINES_DU_PILOTE })),
+  ...DEBUTS_RENDUS_AU_BANC.map((id) => ({ ou: `${id}·Graines`, valeurs: ["Une par tour", "Identiques"], raison: GRAINES_DU_PILOTE })),
   { ou: "corpus-fabriquer-fin·Format", valeurs: ["midi", "musicxml"], raison: "sans dossier ni application de bureau, le banc n'écrit aucun fichier, et les deux formats rendent le même corpus ; tenu par plugins/fabriquer-corpus.test.ts" },
   { ou: "corpus-fabriquer-fin·Si le fichier existe", valeurs: ["erreur", "ecraser"], raison: "le réglage n'agit que sur un fichier écrit, ce que le banc de node ne fait pas ; tenu par plugins/fabriquer-corpus.test.ts" },
   { ou: "beat-repeat·Intervalle", valeurs: ["1/16", "1/16t", "1/32"], raison: "sous la taille par défaut, 1/16, un intervalle qui n'est pas plus long qu'elle rend l'entrée telle quelle" },
