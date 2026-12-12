@@ -32,7 +32,9 @@ const HORS_RENDU = new Set([
   // Le tirage vivait dans `plugins/vexflow.ts` avant que les aides de notation en soient sorties ;
   // il est dans celles-ci, et n'a pas bougé d'une ligne.
   "plugins/vexflow-notation.ts",
-  "ui/App.tsx",
+  // La place au hasard d'un nœud posé sans position (boutons « ➕ » de la barre des méta-composants)
+  // vivait dans `ui/App.tsx` avec `ajouterNoeud` ; elle l'a suivi dans ce crochet, sans changer.
+  "ui/hooks/usePoseDeNoeud.ts",
   // Le tirage vivait dans `ui/vues.tsx` avant que ce fichier soit découpé par domaine ; il est dans
   // la vue du lecteur de musique, et n'a pas bougé d'une ligne.
   "vues-domaine/vues-lecteur.tsx",
