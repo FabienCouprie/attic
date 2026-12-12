@@ -91,7 +91,7 @@ test.describe("SVG vers PDF, derrière Partition gravée, dans l'application", (
 
   test.beforeAll(async () => {
     profil = profilAvec(null);
-    app = await electron.launch({ args: [RACINE, `--user-data-dir=${profil}`], cwd: RACINE, env: { ...process.env, NODE_ENV: "", ATTIC_SANS_MAJ: "1" } });
+    app = await electron.launch({ args: [RACINE, `--user-data-dir=${profil}`], cwd: RACINE, env: { ...process.env, NODE_ENV: "" } });
     page = await app.firstWindow();
     await page.waitForLoadState("domcontentloaded");
   });

@@ -71,14 +71,14 @@ function sourceLaPlusRecente(dossiers: string[]): number {
 function lancer(profil: string, racines?: string): Promise<ElectronApplication> {
   return electron.launch({
     args: [RACINE, `--user-data-dir=${profil}`],
-    // NI MODE DÉVELOPPEMENT NI MISE À JOUR : l'un chercherait un serveur, l'autre sortirait sur le
-    // réseau au démarrage. L'épreuve doit tenir sur une machine hors ligne.
+    // PAS DE MODE DÉVELOPPEMENT : il chercherait un serveur. La mise à jour, elle, ne part qu'au clic
+    // du bouton de la barre. L'épreuve doit tenir sur une machine hors ligne.
     //
     // ET LE DOSSIER JETABLE D'UNE ÉPREUVE SE DÉCLARE COMME RACINE, par `ATTIC_RACINES`, la voie du
     // propriétaire : la sanction est armée depuis le 2026-10-27, et un dossier de travail semé par
     // `localStorage` ne vient d'aucun dialogue. Éteindre la sanction pour l'épreuve aurait éprouvé
     // une autre application que celle qu'on livre.
-    env: { ...process.env, NODE_ENV: "test", ATTIC_SANS_MAJ: "1", ...(racines ? { ATTIC_RACINES: racines } : {}) },
+    env: { ...process.env, NODE_ENV: "test", ...(racines ? { ATTIC_RACINES: racines } : {}) },
   });
 }
 

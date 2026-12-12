@@ -24,7 +24,7 @@ test.describe("l'affichage sous Linux, vu de Windows", () => {
 
   test("UNE SECTION LINUX QUI DEMANDE X11 NE POSE AUCUNE OPTION SOUS WINDOWS", async () => {
     const profil = profilAvec(JSON.stringify({ linux: { affichage: "x11" } }));
-    const app = await electron.launch({ args: [RACINE, `--user-data-dir=${profil}`], cwd: RACINE, env: { ...process.env, NODE_ENV: "test", ATTIC_SANS_MAJ: "1" } });
+    const app = await electron.launch({ args: [RACINE, `--user-data-dir=${profil}`], cwd: RACINE, env: { ...process.env, NODE_ENV: "test" } });
     try {
       const page = await app.firstWindow();
       await page.waitForSelector(".attic-app", { timeout: 60_000 });

@@ -38,7 +38,7 @@ async function relever(config: string | null, cible: string, env: Record<string,
   const profil = profilAvec(config);
   const app = await electron.launch({
     args: [RACINE, `--user-data-dir=${profil}`], cwd: RACINE,
-    env: { ...process.env, NODE_ENV: "test", ATTIC_SANS_MAJ: "1", ATTIC_PYTHON: "", ATTIC_RACINES: "", ATTIC_OLLAMA_URL: "", ...env },
+    env: { ...process.env, NODE_ENV: "test", ATTIC_PYTHON: "", ATTIC_RACINES: "", ATTIC_OLLAMA_URL: "", ...env },
   });
   try {
     const page = await app.firstWindow();

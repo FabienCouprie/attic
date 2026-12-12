@@ -2009,6 +2009,13 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
   - **Mesuré, par la même chaîne de rendu** : les trois voix de piano rendues seules sortent à −26,5 dBFS d'efficace, contre −18,0 pour le reste ; dans le « Piano » de SoundHelix, −29,2 contre −17,3. Le piano s'y entend non par son niveau, plus bas encore, mais parce qu'il porte toutes les voix mélodiques : c'est ce que l'exemple fait désormais. Avant, l'accompagnement seul sortait à −34,0 dBFS.
   - **Vérifié** : le graphe dans l'application, par `GRAPHE=un-morceau-a-la-soundhelix npm run executer`, 121,90 s, crête 0,897, les programmes relus dans le fichier mêlé ; l'empreinte de l'exemple rétablie seule, stable sur trois passes et relue « identique » ; ses deux journaux de passe rétablis, inchangés ; passe complète en 23 min 52 s, 920 fichiers et 13 699 cas, 13 676 verts et 23 sautés, aucun rouge. **Reste** : la nappe sort d'un seul côté, parce que le lecteur SF2 lit le pan des zones sans son signe ; sa correction est confiée à la session des enveloppes SF2, et l'empreinte de l'exemple sera à refaire avec elle.
 
+### Removed
+
+- **`ATTIC_SANS_MAJ` QUITTE LES ÉPREUVES ET LE SCRIPT `electron:journal` : RIEN NE L'A JAMAIS LUE.** Relevée sans y toucher par le bloc Publication (PR #589), vérifiée, puis retirée sur la décision de Fabien du 2026-12-12 (« Le retirer partout »).
+  - **Le constat, relu sur master 204a6460.** La variable était posée 26 fois par 22 specs de `tests-e2e/`, et non 21 comme le disait le relevé, et une fois par `electron:journal`. Ni `electron/`, ni `src/`, ni `scripts/`, ni `.github/` ne la lisent, et `git log -S ATTIC_SANS_MAJ -- electron src scripts .github` ne rend aucun commit depuis son apparition le 2026-10-21 (3ebc65b1). Ce qui tient la mise à jour à l'écart des épreuves est ailleurs : `electron/main.cjs` ne charge `electron-updater` que hors `--dev` et hors mode hors ligne, et la recherche ne part qu'au clic du bouton de la barre, par `maj:verifier`. La PR #623, fusionnée depuis, l'a posée une 27ᵉ fois, dans une 23ᵉ spec, `navigation-et-pont-dans-application.spec.ts`, qui lance Electron en hors ligne strict : elle y part aussi.
+  - **Ce qui change.** La variable seule : le reste de l'environnement passé à Electron et la mise en forme sont intacts. Le commentaire de `pont-electron-vivant.spec.ts` qui la justifiait (« l'autre sortirait sur le réseau au démarrage ») ne parle plus que du mode de développement, et dit où part la mise à jour.
+  - **Vérifié**, sur l'arbre rebasé sur master a13da3c9 : `npx tsc -b` vert, par `npm run build` ; `npx oxlint` à 26 avertissements et 0 erreur, les mêmes que sur master, aucun dans les fichiers touchés ; les gardes de `src/docs` verts, 46 fichiers et un sauté, 1 000 cas et 7 sautés ; les 23 specs touchées se chargent (`playwright test --list`, 62 cas). Sur `dist/` construit dans l'arbre et des profils jetables, `pont-electron-vivant.spec.ts`, `hors-ligne-dans-electron.spec.ts` et `navigation-et-pont-dans-application.spec.ts` rendent 18 passés et 0 sauté, en 36,6 s. Les deux premières rendaient déjà 9 passés et 0 sauté sur master 204a6460, avant le retrait comme après (26,1 s et 23,9 s), et la troisième 9 passés dans sa version de master, qui pose la variable (11,8 s). Le paquet Whisper et les deux GGUF d'`audio.cpp` étaient posés, de sorte que les sept cas du pont ont tourné, et non cinq comme sur la CI. **Non relancées** : les vingt autres specs touchées.
+
 ### Fixed
 
 - **« ARRÊTER » ARRÊTE UN NŒUD QUI CALCULE DANS UN WORKER, ET UN NŒUD QUI NE REND JAMAIS NE BLOQUE PLUS LE MOTEUR.** Demande de Fabien du 2026-12-12 (« Oui, corrige »), sur son constat du même jour : « Arrêter » n'interrompait pas un calcul par canal dans un worker, et aucun délai de garde ne couvrait un exécuteur qui ne rend jamais.
@@ -2027,6 +2034,50 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
     - « Arrêter » à 1,5 s : le nœud passe « En attente » et le bouton « Lancer » au même instant, à 10 ms près. « Lancer », une seconde plus tard, part aussitôt, et PGHI calcule de nouveau jusqu'à « Convergence -25.0 dB » ;
     - le processeur du rendu, relevé toutes les 250 ms, reste à un cœur 2,1 s après l'arrêt, puis tombe à 0. Après une fin naturelle du calcul, le même relevé tombe en moins de 0,5 s. Le fil de la page est libre pendant ces 2,1 s : une minuterie de 20 ms n'y prend pas plus de 1 ms de retard. C'est donc le worker qui finit de s'éteindre, dans le délai que Chromium laisse à un worker occupé avant de forcer sa terminaison, d'après ma lecture, non vérifiée dans ses sources. Avant le correctif : 32,7 s.
   - **Pas changé.** Un nœud arrêté revient « En attente » sans dire pourquoi. Un nœud calculé dans la page qui ignore son signal va au bout, et son résultat est jeté. Les workers qui ne passent ni par les trois socles, ni par ONNX, ni par Magenta n'ont pas été relevés un à un : la passe ne les attend plus, mais ceux qui ignorent le signal vont au bout de leur calcul.
+
+- **UNE MORT BRUTALE DU PRINCIPAL NE PERD PLUS QUE LES DERNIÈRES SECONDES DU GRAPHE : LE STOCKAGE DE LA PAGE EST ÉCRIT TOUTES LES DEUX SECONDES (D7-B).** Décision de Fabien du 2026-12-12 (« Oui, B1 à 2 s »), prise sur la mesure du même jour. Elle complète D7-A, plus bas, qui n'écrivait le stockage que si le principal survivait assez longtemps pour le faire.
+  - **Ce qui manquait.** Le journal de session met le graphe dans `localStorage` 1,5 s après chaque geste, mais Chromium n'écrit `localStorage` sur le disque qu'environ une fois par minute. Une mort brutale du principal, par la 6ᵉ mort du GPU, un `taskkill` ou une coupure de courant, perdait donc environ la dernière minute.
+  - **Le correctif.** Le principal appelle `session.flushStorageData()` toutes les deux secondes (`ECRITURE_PERIODIQUE_MS`, `electron/plantages.cjs`). L'écriture commence quand l'application est prête et s'arrête à `will-quit`.
+    - Elle est silencieuse : seul son premier échec entre au journal.
+    - L'avertissement de la séance interrompue dit désormais : « Les gestes de ses dernières secondes peuvent manquer au graphe. »
+  - **Mesuré avant la décision**, dans une instance jetable, sur le plus gros graphe livré (17 nœuds, 12 028 caractères) :
+    - un flush qui suit un geste écrit tout le graphe, environ 26 Ko sur le disque, et coûte 2 à 3 ms de processeur ;
+    - un flush sans geste n'écrit rien de mesurable, et 500 d'affilée restent sous la résolution du processeur ;
+    - sous des gestes ininterrompus, le plafond est de 47 Mo/h pour ce graphe (calculé), contre environ 1,6 Mo/h au rythme de Chromium. Il croît avec la taille du graphe.
+  - **Éprouvé dans l'application**, avec Electron lancé sur l'arbre et un profil jetable. Chaque essai fait un geste, tue le principal sans flush explicite, puis relance.
+    - Avec D7-B, le geste est gardé 8 fois sur 9.
+      - Quatre morts mesurées entre 3,63 et 3,65 s après le geste, juste au-delà de la borne calculée (1,5 + 2 = 3,5 s), l'ont gardé, de même que deux morts à 4,72 et 4,88 s.
+      - La page écrit l'en-cours entre 1,47 et 1,48 s après le geste (mesuré quatre fois).
+    - La seule perte reste inexpliquée. Son délai n'a pas été mesuré : environ 3,7 s, estimé.
+    - Témoin, avec la période portée à 10 min : le geste est perdu 2 fois sur 2.
+    - En 19 démarrages, l'écriture périodique n'a laissé aucune ligne au journal. Une enveloppe posée sur la session la compte toutes les 2 s : 5 appels en 10 s.
+  - **Tenu par** deux cas neufs de `electron/plantages.test.ts` :
+    - l'écriture périodique est silencieuse et s'arrête à la sortie ;
+    - seul le premier échec est dit, sans levée.
+    - Deux défauts plantés font tomber leurs cas : la période portée à 60 s, puis une ligne au journal à chaque écriture.
+  - **Vérifié** : `npx tsc -b` vert, `npx oxlint` propre sur les fichiers touchés. Vitest sur `electron/`, `src/docs` et les gardes qui lisent `electron/` : 1 611 cas verts.
+  - **Ce qui reste.**
+    - La borne de 3,5 s est calculée ; la perte inexpliquée montre qu'elle n'est pas prouvée.
+    - La coupure de courant n'a pas été éprouvée : ce qui est écrit peut encore attendre dans le cache du système.
+
+- **UNE SÉANCE ARRÊTÉE D'UN COUP SE DIT AU LANCEMENT SUIVANT : UNE SORTIE PROPRE ÉCRIT DÉSORMAIS SA FIN DANS LE JOURNAL.** Demande de Fabien du 2026-12-12 (« Oui, la fin de séance »). Elle comble le premier manque laissé par l'entrée suivante : une mort brutale du principal ne laissait aucune ligne.
+  - **Ce qui manquait.** La 6ᵉ mort du GPU, un `taskkill` ou une coupure de courant tuent le principal sans qu'aucun écouteur ne se déclenche. Au lancement suivant, le journal relisait la séance précédente sans rien en dire : il fallait remarquer soi-même qu'elle s'arrêtait net.
+  - **La fin s'écrit.** Une sortie propre note « Attic se ferme. » à `will-quit` (`electron/plantages.cjs`). `app.quit()` est la seule sortie de `main.cjs`, par la fermeture de la dernière fenêtre et par `app:quitter`, et les deux chemins ont été éprouvés. À la fin d'une session Windows, rien ne garantit que `will-quit` passe : `session-end` écrit d'abord le stockage de la page, puis la fin. Ce dernier chemin n'est éprouvé que par une doublure.
+  - **Le lancement suivant le constate.** `seancePrecedente` (`electron/journal-plantages.cjs`) lit les lignes reprises de la séance précédente. Une séance est finie quand une fin suit son dernier démarrage. Sinon, un avertissement le dit, avec l'heure locale de sa dernière ligne : « La séance précédente s'est arrêtée sans se fermer ; sa dernière ligne date de 17:28:57. Les gestes de ses dernières secondes peuvent manquer au graphe. »
+    - La dernière phrase disait d'abord « de sa dernière minute environ », d'après la mesure de D7. D7-B, plus haut, l'a ramenée aux dernières secondes.
+    - C'est un avertissement, et non une erreur : un `taskkill` voulu ou une coupure de courant y mènent aussi. La pastille ne monte donc pas.
+    - Au premier lancement, rien n'est dit.
+  - **Éprouvé dans l'application**, Electron lancé sur le `dist/` de l'arbre, avec un profil jetable, en cinq lancements à la suite :
+    - premier lancement : rien n'est constaté. La dernière fenêtre fermée, « Attic se ferme. » est écrit, et l'application sort avec le code 0 ;
+    - deuxième lancement : rien n'est constaté. `app:quitter` écrit lui aussi sa fin ;
+    - troisième lancement, abattu par `taskkill /F` : aucune fin n'est écrite ;
+    - quatrième lancement : l'avertissement donne 17:28:57, l'heure de la dernière ligne de la séance abattue, et la pastille reste vide. Une rafale de morts du GPU suit : cinq sont journalisées, et le FATAL de la sixième ferme l'application sans écrire de fin ;
+    - cinquième lancement : l'avertissement donne 17:30:03, l'heure de la dernière ligne avant le FATAL.
+  - **Tenu par** cinq cas neufs dans `electron/journal-plantages.test.ts` et quatre dans `electron/plantages.test.ts`. Le cas de cohérence des mots lit désormais aussi les clés de la fin de séance. Trois défauts plantés ont été vérifiés, et chacun fait tomber son cas : la fin attachée à un autre événement que `will-quit`, le démarrage ignoré à la lecture de la séance, et le constat fait même pour une séance finie.
+  - **Ce qui reste.**
+    - Sur un profil où la version précédente a déjà écrit un journal, donc sans fin, le premier lancement de cette version dira à tort que la séance précédente s'est arrêtée d'un coup. Seuls les profils de développement sont touchés : le journal n'est dans aucune version publiée.
+    - Deux instances lancées sur le même profil mêlent leurs lignes dans le même fichier, et la lecture peut alors se tromper. Rien n'empêche ces deux instances : `main.cjs` ne prend pas de verrou d'instance unique.
+    - Sous Linux et sous macOS, une extinction du système n'est pas écoutée : `session-end` n'existe que sous Windows.
 
 - **LE COMPTE RENDU DE « CLONER UNE VOIX » ÉCRIT SES NOMBRES AVEC UNE VIRGULE EN FRANÇAIS.** Relevé le 2026-12-12 en vérifiant la PR #612 dans Electron ; correction demandée par Fabien le même jour (« Oui, corriger »).
   - **Ce qui se passait** : un clonage réussi affichait « 50.0 s de parole · temps réel ×0.96 » dans l'interface française. `toFixed` pose toujours un point. Le refus de mémoire, lui, passait déjà par l'utilitaire de la langue courante.
@@ -2058,7 +2109,7 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
   - **`localStorage` sur le disque (D7-A), et un point de vigilance.** Les écouteurs de D1, D3 et D5 appellent `session.flushStorageData()`. Chromium n'écrit `localStorage` sur le disque qu'environ une fois par minute, si bien qu'un geste peut se perdre à une mort brutale du principal.
     - Mesuré le 2026-12-12, avec un geste suivi d'un `taskkill /F` du principal. Sans écriture forcée, le geste fait 2 s avant est perdu, comme dans les trois mesures précédentes.
     - Avec l'écriture forcée, il est gardé deux fois sur deux : écriture 6 s après le geste et mort 1 s plus tard, puis écriture 2 s après et mort 0,5 s plus tard.
-    - La protection reste partielle : elle ne couvre ni la 6ᵉ mort du GPU, ni un `taskkill`, ni une coupure de courant.
+    - La protection reste partielle : elle ne couvre ni la 6ᵉ mort du GPU, ni un `taskkill`, ni une coupure de courant. D7-B, plus haut, la complète par une écriture toutes les deux secondes.
     - Le point de vigilance est écrit en tête d'`electron/plantages.cjs`, à relire avant de déplacer le graphe vers un autre stockage ou d'allonger le délai du journal de session.
   - **La fermeture d'un rendu mort (D8)** n'attend plus l'accusé de sauvegarde : 5 ms mesurées dans l'application, contre 3,0 s. Une page figée garde le délai, puisqu'elle peut encore répondre.
   - **Les erreurs de la page (D9)** arrivent par sa console, où Chromium les écrit préfixées « Uncaught ». Ni `src/` ni le préchargement n'ont été touchés. Une erreur non attrapée est une erreur et un rejet un avertissement. Le reste de la console est du détail, l'avertissement de ResizeObserver compris, et ne fait pas monter la pastille.
@@ -2081,7 +2132,7 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
     - Fermeture du rendu mort en 5 ms, puis sortie de l'application avec le code 0.
   - **Tenu par** `electron/journal-plantages.test.ts` (12 cas), `electron/plantages.test.ts` (22), `electron/fenetre-journal.test.ts` (10) et deux cas neufs dans `electron/fermeture-sauvegarde.test.ts`. `pont-canaux.test.ts` et `preload-bac-a-sable.test.ts` lisent désormais les deux préchargements. Deux défauts plantés ont été vérifiés : l'attente remise sur un rendu mort, puis l'écriture du stockage ôtée à la mort du GPU. Chacun fait tomber son cas.
   - **Ce qui n'est pas fait.**
-    - Une mort brutale du principal (FATAL du GPU, `taskkill`) ne laisse d'elle-même aucune ligne : seule l'absence de fin de séance la montre.
+    - Une mort brutale du principal (FATAL du GPU, `taskkill`) ne laisse d'elle-même aucune ligne. Le lancement suivant le dit désormais : voir l'entrée de la fin de séance, juste au-dessus.
     - Ce que Chromium pardonne aux morts du GPU espacées n'a pas été mesuré.
     - Rien n'a été vérifié sous Linux ni sous macOS.
     - Une levée dans le rendu propre d'`Atelier` atteint encore la frontière d'erreur globale de `src/main.tsx`. Elle est nommée ici, non traitée.

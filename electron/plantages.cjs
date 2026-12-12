@@ -29,16 +29,30 @@
 // gestes écrits 1 s, 6,9 s et 28,8 s avant une mort brutale du principal ont été perdus. Toute
 // fermeture propre écrit tout. La promesse du journal de session, « au plus 1,5 s de perte », ne vaut
 // donc que tant que le principal vit. `flushStorageData()` est appelé dans les écouteurs de D1, D3
-// et D5 : c'est une protection PARTIELLE, qui ne joue que si le principal survit assez longtemps pour
-// écrire. Elle ne couvre pas la 6ᵉ mort du GPU, ni un `taskkill`, ni une coupure de courant. Une
-// écriture périodique depuis le principal (D7-B) toucherait à cette promesse et reste à décider ;
-// quiconque déplace le graphe vers un autre stockage, ou allonge le délai du journal de session,
-// doit relire cette mesure d'abord.
+// et D5 (D7-A) : une protection PARTIELLE, qui ne joue que si le principal survit assez longtemps pour
+// écrire, et ne couvre ni la 6ᵉ mort du GPU, ni un `taskkill`, ni une coupure de courant.
+//
+// D7-B, DÉCIDÉ PAR FABIEN LE MÊME JOUR (« Oui, B1 à 2 s ») : le principal appelle aussi
+// `flushStorageData()` toutes les deux secondes (`ECRITURE_PERIODIQUE_MS`). Mesuré avant la décision,
+// dans une instance jetable :
+//   · la page n'a qu'une clé, `attic-encours`, réécrite entière 1,5 s après chaque geste ;
+//   · un flush après un geste écrit tout le graphe, deux octets par caractère : ~26 Ko réels pour le
+//     plus gros graphe livré (12 028 caractères), 2 à 3 ms de processeur ;
+//   · un flush sans geste n'écrit rien et reste sous la résolution du processeur (500 d'affilée) ;
+//   · le geste est sur le disque dès le tour suivant de la boucle du principal (deux fois sur deux).
+// LA PERTE À UNE MORT BRUTALE NE DEVRAIT PLUS DÉPASSER 1,5 + 2 = 3,5 s (calculé de ces mesures).
+// Éprouvé ensuite, le principal tué sans flush après un geste, puis relancé : geste gardé 8 fois sur
+// 9, dont quatre morts mesurées à 3,63–3,65 s du geste ; une perte, délai non mesuré (vers 3,7 s,
+// estimé), RESTÉE INEXPLIQUÉE. Témoin, période portée à 10 min : perdu 2 fois sur 2. Le prix est un
+// plafond d'écriture : au plus un flush utile par période, soit 47 Mo/h pour le gros graphe sous des
+// gestes ininterrompus, contre ~1,6 Mo/h au rythme de Chromium. Il croît avec le graphe.
+// Quiconque déplace le graphe vers un autre stockage, raccourcit cette période ou allonge le délai du
+// journal de session doit relire ces mesures d'abord.
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const util = require("util");
-const { creerJournal, capturerConsole } = require("./journal-plantages.cjs");
+const { creerJournal, capturerConsole, seancePrecedente } = require("./journal-plantages.cjs");
 const T = require("./plantages-textes.cjs");
 const { installerFenetreJournal } = require("./fenetre-journal.cjs");
 
@@ -47,6 +61,9 @@ const MORT_GPU_FATALE = 6;
 
 /** Un journal ne se recharge pas plus d'une fois par minute : une page qui meurt au chargement bouclerait. */
 const RECHARGE_JOURNAL_MS = 60_000;
+
+/** D7-B : la période de l'écriture du stockage par le principal. Voir le point de vigilance de D7. */
+const ECRITURE_PERIODIQUE_MS = 2000;
 
 /** Le texte d'une valeur levée, qui n'est pas toujours une `Error`. */
 function texteDe(valeur) {
@@ -70,7 +87,7 @@ function lireConsole(args) {
  * des doublures. Rien ici ne lève : une levée dans `uncaughtException` ferait sortir Node.
  */
 function installerEcouteurs({ app, BrowserWindow, dialog, session, journal, etat, proc, ouvrirJournal,
-  estLeJournal, horloge = () => Date.now() }) {
+  estLeJournal, horloge = () => Date.now(), repeter = (f, ms) => setInterval(f, ms), arreter = (j) => clearInterval(j) }) {
   const dire = (niveau, source, cle, valeurs = {}, extra = {}) => {
     const formulees = valeurs.raison === undefined ? valeurs : { ...valeurs, raison: T.nommerRaison(etat.langue, valeurs.raison) };
     return journal.noter({ niveau, source, cle, valeurs, message: T.formuler(etat.langue, cle, formulees), ...extra });
@@ -88,6 +105,28 @@ function installerEcouteurs({ app, BrowserWindow, dialog, session, journal, etat
       try { dire("avertissement", "principal", "stockage.echec", { message: texteDe(e) }); } catch { /* jamais de levée */ }
     }
   };
+
+  // ─── D7-B : le stockage écrit toutes les deux secondes ───
+  // EN SILENCE : une ligne au journal toutes les deux secondes le remplirait. Seul le premier échec
+  // se dit. `session.defaultSession` n'existe qu'une fois l'application prête, et l'écriture s'arrête
+  // à la sortie, qui écrit tout d'elle-même.
+  let echecPeriodiqueDit = false;
+  const ecrireEnSilence = () => {
+    try {
+      const s = session && session.defaultSession;
+      if (s) s.flushStorageData();
+    } catch (e) {
+      if (echecPeriodiqueDit) return;
+      echecPeriodiqueDit = true;
+      try { dire("avertissement", "principal", "stockage.echec", { message: texteDe(e) }); } catch { /* jamais de levée */ }
+    }
+  };
+  let periodique = null;
+  app.whenReady().then(() => {
+    periodique = repeter(ecrireEnSilence, ECRITURE_PERIODIQUE_MS);
+    if (periodique && typeof periodique.unref === "function") periodique.unref();
+  }).catch(() => {});
+  app.on("will-quit", () => { if (periodique) arreter(periodique); periodique = null; });
 
   // ─── D1 : le rendu mort ───
   const enDialogue = new WeakSet();
@@ -235,7 +274,39 @@ function installerEcouteurs({ app, BrowserWindow, dialog, session, journal, etat
     });
   });
 
+  // ─── La fin de séance ───
+  // UNE SORTIE PROPRE S'ÉCRIT, pour que la séance qui n'en a pas se reconnaisse au lancement suivant
+  // (`seancePrecedente`). `app.quit()` est la seule sortie de `main.cjs`, par `app:quitter` et par la
+  // fermeture de la dernière fenêtre (lu le 2026-12-12), et il passe par `will-quit`. Qu'une fin de
+  // session Windows y passe aussi n'a pas été mesuré : `session-end` écrit la fin, et le stockage,
+  // avant elle.
+  let finEcrite = false;
+  const marquerFin = (cle) => {
+    if (finEcrite) return;
+    finEcrite = true;
+    try { dire("info", "principal", cle); } catch { /* jamais de levée */ }
+  };
+  app.on("will-quit", () => marquerFin("seance.fin"));
+  app.on("browser-window-created", (_e, fenetre) => {
+    if (!fenetre || typeof fenetre.on !== "function") return;
+    fenetre.on("session-end", () => { ecrireStockage(); marquerFin("seance.fin.systeme"); });
+  });
+
   return { mortsGpu: () => mortsGpu };
+}
+
+/**
+ * Dit au lancement que la séance précédente s'est arrêtée sans se fermer. UN AVERTISSEMENT, ET NON
+ * UNE ERREUR : un `taskkill` voulu ou une coupure de courant y mènent aussi, et la pastille ne compte
+ * que les erreurs de l'application.
+ */
+function constaterInterruption({ journal, etat, precedente, maintenant = new Date() }) {
+  if (!precedente || precedente.finie) return null;
+  const valeurs = { derniere: T.heureLisible(precedente.derniere, maintenant) };
+  return journal.noter({
+    niveau: "avertissement", source: "principal", cle: "seance.interrompue", valeurs,
+    message: T.formuler(etat.langue, "seance.interrompue", valeurs),
+  });
 }
 
 /**
@@ -247,6 +318,8 @@ function installerEcouteurs({ app, BrowserWindow, dialog, session, journal, etat
 function installerPlantages({ electron, dev, proc = process, systemeFichiers = fs }) {
   const { app, BrowserWindow, dialog, ipcMain, shell, clipboard, session } = electron;
   const journal = creerJournal({ dossier: app.getPath("userData"), fs: systemeFichiers });
+  // LA SÉANCE PRÉCÉDENTE, telle que le journal vient de relire ses lignes.
+  const precedente = seancePrecedente(journal.entrees());
   // LA LANGUE DU SYSTÈME EN ATTENDANT CELLE DE L'INTERFACE : `app.getLocale()` ne répond qu'une fois
   // l'application prête, et la barre d'outils annonce la sienne en montant.
   const etat = { langue: T.langueDe(Intl.DateTimeFormat().resolvedOptions().locale), annoncee: false };
@@ -255,10 +328,13 @@ function installerPlantages({ electron, dev, proc = process, systemeFichiers = f
   capturerConsole(console, journal, util.format);
   const lancement = { version: app.getVersion(), electron: proc.versions.electron, plateforme: `${proc.platform} ${os.release()}` };
   journal.noter({ niveau: "info", source: "principal", cle: "demarrage", valeurs: lancement, message: T.formuler(etat.langue, "demarrage", lancement) });
+  constaterInterruption({ journal, etat, precedente });
 
   const fenetre = installerFenetreJournal({ app, BrowserWindow, ipcMain, shell, clipboard, journal, etat, dev });
   installerEcouteurs({ app, BrowserWindow, dialog, session, journal, etat, proc, ouvrirJournal: fenetre.ouvrir, estLeJournal: fenetre.estLeJournal });
   return { journal, etat, fenetre };
 }
 
-module.exports = { MORT_GPU_FATALE, installerPlantages, installerEcouteurs, lireConsole, texteDe };
+module.exports = {
+  MORT_GPU_FATALE, ECRITURE_PERIODIQUE_MS, installerPlantages, installerEcouteurs, constaterInterruption, lireConsole, texteDe,
+};

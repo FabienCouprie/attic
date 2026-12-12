@@ -28,7 +28,7 @@ test.describe("la politique de sécurité de l'application livrée", () => {
     const profil = mkdtempSync(join(tmpdir(), "attic-csp-"));
     const app = await electron.launch({
       args: [RACINE, `--user-data-dir=${profil}`],
-      env: { ...process.env, NODE_ENV: "test", ATTIC_SANS_MAJ: "1" },
+      env: { ...process.env, NODE_ENV: "test" },
     });
     try {
       const page = await app.firstWindow();
@@ -67,7 +67,7 @@ test.describe("la politique de sécurité de l'application livrée", () => {
     const profil = mkdtempSync(join(tmpdir(), "attic-csp-"));
     const app = await electron.launch({
       args: [RACINE, `--user-data-dir=${profil}`],
-      env: { ...process.env, NODE_ENV: "test", ATTIC_SANS_MAJ: "1" },
+      env: { ...process.env, NODE_ENV: "test" },
     });
     try {
       const page = await app.firstWindow();
@@ -149,7 +149,7 @@ test.describe("la politique de sécurité de l'application livrée", () => {
     const profil = mkdtempSync(join(tmpdir(), "attic-csp-vosk-"));
     const app = await electron.launch({
       args: [RACINE, `--user-data-dir=${profil}`],
-      env: { ...process.env, NODE_ENV: "test", ATTIC_SANS_MAJ: "1" },
+      env: { ...process.env, NODE_ENV: "test" },
     });
     try {
       const page = await app.firstWindow();
