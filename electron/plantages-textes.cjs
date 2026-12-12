@@ -24,6 +24,7 @@ const TEXTES = {
     "processus.autre": "Processus {type}{service} arrêté : {raison} (code {code}).",
     "page.exception": "Erreur non attrapée dans la page : {message}",
     "page.rejet": "Promesse rejetée sans gestionnaire dans la page : {message}",
+    "page.frontiere": "Erreur attrapée dans la page : {message}",
     "stockage.ecrit": "Stockage de la page écrit sur le disque.",
     "stockage.echec": "Le stockage de la page n'a pas pu être écrit sur le disque : {message}",
 
@@ -77,6 +78,7 @@ const TEXTES = {
     "processus.autre": "{type}{service} process stopped: {raison} (code {code}).",
     "page.exception": "Uncaught error in the page: {message}",
     "page.rejet": "Unhandled promise rejection in the page: {message}",
+    "page.frontiere": "Error caught in the page: {message}",
     "stockage.ecrit": "Page storage written to disk.",
     "stockage.echec": "Page storage could not be written to disk: {message}",
 

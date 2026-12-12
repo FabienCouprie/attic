@@ -21,6 +21,7 @@
 // est journalisé. D5-A : chaque mort du processus graphique est journalisée et dite, avec le compte
 // qui reste avant la fermeture forcée ; les autres processus sont journalisés. D6-A : le journal,
 // voir `journal-plantages.cjs`. D9 : les erreurs non attrapées de la page arrivent par sa console.
+// D11-B (même jour) : celles qu'attrape une frontière de React aussi, sous une marque.
 //
 // ═══ D7, POINT DE VIGILANCE POUR L'AVENIR ═══
 //
@@ -54,6 +55,13 @@ function texteDe(valeur) {
   if (typeof valeur === "string") return valeur;
   try { return util.inspect(valeur, { depth: 2, breakLength: Infinity }); } catch { return String(valeur); }
 }
+
+/**
+ * D11-B : la marque des lignes de la console qu'écrit une frontière de React, et l'échec du chargement
+ * du catalogue. COPIE de `src/ui/marque-frontiere.ts`, que le principal ne peut pas importer ; un cas
+ * de `plantages.test.ts` relit l'original et refuse qu'elles divergent.
+ */
+const MARQUE_FRONTIERE = "[attic:frontiere]";
 
 /** `console-message` : l'objet d'Electron 35 et suivants, ou les arguments positionnels d'avant. */
 function lireConsole(args) {
@@ -228,6 +236,14 @@ function installerEcouteurs({ app, BrowserWindow, dialog, session, journal, etat
           const rejet = c.message.startsWith("Uncaught (in promise)");
           const texte = c.message.replace(/^Uncaught (\(in promise\) )?/, "");
           dire(rejet ? "avertissement" : "erreur", "page", rejet ? "page.rejet" : "page.exception", { message: `${texte}${lieu}` });
+          return;
+        }
+        // UNE ERREUR ATTRAPÉE PAR UNE FRONTIÈRE (D11-B) porte la marque : sa première ligne dit où et
+        // quoi, la suite est la pile de l'erreur puis celle des composants. La ligne que React écrit
+        // de son côté pour la même erreur, sans marque, reste un détail.
+        if (c.niveau === "error" && c.message.startsWith(`${MARQUE_FRONTIERE} `)) {
+          const [tete, ...suite] = c.message.slice(MARQUE_FRONTIERE.length + 1).split("\n");
+          dire("erreur", "page", "page.frontiere", { message: `${tete.trim()}${lieu}` }, suite.length ? { pile: suite.join("\n") } : {});
           return;
         }
         journal.noter({ niveau: "detail", source: "console-page", message: `${c.message}${lieu}`, ephemere: true });

@@ -2018,6 +2018,24 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Fixed
 
+- **« RÉESSAYER », APRÈS UNE CHUTE DE L'ATELIER, RECHARGE LA PAGE ET NE REMET PLUS LE GRAPHE DU LANCEMENT ; LES ERREURS ATTRAPÉES PAR UNE FRONTIÈRE ENTRENT AU JOURNAL.** Décisions D10-A, D11-B et D12-A de Fabien du 2026-12-12, prises sur la mesure du même jour.
+  - **Ce qui se passait, mesuré dans l'application** (Electron, profil jetable, le plus gros graphe livré). Une chute dans le rendu d'`Atelier` fait prendre l'écran à la frontière globale. Son bouton « Réessayer » remontait l'application, et le graphe revenait tel qu'au chargement de la page : un nœud déplacé à 660 avant la chute revenait à 520, sa place au chargement. Le journal de session réécrivait aussitôt l'en-cours avec ce vieux graphe. Le travail fait depuis le chargement était donc perdu à l'écran comme dans la sauvegarde de séance.
+    - La cause : au remontage, `useEnCours` relit `demarrage().encours`, que `ui/fenetre.ts` ne lit qu'une fois par chargement de page.
+    - Le journal ne voyait rien de ces chutes. React 19 écrit une erreur attrapée par un simple `console.error(erreur)`, sans le préfixe « Uncaught » que la règle D9 reconnaît. Une palette tombée dans sa frontière locale, comme l'atelier tombé dans la globale, ne laissait que des détails éphémères : la pastille restait vide et le fichier ne recevait rien.
+  - **D10-A, « Réessayer » recharge la page** (`ui/ErreurBoundary.tsx`). Un rechargement relit l'en-cours courant : mesuré, un geste fait avant le rechargement est retrouvé après. Le graphe revient, moins au plus les gestes des 1,5 dernières secondes. Les résultats calculés sont perdus, comme au remontage.
+  - **D11-B, une marque dans la console.** Les deux frontières écrivent leur ligne précédée de `[attic:frontiere]` (`ui/marque-frontiere.ts`), et le principal en fait une erreur du journal (`electron/plantages.cjs`) : « Erreur attrapée dans la page : La palette a levé une erreur. Error: … ».
+    - La première ligne dit où et quoi ; la suite, pile de l'erreur puis pile des composants, devient la pile de l'entrée.
+    - La frontière globale, qui ne disait rien, écrit désormais « L'application a levé une erreur. ».
+    - L'échec du chargement du catalogue, qui laisse la page vide, prend la même marque.
+    - La ligne que React écrit de son côté pour la même erreur reste un détail : sans cela, chaque chute compterait deux erreurs.
+    - Le principal garde une copie de la marque, car il ne peut pas importer `src/` ; un cas relit l'original et refuse qu'elles divergent.
+  - **D12-A, la frontière d'`Atelier`.** La décision ouverte dans `ui/frontieres-posees.test.ts` est close : la frontière globale reste le dernier recours pour ce qui lève dans le rendu d'`Atelier`, qui tient le graphe, et son « Réessayer » recharge la page.
+  - **Éprouvé dans l'application**, Electron sur le `dist/` de l'arbre, avec un profil jetable et le même graphe.
+    - La palette, tombée dans sa frontière par un vrai rendu qui lève, laisse « Erreur attrapée dans la page : La palette a levé une erreur. Error: … » dans le fichier du journal, et la pastille passe à 1.
+    - Un nœud a été déplacé à 660, puis l'atelier est tombé dans la frontière globale. Après « Réessayer », la page a été rechargée (navigation de type `reload`) et le nœud est toujours à 660, à l'écran comme dans l'en-cours. Le journal porte « L'application a levé une erreur. », et la pastille passe à 2.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` propre sur les fichiers touchés. Vitest sur `electron/`, `src/ui`, `src/docs`, l'i18n et `scripts/` : 2 703 cas verts et un rouge, `arbre-des-dependances`, qui tient à l'arbre de travail : son `node_modules` a été installé sans scripts.
+  - **Tenu par** `ui/ErreurBoundary.test.ts` (3 cas, neuf) et un cas neuf de `electron/plantages.test.ts`. Les cas des frontières attendent la marque. Trois défauts plantés ont été vérifiés, et chacun fait tomber son cas : « Réessayer » qui remonte au lieu de recharger, la copie de la marque divergente dans le principal, et une ligne marquée prise pour une erreur à un autre niveau que `error`.
+
 - **LE COMPTE RENDU DE « CLONER UNE VOIX » ÉCRIT SES NOMBRES AVEC UNE VIRGULE EN FRANÇAIS.** Relevé le 2026-12-12 en vérifiant la PR #612 dans Electron ; correction demandée par Fabien le même jour (« Oui, corriger »).
   - **Ce qui se passait** : un clonage réussi affichait « 50.0 s de parole · temps réel ×0.96 » dans l'interface française. `toFixed` pose toujours un point. Le refus de mémoire, lui, passait déjà par l'utilitaire de la langue courante.
   - **La correction** : `messageDeRendu`, dans `src/plugins/cloner-voix.ts`, fait passer la durée et le temps réel par le même utilitaire. Le compte rendu se lit désormais « 46,3 s de parole · temps réel ×0,99 » en français, et toujours « 49.5 s of speech · real time ×0.98 » en anglais.
@@ -2051,7 +2069,7 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
     - La protection reste partielle : elle ne couvre ni la 6ᵉ mort du GPU, ni un `taskkill`, ni une coupure de courant.
     - Le point de vigilance est écrit en tête d'`electron/plantages.cjs`, à relire avant de déplacer le graphe vers un autre stockage ou d'allonger le délai du journal de session.
   - **La fermeture d'un rendu mort (D8)** n'attend plus l'accusé de sauvegarde : 5 ms mesurées dans l'application, contre 3,0 s. Une page figée garde le délai, puisqu'elle peut encore répondre.
-  - **Les erreurs de la page (D9)** arrivent par sa console, où Chromium les écrit préfixées « Uncaught ». Ni `src/` ni le préchargement n'ont été touchés. Une erreur non attrapée est une erreur et un rejet un avertissement. Le reste de la console est du détail, l'avertissement de ResizeObserver compris, et ne fait pas monter la pastille.
+  - **Les erreurs de la page (D9)** arrivent par sa console, où Chromium les écrit préfixées « Uncaught ». Ni `src/` ni le préchargement n'ont été touchés. Une erreur non attrapée est une erreur et un rejet un avertissement. Le reste de la console est du détail, l'avertissement de ResizeObserver compris, et ne fait pas monter la pastille. Les erreurs attrapées par une frontière y étaient aussi ; D11-B, plus haut, en fait des erreurs.
   - **La fenêtre du journal**, selon les choix de Fabien du même jour.
     - Elle s'ouvre par une icône de la barre, dans le groupe « Application ».
     - C'est une fenêtre à elle, qui survit à la page : dans l'application, son rendu a gardé son processus pendant que celui d'Attic mourait.
