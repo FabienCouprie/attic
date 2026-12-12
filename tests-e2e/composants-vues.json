@@ -444,6 +444,12 @@
     "entreeRequiseAutre": false
   },
   {
+    "id": "selecteur-multi-zones-midi",
+    "vue": "SelecteurZonesMidi",
+    "entreeAudio": false,
+    "entreeRequiseAutre": true
+  },
+  {
     "id": "separateur-ia",
     "vue": "VueUploadOnnx",
     "entreeAudio": true,

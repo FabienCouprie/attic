@@ -121,6 +121,8 @@ export function tailleDefaut(def: FicheUI): { width: number; height: number } {
   if (def.id === "sequenceur-accords") return { width: 480, height: 380 };
   if (def.id === "enveloppe-adsr") return { width: 420, height: 300 };
   if (def.id === "selecteur-multi-zones") return { width: 460, height: 340 };
+  // Le rouleau, sa règle, le zoom, la ligne de la sélection et la liste des zones, l'un sous l'autre.
+  if (def.id === "selecteur-multi-zones-midi") return { width: 480, height: 420 };
   if (def.id === "collection-lecteur-musique") return { width: 380, height: 320 };
   if (def.id.startsWith("collection-")) return { width: 380, height: 280 };
   if (def.id === "lecteur-analyse") return { width: 380, height: 300 };
