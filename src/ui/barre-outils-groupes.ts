@@ -72,6 +72,7 @@ export const OUTILS: OutilBarre[] = [
   { id: "doc", famille: "application", cle: "barre.doc" },
   { id: "maj", famille: "application", cle: "barre.maj" },
   { id: "modeles", famille: "application", cle: "barre.modeles" },
+  { id: "journal", famille: "application", cle: "barre.journal" },
 
   { id: "audio", famille: "execution", cle: "barre.audio" },
   { id: "reinitialiser", famille: "execution", cle: "barre.reinitialiser" },

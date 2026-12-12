@@ -181,7 +181,6 @@ const DETTE = new Map<string, number>([
   ["src/audio/sfz.test.ts", 497],
   ["src/core/boucle-graphe.test.ts", 465],
   ["src/vues-domaine/SelecteurMultiZones.tsx", 459],
-  ["src/ui/BarreOutils.tsx", 408],
   ["src/audio/clavier-banque.test.ts", 439],
   ["src/vues-domaine/FormeOnde.tsx", 408],
 ]);

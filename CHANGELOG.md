@@ -1943,6 +1943,54 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Fixed
 
+- **UNE PANNE NE LAISSE PLUS UNE PAGE BLANCHE MUETTE NI UN DIALOGUE ANGLAIS QUI BLOQUE L'APPLICATION, ET CE QUI ARRIVE ENTRE DANS UN JOURNAL OUVERT DEPUIS LA BARRE DU HAUT.** Neuf décisions de Fabien du 2026-12-12 (D1 à D9), prises sur cinq pannes reproduites le même jour dans une instance jetable, et sa consigne : « rendre une fenêtre de log visible dans l'application à la demande via clic sur le menu du haut avec des modes du plus au moins verbeux ».
+  - **Ce qui se passait, mesuré sur Electron 43.8.3.** Aucun écouteur de `render-process-gone`, de `child-process-gone`, d'`uncaughtException` ni d'`unresponsive` n'existait dans `electron/`.
+    - Un rendu mort laissait une fenêtre entièrement blanche, sans un mot. Ctrl+R et F5 n'y faisaient rien, et la fermer prenait 3,0 s.
+    - Une exception du principal ouvrait le dialogue d'Electron, en anglais, et le bloquait : un appel au pont a attendu 16,2 s, jusqu'au clic. Rien n'en restait ensuite.
+    - Un rejet de promesse du principal n'écrivait qu'un avertissement sur stderr.
+    - À la 6ᵉ mort rapprochée du processus graphique, Chromium fermait toute l'application, sans prévenir.
+    - Une fenêtre figée gardait sa dernière image, qui avait l'air normale.
+  - **Le rendu mort (D1).** Un dialogue, en français ou en anglais selon l'interface, propose « Recharger » ou « Fermer la fenêtre » sans bloquer le principal. Il dit que le graphe est gardé, sauf les gestes des toutes dernières secondes, et que les résultats calculés sont perdus. Échap recharge. Une fenêtre cachée n'a pas de dialogue, et la fenêtre du journal se recharge seule, une fois par minute au plus.
+  - **La fenêtre figée (D2).** Le début du gel est journalisé, puis sa fin et sa durée. La durée est un minimum : `unresponsive` arrive environ 16 s après la première entrée restée sans réponse.
+  - **L'exception du principal (D3).** Elle est journalisée avec sa pile, puis dite une fois par séance par un dialogue qui ne bloque rien : « L'application continue », avec un bouton « Ouvrir le journal ». Le dialogue d'Electron disparaît, puisqu'il ne s'affiche que s'il est le seul écouteur.
+  - **Le rejet du principal (D4)** est journalisé, sans dialogue.
+  - **Les processus enfants (D5).** Chaque mort du processus graphique est journalisée et dite. Le dialogue donne le nombre de morts depuis le lancement et combien il en reste avant la fermeture forcée. Un nouveau dialogue remplace celui de la mort précédente. Les autres processus, le service audio par exemple, sont journalisés. Une sortie propre est ignorée.
+  - **Le journal (D6-A).** Il est écrit dans `plantages.log` sous `userData`, une ligne JSON par événement. Le fichier est borné à 1 Mio, et une génération est gardée. L'écriture est synchrone, pour qu'une ligne existe même si le processus meurt juste après. La console du principal y entre aussi : `log` en info, `warn` et `error` en avertissement. La console de la page reste en mémoire, en détail. Les vidages natifs de Crashpad (D6-B) ont été mesurés, puis écartés sur la réponse de Fabien :
+    - ils pèsent 1,04 Mo pour un rendu, de 0,29 à 0,53 Mo pour le GPU, et 34,8 Mo pour le principal tombé au FATAL du GPU ;
+    - ils ne contiennent pas le graphe, cherché en UTF-8 et en UTF-16 ;
+    - ils portent le nom du compte dans des chemins ;
+    - leur processus coûte 9,1 Mo en permanence.
+  - **`localStorage` sur le disque (D7-A), et un point de vigilance.** Les écouteurs de D1, D3 et D5 appellent `session.flushStorageData()`. Chromium n'écrit `localStorage` sur le disque qu'environ une fois par minute, si bien qu'un geste peut se perdre à une mort brutale du principal.
+    - Mesuré le 2026-12-12, avec un geste suivi d'un `taskkill /F` du principal. Sans écriture forcée, le geste fait 2 s avant est perdu, comme dans les trois mesures précédentes.
+    - Avec l'écriture forcée, il est gardé deux fois sur deux : écriture 6 s après le geste et mort 1 s plus tard, puis écriture 2 s après et mort 0,5 s plus tard.
+    - La protection reste partielle : elle ne couvre ni la 6ᵉ mort du GPU, ni un `taskkill`, ni une coupure de courant.
+    - Le point de vigilance est écrit en tête d'`electron/plantages.cjs`, à relire avant de déplacer le graphe vers un autre stockage ou d'allonger le délai du journal de session.
+  - **La fermeture d'un rendu mort (D8)** n'attend plus l'accusé de sauvegarde : 5 ms mesurées dans l'application, contre 3,0 s. Une page figée garde le délai, puisqu'elle peut encore répondre.
+  - **Les erreurs de la page (D9)** arrivent par sa console, où Chromium les écrit préfixées « Uncaught ». Ni `src/` ni le préchargement n'ont été touchés. Une erreur non attrapée est une erreur et un rejet un avertissement. Le reste de la console est du détail, l'avertissement de ResizeObserver compris, et ne fait pas monter la pastille.
+  - **La fenêtre du journal**, selon les choix de Fabien du même jour.
+    - Elle s'ouvre par une icône de la barre, dans le groupe « Application ».
+    - C'est une fenêtre à elle, qui survit à la page : dans l'application, son rendu a gardé son processus pendant que celui d'Attic mourait.
+    - Elle a quatre modes, du moins au plus bavard : « Erreurs », « Avertissements », « Infos » et « Détails ». Elle s'ouvre sur le deuxième, et retient le dernier choisi.
+    - Une pastille rouge sur l'icône compte les erreurs non vues, et seulement elles.
+    - Elle offre « Copier » et « Ouvrir le dossier ».
+    - La séance précédente y est relue, éteinte et marquée.
+    - Elle se ferme avec la dernière fenêtre d'Attic, pour que l'application quitte.
+    - Sa page, `public/journal.html`, n'est pas construite par Vite : une seconde entrée aurait changé le découpage du bundle. Son préchargement, `electron/preload-journal.cjs`, n'ouvre que quatre canaux, et chacun vérifie que l'appel vient d'elle.
+  - **La place dans la barre.** L'icône coûtait deux lignes à `ui/BarreOutils.tsx`, en dette et à son plafond. Sur décision de Fabien, l'indicateur de mémoire en sort, dans `ui/IndicateurMemoire.tsx`, avec son relevé. La barre passe de 407 à 390 lignes de code et quitte la dette, qui passe de quinze fichiers à quatorze. Effet de bord : seul l'indicateur se rend toutes les deux secondes, et non plus la barre entière.
+  - **Vérifié dans l'application**, Electron lancé directement sur le `dist/` construit depuis l'arbre, avec un profil jetable et hors ligne. Les dialogues ont été lus et cliqués par UI Automation.
+    - Rendu abattu : le dialogue s'affiche en français, et « Recharger » rend la page sur un rendu neuf, avec le graphe de 5 nœuds.
+    - Exception du principal : pendant le dialogue, le pont répond et l'inspecteur répond en 111 ms. Une seconde exception n'ouvre pas de second dialogue.
+    - Deux morts du GPU : un seul dialogue à l'écran, « 2 fois », « il en reste 4 ».
+    - Page figée 30 s : début et fin du gel journalisés.
+    - Erreur et rejet dans la page : pastille à 1, vidée par le clic.
+    - Fermeture du rendu mort en 5 ms, puis sortie de l'application avec le code 0.
+  - **Tenu par** `electron/journal-plantages.test.ts` (12 cas), `electron/plantages.test.ts` (22), `electron/fenetre-journal.test.ts` (10) et deux cas neufs dans `electron/fermeture-sauvegarde.test.ts`. `pont-canaux.test.ts` et `preload-bac-a-sable.test.ts` lisent désormais les deux préchargements. Deux défauts plantés ont été vérifiés : l'attente remise sur un rendu mort, puis l'écriture du stockage ôtée à la mort du GPU. Chacun fait tomber son cas.
+  - **Ce qui n'est pas fait.**
+    - Une mort brutale du principal (FATAL du GPU, `taskkill`) ne laisse d'elle-même aucune ligne : seule l'absence de fin de séance la montre.
+    - Ce que Chromium pardonne aux morts du GPU espacées n'a pas été mesuré.
+    - Rien n'a été vérifié sous Linux ni sous macOS.
+    - Une levée dans le rendu propre d'`Atelier` atteint encore la frontière d'erreur globale de `src/main.tsx`. Elle est nommée ici, non traitée.
+
 - **LE CROISEMENT DE « GRAINES » SUR « DÉBUT DE BOUCLE COLLECTION » EST VERT, ET « IDENTIQUES » SUR UN LOT EST ENFIN TENU PAR UN TEST.** Demande de Fabien du 2026-12-12, après le relevé fait pendant la PR #615 : `CROISEMENT_FICHES=boucle-collection-debut npm run croisement` tombait sur « coïncidence : boucle-collection-debut·Graines = Une par tour, Identiques ne coïncide plus ».
   - **Depuis quand.** Depuis sa naissance. Le réglage et l'inscription sont entrés dans le même commit, 5960a4f5, PR #511. Rejoué dans un arbre détaché à sa fusion, 0797fa4f, le croisement y tombe à l'identique, et le relevé des cinq débuts de boucle à graines y est le même que sur `master` b0e2f14e. Avant ce commit, le début collection n'avait aucun réglage à choix et restait hors du périmètre. La passe de croisement n'est pas dans la passe complète (`BANC_CROISEMENT=1`), et la PR #511 ne l'avait pas lancée.
   - **Où était le défaut : dans l'attendu déclaré.** La coïncidence « Une par tour » = « Identiques » était inscrite pour les quatre débuts d'un coup (`DEBUTS_A_GRAINES_DES_PASSES`). Elle est vraie sur les débuts par voix, par créneau et par cercle, que le banc fait rendre. Le début collection, lancé seul, ne rend rien sans lot en cours (« Le lot démarre avec le graphe ») : ses deux lancers sont des rendus vides, qui ne décident rien. Ni le nœud ni le garde n'étaient en faute : le garde relève les identifiants, et « Une par tour » est bien celui que range le réglage, « Une par passe » n'en étant que le libellé.
