@@ -159,7 +159,7 @@ The « Journey » output gives, voice by voice, the starting note, the arrival n
         voix, tenueDepart, glissement, tenueArrivee,
         richesse: Math.round(ctx.paramNombre("Richesse", 4)),
         niveau: ctx.paramNombre("Volume", 80) / 100,
-      });
+      }, ctx.signal);
 
       const tenues = voix.filter((v) => v.de === v.vers).length;
       const entete = en()

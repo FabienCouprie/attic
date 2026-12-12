@@ -154,8 +154,10 @@ export function creerMoteur(p: PretsDuMoteur): Moteur {
   /**
    * Arrêter l'exécution en cours, sans rien effacer : les résultats déjà calculés restent en place.
    *
-   * L'arrêt est demandé, pas immédiat : le nœud en cours reçoit son signal et s'arrête quand il le
-   * consulte ; la boucle, elle, n'enchaîne plus le suivant. LA FILE SE VIDE AUSSI : une demande en
+   * LA PASSE N'ATTEND PAS LE NŒUD EN COURS : elle cesse de l'attendre à l'instant de l'arrêt, qu'il
+   * consulte son signal ou non (`jusquALArret`, `core/annulation.ts`), et n'enchaîne plus le suivant.
+   * Le nœud, lui, s'arrête quand il consulte son signal ; un worker des socles hors du fil est
+   * terminé, un processus est tué. LA FILE SE VIDE AUSSI : une demande en
    * attente aurait démarré juste après l'arrêt, et le bouton aurait paru ne rien faire.
    */
   const arreter = () => {

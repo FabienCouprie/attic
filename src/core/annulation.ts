@@ -53,3 +53,32 @@ export class ErreurAnnulation extends Error {
  */
 export const estAnnulation = (e: unknown): boolean =>
   !!e && typeof e === "object" && (e as { attic?: unknown }).attic === MARQUE;
+
+/**
+ * Le travail, ou une annulation À L'INSTANT OÙ LE SIGNAL S'ABAT, que le travail l'ait lu ou non.
+ *
+ * ═══ CE QUI ARRIVAIT SANS CELA, MESURÉ LE 2026-12-12 ═══
+ *
+ * La passe attendait la promesse de l'exécuteur sans regarder le signal. Un exécuteur qui l'ignore
+ * — un calcul par canal dans un worker, par exemple — rendait « Arrêter » sans effet visible : sur
+ * « Reconstruction de phase (PGHI) », 31,7 s de calcul, l'arrêt demandé à 1,5 s ne changeait RIEN
+ * pendant 32,7 s, le nœud restant « En cours » et le bouton « Arrêter » ; puis le calcul était jeté.
+ * Et un exécuteur qui ne rend jamais bloquait le moteur jusqu'au rechargement : aucun ▶ ne partait.
+ *
+ * LE TRAVAIL ABANDONNÉ N'EST PAS TUÉ, il ne peut pas l'être d'ici : il continue, et ce qu'il rend
+ * n'est plus écouté. Ses rejets sont pris, pour qu'aucun ne sorte en erreur non rattrapée. C'est à
+ * qui tient un worker ou un processus de le terminer sur le même signal.
+ */
+export async function jusquALArret<R>(travail: () => R | Promise<R>, signal: AbortSignal | undefined): Promise<R> {
+  if (!signal) return await travail();
+  if (signal.aborted) throw new ErreurAnnulation();
+  const enVol = Promise.resolve(travail());
+  return await new Promise<R>((resolve, reject) => {
+    const surArret = () => reject(new ErreurAnnulation());
+    signal.addEventListener("abort", surArret, { once: true });
+    enVol.then(
+      (v) => { signal.removeEventListener("abort", surArret); resolve(v); },
+      (e) => { signal.removeEventListener("abort", surArret); reject(e); },
+    );
+  });
+}

@@ -114,7 +114,7 @@ export async function lancerFiche(
   });
   try {
     // LE MESSAGE EST CELUI QUE LE MOTEUR POSERAIT, valeurs de choix inconnues et recueil du domaine compris.
-    const r = annoterValeursInconnues((await executerEtRecueillir(() => fiche.executer(ctx as never))) as {
+    const r = annoterValeursInconnues((await executerEtRecueillir(() => fiche.executer(ctx as never), undefined)) as {
       valeurs?: unknown[]; message?: string; erreur?: boolean; affichage?: Record<string, unknown>;
     } | undefined, valeursInconnues(), direValeursInconnues);
     return { valeurs: r?.valeurs ?? [], message: r?.message ?? "", erreurRendue: r?.erreur === true, levee: null,

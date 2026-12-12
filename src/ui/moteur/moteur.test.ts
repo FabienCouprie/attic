@@ -11,6 +11,9 @@
 //     garde les siens, même si la liaison change avant qu'elle ne parte ;
 //   - deux demandes ne tournent jamais ensemble : la seconde attend la fin de la première ;
 //   - `arreter` abat la passe en cours, qui le dit à l'instant, et vide la file ;
+//   - ET LA PASSE FINIT SANS ATTENDRE UN NŒUD QUI IGNORE SON SIGNAL. Relevé dans l'application le
+//     2026-12-12 : « Arrêter » ne changeait rien pendant tout le calcul d'un worker, et un nœud qui
+//     ne rend jamais bloquait le moteur jusqu'au rechargement ;
 //   - `remettreAZero` abat la passe en cours, puis lâche ses nœuds du cache ;
 //   - MAIS SEULEMENT SI ELLE TOUCHE UN NŒUD QUE LA PASSE EXÉCUTE. Relevé dans l'application le
 //     2026-12-12 : régler, remettre à zéro ou supprimer un nœud posé pendant un run tuait le
@@ -49,6 +52,20 @@ const GRAPHE: InstantaneDeGraphe = {
   metas: [],
 };
 
+/**
+ * Une source SOURDE : elle ignore son signal et ne rend jamais, comme un calcul dans un worker qui
+ * ne reçoit pas l'arrêt, ou un exécuteur bloqué. Relevé le 2026-12-12 : elle bloquait le moteur.
+ */
+registre.enregistrer({
+  ...source, id: "essai:sourde", nom: "Sourde", resume: "Ne rend jamais",
+  executer: () => new Promise<never>(() => {}),
+});
+const SOURDE: InstantaneDeGraphe = {
+  noeuds: [{ id: "a", data: { ficheId: "essai:sourde", parametres: {} } } as NoeudG],
+  aretes: [] as AreteG[],
+  metas: [],
+};
+
 /** Deux sources sans lien : un ▶ sur `a` n'exécute pas `b`, qui est pourtant dans le graphe. */
 const DEUX_SOURCES: InstantaneDeGraphe = {
   noeuds: [...GRAPHE.noeuds, { id: "b", data: { ficheId: "essai:dossier", parametres: {} } } as NoeudG],
@@ -76,6 +93,7 @@ function moteur(graphe: InstantaneDeGraphe = GRAPHE) {
 
 /** Laisse les promesses en attente avancer, et la respiration de la passe passer. */
 const souffler = () => new Promise<void>((r) => setTimeout(r, 5));
+const attendre = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 beforeEach(() => {
   // LE PILOTE DU LOT DEMANDE `window.api` pour lire ses dossiers : sous Node, la fenêtre est le global,
@@ -118,6 +136,21 @@ describe("le moteur et ses commandes", () => {
     expect(await enFile).toBeUndefined();
     expect(m.genres().filter((g) => g === "passeCommencee")).toHaveLength(1);
     expect(m.dits.at(-1)).toMatchObject({ genre: "passeTerminee", raison: "arret" });
+  });
+
+  it("ARRÊTER N'ATTEND PAS UN NŒUD QUI IGNORE SON SIGNAL ET NE REND JAMAIS : la passe finit, et le ▶ suivant part", async () => {
+    const m = moteur(SOURDE);
+    const premiere = m.envoyer({ genre: "lancer" });
+    await souffler();
+    m.envoyer({ genre: "arreter" });
+    // Avant : la passe attendait la promesse du nœud, et elle n'arrivait jamais.
+    expect(await Promise.race([premiere.then(() => "finie"), attendre(500).then(() => "toujours en cours")])).toBe("finie");
+    expect(m.dits.at(-1)).toMatchObject({ genre: "passeTerminee", raison: "arret" });
+    const seconde = m.envoyer({ genre: "lancer", cible: "a" });
+    await souffler();
+    expect(m.genres().filter((g) => g === "passeCommencee")).toHaveLength(2);
+    m.envoyer({ genre: "arreter" });
+    await seconde;
   });
 
   it("REMETTRE À ZÉRO ABAT LA PASSE EN COURS, PUIS LÂCHE SES NŒUDS DU CACHE", async () => {

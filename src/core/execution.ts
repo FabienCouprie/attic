@@ -507,15 +507,17 @@ export async function executerLesNoeuds<TRuntime>(
     try {
       // UNE VALEUR DE CHOIX INCONNUE SE DIT dans le message du nœud, défaut H du contrôle des gammes,
       // et ce que le domaine a noté pendant que le nœud tournait aussi (`ouvrirRecueil`).
-      const res = annoterValeursInconnues(await executerEtRecueillir(() => fn(contexteDuNoeud)), valeursInconnues(), p.direValeursInconnues);
-      // Le nœud a été réinitialisé pendant que sa promesse était en vol (le plugin a ignoré
-      // `signal`, ou a fini pile au moment de l'annulation) : ne pas écraser l'état déjà remis à
-      // « attente » par le reset avec un résultat ou un statut périmé.
+      const res = annoterValeursInconnues(await executerEtRecueillir(() => fn(contexteDuNoeud), signal), valeursInconnues(), p.direValeursInconnues);
+      // Le nœud a été réinitialisé pendant que sa promesse était en vol (il a fini pile au moment
+      // de l'annulation) : ne pas écraser l'état déjà remis à « attente » par le reset avec un
+      // résultat ou un statut périmé. Un nœud qui ignore `signal` n'arrive plus ici après un arrêt :
+      // `executerEtRecueillir` lève l'annulation sans l'attendre.
       if (signal.aborted) break;
       await enregistrerLeRetour(quiATourne, res, retour);
     } catch (e) {
       // Même garde que côté succès : une exception levée après annulation (le plugin vérifie
-      // `signal.aborted` et lève pour sortir vite) ne doit pas non plus marquer le nœud « erreur ».
+      // `signal.aborted` et lève pour sortir vite, ou `executerEtRecueillir` lève à l'arrêt sans
+      // attendre le nœud) ne doit pas non plus marquer le nœud « erreur ».
       if (signal.aborted) break;
       enregistrerLEchec(quiATourne, e, retour);
     }

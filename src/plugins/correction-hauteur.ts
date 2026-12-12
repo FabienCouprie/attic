@@ -74,6 +74,7 @@ export const fiches: FicheAudio[] = ([
       // suivi de la resynthèse dans `corrigerHauteur` : relevé à l'audit du 2026-09-22, non fait.
       const voies = Array.from({ length: e.numberOfChannels }, (_, c) => e.getChannelData(c));
       const parVoie = await parCanal<OptionsCorrection, ResultatCorrection>(voies, o, {
+        signal: ctx.signal,
         creerWorker: () => new Worker(new URL("../workers/correction-hauteur-worker.ts", import.meta.url), { type: "module" }),
         calcul: corrigerHauteur,
         surProgres: (c, n) => ctx.onProgress?.(traduire("msg.correction.canal", String(c), String(n))),

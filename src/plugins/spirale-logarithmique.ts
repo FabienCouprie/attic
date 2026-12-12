@@ -80,6 +80,7 @@ export const fiches: FicheAudio[] = ([
       };
 
       const { echantillons, retenus, abandonnes } = await parUneFois<OptionsSonSpirale, SonSpirale>(o, {
+        signal: ctx.signal,
         creerWorker: () => new Worker(new URL("../workers/spirale-worker.ts", import.meta.url), { type: "module" }),
         calcul: sonDeSpirale,
       });

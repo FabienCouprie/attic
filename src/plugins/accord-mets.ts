@@ -91,11 +91,11 @@ export const fiches: FicheAudio[] = ([
       // contre 1 227 Hz pour les mêmes notes —, et le registre visé devenait alors hors d'atteinte.
       const { son: brut, motif, correction } = await rendreAuRegistre(premier, cible.hauteur, (m) =>
         rendreSequence(m.notes, modeRendu, ctx.paramNombre("Volume", 80), impose >= 0 ? impose : m.programme, 0, "douce"),
-      mesurerGoutHorsFil);
+      (son) => mesurerGoutHorsFil(son, ctx.signal));
       const octets = octetsMidi(motif.notes, motif.tempo, motif.programme);
       const audio = viserNiveau(brut, dbDepuisIntensite(cible.intensite));
 
-      const mesure = await mesurerGoutHorsFil(audio);
+      const mesure = await mesurerGoutHorsFil(audio, ctx.signal);
       const parts = profil(mesure.dimensions);
       const profilGout = parts.map((p) => ({ gout: p.gout, part: p.part }));
 

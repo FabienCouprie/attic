@@ -71,6 +71,7 @@ export const fiches: FicheAudio[] = ([
         niveau: Math.max(0, Math.min(1, ctx.paramNombre("Volume", 60) / 100)),
         sampleRate: SR(),
       }, {
+        signal: ctx.signal,
         creerWorker: () => new Worker(new URL("../workers/binaural-worker.ts", import.meta.url), { type: "module" }),
         calcul: rendreBinaural,
       });

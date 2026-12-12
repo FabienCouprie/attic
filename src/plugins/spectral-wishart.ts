@@ -50,6 +50,7 @@ const tailleDe = <N extends string>(ctx: ContexteQuiDeclare<N, "Finesse">): numb
 async function parVoies(entree: AudioBuffer, o: OptionsWishart, ctx: ContexteAudio): Promise<AudioBuffer> {
   const voies = Array.from({ length: entree.numberOfChannels }, (_, c) => entree.getChannelData(c));
   const rendues = await parCanal<OptionsWishart, Float32Array>(voies, o, {
+    signal: ctx.signal,
     creerWorker: () => new Worker(new URL("../workers/wishart-worker.ts", import.meta.url), { type: "module" }),
     calcul: wishartVoie,
     surProgres: (c, n) => ctx.onProgress?.(traduire("msg.wishart.canal", String(c), String(n))),

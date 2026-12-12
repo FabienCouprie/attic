@@ -70,6 +70,7 @@ export const fiches: FicheAudio[] = ([
 
       const voies = Array.from({ length: canaux }, (_, c) => entree.getChannelData(c));
       const parVoie = await parCanal<ReglagesStn, ResultatStn>(voies, reglages, {
+        signal: ctx.signal,
         creerWorker: () => new Worker(new URL("../workers/stn-worker.ts", import.meta.url), { type: "module" }),
         calcul: separerStn,
         surProgres: (c, n) => ctx.onProgress?.(traduire("msg.stn.canal", String(c), String(n))),

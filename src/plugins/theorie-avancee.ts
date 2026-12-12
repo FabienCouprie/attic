@@ -497,6 +497,7 @@ export const fiches: FicheAudio[] = ([
         noyau: ctx.paramNombre("Taille du noyau", 8), seuil: ctx.paramNombre("Seuil", 40),
         ecartMinimal: ctx.paramNombre("Écart minimal", 6),
       }, {
+        signal: ctx.signal,
         creerWorker: () => new Worker(new URL("../workers/auto-similarite-worker.ts", import.meta.url), { type: "module" }),
         calcul: analyserAutoSimilarite,
       });

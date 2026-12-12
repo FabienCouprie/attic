@@ -80,6 +80,7 @@ export const fiches: FicheAudio[] = ([
       const parVoie = await parCanal<OptionsDecomposition, Decomposition>(
         voies, { frequence, atomes: voulus, echelles, derives },
         {
+          signal: ctx.signal,
           creerWorker: () => new Worker(new URL("../workers/atomes-worker.ts", import.meta.url), { type: "module" }),
           calcul: decomposer,
           surProgres: (c, n) => ctx.onProgress?.(en ? `Channel ${c}/${n}` : `Canal ${c}/${n}`),

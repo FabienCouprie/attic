@@ -129,6 +129,7 @@ export const fiches = ([
       // HORS DU FIL : les canaux partent COPIÉS, le tampon reçu appartenant au nœud amont, et
       // reviennent transférés. Sans worker, en test, le même calcul tourne dans le fil.
       const r = await parUneFois<DemandePleurage, ResultatPleurage>(demande, {
+        signal: ctx.signal,
         creerWorker: () => new Worker(new URL("../workers/correction-pleurage-worker.ts", import.meta.url), { type: "module" }),
         calcul: corrigerPleurage,
       });

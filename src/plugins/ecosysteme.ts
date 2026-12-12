@@ -86,6 +86,7 @@ export const fiches: FicheAudio[] = ([
       const debut = performance.now();
       const voies = Array.from({ length: audio.numberOfChannels }, (_, c) => audio.getChannelData(c));
       const parVoie = await parCanal<OptionsEcosysteme, Resultat>(voies, options, {
+        signal: ctx.signal,
         creerWorker: () => new Worker(new URL("../workers/ecosysteme-worker.ts", import.meta.url), { type: "module" }),
         calcul: vivreVoie,
       });

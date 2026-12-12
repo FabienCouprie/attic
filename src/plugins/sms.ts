@@ -77,6 +77,7 @@ export const fiches: FicheAudio[] = ([
       const parVoie = await parCanal<OptionsVoieSms, VoieSms>(
         voies, { ...options, sampleRate, longueur: length, transposition },
         {
+          signal: ctx.signal,
           creerWorker: () => new Worker(new URL("../workers/sms-worker.ts", import.meta.url), { type: "module" }),
           calcul: traiterVoie,
           surProgres: (c, n) => ctx.onProgress?.(traduire("msg.sms.canal", String(c), String(n))),
