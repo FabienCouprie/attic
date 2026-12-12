@@ -41,6 +41,10 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
     - Elle tient aussi que l'ajout et la croix remettent l'aval en attente sans toucher au sélecteur, et que les zones survivent à un rechargement. La molette zoome le rouleau sans toucher le canevas.
     - Six fautes plantées une à une font chacune rougir la spec : l'aimant ignoré, le tracé de droite à gauche perdu, un décalage de 4 ms invisible dans les libellés, l'aval laissé tel quel, la classe `nowheel` retirée, la croix qui retire la mauvaise zone.
     - Le décalage de 4 ms n'est vu que par le message de l'extracteur : c'est ce qui justifie de comparer à l'attendu plutôt qu'aux libellés.
+  - **Un exemple livré**, « Des passages choisis dans un MIDI » (`exemples/des-passages-choisis-dans-un-midi.json`), demandé par Fabien le 2026-12-12 (« faire l'exemple »).
+    - Il part du MIDI à graines fixes de « Deux parties dans un seul MIDI » : 22 notes, 9,60 s, 100 à la noire. Il pose deux zones, les mesures 2 et 4.
+    - Par `npm run executer`, le sélecteur rend « 22 notes · 9.60 s · 4 mesures · 2 zone(s) », l'extracteur « 2 zone(s) · 9 note(s) · 4.80 s », et le point d'écoute un son de 5,40 s.
+    - Il est inscrit dans la base du son, stable sur trois passes, et dans le journal de passe.
 
 - **UN COMPOSANT SE POSE DEPUIS LA PALETTE SANS LA GLISSER : AU DOUBLE-CLIC, ET AU CLAVIER.** Demande de Fabien du 2026-12-12, qui lève une limite déclarée par la revue du programme du 2026-12-06 : « la palette ne se pose qu'au glisser ». Un élément de la palette n'avait ni focus, ni rôle, ni rien qui réponde au clic, et les titres qui la déplient n'étaient pas atteignables au clavier. Comme elle s'ouvre repliée, on ne pouvait même pas la déplier sans souris : sans souris ni micro, aucun composant ne se posait. Six décisions du même jour, toutes prises sur la recommandation (« Oui, toutes »).
   - **D1, le geste.** Un clic simple ne pose rien et donne le focus à la ligne, ce qui permet d'enchaîner au clavier : on parcourt la palette sans semer de nœuds. Le double-clic pose. Le nom d'un composant n'est plus sélectionnable, pour qu'un double-clic ne le surligne pas.
