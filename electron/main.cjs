@@ -333,6 +333,12 @@ async function creerFenetre({ nouvelle = false } = {}) {
       sandbox: true,
       navigateOnDragDrop: false,
       devTools: true,
+      // UN CALCUL NE RALENTIT PAS QUAND LA FENÊTRE EST CACHÉE (D17-A). Il suffit qu'une autre fenêtre
+      // la recouvre pour que la page passe cachée ; Chromium y bride alors les pauses enchaînées du
+      // moteur (`core/respirer.ts`) à une par seconde environ. Un glissando de Risset de 60 s calculait
+      // en 88 s au lieu de 4,3 s. Sans bridage, la page cachée au repos a pris le même processeur
+      // (1,1 % d'un cœur). Mesuré le 2026-12-12 ; aucun module ne lit la visibilité de la page.
+      backgroundThrottling: false,
     },
   });
   if (!fenetre || fenetre.isDestroyed()) fenetre = f;
