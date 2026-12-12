@@ -49,7 +49,7 @@ function lot() {
   const passe = (index: number, audio: unknown, api: Partial<PontAuFil> | undefined, autre: Partial<DemandeUnFichier> = {}) => {
     etat.index = index;
     return joindreAuFichierUnique({
-      lot: etat, noeudId: "f", audio, dossier: "C:\\sortie", nom: "compilation", ecraser: false,
+      lot: etat, noeudId: "f", audio, echecEnAmont: false, dossier: "C:\\sortie", nom: "compilation", ecraser: false,
       chevauchement: 0, bits: 24, en: false, api, ...autre,
     });
   };
@@ -104,6 +104,23 @@ describe("la fin de boucle collection qui écrit un seul fichier", () => {
     await passe(0, sinus(100, 1, 44100, 220), api);
     const r = await passe(2, sinus(100, 1, 44100, 330), api);
     expect(r.valeurs[0]).toMatch(/2\/4 {2}deux\.wav {2}— non joint : la passe a échoué en amont/);
+    expect(new DataView(fichiers.get(CHEMIN)!.buffer).getUint32(40, true)).toBe(200 * 3);
+  });
+
+  it("UNE PASSE EN ÉCHEC EN AMONT SE NOMME À SON RANG, la dernière comprise, et le journal reste entier", async () => {
+    const { api, fichiers } = disque();
+    const { passe } = lot();
+    await passe(0, sinus(100, 1, 44100, 220), api);
+    let r = await passe(1, null, api, { echecEnAmont: true });
+    expect(r.message).toBe("2/4\nnon joint : la passe a échoué en amont");
+    await passe(2, sinus(100, 1, 44100, 330), api);
+    // LA DERNIÈRE PASSE ÉCHOUE : la fin tourne quand même, et rend le journal de tout le lot.
+    r = await passe(3, null, api, { echecEnAmont: true, en: true });
+    const lignes = r.valeurs[0]!.split("\n").slice(1).map((l) => l.trim());
+    expect(lignes).toHaveLength(4);
+    expect(lignes[1]).toMatch(/^2\/4 {2}deux\.wav {2}— non joint : la passe a échoué en amont$/);
+    expect(lignes[3]).toMatch(/^4\/4 {2}quatre\.wav {2}— not joined: the pass failed upstream$/);
+    // Rien de ces deux passes n'est écrit : deux morceaux de cent trames, en mono 24 bits.
     expect(new DataView(fichiers.get(CHEMIN)!.buffer).getUint32(40, true)).toBe(200 * 3);
   });
 
@@ -162,7 +179,7 @@ describe("la fin de boucle collection qui écrit un seul fichier", () => {
   it("sans lot, sans Electron, ou sans rien sur l'entrée, il le dit", async () => {
     const { api } = disque();
     const hors = await joindreAuFichierUnique({
-      lot: null, noeudId: "f", audio: null, dossier: "C:\\sortie", nom: "x", ecraser: false, chevauchement: 0, bits: 24, en: false, api,
+      lot: null, noeudId: "f", audio: null, echecEnAmont: false, dossier: "C:\\sortie", nom: "x", ecraser: false, chevauchement: 0, bits: 24, en: false, api,
     });
     expect(hors.message).toBe("Aucun lot en cours.");
     expect((await lot().passe(0, sinus(10, 1, 44100, 220), undefined)).message).toContain("Electron requis");

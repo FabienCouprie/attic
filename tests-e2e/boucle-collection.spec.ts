@@ -29,6 +29,10 @@ const FAUSSE_API = () => {
       : ((window as any).__sortie ?? []).concat((window as any).__ecrits.map((e: any) => ({ nom: String(e.chemin).split("/").pop(), chemin: e.chemin }))),
     // Le nœud lit l'adresse `data:`, comme le fait le préchargement d'Electron.
     lireFichierAudio: async (chemin: string) => {
+      // Un fichier illisible : des octets qui ne sont pas un son, et le début de boucle échoue.
+      if (((window as any).__illisibles ?? []).includes(String(chemin).split("/").pop())) {
+        return { url: `data:audio/wav;base64,${btoa("pas un son")}`, nom: String(chemin).split("/").pop() };
+      }
       const b64 = btoa(Array.from(octets, (o: number) => String.fromCharCode(o)).join(""));
       return { url: `data:audio/wav;base64,${b64}`, donnees: octets, nom: String(chemin).split("/").pop() };
     },
@@ -45,15 +49,19 @@ const graphe = (suffixe: string, format = "WAV", siExiste = "Écraser") => ({
     { id: "d", position: { x: 0, y: 0 }, data: { ficheId: "boucle-collection-debut", parametres: { Dossier: "C:/entree" } } },
     { id: "g", position: { x: 300, y: 0 }, data: { ficheId: "amplificateur", parametres: {} } },
     { id: "f", position: { x: 620, y: 0 }, data: { ficheId: "boucle-collection-fin", parametres: { "Dossier sortie": "C:/sortie", Suffixe: suffixe, Format: format, "Si le fichier existe": siExiste } } },
+    // Le nœud ne montre que son message : le journal, sa sortie, se lit sur un affichage de texte.
+    { id: "txt", position: { x: 940, y: 0 }, data: { ficheId: "sortie-texte", parametres: {} } },
   ],
   edges: [
     { id: "e1", source: "d", target: "g", sourceHandle: "out:0", targetHandle: "in:0" },
     { id: "e2", source: "g", target: "f", sourceHandle: "out:0", targetHandle: "in:0" },
+    { id: "e3", source: "f", target: "txt", sourceHandle: "out:0", targetHandle: "in:0" },
   ],
 });
 
-async function lancerLot(page: any, suffixe: string, format = "WAV", siExiste = "Écraser", dejaLa: string[] = []) {
+async function lancerLot(page: any, suffixe: string, format = "WAV", siExiste = "Écraser", dejaLa: string[] = [], illisibles: string[] = []) {
   await page.addInitScript(([noms]: string[][]) => { (window as any).__sortie = noms.map((n) => ({ nom: n, chemin: `C:/sortie/${n}` })); }, [dejaLa]);
+  await page.addInitScript(([noms]: string[][]) => { (window as any).__illisibles = noms; }, [illisibles]);
   await page.addInitScript(FAUSSE_API);
   await page.addInitScript(([g]: string[]) => { localStorage.setItem("attic-encours", g); }, [JSON.stringify(graphe(suffixe, format, siExiste))]);
   await page.goto(devUrl);
@@ -76,6 +84,9 @@ async function lancerLot(page: any, suffixe: string, format = "WAV", siExiste = 
   return page.evaluate(() => ({
     ecrits: (window as any).__ecrits,
     journal: (document.querySelector('.react-flow__node[data-id="f"]') as HTMLElement).innerText.replace(/\s+/g, " "),
+    statut: document.querySelector('.react-flow__node[data-id="f"] .attic-node-statut-puce')?.className ?? "",
+    texte: ((document.querySelector('[data-id="txt"] textarea') as HTMLTextAreaElement | null)?.value
+      ?? document.querySelector('[data-id="txt"] pre')?.textContent ?? "").replace(/\s+/g, " "),
     ports: [...document.querySelectorAll('.react-flow__node[data-id="d"] .attic-node-ports-col.right .attic-node-port-label')].map((e) => e.textContent),
     portsFin: [...document.querySelectorAll('.react-flow__node[data-id="f"] .attic-node-ports-col:not(.right) .attic-node-port-label')].map((e) => e.textContent),
   }));
@@ -119,6 +130,19 @@ test("UN FICHIER DÉJÀ LÀ : LA PASSE EST REFUSÉE ET LE FICHIER RESTE INTACT",
     // La piste dont le résultat existait déjà n'est pas réécrite ; l'autre passe normalement.
     expect(r.ecrits.map((e: any) => e.chemin)).toEqual(["C:/sortie/deux-traite.wav"]);
     expect(r.journal).toMatch(/déjà dans le dossier de sortie|already in the output folder/);
+  });
+
+  // LA DERNIÈRE PASSE ÉCHOUE : « Piste une » est illisible, et passe après « deux » dans l'ordre
+  // alphabétique. Avant `recoitLesEchecs`, la fin passait « Entrée en erreur » et son journal quittait
+  // l'écran ; elle ne nommait pas non plus une passe échouée en amont.
+  test("LA DERNIÈRE PASSE EN ÉCHEC SE NOMME, ET LE JOURNAL RESTE", async ({ page }) => {
+    test.setTimeout(180000);
+    const r = await lancerLot(page, "-traite", "WAV", "Écraser", [], ["Piste une.wav"]);
+    console.log(JSON.stringify({ ecrits: r.ecrits.map((e: any) => e.chemin), statut: r.statut, texte: r.texte.slice(0, 300) }));
+    expect(r.ecrits.map((e: any) => e.chemin)).toEqual(["C:/sortie/deux-traite.wav"]);
+    expect(r.statut).toContain("termine");
+    expect(r.journal).toContain("2/2 non écrit : la passe a échoué en amont");
+    expect(r.texte).toMatch(/deux-traite\.wav.*Piste une\.wav — non écrit : la passe a échoué en amont/);
   });
 
   test("ET AVEC « ÉCRASER », ELLE PASSE", async ({ page }) => {

@@ -32,6 +32,8 @@ export interface DemandeUnFichier {
   lot: LotCourant | null;
   noeudId: string;
   audio: unknown;
+  /** L'entrée vient d'un nœud en erreur : la fiche porte `recoitLesEchecs`, et la passe a échoué en amont. */
+  echecEnAmont: boolean;
   dossier: string;
   nom: string;
   ecraser: boolean;
@@ -82,11 +84,13 @@ export async function joindreAuFichierUnique(d: DemandeUnFichier): Promise<{ val
   if (lot.index <= e.dernierIndex) {
     return rendre(`${rang(lot.index)}\n${en ? "pass already joined" : "passe déjà jointe"}`);
   }
-  // LES PASSES QUI NE SONT PAS ARRIVÉES JUSQU'ICI : un fichier illisible, ou un composant en échec
-  // entre le début et cette fin. Le moteur ne lance pas un nœud dont l'entrée a échoué ; c'est donc à
-  // la passe suivante que leur absence se lit, et qu'elle s'écrit au journal.
+  // UNE PASSE EN ÉCHEC EN AMONT ARRIVE ICI, la fiche portant `recoitLesEchecs` : un fichier illisible,
+  // ou un composant en échec entre le début et cette fin. Elle se nomme à son rang, plus bas, et le
+  // journal reste affiché quand c'est la dernière. Une passe où cette fin n'a pas tourné du tout se
+  // lit encore à la suivante, par l'écart des rangs.
+  const enAmont = en ? "not joined: the pass failed upstream" : "non joint : la passe a échoué en amont";
   for (let i = e.dernierIndex + 1; i < lot.index; i++) {
-    e.journal.push(ligne(i, `${lot.fichiers[i]?.nom ?? "?"}  — ${en ? "not joined: the pass failed upstream" : "non joint : la passe a échoué en amont"}`));
+    e.journal.push(ligne(i, `${lot.fichiers[i]?.nom ?? "?"}  — ${enAmont}`));
   }
   e.dernierIndex = lot.index;
 
@@ -95,6 +99,7 @@ export async function joindreAuFichierUnique(d: DemandeUnFichier): Promise<{ val
     e.journal.push(ligne(lot.index, `${fichier?.nom ?? "?"}  — ${raison}`));
     return rendre(`${rang(lot.index)}\n${raison}`);
   };
+  if (d.echecEnAmont) return echouer(enAmont);
   if (e.arret) return echouer(e.arret);
 
   const dossier = d.dossier.trim();

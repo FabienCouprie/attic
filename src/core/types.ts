@@ -38,8 +38,9 @@ export interface ContexteExecution<TValeur, TRuntime, TNom extends string = stri
   runtime: TRuntime;
   repertoireTravail: string;
   // Valeur sur l'entrée `index`. Le cœur garantit qu'elle est non-null pour les
-  // ports obligatoires (requis !== false). Pour les ports optionnels, utiliser
-  // `entrees()` qui peut contenir des null.
+  // ports obligatoires (requis !== false), sauf sur une fiche qui porte
+  // `recoitLesEchecs`. Pour les ports optionnels, utiliser `entrees()` qui peut
+  // contenir des null.
   entree: (index: number) => TValeur;
   // Toutes les valeurs branchées en entrée (dans l'ordre des arêtes), null pour
   // les entrées non connectées/non calculées. Le filtrage par type (ex. n'en
@@ -56,6 +57,10 @@ export interface ContexteExecution<TValeur, TRuntime, TNom extends string = stri
   //
   // FACULTATIF : un appelant qui ne le fournit pas laisse le plugin faire comme avant.
   sortieBranchee?: (index: number) => boolean;
+  // L'ENTRÉE `index` VIENT-ELLE D'UN NŒUD EN ERREUR ? La question n'a de réponse vraie que pour une
+  // fiche qui porte `recoitLesEchecs` : le moteur ne lance pas les autres quand une entrée a échoué.
+  // FACULTATIF, comme la précédente.
+  entreeEnEchec?: (index: number) => boolean;
   // LES DEUX LECTEURS SONT DES MÉTHODES, et non des propriétés fléchées, pour qu'une fonction d'aide
   // qui prend le contexte de n'importe quelle fiche (`ContexteAudio`, aux noms libres) reçoive celui
   // d'une fiche aux noms connus. Une propriété le refuserait : son paramètre `TNom` est plus étroit
@@ -79,7 +84,8 @@ export interface ContexteExecution<TValeur, TRuntime, TNom extends string = stri
 //  - filet du moteur : une sortie entièrement nulle sur un nœud qui a des ports
 //    de sortie est traitée comme un échec, SAUF si la fiche déclare
 //    `sortieNullePermise` (cf. PluginDef) ;
-//  - l'erreur se propage transitivement à toute la descendance.
+//  - l'erreur se propage transitivement à toute la descendance, jusqu'au premier nœud qui porte
+//    `recoitLesEchecs` (cf. IndicesMoteur), lancé avec l'entrée fautive vide.
 export type FonctionPlugin<TValeur, TRuntime, TNom extends string = string> = (ctx: ContexteExecution<TValeur, TRuntime, TNom>) => Promise<{
   valeurs: TValeur[];
   message?: string;
@@ -567,6 +573,17 @@ export interface IndicesMoteur {
   // graphe : ses copies, sous des identifiants engendrés, ne boucleraient plus, et le graphe
   // aboutirait sans rien dire. Défaut : false.
   boucleParPasses?: boolean;
+
+  // CE NŒUD TOURNE MÊME QUAND UNE DE SES ENTRÉES VIENT D'UN NŒUD EN ERREUR. Ailleurs, le moteur le
+  // marque en erreur sans l'exécuter, et toute sa descendance avec lui. Ici, l'entrée fautive lui
+  // arrive vide, même sur un port requis ; `entreeEnEchec` du contexte lui dit laquelle, et c'est
+  // à lui de rendre compte de l'échec, ou de le déclarer.
+  //
+  // POUR UN NŒUD QUI REND COMPTE D'UNE SUITE DE PASSES : les fins d'un lot (`plugins/lot-un-fichier.ts`).
+  // Sans cet indice, une passe en échec n'atteignait pas la fin : rien ne la nommait au journal, et
+  // quand c'était la dernière, le journal entier quittait l'écran, la fin n'ayant plus de résultat.
+  // Demande de Fabien du 2026-12-12. Défaut : false.
+  recoitLesEchecs?: boolean;
 }
 
 // PAS de paramètre par défaut : un domaine DOIT expliciter son type de valeur et

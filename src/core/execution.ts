@@ -54,7 +54,8 @@ export function estResultatEnErreur<TV, TR>(
  *   — `entreeEnErreur` : une de ses entrées vient d'un nœud en erreur. Il ne peut pas produire un
  *     résultat correct, et le moteur le marque en erreur au lieu de le laisser « réussir » en silence
  *     avec une entrée manquante : le cas d'un mélangeur en aval de branches parallèles dont une a
- *     échoué. L'ordre topologique garantit que la source est déjà traitée.
+ *     échoué. L'ordre topologique garantit que la source est déjà traitée. Une fiche qui porte
+ *     `recoitLesEchecs` y échappe : elle passe aux verdicts suivants, l'entrée fautive vide.
  *   — `absent` : il n'est pas dans le graphe exécuté.
  *   — `copieSautee` : une copie d'une boucle inchangée, que `core/saut-de-boucle.ts` saute.
  *   — `cache` : il rend son résultat d'avant, et l'entrée de cache le porte. `rajeunie` dit que cette
@@ -86,17 +87,21 @@ export interface EntreesDeDecision<TEntree extends CachePrecedent> {
   lireCache: (id: string) => TEntree | undefined;
   /** Les deux questions que le moteur pose aux sauts de boucle. Voir `core/saut-de-boucle.ts`. */
   sauts: { copieSautee(id: string, retraites: ReadonlySet<string>): boolean; finReprise(id: string): boolean };
-  /** La fiche d'un nœud, pour savoir si elle refuse le cache. */
-  trouverDef: (ficheId: string) => { jamaisCache?: boolean } | undefined;
+  /** La fiche d'un nœud, pour savoir si elle refuse le cache, et si elle reçoit les échecs. */
+  trouverDef: (ficheId: string) => { jamaisCache?: boolean; recoitLesEchecs?: boolean } | undefined;
 }
 
 export function deciderDuNoeud<TEntree extends CachePrecedent>(
   nodeId: string, d: EntreesDeDecision<TEntree>,
 ): DecisionDuNoeud<TEntree> {
   if (d.noeudsEnErreur.has(nodeId)) return { genre: "dejaEnErreur" };
-  const entreeFautive = d.aretes.find((a) => a.target === nodeId && d.noeudsEnErreur.has(a.source));
-  if (entreeFautive) return { genre: "entreeEnErreur", source: entreeFautive.source };
   const noeud = d.noeuds.find((n) => n.id === nodeId);
+  const entreeFautive = d.aretes.find((a) => a.target === nodeId && d.noeudsEnErreur.has(a.source));
+  // UNE FICHE QUI REÇOIT LES ÉCHECS TOURNE QUAND MÊME, l'entrée fautive vide : voir `recoitLesEchecs`.
+  // La fiche n'est demandée que sur une entrée fautive : ailleurs, les questions restent celles d'avant.
+  if (entreeFautive && !(noeud && d.trouverDef(noeud.data.ficheId as string)?.recoitLesEchecs === true)) {
+    return { genre: "entreeEnErreur", source: entreeFautive.source };
+  }
   if (!noeud) return { genre: "absent" };
   if (d.sauts.copieSautee(nodeId, d.traitesCeRun)) return { genre: "copieSautee", noeud };
 
@@ -498,7 +503,7 @@ export async function executerLesNoeuds<TRuntime>(
     // réglages lus comme le contrat le dit, la question des sorties, retenue pour la clé de cache,
     // et un `onProgress` qui lève après annulation.
     const { ctx: contexteDuNoeud, aConsulteSesSorties, valeursInconnues } = contexteDePasse<unknown, TRuntime>({
-      noeud: node, aretes: aretesG, resultats, runtime: p.runtime, repertoireTravail: p.repertoireTravail,
+      noeud: node, aretes: aretesG, resultats, noeudsEnErreur, runtime: p.runtime, repertoireTravail: p.repertoireTravail,
       trouverDef, canoniser: p.canoniser, graineDuNoeud: p.graineDuNoeud, signal,
       poserProgression: (msg) => poserStatut(nodeId, "en_cours", msg, true),
     });
