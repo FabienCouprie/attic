@@ -1,0 +1,161 @@
+// electron/journal-plantages.cjs — Le journal de ce qui arrive à l'application : plantages, gels,
+// erreurs non attrapées, et les lignes que le processus principal écrit sur sa console.
+//
+// ═══ POURQUOI UN JOURNAL ═══
+//
+// AUCUNE PANNE NE LAISSAIT DE TRACE. Mesuré le 2026-12-12 sur Electron 43.8.3 : une exception non
+// attrapée du principal montrait un dialogue anglais et bloquant, puis ne laissait rien, ni sur la
+// console ni sur le disque ; un rejet de promesse n'écrivait qu'un avertissement sur stderr, que
+// personne ne lit dans l'application installée ; un rendu mort laissait une fenêtre blanche, sans
+// message. Le journal garde chaque événement, dans la mémoire pour la fenêtre du journal, et sur le
+// disque pour la séance suivante, quand la précédente est morte d'un coup.
+//
+// ═══ LE FICHIER, `plantages.log` DANS `userData` ═══
+//
+// Une ligne JSON par événement, borné à 1 Mio avec une génération gardée (`plantages.log.1`) :
+// décision D6-A de Fabien, le 2026-12-12. Les vidages natifs de Crashpad (D6-B) ont été mesurés et
+// écartés : de 0,29 à 34,8 Mo chacun, sans le graphe, lisibles seulement avec les symboles
+// d'Electron. LA CONSOLE DE LA PAGE N'EST PAS ÉCRITE : elle est bavarde, et elle ne sert qu'au mode
+// « Détails » de la fenêtre. Une entrée `ephemere` vit en mémoire seulement.
+//
+// L'ÉCRITURE EST SYNCHRONE, et c'est voulu : une écriture différée n'atteindrait pas le disque si le
+// processus meurt juste après, ce qui est précisément le cas qu'on journalise. Ce qu'elle coûte au
+// principal reste petit, parce que ce qu'il écrit est rare : une soixantaine d'appels à la console
+// dans `electron/`, aucun dans une boucle (lu le 2026-12-12), et la console de la page n'est pas
+// écrite.
+//
+// ═══ DEUX RÉSERVES, POUR QUE LE DÉTAIL NE CHASSE PAS L'ERREUR ═══
+//
+// La console de la page peut écrire des milliers de lignes pendant un run. Dans une seule réserve,
+// elles pousseraient dehors l'erreur qui les précède. Le détail a donc la sienne, et la fenêtre
+// reçoit les deux fusionnées par leur numéro d'ordre.
+//
+// CE MODULE EST PUR : le système de fichiers et l'horloge sont injectés, sans Electron, pour que ses
+// cas le chargent sous Node. Il ne lève jamais : un journal qui ferait tomber ce qu'il observe serait
+// pire que pas de journal. Une écriture refusée est comptée, et `etat()` la dit.
+const path = require("path");
+
+/** Du plus grave au plus bavard. Le mode de la fenêtre montre son niveau et tous ceux d'avant. */
+const NIVEAUX = ["erreur", "avertissement", "info", "detail"];
+
+const FICHIER = "plantages.log";
+const LIMITE_OCTETS = 1024 * 1024;
+const CAPACITE = 2000;
+const CAPACITE_DETAIL = 1000;
+
+/** Les lignes de la séance précédente reprises au démarrage, pour qu'une mort brutale se lise après. */
+const REPRISE = 300;
+
+/** Les dernières lignes non vides d'un texte. */
+function dernieresLignes(texte, n) {
+  const lignes = String(texte).split("\n").filter((l) => l.trim());
+  return lignes.slice(Math.max(0, lignes.length - n));
+}
+
+/**
+ * Crée le journal. `dossier` est `userData` ; il peut ne pas exister encore au premier lancement,
+ * et l'écriture le crée.
+ */
+function creerJournal({ dossier, fs, maintenant = () => new Date(), limiteOctets = LIMITE_OCTETS,
+  capacite = CAPACITE, capaciteDetail = CAPACITE_DETAIL }) {
+  const chemin = path.join(dossier, FICHIER);
+  const ancien = `${chemin}.1`;
+  const principales = [];
+  const details = [];
+  const abonnes = new Set();
+  let numero = 0;
+  let nonVues = 0;
+  let echecsEcriture = 0;
+
+  const garder = (e) => {
+    const reserve = e.niveau === "detail" ? details : principales;
+    const plafond = e.niveau === "detail" ? capaciteDetail : capacite;
+    reserve.push(e);
+    if (reserve.length > plafond) reserve.splice(0, reserve.length - plafond);
+  };
+
+  // LA SÉANCE PRÉCÉDENTE, relue une fois. Elle arrive marquée `anterieure`, et la fenêtre l'éteint.
+  try {
+    for (const ligne of dernieresLignes(fs.readFileSync(chemin, "utf8"), REPRISE)) {
+      try {
+        const e = JSON.parse(ligne);
+        if (e && typeof e === "object" && NIVEAUX.includes(e.niveau)) garder({ ...e, n: ++numero, anterieure: true });
+      } catch { /* une ligne coupée par une mort brutale : on passe à la suivante */ }
+    }
+  } catch { /* pas de journal encore : premier lancement */ }
+
+  const ecrire = (e) => {
+    const { n: _n, anterieure: _a, ...gardee } = e;
+    const ligne = `${JSON.stringify(gardee)}\n`;
+    const tenter = () => {
+      let taille = 0;
+      try { taille = fs.statSync(chemin).size; } catch { /* absent */ }
+      if (taille > 0 && taille + Buffer.byteLength(ligne) > limiteOctets) fs.renameSync(chemin, ancien);
+      fs.appendFileSync(chemin, ligne);
+    };
+    try {
+      tenter();
+    } catch (erreur) {
+      try {
+        if (erreur && erreur.code === "ENOENT") { fs.mkdirSync(dossier, { recursive: true }); tenter(); return; }
+      } catch { /* compté ci-dessous */ }
+      echecsEcriture++;
+    }
+  };
+
+  /**
+   * Note un événement. `cle` et `valeurs` permettent à la fenêtre de le redire dans sa langue ;
+   * `message` est la forme écrite au moment, celle du fichier.
+   */
+  function noter({ niveau, source, message, cle, valeurs, pile, ephemere = false }) {
+    const e = {
+      n: ++numero,
+      t: maintenant().toISOString(),
+      niveau: NIVEAUX.includes(niveau) ? niveau : "info",
+      source: String(source ?? ""),
+      message: String(message ?? ""),
+    };
+    if (cle) e.cle = String(cle);
+    if (valeurs && typeof valeurs === "object") e.valeurs = valeurs;
+    if (pile) e.pile = String(pile);
+    garder(e);
+    if (!ephemere) ecrire(e);
+    if (e.niveau === "erreur") nonVues++;
+    for (const rappel of abonnes) {
+      try { rappel(e); } catch { /* un abonné défaillant ne fait pas taire les autres */ }
+    }
+    return e;
+  }
+
+  return {
+    chemin,
+    noter,
+    /** Toutes les entrées gardées, dans l'ordre où elles sont arrivées. */
+    entrees: () => [...principales, ...details].sort((a, b) => a.n - b.n),
+    /** Appelé à chaque entrée. Rend de quoi se désabonner. */
+    abonner: (rappel) => { abonnes.add(rappel); return () => abonnes.delete(rappel); },
+    /** Les erreurs de cette séance que personne n'a encore vues dans la fenêtre. */
+    nonVues: () => nonVues,
+    marquerVues: () => { nonVues = 0; },
+    etat: () => ({ chemin, echecsEcriture }),
+  };
+}
+
+/**
+ * Recopie la console du processus principal dans le journal, sans rien lui ôter : chaque ligne
+ * sort encore sur la console. `log` et `info` sont des infos, `warn` et `error` des avertissements
+ * (une erreur ATTRAPÉE et dite n'est pas un plantage), `debug` du détail.
+ */
+function capturerConsole(cons, journal, formater) {
+  const niveaux = { log: "info", info: "info", warn: "avertissement", error: "avertissement", debug: "detail" };
+  for (const [methode, niveau] of Object.entries(niveaux)) {
+    if (typeof cons[methode] !== "function") continue;
+    const origine = cons[methode].bind(cons);
+    cons[methode] = (...args) => {
+      origine(...args);
+      try { journal.noter({ niveau, source: "console", message: formater(...args) }); } catch { /* jamais de levée */ }
+    };
+  }
+}
+
+module.exports = { NIVEAUX, FICHIER, LIMITE_OCTETS, REPRISE, creerJournal, capturerConsole, dernieresLignes };

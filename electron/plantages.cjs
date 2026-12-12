@@ -1,0 +1,264 @@
+// electron/plantages.cjs — Ce que fait l'application quand une de ses parties meurt ou se fige.
+//
+// ═══ CE QUI SE PASSAIT, MESURÉ LE 2026-12-12 SUR ELECTRON 43.8.3 ═══
+//
+// - LE RENDU MORT laissait une fenêtre entièrement blanche, sans un mot ; Ctrl+R et F5 ne faisaient
+//   rien. Recharger depuis le principal rendait la page et le graphe (mesuré trois fois).
+// - UNE EXCEPTION DU PRINCIPAL montrait le dialogue d'Electron, anglais et BLOQUANT : un appel au
+//   pont lancé pendant ce temps a attendu 16,2 s, jusqu'au clic. Puis rien n'en restait.
+// - UN REJET DE PROMESSE du principal n'écrivait qu'un avertissement sur stderr.
+// - LE PROCESSUS GRAPHIQUE mort était relancé ; à la 3ᵉ mort rapprochée, rendu logiciel et WebGL
+//   coupé ; à la 6ᵉ, Chromium arrêtait toute l'application, sans qu'aucun écouteur ait le temps de
+//   tourner. Le service audio tué laissait un `AudioContext` suspendu.
+// - LA FENÊTRE FIGÉE gardait sa dernière image, qui avait l'air normale ; `unresponsive` arrivait
+//   environ 16 s après la première entrée restée sans réponse.
+//
+// ═══ CE QUI EST FAIT, PAR DÉCISION DE FABIEN DU 2026-12-12 ═══
+//
+// D1-A : le rendu mort propose « Recharger » ou « Fermer la fenêtre », par un dialogue qui ne bloque
+// pas le principal. D2-A : un gel est journalisé, son début, sa fin et sa durée. D3-A : une exception
+// du principal est journalisée et dite une fois par séance, l'application continue. D4-A : un rejet
+// est journalisé. D5-A : chaque mort du processus graphique est journalisée et dite, avec le compte
+// qui reste avant la fermeture forcée ; les autres processus sont journalisés. D6-A : le journal,
+// voir `journal-plantages.cjs`. D9 : les erreurs non attrapées de la page arrivent par sa console.
+//
+// ═══ D7, POINT DE VIGILANCE POUR L'AVENIR ═══
+//
+// `localStorage` N'ATTEINT LE DISQUE QU'ENVIRON UNE FOIS PAR MINUTE : Chromium limite ses écritures.
+// Mesuré le 2026-12-12 : un geste écrit à 11:58:08 n'est arrivé sur le disque qu'à 11:58:35, et des
+// gestes écrits 1 s, 6,9 s et 28,8 s avant une mort brutale du principal ont été perdus. Toute
+// fermeture propre écrit tout. La promesse du journal de session, « au plus 1,5 s de perte », ne vaut
+// donc que tant que le principal vit. `flushStorageData()` est appelé dans les écouteurs de D1, D3
+// et D5 : c'est une protection PARTIELLE, qui ne joue que si le principal survit assez longtemps pour
+// écrire. Elle ne couvre pas la 6ᵉ mort du GPU, ni un `taskkill`, ni une coupure de courant. Une
+// écriture périodique depuis le principal (D7-B) toucherait à cette promesse et reste à décider ;
+// quiconque déplace le graphe vers un autre stockage, ou allonge le délai du journal de session,
+// doit relire cette mesure d'abord.
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const util = require("util");
+const { creerJournal, capturerConsole } = require("./journal-plantages.cjs");
+const T = require("./plantages-textes.cjs");
+const { installerFenetreJournal } = require("./fenetre-journal.cjs");
+
+/** La mort du processus graphique à laquelle Chromium ferme l'application. Mesuré deux fois. */
+const MORT_GPU_FATALE = 6;
+
+/** Un journal ne se recharge pas plus d'une fois par minute : une page qui meurt au chargement bouclerait. */
+const RECHARGE_JOURNAL_MS = 60_000;
+
+/** Le texte d'une valeur levée, qui n'est pas toujours une `Error`. */
+function texteDe(valeur) {
+  if (valeur instanceof Error) return valeur.message || valeur.name;
+  if (typeof valeur === "string") return valeur;
+  try { return util.inspect(valeur, { depth: 2, breakLength: Infinity }); } catch { return String(valeur); }
+}
+
+/** `console-message` : l'objet d'Electron 35 et suivants, ou les arguments positionnels d'avant. */
+function lireConsole(args) {
+  const [premier, niveau, message, ligne, source] = args;
+  if (premier && typeof premier.message === "string") {
+    return { niveau: String(premier.level), message: premier.message, ligne: premier.lineNumber, source: premier.sourceId };
+  }
+  const NOMS = { 0: "debug", 1: "info", 2: "warning", 3: "error" };
+  return { niveau: NOMS[niveau] ?? String(niveau), message: String(message ?? ""), ligne, source };
+}
+
+/**
+ * Pose les écouteurs. Tout ce qui vient d'Electron est injecté, pour que les cas les éprouvent avec
+ * des doublures. Rien ici ne lève : une levée dans `uncaughtException` ferait sortir Node.
+ */
+function installerEcouteurs({ app, BrowserWindow, dialog, session, journal, etat, proc, ouvrirJournal,
+  estLeJournal, horloge = () => Date.now() }) {
+  const dire = (niveau, source, cle, valeurs = {}, extra = {}) => {
+    const formulees = valeurs.raison === undefined ? valeurs : { ...valeurs, raison: T.nommerRaison(etat.langue, valeurs.raison) };
+    return journal.noter({ niveau, source, cle, valeurs, message: T.formuler(etat.langue, cle, formulees), ...extra });
+  };
+  const formuler = (cle, valeurs) => T.formuler(etat.langue, cle, valeurs);
+
+  // D7-A : voir le point de vigilance en tête de ce fichier.
+  const ecrireStockage = () => {
+    try {
+      const s = session && session.defaultSession;
+      if (!s) return;
+      s.flushStorageData();
+      dire("detail", "principal", "stockage.ecrit");
+    } catch (e) {
+      try { dire("avertissement", "principal", "stockage.echec", { message: texteDe(e) }); } catch { /* jamais de levée */ }
+    }
+  };
+
+  // ─── D1 : le rendu mort ───
+  const enDialogue = new WeakSet();
+  let journalRechargeA = -Infinity;
+  const proposerRechargement = (fenetre, raison) => {
+    if (enDialogue.has(fenetre)) return;
+    enDialogue.add(fenetre);
+    dialog.showMessageBox(fenetre, {
+      type: "error",
+      title: "Attic",
+      message: formuler("dialogue.rendu.message", { raison: T.nommerRaison(etat.langue, raison) }),
+      detail: formuler("dialogue.rendu.detail"),
+      buttons: [formuler("dialogue.rendu.recharger"), formuler("dialogue.rendu.fermer")],
+      // Échap recharge : fermer par mégarde coûterait plus que recharger.
+      defaultId: 0, cancelId: 0, noLink: true,
+    }).then(({ response }) => {
+      enDialogue.delete(fenetre);
+      if (fenetre.isDestroyed()) return;
+      if (response === 1) { fenetre.close(); return; }
+      fenetre.webContents.reload();
+      dire("info", "page", "rendu.recharge");
+    }).catch(() => enDialogue.delete(fenetre));
+  };
+
+  app.on("render-process-gone", (_e, contenu, details) => {
+    try {
+      const raison = (details && details.reason) || "inconnue";
+      if (raison === "clean-exit") return;
+      dire("erreur", "page", "rendu.arrete", { raison, code: details && details.exitCode !== undefined ? details.exitCode : "?" });
+      ecrireStockage();
+      if (estLeJournal(contenu)) {
+        if (horloge() - journalRechargeA >= RECHARGE_JOURNAL_MS) { journalRechargeA = horloge(); contenu.reload(); }
+        return;
+      }
+      const fenetre = BrowserWindow.fromWebContents(contenu);
+      // Une fenêtre cachée (l'impression d'un PDF) ne mérite pas de dialogue : le journal suffit.
+      if (!fenetre || fenetre.isDestroyed() || !fenetre.isVisible()) return;
+      proposerRechargement(fenetre, raison);
+    } catch { /* jamais de levée */ }
+  });
+
+  // ─── D5 : les processus enfants ───
+  let mortsGpu = 0;
+  let dialogueGpu = null;
+  const prevenirGpu = (n) => {
+    // UN SEUL DIALOGUE À LA FOIS, ET LE DERNIER COMPTE : celui de la mort précédente est fermé.
+    if (dialogueGpu) dialogueGpu.abort();
+    const controle = new AbortController();
+    dialogueGpu = controle;
+    dialog.showMessageBox({
+      type: "warning",
+      title: "Attic",
+      message: formuler("dialogue.gpu.message", { n }),
+      detail: formuler("dialogue.gpu.detail", { reste: Math.max(0, MORT_GPU_FATALE - n) }),
+      buttons: [formuler("dialogue.ouvrirJournal"), formuler("dialogue.ok")],
+      defaultId: 1, cancelId: 1, noLink: true, signal: controle.signal,
+    }).then(({ response }) => {
+      if (dialogueGpu === controle) dialogueGpu = null;
+      if (response === 0 && !controle.signal.aborted) ouvrirJournal();
+    }).catch(() => { if (dialogueGpu === controle) dialogueGpu = null; });
+  };
+
+  app.on("child-process-gone", (_e, details) => {
+    try {
+      const d = details || {};
+      if (d.reason === "clean-exit") return;
+      const code = d.exitCode !== undefined ? d.exitCode : "?";
+      if (d.type === "GPU") {
+        mortsGpu++;
+        dire("avertissement", "processus", "processus.gpu", { raison: d.reason, code, n: mortsGpu });
+        ecrireStockage();
+        prevenirGpu(mortsGpu);
+        return;
+      }
+      const nom = d.name || d.serviceName;
+      dire("avertissement", "processus", "processus.autre", { raison: d.reason, code, type: d.type, service: nom ? ` (${nom})` : "" });
+    } catch { /* jamais de levée */ }
+  });
+
+  // ─── D3 et D4 : le principal ───
+  let principalDit = false;
+  const direExceptionUneFois = () => {
+    if (principalDit) return;
+    principalDit = true;
+    dialog.showMessageBox({
+      type: "error",
+      title: "Attic",
+      message: formuler("dialogue.principal.message"),
+      detail: formuler("dialogue.principal.detail"),
+      buttons: [formuler("dialogue.ouvrirJournal"), formuler("dialogue.ok")],
+      defaultId: 1, cancelId: 1, noLink: true,
+    }).then(({ response }) => { if (response === 0) ouvrirJournal(); }).catch(() => {});
+  };
+
+  // ÉCRIRE UN ÉCOUTEUR ÔTE CELUI D'ELECTRON, qui ne s'affiche que s'il est seul : son dialogue
+  // bloquant disparaît, et l'application continue comme elle le faisait après le clic sur OK.
+  proc.on("uncaughtException", (erreur) => {
+    try {
+      dire("erreur", "principal", "principal.exception", { message: texteDe(erreur) }, { pile: erreur && erreur.stack });
+      ecrireStockage();
+      if (app.isReady()) direExceptionUneFois();
+      else app.whenReady().then(direExceptionUneFois).catch(() => {});
+    } catch { /* jamais de levée */ }
+  });
+  proc.on("unhandledRejection", (raison) => {
+    try {
+      dire("avertissement", "principal", "principal.rejet", { message: texteDe(raison) }, { pile: raison && raison.stack });
+    } catch { /* jamais de levée */ }
+  });
+
+  // ─── D2 et D9 : chaque fenêtre ───
+  app.on("web-contents-created", (_e, contenu) => {
+    if (typeof contenu.getType === "function" && contenu.getType() !== "window") return;
+    let figeeDepuis = 0;
+    // `unresponsive` revient toutes les 16 s environ tant que la page reste figée : seul le premier compte.
+    contenu.on("unresponsive", () => {
+      if (figeeDepuis) return;
+      figeeDepuis = horloge();
+      dire("avertissement", "page", "gel.debut");
+    });
+    // LA DURÉE EST UN MINIMUM : elle part de l'événement, qui arrive 16 s environ après la première
+    // entrée restée sans réponse.
+    contenu.on("responsive", () => {
+      if (!figeeDepuis) return;
+      const duree = Math.round((horloge() - figeeDepuis) / 1000);
+      figeeDepuis = 0;
+      dire("detail", "page", "gel.fin", { duree });
+    });
+    contenu.on("console-message", (...args) => {
+      try {
+        if (estLeJournal(contenu)) return;
+        const c = lireConsole(args);
+        const lieu = c.source ? ` (${path.basename(String(c.source))}:${c.ligne})` : "";
+        // UNE ERREUR NON ATTRAPÉE DE LA PAGE ARRIVE PAR SA CONSOLE, préfixée « Uncaught » : c'est ainsi
+        // que D9 est tenu sans toucher ni à `src/` ni au préchargement.
+        const nonAttrapee = /^Uncaught\b/.exec(c.message);
+        if (c.niveau === "error" && nonAttrapee) {
+          const rejet = c.message.startsWith("Uncaught (in promise)");
+          const texte = c.message.replace(/^Uncaught (\(in promise\) )?/, "");
+          dire(rejet ? "avertissement" : "erreur", "page", rejet ? "page.rejet" : "page.exception", { message: `${texte}${lieu}` });
+          return;
+        }
+        journal.noter({ niveau: "detail", source: "console-page", message: `${c.message}${lieu}`, ephemere: true });
+      } catch { /* jamais de levée */ }
+    });
+  });
+
+  return { mortsGpu: () => mortsGpu };
+}
+
+/**
+ * Le seul appel de `main.cjs` : le journal, la console du principal, la fenêtre du journal et les
+ * écouteurs. À poser APRÈS le profil de développement, puisque le journal vit dans `userData`, et
+ * AVANT la première fenêtre : une fenêtre née plus tôt échapperait à `browser-window-created`, et le
+ * journal ne se fermerait pas avec elle.
+ */
+function installerPlantages({ electron, dev, proc = process, systemeFichiers = fs }) {
+  const { app, BrowserWindow, dialog, ipcMain, shell, clipboard, session } = electron;
+  const journal = creerJournal({ dossier: app.getPath("userData"), fs: systemeFichiers });
+  // LA LANGUE DU SYSTÈME EN ATTENDANT CELLE DE L'INTERFACE : `app.getLocale()` ne répond qu'une fois
+  // l'application prête, et la barre d'outils annonce la sienne en montant.
+  const etat = { langue: T.langueDe(Intl.DateTimeFormat().resolvedOptions().locale), annoncee: false };
+  app.whenReady().then(() => { if (!etat.annoncee) etat.langue = T.langueDe(app.getLocale()); }).catch(() => {});
+
+  capturerConsole(console, journal, util.format);
+  const lancement = { version: app.getVersion(), electron: proc.versions.electron, plateforme: `${proc.platform} ${os.release()}` };
+  journal.noter({ niveau: "info", source: "principal", cle: "demarrage", valeurs: lancement, message: T.formuler(etat.langue, "demarrage", lancement) });
+
+  const fenetre = installerFenetreJournal({ app, BrowserWindow, ipcMain, shell, clipboard, journal, etat, dev });
+  installerEcouteurs({ app, BrowserWindow, dialog, session, journal, etat, proc, ouvrirJournal: fenetre.ouvrir, estLeJournal: fenetre.estLeJournal });
+  return { journal, etat, fenetre };
+}
+
+module.exports = { MORT_GPU_FATALE, installerPlantages, installerEcouteurs, lireConsole, texteDe };

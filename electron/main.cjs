@@ -93,6 +93,7 @@ const { poserCalculAutomatique, calculAutomatique, armerCarteDirectML, cartesDir
 const { appliquerAffichage } = require("./affichage-linux.cjs");
 const { poserHorsLigne, armerHorsLigne } = require("./hors-ligne.cjs");
 const { poserProfilDeDeveloppement } = require("./profil-developpement.cjs");
+const { installerPlantages } = require("./plantages.cjs");
 
 // ═══ LE PROFIL DU DÉVELOPPEMENT, POSÉ AVANT TOUTE LECTURE DE `userData` ═══
 //
@@ -103,6 +104,10 @@ const { poserProfilDeDeveloppement } = require("./profil-developpement.cjs");
 // le profil installé ; `electron/profil-developpement.test.ts` le refuse.
 const DEV = process.env.NODE_ENV === "development" || process.argv.includes("--dev");
 const { profil: PROFIL_DE_DEVELOPPEMENT, profilElectron: PROFIL_D_ELECTRON } = poserProfilDeDeveloppement({ app, dev: DEV });
+
+// LE JOURNAL ET LES ÉCOUTEURS DE PLANTAGE, posés dès que `userData` est le bon, avant la première
+// ligne de console qu'ils doivent recueillir. Voir `electron/plantages.cjs`.
+installerPlantages({ electron: require("electron"), dev: DEV });
 
 // ═══ LE FICHIER DE CONFIGURATION, LU UNE FOIS, AVANT QUE L'APPLICATION NE SOIT PRÊTE ═══
 //

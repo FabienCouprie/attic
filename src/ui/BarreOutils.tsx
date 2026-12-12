@@ -8,7 +8,8 @@ import { BoutonModeles } from "./BoutonModeles";
 import { apparenceMaj } from "./apparence-maj";
 import { EXEMPLES, nomDeLExemple } from "./exemples";
 import { demarrerLaFriction } from "./friction-pointeur";
-import { PERIODE_MESURE_MS, agregerMetriques, apparenceMemoire, formaterMo, type MesureMemoire } from "./memoire-vive";
+import { IndicateurMemoire } from "./IndicateurMemoire";
+import { BoutonJournal } from "./BoutonJournal";
 import { SelecteurProfondeurExport } from "./SelecteurProfondeurExport";
 import { SelecteurFrequenceDeTravail } from "./SelecteurFrequenceDeTravail";
 import { instantaneAvantMiseAJour } from "./sauvegarde-avant-maj";
@@ -106,25 +107,6 @@ export function BarreOutils(props: Props) {
     setFriction(suivant);
     try { localStorage.setItem("attic-friction", suivant ? "1" : "0"); } catch { /* stockage refusé */ }
   };
-
-  // Compteur de mémoire : seul le processus principal connaît le total de l'application, donc
-  // rien ne s'affiche hors d'Electron. Un relevé toutes les deux secondes, arrêté avec le
-  // composant — un minuteur qui survit à son affichage interrogerait une fenêtre fermée.
-  const [memoire, setMemoire] = useState<MesureMemoire | null>(null);
-  useEffect(() => {
-    const api = (window as any).api;
-    if (!api?.mesurerMemoire) return;
-    let vivant = true;
-    const relever = async () => {
-      try {
-        const metriques = await api.mesurerMemoire();
-        if (vivant && Array.isArray(metriques)) setMemoire(agregerMetriques(metriques));
-      } catch { /* le processus principal n'a pas répondu : on retentera au prochain battement */ }
-    };
-    relever();
-    const minuteur = setInterval(relever, PERIODE_MESURE_MS);
-    return () => { vivant = false; clearInterval(minuteur); };
-  }, []);
 
   useEffect(() => {
     const api = (window as any).api;
@@ -390,6 +372,7 @@ export function BarreOutils(props: Props) {
           )}
         </button>
         <BoutonModeles etiquette={eti("modeles")} />
+        <BoutonJournal />
       <span style={{ fontSize: 11, color: "var(--text-muted)", marginRight: 8, userSelect: "none" }}>v{__APP_VERSION__}</span>
       </Groupe>
       <span className="attic-sep" />
@@ -441,11 +424,7 @@ export function BarreOutils(props: Props) {
           regarde, juste avant de relancer. L'infobulle détaille par processus, parce que le
           gros du chiffre ne vient pas toujours de celui qui calcule (cf. ui/memoire-vive.ts).
           Au-delà du budget mémoire de `config.json`, il passe en rouge et le dit (pièce C2). */}
-      {memoire && (
-        <span {...apparenceMemoire(memoire, t)}>
-          {formaterMo(memoire.total)}
-        </span>
-      )}
+      <IndicateurMemoire />
       {/* Un seul bouton pour les deux états : pendant l'exécution il devient « Arrêter »,
           au lieu d'un « … » désactivé qui ne laissait aucun moyen d'interrompre un run. */}
       <button
