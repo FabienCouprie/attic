@@ -2888,6 +2888,35 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Security
 
+- **LES ALERTES DEPENDABOT N° 153 ET 154 SE FERMENT : LES QUATRE COPIES DE `tar` 7.5.24 PASSENT EN 8.1.7, ET `@electron/rebuild` REÇOIT `node-gyp` 13.2.0, QUI ACCEPTE `tar` 8.** Signalées par Fabien le 2026-12-12.
+  - **Les alertes** : ouvertes le 2026-12-08 à 23:05 UTC, haute, portée `development`, `tar < 8.0.0`, corrigé en 8.0.0. N° 153, GHSA-343g-5v7x-x325 (CVE-2026-140118) ; n° 154, GHSA-5qxq-cgm8-6j7r (CVE-2026-140119).
+    - Les deux avis décrivent un seul défaut, déjà publié sous GHSA-xm6h-2993-3ch9, l'alerte n° 148, que GitHub a rejetée seul le 2026-12-03. La profondeur d'un `linkpath` n'est pas bornée par `maxDepth`, et `getDirs`, qui réserve les dossiers parents de chaque chemin au dépliage asynchrone, est quadratique. Une archive de quelques dizaines de kilo-octets épuise le tas et tue le processus.
+    - Sous Windows, la réservation remplace les chemins par une constante : le défaut ne s'y atteint pas.
+  - **Reproduit** hors du dépôt. L'archive porte un seul lien symbolique, dont la cible PAX compte N segments ; elle est dépliée par `tar.x({ file, cwd })`, le tas borné à 512 Mo.
+    - Sous Windows, 7.5.24 rend en 17 ms au plus et 44 Mo jusqu'à N = 20 000.
+    - Sous un hôte POSIX émulé pour le seul paquet `tar`, 7.5.24 rend en 335 ms et 202 Mo à N = 2 000, en 2 051 ms et 530 Mo à N = 4 000, et épuise le tas (code 134) à N = 8 000, une archive de 18 432 octets.
+    - Sous la même émulation, 8.0.2 et 8.1.7 refusent l'entrée, « linkpath excessively deep », en 92 ms au plus.
+  - **Attic n'était pas exposé** :
+    - `npm ls --omit=dev tar` est vide : rien de `tar` ne part dans l'installeur ;
+    - la CI et la release Windows tournent sous Windows ;
+    - sous Linux, la release ne déplie par `tar` que `7zip-linux-x64.tar.gz`, dont l'empreinte SHA-256 est écrite dans `app-builder-lib` et contrôlée avant le dépliage ;
+    - `node-gyp` ne sert que si une dépendance de production se compile, et aucune ne se compile ;
+    - les deux `onnxruntime-node` anciens ne font que lister une archive (`tar.t`), sans réservation.
+  - **Le remède**, deux lignes dans `overrides` :
+    - `"tar": "$tar"`, qui renvoie à la dépendance directe `^8.0.2`. Le verrou ne garde qu'une copie, 8.1.7, et perd les quatre 7.5.24 avec `yallist`, `minipass`, `minizlib`, `chownr` et `@isaacs/fs-minipass` ;
+    - `"@electron/rebuild": { "node-gyp": "^13.2.0" }`. Sans elle, `node-gyp` 12.4.0 tombe sous `tar` 8 au dépliage des en-têtes d'Electron, « extract needs input or file », code 127, comme le relevait l'entrée des alertes 130 à 146. La 13.2.0, publiée le 2026-12-09, demande `tar ^8.0.2` ; `@electron/rebuild` 4.2.1 demande encore `^12.2.0`. Elle amène `nopt` 10, `proc-log` 7, `which` 7, `abbrev` 5 et `undici` 8.14.1, qui demande Node 22.19 ; la CI et la release tournent en 22.23.5.
+
+    Les 19 entrées que le verrou touche sont toutes marquées `dev`.
+  - **Mesuré** :
+    - `npm audit` passe d'une haute (`tar`, 22 avis) et 13 moyennes à aucune haute et les mêmes 13 moyennes ;
+    - le chemin de `@electron/rebuild`, par l'API de `node-gyp` que son travailleur emploie, commande `install`, Electron 43.8.3 : 13.2.0 sous `tar` 8.1.7 déplie 126 fichiers, identiques à ceux de 12.4.0 sous 7.5.24 (`diff -r` vide) ;
+    - les scripts d'installation d'`onnxruntime-node` 1.21.0 et 1.20.1, avec et sans `ONNXRUNTIME_NODE_INSTALL_CUDA=skip`, et de 1.29.0 rendent le code 0 ;
+    - la résolution tient quand `dependencies` est réécrit comme dans `release.yml` ;
+    - **l'installeur** : depuis `npm ci --ignore-scripts` et un `ELECTRON_BUILDER_CACHE` vide, `electron-builder --win --publish never` avec le nom de la release rend `Attic-Setup-5.1.3.exe`, 200 001 299 octets, code 0. `nsis-bundle-3.12.tar.gz` et `7zip-win-x64.tar.gz`, dépliés par 8.1.7, sont identiques à leur dépliage par 7.5.24 (367 et 4 fichiers, `diff -rq` vide), et makensis est lancé deux fois en `.exe`.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur, 26 avertissements, aucun dans les fichiers touchés ; passe complète après `npm run build`, 1 032 fichiers et 15 255 cas verts, 10 fichiers et 49 cas sautés, aucun rouge, en 516,6 s ; les neuf gardes des dépendances et de l'installeur, 81 cas verts et un sauté.
+  - **Non vérifié** : la release Linux (AppImage), où seul `7zip-linux-x64.tar.gz` passe par `tar` ; une compilation réelle par `node-gyp` 13, aucune dépendance de production ne se compilant ; le runner Windows de GitHub ; l'installeur construit n'a pas été installé. Rien de l'application livrée ne change, d'où aucune épreuve dans l'application.
+  - **À retirer** : l'override de `node-gyp` quand `@electron/rebuild` demandera la 13 ; celui de `tar` quand `app-builder-lib` 26 demandera la 8, ce que fait déjà la 27.0.0-alpha.17.
+
 - **UN PROJET REÇU N'EXÉCUTE PLUS DE SCRIPT À L'OUVERTURE : UN DESSIN SVG REÇU EN TEXTE EST REFAIT BALISE PAR BALISE, ET L'IMPORT NE POSE PLUS SUR UN NŒUD QUE CE QU'UN PROJET ÉCRIT.** Premier des trois défauts graves de la revue du dépôt du 2026-12-06 ; corrigé sur l'ordre de Fabien du même jour, « Script à l'ouverture ».
   - **Le défaut, prouvé dans la page** (Chromium, serveur de développement, `master` cc259877) : un projet d'un seul nœud « Partition gravée », dont le champ de résultat portait un dessin suivi d'une image à gestionnaire d'erreur, a changé le titre de la page à l'ouverture, sans Lancer et sans alerte. La directive `script-src` du document porte `'unsafe-inline'` et ne l'arrête pas : 18 exécutions en 2,5 s sous elle, 0 sous la même directive sans `'unsafe-inline'`. Dans l'application de bureau, la page tient le pont vers le disque et vers l'exécutable Python.
   - **Trois maillons**, et deux sont refaits :
