@@ -692,6 +692,8 @@ const DICO: Record<string, Record<Langue, string>> = {
   "frontiere.menu": { fr: "Le menu contextuel a levé une erreur.", en: "The context menu raised an error." },
   "frontiere.inspecteur": { fr: "L'inspecteur a levé une erreur.", en: "The inspector raised an error." },
   "frontiere.demonstration": { fr: "La démonstration a levé une erreur.", en: "The demonstration raised an error." },
+  // La ligne que la frontière globale (`ui/ErreurBoundary.tsx`) écrit dans la console, pour le journal.
+  "frontiere.application": { fr: "L'application a levé une erreur.", en: "The application raised an error." },
   "frontiere.reste": { fr: "Le reste de l'application reste utilisable.", en: "The rest of the application remains usable." },
   "frontiere.fermer": { fr: "Fermer", en: "Close" },
   "saisieCouleurs.liste": { fr: "Liste de couleurs (hex ou rgb), séparées par des virgules", en: "List of colors (hex or rgb), separated by commas" },

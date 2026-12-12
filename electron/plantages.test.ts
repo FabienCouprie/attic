@@ -242,6 +242,28 @@ describe("D9 — les erreurs de la page, par sa console", () => {
     expect(m.journal.nonVues()).toBe(1);
   });
 
+  it("D11-B : une erreur attrapée par une frontière, sous la marque, est une erreur avec sa pile ; la ligne de React reste un détail", () => {
+    // La marque de la page, relue dans son fichier : si la copie du principal diverge, ce cas tombe.
+    const page = readFileSync(new URL("../src/ui/marque-frontiere.ts", import.meta.url), "utf8");
+    const marque = /export const MARQUE_FRONTIERE = "([^"]+)";/.exec(page)?.[1];
+    expect(marque, "la marque n'est plus déclarée dans src/ui/marque-frontiere.ts").toBeTruthy();
+    const m = montage();
+    const wc = contenu();
+    m.app.emit("web-contents-created", {}, wc);
+    ecrire(wc, "error", "Error: la palette a levé");
+    ecrire(wc, "error", `${marque} La palette a levé une erreur. Error: la palette a levé\n    at Palette (palette.js:3)\n\n    at FrontiereLocale`);
+    ecrire(wc, "warning", `${marque} une marque sur un autre niveau`);
+    expect(m.entrees().map((e: any) => [e.niveau, e.source, e.cle ?? null, e.cle ? e.valeurs.message : e.message])).toEqual([
+      ["detail", "console-page", null, "Error: la palette a levé (App.tsx:12)"],
+      ["erreur", "page", "page.frontiere", "La palette a levé une erreur. Error: la palette a levé (App.tsx:12)"],
+      ["detail", "console-page", null, `${marque} une marque sur un autre niveau (App.tsx:12)`],
+    ]);
+    const attrapee = m.entrees()[1];
+    expect(attrapee.message).toBe("Erreur attrapée dans la page : La palette a levé une erreur. Error: la palette a levé (App.tsx:12)");
+    expect(attrapee.pile).toBe("    at Palette (palette.js:3)\n\n    at FrontiereLocale");
+    expect(m.journal.nonVues(), "la pastille monte").toBe(1);
+  });
+
   it("lit aussi les arguments positionnels d'avant Electron 35", () => {
     expect(lireConsole([{}, 3, "Uncaught Error: x", 4, "f.js"])).toEqual({ niveau: "error", message: "Uncaught Error: x", ligne: 4, source: "f.js" });
   });

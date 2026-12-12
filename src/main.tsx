@@ -12,6 +12,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { I18nProvider } from "./i18n";
 import { ErreurBoundary } from "./ui/ErreurBoundary";
+import { MARQUE_FRONTIERE } from "./ui/marque-frontiere";
 import App from "./ui/App";
 import { chargerLeBudget } from "./ui/budget-memoire";
 import { demarrerAtelier } from "./ui/demarrage-atelier";
@@ -43,10 +44,11 @@ void chargerLeBudget();
 // L'ATELIER NE DÉMARRE ET NE SE PEINT QU'UNE FOIS LE CATALOGUE CHARGÉ : le démarrage relit les
 // méta-composants contre le registre, et la palette le montre dès la première image. Un catalogue
 // qui ne se charge pas laisse la page vide, comme le faisait un plugin qui levait à l'import quand le
-// catalogue s'importait d'un bloc ; la cause est dite dans la console.
+// catalogue s'importait d'un bloc ; la cause est dite dans la console, sous la marque qui en fait une
+// erreur du journal d'Attic (D11-B, `ui/marque-frontiere.ts`).
 domainePret.then(() => {
   demarrerAtelier();
   createRoot(document.getElementById("root")!).render(
     <StrictMode><I18nProvider><ErreurBoundary><App /></ErreurBoundary></I18nProvider></StrictMode>
   );
-}).catch((e) => console.error("[attic] Le catalogue n'a pas pu se charger :", e));
+}).catch((e) => console.error(`${MARQUE_FRONTIERE} Le catalogue n'a pas pu se charger :`, e));

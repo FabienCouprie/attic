@@ -14,6 +14,7 @@ import { createRoot, type Root } from "react-dom/client";
 
 import { ErreurBoundary } from "./ErreurBoundary";
 import { FrontiereLocale, estGarde, garder } from "./FrontiereLocale";
+import { MARQUE_FRONTIERE } from "./marque-frontiere";
 
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -72,7 +73,7 @@ describe("une frontière d'erreur locale", () => {
 
   it("DIT L'ENDROIT DANS LA CONSOLE, avec l'erreur : le repli n'en montre que le message", () => {
     monter(createElement(FrontiereLocale, { lieu: "frontiere.inspecteur", forme: "panneau" }, createElement(Sonde)));
-    const lignes = console_.mock.calls.filter((a) => a[0] === "[attic] L'inspecteur a levé une erreur.");
+    const lignes = console_.mock.calls.filter((a) => a[0] === `${MARQUE_FRONTIERE} L'inspecteur a levé une erreur.`);
     expect(lignes.length).toBe(1);
     expect((lignes[0][1] as Error).message).toBe("la sonde a levé");
   });
@@ -143,7 +144,7 @@ describe("une frontière d'erreur locale", () => {
   it("UNE VALEUR NEUVE DE `reprise` VAUT UNE TENTATIVE, ET UNE SEULE, même quand elle lève dans le rendu qui l'apporte", () => {
     const avec = (reprise: unknown) => createElement(ErreurBoundary, null,
       createElement(FrontiereLocale, { lieu: "frontiere.inspecteur", forme: "panneau", reprise }, createElement(Sonde)));
-    const chutes = () => console_.mock.calls.filter((a) => a[0] === "[attic] L'inspecteur a levé une erreur.").length;
+    const chutes = () => console_.mock.calls.filter((a) => a[0] === `${MARQUE_FRONTIERE} L'inspecteur a levé une erreur.`).length;
     hote = document.createElement("div");
     document.body.appendChild(hote);
     racine = createRoot(hote);
