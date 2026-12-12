@@ -223,6 +223,8 @@ export function creerPilotesDePasse({ lancerUnePasse, graphe, cache, arretDuLot 
 
     const journal: string[] = [];
     const nomsEcrits: string[] = [];
+    // Ce que chaque fin garde d'une passe à l'autre, pour ce lot seulement : `lotGlobal.ts` dit pourquoi.
+    const etatsDesFins = new Map<string, unknown>();
     // LES GRAINES DU LOT : son réglage « Graines », et des bases pour tous les fichiers, qu'une graine
     // à zéro tirée une fois rejoue en entier.
     const modeDuLot = grainesDeLaBoucle((graphe().noeuds as NoeudG[]).find((n) => n.id === plan.debutId), REGLAGE_GRAINES, GRAINES_PAR_TOUR);
@@ -230,7 +232,7 @@ export function creerPilotesDePasse({ lancerUnePasse, graphe, cache, arretDuLot 
     try {
       for (let index = 0; index < plan.passes; index++) {
         if (arretDuLot.current) break;
-        publierLot({ debutId: plan.debutId, index, fichiers: plan.fichiers, journal, nomsEcrits });
+        publierLot({ debutId: plan.debutId, index, fichiers: plan.fichiers, journal, nomsEcrits, etatsDesFins });
         // Le début de boucle et tout son aval doivent rejouer : leur empreinte n'a pas bougé d'une
         // passe à l'autre — le nœud n'a ni entrée ni paramètre qui change —, et le cache les
         // sauterait donc tous, le lot rendant trente fois le premier fichier.
