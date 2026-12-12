@@ -2028,6 +2028,12 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Fixed
 
+- **`THIRD_PARTY.md` ET LA TABLE DES MODÈLES NE DISENT PLUS QU'ATTIC EST « NON COMMERCIAL ».** Demandes de Fabien du 2026-12-12.
+  - **Le défaut.** Deux paragraphes fondaient l'emploi de poids à usage restreint sur la phrase « Attic is free, open-source and non-commercial » : celui des poids de Demucs, sous réserve non commerciale, et celui de Stable Audio, dont la licence réserve l'usage commercial aux organisations sous le million de dollars de revenu annuel. Or la GPL, comme la MIT avant elle, permet à quiconque un usage commercial d'Attic. La phrase présentait une restriction des poids comme une propriété d'Attic.
+  - **La reformulation.** Pour Demucs : ces poids sont employés dans Attic à des fins non commerciales seulement ; la GPL permet à chacun un usage commercial d'Attic, mais elle ne s'étend pas à ces poids et ne lève pas leur restriction, si bien qu'un usage commercial d'Attic doit se passer d'eux. Pour Stable Audio : la condition de revenu lie quiconque emploie le modèle, et la GPL ne s'y étend pas et ne la lève pas.
+  - **La table des modèles dit la même chose.** Dans `scripts/modeles.cjs`, les notes de licence de Demucs (`htdemucs-6s`, que celle de la variante fp16 reprend par renvoi), Stable Audio, MMS-TTS et MuScriptor disaient « Attic est libre et non commercial » : elles reprennent la reformulation ci-dessus. Celle d'Apollo disait « Le code d'Attic reste sous MIT », oublié par le passage à la GPL : elle dit désormais GPL-3.0-or-later. Aucun code ne lit ces notes.
+  - **Laissé tel quel.** La note du classifieur de genre (« on the same non-commercial terms as the rest ») parle des poids, et non d'Attic. Le README et `TERMS_OF_USE.txt` ne parlent de la MIT que pour les versions publiées jusqu'à la 5.1.3, ce qui reste exact.
+
 - **« RÉESSAYER », APRÈS UNE CHUTE DE L'ATELIER, RECHARGE LA PAGE ET NE REMET PLUS LE GRAPHE DU LANCEMENT ; LES ERREURS ATTRAPÉES PAR UNE FRONTIÈRE ENTRENT AU JOURNAL.** Décisions D10-A, D11-B et D12-A de Fabien du 2026-12-12, prises sur la mesure du même jour.
   - **Ce qui se passait, mesuré dans l'application** (Electron, profil jetable, le plus gros graphe livré). Une chute dans le rendu d'`Atelier` fait prendre l'écran à la frontière globale. Son bouton « Réessayer » remontait l'application, et le graphe revenait tel qu'au chargement de la page : un nœud déplacé à 660 avant la chute revenait à 520, sa place au chargement. Le journal de session réécrivait aussitôt l'en-cours avec ce vieux graphe. Le travail fait depuis le chargement était donc perdu à l'écran comme dans la sauvegarde de séance.
     - La cause : au remontage, `useEnCours` relit `demarrage().encours`, que `ui/fenetre.ts` ne lit qu'une fois par chargement de page.
@@ -2247,7 +2253,7 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
     - Retrouver la révision d'eSpeak NG des trois copies qui ne la consignent pas.
     - Lire les conditions de DirectML.
     - Établir la provenance de `music collection`. Elle l'a été le lendemain ; la collection a reçu sa licence dans la même branche (voir Changed).
-    - Reformuler la phrase « Attic is free, open-source and non-commercial », qui revient à Fabien.
+    - Reformuler la phrase « Attic is free, open-source and non-commercial », qui revient à Fabien. Elle l'a été le même jour, sur sa demande (voir plus haut).
     - Rédiger la notice des quelque quatre cents paquets transitifs, et un garde qui empêche un paquet livré de manquer à ce fichier.
   - **Vérifié** : `tsc -b` sort à 0, `oxlint` aussi (sans erreur ; les avertissements portent sur des fichiers non touchés). `scripts/modeles.test.ts`, `scripts/outils-natifs.test.ts` et `scripts/bundled-resources.test.ts` passent : 38 cas, plus un sauté, l'empreinte du modèle Audiobox, absent de l'arbre. La passe complète, dans l'arbre de session sans `node_modules` : 1 009 fichiers verts, 10 sautés, et 23 tombés, tous parce qu'un module manquait sous l'arbre. Après `npm ci --ignore-scripts --offline` (714 paquets tirés du cache), les 23 passent : 355 cas, plus un sauté. Rien dans l'application ne lit ces deux fichiers, et l'installeur n'a pas été construit.
 
