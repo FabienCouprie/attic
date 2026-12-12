@@ -384,7 +384,7 @@ export const fiches: FicheAudio[] = ([
       const effet = ctx.paramTexte("Effet", "Chipmunk");
       // Le décalage de formants, seule étape qui figeait, est calculé hors du fil.
       return {
-        valeurs: [await appliquerVoiceChanger(a, effet, decalerFormantsHorsFil)],
+        valeurs: [await appliquerVoiceChanger(a, effet, (b, p, r) => decalerFormantsHorsFil(b, p, r, ctx.signal))],
         message: `Voice Changer · ${effet}`,
       };
    },

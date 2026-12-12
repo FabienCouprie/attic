@@ -8,8 +8,9 @@ import { sonDuGlissando, SR_GLISSANDO, type OptionsSonGlissando } from "../audio
 import { parUneFois } from "./hors-lot";
 
 /** Le glissement rendu en son, dans un ouvrier quand on en a un. */
-export async function glissandoHorsFil(o: OptionsSonGlissando): Promise<AudioBuffer> {
+export async function glissandoHorsFil(o: OptionsSonGlissando, signal: AbortSignal | undefined): Promise<AudioBuffer> {
   const { echantillons } = await parUneFois<OptionsSonGlissando, { echantillons: Float32Array }>(o, {
+    signal,
     creerWorker: () => new Worker(new URL("../workers/glissando-agregats-worker.ts", import.meta.url), { type: "module" }),
     calcul: sonDuGlissando,
   });

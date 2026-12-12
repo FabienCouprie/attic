@@ -91,6 +91,7 @@ export const fiches: FicheAudio[] = ([
       const parVoie = await parCanal<OptionsVoieOndelettes, ResultatVoieOndelettes>(
         voies, { ...options, ondelette: nomOndelette, etages, decalages },
         {
+          signal: ctx.signal,
           creerWorker: () => new Worker(new URL("../workers/ondelettes-worker.ts", import.meta.url), { type: "module" }),
           calcul: ondelettesVoie,
           surProgres: (c, n) => ctx.onProgress?.(en ? `Channel ${c}/${n}` : `Canal ${c}/${n}`),

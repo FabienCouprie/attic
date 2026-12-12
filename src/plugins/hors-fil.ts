@@ -17,7 +17,14 @@
 // LE REPLI N'EST PAS UNE SECONDE ÉCRITURE DU CALCUL. L'appelant lui passe la MÊME fonction que le
 // worker exécute. Là où il n'y a pas de worker — en test notamment —, le calcul a lieu dans le fil
 // et fige comme avant : c'est assumé, mieux vaut un calcul lent qu'un composant qui ne calcule pas.
+//
+// L'ARRÊT TERMINE LE WORKER, comme dans `onnx-hors-fil.ts`. Un calcul par canal ne s'interrompt pas
+// de l'extérieur, et ce socle ne recevait pas le signal : « Arrêter » laissait le worker aller au
+// bout. Mesuré le 2026-12-12 sur « Reconstruction de phase (PGHI) » : 31,7 s de calcul, et l'arrêt
+// demandé à 1,5 s n'arrêtait rien. Le signal est un champ OBLIGATOIRE, quitte à valoir `undefined`
+// hors d'une passe : un appel qui l'oublie ne compile pas.
 
+import { ErreurAnnulation } from "../core/annulation";
 import { installerGardeWorker } from "./garde-worker";
 
 /** Ce que l'appelant doit fournir : de quoi fabriquer le worker, et de quoi s'en passer. */
@@ -32,8 +39,10 @@ export interface Hors<O, R> {
    * cet indice les deux canaux auraient rendu le même bruit.
    */
   calcul: (voie: Float32Array, o: O, canal: number) => R;
-  /** Appelé à chaque canal entamé, pour la progression du nœud. */
+  /** Appelé à chaque canal entamé, pour la progression du nœud. S'il lève, le worker est terminé. */
   surProgres?: (canal: number, canaux: number) => void;
+  /** Le signal de la passe, `ctx.signal` : à l'arrêt, le worker est terminé et l'appel lève. */
+  signal: AbortSignal | undefined;
 }
 
 /**
@@ -45,9 +54,12 @@ export interface Hors<O, R> {
 export async function parCanal<O, R>(
   voies: Float32Array[], reglages: O, h: Hors<O, R>,
 ): Promise<R[]> {
+  const { signal } = h;
+  if (signal?.aborted) throw new ErreurAnnulation();
   if (typeof Worker === "undefined") {
     const out: R[] = [];
     for (let c = 0; c < voies.length; c++) {
+      if (signal?.aborted) throw new ErreurAnnulation();
       h.surProgres?.(c + 1, voies.length);
       out.push(h.calcul(voies[c], reglages, c));
     }
@@ -57,17 +69,26 @@ export async function parCanal<O, R>(
   const worker = h.creerWorker();
   // Un worker qui meurt avant de répondre laisserait le nœud « en cours » indéfiniment.
   installerGardeWorker(worker as never);
+  let surArret = () => {};
   try {
     return await new Promise<R[]>((resolve, reject) => {
+      surArret = () => reject(new ErreurAnnulation());
+      signal?.addEventListener("abort", surArret, { once: true });
       worker.onmessage = (e: MessageEvent<any>) => {
         const d = e.data;
-        if (d?.type === "progress") { h.surProgres?.(d.canal, d.canaux); return; }
+        if (d?.type === "progress") {
+          // UN AVANCEMENT QUI LÈVE ARRÊTE AUSSI : `onProgress` lève après un arrêt, et levée dans
+          // cet écouteur, l'exception se perdait sans régler la promesse.
+          try { h.surProgres?.(d.canal, d.canaux); } catch (err) { reject(err); }
+          return;
+        }
         if (d?.type === "done") resolve(d.resultats as R[]);
         else if (d?.type === "error") reject(new Error(d.msg));
       };
       worker.postMessage({ voies, ...reglages });
     });
   } finally {
+    signal?.removeEventListener("abort", surArret);
     worker.terminate();
   }
 }

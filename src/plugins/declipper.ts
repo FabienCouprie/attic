@@ -63,6 +63,7 @@ export const fiches: FicheAudio[] = ([
       // reviennent transférés. Sans worker, en test, le même calcul tourne dans le fil.
       const voies = Array.from({ length: canaux }, (_, c) => entree.getChannelData(c));
       const resultats = await parCanal<ReglagesDeclipVoie, ResultatDeclip>(voies, reglages, {
+        signal: ctx.signal,
         creerWorker: () => new Worker(new URL("../workers/declipper-worker.ts", import.meta.url), { type: "module" }),
         calcul: declipperVoie,
         surProgres: (c, n) => ctx.onProgress?.(traduire("msg.declip.canal", String(c), String(n))),

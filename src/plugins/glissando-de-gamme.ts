@@ -164,7 +164,7 @@ The « Journey » output gives, degree by degree, the starting note, the arrival
         tenueArrivee: ctx.paramNombre("Tenue finale", 1.5),
         richesse: Math.round(ctx.paramNombre("Richesse", 3)),
         niveau: ctx.paramNombre("Volume", 80) / 100,
-      });
+      }, ctx.signal);
 
       const tenues = voix.filter((v) => v.de === v.vers).length;
       // Les degrés qui ne tombent pas sur une touche, des deux côtés : c'est ce qu'un clavier ne

@@ -68,6 +68,7 @@ export const fiches: FicheAudio[] = ([
       const voies = Array.from({ length: canaux }, (_, c) => entree.getChannelData(c));
       const parVoie = await parCanal<OptionsRepartition, ResultatRepartition>(
         voies, { methode, coupures, frequence: sampleRate }, {
+          signal: ctx.signal,
           creerWorker: () => new Worker(new URL("../workers/repartiteur-bandes-worker.ts", import.meta.url), { type: "module" }),
           calcul: repartirVoie,
           surProgres: (c, n) => ctx.onProgress?.(traduire("msg.repartiteur-bandes.canal", String(c), String(n))),

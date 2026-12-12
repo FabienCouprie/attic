@@ -6,7 +6,7 @@
 // choix canonisé, la question des sorties retenue, et l'`onProgress` qui lève après annulation.
 import { afterEach, describe, expect, it } from "vitest";
 
-import { ErreurAnnulation } from "./annulation";
+import { ErreurAnnulation, estAnnulation } from "./annulation";
 import { annoterValeursInconnues, contexteDePasse, executerEtRecueillir } from "./contexte-de-passe";
 import { configurerServicesDomaine, oublierServicesDomaine } from "./services-domaine";
 import { resoudreEntree, valeursEntrantes } from "./graphe";
@@ -158,16 +158,47 @@ describe("le recueil du domaine autour d'un nœud (décision de Fabien du 2026-1
     const journal: string[] = [];
     let aDire: string | undefined = "noté";
     configurerServicesDomaine({ ouvrirRecueil: () => { journal.push("ouvert"); return () => { journal.push("fermé"); return aDire; }; } });
-    expect(await executerEtRecueillir(async () => ({ message: "fait" }))).toEqual({ message: "fait\nnoté" });
-    expect(await executerEtRecueillir(() => ({ valeurs: [1] }))).toEqual({ valeurs: [1], message: "noté" });
-    expect(await executerEtRecueillir(async () => undefined)).toBeUndefined();
+    expect(await executerEtRecueillir(async () => ({ message: "fait" }), undefined)).toEqual({ message: "fait\nnoté" });
+    expect(await executerEtRecueillir(() => ({ valeurs: [1] }), undefined)).toEqual({ valeurs: [1], message: "noté" });
+    expect(await executerEtRecueillir(async () => undefined, undefined)).toBeUndefined();
     aDire = undefined;
-    expect(await executerEtRecueillir(async () => ({ message: "fait" }))).toEqual({ message: "fait" });
-    await expect(executerEtRecueillir(async () => { throw new Error("boum"); })).rejects.toThrow("boum");
+    expect(await executerEtRecueillir(async () => ({ message: "fait" }), undefined)).toEqual({ message: "fait" });
+    await expect(executerEtRecueillir(async () => { throw new Error("boum"); }, undefined)).rejects.toThrow("boum");
     expect(journal).toEqual(Array.from({ length: 5 }, () => ["ouvert", "fermé"]).flat());
   });
 
   it("SANS DOMAINE, RIEN NE S'AJOUTE", async () => {
-    expect(await executerEtRecueillir(async () => ({ message: "fait" }))).toEqual({ message: "fait" });
+    expect(await executerEtRecueillir(async () => ({ message: "fait" }), undefined)).toEqual({ message: "fait" });
+  });
+
+  // L'ARRÊT N'ATTEND PAS LE NŒUD, relevé le 2026-12-12 : la passe attendait la promesse d'un
+  // exécuteur qui ignore son signal, et « Arrêter » ne changeait rien pendant tout son calcul.
+  it("L'ARRÊT LÈVE AUSSITÔT UNE ANNULATION, sans attendre un nœud qui ne rend jamais, et ferme le recueil", async () => {
+    const journal: string[] = [];
+    configurerServicesDomaine({ ouvrirRecueil: () => { journal.push("ouvert"); return () => { journal.push("fermé"); return "noté"; }; } });
+    const arret = new AbortController();
+    const enVol = executerEtRecueillir(() => new Promise<never>(() => {}), arret.signal);
+    await new Promise((r) => setTimeout(r, 5));
+    expect(journal).toEqual(["ouvert"]);
+    arret.abort();
+    const raison = await enVol.catch((e) => e);
+    expect(estAnnulation(raison), `rejetée par ${raison}`).toBe(true);
+    expect(journal).toEqual(["ouvert", "fermé"]);
+  });
+
+  it("UN NŒUD QUI REND AVANT L'ARRÊT RESTE RENDU, et celui qui lève après l'arrêt ne sort pas en erreur non rattrapée", async () => {
+    const arret = new AbortController();
+    expect(await executerEtRecueillir(async () => ({ message: "fait" }), arret.signal)).toEqual({ message: "fait" });
+    let lever = (_e: Error) => {};
+    const enVol = executerEtRecueillir(() => new Promise<never>((_r, rejeter) => { lever = rejeter; }), arret.signal);
+    arret.abort();
+    expect(estAnnulation(await enVol.catch((e) => e))).toBe(true);
+    // Rejetée après l'arrêt : si personne ne la prenait, vitest la compterait en erreur non rattrapée.
+    lever(new Error("trop tard"));
+    await new Promise((r) => setTimeout(r, 5));
+    // Un signal déjà abattu ne lance même pas le nœud.
+    let lance = false;
+    await expect(executerEtRecueillir(() => { lance = true; return 1; }, arret.signal)).rejects.toThrow("annulée");
+    expect(lance).toBe(false);
   });
 });

@@ -139,6 +139,7 @@ export const fiches: FicheAudio[] = ([
       const analyses = await parCanal<OptionsAnalyse, Analyse>(
         voies, { parametres: p },
         {
+          signal: ctx.signal,
           creerWorker: () => new Worker(new URL("../workers/spectrogramme-analyse-worker.ts", import.meta.url), { type: "module" }),
           calcul: analyserVoie,
           surProgres: (c, n) => ctx.onProgress?.(en() ? `analysis, channel ${c}/${n}` : `analyse, canal ${c}/${n}`),
@@ -191,6 +192,7 @@ export const fiches: FicheAudio[] = ([
         s.canaux.map(aplatirCanal),
         { parametres: p, bandes: bandesDe(s), longueur, iterations: tours, graine },
         {
+          signal: ctx.signal,
           creerWorker: () => new Worker(new URL("../workers/spectrogramme-synthese-worker.ts", import.meta.url), { type: "module" }),
           calcul: synthetiserVoie,
           surProgres: (c, n) => ctx.onProgress?.(en() ? `phase, channel ${c}/${n}` : `phase, canal ${c}/${n}`),

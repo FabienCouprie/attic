@@ -64,6 +64,7 @@ export const fiches: FicheAudio[] = ([
           viterbi: ctx.paramTexte("Décodage", "pyin") !== "yin",
         },
         {
+          signal: ctx.signal,
           creerWorker: () => new Worker(new URL("../workers/hauteur-worker.ts", import.meta.url), { type: "module" }),
           calcul: suivreVoie,
         },

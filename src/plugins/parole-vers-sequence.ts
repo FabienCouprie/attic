@@ -268,6 +268,7 @@ export const fiches: FicheAudio[] = ([
         [mono],
         { sampleRate: audio.sampleRate, ...PAROLE },
         {
+          signal: ctx.signal,
           creerWorker: () => new Worker(new URL("../workers/hauteur-worker.ts", import.meta.url), { type: "module" }),
           calcul: suivreVoie,
         },

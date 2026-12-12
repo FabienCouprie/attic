@@ -27,7 +27,7 @@ import { parCanal } from "./hors-fil";
  * blanc, et aucun ouvrier n'est démarré.
  */
 export async function mesurerCopieHorsFil(
-  audio: AudioBuffer, avecHauteur = true,
+  audio: AudioBuffer, avecHauteur: boolean, signal: AbortSignal | undefined,
 ): Promise<MesureCopie> {
   const brute = mesurerCopie(audio, { hauteur: false });
   if (!avecHauteur) return brute;
@@ -40,6 +40,7 @@ export async function mesurerCopieHorsFil(
     [voie],
     { sampleRate: audio.sampleRate },
     {
+      signal,
       creerWorker: () => new Worker(new URL("../workers/hauteur-worker.ts", import.meta.url), { type: "module" }),
       calcul: suivreVoie,
     },

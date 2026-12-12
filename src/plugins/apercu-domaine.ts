@@ -34,6 +34,9 @@ import { parUneFois } from "./hors-lot";
  * 10,7 en montant au lieu de 1,0 : la raison de sortir le calcul du fil n'a pas changé.
  */
 const porterHorsDuFil: PorterCanal = (x, depart, arrivee) => parUneFois({ x, depart, arrivee }, {
+  // SANS SIGNAL : le service ne reçoit pas celui de la passe, et la conversion est courte, onze
+  // millièmes par seconde de son et par canal ; elle va au bout, et la passe arrêtée la jette.
+  signal: undefined,
   creerWorker: () => new Worker(new URL("../workers/frequence-worker.ts", import.meta.url), { type: "module" }),
   calcul: (o) => reechantillonnerCanal(o.x, o.depart, o.arrivee),
 });
