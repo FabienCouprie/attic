@@ -11,7 +11,10 @@
 //     garde les siens, même si la liaison change avant qu'elle ne parte ;
 //   - deux demandes ne tournent jamais ensemble : la seconde attend la fin de la première ;
 //   - `arreter` abat la passe en cours, qui le dit à l'instant, et vide la file ;
-//   - `remettreAZero` abat la passe en cours, puis lâche ses nœuds du cache.
+//   - `remettreAZero` abat la passe en cours, puis lâche ses nœuds du cache ;
+//   - MAIS SEULEMENT SI ELLE TOUCHE UN NŒUD QUE LA PASSE EXÉCUTE. Relevé dans l'application le
+//     2026-12-12 : régler, remettre à zéro ou supprimer un nœud posé pendant un run tuait le
+//     processus du nœud qui calculait, et le laissait « En attente » sans un mot.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { creerRegistre, type NoeudG, type AreteG, type PluginDef } from "../../core";
@@ -46,14 +49,21 @@ const GRAPHE: InstantaneDeGraphe = {
   metas: [],
 };
 
+/** Deux sources sans lien : un ▶ sur `a` n'exécute pas `b`, qui est pourtant dans le graphe. */
+const DEUX_SOURCES: InstantaneDeGraphe = {
+  noeuds: [...GRAPHE.noeuds, { id: "b", data: { ficheId: "essai:dossier", parametres: {} } } as NoeudG],
+  aretes: [] as AreteG[],
+  metas: [],
+};
+
 /** Un moteur d'essai, sa liaison, et ce qu'il a dit, dans l'ordre. */
-function moteur() {
+function moteur(graphe: InstantaneDeGraphe = GRAPHE) {
   const dits: EvenementDuMoteur<unknown>[] = [];
   const liaison = { t: (cle: string) => cle, repertoire: "premier" };
   let demandes = 0;
   const questions: QuestionsAuShell = {
-    graphe: () => GRAPHE, priorite: () => null, noeudVisible: (id) => GRAPHE.noeuds.find((n) => n.id === id),
-    noeudsVisibles: () => GRAPHE.noeuds, economieMemoire: () => true,
+    graphe: () => graphe, priorite: () => null, noeudVisible: (id) => graphe.noeuds.find((n) => n.id === id),
+    noeudsVisibles: () => graphe.noeuds, economieMemoire: () => true,
     demande: () => { demandes++; return { t: liaison.t, repertoire: liaison.repertoire }; },
   };
   const m = creerMoteur({
@@ -124,6 +134,51 @@ describe("le moteur et ses commandes", () => {
     expect(m.genres().slice(-2)).toEqual(["passeArretee", "perimes"]);
     expect(m.envoyer({ genre: "exporterCache" })).toEqual([]);
     await encore;
+    expect(m.dits.at(-1)).toMatchObject({ genre: "passeTerminee", raison: "arret" });
+  });
+
+  // ═══ UNE REMISE À ZÉRO QUI NE TOUCHE PAS LA PASSE NE L'ABAT PAS ═══
+  //
+  // Relevé dans l'application le 2026-12-12, sur un « Python Processor » qui travaillait vingt
+  // secondes : poser un Oscillateur pendant le run, puis régler sa fréquence, tuait le processus
+  // Python en moins de 300 ms, et le nœud revenait « En attente » sans résultat ni message. Le ↺ et le
+  // × du nœud posé faisaient de même. Tout réglage passe par une remise à zéro, celle de son aval
+  // comprise, même vide : la commande abattait la passe sans regarder ce qu'elle touchait.
+  for (const [titre, ids] of [
+    ["UN NŒUD POSÉ APRÈS LE DÉPART, puis réglé, remis à zéro ou supprimé", ["pose-ensuite"]],
+    ["UNE REMISE À ZÉRO DE RIEN, celle de l'aval vide d'un nœud réglé", []],
+  ] as const) {
+    it(`${titre} : la passe en cours va à son terme et montre son résultat`, async () => {
+      const m = moteur();
+      const passe = m.envoyer({ genre: "lancer" });
+      await souffler();
+      m.envoyer({ genre: "remettreAZero", ids: [...ids] });
+      expect(m.genres(), "une remise à zéro qui ne touche pas la passe l'a abattue").not.toContain("passeArretee");
+      ouvrir();
+      await passe;
+      expect(m.dits.at(-1)).toMatchObject({ genre: "passeTerminee", raison: "fin" });
+      expect(m.montres()).toEqual(["premier"]);
+    });
+  }
+
+  it("UN NŒUD DU GRAPHE QUE LE ▶ N'EXÉCUTE PAS n'est pas de la passe : le remettre à zéro ne l'abat pas", async () => {
+    const m = moteur(DEUX_SOURCES);
+    const passe = m.envoyer({ genre: "lancer", cible: "a" });
+    await souffler();
+    m.envoyer({ genre: "remettreAZero", ids: ["b"] });
+    expect(m.genres()).not.toContain("passeArretee");
+    ouvrir();
+    await passe;
+    expect(m.dits.at(-1)).toMatchObject({ genre: "passeTerminee", raison: "fin" });
+  });
+
+  it("UN NŒUD QUE LA PASSE EXÉCUTE, parmi d'autres qu'elle n'exécute pas, l'abat toujours", async () => {
+    const m = moteur(DEUX_SOURCES);
+    const passe = m.envoyer({ genre: "lancer", cible: "a" });
+    await souffler();
+    m.envoyer({ genre: "remettreAZero", ids: ["b", "a"] });
+    expect(m.genres().slice(-2)).toEqual(["passeArretee", "perimes"]);
+    await passe;
     expect(m.dits.at(-1)).toMatchObject({ genre: "passeTerminee", raison: "arret" });
   });
 
