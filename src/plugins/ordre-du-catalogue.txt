@@ -316,6 +316,7 @@ ecosysteme
 ssp-koenig
 boucle-collection-debut
 boucle-collection-fin
+boucle-collection-fin-un-fichier
 spatialiseur
 declarer-disposition
 decodeur-ambisonique

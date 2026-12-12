@@ -859,6 +859,7 @@
    ],
    "reglages": [
     {"nom":"Dossier","type":"dossier","defaut":""},
+    {"nom":"Ordre","type":"choix","defaut":"alphabetique","choix":["alphabetique","numerique"]},
     {"nom":"Graines","type":"choix","defaut":"Une par tour","choix":["Une par tour","Identiques"]}
    ]
   },
@@ -875,6 +876,21 @@
     {"nom":"Format","type":"choix","defaut":"wav","choix":["wav","mp3"]},
     {"nom":"Si le fichier existe","type":"choix","defaut":"erreur","choix":["erreur","ecraser"]},
     {"nom":"Suffixe","type":"texte","defaut":""}
+   ]
+  },
+  "boucle-collection-fin-un-fichier": {
+   "version": 1,
+   "entrees": [
+    {"nom":"Audio","type":"audio"}
+   ],
+   "sorties": [
+    {"nom":"Journal","type":"texte"}
+   ],
+   "reglages": [
+    {"nom":"Dossier sortie","type":"dossier","defaut":""},
+    {"nom":"Nom","type":"texte","defaut":"compilation"},
+    {"nom":"Si le fichier existe","type":"choix","defaut":"erreur","choix":["erreur","ecraser"]},
+    {"nom":"Chevauchement","type":"curseur","defaut":0,"min":0,"max":600,"unite":"s"}
    ]
   },
   "boucle-creneau-debut": {

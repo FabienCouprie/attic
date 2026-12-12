@@ -18,7 +18,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 - **Lecteur générique** : `non` veut dire qu'une vue de ce composant déclare porter elle-même un
   moyen d'écouter, et que le nœud retire donc le sien.
 
-**551 composants**, dont **100** avec une vue propre et **7** sans lecteur générique.
+**552 composants**, dont **100** avec une vue propre et **7** sans lecteur générique.
 
 ## Les composants habillés d'une vue
 
@@ -172,6 +172,7 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Boîte à rythmes | `boite-rythmes` | 240 × 140 |
 | Début de boucle collection | `boucle-collection-debut` | 240 × 118 |
 | Fin de boucle collection | `boucle-collection-fin` | 240 × 118 |
+| Fin de boucle collection, un seul fichier | `boucle-collection-fin-un-fichier` | 240 × 118 |
 | Début de boucle par créneau | `boucle-creneau-debut` | 240 × 118 |
 | Fin de boucle par créneau | `boucle-creneau-fin` | 240 × 140 |
 | Début de boucle | `boucle-graphe-debut` | 240 × 118 |
