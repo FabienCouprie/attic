@@ -12,7 +12,7 @@
 // insécable collée ici ne se distingue pas d'une espace à la relecture.
 import { describe, expect, it } from "vitest";
 import { createRequire } from "module";
-import { messageDEchecClonage } from "./cloner-voix";
+import { messageDEchecClonage, messageDeRendu } from "./cloner-voix";
 
 const exiger = createRequire(import.meta.url);
 const { texteADire, argumentsDuClonage, PASSAGE_MAX } = exiger("../../electron/chatterbox.cjs") as {
@@ -103,5 +103,36 @@ describe("ce que le nœud dit d'un refus de mémoire", () => {
   it("UN AUTRE ÉCHEC garde la fin du journal, qui est ce qu'on a de plus précis", () => {
     expect(messageDEchecClonage({ ok: false, journal: "x".repeat(300) + "fin", memoire: null })).toMatch(/fin$/);
     expect(messageDEchecClonage({ ok: false, journal: "x".repeat(300) + "fin" })).toHaveLength(240);
+  });
+});
+
+/**
+ * Exécute quelque chose avec l'interface dans une langue donnée. `langueCourante` lit
+ * `localStorage`, absent sous vitest : même procédé que `plugins/messages-langue.test.ts`.
+ */
+function avecLangue<T>(langue: string, f: () => T): T {
+  const avant = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", {
+    value: { getItem: (c: string) => (c === "attic-lang" ? langue : null), setItem: () => {} },
+    configurable: true, writable: true,
+  });
+  try { return f(); } finally {
+    if (avant) Object.defineProperty(globalThis, "localStorage", avant);
+    else delete (globalThis as unknown as Record<string, unknown>).localStorage;
+  }
+}
+
+describe("ce que le nœud dit d'un clonage réussi", () => {
+  // Relevé le 2026-12-12 dans Electron : « 50.0 s de parole · temps réel ×0.96 » en français.
+  it("EN FRANÇAIS, la durée et le temps réel s'écrivent avec une virgule", () => {
+    expect(avecLangue("fr", () => messageDeRendu(50.04, 0.9612))).toBe("50,0 s de parole · temps réel ×0,96");
+  });
+
+  it("EN ANGLAIS, avec un point", () => {
+    expect(avecLangue("en", () => messageDeRendu(50.04, 0.9612))).toBe("50.0 s of speech · real time ×0.96");
+  });
+
+  it("SANS RELEVÉ DU MOTEUR, le temps réel vaut zéro plutôt qu'un chiffre inventé", () => {
+    expect(avecLangue("fr", () => messageDeRendu(3, null))).toBe("3,0 s de parole · temps réel ×0,00");
   });
 });

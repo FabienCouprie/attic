@@ -3,14 +3,14 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **553 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **554 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
 | Category | Components | Families |
 |---|---:|---|
 | [Inputs](#inputs) | 120 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (1) · [Fractals](#fractals) (7) · [Generation](#generation) (32) · [Image](#image) (4) · [Keyboards](#keyboards) (6) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix variant](#soundhelix-variant) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
-| [Processing](#processing) | 257 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (43) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
+| [Processing](#processing) | 258 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (44) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
 | [Visualization](#visualization) | 46 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (8) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
 | [Outputs](#outputs) | 15 | [Export](#export) (7) · [Monitoring](#monitoring) (8) |
 | [Collections](#collections) | 14 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (6) · [Export](#export-1) (5) · [Playback](#playback) (1) |
@@ -4728,6 +4728,7 @@ Repeats the signal with an independently adjustable left/right delay, creating a
 | [MIDI Splitter](#midi-splitter) | Splits a MIDI file into parts, one per instrument, to play them with four different banks. |
 | [Mixer](#mixer) | Sums several tracks into one. Each track's level is set on the node that produces it. |
 | [Montage](#montage) | Lays sounds on a timeline, each at its own instant and level, with its own fades; the node grows one track at a time. |
+| [Multi-Zone MIDI Selector](#multi-zone-midi-selector) | Draws zones on the roll of a MIDI file, and passes them as a list with the file unchanged. |
 | [Multi-Zone Selector](#multi-zone-selector) | Selects multiple audio zones and passes them as a list. |
 | [Niche](#niche) | Places a sound at the moment the background leaves it room, in time and in frequency. |
 | [Place sound on zones](#place-sound-on-zones) | Inserts a copy of a sound at the center of each zone onto a target track, or onto a silent track of the given duration. |
@@ -5517,6 +5518,23 @@ This node lays sounds out on a timeline and adds them into one. It shows four tr
 | Gain 16 | slider | 0 dB | -30 – 30 dB, step 0.5 | Level of track 16. This setting stops acting on this track as soon as a clip is laid on it in the timeline; the level handle, at the bar's bottom right, is then dragged up or down. |
 | Fade in 16 | number | 10 ms | 0 – 60000 ms, step 1 | Length of track 16's fade in. A few milliseconds avoid a click; several seconds make the sound emerge. This setting stops acting on this track as soon as a clip is laid on it in the timeline; the handle at the bar's left corner takes over. |
 | Fade out 16 | number | 10 ms | 0 – 60000 ms, step 1 | Length of track 16's fade out. This setting stops acting on this track as soon as a clip is laid on it in the timeline; the handle at the bar's right corner takes over. |
+
+#### Multi-Zone MIDI Selector
+
+`selecteur-multi-zones-midi` · Processing → Editing
+
+*Draws zones on the roll of a MIDI file, and passes them as a list with the file unchanged.*
+
+This component shows the received MIDI file on a roll, where zones are drawn. The file leaves unchanged through the « MIDI » output; the zones leave as a list, in seconds, through the « Zones » output; the « Duration » output gives the length of the file. The roll appears after a run: time on the horizontal axis, pitches on the vertical one, high pitches at the top, one colour per channel. Bar lines and beats come from the time signatures and tempos of the file; bar numbers are written under the drawing. Dragging on the roll draws a selection; dragging inside the selection moves it. « Add zone » stores it in the list, sorted by start; the cross of a zone removes it. Each zone is given in bars and beats, « 3.1 → 5.1 »; hovering it gives its seconds. The snap brings the edges of a selection to the nearest beat, to the nearest bar line, or nowhere (« Free »). A beat is the unit of the denominator of the time signature: the quarter note in 4/4, the eighth note in 6/8. The end of the file is always a snap point. The wheel zooms around the pointer; the horizontal wheel, the wheel with Shift and the bar under the drawing scroll. The drawing holds three thousand notes at most in view; beyond that, notes are taken in time order, and the foot says how many were not drawn. Zones are in seconds and stay so. If the tempo of the received file changes, a zone keeps its seconds, and its label in bars and beats changes with the grid. Changing the zones resets the downstream components; the roll stays displayed. The message gives the number of notes, the duration, the number of bars and the number of zones.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | MIDI | MIDI |  |
+| output | MIDI | MIDI |  |
+| output | Zones | control (zones) |  |
+| output | Duration | control (duree) |  |
+
+*No parameters.*
 
 #### Multi-Zone Selector
 

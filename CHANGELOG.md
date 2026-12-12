@@ -6,6 +6,36 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **« SÉLECTEUR MULTI-ZONES MIDI » : TRACER DES ZONES SUR LE ROULEAU D'UN FICHIER MIDI.** Demande de Fabien du 2026-12-12 (« lance lot 2 »), deuxième lot de l'étude du même jour (décisions D1 et D3). Les zones d'« Extraire zones MIDI (sélecteur) » ne se traçaient jusqu'ici que sur le rendu audio du MIDI. Le catalogue passe à 554 composants.
+  - **Le nœud.** Il est rangé sous Montage, avant « Extraire zones MIDI (sélecteur) ». Il a une entrée « MIDI » et trois sorties : le fichier tel quel, « Zones » en secondes sous la forme `{ debut, duree }`, et « Durée ». Il n'a aucun réglage. Les zones vivent sur le nœud, sous `zonesSelectionnees`, et passent par le geste commun des zones : `core/saisies.ts`, `core/graphe.ts` et ce geste n'ont pas changé.
+  - **La vue** (`vues-domaine/SelecteurZonesMidi.tsx`) dessine le rouleau du fichier reçu.
+    - Le dessin : une rangée par demi-ton, l'aigu en haut, et une couleur par canal. Les barres et les temps sont lus dans les signatures et les tempos du fichier, et les numéros de mesure sont écrits dessous.
+    - Les gestes : un glissé trace une sélection, et un glissé à l'intérieur la déplace. « Ajouter la zone » la range dans la liste, et la croix d'une zone la retire.
+    - Chaque zone est dite en mesure et temps (« 3.1 → 5.1 »), et son survol donne ses secondes.
+    - La molette zoome autour du pointeur. La molette horizontale, la molette avec Maj et la barre de défilement font défiler.
+    - La vue n'a aucun lecteur (D11 A).
+  - **L'aimant** vaut Temps par défaut, ou Mesure, ou Libre, au choix de la vue. Un temps est l'unité du dénominateur de la signature. La fin du fichier est toujours un point d'aimant.
+  - **La grille** (`audio/grille-mesures.ts`) passe des ticks aux secondes par la carte des tempos de l'extracteur, désormais exportée de `audio/zones-midi.ts` : une zone aimantée à une barre retombe donc sur cette barre au tick près. Une signature posée en cours de mesure ouvre une mesure neuve à son tick. La grille s'arrête à 20 000 temps.
+  - **Deux choix pris dans le code.**
+    - Le cadrage et la sélection se remettent à zéro quand le fichier reçu change (son nombre de notes ou sa durée), et non à chaque lancement.
+    - Le dessin porte 3 000 notes au plus dans la fenêtre.
+  - **Les styles** sont dans `vues-domaine/selecteur-zones-midi.css`, parce que `ui/atelier.css` est en dette et que son garde refuse qu'il grossisse.
+  - **Vérifié dans l'application.**
+    - Par `npm run executer`, sur un graphe de six nœuds : « Mélodie aléatoire » et des accords roulés mêlés (22 notes, 9,60 s, 100 à la noire), puis le sélecteur MIDI portant deux zones, l'extracteur et un point d'écoute. Le sélecteur rend « 22 notes · 9.60 s · 4 mesures · 2 zone(s) ». L'extracteur rend « 2 zone(s) · 8 note(s) · 2.50 s », le même résultat qu'avec le sélecteur audio au lot 1. Le rendu de l'extrait dure 3,83 s.
+    - Dans le volet navigateur, sur un serveur à part (port 5291), les deux zones sont dites « 1.2 → 2.1 » et « 2.3 → 3.1 », ce qui est juste à 100 à la noire.
+    - Une sélection tracée à la souris s'aimante aux temps : « 3.3 → 4.3 (6.00–8.40 s) ». Une fois ajoutée, elle remet l'aval « En attente », et le sélecteur garde son rouleau. Après relance, l'extracteur rend « 3 zone(s) · 13 note(s) · 4.90 s ».
+    - La molette zoome le rouleau de 9,6 s à 7,4 s visibles, sans toucher l'échelle du canevas.
+    - Les zones survivent à un rechargement de la page, et la console ne relève aucune erreur.
+    - En anglais, le banc des messages ne relève aucun message en français.
+  - **Tenu par** quatre fichiers de test :
+    - `audio/grille-mesures.test.ts` (12 cas) ;
+    - `vues-domaine/selecteur-zones-midi-calcul.test.ts` (13 cas) ;
+    - `vues-domaine/SelecteurZonesMidi.test.ts` (6 cas, la vue montée sous jsdom) ;
+    - l'entrée du nœud dans `plugins/pitch-bend-midi-midi.test.ts`.
+  - **Fautes plantées.** Quatorze fautes ont été plantées par lots, et chacune a fait rougir son cas. L'une a montré qu'un cas sur les signatures passait par chance ; il a été allongé.
+  - **Le croisement ne lance rien**, puisque le nœud n'a pas de réglage.
+  - **Passe complète verte** : 1 048 fichiers, 15 418 cas.
+
 - **UN COMPOSANT SE POSE DEPUIS LA PALETTE SANS LA GLISSER : AU DOUBLE-CLIC, ET AU CLAVIER.** Demande de Fabien du 2026-12-12, qui lève une limite déclarée par la revue du programme du 2026-12-06 : « la palette ne se pose qu'au glisser ». Un élément de la palette n'avait ni focus, ni rôle, ni rien qui réponde au clic, et les titres qui la déplient n'étaient pas atteignables au clavier. Comme elle s'ouvre repliée, on ne pouvait même pas la déplier sans souris : sans souris ni micro, aucun composant ne se posait. Six décisions du même jour, toutes prises sur la recommandation (« Oui, toutes »).
   - **D1, le geste.** Un clic simple ne pose rien et donne le focus à la ligne, ce qui permet d'enchaîner au clavier : on parcourt la palette sans semer de nœuds. Le double-clic pose. Le nom d'un composant n'est plus sélectionnable, pour qu'un double-clic ne le surligne pas.
   - **D2, la place.** Au centre de la partie visible du canevas, le nœud centré sur ce point. L'inspecteur tiré par-dessus le canevas en retire ce qu'il couvre. Si un nœud occupe déjà la place, à moins d'un demi-pas près, le nœud descend de 28 px en diagonale, le pas des fichiers lâchés ensemble, jusqu'à une place libre. Le centrage se fait sur la taille que le nœud a en naissant, qui est une estimation : relevé sur « Générateur de fréquence », 118 px estimés et 101 px une fois peint, soit un centre rendu à 8,5 px de celui de la vue. `ui/pose-palette.ts`, module pur.
@@ -2025,6 +2055,11 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
     - Deux instances lancées sur le même profil mêlent leurs lignes dans le même fichier, et la lecture peut alors se tromper. Rien n'empêche ces deux instances : `main.cjs` ne prend pas de verrou d'instance unique.
     - Sous Linux et sous macOS, une extinction du système n'est pas écoutée : `session-end` n'existe que sous Windows.
 
+- **LE COMPTE RENDU DE « CLONER UNE VOIX » ÉCRIT SES NOMBRES AVEC UNE VIRGULE EN FRANÇAIS.** Relevé le 2026-12-12 en vérifiant la PR #612 dans Electron ; correction demandée par Fabien le même jour (« Oui, corriger »).
+  - **Ce qui se passait** : un clonage réussi affichait « 50.0 s de parole · temps réel ×0.96 » dans l'interface française. `toFixed` pose toujours un point. Le refus de mémoire, lui, passait déjà par l'utilitaire de la langue courante.
+  - **La correction** : `messageDeRendu`, dans `src/plugins/cloner-voix.ts`, fait passer la durée et le temps réel par le même utilitaire. Le compte rendu se lit désormais « 46,3 s de parole · temps réel ×0,99 » en français, et toujours « 49.5 s of speech · real time ×0.98 » en anglais.
+  - **Vérifié dans Electron** sur le `dist/` de l'arbre, profil jetable : un graphe « Entrée audio » → « Cloner une voix » sur un texte de 790 caractères donne ces deux comptes rendus, un par langue. Les durées varient d'un run à l'autre, le nœud ne passant pas de graine. `tsc -b` et `oxlint` sont propres. Les gardes de `src/docs` sont verts une fois l'arbre muni de son `node_modules`.
+  - **Tenu par** `src/plugins/cloner-voix.test.ts`, en trois cas : en français, en anglais, et sans relevé du moteur. Les deux cas en français échouent quand on remet `toFixed`.
 - **CTRL+Z RETIRE UN COMPOSANT POSÉ DEPUIS LA PALETTE, ET LUI SEUL.** Relevé le 2026-12-12 en lisant la palette pour la pose sans glisser (l'entrée « Un composant se pose depuis la palette sans la glisser », plus haut) ; décision D6 de Fabien du même jour.
   - **Le défaut.** Le dépôt d'un composant ne prenait aucun instantané d'historique, alors que le dépôt d'un fichier en prenait un. Ctrl+Z rendait donc l'instantané d'avant l'action PRÉCÉDENTE. Vu dans l'application : trois nœuds, un supprimé par Suppr, un composant glissé, puis Ctrl+Z. Le nœud supprimé revenait, et le composant posé disparaissait avec lui. Sur une pile vide, Ctrl+Z ne faisait rien. Au clavier, Ctrl+Z est le premier réflexe après une Entrée de trop.
   - **La correction.** `ajouterNoeud` prend l'instantané avant de poser. C'est le chemin unique : le glisser, le double-clic, Entrée et les deux boutons « ➕ » de la barre des méta-composants en profitent. Une fiche inconnue ne pose rien et n'en prend aucun : un instantané vide effacerait ce que Ctrl+Y rétablit encore.

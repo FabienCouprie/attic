@@ -164,6 +164,7 @@ simple-boucle
 extraire-duree
 extraire-zones-selecteur
 boucle-plan-debut
+selecteur-multi-zones-midi
 extraire-zones-midi
 melangeur-logistique
 visualiseur-forme-onde

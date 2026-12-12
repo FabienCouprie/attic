@@ -1,20 +1,100 @@
-// plugins/zones-midi.ts — Nœud « Extraire zones MIDI (sélecteur) » : garder d'un MIDI des passages.
+// plugins/zones-midi.ts — Nœuds « Sélecteur multi-zones MIDI » et « Extraire zones MIDI (sélecteur) ».
 //
-// LE CALCUL EST DANS `audio/zones-midi.ts`, pur et testé seul ; cette fiche lit les ports et les
-// réglages, et traduit les messages. Décisions D1 à D12 de Fabien du 2026-12-12 : le nœud coupe dans
-// le temps et seulement dans le temps, rappelle l'état au début de chaque passage, et rend les zones
-// à leur nouvelle place, dans la forme de zones que lit tout le catalogue.
+// LE CALCUL EST DANS `audio/zones-midi.ts` et `audio/grille-mesures.ts`, purs et testés seuls ; ces
+// fiches lisent les ports et les réglages, et traduisent les messages. Décisions D1 à D12 de Fabien
+// du 2026-12-12 : deux nœuds, l'un où l'on trace les zones sur le rouleau du fichier, l'autre qui
+// coupe dans le temps et seulement dans le temps, rappelle l'état au début de chaque passage, et rend
+// les zones à leur nouvelle place, dans la forme de zones que lit tout le catalogue.
 
+import { parseMidi } from "midi-file";
 import { fiche } from "./fiche";
+import type { DesigneSelecteurMidi } from "./formes-des-canaux";
 import type { FicheAudio } from "../audio/types-domaine";
 import { traduire } from "../i18n";
 import { avecDoc } from "./notices";
+import { rouleauDuMidi } from "../audio/grille-mesures";
 import { zonesValides } from "../audio/zones";
 import { extraireZonesMidi, type NotesACheval, type PlacementZones } from "../audio/zones-midi";
 
 const NOTES_A_CHEVAL: readonly NotesACheval[] = ["raccourcies", "entieres", "coupees", "contenues"];
 
 export const fiches = ([
+  fiche({
+    id: "selecteur-multi-zones-midi", nom: "Sélecteur multi-zones MIDI", nomEn: "Multi-Zone MIDI Selector",
+    univers: "Traitement", famille: "Montage",
+    resume: "Trace des zones sur le rouleau d'un fichier MIDI, et les transmet en liste avec le fichier tel quel.",
+    resumeEn: "Draws zones on the roll of a MIDI file, and passes them as a list with the file unchanged.",
+    notice: "Ce composant montre le fichier MIDI reçu sur un rouleau, où se tracent des zones. Le fichier "
+      + "sort tel quel sur la sortie « MIDI » ; les zones sortent en liste, en secondes, sur la sortie "
+      + "« Zones » ; la sortie « Durée » donne la longueur du fichier.\n\n"
+      + "Le rouleau paraît au lancement : le temps en abscisse, les hauteurs en ordonnée, l'aigu en haut, "
+      + "une couleur par canal. Les barres de mesure et les temps viennent des signatures et des tempos du "
+      + "fichier ; les numéros de mesure sont écrits sous le dessin.\n\n"
+      + "Un glissé sur le rouleau trace une sélection ; un glissé à l'intérieur de la sélection la déplace. "
+      + "« Ajouter la zone » la range dans la liste, triée par début ; la croix d'une zone la retire. Chaque "
+      + "zone est dite en mesures et temps, « 3.1 → 5.1 » ; son survol donne ses secondes.\n\n"
+      + "L'aimant ramène les bords d'une sélection au temps le plus proche, à la barre la plus proche, ou "
+      + "nulle part (« Libre »). Un temps est l'unité du dénominateur de la signature : la noire à 4/4, la "
+      + "croche à 6/8. La fin du fichier est toujours un point d'aimant.\n\n"
+      + "La molette zoome autour du pointeur ; la molette horizontale, la molette avec Maj et la barre "
+      + "sous le dessin font défiler.\n\n"
+      + "Le dessin porte trois mille notes au plus dans la fenêtre ; au-delà, les notes sont prises dans "
+      + "l'ordre du temps, et le pied dit combien n'ont pas été dessinées.\n\n"
+      + "Les zones sont en secondes et le restent. Si le tempo du fichier reçu change, une zone garde ses "
+      + "secondes, et son libellé en mesures et temps change avec la grille.\n\n"
+      + "Changer les zones remet à zéro les composants en aval ; le rouleau reste affiché.\n\n"
+      + "Le message donne le nombre de notes, la durée, le nombre de mesures et le nombre de zones.",
+    noticeEn: "This component shows the received MIDI file on a roll, where zones are drawn. The file leaves "
+      + "unchanged through the « MIDI » output; the zones leave as a list, in seconds, through the « Zones » "
+      + "output; the « Duration » output gives the length of the file.\n\n"
+      + "The roll appears after a run: time on the horizontal axis, pitches on the vertical one, high pitches "
+      + "at the top, one colour per channel. Bar lines and beats come from the time signatures and tempos of "
+      + "the file; bar numbers are written under the drawing.\n\n"
+      + "Dragging on the roll draws a selection; dragging inside the selection moves it. « Add zone » stores it "
+      + "in the list, sorted by start; the cross of a zone removes it. Each zone is given in bars and beats, "
+      + "« 3.1 → 5.1 »; hovering it gives its seconds.\n\n"
+      + "The snap brings the edges of a selection to the nearest beat, to the nearest bar line, or nowhere "
+      + "(« Free »). A beat is the unit of the denominator of the time signature: the quarter note in 4/4, the "
+      + "eighth note in 6/8. The end of the file is always a snap point.\n\n"
+      + "The wheel zooms around the pointer; the horizontal wheel, the wheel with Shift and the bar under the "
+      + "drawing scroll.\n\n"
+      + "The drawing holds three thousand notes at most in view; beyond that, notes are taken in time order, "
+      + "and the foot says how many were not drawn.\n\n"
+      + "Zones are in seconds and stay so. If the tempo of the received file changes, a zone keeps its "
+      + "seconds, and its label in bars and beats changes with the grid.\n\n"
+      + "Changing the zones resets the downstream components; the roll stays displayed.\n\n"
+      + "The message gives the number of notes, the duration, the number of bars and the number of zones.",
+    entrees: [{ nom: "MIDI", nomEn: "MIDI", type: "midi" }],
+    sorties: [
+      { nom: "MIDI", nomEn: "MIDI", type: "midi" },
+      { nom: "Zones", nomEn: "Zones", type: "controle", sousType: "zones" },
+      { nom: "Durée", nomEn: "Duration", type: "controle", sousType: "duree" },
+    ],
+    parametres: [],
+    async executer(ctx) {
+      const fichier = ctx.entree(0);
+      if (!(fichier instanceof File)) return { valeurs: [null, null, null], message: traduire("msg.aucun_fichier_midi_en_entr_e") };
+      let lu;
+      try {
+        lu = rouleauDuMidi(parseMidi(new Uint8Array(await fichier.arrayBuffer())));
+      } catch (e) {
+        return { valeurs: [null, null, null], message: traduire("msg.extraireZonesMidi.illisible", e instanceof Error ? e.message : String(e)) };
+      }
+      // LES ZONES SONT LUES SUR LE NŒUD, où la vue les écrit par le geste commun des zones, et rendues
+      // en copie : la valeur d'une sortie part au cache et aux workers, détachée de l'instantané.
+      const zones = zonesValides((ctx.noeud.data as { zonesSelectionnees?: unknown }).zonesSelectionnees)
+        .map((z) => ({ debut: z.debut, duree: z.duree }));
+      // La vue lit le rouleau par le canal déclaré : c'est une désignation de l'ENTRÉE, que changer
+      // les zones ne périme pas.
+      const designe: DesigneSelecteurMidi = { sequence: lu.sequence, grille: lu.grille };
+      const duree = lu.grille.duree;
+      return {
+        valeurs: [fichier, zones, { debut: 0, duree }],
+        designe,
+        message: traduire("msg.selecteurZonesMidi.resultat", lu.sequence.notes.length, duree.toFixed(2), lu.grille.mesures.length, zones.length),
+      };
+    },
+  }),
   fiche({
     id: "extraire-zones-midi", nom: "Extraire zones MIDI (sélecteur)", nomEn: "Extract MIDI Zones (Selector)",
     univers: "Traitement", famille: "Montage",

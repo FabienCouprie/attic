@@ -57,7 +57,7 @@ type Changement = { tick: number; us: number; sec: number };
  * La carte des tempos de toutes les pistes, comme `analyserMidi` la lit : 120 à la noire au départ,
  * puis chaque `setTempo` de chaque piste, triés par tick, à `ticksPerBeat` ou 480 ticks la noire.
  */
-function carteDesTempos(pistes: readonly EvenementTick[][], tpm: number): { versSec: (t: number) => number; versTick: (s: number) => number } {
+export function carteDesTempos(pistes: readonly EvenementTick[][], tpm: number): { versSec: (t: number) => number; versTick: (s: number) => number } {
   const bruts = [{ tick: 0, us: 500000 }];
   for (const piste of pistes) for (const e of piste) if (e.type === "setTempo") bruts.push({ tick: e.tick, us: Number(e.microsecondsPerBeat) });
   bruts.sort((a, b) => a.tick - b.tick);

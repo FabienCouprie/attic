@@ -1,0 +1,25 @@
+/* vues-domaine/selecteur-zones-midi.css — Le sélecteur multi-zones MIDI, par-dessus le rouleau.
+ *
+ * Le rouleau, ses rangées, ses notes et ses règles prennent les classes du rouleau de séquence, dans
+ * `ui/atelier.css`. Ce fichier n'ajoute que ce qui est propre au sélecteur : les barres et les temps,
+ * les zones, la sélection en cours, l'aimant et la barre de défilement. Il vit à part parce
+ * qu'`atelier.css` dépasse déjà la norme de taille et ne doit plus grossir.
+ *
+ * Les zones passent SOUS les notes, qui restent lisibles et survolables ; la sélection passe dessus,
+ * translucide, et ne capte pas le pointeur.
+ */
+.zones-midi .rouleau-dessin { cursor: crosshair; touch-action: none; }
+.zones-midi-barre { stroke: var(--text-secondary); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: 0.55; }
+.zones-midi-temps { stroke: var(--border); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: 0.5; }
+.zones-midi-zone { fill: var(--accent); opacity: 0.16; pointer-events: none; }
+.zones-midi-selection {
+  fill: var(--accent); opacity: 0.3; pointer-events: none;
+  stroke: var(--accent); stroke-width: 1; vector-effect: non-scaling-stroke;
+}
+.zones-midi-aimant { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; color: var(--text-secondary); }
+.zones-midi-aimant select { font-size: 10px; }
+.zones-midi-defilement {
+  position: relative; height: 6px; margin: 2px 0 0 26px; border-radius: 3px;
+  background: var(--bg-input); cursor: pointer; touch-action: none;
+}
+.zones-midi-curseur { position: absolute; top: 0; height: 100%; border-radius: 3px; background: var(--accent); opacity: 0.5; }

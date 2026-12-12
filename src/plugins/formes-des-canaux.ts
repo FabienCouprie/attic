@@ -23,6 +23,7 @@
 // tendu à `DonneesNoeud`.
 import type { Accordage } from "../audio/accordage";
 import type { AnalyseEsthetique } from "../audio/esthetique";
+import type { GrilleMesures } from "../audio/grille-mesures";
 import type { Pochette } from "../audio/pochette";
 import type { Sequence } from "../audio/sequence";
 import type { InfosFilm } from "../vues-domaine/MontageVideo";
@@ -76,6 +77,9 @@ export type DesigneAccordage = { accordage?: Accordage };
 
 /** La séquence reçue par le rouleau. */
 export type DesigneSequence = { sequence?: Sequence };
+
+/** Le MIDI reçu par le sélecteur multi-zones MIDI : ses notes en secondes, et ses mesures. */
+export type DesigneSelecteurMidi = { sequence?: Sequence; grille?: GrilleMesures };
 
 /** Le texte reçu par « Modifier le texte ». */
 export type DesigneTexte = { texteRecu?: string };

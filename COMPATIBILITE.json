@@ -7990,6 +7990,18 @@
    ],
    "reglages": []
   },
+  "selecteur-multi-zones-midi": {
+   "version": 1,
+   "entrees": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "sorties": [
+    {"nom":"MIDI","type":"midi"},
+    {"nom":"Zones","type":"controle","sousType":"zones"},
+    {"nom":"Durée","type":"controle","sousType":"duree"}
+   ],
+   "reglages": []
+  },
   "separateur-canaux": {
    "version": 1,
    "entrees": [
