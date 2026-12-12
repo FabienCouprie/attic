@@ -33,7 +33,7 @@ test.describe("la sauvegarde, sanction armée", () => {
     const app = await electron.launch({
       args: [RACINE, `--user-data-dir=${profil}`],
       // LA SANCTION N'EST PAS POSÉE : elle est armée PAR DÉFAUT, et c'est ce qu'on éprouve.
-      env: { ...process.env, NODE_ENV: "test", ATTIC_SANS_MAJ: "1" },
+      env: { ...process.env, NODE_ENV: "test" },
     });
     try {
       // Le témoin du dialogue d'enregistrement : il note le chemin proposé et le rend tel quel.

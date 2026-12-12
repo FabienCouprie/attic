@@ -35,7 +35,7 @@ const BUILD = join(RACINE, "dist", "index.html");
 function lancer(profil: string): Promise<ElectronApplication> {
   return electron.launch({
     args: [RACINE, `--user-data-dir=${profil}`],
-    env: { ...process.env, NODE_ENV: "test", ATTIC_SANS_MAJ: "1" },
+    env: { ...process.env, NODE_ENV: "test" },
   });
 }
 

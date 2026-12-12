@@ -85,7 +85,7 @@ async function ouvrirSous(config: string | null, mio: number): Promise<string> {
   writeFileSync(fichier, await paquetQuiDeclare(mio));
   const app = await electron.launch({
     args: [RACINE, `--user-data-dir=${profil}`], cwd: RACINE,
-    env: { ...process.env, NODE_ENV: "test", ATTIC_SANS_MAJ: "1" },
+    env: { ...process.env, NODE_ENV: "test" },
   });
   try {
     await app.evaluate(({ dialog }, chemin) => {

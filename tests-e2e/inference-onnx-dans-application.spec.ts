@@ -34,7 +34,7 @@ test.describe("les inférences ONNX de la page, dans l'application", () => {
     const profil = mkdtempSync(join(tmpdir(), "attic-onnx-"));
     const app = await electron.launch({
       args: [RACINE, `--user-data-dir=${profil}`],
-      env: { ...process.env, NODE_ENV: "test", ATTIC_SANS_MAJ: "1" },
+      env: { ...process.env, NODE_ENV: "test" },
     });
     const coupees: string[] = [];
     try {

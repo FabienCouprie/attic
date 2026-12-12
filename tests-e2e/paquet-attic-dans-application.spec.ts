@@ -46,7 +46,7 @@ const BOUTON_PAQUET = 'button[aria-label^="Exporter le projet avec ses données"
 async function lancer(profil: string, ouvrir: string[], enregistrer: string[]) {
   const app = await electron.launch({
     args: [RACINE, `--user-data-dir=${profil}`],
-    env: { ...process.env, NODE_ENV: "test", ATTIC_SANS_MAJ: "1" },
+    env: { ...process.env, NODE_ENV: "test" },
   });
   await app.evaluate(({ dialog }, files) => {
     const aOuvrir = [...files.ouvrir];
