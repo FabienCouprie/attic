@@ -44,7 +44,7 @@ type SaisiesDuNoeud = {
   svgFichier?: File; svgNom?: string; svgUrl?: string;
   pdfFichier?: File; pdfNom?: string;
   irFichier?: File; irNom?: string;
-  enregistrementBlob?: Blob; enregistrementUrl?: string;
+  enregistrementBlob?: Blob; enregistrementUrl?: string; enregistrementChemin?: string;
   modeleFichier?: File;
   pureDataFichier?: File; pureDataNom?: string;
   sfzChemin?: string; sfzNom?: string;

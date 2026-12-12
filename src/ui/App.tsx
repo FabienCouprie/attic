@@ -254,7 +254,7 @@ function Atelier() {
   const { supprimerMetaDuCatalogue } = useFenetresPartagees({
     noeudsRef, grapheRacineRef, pileRef, setNodes, setPluginsVersion, pushHistorique, supprimerNoeud, t, lang });
 
-  const { chargerMedia, changerEnregistrement, chargerIR } = useChargementMedias({ envoyer, setNodes, reinitialiserNoeud });
+  const { chargerMedia, changerEnregistrement, chargerIR } = useChargementMedias({ envoyer, setNodes, reinitialiserNoeud, repertoire });
 
   // LES GESTES OFFERTS À CHAQUE NŒUD, par le contexte de `ui/gestes-noeud.ts` et par lui seul : ils
   // étaient recopiés dans le `data` de chaque nœud en quatorze endroits, et ne le sont plus nulle part.

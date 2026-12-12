@@ -80,9 +80,13 @@ export const GENRES_DE_SAISIE: Readonly<Record<string, GenreDeSaisie>> = {
   reponseImpulsionnelle: {
     champs: ["irFichier", "irNom"], conserves: [], rechargeable: "irFichier", mediaLocal: true,
   },
+  // `enregistrementChemin` EST CONSERVÉ, décidé par Fabien le 2026-12-12 : la prise est écrite sur le
+  // disque dès l'arrêt de l'enregistrement (`ui/prises.ts`), et l'ouverture la relit de ce chemin.
+  // La table la disait « rechargeable » sans que rien ne la recharge, ce qui taisait sa perte jusque
+  // dans la console : le projet ne gardait rien d'elle.
   enregistrement: {
-    champs: ["enregistrementBlob", "enregistrementUrl"],
-    conserves: [], rechargeable: "enregistrementBlob", mediaLocal: true,
+    champs: ["enregistrementBlob", "enregistrementUrl", "enregistrementChemin"],
+    conserves: ["enregistrementChemin"], rechargeable: "enregistrementBlob", mediaLocal: true,
   },
   modele: {
     champs: ["modeleFichier"], conserves: [], mediaLocal: true,
