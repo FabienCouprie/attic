@@ -76,6 +76,7 @@ const { creerZipsConfirmes } = require("./zips-confirmes.cjs");
 const { installerIpcMaj } = require("./ipc-maj.cjs");
 const { installerIpcScripts } = require("./ipc-scripts.cjs");
 const { installerIpcFichiers } = require("./ipc-fichiers.cjs");
+const { installerIpcEcritureAuFil } = require("./ipc-ecriture-au-fil.cjs");
 const { installerIpcModeles } = require("./ipc-modeles.cjs");
 const { installerIpcMoteurs } = require("./ipc-moteurs.cjs");
 const { installerIpcPdf } = require("./ipc-pdf.cjs");
@@ -371,6 +372,8 @@ ipcMain.handle("capture:ma-fenetre", (event) => {
 const { dossierDeTravailParDefaut } = installerIpcFichiers({
   ipcMain, app, BrowserWindow, dialog, shell, showSaveDialogSuivi, showOpenDialogSuivi, contexteRessources,
 });
+// Écrire un fichier par morceaux, avec les refus de `fichier:ecrire` : voir `ipc-ecriture-au-fil.cjs`.
+installerIpcEcritureAuFil({ ipcMain });
 
 // ─── Les téléchargements et les modèles ───
 // Leurs cinq canaux vivent dans `ipc-modeles.cjs` depuis le 2026-11-08, et s'enregistrent ici, à

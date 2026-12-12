@@ -62,6 +62,9 @@ contextBridge.exposeInMainWorld("api", {
   },
 
   ecrireFichier: (chemin, buffer) => ipcRenderer.invoke("fichier:ecrire", { chemin, buffer }),
+  // Un fichier écrit par morceaux, qu'`ecrireFichier` a créé : voir `ipc-ecriture-au-fil.cjs`.
+  ajouterAuFichier: (chemin, buffer) => ipcRenderer.invoke("fichier:ajouter", { chemin, buffer }),
+  reecrireDansFichier: (chemin, position, buffer) => ipcRenderer.invoke("fichier:reecrire", { chemin, position, buffer }),
   // Un SVG et son titre imprimés en PDF : rend { pdf }, { refus } ou { echec }, voir `ipc-pdf.cjs`.
   svgVersPdf: (demande) => ipcRenderer.invoke("pdf:depuis-svg", demande),
   copierFichier: (source, cible) => ipcRenderer.invoke("fichier:copier", { source, cible }),
