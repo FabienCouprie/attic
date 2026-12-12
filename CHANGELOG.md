@@ -6,6 +6,36 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Added
 
+- **« SÉLECTEUR MULTI-ZONES MIDI » : TRACER DES ZONES SUR LE ROULEAU D'UN FICHIER MIDI.** Demande de Fabien du 2026-12-12 (« lance lot 2 »), deuxième lot de l'étude du même jour (décisions D1 et D3). Les zones d'« Extraire zones MIDI (sélecteur) » ne se traçaient jusqu'ici que sur le rendu audio du MIDI. Le catalogue passe à 554 composants.
+  - **Le nœud.** Il est rangé sous Montage, avant « Extraire zones MIDI (sélecteur) ». Il a une entrée « MIDI » et trois sorties : le fichier tel quel, « Zones » en secondes sous la forme `{ debut, duree }`, et « Durée ». Il n'a aucun réglage. Les zones vivent sur le nœud, sous `zonesSelectionnees`, et passent par le geste commun des zones : `core/saisies.ts`, `core/graphe.ts` et ce geste n'ont pas changé.
+  - **La vue** (`vues-domaine/SelecteurZonesMidi.tsx`) dessine le rouleau du fichier reçu.
+    - Le dessin : une rangée par demi-ton, l'aigu en haut, et une couleur par canal. Les barres et les temps sont lus dans les signatures et les tempos du fichier, et les numéros de mesure sont écrits dessous.
+    - Les gestes : un glissé trace une sélection, et un glissé à l'intérieur la déplace. « Ajouter la zone » la range dans la liste, et la croix d'une zone la retire.
+    - Chaque zone est dite en mesure et temps (« 3.1 → 5.1 »), et son survol donne ses secondes.
+    - La molette zoome autour du pointeur. La molette horizontale, la molette avec Maj et la barre de défilement font défiler.
+    - La vue n'a aucun lecteur (D11 A).
+  - **L'aimant** vaut Temps par défaut, ou Mesure, ou Libre, au choix de la vue. Un temps est l'unité du dénominateur de la signature. La fin du fichier est toujours un point d'aimant.
+  - **La grille** (`audio/grille-mesures.ts`) passe des ticks aux secondes par la carte des tempos de l'extracteur, désormais exportée de `audio/zones-midi.ts` : une zone aimantée à une barre retombe donc sur cette barre au tick près. Une signature posée en cours de mesure ouvre une mesure neuve à son tick. La grille s'arrête à 20 000 temps.
+  - **Deux choix pris dans le code.**
+    - Le cadrage et la sélection se remettent à zéro quand le fichier reçu change (son nombre de notes ou sa durée), et non à chaque lancement.
+    - Le dessin porte 3 000 notes au plus dans la fenêtre.
+  - **Les styles** sont dans `vues-domaine/selecteur-zones-midi.css`, parce que `ui/atelier.css` est en dette et que son garde refuse qu'il grossisse.
+  - **Vérifié dans l'application.**
+    - Par `npm run executer`, sur un graphe de six nœuds : « Mélodie aléatoire » et des accords roulés mêlés (22 notes, 9,60 s, 100 à la noire), puis le sélecteur MIDI portant deux zones, l'extracteur et un point d'écoute. Le sélecteur rend « 22 notes · 9.60 s · 4 mesures · 2 zone(s) ». L'extracteur rend « 2 zone(s) · 8 note(s) · 2.50 s », le même résultat qu'avec le sélecteur audio au lot 1. Le rendu de l'extrait dure 3,83 s.
+    - Dans le volet navigateur, sur un serveur à part (port 5291), les deux zones sont dites « 1.2 → 2.1 » et « 2.3 → 3.1 », ce qui est juste à 100 à la noire.
+    - Une sélection tracée à la souris s'aimante aux temps : « 3.3 → 4.3 (6.00–8.40 s) ». Une fois ajoutée, elle remet l'aval « En attente », et le sélecteur garde son rouleau. Après relance, l'extracteur rend « 3 zone(s) · 13 note(s) · 4.90 s ».
+    - La molette zoome le rouleau de 9,6 s à 7,4 s visibles, sans toucher l'échelle du canevas.
+    - Les zones survivent à un rechargement de la page, et la console ne relève aucune erreur.
+    - En anglais, le banc des messages ne relève aucun message en français.
+  - **Tenu par** quatre fichiers de test :
+    - `audio/grille-mesures.test.ts` (12 cas) ;
+    - `vues-domaine/selecteur-zones-midi-calcul.test.ts` (13 cas) ;
+    - `vues-domaine/SelecteurZonesMidi.test.ts` (6 cas, la vue montée sous jsdom) ;
+    - l'entrée du nœud dans `plugins/pitch-bend-midi-midi.test.ts`.
+  - **Fautes plantées.** Quatorze fautes ont été plantées par lots, et chacune a fait rougir son cas. L'une a montré qu'un cas sur les signatures passait par chance ; il a été allongé.
+  - **Le croisement ne lance rien**, puisque le nœud n'a pas de réglage.
+  - **Passe complète verte** : 1 048 fichiers, 15 418 cas.
+
 - **« EXTRAIRE ZONES MIDI (SÉLECTEUR) » : GARDER D'UN FICHIER MIDI LES PASSAGES QUE DÉSIGNENT DES ZONES.** Demande de Fabien du 2026-12-12 (« Oui, lot 1 »), après l'étude du même jour, dont il a retenu les douze recommandations. Aucun nœud ne coupait une plage de temps dans un MIDI. Le catalogue passe à 553 composants.
   - **Le nœud.** Il est rangé sous Montage, après « Extraire zones (sélecteur) ». Ses entrées sont « MIDI » et « Zones », ses sorties aussi. Les zones arrivent en secondes, sous la forme `{ debut, duree }` que rend « Sélecteur multi-zones ». La carte des tempos du fichier les place en ticks, lue comme le rendu de l'application la lit : une zone tracée sur le rendu tombe sur les notes qu'on y entend.
   - **La coupe se fait dans le temps seulement.** Pistes, canaux, format et division du fichier reçu sont gardés.

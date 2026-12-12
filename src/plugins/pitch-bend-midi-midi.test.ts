@@ -65,6 +65,8 @@ const EPROUVES: Record<string, Cas> = {
   // La zone commence après le bend, au milieu du la : le bend n'arrive que par le rappel de l'état,
   // et le la, rattaqué au début de la zone, par « Coupées aux bords ».
   "extraire-zones-midi": { autres: { 1: () => [{ debut: 0.5, duree: 1 }] }, reglages: { "Notes à cheval": "coupees" } },
+  // Il rend le fichier reçu tel quel : l'épreuve tient qu'il le reste.
+  "selecteur-multi-zones-midi": {},
 };
 
 /** Les composants dont les notes sorties ne viennent pas d'une note reçue, et pourquoi. */
