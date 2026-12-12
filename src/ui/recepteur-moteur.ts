@@ -303,8 +303,19 @@ export function creerRecepteurDuMoteur(p: PretsDuRecepteur): RecepteurDuShell {
         // ET DE MÊME D'UN NŒUD PÉRIMÉ, depuis la pièce P6 : la passe dont le graphe a été abandonné
         // continue, mais ce qu'elle dit de lui est écarté, son « terminé » compris. Il garderait
         // l'« en cours » posé avant l'abandon.
+        //
+        // LE NŒUD VISIBLE QU'UN ARRÊT A COUPÉ LE DIT : « Arrêté avant la fin ». Il revenait « En
+        // attente », comme un nœud que rien n'a encore touché, et rien ne disait que son calcul avait
+        // été abandonné. Relevé le 2026-12-12 sur un PGHI arrêté en plein calcul ; correction demandée
+        // par Fabien le même jour. Le statut reste l'attente, que le compte d'une bulle lit comme
+        // avant ; seule la mention change, comme le « Dépliée en 32 tours » d'un début de boucle.
+        // UN NŒUD PÉRIMÉ RESTE MUET : on vient de le remettre à zéro, ou d'abandonner son graphe. Les
+        // ombres, que l'écran ne montre pas, sont vidées comme avant.
+        const arrete = passe.liaison.t("statut.arrete");
         for (const id of statutsPoses()) {
-          if ((e.raison === "arret" || perime(id)) && statutDe(id).statut === "en_cours") reinitialiserStatuts([id]);
+          if ((e.raison !== "arret" && !perime(id)) || statutDe(id).statut !== "en_cours") continue;
+          reinitialiserStatuts([id]);
+          if (e.raison === "arret" && !perime(id) && noeudsVisibles().some((n) => n.id === id)) definirStatut(id, "attente", arrete);
         }
         // Seul le run global a positionné le drapeau ; une exécution ciblée (nœud prioritaire) ne
         // doit PAS effacer l'état d'un run global encore en cours.

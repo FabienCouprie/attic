@@ -11,7 +11,8 @@
 //     la préparation dans l'ordre où elle les rend, et donne les nœuds de la passe : un membre de
 //     bulle repliée n'est pas regardé, même sélectionné ;
 //   - `passeTerminee` remet à zéro les « en cours » d'un arrêt, dit que le moteur ne tourne plus
-//     pour une passe globale, et efface la priorité ;
+//     pour une passe globale, et efface la priorité ; le nœud visible qu'un arrêt a coupé dit
+//     « Arrêté avant la fin », sauf s'il vient d'être remis à zéro, et ses ombres se vident ;
 //   - le bilan se pose dans l'ordre du ménage d'avant la coupe : les causes de boucle, la pose finale
 //     de ce qui n'est pas posé ou dont le message a changé, les temps et les écarts, les demandes
 //     gardées, les champs autonomes, puis le statut des conteneurs, lu sur toutes les passes ;
@@ -130,6 +131,30 @@ describe("le début et la fin d'une passe", () => {
     const arret = recepteur([]);
     arret.r.recevoir({ genre: "passeTerminee", generation: 3, raison: "arret" });
     expect(statutsPoses()).toEqual(["y"]);
+  });
+
+  it("LE NŒUD VISIBLE QU'UN ARRÊT A COUPÉ DIT « ARRÊTÉ AVANT LA FIN », et pas celui qu'on vient de remettre à zéro", () => {
+    // `t` rend la clé : la mention lue est donc la clé de la phrase.
+    const visibles = () => [visible("coupe"), visible("remis"), visible("fini")];
+    const arret = recepteur([], { noeudsVisibles: visibles });
+    arret.r.recevoir(commencee({ numero: 2 }));
+    poserStatut("coupe", "en_cours", "Étape 2/3");
+    arret.r.recevoir({ genre: "statutOmbre", generation: 1, id: "coupe::interne", visible: "coupe", statut: "en_cours" });
+    poserStatut("remis", "en_cours"); poserStatut("fini", "termine"); poserStatut("aplati::x", "en_cours");
+    arret.r.recevoir({ genre: "perimes", generation: 1, numero: 3, ids: ["remis"] });
+    arret.r.recevoir({ genre: "passeTerminee", generation: 1, raison: "arret" });
+    expect(statutDe("coupe")).toEqual({ statut: "attente", progression: "statut.arrete", progressionDuNoeud: false });
+    expect(statutsPoses().sort(), "l'ombre, le nœud remis à zéro et l'identifiant aplati se vident").toEqual(["coupe", "fini"]);
+    expect(statutDe("fini").statut).toBe("termine");
+
+    // UNE PASSE QUI FINIT OU QUI TOMBE NE DIT RIEN D'UN ARRÊT.
+    for (const raison of ["fin", "erreur"] as const) {
+      reinitialiserStatuts();
+      const autre = recepteur([], { noeudsVisibles: visibles });
+      poserStatut("coupe", "en_cours");
+      autre.r.recevoir({ genre: "passeTerminee", generation: 1, raison });
+      expect(statutDe("coupe").statut, raison).toBe("en_cours");
+    }
   });
 
   it("LES NŒUDS DE LA PASSE DISENT QUI EST DANS UNE BULLE REPLIÉE : celui-là n'est pas regardé, même sélectionné", async () => {
