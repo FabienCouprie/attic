@@ -22,6 +22,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
 import { ErreurBoundary } from "./ErreurBoundary";
+import { MARQUE_FRONTIERE } from "./marque-frontiere";
 import { InspecteurDuCanevas } from "./InspecteurDuCanevas";
 import type { NoeudAtelier } from "./noeud-atelier";
 import { configurerRegistreUI, type RegistreUI } from "./registre-actif";
@@ -76,7 +77,7 @@ describe("l'inspecteur du canevas, derrière ses frontières", () => {
     });
   }
   const global = () => [...hote.querySelectorAll("h2")].some((h) => h.textContent === "Erreur");
-  const tenues = () => dites.filter((a) => a[0] === "[attic] L'inspecteur a levé une erreur.").map((a) => (a[1] as Error).message);
+  const tenues = () => dites.filter((a) => a[0] === `${MARQUE_FRONTIERE} L'inspecteur a levé une erreur.`).map((a) => (a[1] as Error).message);
 
   beforeAll(() => {
     configurerRegistreUI(REGISTRE);
