@@ -1119,7 +1119,7 @@
         "resultat melodie audioResultatBuffer=AudioBuffer(2×423360@44100) audioResultatMessage=\"19 notes · graine …\" audioResultatRefaisable={bits,reecriture} midiFichierSortie=File(audio/midi)",
         "resultat accords audioResultatBuffer=AudioBuffer(2×253417@44100) audioResultatMessage=\"Do · 3 notes · 4.0 s\" audioResultatRefaisable={bits,reecriture} midiFichierSortie=File(audio/midi) scriptGenere=\"Tempo 120\\nC4 2.666 90\\nE4 2.668 90\\nG4 2.667 90\"",
         "resultat melangeur audioResultatMessage=\"2 pistes · 22 notes · 9.60 s · 100 BPM · 1:c1·19 2:c2·3\" midiFichierSortie=File(audio/midi)",
-        "resultat selecteur _designe={grille,sequence} audioResultatMessage=\"22 notes · 9.60 s · 4 mesures · 2 zone(s)\" midiFichierSortie=File(audio/midi)",
+        "resultat selecteur _designe={grille,sequence} audioResultatBuffer=AudioBuffer(2×449825@44100) audioResultatMessage=\"22 notes · 9.60 s · 4 mesures · 2 zone(s)\" audioResultatRefaisable={bits,reecriture} midiFichierSortie=File(audio/midi)",
         "resultat extrait audioResultatMessage=\"2 zone(s) · 9 note(s) · 4.80 s\" midiFichierSortie=File(audio/midi)",
         "resultat melodie tempsExecution=…",
         "resultat accords tempsExecution=…",
@@ -1129,7 +1129,8 @@
         "resultat ecoute tempsExecution=…",
         "resultat ecoute audioResultatNom=\"point-ecoute-midi.wav\" audioResultatUrl=\"blob:…\"",
         "resultat melodie audioResultatNom=\"melodie-aleatoire.wav\" audioResultatUrl=\"blob:…\"",
-        "resultat accords audioResultatNom=\"accords-joues.wav\" audioResultatUrl=\"blob:…\""
+        "resultat accords audioResultatNom=\"accords-joues.wav\" audioResultatUrl=\"blob:…\"",
+        "resultat selecteur audioResultatNom=\"selecteur-multi-zones-midi.wav\" audioResultatUrl=\"blob:…\""
       ],
       "gestes": [
         "— ▶ melangeur —",
@@ -1167,20 +1168,21 @@
         "statut ecoute termine",
         "resultat ecoute audioResultatBuffer=AudioBuffer(2×238145@44100) audioResultatRefaisable={bits,reecriture} midiFichierSortie=File(audio/midi)",
         "resultat melangeur audioResultatMessage=\"2 pistes · 22 notes · 9.60 s · 100 BPM · 1:c1·19 2:c2·3\" midiFichierSortie=File(audio/midi)",
-        "resultat selecteur _designe={grille,sequence} audioResultatMessage=\"22 notes · 9.60 s · 4 mesures · 2 zone(s)\" midiFichierSortie=File(audio/midi)",
+        "resultat selecteur _designe={grille,sequence} audioResultatBuffer=AudioBuffer(2×449825@44100) audioResultatMessage=\"22 notes · 9.60 s · 4 mesures · 2 zone(s)\" audioResultatRefaisable={bits,reecriture} midiFichierSortie=File(audio/midi)",
         "resultat extrait audioResultatMessage=\"2 zone(s) · 9 note(s) · 4.80 s\" midiFichierSortie=File(audio/midi)",
         "resultat melangeur tempsExecution=…",
         "resultat selecteur tempsExecution=…",
         "resultat extrait tempsExecution=…",
         "resultat ecoute tempsExecution=…",
         "resultat ecoute audioResultatNom=\"point-ecoute-midi.wav\" audioResultatUrl=\"blob:…\"",
+        "resultat selecteur audioResultatNom=\"selecteur-multi-zones-midi.wav\" audioResultatUrl=\"blob:…\"",
         "— ↺ melangeur —",
         "statut melangeur attente",
         "statut selecteur attente",
         "statut extrait attente",
         "statut ecoute attente",
         "resultat melangeur -audioResultatMessage -midiFichierSortie -tempsExecution",
-        "resultat selecteur -_designe -audioResultatMessage -midiFichierSortie -tempsExecution",
+        "resultat selecteur -_designe -audioResultatBuffer -audioResultatMessage -audioResultatNom -audioResultatRefaisable -audioResultatUrl -midiFichierSortie -tempsExecution",
         "resultat extrait -audioResultatMessage -midiFichierSortie -tempsExecution",
         "resultat ecoute -audioResultatBuffer -audioResultatNom -audioResultatRefaisable -audioResultatUrl -midiFichierSortie -tempsExecution"
       ],
@@ -1189,7 +1191,7 @@
         "statut selecteur attente",
         "statut extrait attente",
         "statut ecoute attente",
-        "resultat selecteur -_designe -audioResultatMessage -midiFichierSortie -tempsExecution",
+        "resultat selecteur -_designe -audioResultatBuffer -audioResultatMessage -audioResultatNom -audioResultatRefaisable -audioResultatUrl -midiFichierSortie -tempsExecution",
         "resultat extrait -audioResultatMessage -midiFichierSortie -tempsExecution",
         "resultat ecoute -audioResultatBuffer -audioResultatNom -audioResultatRefaisable -audioResultatUrl -midiFichierSortie -tempsExecution",
         "statut melangeur attente",
@@ -1209,13 +1211,14 @@
         "statut ecoute en_cours « Étape 6/6 »",
         "statut ecoute termine",
         "resultat ecoute audioResultatBuffer=AudioBuffer(2×242558@44100) audioResultatRefaisable={bits,reecriture} midiFichierSortie=File(audio/midi)",
-        "resultat selecteur _designe={grille,sequence} audioResultatMessage=\"22 notes · 9.60 s · 4 mesures · 2 zone(s)\" midiFichierSortie=File(audio/midi)",
+        "resultat selecteur _designe={grille,sequence} audioResultatBuffer=AudioBuffer(2×454238@44100) audioResultatMessage=\"22 notes · 9.60 s · 4 mesures · 2 zone(s)\" audioResultatRefaisable={bits,reecriture} midiFichierSortie=File(audio/midi)",
         "resultat extrait audioResultatMessage=\"2 zone(s) · 9 note(s) · 4.80 s\" midiFichierSortie=File(audio/midi)",
         "resultat melangeur tempsExecution=…",
         "resultat selecteur tempsExecution=…",
         "resultat extrait tempsExecution=…",
         "resultat ecoute tempsExecution=…",
-        "resultat ecoute audioResultatNom=\"point-ecoute-midi.wav\" audioResultatUrl=\"blob:…\""
+        "resultat ecoute audioResultatNom=\"point-ecoute-midi.wav\" audioResultatUrl=\"blob:…\"",
+        "resultat selecteur audioResultatNom=\"selecteur-multi-zones-midi.wav\" audioResultatUrl=\"blob:…\""
       ]
     },
     "deux-corpus-trois-harmonisations.json": {

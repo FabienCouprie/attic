@@ -18,6 +18,7 @@ import { nomNote } from "../audio/nom-note";
 import {
   defilementAncre, defilementPourCentrer, fenetre, tempsDepuisX, zoomAjuste, zoomBorne, zoomMolette, type Fenetre,
 } from "./axe-temps";
+import { avecPlage, plageDe, type ZoneHauteurs } from "../audio/zones-passages";
 import { estNoire } from "./clavier-disposition";
 import { bandeDeNuance, bornesDeHauteur } from "./rouleau-calcul";
 
@@ -134,6 +135,19 @@ export function cadrageCentreSur(c: Cadrage, duree: number, fraction: number): C
   return { pct: c.pct, defil: defilementPourCentrer(Math.max(0, Math.min(1, fraction)) * duree, fenetreDe(c, duree).f) };
 }
 
+/**
+ * Le cadrage qui garde la tête de lecture en vue. Tant qu'elle est dans la fenêtre, il ne change pas,
+ * et c'est le même objet, ce qui épargne un rendu ; sortie, elle est ramenée au tiers de la fenêtre.
+ */
+export function cadrageQuiSuit(c: Cadrage, duree: number, t: number): Cadrage {
+  const { f } = fenetreDe(c, duree);
+  if (t >= f.debutVisible && t <= f.finVisible - f.largeurVisible * MARGE_SUIVI) return c;
+  return { pct: c.pct, defil: Math.max(0, Math.min(f.maxDefilement, t - f.largeurVisible * TIERS)) };
+}
+/** La part de la fenêtre, au bout, où la tête de lecture la fait déjà avancer. */
+const MARGE_SUIVI = 0.02;
+const TIERS = 1 / 3;
+
 /** La sélection tracée de `depart` à `t`, ses deux bords aimantés. */
 export function selectionGlissee(depart: number, t: number, g: GrilleMesures, aimant: Aimant): Zone {
   const a = aimanter(depart, g, aimant);
@@ -148,19 +162,57 @@ export function selectionDeplacee(sel: Zone, prise: number, t: number, g: Grille
 }
 
 /** Les zones avec la sélection en plus, triées par début ; rien si la sélection n'est qu'un clic. */
-export function zonesAvecAjout(zones: readonly Zone[], sel: Zone): Zone[] | null {
+export function zonesAvecAjout(zones: readonly ZoneHauteurs[], sel: ZoneHauteurs): ZoneHauteurs[] | null {
   if (!(sel.duree > DUREE_MIN)) return null;
-  return [...zones, { debut: Number(sel.debut.toFixed(6)), duree: Number(sel.duree.toFixed(6)) }]
+  return [...zones, avecPlage(sel, Number(sel.debut.toFixed(6)), Number(sel.duree.toFixed(6)))]
     .sort((a, b) => a.debut - b.debut);
 }
 
+// LES HAUTEURS (D6 C, lot 4). Une rangée est une touche, l'aigu en haut ; une plage va de la rangée
+// où le glissé part à celle où il arrive, bornes comprises.
+
+/** La touche de la rangée posée à `fraction` de la hauteur du dessin, dans le clavier. */
+export function hauteurDuPointeur(c: Clavier, fraction: number): number {
+  const rangee = Math.max(0, Math.min(c.rangees - 1, Math.floor(fraction * c.rangees)));
+  return c.aigue - rangee;
+}
+
+/** La plage entre deux touches, dans l'ordre. */
+export function plageEntre(h1: number, h2: number): { basse: number; haute: number } {
+  return { basse: Math.min(h1, h2), haute: Math.max(h1, h2) };
+}
+
+/** La plage déplacée de `h − prise` rangées, sans sortir du clavier ; sa largeur ne change pas. */
+export function plageDeplacee(p: { basse: number; haute: number }, prise: number, h: number, c: Clavier): { basse: number; haute: number } {
+  const plus = c.aigue - c.rangees + 1;
+  const basse = Math.max(plus, Math.min(c.aigue - (p.haute - p.basse), p.basse + (h - prise)));
+  return { basse, haute: basse + (p.haute - p.basse) };
+}
+
+/** Le pointeur est-il dans la sélection : dans sa durée, et dans sa plage si elle en a une ? */
+export function dansSelection(sel: ZoneHauteurs, t: number, h: number): boolean {
+  if (!(sel.duree > 0) || t < sel.debut || t > sel.debut + sel.duree) return false;
+  const p = plageDe(sel);
+  return !p || (h >= p.basse && h <= p.haute);
+}
+
+/** Les rangées qu'une zone couvre : toutes sans plage, celles de sa plage sinon, rognées au clavier. */
+export function rangeesDeZone(z: ZoneHauteurs, c: Clavier): { y: number; hauteur: number } {
+  const p = plageDe(z);
+  if (!p) return { y: 0, hauteur: c.rangees };
+  const y = Math.max(0, c.aigue - p.haute);
+  return { y, hauteur: Math.max(0, Math.min(c.rangees, c.aigue - p.basse + 1) - y) };
+}
+
 /**
- * Une zone dite en mesures et temps, « 3.1 → 5.1 », lue sur la grille du fichier reçu. Si le tempo
- * a changé en amont depuis qu'elle a été tracée, ses secondes n'ont pas bougé et ce libellé le montre.
+ * Une zone dite en mesures et temps, « 3.1 → 5.1 », lue sur la grille du fichier reçu, et sa plage
+ * quand elle en a une, « · C4–E4 ». Si le tempo a changé en amont depuis qu'elle a été tracée, ses
+ * secondes n'ont pas bougé et ce libellé le montre.
  */
-export function libelleZone(z: Zone, g: GrilleMesures): string {
+export function libelleZone(z: ZoneHauteurs, g: GrilleMesures): string {
   const dire = (t: number) => { const p = positionMusicale(t, g); return `${p.mesure}.${p.temps}`; };
-  return `${dire(z.debut)} → ${dire(z.debut + z.duree)}`;
+  const p = plageDe(z);
+  return `${dire(z.debut)} → ${dire(z.debut + z.duree)}${p ? ` · ${nomNote(p.basse)}–${nomNote(p.haute)}` : ""}`;
 }
 
 /** La même zone en secondes, pour le survol. */

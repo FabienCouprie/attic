@@ -88,9 +88,9 @@ declarerVues([
   // Le sien est le bon : son bouton, son compteur et sa tête de lecture vivent sur l'onde, où se
   // tracent les zones, et l'on y cherche un instant en cliquant le dessin plutôt qu'une réglette.
   { correspond: parId("selecteur-multi-zones"), vue: VueSelecteurMultiZones, position: "avant", porteLecteur: true },
-  // Le rouleau MIDI ne joue rien (D11 A de l'étude du 2026-12-12) : on l'écoute en aval, et le nœud,
-  // qui ne rend pas de son, n'a pas de lecteur à déclarer.
-  { correspond: parId("selecteur-multi-zones-midi"), vue: SelecteurZonesMidi, position: "avant" },
+  // Le rouleau MIDI joue le son que le nœud rend, avec sa tête de lecture (D11 B, lot 4) : le lecteur
+  // générique ferait double emploi.
+  { correspond: parId("selecteur-multi-zones-midi"), vue: SelecteurZonesMidi, position: "avant", porteLecteur: true },
   // LA LIGNE DE TEMPS PORTE LE LECTEUR, donc le nœud n'en pose pas un second : la tête de lecture ne
   // saurait pas lequel suivre, et deux jeux de commandes pour un même son se contrediraient.
   { correspond: parId("montage", "maquette"), vue: VueMontage, position: "avant", porteLecteur: true },

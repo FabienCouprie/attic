@@ -42,7 +42,7 @@ import { serveurDeVerification } from "./serveur-de-developpement";
 
 const devUrl = serveurDeVerification(5300);
 
-type Zone = { debut: number; duree: number };
+type Zone = { debut: number; duree: number; basse?: number; haute?: number };
 
 const arete = (id: string, source: string, target: string, sortie = 0, entree = 0) =>
   ({ id, source, target, sourceHandle: `out:${sortie}`, targetHandle: `in:${entree}`, type: "arete-personnalisee" });
@@ -195,4 +195,101 @@ test("DES ZONES TRACÉES À LA SOURIS SUR LE ROULEAU D'UN MIDI DONNENT L'EXTRAIT
   await expect(page.locator(`${SEL} .attic-node-zones-item`)).toHaveCount(1);
   expect(await titresDesZones(page), "la croix n'a pas retiré la zone pressée").toEqual([TITRES[0]]);
   await avalEnAttente(page, "après le retrait d'une zone, l'aval ne doit plus servir l'extrait d'avant");
+});
+
+// ═══ LE LOT 4 : LE RECTANGLE DE HAUTEURS (D6 C) ET L'ÉCOUTE DANS LA VUE (D11 B) ═══
+//
+// Le rectangle va des mesures 2 et 3, de 2,4 à 7,2 s, et de si3 à do3 : les accords, transposés
+// d'une octave plus bas par le mélangeur, y tombent, la mélodie au-dessus non. L'attendu est encore
+// calculé de zéro, par la même zone écrite avec sa plage ; la zone pleine du même temps doit dire
+// autre chose, sans quoi la plage n'aurait rien trié.
+
+/** La zone que le rectangle doit rendre : 2,4 à 7,2 s, do3 (48) à si3 (59). */
+const RECTANGLE = { debut: 2.4, duree: 4.8, basse: 48, haute: 59 };
+
+/**
+ * L'ordonnée, en pixels de page, du milieu de la rangée d'une touche, lue sur le rouleau : sa hauteur
+ * en rangées dans la `viewBox`, et un do nommé à gauche, dont la position donne la touche du haut.
+ */
+async function yDeLaTouche(page: Page, touche: number): Promise<number> {
+  const boite = await page.locator(DESSIN).boundingBox();
+  if (!boite) throw new Error("le rouleau du sélecteur n'est pas affiché");
+  const vb = await page.locator(`${DESSIN} svg.rouleau-svg`).getAttribute("viewBox");
+  const rangees = Number((vb ?? "").split(/\s+/)[3]);
+  const dos = await page.locator(`${SEL} .rouleau-nom-hauteur`).evaluateAll((els) =>
+    els.map((e) => ({ nom: e.textContent ?? "", haut: parseFloat((e as HTMLElement).style.top) })));
+  const do3 = dos.find((d) => d.nom === "C3");
+  if (!do3) throw new Error(`aucun do3 nommé sur le rouleau : ${dos.map((d) => d.nom).join(", ")}`);
+  const aigue = 48 + Math.round((do3.haut / 100) * rangees - 0.5);
+  return boite.y + ((aigue - touche + 0.5) / rangees) * boite.height;
+}
+
+/** L'abscisse, en pixels de page, d'un instant du fichier sur le rouleau. */
+async function xDeLInstant(page: Page, t: number): Promise<number> {
+  const boite = await page.locator(DESSIN).boundingBox();
+  if (!boite) throw new Error("le rouleau du sélecteur n'est pas affiché");
+  const f = await fenetreVisible(page);
+  return boite.x + ((t - f.debut) / f.largeur) * boite.width;
+}
+
+test("UN RECTANGLE TRACÉ SUR LE ROULEAU NE GARDE QUE SES HAUTEURS, ET LE ROULEAU S'ÉCOUTE AVEC SA TÊTE DE LECTURE", async ({ page }) => {
+  test.setTimeout(600_000);
+  await page.setViewportSize({ width: 1800, height: 1000 });
+
+  // ── L'attendu, calculé de zéro ; la zone pleine du même temps dit autre chose. ──
+  await semerEtLancer(page, devUrl, graphe([{ debut: RECTANGLE.debut, duree: RECTANGLE.duree }]));
+  const messagePlein = await messageDe(page, "extrait");
+  await semerEtLancer(page, devUrl, graphe([RECTANGLE]));
+  const messageAttendu = await messageDe(page, "extrait");
+  const sonAttendu = await sonDe(page, "ecoute");
+  expect(messageAttendu, "la plage n'a rien trié : l'extrait est celui de la zone pleine").not.toBe(messagePlein);
+  await expect(page.locator(`${SEL} .attic-node-zones-item`).first()).toContainText("· C3–B3");
+
+  // ── Le même graphe sans zone, et le rectangle tracé à la souris. ──
+  await semerEtLancer(page, devUrl, graphe([]));
+  await expect(page.locator(`${DESSIN} .rouleau-note`).first()).toBeVisible();
+  await page.evaluate(() => localStorage.removeItem("attic-encours"));
+  await page.locator(`${SEL} .zones-midi-aimant select`).selectOption("mesure");
+  await page.locator(`${SEL} .zones-midi-hauteurs input`).check();
+  const de = { x: await xDeLInstant(page, 2.6), y: await yDeLaTouche(page, 59) };
+  const a = { x: await xDeLInstant(page, 7.0), y: await yDeLaTouche(page, 48) };
+  await page.mouse.move(de.x, de.y);
+  await page.mouse.down();
+  await page.mouse.move(a.x, a.y, { steps: 8 });
+  await page.mouse.up();
+  const ajouter = page.locator(`${SEL} .attic-node-zones-ajouter`);
+  await expect(ajouter, "le rectangle n'a laissé aucune sélection à ajouter").toBeEnabled();
+  await ajouter.click();
+  await expect(page.locator(`${SEL} .attic-node-zones-item`)).toHaveCount(1);
+  expect(await titresDesZones(page), "le rectangle n'est pas retombé sur les barres").toEqual(["2.40–7.20 s"]);
+  await expect(page.locator(`${SEL} .attic-node-zones-item`).first(), "la zone ne dit pas sa plage").toContainText("· C3–B3");
+  const hauteurZone = Number(await page.locator(`${DESSIN} .zones-midi-zone`).getAttribute("height"));
+  const rangees = Number(((await page.locator(`${DESSIN} svg.rouleau-svg`).getAttribute("viewBox")) ?? "").split(/\s+/)[3]);
+  expect(hauteurZone, "la zone est dessinée sur toute la hauteur, et non sur sa plage").toBe(12);
+  expect(hauteurZone).toBeLessThan(rangees);
+  await avalEnAttente(page, "après « Ajouter », l'aval ne doit plus servir l'extrait d'avant");
+  await relancerEtAttendre(page);
+  expect(await messageDe(page, "extrait"), "l'extrait du rectangle n'est pas celui de la zone écrite avec sa plage").toBe(messageAttendu);
+  expect(await sonDe(page, "ecoute") === sonAttendu, "le son du rectangle n'est pas celui de la zone écrite").toBe(true);
+
+  // ── Un clic sans glisser place la tête de lecture, et ne trace rien. ──
+  const lire = page.locator(`${SEL} .zones-midi-lire`);
+  await expect(lire, "le sélecteur rend un son, mais sa vue n'a pas de bouton de lecture").toBeVisible();
+  const boite = await page.locator(DESSIN).boundingBox();
+  if (!boite) throw new Error("le rouleau du sélecteur n'est pas affiché");
+  await page.mouse.click(await xDeLInstant(page, 8.5), boite.y + boite.height * 0.1);
+  const tete = page.locator(`${DESSIN} .zones-midi-tete`);
+  await expect(tete, "le clic n'a pas posé de tête de lecture").toHaveCount(1);
+  expect(Number(await tete.getAttribute("x1")), "la tête n'est pas tombée sous le clic").toBeCloseTo(8.5, 1);
+  await expect(page.locator(`${DESSIN} .zones-midi-selection`), "le clic a tracé une sélection").toHaveCount(0);
+
+  // ── Le bouton joue le son du sélecteur, au niveau d'écoute, depuis la tête ; la tête suit. ──
+  const audio = page.locator(`${SEL} audio`);
+  await expect(audio, "aucun lecteur, ou le lecteur générique double celui de la vue").toHaveCount(1);
+  await lire.click();
+  await expect.poll(() => audio.evaluate((el: HTMLAudioElement) => el.paused), { message: "le bouton n'a pas lancé la lecture" }).toBe(false);
+  expect(await audio.evaluate((el: HTMLAudioElement) => el.volume), "la lecture ne s'ouvre pas au niveau d'écoute").toBeCloseTo(0.3, 5);
+  await expect.poll(async () => Number(await tete.getAttribute("x1")), { message: "la tête ne suit pas le son" }).toBeGreaterThan(8.6);
+  await lire.click();
+  await expect.poll(() => audio.evaluate((el: HTMLAudioElement) => el.paused), { message: "le second appui n'a pas arrêté la lecture" }).toBe(true);
 });
