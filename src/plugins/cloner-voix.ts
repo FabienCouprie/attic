@@ -15,7 +15,7 @@
 // au minimum ; la quantification ramène la chose dans la carte avec deux gigaoctets de marge.
 import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
-import { traduire } from "../i18n";
+import { langueCourante, traduire } from "../i18n";
 import { avecDoc } from "./notices";
 import { annoncerModele } from "./message-modele";
 import { messageEchecPont } from "./pont-electron";
@@ -43,6 +43,34 @@ function suivre(ctx: ContexteDeRelais) {
  */
 const LANGUES = [LANGUE_AUTO, "fr", "en", "es", "de", "it", "pt"];
 
+/** Ce que le pont rend. `memoire` n'est posé que sur un refus de mémoire du moteur. */
+export interface ReponseClonage {
+  ok: boolean;
+  donnees?: Uint8Array;
+  releves?: { rtf: number | null };
+  journal?: string;
+  memoire?: { peripherique: string | null; octets: number | null } | null;
+}
+
+/** Un nombre écrit dans la langue courante, virgule ou point selon le cas. */
+const nb = (v: number, d = 1) => (langueCourante() === "en" ? v.toFixed(d) : v.toFixed(d).replace(".", ","));
+
+/**
+ * Le message d'un échec : un refus de mémoire se dit avec ses chiffres, le reste par la fin du journal.
+ *
+ * LA FIN DU JOURNAL ÉTAIT TOUT CE QUE LE NŒUD MONTRAIT, en anglais et coupée à 240 caractères :
+ * « failed to allocate backend tensors for T3 prefill runner » ne dit ni la carte, ni la taille, ni
+ * le réglage qui désigne un autre périphérique. Le pont lit le refus par `memoireRefusee`, et il se
+ * dit ici dans la langue de l'interface, en gibioctets.
+ */
+export function messageDEchecClonage(r: ReponseClonage): string {
+  const m = r.memoire;
+  if (!m) return (r.journal ?? "").slice(-240);
+  return m.peripherique == null || m.octets == null
+    ? traduire("msg.cloner.memoire")
+    : traduire("msg.cloner.memoire_chiffree", m.peripherique, nb(m.octets / 2 ** 30));
+}
+
 export const fiches = ([
   fiche({
     id: "cloner-voix", nom: "Cloner une voix", nomEn: "Clone a Voice",
@@ -52,6 +80,9 @@ export const fiches = ([
     notice: "Ce composant fait dire un texte par la voix d'un extrait audio. L'entrée « Voix » reçoit "
       + "l'extrait dont le timbre est repris, et l'entrée « Texte » ce qui sera dit ; le réglage du même "
       + "nom sert quand l'entrée n'est pas branchée.\n\n"
+      + "Les espaces insécables du texte deviennent des espaces ordinaires. Un passage de plus de "
+      + "soixante-quatre caractères sans espace est coupé à ses traits d'union, remplacés par des "
+      + "espaces, et à défaut tous les soixante-quatre caractères.\n\n"
       + "L'extrait donne de meilleurs résultats entre cinq et vingt secondes, sur une seule voix, sans "
       + "musique ni bruit de fond.\n\n"
       + "« Langue » dit en quelle langue prononcer. « Automatique » laisse le modèle décider d'après le "
@@ -60,10 +91,14 @@ export const fiches = ([
       + "modèle s'en passe, et elle ne sert qu'à l'aider quand l'extrait est difficile à lire.\n\n"
       + "« Calcul » nomme le périphérique employé.\n\n"
       + "La sortie « Audio » rend la parole en un canal, à vingt-quatre kilohertz. Le message donne la "
-      + "durée obtenue et le facteur de temps réel que le moteur a mesuré.",
+      + "durée obtenue et le facteur de temps réel que le moteur a mesuré. Quand la mémoire de la carte "
+      + "manque, il nomme le périphérique et la taille refusée.",
     noticeEn: "This component makes an audio excerpt's voice say a text. The « Voice » input receives the "
       + "excerpt whose timbre is taken up, and the « Text » input what will be said; the setting of the "
       + "same name serves when the input is not connected.\n\n"
+      + "The text's non-breaking spaces become ordinary spaces. A passage of more than sixty-four "
+      + "characters without a space is cut at its hyphens, replaced by spaces, and otherwise every "
+      + "sixty-four characters.\n\n"
       + "The excerpt gives better results between five and twenty seconds, on a single voice, with no "
       + "music or background noise.\n\n"
       + "« Language » says which language to pronounce in. « Automatic » lets the model decide from the "
@@ -73,7 +108,8 @@ export const fiches = ([
       + "without it, and it only helps when the excerpt is hard to read.\n\n"
       + "« Compute » names the device used.\n\n"
       + "The « Audio » output returns the speech in one channel, at twenty-four kilohertz. The message "
-      + "gives the length obtained and the real-time factor the engine measured.",
+      + "gives the length obtained and the real-time factor the engine measured. When graphics memory "
+      + "runs short, it names the device and the size refused.",
     entrees: [
       { nom: "Voix", nomEn: "Voice", type: "audio" },
       { nom: "Texte", nomEn: "Text", type: "texte", requis: false },
@@ -115,7 +151,7 @@ export const fiches = ([
       await annoncerModele(ctx, "cloner-voix", traduire("progress.chargement_du_mod_le"));
       const debrancher = suivre(ctx);
       try {
-        let r: { ok: boolean; donnees?: Uint8Array; releves?: { rtf: number | null }; journal?: string };
+        let r: ReponseClonage;
         try {
           r = await pont.chatterboxCloner({
             voix, texte,
@@ -129,7 +165,7 @@ export const fiches = ([
           return { valeurs: [null], erreur: true, message: messageEchecPont(erreur, CANAL) };
         }
         if (!r.ok || !r.donnees) {
-          return { valeurs: [null], erreur: true, message: (r.journal ?? "").slice(-240) };
+          return { valeurs: [null], erreur: true, message: messageDEchecClonage(r) };
         }
         const { decoderBlob } = await import("../audio");
         const audio = await decoderBlob(new Blob([new Uint8Array(r.donnees)]), ctx.runtime);

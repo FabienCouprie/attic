@@ -1045,6 +1045,14 @@ const DICO_RUNTIME: Record<string, Record<Langue, string>> = {
   "msg.cloner.aucuneVoix": { fr: "Brancher un extrait de voix sur l’entrée « Voix ».", en: "Connect a voice excerpt to the « Voice » input." },
   "msg.cloner.aucunTexte": { fr: "Donner le texte à dire.", en: "Give the text to say." },
   "msg.cloner.rendu": { fr: "{__VAR_0__} s de parole · temps réel ×{__VAR_1__}", en: "{__VAR_0__} s of speech · real time ×{__VAR_1__}" },
+  "msg.cloner.memoire_chiffree": {
+    fr: "Mémoire de carte insuffisante sur {__VAR_0__} : {__VAR_1__} Gio refusés. Elle est partagée avec les autres calculs qui l'occupent ; « Calcul » peut désigner un autre périphérique.",
+    en: "Not enough graphics memory on {__VAR_0__}: {__VAR_1__} GiB refused. It is shared with the other computations that occupy it; « Compute » can name another device.",
+  },
+  "msg.cloner.memoire": {
+    fr: "Mémoire de carte insuffisante. Elle est partagée avec les autres calculs qui l'occupent ; « Calcul » peut désigner un autre périphérique.",
+    en: "Not enough graphics memory. It is shared with the other computations that occupy it; « Compute » can name another device.",
+  },
   "msg.tts.langueRetiree": { fr: "La langue « {__VAR_0__} » n’est plus disponible : son modèle a disparu de l’amont. Choisir une autre langue.", en: "The « {__VAR_0__} » language is no longer available: its model vanished upstream. Pick another language." },
   "msg.chanson.rendu": { fr: "{__VAR_0__} s rendues · {__VAR_1__} Hz · {__VAR_2__} canaux", en: "{__VAR_0__} s rendered · {__VAR_1__} Hz · {__VAR_2__} channels" },
   "msg.chanson.modelePrincipalPerime": {
