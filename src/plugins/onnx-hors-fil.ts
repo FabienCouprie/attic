@@ -15,6 +15,7 @@
 import { ErreurAnnulation } from "../core/annulation";
 import type { DemandeOnnx, ResultatOnnx } from "../audio/inference-onnx";
 import { installerGardeWorker } from "./garde-worker";
+import { traduire } from "../i18n";
 
 let ouvrier: Worker | null = null;
 let compteur = 0;
@@ -23,6 +24,14 @@ function ouvrierPret(): Worker {
   if (ouvrier) return ouvrier;
   const w = new Worker(new URL("../workers/inference-onnx-worker.ts", import.meta.url), { type: "module" });
   installerGardeWorker(w, () => { if (ouvrier === w) ouvrier = null; });
+  // LA CARTE QUI LÂCHE FAIT QUITTER L'OUVRIER (D16-C), même au repos : sa session sur la carte est
+  // morte avec l'appareil, et une demande de plus échouerait puis bloquerait. Écouteur posé avant
+  // celui de toute demande, pour que l'ouvrier soit oublié avant qu'elle échoue.
+  w.addEventListener("message", (e: MessageEvent) => {
+    if (e.data?.type !== "carte-perdue") return;
+    console.warn(`[attic] onnx : la carte graphique a lâché (${String(e.data.raison)}) ; le prochain calcul repartira sur un worker neuf.`);
+    oublier(w);
+  });
   ouvrier = w;
   return w;
 }
@@ -56,6 +65,8 @@ export async function inferer<R extends ResultatOnnx>(demande: DemandeOnnx, o: O
     const surArret = () => abandonner(new ErreurAnnulation());
     const ecoute = (e: MessageEvent) => {
       const d = e.data;
+      // La demande en vol échoue avec la raison, au lieu d'attendre une réponse qui ne viendra pas.
+      if (d?.type === "carte-perdue") { abandonner(new Error(traduire("msg.onnx_carte_perdue", String(d.raison)))); return; }
       if (d?.requestId !== requestId) return;
       if (d.type === "progress") {
         try { o.surAvancement?.(d.avancement); } catch (err) { abandonner(err); }

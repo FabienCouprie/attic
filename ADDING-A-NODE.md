@@ -337,7 +337,9 @@ Then in the app (dev): drag the node from the palette → it displays with its
 colored ports; connect it; **Run** (Run button or spacebar) → it produces a
 result; hover "?" → the notice and parameter docs appear (FR/EN). Measure it rather than trust a
 green suite: `COMPOSANT=mon-id npm run mesurer`, and `COMPOSANTS=mon-id npm run messages-anglais`
-for a message composed at run time, which no unit test sees. Then write the CHANGELOG entry.
+for a message composed at run time, which no unit test sees. Then write the changelog entry as a
+new fragment, `changelog.d/YYYY-MM-DD-<subject>.md`, never in `CHANGELOG.md` itself (see
+`changelog.d/README.md`).
 
 ---
 

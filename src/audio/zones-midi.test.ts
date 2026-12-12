@@ -221,6 +221,13 @@ describe("extraireZonesMidi : les zones", () => {
     expect(notesDe(extraire(tenue, [ZONE[0], ZONE[0]], { notesACheval: "entieres" }).octets)).toEqual(["60@1200-2400", "60@240-1200"]);
   });
 
+  it("UNE ZONE BORNÉE EN HAUTEUR (D6 C) trie les notes par leur numéro, et garde les réglages de son temps", () => {
+    const melange = ecrire(0, [piste([cc(1100, 7, 90), ...jouer(1200, 1680, 64), ...jouer(1200, 1680, 67), ...jouer(1300, 1500, 62)], 2880)]);
+    const r = extraire(melange, [{ debut: 1, duree: 1, basse: 62, haute: 64 } as never]);
+    expect(notesDe(r.octets)).toEqual(["62@340-540", "64@240-720"]);
+    expect(reglagesDe(r.octets), "le contrôleur tombé dans le temps de la zone reste").toContain("140 controller c0 7=90");
+  });
+
   it("format 0 : tous les canaux sont gardés, une note jamais refermée finit avec la piste", () => {
     const f0 = ecrire(0, [piste([on(1000, 60, 0), on(1100, 48, 3), off(1300, 48, 3)], 1800)]);
     const r = extraire(f0, ZONE);

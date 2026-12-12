@@ -93,6 +93,7 @@ const { poserCalculAutomatique, calculAutomatique, armerCarteDirectML, cartesDir
 const { appliquerAffichage } = require("./affichage-linux.cjs");
 const { poserHorsLigne, armerHorsLigne } = require("./hors-ligne.cjs");
 const { poserProfilDeDeveloppement } = require("./profil-developpement.cjs");
+const { poserInstanceUnique } = require("./instance-unique.cjs");
 const { installerPlantages } = require("./plantages.cjs");
 
 // ═══ LE PROFIL DU DÉVELOPPEMENT, POSÉ AVANT TOUTE LECTURE DE `userData` ═══
@@ -104,6 +105,13 @@ const { installerPlantages } = require("./plantages.cjs");
 // le profil installé ; `electron/profil-developpement.test.ts` le refuse.
 const DEV = process.env.NODE_ENV === "development" || process.argv.includes("--dev");
 const { profil: PROFIL_DE_DEVELOPPEMENT, profilElectron: PROFIL_D_ELECTRON } = poserProfilDeDeveloppement({ app, dev: DEV });
+
+// UNE SEULE INSTANCE PAR PROFIL (D13-A). Un second lancement ramène la fenêtre ouverte et s'arrête
+// ici, avant le journal et toute écriture dans le profil. Voir `electron/instance-unique.cjs`.
+if (!poserInstanceUnique({ app, fenetres: () => [fenetre, ...BrowserWindow.getAllWindows()], creerFenetre })) {
+  app.quit();
+  return;
+}
 
 // UNE FENÊTRE NE QUITTE PAS LES PAGES DE L'APPLICATION, ET LE PONT NE RÉPOND QU'À ELLES. Posé avant le
 // premier canal, ceux du journal compris : un canal enregistré plus tôt échapperait à l'enveloppe.
@@ -325,6 +333,12 @@ async function creerFenetre({ nouvelle = false } = {}) {
       sandbox: true,
       navigateOnDragDrop: false,
       devTools: true,
+      // UN CALCUL NE RALENTIT PAS QUAND LA FENÊTRE EST CACHÉE (D17-A). Il suffit qu'une autre fenêtre
+      // la recouvre pour que la page passe cachée ; Chromium y bride alors les pauses enchaînées du
+      // moteur (`core/respirer.ts`) à une par seconde environ. Un glissando de Risset de 60 s calculait
+      // en 88 s au lieu de 4,3 s. Sans bridage, la page cachée au repos a pris le même processeur
+      // (1,1 % d'un cœur). Mesuré le 2026-12-12 ; aucun module ne lit la visibilité de la page.
+      backgroundThrottling: false,
     },
   });
   if (!fenetre || fenetre.isDestroyed()) fenetre = f;

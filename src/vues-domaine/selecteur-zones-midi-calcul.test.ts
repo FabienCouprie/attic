@@ -5,6 +5,7 @@
 // - les notes de la fenêtre seules, dans l'ordre du temps, bornées, à leur hauteur jouée ;
 // - les traits de la grille qui s'éclaircissent quand ils se serrent ;
 // - le pointeur et la molette : l'instant sous le pointeur reste sous lui quand on zoome ;
+// - la tête de lecture gardée en vue (lot 4, D11 B) ;
 // - la sélection tracée et déplacée, aimantée et gardée dans le fichier ;
 // - l'ajout d'une zone, trié et arrondi, refusé pour un clic ;
 // - le libellé en mesures et temps.
@@ -12,8 +13,9 @@ import { describe, expect, it } from "vitest";
 import type { GrilleMesures } from "../audio/grille-mesures";
 import type { Note } from "../audio/note";
 import {
-  cadrageApresMolette, cadrageAuZoom, cadrageCentreSur, clavierDe, fenetreDe, instantDuPointeur, libelleZone, NOTES_VISIBLES_MAX,
-  notesVisibles, selectionDeplacee, selectionGlissee, traitsVisibles, TRAITS_MAX, zonesAvecAjout,
+  cadrageApresMolette, cadrageAuZoom, cadrageCentreSur, cadrageQuiSuit, clavierDe, dansSelection, fenetreDe, hauteurDuPointeur,
+  instantDuPointeur, libelleZone, NOTES_VISIBLES_MAX, notesVisibles, plageDeplacee, plageEntre, rangeesDeZone, selectionDeplacee,
+  selectionGlissee, traitsVisibles, TRAITS_MAX, zonesAvecAjout,
 } from "./selecteur-zones-midi-calcul";
 
 /** 4/4 à 120 : une barre toutes les deux secondes, un temps toutes les demi-secondes. */
@@ -96,6 +98,16 @@ describe("pointeur et molette", () => {
     expect(cadrageCentreSur({ pct: 400, defil: 0 }, 20, 1)).toEqual({ pct: 400, defil: 15 });
   });
 
+  it("LA TÊTE DE LECTURE : le cadrage ne bouge pas tant qu'elle se voit, et la ramène au tiers sinon", () => {
+    // À 400 % sur 20 s, la fenêtre fait 5 s.
+    const c = { pct: 400, defil: 0 };
+    expect(cadrageQuiSuit(c, 20, 3), "le même objet : aucun rendu de plus").toBe(c);
+    expect(cadrageQuiSuit(c, 20, 4.95).defil).toBeCloseTo(4.95 - 5 / 3, 9);
+    expect(cadrageQuiSuit(c, 20, 19.9).defil, "jamais au-delà de la fin").toBe(15);
+    expect(cadrageQuiSuit({ pct: 400, defil: 10 }, 20, 2).defil, "revenue avant la fenêtre").toBeCloseTo(2 - 5 / 3, 9);
+    expect(cadrageQuiSuit({ pct: 400, defil: 10 }, 20, 1).defil).toBe(0);
+  });
+
   it("la molette horizontale fait défiler d'un dixième de la fenêtre, sans sortir de la durée", () => {
     const c = { pct: 400, defil: 0 };
     const { f } = fenetreDe(c, 20);
@@ -129,5 +141,45 @@ describe("sélection", () => {
 
   it("dite en mesures et temps", () => {
     expect(libelleZone({ debut: 2, duree: 3 }, g)).toBe("2.1 → 3.3");
+  });
+});
+
+describe("les hauteurs (D6 C)", () => {
+  const g = grille(4);
+  // Do 60 à mi 64, le clavier prenant sa marge autour : la plus basse touche est lue sur lui.
+  const c = clavierDe([n(60, 0, 1), n(64, 0, 1)]);
+  const plusBasse = c.aigue - c.rangees + 1;
+
+  it("LE POINTEUR DONNE UNE TOUCHE : l'aigu en haut, rogné au clavier", () => {
+    expect(plusBasse).toBeLessThanOrEqual(60);
+    expect(hauteurDuPointeur(c, 0)).toBe(c.aigue);
+    expect(hauteurDuPointeur(c, 1.5 / c.rangees)).toBe(c.aigue - 1);
+    expect(hauteurDuPointeur(c, 0.999)).toBe(plusBasse);
+    expect(hauteurDuPointeur(c, 2)).toBe(plusBasse);
+    expect(plageEntre(64, 60)).toEqual({ basse: 60, haute: 64 });
+  });
+
+  it("UNE PLAGE DÉPLACÉE garde sa largeur et ne sort pas du clavier", () => {
+    expect(plageDeplacee({ basse: 60, haute: 62 }, 61, 63, c)).toEqual({ basse: 62, haute: 64 });
+    expect(plageDeplacee({ basse: 60, haute: 62 }, 61, 90, c)).toEqual({ basse: c.aigue - 2, haute: c.aigue });
+    expect(plageDeplacee({ basse: 60, haute: 62 }, 61, 0, c)).toEqual({ basse: plusBasse, haute: plusBasse + 2 });
+  });
+
+  it("DANS LA SÉLECTION : dans sa durée, et dans sa plage si elle en a une", () => {
+    expect(dansSelection({ debut: 1, duree: 1 }, 1.5, 0)).toBe(true);
+    expect(dansSelection({ debut: 1, duree: 1, basse: 60, haute: 62 }, 1.5, 61)).toBe(true);
+    expect(dansSelection({ debut: 1, duree: 1, basse: 60, haute: 62 }, 1.5, 63)).toBe(false);
+    expect(dansSelection({ debut: 1, duree: 1, basse: 60, haute: 62 }, 2.5, 61)).toBe(false);
+  });
+
+  it("LES RANGÉES D'UNE ZONE : toutes sans plage, les siennes sinon, rognées au clavier", () => {
+    expect(rangeesDeZone({ debut: 0, duree: 1 }, c)).toEqual({ y: 0, hauteur: c.rangees });
+    expect(rangeesDeZone({ debut: 0, duree: 1, basse: 60, haute: 62 }, c)).toEqual({ y: c.aigue - 62, hauteur: 3 });
+    expect(rangeesDeZone({ debut: 0, duree: 1, basse: 30, haute: 100 }, c)).toEqual({ y: 0, hauteur: c.rangees });
+  });
+
+  it("AJOUTÉE, la zone garde sa plage ; DITE, elle la nomme", () => {
+    expect(zonesAvecAjout([], { debut: 1, duree: 0.5, basse: 64, haute: 60 })).toEqual([{ debut: 1, duree: 0.5, basse: 60, haute: 64 }]);
+    expect(libelleZone({ debut: 2, duree: 3, basse: 60, haute: 64 }, g)).toBe("2.1 → 3.3 · C4–E4");
   });
 });

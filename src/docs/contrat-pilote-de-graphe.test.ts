@@ -266,7 +266,9 @@ describe("le pilote de graphe", () => {
     // LE SÉLECTEUR MULTI-ZONES MIDI Y PREND `semerEtLancer` deux fois, pour l'attendu puis pour le
     // graphe sans zone, `relancerEtAttendre` après les glissés et après `recharger`, `etatDesNoeuds`
     // et `apercusEnWav` : des zones tracées à la souris doivent rendre le son des mêmes zones écrites.
-    // L'en-cours que le journal écrit avant le rechargement s'attend par `expect.poll`.
+    // L'en-cours que le journal écrit avant le rechargement s'attend par `expect.poll`. Sa seconde
+    // épreuve, du lot 4, reprend `semerEtLancer` trois fois et `relancerEtAttendre` une : un rectangle
+    // de hauteurs tracé doit rendre l'extrait de la même zone écrite avec sa plage.
     expect(appelants.sort(), "les appelants déclarés du pilote")
       .toEqual(["boucle-dans-lot-dans-application.spec.ts",
         "boucle-reprise-dans-application.spec.ts", "compositeur-dans-application.spec.ts", "conteneurs-dans-application.spec.ts",

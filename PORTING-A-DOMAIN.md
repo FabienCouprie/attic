@@ -346,7 +346,7 @@ pouvait se déclarer « terminé » alors qu'une branche entière n'avait rien p
 |---|---|---|
 | 1 | `return { valeurs: [...], erreur: true, message: "…" }` | **vous**, dans le plugin |
 | 2 | Sortie entièrement nulle sur un nœud *qui a des ports de sortie* ⇒ échec déduit, sauf si la fiche déclare `sortieNullePermise` | le moteur, automatiquement |
-| 3 | Une entrée en erreur ⇒ le nœud est marqué en erreur sans être exécuté | le moteur, automatiquement |
+| 3 | Une entrée en erreur ⇒ le nœud est marqué en erreur sans être exécuté, sauf si la fiche déclare `recoitLesEchecs` | le moteur, automatiquement |
 
 Le filet (2) rattrape les plugins qui oublient `erreur: true`, mais **ne vous
 dispense pas** de le poser : lui seul porte un message exploitable, et un nœud
@@ -354,6 +354,9 @@ sans sortie (un exporteur, un afficheur) n'est pas couvert par le filet.
 
 L'erreur se propage ensuite transitivement le long des arêtes : toute la
 descendance d'un nœud fautif passe en `erreur` avec la mention de la source.
+La propagation s'arrête au nœud dont la fiche déclare `recoitLesEchecs` : il est
+exécuté, l'entrée fautive vide, et `ctx.entreeEnEchec(i)` lui dit laquelle. C'est
+le cas d'un nœud qui rend compte d'une suite de passes, comme les fins d'un lot.
 Une exception levée dans `executer` est capturée, journalisée
 (`console.error`) et traitée comme un échec.
 
@@ -796,5 +799,5 @@ nu quelque part. Cherchez-le.
 - `IMPACT.md` — pour chaque zone du dépôt, ce qu'une modification y touche, les gardes qui la tiennent et les épreuves à relancer
 - `src/core/cloisonnement.test.ts` — la preuve que deux domaines n'interfèrent pas
 - `ADDING-A-NODE.md` — ajouter un nœud dans le domaine audio existant
-- `AGENTS.md` — l'ordre de vérification, les règles de commit et les six contrats du dépôt
+- `AGENTS.md` — l'ordre de vérification, les règles de commit et les sept contrats du dépôt
 - `ARCHITECTURE.md` — la feuille de route architecture : le diagnostic d'origine et ce qui en a été fait

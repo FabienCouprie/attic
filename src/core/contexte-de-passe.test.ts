@@ -149,6 +149,23 @@ describe("le contexte d'une passe", () => {
     expect(n.ctx.entree(0)).toBe("x");
     expect(n.ctx.entrees()).toEqual(["x"]);
   });
+
+  it("DIT QUELLE ENTRÉE VIENT D'UN NŒUD EN ERREUR, et aucune sans la liste des nœuds en erreur", () => {
+    const aretes = [
+      { id: "e0", source: "panne", target: "s", sourceHandle: "out:0", targetHandle: "in:0" },
+      { id: "e1", source: "amont", target: "s", sourceHandle: "out:1", targetHandle: "in:1" },
+    ] as AreteG[];
+    const monter = (noeudsEnErreur?: ReadonlySet<string>) => contexteDePasse<unknown, null>({
+      noeud: { id: "s", data: { ficheId: "f", parametres: {} } }, aretes, resultats: RESULTATS, noeudsEnErreur,
+      runtime: null, repertoireTravail: "W", trouverDef, canoniser, graineDuNoeud,
+      signal: new AbortController().signal, poserProgression: () => {},
+    }).ctx;
+    const ctx = monter(new Set(["panne"]));
+    // L'entrée 0 vient du nœud en panne, l'entrée 1 d'un nœud sain, l'entrée 2 n'est pas branchée.
+    expect([0, 1, 2].map((i) => ctx.entreeEnEchec?.(i))).toEqual([true, false, false]);
+    expect(ctx.entree(0)).toBeNull();
+    expect([0, 1].map((i) => monter().entreeEnEchec?.(i))).toEqual([false, false]);
+  });
 });
 
 describe("le recueil du domaine autour d'un nœud (décision de Fabien du 2026-12-04)", () => {

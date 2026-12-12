@@ -28,6 +28,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const { ecrireSurement } = require("./ecriture-sure.cjs");
 const { ouvertureAutorisee, ecritureAutorisee, inscrireChemin } = require("./chemin-sur.cjs");
 const { declarerRacine, verdictRacine, racinesConnues } = require("./capacites-chemins.cjs");
 const { declarerDossierExemples, sousLesExemples, verdictExemple, messageDuDossier } = require("./exemples-proteges.cjs");
@@ -97,7 +98,8 @@ function installerIpcFichiers({
     // PROMIS ET NON SYNCHRONE, comme les huit autres lectures et écritures de fichiers entiers des
     // handlers de ce fichier depuis le 2026-11-07 : le processus principal sert la fenêtre, les menus
     // et tous les IPC, et un fichier de 258 Mo le rendait sourd jusqu'à 411 ms. Voir `CHANGELOG.md`.
-    await fs.promises.writeFile(choisi, data, "utf-8");
+    // Et par un temporaire renommé : une mort pendant l'écriture laisse l'ancien fichier entier (D18-A).
+    await ecrireSurement(choisi, data);
     return choisi;
   });
 
@@ -263,8 +265,10 @@ function installerIpcFichiers({
       const dir = path.dirname(chemin);
       if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
       const data = typeof buffer === "string" ? Buffer.from(buffer, "utf-8") : Buffer.from(buffer);
-      await fs.promises.writeFile(chemin, data);
-      console.log(`[attic] fichier:ecrire OK: ${chemin} (${data.length} octets)`);
+      // PAR UN TEMPORAIRE RENOMMÉ, et non plus en place : une mort pendant l'écriture laissait le projet
+      // coupé, illisible (D18-A). Un fichier tenu par un autre programme s'écrit en place, comme avant.
+      const mode = await ecrireSurement(chemin, data);
+      console.log(`[attic] fichier:ecrire OK: ${chemin} (${data.length} octets${mode === "en-place" ? ", en place" : ""})`);
       return chemin;
     } catch (err) {
       console.error(`[attic] fichier:ecrire ECHEC: ${chemin} — ${err?.message || err}`);

@@ -165,7 +165,11 @@ describe("la décision d'avant l'exécution", () => {
         const nouveau = monter(s);
         const rendu = deciderDuNoeud(id, nouveau.entrees);
         expect(rendu, `${nom}, ${id}`).toEqual(attendu);
-        expect(nouveau.journal, `${nom}, ${id} : les questions`).toEqual(ancien.journal);
+        // UNE QUESTION DE PLUS, ET UNE SEULE, depuis `recoitLesEchecs` (2026-12-12) : sur une entrée en
+        // erreur, la décision demande à la fiche si elle reçoit les échecs. Le témoin ne la posait pas.
+        const enPlus = attendu.genre === "entreeEnErreur"
+          ? [`fiche ${NOEUDS.find((x) => x.id === id)!.data.ficheId as string}`] : [];
+        expect(nouveau.journal, `${nom}, ${id} : les questions`).toEqual([...enPlus, ...ancien.journal]);
         comparees++;
       }
     }
@@ -186,6 +190,25 @@ describe("la décision d'avant l'exécution", () => {
     expect(deciderDuNoeud("b", run.entrees)).toEqual({ genre: "entreeEnErreur", source: "a" });
     // Et une branche sœur n'en sait rien.
     expect(deciderDuNoeud("y", run.entrees).genre).toBe("executer");
+  });
+
+  it("UNE FICHE QUI REÇOIT LES ÉCHECS S'EXÉCUTE, son entrée en erreur, et sa descendance avec elle", () => {
+    // a → fin → aval, la fin portant `recoitLesEchecs` : c'est le cas d'une fin de lot dont la passe a
+    // échoué en amont. Elle tourne, et ce qui la suit lit son résultat au lieu d'hériter de l'erreur.
+    const noeuds = [n("a", "src"), n("fin", "recoit"), n("aval", "fx")];
+    const fiches: Record<string, { recoitLesEchecs?: boolean }> = { src: {}, recoit: { recoitLesEchecs: true }, fx: {} };
+    const entrees: EntreesDeDecision<CachePrecedent> = {
+      noeudsEnErreur: new Set(["a"]), noeuds, aretes: [a("a", "fin"), a("fin", "aval")],
+      resultats: new Map<string, unknown[]>([["a", [null]]]), traitesCeRun: new Set(),
+      lireCache: () => undefined, sauts: { copieSautee: () => false, finReprise: () => false },
+      trouverDef: (f) => fiches[f],
+    };
+    configurerServicesDomaine({ reglagesDeProjet: () => ({}) });
+    expect(deciderDuNoeud("fin", entrees).genre).toBe("executer");
+    expect(deciderDuNoeud("aval", entrees).genre).toBe("executer");
+    // La même fin sans l'indice est marquée, comme avant.
+    fiches.recoit = {};
+    expect(deciderDuNoeud("fin", entrees)).toEqual({ genre: "entreeEnErreur", source: "a" });
   });
 
   it("UNE COPIE SAUTÉE NE DEMANDE NI CACHE NI EMPREINTE", () => {
