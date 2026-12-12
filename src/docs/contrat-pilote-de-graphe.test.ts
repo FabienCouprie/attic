@@ -262,6 +262,11 @@ describe("le pilote de graphe", () => {
     // LE RECÂBLAGE Y PREND `semerEtLancer`, puis `observerLesRelances`, `relancerEtAttendre` et
     // `lireLesRelances` après avoir interverti deux câbles à la souris, et relit par `apercusEnWav` ce
     // que la sortie fait entendre. Le câblage posé s'attend par `expect.poll`, sur l'en-cours.
+    //
+    // LE SÉLECTEUR MULTI-ZONES MIDI Y PREND `semerEtLancer` deux fois, pour l'attendu puis pour le
+    // graphe sans zone, `relancerEtAttendre` après les glissés et après `recharger`, `etatDesNoeuds`
+    // et `apercusEnWav` : des zones tracées à la souris doivent rendre le son des mêmes zones écrites.
+    // L'en-cours que le journal écrit avant le rechargement s'attend par `expect.poll`.
     expect(appelants.sort(), "les appelants déclarés du pilote")
       .toEqual(["boucle-dans-lot-dans-application.spec.ts",
         "boucle-reprise-dans-application.spec.ts", "compositeur-dans-application.spec.ts", "conteneurs-dans-application.spec.ts",
@@ -282,7 +287,7 @@ describe("le pilote de graphe", () => {
         "restaurer-dans-application.spec.ts",
         "sorties-extensibles-dans-application.spec.ts", "svg-vers-pdf-dans-application.spec.ts",
         "types-au-port.spec.ts",
-        "zones-dans-une-boucle-dans-application.spec.ts"]);
+        "zones-dans-une-boucle-dans-application.spec.ts", "zones-midi-dans-application.spec.ts"]);
     const coupables = appelants.filter((f) => {
       const code = codeSeul(source(resolve(DOSSIER, f)));
       return code.includes("statut-puce") || code.includes("waitForFunction");
