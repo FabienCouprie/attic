@@ -3,8 +3,10 @@
 Ce document dit tout ce qu'il faut faire pour produire Attic sous Linux. Le dépôt ne produit
 aujourd'hui qu'un installeur Windows (NSIS) ; rien de ce qui suit n'est encore fait, et rien n'a été
 construit ni lancé sous Linux pour l'écrire. Chaque affirmation sur le dépôt cite son fichier et sa
-ligne, relevés le 2026-11-02 sur `origin/master` (après la PR 282). Ce qui n'a pas été vérifié est
-marqué **non vérifié**. Les marches sont écrites pour Linux x86-64 seulement ; arm64 est hors champ.
+ligne, relevés le 2026-11-02 sur `origin/master` (après la PR 282) ; là où le code a bougé depuis,
+le renvoi nomme, relevé le 2026-12-12, le symbole qui porte le fait plutôt qu'un numéro de ligne.
+Ce qui n'a pas été vérifié est marqué **non vérifié**. Les marches sont écrites pour Linux x86-64
+seulement ; arm64 est hors champ.
 
 ## 1. En bref
 
@@ -14,7 +16,7 @@ marqué **non vérifié**. Les marches sont écrites pour Linux x86-64 seulement
 - **Quatre exécutables tiers sont à fournir en version Linux** : songsee, acestep.cpp, audio.cpp
   et stable-diffusion.cpp. Deux amonts publient des binaires Linux, deux sont à compiler (§ 5).
 - **Un défaut bloquant dans la configuration actuelle** : `build.files` exclut tous les `.so`
-  (`package.json:117-118`), donc `libonnxruntime.so.1` ; sans correction, tous les ponts ONNX du
+  (dans `package.json`), donc `libonnxruntime.so.1` ; sans correction, tous les ponts ONNX du
   processus principal tombent dans l'application Linux (§ 4.1).
 - **Le processus principal est déjà en grande partie portable** : les noms d'exécutables, la
   recherche de Python et de Julia, l'arrêt des travaux et les chemins passent déjà par
@@ -33,38 +35,38 @@ Chaque ligne dit ce qui casse sous Linux, ce qu'il faut changer, et comment le v
 
 | Où | Ce qui suppose Windows | Ce qui casse sous Linux | À changer | Vérifier |
 |---|---|---|---|---|
-| `package.json:171-176` | Seule la cible `win` / `nsis` est déclarée, icône `.ico` | `electron-builder --linux` n'a ni cible ni icône déclarées | Ajouter un bloc `linux` (§ 4) | `release/` contient un `.AppImage` |
-| `package.json:117-118` | `!**/*.so` et `!**/*.so.*` dans `build.files` | Retire `libonnxruntime.so.1` du paquet | Corrigé : exclusions de dossiers par `${platform}` dans le `files` commun (§ 4.1) | `find release/linux-unpacked -name 'libonnxruntime.so*'` rend un fichier |
-| `package.json:123` | Ne retire que `win32/arm64` d'onnxruntime | Le paquet Linux embarquerait les DLL Windows (64 Mo pour `win32/x64`, mesuré) | Exclusions propres à Linux dans `linux.files` | `du -sh` du dossier onnxruntime dans le paquet |
-| `package.json:40` | `publish:electron` passe `--win` | Rien à construire pour Linux | Ajouter un script `publish:electron:linux`, ou passer la plateforme | — |
-| `package.json:96-98`, `181-188` | Bloc `toolsets.nsis` et bloc `nsis` | Rien : ignorés hors cible NSIS (**non vérifié**) | Aucun | Le journal d'electron-builder ne parle pas de NSIS |
-| `scripts/build-electron.cjs:175` | `electron-builder --win` écrit en dur | La construction locale ne sait faire que Windows | Prendre la plateforme en argument, ou `process.platform` | `npm run build:electron` sous Linux produit l'AppImage |
-| `scripts/build-electron.cjs:179` | Contrôle sur `release/win-unpacked/resources` | Le dossier Linux est `release/linux-unpacked` | Chemin selon la plateforme | Le contrôle a posteriori passe |
+| `package.json`, `build.win` | Seule la cible `win` / `nsis` est déclarée, icône `.ico` | `electron-builder --linux` n'a ni cible ni icône déclarées | Ajouter un bloc `linux` (§ 4) | `release/` contient un `.AppImage` |
+| `package.json`, `build.files` | `!**/*.so` et `!**/*.so.*` dans `build.files` | Retire `libonnxruntime.so.1` du paquet | Corrigé : exclusions de dossiers par `${platform}` dans le `files` commun (§ 4.1) | `find release/linux-unpacked -name 'libonnxruntime.so*'` rend un fichier |
+| `package.json`, `build.files` | Ne retire que `win32/arm64` d'onnxruntime | Le paquet Linux embarquerait les DLL Windows (64 Mo pour `win32/x64`, mesuré) | Exclusions propres à Linux dans `linux.files` | `du -sh` du dossier onnxruntime dans le paquet |
+| `package.json`, `scripts["publish:electron"]` | `publish:electron` passe `--win` | Rien à construire pour Linux | Ajouter un script `publish:electron:linux`, ou passer la plateforme | — |
+| `package.json`, `build.toolsets.nsis` et `build.nsis` | Bloc `toolsets.nsis` et bloc `nsis` | Rien : ignorés hors cible NSIS (**non vérifié**) | Aucun | Le journal d'electron-builder ne parle pas de NSIS |
+| `scripts/build-electron.cjs`, l'appel d'`electron-builder` dans `main` | `electron-builder --win` écrit en dur | La construction locale ne sait faire que Windows | Prendre la plateforme en argument, ou `process.platform` | `npm run build:electron` sous Linux produit l'AppImage |
+| `scripts/build-electron.cjs`, le contrôle `--paquet` de `main` | Contrôle sur `release/win-unpacked/resources` | Le dossier Linux est `release/linux-unpacked` | Chemin selon la plateforme | Le contrôle a posteriori passe |
 | `scripts/verify-bundled-resources.cjs:111` | Défaut `release/win-unpacked/resources` | Idem si l'argument est omis | Passer le chemin explicitement dans le job Linux | — |
-| `.github/workflows/release.yml:17` | `runs-on: windows-latest`, étapes en `pwsh` | Aucun artefact Linux | Un second job (§ 7) | Le job publie l'AppImage et `latest-linux.yml` |
-| `.github/workflows/release.yml:156-159` | Publie `Attic-Setup-*.exe`, son `.blockmap` et `latest.yml` | — | Le job Linux publie `*.AppImage` et `latest-linux.yml` | `gh release view` les liste avec une taille non nulle |
+| `.github/workflows/release.yml`, job `release` | `runs-on: windows-latest`, étapes en `pwsh` | Aucun artefact Linux | Un second job (§ 7) | Le job publie l'AppImage et `latest-linux.yml` |
+| `.github/workflows/release.yml`, étape `Publish the installer to the GitHub release` | Publie `Attic-Setup-*.exe`, son `.blockmap` et `latest.yml` | — | Le job Linux publie `*.AppImage` et `latest-linux.yml` | `gh release view` les liste avec une taille non nulle |
 | `.github/workflows/ci.yml:15` | La CI ne tourne que sous Windows | La portabilité des tests n'est mesurée nulle part | Optionnel : un job `ubuntu-24.04` lint + build + test (§ 8) | — |
 | `.gitignore:49-60` | Ignore `*.exe`, `*.dll`, `*.so` de `bin/` | `ace-lm`, `ace-synth`, `audiocpp_cli`, `sd-cli` (sans extension) et `bin/sdcpp/*.so` ne sont **pas** ignorés : un `git add` les prendrait | Ajouter ces noms et `bin/sdcpp/*.so` | `git status` reste propre après `npm run outils` sous Linux |
 
-`.gitignore:77` ignore déjà `bin/songsee/songsee`, le nom Linux de songsee.
+`.gitignore` ignore déjà `bin/songsee/songsee`, le nom Linux de songsee.
 
 ### 2.2 Les exécutables tiers : `scripts/outils-manifest.json`
 
-Les quatre outils n'ont qu'une entrée `win32-x64` (`scripts/outils-manifest.json:19`, `58`, `113`,
-`154`). `scripts/outils-natifs.cjs` choisit l'entrée par `${process.platform}-${process.arch}`
+Les quatre outils n'ont qu'une entrée `win32-x64` (sous `plateformes`, dans chaque outil de
+`scripts/outils-manifest.json`). `scripts/outils-natifs.cjs` choisit l'entrée par `${process.platform}-${process.arch}`
 (`scripts/outils-natifs.cjs:38`) : sous Linux il cherche `linux-x64`, ne la trouve pas, et **passe
-l'outil sans erreur** (`scripts/outils-natifs.cjs:217-218`). Le contrôle des ressources
+l'outil sans erreur** (`if (!ici) continue` dans `telecharger`, `scripts/outils-natifs.cjs`). Le contrôle des ressources
 (`scripts/verify-bundled-resources.cjs`) échoue ensuite, `bin/acestep` & co. restant vides — c'est
 lui qui arrête la construction, pas `npm run outils`.
 
 Les autres points Windows du script :
 
-- `scripts/outils-natifs.cjs:112` : l'archive amont est dépliée par `adm-zip` seulement. audio.cpp
+- `recupererAmont` (`scripts/outils-natifs.cjs`) : l'archive amont est dépliée par `adm-zip` seulement. audio.cpp
   publie ses binaires Linux en **`.tar.gz`** (§ 5.3) : il faut un second chemin par le paquet
-  `tar`, déjà en dépendance de développement (`package.json:238`).
-- `scripts/outils-natifs.cjs:143-151` : les « emprunts » copient le runtime Visual C++ d'audio.cpp
+  `tar`, déjà en dépendance de développement (`devDependencies` de `package.json`).
+- `emprunte`, dans `construire` (`scripts/outils-natifs.cjs`) : les « emprunts » copient le runtime Visual C++ d'audio.cpp
   vers stable-diffusion.cpp. Sans objet sous Linux ; l'entrée `linux-x64` n'en déclare pas.
-- `scripts/outils-natifs.cjs:253-256` : le `chmod 755` après téléchargement **existe déjà**, pour
+- `telecharger` (`scripts/outils-natifs.cjs`) : le `chmod 755` après téléchargement **existe déjà**, pour
   tous les fichiers déclarés de l'outil. Rien à ajouter.
 
 ### 2.3 Dépendances natives de `node_modules`
@@ -76,7 +78,7 @@ dur en trois exemplaires : `shrinkPkg.dependencies` dans `scripts/build-electron
 `release` et `release-linux`. `scripts/modules-du-paquet.test.ts` tient les trois égales à ce que
 requiert `electron/*.cjs`, ni plus ni moins.
 
-- **`onnxruntime-node` 1.29.0** (installé ; `package.json:203` demande `^1.27.0`). Le paquet npm
+- **`onnxruntime-node` 1.29.0** (installé ; `dependencies` de `package.json` demande `^1.27.0`). Le paquet npm
   porte déjà `bin/napi-v6/linux/x64/libonnxruntime.so.1` et `onnxruntime_binding.node`, 44 Mo
   mesurés dans `node_modules`. Rien à compiler : c'est du N-API précompilé.
 - **Le piège de son `postinstall`** : sous `linux/x64`, son installeur demande par défaut le
@@ -104,8 +106,8 @@ requiert `electron/*.cjs`, ni plus ni moins.
 | `electron/travaux.cjs:93-104` | `taskkill /T /F` pour tuer l'arbre d'un travail | Déjà gardé par `process.platform === "win32"` ; ailleurs `enfant.kill()`, qui ne tue que l'enfant direct | Voir § 6.3 |
 | `electron/travaux.cjs:116` | `spawn(binaire, args, { windowsHide: true })` | Le chargeur Linux ne cherche pas les `.so` à côté de l'exécutable, contrairement à Windows pour les DLL | Voir § 5.5 |
 | `electron/sdxs-image.cjs:73-77`, `electron/stable-audio-3.cjs:125-129` | Fournisseur `dml` (DirectML) | N'existe pas ; « auto » doit retomber sur `cpu`, « carte » et une carte nommée échouent | Voir § 10.1 |
-| `electron/main.cjs:209-221`, `270-274` | Chemins connus de Python et Julia sous `C:\` et `%LOCALAPPDATA%` | Listes vides hors Windows ; on passe au `PATH` | Rien, sauf § 6.2 |
-| `electron/main.cjs:1284-1286` | Filtre `.exe` du dialogue Python | Déjà « Tous » hors Windows | Rien |
+| `electron/ipc-scripts.cjs`, `detecterPython` et `detecterJulia` | Chemins connus de Python et Julia sous `C:\` et `%LOCALAPPDATA%` | Listes vides hors Windows ; on passe au `PATH` | Rien, sauf § 6.2 |
+| `electron/ipc-scripts.cjs`, canal `python:choisir-executable` | Filtre `.exe` du dialogue Python | Déjà « Tous » hors Windows | Rien |
 
 ## 3. Les cibles à produire
 
@@ -119,11 +121,11 @@ requiert `electron/*.cjs`, ni plus ni moins.
 | Flatpak, Snap | Diffusion par boutique | Bac à sable qui bloquerait l'accès libre au disque, à Python et aux binaires de `bin/` ; hors champ |
 
 L'AppImage est le seul format qui reproduit ce que l'installeur Windows fait aujourd'hui : un
-fichier publié sur la release, une mise à jour proposée par l'application (`electron/main.cjs:1825`, canaux `maj:*` à partir de la ligne 1884).
+fichier publié sur la release, une mise à jour proposée par l'application (`autoUpdater` dans `electron/main.cjs`, canaux `maj:*` posés par `installerIpcMaj` dans `electron/ipc-maj.cjs`).
 
 ## 4. La configuration electron-builder à ajouter
 
-Le bloc ci-dessous s'ajoute à `build` dans `package.json`, à côté de `win` (`package.json:171`).
+Le bloc ci-dessous s'ajoute à `build` dans `package.json`, à côté de `win`.
 Il n'est **pas** encore éprouvé.
 
 ```json
@@ -143,7 +145,8 @@ Le tri des bibliothèques d'onnxruntime par plateforme n'est **pas** dans ce blo
 
 - **`icon`** : `public/icon.png` fait 256 × 256 (mesuré), le minimum qu'electron-builder accepte
   pour Linux.
-- **`artifactName` sans espace**, pour la raison écrite dans `.github/workflows/release.yml:125-127` :
+- **`artifactName` sans espace**, pour la raison écrite dans l'étape `Build the installer` de `.github/workflows/release.yml`
+  (le commentaire « Nom d'artefact SANS ESPACE ») :
   un nom à espace est renommé au téléversement et ne correspond plus à `latest-linux.yml`.
 - **`executableName: "attic"`** : un exécutable sans majuscule ni espace, l'usage sous Linux.
 
@@ -181,15 +184,15 @@ release/win-unpacked/resources` passe, et le nombre de fichiers de `release/win-
 même avant et après (`find release/win-unpacked -type f | wc -l`). **Vérifier** Linux :
 `find release/linux-unpacked -name 'libonnxruntime.so*'` rend un fichier.
 
-`extraResources` (`package.json:125-170`) n'est **pas** touché par ces motifs : chaque entrée a son
+`build.extraResources` (`package.json`) n'est **pas** touché par ces motifs : chaque entrée a son
 propre filtre. Les `.so` de `bin/` partent donc tels quels.
 
 ### 4.2 Ce qui ne change pas
 
-- `asar` reste désactivé par le workflow (`.github/workflows/release.yml:93`), pour la même raison
-  de mémoire ; un AppImage n'en dépend pas.
-- `asarUnpack` (`package.json:177-180`) reste sans objet quand `asar` est faux.
-- `publish` (`package.json:189-194`) vaut pour les deux plateformes : electron-builder écrit
+- `asar` reste désactivé par le workflow (`p.build.asar = false`, en tête de l'étape
+  `Build the installer` de `.github/workflows/release.yml`), pour la même raison de mémoire ; un AppImage n'en dépend pas.
+- `build.asarUnpack` (`package.json`) reste sans objet quand `asar` est faux.
+- `build.publish` (`package.json`) vaut pour les deux plateformes : electron-builder écrit
   `latest-linux.yml` à côté de l'AppImage, nom distinct de `latest.yml`, donc sans collision.
 
 ## 5. Les binaires à fournir en version Linux
@@ -203,11 +206,11 @@ ponts :
 |---|---|---|
 | songsee | `electron/songsee.cjs:14` | `bin/songsee/songsee` |
 | acestep.cpp | `electron/acestep.cjs:15`, `29` | `bin/acestep/ace-lm`, `bin/acestep/ace-synth` |
-| audio.cpp | `electron/muscriptor.cjs:33` | `bin/audiocpp/audiocpp_cli` |
-| stable-diffusion.cpp | `electron/sdcpp.cjs:37` | `bin/sdcpp/sd-cli` |
+| audio.cpp | `electron/muscriptor.cjs`, `cheminBinaire` | `bin/audiocpp/audiocpp_cli` |
+| stable-diffusion.cpp | `electron/sdcpp.cjs`, `cheminBinaire` | `bin/sdcpp/sd-cli` |
 
 Quand le fichier manque, les trois ponts ggml rendent le nom nu, cherché dans le `PATH`
-(`electron/acestep.cjs:31`, `muscriptor.cjs:35`, `sdcpp.cjs:39`) : un binaire installé à la main
+(`electron/acestep.cjs:31`, et `cheminBinaire` dans `muscriptor.cjs` et `sdcpp.cjs`) : un binaire installé à la main
 par la personne peut donc servir.
 
 ### 5.1 songsee (Go)
@@ -221,14 +224,15 @@ construction (§ 5.6).
 ### 5.2 acestep.cpp
 
 Aucune release amont (`gh release list -R ServeurpersoCom/acestep.cpp` ne rend rien). À compiler
-depuis `de858d8e1a94` avec les étapes Windows (`scripts/outils-manifest.json:61-83`), en remplaçant
+depuis `de858d8e1a94` avec les étapes Windows (la `construction` de l'entrée `win32-x64` d'acestep.cpp,
+`scripts/outils-manifest.json`), en remplaçant
 le générateur : `cmake -S . -B build -G Ninja -DGGML_VULKAN=ON -DBUILD_SHARED_LIBS=OFF` puis
 `cmake --build build`. Il faut `libvulkan-dev` et `glslc` (paquet `glslc` ou `shaderc`) sur la
 machine de construction.
 
 **`-DBUILD_SHARED_LIBS=OFF`** est la recommandation : il rend `ace-lm` et `ace-synth` autonomes, sans
 `libggml*.so` à côté, et évite le piège du § 5.5. Le dossier produit change alors (`produits`
-vaut `build/Release` sous Windows, `scripts/outils-manifest.json:60` ; sous Ninja simple, c'est
+vaut `build/Release` sous Windows, dans l'entrée `win32-x64` de `scripts/outils-manifest.json` ; sous Ninja simple, c'est
 `build/bin` ou `build`, **non vérifié**).
 
 ### 5.3 audio.cpp
@@ -239,7 +243,8 @@ L'amont publie pour la même étiquette `v0.9.2-drama3-base-small` (relevé par 
 - `audio-v0.9.2-drama3-base-small-bin-ubuntu-x64-vulkan-portable.tar.gz`, 74 761 470 octets ;
 - les mêmes en `cpu` et `cpu-portable`, et une variante `cuda12.8`.
 
-**Prendre `vulkan`**, le pendant de l'archive Windows retenue (`scripts/outils-manifest.json:117`).
+**Prendre `vulkan`**, le pendant de l'archive Windows retenue (`amontAsset` de l'entrée `win32-x64`
+d'audio.cpp, `scripts/outils-manifest.json`).
 Ce que « portable » change (jeu d'instructions du processeur ou glibc) n'est **pas vérifié** ; le
 contenu de l'archive (exécutable seul, ou avec ses `.so`) non plus — il donne la liste `fichiers`
 de l'entrée. Le format `.tar.gz` demande le second chemin de dépliage du § 2.2.
@@ -302,9 +307,11 @@ construit sans cgo et ne demande aucune glibc. Electron (2.25) et onnxruntime (2
 - **Le SoundFont** (`public/sf2`, 142 Mo dans `release/win-unpacked/resources/sf2`), **le kit SFZ**
   (`public/sfz`, 377 Ko), **Magenta** (`public/magenta`, 74 Mo), **la collection de démonstration**
   (75 Mo) et les **exemples** : ce sont des données. Le job Linux les rapatrie comme le job Windows
-  (`.github/workflows/release.yml:66-85`).
+  (étapes `Download the bundled SoundFont` et `Download the demo music collection` de
+  `.github/workflows/release.yml`).
 - **Les modèles ONNX et GGUF** ne sont plus embarqués depuis le 2026-10-08
-  (`.github/workflows/release.yml:53-54`) : ils se prennent depuis l'application, dans
+  (le commentaire qui précède l'étape `Download the bundled SoundFont` de
+  `.github/workflows/release.yml`) : ils se prennent depuis l'application, dans
   `userData/ressources` sous Windows, et sous Linux dans `~/.local/share/attic/ressources`
   (`$XDG_DATA_HOME` s'il est posé) : voir `electron/dossier-ressources.cjs`. Un ancien
   `~/.config/attic/ressources` y est renommé au premier lancement. Les mêmes fichiers servent.
@@ -315,29 +322,32 @@ construit sans cgo et ne demande aucune glibc. Electron (2.25) et onnxruntime (2
 ### 6.1 Ce qui est déjà portable
 
 - **Les dossiers de l'application** passent par `app.getPath` : `userData`
-  (`electron/main.cjs:144`, `159`, `188`, `251`), `documents` pour le dossier de travail
-  (`electron/main.cjs:1082-1084`), `temp` pour les scripts (`electron/main.cjs:1312`, `1389`),
-  `home` pour les nœuds installés (`electron/main.cjs:141`). Sous Linux, `userData` devient
+  (`DOSSIER_CONFIGURATION`, `CHEMIN_SAUVEGARDE_MAJ` et l'appel d'`armerJournal` dans
+  `electron/main.cjs`), `documents` pour le dossier de travail (`dossierDeTravailParDefaut`,
+  `electron/ipc-fichiers.cjs`), `temp` pour les scripts (`python:executer` et `julia:executer`,
+  `electron/ipc-scripts.cjs`), `home` pour les nœuds installés (`RACINE_NODES`, `electron/main.cjs`). Sous Linux, `userData` devient
   `~/.config/attic` (mesuré avec l'AppImage), et `documents` le dossier XDG des documents. Les
   modèles téléchargés n'y sont pas : ils vont dans `~/.local/share/attic/ressources`. Aucun `%APPDATA%` n'est lu en dur hors
-  des chemins de Julia, eux-mêmes gardés par la plateforme (`electron/main.cjs:270-274`).
+  des chemins de Julia, eux-mêmes gardés par la plateforme (`detecterJulia`,
+  `electron/ipc-scripts.cjs`).
 - **Les ressources** passent par `resoudreRessource` (`electron/chemins-ressources.cjs:46-77`), sur
   `process.resourcesPath` : dans un AppImage, c'est le dossier `resources` du montage.
 - **La comparaison de chemins** n'abaisse la casse que sous Windows
-  (`electron/capacites-chemins.cjs:117`) : juste sous Linux, où la casse compte.
+  (`comparable`, `electron/capacites-chemins.cjs`) : juste sous Linux, où la casse compte.
 - **`shell.openPath`** n'ouvre que des `.html` (liste d'autorisation, `electron/chemin-sur.cjs:15-30`) :
   la barrière vaut sous Linux, où `xdg-open` remplace l'association de Windows.
-- **La fenêtre** prend `dist/icon.png` (`electron/main.cjs:354`), un PNG : rien à changer.
-- **La sortie** : `app.quit()` hors macOS (`electron/main.cjs:2074`), juste sous Linux.
+- **La fenêtre** prend `dist/icon.png` (`creerFenetre`, `electron/main.cjs`), un PNG : rien à changer.
+- **La sortie** : `app.quit()` hors macOS (`window-all-closed`, `electron/main.cjs`), juste sous Linux.
 
 ### 6.2 Python et Julia lancés depuis un menu
 
 Hors Windows, la recherche de Python essaie `python3` puis `python` dans le `PATH`
-(`electron/main.cjs:223-225`), celle de Julia `julia` (`electron/main.cjs:282-286`). Une application
+(`detecterPython`, `electron/ipc-scripts.cjs`), celle de Julia `julia` (`detecterJulia`, même
+fichier). Une application
 lancée depuis le menu du bureau **n'hérite pas du `PATH` du shell** : un Python de `pyenv`, d'un
 environnement virtuel, ou un Julia de `juliaup` (`~/.juliaup/bin`) ne sera pas trouvé, alors qu'il
 l'est depuis un terminal. Rien à changer dans le code : `ATTIC_PYTHON` / `ATTIC_JULIA`
-(`electron/main.cjs:203`, `264`) et le choix par dialogue couvrent le cas. À écrire dans la notice
+(clés `python` et `julia` de `SCHEMA`, `electron/configuration.cjs`) et le choix par dialogue couvrent le cas. À écrire dans la notice
 d'installation Linux.
 
 ### 6.3 L'arrêt d'un travail
@@ -357,11 +367,12 @@ pour un script Python qui en lancerait. Si un orphelin est observé (§ 9.3), le
   l'exécutable suit l'image de construction (§ 5.6). `ubuntu-latest` le ferait monter sans
   prévenir le jour où GitHub change d'image.
 - Le coureur standard a 16 Go de mémoire, comme celui de Windows ; `NODE_OPTIONS
-  --max-old-space-size=14336` (`.github/workflows/release.yml:150`) y tient (**non vérifié** sous
+  --max-old-space-size=14336` (`env` de l'étape `Build the installer`,
+  `.github/workflows/release.yml`) y tient (**non vérifié** sous
   Linux).
 - Les outils natifs (§ 5) se construisent **une fois**, à la main ou par un job déclenché à la
   main, puis se publient sur `assets`. Le job de release ne fait que les télécharger, comme sous
-  Windows (`.github/workflows/release.yml:96-99`).
+  Windows (`npm run outils`, dans l'étape `Build the installer` de `.github/workflows/release.yml`).
 
 ### 7.2 Pas dans `E:\attic` par WSL
 
@@ -417,7 +428,7 @@ L'ébauche d'origine, gardée pour mémoire :
       - name: Build the AppImage
         shell: pwsh
         run: |
-          # Les mêmes étapes que le job Windows (lignes 93 à 135), avec trois différences :
+          # Les mêmes étapes que le job Windows (`Build the installer`), avec trois différences :
           #   · `npm exec -- electron-builder --linux AppImage -p never`
           #   · le contrôle a posteriori sur release/linux-unpacked/resources
           #   · pas de patch de `nsis.artifactName` (le bloc `linux` porte le sien, § 4)
@@ -427,17 +438,19 @@ L'ébauche d'origine, gardée pour mémoire :
         run: |
           tag="${{ github.event.inputs.tag || github.ref_name }}"
           gh release upload "$tag" release/Attic-*-x86_64.AppImage release/latest-linux.yml --clobber
-          # puis la même vérification a posteriori que le job Windows (lignes 172-182)
+          # puis la même vérification a posteriori que le job Windows
+          # (`Publish the installer to the GitHub release`)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 ```
 
 - **`shell: pwsh` sur Ubuntu** : PowerShell est préinstallé sur les images Ubuntu de GitHub (à
-  confirmer au premier passage), ce qui permet de reprendre les lignes 93-135 du job Windows presque
-  telles quelles. Mieux : sortir ces patchs de `package.json` dans un script `.cjs` partagé, que
-  `scripts/build-electron.cjs:143-170` duplique déjà.
+  confirmer au premier passage), ce qui permet de reprendre l'étape `Build the installer` du job
+  Windows presque telle quelle. Mieux : sortir ces patchs de `package.json` dans un script `.cjs`
+  partagé, que `main` de `scripts/build-electron.cjs` duplique déjà.
 - **`7z` sur Ubuntu** : présent sur l'image (**non vérifié**) ; sinon `unzip -o assets.zip`.
-- **L'espace disque** : `assets.zip` pèse 2 060 571 648 octets (`.github/workflows/release.yml:62`),
+- **L'espace disque** : `assets.zip` pèse 2 060 571 648 octets (le commentaire de l'étape
+  `Download the bundled SoundFont`, `.github/workflows/release.yml`),
   à décompresser à côté de `node_modules`. Un `df -h` en tête du job dira la marge.
 - **Le nom de l'AppImage** : `${arch}` vaut `x86_64` pour un AppImage chez electron-builder
   (**non vérifié** ; le motif `Attic-*.AppImage` est plus sûr).
@@ -544,10 +557,10 @@ besoin : Vulkan les sert sur NVIDIA, AMD et Intel.
 ### 10.3 Vulkan et les moteurs ggml
 
 acestep.cpp, audio.cpp et stable-diffusion.cpp sont construits avec Vulkan
-(`scripts/outils-manifest.json:71`, `117`, `158`). Sous Windows, `vulkan-1.dll` vient du pilote ;
+(les `asset` en `-vulkan` de leurs entrées, `scripts/outils-manifest.json`). Sous Windows, `vulkan-1.dll` vient du pilote ;
 sous Linux il faut `libvulkan1` et un pilote Vulkan (Mesa RADV / ANV, ou le pilote NVIDIA
 propriétaire). Sans pilote, ces moteurs retombent-ils sur le processeur ou échouent-ils ? **Non
-vérifié** ; `electron/muscriptor.cjs:25-28` choisit `backend: "best"` par défaut. Un `.deb`
+vérifié** ; `dosEtCarte` (`electron/muscriptor.cjs`) choisit `backend: "best"` par défaut. Un `.deb`
 déclarerait `libvulkan1` ; un AppImage ne peut que le dire dans sa notice.
 
 ### 10.4 Le bac à sable de Chromium dans un AppImage
@@ -562,7 +575,7 @@ s'ouvrir.
 
 ### 10.5 Wayland, l'accélération de l'interface
 
-Electron 43 (`package.json:218`) choisit lui-même entre X11 et Wayland ; le rendu de React Flow, les
+Electron 43 (`devDependencies` de `package.json`) choisit lui-même entre X11 et Wayland ; le rendu de React Flow, les
 canevas et l'audio n'ont pas été vus sous Wayland. **Non vérifié.** En cas de défaut,
 `--ozone-platform=x11` est le repli.
 
