@@ -15,6 +15,9 @@
 // quel, par référence : un File ou un AudioBuffer ne sont jamais modifiés en place,
 // et c'est justement eux qu'il faut retrouver.
 
+import { descendants, estSubstitution, type AreteG } from "../core";
+import { CHAMPS_DE_SAISIE } from "../core/saisies";
+
 export interface ContexteHistorique<N, E> {
   /** Chemin de navigation dans les méta-composants. */
   pile: { metaId: string; nom: string; nomEn?: string }[];
@@ -129,4 +132,69 @@ export function annuler<N, E>(piles: PilesHistorique<N, E>, courant: EtatCourant
 /** Ctrl+Y : l'entrée à poser, ou rien. L'état courant redevient ce que Ctrl+Z rendra. */
 export function retablir<N, E>(piles: PilesHistorique<N, E>, courant: EtatCourant<N, E>) {
   return basculer(piles.retablissement, piles.annulation, courant);
+}
+
+// ═══ CE QUE POSER UNE ENTRÉE CHANGE AU CALCUL ═══
+//
+// DEMANDÉ PAR FABIEN LE 2026-12-12 : « corrige controle Z pendant un run ». Ctrl+Z et Ctrl+Y
+// déclaraient le graphe entier abandonné (D2, décidé en P6). La passe en cours allait donc jusqu'au
+// bout, processus compris, puis tout ce qu'elle disait était écarté, en silence, et le cache était
+// vidé en entier. Annuler la pose d'un nœud qu'aucune passe n'exécutait perdait ainsi un run de
+// plusieurs minutes, et le suivant refaisait tout. Fabien a choisi que Ctrl+Z vaille le geste qu'il
+// défait : il ne remet à zéro que ce qu'il change, et ne coupe la passe que si elle exécute l'un de
+// ces nœuds (`touche`, dans `ui/moteur/moteur.ts`).
+//
+// CE QUI CHANGE LE CALCUL D'UN NŒUD : être là ou non, ses saisies, et ses câbles d'entrée. Les saisies
+// sont celles de la table de `core/saisies.ts`, toutes. Un nom ou une couleur rendus coupent donc une
+// passe pour rien, mais une liste des saisies sans effet sur le calcul se tiendrait à la main, et son
+// premier oubli servirait un résultat périmé. La place d'un nœud, sa bulle et ses ports montrés n'y
+// entrent pas : ce sont des champs de structure. Les arêtes de substitution d'une bulle fermée non
+// plus, que la passe écarte aussi (`core/preparation-passe.ts`).
+//
+// L'AVAL SE LIT DANS LES DEUX GRAPHES. Un câble que l'entrée retire ne relie plus son aval d'avant,
+// dont le résultat dépendait pourtant du nœud changé.
+//
+// LA SOURCE D'UN CÂBLE CHANGÉ N'EST PAS TOUCHÉE. Ce qu'elle rend ne dépend de son aval que si elle a
+// demandé si une sortie est branchée, et sa clé de cache le retient alors (`core/cache-execution.ts`) :
+// la toucher couperait, pour un câble posé après elle, le nœud lent qui l'alimente.
+
+/** Deux valeurs d'une saisie égales : objets simples et tableaux champ à champ, le reste par identité. */
+function memeSaisie(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
+  if (!(Array.isArray(a) && Array.isArray(b)) && !(estSimple(a) && estSimple(b))) return false;
+  const [ca, cb] = [a as Record<string, unknown>, b as Record<string, unknown>];
+  const cles = Object.keys(ca);
+  return cles.length === Object.keys(cb).length
+    && cles.every((k) => Object.prototype.hasOwnProperty.call(cb, k) && memeSaisie(ca[k], cb[k]));
+}
+
+type NoeudPose = { id: string; data?: Record<string, unknown> };
+type GraphePose = { nodes: readonly NoeudPose[]; edges: readonly AreteG[] };
+
+/**
+ * Les nœuds dont poser `apres` à la place de `avant` change le calcul, avec leur aval dans les deux.
+ *
+ * Un nœud apparu ou disparu, un nœud dont une saisie diffère, la cible d'un câble réel posé ou retiré.
+ */
+export function ceQueChangeLaPose(avant: GraphePose, apres: GraphePose): Set<string> {
+  const changes = new Set<string>();
+  const donneesAvant = new Map(avant.nodes.map((n) => [n.id, n.data ?? {}]));
+  for (const n of apres.nodes) {
+    const ancien = donneesAvant.get(n.id);
+    if (!ancien || [...CHAMPS_DE_SAISIE].some((c) => !memeSaisie(ancien[c], n.data?.[c]))) changes.add(n.id);
+  }
+  const restent = new Set(apres.nodes.map((n) => n.id));
+  for (const n of avant.nodes) if (!restent.has(n.id)) changes.add(n.id);
+
+  const reelles = (g: GraphePose) => g.edges.filter((a) => !estSubstitution(a));
+  const cle = (a: AreteG) => JSON.stringify([a.source, a.sourceHandle ?? null, a.target, a.targetHandle ?? null]);
+  const [ra, rb] = [reelles(avant), reelles(apres)];
+  const [ka, kb] = [new Set(ra.map(cle)), new Set(rb.map(cle))];
+  for (const a of ra) if (!kb.has(cle(a))) changes.add(a.target);
+  for (const a of rb) if (!ka.has(cle(a))) changes.add(a.target);
+
+  const touches = new Set(changes);
+  for (const id of changes) for (const aretes of [ra, rb]) for (const d of descendants(id, aretes)) touches.add(d);
+  return touches;
 }

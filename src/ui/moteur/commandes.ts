@@ -10,7 +10,8 @@
 // moteur depuis la pièce P5b, qui tient l'ordonnanceur et passe ici ce qui touche au cache
 // (`moteur.ts`).
 //
-//   — `oublier` lâche des entrées, ou toutes : les médias, les zones, le SoundFont, Ctrl+Z, l'import,
+//   — `oublier` lâche des entrées, ou toutes : les médias, les zones, le SoundFont, l'import, le
+//     Ctrl+Z qui change de niveau de méta (au même niveau, il remet à zéro ce qu'il change),
 //     les métas et l'inspecteur ;
 //   — `regler` lâche l'entrée du nœud dont un réglage vient de changer. Sa remise à zéro, l'aval puis
 //     lui-même, part ensuite en deux `remettreAZero` : c'est l'ordre d'avant ;
