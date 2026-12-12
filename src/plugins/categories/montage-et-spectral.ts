@@ -7,6 +7,7 @@
 import type { FicheAudio } from "../../audio/types-domaine";
 
 import { fiches as f_montage } from "../montage";
+import { fiches as f_zones_midi } from "../zones-midi";
 import { fiches as f_melangeur_logistique } from "../melangeur-logistique";
 import { fiches as f_sortie_conversion } from "../sortie-conversion";
 import { fiches as f_separation } from "../separation";
@@ -51,6 +52,7 @@ import { fiches as f_recaler_niveau } from "../recaler-niveau";
 
 export const fiches = [
   ...f_montage,
+  ...f_zones_midi,
   ...f_melangeur_logistique,
   ...f_sortie_conversion,
   ...f_separation,

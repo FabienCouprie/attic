@@ -224,7 +224,7 @@ export function soundFontDEssai(source: AudioBuffer): SoundFontAttic {
  * tableau de zones. Vingt-sept ports les portent désormais.
  *
  * LES FORMES SONT CELLES DE LEURS CONSOMMATEURS, lues et non supposées : une zone est
- * `{ debut, duree }` — ce que `zonesValides` vérifie dans `plugins/montage.ts` —, une durée est la
+ * `{ debut, duree }` — ce que `zonesValides` vérifie dans `audio/zones.ts` —, une durée est la
  * même chose avec une seule entrée, ce que « Sortie audio » rend déjà. Et le profil n'est pas
  * fabriqué du tout : il est CALCULÉ sur le son d'essai par `calculerProfilBruit`, la fonction du
  * dépôt. Inventer sa taille aurait été inventer un nombre de bandes.

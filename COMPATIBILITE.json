@@ -3467,6 +3467,23 @@
     {"nom":"Fondu","type":"curseur","defaut":5,"min":0,"max":100,"unite":"ms"}
    ]
   },
+  "extraire-zones-midi": {
+   "version": 1,
+   "entrees": [
+    {"nom":"MIDI","type":"midi"},
+    {"nom":"Zones","type":"controle","sousType":"zones"}
+   ],
+   "sorties": [
+    {"nom":"MIDI","type":"midi"},
+    {"nom":"Zones","type":"controle","sousType":"zones"}
+   ],
+   "reglages": [
+    {"nom":"Mode","type":"choix","defaut":"selected","choix":["selected","unselected"]},
+    {"nom":"Notes à cheval","type":"choix","defaut":"raccourcies","choix":["raccourcies","entieres","coupees","contenues"]},
+    {"nom":"Placement","type":"choix","defaut":"bout-a-bout","choix":["bout-a-bout","a-leur-place"]},
+    {"nom":"Zone","type":"nombre","defaut":0,"min":0,"max":64}
+   ]
+  },
   "extraire-zones-selecteur": {
    "version": 1,
    "entrees": [

@@ -3,14 +3,14 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **552 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **553 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
 | Category | Components | Families |
 |---|---:|---|
 | [Inputs](#inputs) | 120 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (1) · [Fractals](#fractals) (7) · [Generation](#generation) (32) · [Image](#image) (4) · [Keyboards](#keyboards) (6) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix variant](#soundhelix-variant) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
-| [Processing](#processing) | 256 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (42) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
+| [Processing](#processing) | 257 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (43) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
 | [Visualization](#visualization) | 46 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (8) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
 | [Outputs](#outputs) | 15 | [Export](#export) (7) · [Monitoring](#monitoring) (8) |
 | [Collections](#collections) | 14 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (6) · [Export](#export-1) (5) · [Playback](#playback) (1) |
@@ -4707,6 +4707,7 @@ Repeats the signal with an independently adjustable left/right delay, creating a
 | [Ecological Granulation](#ecological-granulation) | Lays a sound's grains along a physical event model: a bounce, a flow or a scrape. |
 | [Effect Blend](#effect-blend) | Blends a sound and its treated version in a proportion that varies over time, to apply an effect over one portion only. |
 | [Extract duration](#extract-duration) | Measures track duration and passes it along. |
+| [Extract MIDI Zones (Selector)](#extract-midi-zones-selector) | Keeps from a MIDI file the passages that zones designate, end to end or in place. |
 | [Extract Zone](#extract-zone) | Extracts a portion with fade and returns the Zone object. |
 | [Extract Zones (Selector)](#extract-zones-selector) | Cuts and concatenates the zones chosen in the multi-zone selector. |
 | [Fade](#fade) | Fade in/out. |
@@ -4914,6 +4915,28 @@ Produces a start=0 / duration=length position usable by nodes that accept a cont
 | output | Duration | control (duree) |  |
 
 *No parameters.*
+
+#### Extract MIDI Zones (Selector)
+
+`extraire-zones-midi` · Processing → Editing
+
+*Keeps from a MIDI file the passages that zones designate, end to end or in place.*
+
+This component keeps from a MIDI file the passages that zones designate. The zones arrive on the « Zones » input, in seconds; the file's tempo map places them in the file. Every track and every channel is kept: the cut is made in time only. The file's format, its number of tracks and its division stay those of the received file. At the start of each passage, what is in force at that instant is sent again: tempo, time signature, key signature, bank and program, last value of each controller, pitch bend, pressure, RPN and NRPN parameters, track name. What falls inside the passage stays at its instant; what follows it is dropped. A sustain pedal held down at the end of a passage is released there. A setting touched by an earlier passage, and that the next one does not receive, goes back to its default value. System exclusive messages from before a passage are not sent again. « Mode » keeps the received zones, or conversely what lies between them up to the end of the file. « Straddling notes » decides the fate of a note that crosses an edge. « Shortened »: the note belongs to the passage of its attack, and its end is cut at the edge. « Whole »: same membership, and the note keeps its length, even if it overflows into what follows. « Cut at the edges »: everything that sounds in the passage, a note begun before it being struck again at its start. « Contained »: only the notes entirely inside the passage. « Placement » puts the passages « End to end », in the order the zones arrive, the first one starting at zero; a repeated zone, or one that overlaps another, repeats the passage. « In place », each passage keeps its instant and the silence stays between them; two overlapping zones are joined there. « Zone » is 0 to keep every zone, or the rank of a single one, counted from one among those the mode gives. The « MIDI » output renders the file. The « Zones » output renders the place of each passage in that file, in seconds.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | MIDI | MIDI |  |
+| input | Zones | control (zones) |  |
+| output | MIDI | MIDI |  |
+| output | Zones | control (zones) |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Mode | choice | Selected zones | Selected zones / Unselected zones | Keeps the received zones, or conversely what lies between them, up to the end of the file. |
+| Straddling notes | choice | Shortened | Shortened / Whole / Cut at the edges / Contained | The fate of a note that crosses an edge. « Shortened » and « Whole » put it in the passage of its attack, cut at the edge or whole. « Cut at the edges » takes everything that sounds in the passage. « Contained » takes only the notes entirely inside. |
+| Placement | choice | End to end | End to end / In place | « End to end » chains the passages in the order of the zones, from zero. « In place » keeps each one's instant and the silence between them. |
+| Zone | number | 0 | 0 – 64, step 1 | 0 keeps every zone; a number keeps the zone of that rank alone, counted from one among those the mode gives. |
 
 #### Extract Zone
 
