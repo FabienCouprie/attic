@@ -144,4 +144,5 @@ npx vitest run  # all tests pass
 ```
 
 Then test in the app: confirm the node no longer appears in the palette and that saved workflows
-with the old id still load (via the alias). Then write the CHANGELOG entry.
+with the old id still load (via the alias). Then write the changelog entry as a new fragment,
+`changelog.d/YYYY-MM-DD-<subject>.md`, never in `CHANGELOG.md` itself (see `changelog.d/README.md`).

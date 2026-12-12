@@ -93,6 +93,7 @@ const { poserCalculAutomatique, calculAutomatique, armerCarteDirectML, cartesDir
 const { appliquerAffichage } = require("./affichage-linux.cjs");
 const { poserHorsLigne, armerHorsLigne } = require("./hors-ligne.cjs");
 const { poserProfilDeDeveloppement } = require("./profil-developpement.cjs");
+const { poserInstanceUnique } = require("./instance-unique.cjs");
 const { installerPlantages } = require("./plantages.cjs");
 
 // ═══ LE PROFIL DU DÉVELOPPEMENT, POSÉ AVANT TOUTE LECTURE DE `userData` ═══
@@ -104,6 +105,13 @@ const { installerPlantages } = require("./plantages.cjs");
 // le profil installé ; `electron/profil-developpement.test.ts` le refuse.
 const DEV = process.env.NODE_ENV === "development" || process.argv.includes("--dev");
 const { profil: PROFIL_DE_DEVELOPPEMENT, profilElectron: PROFIL_D_ELECTRON } = poserProfilDeDeveloppement({ app, dev: DEV });
+
+// UNE SEULE INSTANCE PAR PROFIL (D13-A). Un second lancement ramène la fenêtre ouverte et s'arrête
+// ici, avant le journal et toute écriture dans le profil. Voir `electron/instance-unique.cjs`.
+if (!poserInstanceUnique({ app, fenetres: () => [fenetre, ...BrowserWindow.getAllWindows()], creerFenetre })) {
+  app.quit();
+  return;
+}
 
 // UNE FENÊTRE NE QUITTE PAS LES PAGES DE L'APPLICATION, ET LE PONT NE RÉPOND QU'À ELLES. Posé avant le
 // premier canal, ceux du journal compris : un canal enregistré plus tôt échapperait à l'enveloppe.

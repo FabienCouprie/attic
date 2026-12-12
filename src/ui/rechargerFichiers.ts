@@ -16,6 +16,7 @@
 
 import { creerUrlMedia } from "./urls-medias";
 import { typeImageRelue } from "../core/type-image";
+import { typeDeLaPrise } from "./prises";
 
 export type NoeudAtelier = any;
 
@@ -66,6 +67,22 @@ async function fichierRelu(data: Record<string, any>, chemin: string, api: any):
   return null;
 }
 
+/**
+ * La prise enregistrée sur ce nœud, relue de son chemin ; `null` si elle n'a rien à relire.
+ *
+ * ELLE N'EST PAS UN RÉGLAGE « CHEMIN » : la prise d'« Enregistreur » ou de « Capture système audio »
+ * est écrite par l'application dès l'arrêt, et son chemin vit dans `enregistrementChemin`. Voir
+ * `ui/prises.ts`. Un nœud qui porte déjà sa prise, venue d'un paquet `.attic`, n'est pas relu.
+ */
+async function priseRelue(data: Record<string, any>, api: any): Promise<Record<string, unknown> | null> {
+  const chemin = data.enregistrementChemin;
+  if (typeof chemin !== "string" || !chemin || data.enregistrementBlob instanceof Blob || !api.lireBinaire) return null;
+  const res = await api.lireBinaire(chemin);
+  if (!res) return null;
+  const blob = new Blob([res.donnees], { type: typeDeLaPrise(chemin) });
+  return { enregistrementBlob: blob, enregistrementUrl: creerUrlMedia(blob) };
+}
+
 /** Les nœuds, dans le même ordre, ceux qui ont reçu un fichier étant des copies. */
 export async function rechargerFichiersPersistes(nodes: readonly NoeudAtelier[]): Promise<NoeudAtelier[]> {
   const api = (window as any).api;
@@ -73,12 +90,13 @@ export async function rechargerFichiersPersistes(nodes: readonly NoeudAtelier[])
   const rendus: NoeudAtelier[] = [];
   for (const n of nodes) {
     const chemin = n.data?.parametres?.Chemin as string | undefined;
-    if (!chemin || !n.data?.ficheId) { rendus.push(n); continue; }
+    const aRelire = !!(chemin && n.data?.ficheId);
+    if (!aRelire && !n.data?.enregistrementChemin) { rendus.push(n); continue; }
     try {
-      const recu = await fichierRelu(n.data, chemin, api);
+      const recu = (aRelire ? await fichierRelu(n.data, chemin!, api) : null) ?? await priseRelue(n.data, api);
       rendus.push(recu ? { ...n, data: { ...n.data, ...recu } } : n);
     } catch (e) {
-      console.warn(`[attic] Impossible de recharger ${chemin}`, e);
+      console.warn(`[attic] Impossible de recharger ${chemin ?? n.data?.enregistrementChemin}`, e);
       rendus.push(n);
     }
   }

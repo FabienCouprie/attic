@@ -20,7 +20,7 @@ async function annulationsPossibles(actions: number): Promise<number> {
   let gestes: ReturnType<typeof useHistorique> | null = null;
   const Temoin = () => {
     gestes = useHistorique({
-      noeudsRef: { current: [] }, aretesRef: { current: [] }, grapheRacineRef: { current: null }, envoyer: (() => []) as never,
+      noeudsRef: { current: [] }, aretesRef: { current: [] }, grapheRacineRef: { current: null }, envoyer: (() => []) as never, remettreAZero: vi.fn(),
       setNodes, setEdges: vi.fn(), setPile: vi.fn(), setSel: vi.fn(), setCurrentFilePath: vi.fn(),
       pile: [], currentFilePath: null, nodes: [],
     });

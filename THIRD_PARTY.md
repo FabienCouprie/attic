@@ -71,9 +71,11 @@ The restriction comes from the training data: MUSDB18-HQ is distributed for educ
 only and is not to be used commercially without the copyright holders' permission, and parts of it
 are CC BY-NC-SA.
 
-Attic is free, open-source and **non-commercial**, which is the basis on which these weights are
-used here. Third-party ONNX exports that re-label these weights "MIT" do not grant rights the
-author did not give, and this file does not repeat that claim.
+These weights are used in Attic for **non-commercial purposes only**. Attic's own licence, the GNU
+GPL, allows anyone to use Attic commercially, but it does not extend to these weights and does not
+lift their restriction: a commercial use of Attic has to do without them. Third-party ONNX exports
+that re-label these weights "MIT" do not grant rights the author did not give, and this file does
+not repeat that claim.
 
 **Redistribution.** On 2026-10-08 the owner of Attic decided that the scientific reserve is not
 determinative and that only **commercial use** is excluded. These weights are therefore mirrored
@@ -147,8 +149,8 @@ AI Ltd. All Rights Reserved.
 The Community License allows redistribution, and requires three things of anyone who redistributes:
 a copy of the agreement must travel with the model, the notice above must be kept in a notice file
 (this one), and "Powered by Stability AI" must be displayed. It reserves commercial use to
-organisations under one million dollars of annual revenue; Attic is free, open-source and
-non-commercial.
+organisations under one million dollars of annual revenue. That condition binds whoever uses the
+model: Attic's own licence, the GNU GPL, does not extend to it and does not lift it.
 
 Agreement: https://stability.ai/community-license-agreement — a copy is shipped with the model
 archive as `LICENSE-STABILITY.md`.

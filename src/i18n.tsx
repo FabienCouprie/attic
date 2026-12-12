@@ -76,6 +76,13 @@ const DICO: Record<string, Record<Langue, string>> = {
   "chargement.fichesInconnues": { fr: "{nb} composant(s) dont la fiche n'existe pas dans cette version — sans ports ni réglages, et leurs câbles sont retirés :", en: "{nb} node(s) whose definition does not exist in this version — no ports, no settings, and their cables are removed:" },
   "chargement.reglagesPerdus": { fr: "{nb} réglage(s) enregistré(s) que leur composant ne déclare plus : la valeur par défaut s'applique à la place.", en: "{nb} saved setting(s) their node no longer declares: the default value applies instead." },
   "chargement.aretesRejetees": { fr: "{nb} câble(s) retiré(s), faute d'un port à chaque bout :", en: "{nb} cable(s) removed, for want of a port at each end:" },
+  // LES PRISES ENREGISTRÉES DEPUIS UN NŒUD, que le projet garde par leur chemin : voir `ui/prises.ts`.
+  "chargement.prisesIntrouvables": { fr: "{nb} prise(s) enregistrée(s) introuvable(s) à leur chemin : le nœud est vide. Replacez le fichier à ce chemin puis rouvrez, ou refaites la prise :", en: "{nb} recorded take(s) not found at their path: the node is empty. Put the file back at that path and reopen, or record again:" },
+  "chargement.titreSeance": { fr: "La séance précédente a repris, mais une partie n'a pas pu être retrouvée :", en: "The previous session resumed, but some of it could not be found:" },
+  "prise.nonEcrite": {
+    fr: "Cette prise n'a pas pu être écrite sur le disque ({__VAR_0__}). Elle s'écoute et se lance, mais ni le projet .json ni la séance reprise ne la garderont. Choisissez un dossier de travail où l'écriture est permise, puis refaites la prise, ou exportez le projet avec ses données (.attic), qui l'emporte.",
+    en: "This take could not be written to disk ({__VAR_0__}). It plays and runs, but neither the .json project nor the resumed session will keep it. Choose a working folder where writing is allowed, then record again, or export the project with its data (.attic), which carries it.",
+  },
   "persistance.importSansNoeuds": { fr: "Ce fichier ne contient aucun composant sur le canevas (seulement {nb} méta-composant(s) de catalogue) — le canevas restera vide, ce n'est pas un échec d'import.", en: "This file has no canvas nodes (only {nb} catalog meta-component(s)) — the canvas will stay empty, this isn't an import failure." },
   "persistance.metasNonRestaures": { fr: "{nb} méta-composant(s) n'ont pas pu être réaffichés dans le catalogue : ils utilisent un ou plusieurs blocs qui n'existent plus dans cette version d'Attic. Ils restent en mémoire (rien n'est supprimé) et réapparaîtront si ces blocs reviennent.", en: "{nb} meta-component(s) could not be shown in the catalog: they use one or more blocks that no longer exist in this version of Attic. They remain in storage (nothing is deleted) and will reappear if those blocks come back." },
   "btn.parcourir": { fr: "Parcourir", en: "Browse" },
@@ -333,6 +340,7 @@ const DICO: Record<string, Record<Langue, string>> = {
   "msg.captureAnnulee": { fr: "Capture annulée.", en: "Capture cancelled." },
   "onde.analyse": { fr: "Analyse…", en: "Analyzing…" },
   "statut.attente": { fr: "En attente", en: "Waiting" },
+  "statut.arrete": { fr: "Arrêté avant la fin", en: "Stopped before the end" },
   "conteneur.partiel": { fr: "{n} sur {total} exécutés", en: "{n} of {total} run" },
   "boucle.depliee": { fr: "Dépliée en {n} tours", en: "Unrolled into {n} passes" },
   "boucle.entrees": { fr: "{n} entrée(s) du dehors, identiques à chaque tour", en: "{n} input(s) from outside, identical on every pass" },
