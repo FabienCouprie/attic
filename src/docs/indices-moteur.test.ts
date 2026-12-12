@@ -134,6 +134,13 @@ const INDICES = {
       + "le câblage refusé. Mesuré le 2026-11-21, le refus ôté : les deux gardes restent verts sur cet "
       + "exemple. `core/boucle-graphe.test.ts` et `plugins/boucle-deux-mecaniques.test.ts` le tiennent.",
   },
+  recoitLesEchecs: {
+    horsDePortee: "Ses deux porteuses, « Fin de boucle collection » et « Fin de boucle collection, un seul "
+      + "fichier », referment un lot, dont le début lit un dossier par le pont d'Electron : le navigateur des "
+      + "deux gardes ne l'a pas, et le lot n'y aurait aucune passe. `core/execution.test.ts` tient l'indice au "
+      + "verdict du moteur, et `boucle-collection.spec.ts` et `boucle-collection-un-fichier.spec.ts`, sur un "
+      + "pont simulé, le tiennent dans l'application, la dernière passe du lot en échec (2026-12-12).",
+  },
 } satisfies Record<keyof IndicesMoteur, Declaration>;
 
 type Indice = keyof typeof INDICES;

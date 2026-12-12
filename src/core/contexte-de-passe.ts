@@ -66,6 +66,8 @@ export interface OptionsContexteDePasse<TValeur, TRuntime> {
   noeud: { id: string; data: Record<string, unknown> };
   aretes: AreteG[];
   resultats: ReadonlyMap<string, TValeur[]>;
+  /** Les nœuds en erreur de la passe, pour `entreeEnEchec`. Sans eux, aucune entrée n'est en échec. */
+  noeudsEnErreur?: ReadonlySet<string>;
   runtime: TRuntime;
   repertoireTravail: string;
   trouverDef: (ficheId: string) => FicheLue;
@@ -79,7 +81,7 @@ export interface OptionsContexteDePasse<TValeur, TRuntime> {
 }
 
 export function contexteDePasse<TValeur, TRuntime>({
-  noeud, aretes, resultats, runtime, repertoireTravail, trouverDef, canoniser, graineDuNoeud, signal, poserProgression,
+  noeud, aretes, resultats, noeudsEnErreur, runtime, repertoireTravail, trouverDef, canoniser, graineDuNoeud, signal, poserProgression,
 }: OptionsContexteDePasse<TValeur, TRuntime>): {
   ctx: ContexteExecution<TValeur, TRuntime>; aConsulteSesSorties: () => boolean; valeursInconnues: () => readonly ValeurInconnue[];
 } {
@@ -95,6 +97,11 @@ export function contexteDePasse<TValeur, TRuntime>({
     repertoireTravail,
     entree: (idx: number) => resoudreEntree<TValeur>(nodeId, idx, aretes, resultats as Map<string, TValeur[]>) as TValeur,
     entrees: () => valeursEntrantes<TValeur>(nodeId, aretes, resultats as Map<string, TValeur[]>),
+    // L'arête de l'entrée se trouve comme le fait `resoudreEntree` ; voir `recoitLesEchecs`.
+    entreeEnEchec: (idx: number) => {
+      const arc = aretes.find((a) => a.target === nodeId && parseInt((a.targetHandle ?? "in:-1").split(":")[1]) === idx);
+      return arc !== undefined && (noeudsEnErreur?.has(arc.source) ?? false);
+    },
     // Les arêtes sont ici, et elles disent si un câble part de cette sortie. Un nœud peut
     // alors ne calculer une sortie chère que lorsqu'elle sert.
     //
