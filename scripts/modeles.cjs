@@ -78,7 +78,7 @@ const CONNUS = {
     // adresse. L'application téléchargerait alors un 404. C'est `--publier` qui donne l'adresse,
     // après le téléversement, et c'est la seule qui soit vraie.
     licence: { nom: "usage non commercial", credit: "Meta Platforms — Demucs v4 (HT-Demucs) ; citer Rouard, Massa, Défossez, ICASSP 2023, et MUSDB18-HQ", rediffusable: true,
-      note: "Le code de Demucs est sous licence MIT, PAS ses poids : « The model weights are not covered by the MIT license, and are provided only for scientific purposes » (adefossez, auteur de Demucs, facebookresearch/demucs#327), la réserve venant de MUSDB18-HQ, jeu de données à usage éducatif. DÉCISION DU PROPRIÉTAIRE D'ATTIC, prise le 2026-10-08 : cette réserve scientifique n'est pas tenue pour déterminante, et seul l'usage commercial est récusé. Attic est libre et non commercial, et rediffuse ces poids à ce titre. Qui les reprend reste tenu par la même limite." },
+      note: "Le code de Demucs est sous licence MIT, PAS ses poids : « The model weights are not covered by the MIT license, and are provided only for scientific purposes » (adefossez, auteur de Demucs, facebookresearch/demucs#327), la réserve venant de MUSDB18-HQ, jeu de données à usage éducatif. DÉCISION DU PROPRIÉTAIRE D'ATTIC, prise le 2026-10-08 : cette réserve scientifique n'est pas tenue pour déterminante, et seul l'usage commercial est récusé. Ces poids sont rediffusés et employés dans Attic à des fins non commerciales seulement : la GPL d'Attic permet à chacun d'en faire un usage commercial, mais elle ne s'étend pas à ces poids et ne lève pas leur restriction, si bien qu'un usage commercial d'Attic doit se passer d'eux. Qui les reprend reste tenu par la même limite." },
   },
   "htdemucs_fp16weights.onnx": {
     id: "htdemucs-fp16", nom: "Séparation (poids fp16)", nomEn: "Separation (fp16 weights)",
@@ -126,7 +126,7 @@ const CONNUS = {
     id: "stable-audio-3-sfx", nom: "Stable Audio 3 (bruitage)", nomEn: "Stable Audio 3 (sound effects)",
     noeuds: ["bruitage-ia"], archive: true,
     licence: { nom: "Stability AI Community License", credit: "Stability AI Ltd — Stable Audio 3 small-sfx ; export ONNX par lsb et bgkb", rediffusable: true,
-      note: "La licence impose trois choses à qui rediffuse : joindre une copie de l'accord, garder la mention « This Stability AI Model is licensed under the Stability AI Community License, Copyright (c) Stability AI Ltd. All Rights Reserved » dans un fichier de notices, et afficher « Powered by Stability AI ». Elle réserve l'usage commercial aux organisations sous le million de dollars de revenu annuel — Attic est libre et non commercial." },
+      note: "La licence impose trois choses à qui rediffuse : joindre une copie de l'accord, garder la mention « This Stability AI Model is licensed under the Stability AI Community License, Copyright (c) Stability AI Ltd. All Rights Reserved » dans un fichier de notices, et afficher « Powered by Stability AI ». Elle réserve l'usage commercial aux organisations sous le million de dollars de revenu annuel. Cette condition lie quiconque emploie le modèle : la GPL d'Attic ne s'étend pas à lui et ne la lève pas." },
   },
   // LES DEUX SYNTHÈSES TRANSFORMERS.JS, qui tiraient leurs poids d'un tiers à l'exécution.
   //
@@ -149,7 +149,7 @@ const CONNUS = {
     id: "tts-mms", nom: "Synthèse vocale multilingue (MMS)", nomEn: "Multilingual speech synthesis (MMS)",
     noeuds: ["tts-mms"], archive: true,
     licence: { nom: "usage non commercial", credit: "Meta Platforms — MMS-TTS (facebook/mms-tts) ; export ONNX par Xenova", rediffusable: true,
-      note: "Les poids amont sont en CC-BY-NC 4.0. La même décision que pour les poids de Demucs et de MuScriptor s'applique : Attic est libre et non commercial, et rediffuse à ce titre ; qui les reprend reste tenu par la même limite. Sept langues, une par dépôt amont, en fp32 : c'est ce que le composant demande, et les variantes quantifiées ne sont jamais chargées." },
+      note: "Les poids amont sont en CC-BY-NC 4.0. La même décision que pour les poids de Demucs et de MuScriptor s'applique : ils sont rediffusés et employés dans Attic à des fins non commerciales seulement, et la GPL d'Attic ne lève pas leur restriction ; qui les reprend reste tenu par la même limite. Sept langues, une par dépôt amont, en fp32 : c'est ce que le composant demande, et les variantes quantifiées ne sont jamais chargées." },
   },
   "kokoro-82m": {
     id: "kokoro-82m", nom: "Synthèse vocale Kokoro", nomEn: "Kokoro speech synthesis",
@@ -300,7 +300,7 @@ const CONNUS = {
     id: "muscriptor", nom: "Transcription audio vers MIDI", nomEn: "Audio to MIDI transcription",
     racine: "audiocpp", noeuds: ["transcription-midi"],
     licence: { nom: "usage non commercial", credit: "MuScriptor — muscriptor-small, converti en GGUF par le projet audio.cpp", rediffusable: true,
-      note: "Le dépôt de conversion déclare « CC-BY-NC-4.0 » comme licence du modèle d'origine, et dit que l'usage et la rediffusion sont régis par elle. La même décision que pour les poids de Demucs s'applique : Attic est libre et non commercial, et rediffuse à ce titre ; qui les reprend reste tenu par la même limite. Aucune version quantifiée n'est publiée en amont, le F32 est le seul paquet." },
+      note: "Le dépôt de conversion déclare « CC-BY-NC-4.0 » comme licence du modèle d'origine, et dit que l'usage et la rediffusion sont régis par elle. La même décision que pour les poids de Demucs s'applique : ils sont rediffusés et employés dans Attic à des fins non commerciales seulement, et la GPL d'Attic ne lève pas leur restriction ; qui les reprend reste tenu par la même limite. Aucune version quantifiée n'est publiée en amont, le F32 est le seul paquet." },
   },
 
   // LE CLONEUR DE VOIX, sous la même racine et lu par le même exécutable.
@@ -397,7 +397,7 @@ const CONNUS = {
     id: "apollo", nom: "Restauration de son compressé (Apollo)", nomEn: "Compressed audio restoration (Apollo)",
     racine: "audiocpp", noeuds: ["restaurer-compresse"],
     licence: { nom: "CC-BY-SA-4.0", credit: "Apollo — JusperLee, converti en GGUF par le projet audio.cpp", rediffusable: true,
-      note: "La fiche amont `JusperLee/Apollo` déclare CC-BY-SA-4.0 : la rediffusion est permise avec attribution, et un travail dérivé des poids reste sous la même licence. Aucune réserve non commerciale, contrairement aux poids de MuScriptor, et aucune réserve de rediffusion, contrairement à `sortformer_diar` et `mms_forced_aligner`. Le code d'Attic reste sous MIT : le fichier de poids voyage à côté sous sa propre licence, avec son crédit." },
+      note: "La fiche amont `JusperLee/Apollo` déclare CC-BY-SA-4.0 : la rediffusion est permise avec attribution, et un travail dérivé des poids reste sous la même licence. Aucune réserve non commerciale, contrairement aux poids de MuScriptor, et aucune réserve de rediffusion, contrairement à `sortformer_diar` et `mms_forced_aligner`. Le code d'Attic est sous GPL-3.0-or-later, qui ne s'étend pas à ces poids : le fichier voyage à côté sous sa propre licence, avec son crédit." },
   },
 
   // ── LA DIARISATION ET L'ALIGNEMENT FORCÉ, sous la même racine et lus par le même exécutable ──
