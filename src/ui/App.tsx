@@ -485,7 +485,7 @@ function Atelier() {
 
   // CHAQUE PANNEAU EST DERRIÈRE SA FRONTIÈRE D'ERREUR (`ui/FrontiereLocale.tsx`) : celui dont le rendu
   // lève dit son erreur à sa place, et les autres restent montés, avec le graphe et son état, qui
-  // vivent ici, au-dessus d'eux. L'inspecteur porte la sienne à l'intérieur de son panneau.
+  // vivent ici, au-dessus d'eux. L'inspecteur pose les siennes lui-même, dès la racine de son rendu.
   // `ui/frontieres-posees.test.ts` refuse qu'un composant entre dans cet arbre sans en avoir une.
   const atelier = (
     <div className="attic-app" style={{ gridTemplateColumns: paletteOuverte ? "260px 1fr 280px" : "40px 1fr 280px" }}>
