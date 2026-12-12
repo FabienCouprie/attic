@@ -35,7 +35,7 @@ const fs = require("fs");
 const os = require("os");
 const { Readable } = require("stream");
 const { armerJournal, inscrireCanal } = require("./chemin-sur.cjs");
-const { avecProprietaire } = require("./travaux.cjs");
+const { avecProprietaire, arreterALaSortie } = require("./travaux.cjs");
 const { resumerManifeste } = require("./resume-node-zip.cjs");
 const { memoriserLesScripts } = require("./scripts-autorises.cjs");
 
@@ -123,6 +123,10 @@ require("./navigation-et-pont.cjs").installerNavigationEtPont({
 // LE JOURNAL ET LES ÉCOUTEURS DE PLANTAGE, posés dès que `userData` est le bon, avant la première
 // ligne de console qu'ils doivent recueillir. Voir `electron/plantages.cjs`.
 installerPlantages({ electron: require("electron"), dev: DEV });
+
+// UNE SORTIE PROPRE EMPORTE L'ARBRE DE CHAQUE TRAVAIL (D19-A) : le sous-processus d'un script Python
+// survivait à Attic. Après les plantages, dont la fin de séance s'écrit au premier `will-quit`.
+arreterALaSortie(app);
 
 // ═══ LE FICHIER DE CONFIGURATION, LU UNE FOIS, AVANT QUE L'APPLICATION NE SOIT PRÊTE ═══
 //

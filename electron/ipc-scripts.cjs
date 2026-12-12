@@ -24,8 +24,8 @@
 const fs = require("fs");
 const path = require("path");
 const { execSync, execFile } = require("child_process");
-const { inscrireTravail } = require("./travaux.cjs");
-const { scriptAutorise, autoriserScript, questionPourScript } = require("./scripts-autorises.cjs");
+const { inscrireTravail, borneParDelai } = require("./travaux.cjs");
+const { scriptAutorise, autoriserScript, questionPourScript, messageDelaiDepasse } = require("./scripts-autorises.cjs");
 const { infoExecutable } = require("./executables.cjs");
 const { fenetreDe } = require("./fenetres.cjs");
 
@@ -43,6 +43,9 @@ const { fenetreDe } = require("./fenetres.cjs");
 // que le DÉFAUT : le chemin choisi dans l'interface passe avant elles. Rend une fonction qui dit les
 // interprètes trouvés, pour le fichier proposé.
 function installerIpcScripts({ ipcMain, app, BrowserWindow, dialog, showOpenDialogSuivi, interpretes = {} }) {
+  /** L'interface parle anglais hors d'un système en français : la même règle que la question. */
+  const anglais = () => !app.getLocale().toLowerCase().startsWith("fr");
+
   /**
    * Le script peut-il s'exécuter ? Oui s'il est déjà autorisé ; sinon, la personne le lit et décide.
    *
@@ -265,18 +268,23 @@ function installerIpcScripts({ ipcMain, app, BrowserWindow, dialog, showOpenDial
         }
       }
 
+      const delai = options.timeout || 30000;
       const result = await new Promise((resolve) => {
         let retirer = () => {};
+        let borne = null;
+        // LE DÉLAI EST TENU PAR ATTIC, et non par `execFile` dont le `timeout` ne tuait que Python :
+        // un sous-processus du script lui survivait (D19-A). Voir `borneParDelai`.
         const enfant = execFile(CHEMIN_PYTHON, args, {
           env,
-          timeout: options.timeout || 30000,
           maxBuffer: 10 * 1024 * 1024,
         }, (err, stdout, stderr) => {
+          borne?.annuler();
           retirer();
           // Nettoyer le script temporaire
           try { fs.unlinkSync(scriptPath); } catch {}
           if (err) {
-            resolve({ ok: false, erreur: stderr || err.message, stdout, python: CHEMIN_PYTHON });
+            const erreur = borne?.expire ? messageDelaiDepasse("python", delai, anglais()) : stderr || err.message;
+            resolve({ ok: false, erreur, stdout, python: CHEMIN_PYTHON });
           } else {
             resolve({ ok: true, stdout, stderr });
           }
@@ -284,6 +292,7 @@ function installerIpcScripts({ ipcMain, app, BrowserWindow, dialog, showOpenDial
         // INSCRIT AU REGISTRE : un script de trente secondes doit pouvoir être arrêté. Voir
         // `electron/travaux.cjs`.
         retirer = inscrireTravail(enfant);
+        borne = borneParDelai(enfant, delai);
       });
       return result;
     } catch (err) {
@@ -342,17 +351,21 @@ function installerIpcScripts({ ipcMain, app, BrowserWindow, dialog, showOpenDial
         }
       }
 
+      const delai = options.timeout || 30000;
       const result = await new Promise((resolve) => {
         let retirer = () => {};
+        let borne = null;
+        // MÊME DÉLAI TENU PAR ATTIC QUE POUR PYTHON (D19-A).
         const enfant = execFile(CHEMIN_JULIA, args, {
           env,
-          timeout: options.timeout || 30000,
           maxBuffer: 10 * 1024 * 1024,
         }, (err, stdout, stderr) => {
+          borne?.annuler();
           retirer();
           try { fs.unlinkSync(scriptPath); } catch {}
           if (err) {
-            resolve({ ok: false, erreur: stderr || err.message, stdout, python: CHEMIN_JULIA });
+            const erreur = borne?.expire ? messageDelaiDepasse("julia", delai, anglais()) : stderr || err.message;
+            resolve({ ok: false, erreur, stdout, python: CHEMIN_JULIA });
           } else {
             resolve({ ok: true, stdout, stderr });
           }
@@ -360,6 +373,7 @@ function installerIpcScripts({ ipcMain, app, BrowserWindow, dialog, showOpenDial
         // MÊME INSCRIPTION QUE POUR PYTHON : les deux interprètes sont les deux seuls travaux que le
         // rendu peut lancer avec du code à lui. Voir `electron/travaux.cjs`.
         retirer = inscrireTravail(enfant);
+        borne = borneParDelai(enfant, delai);
       });
       return result;
     } catch (err) {
