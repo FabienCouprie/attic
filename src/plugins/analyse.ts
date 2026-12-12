@@ -35,10 +35,11 @@ import { mesurerEmotion, type DemandeEmotion, type MesuresEmotion } from "../aud
  * amont, et seul le rapport se rédige ici, `traduire` n'ayant pas sa place dans un worker. Sans
  * worker, en test, la même mesure tourne dans le fil.
  */
-async function analyserHorsDuFil(audio: AudioBuffer): Promise<AnalyseResultat> {
+async function analyserHorsDuFil(audio: AudioBuffer, signal: AbortSignal | undefined): Promise<AnalyseResultat> {
   const mesures = await parUneFois<DemandeAnalyse, MesuresAnalyse>(
     { mono: audio.getChannelData(0), sampleRate: audio.sampleRate },
     {
+      signal,
       creerWorker: () => new Worker(new URL("../workers/analyse-worker.ts", import.meta.url), { type: "module" }),
       calcul: mesurerAnalyse,
     },
@@ -56,7 +57,7 @@ export const fiches: FicheAudio[] = ([
     async executer(ctx) {
       const audio = entreeAudio(ctx, 0, { sorties: 2 });
       if (sansEntree(audio)) return audio;
-      const resultat = await analyserHorsDuFil(audio);
+      const resultat = await analyserHorsDuFil(audio, ctx.signal);
       return { valeurs: [audio, resultat.description] };
    }, nomEn: "Audio Analysis", resumeEn: "Analyse tempo, key, song/instrumental type.",
  }),
@@ -228,7 +229,7 @@ export const fiches: FicheAudio[] = ([
     async executer(ctx) {
       const audio = entreeAudio(ctx, 0, { sorties: 3 });
       if (sansEntree(audio)) return audio;
-      const brut = await analyserHorsDuFil(audio);
+      const brut = await analyserHorsDuFil(audio, ctx.signal);
       const correction = ctx.paramTexte("Correction d'octave", "plage");
       const bas = ctx.paramNombre("Plage basse", 80), haut = ctx.paramNombre("Plage haute", 160);
       const bpm = correction === "aucune" ? Math.round(brut.tempo) : ramenerDansPlage(brut.tempo, bas, haut);
@@ -294,6 +295,7 @@ export const fiches: FicheAudio[] = ([
       // HORS DU FIL, comme l'analyse d'ensemble : les canaux partent copiés, le worker les mélange, et
       // seuls la combinaison et le rapport se font ici. Sans worker, en test, la même mesure.
       const resultat = decrireEmotion(await parUneFois<DemandeEmotion, MesuresEmotion>(demandeEmotion(audio), {
+        signal: ctx.signal,
         creerWorker: () => new Worker(new URL("../workers/emotion-worker.ts", import.meta.url), { type: "module" }),
         calcul: mesurerEmotion,
       }));

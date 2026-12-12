@@ -51,6 +51,7 @@ export const fiches: FicheAudio[] = ([
       ctx.onProgress(en ? "Describing both sounds…" : "Description des deux sons…");
       const [d, r] = await Promise.all([audio, reference].map((b) =>
         parUneFois<DemandeDescription, DescriptionSon>(demande(b), {
+          signal: ctx.signal,
           creerWorker: () => new Worker(new URL("../workers/ecart-reference-worker.ts", import.meta.url), { type: "module" }),
           calcul: decrireDemande,
         })));

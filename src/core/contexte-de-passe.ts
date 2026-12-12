@@ -7,7 +7,7 @@
 // `core/contexte-essai.ts` imite au banc ; les deux lecteurs de réglage n'ont plus qu'une écriture à
 // imiter. Le cœur ne connaît ni le registre ni la langue : la fiche et la canonisation d'un choix
 // lui sont prêtées.
-import { ErreurAnnulation } from "./annulation";
+import { ErreurAnnulation, jusquALArret } from "./annulation";
 import { resoudreEntree, valeursEntrantes } from "./graphe";
 import type { AreteG } from "./meta";
 import { servicesDomaine } from "./services-domaine";
@@ -44,12 +44,16 @@ function ajouterLigne<R>(res: R, ligne: string): R {
 /**
  * Exécute un nœud, le recueil du domaine ouvert, et ajoute à son message ce que le domaine y a noté.
  * Le recueil se ferme aussi quand le nœud lève. Voir `ouvrirRecueil` dans `services-domaine.ts`.
+ *
+ * L'ARRÊT N'ATTEND PAS LE NŒUD : la promesse lève une annulation dès que `signal` s'abat, que
+ * l'exécuteur l'ait lu ou non, et le recueil se ferme alors. Voir `jusquALArret`, qui dit ce qui
+ * arrivait sans cela.
  */
-export async function executerEtRecueillir<R>(executer: () => R | Promise<R>): Promise<R> {
+export async function executerEtRecueillir<R>(executer: () => R | Promise<R>, signal: AbortSignal | undefined): Promise<R> {
   const fermer = servicesDomaine().ouvrirRecueil();
   let res: R;
   try {
-    res = await executer();
+    res = await jusquALArret(executer, signal);
   } catch (e) {
     fermer();
     throw e;

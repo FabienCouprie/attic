@@ -53,6 +53,7 @@ export const fiches: FicheAudio[] = ([
       const parVoie = await parCanal<OptionsReconstruction, Reconstruction>(
         voies, { taille, saut, affinage, tolerance, longueur: length },
         {
+          signal: ctx.signal,
           creerWorker: () => new Worker(new URL("../workers/pghi-worker.ts", import.meta.url), { type: "module" }),
           calcul: reconstruire,
           surProgres: (c, n) => ctx.onProgress?.(traduire("msg.pghi.canal", String(c), String(n))),

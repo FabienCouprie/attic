@@ -52,8 +52,9 @@ const canauxDe = (b: AudioBuffer): Float32Array[] =>
   Array.from({ length: b.numberOfChannels }, (_, c) => b.getChannelData(c));
 
 /** Le placement ou le rendu, HORS DU FIL, par l'ouvrier que le Spatialiseur et le Rendu partagent. */
-const rendreHorsDuFil = (demande: DemandeMulticanal): Promise<Float32Array[]> =>
+const rendreHorsDuFil = (demande: DemandeMulticanal, signal: AbortSignal | undefined): Promise<Float32Array[]> =>
   parUneFois<DemandeMulticanal, Float32Array[]>(demande, {
+    signal,
     creerWorker: () => new Worker(new URL("../workers/multicanal-worker.ts", import.meta.url), { type: "module" }),
     calcul: rendreMulticanal,
   });
@@ -144,7 +145,7 @@ export const fiches: FicheAudio[] = ([
       const t = trajectoireDe(ctx, a.length, 1);
       // HORS DU FIL : les canaux partent copiés, et le worker les ramène au mono avant de placer la
       // source. Sans worker, en test, le même calcul tourne dans le fil.
-      const canaux = await rendreHorsDuFil({ sorte: "source", canaux: canauxDe(a), disposition: d.id, trajectoire: t });
+      const canaux = await rendreHorsDuFil({ sorte: "source", canaux: canauxDe(a), disposition: d.id, trajectoire: t }, ctx.signal);
       const sortie = tamponEtiquete(canaux, a.sampleRate, d);
       return {
         valeurs: [sortie],
@@ -303,7 +304,7 @@ export const fiches: FicheAudio[] = ([
       }
       const d = dispositionParId(ctx.paramTexte("Disposition", "7.1.4")) ?? dispositionParId("7.1.4")!;
       // HORS DU FIL, par l'ouvrier du Spatialiseur : les objets partent copiés, leur son compris.
-      const sortie = tamponEtiquete(await rendreHorsDuFil({ sorte: "objets", objets, disposition: d.id }), frequence, d);
+      const sortie = tamponEtiquete(await rendreHorsDuFil({ sorte: "objets", objets, disposition: d.id }, ctx.signal), frequence, d);
       const noms = objets.map((o, i) => o.nom ?? `${i + 1}`).join(", ");
       return {
         valeurs: [sortie],

@@ -64,6 +64,7 @@ export const fiches: FicheAudio[] = ([
       // les tests, où il n'y a pas de worker.
       const voies = Array.from({ length: canaux }, (_, c) => entree.getChannelData(c));
       const parVoie = await parCanal<OptionsHpss, ResultatHpss>(voies, { ...reglages, taille }, {
+        signal: ctx.signal,
         creerWorker: () => new Worker(new URL("../workers/hpss-worker.ts", import.meta.url), { type: "module" }),
         calcul: separerVoie,
         surProgres: (c, n) => ctx.onProgress?.(traduire("msg.hpss.canal", String(c), String(n))),

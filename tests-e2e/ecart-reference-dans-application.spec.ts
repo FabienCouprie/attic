@@ -69,6 +69,7 @@ test("Écart à une référence rend par ses ouvriers le rapport qu'il rend dans
       v instanceof Map ? [...v.entries()] : ArrayBuffer.isView(v) ? Array.from(v as Float64Array) : v);
     const demande = { canaux: [audio.getChannelData(0), audio.getChannelData(1)], fe: audio.sampleRate };
     const brutParWorker = aplatir(await parUneFois(demande, {
+      signal: undefined,
       creerWorker: () => new Worker("/src/workers/ecart-reference-worker.ts", { type: "module" }),
       calcul: decrireDemande,
     }));

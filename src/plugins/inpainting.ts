@@ -83,6 +83,7 @@ export const fiches: FicheAudio[] = ([
       const reglages: ReglagesTrouVoie = { ...options, automatique, seuil, longueurMin, zones };
       const voies = Array.from({ length: canaux }, (_, c) => entree.getChannelData(c));
       const resultats = await parCanal<ReglagesTrouVoie, ResultatInpainting>(voies, reglages, {
+        signal: ctx.signal,
         creerWorker: () => new Worker(new URL("../workers/inpainting-worker.ts", import.meta.url), { type: "module" }),
         calcul: boucherVoie,
         surProgres: (c, n) => ctx.onProgress?.(traduire("msg.trou.canal", String(c), String(n))),

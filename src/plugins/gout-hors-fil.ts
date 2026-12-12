@@ -17,13 +17,14 @@ import { mixdownMono } from "../audio/commun";
 import { parCanal } from "./hors-fil";
 
 /** Les cinq dimensions d'un son, mesurées dans un ouvrier quand on en a un. */
-export async function mesurerGoutHorsFil(buffer: AudioBuffer): Promise<MesuresGout> {
+export async function mesurerGoutHorsFil(buffer: AudioBuffer, signal: AbortSignal | undefined): Promise<MesuresGout> {
   // UNE SEULE VOIE : un goût est une propriété du son, non de son image stéréo. Le mélange a lieu
   // ici, où il coûte une passe sur les échantillons, et l'ouvrier ne reçoit qu'un tableau.
   const [mesure] = await parCanal<OptionsVoieGout, MesuresGout>(
     [mixdownMono(buffer)],
     { sampleRate: buffer.sampleRate },
     {
+      signal,
       creerWorker: () => new Worker(new URL("../workers/gout-worker.ts", import.meta.url), { type: "module" }),
       calcul: mesurerVoie,
     },

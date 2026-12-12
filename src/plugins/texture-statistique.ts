@@ -64,6 +64,7 @@ export const fiches: FicheAudio[] = ([
       const parVoie = await parCanal<OptionsVoieTexture, ResultatTexture>(
         voies, { longueur, sampleRate, nombreBandes, correlations, iterations, graine },
         {
+          signal: ctx.signal,
           creerWorker: () => new Worker(new URL("../workers/texture-worker.ts", import.meta.url), { type: "module" }),
           calcul: traiterVoie,
           surProgres: (c, n) => ctx.onProgress?.(traduire("msg.texture.canal", String(c), String(n))),

@@ -117,6 +117,7 @@ export const fiches: FicheAudio[] = ([
       const parVoie = await parCanal<OptionsGranulationSpectrale, ResultatGranulationSpectrale>(
         voies, options,
         {
+          signal: ctx.signal,
           creerWorker: () => new Worker(new URL("../workers/granulation-spectrale-worker.ts", import.meta.url), { type: "module" }),
           calcul: granulationSpectraleVoie,
           surProgres: (c, n) => ctx.onProgress?.(en ? `Channel ${c}/${n}` : `Canal ${c}/${n}`),

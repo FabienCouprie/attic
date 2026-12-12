@@ -56,6 +56,7 @@ export const fiches: FicheAudio[] = ([
         const parVoie = await parCanal<OptionsVitesse, Float32Array>(
           voies, { rapports, frequence: a.sampleRate },
           {
+            signal: ctx.signal,
             creerWorker: () => new Worker(new URL("../workers/vitesse-worker.ts", import.meta.url), { type: "module" }),
             calcul: vitesseVariableVoie,
             surProgres: (c, n) => ctx.onProgress?.(en() ? `Channel ${c}/${n}` : `Canal ${c}/${n}`),

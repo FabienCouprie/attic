@@ -10,6 +10,7 @@ import { MODES, MODES_EN, MODES_IDS } from "./magenta-helpers";
 import { appliquerInstrumentMidi } from "../audio/midi-ecriture";
 import { PARAMETRE_INSTRUMENT_SF2 } from "./soundfontGlobal";
 import { hasardDuNoeud } from "../core";
+import { ErreurAnnulation } from "../core/annulation";
 import { installerGardeWorker } from "./garde-worker";
 // LES SEPT NOEUDS ANNONCENT LEUR MODELE, comme tous les noeuds a modele du depot : les points de
 // controle Magenta sont au manifeste, donc l'installeur allege peut ne pas les avoir, et le
@@ -33,7 +34,16 @@ const pending: { resolve: (v: any) => void; reject: (e: any) => void; ctx: Conte
  * prochaine exécution. Le suivant sera reconstruit par `getWorker`.
  */
 function echouerTout(raison: string) {
-  const erreur = new Error(raison);
+  abandonnerTout(new Error(raison));
+}
+
+/**
+ * Rejette toute la file et termine le worker. C'EST AUSSI CE QUE FAIT L'ARRÊT, et il le faut : la
+ * passe n'attend plus un nœud arrêté (`jusquALArret`), et la réponse d'une demande abandonnée, qui
+ * resterait en tête de file, serait servie à la demande suivante, la file allant par ordre
+ * d'arrivée et le worker menant ses demandes de front.
+ */
+function abandonnerTout(erreur: unknown) {
   while (pending.length) pending.shift()!.reject(erreur);
   try { worker?.terminate(); } catch { /* le worker est peut-être déjà mort */ }
   worker = null;
@@ -47,7 +57,8 @@ function getWorker(): Worker {
       const p = pending[0];
       if (!p) return;
       if (type === "progress") {
-        p.ctx?.onProgress?.(msg);
+        // `onProgress` lève après un arrêt : levée ici, l'exception se perdait sans rien régler.
+        try { p.ctx?.onProgress?.(msg); } catch (err) { abandonnerTout(err); }
       } else {
         pending.shift();
         if (type === "error") {
@@ -67,8 +78,13 @@ function getWorker(): Worker {
 
 /** Exportée pour `harmoniser-coconet.ts`, qui partage ce worker et sa file. */
 export function runMagenta(ctx: ContexteAudio, type: string, payload: any): Promise<any> {
+  const signal = ctx.signal;
+  if (signal?.aborted) return Promise.reject(new ErreurAnnulation());
   return new Promise((resolve, reject) => {
-    pending.push({ resolve, reject, ctx });
+    const surArret = () => abandonnerTout(new ErreurAnnulation());
+    const fin = () => signal?.removeEventListener("abort", surArret);
+    pending.push({ resolve: (v) => { fin(); resolve(v); }, reject: (e) => { fin(); reject(e); }, ctx });
+    signal?.addEventListener("abort", surArret, { once: true });
     getWorker().postMessage({ type, payload });
   });
 }

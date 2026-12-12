@@ -133,6 +133,7 @@ export const fiches: FicheAudio[] = ([
         options,
       };
       const r = await parUneFois<DemandeFdn, ResultatFdn>(demande, {
+        signal: ctx.signal,
         creerWorker: () => new Worker(new URL("../workers/fdn-worker.ts", import.meta.url), { type: "module" }),
         calcul: reverbererFdn,
       });

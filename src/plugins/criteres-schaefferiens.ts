@@ -175,6 +175,7 @@ The « Audio » output returns the sound unchanged. The « Criteria » output gi
       // reste ce tampon, que le composant laisse passer. Sans worker, en test, le même calcul tourne
       // dans le fil.
       const m = await parUneFois<DemandeCriteres, CriteresSchaefferiens>(demande, {
+        signal: ctx.signal,
         creerWorker: () => new Worker(new URL("../workers/criteres-schaefferiens-worker.ts", import.meta.url), { type: "module" }),
         calcul: criteresDeLaDemande,
       });

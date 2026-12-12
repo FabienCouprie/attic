@@ -85,6 +85,7 @@ export const fiches: FicheAudio[] = ([
       };
       const voies = Array.from({ length: e.numberOfChannels }, (_, c) => e.getChannelData(c));
       const rendus = await parCanal<OptionsHachee, ResultatHachee>(voies, o, {
+        signal: ctx.signal,
         creerWorker: () => new Worker(new URL("../workers/hachee-worker.ts", import.meta.url), { type: "module" }),
         calcul: reverberationHachee,
       });
@@ -146,6 +147,7 @@ export const fiches: FicheAudio[] = ([
       // fonction ne peut pas traverser un worker, elle est donc désignée du bon côté du fil.
       const voies = Array.from({ length: e.numberOfChannels }, (_, c) => e.getChannelData(c));
       const parVoie = await parCanal<OptionsVoieShimmer, ResultatShimmer>(voies, o, {
+        signal: ctx.signal,
         creerWorker: () => new Worker(new URL("../workers/shimmer-worker.ts", import.meta.url), { type: "module" }),
         calcul: shimmerVoie,
       });

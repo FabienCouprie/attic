@@ -142,6 +142,7 @@ export const fiches: FicheAudio[] = ([
       const voies = Array.from({ length: canaux }, (_, c) => entree.getChannelData(c));
       const parVoie = await parCanal<OptionsFiltreTb303, ResultatFiltreTb303>(
         voies, { frequence: sampleRate, coupure, resonance }, {
+          signal: ctx.signal,
           creerWorker: () => new Worker(new URL("../workers/filtre-tb303-worker.ts", import.meta.url), { type: "module" }),
           calcul: filtrerVoieTb303,
           surProgres: (c, total) => ctx.onProgress?.(traduire("msg.filtre-tb303.canal", String(c), String(total))),

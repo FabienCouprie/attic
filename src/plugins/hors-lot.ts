@@ -15,7 +15,11 @@
 //
 // LE REPLI N'EST PAS UNE SECONDE ÉCRITURE DU CALCUL, comme pour l'autre socle : l'appelant passe la
 // MÊME préparation et le MÊME calcul que les ouvriers exécutent.
+//
+// L'ARRÊT TERMINE LES OUVRIERS, pour la raison écrite dans `hors-fil.ts` : le signal est un champ
+// obligatoire, et à l'arrêt tous les ouvriers sont terminés et l'appel lève une annulation.
 
+import { ErreurAnnulation } from "../core/annulation";
 import { installerGardeWorker } from "./garde-worker";
 
 /** Ce que l'appelant doit fournir : de quoi fabriquer un ouvrier, et de quoi s'en passer. */
@@ -25,10 +29,12 @@ export interface HorsLot<O, C, R> {
   preparer: (o: O) => C;
   /** Une tâche, désignée par son indice. */
   calcul: (tache: number, o: O, prepare: C) => R;
-  /** Appelé à mesure que les tâches se terminent, tous ouvriers confondus. */
+  /** Appelé à mesure que les tâches se terminent, tous ouvriers confondus. S'il lève, ils sont terminés. */
   surProgres?: (faits: number, total: number) => void;
   /** Combien d'ouvriers au plus. Quatre par défaut, pour la raison écrite en tête de fichier. */
   ouvriers?: number;
+  /** Le signal de la passe, `ctx.signal` : à l'arrêt, les ouvriers sont terminés et l'appel lève. */
+  signal: AbortSignal | undefined;
 }
 
 /** Les cœurs annoncés par la machine, quand elle en annonce. */
@@ -52,11 +58,14 @@ export function repartir(taches: number, ouvriers: number): number[][] {
 export async function parLot<O, C, R>(
   taches: number, reglages: O, h: HorsLot<O, C, R>,
 ): Promise<R[]> {
+  const { signal } = h;
+  if (signal?.aborted) throw new ErreurAnnulation();
   if (taches <= 0) return [];
   if (typeof Worker === "undefined") {
     const prepare = h.preparer(reglages);
     const out: R[] = [];
     for (let t = 0; t < taches; t++) {
+      if (signal?.aborted) throw new ErreurAnnulation();
       out.push(h.calcul(t, reglages, prepare));
       h.surProgres?.(t + 1, taches);
     }
@@ -67,24 +76,36 @@ export async function parLot<O, C, R>(
   const resultats = new Array<R>(taches);
   let faits = 0;
   const ouvriers: Worker[] = [];
+  let surArret = () => {};
   try {
-    await Promise.all(parts.map((part) => new Promise<void>((resolve, reject) => {
+    // L'ARRÊT REJETTE L'ENSEMBLE, et le `finally` termine chaque ouvrier, qu'il ait fini ou non.
+    const arret = new Promise<never>((_resolve, reject) => {
+      surArret = () => reject(new ErreurAnnulation());
+      signal?.addEventListener("abort", surArret, { once: true });
+    });
+    await Promise.race([arret, Promise.all(parts.map((part) => new Promise<void>((resolve, reject) => {
       const w = h.creerWorker();
       ouvriers.push(w);
       // Un ouvrier qui meurt avant de répondre laisserait le nœud « en cours » indéfiniment.
       installerGardeWorker(w as never);
       w.onmessage = (e: MessageEvent<any>) => {
         const d = e.data;
-        if (d?.type === "progress") { faits += 1; h.surProgres?.(faits, taches); return; }
+        if (d?.type === "progress") {
+          // Levée dans cet écouteur, l'exception d'un `onProgress` arrêté se perdait sans régler la promesse.
+          faits += 1;
+          try { h.surProgres?.(faits, taches); } catch (err) { reject(err); }
+          return;
+        }
         if (d?.type === "done") {
           (d.taches as number[]).forEach((t, i) => { resultats[t] = d.resultats[i] as R; });
           resolve();
         } else if (d?.type === "error") reject(new Error(d.msg));
       };
       w.postMessage({ taches: part, ...reglages });
-    })));
+    })))]);
     return resultats;
   } finally {
+    signal?.removeEventListener("abort", surArret);
     for (const w of ouvriers) w.terminate();
   }
 }
@@ -94,6 +115,8 @@ export interface HorsUneFois<O, R> {
   creerWorker: () => Worker;
   /** Le calcul entier, celui-là même que l'ouvrier exécute. */
   calcul: (o: O) => R;
+  /** Le signal de la passe, `ctx.signal` : à l'arrêt, l'ouvrier est terminé et l'appel lève. */
+  signal: AbortSignal | undefined;
 }
 
 /**
@@ -114,6 +137,7 @@ export async function parUneFois<O, R>(reglages: O, h: HorsUneFois<O, R>): Promi
     creerWorker: h.creerWorker,
     preparer: () => null,
     calcul: (_tache, o) => h.calcul(o),
+    signal: h.signal,
   });
   return resultat;
 }

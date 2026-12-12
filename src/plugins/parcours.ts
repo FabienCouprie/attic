@@ -56,7 +56,7 @@ export const fiches: FicheAudio[] = ([
       const en = langueCourante() === "en";
       const reglages = reglagesDepuis((nom, defaut) => ctx.paramTexte(nom, defaut));
       const entree = ctx.entree(0);
-      const mesure = entree instanceof AudioBuffer ? await mesurerCopieHorsFil(entree) : null;
+      const mesure = entree instanceof AudioBuffer ? await mesurerCopieHorsFil(entree, true, ctx.signal) : null;
       const epreuve = epreuveCourante(reglages);
       const verdicts = epreuve?.cibles ? jugerCibles(epreuve.cibles, mesure) : [];
       const b = bilan(EXERCICES, CHAPITRES, reglages.accomplis);
