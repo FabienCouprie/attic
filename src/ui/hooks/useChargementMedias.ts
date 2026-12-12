@@ -55,12 +55,35 @@ export function useChargementMedias({ envoyer, setNodes, reinitialiserNoeud }: O
     reinitialiserNoeud(nid);
   }, [envoyer, setNodes, reinitialiserNoeud]);
 
-  /** La réponse impulsionnelle d'une réverbération : un fichier sans paramètre « Chemin ». */
-  const chargerIR = useCallback((nid: string, fichier: File) => {
+  /**
+   * UN FICHIER QUE LE NŒUD GARDE SANS PARAMÈTRE « CHEMIN » : la réponse impulsionnelle d'une
+   * réverbération, le patch d'un nœud Pure Data, le modèle d'un classifieur ou d'un séparateur.
+   *
+   * LES TROIS PASSENT PAR ICI, et deux ne le faisaient pas : les vues du patch et du modèle écrivaient
+   * leur fichier sur `data` lui-même. Or, dès qu'un nœud a un résultat, `AtelierNode` passe à ses vues
+   * une COPIE fusionnée de ses données : le fichier choisi après un run tombait sur cette copie, et le
+   * canevas gardait l'ancien. Mesuré le 2026-12-12 dans l'application : un patch à 440 Hz exécuté, puis
+   * un patch à 880 Hz choisi ; le run suivant rendait le même son à l'octet près, sous le nom de
+   * l'ancien patch. Le modèle, lui, n'était ni purgé du cache ni remis à zéro.
+   */
+  const poserFichierLocal = useCallback((nid: string, champs: Record<string, unknown>, reglages?: Record<string, string>) => {
     envoyer({ genre: "oublier", ids: [nid] });
-    setNodes((nds2) => nds2.map((n) => n.id === nid ? { ...n, data: { ...n.data, irFichier: fichier, irNom: fichier.name } } : n));
+    setNodes((nds2) => nds2.map((n) => n.id !== nid ? n : {
+      ...n, data: { ...n.data, ...champs, ...(reglages ? { parametres: { ...n.data.parametres, ...reglages } } : {}) },
+    }));
     reinitialiserNoeud(nid);
   }, [envoyer, setNodes, reinitialiserNoeud]);
 
-  return { chargerMedia, changerEnregistrement, chargerIR };
+  const chargerIR = useCallback((nid: string, fichier: File) =>
+    poserFichierLocal(nid, { irFichier: fichier, irNom: fichier.name }), [poserFichierLocal]);
+
+  /** Le patch, et le réglage « Patch » qui le nomme : c'est lui qui change l'empreinte du cache. */
+  const chargerPatchPd = useCallback((nid: string, fichier: File) =>
+    poserFichierLocal(nid, { pureDataFichier: fichier, pureDataNom: fichier.name },
+      { Patch: `${fichier.name}@${fichier.lastModified}` }), [poserFichierLocal]);
+
+  const chargerModele = useCallback((nid: string, fichier: File) =>
+    poserFichierLocal(nid, { modeleFichier: fichier }), [poserFichierLocal]);
+
+  return { chargerMedia, changerEnregistrement, chargerIR, chargerPatchPd, chargerModele };
 }

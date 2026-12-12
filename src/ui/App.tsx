@@ -255,7 +255,7 @@ function Atelier() {
   const { supprimerMetaDuCatalogue } = useFenetresPartagees({
     noeudsRef, grapheRacineRef, pileRef, setNodes, setPluginsVersion, pushHistorique, supprimerNoeud, t, lang });
 
-  const { chargerMedia, changerEnregistrement, chargerIR } = useChargementMedias({ envoyer, setNodes, reinitialiserNoeud });
+  const { chargerMedia, changerEnregistrement, chargerIR, chargerPatchPd, chargerModele } = useChargementMedias({ envoyer, setNodes, reinitialiserNoeud });
 
   // LES GESTES OFFERTS À CHAQUE NŒUD, par le contexte de `ui/gestes-noeud.ts` et par lui seul : ils
   // étaient recopiés dans le `data` de chaque nœud en quatorze endroits, et ne le sont plus nulle part.
@@ -286,8 +286,10 @@ function Atelier() {
     // que RIEN ne fonctionnait. Relevé par Fabien, trois fois dans cette famille.
     onChangerDecoupe: (nid: string, decoupe: Record<string, unknown>) => { setNodes((nds2) => nds2.map((n) => n.id === nid ? { ...n, data: { ...n.data, ...decoupe } } : n)); perimerEtRelancer(nid); },
     onChargerIR: chargerIR,
+    onChargerPatchPd: chargerPatchPd,
+    onChargerModele: chargerModele,
   }), [setNodes, setEdges, reinitialiserNoeud, changerZones, supprimerNoeud, pushHistorique, lancerRef, perimerEtRelancer,
-    chargerMedia, changerEnregistrement, chargerIR]);
+    chargerMedia, changerEnregistrement, chargerIR, chargerPatchPd, chargerModele]);
   callbacksNoeudRef.current = callbacksNoeud;
   // LES MÊMES GESTES, FOURNIS PAR UN CONTEXTE dont la valeur ne change jamais : chaque appel lit la
   // version courante de `callbacksNoeud`. Le nœud et ses vues les lisent là. Voir `ui/gestes-noeud.ts`.

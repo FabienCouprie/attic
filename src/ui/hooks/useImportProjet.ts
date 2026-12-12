@@ -219,10 +219,15 @@ export async function importerProjet(
   o.envoyer({ genre: "oublier", ids: "tout", grapheAbandonne: true });
   // LE GRAPHE D'AVANT EST ABANDONNÉ, DONC SES RÉSULTATS AUSSI. Les résultats et les statuts
   // vivent hors du tableau des nœuds ; les laisser en place donnerait au graphe importé, dont
-  // les identifiants repartent de « noeud-1 », ce que le précédent avait produit. La pile et le
-  // graphe racine viennent d'être remis à zéro : seuls les nœuds importés vivent encore.
-  // Voir `ui/oubli-noeuds.ts`.
-  oublierNoeuds(idsDe(importedNodes));
+  // les identifiants repartent de « noeud-1 », ce que le précédent avait produit. Voir
+  // `ui/oubli-noeuds.ts`.
+  // TOUS, ET NON CEUX DONT L'IDENTIFIANT MANQUE AU GRAPHE IMPORTÉ, comme on le faisait : un projet
+  // rouvert porte les identifiants de celui qu'on avait à l'écran, et chacun de ses nœuds gardait
+  // ainsi le lecteur et le « Terminé » du run d'avant, sur des fichiers que l'ouverture venait de
+  // perdre. Mesuré le 2026-12-12 dans la même fenêtre : les huit nœuds rouverts gardaient leurs
+  // « Terminé » et leurs lecteurs, alors que six d'entre eux avaient perdu leur fichier. Ce que le
+  // projet ouvert a vraiment produit revient par le cache de son paquet, juste en dessous.
+  oublierNoeuds([]);
   // LE CACHE DU PAQUET ARRIVE APRÈS L'OUBLI, sous les identifiants qu'il portait à l'export : ceux
   // du fichier, que l'import garde. Le moteur le lit comme celui d'un run précédent.
   if (paquet) o.envoyer({ genre: "importerCache", entrees: [...paquet.cache] });
