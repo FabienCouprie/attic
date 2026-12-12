@@ -154,6 +154,37 @@ describe("rechargerFichiersPersistes : ce que chaque fiche retrouve", () => {
     expect(api.lireFichierAudio).not.toHaveBeenCalled();
     expect(n.data.audioFichier).toBeUndefined();
   });
+
+  // LA PRISE AU MICRO, ajoutée le 2026-12-12 : elle ne vivait qu'en mémoire, et un projet rouvert la
+  // perdait sans un mot. Elle est écrite dès l'arrêt (`ui/prises.ts`), et son chemin n'est pas un
+  // réglage « Chemin » : ces fiches n'en ont pas.
+  it("UN ENREGISTREUR relit sa prise de son chemin, sans réglage « Chemin », avec le type de son extension", async () => {
+    disque["D:/travail/prises/p-r.webm"] = { nom: "p-r.webm", donnees: octets("prise") };
+    const rendus = await recharger([
+      noeud("r", "enregistreur-audio", { parametres: {}, enregistrementChemin: "D:/travail/prises/p-r.webm" }),
+      noeud("c", "capture-systeme-audio", { parametres: {}, enregistrementChemin: "D:/travail/prises/p-r.webm" }),
+    ]);
+    for (const n of rendus) {
+      expect(n.data.enregistrementBlob).toBeInstanceOf(Blob);
+      expect(n.data.enregistrementBlob.type).toBe("audio/webm");
+      expect(new TextDecoder().decode(await n.data.enregistrementBlob.arrayBuffer())).toBe("prise");
+      expect(n.data.enregistrementChemin, "le chemin reste, pour la sauvegarde suivante").toBe("D:/travail/prises/p-r.webm");
+    }
+    expect(rendus.map((n) => n.data.enregistrementUrl)).toEqual(adresses);
+  });
+
+  it("UNE PRISE DÉJÀ PORTÉE, venue d'un paquet .attic, n'est pas relue ; une prise introuvable laisse le nœud vide", async () => {
+    const venue = new Blob(["du paquet"]);
+    const rendus = await recharger([
+      noeud("r", "enregistreur-audio", { enregistrementChemin: "D:/prises/a.webm", enregistrementBlob: venue }),
+      noeud("s", "enregistreur-audio", { enregistrementChemin: "D:/prises/absente.webm" }),
+    ]);
+    expect(api.lireBinaire).toHaveBeenCalledTimes(1);
+    expect(api.lireBinaire).toHaveBeenCalledWith("D:/prises/absente.webm");
+    expect(rendus[0].data.enregistrementBlob).toBe(venue);
+    expect(rendus[1].data.enregistrementBlob).toBeUndefined();
+    expect(adresses).toEqual([]);
+  });
 });
 
 describe("rechargerFichiersPersistes : ce qui reste tel quel", () => {
