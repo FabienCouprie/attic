@@ -61,7 +61,7 @@ test.describe("un exemple livré, dans l'application", () => {
     const app = await electron.launch({
       args: [RACINE, `--user-data-dir=${profil}`],
       // LE JOURNAL DES CHEMINS est armé : il dit quels canaux ont été appelés, et ce qu'on a écrit.
-      env: { ...process.env, NODE_ENV: "test", ATTIC_SANS_MAJ: "1", ATTIC_JOURNAL_CHEMINS: "1" },
+      env: { ...process.env, NODE_ENV: "test", ATTIC_JOURNAL_CHEMINS: "1" },
     });
     try {
       await app.evaluate(({ dialog }, exemple) => {

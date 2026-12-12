@@ -60,7 +60,7 @@ interface Lancement { app: ElectronApplication; profil: string; dialogues: strin
 async function lancer(profil = mkdtempSync(join(tmpdir(), "attic-deux-fenetres-"))): Promise<Lancement> {
   const app = await electron.launch({
     args: [RACINE, `--user-data-dir=${profil}`],
-    env: { ...process.env, NODE_ENV: "test", ATTIC_SANS_MAJ: "1" },
+    env: { ...process.env, NODE_ENV: "test" },
   });
   const dialogues: string[] = [];
   const suivre = (p: Page) => p.on("dialog", (d) => { dialogues.push(d.message()); void d.accept(); });

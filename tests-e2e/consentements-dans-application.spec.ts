@@ -41,7 +41,7 @@ test.describe("les consentements, dans l'application qui tourne", () => {
     const maison = mkdtempSync(join(tmpdir(), "attic-maison-"));
     const app = await electron.launch({
       args: [RACINE, `--user-data-dir=${profil}`],
-      env: { ...process.env, NODE_ENV: "test", ATTIC_SANS_MAJ: "1" },
+      env: { ...process.env, NODE_ENV: "test" },
     });
     try {
       const page = await app.firstWindow();

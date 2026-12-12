@@ -26,7 +26,7 @@ const TEMOIN = join("oonx", "temoin-c3.txt");
 
 /** Lance l'application sur ce profil, et rend le dossier que le gestionnaire de modèles reçoit. */
 async function dossierServi(profil: string): Promise<string> {
-  const app = await electron.launch({ args: [RACINE, `--user-data-dir=${profil}`], cwd: RACINE, env: { ...process.env, NODE_ENV: "test", ATTIC_SANS_MAJ: "1" } });
+  const app = await electron.launch({ args: [RACINE, `--user-data-dir=${profil}`], cwd: RACINE, env: { ...process.env, NODE_ENV: "test" } });
   try {
     const page = await app.firstWindow();
     await page.waitForSelector(".attic-app", { timeout: 60_000 });
