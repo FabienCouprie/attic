@@ -195,6 +195,8 @@ const DICO: Record<string, Record<Langue, string>> = {
   "barre.doc": { fr: "Ouvrir la documentation", en: "Open the documentation" },
   "barre.maj": { fr: "Vérifier les mises à jour", en: "Check for updates" },
   "barre.modeles": { fr: "Récupérer les modèles IA", en: "Fetch the AI models" },
+  "barre.journal": { fr: "Ouvrir le journal de l'application", en: "Open the application log" },
+  "barre.journal.nonVues": { fr: "{n} erreur(s) non vue(s)", en: "{n} unseen error(s)" },
   // CE BOUTON NE RÉACTIVE RIEN QUE LE LANCEMENT NE FASSE DÉJÀ : `obtenirAudio()` crée et reprend
   // le contexte audio avant chaque exécution, et un clic sur « Lancer » est le geste utilisateur
   // que le navigateur réclame pour cela. Les aperçus des nœuds, eux, sont des balises <audio> qui
