@@ -3470,12 +3470,15 @@
   "extraire-zones-midi": {
    "version": 1,
    "entrees": [
-    {"nom":"MIDI","type":"midi"},
-    {"nom":"Zones","type":"controle","sousType":"zones"}
+    {"nom":"MIDI","type":"midi","requis":false},
+    {"nom":"Zones","type":"controle","sousType":"zones"},
+    {"nom":"Séquence","type":"sequence","requis":false}
    ],
    "sorties": [
     {"nom":"MIDI","type":"midi"},
-    {"nom":"Zones","type":"controle","sousType":"zones"}
+    {"nom":"Zones","type":"controle","sousType":"zones"},
+    {"nom":"Séquence","type":"sequence"},
+    {"nom":"Audio","type":"audio"}
    ],
    "reglages": [
     {"nom":"Mode","type":"choix","defaut":"selected","choix":["selected","unselected"]},
@@ -7998,7 +8001,8 @@
    "sorties": [
     {"nom":"MIDI","type":"midi"},
     {"nom":"Zones","type":"controle","sousType":"zones"},
-    {"nom":"Durée","type":"controle","sousType":"duree"}
+    {"nom":"Durée","type":"controle","sousType":"duree"},
+    {"nom":"Audio","type":"audio"}
    ],
    "reglages": []
   },

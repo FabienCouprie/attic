@@ -16,6 +16,17 @@
   fill: var(--accent); opacity: 0.3; pointer-events: none;
   stroke: var(--accent); stroke-width: 1; vector-effect: non-scaling-stroke;
 }
+/* La tête de lecture et son bouton (lot 4, D11 B) : le rouge et la pastille du sélecteur audio. */
+.zones-midi-tete { stroke: #e63946; stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; }
+.zones-midi-lire {
+  width: 22px; height: 22px; flex-shrink: 0; border: none; border-radius: 50%; padding: 0;
+  background: #2a9d8f; color: #fff; font-size: 11px; line-height: 22px; cursor: pointer;
+}
+.zones-midi-position { font-family: monospace; min-width: 4.5em; }
+/* La case des hauteurs (lot 4, D6 C) : collée à l'aimant, à droite de l'en-tête. */
+.zones-midi-hauteurs { margin-left: auto; display: inline-flex; align-items: center; gap: 3px; color: var(--text-secondary); }
+.zones-midi-hauteurs input { margin: 0; }
+.zones-midi-hauteurs + .zones-midi-aimant { margin-left: 8px; }
 .zones-midi-aimant { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; color: var(--text-secondary); }
 .zones-midi-aimant select { font-size: 10px; }
 .zones-midi-defilement {
