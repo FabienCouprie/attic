@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const require_ = createRequire(import.meta.url);
-const { installerEcouteurs, constaterInterruption, lireConsole, texteDe, MORT_GPU_FATALE } = require_("./plantages.cjs");
+const { installerEcouteurs, constaterInterruption, lireConsole, texteDe, MORT_GPU_FATALE, ECRITURE_PERIODIQUE_MS } = require_("./plantages.cjs");
 const { creerJournal } = require_("./journal-plantages.cjs");
 const T = require_("./plantages-textes.cjs");
 
@@ -50,11 +50,17 @@ function montage({ reponse = 0, langue = "fr" } = {}) {
   let leJournal: unknown = null;
   let maintenant = 1_000_000;
   const horloge = () => maintenant;
+  // Un minuteur à la main : chaque `tic()` joue une période de D7-B.
+  const minuteurs: { f: () => void; ms: number }[] = [];
+  const arretes: unknown[] = [];
   installerEcouteurs({
     app, BrowserWindow, dialog, session, journal, etat, proc, ouvrirJournal,
     estLeJournal: (c: unknown) => c === leJournal, horloge,
+    repeter: (f: () => void, ms: number) => { const j = { f, ms }; minuteurs.push(j); return j; },
+    arreter: (j: unknown) => { arretes.push(j); },
   });
   return {
+    minuteurs, arretes, tic: () => { for (const j of minuteurs) j.f(); },
     app, proc, wc, fenetre, dialog, dialogues, flushStorageData, journal, etat, ouvrirJournal,
     poserJournal: (c: unknown) => { leJournal = c; },
     avancer: (ms: number) => { maintenant += ms; },
@@ -260,6 +266,31 @@ describe("D7 — l'écriture du stockage", () => {
   });
 });
 
+describe("D7-B — le stockage écrit toutes les deux secondes", () => {
+  it("écrit en silence à chaque période, une fois l'application prête, et s'arrête à la sortie", async () => {
+    const m = montage();
+    await attendre();
+    expect(m.minuteurs.map((j) => j.ms)).toEqual([2000]);
+    expect(ECRITURE_PERIODIQUE_MS).toBe(2000);
+    m.tic();
+    m.tic();
+    expect(m.flushStorageData).toHaveBeenCalledTimes(2);
+    // UNE LIGNE TOUTES LES DEUX SECONDES REMPLIRAIT LE JOURNAL : rien n'y entre.
+    expect(m.journal.entrees()).toEqual([]);
+    m.app.emit("will-quit");
+    expect(m.arretes).toEqual([m.minuteurs[0]]);
+  });
+
+  it("ne dit que le premier échec, et ne lève jamais", async () => {
+    const m = montage();
+    await attendre();
+    m.flushStorageData.mockImplementation(() => { throw new Error("disque plein"); });
+    expect(() => { m.tic(); m.tic(); m.tic(); }).not.toThrow();
+    expect(m.journal.entrees().map((e: any) => [e.niveau, e.cle, e.message]))
+      .toEqual([["avertissement", "stockage.echec", "Le stockage de la page n'a pas pu être écrit sur le disque : disque plein"]]);
+  });
+});
+
 describe("la fin de séance", () => {
   it("une sortie propre écrit sa fin, une seule fois", () => {
     const m = montage();
@@ -284,13 +315,13 @@ describe("la fin de séance", () => {
     const derniere = new Date(2026, 11, 12, 13, 2, 48).toISOString();
     const e = constaterInterruption({ journal, etat: { langue: "fr" }, precedente: { finie: false, derniere }, maintenant });
     expect([e.niveau, e.source, e.message]).toEqual(["avertissement", "principal",
-      "La séance précédente s'est arrêtée sans se fermer ; sa dernière ligne date de 13:02:48. Les gestes de sa dernière minute environ peuvent manquer au graphe."]);
+      "La séance précédente s'est arrêtée sans se fermer ; sa dernière ligne date de 13:02:48. Les gestes de ses dernières secondes peuvent manquer au graphe."]);
     // UN AVERTISSEMENT NE FAIT PAS MONTER LA PASTILLE : un `taskkill` voulu y mène aussi.
     expect(journal.nonVues()).toBe(0);
     // Un autre jour, la date précède l'heure.
     const veille = new Date(2026, 11, 11, 23, 59, 1).toISOString();
     expect(constaterInterruption({ journal, etat: { langue: "en" }, precedente: { finie: false, derniere: veille }, maintenant }).message)
-      .toBe("The previous session stopped without closing; its last line dates from 2026-12-11 23:59:01. Edits from about its last minute may be missing from the graph.");
+      .toBe("The previous session stopped without closing; its last line dates from 2026-12-11 23:59:01. Edits from its last few seconds may be missing from the graph.");
   });
 
   it("ne dit rien d'une séance finie, ni au premier lancement", () => {

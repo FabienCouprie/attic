@@ -1981,11 +1981,36 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Fixed
 
+- **UNE MORT BRUTALE DU PRINCIPAL NE PERD PLUS QUE LES DERNIÈRES SECONDES DU GRAPHE : LE STOCKAGE DE LA PAGE EST ÉCRIT TOUTES LES DEUX SECONDES (D7-B).** Décision de Fabien du 2026-12-12 (« Oui, B1 à 2 s »), prise sur la mesure du même jour. Elle complète D7-A, plus bas, qui n'écrivait le stockage que si le principal survivait assez longtemps pour le faire.
+  - **Ce qui manquait.** Le journal de session met le graphe dans `localStorage` 1,5 s après chaque geste, mais Chromium n'écrit `localStorage` sur le disque qu'environ une fois par minute. Une mort brutale du principal, par la 6ᵉ mort du GPU, un `taskkill` ou une coupure de courant, perdait donc environ la dernière minute.
+  - **Le correctif.** Le principal appelle `session.flushStorageData()` toutes les deux secondes (`ECRITURE_PERIODIQUE_MS`, `electron/plantages.cjs`). L'écriture commence quand l'application est prête et s'arrête à `will-quit`.
+    - Elle est silencieuse : seul son premier échec entre au journal.
+    - L'avertissement de la séance interrompue dit désormais : « Les gestes de ses dernières secondes peuvent manquer au graphe. »
+  - **Mesuré avant la décision**, dans une instance jetable, sur le plus gros graphe livré (17 nœuds, 12 028 caractères) :
+    - un flush qui suit un geste écrit tout le graphe, environ 26 Ko sur le disque, et coûte 2 à 3 ms de processeur ;
+    - un flush sans geste n'écrit rien de mesurable, et 500 d'affilée restent sous la résolution du processeur ;
+    - sous des gestes ininterrompus, le plafond est de 47 Mo/h pour ce graphe (calculé), contre environ 1,6 Mo/h au rythme de Chromium. Il croît avec la taille du graphe.
+  - **Éprouvé dans l'application**, avec Electron lancé sur l'arbre et un profil jetable. Chaque essai fait un geste, tue le principal sans flush explicite, puis relance.
+    - Avec D7-B, le geste est gardé 8 fois sur 9.
+      - Quatre morts mesurées entre 3,63 et 3,65 s après le geste, juste au-delà de la borne calculée (1,5 + 2 = 3,5 s), l'ont gardé, de même que deux morts à 4,72 et 4,88 s.
+      - La page écrit l'en-cours entre 1,47 et 1,48 s après le geste (mesuré quatre fois).
+    - La seule perte reste inexpliquée. Son délai n'a pas été mesuré : environ 3,7 s, estimé.
+    - Témoin, avec la période portée à 10 min : le geste est perdu 2 fois sur 2.
+    - En 19 démarrages, l'écriture périodique n'a laissé aucune ligne au journal. Une enveloppe posée sur la session la compte toutes les 2 s : 5 appels en 10 s.
+  - **Tenu par** deux cas neufs de `electron/plantages.test.ts` :
+    - l'écriture périodique est silencieuse et s'arrête à la sortie ;
+    - seul le premier échec est dit, sans levée.
+    - Deux défauts plantés font tomber leurs cas : la période portée à 60 s, puis une ligne au journal à chaque écriture.
+  - **Vérifié** : `npx tsc -b` vert, `npx oxlint` propre sur les fichiers touchés. Vitest sur `electron/`, `src/docs` et les gardes qui lisent `electron/` : 1 611 cas verts.
+  - **Ce qui reste.**
+    - La borne de 3,5 s est calculée ; la perte inexpliquée montre qu'elle n'est pas prouvée.
+    - La coupure de courant n'a pas été éprouvée : ce qui est écrit peut encore attendre dans le cache du système.
+
 - **UNE SÉANCE ARRÊTÉE D'UN COUP SE DIT AU LANCEMENT SUIVANT : UNE SORTIE PROPRE ÉCRIT DÉSORMAIS SA FIN DANS LE JOURNAL.** Demande de Fabien du 2026-12-12 (« Oui, la fin de séance »). Elle comble le premier manque laissé par l'entrée suivante : une mort brutale du principal ne laissait aucune ligne.
   - **Ce qui manquait.** La 6ᵉ mort du GPU, un `taskkill` ou une coupure de courant tuent le principal sans qu'aucun écouteur ne se déclenche. Au lancement suivant, le journal relisait la séance précédente sans rien en dire : il fallait remarquer soi-même qu'elle s'arrêtait net.
   - **La fin s'écrit.** Une sortie propre note « Attic se ferme. » à `will-quit` (`electron/plantages.cjs`). `app.quit()` est la seule sortie de `main.cjs`, par la fermeture de la dernière fenêtre et par `app:quitter`, et les deux chemins ont été éprouvés. À la fin d'une session Windows, rien ne garantit que `will-quit` passe : `session-end` écrit d'abord le stockage de la page, puis la fin. Ce dernier chemin n'est éprouvé que par une doublure.
-  - **Le lancement suivant le constate.** `seancePrecedente` (`electron/journal-plantages.cjs`) lit les lignes reprises de la séance précédente. Une séance est finie quand une fin suit son dernier démarrage. Sinon, un avertissement le dit, avec l'heure locale de sa dernière ligne : « La séance précédente s'est arrêtée sans se fermer ; sa dernière ligne date de 17:28:57. Les gestes de sa dernière minute environ peuvent manquer au graphe. »
-    - La dernière phrase vient de la mesure de D7 : `localStorage` n'atteint le disque qu'environ une fois par minute.
+  - **Le lancement suivant le constate.** `seancePrecedente` (`electron/journal-plantages.cjs`) lit les lignes reprises de la séance précédente. Une séance est finie quand une fin suit son dernier démarrage. Sinon, un avertissement le dit, avec l'heure locale de sa dernière ligne : « La séance précédente s'est arrêtée sans se fermer ; sa dernière ligne date de 17:28:57. Les gestes de ses dernières secondes peuvent manquer au graphe. »
+    - La dernière phrase disait d'abord « de sa dernière minute environ », d'après la mesure de D7. D7-B, plus haut, l'a ramenée aux dernières secondes.
     - C'est un avertissement, et non une erreur : un `taskkill` voulu ou une coupure de courant y mènent aussi. La pastille ne monte donc pas.
     - Au premier lancement, rien n'est dit.
   - **Éprouvé dans l'application**, Electron lancé sur le `dist/` de l'arbre, avec un profil jetable, en cinq lancements à la suite :
@@ -2025,7 +2050,7 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
   - **`localStorage` sur le disque (D7-A), et un point de vigilance.** Les écouteurs de D1, D3 et D5 appellent `session.flushStorageData()`. Chromium n'écrit `localStorage` sur le disque qu'environ une fois par minute, si bien qu'un geste peut se perdre à une mort brutale du principal.
     - Mesuré le 2026-12-12, avec un geste suivi d'un `taskkill /F` du principal. Sans écriture forcée, le geste fait 2 s avant est perdu, comme dans les trois mesures précédentes.
     - Avec l'écriture forcée, il est gardé deux fois sur deux : écriture 6 s après le geste et mort 1 s plus tard, puis écriture 2 s après et mort 0,5 s plus tard.
-    - La protection reste partielle : elle ne couvre ni la 6ᵉ mort du GPU, ni un `taskkill`, ni une coupure de courant.
+    - La protection reste partielle : elle ne couvre ni la 6ᵉ mort du GPU, ni un `taskkill`, ni une coupure de courant. D7-B, plus haut, la complète par une écriture toutes les deux secondes.
     - Le point de vigilance est écrit en tête d'`electron/plantages.cjs`, à relire avant de déplacer le graphe vers un autre stockage ou d'allonger le délai du journal de session.
   - **La fermeture d'un rendu mort (D8)** n'attend plus l'accusé de sauvegarde : 5 ms mesurées dans l'application, contre 3,0 s. Une page figée garde le délai, puisqu'elle peut encore répondre.
   - **Les erreurs de la page (D9)** arrivent par sa console, où Chromium les écrit préfixées « Uncaught ». Ni `src/` ni le préchargement n'ont été touchés. Une erreur non attrapée est une erreur et un rejet un avertissement. Le reste de la console est du détail, l'avertissement de ResizeObserver compris, et ne fait pas monter la pastille.

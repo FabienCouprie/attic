@@ -9,9 +9,10 @@
 // secondes » : le journal de session écrit 1,5 s après le dernier geste, et un geste fait 0,2 s avant
 // la mort du rendu a été perdu (mesuré le 2026-12-12). « Trois arrêts rapprochés », « au sixième » :
 // le rendu logiciel et la fermeture forcée ont été mesurés deux fois, par rafales de moins de deux
-// minutes ; ce que Chromium pardonne sur une plus longue durée ne l'a pas été. « Les gestes de sa
-// dernière minute environ » : `localStorage` n'atteint le disque qu'environ une fois par minute, et
-// des gestes faits 1 à 29 s avant une mort brutale du principal ont été perdus (le même jour).
+// minutes ; ce que Chromium pardonne sur une plus longue durée ne l'a pas été. « Les gestes de ses
+// dernières secondes » : depuis D7-B, le principal écrit le stockage toutes les deux secondes, et le
+// journal de session l'alimente 1,5 s après le dernier geste ; une mort brutale perd donc au plus
+// 3,5 s (voir `plantages.cjs`). Sans D7-B, c'était environ une minute, mesuré le même jour.
 
 const TEXTES = {
   fr: {
@@ -30,7 +31,7 @@ const TEXTES = {
     "stockage.echec": "Le stockage de la page n'a pas pu être écrit sur le disque : {message}",
     "seance.fin": "Attic se ferme.",
     "seance.fin.systeme": "Attic se ferme avec la session Windows.",
-    "seance.interrompue": "La séance précédente s'est arrêtée sans se fermer ; sa dernière ligne date de {derniere}. Les gestes de sa dernière minute environ peuvent manquer au graphe.",
+    "seance.interrompue": "La séance précédente s'est arrêtée sans se fermer ; sa dernière ligne date de {derniere}. Les gestes de ses dernières secondes peuvent manquer au graphe.",
 
     "raison.crashed": "plantage",
     "raison.oom": "mémoire épuisée",
@@ -86,7 +87,7 @@ const TEXTES = {
     "stockage.echec": "Page storage could not be written to disk: {message}",
     "seance.fin": "Attic is closing.",
     "seance.fin.systeme": "Attic is closing with the Windows session.",
-    "seance.interrompue": "The previous session stopped without closing; its last line dates from {derniere}. Edits from about its last minute may be missing from the graph.",
+    "seance.interrompue": "The previous session stopped without closing; its last line dates from {derniere}. Edits from its last few seconds may be missing from the graph.",
 
     "raison.crashed": "crash",
     "raison.oom": "out of memory",
