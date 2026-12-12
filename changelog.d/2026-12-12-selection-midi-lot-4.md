@@ -1,0 +1,50 @@
+### Added
+
+- **SÉLECTION MIDI PAR ZONES, LOT 4 : L'EXTRACTEUR PREND UNE SÉQUENCE, LE SÉLECTEUR S'ÉCOUTE, ET UNE ZONE PEUT BORNER LES HAUTEURS.** Demande de Fabien du 2026-12-12 (« lance le lot 4 »), dernier lot de l'étude du même jour : décisions D10, D11 B et D6 C. Pour D6 C, Fabien a choisi le même jour la forme « bornes dans la zone ». Le catalogue reste à 554 composants.
+  - **D10, une séquence en entrée d'« Extraire zones MIDI (sélecteur) ».**
+    - L'entrée « Séquence » et la sortie « Séquence » s'ajoutent après les ports existants, et les câbles déjà posés gardent leurs rangs.
+    - L'enveloppe commune des séquences ajoute une sortie « Audio », calculée seulement si un câble en part. **Elle ne fait entendre que la séquence extraite** : avec un fichier MIDI seul en entrée, elle reste muette, et l'extrait du fichier s'écoute par un point d'écoute MIDI.
+    - Le fichier MIDI n'est plus requis. Avec un fichier et une séquence, les mêmes zones coupent l'un et l'autre, et le message a deux parties. Sans l'un ni l'autre, le nœud échoue (« Ni fichier MIDI ni séquence en entrée. »).
+    - La séquence suit les mêmes règles que le fichier : les quatre façons de traiter une note à cheval, les deux placements, le mode inverse et la zone seule. La règle commune est sortie dans `audio/zones-passages.ts`, et le découpage de la séquence est dans `audio/zones-sequence.ts`.
+    - Chaque note garde sa hauteur hors du demi-ton, son canal, sa voix et son écart. La durée de l'extrait comprend le silence de fin. Le tempo, le titre et les voix sont gardés ; l'écriture mesurée (`arbre`) ne l'est pas, puisque la coupe la rendrait fausse.
+  - **D11 B, l'écoute dans le sélecteur.**
+    - « Sélecteur multi-zones MIDI » rend le fichier reçu à chaque lancement, au SoundFont chargé ou à défaut en synthèse FM, au volume 80, celui du point d'écoute MIDI. Ce son sort sur une quatrième sortie, « Audio ».
+    - La vue a un bouton de lecture, et affiche l'instant joué à côté. Une tête de lecture rouge suit le son sur le rouleau. Quand elle sort de la fenêtre, la vue la ramène au tiers de sa largeur. Un clic sans glisser, à moins de 4 px, place la tête à cet instant.
+    - La lecture s'ouvre au niveau d'écoute des composants. Le lecteur générique n'est pas dessiné sous la vue (`porteLecteur`), et `docs/generer-inventaire-ui.test.ts` l'inscrit parmi les fiches dont la vue porte son propre lecteur.
+    - Le sélecteur devient un composant MIDI → audio : `plugins/pitch-bend-rendus.test.ts` l'éprouve, et un bend de 0,38 demi-ton fait monter son son de 37,988 cents. L'extracteur y est exempté, avec sa raison : sa sortie « Audio » joue la séquence, et non le fichier.
+    - La lecture est dans `vues-domaine/hooks/useLectureDuRendu.ts`. Le crochet rend `onLoadedMetadata` à part, pour qu'il soit écrit en clair sur l'élément `<audio>`, là où `ui/niveau-ecoute.test.ts` le cherche.
+  - **D6 C, des zones bornées en hauteur.**
+    - Une zone peut porter `basse` et `haute`, en numéros de note, bornes comprises. Une zone sans ces deux champs prend toutes les hauteurs, et les graphes déjà enregistrés ne changent pas.
+    - Quand la case « Hauteurs » de la vue est cochée, un glissé trace un rectangle, de la rangée de départ à celle d'arrivée. Un rectangle se déplace dans le temps et dans les hauteurs. Sa zone est dite avec sa plage : « 2.1 → 4.1 · C3–B3 ».
+    - L'extracteur ne garde, sous une telle zone, que les notes de la plage, lue sur le numéro de note. Ce qui n'est pas une note suit le temps du passage.
+    - « À leur place », deux zones qui se recouvrent forment un seul passage, où chacune juge ses notes sur ses propres bords et sa propre plage.
+    - En mode inverse, une zone bornée n'ôte pas son temps : elle ôte les notes de sa plage qui y commencent.
+    - Les composants audio qui reçoivent ces zones n'en lisent que le temps, et la notice du sélecteur le dit.
+  - **Choix pris dans le code, que l'étude ne tranchait pas.**
+    - Le sélecteur rend son son même quand sa sortie « Audio » n'est pas branchée, puisque la vue le joue.
+    - Une plage se lit sur la touche de la note, sans son écart.
+    - Le mode inverse juge une note bornée à son attaque : une note commencée avant la zone et qui y sonne encore est gardée.
+    - Les bords d'une zone sont comparés à une microseconde près dans une séquence. Sans cette marge, une zone qui commence à 0,1 + 0,2 s perdait la note posée à 0,3 s.
+  - **L'exemple « Des passages choisis dans un MIDI »** a désormais quatre aperçus : le son du sélecteur s'ajoute dans la base du son (449 825 trames, 10,20 s, stable). Le journal de passe a été rétabli pour cet exemple seul. Chacun de ses trois scénarios compte une écriture de plus (29, 52 et 32), et le diff ne touche que les champs du son du sélecteur.
+  - **`AGENTS.md`** compte désormais 384 composants qui rendent de l'audio, contre 382 : le sélecteur et l'extracteur s'y ajoutent.
+  - **Tenu par**
+    - `audio/zones-passages.test.ts` (11 cas) ;
+    - `audio/zones-sequence.test.ts` (13 cas) ;
+    - `plugins/zones-midi.test.ts` (7 cas, les fiches lancées sous le polyfill Web Audio, dont le son du sélecteur, qui commence à 1 s comme le fichier) ;
+    - un cas neuf de zone bornée dans `audio/zones-midi.test.ts` ;
+    - six cas neufs dans `vues-domaine/selecteur-zones-midi-calcul.test.ts`.
+  - **Une seconde épreuve de bout en bout** dans `tests-e2e/zones-midi-dans-application.spec.ts`.
+    - Un rectangle tracé à la souris, des mesures 2 et 3, de do3 à si3, doit rendre le message de l'extracteur et le son du point d'écoute qu'y rend la même zone écrite avec sa plage. La zone pleine du même temps doit dire autre chose.
+    - Un clic place la tête sans tracer de sélection. Le bouton joue le son au niveau d'écoute, la tête suit, et un second appui arrête.
+    - Les deux épreuves passent en 1,3 min.
+  - **Le croisement** de l'extracteur passe ses 33 cas.
+  - **Passe complète verte**, après la fusion de master (#631, #634 à #638) : 1 066 fichiers, 15 626 cas, en 9 min 18 s. La première passe, avant la fusion, avait relevé deux gardes de recensement, réparés depuis et décrits plus haut : celui du niveau d'écoute et celui du pitch bend.
+  - **Quinze fautes plantées**, une à la fois, ont chacune fait rougir le cas visé : douze dans les tests unitaires, trois dans la seconde épreuve (le clic qui ne place plus la tête, la lecture ouverte à pleine échelle, la plage perdue au tracé).
+  - **Vérifié dans le volet navigateur**, sur un serveur à part (port 5291), avec l'exemple livré.
+    - Le bouton lance le son du sélecteur, de 10,20 s, au volume 0,3, et la tête suit. La pause et la reprise depuis la tête marchent.
+    - À l'arrêt, un clic sur le rouleau place la tête à 6,05 s sans relancer la lecture ni tracer de sélection.
+    - Case « Hauteurs » cochée, un glissé trace un rectangle aimanté aux temps, de 2,40 à 7,20 s, sur dix rangées. Une fois ajouté, il est dit « 2.1 → 4.1 · C♯3–A♯3 » et remet l'aval en attente.
+    - Après relance, l'extracteur rend « 1 zone(s) · 1 note(s) · 4.80 s ». Le dessin le confirme : une seule note y attaque, contre dix sur le même temps sans borne.
+    - Un rectangle glissé d'une seconde vers la gauche et de deux rangées vers l'aigu retombe sur le temps, à 6,00 s, et garde sa taille.
+    - La console ne relève aucune erreur. Avec le rendu, le lancement du sélecteur a pris 0,9 à 1,0 s, pendant qu'une passe complète de vitest tournait.
+    - Le premier appui sur la pause a semblé manqué une fois. Ce raté ne s'est pas reproduit en trois essais, dont un qui rejouait la même suite de gestes.
