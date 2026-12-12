@@ -4,14 +4,15 @@ Tracking of remaining work, prioritized. See also `ARCHITECTURE.md` (diagnostic 
 architecture cleanup plan) and `PORTING-A-DOMAIN.md` (how a second domain would
 plug into the current core/UI, and exactly where it can't yet).
 
-Continuously verified state (2026-08-21, branch `release-3.0.8` — v3.1.5 plus the unreleased Stockhausen, Nancarrow, Roads and Xenakis nodes): **tsc 0 errors · 245 catalog components · 108 test files / 1225 tests · build OK**.
+Measured state (2026-12-12, master `b2d16a3d`, that is v5.1.3 of 2026-11-25 plus everything merged since): **tsc 0 errors · oxlint 0 errors, 26 warnings · 552 catalog components · 1046 test files / 15349 tests, 15300 passed and 49 skipped, none failed**.
 
 > **Note on staleness**: this file has lagged behind releases before (it was
-> last rewritten around v2.4.3). Only the status line above was re-measured on
-> 2026-08-21 against v3.1.5 — the sections below have **not** been re-verified
-> since 2026-08-03 and may list as pending things that have since shipped
-> (see `CHANGELOG.md`, which is authoritative). Re-check before trusting a
-> status.
+> last rewritten around v2.4.3). On 2026-12-12 the status line above was
+> re-measured, and the entries the owner reviewed that day were corrected
+> against the code. The rest has **not** been re-verified since 2026-08-03,
+> except where an entry carries a later date of its own, and some of it still
+> lists as pending things that have since shipped or changed (see
+> `CHANGELOG.md`, which is authoritative). Re-check before trusting a status.
 
 ---
 
@@ -19,8 +20,8 @@ Continuously verified state (2026-08-21, branch `release-3.0.8` — v3.1.5 plus 
 
 ### AI separation
 - ✅ **6-stem AI separator** — Demucs 6s (258 MB, `public/oonx/htdemucs_6s.onnx`) added. 6 stems: drums, bass, other, vocals, guitar, piano. Default.
-- ✅ **MDX-Net fixed** — `UVR_MDXNET_9482` model (29.7 MB) downloaded and wired. The 3 models are embedded.
-- ✅ **`extraResources`** — ONNX models delivered outside asar via `electron-builder` (`process.resourcesPath/oonx/`). No duplication in `dist/`.
+- ✅ **MDX-Net fixed** — `UVR_MDXNET_9482` model (29.7 MB) downloaded and wired. The separation models are no longer embedded: since 2026-10-08 the installer carries no ONNX model, and they are fetched on demand (`separation-mdx`, `htdemucs-6s` and `htdemucs-fp16` in `scripts/modeles-manifest.json`).
+- ❌ **`extraResources`** — ONNX models were delivered outside asar via `electron-builder` (`process.resourcesPath/oonx/`). Superseded on 2026-10-08: `public/oonx` left `build.extraResources`, and the models are fetched on demand (README, *ONNX Models*).
 
 ### Effects
 - ✅ **Convolution reverb (IR)** — `reverbe-convolution`: synthetic IR (5 types: Room/Hall/Plate/Spring/Cathedral, pre-delay, damping, decay, mix) + external IR loading (WAV).
@@ -47,10 +48,10 @@ Continuously verified state (2026-08-21, branch `release-3.0.8` — v3.1.5 plus 
 - ✅ **SpeechT5 TTS** — English speech synthesis, 7 voices (CMU Arctic embeddings).
 - ✅ **MMS-TTS Multilingual** — 10 languages (Meta MMS, one model per language).
 - ✅ **Whisper (English)** — vocal ASR transcription (`whisper-base.en`, ~75 MB).
-- ✅ **Whisper (Multilingual)** — 99 languages + translate-to-English option (`whisper-large-v2`, ~1.5 GB).
-- ✅ **Whisper translation** — text → TTS → Whisper translate → English text (internal chain).
+- ❌ **Whisper (Multilingual)** — 99 languages + translate-to-English option (`whisper-large-v2`, ~1.5 GB). Removed in v2.0.0 (2026-07-27), in favour of Sherpa-ONNX ASR.
+- ❌ **Whisper translation** — text → TTS → Whisper translate → English text (internal chain). Removed in v2.0.0 with the multilingual node.
 - ✅ **OPUS-MT translation** — 18 text→text language pairs (lightweight models ~30 MB).
-- ✅ **Text-to-image (`texte-image`, SDXS-512-0.9)** — revisited after the pause below turned up a genuinely small option: SDXS-512 (0.3B-param 1-step distilled UNet + TAESD decoder) instead of LCM Dreamshaper. Converted to ONNX by hand (`torch.onnx.export`, no ready-made export existed), quantized to int8 (text_encoder/unet ~340/330 MB each, TAESD decoder ~5 MB fp32) — runs natively via `onnxruntime-node` in the Electron main process (same pattern as Demucs/Stable Audio 3), ~8-11 s/image on CPU, no GPU. **Bundled with the app** via the `assets` release (~680 MB, licensing provenance caveat accepted — see below): the model is included in `public/oonx/sdxs-512-texte-image` and packaged into the installer. The node's "Chemin modèle" parameter (folder picker) still allows a user-provided local copy. License note: SDXS-512 is distilled from SD-Turbo (Stability AI Community License, more restrictive than openrail++); the base model's own authors withheld newer versions "to avoid possible commercial and copyright risks" — a residual, unresolved provenance caveat, accepted knowingly rather than blocking on it.
+- ✅ **Text-to-image (`texte-image`, SDXS-512-0.9)** — revisited after the pause below turned up a genuinely small option: SDXS-512 (0.3B-param 1-step distilled UNet + TAESD decoder) instead of LCM Dreamshaper. Converted to ONNX by hand (`torch.onnx.export`, no ready-made export existed), quantized to int8 (text_encoder/unet ~340/330 MB each, TAESD decoder ~5 MB fp32) — runs natively via `onnxruntime-node` in the Electron main process (same pattern as Demucs/Stable Audio 3), ~8-11 s/image on CPU, no GPU. **Never actually bundled**, although this entry said so: the `extraResources` filter excluded it. It is fetched on demand like every other model (`sdxs-512` in the manifest, 680.4 MB unpacked; licensing provenance caveat accepted — see below). The node's "Chemin modèle" parameter (folder picker) still allows a user-provided local copy. License note: SDXS-512 is distilled from SD-Turbo (Stability AI Community License, more restrictive than openrail++); the base model's own authors withheld newer versions "to avoid possible commercial and copyright risks" — a residual, unresolved provenance caveat, accepted knowingly rather than blocking on it.
   - Superseded finding from the initial investigation (2026-08-04): LCM Dreamshaper v7 was the first candidate considered and rejected — ~4.28 GB ONNX, no clean pre-quantized export, and CPU/WASM diffusion inference confirmed unreliable by reference implementations (`lacerbi/web-txt2img`). SDXS-512's far smaller UNet (0.3B vs ~0.86B) and single-step distillation made hand-conversion + quantization actually worth doing.
 - ✅ **Image captioning (`legende-image`, Mozilla/distilvit)** — describes an image's content as an English sentence. Unlike text-to-image, this fits the existing Transformers.js pattern exactly: one `pipeline("image-to-text", ...)` call in a Web Worker, downloaded/cached on first use like Whisper/MusicGen (no custom Electron pipeline, no manual ONNX export, no hosting). ~0.2B params, Apache 2.0 (clean license, no caveats). fp32 only (~730 MB) per the app-wide constraint below — quantized variants exist upstream but aren't used here.
 
@@ -82,7 +83,7 @@ Continuously verified state (2026-08-21, branch `release-3.0.8` — v3.1.5 plus 
 
 Proposals made during the 2026-07 sessions. Re-verified against the current
 code; most of the concrete, small-scope ones shipped. The two structural
-architecture items did not.
+architecture items did not then; both are done since (re-verified 2026-12-12).
 
 ### Features
 - ✅ **Second local LLM node** — shipped as `qwen2.5-lyrics` (`src/plugins/textgen.ts`
@@ -95,12 +96,16 @@ architecture items did not.
 - **Black theme reinforcement pass** — status unverified either way; nobody
   has audited remaining light-gray surfaces / hard-coded colors since this was
   written. Still open.
-- **Extra i18n pass on parameter items** — status unverified either way.
-  Still open.
+- ~~**Extra i18n pass on parameter items**~~ — **closed 2026-12-12.** The
+  English of the registry is held by `src/docs/anglais-registre.test.ts`, the
+  text written in the views by `src/docs/vues-anglais.test.ts`, and what
+  components say at run time is read by `npm run messages-anglais`.
 
-### Architecture (from the risk-table review, 2026-07-17) — still open
-Neither item below has moved. Both are prerequisites for a clean second
-domain in the UI (see `PORTING-A-DOMAIN.md`).
+### Architecture (from the risk-table review, 2026-07-17) — done
+Both items below were prerequisites for a clean second domain in the UI (see
+`PORTING-A-DOMAIN.md`), and both are done. What still couples the shell to the
+audio domain is counted by `src/docs/frontiere-domaine.test.ts`, which refuses
+that the list grows (PORTING-A-DOMAIN.md §6.a).
 - ~~**UI shell decoupling ("item 3")**~~ — **done, and this entry had drifted.** Re-verified
   2026-10-25 after a critical review flagged it: `ui/registre-actif.ts` **exists**, and none of the
   five files named here imports `registre` from `audio/adaptateur` any more. `AtelierNode.tsx`,
@@ -108,15 +113,23 @@ domain in the UI (see `PORTING-A-DOMAIN.md`).
   only; `App.tsx` goes through it too and keeps `import "../audio/adaptateur"` for its **side
   effect** alone — registering the domain — which is the injection the design calls for, not a
   direct dependency on the registry. See PORTING-A-DOMAIN.md §6.a.
-- **Domain-provided result materialisation** — `useExecutionGraphe.ts` still
-  does `instanceof AudioBuffer` / `instanceof File` and calls
-  `bufferVersWavBlob` directly to build node display state (verified
-  2026-08-03, same lines). See PORTING-A-DOMAIN.md §6.b.
+- ~~**Domain-provided result materialisation**~~ — **done.** Re-verified
+  2026-12-12: `useExecutionGraphe.ts` (now under `src/ui/hooks/`) no longer
+  contains `instanceof AudioBuffer`, `instanceof File` or `bufferVersWavBlob`;
+  the core asks the domain what it needs through `core/services-domaine.ts`
+  (PORTING-A-DOMAIN.md §6.b). The shell files that still load domain code,
+  `ui/AtelierNode.tsx` among them, are on the list of
+  `src/docs/frontiere-domaine.test.ts`.
 
 ### Storage / ops (from the 2026-07-18 model-cache investigation)
-- **File-based AI-model cache** — still open. HuggingFace models still live in
-  Chromium Cache Storage (no `env.useCustomCache` / `attic-cache://` protocol
-  found in the code). The mitigations from 2026-07-18 (explicit
+- **File-based AI-model cache** — still open, for three workers only
+  (narrowed 2026-12-12). Speech recognition loads its model locally
+  (`asr-worker.js`, `allowRemoteModels = false`), speech synthesis goes through
+  a local mirror (`tts-worker.js`, held by `tests-e2e/tts-provenance.spec.ts`),
+  and the models of `scripts/modeles-manifest.json` are files on disk. Three
+  workers still fetch from Hugging Face into Chromium Cache Storage:
+  `image-to-text-worker.js` (image captioning), `opus-worker.js` (OPUS-MT
+  translation) and `textgen-worker.js` (DistilGPT-2, Qwen2.5). The mitigations from 2026-07-18 (explicit
   `persistent-storage` permission grant, single consolidated
   `setPermissionRequestHandler` in `electron/main.cjs`, boot-time
   `persisted()`/`estimate()` logging in `main.tsx`) are in place and appear to
@@ -149,7 +162,37 @@ there is no live Web Audio graph anywhere):
   in real time). Not started, and not recommended as a first step: would
   require rewriting affected effects as real-time `AudioWorkletNode`s and
   giving the DAG a "currently playing" concept it doesn't have today — a
-  second engine alongside the current one, not a feature.
+  second engine alongside the current one, not a feature. See the real-time
+  plan below.
+
+---
+
+## Plan recorded 2026-09-27: real time
+
+The owner's request, applying effects while listening, with a fade, holds two
+needs of very different size. Applying an effect to a stretch of time, with a
+fade in and out, is **automation**: offline, exact, and open to every effect.
+Hearing the change while the sound plays is **real time**: a second engine.
+The plan keeps them apart, in four lots, in this order:
+
+1. ✅ **The doser** — "Effect Blend" (`doser-effet`, `src/plugins/dosage.ts`,
+   `src/audio/dosage.ts`), shipped 2026-09-27 (7bee2629). It mixes a sound and
+   its processed version in a proportion that varies over time, so that any
+   effect applies to a passage only.
+2. **Incremental rendering** — re-render only the passage a change affects,
+   fast enough to feel immediate for anything but a knob turned continuously.
+3. **The transport** — one playhead shared by the canvas. This, more than the
+   signal processing, is the real cost, and it is what would turn the graph
+   editor into a workstation.
+4. **Live listening** — a second interpreter of the same graph, which cannot
+   be built cleanly without lot 3. If it comes, an effect enters the list of
+   those playable live only if its live version is exactly its offline
+   version, and the capability is declared in the node, with a generated and
+   tested inventory.
+
+**Stopped after lot 1, by owner decision (2026-09-27)**: the doser was judged
+an appropriate answer, and lots 2 to 4 are not on the active queue. Tier 3
+above and 4.4 (live mode) would need lots 3 and 4.
 
 ---
 
@@ -190,22 +233,30 @@ unrelated to this addition, both blocking verification until fixed:
   sibling mechanisms too (embedded-graph import, `.zip` node install) — none
   of the three could have been working. See CHANGELOG for the fix.
 
-**Also found, not fixed (flagged as a separate background task)**: re-running
-the *same* "Prompt → graphe" node more than once generates edge ids that
-collide with the previous run's (`e-prompt-${nodeId}-${i}`, not globally
-unique) — React logs a duplicate-key warning. Unrelated to Ollama; out of
-scope for this change.
+**Also found, since fixed**: re-running the *same* "Prompt → graphe" node more
+than once generated edge ids that collided with the previous run's
+(`e-prompt-${nodeId}-${i}`, not globally unique), and React logged a
+duplicate-key warning. Edges are now named after a mark taken at each run,
+`${nodeId}-${Date.now()}` (`src/ui/hooks/usePoseGrapheEngendre.ts`, passed to
+`planDeGrapheEngendre` in `src/ui/graphe-engendre.ts`), and
+`src/ui/pose-graphe-engendre.test.ts` holds the form.
 
 ---
 
 ## 1. "Educational studio" vision
 
 ### 1.1 Interactive guided tours
-**Partially done.** `presets/synthe-soustractif.json` exists and matches the
-"Subtractive synthesis" example (also listed in the README as "Embedded
-subtractive synthesizer meta-component example"). Still missing: the other
-tour topics (compressor, mixing chain), the educational annotations layer on
-the canvas, and the guided exercises.
+**Mostly done, in another form** (re-verified 2026-12-12). The guided
+exercises shipped on 2026-09-21 as the *Parcours* (`src/parcours/`): ten
+chapters, exercises validated by reading the graph (what is placed, wired and
+has rendered) rather than by a click, and tests judged by a measured result;
+its *Level* chapter takes gain, compression, limiting and
+normalisation in turn, with an exercise that places a limiter after the
+compressor. A quiz (`src/quiz/`) and composition exercises
+(`src/parcours/exercices-composition.ts`) came with it. The subtractive
+synthesis graph once cited here, `presets/synthe-soustractif.json`, lives in
+`presets/`, which git does not track. Still missing: the mixing chain as one
+tour, and the educational annotations layer on the canvas.
 Embedded pre-built workflows (`presets/`) with educational annotations on the canvas:
 - "How does a compressor work?"
 - "The mixing chain": EQ → Compressor → Reverb → Limiter
@@ -236,13 +287,14 @@ MIDI version of the reservoir — generates MIDI files that can be plugged into 
 A node that connects multiple reservoirs in parallel/series (melody, bass, harmony, rhythm). Each reservoir "listens" to the others via a control input → polyphonic emergence.
 
 ### 2.3 Genetic evolution of reservoirs
-**Half done, deprioritized by owner decision (2026-08-03).** `src/audio/evolution.ts`
-implements exactly this algorithm (population, mutation, user like/dislike
-selection, crossover, no training — the file's own header even says so almost
-verbatim) — but it is **not wired to any plugin or UI**: no fiche imports it,
-no view renders it. The engine exists; the node doesn't. Judged not valuable
-enough to prioritize wiring it up — left here for the record, not on the
-active queue.
+**Not done as proposed, deprioritized by owner decision (2026-08-03, kept on
+2026-12-12).** `src/audio/evolution.ts` was rewritten on 2026-09-27 as a
+genetic search that drives a note sequence towards written objectives
+(tournament selection, one-point crossover, mutation, elitism), and it serves
+two nodes, `evolution-melodie` (`src/plugins/evolution.ts`) and
+`solveur-contraintes`. It selects by a computed cost, not by the listener's
+like/dislike, and it evolves sequences, not reservoirs: the node proposed here
+still does not exist. Left here for the record, not on the active queue.
 A meta-node that evolves a population of reservoirs: random mutation of weights/parameters, user selection (like / dislike), crossover. After a few generations, the reservoir adapts to taste. No training — natural selection.
 
 ### 2.4 ColorSynth
@@ -260,10 +312,10 @@ A node that takes a text prompt ("a stereo delay with short feedback over a hall
 
 ## 3. "Multi-domain laboratory" vision
 
-Still open — 3.1, 3.2 and 3.3 all unverified/absent as of 2026-08-03. Note
-that 3.1 is blocked on the "UI shell decoupling" architecture item above:
-without it, a second domain can't reach the UI cleanly (see
-PORTING-A-DOMAIN.md).
+Still open — 3.1, 3.2 and 3.3 all unverified/absent as of 2026-08-03. A
+minimal second domain already runs on the same core, in a test only:
+`src/core/domaine-nombre.test.ts` declares a number domain and three plugins
+without touching `core/`, and evaluates (4 × 2) + 3.
 
 ### 3.1 Image domain (proof of concept)
 A minimal image adapter to prove the golden rule:
@@ -305,7 +357,7 @@ JS from an in-app editor is not implemented, and isn't planned.
 Create your own node without coding: define inputs/outputs/parameters via UI, write `executer` in JS in an integrated editor, registered dynamically (localStorage, exportable as JSON).
 
 ### 4.4 Live coding / performance mode
-Still open — no full-screen/performance mode, macro knobs, or MIDI-learn found.
+Still open — no full-screen/performance mode, macro knobs, or MIDI-learn found. See the real-time plan of 2026-09-27.
 Full-screen mode: collapsed palette, macro controls (knobs), MIDI learn (assign a controller to a parameter), continuous execution. The musician "plays" the graph.
 
 ---
@@ -316,11 +368,16 @@ Full-screen mode: collapsed palette, macro controls (knobs), MIDI learn (assign 
 |---|---|---|
 | 1 | **Stable port IDs** (instead of positional indices) — re-indexing breaks edges | High |
 | 2 | **`lienExterne?`** in `PluginDef` ("to go further") + rendered in the notice | Medium |
-| 3 | **File persistence** as base64 in the JSON | Medium |
+| 3 | ✅ **File persistence** — served by the `.attic` package (PR #370, merged 2026-11-16), which writes the project with its cache and its loaded media, and reopens it without recomputing; judged sufficient by the owner on 2026-12-12 | — |
 | 4 | ✅ **Relocate `TypeValeur`** out of the core into the audio domain — done 2026-10-04. The union lives in `audio/types-domaine.ts` as `ValeurAudio`; `src/core/` no longer names a domain type anywhere in its code, not even a browser global, and `src/docs/frontiere-domaine.test.ts` holds it | — |
-| 5 | **Split** `audio/generation.ts` (983 lines, up from 889), `audio/analyse.ts` (980 lines, up from 820) — grew, not shrunk | Low |
 | 6 | ✅ **Split** `ui/vues.tsx` — done. The file is now `src/vues-domaine/vues.tsx`, 155 lines, and holds nothing but the declaration list; the views themselves are 21 modules beside it | — |
 | 7 | **`compatible` compatibility** for stereo/mono subtyping | Low |
+
+Row 5, the split of `audio/generation.ts` and `audio/analyse.ts`, is done (250
+and 160 lines on 2026-12-12) and removed from the table. Rows 1, 2 and 7 stay
+open, their relevance to be assessed later (owner decision, 2026-12-12). For
+row 7, the core already offers the hook, `compatible?` in `core/typesFlux.ts`,
+and no flux type declares it yet.
 
 ---
 
@@ -332,14 +389,17 @@ their ✅ notes in the sections above. **Owner decision, 2026-08-03**: 2.3
 — 2.3 was judged not valuable enough to justify wiring `evolution.ts` to a
 node, and 4.3 is redundant with the existing Python/Julia processor nodes,
 which already cover "extend without touching core". Both left in the vision
-sections above for the record, dropped from the active queue.
+sections above for the record, dropped from the active queue. **Owner
+decision, 2026-12-12**: 1.1 leaves the head of the queue, most of it having
+shipped as the *Parcours* (see 1.1); it now sits with the other educational
+items.
 
 | # | Task | Effort | Value |
 |---|---|---|---|
-| 1.1 | Guided tours (remaining topics + annotations + exercises) | Medium | High — educational = mission |
 | 3.1 | Image domain | Medium | Strategic — proves the framework |
 | 4.4 | Live mode | High | High for performance |
 | 4.1 | Community gallery | High | Long term |
+| 1.1 | Guided tours (remaining: the mixing chain as one tour, canvas annotations) | Medium | High — educational = mission |
 | 1.2 | Educational A/B | Low | Educational |
 | 1.3 | Annotator | Low | Educational |
 | 3.2 | ETL domain | High | Strategic but less urgent |

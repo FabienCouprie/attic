@@ -19,14 +19,18 @@ import { readFileSync, readdirSync } from "fs";
 const dossier = new URL(".", import.meta.url);
 const lire = (nom: string) => readFileSync(new URL(nom, dossier), "utf8");
 
-const preload = lire("./preload.cjs");
+// LES DEUX PRÉCHARGEMENTS sont un seul côté du pont : celui de l'application et, depuis le
+// 2026-12-12, celui de la fenêtre du journal. Lu comme un fichier du principal, le second y
+// apportait ses `invoke` sans que personne vérifie qu'on les traite.
+const PRECHARGEMENTS = ["preload.cjs", "preload-journal.cjs"];
+const preload = PRECHARGEMENTS.map((f) => lire(`./${f}`)).join("\n");
 
 // LE CÔTÉ PRINCIPAL N'EST PAS UN SEUL FICHIER, et le garde l'a appris en se trompant : écrit sur
 // `main.cjs` seul, il dénonçait `fermeture:sauvegarder`, dont l'envoi vit dans
 // `fermeture-sauvegarde.cjs`. Un module extrait de `main.cjs` reste le processus principal, donc
 // tous les `.cjs` de ce dossier sont lus, moins le préchargement lui-même.
 const main = readdirSync(dossier)
-  .filter((f) => f.endsWith(".cjs") && f !== "preload.cjs")
+  .filter((f) => f.endsWith(".cjs") && !PRECHARGEMENTS.includes(f))
   .map((f) => lire(`./${f}`))
   .join("\n");
 
