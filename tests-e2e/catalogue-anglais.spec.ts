@@ -19,10 +19,11 @@ async function entreesDuCatalogue(page: import("@playwright/test").Page) {
   return page.locator(".palette-composant").evaluateAll((els) =>
     els.map((el) => ({
       nom: el.querySelector(".palette-composant-nom")?.textContent ?? "",
-      // `title` a laissé la place à l'infobulle maison ; `aria-label` porte « nom —
-      // résumé », ce qui se relève sans survoler les 261 entrées une à une. Le contenu
-      // réellement affiché au survol est vérifié plus bas, sur un nœud.
-      infobulle: (el.getAttribute("aria-label") ?? "").split(" — ").slice(1).join(" — "),
+      // `title` a laissé la place à l'infobulle maison ; `aria-description` porte le
+      // résumé (le nom accessible est le nom seul, décision D4 du 2026-12-12), ce qui se
+      // relève sans survoler les entrées une à une. Le contenu réellement affiché au
+      // survol est vérifié plus bas, sur un nœud.
+      infobulle: el.getAttribute("aria-description") ?? "",
     })),
   );
 }

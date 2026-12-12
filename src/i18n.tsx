@@ -372,6 +372,7 @@ const DICO: Record<string, Record<Langue, string>> = {
   "palette.confirmEffacer": { fr: "Effacer tous les méta-composants du catalogue ?", en: "Delete all meta-components from the catalog?" },
   "palette.replier": { fr: "Replier la palette", en: "Collapse catalog" },
   "palette.deplier": { fr: "Déplier la palette", en: "Expand catalog" },
+  "palette.pose": { fr: "{nom} posé sur le canevas", en: "{nom} placed on the canvas" },
   // Infobulle du catalogue : en-têtes des deux colonnes de ports, et noms des types de
   // flux. Le registre ne porte que le libellé français (`enregistrerTypeFlux`) ; un type
   // venu d'un plugin, absent d'ici, garde le sien.
