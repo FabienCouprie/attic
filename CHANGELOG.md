@@ -35,6 +35,12 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
   - **Fautes plantées.** Quatorze fautes ont été plantées par lots, et chacune a fait rougir son cas. L'une a montré qu'un cas sur les signatures passait par chance ; il a été allongé.
   - **Le croisement ne lance rien**, puisque le nœud n'a pas de réglage.
   - **Passe complète verte** : 1 048 fichiers, 15 418 cas.
+  - **Épreuve de bout en bout** (lot 3 de l'étude) : `tests-e2e/zones-midi-dans-application.spec.ts`, sur un serveur à elle (port 5300), en 40 s environ.
+    - L'attendu est calculé de zéro. Le même graphe est semé avec deux zones écrites en secondes, les mesures 2 et 4, puis lancé.
+    - Le geste rend le message de l'extracteur et le son du point d'écoute de cet attendu, octet pour octet. Sur le graphe sans zone, l'aimant est mis sur Mesure, et deux glissés partent à 0,2 s des barres, dont un de droite à gauche. « Ajouter » suit chaque glissé, puis le graphe est relancé.
+    - Elle tient aussi que l'ajout et la croix remettent l'aval en attente sans toucher au sélecteur, et que les zones survivent à un rechargement. La molette zoome le rouleau sans toucher le canevas.
+    - Six fautes plantées une à une font chacune rougir la spec : l'aimant ignoré, le tracé de droite à gauche perdu, un décalage de 4 ms invisible dans les libellés, l'aval laissé tel quel, la classe `nowheel` retirée, la croix qui retire la mauvaise zone.
+    - Le décalage de 4 ms n'est vu que par le message de l'extracteur : c'est ce qui justifie de comparer à l'attendu plutôt qu'aux libellés.
 
 - **UN COMPOSANT SE POSE DEPUIS LA PALETTE SANS LA GLISSER : AU DOUBLE-CLIC, ET AU CLAVIER.** Demande de Fabien du 2026-12-12, qui lève une limite déclarée par la revue du programme du 2026-12-06 : « la palette ne se pose qu'au glisser ». Un élément de la palette n'avait ni focus, ni rôle, ni rien qui réponde au clic, et les titres qui la déplient n'étaient pas atteignables au clavier. Comme elle s'ouvre repliée, on ne pouvait même pas la déplier sans souris : sans souris ni micro, aucun composant ne se posait. Six décisions du même jour, toutes prises sur la recommandation (« Oui, toutes »).
   - **D1, le geste.** Un clic simple ne pose rien et donne le focus à la ligne, ce qui permet d'enchaîner au clavier : on parcourt la palette sans semer de nœuds. Le double-clic pose. Le nom d'un composant n'est plus sélectionnable, pour qu'un double-clic ne le surligne pas.
