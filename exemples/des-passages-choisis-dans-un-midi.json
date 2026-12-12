@@ -1,0 +1,67 @@
+{
+  "nodes": [
+    {
+      "id": "note",
+      "type": "atelier",
+      "position": { "x": 40, "y": 40 },
+      "width": 700,
+      "height": 400,
+      "data": {
+        "ficheId": "comment",
+        "parametres": {},
+        "nom": "DES PASSAGES CHOISIS DANS UN MIDI\n\n« Mélodie aléatoire » et « Accords joués » écrivent chacun son MIDI, et « Mélangeur MIDI » les réunit en un seul fichier de 9,60 s, à 100 BPM en 4/4 : une mesure y dure 2,4 s.\n\nAprès un premier Lancer, « Sélecteur multi-zones MIDI » dessine ce fichier en rouleau : une rangée par demi-ton, une couleur par canal, les barres et les temps du fichier. Deux zones y sont posées, la deuxième mesure et la quatrième. Un glissé sur le rouleau trace une sélection, un glissé à l'intérieur la déplace, et « Ajouter la zone » la range dans la liste ; la croix d'une zone la retire. L'aimant ramène les bords au temps, à la mesure, ou nulle part. La molette zoome, et la barre sous le rouleau fait défiler.\n\n« Extraire zones MIDI (sélecteur) » garde du fichier les passages désignés et les met bout à bout, et « Point d'écoute MIDI » les fait entendre. Au début de chaque passage, le tempo, l'instrument et les contrôleurs en vigueur sont rappelés. « Notes à cheval » décide du sort d'une note qui franchit un bord, et « Placement » peut laisser chaque passage à sa place.\n\nChanger une zone remet l'extraction et l'écoute en attente, et Lancer les refait.",
+        "nomEn": "PASSAGES PICKED FROM A MIDI\n\n« Random Melody » and « Chord Run » each write their own MIDI, and « MIDI Mixer » joins them into a single file of 9.60 s, at 100 BPM in 4/4: one bar lasts 2.4 s.\n\nAfter a first Run, « Multi-Zone MIDI Selector » draws this file as a piano roll: one row per semitone, one colour per channel, and the file's bars and beats. Two zones are set on it, the second bar and the fourth. A drag on the roll traces a selection, a drag inside it moves it, and « Add zone » puts it in the list; the cross of a zone removes it. The snap brings the edges to the beat, to the bar, or nowhere. The wheel zooms, and the bar under the roll scrolls.\n\n« Extract MIDI Zones (Selector) » keeps the designated passages of the file and puts them end to end, and « MIDI Listening Point » plays them. At the start of each passage, the tempo, the instrument and the controllers in force are restated. « Straddling notes » decides the fate of a note that crosses an edge, and « Placement » can leave each passage in its place.\n\nChanging a zone puts the extraction and the listening back on hold, and Run redoes them."
+      }
+    },
+    {
+      "id": "melodie",
+      "type": "atelier",
+      "position": { "x": 40, "y": 500 },
+      "data": { "ficheId": "melodie-aleatoire", "parametres": { "Tempo": 100, "Mesures": 4, "Graine": 7, "Instrument": 0 } }
+    },
+    {
+      "id": "accords",
+      "type": "atelier",
+      "position": { "x": 40, "y": 860 },
+      "data": { "ficheId": "accords-joues", "parametres": { "Tempo": 120, "Durée": 8, "Façon": "roule", "Graine": 1, "Instrument": 48 } }
+    },
+    {
+      "id": "melangeur",
+      "type": "atelier",
+      "position": { "x": 480, "y": 660 },
+      "data": { "ficheId": "melangeur-midi", "parametres": { "Vélocité 2": 70, "Transposition 2": -12 } }
+    },
+    {
+      "id": "selecteur",
+      "type": "atelier",
+      "position": { "x": 860, "y": 540 },
+      "data": {
+        "ficheId": "selecteur-multi-zones-midi",
+        "parametres": {},
+        "zonesSelectionnees": [{ "debut": 2.4, "duree": 2.4 }, { "debut": 7.2, "duree": 2.4 }]
+      }
+    },
+    {
+      "id": "extrait",
+      "type": "atelier",
+      "position": { "x": 1420, "y": 620 },
+      "data": { "ficheId": "extraire-zones-midi", "parametres": {} }
+    },
+    {
+      "id": "ecoute",
+      "type": "atelier",
+      "position": { "x": 1780, "y": 620 },
+      "data": { "ficheId": "point-ecoute-midi", "parametres": {} }
+    }
+  ],
+  "edges": [
+    { "id": "e-melodie-melangeur", "source": "melodie", "target": "melangeur", "sourceHandle": "out:1", "targetHandle": "in:0", "type": "arete-personnalisee" },
+    { "id": "e-accords-melangeur", "source": "accords", "target": "melangeur", "sourceHandle": "out:1", "targetHandle": "in:1", "type": "arete-personnalisee" },
+    { "id": "e-melangeur-selecteur", "source": "melangeur", "target": "selecteur", "sourceHandle": "out:0", "targetHandle": "in:0", "type": "arete-personnalisee" },
+    { "id": "e-selecteur-midi", "source": "selecteur", "target": "extrait", "sourceHandle": "out:0", "targetHandle": "in:0", "type": "arete-personnalisee" },
+    { "id": "e-selecteur-zones", "source": "selecteur", "target": "extrait", "sourceHandle": "out:1", "targetHandle": "in:1", "type": "arete-personnalisee" },
+    { "id": "e-extrait-ecoute", "source": "extrait", "target": "ecoute", "sourceHandle": "out:0", "targetHandle": "in:0", "type": "arete-personnalisee" }
+  ],
+  "metas": [],
+  "viewport": { "x": 0, "y": 0, "zoom": 0.6 }
+}
