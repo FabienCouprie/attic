@@ -72,15 +72,21 @@ export interface PerteAuChargement {
   reglages: string[];
   /** Le format du fichier, s'il est plus récent que celui que cette version écrit. */
   formatFutur: number | null;
+  /**
+   * Les médias que le projet désigne sur le disque et que l'ouverture n'y a pas retrouvés :
+   * `id (ficheId) · chemin`. Ajouté le 2026-12-12 pour les prises enregistrées depuis un nœud, que
+   * le projet ne garde que par leur chemin ; ce sont les seules que l'ouverture y range aujourd'hui.
+   */
+  medias: string[];
 }
 
 export function perteAuChargementVide(): PerteAuChargement {
-  return { aretes: [], fiches: [], reglages: [], formatFutur: null };
+  return { aretes: [], fiches: [], reglages: [], formatFutur: null, medias: [] };
 }
 
 export function rienDePerduAuChargement(p: PerteAuChargement): boolean {
   return p.aretes.length === 0 && p.fiches.length === 0
-    && p.reglages.length === 0 && p.formatFutur === null;
+    && p.reglages.length === 0 && p.formatFutur === null && p.medias.length === 0;
 }
 
 /**
@@ -91,7 +97,7 @@ export function rienDePerduAuChargement(p: PerteAuChargement): boolean {
  */
 export function rapportDuChargement(p: PerteAuChargement, libelles: {
   format: (v: number) => string; aretes: (n: number) => string;
-  fiches: (n: number) => string; reglages: (n: number) => string;
+  fiches: (n: number) => string; reglages: (n: number) => string; medias: (n: number) => string;
 }, max = 8): string {
   const lignes: string[] = [];
   const bloc = (titre: string, items: string[]) => {
@@ -104,5 +110,6 @@ export function rapportDuChargement(p: PerteAuChargement, libelles: {
   bloc(libelles.fiches(p.fiches.length), p.fiches);
   bloc(libelles.reglages(p.reglages.length), p.reglages);
   bloc(libelles.aretes(p.aretes.length), p.aretes);
+  bloc(libelles.medias(p.medias.length), p.medias);
   return lignes.join("\n");
 }

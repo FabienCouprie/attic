@@ -56,6 +56,12 @@ const RECUPERES = new Map([
 /** Ce que le projet écrit de plus qu'au 2026-11-11, chaque champ avec sa raison. */
 const AJOUTS_AU_PROJET = new Map([
   ["engendrePar", "qui a demandé ce nœud et sous quelle signature : sans lui, un graphe engendré rouvert serait reposé au lancer suivant"],
+  ["enregistrementChemin", "le chemin de la prise écrite au disque dès l'arrêt : sans lui, ni le .json ni la séance reprise ne gardaient la prise au micro"],
+]);
+
+/** Les saisies nées après la table, chacune avec sa raison. */
+const SAISIES_NOUVELLES = new Map([
+  ["enregistrementChemin", "le chemin où la prise au micro est écrite, décidé par Fabien le 2026-12-12 : l'ouverture la relit de là"],
 ]);
 
 const tri = (s: Iterable<string>) => [...s].sort();
@@ -77,8 +83,11 @@ describe("la table des genres de saisie", () => {
     //
     // ET LE CHEMIN D'UNE PISTE AUDIO, décidé par Fabien le 2026-11-11 : le projet l'écrivait déjà,
     // la table ne le disait pas. Le fichier ne change pas, la table cesse de se taire.
+    //
+    // ET LE CHEMIN D'UNE PRISE AU MICRO, décidé par Fabien le 2026-12-12 : la prise n'était écrite
+    // nulle part, et le projet rouvert la perdait sans un mot. Voir `ui/prises.ts`.
     expect(tri([...CHAMPS_ENREGISTRES].filter((c) => !AVANT.conserves.includes(c))))
-      .toEqual(["audioChemin", "couleur", "morceaux"]);
+      .toEqual(["audioChemin", "couleur", "enregistrementChemin", "morceaux"]);
   });
 
   it("LE PROJET ÉCRIT LES VINGT CHAMPS QU'IL ÉCRIVAIT À LA MAIN, et ce qui s'y est ajouté depuis, nommé", () => {
@@ -105,8 +114,8 @@ describe("la table des genres de saisie", () => {
 
   it("ET CE QU'ELLE AJOUTE EST NOMMÉ, avec sa raison", () => {
     const ajouts = tri([...CHAMPS_DE_SAISIE].filter((c) => !AVANT.utilisateur.includes(c)));
-    expect(ajouts).toEqual(tri(RECUPERES.keys()));
-    for (const [champ, raison] of RECUPERES) {
+    expect(ajouts).toEqual(tri([...RECUPERES.keys(), ...SAISIES_NOUVELLES.keys()]));
+    for (const [champ, raison] of [...RECUPERES, ...SAISIES_NOUVELLES]) {
       expect(raison.length, `${champ} : écrire pourquoi il est une saisie`).toBeGreaterThan(20);
     }
   });
