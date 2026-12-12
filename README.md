@@ -62,7 +62,7 @@ See [`PORTING-A-DOMAIN.md`](PORTING-A-DOMAIN.md) for the concrete plugin/UI cont
 
 ### Prerequisites
 
-- Node.js 18+ (tested with v24.18.0)
+- Node.js 22.12 or later, but not 23 or 25: Vitest 5 requires `^22.12.0 || ^24.0.0 || >=26.0.0`, and Electron 43 and Vite 8 need 22.12 at least (CI runs Node 22; tested locally with v26.5.0)
 - Python 3.x (optional, for the Python Processor node)
 - Julia (optional, for the Julia Processor node)
 - Ollama (optional, for the LLM Ollama node)
@@ -71,11 +71,11 @@ See [`PORTING-A-DOMAIN.md`](PORTING-A-DOMAIN.md) for the concrete plugin/UI cont
 
 ```bash
 npm install          # dependencies, plus the tolerant downloads of `postinstall`
-npm run assets       # the 20 manifest models, the demo collection, Csound — each checked by SHA-256
+npm run assets       # the 45 manifest models, the demo collection, Csound — each checked by SHA-256
 npm run verify:resources
 ```
 
-`git clone` brings **no model**: they are excluded from git and live on the [`assets`](https://github.com/FabienCouprie/attic/releases/tag/assets) release. `npm install` alone leaves a checkout that cannot run most AI nodes — its `postinstall` fetches a few packages in *tolerant* mode, which means a network failure is silent by design.
+`git clone` brings **no model**: they are excluded from git and live on the [`assets`](https://github.com/FabienCouprie/attic/releases/tag/assets) release, apart from two that are too large for it and come from Hugging Face. `npm install` alone leaves a checkout that cannot run most AI nodes — its `postinstall` fetches a few packages in *tolerant* mode, which means a network failure is silent by design.
 
 `npm run assets` is what closes that gap. It reads `scripts/modeles-manifest.json`, downloads only what is missing or the wrong size, checks every SHA-256 before putting a file in place, and unpacks each archive under the root its manifest entry declares. Run it again at any time: it takes nothing it already has.
 
@@ -131,12 +131,12 @@ npm run lint # oxlint
 
 ## ONNX Models
 
-**The installer carries no AI model.** Since 2026-10-08, `public/oonx` is no longer in `build.extraResources`, and `build.files` already excluded `dist/oonx/**/*` — so nothing leads a model into the package. The twenty models of `scripts/modeles-manifest.json` are published on the [`assets`](https://github.com/FabienCouprie/attic/releases/tag/assets) release, each with its size and SHA-256, and are fetched on demand:
+**The installer carries no AI model.** Since 2026-10-08, `public/oonx` is no longer in `build.extraResources`, and `build.files` already excluded `dist/oonx/**/*` — so nothing leads a model into the package. The 45 models of `scripts/modeles-manifest.json` each come with their size and SHA-256. Forty-three are published on the [`assets`](https://github.com/FabienCouprie/attic/releases/tag/assets) release; the other two, both used by MOSS-Image (3.3 GB and 5.7 GB), are larger than a release asset may be and are fetched from Hugging Face, at a pinned commit. All are fetched on demand:
 
-- **in the app**, through the "Fetch the AI models" toolbar icon. Its panel lists **all twenty models** — each with a state mark (`↓` to fetch, `✓` present, `—` no published source) and its weight, so nothing is downloaded before you have seen what it costs. Clicking a present model takes it again, which is how a file damaged by a full disk or an antivirus is repaired; reinstalling the app would not bring it back, since the installer carries none. Downloads go to `%APPDATA%\Attic\ressources`, outside the install directory, so an update never loses them;
+- **in the app**, through the "Fetch the AI models" toolbar icon. Its panel lists **all 45 models** — each with a state mark (`↓` to fetch, `✓` present, `—` no published source) and its weight, so nothing is downloaded before you have seen what it costs. Clicking a present model takes it again, which is how a file damaged by a full disk or an antivirus is repaired; reinstalling the app would not bring it back, since the installer carries none. Downloads go to `%APPDATA%\Attic\ressources`, outside the install directory, so an update never loses them;
 - **from a checkout**, with `npm run assets` (see Install above).
 
-This is the price of the decision, and it should be said plainly: **an installation with no network cannot run any node that needs a model** until it has been fetched once. The first use of such a node costs a download of 0.2 MB to 1.7 GB depending on the package.
+This is the price of the decision, and it should be said plainly: **an installation with no network cannot run any node that needs a model** until it has been fetched once. The first use of such a node costs a download of 0.4 MB to 5.7 GB depending on the package.
 
 The Sherpa-ONNX ASR node needs five browser WASM files in `public/sherpa-onnx-wasm/`. They are fetched from the `assets` release by `scripts/download-sherpa-wasm.cjs`, run from `postinstall`, and each is checked against a SHA-256 pinned in that script — this is executable WebAssembly, so a file that does not match is refused rather than installed. They used to come from the `@siteed/sherpa-onnx.rn` npm package: 864 MB installed for 12.8 MB actually used, none of its JavaScript ever imported, dragging a React Native toolchain (Metro, Expo) that this Electron app never loads and that carried four unfixable advisories. No upstream replacement exists — the official `sherpa-onnx` package ships only a Node build, and k2-fsa publishes no WASM release assets — so the files are pinned at the version that package shipped.
 
@@ -164,7 +164,7 @@ electron/
 
 - [`CHANGELOG.md`](CHANGELOG.md) — Release notes per version
 - [`ARCHITECTURE.md`](ARCHITECTURE.md) — Diagnostic and architecture cleanup plan
-- [`ROADMAP.md`](ROADMAP.md) — Project roadmap (4 visions), re-verified against the code periodically
+- [`ROADMAP.md`](ROADMAP.md) — Project roadmap (4 visions)
 - [`PORTING-A-DOMAIN.md`](PORTING-A-DOMAIN.md) — How to plug a second domain (e.g. image, ETL) into the existing core/UI, and exactly where that isn't clean yet
 - [`ADDING-A-NODE.md`](ADDING-A-NODE.md) — How to add a new plugin node
 - [`REMOVING-A-NODE.md`](REMOVING-A-NODE.md) — How to safely remove one
@@ -174,7 +174,6 @@ electron/
 - [`COMPOSITION-ASSISTEE.md`](COMPOSITION-ASSISTEE.md) — Evaluation of hosting computer-assisted composition (OpenMusic): what already matches, the one representation that blocks the rest, and the licence question, which ruled porting out while Attic was under the MIT License
 - [`QUANTIFICATION-RYTHMIQUE.md`](QUANTIFICATION-RYTHMIQUE.md) — State of the art before writing a line of rhythm quantisation: what GTTM frames and does not solve, the Kant–RQ–qparse lineage that outputs a rhythm tree, why the recent neural work targets a different problem, and the licences
 - [`APP-BREAKDOWN.md`](APP-BREAKDOWN.md) — Historical record of the `App.tsx` → hooks extraction (a completed milestone; `App.tsx` has since grown again as features were added)
-- [`EXERCISE-WORKBOOK.md`](EXERCISE-WORKBOOK.md) — Guided exercises for learning the app
 - [`SECURITY.md`](SECURITY.md) — Vulnerability reporting policy
 - [`TERMS_OF_USE.txt`](TERMS_OF_USE.txt) — The licence notice the installer shows: copyright, GPL-3.0-or-later, the additional permission for DirectML; nothing to accept
 
@@ -182,18 +181,9 @@ electron/
 
 Pushing a `v*.*.*` tag triggers the `Release Electron` workflow (`.github/workflows/release.yml`), which builds and publishes the Windows installer.
 
-**Measured on the published v5.0.0**, because the figures in this file used to come from local builds and were wrong:
+To measure what an installer occupies once installed: `7z x Attic-Setup-X.Y.Z.exe`, then `7z l "$PLUGINSDIR/app-64.7z"` — its last line gives the uncompressed total, which is the installed footprint.
 
-| | bytes | |
-|---|---:|---|
-| `Attic-Setup-5.0.0.exe`, as downloaded | 440,512,087 | 440.5 MB / 420.1 MiB |
-| its payload `app-64.7z`, unpacked to `%TEMP%` during install | 439,931,366 | |
-| **the installed application** | **996,717,321** | 996.7 MB / 950.5 MiB, 733 files |
-| of which bundled resources (`extraResources`) | 309,996,432 | 310.0 MB / 295.6 MiB |
-
-To re-measure: `7z x Attic-Setup-X.Y.Z.exe`, then `7z l "$PLUGINSDIR/app-64.7z"` — its last line gives the uncompressed total, which is the installed footprint. Do that rather than trusting this table.
-
-**The SoundFont stays in the installer.** This is settled and not reopened: it is not a model one chooses to fetch, it is what every MIDI instrument in the catalogue sounds through, so an installer without it would open silent. Verified inside the published v5.0.0: `resources\sf2\FluidR3_GM.sf2`, 148,398,306 bytes — the largest single item it carries.
+**The SoundFont stays in the installer.** This is settled and not reopened: it is not a model one chooses to fetch, it is what every MIDI instrument in the catalogue sounds through, so an installer without it would open silent.
 
 What it does share with the models is that it is **not stored in Git**. It travels in `assets.zip` on the dedicated [`assets`](https://github.com/FabienCouprie/attic/releases/tag/assets) release, which the workflow downloads and extracts before building: **2,060,571,648 bytes fetched to obtain 148 MB**, the archive still holding the ONNX models the installer no longer takes. That is a cost on the build, not on what ships, and it is recorded here so it is not mistaken for a question about the SoundFont itself.
 

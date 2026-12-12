@@ -6,9 +6,9 @@ We release security patches for the current minor version line. Please upgrade t
 
 | Version | Supported |
 | :------ | :-------- |
-| 3.1.x (latest: 3.1.7) | ✅ |
-| 3.0.x | ❌ |
-| < 3.0 | ❌ |
+| 5.1.x | ✅ |
+| 5.0.x | ❌ |
+| < 5.0 | ❌ |
 
 ## Reporting a vulnerability
 
@@ -38,7 +38,7 @@ We follow a coordinated disclosure process:
 
 ## Security updates
 
-Security fixes are released as patch versions (for example, `3.1.7` → `3.1.8`). They are announced through:
+Security fixes are released as patch versions (for example, `5.1.3` → `5.1.4`). They are announced through:
 
 - GitHub Releases
 - A GitHub Security Advisory
@@ -51,35 +51,6 @@ Always keep your installation updated to the latest supported version.
 Advisories that cannot be fixed by any change we can make, and why we accept
 them. Each entry records the analysis so it does not have to be redone at every
 review.
-
-### `adm-zip` — GHSA-vwc7-r8mq-g2x9 (moderate, dismissed as *not used*)
-
-> adm-zip extraction follows destination symlinks, allowing arbitrary file overwrite
-
-**No patched version exists.** 0.6.0 is the latest release and the advisory
-covers `>= 0.5.9, <= 0.6.0`. The only version outside that range is 0.5.8 — ten
-patch releases back, and npm itself classifies the downgrade as breaking.
-
-**The advisory targets `extractAllTo` and `extractEntryTo`. Attic never calls
-either.** Verified across `electron/`, `scripts/` and `src/`: no occurrence. The
-only place the app reads a `.zip` is the node importer, which iterates entries
-itself and writes each one with `fs.writeFileSync`, after resolving and
-validating the destination against the installation directory (see
-`electron/extraire-node-zip.cjs`, and its Zip Slip tests).
-
-**We cannot remove the dependency.** `onnxruntime-node` declares `adm-zip`
-itself, so it stays in the tree even if our own code stops using it — and
-dropping `onnxruntime-node` would remove Demucs, Stable Audio 3 and SDXS-512.
-Forcing 0.5.8 through `overrides` would likely break that package's install
-script, which *does* call `extractEntryTo`: we would trade a vulnerability we
-never exercise for ONNX binaries that no longer install.
-
-**The one place the vulnerable API does run** is `onnxruntime-node`'s install
-script, extracting an archive it downloaded from Microsoft's CDN during
-`npm install` — on a developer machine, not in the shipped application.
-
-*Re-examine this entry if `adm-zip` publishes a patched release, or if the app
-ever starts calling an adm-zip extraction API.*
 
 ### `sprintf-js` — GHSA-hp3w-g68c-fv3c / CVE-2026-97058 (moderate, dismissed as *tolerable risk*)
 
@@ -185,6 +156,46 @@ section.
 
 *Re-examine this entry if an advisory names glob 7 itself, if glob reaches the
 production tree, or if any of our own code starts calling glob.*
+
+## Resolved advisories
+
+Advisories that once stood among the accepted risks and have since been fixed.
+They stay here so that a reviewer who remembers the old analysis finds what
+replaced it.
+
+### `adm-zip` — GHSA-vwc7-r8mq-g2x9 (moderate, fixed in 0.6.1)
+
+> adm-zip extraction follows destination symlinks, allowing arbitrary file overwrite
+
+**Fixed, no longer accepted.** The advisory covers `>= 0.5.9, <= 0.6.0`. In
+0.6.1, `extractEntryTo`, `extractAllTo` and `extractAllToAsync` refuse to write
+through a symlink that already exists inside the target directory. The project
+has required `^0.6.1` since 2026-09-19, as a direct dependency and through
+`overrides`, which also forces the copy that `onnxruntime-node` declares
+(`^0.6.0`); the lockfile holds a single copy, 0.6.1. GitHub closed alert 56 as
+fixed on 2026-09-20.
+
+**Where the extraction APIs run.** The application itself calls none of them.
+In `electron/`, the node importer (`electron/extraire-node-zip.cjs`, and its Zip
+Slip tests) and the model download (`electron/ipc-modeles.cjs`) read each entry
+and write it with `fs.writeFileSync`, after checking that its resolved path
+stays inside the destination. Three places do call them, none of them in the
+shipped application:
+
+- `scripts/outils-natifs.cjs`, in `recupererAmont`: `extractAllTo` on an
+  upstream release archive, under `--construire`, on a developer machine;
+- the same file, in `telecharger`: `extractAllTo` on an archive from our
+  `assets` release, under `--telecharger`. `npm run outils` and `npm run assets` run it,
+  and so does the release workflow, in both build jobs, before packaging;
+- `onnxruntime-node`'s install script: `extractEntryTo` on a package it
+  downloads from NuGet during `npm install`.
+
+In `outils-natifs.cjs`, the archive's SHA-256 is compared with
+`scripts/outils-manifest.json` before it is extracted. The comparison is
+skipped for an entry that has no SHA-256; on 2026-12-12, every entry had one.
+
+*Re-examine this entry if an advisory names adm-zip 0.6.1 or later, or if the
+application starts calling an adm-zip extraction API.*
 
 ## Acknowledgments
 
