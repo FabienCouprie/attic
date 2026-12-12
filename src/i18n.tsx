@@ -878,6 +878,10 @@ const DICO_RUNTIME: Record<string, Record<Langue, string>> = {
     fr: "Le calcul hors du fil s'est arrêté net : son worker est mort avant de répondre, et le navigateur n'en donne pas la cause.",
     en: "The off-thread computation stopped dead: its worker died before answering, and the browser gives no cause.",
   },
+  "msg.onnx_carte_perdue": {
+    fr: "La carte graphique a lâché pendant le calcul ({__VAR_0__}). Le prochain lancement repartira sur une session neuve.",
+    en: "The graphics card gave out during the computation ({__VAR_0__}). The next run will start on a fresh session.",
+  },
   "msg.worker_message_illisible": {
     fr: "Le worker a renvoyé un message illisible : une valeur non transférable l'a fait échouer au passage.",
     en: "The worker returned an unreadable message: a non-transferable value failed to cross.",

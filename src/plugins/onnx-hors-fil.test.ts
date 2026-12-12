@@ -79,6 +79,43 @@ describe("une inférence hors du fil", () => {
     expect(w.termine).toBe(true);
   });
 
+  // D16-C, décision de Fabien du 2026-12-12 : la session d'un appareil perdu échouait puis bloquait.
+  it("UNE CARTE QUI LÂCHE AU REPOS FAIT QUITTER L'OUVRIER, et la demande suivante en crée un neuf", async () => {
+    const { inferer } = await import("./onnx-hors-fil");
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const p = inferer(DEMANDE);
+    await attendre();
+    const w = FauxWorker.crees[0];
+    w.repondre({ type: "done", requestId: w.postes[0].requestId, resultat: new Float32Array(1) });
+    await p;
+    w.repondre({ type: "carte-perdue", raison: "Device was lost" });
+    expect(w.termine).toBe(true);
+    void inferer(DEMANDE).catch(() => {});
+    await attendre();
+    expect(FauxWorker.crees).toHaveLength(2);
+  });
+
+  it("UNE CARTE QUI LÂCHE PENDANT UNE DEMANDE LA FAIT ÉCHOUER, avec la raison, au lieu de la laisser attendre", async () => {
+    const { inferer } = await import("./onnx-hors-fil");
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const p = inferer(DEMANDE);
+    await attendre();
+    const w = FauxWorker.crees[0];
+    w.repondre({ type: "carte-perdue", raison: "createBuffer failed" });
+    await expect(p).rejects.toThrow("createBuffer failed");
+    expect(w.termine).toBe(true);
+  });
+
+  it("UNE ERREUR ORDINAIRE GARDE L'OUVRIER : seul le worker dit que la carte a lâché", async () => {
+    const { inferer } = await import("./onnx-hors-fil");
+    const p = inferer(DEMANDE);
+    await attendre();
+    const w = FauxWorker.crees[0];
+    w.repondre({ type: "error", requestId: w.postes[0].requestId, msg: "modèle illisible" });
+    await expect(p).rejects.toThrow("modèle illisible");
+    expect(w.termine).toBe(false);
+  });
+
   it("UN OUVRIER QUI MEURT FAIT ÉCHOUER LA DEMANDE au lieu de la laisser attendre", async () => {
     const { inferer } = await import("./onnx-hors-fil");
     const p = inferer(DEMANDE);
