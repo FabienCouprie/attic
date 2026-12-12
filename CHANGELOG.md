@@ -1972,6 +1972,25 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Fixed
 
+- **UNE SÉANCE ARRÊTÉE D'UN COUP SE DIT AU LANCEMENT SUIVANT : UNE SORTIE PROPRE ÉCRIT DÉSORMAIS SA FIN DANS LE JOURNAL.** Demande de Fabien du 2026-12-12 (« Oui, la fin de séance »). Elle comble le premier manque laissé par l'entrée suivante : une mort brutale du principal ne laissait aucune ligne.
+  - **Ce qui manquait.** La 6ᵉ mort du GPU, un `taskkill` ou une coupure de courant tuent le principal sans qu'aucun écouteur ne se déclenche. Au lancement suivant, le journal relisait la séance précédente sans rien en dire : il fallait remarquer soi-même qu'elle s'arrêtait net.
+  - **La fin s'écrit.** Une sortie propre note « Attic se ferme. » à `will-quit` (`electron/plantages.cjs`). `app.quit()` est la seule sortie de `main.cjs`, par la fermeture de la dernière fenêtre et par `app:quitter`, et les deux chemins ont été éprouvés. À la fin d'une session Windows, rien ne garantit que `will-quit` passe : `session-end` écrit d'abord le stockage de la page, puis la fin. Ce dernier chemin n'est éprouvé que par une doublure.
+  - **Le lancement suivant le constate.** `seancePrecedente` (`electron/journal-plantages.cjs`) lit les lignes reprises de la séance précédente. Une séance est finie quand une fin suit son dernier démarrage. Sinon, un avertissement le dit, avec l'heure locale de sa dernière ligne : « La séance précédente s'est arrêtée sans se fermer ; sa dernière ligne date de 17:28:57. Les gestes de sa dernière minute environ peuvent manquer au graphe. »
+    - La dernière phrase vient de la mesure de D7 : `localStorage` n'atteint le disque qu'environ une fois par minute.
+    - C'est un avertissement, et non une erreur : un `taskkill` voulu ou une coupure de courant y mènent aussi. La pastille ne monte donc pas.
+    - Au premier lancement, rien n'est dit.
+  - **Éprouvé dans l'application**, Electron lancé sur le `dist/` de l'arbre, avec un profil jetable, en cinq lancements à la suite :
+    - premier lancement : rien n'est constaté. La dernière fenêtre fermée, « Attic se ferme. » est écrit, et l'application sort avec le code 0 ;
+    - deuxième lancement : rien n'est constaté. `app:quitter` écrit lui aussi sa fin ;
+    - troisième lancement, abattu par `taskkill /F` : aucune fin n'est écrite ;
+    - quatrième lancement : l'avertissement donne 17:28:57, l'heure de la dernière ligne de la séance abattue, et la pastille reste vide. Une rafale de morts du GPU suit : cinq sont journalisées, et le FATAL de la sixième ferme l'application sans écrire de fin ;
+    - cinquième lancement : l'avertissement donne 17:30:03, l'heure de la dernière ligne avant le FATAL.
+  - **Tenu par** cinq cas neufs dans `electron/journal-plantages.test.ts` et quatre dans `electron/plantages.test.ts`. Le cas de cohérence des mots lit désormais aussi les clés de la fin de séance. Trois défauts plantés ont été vérifiés, et chacun fait tomber son cas : la fin attachée à un autre événement que `will-quit`, le démarrage ignoré à la lecture de la séance, et le constat fait même pour une séance finie.
+  - **Ce qui reste.**
+    - Sur un profil où la version précédente a déjà écrit un journal, donc sans fin, le premier lancement de cette version dira à tort que la séance précédente s'est arrêtée d'un coup. Seuls les profils de développement sont touchés : le journal n'est dans aucune version publiée.
+    - Deux instances lancées sur le même profil mêlent leurs lignes dans le même fichier, et la lecture peut alors se tromper. Rien n'empêche ces deux instances : `main.cjs` ne prend pas de verrou d'instance unique.
+    - Sous Linux et sous macOS, une extinction du système n'est pas écoutée : `session-end` n'existe que sous Windows.
+
 - **UNE PANNE NE LAISSE PLUS UNE PAGE BLANCHE MUETTE NI UN DIALOGUE ANGLAIS QUI BLOQUE L'APPLICATION, ET CE QUI ARRIVE ENTRE DANS UN JOURNAL OUVERT DEPUIS LA BARRE DU HAUT.** Neuf décisions de Fabien du 2026-12-12 (D1 à D9), prises sur cinq pannes reproduites le même jour dans une instance jetable, et sa consigne : « rendre une fenêtre de log visible dans l'application à la demande via clic sur le menu du haut avec des modes du plus au moins verbeux ».
   - **Ce qui se passait, mesuré sur Electron 43.8.3.** Aucun écouteur de `render-process-gone`, de `child-process-gone`, d'`uncaughtException` ni d'`unresponsive` n'existait dans `electron/`.
     - Un rendu mort laissait une fenêtre entièrement blanche, sans un mot. Ctrl+R et F5 n'y faisaient rien, et la fermer prenait 3,0 s.
@@ -2015,7 +2034,7 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
     - Fermeture du rendu mort en 5 ms, puis sortie de l'application avec le code 0.
   - **Tenu par** `electron/journal-plantages.test.ts` (12 cas), `electron/plantages.test.ts` (22), `electron/fenetre-journal.test.ts` (10) et deux cas neufs dans `electron/fermeture-sauvegarde.test.ts`. `pont-canaux.test.ts` et `preload-bac-a-sable.test.ts` lisent désormais les deux préchargements. Deux défauts plantés ont été vérifiés : l'attente remise sur un rendu mort, puis l'écriture du stockage ôtée à la mort du GPU. Chacun fait tomber son cas.
   - **Ce qui n'est pas fait.**
-    - Une mort brutale du principal (FATAL du GPU, `taskkill`) ne laisse d'elle-même aucune ligne : seule l'absence de fin de séance la montre.
+    - Une mort brutale du principal (FATAL du GPU, `taskkill`) ne laisse d'elle-même aucune ligne. Le lancement suivant le dit désormais : voir l'entrée de la fin de séance, juste au-dessus.
     - Ce que Chromium pardonne aux morts du GPU espacées n'a pas été mesuré.
     - Rien n'a été vérifié sous Linux ni sous macOS.
     - Une levée dans le rendu propre d'`Atelier` atteint encore la frontière d'erreur globale de `src/main.tsx`. Elle est nommée ici, non traitée.

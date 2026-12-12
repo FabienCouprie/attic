@@ -38,7 +38,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const util = require("util");
-const { creerJournal, capturerConsole } = require("./journal-plantages.cjs");
+const { creerJournal, capturerConsole, seancePrecedente } = require("./journal-plantages.cjs");
 const T = require("./plantages-textes.cjs");
 const { installerFenetreJournal } = require("./fenetre-journal.cjs");
 
@@ -235,7 +235,39 @@ function installerEcouteurs({ app, BrowserWindow, dialog, session, journal, etat
     });
   });
 
+  // ─── La fin de séance ───
+  // UNE SORTIE PROPRE S'ÉCRIT, pour que la séance qui n'en a pas se reconnaisse au lancement suivant
+  // (`seancePrecedente`). `app.quit()` est la seule sortie de `main.cjs`, par `app:quitter` et par la
+  // fermeture de la dernière fenêtre (lu le 2026-12-12), et il passe par `will-quit`. Qu'une fin de
+  // session Windows y passe aussi n'a pas été mesuré : `session-end` écrit la fin, et le stockage,
+  // avant elle.
+  let finEcrite = false;
+  const marquerFin = (cle) => {
+    if (finEcrite) return;
+    finEcrite = true;
+    try { dire("info", "principal", cle); } catch { /* jamais de levée */ }
+  };
+  app.on("will-quit", () => marquerFin("seance.fin"));
+  app.on("browser-window-created", (_e, fenetre) => {
+    if (!fenetre || typeof fenetre.on !== "function") return;
+    fenetre.on("session-end", () => { ecrireStockage(); marquerFin("seance.fin.systeme"); });
+  });
+
   return { mortsGpu: () => mortsGpu };
+}
+
+/**
+ * Dit au lancement que la séance précédente s'est arrêtée sans se fermer. UN AVERTISSEMENT, ET NON
+ * UNE ERREUR : un `taskkill` voulu ou une coupure de courant y mènent aussi, et la pastille ne compte
+ * que les erreurs de l'application.
+ */
+function constaterInterruption({ journal, etat, precedente, maintenant = new Date() }) {
+  if (!precedente || precedente.finie) return null;
+  const valeurs = { derniere: T.heureLisible(precedente.derniere, maintenant) };
+  return journal.noter({
+    niveau: "avertissement", source: "principal", cle: "seance.interrompue", valeurs,
+    message: T.formuler(etat.langue, "seance.interrompue", valeurs),
+  });
 }
 
 /**
@@ -247,6 +279,8 @@ function installerEcouteurs({ app, BrowserWindow, dialog, session, journal, etat
 function installerPlantages({ electron, dev, proc = process, systemeFichiers = fs }) {
   const { app, BrowserWindow, dialog, ipcMain, shell, clipboard, session } = electron;
   const journal = creerJournal({ dossier: app.getPath("userData"), fs: systemeFichiers });
+  // LA SÉANCE PRÉCÉDENTE, telle que le journal vient de relire ses lignes.
+  const precedente = seancePrecedente(journal.entrees());
   // LA LANGUE DU SYSTÈME EN ATTENDANT CELLE DE L'INTERFACE : `app.getLocale()` ne répond qu'une fois
   // l'application prête, et la barre d'outils annonce la sienne en montant.
   const etat = { langue: T.langueDe(Intl.DateTimeFormat().resolvedOptions().locale), annoncee: false };
@@ -255,10 +289,11 @@ function installerPlantages({ electron, dev, proc = process, systemeFichiers = f
   capturerConsole(console, journal, util.format);
   const lancement = { version: app.getVersion(), electron: proc.versions.electron, plateforme: `${proc.platform} ${os.release()}` };
   journal.noter({ niveau: "info", source: "principal", cle: "demarrage", valeurs: lancement, message: T.formuler(etat.langue, "demarrage", lancement) });
+  constaterInterruption({ journal, etat, precedente });
 
   const fenetre = installerFenetreJournal({ app, BrowserWindow, ipcMain, shell, clipboard, journal, etat, dev });
   installerEcouteurs({ app, BrowserWindow, dialog, session, journal, etat, proc, ouvrirJournal: fenetre.ouvrir, estLeJournal: fenetre.estLeJournal });
   return { journal, etat, fenetre };
 }
 
-module.exports = { MORT_GPU_FATALE, installerPlantages, installerEcouteurs, lireConsole, texteDe };
+module.exports = { MORT_GPU_FATALE, installerPlantages, installerEcouteurs, constaterInterruption, lireConsole, texteDe };

@@ -9,7 +9,9 @@
 // secondes » : le journal de session écrit 1,5 s après le dernier geste, et un geste fait 0,2 s avant
 // la mort du rendu a été perdu (mesuré le 2026-12-12). « Trois arrêts rapprochés », « au sixième » :
 // le rendu logiciel et la fermeture forcée ont été mesurés deux fois, par rafales de moins de deux
-// minutes ; ce que Chromium pardonne sur une plus longue durée ne l'a pas été.
+// minutes ; ce que Chromium pardonne sur une plus longue durée ne l'a pas été. « Les gestes de sa
+// dernière minute environ » : `localStorage` n'atteint le disque qu'environ une fois par minute, et
+// des gestes faits 1 à 29 s avant une mort brutale du principal ont été perdus (le même jour).
 
 const TEXTES = {
   fr: {
@@ -26,6 +28,9 @@ const TEXTES = {
     "page.rejet": "Promesse rejetée sans gestionnaire dans la page : {message}",
     "stockage.ecrit": "Stockage de la page écrit sur le disque.",
     "stockage.echec": "Le stockage de la page n'a pas pu être écrit sur le disque : {message}",
+    "seance.fin": "Attic se ferme.",
+    "seance.fin.systeme": "Attic se ferme avec la session Windows.",
+    "seance.interrompue": "La séance précédente s'est arrêtée sans se fermer ; sa dernière ligne date de {derniere}. Les gestes de sa dernière minute environ peuvent manquer au graphe.",
 
     "raison.crashed": "plantage",
     "raison.oom": "mémoire épuisée",
@@ -79,6 +84,9 @@ const TEXTES = {
     "page.rejet": "Unhandled promise rejection in the page: {message}",
     "stockage.ecrit": "Page storage written to disk.",
     "stockage.echec": "Page storage could not be written to disk: {message}",
+    "seance.fin": "Attic is closing.",
+    "seance.fin.systeme": "Attic is closing with the Windows session.",
+    "seance.interrompue": "The previous session stopped without closing; its last line dates from {derniere}. Edits from about its last minute may be missing from the graph.",
 
     "raison.crashed": "crash",
     "raison.oom": "out of memory",
@@ -139,9 +147,22 @@ function nommerRaison(langue, raison) {
   return nom === cle ? String(raison) : nom;
 }
 
+/**
+ * Une heure locale lisible dans les deux langues : « 13:02:48 » le jour même, précédée de la date
+ * sinon. Elle est écrite dans les valeurs de l'entrée, que la fenêtre redit telles quelles.
+ */
+function heureLisible(iso, maintenant = new Date()) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "?";
+  const p = (n) => String(n).padStart(2, "0");
+  const heure = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  if (d.toDateString() === maintenant.toDateString()) return heure;
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${heure}`;
+}
+
 /** Ce dont la fenêtre du journal a besoin : ses libellés, et les phrases des entrées. */
 function textesDeLaPage(langue) {
   return { ...(TEXTES[langue] ?? TEXTES.en) };
 }
 
-module.exports = { TEXTES, langueDe, formuler, nommerRaison, textesDeLaPage };
+module.exports = { TEXTES, langueDe, formuler, nommerRaison, heureLisible, textesDeLaPage };

@@ -1,7 +1,7 @@
 // electron/plantages.test.ts — Ce que fait l'application quand une de ses parties meurt ou se fige.
 //
 // Chaque cas porte une décision de Fabien du 2026-12-12 (D1 à D9), prise sur des pannes reproduites
-// le même jour dans une instance jetable. Les doublures remplacent Electron ; l'épreuve dans
+// le même jour dans une instance jetable, ou la fin de séance qu'il a demandée ensuite. Les doublures remplacent Electron ; l'épreuve dans
 // l'application, elle, a été faite à la main et sa méthode est dans le CHANGELOG.
 import { describe, it, expect, vi } from "vitest";
 import { EventEmitter } from "node:events";
@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const require_ = createRequire(import.meta.url);
-const { installerEcouteurs, lireConsole, texteDe, MORT_GPU_FATALE } = require_("./plantages.cjs");
+const { installerEcouteurs, constaterInterruption, lireConsole, texteDe, MORT_GPU_FATALE } = require_("./plantages.cjs");
 const { creerJournal } = require_("./journal-plantages.cjs");
 const T = require_("./plantages-textes.cjs");
 
@@ -260,6 +260,47 @@ describe("D7 — l'écriture du stockage", () => {
   });
 });
 
+describe("la fin de séance", () => {
+  it("une sortie propre écrit sa fin, une seule fois", () => {
+    const m = montage();
+    m.app.emit("will-quit");
+    m.app.emit("will-quit");
+    expect(m.entrees().map((e: any) => [e.niveau, e.cle, e.message])).toEqual([["info", "seance.fin", "Attic se ferme."]]);
+  });
+
+  it("la fin d'une session Windows écrit le stockage puis la fin, avant que le système ne tue le processus", () => {
+    const m = montage();
+    const fenetre = new EventEmitter();
+    m.app.emit("browser-window-created", {}, fenetre);
+    fenetre.emit("session-end");
+    m.app.emit("will-quit");
+    expect(m.flushStorageData).toHaveBeenCalledTimes(1);
+    expect(m.entrees().map((e: any) => e.cle)).toEqual(["seance.fin.systeme"]);
+  });
+
+  it("le lancement suivant dit une séance arrêtée sans se fermer, en avertissement, à l'heure de sa dernière ligne", () => {
+    const journal = creerJournal({ dossier: "/profil", fs: disqueMuet });
+    const maintenant = new Date(2026, 11, 12, 15, 0, 0);
+    const derniere = new Date(2026, 11, 12, 13, 2, 48).toISOString();
+    const e = constaterInterruption({ journal, etat: { langue: "fr" }, precedente: { finie: false, derniere }, maintenant });
+    expect([e.niveau, e.source, e.message]).toEqual(["avertissement", "principal",
+      "La séance précédente s'est arrêtée sans se fermer ; sa dernière ligne date de 13:02:48. Les gestes de sa dernière minute environ peuvent manquer au graphe."]);
+    // UN AVERTISSEMENT NE FAIT PAS MONTER LA PASTILLE : un `taskkill` voulu y mène aussi.
+    expect(journal.nonVues()).toBe(0);
+    // Un autre jour, la date précède l'heure.
+    const veille = new Date(2026, 11, 11, 23, 59, 1).toISOString();
+    expect(constaterInterruption({ journal, etat: { langue: "en" }, precedente: { finie: false, derniere: veille }, maintenant }).message)
+      .toBe("The previous session stopped without closing; its last line dates from 2026-12-11 23:59:01. Edits from about its last minute may be missing from the graph.");
+  });
+
+  it("ne dit rien d'une séance finie, ni au premier lancement", () => {
+    const journal = creerJournal({ dossier: "/profil", fs: disqueMuet });
+    expect(constaterInterruption({ journal, etat: { langue: "fr" }, precedente: { finie: true, derniere: new Date().toISOString() } })).toBeNull();
+    expect(constaterInterruption({ journal, etat: { langue: "fr" }, precedente: null })).toBeNull();
+    expect(journal.entrees()).toEqual([]);
+  });
+});
+
 describe("les mots", () => {
   it("existent dans les deux langues, clé pour clé", () => {
     expect(Object.keys(T.TEXTES.en).sort()).toEqual(Object.keys(T.TEXTES.fr).sort());
@@ -270,7 +311,9 @@ describe("les mots", () => {
     const cles = new Set([
       ...[...source.matchAll(/dire\("\w+", "[\w-]+", "([\w.]+)"/g)].map((x) => x[1]),
       ...[...source.matchAll(/formuler\("([\w.]+)"/g)].map((x) => x[1]),
+      ...[...source.matchAll(/(?:marquerFin\(|cle: )"([\w.]+)"/g)].map((x) => x[1]),
     ]);
+    for (const neuve of ["demarrage", "seance.fin", "seance.fin.systeme", "seance.interrompue"]) expect([...cles]).toContain(neuve);
     expect(cles.size).toBeGreaterThanOrEqual(15);
     for (const cle of cles) {
       expect(T.TEXTES.fr, cle).toHaveProperty([cle]);
