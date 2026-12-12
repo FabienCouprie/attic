@@ -50,6 +50,7 @@ import ts from "typescript";
 import { CLES_CONNUES } from "../i18n";
 import { AretePersonnalisee } from "./AretePersonnalisee";
 import { ErreurBoundary } from "./ErreurBoundary";
+import { MARQUE_FRONTIERE } from "./marque-frontiere";
 import { estGarde } from "./FrontiereLocale";
 import { edgeTypes, nodeTypes } from "./reactflowTypes";
 import { configurerRegistreUI, type RegistreUI } from "./registre-actif";
@@ -148,10 +149,10 @@ describe("le canevas, monté avec une vue et un nœud qui lèvent", () => {
 
   it("LES QUATRE NŒUDS SONT MONTÉS, et les trois fautes ont bien levé : sinon rien n'est éprouvé", () => {
     expect(hote.querySelectorAll(".react-flow__node").length).toBe(4);
-    const tenues = dites.filter((a) => String(a[0]).startsWith("[attic] ")).map((a) => `${a[0]} ${(a[1] as Error).message}`);
-    expect(tenues).toContain("[attic] L'affichage de ce nœud a levé une erreur. la vue a levé");
-    expect(tenues).toContain("[attic] L'affichage de ce nœud a levé une erreur. la vue du bas a levé");
-    expect(tenues).toContain("[attic] Ce nœud ne peut pas s'afficher. le rendu du nœud a levé");
+    const tenues = dites.filter((a) => String(a[0]).startsWith(`${MARQUE_FRONTIERE} `)).map((a) => `${a[0]} ${(a[1] as Error).message}`);
+    expect(tenues).toContain(`${MARQUE_FRONTIERE} L'affichage de ce nœud a levé une erreur. la vue a levé`);
+    expect(tenues).toContain(`${MARQUE_FRONTIERE} L'affichage de ce nœud a levé une erreur. la vue du bas a levé`);
+    expect(tenues).toContain(`${MARQUE_FRONTIERE} Ce nœud ne peut pas s'afficher. le rendu du nœud a levé`);
   });
 
   it("LA FRONTIÈRE GLOBALE N'A RIEN VU : l'écran n'est pas remplacé", () => {
@@ -211,7 +212,7 @@ describe("les tables de React Flow", () => {
   it("UN CÂBLE DONT LE DESSIN LÈVE DEVIENT UN TRAIT DROIT ENTRE SES DEUX BOUTS, et rien d'autre ne tombe", () => {
     const dites: unknown[] = [];
     const espion = vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => { dites.push(args[0]); });
-    const tentatives = () => dites.filter((ligne) => ligne === "[attic] Ce câble ne peut pas se dessiner.").length;
+    const tentatives = () => dites.filter((ligne) => ligne === `${MARQUE_FRONTIERE} Ce câble ne peut pas se dessiner.`).length;
     const bouts = { id: "c1", source: "a", target: "b", sourceX: 10, sourceY: 20, targetX: 110, targetY: 70, selected: false };
     // Hors de tout canevas, le dessin d'un câble lève de lui-même : il lit le magasin de React Flow.
     const poser = (Arete: ComponentType<never>) => {
@@ -388,7 +389,8 @@ const ARBRES: [fichier: string, cadres: Record<string, string>][] = [
  */
 const RENDUS_HORS_FRONTIERE: Record<string, string> = {
   "src/ui/App.tsx : Atelier": "il tient le graphe et son état, et calcule ce que reçoivent les panneaux : une frontière "
-    + "autour de lui démonterait le graphe avec l'erreur. Ce reste est une décision ouverte depuis le 2026-12-12",
+    + "autour de lui démonterait le graphe avec l'erreur. Décision D12-A de Fabien du 2026-12-12 : la frontière globale "
+    + "reste le dernier recours, et son « Réessayer » recharge la page, qui relit l'en-cours (D10-A, `ui/ErreurBoundary.tsx`)",
 };
 
 describe("l'arbre des panneaux", () => {

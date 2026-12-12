@@ -1,14 +1,39 @@
 // ui/ErreurBoundary.tsx — Attrape les erreurs React pour éviter l'écran blanc
-import { Component, type ReactNode } from "react";
+//
+// LA FRONTIÈRE GLOBALE, EN DERNIER RECOURS (D12-A, décision de Fabien du 2026-12-12). Elle est posée
+// dans `main.tsx` autour de l'application entière, et ne reçoit que ce qui lève hors de toute
+// frontière locale (`ui/FrontiereLocale.tsx`) : le rendu d'`Atelier` lui-même, qui tient le graphe.
+//
+// « RÉESSAYER » RECHARGE LA PAGE (D10-A, même jour). Il remontait l'application, et c'était une perte :
+// au remontage, `useEnCours` relit `demarrage().encours`, que `ui/fenetre.ts` ne lit qu'une fois par
+// chargement de page. Mesuré dans l'application : un geste fait, puis l'atelier tombé, « Réessayer »
+// remettait le graphe tel qu'au chargement, et le journal de session réécrivait l'en-cours avec lui.
+// Un rechargement relit l'en-cours courant, mesuré lui aussi : le graphe revient, moins au plus les
+// gestes des 1,5 dernières secondes ; les résultats calculés sont perdus, comme au remontage.
+//
+// ELLE SE DIT AU JOURNAL (D11-B) : sa ligne de la console porte la marque de `ui/marque-frontiere.ts`.
+import { Component, type ErrorInfo, type ReactNode } from "react";
 // `traduire` et non le crochet : une classe n'en a pas, et cet écran remplace l'application entière.
 import { traduire } from "../i18n";
+import { MARQUE_FRONTIERE } from "./marque-frontiere";
 
-interface Props { children: ReactNode }
+interface Props {
+  children: ReactNode;
+  /** Ce que fait « Réessayer » ; les cas y mettent un espion, l'application recharge la page. */
+  recharger?: () => void;
+}
 interface State { erreur: Error | null }
+
+const rechargerLaPage = () => location.reload();
 
 export class ErreurBoundary extends Component<Props, State> {
   state: State = { erreur: null };
   static getDerivedStateFromError(e: Error) { return { erreur: e }; }
+
+  componentDidCatch(e: unknown, info: ErrorInfo) {
+    console.error(`${MARQUE_FRONTIERE} ${traduire("frontiere.application")}`, e, info.componentStack);
+  }
+
   render() {
     if (this.state.erreur) {
       return (
@@ -17,7 +42,7 @@ export class ErreurBoundary extends Component<Props, State> {
           <pre>{this.state.erreur.message}</pre>
           <pre style={{ fontSize: 11, marginTop: 16, opacity: 0.6 }}>{this.state.erreur.stack}</pre>
           <button
-            onClick={() => this.setState({ erreur: null })}
+            onClick={() => (this.props.recharger ?? rechargerLaPage)()}
             style={{ marginTop: 20, padding: "8px 16px", fontSize: 13, cursor: "pointer",
               border: "1px solid #e44", borderRadius: 4, background: "transparent", color: "#e44" }}
           >{traduire("erreurInterface.reessayer")}</button>
