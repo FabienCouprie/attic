@@ -150,5 +150,14 @@ export function useRemiseAZero({ noeudsRef, aretesRef, envoyer, setNodes }: Opti
     reinitialiserAval(nodeId);
   }, [envoyer, setNodes, reinitialiserAval]);
 
-  return { reinitialiserNoeud, reinitialiserPourReglage, reinitialiserAval, reinitialiserTout, changerZones };
+  /**
+   * Ce que Ctrl+Z ou Ctrl+Y vient de changer, aval compris : voir `ceQueChangeLaPose` dans
+   * `ui/historique.ts`. Un réglage, un ↺ ou une suppression remettent leurs nœuds à zéro par ici ; les
+   * défaire y passe aussi, et la passe en cours n'est coupée que si elle exécute l'un d'eux.
+   */
+  const reinitialiserApresHistorique = useCallback((ids: ReadonlySet<string>) => {
+    reinitialiserIds(new Set(ids));
+  }, [reinitialiserIds]);
+
+  return { reinitialiserNoeud, reinitialiserPourReglage, reinitialiserAval, reinitialiserTout, changerZones, reinitialiserApresHistorique };
 }

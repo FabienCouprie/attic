@@ -164,10 +164,15 @@ function Atelier() {
 
   // ── Le SoundFont global, dans hooks/useSoundFont.ts ──
   const { sf2Nom: sf2NomState, chargerSF2 } = useSoundFont({ repertoire, envoyer, enExecution });
+  // ── Remises à zéro et geste des zones, dans hooks/useRemiseAZero.ts ──
+  // Les règles de ce qui s'efface vivent dans core/cycle-de-vie.ts ; ce fichier n'en écrit aucune.
+  // Avant l'historique, qui remet à zéro ce que Ctrl+Z et Ctrl+Y changent.
+  const { reinitialiserNoeud, reinitialiserPourReglage, reinitialiserTout, changerZones, reinitialiserApresHistorique } =
+    useRemiseAZero({ noeudsRef, aretesRef, envoyer, setNodes });
   // ── Historique, Ctrl+Z et Ctrl+Y, vidage du canevas et fichier détaché, dans hooks/useHistorique.ts ;
   // et le balayage des URL de médias qu'il tient avec le canevas, dans hooks/useUrlsMedias.ts ──
   const { pushHistorique, undo, redo, fermerOnglet, detacherFichier } = useHistorique({
-    noeudsRef, aretesRef, grapheRacineRef, envoyer,
+    noeudsRef, aretesRef, grapheRacineRef, envoyer, remettreAZero: reinitialiserApresHistorique,
     setNodes, setEdges, setPile, setSel, setCurrentFilePath, pile, currentFilePath, nodes,
   });
 
@@ -211,12 +216,6 @@ function Atelier() {
     },
   });
   lancerRef.current = lancer;
-
-  // ── Remises à zéro et geste des zones, dans hooks/useRemiseAZero.ts ──
-  // Les règles de ce qui s'efface vivent dans core/cycle-de-vie.ts ; ce fichier n'en écrit aucune.
-  const { reinitialiserNoeud, reinitialiserPourReglage, reinitialiserTout, changerZones } = useRemiseAZero({
-    noeudsRef, aretesRef, envoyer, setNodes,
-  });
 
   // ── Relance après un réglage, dans hooks/useRelanceApresReglage.ts ──
   const { perimerEtRelancer, changerReglage } = useRelanceApresReglage({
