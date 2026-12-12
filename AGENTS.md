@@ -31,7 +31,10 @@ npx vitest run
    Lancer le serveur de développement (`npm run dev`), puis mesurer le composant par le banc
    (section 5) ou exercer le chemin réel. Un comportement non vérifié à l'écran se dit « non
    vérifié », jamais « corrigé ».
-4. **Écrire l'entrée de CHANGELOG**, avec les chiffres relevés.
+4. **Écrire l'entrée dans un fragment neuf**, `changelog.d/AAAA-MM-JJ-<sujet>.md`, avec les
+   chiffres relevés, et jamais dans `CHANGELOG.md`, que seul le versement touche, sur l'ordre de
+   Fabien (contrat `scripts/contrat-changelog.mjs`, section 3). La forme est dans
+   `changelog.d/README.md`, et `npm run changelog:essai` la vérifie.
 
 Ce qui reste bloqué, écarté ou non fait se dit explicitement, avec sa raison. Livrer la moitié d'un
 travail en laissant croire qu'il est entier est le défaut que tout l'appareil de ce dépôt existe
@@ -52,7 +55,7 @@ pour empêcher.
   cohérentes qu'en un point de l'arbre : les régénérer avant de committer, et préférer un commit
   entier à plusieurs commits dont certains échoueraient à leurs propres gardes.
 
-## 3. Les six contrats
+## 3. Les sept contrats
 
 Ils sont vérifiés automatiquement sous Claude Code, par les hooks déclarés dans
 `.claude/settings.json`. **Un autre harnais ne les déclenchera pas : ils s'appliquent quand même.**
@@ -163,6 +166,46 @@ de `node_modules/electron`. La vérification se fait alors dans un arbre détach
 
 **Ce qu'il ne voit pas** : `git clone` vers un dossier étranger, `git worktree move`, et toute
 écriture faite hors de la session par un autre chemin. La règle les couvre quand même.
+
+### `scripts/contrat-changelog.mjs` — où s'écrit l'entrée d'un changement
+
+**Une pull request n'écrit pas dans `CHANGELOG.md` : elle ajoute un fragment neuf**,
+`changelog.d/AAAA-MM-JJ-<sujet>.md`. Chaque pull request écrivait en tête de la même section de
+`## [Unreleased]`, et chaque fusion remettait toutes les autres en conflit : le 2026-12-12, #624,
+#628, #630, #631, #632 et #635, à l'intégration continue verte, certaines deux fois. Deux fichiers
+neufs n'entrent jamais en conflit.
+
+Le fragment porte un ou plusieurs titres `### Added`, `### Changed`, `### Removed`, `### Fixed` ou
+`### Security`, et sous chacun les entrées telles qu'elles seront dans le CHANGELOG, mot pour mot :
+`- **TITRE.** texte`, les détails en sous-puces décalées de deux espaces. `changelog.d/README.md` en
+donne la forme entière, et `scripts/verser-changelog.test.ts` fait rougir l'intégration continue
+sur un fragment mal formé.
+
+**`CHANGELOG.md` ne change que sur une branche `changelog/…`**, ouverte sur l'ordre de Fabien, dans
+une pull request à part. Trois choses s'y font : le versement, par `npm run changelog:verser`, qui
+range les fragments en tête de leur section, la date la plus récente d'abord, puis les retire ; la
+publication d'une version ; la correction d'une entrée déjà versée. `npm run changelog:essai`
+montre ce qui serait versé, sans rien écrire.
+
+**Est refusé**, hors d'une branche `changelog/…`, dans un dépôt qui a un dossier `changelog.d/` :
+une écriture dans le `CHANGELOG.md` de la racine par Edit, Write ou MultiEdit ; et un `git commit`
+quand le `CHANGELOG.md` de l'index ou de l'arbre n'est ni celui de `HEAD`, ni celui
+d'`origin/master`, ni celui de `MERGE_HEAD`. Une écriture par `sed` ou par un script est donc
+arrêtée au commit, et la fusion de `master` qui apporte un versement passe. Une branche ouverte
+avant ce contrat, dont `HEAD` porte déjà son entrée, passe tant qu'elle n'y touche plus ; à son
+prochain conflit sur le CHANGELOG, elle reprend la version de `master` et déplace son entrée en
+fragment.
+
+**Pour repartir** : rendre au fichier la version de la branche, ou celle de `master` pendant une
+fusion (`git checkout MERGE_HEAD -- CHANGELOG.md`), puis écrire l'entrée en fragment.
+
+```bash
+git restore --source=HEAD --staged --worktree -- CHANGELOG.md
+```
+
+**Ce qu'il ne voit pas** : un commit fait par `git merge`, `git rebase --continue` ou
+`git cherry-pick`, un `git commit` lancé après un `cd`, et tout ce qui se fait hors de Claude Code.
+La règle les couvre quand même.
 
 ## 4. La règle de sécurité pour l'oreille
 
@@ -540,7 +583,7 @@ jamais vu rouge ne garde rien.
 | Vérifier qu'**aucun message ne reste en français** dans l'interface anglaise | `ANGLAIS=1 npm run messages-anglais` : chaque fiche lancée sur le banc en anglais, son message et son erreur passés au détecteur du registre — le texte en dur des vues est tenu par `src/docs/vues-anglais.test.ts` |
 | Vérifier qu'une **graine déclarée tient**, sur le son | `npm run graines` : chaque composant à graine lancé deux fois à la même graine, empreintes comparées — le contrat structurel des graines ne regarde pas le son |
 | Savoir si un **réglage reste inerte sous une valeur** d'un autre réglage à choix | `npm run croisement` : chaque nœud à choix lancé sous chaque valeur de chacun de ses réglages à choix, chacun de ses autres réglages déplacé, au banc de node, les durées bornées à huit secondes ; le ramasse-miettes exposé (`--execArgv=--expose-gc`), sans quoi la passe refuse de partir ; le relevé dans `CROISEMENT/croisement.md` et `.json`, borné à quelques nœuds par `CROISEMENT_FICHES=a,b` ; une inertie ou une coïncidence ni déclarée ni dans la dette de `src/audio/croisement-dette.json` le fait tomber |
-| Ce qui a été fait, avec les chiffres | `CHANGELOG.md` |
+| Ce qui a été fait, avec les chiffres | `CHANGELOG.md`, et `changelog.d/` pour ce qui n'y est pas encore versé |
 
 La documentation la plus dense n'est pas dans ces fichiers mais **en tête des modules** : chaque
 fichier de `src/audio/`, `src/core/` et `src/plugins/` porte en commentaire ce qu'il fait, pourquoi
