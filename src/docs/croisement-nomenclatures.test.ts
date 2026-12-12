@@ -20,7 +20,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import type { ParametreDef } from "../core/types";
 import { registre } from "../audio/adaptateur";
-import { croiserFiche, entreesRiches, essaisDe, rienRenduSeul, type RapportCroisement } from "../audio/croisement-reglages";
+import { croiserFiche, entreesRiches, essaisDe, reglagesDeBase, rienRenduSeul, type RapportCroisement } from "../audio/croisement-reglages";
 import { conditionsDesBornes, conditionsSimples, confronter, releveEnTexte, type ConditionInertie } from "../audio/croisement-registre";
 import { BASES_PROPRES } from "../audio/croisement-bases";
 import { ENTREES_PROPRES } from "../audio/croisement-entrees";
@@ -345,6 +345,25 @@ describe("la confrontation aux inscriptions", () => {
       const azimut = { nom: "Azimut", type: "curseur", plage: [-180, 180], pas: 1, defaut: 0, unite: "°" } as ParametreDef;
       expect(essaisDe(azimut, {})).toEqual([180, -60]);
       expect(essaisDe({ ...azimut, plage: [-90, 90] } as ParametreDef, {})).toEqual([90, -90, -30]);
+    });
+
+    it("AUCUNE VALEUR D'ESSAI N'EST INFINIE, sur chaque réglage du registre : un lancer à l'infini lève et ne décide rien", () => {
+      // RELEVÉ LE 2026-12-12 : les cinq nombres libres des débuts de boucle, de plage `[1, Infinity]`,
+      // s'essayaient d'abord à l'infini, et sept lancers levaient « Invalid array length ».
+      let infinies = 0;
+      const fautes: string[] = [];
+      for (const f of toutesLesFiches as unknown as (FicheLancable & { parametres: ParametreDef[] })[]) {
+        const base = reglagesDeBase(f);
+        for (const p of f.parametres) {
+          const plage = (p as { plage?: number[] }).plage;
+          if (Array.isArray(plage) && !plage.every((x) => Number.isFinite(x))) infinies++;
+          const hors = essaisDe(p, base).filter((v) => typeof v === "number" && !Number.isFinite(v));
+          if (hors.length > 0) fautes.push(`${f.id}·${p.nom} : ${hors.join(", ")}`);
+        }
+      }
+      // LE DÉNOMINATEUR : sans borne infinie au registre, ce cas ne verrait plus rien.
+      expect(infinies).toBeGreaterThan(0);
+      expect(fautes).toEqual([]);
     });
   });
 

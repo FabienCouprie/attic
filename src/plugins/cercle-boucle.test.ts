@@ -96,6 +96,13 @@ describe("la rétroaction", () => {
     expect(recus.map(places)).toEqual([[0], [1], [2], [3]]);
   });
 
+  it("« VARIATIONS » FIXE LE NOMBRE DE PASSES, et non le seul défaut", async () => {
+    // Le croisement ne peut pas le voir : lancé seul, le début ne rend que sa première passe.
+    const tourner = (recu: Cercle) => ({ ...recu, sommets: recu.sommets.map((s) => ({ ...s, position: (s.position + 1) % 8 })) });
+    expect((await mener(perc(8, [0]), 2, tourner)).passes).toBe(2);
+    expect((await mener(perc(8, [0]), 7, tourner)).passes).toBe(7);
+  });
+
   it("LA FIN REND LA SUITE DES QUATRE, et non le dernier cercle seul", async () => {
     const source = perc(8, [0, 3]);
     const { suite } = await mener(source, 4, async (recu) => {
