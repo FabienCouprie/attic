@@ -21,7 +21,10 @@
 import { describe, expect, it } from "vitest";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { lancerTravail, inscrireTravail, annulerLesTravaux, travauxEnCours, avecProprietaire } = require("./travaux.cjs");
+const {
+  lancerTravail, inscrireTravail, annulerLesTravaux, travauxEnCours, avecProprietaire,
+  arreterTousLesTravaux, arreterALaSortie, borneParDelai,
+} = require("./travaux.cjs");
 
 /** Un Node qui dort, et qui ne s arretera donc que si on le tue. */
 const DORT = ["-e", "setTimeout(() => process.exit(0), 60000)"];
@@ -201,5 +204,114 @@ describe("l annulation vise la fenetre qui la demande", () => {
     expect(annulerLesTravaux(9)).toBe(1);
     await travail;
     expect(await attendreLaMort(pidPetitEnfant), "le petit-enfant a survecu a l arret").toBe(true);
+  });
+});
+
+describe("la sortie propre et le delai d un script emportent l arbre (D19-A)", () => {
+  // ═══ MESURE LA NUIT DU 2026-12-12 AU 13 ═══
+  //
+  // Un script Python qui lance un sous-processus : a la sortie propre d Attic comme au delai
+  // depasse, Python mourait et son sous-processus SURVIVAIT, orphelin. Le temoin est le petit-enfant
+  // detache du cas precedent, pour la meme raison.
+  const PARENT = ["-e",
+    "const c = require('child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'ignore', detached: true });"
+    + " console.log('PID ' + c.pid); setTimeout(() => {}, 60000);"];
+
+  /** Un travail inscrit au nom de `proprietaire`, rendu quand son petit-enfant a dit son pid. */
+  async function lancerArbre(proprietaire: number) {
+    let pid = 0;
+    let signaler: () => void = () => {};
+    const annonce = new Promise<void>((r) => { signaler = r; });
+    const travail = avecProprietaire(proprietaire, () => lancerTravail(process.execPath, PARENT, (l: string) => {
+      const m = /^PID (\d+)$/.exec(l);
+      if (m) { pid = Number(m[1]); signaler(); }
+    }));
+    await annonce;
+    expect(vivant(pid), "le petit-enfant n a pas demarre : le cas ne prouverait rien").toBe(true);
+    return { travail, pid };
+  }
+
+  /** Un Electron qui ne sait que `on` et `quit`, et note qui a retenu `will-quit`. */
+  function fausseApplication(quand: () => void = () => {}) {
+    const ecouteurs: ((e: { preventDefault: () => void }) => void)[] = [];
+    const app = {
+      quittee: 0,
+      on: (nom: string, fn: (e: { preventDefault: () => void }) => void) => { if (nom === "will-quit") ecouteurs.push(fn); },
+      quit: () => { app.quittee += 1; quand(); },
+      /** Emet `will-quit`, et rend vrai si un ecouteur l a retenu. */
+      sortir: () => {
+        let retenue = false;
+        for (const fn of ecouteurs) fn({ preventDefault: () => { retenue = true; } });
+        return retenue;
+      },
+    };
+    return app;
+  }
+
+  it("ARRETER TOUT ATTEINT LES ARBRES DE TOUTES LES FENETRES, et rend apres `taskkill`", async () => {
+    const a = await lancerArbre(21);
+    const b = await lancerArbre(22);
+    expect(await arreterTousLesTravaux()).toBe(2);
+    // DES LA PROMESSE TENUE, et non apres un delai : c est ce que la sortie attend avant de reprendre.
+    expect(vivant(a.pid), "le petit-enfant de la fenetre 21 vit encore quand la promesse est tenue").toBe(false);
+    expect(vivant(b.pid), "le petit-enfant de la fenetre 22 vit encore quand la promesse est tenue").toBe(false);
+    await Promise.all([a.travail, b.travail]);
+  });
+
+  it("RIEN NE TOURNE : rend zero, sans attendre", async () => {
+    expect(await arreterTousLesTravaux()).toBe(0);
+  });
+
+  it("LA SORTIE PROPRE RETIENT `will-quit`, tue l arbre, PUIS reprend la sortie", async () => {
+    const { travail, pid } = await lancerArbre(23);
+    let mortALaReprise: boolean | null = null;
+    const app = fausseApplication(() => { mortALaReprise = !vivant(pid); });
+    arreterALaSortie(app);
+    expect(app.sortir(), "la sortie n a pas ete retenue : elle n attendrait pas `taskkill`").toBe(true);
+    expect(app.quittee, "la sortie a repris avant d avoir tue").toBe(0);
+    const fin = Date.now() + 10000;
+    while (app.quittee === 0 && Date.now() < fin) await new Promise((r) => setTimeout(r, 20));
+    expect(app.quittee, "la sortie n a jamais repris").toBe(1);
+    expect(mortALaReprise, "le petit-enfant vivait encore quand la sortie a repris").toBe(true);
+    // LA SECONDE FOIS PASSE : sans quoi l application ne sortirait jamais.
+    expect(app.sortir()).toBe(false);
+    await travail;
+  });
+
+  it("ET NE RETIENT RIEN QUAND RIEN NE TOURNE", () => {
+    const app = fausseApplication();
+    arreterALaSortie(app);
+    expect(app.sortir()).toBe(false);
+    expect(app.quittee).toBe(0);
+  });
+
+  it("LE DELAI D UN SCRIPT TUE L ARBRE, et le dit par `expire`", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { spawn } = require("child_process");
+    const enfant = spawn(process.execPath, PARENT, { windowsHide: true });
+    const ferme = new Promise((r) => enfant.on("close", r));
+    const pid = await new Promise<number>((r) => {
+      enfant.stdout.setEncoding("utf8");
+      enfant.stdout.on("data", (d: string) => { const m = /PID (\d+)/.exec(d); if (m) r(Number(m[1])); });
+    });
+    const borne = borneParDelai(enfant, 300);
+    expect(borne.expire, "le delai a expire avant son terme").toBe(false);
+    await ferme;
+    expect(borne.expire, "le delai n a pas dit que c est lui qui a tue").toBe(true);
+    expect(await attendreLaMort(pid), "le petit-enfant a survecu au delai").toBe(true);
+  });
+
+  it("UN DELAI ANNULE NE TUE PLUS : le script fini a temps n est pas abattu apres coup", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { spawn } = require("child_process");
+    const enfant = spawn(process.execPath, DORT, { windowsHide: true });
+    const ferme = new Promise((r) => enfant.on("close", r));
+    const borne = borneParDelai(enfant, 200);
+    borne.annuler();
+    await new Promise((r) => setTimeout(r, 600));
+    expect(borne.expire).toBe(false);
+    expect(vivant(enfant.pid)).toBe(true);
+    enfant.kill();
+    await ferme;
   });
 });

@@ -89,17 +89,26 @@ function vise(enfant, proprietaire) {
   return proprietaire === undefined || proprietaires.get(enfant) === proprietaire;
 }
 
-/** Tue l enfant et, sous Windows, tout ce qu il a engendre. */
+/**
+ * Tue l enfant et, sous Windows, tout ce qu il a engendre. La promesse est tenue quand `taskkill` a
+ * fini : la sortie l attend (voir `arreterALaSortie`). Elle n est jamais rompue.
+ */
 function tuerArbre(enfant) {
-  if (process.platform === "win32" && enfant.pid) {
-    execFile("taskkill", ["/pid", String(enfant.pid), "/T", "/F"], { windowsHide: true }, (err) => {
-      // UN REFUS DE TASKKILL NE LAISSE PAS L ENFANT VIVANT : on retombe sur `kill`, qui atteint au
-      // moins le processus direct.
-      if (err) { try { enfant.kill(); } catch { /* deja mort */ } }
-    });
-    return;
-  }
-  enfant.kill();
+  return new Promise((fini) => {
+    try {
+      if (process.platform === "win32" && enfant.pid) {
+        execFile("taskkill", ["/pid", String(enfant.pid), "/T", "/F"], { windowsHide: true }, (err) => {
+          // UN REFUS DE TASKKILL NE LAISSE PAS L ENFANT VIVANT : on retombe sur `kill`, qui atteint au
+          // moins le processus direct.
+          if (err) { try { enfant.kill(); } catch { /* deja mort */ } }
+          fini();
+        });
+        return;
+      }
+      enfant.kill();
+    } catch { /* deja mort */ }
+    fini();
+  });
 }
 
 /**
@@ -168,4 +177,62 @@ function travauxEnCours(proprietaire) {
   return n;
 }
 
-module.exports = { lancerTravail, inscrireTravail, annulerLesTravaux, travauxEnCours, avecProprietaire };
+// ═══ A LA SORTIE, ET AU DELAI D UN SCRIPT (D19-A, decision de Fabien du 2026-12-13) ═══
+//
+// MESURE LA NUIT DU 2026-12-12 AU 13, un script Python qui lance un sous-processus : a la sortie
+// propre comme au delai depasse, l enfant direct mourait et le PETIT-ENFANT SURVIVAIT, orphelin.
+// L enfant direct meurt avec le principal parce que libuv range ses enfants dans un objet de
+// travail qui meurt avec lui ; un sous-processus lance par Python en sort d office. Le `timeout`
+// d `execFile` ne tue, lui aussi, que l enfant direct. Seul « Arreter », par `taskkill /T`,
+// emportait l arbre.
+//
+// LA SORTIE ATTEND `taskkill`, ET NE PEUT PAS FAIRE AUTREMENT. Mesure le 2026-12-13 dans
+// l application : une sortie qui lance `taskkill` sans l attendre laisse vivre le petit-enfant.
+// Python meurt avec le principal, par l objet de travail, et `taskkill /T` ne trouve plus l arbre
+// a parcourir (cette raison est lue, non mesuree). La meme course perd le sous-processus quand le `timeout` d `execFile` tue Python
+// avant la borne. La mort brutale du principal (D19-B, non retenue) laisse toujours vivre le
+// petit-enfant.
+
+/** Tue l arbre de chaque travail, toutes fenetres comprises, et attend `taskkill`, au plus `delaiMs`. */
+async function arreterTousLesTravaux(delaiMs = 3000) {
+  const enfants = [...enCours];
+  if (enfants.length === 0) return 0;
+  let minuteur = null;
+  await Promise.race([
+    Promise.all(enfants.map((e) => tuerArbre(e))),
+    new Promise((r) => { minuteur = setTimeout(r, delaiMs); }),
+  ]);
+  clearTimeout(minuteur);
+  return enfants.length;
+}
+
+/**
+ * La sortie propre retient `will-quit` le temps de tuer les arbres, puis reprend. `will-quit` passe
+ * alors deux fois : ses autres ecouteurs, ceux de `plantages.cjs`, sont gardes contre la seconde.
+ */
+function arreterALaSortie(app, delaiMs = 3000) {
+  let fait = false;
+  app.on("will-quit", (e) => {
+    if (fait || enCours.size === 0) return;
+    fait = true;
+    e.preventDefault();
+    arreterTousLesTravaux(delaiMs).finally(() => app.quit());
+  });
+}
+
+/**
+ * Un delai tenu par Attic et non par `execFile` : a l expiration, l arbre entier tombe. Rend
+ * `{ expire, annuler }` ; `expire` passe a vrai quand le delai a tue.
+ */
+function borneParDelai(enfant, delaiMs) {
+  const etat = { expire: false, annuler: () => {} };
+  if (!enfant) return etat;
+  const minuteur = setTimeout(() => { etat.expire = true; tuerArbre(enfant); }, delaiMs);
+  etat.annuler = () => clearTimeout(minuteur);
+  return etat;
+}
+
+module.exports = {
+  lancerTravail, inscrireTravail, annulerLesTravaux, travauxEnCours, avecProprietaire,
+  arreterTousLesTravaux, arreterALaSortie, borneParDelai,
+};
