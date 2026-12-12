@@ -43,6 +43,14 @@ function installerSauvegardeAvantFermeture({
     etat.demandee = true;
     evenement.preventDefault();
 
+    // UN RENDU MORT NE RÉPONDRA JAMAIS : la fenêtre se fermait au bout du délai, 3,0 s mesurées le
+    // 2026-12-12 sur une page blanche. Elle se ferme tout de suite (décision D8-A de Fabien). La page
+    // FIGÉE, elle, garde le délai : elle peut encore répondre, et sa sauvegarde vaut l'attente.
+    if (typeof fenetre.webContents.isCrashed === "function" && fenetre.webContents.isCrashed()) {
+      fermerPourDeBon("rendu-mort");
+      return;
+    }
+
     // L'accusé est filtré sur son émetteur : deux fenêtres ouvertes partagent le même
     // canal, et celle qui répond ne doit pas faire fermer l'autre.
     const surPrete = (evenementIpc) => {

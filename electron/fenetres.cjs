@@ -59,6 +59,12 @@ function requeteDeFenetre(nouvelle) {
   return nouvelle ? { [PARAMETRE_FENETRE]: VALEUR_NOUVELLE } : {};
 }
 
+/**
+ * Le serveur de développement, celui que `npm run dev:electron` lance. UNE SEULE ÉCRITURE : les fenêtres
+ * s'y chargent, et `navigation-et-pont.cjs` n'accepte en développement que cette origine.
+ */
+const ADRESSE_DE_DEVELOPPEMENT = "http://localhost:5175";
+
 /** L'adresse du serveur de développement, marquée de même. */
 function adresseDeDeveloppement(base, nouvelle) {
   const url = new URL(base);
@@ -72,6 +78,6 @@ function uneFenetreVivante(fenetres) {
 }
 
 module.exports = {
-  PARAMETRE_FENETRE, VALEUR_NOUVELLE,
+  PARAMETRE_FENETRE, VALEUR_NOUVELLE, ADRESSE_DE_DEVELOPPEMENT,
   fenetreDe, uneSeuleFois, requeteDeFenetre, adresseDeDeveloppement, uneFenetreVivante,
 };

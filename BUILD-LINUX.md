@@ -69,9 +69,12 @@ Les autres points Windows du script :
 
 ### 2.3 Dépendances natives de `node_modules`
 
-Le paquet ne garde que quatre dépendances (`scripts/build-electron.cjs:152-157`,
-`.github/workflows/release.yml:112-117`) : `@huggingface/tokenizers`, `adm-zip`, `electron-updater`
-et `onnxruntime-node`. Une seule est native.
+Le paquet ne garde que quatre dépendances : `@huggingface/tokenizers`, `adm-zip`,
+`electron-updater` et `onnxruntime-node`. Une seule est native. Cette liste réduite est écrite en
+dur en trois exemplaires : `shrinkPkg.dependencies` dans `scripts/build-electron.cjs`, et le
+`node -e` qui réécrit `p.dependencies` dans chacun des deux jobs de `.github/workflows/release.yml`,
+`release` et `release-linux`. `scripts/modules-du-paquet.test.ts` tient les trois égales à ce que
+requiert `electron/*.cjs`, ni plus ni moins.
 
 - **`onnxruntime-node` 1.29.0** (installé ; `package.json:203` demande `^1.27.0`). Le paquet npm
   porte déjà `bin/napi-v6/linux/x64/libonnxruntime.so.1` et `onnxruntime_binding.node`, 44 Mo

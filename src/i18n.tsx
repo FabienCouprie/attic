@@ -195,6 +195,8 @@ const DICO: Record<string, Record<Langue, string>> = {
   "barre.doc": { fr: "Ouvrir la documentation", en: "Open the documentation" },
   "barre.maj": { fr: "Vérifier les mises à jour", en: "Check for updates" },
   "barre.modeles": { fr: "Récupérer les modèles IA", en: "Fetch the AI models" },
+  "barre.journal": { fr: "Ouvrir le journal de l'application", en: "Open the application log" },
+  "barre.journal.nonVues": { fr: "{n} erreur(s) non vue(s)", en: "{n} unseen error(s)" },
   // CE BOUTON NE RÉACTIVE RIEN QUE LE LANCEMENT NE FASSE DÉJÀ : `obtenirAudio()` crée et reprend
   // le contexte audio avant chaque exécution, et un clic sur « Lancer » est le geste utilisateur
   // que le navigateur réclame pour cela. Les aperçus des nœuds, eux, sont des balises <audio> qui
@@ -372,6 +374,7 @@ const DICO: Record<string, Record<Langue, string>> = {
   "palette.confirmEffacer": { fr: "Effacer tous les méta-composants du catalogue ?", en: "Delete all meta-components from the catalog?" },
   "palette.replier": { fr: "Replier la palette", en: "Collapse catalog" },
   "palette.deplier": { fr: "Déplier la palette", en: "Expand catalog" },
+  "palette.pose": { fr: "{nom} posé sur le canevas", en: "{nom} placed on the canvas" },
   // Infobulle du catalogue : en-têtes des deux colonnes de ports, et noms des types de
   // flux. Le registre ne porte que le libellé français (`enregistrerTypeFlux`) ; un type
   // venu d'un plugin, absent d'ici, garde le sien.
@@ -571,6 +574,15 @@ const DICO: Record<string, Record<Langue, string>> = {
   "zones.aucune": { fr: "Aucune zone mémorisée", en: "No zone stored" },
   "zones.retirer": { fr: "Retirer", en: "Remove" },
   "zones.memoriser": { fr: "Mémoriser la zone sélectionnée", en: "Store the selected zone" },
+  "selecteurZonesMidi.vide": { fr: "Le rouleau paraît au lancement, une fois un MIDI reçu.", en: "The roll appears after a run, once a MIDI file is received." },
+  "selecteurZonesMidi.aimant": { fr: "Aimant", en: "Snap" },
+  "selecteurZonesMidi.aimant.mesure": { fr: "Mesure", en: "Bar" },
+  "selecteurZonesMidi.aimant.temps": { fr: "Temps", en: "Beat" },
+  "selecteurZonesMidi.aimant.libre": { fr: "Libre", en: "Free" },
+  "selecteurZonesMidi.notes": { fr: "notes", en: "notes" },
+  "selecteurZonesMidi.mesures": { fr: "mesures", en: "bars" },
+  "selecteurZonesMidi.laissees": { fr: "notes non dessinées", en: "notes not drawn" },
+  "selecteurZonesMidi.zoom": { fr: "Zoom", en: "Zoom" },
   "export.nomFichier": { fr: "nom-du-fichier", en: "filename" },
   "export.sauvegarder": { fr: "💾 Sauvegarder", en: "💾 Save" },
   "ports.ajouter": { fr: "Ajouter une entrée", en: "Add an input" },
@@ -1071,6 +1083,10 @@ const DICO_RUNTIME: Record<string, Record<Langue, string>> = {
   "msg.sousTitres.aucunMot": { fr: "Aucun mot reconnu : il n’y a rien à sous-titrer.", en: "No word recognised: there is nothing to subtitle." },
   "msg.zonesMidi.notes": { fr: "{__VAR_0__} notes sur {__VAR_1__} zones · {__VAR_2__} sans hauteur · {__VAR_3__} sans niveau", en: "{__VAR_0__} notes from {__VAR_1__} zones · {__VAR_2__} without pitch · {__VAR_3__} without level" },
   "msg.zonesMidi.aucuneZone": { fr: "Aucune zone reçue : il n’y a rien à mettre en notes.", en: "No zone received: there is nothing to turn into notes." },
+  "msg.extraireZonesMidi.resultat": { fr: "{__VAR_0__} zone(s) · {__VAR_1__} note(s) · {__VAR_2__} s", en: "{__VAR_0__} zone(s) · {__VAR_1__} note(s) · {__VAR_2__} s" },
+  "msg.extraireZonesMidi.zoneAbsente": { fr: "La zone {__VAR_0__} n’existe pas : le mode en donne {__VAR_1__}.", en: "Zone {__VAR_0__} does not exist: the mode gives {__VAR_1__}." },
+  "msg.extraireZonesMidi.illisible": { fr: "Fichier MIDI illisible : {__VAR_0__}", en: "Unreadable MIDI file: {__VAR_0__}" },
+  "msg.selecteurZonesMidi.resultat": { fr: "{__VAR_0__} notes · {__VAR_1__} s · {__VAR_2__} mesures · {__VAR_3__} zone(s)", en: "{__VAR_0__} notes · {__VAR_1__} s · {__VAR_2__} bars · {__VAR_3__} zone(s)" },
   "msg.parole.aucuneHauteur": { fr: "{__VAR_0__} mots reconnus, aucun de hauteur mesurable.", en: "{__VAR_0__} words recognised, none with a measurable pitch." },
   "msg.coupe.resume": { fr: "{__VAR_0__} mots gardés sur {__VAR_1__} · {__VAR_2__} s → {__VAR_3__} s · {__VAR_4__} morceau(x)", en: "{__VAR_0__} words kept out of {__VAR_1__} · {__VAR_2__} s → {__VAR_3__} s · {__VAR_4__} piece(s)" },
   "msg.coupe.aucunMot": { fr: "Aucun mot reconnu : rien à garder, toute la prise passe au reste.", en: "No word recognised: nothing to keep, the whole take goes to the remainder." },

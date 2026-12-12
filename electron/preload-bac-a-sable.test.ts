@@ -11,16 +11,20 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 
-const PRELOAD = readFileSync(new URL("./preload.cjs", import.meta.url), "utf-8");
+// LES DEUX PRÉCHARGEMENTS, depuis le 2026-12-12 : celui de l'application et celui de la fenêtre du
+// journal (`preload-journal.cjs`), qui tourne avec `sandbox: true` et tomberait de la même façon.
+for (const nom of ["preload.cjs", "preload-journal.cjs"]) {
+  const PRELOAD = readFileSync(new URL(`./${nom}`, import.meta.url), "utf-8");
 
-describe("préchargement en bac à sable", () => {
-  it("ne requiert rien d'autre qu'« electron »", () => {
-    const requis = [...PRELOAD.matchAll(/require\(\s*["']([^"']+)["']\s*\)/g)].map((m) => m[1]);
-    expect(requis.length).toBeGreaterThan(0);
-    expect(requis.filter((r) => r !== "electron")).toEqual([]);
-  });
+  describe(`préchargement en bac à sable : ${nom}`, () => {
+    it("ne requiert rien d'autre qu'« electron »", () => {
+      const requis = [...PRELOAD.matchAll(/require\(\s*["']([^"']+)["']\s*\)/g)].map((m) => m[1]);
+      expect(requis.length).toBeGreaterThan(0);
+      expect(requis.filter((r) => r !== "electron")).toEqual([]);
+    });
 
-  it("n'importe rien non plus par « import »", () => {
-    expect(/^\s*import\s/m.test(PRELOAD)).toBe(false);
+    it("n'importe rien non plus par « import »", () => {
+      expect(/^\s*import\s/m.test(PRELOAD)).toBe(false);
+    });
   });
-});
+}

@@ -28,6 +28,8 @@
  */
 export const FICHE_LOT_DEBUT = "boucle-collection-debut";
 export const FICHE_LOT_FIN = "boucle-collection-fin";
+/** La fin qui rassemble toutes les passes en un seul fichier. Le moteur ne la reconnaît pas : elle n'en a pas besoin. */
+export const FICHE_LOT_FIN_UN_FICHIER = "boucle-collection-fin-un-fichier";
 
 /** Un fichier de la collection, tel que l'interface Electron le décrit. */
 export interface FichierDuLot {
@@ -53,6 +55,15 @@ export interface LotCourant {
    * un lot entier en croyant l'avoir traité.
    */
   nomsEcrits: string[];
+  /**
+   * Ce qu'une fin garde d'une passe à l'autre, par identifiant de nœud, pour la durée du lot.
+   *
+   * UNE FIN QUI ÉCRIT UN SEUL FICHIER doit savoir, à la passe 12, où elle en est : le chemin ouvert,
+   * le format fixé par le premier fichier, ce qui est déjà écrit. Le nœud ne garde rien sur lui (un
+   * exécuteur n'écrit pas sur son nœud), et un état de module survivrait au lot. Le pilote crée
+   * cette table au début du lot et la lâche à la fin, avec le reste.
+   */
+  etatsDesFins: Map<string, unknown>;
 }
 
 type GlobalAttic = typeof globalThis & { __attic_lot__?: LotCourant | null };
@@ -80,6 +91,33 @@ export function fichiersAudio(entrees: readonly { nom: string; chemin: string }[
     // L'ordre d'un `readdir` n'est pas garanti d'un système à l'autre. Un lot dont l'ordre change
     // d'une exécution à l'autre rendrait tout journal incomparable, et toute reprise impossible.
     .sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+}
+
+/** Le réglage du début qui dit l'ordre des passes, lu par le plan et non par l'exécuteur. */
+export const REGLAGE_ORDRE = "Ordre";
+
+/** Les deux ordres d'un lot. L'alphabétique est le défaut, celui des lots d'avant le réglage. */
+export type OrdreDuLot = "alphabetique" | "numerique";
+
+/** Les écritures que le réglage peut porter : l'identifiant rangé, et les libellés d'un graphe écrit à la main. */
+const LIBELLES_NUMERIQUE: readonly unknown[] = ["numerique", "Numérique", "Numeric"];
+
+/** L'ordre que porte la valeur brute du réglage. Toute autre valeur, absence comprise, est l'alphabétique. */
+export function ordreDuLot(brut: unknown): OrdreDuLot {
+  return LIBELLES_NUMERIQUE.includes(brut) ? "numerique" : "alphabetique";
+}
+
+/**
+ * Les fichiers dans l'ordre demandé.
+ *
+ * L'ALPHABÉTIQUE COMPARE CARACTÈRE PAR CARACTÈRE, et « Piste 10 » passe donc avant « Piste 2 ». Le
+ * numérique lit les chiffres comme des nombres : « Piste 2 » avant « Piste 10 », ce qu'attend un
+ * dossier numéroté sans zéros devant. Relevé le 2026-12-12 en rassemblant un dossier en un fichier,
+ * où l'ordre des passes est celui de l'écoute.
+ */
+export function trierFichiers(fichiers: readonly FichierDuLot[], ordre: OrdreDuLot): FichierDuLot[] {
+  const options = ordre === "numerique" ? { numeric: true } : undefined;
+  return [...fichiers].sort((a, b) => a.nom.localeCompare(b.nom, "fr", options));
 }
 
 /** Le nom de sortie : celui de la source, son extension remplacée. */
@@ -142,7 +180,9 @@ export function planifierLot(
   if (debuts.length === 0) return null;
   const debut = debuts[0];
   const dossier = String(debut.data?.parametres?.["Dossier"] ?? "").trim();
-  const fichiers = dossier ? fichiersParDossier(dossier) : [];
+  const fichiers = dossier
+    ? trierFichiers(fichiersParDossier(dossier), ordreDuLot(debut.data?.parametres?.[REGLAGE_ORDRE]))
+    : [];
   return {
     debutId: debut.id,
     dossier,

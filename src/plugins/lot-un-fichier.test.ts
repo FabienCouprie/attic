@@ -1,0 +1,186 @@
+// plugins/lot-un-fichier.test.ts — La fin qui rassemble un lot en un fichier, passe après passe.
+//
+// LE PONT EST SIMULÉ EN MÉMOIRE, avec les règles des deux canaux réels : créer remplace, ajouter
+// exige un fichier qui existe, réécrire n'allonge pas. Le lot aussi : chaque cas publie les passes
+// une à une, comme le pilote, avec la même table d'états d'un bout à l'autre.
+import "node-web-audio-api/polyfill.js";
+import { describe, expect, it } from "vitest";
+import { bufferVersWavBlob } from "../audio/io";
+import { dureeLisible, joindreAuFichierUnique, type DemandeUnFichier, type PontAuFil } from "./lot-un-fichier";
+import type { LotCourant } from "./lotGlobal";
+
+function sinus(trames: number, canaux: number, frequence: number, hauteur: number): AudioBuffer {
+  const b = new AudioBuffer({ numberOfChannels: canaux, length: trames, sampleRate: frequence });
+  for (let c = 0; c < canaux; c++) {
+    const v = b.getChannelData(c);
+    for (let i = 0; i < trames; i++) v[i] = 0.5 * Math.sin((2 * Math.PI * hauteur * (c + 1) * i) / frequence);
+  }
+  return b;
+}
+
+/** Un disque en mémoire, et le pont qui l'écrit avec les règles des canaux réels. */
+function disque(deja: string[] = []) {
+  const fichiers = new Map<string, Uint8Array>(deja.map((c) => [c, new Uint8Array([1])]));
+  const refuser = new Set<string>();
+  const api: PontAuFil = {
+    ecrireFichier: async (c, o) => { if (refuser.has("creer")) return null; fichiers.set(c, o.slice()); return c; },
+    ajouterAuFichier: async (c, o) => {
+      const f = fichiers.get(c);
+      if (!f || refuser.has("ajouter")) return null;
+      const g = new Uint8Array(f.length + o.length); g.set(f); g.set(o, f.length); fichiers.set(c, g);
+      return c;
+    },
+    reecrireDansFichier: async (c, p, o) => {
+      const f = fichiers.get(c);
+      if (!f || p + o.length > f.length) return null;
+      f.set(o, p);
+      return c;
+    },
+    lireDossier: async (d) => [...fichiers.keys()].filter((c) => c.startsWith(d)).map((c) => ({ nom: c.slice(d.length + 1) })),
+  };
+  return { fichiers, refuser, api };
+}
+
+const SOURCES = ["un.wav", "deux.wav", "trois.wav", "quatre.wav"].map((nom) => ({ nom, chemin: `C:\\entree\\${nom}` }));
+
+/** Un lot de quatre fichiers, et de quoi y jouer une passe. */
+function lot() {
+  const etat: LotCourant = { debutId: "d", index: 0, fichiers: SOURCES, journal: [], nomsEcrits: [], etatsDesFins: new Map() };
+  const passe = (index: number, audio: unknown, api: Partial<PontAuFil> | undefined, autre: Partial<DemandeUnFichier> = {}) => {
+    etat.index = index;
+    return joindreAuFichierUnique({
+      lot: etat, noeudId: "f", audio, dossier: "C:\\sortie", nom: "compilation", ecraser: false,
+      chevauchement: 0, bits: 24, en: false, api, ...autre,
+    });
+  };
+  return { etat, passe };
+}
+
+function boutABout(morceaux: AudioBuffer[]): AudioBuffer {
+  const n = morceaux.reduce((s, m) => s + m.length, 0);
+  const out = new AudioBuffer({ numberOfChannels: morceaux[0].numberOfChannels, length: n, sampleRate: morceaux[0].sampleRate });
+  let pos = 0;
+  for (const m of morceaux) {
+    for (let c = 0; c < m.numberOfChannels; c++) out.copyToChannel(m.getChannelData(c), c, pos);
+    pos += m.length;
+  }
+  return out;
+}
+
+const CHEMIN = "C:\\sortie\\compilation.wav";
+
+describe("la fin de boucle collection qui écrit un seul fichier", () => {
+  it("TROIS PASSES DONNENT LE FICHIER D'UN SEUL BLOC, à l'octet près, et le journal les nomme", async () => {
+    const { api, fichiers } = disque();
+    const { passe } = lot();
+    const morceaux = [sinus(4410, 2, 44100, 220), sinus(3001, 2, 44100, 330), sinus(5000, 2, 44100, 440)];
+    let r = await passe(0, morceaux[0], api);
+    r = await passe(1, morceaux[1], api);
+    r = await passe(2, morceaux[2], api);
+    const attendu = new Uint8Array(await bufferVersWavBlob(boutABout(morceaux), undefined, false, { bits: 24 }).arrayBuffer());
+    expect(Buffer.compare(Buffer.from(fichiers.get(CHEMIN)!), Buffer.from(attendu))).toBe(0);
+    const journal = r.valeurs[0]!.split("\n");
+    expect(journal[0]).toBe(`  → ${CHEMIN}`);
+    expect(journal.slice(1).map((l) => l.trim().split(/\s+/)[1])).toEqual(["un.wav", "deux.wav", "trois.wav"]);
+    expect(r.message).toBe(`3/4 · compilation.wav\n${dureeLisible(12411 / 44100)}`);
+  });
+
+  it("LE PREMIER FIXE LE FORMAT : un mono à 48 kHz est porté à la stéréo à 44,1 kHz, et le journal le dit", async () => {
+    const { api, fichiers } = disque();
+    const { passe } = lot();
+    await passe(0, sinus(4410, 2, 44100, 220), api);
+    const r = await passe(1, sinus(4800, 1, 48000, 330), api);
+    const f = fichiers.get(CHEMIN)!;
+    const vue = new DataView(f.buffer);
+    expect(vue.getUint16(22, true), "canaux").toBe(2);
+    expect(vue.getUint32(24, true), "fréquence").toBe(44100);
+    expect(vue.getUint32(40, true), "données").toBe((4410 + 4410) * 6);
+    expect(r.valeurs[0]).toContain("converti depuis 48000 Hz, 1 canal");
+  });
+
+  it("UNE PASSE QUI N'EST PAS ARRIVÉE ICI EST NOMMÉE À LA SUIVANTE, et rien d'elle n'est écrit", async () => {
+    const { api, fichiers } = disque();
+    const { passe } = lot();
+    await passe(0, sinus(100, 1, 44100, 220), api);
+    const r = await passe(2, sinus(100, 1, 44100, 330), api);
+    expect(r.valeurs[0]).toMatch(/2\/4 {2}deux\.wav {2}— non joint : la passe a échoué en amont/);
+    expect(new DataView(fichiers.get(CHEMIN)!.buffer).getUint32(40, true)).toBe(200 * 3);
+  });
+
+  it("UNE PASSE REJOUÉE NE SE JOINT PAS DEUX FOIS", async () => {
+    const { api, fichiers } = disque();
+    const { passe } = lot();
+    await passe(0, sinus(100, 1, 44100, 220), api);
+    const r = await passe(0, sinus(100, 1, 44100, 220), api);
+    expect(r.message).toContain("passe déjà jointe");
+    expect(fichiers.get(CHEMIN)!.length).toBe(44 + 300);
+  });
+
+  it("UN FICHIER DÉJÀ LÀ : « Signaler une erreur » le laisse intact et ne joint rien, à aucune passe", async () => {
+    const { api, fichiers } = disque([CHEMIN]);
+    const { passe } = lot();
+    await passe(0, sinus(100, 1, 44100, 220), api);
+    const r = await passe(1, sinus(100, 1, 44100, 330), api);
+    expect([...fichiers.get(CHEMIN)!]).toEqual([1]);
+    expect(r.valeurs[0]!.match(/déjà dans le dossier de sortie : compilation\.wav/g)).toHaveLength(2);
+  });
+
+  it("ET « Écraser » LE REMPLACE dès le premier résultat", async () => {
+    const { api, fichiers } = disque([CHEMIN]);
+    const { passe } = lot();
+    await passe(0, sinus(100, 1, 44100, 220), api, { ecraser: true });
+    expect(fichiers.get(CHEMIN)!.length).toBe(44 + 300);
+  });
+
+  it("UNE ÉCRITURE REFUSÉE ARRÊTE LE FICHIER, qui garde l'en-tête de ce qui était joint", async () => {
+    const { api, fichiers, refuser } = disque();
+    const { passe } = lot();
+    await passe(0, sinus(100, 1, 44100, 220), api);
+    refuser.add("ajouter");
+    let r = await passe(1, sinus(100, 1, 44100, 330), api);
+    refuser.delete("ajouter");
+    r = await passe(2, sinus(100, 1, 44100, 440), api);
+    const f = fichiers.get(CHEMIN)!;
+    expect(f.length).toBe(44 + 300);
+    expect(new DataView(f.buffer).getUint32(40, true)).toBe(300);
+    // La passe refusée et la suivante disent la même raison : plus rien ne se joint.
+    expect(r.valeurs[0]!.match(/compilation\.wav/g)!.length).toBeGreaterThanOrEqual(3);
+    expect(r.message).toContain("C:\\sortie\\compilation.wav");
+  });
+
+  it("LE DOSSIER D'ENTRÉE EST REFUSÉ, le nom est assaini, et l'extension ne se double pas", async () => {
+    const { api, fichiers } = disque();
+    const { passe } = lot();
+    const r = await passe(0, sinus(100, 1, 44100, 220), api, { dossier: "C:\\entree\\" });
+    expect(r.message).toContain("le dossier de sortie est celui d'entrée");
+    expect(fichiers.size).toBe(0);
+    const autre = lot();
+    await autre.passe(0, sinus(100, 1, 44100, 220), api, { nom: "..\\Concert: 12.03.WAV" });
+    expect([...fichiers.keys()]).toEqual(["C:\\sortie\\..Concert 12.03.wav"]);
+  });
+
+  it("sans lot, sans Electron, ou sans rien sur l'entrée, il le dit", async () => {
+    const { api } = disque();
+    const hors = await joindreAuFichierUnique({
+      lot: null, noeudId: "f", audio: null, dossier: "C:\\sortie", nom: "x", ecraser: false, chevauchement: 0, bits: 24, en: false, api,
+    });
+    expect(hors.message).toBe("Aucun lot en cours.");
+    expect((await lot().passe(0, sinus(10, 1, 44100, 220), undefined)).message).toContain("Electron requis");
+    expect((await lot().passe(0, null, api)).message).toContain("rien sur l'entrée");
+    expect((await lot().passe(0, null, api, { en: true })).message).toContain("nothing on the input");
+  });
+
+  it("deux fins dans un même lot écrivent deux fichiers distincts", async () => {
+    const { api, fichiers } = disque();
+    const { passe } = lot();
+    await passe(0, sinus(100, 1, 44100, 220), api);
+    await passe(0, sinus(100, 1, 44100, 220), api, { noeudId: "g", nom: "autre" });
+    expect([...fichiers.keys()].sort()).toEqual(["C:\\sortie\\autre.wav", CHEMIN]);
+  });
+
+  it("la durée se lit en minutes, et en heures au-delà", () => {
+    expect(dureeLisible(5.04)).toBe("0:05.0");
+    expect(dureeLisible(185.26)).toBe("3:05.3");
+    expect(dureeLisible(5400)).toBe("1:30:00.0");
+  });
+});

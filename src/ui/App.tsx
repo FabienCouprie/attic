@@ -11,10 +11,10 @@ import "@xyflow/react/dist/style.css";
 import { trouverMeta, estFrontiere, type AreteG, type NoeudG } from "../core";
 
 const tousLesPlugins = () => registreUI().tousLesPlugins();
-import { useI18n, defautParametre, defautCanoniqueChoix } from "../i18n";
+import { useI18n } from "../i18n";
 
-import { idUnique } from "./ids";
 import { usePoseGrapheEngendre } from "./hooks/usePoseGrapheEngendre";
+import { usePoseDeNoeud } from "./hooks/usePoseDeNoeud";
 import { trouverDef } from "./ports-canevas";
 import { useEnCours } from "./hooks/useEnCours";
 import { useRelanceApresReglage } from "./hooks/useRelanceApresReglage";
@@ -29,7 +29,6 @@ import { useCommandesBarre } from "./hooks/useCommandesBarre";
 import { BarreMeta } from "./BarreMeta";
 import { InspecteurDuCanevas } from "./InspecteurDuCanevas";
 import type { NoeudAtelier } from "./noeud-atelier";
-import { tailleDefaut } from "./tailles-noeuds";
 import { usePersistance } from "./hooks/usePersistance";
 import { useMetaComposants } from "./hooks/useMetaComposants";
 import { useExecutionGraphe, useMoteur } from "./hooks/useExecutionGraphe";
@@ -295,42 +294,10 @@ function Atelier() {
   const gestes = useGestesStables(callbacksNoeudRef);
 
   // ── Ajouter / Supprimer ──
-  /**
-   * Le nœud que le canevas pose pour cette fiche, à cette place — et il n'y a plus qu'une écriture.
-   *
-   * ELLE ÉTAIT ÉCRITE DEUX FOIS, et les deux calculaient la même chose dans le même ordre : ici
-   * pour la palette et les boutons de frontière, et dans l'application d'une dictée, qui ne
-   * l'appelait pas. Le commentaire ci-dessous n'existait que d'un côté ; si cette règle changeait,
-   * un seul des deux chemins aurait suivi.
-   */
-  const fabriquerNoeud = useCallback((
-    ficheId: string, position: { x: number; y: number }, noeuds: readonly { id: string }[],
-  ) => {
-    const def = trouverDef(ficheId);
-    if (!def) return null;
-    const parametres: Record<string, number | string> = {};
-    for (const p of def.parametres) {
-      // Tout paramètre « choix » passe par la forme canonique (indépendante de la langue), y
-      // compris SANS optionIds : la valeur stockée doit correspondre à l'`<option value>` du menu,
-      // qui reste le terme français. Restreindre ce traitement aux seuls optionIds créait, en
-      // anglais, des nœuds dont le paramètre valait par ex. "Center" — absent du menu (donc
-      // affiché comme « Left ») et refusé par l'exécution.
-      parametres[p.nom] = p.type === "choix" ? defautCanoniqueChoix(p) : defautParametre(p, lang);
-    }
-    const { width, height } = tailleDefaut(def);
-    return {
-      id: idUnique(noeuds as { id: string }[]), type: "atelier" as const, position, width, height,
-      data: { ficheId, parametres },
-    };
-  }, [lang]);
-
-  const ajouterNoeud = useCallback((ficheId: string, pos?: { x: number; y: number }) => {
-    const position = pos ?? { x: 120 + Math.random() * 200, y: 80 + Math.random() * 240 };
-    setNodes((nds) => {
-      const noeud = fabriquerNoeud(ficheId, position, nds);
-      return noeud ? [...nds, noeud as unknown as (typeof nds)[number]] : nds;
-    });
-  }, [setNodes, fabriquerNoeud]);
+  // Le nœud d'une fiche, et le seul chemin qui le pose, instantané d'historique compris : dans
+  // hooks/usePoseDeNoeud.ts. La palette, ses deux gestes sans glisser, la barre des métas et la
+  // dictée y passent tous.
+  const { fabriquerNoeud, ajouterNoeud } = usePoseDeNoeud({ setNodes, pushHistorique, lang });
 
   // ── Notes et cadres, dans hooks/useNotesEtCadres.ts ──
   const { pendingAdd, ajouterCommentaire, ajouterCadre, onPaneClick } = useNotesEtCadres({
@@ -403,7 +370,7 @@ function Atelier() {
   const { menu, fermerMenu, surPointerDown, surClicDroit, surClicDroitSelection, surClicDroitFond } = useMenuContextuel({
     noeudsRef, basculerRepli, developper, clarifier,
   });
-  const { onDrop } = useDepot({ rfInstance, ajouterNoeud, setNodes, pushHistorique, lang });
+  const { onDrop, poserAuCentre } = useDepot({ rfInstance, ajouterNoeud, setNodes, pushHistorique, lang, vueRef: rfRef });
 
   // ── Poser une arête à la souris, dans hooks/useConnexions.ts ──
   const { isValidConnection, onConnect } = useConnexions({ noeudsRef, aretesRef, setEdges, pushHistorique, lang });
@@ -485,7 +452,7 @@ function Atelier() {
 
   // CHAQUE PANNEAU EST DERRIÈRE SA FRONTIÈRE D'ERREUR (`ui/FrontiereLocale.tsx`) : celui dont le rendu
   // lève dit son erreur à sa place, et les autres restent montés, avec le graphe et son état, qui
-  // vivent ici, au-dessus d'eux. L'inspecteur porte la sienne à l'intérieur de son panneau.
+  // vivent ici, au-dessus d'eux. L'inspecteur pose les siennes lui-même, dès la racine de son rendu.
   // `ui/frontieres-posees.test.ts` refuse qu'un composant entre dans cet arbre sans en avoir une.
   const atelier = (
     <div className="attic-app" style={{ gridTemplateColumns: paletteOuverte ? "260px 1fr 280px" : "40px 1fr 280px" }}>
@@ -523,6 +490,7 @@ function Atelier() {
         onToggle={togglePalette}
         plugins={plugins.filter((p) => !estFrontiere(p.id))}
         onSupprimerMeta={supprimerMetaDuCatalogue}
+        onPoser={poserAuCentre}
       /></FrontiereLocale>
       <div className={`attic-canevas ${pendingAdd ? "attic-canevas-pending" : ""}`} ref={wrapperRef} onDrop={onDrop} onDragOver={(e) => e.preventDefault()} onPointerDownCapture={surPointerDown} onContextMenu={surClicDroitFond}>
         <FrontiereLocale lieu="frontiere.barreMeta" forme="panneau"><BarreMeta

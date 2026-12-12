@@ -3,17 +3,17 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **551 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **554 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
 | Category | Components | Families |
 |---|---:|---|
 | [Inputs](#inputs) | 120 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (1) · [Fractals](#fractals) (7) · [Generation](#generation) (32) · [Image](#image) (4) · [Keyboards](#keyboards) (6) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix variant](#soundhelix-variant) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
-| [Processing](#processing) | 256 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (42) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
+| [Processing](#processing) | 258 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (44) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
 | [Visualization](#visualization) | 46 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (8) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
 | [Outputs](#outputs) | 15 | [Export](#export) (7) · [Monitoring](#monitoring) (8) |
-| [Collections](#collections) | 13 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (5) · [Export](#export-1) (5) · [Playback](#playback) (1) |
+| [Collections](#collections) | 14 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (6) · [Export](#export-1) (5) · [Playback](#playback) (1) |
 | [Meta-components](#meta-components) | 2 | [Boundary](#boundary) (2) |
 | [Other & lab](#other--lab) | 99 | [Circle](#circle) (14) · [Csound wrapper](#csound-wrapper) (10) · [Generation](#generation-2) (4) · [Harmonization](#harmonization) (8) · [Installation](#installation) (1) · [Learning](#learning) (2) · [Magenta](#magenta) (7) · [Multichannel](#multichannel) (6) · [Processors](#processors) (3) · [Speech to Text](#speech-to-text) (5) · [Test zone](#test-zone) (6) · [Text](#text-2) (16) · [Theory](#theory) (10) · [Video](#video) (7) |
 
@@ -4707,6 +4707,7 @@ Repeats the signal with an independently adjustable left/right delay, creating a
 | [Ecological Granulation](#ecological-granulation) | Lays a sound's grains along a physical event model: a bounce, a flow or a scrape. |
 | [Effect Blend](#effect-blend) | Blends a sound and its treated version in a proportion that varies over time, to apply an effect over one portion only. |
 | [Extract duration](#extract-duration) | Measures track duration and passes it along. |
+| [Extract MIDI Zones (Selector)](#extract-midi-zones-selector) | Keeps from a MIDI file the passages that zones designate, end to end or in place. |
 | [Extract Zone](#extract-zone) | Extracts a portion with fade and returns the Zone object. |
 | [Extract Zones (Selector)](#extract-zones-selector) | Cuts and concatenates the zones chosen in the multi-zone selector. |
 | [Fade](#fade) | Fade in/out. |
@@ -4727,6 +4728,7 @@ Repeats the signal with an independently adjustable left/right delay, creating a
 | [MIDI Splitter](#midi-splitter) | Splits a MIDI file into parts, one per instrument, to play them with four different banks. |
 | [Mixer](#mixer) | Sums several tracks into one. Each track's level is set on the node that produces it. |
 | [Montage](#montage) | Lays sounds on a timeline, each at its own instant and level, with its own fades; the node grows one track at a time. |
+| [Multi-Zone MIDI Selector](#multi-zone-midi-selector) | Draws zones on the roll of a MIDI file, and passes them as a list with the file unchanged. |
 | [Multi-Zone Selector](#multi-zone-selector) | Selects multiple audio zones and passes them as a list. |
 | [Niche](#niche) | Places a sound at the moment the background leaves it room, in time and in frequency. |
 | [Place sound on zones](#place-sound-on-zones) | Inserts a copy of a sound at the center of each zone onto a target track, or onto a silent track of the given duration. |
@@ -4914,6 +4916,28 @@ Produces a start=0 / duration=length position usable by nodes that accept a cont
 | output | Duration | control (duree) |  |
 
 *No parameters.*
+
+#### Extract MIDI Zones (Selector)
+
+`extraire-zones-midi` · Processing → Editing
+
+*Keeps from a MIDI file the passages that zones designate, end to end or in place.*
+
+This component keeps from a MIDI file the passages that zones designate. The zones arrive on the « Zones » input, in seconds; the file's tempo map places them in the file. Every track and every channel is kept: the cut is made in time only. The file's format, its number of tracks and its division stay those of the received file. At the start of each passage, what is in force at that instant is sent again: tempo, time signature, key signature, bank and program, last value of each controller, pitch bend, pressure, RPN and NRPN parameters, track name. What falls inside the passage stays at its instant; what follows it is dropped. A sustain pedal held down at the end of a passage is released there. A setting touched by an earlier passage, and that the next one does not receive, goes back to its default value. System exclusive messages from before a passage are not sent again. « Mode » keeps the received zones, or conversely what lies between them up to the end of the file. « Straddling notes » decides the fate of a note that crosses an edge. « Shortened »: the note belongs to the passage of its attack, and its end is cut at the edge. « Whole »: same membership, and the note keeps its length, even if it overflows into what follows. « Cut at the edges »: everything that sounds in the passage, a note begun before it being struck again at its start. « Contained »: only the notes entirely inside the passage. « Placement » puts the passages « End to end », in the order the zones arrive, the first one starting at zero; a repeated zone, or one that overlaps another, repeats the passage. « In place », each passage keeps its instant and the silence stays between them; two overlapping zones are joined there. « Zone » is 0 to keep every zone, or the rank of a single one, counted from one among those the mode gives. The « MIDI » output renders the file. The « Zones » output renders the place of each passage in that file, in seconds.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | MIDI | MIDI |  |
+| input | Zones | control (zones) |  |
+| output | MIDI | MIDI |  |
+| output | Zones | control (zones) |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Mode | choice | Selected zones | Selected zones / Unselected zones | Keeps the received zones, or conversely what lies between them, up to the end of the file. |
+| Straddling notes | choice | Shortened | Shortened / Whole / Cut at the edges / Contained | The fate of a note that crosses an edge. « Shortened » and « Whole » put it in the passage of its attack, cut at the edge or whole. « Cut at the edges » takes everything that sounds in the passage. « Contained » takes only the notes entirely inside. |
+| Placement | choice | End to end | End to end / In place | « End to end » chains the passages in the order of the zones, from zero. « In place » keeps each one's instant and the silence between them. |
+| Zone | number | 0 | 0 – 64, step 1 | 0 keeps every zone; a number keeps the zone of that rank alone, counted from one among those the mode gives. |
 
 #### Extract Zone
 
@@ -5494,6 +5518,23 @@ This node lays sounds out on a timeline and adds them into one. It shows four tr
 | Gain 16 | slider | 0 dB | -30 – 30 dB, step 0.5 | Level of track 16. This setting stops acting on this track as soon as a clip is laid on it in the timeline; the level handle, at the bar's bottom right, is then dragged up or down. |
 | Fade in 16 | number | 10 ms | 0 – 60000 ms, step 1 | Length of track 16's fade in. A few milliseconds avoid a click; several seconds make the sound emerge. This setting stops acting on this track as soon as a clip is laid on it in the timeline; the handle at the bar's left corner takes over. |
 | Fade out 16 | number | 10 ms | 0 – 60000 ms, step 1 | Length of track 16's fade out. This setting stops acting on this track as soon as a clip is laid on it in the timeline; the handle at the bar's right corner takes over. |
+
+#### Multi-Zone MIDI Selector
+
+`selecteur-multi-zones-midi` · Processing → Editing
+
+*Draws zones on the roll of a MIDI file, and passes them as a list with the file unchanged.*
+
+This component shows the received MIDI file on a roll, where zones are drawn. The file leaves unchanged through the « MIDI » output; the zones leave as a list, in seconds, through the « Zones » output; the « Duration » output gives the length of the file. The roll appears after a run: time on the horizontal axis, pitches on the vertical one, high pitches at the top, one colour per channel. Bar lines and beats come from the time signatures and tempos of the file; bar numbers are written under the drawing. Dragging on the roll draws a selection; dragging inside the selection moves it. « Add zone » stores it in the list, sorted by start; the cross of a zone removes it. Each zone is given in bars and beats, « 3.1 → 5.1 »; hovering it gives its seconds. The snap brings the edges of a selection to the nearest beat, to the nearest bar line, or nowhere (« Free »). A beat is the unit of the denominator of the time signature: the quarter note in 4/4, the eighth note in 6/8. The end of the file is always a snap point. The wheel zooms around the pointer; the horizontal wheel, the wheel with Shift and the bar under the drawing scroll. The drawing holds three thousand notes at most in view; beyond that, notes are taken in time order, and the foot says how many were not drawn. Zones are in seconds and stay so. If the tempo of the received file changes, a zone keeps its seconds, and its label in bars and beats changes with the grid. Changing the zones resets the downstream components; the roll stays displayed. The message gives the number of notes, the duration, the number of bars and the number of zones.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | MIDI | MIDI |  |
+| output | MIDI | MIDI |  |
+| output | Zones | control (zones) |  |
+| output | Duration | control (duree) |  |
+
+*No parameters.*
 
 #### Multi-Zone Selector
 
@@ -11109,6 +11150,7 @@ Loads a folder of audio tracks, reduces each to a 40-feature vector (tempo, spec
 | Component | Summary |
 |---|---|
 | [Collection Loop End](#collection-loop-end) | Closes a batch: writes each pass's result into the output folder, under the source file's name. |
+| [Collection Loop End, Single File](#collection-loop-end-single-file) | Closes a batch by gathering each pass's result into a single WAV file, in the order of the passes. |
 | [Collection Loop Start](#collection-loop-start) | Opens a batch: the graph is run once per audio file in the folder, and this node returns the file of the current pass. |
 | [MIDI→MP3 conversion](#midimp3-conversion) | Converts a folder of MIDI files to MP3. |
 | [MP3→WAV conversion](#mp3wav-conversion) | Converts a folder of MP3 files to WAV. |
@@ -11134,13 +11176,33 @@ This node writes the result of each pass into the output folder, under the name 
 | If the file exists | choice | Report an error | Report an error / Overwrite | What a pass does when the output folder already contains a file of that name. « Report an error » refuses the pass and moves on, leaving the existing file intact; « Overwrite » replaces it. A batch run again without changing the suffix writes over its own results: that is the case this setting makes explicit. |
 | Suffix | text | — |  | Added to the name before the extension. Useful to tell two successive runs of the same batch apart in one folder, or simply to mark what has been processed. |
 
+#### Collection Loop End, Single File
+
+`boucle-collection-fin-un-fichier` · Collections → Conversion
+
+*Closes a batch by gathering each pass's result into a single WAV file, in the order of the passes.*
+
+This node gathers each pass's result of a batch into a single WAV file, in the order of the passes. It closes the processing that « Collection Loop Start » opens; a start and this node wired directly put every audio file of a folder end to end. The file is written as the passes go: each result is appended to the end of the file, then the memory it took is released. The memory used therefore depends neither on the number of files nor on the total duration. The header is rewritten after each pass, so a stopped batch leaves a readable file holding everything joined so far. « Output folder » is the folder where the file is written, and « Name » its name, to which the .wav extension is added. The output folder must differ from the input folder: a later batch on that folder would find the file there and take it for a source. « If the file exists » decides at the first joined result: « Report an error » leaves the existing file intact and joins nothing, « Overwrite » replaces it. « Overlap » is the duration of the crossfade between two successive results. At zero, the results follow one another without overlap. The two ramps are linear and complementary, and an overlap longer than either result is brought back to its duration. The file is at the working sample rate, that of the sound the node receives. The first joined result sets the number of channels of the file; the following ones are brought to it, and the log says so on their line: a mono is copied onto every channel, a stereo brought down to mono is their mean. The bit depth is the toolbar's at the first joined result, 24-bit by default. A WAV file does not exceed 4 GiB, that is 4 h 30 of 24-bit stereo at 44.1 kHz. The result that would exceed that size is not joined, nor any of the following ones: the file keeps the order of the passes rather than skip a piece. A pass that does not reach this node, because its file is unreadable or a node between the two fails, is not joined; the log names it at the next pass. A pass that fails at the end of the batch, with no joined pass after it, is not named in the log. The text output is the batch log: the path of the file, then one line per pass with its duration.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Audio | audio |  |
+| output | Log | text |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Output folder | folder | — |  | The folder where the file is written. It must differ from the input folder, where a later batch would take the file for a source. |
+| Name | text | `compilation` |  | The name of the file, to which the .wav extension is added. Characters a file name cannot carry are removed. |
+| If the file exists | choice | Report an error | Report an error / Overwrite | What the batch does when the output folder already contains a file of that name. « Report an error » leaves it intact and joins nothing; « Overwrite » replaces it from the first joined result. |
+| Overlap | number | 0 s | 0 – 600 s, step 0.1 | The duration of the crossfade between two successive results. At zero, they follow one another without overlap. An overlap longer than either result is brought back to its duration. |
+
 #### Collection Loop Start
 
 `boucle-collection-debut` · Collections → Conversion
 
 *Opens a batch: the graph is run once per audio file in the folder, and this node returns the file of the current pass.*
 
-Applies a graph to every file in a folder. This node and « Collection Loop End » bracket the chain to apply. What is placed between them is any graph at all (an equaliser, a reverb, a loudness normalisation, a whole chain) and it is that graph which is applied to every file in the folder. The graph is run once per file, one after another, rather than copied as many times as there are files. The distinction is not theoretical: a repetition that unrolls the chain before execution makes every turn live at once. That is harmless on a two-second note, and would ask for 7.5 GB on thirty three-minute tracks. Here a pass releases its memory before the next one, so the number of files has no ceiling. The order is that of the names, not the one the file system returns: a batch whose order changed between runs would make any log incomparable. « Seeds » says what becomes of the seeds of the nodes replayed at each pass: « One per pass » mixes the number of the pass into each, « Identical » gives them all the same one. A seed at zero is drawn once for all the passes, and putting it back makes them all again. One collection loop start per graph. Two nested batches would make no sense here, each wanting to command the number of passes.
+Applies a graph to every file in a folder. This node and « Collection Loop End » bracket the chain to apply. What is placed between them is any graph at all (an equaliser, a reverb, a loudness normalisation, a whole chain) and it is that graph which is applied to every file in the folder. The graph is run once per file, one after another, rather than copied as many times as there are files. The distinction is not theoretical: a repetition that unrolls the chain before execution makes every turn live at once. That is harmless on a two-second note, and would ask for 7.5 GB on thirty three-minute tracks. Here a pass releases its memory before the next one, so the number of files has no ceiling. « Order » sets the order of the passes, which is that of the names. « Alphabetical » compares names character by character: « Track 10 » comes before « Track 2 ». « Numeric » reads digits as numbers: « Track 2 » comes before « Track 10 ». The order never depends on the one the file system returns: a batch whose order changed between runs would make any log incomparable. « Seeds » says what becomes of the seeds of the nodes replayed at each pass: « One per pass » mixes the number of the pass into each, « Identical » gives them all the same one. A seed at zero is drawn once for all the passes, and putting it back makes them all again. One collection loop start per graph. Two nested batches would make no sense here, each wanting to command the number of passes.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -11149,6 +11211,7 @@ Applies a graph to every file in a folder. This node and « Collection Loop End 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
 | Folder | folder | — |  | The folder whose every audio file will be processed. Recognised extensions are wav, wave, ogg, mp3, flac, m4a, aac, aif and aiff; everything else is quietly ignored. The number of passes is the number of files found, and it is shown on this node as soon as the run starts. |
+| Order | choice | Alphabetical | Alphabetical / Numeric | The order of the passes. « Alphabetical » compares names character by character, and « Track 10 » comes before « Track 2 ». « Numeric » reads digits as numbers, and « Track 2 » comes before « Track 10 ». |
 | Seeds | choice | One per pass | One per pass / Identical | What becomes of the « Seed » settings of the nodes replayed at each pass. « One per pass » mixes the number of the pass into every seed, « Identical » gives them all the same one. A seed at zero is drawn once for all the passes, and putting it back makes them all again. |
 
 #### MIDI→MP3 conversion

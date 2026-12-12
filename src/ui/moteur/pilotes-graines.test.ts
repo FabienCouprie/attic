@@ -7,8 +7,8 @@
 // résolveur neuf par passe, sur un nœud « g » posé dans le corps des boucles.
 //
 // Ce qui est tenu : les boucles par voix, par créneau et collection demandent leurs graines, une par
-// passe par défaut ; deux boucles emboîtées mêlent leurs deux numéros ; une graine à zéro est tirée
-// une fois pour tout le run, et la reposer le rejoue.
+// passe par défaut, et « Identiques » leur donne la même ; deux boucles emboîtées mêlent leurs deux
+// numéros ; une graine à zéro est tirée une fois pour tout le run, et la reposer le rejoue.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { creerPilotesDePasse } from "./pilotes";
 import { creerCacheDuMoteur } from "./cache";
@@ -106,6 +106,31 @@ describe("les graines des boucles à passes, transmises par le pilote", () => {
       chaine("L", "c", "g", "cf", "F"), 42);
     expect(avecCreneau.length).toBe(6);
     expect(new Set(avecCreneau).size).toBe(6);
+  });
+
+  it("« IDENTIQUES » SUR LE LOT : chaque fichier reçoit la même graine, et seul un créneau dedans la fait changer", async () => {
+    // LE SEUL ENDROIT QUI TIENNE CETTE VALEUR. Le banc de croisement lance le début de boucle
+    // collection seul, sans lot, et n'en obtient rien ; le lot forcé à « Une par passe » laissait les
+    // six cas d'avant verts (relevé le 2026-12-12).
+    configurerServicesOrchestration({
+      dossiersALire: () => ["D"],
+      fichiersUtiles: (contenu) => (contenu as string[]).map((nom) => ({ nom, chemin: `D/${nom}` })),
+    });
+    const lot = { Dossier: "D", Graines: "Identiques" };
+    const seul = [noeud("L", "boucle-collection-debut", lot), noeud("g", "melodie-aleatoire"), noeud("F", "boucle-collection-fin")];
+    expect(await graines(seul, chaine("L", "g", "F"), 42)).toEqual([42, 42, 42]);
+    // Une graine à zéro : tirée une fois pour tous les fichiers, et non une fois par fichier.
+    let tirages = 0;
+    expect(await graines(seul, chaine("L", "g", "F"), 0, () => { tirages++; return 777; })).toEqual([777, 777, 777]);
+    expect(tirages).toBe(1);
+
+    const avecCreneau = await graines(
+      [noeud("L", "boucle-collection-debut", lot), noeud("c", "boucle-creneau-debut"),
+        noeud("g", "melodie-aleatoire"), noeud("cf", "boucle-creneau-fin"), noeud("F", "boucle-collection-fin")],
+      chaine("L", "c", "g", "cf", "F"), 42);
+    expect(avecCreneau.length).toBe(6);
+    expect(new Set(avecCreneau).size).toBe(2);
+    expect(avecCreneau.slice(2)).toEqual([...avecCreneau.slice(0, 2), ...avecCreneau.slice(0, 2)]);
   });
 });
 

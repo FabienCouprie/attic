@@ -164,6 +164,8 @@ simple-boucle
 extraire-duree
 extraire-zones-selecteur
 boucle-plan-debut
+selecteur-multi-zones-midi
+extraire-zones-midi
 melangeur-logistique
 visualiseur-forme-onde
 convertisseur-audio
@@ -316,6 +318,7 @@ ecosysteme
 ssp-koenig
 boucle-collection-debut
 boucle-collection-fin
+boucle-collection-fin-un-fichier
 spatialiseur
 declarer-disposition
 decodeur-ambisonique

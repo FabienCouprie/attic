@@ -164,6 +164,18 @@ export const ENTREES_PROPRES: Record<string, Record<string, { valeur: () => unkn
       raison: "le son commun n'a qu'une hauteur, un la, que plusieurs gammes gardent ou ramènent au même endroit : les douze demi-tons de do à si, trente cents trop haut, séparent deux gammes dès qu'une note est dans l'une et non dans l'autre",
     },
   },
+  // SOIXANTE-QUATRE ZONES, autant que le réglage « Zone » peut en désigner, chacune avec une note
+  // attaquée dedans qui déborde sur sa fin, la note précédente sonnant encore à son début.
+  "extraire-zones-midi": {
+    MIDI: {
+      valeur: () => midiParCanal(Array.from({ length: 65 }, (_, k) => ({ note: 60 + (k % 12), velocite: 90, debut: 0.1 * k + 0.05, fin: 0.1 * k + 0.13, canal: k % 2 }))),
+      raison: "le MIDI commun pose ses notes sur les temps, sans rien à cheval sur un bord : les quatre sorts d'une note à cheval rendaient le même fichier",
+    },
+    Zones: {
+      valeur: () => Array.from({ length: 64 }, (_, k) => ({ debut: 0.1 * k + 0.02, duree: 0.06 })),
+      raison: "les zones communes sont deux, et le réglage « Zone » va jusqu'à 64 : ses rangs au-delà de deux ne désignaient aucune zone",
+    },
+  },
   "transposeur-quantiseur-midi": {
     MIDI: {
       valeur: () => notesVersFichierMidi([...notesDesAccords((k) => k * 1.07), { ...DEUX_NOTES[0], debut: 4.28, fin: 4.73 }, { ...DEUX_NOTES[1], debut: 4.85, fin: 5.3 }], 120, 0),

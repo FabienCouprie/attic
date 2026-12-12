@@ -62,6 +62,9 @@ contextBridge.exposeInMainWorld("api", {
   },
 
   ecrireFichier: (chemin, buffer) => ipcRenderer.invoke("fichier:ecrire", { chemin, buffer }),
+  // Un fichier écrit par morceaux, qu'`ecrireFichier` a créé : voir `ipc-ecriture-au-fil.cjs`.
+  ajouterAuFichier: (chemin, buffer) => ipcRenderer.invoke("fichier:ajouter", { chemin, buffer }),
+  reecrireDansFichier: (chemin, position, buffer) => ipcRenderer.invoke("fichier:reecrire", { chemin, position, buffer }),
   // Un SVG et son titre imprimés en PDF : rend { pdf }, { refus } ou { echec }, voir `ipc-pdf.cjs`.
   svgVersPdf: (demande) => ipcRenderer.invoke("pdf:depuis-svg", demande),
   copierFichier: (source, cible) => ipcRenderer.invoke("fichier:copier", { source, cible }),
@@ -249,4 +252,15 @@ contextBridge.exposeInMainWorld("api", {
   // connaît : un onglet ne voit que son propre tas, et un tampon audio n'y est pas (cf.
   // ui/memoire-vive.ts). Interrogée toutes les deux secondes par la barre d'outils.
   mesurerMemoire: () => ipcRenderer.invoke("memoire:mesurer"),
+
+  // Le journal de l'application : l'icône de la barre l'ouvre dans sa propre fenêtre, et sa pastille
+  // compte les erreurs non vues. `journalSuivre` annonce aussi la langue de l'interface, dans
+  // laquelle le principal écrit ses dialogues de plantage. Voir `electron/fenetre-journal.cjs`.
+  journalOuvrir: () => ipcRenderer.invoke("journal:ouvrir"),
+  journalSuivre: (langue) => ipcRenderer.invoke("journal:suivre", langue),
+  surJournalNonVues: (rappel) => {
+    const ecouteur = (_e, n) => rappel(n);
+    ipcRenderer.on("journal:non-vues", ecouteur);
+    return () => ipcRenderer.removeListener("journal:non-vues", ecouteur);
+  },
 });

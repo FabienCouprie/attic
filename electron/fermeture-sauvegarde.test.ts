@@ -100,4 +100,25 @@ describe("sauvegarde avant fermeture", () => {
   it("laisse trois secondes au plus : une fenêtre doit se fermer quand on le demande", () => {
     expect(DELAI_MAX_MS).toBe(3000);
   });
+
+  // D8-A, 2026-12-12 : une page blanche mettait 3,0 s à se fermer, le délai entier, parce que la
+  // séquence attendait un accusé qu'un rendu mort ne donnera jamais.
+  it("ferme tout de suite une fenêtre dont le rendu est mort, sans rien lui demander", () => {
+    const m = montage();
+    m.fenetre.webContents.isCrashed = () => true;
+    const ev = m.fermer();
+    expect(ev.defaultPrevented).toBe(true);
+    expect(m.fenetre.destroy).toHaveBeenCalledTimes(1);
+    expect(m.fenetre.webContents.send).not.toHaveBeenCalled();
+    expect(m.minuteurs).toHaveLength(0);
+    expect(m.etat.raison).toBe("rendu-mort");
+  });
+
+  it("attend encore un rendu vivant, figé ou non : il peut répondre", () => {
+    const m = montage();
+    m.fenetre.webContents.isCrashed = () => false;
+    m.fermer();
+    expect(m.fenetre.destroy).not.toHaveBeenCalled();
+    expect(m.minuteurs).toHaveLength(1);
+  });
 });

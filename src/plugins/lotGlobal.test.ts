@@ -11,7 +11,7 @@
 import { describe, expect, it } from "vitest";
 import {
   EXTENSIONS_AUDIO, FICHE_LOT_DEBUT, assainirNomFichier, fichiersAudio, joindre, lotCourant,
-  nomDeSortie, planifierLot, publierLot,
+  nomDeSortie, ordreDuLot, planifierLot, publierLot, trierFichiers,
 } from "./lotGlobal";
 
 const noeud = (id: string, ficheId: string, dossier?: string) => ({
@@ -85,6 +85,28 @@ describe("la planification d'un lot", () => {
     const vus: string[] = [];
     planifierLot([noeud("d", FICHE_LOT_DEBUT, "  C:\\son  ")], (d) => { vus.push(d); return trois(); });
     expect(vus).toEqual(["C:\\son"]);
+  });
+
+  it("L'ORDRE « NUMÉRIQUE » LIT LES CHIFFRES COMME DES NOMBRES ; sans réglage, l'alphabétique d'avant", () => {
+    const numerotes = () => ["Piste 10.wav", "Piste 2.wav", "Piste 1.wav", "Piste 11.wav"].map(entree);
+    const avec = (ordre?: unknown) => planifierLot([{
+      id: "d", data: { ficheId: FICHE_LOT_DEBUT, parametres: ordre === undefined ? { Dossier: "C:\\son" } : { Dossier: "C:\\son", Ordre: ordre } },
+    }], numerotes)!.fichiers.map((f) => f.nom);
+    const alphabetique = ["Piste 1.wav", "Piste 10.wav", "Piste 11.wav", "Piste 2.wav"];
+    const numerique = ["Piste 1.wav", "Piste 2.wav", "Piste 10.wav", "Piste 11.wav"];
+    // Un graphe enregistré avant le réglage ne le porte pas : son ordre ne change pas.
+    expect(avec()).toEqual(alphabetique);
+    expect(avec("alphabetique")).toEqual(alphabetique);
+    // L'identifiant rangé, et les libellés d'un graphe écrit à la main, dans les deux langues.
+    for (const ecriture of ["numerique", "Numérique", "Numeric"]) expect(avec(ecriture), ecriture).toEqual(numerique);
+    expect(avec("inconnu")).toEqual(alphabetique);
+  });
+
+  it("le tri ne touche pas à la liste reçue", () => {
+    const liste = [entree("b.wav"), entree("a.wav")];
+    expect(trierFichiers(liste, "numerique").map((f) => f.nom)).toEqual(["a.wav", "b.wav"]);
+    expect(liste.map((f) => f.nom)).toEqual(["b.wav", "a.wav"]);
+    expect(ordreDuLot(undefined)).toBe("alphabetique");
   });
 
   it("deux débuts : le premier commande, et le fait est signalé", () => {
@@ -183,7 +205,7 @@ describe("LE NOM VENU DU GRAPHE EST ASSAINI AVANT DE DEVENIR UN CHEMIN", () => {
 describe("l'état ambiant", () => {
   it("se pose, se lit, et s'efface", () => {
     expect(lotCourant()).toBeNull();
-    publierLot({ debutId: "d", index: 1, fichiers: [{ nom: "a.wav", chemin: "C:\\a.wav" }], journal: [], nomsEcrits: [] });
+    publierLot({ debutId: "d", index: 1, fichiers: [{ nom: "a.wav", chemin: "C:\\a.wav" }], journal: [], nomsEcrits: [], etatsDesFins: new Map() });
     expect(lotCourant()?.index).toBe(1);
     publierLot(null);
     expect(lotCourant()).toBeNull();
@@ -193,9 +215,10 @@ describe("l'état ambiant", () => {
     // C'est ainsi que la fin de boucle rend un journal complet à la dernière passe, alors que
     // chaque passe ne connaît que son propre fichier.
     const journal: string[] = [];
-    publierLot({ debutId: "d", index: 0, fichiers: [], journal, nomsEcrits: [] });
+    const etatsDesFins = new Map<string, unknown>();
+    publierLot({ debutId: "d", index: 0, fichiers: [], journal, nomsEcrits: [], etatsDesFins });
     lotCourant()!.journal.push("premier");
-    publierLot({ debutId: "d", index: 1, fichiers: [], journal, nomsEcrits: [] });
+    publierLot({ debutId: "d", index: 1, fichiers: [], journal, nomsEcrits: [], etatsDesFins });
     lotCourant()!.journal.push("second");
     expect(journal).toEqual(["premier", "second"]);
     publierLot(null);

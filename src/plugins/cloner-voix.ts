@@ -71,6 +71,16 @@ export function messageDEchecClonage(r: ReponseClonage): string {
     : traduire("msg.cloner.memoire_chiffree", m.peripherique, nb(m.octets / 2 ** 30));
 }
 
+/**
+ * Le compte rendu d'un clonage réussi : la durée dite et le facteur de temps réel du moteur.
+ *
+ * IL ÉCRIVAIT « 50.0 s de parole · temps réel ×0.96 » EN FRANÇAIS, relevé le 2026-12-12 dans
+ * Electron : `toFixed` pose toujours un point. Les deux nombres passent par `nb`, comme le refus.
+ */
+export function messageDeRendu(duree: number, rtf: number | null | undefined): string {
+  return traduire("msg.cloner.rendu", nb(duree), nb(rtf ?? 0, 2));
+}
+
 export const fiches = ([
   fiche({
     id: "cloner-voix", nom: "Cloner une voix", nomEn: "Clone a Voice",
@@ -171,8 +181,7 @@ export const fiches = ([
         const audio = await decoderBlob(new Blob([new Uint8Array(r.donnees)]), ctx.runtime);
         return {
           valeurs: [audio],
-          message: traduire("msg.cloner.rendu",
-            audio.duration.toFixed(1), (r.releves?.rtf ?? 0).toFixed(2)),
+          message: messageDeRendu(audio.duration, r.releves?.rtf),
         };
       } finally {
         debrancher();

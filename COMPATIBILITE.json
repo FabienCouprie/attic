@@ -859,6 +859,7 @@
    ],
    "reglages": [
     {"nom":"Dossier","type":"dossier","defaut":""},
+    {"nom":"Ordre","type":"choix","defaut":"alphabetique","choix":["alphabetique","numerique"]},
     {"nom":"Graines","type":"choix","defaut":"Une par tour","choix":["Une par tour","Identiques"]}
    ]
   },
@@ -875,6 +876,21 @@
     {"nom":"Format","type":"choix","defaut":"wav","choix":["wav","mp3"]},
     {"nom":"Si le fichier existe","type":"choix","defaut":"erreur","choix":["erreur","ecraser"]},
     {"nom":"Suffixe","type":"texte","defaut":""}
+   ]
+  },
+  "boucle-collection-fin-un-fichier": {
+   "version": 1,
+   "entrees": [
+    {"nom":"Audio","type":"audio"}
+   ],
+   "sorties": [
+    {"nom":"Journal","type":"texte"}
+   ],
+   "reglages": [
+    {"nom":"Dossier sortie","type":"dossier","defaut":""},
+    {"nom":"Nom","type":"texte","defaut":"compilation"},
+    {"nom":"Si le fichier existe","type":"choix","defaut":"erreur","choix":["erreur","ecraser"]},
+    {"nom":"Chevauchement","type":"curseur","defaut":0,"min":0,"max":600,"unite":"s"}
    ]
   },
   "boucle-creneau-debut": {
@@ -3449,6 +3465,23 @@
     {"nom":"Début","type":"curseur","defaut":0,"min":0,"max":600,"unite":"s"},
     {"nom":"Durée","type":"curseur","defaut":5,"min":0.1,"max":600,"unite":"s"},
     {"nom":"Fondu","type":"curseur","defaut":5,"min":0,"max":100,"unite":"ms"}
+   ]
+  },
+  "extraire-zones-midi": {
+   "version": 1,
+   "entrees": [
+    {"nom":"MIDI","type":"midi"},
+    {"nom":"Zones","type":"controle","sousType":"zones"}
+   ],
+   "sorties": [
+    {"nom":"MIDI","type":"midi"},
+    {"nom":"Zones","type":"controle","sousType":"zones"}
+   ],
+   "reglages": [
+    {"nom":"Mode","type":"choix","defaut":"selected","choix":["selected","unselected"]},
+    {"nom":"Notes à cheval","type":"choix","defaut":"raccourcies","choix":["raccourcies","entieres","coupees","contenues"]},
+    {"nom":"Placement","type":"choix","defaut":"bout-a-bout","choix":["bout-a-bout","a-leur-place"]},
+    {"nom":"Zone","type":"nombre","defaut":0,"min":0,"max":64}
    ]
   },
   "extraire-zones-selecteur": {
@@ -7952,6 +7985,18 @@
    ],
    "sorties": [
     {"nom":"Audio","type":"audio"},
+    {"nom":"Zones","type":"controle","sousType":"zones"},
+    {"nom":"Durée","type":"controle","sousType":"duree"}
+   ],
+   "reglages": []
+  },
+  "selecteur-multi-zones-midi": {
+   "version": 1,
+   "entrees": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "sorties": [
+    {"nom":"MIDI","type":"midi"},
     {"nom":"Zones","type":"controle","sousType":"zones"},
     {"nom":"Durée","type":"controle","sousType":"duree"}
    ],
