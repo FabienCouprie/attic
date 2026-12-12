@@ -62,6 +62,9 @@ const EPROUVES: Record<string, Cas> = {
   "harmonie-negative": { sens: -1 },
   // La première mesure joue : le la, qui y part, est gardé.
   "masque-activite": { autres: { 1: harmonie, 2: () => "v  x.x." }, reglages: { Voix: "v" } },
+  // La zone commence après le bend, au milieu du la : le bend n'arrive que par le rappel de l'état,
+  // et le la, rattaqué au début de la zone, par « Coupées aux bords ».
+  "extraire-zones-midi": { autres: { 1: () => [{ debut: 0.5, duree: 1 }] }, reglages: { "Notes à cheval": "coupees" } },
 };
 
 /** Les composants dont les notes sorties ne viennent pas d'une note reçue, et pourquoi. */

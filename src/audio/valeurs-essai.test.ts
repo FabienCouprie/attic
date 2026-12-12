@@ -93,7 +93,7 @@ describe("les valeurs d'essai", () => {
     const zones = valeurDEssai("controle", "zones", { source: s }) as { debut: number; duree: number }[];
     expect(Array.isArray(zones)).toBe(true);
     for (const z of zones) {
-      // LA FORME EST CELLE DE `zonesValides`, LUE DANS `plugins/montage.ts` : `{ debut, duree }`,
+      // LA FORME EST CELLE DE `zonesValides`, LUE DANS `audio/zones.ts` : `{ debut, duree }`,
       // et non `{ debut, fin }` comme je l'avais d'abord suppose.
       expect(typeof z.debut).toBe("number");
       expect(typeof z.duree).toBe("number");
