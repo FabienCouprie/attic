@@ -18,6 +18,7 @@ import { demarrage } from "../fenetre";
 import { couleurArete } from "../ports-canevas";
 import { noeudsRelus } from "../en-cours-a-relire";
 import { rechargerFichiersPersistes } from "../rechargerFichiers";
+import { rapportDesPrisesIntrouvables } from "../prises";
 import { fichierDejaAJour } from "../sauvegarde-auto";
 import { filtrerAretesInvalides } from "../validerGraphe";
 
@@ -50,8 +51,13 @@ export function useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges, ouv
         }));
         const edgesValides = filtrerAretesInvalides(nodesRestaures, edgesRestaures);
         // Les nœuds rechargés sont rendus, et non écrits en place : voir `ui/rechargerFichiers.ts`.
-        setNodes(await rechargerFichiersPersistes(nodesRestaures));
+        const relus = await rechargerFichiersPersistes(nodesRestaures);
+        setNodes(relus);
         setEdges(edgesValides);
+        // UNE PRISE QUE LE DISQUE N'A PAS RENDUE SE DIT, comme à l'ouverture d'un fichier : la séance
+        // ne la garde que par son chemin. Voir `ui/prises.ts`.
+        const rapport = rapportDesPrisesIntrouvables(relus);
+        if (rapport && typeof alert !== "undefined") alert(rapport);
         // LA SÉANCE REPRISE N'EST PAS À ÉCRIRE QUAND SON FICHIER LA PORTE DÉJÀ. Mesuré le 2026-12-06 :
         // la sauvegarde automatique écrivait le fichier repris trente secondes après chaque
         // lancement, et un projet d'un format plus récent, ouvert la veille sans y toucher, y perdait
