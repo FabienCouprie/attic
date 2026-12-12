@@ -20,7 +20,7 @@
 //
 // LES FORMES SONT CELLES QU'ON A LUES CHEZ LEURS CONSOMMATEURS, non celles qu'on imaginait : une
 // zone est `{ debut, duree }` et non `{ debut, fin }`, ce que `zonesValides` vérifie dans
-// `plugins/montage.ts` ; un profil est un `Float32Array`, ce que `reduction-bruit` vérifie par
+// `audio/zones.ts` ; un profil est un `Float32Array`, ce que `reduction-bruit` vérifie par
 // `instanceof`. Deviner l'une des deux aurait fabriqué une valeur d'essai que personne n'accepte.
 
 /** Les contenus qu'un port « contrôle » peut déclarer, avec leur nom à l'écran. */

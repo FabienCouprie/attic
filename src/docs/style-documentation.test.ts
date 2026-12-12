@@ -49,6 +49,9 @@ const SIGLES = new Set([
   "MOSS",
   // AMAAI Lab, le laboratoire qui publie text2midi (« Composer un MIDI ») : son nom s'écrit ainsi.
   "AMAAI",
+  // RPN et NRPN : les paramètres enregistrés et non enregistrés du protocole MIDI, nommés ainsi dans
+  // sa spécification. La notice de « Extraire zones MIDI (sélecteur) » dit qu'elle les réémet.
+  "RPN", "NRPN",
   // Musique et notation
   "ABC", "BWV", "IPA", "MEI", "I", "II", "III", "IV", "V", "VI", "VII",
   // DADGAD : l'accordage de guitare se nomme par ses six cordes, comme « Partition guitare » l'offre.

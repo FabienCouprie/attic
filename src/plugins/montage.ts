@@ -16,38 +16,8 @@ import { creerAleatoire, GRAINES_PAR_TOUR, REGLAGE_GRAINES, REGLAGE_TOURS } from
 // LE DÉBUT DE BOUCLE SUR UN PLAN EST GREFFÉ ICI, ET NON AU BARIL : `plugins/index.ts` est en dette
 // de taille et ne grossit plus. Sa place est auprès des trois autres bouts de boucle.
 import { fiches as fichesBouclePlan } from "./boucle-plan";
-
-function zonesValides(z: any) {
-  return (Array.isArray(z) ? z : []).filter((x: any): x is { debut: number; duree: number } => x && typeof x.debut === "number" && typeof x.duree === "number");
-}
-
-function fusionnerZones(zones: any[]): any[] {
-  if (zones.length === 0) return [];
-  const tri = [...zones].sort((a, b) => a.debut - b.debut);
-  const res = [tri[0]];
-  for (let i = 1; i < tri.length; i++) {
-    const last = res[res.length - 1];
-    const cur = tri[i];
-    if (cur.debut <= last.debut + last.duree) {
-      last.duree = Math.max(last.debut + last.duree, cur.debut + cur.duree) - last.debut;
-    } else {
-      res.push(cur);
-    }
-  }
-  return res;
-}
-
-function complementZones(zones: any[], dureeTotale: number): any[] {
-  if (zones.length === 0) return [{ debut: 0, duree: dureeTotale }];
-  const res: any[] = [];
-  let fin = 0;
-  for (const z of zones) {
-    if (z.debut > fin) res.push({ debut: fin, duree: z.debut - fin });
-    fin = Math.max(fin, z.debut + z.duree);
-  }
-  if (fin < dureeTotale) res.push({ debut: fin, duree: dureeTotale - fin });
-  return res;
-}
+// LA LECTURE DES ZONES EST PARTAGÉE avec l'extraction MIDI depuis le 2026-12-12 : `audio/zones.ts`.
+import { complementZones, fusionnerZones, zonesValides } from "../audio/zones";
 
 function appliquerFonduSegment(src: Float32Array, dst: Float32Array, offset: number, len: number, fonduEch: number) {
   if (fonduEch <= 0) {
