@@ -18,18 +18,29 @@
 //    d'aujourd'hui comme celui qu'on y ajoutera. Et le type d'arête est monté seul, hors de tout
 //    canevas, où son dessin lève de lui-même faute de magasin : il doit devenir un trait droit.
 // 3. L'ARBRE DES PANNEAUX. Monter `App.tsx` demanderait le moteur, le pont et la persistance. Ce qui
-//    est lu est sa FORME, sur l'arbre syntaxique : tout composant posé dans le JSX, et tout élément
-//    rendu depuis une variable, a une `FrontiereLocale` au-dessus de lui, sauf les cadres déclarés
-//    plus bas avec leur raison.
+//    est lu est sa FORME, sur l'arbre syntaxique, en deux questions. CE QUI EST POSÉ : tout composant
+//    posé dans le JSX, et tout élément rendu depuis une variable, a une `FrontiereLocale` au-dessus de
+//    lui, ou est posé par un composant du même fichier qui ne rend que sous une frontière ; sauf les
+//    cadres déclarés plus bas avec leur raison. CE QUI EST CALCULÉ : un rendu qui n'est sous aucune
+//    frontière locale ne fait que poser des éléments, sans appel, sans `new`, sans `throw`, sauf ceux
+//    déclarés plus bas avec leur raison. Les cadres qui viennent d'un module du dépôt y sont relus.
+//
+//    LA SECONDE QUESTION EST NÉE D'UN TROU DE LA PREMIÈRE, le 2026-12-12. Les attributs d'un élément
+//    s'évaluent dans le rendu de celui qui l'écrit, et non sous la frontière qui l'entoure dans le
+//    texte. L'inspecteur était déclaré cadre, « il pose sa frontière à l'intérieur de son panneau »,
+//    et son panneau tirable l'était aussi : ses calculs (`trouverDef`, les ports branchés), son
+//    crochet et son panneau rendaient donc hors de toute frontière locale, et la lecture était verte.
+//    Une levée plantée dans l'un d'eux a remplacé l'écran entier, dans l'application.
 // 4. LES LIEUX NOMMÉS. Une frontière reçoit la clé de la ligne qui dit ce qui a levé, et `i18n.test.ts`
 //    ne lit que les appels à `traduire` : une clé mal écrite ici s'afficherait telle quelle, le jour
 //    de l'erreur seulement. Chaque lieu donné à une frontière doit donc être une clé du dictionnaire.
 //
 // CE QU'IL NE VOIT PAS. Ce qu'un composant gardé pose lui-même plus bas : une fenêtre ouverte par la
-// barre d'outils tombe avec la barre. Et ce qu'une frontière de React ne tient pas : gestionnaires,
-// promesses, minuteurs.
+// barre d'outils tombe avec la barre. Ce qu'une frontière de React ne tient pas : gestionnaires,
+// promesses, minuteurs. Et dans un rendu hors frontière, ce qui lève sans appel : lire la propriété
+// d'une valeur absente (`a.b` quand `a` manque).
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { act, createElement, type ComponentType } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -250,18 +261,88 @@ function composant(n: ts.Node): string | null {
   return /^[A-Z]/.test(nom) ? nom : null;
 }
 
-/** Les composants posés dans le JSX d'un texte, rangés selon qu'ils ont une `FrontiereLocale` au-dessus d'eux. */
-function composantsDuJsx(texte: string): { nus: string[]; gardes: string[] } {
-  const source = ts.createSourceFile("lu.tsx", texte, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const nus: string[] = [];
-  const gardes: string[] = [];
-  const visiter = (n: ts.Node, sousFrontiere: boolean) => {
-    const nom = composant(n);
-    if (nom && nom !== "FrontiereLocale") (sousFrontiere ? gardes : nus).push(nom);
-    ts.forEachChild(n, (enfant) => visiter(enfant, sousFrontiere || nom === "FrontiereLocale"));
+/** Un composant déclaré dans un texte : une fonction dont le nom prend une majuscule, ou une constante qui en tient une. */
+function declarationDeComposant(n: ts.Node): { nom: string; corps: ts.Node; exporte: boolean } | null {
+  const exporte = () => (ts.getCombinedModifierFlags(n as ts.Declaration) & ts.ModifierFlags.Export) !== 0;
+  if (ts.isFunctionDeclaration(n) && n.name && n.body && /^[A-Z]/.test(n.name.text)) return { nom: n.name.text, corps: n.body, exporte: exporte() };
+  const fonction = ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && /^[A-Z]/.test(n.name.text) ? n.initializer : undefined;
+  if (fonction && (ts.isArrowFunction(fonction) || ts.isFunctionExpression(fonction))) return { nom: (n as ts.VariableDeclaration).name.getText(), corps: fonction.body, exporte: exporte() };
+  return null;
+}
+
+/**
+ * Ce que le rendu d'un composant exécute et qui peut lever : un appel, un `new`, un gabarit étiqueté,
+ * un `throw`. Une fonction écrite dans le rendu ne s'exécute pas avec lui, un gestionnaire ou un
+ * rappel : on n'y descend pas. Celle qu'on appelle sur place l'est : c'est son appel qui est relevé.
+ */
+function calculsDuRendu(corps: ts.Node): string[] {
+  const releves: string[] = [];
+  const visiter = (n: ts.Node) => {
+    if (ts.isCallExpression(n) || ts.isNewExpression(n) || ts.isTaggedTemplateExpression(n) || ts.isThrowStatement(n)) {
+      releves.push(n.getText().replace(/\s+/g, " ").slice(0, 60));
+    } else if (!ts.isFunctionLike(n)) ts.forEachChild(n, visiter);
   };
-  visiter(source, false);
-  return { nus, gardes };
+  visiter(corps);
+  return releves;
+}
+
+/**
+ * Ce qu'un texte pose et calcule. Les composants posés dans le JSX sont rangés selon qu'ils ont une
+ * `FrontiereLocale` au-dessus d'eux. UN COMPOSANT DÉCLARÉ ICI, NON EXPORTÉ, ET POSÉ SEULEMENT SOUS UNE
+ * FRONTIÈRE rend sous elle : ce qu'il pose est gardé, et ce qu'il calcule aussi. Les autres rendent
+ * hors de toute frontière que ce texte montre, et `calculs` dit ce que leur rendu exécute.
+ */
+function lireArbre(texte: string): { nus: string[]; gardes: string[]; calculs: Record<string, string[]> } {
+  const source = ts.createSourceFile("lu.tsx", texte, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const abrites = new Set<string>();
+  for (;;) {
+    const nus: string[] = [];
+    const gardes: string[] = [];
+    const calculs: Record<string, string[]> = {};
+    const prives = new Set<string>();
+    const visiter = (n: ts.Node, sousFrontiere: boolean) => {
+      const declare = declarationDeComposant(n);
+      if (declare) {
+        if (!declare.exporte) prives.add(declare.nom);
+        if (!abrites.has(declare.nom)) calculs[declare.nom] = calculsDuRendu(declare.corps);
+        ts.forEachChild(n, (enfant) => visiter(enfant, sousFrontiere || abrites.has(declare.nom)));
+        return;
+      }
+      const nom = composant(n);
+      if (nom && nom !== "FrontiereLocale") (sousFrontiere ? gardes : nus).push(nom);
+      ts.forEachChild(n, (enfant) => visiter(enfant, sousFrontiere || nom === "FrontiereLocale"));
+    };
+    visiter(source, false);
+    const neufs = gardes.filter((nom) => prives.has(nom) && !nus.includes(nom) && !abrites.has(nom));
+    if (neufs.length === 0) return { nus, gardes, calculs };
+    neufs.forEach((nom) => abrites.add(nom));
+  }
+}
+
+/**
+ * Le rendu d'un cadre qui vient d'un module du dépôt, relu là où il est déclaré : ce qu'il calcule.
+ * Un cadre importé d'un paquet n'est pas lu, ni celui qui n'est pas une fonction : un fournisseur de
+ * contexte (`Contexte.Provider`) ne rend rien de lui-même.
+ */
+function cadreRelu(fichier: string, texte: string, nom: string): { lieu: string; appels: string[] } | null {
+  const source = ts.createSourceFile("lu.tsx", texte, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const importe = source.statements.find((s): s is ts.ImportDeclaration => ts.isImportDeclaration(s)
+    && ts.isStringLiteral(s.moduleSpecifier) && s.moduleSpecifier.text.startsWith(".")
+    && !!s.importClause?.namedBindings && ts.isNamedImports(s.importClause.namedBindings)
+    && s.importClause.namedBindings.elements.some((e) => e.name.text === nom));
+  if (!importe) return null;
+  const base = resolve(RACINE, fichier, "..", (importe.moduleSpecifier as ts.StringLiteral).text);
+  const cible = [`${base}.tsx`, `${base}.ts`].find((c) => existsSync(c));
+  if (!cible) return null;
+  let trouve: { lieu: string; appels: string[] } | null = null;
+  const lu = ts.createSourceFile("lu.tsx", readFileSync(cible, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const visiter = (n: ts.Node) => {
+    const declare = declarationDeComposant(n);
+    if (declare?.nom === nom) trouve = { lieu: `${relative(RACINE, cible).replace(/\\/g, "/")} : ${nom}`, appels: calculsDuRendu(declare.corps) };
+    else ts.forEachChild(n, visiter);
+  };
+  visiter(lu);
+  return trouve;
 }
 
 /**
@@ -295,21 +376,70 @@ const ARBRES: [fichier: string, cadres: Record<string, string>][] = [
     FournisseurDeGestes: "un fournisseur de contexte, qui ne dessine rien",
     Atelier: "il tient le graphe et son état : ce qui lève en lui va à la frontière globale, en dernier recours",
     "{atelier}": "l'arbre des panneaux lui-même, posé sous le fournisseur des gestes : ses panneaux sont lus un à un",
-    InspecteurDuCanevas: "il pose sa frontière à l'intérieur de son panneau, lu ci-dessous",
+    InspecteurDuCanevas: "il pose ses frontières lui-même, dès la racine de son rendu, qui ne calcule rien : lu ci-dessous",
   }],
-  ["src/ui/InspecteurDuCanevas.tsx", {
-    PanneauInspecteur: "le cadre tirable de l'inspecteur, qui doit rester quand l'inspecteur lève",
-  }],
+  ["src/ui/InspecteurDuCanevas.tsx", {}],
 ];
+
+/**
+ * LES RENDUS QUI CALCULENT HORS DE TOUTE FRONTIÈRE LOCALE, avec leur raison : ce qui lève en eux va à
+ * la frontière globale de `main.tsx`, qui remplace l'écran entier. Un rendu qui ne calcule plus hors
+ * frontière sort de la liste.
+ */
+const RENDUS_HORS_FRONTIERE: Record<string, string> = {
+  "src/ui/App.tsx : Atelier": "il tient le graphe et son état, et calcule ce que reçoivent les panneaux : une frontière "
+    + "autour de lui démonterait le graphe avec l'erreur. Ce reste est une décision ouverte depuis le 2026-12-12",
+};
 
 describe("l'arbre des panneaux", () => {
   it.each(ARBRES)("DANS %s, TOUT COMPOSANT POSÉ A UNE FRONTIÈRE AU-DESSUS DE LUI, sauf ses cadres", (fichier, cadres) => {
-    const { nus, gardes } = composantsDuJsx(readFileSync(resolve(RACINE, fichier), "utf8"));
+    const { nus, gardes } = lireArbre(readFileSync(resolve(RACINE, fichier), "utf8"));
     expect(gardes.length, "la lecture ne trouve plus aucun composant gardé").toBeGreaterThan(0);
     expect(nus.filter((nom) => !(nom in cadres)),
       "un panneau sans frontière fait tomber l'application entière quand il lève : l'entourer de `FrontiereLocale`").toEqual([]);
     // Un cadre déclaré qui n'est plus dans le fichier, ou qui a reçu sa frontière, sort de la liste.
     expect(Object.keys(cadres).filter((nom) => !nus.includes(nom)), "ces cadres ne sont plus nus : les retirer").toEqual([]);
+  });
+
+  it("UN RENDU HORS DE TOUTE FRONTIÈRE NE FAIT QUE POSER : ni appel, ni crochet, ni `new`, ni `throw`", () => {
+    const rendus = new Map<string, string[]>();
+    for (const [fichier, cadres] of ARBRES) {
+      const texte = readFileSync(resolve(RACINE, fichier), "utf8");
+      for (const [nom, appels] of Object.entries(lireArbre(texte).calculs)) rendus.set(`${fichier} : ${nom}`, appels);
+      for (const nom of Object.keys(cadres)) {
+        const relu = cadreRelu(fichier, texte, nom);
+        if (relu) rendus.set(relu.lieu, relu.appels);
+      }
+    }
+    // Le composant de chaque fichier lu, et les cadres d'un module du dépôt : sinon rien n'est éprouvé.
+    expect([...rendus.keys()], "la lecture ne trouve plus les rendus").toEqual(expect.arrayContaining([
+      "src/ui/App.tsx : App", "src/ui/App.tsx : Atelier", "src/ui/InspecteurDuCanevas.tsx : InspecteurDuCanevas",
+    ]));
+    expect([...rendus].filter(([lieu, appels]) => appels.length > 0 && !(lieu in RENDUS_HORS_FRONTIERE))
+      .map(([lieu, appels]) => `${lieu} : ${appels.join(" ; ")}`),
+    "ce rendu calcule hors de toute frontière locale, et ce qui y lève remplace l'écran entier : "
+      + "faire passer le calcul dans un composant posé sous la frontière").toEqual([]);
+    expect(Object.keys(RENDUS_HORS_FRONTIERE).filter((lieu) => !rendus.get(lieu)?.length),
+      "ces rendus ne calculent plus hors frontière : les retirer de la liste").toEqual([]);
+  });
+
+  it("LA LECTURE VOIT CE QU'UN RENDU CALCULE, et ce qui rend sous une frontière, sur un texte construit", () => {
+    const { nus, gardes, calculs } = lireArbre([
+      "export function Panneau({ a }) {",
+      "  const g = useGestes();",
+      "  return <FrontiereLocale lieu=\"x\" forme=\"vue\"><Vue v={a.find((x) => x)} sur={() => g.f()} />",
+      "    <Abrite a={a} /><Expose a={a} /></FrontiereLocale>;",
+      "}",
+      "function Abrite({ a }) { return <Dedans n={calcul(a)} />; }",
+      "export function Expose({ a }) { return <Ailleurs n={new Map(a)} />; }",
+      "const DeuxFois = () => <Seul />;",
+      "const Nue = () => <><DeuxFois /><FrontiereLocale lieu=\"y\" forme=\"vue\"><DeuxFois /></FrontiereLocale></>;",
+    ].join("\n"));
+    // Le gestionnaire ne s'exécute pas au rendu ; l'appel d'un composant qui ne rend que sous la
+    // frontière y est tenu, et celui d'un composant exporté, qu'un autre fichier peut poser nu, non.
+    expect(calculs).toEqual({ Panneau: ["useGestes()", "a.find((x) => x)"], Expose: ["new Map(a)"], DeuxFois: [], Nue: [] });
+    expect(gardes).toEqual(["Vue", "Abrite", "Expose", "Dedans", "DeuxFois"]);
+    expect(nus).toEqual(["Ailleurs", "Seul", "DeuxFois"]);
   });
 
   it("CE QUI SE FERME GARDE DE QUOI SE FERMER UNE FOIS TOMBÉ : sa frontière reçoit `fermer`", () => {
@@ -327,7 +457,7 @@ describe("l'arbre des panneaux", () => {
   });
 
   it("LA LECTURE VOIT UN COMPOSANT NU QUAND IL Y EN A UN, sur un texte construit", () => {
-    const { nus, gardes } = composantsDuJsx([
+    const { nus, gardes } = lireArbre([
       "const a = <div title={titre}><Nu valeur={v} />{calque}",
       "<FrontiereLocale lieu=\"x\" forme=\"vue\"><Garde><Dedans /></Garde>{tenu}</FrontiereLocale>",
       "<Generique<T> a={1} /><span>{n > 0 && texte}</span></div>;",
