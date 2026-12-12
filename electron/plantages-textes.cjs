@@ -1,0 +1,147 @@
+// electron/plantages-textes.cjs — Les mots des dialogues de plantage et de la fenêtre du journal,
+// en français et en anglais.
+//
+// ILS VIVENT DANS LE PROCESSUS PRINCIPAL, et c'est obligé : quand la page est morte, il n'y a plus
+// de rendu pour traduire. La langue est celle de l'interface, que la barre d'outils annonce par
+// `journal:suivre` ; avant qu'elle l'ait fait, celle du système, comme `exemples-proteges.cjs`.
+//
+// CHAQUE PHRASE DIT CE QUI A ÉTÉ MESURÉ, et rien de plus. « Sauf les gestes des toutes dernières
+// secondes » : le journal de session écrit 1,5 s après le dernier geste, et un geste fait 0,2 s avant
+// la mort du rendu a été perdu (mesuré le 2026-12-12). « Trois arrêts rapprochés », « au sixième » :
+// le rendu logiciel et la fermeture forcée ont été mesurés deux fois, par rafales de moins de deux
+// minutes ; ce que Chromium pardonne sur une plus longue durée ne l'a pas été.
+
+const TEXTES = {
+  fr: {
+    "demarrage": "Attic {version} démarre (Electron {electron}, {plateforme}).",
+    "rendu.arrete": "Page arrêtée : {raison} (code {code}).",
+    "rendu.recharge": "Page rechargée après son arrêt.",
+    "gel.debut": "La page ne répond plus.",
+    "gel.fin": "La page répond de nouveau ; elle ne répondait plus depuis {duree} s.",
+    "principal.exception": "Exception non attrapée dans le processus principal : {message}",
+    "principal.rejet": "Promesse rejetée sans gestionnaire dans le processus principal : {message}",
+    "processus.gpu": "Processus graphique arrêté : {raison} (code {code}), {n} fois depuis le lancement.",
+    "processus.autre": "Processus {type}{service} arrêté : {raison} (code {code}).",
+    "page.exception": "Erreur non attrapée dans la page : {message}",
+    "page.rejet": "Promesse rejetée sans gestionnaire dans la page : {message}",
+    "stockage.ecrit": "Stockage de la page écrit sur le disque.",
+    "stockage.echec": "Le stockage de la page n'a pas pu être écrit sur le disque : {message}",
+
+    "raison.crashed": "plantage",
+    "raison.oom": "mémoire épuisée",
+    "raison.killed": "processus tué",
+    "raison.abnormal-exit": "sortie anormale",
+    "raison.launch-failed": "lancement impossible",
+    "raison.integrity-failure": "intégrité du code refusée",
+    "raison.memory-eviction": "évincé pour libérer la mémoire",
+
+    "dialogue.rendu.message": "La page d'Attic s'est arrêtée ({raison}).",
+    "dialogue.rendu.detail": "Le graphe est gardé, sauf les gestes des toutes dernières secondes ; les résultats calculés sont perdus. Recharger rouvre la page sur ce graphe.",
+    "dialogue.rendu.recharger": "Recharger",
+    "dialogue.rendu.fermer": "Fermer la fenêtre",
+    "dialogue.principal.message": "Une erreur interne s'est produite dans Attic.",
+    "dialogue.principal.detail": "L'application continue. Le détail est dans le journal de l'application, ouvert par son icône dans la barre du haut. Ce message ne reviendra pas avant le prochain lancement.",
+    "dialogue.gpu.message": "Le processus graphique d'Attic s'est arrêté ({n} fois depuis le lancement).",
+    "dialogue.gpu.detail": "Il a été relancé. Après trois arrêts rapprochés, l'affichage passe en rendu logiciel et WebGL se coupe ; au sixième, l'application se ferme. Il en reste {reste} avant cette fermeture : enregistrez votre travail.",
+    "dialogue.ouvrirJournal": "Ouvrir le journal",
+    "dialogue.ok": "OK",
+
+    "page.titre": "Journal d'Attic",
+    "page.mode": "Niveau de détail",
+    "page.mode.erreur": "Erreurs",
+    "page.mode.avertissement": "Avertissements",
+    "page.mode.info": "Infos",
+    "page.mode.detail": "Détails",
+    "page.copier": "Copier",
+    "page.copie": "Copié",
+    "page.dossier": "Ouvrir le dossier",
+    "page.vide": "Rien à ce niveau pour l'instant.",
+    "page.anterieure": "séance précédente",
+    "page.compte": "{n} sur {total}",
+    "page.pile": "Cliquer pour voir ou cacher la pile",
+    "page.source.page": "page",
+    "page.source.principal": "principal",
+    "page.source.processus": "processus",
+    "page.source.console": "console",
+    "page.source.console-page": "console de la page",
+  },
+  en: {
+    "demarrage": "Attic {version} starting (Electron {electron}, {plateforme}).",
+    "rendu.arrete": "Page stopped: {raison} (code {code}).",
+    "rendu.recharge": "Page reloaded after it stopped.",
+    "gel.debut": "The page is not responding.",
+    "gel.fin": "The page responds again; it had not responded for {duree} s.",
+    "principal.exception": "Uncaught exception in the main process: {message}",
+    "principal.rejet": "Unhandled promise rejection in the main process: {message}",
+    "processus.gpu": "Graphics process stopped: {raison} (code {code}), {n} times since launch.",
+    "processus.autre": "{type}{service} process stopped: {raison} (code {code}).",
+    "page.exception": "Uncaught error in the page: {message}",
+    "page.rejet": "Unhandled promise rejection in the page: {message}",
+    "stockage.ecrit": "Page storage written to disk.",
+    "stockage.echec": "Page storage could not be written to disk: {message}",
+
+    "raison.crashed": "crash",
+    "raison.oom": "out of memory",
+    "raison.killed": "process killed",
+    "raison.abnormal-exit": "abnormal exit",
+    "raison.launch-failed": "launch failed",
+    "raison.integrity-failure": "code integrity failure",
+    "raison.memory-eviction": "evicted to free memory",
+
+    "dialogue.rendu.message": "Attic's page stopped ({raison}).",
+    "dialogue.rendu.detail": "The graph is kept, except for edits made in the last few seconds; computed results are lost. Reload reopens the page on this graph.",
+    "dialogue.rendu.recharger": "Reload",
+    "dialogue.rendu.fermer": "Close the window",
+    "dialogue.principal.message": "An internal error occurred in Attic.",
+    "dialogue.principal.detail": "The application keeps running. The details are in the application log, opened from its icon in the top bar. This message won't appear again until the next launch.",
+    "dialogue.gpu.message": "Attic's graphics process stopped ({n} times since launch).",
+    "dialogue.gpu.detail": "It was restarted. After three stops in quick succession, display falls back to software rendering and WebGL is turned off; at the sixth, the application closes. {reste} left before that: save your work.",
+    "dialogue.ouvrirJournal": "Open the log",
+    "dialogue.ok": "OK",
+
+    "page.titre": "Attic log",
+    "page.mode": "Level of detail",
+    "page.mode.erreur": "Errors",
+    "page.mode.avertissement": "Warnings",
+    "page.mode.info": "Info",
+    "page.mode.detail": "Details",
+    "page.copier": "Copy",
+    "page.copie": "Copied",
+    "page.dossier": "Open folder",
+    "page.vide": "Nothing at this level yet.",
+    "page.anterieure": "previous session",
+    "page.compte": "{n} of {total}",
+    "page.pile": "Click to show or hide the stack",
+    "page.source.page": "page",
+    "page.source.principal": "main",
+    "page.source.processus": "process",
+    "page.source.console": "console",
+    "page.source.console-page": "page console",
+  },
+};
+
+/** Le français pour une locale française, l'anglais sinon. */
+function langueDe(locale) {
+  return /^fr\b/i.test(String(locale ?? "")) ? "fr" : "en";
+}
+
+/** Une phrase, ses `{valeurs}` remplacées. Une clé inconnue se rend telle quelle, et se voit. */
+function formuler(langue, cle, valeurs = {}) {
+  const table = TEXTES[langue] ?? TEXTES.en;
+  const modele = table[cle] ?? TEXTES.fr[cle] ?? cle;
+  return modele.replace(/\{(\w+)\}/g, (tout, nom) => (nom in valeurs ? String(valeurs[nom]) : tout));
+}
+
+/** Le nom d'une raison de mort, ou la raison brute quand Electron en invente une. */
+function nommerRaison(langue, raison) {
+  const cle = `raison.${raison}`;
+  const nom = formuler(langue, cle);
+  return nom === cle ? String(raison) : nom;
+}
+
+/** Ce dont la fenêtre du journal a besoin : ses libellés, et les phrases des entrées. */
+function textesDeLaPage(langue) {
+  return { ...(TEXTES[langue] ?? TEXTES.en) };
+}
+
+module.exports = { TEXTES, langueDe, formuler, nommerRaison, textesDeLaPage };
