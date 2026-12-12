@@ -91,6 +91,12 @@ export interface PretsDeLaPasse extends Pick<QuestionsAuShell, "graphe" | "prior
   t: (cle: string) => string;
   /** Le contrôleur de la passe en cours, que l'arrêt et la remise à zéro abattent. */
   controleur: Emplacement<AbortController | null>;
+  /**
+   * Ce que la passe en cours exécute, en identifiants internes et visibles : posé dès sa préparation,
+   * levé à sa fin, avec le contrôleur. Une remise à zéro ne l'abat que si elle en touche un. Voir
+   * `remettreAZero` dans `ui/moteur/moteur.ts`.
+   */
+  executes: Emplacement<ReadonlySet<string> | null>;
   /** Le numéro des remises à zéro et des oublis du moteur, à l'instant de la question. Voir `core/remises.ts`. */
   numero: () => number;
   /** Ce nœud a-t-il été remis à zéro ou oublié depuis ce numéro, lui ou le nœud visible qu'il sert ? */
@@ -118,6 +124,8 @@ export function creerLancerUnePasse(p: PretsDeLaPasse): LancerUnePasse {
     const cible = noeudPrioritaireId ? { cible: noeudPrioritaireId } : {};
     const controller = new AbortController();
     p.controleur.current = controller;
+    // TANT QUE LA PASSE N'A PAS DIT CE QU'ELLE EXÉCUTE, toute remise à zéro qui nomme un nœud l'abat.
+    p.executes.current = null;
     // L'ARRÊT SE DIT À L'INSTANT OÙ IL A LIEU : le récepteur lisait le signal de la passe avant chaque
     // lecteur, il reçoit maintenant un événement, synchrone comme l'abandon du contrôleur.
     controller.signal.addEventListener("abort", () => { p.recevoir({ genre: "passeArretee", generation }); }, { once: true });
@@ -154,6 +162,10 @@ export function creerLancerUnePasse(p: PretsDeLaPasse): LancerUnePasse {
         aretesReelles, plat, deplie, nds, aretesG, tousNoeudsG, boites,
         ordreFiltre, idsDecoratifs, ordonnees, estMetaEnScope,
       } = plan;
+      // CE QUE LA PASSE EXÉCUTE EST DIT AU MOTEUR AVANT QU'ELLE NE PARTE, dans le même tour que son
+      // contrôleur : rien ne peut s'intercaler entre les deux. Les identifiants internes et ceux des
+      // nœuds qu'on voit, une remise à zéro nommant les seconds : le méta, et non ses internes.
+      p.executes.current = new Set([...ordreFiltre, ...ordreFiltre.map((id) => plat.expansions.get(id) ?? id)]);
       servicesOrchestration().publierGraphe(plan.aDocumenter);
       for (const a of plan.avertissements) console.warn(a);
       // CE QUE LA PASSE EXÉCUTE, RATTACHÉ AU NŒUD QU'ON VOIT avant qu'elle n'écrive rien : les internes
@@ -235,7 +247,7 @@ export function creerLancerUnePasse(p: PretsDeLaPasse): LancerUnePasse {
       servicesOrchestration().lacherExecution();
       servicesOrchestration().lacherGraphe();
       if (ecrituresDeLaPasse) signalerLesEcritures(ecrituresDeLaPasse(), "passe");
-      if (p.controleur.current === controller) p.controleur.current = null;
+      if (p.controleur.current === controller) { p.controleur.current = null; p.executes.current = null; }
       // LA PASSE EST FINIE, ARRÊTÉE OU TOMBÉE, et le récepteur range ce qu'elle laisse : les « en
       // cours » d'un arrêt, le drapeau d'une passe globale, la priorité. Voir `ui/recepteur-moteur.ts`.
       if (!vide) {

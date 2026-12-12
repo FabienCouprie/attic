@@ -14,8 +14,9 @@
 //     instant, comme la fermeture d'avant. Puis il passe par l'ordonnanceur, et rend la promesse de la
 //     passe. La repose d'un paquet attend que l'atelier montre ses nœuds, et ne se fond avec rien ;
 //   — `arreter` lève l'arrêt du lot, vide la file et abat la passe en cours ;
-//   — `remettreAZero` abat la passe en cours, puis lâche ses nœuds du cache : l'annulation était un
-//     appel à part, que la remise à zéro faisait avant d'effacer ;
+//   — `remettreAZero` abat la passe en cours SI ELLE TOUCHE UN NŒUD QU'ELLE EXÉCUTE, puis lâche ses
+//     nœuds du cache : l'annulation était un appel à part, que la remise à zéro faisait avant
+//     d'effacer ;
 //   — `oublier`, `regler`, `exporterCache` et `importerCache` vont au cache, comme depuis P3b.
 //
 // ET LE MOTEUR NUMÉROTE CHAQUE REMISE À ZÉRO ET CHAQUE OUBLI, depuis la pièce P6 (`core/remises.ts`).
@@ -82,8 +83,32 @@ export function creerMoteur(p: PretsDuMoteur): Moteur {
    */
   const arretDuLot: Emplacement<boolean> = { current: false };
 
+  /** Ce que la passe en cours exécute, qu'elle pose dès sa préparation et lève à sa fin. Voir `passe.ts`. */
+  const executes: Emplacement<ReadonlySet<string> | null> = { current: null };
+
   /** Abat la passe en cours s'il y en a une, sans toucher à la file ni au lot. */
   const abattre = () => { if (ordonnanceur.enCours()) controleur.current?.abort(); };
+
+  /**
+   * Une remise à zéro touche-t-elle la passe en cours ?
+   *
+   * ═══ ELLE L'ABATTAIT SANS REGARDER CE QU'ELLE TOUCHAIT, relevé dans l'application le 2026-12-12 ═══
+   *
+   * Un « Python Processor » travaillait vingt secondes ; on posait un Oscillateur, on réglait sa
+   * fréquence, et le processus Python mourait en moins de 300 ms, le nœud revenant « En attente » sans
+   * résultat ni message. Le ↺ et le × du nœud posé faisaient de même. Car tout réglage passe par une
+   * remise à zéro, celle de son aval comprise, même vide : régler, remettre à zéro ou supprimer
+   * N'IMPORTE QUEL nœud tuait le run en cours. La règle d'origine (721dc880) visait le nœud qui
+   * calcule, dont le résultat écraserait l'état qu'on vient d'effacer.
+   *
+   * ELLE LE TOUCHE SI ELLE NOMME UN NŒUD QUE LA PASSE EXÉCUTE. Un nœud posé après son départ n'en est
+   * pas, ni un nœud du graphe que le ▶ d'un autre n'embrasse pas. Une remise à zéro de rien ne touche
+   * rien. Avant que la passe n'ait dit ce qu'elle exécute, toute remise qui nomme un nœud la touche.
+   */
+  const touche = (ids: readonly string[]): boolean => {
+    const passe = executes.current;
+    return ids.length > 0 && (passe === null || ids.some((id) => passe.has(id)));
+  };
 
   /** Le numéro de la dernière remise à zéro ou du dernier oubli, et ce que chacun a touché. */
   let numero = 0;
@@ -104,7 +129,7 @@ export function creerMoteur(p: PretsDuMoteur): Moteur {
     const lancerUnePasse = creerLancerUnePasse({
       graphe: () => q.graphe(), priorite: () => q.priorite(), noeudVisible: (id) => q.noeudVisible(id),
       noeudsVisibles: () => q.noeudsVisibles(), economieMemoire: () => q.economieMemoire(),
-      recevoir: p.recepteur, cache, audio: p.audio, canoniser: p.canoniser, direValeursInconnues: p.direValeursInconnues, repertoire, t, controleur,
+      recevoir: p.recepteur, cache, audio: p.audio, canoniser: p.canoniser, direValeursInconnues: p.direValeursInconnues, repertoire, t, controleur, executes,
       numero: () => numero, oublieDepuis: (id, depart, visible) => oublis.depuis(id, depart, visible),
     });
     const { lancerLeLot } = creerPilotesDePasse({ lancerUnePasse, graphe: () => q.graphe(), cache, arretDuLot });
@@ -143,10 +168,11 @@ export function creerMoteur(p: PretsDuMoteur): Moteur {
   const APPLIQUER: { [G in CommandeAuMoteur["genre"]]: (c: Extract<CommandeAuMoteur, { genre: G }>) => ReponsesDuMoteur[G] } = {
     lancer,
     arreter,
-    // UNE REMISE À ZÉRO PENDANT UNE PASSE L'ABAT D'ABORD : sans cela, le nœud en cours de calcul
-    // continuerait en arrière-plan et écraserait l'état qu'on vient d'effacer dès sa fin. PUIS ELLE
-    // LE DIT AU RÉCEPTEUR : le bilan de la passe abattue reposait ce qu'on venait d'effacer (D1).
-    remettreAZero: (c) => { abattre(); noter(c.ids, true, true); envoyerAuCache(c); },
+    // UNE REMISE À ZÉRO QUI TOUCHE LA PASSE L'ABAT D'ABORD : sans cela, le nœud en cours de calcul
+    // continuerait en arrière-plan et écraserait l'état qu'on vient d'effacer dès sa fin. Celle qui ne
+    // la touche pas la laisse aller : voir `touche`. PUIS ELLE LE DIT AU RÉCEPTEUR : le bilan de la
+    // passe abattue reposait ce qu'on venait d'effacer (D1).
+    remettreAZero: (c) => { if (touche(c.ids)) abattre(); noter(c.ids, true, true); envoyerAuCache(c); },
     regler: (c) => { noter([c.id], false, false); envoyerAuCache(c); },
     // UN GRAPHE ABANDONNÉ SE DIT AU RÉCEPTEUR, et la passe qui tourne sur lui continue sans plus rien
     // écrire, ni au cache ni à l'écran (D2). La décision d'arrêter la passe est à part.

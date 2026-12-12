@@ -52,15 +52,16 @@ const GRAPHE: InstantaneDeGraphe = {
 function passe(partiel: Partial<PretsDeLaPasse> & { surEvenement?: (e: EvenementDuMoteur<unknown>, controleur: Emplacement<AbortController | null>) => void } = {}) {
   const dits: EvenementDuMoteur<unknown>[] = [];
   const controleur: Emplacement<AbortController | null> = { current: null };
+  const executes: Emplacement<ReadonlySet<string> | null> = { current: null };
   const lancer = creerLancerUnePasse({
     graphe: () => GRAPHE, priorite: () => null, noeudVisible: (id) => GRAPHE.noeuds.find((n) => n.id === id),
     economieMemoire: () => true, noeudsVisibles: () => GRAPHE.noeuds,
     recevoir: (e) => { dits.push(e); partiel.surEvenement?.(e, controleur); },
     cache: creerCacheDuMoteur(), audio: async () => null as never, canoniser: (_p, v) => v,
-    repertoire: "", t: (cle) => cle, controleur, numero: () => 0, oublieDepuis: () => false,
+    repertoire: "", t: (cle) => cle, controleur, executes, numero: () => 0, oublieDepuis: () => false,
     ...partiel,
   });
-  return { lancer, dits, controleur, genres: () => dits.map((e) => e.genre as string) };
+  return { lancer, dits, controleur, executes, genres: () => dits.map((e) => e.genre as string) };
 }
 
 const jeton = (generation: number) => ({ generation, perime: () => false });
@@ -98,6 +99,17 @@ describe("une passe du moteur, dite au récepteur", () => {
     await p.lancer("b", undefined, jeton(1));
     expect(p.dits[0]).toMatchObject({ genre: "passeCommencee", cible: "b" });
     expect(p.dits.at(-1)).toEqual({ genre: "passeTerminee", generation: 1, cible: "b", raison: "fin" });
+  });
+
+  it("ELLE DIT AU MOTEUR CE QU'ELLE EXÉCUTE DÈS SON DÉBUT, et le lève à sa fin", async () => {
+    // C'EST CE QUE LIT LA REMISE À ZÉRO pour savoir si elle doit l'abattre (`touche` de `moteur.ts`) :
+    // un ▶ sur `a` n'exécute pas `b`, son aval, que le graphe porte pourtant.
+    const vus: (string[] | null)[] = [];
+    const p = passe({ surEvenement: (e) => { if (e.genre === "passeCommencee") vus.push(p.executes.current ? [...p.executes.current].sort() : null); } });
+    await p.lancer("a", undefined, jeton(1));
+    await p.lancer(undefined, undefined, jeton(2));
+    expect(vus).toEqual([["a"], ["a", "b"]]);
+    expect(p.executes.current).toBeNull();
   });
 
   it("UNE PASSE ARRÊTÉE LE DIT À L'INSTANT, et finit en `arret`, sans bilan", async () => {
