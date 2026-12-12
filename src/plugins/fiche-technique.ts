@@ -61,7 +61,7 @@ export const fiches: FicheAudio[] = ([
       if (sansEntree(audio)) return audio;
       const diffusion = ctx.paramTexte("Cible de diffusion", "aucune");
       const avecHauteur = ctx.paramTexte("Analyse de hauteur", "oui") !== "non";
-      const mesure = await mesurerCopieHorsFil(audio, avecHauteur);
+      const mesure = await mesurerCopieHorsFil(audio, avecHauteur, ctx.signal);
       return {
         valeurs: [audio, ficheSon(mesure, en, diffusion, avecHauteur)],
         message: resumeSon(mesure, en, diffusion),

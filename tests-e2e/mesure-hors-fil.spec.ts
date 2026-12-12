@@ -46,7 +46,7 @@ test("les seize champs de la mesure sont les mêmes dans un ouvrier et dans le f
     }
 
     const dansLeFil = mesures.mesurerCopie(buf);
-    const horsDuFil = await prise.mesurerCopieHorsFil(buf);
+    const horsDuFil = await prise.mesurerCopieHorsFil(buf, true, undefined);
     const ecarts: string[] = [];
     for (const cle of Object.keys(dansLeFil)) {
       const a = dansLeFil[cle], b = horsDuFil[cle];

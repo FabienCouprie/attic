@@ -264,6 +264,50 @@
       },
       "erreurs": []
     },
+    "des-passages-choisis-dans-un-midi.json": {
+      "lecteurs": {
+        "melodie": {
+          "rms": 0.008553601724952951,
+          "crete": 0.071355439722538,
+          "trames": 423360,
+          "canaux": 2,
+          "taux": 44100,
+          "centroide": 1923.495287645216,
+          "blocs": [
+            "fmt",
+            "fact",
+            "data"
+          ]
+        },
+        "accords": {
+          "rms": 0.041514786681617274,
+          "crete": 0.24833373725414276,
+          "trames": 253417,
+          "canaux": 2,
+          "taux": 44100,
+          "centroide": 1449.9554460894515,
+          "blocs": [
+            "fmt",
+            "fact",
+            "data"
+          ]
+        },
+        "ecoute": {
+          "rms": 0.012158775115741618,
+          "crete": 0.08904074132442474,
+          "trames": 238145,
+          "canaux": 2,
+          "taux": 44100,
+          "centroide": 1681.3086716237626,
+          "blocs": [
+            "fmt",
+            "fact",
+            "data"
+          ]
+        }
+      },
+      "erreurs": []
+    },
     "deux-corpus-trois-harmonisations.json": {
       "lecteurs": {
         "melodie": {

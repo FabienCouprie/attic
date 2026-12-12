@@ -39,6 +39,7 @@ const en = () => langueCourante() === "en";
 async function voiesMisesEnForme(a: AudioBuffer, o: OptionsCdp, ctx: ContexteAudio): Promise<AudioBuffer> {
   const voies = Array.from({ length: a.numberOfChannels }, (_, c) => a.getChannelData(c));
   const rendues = await parCanalHorsFil<OptionsCdp, Float32Array>(voies, o, {
+    signal: ctx.signal,
     creerWorker: () => new Worker(new URL("../workers/cdp-worker.ts", import.meta.url), { type: "module" }),
     calcul: cdpVoie,
     surProgres: (c, n) => ctx.onProgress?.(en() ? `Channel ${c}/${n}` : `Canal ${c}/${n}`),
@@ -329,6 +330,7 @@ export const fiches: FicheAudio[] = ([
         voies,
         { frequences, t60, amortissement: ctx.paramNombre("Amortissement", 20), transpositions, frequence: a.sampleRate },
         {
+          signal: ctx.signal,
           creerWorker: () => new Worker(new URL("../workers/peigne-worker.ts", import.meta.url), { type: "module" }),
           calcul: peignesVoie,
           surProgres: (c, nb) => ctx.onProgress?.(en() ? `Channel ${c}/${nb}` : `Canal ${c}/${nb}`),

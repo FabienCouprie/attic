@@ -14,7 +14,7 @@ import { parCanal } from "./hors-fil";
 
 /** Le décalage de formants d'un tampon entier, chaque voie calculée hors du fil si possible. */
 export async function decalerFormantsHorsFil(
-  buffer: AudioBuffer, pitchSemiTons: number, formantRatio: number,
+  buffer: AudioBuffer, pitchSemiTons: number, formantRatio: number, signal: AbortSignal | undefined,
 ): Promise<AudioBuffer> {
   const pitchRatio = Math.pow(2, pitchSemiTons / 12);
   // Le raccourci de la version en fil : sans transposition ni décalage, rien à faire, et il serait
@@ -26,6 +26,7 @@ export async function decalerFormantsHorsFil(
   const parVoie = await parCanal<OptionsFormants, Float32Array>(
     voies, { pitchSemiTons, formantRatio },
     {
+      signal,
       creerWorker: () => new Worker(new URL("../workers/formants-worker.ts", import.meta.url), { type: "module" }),
       calcul: shiftFormantsVoie,
     },

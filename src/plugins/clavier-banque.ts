@@ -156,6 +156,7 @@ export const fiches: FicheAudio[] = ([
       };
       const nbZones = planZones(noteBasse, noteHaute, largeur, racine).length;
       const brutes = await parLot<OptionsLotBanque, PrepareBanque, ZoneBrute>(nbZones, reglages, {
+        signal: ctx.signal,
         creerWorker: () => new Worker(new URL("../workers/banque-worker.ts", import.meta.url), { type: "module" }),
         preparer: preparerBanque,
         calcul: zoneDuLot,

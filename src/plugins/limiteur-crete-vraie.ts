@@ -107,6 +107,7 @@ export const fiches = ([
       // reviennent transférés. Sans worker, en test, le même calcul tourne dans le fil.
       const canaux = Array.from({ length: audio.numberOfChannels }, (_, c) => audio.getChannelData(c));
       const r = await parUneFois<DemandeLimiteur, ResultatLimiteur>({ canaux, sr: audio.sampleRate, ...reglages }, {
+        signal: ctx.signal,
         creerWorker: () => new Worker(new URL("../workers/limiteur-crete-vraie-worker.ts", import.meta.url), { type: "module" }),
         calcul: limiterDemande,
       });

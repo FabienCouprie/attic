@@ -94,6 +94,7 @@ export const fiches: FicheAudio[] = ([
       };
       ctx.onProgress?.(en() ? "Learning…" : "Apprentissage…");
       const r: ResultatApprentissage = await parUneFois<DemandeApprentissage, ResultatApprentissage>(demande, {
+        signal: ctx.signal,
         creerWorker: () => new Worker(new URL("../workers/apprendre-corpus-worker.ts", import.meta.url), { type: "module" }),
         calcul: apprendreSurCorpus,
       });

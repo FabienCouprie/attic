@@ -83,6 +83,7 @@ export const fiches: FicheAudio[] = ([
       const longueurReponse = Math.max(1, Math.round(duree * sampleRate));
       const voies = Array.from({ length: canaux }, (_, c) => entree.getChannelData(c));
       const parVoie = await parCanal<OptionsVoieVelours, VoieVelours>(voies, o, {
+        signal: ctx.signal,
         creerWorker: () => new Worker(new URL("../workers/velours-worker.ts", import.meta.url), { type: "module" }),
         calcul: velourVoie,
         surProgres: (c, n) => ctx.onProgress?.(traduire("msg.velours.canal", String(c), String(n))),

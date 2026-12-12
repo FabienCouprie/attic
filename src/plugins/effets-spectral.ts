@@ -180,6 +180,7 @@ export const fiches: FicheAudio[] = ([
         const rendues = await parCanal<OptionsFormuleSpectrale, Float32Array>(
           voies, { formuleMag, formulePhase, fftSize, frequence: audio.sampleRate },
           {
+            signal: ctx.signal,
             creerWorker: () => new Worker(new URL("../workers/formule-spectrale-worker.ts", import.meta.url), { type: "module" }),
             calcul: formuleSpectraleVoie,
           },

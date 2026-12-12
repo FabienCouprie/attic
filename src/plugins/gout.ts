@@ -33,7 +33,7 @@ export const fiches: FicheAudio[] = ([
       const a = entreeAudio(ctx, 0, { sorties: 2 });
       if (sansEntree(a)) return a;
       const anglais = en();
-      const m = await mesurerGoutHorsFil(a);
+      const m = await mesurerGoutHorsFil(a, ctx.signal);
       const parts = profil(m.dimensions);
       // La vue lit le profil ici : quatre barres valent mieux qu'un tableau de chiffres pour voir
       // d'un coup où penche un son. IL PASSE PAR `affichage` : il ne décrit que ce run, donc une

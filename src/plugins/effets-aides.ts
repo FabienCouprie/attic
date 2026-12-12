@@ -458,6 +458,7 @@ export function effet(
         reglages.sr = audio.sampleRate;
         const voies = Array.from({ length: audio.numberOfChannels }, (_, c) => audio.getChannelData(c));
         const parVoie = await parCanal<Record<string, number | Float32Array>, Float32Array>(voies, reglages, {
+          signal: ctx.signal,
           creerWorker: hors.creerWorker, calcul: hors.voix,
         });
         const out = new AudioBuffer({

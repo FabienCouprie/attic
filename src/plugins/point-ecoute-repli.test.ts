@@ -167,7 +167,7 @@ describe("les nœuds qui n'en écrivent rien, devant un rang absent : le moteur 
   it("« LECTEUR MIDI » JOUE LE MÊME PROGRAMME EN BANQUE 0, et le dit", async () => {
     charger(["Gun Shot", "Piano"]);
     const L = fiches.find((f) => f.id === "lecteur-midi")!;
-    const lire = (midiFichier: File) => executerEtRecueillir(() => L.executer(ctxDEssai([], {}, { ficheId: "lecteur-midi", data: { midiFichier } }) as never));
+    const lire = (midiFichier: File) => executerEtRecueillir(() => L.executer(ctxDEssai([], {}, { ficheId: "lecteur-midi", data: { midiFichier } }) as never), undefined);
     const r = await lire(la(8, 0));
     expect(frequence(r.valeurs[0] as AudioBuffer, 0.05, 0.5)).toBeCloseTo(441, 0);
     expect(r.message).toBe(ATTENDU);
