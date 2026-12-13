@@ -74,6 +74,11 @@ export interface OptionsImportProjet {
   noterOuverture?: (texte?: string) => void;
   /** Vrai si une exécution tourne : l'ouverture l'abandonnerait, et demande donc confirmation. */
   runEnCours?: () => boolean;
+  /**
+   * Vrai quand ouvrir ce chemin, celui du fichier courant, remplacerait des changements que ce fichier n'a
+   * pas : l'ouverture demande d'abord (D53-A). Voir `ui/rouvrir-le-projet.ts`.
+   */
+  rouvrirPerdrait?: (chemin: string) => boolean;
 }
 
 /**
@@ -166,6 +171,13 @@ export async function importerProjet(
   // ouvert dans une autre fenêtre ne demande rien, et renoncer laisse tout tel quel, registre des métas
   // compris. « RECHARGER LE FICHIER » DEMANDE AUSSI, par sa propre question : il ne remplace pas le
   // projet par un autre, mais par ce que le disque porte de lui.
+  // ROUVRIR SON PROPRE FICHIER PAR-DESSUS DES CHANGEMENTS QU'IL N'A PAS DEMANDE D'ABORD (D53-A, décidé par
+  // Fabien le 2026-12-14) : mesuré, un geste fait clé débranchée se perdait ainsi sans une question. Au même
+  // endroit que la question de l'exécution, et pour la même raison ; renoncer laisse tout tel quel. Ni un
+  // paquet, ni « Recharger le fichier » d'un conflit, qui abandonne exprès le graphe : voir
+  // `ui/rouvrir-le-projet.ts`.
+  if (!ouverture.lu && !paquet && chemin && o.rouvrirPerdrait?.(chemin)
+    && !(await demander(t("persistance.rouvrirPerdrait").replace("{chemin}", chemin)))) return false;
   const question = ouverture.lu ? "persistance.rechargerPendantRun" : "persistance.importPendantRun";
   // La boîte d'Attic ne bloque pas la page (D41-A) : l'import attend la réponse, et ce qui suit lit
   // l'état d'après la question, un film parti pendant qu'elle était posée compris.

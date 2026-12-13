@@ -14,6 +14,7 @@ import { oublierServicesDomaine } from "../../core/services-domaine";
 import { configurerRegistreUI } from "../registre-actif";
 import type { Demarrage } from "../fenetre";
 import { CLE_OUVERTURE } from "../ouverture-gardee";
+import { oublierLesSautes, poserLesFichiersRevenus } from "../fichiers-revenus";
 import { useEnCours } from "./useEnCours";
 
 const repris = vi.hoisted(() => ({ demarrage: null as unknown }));
@@ -65,6 +66,7 @@ async function charger() {
 
 beforeEach(() => {
   localStorage.clear();
+  oublierLesSautes();
   lectures = [];
   alertes.length = 0;
   relecture = "rend";
@@ -124,6 +126,19 @@ describe("useEnCours : la relecture des fichiers est gardée", () => {
     expect(alertes[0]).toContain(`a1 (entree-audio) · ${GROS}`);
     expect(alertes[0], "pas dit introuvable : il n'a pas été cherché").not.toContain("introuvable");
     expect(localStorage.getItem(CLE_OUVERTURE)).toBeNull();
+  });
+
+  it("CE QUE LE SECOURS A SAUTÉ, AUCUNE PASSE NE LE RELIT (D52-A) : sa lecture a tué la page", async () => {
+    relecture = "meurt";
+    await charger();
+    await charger();
+    relecture = "rend";
+    await charger();
+    expect(lectures).toEqual([GROS, GROS]);
+    const setNodes = vi.fn();
+    expect(await poserLesFichiersRevenus({ current: noeuds }, setNodes)).toBe(0);
+    expect(lectures, "la passe a relu le fichier qui tuait la page").toEqual([GROS, GROS]);
+    expect(setNodes).not.toHaveBeenCalled();
   });
 
   it("APRÈS LE SECOURS, l'ouverture suivante relit de nouveau", async () => {

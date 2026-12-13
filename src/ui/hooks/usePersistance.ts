@@ -13,6 +13,7 @@ import { grapheMisDeCote } from "../graphe-mis-de-cote";
 import { ecrireParLePont, telechargerProjet } from "../ecriture-projet";
 import { useJournalDeSession } from "./useJournalDeSession";
 import { useImportProjet } from "./useImportProjet";
+import { rouvrirPerdrait } from "../rouvrir-le-projet";
 import { useI18n } from "../../i18n";
 import { contenuEtRendu, decisionSauvegardeAuto, enCoursMarque, type DecisionSauvegarde, type DejaEcrit } from "../sauvegarde-auto";
 import { demarrage, ecrireEncours, ecrireEncoursPropre } from "../fenetre";
@@ -323,6 +324,12 @@ export function usePersistance(o: OptionsPersistance) {
       empreinteDisqueRef.current = texte === undefined ? null : empreinteTexte(texte);
       poserConflit(null);
     },
+    // ROUVRIR SON PROPRE FICHIER PAR-DESSUS DES CHANGEMENTS QU'IL N'A PAS DEMANDE D'ABORD (D53-A) : voir
+    // `ui/rouvrir-le-projet.ts`. Ce que ce fichier porte est ce que la sauvegarde automatique compare.
+    rouvrirPerdrait: (chemin: string) => rouvrirPerdrait(chemin, {
+      courant: currentFilePathRef.current, dejaEcrit: dejaEcritRef.current?.contenu,
+      contenuActuel: () => contenuEtRendu(buildExportData().json).contenu, plateforme: (window as any).api?.platform,
+    }),
   }, t);
 
   // ═══ CE QUE L'AVIS D'UN FICHIER CHANGÉ AILLEURS OFFRE (D20-A) ═══

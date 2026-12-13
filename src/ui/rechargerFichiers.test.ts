@@ -339,6 +339,20 @@ describe("rechargerFichiersPersistes : n'écrit rien dans ce qu'on lui passe", (
   });
 });
 
+describe("rechargerFichiersPersistes : seulement les chemins choisis (D52-A)", () => {
+  it("UN CHEMIN ÉCARTÉ N'EST PAS LU, les autres le sont", async () => {
+    disque["C:/a.wav"] = { nom: "a.wav", donnees: octets("a") };
+    disque["C:/b.wav"] = { nom: "b.wav", donnees: octets("b") };
+    const [a, b] = await rechargerFichiersPersistes([
+      noeud("a", "entree-audio", { parametres: { Chemin: "C:/a.wav" } }),
+      noeud("b", "entree-audio", { parametres: { Chemin: "C:/b.wav" } }),
+    ], { seulement: (c) => c !== "C:/b.wav" });
+    expect(api.lireFichierAudio.mock.calls).toEqual([["C:/a.wav"]]);
+    expect(a.data.audioFichier).toBeInstanceOf(File);
+    expect(b.data).not.toHaveProperty("audioFichier");
+  });
+});
+
 describe("rechargerFichiersPersistes : aucun appelant ne jette ce qu'elle rend", () => {
   const SRC = fileURLToPath(new URL("..", import.meta.url));
 

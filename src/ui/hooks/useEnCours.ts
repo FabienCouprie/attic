@@ -19,6 +19,7 @@ import { couleurArete } from "../ports-canevas";
 import { noeudsRelus } from "../en-cours-a-relire";
 import { rechargerFichiersPersistes, type NoeudAtelier } from "../rechargerFichiers";
 import { relireLesOutils } from "../outils-relus";
+import { noterLesSautes } from "../fichiers-revenus";
 import { ouvrirSousGarde, rapportDeSecours, sousNoeudsDesOutils } from "../ouverture-gardee";
 import { rapportDeLaSeance } from "../fichiers-relus";
 import { reprendreLesPrises } from "../prises-notees";
@@ -73,6 +74,9 @@ export function useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges, ouv
         } finally {
           garde.finir();
         }
+        // CE QUE LE SECOURS A SAUTÉ, AUCUNE PASSE NE LE RELIT (D52-A) : sa lecture a tué la page. Voir
+        // `ui/fichiers-revenus.ts`.
+        if (garde.secours) noterLesSautes(relus);
         setNodes(relus);
         setEdges(edgesValides);
         // UN FICHIER QUE LE DISQUE N'A PAS RENDU SE DIT, comme à l'ouverture d'un fichier : la séance
