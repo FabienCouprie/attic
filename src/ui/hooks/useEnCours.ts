@@ -17,8 +17,9 @@ import { servicesDomaine } from "../../core/services-domaine";
 import { demarrage } from "../fenetre";
 import { couleurArete } from "../ports-canevas";
 import { noeudsRelus } from "../en-cours-a-relire";
-import { rechargerFichiersPersistes } from "../rechargerFichiers";
+import { rechargerFichiersPersistes, type NoeudAtelier } from "../rechargerFichiers";
 import { relireLesOutils } from "../outils-relus";
+import { ouvrirSousGarde, rapportDeSecours, sousNoeudsDesOutils } from "../ouverture-gardee";
 import { rapportDeLaSeance } from "../fichiers-relus";
 import { reprendreLesPrises } from "../prises-notees";
 import { rapportDesPrisesCoupees } from "../prise-au-fil";
@@ -59,14 +60,25 @@ export function useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges, ouv
         }));
         const edgesValides = filtrerAretesInvalides(nodesRestaures, edgesRestaures);
         // Les nœuds rechargés sont rendus, et non écrits en place : voir `ui/rechargerFichiers.ts`.
-        const relus = await rechargerFichiersPersistes(avecLesPrises);
-        // ET CEUX DES SOUS-NŒUDS DE SES OUTILS, avant que le graphe ne paraisse : voir `ui/outils-relus.ts`.
-        await relireLesOutils(relus);
+        // LA RELECTURE EST GARDÉE (D23-B) : après deux morts de la page pendant elle, la séance se
+        // rouvre sans relire ses fichiers, ni ceux de ses outils. Voir `ui/ouverture-gardee.ts`.
+        const garde = ouvrirSousGarde();
+        let relus: NoeudAtelier[];
+        try {
+          relus = await rechargerFichiersPersistes(avecLesPrises, { relire: !garde.secours });
+          // ET CEUX DES SOUS-NŒUDS DE SES OUTILS, avant que le graphe ne paraisse : voir `ui/outils-relus.ts`.
+          if (!garde.secours) await relireLesOutils(relus);
+        } finally {
+          garde.finir();
+        }
         setNodes(relus);
         setEdges(edgesValides);
         // UN FICHIER QUE LE DISQUE N'A PAS RENDU SE DIT, comme à l'ouverture d'un fichier : la séance
         // ne le garde que par son chemin. Voir `ui/fichiers-relus.ts`. Une prise coupée se dit aussi.
-        const rapport = [rapportDeLaSeance(relus), rapportDesPrisesCoupees(relus, reprises)].filter(Boolean).join("\n\n");
+        // Rouverte sans ses fichiers, la séance dit pourquoi, au lieu de les dire introuvables.
+        const manques = garde.secours
+          ? rapportDeSecours([...relus, ...sousNoeudsDesOutils(relus)], garde.morts) : rapportDeLaSeance(relus);
+        const rapport = [manques, rapportDesPrisesCoupees(relus, reprises)].filter(Boolean).join("\n\n");
         if (rapport && typeof alert !== "undefined") alert(rapport);
         // LA SÉANCE REPRISE N'EST PAS À ÉCRIRE QUAND SON FICHIER LA PORTE DÉJÀ. Mesuré le 2026-12-06 :
         // la sauvegarde automatique écrivait le fichier repris trente secondes après chaque

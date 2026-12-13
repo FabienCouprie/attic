@@ -5,6 +5,20 @@
 // le processus principal passe par l'IPC, ou est réécrit côté fenêtre sous garde d'un test.
 const { contextBridge, ipcRenderer, webUtils } = require("electron");
 
+// D23-A′ (décision de Fabien du 2026-12-13) : L'ADRESSE `data:` D'UN GROS SON TUAIT LA PAGE, à chaque
+// ouverture d'un projet qui le nommait. Mesuré dans Electron 43, `FileReader.readAsDataURL` seul :
+//   · l'adresse est rendue jusqu'à la plus longue chaîne de V8, 2²⁹ − 24 = 536 870 888 caractères
+//     (536 870 881 rendus, 536 870 889 non) : un fichier de 402 Mo ;
+//   · au-delà, elle revient VIDE, sans erreur (800 Mo, 1,5 Go, 1,60 Go) ;
+//   · à 1,62 Go et au-delà, LA PAGE PLANTE (code −2147483645), et la relecture du projet avec elle.
+// Le transfert des octets, lui, tient (2,07 Go en 4,8 s), et la page décode ce fichier en entier.
+// Passé la borne, l'adresse n'est donc plus fabriquée : elle reste vide, comme elle l'était déjà
+// jusqu'à 1,6 Go, et les octets sont rendus. Voir `preload-adresse-data.test.ts`.
+const ADRESSE_DATA_MAX = 536_870_888;
+
+/** La longueur de l'adresse que `readAsDataURL` écrirait : « data: », le type, « ;base64, », le base64. */
+const longueurAdresseData = (octets, type) => 13 + (type || "application/octet-stream").length + 4 * Math.ceil(octets / 3);
+
 contextBridge.exposeInMainWorld("api", {
   platform: process.platform,
 
@@ -52,6 +66,8 @@ contextBridge.exposeInMainWorld("api", {
   lireFichierAudio: async (chemin) => {
     const r = await ipcRenderer.invoke("fichier:lire-audio", chemin);
     if (!r) return null;
+    const octets = r.donnees.byteLength ?? r.donnees.length;
+    if (longueurAdresseData(octets, r.mime) > ADRESSE_DATA_MAX) return { url: "", donnees: r.donnees, nom: r.nom };
     const url = await new Promise((resoudre, rejeter) => {
       const lecteur = new FileReader();
       lecteur.onload = () => resoudre(lecteur.result);
