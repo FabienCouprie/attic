@@ -18,6 +18,7 @@ import { demarrage } from "../fenetre";
 import { couleurArete } from "../ports-canevas";
 import { noeudsRelus } from "../en-cours-a-relire";
 import { rechargerFichiersPersistes } from "../rechargerFichiers";
+import { relireLesOutils } from "../outils-relus";
 import { rapportDeLaSeance } from "../fichiers-relus";
 import { reprendreLesPrises } from "../prises-notees";
 import { rapportDesPrisesCoupees } from "../prise-au-fil";
@@ -59,6 +60,8 @@ export function useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges, ouv
         const edgesValides = filtrerAretesInvalides(nodesRestaures, edgesRestaures);
         // Les nœuds rechargés sont rendus, et non écrits en place : voir `ui/rechargerFichiers.ts`.
         const relus = await rechargerFichiersPersistes(avecLesPrises);
+        // ET CEUX DES SOUS-NŒUDS DE SES OUTILS, avant que le graphe ne paraisse : voir `ui/outils-relus.ts`.
+        await relireLesOutils(relus);
         setNodes(relus);
         setEdges(edgesValides);
         // UN FICHIER QUE LE DISQUE N'A PAS RENDU SE DIT, comme à l'ouverture d'un fichier : la séance

@@ -37,6 +37,8 @@ export interface PaquetLu {
   cache: Map<string, EntreeDeCache>;
   /** Les médias de chaque nœud, par champ. */
   medias: Map<string, Record<string, Blob>>;
+  /** Les fichiers des sous-nœuds des outils, par outil puis par sous-nœud : vide sous le format 1. */
+  outils: Map<string, Map<string, Record<string, Blob>>>;
   /** La version d'Attic qui a écrit le paquet : celle qui lit, ou une plus ancienne. */
   application: string;
   /** Ce qui ne s'est pas relu : des entrées de cache et des médias. */
@@ -62,7 +64,7 @@ function lireJson(octets: Uint8Array, code: "manifeste" | "projet" | "donnees"):
   }
 }
 
-function manifesteValide(j: unknown): { application: string; entrees: EntreeDuManifeste[] } {
+function manifesteValide(j: unknown): { version: number; application: string; entrees: EntreeDuManifeste[] } {
   if (!estObjet(j) || j.format !== FORMAT_PAQUET) throw new RefusPaquet("manifeste", "ce n'est pas un paquet Attic");
   if (typeof j.version !== "number" || !Number.isInteger(j.version) || j.version < 1) throw new RefusPaquet("manifeste", "version absente");
   if (j.version > VERSION_PAQUET) throw new RefusPaquet("version", `format ${j.version}, cette version lit le format ${VERSION_PAQUET}`);
@@ -75,7 +77,7 @@ function manifesteValide(j: unknown): { application: string; entrees: EntreeDuMa
     vus.add(e.nom);
   }
   if (!vus.has(NOM_PROJET) || !vus.has(NOM_DONNEES)) throw new RefusPaquet("manifeste", "projet ou données non nommés");
-  return { application: j.application, entrees: j.entrees as EntreeDuManifeste[] };
+  return { version: j.version, application: j.application, entrees: j.entrees as EntreeDuManifeste[] };
 }
 
 export async function lirePaquet(octets: Uint8Array, o: OptionsLecture): Promise<PaquetLu> {
@@ -88,7 +90,7 @@ export async function lirePaquet(octets: Uint8Array, o: OptionsLecture): Promise
   const brut = await extraire(octets, m, PLAFOND_MANIFESTE).catch((e: unknown) => {
     throw e instanceof RefusPaquet && e.code === "plafond" ? new RefusPaquet("manifeste", e.detail) : e;
   });
-  const { application, entrees } = manifesteValide(lireJson(brut, "manifeste"));
+  const { version, application, entrees } = manifesteValide(lireJson(brut, "manifeste"));
   // UN PAQUET D'UN ATTIC PLUS RÉCENT EST REFUSÉ AVANT D'ÊTRE LU : il peut porter des fiches, des
   // réglages ou des valeurs que celui-ci ne connaît pas. Le détail est sa version, que le message dit.
   const ordre = application === o.application ? 0 : comparerVersions(application, o.application);
@@ -122,6 +124,9 @@ export async function lirePaquet(octets: Uint8Array, o: OptionsLecture): Promise
   if (!estObjet(donnees) || !Array.isArray(donnees.cache) || !Array.isArray(donnees.medias) || !Array.isArray(donnees.partages)) {
     throw new RefusPaquet("donnees", "forme inattendue");
   }
+  // LE FORMAT 2 PORTE LES FICHIERS DES OUTILS, et ne se lit pas sans eux ; le format 1 n'en a pas, et
+  // une clé `outils` qu'il porterait quand même n'est pas lue.
+  if (version >= 2 && !Array.isArray(donnees.outils)) throw new RefusPaquet("donnees", "format 2 sans ses outils");
 
   const dec = new DecodeurDePaquet(donnees.partages, {
     lireOctets: (k) => (Number.isInteger(k) && k >= 0 ? contenus.get(nomDesOctets(k)) : undefined),
@@ -133,18 +138,29 @@ export async function lirePaquet(octets: Uint8Array, o: OptionsLecture): Promise
     const entree = entreeDeCache(paire, dec);
     if (entree) cache.set(entree[0], entree[1]); else illisibles.cache++;
   }
-  const medias = new Map<string, Record<string, Blob>>();
-  for (const paire of donnees.medias as unknown[]) {
-    if (!Array.isArray(paire) || typeof paire[0] !== "string" || !estObjet(paire[1])) { illisibles.medias++; continue; }
-    const champs: Record<string, Blob> = {};
-    for (const [champ, j] of Object.entries(paire[1])) {
-      let v: unknown;
-      try { v = dec.decoder(j); } catch { v = null; }
-      if (v instanceof Blob) champs[champ] = v; else illisibles.medias++;
+  /** Les fichiers d'une liste `[id, champs]`, par identifiant ; ce qui ne se relit pas est compté. */
+  const fichiersDe = (liste: unknown[]) => {
+    const parId = new Map<string, Record<string, Blob>>();
+    for (const paire of liste) {
+      if (!Array.isArray(paire) || typeof paire[0] !== "string" || !estObjet(paire[1])) { illisibles.medias++; continue; }
+      const champs: Record<string, Blob> = {};
+      for (const [champ, j] of Object.entries(paire[1])) {
+        let v: unknown;
+        try { v = dec.decoder(j); } catch { v = null; }
+        if (v instanceof Blob) champs[champ] = v; else illisibles.medias++;
+      }
+      if (Object.keys(champs).length) parId.set(paire[0], champs);
     }
-    if (Object.keys(champs).length) medias.set(paire[0], champs);
+    return parId;
+  };
+  const medias = fichiersDe(donnees.medias as unknown[]);
+  const outils = new Map<string, Map<string, Record<string, Blob>>>();
+  for (const paire of version >= 2 ? donnees.outils as unknown[] : []) {
+    if (!Array.isArray(paire) || typeof paire[0] !== "string" || !Array.isArray(paire[1])) { illisibles.medias++; continue; }
+    const sousNoeuds = fichiersDe(paire[1]);
+    if (sousNoeuds.size) outils.set(paire[0], sousNoeuds);
   }
-  return { projet, cache, medias, application, illisibles, ignorees };
+  return { projet, cache, medias, outils, application, illisibles, ignorees };
 }
 
 /** Une entrée de cache relue, ou `null` si sa forme n'est pas celle qu'on a écrite. */

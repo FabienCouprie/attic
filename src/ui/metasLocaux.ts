@@ -13,6 +13,7 @@
 // part. Sous sa propre clé, chaque méta ne s'écrit que lorsqu'il change, et l'autre fenêtre en
 // reçoit l'événement `storage` : `appliquerMetaDistant` le verse dans son registre.
 import { tousLesMetas, trouverMeta, enregistrerMeta, supprimerMeta, type MetaComposant } from "../core";
+import { CHAMPS_ENREGISTRES } from "../core/saisies";
 import { traduire } from "../i18n";
 import { messageMetasRefuses, type RefusDuRegistre } from "../refus-du-registre";
 import { registreUI } from "./registre-actif";
@@ -24,6 +25,19 @@ export const PREFIXE_META = "attic-meta:";
 
 type Stockage = Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">;
 const stockageLocal = (): Stockage | undefined => { try { return localStorage; } catch { return undefined; } };
+
+/**
+ * Ce qu'un outil garde de chacun de ses sous-nœuds : ce que le projet garde d'un nœud, `CHAMPS_ENREGISTRES`.
+ *
+ * LA LISTE VIENT DE LA TABLE DEPUIS LE 2026-12-13 (H4). Écrite ici à la main, elle gardait le nom d'un
+ * son, d'un MIDI, d'une image et d'un SVG, et rien d'autre : ni le chemin d'aucun fichier, ni l'IR, le
+ * patch, le modèle, le PDF ou la prise. Mesuré dans l'application, une réverbération groupée en outil
+ * rendait après une reprise une IR générée de 2,4 s au lieu de la sienne, et rien ne le disait. Le
+ * fichier lui-même reste dehors, comme d'un nœud : l'ouverture et la reprise le relisent de son chemin
+ * (`ui/outils-relus.ts`). `ficheId` et `parametres` d'abord, dans l'ordre d'avant.
+ */
+export const CHAMPS_DU_SOUS_NOEUD: readonly string[] =
+  ["ficheId", "parametres", ...[...CHAMPS_ENREGISTRES].filter((c) => c !== "ficheId" && c !== "parametres")];
 
 // Rend un méta sérialisable (retire File/Blob des sous-nœuds — mêmes règles que
 // l'export de workflow ; source unique de vérité de la sérialisation d'un méta).
@@ -37,15 +51,7 @@ export function serialiserMeta(m: MetaComposant) {
     mapEntrees: m.mapEntrees, mapSorties: m.mapSorties,
     sousNoeuds: m.sousNoeuds.map((n) => ({
       id: n.id, position: n.position, width: n.width, height: n.height,
-      data: {
-        ficheId: n.data.ficheId,
-        parametres: n.data.parametres,
-        audioNom: (n.data as Record<string, unknown>).audioNom,
-        midiNom: (n.data as Record<string, unknown>).midiNom,
-        imageNom: (n.data as Record<string, unknown>).imageNom,
-        svgNom: (n.data as Record<string, unknown>).svgNom,
-        zonesSelectionnees: (n.data as Record<string, unknown>).zonesSelectionnees,
-      },
+      data: Object.fromEntries(CHAMPS_DU_SOUS_NOEUD.map((c) => [c, (n.data as Record<string, unknown>)[c]])),
     })),
     sousAretes: m.sousAretes.map((a) => ({ id: a.id, source: a.source, target: a.target, sourceHandle: a.sourceHandle, targetHandle: a.targetHandle })),
   };

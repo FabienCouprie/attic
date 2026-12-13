@@ -9,7 +9,7 @@
 // et la personne qui exporte ne serait plus là pour l'apprendre.
 //
 // LE PLAFOND EST CELUI DE LA CONFIGURATION, `plafondPaquetMio` (pièce C1), lu au moment d'écrire.
-import { ecrirePaquet, type PaquetEcrit } from "./ecrire-paquet";
+import { ecrirePaquet, type PaquetAEcrire, type PaquetEcrit } from "./ecrire-paquet";
 import { EXTENSION_PAQUET, PLAFOND_PAQUET, VERSION_APPLICATION, type Ecarte } from "./format-paquet";
 import { mioDuPlafond, plafondDuPaquet } from "./plafond-du-paquet";
 import { telechargerContenu } from "../ecriture-projet";
@@ -19,6 +19,8 @@ export interface DemandeExportPaquet {
   /** Le texte du fichier de projet, celui de `projetAEcrire`. */
   json: string;
   noeuds: readonly { id: string; data?: Record<string, unknown> }[];
+  /** Les outils que ces nœuds emploient, imbriqués compris : le paquet emporte leurs fichiers (H5). */
+  outils?: PaquetAEcrire["outils"];
   cache: ReadonlyMap<string, unknown>;
   jamaisCache: (id: string) => boolean;
   currentFilePath: string | null;
@@ -59,7 +61,7 @@ export async function exporterPaquet(api: any, d: DemandeExportPaquet): Promise<
   const plafond = await plafondDuPaquet();
   try {
     paquet = await ecrirePaquet({
-      projet: d.json, cache: d.cache, noeuds: d.noeuds, jamaisCache: d.jamaisCache, application: VERSION_APPLICATION, plafond,
+      projet: d.json, cache: d.cache, noeuds: d.noeuds, outils: d.outils, jamaisCache: d.jamaisCache, application: VERSION_APPLICATION, plafond,
     });
   } catch (e) {
     console.error("[attic] Paquet non écrit", e);

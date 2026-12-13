@@ -14,7 +14,7 @@ import { depuisPaquetAudio, versPaquetAudio } from "../../audio/paquet-audio";
 import { ecrirePaquet } from "./ecrire-paquet";
 import { lirePaquet } from "./lire-paquet";
 import { ecrireZip, extraire, lireRepertoire, RefusPaquet } from "./zip";
-import { comparerVersions, sha256 } from "./format-paquet";
+import { VERSION_PAQUET, comparerVersions, sha256 } from "./format-paquet";
 
 beforeAll(() => configurerServicesDomaine({
   empreinte: (v) => (v instanceof AudioBuffer ? `AudioBuffer(${v.length},${v.sampleRate},${v.numberOfChannels})` : null),
@@ -227,7 +227,9 @@ describe("un paquet abîmé est refusé, en entier", () => {
   it("SANS MANIFESTE, D'UN AUTRE FORMAT, D'UNE VERSION FUTURE", async () => {
     expect(await refus(await avec((m) => { m.delete("paquet.json"); }))).toBe("manifeste");
     expect(await refus(await manifeste((j) => { j.format = "autre"; }))).toBe("manifeste");
-    expect(await refus(await manifeste((j) => { j.version = 2; }))).toBe("version");
+    expect(await refus(await manifeste((j) => { j.version = VERSION_PAQUET + 1; }))).toBe("version");
+    // LE FORMAT 2 SE LIT DEPUIS LE 2026-12-13 (H5), mais pas sans les outils qu'il est seul à porter.
+    expect(await refus(await manifeste((j) => { j.version = 2; }))).toBe("donnees");
     expect(await refus(await manifeste((j) => { j.version = "1"; }))).toBe("manifeste");
     expect(await refus(await manifeste((j) => { j.entrees = j.entrees.filter((e: { nom: string }) => e.nom !== "donnees.json"); }))).toBe("manifeste");
   });

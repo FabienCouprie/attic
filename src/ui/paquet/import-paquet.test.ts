@@ -6,7 +6,7 @@
 // la vue, la pile et le graphe racine sont des références qu'on relit après. Un paquet refusé ne doit
 // avoir touché à AUCUN d'eux.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { configurerRegistreMeta, creerRegistre } from "../../core";
+import { configurerRegistreMeta, creerRegistre, supprimerMeta, trouverMeta } from "../../core";
 import { configurerServicesDomaine, oublierServicesDomaine } from "../../core/services-domaine";
 import { CHAMPS_DU_PROJET } from "../../core/saisies";
 import { depuisPaquetAudio, versPaquetAudio } from "../../audio/paquet-audio";
@@ -133,6 +133,26 @@ describe("un paquet sain s'ouvre avec son cache", () => {
     expect(cles(o), "l'ancien graphe est oublié, le paquet le remplace").toEqual(["a"]);
     expect((new Map(o.envoyer({ genre: "exporterCache" })).get("a") as { valeurs: unknown[] }).valeurs[0]).toBeInstanceOf(AudioBuffer);
     expect(lancer).toHaveBeenCalledWith(undefined, { cacheSeulement: true, attendre: ["a", "b"] });
+  });
+
+  // H5, décidé par Fabien le 2026-12-13 : le paquet emporte les fichiers des sous-nœuds d'un outil, et
+  // passe pour cela au format 2. L'ouverture les pose dans la définition de l'outil, où l'exécution les lit.
+  it("UN PAQUET AU FORMAT 2 S'OUVRE, ET LES FICHIERS DE SES OUTILS REVIENNENT DANS LEUR DÉFINITION", async () => {
+    const { o } = temoins();
+    const sousNoeud = { id: "rv", data: { ficheId: "reverbe-convolution", parametres: {}, irNom: "salle.wav", irChemin: "D:/ir/salle.wav" } };
+    const projet = JSON.stringify({ formatVersion: 1, nodes: [{ id: "noeud-1", type: "atelier", position: { x: 0, y: 0 }, data: { ficheId: "meta-salle", parametres: {} } }],
+      edges: [], metas: [{ id: "meta-salle", nom: "Salle", entrees: [], sorties: [], mapEntrees: [], mapSorties: [], sousNoeuds: [sousNoeud], sousAretes: [] }] });
+    const ir = new File([new Uint8Array([82, 73, 70, 70])], "salle.wav", { type: "audio/wav" });
+    const { octets } = await ecrirePaquet({
+      projet, application: VERSION_APPLICATION, cache: new Map(), noeuds: [],
+      outils: [{ id: "meta-salle", nom: "Salle", sousNoeuds: [{ ...sousNoeud, data: { ...sousNoeud.data, irFichier: ir } }] }],
+    });
+    try {
+      await importerProjet(o, t, new File([octets as BlobPart], "projet.attic"));
+      const relu = trouverMeta("meta-salle")!.sousNoeuds[0].data.irFichier as File;
+      expect([relu.name, Array.from(new Uint8Array(await relu.arrayBuffer()))]).toEqual(["salle.wav", [82, 73, 70, 70]]);
+      expect(alertes.join("\n"), "le fichier porté n'est pas introuvable").not.toContain("rv (reverbe-convolution)");
+    } finally { supprimerMeta("meta-salle"); }
   });
 
   it("UN PAQUET D'UN ATTIC PLUS ANCIEN S'OUVRE AVEC SON CACHE, et le rapport est celui de la même version", async () => {

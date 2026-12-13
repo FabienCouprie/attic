@@ -16,6 +16,7 @@
 // ET CE QUI N'EST PAS RETROUVÉ SE DIT (V3), à l'ouverture d'un fichier comme à la reprise de la
 // séance : tout fichier que le nœud nomme sans le porter, par `core/fichier-nomme.ts`. La prise au
 // micro le disait seule depuis la PR #632.
+import { trouverMeta } from "../core";
 import { GENRES_A_FICHIER, GENRES_DE_SAISIE } from "../core/saisies";
 import { fichierEnClair, fichierNommeAbsent } from "../core/fichier-nomme";
 import { perteAuChargementVide, rapportDuChargement, rienDePerduAuChargement } from "../core/format-projet";
@@ -89,15 +90,32 @@ export function avecLeCheminHerite<N extends { data?: Record<string, any> }>(n: 
   return { ...n, data: { ...n.data, parametres, ...(chemin ? { [champ]: chemin } : {}) } };
 }
 
-/** Les fichiers qu'un graphe rouvert n'a pas retrouvés : `id (ficheId) · chemin`, ou le nom à défaut. */
-export function fichiersIntrouvables(noeuds: readonly { id: string; data?: Record<string, unknown> }[]): string[] {
+type NoeudLu = { id: string; data?: Record<string, unknown> };
+
+/**
+ * Les fichiers qu'un graphe rouvert n'a pas retrouvés : `id (ficheId) · chemin`, ou le nom à défaut.
+ *
+ * ET CEUX DES SOUS-NŒUDS D'UN OUTIL, depuis le 2026-12-13 (H4) : `noeud-1 › rv (reverbe-convolution) ·
+ * chemin`, le nœud de l'outil sur le canevas, puis le sous-nœud dans sa définition, à chaque niveau
+ * d'imbrication. Un outil employé deux fois se dit deux fois : ses deux nœuds ont perdu le fichier. Un
+ * outil qui se contient lui-même ne se parcourt qu'une fois par chemin.
+ */
+export function fichiersIntrouvables(
+  noeuds: readonly NoeudLu[], outil: (ficheId: string) => { sousNoeuds: readonly NoeudLu[] } | undefined = trouverMeta,
+): string[] {
   const manquants: string[] = [];
-  for (const n of noeuds) {
-    for (const g of GENRES_A_FICHIER) {
-      const absent = fichierNommeAbsent(n.data, g.genre, cheminRegle(n.data, g.genre), nomRegle(n.data, g.genre));
-      if (absent) manquants.push(`${n.id} (${String(n.data?.ficheId ?? "?")}) · ${fichierEnClair(absent)}`);
+  const parcourir = (liste: readonly NoeudLu[], avant: string, vus: ReadonlySet<string>) => {
+    for (const n of liste) {
+      const ficheId = String(n.data?.ficheId ?? "?");
+      for (const g of GENRES_A_FICHIER) {
+        const absent = fichierNommeAbsent(n.data, g.genre, cheminRegle(n.data, g.genre), nomRegle(n.data, g.genre));
+        if (absent) manquants.push(`${avant}${n.id} (${ficheId}) · ${fichierEnClair(absent)}`);
+      }
+      const interieur = vus.has(ficheId) ? undefined : outil(ficheId);
+      if (interieur) parcourir(interieur.sousNoeuds, `${avant}${n.id} › `, new Set([...vus, ficheId]));
     }
-  }
+  };
+  parcourir(noeuds, "", new Set());
   return manquants;
 }
 

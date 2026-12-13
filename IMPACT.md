@@ -142,9 +142,10 @@ composants surveillés (`tests-e2e/empreintes.json`).
 - **Ce qui le tient** : `src/core/cache-execution.test.ts` (la règle et son exception),
   `src/ui/moteur/cache.test.ts`, `src/ui/moteur/commandes.test.ts`, le cas de la clé de cache de
   `src/core/instantane-de-graphe.test.ts`, et `src/ui/paquet/format-v1.test.ts`, qui fige le format 1
-  du paquet par un témoin versionné. Ces cas éprouvent `jamaisCache` sur des fiches fabriquées ;
-  `src/docs/indices-moteur.test.ts` tient qu'une vraie fiche le porte dans un exemple que le journal
-  de passe joue.
+  du paquet par un témoin versionné ; `src/ui/paquet/format-v2.test.ts` fige de même le format 2,
+  celui d'un paquet qui emporte les fichiers des sous-nœuds d'un outil. Ces cas éprouvent
+  `jamaisCache` sur des fiches fabriquées ; `src/docs/indices-moteur.test.ts` tient qu'une vraie
+  fiche le porte dans un exemple que le journal de passe joue.
 - **À relancer** : `npm run test:journal-de-passe`, dont le scénario des gestes refait Lancer après
   un ↺ et voit donc un nœud repris du cache qui aurait dû tourner, et dont le scénario « reglage »
   change un réglage par l'inspecteur : il voit la remise à zéro qui le suit, ce qu'elle garde au nœud
