@@ -149,4 +149,12 @@ describe("les travaux du processus principal", () => {
       expect(r.index, `« ${r[0]} » remet \`ipcMain\` avant son emballage`).toBeGreaterThan(emballage);
     }
   });
+
+  it("ET LA SORTIE PROPRE EMPORTE L'ARBRE DE CHAQUE TRAVAIL (D19-A)", () => {
+    // Mesuré la nuit du 2026-12-12 au 13 : le sous-processus d'un script Python survivait à
+    // « Quitter ». `travaux.test.ts` éprouve `arreterALaSortie` ; ce cas-ci tient son branchement,
+    // hors des commentaires, qui le citent.
+    const main = readFileSync(new URL("main.cjs", dossier), "utf8").replace(/(^|\s)\/\/.*$/gm, "$1");
+    expect(main, "`main.cjs` ne branche plus la sortie sur le registre").toMatch(/^arreterALaSortie\(app\);$/m);
+  });
 });

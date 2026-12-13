@@ -131,7 +131,19 @@ function questionPourScript(langage, code, en) {
   };
 }
 
+/**
+ * Ce que dit un script arrêté par son délai (D19-A). Le délai le tuait sans le dire : le nœud
+ * n'affichait que « Command failed: …python.exe …py », relevé le 2026-12-13.
+ */
+function messageDelaiDepasse(langage, delaiMs, en) {
+  const s = Math.round(delaiMs / 100) / 10;
+  const nom = langage === "julia" ? "Julia" : "Python";
+  return en
+    ? `The ${nom} script exceeded its ${s} s time limit: it was stopped, along with the programs it had started.`
+    : `Le script ${nom} a dépassé son délai de ${String(s).replace(".", ",")} s : il a été arrêté, avec les programmes qu'il avait lancés.`;
+}
+
 module.exports = {
   empreinteDuScript, memoriserLesScripts, scriptAutorise, autoriserScript, questionPourScript,
-  EMPREINTES_GARDEES, LIGNES_MONTREES,
+  messageDelaiDepasse, EMPREINTES_GARDEES, LIGNES_MONTREES,
 };
