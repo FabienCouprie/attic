@@ -15,6 +15,7 @@ import { configurerRegistreGestion } from "../plugins/gestion-nodes";
 import { configurerRegistreQuiz } from "../plugins/quiz";
 import { chargerToutesLesFiches } from "../plugins";
 import { frequenceDeTravail, frequenceDuProjet, publierFrequenceDeTravail } from "./frequence-de-travail";
+import { messageLisibleDeLAudio } from "./echecs-lisibles";
 import { contenusControleCompatibles } from "./sous-types-controle";
 import { contenusTexteCompatibles } from "./sous-types-texte";
 // ═══ CE QU'UNE VALEUR DOIT ÊTRE POUR CIRCULER SUR SON PORT ═══
@@ -305,6 +306,8 @@ configurerServicesDomaine({
   // La sauvegarde, elle, n'a pas à savoir ce qu'est une fréquence : voir `core/services-domaine.ts`.
   reglagesDeProjet: () => ({ frequenceDeTravail: frequenceDeTravail() }),
   appliquerReglagesDeProjet: (json) => publierFrequenceDeTravail(frequenceDuProjet(json)),
+  // Les refus de Web Audio, dits par leur cause : voir `audio/echecs-lisibles.ts`.
+  messageDEchec: messageLisibleDeLAudio,
 
   // ═══ CE QUI TRAVERSE LA FRONTIÈRE D'UN CADRE ISOLÉ, ET CE QUI NE PEUT PAS ═══
   //

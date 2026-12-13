@@ -96,6 +96,7 @@ describe("la fréquence de travail", () => {
       "audio/clavier-banque.ts": "le repli quand une banque ne dit pas la fréquence de ses zones",
       "audio/dither-mise-en-forme.ts": "la fréquence pour laquelle deux courbes de mise en forme publiées ont été calculées, une donnée de leurs articles",
       "audio/memoire-audio.ts": "les défauts de deux calculs de poids, que l'appelant renseigne",
+      "audio/echecs-lisibles.ts": "la borne du décodeur dite à deux fréquences de référence, dans un message ; et un message de Chromium cité en commentaire",
       "audio/midi-soundfont.ts": "une ligne de journal, et le repli d'un échantillon SF2 sans taux",
       "plugins/effets.ts": "la PLAGE d'un réglage : la fréquence simulée d'un casseur de bits",
       "plugins/isoler-voix.ts": "la fréquence qu'EXIGE un modèle, et elle ne se négocie pas",

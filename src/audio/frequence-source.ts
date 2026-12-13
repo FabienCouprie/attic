@@ -12,6 +12,7 @@
 // échec.
 
 import { contexteDecodage } from "./commun";
+import { verifierLongueurDecodable } from "./duree-decodable";
 
 const PLANCHER = 8000;
 const PLAFOND = 384000;
@@ -128,5 +129,7 @@ export function frequenceDuFichier(octets: ArrayBuffer): number | null {
 export async function decoderSansReechantillonner(octets: ArrayBuffer): Promise<AudioBuffer> {
   const f = frequenceDuFichier(octets);
   const ctx = f ? new OfflineAudioContext(1, 1, f) : contexteDecodage();
+  // Trop long, il serait refusé sans dire pourquoi : voir `duree-decodable.ts`.
+  verifierLongueurDecodable(octets, ctx.sampleRate);
   return ctx.decodeAudioData(octets);
 }

@@ -127,6 +127,16 @@ export interface ServicesDomaine {
    * `execution.ts`), et c'est ce qui permet au domaine de savoir à qui il parle sans qu'on le lui dise.
    */
   ouvrirRecueil(): () => string | undefined;
+
+  /**
+   * Le message LISIBLE de ce qu'un nœud a levé, ou `null` quand le domaine n'y reconnaît rien.
+   *
+   * Les API qu'un domaine emploie lèvent dans leurs propres termes : le décodeur audio de Chromium
+   * dit « Unable to decode audio data » d'un fichier trop long comme d'un fichier abîmé. Le moteur
+   * pose la question avant d'afficher l'échec ; une erreur que le domaine ne reconnaît pas garde son
+   * message. Voir `audio/echecs-lisibles.ts`.
+   */
+  messageDEchec(erreur: unknown): string | null;
 }
 
 const NEUTRES: ServicesDomaine = {
@@ -143,6 +153,7 @@ const NEUTRES: ServicesDomaine = {
   versPaquet: () => null,
   depuisPaquet: () => null,
   ouvrirRecueil: () => () => undefined,
+  messageDEchec: () => null,
 };
 
 let services: ServicesDomaine = NEUTRES;

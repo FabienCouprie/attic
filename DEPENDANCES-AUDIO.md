@@ -8,8 +8,8 @@ que comme récipient fige le fil et devient transposable dès qu'on en extrait u
 Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rendu ayant lieu ailleurs.
 
 - **rendu** : 32 · ne peut pas aller dans un worker, mais ne fige pas
-- **récipient** : 103 · fige, transposable après extraction d'un cœur par voie
-- **pur** : 391 · transposable tel quel
+- **récipient** : 104 · fige, transposable après extraction d'un cœur par voie
+- **pur** : 392 · transposable tel quel
 
 | module | classe | marqueur |
 | --- | --- | --- |
@@ -177,6 +177,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | dither.ts | pur | — |
 | dosage.ts | pur | — |
 | ducking.ts | pur | — |
+| duree-decodable.ts | pur | — |
 | ecart-niveau.ts | recipient | AudioBuffer |
 | ecart-reference-couleur.ts | pur | — |
 | ecart-reference-ecart.ts | pur | — |
@@ -184,6 +185,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | ecart-reference-mesures.ts | pur | — |
 | ecart-reference-rapport.ts | pur | — |
 | ecart-reference-signal.ts | pur | — |
+| echecs-lisibles.ts | recipient | AudioBuffer |
 | echo-flottant.ts | recipient | AudioBuffer |
 | ecosysteme.ts | pur | — |
 | ecrans.ts | pur | — |
