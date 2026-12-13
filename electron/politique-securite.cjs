@@ -28,22 +28,40 @@ const CONNECT = `connect-src 'self' ${SCHEMA_RESSOURCE}: https://huggingface.co 
   + "https://*.kaggle.com https://*.googleusercontent.com http://127.0.0.1:11434 http://localhost:11434 blob: data:";
 
 /**
- * La politique du document. `unsafe-inline` reste pour les vues qui posent du style et du script en ligne.
+ * La politique du document.
  *
  * AUCUN HÔTE DISTANT DANS `script-src`. jsdelivr y figurait pour le moteur ONNX de Transformers.js et
  * pour l'ouvrier de Tesseract, qui viennent du paquet depuis le 2026-12-13 (voir
  * `src/workers/moteur-onnx-transformers.js` et `src/plugins/ocr.ts`). Il reste dans `connect-src` pour
  * les langues de Tesseract, qui sont des données.
+ *
+ * AUCUN SCRIPT EN LIGNE NON PLUS, depuis le 2026-12-13 (décision D8-A de Fabien) : ni balise
+ * `<script>` sans `src`, ni gestionnaire `on…` posé en attribut, ni adresse `javascript:`. Le
+ * document porte le pont ; un HTML qui y entrerait par une vue n'y exécute rien. MESURÉ dans
+ * l'application construite : le seul script en ligne de la page était le polyfill `global`
+ * d'`index.html`, désormais servi par son fichier (`public/global-navigateur.js`), et les 35
+ * exemples livrés, ouverts puis lancés, ne lèvent aucun refus. `unsafe-inline` reste au STYLE,
+ * que les vues posent en ligne et qui n'exécute rien.
  */
 const CSP_DOCUMENT = [
   "default-src 'self' display-capture",
-  "script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline' blob:",
+  "script-src 'self' 'wasm-unsafe-eval' blob:",
   "style-src 'self' 'unsafe-inline'",
   `media-src 'self' blob: data: stream: ${SCHEMA_MEDIA}:`,
   "img-src 'self' blob: data:",
   "worker-src 'self' blob:",
   CONNECT,
 ].join("; ");
+
+/**
+ * La politique du document servi par le serveur de développement, et par lui seul.
+ *
+ * VITE Y POSE UN SCRIPT EN LIGNE : le préambule du rechargement à chaud de React, que
+ * `@vitejs/plugin-react` ajoute à `index.html`. Sans lui, aucun composant ne se monte. Cette
+ * politique ne vaut qu'en développement, pour l'adresse du serveur (`politiquePour`) ; l'application
+ * construite ne la reçoit jamais.
+ */
+const CSP_DOCUMENT_DEVELOPPEMENT = CSP_DOCUMENT.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'");
 
 /**
  * La politique de la page du cadre isolé : la seule qui permette `eval`.
@@ -88,13 +106,28 @@ const PAGE_CADRE = "cadre-noeud.html";
 /** Le nom du worker de Vosk, servi à côté de `index.html`. Le même que `FICHIER_TRAVAILLEUR_VOSK`. */
 const FICHIER_VOSK = "vosk-worker.js";
 
-/** La politique que mérite la réponse à cette adresse. */
-function politiquePour(url) {
+/** L'origine d'une adresse, ou `null` si elle n'en a pas de lisible. */
+function origineDe(adresse) {
+  try { return new URL(String(adresse)).origin; } catch { return null; }
+}
+
+/**
+ * La politique que mérite la réponse à cette adresse.
+ *
+ * @param developpement l'adresse du serveur de développement QUAND L'APPLICATION TOURNE EN
+ *   DÉVELOPPEMENT, et rien sinon. Seul le document servi par cette origine reçoit
+ *   `CSP_DOCUMENT_DEVELOPPEMENT` ; l'application construite n'en passe jamais.
+ */
+function politiquePour(url, { developpement = null } = {}) {
   let chemin = "";
   try { chemin = new URL(String(url)).pathname; } catch { chemin = String(url ?? ""); }
   if (chemin.endsWith(`/${PAGE_CADRE}`)) return CSP_CADRE;
   if (chemin.endsWith(`/${FICHIER_VOSK}`)) return CSP_TRAVAILLEUR_VOSK;
+  const origine = origineDe(url);
+  if (developpement && origine && origine !== "null" && origine === origineDe(developpement)) return CSP_DOCUMENT_DEVELOPPEMENT;
   return CSP_DOCUMENT;
 }
 
-module.exports = { CSP_DOCUMENT, CSP_CADRE, CSP_TRAVAILLEUR_VOSK, PAGE_CADRE, FICHIER_VOSK, politiquePour };
+module.exports = {
+  CSP_DOCUMENT, CSP_DOCUMENT_DEVELOPPEMENT, CSP_CADRE, CSP_TRAVAILLEUR_VOSK, PAGE_CADRE, FICHIER_VOSK, politiquePour,
+};

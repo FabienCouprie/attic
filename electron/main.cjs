@@ -701,8 +701,9 @@ app.whenReady().then(() => {
     // Retirer une CSP existante pour éviter les doublons
     delete headers["Content-Security-Policy"];
     delete headers["content-security-policy"];
-    // PAR DESTINATION : la page du cadre isolé a la sienne, le reste celle du document.
-    headers["Content-Security-Policy"] = [politiquePour(details.url)];
+    // PAR DESTINATION : la page du cadre isolé a la sienne, le reste celle du document. En
+    // développement seulement, le document du serveur de Vite garde son préambule en ligne.
+    headers["Content-Security-Policy"] = [politiquePour(details.url, { developpement: DEV ? ADRESSE_DE_DEVELOPPEMENT : null })];
     callback({ responseHeaders: headers });
   });
 

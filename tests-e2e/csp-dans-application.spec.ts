@@ -132,6 +132,62 @@ test.describe("la politique de sécurité de l'application livrée", () => {
     }
   });
 
+  test("LE DOCUMENT REFUSE LE SCRIPT EN LIGNE, ET LE POLYFILL `global` A TOURNÉ DEPUIS SON FICHIER", async () => {
+    // ═══ CE QUE CE CAS TIENT ═══
+    //
+    // `unsafe-inline` a quitté le `script-src` du document le 2026-12-13 (décision D8-A de Fabien) :
+    // le document porte le pont, et un HTML entré par une vue n'y doit rien exécuter. Le seul script
+    // en ligne de la page, le polyfill `global` de Magenta, est servi par son fichier.
+    //
+    // LE TÉMOIN : un gestionnaire posé par PROPRIÉTÉ, que la politique ne regarde pas, se déclenche
+    // sur la même erreur d'image. Sans lui, un gestionnaire en attribut muet pourrait l'être parce que
+    // l'événement ne vient pas, et non parce que la politique le refuse.
+    const profil = mkdtempSync(join(tmpdir(), "attic-csp-"));
+    const app = await electron.launch({
+      args: [RACINE, `--user-data-dir=${profil}`],
+      env: { ...process.env, NODE_ENV: "test", ATTIC_HORS_LIGNE: "1" },
+    });
+    try {
+      const page = await app.firstWindow();
+      await page.waitForSelector(".attic-app", { timeout: 60000 });
+      // DIFFÉRÉ D'UNE TÂCHE, pour la même raison que le cas d'`eval` : hors de celle de l'inspecteur.
+      const releve = await page.evaluate(() => new Promise<Record<string, unknown>>((r) => setTimeout(() => {
+        const w = window as unknown as Record<string, unknown>;
+        const violations: string[] = [];
+        document.addEventListener("securitypolicyviolation", (e) => violations.push(e.effectiveDirective));
+        const enLigne = document.querySelectorAll("script:not([src])").length;
+        const temoin = document.createElement("img");
+        temoin.onerror = () => { w.__csp_propriete__ = "declenche"; };
+        temoin.src = "data:,";
+        document.body.insertAdjacentHTML("beforeend",
+          "<img id=\"csp-attribut\" src=\"data:,\" onerror=\"window.__csp_attribut__='execute'\" style=\"display:none\">");
+        const script = document.createElement("script");
+        script.textContent = "window.__csp_script__ = 'execute';";
+        document.body.append(script);
+        setTimeout(() => {
+          document.getElementById("csp-attribut")?.remove();
+          script.remove();
+          r({
+            protocole: location.protocol, enLigne, global: w.global === globalThis,
+            propriete: w.__csp_propriete__ ?? "muet", attribut: w.__csp_attribut__ ?? "refuse",
+            script: w.__csp_script__ ?? "refuse", violations,
+          });
+        }, 400);
+      }, 0)));
+      console.log("[csp] script en ligne", JSON.stringify(releve));
+      expect(releve.protocole, "la page n'est pas celle du build : l'épreuve ne mesurerait rien").toBe("file:");
+      expect(releve.global, "le polyfill n'a pas tourné : Magenta perd `global`").toBe(true);
+      expect(releve.enLigne, "la page construite porte de nouveau un script en ligne").toBe(0);
+      expect(releve.propriete, "témoin : l'erreur d'image ne vient pas, l'épreuve ne mesurerait rien").toBe("declenche");
+      expect(releve.attribut, "un gestionnaire en attribut s'exécute dans le document").toBe("refuse");
+      expect(releve.script, "un script en ligne s'exécute dans le document").toBe("refuse");
+      expect(releve.violations).toEqual(expect.arrayContaining(["script-src-attr", "script-src-elem"]));
+    } finally {
+      await app.close();
+      await effacerProfil(profil);
+    }
+  });
+
   test("LE WORKER DE VOSK, SERVI PAR SON FICHIER, DÉMARRE ; LE MÊME CODE EN BLOB BUTE SUR LA POLITIQUE DU DOCUMENT", async () => {
     // ═══ CE QUE CE CAS TIENT ═══
     //

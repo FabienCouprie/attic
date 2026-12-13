@@ -17,13 +17,9 @@
 </head>
 <body>
   <div id="root"></div>
-  <script>
-    // Polyfill pour les modules CJS (notamment @magenta/music -> typedarray-pool)
-    // qui attendent l'objet global Node `global` dans le navigateur.
-    if (typeof global === 'undefined') {
-      window.global = globalThis;
-    }
-  </script>
+  <!-- L'objet `global` de Node pour les modules CJS, servi par son fichier : la politique du
+       document n'admet aucun script en ligne. Voir public/global-navigateur.js. -->
+  <script src="./global-navigateur.js"></script>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

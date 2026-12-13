@@ -13,6 +13,13 @@
 // non recopié). Toute évaluation refusée lève un `securitypolicyviolation` dans la page et une
 // ligne de console ; les deux sont relevés.
 //
+// LE SCRIPT EN LIGNE AUSSI, depuis le 2026-12-13 (décision D8-A) : le document n'en admet plus. Le
+// relevé compte donc aussi les gestionnaires en attribut (`script-src-attr`) et les balises
+// `<script>` sans fichier (`script-src-elem`). Ce banc tourne sur le serveur de développement, où
+// Vite pose dans la page le préambule de React : LES SCRIPTS EN LIGNE DE LA PAGE SERVIE, et eux
+// seuls, sont admis par leur empreinte, comme l'application construite admet son polyfill par son
+// fichier. Tout autre script en ligne est refusé et relevé.
+//
 // CE QU'ELLE NE VOIT PAS, et il faut le dire : les WORKERS. Leur politique vient de la réponse de
 // leur propre script, que cette épreuve ne réécrit pas, et leurs violations ne remontent pas au
 // document. La lecture du code livré n'y a trouvé que des replis gardés — `Function('return this')`
@@ -23,14 +30,31 @@
 //
 // ELLE NE TOURNE QUE SI ON LA DEMANDE : elle parcourt le catalogue entier, ce qui se compte en
 // dizaines de minutes, comme la base des graines.
+import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { expect, test } from "@playwright/test";
+import { JSDOM } from "jsdom";
 
 import { mesurerComposant } from "./banc-mesure";
 import { serveurDeVerification } from "./serveur-de-developpement";
 
 const exiger = createRequire(import.meta.url);
-const { politiquePour } = exiger("../electron/politique-securite.cjs") as { politiquePour: (u: string) => string };
+const { politiquePour, CSP_DOCUMENT } = exiger("../electron/politique-securite.cjs") as {
+  politiquePour: (u: string) => string; CSP_DOCUMENT: string;
+};
+
+/**
+ * La politique du document, plus l'empreinte de chaque script en ligne DE CETTE PAGE : le préambule
+ * de Vite, que l'application construite n'a pas. Un script injecté plus tard n'a pas d'empreinte.
+ */
+function avecLesScriptsDeLaPage(politique: string, html: string): string {
+  // LUE PAR UN ANALYSEUR HTML, et non par une expression : l'empreinte est celle du texte du script
+  // tel que le navigateur l'a lu, et une balise écrite autrement ne passe pas sans la sienne.
+  const empreintes = [...new JSDOM(html).window.document.querySelectorAll("script")]
+    .filter((s) => !s.hasAttribute("src"))
+    .map((s) => `'sha256-${createHash("sha256").update(s.textContent ?? "", "utf8").digest("base64")}'`);
+  return empreintes.length ? politique.replace("script-src 'self'", `script-src 'self' ${empreintes.join(" ")}`) : politique;
+}
 
 const devUrl = serveurDeVerification(5263);
 const COMPOSANTS = process.env.COMPOSANTS
@@ -49,23 +73,29 @@ test.describe("la politique stricte, sur tout le catalogue", () => {
   test.skip(process.env.CSP_STRICTE !== "1", "Épreuve longue : CSP_STRICTE=1 pour la lancer.");
   test.setTimeout(7_200_000);
 
-  test("AUCUN COMPOSANT N'ÉVALUE DE CODE DANS LE DOCUMENT", async ({ page }) => {
+  test("AUCUN COMPOSANT N'ÉVALUE DE CODE NI N'EXÉCUTE DE SCRIPT EN LIGNE DANS LE DOCUMENT", async ({ page }) => {
     // LA POLITIQUE EST POSÉE SUR CE QUI EN A UNE À SOI, par l'adresse : la page de l'application,
     // celle du cadre isolé, et le worker de Vosk, chacun la sienne, comme le fait le processus
     // principal. Le worker de Vosk compte : sans politique posée sur sa réponse, il tournerait ici
     // sans aucune, et passerait pour la mauvaise raison.
     await page.route((u) => u.pathname === "/" || u.pathname.endsWith(".html") || u.pathname.endsWith("/vosk-worker.js"), async (route) => {
       const reponse = await route.fetch();
+      const politique = politiquePour(route.request().url());
+      if (politique !== CSP_DOCUMENT) {
+        await route.fulfill({ response: reponse, headers: { ...reponse.headers(), "content-security-policy": politique } });
+        return;
+      }
+      const corps = await reponse.text();
       await route.fulfill({
-        response: reponse,
-        headers: { ...reponse.headers(), "content-security-policy": politiquePour(route.request().url()) },
+        response: reponse, body: corps,
+        headers: { ...reponse.headers(), "content-security-policy": avecLesScriptsDeLaPage(politique, corps) },
       });
     });
     const refus: string[] = [];
     let courant = "(démarrage)";
     page.on("console", (m) => {
       const t = m.text();
-      if (/unsafe-eval|Refused to evaluate|EvalError/i.test(t)) refus.push(`${courant} · console : ${t.slice(0, 160)}`);
+      if (/unsafe-eval|Refused to evaluate|EvalError|Refused to execute|unsafe-inline/i.test(t)) refus.push(`${courant} · console : ${t.slice(0, 160)}`);
     });
     await page.addInitScript(() => {
       document.addEventListener("securitypolicyviolation", (e) => {
@@ -86,6 +116,20 @@ test.describe("la politique stricte, sur tout le catalogue", () => {
       try { new Function("return 1")(); r("passe"); } catch (e) { r((e as Error).name); }
     }, 0)));
     expect(temoin, "la politique stricte n'est pas appliquée : le relevé ne vaudrait rien").toBe("EvalError");
+    // ET UN GESTIONNAIRE EN ATTRIBUT, posé exprès, doit être refusé : sans quoi le script en ligne ne
+    // serait pas relevé. Son refus est le témoin : il est ôté du relevé avant le catalogue.
+    const avantTemoin = refus.length;
+    const enLigne = await page.evaluate(() => new Promise<string>((r) => setTimeout(() => {
+      const w = window as unknown as Record<string, unknown>;
+      document.body.insertAdjacentHTML("beforeend",
+        "<img id=\"csp-temoin\" src=\"data:,\" onerror=\"window.__csp_temoin__='execute'\" style=\"display:none\">");
+      setTimeout(() => { document.getElementById("csp-temoin")?.remove(); r(String(w.__csp_temoin__ ?? "refuse")); }, 300);
+    }, 0)));
+    expect(enLigne, "le script en ligne passe : le relevé ne le verrait pas").toBe("refuse");
+    const vusTemoin = await page.evaluate(() => (window as unknown as { __refusCsp__?: string[] }).__refusCsp__ ?? []);
+    expect(vusTemoin.some((v) => v.startsWith("script-src-attr")), "le refus du témoin n'est pas relevé").toBe(true);
+    refus.splice(avantTemoin);
+    await page.evaluate(() => { (window as unknown as { __refusCsp__?: string[] }).__refusCsp__ = []; });
 
     const ids = await page.evaluate(async () => {
       const idx = await import("/src/plugins/index.ts") as unknown as {
@@ -116,7 +160,7 @@ test.describe("la politique stricte, sur tout le catalogue", () => {
         // NOMMÉS UN À UN, ILS DISENT CE QU'ILS ONT RENDU : passer sans refus ne prouve pas d'avoir
         // travaillé — un modèle absent fait aussi finir vite.
         if (COMPOSANTS.length > 0) console.log(`[csp] ${id} · ${m.erreur ? `ERREUR ${m.erreur}` : m.message ?? "(sans message)"}`.slice(0, 240));
-        if (m.erreur && /EvalError|unsafe-eval|Refused to evaluate/i.test(m.erreur)) refus.push(`${id} · erreur : ${m.erreur.slice(0, 160)}`);
+        if (m.erreur && /EvalError|unsafe-eval|Refused to evaluate|Refused to execute|unsafe-inline/i.test(m.erreur)) refus.push(`${id} · erreur : ${m.erreur.slice(0, 160)}`);
         const vus = await page.evaluate(() => (window as unknown as { __refusCsp__?: string[] }).__refusCsp__ ?? []);
         for (const v of vus) refus.push(`${id} · violation : ${v}`);
       } catch (e) {
@@ -127,6 +171,6 @@ test.describe("la politique stricte, sur tout le catalogue", () => {
     console.log(`[csp] ${mesures}/${aFaire.length} composants passés sur le banc sous la politique stricte`);
     if (tropLongs.length) console.log(`[csp] NON MESURÉS, plus de ${DELAI_MS / 1000} s : ${tropLongs.join(", ")}`);
     for (const r of refus) console.log(`  ${r}`);
-    expect(refus, "ces composants évaluent du code dans le document, ou le banc a levé").toEqual([]);
+    expect(refus, "ces composants évaluent du code ou exécutent du script en ligne dans le document, ou le banc a levé").toEqual([]);
   });
 });
