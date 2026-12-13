@@ -12,6 +12,15 @@
 // LE GRAPHE EST RENDU TEL QU'IL ÉTAIT. Une copie des nœuds, des arêtes, de la vue et de la sélection
 // est prise au départ et reposée à la fin, que le film aille au bout, soit interrompu (Échap) ou
 // échoue. Seuls restent les résultats du run, comme après un « Lancer » ordinaire.
+//
+// PENDANT LE FILM, C'EST CETTE COPIE QU'ON ÉCRIT, ET LE FILM FINIT TOUJOURS (D33-B, décision de Fabien
+// du 2026-12-13). Deux défauts, MESURÉS dans Electron :
+// - le décor était pris pour le projet : la sauvegarde automatique, l'en-cours et la fermeture
+//   écrivaient le graphe sans le nœud du film. La copie est mise de côté par `ui/graphe-mis-de-cote.ts`.
+// - Échap pressé pendant l'attente de la première image laissait le film en cours pour toujours : la
+//   fin attendait l'arrêt d'un enregistreur qui n'avait jamais démarré. Le graphe restait caché, le
+//   nœud du film retiré, et la sauvegarde automatique l'écrivait ainsi. La fin n'attend désormais
+//   l'enregistreur que s'il a démarré, et une erreur pendant la préparation referme la capture.
 
 import { useCallback, useEffect, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 
@@ -21,6 +30,7 @@ import { effacerResultats, resultatDe } from "../resultats";
 import { registreUI } from "../registre-actif";
 import { useRacineDesUrls } from "../hooks/useUrlsMedias";
 import { creerUrlMedia } from "../urls-medias";
+import { mettreDeCote, reprendreLeGraphe } from "../graphe-mis-de-cote";
 
 export const EVENEMENT_FILMER = "attic:filmer-demo";
 
@@ -75,6 +85,9 @@ async function ouvrirCapture(): Promise<MediaStream> {
  * autre) ne livre aucune image, et le film restait suspendu, le graphe caché — constaté.
  */
 async function premiereImage(flux: MediaStream, signal: AbortSignal, limiteMs = 3000): Promise<number> {
+  // UN ÉCHAP DÉJÀ PRESSÉ ARRÊTE ICI : un signal levé ne prévient plus ceux qui l'écoutent ensuite, et
+  // l'enregistreur démarrait alors pour un film de 400 ms.
+  if (signal.aborted) throw new DOMException("Annulé", "AbortError");
   const t0 = performance.now();
   const v = document.createElement("video");
   v.muted = true;
@@ -106,6 +119,34 @@ async function reindexer(brut: Blob): Promise<Blob> {
   } catch (e) {
     console.warn("[attic] Démonstration : réindexation impossible, vidéo brute conservée.", e);
     return brut;
+  }
+}
+
+/**
+ * La prise de son et l'enregistreur du film, faits sur la capture ouverte. Ce qui échoue ici laissait
+ * le film en cours pour toujours, et la capture ouverte (lu, D33-B) : le silence déjà lancé est
+ * arrêté, et l'appelant referme la capture.
+ */
+async function preparerPrise(flux: MediaStream, resumeAudio: () => Promise<void>, ctxRef: MutableRefObject<AudioContext | null>) {
+  let silence: ConstantSourceNode | null = null;
+  try {
+    await resumeAudio();
+    const ctx = ctxRef.current!;
+    const sortieSon = ctx.createMediaStreamDestination();
+    // UN SILENCE CONTINU SUR LA PISTE SON. Tant qu'aucun son n'y passe, la destination ne livre
+    // rien, et l'enregistreur de Chromium retient la vidéo en attendant l'audio — en jetant les
+    // images les plus anciennes. Constaté : tout ce qui précédait le premier résultat entendu, soit
+    // la construction entière, manquait au film.
+    silence = ctx.createConstantSource();
+    silence.offset.value = 0;
+    silence.connect(sortieSon);
+    silence.start();
+    const mime = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m)) ?? "video/webm";
+    const enregistreur = new MediaRecorder(new MediaStream([...flux.getVideoTracks(), ...sortieSon.stream.getAudioTracks()]), { mimeType: mime, videoBitsPerSecond: 8_000_000 });
+    return { ctx, sortieSon, silence, enregistreur };
+  } catch (e) {
+    if (silence) { try { silence.stop(); } catch { /* déjà arrêté */ } silence.disconnect(); }
+    throw e;
   }
 }
 
@@ -174,22 +215,23 @@ export function useRealisateurDemo(params: Params): { calque: ReactNode; enCours
     const signal = abandon.signal;
     setEnCours(true);
 
-    await p.resumeAudio();
-    const ctx = p.audioCtxRef.current!;
-    const sortieSon = ctx.createMediaStreamDestination();
-    // UN SILENCE CONTINU SUR LA PISTE SON. Tant qu'aucun son n'y passe, la destination ne livre
-    // rien, et l'enregistreur de Chromium retient la vidéo en attendant l'audio — en jetant les
-    // images les plus anciennes. Constaté : tout ce qui précédait le premier résultat entendu, soit
-    // la construction entière, manquait au film.
-    const silence = ctx.createConstantSource();
-    silence.offset.value = 0;
-    silence.connect(sortieSon);
-    silence.start();
-    const mime = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m)) ?? "video/webm";
-    const enregistreur = new MediaRecorder(new MediaStream([...flux.getVideoTracks(), ...sortieSon.stream.getAudioTracks()]), { mimeType: mime, videoBitsPerSecond: 8_000_000 });
+    let prise: Awaited<ReturnType<typeof preparerPrise>>;
+    try {
+      prise = await preparerPrise(flux, p.resumeAudio, p.audioCtxRef);
+    } catch (e: any) {
+      // Le film n'a pas commencé : la capture se referme, et un autre film peut partir.
+      flux.getTracks().forEach((t) => t.stop());
+      abandonRef.current = null;
+      setEnCours(false);
+      console.error("[attic] Démonstration filmée :", e);
+      alert(`${traduire("demoApp.captureRefusee")}${e?.message ? ` (${e.message})` : ""}`);
+      return;
+    }
+    const { ctx, sortieSon, silence, enregistreur } = prise;
     const morceaux: Blob[] = [];
     enregistreur.ondataavailable = (e) => { if (e.data.size) morceaux.push(e.data); };
     const fini = new Promise<void>((ok) => { enregistreur.onstop = () => ok(); });
+    let demarre = false;
     // Une interruption par l'utilisateur, ou la fin du partage d'écran, arrête le film.
     flux.getVideoTracks()[0]?.addEventListener("ended", () => abandon.abort());
 
@@ -299,6 +341,8 @@ export function useRealisateurDemo(params: Params): { calque: ReactNode; enCours
 
     let video: Blob | null = null;
     try {
+      // Ce qu'on écrit pendant le film : le graphe tel qu'il était, et non le décor.
+      mettreDeCote({ nodes: copieNoeuds, edges: copieAretes, vue: copieVue });
       // Le graphe, vierge et caché, cadré en entier : chaque nœud apparaîtra à sa place.
       p.setSel(null);
       // LE GRAPHE REPART VIERGE, ET UN RÉSULTAT S'EFFACE DANS SON MAGASIN. Il était retiré de
@@ -323,14 +367,18 @@ export function useRealisateurDemo(params: Params): { calque: ReactNode; enCours
       await image();
       await premiereImage(flux, signal);
       enregistreur.start();
+      demarre = true;
       await attendre(400, signal);
       for (const a of actions) await jouerAction(a);
       await attendre(300, signal);
     } catch (e: any) {
       if (e?.name !== "AbortError") console.error("[attic] Démonstration filmée :", e);
     } finally {
-      if (enregistreur.state !== "inactive") enregistreur.stop();
-      await fini;
+      // UN ENREGISTREUR QUI N'A PAS DÉMARRÉ NE S'ARRÊTERA JAMAIS : la fin ne l'attend que s'il a démarré.
+      if (demarre) {
+        if (enregistreur.state !== "inactive") enregistreur.stop();
+        await fini;
+      }
       flux.getTracks().forEach((t) => t.stop());
       try { silence.stop(); } catch { /* déjà arrêté */ }
       silence.disconnect();
@@ -352,6 +400,10 @@ export function useRealisateurDemo(params: Params): { calque: ReactNode; enCours
       p.setEdges(() => copieAretes);
       copieEnCoursRef.current = null;
       rf.setViewport(copieVue);
+      // LE GRAPHE MIS DE CÔTÉ RESTE CE QU'ON ÉCRIT jusqu'à ce que le canevas l'ait repris : l'état de
+      // React arrive quelques images plus tard, et une écriture entre-temps lirait encore le décor.
+      for (let essai = 0; essai < 30 && !p.noeudsRef.current.some((n) => n.id === demoId); essai++) await image();
+      reprendreLeGraphe();
       abandonRef.current = null;
       setEnCours(false);
     }

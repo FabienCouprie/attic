@@ -9,6 +9,7 @@ import type { Dispatch, SetStateAction, MutableRefObject } from "react";
 import type { EnvoiDuCache } from "../moteur";
 import type { Edge, Viewport } from "@xyflow/react";
 import { projetAEcrire } from "../projet-a-ecrire";
+import { grapheMisDeCote } from "../graphe-mis-de-cote";
 import { ecrireParLePont, telechargerProjet } from "../ecriture-projet";
 import { useJournalDeSession } from "./useJournalDeSession";
 import { useImportProjet } from "./useImportProjet";
@@ -96,8 +97,11 @@ export function usePersistance(o: OptionsPersistance) {
 
   const buildExportData = useCallback(() => {
     o.sauvegarderContexteCourant();
-    const racine = o.grapheRacineRef.current ?? { nodes: o.nodes, edges: o.edges };
-    return projetAEcrire(racine, () => o.rfInstance?.getViewport());
+    // PENDANT UN FILM, ON ÉCRIT LE GRAPHE QU'IL A MIS DE CÔTÉ, ET SA VUE, et non le décor du canevas
+    // (D33-B) : voir `ui/graphe-mis-de-cote.ts`.
+    const deCote = grapheMisDeCote();
+    const racine = o.grapheRacineRef.current ?? deCote ?? { nodes: o.nodes, edges: o.edges };
+    return projetAEcrire(racine, () => (deCote ? deCote.vue : o.rfInstance?.getViewport()));
   }, [o]);
 
   /** Sauvegarde "classique" : écrit dans le fichier courant si connu, sinon demande. */

@@ -17,6 +17,7 @@ const trouverDef = (id: string) => registreUI().trouverDef(id);
 import { idUnique } from "../ids";
 import { useI18n } from "../../i18n";
 import { registreUI } from "../registre-actif";
+import { grapheMisDeCote } from "../graphe-mis-de-cote";
 
 // Typage souple : le code d'origine castait déjà tout en `unknown`/`any` pour passer
 // entre les nœuds React-Flow et les nœuds « purs » du cœur. On n'y touche pas.
@@ -102,8 +103,11 @@ export function useMetaComposants(o: OptionsMeta) {
 
   // ── Navigation : sauver le contexte courant (racine ou méta du sommet de pile) ──
   const sauvegarderContexteCourant = useCallback(() => {
-    const N = o.noeudsRef.current;
-    const E = o.aretesRef.current;
+    // PENDANT UN FILM, LE CONTEXTE EST LE GRAPHE QUE LE FILM A MIS DE CÔTÉ, et non son décor (D33-B) :
+    // voir `ui/graphe-mis-de-cote.ts`.
+    const deCote = grapheMisDeCote();
+    const N = deCote?.nodes ?? o.noeudsRef.current;
+    const E = deCote?.edges ?? o.aretesRef.current;
     if (o.pileRef.current.length === 0) {
       o.grapheRacineRef.current = { nodes: N.map((n) => ({ ...n })), edges: E.map((e) => ({ ...e })) };
     } else {
