@@ -245,7 +245,15 @@ contextBridge.exposeInMainWorld("api", {
   // Fermeture de la fenêtre : le processus principal l'interrompt, demande la sauvegarde
   // du projet — ce que le renderer ne peut pas faire depuis `beforeunload`, l'écriture
   // passant par IPC — puis ferme dès que `fermeturePrete` lui répond.
-  fermetureDemandeSauvegarde: (callback) => ipcRenderer.on("fermeture:sauvegarder", () => callback()),
+  //
+  // ELLE REND DE QUOI SE DÉSABONNER (D4-B, 2026-12-13). Un atelier tombé laissait son écoute derrière
+  // lui, et elle réécrivait le projet avec le graphe d'un rendu périmé : 7 nœuds devenus 0, mesuré
+  // dans l'application. Voir `src/ui/hooks/useSauvegardeAutomatique.ts`.
+  fermetureDemandeSauvegarde: (callback) => {
+    const ecouteur = () => callback();
+    ipcRenderer.on("fermeture:sauvegarder", ecouteur);
+    return () => ipcRenderer.removeListener("fermeture:sauvegarder", ecouteur);
+  },
   fermeturePrete: () => ipcRenderer.send("fermeture:prete"),
 
   // UN PROJET NE S'OUVRE PAS DANS DEUX FENÊTRES (D20-B) : chaque page dit le fichier qu'elle tient, et
