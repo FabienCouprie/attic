@@ -16,7 +16,8 @@
 //
 // CE QU'IL NE VOIT PAS : ce qui lève dans un gestionnaire de l'inspecteur, qu'aucune frontière de
 // React ne tient, et ce que les fonctions passées à `setNodes` ou `setSel` lèvent, dans le rendu
-// d'`App.tsx`.
+// d'`App.tsx`. L'inspecteur les rend à sa frontière depuis le 2026-12-12 : c'est
+// `ui/inspecteur-gestes-tenus.test.ts` qui les éprouve.
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";

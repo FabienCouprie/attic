@@ -20,12 +20,20 @@
 // rien du panneau ne peut rester, et l'erreur prend sa colonne. Une frontière extérieure seule aurait
 // emporté le panneau et sa poignée à chaque levée de l'inspecteur. Toutes deux se relèvent quand on
 // sélectionne un autre nœud.
+//
+// CE QUE LÈVENT SES GESTES SE DIT AUSSI DANS LE PANNEAU (décisions D1-A et D2-A du 2026-12-12). Un
+// gestionnaire qui levait n'allait qu'à la console, et une mise à jour passée à `setNodes` ou à
+// `setSel`, exécutée dans le rendu d'`Atelier`, remplaçait l'écran entier : MESURÉ dans l'application
+// le même jour. Chaque gestionnaire passe donc par `tenirGeste`, chaque mise à jour par
+// `tenirMiseAJour` (`ui/gestes-tenus.ts`), qui rendent l'erreur au rendu d'`InspecteurRelie`, sous la
+// frontière intérieure ; une mise à jour qui lève laisse l'état d'avant elle.
 import type { Dispatch, SetStateAction } from "react";
 import type { EnvoiDuCache } from "./moteur";
 import type { Edge } from "@xyflow/react";
 
 import { FrontiereLocale } from "./FrontiereLocale";
 import { useGestes } from "./gestes-noeud";
+import { tenirGeste, tenirMiseAJour, useRelance } from "./gestes-tenus";
 import { Inspector } from "./Inspector";
 import type { NoeudAtelier } from "./noeud-atelier";
 import { PanneauInspecteur } from "./PanneauInspecteur";
@@ -58,9 +66,13 @@ export function InspecteurDuCanevas(props: PropsInspecteurDuCanevas) {
 
 /** L'inspecteur et ce qui se calcule pour lui, rendu sous la frontière intérieure. */
 function InspecteurRelie({
-  nodes, edges, sel, setSel, setNodes, envoyer, changerReglage, pushHistorique, supprimerNoeud, reinitialiserNoeud,
+  nodes, edges, sel, setSel: poserSel, setNodes: poserNodes, envoyer, changerReglage, pushHistorique, supprimerNoeud,
+  reinitialiserNoeud,
 }: PropsInspecteurDuCanevas) {
   const gestes = useGestes();
+  const relancer = useRelance();
+  const setSel = tenirMiseAJour(poserSel, relancer);
+  const setNodes = tenirMiseAJour(poserNodes, relancer);
   return (
     <Inspector
       noeud={nodes.find((n) => n.id === sel?.id) ?? null}
@@ -80,14 +92,14 @@ function InspecteurRelie({
       })()}
       portsBranches={sel ? edges.filter((a) => a.target === sel.id)
         .map((a) => parseInt(String(a.targetHandle ?? "in:0").split(":")[1], 10)).filter(Number.isFinite) : []}
-      onChangerParametre={(nom, val) => {
+      onChangerParametre={tenirGeste(relancer, (nom, val) => {
         if (!sel) return;
         // LE MÊME CHEMIN QUE DEPUIS LE NŒUD, et c'est tout ce qui reste ici : l'inspecteur n'a
         // plus à refaire la règle, seulement à se remettre à jour sur ce qu'elle a produit.
         const suite = changerReglage(sel.id, nom, val);
         if (suite) setSel((prev) => (prev ? { ...prev, data: { ...prev.data, parametres: suite } } : null));
-      }}
-      onChargerFichier={(key, fichier) => {
+      })}
+      onChargerFichier={tenirGeste(relancer, (key, fichier) => {
         if (!sel) return;
         setNodes((nds) => nds.map((n) => n.id === sel.id ? { ...n, data: { ...n.data, [key]: fichier, audioNom: fichier.name } } : n));
         // PUIS LE NŒUD ET SON AVAL REPARTENT EN ATTENTE, ce qui lâche aussi leur cache. Sans cela, le
@@ -96,24 +108,24 @@ function InspecteurRelie({
         // MESURÉ par `tests-e2e/inspecteur-echantillon-dans-application.spec.ts`. `chargerMedia` ne convient pas :
         // il poserait un réglage « Chemin » que le « Sampler MIDI » ne déclare pas.
         reinitialiserNoeud(sel.id);
-      }}
-      onSupprimer={() => {
+      })}
+      onSupprimer={tenirGeste(relancer, () => {
         if (sel) {
           pushHistorique();
           supprimerNoeud(sel.id);
         }
-      }}
-      onReinitialiser={() => {
+      })}
+      onReinitialiser={tenirGeste(relancer, () => {
         if (sel) reinitialiserNoeud(sel.id);
-      }}
-      onEnregistrer={(id, blob) => {
+      })}
+      onEnregistrer={tenirGeste(relancer, (id, blob) => {
         // LA MÊME PRISE QUE DEPUIS LE NŒUD, par le geste qu'il porte : `changerEnregistrement` de
         // `hooks/useChargementMedias.ts`. L'inspecteur en tenait une seconde écriture, sans la purge
         // du cache ni la remise à zéro : MESURÉ, une prise refaite ici laissait le nœud « Terminé »,
         // sur le résultat de la précédente. Le geste vient du contexte, comme pour le nœud.
         gestes.onChangerEnregistrement(id, blob);
-      }}
-      onEnregistrerMidi={(id, fichier) => {
+      })}
+      onEnregistrerMidi={tenirGeste(relancer, (id, fichier) => {
         // Même contrat que onChargerMidi (AtelierNode) : vider le cache
         // AVANT de poser le nouveau fichier, sinon un ré-enregistrement
         // sans toucher aucun paramètre rejoue le résultat de la prise
@@ -126,7 +138,7 @@ function InspecteurRelie({
         // `tests-e2e/prise-midi-dans-application.spec.ts`. Le geste du nœud, `chargerMedia`, ne
         // convient pas : il poserait un réglage « Chemin » que cette fiche ne déclare pas.
         reinitialiserNoeud(id);
-      }}
+      })}
     />
   );
 }
