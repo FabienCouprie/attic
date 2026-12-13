@@ -83,10 +83,24 @@ export function sousNoeudsDesOutils(noeuds: readonly { data: { ficheId: string }
     .flatMap((m) => m.sousNoeuds.map((sn) => ({ id: `${m.nom} › ${sn.id}`, data: sn.data as Record<string, unknown> })));
 }
 
-/** Ce que dit la séance rouverte sans ses fichiers : les morts, et chaque fichier sauté. */
+/**
+ * Ce que dit la séance rouverte sans ses fichiers : les morts, et chaque fichier sauté.
+ *
+ * LES DEUX SORTES DE `fichiersIntrouvables` (R2) se disent chacune sous son libellé. Ceux que le projet
+ * garde par leur chemin, le secours les a sautés, et la prochaine ouverture les relira. Ceux qu'il ne
+ * connaît que par leur nom, aucune ouverture ne les relit : ils se disent comme à l'ouverture ordinaire,
+ * car ce rapport remplace celui de la séance (`rapportDeLaSeance`), et sans eux rien ne les dirait.
+ *
+ * LES SOUS-NŒUDS DES OUTILS ARRIVENT DANS `noeuds`, nommés par leur outil (`sousNoeudsDesOutils`) : la
+ * liste ne redescend pas dans les outils. Elle le fait d'elle-même depuis le 2026-12-13 (H4), et chaque
+ * fichier d'un outil se disait alors deux fois, mesuré : par son outil, puis par le nœud qui l'emploie.
+ */
 export function rapportDeSecours(noeuds: readonly { id: string; data?: Record<string, unknown> }[], morts: number): string {
-  const sautes = fichiersIntrouvables(noeuds);
-  const tete = traduire("ouverture.secours").replace("{nb}", String(morts));
-  if (sautes.length === 0) return `${tete}\n\n${traduire("ouverture.secoursRien")}`;
-  return [tete, "", traduire("ouverture.secoursFichiers"), ...sautes.map((f) => `  • ${f}`), "", traduire("ouverture.secoursSuite")].join("\n");
+  const { medias, nomsSeuls } = fichiersIntrouvables(noeuds, () => undefined);
+  const puces = (titre: string, items: string[]) => [titre, ...items.map((f) => `  • ${f}`)].join("\n");
+  const parties = [traduire("ouverture.secours").replace("{nb}", String(morts))];
+  if (medias.length > 0) parties.push(puces(traduire("ouverture.secoursFichiers"), medias), traduire("ouverture.secoursSuite"));
+  else parties.push(traduire(nomsSeuls.length > 0 ? "ouverture.secoursRienAuChemin" : "ouverture.secoursRien"));
+  if (nomsSeuls.length > 0) parties.push(puces(traduire("chargement.fichiersNomSeul").replace("{nb}", String(nomsSeuls.length)), nomsSeuls));
+  return parties.join("\n\n");
 }
