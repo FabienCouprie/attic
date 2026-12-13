@@ -180,6 +180,11 @@ export function useRealisateurDemo(params: Params): { calque: ReactNode; enCours
     copieEnCoursRef.current = copieNoeuds;
     const copieAretes = p.aretesRef.current;
     const copieVue = rf.getViewport();
+    // Ce qu'on écrit pendant le film : le graphe tel qu'il était, et non le décor (D33-B). MIS DE CÔTÉ
+    // DÈS SA COPIE, avant d'ouvrir la capture : un projet ouvert dans l'intervalle serait remplacé par
+    // cette copie au départ du tournage, puis à sa fin. Tant qu'il y est, aucun projet ne s'ouvre
+    // (D37-A) : voir `ui/graphe-mis-de-cote.ts`.
+    mettreDeCote({ nodes: copieNoeuds, edges: copieAretes, vue: copieVue });
     const autres = copieNoeuds.filter((n) => n.id !== demoId);
     // Les nœuds qui fabriquent une vidéo du graphe ne sont pas ce que la vidéo montre.
     const FICHES_VIDEO = new Set(["demonstration", "film-application"]);
@@ -207,6 +212,7 @@ export function useRealisateurDemo(params: Params): { calque: ReactNode; enCours
     try {
       flux = await ouvrirCapture();
     } catch (e: any) {
+      reprendreLeGraphe();
       alert(`${traduire("demoApp.captureRefusee")}${e?.message ? ` (${e.message})` : ""}`);
       return;
     }
@@ -221,6 +227,7 @@ export function useRealisateurDemo(params: Params): { calque: ReactNode; enCours
     } catch (e: any) {
       // Le film n'a pas commencé : la capture se referme, et un autre film peut partir.
       flux.getTracks().forEach((t) => t.stop());
+      reprendreLeGraphe();
       abandonRef.current = null;
       setEnCours(false);
       console.error("[attic] Démonstration filmée :", e);
@@ -341,8 +348,6 @@ export function useRealisateurDemo(params: Params): { calque: ReactNode; enCours
 
     let video: Blob | null = null;
     try {
-      // Ce qu'on écrit pendant le film : le graphe tel qu'il était, et non le décor.
-      mettreDeCote({ nodes: copieNoeuds, edges: copieAretes, vue: copieVue });
       // Le graphe, vierge et caché, cadré en entier : chaque nœud apparaîtra à sa place.
       p.setSel(null);
       // LE GRAPHE REPART VIERGE, ET UN RÉSULTAT S'EFFACE DANS SON MAGASIN. Il était retiré de

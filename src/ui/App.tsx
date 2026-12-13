@@ -31,6 +31,7 @@ import { InspecteurDuCanevas } from "./InspecteurDuCanevas";
 import { abandonnerLesCapturesParties, type GrapheAffiche } from "./captures-en-cours";
 import type { NoeudAtelier } from "./noeud-atelier";
 import { usePersistance } from "./hooks/usePersistance";
+import { refuserPendantUnFilm } from "./graphe-mis-de-cote";
 import { useMetaComposants } from "./hooks/useMetaComposants";
 import { useExecutionGraphe, useMoteur } from "./hooks/useExecutionGraphe";
 import { useRemiseAZero } from "./hooks/useRemiseAZero";
@@ -441,6 +442,8 @@ function Atelier() {
    * place. HORS D'ELECTRON, la liste compilée sert de repli, et un exemple n'y a pas de fichier.
    */
   const ouvrirExemple = useCallback(async (id?: string) => {
+    // Pendant un film, le refus vient avant le dialogue des exemples (D37-A).
+    if (refuserPendantUnFilm(t)) return;
     const api = (window as any).api;
     // LE CLASSEUR PLUTÔT QU'UNE LISTE, demandé par Fabien : une liste déroulante devient illisible
     // dès que les exemples se multiplient, et un dossier se range en sous-dossiers. Le dialogue
@@ -468,7 +471,7 @@ function Atelier() {
     const ex = EXEMPLES.find((e) => e.id === id);
     if (!ex) return;
     if (await importer(fichierDExemple(ex), { cadrer: true })) setCurrentFilePath(null);
-  }, [importer, setCurrentFilePath]);
+  }, [importer, setCurrentFilePath, t]);
 
   // ── Trois commandes de la barre qui ont besoin de l'atelier, dans hooks/useCommandesBarre.ts ──
   const { choisirDossier, lancerEtRecadrer, recharger } = useCommandesBarre({
