@@ -136,8 +136,9 @@ function InspecteurRelie({
         // performance est écrite sur le disque, d'où le projet rouvert la relit.
         gestes.onChangerCaptureMidi(id, fichier, ecrite);
       })}
-      // L'ÉCRITURE AU FIL D'UNE PRISE (D21-C) rend son écrivain, et ne passe donc pas par `tenirGeste`,
-      // qui ne rend rien. Elle ne lève pas : `ouvrirPriseAuFil` ne fait que le préparer.
+      // L'ÉCRITURE AU FIL D'UNE PRISE (D21-C) rend son écrivain. Elle ne lève pas, `ouvrirPriseAuFil`
+      // ne faisant que le préparer ; si elle levait, `useGestes` le dirait ici et ne rendrait rien,
+      // et la prise se ferait sans écriture au fil (`SANS_ECRITURE`, `ui/InspecteurCaptures.tsx`).
       onOuvrirPrise={gestes.onOuvrirPrise}
     />
   );

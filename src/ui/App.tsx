@@ -38,6 +38,7 @@ import { useCopierColler } from "./hooks/useCopierColler";
 import { definirPrioritaire } from "./priorite";
 import { FournisseurDeGestes, useGestesStables } from "./gestes-noeud";
 import { FrontiereLocale } from "./FrontiereLocale";
+import { RelaisDeChute, useMiseAJourTenue, useRelais } from "./gestes-tenus";
 import { AvisFichierChangeAilleurs } from "./AvisFichierChangeAilleurs";
 import { categorieNoeud, COULEURS_CATEGORIE } from "./AtelierNode";
 import { BarreOutils } from "./BarreOutils";
@@ -96,11 +97,18 @@ function Atelier() {
   // re-rendus / hot-reload, même si le module importé est ré-évalué.
   const nodeTypes = useMemo(() => nodeTypesImport, []);
   const edgeTypes = useMemo(() => edgeTypesImport, []);
-  const [nodes, setNodes, onNodesChange] = useNodesState<NoeudAtelier>([]);
-  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
+  const [nodes, poserNodes, onNodesChange] = useNodesState<NoeudAtelier>([]);
+  const [edges, poserEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const rfRef = useRef<HTMLDivElement>(null);
   const pointerDownRef = useRef(false);
-  const [sel, setSel] = useState<NoeudAtelier | null>(null);
+  const [sel, poserSel] = useState<NoeudAtelier | null>(null);
+  // CE QUE LÈVE UNE MISE À JOUR DU GRAPHE OU DE LA SÉLECTION SE DIT À LA PLACE DU CANEVAS (décision
+  // D5-B du 2026-12-13) : elle s'exécute ici, dans le rendu d'`Atelier`, sous aucune frontière locale,
+  // et remplaçait l'écran entier. Elle laisse l'état d'avant elle. Voir `ui/gestes-tenus.ts`.
+  const relaisCanevas = useRelais("frontiere.canevas");
+  const setNodes = useMiseAJourTenue(poserNodes, relaisCanevas.relancer);
+  const setEdges = useMiseAJourTenue(poserEdges, relaisCanevas.relancer);
+  const setSel = useMiseAJourTenue(poserSel, relaisCanevas.relancer);
   // Navigation dans les méta-composants : pile de contextes (fil d'Ariane).
   // Vide = graphe racine. Chaque niveau = { metaId, nom } du méta ouvert.
   const [pile, setPile] = useState<{ metaId: string; nom: string; nomEn?: string }[]>([]);
@@ -524,7 +532,7 @@ function Atelier() {
           pile={pile} ajouterNoeud={ajouterNoeud} grouperAvecBulles={grouperAvecBulles}
           degrouper={degrouper} renommer={renommer} remonterA={remonterA} fermerOnglet={fermerOnglet}
         /></FrontiereLocale>
-        <FrontiereLocale lieu="frontiere.canevas" forme="panneau" style={{ flex: 1 }}><ReactFlow<NoeudAtelier>
+        <FrontiereLocale lieu="frontiere.canevas" forme="panneau" style={{ flex: 1 }}><RelaisDeChute relais={relaisCanevas} /><ReactFlow<NoeudAtelier>
           ref={rfRef}
           nodes={nodes} edges={edges}
           onNodesChange={onNodesChange} onEdgesChange={onEdgesChange}
