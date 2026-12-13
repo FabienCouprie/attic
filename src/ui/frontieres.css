@@ -48,6 +48,10 @@
   margin: 8px 0 0; max-height: 40vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text;
   font: 11px/1.45 ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
+/* Les prises qui tournent encore sous la chute (D46-A), chacune avec son « Arrêter la prise ». */
+.attic-chute-prises { margin-top: 14px; }
+.attic-chute-prises p { margin: 6px 0 0; }
+.attic-chute .attic-chute-prises button { margin-left: 12px; padding: 4px 12px; }
 .attic-chute-aide { margin: 14px 0 0; color: var(--text-secondary, #a7a3d0); }
 .attic-chute-echec { margin: 12px 0 0; color: var(--arret, #ec5257); }
 .attic-chute-boutons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }

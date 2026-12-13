@@ -4,6 +4,8 @@
 // même quand React construit deux fois la frontière. Ce qui part dans le fichier est exactement ce
 // qu'un rechargement relirait, et après l'effacement un rechargement ne relit plus rien : ni graphe,
 // ni fichier courant. Un dialogue fermé n'efface rien ; l'en-cours d'une autre fenêtre reste le sien.
+// D40-A (même jour) : le fichier porte, sur son nœud, la prise que la fenêtre écrivait ou avait reprise,
+// et sa note part avec le fichier écrit, pas avant.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { lireDemarrage, type Stockage } from "./fenetre";
@@ -111,5 +113,55 @@ describe("mettre de côté le graphe en cours", () => {
     const sauvegarderFichier = vi.fn(async () => "C:/de-cote.json");
     expect(await mettreDeCoteLeGrapheEnCours({ ...s, id: "f1", pont: { sauvegarderFichier } })).toEqual({ issue: "rien" });
     expect(sauvegarderFichier).not.toHaveBeenCalled();
+  });
+});
+
+// ═══ D40-A : le fichier porte les prises que la fenêtre écrivait, et leurs notes partent avec lui ═══
+const ANCIENNE = "C:/prises/ancienne.webm";
+const NEUVE = "C:/prises/neuve.webm";
+const enregistreur = (chemin: string | null) => ({ id: "r", data: chemin ? { enregistrementChemin: chemin } : {} });
+const avecNoeuds = (...nodes: unknown[]) => JSON.stringify({ nodes, edges: [], fenetre: "f1" });
+const note = (o: { fenetre?: string; reprisePar?: string; chemin?: string; avant?: string | null }) => ({
+  id: "r", fenetre: o.fenetre ?? "f1", porte: "enregistrementBlob", cle: "enregistrementChemin",
+  chemin: o.chemin ?? NEUVE, avant: o.avant === undefined ? ANCIENNE : o.avant, complete: true,
+  ...(o.reprisePar ? { reprisePar: o.reprisePar } : {}),
+});
+const notees = (...n: unknown[]) => ({ "attic-prises-en-cours": JSON.stringify(n) });
+const ecritDans = (f: ReturnType<typeof vi.fn>) => JSON.parse((f.mock.calls[0][0] as { data: string }).data);
+
+describe("le graphe mis de côté porte les prises de sa fenêtre (D40-A)", () => {
+  it("LA PRISE VA SUR LE NŒUD QUI GARDAIT SON CHEMIN D'AVANT, et sa note part une fois le fichier écrit", async () => {
+    const autre = note({ fenetre: "f2", chemin: "C:/prises/autre.webm" });
+    const s = fenetreF1({ "attic-encours": avecNoeuds(enregistreur(ANCIENNE), { id: "n", data: {} }), ...notees(note({}), autre) });
+    const sauvegarderFichier = vi.fn(async (_o: { data: string }) => "C:/de-cote.json");
+    await mettreDeCoteLeGrapheEnCours({ ...s, id: "f1", pont: { sauvegarderFichier } });
+    const ecrit = ecritDans(sauvegarderFichier);
+    expect(ecrit.nodes, "le fichier porte la prise d'avant, et la nouvelle n'est plus rattachée à rien")
+      .toEqual([enregistreur(NEUVE), { id: "n", data: {} }]);
+    expect(ecrit).toMatchObject({ edges: [], fenetre: "f1" });
+    expect(JSON.parse(s.partage.tout()["attic-prises-en-cours"]), "la note d'une autre fenêtre reste la sienne").toEqual([autre]);
+  });
+
+  it("UNE PRISE QUE LA FENÊTRE A REPRISE APRÈS UNE MORT (D34-A) Y VA AUSSI, et en mode web de même", async () => {
+    const s = fenetreF1({ "attic-encours": avecNoeuds(enregistreur(null)), ...notees(note({ fenetre: "morte", reprisePar: "f1", avant: null })) });
+    const telecharger = vi.fn();
+    await mettreDeCoteLeGrapheEnCours({ ...s, id: "f1", pont: undefined, telecharger });
+    expect(JSON.parse(telecharger.mock.calls[0][0] as string).nodes).toEqual([enregistreur(NEUVE)]);
+    expect(s.partage.tout()["attic-prises-en-cours"]).toBeUndefined();
+  });
+
+  it("UN DIALOGUE FERMÉ GARDE LA NOTE : la page rechargée rendra la prise à son nœud", async () => {
+    const s = fenetreF1({ "attic-encours": avecNoeuds(enregistreur(ANCIENNE)), ...notees(note({})) });
+    const avant = s.partage.tout();
+    await mettreDeCoteLeGrapheEnCours({ ...s, id: "f1", pont: { sauvegarderFichier: async () => null } });
+    expect(s.partage.tout()).toEqual(avant);
+  });
+
+  it("UN NŒUD QUI A REÇU UNE AUTRE PRISE DEPUIS GARDE LA SIENNE, et le graphe part tel quel, au caractère près", async () => {
+    const encours = avecNoeuds(enregistreur("C:/prises/depuis.webm"));
+    const s = fenetreF1({ "attic-encours": encours, ...notees(note({})) });
+    const sauvegarderFichier = vi.fn(async (_o: { data: string }) => "C:/de-cote.json");
+    await mettreDeCoteLeGrapheEnCours({ ...s, id: "f1", pont: { sauvegarderFichier } });
+    expect(sauvegarderFichier.mock.calls[0][0].data).toBe(encours);
   });
 });

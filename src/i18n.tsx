@@ -763,6 +763,10 @@ const DICO: Record<string, Record<Langue, string>> = {
     fr: "L'application est retombée après son rechargement : le graphe en cours en est peut-être la cause. « Ouvrir sans le graphe en cours » l'enregistre d'abord dans un fichier .json, que « Importer un projet » relira, puis rouvre l'application sur un canevas vide. Le projet enregistré sur le disque n'est pas touché.",
     en: "The application failed again after reloading: the current graph may be the cause. “Open without the current graph” first saves it to a .json file, which “Import a project” can load again, then reopens the application on an empty canvas. The project saved on disk is not touched.",
   },
+  "chute.priseEnCours": { fr: "Une prise tourne encore sur « {__VAR_0__} » : {__VAR_1__} s. Elle continue tant que vous ne l'arrêtez pas.", en: "A take is still running on “{__VAR_0__}”: {__VAR_1__} s. It goes on until you stop it." },
+  "chute.arreterLaPrise": { fr: "Arrêter la prise", en: "Stop the take" },
+  "chute.priseEcrite": { fr: "Prise arrêtée et écrite : {__VAR_0__}", en: "Take stopped and written: {__VAR_0__}" },
+  "chute.priseSansFichier": { fr: "Prise arrêtée, mais aucun fichier ne la garde.", en: "Take stopped, but no file holds it." },
   "erreurInterface.sansLeGrapheEchec": {
     fr: "Le graphe en cours n'a pas été mis de côté : {__VAR_0__}",
     en: "The current graph was not set aside: {__VAR_0__}",

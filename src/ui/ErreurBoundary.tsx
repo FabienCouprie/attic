@@ -24,12 +24,21 @@
 // l'application. Les prises en cours, qui vivent hors de l'atelier, s'arrêtent et s'écrivent d'abord,
 // comme à toute fermeture (D21-C) ; sans prise, la réponse part aussitôt. Voir
 // `hooks/useSauvegardeAutomatique.ts`.
+//
+// UNE PRISE QUI TOURNE SOUS LA CHUTE SE DIT, ET NE S'ARRÊTE QU'À LA DEMANDE OU AU DÉPART DE LA PAGE
+// (D46-A, D39-A, D40-A, 2026-12-13). Mesuré le même jour : la prise continuait sous cet écran, micro
+// ouvert, sans un mot ; « Réessayer » rechargeait sans l'arrêter, et elle revenait coupée de sa
+// dernière seconde ; « Ouvrir sans le graphe en cours » la laissait rattachée à rien. L'écran la dit
+// et offre de l'arrêter (`ui/prises-sous-la-chute.tsx`) ; « Réessayer » l'arrête et l'écrit avant de
+// recharger, comme « Recharger la fenêtre » (D36-A) ; la mise de côté l'arrête d'abord, et le fichier
+// la porte sur son nœud (`ui/sans-le-graphe.ts`).
 import { Component, type ErrorInfo, type ReactNode } from "react";
 // `traduire` et non le crochet : une classe n'en a pas, et cet écran remplace l'application entière.
 import { traduire } from "../i18n";
 import { arreterLesCaptures } from "./captures-en-cours";
 import { BORNE_DES_CAPTURES_MS } from "./hooks/useSauvegardeAutomatique";
 import { MARQUE_FRONTIERE } from "./marque-frontiere";
+import { PrisesSousLaChute } from "./prises-sous-la-chute";
 import { chuteAvantCeChargement, mettreDeCoteLeGrapheEnCours, noterLaChute, type IssueMiseDeCote } from "./sans-le-graphe";
 import "./frontieres.css";
 
@@ -94,10 +103,20 @@ export class ErreurBoundary extends Component<Props, State> {
 
   private recharger = () => (this.props.recharger ?? rechargerLaPage)();
 
-  /** Le graphe part dans un fichier, puis la page recharge sur un canevas vide ; un dialogue fermé ne fait rien. */
+  /** « Réessayer » : les prises s'arrêtent et s'écrivent, puis la page recharge (D39-A). */
+  private reessayer = async () => {
+    await arreterLesCaptures(BORNE_DES_CAPTURES_MS);
+    this.recharger();
+  };
+
+  /**
+   * Les prises s'arrêtent et s'écrivent (D40-A), le graphe part dans un fichier qui les porte, puis la
+   * page recharge sur un canevas vide ; un dialogue fermé ne recharge pas.
+   */
   private ouvrirSansLeGraphe = async () => {
     this.setState({ occupee: true, echec: null });
     try {
+      await arreterLesCaptures(BORNE_DES_CAPTURES_MS);
       const r = await (this.props.mettreDeCote ?? mettreDeCoteLeGrapheEnCours)();
       if (r.issue === "abandon") { this.setState({ occupee: false }); return; }
       this.recharger();
@@ -109,12 +128,14 @@ export class ErreurBoundary extends Component<Props, State> {
   render() {
     if (this.state.erreur) {
       // AUX COULEURS DU THÈME, LA PILE REPLIÉE SOUS « DÉTAILS » (D44-A, 2026-12-13) : un écran noir en
-      // monospace rouge, la pile entière dépliée. Le texte est le même ; voir `frontieres.css`.
+      // monospace rouge, la pile entière dépliée. Le texte est le même ; voir `frontieres.css`. Les
+      // prises qui tournent se disent sous le message (D46-A).
       return (
         <div className="attic-chute">
           <div className="attic-chute-carte">
             <h2>{traduire("erreurInterface.titre")}</h2>
             <pre className="attic-chute-message">{this.state.erreur.message}</pre>
+            <PrisesSousLaChute />
             {this.state.erreur.stack && (
               <details>
                 <summary>{traduire("frontiere.details")}</summary>
@@ -124,7 +145,7 @@ export class ErreurBoundary extends Component<Props, State> {
             {this.chuteAvant && <p className="attic-chute-aide">{traduire("erreurInterface.sansLeGrapheAide")}</p>}
             {this.state.echec && <p role="alert" className="attic-chute-echec">{traduire("erreurInterface.sansLeGrapheEchec", this.state.echec)}</p>}
             <div className="attic-chute-boutons">
-              <button type="button" className="attic-chute-principal" onClick={this.recharger}>{traduire("erreurInterface.reessayer")}</button>
+              <button type="button" className="attic-chute-principal" onClick={() => void this.reessayer()}>{traduire("erreurInterface.reessayer")}</button>
               {this.chuteAvant && (
                 <button type="button" onClick={this.ouvrirSansLeGraphe} disabled={this.state.occupee}>
                   {traduire("erreurInterface.sansLeGraphe")}
