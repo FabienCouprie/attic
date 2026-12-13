@@ -715,6 +715,10 @@ const DICO: Record<string, Record<Langue, string>> = {
   "modeles.encours": { fr: "Téléchargement de « {__VAR_0__} » ({__VAR_1__} sur {__VAR_2__}) — cliquez pour voir où ça en est.", en: "Downloading « {__VAR_0__} » ({__VAR_1__} of {__VAR_2__}) — click to see where it stands." },
   "modeles.interrompre": { fr: "Interrompre le téléchargement — ce qui est déjà pris est gardé", en: "Stop the download — what is already taken is kept" },
   "modeles.extraction": { fr: "Extraction de « {__VAR_0__} »…", en: "Extracting « {__VAR_0__} »…" },
+  // D30-A : l'extraction tourne dans un fil, et le principal, resté libre, dit chaque fichier posé.
+  "modeles.extraction.avancement": { fr: "Extraction de « {__VAR_0__} » — fichiers posés : {__VAR_1__} sur {__VAR_2__}.", en: "Extracting « {__VAR_0__} » — files written: {__VAR_1__} of {__VAR_2__}." },
+  // D31-A : la page peint encore quand le processus principal est occupé, et le dit.
+  "principal.occupe": { fr: "Attic est occupé depuis {__VAR_0__} s : la fenêtre ne répond plus aux clics. Si Windows propose de fermer le programme, choisissez d'attendre : Attic reprendra à la fin de ce travail.", en: "Attic has been busy for {__VAR_0__} s: the window no longer responds to clicks. If Windows offers to close the program, choose to wait: Attic will resume when this work is done." },
   "modeles.erreur": { fr: "Échec du téléchargement : {__VAR_0__}. Cliquez pour reprendre.", en: "Download failed: {__VAR_0__}. Click to resume." },
   "maj.erreur": { fr: "Erreur de mise à jour", en: "Update error" },
   // « Grouper en outil », et non « Grouper » : depuis que les bulles replient le schéma sans rien
@@ -770,6 +774,7 @@ const DICO: Record<string, Record<Langue, string>> = {
     en: "The notice of a project changed outside this window raised an error.",
   },
   "frontiere.avisRejets": { fr: "Les avis des actions qui n'ont pas abouti ont levé une erreur.", en: "The notices of actions that did not complete raised an error." },
+  "frontiere.avisPrincipalOccupe": { fr: "Le bandeau « Attic est occupé » a levé une erreur.", en: "The « Attic is busy » banner raised an error." },
   "frontiere.canevas": { fr: "Le canevas a levé une erreur.", en: "The canvas raised an error." },
   "frontiere.menu": { fr: "Le menu contextuel a levé une erreur.", en: "The context menu raised an error." },
   "frontiere.inspecteur": { fr: "L'inspecteur a levé une erreur.", en: "The inspector raised an error." },

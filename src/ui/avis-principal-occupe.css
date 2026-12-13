@@ -1,0 +1,9 @@
+/* Le bandeau « Attic est occupé » (D31-A) : au-dessus de tout, en haut de la fenêtre, tant que le
+   processus principal ne répond plus à la page. Voir `AvisPrincipalOccupe.tsx`. Les couleurs sont
+   celles des trois thèmes, définies dans `atelier.css`. */
+.attic-avis-principal-occupe {
+  position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 10000;
+  max-width: min(720px, calc(100vw - 32px)); padding: 10px 16px;
+  background: var(--bg-surface); color: var(--text-primary); font-size: 13px;
+  border: 2px solid var(--arret); border-radius: 6px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}

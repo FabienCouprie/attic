@@ -37,6 +37,7 @@ const { URL: UrlModele } = require("url");
 const { annulerLesTravaux, travauxEnCours } = require("./travaux.cjs");
 const { HOTES_TELECHARGEMENT, hoteDeTelechargementAutorise } = require("./hotes-telechargement.cjs");
 const { sondesRessources } = require("./chemins-ressources.cjs");
+const { extraireArchive } = require("./extraire-archive.cjs");
 const {
   inventaire: inventaireModeles, avancement: avancementModeles,
   telechargerFichier, poser: poserFichier,
@@ -195,28 +196,23 @@ function installerIpcModeles({ ipcMain, contexteRessources, dossierRessourcesUti
         }
 
         if (archive) {
-          dire({ phase: "extraction", modele: modele.id, nom: modele.nom,
-            ...avancementModeles({ faits, courant: modele, octetsRecus: modele.octets, file }) });
-          const AdmZip = require("adm-zip");
-          const zip = new AdmZip(res.temporaire);
+          const avancement = avancementModeles({ faits, courant: modele, octetsRecus: modele.octets, file });
+          dire({ phase: "extraction", modele: modele.id, nom: modele.nom, ...avancement });
           // LA RACINE VIENT DU MANIFESTE, et non plus de `oonx` en dur : les points de contrôle
           // Magenta vivent sous `magenta/`, et une archive dépliée au mauvais endroit donnerait un
           // modèle introuvable sans rien dire. Le premier segment du premier fichier la porte.
           const premier = modele.fichiers?.[0]?.chemin ?? "oonx/";
           const dossierModele = path.join(racine, premier.split("/")[0]);
           fs.mkdirSync(dossierModele, { recursive: true });
-          const dossierOonx = dossierModele;
-          // Chaque entrée est posée nous-mêmes, jamais `extractAllTo` : c'est la précaution que
-          // décrit `extraire-node-zip.cjs`, et elle ne dépend pas de la version d'adm-zip.
-          for (const entree of zip.getEntries()) {
-            if (entree.isDirectory) continue;
-            const cible = path.resolve(dossierOonx, entree.entryName);
-            if (!cible.startsWith(path.resolve(dossierOonx) + path.sep)) {
-              throw new Error(`Chemin hors du dossier : ${entree.entryName}`);
-            }
-            fs.mkdirSync(path.dirname(cible), { recursive: true });
-            fs.writeFileSync(cible, entree.getData());
-          }
+          // DANS UN FIL, ET PLUS DANS LE PRINCIPAL (D30-A) : 450 Mo l'y tenaient 37,4 s, la fenêtre
+          // figée. Chaque entrée est toujours posée par nous, jamais par `extractAllTo` : c'est la
+          // précaution que décrit `extraire-node-zip.cjs`. Voir `extraire-archive.cjs`.
+          await extraireArchive(res.temporaire, dossierModele, {
+            surAvancement: (a) => dire({
+              phase: "extraction", modele: modele.id, nom: modele.nom, ...avancement,
+              extraction: { fait: a.fait, nombre: a.nombre, fraction: a.total > 0 ? a.octets / a.total : a.fait / a.nombre },
+            }),
+          });
           fs.unlinkSync(res.temporaire);
         } else {
           poserFichier(res.temporaire, destination);

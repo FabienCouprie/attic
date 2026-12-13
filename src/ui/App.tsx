@@ -40,6 +40,7 @@ import { FournisseurDeGestes, useGestesStables } from "./gestes-noeud";
 import { FrontiereLocale } from "./FrontiereLocale";
 import { RelaisDeChute, useMiseAJourTenue, useRelais } from "./gestes-tenus";
 import { AvisFichierChangeAilleurs } from "./AvisFichierChangeAilleurs";
+import { AvisPrincipalOccupe } from "./AvisPrincipalOccupe";
 import { categorieNoeud, COULEURS_CATEGORIE } from "./AtelierNode";
 import { BarreOutils } from "./BarreOutils";
 import { Palette } from "./Palette";
@@ -528,6 +529,7 @@ function Atelier() {
         <FrontiereLocale lieu="frontiere.avisChangeAilleurs" forme="panneau"><AvisFichierChangeAilleurs
           chemin={conflit} onRecharger={rechargerLeFichier} onEcraser={ecraserLeFichier} onEnregistrerSous={exporter}
         /></FrontiereLocale>
+        <FrontiereLocale lieu="frontiere.avisPrincipalOccupe" forme="panneau"><AvisPrincipalOccupe /></FrontiereLocale>
         <FrontiereLocale lieu="frontiere.barreMeta" forme="panneau"><BarreMeta
           pile={pile} ajouterNoeud={ajouterNoeud} grouperAvecBulles={grouperAvecBulles}
           degrouper={degrouper} renommer={renommer} remonterA={remonterA} fermerOnglet={fermerOnglet}
