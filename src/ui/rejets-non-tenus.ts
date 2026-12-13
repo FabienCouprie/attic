@@ -17,6 +17,18 @@
 // - un `AbortError` n'est pas une faute : c'est un `play()` qu'une pause a interrompu, une lecture
 //   qu'on a remplacée. Il passe comme avant, sans avis.
 //
+// IL TIENT AUSSI LES ERREURS SYNCHRONES QUE RIEN N'ATTRAPE (D51-A, décision de Fabien du 2026-12-13).
+// React 19 rend l'erreur d'un gestionnaire d'événement par `reportError` : elle va, comme celle d'un
+// minuteur ou d'une écoute posée sur la fenêtre, à l'événement `error` de la fenêtre, et aucune
+// frontière ne la voit. MESURÉ dans Electron avant : une faute dans le clic du bouton du thème, dans
+// l'écoute de Ctrl+A ou dans un minuteur ne laissait aucun avis ; le clic ne faisait rien, sans un mot,
+// et seule la pastille du journal montait. Ces chemins sont nombreux : 232 `onClick`, dont 7 tenus par
+// `tenirGeste`, 27 écoutes de la fenêtre ou du document, 48 minuteurs. L'erreur devient le même avis
+// qu'un rejet, mais elle n'est NI RETENUE NI RÉÉCRITE : Chromium écrit sa ligne « Uncaught », que le
+// journal d'Electron compte déjà en erreur avec le fichier et la ligne (`electron/plantages.cjs`) ; une
+// ligne marquée en plus la compterait deux fois. Un événement sans objet d'erreur n'est pas une faute
+// du code : la boucle de ResizeObserver, ou « Script error. » d'une autre origine. Il passe sans avis.
+//
 // CE QUE LE FILET NE FAIT PAS : dire OÙ. Il ne sait que le message. Les chemins graves disent donc
 // leur échec à leur place, en plus : l'enregistrement du projet, les 💾, le micro, les modèles.
 // `messageDuRejet` sert aux deux, pour qu'un refus du pont se lise de la même façon partout.
@@ -88,6 +100,20 @@ export function poserLeFilet(cible: Pick<Window, "addEventListener" | "removeEve
     console.error(`${MARQUE_FRONTIERE} ${traduire("rejet.titre")}`, e.reason);
     poserUnAvis(messageDuRejet(e.reason));
   };
+  // L'ERREUR SYNCHRONE QUE RIEN N'ATTRAPE (D51-A) : un avis, sans retenue ni ligne de plus.
+  const surErreur = (e: ErrorEvent) => {
+    if (erreurSansObjet(e)) return;
+    poserUnAvis(messageDuRejet(e.error));
+  };
   cible.addEventListener("unhandledrejection", surRejet);
-  return () => cible.removeEventListener("unhandledrejection", surRejet);
+  cible.addEventListener("error", surErreur);
+  return () => {
+    cible.removeEventListener("unhandledrejection", surRejet);
+    cible.removeEventListener("error", surErreur);
+  };
+}
+
+/** Un événement `error` sans objet d'erreur : la boucle de ResizeObserver, « Script error. ». Pas une faute. */
+export function erreurSansObjet(e: Pick<ErrorEvent, "error">): boolean {
+  return e.error === null || e.error === undefined;
 }
