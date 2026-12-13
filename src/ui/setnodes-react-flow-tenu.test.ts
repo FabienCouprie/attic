@@ -48,6 +48,10 @@ const REGISTRE = {
   formeFlux: () => undefined,
 } as unknown as RegistreUI;
 
+/** Ce que dit une frontière tombée sur un geste (D25-A), et la ligne d'une mise à jour qui a levé. */
+const GESTE = "Ce geste n'a pas pu se faire.";
+const NON_APPLIQUEE = "Le changement qui a échoué n'a pas été appliqué.";
+
 const faute = { copie: false, vue: false };
 
 /** Une vue qui écrit le graphe par le `setNodes` tenu, comme un clavier qui garde sa séquence. */
@@ -118,12 +122,14 @@ describe("ce que lève une mise à jour passée au `setNodes` de React Flow", ()
     expect(fenetre).toEqual([]);
     expect(global(), "la frontière globale a remplacé l'écran").toBe(false);
     expect(noeudDom("n1").querySelector(".attic-frontiere-noeud pre")?.textContent).toBe("la mise à jour du repli a levé");
-    expect(tenues("Ce nœud ne peut pas s'afficher."), "dite une fois").toEqual(["la mise à jour du repli a levé"]);
+    expect(noeudDom("n1").querySelector(".attic-frontiere-noeud strong")?.textContent, "le titre dit le geste, et non l'affichage").toBe(GESTE);
+    expect(noeudDom("n1").textContent, "le repli qui a levé n'a pas été appliqué, et le nœud le dit").toContain(NON_APPLIQUEE);
+    expect(tenues(GESTE), "dite une fois").toEqual(["la mise à jour du repli a levé"]);
     expect(noeudDom("n2").querySelector(".attic-node-nom")?.textContent, "l'autre nœud reste").toBe("Sonde écrivante");
   });
 
-  it("« RÉESSAYER » RELÈVE LE NŒUD TOUJOURS DÉPLIÉ, et le repli suivant s'applique", async () => {
-    await act(async () => { [...noeudDom("n1").querySelectorAll("button")].find((b) => b.textContent === "Réessayer")!.click(); });
+  it("« REVENIR » RELÈVE LE NŒUD TOUJOURS DÉPLIÉ, et le repli suivant s'applique", async () => {
+    await act(async () => { [...noeudDom("n1").querySelectorAll("button")].find((b) => b.textContent === "Revenir")!.click(); });
     expect(repli().textContent, "la mise à jour qui a levé n'a rien écrit").toBe("−");
     await act(async () => { repli().click(); });
     expect(repli().textContent).toBe("+");
@@ -137,7 +143,9 @@ describe("ce que lève une mise à jour passée au `setNodes` de React Flow", ()
     expect(global()).toBe(false);
     expect(noeudDom("n2").querySelector(".attic-frontiere-vue pre")?.textContent).toBe("la mise à jour de la vue a levé");
     expect(noeudDom("n2").querySelector(".attic-node-nom")?.textContent).toBe("Sonde écrivante");
-    expect(tenues("L'affichage de ce nœud a levé une erreur.")).toEqual(["la mise à jour de la vue a levé"]);
+    expect(noeudDom("n2").querySelector(".attic-frontiere-vue strong")?.textContent).toBe(GESTE);
+    expect(noeudDom("n2").querySelector(".attic-frontiere-vue")?.textContent).toContain(NON_APPLIQUEE);
+    expect(tenues(GESTE)).toEqual(["la mise à jour de la vue a levé"]);
   });
 });
 
