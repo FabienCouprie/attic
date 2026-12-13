@@ -151,6 +151,7 @@ describe("useEnCours : la relecture des fichiers est gardée", () => {
     expect(lectures, "le secours ne relit rien, l'outil compris").toEqual([]);
     expect(alertes[0]).toContain(`a1 (entree-audio) · ${GROS}`);
     expect(alertes[0]).toContain(`Salle › ea (entree-audio) · ${VOIX}`);
+    expect(alertes[0].split(VOIX).length - 1, "dit une fois, par son outil, et non une seconde par le nœud qui l'emploie").toBe(1);
   });
 
   it("UNE RELECTURE QUI LÈVE n'est pas une mort : la marque est ôtée", async () => {
