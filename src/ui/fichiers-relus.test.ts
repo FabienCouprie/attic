@@ -8,8 +8,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  FICHES_AU_CHEMIN, HERITAGES_DU_CHEMIN, avecLeCheminHerite, cheminAPoser, cheminDuFichier, fichiersIntrouvables, rapportDeLaSeance,
+  FICHES_AU_CHEMIN, HERITAGES_DU_CHEMIN, NOMS_AU_REGLAGE, avecLeCheminHerite, cheminAPoser, cheminDuFichier, fichiersIntrouvables,
+  rapportDeLaSeance,
 } from "./fichiers-relus";
+import { GENRES_DE_SAISIE } from "../core/saisies";
 import { toutesLesFiches } from "../plugins/catalogue-pret";
 
 const prise = () => new Blob([new Uint8Array(4)], { type: "audio/webm" });
@@ -40,6 +42,17 @@ describe("les fichiers qu'une ouverture n'a pas retrouvés", () => {
       "sm (sampler-midi) · D:/s/piano.wav",
       "c (capture-midi) · D:/t/prises/p.mid",
     ]);
+  });
+
+  // H3, décidé par Fabien le 2026-12-13 : mesuré dans l'application, l'ouverture d'un tel projet ne
+  // nommait pas son patch.
+  it("UN PROJET PURE DATA D'AVANT SE DIT PAR SON RÉGLAGE « PATCH », et ni un Pure Data vierge, ni un « Patch » d'une autre fiche", () => {
+    expect(fichiersIntrouvables([
+      { id: "pd", data: { ficheId: "pure-data", parametres: { Patch: "synth.pd@1797120000000" } } },
+      { id: "vierge", data: { ficheId: "pure-data", parametres: { Patch: "" } } },
+      { id: "porte", data: { ficheId: "pure-data", parametres: { Patch: "a.pd@1" }, pureDataFichier: new File([], "a.pd") } },
+      { id: "autre", data: { ficheId: "gain", parametres: { Patch: "Cuivres" } } },
+    ])).toEqual(["pd (pure-data) · synth.pd"]);
   });
 
   it("UN FICHIER PORTÉ N'EST PAS UNE PERTE, ni un réglage « Chemin » qui n'est pas celui d'un fichier", () => {
@@ -105,6 +118,15 @@ describe("la table des fiches au chemin suit le catalogue", () => {
       const f = toutesLesFiches.find((x) => x.id === id);
       expect(f, id).toBeDefined();
       expect(f!.parametres.some((p: any) => p.nom === "Chemin"), id).toBe(false);
+    }
+  });
+
+  it("CHAQUE RÉGLAGE QUI NOMMAIT UN FICHIER EST DÉCLARÉ PAR SA FICHE, d'un genre qui garde un fichier", () => {
+    for (const [id, { genre, reglage }] of Object.entries(NOMS_AU_REGLAGE)) {
+      const f = toutesLesFiches.find((x) => x.id === id);
+      expect(f, id).toBeDefined();
+      expect(f!.parametres.map((p: any) => p.nom), `${id} déclare « ${reglage} »`).toContain(reglage);
+      expect(GENRES_DE_SAISIE[genre]?.fichier, `${genre} garde un fichier`).toBeTruthy();
     }
   });
 });

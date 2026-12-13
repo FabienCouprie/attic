@@ -103,6 +103,11 @@ Un paramètre ajouté, retiré ou renommé s'écrit dans la notice, **dans les d
    lui.
 3. **Un lecteur de composant ne s'ouvre pas à pleine puissance** : tout ce qui se fait entendre
    depuis un nœud passe par `NIVEAU_ECOUTE` de `src/ui/niveau-ecoute.ts`.
+4. **Un composant n'écrit pas sur `data`.** Après un run, le `data` d'un nœud et de ses vues est une
+   copie fusionnée avec le résultat, et ce qui s'y écrit se perd au rendu suivant sans un mot. Ce
+   qu'un composant pose sur un nœud passe par un geste de `src/ui/gestes-noeud.ts`, qui appelle
+   `setNodes`. Le script relève toute écriture dans un `.tsx` modifié, et
+   `scripts/contrat-noeud.test.ts` tient tout `src/` à zéro.
 
 ### `scripts/contrat-graphe.mjs` — ce qu'un graphe livré a le droit d'être
 

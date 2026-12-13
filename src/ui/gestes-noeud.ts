@@ -43,6 +43,11 @@ export interface GestesNoeud {
   /** La performance d'une Capture MIDI, écrite à l'arrêt comme une prise au micro. */
   onChangerCaptureMidi: (id: string, fichier: File) => void;
   onChangerParametre: (id: string, nom: string, valeur: string | number) => void;
+  /**
+   * Le nom sous lequel la vue d'export propose d'enregistrer, que le projet garde. Aucun calcul ne le
+   * lit : le nœud n'est ni remis à zéro ni relancé.
+   */
+  onChangerNomFichier: (id: string, nom: string) => void;
   onChangerZones: (id: string, zones: Zone[]) => void;
   onChangerDecoupe: (id: string, decoupe: Record<string, unknown>) => void;
 }

@@ -32,13 +32,15 @@ interface OptionsFichierManquant {
   cle?: string;
   /** Le réglage « Chemin » des fiches qui gardent là le leur, l'« Entrée PDF ». */
   cheminRegle?: string;
+  /** Le réglage qui nommait le fichier, « nom@date », pour les projets d'avant : le « Patch » de Pure Data. */
+  nomRegle?: string;
 }
 
 /** L'échec à rendre quand le nœud nomme un fichier de ce genre sans le porter ; `null` sinon. */
 export function fichierManquant(
   ctx: { noeud: { data: Record<string, unknown> } }, genre: string, options: OptionsFichierManquant = {},
 ): FichierManquant | null {
-  const absent = fichierNommeAbsent(ctx.noeud.data, genre, options.cheminRegle ?? "");
+  const absent = fichierNommeAbsent(ctx.noeud.data, genre, options.cheminRegle ?? "", options.nomRegle ?? "");
   if (!absent) return null;
   return {
     valeurs: Array.from({ length: options.sorties ?? 1 }, () => null),

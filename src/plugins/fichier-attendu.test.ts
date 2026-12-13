@@ -60,6 +60,20 @@ describe("un fichier nommé que le nœud ne porte plus", () => {
     expect(r?.message).toContain("salle.wav");
   });
 
+  // H3, décidé par Fabien le 2026-12-13. Un projet Pure Data d'avant ce jour ne garde de son patch que le
+  // réglage « Patch » ; mesuré dans l'application, le lancer répondait « Aucun patch Pure Data chargé. ».
+  it("UN PROJET PURE DATA D'AVANT : le réglage « Patch » nomme le patch, sans la date qui sert au cache", async () => {
+    const r = await fiche("pure-data").executer(ctxDEssai([], { Patch: "synth.pd@1797120000000" }, { data: { ficheId: "pure-data" } }) as never);
+    expect(r.erreur).toBe(true);
+    expect(r.message).toContain("synth.pd");
+    expect(r.message).not.toContain("@1797120000000");
+  });
+
+  it("ET CE RÉGLAGE NE COMPTE QUE DONNÉ PAR SA FICHE : le cœur ne lit aucun « Patch » de lui-même", () => {
+    expect(fichierManquant({ noeud: { data: { ficheId: "synthe-imaginaire", parametres: { Patch: "Cuivres" } } } }, "pureData")).toBeNull();
+    expect(fichierManquant({ noeud: { data: {} } }, "pureData", { nomRegle: "synth.pd@1" })?.message).toContain("synth.pd");
+  });
+
   it("UN FICHIER PORTÉ N'EST PAS MANQUANT, ni un nœud qui n'en nomme aucun", () => {
     const ir = new File([new Uint8Array(4)], "salle.wav");
     expect(fichierManquant({ noeud: { data: { irFichier: ir, irNom: "salle.wav", irChemin: "D:/ir/salle.wav" } } }, "reponseImpulsionnelle")).toBeNull();
