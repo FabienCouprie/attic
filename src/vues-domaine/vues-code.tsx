@@ -13,6 +13,7 @@ import { tokenizeJulia } from "../plugins/julia-processor";
 import { COULEURS_PYTHON } from "./vues-analyse";
 import type { VueProps } from "../ui/registre-vues";
 import { useGestes } from "../ui/gestes-noeud";
+import { alerter } from "../ui/boite-attic";
 
 /**
  * Un script MODIFIÉ dans l'éditeur est déclaré écrit ici, et s'exécutera sans question.
@@ -52,7 +53,7 @@ export function VuePythonProcessor({ id, data }: VueProps) {
     if (result?.ok) {
       setPyInfo({ disponible: true, chemin: result.chemin, version: result.version });
     } else {
-      alert(`${t("msg.erreur")}: ${result?.erreur || t("msg.cheminInvalide")}`);
+      void alerter(`${t("msg.erreur")}: ${result?.erreur || t("msg.cheminInvalide")}`);
     }
   };
 
@@ -115,7 +116,7 @@ export function VueJuliaProcessor({ id, data }: VueProps) {
     if (result?.ok) {
       setJlInfo({ disponible: true, chemin: result.chemin, version: result.version });
     } else {
-      alert(`${t("msg.erreur")}: ${result?.erreur || t("msg.cheminInvalide")}`);
+      void alerter(`${t("msg.erreur")}: ${result?.erreur || t("msg.cheminInvalide")}`);
     }
   };
 

@@ -1,0 +1,72 @@
+/* Les écrans de chute, aux couleurs du thème (D44-A, décision de Fabien du 2026-12-13) : le repli d'une
+   frontière locale (`FrontiereLocale.tsx`) et l'écran de la frontière globale (`ErreurBoundary.tsx`).
+   Ils étaient en rouge `#e44` écrit en dur, en monospace, et leurs boutons ne prenaient pas la police de
+   l'interface. Les couleurs sont celles des thèmes, définies dans `atelier.css`, avec celles du violet en
+   repli : l'écran global peut paraître avant que l'atelier ait posé son thème. */
+
+/* ── Le repli d'une frontière locale ── */
+.attic-frontiere {
+  box-sizing: border-box; line-height: 1.4; font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg-surface, #1f1d3e); color: var(--text-primary, #e8e6f5);
+  border: 1px solid var(--border, #2e2b5c); border-left: 3px solid var(--arret, #ec5257); border-radius: 6px;
+}
+.attic-frontiere-vue { margin: 4px 8px; padding: 6px 8px; font-size: 11px; overflow: auto; }
+/* UN NŒUD TOMBÉ SE LIT EN ENTIER. Mesuré le 2026-12-13 dans l'application : à 100 % d'une enveloppe de
+   React Flow qui ne prend pas de taille, le repli tombait à 180 × 18 px, et ses 135 px de texte
+   défilaient dans une boîte à ascenseur. Il prend désormais la hauteur de son texte. */
+.attic-frontiere-noeud {
+  min-width: 200px; max-width: 320px; padding: 8px 10px; font-size: 11.5px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+.attic-frontiere-panneau { min-width: 0; padding: 12px; font-size: 12px; overflow: auto; }
+.attic-frontiere strong { color: var(--text-title, #f6f5fd); }
+.attic-frontiere pre {
+  margin: 4px 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text;
+  color: var(--text-secondary, #a7a3d0);
+}
+.attic-frontiere-boutons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+
+/* ── L'écran de la frontière globale ── */
+.attic-chute {
+  box-sizing: border-box; height: 100vh; padding: 32px; overflow: auto;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg-app, #17162f); color: var(--text-primary, #e8e6f5);
+  font: 13.5px/1.5 system-ui, "Segoe UI", Roboto, sans-serif;
+}
+.attic-chute-carte {
+  box-sizing: border-box; width: min(720px, 100%); max-height: 100%; overflow: auto; padding: 22px 24px;
+  background: var(--bg-surface, #1f1d3e);
+  border: 1px solid var(--border, #2e2b5c); border-left: 3px solid var(--arret, #ec5257); border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.attic-chute h2 { margin: 0 0 8px; font-size: 17px; color: var(--text-title, #f6f5fd); }
+.attic-chute-message { margin: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+/* LA PILE EST REPLIÉE SOUS « DÉTAILS » : elle servait à qui débogue, et prenait l'écran à qui travaille. */
+.attic-chute details { margin-top: 12px; color: var(--text-secondary, #a7a3d0); }
+.attic-chute summary { cursor: pointer; }
+.attic-chute details pre {
+  margin: 8px 0 0; max-height: 40vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text;
+  font: 11px/1.45 ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+/* Les prises qui tournent encore sous la chute (D46-A), chacune avec son « Arrêter la prise ». */
+.attic-chute-prises { margin-top: 14px; }
+.attic-chute-prises p { margin: 6px 0 0; }
+.attic-chute .attic-chute-prises button { margin-left: 12px; padding: 4px 12px; }
+.attic-chute-aide { margin: 14px 0 0; color: var(--text-secondary, #a7a3d0); }
+.attic-chute-echec { margin: 12px 0 0; color: var(--arret, #ec5257); }
+.attic-chute-boutons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+
+/* ── Les boutons des deux : le second comme ceux de la barre du canevas, le premier de l'écran global
+   comme « Lancer ». Ils prennent la police de l'interface, qu'un bouton n'hérite pas de lui-même. ── */
+.attic-frontiere button, .attic-chute button {
+  font: inherit; cursor: pointer; border-radius: 6px; padding: 4px 10px;
+  background: var(--bg-btn, #282653); color: var(--text-primary, #e8e6f5); border: 1px solid var(--border-divider, #221f47);
+}
+.attic-chute button { padding: 7px 16px; font-size: 13px; }
+.attic-frontiere button:hover, .attic-chute button:hover { background: var(--bg-btn-hover, #342f6c); }
+.attic-chute button.attic-chute-principal {
+  background: var(--lancer, #f5b84b); color: var(--lancer-texte, #17162f); border: none; border-radius: 8px; font-weight: 700;
+}
+.attic-chute button.attic-chute-principal:hover { filter: brightness(1.08); }
+.attic-chute button:disabled { opacity: 0.6; cursor: default; }
+.attic-frontiere button:focus-visible, .attic-chute button:focus-visible { outline: 2px solid var(--accent, #9771f8); outline-offset: 2px; }

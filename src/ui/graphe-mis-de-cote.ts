@@ -23,6 +23,7 @@
 import type { Edge } from "@xyflow/react";
 
 import type { NoeudAtelier } from "./rechargerFichiers";
+import { alerter } from "./boite-attic";
 
 export interface GrapheMisDeCote {
   nodes: NoeudAtelier[];
@@ -58,6 +59,6 @@ export function reprendreLeGraphe(): void {
 /** Vrai, et dit, si un film tient le canevas : l'ouverture demandée n'a pas lieu. */
 export function refuserPendantUnFilm(t: (cle: string) => string): boolean {
   if (!deCote) return false;
-  if (typeof alert !== "undefined") alert(t("persistance.ouvrirPendantFilm"));
+  void alerter(t("persistance.ouvrirPendantFilm"));
   return true;
 }

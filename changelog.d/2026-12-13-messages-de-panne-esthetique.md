@@ -1,0 +1,41 @@
+### Changed
+
+- **LES MESSAGES D'ATTIC NE PARAISSENT PLUS DANS LES BOÎTES GRISES DE WINDOWS, MAIS AUX COULEURS DE L'APPLICATION.** Demande de Fabien du 2026-12-13 (« les nouveaux messages d'alerte de l'application en cas de panne ne sont pas en accord avec l'esthétique de l'application », puis « je parle avant tout des box type windows sur fond gris clair habituelles »). Décisions D41-A, D42-A, D43-A, D44-A et D45-A, toutes les recommandées. Aucun texte n'a changé, ni le moment où il paraît.
+  - **Les messages de la page, D41-A.** Les 45 appels à `alert()` et `confirm()` de `src/` passent par une boîte d'Attic dessinée dans la page (`ui/BoiteAttic.tsx`, `ui/boite-attic.ts`).
+    - Elle prend la surface, la bordure et le liseré rouge du thème. Son bouton principal est dessiné comme « Lancer », le second comme les boutons de la barre du canevas.
+    - Ses boutons suivent la langue de l'interface. Une question disait « OK / Annuler » dans la langue de Windows, et son titre était « attic », en minuscules.
+    - Entrée valide, Échap annule, Tab passe d'un bouton à l'autre. Tant qu'elle est ouverte, l'atelier ne reçoit aucune touche. Le focus revient où il était.
+    - Plusieurs messages à la suite attendent leur tour. Un message de plusieurs paragraphes montre le premier en titre.
+    - Elle est montée hors de la frontière globale : un message reste lisible quand l'atelier est tombé. Sans boîte montée, la boîte du système prend le relais.
+    - Une question ne bloque plus la page : `demander()` rend une promesse. Les cinq gestes qui en posaient une, vider le canevas, importer, recharger, retirer un méta-composant et l'effacer de la palette, attendent la réponse avant d'agir.
+    - Un projet exemple protégé dit son refus avant que s'ouvre le dialogue « Enregistrer sous », comme avant.
+  - **Les trois messages du processus principal, D42-A** : la page arrêtée, l'erreur interne et l'arrêt du processus graphique.
+    - Ils paraissent dans une petite fenêtre d'Attic sans cadre, modale sur sa fenêtre quand elle en a une (`electron/boite-attic.cjs`, `public/boite.html`).
+    - Elle a son propre processus et son préchargement en bac à sable. Ses trois canaux ne répondent qu'à elle.
+    - Elle se dessine aux couleurs et dans la langue que la page a annoncées. Un avertissement a un liseré ambre, une erreur un liseré rouge.
+    - Le contrat de `dialog.showMessageBox` est tenu : mêmes options, même bouton par défaut, même annulation quand la fenêtre se ferme ou que le signal est levé.
+    - Si elle n'a pas paru en 2 s, si sa page meurt ou ne se charge pas, ou si elle ne peut pas se créer, la boîte du système dit le message à sa place.
+  - **Les écrans de chute, D44-A.**
+    - Le repli d'une frontière locale et l'écran de la frontière globale prennent les variables du thème (`ui/frontieres.css`). Ils étaient en rouge `#e44` codé en dur et en monospace, avec des boutons en Arial.
+    - L'écran global replie la pile sous « Détails », et son « Réessayer » est dessiné comme « Lancer ».
+    - **Un nœud tombé se lit en entier.** Son repli tombait à 180 × 18 px, et son texte défilait dans une boîte à ascenseur. Il prend désormais la hauteur de son texte.
+  - **Le journal, D45-A.** Sa fenêtre prend les couleurs du thème courant, et les suit s'il change pendant qu'elle est ouverte. Elle avait une palette grise à elle.
+    - La page annonce son thème au principal avec sa langue, par `journal:suivre`. Les couleurs des deux thèmes sont copiées dans `public/fenetres-attic.css`.
+  - **Pas changé, D43-A.** Restent natives : les questions de sécurité (autoriser un script, installer un composant), le refus d'enregistrer sous les exemples livrés, et la page « Build introuvable ».
+  - **Tenu par** :
+    - onze cas de `src/ui/BoiteAttic.test.ts`. Le dernier est une garde : aucune `alert(` ni `confirm(` dans `src/` hors de `ui/boite-attic.ts`. Une `window.alert(` remise dans `useSoundFont.ts` la fait tomber ;
+    - treize cas de `electron/boite-attic.test.ts`, qui tiennent aussi que `public/fenetres-attic.css` garde les valeurs de `src/ui/atelier.css` ;
+    - un cas de plus dans `electron/fenetre-journal.test.ts`, pour le thème.
+    - Les épreuves Playwright qui relevaient les dialogues natifs lisent la boîte d'Attic (`tests-e2e/boite-attic.ts`).
+  - **Vérifié dans l'application**, Electron sur un profil jetable, avec le témoin des dialogues du principal posé. Captures avant et après dans les notes de la session.
+    - Page tuée : la boîte paraît, modale sur la fenêtre morte, en plan technique, « Recharger » choisi. Entrée recharge, et les 5 nœuds reviennent.
+    - Erreur interne : « Ouvrir le journal » ouvre le journal en plan technique. Le thème passé au violet dans la page, le journal suit, ouvert.
+    - Processus graphique tué : boîte en violet, liseré ambre ; Échap la ferme.
+    - Séance rouverte après deux morts, et vider le canevas pendant un run : la boîte de la page. « Annuler » garde le graphe, « OK » le vide.
+    - En anglais : « OK / Cancel » dans la page, « Reload / Close the window » dans la boîte du principal.
+    - Le témoin n'a vu aucune boîte du système, sauf une : avec `dist/boite.html` retiré, la page tuée, la boîte du système a dit le même message et aucune fenêtre d'Attic n'est restée.
+    - Palette, inspecteur, vue d'un nœud, nœud entier et atelier entier tombés : chacun aux couleurs du thème ; le nœud tombé mesure 200 × 139 px, sans ascenseur.
+  - `npx tsc -b` est vert, et `npx oxlint` sans erreur. Côté vitest :
+    - tous les cas d'`electron/` : 674 cas verts, 5 ignorés comme avant ;
+    - les fichiers qui touchent `alert`, `confirm` ou un module changé : 36 fichiers, 278 cas verts.
+  - Playwright, sur 21 fichiers : les 14 épreuves qui relevaient les dialogues, et les 7 épreuves de sécurité que la CI lance. 59 cas verts, et 4 ignorés, ceux qui demandent un modèle absent.

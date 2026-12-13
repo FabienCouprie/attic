@@ -114,7 +114,8 @@ describe("vider le canevas pendant un run", () => {
   it("ACCEPTER VIDE COMME AVANT, et le run est abandonné", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     const a = await atelier(true);
-    a.gestes().fermerOnglet("wf-1");
+    // La question est une promesse depuis la boîte d'Attic (D41-A) : le vidage suit la réponse.
+    await a.gestes().fermerOnglet("wf-1");
     expect(a.setNodes).toHaveBeenCalledWith([]);
     expect(a.abandons()).toBe(1);
     await a.fermer();

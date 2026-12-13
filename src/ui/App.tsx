@@ -71,6 +71,7 @@ import { demarrage, noterFichierPropre, ouvrirNouvelleFenetre } from "./fenetre"
 // LE DÉMARRAGE ATTEND LE CATALOGUE, et ne se fait donc plus au chargement de ce module : voir
 // `demarrage-atelier.ts`, que `main.tsx` appelle avant de peindre.
 import { demarrageAtelier } from "./demarrage-atelier";
+import { alerter } from "./boite-attic";
 
 // Le type d'un nœud du canevas vit dans `ui/noeud-atelier.ts` ; nodeTypes/edgeTypes dans
 // `reactflowTypes.ts` (hors du cycle HMR d'App.tsx) pour éviter l'avertissement React Flow #002.
@@ -174,8 +175,7 @@ function Atelier() {
   // ou supprimé depuis. Toujours en stockage (metasLocaux.ts) : rien n'est perdu.
   // Un méta que le registre refuse est dit de même, dans un second message : `ui/metasLocaux.ts`.
   useEffect(() => {
-    if (typeof alert === "undefined") return;
-    for (const message of messagesDesMetasNonRestaures(metasNonRestaures)) alert(message);
+    for (const message of messagesDesMetasNonRestaures(metasNonRestaures)) void alerter(message);
   }, []);
 
   // ── Le SoundFont global, dans hooks/useSoundFont.ts ──
@@ -364,7 +364,7 @@ function Atelier() {
     pushHistorique();
     const { bulles, membres } = developperAvantMeta();
     if (bulles > 0) {
-      window.alert(t("bulle.developpeeAvantMeta")
+      void alerter(t("bulle.developpeeAvantMeta")
         .replace("{bulles}", String(bulles)).replace("{membres}", String(membres)));
     }
     grouper();

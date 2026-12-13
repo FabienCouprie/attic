@@ -18,6 +18,7 @@ import { idUnique } from "../ids";
 import { useI18n } from "../../i18n";
 import { registreUI } from "../registre-actif";
 import { grapheMisDeCote } from "../graphe-mis-de-cote";
+import { alerter } from "../boite-attic";
 
 // Typage souple : le code d'origine castait déjà tout en `unknown`/`any` pour passer
 // entre les nœuds React-Flow et les nœuds « purs » du cœur. On n'y touche pas.
@@ -42,7 +43,7 @@ export function useMetaComposants(o: OptionsMeta) {
   // ── Regrouper la sélection en un méta-composant ──
   const grouper = useCallback(() => {
     const selNodes = o.noeudsRef.current.filter((n) => (n as { selected?: boolean }).selected);
-    if (selNodes.length < 2) { window.alert(t("meta.grouperSelection")); return; }
+    if (selNodes.length < 2) { void alerter(t("meta.grouperSelection")); return; }
     const selection = new Set(selNodes.map((n) => n.id));
     const num = ++compteurMeta.current;
     const metaId = `meta-${Date.now().toString(36)}-${num}`;
@@ -67,7 +68,7 @@ export function useMetaComposants(o: OptionsMeta) {
   // ── Dégrouper le méta-composant sélectionné ──
   const degrouper = useCallback(() => {
     const cible = o.noeudsRef.current.find((n) => (n as { selected?: boolean }).selected && trouverMeta(n.data.ficheId as string));
-    if (!cible) { window.alert(t("meta.degrouperSelection")); return; }
+    if (!cible) { void alerter(t("meta.degrouperSelection")); return; }
     const meta = trouverMeta(cible.data.ficheId as string)!;
     const prefixe = `${cible.id}::`;
     // Le sous-graphe est replacé sous le méta-nœud : on translate les positions
@@ -177,7 +178,7 @@ export function useMetaComposants(o: OptionsMeta) {
   const renommer = useCallback(() => {
     const cible = o.noeudsRef.current.find((n) => (n as { selected?: boolean }).selected && trouverMeta(n.data.ficheId as string));
     if (!cible) {
-      window.alert(t("meta.renommerSelection"));
+      void alerter(t("meta.renommerSelection"));
       return;
     }
     const meta = trouverMeta(cible.data.ficheId as string);

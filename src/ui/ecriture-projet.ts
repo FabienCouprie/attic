@@ -12,7 +12,7 @@
 // CE QUI RESTE AU CROCHET, et pourquoi : la construction du projet, la pose du fichier courant, sa
 // référence, l'en-cours et le dernier contenu écrit. Ce sont des effets sur l'atelier ; ce module
 // n'en a aucun. Il parle au pont qu'on lui prête, à la console et, sur un refus annulé ou une
-// écriture qui échoue, à `alert`.
+// écriture qui échoue, à la boîte d'Attic (`alerter` de `ui/boite-attic.ts`, D41-A).
 //
 // UNE ÉCRITURE QUI ÉCHOUE SE DIT (D29-C, 2026-12-13). Le pont LÈVE quand le dialogue a choisi un
 // fichier qu'il ne peut pas écrire : `ecrireSurement` d'`electron/ecriture-sure.cjs` rejette sur un
@@ -26,6 +26,7 @@
 import { messageDuRefus, SANS_CREER_DOSSIER } from "./dossier-du-projet";
 
 import { messageDuRejet } from "./rejets-non-tenus";
+import { alerter } from "./boite-attic";
 
 /**
  * Ce que la cascade rend : le chemin retenu, vide si le dialogue a été fermé ou si l'écriture a
@@ -53,7 +54,7 @@ export async function ecrireParLePont(api: any, demande: DemandeEcriture): Promi
     return await cascade(api, demande);
   } catch (e) {
     console.error("[attic] projet non enregistré", e);
-    if (typeof alert !== "undefined") alert(demande.t("persistance.ecritureEchouee").replace("{message}", messageDuRejet(e)));
+    void alerter(demande.t("persistance.ecritureEchouee").replace("{message}", messageDuRejet(e)));
     return { abandon: false, chemin: null };
   }
 }
@@ -71,9 +72,9 @@ async function cascade(api: any, demande: DemandeEcriture): Promise<IssueEcritur
   // message dit pourquoi, sauf à qui a déjà demandé « Exporter le projet ». LE REFUS NE DÉPEND PAS
   // DE CETTE QUESTION : le pont refuse d'écrire sous le dossier des exemples quoi qu'on lui passe.
   const exemple = !!filePath && !!(await api.exempleProtege?.(filePath));
-  if (exemple && !forceDialog && typeof alert !== "undefined") {
-    alert(t("persistance.exempleProtege").replace("{nom}", nomDuFichier(filePath!)));
-  }
+  // ATTENDU, et non lancé : le dialogue d'enregistrement s'ouvre une fois le message lu, comme
+  // quand la boîte du système arrêtait la page (D41-A).
+  if (exemple && !forceDialog) await alerter(t("persistance.exempleProtege").replace("{nom}", nomDuFichier(filePath!)));
   // Si pas de fichier courant, "Save as" demandé ou un exemple, on ouvre le dialogue.
   if (!filePath || forceDialog || exemple) {
     let dossier = repertoire;
@@ -115,7 +116,7 @@ async function cascade(api: any, demande: DemandeEcriture): Promise<IssueEcritur
       if (!filePath) {
         // LA VRAIE CAUSE quand c'est le dossier (D27-A), les trois causes générales sinon.
         const cles = { general: "persistance.ecritureRefusee", sansDossier: "persistance.ecritureSansDossier" };
-        if (typeof alert !== "undefined") alert(await messageDuRefus(api, String(currentFilePath), cles, t));
+        void alerter(await messageDuRefus(api, String(currentFilePath), cles, t));
         return { abandon: true };
       }
     }

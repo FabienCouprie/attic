@@ -17,6 +17,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { serveurDeVerification } from "./serveur-de-developpement";
 import { apercusEnWav, relancerEtAttendre, semer } from "./pilote-graphe";
+import { suivreLaBoite } from "./boite-attic";
 import { niveauxParTranche } from "../src/audio/empreinte-wav";
 
 const devUrl = serveurDeVerification(5279);
@@ -127,7 +128,7 @@ test.describe("une piste branchée du montage", () => {
     // depuis la PR 370, et le sélecteur exact attendait son délai sans rien trouver. Seule l'entrée
     // d'import de la barre d'outils contient « .json ». LE DÉLAI EST DE 15 S, et non celui du cas :
     // un sélecteur périmé tombe alors vite.
-    page.on("dialog", (d) => { void d.accept(); });
+    await suivreLaBoite(page);
     await semer(page, devUrl, GRAPHE, { profondeurExport: 32 });
     await page.setInputFiles('input[type="file"][accept*=".json"]',
       { name: "projet-avec-piste-videe.json", mimeType: "application/json", buffer: Buffer.from(GRAPHE, "utf8") },
@@ -182,7 +183,7 @@ test.describe("une piste branchée du montage", () => {
     mont.data = { ficheId: "montage", parametres: {},
       morceaux: [{ id: "r", piste: 2, debut: 4, dans: 0.5, duree: 0.5, gain: 0, entree: 10, sortie: 10 }] };
     await page.setViewportSize({ width: 1400, height: 900 });
-    page.on("dialog", (d) => { void d.accept(); });
+    await suivreLaBoite(page);
     await semer(page, devUrl, JSON.stringify(g), { profondeurExport: 32 });
     await relancerEtAttendre(page, { profondeurExport: 32 });
     const depart = await barresP3(page);

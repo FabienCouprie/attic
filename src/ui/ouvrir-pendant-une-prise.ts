@@ -11,6 +11,7 @@
 // fichier changé ailleurs, remplace lui aussi le graphe et perdrait la prise de la même façon : il est
 // refusé aussi, par sa propre phrase.
 import { langueCourante, traduire } from "../i18n";
+import { alerter } from "./boite-attic";
 import { capturesEnCours, type SorteDeCapture } from "./captures-en-cours";
 import { nomFiche } from "./libelles-fiche";
 import { registreUI } from "./registre-actif";
@@ -48,9 +49,9 @@ export function refusPendantUnePrise(
   return traduire(cle).replace("{noms}", noms);
 }
 
-/** Vrai si une prise tourne : le refus est dit, et rien ne s'ouvre. */
+/** Vrai si une prise tourne : le refus est dit, dans la boîte d'Attic (D41-A), et rien ne s'ouvre. */
 export function refuserPendantUnePrise(quoi: OuvertureRefusee): boolean {
   const refus = refusPendantUnePrise(quoi);
-  if (refus && typeof alert !== "undefined") alert(refus);
+  if (refus) void alerter(refus);
   return refus !== null;
 }

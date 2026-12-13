@@ -56,6 +56,7 @@ const util = require("util");
 const { creerJournal, capturerConsole, seancePrecedente } = require("./journal-plantages.cjs");
 const T = require("./plantages-textes.cjs");
 const { installerFenetreJournal } = require("./fenetre-journal.cjs");
+const { installerBoiteAttic } = require("./boite-attic.cjs");
 const { installerPrincipalOccupe } = require("./principal-occupe.cjs");
 
 /** La mort du processus graphique à laquelle Chromium ferme l'application. Mesuré deux fois. */
@@ -96,7 +97,7 @@ function lireConsole(args) {
  * des doublures. Rien ici ne lève : une levée dans `uncaughtException` ferait sortir Node.
  */
 function installerEcouteurs({ app, BrowserWindow, dialog, session, journal, etat, proc, ouvrirJournal,
-  estLeJournal, horloge = () => Date.now(), repeter = (f, ms) => setInterval(f, ms), arreter = (j) => clearInterval(j) }) {
+  estLeJournal, estUneBoite = () => false, horloge = () => Date.now(), repeter = (f, ms) => setInterval(f, ms), arreter = (j) => clearInterval(j) }) {
   const dire = (niveau, source, cle, valeurs = {}, extra = {}) => {
     const formulees = valeurs.raison === undefined ? valeurs : { ...valeurs, raison: T.nommerRaison(etat.langue, valeurs.raison) };
     return journal.noter({ niveau, source, cle, valeurs, message: T.formuler(etat.langue, cle, formulees), ...extra });
@@ -170,6 +171,9 @@ function installerEcouteurs({ app, BrowserWindow, dialog, session, journal, etat
         if (horloge() - journalRechargeA >= RECHARGE_JOURNAL_MS) { journalRechargeA = horloge(); contenu.reload(); }
         return;
       }
+      // UNE BOÎTE QUI MEURT REND SON MESSAGE À LA BOÎTE DU SYSTÈME d'elle-même (`boite-attic.cjs`) :
+      // elle ne mérite pas qu'on propose de la recharger.
+      if (estUneBoite(contenu)) return;
       const fenetre = BrowserWindow.fromWebContents(contenu);
       // Une fenêtre cachée (l'impression d'un PDF) ne mérite pas de dialogue : le journal suffit.
       if (!fenetre || fenetre.isDestroyed() || !fenetre.isVisible()) return;
@@ -339,7 +343,9 @@ function installerPlantages({ electron, dev, proc = process, systemeFichiers = f
   const precedente = seancePrecedente(journal.entrees());
   // LA LANGUE DU SYSTÈME EN ATTENDANT CELLE DE L'INTERFACE : `app.getLocale()` ne répond qu'une fois
   // l'application prête, et la barre d'outils annonce la sienne en montant.
-  const etat = { langue: T.langueDe(Intl.DateTimeFormat().resolvedOptions().locale), annoncee: false };
+  // LE THÈME AUSSI, annoncé avec la langue (D42-A, D45-A) : « black », le plan technique, est celui
+  // d'un profil neuf.
+  const etat = { langue: T.langueDe(Intl.DateTimeFormat().resolvedOptions().locale), annoncee: false, theme: "black" };
   app.whenReady().then(() => { if (!etat.annoncee) etat.langue = T.langueDe(app.getLocale()); }).catch(() => {});
 
   capturerConsole(console, journal, util.format);
@@ -348,7 +354,11 @@ function installerPlantages({ electron, dev, proc = process, systemeFichiers = f
   constaterInterruption({ journal, etat, precedente });
 
   const fenetre = installerFenetreJournal({ app, BrowserWindow, ipcMain, shell, clipboard, journal, etat, dev });
-  installerEcouteurs({ app, BrowserWindow, dialog, session, journal, etat, proc, ouvrirJournal: fenetre.ouvrir, estLeJournal: fenetre.estLeJournal });
+  // D42-A : LES TROIS DIALOGUES D'ICI PARAISSENT DANS LA BOÎTE D'ATTIC, aux couleurs du thème, et la boîte
+  // du système revient si elle ne paraît pas. Même contrat que `dialog` : voir `boite-attic.cjs`.
+  const boite = installerBoiteAttic({ BrowserWindow, ipcMain, dialog, etat, dev });
+  installerEcouteurs({ app, BrowserWindow, dialog: boite, session, journal, etat, proc, ouvrirJournal: fenetre.ouvrir,
+    estLeJournal: fenetre.estLeJournal, estUneBoite: boite.estUneBoite });
   // D31-A : un principal occupé plus de 2 s s'écrit au journal. Voir `principal-occupe.cjs`.
   installerPrincipalOccupe({ app, ipcMain, noter: (cle, valeurs) => journal.noter({
     niveau: "avertissement", source: "principal", cle, valeurs, message: T.formuler(etat.langue, cle, valeurs) }) });

@@ -40,6 +40,7 @@ import { BORNE_DES_CAPTURES_MS } from "./hooks/useSauvegardeAutomatique";
 import { MARQUE_FRONTIERE } from "./marque-frontiere";
 import { PrisesSousLaChute } from "./prises-sous-la-chute";
 import { chuteAvantCeChargement, mettreDeCoteLeGrapheEnCours, noterLaChute, type IssueMiseDeCote } from "./sans-le-graphe";
+import "./frontieres.css";
 
 /** Ce que le préchargement offre pour la fermeture : `electron/preload.cjs`. */
 interface PontFermeture {
@@ -59,9 +60,6 @@ interface Props {
 interface State { erreur: Error | null; occupee: boolean; echec: string | null }
 
 const rechargerLaPage = () => location.reload();
-
-const STYLE_BOUTON = { marginTop: 20, marginRight: 12, padding: "8px 16px", fontSize: 13, cursor: "pointer",
-  border: "1px solid #e44", borderRadius: 4, background: "transparent", color: "#e44" } as const;
 
 export class ErreurBoundary extends Component<Props, State> {
   state: State = { erreur: null, occupee: false, echec: null };
@@ -129,20 +127,32 @@ export class ErreurBoundary extends Component<Props, State> {
 
   render() {
     if (this.state.erreur) {
+      // AUX COULEURS DU THÈME, LA PILE REPLIÉE SOUS « DÉTAILS » (D44-A, 2026-12-13) : un écran noir en
+      // monospace rouge, la pile entière dépliée. Le texte est le même ; voir `frontieres.css`. Les
+      // prises qui tournent se disent sous le message (D46-A).
       return (
-        <div style={{ padding: 40, fontFamily: "monospace", color: "#e44", background: "#111", height: "100vh" }}>
-          <h2>{traduire("erreurInterface.titre")}</h2>
-          <pre>{this.state.erreur.message}</pre>
-          <PrisesSousLaChute />
-          <pre style={{ fontSize: 11, marginTop: 16, opacity: 0.6 }}>{this.state.erreur.stack}</pre>
-          <button onClick={() => void this.reessayer()} style={STYLE_BOUTON}>{traduire("erreurInterface.reessayer")}</button>
-          {this.chuteAvant && (
-            <button onClick={this.ouvrirSansLeGraphe} disabled={this.state.occupee} style={STYLE_BOUTON}>
-              {traduire("erreurInterface.sansLeGraphe")}
-            </button>
-          )}
-          {this.chuteAvant && <p style={{ maxWidth: 720, color: "#ccc" }}>{traduire("erreurInterface.sansLeGrapheAide")}</p>}
-          {this.state.echec && <p role="alert">{traduire("erreurInterface.sansLeGrapheEchec", this.state.echec)}</p>}
+        <div className="attic-chute">
+          <div className="attic-chute-carte">
+            <h2>{traduire("erreurInterface.titre")}</h2>
+            <pre className="attic-chute-message">{this.state.erreur.message}</pre>
+            <PrisesSousLaChute />
+            {this.state.erreur.stack && (
+              <details>
+                <summary>{traduire("frontiere.details")}</summary>
+                <pre>{this.state.erreur.stack}</pre>
+              </details>
+            )}
+            {this.chuteAvant && <p className="attic-chute-aide">{traduire("erreurInterface.sansLeGrapheAide")}</p>}
+            {this.state.echec && <p role="alert" className="attic-chute-echec">{traduire("erreurInterface.sansLeGrapheEchec", this.state.echec)}</p>}
+            <div className="attic-chute-boutons">
+              <button type="button" className="attic-chute-principal" onClick={() => void this.reessayer()}>{traduire("erreurInterface.reessayer")}</button>
+              {this.chuteAvant && (
+                <button type="button" onClick={this.ouvrirSansLeGraphe} disabled={this.state.occupee}>
+                  {traduire("erreurInterface.sansLeGraphe")}
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       );
     }

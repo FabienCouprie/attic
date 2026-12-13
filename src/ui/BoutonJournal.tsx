@@ -6,24 +6,43 @@
 // pas de journal, et rien ne s'affiche.
 //
 // EN MONTANT, ELLE ANNONCE LA LANGUE DE L'INTERFACE au processus principal : c'est dans celle-là
-// qu'il écrit ses dialogues de plantage, quand la page n'est plus là pour traduire.
+// qu'il écrit ses dialogues de plantage, quand la page n'est plus là pour traduire. ET LE THÈME, à
+// chaque changement : il les montre à ses couleurs, comme le journal (D42-A, D45-A).
 import { useEffect, useState } from "react";
 import { useI18n } from "../i18n";
 import { etiquetteOutil } from "./barre-outils-groupes";
 
+/** Le thème posé sur la racine du document par `usePreferencesAtelier` : rien pour le violet. */
+const themeDuDocument = (): "violet" | "black" => (document.documentElement.dataset.theme === "black" ? "black" : "violet");
+
+/** Le thème du document, suivi : il change par un attribut, hors de tout état que ce bouton lirait. */
+function useThemeDuDocument(): "violet" | "black" {
+  const [theme, setTheme] = useState(themeDuDocument);
+  useEffect(() => {
+    const observateur = new MutationObserver(() => setTheme(themeDuDocument()));
+    observateur.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    setTheme(themeDuDocument());
+    return () => observateur.disconnect();
+  }, []);
+  return theme;
+}
+
 export function BoutonJournal() {
   const { t, lang } = useI18n();
   const [nonVues, setNonVues] = useState(0);
+  const theme = useThemeDuDocument();
   const api = (window as any).api;
 
+  // LA LANGUE ET LE THÈME : le principal écrit ses dialogues dans l'une, et les montre aux couleurs de
+  // l'autre, dans sa boîte et dans le journal (D42-A, D45-A).
   useEffect(() => {
     if (!api?.journalSuivre) return;
     let vivant = true;
-    api.journalSuivre(lang)
+    api.journalSuivre(lang, theme)
       .then((r: { nonVues?: number } | null) => { if (vivant && r) setNonVues(r.nonVues ?? 0); })
       .catch(() => { /* le principal n'a pas répondu : la pastille reste à zéro */ });
     return () => { vivant = false; };
-  }, [api, lang]);
+  }, [api, lang, theme]);
 
   useEffect(() => (api?.surJournalNonVues ? api.surJournalNonVues((n: number) => setNonVues(n)) : undefined), [api]);
 
