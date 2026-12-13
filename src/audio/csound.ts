@@ -610,10 +610,24 @@ async function rendreCsdSansFile(
     let fe = FREQUENCE_ECH();
     let blocs = 0;
     let sansFin = false;
+    // Ce qui reste des tentatives perdues : leur trace « (tentative N perdue : …) », et rien d'autre.
+    const pertes: string[] = [];
     for (let essai = 1; essai <= TENTATIVES; essai++) {
       // La sortie porte un nom neuf à chaque tentative. Ce nom-là ne s'accumule pas : le rendu
       // suivant le vide (`viderSorties`), et il ne reste qu'une entrée d'un octet.
       const nomSortie = `sortie-${++numeroRendu}.raw`;
+      // LES MESSAGES NE PORTENT QUE LA TENTATIVE EN COURS, précédée des traces des pertes.
+      //
+      // Ils s'accumulaient d'une tentative à l'autre, et la reprise imprime tout une seconde fois :
+      // relevé le 2026-12-08, le rapport du nœud montrait chaque ligne en double, de part et d'autre
+      // de la trace, et l'épreuve des p-fields lisait chaque note deux fois. Le rapport s'arrêtant à
+      // quarante lignes, la tentative perdue pouvait même en chasser celle qui a été retenue.
+      //
+      // COUPER ICI SUPPOSE QUE LES MESSAGES D'UNE TENTATIVE SONT TOUS ARRIVÉS. Ils voyagent sur un
+      // autre port que les appels, et en retard sur eux : ceux de `compileCsdText` n'arrivent
+      // qu'après qu'il a rendu la main. Mais sur cent cinquante rendus mesurés le 2026-12-13, aucun
+      // n'est arrivé après le `reset()` de sa tentative, ni dans les cent millisecondes suivantes.
+      if (essai > 1) messages.splice(0, messages.length, ...pertes);
       // Les messages de CETTE tentative commencent ici : une note refusée se lit dans les siens.
       const depuis = messages.length;
       const aVider = sortiesAVider.splice(0);
@@ -667,6 +681,7 @@ async function rendreCsdSansFile(
       const perdue = sansFin
         ? `tentative ${essai} perdue : ${blocs} blocs sans fin de partition`
         : `tentative ${essai} perdue : ${octets.length} octets écrits sur ${attendus}`;
+      pertes.push(`(${perdue})`);
       messages.push(`(${perdue})`);
       // ET LA PERTE LAISSE UNE TRACE DANS LA CONSOLE, parce qu'elle est invisible autrement. Les
       // messages partent sur une sortie du composant, que l'appelant ne lit pas toujours : un rendu
