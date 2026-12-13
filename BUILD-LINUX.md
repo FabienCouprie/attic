@@ -72,8 +72,8 @@ requiert `electron/*.cjs`, ni plus ni moins.
 
 | Où | Ce qui suppose Windows | Sous Linux | À changer |
 |---|---|---|---|
-| `electron/travaux.cjs:93-104` | `taskkill /T /F` pour tuer l'arbre d'un travail | Déjà gardé par `process.platform === "win32"` ; ailleurs `enfant.kill()`, qui ne tue que l'enfant direct | Voir § 6.3 |
-| `electron/travaux.cjs:116` | `spawn(binaire, args, { windowsHide: true })` | Le chargeur Linux ne cherche pas les `.so` à côté de l'exécutable, contrairement à Windows pour les DLL | Voir § 5.5 |
+| `electron/travaux.cjs`, `tuerArbre` | `taskkill /T /F` pour tuer l'arbre d'un travail | Déjà gardé par `process.platform === "win32"` ; ailleurs `enfant.kill()`, qui ne tue que l'enfant direct | Voir § 6.3 |
+| `electron/travaux.cjs`, `lancerTravail` | `spawn(binaire, args, { windowsHide: true })` | Le chargeur Linux ne cherche pas les `.so` à côté de l'exécutable, contrairement à Windows pour les DLL | Voir § 5.5 |
 | `electron/sdxs-image.cjs:73-77`, `electron/stable-audio-3.cjs:125-129` | Fournisseur `dml` (DirectML) | N'existe pas ; « auto » doit retomber sur `cpu`, « carte » et une carte nommée échouent | Voir § 10.1 |
 | `electron/ipc-scripts.cjs`, `detecterPython` et `detecterJulia` | Chemins connus de Python et Julia sous `C:\` et `%LOCALAPPDATA%` | Listes vides hors Windows ; on passe au `PATH` | Rien, sauf § 6.2 |
 | `electron/ipc-scripts.cjs`, canal `python:choisir-executable` | Filtre `.exe` du dialogue Python | Déjà « Tous » hors Windows | Rien |
@@ -240,7 +240,7 @@ Trois remèdes, par ordre de préférence :
    sd-cli`, dans l'étape `--construire` de `scripts/outils-natifs.cjs`, avant la publication. Le
    binaire publié sur `assets` est alors celui qui a été modifié, et son empreinte est la sienne.
 3. En dernier recours, poser `LD_LIBRARY_PATH` sur le dossier du binaire dans l'environnement du
-   `spawn` (`electron/travaux.cjs:116`). C'est un changement de code dans le pont commun.
+   `spawn` (`lancerTravail`, `electron/travaux.cjs`). C'est un changement de code dans le pont commun.
 
 **Vérifier**, pour chaque binaire : `readelf -d <binaire> | grep -i runpath`, puis
 `ldd <binaire> | grep 'not found'` lancé depuis un autre dossier, qui doit ne rien rendre.
@@ -322,7 +322,7 @@ d'installation Linux.
 
 ### 6.3 L'arrêt d'un travail
 
-`tuerArbre` (`electron/travaux.cjs:93-104`) emploie `taskkill /T` sous Windows et `enfant.kill()`
+`tuerArbre` (`electron/travaux.cjs`) emploie `taskkill /T` sous Windows et `enfant.kill()`
 ailleurs, ce qui envoie `SIGTERM` à l'enfant direct seulement. Le commentaire
 (`electron/travaux.cjs:49-51`) le juge suffisant, aucun lanceur ne passant par un shell. Ce qui
 reste vrai sous Linux tant que les moteurs ggml ne lancent pas de sous-processus ; **non vérifié**
