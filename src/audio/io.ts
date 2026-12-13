@@ -7,6 +7,7 @@ import { blocId3, blocIxml, etiquetteId3 } from "./metadonnees";
 import type { Pochette } from "./pochette";
 import { Mp3Encoder } from "./lame";
 import { frequenceDuFichier } from "./frequence-source";
+import { verifierLongueurDecodable } from "./duree-decodable";
 
 /**
  * Décode un fichier à SA fréquence, lue dans son en-tête : `decodeAudioData` rééchantillonne vers
@@ -21,6 +22,8 @@ export async function decoderFichier(fichier: File, ctx: BaseAudioContext): Prom
 async function decoderOctets(donnees: ArrayBuffer, ctx: BaseAudioContext): Promise<AudioBuffer> {
   const f = frequenceDuFichier(donnees);
   const decodeur = f && f !== ctx.sampleRate ? new OfflineAudioContext(1, 1, f) : ctx;
+  // Trop long, il serait refusé sans dire pourquoi : voir `duree-decodable.ts`.
+  verifierLongueurDecodable(donnees, decodeur.sampleRate);
   return decodeur.decodeAudioData(donnees);
 }
 

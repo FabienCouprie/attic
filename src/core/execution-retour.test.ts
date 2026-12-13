@@ -16,6 +16,7 @@ import type { EmpreintesDuRun, EntreeDeCache } from "./cache-execution";
 import { valeursEntrantes } from "./graphe";
 import type { AreteG, NoeudG } from "./meta";
 import { signalerEcartsDeType } from "./types-au-port";
+import { configurerServicesDomaine, oublierServicesDomaine } from "./services-domaine";
 import type { PluginDef } from "./types";
 
 type Trace = unknown[][];
@@ -260,6 +261,24 @@ describe("le retour d'un exécuteur", () => {
       expect(x.statuts[0]?.slice(0, 3)).toEqual(["statut", "fx", "erreur"]);
       expect(typeof x.statuts[0]?.[3]).toBe("string");
       expect(x.cache.size).toBe(0);
+    }
+  });
+
+  it("LE DOMAINE DIT LA CAUSE D'UN ÉCHEC QU'IL RECONNAÎT, la console garde l'exception telle quelle", async () => {
+    configurerServicesDomaine({ messageDEchec: (e) => ((e as Error).message === "brut" ? "lisible" : null) });
+    try {
+      const reconnu: Situation = { executer: async () => { throw new Error("brut"); } };
+      const x = monter(reconnu);
+      await nouveau(reconnu, x);
+      expect(x.statuts[0]).toEqual(["statut", "fx", "erreur", "lisible"]);
+      expect(journal.some((l) => l[0] === "error" && l.includes("Error(brut)"))).toBe(true);
+      // Ce que le domaine ne reconnaît pas garde son message.
+      const autre: Situation = { executer: async () => { throw new Error("autre"); } };
+      const y = monter(autre);
+      await nouveau(autre, y);
+      expect(y.statuts[0]).toEqual(["statut", "fx", "erreur", "autre"]);
+    } finally {
+      oublierServicesDomaine();
     }
   });
 

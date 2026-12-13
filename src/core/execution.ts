@@ -290,7 +290,8 @@ export function enregistrerLEchec(n: NoeudQuiATourne, e: unknown, p: PretsDuReto
   console.error(`[attic] Nœud « ${node.data.ficheId} » (id=${nodeId}) a échoué :`, e);
   p.noeudsEnErreur.add(nodeId);
   p.resultats.set(nodeId, [null]);
-  const message = (e as { message?: unknown } | null | undefined)?.message;
+  // LE DOMAINE DIT LA CAUSE quand il la reconnaît ; la console garde l'exception telle quelle.
+  const message = servicesDomaine().messageDEchec(e) ?? (e as { message?: unknown } | null | undefined)?.message;
   p.poserStatut(nodeId, "erreur", message ? String(message) : undefined);
   p.marquerMetaEnEchec(nodeId, node.data.ficheId as string);
   ajouterTemps(p, nodeId, elapsed);

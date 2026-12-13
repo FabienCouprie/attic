@@ -768,6 +768,27 @@ const DICO_RUNTIME: Record<string, Record<Langue, string>> = {
     fr: "Ce nœud est pris dans une boucle de câblage : une chaîne revient sur elle-même, et rien ne peut s'y exécuter. Défaire l'arête qui remonte vers l'amont.",
     en: "This node is caught in a wiring loop: a chain comes back on itself, and nothing in it can run. Remove the edge that goes back upstream.",
   },
+  // D22-A : les refus de Web Audio, dits par leur cause. Voir `audio/duree-decodable.ts` et
+  // `audio/echecs-lisibles.ts`. Durée du fichier, durée décodable, fréquence en kHz.
+  "erreur.decodage.trop_long_var_0_var_1_var_2": {
+    fr: "Ce fichier dure {__VAR_0__} : le décodeur n'en lit pas plus de {__VAR_1__} d'un bloc à {__VAR_2__} kHz. Découpez-le en morceaux plus courts, ou baissez sa fréquence d'échantillonnage, avant de l'ouvrir.",
+    en: "This file lasts {__VAR_0__}: the decoder reads at most {__VAR_1__} of it in one piece at {__VAR_2__} kHz. Split it into shorter pieces, or lower its sample rate, before opening it.",
+  },
+  "erreur.decodage.illisible_var_0_var_1": {
+    fr: "Le décodeur n'a pas pu lire ce fichier. Il est peut-être abîmé, dans un format qu'il ne connaît pas, ou trop long : il refuse tout son de plus de {__VAR_0__} à 44,1 kHz, ou de {__VAR_1__} à 48 kHz.",
+    en: "The decoder could not read this file. It may be damaged, in a format it does not know, or too long: it refuses any sound longer than {__VAR_0__} at 44.1 kHz, or {__VAR_1__} at 48 kHz.",
+  },
+  "erreur.memoire.tampon_var_0_var_1_var_2": {
+    fr: "Attic n'a pas pu réserver la mémoire d'un son de {__VAR_0__} ({__VAR_1__} à {__VAR_2__} kHz) : la mémoire de la page est sans doute pleine. Rechargez la fenêtre par son bouton de la barre (le graphe est gardé, la mémoire libérée), puis relancez.",
+    en: "Attic could not reserve the memory for a sound of {__VAR_0__} ({__VAR_1__} at {__VAR_2__} kHz): the page's memory is probably full. Reload the window with its button in the toolbar (the graph is kept, memory is freed), then run again.",
+  },
+  "erreur.memoire.tableau": {
+    fr: "Attic n'a pas pu réserver de mémoire : la mémoire de la page est sans doute pleine. Rechargez la fenêtre par son bouton de la barre (le graphe est gardé, la mémoire libérée), puis relancez.",
+    en: "Attic could not reserve memory: the page's memory is probably full. Reload the window with its button in the toolbar (the graph is kept, memory is freed), then run again.",
+  },
+  "erreur.canaux.mono": { fr: "mono", en: "mono" },
+  "erreur.canaux.stereo": { fr: "stéréo", en: "stereo" },
+  "erreur.canaux.n_var_0": { fr: "{__VAR_0__} canaux", en: "{__VAR_0__} channels" },
   "msg.aucune_entr_e_audio": { fr: "Aucune entrée audio.", en: "No audio input." },
   "msg.aucune_entr_e": { fr: "Aucune entrée.", en: "No input." },
   "msg.disposition_non_declaree": { fr: "disposition non déclarée", en: "layout not declared" },
