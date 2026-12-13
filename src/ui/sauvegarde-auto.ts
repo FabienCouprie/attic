@@ -50,7 +50,13 @@ export type DecisionSauvegarde =
    * réessaie. Relevé le 2026-10-27 : le refus était ignoré, le contenu marqué comme écrit, et la
    * sauvegarde automatique ne réessayait jamais.
    */
-  | "echec";
+  | "echec"
+  /**
+   * Le fichier a changé hors de cette fenêtre depuis qu'elle l'a lu ou écrit : une autre fenêtre ou
+   * un autre programme l'a écrit. Rien ne s'écrit, pour ne pas effacer ce changement, et l'avis
+   * demande quoi faire (D20-A). Décidée par `hooks/usePersistance.ts`, qui seul relit le disque.
+   */
+  | "change-ailleurs";
 
 export function decisionSauvegardeAuto(etat: {
   /** La bascule de la barre d'outils. Absente : active, comme avant qu'elle existe. */

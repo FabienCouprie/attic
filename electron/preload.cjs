@@ -248,6 +248,11 @@ contextBridge.exposeInMainWorld("api", {
   fermetureDemandeSauvegarde: (callback) => ipcRenderer.on("fermeture:sauvegarder", () => callback()),
   fermeturePrete: () => ipcRenderer.send("fermeture:prete"),
 
+  // UN PROJET NE S'OUVRE PAS DANS DEUX FENÊTRES (D20-B) : chaque page dit le fichier qu'elle tient, et
+  // ouvrir celui d'une autre ramène cette autre. Voir `electron/fichiers-ouverts.cjs`.
+  noterFichierCourant: (chemin) => ipcRenderer.send("fenetre:fichier-courant", typeof chemin === "string" ? chemin : null),
+  ramenerFenetreDuFichier: (chemin) => ipcRenderer.invoke("fenetre:ramener-fichier", chemin),
+
   // Mémoire occupée par TOUS les processus de l'application. Seul le processus principal la
   // connaît : un onglet ne voit que son propre tas, et un tampon audio n'y est pas (cf.
   // ui/memoire-vive.ts). Interrogée toutes les deux secondes par la barre d'outils.

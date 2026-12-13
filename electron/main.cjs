@@ -405,6 +405,8 @@ const { dossierDeTravailParDefaut } = installerIpcFichiers({
 });
 // Écrire un fichier par morceaux, avec les refus de `fichier:ecrire` : voir `ipc-ecriture-au-fil.cjs`.
 installerIpcEcritureAuFil({ ipcMain });
+// UN PROJET NE S'OUVRE PAS DANS DEUX FENÊTRES (D20-B) : voir `fichiers-ouverts.cjs`.
+require("./fichiers-ouverts.cjs").installerFichiersOuverts({ ipcMain, BrowserWindow });
 
 // ─── Les téléchargements et les modèles ───
 // Leurs cinq canaux vivent dans `ipc-modeles.cjs` depuis le 2026-11-08, et s'enregistrent ici, à

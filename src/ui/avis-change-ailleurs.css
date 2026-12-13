@@ -1,0 +1,14 @@
+/* L'avis d'un projet changé hors de cette fenêtre (D20-A) : en tête du canevas, au-dessus du graphe
+   qu'il ne cache qu'en partie, jusqu'à ce qu'on ait choisi. Voir `AvisFichierChangeAilleurs.tsx`. Les
+   couleurs sont celles des trois thèmes, définies dans `atelier.css`, qui dépasse la norme de taille
+   et ne grossit plus : d'où cette feuille. */
+.attic-avis-change-ailleurs {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px;
+  background: var(--bg-surface); border-bottom: 2px solid var(--arret); color: var(--text-primary); font-size: 13px;
+}
+.attic-avis-change-ailleurs-texte { flex: 1 1 320px; }
+.attic-avis-change-ailleurs-bouton {
+  background: var(--bg-btn); color: var(--text-primary); border: 1px solid var(--border); border-radius: 4px;
+  padding: 4px 10px; cursor: pointer; font: inherit;
+}
+.attic-avis-change-ailleurs-bouton:hover { background: var(--bg-btn-hover); }

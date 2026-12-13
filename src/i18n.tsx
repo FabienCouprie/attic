@@ -33,6 +33,23 @@ const DICO: Record<string, Record<Langue, string>> = {
     fr: "Ce dossier contient les exemples livrés avec Attic : ils ne s'écrasent pas, et rien ne s'y enregistre. Choisissez un emplacement dans votre dossier de travail.",
     en: "This folder holds the examples shipped with Attic: they are not overwritten, and nothing is saved there. Choose a location in your working folder.",
   },
+  // UN PROJET CHANGÉ HORS DE CETTE FENÊTRE (D20-A, décidé par Fabien le 2026-12-13) : l'avis qui
+  // remplace l'écriture, et ses trois réponses. Voir `ui/AvisFichierChangeAilleurs.tsx`.
+  "persistance.changeAilleurs": {
+    fr: "« {nom} » a changé hors de cette fenêtre : dans une autre fenêtre, ou par un autre programme. Pour ne pas effacer ces changements, cette fenêtre ne l'enregistre plus.",
+    en: "« {nom} » changed outside this window: in another window, or in another program. So as not to erase those changes, this window no longer saves it.",
+  },
+  "persistance.changeAilleurs.recharger": { fr: "Recharger le fichier (perd les changements de cette fenêtre)", en: "Reload the file (discards this window's changes)" },
+  "persistance.changeAilleurs.ecraser": { fr: "Garder cette fenêtre (remplace le fichier)", en: "Keep this window (replaces the file)" },
+  "persistance.changeAilleurs.enregistrerSous": { fr: "Enregistrer sous…", en: "Save as…" },
+  "persistance.changeAilleurs.refuse": {
+    fr: "« {chemin} » n'a pas été remplacé : l'écriture a été refusée (disque plein, fichier verrouillé, ou dossier non autorisé). « Enregistrer sous… » permet d'écrire ce projet ailleurs.",
+    en: "« {chemin} » was not replaced: the write was refused (disk full, file locked, or folder not allowed). « Save as… » lets you write this project elsewhere.",
+  },
+  "persistance.changeAilleurs.illisible": {
+    fr: "« {chemin} » n'a pas pu être relu : il a peut-être été déplacé ou supprimé. Le projet de cette fenêtre n'a pas changé.",
+    en: "« {chemin} » could not be read again: it may have been moved or deleted. This window's project has not changed.",
+  },
   "persistance.importInvalide": { fr: "Fichier invalide : ce n'est pas un workflow Attic (JSON illisible).", en: "Invalid file: not an Attic workflow (unreadable JSON)." },
   // LE PAQUET `.attic`, demandé par Fabien le 2026-11-16 : un projet et les données de son cache.
   "persistance.paquetRefuse": { fr: "Ce paquet .attic n'a pas été ouvert, et le projet ouvert n'a pas changé : {raison}", en: "This .attic package was not opened, and the open project has not changed: {raison}" },
@@ -689,6 +706,10 @@ const DICO: Record<string, Record<Langue, string>> = {
   "frontiere.barreOutils": { fr: "La barre d'outils a levé une erreur.", en: "The toolbar raised an error." },
   "frontiere.palette": { fr: "La palette a levé une erreur.", en: "The palette raised an error." },
   "frontiere.barreMeta": { fr: "La barre du canevas a levé une erreur.", en: "The canvas bar raised an error." },
+  "frontiere.avisChangeAilleurs": {
+    fr: "L'avis d'un projet changé hors de cette fenêtre a levé une erreur.",
+    en: "The notice of a project changed outside this window raised an error.",
+  },
   "frontiere.canevas": { fr: "Le canevas a levé une erreur.", en: "The canvas raised an error." },
   "frontiere.menu": { fr: "Le menu contextuel a levé une erreur.", en: "The context menu raised an error." },
   "frontiere.inspecteur": { fr: "L'inspecteur a levé une erreur.", en: "The inspector raised an error." },
