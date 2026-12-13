@@ -3,10 +3,12 @@
 //
 // Sorties d'`App.tsx` le 2026-11-01, où elles étaient écrites en ligne dans le JSX. À l'identique,
 // à ceci près qu'elles sont mémoïsées : la barre ne reçoit plus trois fonctions neuves à chaque
-// rendu de l'atelier.
-import { useCallback } from "react";
+// rendu de l'atelier. Le rechargement arrête et écrit les prises depuis le 2026-12-13 (D36-A).
+import { useCallback, useRef } from "react";
 
 import { useI18n } from "../../i18n";
+import { arreterLesCaptures } from "../captures-en-cours";
+import { BORNE_DES_CAPTURES_MS } from "./useSauvegardeAutomatique";
 
 export interface OptionsCommandesBarre {
   changerRepertoire: (r: string) => void;
@@ -14,6 +16,22 @@ export interface OptionsCommandesBarre {
   rfInstance: any;
   enExecution: boolean;
   memoriserEncours: () => void;
+}
+
+/**
+ * Recharger la fenêtre : chaque prise arrêtée et écrite, l'en-cours écrit, puis la page rechargée.
+ *
+ * UNE PRISE EN COURS S'ARRÊTE D'ABORD, ET S'ÉCRIT, comme à la fermeture (décision D36-A de Fabien du
+ * 2026-12-13). MESURÉ le même jour : recharger pendant une prise la coupait, et la page rechargée la
+ * rendait jusqu'à sa dernière seconde écrite en la disant « coupée par l'arrêt d'Attic ». L'arrêt
+ * attend l'écriture une seconde et demie au plus. L'en-cours peut partir avant que React ait posé le
+ * chemin de la prise sur son nœud : la note de la prise, complète, l'y rend au rechargement sans rien
+ * dire (`ui/prises-notees.ts`). Hors du crochet pour qu'un cas l'éprouve sans recharger sa page.
+ */
+export async function rechargerLaFenetre(memoriser: () => unknown, recharger = () => window.location.reload()): Promise<void> {
+  await arreterLesCaptures(BORNE_DES_CAPTURES_MS);
+  memoriser();
+  recharger();
 }
 
 export function useCommandesBarre({ changerRepertoire, lancer, rfInstance, enExecution, memoriserEncours }: OptionsCommandesBarre) {
@@ -35,7 +53,12 @@ export function useCommandesBarre({ changerRepertoire, lancer, rfInstance, enExe
     rfInstance?.fitView?.({ duration: 200, padding: 0.2 });
   }, [lancer, rfInstance]);
 
-  const recharger = useCallback(() => {
+  // LE DERNIER `memoriserEncours` RENDU, et non celui du clic : l'arrêt d'une prise attend son écriture
+  // avant d'écrire l'en-cours, et l'atelier a pu se redessiner entre-temps.
+  const memoriserRef = useRef(memoriserEncours);
+  memoriserRef.current = memoriserEncours;
+
+  const recharger = useCallback(async () => {
     // Le graphe d'abord, le rechargement ensuite : l'en-cours n'est autrement écrit qu'à
     // l'enregistrement, et recharger rendrait le graphe du dernier enregistrement.
     //
@@ -45,9 +68,9 @@ export function useCommandesBarre({ changerRepertoire, lancer, rfInstance, enExe
     // ce moment-là le rendrait inutilisable précisément quand on en a besoin. On demande
     // seulement confirmation, puisque le calcul en cours sera perdu.
     if (enExecution && !window.confirm(t("barre.recharger.confirmer"))) return;
-    memoriserEncours();
-    window.location.reload();
-  }, [enExecution, memoriserEncours, t]);
+    // UNE PRISE EN COURS S'ARRÊTE D'ABORD, ET S'ÉCRIT (D36-A) : voir `rechargerLaFenetre`.
+    await rechargerLaFenetre(() => memoriserRef.current());
+  }, [enExecution, t]);
 
   return { choisirDossier, lancerEtRecadrer, recharger };
 }

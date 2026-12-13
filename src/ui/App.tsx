@@ -26,6 +26,7 @@ import { usePreferencesAtelier } from "./hooks/usePreferencesAtelier";
 import { useSoundFont } from "./hooks/useSoundFont";
 import { useConnexions } from "./hooks/useConnexions";
 import { useCommandesBarre } from "./hooks/useCommandesBarre";
+import { refuserPendantUnePrise } from "./ouvrir-pendant-une-prise";
 import { BarreMeta } from "./BarreMeta";
 import { InspecteurDuCanevas } from "./InspecteurDuCanevas";
 import { abandonnerLesCapturesParties, type GrapheAffiche } from "./captures-en-cours";
@@ -441,6 +442,8 @@ function Atelier() {
    * place. HORS D'ELECTRON, la liste compilée sert de repli, et un exemple n'y a pas de fichier.
    */
   const ouvrirExemple = useCallback(async (id?: string) => {
+    // PENDANT UNE PRISE, LE CLASSEUR NE S'OUVRE PAS (D35-B) : voir `ui/ouvrir-pendant-une-prise.ts`.
+    if (refuserPendantUnePrise("ouvrir")) return;
     const api = (window as any).api;
     // LE CLASSEUR PLUTÔT QU'UNE LISTE, demandé par Fabien : une liste déroulante devient illisible
     // dès que les exemples se multiplient, et un dossier se range en sous-dossiers. Le dialogue

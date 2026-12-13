@@ -62,7 +62,7 @@ class FauxEnregistreur {
 }
 
 let racine: Root | null = null;
-let atelier: { noeuds: Noeud[]; prise: ReturnType<typeof useChargementMedias> };
+let atelier: { noeuds: Noeud[]; prise: ReturnType<typeof useChargementMedias>; memoriser: () => boolean };
 let disque: Map<string, Uint8Array | string>;
 let ordre: string[];
 let fermer: (() => Promise<void>) | null;
@@ -91,7 +91,7 @@ async function monter(fichier: string | null, noeuds: Noeud[]) {
       envoyer: moteur.current.envoyer, setNodes: setNodes as Dispatch<SetStateAction<any[]>>,
       reinitialiserNoeud: () => {}, repertoire: TRAVAIL,
     });
-    atelier = { noeuds: nodes, prise };
+    atelier = { noeuds: nodes, prise, memoriser: () => p.memoriserEncours() };
     return null;
   };
   racine = createRoot(document.createElement("div"));
@@ -108,6 +108,16 @@ async function attendre(condition: () => boolean) {
 }
 
 const donnees = () => atelier.noeuds.find((n) => n.id === "r")?.data ?? {};
+
+/**
+ * La note rendue reste, signée de la fenêtre qui l'a reprise, tant que son en-cours ne porte pas la
+ * prise (D34-A) : une seconde mort ici la rendrait encore. L'en-cours écrit, elle s'efface.
+ */
+async function laNoteAttendLEnCours() {
+  expect(prisesNotees().map((n) => n.reprisePar), "la note reste après la reprise").toEqual([demarrage().id]);
+  await act(async () => { atelier.memoriser(); });
+  expect(prisesNotees(), "l'en-cours porte la prise : la note s'efface").toEqual([]);
+}
 const prises = () => [...disque.keys()].filter((c) => c.includes("prises"));
 const octetsDe = async (b: unknown) => [...new Uint8Array(await (b as Blob).arrayBuffer())];
 
@@ -194,7 +204,7 @@ describe("une prise interrompue par la mort de la page", () => {
     expect(await octetsDe(donnees().enregistrementBlob)).toEqual([1, 2, 3]);
     expect(alertes).toHaveLength(1);
     expect(alertes[0]).toContain(chemin);
-    expect(prisesNotees(), "la reprise efface ce qu'elle a lu").toEqual([]);
+    await laNoteAttendLEnCours();
   });
 
   it("LA PRISE D'UNE AUTRE FENÊTRE NE VIENT PAS SUR CE GRAPHE", async () => {
@@ -231,6 +241,6 @@ describe("une prise interrompue par la fermeture", () => {
     expect(donnees().enregistrementChemin).toBe(chemin);
     expect(await octetsDe(donnees().enregistrementBlob)).toEqual([1, 2, 3, 9]);
     expect(alertes).toEqual([]);
-    expect(prisesNotees()).toEqual([]);
+    await laNoteAttendLEnCours();
   });
 });

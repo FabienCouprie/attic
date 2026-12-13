@@ -136,6 +136,11 @@ const DICO: Record<string, Record<Langue, string>> = {
     fr: "Prise coupée par l'arrêt d'Attic, rendue à son nœud jusqu'à sa dernière seconde écrite :",
     en: "Take cut off when Attic stopped, returned to its node up to its last written second:",
   },
+  // OUVRIR UN AUTRE PROJET PENDANT UNE PRISE EST REFUSÉ (D35-B) : voir `ui/ouvrir-pendant-une-prise.ts`.
+  "prise.ouvrirPendant": { fr: "Arrêtez la prise de {noms} avant d'ouvrir un autre projet.", en: "Stop the take of {noms} before opening another project." },
+  "prise.ouvrirPendantPlusieurs": { fr: "Arrêtez les prises de {noms} avant d'ouvrir un autre projet.", en: "Stop the takes of {noms} before opening another project." },
+  "prise.rechargerPendant": { fr: "Arrêtez la prise de {noms} avant de recharger le fichier.", en: "Stop the take of {noms} before reloading the file." },
+  "prise.rechargerPendantPlusieurs": { fr: "Arrêtez les prises de {noms} avant de recharger le fichier.", en: "Stop the takes of {noms} before reloading the file." },
   "prise.nonEcrite": {
     fr: "Cette prise n'a pas pu être écrite sur le disque ({__VAR_0__}). Elle s'écoute et se lance, mais ni le projet .json ni la séance reprise ne la garderont. Choisissez un dossier de travail où l'écriture est permise, puis refaites la prise, ou exportez le projet avec ses données (.attic), qui l'emporte.",
     en: "This take could not be written to disk ({__VAR_0__}). It plays and runs, but neither the .json project nor the resumed session will keep it. Choose a working folder where writing is allowed, then record again, or export the project with its data (.attic), which carries it.",
