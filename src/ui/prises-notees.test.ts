@@ -78,42 +78,94 @@ describe("la séance reprise rend les prises à leurs nœuds", () => {
   it("UNE PRISE COUPÉE REVIENT, PAR SON CHEMIN, SUR LE NŒUD QUI GARDAIT CELUI D'AVANT", () => {
     const s = stockage();
     noterLaPrise(note({ avant: "D:/t/prises/vieille.webm" }), s);
-    const { noeuds, reprises } = reprendreLesPrises([noeud("r", "D:/t/prises/vieille.webm"), noeud("n")], "A", false, s);
+    const { noeuds, reprises } = reprendreLesPrises([noeud("r", "D:/t/prises/vieille.webm"), noeud("n")], "A", false, "A", s);
     expect(noeuds[0].data.enregistrementChemin).toBe("D:/t/prises/p1.webm");
     expect(noeuds[1]).toEqual(noeud("n"));
     expect(reprises).toEqual([{ id: "r", porte: "enregistrementBlob", chemin: "D:/t/prises/p1.webm", coupee: true }]);
-    expect(prisesNotees(s), "la reprise efface ce qu'elle a lu").toEqual([]);
+    expect(prisesNotees(s), "la note rendue attend l'en-cours qui la portera (D34-A)").toEqual([{ ...note({ avant: "D:/t/prises/vieille.webm" }), reprisePar: "A" }]);
   });
 
   it("UNE PRISE COMPLÈTE REVIENT AUSSI, MAIS N'EST PAS DITE COUPÉE", () => {
     const s = stockage();
     noterLaPrise({ ...note(), complete: true }, s);
-    const { reprises } = reprendreLesPrises([noeud("r")], "A", false, s);
+    const { reprises } = reprendreLesPrises([noeud("r")], "A", false, "A", s);
     expect(reprises[0].coupee).toBe(false);
   });
 
-  it("UN NŒUD QUI GARDE UN AUTRE CHEMIN QUE CELUI D'AVANT A REÇU UNE PRISE DEPUIS : la note est périmée", () => {
+  it("UN NŒUD QUI GARDE UN AUTRE CHEMIN QUE CELUI D'AVANT A REÇU UNE PRISE DEPUIS : la note est périmée, et s'efface", () => {
     const s = stockage();
     noterLaPrise(note({ avant: null }), s);
-    const { noeuds, reprises } = reprendreLesPrises([noeud("r", "D:/t/prises/plus-recente.webm")], "A", false, s);
+    const { noeuds, reprises } = reprendreLesPrises([noeud("r", "D:/t/prises/plus-recente.webm")], "A", false, "A", s);
     expect(noeuds[0].data.enregistrementChemin).toBe("D:/t/prises/plus-recente.webm");
     expect(reprises).toEqual([]);
+    expect(prisesNotees(s)).toEqual([]);
   });
 
   it("SEULES LES PRISES DE LA FENÊTRE QUI A SIGNÉ L'EN-COURS ; au rechargement, celles des autres restent", () => {
     const s = stockage();
     noterLaPrise(note({ fenetre: "B" }), s);
-    const { reprises } = reprendreLesPrises([noeud("r")], "A", false, s);
+    const { reprises } = reprendreLesPrises([noeud("r")], "A", false, "A", s);
     expect(reprises).toEqual([]);
     expect(prisesNotees(s)).toHaveLength(1);
-    expect(reprendreLesPrises([noeud("r")], null, false, s).reprises, "un en-cours sans signature n'en reprend aucune").toEqual([]);
+    expect(reprendreLesPrises([noeud("r")], null, false, "A", s).reprises, "un en-cours sans signature n'en reprend aucune").toEqual([]);
   });
 
-  it("AU LANCEMENT, TOUTES LES NOTES S'EFFACENT : aucune fenêtre ne survit à l'application", () => {
+  it("AU LANCEMENT, TOUTES LES NOTES QUI NE RENDENT RIEN S'EFFACENT : aucune fenêtre ne survit à l'application", () => {
     const s = stockage();
     noterLaPrise(note({ fenetre: "B" }), s);
     noterLaPrise(note(), s);
-    reprendreLesPrises([], null, true, s);
+    reprendreLesPrises([], null, true, "C", s);
+    expect(prisesNotees(s)).toEqual([]);
+  });
+});
+
+describe("une seconde mort avant l'en-cours ne perd pas la prise (D34-A)", () => {
+  // MESURÉ LE 2026-12-13 : le dialogue de la reprise laissé ouvert, ou Attic tué 1,2 s après l'avoir
+  // fermé, la séance suivante rendait le nœud sans sa prise. W1 est la fenêtre morte pendant la prise,
+  // W2 celle qui la reprend au lancement et meurt à son tour, W3 la suivante.
+  it("LA NOTE RENDUE RESTE, ET LA SÉANCE D'APRÈS LA REND ENCORE, PAR LA SIGNATURE DE L'EN-COURS QUI N'A PAS CHANGÉ", () => {
+    const s = stockage();
+    noterLaPrise(note({ fenetre: "W1" }), s);
+    expect(reprendreLesPrises([noeud("r")], "W1", true, "W2", s).reprises).toHaveLength(1);
+    const { noeuds, reprises } = reprendreLesPrises([noeud("r")], "W1", true, "W3", s);
+    expect(noeuds[0].data.enregistrementChemin).toBe("D:/t/prises/p1.webm");
+    expect(reprises, "toujours coupée : c'est la même prise").toEqual([{ id: "r", porte: "enregistrementBlob", chemin: "D:/t/prises/p1.webm", coupee: true }]);
+    expect(prisesNotees(s).map((n) => n.reprisePar)).toEqual(["W3"]);
+  });
+
+  it("L'EN-COURS DE LA FENÊTRE QUI REPREND L'EFFACE DÈS QU'IL PORTE LA PRISE ; pas avant", () => {
+    const s = stockage();
+    noterLaPrise(note({ fenetre: "W1" }), s);
+    reprendreLesPrises([noeud("r")], "W1", true, "W2", s);
+    oublierLesPrisesConnues({ nodes: [noeud("r")] }, "W2", s);
+    expect(prisesNotees(s), "écrit avant que le nœud porte la prise").toHaveLength(1);
+    oublierLesPrisesConnues({ nodes: [noeud("r", "D:/t/prises/p1.webm")] }, "W9", s);
+    expect(prisesNotees(s), "une autre fenêtre ne l'efface pas").toHaveLength(1);
+    oublierLesPrisesConnues({ nodes: [noeud("r", "D:/t/prises/p1.webm")] }, "W2", s);
+    expect(prisesNotees(s)).toEqual([]);
+  });
+
+  it("L'EN-COURS ÉCRIT SANS LA PRISE, SIGNÉ DE LA FENÊTRE QUI REPREND, LA LAISSE À LA SÉANCE SUIVANTE", () => {
+    const s = stockage();
+    noterLaPrise(note({ fenetre: "W1" }), s);
+    reprendreLesPrises([noeud("r")], "W1", true, "W2", s);
+    expect(reprendreLesPrises([noeud("r")], "W2", true, "W3", s).reprises).toHaveLength(1);
+  });
+
+  it("PAR `ecrireEncours`, QUI SIGNE DE LA FENÊTRE QUI REPREND", () => {
+    const partage = stockage();
+    const propre = stockage();
+    noterLaPrise(note({ fenetre: "W1" }), partage);
+    reprendreLesPrises([noeud("r")], "W1", true, "W2", partage);
+    ecrireEncours({ nodes: [noeud("r", "D:/t/prises/p1.webm")] }, null, { partage, propre, id: "W2" });
+    expect(prisesNotees(partage)).toEqual([]);
+  });
+
+  it("UNE NOTE RENDUE DONT LE NŒUD A REÇU UNE AUTRE PRISE DEPUIS S'EFFACE À LA REPRISE SUIVANTE", () => {
+    const s = stockage();
+    noterLaPrise(note({ fenetre: "W1" }), s);
+    reprendreLesPrises([noeud("r")], "W1", true, "W2", s);
+    expect(reprendreLesPrises([noeud("r", "D:/t/prises/p2.webm")], "W2", true, "W3", s).reprises).toEqual([]);
     expect(prisesNotees(s)).toEqual([]);
   });
 });

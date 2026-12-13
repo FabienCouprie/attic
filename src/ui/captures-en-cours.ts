@@ -51,6 +51,8 @@ export function abonnerAuxCaptures(f: () => void): () => void {
 /** Change à chaque prise commencée, arrêtée, et à chaque note close : de quoi redessiner. */
 export const versionDesCaptures = (): number => version;
 export const captureDuNoeud = (id: string): CaptureEnCours | undefined => captures.get(id);
+/** Les prises qui tournent, toutes fenêtres du graphe confondues : ouvrir un projet les refuse (D35-B). */
+export const capturesEnCours = (): CaptureEnCours[] => [...captures.values()];
 
 function poser(c: CaptureEnCours) { captures.set(c.id, c); prevenir(); }
 function retirer(c: CaptureEnCours) {

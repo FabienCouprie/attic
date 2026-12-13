@@ -43,17 +43,18 @@ export function useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges, ouv
     enCoursCharge.current = true;
     (async () => {
       try {
-        const { encours: brut, origine } = demarrage();
+        const { encours: brut, origine, id: fenetre } = demarrage();
         const lancement = origine === "lancement";
-        if (!brut) { reprendreLesPrises([], null, lancement); return; }
+        if (!brut) { reprendreLesPrises([], null, lancement, fenetre); return; }
         const data = JSON.parse(brut);
         if (!data.nodes || !Array.isArray(data.nodes)) return;
         // Les nœuds remis en forme par `ui/en-cours-a-relire.ts`, qu'un cas éprouve sans ce crochet.
         const nodesRestaures = noeudsRelus(data.nodes);
         // LES PRISES QUE CETTE SÉANCE ÉCRIVAIT AU FIL quand elle s'est arrêtée reviennent à leurs
-        // nœuds, par leur chemin, que la relecture suit (D21-C) : voir `ui/prises-notees.ts`.
+        // nœuds, par leur chemin, que la relecture suit (D21-C) : voir `ui/prises-notees.ts`. Leurs
+        // notes restent, à cette fenêtre, jusqu'à ce que son en-cours les porte (D34-A).
         const { noeuds: avecLesPrises, reprises } = reprendreLesPrises(
-          nodesRestaures, typeof data.fenetre === "string" ? data.fenetre : null, lancement);
+          nodesRestaures, typeof data.fenetre === "string" ? data.fenetre : null, lancement, fenetre);
         const edgesRestaures = (data.edges ?? []).map((e: any) => ({
           ...e, type: "arete-personnalisee",
           style: { stroke: couleurArete(nodesRestaures, e.source, e.sourceHandle), strokeWidth: 2.5 },
