@@ -17,11 +17,26 @@
 // 2026-12-13) : un graphe qui fait lever le rendu d'`Atelier` retombait à chaque « Réessayer ». Elle
 // retient sa chute pour la page suivante, et met le graphe de côté dans un fichier avant de recharger :
 // voir `ui/sans-le-graphe.ts`.
+//
+// TANT QU'ELLE MONTRE SON ÉCRAN, C'EST ELLE QUI RÉPOND À LA FERMETURE, ET ELLE N'ÉCRIT PAS LE PROJET
+// (D4-B, 2026-12-13). L'écoute de la sauvegarde automatique part avec l'atelier ; elle restait, et
+// réécrivait le projet avec le graphe d'un rendu d'avant la chute : 7 nœuds devenus 0, mesuré dans
+// l'application. Les prises en cours, qui vivent hors de l'atelier, s'arrêtent et s'écrivent d'abord,
+// comme à toute fermeture (D21-C) ; sans prise, la réponse part aussitôt. Voir
+// `hooks/useSauvegardeAutomatique.ts`.
 import { Component, type ErrorInfo, type ReactNode } from "react";
 // `traduire` et non le crochet : une classe n'en a pas, et cet écran remplace l'application entière.
 import { traduire } from "../i18n";
+import { arreterLesCaptures } from "./captures-en-cours";
+import { BORNE_DES_CAPTURES_MS } from "./hooks/useSauvegardeAutomatique";
 import { MARQUE_FRONTIERE } from "./marque-frontiere";
 import { chuteAvantCeChargement, mettreDeCoteLeGrapheEnCours, noterLaChute, type IssueMiseDeCote } from "./sans-le-graphe";
+
+/** Ce que le préchargement offre pour la fermeture : `electron/preload.cjs`. */
+interface PontFermeture {
+  fermetureDemandeSauvegarde?: (rappel: () => Promise<void>) => unknown;
+  fermeturePrete?: () => void;
+}
 
 interface Props {
   children: ReactNode;
@@ -54,6 +69,29 @@ export class ErreurBoundary extends Component<Props, State> {
   componentDidCatch(e: unknown, info: ErrorInfo) {
     console.error(`${MARQUE_FRONTIERE} ${traduire("frontiere.application")}`, e, info.componentStack);
     noterLaChute();
+    this.repondreALaFermeture();
+  }
+
+  componentWillUnmount() {
+    this.retirerReponseFermeture?.();
+    this.retirerReponseFermeture = null;
+  }
+
+  /** De quoi retirer la réponse à la fermeture, posée à la chute ; `null` avant elle. */
+  private retirerReponseFermeture: (() => void) | null = null;
+
+  /** Le processus principal demande la sauvegarde et attend : les prises s'arrêtent, rien d'autre ne s'écrit. */
+  private repondreALaFermeture() {
+    const api = (window as unknown as { api?: PontFermeture }).api;
+    if (this.retirerReponseFermeture || !api?.fermetureDemandeSauvegarde) return;
+    const retirer = api.fermetureDemandeSauvegarde(async () => {
+      try {
+        await arreterLesCaptures(BORNE_DES_CAPTURES_MS);
+      } finally {
+        api.fermeturePrete?.();
+      }
+    });
+    this.retirerReponseFermeture = typeof retirer === "function" ? (retirer as () => void) : () => {};
   }
 
   private recharger = () => (this.props.recharger ?? rechargerLaPage)();

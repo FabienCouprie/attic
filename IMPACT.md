@@ -15,10 +15,11 @@ fichier y renvoie.
 ## Ce que la vérification ordinaire voit, et ce qu'elle ne voit pas
 
 L'ordre de vérification d'`AGENTS.md` (`npx tsc -b`, `npx oxlint`, `npx vitest run`) heurte tous les
-gardes de vitest, ceux de `src/docs/` compris. La CI (`.github/workflows/ci.yml`) lance en plus deux
-épreuves Playwright, et deux seulement : `npm run test:electron`, qui ouvre l'application construite
-(`tests-e2e/pont-electron-vivant.spec.ts`), et `npm run test:empreintes`, la base du son des
-composants surveillés (`tests-e2e/empreintes.json`).
+gardes de vitest, ceux de `src/docs/` compris. La CI (`.github/workflows/ci.yml`) lance en plus
+trois épreuves Playwright, et trois seulement, par deux commandes : `npm run test:electron`, qui ouvre
+l'application construite (`tests-e2e/pont-electron-vivant.spec.ts`, et
+`tests-e2e/gestes-pendant-un-run-dans-electron.spec.ts`, ce qu'un geste fait au run en cours), et
+`npm run test:empreintes`, la base du son des composants surveillés (`tests-e2e/empreintes.json`).
 
 **Toute autre épreuve de `tests-e2e/` ne tourne que si on la lance.** C'est l'objet des lignes
 « À relancer » ci-dessous. Quatre précautions valent pour toutes :
@@ -145,7 +146,11 @@ composants surveillés (`tests-e2e/empreintes.json`).
   du paquet par un témoin versionné ; `src/ui/paquet/format-v2.test.ts` fige de même le format 2,
   celui d'un paquet qui emporte les fichiers des sous-nœuds d'un outil. Ces cas éprouvent
   `jamaisCache` sur des fiches fabriquées ; `src/docs/indices-moteur.test.ts` tient qu'une vraie
-  fiche le porte dans un exemple que le journal de passe joue.
+  fiche le porte dans un exemple que le journal de passe joue. Un geste pendant un run, « Arrêter »,
+  un réglage hors de la passe ou Ctrl+Z, est tenu dans l'application par
+  `tests-e2e/gestes-pendant-un-run-dans-electron.spec.ts`, que la CI lance avec
+  `npm run test:electron` : la passe est coupée si le geste touche un nœud qu'elle exécute, et va au
+  bout sinon.
 - **À relancer** : `npm run test:journal-de-passe`, dont le scénario des gestes refait Lancer après
   un ↺ et voit donc un nœud repris du cache qui aurait dû tourner, et dont le scénario « reglage »
   change un réglage par l'inspecteur : il voit la remise à zéro qui le suit, ce qu'elle garde au nœud

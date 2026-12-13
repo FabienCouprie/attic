@@ -1,31 +1,44 @@
 # Construire un exécutable Linux d'Attic
 
-Ce document dit tout ce qu'il faut faire pour produire Attic sous Linux. Le dépôt ne produit
-aujourd'hui qu'un installeur Windows (NSIS) ; rien de ce qui suit n'est encore fait, et rien n'a été
-construit ni lancé sous Linux pour l'écrire. Chaque affirmation sur le dépôt cite son fichier et sa
-ligne, relevés le 2026-11-02 sur `origin/master` (après la PR 282) ; là où le code a bougé depuis,
-le renvoi nomme, relevé le 2026-12-12, le symbole qui porte le fait plutôt qu'un numéro de ligne.
-Ce qui n'a pas été vérifié est marqué **non vérifié**. Les marches sont écrites pour Linux x86-64
-seulement ; arm64 est hors champ.
+Ce document a été écrit le 2026-11-02, comme le plan de ce qu'il fallait faire pour produire Attic
+sous Linux, quand le dépôt ne produisait qu'un installeur Windows (NSIS), et sans rien construire ni
+lancer sous Linux. **Depuis la v5.1.2 (2026-11-05), chaque release publie aussi une AppImage pour
+Linux x86-64**, construite sur `ubuntu-24.04` par le job `release-linux` de
+`.github/workflows/release.yml`. Depuis le 2026-12-06, ce job lance l'application dépliée sous
+`xvfb-run` avant de la publier, sans le bac à sable de Chromium : ce lancement éprouve le chargement
+des modules, de la page et du pont, rien d'autre. Il n'a tourné qu'à l'essai du 2026-12-06, sans
+publication ; les AppImage 5.1.2 et 5.1.3 lui sont antérieures. **Reste à faire ce que liste le
+§ 12**, d'abord les contrôles du § 9 sur une machine Linux. Les lignes déjà faites du § 2 et du § 12
+sont retirées, et le § 1 dit ce qui est fait ; les autres sections gardent le relevé et les raisons
+du plan, écrits avant qu'il soit fait.
+
+Chaque affirmation sur le dépôt cite son fichier et sa ligne, relevés le 2026-11-02 sur
+`origin/master` (après la PR 282) ; là où le code a bougé depuis, le renvoi nomme, relevé le
+2026-12-12, le symbole qui porte le fait plutôt qu'un numéro de ligne. Ce qui n'a pas été vérifié
+est marqué **non vérifié**. Les marches sont écrites pour Linux x86-64 seulement ; arm64 est hors
+champ.
 
 ## 1. En bref
 
-- **Cible recommandée : AppImage**, seule, en premier. C'est le seul format Linux pour lequel
-  `electron-updater` sait faire la mise à jour sans droits d'administrateur, et il ne demande ni
-  dépôt de paquets ni adresse de mainteneur. Le `.deb` vient ensuite, s'il est demandé (§ 3).
-- **Quatre exécutables tiers sont à fournir en version Linux** : songsee, acestep.cpp, audio.cpp
-  et stable-diffusion.cpp. Deux amonts publient des binaires Linux, deux sont à compiler (§ 5).
-- **Un défaut bloquant dans la configuration actuelle** : `build.files` exclut tous les `.so`
-  (dans `package.json`), donc `libonnxruntime.so.1` ; sans correction, tous les ponts ONNX du
-  processus principal tombent dans l'application Linux (§ 4.1).
+- **Cible : l'AppImage, seule** (`build.linux.target` dans `package.json`), publiée depuis la
+  v5.1.2. C'est le seul format Linux pour lequel `electron-updater` sait faire la mise à jour sans
+  droits d'administrateur, et il ne demande ni dépôt de paquets ni adresse de mainteneur. Le `.deb`
+  n'est pas produit ; il viendrait s'il est demandé (§ 3).
+- **Les quatre exécutables tiers ont leur version Linux** : songsee, acestep.cpp, audio.cpp et
+  stable-diffusion.cpp. Chacun est compilé depuis ses sources d'après son entrée `linux-x64` de
+  `scripts/outils-manifest.json`, et publié sur la release `assets` (§ 5).
+- **Le défaut des `.so` est corrigé** : `build.files` (dans `package.json`) excluait tous les
+  `.so`, donc `libonnxruntime.so.1`, et tous les ponts ONNX du processus principal seraient tombés
+  dans l'application Linux. Il n'exclut plus que les dossiers d'onnxruntime des autres plateformes
+  (§ 4.1).
 - **Le processus principal est déjà en grande partie portable** : les noms d'exécutables, la
   recherche de Python et de Julia, l'arrêt des travaux et les chemins passent déjà par
   `process.platform` (§ 6).
-- **Où construire : un job `ubuntu-24.04` dans `.github/workflows/release.yml`**, jamais dans
-  `E:\attic` par WSL (§ 7).
+- **Où construire : le job `release-linux` de `.github/workflows/release.yml`**, sur
+  `ubuntu-24.04`, et jamais dans `E:\attic` par WSL (§ 7).
 - **Ce qui ne marchera pas tout de suite** : le calcul ONNX sur la carte graphique (DirectML
-  n'existe pas sous Linux), CUDA, et le bac à sable de Chromium dans un AppImage sous Ubuntu 24.04
-  (§ 10).
+  n'existe pas sous Linux), CUDA, et, **non mesuré** sur Attic, le bac à sable de Chromium dans un
+  AppImage sous Ubuntu 24.04 (§ 10).
 
 ## 2. Le relevé : ce qui suppose Windows
 

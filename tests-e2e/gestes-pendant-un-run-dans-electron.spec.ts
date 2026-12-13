@@ -31,12 +31,15 @@
 // du geste : un calcul fini avant l'aurait laissé vert sans rien prouver. Un cas qui exige une
 // coupure la demande en dix secondes, quand il reste plus de vingt-cinq secondes de calcul :
 // l'arrêt mesuré prend 0,3 s, et un arrêt qui n'atteint pas le worker attend la fin du calcul.
+// Les cas qui vont au bout ne prennent que 8 s de son, et le paient donc moins : ils tournent dans
+// la CI.
 //
 // ═══ L'APPLICATION ÉPROUVÉE ═══
 //
 // Celle de `dist/`, sur un profil jetable, hors ligne. Jamais un serveur de développement : celui
 // d'une autre session servirait un autre code (PR #581). Le premier geste de chaque cas vérifie
-// donc l'adresse chargée, et que `dist/` n'est pas plus vieux que `src/`.
+// donc l'adresse chargée, et que `dist/` n'est pas plus vieux que `src/`. La CI lance ces cas après
+// `npm run build`, par `npm run test:electron`, avec `pont-electron-vivant.spec.ts`.
 import { test, expect, _electron as electron, type ElectronApplication, type Page } from "@playwright/test";
 import { existsSync, mkdtempSync, readdirSync, statSync } from "fs";
 import { tmpdir } from "os";
@@ -230,7 +233,7 @@ test.describe("un geste pendant un run, dans l'application construite", () => {
   });
 
   test("RÉGLER UN NŒUD QUE LE RUN N'EXÉCUTE PAS LE LAISSE ALLER AU BOUT (PR #614)", async () => {
-    const s = await ouvrir(graphe(12, false));
+    const s = await ouvrir(graphe(8, false));
     try {
       const { page } = s;
       await lancerEtLaisserPartir(page);
@@ -249,7 +252,7 @@ test.describe("un geste pendant un run, dans l'application construite", () => {
   });
 
   test("CTRL+Z QUI NE CHANGE AUCUN NŒUD DE LA PASSE LA LAISSE ALLER AU BOUT (PR #636)", async () => {
-    const s = await ouvrir(graphe(12, false));
+    const s = await ouvrir(graphe(8, false));
     try {
       const { page } = s;
       await lancerEtLaisserPartir(page);

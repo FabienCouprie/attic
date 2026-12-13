@@ -111,6 +111,8 @@ function Atelier() {
   const grapheRacineRef = useRef<{ nodes: NoeudAtelier[]; edges: Edge[] } | null>(null);
   const [enExecution, setEnExecution] = useState(false);
   const enExecRef = useRef(false);
+  /** Lu par l'import et le vidage du canevas, qui demandent confirmation pendant un run. Stable. */
+  const runEnCours = useCallback(() => enExecRef.current, []);
   // ── Les réglages retenus d'une session à l'autre, dans hooks/usePreferencesAtelier.ts ──
   const {
     paletteOuverte, togglePalette, sauvegardeAutoActive, basculerSauvegardeAuto,
@@ -177,6 +179,7 @@ function Atelier() {
   const { pushHistorique, undo, redo, fermerOnglet, detacherFichier } = useHistorique({
     noeudsRef, aretesRef, grapheRacineRef, envoyer, remettreAZero: reinitialiserApresHistorique,
     setNodes, setEdges, setPile, setSel, setCurrentFilePath, pile, currentFilePath, nodes,
+    runEnCours,
   });
 
   // LA PRIORITÉ N'EST PLUS RECOPIÉE DANS LES NŒUDS : elle vit dans `ui/priorite.ts`, et seul le bouton
@@ -410,7 +413,7 @@ function Atelier() {
     nodes, edges, setNodes, setEdges, rfInstance, repertoire,
     sauvegarderContexteCourant, grapheRacineRef, setPile, vueAPoserRef,
     reinitialiserNoeud, supprimerNoeud, lancerRef, envoyer,
-    currentFilePath, setCurrentFilePath, ouvertureANoterRef,
+    currentFilePath, setCurrentFilePath, ouvertureANoterRef, runEnCours,
   });
 
   /**
@@ -447,14 +450,15 @@ function Atelier() {
       // exemple est cadré, la question se pose donc avant de l'ouvrir.
       const normaliser = (c: string) => c.replace(/\\/g, "/").toLowerCase();
       const estExemple = !!dossier && normaliser(choisi.chemin).startsWith(normaliser(dossier) + "/");
-      await importer(new File([choisi.contenu], choisi.nom, { type: "application/json" }), { cadrer: estExemple });
-      if (estExemple) setCurrentFilePath(choisi.chemin);
+      // ET RIEN N'EST POSÉ SI L'OUVERTURE N'A PAS EU LIEU : renoncer pendant un run laissait sinon le
+      // projet d'avant à l'écran sous le chemin de l'exemple.
+      const ouvert = await importer(new File([choisi.contenu], choisi.nom, { type: "application/json" }), { cadrer: estExemple });
+      if (ouvert && estExemple) setCurrentFilePath(choisi.chemin);
       return;
     }
     const ex = EXEMPLES.find((e) => e.id === id);
     if (!ex) return;
-    await importer(fichierDExemple(ex), { cadrer: true });
-    setCurrentFilePath(null);
+    if (await importer(fichierDExemple(ex), { cadrer: true })) setCurrentFilePath(null);
   }, [importer, setCurrentFilePath]);
 
   // ── Trois commandes de la barre qui ont besoin de l'atelier, dans hooks/useCommandesBarre.ts ──

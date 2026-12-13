@@ -51,6 +51,20 @@ const DICO: Record<string, Record<Langue, string>> = {
     en: "« {chemin} » could not be read again: it may have been moved or deleted. This window's project has not changed.",
   },
   "persistance.importInvalide": { fr: "Fichier invalide : ce n'est pas un workflow Attic (JSON illisible).", en: "Invalid file: not an Attic workflow (unreadable JSON)." },
+  // OUVRIR UN PROJET OU VIDER LE CANEVAS PENDANT UN RUN L'ABANDONNE, et ne le disait pas : demandé par
+  // Fabien le 2026-12-13, une alerte qui conseille de sauvegarder d'abord, et laisse renoncer.
+  "persistance.importPendantRun": {
+    fr: "Une exécution est en cours. Ouvrir un autre projet l'abandonne, et le projet actuel est remplacé avec ses résultats. Sauvegardez-le d'abord pour le garder ; « Exporter le projet avec ses données (.attic) » garde aussi les résultats déjà calculés. Ouvrir quand même ?",
+    en: "A run is in progress. Opening another project abandons it, and the current project is replaced along with its results. Save it first to keep it; “Export the project with its data (.attic)” also keeps the results already computed. Open anyway?",
+  },
+  "persistance.rechargerPendantRun": {
+    fr: "Une exécution est en cours. Recharger le fichier l'abandonne, et ses résultats sont perdus avec le graphe de cette fenêtre. « Enregistrer sous… » garde ce graphe dans un autre fichier ; « Exporter le projet avec ses données (.attic) » garde aussi les résultats déjà calculés. Recharger quand même ?",
+    en: "A run is in progress. Reloading the file abandons it, and its results are lost along with this window's graph. “Save as…” keeps this graph in another file; “Export the project with its data (.attic)” also keeps the results already computed. Reload anyway?",
+  },
+  "workflow.viderPendantRun": {
+    fr: "Une exécution est en cours. Vider le canevas l'abandonne, et ses résultats sont perdus : Ctrl+Z rend le graphe, pas les résultats. Sauvegardez d'abord pour les garder ; « Exporter le projet avec ses données (.attic) » garde aussi les résultats déjà calculés. Vider quand même ?",
+    en: "A run is in progress. Clearing the canvas abandons it, and its results are lost: Ctrl+Z brings back the graph, not the results. Save first to keep them; “Export the project with its data (.attic)” also keeps the results already computed. Clear anyway?",
+  },
   // LE PAQUET `.attic`, demandé par Fabien le 2026-11-16 : un projet et les données de son cache.
   "persistance.paquetRefuse": { fr: "Ce paquet .attic n'a pas été ouvert, et le projet ouvert n'a pas changé : {raison}", en: "This .attic package was not opened, and the open project has not changed: {raison}" },
   "paquet.refus.tronque": { fr: "l'archive est tronquée ou abîmée.", en: "the archive is truncated or damaged." },

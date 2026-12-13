@@ -98,6 +98,12 @@ jobs:
       # RELEVÉ SUR LA PASSE DU 2026-10-21, et non supposé : « 3 passed, 1 skipped (17.7s) » sur le
       # coureur Windows, l'ignoré étant l'étiqueteur. J'avais annoncé deux abandons en comptant
       # Whisper parmi les modèles absents, faute d'avoir lu le `postinstall` qui le ramène.
+      #
+      # LES GESTES PENDANT UN RUN TOURNENT DANS LA MÊME COMMANDE depuis le 2026-12-13, à la demande
+      # de Fabien : `tests-e2e/gestes-pendant-un-run-dans-electron.spec.ts` tient « Arrêter », un
+      # réglage hors de la passe et Ctrl+Z pendant un calcul, les corrections des PR #614, #628, #634
+      # et #636. Aucun modèle : le nœud lent est PGHI, calculé dans un worker. 1,3 min de plus,
+      # mesurées sur le poste de développement.
       - name: Electron end-to-end
         run: npm run test:electron
 

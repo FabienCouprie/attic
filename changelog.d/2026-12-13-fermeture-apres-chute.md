@@ -1,0 +1,23 @@
+### Fixed
+
+- **FERMER L'APPLICATION APRÈS UNE CHUTE NE VIDE PLUS LE PROJET.** Décision D4-B de Fabien du 2026-12-13, sur un défaut trouvé en éprouvant D3-C (PR #650) dans Electron, et antérieur à elle.
+  - **Ce qui se passait, mesuré dans Electron** sur `master` 9aa914d4 (construction de l'arbre, profil jetable, faute plantée dans le rendu d'`Atelier` sur un graphe non vide). Un projet de 7 nœuds ouvert, la séance reprise, l'atelier tombé dans la frontière globale, puis la fenêtre fermée au lieu d'un clic. Le fichier du projet a été réécrit avec 0 nœud, 5 051 octets devenus 100, et l'en-cours avec lui. La relance ouvrait un canevas vide : le projet était perdu.
+  - **La cause, lue dans le code.** L'écoute de la demande de sauvegarde à la fermeture (`ui/hooks/useSauvegardeAutomatique.ts`) ne se retirait jamais. L'atelier démonté, elle appelait encore la sauvegarde du dernier rendu qui l'avait atteinte : celui d'avant la reprise, au graphe vide, puisque `useEnCours` pose le graphe dans un effet. Rien n'y étant noté comme déjà écrit, la décision était « à écrire ».
+  - **La correction.**
+    - `electron/preload.cjs` : `fermetureDemandeSauvegarde` rend de quoi se désabonner, comme les écoutes de progression du même fichier.
+    - `ui/hooks/useSauvegardeAutomatique.ts` : l'écoute part avec l'atelier.
+    - `ui/ErreurBoundary.tsx` : tant qu'elle montre son écran, la frontière globale répond elle-même à la fermeture, sans écrire le projet. Les prises en cours, qui vivent hors de l'atelier, s'arrêtent et s'écrivent d'abord, comme à toute fermeture (D21-C) ; sans prise, la réponse part aussitôt, et le processus principal n'attend pas ses 3 s.
+  - **Vu rouge sur le code d'avant.** Deux cas neufs de `ui/fermeture-apres-chute.test.ts` tombent :
+    - la fermeture après une chute à la reprise y écrit le graphe vide d'avant la reprise ;
+    - l'écoute survit au démontage.
+    - Le premier cas de `electron/preload-fermeture.test.ts`, qui charge le vrai préchargement sur un faux « electron », tombe aussi : le pont ne rendait pas de quoi se désabonner.
+    - Deux fautes plantées puis retirées tiennent la réponse de la frontière. Sans l'arrêt des prises, le cas de la prise tombe. Sans aucune réponse, ce qui serait D4-A, trois cas tombent.
+  - **Vérifié dans Electron** sur la construction de l'arbre (`master` 5364797c plus ce changement), même faute, profil jetable, par une sonde hors du dépôt.
+    - Après une chute, la fenêtre se ferme en 142 ms, et le projet reste identique à l'octet près (5 757 octets, 7 nœuds).
+    - La relance reprend l'en-cours de 7 nœuds et retombe, avec « Réessayer » seul : la marque de D3-C part avec la fenêtre. Un « Réessayer » suffit à offrir « Ouvrir sans le graphe en cours ». Refermée là, la fenêtre se ferme en 95 ms, et le projet est toujours intact.
+    - En séance, sans chute, la sauvegarde de fermeture écrit toujours par le vrai pont. Un caractère effacé dans la note du projet arrive dans le fichier (5 051 → 5 710 octets). Sans geste, rien ne s'écrit.
+  - **Vérifié dans l'ordre.** `npx tsc -b` passe. `npx oxlint`, lancé sans argument depuis la racine de l'arbre, ne relève rien dans les fichiers touchés. Les cas voisins de vitest ont été relancés : `electron`, `src/docs`, `ui/hooks`, la frontière, les prises, `sans-le-graphe`, la sauvegarde, `fenetre` et le journal. Il y a 131 fichiers, dont 129 verts et 2 sautés, et 1 850 cas, dont 1 838 verts et 12 sautés, en 161 s. `npm run changelog:essai` lit ce fragment.
+  - **Ce qui reste.**
+    - Une chute en pleine séance n'écrit plus le dernier graphe affiché à la fermeture. Le fichier reste celui de la dernière sauvegarde automatique, et l'en-cours celui du journal, qui perd au plus les 1,5 dernières secondes de gestes, comme avant ce changement.
+    - En mode dev, `StrictMode` posait deux écoutes, donc deux sauvegardes à chaque fermeture, et n'en pose plus qu'une (lu, non mesuré).
+    - Les fermetures en séance qui écrivent ont pris 0,23 s, puis 7,6 s, 20,5 s et 3,07 s, sur une machine à 100 % de processeur, prise par les passes d'autres sessions. Sans écriture, elles prennent moins de 0,2 s. Le fichier était chaque fois entier. Ce chemin est celui d'avant, sauf le désabonnement, et la lenteur n'est pas comparée à `master` : non attribuée.

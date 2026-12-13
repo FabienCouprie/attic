@@ -49,6 +49,8 @@ export interface OptionsPersistance {
    * reprise dans `hooks/useEnCours.ts`. Le premier rendu qui porte ce graphe le note comme déjà écrit.
    */
   ouvertureANoterRef: MutableRefObject<boolean>;
+  /** Vrai si une exécution tourne : l'import le lit avant d'abandonner le graphe ouvert. */
+  runEnCours?: () => boolean;
 }
 
 export function usePersistance(o: OptionsPersistance) {

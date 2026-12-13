@@ -15,6 +15,7 @@ import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import type { EnvoiDuCache } from "../moteur";
 import type { Edge } from "@xyflow/react";
 
+import { useI18n } from "../../i18n";
 import {
   annuler, ceQueChangeLaPose, instantane, noterAction, pilesVides, retablir,
   type ContexteHistorique, type EntreeHistorique, type PilesHistorique,
@@ -43,12 +44,15 @@ export interface OptionsHistorique {
   currentFilePath: string | null;
   /** Les nœuds de l'état : leur changement déclenche le balayage des URL de médias. */
   nodes: readonly unknown[];
+  /** Vrai si une exécution tourne : vider le canevas l'abandonnerait, et demande donc confirmation. */
+  runEnCours?: () => boolean;
 }
 
 export function useHistorique({
   noeudsRef, aretesRef, grapheRacineRef, envoyer, remettreAZero,
-  setNodes, setEdges, setPile, setSel, setCurrentFilePath, pile, currentFilePath, nodes,
+  setNodes, setEdges, setPile, setSel, setCurrentFilePath, pile, currentFilePath, nodes, runEnCours,
 }: OptionsHistorique) {
+  const { t } = useI18n();
   const pilesRef = useRef<PilesHistorique<any, any>>(pilesVides());
   // LES DEUX PILES TIENNENT LES URL DE MÉDIAS DE LEURS INSTANTANÉS : Ctrl+Z et Ctrl+Y doivent rendre
   // des lecteurs qui jouent. Une entrée sortie au-delà du plafond, ou effacée par une action neuve,
@@ -144,9 +148,14 @@ export function useHistorique({
   // Les RÉSULTATS, eux, ne sont pas dans l'historique : ils sont oubliés plus bas, leurs URL
   // révoquées, et le run suivant les refait. Ce commentaire disait le contraire, d'avant le
   // magasin des résultats.
+  //
+  // ET PENDANT UN RUN, IL DEMANDE : vider le canevas abandonne l'exécution en cours, et Ctrl+Z ne
+  // rend pas ses résultats. Demandé par Fabien le 2026-12-13, une alerte qui conseille de
+  // sauvegarder d'abord ; renoncer ne touche à rien.
   const fermerOnglet = useCallback((id: string) => {
     void id;
     if (noeudsRef.current.length === 0 && pile.length === 0) return;
+    if (runEnCours?.() && !window.confirm(t("workflow.viderPendantRun"))) return;
     pushHistorique({ pile, racine: grapheRacineRef.current, cheminFichier: currentFilePath });
     setNodes([]);
     setEdges([]);
@@ -160,7 +169,7 @@ export function useHistorique({
     // niveau et le message du workflow effacé, marqué « terminé » sans avoir tourné. Relevé par
     // Fabien, reproduit, et explique dans `ui/oubli-noeuds.ts`.
     oublierNoeuds([]);
-  }, [setNodes, setEdges, pushHistorique, pile, currentFilePath]);
+  }, [setNodes, setEdges, pushHistorique, pile, currentFilePath, runEnCours, t]);
 
   // Détacher le projet de son fichier SANS toucher au canevas : l'équivalent d'un
   // « nouveau projet » qui garde le graphe. Le nom disparaît de la barre d'outils,

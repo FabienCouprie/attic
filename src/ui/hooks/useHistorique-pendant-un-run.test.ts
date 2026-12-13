@@ -11,7 +11,7 @@
 // LE CROCHET EST RENDU, et le cas regarde ce que Ctrl+Z demande : la règle de ce qui change a ses
 // propres cas dans `ui/historique.test.ts`. Le canevas n'est pas monté : le cas pose lui-même, dans
 // les références, l'état que l'écran montrerait après chaque geste.
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { useHistorique } from "./useHistorique";
@@ -25,24 +25,25 @@ const arete = (source: string, target: string) =>
 const graphe = () => [noeud("src"), noeud("lent"), noeud("fin")];
 
 /** Le crochet rendu sur src → lent → fin, au niveau racine, avec ce qu'il envoie et remet à zéro. */
-async function atelier() {
+async function atelier(run = false) {
   const noeudsRef = { current: graphe() as any[] };
   const aretesRef = { current: [arete("src", "lent"), arete("lent", "fin")] as any[] };
   const envoyer = vi.fn((_c: unknown) => []);
   const remettreAZero = vi.fn((_ids: ReadonlySet<string>) => {});
+  const setNodes = vi.fn();
   let gestes: ReturnType<typeof useHistorique> | null = null;
   const Temoin = () => {
     gestes = useHistorique({
       noeudsRef, aretesRef, grapheRacineRef: { current: null }, envoyer: envoyer as never, remettreAZero,
-      setNodes: vi.fn(), setEdges: vi.fn(), setPile: vi.fn(), setSel: vi.fn(), setCurrentFilePath: vi.fn(),
-      pile: [], currentFilePath: null, nodes: [],
+      setNodes, setEdges: vi.fn(), setPile: vi.fn(), setSel: vi.fn(), setCurrentFilePath: vi.fn(),
+      pile: [], currentFilePath: null, nodes: [], runEnCours: () => run,
     });
     return null;
   };
   const racine = createRoot(document.createElement("div"));
   await act(async () => { racine.render(createElement(Temoin)); });
   return {
-    noeudsRef, envoyer, remettreAZero, gestes: () => gestes!,
+    noeudsRef, envoyer, remettreAZero, setNodes, gestes: () => gestes!,
     remis: () => remettreAZero.mock.calls.map(([ids]) => [...ids].sort()),
     abandons: () => envoyer.mock.calls.filter(([c]) => (c as { ids?: unknown }).ids === "tout").length,
     fermer: () => act(async () => { racine.unmount(); }),
@@ -88,6 +89,43 @@ describe("Ctrl+Z et Ctrl+Y pendant un run", () => {
     a.gestes().undo();
     expect(a.remis()).toEqual([]);
     expect(a.abandons()).toBe(1);
+    await a.fermer();
+  });
+});
+
+// DEMANDÉ PAR FABIEN LE 2026-12-13 : vider le canevas pendant un run l'abandonnait sans un mot, et
+// Ctrl+Z ne rend pas les résultats. Une alerte conseille de sauvegarder d'abord, et laisse renoncer.
+describe("vider le canevas pendant un run", () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it("DEMANDE D'ABORD, ET RENONCER NE TOUCHE À RIEN : ni le canevas, ni le moteur, ni l'historique", async () => {
+    const confirmer = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const a = await atelier(true);
+    a.gestes().fermerOnglet("wf-1");
+    expect(confirmer).toHaveBeenCalledTimes(1);
+    expect(confirmer.mock.calls[0][0], "la question doit conseiller de sauvegarder").toMatch(/Sauvegardez/);
+    expect(a.setNodes, "renoncer a vidé le canevas").not.toHaveBeenCalled();
+    expect(a.abandons(), "renoncer a abandonné le run").toBe(0);
+    a.gestes().undo();
+    expect(a.setNodes, "renoncer a laissé une entrée d'historique").not.toHaveBeenCalled();
+    await a.fermer();
+  });
+
+  it("ACCEPTER VIDE COMME AVANT, et le run est abandonné", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const a = await atelier(true);
+    a.gestes().fermerOnglet("wf-1");
+    expect(a.setNodes).toHaveBeenCalledWith([]);
+    expect(a.abandons()).toBe(1);
+    await a.fermer();
+  });
+
+  it("SANS RUN, RIEN N'EST DEMANDÉ", async () => {
+    const confirmer = vi.spyOn(window, "confirm");
+    const a = await atelier(false);
+    a.gestes().fermerOnglet("wf-1");
+    expect(confirmer).not.toHaveBeenCalled();
+    expect(a.setNodes).toHaveBeenCalledWith([]);
     await a.fermer();
   });
 });
