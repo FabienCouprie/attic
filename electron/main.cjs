@@ -83,6 +83,7 @@ const { installerIpcPdf } = require("./ipc-pdf.cjs");
 const { installerSauvegardeAvantFermeture } = require("./fermeture-sauvegarde.cjs");
 const {
   fenetreDe, uneSeuleFois, requeteDeFenetre, adresseDeFichier, adresseDeDeveloppement, ADRESSE_DE_DEVELOPPEMENT,
+  registreDesAteliers,
 } = require("./fenetres.cjs");
 const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { dossierRessourcesVoulu, migrerRessources } = require("./dossier-ressources.cjs");
@@ -294,6 +295,10 @@ protocol.registerSchemesAsPrivileged([{
 // lit : un dialogue se rattache à la fenêtre qui le demande, voir `electron/fenetres.cjs`.
 let fenetre = null;
 
+// LES FENÊTRES D'ATELIER, et elles seules : `getAllWindows()` rend aussi le journal et les boîtes de
+// panne. La mise à jour y prend celle qui sauvegarde avant l'installation. Voir `electron/fenetres.cjs`.
+const ateliers = registreDesAteliers();
+
 // En dev, forcer un rechargement sans cache du renderer pour éviter qu'un ancien build Vite ne
 // soit réutilisé par la session Electron (HTTP cache, V8 code cache, CacheStorage, localStorage,
 // etc. entre deux redémarrages). UNE FOIS PAR PROCESSUS : fait à chaque fenêtre, il vidait le
@@ -334,6 +339,7 @@ async function creerFenetre({ nouvelle = false } = {}) {
     },
   });
   if (!fenetre || fenetre.isDestroyed()) fenetre = f;
+  ateliers.inscrire(f);
 
   // Les liens externes (favoris « Banque de son », `<a target="_blank">`) doivent
   // s'ouvrir dans le NAVIGATEUR du système, pas dans une fenêtre Electron : sinon
@@ -623,7 +629,7 @@ ecrireLaProposition(interpretesEnUsage());
 // ─── Auto-updater : configuration + IPC ───
 // Les mises à jour vivent dans `ipc-maj.cjs` depuis le 2026-11-07. L'appel reste ici, à la place
 // du code qu'il remplace, pour que les canaux s'enregistrent dans le même ordre qu'avant.
-installerIpcMaj({ ipcMain, BrowserWindow, autoUpdater, CHEMIN_SAUVEGARDE_MAJ });
+installerIpcMaj({ ipcMain, BrowserWindow, autoUpdater, CHEMIN_SAUVEGARDE_MAJ, fenetresAtelier: ateliers.ouverts });
 
 // L'impression d'un SVG en PDF, pour « SVG vers PDF » : une vue détachée, sans script ni réseau.
 installerIpcPdf({ ipcMain, WebContentsView, session });

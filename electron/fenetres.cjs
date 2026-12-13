@@ -92,7 +92,29 @@ function uneFenetreVivante(fenetres) {
   return fenetres.find((f) => f && !f.isDestroyed()) || null;
 }
 
+/**
+ * Les fenêtres d'atelier, celles que `creerFenetre` ouvre sur la page d'Attic, la plus ancienne d'abord.
+ *
+ * `BrowserWindow.getAllWindows()` NE LES DISTINGUE PAS : il rend aussi la fenêtre du journal
+ * (`fenetre-journal.cjs`) et les boîtes de panne (`boite-attic.cjs`), dont les préchargements n'ouvrent
+ * aucun canal de l'atelier. ET SON ORDRE N'EST PAS CELUI DE L'OUVERTURE : la plus récente d'abord,
+ * mesuré le 2026-12-14 sous Electron 43.8.3 et Windows, ce que sa documentation ne dit pas. Ce qui ne
+ * s'adresse qu'à une page d'Attic se prend ici. Une fenêtre sort du registre à sa fermeture.
+ */
+function registreDesAteliers() {
+  const ateliers = new Set();
+  return {
+    inscrire(fenetre) {
+      ateliers.add(fenetre);
+      fenetre.once("closed", () => ateliers.delete(fenetre));
+      return fenetre;
+    },
+    ouverts: () => [...ateliers].filter((f) => !f.isDestroyed()),
+  };
+}
+
 module.exports = {
   PARAMETRE_FENETRE, VALEUR_NOUVELLE, ADRESSE_DE_DEVELOPPEMENT,
   fenetreDe, uneSeuleFois, requeteDeFenetre, adresseDeFichier, adresseDeDeveloppement, uneFenetreVivante,
+  registreDesAteliers,
 };

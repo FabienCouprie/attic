@@ -14,8 +14,9 @@
 // ═══ UNE VUE DÉTACHÉE, ET NON UNE FENÊTRE CACHÉE ═══
 //
 // Une `WebContentsView` jamais attachée imprime aussi bien, relevé le même jour, et elle n'entre pas
-// dans `BrowserWindow.getAllWindows()`. Une fenêtre cachée y entrerait, et la mise à jour, qui prend
-// la première fenêtre vivante de cette liste pour demander la sauvegarde, pourrait tomber sur elle.
+// dans `BrowserWindow.getAllWindows()`. Une fenêtre cachée y entrerait, et tout ce qui choisit dans
+// cette liste pourrait tomber sur elle. La mise à jour, qui y prenait la fenêtre à qui demander la
+// sauvegarde, la prend depuis le 2026-12-14 parmi les ateliers (`registreDesAteliers`, `fenetres.cjs`).
 //
 // ═══ CE QUE LA PAGE A LE DROIT DE FAIRE : RIEN ═══
 //

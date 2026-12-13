@@ -20,9 +20,11 @@ const { uneFenetreVivante } = require("./fenetres.cjs");
  * @param ipcMain                 le récepteur des IPC ;
  * @param BrowserWindow           pour écrire à toutes les fenêtres ;
  * @param autoUpdater             celui d'`electron-updater`, ou `null` en développement ;
- * @param CHEMIN_SAUVEGARDE_MAJ   le chemin de la sauvegarde prise avant l'installation.
+ * @param CHEMIN_SAUVEGARDE_MAJ   le chemin de la sauvegarde prise avant l'installation ;
+ * @param fenetresAtelier         rend les fenêtres d'atelier ouvertes, la plus ancienne d'abord
+ *                                (`registreDesAteliers` de `fenetres.cjs`).
  */
-function installerIpcMaj({ ipcMain, BrowserWindow, autoUpdater, CHEMIN_SAUVEGARDE_MAJ }) {
+function installerIpcMaj({ ipcMain, BrowserWindow, autoUpdater, CHEMIN_SAUVEGARDE_MAJ, fenetresAtelier }) {
   // ─── Auto-updater : configuration + IPC ───
   let infoMaj = etatNeutre();
 
@@ -64,7 +66,11 @@ function installerIpcMaj({ ipcMain, BrowserWindow, autoUpdater, CHEMIN_SAUVEGARD
         // mais on peut sauvegarder le localStorage via le main process
         // en demandant au renderer de nous l'envoyer. À UNE SEULE FENÊTRE : toutes lisent le même
         // stockage, et deux réponses écriraient le même fichier en même temps.
-        uneFenetreVivante(BrowserWindow.getAllWindows())?.webContents.send("maj:backup-demande");
+        // ET À UNE FENÊTRE D'ATELIER. `getAllWindows()` rend la plus récente d'abord, mesuré le
+        // 2026-12-14 sous Electron 43.8.3 : le journal ou une boîte de panne ouverts après l'atelier
+        // passaient devant lui, et ils n'écoutent pas ce canal. Rien n'était alors sauvegardé. Voir
+        // `ipc-maj.test.ts`.
+        uneFenetreVivante(fenetresAtelier())?.webContents.send("maj:backup-demande");
       } catch {}
       envoyerInfoMaj();
     });
@@ -77,8 +83,10 @@ function installerIpcMaj({ ipcMain, BrowserWindow, autoUpdater, CHEMIN_SAUVEGARD
     });
   }
 
-  // À TOUTES LES FENÊTRES : chacune a son bouton de mise à jour. L'envoi reste écrit en toutes
-  // lettres, `webContents.send("maj:info", …)` : c'est la forme que `pont-canaux.test.ts` lit.
+  // À TOUTES LES FENÊTRES : chaque atelier a son bouton de mise à jour. Le journal et les boîtes de
+  // panne le reçoivent aussi, sans dommage : leurs préchargements n'écoutent pas ce canal. L'envoi
+  // reste écrit en toutes lettres, `webContents.send("maj:info", …)` : c'est la forme que
+  // `pont-canaux.test.ts` lit.
   function envoyerInfoMaj() {
     for (const f of BrowserWindow.getAllWindows()) {
       if (!f.isDestroyed()) f.webContents.send("maj:info", infoMaj);
