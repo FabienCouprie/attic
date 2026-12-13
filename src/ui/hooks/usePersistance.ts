@@ -16,6 +16,7 @@ import { useI18n } from "../../i18n";
 import { contenuEtRendu, decisionSauvegardeAuto, enCoursMarque, type DecisionSauvegarde, type DejaEcrit } from "../sauvegarde-auto";
 import { demarrage, ecrireEncours, ecrireEncoursPropre } from "../fenetre";
 import { changeSurLeDisque, empreinteDeLEnCours, empreinteTexte } from "../fichier-change-ailleurs";
+import { messageDuRefus, SANS_CREER_DOSSIER } from "../dossier-du-projet";
 import { exporterPaquet } from "../paquet/exporter-paquet";
 import { metasEmployes, tousLesMetas, type NoeudG } from "../../core";
 import { registreUI } from "../registre-actif";
@@ -226,14 +227,23 @@ export function usePersistance(o: OptionsPersistance) {
       try { ecrireEncours(avecEmpreinte(encours), chemin); } catch {}
       return "change-ailleurs";
     }
-    const ecrit = await api.ecrireFichier(chemin, json);
+    // SANS RECRÉER SON DOSSIER (D26-A) : un dossier déplacé ou supprimé refuse l'écriture, et le
+    // battement suivant réessaie, jusqu'à son retour. Voir `ui/dossier-du-projet.ts`.
+    const ecrit = await api.ecrireFichier(chemin, json, SANS_CREER_DOSSIER);
     // UN REFUS N'EST PAS UNE ÉCRITURE : le contenu reste « à écrire », et le battement suivant
     // réessaie. La personne l'apprend une fois par fichier — une alerte toutes les trente
     // secondes rendrait l'application inutilisable, et le silence lui ferait perdre son travail.
     if (!ecrit) {
+      // LE GRAPHE VA DANS L'EN-COURS, faute d'aller dans le fichier, comme pour un fichier changé
+      // ailleurs, et pour la même raison : à la fermeture, rien d'autre ne garde le dernier geste.
+      // AVANT L'ALERTE, qui peut tenir la page jusqu'à ce que le principal ferme la fenêtre. Sans la
+      // marque d'un fichier à jour : la séance reprise voudra l'écrire.
+      try { ecrireEncours(avecEmpreinte(encours), chemin); } catch {}
       if (echecSignaleRef.current !== chemin && typeof alert !== "undefined") {
         echecSignaleRef.current = chemin;
-        alert(t("persistance.sauvegardeAutoRefusee").replace("{chemin}", String(chemin)));
+        // LA VRAIE CAUSE quand c'est le dossier (D27-A), les trois causes générales sinon.
+        const cles = { general: "persistance.sauvegardeAutoRefusee", sansDossier: "persistance.sauvegardeAutoSansDossier" };
+        alert(await messageDuRefus(api, String(chemin), cles, t));
       }
       return "echec";
     }
@@ -319,9 +329,11 @@ export function usePersistance(o: OptionsPersistance) {
     const chemin = currentFilePathRef.current;
     if (!chemin || !api?.ecrireFichier) return;
     const { json, encours } = buildExportData();
-    // UN REFUS SE DIT, comme pour Ctrl+S : le conflit reste, et rien n'est tenu pour écrit.
-    if (!(await api.ecrireFichier(chemin, json))) {
-      if (typeof alert !== "undefined") alert(t("persistance.changeAilleurs.refuse").replace("{chemin}", chemin));
+    // UN REFUS SE DIT, comme pour Ctrl+S : le conflit reste, et rien n'est tenu pour écrit. Le dossier
+    // n'est pas recréé (D26-A), et son absence se dit (D27-A) : voir `ui/dossier-du-projet.ts`.
+    if (!(await api.ecrireFichier(chemin, json, SANS_CREER_DOSSIER))) {
+      const cles = { general: "persistance.changeAilleurs.refuse", sansDossier: "persistance.changeAilleurs.sansDossier" };
+      if (typeof alert !== "undefined") alert(await messageDuRefus(api, chemin, cles, t));
       return;
     }
     const courant = contenuEtRendu(json);

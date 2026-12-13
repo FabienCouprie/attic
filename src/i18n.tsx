@@ -21,6 +21,13 @@ const DICO: Record<string, Record<Langue, string>> = {
     fr: "La sauvegarde automatique de « {chemin} » a été refusée (disque plein, fichier verrouillé, ou dossier non autorisé). Elle réessaiera toutes les 30 secondes. Ctrl+S ouvrira le dialogue d'enregistrement : confirmer l'emplacement autorise l'application à y écrire.",
     en: "The autosave of « {chemin} » was refused (disk full, file locked, or folder not allowed). It will retry every 30 seconds. Ctrl+S will open the save dialog: confirming the location allows the application to write there.",
   },
+  // LE DOSSIER D'UN PROJET QUI N'EST PLUS LÀ (D26-A et D27-A, décidées par Fabien le 2026-12-13) : il
+  // n'est pas recréé, et le refus dit sa vraie cause. `{cause}` est l'une des deux premières clés.
+  // Voir `ui/dossier-du-projet.ts`.
+  "persistance.dossier.absent": { fr: "son dossier, « {dossier} », n'existe plus : il a été déplacé, renommé ou supprimé, ou son disque n'est plus branché. Attic ne le recrée pas", en: "its folder, « {dossier} », no longer exists: it was moved, renamed or deleted, or its drive is no longer connected. Attic does not recreate it" },
+  "persistance.dossier.fichier": { fr: "son dossier, « {dossier} », n'en est plus un : un fichier porte maintenant ce nom", en: "its folder, « {dossier} », is no longer a folder: a file now has that name" },
+  "persistance.sauvegardeAutoSansDossier": { fr: "La sauvegarde automatique n'a pas écrit « {chemin} » : {cause}. Elle réessaiera toutes les 30 secondes, et l'écrira dès que ce dossier sera de retour. Ctrl+S ouvrira le dialogue d'enregistrement pour choisir un autre emplacement.", en: "The autosave did not write « {chemin} »: {cause}. It will retry every 30 seconds, and write it as soon as that folder is back. Ctrl+S will open the save dialog to choose another location." },
+  "persistance.ecritureSansDossier": { fr: "Le projet n'a pas été enregistré dans « {chemin} » : {cause}. Le dialogue d'enregistrement a été fermé sans choisir d'autre emplacement.", en: "The project was not saved to « {chemin} »: {cause}. The save dialog was closed without choosing another location." },
   // UN EXEMPLE LIVRÉ NE S'ÉCRASE PAS, décidé par Fabien le 2026-12-01 : l'édition reste libre, l'écriture
   // sur son fichier est refusée. Le premier message est celui de « Sauvegarder l'en-cours » sur un
   // exemple ; le second, celui du dialogue où l'on a désigné le dossier des exemples, et
@@ -46,6 +53,7 @@ const DICO: Record<string, Record<Langue, string>> = {
     fr: "« {chemin} » n'a pas été remplacé : l'écriture a été refusée (disque plein, fichier verrouillé, ou dossier non autorisé). « Enregistrer sous… » permet d'écrire ce projet ailleurs.",
     en: "« {chemin} » was not replaced: the write was refused (disk full, file locked, or folder not allowed). « Save as… » lets you write this project elsewhere.",
   },
+  "persistance.changeAilleurs.sansDossier": { fr: "« {chemin} » n'a pas été remplacé : {cause}. « Enregistrer sous… » permet d'écrire ce projet ailleurs.", en: "« {chemin} » was not replaced: {cause}. « Save as… » lets you write this project elsewhere." },
   "persistance.changeAilleurs.illisible": {
     fr: "« {chemin} » n'a pas pu être relu : il a peut-être été déplacé ou supprimé. Le projet de cette fenêtre n'a pas changé.",
     en: "« {chemin} » could not be read again: it may have been moved or deleted. This window's project has not changed.",
@@ -798,6 +806,10 @@ const DICO_RUNTIME: Record<string, Record<Langue, string>> = {
     fr: "Ce nœud est pris dans une boucle de câblage : une chaîne revient sur elle-même, et rien ne peut s'y exécuter. Défaire l'arête qui remonte vers l'amont.",
     en: "This node is caught in a wiring loop: a chain comes back on itself, and nothing in it can run. Remove the edge that goes back upstream.",
   },
+  // D28-B : un fichier choisi, effacé avant d'être lu. Désigné par son chemin, à défaut son nom ; sans
+  // désignation, celui du nœud. Voir `audio/echecs-lisibles.ts`.
+  "erreur.fichier.disparu_var_0": { fr: "Le fichier « {__VAR_0__} » n'est plus là où il a été choisi : il a été déplacé, renommé ou supprimé depuis. Choisissez-le de nouveau.", en: "The file « {__VAR_0__} » is no longer where it was chosen: it has been moved, renamed or deleted since. Choose it again." },
+  "erreur.fichier.disparu": { fr: "Le fichier de ce nœud n'est plus là où il a été choisi : il a été déplacé, renommé ou supprimé depuis. Choisissez-le de nouveau.", en: "This node's file is no longer where it was chosen: it has been moved, renamed or deleted since. Choose it again." },
   // D22-A : les refus de Web Audio, dits par leur cause. Voir `audio/duree-decodable.ts` et
   // `audio/echecs-lisibles.ts`. Durée du fichier, durée décodable, fréquence en kHz.
   "erreur.decodage.trop_long_var_0_var_1_var_2": {

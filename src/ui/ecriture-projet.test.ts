@@ -12,6 +12,7 @@
 // écrire l'en-cours ou s'arrêter avant.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DELAI_AVANT_REVOCATION_MS, ecrireParLePont, telechargerProjet, type DemandeEcriture } from "./ecriture-projet";
+import { SANS_CREER_DOSSIER } from "./dossier-du-projet";
 
 const FILTRES = [{ name: "Workflow Attic", extensions: ["json"] }];
 const JSON_PROJET = '{"formatVersion":3,"nodes":[]}';
@@ -27,7 +28,7 @@ type Appel = [string, ...unknown[]];
  * `protege` dit ce que le pont répond à « ce fichier est-il un exemple livré ? » ; absent, le pont
  * ne sait pas le dire, comme avant le 2026-12-01.
  */
-function pont(reponses: { dialogue?: (string | undefined)[]; ecriture?: unknown[]; dossier?: string | undefined; protege?: boolean },
+function pont(reponses: { dialogue?: (string | undefined)[]; ecriture?: unknown[]; dossier?: string | undefined; protege?: boolean; nature?: string },
   sans: { ecriture?: boolean; dossier?: boolean } = {}) {
   const appels: Appel[] = [];
   const dialogues = [...(reponses.dialogue ?? [])];
@@ -35,7 +36,12 @@ function pont(reponses: { dialogue?: (string | undefined)[]; ecriture?: unknown[
   const api: Record<string, unknown> = {
     sauvegarderFichier: async (o: unknown) => { appels.push(["sauvegarderFichier", o]); return dialogues.shift(); },
   };
-  if (!sans.ecriture) api.ecrireFichier = async (c: string, d: string) => { appels.push(["ecrireFichier", c, d]); return ecritures.shift(); };
+  // L'OPTION SE NOTE QUAND IL Y EN A UNE : c'est par elle que le dossier n'est pas recréé (D26-A).
+  if (!sans.ecriture) api.ecrireFichier = async (c: string, d: string, o?: unknown) => {
+    appels.push(o === undefined ? ["ecrireFichier", c, d] : ["ecrireFichier", c, d, o]);
+    return ecritures.shift();
+  };
+  if (reponses.nature !== undefined) api.natureDuChemin = async (c: string) => { appels.push(["natureDuChemin", c]); return reponses.nature; };
   if (!sans.dossier) api.obtenirRepertoireTravail = async () => { appels.push(["obtenirRepertoireTravail"]); return reponses.dossier; };
   if (reponses.protege !== undefined) api.exempleProtege = async (c: string) => { appels.push(["exempleProtege", c]); return reponses.protege; };
   return { api, appels };
@@ -47,7 +53,12 @@ const demande = (d: Partial<DemandeEcriture> = {}): DemandeEcriture => ({
   forceDialog: false,
   defaultName: d.currentFilePath ? undefined : NOM_DU_JOUR,
   repertoire: "",
-  t: (cle) => (cle === "persistance.ecritureRefusee" ? "refusé : {chemin}" : cle === "persistance.exempleProtege" ? "exemple : {nom}" : cle),
+  t: (cle) => ({
+    "persistance.ecritureRefusee": "refusé : {chemin}",
+    "persistance.exempleProtege": "exemple : {nom}",
+    "persistance.ecritureSansDossier": "pas écrit : {chemin} — {cause}",
+    "persistance.dossier.absent": "absent {dossier}",
+  } as Record<string, string>)[cle] ?? cle,
   ...d,
 });
 
@@ -97,10 +108,10 @@ describe("la cascade qui choisit où un projet s'écrit", () => {
     expect(issue).toEqual({ abandon: false, chemin: "D:\\p\\copie.json" });
   });
 
-  it("UN FICHIER COURANT S'ÉCRIT DIRECTEMENT, sans dialogue", async () => {
+  it("UN FICHIER COURANT S'ÉCRIT DIRECTEMENT, sans dialogue, ET SANS RECRÉER SON DOSSIER (D26-A)", async () => {
     const { api, appels } = pont({ ecriture: [true] });
     const issue = await ecrireParLePont(api, demande({ currentFilePath: "D:\\p\\projet.json" }));
-    expect(appels).toEqual([["ecrireFichier", "D:\\p\\projet.json", JSON_PROJET]]);
+    expect(appels).toEqual([["ecrireFichier", "D:\\p\\projet.json", JSON_PROJET, SANS_CREER_DOSSIER]]);
     expect(issue).toEqual({ abandon: false, chemin: "D:\\p\\projet.json" });
   });
 
@@ -108,7 +119,7 @@ describe("la cascade qui choisit où un projet s'écrit", () => {
     const { api, appels } = pont({ ecriture: [null], dialogue: ["D:\\p\\projet.json"] });
     const issue = await ecrireParLePont(api, demande({ currentFilePath: "D:\\p\\projet.json" }));
     expect(appels).toEqual([
-      ["ecrireFichier", "D:\\p\\projet.json", JSON_PROJET],
+      ["ecrireFichier", "D:\\p\\projet.json", JSON_PROJET, SANS_CREER_DOSSIER],
       ["sauvegarderFichier", { defaultPath: "D:\\p\\projet.json", filters: FILTRES, data: JSON_PROJET, messageExemple: MSG }],
     ]);
     expect(issue).toEqual({ abandon: false, chemin: "D:\\p\\projet.json" });
@@ -120,6 +131,21 @@ describe("la cascade qui choisit où un projet s'écrit", () => {
     const issue = await ecrireParLePont(api, demande({ currentFilePath: "D:\\p\\projet.json" }));
     expect(appels.map((a) => a[0])).toEqual(["ecrireFichier", "sauvegarderFichier"]);
     expect(issue).toEqual({ abandon: true });
+    expect(alertes).toEqual(["refusé : D:\\p\\projet.json"]);
+  });
+
+  it("UN REFUS DONT LE DOSSIER A DISPARU DIT CETTE CAUSE-LÀ, et non les trois générales (D27-A)", async () => {
+    const { api, appels } = pont({ ecriture: [null], dialogue: [undefined], nature: "absent" });
+    const issue = await ecrireParLePont(api, demande({ currentFilePath: "D:\\p\\projet.json" }));
+    expect(appels.map((a) => a[0])).toEqual(["ecrireFichier", "sauvegarderFichier", "natureDuChemin"]);
+    expect(appels[2]).toEqual(["natureDuChemin", "D:\\p"]);
+    expect(issue).toEqual({ abandon: true });
+    expect(alertes).toEqual(["pas écrit : D:\\p\\projet.json — absent D:\\p"]);
+  });
+
+  it("UN DOSSIER PRÉSENT GARDE LE MESSAGE GÉNÉRAL : ses trois causes restent les bonnes", async () => {
+    const { api } = pont({ ecriture: [null], dialogue: [undefined], nature: "dossier" });
+    await ecrireParLePont(api, demande({ currentFilePath: "D:\\p\\projet.json" }));
     expect(alertes).toEqual(["refusé : D:\\p\\projet.json"]);
   });
 
@@ -160,7 +186,7 @@ describe("la cascade qui choisit où un projet s'écrit", () => {
   it("UN FICHIER QUI N'EST PAS UN EXEMPLE s'écrit directement, la question posée", async () => {
     const { api, appels } = pont({ protege: false, ecriture: [true] });
     await ecrireParLePont(api, demande({ currentFilePath: "D:\\p\\projet.json" }));
-    expect(appels).toEqual([["exempleProtege", "D:\\p\\projet.json"], ["ecrireFichier", "D:\\p\\projet.json", JSON_PROJET]]);
+    expect(appels).toEqual([["exempleProtege", "D:\\p\\projet.json"], ["ecrireFichier", "D:\\p\\projet.json", JSON_PROJET, SANS_CREER_DOSSIER]]);
     expect(alertes).toEqual([]);
   });
 

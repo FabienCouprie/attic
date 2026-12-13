@@ -77,7 +77,9 @@ contextBridge.exposeInMainWorld("api", {
     return { url, donnees: r.donnees, nom: r.nom };
   },
 
-  ecrireFichier: (chemin, buffer) => ipcRenderer.invoke("fichier:ecrire", { chemin, buffer }),
+  // `{ sansCreerDossier: true }` : un dossier absent refuse l'écriture au lieu d'être créé (D26-A).
+  ecrireFichier: (chemin, buffer, options) =>
+    ipcRenderer.invoke("fichier:ecrire", { chemin, buffer, sansCreerDossier: options?.sansCreerDossier === true }),
   // Un fichier écrit par morceaux, qu'`ecrireFichier` a créé : voir `ipc-ecriture-au-fil.cjs`.
   ajouterAuFichier: (chemin, buffer) => ipcRenderer.invoke("fichier:ajouter", { chemin, buffer }),
   reecrireDansFichier: (chemin, position, buffer) => ipcRenderer.invoke("fichier:reecrire", { chemin, position, buffer }),
@@ -115,6 +117,8 @@ contextBridge.exposeInMainWorld("api", {
   tailleFichier: (chemin) => ipcRenderer.invoke("fichier:taille", chemin),
   lirePlage: (chemin, debut, fin) => ipcRenderer.invoke("fichier:lire-plage", { chemin, debut, fin }),
   lireTexte: (chemin) => ipcRenderer.invoke("fichier:lire-texte", chemin),
+  // « dossier », « fichier », « absent », ou `null` : la cause d'une écriture refusée (D27-A).
+  natureDuChemin: (chemin) => ipcRenderer.invoke("fichier:nature", chemin),
   supprimerFichier: (chemin) => ipcRenderer.invoke("fichier:supprimer", chemin),
 
   telechargerUrl: (url) => ipcRenderer.invoke("telecharger:url", url),
