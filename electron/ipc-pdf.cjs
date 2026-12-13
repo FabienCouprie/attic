@@ -169,7 +169,10 @@ async function imprimerSvgEnPdf({ WebContentsView, session }, demande) {
     });
     vue.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     vue.webContents.on("will-navigate", (e) => e.preventDefault());
-    await avecDelai(vue.webContents.loadFile(page), DELAI_MS, "chargement de la page");
+    // L'ADRESSE MÊME QUI EST PERMISE, et non `loadFile` : celle-ci laisse un `%` du chemin non échappé
+    // (voir `fenetres.cjs`), et le dossier temporaire d'un compte dont le nom en porterait un rendrait
+    // la page introuvable.
+    await avecDelai(vue.webContents.loadURL(adresse), DELAI_MS, "chargement de la page");
     const [largeur, hauteur] = taillePage(demande.format, demande.orientation);
     return await avecDelai(vue.webContents.printToPDF({
       printBackground: true,

@@ -17,7 +17,7 @@
 const path = require("path");
 const { NIVEAUX } = require("./journal-plantages.cjs");
 const T = require("./plantages-textes.cjs");
-const { ADRESSE_DE_DEVELOPPEMENT } = require("./fenetres.cjs");
+const { ADRESSE_DE_DEVELOPPEMENT, adresseDeFichier } = require("./fenetres.cjs");
 
 const PAGE = "journal.html";
 
@@ -56,7 +56,7 @@ function installerFenetreJournal({ app, BrowserWindow, ipcMain, shell, clipboard
       fenetre.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
       fenetre.on("closed", () => { fenetre = null; });
       if (dev) fenetre.loadURL(`${adresseDev}/${PAGE}`);
-      else fenetre.loadFile(dist);
+      else fenetre.loadURL(adresseDeFichier(dist));
     }
     marquerVues();
   }

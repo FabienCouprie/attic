@@ -174,10 +174,11 @@ test.describe.serial("la fenêtre reste sur l'application, et le pont ne répond
     const rapport = await page.waitForFunction(() => (globalThis as unknown as { __rapport?: unknown }).__rapport, null, { timeout: 15000 })
       .then((h) => h.jsonValue());
     expect(rapport).toEqual({ api: "object", configuration: "refuse", synchrone: null });
-    // La page de l'application revient, et son pont avec elle.
-    await application.evaluate(({ BrowserWindow }, chemin) => {
-      void BrowserWindow.getAllWindows()[0].webContents.loadFile(chemin);
-    }, BUILD);
+    // La page de l'application revient, et son pont avec elle. Par son adresse échappée et non par
+    // `loadFile`, qui n'échappe pas un `%` du chemin : voir `electron/fenetres.cjs`.
+    await application.evaluate(({ BrowserWindow }, url) => {
+      void BrowserWindow.getAllWindows()[0].webContents.loadURL(url);
+    }, adresseApplication());
     await page.waitForSelector(".attic-app", { timeout: 60000 });
     expect(await pontRepond(page)).toBe("repondu");
   });
