@@ -17,6 +17,8 @@ export interface OptionsSauvegardeAutomatique {
   /** Ce qui écrit vraiment. Le paramètre a un défaut, comme dans `usePersistance` : la ref qui
    *  retient cette fonction est ensuite réaffectée à une variante sans argument. */
   sauvegarderAuto: (active?: boolean) => Promise<unknown>;
+  /** Écrit l'en-cours que le journal de séance tient en attente : voir `hooks/useJournalDeSession.ts`. */
+  viderLeJournal?: () => void;
 }
 
 export function useSauvegardeAutomatique(o: OptionsSauvegardeAutomatique) {
@@ -41,6 +43,8 @@ export function useSauvegardeAutomatique(o: OptionsSauvegardeAutomatique) {
   sauvegardeAutoActiveRef.current = sauvegardeAutoActive;
   const sauvegarderAutoRef = useRef(sauvegarderAuto);
   sauvegarderAutoRef.current = () => sauvegarderAuto(sauvegardeAutoActiveRef.current);
+  const viderLeJournalRef = useRef(o.viderLeJournal);
+  viderLeJournalRef.current = o.viderLeJournal;
   useEffect(() => {
     if (!currentFilePath) return;
     const id = setInterval(() => {
@@ -75,6 +79,14 @@ export function useSauvegardeAutomatique(o: OptionsSauvegardeAutomatique) {
       } catch (err) {
         console.error("[attic] Sauvegarde à la fermeture échouée", err);
       } finally {
+        // L'EN-COURS QUE LE JOURNAL TIENT EN ATTENTE S'ÉCRIT ICI, sauvegarde réussie ou non (décision
+        // D38-A de Fabien, du 2026-12-13). La sauvegarde n'écrit l'en-cours qu'avec le fichier : rien
+        // quand le graphe n'a pas de fichier, quand la bascule est coupée, ou quand rien n'a changé
+        // depuis l'ouverture. Et `pagehide` ne part pas, la fenêtre étant détruite. MESURÉ dans
+        // Electron : un nœud déplacé 0,4 s avant de fermer un graphe sans fichier était perdu à la
+        // relance ; un projet ouvert 0,5 s avant, la relance rendait le précédent. Voir
+        // `hooks/useJournalDeSession.ts`.
+        try { viderLeJournalRef.current?.(); } catch (err) { console.error("[attic] En-cours non écrit à la fermeture", err); }
         api.fermeturePrete?.();
       }
     });

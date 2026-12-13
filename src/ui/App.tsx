@@ -31,6 +31,7 @@ import { InspecteurDuCanevas } from "./InspecteurDuCanevas";
 import { abandonnerLesCapturesParties, type GrapheAffiche } from "./captures-en-cours";
 import type { NoeudAtelier } from "./noeud-atelier";
 import { usePersistance } from "./hooks/usePersistance";
+import { refuserPendantUnFilm } from "./graphe-mis-de-cote";
 import { useMetaComposants } from "./hooks/useMetaComposants";
 import { useExecutionGraphe, useMoteur } from "./hooks/useExecutionGraphe";
 import { useRemiseAZero } from "./hooks/useRemiseAZero";
@@ -417,7 +418,7 @@ function Atelier() {
   // Export / import du workflow, dans hooks/usePersistance.ts.
   const {
     sauvegarder, sauvegarderAuto, exporter, exporterAvecDonnees, importer, memoriserEncours,
-    conflit, ecraserLeFichier, rechargerLeFichier,
+    conflit, ecraserLeFichier, rechargerLeFichier, viderLeJournal,
   } = usePersistance({
     nodes, edges, setNodes, setEdges, rfInstance, repertoire,
     sauvegarderContexteCourant, grapheRacineRef, setPile, vueAPoserRef,
@@ -441,6 +442,8 @@ function Atelier() {
    * place. HORS D'ELECTRON, la liste compilée sert de repli, et un exemple n'y a pas de fichier.
    */
   const ouvrirExemple = useCallback(async (id?: string) => {
+    // Pendant un film, le refus vient avant le dialogue des exemples (D37-A).
+    if (refuserPendantUnFilm(t)) return;
     const api = (window as any).api;
     // LE CLASSEUR PLUTÔT QU'UNE LISTE, demandé par Fabien : une liste déroulante devient illisible
     // dès que les exemples se multiplient, et un dossier se range en sous-dossiers. Le dialogue
@@ -468,7 +471,7 @@ function Atelier() {
     const ex = EXEMPLES.find((e) => e.id === id);
     if (!ex) return;
     if (await importer(fichierDExemple(ex), { cadrer: true })) setCurrentFilePath(null);
-  }, [importer, setCurrentFilePath]);
+  }, [importer, setCurrentFilePath, t]);
 
   // ── Trois commandes de la barre qui ont besoin de l'atelier, dans hooks/useCommandesBarre.ts ──
   const { choisirDossier, lancerEtRecadrer, recharger } = useCommandesBarre({
@@ -480,7 +483,7 @@ function Atelier() {
   // Les deux sujets vivent dans leurs crochets : le minuteur qui écrit le projet et l'écriture
   // de dernière minute à la fermeture d'un côté, le décrochage d'un nœud resté collé au curseur
   // de l'autre. Aucun ne dépend de l'atelier au-delà de ce qui leur est passé ici.
-  useSauvegardeAutomatique({ currentFilePath, sauvegardeAutoActive, sauvegarderAuto });
+  useSauvegardeAutomatique({ currentFilePath, sauvegardeAutoActive, sauvegarderAuto, viderLeJournal });
   useFiletGlissement({ pointerDownRef, rfRef });
 
   // CHAQUE PANNEAU EST DERRIÈRE SA FRONTIÈRE D'ERREUR (`ui/FrontiereLocale.tsx`) : celui dont le rendu

@@ -35,6 +35,8 @@ const t = {
   quandLeGrapheSeCache: null as null | (() => void),
   auDepart: null as null | (() => void),
   enregistreurRefuse: false,
+  captureRefusee: false,
+  deCoteALaCapture: undefined as unknown,
   captures: 0,
   pistes: [] as { stop: ReturnType<typeof vi.fn> }[],
   silences: [] as { stop: ReturnType<typeof vi.fn> }[],
@@ -110,7 +112,8 @@ const origine = { play: media.play, pause: media.pause };
 beforeEach(async () => {
   Object.assign(t, {
     premiereImage: "tout-de-suite", pendantLAttente: null, quandLeGrapheSeCache: null, auDepart: null,
-    enregistreurRefuse: false, captures: 0, pistes: [], silences: [], enregistreurs: [], deCotePendantLAttente: undefined,
+    enregistreurRefuse: false, captureRefusee: false, deCoteALaCapture: undefined,
+    captures: 0, pistes: [], silences: [], enregistreurs: [], deCotePendantLAttente: undefined,
   });
   alertes.length = 0;
   Object.assign(vu, { enCours: false, aEteEnCours: false });
@@ -127,6 +130,8 @@ beforeEach(async () => {
     configurable: true,
     value: {
       getUserMedia: async () => {
+        t.deCoteALaCapture = grapheMisDeCote();
+        if (t.captureRefusee) throw new Error("CAPTURE_REFUSEE");
         t.captures += 1;
         const piste = { stop: vi.fn(), addEventListener: vi.fn() };
         t.pistes.push(piste);
@@ -238,5 +243,27 @@ describe("le film de l'application finit toujours (D33-B)", () => {
     expect(deCote?.nodes.map((n) => n.id)).toEqual(["note", "son", "film"]);
     expect(deCote?.nodes.some((n) => n.hidden)).toBe(false);
     expect(deCote?.vue).toEqual(VUE);
+  });
+});
+
+// AUCUN PROJET NE S'OUVRE TANT QU'UN GRAPHE EST MIS DE CÔTÉ (D37-A) : la place doit donc être tenue dès
+// la copie du graphe, et rendue par toute sortie. Voir `ui/hooks/ouvrir-pendant-un-film.test.ts`.
+describe("le film tient sa place dès qu'il copie le graphe (D37-A)", () => {
+  it("LE GRAPHE EST MIS DE CÔTÉ AVANT QUE LA CAPTURE S'OUVRE, et une capture refusée le rend", async () => {
+    t.captureRefusee = true;
+    filmer();
+    await attendreQue(() => alertes.length > 0, 3000, "l'alerte de la capture refusée");
+    const deCote = t.deCoteALaCapture as { nodes: Noeud[] } | null;
+    expect(deCote?.nodes.map((n) => n.id), "un projet ouvert pendant que la capture s'ouvre serait remplacé par la copie")
+      .toEqual(["note", "son", "film"]);
+    expect(alertes[0]).toContain("CAPTURE_REFUSEE");
+    expect(grapheMisDeCote(), "une capture refusée laissait la place prise : plus aucun projet ne s'ouvrait").toBeNull();
+    expect(noeudsRef.current.map((n) => n.id)).toEqual(["note", "son", "film"]);
+
+    t.captureRefusee = false;
+    t.auDepart = () => { setTimeout(echap, 20); };
+    filmer();
+    await attendreQue(filmFini, 3000, "le film suivant");
+    leGrapheEstRendu();
   });
 });

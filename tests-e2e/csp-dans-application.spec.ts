@@ -54,6 +54,7 @@ test.describe("la politique de sécurité de l'application livrée", () => {
         "aucune violation de connect-src : la politique ne s'applique pas à la page livrée").toBe(true);
     } finally {
       await app.close();
+      await effacerProfil(profil);
     }
   });
 
@@ -127,6 +128,7 @@ test.describe("la politique de sécurité de l'application livrée", () => {
       expect(releve.violationsCadre, "aucune politique n'atteint le cadre : il joint n'importe quelle adresse").toContain("connect-src");
     } finally {
       await app.close();
+      await effacerProfil(profil);
     }
   });
 
@@ -238,6 +240,7 @@ test.describe("la politique de sécurité de l'application livrée", () => {
       expect(parFichier, "le worker servi par fichier n'est pas allé jusqu'au téléchargement du modèle").toMatch(/HTTP error/);
     } finally {
       await app.close();
+      await effacerProfil(profil);
     }
   });
 });
