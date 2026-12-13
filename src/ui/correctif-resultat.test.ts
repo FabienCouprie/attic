@@ -336,6 +336,21 @@ describe("un méta, d'après ce que ses internes ont rendu", () => {
     const patch2 = await correctif(noeud("y", "meta-essai"), sansOrdre);
     expect(patch2).toEqual({ audioResultatMessage: "execution.brancheEchecAucunResultat" });
   });
+
+  it("ET S'IL A DIT POURQUOI, le méta le dit : son identifiant dans le méta, sa fiche, son message (R1)", async () => {
+    const gabarits: Record<string, string> = { "execution.brancheEchecMessage": "{interne} ({fautif}) : {message}" };
+    const message = "Réponse impulsionnelle introuvable : D:/ir/$&salle.wav.";
+    const passe = etat({
+      ordreFiltre: ["x::in::rv", "x::cd"],
+      resultats: new Map([["x::in::rv", [null]]]),
+      messages: new Map([["x::in::rv", message]]),
+      noeudsPlats: [noeud("x::in::rv", "reverbe-convolution"), noeud("x::cd", "son")],
+      t: (cle) => gabarits[cle] ?? cle,
+    });
+    const patch = await correctif(noeud("x", "meta-essai"), passe);
+    expect(patch, "un « $& » dans un chemin reste tel quel").toEqual({ audioResultatMessage: `in › rv (reverbe-convolution) : ${message}` });
+    expect(statutDe("x").statut).toBe("erreur");
+  });
 });
 
 describe("le budget mémoire de config.json", () => {

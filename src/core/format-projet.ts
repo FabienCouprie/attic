@@ -78,15 +78,21 @@ export interface PerteAuChargement {
    * le projet ne garde que par leur chemin ; ce sont les seules que l'ouverture y range aujourd'hui.
    */
   medias: string[];
+  /**
+   * Les fichiers que le projet ne désigne que par leur nom, sans chemin, et que le nœud ne porte
+   * plus : `id (ficheId) · nom`. À PART DES MÉDIAS, décidé par Fabien le 2026-12-13 (R2) : on ne
+   * replace pas un fichier « à son chemin » quand le projet n'en a pas, on le charge de nouveau.
+   */
+  nomsSeuls: string[];
 }
 
 export function perteAuChargementVide(): PerteAuChargement {
-  return { aretes: [], fiches: [], reglages: [], formatFutur: null, medias: [] };
+  return { aretes: [], fiches: [], reglages: [], formatFutur: null, medias: [], nomsSeuls: [] };
 }
 
 export function rienDePerduAuChargement(p: PerteAuChargement): boolean {
   return p.aretes.length === 0 && p.fiches.length === 0
-    && p.reglages.length === 0 && p.formatFutur === null && p.medias.length === 0;
+    && p.reglages.length === 0 && p.formatFutur === null && p.medias.length === 0 && p.nomsSeuls.length === 0;
 }
 
 /**
@@ -98,6 +104,7 @@ export function rienDePerduAuChargement(p: PerteAuChargement): boolean {
 export function rapportDuChargement(p: PerteAuChargement, libelles: {
   format: (v: number) => string; aretes: (n: number) => string;
   fiches: (n: number) => string; reglages: (n: number) => string; medias: (n: number) => string;
+  nomsSeuls: (n: number) => string;
 }, max = 8): string {
   const lignes: string[] = [];
   const bloc = (titre: string, items: string[]) => {
@@ -111,5 +118,6 @@ export function rapportDuChargement(p: PerteAuChargement, libelles: {
   bloc(libelles.reglages(p.reglages.length), p.reglages);
   bloc(libelles.aretes(p.aretes.length), p.aretes);
   bloc(libelles.medias(p.medias.length), p.medias);
+  bloc(libelles.nomsSeuls(p.nomsSeuls.length), p.nomsSeuls);
   return lignes.join("\n");
 }

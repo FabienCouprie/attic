@@ -243,8 +243,11 @@ export async function importerProjet(
   perte.reglages.push(...reglages);
   // UN FICHIER QUE LE DISQUE N'A PAS RENDU SE DIT : le projet ne le garde que par son chemin, et un
   // fichier déplacé ou effacé laissait le nœud vide. La prise au micro le disait seule depuis la PR
-  // #632 ; tout fichier d'un nœud le dit depuis le 2026-12-13 (V3). Voir `ui/fichiers-relus.ts`.
-  perte.medias.push(...fichiersIntrouvables(importedNodes));
+  // #632 ; tout fichier d'un nœud le dit depuis le 2026-12-13 (V3). Voir `ui/fichiers-relus.ts`. Celui
+  // que le projet ne connaît que par son nom se dit à part (R2) : il n'a pas de chemin où le replacer.
+  const introuvables = fichiersIntrouvables(importedNodes);
+  perte.medias.push(...introuvables.medias);
+  perte.nomsSeuls.push(...introuvables.nomsSeuls);
   // UNE ARÊTE SANS TYPE REÇOIT CELUI DU CANEVAS ET LA COULEUR DE SON PORT, comme à la reprise de séance
   // (`useEnCours`). C'est la forme de l'en-cours, qu'« Ouvrir sans le graphe en cours » met de côté dans
   // un fichier (D3-C, 2026-12-13) : réimporté sans cela, il rendait les arêtes nues de React Flow, sans
@@ -296,6 +299,7 @@ export async function importerProjet(
       reglages: (n) => t("chargement.reglagesPerdus").replace("{nb}", String(n)),
       aretes: (n) => t("chargement.aretesRejetees").replace("{nb}", String(n)),
       medias: (n) => t("chargement.fichiersIntrouvables").replace("{nb}", String(n)),
+      nomsSeuls: (n) => t("chargement.fichiersNomSeul").replace("{nb}", String(n)),
     });
     console.warn(`[attic] chargement : pertes\n${detail}`);
   }

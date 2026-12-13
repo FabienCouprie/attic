@@ -1,0 +1,24 @@
+### Fixed
+
+- **UN OUTIL DIT POURQUOI SA BRANCHE ÉCHOUE, UN FICHIER CONNU PAR SON SEUL NOM NE DEMANDE PLUS QU'ON LE REPLACE À UN CHEMIN, ET LES FICHIERS D'UN OUTIL SONT RELUS AVANT CHAQUE LANCER.** Décisions R1-A à R4-A de Fabien, le 2026-12-13, après les deux lots « hors du lot » (#652, #659).
+  - **Ce qui se passait**, mesuré dans Electron sur un profil jetable :
+    - **R1.** Un outil dont la réverbération avait perdu son IR disait « Branche sans résultat : reverbe-convolution ». Le message de la réverbération, qui nomme le fichier, ne paraissait nulle part, ni à l'écran, ni dans la console, ni dans l'outil ouvert.
+    - **R2.** Une IR dont le projet ne garde que le nom, « salle.wav », disait « Replacez-la à ce chemin », alors qu'aucun chemin n'est connu. Le rapport de la reprise la rangeait parmi les fichiers « introuvables à leur chemin ». C'est le cas d'un projet d'avant les chemins, d'un fichier chargé dans le navigateur, et du « Patch » d'un ancien Pure Data.
+    - **R3.** L'entrée audio disait « Aucun fichier chargé. » quand son fichier manquait, sans le nommer. C'était la seule fiche à fichier à le faire.
+    - **R4.** Seules l'ouverture d'un projet et la reprise d'une séance relisaient les fichiers des sous-nœuds d'un outil (#659). Un outil posé depuis la palette sur une séance qui ne l'employait pas, ou renommé dans une autre fenêtre, arrivait sans ses fichiers : sa branche restait sans résultat alors que le fichier était à son chemin.
+  - **La correction.**
+    - **R1.** Le premier sous-nœud resté sans résultat rend aussi son identifiant dans l'outil et son message (`core/rendu-du-visible.ts`, `brancheEnEchec` de `core/protocole-moteur.ts`). L'outil dit « r2 (reverbe-convolution) : Réponse impulsionnelle introuvable : … » ; un outil imbriqué donne « in › rv ». Sans message, rien ne change.
+    - **R2.** `fichierManquant` choisit une tournure sans chemin quand le projet n'a que le nom : « Le projet n'en garde que le nom, sans chemin : chargez-le de nouveau. » L'IR et les modèles gardent leur recours « Retirer ». `fichiersIntrouvables` rend deux listes, et le rapport de l'ouverture comme celui de la reprise disent ces fichiers dans un groupe à part, sous les introuvables à leur chemin.
+    - **R3.** L'entrée audio passe par `fichierManquant` et nomme son fichier, par son chemin ou son nom. Sans aucun fichier, elle dit toujours « Aucun fichier chargé. ».
+    - **R4.** Chaque passe attend, avant de prendre son numéro de départ et son instantané, une question neuve du shell, `avantLaPasse`, qui relit les fichiers absents des outils employés (`relireLesOutils`). Une seule place pour toutes les voies d'un lancer. Pendant cette relecture, une remise à zéro n'abat pas la passe, et l'instantané pris ensuite la voit ; un arrêt l'abat. Une relecture qui échoue n'arrête rien : le sous-nœud dit son fichier manquant.
+  - **Tenu par** des cas neufs de `src/core/rendu-du-visible.test.ts`, `src/ui/correctif-resultat.test.ts`, `src/plugins/fichier-attendu.test.ts`, `src/ui/fichiers-relus.test.ts`, `src/core/format-projet.test.ts` et `src/ui/moteur/passe.test.ts`. Sources remises à HEAD, 18 cas tombent, R1 à R4 compris ; replacées, tous passent.
+  - **Vérifié dans l'application**, Electron sur `dist/` et un profil jetable, hors ligne :
+    - IR ôtée, séance reprise : le rapport la nomme sous l'outil, et l'outil dit « r2 (reverbe-convolution) : Réponse impulsionnelle introuvable : …\ir.wav. Replacez-la à ce chemin… ».
+    - IR remise à son chemin sans rouvrir : le lancer suivant la relit, et l'outil finit « Terminé ».
+    - Outil posé depuis la palette sur une séance qui ne l'employait pas : « Terminé ».
+    - Outil renommé dans une seconde fenêtre : la première, après ↺ et un lancer, finit « Terminé », la seconde aussi.
+    - Projet qui ne garde que les noms : le rapport dit « 2 fichier(s) dont le projet ne garde que le nom, sans chemin… », puis l'entrée audio et l'IR. L'entrée audio dit « Fichier introuvable : voix.wav. Le projet n'en garde que le nom, sans chemin : chargez-le de nouveau. » ; l'IR seule, sa tournure avec « Retirer ».
+    - Aucune erreur de page, dans l'une ou l'autre fenêtre.
+  - `npx tsc -b` est vert et `npx oxlint` sans remarque sur le lot. Passe complète de vitest : 1 097 fichiers et 15 858 cas passent, aucun ne tombe.
+  - **Le journal de passe**, que `IMPACT.md` § 3 demande quand la passe change : 69 scénarios sur 87 sont identiques à la base. Les 18 autres, dans 7 exemples, s'écartent au même rang et avec le même nombre de lignes quand les sources du lot sont remises à HEAD : leur base est plus ancienne que master. Par exemple, le message d'une piste MIDI de `canon-de-proportions` a changé avec 10cd81fd (2026-12-05). Rien n'y est réinscrit.
+  - **Pas changé.** Les messages d'un fichier introuvable à son chemin demandent toujours de rouvrir le projet, alors qu'un lancer suffit désormais.

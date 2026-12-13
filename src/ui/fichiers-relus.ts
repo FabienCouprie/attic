@@ -99,17 +99,21 @@ type NoeudLu = { id: string; data?: Record<string, unknown> };
  * chemin`, le nœud de l'outil sur le canevas, puis le sous-nœud dans sa définition, à chaque niveau
  * d'imbrication. Un outil employé deux fois se dit deux fois : ses deux nœuds ont perdu le fichier. Un
  * outil qui se contient lui-même ne se parcourt qu'une fois par chemin.
+ *
+ * EN DEUX LISTES depuis le 2026-12-13 (R2), aux noms des natures de `PerteAuChargement` : ceux que le
+ * projet désigne par un chemin, et ceux qu'il ne connaît que par leur nom. Mesuré dans l'application,
+ * un fichier sans chemin se disait « introuvable à son chemin », et l'on demandait de l'y replacer.
  */
 export function fichiersIntrouvables(
   noeuds: readonly NoeudLu[], outil: (ficheId: string) => { sousNoeuds: readonly NoeudLu[] } | undefined = trouverMeta,
-): string[] {
-  const manquants: string[] = [];
+): { medias: string[]; nomsSeuls: string[] } {
+  const manquants = { medias: [] as string[], nomsSeuls: [] as string[] };
   const parcourir = (liste: readonly NoeudLu[], avant: string, vus: ReadonlySet<string>) => {
     for (const n of liste) {
       const ficheId = String(n.data?.ficheId ?? "?");
       for (const g of GENRES_A_FICHIER) {
         const absent = fichierNommeAbsent(n.data, g.genre, cheminRegle(n.data, g.genre), nomRegle(n.data, g.genre));
-        if (absent) manquants.push(`${avant}${n.id} (${ficheId}) · ${fichierEnClair(absent)}`);
+        if (absent) (absent.chemin ? manquants.medias : manquants.nomsSeuls).push(`${avant}${n.id} (${ficheId}) · ${fichierEnClair(absent)}`);
       }
       const interieur = vus.has(ficheId) ? undefined : outil(ficheId);
       if (interieur) parcourir(interieur.sousNoeuds, `${avant}${n.id} › `, new Set([...vus, ficheId]));
@@ -128,12 +132,15 @@ export function fichiersIntrouvables(
  */
 export function rapportDeLaSeance(noeuds: readonly { id: string; data?: Record<string, unknown> }[]): string {
   const perte = perteAuChargementVide();
-  perte.medias.push(...fichiersIntrouvables(noeuds));
+  const { medias, nomsSeuls } = fichiersIntrouvables(noeuds);
+  perte.medias.push(...medias);
+  perte.nomsSeuls.push(...nomsSeuls);
   if (rienDePerduAuChargement(perte)) return "";
   const nombre = (cle: string) => (n: number) => traduire(cle).replace("{nb}", String(n));
   const detail = rapportDuChargement(perte, {
     format: () => "", fiches: nombre("chargement.fichesInconnues"), reglages: nombre("chargement.reglagesPerdus"),
     aretes: nombre("chargement.aretesRejetees"), medias: nombre("chargement.fichiersIntrouvables"),
+    nomsSeuls: nombre("chargement.fichiersNomSeul"),
   });
   return `${traduire("chargement.titreSeance")}\n\n${detail}`;
 }
