@@ -20,6 +20,7 @@ import { createContext, useContext, useMemo, type MutableRefObject } from "react
 import type { Zone } from "./noeud-atelier";
 import type { SorteDeCapture } from "./captures-en-cours";
 import type { EcrivainDePrise } from "./prise-au-fil";
+import { tenirGeste, useRelance, type Relance } from "./gestes-tenus";
 
 /**
  * Les gestes qu'`App.tsx` offre à chaque nœud par `callbacksNoeud`, ni plus ni moins.
@@ -89,9 +90,38 @@ const ContexteGestes = createContext<GestesNoeud>(SANS_ATELIER);
 /** Le fournisseur des gestes, posé une fois par `App.tsx` autour du canevas et de l'inspecteur. */
 export const FournisseurDeGestes = ContexteGestes.Provider;
 
-/** Les gestes d'un nœud, pour le nœud lui-même et ses vues. */
+/**
+ * Des gestes dont ce qui lève est rendu à `relancer` (`tenirGeste`), créés à la première lecture de
+ * leur nom et gardés, comme ceux de `gestesDelegues`.
+ */
+export function gestesTenus(source: GestesNoeud, relancer: Relance): GestesNoeud {
+  const crees = new Map<string, (...args: unknown[]) => unknown>();
+  return new Proxy({} as GestesNoeud, {
+    get: (_cible, nom) => {
+      if (typeof nom !== "string") return undefined;
+      let geste = crees.get(nom);
+      if (!geste) {
+        geste = tenirGeste(relancer, (...args: unknown[]) => (source[nom as keyof GestesNoeud] as (...a: unknown[]) => unknown)(...args));
+        crees.set(nom, geste);
+      }
+      return geste;
+    },
+  });
+}
+
+/**
+ * Les gestes d'un nœud, pour le nœud lui-même et ses vues.
+ *
+ * CE QUE LÈVE UN GESTE SE DIT DANS LE COMPOSANT QUI L'A APPELÉ (décision D5-B du 2026-12-13), sous
+ * sa frontière : le nœud, ou la vue, ou l'inspecteur. Il n'allait qu'à la console, en « Uncaught ».
+ * Chaque geste garde sa même identité d'un rendu à l'autre, la relance étant stable. Une mise à jour
+ * qui lève, elle, s'exécute dans le rendu d'`Atelier` : elle se dit à la place du canevas
+ * (`ui/gestes-tenus.ts`).
+ */
 export function useGestes(): GestesNoeud {
-  return useContext(ContexteGestes);
+  const source = useContext(ContexteGestes);
+  const relancer = useRelance();
+  return useMemo(() => gestesTenus(source, relancer), [source, relancer]);
 }
 
 /**
