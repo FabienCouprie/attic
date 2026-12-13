@@ -9,15 +9,23 @@
 // `src/ui/refaire-apercus.ts`.
 //
 // CE CAS PROVOQUE L'ÉVÉNEMENT LUI-MÊME, et non un substitut : des blobs gardés vivants au-delà du
-// plafond, puis une seconde instance sur le même profil. Il VÉRIFIE D'ABORD QUE LA PERTE A EU LIEU —
-// des fichiers sous `blob_storage` avant, le dossier de la première instance effacé après, une erreur
-// relevée par le lecteur — sans quoi un Chromium qui cesserait d'effacer ferait passer ce cas au vert
-// sans qu'il éprouve plus rien.
+// plafond, puis un second processus d'Electron qui démarre sur le même profil. Il VÉRIFIE D'ABORD QUE
+// LA PERTE A EU LIEU — des fichiers sous `blob_storage` avant, le dossier de la première instance
+// effacé après, une erreur relevée par le lecteur — sans quoi un Chromium qui cesserait d'effacer
+// ferait passer ce cas au vert sans qu'il éprouve plus rien.
+//
+// CE SECOND PROCESSUS N'EST PLUS ATTIC, depuis le verrou d'instance unique (D13-A, PR #631,
+// `electron/instance-unique.cjs`) : une seconde instance d'Attic se ferme avant d'avoir touché au
+// profil. Mesuré le 2026-12-13 sur l'application construite : elle sort en 416 ms, code 0, et les 182
+// fichiers de blobs de la première restent en place ; lancée par Playwright, elle faisait tomber les
+// deux cas sur « Target page, context or browser has been closed ». C'est donc un Electron sans
+// application, `electron-sans-application.cjs`, qui démarre sur le profil : il ne prend aucun verrou,
+// et Chromium y efface au démarrage les dossiers des autres sessions, comme avant.
 //
 // UN PROFIL JETABLE, TOUJOURS : lancé sur `%APPDATA%\attic`, ce cas effacerait précisément les aperçus
 // de l'application installée qu'on est en train d'utiliser, puisque c'est le défaut qu'il reproduit.
 //
-// CE QU'IL COÛTE : deux lancements de l'application et 2,8 Go de blobs, posés sur le disque puis
+// CE QU'IL COÛTE : deux lancements d'Electron et 2,8 Go de blobs, posés sur le disque puis
 // effacés avec le profil. Mesuré : 26 s pour le premier cas, 50 s pour le second, qui attend.
 import { test, expect, _electron as electron, type ElectronApplication, type Page } from "@playwright/test";
 import { existsSync, mkdtempSync, readdirSync, rmSync } from "fs";
@@ -32,6 +40,12 @@ const BUILD = join(RACINE, "dist", "index.html");
 
 const lancer = (profil: string): Promise<ElectronApplication> => electron.launch({
   args: [RACINE, `--user-data-dir=${profil}`], cwd: RACINE, env: { ...process.env, NODE_ENV: "" },
+});
+
+/** Un Electron sans application sur ce profil : sans verrou, il démarre là où Attic ne redémarre plus. */
+const lancerSansApplication = (profil: string): Promise<ElectronApplication> => electron.launch({
+  args: [join(RACINE, "tests-e2e", "electron-sans-application.cjs"), `--user-data-dir=${profil}`],
+  cwd: RACINE, env: { ...process.env, NODE_ENV: "" },
 });
 
 const GRAPHE = JSON.stringify({
@@ -66,9 +80,9 @@ async function presserPlay(page: Page) {
 }
 
 /**
- * Lance un métronome, pousse son aperçu sur le disque, puis fait démarrer une seconde instance sur
- * le même profil. Rend l'adresse de l'aperçu d'origine et l'instant où le lecteur l'avait chargée,
- * après avoir vérifié que le dossier qui portait ses octets a été effacé.
+ * Lance un métronome, pousse son aperçu sur le disque, puis fait démarrer un second processus
+ * d'Electron sur le même profil. Rend l'adresse de l'aperçu d'origine et l'instant où le lecteur
+ * l'avait chargée, après avoir vérifié que le dossier qui portait ses octets a été effacé.
  */
 async function perdreLesOctets(page: Page, profil: string): Promise<{ origine: string; charge: number }> {
   await semerEtLancer(page, page.url(), GRAPHE);
@@ -90,11 +104,11 @@ async function perdreLesOctets(page: Page, profil: string): Promise<{ origine: s
     { timeout: 30000, message: "Chromium doit avoir posé des blobs sur le disque" }).toBeGreaterThan(0);
   const premiere = [...sessionsDeBlobs(profil).keys()];
 
-  const seconde = await lancer(profil);
+  const seconde = await lancerSansApplication(profil);
   try {
     await (await seconde.firstWindow()).waitForLoadState("domcontentloaded");
     await expect.poll(() => premiere.filter((s) => sessionsDeBlobs(profil).has(s)),
-      { timeout: 30000, message: "la seconde instance doit avoir effacé le dossier de la première" }).toEqual([]);
+      { timeout: 30000, message: "le second processus doit avoir effacé le dossier de la première instance" }).toEqual([]);
   } finally {
     await seconde.close();
   }
