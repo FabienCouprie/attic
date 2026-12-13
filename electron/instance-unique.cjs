@@ -13,14 +13,22 @@
 //     précédente s'est arrêtée sans se fermer » alors que la première tourne. Et quand la seconde se
 //     ferme proprement après la mort brutale de la première, cette mort n'est pas dite au lancement
 //     suivant : le dernier démarrage lu, celui de la seconde, est suivi d'une fin.
-//   · RELEVÉ LE 2026-11-08, non remesuré ici : un processus qui démarre sur un profil efface les
-//     dossiers `blob_storage` des autres sessions, et les aperçus de la première perdent leurs octets
-//     (voir `src/docs/contrat-profil-jetable.test.ts`).
+//   · LES APERÇUS DE LA PREMIÈRE PERDENT LEURS OCTETS, relevé le 2026-11-08 : un processus qui démarre
+//     sur un profil efface les dossiers `blob_storage` des autres sessions (voir
+//     `src/ui/refaire-apercus.ts` et `src/docs/contrat-profil-jetable.test.ts`).
 // Rien d'autre qu'un second lancement n'ouvre une seconde instance : Attic n'a ni association de
 // fichiers ni lecture de sa ligne de commande.
 //
 // DÉCISION D13-A DE FABIEN DU 2026-12-12 : un verrou d'instance unique. Le second lancement se ferme
 // aussitôt, et la fenêtre ouverte revient au premier plan, restaurée si elle était réduite.
+//
+// ET LES APERÇUS DE LA PREMIÈRE GARDENT LEURS OCTETS. Mesuré le 2026-12-13 sur l'application
+// construite, 2,8 Go de blobs posés sur le disque par la première : une seconde instance sort en
+// 416 ms, code 0, et les 182 fichiers restent en place ; un Electron sans application, sur le même
+// profil, les efface. C'est lui que `tests-e2e/lecteur-apercu-perdu-dans-application.spec.ts` lance
+// désormais pour provoquer la perte. Lu dans le code, non mesuré : une Attic d'avant ce verrou ne le
+// prend pas, et deux lancements de l'installée, tant qu'elle n'est pas à jour, effacent donc encore
+// les aperçus de la première.
 //
 // OÙ LE POSER. Electron prend le verrou sur le dossier `userData` tel qu'il est à l'appel : il se
 // pose donc APRÈS `poserProfilDeDeveloppement`, sans quoi le développement prendrait celui de

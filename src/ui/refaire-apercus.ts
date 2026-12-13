@@ -94,9 +94,23 @@ export async function refaireLesApercus(bits: ProfondeurExport): Promise<number>
 // hors de l'application : passé un plafond en mémoire, Chromium pose les blobs les plus anciens sur
 // le disque, sous `userData/blob_storage/<session>` (2,8 Go de blobs y ont mis 182 fichiers), et
 // TOUT processus qui démarre sur le même profil efface les dossiers de session qui ne sont pas le
-// sien. Une seconde instance, l'Electron de développement ou une épreuve Playwright sans
-// `--user-data-dir` emportent donc les octets d'un aperçu que la première instance montre encore.
-// Reproduit dans l'application construite :
+// sien, et emporte donc les octets d'un aperçu que la première instance montre encore.
+//
+// LES TROIS PROCESSUS RELEVÉS LE 2026-11-08 NE LE FONT PLUS sur le profil d'une instance à jour :
+//   · une seconde instance d'Attic, que le verrou d'instance unique ferme avant qu'elle touche au
+//     profil (`electron/instance-unique.cjs`, PR #631). Mesuré le 2026-12-13 sur l'application
+//     construite : elle sort en 416 ms, et les 182 fichiers de blobs de la première restent en place ;
+//   · l'Electron de développement, qui a son profil, `attic-dev` (`electron/profil-developpement.cjs`,
+//     PR #585) ;
+//   · une épreuve Playwright sans `--user-data-dir`, que `src/docs/contrat-profil-jetable.test.ts`
+//     refuse.
+// RESTE TOUT PROCESSUS QUE CE VERROU N'ARRÊTE PAS. Un autre Electron sur le même profil : mesuré le
+// même jour, il efface le dossier de la première instance, et c'est ainsi que
+// `tests-e2e/lecteur-apercu-perdu-dans-application.spec.ts` provoque la perte. Et, lu dans le code sans
+// être mesuré, une Attic d'avant ce verrou, l'installée tant qu'elle n'est pas à jour : seconde, elle
+// ne le demande pas ; première, elle ne le tient pas, et la seconde le prend puis démarre.
+//
+// LA PERTE, reproduite le 2026-11-08 dans l'application construite :
 //
 //     lecteur chargé, premier ▶      PIPELINE_ERROR_READ, code 2, le temps reste à 0:00
 //     second ▶, ou nœud replié       MEDIA_ELEMENT_ERROR: Format error, code 4, ▶ grisé, 0:00 / 0:00
