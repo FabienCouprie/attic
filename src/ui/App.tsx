@@ -30,6 +30,7 @@ import { refuserPendantUnePrise } from "./ouvrir-pendant-une-prise";
 import { BarreMeta } from "./BarreMeta";
 import { InspecteurDuCanevas } from "./InspecteurDuCanevas";
 import { abandonnerLesCapturesParties, type GrapheAffiche } from "./captures-en-cours";
+import { oublierLesPrisesParties } from "./prises-sans-fichier";
 import type { NoeudAtelier } from "./noeud-atelier";
 import { usePersistance } from "./hooks/usePersistance";
 import { refuserPendantUnFilm } from "./graphe-mis-de-cote";
@@ -279,6 +280,8 @@ function Atelier() {
   useEffect(() => {
     const apres = { ids: new Set(nodes.map((n) => n.id)), niveau: pile.map((p) => p.metaId).join("/") };
     abandonnerLesCapturesParties(grapheAfficheRef.current, apres);
+    // Et la prise qu'aucun fichier ne garde : le départ ne la proposera plus (D50-A).
+    oublierLesPrisesParties(grapheAfficheRef.current, apres);
     grapheAfficheRef.current = apres;
   }, [nodes, pile]);
 

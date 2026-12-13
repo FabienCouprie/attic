@@ -32,6 +32,7 @@ const livrees: { id: string; ecrite: string | null | undefined }[] = [];
 const ouvertures: unknown[][] = [];
 
 const ECRIVAIN: EcrivainDePrise = { ajouter() {}, remplacer() {}, terminer: async () => "D:/t/prises/p.webm", abandonner: async () => {} };
+let ecrivain: EcrivainDePrise;
 const enregistreur = (id: string, chemin?: string) => ({ id, data: { ficheId: "enregistreur-audio", parametres: {}, ...(chemin ? { enregistrementChemin: chemin } : {}) } });
 
 async function montrer(noeud: ReturnType<typeof enregistreur>) {
@@ -40,7 +41,7 @@ async function montrer(noeud: ReturnType<typeof enregistreur>) {
     racine!.render(createElement(EnregistreurInspecteur, {
       noeud,
       onEnregistrer: (id: string, _b: Blob, ecrite?: string | null) => { livrees.push({ id, ecrite }); },
-      onOuvrirPrise: (...a: unknown[]) => { ouvertures.push(a); return ECRIVAIN; },
+      onOuvrirPrise: (...a: unknown[]) => { ouvertures.push(a); return ecrivain; },
     }));
   });
 }
@@ -57,6 +58,7 @@ async function cliquer(classe: string) {
 }
 
 beforeEach(() => {
+  ecrivain = ECRIVAIN;
   pistes = [];
   livrees.length = 0;
   ouvertures.length = 0;
@@ -83,6 +85,28 @@ afterEach(async () => {
 });
 
 describe("le panneau de l'enregistreur", () => {
+  it("D47-A : UNE PRISE QUE LE DISQUE REFUSE LE DIT SOUS LE COMPTEUR, ET LA LIGNE PART QUAND L'ÉCRITURE REPREND", async () => {
+    let coupee = false;
+    const vus = new Set<() => void>();
+    ecrivain = {
+      ...ECRIVAIN,
+      get interrompue() { return coupee; },
+      observer(f) { vus.add(f); return () => { vus.delete(f); }; },
+    };
+    const basculer = async (v: boolean) => { await act(async () => { coupee = v; for (const f of [...vus]) f(); }); };
+    const dit = () => conteneur.querySelector("[role=status]")?.textContent ?? "";
+    await montrer(enregistreur("r"));
+    await cliquer("attic-node-btn-record");
+    expect(dit()).toBe("");
+    await basculer(true);
+    expect(dit()).toMatch(/ne s'écrit plus sur le disque/);
+    expect(boutons(), "la prise continue, et s'arrête toujours").toContain("attic-node-btn-stop");
+    await basculer(false);
+    expect(dit()).toBe("");
+    await cliquer("attic-node-btn-stop");
+    expect(vus.size, "l'arrêt ne suit plus l'écriture").toBe(0);
+  });
+
   it("UN AUTRE ENREGISTREUR CHOISI NE REÇOIT PAS LA PRISE DU PREMIER, et revenir au premier la retrouve", async () => {
     await montrer(enregistreur("r"));
     await cliquer("attic-node-btn-record");

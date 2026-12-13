@@ -109,6 +109,24 @@ describe("une prise de son", () => {
     expect(seconde.f.piste.readyState).toBe("ended");
     expect(premiere.f.piste.readyState).toBe("live");
   });
+
+  it("D47-A : L'ÉCRITURE INTERROMPUE SE LIT SUR LA PRISE, LE REGISTRE PRÉVIENT, ET L'ARRÊT CESSE DE SUIVRE", async () => {
+    let coupee = false;
+    const vus = new Set<() => void>();
+    const e = ecrivain();
+    Object.defineProperty(e, "interrompue", { get: () => coupee });
+    e.observer = (f) => { vus.add(f); return () => { vus.delete(f); }; };
+    const { c, mr } = prise("r", e);
+    expect(c.ecritureInterrompue).toBe(false);
+    const v = versionDesCaptures();
+    coupee = true;
+    for (const f of [...vus]) f();
+    expect(c.ecritureInterrompue).toBe(true);
+    expect(versionDesCaptures(), "le panneau se redessine").toBeGreaterThan(v);
+    mr.stop();
+    await c.arreter();
+    expect(vus.size).toBe(0);
+  });
 });
 
 describe("hors du panneau", () => {

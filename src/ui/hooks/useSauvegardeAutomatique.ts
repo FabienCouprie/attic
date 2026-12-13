@@ -5,6 +5,7 @@
 import { useEffect, useRef } from "react";
 import { PERIODE_SAUVEGARDE_MS } from "../sauvegarde-auto";
 import { arreterLesCaptures } from "../captures-en-cours";
+import { preparerLeDepart } from "../prises-sans-fichier";
 
 /** Ce que la fermeture accorde aux prises en cours pour s'arrêter et s'écrire. */
 export const BORNE_DES_CAPTURES_MS = 1500;
@@ -69,25 +70,35 @@ export function useSauvegardeAutomatique(o: OptionsSauvegardeAutomatique) {
   // avait atteint ce crochet, celui d'avant la reprise de séance, au graphe vide. Mesuré dans
   // l'application : un projet de 7 nœuds réécrit avec 0 à la fermeture, l'en-cours avec lui. Après une
   // chute, c'est la frontière qui répond, sans écrire le projet : voir `ui/ErreurBoundary.tsx`.
+  //
+  // UNE PRISE QU'AUCUN FICHIER NE GARDE S'OFFRE À L'ENREGISTREMENT AVANT (D50-A, décision de Fabien du
+  // 2026-12-13) : MESURÉ, fermer la perdait sans un mot. Le processus principal cesse de compter son
+  // délai pendant la question (`fermetureRetenue`), et qui choisit de rester garde sa fenêtre
+  // (`fermetureAnnulee`). Voir `ui/prises-sans-fichier.ts`.
   useEffect(() => {
     const api = (window as any).api;
     if (!api?.fermetureDemandeSauvegarde) return;
     const retirer = api.fermetureDemandeSauvegarde(async () => {
+      let partir = true;
       try {
-        await arreterLesCaptures(BORNE_DES_CAPTURES_MS);
-        await sauvegarderAutoRef.current();
+        partir = await preparerLeDepart(api, {
+          arreter: () => arreterLesCaptures(BORNE_DES_CAPTURES_MS), retenir: () => api.fermetureRetenue?.(),
+        });
+        if (partir) await sauvegarderAutoRef.current();
       } catch (err) {
         console.error("[attic] Sauvegarde à la fermeture échouée", err);
       } finally {
-        // L'EN-COURS QUE LE JOURNAL TIENT EN ATTENTE S'ÉCRIT ICI, sauvegarde réussie ou non (décision
-        // D38-A de Fabien, du 2026-12-13). La sauvegarde n'écrit l'en-cours qu'avec le fichier : rien
-        // quand le graphe n'a pas de fichier, quand la bascule est coupée, ou quand rien n'a changé
-        // depuis l'ouverture. Et `pagehide` ne part pas, la fenêtre étant détruite. MESURÉ dans
-        // Electron : un nœud déplacé 0,4 s avant de fermer un graphe sans fichier était perdu à la
-        // relance ; un projet ouvert 0,5 s avant, la relance rendait le précédent. Voir
-        // `hooks/useJournalDeSession.ts`.
-        try { viderLeJournalRef.current?.(); } catch (err) { console.error("[attic] En-cours non écrit à la fermeture", err); }
-        api.fermeturePrete?.();
+        if (partir) {
+          // L'EN-COURS QUE LE JOURNAL TIENT EN ATTENTE S'ÉCRIT ICI, sauvegarde réussie ou non (décision
+          // D38-A de Fabien, du 2026-12-13). La sauvegarde n'écrit l'en-cours qu'avec le fichier : rien
+          // quand le graphe n'a pas de fichier, quand la bascule est coupée, ou quand rien n'a changé
+          // depuis l'ouverture. Et `pagehide` ne part pas, la fenêtre étant détruite. MESURÉ dans
+          // Electron : un nœud déplacé 0,4 s avant de fermer un graphe sans fichier était perdu à la
+          // relance ; un projet ouvert 0,5 s avant, la relance rendait le précédent. Voir
+          // `hooks/useJournalDeSession.ts`.
+          try { viderLeJournalRef.current?.(); } catch (err) { console.error("[attic] En-cours non écrit à la fermeture", err); }
+          api.fermeturePrete?.();
+        } else api.fermetureAnnulee?.();
       }
     });
     return typeof retirer === "function" ? retirer : undefined;

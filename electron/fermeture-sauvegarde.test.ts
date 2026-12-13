@@ -122,3 +122,47 @@ describe("sauvegarde avant fermeture", () => {
     expect(m.minuteurs).toHaveLength(1);
   });
 });
+
+// D50-A, 2026-12-13 : la fenêtre demande quoi faire d'une prise qu'aucun fichier ne garde. Le délai
+// de trois secondes l'aurait fermée pendant qu'on répond.
+describe("une question avant de fermer (D50-A)", () => {
+  it("« RETENIR » ARRÊTE LE DÉLAI : la fenêtre attend la réponse, puis ferme à l'accusé", () => {
+    const m = montage();
+    m.fermer();
+    m.ipcMain.emit("fermeture:retenir", { sender: m.fenetre.webContents });
+    expect(m.minuteurs[0].annule).toBe(true);
+    expect(m.fenetre.destroy).not.toHaveBeenCalled();
+    m.ipcMain.emit("fermeture:prete", { sender: m.fenetre.webContents });
+    expect(m.fenetre.destroy).toHaveBeenCalledTimes(1);
+  });
+
+  it("« ANNULÉE » GARDE LA FENÊTRE, ET LA FERMETURE SUIVANTE REDEMANDE", () => {
+    const m = montage();
+    m.fermer();
+    m.ipcMain.emit("fermeture:retenir");
+    m.ipcMain.emit("fermeture:annulee");
+    expect(m.fenetre.destroy).not.toHaveBeenCalled();
+    for (const canal of ["prete", "retenir", "annulee"]) expect(m.ipcMain.listenerCount(`fermeture:${canal}`), canal).toBe(0);
+    const ev = m.fermer();
+    expect(ev.defaultPrevented, "la fermeture suivante est retenue à nouveau").toBe(true);
+    expect(m.fenetre.webContents.send).toHaveBeenCalledTimes(2);
+  });
+
+  it("IGNORE LA RETENUE ET L'ANNULATION D'UNE AUTRE FENÊTRE", () => {
+    const m = montage();
+    m.fermer();
+    m.ipcMain.emit("fermeture:retenir", { sender: { autre: true } });
+    m.ipcMain.emit("fermeture:annulee", { sender: { autre: true } });
+    expect(m.minuteurs[0].annule).toBe(false);
+    m.minuteurs[0].fn();
+    expect(m.fenetre.destroy).toHaveBeenCalledTimes(1);
+  });
+
+  it("RETENUE PUIS UN RENDU MUET : un second clic ferme quand même", () => {
+    const m = montage();
+    m.fermer();
+    m.ipcMain.emit("fermeture:retenir");
+    const ev = m.fermer();
+    expect(ev.defaultPrevented, "rien ne retient le second clic").toBe(false);
+  });
+});

@@ -25,6 +25,9 @@ export interface CaptureEnCours {
   readonly debut: number;
   /** Les notes closes d'une capture MIDI ; 0 pour le son. */
   readonly notes: number;
+  /** Le disque refuse la prise, qui ne continue qu'en mémoire (D47-A) ; le registre prévient quand
+   *  cela change, et le panneau le dit. */
+  readonly ecritureInterrompue: boolean;
   /** Arrête la prise et la rend à son nœud ; le même appel rend la même promesse. */
   arreter(): Promise<void>;
   /** Arrête la prise sans la rendre ; son fichier reste sur le disque. */
@@ -55,6 +58,9 @@ export const captureDuNoeud = (id: string): CaptureEnCours | undefined => captur
 export const capturesEnCours = (): CaptureEnCours[] => [...captures.values()];
 
 function poser(c: CaptureEnCours) { captures.set(c.id, c); prevenir(); }
+
+/** Le registre redessine quand l'écriture de la prise s'interrompt ou reprend ; rend le désabonnement. */
+const suivreLEcriture = (e: EcrivainDePrise): (() => void) => e.observer?.(prevenir) ?? (() => {});
 function retirer(c: CaptureEnCours) {
   if (captures.get(c.id) === c) { captures.delete(c.id); prevenir(); }
 }
@@ -105,10 +111,12 @@ export function commencerCaptureSon(o: OptionsCaptureSon): CaptureEnCours {
   let arrete = () => {};
   const arret = new Promise<void>((ok) => { arrete = ok; });
   let fin: Promise<void> | null = null;
+  const nePlusSuivre = suivreLEcriture(o.ecrivain);
   const conclure = async (rendre: boolean) => {
     if (mr.state !== "inactive") mr.stop();
     await arret;
     o.flux.getTracks().forEach((t) => t.stop());
+    nePlusSuivre();
     retirer(capture);
     if (!rendre) return o.ecrivain.abandonner();
     const ecrite = await o.ecrivain.terminer();
@@ -116,6 +124,7 @@ export function commencerCaptureSon(o: OptionsCaptureSon): CaptureEnCours {
   };
   const capture: CaptureEnCours = {
     id: o.id, sorte: o.sorte, debut: Date.now(), notes: 0,
+    get ecritureInterrompue() { return o.ecrivain.interrompue === true; },
     arreter: () => (fin ??= conclure(true)),
     abandonner: () => (fin ??= conclure(false)),
   };
@@ -167,10 +176,12 @@ export function commencerCaptureMidi(o: OptionsCaptureMidi): CaptureEnCours {
   };
   let minuteur: ReturnType<typeof setTimeout> | null = null;
   let fin: Promise<void> | null = null;
+  const nePlusSuivre = suivreLEcriture(o.ecrivain);
   const conclure = async (rendre: boolean) => {
     o.entree.onmidimessage = null;
     if (minuteur) clearTimeout(minuteur);
     const notes = jusquIci();
+    nePlusSuivre();
     retirer(capture);
     if (!rendre || notes.length === 0) return o.ecrivain.abandonner();
     const fichier = await o.versFichier(notes);
@@ -180,6 +191,7 @@ export function commencerCaptureMidi(o: OptionsCaptureMidi): CaptureEnCours {
   };
   const capture = {
     id: o.id, sorte: "midi" as const, debut: Date.now(), notes: 0,
+    get ecritureInterrompue() { return o.ecrivain.interrompue === true; },
     arreter: () => (fin ??= conclure(true)),
     abandonner: () => (fin ??= conclure(false)),
   };

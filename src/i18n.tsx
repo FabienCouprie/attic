@@ -142,10 +142,20 @@ const DICO: Record<string, Record<Langue, string>> = {
   "prise.ouvrirPendantPlusieurs": { fr: "Arrêtez les prises de {noms} avant d'ouvrir un autre projet.", en: "Stop the takes of {noms} before opening another project." },
   "prise.rechargerPendant": { fr: "Arrêtez la prise de {noms} avant de recharger le fichier.", en: "Stop the take of {noms} before reloading the file." },
   "prise.rechargerPendantPlusieurs": { fr: "Arrêtez les prises de {noms} avant de recharger le fichier.", en: "Stop the takes of {noms} before reloading the file." },
+  // UNE QUESTION, ET NON PLUS UN CONSTAT (D49-A) : la prise est encore en mémoire, et « refaites la
+  // prise » ne rend pas une performance. Voir `ui/prises-sans-fichier.ts`.
   "prise.nonEcrite": {
-    fr: "Cette prise n'a pas pu être écrite sur le disque ({__VAR_0__}). Elle s'écoute et se lance, mais ni le projet .json ni la séance reprise ne la garderont. Choisissez un dossier de travail où l'écriture est permise, puis refaites la prise, ou exportez le projet avec ses données (.attic), qui l'emporte.",
-    en: "This take could not be written to disk ({__VAR_0__}). It plays and runs, but neither the .json project nor the resumed session will keep it. Choose a working folder where writing is allowed, then record again, or export the project with its data (.attic), which carries it.",
+    fr: "Cette prise n'a pas pu être écrite sur le disque ({__VAR_0__}). Elle s'écoute et se lance, mais ni le projet .json ni la séance reprise ne la garderont. L'enregistrer ailleurs maintenant ?",
+    en: "This take could not be written to disk ({__VAR_0__}). It plays and runs, but neither the .json project nor the resumed session will keep it. Save it somewhere else now?",
   },
+  // D47-A : voir `ui/prise-au-fil.ts`.
+  "prise.ecritureInterrompue": { fr: "⚠ Cette prise ne s'écrit plus sur le disque : le dossier de travail est absent, protégé ou plein. Elle continue en mémoire, et son écriture reprendra d'elle-même si le dossier revient.", en: "⚠ This take is no longer being written to disk: the working folder is missing, protected or full. It goes on in memory, and writing will resume by itself if the folder comes back." },
+  // D50-A : fermer ou recharger avec une prise que seule la mémoire garde. Voir `ui/prises-sans-fichier.ts`.
+  "prise.avantDePartir": { fr: "Une prise n'est écrite nulle part : fermer ou recharger maintenant la perdrait. L'enregistrer d'abord ?", en: "A take is not written anywhere: closing or reloading now would lose it. Save it first?" },
+  "prise.avantDePartirPlusieurs": { fr: "{__VAR_0__} prises ne sont écrites nulle part : fermer ou recharger maintenant les perdrait. Les enregistrer d'abord ?", en: "{__VAR_0__} takes are not written anywhere: closing or reloading now would lose them. Save them first?" },
+  "prise.partirSansElle": { fr: "Continuer sans cette prise ? Elle sera perdue.", en: "Go on without this take? It will be lost." },
+  "prise.partirSansElles": { fr: "Continuer sans ces {__VAR_0__} prises ? Elles seront perdues.", en: "Go on without these {__VAR_0__} takes? They will be lost." },
+  "prise.filtre": { fr: "Prise", en: "Take" },
   "persistance.importSansNoeuds": { fr: "Ce fichier ne contient aucun composant sur le canevas (seulement {nb} méta-composant(s) de catalogue) — le canevas restera vide, ce n'est pas un échec d'import.", en: "This file has no canvas nodes (only {nb} catalog meta-component(s)) — the canvas will stay empty, this isn't an import failure." },
   "persistance.metasNonRestaures": { fr: "{nb} méta-composant(s) n'ont pas pu être réaffichés dans le catalogue : ils utilisent un ou plusieurs blocs qui n'existent plus dans cette version d'Attic. Ils restent en mémoire (rien n'est supprimé) et réapparaîtront si ces blocs reviennent.", en: "{nb} meta-component(s) could not be shown in the catalog: they use one or more blocks that no longer exist in this version of Attic. They remain in storage (nothing is deleted) and will reappear if those blocks come back." },
   "btn.parcourir": { fr: "Parcourir", en: "Browse" },
