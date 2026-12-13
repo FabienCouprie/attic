@@ -1,9 +1,11 @@
 // src/workers/opus-worker.js — Web Worker pour OPUS-MT (traduction texte→texte).
 // Utilise Transformers.js pour charger un modèle OPUS-MT (Marian) par paire de langues.
 import { pipeline, env } from "@huggingface/transformers";
+import { poserMoteurOnnxLocal } from "./moteur-onnx-transformers.js";
 
 // Forcer WASM (WebGPU casse les modèles OPUS-MT avec ORT 1.26+)
 env.backends.onnx.wasm.proxy = true;
+poserMoteurOnnxLocal(env);
 
 const translators = new Map();
 

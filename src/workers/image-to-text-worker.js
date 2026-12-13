@@ -1,8 +1,10 @@
 // src/workers/image-to-text-worker.js — Web Worker pour légende d'image
 // (image captioning, Transformers.js). Reçoit un Blob/File, retourne un texte.
 import { pipeline, env, RawImage } from "@huggingface/transformers";
+import { poserMoteurOnnxLocal } from "./moteur-onnx-transformers.js";
 
 env.backends.onnx.wasm.proxy = true;
+poserMoteurOnnxLocal(env);
 
 const captioners = new Map();
 

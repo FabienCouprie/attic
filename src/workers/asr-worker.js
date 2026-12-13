@@ -10,8 +10,10 @@
 // LA BASE VIENT DE LA PAGE, dans le message : ici `self.location` est l'URL du script du worker,
 // qui ne dit rien de l'endroit d'où la page est servie. Voir `plugins/base-modeles.ts`.
 import { pipeline, env } from "@huggingface/transformers";
+import { poserMoteurOnnxLocal } from "./moteur-onnx-transformers.js";
 
 env.backends.onnx.wasm.proxy = true;
+poserMoteurOnnxLocal(env);
 env.allowRemoteModels = false;
 env.allowLocalModels = true;
 
