@@ -1,0 +1,92 @@
+// ui/ouverture-gardee.ts — Une séance qui tue la page en relisant ses fichiers se rouvre sans eux (D23-B).
+//
+// ═══ CE QUI SE PASSAIT, MESURÉ LE 2026-12-13 DANS ELECTRON 43 ═══
+//
+// Une séance qui nommait un WAV de 2,07 Go faisait planter la page à sa reprise, 7 à 9 s après chaque
+// chargement. « Recharger » la refaisait planter, cinq fois de suite, et relancer Attic aussi : la
+// séance ne se rouvrait plus, et rien dans l'application ne permettait de la rouvrir autrement. La
+// cause de ce cas-là est réparée dans le pont (D23-A′, `electron/preload.cjs`) ; une autre peut venir.
+//
+// ═══ CE QUI EST FAIT, PAR DÉCISION DE FABIEN DU MÊME JOUR (D23-B) ═══
+//
+// Une marque est posée avant la relecture des fichiers de la séance, et ôtée après. La trouver au
+// chargement suivant, c'est savoir que la page est morte pendant cette relecture : la marque compte
+// ces morts. Après DEUX morts de suite, la séance se rouvre sans relire ses fichiers et dit lesquels
+// elle a sautés. Ils restent nommés par leur chemin, et la prochaine ouverture les relira.
+//
+// - DANS `localStorage`, ET NON `sessionStorage` : une relance d'Attic doit retrouver la marque. Le
+//   principal écrit le stockage sur le disque à la mort de la page (`ecrireStockage` de
+//   `electron/plantages.cjs`) et toutes les deux secondes (D7-B).
+// - UNE FERMETURE N'EST PAS UNE MORT : `pagehide` ôte la marque. Une page qui meurt n'émet rien.
+// - UNE SEULE MARQUE POUR TOUTES LES FENÊTRES : seule une fenêtre qui reprend une séance en pose une,
+//   au lancement ou à son rechargement. Deux fenêtres qui la reprendraient ensemble mêleraient leurs
+//   comptes ; ce cas n'a pas été mesuré.
+import { metasEmployes, tousLesMetas } from "../core";
+import { stockage, type Stockage } from "./fenetre";
+import { fichiersIntrouvables } from "./fichiers-relus";
+import { traduire } from "../i18n";
+
+export const CLE_OUVERTURE = "attic-ouverture-en-cours";
+
+/** Les morts de suite pendant la relecture, après lesquelles la séance se rouvre sans ses fichiers. */
+export const MORTS_AVANT_SECOURS = 2;
+
+type Cible = Partial<Pick<EventTarget, "addEventListener" | "removeEventListener">>;
+
+export interface Ouverture {
+  /** Vrai quand la séance se rouvre sans relire ses fichiers. */
+  secours: boolean;
+  /** Les morts de suite trouvées en arrivant : 0 quand l'ouverture d'avant s'est finie. */
+  morts: number;
+  /** La relecture est finie, bien ou mal, sans que la page meure : la marque est ôtée. */
+  finir(): void;
+}
+
+/** Les morts que la marque a comptées, ou `null` sans marque. Une marque illisible en compte zéro. */
+function mortsNotees(s: Stockage | undefined): number | null {
+  let brut: string | null;
+  try { brut = s?.getItem(CLE_OUVERTURE) ?? null; } catch { return null; }
+  if (brut === null) return null;
+  try {
+    const m = (JSON.parse(brut) as { morts?: unknown }).morts;
+    return typeof m === "number" && Number.isInteger(m) && m >= 0 ? m : 0;
+  } catch { return 0; }
+}
+
+/**
+ * Commence la relecture des fichiers d'une séance reprise : dit s'il faut s'en passer, et pose la
+ * marque sinon. `finir()` est à appeler quand la relecture est finie, dans un `finally`.
+ */
+export function ouvrirSousGarde(s: Stockage | undefined = stockage("localStorage"), cible: Cible = globalThis as Cible): Ouverture {
+  const avant = mortsNotees(s);
+  const morts = avant === null ? 0 : avant + 1;
+  const oter = () => { try { s?.removeItem(CLE_OUVERTURE); } catch { /* stockage refusé */ } };
+  if (morts >= MORTS_AVANT_SECOURS) {
+    oter();
+    return { secours: true, morts, finir: () => {} };
+  }
+  try { s?.setItem(CLE_OUVERTURE, JSON.stringify({ morts })); } catch { /* sans stockage, pas de garde */ }
+  const surFermeture = () => oter();
+  cible.addEventListener?.("pagehide", surFermeture);
+  return {
+    secours: false, morts,
+    finir: () => { cible.removeEventListener?.("pagehide", surFermeture); oter(); },
+  };
+}
+
+/**
+ * Les sous-nœuds des outils que ces nœuds emploient, chacun nommé par son outil : leurs fichiers ne
+ * sont pas relus non plus (`relireLesOutils` de `ui/outils-relus.ts`), et le rapport les dit aussi.
+ */
+export function sousNoeudsDesOutils(noeuds: readonly { data: { ficheId: string } }[]): { id: string; data?: Record<string, unknown> }[] {
+  return metasEmployes(noeuds, tousLesMetas())
+    .flatMap((m) => m.sousNoeuds.map((sn) => ({ id: `${m.nom} › ${sn.id}`, data: sn.data as Record<string, unknown> })));
+}
+
+/** Ce que dit la séance rouverte sans ses fichiers : les morts, et chaque fichier sauté. */
+export function rapportDeSecours(noeuds: readonly { id: string; data?: Record<string, unknown> }[], morts: number): string {
+  const sautes = fichiersIntrouvables(noeuds);
+  const tete = traduire("ouverture.secours").replace("{nb}", String(morts));
+  if (sautes.length === 0) return `${tete}\n\n${traduire("ouverture.secoursRien")}`;
+  return [tete, "", traduire("ouverture.secoursFichiers"), ...sautes.map((f) => `  • ${f}`), "", traduire("ouverture.secoursSuite")].join("\n");
+}

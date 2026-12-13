@@ -113,6 +113,11 @@ const DICO: Record<string, Record<Langue, string>> = {
   // chemin ou leur nom : voir `ui/fichiers-relus.ts`. Les prises le disaient seules jusqu'au 2026-12-13.
   "chargement.fichiersIntrouvables": { fr: "{nb} fichier(s) ou prise(s) introuvable(s) à leur chemin : le nœud ne les a plus. Replacez chaque fichier à son chemin puis rouvrez, ou chargez-en un autre, ou refaites la prise :", en: "{nb} file(s) or take(s) not found at their path: the node no longer has them. Put each file back at its path and reopen, or load another one, or record again:" },
   "chargement.titreSeance": { fr: "La séance précédente a repris, mais une partie n'a pas pu être retrouvée :", en: "The previous session resumed, but some of it could not be found:" },
+  // D23-B : la séance qui a tué la page en relisant ses fichiers se rouvre sans eux, voir `ui/ouverture-gardee.ts`.
+  "ouverture.secours": { fr: "Attic s'est arrêté {nb} fois de suite en rouvrant cette séance, pendant la relecture de ses fichiers. Il l'a rouverte sans les relire.", en: "Attic stopped {nb} times in a row while reopening this session, as it read its files back. It has reopened it without reading them." },
+  "ouverture.secoursFichiers": { fr: "Fichiers non relus, que le projet garde par leur chemin :", en: "Files not read, which the project keeps by their path:" },
+  "ouverture.secoursSuite": { fr: "La prochaine ouverture les relira. Si l'arrêt revient, retirez ces fichiers un à un pour trouver celui qui le cause.", en: "The next opening will read them again. If it stops again, remove these files one at a time to find the one that causes it." },
+  "ouverture.secoursRien": { fr: "Elle ne nomme aucun fichier : la cause de ces arrêts est ailleurs. Le journal des plantages, ouvert depuis la barre du haut, dit ce qu'il a vu.", en: "It names no file: these stops come from elsewhere. The crash log, opened from the top bar, tells what it saw." },
   "prise.coupees": {
     fr: "Prise coupée par l'arrêt d'Attic, rendue à son nœud jusqu'à sa dernière seconde écrite :",
     en: "Take cut off when Attic stopped, returned to its node up to its last written second:",

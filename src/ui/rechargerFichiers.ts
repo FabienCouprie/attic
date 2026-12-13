@@ -82,17 +82,22 @@ export interface OptionsRelecture {
    * déjà toute adresse d'un sous-nœud : l'exécution lit le fichier, non son adresse.
    */
   adresses?: boolean;
+  /**
+   * Faux : rien n'est lu sur le disque. La séance qui a tué la page deux fois de suite en relisant ses
+   * fichiers se rouvre ainsi (D23-B, voir `ui/ouverture-gardee.ts`).
+   */
+  relire?: boolean;
 }
 
 /** Les nœuds, dans le même ordre, ceux qui ont reçu un fichier étant des copies. */
 export async function rechargerFichiersPersistes(
-  nodes: readonly NoeudAtelier[], { adresses = true }: OptionsRelecture = {},
+  nodes: readonly NoeudAtelier[], { adresses = true, relire = true }: OptionsRelecture = {},
 ): Promise<NoeudAtelier[]> {
   const api = (window as any).api;
   // LE CHEMIN NON DÉCLARÉ D'UN PROJET ANCIEN passe d'abord à sa place, même sans pont : sans cela,
   // l'ouverture le dirait « réglage perdu ». Voir `HERITAGES_DU_CHEMIN`.
   const herites = nodes.map((n) => (n?.data?.ficheId ? avecLeCheminHerite(n) : n));
-  if (!api) return herites;
+  if (!api || !relire) return herites;
   const rendus: NoeudAtelier[] = [];
   for (const n of herites) {
     let recu: Record<string, unknown> = {};
