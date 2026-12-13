@@ -102,6 +102,11 @@ export interface ProgressionModeles {
   fraction?: number;
   fait?: number;
   nombre?: number;
+  /**
+   * D30-A : l'avancement de l'extraction, après chaque fichier posé. Elle tourne dans un fil du
+   * processus principal, qui reste libre de le dire ; avant, elle le figeait jusqu'à la fin.
+   */
+  extraction?: { fait: number; nombre: number; fraction: number };
 }
 
 export type VarianteModeles =
@@ -151,6 +156,14 @@ export function apparenceModeles(
   progression: ProgressionModeles | null,
 ): ApparenceModeles {
   // Un téléchargement en cours l'emporte sur tout : c'est ce qu'on regarde à ce moment-là.
+  const extraction = progression?.phase === "extraction" ? progression.extraction : undefined;
+  if (extraction) {
+    return {
+      variante: "extraction", badge: pourcent(extraction.fraction), cle: "modeles.extraction.avancement",
+      vars: [progression?.nom ?? progression?.modele ?? "", extraction.fait, extraction.nombre],
+      actionnable: true, enCours: true,
+    };
+  }
   if (progression && (progression.phase === "telechargement" || progression.phase === "extraction")) {
     const fraction = progression.fraction ?? 0;
     return {

@@ -296,4 +296,7 @@ contextBridge.exposeInMainWorld("api", {
     ipcRenderer.on("journal:non-vues", ecouteur);
     return () => ipcRenderer.removeListener("journal:non-vues", ecouteur);
   },
+  // D31-A : l'appel léger par lequel la page sait si le principal lui répond encore. Voir
+  // `electron/principal-occupe.cjs` et `src/ui/principal-occupe.ts`.
+  pouls: () => ipcRenderer.invoke("principal:pouls"),
 });

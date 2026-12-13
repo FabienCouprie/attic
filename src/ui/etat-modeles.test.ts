@@ -106,6 +106,23 @@ describe("pendant le téléchargement", () => {
     expect(a.cle).toBe("modeles.extraction");
   });
 
+  it("D30-A : l'extraction dite fichier par fichier montre la part posée et le compte des fichiers", () => {
+    // Le principal, resté libre pendant que le fil déplie l'archive, envoie l'avancement après chaque
+    // fichier posé : la part se compte en octets, car une seule entrée peut peser la moitié du modèle.
+    const a = apparenceModeles(etat(), {
+      phase: "extraction", nom: "Effets sonores", fait: 0, nombre: 1, extraction: { fait: 2, nombre: 7, fraction: 0.43 },
+    });
+    expect(a.variante).toBe("extraction");
+    expect(a.badge).toBe("43 %");
+    expect(a.cle).toBe("modeles.extraction.avancement");
+    expect(a.vars).toEqual(["Effets sonores", 2, 7]);
+    expect(a.enCours).toBe(true);
+    // Un avancement de téléchargement qui porterait le champ par erreur reste un téléchargement.
+    const b = apparenceModeles(etat(), { phase: "telechargement", fraction: 0.5, extraction: { fait: 1, nombre: 2, fraction: 0.9 } });
+    expect(b.cle).toBe("modeles.encours");
+    expect(b.badge).toBe("50 %");
+  });
+
   it("l'emporte sur l'inventaire, qui date d'avant", () => {
     const a = apparenceModeles(etat({ manquants: [] }), { phase: "telechargement", fraction: 0.5 });
     expect(a.variante).toBe("telechargement");
