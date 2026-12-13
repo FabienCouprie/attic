@@ -19,6 +19,8 @@ import { couleurArete } from "../ports-canevas";
 import { noeudsRelus } from "../en-cours-a-relire";
 import { rechargerFichiersPersistes } from "../rechargerFichiers";
 import { rapportDeLaSeance } from "../fichiers-relus";
+import { reprendreLesPrises } from "../prises-notees";
+import { rapportDesPrisesCoupees } from "../prise-au-fil";
 import { fichierDejaAJour } from "../sauvegarde-auto";
 import { filtrerAretesInvalides } from "../validerGraphe";
 
@@ -39,31 +41,37 @@ export function useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges, ouv
     enCoursCharge.current = true;
     (async () => {
       try {
-        const brut = demarrage().encours;
-        if (!brut) return;
+        const { encours: brut, origine } = demarrage();
+        const lancement = origine === "lancement";
+        if (!brut) { reprendreLesPrises([], null, lancement); return; }
         const data = JSON.parse(brut);
         if (!data.nodes || !Array.isArray(data.nodes)) return;
         // Les nœuds remis en forme par `ui/en-cours-a-relire.ts`, qu'un cas éprouve sans ce crochet.
         const nodesRestaures = noeudsRelus(data.nodes);
+        // LES PRISES QUE CETTE SÉANCE ÉCRIVAIT AU FIL quand elle s'est arrêtée reviennent à leurs
+        // nœuds, par leur chemin, que la relecture suit (D21-C) : voir `ui/prises-notees.ts`.
+        const { noeuds: avecLesPrises, reprises } = reprendreLesPrises(
+          nodesRestaures, typeof data.fenetre === "string" ? data.fenetre : null, lancement);
         const edgesRestaures = (data.edges ?? []).map((e: any) => ({
           ...e, type: "arete-personnalisee",
           style: { stroke: couleurArete(nodesRestaures, e.source, e.sourceHandle), strokeWidth: 2.5 },
         }));
         const edgesValides = filtrerAretesInvalides(nodesRestaures, edgesRestaures);
         // Les nœuds rechargés sont rendus, et non écrits en place : voir `ui/rechargerFichiers.ts`.
-        const relus = await rechargerFichiersPersistes(nodesRestaures);
+        const relus = await rechargerFichiersPersistes(avecLesPrises);
         setNodes(relus);
         setEdges(edgesValides);
         // UN FICHIER QUE LE DISQUE N'A PAS RENDU SE DIT, comme à l'ouverture d'un fichier : la séance
-        // ne le garde que par son chemin. Voir `ui/fichiers-relus.ts`.
-        const rapport = rapportDeLaSeance(relus);
+        // ne le garde que par son chemin. Voir `ui/fichiers-relus.ts`. Une prise coupée se dit aussi.
+        const rapport = [rapportDeLaSeance(relus), rapportDesPrisesCoupees(relus, reprises)].filter(Boolean).join("\n\n");
         if (rapport && typeof alert !== "undefined") alert(rapport);
         // LA SÉANCE REPRISE N'EST PAS À ÉCRIRE QUAND SON FICHIER LA PORTE DÉJÀ. Mesuré le 2026-12-06 :
         // la sauvegarde automatique écrivait le fichier repris trente secondes après chaque
         // lancement, et un projet d'un format plus récent, ouvert la veille sans y toucher, y perdait
         // ce que cette version ne lit pas. L'en-cours le dit lui-même (`enCoursMarque` de
         // `ui/sauvegarde-auto.ts`), et le drapeau se lève avec le graphe, dans le même rendu.
-        if (fichierDejaAJour(data)) ouvertureANoterRef.current = true;
+        // Une prise rendue n'est pas dans le fichier : la séance diffère de lui, et doit s'y écrire.
+        if (fichierDejaAJour(data) && reprises.length === 0) ouvertureANoterRef.current = true;
         // Les réglages de domaine de l'en-cours, comme le cadrage : une séance reprise rend ce
         // qu'elle rendait. Côté audio, sa fréquence de travail ; un en-cours sans elle vaut 44 100.
         servicesDomaine().appliquerReglagesDeProjet(data);

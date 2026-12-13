@@ -4,6 +4,10 @@
 // lui-même : un minuteur, une écriture à la fermeture, et trois valeurs venues de l'appelant.
 import { useEffect, useRef } from "react";
 import { PERIODE_SAUVEGARDE_MS } from "../sauvegarde-auto";
+import { arreterLesCaptures } from "../captures-en-cours";
+
+/** Ce que la fermeture accorde aux prises en cours pour s'arrêter et s'écrire. */
+export const BORNE_DES_CAPTURES_MS = 1500;
 
 export interface OptionsSauvegardeAutomatique {
   /** Le fichier ouvert, ou `null` : sans fichier, rien ne s'écrit. */
@@ -50,11 +54,17 @@ export function useSauvegardeAutomatique(o: OptionsSauvegardeAutomatique) {
   // envoie cette demande et attend la réponse — puis ferme, quoi qu'il arrive : une
   // fenêtre qui refuserait de se fermer serait pire que la perte qu'on évite. La réponse
   // part donc dans tous les cas, y compris si la sauvegarde échoue ou n'a pas lieu d'être.
+  //
+  // UNE PRISE EN COURS S'ARRÊTE D'ABORD, ET S'ÉCRIT (décision D21-C du 2026-12-13) : MESURÉ, fermer ou
+  // quitter pendant une prise ne demandait rien et n'en gardait pas un octet. L'arrêt attend la
+  // dernière seconde écrite, une seconde et demie au plus sur les trois que le processus principal
+  // accorde ; ce qui n'aurait pas fini d'écrire, la séance reprise le rend (`ui/prises-notees.ts`).
   useEffect(() => {
     const api = (window as any).api;
     if (!api?.fermetureDemandeSauvegarde) return;
     api.fermetureDemandeSauvegarde(async () => {
       try {
+        await arreterLesCaptures(BORNE_DES_CAPTURES_MS);
         await sauvegarderAutoRef.current();
       } catch (err) {
         console.error("[attic] Sauvegarde à la fermeture échouée", err);

@@ -99,6 +99,10 @@ const DICO: Record<string, Record<Langue, string>> = {
   // chemin ou leur nom : voir `ui/fichiers-relus.ts`. Les prises le disaient seules jusqu'au 2026-12-13.
   "chargement.fichiersIntrouvables": { fr: "{nb} fichier(s) ou prise(s) introuvable(s) à leur chemin : le nœud ne les a plus. Replacez chaque fichier à son chemin puis rouvrez, ou chargez-en un autre, ou refaites la prise :", en: "{nb} file(s) or take(s) not found at their path: the node no longer has them. Put each file back at its path and reopen, or load another one, or record again:" },
   "chargement.titreSeance": { fr: "La séance précédente a repris, mais une partie n'a pas pu être retrouvée :", en: "The previous session resumed, but some of it could not be found:" },
+  "prise.coupees": {
+    fr: "Prise coupée par l'arrêt d'Attic, rendue à son nœud jusqu'à sa dernière seconde écrite :",
+    en: "Take cut off when Attic stopped, returned to its node up to its last written second:",
+  },
   "prise.nonEcrite": {
     fr: "Cette prise n'a pas pu être écrite sur le disque ({__VAR_0__}). Elle s'écoute et se lance, mais ni le projet .json ni la séance reprise ne la garderont. Choisissez un dossier de travail où l'écriture est permise, puis refaites la prise, ou exportez le projet avec ses données (.attic), qui l'emporte.",
     en: "This take could not be written to disk ({__VAR_0__}). It plays and runs, but neither the .json project nor the resumed session will keep it. Choose a working folder where writing is allowed, then record again, or export the project with its data (.attic), which carries it.",
