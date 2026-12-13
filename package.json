@@ -243,7 +243,7 @@
     "@xyflow/react": "^12.11.2",
     "concurrently": "^9.2.4",
     "cross-env": "^7.0.3",
-    "electron": "^43.8.3",
+    "electron": "^43.9.2",
     "electron-builder": "^26.0.12",
     "ephone": "^1.0.2",
     "jsdom": "^29.1.1",
