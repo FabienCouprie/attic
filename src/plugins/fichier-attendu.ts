@@ -11,9 +11,13 @@
 // et les deux modèles offrent un « Retirer » qui revient à ce qu'ils font sans fichier. Un nœud qui n'a
 // jamais eu de fichier n'est pas concerné : il garde son comportement d'avant, IR générée comprise.
 //
+// UN FICHIER SANS CHEMIN SE DIT AUTREMENT, décidé par Fabien le 2026-12-13 (R2). Mesuré dans
+// l'application, une IR dont le projet ne garde que le nom faisait dire « Replacez-la à ce chemin »,
+// sans aucun chemin. Chaque message a donc son pendant, qui demande de charger le fichier de nouveau.
+//
 // S'ÉCRIT EN DEUX LIGNES, comme `entreeAudio` de `plugins/lire-entree.ts` :
 //
-//     const manque = fichierManquant(ctx, "reponseImpulsionnelle", { cle: "msg.ir_introuvable" });
+//     const manque = fichierManquant(ctx, "reponseImpulsionnelle", { cle: "msg.ir_introuvable", cleSansChemin: "msg.ir_introuvable_sans_chemin" });
 //     if (manque) return manque;
 import { traduire } from "../i18n";
 import { fichierEnClair, fichierNommeAbsent } from "../core/fichier-nomme";
@@ -30,6 +34,8 @@ interface OptionsFichierManquant {
   sorties?: number;
   /** Le message, avec `{__VAR_0__}` pour le fichier ; `msg.fichier_introuvable` par défaut. */
   cle?: string;
+  /** Le message quand le projet ne garde que le nom du fichier ; `msg.fichier_introuvable_sans_chemin` par défaut. */
+  cleSansChemin?: string;
   /** Le réglage « Chemin » des fiches qui gardent là le leur, l'« Entrée PDF ». */
   cheminRegle?: string;
   /** Le réglage qui nommait le fichier, « nom@date », pour les projets d'avant : le « Patch » de Pure Data. */
@@ -45,6 +51,8 @@ export function fichierManquant(
   return {
     valeurs: Array.from({ length: options.sorties ?? 1 }, () => null),
     erreur: true,
-    message: traduire(options.cle ?? "msg.fichier_introuvable", fichierEnClair(absent)),
+    message: traduire(absent.chemin
+      ? options.cle ?? "msg.fichier_introuvable"
+      : options.cleSansChemin ?? "msg.fichier_introuvable_sans_chemin", fichierEnClair(absent)),
   };
 }

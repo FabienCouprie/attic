@@ -110,10 +110,35 @@ describe("rapportDeSecours : la séance dit pourquoi ses fichiers ne sont pas l�
     expect(r).not.toContain("•");
   });
 
+  /** Un fichier que le projet ne connaît que par son nom, sans chemin (R2) : aucune ouverture ne le relit. */
+  const nomSeul = (id: string, nom: string) => ({ id, data: { ficheId: "entree-audio", audioNom: nom, parametres: {} } });
+
+  it("LES DEUX SORTES SE DISENT : le fichier connu par son nom seul suit les fichiers sautés, sous son propre libellé", () => {
+    const r = rapportDeSecours([audio("a1", "C:/sons/six-1h.wav"), nomSeul("b1", "voix.wav")], 2);
+    expect(r).toContain("  • a1 (entree-audio) · C:/sons/six-1h.wav");
+    expect(r).toContain("1 fichier(s) dont le projet ne garde que le nom, sans chemin");
+    expect(r).toContain("  • b1 (entree-audio) · voix.wav");
+    const suite = r.indexOf("La prochaine ouverture les relira.");
+    expect(suite, "« les » désigne les fichiers sautés, que le nom seul suit").toBeGreaterThan(r.indexOf("a1 (entree-audio)"));
+    expect(suite).toBeLessThan(r.indexOf("b1 (entree-audio)"));
+    expect(r, "les fichiers ne sont pas dits introuvables : ils n'ont pas été cherchés").not.toContain("introuvable");
+  });
+
+  it("UNE SÉANCE QUI NE NOMME SES FICHIERS QUE PAR LEUR NOM n'avait rien à relire : la cause est ailleurs, et ils se disent", () => {
+    const r = rapportDeSecours([nomSeul("b1", "voix.wav")], 2);
+    expect(r).toContain("Elle ne garde aucun fichier par son chemin");
+    expect(r).toContain("  • b1 (entree-audio) · voix.wav");
+    expect(r, "elle en nomme un").not.toContain("Elle ne nomme aucun fichier");
+    expect(r, "aucune ouverture ne relit un fichier sans chemin").not.toContain("La prochaine ouverture les relira.");
+  });
+
   it("en anglais aussi", () => {
     vi.stubGlobal("localStorage", { getItem: () => "en", setItem: () => {}, removeItem: () => {} });
     const r = rapportDeSecours([audio("a1", "C:/sons/six-1h.wav")], 2);
     expect(r).toContain("Attic stopped 2 times in a row while reopening this session");
     expect(r).toContain("The next opening will read them again.");
+    const seul = rapportDeSecours([nomSeul("b1", "voix.wav")], 2);
+    expect(seul).toContain("It keeps no file by its path");
+    expect(seul).toContain("1 file(s) the project only knows by name, without a path");
   });
 });

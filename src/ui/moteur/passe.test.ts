@@ -172,6 +172,48 @@ describe("une passe du moteur, dite au récepteur", () => {
     expect(debut.ordre).toEqual(["a", "b", "c"]);
   });
 
+  // R4, décidé par Fabien le 2026-12-13 : un outil posé depuis la palette, ou renommé dans une autre
+  // fenêtre, n'avait plus ses fichiers, et sa branche restait sans résultat. Le shell les relit ici.
+  it("ELLE ATTEND LA RELECTURE AVANT DE PRENDRE SON DÉPART ET SON GRAPHE, et rien ne l'abat pendant", async () => {
+    const journal: string[] = [];
+    const p = passe({
+      avantLaPasse: async () => {
+        journal.push("relecture");
+        expect(p.executes.current, "une remise à zéro qui nomme un nœud ne l'abat pas").toEqual(new Set());
+        await new Promise((r) => setTimeout(r, 5));
+        journal.push("relue");
+      },
+      numero: () => { journal.push("départ"); return 0; },
+      graphe: () => { journal.push("graphe"); return GRAPHE; },
+    });
+    await p.lancer(undefined, undefined, jeton(3));
+    expect(journal).toEqual(["relecture", "relue", "départ", "graphe"]);
+    expect(p.dits.at(-1)).toEqual({ genre: "passeTerminee", generation: 3, raison: "fin" });
+  });
+
+  it("UNE RELECTURE QUI ÉCHOUE N'ARRÊTE RIEN : la passe court jusqu'à son bilan", async () => {
+    const avertir = console.warn;
+    console.warn = () => {};
+    try {
+      const p = passe({ avantLaPasse: async () => { throw new Error("disque illisible"); } });
+      await p.lancer(undefined, undefined, jeton(1));
+      expect(p.genres().slice(-2)).toEqual(["bilan", "passeTerminee"]);
+      expect(p.dits.at(-1)).toMatchObject({ raison: "fin" });
+    } finally { console.warn = avertir; }
+  });
+
+  it("ARRÊTÉE PENDANT LA RELECTURE, elle ne prend pas son graphe, et finit en `arret`", async () => {
+    let lu = false;
+    const p = passe({
+      avantLaPasse: async () => { p.controleur.current?.abort(); },
+      graphe: () => { lu = true; return GRAPHE; },
+    });
+    await p.lancer(undefined, undefined, jeton(5));
+    expect(p.genres()).toEqual(["passeArretee", "passeTerminee"]);
+    expect(p.dits.at(-1)).toEqual({ genre: "passeTerminee", generation: 5, raison: "arret" });
+    expect([lu, p.controleur.current, p.executes.current]).toEqual([false, null, null]);
+  });
+
   it("UN GRAPHE VIDE NE DIT RIEN, et ne laisse pas de contrôleur", async () => {
     const p = passe({ graphe: () => ({ noeuds: [], aretes: [], metas: [] }) });
     await p.lancer();

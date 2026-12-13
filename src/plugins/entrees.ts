@@ -32,7 +32,13 @@ const entrees: FicheAudio[] = [
     ],
     async executer(ctx) {
       const fichier = ctx.noeud.data.audioFichier as File | undefined;
-      if (!fichier) return { valeurs: [null], erreur: true, message: traduire("msg.aucun_fichier_charg") };
+      // UN SON NOMMÉ QUE LE NŒUD NE PORTE PLUS SE NOMME, décidé par Fabien le 2026-12-13 (R3) : mesuré,
+      // le rapport nommait « voix.wav », et le lancer répondait « Aucun fichier chargé. ». Son chemin
+      // est dans son réglage « Chemin » (`ui/fichiers-relus.ts`, `FICHES_AU_CHEMIN`).
+      if (!fichier) {
+        return fichierManquant(ctx, "audio", { cheminRegle: ctx.paramTexte("Chemin", "") })
+          ?? { valeurs: [null], erreur: true, message: traduire("msg.aucun_fichier_charg") };
+      }
       const buffer = await decoderFichier(fichier, ctx.runtime);
       // Lire les métadonnées du fichier : l'heure d'enregistrement d'un BWF. Le graphe qu'Attic
       // embarquait dans ses exports n'est plus lu ni écrit depuis le 2026-11-01 : un fichier audio

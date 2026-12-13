@@ -26,6 +26,7 @@ import { prendreInstantane } from "../../core/instantane-de-graphe";
 import type { EnvoiAuMoteur } from "../../core/protocole-moteur";
 import { copierPourHistorique } from "../historique";
 import { noeudPrioritaire } from "../priorite";
+import { relireLesOutils } from "../outils-relus";
 import { creerRecepteurDuMoteur, type LiaisonDuRecepteur } from "../recepteur-moteur";
 import { creerMoteur, type PerimetreCible } from "../moteur";
 
@@ -89,6 +90,8 @@ function construireLePont(o: OptionsDuMoteur): Pont {
         noeuds: noeudsRef.current as unknown as NoeudG[], aretes: aretesRef.current as unknown as AreteG[],
         trouverMeta, copier: copierPourHistorique,
       }),
+      // LES FICHIERS DES OUTILS EMPLOYÉS, relus avant chaque passe (R4) : voir `ui/outils-relus.ts`.
+      avantLaPasse: async () => { await relireLesOutils(noeudsRef.current); },
       priorite: noeudPrioritaire,
       noeudVisible: (id) => noeudsRef.current.find((x) => x.id === id),
       noeudsVisibles: () => noeudsRef.current,

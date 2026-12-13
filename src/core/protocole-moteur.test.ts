@@ -81,7 +81,8 @@ const EVENEMENTS = {
     genre: "noeudFini", generation: 7, id: "noeud-1",
     rendu: {
       valeurs: [poignee(1), poignee(2)], message: "2 canaux",
-      affichage: { film: poignee(3) }, designe: { source: poignee(1) }, brancheEnEchec: { fautif: "filtre" },
+      affichage: { film: poignee(3) }, designe: { source: poignee(1) },
+      brancheEnEchec: { fautif: "filtre", interne: "in::filtre", message: "Fichier introuvable : D:/ir/salle.wav." },
     },
   },
   bilan: {
@@ -89,7 +90,8 @@ const EVENEMENTS = {
     problemesDeBoucle: [["debut", "Cette boucle est vide."]], messagesCompletes: ["noeud-3", "debut"],
     rendus: [["noeud-3", {
       valeurs: [poignee(4)], message: "graine 4242",
-      affichage: { film: poignee(5) }, designe: { source: poignee(4) }, brancheEnEchec: { fautif: "filtre" },
+      affichage: { film: poignee(5) }, designe: { source: poignee(4) },
+      brancheEnEchec: { fautif: "filtre", interne: "filtre", message: "Aucun fichier chargé." },
     }]],
     temps: [["noeud-1", 12.5], ["meta-1", 30]], ecarts: [["noeud-1", -3.2]],
     champsAutonomes: [["carte", { _carteHtmlUrl: "blob:carte/1" }]], conteneurs: [["meta-1", ["meta-1::filtre"]]],

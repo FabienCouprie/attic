@@ -23,8 +23,8 @@
 //    fenêtre sont le même texte, et ne disent rien que le fichier ne dise.
 // 4. DANS UNE SECONDE APPLICATION, sur un profil neuf, OUVRIR L'EXPORT ET L'EXPORTER À NOUVEAU : le
 //    second export est le premier, octet pour octet, vue comprise.
-// Et aucune alerte de tout le trajet : le projet est sain, et un rapport qui paraîtrait dirait une
-// perte.
+// Et à chaque ouverture, une seule alerte, celle qui dit les quatre fichiers que le porteur nomme sans
+// en porter les octets (`INTROUVABLES`) : toute autre ligne de rapport dirait une perte.
 //
 // ═══ LE RELEVÉ, POUR COMPARER DEUX VERSIONS DU CODE ═══
 //
@@ -56,6 +56,21 @@ const CHAMPS_DU_PORTEUR: Record<string, unknown> = {
   portsVisibles: 3, portsVisiblesSortie: 2,
   nomFichier: "courbe.json",
 };
+/**
+ * Les fichiers que le porteur nomme sans en porter les octets, tels que le rapport d'ouverture les dit.
+ *
+ * L'OUVERTURE LES DIT DEPUIS LE 2026-12-13 (V3, PR #649, `ui/fichiers-relus.ts`) : un nœud qui nomme
+ * un fichier sans l'avoir l'a perdu, et le porteur en nomme quatre, un de chaque genre. Cette épreuve
+ * attendait jusque-là « aucune alerte », et tombait sur celle-ci. « piano.sfz » n'y est pas : le genre
+ * `sfz` garde un chemin et un nom, aucun fichier sur le nœud.
+ */
+const INTROUVABLES = ["C:/sons/voix.wav", "theme.mid", "pochette.png", "trace.svg"]
+  .map((f) => `courbe (generateur-courbe) · ${f}`).sort();
+
+/** Les pertes que dit chaque alerte : ses lignes à puce, sans le titre ni les intitulés, qui suivent la langue. */
+const pertesDites = (textes: string[]) =>
+  textes.map((t) => t.split("\n").filter((l) => l.startsWith("  • ")).map((l) => l.slice(4)).sort());
+
 /** Un champ que rien n'enregistre : le fichier écrit ne doit pas le porter. */
 const CHAMP_INCONNU = "champInconnu";
 
@@ -284,7 +299,7 @@ test.describe("l'aller-retour d'un projet par le disque", () => {
           for (const k of Object.keys(n.data)) expect(n.data[k], `l'en-cours dit de ${n.id}.${k} autre chose que le fichier`).toEqual(f.data[k]);
         }
         expect(E.viewport).toEqual(C.viewport);
-        expect(await alertes(un.page), "une alerte a paru").toEqual([]);
+        expect(pertesDites(await alertes(un.page)), "une alerte autre que celle des quatre fichiers a paru").toEqual([INTROUVABLES]);
         Object.assign(releve, {
           enregistre: a, automatique: autoTexte, exporte: c,
           enCoursPartage: sansHorloge(ec.partage), enCoursFenetre: sansHorloge(ec.propre),
@@ -306,7 +321,8 @@ test.describe("l'aller-retour d'un projet par le disque", () => {
         // VUE COMPRISE : la réouverture rend la vue du fichier (voir le point 1). Tant qu'elle
         // recadrait, le nœud déplacé changeait les bornes du graphe, et `x` passait de -4 à -30.
         expect(f, "l'aller-retour a changé le projet").toBe(releve.exporte);
-        expect(await alertes(deux.page), "une alerte a paru à la réouverture").toEqual([]);
+        expect(pertesDites(await alertes(deux.page)), "une alerte autre que celle des quatre fichiers a paru à la réouverture")
+          .toEqual([INTROUVABLES]);
         Object.assign(releve, { reexporte: f, proposesSeconde: (await proposes(deux.app)).map((p) => normaliser(p, d)) });
       } finally {
         await deux.app.close();
@@ -358,6 +374,7 @@ test.describe("l'aller-retour d'un projet par le disque", () => {
     };
     try {
       await ouvrirUnExemple();
+      expect(await alertes(page), "une alerte a paru à l'ouverture de l'exemple").toEqual([]);
       const r = await relever();
       expect(r.vue, "l'exemple s'est ouvert sous la vue de son fichier").not.toEqual(vueDuFichier);
       expect(r.entiers, "cadré, l'exemple montre au moins un nœud entier").toBeGreaterThan(0);
@@ -365,7 +382,7 @@ test.describe("l'aller-retour d'un projet par le disque", () => {
 
       await ouvrirUnExemple();
       expect((await relever()).vue, "un projet pris hors des exemples a perdu sa vue").toEqual(g.viewport);
-      expect(await alertes(page), "une alerte a paru").toEqual([]);
+      expect(pertesDites(await alertes(page)), "une alerte autre que celle des quatre fichiers a paru").toEqual([INTROUVABLES]);
     } finally {
       await app.close();
       for (const dossier of [d, profil]) {
