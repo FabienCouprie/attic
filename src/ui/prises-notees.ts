@@ -29,6 +29,11 @@
 // qui la suivrait ne reconnaîtraient sinon une note signée de la fenêtre morte. Tant que l'en-cours
 // sur le disque est encore celui de la fenêtre morte, c'est sa signature qui retrouve la note.
 //
+// LE GRAPHE MIS DE CÔTÉ APRÈS UNE CHUTE PORTE SES PRISES, décision D40-A de Fabien du 2026-12-13 :
+// « Ouvrir sans le graphe en cours » arrête les prises, puis pose chacune sur son nœud dans le
+// fichier, par la règle de la reprise (`porterLesPrises`). MESURÉ avant, le même jour : le fichier
+// portait la prise d'avant, et la nouvelle restait sous `prises/`, rattachée à rien.
+//
 // UNE NOTE COMPLÈTE est celle d'une prise arrêtée et entièrement écrite. La fermeture arrête la prise
 // puis écrit l'en-cours aussitôt, sans attendre que React ait posé le chemin sur le nœud : la note
 // complète le rend à la reprise, et la reprise n'en dit rien.
@@ -128,20 +133,41 @@ export function reprendreLesPrises<N extends { id: string; data: Record<string, 
 ): { noeuds: N[]; reprises: PriseReprise[] } {
   const notes = prisesNotees(s);
   if (!notes.length) return { noeuds: [...noeuds], reprises: [] };
-  const lues = notes.filter((n) => deLaFenetre(n, signature));
-  const rendues = new Set<PriseNotee>();
-  const reprises: PriseReprise[] = [];
-  const rendus = noeuds.map((x) => {
-    const note = lues.find((n) => n.id === x.id && ((x.data?.[n.cle] as string | undefined) ?? null) === n.avant);
-    if (!note) return x;
-    rendues.add(note);
-    reprises.push({ id: x.id, porte: note.porte, chemin: note.chemin, coupee: !note.complete });
-    return { ...x, data: { ...x.data, [note.cle]: note.chemin } };
-  });
+  const { noeuds: rendus, rendues } = poserLesNotes(noeuds, notes.filter((n) => deLaFenetre(n, signature)));
+  const reprises = [...rendues].map((n) => ({ id: n.id, porte: n.porte, chemin: n.chemin, coupee: !n.complete }));
   const gardees = notes.flatMap((n) => {
     if (rendues.has(n)) return [{ ...n, reprisePar: fenetre }];
     return lancement || deLaFenetre(n, signature) ? [] : [n];
   });
   ecrire(gardees, s);
   return { noeuds: rendus, reprises };
+}
+
+type NoeudPorteur = { id: string; data: Record<string, unknown> };
+
+/** Chaque nœud qui garde le chemin d'avant d'une de ces notes reçoit le chemin de sa prise. */
+function poserLesNotes<N extends NoeudPorteur>(noeuds: readonly N[], lues: readonly PriseNotee[]) {
+  const rendues = new Set<PriseNotee>();
+  const poses = noeuds.map((x) => {
+    const note = lues.find((n) => n.id === x.id && ((x.data?.[n.cle] as string | undefined) ?? null) === n.avant);
+    if (!note) return x;
+    rendues.add(note);
+    return { ...x, data: { ...x.data, [note.cle]: note.chemin } };
+  });
+  return { noeuds: poses, rendues };
+}
+
+/**
+ * Le graphe que « Ouvrir sans le graphe en cours » met de côté porte les prises de sa fenêtre, celles
+ * qu'elle écrivait et celles qu'elle a reprises, par la règle de la reprise (D40-A) : voir
+ * `ui/sans-le-graphe.ts`. Rend les chemins portés, dont les notes s'effaceront (`oublierLaPrise`)
+ * une fois le fichier écrit, et pas avant.
+ */
+export function porterLesPrises<N extends NoeudPorteur>(
+  noeuds: readonly N[], fenetre: string, s = local(),
+): { noeuds: N[]; chemins: string[] } {
+  const lues = prisesNotees(s).filter((n) => deLaFenetre(n, fenetre));
+  if (!lues.length) return { noeuds: [...noeuds], chemins: [] };
+  const { noeuds: portes, rendues } = poserLesNotes(noeuds, lues);
+  return { noeuds: portes, chemins: [...rendues].map((n) => n.chemin) };
 }

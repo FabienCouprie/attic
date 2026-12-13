@@ -23,8 +23,11 @@ export const FICHE_DE_LA_SORTE: Record<SorteDeCapture, string> = {
 /** Ce qu'on allait faire : ouvrir un autre projet, ou relire celui de la fenêtre. */
 export type OuvertureRefusee = "ouvrir" | "recharger";
 
-/** Le nom que le canevas montre sur le nœud ; l'identifiant de sa fiche si le registre ne la connaît pas. */
-function nomDuNoeud(sorte: SorteDeCapture): string {
+/**
+ * Le nom que le canevas montre sur le nœud ; l'identifiant de sa fiche si le registre ne la connaît pas.
+ * L'écran d'une chute le dit aussi (`ui/prises-sous-la-chute.tsx`).
+ */
+export function nomDuNoeud(sorte: SorteDeCapture): string {
   const ficheId = FICHE_DE_LA_SORTE[sorte];
   try {
     const def = registreUI().trouverDef(ficheId);

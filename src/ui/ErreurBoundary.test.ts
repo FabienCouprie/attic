@@ -54,12 +54,13 @@ afterEach(() => {
 });
 
 describe("la frontière globale", () => {
-  it("« RÉESSAYER » RECHARGE LA PAGE, ET NE REMONTE PAS L'APPLICATION", () => {
+  it("« RÉESSAYER » RECHARGE LA PAGE, ET NE REMONTE PAS L'APPLICATION", async () => {
     const recharger = vi.fn();
     monter(createElement(Sonde), recharger);
     expect(hote.querySelector("h2")?.textContent, "la frontière globale a pris l'écran").toBe("Erreur");
     const avant = rendus;
-    act(() => { (hote.querySelector("button") as HTMLButtonElement).click(); });
+    // Les prises s'arrêtent d'abord (D39-A, `ui/prise-sous-la-chute.test.ts`) : le clic attend.
+    await act(async () => { (hote.querySelector("button") as HTMLButtonElement).click(); });
     expect(recharger).toHaveBeenCalledTimes(1);
     // Un remontage rendrait la sonde à nouveau : c'est lui qui relisait l'en-cours du chargement.
     expect(rendus, "l'application a été remontée au lieu d'être rechargée").toBe(avant);
