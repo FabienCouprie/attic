@@ -39,8 +39,8 @@ import { mesurerComposant } from "./banc-mesure";
 import { serveurDeVerification } from "./serveur-de-developpement";
 
 const exiger = createRequire(import.meta.url);
-const { politiquePour, CSP_DOCUMENT } = exiger("../electron/politique-securite.cjs") as {
-  politiquePour: (u: string) => string; CSP_DOCUMENT: string;
+const { politiquePour, CSP_DOCUMENT, CSP_DOCUMENT_DEVELOPPEMENT } = exiger("../electron/politique-securite.cjs") as {
+  politiquePour: (u: string, o?: { developpement?: string }) => string; CSP_DOCUMENT: string; CSP_DOCUMENT_DEVELOPPEMENT: string;
 };
 
 /**
@@ -80,7 +80,11 @@ test.describe("la politique stricte, sur tout le catalogue", () => {
     // sans aucune, et passerait pour la mauvaise raison.
     await page.route((u) => u.pathname === "/" || u.pathname.endsWith(".html") || u.pathname.endsWith("/vosk-worker.js"), async (route) => {
       const reponse = await route.fetch();
-      const politique = politiquePour(route.request().url());
+      // LE CADRE ET VOSK N'ONT LA LEUR QU'À LEUR ADRESSE EXACTE (D9-A) : celle du serveur de ce banc.
+      // Son document, lui, reçoit la politique STRICTE, et non celle du développement, qui admet le
+      // script en ligne : ce banc n'admet que les scripts de la page servie, par leur empreinte.
+      const choisie = politiquePour(route.request().url(), { developpement: devUrl });
+      const politique = choisie === CSP_DOCUMENT_DEVELOPPEMENT ? CSP_DOCUMENT : choisie;
       if (politique !== CSP_DOCUMENT) {
         await route.fulfill({ response: reponse, headers: { ...reponse.headers(), "content-security-policy": politique } });
         return;

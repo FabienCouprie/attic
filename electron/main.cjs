@@ -92,7 +92,8 @@ const { installerPermissions } = require("./permissions.cjs");
 const { chargerConfiguration, cheminDe, formulerProbleme, proposition } = require("./configuration.cjs");
 const { poserCalculAutomatique, calculAutomatique, armerCarteDirectML, cartesDirectML } = require("./calcul-automatique.cjs");
 const { appliquerAffichage } = require("./affichage-linux.cjs");
-const { poserHorsLigne, armerHorsLigne } = require("./hors-ligne.cjs");
+const { poserHorsLigne } = require("./hors-ligne.cjs");
+const { armerRequetesDeLaSession } = require("./requetes-de-la-session.cjs");
 const { poserProfilDeDeveloppement } = require("./profil-developpement.cjs");
 const { poserInstanceUnique } = require("./instance-unique.cjs");
 const { installerPlantages } = require("./plantages.cjs");
@@ -117,8 +118,9 @@ if (!poserInstanceUnique({ app, fenetres: () => [fenetre, ...BrowserWindow.getAl
 // UNE FENÊTRE NE QUITTE PAS LES PAGES DE L'APPLICATION, ET LE PONT NE RÉPOND QU'À ELLES. Posé avant le
 // premier canal, ceux du journal compris : un canal enregistré plus tôt échapperait à l'enveloppe.
 // Voir `electron/navigation-et-pont.cjs`.
+const DOSSIER_DIST = path.join(__dirname, "..", "dist");
 const { regle: estPageDeLApplication } = require("./navigation-et-pont.cjs").installerNavigationEtPont({
-  app, ipcMain, shell, dev: DEV, dossierDist: path.join(__dirname, "..", "dist"), adresseDev: ADRESSE_DE_DEVELOPPEMENT,
+  app, ipcMain, shell, dev: DEV, dossierDist: DOSSIER_DIST, adresseDev: ADRESSE_DE_DEVELOPPEMENT,
 });
 
 // LE JOURNAL ET LES ÉCOUTEURS DE PLANTAGE, posés dès que `userData` est le bon, avant la première
@@ -693,9 +695,10 @@ app.whenReady().then(() => {
 
   // Configuration globale de la session (une seule fois, indépendamment du nombre
   // de fenêtres) pour éviter les handlers en double et les CSP multiples.
-  // HORS LIGNE STRICT (pièce C7) : toute requête de la session qui ne vise pas la machine est coupée
-  // et nommée. Rien n'est armé sinon. Voir `electron/hors-ligne.cjs`.
-  armerHorsLigne(session.defaultSession);
+  // L'UNIQUE FILTRE DES REQUÊTES DE LA SESSION : un fichier du disque hors du dossier de l'application
+  // est toujours refusé (D9-A) ; en mode hors ligne strict (pièce C7), toute requête qui ne vise pas
+  // la machine l'est aussi. Voir `electron/requetes-de-la-session.cjs`.
+  armerRequetesDeLaSession(session.defaultSession, { dossierDist: DOSSIER_DIST });
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
     const headers = details.responseHeaders || {};
     // Retirer une CSP existante pour éviter les doublons
@@ -703,7 +706,8 @@ app.whenReady().then(() => {
     delete headers["content-security-policy"];
     // PAR DESTINATION : la page du cadre isolé a la sienne, le reste celle du document. En
     // développement seulement, le document du serveur de Vite garde son préambule en ligne.
-    headers["Content-Security-Policy"] = [politiquePour(details.url, { developpement: DEV ? ADRESSE_DE_DEVELOPPEMENT : null })];
+    // La page du cadre n'a la sienne qu'à son adresse exacte, dans le dossier de l'application (D9-A).
+    headers["Content-Security-Policy"] = [politiquePour(details.url, { developpement: DEV ? ADRESSE_DE_DEVELOPPEMENT : null, dossierDist: DOSSIER_DIST })];
     callback({ responseHeaders: headers });
   });
 
