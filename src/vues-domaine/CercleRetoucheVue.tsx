@@ -11,7 +11,6 @@
 // ses cas : la vue ne fait que le montrer et le retoucher.
 
 import { useCallback } from "react";
-import { useReactFlow } from "@xyflow/react";
 
 import { estCercle, type Cercle } from "../audio/cercle";
 import { cercleRetouche, masqueAjuste } from "../audio/cercle-retouche";
@@ -21,7 +20,7 @@ import { useI18n } from "../i18n";
 import { CercleDessin } from "./CercleDessin";
 import { designeDe } from "./lire-canaux";
 import type { VueProps } from "../ui/registre-vues";
-import { useGestes } from "../ui/gestes-noeud";
+import { useGestes, useSetNodesTenu } from "../ui/gestes-noeud";
 import type { DesigneCercle } from "../plugins/formes-des-canaux";
 
 /** Le cercle reçu, tel que le run l'a désigné de ses entrées. */
@@ -39,7 +38,7 @@ function cercleRecu(data: VueProps["data"]): Cercle | undefined {
  */
 export function CercleRetoucheVue({ id, data }: VueProps) {
   const { t } = useI18n();
-  const { setNodes } = useReactFlow();
+  const setNodes = useSetNodesTenu();
   const gestes = useGestes();
 
   const recu = cercleRecu(data);
