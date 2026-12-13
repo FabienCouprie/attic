@@ -11,13 +11,26 @@
 //
 // CE QUI RESTE AU CROCHET, et pourquoi : la construction du projet, la pose du fichier courant, sa
 // référence, l'en-cours et le dernier contenu écrit. Ce sont des effets sur l'atelier ; ce module
-// n'en a aucun. Il parle au pont qu'on lui prête, à la console et, sur un refus annulé, à `alert`.
+// n'en a aucun. Il parle au pont qu'on lui prête, à la console et, sur un refus annulé ou une
+// écriture qui échoue, à `alert`.
+//
+// UNE ÉCRITURE QUI ÉCHOUE SE DIT (D29-C, 2026-12-13). Le pont LÈVE quand le dialogue a choisi un
+// fichier qu'il ne peut pas écrire : `ecrireSurement` d'`electron/ecriture-sure.cjs` rejette sur un
+// fichier en lecture seule, un dossier protégé, un disque plein. Personne n'attendait ce rejet :
+// mesuré dans l'application, Ctrl+S sur un projet en lecture seule, puis le dialogue prérempli
+// confirmé, n'écrivait rien et ne disait rien. L'échec se dit désormais, et rend ce que rend un
+// dialogue fermé : rien n'est tenu pour écrit, et l'en-cours garde le graphe.
 //
 // LE PONT EST PRÊTÉ, et typé aussi souplement qu'avant : `sauvegarder` lui passe `window.api`. Un
 // test lui passe un pont témoin, et parcourt ainsi chaque chemin de la cascade sans Electron.
 import { messageDuRefus, SANS_CREER_DOSSIER } from "./dossier-du-projet";
 
-/** Ce que la cascade rend : le chemin retenu, vide si le dialogue a été fermé, ou l'abandon d'un refus. */
+import { messageDuRejet } from "./rejets-non-tenus";
+
+/**
+ * Ce que la cascade rend : le chemin retenu, vide si le dialogue a été fermé ou si l'écriture a
+ * échoué (l'alerte l'a dit), ou l'abandon d'un refus.
+ */
 export type IssueEcriture = { abandon: false; chemin: string | null | undefined } | { abandon: true };
 
 /** Ce que la cascade lit de la sauvegarde qui l'appelle. */
@@ -36,6 +49,16 @@ export interface DemandeEcriture {
  * a un et qu'on n'a pas demandé « enregistrer sous », par le dialogue d'enregistrement sinon.
  */
 export async function ecrireParLePont(api: any, demande: DemandeEcriture): Promise<IssueEcriture> {
+  try {
+    return await cascade(api, demande);
+  } catch (e) {
+    console.error("[attic] projet non enregistré", e);
+    if (typeof alert !== "undefined") alert(demande.t("persistance.ecritureEchouee").replace("{message}", messageDuRejet(e)));
+    return { abandon: false, chemin: null };
+  }
+}
+
+async function cascade(api: any, demande: DemandeEcriture): Promise<IssueEcriture> {
   const { json, currentFilePath, forceDialog, defaultName, repertoire, t } = demande;
   console.log("[persistance] api available, ecrireFichier=", !!api.ecrireFichier);
   let filePath = currentFilePath;

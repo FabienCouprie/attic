@@ -14,6 +14,7 @@ import { enMo } from "../core/octets";
 import { urlMedia } from "./url-media";
 import type { VueProps } from "../ui/registre-vues";
 import { useGestes } from "../ui/gestes-noeud";
+import { enregistrerParLeDialogue, octetsDe } from "../ui/enregistrer-par-le-dialogue";
 import { affichageDe, designeDe } from "./lire-canaux";
 import type {
   AffichageFilm, DesigneExtraitVideo, DesigneMontageVideo, DesignePistesMultiples,
@@ -180,10 +181,8 @@ export function VueFilmCercle({ data }: VueProps) {
       <video src={n.url} controls loop className="attic-vue-film-cercle-lecteur" />
       <div className="attic-vue-film-resultat">
         {api?.sauvegarderBinaire ? (
-          <button className="attic-node-fichier-btn" onClick={async () => {
-            const buffer = await (await fetch(n.url!)).arrayBuffer();
-            await api.sauvegarderBinaire({ defaultPath: nom, filters: [{ name: "MP4", extensions: ["mp4"] }], buffer });
-          }}>💾 {t("film.enregistrer")}</button>
+          <button className="attic-node-fichier-btn" onClick={() => void enregistrerParLeDialogue(api,
+            { defaultPath: nom, filters: [{ name: "MP4", extensions: ["mp4"] }] }, octetsDe(n.url!))}>💾 {t("film.enregistrer")}</button>
         ) : (
           <a className="attic-node-fichier-btn" href={n.url} download={nom}>
             💾 {t("film.enregistrer")}
@@ -215,10 +214,8 @@ export function VueFilmProduit({ data }: VueProps) {
       <video src={n.url} controls className="attic-vue-film-cercle-lecteur" />
       <div className="attic-vue-film-resultat">
         {api?.sauvegarderBinaire ? (
-          <button className="attic-node-fichier-btn" onClick={async () => {
-            const buffer = await (await fetch(n.url!)).arrayBuffer();
-            await api.sauvegarderBinaire({ defaultPath: nom, filters: [{ name: "MP4", extensions: ["mp4"] }], buffer });
-          }}>💾 {t("film.enregistrer")}</button>
+          <button className="attic-node-fichier-btn" onClick={() => void enregistrerParLeDialogue(api,
+            { defaultPath: nom, filters: [{ name: "MP4", extensions: ["mp4"] }] }, octetsDe(n.url!))}>💾 {t("film.enregistrer")}</button>
         ) : (
           <a className="attic-node-fichier-btn" href={n.url} download={nom}>
             💾 {t("film.enregistrer")}
@@ -245,10 +242,8 @@ export function VueVideoMuette({ data }: VueProps) {
   return (
     <div className="attic-vue-film-resultat" onClick={(e) => e.stopPropagation()}>
       {api?.sauvegarderBinaire ? (
-        <button className="attic-node-fichier-btn" onClick={async () => {
-          const buffer = await (await fetch(n.url!)).arrayBuffer();
-          await api.sauvegarderBinaire({ defaultPath: nom, filters: [{ name: "MP4", extensions: ["mp4"] }], buffer });
-        }}>💾 {t("separerImageSon.enregistrer")}</button>
+        <button className="attic-node-fichier-btn" onClick={() => void enregistrerParLeDialogue(api,
+          { defaultPath: nom, filters: [{ name: "MP4", extensions: ["mp4"] }] }, octetsDe(n.url!))}>💾 {t("separerImageSon.enregistrer")}</button>
       ) : (
         <a className="attic-node-fichier-btn" href={n.url} download={nom}>
           💾 {t("separerImageSon.enregistrer")}

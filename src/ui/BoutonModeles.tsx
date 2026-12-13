@@ -18,6 +18,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { traduire } from "../i18n";
 import { apparenceModeles, aPrendre, sansAdresse, inventaireAffiche, formaterOctets, type EtatLigne, type EtatModeles, type LigneModele, type ProgressionModeles } from "./etat-modeles";
 import { langueCourante } from "../i18n";
+import { messageDuRejet } from "./rejets-non-tenus";
 
 const COULEURS: Record<string, string | undefined> = {
   complet: "#2a9d8f",
@@ -95,8 +96,16 @@ export function BoutonModeles({ etiquette }: { etiquette: string }) {
     enVol.current = true;
     setPanneau(false);
     setProgression(null);
-    const res = await api.modelesTelecharger?.(ids);
-    enVol.current = false;
+    // UN PONT QUI LÈVE NE LAISSE PLUS LE BOUTON MORT (D29-C, 2026-12-13) : `enVol` restait levé, et
+    // tout clic suivant était ignoré jusqu'au rechargement. L'erreur se dit comme un échec rendu.
+    let res: { ok?: boolean; annule?: boolean; erreur?: string } | undefined;
+    try {
+      res = await api.modelesTelecharger?.(ids);
+    } catch (e) {
+      res = { ok: false, erreur: messageDuRejet(e) };
+    } finally {
+      enVol.current = false;
+    }
     if (res && !res.ok && !res.annule) setProgression({ phase: "erreur", erreur: res.erreur });
     await rafraichir();
   }, [rafraichir]);

@@ -12,12 +12,20 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { I18nProvider } from "./i18n";
 import { ErreurBoundary } from "./ui/ErreurBoundary";
+import { FrontiereLocale } from "./ui/FrontiereLocale";
 import { MARQUE_FRONTIERE } from "./ui/marque-frontiere";
+import { oublierLesAvis, poserLeFilet } from "./ui/rejets-non-tenus";
+import { AvisDesRejets } from "./ui/AvisDesRejets";
 import App from "./ui/App";
 import { chargerLeBudget } from "./ui/budget-memoire";
 import { demarrerAtelier } from "./ui/demarrage-atelier";
 
 import { enMo } from "./core/octets";
+
+// UNE PROMESSE REJETÉE QUE PERSONNE N'ATTEND SE DIT (D29-C) : un avis à l'écran, une erreur au
+// journal. Posé avant tout le reste, pour tenir aussi ce qui rejette pendant le chargement. Voir
+// `ui/rejets-non-tenus.ts`.
+poserLeFilet();
 // Demande le stockage persistant : empêche l'éviction (sous pression disque) du
 // cache de modèles IA — les fichiers HuggingFace stockés en Cache Storage. Ainsi
 // un modèle n'est téléchargé qu'une fois ; les runs suivants relisent le disque.
@@ -49,6 +57,10 @@ void chargerLeBudget();
 domainePret.then(() => {
   demarrerAtelier();
   createRoot(document.getElementById("root")!).render(
-    <StrictMode><I18nProvider><ErreurBoundary><App /></ErreurBoundary></I18nProvider></StrictMode>
+    <StrictMode><I18nProvider>
+      <ErreurBoundary><App /></ErreurBoundary>
+      {/* Hors de la frontière globale : les avis restent lisibles quand l'atelier est tombé. */}
+      <FrontiereLocale lieu="frontiere.avisRejets" forme="panneau" fermer={oublierLesAvis}><AvisDesRejets /></FrontiereLocale>
+    </I18nProvider></StrictMode>
   );
 }).catch((e) => console.error(`${MARQUE_FRONTIERE} Le catalogue n'a pas pu se charger :`, e));

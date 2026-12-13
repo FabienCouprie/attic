@@ -10,6 +10,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { useI18n } from "../i18n";
 import { LecteurAudio } from "./lecteur-audio";
+import { messageDuRejet } from "./rejets-non-tenus";
 import {
   abonnerAuxCaptures, captureDuNoeud, commencerCaptureMidi, commencerCaptureSon, versionDesCaptures,
   type CaptureEnCours, type EntreeMidi, type NoteCapturee, type SorteDeCapture,
@@ -107,10 +108,23 @@ export function EnregistreurInspecteur(props: PropsSon & { onChangerParametre?: 
     });
   }, []);
 
+  // UN MICRO QUI NE S'OUVRE PAS LE DIT (D29-C, 2026-12-13). Le refus de l'accès, un micro tenu par
+  // un autre programme, le « Périphérique » d'un projet ouvert sur une autre machine : le rejet
+  // n'était attendu par personne, et le bouton semblait mort. La capture du système, à côté, le
+  // disait déjà. Un flux ouvert dont la capture ne démarre pas est refermé : le micro ne reste pas
+  // allumé pour rien.
   const demarrer = async () => {
     const deviceId = params?.["Périphérique"] as string | undefined;
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: deviceId ? { deviceId: { exact: deviceId } } : true });
-    commencerSon(p, "micro", stream);
+    let stream: MediaStream | null = null;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: deviceId ? { deviceId: { exact: deviceId } } : true });
+      commencerSon(p, "micro", stream);
+    } catch (e) {
+      stream?.getTracks().forEach((piste) => piste.stop());
+      console.error("[attic] micro non ouvert", e);
+      alert((e as { name?: unknown })?.name === "OverconstrainedError" && deviceId
+        ? t("msg.microAbsent") : t("msg.microIndisponible").replace("{message}", messageDuRejet(e)));
+    }
   };
 
   return (
