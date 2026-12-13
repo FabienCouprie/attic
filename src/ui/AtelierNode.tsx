@@ -11,7 +11,7 @@ import { vuesPourNoeud, vueAvantMasqueMessage, vueAvantPorteLecteur } from "./re
 import { useStatut } from "./statuts";
 import { useResultat } from "./resultats";
 import { useEstPrioritaire } from "./priorite";
-import { useGestes } from "./gestes-noeud";
+import { useGestes, useSetNodesTenu } from "./gestes-noeud";
 import { FrontiereLocale } from "./FrontiereLocale";
 import type { NoeudAtelier } from "./noeud-atelier";
 import { etatPorts } from "./ports-extensibles";
@@ -290,7 +290,8 @@ export function AtelierNode({ id, data: donneesDuGraphe, selected }: NodeProps<N
   const descriptionTooltip = def ? resumeFiche(def, lang) : undefined;
 
   // ── Stabilité des handles ──
-  const { getEdges, deleteElements, setNodes } = useReactFlow();
+  // `setNodes` TENU (D24-A) : une mise à jour qui lève se dit dans ce nœud, et non sur l'écran entier.
+  const { getEdges, deleteElements } = useReactFlow(), setNodes = useSetNodesTenu();
   const updateNodeInternals = useUpdateNodeInternals();
   const nodeRef = useRef<HTMLDivElement>(null);
   const [survolPort, setSurvolPort] = useState<string | null>(null);

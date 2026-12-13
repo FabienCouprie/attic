@@ -767,6 +767,10 @@ const DICO: Record<string, Record<Langue, string>> = {
   // La ligne que la frontière globale (`ui/ErreurBoundary.tsx`) écrit dans la console, pour le journal.
   "frontiere.application": { fr: "L'application a levé une erreur.", en: "The application raised an error." },
   "frontiere.reste": { fr: "Le reste de l'application reste utilisable.", en: "The rest of the application remains usable." },
+  // Une chute venue d'un geste, et non d'un affichage (D25-A, `ui/gestes-tenus.ts`).
+  "frontiere.geste": { fr: "Ce geste n'a pas pu se faire.", en: "This action could not be completed." },
+  "frontiere.nonAppliquee": { fr: "Le changement qui a échoué n'a pas été appliqué.", en: "The change that failed was not applied." },
+  "frontiere.revenir": { fr: "Revenir", en: "Go back" },
   "frontiere.fermer": { fr: "Fermer", en: "Close" },
   "saisieCouleurs.liste": { fr: "Liste de couleurs (hex ou rgb), séparées par des virgules", en: "List of colors (hex or rgb), separated by commas" },
   "saisieCouleurs.supprimer": { fr: "Supprimer cette couleur", en: "Remove this color" },

@@ -5,10 +5,9 @@
 // Aucune ligne n'a ete retouchee au passage.
 
 import { useState, useRef, useEffect } from "react";
-import { useReactFlow } from "@xyflow/react";
 import { useI18n } from "../i18n";
 import type { VueProps } from "../ui/registre-vues";
-import { useGestes } from "../ui/gestes-noeud";
+import { useGestes, useSetNodesTenu } from "../ui/gestes-noeud";
 
 import { LecteurAudio } from "../ui/lecteur-audio";
 import { creerUrlMedia } from "../ui/urls-medias";
@@ -22,7 +21,7 @@ export function VueExplorateur({ id, data }: VueProps) {
   // LA VUE GARDE SA PISTE DE CÔTÉ, et son lecteur la joue quand le nœud n'en porte plus, après un
   // Ctrl+Z par exemple : elle tient donc son URL tant qu'elle vit. Voir `ui/urls-medias.ts`.
   useRacineDesUrls(`explorateur ${id}`, () => audioLocale);
-  const { setNodes } = useReactFlow();
+  const setNodes = useSetNodesTenu();
   const api = (window as { api?: any }).api;
 
   // Restaurer la sélection de piste si le workflow a été rechargé.

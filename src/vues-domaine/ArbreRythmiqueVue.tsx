@@ -17,7 +17,6 @@
 // C'est la règle du dépôt depuis qu'un clavier a joué la blanche quand on visait le dièse.
 
 import { useCallback, useMemo, useState } from "react";
-import { useReactFlow } from "@xyflow/react";
 
 import {
   ajouterApres, changerPoids, disposerArbre, diviser, etatDe, fusionner,
@@ -27,7 +26,7 @@ import { derouler, ecrireArbre, lireArbre, type Mesure } from "../audio/arbre-ry
 import { useI18n } from "../i18n";
 
 import type { VueProps } from "../ui/registre-vues";
-import { useGestes } from "../ui/gestes-noeud";
+import { useGestes, useSetNodesTenu } from "../ui/gestes-noeud";
 
 const HAUTEUR_ETAGE = 26;
 const HAUTEUR_BRANCHE = 18;
@@ -41,7 +40,7 @@ const memeChemin = (a: Chemin | null, b: Chemin) =>
 
 export function ArbreRythmiqueVue({ id, data }: VueProps) {
   const { t } = useI18n();
-  const { setNodes } = useReactFlow();
+  const setNodes = useSetNodesTenu();
   const gestes = useGestes();
   const [choisi, setChoisi] = useState<Chemin | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; chemin: Chemin } | null>(null);

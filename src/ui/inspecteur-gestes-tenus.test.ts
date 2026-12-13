@@ -77,9 +77,11 @@ describe("ce que lève un geste de l'inspecteur", () => {
     await act(async () => { racine.render(createElement(ErreurBoundary, null, createElement(AtelierReduit, { sel }))); });
   }
   const global = () => [...hote.querySelectorAll("h2")].some((h) => h.textContent === "Erreur");
-  const tenues = () => dites.filter((a) => a[0] === `${MARQUE_FRONTIERE} L'inspecteur a levé une erreur.`).map((a) => (a[1] as Error).message);
+  const tenues = () => dites.filter((a) => a[0] === `${MARQUE_FRONTIERE} Ce geste n'a pas pu se faire.`).map((a) => (a[1] as Error).message);
   const temoin = () => hote.querySelector(".temoin")?.textContent;
   const repli = () => hote.querySelector(".inspecteur-panneau .attic-frontiere-panneau pre")?.textContent;
+  const titre = () => hote.querySelector(".inspecteur-panneau .attic-frontiere-panneau strong")?.textContent;
+  const NON_APPLIQUEE = "Le changement qui a échoué n'a pas été appliqué.";
   const panneau = () => hote.querySelector(".inspecteur-panneau")?.textContent ?? "";
 
   async function charger(fichier: File) {
@@ -101,7 +103,7 @@ describe("ce que lève un geste de l'inspecteur", () => {
     console_.mockRestore();
   });
 
-  it("UN GESTIONNAIRE QUI LÈVE SE DIT DANS LE PANNEAU, et « Réessayer » le relève", async () => {
+  it("UN GESTIONNAIRE QUI LÈVE SE DIT DANS LE PANNEAU, comme un geste, et « Revenir » le relève", async () => {
     await monter(ECHANTILLONNEUR);
     expect(panneau(), "l'inspecteur montre le nœud : sinon rien n'est éprouvé").toContain("Sonde échantillonneuse");
     faute.geste = true;
@@ -111,9 +113,11 @@ describe("ce que lève un geste de l'inspecteur", () => {
     expect(global(), "la frontière globale a remplacé l'écran").toBe(false);
     expect(repli(), "le panneau ne dit pas l'erreur du geste").toBe("le geste a levé");
     expect(tenues()).toEqual(["le geste a levé"]);
+    expect(titre(), "le titre dit le geste, et non l'inspecteur").toBe("Ce geste n'a pas pu se faire.");
+    expect(panneau(), "un gestionnaire a pu agir avant de lever : rien n'est promis").not.toContain(NON_APPLIQUEE);
     expect(temoin()).toBe("e1=- r1=- | {}");
-    const reessayer = [...hote.querySelectorAll<HTMLButtonElement>(".inspecteur-panneau button")].find((b) => b.textContent === "Réessayer")!;
-    await act(async () => { reessayer.click(); });
+    const revenir = [...hote.querySelectorAll<HTMLButtonElement>(".inspecteur-panneau button")].find((b) => b.textContent === "Revenir")!;
+    await act(async () => { revenir.click(); });
     expect(hote.querySelector(".attic-frontiere")).toBeNull();
     expect(panneau()).toContain("Sonde échantillonneuse");
   });
@@ -129,6 +133,8 @@ describe("ce que lève un geste de l'inspecteur", () => {
     expect(temoin(), "le graphe est celui d'avant la mise à jour").toBe("e1=bon.wav r1=- | {}");
     expect(repli()).toBe("le nom a levé");
     expect(tenues(), "dite une fois").toEqual(["le nom a levé"]);
+    expect(titre()).toBe("Ce geste n'a pas pu se faire.");
+    expect(panneau(), "la mise à jour qui a levé n'a pas été appliquée, et le panneau le dit").toContain(NON_APPLIQUEE);
   });
 
   it("UNE MISE À JOUR DE `setSel` QUI LÈVE LAISSE LA SÉLECTION TELLE QU'AVANT, et se dit dans le panneau", async () => {
@@ -144,5 +150,7 @@ describe("ce que lève un geste de l'inspecteur", () => {
     expect(temoin(), "la sélection est celle d'avant la mise à jour").toBe("e1=- r1=- | {}");
     expect(repli()).toBe("la copie a levé");
     expect(tenues()).toEqual(["la copie a levé"]);
+    expect(titre()).toBe("Ce geste n'a pas pu se faire.");
+    expect(panneau()).toContain(NON_APPLIQUEE);
   });
 });

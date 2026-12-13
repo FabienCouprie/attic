@@ -16,11 +16,12 @@
 // EN DEUX TEMPS. Les lecteurs sont passés au contexte d'abord ; les recopies dans `data` sont tombées
 // ensuite, et avec elles le passage de `callbacksNoeud` dans dix crochets. Un nœud ne porte plus de
 // geste, et aucun chemin qui pose un nœud n'a plus à s'en souvenir.
-import { createContext, useContext, useMemo, type MutableRefObject } from "react";
+import { createContext, useContext, useMemo, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
+import { useReactFlow, type Node } from "@xyflow/react";
 import type { Zone } from "./noeud-atelier";
 import type { SorteDeCapture } from "./captures-en-cours";
 import type { EcrivainDePrise } from "./prise-au-fil";
-import { tenirGeste, useRelance, type Relance } from "./gestes-tenus";
+import { tenirGeste, useMiseAJourTenue, useRelance, type Relance } from "./gestes-tenus";
 
 /**
  * Les gestes qu'`App.tsx` offre à chaque nœud par `callbacksNoeud`, ni plus ni moins.
@@ -122,6 +123,25 @@ export function useGestes(): GestesNoeud {
   const source = useContext(ContexteGestes);
   const relancer = useRelance();
   return useMemo(() => gestesTenus(source, relancer), [source, relancer]);
+}
+
+/**
+ * LE `setNodes` DE REACT FLOW, TENU (décision D24-A du 2026-12-13), pour le nœud et les vues qui
+ * écrivent le graphe par lui : le texte d'une note, le repli, la taille, une séquence jouée.
+ *
+ * React Flow ne l'exécute pas sur place : il range la mise à jour dans une file, vidée dans un effet de
+ * son `BatchProvider`, que le `ReactFlowProvider` d'`App.tsx` pose au-dessus d'`Atelier` et de toute
+ * frontière locale. Une mise à jour qui y levait faisait tomber la frontière globale, MESURÉ le
+ * 2026-12-13 sur le repli d'un nœud : l'écran entier, et après « Réessayer » le même geste offrait
+ * d'ouvrir sans le graphe. Tenue ici, elle laisse le graphe tel qu'avant elle, et se dit dans le
+ * composant qui l'a demandée, sous sa frontière. Le même d'un rendu à l'autre : il entre dans les
+ * dépendances des effets. `ui/gestes-des-noeuds-tenus.test.ts` refuse qu'un composant reprenne le
+ * `setNodes` nu de `useReactFlow()`.
+ */
+export function useSetNodesTenu(): Dispatch<SetStateAction<Node[]>> {
+  const { setNodes } = useReactFlow();
+  const relancer = useRelance();
+  return useMiseAJourTenue(setNodes, relancer);
 }
 
 /**

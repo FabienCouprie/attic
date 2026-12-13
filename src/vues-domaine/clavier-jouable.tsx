@@ -11,7 +11,8 @@
 // CE QUI RESTE À L'APPELANT est exactement ce qui diffère : `presser` fait sonner une note et rend
 // de quoi l'arrêter. Le reste — quand presser, quelle vélocité, quelle note — est ici.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useReactFlow, useStore } from "@xyflow/react";
+import { useStore } from "@xyflow/react";
+import { useSetNodesTenu } from "../ui/gestes-noeud";
 import { clavierDoitJouer } from "./clavier-physique";
 import { octaveDeplacee, pasDOctave, tableDeFrappe } from "./clavier-frappe";
 import { NOTE_MAX, NOTE_MIN, disposition, largeurBlanchePour, nomNote, noteALaPosition } from "./clavier-disposition";
@@ -78,7 +79,7 @@ export function useClavierJouable(id: string, presseur: Presseur, o: OptionsFrap
   const debutRef = useRef(0), enRegRef = useRef(false), dernierePresseRef = useRef(0);
   const seqRef = useRef<NoteEnregistree[]>([]);
   const [enReg, setEnReg] = useState(false), [touches, setTouches] = useState<Set<number>>(new Set());
-  const [, setVersion] = useState(0), { setNodes } = useReactFlow();
+  const [, setVersion] = useState(0), setNodes = useSetNodesTenu();
   const pointerEnfonce = useRef(false);
   const presseurRef = useRef(presseur);
   presseurRef.current = presseur;

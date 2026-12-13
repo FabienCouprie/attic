@@ -5,7 +5,7 @@
 // Aucune ligne n'a ete retouchee au passage.
 
 import { useState, useRef, useEffect, useCallback } from "react";
-import { useReactFlow, NodeResizer } from "@xyflow/react";
+import { NodeResizer } from "@xyflow/react";
 import { useI18n, traduire } from "../i18n";
 import { nomNote } from "./clavier-disposition";
 import { TouchesClavier, nomDeTouche, useClavierJouable } from "./clavier-jouable";
@@ -21,7 +21,7 @@ import { gainDeNote, rendreSequence } from "../audio/midi-sequence";
 import { ClavierApprentissage as VueClavierApprentissage } from "./ClavierApprentissage";
 import { INSTRUMENTS_ORCHESTRE } from "../audio/csound-orchestre";
 import type { VueProps } from "../ui/registre-vues";
-import { useGestes } from "../ui/gestes-noeud";
+import { useGestes, useSetNodesTenu } from "../ui/gestes-noeud";
 import { frequenceDeNoteMidi } from "../audio/commun";
 
 export function VueApprentissage({ data }: VueProps) {
@@ -169,7 +169,7 @@ export function ClavierSfz({ id, data }: VueProps) {
   const [etat, setEtat] = useState<{ zones: number; basse: number; haute: number; nom: string } | null>(null);
   const [progres, setProgres] = useState("");
   const [erreur, setErreur] = useState("");
-  const { setNodes } = useReactFlow();
+  const setNodes = useSetNodesTenu();
   function getCtx() { if (!ctxRef.current) ctxRef.current = new AudioContext(); return ctxRef.current; }
 
   const adopter = useCallback((banque: Banque, nom: string) => {
@@ -319,7 +319,7 @@ export function ClavierSfz({ id, data }: VueProps) {
  */
 export function VueBanqueSfz({ id, data }: VueProps) {
   const { t } = useI18n();
-  const { setNodes } = useReactFlow();
+  const setNodes = useSetNodesTenu();
   const [erreur, setErreur] = useState("");
   const params = (data.parametres ?? {}) as Record<string, unknown>;
   const surFichier = String(params["Source"] ?? "") === "fichier"
@@ -357,7 +357,7 @@ export function VueBanqueSfz({ id, data }: VueProps) {
  */
 export function VueOrchestreCsound({ id, data }: VueProps) {
   const { t } = useI18n();
-  const { setNodes } = useReactFlow();
+  const setNodes = useSetNodesTenu();
   const gestes = useGestes();
   const params = (data.parametres ?? {}) as Record<string, unknown>;
   const brut = String(params["Instruments"] ?? "");

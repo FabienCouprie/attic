@@ -16,12 +16,18 @@
 // tombé sur un nœud se relève quand on en sélectionne un autre. Ce qui se ferme, un menu, reçoit en
 // plus de quoi se fermer une fois tombé (`fermer`).
 //
-// CE QU'ELLE NE VOIT PAS, comme toute frontière de React : ce qui lève dans un gestionnaire
-// d'événement, dans une promesse ou dans un minuteur. Ceux-là ne démontent rien, et ne passent pas ici.
+// CE QU'ELLE NE VOIT PAS D'ELLE-MÊME, comme toute frontière de React : ce qui lève dans un gestionnaire
+// d'événement, dans une promesse ou dans un minuteur. Les gestes tenus par `ui/gestes-tenus.ts`
+// (l'inspecteur, les nœuds et leurs vues, le canevas) lui rendent pourtant ce qui lève dans leurs
+// gestionnaires et leurs mises à jour, relancé dans un rendu et marqué `ChuteDeGeste`. Elle dit alors
+// le geste, et non l'affichage (D25-A) : « Ce geste n'a pas pu se faire. », la ligne « Le changement qui
+// a échoué n'a pas été appliqué. » quand c'est une mise à jour qui a levé, et « Revenir » au lieu de
+// « Réessayer », qui ne refaisait pas le geste. Une promesse et un minuteur ne passent toujours pas ici.
 import { Component, type ComponentType, type CSSProperties, type ErrorInfo, type FunctionComponent, type ReactNode } from "react";
 // `traduire` et non le crochet : une classe n'en a pas.
 import { traduire } from "../i18n";
 import { MARQUE_FRONTIERE } from "./marque-frontiere";
+import { ChuteDeGeste, titreDeChute } from "./gestes-tenus";
 
 /** La place que prend le repli : dans un nœud, à la place d'un nœud, à la place d'un panneau. */
 export type FormeDeRepli = "vue" | "noeud" | "panneau";
@@ -87,10 +93,11 @@ export class FrontiereLocale extends Component<PropsFrontiere, Etat> {
 
   /**
    * L'endroit est dit dans la console avec l'erreur : le repli n'en montre que le message. La marque
-   * en tête fait de cette ligne une erreur du journal d'Attic (D11-B, `ui/marque-frontiere.ts`).
+   * en tête fait de cette ligne une erreur du journal d'Attic (D11-B, `ui/marque-frontiere.ts`). Le
+   * titre est celui du repli : le geste pour une chute de geste, et la pile des composants dit où.
    */
   componentDidCatch(e: unknown, info: ErrorInfo) {
-    console.error(`${MARQUE_FRONTIERE} ${traduire(this.props.lieu)}`, e, info.componentStack);
+    console.error(`${MARQUE_FRONTIERE} ${titreDeChute(e, this.props.lieu)}`, e, info.componentStack);
   }
 
   reessayer = () => this.setState({ erreur: null });
@@ -100,14 +107,17 @@ export class FrontiereLocale extends Component<PropsFrontiere, Etat> {
     if (!erreur) return this.props.children;
     if (this.props.repli) return this.props.repli(erreur, this.reessayer);
     const { forme, lieu, style, fermer } = this.props;
+    const geste = erreur instanceof ChuteDeGeste;
     return (
       <div className={`attic-frontiere attic-frontiere-${forme}`} role="alert" style={{ ...CADRE, ...PAR_FORME[forme], ...style }}>
-        <strong>{traduire(lieu)}</strong>
+        <strong>{titreDeChute(erreur, lieu)}</strong>
         <pre style={MESSAGE}>{erreur.message}</pre>
+        {geste && erreur.nonAppliquee && <div>{traduire("frontiere.nonAppliquee")}</div>}
         {forme !== "vue" && <div>{traduire("frontiere.reste")}</div>}
-        {/* `nodrag`, et le pointeur retenu : dans un nœud, sans cela, presser le bouton le déplace. */}
+        {/* `nodrag`, et le pointeur retenu : dans un nœud, sans cela, presser le bouton le déplace.
+            Après un geste, le bouton ne retente rien : il rend le morceau tel qu'il était. */}
         <button className="nodrag" style={BOUTON} onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => { e.stopPropagation(); this.reessayer(); }}>{traduire("erreurInterface.reessayer")}</button>
+          onClick={(e) => { e.stopPropagation(); this.reessayer(); }}>{traduire(geste ? "frontiere.revenir" : "erreurInterface.reessayer")}</button>
         {fermer && <button className="nodrag" style={{ ...BOUTON, marginLeft: 6 }} onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => { e.stopPropagation(); fermer(); }}>{traduire("frontiere.fermer")}</button>}
       </div>

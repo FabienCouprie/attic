@@ -9,7 +9,6 @@
 // lui donne : combien de places, lesquelles sonnent, et le nom de chacune.
 
 import { useCallback, useMemo } from "react";
-import { useReactFlow } from "@xyflow/react";
 
 import { nomNote } from "../audio/nom-note";
 import {
@@ -20,7 +19,7 @@ import { useI18n } from "../i18n";
 import { CercleDessin } from "./CercleDessin";
 import { ajusterMotif, disposerCercle, lireMotif, nettoyerMotif } from "./cercle-disposition";
 import type { VueProps } from "../ui/registre-vues";
-import { useGestes } from "../ui/gestes-noeud";
+import { useGestes, useSetNodesTenu } from "../ui/gestes-noeud";
 
 /**
  * Le cercle d'un composant, cliquable.
@@ -30,7 +29,7 @@ import { useGestes } from "../ui/gestes-noeud";
  */
 export function CercleVue({ id, data, avecHauteurs }: VueProps & { avecHauteurs?: boolean }) {
   const { t } = useI18n();
-  const { setNodes } = useReactFlow();
+  const setNodes = useSetNodesTenu();
   const gestes = useGestes();
 
   const parametres = data.parametres ?? {};

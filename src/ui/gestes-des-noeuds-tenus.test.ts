@@ -46,6 +46,9 @@ const dites: unknown[][] = [];
 const fenetre: unknown[] = [];
 const ecouterFenetre = (e: ErrorEvent) => { fenetre.push(e.error); e.preventDefault(); };
 const tenues = (lieu: string) => dites.filter((a) => a[0] === `${MARQUE_FRONTIERE} ${lieu}`).map((a) => (a[1] as Error).message);
+/** Ce que dit une frontière tombée sur un geste (D25-A), et la ligne d'une mise à jour qui a levé. */
+const GESTE = "Ce geste n'a pas pu se faire.";
+const NON_APPLIQUEE = "Le changement qui a échoué n'a pas été appliqué.";
 
 let hote: HTMLElement;
 let racine: Root;
@@ -141,12 +144,14 @@ describe("ce que lève un geste du nœud ou de sa vue", () => {
     expect(fenetre, "l'erreur est allée à la fenêtre, en « Uncaught »").toEqual([]);
     expect(global(), "la frontière globale a remplacé l'écran").toBe(false);
     expect(noeudDom("n1").querySelector(".attic-frontiere-noeud pre")?.textContent).toBe("le geste ↺ a levé");
-    expect(tenues("Ce nœud ne peut pas s'afficher."), "dite une fois, sous la marque du journal").toEqual(["le geste ↺ a levé"]);
+    expect(noeudDom("n1").querySelector(".attic-frontiere-noeud strong")?.textContent, "le titre dit le geste, et non l'affichage").toBe(GESTE);
+    expect(noeudDom("n1").textContent, "un gestionnaire a pu agir avant de lever : rien n'est promis").not.toContain(NON_APPLIQUEE);
+    expect(tenues(GESTE), "dite une fois, sous la marque du journal").toEqual(["le geste ↺ a levé"]);
     expect(noeudDom("n2").querySelector(".attic-node-nom")?.textContent, "l'autre nœud reste").toBe("Sonde à vue");
   });
 
-  it("« RÉESSAYER » RELÈVE LE NŒUD, et ses gestes reprennent", async () => {
-    await act(async () => { bouton(noeudDom("n1"), "Réessayer").click(); });
+  it("« REVENIR » RELÈVE LE NŒUD, et ses gestes reprennent", async () => {
+    await act(async () => { bouton(noeudDom("n1"), "Revenir").click(); });
     expect(noeudDom("n1").querySelector(".attic-frontiere")).toBeNull();
     journal.length = 0;
     await act(async () => { noeudDom("n1").querySelector<HTMLButtonElement>(".attic-node-btn-reset")!.click(); });
@@ -163,7 +168,8 @@ describe("ce que lève un geste du nœud ou de sa vue", () => {
     expect(n.querySelector(".attic-frontiere-vue pre")?.textContent).toBe("le geste de la vue a levé");
     expect(n.querySelector(".attic-node-nom")?.textContent).toBe("Sonde à vue");
     expect(n.querySelector(".attic-node-ports")).not.toBeNull();
-    expect(tenues("L'affichage de ce nœud a levé une erreur.")).toEqual(["le geste de la vue a levé"]);
+    expect(n.querySelector(".attic-frontiere-vue strong")?.textContent).toBe(GESTE);
+    expect(tenues(GESTE)).toEqual(["le geste de la vue a levé"]);
   });
 });
 
@@ -185,7 +191,6 @@ function AtelierReduit() {
 }
 
 describe("ce que lève une mise à jour du graphe", () => {
-  const LIEU = "Le canevas a levé une erreur.";
   const panneau = () => hote.querySelector(".panneau")?.textContent;
   const canevas = () => hote.querySelector(".canevas")?.textContent;
   const repli = () => hote.querySelector(".attic-frontiere-panneau pre")?.textContent;
@@ -203,7 +208,9 @@ describe("ce que lève une mise à jour du graphe", () => {
     expect(repli()).toBe("la mise à jour a levé");
     expect(canevas()).toBeUndefined();
     expect(panneau(), "l'état est celui d'avant la mise à jour").toBe("a,b");
-    expect(tenues(LIEU), "dite une fois").toEqual(["la mise à jour a levé"]);
+    expect(tenues(GESTE), "dite une fois").toEqual(["la mise à jour a levé"]);
+    expect(hote.querySelector(".attic-frontiere-panneau strong")?.textContent).toBe(GESTE);
+    expect(hote.querySelector(".attic-frontiere-panneau")?.textContent, "la mise à jour qui a levé n'a pas été appliquée").toContain(NON_APPLIQUEE);
   });
 
   it("LE CANEVAS DÉJÀ TOMBÉ, LA SUIVANTE EST DITE DANS LA CONSOLE, et rien d'autre ne tombe", async () => {
@@ -211,11 +218,11 @@ describe("ce que lève une mise à jour du graphe", () => {
     expect(global()).toBe(false);
     expect(panneau()).toBe("a,b");
     expect(repli(), "le repli garde la première").toBe("la mise à jour a levé");
-    expect(tenues(LIEU)).toEqual(["la seconde a levé"]);
+    expect(tenues(GESTE)).toEqual(["la seconde a levé"]);
   });
 
-  it("« RÉESSAYER » RELÈVE LE CANEVAS SUR LE MÊME ÉTAT, et le relais y est reposé", async () => {
-    await act(async () => { bouton(hote, "Réessayer").click(); });
+  it("« REVENIR » RELÈVE LE CANEVAS SUR LE MÊME ÉTAT, et le relais y est reposé", async () => {
+    await act(async () => { bouton(hote, "Revenir").click(); });
     expect(canevas()).toBe("a,b");
     await act(async () => { tenu.setNoeuds!((l) => [...l, "c"]); });
     expect([panneau(), canevas()], "une mise à jour saine s'applique").toEqual(["a,b,c", "a,b,c"]);
