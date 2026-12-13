@@ -12,27 +12,63 @@
 // gestes des 1,5 dernières secondes ; les résultats calculés sont perdus, comme au remontage.
 //
 // ELLE SE DIT AU JOURNAL (D11-B) : sa ligne de la console porte la marque de `ui/marque-frontiere.ts`.
+//
+// QUAND LA CHUTE REVIENT APRÈS UN RECHARGEMENT, ELLE OFFRE D'OUVRIR SANS LE GRAPHE EN COURS (D3-C,
+// 2026-12-13) : un graphe qui fait lever le rendu d'`Atelier` retombait à chaque « Réessayer ». Elle
+// retient sa chute pour la page suivante, et met le graphe de côté dans un fichier avant de recharger :
+// voir `ui/sans-le-graphe.ts`.
 import { Component, type ErrorInfo, type ReactNode } from "react";
 // `traduire` et non le crochet : une classe n'en a pas, et cet écran remplace l'application entière.
 import { traduire } from "../i18n";
 import { MARQUE_FRONTIERE } from "./marque-frontiere";
+import { chuteAvantCeChargement, mettreDeCoteLeGrapheEnCours, noterLaChute, type IssueMiseDeCote } from "./sans-le-graphe";
 
 interface Props {
   children: ReactNode;
   /** Ce que fait « Réessayer » ; les cas y mettent un espion, l'application recharge la page. */
   recharger?: () => void;
+  /** La page d'avant est-elle tombée ? Les cas le disent ; l'application le relève. */
+  chuteAvant?: boolean;
+  /** Ce que fait « Ouvrir sans le graphe en cours » avant de recharger ; les cas y mettent un espion. */
+  mettreDeCote?: () => Promise<IssueMiseDeCote>;
 }
-interface State { erreur: Error | null }
+interface State { erreur: Error | null; occupee: boolean; echec: string | null }
 
 const rechargerLaPage = () => location.reload();
 
+const STYLE_BOUTON = { marginTop: 20, marginRight: 12, padding: "8px 16px", fontSize: 13, cursor: "pointer",
+  border: "1px solid #e44", borderRadius: 4, background: "transparent", color: "#e44" } as const;
+
 export class ErreurBoundary extends Component<Props, State> {
-  state: State = { erreur: null };
+  state: State = { erreur: null, occupee: false, echec: null };
+  /** Relevé au montage, avant toute chute de cette page : c'est elle qui pose la marque suivante. */
+  private readonly chuteAvant: boolean;
+
+  constructor(props: Props) {
+    super(props);
+    this.chuteAvant = props.chuteAvant ?? chuteAvantCeChargement();
+  }
+
   static getDerivedStateFromError(e: Error) { return { erreur: e }; }
 
   componentDidCatch(e: unknown, info: ErrorInfo) {
     console.error(`${MARQUE_FRONTIERE} ${traduire("frontiere.application")}`, e, info.componentStack);
+    noterLaChute();
   }
+
+  private recharger = () => (this.props.recharger ?? rechargerLaPage)();
+
+  /** Le graphe part dans un fichier, puis la page recharge sur un canevas vide ; un dialogue fermé ne fait rien. */
+  private ouvrirSansLeGraphe = async () => {
+    this.setState({ occupee: true, echec: null });
+    try {
+      const r = await (this.props.mettreDeCote ?? mettreDeCoteLeGrapheEnCours)();
+      if (r.issue === "abandon") { this.setState({ occupee: false }); return; }
+      this.recharger();
+    } catch (e) {
+      this.setState({ occupee: false, echec: e instanceof Error ? e.message : String(e) });
+    }
+  };
 
   render() {
     if (this.state.erreur) {
@@ -41,11 +77,14 @@ export class ErreurBoundary extends Component<Props, State> {
           <h2>{traduire("erreurInterface.titre")}</h2>
           <pre>{this.state.erreur.message}</pre>
           <pre style={{ fontSize: 11, marginTop: 16, opacity: 0.6 }}>{this.state.erreur.stack}</pre>
-          <button
-            onClick={() => (this.props.recharger ?? rechargerLaPage)()}
-            style={{ marginTop: 20, padding: "8px 16px", fontSize: 13, cursor: "pointer",
-              border: "1px solid #e44", borderRadius: 4, background: "transparent", color: "#e44" }}
-          >{traduire("erreurInterface.reessayer")}</button>
+          <button onClick={this.recharger} style={STYLE_BOUTON}>{traduire("erreurInterface.reessayer")}</button>
+          {this.chuteAvant && (
+            <button onClick={this.ouvrirSansLeGraphe} disabled={this.state.occupee} style={STYLE_BOUTON}>
+              {traduire("erreurInterface.sansLeGraphe")}
+            </button>
+          )}
+          {this.chuteAvant && <p style={{ maxWidth: 720, color: "#ccc" }}>{traduire("erreurInterface.sansLeGrapheAide")}</p>}
+          {this.state.echec && <p role="alert">{traduire("erreurInterface.sansLeGrapheEchec", this.state.echec)}</p>}
         </div>
       );
     }

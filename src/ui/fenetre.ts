@@ -36,7 +36,7 @@ export const CLE_FICHIER = "attic-current-file-path";
 /** L'identifiant de la fenêtre, gardé d'un rechargement à l'autre ; sa présence dit qu'on recharge. */
 const CLE_ID = "attic-fenetre-id";
 
-type Stockage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+export type Stockage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 export interface Demarrage {
   /** D'où vient ce que la fenêtre reprend. */
@@ -93,12 +93,8 @@ const idAuHasard = identifiantAuHasard;
 export function lireDemarrage(s: SourcesDemarrage): Demarrage {
   const idGarde = lire(s.propre, CLE_ID);
   if (s.navigation === "reload" && idGarde) {
-    const partage = lire(s.partage, CLE_ENCOURS);
-    const qui = signature(partage);
-    if (partage !== null && (qui === null || qui === idGarde)) {
-      return { origine: "rechargement", encours: partage, fichier: lire(s.partage, CLE_FICHIER), id: idGarde };
-    }
-    return { origine: "rechargement", encours: lire(s.propre, CLE_ENCOURS), fichier: lire(s.propre, CLE_FICHIER), id: idGarde };
+    const { encours, fichier } = relectureAuRechargement(s.partage, s.propre, idGarde);
+    return { origine: "rechargement", encours, fichier, id: idGarde };
   }
   const id = (s.nouvelId ?? idAuHasard)();
   const nouvelle = new URLSearchParams(s.recherche).get(PARAMETRE_FENETRE) === VALEUR_NOUVELLE;
@@ -114,6 +110,28 @@ export function lireDemarrage(s: SourcesDemarrage): Demarrage {
   return d;
 }
 
+/** Ce qu'un rechargement de la fenêtre `id` relit, et le stockage d'où il le relit. */
+export interface Relecture { encours: string | null; fichier: string | null; depuis: "partage" | "propre" }
+
+/**
+ * Ce que relit un rechargement : l'en-cours partagé s'il est signé de cette fenêtre ou s'il n'est pas
+ * signé, sinon la copie de la fenêtre. `ui/sans-le-graphe.ts` met de côté exactement cela.
+ */
+export function relectureAuRechargement(partage: Stockage | undefined, propre: Stockage | undefined, id: string): Relecture {
+  const enPartage = lire(partage, CLE_ENCOURS);
+  const qui = signature(enPartage);
+  if (enPartage !== null && (qui === null || qui === id)) {
+    return { encours: enPartage, fichier: lire(partage, CLE_FICHIER), depuis: "partage" };
+  }
+  return { encours: lire(propre, CLE_ENCOURS), fichier: lire(propre, CLE_FICHIER), depuis: "propre" };
+}
+
+/** Efface l'en-cours et le fichier d'un stockage ; lève si le stockage refuse. */
+export function effacerEncoursDe(s: Stockage | undefined): void {
+  s?.removeItem(CLE_ENCOURS);
+  s?.removeItem(CLE_FICHIER);
+}
+
 function ecrireDans(s: Stockage | undefined, encours: string | null, fichier: string | null): void {
   if (!s) return;
   if (encours === null) s.removeItem(CLE_ENCOURS); else s.setItem(CLE_ENCOURS, encours);
@@ -126,7 +144,7 @@ function navigationCourante(): string | undefined {
   } catch { return undefined; }
 }
 
-function stockage(nom: "localStorage" | "sessionStorage"): Stockage | undefined {
+export function stockage(nom: "localStorage" | "sessionStorage"): Stockage | undefined {
   try { return globalThis[nom]; } catch { return undefined; }
 }
 
