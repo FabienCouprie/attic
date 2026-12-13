@@ -38,9 +38,14 @@ const RACINE = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BUILD = join(RACINE, "dist", "index.html");
 const SON = join(RACINE, "tests-e2e", "son-de-reference.wav");
 
-/** La page étrangère : elle relève ce que le pont lui répond, sans rien demander de dangereux. */
-const PAGE_ETRANGERE = `<!doctype html><meta charset="utf-8"><title>page etrangere</title><script>
-(async () => {
+/**
+ * Le script de la page étrangère : il relève ce que le pont lui répond, sans rien demander de dangereux.
+ *
+ * SERVI PAR SON FICHIER, ET NON EN LIGNE : toute réponse reçoit la politique du document, qui
+ * n'admet plus de script en ligne depuis le 2026-12-13 (décision D8-A). En ligne, il ne tournerait
+ * pas, et le cas attendrait un rapport qui ne vient jamais.
+ */
+const SCRIPT_ETRANGER = `(async () => {
   const api = window.api;
   const r = { api: typeof api };
   if (api) {
@@ -49,7 +54,8 @@ const PAGE_ETRANGERE = `<!doctype html><meta charset="utf-8"><title>page etrange
   }
   window.__rapport = r;
 })();
-</script>`;
+`;
+const PAGE_ETRANGERE = `<!doctype html><meta charset="utf-8"><title>page etrangere</title><script src="etrangere.js"></script>`;
 
 type Ouvertes = { __ouvertes?: string[] };
 
@@ -110,6 +116,11 @@ test.describe.serial("la fenêtre reste sur l'application, et le pont ne répond
   test.beforeAll(async () => {
     serveur = createServer((req, res) => {
       if (req.url?.startsWith("/redirige")) { res.writeHead(302, { Location: "/etrangere.html" }); res.end(); return; }
+      if (req.url?.startsWith("/etrangere.js")) {
+        res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8" });
+        res.end(SCRIPT_ETRANGER);
+        return;
+      }
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
       res.end(PAGE_ETRANGERE);
     });
@@ -117,6 +128,7 @@ test.describe.serial("la fenêtre reste sur l'application, et le pont ne répond
     origineEtrangere = `http://127.0.0.1:${(serveur.address() as AddressInfo).port}`;
     dossier = mkdtempSync(join(tmpdir(), "attic-navigation-"));
     writeFileSync(join(dossier, "locale.html"), PAGE_ETRANGERE);
+    writeFileSync(join(dossier, "etrangere.js"), SCRIPT_ETRANGER);
     const profil = join(dossier, "profil");
     application = await electron.launch({
       args: [RACINE, `--user-data-dir=${profil}`],

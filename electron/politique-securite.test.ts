@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { CSP_DOCUMENT, CSP_CADRE, CSP_TRAVAILLEUR_VOSK, PAGE_CADRE, FICHIER_VOSK, politiquePour } = require("./politique-securite.cjs");
+const { CSP_DOCUMENT, CSP_DOCUMENT_DEVELOPPEMENT, CSP_CADRE, CSP_TRAVAILLEUR_VOSK, PAGE_CADRE, FICHIER_VOSK, politiquePour } = require("./politique-securite.cjs");
 
 /** Les sources d'une directive, ou `null` si elle est absente. */
 function directive(csp: string, nom: string): string[] | null {
@@ -70,7 +70,84 @@ describe("la politique de sécurité, par destination", () => {
   it("main.cjs APPLIQUE LA POLITIQUE PAR DESTINATION, et ne porte plus de constante à lui", () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const main = require("fs").readFileSync(require("path").join(__dirname, "main.cjs"), "utf8") as string;
-    expect(main).toMatch(/headers\["Content-Security-Policy"\] = \[politiquePour\(details\.url\)\]/);
+    // L'ADRESSE DU SERVEUR N'EST DONNÉE QU'EN DÉVELOPPEMENT : passée toujours, l'application construite
+    // garderait le script en ligne pour toute page venue de cette origine.
+    expect(main).toMatch(
+      /headers\["Content-Security-Policy"\] = \[politiquePour\(details\.url, \{ developpement: DEV \? ADRESSE_DE_DEVELOPPEMENT : null \}\)\]/,
+    );
     expect(main, "une seconde écriture de la politique divergerait").not.toMatch(/script-src 'self'/);
+  });
+});
+
+describe("aucun script en ligne dans le document (décision D8-A, 2026-12-13)", () => {
+  it("LE DOCUMENT N'ADMET NI SCRIPT EN LIGNE, NI EMPREINTE, NI JETON", () => {
+    // Le document porte le pont : un HTML entré par une vue, avec un gestionnaire `on…` ou une
+    // balise `<script>`, n'y doit rien exécuter. Une empreinte ou un jeton rouvriraient la porte
+    // à un script précis ; aucun n'est nécessaire, le seul script en ligne est sorti en fichier.
+    const script = directive(CSP_DOCUMENT, "script-src") ?? [];
+    expect(script, "le document admet de nouveau le script en ligne").not.toContain("'unsafe-inline'");
+    expect(script).not.toContain("'unsafe-hashes'");
+    expect(script.filter((s) => /^'(sha(256|384|512)|nonce)-/.test(s)), "une empreinte ou un jeton dans le script du document").toEqual([]);
+  });
+
+  it("SEUL LE DOCUMENT DU SERVEUR DE DÉVELOPPEMENT, EN DÉVELOPPEMENT, GARDE LE PRÉAMBULE DE VITE", () => {
+    const dev = { developpement: "http://localhost:5175" };
+    expect(directive(CSP_DOCUMENT_DEVELOPPEMENT, "script-src")).toContain("'unsafe-inline'");
+    expect(politiquePour("http://localhost:5175/", dev)).toBe(CSP_DOCUMENT_DEVELOPPEMENT);
+    expect(politiquePour("http://localhost:5175/src/main.tsx?t=1", dev)).toBe(CSP_DOCUMENT_DEVELOPPEMENT);
+    // Hors du développement, la même adresse reçoit la politique du document.
+    expect(politiquePour("http://localhost:5175/")).toBe(CSP_DOCUMENT);
+    expect(politiquePour("http://localhost:5175/", { developpement: null })).toBe(CSP_DOCUMENT);
+    // En développement, toute autre origine aussi : le fichier, un autre port, un autre hôte, https.
+    for (const ailleurs of ["file:///C:/app/dist/index.html", "http://localhost:5176/", "http://127.0.0.1:5175/",
+      "https://localhost:5175/", "http://localhost:5175.exemple.net/", "data:text/html,x", "about:blank", "pas une adresse"]) {
+      expect(politiquePour(ailleurs, dev), ailleurs).toBe(CSP_DOCUMENT);
+    }
+    // Le cadre et le worker de Vosk gardent la leur, même servis par le serveur de développement.
+    expect(politiquePour(`http://localhost:5175/${PAGE_CADRE}`, dev)).toBe(CSP_CADRE);
+    expect(politiquePour(`http://localhost:5175/${FICHIER_VOSK}`, dev)).toBe(CSP_TRAVAILLEUR_VOSK);
+  });
+
+  it("LA POLITIQUE DE DÉVELOPPEMENT NE DIFFÈRE DU DOCUMENT QUE PAR LE SCRIPT EN LIGNE", () => {
+    const scriptDev = directive(CSP_DOCUMENT_DEVELOPPEMENT, "script-src") ?? [];
+    expect(scriptDev.filter((s) => s !== "'unsafe-inline'")).toEqual(directive(CSP_DOCUMENT, "script-src"));
+    expect(CSP_DOCUMENT_DEVELOPPEMENT.replace("script-src 'self' 'unsafe-inline'", "script-src 'self'")).toBe(CSP_DOCUMENT);
+  });
+
+  it("LES PAGES LIVRÉES QUI REÇOIVENT LA POLITIQUE DU DOCUMENT NE PORTENT AUCUN SCRIPT EN LIGNE", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const fs = require("fs") as typeof import("fs");
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const path = require("path") as typeof import("path");
+    const racine = path.join(__dirname, "..");
+    // LA PAGE DU CADRE A SA PROPRE POLITIQUE, et son script est en ligne par construction.
+    const pages = ["index.html", ...fs.readdirSync(path.join(racine, "public"))
+      .filter((f) => f.endsWith(".html") && f !== PAGE_CADRE).map((f) => `public/${f}`)];
+    expect(pages.length, "aucune page lue : ce cas ne garderait rien").toBeGreaterThanOrEqual(2);
+    for (const page of pages) {
+      const html = fs.readFileSync(path.join(racine, page), "utf8").replace(/<!--[\s\S]*?-->/g, "");
+      const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+      expect(scripts.length, `${page} : aucun script lu`).toBeGreaterThan(0);
+      for (const [, attributs, corps] of scripts) {
+        expect(attributs, `${page} : un script sans src`).toMatch(/\ssrc\s*=/);
+        expect(corps.trim(), `${page} : un script à src porte aussi du code`).toBe("");
+      }
+      expect(html.match(/\son[a-z]+\s*=/gi) ?? [], `${page} : un gestionnaire en attribut`).toEqual([]);
+      expect(html, `${page} : une adresse javascript:`).not.toMatch(/javascript:/i);
+    }
+  });
+
+  it("LE POLYFILL `global` EST SERVI PAR SON FICHIER, AVANT LE MODULE DE L'APPLICATION", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const fs = require("fs") as typeof import("fs");
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const path = require("path") as typeof import("path");
+    const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
+    const polyfill = html.indexOf('<script src="./global-navigateur.js"></script>');
+    const module = html.indexOf('<script type="module"');
+    expect(polyfill, "index.html ne charge plus le polyfill : Magenta perd `global`").toBeGreaterThan(-1);
+    expect(module).toBeGreaterThan(polyfill);
+    const code = fs.readFileSync(path.join(__dirname, "..", "public", "global-navigateur.js"), "utf8");
+    expect(code).toMatch(/window\.global = globalThis/);
   });
 });
