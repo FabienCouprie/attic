@@ -160,9 +160,10 @@ export interface RenduDuVisible<TValeur> {
   designe?: RetourDeNoeud["designe"];
   /**
    * Un méta dont la chaîne interne n'a rien rendu : il passe en erreur, et l'on dit la fiche du
-   * premier nœud interne resté vide quand il y en a un.
+   * premier nœud interne resté vide quand il y en a un. S'il a rendu un message, son identifiant
+   * dans le méta (`in::rv` pour un méta imbriqué) et ce message viennent avec, depuis le 2026-12-13.
    */
-  brancheEnEchec?: { fautif?: string };
+  brancheEnEchec?: { fautif?: string; interne?: string; message?: string };
 }
 
 /** Ce que le moteur dit à l'interface. Chaque événement porte la génération de sa passe. */
@@ -308,4 +309,10 @@ export interface QuestionsAuShell {
    * travail. Le moteur la pose dans `lancer`, et la passe garde ses réponses jusqu'au bout.
    */
   demande(): { t: (cle: string) => string; repertoire: string };
+  /**
+   * Ce que le shell remet en état avant que chaque passe ne prenne son départ, et qu'elle attend :
+   * les fichiers des sous-nœuds des outils employés, relus du disque (R4, décidé par Fabien le
+   * 2026-12-13). Une seule place pour toutes les voies d'un run. Facultatif ; son échec n'arrête rien.
+   */
+  avantLaPasse?(): Promise<void>;
 }

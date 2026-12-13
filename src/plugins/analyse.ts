@@ -334,7 +334,7 @@ export const fiches: FicheAudio[] = ([
       let buf: ArrayBuffer | undefined;
       if (mode === "ai") {
         // UN MODÈLE NOMMÉ QUE LE NŒUD NE PORTE PLUS échoue et se nomme, au lieu du modèle intégré (V4).
-        const manque = fichierManquant(ctx, "modele", { sorties: 2, cle: "msg.modele_introuvable" });
+        const manque = fichierManquant(ctx, "modele", { sorties: 2, cle: "msg.modele_introuvable", cleSansChemin: "msg.modele_introuvable_sans_chemin" });
         if (manque) return manque;
         if (ctx.noeud.data.modeleFichier) {
           buf = await (ctx.noeud.data.modeleFichier as File).arrayBuffer();

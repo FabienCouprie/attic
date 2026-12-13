@@ -434,7 +434,7 @@ export const fiches: FicheAudio[] = ([
       const a = entreeAudio(ctx, 0);
       if (sansEntree(a)) return a;
       // UNE IR NOMMÉE QUE LE NŒUD NE PORTE PLUS échoue et se nomme, au lieu de l'IR générée muette (V4).
-      const manque = fichierManquant(ctx, "reponseImpulsionnelle", { cle: "msg.ir_introuvable" });
+      const manque = fichierManquant(ctx, "reponseImpulsionnelle", { cle: "msg.ir_introuvable", cleSansChemin: "msg.ir_introuvable_sans_chemin" });
       if (manque) return manque;
       const { reverberationConvolution, genererIR } = await import("../audio");
       const mix = ctx.paramNombre("Mix", 50);

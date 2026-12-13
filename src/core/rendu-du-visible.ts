@@ -94,23 +94,33 @@ export function choisirLeRendu(noeud: Readonly<Pick<NoeudG, "id" | "data">>, tab
     // tourne plus. On identifie en plus le premier nœud interne (ordre topo) resté sans résultat —
     // la cause de l'échec, souvent une entrée manquante (fichier audio non sérialisé à la
     // sauvegarde) — pour l'afficher sans ouvrir le méta.
-    const fautif = premierInterneSansResultat(id, ordreFiltre, resultats, noeudsPlats);
-    rendu.brancheEnEchec = fautif ? { fautif } : {};
+    const fautif = premierInterneSansResultat(id, ordreFiltre, resultats, messages, noeudsPlats);
+    rendu.brancheEnEchec = fautif.fautif ? fautif : {};
   }
   return rendu;
 }
 
-/** La fiche du premier nœud interne de ce méta, dans l'ordre exécuté, resté sans résultat ; vide s'il n'y en a pas. */
+/**
+ * Le premier nœud interne de ce méta, dans l'ordre exécuté, resté sans résultat : sa fiche, vide s'il
+ * n'y en a pas ; et, s'il a rendu un message, son identifiant dans le méta et ce message.
+ *
+ * LE MESSAGE EST CE QUI DIT POURQUOI, décidé par Fabien le 2026-12-13 (R1). Mesuré dans l'application,
+ * un outil dont la réverbération avait perdu son IR disait « Branche sans résultat : reverbe-convolution »,
+ * et le message de la réverbération, qui nomme le fichier, ne paraissait nulle part.
+ */
 function premierInterneSansResultat(
-  metaId: string, ordreFiltre: readonly string[], resultats: TablesDuRendu["resultats"], noeudsPlats: readonly NoeudG[],
-): string {
+  metaId: string, ordreFiltre: readonly string[], resultats: TablesDuRendu["resultats"],
+  messages: TablesDuRendu["messages"], noeudsPlats: readonly NoeudG[],
+): NonNullable<RenduDuVisible<unknown>["brancheEnEchec"]> {
   const prefixe = `${metaId}::`;
   for (const fid of ordreFiltre) {
     if (!fid.startsWith(prefixe)) continue;
     const r = resultats.get(fid);
     if (!r || r.every((v) => v == null)) {
-      return ((noeudsPlats.find((pn) => pn.id === fid)?.data as { ficheId?: string })?.ficheId) ?? "";
+      const fautif = ((noeudsPlats.find((pn) => pn.id === fid)?.data as { ficheId?: string })?.ficheId) ?? "";
+      const message = messages.get(fid);
+      return message ? { fautif, interne: fid.slice(prefixe.length), message } : { fautif };
     }
   }
-  return "";
+  return {};
 }

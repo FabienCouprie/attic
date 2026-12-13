@@ -110,14 +110,19 @@ const DICO: Record<string, Record<Langue, string>> = {
   "chargement.reglagesPerdus": { fr: "{nb} réglage(s) enregistré(s) que leur composant ne déclare plus : la valeur par défaut s'applique à la place.", en: "{nb} saved setting(s) their node no longer declares: the default value applies instead." },
   "chargement.aretesRejetees": { fr: "{nb} câble(s) retiré(s), faute d'un port à chaque bout :", en: "{nb} cable(s) removed, for want of a port at each end:" },
   // LES FICHIERS QU'UN NŒUD NOMME SANS LES PORTER, prises comprises, que le projet garde par leur
-  // chemin ou leur nom : voir `ui/fichiers-relus.ts`. Les prises le disaient seules jusqu'au 2026-12-13.
+  // chemin : voir `ui/fichiers-relus.ts`. Les prises le disaient seules jusqu'au 2026-12-13.
   "chargement.fichiersIntrouvables": { fr: "{nb} fichier(s) ou prise(s) introuvable(s) à leur chemin : le nœud ne les a plus. Replacez chaque fichier à son chemin puis rouvrez, ou chargez-en un autre, ou refaites la prise :", en: "{nb} file(s) or take(s) not found at their path: the node no longer has them. Put each file back at its path and reopen, or load another one, or record again:" },
+  // ET CEUX QUE LE PROJET NE CONNAÎT QUE PAR LEUR NOM, à part depuis le 2026-12-13 (R2) : sans chemin,
+  // il n'y a nulle part où les replacer.
+  "chargement.fichiersNomSeul": { fr: "{nb} fichier(s) dont le projet ne garde que le nom, sans chemin : le nœud ne les a plus. Chargez chacun de nouveau sur son nœud :", en: "{nb} file(s) the project only knows by name, without a path: the node no longer has them. Load each one again on its node:" },
   "chargement.titreSeance": { fr: "La séance précédente a repris, mais une partie n'a pas pu être retrouvée :", en: "The previous session resumed, but some of it could not be found:" },
   // D23-B : la séance qui a tué la page en relisant ses fichiers se rouvre sans eux, voir `ui/ouverture-gardee.ts`.
   "ouverture.secours": { fr: "Attic s'est arrêté {nb} fois de suite en rouvrant cette séance, pendant la relecture de ses fichiers. Il l'a rouverte sans les relire.", en: "Attic stopped {nb} times in a row while reopening this session, as it read its files back. It has reopened it without reading them." },
   "ouverture.secoursFichiers": { fr: "Fichiers non relus, que le projet garde par leur chemin :", en: "Files not read, which the project keeps by their path:" },
   "ouverture.secoursSuite": { fr: "La prochaine ouverture les relira. Si l'arrêt revient, retirez ces fichiers un à un pour trouver celui qui le cause.", en: "The next opening will read them again. If it stops again, remove these files one at a time to find the one that causes it." },
   "ouverture.secoursRien": { fr: "Elle ne nomme aucun fichier : la cause de ces arrêts est ailleurs. Le journal des plantages, ouvert depuis la barre du haut, dit ce qu'il a vu.", en: "It names no file: these stops come from elsewhere. The crash log, opened from the top bar, tells what it saw." },
+  // Celle qui ne nomme ses fichiers que par leur nom n'avait rien à relire : la cause est ailleurs aussi.
+  "ouverture.secoursRienAuChemin": { fr: "Elle ne garde aucun fichier par son chemin : il n'y avait rien à relire, et la cause de ces arrêts est ailleurs. Le journal des plantages, ouvert depuis la barre du haut, dit ce qu'il a vu.", en: "It keeps no file by its path: there was nothing to read, so these stops come from elsewhere. The crash log, opened from the top bar, tells what it saw." },
   "prise.coupees": {
     fr: "Prise coupée par l'arrêt d'Attic, rendue à son nœud jusqu'à sa dernière seconde écrite :",
     en: "Take cut off when Attic stopped, returned to its node up to its last written second:",
@@ -414,6 +419,8 @@ const DICO: Record<string, Record<Langue, string>> = {
   "execution.brancheEnEchecDetail": { fr: "Branche en échec : {detail}", en: "Branch failed: {detail}" },
   "execution.entreeEnErreur": { fr: "Entrée en erreur : {source}", en: "Input in error: {source}" },
   "execution.brancheEchecSansResultat": { fr: "Branche sans résultat : {fautif}", en: "Branch with no result: {fautif}" },
+  // LE SOUS-NŒUD RESTÉ VIDE ET CE QU'IL A DIT, quand il a dit quelque chose (R1, 2026-12-13).
+  "execution.brancheEchecMessage": { fr: "{interne} ({fautif}) : {message}", en: "{interne} ({fautif}): {message}" },
   "execution.brancheEchecAucunResultat": { fr: "Aucun résultat produit", en: "No result produced" },
   "execution.temps": { fr: "Temps d'exécution", en: "Execution time" },
   "execution.lecteur": { fr: "lecteur", en: "player" },
@@ -1701,10 +1708,15 @@ const DICO_RUNTIME: Record<string, Record<Langue, string>> = {
   // UN FICHIER NOMMÉ QUE LE NŒUD NE PORTE PLUS, au lancement (V4, 2026-12-13) : voir `plugins/fichier-attendu.ts`.
   "msg.fichier_introuvable": { fr: "Fichier introuvable : {__VAR_0__}. Replacez-le à ce chemin puis rouvrez le projet, ou chargez-en un autre.", en: "File not found: {__VAR_0__}. Put it back at that path and reopen the project, or load another one." },
   "msg.ir_introuvable": { fr: "Réponse impulsionnelle introuvable : {__VAR_0__}. Replacez-la à ce chemin puis rouvrez le projet, chargez-en une autre, ou cliquez « Retirer » pour revenir à l'IR générée.", en: "Impulse response not found: {__VAR_0__}. Put it back at that path and reopen the project, load another one, or click \"Remove\" to go back to the generated IR." },
+  // LE MÊME FICHIER, QUAND LE PROJET N'EN GARDE QUE LE NOM (R2, 2026-12-13) : il n'a pas de chemin où le
+  // replacer. Un projet d'avant les chemins, un projet fait dans le navigateur, le « Patch » de Pure Data.
+  "msg.fichier_introuvable_sans_chemin": { fr: "Fichier introuvable : {__VAR_0__}. Le projet n'en garde que le nom, sans chemin : chargez-le de nouveau.", en: "File not found: {__VAR_0__}. The project only keeps its name, without a path: load it again." },
+  "msg.ir_introuvable_sans_chemin": { fr: "Réponse impulsionnelle introuvable : {__VAR_0__}. Le projet n'en garde que le nom, sans chemin : chargez-la de nouveau, ou cliquez « Retirer » pour revenir à l'IR générée.", en: "Impulse response not found: {__VAR_0__}. The project only keeps its name, without a path: load it again, or click \"Remove\" to go back to the generated IR." },
   // CE N'EST PAS UN MODÈLE INTÉGRÉ QUI MANQUE, mais le fichier que la personne a chargé : l'icône
   // « Récupérer les modèles IA », que `i18n.test.ts` exige des messages de modèle absent, ne le
   // rapporterait pas. Le message le dit donc sans leur forme, et nomme le recours qui vaut ici.
   "msg.modele_introuvable": { fr: "Le modèle chargé sur ce nœud n'est plus à son chemin : {__VAR_0__}. Replacez-le là puis rouvrez le projet, chargez-en un autre, ou cliquez « Retirer » pour revenir au modèle intégré.", en: "The model loaded on this node is no longer at its path: {__VAR_0__}. Put it back there and reopen the project, load another one, or click \"Remove\" to go back to the built-in model." },
+  "msg.modele_introuvable_sans_chemin": { fr: "Le modèle chargé sur ce nœud n'est plus là : {__VAR_0__}. Le projet n'en garde que le nom, sans chemin : chargez-le de nouveau, ou cliquez « Retirer » pour revenir au modèle intégré.", en: "The model loaded on this node is no longer there: {__VAR_0__}. The project only keeps its name, without a path: load it again, or click \"Remove\" to go back to the built-in model." },
   "msg.patch_pure_data_vide": { fr: "Patch Pure Data vide.", en: "Patch Pure Data empty." },
   "msg.pure_data_var_0": { fr: "Pure Data · {__VAR_0__}", en: "Pure Data · {__VAR_0__}" },
   "msg.erreur_pure_data_var_0": { fr: "Erreur Pure Data : {__VAR_0__}", en: "Pure Data error: {__VAR_0__}" },

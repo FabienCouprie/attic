@@ -60,7 +60,7 @@ describe("les fichiers des sous-nœuds d'un outil", () => {
     expect([(ea.data.audioFichier as File).name, new TextDecoder().decode(await (ea.data.audioFichier as File).arrayBuffer())]).toEqual(["voix.wav", "RIFF voix"]);
     expect([(rv.data.irFichier as File).name, new TextDecoder().decode(await (rv.data.irFichier as File).arrayBuffer())]).toEqual(["salle.wav", "RIFF salle"]);
     expect([ea.data.audioUrl, adresses], "la définition d'un outil ne porte aucune adresse blob:").toEqual([undefined, 0]);
-    expect(fichiersIntrouvables([{ id: "noeud-1", data: { ficheId: "meta-salle" } }])).toEqual([]);
+    expect(fichiersIntrouvables([{ id: "noeud-1", data: { ficheId: "meta-salle" } }])).toEqual({ medias: [], nomsSeuls: [] });
   });
 
   it("UN FICHIER QUE LE DISQUE NE REND PAS LAISSE SON NOM ET SON CHEMIN, et le rapport le nomme", async () => {
@@ -69,7 +69,7 @@ describe("les fichiers des sous-nœuds d'un outil", () => {
     ]));
     await relireLesOutils([{ data: { ficheId: "meta-cave" } }]);
     expect(trouverMeta("meta-cave")!.sousNoeuds[0].data).toMatchObject({ irNom: "cave.wav", irChemin: "D:/ir/cave.wav" });
-    expect(fichiersIntrouvables([{ id: "noeud-1", data: { ficheId: "meta-cave" } }])).toEqual(["noeud-1 › rv (reverbe-convolution) · D:/ir/cave.wav"]);
+    expect(fichiersIntrouvables([{ id: "noeud-1", data: { ficheId: "meta-cave" } }]).medias).toEqual(["noeud-1 › rv (reverbe-convolution) · D:/ir/cave.wav"]);
   });
 
   it("SEULS LES OUTILS EMPLOYÉS SONT RELUS, imbriqués compris, et un outil sans rien à relire n'est pas réinscrit", async () => {

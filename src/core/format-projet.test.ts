@@ -21,6 +21,7 @@ const LIBELLES = {
   reglages: (n: number) => `reglages ${n}`,
   aretes: (n: number) => `aretes ${n}`,
   medias: (n: number) => `medias ${n}`,
+  nomsSeuls: (n: number) => `nomsSeuls ${n}`,
 };
 
 describe("la version du format de projet", () => {
@@ -68,6 +69,8 @@ describe("le rapport de chargement", () => {
       (p: ReturnType<typeof perteAuChargementVide>) => { p.formatFutur = 9; },
       // UNE PRISE INTROUVABLE À SON CHEMIN, ajoutée le 2026-12-12 : le nœud s'ouvrait vide sans un mot.
       (p: ReturnType<typeof perteAuChargementVide>) => p.medias.push("r (enregistreur-audio) · D:/prises/a.webm"),
+      // UN FICHIER CONNU PAR SON SEUL NOM, ajouté le 2026-12-13 (R2) : il se dit à part des médias.
+      (p: ReturnType<typeof perteAuChargementVide>) => p.nomsSeuls.push("rv (reverbe-convolution) · salle.wav"),
     ]) {
       const p = perteAuChargementVide();
       remplir(p);
@@ -76,15 +79,16 @@ describe("le rapport de chargement", () => {
     }
   });
 
-  it("LE PLUS GRAVE EST EN TÊTE : le format, puis les fiches, puis les réglages, puis les câbles, puis les médias", () => {
+  it("LE PLUS GRAVE EST EN TÊTE : le format, puis les fiches, puis les réglages, puis les câbles, puis les médias, et ceux qu'on ne connaît que par leur nom", () => {
     const p = perteAuChargementVide();
     p.formatFutur = 9;
     p.fiches.push("n-1 (parti)");
     p.reglages.push("n-2 · Fréquence");
     p.aretes.push("e-1");
     p.medias.push("r (enregistreur-audio) · D:/prises/a.webm");
+    p.nomsSeuls.push("rv (reverbe-convolution) · salle.wav");
     const lignes = rapportDuChargement(p, LIBELLES).split("\n").filter((l) => !l.startsWith("  "));
-    expect(lignes).toEqual(["format 9", "fiches 1", "reglages 1", "aretes 1", "medias 1"]);
+    expect(lignes).toEqual(["format 9", "fiches 1", "reglages 1", "aretes 1", "medias 1", "nomsSeuls 1"]);
   });
 
   it("ET LA BORNE EST PAR NATURE, sans quoi la perte la plus grave disparaît sous la plus nombreuse", () => {

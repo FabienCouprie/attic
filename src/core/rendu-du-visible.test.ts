@@ -91,6 +91,20 @@ describe("un méta, d'après ce que ses internes ont rendu", () => {
     expect(choisirLeRendu(noeud("y", "meta-essai"), tables({ messages: new Map([["y", "dit"]]) })))
       .toEqual({ valeurs: [null, null], message: "dit" });
   });
+
+  // R1, décidé par Fabien le 2026-12-13 : mesuré dans l'application, l'outil dont la réverbération avait
+  // perdu son IR disait « Branche sans résultat : reverbe-convolution », et rien de ce qu'elle avait dit.
+  it("ET CE QUE LE PREMIER RESTÉ VIDE A DIT VIENT AVEC LUI, sous son identifiant dans le méta, imbriqué compris", () => {
+    const ir = "Réponse impulsionnelle introuvable : D:/ir/salle.wav.";
+    const enEchec = tables({
+      ordreFiltre: ["x::ab", "x::in::rv", "x::cd"],
+      resultats: new Map([["x::ab", ["son"]], ["x::in::rv", [null]]]),
+      messages: new Map([["x::in::rv", ir], ["x::cd", "plus loin"]]),
+      noeudsPlats: [noeud("x::ab", "oscillateur"), noeud("x::in::rv", "reverbe-convolution"), noeud("x::cd", "gain")],
+    });
+    expect(choisirLeRendu(noeud("x", "meta-essai"), enEchec)?.brancheEnEchec)
+      .toEqual({ fautif: "reverbe-convolution", interne: "in::rv", message: ir });
+  });
 });
 
 describe("une bulle, d'après ce qui en sort", () => {
