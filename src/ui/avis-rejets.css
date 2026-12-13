@@ -1,4 +1,4 @@
-/* Les avis des actions qui n'ont pas abouti (D26-C) : en bas, au milieu, au-dessus du canevas, sans
+/* Les avis des actions qui n'ont pas abouti (D29-C) : en bas, au milieu, au-dessus du canevas, sans
    cacher ni la barre ni l'inspecteur, et sans rien bloquer. Voir `AvisDesRejets.tsx`. Les couleurs
    sont celles des trois thèmes, définies dans `atelier.css`. */
 .attic-avis-rejets {

@@ -1,4 +1,4 @@
-// ui/enregistrer-par-le-dialogue.ts — Un 💾 qui échoue le dit (D26-C).
+// ui/enregistrer-par-le-dialogue.ts — Un 💾 qui échoue le dit (D29-C).
 //
 // LE DÉFAUT, relevé le 2026-12-13. Sept boutons 💾 (films, vidéos, sons exportés, démonstration) et
 // l'export du paquet écrivent leurs octets par `sauvegarderBinaire`, dont le gestionnaire écrit sans

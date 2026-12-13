@@ -74,7 +74,7 @@ export async function exporterPaquet(api: any, d: DemandeExportPaquet): Promise<
   if (api?.sauvegarderBinaire) {
     const dossier = d.repertoire || (await api.obtenirRepertoireTravail?.()) || "";
     const defaut = d.currentFilePath ? d.currentFilePath.replace(/\.[^.\\/]*$/, "") + `.${EXTENSION_PAQUET}` : dossier ? `${dossier}\\${nom}` : nom;
-    // UN ÉCHEC DE L'ÉCRITURE SE DIT, et rend ce que rend un dialogue fermé (D26-C) : voir
+    // UN ÉCHEC DE L'ÉCRITURE SE DIT, et rend ce que rend un dialogue fermé (D29-C) : voir
     // `ui/enregistrer-par-le-dialogue.ts`.
     chemin = await enregistrerParLeDialogue(api,
       { defaultPath: defaut, filters: [{ name: d.t("paquet.filtre"), extensions: [EXTENSION_PAQUET] }] }, () => paquet.octets);

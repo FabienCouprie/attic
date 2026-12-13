@@ -1,4 +1,4 @@
-// ui/AvisDesRejets.tsx — Les actions qui n'ont pas abouti, dites sans rien bloquer (D26-C).
+// ui/AvisDesRejets.tsx — Les actions qui n'ont pas abouti, dites sans rien bloquer (D29-C).
 //
 // Le filet de `ui/rejets-non-tenus.ts` y pose le message de chaque promesse rejetée que personne
 // n'attendait. L'avis reste jusqu'à ce qu'on le ferme : une erreur qui s'effacerait seule pourrait

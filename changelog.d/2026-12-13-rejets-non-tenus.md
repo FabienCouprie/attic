@@ -1,6 +1,6 @@
 ### Fixed
 
-- **UNE ACTION QUI ÉCHOUE APRÈS UN `await` SE DIT, AU LIEU DE NE RIEN LAISSER À L'ÉCRAN.** Décision D26-C de Fabien du 2026-12-13 : un filet pour tout, et un message à leur place pour les chemins graves.
+- **UNE ACTION QUI ÉCHOUE APRÈS UN `await` SE DIT, AU LIEU DE NE RIEN LAISSER À L'ÉCRAN.** Décision D29-C de Fabien du 2026-12-13 : un filet pour tout, et un message à leur place pour les chemins graves.
   - **Ce qui se passait.** Une erreur levée après le premier `await` d'un gestionnaire ne passe par aucune frontière de React, ni par `tenirGeste`. Elle devenait une promesse rejetée que personne n'écoutait.
     - Mesuré dans la page le 2026-12-13, sur un ↺ rendu asynchrone par une faute plantée puis retirée : rien à l'écran, une ligne « Uncaught (in promise) » dans la console.
     - Dans Electron, `electron/plantages.cjs` l'écrivait au journal en avertissement, que la pastille rouge du bouton du journal ne compte pas.

@@ -108,7 +108,7 @@ export function EnregistreurInspecteur(props: PropsSon & { onChangerParametre?: 
     });
   }, []);
 
-  // UN MICRO QUI NE S'OUVRE PAS LE DIT (D26-C, 2026-12-13). Le refus de l'accès, un micro tenu par
+  // UN MICRO QUI NE S'OUVRE PAS LE DIT (D29-C, 2026-12-13). Le refus de l'accès, un micro tenu par
   // un autre programme, le « Périphérique » d'un projet ouvert sur une autre machine : le rejet
   // n'était attendu par personne, et le bouton semblait mort. La capture du système, à côté, le
   // disait déjà. Un flux ouvert dont la capture ne démarre pas est refermé : le micro ne reste pas

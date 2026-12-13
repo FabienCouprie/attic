@@ -96,7 +96,7 @@ export function BoutonModeles({ etiquette }: { etiquette: string }) {
     enVol.current = true;
     setPanneau(false);
     setProgression(null);
-    // UN PONT QUI LÈVE NE LAISSE PLUS LE BOUTON MORT (D26-C, 2026-12-13) : `enVol` restait levé, et
+    // UN PONT QUI LÈVE NE LAISSE PLUS LE BOUTON MORT (D29-C, 2026-12-13) : `enVol` restait levé, et
     // tout clic suivant était ignoré jusqu'au rechargement. L'erreur se dit comme un échec rendu.
     let res: { ok?: boolean; annule?: boolean; erreur?: string } | undefined;
     try {

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// ui/echecs-dits-a-leur-place.test.ts — Les chemins graves disent leur échec là où il a eu lieu (D26-C).
+// ui/echecs-dits-a-leur-place.test.ts — Les chemins graves disent leur échec là où il a eu lieu (D29-C).
 //
 // LE FILET DE `ui/rejets-non-tenus.ts` DIT QU'UNE ACTION N'A PAS ABOUTI, sans savoir laquelle. Les
 // chemins qu'un utilisateur rencontre le plus le disent donc à leur place, relevés le 2026-12-13 :

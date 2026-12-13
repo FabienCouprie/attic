@@ -22,7 +22,7 @@ import { demarrerAtelier } from "./ui/demarrage-atelier";
 
 import { enMo } from "./core/octets";
 
-// UNE PROMESSE REJETÉE QUE PERSONNE N'ATTEND SE DIT (D26-C) : un avis à l'écran, une erreur au
+// UNE PROMESSE REJETÉE QUE PERSONNE N'ATTEND SE DIT (D29-C) : un avis à l'écran, une erreur au
 // journal. Posé avant tout le reste, pour tenir aussi ce qui rejette pendant le chargement. Voir
 // `ui/rejets-non-tenus.ts`.
 poserLeFilet();

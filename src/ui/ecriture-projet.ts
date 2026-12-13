@@ -14,7 +14,7 @@
 // n'en a aucun. Il parle au pont qu'on lui prête, à la console et, sur un refus annulé ou une
 // écriture qui échoue, à `alert`.
 //
-// UNE ÉCRITURE QUI ÉCHOUE SE DIT (D26-C, 2026-12-13). Le pont LÈVE quand le dialogue a choisi un
+// UNE ÉCRITURE QUI ÉCHOUE SE DIT (D29-C, 2026-12-13). Le pont LÈVE quand le dialogue a choisi un
 // fichier qu'il ne peut pas écrire : `ecrireSurement` d'`electron/ecriture-sure.cjs` rejette sur un
 // fichier en lecture seule, un dossier protégé, un disque plein. Personne n'attendait ce rejet :
 // mesuré dans l'application, Ctrl+S sur un projet en lecture seule, puis le dialogue prérempli

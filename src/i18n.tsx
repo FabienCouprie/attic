@@ -782,9 +782,9 @@ const DICO: Record<string, Record<Langue, string>> = {
   "frontiere.nonAppliquee": { fr: "Le changement qui a échoué n'a pas été appliqué.", en: "The change that failed was not applied." },
   "frontiere.revenir": { fr: "Revenir", en: "Go back" },
   "frontiere.fermer": { fr: "Fermer", en: "Close" },
-  // Une promesse rejetée que personne n'attendait (D26-C, `ui/rejets-non-tenus.ts`).
+  // Une promesse rejetée que personne n'attendait (D29-C, `ui/rejets-non-tenus.ts`).
   "rejet.titre": { fr: "Une action n'a pas abouti.", en: "An action did not complete." },
-  // Les chemins graves disent leur échec à leur place (D26-C).
+  // Les chemins graves disent leur échec à leur place (D29-C).
   "fichier.nonEnregistre": { fr: "Le fichier n'a pas été enregistré : {message}", en: "The file was not saved: {message}" },
   "msg.microIndisponible": { fr: "Le micro n'a pas pu s'ouvrir : {message}", en: "The microphone could not be opened: {message}" },
   "msg.microAbsent": { fr: "Le périphérique choisi n'est pas branché, ou n'existe pas sur cette machine : choisissez-en un autre.", en: "The chosen device is not plugged in, or does not exist on this machine: choose another one." },

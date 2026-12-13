@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// ui/rejets-non-tenus.test.ts — Une promesse rejetée que personne n'attend se dit (D26-C).
+// ui/rejets-non-tenus.test.ts — Une promesse rejetée que personne n'attend se dit (D29-C).
 //
 // MESURÉ LE 2026-12-13, avant le filet : un geste dont la promesse rejetait après un `await` ne
 // laissait rien à l'écran, et dans Electron une ligne d'avertissement que la pastille du journal ne

@@ -1,4 +1,4 @@
-// ui/rejets-non-tenus.ts — Le filet des promesses rejetées que personne n'attend (D26-C).
+// ui/rejets-non-tenus.ts — Le filet des promesses rejetées que personne n'attend (D29-C).
 //
 // LE DÉFAUT, mesuré le 2026-12-13. Une erreur levée après le premier `await` d'un gestionnaire ne
 // passe par aucune frontière de React, ni par `tenirGeste` (`ui/gestes-tenus.ts`), qui ne tient que
@@ -8,7 +8,7 @@
 // l'application : le dialogue confirmé, rien d'écrit, rien de dit. L'inventaire du même jour
 // comptait 39 gestes asynchrones dans 19 composants.
 //
-// CE QUE FAIT LE FILET, décidé par Fabien le 2026-12-13 (D26-C) :
+// CE QUE FAIT LE FILET, décidé par Fabien le 2026-12-13 (D29-C) :
 // - un rejet que personne n'attend s'affiche dans un avis qui ne bloque rien (`AvisDesRejets.tsx`),
 //   jusqu'à ce qu'on le ferme ;
 // - il s'écrit dans la console sous la marque du journal d'Attic (`ui/marque-frontiere.ts`) : le
