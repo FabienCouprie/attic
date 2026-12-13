@@ -59,10 +59,16 @@ export function useSauvegardeAutomatique(o: OptionsSauvegardeAutomatique) {
   // quitter pendant une prise ne demandait rien et n'en gardait pas un octet. L'arrêt attend la
   // dernière seconde écrite, une seconde et demie au plus sur les trois que le processus principal
   // accorde ; ce qui n'aurait pas fini d'écrire, la séance reprise le rend (`ui/prises-notees.ts`).
+  //
+  // L'ÉCOUTE PART AVEC L'ATELIER (D4-B, décision de Fabien du 2026-12-13). Elle ne se retirait pas :
+  // l'atelier tombé dans la frontière globale, elle appelait encore la sauvegarde du dernier rendu qui
+  // avait atteint ce crochet, celui d'avant la reprise de séance, au graphe vide. Mesuré dans
+  // l'application : un projet de 7 nœuds réécrit avec 0 à la fermeture, l'en-cours avec lui. Après une
+  // chute, c'est la frontière qui répond, sans écrire le projet : voir `ui/ErreurBoundary.tsx`.
   useEffect(() => {
     const api = (window as any).api;
     if (!api?.fermetureDemandeSauvegarde) return;
-    api.fermetureDemandeSauvegarde(async () => {
+    const retirer = api.fermetureDemandeSauvegarde(async () => {
       try {
         await arreterLesCaptures(BORNE_DES_CAPTURES_MS);
         await sauvegarderAutoRef.current();
@@ -72,5 +78,6 @@ export function useSauvegardeAutomatique(o: OptionsSauvegardeAutomatique) {
         api.fermeturePrete?.();
       }
     });
+    return typeof retirer === "function" ? retirer : undefined;
   }, []);
 }
