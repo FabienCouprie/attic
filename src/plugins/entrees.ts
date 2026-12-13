@@ -4,6 +4,7 @@ import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
 import { traduire } from "../i18n";
 import { avecDoc } from "./notices";
+import { fichierManquant } from "./fichier-attendu";
 import { decoderFichier, decoderBlob, filtrerCanauxMidi, rendreMidi, appliquerInstrumentMidi } from "../audio";
 import { completer } from "../audio/gammes";
 
@@ -113,7 +114,9 @@ const entrees: FicheAudio[] = [
     // enregistrée (posé sur ctx.noeud.data.midiFichier par l'inspecteur).
     async executer(ctx) {
       const midi = ctx.noeud.data.midiFichier as File | undefined;
-      if (!midi) return { valeurs: [null, null], message: traduire("msg.aucune_performance_midi_cliquez_sur_enregistrer_dans_l_inspecteur") };
+      // UNE PERFORMANCE NOMMÉE QUE LE NŒUD NE PORTE PLUS se nomme et échoue (V2, V4 du 2026-12-13).
+      if (!midi) return fichierManquant(ctx, "midi", { sorties: 2 })
+        ?? { valeurs: [null, null], message: traduire("msg.aucune_performance_midi_cliquez_sur_enregistrer_dans_l_inspecteur") };
       const mode = normaliserModeSynthèse(ctx.paramTexte("Synthèse", "Automatique"));
       const volume = ctx.paramNombre("Volume", 80);
       const { programme: instrument, banque } = decoderInstrumentSF2(ctx.paramNombre("Instrument", -1));

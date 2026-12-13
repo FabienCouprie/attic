@@ -59,7 +59,7 @@ function AtelierReduit({ sel: depart }: { sel: NoeudAtelier }) {
   return createElement(Fragment, null,
     createElement("div", { className: "temoin" }, `${vu} | ${JSON.stringify(sel?.data.parametres)}`),
     createElement(InspecteurDuCanevas, {
-      nodes, edges: [], sel, setSel, setNodes, envoyer: vi.fn(), pushHistorique: vi.fn(), supprimerNoeud: vi.fn(),
+      nodes, edges: [], sel, setSel, setNodes, pushHistorique: vi.fn(), supprimerNoeud: vi.fn(),
       changerReglage: (_id, nom, val) => ({ [nom]: val }),
       reinitialiserNoeud: () => { if (faute.geste) throw new Error("le geste a levé"); },
     }));

@@ -35,7 +35,7 @@ import { messageMetasRefuses, type RefusDuRegistre } from "../../refus-du-regist
 import { registreUI } from "../registre-actif";
 import { pertesDesNoeuds, traduireNomsHerites } from "../pertes-chargement";
 import { rechargerFichiersPersistes } from "../rechargerFichiers";
-import { prisesIntrouvables } from "../prises";
+import { fichiersIntrouvables } from "../fichiers-relus";
 import { filtrerAretesInvalides } from "../validerGraphe";
 import { idsDe, oublierNoeuds } from "../oubli-noeuds";
 import { avecLesMedias, lireLeFichierAOuvrir } from "../paquet/ouvrir-paquet";
@@ -186,7 +186,9 @@ export async function importerProjet(
   }));
 
   // Recharger les fichiers persistés (Electron) : le File n'est pas sérialisable, mais le chemin
-  // est sauvé dans « Chemin ». Les nœuds rechargés sont rendus : voir `ui/rechargerFichiers.ts`.
+  // est sauvé dans « Chemin », ou dans le champ de chemin de son genre (`ui/fichiers-relus.ts`).
+  // Les nœuds rechargés sont rendus : voir `ui/rechargerFichiers.ts`. Ils le sont AVANT le relevé
+  // des réglages perdus, qui ne voit donc plus le « Chemin » qu'un Sampler personnalisé recevait.
   // LES MÉDIAS D'UN PAQUET PASSENT AVANT : un nœud qui porte déjà son fichier n'est pas relu du
   // disque, et le paquet dit ce qui a été calculé, pas ce que le disque porte aujourd'hui.
   const importedNodes = await rechargerFichiersPersistes(paquet ? avecLesMedias(nodesLus, paquet.medias) : nodesLus);
@@ -218,9 +220,10 @@ export async function importerProjet(
   );
   perte.fiches.push(...fiches);
   perte.reglages.push(...reglages);
-  // UNE PRISE QUE LE DISQUE N'A PAS RENDUE SE DIT : le projet ne la garde que par son chemin, et un
-  // fichier déplacé ou effacé laissait le nœud vide. Voir `ui/prises.ts`.
-  perte.medias.push(...prisesIntrouvables(importedNodes));
+  // UN FICHIER QUE LE DISQUE N'A PAS RENDU SE DIT : le projet ne le garde que par son chemin, et un
+  // fichier déplacé ou effacé laissait le nœud vide. La prise au micro le disait seule depuis la PR
+  // #632 ; tout fichier d'un nœud le dit depuis le 2026-12-13 (V3). Voir `ui/fichiers-relus.ts`.
+  perte.medias.push(...fichiersIntrouvables(importedNodes));
   const aretesValides = filtrerAretesInvalides(importedNodes, json.edges || [], perte.aretes);
   // LE FICHIER COURANT CHANGE AVEC LE GRAPHE, DANS LE MÊME RENDU, ET JAMAIS AVANT. Il était posé
   // avant l'analyse : un fichier illisible devenait le fichier courant alors que le projet d'avant
@@ -263,7 +266,7 @@ export async function importerProjet(
       fiches: (n) => t("chargement.fichesInconnues").replace("{nb}", String(n)),
       reglages: (n) => t("chargement.reglagesPerdus").replace("{nb}", String(n)),
       aretes: (n) => t("chargement.aretesRejetees").replace("{nb}", String(n)),
-      medias: (n) => t("chargement.prisesIntrouvables").replace("{nb}", String(n)),
+      medias: (n) => t("chargement.fichiersIntrouvables").replace("{nb}", String(n)),
     });
     console.warn(`[attic] chargement : pertes\n${detail}`);
   }

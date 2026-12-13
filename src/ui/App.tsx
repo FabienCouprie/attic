@@ -256,7 +256,8 @@ function Atelier() {
   const { supprimerMetaDuCatalogue } = useFenetresPartagees({
     noeudsRef, grapheRacineRef, pileRef, setNodes, setPluginsVersion, pushHistorique, supprimerNoeud, t, lang });
 
-  const { chargerMedia, changerEnregistrement, chargerIR, chargerPatchPd, chargerModele } = useChargementMedias({ envoyer, setNodes, reinitialiserNoeud, repertoire });
+  const { chargerMedia, changerEnregistrement, changerCaptureMidi, chargerIR, chargerPatchPd, chargerModele, retirerFichier } =
+    useChargementMedias({ envoyer, setNodes, reinitialiserNoeud, repertoire });
 
   // LES GESTES OFFERTS À CHAQUE NŒUD, par le contexte de `ui/gestes-noeud.ts` et par lui seul : ils
   // étaient recopiés dans le `data` de chaque nœud en quatorze endroits, et ne le sont plus nulle part.
@@ -288,9 +289,9 @@ function Atelier() {
     onChangerDecoupe: (nid: string, decoupe: Record<string, unknown>) => { setNodes((nds2) => nds2.map((n) => n.id === nid ? { ...n, data: { ...n.data, ...decoupe } } : n)); perimerEtRelancer(nid); },
     onChargerIR: chargerIR,
     onChargerPatchPd: chargerPatchPd,
-    onChargerModele: chargerModele,
+    onChargerModele: chargerModele, onRetirerFichier: retirerFichier, onChangerCaptureMidi: changerCaptureMidi,
   }), [setNodes, setEdges, reinitialiserNoeud, changerZones, supprimerNoeud, pushHistorique, lancerRef, perimerEtRelancer,
-    chargerMedia, changerEnregistrement, chargerIR, chargerPatchPd, chargerModele]);
+    chargerMedia, changerEnregistrement, chargerIR, chargerPatchPd, chargerModele, retirerFichier, changerCaptureMidi]);
   callbacksNoeudRef.current = callbacksNoeud;
   // LES MÊMES GESTES, FOURNIS PAR UN CONTEXTE dont la valeur ne change jamais : chaque appel lit la
   // version courante de `callbacksNoeud`. Le nœud et ses vues les lisent là. Voir `ui/gestes-noeud.ts`.
@@ -535,7 +536,7 @@ function Atelier() {
         <FrontiereLocale lieu="frontiere.menu" forme="vue" reprise={menu} fermer={fermerMenu}><MenuContextuel etat={menu} onFermer={fermerMenu} /></FrontiereLocale>
       </div>
       <InspecteurDuCanevas
-        nodes={nodes} edges={edges} sel={sel} setSel={setSel} setNodes={setNodes} envoyer={envoyer}
+        nodes={nodes} edges={edges} sel={sel} setSel={setSel} setNodes={setNodes}
         changerReglage={changerReglage} pushHistorique={pushHistorique}
         supprimerNoeud={supprimerNoeud} reinitialiserNoeud={reinitialiserNoeud}
       />

@@ -86,6 +86,8 @@ const DICO: Record<string, Record<Langue, string>> = {
   "paquet.ecart.type": { fr: "une valeur qui ne s'écrit pas", en: "a value that cannot be written" },
   "paquet.ecart.plafond": { fr: "le plafond du paquet, {plafond} Mio (clé plafondPaquetMio de config.json)", en: "the package limit, {plafond} MiB (plafondPaquetMio key of config.json)" },
   "paquet.ecart.echec": { fr: "un échec à la lecture", en: "a failure while reading" },
+  // LE MODÈLE NE PART PAS DANS LE PAQUET (V8, 2026-12-13) : il pèse des centaines de mégaoctets.
+  "paquet.ecart.horsPaquet": { fr: "un modèle, que le paquet n'emporte pas : il ne reviendra que de son chemin sur ce disque", en: "a model, which the package does not carry: it will only come back from its path on this disk" },
   // LE RAPPORT DE CHARGEMENT. Ces pertes ne laissaient qu'un `console.warn`, que personne ne lit —
   // et sous Windows la console du processus principal d'Electron n'apparaît même pas.
   "chargement.titre": { fr: "Ce fichier s'est ouvert, mais une partie n'a pas pu être reprise :", en: "This file opened, but some of it could not be restored:" },
@@ -93,8 +95,9 @@ const DICO: Record<string, Record<Langue, string>> = {
   "chargement.fichesInconnues": { fr: "{nb} composant(s) dont la fiche n'existe pas dans cette version — sans ports ni réglages, et leurs câbles sont retirés :", en: "{nb} node(s) whose definition does not exist in this version — no ports, no settings, and their cables are removed:" },
   "chargement.reglagesPerdus": { fr: "{nb} réglage(s) enregistré(s) que leur composant ne déclare plus : la valeur par défaut s'applique à la place.", en: "{nb} saved setting(s) their node no longer declares: the default value applies instead." },
   "chargement.aretesRejetees": { fr: "{nb} câble(s) retiré(s), faute d'un port à chaque bout :", en: "{nb} cable(s) removed, for want of a port at each end:" },
-  // LES PRISES ENREGISTRÉES DEPUIS UN NŒUD, que le projet garde par leur chemin : voir `ui/prises.ts`.
-  "chargement.prisesIntrouvables": { fr: "{nb} prise(s) enregistrée(s) introuvable(s) à leur chemin : le nœud est vide. Replacez le fichier à ce chemin puis rouvrez, ou refaites la prise :", en: "{nb} recorded take(s) not found at their path: the node is empty. Put the file back at that path and reopen, or record again:" },
+  // LES FICHIERS QU'UN NŒUD NOMME SANS LES PORTER, prises comprises, que le projet garde par leur
+  // chemin ou leur nom : voir `ui/fichiers-relus.ts`. Les prises le disaient seules jusqu'au 2026-12-13.
+  "chargement.fichiersIntrouvables": { fr: "{nb} fichier(s) ou prise(s) introuvable(s) à leur chemin : le nœud ne les a plus. Replacez chaque fichier à son chemin puis rouvrez, ou chargez-en un autre, ou refaites la prise :", en: "{nb} file(s) or take(s) not found at their path: the node no longer has them. Put each file back at its path and reopen, or load another one, or record again:" },
   "chargement.titreSeance": { fr: "La séance précédente a repris, mais une partie n'a pas pu être retrouvée :", en: "The previous session resumed, but some of it could not be found:" },
   "prise.nonEcrite": {
     fr: "Cette prise n'a pas pu être écrite sur le disque ({__VAR_0__}). Elle s'écoute et se lance, mais ni le projet .json ni la séance reprise ne la garderont. Choisissez un dossier de travail où l'écriture est permise, puis refaites la prise, ou exportez le projet avec ses données (.attic), qui l'emporte.",
@@ -143,6 +146,10 @@ const DICO: Record<string, Record<Langue, string>> = {
   "btn.charger.onnx": { fr: "Charger modèle ONNX…", en: "Load ONNX…" },
   "btn.charger.ir": { fr: "Charger IR…", en: "Load IR…" },
   "btn.charger.pd": { fr: "Charger patch Pd…", en: "Load Pd patch…" },
+  // « RETIRER » : le nœud oublie son fichier, et revient à l'IR générée ou au modèle intégré (V4).
+  "btn.retirer.fichier": { fr: "Retirer", en: "Remove" },
+  "btn.retirer.ir": { fr: "Oublier cette IR et revenir à l'IR générée par les réglages", en: "Forget this IR and go back to the one generated from the settings" },
+  "btn.retirer.onnx": { fr: "Oublier ce modèle et revenir au modèle intégré", en: "Forget this model and go back to the built-in one" },
   "btn.changer.pd": { fr: "Changer…", en: "Change…" },
   "btn.copier": { fr: "Copier le texte", en: "Copy text" },
   // Sur une piste longue, l'aperçu d'un intermédiaire n'est construit qu'à la demande
@@ -1638,6 +1645,13 @@ const DICO_RUNTIME: Record<string, Record<Langue, string>> = {
   "msg.pochette_var_0_var_1_var_2": { fr: "Pochette « {__VAR_0__} » · {__VAR_1__} · {__VAR_2__}", en: "Cover \"{__VAR_0__}\" · {__VAR_1__} · {__VAR_2__}" },
   "msg.var_0_nodes_var_1_connexions_var_2": { fr: "{__VAR_0__} composants · {__VAR_1__} connexions\n{__VAR_2__}", en: "{__VAR_0__} nodes · {__VAR_1__} connections\n{__VAR_2__}" },
   "msg.aucun_patch_pure_data_charg": { fr: "Aucun patch Pure Data chargé.", en: "No Pure Data patch loaded." },
+  // UN FICHIER NOMMÉ QUE LE NŒUD NE PORTE PLUS, au lancement (V4, 2026-12-13) : voir `plugins/fichier-attendu.ts`.
+  "msg.fichier_introuvable": { fr: "Fichier introuvable : {__VAR_0__}. Replacez-le à ce chemin puis rouvrez le projet, ou chargez-en un autre.", en: "File not found: {__VAR_0__}. Put it back at that path and reopen the project, or load another one." },
+  "msg.ir_introuvable": { fr: "Réponse impulsionnelle introuvable : {__VAR_0__}. Replacez-la à ce chemin puis rouvrez le projet, chargez-en une autre, ou cliquez « Retirer » pour revenir à l'IR générée.", en: "Impulse response not found: {__VAR_0__}. Put it back at that path and reopen the project, load another one, or click \"Remove\" to go back to the generated IR." },
+  // CE N'EST PAS UN MODÈLE INTÉGRÉ QUI MANQUE, mais le fichier que la personne a chargé : l'icône
+  // « Récupérer les modèles IA », que `i18n.test.ts` exige des messages de modèle absent, ne le
+  // rapporterait pas. Le message le dit donc sans leur forme, et nomme le recours qui vaut ici.
+  "msg.modele_introuvable": { fr: "Le modèle chargé sur ce nœud n'est plus à son chemin : {__VAR_0__}. Replacez-le là puis rouvrez le projet, chargez-en un autre, ou cliquez « Retirer » pour revenir au modèle intégré.", en: "The model loaded on this node is no longer at its path: {__VAR_0__}. Put it back there and reopen the project, load another one, or click \"Remove\" to go back to the built-in model." },
   "msg.patch_pure_data_vide": { fr: "Patch Pure Data vide.", en: "Patch Pure Data empty." },
   "msg.pure_data_var_0": { fr: "Pure Data · {__VAR_0__}", en: "Pure Data · {__VAR_0__}" },
   "msg.erreur_pure_data_var_0": { fr: "Erreur Pure Data : {__VAR_0__}", en: "Pure Data error: {__VAR_0__}" },

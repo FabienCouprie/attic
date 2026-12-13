@@ -28,8 +28,25 @@ export interface GenreDeSaisie {
    * `core/pertes.ts` qui le dit à la personne plutôt que de le perdre en silence.
    */
   conserves: readonly string[];
-  /** Le champ que l'ouverture sait refabriquer depuis ce qui a été conservé. */
-  rechargeable?: string;
+  /**
+   * LE FICHIER LUI-MÊME, un `File` ou un `Blob`, que JSON ne garde pas. L'ouverture et la séance
+   * reprise le relisent du disque (`ui/rechargerFichiers.ts`), et disent quand elles ne le peuvent pas.
+   *
+   * « RECHARGEABLE » DISAIT DEUX CHOSES, séparées le 2026-12-13 (décision V8 de Fabien) : que
+   * l'ouverture le relit, ce qui taisait sa perte à l'enregistrement, et que le paquet `.attic`
+   * l'emporte. Le PDF n'était ni l'un ni l'autre, le modèle non plus, et rien ne le disait. Le
+   * premier sens est `fichier`, le second `dansLePaquet`.
+   */
+  fichier?: string;
+  /** Le champ qui tient son nom, celui que la vue montre et que le rapport cite. */
+  nom?: string;
+  /**
+   * LE CHAMP CONSERVÉ QUI TIENT SON CHEMIN SUR LE DISQUE, pour les fiches qui n'ont pas de réglage
+   * « Chemin ». Celles qui en ont un, l'« Entrée audio » par exemple, y gardent le leur.
+   */
+  chemin?: string;
+  /** Vrai quand le paquet `.attic` emporte le fichier ; faux, il ne revient que par son chemin. */
+  dansLePaquet?: boolean;
   /**
    * Vrai quand c'est un média chargé sur CE nœud.
    *
@@ -58,43 +75,57 @@ export const SAISIES_UNIVERSELLES = {
 export const GENRES_DE_SAISIE: Readonly<Record<string, GenreDeSaisie>> = {
   // `audioChemin` EST CONSERVÉ, décidé par Fabien le 2026-11-11 : le projet l'écrivait déjà sans que
   // la table le dise, et l'explorateur de musique y relit la piste choisie à l'ouverture.
+  // `audioChemin` dit aussi où relire l'échantillon d'un Sampler personnalisé ou d'un Sampler MIDI,
+  // qui n'ont pas de réglage « Chemin » : le premier en recevait un que sa fiche ne déclare pas, et
+  // l'ouverture le disait perdu ; le second ne gardait rien.
   audio: {
     champs: ["audioFichier", "audioNom", "audioUrl", "audioChemin"],
-    conserves: ["audioNom", "audioChemin"], rechargeable: "audioFichier", mediaLocal: true,
+    conserves: ["audioNom", "audioChemin"], fichier: "audioFichier", nom: "audioNom", chemin: "audioChemin",
+    dansLePaquet: true, mediaLocal: true,
   },
+  // `midiChemin` : la performance de la « Capture MIDI », écrite à l'arrêt comme une prise au micro.
   midi: {
-    champs: ["midiFichier", "midiNom", "midiUrl"],
-    conserves: ["midiNom"], rechargeable: "midiFichier", mediaLocal: true,
+    champs: ["midiFichier", "midiNom", "midiUrl", "midiChemin"],
+    conserves: ["midiNom", "midiChemin"], fichier: "midiFichier", nom: "midiNom", chemin: "midiChemin",
+    dansLePaquet: true, mediaLocal: true,
   },
   image: {
     champs: ["imageFichier", "imageNom", "imageUrl"],
-    conserves: ["imageNom"], rechargeable: "imageFichier", mediaLocal: true,
+    conserves: ["imageNom"], fichier: "imageFichier", nom: "imageNom", dansLePaquet: true, mediaLocal: true,
   },
   svg: {
     champs: ["svgFichier", "svgNom", "svgUrl"],
-    conserves: ["svgNom"], rechargeable: "svgFichier", mediaLocal: true,
+    conserves: ["svgNom"], fichier: "svgFichier", nom: "svgNom", dansLePaquet: true, mediaLocal: true,
   },
+  // LE PDF PART DANS LE PAQUET depuis le 2026-12-13 (V8), et l'ouverture le relit de son « Chemin ».
   pdf: {
-    champs: ["pdfFichier", "pdfNom"], conserves: [], mediaLocal: true,
+    champs: ["pdfFichier", "pdfNom"], conserves: ["pdfNom"], fichier: "pdfFichier", nom: "pdfNom",
+    dansLePaquet: true, mediaLocal: true,
   },
+  // L'IR, LE PATCH ET LE MODÈLE GARDENT LEUR NOM ET LEUR CHEMIN depuis le 2026-12-13 (V1) : le projet
+  // n'écrivait rien d'eux, et la réverbération rouverte rendait en silence une IR générée.
   reponseImpulsionnelle: {
-    champs: ["irFichier", "irNom"], conserves: [], rechargeable: "irFichier", mediaLocal: true,
+    champs: ["irFichier", "irNom", "irChemin"], conserves: ["irNom", "irChemin"],
+    fichier: "irFichier", nom: "irNom", chemin: "irChemin", dansLePaquet: true, mediaLocal: true,
   },
   // `enregistrementChemin` EST CONSERVÉ, décidé par Fabien le 2026-12-12 : la prise est écrite sur le
   // disque dès l'arrêt de l'enregistrement (`ui/prises.ts`), et l'ouverture la relit de ce chemin.
-  // La table la disait « rechargeable » sans que rien ne la recharge, ce qui taisait sa perte jusque
-  // dans la console : le projet ne gardait rien d'elle.
   enregistrement: {
     champs: ["enregistrementBlob", "enregistrementUrl", "enregistrementChemin"],
-    conserves: ["enregistrementChemin"], rechargeable: "enregistrementBlob", mediaLocal: true,
+    conserves: ["enregistrementChemin"], fichier: "enregistrementBlob", chemin: "enregistrementChemin",
+    dansLePaquet: true, mediaLocal: true,
   },
+  // LE MODÈLE NE PART PAS DANS LE PAQUET : il pèse des centaines de mégaoctets. Il revient par son
+  // chemin, et l'export du paquet le dit.
   modele: {
-    champs: ["modeleFichier"], conserves: [], mediaLocal: true,
+    champs: ["modeleFichier", "modeleNom", "modeleChemin"], conserves: ["modeleNom", "modeleChemin"],
+    fichier: "modeleFichier", nom: "modeleNom", chemin: "modeleChemin", dansLePaquet: false, mediaLocal: true,
   },
   // `pureDataNom`, LE NOM DU PATCH QUE SA VUE MONTRE, déclaré le 2026-11-11 : la vue l'écrivait sur
-  // le nœud sans qu'aucune table le connaisse. Comme `pdfNom`, il n'est pas conservé.
+  // le nœud sans qu'aucune table le connaisse.
   pureData: {
-    champs: ["pureDataFichier", "pureDataNom"], conserves: [], rechargeable: "pureDataFichier", mediaLocal: true,
+    champs: ["pureDataFichier", "pureDataNom", "pureDataChemin"], conserves: ["pureDataNom", "pureDataChemin"],
+    fichier: "pureDataFichier", nom: "pureDataNom", chemin: "pureDataChemin", dansLePaquet: true, mediaLocal: true,
   },
   // UN CHEMIN DE DISQUE, DONC SÉRIALISABLE ET LÉGER : il s'enregistre tel quel et suit une copie.
   sfz: {
@@ -131,9 +162,18 @@ export const CHAMPS_MEDIA: ReadonlySet<string> =
 export const CHAMPS_ENREGISTRES: ReadonlySet<string> =
   unir([SAISIES_UNIVERSELLES.conserves, ...tous.map((g) => g.conserves)]);
 
-/** Les fichiers que l'ouverture refabrique depuis ce qui a été conservé. */
-export const CHAMPS_RECHARGEABLES: ReadonlySet<string> =
-  new Set(tous.map((g) => g.rechargeable).filter((c): c is string => !!c));
+/** Les genres qui posent un fichier, avec leur nom de genre. */
+export const GENRES_A_FICHIER: readonly (GenreDeSaisie & { genre: string; fichier: string })[] =
+  Object.entries(GENRES_DE_SAISIE)
+    .filter((e): e is [string, GenreDeSaisie & { fichier: string }] => !!e[1].fichier)
+    .map(([genre, g]) => ({ ...g, genre }));
+
+/** Les fichiers posés sur un nœud : l'ouverture les relit, et dit ceux qu'elle ne retrouve pas. */
+export const CHAMPS_FICHIER: ReadonlySet<string> = new Set(GENRES_A_FICHIER.map((g) => g.fichier));
+
+/** Les fichiers que le paquet `.attic` emporte. */
+export const CHAMPS_DU_PAQUET: ReadonlySet<string> =
+  new Set(GENRES_A_FICHIER.filter((g) => g.dansLePaquet).map((g) => g.fichier));
 
 /** Ce qu'il advient d'un champ de structure dans le fichier de projet. */
 export interface ChampDeStructure {

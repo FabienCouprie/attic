@@ -12,11 +12,14 @@
 //   — elle ferait dépasser le plafond du paquet, ou le nombre d'entrées qu'un zip sait porter.
 // Chaque écart est rendu avec sa raison : l'appelant le dit, et le nœud se recalculera.
 //
-// LES MÉDIAS sont les fichiers qu'on a chargés sur un nœud et que l'ouverture sait refaire : les
-// champs `rechargeable` de `core/saisies.ts`. Sans eux, un projet rouvert sur une autre machine ne
-// retrouverait pas son son d'entrée, son nœud source se recalculerait sur rien, et tout l'aval
-// après lui. Le modèle chargé sur un nœud n'en est pas, et ne part donc jamais.
-import { CHAMPS_RECHARGEABLES } from "../../core/saisies";
+// LES MÉDIAS sont les fichiers qu'on a chargés sur un nœud, ceux que `core/saisies.ts` déclare
+// `dansLePaquet`. Sans eux, un projet rouvert sur une autre machine ne retrouverait pas son son
+// d'entrée, son nœud source se recalculerait sur rien, et tout l'aval après lui.
+//
+// LE MODÈLE CHARGÉ SUR UN NŒUD N'EN EST PAS, ET CELA SE DIT depuis le 2026-12-13 (décision V8 de
+// Fabien) : il est rendu parmi les écarts, code `horsPaquet`. Il ne revient que par son chemin, et la
+// personne qui emporte le paquet sur une autre machine doit le savoir avant de partir.
+import { CHAMPS_DU_PAQUET, CHAMPS_FICHIER } from "../../core/saisies";
 import { ecrireZip, type EntreeAEcrire } from "./zip";
 import { EncodeurDePaquet, NonSerialisable, contientUnCheminAbsolu, type OptionsEncodeur } from "./valeurs-paquet";
 import {
@@ -86,9 +89,13 @@ export async function ecrirePaquet(p: PaquetAEcrire): Promise<PaquetEcrit> {
   let nbMedias = 0;
   for (const n of p.noeuds) {
     const champs: Record<string, unknown> = {};
-    for (const champ of CHAMPS_RECHARGEABLES) {
+    for (const champ of CHAMPS_FICHIER) {
       const v = n.data?.[champ];
       if (!(typeof Blob !== "undefined" && v instanceof Blob)) continue;
+      if (!CHAMPS_DU_PAQUET.has(champ)) {
+        ecartes.push({ id: n.id, champ, code: "horsPaquet", detail: (v as File).name || undefined });
+        continue;
+      }
       const encode = await tenter(n.id, champ, () => enc.encoder(v));
       if (encode !== undefined) { champs[champ] = encode; nbMedias++; }
     }

@@ -19,7 +19,6 @@
 // plus. Le `.json` reste léger : il ne porte que le chemin.
 
 import { traduire } from "../i18n";
-import { perteAuChargementVide, rapportDuChargement, rienDePerduAuChargement } from "../core/format-projet";
 
 /** Le sous-dossier du dossier de travail où vont les prises. */
 export const DOSSIER_DES_PRISES = "prises";
@@ -30,9 +29,15 @@ export interface PontDesPrises {
   obtenirRepertoireTravail?: () => Promise<unknown>;
 }
 
-/** Les types que l'enregistreur du navigateur rend, et l'extension de chacun ; dans les deux sens. */
+/**
+ * Les types que l'enregistreur du navigateur rend, et l'extension de chacun ; dans les deux sens.
+ *
+ * ET LE MIDI, depuis le 2026-12-13 : la performance d'une « Capture MIDI » est écrite à l'arrêt comme
+ * une prise au micro, décidé par Fabien (V2). Elle ne vivait qu'en mémoire.
+ */
 const EXTENSIONS: readonly [string, string][] = [
   ["audio/webm", "webm"], ["audio/ogg", "ogg"], ["audio/wav", "wav"], ["audio/mp4", "m4a"], ["audio/mpeg", "mp3"],
+  ["audio/midi", "mid"],
 ];
 
 /** L'extension d'une prise d'après son type, paramètres de codec écartés ; `bin` pour un type inconnu. */
@@ -109,6 +114,12 @@ export async function garderLaPrise(
 
 type NoeudAPrise = { id: string; data: Record<string, unknown> };
 
+/** Les deux champs d'une prise : celui qui la porte, celui qui garde son chemin. */
+export interface ChampsDeLaPrise { porte: string; chemin: string }
+
+/** La prise au micro ; la performance d'une Capture MIDI passe `midiFichier` et `midiChemin`. */
+export const PRISE_AU_MICRO: ChampsDeLaPrise = { porte: "enregistrementBlob", chemin: "enregistrementChemin" };
+
 /**
  * Les nœuds, celui qui porte ENCORE cette prise recevant son chemin.
  *
@@ -116,21 +127,12 @@ type NoeudAPrise = { id: string; data: Record<string, unknown> };
  * remplacée ne doit pas se poser sur la nouvelle, qu'il ferait relire à la place d'elle à
  * l'ouverture. Un nœud qui ne porte plus ce `Blob` est donc rendu tel quel.
  */
-export function avecLeCheminDeLaPrise<N extends NoeudAPrise>(noeuds: N[], id: string, blob: Blob, chemin: string): N[] {
-  return noeuds.map((n) => (n.id === id && n.data.enregistrementBlob === blob
-    ? { ...n, data: { ...n.data, enregistrementChemin: chemin } }
+export function avecLeCheminDeLaPrise<N extends NoeudAPrise>(
+  noeuds: N[], id: string, blob: Blob, chemin: string, champs: ChampsDeLaPrise = PRISE_AU_MICRO,
+): N[] {
+  return noeuds.map((n) => (n.id === id && n.data[champs.porte] === blob
+    ? { ...n, data: { ...n.data, [champs.chemin]: chemin } }
     : n));
-}
-
-/** Les prises qu'un graphe rouvert n'a pas retrouvées : `id (ficheId) · chemin`. */
-export function prisesIntrouvables(noeuds: readonly { id: string; data?: Record<string, unknown> }[]): string[] {
-  const manquantes: string[] = [];
-  for (const n of noeuds) {
-    const chemin = n.data?.enregistrementChemin;
-    if (typeof chemin !== "string" || !chemin || n.data?.enregistrementBlob instanceof Blob) continue;
-    manquantes.push(`${n.id} (${String(n.data?.ficheId ?? "?")}) · ${chemin}`);
-  }
-  return manquantes;
 }
 
 /** Ce qu'on dit d'une prise que le disque a refusée. */
@@ -138,21 +140,5 @@ export function messagePriseNonEcrite(issue: { refus: string }): string {
   return traduire("prise.nonEcrite", issue.refus);
 }
 
-/**
- * Le rapport de la séance reprise au démarrage, quand une prise n'a pas été retrouvée ; vide sinon.
- *
- * LE MÊME RAPPORT QUE L'OUVERTURE D'UN FICHIER, `rapportDuChargement` du cœur, sous un titre qui dit
- * la séance et non un fichier. Les autres natures ne se calculent pas à la reprise : la séance a été
- * écrite par cette version, avec ses fiches.
- */
-export function rapportDesPrisesIntrouvables(noeuds: readonly { id: string; data?: Record<string, unknown> }[]): string {
-  const perte = perteAuChargementVide();
-  perte.medias.push(...prisesIntrouvables(noeuds));
-  if (rienDePerduAuChargement(perte)) return "";
-  const nombre = (cle: string) => (n: number) => traduire(cle).replace("{nb}", String(n));
-  const detail = rapportDuChargement(perte, {
-    format: () => "", fiches: nombre("chargement.fichesInconnues"), reglages: nombre("chargement.reglagesPerdus"),
-    aretes: nombre("chargement.aretesRejetees"), medias: nombre("chargement.prisesIntrouvables"),
-  });
-  return `${traduire("chargement.titreSeance")}\n\n${detail}`;
-}
+// LES PRISES QU'UNE OUVERTURE N'A PAS RETROUVÉES se disent avec tous les fichiers d'un nœud, depuis
+// le 2026-12-13 : voir `fichiersIntrouvables` et `rapportDeLaSeance` dans `ui/fichiers-relus.ts`.

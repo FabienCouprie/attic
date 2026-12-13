@@ -14,6 +14,7 @@ import { rendreBatterieMidi } from "../audio/tone-synths";
 import { sf2Chargee, normaliserModeSynthèse, PARAMETRE_SYNTHESE, PARAMETRE_INSTRUMENT_SF2_SUIVI } from "./soundfontGlobal";
 import { optionsPatrons, PATRONS } from "./patrons-rythme";
 import { avecDoc } from "./notices";
+import { fichierManquant } from "./fichier-attendu";
 
 /**
  * Convertit une note texte (ex. C4, c#5, Bb3, A4, C4\n) en fréquence.
@@ -42,7 +43,10 @@ export const fiches: FicheAudio[] = ([
       const midiFile = ctx.entree(0);
       if (!(midiFile instanceof File)) return { valeurs: [null, null], message: traduire("msg.branchez_un_source_midi") };
       const audioFichier = ctx.noeud.data.audioFichier as File | undefined;
-      if (!audioFichier) return { valeurs: [null, midiFile], message: traduire("msg.chargez_un_chantillon_audio_dans_l_inspecteur") };
+      // UN ÉCHANTILLON NOMMÉ QUE LE NŒUD NE PORTE PLUS se nomme et échoue : le nœud finissait
+      // « Terminé » sans un son, mesuré le 2026-12-12 (V4).
+      if (!audioFichier) return fichierManquant(ctx, "audio", { sorties: 2 })
+        ?? { valeurs: [null, midiFile], message: traduire("msg.chargez_un_chantillon_audio_dans_l_inspecteur") };
       const sample = await decoderFichier(audioFichier, ctx.runtime);
       const bytes = new Uint8Array(await midiFile.arrayBuffer());
       const { notes } = analyserMidi(parseMidi(bytes));

@@ -1,0 +1,35 @@
+### Fixed
+
+- **UN PROJET ROUVERT RELIT L'IR, LE PATCH, LE MODÈLE, LE PDF, L'ÉCHANTILLON D'UN SAMPLER ET LA CAPTURE MIDI, ET DIT CE QU'IL N'A PAS RETROUVÉ.** Décisions V1, V2, V3, V4 et V8 de Fabien du 2026-12-12 (« Les recommandées »). C'est le second lot des voisines de la prise au micro (PR #632) ; il part du premier (PR #646).
+  - **Ce qui se passait.**
+    - Le `.json` et la séance reprise ne gardaient rien de la réponse impulsionnelle, du patch Pure Data, du modèle, du PDF, de l'échantillon des deux Samplers ni de la performance d'une Capture MIDI. Rouvert, le nœud revenait vide, et rien ne le disait : seule la prise au micro était signalée.
+    - Plusieurs nœuds se repliaient alors en silence. Mesuré dans l'application le 2026-12-12 : la réverbération rendait une IR générée de 2,4 s au lieu de la sienne de 0,5 s, le Sampler MIDI finissait « Terminé » sans un son, et l'Entrée PDF échouait sans message. Le code fait aussi retomber le classificateur sur son modèle intégré, puis sur l'heuristique, et le séparateur sur le MDX embarqué.
+    - Le Sampler personnalisé recevait un réglage « Chemin » que sa fiche ne déclare pas : l'ouverture le disait « réglage perdu », et ne relisait pas l'échantillon.
+    - « Rechargeable » disait deux choses dans `core/saisies.ts` : que l'ouverture relit le fichier, ce qui taisait sa perte à l'export, et que le paquet `.attic` l'emporte. Le PDF n'était ni l'un ni l'autre. Le modèle non plus, et le paquet se taisait sur son absence.
+  - **V1 : le nom et le chemin sont gardés, et relus.**
+    - `core/saisies.ts` déclare pour chaque genre son fichier, son nom et son chemin.
+    - Le projet écrit désormais `irNom`, `irChemin`, `pureDataNom`, `pureDataChemin`, `modeleNom`, `modeleChemin`, `pdfNom` et `midiChemin`.
+    - `ui/rechargerFichiers.ts` relit par genre et non plus par fiche, du chemin que `ui/fichiers-relus.ts` lui donne : le réglage « Chemin » des cinq fiches qui en ont un, ou le champ de chemin du genre pour les autres.
+    - Le geste de chargement pose le chemin au même endroit, et le Sampler personnalisé ne reçoit plus de « Chemin ». Un projet ancien qui en porte un le voit passer dans `audioChemin` à l'ouverture.
+  - **V2 : la performance d'une Capture MIDI est écrite à l'arrêt**, sous `prises/` du dossier de travail, comme la prise au micro (`changerCaptureMidi`, `ui/hooks/useChargementMedias.ts`).
+  - **V3 : l'ouverture et la reprise disent tout fichier non rendu.** Le rapport nomme le nœud, sa fiche et le chemin, ou le nom à défaut (`fichiersIntrouvables`, `ui/fichiers-relus.ts`).
+  - **V4 : plus de repli muet.** Un nœud qui nomme un fichier qu'il ne porte plus échoue, et l'erreur nomme ce fichier (`plugins/fichier-attendu.ts`). Huit fiches sont concernées : la réverbération, le classificateur, le séparateur, les deux Samplers, Pure Data, l'Entrée PDF et la Capture MIDI. La réverbération et les deux nœuds à modèle ont un bouton « Retirer », qui fait oublier le fichier et ramène à l'IR générée ou au modèle intégré. Un nœud qui n'a jamais eu de fichier garde son comportement.
+  - **V8 : les deux sens de « rechargeable » sont séparés**, en `fichier` et `dansLePaquet`, avec un garde. Le PDF part dans le paquet. Le modèle n'y part pas, et l'export le dit (« un modèle, que le paquet n'emporte pas »).
+  - **Vérifié dans l'application** (Electron sur `dist/`, profil jetable, hors ligne, fichiers posés par `DOM.setFileInputFiles` du CDP, clavier MIDI simulé dans la page) :
+    - Les neuf nœuds lancés, le projet exporté en `.json` (4 625 o) garde le nom et le chemin de l'IR, du modèle, des deux échantillons, du patch, du PDF et de la performance MIDI. Le Sampler personnalisé n'y a plus de « Chemin ».
+    - La performance MIDI est écrite à l'arrêt sous `prises/` (`prise-…-cm.mid`, 50 o) quand le dossier de travail est une racine accordée. Hors racine, le pont refuse, et le refus se dit.
+    - Rouvert dans la même fenêtre, le projet relit tout, sans rapport : la réverbération retrouve son IR de 0,5 s, le Sampler MIDI son `ech-2.wav`, Pure Data son patch, l'Entrée PDF son PDF, la Capture MIDI sa performance. Les neuf nœuds finissent « Terminé ».
+    - L'IR et le modèle déplacés, l'ouverture nomme les deux avec leur chemin. Le lancer fait échouer les deux nœuds sur un message qui nomme le fichier. « Retirer » ramène la réverbération à l'IR générée (2,4 s), et le classificateur à son comportement sans fichier.
+    - La page rechargée, le rapport de la séance reprise ne nomme plus que le modèle manquant.
+    - L'export `.attic` (5,1 Mo) dit « un modèle, que le paquet n'emporte pas : il ne reviendra que de son chemin sur ce disque : cg · modeleFichier · modele.onnx ». Le PDF et le modèle écartés du disque, le `.attic` rouvert ne nomme que le modèle : le PDF est revenu du paquet.
+    - Aucune erreur dans la page.
+  - **Les épreuves de l'inspecteur** `tests-e2e/inspecteur-echantillon-dans-application.spec.ts` et `tests-e2e/prise-midi-dans-application.spec.ts` passent sur le geste neuf de la Capture MIDI.
+  - **Tenu par** :
+    - `core/saisies.test.ts` : les fichiers relus, ceux du paquet, et le nom et le chemin conservés de chaque genre ;
+    - `ui/rechargerFichiers.test.ts` : chaque genre se relit de son chemin, et un garde compare les genres relus à la table ;
+    - `ui/fichiers-relus.test.ts` : le relevé des fichiers non rendus, la place du chemin, la migration du « Chemin » non déclaré, et un garde qui compare la table des fiches à « Chemin » au catalogue ;
+    - `plugins/fichier-attendu.test.ts` : les huit fiches échouent en nommant le fichier, avec autant de valeurs que de sorties ;
+    - `ui/prises.test.ts` : la performance MIDI s'écrit en `.mid` sous ses champs ;
+    - `ui/paquet/paquet.test.ts` : le modèle est un écart nommé du paquet.
+  - **Rouge sur l'ancien code** (code du lot défait, tests et modules neufs gardés) : 31 cas tombent. Ce sont les huit fiches du repli muet, les six relectures neuves, le garde des genres relus, l'écart du modèle dans le paquet, la performance MIDI et les cas de la table. Les sept cas de `ui/fichiers-relus.test.ts` tombent aussi, mais parce que le module lit la table neuve : ils ne prouvent rien de l'ancien comportement.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans rien sur les fichiers touchés ; passe complète, 1 072 fichiers et 15 695 cas verts, 10 fichiers et 49 cas sautés, en 701 s.

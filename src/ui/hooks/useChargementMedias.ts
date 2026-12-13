@@ -19,10 +19,37 @@ import type { Dispatch, SetStateAction } from "react";
 import type { EnvoiDuCache } from "../moteur";
 
 import { creerUrlMedia } from "../urls-medias";
-import { avecLeCheminDeLaPrise, garderLaPrise, messagePriseNonEcrite } from "../prises";
+import { avecLeCheminDeLaPrise, garderLaPrise, messagePriseNonEcrite, type ChampsDeLaPrise } from "../prises";
+import { cheminAPoser } from "../fichiers-relus";
+import { GENRES_DE_SAISIE } from "../../core/saisies";
 
-/** Les cinq matières qu'un nœud reçoit par son bouton « Charger », avec le paramètre « Chemin ». */
+/** Les cinq matières qu'un nœud reçoit par son bouton « Charger ». */
 export type SorteDeMedia = "audio" | "midi" | "image" | "svg" | "pdf";
+
+/** Le chemin d'un fichier choisi, que le pont d'Electron connaît ; vide sans lui, en mode web. */
+export function cheminSurLeDisque(fichier: File): string {
+  const api = (window as any).api;
+  return api?.cheminFichier ? String(api.cheminFichier(fichier) ?? "") : "";
+}
+
+/** La performance d'une Capture MIDI, écrite à l'arrêt comme une prise au micro. */
+const PRISE_MIDI: ChampsDeLaPrise = { porte: "midiFichier", chemin: "midiChemin" };
+
+/**
+ * Le fichier, son nom et son chemin, sous les champs que le genre déclare ; sans fichier, les trois
+ * effacés.
+ *
+ * LE NOM ET LE CHEMIN SONT GARDÉS DEPUIS LE 2026-12-13 (V1) : le projet n'écrivait rien de l'IR, du
+ * patch ni du modèle, et la réverbération rouverte rendait en silence une IR générée.
+ */
+export function fichierDuGenre(genre: string, fichier: File | undefined): Record<string, unknown> {
+  const g = GENRES_DE_SAISIE[genre];
+  return {
+    [g.fichier!]: fichier,
+    ...(g.nom ? { [g.nom]: fichier?.name } : {}),
+    ...(g.chemin ? { [g.chemin]: (fichier && cheminSurLeDisque(fichier)) || undefined } : {}),
+  };
+}
 
 export interface OptionsChargementMedias {
   envoyer: EnvoiDuCache;
@@ -35,16 +62,18 @@ export interface OptionsChargementMedias {
 export function useChargementMedias({ envoyer, setNodes, reinitialiserNoeud, repertoire = "" }: OptionsChargementMedias) {
   const chargerMedia = useCallback((nid: string, sorte: SorteDeMedia, fichier: File) => {
     envoyer({ genre: "oublier", ids: [nid] });
-    const api = (window as any).api;
-    const chemin = api?.cheminFichier ? api.cheminFichier(fichier) : "";
+    const chemin = cheminSurLeDisque(fichier);
     // L'URL se crée HORS du réducteur : React le rejoue deux fois en mode strict, et une des
     // deux URL n'était plus tenue par personne. ELLE SE CRÉE PAR LE REGISTRE, qui la révoquera
     // quand ni ce nœud, ni l'historique, ni le presse-papiers ne la tiendront : celle qu'elle
     // remplace part ainsi d'elle-même. Voir `ui/urls-medias.ts`.
     const media: Record<string, unknown> = { [`${sorte}Fichier`]: fichier, [`${sorte}Nom`]: fichier.name };
     if (sorte === "audio") media.audioUrl = creerUrlMedia(fichier);
+    // LE CHEMIN VA LÀ OÙ LA FICHE LE GARDE : son réglage « Chemin », ou le champ de chemin du genre.
+    // Il allait dans un réglage « Chemin » sur tout nœud, et le Sampler personnalisé, qui n'en
+    // déclare pas, le voyait dit « réglage perdu » à l'ouverture. Voir `ui/fichiers-relus.ts`.
     setNodes((nds2) => nds2.map((n) => n.id === nid
-      ? { ...n, data: { ...n.data, ...media, parametres: { ...n.data.parametres, Chemin: chemin } } }
+      ? { ...n, data: { ...n.data, ...media, ...cheminAPoser(n.data, sorte, chemin) } }
       : n));
     reinitialiserNoeud(nid);
   }, [envoyer, setNodes, reinitialiserNoeud]);
@@ -56,19 +85,28 @@ export function useChargementMedias({ envoyer, setNodes, reinitialiserNoeud, rep
    * reprise écrivent : voir `ui/prises.ts`. Le chemin de la prise remplacée part avec elle, sans quoi
    * l'ouverture relirait l'ancienne. Un refus se dit ici, au moment où la perte devient certaine.
    */
-  const changerEnregistrement = useCallback((nid: string, blob: Blob) => {
+  const poserUnePrise = useCallback((nid: string, blob: Blob, champs: Record<string, unknown>, prise?: ChampsDeLaPrise) => {
     envoyer({ genre: "oublier", ids: [nid] });
-    // Par le registre, comme le son chargé : la prise qu'elle remplace part d'elle-même.
-    const url = creerUrlMedia(blob);
-    setNodes((nds2) => nds2.map((n) => n.id === nid
-      ? { ...n, data: { ...n.data, enregistrementBlob: blob, enregistrementUrl: url, enregistrementChemin: undefined } }
-      : n));
+    setNodes((nds2) => nds2.map((n) => n.id === nid ? { ...n, data: { ...n.data, ...champs } } : n));
     reinitialiserNoeud(nid);
     garderLaPrise((window as any).api, blob, repertoire, nid).then((issue) => {
-      if ("chemin" in issue) setNodes((nds2) => avecLeCheminDeLaPrise(nds2, nid, blob, issue.chemin));
+      if ("chemin" in issue) setNodes((nds2) => avecLeCheminDeLaPrise(nds2, nid, blob, issue.chemin, prise));
       else if ("refus" in issue && typeof alert !== "undefined") alert(messagePriseNonEcrite(issue));
     }, (e) => console.error("[attic] prise non écrite", e));
   }, [envoyer, setNodes, reinitialiserNoeud, repertoire]);
+
+  // Par le registre, comme le son chargé : la prise qu'elle remplace part d'elle-même.
+  const changerEnregistrement = useCallback((nid: string, blob: Blob) =>
+    poserUnePrise(nid, blob, { enregistrementBlob: blob, enregistrementUrl: creerUrlMedia(blob), enregistrementChemin: undefined }),
+  [poserUnePrise]);
+
+  /**
+   * LA PERFORMANCE D'UNE CAPTURE MIDI, ÉCRITE À L'ARRÊT COMME UNE PRISE AU MICRO, décidé par Fabien le
+   * 2026-12-12 (V2). Elle ne vivait qu'en mémoire : le `.json` et la séance reprise la perdaient.
+   */
+  const changerCaptureMidi = useCallback((nid: string, fichier: File) =>
+    poserUnePrise(nid, fichier, { midiFichier: fichier, midiNom: fichier.name, midiChemin: undefined }, PRISE_MIDI),
+  [poserUnePrise]);
 
   /**
    * UN FICHIER QUE LE NŒUD GARDE SANS PARAMÈTRE « CHEMIN » : la réponse impulsionnelle d'une
@@ -90,15 +128,23 @@ export function useChargementMedias({ envoyer, setNodes, reinitialiserNoeud, rep
   }, [envoyer, setNodes, reinitialiserNoeud]);
 
   const chargerIR = useCallback((nid: string, fichier: File) =>
-    poserFichierLocal(nid, { irFichier: fichier, irNom: fichier.name }), [poserFichierLocal]);
+    poserFichierLocal(nid, fichierDuGenre("reponseImpulsionnelle", fichier)), [poserFichierLocal]);
 
   /** Le patch, et le réglage « Patch » qui le nomme : c'est lui qui change l'empreinte du cache. */
   const chargerPatchPd = useCallback((nid: string, fichier: File) =>
-    poserFichierLocal(nid, { pureDataFichier: fichier, pureDataNom: fichier.name },
+    poserFichierLocal(nid, fichierDuGenre("pureData", fichier),
       { Patch: `${fichier.name}@${fichier.lastModified}` }), [poserFichierLocal]);
 
   const chargerModele = useCallback((nid: string, fichier: File) =>
-    poserFichierLocal(nid, { modeleFichier: fichier }), [poserFichierLocal]);
+    poserFichierLocal(nid, fichierDuGenre("modele", fichier)), [poserFichierLocal]);
 
-  return { chargerMedia, changerEnregistrement, chargerIR, chargerPatchPd, chargerModele };
+  /**
+   * « RETIRER » : le nœud oublie son fichier, son nom et son chemin, et revient à ce qu'il fait sans
+   * lui, l'IR générée ou le modèle intégré. C'est la sortie de l'erreur qu'un fichier introuvable
+   * lève désormais, au lieu du repli muet d'avant (V4).
+   */
+  const retirerFichier = useCallback((nid: string, genre: string) =>
+    poserFichierLocal(nid, fichierDuGenre(genre, undefined)), [poserFichierLocal]);
+
+  return { chargerMedia, changerEnregistrement, changerCaptureMidi, chargerIR, chargerPatchPd, chargerModele, retirerFichier };
 }

@@ -2,12 +2,11 @@
 //
 // Le chemin entier, de l'enregistrement à la réouverture, s'éprouve par les crochets de l'application
 // dans `ui/hooks/prise-au-micro.test.ts`. Ces cas-ci fixent les pièces : le nom, qui ne doit jamais
-// écraser une prise précédente, l'écriture, dont le refus se lit, et le relevé des prises perdues.
+// écraser une prise précédente, l'écriture, dont le refus se lit, et le chemin posé sur le nœud.
 import { describe, expect, it, vi } from "vitest";
 
 import {
-  avecLeCheminDeLaPrise, cheminDeLaPrise, extensionDeLaPrise, garderLaPrise, nomDeLaPrise,
-  prisesIntrouvables, rapportDesPrisesIntrouvables, typeDeLaPrise,
+  avecLeCheminDeLaPrise, cheminDeLaPrise, extensionDeLaPrise, garderLaPrise, nomDeLaPrise, typeDeLaPrise,
 } from "./prises";
 
 const QUAND = new Date(Date.UTC(2026, 11, 12, 9, 5, 7, 42));
@@ -78,24 +77,18 @@ describe("le chemin posé sur le nœud", () => {
     const refaite = [{ id: "r", data: { enregistrementBlob: b } }];
     expect(avecLeCheminDeLaPrise(refaite, "r", a, "C:/p.webm")[0], "la prise a été refaite entre-temps").toBe(refaite[0]);
   });
-});
 
-describe("les prises qu'une ouverture n'a pas retrouvées", () => {
-  it("UN CHEMIN SANS SA PRISE EST UNE PERTE ; une prise présente, ou pas de chemin, n'en est pas une", () => {
-    expect(prisesIntrouvables([
-      { id: "r", data: { ficheId: "enregistreur-audio", enregistrementChemin: "D:/prises/a.webm" } },
-      { id: "s", data: { ficheId: "enregistreur-audio", enregistrementChemin: "D:/prises/b.webm", enregistrementBlob: prise() } },
-      { id: "t", data: { ficheId: "enregistreur-audio" } },
-      { id: "u", data: { ficheId: "capture-systeme-audio", enregistrementChemin: "D:/prises/c.webm" } },
-    ])).toEqual(["r (enregistreur-audio) · D:/prises/a.webm", "u (capture-systeme-audio) · D:/prises/c.webm"]);
-  });
-
-  it("LE RAPPORT DE LA SÉANCE REPRISE LES NOMME, et ne dit rien quand rien ne manque", () => {
-    expect(rapportDesPrisesIntrouvables([{ id: "t", data: { ficheId: "enregistreur-audio" } }])).toBe("");
-    const rapport = rapportDesPrisesIntrouvables([
-      { id: "r", data: { ficheId: "enregistreur-audio", enregistrementChemin: "D:/prises/a.webm" } },
-    ]);
-    expect(rapport).toContain("r (enregistreur-audio) · D:/prises/a.webm");
-    expect(rapport).toContain("1 prise");
+  // LA PERFORMANCE D'UNE CAPTURE MIDI, depuis le 2026-12-13 (V2) : elle passe par le même chemin, sous
+  // ses champs à elle. Sur l'ancien code, elle aurait reçu `enregistrementChemin`.
+  it("UNE PERFORMANCE MIDI REÇOIT SON CHEMIN SOUS SES CHAMPS, et s'écrit en .mid", () => {
+    const midi = new File([new Uint8Array([0x4d, 0x54, 0x68, 0x64])], "transcription.mid", { type: "audio/midi" });
+    const noeuds = [{ id: "c", data: { midiFichier: midi } }];
+    expect(avecLeCheminDeLaPrise(noeuds, "c", midi, "C:/p.mid", { porte: "midiFichier", chemin: "midiChemin" })[0].data)
+      .toEqual({ midiFichier: midi, midiChemin: "C:/p.mid" });
+    expect(nomDeLaPrise("c", QUAND, midi.type)).toBe("prise-2026-12-12T09-05-07-042Z-c.mid");
+    expect(typeDeLaPrise("D:\\travail\\prises\\prise-x-c.mid")).toBe("audio/midi");
   });
 });
+
+// LES PRISES QU'UNE OUVERTURE N'A PAS RETROUVÉES se disent avec tous les fichiers d'un nœud depuis le
+// 2026-12-13 : leurs cas sont dans `ui/fichiers-relus.test.ts`.

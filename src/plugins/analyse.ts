@@ -8,6 +8,7 @@ import { fichesMeyda } from "./analyse-meyda";
 import { langueCourante, traduire } from "../i18n";
 import { annoncerModele } from "./message-modele";
 import { entreeAudio, sansEntree } from "./lire-entree";
+import { fichierManquant } from "./fichier-attendu";
 import { genererSvgGoniometre, mesurerStereo, pointsGoniometre, verdictStereo } from "../audio/stereo-correlation";
 import { candidatsOctave, fiabiliteTempo, ramenerDansPlage } from "../audio/tempo-octave";
 import { notesVersMusicXML } from "../audio/musicxml";
@@ -332,6 +333,9 @@ export const fiches: FicheAudio[] = ([
       const mode = ctx.paramTexte("Mode", "ai");
       let buf: ArrayBuffer | undefined;
       if (mode === "ai") {
+        // UN MODÈLE NOMMÉ QUE LE NŒUD NE PORTE PLUS échoue et se nomme, au lieu du modèle intégré (V4).
+        const manque = fichierManquant(ctx, "modele", { sorties: 2, cle: "msg.modele_introuvable" });
+        if (manque) return manque;
         if (ctx.noeud.data.modeleFichier) {
           buf = await (ctx.noeud.data.modeleFichier as File).arrayBuffer();
         } else if (typeof window !== "undefined" && (window as any).api?.lireBinaire) {

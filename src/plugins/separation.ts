@@ -8,6 +8,7 @@ import { avecDoc } from "./notices";
 import { lireModeleEmbarque } from "../modele-embarque";
 import { fiches as isolationDeVoix } from "./isoler-voix";
 import { entreeAudio, sansEntree } from "./lire-entree";
+import { fichierManquant } from "./fichier-attendu";
 import { inferer, telechargerDepuisUrl } from "./onnx-hors-fil";
 import type { ResultatSeparation } from "../audio/ia";
 
@@ -81,6 +82,9 @@ const separateurSixPistes: FicheAudio[] = ([
       // ── MDX-Net : par le worker d'inférence, hors du fil (modèle plus léger) ──
       const url = ctx.paramTexte("URL du modèle","");
       let octets: ArrayBuffer | null = null;
+      // UN MODÈLE NOMMÉ QUE LE NŒUD NE PORTE PLUS échoue et se nomme, au lieu du MDX embarqué (V4).
+      const manque = fichierManquant(ctx, "modele", { sorties: 6, cle: "msg.modele_introuvable" });
+      if (manque) return manque;
       const fichier = ctx.noeud.data.modeleFichier as File | undefined;
       if (fichier) {
         octets = await fichier.arrayBuffer();

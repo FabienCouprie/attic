@@ -18,7 +18,7 @@ import { demarrage } from "../fenetre";
 import { couleurArete } from "../ports-canevas";
 import { noeudsRelus } from "../en-cours-a-relire";
 import { rechargerFichiersPersistes } from "../rechargerFichiers";
-import { rapportDesPrisesIntrouvables } from "../prises";
+import { rapportDeLaSeance } from "../fichiers-relus";
 import { fichierDejaAJour } from "../sauvegarde-auto";
 import { filtrerAretesInvalides } from "../validerGraphe";
 
@@ -54,9 +54,9 @@ export function useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges, ouv
         const relus = await rechargerFichiersPersistes(nodesRestaures);
         setNodes(relus);
         setEdges(edgesValides);
-        // UNE PRISE QUE LE DISQUE N'A PAS RENDUE SE DIT, comme à l'ouverture d'un fichier : la séance
-        // ne la garde que par son chemin. Voir `ui/prises.ts`.
-        const rapport = rapportDesPrisesIntrouvables(relus);
+        // UN FICHIER QUE LE DISQUE N'A PAS RENDU SE DIT, comme à l'ouverture d'un fichier : la séance
+        // ne le garde que par son chemin. Voir `ui/fichiers-relus.ts`.
+        const rapport = rapportDeLaSeance(relus);
         if (rapport && typeof alert !== "undefined") alert(rapport);
         // LA SÉANCE REPRISE N'EST PAS À ÉCRIRE QUAND SON FICHIER LA PORTE DÉJÀ. Mesuré le 2026-12-06 :
         // la sauvegarde automatique écrivait le fichier repris trente secondes après chaque

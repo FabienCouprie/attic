@@ -99,7 +99,10 @@ describe("un paquet rouvert ne recalcule rien de ce qu'il porte", () => {
 
     const ecrit = await ecrire(cache);
     expect(ecrit.cache, "emportés : la chaîne entière").toEqual(["a", "b", "c"]);
-    expect(ecrit.ecartes.map((e) => `${e.id}:${e.code}`).sort()).toEqual(["d:type", "f:chemin"]);
+    // LE MODÈLE QUE PORTE « a » N'EST PAS EMPORTÉ, ET LE PAQUET LE DIT depuis le 2026-12-13 (V8) : il
+    // le taisait, et l'on croyait le projet entier dans son paquet.
+    expect(ecrit.ecartes.map((e) => `${e.id}:${e.code}`).sort()).toEqual(["a:horsPaquet", "d:type", "f:chemin"]);
+    expect(ecrit.ecartes.find((e) => e.code === "horsPaquet")).toMatchObject({ champ: "modeleFichier", detail: "m.onnx" });
 
     const lu = await lirePaquet(ecrit.octets, { application: "9.9.9" });
     expect(lu.projet, "le projet est le texte même de l'export").toBe(PROJET);

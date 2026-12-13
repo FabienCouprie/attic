@@ -10,8 +10,8 @@
 // avec leur raison, pour qu'on voie ce que la table a changé et pourquoi.
 import { describe, expect, it } from "vitest";
 import {
-  CHAMPS_DE_SAISIE, CHAMPS_DE_STRUCTURE, CHAMPS_DU_PROJET, CHAMPS_ENREGISTRES, CHAMPS_MEDIA,
-  CHAMPS_RECHARGEABLES, GENRES_DE_SAISIE,
+  CHAMPS_DE_SAISIE, CHAMPS_DE_STRUCTURE, CHAMPS_DU_PAQUET, CHAMPS_DU_PROJET, CHAMPS_ENREGISTRES, CHAMPS_FICHIER,
+  CHAMPS_MEDIA, GENRES_A_FICHIER, GENRES_DE_SAISIE,
 } from "./saisies";
 import { CHAMPS_COPIABLES, CHAMPS_RESULTAT, CHAMPS_UTILISATEUR } from "./classes-de-champs";
 
@@ -57,11 +57,26 @@ const RECUPERES = new Map([
 const AJOUTS_AU_PROJET = new Map([
   ["engendrePar", "qui a demandé ce nœud et sous quelle signature : sans lui, un graphe engendré rouvert serait reposé au lancer suivant"],
   ["enregistrementChemin", "le chemin de la prise écrite au disque dès l'arrêt : sans lui, ni le .json ni la séance reprise ne gardaient la prise au micro"],
+  // DÉCIDÉS PAR FABIEN LE 2026-12-12 (V1, V2) : ces fichiers ne revenaient jamais d'un projet rouvert,
+  // et rien ne le disait.
+  ["midiChemin", "le chemin de la performance d'une Capture MIDI, écrite à l'arrêt comme une prise au micro"],
+  ["pdfNom", "le nom du PDF chargé, que le rapport d'ouverture cite quand le fichier n'est plus à son chemin"],
+  ["irNom", "le nom de la réponse impulsionnelle chargée : sans lui, la réverbération rouverte rendait en silence une IR générée"],
+  ["irChemin", "le chemin de cette réponse impulsionnelle, d'où l'ouverture la relit"],
+  ["modeleNom", "le nom du modèle chargé, que l'erreur cite quand le fichier n'est plus à son chemin"],
+  ["modeleChemin", "le chemin de ce modèle, d'où l'ouverture le relit : le paquet .attic ne l'emporte pas"],
+  ["pureDataNom", "le nom du patch Pure Data, que sa vue montre et que le rapport d'ouverture cite"],
+  ["pureDataChemin", "le chemin de ce patch, d'où l'ouverture le relit"],
 ]);
 
 /** Les saisies nées après la table, chacune avec sa raison. */
 const SAISIES_NOUVELLES = new Map([
   ["enregistrementChemin", "le chemin où la prise au micro est écrite, décidé par Fabien le 2026-12-12 : l'ouverture la relit de là"],
+  ["midiChemin", "le chemin où la performance d'une Capture MIDI est écrite, décidé par Fabien le 2026-12-12 (V2)"],
+  ["irChemin", "le chemin de la réponse impulsionnelle chargée, décidé par Fabien le 2026-12-12 (V1)"],
+  ["modeleNom", "le nom du modèle chargé, que sa vue montrait sans que le nœud le garde (V1)"],
+  ["modeleChemin", "le chemin du modèle chargé, décidé par Fabien le 2026-12-12 (V1)"],
+  ["pureDataChemin", "le chemin du patch Pure Data chargé, décidé par Fabien le 2026-12-12 (V1)"],
 ]);
 
 const tri = (s: Iterable<string>) => [...s].sort();
@@ -86,8 +101,13 @@ describe("la table des genres de saisie", () => {
     //
     // ET LE CHEMIN D'UNE PRISE AU MICRO, décidé par Fabien le 2026-12-12 : la prise n'était écrite
     // nulle part, et le projet rouvert la perdait sans un mot. Voir `ui/prises.ts`.
+    //
+    // ET LE NOM ET LE CHEMIN DES FICHIERS QUE L'OUVERTURE NE RELISAIT PAS, décidé par Fabien le
+    // 2026-12-13 (V1, V2) : la réponse impulsionnelle, le patch, le modèle, le PDF, la performance
+    // d'une Capture MIDI. Voir `ui/fichiers-relus.ts`.
     expect(tri([...CHAMPS_ENREGISTRES].filter((c) => !AVANT.conserves.includes(c))))
-      .toEqual(["audioChemin", "couleur", "enregistrementChemin", "morceaux"]);
+      .toEqual(tri(["audioChemin", "couleur", "enregistrementChemin", "morceaux",
+        "midiChemin", "pdfNom", "irNom", "irChemin", "modeleNom", "modeleChemin", "pureDataNom", "pureDataChemin"]));
   });
 
   it("LE PROJET ÉCRIT LES VINGT CHAMPS QU'IL ÉCRIVAIT À LA MAIN, et ce qui s'y est ajouté depuis, nommé", () => {
@@ -98,8 +118,29 @@ describe("la table des genres de saisie", () => {
     }
   });
 
-  it("ET EXACTEMENT LES FICHIERS QUE L'OUVERTURE REFABRIQUE", () => {
-    expect(tri(CHAMPS_RECHARGEABLES)).toEqual(tri(AVANT.rechargeables));
+  // « RECHARGEABLE » DISAIT DEUX CHOSES, séparées le 2026-12-13 (V8) : que l'ouverture relit le
+  // fichier, et que le paquet `.attic` l'emporte. Le PDF et le modèle n'étaient ni l'un ni l'autre ;
+  // les deux sont relus désormais, et seul le modèle reste hors du paquet, qui le dit.
+  it("L'OUVERTURE RELIT LES FICHIERS QU'ELLE REFABRIQUAIT, ET LE PDF ET LE MODÈLE", () => {
+    expect(tri(CHAMPS_FICHIER)).toEqual(tri([...AVANT.rechargeables, "pdfFichier", "modeleFichier"]));
+  });
+
+  it("LE PAQUET EMPORTE TOUS CES FICHIERS SAUF LE MODÈLE, et chaque genre le dit lui-même", () => {
+    expect(tri(CHAMPS_DU_PAQUET)).toEqual(tri([...AVANT.rechargeables, "pdfFichier"]));
+    for (const g of GENRES_A_FICHIER) {
+      expect(typeof g.dansLePaquet, `${g.genre} : dire si le paquet emporte son fichier`).toBe("boolean");
+    }
+  });
+
+  it("UN FICHIER SE RELIT PAR CE QUE LE PROJET GARDE : son nom et son chemin sont conservés, lui non", () => {
+    for (const g of GENRES_A_FICHIER) {
+      expect(g.champs, `${g.genre} : le fichier doit être un de ses champs`).toContain(g.fichier);
+      expect(g.conserves, `${g.genre} : un fichier ne s'écrit pas en JSON`).not.toContain(g.fichier);
+      for (const c of [g.nom, g.chemin].filter((x): x is string => !!x)) {
+        expect(g.champs, `${g.genre} : « ${c} » doit être un de ses champs`).toContain(c);
+        expect(g.conserves, `${g.genre} : « ${c} » doit être conservé, ou l'ouverture n'a rien à relire`).toContain(c);
+      }
+    }
   });
 
   it("NE PERD AUCUNE SAISIE de ce qui était énuméré à la main", () => {
@@ -125,10 +166,10 @@ describe("la table des genres de saisie", () => {
     expect(orphelins, "enregistré par le projet mais absent des saisies, donc perdu à la copie").toEqual([]);
   });
 
-  it("UN FICHIER RECHARGEABLE EST TOUJOURS UN MÉDIA LOCAL", () => {
+  it("UN FICHIER RELU EST TOUJOURS UN MÉDIA LOCAL", () => {
     // Un fichier que l'ouverture refabrique est un fichier posé sur ce nœud : le dupliquer à la
     // copie ferait arriver un nœud collé avec le média de l'original.
-    const orphelins = [...CHAMPS_RECHARGEABLES].filter((c) => !CHAMPS_MEDIA.has(c));
+    const orphelins = [...CHAMPS_FICHIER].filter((c) => !CHAMPS_MEDIA.has(c));
     expect(orphelins).toEqual([]);
   });
 
@@ -141,9 +182,6 @@ describe("la table des genres de saisie", () => {
       expect(g.champs.length, `${nom} : un genre sans champ ne sert à rien`).toBeGreaterThan(0);
       for (const c of g.conserves) {
         expect(g.champs, `${nom} : « ${c} » est conservé sans être déclaré`).toContain(c);
-      }
-      if (g.rechargeable) {
-        expect(g.champs, `${nom} : le rechargeable doit être un de ses champs`).toContain(g.rechargeable);
       }
     }
   });

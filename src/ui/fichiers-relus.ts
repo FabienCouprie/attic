@@ -1,0 +1,103 @@
+// ui/fichiers-relus.ts — Où un fichier posé sur un nœud garde son chemin, et ce qu'une ouverture n'a pas retrouvé.
+//
+// DEUX FAÇONS DE GARDER UN CHEMIN, et ce module est le seul à les connaître toutes les deux. Cinq
+// fiches ont un réglage « Chemin » caché, qui est le chemin du fichier chargé : l'« Entrée audio »,
+// le « Lecteur MIDI », l'« Entrée image », le « Lecteur SVG » et l'« Entrée PDF ». Les autres gardent
+// le leur dans le champ de chemin de son genre, `chemin` dans `core/saisies.ts` : l'échantillon d'un
+// Sampler, la réponse impulsionnelle, le patch Pure Data, le modèle, la performance d'une Capture
+// MIDI, la prise au micro.
+//
+// LE SAMPLER PERSONNALISÉ RECEVAIT UN RÉGLAGE « CHEMIN » QUE SA FICHE NE DÉCLARE PAS : le geste de
+// chargement l'écrivait sur tout nœud. Mesuré le 2026-12-12, l'ouverture le disait alors « réglage
+// perdu » sans rien dire de l'échantillon, qu'elle ne relisait pas. Fabien a décidé (V1) que le chemin
+// et le nom sont gardés et relus, et que ce réglage n'est plus écrit ; un projet ancien qui le porte
+// le voit passer dans `audioChemin` à l'ouverture (`HERITAGES_DU_CHEMIN`).
+//
+// ET CE QUI N'EST PAS RETROUVÉ SE DIT (V3), à l'ouverture d'un fichier comme à la reprise de la
+// séance : tout fichier que le nœud nomme sans le porter, par `core/fichier-nomme.ts`. La prise au
+// micro le disait seule depuis la PR #632.
+import { GENRES_A_FICHIER, GENRES_DE_SAISIE } from "../core/saisies";
+import { fichierEnClair, fichierNommeAbsent } from "../core/fichier-nomme";
+import { perteAuChargementVide, rapportDuChargement, rienDePerduAuChargement } from "../core/format-projet";
+import { traduire } from "../i18n";
+
+/** Les fiches dont le réglage « Chemin » est le chemin du fichier chargé, et le genre de ce fichier. */
+export const FICHES_AU_CHEMIN: Readonly<Record<string, string>> = {
+  "entree-audio": "audio", "lecteur-midi": "midi", "entree-image": "image", "lecteur-svg": "svg", "entree-pdf": "pdf",
+};
+
+/**
+ * Les fiches qui ont reçu un réglage « Chemin » sans le déclarer, et le genre où il passe.
+ *
+ * Le seul cas relevé : le Sampler personnalisé, chargé par la même vue que l'« Entrée audio ».
+ */
+export const HERITAGES_DU_CHEMIN: Readonly<Record<string, string>> = { "sampler-personnalise": "audio" };
+
+type Data = Record<string, unknown> | undefined;
+
+/** Le réglage « Chemin » d'un nœud, s'il est celui de son fichier de ce genre ; vide sinon. */
+export function cheminRegle(data: Data, genre: string): string {
+  if (FICHES_AU_CHEMIN[String(data?.ficheId ?? "")] !== genre) return "";
+  const c = (data?.parametres as Record<string, unknown> | undefined)?.Chemin;
+  return typeof c === "string" ? c : "";
+}
+
+/** Où relire le fichier de ce genre : le champ de chemin du genre, ou le réglage « Chemin » de la fiche. */
+export function cheminDuFichier(data: Data, genre: string): string {
+  const champ = GENRES_DE_SAISIE[genre]?.chemin;
+  const propre = champ ? data?.[champ] : undefined;
+  return (typeof propre === "string" && propre) || cheminRegle(data, genre);
+}
+
+/**
+ * Les champs à poser avec un fichier qu'on vient de choisir : son chemin, là où sa fiche le garde.
+ *
+ * UN FICHIER SANS CHEMIN, en mode web, EFFACE celui du fichier d'avant : sans cela, l'ouverture
+ * relirait l'ancien à la place du nouveau.
+ */
+export function cheminAPoser(data: Record<string, any>, genre: string, chemin: string): Record<string, unknown> {
+  if (FICHES_AU_CHEMIN[String(data.ficheId ?? "")] === genre) return { parametres: { ...data.parametres, Chemin: chemin } };
+  const champ = GENRES_DE_SAISIE[genre]?.chemin;
+  return champ ? { [champ]: chemin || undefined } : {};
+}
+
+/** Le nœud d'un projet ancien, son réglage « Chemin » non déclaré passé dans le champ de son genre. */
+export function avecLeCheminHerite<N extends { data?: Record<string, any> }>(n: N): N {
+  const genre = HERITAGES_DU_CHEMIN[String(n.data?.ficheId ?? "")];
+  const champ = genre ? GENRES_DE_SAISIE[genre]?.chemin : undefined;
+  const chemin = n.data?.parametres?.Chemin;
+  if (!champ || typeof chemin !== "string" || n.data?.[champ]) return n;
+  const { Chemin: _ancien, ...parametres } = n.data!.parametres;
+  return { ...n, data: { ...n.data, parametres, ...(chemin ? { [champ]: chemin } : {}) } };
+}
+
+/** Les fichiers qu'un graphe rouvert n'a pas retrouvés : `id (ficheId) · chemin`, ou le nom à défaut. */
+export function fichiersIntrouvables(noeuds: readonly { id: string; data?: Record<string, unknown> }[]): string[] {
+  const manquants: string[] = [];
+  for (const n of noeuds) {
+    for (const g of GENRES_A_FICHIER) {
+      const absent = fichierNommeAbsent(n.data, g.genre, cheminRegle(n.data, g.genre));
+      if (absent) manquants.push(`${n.id} (${String(n.data?.ficheId ?? "?")}) · ${fichierEnClair(absent)}`);
+    }
+  }
+  return manquants;
+}
+
+/**
+ * Le rapport de la séance reprise au démarrage, quand un fichier n'a pas été retrouvé ; vide sinon.
+ *
+ * LE MÊME RAPPORT QUE L'OUVERTURE D'UN FICHIER, `rapportDuChargement` du cœur, sous un titre qui dit
+ * la séance et non un fichier. Les autres natures ne se calculent pas à la reprise : la séance a été
+ * écrite par cette version, avec ses fiches.
+ */
+export function rapportDeLaSeance(noeuds: readonly { id: string; data?: Record<string, unknown> }[]): string {
+  const perte = perteAuChargementVide();
+  perte.medias.push(...fichiersIntrouvables(noeuds));
+  if (rienDePerduAuChargement(perte)) return "";
+  const nombre = (cle: string) => (n: number) => traduire(cle).replace("{nb}", String(n));
+  const detail = rapportDuChargement(perte, {
+    format: () => "", fiches: nombre("chargement.fichesInconnues"), reglages: nombre("chargement.reglagesPerdus"),
+    aretes: nombre("chargement.aretesRejetees"), medias: nombre("chargement.fichiersIntrouvables"),
+  });
+  return `${traduire("chargement.titreSeance")}\n\n${detail}`;
+}

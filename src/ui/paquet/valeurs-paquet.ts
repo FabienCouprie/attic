@@ -33,7 +33,7 @@ import { servicesDomaine } from "../../core/services-domaine";
  *
  * UN CODE, QUE L'INTERFACE TRADUIT (`paquet.ecart.<code>`), et un détail qui n'est qu'un nom de type.
  */
-export type CodeEcart = "chemin" | "adresse" | "cycle" | "type" | "plafond" | "echec";
+export type CodeEcart = "chemin" | "adresse" | "cycle" | "type" | "plafond" | "echec" | "horsPaquet";
 
 export class NonSerialisable extends Error {
   readonly code: CodeEcart;

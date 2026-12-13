@@ -21,7 +21,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { rechargerFichiersPersistes } from "./rechargerFichiers";
+import { GENRES_RELUS, rechargerFichiersPersistes } from "./rechargerFichiers";
+import { GENRES_A_FICHIER } from "../core/saisies";
 
 /** Ce que le disque simulé rend pour un chemin : des octets, un nom, et l'adresse que le pont donne à un son. */
 type Reponse = { nom: string; donnees: Uint8Array; url?: string };
@@ -184,6 +185,73 @@ describe("rechargerFichiersPersistes : ce que chaque fiche retrouve", () => {
     expect(rendus[0].data.enregistrementBlob).toBe(venue);
     expect(rendus[1].data.enregistrementBlob).toBeUndefined();
     expect(adresses).toEqual([]);
+  });
+
+  // LES FICHIERS QUI NE REVENAIENT JAMAIS, relus depuis le 2026-12-13 (décision V1 de Fabien) : leur
+  // nœud gardait au mieux un nom, et la réverbération rouverte rendait en silence une IR générée.
+  // Sur l'ancien code, chacun de ces cas est rouge : rien ne les lisait.
+  it("UNE RÉVERBÉRATION, UN MODÈLE ET UN PATCH SE RELISENT DE LEUR CHEMIN, sous le nom gardé", async () => {
+    disque["D:/ir/salle.wav"] = { nom: "salle.wav", donnees: octets("RIFF") };
+    disque["D:/m/genre.onnx"] = { nom: "genre.onnx", donnees: octets("onnx") };
+    disque["D:/pd/synth.pd"] = { nom: "synth.pd", donnees: octets("#N canvas") };
+    const [rv, cg, pd] = await recharger([
+      noeud("rv", "reverbe-convolution", { parametres: {}, irNom: "salle.wav", irChemin: "D:/ir/salle.wav" }),
+      noeud("cg", "classificateur-genre", { parametres: {}, modeleNom: "genre.onnx", modeleChemin: "D:/m/genre.onnx" }),
+      noeud("pd", "pure-data", { parametres: { Patch: "synth.pd@1" }, pureDataNom: "synth.pd", pureDataChemin: "D:/pd/synth.pd" }),
+    ]);
+    expect(rv.data.irFichier).toBeInstanceOf(File);
+    expect(await contenu(rv.data.irFichier)).toBe("RIFF");
+    expect(cg.data.modeleFichier.name).toBe("genre.onnx");
+    expect(await contenu(pd.data.pureDataFichier)).toBe("#N canvas");
+    expect(pd.data.pureDataNom).toBe("synth.pd");
+    expect(api.lireFichierAudio, "une IR n'est pas un son à écouter : elle passe par le binaire").not.toHaveBeenCalled();
+    expect(adresses).toEqual([]);
+  });
+
+  it("UNE ENTRÉE PDF relit son « Chemin », avec le type d'un PDF", async () => {
+    disque["D:/doc/partition.pdf"] = { nom: "partition.pdf", donnees: octets("%PDF") };
+    const [n] = await recharger([noeud("p", "entree-pdf", { parametres: { Chemin: "D:/doc/partition.pdf" }, pdfNom: "partition.pdf" })]);
+    expect(n.data.pdfFichier.type).toBe("application/pdf");
+    expect(await contenu(n.data.pdfFichier)).toBe("%PDF");
+  });
+
+  it("UN SAMPLER relit son échantillon de son chemin, et reçoit une adresse écoutable", async () => {
+    disque["D:/s/piano.wav"] = { nom: "piano.wav", donnees: octets("RIFF"), url: "data:audio/wav;base64,AAAA" };
+    const rendus = await recharger([
+      noeud("sm", "sampler-midi", { parametres: {}, audioNom: "piano.wav", audioChemin: "D:/s/piano.wav" }),
+      noeud("sp", "sampler-personnalise", { parametres: {}, audioNom: "piano.wav", audioChemin: "D:/s/piano.wav" }),
+    ]);
+    for (const n of rendus) {
+      expect(n.data.audioFichier.name).toBe("piano.wav");
+      expect(n.data.audioFichier.type).toBe("audio/wav");
+    }
+    expect(rendus.map((n) => n.data.audioUrl)).toEqual(adresses);
+  });
+
+  it("UNE CAPTURE MIDI relit sa performance écrite à l'arrêt (V2)", async () => {
+    disque["D:/t/prises/p.mid"] = { nom: "p.mid", donnees: octets("MThd") };
+    const [n] = await recharger([noeud("c", "capture-midi", { parametres: {}, midiNom: "transcription.mid", midiChemin: "D:/t/prises/p.mid" })]);
+    expect(n.data.midiFichier.type).toBe("audio/midi");
+    expect(await contenu(n.data.midiFichier)).toBe("MThd");
+    expect(n.data.midiChemin, "le chemin reste, pour la sauvegarde suivante").toBe("D:/t/prises/p.mid");
+  });
+
+  // LE SAMPLER PERSONNALISÉ RECEVAIT UN RÉGLAGE « CHEMIN » QUE SA FICHE NE DÉCLARE PAS : l'ouverture
+  // le disait « réglage perdu », et ne relisait rien. Un projet ancien le voit passer à sa place.
+  it("UN PROJET ANCIEN : le « Chemin » non déclaré du Sampler personnalisé passe dans son chemin d'échantillon", async () => {
+    disque["D:/s/goutte.wav"] = { nom: "goutte.wav", donnees: octets("RIFF") };
+    const [n] = await recharger([noeud("sp", "sampler-personnalise", { parametres: { Volume: 80, Chemin: "D:/s/goutte.wav" }, audioNom: "goutte.wav" })]);
+    expect(n.data.parametres).toEqual({ Volume: 80 });
+    expect(n.data.audioChemin).toBe("D:/s/goutte.wav");
+    expect(n.data.audioFichier.name).toBe("goutte.wav");
+  });
+});
+
+describe("rechargerFichiersPersistes : tout genre à fichier sait se relire", () => {
+  it("LES GENRES QU'ELLE RELIT SONT EXACTEMENT CEUX QUI POSENT UN FICHIER", () => {
+    // Un genre ajouté à `core/saisies.ts` avec un fichier, sans dire ici comment il se relit, serait
+    // dit introuvable à chaque ouverture : le rapport et la relecture lisent la même table.
+    expect([...GENRES_RELUS].sort()).toEqual(GENRES_A_FICHIER.map((g) => g.genre).sort());
   });
 });
 
