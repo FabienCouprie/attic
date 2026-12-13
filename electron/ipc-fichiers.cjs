@@ -236,7 +236,7 @@ function installerIpcFichiers({
   });
 
   // --- IPC : écrire un fichier binaire à un chemin donné (sans dialogue) ---
-  ipcMain.handle("fichier:ecrire", async (_event, { chemin, buffer }) => {
+  ipcMain.handle("fichier:ecrire", async (_event, { chemin, buffer, sansCreerDossier }) => {
     // LE PREMIER MAILLON DE LA CHAINE EST COUPE ICI. Ce pont ecrivait a n'importe quel chemin en
     // creant les dossiers, sans une ligne de validation ; combine a `fichier:ouvrir-chemin`, « ecrire
     // un script puis l'ouvrir » etait complet a partir d'un fichier recu. La regle vit dans
@@ -263,7 +263,17 @@ function installerIpcFichiers({
     }
     try {
       const dir = path.dirname(chemin);
-      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      // UN PROJET DÉJÀ ENREGISTRÉ NE RECRÉE PAS SON DOSSIER (D26-A, décision de Fabien du 2026-12-13).
+      // MESURÉ : un dossier de projet supprimé ou déplacé pendant la séance revenait au battement
+      // suivant, avec le seul projet ; déplacé, deux copies divergeaient sans un mot. Le rendu le
+      // demande pour ses écritures de projet ; les autres écritures créent leurs dossiers comme avant.
+      if (!fs.existsSync(dir)) {
+        if (sansCreerDossier === true) {
+          console.error(`[attic] fichier:ecrire REFUSE: ${chemin} — son dossier n'existe plus, et il n'est pas recréé`);
+          return null;
+        }
+        fs.mkdirSync(dir, { recursive: true });
+      }
       const data = typeof buffer === "string" ? Buffer.from(buffer, "utf-8") : Buffer.from(buffer);
       // PAR UN TEMPORAIRE RENOMMÉ, et non plus en place : une mort pendant l'écriture laissait le projet
       // coupé, illisible (D18-A). Un fichier tenu par un autre programme s'écrit en place, comme avant.
@@ -470,6 +480,21 @@ function installerIpcFichiers({
       return (await fs.promises.stat(chemin)).size;
     } catch {
       return null;
+    }
+  });
+
+  // --- IPC : ce qu'il y a à un chemin : « dossier », « fichier », « absent », ou `null` si on ne sait pas ---
+  // LA VRAIE CAUSE D'UNE ÉCRITURE REFUSÉE (D27-A). MESURÉ le 2026-12-13 : un projet dont le dossier
+  // avait disparu, ou dont un fichier avait pris la place, recevait « disque plein, fichier verrouillé,
+  // ou dossier non autorisé », trois causes dont aucune n'était la vraie. Le rendu demande ici ce
+  // qu'est devenu le dossier. Rien ne se lit ni ne s'écrit : `fichier:lire-texte` dit déjà si un
+  // chemin existe, ce canal ne donne pas plus.
+  ipcMain.handle("fichier:nature", async (_event, chemin) => {
+    if (typeof chemin !== "string" || !path.isAbsolute(chemin)) return null;
+    try {
+      return (await fs.promises.stat(chemin)).isDirectory() ? "dossier" : "fichier";
+    } catch (err) {
+      return err?.code === "ENOENT" || err?.code === "ENOTDIR" ? "absent" : null;
     }
   });
 

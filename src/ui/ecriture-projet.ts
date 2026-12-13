@@ -15,6 +15,7 @@
 //
 // LE PONT EST PRÊTÉ, et typé aussi souplement qu'avant : `sauvegarder` lui passe `window.api`. Un
 // test lui passe un pont témoin, et parcourt ainsi chaque chemin de la cascade sans Electron.
+import { messageDuRefus, SANS_CREER_DOSSIER } from "./dossier-du-projet";
 
 /** Ce que la cascade rend : le chemin retenu, vide si le dialogue a été fermé, ou l'abandon d'un refus. */
 export type IssueEcriture = { abandon: false; chemin: string | null | undefined } | { abandon: true };
@@ -76,7 +77,10 @@ export async function ecrireParLePont(api: any, demande: DemandeEcriture): Promi
     // processus principal, donc d'aucune racine, et le pont refuse d'y écrire. Un appui sur
     // Entrée confirme l'emplacement ; le dialogue accorde alors la racine, et écrit. Aucun chemin
     // nommé par le rendu ne fonde de racine — c'est la règle de `electron/capacites-chemins.cjs`.
-    const ecrit = await api.ecrireFichier(filePath, json);
+    //
+    // SANS RECRÉER SON DOSSIER (D26-A) : un dossier déplacé ou supprimé refuse l'écriture, et le
+    // dialogue s'ouvre comme pour tout refus. Voir `ui/dossier-du-projet.ts`.
+    const ecrit = await api.ecrireFichier(filePath, json, SANS_CREER_DOSSIER);
     if (!ecrit) {
       filePath = await api.sauvegarderFichier({
         defaultPath: filePath,
@@ -86,7 +90,9 @@ export async function ecrireParLePont(api: any, demande: DemandeEcriture): Promi
         dossierTravail: repertoire || undefined,
       });
       if (!filePath) {
-        if (typeof alert !== "undefined") alert(t("persistance.ecritureRefusee").replace("{chemin}", String(currentFilePath)));
+        // LA VRAIE CAUSE quand c'est le dossier (D27-A), les trois causes générales sinon.
+        const cles = { general: "persistance.ecritureRefusee", sansDossier: "persistance.ecritureSansDossier" };
+        if (typeof alert !== "undefined") alert(await messageDuRefus(api, String(currentFilePath), cles, t));
         return { abandon: true };
       }
     }

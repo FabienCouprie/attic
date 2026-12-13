@@ -8,6 +8,7 @@ import type { Pochette } from "./pochette";
 import { Mp3Encoder } from "./lame";
 import { frequenceDuFichier } from "./frequence-source";
 import { verifierLongueurDecodable } from "./duree-decodable";
+import { estFichierDisparu, FichierDisparu } from "./echecs-lisibles";
 
 /**
  * Décode un fichier à SA fréquence, lue dans son en-tête : `decodeAudioData` rééchantillonne vers
@@ -16,7 +17,29 @@ import { verifierLongueurDecodable } from "./duree-decodable";
  * illisible, ce qui garde alors l'ancien comportement.
  */
 export async function decoderFichier(fichier: File, ctx: BaseAudioContext): Promise<AudioBuffer> {
-  return decoderOctets(await fichier.arrayBuffer(), ctx);
+  let octets: ArrayBuffer;
+  try {
+    octets = await fichier.arrayBuffer();
+  } catch (e) {
+    // UN FICHIER CHOISI PUIS EFFACÉ DIT LEQUEL (D28-B) : voir `echecs-lisibles.ts`.
+    if (estFichierDisparu(e)) throw new FichierDisparu(cheminDuFichierChoisi(fichier) || fichier.name);
+    throw e;
+  }
+  return decoderOctets(octets, ctx);
+}
+
+/**
+ * Le chemin d'un fichier choisi, que le pont d'Electron connaît (`webUtils.getPathForFile`), ou « »
+ * hors d'Electron et pour un fichier fabriqué en mémoire.
+ */
+function cheminDuFichierChoisi(fichier: File): string {
+  const api = (globalThis as { api?: { cheminFichier?: (f: File) => unknown } }).api;
+  try {
+    const chemin = api?.cheminFichier?.(fichier);
+    return typeof chemin === "string" ? chemin : "";
+  } catch {
+    return "";
+  }
 }
 
 async function decoderOctets(donnees: ArrayBuffer, ctx: BaseAudioContext): Promise<AudioBuffer> {
