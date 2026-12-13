@@ -7,6 +7,7 @@
 import { useI18n } from "../i18n";
 import type { VueProps } from "../ui/registre-vues";
 import { useGestes } from "../ui/gestes-noeud";
+import { fichierChoisi } from "../ui/champ-fichier";
 
 export function VueUploadMidi({ id, data }: VueProps) {
   const { t } = useI18n();
@@ -15,7 +16,7 @@ export function VueUploadMidi({ id, data }: VueProps) {
     <div className="attic-node-fichier" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
       <label className="attic-node-fichier-btn">
         {data.midiNom ? t("btn.changer.midi") : t("btn.charger.midi")}
-        <input type="file" accept=".mid,.midi" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) gestes.onChargerMidi(id, f); }} />
+        <input type="file" accept=".mid,.midi" hidden onChange={(e) => { const f = fichierChoisi(e); if (f) gestes.onChargerMidi(id, f); }} />
       </label>
       {data.midiNom && <div className="attic-node-fichier-nom">{data.midiNom}</div>}
     </div>
@@ -31,14 +32,19 @@ export function VueUploadMidi({ id, data }: VueProps) {
 // c'est le paramètre « Instrument » du « Lecteur MIDI », que son exécuteur lit. Un second sélecteur
 // mutait de surcroît `data` sans passer par `setNodes`, donc React n'en aurait rien vu.
 
+// LES TROIS VUES QUI SUIVENT N'ÉCRIVENT RIEN SUR `data` : elles passent le fichier à leur geste, qui
+// l'écrit sur le nœud du canevas. Après un run, `data` est une copie fusionnée avec le résultat, et ce
+// qu'on y écrivait se perdait. Voir `poserFichierLocal` dans `ui/hooks/useChargementMedias.ts`.
+
 // ── Chargement d'un modèle ONNX ──
-export function VueUploadOnnx({ data }: VueProps) {
+export function VueUploadOnnx({ id, data }: VueProps) {
   const { t } = useI18n();
+  const gestes = useGestes();
   return (
     <div className="attic-node-fichier" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
       <label className="attic-node-fichier-btn">
         {data.modeleFichier?.name || t("btn.charger.onnx")}
-        <input type="file" accept=".onnx" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) data.modeleFichier = f; }} />
+        <input type="file" accept=".onnx" hidden onChange={(e) => { const f = fichierChoisi(e); if (f) gestes.onChargerModele(id, f); }} />
       </label>
     </div>
   );
@@ -48,14 +54,13 @@ export function VueUploadOnnx({ data }: VueProps) {
 export function VueUploadIR({ id, data }: VueProps) {
   const { t } = useI18n();
   const gestes = useGestes();
-  const d = data;
   return (
     <div className="attic-node-fichier" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
       <label className="attic-node-fichier-btn">
-        {d.irNom ? t("btn.changer.audio") : t("btn.charger.ir")}
-        <input type="file" accept="audio/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { d.irFichier = f; d.irNom = f.name; gestes.onChargerIR(id, f); } }} />
+        {data.irNom ? t("btn.changer.audio") : t("btn.charger.ir")}
+        <input type="file" accept="audio/*" hidden onChange={(e) => { const f = fichierChoisi(e); if (f) gestes.onChargerIR(id, f); }} />
       </label>
-      {d.irNom && <div className="attic-node-fichier-nom">{d.irNom}</div>}
+      {data.irNom && <div className="attic-node-fichier-nom">{data.irNom}</div>}
     </div>
   );
 }
@@ -64,26 +69,13 @@ export function VueUploadIR({ id, data }: VueProps) {
 export function VueUploadPd({ id, data }: VueProps) {
   const { t } = useI18n();
   const gestes = useGestes();
-  const d = data;
   return (
     <div className="attic-node-fichier" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
       <label className="attic-node-fichier-btn">
-        {d.pureDataNom ? t("btn.changer.pd") : t("btn.charger.pd")}
-        <input
-          type="file"
-          accept=".pd"
-          hidden
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) {
-              d.pureDataFichier = f;
-              d.pureDataNom = f.name;
-              gestes.onChangerParametre(id, "Patch", `${f.name}@${f.lastModified}`);
-            }
-          }}
-        />
+        {data.pureDataNom ? t("btn.changer.pd") : t("btn.charger.pd")}
+        <input type="file" accept=".pd" hidden onChange={(e) => { const f = fichierChoisi(e); if (f) gestes.onChargerPatchPd(id, f); }} />
       </label>
-      {d.pureDataNom && <div className="attic-node-fichier-nom">{d.pureDataNom}</div>}
+      {data.pureDataNom && <div className="attic-node-fichier-nom">{data.pureDataNom}</div>}
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { FormeOnde } from "./FormeOnde";
 import { SelecteurMultiZones } from "./SelecteurMultiZones";
 import type { VueProps } from "../ui/registre-vues";
 import { useGestes } from "../ui/gestes-noeud";
+import { fichierChoisi } from "../ui/champ-fichier";
 
 import { LecteurAudio } from "../ui/lecteur-audio";
 export function VueFormeOnde({ data }: VueProps) {
@@ -65,7 +66,7 @@ export function VueUploadAudio({ id, data }: VueProps) {
     <div className="attic-node-fichier" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
       <label className="attic-node-fichier-btn">
         {data.audioNom ? t("btn.changer.audio") : t("btn.charger.audio")}
-        <input type="file" accept="audio/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) gestes.onChargerAudio(id, f); }} />
+        <input type="file" accept="audio/*" hidden onChange={(e) => { const f = fichierChoisi(e); if (f) gestes.onChargerAudio(id, f); }} />
       </label>
       {data.audioNom && <div className="attic-node-fichier-nom">{data.audioNom}</div>}
       {data.audioUrl && lecteurVisible && (
@@ -83,7 +84,7 @@ export function VueUploadImage({ id, data }: VueProps) {
     <div className="attic-node-fichier" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
       <label className="attic-node-fichier-btn">
         {data.imageNom ? t("btn.changer.image") : t("btn.charger.image")}
-        <input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) gestes.onChargerImage(id, f); }} />
+        <input type="file" accept="image/*" hidden onChange={(e) => { const f = fichierChoisi(e); if (f) gestes.onChargerImage(id, f); }} />
       </label>
       {data.imageNom && <div className="attic-node-fichier-nom">{data.imageNom}</div>}
     </div>
@@ -98,7 +99,7 @@ export function VueUploadSvg({ id, data }: VueProps) {
     <div className="attic-node-fichier" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
       <label className="attic-node-fichier-btn">
         {data.svgNom ? t("btn.changer.svg") : t("btn.charger.svg")}
-        <input type="file" accept=".svg" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) gestes.onChargerSvg(id, f); }} />
+        <input type="file" accept=".svg" hidden onChange={(e) => { const f = fichierChoisi(e); if (f) gestes.onChargerSvg(id, f); }} />
       </label>
       {data.svgNom && <div className="attic-node-fichier-nom">{data.svgNom}</div>}
     </div>
@@ -113,7 +114,7 @@ export function VueUploadPdf({ id, data }: VueProps) {
     <div className="attic-node-fichier" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
       <label className="attic-node-fichier-btn">
         {data.pdfNom ? t("btn.changer.pdf") : t("btn.charger.pdf")}
-        <input type="file" accept=".pdf,application/pdf" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) gestes.onChargerPdf(id, f); }} />
+        <input type="file" accept=".pdf,application/pdf" hidden onChange={(e) => { const f = fichierChoisi(e); if (f) gestes.onChargerPdf(id, f); }} />
       </label>
       {data.pdfNom && <div className="attic-node-fichier-nom">{data.pdfNom}</div>}
     </div>

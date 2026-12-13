@@ -20,7 +20,7 @@ import { createContext, useContext, useMemo, type MutableRefObject } from "react
 import type { Zone } from "./noeud-atelier";
 
 /**
- * Les gestes qu'`App.tsx` offre à chaque nœud par `callbacksNoeud`, les treize, ni plus ni moins.
+ * Les gestes qu'`App.tsx` offre à chaque nœud par `callbacksNoeud`, ni plus ni moins.
  *
  * Deux d'entre eux, l'enregistrement et la découpe, étaient posés sur les nœuds sans être déclarés :
  * les vues qui les lisaient les affirmaient elles-mêmes.
@@ -35,6 +35,8 @@ export interface GestesNoeud {
   onChargerSvg: (id: string, fichier: File) => void;
   onChargerPdf: (id: string, fichier: File) => void;
   onChargerIR: (id: string, fichier: File) => void;
+  onChargerPatchPd: (id: string, fichier: File) => void;
+  onChargerModele: (id: string, fichier: File) => void;
   onChangerEnregistrement: (id: string, blob: Blob) => void;
   onChangerParametre: (id: string, nom: string, valeur: string | number) => void;
   onChangerZones: (id: string, zones: Zone[]) => void;
