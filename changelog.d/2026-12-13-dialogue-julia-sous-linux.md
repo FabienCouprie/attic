@@ -1,0 +1,8 @@
+### Fixed
+
+- **SOUS LINUX, LE DIALOGUE QUI DÉSIGNE JULIA MONTRE L'EXÉCUTABLE.** Demande de Fabien du 2026-12-12 (« à corriger »), sur un relevé fait en relisant `BUILD-LINUX.md`.
+  - **Le défaut** : `julia:choisir-executable` (`electron/ipc-scripts.cjs`) ne proposait qu'un filtre `exe`, sur tout système. Sous Linux, `julia` n'a pas d'extension : le dialogue ne l'aurait pas montré, et la personne n'aurait pu désigner son Julia que par `config.json` ou `ATTIC_JULIA`. Le dialogue de Python, lui, passe à « Tous » hors de Windows.
+  - **La correction** : le même partage que pour Python. Sous Windows, le filtre `exe` reste le seul, comme avant ; ailleurs, « Tous ».
+  - **Garde** : `electron/dialogues-interpretes.test.ts` installe pour de bon les canaux de `ipc-scripts.cjs`, avec de faux objets d'Electron, et lit les filtres que le dialogue reçoit, Python et Julia, `process.platform` posé à `linux` puis à `win32` le temps de l'appel. La détection ne lance aucun interprète : les fichiers de chemin enregistré désignent un fichier qui existe. Rouge avant la correction, sur le seul cas de Julia sous Linux ; vert après.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` à 0 erreur et 26 avertissements, aucun dans les fichiers touchés ; passe complète sur master `d8f117ca` en 601 s, 1 063 fichiers et 15 552 cas, 15 503 verts et 49 sautés, aucun rouge. Après la fusion de master `4ffd1595`, qui change le même fichier (PR #643), `tsc -b` et `oxlint` donnent le même résultat, et le garde passe avec ceux de la documentation et les tests d'`electron/` qui touchent `ipc-scripts.cjs` (voir l'entrée de `BUILD-LINUX.md`).
+  - **Non vérifié sous Linux** : aucune machine Linux ne l'a ouvert. Sous Windows, rien ne change, et il n'y a donc rien à voir dans l'application.

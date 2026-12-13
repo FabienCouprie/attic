@@ -322,7 +322,11 @@ function installerIpcScripts({ ipcMain, app, BrowserWindow, dialog, showOpenDial
   ipcMain.handle("julia:choisir-executable", async (event) => {
     const resultat = await showOpenDialogSuivi(fenetreDe(BrowserWindow, event), {
       title: "Sélectionner l'exécutable Julia",
-      filters: [{ name: "Julia", extensions: ["exe"] }],
+      // HORS DE WINDOWS, `julia` N'A PAS D'EXTENSION : un filtre `exe` seul l'aurait caché, comme il
+      // aurait caché `python3` sans le partage ci-dessus. Gardé par `dialogues-interpretes.test.ts`.
+      filters: process.platform === "win32"
+        ? [{ name: "Julia", extensions: ["exe"] }]
+        : [{ name: "Tous", extensions: ["*"] }],
       properties: ["openFile"],
     });
     if (resultat.canceled || !resultat.filePaths.length) return null;
