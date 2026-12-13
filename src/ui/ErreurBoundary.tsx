@@ -24,12 +24,21 @@
 // l'application. Les prises en cours, qui vivent hors de l'atelier, s'arrêtent et s'écrivent d'abord,
 // comme à toute fermeture (D21-C) ; sans prise, la réponse part aussitôt. Voir
 // `hooks/useSauvegardeAutomatique.ts`.
+//
+// UNE PRISE QUI TOURNE SOUS LA CHUTE SE DIT, ET NE S'ARRÊTE QU'À LA DEMANDE OU AU DÉPART DE LA PAGE
+// (D46-A, D39-A, D40-A, 2026-12-13). Mesuré le même jour : la prise continuait sous cet écran, micro
+// ouvert, sans un mot ; « Réessayer » rechargeait sans l'arrêter, et elle revenait coupée de sa
+// dernière seconde ; « Ouvrir sans le graphe en cours » la laissait rattachée à rien. L'écran la dit
+// et offre de l'arrêter (`ui/prises-sous-la-chute.tsx`) ; « Réessayer » l'arrête et l'écrit avant de
+// recharger, comme « Recharger la fenêtre » (D36-A) ; la mise de côté l'arrête d'abord, et le fichier
+// la porte sur son nœud (`ui/sans-le-graphe.ts`).
 import { Component, type ErrorInfo, type ReactNode } from "react";
 // `traduire` et non le crochet : une classe n'en a pas, et cet écran remplace l'application entière.
 import { traduire } from "../i18n";
 import { arreterLesCaptures } from "./captures-en-cours";
 import { BORNE_DES_CAPTURES_MS } from "./hooks/useSauvegardeAutomatique";
 import { MARQUE_FRONTIERE } from "./marque-frontiere";
+import { PrisesSousLaChute } from "./prises-sous-la-chute";
 import { chuteAvantCeChargement, mettreDeCoteLeGrapheEnCours, noterLaChute, type IssueMiseDeCote } from "./sans-le-graphe";
 
 /** Ce que le préchargement offre pour la fermeture : `electron/preload.cjs`. */
@@ -96,10 +105,20 @@ export class ErreurBoundary extends Component<Props, State> {
 
   private recharger = () => (this.props.recharger ?? rechargerLaPage)();
 
-  /** Le graphe part dans un fichier, puis la page recharge sur un canevas vide ; un dialogue fermé ne fait rien. */
+  /** « Réessayer » : les prises s'arrêtent et s'écrivent, puis la page recharge (D39-A). */
+  private reessayer = async () => {
+    await arreterLesCaptures(BORNE_DES_CAPTURES_MS);
+    this.recharger();
+  };
+
+  /**
+   * Les prises s'arrêtent et s'écrivent (D40-A), le graphe part dans un fichier qui les porte, puis la
+   * page recharge sur un canevas vide ; un dialogue fermé ne recharge pas.
+   */
   private ouvrirSansLeGraphe = async () => {
     this.setState({ occupee: true, echec: null });
     try {
+      await arreterLesCaptures(BORNE_DES_CAPTURES_MS);
       const r = await (this.props.mettreDeCote ?? mettreDeCoteLeGrapheEnCours)();
       if (r.issue === "abandon") { this.setState({ occupee: false }); return; }
       this.recharger();
@@ -114,8 +133,9 @@ export class ErreurBoundary extends Component<Props, State> {
         <div style={{ padding: 40, fontFamily: "monospace", color: "#e44", background: "#111", height: "100vh" }}>
           <h2>{traduire("erreurInterface.titre")}</h2>
           <pre>{this.state.erreur.message}</pre>
+          <PrisesSousLaChute />
           <pre style={{ fontSize: 11, marginTop: 16, opacity: 0.6 }}>{this.state.erreur.stack}</pre>
-          <button onClick={this.recharger} style={STYLE_BOUTON}>{traduire("erreurInterface.reessayer")}</button>
+          <button onClick={() => void this.reessayer()} style={STYLE_BOUTON}>{traduire("erreurInterface.reessayer")}</button>
           {this.chuteAvant && (
             <button onClick={this.ouvrirSansLeGraphe} disabled={this.state.occupee} style={STYLE_BOUTON}>
               {traduire("erreurInterface.sansLeGraphe")}

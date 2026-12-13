@@ -21,8 +21,17 @@
 // téléchargement en mode web. « Importer un projet » le relit. Un dialogue fermé n'efface rien. Le
 // fichier courant est oublié avec l'en-cours : la sauvegarde automatique n'écrira pas un canevas vide
 // dans le projet, qui reste sur le disque tel qu'il a été enregistré.
+//
+// ═══ LES PRISES QUI TOURNAIENT Y SONT, CHACUNE SUR SON NŒUD (D40-A, 2026-12-13) ═══
+//
+// Mesuré le même jour : une prise qui tournait sous la chute s'écrivait entière sous `prises/`, mais
+// le fichier mis de côté portait la prise d'avant sur son nœud, et la nouvelle n'était plus rattachée
+// à rien. La frontière arrête désormais les prises avant la mise de côté (`ErreurBoundary.tsx`), et
+// le fichier les porte par leurs notes (`porterLesPrises` de `ui/prises-notees.ts`) ; ces notes
+// partent une fois le fichier écrit, et restent si le dialogue est fermé.
 import { telechargerContenu } from "./ecriture-projet";
 import { demarrage, effacerEncoursDe, relectureAuRechargement, stockage, type Stockage } from "./fenetre";
+import { oublierLaPrise, porterLesPrises } from "./prises-notees";
 
 /** La marque d'une chute de la frontière globale, dans le `sessionStorage` de la fenêtre. */
 export const CLE_CHUTE = "attic-chute-globale";
@@ -74,6 +83,19 @@ export interface Moyens {
 }
 
 /**
+ * L'en-cours, chaque nœud portant la prise de la fenêtre `id` (D40-A), par la règle de la reprise ;
+ * tel quel, au caractère près, s'il n'en porte aucune.
+ */
+function avecLesPrises(encours: string, id: string, notes: Stockage | undefined): { texte: string; chemins: string[] } {
+  try {
+    const g = JSON.parse(encours) as { nodes?: unknown };
+    if (!Array.isArray(g.nodes)) return { texte: encours, chemins: [] };
+    const porte = porterLesPrises(g.nodes as { id: string; data: Record<string, unknown> }[], id, notes);
+    return porte.chemins.length ? { texte: JSON.stringify({ ...g, nodes: porte.noeuds }), chemins: porte.chemins } : { texte: encours, chemins: [] };
+  } catch { return { texte: encours, chemins: [] }; }
+}
+
+/**
  * Met de côté, dans un fichier, le graphe que relirait un rechargement, puis l'efface avec son fichier
  * courant. Rend « abandon » si le dialogue est fermé, sans rien effacer, et « rien » s'il n'y a pas
  * d'en-cours. LÈVE si le stockage refuse l'effacement.
@@ -85,15 +107,18 @@ export async function mettreDeCoteLeGrapheEnCours(m: Moyens = {}): Promise<Issue
   if (relu.encours === null) return { issue: "rien" };
   const nom = `attic-mis-de-cote-${(m.maintenant ?? new Date()).toISOString().slice(0, 10)}.json`;
   const pont = "pont" in m ? m.pont : (globalThis as { api?: Pont }).api;
+  const { texte, chemins } = avecLesPrises(relu.encours, m.id ?? demarrage().id, partage);
   let ou: string | null = null;
   if (pont?.sauvegarderFichier) {
     ou = await pont.sauvegarderFichier({
-      defaultPath: nom, filters: [{ name: "Workflow Attic", extensions: ["json"] }], data: relu.encours,
+      defaultPath: nom, filters: [{ name: "Workflow Attic", extensions: ["json"] }], data: texte,
     });
     if (!ou) return { issue: "abandon" };
   } else {
-    (m.telecharger ?? ((contenu, n) => telechargerContenu(contenu, n, "application/json")))(relu.encours, nom);
+    (m.telecharger ?? ((contenu, n) => telechargerContenu(contenu, n, "application/json")))(texte, nom);
   }
+  // LE FICHIER PORTE DÉSORMAIS CES PRISES : leurs notes partent, la page rechargée n'a plus à les rendre.
+  for (const chemin of chemins) oublierLaPrise(chemin, partage);
   // L'EN-COURS PARTAGÉ N'EST EFFACÉ QUE S'IL ÉTAIT RELU : signé d'une autre fenêtre, il est le sien.
   if (relu.depuis === "partage") effacerEncoursDe(partage);
   effacerEncoursDe(propre);
