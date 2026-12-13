@@ -111,6 +111,11 @@
       "nsis": "1.2.1"
     },
     "beforePack": "./scripts/makensis-sans-cmd.cjs",
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false
+    },
     "compression": "normal",
     "files": [
       "dist/**/*",

@@ -7,8 +7,9 @@ import { describe, expect, it } from "vitest";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { juger, adresseInspecteur, argumentsDeLancement, MINIMUM_FONCTIONS } = require("./lancer-le-paquet.cjs") as {
+const { juger, jugerFusibles, adresseInspecteur, argumentsDeLancement, MINIMUM_FONCTIONS } = require("./lancer-le-paquet.cjs") as {
   juger: (releve: unknown, attendu: { noms: string[]; version: string; empaquete: boolean }) => string[];
+  jugerFusibles: (nonCoupes: string[]) => string[];
   adresseInspecteur: (texte: string) => string | null;
   argumentsDeLancement: (o: { app: string | null; profil: string; sansBacASable: boolean }) => string[];
   MINIMUM_FONCTIONS: number;
@@ -109,6 +110,16 @@ describe("le jugement d'un lancement", () => {
       r.exemples = 0;
     });
     expect(fautes).toHaveLength(3);
+  });
+});
+
+describe("les fusibles de l'exécutable construit", () => {
+  it("NOMME CHAQUE FUSIBLE RESTÉ OUVERT, et rien quand les trois sont coupés", () => {
+    expect(jugerFusibles([])).toEqual([]);
+    const fautes = jugerFusibles(["runAsNode", "enableNodeCliInspectArguments"]);
+    expect(fautes).toHaveLength(2);
+    expect(fautes[0]).toContain("« runAsNode »");
+    expect(fautes[1]).toContain("« enableNodeCliInspectArguments »");
   });
 });
 
