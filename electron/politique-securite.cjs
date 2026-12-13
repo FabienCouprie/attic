@@ -27,10 +27,17 @@ const CONNECT = `connect-src 'self' ${SCHEMA_RESSOURCE}: https://huggingface.co 
   + "https://*.xet-bridge-us.hf.co https://tfhub.dev https://*.tfhub.dev https://storage.googleapis.com "
   + "https://*.kaggle.com https://*.googleusercontent.com http://127.0.0.1:11434 http://localhost:11434 blob: data:";
 
-/** La politique du document. `unsafe-inline` reste pour les vues qui posent du style et du script en ligne. */
+/**
+ * La politique du document. `unsafe-inline` reste pour les vues qui posent du style et du script en ligne.
+ *
+ * AUCUN HÔTE DISTANT DANS `script-src`. jsdelivr y figurait pour le moteur ONNX de Transformers.js et
+ * pour l'ouvrier de Tesseract, qui viennent du paquet depuis le 2026-12-13 (voir
+ * `src/workers/moteur-onnx-transformers.js` et `src/plugins/ocr.ts`). Il reste dans `connect-src` pour
+ * les langues de Tesseract, qui sont des données.
+ */
 const CSP_DOCUMENT = [
   "default-src 'self' display-capture",
-  "script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline' blob: https://cdn.jsdelivr.net",
+  "script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline' blob:",
   "style-src 'self' 'unsafe-inline'",
   `media-src 'self' blob: data: stream: ${SCHEMA_MEDIA}:`,
   "img-src 'self' blob: data:",

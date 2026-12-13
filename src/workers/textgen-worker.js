@@ -1,8 +1,10 @@
 // src/workers/textgen-worker.js — Web Worker pour génération de texte
 // (GPT-2 et NLLB/mBART via Transformers.js).
 import { pipeline, env } from "@huggingface/transformers";
+import { poserMoteurOnnxLocal } from "./moteur-onnx-transformers.js";
 
 env.backends.onnx.wasm.proxy = true;
+poserMoteurOnnxLocal(env);
 
 const generators = new Map();
 

@@ -22,6 +22,15 @@ describe("la politique de sécurité, par destination", () => {
     expect(script, "sans wasm-unsafe-eval, Csound, Verovio et onnxruntime ne compilent plus").toContain("'wasm-unsafe-eval'");
   });
 
+  it("AUCUNE POLITIQUE N'ADMET DE SCRIPT VENU D'UN HÔTE DISTANT", () => {
+    // Le moteur ONNX de Transformers.js et l'ouvrier de Tesseract venaient de jsdelivr jusqu'au
+    // 2026-12-13 ; ils viennent du paquet. Un script d'un tiers s'exécuterait avec la page.
+    for (const [nom, csp] of [["document", CSP_DOCUMENT], ["cadre", CSP_CADRE], ["travailleur Vosk", CSP_TRAVAILLEUR_VOSK]]) {
+      const script = directive(csp, "script-src") ?? [];
+      expect(script.filter((s) => /^(https?:|wss?:|\*)/.test(s) || /\.[a-z]{2,}(\/|$)/i.test(s)), `script distant admis par le ${nom}`).toEqual([]);
+    }
+  });
+
   it("LA PAGE DU CADRE GARDE `unsafe-eval`, et ne charge rien de l'application", () => {
     expect(directive(CSP_CADRE, "script-src"), "le code d'un nœud installé ne s'évaluerait plus").toContain("'unsafe-eval'");
     expect(directive(CSP_CADRE, "default-src")).toEqual(["'none'"]);

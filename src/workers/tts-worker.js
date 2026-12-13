@@ -4,8 +4,10 @@
 import { pipeline, AutoTokenizer, SpeechT5ForTextToSpeech, SpeechT5HifiGan, Tensor, env } from "@huggingface/transformers";
 import { splitText, trimSilence, mergeAudioBuffers } from "./tts-utils.js";
 import { installerMiroirTts } from "./tts-local.js";
+import { poserMoteurOnnxLocal } from "./moteur-onnx-transformers.js";
 
 env.backends.onnx.wasm.proxy = true;
+poserMoteurOnnxLocal(env);
 
 // LA BIBLIOTHÈQUE PASSE PAR `env.fetch`, ET NON PAR LE `fetch` DU WORKER. Transformers.js 4.2.0 y
 // range, au chargement de son module, le `fetch` qu'il trouve alors ; le relais du miroir, posé

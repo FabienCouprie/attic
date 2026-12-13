@@ -4,20 +4,79 @@ import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
 import { traduire } from "../i18n";
 import { avecDoc } from "./notices";
-import { createWorker, PSM } from "tesseract.js";
+import { createWorker, PSM, type Worker as TesseractWorker } from "tesseract.js";
 import { estAnnulation } from "../core/annulation";
+
+// ═══ LE CODE DE TESSERACT VIENT DU PAQUET, JAMAIS D'UN CDN ═══
+//
+// Sans ces deux chemins, Tesseract.js 7 prend sur jsdelivr son ouvrier (`worker.min.js`) puis son
+// cœur. Mesuré le 2026-12-13 dans l'application construite, réseau coupé : le nœud tombait sur
+// `importScripts` de `cdn.jsdelivr.net/npm/tesseract.js@v7.0.0/dist/worker.min.js`.
+// - LE CŒUR EST LE FICHIER `.wasm.js`, qui porte son wasm en lui. Le `.js` du même nom irait
+//   chercher un `.wasm` à côté de lui, sous un nom que Vite aura haché. Un chemin qui finit par `js`
+//   est pris tel quel ; un dossier ferait choisir la variante, donc un fichier que rien n'émet.
+// - `workerBlobURL: false` : l'ouvrier se lance de son fichier même, comme les autres workers de
+//   l'application, au lieu d'un `blob:` qui ferait `importScripts` de ce fichier.
+// - LES LANGUES, elles, restent téléchargées au premier emploi (`@tesseract.js-data` sur jsdelivr),
+//   comme le dit la notice. Ce sont des données lues par le cœur, pas du code.
+// `moteur-onnx-transformers.test.ts` garde les deux chemins.
+const OUVRIER_TESSERACT = new URL("../../node_modules/tesseract.js/dist/worker.min.js", import.meta.url).href;
+const COEUR_TESSERACT = new URL(
+  "../../node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js",
+  import.meta.url,
+).href;
+
+/**
+ * Crée l'ouvrier de Tesseract, et rejette si son chargement échoue.
+ *
+ * TESSERACT.JS 7 NE REJETTE PAS `createWorker` QUAND UNE LANGUE NE VIENT PAS. Seul l'échec de
+ * l'action `load` rejette sa promesse, et sa chaîne de chargement avale le reste
+ * (`.catch(() => {})` de `createWorker.js`). Mesuré le 2026-12-13, réseau coupé : l'ouvrier venu du
+ * paquet chargeait, puis le nœud restait figé sur « loading language traineddata 0% », et l'erreur
+ * remontait à la page comme une exception non rattrapée. Quand l'ouvrier venait de jsdelivr, c'est
+ * `load` qui échouait, et le nœud tombait aussitôt.
+ * - `errorHandler` reçoit l'échec, et fait rejeter la création.
+ * - La bibliothèque ne rend l'ouvrier qu'en cas de succès. On relève donc celui qu'elle crée, par
+ *   `new Worker` au tout début de `createWorker`, avant toute attente, pour l'arrêter au lieu de le
+ *   laisser ouvert.
+ */
+async function creerOuvrierTesseract(langues: string, onProgress: (msg: string) => void): Promise<TesseractWorker> {
+  let echouer: (e: Error) => void = () => {};
+  const echec = new Promise<never>((_, rejeter) => { echouer = rejeter; });
+  const Natif = globalThis.Worker;
+  const crees: Worker[] = [];
+  globalThis.Worker = class extends Natif {
+    constructor(...args: ConstructorParameters<typeof Worker>) { super(...args); crees.push(this); }
+  };
+  let creation: Promise<TesseractWorker>;
+  try {
+    creation = createWorker(langues, undefined, {
+      workerPath: OUVRIER_TESSERACT,
+      corePath: COEUR_TESSERACT,
+      workerBlobURL: false,
+      errorHandler: (e) => echouer(new Error(String(e))),
+      logger: (m) => {
+        if (m?.status && m?.progress != null) {
+          onProgress(`${traduire("progress.ocr")} ${m.status} ${Math.round(m.progress * 100)}%`);
+        }
+      },
+    });
+  } finally {
+    globalThis.Worker = Natif;
+  }
+  try {
+    return await Promise.race([creation, echec]);
+  } catch (e) {
+    for (const w of crees) w.terminate();
+    throw e;
+  }
+}
 
 async function ocrImage(fichier: File, langues: string, onProgress: (msg: string) => void): Promise<string> {
   const codes = languesToArray(langues);
   const languesString = codes.length > 0 ? codes.join("+") : "eng";
   console.log("[ocr] langues brutes:", JSON.stringify(langues), "codes:", codes, "string:", languesString);
-  const worker = await createWorker(languesString, undefined, {
-    logger: (m) => {
-      if (m?.status && m?.progress != null) {
-        onProgress(`${traduire("progress.ocr")} ${m.status} ${Math.round(m.progress * 100)}%`);
-      }
-    },
-  });
+  const worker = await creerOuvrierTesseract(languesString, onProgress);
   try {
     await worker.setParameters({
       tessedit_pageseg_mode: PSM.AUTO,
