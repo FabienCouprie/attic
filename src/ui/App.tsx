@@ -28,6 +28,7 @@ import { useConnexions } from "./hooks/useConnexions";
 import { useCommandesBarre } from "./hooks/useCommandesBarre";
 import { BarreMeta } from "./BarreMeta";
 import { InspecteurDuCanevas } from "./InspecteurDuCanevas";
+import { abandonnerLesCapturesParties, type GrapheAffiche } from "./captures-en-cours";
 import type { NoeudAtelier } from "./noeud-atelier";
 import { usePersistance } from "./hooks/usePersistance";
 import { useMetaComposants } from "./hooks/useMetaComposants";
@@ -256,8 +257,16 @@ function Atelier() {
   const { supprimerMetaDuCatalogue } = useFenetresPartagees({
     noeudsRef, grapheRacineRef, pileRef, setNodes, setPluginsVersion, pushHistorique, supprimerNoeud, t, lang });
 
-  const { chargerMedia, changerEnregistrement, changerCaptureMidi, chargerIR, chargerPatchPd, chargerModele, retirerFichier } =
+  const { chargerMedia, changerEnregistrement, changerCaptureMidi, ouvrirUnePrise, chargerIR, chargerPatchPd, chargerModele, retirerFichier } =
     useChargementMedias({ envoyer, setNodes, reinitialiserNoeud, repertoire });
+  // UNE PRISE DONT LE NŒUD A QUITTÉ LE GRAPHE EST ABANDONNÉE : rien ne la montrerait plus, et le micro
+  // resterait ouvert. Changer de niveau de méta n'en abandonne aucune. Voir `captures-en-cours.ts`.
+  const grapheAfficheRef = useRef<GrapheAffiche | null>(null);
+  useEffect(() => {
+    const apres = { ids: new Set(nodes.map((n) => n.id)), niveau: pile.map((p) => p.metaId).join("/") };
+    abandonnerLesCapturesParties(grapheAfficheRef.current, apres);
+    grapheAfficheRef.current = apres;
+  }, [nodes, pile]);
 
   // LES GESTES OFFERTS À CHAQUE NŒUD, par le contexte de `ui/gestes-noeud.ts` et par lui seul : ils
   // étaient recopiés dans le `data` de chaque nœud en quatorze endroits, et ne le sont plus nulle part.
@@ -290,8 +299,9 @@ function Atelier() {
     onChargerIR: chargerIR,
     onChargerPatchPd: chargerPatchPd,
     onChargerModele: chargerModele, onRetirerFichier: retirerFichier, onChangerCaptureMidi: changerCaptureMidi,
+    onOuvrirPrise: ouvrirUnePrise,
   }), [setNodes, setEdges, reinitialiserNoeud, changerZones, supprimerNoeud, pushHistorique, lancerRef, perimerEtRelancer,
-    chargerMedia, changerEnregistrement, chargerIR, chargerPatchPd, chargerModele, retirerFichier, changerCaptureMidi]);
+    chargerMedia, changerEnregistrement, chargerIR, chargerPatchPd, chargerModele, retirerFichier, changerCaptureMidi, ouvrirUnePrise]);
   callbacksNoeudRef.current = callbacksNoeud;
   // LES MÊMES GESTES, FOURNIS PAR UN CONTEXTE dont la valeur ne change jamais : chaque appel lit la
   // version courante de `callbacksNoeud`. Le nœud et ses vues les lisent là. Voir `ui/gestes-noeud.ts`.

@@ -27,6 +27,10 @@
 // SIGNÉ D'UNE AUTRE. Un en-cours sans signature est une semence — un spec qui pose un graphe puis
 // recharge, une version antérieure — et il est repris tel quel, comme avant.
 
+// UNE PRISE ÉCRITE AU FIL EST NOTÉE jusqu'à ce que l'en-cours de sa fenêtre porte son chemin : chaque
+// écriture d'en-cours efface donc les notes qu'il rend inutiles. Voir `ui/prises-notees.ts`.
+import { oublierLesPrisesConnues } from "./prises-notees";
+
 /** Le paramètre d'adresse posé par le processus principal ; `electron/fenetres.cjs` a le même. */
 export const PARAMETRE_FENETRE = "fenetre";
 export const VALEUR_NOUVELLE = "nouvelle";
@@ -157,14 +161,18 @@ const signer = (encours: object, id: string) => JSON.stringify({ ...encours, fen
  * dépassé veut dire.
  */
 export function ecrireEncours(encours: object, fichier: string | null, d: Destinations = {}): void {
-  const texte = signer(encours, d.id ?? demarrage().id);
+  const id = d.id ?? demarrage().id;
+  const texte = signer(encours, id);
   ecrireDans(d.propre ?? stockage("sessionStorage"), texte, fichier);
   ecrireDans(d.partage ?? stockage("localStorage"), texte, fichier);
+  oublierLesPrisesConnues(encours, id, d.partage ?? stockage("localStorage"));
 }
 
 /** Écrit la seule copie de la fenêtre : l'en-cours partagé est laissé à une autre. */
 export function ecrireEncoursPropre(encours: object, fichier: string | null, d: Destinations = {}): void {
-  ecrireDans(d.propre ?? stockage("sessionStorage"), signer(encours, d.id ?? demarrage().id), fichier);
+  const id = d.id ?? demarrage().id;
+  ecrireDans(d.propre ?? stockage("sessionStorage"), signer(encours, id), fichier);
+  oublierLesPrisesConnues(encours, id, d.partage ?? stockage("localStorage"));
 }
 
 /** Le fichier courant a changé : la copie de la fenêtre le retient pour son rechargement. */

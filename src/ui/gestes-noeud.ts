@@ -18,6 +18,8 @@
 // geste, et aucun chemin qui pose un nœud n'a plus à s'en souvenir.
 import { createContext, useContext, useMemo, type MutableRefObject } from "react";
 import type { Zone } from "./noeud-atelier";
+import type { SorteDeCapture } from "./captures-en-cours";
+import type { EcrivainDePrise } from "./prise-au-fil";
 
 /**
  * Les gestes qu'`App.tsx` offre à chaque nœud par `callbacksNoeud`, ni plus ni moins.
@@ -39,9 +41,12 @@ export interface GestesNoeud {
   onChargerModele: (id: string, fichier: File) => void;
   /** Le nœud oublie son fichier de ce genre, son nom et son chemin : voir `retirerFichier`. */
   onRetirerFichier: (id: string, genre: string) => void;
-  onChangerEnregistrement: (id: string, blob: Blob) => void;
-  /** La performance d'une Capture MIDI, écrite à l'arrêt comme une prise au micro. */
-  onChangerCaptureMidi: (id: string, fichier: File) => void;
+  /** Une prise rendue ; `ecrite`, le chemin où elle est déjà tout entière, écrite au fil. */
+  onChangerEnregistrement: (id: string, blob: Blob, ecrite?: string | null) => void;
+  /** La performance d'une Capture MIDI, écrite au fil comme une prise au micro. */
+  onChangerCaptureMidi: (id: string, fichier: File, ecrite?: string | null) => void;
+  /** L'écriture au fil d'une prise qui commence (D21-C) : voir `ouvrirUnePrise`. */
+  onOuvrirPrise: (id: string, sorte: SorteDeCapture, avant: string | null) => EcrivainDePrise;
   onChangerParametre: (id: string, nom: string, valeur: string | number) => void;
   onChangerZones: (id: string, zones: Zone[]) => void;
   onChangerDecoupe: (id: string, decoupe: Record<string, unknown>) => void;

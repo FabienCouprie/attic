@@ -66,13 +66,12 @@ const estDuMoteur = (chemin: string) => chemin.startsWith(MOTEUR + sep);
 const TABLE_DANS_UNE_REFERENCE = /\b(?:useRef|MutableRefObject|RefObject)\s*(?:<\s*(?:Readonly)?Map\s*<|\(\s*new\s+Map\b)/g;
 
 /**
- * CE QUI N'EST PAS UN CACHE, mesuré le 2026-11-18 : deux tables, chacune tenue par le composant qui
- * s'en sert et prêtée à personne. Le compte est épinglé par fichier : une table de plus, même là,
- * fait tomber le test.
+ * CE QUI N'EST PAS UN CACHE, mesuré le 2026-11-18 : une table, tenue par le crochet qui s'en sert
+ * et prêtée à personne. Le compte est épinglé par fichier : une table de plus, même là, fait tomber
+ * le test. La seconde, les notes que la capture MIDI tenait enfoncées dans `ui/Inspector.tsx`, a
+ * quitté React le 2026-12-13 avec la prise elle-même (décision D21-C) : voir `ui/captures-en-cours.ts`.
  */
 const TABLES_QUI_NE_SONT_PAS_LE_CACHE: Record<string, number> = {
-  // Les notes que le clavier de l'inspecteur tient enfoncées, rangées par numéro MIDI.
-  "ui/Inspector.tsx": 1,
   // Les minuteurs de la relance après un réglage, un par nœud réglé : ils restent à l'interface.
   "ui/hooks/useRelanceApresReglage.ts": 1,
 };
@@ -187,7 +186,7 @@ function importeLeCache(chemin: string): boolean {
 }
 
 describe("la frontière du cache du moteur", () => {
-  it("AUCUNE RÉFÉRENCE DE REACT NE TIENT UNE TABLE DANS L'INTERFACE, hors des deux qui ne sont pas le cache", () => {
+  it("AUCUNE RÉFÉRENCE DE REACT NE TIENT UNE TABLE DANS L'INTERFACE, hors de celle qui n'est pas le cache", () => {
     const comptes: Record<string, number> = {};
     for (const f of fichiers(UI)) {
       if (estDuMoteur(f)) continue;

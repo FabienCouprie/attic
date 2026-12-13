@@ -88,7 +88,7 @@ let dernierInstant = 0;
  * sur le disque, sous le chemin que porte le nœud. Trouvé par `ui/hooks/prise-au-micro.test.ts`,
  * qui refait une prise pendant que la première s'écrit.
  */
-function instantNeuf(): Date {
+export function instantNeuf(): Date {
   dernierInstant = Math.max(Date.now(), dernierInstant + 1);
   return new Date(dernierInstant);
 }

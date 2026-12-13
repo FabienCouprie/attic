@@ -19,7 +19,10 @@ import type { Dispatch, SetStateAction } from "react";
 import type { EnvoiDuCache } from "../moteur";
 
 import { creerUrlMedia } from "../urls-medias";
-import { avecLeCheminDeLaPrise, garderLaPrise, messagePriseNonEcrite, type ChampsDeLaPrise } from "../prises";
+import { avecLeCheminDeLaPrise, garderLaPrise, messagePriseNonEcrite, PRISE_AU_MICRO, type ChampsDeLaPrise } from "../prises";
+import { ouvrirPriseAuFil } from "../prise-au-fil";
+import { demarrage } from "../fenetre";
+import type { SorteDeCapture } from "../captures-en-cours";
 import { cheminAPoser } from "../fichiers-relus";
 import { GENRES_DE_SAISIE } from "../../core/saisies";
 
@@ -85,10 +88,16 @@ export function useChargementMedias({ envoyer, setNodes, reinitialiserNoeud, rep
    * reprise écrivent : voir `ui/prises.ts`. Le chemin de la prise remplacée part avec elle, sans quoi
    * l'ouverture relirait l'ancienne. Un refus se dit ici, au moment où la perte devient certaine.
    */
-  const poserUnePrise = useCallback((nid: string, blob: Blob, champs: Record<string, unknown>, prise?: ChampsDeLaPrise) => {
+  const poserUnePrise = useCallback((nid: string, blob: Blob, champs: Record<string, unknown>, prise = PRISE_AU_MICRO, ecrite?: string | null) => {
     envoyer({ genre: "oublier", ids: [nid] });
-    setNodes((nds2) => nds2.map((n) => n.id === nid ? { ...n, data: { ...n.data, ...champs } } : n));
+    // UNE PRISE ÉCRITE AU FIL EST DÉJÀ TOUT ENTIÈRE SUR LE DISQUE (D21-C) : le nœud reçoit son chemin
+    // avec elle, et rien ne s'écrit de plus. Une écriture au fil refusée en route revient ici sans
+    // chemin, et la prise s'écrit d'un bloc, comme avant.
+    setNodes((nds2) => nds2.map((n) => n.id === nid
+      ? { ...n, data: { ...n.data, ...champs, ...(ecrite ? { [prise.chemin]: ecrite } : {}) } }
+      : n));
     reinitialiserNoeud(nid);
+    if (ecrite) return;
     garderLaPrise((window as any).api, blob, repertoire, nid).then((issue) => {
       if ("chemin" in issue) setNodes((nds2) => avecLeCheminDeLaPrise(nds2, nid, blob, issue.chemin, prise));
       else if ("refus" in issue && typeof alert !== "undefined") alert(messagePriseNonEcrite(issue));
@@ -96,17 +105,31 @@ export function useChargementMedias({ envoyer, setNodes, reinitialiserNoeud, rep
   }, [envoyer, setNodes, reinitialiserNoeud, repertoire]);
 
   // Par le registre, comme le son chargé : la prise qu'elle remplace part d'elle-même.
-  const changerEnregistrement = useCallback((nid: string, blob: Blob) =>
-    poserUnePrise(nid, blob, { enregistrementBlob: blob, enregistrementUrl: creerUrlMedia(blob), enregistrementChemin: undefined }),
+  const changerEnregistrement = useCallback((nid: string, blob: Blob, ecrite?: string | null) =>
+    poserUnePrise(nid, blob, { enregistrementBlob: blob, enregistrementUrl: creerUrlMedia(blob), enregistrementChemin: undefined },
+      PRISE_AU_MICRO, ecrite),
   [poserUnePrise]);
 
   /**
    * LA PERFORMANCE D'UNE CAPTURE MIDI, ÉCRITE À L'ARRÊT COMME UNE PRISE AU MICRO, décidé par Fabien le
    * 2026-12-12 (V2). Elle ne vivait qu'en mémoire : le `.json` et la séance reprise la perdaient.
    */
-  const changerCaptureMidi = useCallback((nid: string, fichier: File) =>
-    poserUnePrise(nid, fichier, { midiFichier: fichier, midiNom: fichier.name, midiChemin: undefined }, PRISE_MIDI),
+  const changerCaptureMidi = useCallback((nid: string, fichier: File, ecrite?: string | null) =>
+    poserUnePrise(nid, fichier, { midiFichier: fichier, midiNom: fichier.name, midiChemin: undefined }, PRISE_MIDI, ecrite),
   [poserUnePrise]);
+
+  /**
+   * L'ÉCRITURE AU FIL D'UNE PRISE QUI COMMENCE, décidée par Fabien le 2026-12-13 (D21-C) : sous le
+   * même dossier qu'une prise écrite à l'arrêt, notée au nom de cette fenêtre pour que la séance
+   * reprise la retrouve après une mort. Voir `ui/prise-au-fil.ts` et `ui/prises-notees.ts`.
+   */
+  const ouvrirUnePrise = useCallback((nid: string, sorte: SorteDeCapture, avant: string | null) => {
+    const prise = sorte === "midi" ? PRISE_MIDI : PRISE_AU_MICRO;
+    return ouvrirPriseAuFil({
+      api: (window as any).api, dossier: repertoire, type: sorte === "midi" ? "audio/midi" : "audio/webm",
+      note: { id: nid, fenetre: demarrage().id, porte: prise.porte, cle: prise.chemin, avant },
+    });
+  }, [repertoire]);
 
   /**
    * UN FICHIER QUE LE NŒUD GARDE SANS PARAMÈTRE « CHEMIN » : la réponse impulsionnelle d'une
@@ -146,5 +169,5 @@ export function useChargementMedias({ envoyer, setNodes, reinitialiserNoeud, rep
   const retirerFichier = useCallback((nid: string, genre: string) =>
     poserFichierLocal(nid, fichierDuGenre(genre, undefined)), [poserFichierLocal]);
 
-  return { chargerMedia, changerEnregistrement, changerCaptureMidi, chargerIR, chargerPatchPd, chargerModele, retirerFichier };
+  return { chargerMedia, changerEnregistrement, changerCaptureMidi, ouvrirUnePrise, chargerIR, chargerPatchPd, chargerModele, retirerFichier };
 }

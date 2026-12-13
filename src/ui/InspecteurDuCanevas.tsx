@@ -121,21 +121,24 @@ function InspecteurRelie({
       onReinitialiser={tenirGeste(relancer, () => {
         if (sel) reinitialiserNoeud(sel.id);
       })}
-      onEnregistrer={tenirGeste(relancer, (id, blob) => {
+      onEnregistrer={tenirGeste(relancer, (id, blob, ecrite) => {
         // LA MÊME PRISE QUE DEPUIS LE NŒUD, par le geste qu'il porte : `changerEnregistrement` de
         // `hooks/useChargementMedias.ts`. L'inspecteur en tenait une seconde écriture, sans la purge
         // du cache ni la remise à zéro : MESURÉ, une prise refaite ici laissait le nœud « Terminé »,
         // sur le résultat de la précédente. Le geste vient du contexte, comme pour le nœud.
-        gestes.onChangerEnregistrement(id, blob);
+        gestes.onChangerEnregistrement(id, blob, ecrite);
       })}
-      onEnregistrerMidi={tenirGeste(relancer, (id, fichier) => {
+      onEnregistrerMidi={tenirGeste(relancer, (id, fichier, ecrite) => {
         // LE GESTE DE LA PRISE AU MICRO, `changerCaptureMidi` de `hooks/useChargementMedias.ts` : le
         // cache est vidé AVANT de poser le fichier, sans quoi un ré-enregistrement rejouait le
         // résultat de la prise précédente ; le nœud et son aval repartent en attente, MESURÉ par
         // `tests-e2e/prise-midi-dans-application.spec.ts` ; et depuis le 2026-12-13 (V2), la
         // performance est écrite sur le disque, d'où le projet rouvert la relit.
-        gestes.onChangerCaptureMidi(id, fichier);
+        gestes.onChangerCaptureMidi(id, fichier, ecrite);
       })}
+      // L'ÉCRITURE AU FIL D'UNE PRISE (D21-C) rend son écrivain, et ne passe donc pas par `tenirGeste`,
+      // qui ne rend rien. Elle ne lève pas : `ouvrirPriseAuFil` ne fait que le préparer.
+      onOuvrirPrise={gestes.onOuvrirPrise}
     />
   );
 }

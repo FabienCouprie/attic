@@ -13,7 +13,7 @@ import { estUniteMultiplicative } from "../audio/courbe";
 import { calerParametre } from "./caler-parametre";
 import { decrireMeta, estMeta, trouverMeta } from "../core";
 
-import { LecteurAudio } from "./lecteur-audio";
+import { CaptureMidiInspecteur, CaptureSystemeInspecteur, EnregistreurInspecteur, type OuvrirPrise } from "./InspecteurCaptures";
 import type { FicheUI } from "./registre-actif";
 interface Props {
   noeud: { id: string; data: Record<string, unknown> } | null;
@@ -22,8 +22,11 @@ interface Props {
   onChargerFichier: (key: string, fichier: File) => void;
   onSupprimer: () => void;
   onReinitialiser: () => void;
-  onEnregistrer?: (id: string, blob: Blob) => void;
-  onEnregistrerMidi?: (id: string, fichier: File) => void;
+  /** Une prise rendue ; `ecrite` est le chemin où elle est déjà tout entière, écrite au fil. */
+  onEnregistrer?: (id: string, blob: Blob, ecrite?: string | null) => void;
+  onEnregistrerMidi?: (id: string, fichier: File, ecrite?: string | null) => void;
+  /** Ouvre l'écriture au fil d'une prise : voir `ui/InspecteurCaptures.tsx`. */
+  onOuvrirPrise?: OuvrirPrise;
   /**
    * Les paramètres de ce nœud qu'une courbe pilote en ce moment.
    *
@@ -253,7 +256,7 @@ function DescriptionDeMeta({ metaId, repli }: { metaId: string; repli: string })
   );
 }
 
-export function Inspector({ noeud, def, onChangerParametre, onChargerFichier, onSupprimer, onReinitialiser, onEnregistrer, onEnregistrerMidi, parametresModules, portsBranches }: Props) {
+export function Inspector({ noeud, def, onChangerParametre, onChargerFichier, onSupprimer, onReinitialiser, onEnregistrer, onEnregistrerMidi, onOuvrirPrise, parametresModules, portsBranches }: Props) {
   const { t, lang } = useI18n();
   const [docsOuverts, setDocsOuverts] = useState<Set<string>>(new Set());
   const [noticeOuverte, setNoticeOuverte] = useState(true);
@@ -432,15 +435,15 @@ export function Inspector({ noeud, def, onChangerParametre, onChargerFichier, on
 
       {/* Enregistreur / entrée micro : bouton d'enregistrement dans l'inspecteur */}
       {def.id === "enregistreur-audio" ? (
-        <EnregistreurInspecteur noeud={noeud} onEnregistrer={onEnregistrer} onChangerParametre={onChangerParametre} />
+        <EnregistreurInspecteur noeud={noeud} onEnregistrer={onEnregistrer} onOuvrirPrise={onOuvrirPrise} onChangerParametre={onChangerParametre} />
       ) : null}
 
       {def.id === "capture-systeme-audio" ? (
-        <CaptureSystemeInspecteur noeud={noeud} onEnregistrer={onEnregistrer} />
+        <CaptureSystemeInspecteur noeud={noeud} onEnregistrer={onEnregistrer} onOuvrirPrise={onOuvrirPrise} />
       ) : null}
 
       {def.id === "capture-midi" ? (
-        <CaptureMidiInspecteur noeud={noeud} onEnregistrerMidi={onEnregistrerMidi} onChangerParametre={onChangerParametre} />
+        <CaptureMidiInspecteur noeud={noeud} onEnregistrerMidi={onEnregistrerMidi} onOuvrirPrise={onOuvrirPrise} onChangerParametre={onChangerParametre} />
       ) : null}
 
       {/* Sampler MIDI : chargement de l'échantillon audio */}
@@ -477,332 +480,6 @@ export function Inspector({ noeud, def, onChangerParametre, onChargerFichier, on
         <button onClick={onReinitialiser} title={t("btn.reinitialiser")}>↺</button>
         <button className="danger" onClick={onSupprimer} title={t("btn.supprimer")}>×</button>
       </div>
-    </div>
-  );
-}
-
-function EnregistreurInspecteur({ noeud, onEnregistrer, onChangerParametre }: { noeud: { id: string; data: Record<string, unknown> }; onEnregistrer?: (id: string, blob: Blob) => void; onChangerParametre?: (nom: string, val: number | string) => void }) {
-  const { t } = useI18n();
-  const [enRegistrant, setEnRegistrant] = useState(false);
-  const [duree, setDuree] = useState(0);
-  const [peripheriques, setPeripheriques] = useState<MediaDeviceInfo[]>([]);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const params = noeud.data.parametres as Record<string, string | number> | undefined;
-
-  useEffect(() => {
-    // Demander la permission d'abord, puis lister les périphériques
-    // (les labels ne sont disponibles qu'après autorisation)
-    navigator.mediaDevices?.getUserMedia({ audio: true }).then((stream) => {
-      stream.getTracks().forEach((t) => t.stop());
-      return navigator.mediaDevices?.enumerateDevices();
-    }).then((d) => {
-      if (d) setPeripheriques(d.filter((x) => x.kind === "audioinput"));
-    }).catch(() => {
-      // Permission refusée : lister quand même (labels vides)
-      navigator.mediaDevices?.enumerateDevices().then((d) => {
-        if (d) setPeripheriques(d.filter((x) => x.kind === "audioinput"));
-      });
-    });
-  }, []);
-
-  const demarrer = async () => {
-    const deviceId = params?.["Périphérique"] as string | undefined;
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: deviceId ? { deviceId: { exact: deviceId } } : true });
-    const mr = new MediaRecorder(stream);
-    mediaRecorderRef.current = mr;
-    const morceaux: Blob[] = [];
-    mr.ondataavailable = (e) => { if (e.data.size > 0) morceaux.push(e.data); };
-    mr.onstop = () => {
-      const blob = new Blob(morceaux, { type: "audio/webm" });
-      onEnregistrer?.(noeud.id, blob);
-      stream.getTracks().forEach((tk) => tk.stop());
-      setEnRegistrant(false);
-    };
-    mr.start();
-    setEnRegistrant(true);
-    setDuree(0);
-    timerRef.current = setInterval(() => setDuree((d) => d + 1), 1000);
-  };
-
-  const arreter = () => {
-    mediaRecorderRef.current?.stop();
-    if (timerRef.current) clearInterval(timerRef.current);
-  };
-
-  const enregistrementUrl = noeud.data.enregistrementUrl as string | undefined;
-
-  return (
-    <div className="inspecteur-param">
-      <div className="inspecteur-param-ligne"><label>{t("btn.record")}</label></div>
-      {!enRegistrant && <button className="attic-node-btn-record" onClick={demarrer}>● {t("btn.record")}</button>}
-      {enRegistrant && (
-        <>
-          <div className="attic-node-rec-indicator"><span className="attic-node-rec-pulse" /> {duree}s</div>
-          <button className="attic-node-btn-stop" onClick={arreter}>■ {t("btn.stop")}</button>
-        </>
-      )}
-      {enregistrementUrl && !enRegistrant && (
-        <>
-          <LecteurAudio src={enregistrementUrl} className="attic-node-audio" style={{ marginTop: 8 }} />
-          <button className="attic-node-btn-record" onClick={demarrer} style={{ marginTop: 4 }}>● {t("btn.rerecord")}</button>
-        </>
-      )}
-      {peripheriques.length > 0 && !enRegistrant && (
-        <div style={{ marginTop: 8 }}>
-          <div className="inspecteur-param-ligne"><label>{t("btn.device")}</label></div>
-          <select className="attic-node-select" value={String(params?.["Périphérique"] ?? "")}
-            onChange={(e) => onChangerParametre?.("Périphérique", e.target.value)}>
-            {peripheriques.map((p) => <option key={p.deviceId} value={p.deviceId}>{p.label || p.deviceId.slice(0, 8)}</option>)}
-          </select>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function CaptureSystemeInspecteur({ noeud, onEnregistrer }: { noeud: { id: string; data: Record<string, unknown> }; onEnregistrer?: (id: string, blob: Blob) => void }) {
-  const { t } = useI18n();
-  const [enRegistrant, setEnRegistrant] = useState(false);
-  const [duree, setDuree] = useState(0);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  const demarrer = async () => {
-    try {
-      const api = (window as any).api;
-      // En Electron : utiliser desktopCapturer via IPC
-      if (api?.captureSources) {
-        const sources = await api.captureSources();
-        if (!sources || sources.length === 0) {
-          alert(t("msg.captureAucuneSource"));
-          return;
-        }
-        // Utiliser getDisplayMedia avec l'ID de la première source (écran)
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            mandatory: {
-              chromeMediaSource: "desktop",
-            },
-          } as any,
-          video: {
-            mandatory: {
-              chromeMediaSource: "desktop",
-              chromeMediaSourceId: sources[0].id,
-              minWidth: 1, maxWidth: 1, minHeight: 1, maxHeight: 1,
-            },
-          } as any,
-        });
-        stream.getVideoTracks().forEach((t) => t.stop());
-        const audioTracks = stream.getAudioTracks();
-        if (audioTracks.length === 0) {
-          alert(t("msg.captureAucunFlux"));
-          stream.getTracks().forEach((t) => t.stop());
-          return;
-        }
-        const audioStream = new MediaStream(audioTracks);
-        const mr = new MediaRecorder(audioStream);
-        mediaRecorderRef.current = mr;
-        const morceaux: Blob[] = [];
-        mr.ondataavailable = (e) => { if (e.data.size > 0) morceaux.push(e.data); };
-        mr.onstop = () => {
-          const blob = new Blob(morceaux, { type: "audio/webm" });
-          onEnregistrer?.(noeud.id, blob);
-          audioStream.getTracks().forEach((t) => t.stop());
-          setEnRegistrant(false);
-        };
-        mr.start();
-        setEnRegistrant(true);
-        setDuree(0);
-        timerRef.current = setInterval(() => setDuree((d) => d + 1), 1000);
-        return;
-      }
-      // Mode navigateur : getDisplayMedia standard
-      const stream = await navigator.mediaDevices.getDisplayMedia({
-        audio: true,
-        video: true,
-      });
-      stream.getVideoTracks().forEach((t) => t.stop());
-      const audioTracks = stream.getAudioTracks();
-      if (audioTracks.length === 0) {
-          alert(t("msg.captureSelectionnerAudio"));
-        stream.getTracks().forEach((t) => t.stop());
-        return;
-      }
-      const audioStream = new MediaStream(audioTracks);
-      const mr = new MediaRecorder(audioStream);
-      mediaRecorderRef.current = mr;
-      const morceaux: Blob[] = [];
-      mr.ondataavailable = (e) => { if (e.data.size > 0) morceaux.push(e.data); };
-      mr.onstop = () => {
-        const blob = new Blob(morceaux, { type: "audio/webm" });
-        onEnregistrer?.(noeud.id, blob);
-        audioStream.getTracks().forEach((t) => t.stop());
-        setEnRegistrant(false);
-      };
-      mr.start();
-      setEnRegistrant(true);
-      setDuree(0);
-      timerRef.current = setInterval(() => setDuree((d) => d + 1), 1000);
-    } catch {
-      alert(t("msg.captureAnnulee"));
-    }
-  };
-
-  const arreter = () => {
-    mediaRecorderRef.current?.stop();
-    if (timerRef.current) clearInterval(timerRef.current);
-  };
-
-  const enregistrementUrl = noeud.data.enregistrementUrl as string | undefined;
-
-  return (
-    <div className="inspecteur-param">
-      <div className="inspecteur-param-ligne"><label>{t("btn.record")}</label></div>
-      {!enRegistrant && <button className="attic-node-btn-record" onClick={demarrer}>● {t("btn.record")}</button>}
-      {enRegistrant && (
-        <>
-          <div className="attic-node-rec-indicator"><span className="attic-node-rec-pulse" /> {duree}s</div>
-          <button className="attic-node-btn-stop" onClick={arreter}>■ {t("btn.stop")}</button>
-        </>
-      )}
-      {enregistrementUrl && !enRegistrant && (
-        <>
-          <LecteurAudio src={enregistrementUrl} className="attic-node-audio" style={{ marginTop: 8 }} />
-          <button className="attic-node-btn-record" onClick={demarrer} style={{ marginTop: 4 }}>● {t("btn.rerecord")}</button>
-        </>
-      )}
-    </div>
-  );
-}
-
-// Capture d'une performance MIDI matérielle (Web MIDI API). Même patron que
-// EnregistreurInspecteur (bouton Enregistrer/Arrêter + sélecteur de
-// périphérique) mais aucun flux audio ici : on bufferise des paires
-// note-on/note-off horodatées et on les convertit en fichier .mid à l'arrêt.
-function CaptureMidiInspecteur({ noeud, onEnregistrerMidi, onChangerParametre }: { noeud: { id: string; data: Record<string, unknown> }; onEnregistrerMidi?: (id: string, fichier: File) => void; onChangerParametre?: (nom: string, val: number | string) => void }) {
-  const { t } = useI18n();
-  const [enRegistrant, setEnRegistrant] = useState(false);
-  const [duree, setDuree] = useState(0);
-  const [nbNotes, setNbNotes] = useState(0);
-  const [peripheriques, setPeripheriques] = useState<{ id: string; nom: string }[]>([]);
-  const [erreurAcces, setErreurAcces] = useState(false);
-  const accesRef = useRef<any>(null);
-  const entreeActiveRef = useRef<any>(null);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const debutMsRef = useRef(0);
-  const notesOuvertesRef = useRef<Map<number, { debut: number; velocite: number }>>(new Map());
-  const notesCaptureesRef = useRef<{ note: number; velocite: number; debut: number; fin: number }[]>([]);
-  const params = noeud.data.parametres as Record<string, string | number> | undefined;
-
-  useEffect(() => {
-    const nav = navigator as any;
-    if (!nav.requestMIDIAccess) { setErreurAcces(true); return; }
-    nav.requestMIDIAccess().then((acces: any) => {
-      accesRef.current = acces;
-      const liste: { id: string; nom: string }[] = [];
-      acces.inputs.forEach((entree: any) => liste.push({ id: entree.id, nom: entree.name || entree.id }));
-      setPeripheriques(liste);
-      // La liste des périphériques peut changer après montage (branchement à chaud).
-      acces.onstatechange = () => {
-        const maj: { id: string; nom: string }[] = [];
-        acces.inputs.forEach((entree: any) => maj.push({ id: entree.id, nom: entree.name || entree.id }));
-        setPeripheriques(maj);
-      };
-    }).catch(() => setErreurAcces(true));
-    return () => { if (accesRef.current) accesRef.current.onstatechange = null; };
-  }, []);
-
-  const tempsEcoule = () => (performance.now() - debutMsRef.current) / 1000;
-
-  const onMessageMidi = (e: any) => {
-    const [status, note, vel] = e.data as Uint8Array;
-    const type = status & 0xf0;
-    if (type === 0x90 && vel > 0) {
-      notesOuvertesRef.current.set(note, { debut: tempsEcoule(), velocite: vel });
-    } else if (type === 0x80 || (type === 0x90 && vel === 0)) {
-      const ouverte = notesOuvertesRef.current.get(note);
-      if (ouverte) {
-        notesCaptureesRef.current.push({ note, velocite: ouverte.velocite, debut: ouverte.debut, fin: tempsEcoule() });
-        notesOuvertesRef.current.delete(note);
-        setNbNotes((n) => n + 1);
-      }
-    }
-  };
-
-  const demarrer = () => {
-    const acces = accesRef.current;
-    if (!acces) return;
-    const idChoisi = params?.["Périphérique"] as string | undefined;
-    let entree: any = idChoisi ? acces.inputs.get(idChoisi) : undefined;
-    if (!entree) entree = acces.inputs.values().next().value; // repli : le premier périphérique
-    if (!entree) { alert(t("msg.aucunPeripheriqueMidi")); return; }
-    entreeActiveRef.current = entree;
-    entree.onmidimessage = onMessageMidi;
-    notesOuvertesRef.current = new Map();
-    notesCaptureesRef.current = [];
-    debutMsRef.current = performance.now();
-    setNbNotes(0);
-    setDuree(0);
-    setEnRegistrant(true);
-    timerRef.current = setInterval(() => setDuree((d) => d + 1), 1000);
-  };
-
-  const arreter = async () => {
-    if (timerRef.current) clearInterval(timerRef.current);
-    const entree = entreeActiveRef.current;
-    if (entree) entree.onmidimessage = null;
-    // Notes encore enfoncées à l'arrêt : les clore au temps courant plutôt
-    // que de les perdre.
-    const fin = tempsEcoule();
-    for (const [note, o] of notesOuvertesRef.current) {
-      notesCaptureesRef.current.push({ note, velocite: o.velocite, debut: o.debut, fin });
-    }
-    notesOuvertesRef.current = new Map();
-    setEnRegistrant(false);
-    const notes = notesCaptureesRef.current;
-    if (notes.length === 0) return;
-    // LA PRISE COMMENCE À LA PREMIÈRE TOUCHE, et non à la pression du bouton : l'attente entre les
-    // deux n'est pas de la musique. L'écriture garde désormais le temps des notes (2026-11-21) ; ce
-    // recalage, qu'elle faisait pour tous, se dit donc ici, le seul appelant qui le veuille.
-    const { notesVersFichierMidi, recalerSurPremiereNote } = await import("../audio");
-    const fichier = notesVersFichierMidi(recalerSurPremiereNote(notes), 120, 0);
-    onEnregistrerMidi?.(noeud.id, fichier);
-  };
-
-  const midiNom = noeud.data.midiNom as string | undefined;
-
-  return (
-    <div className="inspecteur-param">
-      <div className="inspecteur-param-ligne"><label>{t("btn.record")}</label></div>
-      {erreurAcces && <p className="inspecteur-param-doc">{t("msg.midiIndisponible")}</p>}
-      {!erreurAcces && !enRegistrant && (
-        <button className="attic-node-btn-record" onClick={demarrer} disabled={peripheriques.length === 0}>● {t("btn.record")}</button>
-      )}
-      {enRegistrant && (
-        <>
-          <div className="attic-node-rec-indicator"><span className="attic-node-rec-pulse" /> {duree}s · {nbNotes} {t("btn.notes")}</div>
-          <button className="attic-node-btn-stop" onClick={arreter}>■ {t("btn.stop")}</button>
-        </>
-      )}
-      {midiNom && !enRegistrant && (
-        <>
-          <div className="attic-node-fichier-nom" style={{ marginTop: 8 }}>🎹 {midiNom}</div>
-          <button className="attic-node-btn-record" onClick={demarrer} style={{ marginTop: 4 }} disabled={peripheriques.length === 0}>● {t("btn.rerecord")}</button>
-        </>
-      )}
-      {peripheriques.length > 0 && !enRegistrant && (
-        <div style={{ marginTop: 8 }}>
-          <div className="inspecteur-param-ligne"><label>{t("btn.device")}</label></div>
-          <select className="attic-node-select" value={String(params?.["Périphérique"] ?? "")}
-            onChange={(e) => onChangerParametre?.("Périphérique", e.target.value)}>
-            {peripheriques.map((p) => <option key={p.id} value={p.id}>{p.nom}</option>)}
-          </select>
-        </div>
-      )}
-      {!erreurAcces && peripheriques.length === 0 && !enRegistrant && (
-        <p className="inspecteur-param-doc">{t("msg.aucunPeripheriqueMidi")}</p>
-      )}
     </div>
   );
 }
