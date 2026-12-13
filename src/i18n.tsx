@@ -129,6 +129,8 @@ const DICO: Record<string, Record<Langue, string>> = {
   "ouverture.secoursFichiers": { fr: "Fichiers non relus, que le projet garde par leur chemin :", en: "Files not read, which the project keeps by their path:" },
   "ouverture.secoursSuite": { fr: "La prochaine ouverture les relira. Si l'arrêt revient, retirez ces fichiers un à un pour trouver celui qui le cause.", en: "The next opening will read them again. If it stops again, remove these files one at a time to find the one that causes it." },
   "ouverture.secoursRien": { fr: "Elle ne nomme aucun fichier : la cause de ces arrêts est ailleurs. Le journal des plantages, ouvert depuis la barre du haut, dit ce qu'il a vu.", en: "It names no file: these stops come from elsewhere. The crash log, opened from the top bar, tells what it saw." },
+  // Celle qui ne nomme ses fichiers que par leur nom n'avait rien à relire : la cause est ailleurs aussi.
+  "ouverture.secoursRienAuChemin": { fr: "Elle ne garde aucun fichier par son chemin : il n'y avait rien à relire, et la cause de ces arrêts est ailleurs. Le journal des plantages, ouvert depuis la barre du haut, dit ce qu'il a vu.", en: "It keeps no file by its path: there was nothing to read, so these stops come from elsewhere. The crash log, opened from the top bar, tells what it saw." },
   "prise.coupees": {
     fr: "Prise coupée par l'arrêt d'Attic, rendue à son nœud jusqu'à sa dernière seconde écrite :",
     en: "Take cut off when Attic stopped, returned to its node up to its last written second:",
