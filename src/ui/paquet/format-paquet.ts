@@ -20,6 +20,13 @@
 // jour de la décision : toute version d'Attic doit le relire, et l'écriture doit le refaire entrée
 // pour entrée. Un changement de ce qu'un paquet porte est le format 2, avec son propre témoin.
 //
+// LE FORMAT 2 EST LE FORMAT 1 ET LES FICHIERS DES SOUS-NŒUDS D'UN OUTIL, décidé par Fabien le
+// 2026-12-13 (H5) : `donnees.json` y gagne la clé `outils`, `[idOutil, [[idSousNoeud, champs], …]]`,
+// de la forme des `medias`. UN PAQUET N'EST AU FORMAT 2 QUE S'IL EN EMPORTE UN : sans outil, ou sans
+// fichier dans ses outils, il reste au format 1, octet pour octet, et toute version d'avant le lit
+// encore. Une version d'avant refuse un paquet au format 2 au lieu d'en perdre les fichiers en
+// silence. `ui/paquet/format-v2.test.ts` le tient sur son propre témoin.
+//
 // LA VERSION DU FORMAT est un entier, et une lecture refuse un paquet d'une version qu'elle ne
 // connaît pas : elle ne saurait pas ce qu'elle lit. Un paquet reste un zip, et son `projet.json`
 // s'en extrait à la main.
@@ -36,7 +43,10 @@ import type { CodeEcart } from "./valeurs-paquet";
 export const VERSION_APPLICATION: string = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "inconnue";
 
 export const FORMAT_PAQUET = "attic-paquet";
-export const VERSION_PAQUET = 1;
+/** Le format le plus récent que cette version lit, et celui qu'elle écrit quand le paquet emporte un outil. */
+export const VERSION_PAQUET = 2;
+/** Le format qu'elle écrit quand le paquet n'emporte aucun fichier de sous-nœud : le 1, figé. */
+export const VERSION_SANS_OUTIL = 1;
 export const EXTENSION_PAQUET = "attic";
 
 export const NOM_MANIFESTE = "paquet.json";

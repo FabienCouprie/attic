@@ -35,6 +35,7 @@ import { messageMetasRefuses, type RefusDuRegistre } from "../../refus-du-regist
 import { registreUI } from "../registre-actif";
 import { pertesDesNoeuds, traduireNomsHerites } from "../pertes-chargement";
 import { rechargerFichiersPersistes } from "../rechargerFichiers";
+import { relireLesOutils } from "../outils-relus";
 import { fichiersIntrouvables } from "../fichiers-relus";
 import { filtrerAretesInvalides } from "../validerGraphe";
 import { couleurArete } from "../ports-canevas";
@@ -209,6 +210,9 @@ export async function importerProjet(
   // LES MÉDIAS D'UN PAQUET PASSENT AVANT : un nœud qui porte déjà son fichier n'est pas relu du
   // disque, et le paquet dit ce qui a été calculé, pas ce que le disque porte aujourd'hui.
   const importedNodes = await rechargerFichiersPersistes(paquet ? avecLesMedias(nodesLus, paquet.medias) : nodesLus);
+  // LES SOUS-NŒUDS DES OUTILS RELISENT LEURS FICHIERS AUSSI, dans la définition de l'outil, avant le
+  // relevé de ce qui manque : voir `ui/outils-relus.ts` (H4). Ceux qu'un paquet porte passent avant (H5).
+  await relireLesOutils(importedNodes, paquet?.outils);
 
   // ═══ CE QUE LE CHARGEMENT A PERDU SE DIT, au lieu de n'être qu'un `console.warn` ═══
   //

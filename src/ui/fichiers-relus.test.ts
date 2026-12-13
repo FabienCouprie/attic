@@ -74,6 +74,32 @@ describe("les fichiers qu'une ouverture n'a pas retrouvés", () => {
     expect(rapport).toMatch(/^La séance précédente|^The previous session/);
     expect(rapport).toContain("2 ");
   });
+
+  // H4, décidé par Fabien le 2026-12-13 : mesuré dans l'application, un outil qui avait perdu l'IR ou le
+  // son de ses sous-nœuds échouait au lancement sans qu'aucun rapport ne paraisse.
+  it("LES SOUS-NŒUDS D'UN OUTIL SE DISENT, par le nœud de l'outil puis le sous-nœud, à chaque niveau et une fois par chemin", () => {
+    const outils: Record<string, { sousNoeuds: { id: string; data: Record<string, unknown> }[] }> = {
+      "meta-salle": { sousNoeuds: [
+        { id: "ea", data: { ficheId: "entree-audio", parametres: { Chemin: "D:/s/voix.wav" }, audioNom: "voix.wav" } },
+        { id: "rv", data: { ficheId: "reverbe-convolution", irNom: "salle.wav", irChemin: "D:/ir/salle.wav" } },
+        { id: "ok", data: { ficheId: "reverbe-convolution", irNom: "cave.wav", irChemin: "D:/ir/cave.wav", irFichier: new File([], "cave.wav") } },
+      ] },
+      "meta-double": { sousNoeuds: [
+        { id: "in", data: { ficheId: "meta-salle" } },
+        { id: "moi", data: { ficheId: "meta-double" } },
+      ] },
+    };
+    expect(fichiersIntrouvables([
+      { id: "noeud-1", data: { ficheId: "meta-salle" } },
+      { id: "noeud-2", data: { ficheId: "meta-double" } },
+      { id: "g", data: { ficheId: "gain" } },
+    ], (id) => outils[id])).toEqual([
+      "noeud-1 › ea (entree-audio) · D:/s/voix.wav",
+      "noeud-1 › rv (reverbe-convolution) · D:/ir/salle.wav",
+      "noeud-2 › in › ea (entree-audio) · D:/s/voix.wav",
+      "noeud-2 › in › rv (reverbe-convolution) · D:/ir/salle.wav",
+    ]);
+  });
 });
 
 describe("où le chemin d'un fichier choisi se pose", () => {

@@ -59,7 +59,7 @@ const RELECTURES: Readonly<Record<string, { son?: true; type?: (lu: Lu, chemin: 
 export const GENRES_RELUS: readonly string[] = Object.keys(RELECTURES);
 
 /** Ce que le disque rend au fichier de ce genre, à poser sur le `data` du nœud ; `null` sans rien. */
-async function genreRelu(genre: string, chemin: string, api: any): Promise<Record<string, unknown> | null> {
+async function genreRelu(genre: string, chemin: string, api: any, adresses: boolean): Promise<Record<string, unknown> | null> {
   const g = GENRES_A_FICHIER.find((x) => x.genre === genre);
   const r = RELECTURES[genre];
   if (!g || !r) return null;
@@ -70,12 +70,24 @@ async function genreRelu(genre: string, chemin: string, api: any): Promise<Recor
   return {
     [g.fichier]: fichier,
     ...(g.nom && !r.blob ? { [g.nom]: lu.nom } : {}),
-    ...(r.url ? { [r.url]: creerUrlMedia(fichier) } : {}),
+    ...(r.url && adresses ? { [r.url]: creerUrlMedia(fichier) } : {}),
   };
 }
 
+/** Ce que la relecture pose avec chaque fichier. */
+export interface OptionsRelecture {
+  /**
+   * Faux pour les sous-nœuds d'un outil : aucune adresse `blob:` n'est créée. La définition d'un outil
+   * n'est pas une racine du registre de `ui/urls-medias.ts`, et `nettoyerNoeud` de `core/meta.ts` écarte
+   * déjà toute adresse d'un sous-nœud : l'exécution lit le fichier, non son adresse.
+   */
+  adresses?: boolean;
+}
+
 /** Les nœuds, dans le même ordre, ceux qui ont reçu un fichier étant des copies. */
-export async function rechargerFichiersPersistes(nodes: readonly NoeudAtelier[]): Promise<NoeudAtelier[]> {
+export async function rechargerFichiersPersistes(
+  nodes: readonly NoeudAtelier[], { adresses = true }: OptionsRelecture = {},
+): Promise<NoeudAtelier[]> {
   const api = (window as any).api;
   // LE CHEMIN NON DÉCLARÉ D'UN PROJET ANCIEN passe d'abord à sa place, même sans pont : sans cela,
   // l'ouverture le dirait « réglage perdu ». Voir `HERITAGES_DU_CHEMIN`.
@@ -89,7 +101,7 @@ export async function rechargerFichiersPersistes(nodes: readonly NoeudAtelier[])
         const chemin = cheminDuFichier(n.data, genre);
         if (!chemin || n.data[fichier] instanceof Blob) continue;
         try {
-          recu = { ...recu, ...(await genreRelu(genre, chemin, api)) };
+          recu = { ...recu, ...(await genreRelu(genre, chemin, api, adresses)) };
         } catch (e) {
           console.warn(`[attic] Impossible de recharger ${chemin}`, e);
         }

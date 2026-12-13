@@ -17,6 +17,7 @@ import { contenuEtRendu, decisionSauvegardeAuto, enCoursMarque, type DecisionSau
 import { demarrage, ecrireEncours, ecrireEncoursPropre } from "../fenetre";
 import { changeSurLeDisque, empreinteDeLEnCours, empreinteTexte } from "../fichier-change-ailleurs";
 import { exporterPaquet } from "../paquet/exporter-paquet";
+import { metasEmployes, tousLesMetas, type NoeudG } from "../../core";
 import { registreUI } from "../registre-actif";
 
 // Typage volontairement souple (les nœuds portent un `data` à index-signature et
@@ -288,7 +289,9 @@ export function usePersistance(o: OptionsPersistance) {
     const racine = o.grapheRacineRef.current ?? { nodes: o.nodes, edges: o.edges };
     const fiches = new Map(racine.nodes.map((n: NoeudAtelier) => [n.id, String(n.data?.ficheId ?? "")]));
     await exporterPaquet((window as any).api, {
-      json, noeuds: racine.nodes, cache: new Map(o.envoyer({ genre: "exporterCache" })), currentFilePath: currentFilePathRef.current,
+      // LES OUTILS QUE LE PROJET EMPORTE, ceux-là mêmes que `projetAEcrire` écrit : leurs fichiers partent aussi (H5).
+      json, noeuds: racine.nodes, outils: metasEmployes(racine.nodes as unknown as NoeudG[], tousLesMetas()),
+      cache: new Map(o.envoyer({ genre: "exporterCache" })), currentFilePath: currentFilePathRef.current,
       jamaisCache: (id) => registreUI().trouverDef(fiches.get(id) ?? "")?.jamaisCache === true,
       repertoire: o.repertoire, t,
     });

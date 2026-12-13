@@ -16,9 +16,10 @@ import {
 import { configurerRegistreUI } from "./registre-actif";
 
 import {
-  CLE_LISTE_METAS, PREFIXE_META, appliquerMetaDistant, chargerMetasLocaux, listeDesMetasStockes,
+  CHAMPS_DU_SOUS_NOEUD, CLE_LISTE_METAS, PREFIXE_META, appliquerMetaDistant, chargerMetasLocaux, listeDesMetasStockes,
   sauvegarderMeta, serialiserMeta,
 } from "./metasLocaux";
+import { CHAMPS_ENREGISTRES } from "../core/saisies";
 
 const meta = (sur: Partial<MetaComposant> = {}): MetaComposant => ({
   id: "m1", nom: "Mon outil",
@@ -49,6 +50,20 @@ describe("la sérialisation d'un méta-composant", () => {
 
   it("EMPORTE LE NOM ANGLAIS : une autre fenêtre remplace son méta par ce qui est écrit ici", () => {
     expect((serialiserMeta(meta({ nomEn: "My tool" })) as any).nomEn).toBe("My tool");
+  });
+
+  // H4, décidé par Fabien le 2026-12-13. La liste était écrite à la main : elle gardait le nom d'un son,
+  // d'un MIDI, d'une image et d'un SVG, et pas un chemin. Une réverbération groupée en outil perdait son
+  // IR à la reprise, et rendait en silence une IR générée.
+  it("GARDE DE CHAQUE SOUS-NŒUD CE QUE LE PROJET GARDE D'UN NŒUD, champ pour champ, et rien d'autre", () => {
+    const porte: Record<string, unknown> = { ficheId: "reverbe-convolution" };
+    for (const c of CHAMPS_ENREGISTRES) if (c !== "ficheId") porte[c] = `valeur de ${c}`;
+    const horsProjet = { irFichier: new File([], "salle.wav"), audioUrl: "blob:attic/1", message: "Terminé", bulle: "b1" };
+    const relu = JSON.parse(JSON.stringify(serialiserMeta(meta({ sousNoeuds: [{ id: "rv", data: { ...porte, ...horsProjet } as never }] }))));
+    expect(relu.sousNoeuds[0].data).toEqual(porte);
+    expect(relu.sousNoeuds[0].data).toMatchObject({ irNom: "valeur de irNom", irChemin: "valeur de irChemin", audioChemin: "valeur de audioChemin" });
+    expect(Object.keys(relu.sousNoeuds[0].data).slice(0, 2), "l'ordre d'avant d'abord").toEqual(["ficheId", "parametres"]);
+    expect(new Set(CHAMPS_DU_SOUS_NOEUD)).toEqual(new Set(CHAMPS_ENREGISTRES));
   });
 });
 

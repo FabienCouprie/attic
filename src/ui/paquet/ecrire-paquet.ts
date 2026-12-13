@@ -14,7 +14,8 @@
 //
 // LES MÉDIAS sont les fichiers qu'on a chargés sur un nœud, ceux que `core/saisies.ts` déclare
 // `dansLePaquet`. Sans eux, un projet rouvert sur une autre machine ne retrouverait pas son son
-// d'entrée, son nœud source se recalculerait sur rien, et tout l'aval après lui.
+// d'entrée, son nœud source se recalculerait sur rien, et tout l'aval après lui. ET CEUX DES SOUS-NŒUDS
+// DES OUTILS QUE LE GRAPHE EMPLOIE depuis le 2026-12-13 (H5), qui font passer le paquet au format 2.
 //
 // LE MODÈLE CHARGÉ SUR UN NŒUD N'EN EST PAS, ET CELA SE DIT depuis le 2026-12-13 (décision V8 de
 // Fabien) : il est rendu parmi les écarts, code `horsPaquet`. Il ne revient que par son chemin, et la
@@ -24,8 +25,10 @@ import { ecrireZip, type EntreeAEcrire } from "./zip";
 import { EncodeurDePaquet, NonSerialisable, contientUnCheminAbsolu, type OptionsEncodeur } from "./valeurs-paquet";
 import {
   EMPREINTES_DU_CACHE, EMPREINTES_DU_PROJET, FORMAT_PAQUET, NOM_DONNEES, NOM_MANIFESTE, NOM_PROJET,
-  PLAFOND_PAQUET, VERSION_PAQUET, nomDesOctets, sha256, type Ecarte, type Manifeste,
+  PLAFOND_PAQUET, VERSION_PAQUET, VERSION_SANS_OUTIL, nomDesOctets, sha256, type Ecarte, type Manifeste,
 } from "./format-paquet";
+
+type NoeudAEmporter = { id: string; data?: Record<string, unknown> };
 
 /** Ce que le paquet reçoit de l'atelier. */
 export interface PaquetAEcrire {
@@ -34,7 +37,12 @@ export interface PaquetAEcrire {
   /** Le cache du moteur, `cacheExec`. */
   cache: ReadonlyMap<string, unknown>;
   /** Les nœuds du graphe racine, avec leurs médias. */
-  noeuds: readonly { id: string; data?: Record<string, unknown> }[];
+  noeuds: readonly NoeudAEmporter[];
+  /**
+   * Les outils que le graphe emploie, avec les fichiers de leurs sous-nœuds (H5). Un fichier de
+   * sous-nœud fait passer le paquet au format 2 : voir `format-paquet.ts`.
+   */
+  outils?: readonly { id: string; nom: string; sousNoeuds: readonly NoeudAEmporter[] }[];
   /** Vrai pour un nœud dont la fiche refuse le cache. */
   jamaisCache?: (id: string) => boolean;
   /** La version d'Attic qui écrit. */
@@ -85,21 +93,33 @@ export async function ecrirePaquet(p: PaquetAEcrire): Promise<PaquetEcrit> {
     }
   };
 
-  const medias: [string, Record<string, unknown>][] = [];
   let nbMedias = 0;
-  for (const n of p.noeuds) {
-    const champs: Record<string, unknown> = {};
-    for (const champ of CHAMPS_FICHIER) {
-      const v = n.data?.[champ];
-      if (!(typeof Blob !== "undefined" && v instanceof Blob)) continue;
-      if (!CHAMPS_DU_PAQUET.has(champ)) {
-        ecartes.push({ id: n.id, champ, code: "horsPaquet", detail: (v as File).name || undefined });
-        continue;
+  /** Les fichiers d'une liste de nœuds, par nœud ; `qui` nomme le nœud dans les écarts. */
+  const fichiersDe = async (noeuds: readonly NoeudAEmporter[], qui: (n: NoeudAEmporter) => string) => {
+    const paires: [string, Record<string, unknown>][] = [];
+    for (const n of noeuds) {
+      const champs: Record<string, unknown> = {};
+      for (const champ of CHAMPS_FICHIER) {
+        const v = n.data?.[champ];
+        if (!(typeof Blob !== "undefined" && v instanceof Blob)) continue;
+        if (!CHAMPS_DU_PAQUET.has(champ)) {
+          ecartes.push({ id: qui(n), champ, code: "horsPaquet", detail: (v as File).name || undefined });
+          continue;
+        }
+        const encode = await tenter(qui(n), champ, () => enc.encoder(v));
+        if (encode !== undefined) { champs[champ] = encode; nbMedias++; }
       }
-      const encode = await tenter(n.id, champ, () => enc.encoder(v));
-      if (encode !== undefined) { champs[champ] = encode; nbMedias++; }
+      if (Object.keys(champs).length) paires.push([n.id, champs]);
     }
-    if (Object.keys(champs).length) medias.push([n.id, champs]);
+    return paires;
+  };
+  const medias = await fichiersDe(p.noeuds, (n) => n.id);
+  // LES SOUS-NŒUDS D'UN OUTIL, sous les mêmes règles qu'un nœud du canevas (H5) : le PDF part, le
+  // modèle non, et l'écart le dit, nommé « outil › sous-nœud » par le nom que l'outil montre.
+  const outils: [string, [string, Record<string, unknown>][]][] = [];
+  for (const o of p.outils ?? []) {
+    const paires = await fichiersDe(o.sousNoeuds, (n) => `${o.nom} › ${n.id}`);
+    if (paires.length) outils.push([o.id, paires]);
   }
 
   const cache: [string, { empreintes: Record<string, string>; reste: unknown }][] = [];
@@ -122,7 +142,10 @@ export async function ecrirePaquet(p: PaquetAEcrire): Promise<PaquetEcrit> {
     if (encode !== undefined) cache.push([id, encode as { empreintes: Record<string, string>; reste: unknown }]);
   }
 
-  const donnees = texte.encode(JSON.stringify({ cache, medias, partages: enc.partages }));
+  // SANS FICHIER D'OUTIL, `donnees.json` EST CELUI DU FORMAT 1, au caractère près.
+  const donnees = texte.encode(JSON.stringify(outils.length
+    ? { cache, medias, outils, partages: enc.partages }
+    : { cache, medias, partages: enc.partages }));
   const entrees: EntreeAEcrire[] = [
     { nom: NOM_PROJET, octets: projet, compresser: true },
     { nom: NOM_DONNEES, octets: donnees, compresser: true },
@@ -131,7 +154,7 @@ export async function ecrirePaquet(p: PaquetAEcrire): Promise<PaquetEcrit> {
   const total = entrees.reduce((s, e) => s + e.octets.length, 0);
   if (total > plafond) throw new RangeError(`le paquet ferait ${total} octets, au-delà du plafond de ${plafond}`);
   const manifeste: Manifeste = {
-    format: FORMAT_PAQUET, version: VERSION_PAQUET, application: p.application,
+    format: FORMAT_PAQUET, version: outils.length ? VERSION_PAQUET : VERSION_SANS_OUTIL, application: p.application,
     entrees: await Promise.all(entrees.map(async (e) => ({ nom: e.nom, octets: e.octets.length, sha256: await sha256(e.octets) }))),
   };
   const octets = await ecrireZip([

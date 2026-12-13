@@ -15,6 +15,11 @@
 // ne l'écrit que s'il est absent. Si le second sens tombe, c'est que l'écriture a changé de format :
 // la sortie est `VERSION_PAQUET = 2`, un témoin du format 2 à côté de celui-ci, et le premier sens
 // gardé pour le format 1, que la lecture doit encore savoir ouvrir.
+//
+// LE FORMAT 2 EST VENU LE 2026-12-13 (H5), ET LE SECOND SENS RESTE : Fabien a décidé qu'un paquet ne
+// passe au format 2 que s'il emporte un fichier de sous-nœud d'outil. Le témoin n'en porte pas, et
+// l'écriture doit donc toujours le refaire au format 1, entrée pour entrée, manifeste compris. Le format
+// 2 a son témoin, `temoin-format-v2.attic`, et ses cas, `format-v2.test.ts`.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -26,7 +31,7 @@ import { departDe, poserDepart } from "../../audio/depart-bwf";
 import { ecrirePaquet } from "./ecrire-paquet";
 import { lirePaquet } from "./lire-paquet";
 import { extraire, lireRepertoire } from "./zip";
-import { sha256, VERSION_APPLICATION, VERSION_PAQUET } from "./format-paquet";
+import { sha256, VERSION_APPLICATION, VERSION_PAQUET, VERSION_SANS_OUTIL } from "./format-paquet";
 
 const TEMOIN = join("src", "ui", "paquet", "temoin-format-v1.attic");
 const EMPREINTE_DU_TEMOIN = "bf956f88eddc95bfeae7a4252f58039fc0a44090bc479a7f7aa99018c259efde";
@@ -159,8 +164,9 @@ describe("le format 1 du paquet est figé", () => {
       .toEqual([["a"], "voix été.wav", "audio/wav", MODIFIE, await octetsDe(voix())]);
   });
 
-  it("L'ÉCRITURE LE REFAIT ENTRÉE POUR ENTRÉE, tant que le format est le 1", async () => {
-    expect(VERSION_PAQUET, "le format a changé de version : garder la relecture du témoin, et écrire celui du format 2").toBe(1);
+  it("L'ÉCRITURE LE REFAIT ENTRÉE POUR ENTRÉE, et au format 1 : il n'emporte aucun outil", async () => {
+    expect(VERSION_SANS_OUTIL, "un paquet sans outil a changé de format : garder la relecture du témoin, et écrire celui du nouveau").toBe(1);
+    expect(VERSION_PAQUET, "le format 1 se lit encore").toBeGreaterThanOrEqual(1);
     const refait = await decompresse((await ecrireLeTemoin()).octets);
     const temoin = await decompresse(new Uint8Array(readFileSync(TEMOIN)));
     expect(refait.map(([n]) => n)).toEqual(temoin.map(([n]) => n));
