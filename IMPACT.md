@@ -16,10 +16,20 @@ fichier y renvoie.
 
 L'ordre de vérification d'`AGENTS.md` (`npx tsc -b`, `npx oxlint`, `npx vitest run`) heurte tous les
 gardes de vitest, ceux de `src/docs/` compris. La CI (`.github/workflows/ci.yml`) lance en plus
-trois épreuves Playwright, et trois seulement, par deux commandes : `npm run test:electron`, qui ouvre
-l'application construite (`tests-e2e/pont-electron-vivant.spec.ts`, et
-`tests-e2e/gestes-pendant-un-run-dans-electron.spec.ts`, ce qu'un geste fait au run en cours), et
-`npm run test:empreintes`, la base du son des composants surveillés (`tests-e2e/empreintes.json`).
+huit épreuves Playwright, et huit seulement, par deux commandes. La première est
+`npm run test:electron`, qui ouvre l'application construite. Elle lance :
+
+- `tests-e2e/pont-electron-vivant.spec.ts` ;
+- `tests-e2e/gestes-pendant-un-run-dans-electron.spec.ts`, ce qu'un geste fait au run en cours ;
+- depuis le 2026-12-13, cinq épreuves de sécurité :
+  - `tests-e2e/navigation-et-pont-dans-application.spec.ts` ;
+  - `tests-e2e/csp-dans-application.spec.ts` ;
+  - `tests-e2e/permissions-dans-application.spec.ts` ;
+  - `tests-e2e/cadre-sans-fichiers-locaux-dans-application.spec.ts` ;
+  - `tests-e2e/moteurs-du-paquet-dans-application.spec.ts`.
+
+La seconde est `npm run test:empreintes`, la base du son des composants surveillés
+(`tests-e2e/empreintes.json`).
 
 **Toute autre épreuve de `tests-e2e/` ne tourne que si on la lance.** C'est l'objet des lignes
 « À relancer » ci-dessous. Quatre précautions valent pour toutes :

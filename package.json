@@ -55,7 +55,7 @@
     "test:watch": "vitest",
     "smoke": "node scripts/smoke-test.cjs",
     "test:e2e": "playwright test",
-    "test:electron": "playwright test tests-e2e/pont-electron-vivant.spec.ts tests-e2e/gestes-pendant-un-run-dans-electron.spec.ts",
+    "test:electron": "playwright test tests-e2e/pont-electron-vivant.spec.ts tests-e2e/gestes-pendant-un-run-dans-electron.spec.ts tests-e2e/navigation-et-pont-dans-application.spec.ts tests-e2e/csp-dans-application.spec.ts tests-e2e/permissions-dans-application.spec.ts tests-e2e/cadre-sans-fichiers-locaux-dans-application.spec.ts tests-e2e/moteurs-du-paquet-dans-application.spec.ts",
     "test:empreintes": "playwright test tests-e2e/empreintes.spec.ts",
     "lint": "oxlint",
     "copy-piper-assets": "node scripts/copy-piper-assets.cjs",
