@@ -788,6 +788,13 @@ const DICO: Record<string, Record<Langue, string>> = {
   "frontiere.nonAppliquee": { fr: "Le changement qui a échoué n'a pas été appliqué.", en: "The change that failed was not applied." },
   "frontiere.revenir": { fr: "Revenir", en: "Go back" },
   "frontiere.fermer": { fr: "Fermer", en: "Close" },
+  "frontiere.boite": { fr: "La boîte des messages a levé une erreur.", en: "The message box raised an error." },
+  // La pile d'une erreur, repliée sous ce mot dans les frontières (D44-A).
+  "frontiere.details": { fr: "Détails", en: "Details" },
+  // Les boutons de la boîte d'Attic (D41-A, `ui/BoiteAttic.tsx`), dans la langue de l'interface et non
+  // plus dans celle de Windows.
+  "boite.ok": { fr: "OK", en: "OK" },
+  "boite.annuler": { fr: "Annuler", en: "Cancel" },
   // Une promesse rejetée que personne n'attendait (D29-C, `ui/rejets-non-tenus.ts`).
   "rejet.titre": { fr: "Une action n'a pas abouti.", en: "An action did not complete." },
   // Les chemins graves disent leur échec à leur place (D29-C).

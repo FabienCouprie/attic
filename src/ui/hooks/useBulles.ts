@@ -22,6 +22,7 @@ import {
   bulleDe, bullesVides, estBulle, ficheDeBulle, membresDe, noeudDeFicheBulle, type NoeudG,
 } from "../../core";
 import { useI18n } from "../../i18n";
+import { alerter } from "../boite-attic";
 
 const idUnique = (noeuds: readonly { id: string }[]): string => {
   let n = noeuds.length + 1;
@@ -72,7 +73,7 @@ export function useBulles(o: OptionsBulles) {
    */
   const clarifier = useCallback(() => {
     const selection = o.noeudsRef.current.filter((n) => n.selected);
-    if (selection.length < 2) { window.alert(t("bulle.clarifierSelection")); return; }
+    if (selection.length < 2) { void alerter(t("bulle.clarifierSelection")); return; }
     o.pushHistorique();
     const id = idUnique(o.noeudsRef.current);
     const membres = new Set(selection.map((n) => n.id));
@@ -133,7 +134,7 @@ export function useBulles(o: OptionsBulles) {
     const cible = bulleId
       ? o.noeudsRef.current.find((n) => n.id === bulleId)
       : o.noeudsRef.current.find((n) => n.selected && estBulle((n.data as { ficheId?: string }).ficheId));
-    if (!cible) { window.alert(t("bulle.developperSelection")); return; }
+    if (!cible) { void alerter(t("bulle.developperSelection")); return; }
     o.pushHistorique();
     developperSans(cible.id);
     o.setSel(null);

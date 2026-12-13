@@ -19,6 +19,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { VUES_IMAGE, VUES_IMAGE_AVEC_LECTEUR } from "../src/ui/tailles-noeuds";
 import { etatDesNoeuds, relancerEtAttendre, semerEtLancer } from "./pilote-graphe";
 import { serveurDeVerification } from "./serveur-de-developpement";
+import { suivreLaBoite } from "./boite-attic";
 
 const devUrl = serveurDeVerification(5271);
 const RACINE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -80,7 +81,7 @@ test("TOUT COMPOSANT QUI MONTRE UNE IMAGE GARDE SON CADRE DÈS SA POSE, sans que
 
 test("« RENDU IMAGE » GARDE 320 × 320 AU RUN ET À LA REMISE À ZÉRO, l'image dans son cadre", async ({ page }) => {
   test.setTimeout(120000);
-  page.on("dialog", (d) => d.accept());
+  await suivreLaBoite(page);
   const graphe = JSON.stringify({
     nodes: [
       { id: "source", position: { x: 0, y: 0 }, data: { ficheId: "attracteur-ifs", parametres: {} } },

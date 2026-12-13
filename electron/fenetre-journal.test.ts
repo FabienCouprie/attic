@@ -156,4 +156,21 @@ describe("les erreurs non vues", () => {
     await m.appeler("journal:suivre", m.attic.webContents, "klingon");
     expect(m.etat.langue).toBe("en");
   });
+
+  it("« journal:suivre » retient aussi le thème, l'envoie au journal ouvert, qui s'ouvre à ses couleurs (D42-A, D45-A)", async () => {
+    const m = montage();
+    await m.appeler("journal:suivre", m.attic.webContents, "fr", "violet");
+    expect((m.etat as { theme?: string }).theme).toBe("violet");
+    m.appeler("journal:ouvrir", m.attic.webContents);
+    const j = m.leJournal();
+    expect(j.options.backgroundColor, "le fond du violet, --bg-app").toBe("#17162f");
+    expect(((await m.appeler("journal:etat", j.webContents)) as { theme: string }).theme).toBe("violet");
+    await m.appeler("journal:suivre", m.attic.webContents, "fr", "black");
+    expect(j.webContents.send).toHaveBeenCalledWith("journal:theme", "black");
+    j.webContents.send.mockClear();
+    await m.appeler("journal:suivre", m.attic.webContents, "fr", "black");
+    await m.appeler("journal:suivre", m.attic.webContents, "fr", "<script>");
+    expect(j.webContents.send, "un thème inchangé ou inconnu ne s'envoie pas").not.toHaveBeenCalledWith("journal:theme", expect.anything());
+    expect((m.etat as { theme?: string }).theme).toBe("black");
+  });
 });

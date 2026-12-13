@@ -25,6 +25,7 @@ import { demarrage } from "../fenetre";
 import type { SorteDeCapture } from "../captures-en-cours";
 import { cheminAPoser } from "../fichiers-relus";
 import { GENRES_DE_SAISIE } from "../../core/saisies";
+import { alerter } from "../boite-attic";
 
 /** Les cinq matières qu'un nœud reçoit par son bouton « Charger ». */
 export type SorteDeMedia = "audio" | "midi" | "image" | "svg" | "pdf";
@@ -100,7 +101,7 @@ export function useChargementMedias({ envoyer, setNodes, reinitialiserNoeud, rep
     if (ecrite) return;
     garderLaPrise((window as any).api, blob, repertoire, nid).then((issue) => {
       if ("chemin" in issue) setNodes((nds2) => avecLeCheminDeLaPrise(nds2, nid, blob, issue.chemin, prise));
-      else if ("refus" in issue && typeof alert !== "undefined") alert(messagePriseNonEcrite(issue));
+      else if ("refus" in issue) void alerter(messagePriseNonEcrite(issue));
     }, (e) => console.error("[attic] prise non écrite", e));
   }, [envoyer, setNodes, reinitialiserNoeud, repertoire]);
 

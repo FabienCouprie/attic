@@ -14,6 +14,7 @@ import type { EnvoiDuCache } from "../moteur";
 
 import { autoChargerSF2, chargerSF2Globale, retenirChoixSF2, sf2Nom } from "../../plugins/soundfontGlobal";
 import { decisionDeVidage } from "../soundfont-cache";
+import { alerter } from "../boite-attic";
 
 export interface OptionsSoundFont {
   repertoire: string;
@@ -63,7 +64,7 @@ export function useSoundFont({ repertoire, envoyer, enExecution }: OptionsSoundF
       accueillir(f.name);
     } catch (e: any) {
       console.error("[attic] Échec chargement SF2 :", e);
-      window.alert(`Échec du chargement du SoundFont : ${e?.message ?? e}`);
+      void alerter(`Échec du chargement du SoundFont : ${e?.message ?? e}`);
     }
   }, [accueillir]);
 

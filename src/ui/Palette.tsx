@@ -21,6 +21,7 @@ import { registreUI } from "./registre-actif";
 import {
   cleComposant, cleFamille, cleUnivers, entreeDepuisLeChamp, gesteDeTouche, lignesVisibles,
 } from "./navigation-palette";
+import { demander } from "./boite-attic";
 import "./palette.css";
 
 // Le survol ouvre après un court délai : parcourir la liste à la souris ne doit pas
@@ -238,7 +239,12 @@ export function Palette({ plugins, onSupprimerMeta, ouverte = true, onToggle, on
                         la souris. */}
                     {g.univers === "Méta-composants" && onSupprimerMeta && g.familles.reduce((n, f) => n + f.defs.length, 0) > 0 && (
                       <button className="palette-composant-suppr" title={t("palette.effacerToutMeta")} tabIndex={-1}
-                        onClick={(e) => { e.stopPropagation(); if (window.confirm(t("palette.confirmEffacer"))) { for (const fg of g.familles) for (const def of fg.defs) onSupprimerMeta(def.id); } }}>🗑</button>
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          // Les métas montrés au clic, ceux dont la question parlait (D41-A : elle ne bloque plus la page).
+                          const ids = g.familles.flatMap((fg) => fg.defs.map((def) => def.id));
+                          void demander(t("palette.confirmEffacer")).then((oui) => { if (oui) for (const id of ids) onSupprimerMeta(id); });
+                        }}>🗑</button>
                     )}
                     <span className="palette-compteur">{g.familles.reduce((n, f) => n + f.defs.length, 0)}</span>
                   </span>

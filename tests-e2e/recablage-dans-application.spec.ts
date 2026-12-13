@@ -25,6 +25,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { apercusEnWav, lireLesRelances, observerLesRelances, relancerEtAttendre, semerEtLancer } from "./pilote-graphe";
 import { serveurDeVerification } from "./serveur-de-developpement";
+import { suivreLaBoite } from "./boite-attic";
 import { niveauxParTranche } from "../src/audio/empreinte-wav";
 
 const devUrl = serveurDeVerification(5299);
@@ -75,7 +76,7 @@ test.describe("deux câbles intervertis entre deux lancements", () => {
 
   test("LA JOINTURE REJOUE, ET LE SON SE RETOURNE : faible d'abord, fort ensuite", async ({ page }) => {
     await page.setViewportSize({ width: 1500, height: 900 });
-    page.on("dialog", (d) => { void d.accept().catch(() => {}); });
+    await suivreLaBoite(page);
 
     // ── 1. LE CÂBLAGE DE DÉPART : le fort sur la piste 1, le faible sur la piste 2. ──
     await semerEtLancer(page, devUrl, GRAPHE);

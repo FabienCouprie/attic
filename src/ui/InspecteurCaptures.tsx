@@ -16,6 +16,7 @@ import {
   type CaptureEnCours, type EntreeMidi, type NoteCapturee, type SorteDeCapture,
 } from "./captures-en-cours";
 import type { EcrivainDePrise } from "./prise-au-fil";
+import { alerter } from "./boite-attic";
 
 type Noeud = { id: string; data: Record<string, unknown> };
 
@@ -122,7 +123,7 @@ export function EnregistreurInspecteur(props: PropsSon & { onChangerParametre?: 
     } catch (e) {
       stream?.getTracks().forEach((piste) => piste.stop());
       console.error("[attic] micro non ouvert", e);
-      alert((e as { name?: unknown })?.name === "OverconstrainedError" && deviceId
+      void alerter((e as { name?: unknown })?.name === "OverconstrainedError" && deviceId
         ? t("msg.microAbsent") : t("msg.microIndisponible").replace("{message}", messageDuRejet(e)));
     }
   };
@@ -153,7 +154,7 @@ export function CaptureSystemeInspecteur(p: PropsSon) {
       if (api?.captureSources) {
         const sources = await api.captureSources();
         if (!sources || sources.length === 0) {
-          alert(t("msg.captureAucuneSource"));
+          void alerter(t("msg.captureAucuneSource"));
           return;
         }
         // Utiliser getDisplayMedia avec l'ID de la première source (écran)
@@ -170,7 +171,7 @@ export function CaptureSystemeInspecteur(p: PropsSon) {
         stream.getVideoTracks().forEach((t) => t.stop());
         const audioTracks = stream.getAudioTracks();
         if (audioTracks.length === 0) {
-          alert(t("msg.captureAucunFlux"));
+          void alerter(t("msg.captureAucunFlux"));
           stream.getTracks().forEach((t) => t.stop());
           return;
         }
@@ -182,13 +183,13 @@ export function CaptureSystemeInspecteur(p: PropsSon) {
       stream.getVideoTracks().forEach((t) => t.stop());
       const audioTracks = stream.getAudioTracks();
       if (audioTracks.length === 0) {
-        alert(t("msg.captureSelectionnerAudio"));
+        void alerter(t("msg.captureSelectionnerAudio"));
         stream.getTracks().forEach((t) => t.stop());
         return;
       }
       commencerSon(p, "systeme", new MediaStream(audioTracks));
     } catch {
-      alert(t("msg.captureAnnulee"));
+      void alerter(t("msg.captureAnnulee"));
     }
   };
 
@@ -248,7 +249,7 @@ export function CaptureMidiInspecteur({ noeud, onEnregistrerMidi, onOuvrirPrise,
     const idChoisi = params?.["Périphérique"] as string | undefined;
     let entree: EntreeMidi | undefined = idChoisi ? acces.inputs.get(idChoisi) : undefined;
     if (!entree) entree = acces.inputs.values().next().value; // repli : le premier périphérique
-    if (!entree) { alert(t("msg.aucunPeripheriqueMidi")); return; }
+    if (!entree) { void alerter(t("msg.aucunPeripheriqueMidi")); return; }
     commencerCaptureMidi({
       id: noeud.id, entree, versFichier: notesEnFichier,
       ecrivain: onOuvrirPrise?.(noeud.id, "midi", cheminDAvant(noeud, "midiChemin")) ?? SANS_ECRITURE,

@@ -17,6 +17,7 @@ import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import { surChangementMetas, supprimerMeta, trouverMeta, appliquerNodeInstalleDistant } from "../../core";
 import { appliquerMetaDistant, sauvegarderMeta } from "../metasLocaux";
 import { demanderEmploi, metaEmploye, repondreEmploi } from "../fenetres-partagees";
+import { alerter, demander } from "../boite-attic";
 
 type Noeud = { id: string; data: Record<string, unknown> };
 
@@ -70,7 +71,7 @@ export function useFenetresPartagees(o: OptionsFenetresPartagees) {
         if (grapheRacineRef.current) grapheRacineRef.current.nodes = grapheRacineRef.current.nodes.map(rafraichir);
         // ON EST DEDANS : l'intérieur affiché n'est pas rechargé sous les mains de la personne. Elle
         // l'apprend, et sait qu'en sortir écrira sa version.
-        if (pileRef.current.some((p) => p.metaId === meta.id)) window.alert(t("meta.modifieAilleurs").replace("{nom}", nomDe(meta.id)));
+        if (pileRef.current.some((p) => p.metaId === meta.id)) void alerter(t("meta.modifieAilleurs").replace("{nom}", nomDe(meta.id)));
         return;
       }
       if (appliquerNodeInstalleDistant(e.key, e.newValue)) oRef.current.setPluginsVersion((v) => v + 1);
@@ -87,10 +88,10 @@ export function useFenetresPartagees(o: OptionsFenetresPartagees) {
     const nom = nomDe(id);
     const ailleurs = await demanderEmploi(id);
     if (ailleurs > 0) {
-      window.alert(t("meta.employeAilleurs").replace("{nom}", nom).replace("{nb}", String(ailleurs)));
+      void alerter(t("meta.employeAilleurs").replace("{nom}", nom).replace("{nb}", String(ailleurs)));
       return;
     }
-    if (!window.confirm(t("meta.confirmSupprimerCatalogue").replace("{nom}", nom))) return;
+    if (!(await demander(t("meta.confirmSupprimerCatalogue").replace("{nom}", nom)))) return;
     // Retire aussi ses instances éventuelles du graphe courant (sinon nœuds orphelins).
     const aRetirer = noeudsRef.current.filter((n) => n.data.ficheId === id).map((n) => n.id);
     supprimerMeta(id);

@@ -28,6 +28,7 @@ import { Component, type ComponentType, type CSSProperties, type ErrorInfo, type
 import { traduire } from "../i18n";
 import { MARQUE_FRONTIERE } from "./marque-frontiere";
 import { ChuteDeGeste, titreDeChute } from "./gestes-tenus";
+import "./frontieres.css";
 
 /** La place que prend le repli : dans un nœud, à la place d'un nœud, à la place d'un panneau. */
 export type FormeDeRepli = "vue" | "noeud" | "panneau";
@@ -58,22 +59,8 @@ interface Etat {
 
 const enErreur = (e: unknown): Error => (e instanceof Error ? e : new Error(String(e)));
 
-const CADRE: CSSProperties = {
-  boxSizing: "border-box", border: "1px solid #e44", borderRadius: 4, overflow: "auto",
-  background: "var(--bg-surface, #1b1b1b)", color: "var(--text-primary, #ddd)", lineHeight: 1.35,
-};
-const PAR_FORME: Record<FormeDeRepli, CSSProperties> = {
-  vue: { margin: "4px 8px", padding: "6px 8px", fontSize: 11 },
-  noeud: { width: "100%", height: "100%", minWidth: 180, padding: "8px 10px", fontSize: 11 },
-  panneau: { minWidth: 0, padding: 12, fontSize: 12 },
-};
-const MESSAGE: CSSProperties = {
-  margin: "4px 0", whiteSpace: "pre-wrap", wordBreak: "break-word", fontFamily: "monospace", color: "#e44",
-};
-const BOUTON: CSSProperties = {
-  marginTop: 2, padding: "3px 10px", fontSize: "inherit", cursor: "pointer",
-  border: "1px solid #e44", borderRadius: 4, background: "transparent", color: "#e44",
-};
+// LE CADRE, LE MESSAGE ET LES BOUTONS SONT DANS `frontieres.css`, aux couleurs du thème (D44-A) : ils
+// étaient en rouge écrit en dur, en monospace, et les boutons en Arial. Le texte n'a pas changé.
 
 export class FrontiereLocale extends Component<PropsFrontiere, Etat> {
   state: Etat = { erreur: null, reprise: undefined };
@@ -109,17 +96,19 @@ export class FrontiereLocale extends Component<PropsFrontiere, Etat> {
     const { forme, lieu, style, fermer } = this.props;
     const geste = erreur instanceof ChuteDeGeste;
     return (
-      <div className={`attic-frontiere attic-frontiere-${forme}`} role="alert" style={{ ...CADRE, ...PAR_FORME[forme], ...style }}>
+      <div className={`attic-frontiere attic-frontiere-${forme}`} role="alert" style={style}>
         <strong>{titreDeChute(erreur, lieu)}</strong>
-        <pre style={MESSAGE}>{erreur.message}</pre>
+        <pre>{erreur.message}</pre>
         {geste && erreur.nonAppliquee && <div>{traduire("frontiere.nonAppliquee")}</div>}
         {forme !== "vue" && <div>{traduire("frontiere.reste")}</div>}
         {/* `nodrag`, et le pointeur retenu : dans un nœud, sans cela, presser le bouton le déplace.
             Après un geste, le bouton ne retente rien : il rend le morceau tel qu'il était. */}
-        <button className="nodrag" style={BOUTON} onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => { e.stopPropagation(); this.reessayer(); }}>{traduire(geste ? "frontiere.revenir" : "erreurInterface.reessayer")}</button>
-        {fermer && <button className="nodrag" style={{ ...BOUTON, marginLeft: 6 }} onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => { e.stopPropagation(); fermer(); }}>{traduire("frontiere.fermer")}</button>}
+        <div className="attic-frontiere-boutons">
+          <button type="button" className="nodrag" onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); this.reessayer(); }}>{traduire(geste ? "frontiere.revenir" : "erreurInterface.reessayer")}</button>
+          {fermer && <button type="button" className="nodrag" onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); fermer(); }}>{traduire("frontiere.fermer")}</button>}
+        </div>
       </div>
     );
   }

@@ -14,6 +14,7 @@ import { BoutonJournal } from "./BoutonJournal";
 import { SelecteurProfondeurExport } from "./SelecteurProfondeurExport";
 import { SelecteurFrequenceDeTravail } from "./SelecteurFrequenceDeTravail";
 import { instantaneAvantMiseAJour } from "./sauvegarde-avant-maj";
+import { alerter } from "./boite-attic";
 
 interface Props {
   theme: string; setTheme: (t: "violet" | "black") => void;
@@ -353,7 +354,7 @@ export function BarreOutils(props: Props) {
       <span className="attic-spacer" />
 
       <Groupe famille="application" t={t}>
-        <button className="attic-btn-icon" title={eti("doc")} aria-label={eti("doc")} onClick={async () => { const res = await (window as any).api?.ouvrirDoc?.(); if (!res?.ok) alert(t("msg.docIntrouvable")); }}>
+        <button className="attic-btn-icon" title={eti("doc")} aria-label={eti("doc")} onClick={async () => { const res = await (window as any).api?.ouvrirDoc?.(); if (!res?.ok) void alerter(t("msg.docIntrouvable")); }}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M2 2h5a3 3 0 013 3v9a2 2 0 00-2-2H2V2z"/><path d="M14 2h-4a3 3 0 00-3 3v9a2 2 0 012 2h5V2z"/></svg>
         </button>
         {/* L'ÉTAT DE LA MISE À JOUR VIT DANS SON ICÔNE, et non plus en toutes lettres dans la

@@ -25,6 +25,7 @@ import { reprendreLesPrises } from "../prises-notees";
 import { rapportDesPrisesCoupees } from "../prise-au-fil";
 import { fichierDejaAJour } from "../sauvegarde-auto";
 import { filtrerAretesInvalides } from "../validerGraphe";
+import { alerter } from "../boite-attic";
 
 export interface OptionsEnCours {
   /** Monte quand le catalogue change ; l'en-cours attend qu'il soit là. */
@@ -79,7 +80,7 @@ export function useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges, ouv
         const manques = garde.secours
           ? rapportDeSecours([...relus, ...sousNoeudsDesOutils(relus)], garde.morts) : rapportDeLaSeance(relus);
         const rapport = [manques, rapportDesPrisesCoupees(relus, reprises)].filter(Boolean).join("\n\n");
-        if (rapport && typeof alert !== "undefined") alert(rapport);
+        if (rapport) void alerter(rapport);
         // LA SÉANCE REPRISE N'EST PAS À ÉCRIRE QUAND SON FICHIER LA PORTE DÉJÀ. Mesuré le 2026-12-06 :
         // la sauvegarde automatique écrivait le fichier repris trente secondes après chaque
         // lancement, et un projet d'un format plus récent, ouvert la veille sans y toucher, y perdait

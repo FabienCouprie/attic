@@ -147,8 +147,15 @@
     const enAttente = [];
     let pret = false;
     api.surEntree((e) => { if (pret) { if (!entrees.some((x) => x.n === e.n)) ajouter(e); } else enAttente.push(e); });
+    // LES COULEURS DU THÈME DE LA PAGE D'ATTIC (D45-A), et le suivant s'il change, journal ouvert.
+    const poserTheme = (theme) => {
+      if (theme === "black") document.documentElement.dataset.theme = "black";
+      else delete document.documentElement.dataset.theme;
+    };
+    api.surTheme?.(poserTheme);
     const etat = await api.etat();
     if (!etat) return;
+    poserTheme(etat.theme);
     textes = etat.textes || {};
     langue = etat.langue || "fr";
     document.documentElement.lang = langue;

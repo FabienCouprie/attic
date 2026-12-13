@@ -34,6 +34,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { apercusEnWav, apercusPoses, etatDesNoeuds, lireLesRelances, observerLesRelances, relancerEtAttendre } from "./pilote-graphe";
+import { suivreLaBoite } from "./boite-attic";
 import { ecrireZip, extraire, lireRepertoire, type EntreeAEcrire } from "../src/ui/paquet/zip";
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -65,16 +66,16 @@ async function lancer(profil: string, ouvrir: string[], enregistrer: string[]) {
   const journal: string[] = [];
   page.on("console", (m) => { if (m.text().startsWith("[attic]") || m.text().startsWith("[lancer]")) journal.push(m.text()); });
   await page.waitForSelector(".attic-app", { timeout: 60_000 });
-  await page.evaluate(() => {
-    const w = window as unknown as { __alertes__: string[]; alert: (m: unknown) => void };
-    w.__alertes__ = [];
-    w.alert = (m) => { w.__alertes__.push(String(m)); };
-    localStorage.setItem("attic-profondeur-export", "32");
-  });
+  await page.evaluate(() => localStorage.setItem("attic-profondeur-export", "32"));
+  // LES ALERTES SONT RECUEILLIES ET FERMÉES : la boîte d'Attic (D41-A) arrêterait l'épreuve.
+  notesDe.set(page, await suivreLaBoite(page));
   return { app, page, journal };
 }
 
-const alertes = (page: Page) => page.evaluate(() => (window as unknown as { __alertes__: string[] }).__alertes__.splice(0));
+const notesDe = new WeakMap<Page, string[]>();
+/** Les alertes vues depuis la dernière lecture : la lecture les retire, comme le faisait `splice(0)`. */
+const alertes = async (page: Page) => (notesDe.get(page) ?? []).splice(0);
+const enAttente = (page: Page) => notesDe.get(page)?.length ?? 0;
 
 /**
  * Les blocs `fmt ` et `data` d'un WAV : son format et ses échantillons, sans ses métadonnées.
@@ -260,7 +261,7 @@ test.describe("un paquet .attic d'une application à l'autre", () => {
 
         // ═══ 4. UNE COPIE ABÎMÉE EST REFUSÉE, ET LE PROJET OUVERT NE BOUGE PAS ═══
         await deux.page.locator(BOUTON_IMPORTER).first().click();
-        await expect.poll(async () => (await deux.page.evaluate(() => (window as unknown as { __alertes__: string[] }).__alertes__.length)), { timeout: 15_000 }).toBe(1);
+        await expect.poll(() => enAttente(deux.page), { timeout: 15_000 }).toBe(1);
         const refus = await alertes(deux.page);
         expect(refus[0]).toMatch(/n'a pas été ouvert|was not opened/);
         expect(await cequonEntend(deux.page), "le refus a touché au projet ouvert").toEqual(entendu);
@@ -271,7 +272,7 @@ test.describe("un paquet .attic d'une application à l'autre", () => {
 
         // ═══ 5. UN ATTIC PLUS RÉCENT EST REFUSÉ, UN PLUS ANCIEN S'OUVRE AVEC SES RÉSULTATS ═══
         await deux.page.locator(BOUTON_IMPORTER).first().click();
-        await expect.poll(async () => (await deux.page.evaluate(() => (window as unknown as { __alertes__: string[] }).__alertes__.length)), { timeout: 15_000 }).toBe(1);
+        await expect.poll(() => enAttente(deux.page), { timeout: 15_000 }).toBe(1);
         const plusRecent = await alertes(deux.page);
         mesures.refusPlusRecent = plusRecent[0];
         expect(plusRecent[0]).toMatch(/Attic 99\.0\.0/);

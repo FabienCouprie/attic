@@ -21,6 +21,7 @@ import { messageDuRefus, SANS_CREER_DOSSIER } from "../dossier-du-projet";
 import { exporterPaquet } from "../paquet/exporter-paquet";
 import { metasEmployes, tousLesMetas, type NoeudG } from "../../core";
 import { registreUI } from "../registre-actif";
+import { alerter } from "../boite-attic";
 
 // Typage volontairement souple (les nœuds portent un `data` à index-signature et
 // le code d'import d'origine manipulait déjà tout en `any`) : le hook est extrait
@@ -240,14 +241,14 @@ export function usePersistance(o: OptionsPersistance) {
     if (!ecrit) {
       // LE GRAPHE VA DANS L'EN-COURS, faute d'aller dans le fichier, comme pour un fichier changé
       // ailleurs, et pour la même raison : à la fermeture, rien d'autre ne garde le dernier geste.
-      // AVANT L'ALERTE, qui peut tenir la page jusqu'à ce que le principal ferme la fenêtre. Sans la
+      // AVANT L'ALERTE, que la page ne verra peut-être pas fermer avant celle de la fenêtre. Sans la
       // marque d'un fichier à jour : la séance reprise voudra l'écrire.
       try { ecrireEncours(avecEmpreinte(encours), chemin); } catch {}
-      if (echecSignaleRef.current !== chemin && typeof alert !== "undefined") {
+      if (echecSignaleRef.current !== chemin) {
         echecSignaleRef.current = chemin;
         // LA VRAIE CAUSE quand c'est le dossier (D27-A), les trois causes générales sinon.
         const cles = { general: "persistance.sauvegardeAutoRefusee", sansDossier: "persistance.sauvegardeAutoSansDossier" };
-        alert(await messageDuRefus(api, String(chemin), cles, t));
+        void alerter(await messageDuRefus(api, String(chemin), cles, t));
       }
       return "echec";
     }
@@ -337,7 +338,7 @@ export function usePersistance(o: OptionsPersistance) {
     // n'est pas recréé (D26-A), et son absence se dit (D27-A) : voir `ui/dossier-du-projet.ts`.
     if (!(await api.ecrireFichier(chemin, json, SANS_CREER_DOSSIER))) {
       const cles = { general: "persistance.changeAilleurs.refuse", sansDossier: "persistance.changeAilleurs.sansDossier" };
-      if (typeof alert !== "undefined") alert(await messageDuRefus(api, chemin, cles, t));
+      void alerter(await messageDuRefus(api, chemin, cles, t));
       return;
     }
     const courant = contenuEtRendu(json);
@@ -354,7 +355,7 @@ export function usePersistance(o: OptionsPersistance) {
     if (!chemin) return;
     const texte = await api?.lireTexte?.(chemin);
     if (typeof texte !== "string") {
-      if (typeof alert !== "undefined") alert(t("persistance.changeAilleurs.illisible").replace("{chemin}", chemin));
+      void alerter(t("persistance.changeAilleurs.illisible").replace("{chemin}", chemin));
       return;
     }
     await importer(undefined, { lu: { chemin, texte } });

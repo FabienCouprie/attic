@@ -30,6 +30,7 @@ import { existsSync, mkdtempSync, rmSync, statSync } from "fs";
 import { tmpdir } from "os";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
+import { suivreLaBoite } from "./boite-attic";
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BUILD = join(RACINE, "dist", "index.html");
@@ -62,8 +63,9 @@ async function lancer(profil = mkdtempSync(join(tmpdir(), "attic-deux-fenetres-"
     args: [RACINE, `--user-data-dir=${profil}`],
     env: { ...process.env, NODE_ENV: "test" },
   });
+  // Les alertes et les questions de chaque fenêtre, dans la boîte d'Attic (D41-A) : notées, puis « OK ».
   const dialogues: string[] = [];
-  const suivre = (p: Page) => p.on("dialog", (d) => { dialogues.push(d.message()); void d.accept(); });
+  const suivre = (p: Page) => { void suivreLaBoite(p, { notes: dialogues }); };
   app.on("window", suivre);
   for (const p of app.windows()) suivre(p);
   return { app, profil, dialogues };

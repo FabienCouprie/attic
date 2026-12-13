@@ -47,7 +47,8 @@ function installerFenetreJournal({ app, BrowserWindow, ipcMain, shell, clipboard
       fenetre = new BrowserWindow({
         width: 920, height: 560, minWidth: 520, minHeight: 280,
         title: T.formuler(etat.langue, "page.titre"),
-        backgroundColor: "#16161c",
+        // LE FOND DU THÈME DE LA PAGE (D45-A) : `--bg-app` de `public/fenetres-attic.css`.
+        backgroundColor: etat.theme === "violet" ? "#17162f" : "#0a1a40",
         webPreferences: {
           preload: path.join(__dirname, "preload-journal.cjs"),
           contextIsolation: true, nodeIntegration: false, sandbox: true,
@@ -72,15 +73,22 @@ function installerFenetreJournal({ app, BrowserWindow, ipcMain, shell, clipboard
 
   // La barre d'outils, dans chaque fenêtre d'Attic.
   ipcMain.handle("journal:ouvrir", () => { ouvrir(); return true; });
-  ipcMain.handle("journal:suivre", (_e, langue) => {
+  ipcMain.handle("journal:suivre", (_e, langue, theme) => {
     if (langue === "fr" || langue === "en") { etat.langue = langue; etat.annoncee = true; }
+    // LE THÈME DE LA PAGE, pour la boîte du principal et le journal ouvert (D42-A, D45-A).
+    if ((theme === "violet" || theme === "black") && theme !== etat.theme) {
+      etat.theme = theme;
+      if (vivante()) {
+        try { fenetre.webContents.send("journal:theme", theme); } catch { /* fenêtre en train de fermer */ }
+      }
+    }
     return { nonVues: journal.nonVues() };
   });
 
   // La page du journal, et elle seule.
   const depuisLeJournal = (e) => Boolean(e) && estLeJournal(e.sender);
   ipcMain.handle("journal:etat", (e) => (depuisLeJournal(e)
-    ? { langue: etat.langue, textes: T.textesDeLaPage(etat.langue), niveaux: NIVEAUX, entrees: journal.entrees() }
+    ? { langue: etat.langue, theme: etat.theme ?? "black", textes: T.textesDeLaPage(etat.langue), niveaux: NIVEAUX, entrees: journal.entrees() }
     : null));
   ipcMain.handle("journal:ouvrir-dossier", (e) => {
     if (depuisLeJournal(e)) shell.showItemInFolder(journal.chemin);

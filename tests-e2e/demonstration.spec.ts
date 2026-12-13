@@ -5,6 +5,7 @@
 // le lance, et on relit la vidéo produite avec une balise <video> : durée, taille, piste son.
 import { test, expect, type Page } from "@playwright/test";
 import { serveurDeVerification } from "./serveur-de-developpement";
+import { suivreLaBoite } from "./boite-attic";
 
 // Le partage de l'onglet accepté sans demander, et une fenêtre VISIBLE : Chromium sans affichage ne
 // peint la page que quand on lui demande une capture d'écran, et un film de la fenêtre n'y reçoit
@@ -108,7 +109,8 @@ test.describe("démonstration filmée de l'application", () => {
     await page.waitForSelector(".attic-app", { timeout: 20000 });
     await page.waitForFunction(() => document.querySelectorAll(".react-flow__node").length >= 4, { timeout: 15000 });
 
-    page.on("dialog", async (d) => { console.log("DIALOGUE :", d.message()); await d.dismiss(); });
+    // Les messages de la page sont dans la boîte d'Attic (D41-A) : dits, puis « Annuler », comme `dismiss`.
+    await suivreLaBoite(page, { repondre: (m) => { console.log("DIALOGUE :", m); return false; } });
     // Pendant le film, les légendes successives. Pas de capture d'écran ici : elle ralentirait la
     // page filmée.
     const debut = Date.now();
@@ -250,7 +252,7 @@ test.describe("le film de l'application, et l'annulation", () => {
     await page.goto(devUrl);
     await page.waitForSelector(".attic-app", { timeout: 20000 });
     await expect.poll(() => ids(page), { timeout: 15000 }).toEqual(["courbe", "film", "z"]);
-    page.on("dialog", async (d) => { await d.dismiss(); });
+    await suivreLaBoite(page, { repondre: () => false });
 
     const premier = await filmer(page, "");
     await supprimer(page, "z");
