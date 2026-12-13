@@ -127,7 +127,8 @@ export function creerMoteur(p: PretsDuMoteur): Moteur {
     // LA DEMANDE LIE SA LANGUE ET SON DOSSIER MAINTENANT, et la passe les garde jusqu'au bout.
     const { t, repertoire } = q.demande();
     const lancerUnePasse = creerLancerUnePasse({
-      graphe: () => q.graphe(), priorite: () => q.priorite(), noeudVisible: (id) => q.noeudVisible(id),
+      graphe: () => q.graphe(), avantLaPasse: async () => { await q.avantLaPasse?.(); },
+      priorite: () => q.priorite(), noeudVisible: (id) => q.noeudVisible(id),
       noeudsVisibles: () => q.noeudsVisibles(), economieMemoire: () => q.economieMemoire(),
       recevoir: p.recepteur, cache, audio: p.audio, canoniser: p.canoniser, direValeursInconnues: p.direValeursInconnues, repertoire, t, controleur, executes,
       numero: () => numero, oublieDepuis: (id, depart, visible) => oublis.depuis(id, depart, visible),

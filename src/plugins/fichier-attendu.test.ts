@@ -9,6 +9,10 @@
 //
 // ET UN NŒUD QUI N'A JAMAIS EU DE FICHIER GARDE SON COMPORTEMENT : le second bloc le tient, la
 // réverbération générant toujours son IR.
+//
+// LE 2026-12-13, Fabien a ajouté l'Entrée audio (R3), qui répondait « Aucun fichier chargé. » à un son
+// qu'elle nommait, et un message à part pour le fichier que le projet ne connaît que par son nom (R2),
+// à qui l'on demandait de le replacer « à ce chemin ».
 import "node-web-audio-api/polyfill.js";
 import { describe, expect, it } from "vitest";
 import { ctxDEssai } from "../core/contexte-essai";
@@ -42,6 +46,7 @@ const CAS: { id: string; entrees: unknown[]; reglages?: Record<string, string>; 
   { id: "pure-data", entrees: [], data: { pureDataNom: "synth.pd", pureDataChemin: "D:/pd/synth.pd" }, cite: "D:/pd/synth.pd" },
   { id: "entree-pdf", entrees: [], reglages: { Chemin: "D:/doc/partition.pdf" }, data: { pdfNom: "partition.pdf" }, cite: "D:/doc/partition.pdf" },
   { id: "capture-midi", entrees: [], data: { midiNom: "transcription.mid", midiChemin: "D:/t/prises/p.mid" }, cite: "D:/t/prises/p.mid" },
+  { id: "entree-audio", entrees: [], reglages: { Chemin: "D:/s/voix.wav" }, data: { audioNom: "voix.wav" }, cite: "D:/s/voix.wav" },
 ];
 
 describe("un fichier nommé que le nœud ne porte plus", () => {
@@ -58,6 +63,29 @@ describe("un fichier nommé que le nœud ne porte plus", () => {
   it("LE NOM SEUL SUFFIT À LE DIRE, quand le projet n'a pas gardé de chemin (mode web)", () => {
     const r = fichierManquant({ noeud: { data: { irNom: "salle.wav" } } }, "reponseImpulsionnelle");
     expect(r?.message).toContain("salle.wav");
+  });
+
+  // R2, décidé par Fabien le 2026-12-13 : mesuré dans l'application, « Replacez-la à ce chemin » sans chemin.
+  const SANS_CHEMIN: { id: string; entrees: unknown[]; data: Record<string, unknown>; cite: string; recours?: RegExp }[] = [
+    { id: "reverbe-convolution", entrees: [son()], data: { irNom: "salle.wav" }, cite: "salle.wav", recours: /Retirer|Remove/ },
+    { id: "classificateur-genre", entrees: [son()], data: { modeleNom: "genre.onnx" }, cite: "genre.onnx", recours: /Retirer|Remove/ },
+    { id: "entree-audio", entrees: [], data: { audioNom: "voix.wav" }, cite: "voix.wav" },
+  ];
+  for (const c of SANS_CHEMIN) {
+    it(`${c.id.toUpperCase()} SANS CHEMIN NE DEMANDE PAS DE REPLACER LE FICHIER, mais de le charger de nouveau`, async () => {
+      const r = await fiche(c.id).executer(ctxDEssai(c.entrees, {}, { data: { ficheId: c.id, ...c.data } }) as never);
+      expect(r.erreur).toBe(true);
+      expect(r.message).toContain(c.cite);
+      expect(r.message, "aucun chemin où le replacer").not.toMatch(/à ce chemin|Replacez|at that path|Put it back/);
+      expect(r.message).toMatch(/chargez-l[ae] de nouveau|load it again/);
+      if (c.recours) expect(r.message, "le recours propre à la fiche reste dit").toMatch(c.recours);
+    });
+  }
+
+  it("ET UN CHEMIN CONNU GARDE SON MESSAGE : on peut y replacer le fichier", () => {
+    const r = fichierManquant({ noeud: { data: { irNom: "salle.wav", irChemin: "D:/ir/salle.wav" } } }, "reponseImpulsionnelle",
+      { cle: "msg.ir_introuvable", cleSansChemin: "msg.ir_introuvable_sans_chemin" });
+    expect(r?.message).toMatch(/à ce chemin|at that path/);
   });
 
   // H3, décidé par Fabien le 2026-12-13. Un projet Pure Data d'avant ce jour ne garde de son patch que le
@@ -87,6 +115,12 @@ describe("un nœud qui n'a jamais eu de fichier", () => {
     const r = await fiche("reverbe-convolution").executer(ctxDEssai([son()], {}, { data: { ficheId: "reverbe-convolution" } }) as never);
     expect(r.erreur).toBeFalsy();
     expect(r.valeurs[0]).toBeInstanceOf(AudioBuffer);
+  });
+
+  it("L'ENTRÉE AUDIO SANS SON DIT TOUJOURS QU'AUCUN FICHIER N'EST CHARGÉ", async () => {
+    const r = await fiche("entree-audio").executer(ctxDEssai([], {}, { data: { ficheId: "entree-audio" } }) as never);
+    expect(r.erreur).toBe(true);
+    expect(r.message).toMatch(/Aucun fichier chargé|No file loaded/);
   });
 
   it("LE PATCH PURE DATA ABSENT DIT TOUJOURS QU'AUCUN N'EST CHARGÉ", async () => {

@@ -240,9 +240,16 @@ export async function calculerCorrectifResultat(
   // surtout PAS le laisser « en_cours » (le run est fini, la branche ne tourne plus). Corrige le
   // méta figé « en cours » quand une branche parallèle n'aboutit pas alors que l'aval (mixeur) est
   // « terminé ». Le fautif est affiché pour qu'on le voie sans ouvrir le méta.
+  // ET LE MESSAGE DE CE SOUS-NŒUD, quand il en a rendu un (R1, 2026-12-13) : il dit pourquoi, le
+  // fichier qui manque par exemple, là où « Branche sans résultat » ne disait que qui.
   if (rendu.brancheEnEchec) {
-    const { fautif } = rendu.brancheEnEchec;
+    const { fautif, interne, message } = rendu.brancheEnEchec;
     poserStatut(n.id, "erreur");
+    if (fautif && interne && message) {
+      return { audioResultatMessage: t("execution.brancheEchecMessage")
+        .replace("{interne}", () => interne.split("::").join(" › "))
+        .replace("{fautif}", () => fautif).replace("{message}", () => message) };
+    }
     return { audioResultatMessage: fautif
         ? t("execution.brancheEchecSansResultat").replace("{fautif}", fautif)
         : t("execution.brancheEchecAucunResultat") };

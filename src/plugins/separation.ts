@@ -83,7 +83,7 @@ const separateurSixPistes: FicheAudio[] = ([
       const url = ctx.paramTexte("URL du modèle","");
       let octets: ArrayBuffer | null = null;
       // UN MODÈLE NOMMÉ QUE LE NŒUD NE PORTE PLUS échoue et se nomme, au lieu du MDX embarqué (V4).
-      const manque = fichierManquant(ctx, "modele", { sorties: 6, cle: "msg.modele_introuvable" });
+      const manque = fichierManquant(ctx, "modele", { sorties: 6, cle: "msg.modele_introuvable", cleSansChemin: "msg.modele_introuvable_sans_chemin" });
       if (manque) return manque;
       const fichier = ctx.noeud.data.modeleFichier as File | undefined;
       if (fichier) {

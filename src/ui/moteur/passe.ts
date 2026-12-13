@@ -73,7 +73,7 @@ export interface Emplacement<T> { current: T }
  * Ce que le moteur prête à une passe : les questions du protocole qu'elle pose, chacune à l'instant
  * où elle la lisait, le récepteur, le cache, et ce que la demande a lié.
  */
-export interface PretsDeLaPasse extends Pick<QuestionsAuShell, "graphe" | "priorite" | "noeudVisible" | "noeudsVisibles" | "economieMemoire"> {
+export interface PretsDeLaPasse extends Pick<QuestionsAuShell, "graphe" | "priorite" | "noeudVisible" | "noeudsVisibles" | "economieMemoire" | "avantLaPasse"> {
   /**
    * Le récepteur, à qui la passe dit tout : son début, sa boucle, son ménage, son arrêt et sa fin.
    * L'écriture des lecteurs est à lui, une fois le bilan posé, et `passeArretee` l'interrompt.
@@ -118,14 +118,12 @@ export function creerLancerUnePasse(p: PretsDeLaPasse): LancerUnePasse {
     // file au lieu de la jeter. Le laisser ici en plus ferait un second mécanisme capable d'avaler
     // une demande en silence, ce qui est précisément le défaut qu'on vient de retirer.
     const generation = jeton?.generation ?? 0;
-    // LE NUMÉRO DU DÉPART, pris avec l'instantané du graphe, dans le même tour : ce qui est remis à
-    // zéro ou oublié ensuite est périmé pour cette passe. Voir `core/remises.ts`.
-    const depart = p.numero();
     const cible = noeudPrioritaireId ? { cible: noeudPrioritaireId } : {};
     const controller = new AbortController();
     p.controleur.current = controller;
-    // TANT QUE LA PASSE N'A PAS DIT CE QU'ELLE EXÉCUTE, toute remise à zéro qui nomme un nœud l'abat.
-    p.executes.current = null;
+    // PENDANT LA RELECTURE QUI PRÉCÈDE LE DÉPART, LA PASSE N'EXÉCUTE RIEN : une remise à zéro ne l'abat
+    // pas, elle la précède, et l'instantané pris ensuite la voit. Un arrêt l'abat, lui.
+    p.executes.current = new Set();
     // L'ARRÊT SE DIT À L'INSTANT OÙ IL A LIEU : le récepteur lisait le signal de la passe avant chaque
     // lecteur, il reçoit maintenant un événement, synchrone comme l'abandon du contrôleur.
     controller.signal.addEventListener("abort", () => { p.recevoir({ genre: "passeArretee", generation }); }, { once: true });
@@ -135,6 +133,18 @@ export function creerLancerUnePasse(p: PretsDeLaPasse): LancerUnePasse {
     let vide = false;
     let tombee = false;
     try {
+      // LES FICHIERS DES OUTILS EMPLOYÉS SONT RELUS D'ABORD (R4, décidé par Fabien le 2026-12-13). Mesuré
+      // dans l'application : un outil posé depuis la palette, ou renommé dans une autre fenêtre, n'avait
+      // plus ses fichiers, et sa branche restait sans résultat alors que le fichier était à son chemin.
+      // Ici, et non à chaque voie d'entrée : toutes passent par une passe. Son échec n'arrête rien ; le
+      // sous-nœud dira son fichier manquant.
+      try { await p.avantLaPasse?.(); } catch (e) { console.warn("[lancer] relecture avant la passe", e); }
+      if (controller.signal.aborted) return;
+      // TANT QUE LA PASSE N'A PAS DIT CE QU'ELLE EXÉCUTE, toute remise à zéro qui nomme un nœud l'abat.
+      p.executes.current = null;
+      // LE NUMÉRO DU DÉPART, pris avec l'instantané du graphe, dans le même tour : ce qui est remis à
+      // zéro ou oublié ensuite est périmé pour cette passe. Voir `core/remises.ts`.
+      const depart = p.numero();
       // LE GRAPHE DE LA PASSE EST CELUI DE CET INSTANT, COPIÉ, ses métas compris, et chaque `data` y
       // est scellé : ce qu'un exécuteur y écrirait se relève à la fin de la passe.
       const instantane = p.graphe();

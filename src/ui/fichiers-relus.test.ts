@@ -23,10 +23,10 @@ describe("les fichiers qu'une ouverture n'a pas retrouvés", () => {
       { id: "s", data: { ficheId: "enregistreur-audio", enregistrementChemin: "D:/prises/b.webm", enregistrementBlob: prise() } },
       { id: "t", data: { ficheId: "enregistreur-audio" } },
       { id: "u", data: { ficheId: "capture-systeme-audio", enregistrementChemin: "D:/prises/c.webm" } },
-    ])).toEqual(["r (enregistreur-audio) · D:/prises/a.webm", "u (capture-systeme-audio) · D:/prises/c.webm"]);
+    ])).toEqual({ medias: ["r (enregistreur-audio) · D:/prises/a.webm", "u (capture-systeme-audio) · D:/prises/c.webm"], nomsSeuls: [] });
   });
 
-  it("TOUT FICHIER NOMMÉ ET NON PORTÉ SE DIT, par son chemin, ou par son nom à défaut", () => {
+  it("TOUT FICHIER NOMMÉ ET NON PORTÉ SE DIT, par son chemin, ou à part par son nom quand le projet n'a que lui (R2)", () => {
     expect(fichiersIntrouvables([
       { id: "rv", data: { ficheId: "reverbe-convolution", irNom: "salle.wav", irChemin: "D:/ir/salle.wav" } },
       { id: "cg", data: { ficheId: "classificateur-genre", modeleNom: "genre.onnx", modeleChemin: "D:/m/genre.onnx" } },
@@ -34,14 +34,16 @@ describe("les fichiers qu'une ouverture n'a pas retrouvés", () => {
       { id: "p", data: { ficheId: "entree-pdf", parametres: { Chemin: "D:/doc/partition.pdf" }, pdfNom: "partition.pdf" } },
       { id: "sm", data: { ficheId: "sampler-midi", audioNom: "piano.wav", audioChemin: "D:/s/piano.wav" } },
       { id: "c", data: { ficheId: "capture-midi", midiNom: "transcription.mid", midiChemin: "D:/t/prises/p.mid" } },
-    ])).toEqual([
-      "rv (reverbe-convolution) · D:/ir/salle.wav",
-      "cg (classificateur-genre) · D:/m/genre.onnx",
-      "pd (pure-data) · synth.pd",
-      "p (entree-pdf) · D:/doc/partition.pdf",
-      "sm (sampler-midi) · D:/s/piano.wav",
-      "c (capture-midi) · D:/t/prises/p.mid",
-    ]);
+    ])).toEqual({
+      medias: [
+        "rv (reverbe-convolution) · D:/ir/salle.wav",
+        "cg (classificateur-genre) · D:/m/genre.onnx",
+        "p (entree-pdf) · D:/doc/partition.pdf",
+        "sm (sampler-midi) · D:/s/piano.wav",
+        "c (capture-midi) · D:/t/prises/p.mid",
+      ],
+      nomsSeuls: ["pd (pure-data) · synth.pd"],
+    });
   });
 
   // H3, décidé par Fabien le 2026-12-13 : mesuré dans l'application, l'ouverture d'un tel projet ne
@@ -52,7 +54,7 @@ describe("les fichiers qu'une ouverture n'a pas retrouvés", () => {
       { id: "vierge", data: { ficheId: "pure-data", parametres: { Patch: "" } } },
       { id: "porte", data: { ficheId: "pure-data", parametres: { Patch: "a.pd@1" }, pureDataFichier: new File([], "a.pd") } },
       { id: "autre", data: { ficheId: "gain", parametres: { Patch: "Cuivres" } } },
-    ])).toEqual(["pd (pure-data) · synth.pd"]);
+    ])).toEqual({ medias: [], nomsSeuls: ["pd (pure-data) · synth.pd"] });
   });
 
   it("UN FICHIER PORTÉ N'EST PAS UNE PERTE, ni un réglage « Chemin » qui n'est pas celui d'un fichier", () => {
@@ -60,7 +62,7 @@ describe("les fichiers qu'une ouverture n'a pas retrouvés", () => {
       { id: "rv", data: { ficheId: "reverbe-convolution", irNom: "salle.wav", irChemin: "D:/ir/salle.wav", irFichier: new File([], "salle.wav") } },
       { id: "e", data: { ficheId: "explorateur-musique", parametres: { Chemin: "D:/musique" } } },
       { id: "g", data: { ficheId: "gain", parametres: { Chemin: "D:/x" } } },
-    ])).toEqual([]);
+    ])).toEqual({ medias: [], nomsSeuls: [] });
   });
 
   it("LE RAPPORT DE LA SÉANCE REPRISE LES NOMME, et ne dit rien quand rien ne manque", () => {
@@ -73,6 +75,21 @@ describe("les fichiers qu'une ouverture n'a pas retrouvés", () => {
     expect(rapport).toContain("rv (reverbe-convolution) · D:/ir/salle.wav");
     expect(rapport).toMatch(/^La séance précédente|^The previous session/);
     expect(rapport).toContain("2 ");
+  });
+
+  it("ET CEUX QUE LE PROJET NE CONNAÎT QUE PAR LEUR NOM SE DISENT À PART, sans demander de les replacer à un chemin (R2)", () => {
+    const rapport = rapportDeLaSeance([
+      { id: "rv", data: { ficheId: "reverbe-convolution", irNom: "salle.wav", irChemin: "D:/ir/salle.wav" } },
+      { id: "r5", data: { ficheId: "reverbe-convolution", irNom: "cave.wav" } },
+    ]);
+    const lignes = rapport.split("\n");
+    const i = lignes.indexOf("  • r5 (reverbe-convolution) · cave.wav");
+    expect(i, "la ligne sans chemin est dans le rapport").toBeGreaterThan(0);
+    expect(lignes, "et celle à son chemin aussi").toContain("  • rv (reverbe-convolution) · D:/ir/salle.wav");
+    // Le titre de son groupe : la dernière ligne au-dessus d'elle qui n'est pas un élément.
+    const titre = lignes.slice(0, i).reverse().find((l) => !l.startsWith("  ")) ?? "";
+    expect(titre).toMatch(/ne garde que le nom|only knows by name/);
+    expect(titre).not.toMatch(/Replacez|Put each file back/);
   });
 
   // H4, décidé par Fabien le 2026-12-13 : mesuré dans l'application, un outil qui avait perdu l'IR ou le
@@ -93,7 +110,7 @@ describe("les fichiers qu'une ouverture n'a pas retrouvés", () => {
       { id: "noeud-1", data: { ficheId: "meta-salle" } },
       { id: "noeud-2", data: { ficheId: "meta-double" } },
       { id: "g", data: { ficheId: "gain" } },
-    ], (id) => outils[id])).toEqual([
+    ], (id) => outils[id]).medias).toEqual([
       "noeud-1 › ea (entree-audio) · D:/s/voix.wav",
       "noeud-1 › rv (reverbe-convolution) · D:/ir/salle.wav",
       "noeud-2 › in › ea (entree-audio) · D:/s/voix.wav",
