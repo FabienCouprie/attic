@@ -110,14 +110,13 @@ test.describe("Csound relit ce que les nœuds écrivent", () => {
         const orchestre = [...new Set(ecrits.map((e) => e[0]))]
           .map((n) => `instr ${n}\n  prints "P${" %f".repeat(nb)}\\n", ${champs.join(", ")}\n  out oscili:a(0.01, 440)\nendin`).join("\n");
         const rendu = await rendreCsd(construireCsd({ orchestre, partition: `${String(texte)}\ne` }));
-        // LES MESSAGES DE LA TENTATIVE RETENUE SEULEMENT. `rendreCsd` garde ceux d'une tentative perdue,
-        // suivis de sa trace « (tentative N perdue : …) », et la reprise imprime chaque note une seconde
-        // fois. C'est le symptôme relevé le 2026-12-06, chaque note lue en double, une passe sur trois :
-        // rejoué le 2026-12-08 sur quinze pages neuves, la seule partition lue en double portait la trace
-        // « (tentative 1 perdue : 80 octets écrits) ».
-        const messages = rendu.messages as string[];
-        const retenue = messages.slice(messages.findLastIndex((x) => x.startsWith("(tentative ")) + 1);
-        const lus = retenue.flatMap((x) => x.split("\n")).map((x) => x.trim())
+        // LES MESSAGES TELS QUE `rendreCsd` LES RAPPORTE. Ils gardaient ceux d'une tentative perdue, et la
+        // reprise imprime chaque note une seconde fois : c'est le symptôme relevé le 2026-12-06, chaque
+        // note lue en double, une passe sur trois. Rejoué le 2026-12-08 sur quinze pages neuves, la seule
+        // partition lue en double portait la trace « (tentative 1 perdue : 80 octets écrits) ». Depuis le
+        // 2026-12-13, `rendreCsd` ne rapporte plus que la tentative retenue (`audio/csound-reprise.test.ts`),
+        // et cette épreuve le lit sans rien couper : une note lue deux fois y redeviendrait rouge.
+        const lus = (rendu.messages as string[]).flatMap((x) => x.split("\n")).map((x) => x.trim())
           .filter((x) => x.startsWith("P ")).map((x) => x.slice(2).trim().split(/\s+/).map(Number));
         sortie[id] = { ecrits, lus, erreur: rendu.erreur };
       }
