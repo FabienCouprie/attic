@@ -14,7 +14,13 @@
 //   3. le préchargement a posé `window.api` ;
 //   4. un aller-retour par le pont aboutit ;
 //   5. les exemples livrés sont là où l'application les cherche ;
-//   6. la version lancée est celle du `package.json` du paquet.
+//   6. la version lancée est celle du `package.json` du paquet ;
+//   7. l'exécutable construit a coupé ses trois fusibles (`scripts/fusibles-electron.cjs`).
+//
+// L'EXÉCUTABLE CONSTRUIT SE LANCE PAR UNE COPIE. Son fusible de l'inspecteur est coupé (décision
+// D3-B du 2026-12-13) : il n'ouvre plus `--inspect-brk`, et ce relevé ne l'atteindrait plus. Le
+// relevé lance donc une copie posée à côté de lui, sur les mêmes ressources, où seul ce fusible est
+// rouvert, puis l'efface. L'original n'est pas touché, et l'installeur est déjà construit.
 //
 // SANS AUCUNE DÉPENDANCE, et c'est voulu. À ce point de la publication, `node_modules` est élagué :
 // Playwright n'y est plus, et le réinstaller ajouterait un téléchargement après l'étiquette, soit
@@ -41,6 +47,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { modulesRequis } = require("./modules-du-paquet.cjs");
+const { fusiblesNonCoupes, copieAvecInspecteur } = require("./fusibles-electron.cjs");
 
 /** Le plancher de `tests-e2e/pont-electron-vivant.spec.ts` : en dessous, le préchargement a échoué. */
 const MINIMUM_FONCTIONS = 40;
@@ -167,6 +174,11 @@ function juger(releve, attendu) {
   return problemes;
 }
 
+/** Ce que les fusibles restés ouverts de l'exécutable construit ont de fautif, en phrases. */
+function jugerFusibles(nonCoupes) {
+  return nonCoupes.map((nom) => `le fusible « ${nom} » de l'exécutable n'est pas coupé (build.electronFuses de package.json)`);
+}
+
 /** L'adresse de l'inspecteur, lue dans ce que l'exécutable écrit en démarrant. */
 function adresseInspecteur(texte) {
   return /Debugger listening on (ws:\/\/\S+)/.exec(texte)?.[1] ?? null;
@@ -262,13 +274,21 @@ async function lancer({ executable, app = null, delaiMs = 120000, sansBacASable 
   const dossierApp = app ? path.resolve(app) : path.join(path.dirname(path.resolve(executable)), "resources", "app");
   const declare = JSON.parse(fs.readFileSync(path.join(dossierApp, "package.json"), "utf8"));
   const noms = modulesRequis(path.dirname(path.join(dossierApp, declare.main))).paquets;
+  // L'EXÉCUTABLE CONSTRUIT : ses fusibles se jugent sur lui, et c'est sa copie qui se lance (voir
+  // l'en-tête). Le binaire d'Electron nu, lancé sur le dépôt, garde les siens ouverts et se lance tel quel.
+  let fusibles = [], copie = null;
+  if (!app) {
+    const octets = fs.readFileSync(path.resolve(executable));
+    fusibles = jugerFusibles(fusiblesNonCoupes(octets));
+    copie = copieAvecInspecteur(path.resolve(executable), octets);
+  }
   const profil = fs.mkdtempSync(path.join(os.tmpdir(), "attic-paquet-"));
   // L'ENVIRONNEMENT EST NETTOYÉ DE CE QUI CHANGERAIT LA NATURE DU LANCEMENT : `ELECTRON_RUN_AS_NODE`
   // ferait de l'exécutable un simple Node, `NODE_OPTIONS` porte le tas de la construction, et
   // `NODE_ENV=development` ferait chercher un serveur au lieu de `dist/`.
   const env = { ...process.env, ATTIC_HORS_LIGNE: "1" };
   for (const cle of ["ELECTRON_RUN_AS_NODE", "NODE_OPTIONS", "NODE_ENV"]) delete env[cle];
-  const enfant = spawn(path.resolve(executable), argumentsDeLancement({ app: app ? dossierApp : null, profil, sansBacASable }),
+  const enfant = spawn(copie ?? path.resolve(executable), argumentsDeLancement({ app: app ? dossierApp : null, profil, sansBacASable }),
     { env, stdio: ["ignore", "pipe", "pipe"] });
   let journal = "";
   const sorti = new Promise((r) => {
@@ -320,12 +340,17 @@ async function lancer({ executable, app = null, delaiMs = 120000, sansBacASable 
     for (let essai = 0; essai < 20; essai++) {
       try { fs.rmSync(profil, { recursive: true, force: true }); break; } catch { await new Promise((r) => setTimeout(r, 250)); }
     }
+    // LA COPIE S'EFFACE, et ses derniers processus peuvent la tenir encore un instant.
+    for (let essai = 0; copie && essai < 40; essai++) {
+      try { fs.rmSync(copie, { force: true }); copie = null; } catch { await new Promise((r) => setTimeout(r, 250)); }
+    }
+    if (copie) console.error(`[lancement] la copie de contrôle n'a pas pu être effacée : ${copie}`);
   }
-  const problemes = juger(releve, { noms, version: declare.version, empaquete: !app });
+  const problemes = [...fusibles, ...juger(releve, { noms, version: declare.version, empaquete: !app })];
   return { releve, problemes, journal, noms };
 }
 
-module.exports = { juger, adresseInspecteur, argumentsDeLancement, lancer, MINIMUM_FONCTIONS };
+module.exports = { juger, jugerFusibles, adresseInspecteur, argumentsDeLancement, lancer, MINIMUM_FONCTIONS };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
@@ -347,7 +372,7 @@ if (require.main === module) {
       console.error(journal.split("\n").slice(-40).join("\n"));
       process.exit(1);
     }
-    console.log(`[lancement] ${executable} ${releve.version}${releve.empaquete ? ", empaqueté" : ""} : `
+    console.log(`[lancement] ${executable} ${releve.version}${releve.empaquete ? ", empaqueté, ses trois fusibles coupés" : ""} : `
       + `${noms.length} paquet(s) chargé(s) (${noms.join(", ")}), page montée depuis ${releve.page.protocole}, `
       + `${releve.page.fonctions} fonctions sur le pont, ${releve.exemples} exemple(s) sous ${releve.page.exemples}.`);
   }).catch((e) => {
