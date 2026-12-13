@@ -1,7 +1,7 @@
 ### Changed
 
 - **LES MESSAGES D'ATTIC NE PARAISSENT PLUS DANS LES BOÎTES GRISES DE WINDOWS, MAIS AUX COULEURS DE L'APPLICATION.** Demande de Fabien du 2026-12-13 (« les nouveaux messages d'alerte de l'application en cas de panne ne sont pas en accord avec l'esthétique de l'application », puis « je parle avant tout des box type windows sur fond gris clair habituelles »). Décisions D41-A, D42-A, D43-A, D44-A et D45-A, toutes les recommandées. Aucun texte n'a changé, ni le moment où il paraît.
-  - **Les messages de la page, D41-A.** Les 44 appels à `alert()` et `confirm()` de `src/` passent par une boîte d'Attic dessinée dans la page (`ui/BoiteAttic.tsx`, `ui/boite-attic.ts`).
+  - **Les messages de la page, D41-A.** Les 45 appels à `alert()` et `confirm()` de `src/` passent par une boîte d'Attic dessinée dans la page (`ui/BoiteAttic.tsx`, `ui/boite-attic.ts`).
     - Elle prend la surface, la bordure et le liseré rouge du thème. Son bouton principal est dessiné comme « Lancer », le second comme les boutons de la barre du canevas.
     - Ses boutons suivent la langue de l'interface. Une question disait « OK / Annuler » dans la langue de Windows, et son titre était « attic », en minuscules.
     - Entrée valide, Échap annule, Tab passe d'un bouton à l'autre. Tant qu'elle est ouverte, l'atelier ne reçoit aucune touche. Le focus revient où il était.

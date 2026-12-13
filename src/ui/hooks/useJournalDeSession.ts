@@ -20,7 +20,8 @@ export interface OptionsJournalDeSession {
   currentFilePath: string | null;
 }
 
-export function useJournalDeSession(memoriserEncours: (partage?: boolean) => boolean, o: OptionsJournalDeSession): void {
+/** Rend ce qui écrit tout de suite ce que le journal tient en attente : voir `useSauvegardeAutomatique`. */
+export function useJournalDeSession(memoriserEncours: (partage?: boolean) => boolean, o: OptionsJournalDeSession): () => void {
   // ═══ LE JOURNAL DE SESSION : LE TRAVAIL EN COURS SURVIT À UNE FERMETURE ═══
   //
   // RELEVÉ PAR UNE REVUE DU DÉPÔT, point 9, et vérifié plus grave que décrit. `memoriserEncours`
@@ -84,4 +85,11 @@ export function useJournalDeSession(memoriserEncours: (partage?: boolean) => boo
       journal.annuler();
     };
   }, [journal]);
+
+  // DANS ELECTRON, NI L'UN NI L'AUTRE NE PART (décision D38-A de Fabien, du 2026-12-13) : le processus
+  // principal ferme la fenêtre par `destroy()` (`electron/fermeture-sauvegarde.cjs`). MESURÉ : les
+  // deux événements ne sont jamais émis à la fermeture, et un nœud déplacé 0,4 s avant de fermer un
+  // graphe sans fichier était perdu à la relance, sans un mot. Le vidage est donc rendu à
+  // `useSauvegardeAutomatique`, qui l'appelle dans sa réponse à la demande de fermeture.
+  return journal.vider;
 }

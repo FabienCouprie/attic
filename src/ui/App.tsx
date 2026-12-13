@@ -26,6 +26,7 @@ import { usePreferencesAtelier } from "./hooks/usePreferencesAtelier";
 import { useSoundFont } from "./hooks/useSoundFont";
 import { useConnexions } from "./hooks/useConnexions";
 import { useCommandesBarre } from "./hooks/useCommandesBarre";
+import { refuserPendantUnePrise } from "./ouvrir-pendant-une-prise";
 import { BarreMeta } from "./BarreMeta";
 import { InspecteurDuCanevas } from "./InspecteurDuCanevas";
 import { abandonnerLesCapturesParties, type GrapheAffiche } from "./captures-en-cours";
@@ -418,7 +419,7 @@ function Atelier() {
   // Export / import du workflow, dans hooks/usePersistance.ts.
   const {
     sauvegarder, sauvegarderAuto, exporter, exporterAvecDonnees, importer, memoriserEncours,
-    conflit, ecraserLeFichier, rechargerLeFichier,
+    conflit, ecraserLeFichier, rechargerLeFichier, viderLeJournal,
   } = usePersistance({
     nodes, edges, setNodes, setEdges, rfInstance, repertoire,
     sauvegarderContexteCourant, grapheRacineRef, setPile, vueAPoserRef,
@@ -444,6 +445,8 @@ function Atelier() {
   const ouvrirExemple = useCallback(async (id?: string) => {
     // Pendant un film, le refus vient avant le dialogue des exemples (D37-A).
     if (refuserPendantUnFilm(t)) return;
+    // PENDANT UNE PRISE, LE CLASSEUR NE S'OUVRE PAS (D35-B) : voir `ui/ouvrir-pendant-une-prise.ts`.
+    if (refuserPendantUnePrise("ouvrir")) return;
     const api = (window as any).api;
     // LE CLASSEUR PLUTÔT QU'UNE LISTE, demandé par Fabien : une liste déroulante devient illisible
     // dès que les exemples se multiplient, et un dossier se range en sous-dossiers. Le dialogue
@@ -483,7 +486,7 @@ function Atelier() {
   // Les deux sujets vivent dans leurs crochets : le minuteur qui écrit le projet et l'écriture
   // de dernière minute à la fermeture d'un côté, le décrochage d'un nœud resté collé au curseur
   // de l'autre. Aucun ne dépend de l'atelier au-delà de ce qui leur est passé ici.
-  useSauvegardeAutomatique({ currentFilePath, sauvegardeAutoActive, sauvegarderAuto });
+  useSauvegardeAutomatique({ currentFilePath, sauvegardeAutoActive, sauvegarderAuto, viderLeJournal });
   useFiletGlissement({ pointerDownRef, rfRef });
 
   // CHAQUE PANNEAU EST DERRIÈRE SA FRONTIÈRE D'ERREUR (`ui/FrontiereLocale.tsx`) : celui dont le rendu

@@ -47,6 +47,7 @@ import { mioDeclares, mioDuPlafond, plafondDuPaquet } from "../paquet/plafond-du
 import { refuserPendantUnFilm } from "../graphe-mis-de-cote";
 import { alerter, demander } from "../boite-attic";
 import { RefusPaquet } from "../paquet/zip";
+import { refuserPendantUnePrise } from "../ouvrir-pendant-une-prise";
 
 // Le même typage souple que `usePersistance`, d'où ce code vient : il manipulait déjà tout en `any`.
 type NoeudAtelier = any;
@@ -120,6 +121,9 @@ export async function importerProjet(
 ): Promise<boolean> {
   // PENDANT UN FILM DE L'APPLICATION, AUCUN PROJET NE S'OUVRE (D37-A), et le refus vient avant tout dialogue.
   if (refuserPendantUnFilm(t)) return false;
+  // RIEN NE S'OUVRE PENDANT UNE PRISE (D35-B), et le refus vient avant le dialogue : voir
+  // `ui/ouvrir-pendant-une-prise.ts`. Le projet ouvert et la prise restent tels quels.
+  if (refuserPendantUnePrise(ouverture.lu ? "recharger" : "ouvrir")) return false;
   const api = typeof window !== "undefined" ? (window as any).api : undefined;
   const lu = ouverture.lu ?? await lireLeFichierAOuvrir(f, o.repertoire, api);
   if (!lu) return false;

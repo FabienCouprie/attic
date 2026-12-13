@@ -15,6 +15,7 @@ import { SelecteurProfondeurExport } from "./SelecteurProfondeurExport";
 import { SelecteurFrequenceDeTravail } from "./SelecteurFrequenceDeTravail";
 import { instantaneAvantMiseAJour } from "./sauvegarde-avant-maj";
 import { alerter } from "./boite-attic";
+import { refuserPendantUnePrise } from "./ouvrir-pendant-une-prise";
 
 interface Props {
   theme: string; setTheme: (t: "violet" | "black") => void;
@@ -90,8 +91,11 @@ export function BarreOutils(props: Props) {
   const nomFichier = currentFilePath ? currentFilePath.replace(/\\/g, "/").split("/").pop() : null;
   const refImport = useRef<HTMLInputElement>(null);
   // PENDANT UN FILM, LE SÉLECTEUR DE FICHIERS NE S'OUVRE PAS : le refus se dit avant lui (D37-A). Voir
-  // `refuserPendantUnFilm` de `ui/graphe-mis-de-cote.ts`.
-  const choisirUnFichier = () => { if (!refuserPendantUnFilm(traduire)) refImport.current?.click(); };
+  // `refuserPendantUnFilm` de `ui/graphe-mis-de-cote.ts`. NI PENDANT UNE PRISE (D35-B) : voir
+  // `ui/ouvrir-pendant-une-prise.ts`.
+  const choisirUnFichier = () => {
+    if (!refuserPendantUnFilm(traduire) && !refuserPendantUnePrise("ouvrir")) refImport.current?.click();
+  };
   const { t, lang, setLang } = useI18n();
   const [favsOpen, setFavsOpen] = useState(false);
   const liens = favoris();

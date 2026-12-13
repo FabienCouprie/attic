@@ -104,6 +104,14 @@ jobs:
       # réglage hors de la passe et Ctrl+Z pendant un calcul, les corrections des PR #614, #628, #634
       # et #636. Aucun modèle : le nœud lent est PGHI, calculé dans un worker. 1,3 min de plus,
       # mesurées sur le poste de développement.
+      #
+      # LES ÉPREUVES DE SÉCURITÉ DE L'APPLICATION CONSTRUITE Y TOURNENT AUSSI depuis le 2026-12-13,
+      # décision D7-A de Fabien. Avant, une régression ne se voyait qu'en les lançant à la main.
+      # Ce sont la navigation et le pont, la politique de sécurité, les permissions, le cadre d'un
+      # nœud installé et le code des moteurs d'inférence, Whisper compris, que le `postinstall`
+      # ramène. Mesuré sur le poste de développement le 2026-12-13 : 40 s de cas en plus ;
+      # « 25 passed, 2 skipped (1.6m) » pour toute la commande, les ignorés étant l'étiqueteur et
+      # le séparateur.
       - name: Electron end-to-end
         run: npm run test:electron
 

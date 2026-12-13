@@ -15,10 +15,19 @@
 // QUAND UNE NOTE S'EFFACE :
 // - l'en-cours écrit avec le chemin de la prise sur son nœud efface sa note : il la porte désormais
 //   (`oublierLesPrisesConnues`, appelé par `ui/fenetre.ts`) ;
-// - la séance reprise efface celles qu'elle a lues ; au lancement, toutes, car aucune fenêtre ne
-//   survit à l'application ;
+// - la séance reprise efface celles qu'elle ne rend à aucun nœud ; au lancement, toutes celles-là,
+//   car aucune fenêtre ne survit à l'application ;
 // - une prise abandonnée, ou que le disque a refusée en cours de route, efface la sienne. Son
 //   fichier reste sur le disque, comme toute prise remplacée.
+//
+// UNE NOTE RENDUE À SON NŒUD NE S'EFFACE PAS À LA REPRISE, décision D34-A de Fabien du 2026-12-13 :
+// elle attend que l'en-cours la porte. Elle s'effaçait dès sa lecture, et MESURÉ dans l'application
+// le même jour, une seconde mort avant l'écriture de l'en-cours perdait la prise : le dialogue de la
+// reprise laissé ouvert 21 s puis Attic tué, ou Attic tué 1,2 s après l'avoir fermé, la séance
+// suivante rendait le nœud sans sa prise, et ne disait rien. LA FENÊTRE QUI L'A REPRISE LA SIGNE
+// AUSSI (`reprisePar`) : elle tire au lancement un identifiant neuf, et ni son en-cours ni la séance
+// qui la suivrait ne reconnaîtraient sinon une note signée de la fenêtre morte. Tant que l'en-cours
+// sur le disque est encore celui de la fenêtre morte, c'est sa signature qui retrouve la note.
 //
 // UNE NOTE COMPLÈTE est celle d'une prise arrêtée et entièrement écrite. La fermeture arrête la prise
 // puis écrit l'en-cours aussitôt, sans attendre que React ait posé le chemin sur le nœud : la note
@@ -39,7 +48,13 @@ export interface PriseNotee {
   avant: string | null;
   /** La prise est arrêtée, et tout entière écrite. */
   complete?: boolean;
+  /** La fenêtre de la séance qui l'a rendue à son nœud, et dont l'en-cours doit la porter (D34-A). */
+  reprisePar?: string;
 }
+
+/** La note est à cette fenêtre : elle l'a écrite, ou l'a rendue à son nœud. */
+const deLaFenetre = (n: PriseNotee, fenetre: string | null) =>
+  fenetre !== null && (n.fenetre === fenetre || n.reprisePar === fenetre);
 
 type Stockage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
@@ -89,7 +104,7 @@ export function oublierLesPrisesConnues(encours: { nodes?: unknown }, fenetre: s
   const notes = prisesNotees(s);
   if (!notes.length) return;
   const noeuds = (Array.isArray(encours.nodes) ? encours.nodes : []) as NoeudNote[];
-  const reste = notes.filter((n) => !(n.fenetre === fenetre
+  const reste = notes.filter((n) => !(deLaFenetre(n, fenetre)
     && noeuds.some((x) => x?.id === n.id && x.data?.[n.cle] === n.chemin)));
   if (reste.length !== notes.length) ecrire(reste, s);
 }
@@ -104,20 +119,29 @@ export interface PriseReprise { id: string; porte: string; chemin: string; coupe
  * appartiennent à un graphe qui n'est pas celui-ci. ET SEULEMENT SUR UN NŒUD QUI GARDE LE CHEMIN
  * D'AVANT LA PRISE : un nœud qui en garde un autre a reçu une prise depuis, et la note est périmée.
  * Les chemins vont sur `data` ; `ui/rechargerFichiers.ts` relit ensuite chaque prise du disque.
+ *
+ * UNE NOTE RENDUE RESTE, signée de `fenetre`, la fenêtre qui reprend (D34-A) : voir l'en-tête. Celles
+ * qui ne rendent rien s'effacent, comme avant.
  */
 export function reprendreLesPrises<N extends { id: string; data: Record<string, unknown> }>(
-  noeuds: readonly N[], signature: string | null, lancement: boolean, s = local(),
+  noeuds: readonly N[], signature: string | null, lancement: boolean, fenetre: string, s = local(),
 ): { noeuds: N[]; reprises: PriseReprise[] } {
   const notes = prisesNotees(s);
   if (!notes.length) return { noeuds: [...noeuds], reprises: [] };
-  const lues = notes.filter((n) => n.fenetre === signature);
+  const lues = notes.filter((n) => deLaFenetre(n, signature));
+  const rendues = new Set<PriseNotee>();
   const reprises: PriseReprise[] = [];
   const rendus = noeuds.map((x) => {
     const note = lues.find((n) => n.id === x.id && ((x.data?.[n.cle] as string | undefined) ?? null) === n.avant);
     if (!note) return x;
+    rendues.add(note);
     reprises.push({ id: x.id, porte: note.porte, chemin: note.chemin, coupee: !note.complete });
     return { ...x, data: { ...x.data, [note.cle]: note.chemin } };
   });
-  ecrire(lancement ? [] : notes.filter((n) => n.fenetre !== signature), s);
+  const gardees = notes.flatMap((n) => {
+    if (rendues.has(n)) return [{ ...n, reprisePar: fenetre }];
+    return lancement || deLaFenetre(n, signature) ? [] : [n];
+  });
+  ecrire(gardees, s);
   return { noeuds: rendus, reprises };
 }

@@ -290,7 +290,7 @@ export function usePersistance(o: OptionsPersistance) {
   // LE JOURNAL DE SESSION, qui fait survivre le travail en cours à une fermeture, vit dans
   // `hooks/useJournalDeSession.ts`. Il est appelé ici, à la place exacte de son ancien bloc :
   // l'ordre des crochets ne change pas.
-  useJournalDeSession(memoriserEncours, o);
+  const viderLeJournal = useJournalDeSession(memoriserEncours, o);
 
   const exporter = useCallback(() => sauvegarder(true), [sauvegarder]);
 
@@ -363,6 +363,6 @@ export function usePersistance(o: OptionsPersistance) {
 
   return {
     sauvegarder, sauvegarderAuto, exporter, exporterAvecDonnees, importer, memoriserEncours,
-    conflit, ecraserLeFichier, rechargerLeFichier,
+    conflit, ecraserLeFichier, rechargerLeFichier, viderLeJournal,
   };
 }
