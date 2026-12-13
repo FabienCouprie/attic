@@ -88,8 +88,9 @@ function optionsMulticanal(b: AudioBuffer, ficheId: unknown, pochette: Pochette 
   return { bits, ixml: decrire(b, { noeud: registreUI().trouverDef(id)?.nom ?? id }, bits).ixml, ...(pochette ? { pochette } : {}) };
 }
 
-export function VueExport({ data }: VueProps) {
+export function VueExport({ id, data }: VueProps) {
   const { t } = useI18n();
+  const gestes = useGestes();
   const [nomFichierLocal, setNomFichierLocal] = useState(String(data.nomFichier ?? ""));
   const api = (window as { api?: any }).api;
   const mp3Url = affichageDe<AffichageMp3>(data)?.mp3Url;
@@ -99,7 +100,11 @@ export function VueExport({ data }: VueProps) {
     <div className="attic-node-fichier" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
       <input className="attic-node-export-nom" type="text" placeholder={t("export.nomFichier")}
         value={nomFichierLocal}
-        onChange={(e) => { setNomFichierLocal(e.target.value); data.nomFichier = e.target.value; }} />
+        // PAR SON GESTE, et non plus sur `data` : après un run, `data` est une copie fusionnée avec le
+        // résultat, et le nom tapé y restait. Mesuré le 2026-12-13 : le projet gardait le nom d'avant
+        // le run, et la séance reprise le reproposait (H1). `contrat-noeud.mjs` refuse désormais
+        // toute écriture sur `data` dans un composant.
+        onChange={(e) => { setNomFichierLocal(e.target.value); gestes.onChangerNomFichier(id, e.target.value); }} />
       {data.audioResultatUrl ? (
         <>
           {data.midiFichierSortie && (

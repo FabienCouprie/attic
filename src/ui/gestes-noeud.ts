@@ -48,6 +48,11 @@ export interface GestesNoeud {
   /** L'écriture au fil d'une prise qui commence (D21-C) : voir `ouvrirUnePrise`. */
   onOuvrirPrise: (id: string, sorte: SorteDeCapture, avant: string | null) => EcrivainDePrise;
   onChangerParametre: (id: string, nom: string, valeur: string | number) => void;
+  /**
+   * Le nom sous lequel la vue d'export propose d'enregistrer, que le projet garde. Aucun calcul ne le
+   * lit : le nœud n'est ni remis à zéro ni relancé.
+   */
+  onChangerNomFichier: (id: string, nom: string) => void;
   onChangerZones: (id: string, zones: Zone[]) => void;
   onChangerDecoupe: (id: string, decoupe: Record<string, unknown>) => void;
 }

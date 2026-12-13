@@ -296,6 +296,9 @@ function Atelier() {
     // morceau qu'on vient d'y poser, tirer une barre puis tirer la glissière donnait l'impression
     // que RIEN ne fonctionnait. Relevé par Fabien, trois fois dans cette famille.
     onChangerDecoupe: (nid: string, decoupe: Record<string, unknown>) => { setNodes((nds2) => nds2.map((n) => n.id === nid ? { ...n, data: { ...n.data, ...decoupe } } : n)); perimerEtRelancer(nid); },
+    // LE NOM D'EXPORT S'ÉCRIT SUR LE GRAPHE, et non plus sur le `data` de la vue, qui est une copie
+    // après un run : mesuré le 2026-12-13, un nom tapé après un run était perdu à la reprise (H1).
+    onChangerNomFichier: (nid: string, nom: string) => setNodes((nds2) => nds2.map((n) => n.id === nid ? { ...n, data: { ...n.data, nomFichier: nom } } : n)),
     onChargerIR: chargerIR,
     onChargerPatchPd: chargerPatchPd,
     onChargerModele: chargerModele, onRetirerFichier: retirerFichier, onChangerCaptureMidi: changerCaptureMidi,

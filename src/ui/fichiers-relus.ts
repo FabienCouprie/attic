@@ -33,7 +33,25 @@ export const FICHES_AU_CHEMIN: Readonly<Record<string, string>> = {
  */
 export const HERITAGES_DU_CHEMIN: Readonly<Record<string, string>> = { "sampler-personnalise": "audio" };
 
+/**
+ * Les fiches dont un réglage nommait le fichier chargé avant que son genre garde son nom, et ce genre.
+ *
+ * Mesuré le 2026-12-13 (H3) : un projet Pure Data enregistré avant ce jour ne garde son patch que dans
+ * « Patch » (« synth.pd@1797120000000 ») ; l'ouverture n'en disait rien.
+ */
+export const NOMS_AU_REGLAGE: Readonly<Record<string, { genre: string; reglage: string }>> = {
+  "pure-data": { genre: "pureData", reglage: "Patch" },
+};
+
 type Data = Record<string, unknown> | undefined;
+
+/** Le réglage qui nommait le fichier de ce genre sur ce nœud, s'il en a un ; vide sinon. */
+export function nomRegle(data: Data, genre: string): string {
+  const r = NOMS_AU_REGLAGE[String(data?.ficheId ?? "")];
+  if (r?.genre !== genre) return "";
+  const v = (data?.parametres as Record<string, unknown> | undefined)?.[r.reglage];
+  return typeof v === "string" ? v : "";
+}
 
 /** Le réglage « Chemin » d'un nœud, s'il est celui de son fichier de ce genre ; vide sinon. */
 export function cheminRegle(data: Data, genre: string): string {
@@ -76,7 +94,7 @@ export function fichiersIntrouvables(noeuds: readonly { id: string; data?: Recor
   const manquants: string[] = [];
   for (const n of noeuds) {
     for (const g of GENRES_A_FICHIER) {
-      const absent = fichierNommeAbsent(n.data, g.genre, cheminRegle(n.data, g.genre));
+      const absent = fichierNommeAbsent(n.data, g.genre, cheminRegle(n.data, g.genre), nomRegle(n.data, g.genre));
       if (absent) manquants.push(`${n.id} (${String(n.data?.ficheId ?? "?")}) · ${fichierEnClair(absent)}`);
     }
   }

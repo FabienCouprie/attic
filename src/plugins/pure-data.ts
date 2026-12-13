@@ -88,8 +88,10 @@ export const fiches: FicheAudio[] = ([
     async executer(ctx) {
       const fichier = ctx.noeud.data.pureDataFichier as File | undefined;
       if (!fichier) {
-        // UN PATCH NOMMÉ QUE LE NŒUD NE PORTE PLUS se nomme : « aucun patch chargé » le taisait (V4).
-        return fichierManquant(ctx, "pureData") ?? { valeurs: [null], erreur: true, message: traduire("msg.aucun_patch_pure_data_charg") };
+        // UN PATCH NOMMÉ QUE LE NŒUD NE PORTE PLUS se nomme : « aucun patch chargé » le taisait (V4). Un
+        // projet d'avant le 2026-12-13 ne le nomme que par son réglage « Patch » (H3).
+        return fichierManquant(ctx, "pureData", { nomRegle: ctx.paramTexte("Patch", "") })
+          ?? { valeurs: [null], erreur: true, message: traduire("msg.aucun_patch_pure_data_charg") };
       }
 
       const patchSource = await fichier.text();
