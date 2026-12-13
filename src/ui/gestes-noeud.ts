@@ -37,7 +37,11 @@ export interface GestesNoeud {
   onChargerIR: (id: string, fichier: File) => void;
   onChargerPatchPd: (id: string, fichier: File) => void;
   onChargerModele: (id: string, fichier: File) => void;
+  /** Le nœud oublie son fichier de ce genre, son nom et son chemin : voir `retirerFichier`. */
+  onRetirerFichier: (id: string, genre: string) => void;
   onChangerEnregistrement: (id: string, blob: Blob) => void;
+  /** La performance d'une Capture MIDI, écrite à l'arrêt comme une prise au micro. */
+  onChangerCaptureMidi: (id: string, fichier: File) => void;
   onChangerParametre: (id: string, nom: string, valeur: string | number) => void;
   onChangerZones: (id: string, zones: Zone[]) => void;
   onChangerDecoupe: (id: string, decoupe: Record<string, unknown>) => void;

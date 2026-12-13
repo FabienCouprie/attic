@@ -6,7 +6,7 @@
 // présents dans `data` avec la liste blanche d'export et renvoie explicitement
 // les champs purgés avec leur type, pour affichage à l'utilisateur.
 
-import { CHAMPS_RECHARGEABLES } from "./saisies";
+import { CHAMPS_FICHIER } from "./saisies";
 import { servicesDomaine } from "./services-domaine";
 
 // Types de champs qui ne survivent pas à JSON.stringify / re-parse.
@@ -25,9 +25,11 @@ const TYPES_NON_SERIALIZABLE = ["File", "Blob", "ArrayBuffer", "Float32Array", "
 // `tests-e2e/persistance-aller-retour.spec.ts`. Ce qui est perdu se mesure à ce qui est écrit.
 // Depuis le 2026-11-11, l'écrivain tire sa liste de `CHAMPS_DU_PROJET`, qui les nomme tous.
 
-// Champs File/Blob re-créés à partir du paramètre "Chemin" sauvé : pas la peine
-// de les signaler comme des pertes à l'export.
-const CHAMPS_FICHIER_RECHARGEABLES = CHAMPS_RECHARGEABLES;
+// LES FICHIERS POSÉS SUR UN NŒUD NE SONT PAS DES PERTES À L'EXPORT : l'ouverture les relit de leur
+// chemin, et c'est elle qui dit, nœud par nœud, ceux qu'elle ne retrouve pas. Voir `fichier` dans
+// `core/saisies.ts`. Le PDF et le modèle étaient annoncés perdus à chaque enregistrement, l'IR, le
+// patch et l'échantillon jamais : aucun des trois ne se relisait.
+const CHAMPS_FICHIER_RELUS = CHAMPS_FICHIER;
 
 function typeChamp(v: unknown): string {
   if (v === null) return "null";
@@ -75,10 +77,8 @@ export function detecterPertes(data: Record<string, unknown>, conserves: Readonl
     // ce sont des ENTRÉES posées sur le nœud, non des résultats.
     if (["statut", "progression", "progressionDuNoeud",
          "audioUrl", "enregistrementUrl", "mp3Url",
-         "modeleFichier", "audioFichier", "midiFichier", "imageFichier", "svgFichier",
-         "svgNom", "enregistrementBlob",
-         "irFichier", "pureDataFichier"].includes(cle)) {
-      if (estNonSerializable(val) && !CHAMPS_FICHIER_RECHARGEABLES.has(cle)) {
+         "svgNom", ...CHAMPS_FICHIER_RELUS].includes(cle)) {
+      if (estNonSerializable(val) && !CHAMPS_FICHIER_RELUS.has(cle)) {
         pertes.push({ champ: cle, type: typeChamp(val), nom: (val as any)?.name });
       }
       continue;

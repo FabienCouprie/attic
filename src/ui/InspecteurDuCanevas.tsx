@@ -21,7 +21,6 @@
 // emporté le panneau et sa poignée à chaque levée de l'inspecteur. Toutes deux se relèvent quand on
 // sélectionne un autre nœud.
 import type { Dispatch, SetStateAction } from "react";
-import type { EnvoiDuCache } from "./moteur";
 import type { Edge } from "@xyflow/react";
 
 import { FrontiereLocale } from "./FrontiereLocale";
@@ -30,6 +29,8 @@ import { Inspector } from "./Inspector";
 import type { NoeudAtelier } from "./noeud-atelier";
 import { PanneauInspecteur } from "./PanneauInspecteur";
 import { trouverDef } from "./ports-canevas";
+import { cheminAPoser } from "./fichiers-relus";
+import { cheminSurLeDisque } from "./hooks/useChargementMedias";
 
 export interface PropsInspecteurDuCanevas {
   nodes: NoeudAtelier[];
@@ -37,7 +38,6 @@ export interface PropsInspecteurDuCanevas {
   sel: NoeudAtelier | null;
   setSel: Dispatch<SetStateAction<NoeudAtelier | null>>;
   setNodes: Dispatch<SetStateAction<NoeudAtelier[]>>;
-  envoyer: EnvoiDuCache;
   changerReglage: (nid: string, nom: string, val: number | string) => Record<string, number | string> | null;
   pushHistorique: () => void;
   supprimerNoeud: (id: string) => void;
@@ -58,7 +58,7 @@ export function InspecteurDuCanevas(props: PropsInspecteurDuCanevas) {
 
 /** L'inspecteur et ce qui se calcule pour lui, rendu sous la frontière intérieure. */
 function InspecteurRelie({
-  nodes, edges, sel, setSel, setNodes, envoyer, changerReglage, pushHistorique, supprimerNoeud, reinitialiserNoeud,
+  nodes, edges, sel, setSel, setNodes, changerReglage, pushHistorique, supprimerNoeud, reinitialiserNoeud,
 }: PropsInspecteurDuCanevas) {
   const gestes = useGestes();
   return (
@@ -89,12 +89,15 @@ function InspecteurRelie({
       }}
       onChargerFichier={(key, fichier) => {
         if (!sel) return;
-        setNodes((nds) => nds.map((n) => n.id === sel.id ? { ...n, data: { ...n.data, [key]: fichier, audioNom: fichier.name } } : n));
+        // ET SON CHEMIN EST GARDÉ, là où la fiche le garde : le Sampler MIDI ne gardait rien de son
+        // échantillon, que le projet rouvert perdait sans un mot. Voir `ui/fichiers-relus.ts`.
+        const chemin = cheminSurLeDisque(fichier);
+        setNodes((nds) => nds.map((n) => n.id === sel.id
+          ? { ...n, data: { ...n.data, [key]: fichier, audioNom: fichier.name, ...cheminAPoser(n.data, "audio", chemin) } } : n));
         // PUIS LE NŒUD ET SON AVAL REPARTENT EN ATTENTE, ce qui lâche aussi leur cache. Sans cela, le
         // nœud montrait le son de l'ancien échantillon jusqu'au Lancer suivant, et un échantillon
         // rechargé sous le même nom gardait son entrée de cache, l'empreinte ne retenant que le nom.
-        // MESURÉ par `tests-e2e/inspecteur-echantillon-dans-application.spec.ts`. `chargerMedia` ne convient pas :
-        // il poserait un réglage « Chemin » que le « Sampler MIDI » ne déclare pas.
+        // MESURÉ par `tests-e2e/inspecteur-echantillon-dans-application.spec.ts`.
         reinitialiserNoeud(sel.id);
       }}
       onSupprimer={() => {
@@ -114,18 +117,12 @@ function InspecteurRelie({
         gestes.onChangerEnregistrement(id, blob);
       }}
       onEnregistrerMidi={(id, fichier) => {
-        // Même contrat que onChargerMidi (AtelierNode) : vider le cache
-        // AVANT de poser le nouveau fichier, sinon un ré-enregistrement
-        // sans toucher aucun paramètre rejoue le résultat de la prise
-        // précédente (empreinteParametres/empreinteEntrees ne voient pas
-        // midiFichier, qui n'est pas dans `parametres`).
-        envoyer({ genre: "oublier", ids: [id] });
-        setNodes((nds) => nds.map((n) => n.id === id ? { ...n, data: { ...n.data, midiFichier: fichier, midiNom: fichier.name } } : n));
-        // PUIS LE NŒUD ET SON AVAL REPARTENT EN ATTENTE, dans l'ordre de la prise au micro : sans
-        // cela, ils montraient le résultat de la prise précédente jusqu'au Lancer suivant. MESURÉ par
-        // `tests-e2e/prise-midi-dans-application.spec.ts`. Le geste du nœud, `chargerMedia`, ne
-        // convient pas : il poserait un réglage « Chemin » que cette fiche ne déclare pas.
-        reinitialiserNoeud(id);
+        // LE GESTE DE LA PRISE AU MICRO, `changerCaptureMidi` de `hooks/useChargementMedias.ts` : le
+        // cache est vidé AVANT de poser le fichier, sans quoi un ré-enregistrement rejouait le
+        // résultat de la prise précédente ; le nœud et son aval repartent en attente, MESURÉ par
+        // `tests-e2e/prise-midi-dans-application.spec.ts` ; et depuis le 2026-12-13 (V2), la
+        // performance est écrite sur le disque, d'où le projet rouvert la relit.
+        gestes.onChangerCaptureMidi(id, fichier);
       }}
     />
   );

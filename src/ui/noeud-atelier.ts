@@ -39,14 +39,14 @@ type SaisiesDuNoeud = {
   nomFichier?: string;
   couleur?: string;
   audioFichier?: File; audioNom?: string; audioUrl?: string; audioChemin?: string;
-  midiFichier?: File; midiNom?: string; midiUrl?: string;
+  midiFichier?: File; midiNom?: string; midiUrl?: string; midiChemin?: string;
   imageFichier?: File; imageNom?: string; imageUrl?: string;
   svgFichier?: File; svgNom?: string; svgUrl?: string;
   pdfFichier?: File; pdfNom?: string;
-  irFichier?: File; irNom?: string;
+  irFichier?: File; irNom?: string; irChemin?: string;
   enregistrementBlob?: Blob; enregistrementUrl?: string; enregistrementChemin?: string;
-  modeleFichier?: File;
-  pureDataFichier?: File; pureDataNom?: string;
+  modeleFichier?: File; modeleNom?: string; modeleChemin?: string;
+  pureDataFichier?: File; pureDataNom?: string; pureDataChemin?: string;
   sfzChemin?: string; sfzNom?: string;
   sequenceNotes?: unknown[];
   morceaux?: unknown[];

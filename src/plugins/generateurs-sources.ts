@@ -12,6 +12,7 @@ import { langueCourante, traduire } from "../i18n";
 import { decoderFichier, rendreAvecEchantillon, genererBruit, genererAudioFormule, notesVersFichierMidi, rendreSequence, appliquerInstrumentMidi, degresGammeMelodie, GAMMES_MELODIE_FR, GAMMES_MELODIE_EN, GAMMES_MELODIE_IDS, DEMI_TONS_CLE, type NoteEvenement } from "../audio";
 import { sf2Chargee, normaliserModeSynthèse, PARAMETRE_SYNTHESE, PARAMETRE_INSTRUMENT_SF2, decoderInstrumentSF2 } from "./soundfontGlobal";
 import { avecDoc } from "./notices";
+import { fichierManquant } from "./fichier-attendu";
 import { creerAleatoire, hasardDuNoeud } from "../core";
 
 /**
@@ -206,7 +207,8 @@ export const fiches: FicheAudio[] = ([
       // elle accusait le décodeur pour un fichier absent. `rep.ok` ne suffit jamais derrière un
       // repli d'application à page unique.
       const f = ctx.noeud.data.audioFichier as File|undefined;
-      if (!f) return { valeurs:[null], message:traduire("msg.glissez_un_fichier_audio_sur_le_node") };
+      // UN ÉCHANTILLON NOMMÉ QUE LE NŒUD NE PORTE PLUS se nomme et échoue (V4, 2026-12-13).
+      if (!f) return fichierManquant(ctx, "audio") ?? { valeurs:[null], message:traduire("msg.glissez_un_fichier_audio_sur_le_node") };
       let sample: AudioBuffer;
       try {
         sample = await decoderFichier(f, ctx.runtime);

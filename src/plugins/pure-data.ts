@@ -3,6 +3,7 @@ import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
 import { traduire } from "../i18n";
 import { avecDoc } from "./notices";
+import { fichierManquant } from "./fichier-attendu";
 import { LIBELLES_HERITES_OUI_NON, choixOuiNon, estOui } from "../core/oui-non";
 import { frequenceDeTravail } from "../audio/frequence-de-travail";
 
@@ -87,7 +88,8 @@ export const fiches: FicheAudio[] = ([
     async executer(ctx) {
       const fichier = ctx.noeud.data.pureDataFichier as File | undefined;
       if (!fichier) {
-        return { valeurs: [null], erreur: true, message: traduire("msg.aucun_patch_pure_data_charg") };
+        // UN PATCH NOMMÉ QUE LE NŒUD NE PORTE PLUS se nomme : « aucun patch chargé » le taisait (V4).
+        return fichierManquant(ctx, "pureData") ?? { valeurs: [null], erreur: true, message: traduire("msg.aucun_patch_pure_data_charg") };
       }
 
       const patchSource = await fichier.text();

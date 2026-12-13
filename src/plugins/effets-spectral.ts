@@ -20,6 +20,7 @@ import { parCanal } from "./hors-fil";
 import { effet, param, simple } from "./effets-aides";
 import { fiches as egaliseurParametrique } from "./egaliseur-parametrique";
 import { entreeAudio, sansEntree } from "./lire-entree";
+import { fichierManquant } from "./fichier-attendu";
 
 export const fiches: FicheAudio[] = ([
   fiche({
@@ -432,6 +433,9 @@ export const fiches: FicheAudio[] = ([
     async executer(ctx) {
       const a = entreeAudio(ctx, 0);
       if (sansEntree(a)) return a;
+      // UNE IR NOMMÉE QUE LE NŒUD NE PORTE PLUS échoue et se nomme, au lieu de l'IR générée muette (V4).
+      const manque = fichierManquant(ctx, "reponseImpulsionnelle", { cle: "msg.ir_introuvable" });
+      if (manque) return manque;
       const { reverberationConvolution, genererIR } = await import("../audio");
       const mix = ctx.paramNombre("Mix", 50);
       let irBuffer: AudioBuffer;

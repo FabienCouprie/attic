@@ -1,4 +1,4 @@
-// ui/rechargerFichiers.ts — Recharge les File objects à partir du paramètre "Chemin".
+// ui/rechargerFichiers.ts — Relit du disque les fichiers qu'un graphe rouvert nomme par leur chemin.
 // Utilisé à l'import JSON, au restore de l'en-cours localStorage, et au collage d'une coupe venue
 // d'une autre fenêtre.
 //
@@ -10,95 +10,92 @@
 // nœud qui reçoit un fichier revient donc copié, lui et son `data` ; un nœud qui ne reçoit rien
 // revient tel quel. Voir `rechargerFichiers.test.ts`, qui la nourrit de nœuds gelés.
 //
+// ELLE RELIT PAR GENRE, ET NON PAR FICHE, depuis le 2026-12-13 (décision V1 de Fabien). Elle ne
+// connaissait que cinq fiches et la prise au micro : l'échantillon des deux Samplers, la réponse
+// impulsionnelle, le patch Pure Data, le modèle et le PDF ne revenaient jamais, et rien ne le disait.
+// Le chemin de chaque fichier est là où `ui/fichiers-relus.ts` dit que sa fiche le garde.
+//
 // SES URL NAISSENT PAR LE REGISTRE de `ui/urls-medias.ts`, qui les révoquera quand plus rien ne les
 // tiendra. Entre deux lectures, celles déjà créées ne sont encore sur aucun nœud : le registre les
 // tient pour naissantes, et n'en révoque aucune avant de l'avoir vue posée.
 
 import { creerUrlMedia } from "./urls-medias";
 import { typeImageRelue } from "../core/type-image";
+import { GENRES_A_FICHIER } from "../core/saisies";
 import { typeDeLaPrise } from "./prises";
+import { avecLeCheminHerite, cheminDuFichier } from "./fichiers-relus";
 
 export type NoeudAtelier = any;
 
-/** Ce que le disque rend à un nœud, à poser sur son `data` ; `null` s'il n'a rien à relire. */
-async function fichierRelu(data: Record<string, any>, chemin: string, api: any): Promise<Record<string, unknown> | null> {
-  if (data.ficheId === "entree-audio" && !data.audioFichier) {
-    const res = await api.lireFichierAudio(chemin);
-    if (!res) return null;
-    const mime = res.url?.match(/data:([^;]+);base64/)?.[1] ?? "audio/wav";
-    const blob = new Blob([res.donnees], { type: mime });
-    const fichier = new File([blob], res.nom, { type: mime });
-    return { audioFichier: fichier, audioNom: res.nom, audioUrl: creerUrlMedia(fichier) };
-  }
-  if (data.ficheId === "lecteur-midi" && !data.midiFichier) {
-    const res = await api.lireBinaire(chemin);
-    if (!res) return null;
-    return { midiFichier: new File([res.donnees], res.nom, { type: "audio/midi" }), midiNom: res.nom };
-  }
-  if (data.ficheId === "lecteur-svg" && !data.svgFichier) {
-    const res = await api.lireBinaire(chemin);
-    if (!res) return null;
-    return { svgFichier: new File([res.donnees], res.nom, { type: "image/svg+xml" }), svgNom: res.nom };
-  }
-  if (data.ficheId === "entree-image" && !data.imageFichier) {
-    const res = await api.lireBinaire(chemin);
-    if (!res) return null;
-    // LE TYPE SE LIT SUR LES OCTETS, l'extension ne sert qu'à défaut : voir `core/type-image.ts`.
-    // Il venait de l'extension seule, et tout ce qui n'était ni `.png` ni `.svg` se disait JPEG.
-    const octets = res.donnees instanceof Uint8Array ? res.donnees : new Uint8Array(res.donnees);
-    const type = typeImageRelue(octets, res.nom);
-    return { imageFichier: new File([res.donnees], res.nom, { type }), imageNom: res.nom };
-  }
-  if (data.ficheId === "explorateur-musique" && !data.audioFichier) {
-    // LE CHEMIN DE CE NŒUD EST UN DOSSIER, PAS UNE PISTE. « Chemin » dit où chercher ; la piste
-    // choisie, elle, vit dans `audioChemin`. Se rabattre sur l'un quand l'autre manque revenait
-    // à lire un dossier comme un fichier audio : tant qu'aucune piste n'était choisie, le nœud
-    // se chargeait d'un faux fichier au nom du dossier, et la première exécution échouait sans
-    // que rien à l'écran ne l'explique. Sans piste choisie, il n'y a rien à recharger.
-    const cheminAudio = data.audioChemin;
-    if (!cheminAudio) return null;
-    const res = await api.lireFichierAudio(cheminAudio);
-    if (!res) return null;
-    const mime = res.url?.match(/data:([^;]+);base64/)?.[1] ?? "audio/mpeg";
-    const blob = new Blob([res.donnees], { type: mime });
-    const fichier = new File([blob], res.nom, { type: mime });
-    return { audioFichier: fichier, audioNom: res.nom, audioUrl: creerUrlMedia(fichier) };
-  }
-  return null;
+/** Ce que le pont rend d'un fichier lu. */
+type Lu = { nom: string; donnees: Uint8Array | ArrayBuffer; url?: string };
+
+/** Le type d'un son relu : celui de l'adresse que le pont donne, sinon celui de son extension. */
+function typeDuSon(lu: Lu): string {
+  const duPont = lu.url?.match(/data:([^;]+);base64/)?.[1];
+  if (duPont) return duPont;
+  const ext = lu.nom.split(".").pop()?.toLowerCase();
+  return ({ mp3: "audio/mpeg", ogg: "audio/ogg", flac: "audio/flac", webm: "audio/webm", m4a: "audio/mp4" } as Record<string, string>)[ext ?? ""] ?? "audio/wav";
 }
 
 /**
- * La prise enregistrée sur ce nœud, relue de son chemin ; `null` si elle n'a rien à relire.
- *
- * ELLE N'EST PAS UN RÉGLAGE « CHEMIN » : la prise d'« Enregistreur » ou de « Capture système audio »
- * est écrite par l'application dès l'arrêt, et son chemin vit dans `enregistrementChemin`. Voir
- * `ui/prises.ts`. Un nœud qui porte déjà sa prise, venue d'un paquet `.attic`, n'est pas relu.
+ * COMMENT CHAQUE GENRE SE RELIT : son type, et l'adresse écoutable qu'il reçoit. Le son passe par
+ * `lireFichierAudio`, qui donne aussi son type ; le reste par `lireBinaire`. La prise au micro
+ * revient en `Blob`, sans nom, comme l'enregistreur l'avait rendue.
  */
-async function priseRelue(data: Record<string, any>, api: any): Promise<Record<string, unknown> | null> {
-  const chemin = data.enregistrementChemin;
-  if (typeof chemin !== "string" || !chemin || data.enregistrementBlob instanceof Blob || !api.lireBinaire) return null;
-  const res = await api.lireBinaire(chemin);
-  if (!res) return null;
-  const blob = new Blob([res.donnees], { type: typeDeLaPrise(chemin) });
-  return { enregistrementBlob: blob, enregistrementUrl: creerUrlMedia(blob) };
+const RELECTURES: Readonly<Record<string, { son?: true; type?: (lu: Lu, chemin: string) => string; url?: string; blob?: true }>> = {
+  audio: { son: true, url: "audioUrl" },
+  midi: { type: () => "audio/midi" },
+  image: { type: (lu) => typeImageRelue(lu.donnees instanceof Uint8Array ? lu.donnees : new Uint8Array(lu.donnees), lu.nom) },
+  svg: { type: () => "image/svg+xml" },
+  pdf: { type: () => "application/pdf" },
+  reponseImpulsionnelle: {},
+  modele: {},
+  pureData: {},
+  enregistrement: { blob: true, url: "enregistrementUrl", type: (_lu, chemin) => typeDeLaPrise(chemin) },
+};
+
+/** Les genres que ce module sait relire : `rechargerFichiers.test.ts` les compare à la table. */
+export const GENRES_RELUS: readonly string[] = Object.keys(RELECTURES);
+
+/** Ce que le disque rend au fichier de ce genre, à poser sur le `data` du nœud ; `null` sans rien. */
+async function genreRelu(genre: string, chemin: string, api: any): Promise<Record<string, unknown> | null> {
+  const g = GENRES_A_FICHIER.find((x) => x.genre === genre);
+  const r = RELECTURES[genre];
+  if (!g || !r) return null;
+  const lu: Lu | null = r.son ? await api.lireFichierAudio?.(chemin) : await api.lireBinaire?.(chemin);
+  if (!lu) return null;
+  const type = r.son ? typeDuSon(lu) : r.type?.(lu, chemin) ?? "";
+  const fichier = r.blob ? new Blob([lu.donnees as BlobPart], { type }) : new File([lu.donnees as BlobPart], lu.nom, { type });
+  return {
+    [g.fichier]: fichier,
+    ...(g.nom && !r.blob ? { [g.nom]: lu.nom } : {}),
+    ...(r.url ? { [r.url]: creerUrlMedia(fichier) } : {}),
+  };
 }
 
 /** Les nœuds, dans le même ordre, ceux qui ont reçu un fichier étant des copies. */
 export async function rechargerFichiersPersistes(nodes: readonly NoeudAtelier[]): Promise<NoeudAtelier[]> {
   const api = (window as any).api;
-  if (!api) return [...nodes];
+  // LE CHEMIN NON DÉCLARÉ D'UN PROJET ANCIEN passe d'abord à sa place, même sans pont : sans cela,
+  // l'ouverture le dirait « réglage perdu ». Voir `HERITAGES_DU_CHEMIN`.
+  const herites = nodes.map((n) => (n?.data?.ficheId ? avecLeCheminHerite(n) : n));
+  if (!api) return herites;
   const rendus: NoeudAtelier[] = [];
-  for (const n of nodes) {
-    const chemin = n.data?.parametres?.Chemin as string | undefined;
-    const aRelire = !!(chemin && n.data?.ficheId);
-    if (!aRelire && !n.data?.enregistrementChemin) { rendus.push(n); continue; }
-    try {
-      const recu = (aRelire ? await fichierRelu(n.data, chemin!, api) : null) ?? await priseRelue(n.data, api);
-      rendus.push(recu ? { ...n, data: { ...n.data, ...recu } } : n);
-    } catch (e) {
-      console.warn(`[attic] Impossible de recharger ${chemin ?? n.data?.enregistrementChemin}`, e);
-      rendus.push(n);
+  for (const n of herites) {
+    let recu: Record<string, unknown> = {};
+    if (n.data?.ficheId) {
+      for (const { genre, fichier } of GENRES_A_FICHIER) {
+        const chemin = cheminDuFichier(n.data, genre);
+        if (!chemin || n.data[fichier] instanceof Blob) continue;
+        try {
+          recu = { ...recu, ...(await genreRelu(genre, chemin, api)) };
+        } catch (e) {
+          console.warn(`[attic] Impossible de recharger ${chemin}`, e);
+        }
+      }
     }
+    rendus.push(Object.keys(recu).length ? { ...n, data: { ...n.data, ...recu } } : n);
   }
   return rendus;
 }

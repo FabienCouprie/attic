@@ -71,7 +71,7 @@ describe("l'inspecteur du canevas, derrière ses frontières", () => {
       racine.render(createElement(ErreurBoundary, null,
         createElement("div", { className: "temoin" }, "le reste de l'atelier"),
         createElement(InspecteurDuCanevas, {
-          nodes: [N1, N2, N3], edges: [], sel, setSel: vi.fn(), setNodes: vi.fn(), envoyer: vi.fn(),
+          nodes: [N1, N2, N3], edges: [], sel, setSel: vi.fn(), setNodes: vi.fn(),
           changerReglage: () => null, pushHistorique: vi.fn(), supprimerNoeud: vi.fn(), reinitialiserNoeud: vi.fn(),
         })));
     });

@@ -36,16 +36,33 @@ export function VueUploadMidi({ id, data }: VueProps) {
 // l'écrit sur le nœud du canevas. Après un run, `data` est une copie fusionnée avec le résultat, et ce
 // qu'on y écrivait se perdait. Voir `poserFichierLocal` dans `ui/hooks/useChargementMedias.ts`.
 
-// ── Chargement d'un modèle ONNX ──
-export function VueUploadOnnx({ id, data }: VueProps) {
+// « RETIRER », DEPUIS LE 2026-12-13 (V4) : un fichier nommé que le nœud ne porte plus le fait échouer,
+// au lieu du repli muet d'avant ; ce bouton le fait oublier, et le nœud revient à l'IR générée ou au
+// modèle intégré. Il n'apparaît que quand le nœud nomme un fichier.
+function BoutonRetirer({ id, genre, titre }: { id: string; genre: string; titre: string }) {
   const { t } = useI18n();
   const gestes = useGestes();
   return (
+    <button type="button" className="attic-node-fichier-btn" title={t(titre)} onClick={() => gestes.onRetirerFichier(id, genre)}>
+      {t("btn.retirer.fichier")}
+    </button>
+  );
+}
+
+// ── Chargement d'un modèle ONNX ──
+// SON NOM EST CELUI QUE LE NŒUD GARDE, et non celui du fichier porté : un modèle introuvable à
+// l'ouverture se nomme encore, et l'erreur du nœud dit lequel.
+export function VueUploadOnnx({ id, data }: VueProps) {
+  const { t } = useI18n();
+  const gestes = useGestes();
+  const nom = data.modeleNom || data.modeleFichier?.name;
+  return (
     <div className="attic-node-fichier" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
       <label className="attic-node-fichier-btn">
-        {data.modeleFichier?.name || t("btn.charger.onnx")}
+        {nom || t("btn.charger.onnx")}
         <input type="file" accept=".onnx" hidden onChange={(e) => { const f = fichierChoisi(e); if (f) gestes.onChargerModele(id, f); }} />
       </label>
+      {(nom || data.modeleChemin) && <BoutonRetirer id={id} genre="modele" titre="btn.retirer.onnx" />}
     </div>
   );
 }
@@ -60,6 +77,7 @@ export function VueUploadIR({ id, data }: VueProps) {
         {data.irNom ? t("btn.changer.audio") : t("btn.charger.ir")}
         <input type="file" accept="audio/*" hidden onChange={(e) => { const f = fichierChoisi(e); if (f) gestes.onChargerIR(id, f); }} />
       </label>
+      {(data.irNom || data.irChemin) && <BoutonRetirer id={id} genre="reponseImpulsionnelle" titre="btn.retirer.ir" />}
       {data.irNom && <div className="attic-node-fichier-nom">{data.irNom}</div>}
     </div>
   );

@@ -5,6 +5,7 @@
 import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
 import { avecDoc } from "./notices";
+import { fichierManquant } from "./fichier-attendu";
 import { traduire } from "../i18n";
 
 const entreesPdf: FicheAudio[] = [
@@ -26,7 +27,8 @@ const entreesPdf: FicheAudio[] = [
     async executer(ctx) {
       const fichier = ctx.noeud.data.pdfFichier as File | undefined;
       if (!fichier) {
-        return { valeurs: [null], erreur: true };
+        // UN PDF NOMMÉ QUE LE NŒUD NE PORTE PLUS se nomme ; l'erreur n'avait pas de message (V4).
+        return fichierManquant(ctx, "pdf", { cheminRegle: ctx.paramTexte("Chemin", "") }) ?? { valeurs: [null], erreur: true };
       }
       return {
         valeurs: [fichier],
