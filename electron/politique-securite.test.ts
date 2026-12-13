@@ -4,6 +4,7 @@
 // le code des nœuds installés, qui s'évalue désormais dans un cadre isolé ; ces cas tiennent que le
 // document ne le porte plus, et que le cadre, lui, le garde — sans quoi tout nœud installé lèverait.
 import { describe, expect, it } from "vitest";
+import { JSDOM } from "jsdom";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { CSP_DOCUMENT, CSP_DOCUMENT_DEVELOPPEMENT, CSP_CADRE, CSP_TRAVAILLEUR_VOSK, PAGE_CADRE, FICHIER_VOSK, politiquePour } = require("./politique-securite.cjs");
@@ -125,15 +126,20 @@ describe("aucun script en ligne dans le document (décision D8-A, 2026-12-13)", 
       .filter((f) => f.endsWith(".html") && f !== PAGE_CADRE).map((f) => `public/${f}`)];
     expect(pages.length, "aucune page lue : ce cas ne garderait rien").toBeGreaterThanOrEqual(2);
     for (const page of pages) {
-      const html = fs.readFileSync(path.join(racine, page), "utf8").replace(/<!--[\s\S]*?-->/g, "");
-      const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+      // LUE PAR UN ANALYSEUR HTML, comme le navigateur la lit, et non par des expressions : un
+      // commentaire mal fermé, une balise en capitales ou un `</script >` ne trompent pas la garde.
+      const document = new JSDOM(fs.readFileSync(path.join(racine, page), "utf8")).window.document;
+      const scripts = [...document.querySelectorAll("script")];
       expect(scripts.length, `${page} : aucun script lu`).toBeGreaterThan(0);
-      for (const [, attributs, corps] of scripts) {
-        expect(attributs, `${page} : un script sans src`).toMatch(/\ssrc\s*=/);
-        expect(corps.trim(), `${page} : un script à src porte aussi du code`).toBe("");
+      for (const script of scripts) {
+        expect(script.hasAttribute("src"), `${page} : un script sans src`).toBe(true);
+        expect(script.textContent?.trim(), `${page} : un script à src porte aussi du code`).toBe("");
       }
-      expect(html.match(/\son[a-z]+\s*=/gi) ?? [], `${page} : un gestionnaire en attribut`).toEqual([]);
-      expect(html, `${page} : une adresse javascript:`).not.toMatch(/javascript:/i);
+      const attributs = [...document.querySelectorAll("*")].flatMap((e) => [...e.attributes]);
+      expect(attributs.filter((a) => /^on/i.test(a.name)).map((a) => a.name), `${page} : un gestionnaire en attribut`).toEqual([]);
+      // Le navigateur ôte les blancs d'une adresse : `java\tscript:` est une adresse `javascript:`.
+      expect(attributs.filter((a) => /javascript:/i.test(a.value.replace(/\s+/g, ""))).map((a) => a.name),
+        `${page} : une adresse javascript:`).toEqual([]);
     }
   });
 
@@ -142,9 +148,13 @@ describe("aucun script en ligne dans le document (décision D8-A, 2026-12-13)", 
     const fs = require("fs") as typeof import("fs");
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const path = require("path") as typeof import("path");
-    const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
-    const polyfill = html.indexOf('<script src="./global-navigateur.js"></script>');
-    const module = html.indexOf('<script type="module"');
+    const document = new JSDOM(fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8")).window.document;
+    const scripts = [...document.querySelectorAll("script")];
+    // UN SCRIPT CLASSIQUE ET BLOQUANT : ni module, ni `async`, ni `defer`, sans quoi rien ne dit
+    // qu'il tourne avant le module de l'application.
+    const polyfill = scripts.findIndex((s) => s.getAttribute("src") === "./global-navigateur.js"
+      && !s.hasAttribute("type") && !s.hasAttribute("async") && !s.hasAttribute("defer"));
+    const module = scripts.findIndex((s) => s.getAttribute("type") === "module");
     expect(polyfill, "index.html ne charge plus le polyfill : Magenta perd `global`").toBeGreaterThan(-1);
     expect(module).toBeGreaterThan(polyfill);
     const code = fs.readFileSync(path.join(__dirname, "..", "public", "global-navigateur.js"), "utf8");

@@ -12,7 +12,9 @@
   - **Gardes** :
     - `electron/politique-securite.test.ts`, 5 cas neufs : le `script-src` du document, la politique
       de développement réservée à son origine, aucune page livrée avec un script en ligne, le
-      polyfill servi par son fichier ;
+      polyfill servi par son fichier. Les pages y sont lues par un analyseur HTML (jsdom), comme le
+      navigateur les lit : un commentaire abrégé ou une adresse écrite en entités ne trompent pas
+      la garde ;
     - un cas de `tests-e2e/csp-dans-application.spec.ts`, dans l'application construite : le
       polyfill a tourné, un gestionnaire en attribut et un script créé par le DOM sont refusés, et
       un gestionnaire posé par propriété, témoin, se déclenche ;

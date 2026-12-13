@@ -33,6 +33,7 @@
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { expect, test } from "@playwright/test";
+import { JSDOM } from "jsdom";
 
 import { mesurerComposant } from "./banc-mesure";
 import { serveurDeVerification } from "./serveur-de-developpement";
@@ -47,9 +48,11 @@ const { politiquePour, CSP_DOCUMENT } = exiger("../electron/politique-securite.c
  * de Vite, que l'application construite n'a pas. Un script injecté plus tard n'a pas d'empreinte.
  */
 function avecLesScriptsDeLaPage(politique: string, html: string): string {
-  const empreintes = [...html.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/g)]
-    .filter((m) => !/\ssrc\s*=/.test(m[1] ?? ""))
-    .map((m) => `'sha256-${createHash("sha256").update(m[2], "utf8").digest("base64")}'`);
+  // LUE PAR UN ANALYSEUR HTML, et non par une expression : l'empreinte est celle du texte du script
+  // tel que le navigateur l'a lu, et une balise écrite autrement ne passe pas sans la sienne.
+  const empreintes = [...new JSDOM(html).window.document.querySelectorAll("script")]
+    .filter((s) => !s.hasAttribute("src"))
+    .map((s) => `'sha256-${createHash("sha256").update(s.textContent ?? "", "utf8").digest("base64")}'`);
   return empreintes.length ? politique.replace("script-src 'self'", `script-src 'self' ${empreintes.join(" ")}`) : politique;
 }
 
