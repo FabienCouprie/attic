@@ -44,6 +44,7 @@ import { avecLesMedias, lireLeFichierAOuvrir } from "../paquet/ouvrir-paquet";
 import { lirePaquet, type PaquetLu } from "../paquet/lire-paquet";
 import { VERSION_APPLICATION } from "../paquet/format-paquet";
 import { mioDeclares, mioDuPlafond, plafondDuPaquet } from "../paquet/plafond-du-paquet";
+import { refuserPendantUnFilm } from "../graphe-mis-de-cote";
 import { RefusPaquet } from "../paquet/zip";
 import { refuserPendantUnePrise } from "../ouvrir-pendant-une-prise";
 
@@ -117,6 +118,8 @@ export async function importerProjet(
   o: OptionsImportProjet, t: (cle: string) => string, f?: File,
   ouverture: { cadrer?: boolean; lu?: { chemin: string; texte: string } } = {},
 ): Promise<boolean> {
+  // PENDANT UN FILM DE L'APPLICATION, AUCUN PROJET NE S'OUVRE (D37-A), et le refus vient avant tout dialogue.
+  if (refuserPendantUnFilm(t)) return false;
   // RIEN NE S'OUVRE PENDANT UNE PRISE (D35-B), et le refus vient avant le dialogue : voir
   // `ui/ouvrir-pendant-une-prise.ts`. Le projet ouvert et la prise restent tels quels.
   if (refuserPendantUnePrise(ouverture.lu ? "recharger" : "ouvrir")) return false;
@@ -164,6 +167,9 @@ export async function importerProjet(
   // projet par un autre, mais par ce que le disque porte de lui.
   const question = ouverture.lu ? "persistance.rechargerPendantRun" : "persistance.importPendantRun";
   if (o.runEnCours?.() && typeof confirm !== "undefined" && !confirm(t(question))) return false;
+  // UN FILM PARTI PENDANT QUE LE FICHIER SE LISAIT est refusé ici aussi, avant la première ligne qui
+  // touche l'atelier : voir `refuserPendantUnFilm` de `ui/graphe-mis-de-cote.ts`.
+  if (refuserPendantUnFilm(t)) return false;
   // Fichier sans nœud de canevas mais avec des métas : le canevas sera vide (les
   // métas ne sont que des définitions de catalogue). Prévenir pour qu'un canevas
   // vide ne soit pas pris pour un échec d'import (cf. workflow aux nœuds perdus).

@@ -1,6 +1,7 @@
 // ui/BarreOutils.tsx
 import { useEffect, useRef, useState } from "react";
 import { useI18n, traduire } from "../i18n";
+import { refuserPendantUnFilm } from "./graphe-mis-de-cote";
 import { etiquetteFamille, etiquetteOutil, type FamilleBarre } from "./barre-outils-groupes";
 import { estUnChampDeSaisie } from "./champ-de-saisie";
 import { favoris } from "./favoris";
@@ -88,8 +89,12 @@ export function BarreOutils(props: Props) {
   const { theme, setTheme, enExecution, repertoire, onChoisirDossier, onLancer, onArreter, onReinitialiser, onRecharger, onResumeAudio, onExporter, onExporterAvecDonnees, onImporter, onOuvrirExemple, onDetacher, onSauvegarder, onAjouterCommentaire, onAjouterCadre, dictee, nbPlugins, sf2Nom, onChargerSF2, currentFilePath, onDetacherFichier, sauvegardeAuto, onBasculerSauvegardeAuto, economieMemoire, onBasculerEconomieMemoire} = props;
   const nomFichier = currentFilePath ? currentFilePath.replace(/\\/g, "/").split("/").pop() : null;
   const refImport = useRef<HTMLInputElement>(null);
-  // LE DIALOGUE DU NAVIGATEUR NE S'OUVRE PAS PENDANT UNE PRISE (D35-B) : voir `ui/ouvrir-pendant-une-prise.ts`.
-  const choisirUnProjet = () => { if (!refuserPendantUnePrise("ouvrir")) refImport.current?.click(); };
+  // PENDANT UN FILM, LE SÉLECTEUR DE FICHIERS NE S'OUVRE PAS : le refus se dit avant lui (D37-A). Voir
+  // `refuserPendantUnFilm` de `ui/graphe-mis-de-cote.ts`. NI PENDANT UNE PRISE (D35-B) : voir
+  // `ui/ouvrir-pendant-une-prise.ts`.
+  const choisirUnFichier = () => {
+    if (!refuserPendantUnFilm(traduire) && !refuserPendantUnePrise("ouvrir")) refImport.current?.click();
+  };
   const { t, lang, setLang } = useI18n();
   const [favsOpen, setFavsOpen] = useState(false);
   const liens = favoris();
@@ -152,7 +157,7 @@ export function BarreOutils(props: Props) {
       const ctrl = e.ctrlKey || e.metaKey;
       if (ctrl && e.key === "s" && !e.shiftKey) { e.preventDefault(); onSauvegarder(); }
       if (ctrl && e.shiftKey && e.key.toLowerCase() === "s") { e.preventDefault(); onExporter(); }
-      if (ctrl && e.key === "o") { e.preventDefault(); choisirUnProjet(); }
+      if (ctrl && e.key === "o") { e.preventDefault(); choisirUnFichier(); }
       // La barre d'espace suit le bouton : elle lance, et elle arrête pendant un run.
       if (!ctrl && e.key === " ") { e.preventDefault(); enExecution ? onArreter() : onLancer(); }
     };
@@ -179,7 +184,7 @@ export function BarreOutils(props: Props) {
         <button className="attic-btn-icon" title={eti("exporterAvecDonnees")} aria-label={eti("exporterAvecDonnees")} onClick={onExporterAvecDonnees}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M8 1.5v6.5M5.5 5.5 8 8l2.5-2.5M2.5 7.5v6h11v-6M6 11h4"/></svg>
         </button>
-        <button className="attic-btn-icon" title={eti("importer")} aria-label={eti("importer")} onClick={() => (window as any).api?.nouvelleFenetre ? onImporter() : choisirUnProjet()}>
+        <button className="attic-btn-icon" title={eti("importer")} aria-label={eti("importer")} onClick={() => (window as any).api?.nouvelleFenetre ? onImporter() : choisirUnFichier()}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M8 14V5m-4 4 4-4 4 4M3 2h10"/></svg>
         </button>
         <input ref={refImport} type="file" accept=".json,.attic" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) onImporter(f); e.target.value = ""; }} />

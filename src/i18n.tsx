@@ -59,6 +59,7 @@ const DICO: Record<string, Record<Langue, string>> = {
     fr: "« {chemin} » n'a pas pu être relu : il a peut-être été déplacé ou supprimé. Le projet de cette fenêtre n'a pas changé.",
     en: "« {chemin} » could not be read again: it may have been moved or deleted. This window's project has not changed.",
   },
+  "persistance.ouvrirPendantFilm": { fr: "Un film de l'application est en cours : Échap l'arrête, puis ouvrez le projet.", en: "An application film is being recorded: press Escape to stop it, then open the project." },
   "persistance.importInvalide": { fr: "Fichier invalide : ce n'est pas un workflow Attic (JSON illisible).", en: "Invalid file: not an Attic workflow (unreadable JSON)." },
   // OUVRIR UN PROJET OU VIDER LE CANEVAS PENDANT UN RUN L'ABANDONNE, et ne le disait pas : demandé par
   // Fabien le 2026-12-13, une alerte qui conseille de sauvegarder d'abord, et laisse renoncer.
