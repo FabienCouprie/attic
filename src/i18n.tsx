@@ -709,6 +709,15 @@ const DICO: Record<string, Record<Langue, string>> = {
   "noeud.indicateurNiveau": { fr: "Pic : {__VAR_0__} | RMS : {__VAR_1__}%", en: "Peak: {__VAR_0__} | RMS: {__VAR_1__}%" },
   "erreurInterface.titre": { fr: "Erreur", en: "Error" },
   "erreurInterface.reessayer": { fr: "Réessayer", en: "Try again" },
+  "erreurInterface.sansLeGraphe": { fr: "Ouvrir sans le graphe en cours", en: "Open without the current graph" },
+  "erreurInterface.sansLeGrapheAide": {
+    fr: "L'application est retombée après son rechargement : le graphe en cours en est peut-être la cause. « Ouvrir sans le graphe en cours » l'enregistre d'abord dans un fichier .json, que « Importer un projet » relira, puis rouvre l'application sur un canevas vide. Le projet enregistré sur le disque n'est pas touché.",
+    en: "The application failed again after reloading: the current graph may be the cause. “Open without the current graph” first saves it to a .json file, which “Import a project” can load again, then reopens the application on an empty canvas. The project saved on disk is not touched.",
+  },
+  "erreurInterface.sansLeGrapheEchec": {
+    fr: "Le graphe en cours n'a pas été mis de côté : {__VAR_0__}",
+    en: "The current graph was not set aside: {__VAR_0__}",
+  },
   // CE QUE DIT UNE FRONTIÈRE LOCALE (`ui/FrontiereLocale.tsx`) à la place du morceau d'affichage qui
   // a levé : une ligne qui le nomme, puis le message de l'erreur. Une clé par endroit gardé.
   "frontiere.vue": { fr: "L'affichage de ce nœud a levé une erreur.", en: "This node's display raised an error." },

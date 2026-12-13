@@ -37,6 +37,7 @@ import { pertesDesNoeuds, traduireNomsHerites } from "../pertes-chargement";
 import { rechargerFichiersPersistes } from "../rechargerFichiers";
 import { fichiersIntrouvables } from "../fichiers-relus";
 import { filtrerAretesInvalides } from "../validerGraphe";
+import { couleurArete } from "../ports-canevas";
 import { idsDe, oublierNoeuds } from "../oubli-noeuds";
 import { avecLesMedias, lireLeFichierAOuvrir } from "../paquet/ouvrir-paquet";
 import { lirePaquet, type PaquetLu } from "../paquet/lire-paquet";
@@ -224,7 +225,15 @@ export async function importerProjet(
   // fichier déplacé ou effacé laissait le nœud vide. La prise au micro le disait seule depuis la PR
   // #632 ; tout fichier d'un nœud le dit depuis le 2026-12-13 (V3). Voir `ui/fichiers-relus.ts`.
   perte.medias.push(...fichiersIntrouvables(importedNodes));
-  const aretesValides = filtrerAretesInvalides(importedNodes, json.edges || [], perte.aretes);
+  // UNE ARÊTE SANS TYPE REÇOIT CELUI DU CANEVAS ET LA COULEUR DE SON PORT, comme à la reprise de séance
+  // (`useEnCours`). C'est la forme de l'en-cours, qu'« Ouvrir sans le graphe en cours » met de côté dans
+  // un fichier (D3-C, 2026-12-13) : réimporté sans cela, il rendait les arêtes nues de React Flow, sans
+  // couleur, mesuré. Une arête qui porte son type, celle de tout projet qu'Attic écrit, reste telle quelle.
+  const aretesValides = filtrerAretesInvalides(importedNodes, json.edges || [], perte.aretes)
+    .map((e) => e.type ? e : {
+      ...e, type: "arete-personnalisee",
+      style: { stroke: couleurArete(importedNodes, e.source, e.sourceHandle!), strokeWidth: 2.5 },
+    });
   // LE FICHIER COURANT CHANGE AVEC LE GRAPHE, DANS LE MÊME RENDU, ET JAMAIS AVANT. Il était posé
   // avant l'analyse : un fichier illisible devenait le fichier courant alors que le projet d'avant
   // restait à l'écran, et la sauvegarde automatique écrivait ce projet dedans, au battement suivant
