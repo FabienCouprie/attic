@@ -17,7 +17,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { classes } from "./contrat-noeud.mjs";
+import { readdirSync, readFileSync } from "node:fs";
+
+import { classes, ecrituresSurData } from "./contrat-noeud.mjs";
 
 const RACINE = resolve(__dirname, "..");
 const CONTRAT = resolve(__dirname, "contrat-noeud.mjs");
@@ -75,5 +77,76 @@ describe("les classes de champs que le contrat de composant connaît", () => {
     expect(code, "un plugin modifié fait parler le contrat").toBe(2);
     expect(sortie, "le champ inventé est relevé").toContain("data.zorg");
     expect(sortie, "le champ d'une classe connue ne l'est pas").not.toContain("data.apercuCourbe");
+  });
+});
+
+// LA RÈGLE 4, décidée par Fabien le 2026-12-13 (H2) : UN COMPOSANT N'ÉCRIT PAS SUR `data`. Après un run,
+// le `data` d'un nœud et de ses vues est une copie fusionnée avec le résultat, et ce qui s'y écrit se
+// perd sans un mot. Mesuré trois fois : le patch Pure Data et le modèle .onnx le 2026-12-12, le nom
+// d'export le 2026-12-13.
+describe("la règle 4 : un composant n'écrit pas sur data", () => {
+  it("RECONNAÎT CHAQUE FORME D'ÉCRITURE, et ni une lecture, ni une comparaison, ni un commentaire", () => {
+    const source = [
+      "data.nomFichier = e.target.value;",
+      "n.data.audioNom = f.name;",
+      "data.zones.premiere = 1;",
+      "data.compte += 1;",
+      "data[cle] = v;",
+      "delete data.modeleFichier;",
+      "Object.assign(data, { x: 1 });",
+      "const a = data.nomFichier; if (data.x === 2 || data.y !== 3 || data.z <= 4) {}",
+      "// data.cite = 1, dans un commentaire",
+      "/* data.bloc = 2 */",
+      "const metadata = {}; metadata.x = 1; setData.y = 2;",
+      "img.data[o] = r; img.data[o + 3] = 255;",
+    ].join("\n");
+    expect(ecrituresSurData(source)).toEqual([
+      "data.nomFichier =", "data.audioNom =", "data.zones.premiere =", "data.compte +=", "data[cle] =",
+      "delete data.modeleFichier", "Object.assign(data,",
+    ]);
+  });
+
+  it("AUCUN COMPOSANT DE src/ N'ÉCRIT SUR data, nœud ou vue", () => {
+    const fautes: string[] = [];
+    const parcourir = (dossier: string) => {
+      for (const e of readdirSync(dossier, { withFileTypes: true })) {
+        const chemin = join(dossier, e.name);
+        if (e.isDirectory()) parcourir(chemin);
+        else if (e.name.endsWith(".tsx") && !e.name.endsWith(".test.tsx")) {
+          for (const ecriture of ecrituresSurData(readFileSync(chemin, "utf8"))) fautes.push(`${chemin.slice(RACINE.length + 1)} : ${ecriture}`);
+        }
+      }
+    };
+    parcourir(join(RACINE, "src"));
+    expect(fautes).toEqual([]);
+  });
+
+  it("LE CROCHET PARLE devant un composant modifié qui écrit sur data, et nomme l'écriture", () => {
+    const bac = mkdtempSync(join(tmpdir(), "contrat-noeud-vue-"));
+    bacs.push(bac);
+    mkdirSync(join(bac, "src", "vues"), { recursive: true });
+    writeFileSync(join(bac, "src", "vues", "VuePlantee.tsx"), [
+      "export function VuePlantee({ data }: { data: Record<string, unknown> }) {",
+      "  return <input onChange={(e) => { data.nomFichier = e.target.value; }} />;",
+      "}",
+      "",
+    ].join("\n"));
+    execFileSync("git", ["init", "-q"], {
+      cwd: bac, stdio: ["ignore", "pipe", "pipe"],
+      env: { ...process.env, GIT_CONFIG_GLOBAL: join(bac, "pas-de-config"), GIT_CONFIG_SYSTEM: join(bac, "pas-de-config") },
+    });
+    const lancer = () => {
+      try {
+        execFileSync("node", [CONTRAT], { cwd: bac, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, CLAUDE_PROJECT_DIR: bac } });
+        return { code: 0, sortie: "" };
+      } catch (e: any) {
+        return { code: e.status as number, sortie: String(e.stderr ?? "") };
+      }
+    };
+    const premier = lancer();
+    expect(premier.code, "un composant qui écrit sur data fait parler le contrat").toBe(2);
+    expect(premier.sortie).toContain("RÈGLE 4");
+    expect(premier.sortie).toContain("src/vues/VuePlantee.tsx : « data.nomFichier = »");
+    expect(lancer().code, "le même relevé ne se redit pas").toBe(0);
   });
 });

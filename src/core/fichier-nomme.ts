@@ -27,15 +27,20 @@ const texte = (v: unknown): string => (typeof v === "string" ? v : "");
  *
  * `cheminRegle` est le réglage « Chemin » des fiches qui gardent là le leur, l'« Entrée PDF » par
  * exemple : leur genre n'a pas de champ de chemin à elles.
+ *
+ * `nomRegle` est la valeur du réglage qui nommait le fichier avant que le genre garde son nom, sous la
+ * forme « nom@date » qui sert au cache : sans champ de nom, il en tient lieu, sa date ôtée. C'est tout ce
+ * qu'un projet Pure Data d'avant le 2026-12-13 garde de son patch (H3). Le domaine le donne : le cœur
+ * ne sait pas quelle fiche porte un tel réglage.
  */
 export function fichierNommeAbsent(
-  data: Record<string, unknown> | undefined, genre: string, cheminRegle = "",
+  data: Record<string, unknown> | undefined, genre: string, cheminRegle = "", nomRegle = "",
 ): FichierNomme | null {
   const g = GENRES_DE_SAISIE[genre];
   if (!g?.fichier || !data) return null;
   const porte = data[g.fichier];
   if (typeof Blob !== "undefined" && porte instanceof Blob) return null;
-  const nom = g.nom ? texte(data[g.nom]) : "";
+  const nom = (g.nom ? texte(data[g.nom]) : "") || nomRegle.replace(/@\d+$/, "");
   const chemin = (g.chemin ? texte(data[g.chemin]) : "") || cheminRegle;
   return nom || chemin ? { nom, chemin } : null;
 }

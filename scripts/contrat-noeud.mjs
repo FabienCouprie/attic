@@ -139,6 +139,81 @@ export function classes(racine) {
 
 const ECRITURE = /(?<![A-Za-z0-9_])data(?:\s+as\s+any)?\s*\)?\s*\.([A-Za-z_][A-Za-z0-9_]*)\s*=(?!=)/g;
 
+const REGLE_4 = `CONTRAT DE COMPOSANT, RÈGLE 4 : UN COMPOSANT N'ÉCRIT PAS SUR \`data\`.
+
+Un nœud ou une vue reçoit, après un run, une COPIE de ses données fusionnée avec le résultat. Ce qui
+s'y écrit tient jusqu'au rendu suivant, puis se perd sans un mot : le projet et la séance reprise ne
+le voient jamais. Mesuré trois fois, sur le patch Pure Data et le modèle .onnx le 2026-12-12, puis sur
+le nom d'export le 2026-12-13. Ce qu'un composant pose sur un nœud passe par un geste de
+\`ui/gestes-noeud.ts\`, qui appelle \`setNodes\`.`;
+
+/**
+ * LES FORMES D'UNE ÉCRITURE SUR `data` dans un composant : une affectation, même composée ou sur un champ
+ * imbriqué, un indice, un `delete`, un `Object.assign`. Un `data` précédé d'un point en est un aussi
+ * (`n.data.x = 1`) : un composant ne modifie en place aucune donnée de nœud.
+ *
+ * L'INDICE NE SE LIT QUE SUR UN `data` NU. Mesuré le 2026-12-13 : `img.data[o] = r` du spectrogramme
+ * écrit les pixels d'une `ImageData`, et un indice précédé d'un point désigne d'ordinaire un tampon.
+ * Un tampon local se nomme autrement que `data`.
+ */
+const ECRITURES_DE_COMPOSANT = [
+  /(?<![A-Za-z0-9_$])data(?:\s+as\s+any)?\s*\)?\s*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)+\s*(?:[-+*/%|&]|\?\?)?=(?!=)/g,
+  /(?<![A-Za-z0-9_$.])data\s*\[[^\]\n]+\]\s*=(?!=)/g,
+  /\bdelete\s+(?:[A-Za-z_$][\w$]*\.)*data\.[A-Za-z_$][\w$]*/g,
+  /\bObject\.assign\(\s*(?:[A-Za-z_$][\w$]*\.)*data\s*,/g,
+];
+
+/**
+ * Les écritures sur `data` d'une source de composant, chacune telle qu'écrite.
+ *
+ * LES COMMENTAIRES SONT ÔTÉS, de ligne et de bloc : une écriture citée pour expliquer une correction
+ * n'en est pas une.
+ */
+export function ecrituresSurData(source) {
+  const code = sansCommentaires(String(source).replace(/\/\*[\s\S]*?\*\//g, ""));
+  const vues = [];
+  for (const forme of ECRITURES_DE_COMPOSANT) for (const m of code.matchAll(forme)) vues.push(m[0].replace(/\s+/g, " ").trim());
+  return vues;
+}
+
+/** Les fichiers modifiés ou neufs de `src/` qui finissent ainsi, hors des tests. */
+function fichiersTouches(racine, suffixe) {
+  const lister = (args) => {
+    try {
+      return execFileSync("git", args, { cwd: racine, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] });
+    } catch { return ""; }
+  };
+  const tous = `${lister(["diff", "--name-only", "--", "src"])}\n${lister(["ls-files", "--others", "--exclude-standard", "--", "src"])}`;
+  return [...new Set(tous.split("\n").map((f) => f.trim()))]
+    .filter((f) => f.endsWith(suffixe) && !f.endsWith(`.test${suffixe}`));
+}
+
+/**
+ * LA RÈGLE 4, sur les composants `.tsx` modifiés : elle ne parle QUE devant une écriture relevée, et
+ * une fois par relevé, comme le reste du contrat. `scripts/contrat-noeud.test.ts` tient en outre tout
+ * `src/` à zéro écriture.
+ */
+function contratDesComposants(racine) {
+  const releves = [];
+  for (const f of fichiersTouches(racine, ".tsx")) {
+    let source = "";
+    try { source = readFileSync(join(racine, f), "utf8"); } catch { continue; }
+    for (const e of ecrituresSurData(source)) releves.push(`  ${f} : « ${e} »`);
+  }
+  if (releves.length === 0) return 0;
+  const empreinte = createHash("sha256").update(releves.join("\n")).digest("hex");
+  const marque = join(racine, ".claude", ".composants-empreinte");
+  try {
+    if (readFileSync(marque, "utf8").trim() === empreinte) return 0;
+  } catch { /* première fois */ }
+  try {
+    mkdirSync(dirname(marque), { recursive: true });
+    writeFileSync(marque, empreinte);
+  } catch { /* tant pis : le relevé repartira */ }
+  process.stderr.write([REGLE_4, "", "ÉCRITURES RELEVÉES :", ...releves].join("\n") + "\n");
+  return 2;
+}
+
 /**
  * Tout `src/` d'un seul tenant, où chercher si un nom de paramètre est employé.
  *
@@ -163,6 +238,12 @@ function corpusSrc(racine) {
 
 function main() {
   const racine = process.env.CLAUDE_PROJECT_DIR || process.cwd();
+  let composants = 0;
+  try { composants = contratDesComposants(racine); } catch { composants = 0; }
+  return Math.max(composants, contratDesPlugins(racine));
+}
+
+function contratDesPlugins(racine) {
   let diff = "";
   try {
     diff = execFileSync("git", ["diff", "--name-only", "--", "src/plugins"],
