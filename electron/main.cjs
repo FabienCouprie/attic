@@ -88,6 +88,7 @@ const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { dossierRessourcesVoulu, migrerRessources } = require("./dossier-ressources.cjs");
 const { SCHEMA: SCHEMA_MEDIA, cheminDepuisUrl, typeMedia, analyserPlage } = require("./plage-media.cjs");
 const { SCHEMA: SCHEMA_RESSOURCE, servir: servirRessource } = require("./ressource-locale.cjs");
+const { installerPermissions } = require("./permissions.cjs");
 const { chargerConfiguration, cheminDe, formulerProbleme, proposition } = require("./configuration.cjs");
 const { poserCalculAutomatique, calculAutomatique, armerCarteDirectML, cartesDirectML } = require("./calcul-automatique.cjs");
 const { appliquerAffichage } = require("./affichage-linux.cjs");
@@ -116,7 +117,7 @@ if (!poserInstanceUnique({ app, fenetres: () => [fenetre, ...BrowserWindow.getAl
 // UNE FENÊTRE NE QUITTE PAS LES PAGES DE L'APPLICATION, ET LE PONT NE RÉPOND QU'À ELLES. Posé avant le
 // premier canal, ceux du journal compris : un canal enregistré plus tôt échapperait à l'enveloppe.
 // Voir `electron/navigation-et-pont.cjs`.
-require("./navigation-et-pont.cjs").installerNavigationEtPont({
+const { regle: estPageDeLApplication } = require("./navigation-et-pont.cjs").installerNavigationEtPont({
   app, ipcMain, shell, dev: DEV, dossierDist: path.join(__dirname, "..", "dist"), adresseDev: ADRESSE_DE_DEVELOPPEMENT,
 });
 
@@ -288,19 +289,6 @@ protocol.registerSchemesAsPrivileged([{
   scheme: SCHEMA_RESSOURCE,
   privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, bypassCSP: false },
 }]);
-
-// GESTIONNAIRE DE PERMISSIONS UNIQUE — liste d'autorisation explicite.
-// Ne pas en installer un second ailleurs : setPermissionRequestHandler
-// REMPLACE le précédent (le dernier gagne), et webContents.session EST la
-// session par défaut. Une première tentative en deux handlers laissait
-// celui-ci écraser un accord de « persistent-storage » posé plus haut —
-// neutralisant la protection anti-éviction du cache de modèles IA.
-const PERMISSIONS_ACCORDEES = new Set([
-  "media", "display-capture", "audioCapture",     // micro + capture système
-  "persistent-storage",                           // cache modèles HuggingFace (main.tsx)
-  "clipboard-read", "clipboard-sanitized-write",  // bouton copier (ui/copier.ts)
-  "midi",                                         // nœud Capture MIDI (navigator.requestMIDIAccess, pas de sysex)
-]);
 
 // LA PREMIÈRE FENÊTRE, pour les outils de développement ouverts au lancement. Rien d'autre ne la
 // lit : un dialogue se rattache à la fenêtre qui le demande, voir `electron/fenetres.cjs`.
@@ -718,9 +706,9 @@ app.whenReady().then(() => {
     callback({ responseHeaders: headers });
   });
 
-  session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => {
-    callback(PERMISSIONS_ACCORDEES.has(permission));
-  });
+  // LES PERMISSIONS, DEMANDES ET VÉRIFICATIONS, au seul cadre principal d'une page de l'application :
+  // la règle du pont. Un seul gestionnaire pour la session. Voir `electron/permissions.cjs`.
+  installerPermissions(session.defaultSession, estPageDeLApplication);
 
   // LE FILM EST SERVI PAR MORCEAUX, comme le ferait un serveur : l'en-tête « Range » est honoré et
   // la réponse est un flux, jamais un tampon. C'est ce qui permet de se déplacer dans un film de
