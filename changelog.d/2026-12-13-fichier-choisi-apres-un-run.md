@@ -1,0 +1,25 @@
+### Fixed
+
+- **UN PATCH PURE DATA OU UN MODÈLE CHOISI APRÈS UN RUN EST PRIS, LE MÊME FICHIER RECHOISI COMPTE, ET UN PROJET ROUVERT NE GARDE PLUS LES RÉSULTATS D'AVANT.** Décisions V5, V6 et V7 de Fabien du 2026-12-12 (« Les recommandées »). C'est le premier lot des voisines de la prise au micro (PR #632) ; le second suit.
+  - **Ce qui se passait.**
+    - Les vues du patch Pure Data et du modèle .onnx écrivaient le fichier choisi sur `data`. Or, après un run, `AtelierNode` passe à ses vues une copie fusionnée avec le résultat : le fichier tombait sur cette copie, et le nœud du canevas gardait l'ancien. Un patch à 880 Hz choisi après un run à 440 Hz rendait encore 440 Hz, à l'octet près, sous le nom de l'ancien patch. Le modèle n'était, en outre, ni purgé du cache ni remis à zéro.
+    - Les huit champs de fichier des vues gardaient leur sélection. Rechoisir le même fichier ne déclenchait donc rien, et reposer celui qu'un projet rouvert avait perdu restait sans effet.
+    - L'ouverture d'un projet n'oubliait que les résultats des identifiants absents du graphe importé. Rouvert dans la même fenêtre, un projet reprend les identifiants de celui qu'on avait à l'écran : ses huit nœuds gardaient leurs « Terminé » et leurs lecteurs, alors que six d'entre eux avaient perdu leur fichier.
+  - **Un geste commun pour les fichiers gardés sans « Chemin »**, `poserFichierLocal` (`ui/hooks/useChargementMedias.ts`) : oubli du cache, écriture sur le nœud du canevas, remise à zéro. La réponse impulsionnelle y passe, ainsi que deux gestes neufs de `ui/gestes-noeud.ts`, `onChargerPatchPd` (qui écrit aussi le réglage « Patch ») et `onChargerModele`. Les vues du patch, du modèle et de l'IR n'écrivent plus rien sur `data`.
+  - **`fichierChoisi`** (`ui/champ-fichier.ts`) lit le fichier et vide le champ ; les huit champs des vues y passent.
+  - **L'ouverture oublie tous les résultats d'avant** (`oublierNoeuds([])`, `ui/hooks/useImportProjet.ts`). Pour un .attic, ce que le projet ouvert a produit revient par le cache de son paquet.
+  - **Vérifié dans l'application** (Electron sur `dist/`, profil jetable, hors ligne, fichiers posés par `DOM.setFileInputFiles` du CDP) :
+    - Pure Data à 440 Hz exécuté (empreinte baadcf24299e8d21), puis un patch à 880 Hz choisi : le nœud repasse « en attente », et le run rend 880 Hz (b9e5d0b853b2d507) avec « Pure Data · synth-880.pd ».
+    - Le champ ne tient plus rien après chaque dépôt, et le même patch rechoisi remet le nœud en attente.
+    - Le modèle posé après un run arrive sur le nœud du canevas. L'IR, qui passait déjà par un geste, reste prise après un run (« IR : 0.5 s »).
+    - Exporté en .json et rouvert dans la même fenêtre, le projet montre ses huit nœuds « en attente », sans lecteur.
+    - Exporté en .attic (4 résultats, 2 médias) et rouvert dans la même fenêtre : les quatre nœuds du cache reviennent « Terminé » avec leurs lecteurs, le Pure Data rejouant 440 Hz à la même empreinte, et les quatre nœuds sans résultat sont « en attente ».
+    - Aucune erreur dans la page.
+    - Repris le 2026-12-13 sur le code fusionné avec `master` (PR #632 à #642), dans un profil neuf : mêmes empreintes, mêmes états, aucune erreur.
+  - **Tenu par** :
+    - `vues-domaine/vues-fichier-local.test.ts` : les vues du patch, du modèle et de l'IR, montées sur des données gelées, passent par leur geste et vident leur champ ; celle du MIDI vide le sien ;
+    - `ui/hooks/fichier-local.test.ts` : les trois gestes purgent le cache, écrivent sur le nœud et le remettent à zéro, et celui du patch écrit « Patch » ;
+    - `ui/champ-fichier.test.ts` : chaque `<input type="file">` des sources passe par `fichierChoisi` ou vide sa valeur ;
+    - `ui/hooks/import-oublie-resultats.test.ts` : un nœud que le projet ouvert reprend perd le résultat et le statut d'avant.
+  - **Rouge sur l'ancien code** : dix des douze cas neufs tombent, et le garde nomme les huit champs. Les deux autres tenaient déjà : le geste de l'IR, et l'oubli d'un nœud absent du projet.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur sur les fichiers touchés ; passe complète sur la branche, 1 056 fichiers et 15 517 cas verts en 573 s, puis sur le code fusionné avec `master`, 1 069 fichiers et 15 656 cas verts, 10 fichiers et 49 cas sautés, en 687 s.
