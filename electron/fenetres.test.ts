@@ -5,15 +5,19 @@
 // tiennent les pièces dont `main.cjs` se sert pour l'éviter.
 import { describe, it, expect, vi } from "vitest";
 import { createRequire } from "node:module";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { fileURLToPath, format as formaterUrl } from "node:url";
 
 import { PARAMETRE_FENETRE as PARAMETRE_RENDU, VALEUR_NOUVELLE as VALEUR_RENDU } from "../src/ui/fenetre";
 
 const require_ = createRequire(import.meta.url);
 const {
-  PARAMETRE_FENETRE, VALEUR_NOUVELLE, fenetreDe, uneSeuleFois, requeteDeFenetre, adresseDeDeveloppement,
-  uneFenetreVivante,
+  PARAMETRE_FENETRE, VALEUR_NOUVELLE, fenetreDe, uneSeuleFois, requeteDeFenetre, adresseDeFichier,
+  adresseDeDeveloppement, uneFenetreVivante,
 } = require_("./fenetres.cjs");
+const { estPageDeLApplication } = require_("./navigation-et-pont.cjs");
 
 describe("les fenêtres du processus principal", () => {
   it("LE PARAMÈTRE QUI MARQUE UNE FENÊTRE NEUVE EST LE MÊME DES DEUX CÔTÉS", () => {
@@ -71,5 +75,47 @@ describe("les fenêtres du processus principal", () => {
     const morte = { isDestroyed: () => true };
     expect(uneFenetreVivante([morte, b])).toBe(b);
     expect(uneFenetreVivante([morte])).toBeNull();
+  });
+});
+
+describe("une page se charge par son adresse échappée", () => {
+  // Un dossier d'installation que la personne a pu choisir : `%20` écrit tel quel, `#`, espaces,
+  // apostrophe, accents, crochets. Le `%` seul faisait échouer `loadFile` (mesuré le 2026-12-13).
+  const installation = join(tmpdir(), "Programmes d'essai #1 %20 [é]", "Attic éprouvé", "resources", "app");
+  const dist = join(installation, "dist");
+  const index = join(dist, "index.html");
+
+  it("L'ADRESSE DÉSIGNE LE FICHIER MÊME, `%` compris", () => {
+    for (const chemin of [index, join(dist, "journal.html"), join(tmpdir(), "100%41 ?x", "page.html")]) {
+      const adresse = adresseDeFichier(chemin);
+      expect(adresse.startsWith("file:")).toBe(true);
+      expect(fileURLToPath(adresse)).toBe(resolve(chemin));
+    }
+    expect(adresseDeFichier(index)).toContain("%2520");
+  });
+
+  it("LE TÉMOIN : l'adresse que bâtit `loadFile` désigne un autre fichier", () => {
+    // `loadFile` d'Electron : `url.format({ protocol: "file", slashes: true, pathname })`.
+    const commeLoadFile = formaterUrl({ protocol: "file", slashes: true, pathname: resolve(index) });
+    expect(fileURLToPath(new URL(commeLoadFile))).not.toBe(resolve(index));
+  });
+
+  it("UNE FENÊTRE NEUVE GARDE SA MARQUE, la première n'a pas de requête", () => {
+    expect(new URL(adresseDeFichier(index, requeteDeFenetre(true))).searchParams.get(PARAMETRE_FENETRE)).toBe(VALEUR_NOUVELLE);
+    expect(adresseDeFichier(index, requeteDeFenetre(false))).not.toContain("?");
+    expect(fileURLToPath(adresseDeFichier(index, requeteDeFenetre(true)))).toBe(resolve(index));
+  });
+
+  it("LA RÈGLE DES PAGES DE L'APPLICATION RECONNAÎT CETTE ADRESSE", () => {
+    const regle = { dev: false, dossierDist: dist, adresseDev: "http://localhost:5175" };
+    expect(estPageDeLApplication(adresseDeFichier(index, requeteDeFenetre(true)), regle)).toBe(true);
+    expect(estPageDeLApplication(adresseDeFichier(join(dist, "journal.html")), regle)).toBe(true);
+  });
+
+  it("AUCUN FICHIER DU PRINCIPAL NE CHARGE UNE PAGE PAR `loadFile`", () => {
+    const dossier = fileURLToPath(new URL(".", import.meta.url));
+    const fautifs = readdirSync(dossier).filter((f) => f.endsWith(".cjs"))
+      .filter((f) => /\.loadFile\s*\(/.test(readFileSync(join(dossier, f), "utf8").replace(/\/\/.*$/gm, "")));
+    expect(fautifs, "employer loadURL(adresseDeFichier(chemin)) : loadFile n'échappe pas le `%`").toEqual([]);
   });
 });

@@ -82,7 +82,7 @@ const { installerIpcMoteurs } = require("./ipc-moteurs.cjs");
 const { installerIpcPdf } = require("./ipc-pdf.cjs");
 const { installerSauvegardeAvantFermeture } = require("./fermeture-sauvegarde.cjs");
 const {
-  fenetreDe, uneSeuleFois, requeteDeFenetre, adresseDeDeveloppement, ADRESSE_DE_DEVELOPPEMENT,
+  fenetreDe, uneSeuleFois, requeteDeFenetre, adresseDeFichier, adresseDeDeveloppement, ADRESSE_DE_DEVELOPPEMENT,
 } = require("./fenetres.cjs");
 const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { dossierRessourcesVoulu, migrerRessources } = require("./dossier-ressources.cjs");
@@ -377,7 +377,7 @@ async function creerFenetre({ nouvelle = false } = {}) {
       f.loadURL("data:text/html;charset=utf-8,<h2>Build introuvable</h2><p>Lancez <code>npm run build</code> d'abord.</p>");
       return;
     }
-    f.loadFile(cheminDist, { query: requeteDeFenetre(nouvelle) });
+    f.loadURL(adresseDeFichier(cheminDist, requeteDeFenetre(nouvelle)));
   }
 }
 

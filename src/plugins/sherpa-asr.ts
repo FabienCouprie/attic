@@ -37,7 +37,7 @@ let currentConfigHash: string | null = null;
 function getWorker(): Worker {
   if (!worker) {
     // Chemin RELATIF au document, pas absolu. L'application packagée est chargée
-    // par `fenetre.loadFile()` (electron/main.cjs), donc en `file://` : un
+    // depuis son fichier (electron/main.cjs), donc en `file://` : un
     // « /sherpa-asr-worker.js » y désigne la racine du disque
     // (file:///C:/sherpa-asr-worker.js) et non le dossier de l'app. Le worker
     // n'était alors jamais créé, aucun message ne revenait, et l'initialisation

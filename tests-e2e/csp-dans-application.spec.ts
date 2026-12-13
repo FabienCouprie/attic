@@ -3,7 +3,7 @@
 // ═══ POURQUOI CETTE ÉPREUVE ═══
 //
 // La CSP est posée par `session.webRequest.onHeadersReceived`, comme un EN-TÊTE de réponse. Or
-// l'application empaquetée se charge par `loadFile`, donc depuis `file://`, et une réponse de
+// l'application empaquetée se charge depuis son fichier, donc en `file://`, et une réponse de
 // fichier n'a pas d'en-têtes à réécrire. Que la politique y parvienne ne se lit dans aucun fichier :
 // cela se mesure, dans l'application lancée comme on la livre.
 //

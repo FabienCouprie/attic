@@ -3,6 +3,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { EventEmitter } from "node:events";
 import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 
 const require_ = createRequire(import.meta.url);
 const { installerFenetreJournal, PAGE } = require_("./fenetre-journal.cjs");
@@ -57,7 +58,8 @@ describe("la fenêtre du journal", () => {
     expect(m.toutes.filter((w) => w === j)).toHaveLength(1);
     expect(m.toutes).toHaveLength(2);
     expect(j.options.webPreferences).toMatchObject({ contextIsolation: true, nodeIntegration: false, sandbox: true });
-    expect(j.loadFile).toHaveBeenCalledWith("/dist/journal.html");
+    expect(j.loadURL).toHaveBeenCalledWith(pathToFileURL("/dist/journal.html").href);
+    expect(j.loadFile).not.toHaveBeenCalled();
     expect(j.focus).toHaveBeenCalledTimes(1);
     expect(m.f.estLeJournal(j.webContents)).toBe(true);
     expect(m.f.estLeJournal(m.attic.webContents)).toBe(false);

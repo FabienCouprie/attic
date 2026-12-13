@@ -22,6 +22,14 @@
 // fichier courant, en développement comme sur le build. La fenêtre l'apprend par son adresse ;
 // `src/ui/fenetre.ts` lit le même paramètre, et un cas des tests vérifie que les deux noms
 // coïncident.
+//
+// ═══ UNE PAGE SE CHARGE PAR SON ADRESSE ÉCHAPPÉE, JAMAIS PAR `loadFile` ═══
+//
+// `loadFile` d'Electron bâtit l'adresse par `url.format`, qui n'échappe que `#` et `?` : un `%` du
+// chemin y reste tel quel, et Chromium lit `%20` comme une espace. Attic installé sous un dossier dont
+// le nom porte un `%` suivi de deux chiffres hexadécimaux ne trouvait pas sa page : fenêtre blanche,
+// `ERR_FILE_NOT_FOUND`. Mesuré le 2026-12-13 sur l'exe empaqueté. `adresseDeFichier` échappe tout.
+const { pathToFileURL } = require("url");
 
 /** Le paramètre d'adresse qui marque une fenêtre ouverte par « Nouvelle fenêtre ». */
 const PARAMETRE_FENETRE = "fenetre";
@@ -54,9 +62,16 @@ function uneSeuleFois(vider) {
   };
 }
 
-/** La requête de `loadFile` pour une fenêtre : vide pour la première, marquée pour une neuve. */
+/** La requête de la page d'une fenêtre : vide pour la première, marquée pour une neuve. */
 function requeteDeFenetre(nouvelle) {
   return nouvelle ? { [PARAMETRE_FENETRE]: VALEUR_NOUVELLE } : {};
+}
+
+/** L'adresse `file:` d'une page du disque, chaque caractère du chemin échappé, et sa requête. */
+function adresseDeFichier(chemin, requete = {}) {
+  const url = pathToFileURL(chemin);
+  for (const [cle, valeur] of Object.entries(requete)) url.searchParams.set(cle, valeur);
+  return url.href;
 }
 
 /**
@@ -79,5 +94,5 @@ function uneFenetreVivante(fenetres) {
 
 module.exports = {
   PARAMETRE_FENETRE, VALEUR_NOUVELLE, ADRESSE_DE_DEVELOPPEMENT,
-  fenetreDe, uneSeuleFois, requeteDeFenetre, adresseDeDeveloppement, uneFenetreVivante,
+  fenetreDe, uneSeuleFois, requeteDeFenetre, adresseDeFichier, adresseDeDeveloppement, uneFenetreVivante,
 };
