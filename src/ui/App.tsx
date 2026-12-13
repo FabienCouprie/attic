@@ -37,6 +37,7 @@ import { useCopierColler } from "./hooks/useCopierColler";
 import { definirPrioritaire } from "./priorite";
 import { FournisseurDeGestes, useGestesStables } from "./gestes-noeud";
 import { FrontiereLocale } from "./FrontiereLocale";
+import { AvisFichierChangeAilleurs } from "./AvisFichierChangeAilleurs";
 import { categorieNoeud, COULEURS_CATEGORIE } from "./AtelierNode";
 import { BarreOutils } from "./BarreOutils";
 import { Palette } from "./Palette";
@@ -53,6 +54,7 @@ import { nodeTypes as nodeTypesImport, edgeTypes as edgeTypesImport } from "./re
 import "./atelier.css";
 import "./theme-violet.css";
 import "./theme-plan.css";
+import "./avis-change-ailleurs.css";
 import "./clavier.css";
 
 import { messagesDesMetasNonRestaures } from "./metasLocaux";
@@ -388,7 +390,10 @@ function Atelier() {
   });
 
   // Export / import du workflow, dans hooks/usePersistance.ts.
-  const { sauvegarder, sauvegarderAuto, exporter, exporterAvecDonnees, importer, memoriserEncours } = usePersistance({
+  const {
+    sauvegarder, sauvegarderAuto, exporter, exporterAvecDonnees, importer, memoriserEncours,
+    conflit, ecraserLeFichier, rechargerLeFichier,
+  } = usePersistance({
     nodes, edges, setNodes, setEdges, rfInstance, repertoire,
     sauvegarderContexteCourant, grapheRacineRef, setPile, vueAPoserRef,
     reinitialiserNoeud, supprimerNoeud, lancerRef, envoyer,
@@ -495,6 +500,9 @@ function Atelier() {
         onPoser={poserAuCentre}
       /></FrontiereLocale>
       <div className={`attic-canevas ${pendingAdd ? "attic-canevas-pending" : ""}`} ref={wrapperRef} onDrop={onDrop} onDragOver={(e) => e.preventDefault()} onPointerDownCapture={surPointerDown} onContextMenu={surClicDroitFond}>
+        <FrontiereLocale lieu="frontiere.avisChangeAilleurs" forme="panneau"><AvisFichierChangeAilleurs
+          chemin={conflit} onRecharger={rechargerLeFichier} onEcraser={ecraserLeFichier} onEnregistrerSous={exporter}
+        /></FrontiereLocale>
         <FrontiereLocale lieu="frontiere.barreMeta" forme="panneau"><BarreMeta
           pile={pile} ajouterNoeud={ajouterNoeud} grouperAvecBulles={grouperAvecBulles}
           degrouper={degrouper} renommer={renommer} remonterA={remonterA} fermerOnglet={fermerOnglet}

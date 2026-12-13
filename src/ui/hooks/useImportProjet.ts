@@ -62,8 +62,11 @@ export interface OptionsImportProjet {
   setCurrentFilePath: (path: string | null) => void;
   /** Le lancement du moteur, pour la passe qui repose le cache d'un paquet. */
   lancerRef?: MutableRefObject<any>;
-  /** Appelé quand le graphe ouvert vient d'être posé : la sauvegarde automatique le tient pour déjà écrit. */
-  noterOuverture?: () => void;
+  /**
+   * Appelé quand le graphe ouvert vient d'être posé : la sauvegarde automatique le tient pour déjà écrit.
+   * Il reçoit le texte que le disque portait, sauf pour un paquet, qui ne devient pas le fichier courant.
+   */
+  noterOuverture?: (texte?: string) => void;
 }
 
 /**
@@ -98,12 +101,25 @@ function lignesDuPaquet(p: PaquetLu | null, t: (cle: string) => string): string[
 // demande l'ouverture d'un exemple livré, décidé par Fabien le 2026-11-09 : un exemple s'ouvre sur
 // n'importe quelle fenêtre, et seize des vingt portaient une vue que personne n'avait jamais vue,
 // sous laquelle sept s'ouvraient sur un canevas presque vide.
+// `lu` : le fichier déjà lu, que « Recharger le fichier » de l'avis d'un fichier changé ailleurs donne
+// au lieu d'ouvrir le dialogue. Voir `hooks/usePersistance.ts`.
 export async function importerProjet(
-  o: OptionsImportProjet, t: (cle: string) => string, f?: File, ouverture: { cadrer?: boolean } = {},
+  o: OptionsImportProjet, t: (cle: string) => string, f?: File,
+  ouverture: { cadrer?: boolean; lu?: { chemin: string; texte: string } } = {},
 ): Promise<void> {
   const api = typeof window !== "undefined" ? (window as any).api : undefined;
-  const lu = await lireLeFichierAOuvrir(f, o.repertoire, api);
+  const lu = ouverture.lu ?? await lireLeFichierAOuvrir(f, o.repertoire, api);
   if (!lu) return;
+  // UN PROJET DÉJÀ OUVERT DANS UNE AUTRE FENÊTRE NE S'OUVRE PAS UNE SECONDE FOIS (D20-B) : le principal
+  // ramène cette fenêtre-là. Mesuré le 2026-12-13 : deux fenêtres sur un même fichier s'effaçaient
+  // l'une l'autre à chaque sauvegarde automatique. Un paquet n'est le fichier courant de personne. UN
+  // PRINCIPAL QUI NE RÉPOND PAS n'empêche pas d'ouvrir : le fichier s'ouvre ici, comme avant. ET
+  // « RECHARGER LE FICHIER » RELIT CELUI DE CETTE FENÊTRE : il n'en ramène aucune autre.
+  if (!ouverture.lu && lu.chemin && !("octets" in lu)
+    && await Promise.resolve(api?.ramenerFenetreDuFichier?.(lu.chemin)).catch(() => false)) {
+    console.info(`[attic] ${lu.chemin} est déjà ouvert dans une autre fenêtre : elle est ramenée`);
+    return;
+  }
   let paquet: PaquetLu | null = null;
   if ("octets" in lu) {
     try {
@@ -220,7 +236,7 @@ export async function importerProjet(
   o.setNodes(importedNodes);
   o.setEdges(aretesValides);
   // ET CE QUI VIENT D'ÊTRE OUVERT N'EST PAS À ÉCRIRE : voir `ouvertureANoterRef` de `usePersistance`.
-  o.noterOuverture?.();
+  o.noterOuverture?.(paquet ? undefined : texte);
   // LE GRAPHE D'AVANT EST ABANDONNÉ AVEC SA PASSE, s'il en tourne une : ce qu'elle dira encore est
   // écarté, et rien ne s'écrit sur le graphe importé. Voir `perimes`.
   o.envoyer({ genre: "oublier", ids: "tout", grapheAbandonne: true });
@@ -264,5 +280,6 @@ export async function importerProjet(
 
 export function useImportProjet(o: OptionsImportProjet, t: (cle: string) => string) {
   // `importer` CHANGE D'IDENTITÉ À CHAQUE RENDU, comme avant : il dépend de `o`, recréé à chaque fois.
-  return useCallback((f?: File, ouverture: { cadrer?: boolean } = {}) => importerProjet(o, t, f, ouverture), [o]);
+  return useCallback((f?: File, ouverture: { cadrer?: boolean; lu?: { chemin: string; texte: string } } = {}) =>
+    importerProjet(o, t, f, ouverture), [o]);
 }

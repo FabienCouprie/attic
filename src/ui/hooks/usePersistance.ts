@@ -4,7 +4,7 @@
 // Ce qu'un projet écrit, fichier et en-cours, se construit dans `ui/projet-a-ecrire.ts`, et où il
 // s'écrit dans `ui/ecriture-projet.ts` ; le journal de session vit dans
 // `hooks/useJournalDeSession.ts`, et l'import dans `hooks/useImportProjet.ts`.
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Dispatch, SetStateAction, MutableRefObject } from "react";
 import type { EnvoiDuCache } from "../moteur";
 import type { Edge, Viewport } from "@xyflow/react";
@@ -14,7 +14,8 @@ import { useJournalDeSession } from "./useJournalDeSession";
 import { useImportProjet } from "./useImportProjet";
 import { useI18n } from "../../i18n";
 import { contenuEtRendu, decisionSauvegardeAuto, enCoursMarque, type DecisionSauvegarde, type DejaEcrit } from "../sauvegarde-auto";
-import { ecrireEncours, ecrireEncoursPropre } from "../fenetre";
+import { demarrage, ecrireEncours, ecrireEncoursPropre } from "../fenetre";
+import { changeSurLeDisque, empreinteDeLEnCours, empreinteTexte } from "../fichier-change-ailleurs";
 import { exporterPaquet } from "../paquet/exporter-paquet";
 import { registreUI } from "../registre-actif";
 
@@ -59,9 +60,35 @@ export function usePersistance(o: OptionsPersistance) {
   const dejaEcritRef = useRef<DejaEcrit | null>(null);
   /** Le fichier dont la sauvegarde automatique a déjà signalé un refus : on ne le redit pas. */
   const echecSignaleRef = useRef<string | null>(null);
+  // ═══ CE QUE LE DISQUE PORTAIT QUAND CETTE FENÊTRE L'A LU OU ÉCRIT EN DERNIER (D20-A) ═══
+  //
+  // Son empreinte, et non le contenu de `dejaEcritRef` : celui-ci est le graphe tel qu'Attic le
+  // réécrirait, et un fichier qu'Attic n'a pas écrit lui-même n'y ressemble pas octet pour octet.
+  // Avant d'écrire le fichier courant, on le relit : s'il ne porte plus cela, quelqu'un d'autre l'a
+  // écrit, et rien ne s'écrit. Voir `ui/fichier-change-ailleurs.ts`. LA SÉANCE REPRISE la retrouve
+  // dans l'en-cours, où chaque écriture de l'en-cours la range.
+  const empreinteDisqueRef = useRef<string | null>(null);
+  const empreinteRepriseRef = useRef(false);
+  if (!empreinteRepriseRef.current) {
+    empreinteRepriseRef.current = true;
+    const d = demarrage();
+    empreinteDisqueRef.current = empreinteDeLEnCours(d.encours, d.fichier);
+  }
+  /** Le fichier qui a changé ailleurs, et que cette fenêtre n'écrit plus tant qu'on n'a pas choisi. */
+  const [conflit, setConflit] = useState<string | null>(null);
+  const conflitRef = useRef<string | null>(null);
+  const poserConflit = useCallback((chemin: string | null) => { conflitRef.current = chemin; setConflit(chemin); }, []);
+  /** L'en-cours emporte l'empreinte du fichier qu'il nomme. */
+  const avecEmpreinte = useCallback(<T extends object>(encours: T): T =>
+    (currentFilePathRef.current && empreinteDisqueRef.current ? { ...encours, empreinteDisque: empreinteDisqueRef.current } : encours), []);
   useEffect(() => {
     currentFilePathRef.current = o.currentFilePath;
-  }, [o.currentFilePath]);
+    // UN AUTRE FICHIER N'EST PAS EN CONFLIT : détaché, ou remplacé par « Enregistrer sous ».
+    if (conflitRef.current && conflitRef.current !== o.currentFilePath) poserConflit(null);
+    // ET LE PRINCIPAL SAIT QUEL FICHIER CETTE FENÊTRE TIENT, pour ne pas le rouvrir dans une autre
+    // (D20-B). Voir `electron/fichiers-ouverts.cjs`.
+    (window as any).api?.noterFichierCourant?.(o.currentFilePath);
+  }, [o.currentFilePath, poserConflit]);
 
   const buildExportData = useCallback(() => {
     o.sauvegarderContexteCourant();
@@ -80,6 +107,15 @@ export function usePersistance(o: OptionsPersistance) {
 
     if ((window as any).api?.sauvegarderFichier) {
       const api = (window as any).api;
+      // CTRL+S N'ÉCRASE PAS UN FICHIER CHANGÉ AILLEURS (D20-A) : il montre l'avis qui demande quoi
+      // faire. « Enregistrer sous » choisit un fichier par le dialogue, qui demande lui-même avant
+      // d'en remplacer un.
+      if (currentFilePath && !forceDialog
+        && (conflitRef.current === currentFilePath || await changeSurLeDisque(api, currentFilePath, empreinteDisqueRef.current))) {
+        console.warn(`[attic] ${currentFilePath} a changé hors de cette fenêtre : il n'est pas écrasé`);
+        poserConflit(currentFilePath);
+        return;
+      }
       // LA CASCADE QUI CHOISIT OÙ ÉCRIRE vit dans `ui/ecriture-projet.ts` : le dialogue, l'écriture
       // directe, le dialogue prérempli d'un refus, l'alerte d'un refus annulé et le repli. Un refus
       // annulé sort ici, avant l'en-cours et le dernier contenu écrit, comme avant.
@@ -104,13 +140,17 @@ export function usePersistance(o: OptionsPersistance) {
     // n'écrivait plus ce qui attendait, jusqu'à la modification suivante. Relevé le 2026-12-06, parce
     // que la marque de l'en-cours aurait porté ce faux jusqu'au lancement suivant.
     const ecrit = ecritDans ? contenuEtRendu(json) : null;
-    if (ecrit) dejaEcritRef.current = ecrit;
+    if (ecrit) {
+      dejaEcritRef.current = ecrit;
+      empreinteDisqueRef.current = empreinteTexte(json);
+      poserConflit(null);
+    }
     // Toujours mettre à jour l'en-cours, avec le fichier de cette fenêtre : voir `ui/fenetre.ts`. Et
     // il dit que ce fichier le porte déjà, pour la séance reprise : voir `enCoursMarque`.
     try {
-      ecrireEncours(ecrit ? enCoursMarque(encours, ecrit.contenu, ecritDans, ecrit) : encours, currentFilePathRef.current);
+      ecrireEncours(avecEmpreinte(ecrit ? enCoursMarque(encours, ecrit.contenu, ecritDans, ecrit) : encours), currentFilePathRef.current);
     } catch {}
-  }, [o, buildExportData]);
+  }, [o, buildExportData, poserConflit, avecEmpreinte]);
 
   // CE QU'ON VIENT D'OUVRIR EST DÉJÀ SUR LE DISQUE, ET N'EST DONC PAS À ÉCRIRE. Relevé par la revue
   // du 2026-12-06 : l'import ne disait rien à la sauvegarde automatique, qui comparait le graphe
@@ -166,6 +206,23 @@ export function usePersistance(o: OptionsPersistance) {
     // note agrandie s'écriront à partir d'elles.
     if (decision === "inchange" && dejaEcritRef.current) dejaEcritRef.current.rendu = courant.rendu;
     if (decision !== "a-ecrire") return decision;
+    // UN FICHIER CHANGÉ AILLEURS NE S'ÉCRASE PAS (D20-A), ni au battement ni à la fermeture : rien ne
+    // s'écrit, et l'avis le dit, sans dialogue, jusqu'à ce que la personne choisisse. Voir
+    // `ui/fichier-change-ailleurs.ts`.
+    if (conflitRef.current === chemin || await changeSurLeDisque(api, chemin, empreinteDisqueRef.current)) {
+      if (conflitRef.current !== chemin) {
+        console.warn(`[attic] ${chemin} a changé hors de cette fenêtre : la sauvegarde automatique ne l'écrase pas`);
+        poserConflit(chemin);
+      }
+      // LE GRAPHE DE CETTE FENÊTRE VA DANS L'EN-COURS, faute d'aller dans le fichier. Mesuré dans
+      // l'application le 2026-12-13 : sans cela, le dernier geste avant la fermeture était perdu. À la
+      // fin de sa poignée de main, le principal détruit la fenêtre, ce qui ne déclenche pas `pagehide`
+      // (lu dans la documentation d'Electron, non mesuré), et le journal de session ne vide rien.
+      // SANS LA MARQUE D'UN FICHIER À JOUR : la séance reprise voudra l'écrire, et l'empreinte qu'il
+      // emporte, celle d'avant le conflit, lui fera retrouver l'avis.
+      try { ecrireEncours(avecEmpreinte(encours), chemin); } catch {}
+      return "change-ailleurs";
+    }
     const ecrit = await api.ecrireFichier(chemin, json);
     // UN REFUS N'EST PAS UNE ÉCRITURE : le contenu reste « à écrire », et le battement suivant
     // réessaie. La personne l'apprend une fois par fichier — une alerte toutes les trente
@@ -179,13 +236,14 @@ export function usePersistance(o: OptionsPersistance) {
     }
     echecSignaleRef.current = null;
     dejaEcritRef.current = courant;
+    empreinteDisqueRef.current = empreinteTexte(json);
     // L'en-cours suit, avec son fichier : c'est lui qui est relu au démarrage. Et il dit que ce
     // fichier le porte déjà : voir `enCoursMarque`.
     try {
-      ecrireEncours(enCoursMarque(encours, courant.contenu, chemin, courant), chemin);
+      ecrireEncours(avecEmpreinte(enCoursMarque(encours, courant.contenu, chemin, courant)), chemin);
     } catch {}
     return decision;
-  }, [buildExportData]);
+  }, [buildExportData, poserConflit, avecEmpreinte]);
 
   /**
    * Mémorise le graphe tel qu'il est, dans l'en-cours relu au démarrage — sans fichier ni dialogue.
@@ -202,14 +260,14 @@ export function usePersistance(o: OptionsPersistance) {
       // voir `enCoursMarque`. Le contenu ne se calcule que s'il y a de quoi le comparer.
       const fichier = currentFilePathRef.current;
       const deja = dejaEcritRef.current;
-      const marque = enCoursMarque(encours, fichier && deja ? contenuEtRendu(json).contenu : "", fichier, deja);
+      const marque = avecEmpreinte(enCoursMarque(encours, fichier && deja ? contenuEtRendu(json).contenu : "", fichier, deja));
       // `partage` faux : seule la copie de la fenêtre, l'en-cours partagé étant à une autre.
       (partage ? ecrireEncours : ecrireEncoursPropre)(marque, fichier);
       return true;
     } catch {
       return false;
     }
-  }, [buildExportData]);
+  }, [buildExportData, avecEmpreinte]);
 
   // LE JOURNAL DE SESSION, qui fait survivre le travail en cours à une fermeture, vit dans
   // `hooks/useJournalDeSession.ts`. Il est appelé ici, à la place exacte de son ancien bloc :
@@ -236,8 +294,53 @@ export function usePersistance(o: OptionsPersistance) {
 
   // L'IMPORT D'UN PROJET, du fichier lu au graphe posé et au rapport de ce qui s'est perdu, vit dans
   // `hooks/useImportProjet.ts`. Il est appelé ici, à la place exacte de son ancien bloc : l'ordre des
-  // crochets ne change pas. Il prévient quand il pose son graphe : voir `ouvertureANoterRef`.
-  const importer = useImportProjet({ ...o, noterOuverture: () => { o.ouvertureANoterRef.current = true; } }, t);
+  // crochets ne change pas. Il prévient quand il pose son graphe : voir `ouvertureANoterRef`. ET IL
+  // DIT CE QUE LE DISQUE PORTAIT, dont l'empreinte devient celle que les écritures suivantes attendent.
+  const importer = useImportProjet({
+    ...o,
+    noterOuverture: (texte?: string) => {
+      o.ouvertureANoterRef.current = true;
+      empreinteDisqueRef.current = texte === undefined ? null : empreinteTexte(texte);
+      poserConflit(null);
+    },
+  }, t);
 
-  return { sauvegarder, sauvegarderAuto, exporter, exporterAvecDonnees, importer, memoriserEncours };
+  // ═══ CE QUE L'AVIS D'UN FICHIER CHANGÉ AILLEURS OFFRE (D20-A) ═══
+  // Le troisième choix, « Enregistrer sous », est `exporter` : le fichier choisi devient le courant.
+
+  /** Garde le graphe de cette fenêtre : il remplace ce que le disque porte. */
+  const ecraserLeFichier = useCallback(async () => {
+    const api = (window as any).api;
+    const chemin = currentFilePathRef.current;
+    if (!chemin || !api?.ecrireFichier) return;
+    const { json, encours } = buildExportData();
+    // UN REFUS SE DIT, comme pour Ctrl+S : le conflit reste, et rien n'est tenu pour écrit.
+    if (!(await api.ecrireFichier(chemin, json))) {
+      if (typeof alert !== "undefined") alert(t("persistance.changeAilleurs.refuse").replace("{chemin}", chemin));
+      return;
+    }
+    const courant = contenuEtRendu(json);
+    dejaEcritRef.current = courant;
+    empreinteDisqueRef.current = empreinteTexte(json);
+    poserConflit(null);
+    try { ecrireEncours(avecEmpreinte(enCoursMarque(encours, courant.contenu, chemin, courant)), chemin); } catch {}
+  }, [buildExportData, poserConflit, avecEmpreinte, t]);
+
+  /** Abandonne le graphe de cette fenêtre, et rouvre ce que le disque porte. */
+  const rechargerLeFichier = useCallback(async () => {
+    const api = (window as any).api;
+    const chemin = currentFilePathRef.current;
+    if (!chemin) return;
+    const texte = await api?.lireTexte?.(chemin);
+    if (typeof texte !== "string") {
+      if (typeof alert !== "undefined") alert(t("persistance.changeAilleurs.illisible").replace("{chemin}", chemin));
+      return;
+    }
+    await importer(undefined, { lu: { chemin, texte } });
+  }, [importer, t]);
+
+  return {
+    sauvegarder, sauvegarderAuto, exporter, exporterAvecDonnees, importer, memoriserEncours,
+    conflit, ecraserLeFichier, rechargerLeFichier,
+  };
 }
