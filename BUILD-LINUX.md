@@ -1,12 +1,23 @@
 # Construire un exécutable Linux d'Attic
 
-Ce document dit tout ce qu'il faut faire pour produire Attic sous Linux. Le dépôt ne produit
-aujourd'hui qu'un installeur Windows (NSIS) ; rien de ce qui suit n'est encore fait, et rien n'a été
-construit ni lancé sous Linux pour l'écrire. Chaque affirmation sur le dépôt cite son fichier et sa
-ligne, relevés le 2026-11-02 sur `origin/master` (après la PR 282) ; là où le code a bougé depuis,
-le renvoi nomme, relevé le 2026-12-12, le symbole qui porte le fait plutôt qu'un numéro de ligne.
-Ce qui n'a pas été vérifié est marqué **non vérifié**. Les marches sont écrites pour Linux x86-64
-seulement ; arm64 est hors champ.
+Ce document a été écrit le 2026-11-02, comme le plan de ce qu'il fallait faire pour produire Attic
+sous Linux, quand le dépôt ne produisait qu'un installeur Windows (NSIS), et sans rien construire ni
+lancer sous Linux. **Depuis la v5.1.2 (2026-11-05), chaque release publie aussi une AppImage pour
+Linux x86-64**, construite sur `ubuntu-24.04` par le job `release-linux` de
+`.github/workflows/release.yml`. Depuis le 2026-12-06, ce job lance l'application dépliée sous
+`xvfb-run` avant de la publier, sans le bac à sable de Chromium : ce lancement éprouve le chargement
+des modules, de la page et du pont, rien d'autre. Il n'a tourné qu'à l'essai du 2026-12-06, sans
+publication ; les AppImage 5.1.2 et 5.1.3 lui sont antérieures. **Reste à faire ce que liste le
+§ 12**, d'abord les contrôles du § 9 sur une machine Linux. Les lignes déjà faites du § 2 et du § 12
+sont retirées ; les autres sections gardent le relevé et les raisons du plan, et certaines parlent
+encore comme avant qu'il soit fait : le § 1 donne pour bloquant le défaut des `.so`, corrigé
+(§ 4.1).
+
+Chaque affirmation sur le dépôt cite son fichier et sa ligne, relevés le 2026-11-02 sur
+`origin/master` (après la PR 282) ; là où le code a bougé depuis, le renvoi nomme, relevé le
+2026-12-12, le symbole qui porte le fait plutôt qu'un numéro de ligne. Ce qui n'a pas été vérifié
+est marqué **non vérifié**. Les marches sont écrites pour Linux x86-64 seulement ; arm64 est hors
+champ.
 
 ## 1. En bref
 
