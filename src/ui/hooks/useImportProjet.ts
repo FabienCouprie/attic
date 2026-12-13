@@ -68,6 +68,8 @@ export interface OptionsImportProjet {
    * Il reçoit le texte que le disque portait, sauf pour un paquet, qui ne devient pas le fichier courant.
    */
   noterOuverture?: (texte?: string) => void;
+  /** Vrai si une exécution tourne : l'ouverture l'abandonnerait, et demande donc confirmation. */
+  runEnCours?: () => boolean;
 }
 
 /**
@@ -104,13 +106,18 @@ function lignesDuPaquet(p: PaquetLu | null, t: (cle: string) => string): string[
 // sous laquelle sept s'ouvraient sur un canevas presque vide.
 // `lu` : le fichier déjà lu, que « Recharger le fichier » de l'avis d'un fichier changé ailleurs donne
 // au lieu d'ouvrir le dialogue. Voir `hooks/usePersistance.ts`.
+//
+// REND VRAI SI LE GRAPHE A ÉTÉ POSÉ, faux s'il ne l'a pas été : fichier refusé, illisible, déjà ouvert
+// dans une autre fenêtre, ou ouverture à laquelle on renonce. L'ouverture d'un exemple ne pose son
+// fichier courant qu'après un vrai : sans cela, renoncer laissait le projet d'avant à l'écran sous le
+// chemin de l'exemple.
 export async function importerProjet(
   o: OptionsImportProjet, t: (cle: string) => string, f?: File,
   ouverture: { cadrer?: boolean; lu?: { chemin: string; texte: string } } = {},
-): Promise<void> {
+): Promise<boolean> {
   const api = typeof window !== "undefined" ? (window as any).api : undefined;
   const lu = ouverture.lu ?? await lireLeFichierAOuvrir(f, o.repertoire, api);
-  if (!lu) return;
+  if (!lu) return false;
   // UN PROJET DÉJÀ OUVERT DANS UNE AUTRE FENÊTRE NE S'OUVRE PAS UNE SECONDE FOIS (D20-B) : le principal
   // ramène cette fenêtre-là. Mesuré le 2026-12-13 : deux fenêtres sur un même fichier s'effaçaient
   // l'une l'autre à chaque sauvegarde automatique. Un paquet n'est le fichier courant de personne. UN
@@ -119,7 +126,7 @@ export async function importerProjet(
   if (!ouverture.lu && lu.chemin && !("octets" in lu)
     && await Promise.resolve(api?.ramenerFenetreDuFichier?.(lu.chemin)).catch(() => false)) {
     console.info(`[attic] ${lu.chemin} est déjà ouvert dans une autre fenêtre : elle est ramenée`);
-    return;
+    return false;
   }
   let paquet: PaquetLu | null = null;
   if ("octets" in lu) {
@@ -128,7 +135,7 @@ export async function importerProjet(
     } catch (e) {
       console.error("[attic] Import : paquet refusé, le projet ouvert est gardé", e);
       if (typeof alert !== "undefined") alert(t("persistance.paquetRefuse").replace("{raison}", raisonDuRefus(e, t)));
-      return;
+      return false;
     }
     if (paquet.ignorees.length) console.warn(`[attic] Import : ${paquet.ignorees.length} entrée(s) du paquet ignorée(s)`, paquet.ignorees);
   }
@@ -141,8 +148,17 @@ export async function importerProjet(
   } catch (e) {
     console.error("[attic] Import : JSON invalide", e);
     if (typeof alert !== "undefined") alert(t("persistance.importInvalide"));
-    return;
+    return false;
   }
+  // UNE EXÉCUTION EN COURS SERAIT ABANDONNÉE, et le projet ouvert remplacé avec ses résultats : on
+  // conseille de sauvegarder d'abord, et l'on peut renoncer. Demandé par Fabien le 2026-12-13 ; rien
+  // ne le disait. LA QUESTION VIENT ICI, une fois le fichier choisi et lu, et avant la première
+  // ligne qui touche l'atelier : un dialogue de fichier fermé, un fichier refusé ou un projet déjà
+  // ouvert dans une autre fenêtre ne demande rien, et renoncer laisse tout tel quel, registre des métas
+  // compris. « RECHARGER LE FICHIER » DEMANDE AUSSI, par sa propre question : il ne remplace pas le
+  // projet par un autre, mais par ce que le disque porte de lui.
+  const question = ouverture.lu ? "persistance.rechargerPendantRun" : "persistance.importPendantRun";
+  if (o.runEnCours?.() && typeof confirm !== "undefined" && !confirm(t(question))) return false;
   // Fichier sans nœud de canevas mais avec des métas : le canevas sera vide (les
   // métas ne sont que des définitions de catalogue). Prévenir pour qu'un canevas
   // vide ne soit pas pris pour un échec d'import (cf. workflow aux nœuds perdus).
@@ -285,6 +301,7 @@ export async function importerProjet(
   // ET LES RÉSULTATS DU PAQUET PARAISSENT SANS RIEN EXÉCUTER : une passe qui ne fait que reposer ce
   // que le cache tient. Un nœud qu'il ne couvre pas reste en attente. Voir `PerimetreCible`.
   if (paquet && paquet.cache.size > 0) o.lancerRef?.current?.(undefined, { cacheSeulement: true, attendre: idsDe(importedNodes) });
+  return true;
 }
 
 export function useImportProjet(o: OptionsImportProjet, t: (cle: string) => string) {
