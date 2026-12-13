@@ -11,6 +11,7 @@ import { useI18n, traduire } from "../i18n";
 import { copierTexte } from "../ui/copier";
 import type { VueProps } from "../ui/registre-vues";
 import { useGestes } from "../ui/gestes-noeud";
+import { enregistrerParLeDialogue, octetsDe } from "../ui/enregistrer-par-le-dialogue";
 import { affichageDe, designeDe } from "./lire-canaux";
 import type { AffichageDemonstration, DesigneTexte } from "../plugins/formes-des-canaux";
 
@@ -54,10 +55,8 @@ function VideoDeNoeud({ url, nom }: { url: string; nom: string }) {
     <div className="attic-demo-bloc">
       <video className="attic-demo-video" src={url} controls style={{ width: "100%", display: "block", background: "#000" }} />
       {api ? (
-        <button className="attic-node-fichier-btn" onClick={async () => {
-          const buffer = await (await fetch(url)).arrayBuffer();
-          await api.sauvegarderBinaire({ defaultPath: nom, filters: [{ name: "WebM", extensions: ["webm"] }], buffer });
-        }}>{t("demo.sauvegarder")}</button>
+        <button className="attic-node-fichier-btn" onClick={() => void enregistrerParLeDialogue(api,
+          { defaultPath: nom, filters: [{ name: "WebM", extensions: ["webm"] }] }, octetsDe(url))}>{t("demo.sauvegarder")}</button>
       ) : (
         <a className="attic-node-fichier-btn" href={url} download={nom}>{t("demo.sauvegarder")}</a>
       )}

@@ -1,0 +1,93 @@
+// ui/rejets-non-tenus.ts — Le filet des promesses rejetées que personne n'attend (D26-C).
+//
+// LE DÉFAUT, mesuré le 2026-12-13. Une erreur levée après le premier `await` d'un gestionnaire ne
+// passe par aucune frontière de React, ni par `tenirGeste` (`ui/gestes-tenus.ts`), qui ne tient que
+// ce qui lève avant de rendre la main. Elle devenait un rejet que personne n'écoutait : rien à
+// l'écran, et dans Electron une ligne d'AVERTISSEMENT au journal, que la pastille rouge ne compte
+// pas. Un enregistrement de projet sur un fichier en lecture seule finissait ainsi, mesuré dans
+// l'application : le dialogue confirmé, rien d'écrit, rien de dit. L'inventaire du même jour
+// comptait 39 gestes asynchrones dans 19 composants.
+//
+// CE QUE FAIT LE FILET, décidé par Fabien le 2026-12-13 (D26-C) :
+// - un rejet que personne n'attend s'affiche dans un avis qui ne bloque rien (`AvisDesRejets.tsx`),
+//   jusqu'à ce qu'on le ferme ;
+// - il s'écrit dans la console sous la marque du journal d'Attic (`ui/marque-frontiere.ts`) : le
+//   journal le compte alors en ERREUR, et la pastille monte. Le rejet est retenu (`preventDefault`)
+//   pour que Chromium n'en écrive pas en plus la ligne « Uncaught (in promise) » d'avertissement ;
+// - un `AbortError` n'est pas une faute : c'est un `play()` qu'une pause a interrompu, une lecture
+//   qu'on a remplacée. Il passe comme avant, sans avis.
+//
+// CE QUE LE FILET NE FAIT PAS : dire OÙ. Il ne sait que le message. Les chemins graves disent donc
+// leur échec à leur place, en plus : l'enregistrement du projet, les 💾, le micro, les modèles.
+// `messageDuRejet` sert aux deux, pour qu'un refus du pont se lise de la même façon partout.
+import { traduire } from "../i18n";
+import { MARQUE_FRONTIERE } from "./marque-frontiere";
+
+/** Un avis montré : son message, et combien de fois il est revenu depuis qu'il est affiché. */
+export interface AvisDeRejet { id: number; message: string; fois: number }
+
+/** Au-delà, l'avis le plus ancien s'efface : une avalanche ne couvre pas l'écran. */
+export const AVIS_MAX = 3;
+
+/** Ce qu'Electron met devant l'erreur d'un gestionnaire du processus principal. */
+const PREFIXE_DU_PONT = /^Error invoking remote method '[^']*': (?:[A-Za-z]*Error: )?/;
+
+/**
+ * Le message d'une erreur, lisible par qui l'a provoquée. Le préfixe qu'ajoute le pont est retiré :
+ * « EPERM: operation not permitted, open '…\projet.json' » plutôt que « Error invoking remote method
+ * 'fichier:sauvegarder': Error: EPERM… ». Une erreur sans message dit son nom, et sa contrainte
+ * quand elle en a une (`OverconstrainedError` d'un micro introuvable).
+ */
+export function messageDuRejet(raison: unknown): string {
+  if (typeof raison === "object" && raison !== null) {
+    const r = raison as { name?: unknown; message?: unknown; constraint?: unknown };
+    const message = typeof r.message === "string" ? r.message.replace(PREFIXE_DU_PONT, "").trim() : "";
+    if (message) return message;
+    if (typeof r.name === "string" && r.name) return r.constraint ? `${r.name} (${String(r.constraint)})` : r.name;
+  }
+  return String(raison);
+}
+
+/** Un rejet qui n'est pas une faute : une lecture interrompue, une demande abandonnée exprès. */
+export function rejetSansConsequence(raison: unknown): boolean {
+  return typeof raison === "object" && raison !== null && (raison as { name?: unknown }).name === "AbortError";
+}
+
+// ─── Les avis montrés ───
+let avis: readonly AvisDeRejet[] = [];
+let suivant = 1;
+const abonnes = new Set<() => void>();
+const changer = (neufs: readonly AvisDeRejet[]) => { avis = neufs; abonnes.forEach((f) => f()); };
+
+export const lireLesAvis = (): readonly AvisDeRejet[] => avis;
+export function abonnerAuxAvis(f: () => void): () => void {
+  abonnes.add(f);
+  return () => { abonnes.delete(f); };
+}
+
+/** Montre `message` ; le même message déjà montré compte une fois de plus au lieu de se doubler. */
+export function poserUnAvis(message: string): void {
+  const deja = avis.find((a) => a.message === message);
+  if (deja) changer(avis.map((a) => (a === deja ? { ...a, fois: a.fois + 1 } : a)));
+  else changer([...avis, { id: suivant++, message, fois: 1 }].slice(-AVIS_MAX));
+}
+
+export const fermerUnAvis = (id: number): void => changer(avis.filter((a) => a.id !== id));
+
+/** Pour les cas : aucun avis montré. */
+export const oublierLesAvis = (): void => changer([]);
+
+/**
+ * Pose le filet sur `cible` (la fenêtre de la page) et rend ce qui le retire. `main.tsx` le pose
+ * avant tout le reste, pour tenir aussi ce qui rejette pendant le chargement.
+ */
+export function poserLeFilet(cible: Pick<Window, "addEventListener" | "removeEventListener"> = window): () => void {
+  const surRejet = (e: PromiseRejectionEvent) => {
+    if (rejetSansConsequence(e.reason)) return;
+    e.preventDefault();
+    console.error(`${MARQUE_FRONTIERE} ${traduire("rejet.titre")}`, e.reason);
+    poserUnAvis(messageDuRejet(e.reason));
+  };
+  cible.addEventListener("unhandledrejection", surRejet);
+  return () => cible.removeEventListener("unhandledrejection", surRejet);
+}

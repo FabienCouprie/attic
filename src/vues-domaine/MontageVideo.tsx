@@ -16,6 +16,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NodeResizer } from "@xyflow/react";
 import { useI18n } from "../i18n";
+import { enregistrerParLeDialogue, octetsDe } from "../ui/enregistrer-par-le-dialogue";
 import { calerSource, courbeDeGain, gainLineaire } from "../audio/apercu-video";
 import { enMo } from "../core/octets";
 import {
@@ -383,14 +384,9 @@ export function MontageVideo(p: MontageVideoProps) {
         {p.resultat && (
           <div className="attic-vue-film-resultat">
             {(window as any).api?.sauvegarderBinaire ? (
-              <button className="attic-node-fichier-btn" onClick={async () => {
-                const buffer = await (await fetch(p.resultat!.url)).arrayBuffer();
-                await (window as any).api.sauvegarderBinaire({
-                  defaultPath: p.resultat!.nom,
-                  filters: [{ name: "MP4", extensions: ["mp4"] }],
-                  buffer,
-                });
-              }}>💾 {t("montageVideo.enregistrer")}</button>
+              <button className="attic-node-fichier-btn" onClick={() => void enregistrerParLeDialogue((window as any).api,
+                { defaultPath: p.resultat!.nom, filters: [{ name: "MP4", extensions: ["mp4"] }] },
+                octetsDe(p.resultat!.url))}>💾 {t("montageVideo.enregistrer")}</button>
             ) : (
               <a className="attic-node-fichier-btn" href={p.resultat.url} download={p.resultat.nom}>
                 💾 {t("montageVideo.enregistrer")}

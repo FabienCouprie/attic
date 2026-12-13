@@ -17,6 +17,7 @@ const DICO: Record<string, Record<Langue, string>> = {
     fr: "Le projet n'a pas été enregistré : l'écriture de « {chemin} » a été refusée (disque plein, fichier verrouillé, ou dossier non autorisé), et le dialogue d'enregistrement a été fermé sans choisir d'emplacement.",
     en: "The project was not saved: writing « {chemin} » was refused (disk full, file locked, or folder not allowed), and the save dialog was closed without choosing a location.",
   },
+  "persistance.ecritureEchouee": { fr: "Le projet n'a pas été enregistré : {message}", en: "The project was not saved: {message}" },
   "persistance.sauvegardeAutoRefusee": {
     fr: "La sauvegarde automatique de « {chemin} » a été refusée (disque plein, fichier verrouillé, ou dossier non autorisé). Elle réessaiera toutes les 30 secondes. Ctrl+S ouvrira le dialogue d'enregistrement : confirmer l'emplacement autorise l'application à y écrire.",
     en: "The autosave of « {chemin} » was refused (disk full, file locked, or folder not allowed). It will retry every 30 seconds. Ctrl+S will open the save dialog: confirming the location allows the application to write there.",
@@ -768,6 +769,7 @@ const DICO: Record<string, Record<Langue, string>> = {
     fr: "L'avis d'un projet changé hors de cette fenêtre a levé une erreur.",
     en: "The notice of a project changed outside this window raised an error.",
   },
+  "frontiere.avisRejets": { fr: "Les avis des actions qui n'ont pas abouti ont levé une erreur.", en: "The notices of actions that did not complete raised an error." },
   "frontiere.canevas": { fr: "Le canevas a levé une erreur.", en: "The canvas raised an error." },
   "frontiere.menu": { fr: "Le menu contextuel a levé une erreur.", en: "The context menu raised an error." },
   "frontiere.inspecteur": { fr: "L'inspecteur a levé une erreur.", en: "The inspector raised an error." },
@@ -780,6 +782,12 @@ const DICO: Record<string, Record<Langue, string>> = {
   "frontiere.nonAppliquee": { fr: "Le changement qui a échoué n'a pas été appliqué.", en: "The change that failed was not applied." },
   "frontiere.revenir": { fr: "Revenir", en: "Go back" },
   "frontiere.fermer": { fr: "Fermer", en: "Close" },
+  // Une promesse rejetée que personne n'attendait (D26-C, `ui/rejets-non-tenus.ts`).
+  "rejet.titre": { fr: "Une action n'a pas abouti.", en: "An action did not complete." },
+  // Les chemins graves disent leur échec à leur place (D26-C).
+  "fichier.nonEnregistre": { fr: "Le fichier n'a pas été enregistré : {message}", en: "The file was not saved: {message}" },
+  "msg.microIndisponible": { fr: "Le micro n'a pas pu s'ouvrir : {message}", en: "The microphone could not be opened: {message}" },
+  "msg.microAbsent": { fr: "Le périphérique choisi n'est pas branché, ou n'existe pas sur cette machine : choisissez-en un autre.", en: "The chosen device is not plugged in, or does not exist on this machine: choose another one." },
   "saisieCouleurs.liste": { fr: "Liste de couleurs (hex ou rgb), séparées par des virgules", en: "List of colors (hex or rgb), separated by commas" },
   "saisieCouleurs.supprimer": { fr: "Supprimer cette couleur", en: "Remove this color" },
   "saisieCouleurs.ajouter": { fr: "Ajouter une couleur", en: "Add a color" },

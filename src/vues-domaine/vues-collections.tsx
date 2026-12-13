@@ -12,6 +12,7 @@ import { lireProfondeurExport } from "../ui/profondeur-export";
 
 import type { VueProps } from "../ui/registre-vues";
 import { useGestes } from "../ui/gestes-noeud";
+import { enregistrerParLeDialogue, octetsDe } from "../ui/enregistrer-par-le-dialogue";
 import { registreUI } from "../ui/registre-actif";
 import { affichageDe } from "./lire-canaux";
 import type { AffichageMp3, AffichagePochette } from "../plugins/formes-des-canaux";
@@ -115,20 +116,17 @@ export function VueExport({ id, data }: VueProps) {
             }}>⬇ MIDI ({(data.midiFichierSortie as unknown as File).size.toLocaleString()} o)</a>
           )}
           {api ? (
-            <button className="attic-node-fichier-btn" onClick={async () => {
+            <button className="attic-node-fichier-btn" onClick={() => {
               const ext = data.ficheId === "convertisseur-audio" ? "mp3" : "wav";
               const multi = ext === "wav" ? tamponMulticanal(data.audioResultatBuffer) : null;
               // UN FICHIER MULTICANAL SE REFAIT DEPUIS LE TAMPON. Son aperçu a été replié en stéréo
               // pour ne pas peser six à huit fois une stéréo dans le processus principal ; l'enregistrer
               // tel quel livrerait un repliement à la place du 7.1.4 composé.
-              const buf = multi
-                ? await bufferVersWavBlob(multi, undefined, false, optionsMulticanal(multi, data.ficheId, pochette)).arrayBuffer()
-                : await (await fetch(data.ficheId === "convertisseur-audio" && mp3Url ? mp3Url : data.audioResultatUrl!)).arrayBuffer();
-              await api.sauvegarderBinaire({
-                defaultPath: nomOu(`sortie.${ext}`),
-                filters: [{ name: "Audio", extensions: [ext] }],
-                buffer: buf,
-              });
+              const octets = multi
+                ? () => bufferVersWavBlob(multi, undefined, false, optionsMulticanal(multi, data.ficheId, pochette)).arrayBuffer()
+                : octetsDe(data.ficheId === "convertisseur-audio" && mp3Url ? mp3Url : data.audioResultatUrl!);
+              void enregistrerParLeDialogue(api,
+                { defaultPath: nomOu(`sortie.${ext}`), filters: [{ name: "Audio", extensions: [ext] }] }, octets);
             }}>💾 {t("export.sauvegarder").replace("💾 ", "")}</button>
           ) : tamponMulticanal(data.audioResultatBuffer) ? (
             <button className="attic-node-fichier-btn" onClick={() => {

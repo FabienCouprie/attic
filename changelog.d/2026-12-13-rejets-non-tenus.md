@@ -1,0 +1,31 @@
+### Fixed
+
+- **UNE ACTION QUI ÉCHOUE APRÈS UN `await` SE DIT, AU LIEU DE NE RIEN LAISSER À L'ÉCRAN.** Décision D26-C de Fabien du 2026-12-13 : un filet pour tout, et un message à leur place pour les chemins graves.
+  - **Ce qui se passait.** Une erreur levée après le premier `await` d'un gestionnaire ne passe par aucune frontière de React, ni par `tenirGeste`. Elle devenait une promesse rejetée que personne n'écoutait.
+    - Mesuré dans la page le 2026-12-13, sur un ↺ rendu asynchrone par une faute plantée puis retirée : rien à l'écran, une ligne « Uncaught (in promise) » dans la console.
+    - Dans Electron, `electron/plantages.cjs` l'écrivait au journal en avertissement, que la pastille rouge du bouton du journal ne compte pas.
+    - Mesuré dans l'application construite, profil jetable : Ctrl+S sur un projet en lecture seule, puis le dialogue prérempli confirmé, n'écrivait rien et ne disait rien. « Enregistrer sous » vers un fichier en lecture seule, de même. Le titre restait celui du projet.
+    - Un inventaire du même jour compte 39 gestes asynchrones dans 19 composants, sans aucun écouteur `unhandledrejection` dans la page.
+  - **Le filet.** `ui/rejets-non-tenus.ts`, posé par `main.tsx` avant tout le reste.
+    - Un rejet que personne n'attend s'affiche dans un avis qui ne bloque rien (`ui/AvisDesRejets.tsx`), en bas de la fenêtre : « Une action n'a pas abouti. » et son message. Il reste jusqu'à ce qu'on le ferme. Le même message revenu se compte (×2) au lieu de se doubler, et trois avis au plus restent affichés.
+    - Il s'écrit dans la console sous la marque du journal d'Attic : le journal le compte en erreur, et la pastille monte. Le rejet est retenu, pour que Chromium n'écrive pas en plus son avertissement.
+    - Le préfixe qu'Electron met devant l'erreur d'un gestionnaire du processus principal est retiré : l'avis dit « EPERM: operation not permitted, open '…\projet.json' ».
+    - Un `AbortError`, un `play()` interrompu par une pause par exemple, n'est pas une faute : il passe comme avant, sans avis.
+    - L'avis a sa propre frontière, hors de la frontière globale : il reste lisible quand l'atelier est tombé.
+  - **Les chemins graves disent leur échec à leur place.**
+    - L'enregistrement du projet (`ui/ecriture-projet.ts`) : « Le projet n'a pas été enregistré : … ». Rien n'est tenu pour écrit, et l'en-cours garde le graphe, comme après un dialogue fermé.
+    - Les sept 💾 des films, des vidéos, des sons exportés et de la démonstration, et l'export du paquet, passent par une seule aide, `ui/enregistrer-par-le-dialogue.ts` : « Le fichier n'a pas été enregistré : … ». Un échec de la lecture des octets, une adresse révoquée par exemple, se dit de même.
+    - Le micro qui ne s'ouvre pas (`ui/InspecteurCaptures.tsx`) : « Le micro n'a pas pu s'ouvrir : … ». Le « Périphérique » d'un projet ouvert sur une autre machine a sa phrase : il n'est pas branché, ou n'existe pas ici. Un flux ouvert dont la capture ne démarre pas est refermé.
+    - Le téléchargement des modèles (`ui/BoutonModeles.tsx`) dont le pont lève : le bouton restait mort jusqu'au rechargement. Il dit l'échec comme un échec rendu, et un second clic repart.
+    - Les textes sont dans `i18n.tsx`, en français et en anglais.
+  - **Les cas.** `ui/rejets-non-tenus.test.ts` (11 cas) éprouve le message, le filet, la langue de sa ligne, le retrait, le compte des avis et l'avis à l'écran. `ui/echecs-dits-a-leur-place.test.ts` (11 cas) éprouve chaque chemin grave avec un pont témoin qui lève, et garde la forme : seule l'aide appelle `sauvegarderBinaire`.
+  - **Vu rouge.** Six fautes plantées ensemble puis retirées, une par réparation et un 💾 qui appelle le pont sans l'aide : 12 cas sur 22 tombent, chacun sous la sienne, et vitest relève quatre rejets non attrapés.
+  - **Vérifié dans l'application.**
+    - Page Vite de l'arbre, exemple « gammes au clavier » : le chargement et une exécution ne montrent aucun avis et aucune erreur. Un ↺ dont la promesse rejette, deux fois, montre un avis « Une action n'a pas abouti. ×2 » et le message ; la console porte deux lignes marquées et aucune « Uncaught (in promise) ». Le × ferme l'avis.
+    - Electron sur `dist/`, profil jetable, projet ouvert par « Importer un projet » : Ctrl+S sur le projet en lecture seule dit « Le projet n'a pas été enregistré : EPERM: operation not permitted, open '…\projet.json' » ; « Enregistrer sous » vers un autre fichier en lecture seule le dit de même. Aucun des deux fichiers ne change, et l'en-cours est réécrit avec ses 7 nœuds. Le journal ne porte plus d'avertissement de rejet.
+    - Dans le même Electron, le ↺ planté montre l'avis, la pastille du journal passe à « 1 erreur(s) non vue(s) », et le journal porte « Erreur attrapée dans la page : Une action n'a pas abouti. Error: … » en erreur.
+  - **Vérifié dans l'ordre.** `npx tsc -b` passe. `npx oxlint` ne relève rien dans les fichiers touchés. vitest sur `src/ui`, `src/vues-domaine`, `src/docs`, les deux tests d'`i18n` et `electron/plantages.test.ts` : 204 fichiers, dont 203 verts et 1 sauté, et 2 556 cas, dont 2 549 verts et 7 sautés, en 119 s. Une première passe avait relevé `i18n.tsx` à 409 lignes de code : une entrée sur plusieurs lignes compte comme du code, et les trois entrées longues tiennent désormais sur une ligne chacune. `npm run changelog:essai` lit ce fragment.
+  - **Ce qui reste.**
+    - Le filet ne sait pas où l'action a échoué : les 30 autres gestes asynchrones ne disent que leur message.
+    - Une erreur synchrone levée hors de React, dans un minuteur ou un écouteur posé à la main, va au journal en erreur, mais sans avis.
+    - Dans une fenêtre large, l'avis couvre un coin de la minicarte du canevas.

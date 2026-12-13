@@ -13,6 +13,7 @@ import { ecrirePaquet, type PaquetAEcrire, type PaquetEcrit } from "./ecrire-paq
 import { EXTENSION_PAQUET, PLAFOND_PAQUET, VERSION_APPLICATION, type Ecarte } from "./format-paquet";
 import { mioDuPlafond, plafondDuPaquet } from "./plafond-du-paquet";
 import { telechargerContenu } from "../ecriture-projet";
+import { enregistrerParLeDialogue } from "../enregistrer-par-le-dialogue";
 
 /** Ce que l'export lit de l'atelier. */
 export interface DemandeExportPaquet {
@@ -73,11 +74,10 @@ export async function exporterPaquet(api: any, d: DemandeExportPaquet): Promise<
   if (api?.sauvegarderBinaire) {
     const dossier = d.repertoire || (await api.obtenirRepertoireTravail?.()) || "";
     const defaut = d.currentFilePath ? d.currentFilePath.replace(/\.[^.\\/]*$/, "") + `.${EXTENSION_PAQUET}` : dossier ? `${dossier}\\${nom}` : nom;
-    chemin = await api.sauvegarderBinaire({
-      defaultPath: defaut,
-      filters: [{ name: d.t("paquet.filtre"), extensions: [EXTENSION_PAQUET] }],
-      buffer: paquet.octets,
-    });
+    // UN ÉCHEC DE L'ÉCRITURE SE DIT, et rend ce que rend un dialogue fermé (D26-C) : voir
+    // `ui/enregistrer-par-le-dialogue.ts`.
+    chemin = await enregistrerParLeDialogue(api,
+      { defaultPath: defaut, filters: [{ name: d.t("paquet.filtre"), extensions: [EXTENSION_PAQUET] }] }, () => paquet.octets);
     if (!chemin) return { chemin: null, paquet };
   } else {
     telechargerContenu(paquet.octets as BlobPart, nom, "application/zip");

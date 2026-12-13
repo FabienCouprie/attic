@@ -24,7 +24,9 @@
 //
 // CE QUI NE PASSE PAS ICI : une promesse rejetée, ou un minuteur lancé par le geste. Les gestionnaires
 // de l'inspecteur sont tous synchrones (vérifié le 2026-12-12), et ceux des nœuds aussi (2026-12-13) :
-// seul ce qui lève après le premier `await` d'une promesse qu'ils lancent échappe.
+// seul ce qui lève après le premier `await` d'une promesse qu'ils lancent échappe. Ce rejet-là,
+// personne ne l'attendant, tombe dans le filet de `ui/rejets-non-tenus.ts` (D26-C) : un avis à
+// l'écran, une erreur au journal.
 import {
   useCallback, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction,
 } from "react";
