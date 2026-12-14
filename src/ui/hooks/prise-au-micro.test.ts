@@ -55,6 +55,10 @@ let refuses: string[];
 /** Une écriture tenue en suspens : le pont n'y répond qu'une fois relâchée. */
 let suspendre: ((chemin: string) => Promise<void>) | null;
 const alertes: string[] = [];
+/** La réponse à la question d'une prise refusée (D49-A), et le chemin que le dialogue rend. */
+let oui: boolean;
+let choisi: string | null;
+const dialogues: string[] = [];
 const createObjectURL = URL.createObjectURL;
 const revokeObjectURL = URL.revokeObjectURL;
 
@@ -124,10 +128,19 @@ beforeEach(() => {
   let n = 0;
   URL.createObjectURL = (() => `blob:essai/${++n}`) as typeof URL.createObjectURL;
   URL.revokeObjectURL = () => {};
+  oui = false;
+  choisi = null;
+  dialogues.length = 0;
   vi.stubGlobal("alert", (m: unknown) => { alertes.push(String(m)); });
+  vi.stubGlobal("confirm", (m: unknown) => { alertes.push(String(m)); return oui; });
   vi.stubGlobal("api", {
     cheminFichier: (f: File) => `C:/p/${f.name}`,
     sauvegarderFichier: async () => null,
+    sauvegarderBinaire: async (o: { defaultPath: string; buffer: ArrayBuffer }) => {
+      dialogues.push(o.defaultPath);
+      if (choisi) disque.set(choisi, new Uint8Array(o.buffer));
+      return choisi;
+    },
     obtenirRepertoireTravail: async () => "C:\\Users\\essai\\Documents\\Attic",
     ecrireFichier: async (chemin: string, contenu: Uint8Array | string) => {
       if (suspendre) await suspendre(chemin);
@@ -175,8 +188,27 @@ describe("une prise au micro est écrite dès l'arrêt", () => {
     await enregistrer(prise(7));
     expect(alertes).toHaveLength(1);
     expect(alertes[0]).toContain(`${TRAVAIL}\\prises\\prise-`);
+    expect(alertes[0], "la question d'enregistrer ailleurs (D49-A)").toContain("ailleurs");
+    expect(dialogues, "« non » n'ouvre aucun dialogue").toEqual([]);
     expect(donnees().enregistrementChemin).toBeUndefined();
     expect(donnees().enregistrementBlob, "la prise reste écoutable dans la séance").toBeInstanceOf(Blob);
+  });
+
+  it("D49-A : « OUI » OUVRE LE DIALOGUE, LE NŒUD REÇOIT LE CHEMIN CHOISI, ET LA SÉANCE REPRISE REND LA PRISE", async () => {
+    refuses.push(TRAVAIL);
+    oui = true;
+    choisi = "E:\\ailleurs\\ma-prise.webm";
+    await monter({ noeuds: [enregistreur()], fichier: null });
+    await enregistrer(prise(7));
+    await attendre(() => donnees().enregistrementChemin !== undefined);
+    expect(dialogues).toHaveLength(1);
+    expect(dialogues[0], "le dialogue propose le nom d'une prise").toMatch(/^prise-.+-r\.webm$/);
+    expect(disque.get(choisi)).toEqual(new Uint8Array(64).fill(7));
+    expect(donnees().enregistrementChemin).toBe(choisi);
+    expect(atelier.p.memoriserEncours(), "l'en-cours ne s'est pas écrit").toBe(true);
+    await relancer(localStorage.getItem("attic-encours"));
+    await attendre(() => donnees().enregistrementBlob !== undefined);
+    expect(await octetsDe(donnees().enregistrementBlob)).toEqual(new Uint8Array(64).fill(7));
   });
 
   it("UNE PRISE REFAITE AVANT QUE LA PREMIÈRE SOIT ÉCRITE NE REÇOIT PAS LE CHEMIN DE LA PREMIÈRE", async () => {

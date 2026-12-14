@@ -10,6 +10,8 @@ import { useCallback, useRef } from "react";
 import { useI18n } from "../../i18n";
 import { demander } from "../boite-attic";
 import { arreterLesCaptures } from "../captures-en-cours";
+import { preparerLeDepart, type Demander } from "../prises-sans-fichier";
+import type { PontBinaire } from "../enregistrer-par-le-dialogue";
 import { BORNE_DES_CAPTURES_MS } from "./useSauvegardeAutomatique";
 
 export interface OptionsCommandesBarre {
@@ -29,9 +31,16 @@ export interface OptionsCommandesBarre {
  * attend l'écriture une seconde et demie au plus. L'en-cours peut partir avant que React ait posé le
  * chemin de la prise sur son nœud : la note de la prise, complète, l'y rend au rechargement sans rien
  * dire (`ui/prises-notees.ts`). Hors du crochet pour qu'un cas l'éprouve sans recharger sa page.
+ *
+ * UNE PRISE QU'AUCUN FICHIER NE GARDE S'OFFRE À L'ENREGISTREMENT AVANT (D50-A, 2026-12-13) : le
+ * rechargement la perdait sans un mot. Qui choisit de rester ne recharge pas. Voir `ui/prises-sans-fichier.ts`.
  */
-export async function rechargerLaFenetre(memoriser: () => unknown, recharger = () => window.location.reload()): Promise<void> {
-  await arreterLesCaptures(BORNE_DES_CAPTURES_MS);
+export async function rechargerLaFenetre(
+  memoriser: () => unknown, recharger = () => window.location.reload(), demander?: Demander,
+): Promise<void> {
+  const api = (globalThis as { api?: PontBinaire }).api;
+  const partir = await preparerLeDepart(api, { arreter: () => arreterLesCaptures(BORNE_DES_CAPTURES_MS), demander });
+  if (!partir) return;
   memoriser();
   recharger();
 }

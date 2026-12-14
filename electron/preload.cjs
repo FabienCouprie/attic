@@ -275,6 +275,10 @@ contextBridge.exposeInMainWorld("api", {
     return () => ipcRenderer.removeListener("fermeture:sauvegarder", ecouteur);
   },
   fermeturePrete: () => ipcRenderer.send("fermeture:prete"),
+  // UNE QUESTION AVANT DE FERMER (D50-A) : une prise qu'aucun fichier ne garde. `fermetureRetenue`
+  // arrête le délai du principal pendant qu'on répond ; `fermetureAnnulee` dit qu'on reste.
+  fermetureRetenue: () => ipcRenderer.send("fermeture:retenir"),
+  fermetureAnnulee: () => ipcRenderer.send("fermeture:annulee"),
 
   // UN PROJET NE S'OUVRE PAS DANS DEUX FENÊTRES (D20-B) : chaque page dit le fichier qu'elle tient, et
   // ouvrir celui d'une autre ramène cette autre. Voir `electron/fichiers-ouverts.cjs`.

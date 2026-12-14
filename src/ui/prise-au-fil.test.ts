@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // ui/prise-au-fil.test.ts — Une prise s'écrit pendant qu'elle se fait, dans l'ordre, et sa note la suit (D21-C).
 import { beforeEach, describe, expect, it } from "vitest";
-import { ouvrirPriseAuFil, rapportDesPrisesCoupees, type PontAuFil } from "./prise-au-fil";
+import { ouvrirPriseAuFil, rapportDesPrisesCoupees, REPRISE_MS, type PontAuFil } from "./prise-au-fil";
 import { prisesNotees } from "./prises-notees";
 
 let disque: Map<string, Uint8Array>;
@@ -38,10 +38,12 @@ function pont(): PontAuFil {
   };
 }
 
-const ouvrir = (api: PontAuFil | undefined = pont(), dossier = "D:\\travail") => ouvrirPriseAuFil({
-  api, dossier, type: "audio/webm", quand: new Date("2026-12-13T01:02:03.004Z"),
+const ouvrir = (api: PontAuFil | undefined = pont(), dossier = "D:\\travail", horloge?: () => number) => ouvrirPriseAuFil({
+  api, dossier, type: "audio/webm", quand: new Date("2026-12-13T01:02:03.004Z"), horloge,
   note: { id: "r", fenetre: "A", porte: "enregistrementBlob", cle: "enregistrementChemin", avant: null },
 });
+/** Laisse passer la file d'écriture. */
+const vider = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0)); };
 const CHEMIN = "D:\\travail\\prises\\prise-2026-12-13T01-02-03-004Z-r.webm";
 
 beforeEach(() => {
@@ -91,20 +93,35 @@ describe("une prise écrite au fil", () => {
     expect(prisesNotees()[0].complete).toBe(true);
   });
 
-  it("UN AJOUT REFUSÉ ARRÊTE L'ÉCRITURE AU FIL : rien de plus ne s'écrit, la note s'efface, l'arrêt écrira d'un bloc", async () => {
+  it("UN AJOUT REFUSÉ INTERROMPT L'ÉCRITURE AU FIL : rien ne s'ajoute après le trou, et l'arrêt réécrit tout au même chemin (D48-A)", async () => {
     refuses.add(2);
-    const e = ouvrir();
+    const e = ouvrir(pont(), "D:\\travail", () => 0);
     e.ajouter(octets(1));
     e.ajouter(octets(2));
     e.ajouter(octets(3));
-    expect(await e.terminer()).toBeNull();
+    await vider();
     expect(contenu(CHEMIN), "un morceau sans le précédent ne se décode pas : rien après le trou").toEqual([1]);
-    expect(prisesNotees()).toEqual([]);
+    expect(e.interrompue).toBe(true);
+    expect(await e.terminer()).toBe(CHEMIN);
+    expect(contenu(CHEMIN), "le fichier coupé est remplacé, et non laissé orphelin").toEqual([1, 2, 3]);
+    expect(prisesNotees().map((n) => [n.chemin, n.complete])).toEqual([[CHEMIN, true]]);
   });
 
-  it("UN PREMIER MORCEAU REFUSÉ : aucun fichier, aucune note", async () => {
+  it("UN PREMIER MORCEAU REFUSÉ : ni fichier ni note pendant le refus ; l'arrêt retente, et le fait naître", async () => {
     refuses.add(1);
-    const e = ouvrir();
+    const e = ouvrir(pont(), "D:\\travail", () => 0);
+    e.ajouter(octets(1));
+    await vider();
+    expect(disque.size).toBe(0);
+    expect(prisesNotees()).toEqual([]);
+    expect(await e.terminer()).toBe(CHEMIN);
+    expect(contenu(CHEMIN)).toEqual([1]);
+  });
+
+  it("REFUSÉE JUSQU'À L'ARRÊT : aucun chemin, aucun fichier, aucune note", async () => {
+    refuses.add(1);
+    refuses.add(2);
+    const e = ouvrir(pont(), "D:\\travail", () => 0);
     e.ajouter(octets(1));
     expect(await e.terminer()).toBeNull();
     expect(disque.size).toBe(0);
@@ -136,6 +153,86 @@ describe("une prise écrite au fil", () => {
     await new Promise((r) => setTimeout(r, 5));
     expect(contenu(CHEMIN)).toEqual([1]);
     expect(prisesNotees()).toEqual([]);
+  });
+});
+
+// LE DOSSIER DE TRAVAIL PERDU PENDANT LA PRISE, puis revenu : la clé retirée puis remise, mesuré dans
+// l'application le 2026-12-13. Les refus du pont sont donnés par rang d'appel ; l'horloge, à la main.
+describe("une prise que le disque refuse en route (D47-A, D48-A)", () => {
+  it("D47-A : LE REFUS SE DIT, `interrompue` et l'observateur ; la reprise le défait", async () => {
+    refuses.add(2);
+    let t = 0;
+    const e = ouvrir(pont(), "D:\\travail", () => t);
+    const vus: boolean[] = [];
+    e.observer!(() => vus.push(e.interrompue!));
+    e.ajouter(octets(1));
+    e.ajouter(octets(2));
+    await vider();
+    expect(vus).toEqual([true]);
+    t = REPRISE_MS;
+    e.ajouter(octets(3));
+    await vider();
+    expect(vus).toEqual([true, false]);
+    expect(e.interrompue).toBe(false);
+  });
+
+  it("D48-A : LE DOSSIER REVENU, TOUT SE RÉÉCRIT AU MÊME CHEMIN, PUIS LA PRISE S'AJOUTE AU FIL, SANS DOUBLON", async () => {
+    refuses.add(2);
+    refuses.add(3);
+    let t = 0;
+    const e = ouvrir(pont(), "D:\\travail", () => t);
+    e.ajouter(octets(1));
+    e.ajouter(octets(2));
+    await vider();
+    t = REPRISE_MS;
+    e.ajouter(octets(3));
+    await vider();
+    expect(contenu(CHEMIN), "le dossier encore absent : la reprise échoue, rien ne bouge").toEqual([1]);
+    t = REPRISE_MS + 1;
+    e.ajouter(octets(4));
+    await vider();
+    expect(appels, "une reprise par intervalle, pas une par morceau").toBe(3);
+    t = 2 * REPRISE_MS;
+    e.ajouter(octets(5));
+    await vider();
+    expect(contenu(CHEMIN)).toEqual([1, 2, 3, 4, 5]);
+    expect(e.interrompue).toBe(false);
+    e.ajouter(octets(6));
+    expect(await e.terminer()).toBe(CHEMIN);
+    expect(contenu(CHEMIN)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(journal).toEqual(["ecrire 1", "ecrire 5", "ajouter 1"]);
+  });
+
+  it("LA NOTE RESTE POSÉE TANT QUE LA PRISE EST INTERROMPUE : une mort rend encore la partie écrite", async () => {
+    refuses.add(2);
+    const e = ouvrir(pont(), "D:\\travail", () => 0);
+    e.ajouter(octets(1));
+    e.ajouter(octets(2));
+    await vider();
+    expect(e.interrompue).toBe(true);
+    expect(prisesNotees().map((n) => [n.chemin, n.complete === true])).toEqual([[CHEMIN, false]]);
+  });
+
+  it("UNE PERFORMANCE MIDI INTERROMPUE REPREND À SA PROCHAINE RÉÉCRITURE", async () => {
+    refuses.add(2);
+    let t = 0;
+    const e = ouvrir(pont(), "D:\\travail", () => t);
+    e.remplacer(octets(1));
+    e.remplacer(octets(1, 2));
+    await vider();
+    expect(e.interrompue).toBe(true);
+    t = REPRISE_MS;
+    e.remplacer(octets(1, 2, 3));
+    await vider();
+    expect(e.interrompue).toBe(false);
+    expect(contenu(CHEMIN)).toEqual([1, 2, 3]);
+  });
+
+  it("SANS PONT, RIEN N'EST INTERROMPU : le mode web n'écrit pas au fil, par construction", async () => {
+    const e = ouvrir({});
+    e.ajouter(octets(1));
+    await vider();
+    expect(e.interrompue).toBe(false);
   });
 });
 

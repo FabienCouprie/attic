@@ -53,18 +53,38 @@ function installerSauvegardeAvantFermeture({
 
     // L'accusé est filtré sur son émetteur : deux fenêtres ouvertes partagent le même
     // canal, et celle qui répond ne doit pas faire fermer l'autre.
+    const deCetteFenetre = (evenementIpc) => !(evenementIpc && evenementIpc.sender && evenementIpc.sender !== fenetre.webContents);
     const surPrete = (evenementIpc) => {
-      if (evenementIpc && evenementIpc.sender && evenementIpc.sender !== fenetre.webContents) return;
-      fin("sauvegarde");
+      if (deCetteFenetre(evenementIpc)) fin("sauvegarde");
+    };
+    // UNE QUESTION EST POSÉE AVANT DE FERMER (D50-A, décision de Fabien du 2026-12-13) : une prise
+    // qu'aucun fichier ne garde, que la fenêtre offre d'enregistrer. Le délai ne court plus, la personne
+    // répond ; « rester » rend la fenêtre telle quelle, et la fermeture suivante repassera par ici. Un
+    // rendu qui mourrait pendant la question ne bloque rien : un second clic ferme, `etat.demandee` étant
+    // levé.
+    const surRetenir = (evenementIpc) => {
+      if (deCetteFenetre(evenementIpc)) annulerMinuteur(attente);
+    };
+    const surAnnulee = (evenementIpc) => {
+      if (!deCetteFenetre(evenementIpc)) return;
+      nettoyer();
+      etat.demandee = false;
     };
     const attente = minuteur(() => fin("delai"), delaiMs);
-    const fin = (raison) => {
+    const nettoyer = () => {
       annulerMinuteur(attente);
       ipcMain.removeListener(`${canal}:prete`, surPrete);
+      ipcMain.removeListener(`${canal}:retenir`, surRetenir);
+      ipcMain.removeListener(`${canal}:annulee`, surAnnulee);
+    };
+    const fin = (raison) => {
+      nettoyer();
       fermerPourDeBon(raison);
     };
 
     ipcMain.on(`${canal}:prete`, surPrete);
+    ipcMain.on(`${canal}:retenir`, surRetenir);
+    ipcMain.on(`${canal}:annulee`, surAnnulee);
     fenetre.webContents.send(`${canal}:sauvegarder`);
   });
 

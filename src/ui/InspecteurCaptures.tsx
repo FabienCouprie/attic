@@ -60,6 +60,19 @@ function commencerSon({ noeud, onOuvrirPrise, onEnregistrer }: PropsSon, sorte: 
   });
 }
 
+/**
+ * UNE PRISE QUE LE DISQUE REFUSE LE DIT AUSSITÔT (D47-A, décidée par Fabien le 2026-12-13). MESURÉ
+ * ce jour-là, la clé du dossier de travail retirée pendant la prise : le compteur et « Arrêter »
+ * continuaient comme si de rien n'était, et rien ne disait que plus un octet ne s'écrivait. La ligne
+ * part d'elle-même quand l'écriture reprend (D48-A, `ui/prise-au-fil.ts`).
+ */
+function EcritureInterrompue({ capture }: { capture: CaptureEnCours }) {
+  const { t } = useI18n();
+  return capture.ecritureInterrompue
+    ? <p className="inspecteur-param-doc" role="status">{t("prise.ecritureInterrompue")}</p>
+    : null;
+}
+
 /** « Enregistrer », la prise en cours et « Arrêter », puis la prise rendue et « Réenregistrer ». */
 function BlocDePrise({ noeud, demarrer }: { noeud: Noeud; demarrer: () => void }) {
   const { t } = useI18n();
@@ -73,6 +86,7 @@ function BlocDePrise({ noeud, demarrer }: { noeud: Noeud; demarrer: () => void }
       {capture && (
         <>
           <div className="attic-node-rec-indicator"><span className="attic-node-rec-pulse" /> {duree}s</div>
+          <EcritureInterrompue capture={capture} />
           <button className="attic-node-btn-stop" onClick={() => void capture.arreter()}>■ {t("btn.stop")}</button>
         </>
       )}
@@ -269,6 +283,7 @@ export function CaptureMidiInspecteur({ noeud, onEnregistrerMidi, onOuvrirPrise,
       {capture && (
         <>
           <div className="attic-node-rec-indicator"><span className="attic-node-rec-pulse" /> {duree}s · {capture.notes} {t("btn.notes")}</div>
+          <EcritureInterrompue capture={capture} />
           <button className="attic-node-btn-stop" onClick={() => void capture.arreter()}>■ {t("btn.stop")}</button>
         </>
       )}

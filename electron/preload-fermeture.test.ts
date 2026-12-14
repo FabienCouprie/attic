@@ -66,4 +66,11 @@ describe("préchargement : la demande de sauvegarde à la fermeture", () => {
     api.fermeturePrete();
     expect(envois).toEqual(["fermeture:prete"]);
   });
+
+  it("D50-A : « RETENUE » ET « ANNULÉE » PARTENT SUR LEURS CANAUX", () => {
+    const { api, envois } = chargerLePont();
+    api.fermetureRetenue();
+    api.fermetureAnnulee();
+    expect(envois).toEqual(["fermeture:retenir", "fermeture:annulee"]);
+  });
 });
