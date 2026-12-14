@@ -3,6 +3,9 @@ import { serveurDeVerification } from "./serveur-de-developpement";
 
 const devUrl = serveurDeVerification(5227);
 
+/** Ce que rend la page : la synthèse, ou l'échec qui l'a arrêtée. */
+type Synthese = { ok: boolean; msg: string; sampleCount?: number; sampleRate?: number };
+
 test.describe("Piper TTS plugin", () => {
   test("app loads", async ({ page }) => {
     await page.goto(devUrl);
@@ -20,7 +23,7 @@ test.describe("Piper TTS plugin", () => {
     await page.goto(devUrl);
     await page.waitForSelector(".attic-app", { timeout: 10000 });
     const workerUrl = new URL("src/workers/piper-tts-worker.js", devUrl).toString();
-    const result = await page.evaluate(async (url: string) => {
+    const result = await page.evaluate(async (url: string): Promise<Synthese> => {
       try {
         const worker = new Worker(url, { type: "module" });
         return await new Promise<{ ok: boolean; msg: string; sampleCount?: number; sampleRate?: number }>((resolve) => {
