@@ -48,6 +48,11 @@ function dossierRessourcesVoulu({ plateforme, userData, home, env = {} }) {
  *   · `"deplace"`    — l'ancien a été renommé en le nouveau ;
  *   · `"deux"`       — les deux existent : le nouveau sert, l'ancien reste ;
  *   · `"conserve"`   — le renommage a échoué : l'ancien continue de servir.
+ *
+ * @param {string} ancien
+ * @param {string} nouveau
+ * @param {{ existe?: (chemin: string) => boolean, renommer?: (de: string, vers: string) => void,
+ *   creerDossier?: (dossier: string) => unknown }} [injectes]  les fonctions de `fs`, remplaçables par les cas.
  */
 function migrerRessources(ancien, nouveau, { existe = fs.existsSync, renommer = fs.renameSync,
   creerDossier = (d) => fs.mkdirSync(d, { recursive: true }) } = {}) {

@@ -41,11 +41,13 @@
 /**
  * Prend le verrou du profil.
  *
- * @param app          l'application d'Electron ;
- * @param fenetres     rend les fenêtres candidates, la principale d'abord ; les détruites sont sautées ;
- * @param creerFenetre crée une fenêtre quand il n'en reste aucune (macOS garde l'application sans) ;
- *                     pendant la sortie, c'est `app.relaunch()` qui répond (D55-A) ;
- * @param dire         écrit la ligne qui dit le second lancement au journal.
+ * @param {object} options
+ * @param {import("electron").App} options.app  l'application d'Electron ;
+ * @param {() => (import("electron").BrowserWindow | null | undefined)[]} options.fenetres  rend les
+ *   fenêtres candidates, la principale d'abord ; les détruites sont sautées ;
+ * @param {() => unknown} options.creerFenetre  crée une fenêtre quand il n'en reste aucune (macOS
+ *   garde l'application sans) ; pendant la sortie, c'est `app.relaunch()` qui répond (D55-A) ;
+ * @param {(texte: string) => void} [options.dire]  écrit la ligne qui dit le second lancement au journal.
  * @returns `false` quand une autre instance tient le profil : l'appelant s'arrête alors, avant toute
  *          écriture. `true` sinon, et un second lancement ramènera la fenêtre.
  */

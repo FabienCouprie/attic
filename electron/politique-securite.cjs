@@ -121,13 +121,22 @@ const PAGE_CADRE = "cadre-noeud.html";
 /** Le nom du worker de Vosk, servi à côté de `index.html`. Le même que `FICHIER_TRAVAILLEUR_VOSK`. */
 const FICHIER_VOSK = "vosk-worker.js";
 
-/** L'origine d'une adresse, ou `null` si elle n'en a pas de lisible. */
+/**
+ * L'origine d'une adresse, ou `null` si elle n'en a pas de lisible.
+ *
+ * @param {unknown} adresse
+ */
 function origineDe(adresse) {
   try { return new URL(String(adresse)).origin; } catch { return null; }
 }
 
 /** Cette adresse est-elle EXACTEMENT ce fichier de l'application : dans son dossier, ou à la racine
- * du serveur de développement ? */
+ * du serveur de développement ?
+ *
+ * @param {unknown} url
+ * @param {string} nom
+ * @param {{ developpement: string | null, dossierDist: string | null, plateforme: NodeJS.Platform }} contexte
+ */
 function estFichierDeLApplication(url, nom, { developpement, dossierDist, plateforme }) {
   if (estLeFichierDeLApplication(url, nom, { dossierDist, plateforme })) return true;
   if (!developpement) return false;
@@ -150,7 +159,7 @@ function estFichierDeLApplication(url, nom, { developpement, dossierDist, platef
  *   L'APPLICATION TOURNE EN DÉVELOPPEMENT, et rien sinon. Seul le document servi par cette origine
  *   reçoit `CSP_DOCUMENT_DEVELOPPEMENT` ; l'application construite n'en passe jamais.
  * @param {string | null} [contexte.dossierDist] le dossier des pages de l'application construite.
- * @param {string} [contexte.plateforme]
+ * @param {NodeJS.Platform} [contexte.plateforme]
  */
 function politiquePour(url, { developpement = null, dossierDist = null, plateforme = process.platform } = {}) {
   if (estFichierDeLApplication(url, PAGE_CADRE, { developpement, dossierDist, plateforme })) return CSP_CADRE;

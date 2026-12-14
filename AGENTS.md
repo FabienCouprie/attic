@@ -6,7 +6,7 @@ Attic est un éditeur nodal pour la musique et le son : Electron, Vite, React 19
 
 **La règle qui gouverne toutes les autres : ici, une affirmation se mesure.** Un chiffre annoncé
 sans avoir été relevé est traité comme une faute, pas comme une approximation. Le dépôt porte pour
-cela un banc de mesure, une base d'empreintes et quarante-sept gardes sur lui-même : ils
+cela un banc de mesure, une base d'empreintes et quarante-huit gardes sur lui-même : ils
 s'emploient, ils ne se réinventent pas.
 
 ---
@@ -246,7 +246,7 @@ se relève donc à l'oreille, et non par un garde.
 
 Ceux-là ne dépendent d'aucun harnais : `npx vitest run` les heurte tous.
 
-- **`src/docs/*.test.ts`** — quarante-sept contrats sur le dépôt lui-même : registre des réglages,
+- **`src/docs/*.test.ts`** — quarante-huit contrats sur le dépôt lui-même : registre des réglages,
   **le contrat de chaque composant tel qu'un graphe enregistré en dépend**, graines,
   cœurs par trames, registre anglais, **texte en dur des vues — qu'aucun ne dépende de la langue** —,
   caractères de contrôle, style de documentation, classement
@@ -267,6 +267,8 @@ Ceux-là ne dépendent d'aucun harnais : `npx vitest run` les heurte tous.
   par `ui/DessinSur.tsx`, qui le refait balise par balise** —, **les options lues —
   qu'aucun champ du type des options d'un module audio ne reste sans lecteur** —, **le fichier de
   configuration — qu'aucune de ses clés ne reste sans lecteur ni sans sa ligne dans `CONFIGURATION.md`** —,
+  **le processus principal sans `any` implicite — qu'aucun fichier d'`electron/` hors de sa dette, et
+  donc aucun `.cjs` neuf, ne laisse un paramètre sans type, la dette ne pouvant que décroître** —,
   **les indices du moteur — que chacun soit porté par une vraie fiche d'un exemple que jouent le journal
   de passe et la base du son, ou déclaré non éprouvé ou hors de portée avec sa raison** —, **les gammes
   tenues — chaque réglage de gamme du registre est éprouvé sur ce que son nœud rend, sous chaque

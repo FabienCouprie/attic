@@ -38,9 +38,9 @@ function installerSauvegardeAvantFermeture({
   annulerMinuteur = clearTimeout,
   motif = () => "seance",
 } = /** @type {OptionsDeFermeture} */ ({})) {
-  const etat = { demandee: false, fermee: false, raison: null };
+  const etat = { demandee: false, fermee: false, raison: /** @type {string | null} */ (null) };
 
-  const fermerPourDeBon = (raison) => {
+  const fermerPourDeBon = (/** @type {string} */ raison) => {
     if (etat.fermee) return;
     etat.fermee = true;
     etat.raison = raison;
@@ -64,8 +64,10 @@ function installerSauvegardeAvantFermeture({
 
     // L'accusé est filtré sur son émetteur : deux fenêtres ouvertes partagent le même
     // canal, et celle qui répond ne doit pas faire fermer l'autre.
-    const deCetteFenetre = (evenementIpc) => !(evenementIpc && evenementIpc.sender && evenementIpc.sender !== fenetre.webContents);
-    const surPrete = (evenementIpc) => {
+    /** @typedef {{ sender?: unknown } | undefined} EvenementIpc */
+    const deCetteFenetre = (/** @type {EvenementIpc} */ evenementIpc) =>
+      !(evenementIpc && evenementIpc.sender && evenementIpc.sender !== fenetre.webContents);
+    const surPrete = (/** @type {EvenementIpc} */ evenementIpc) => {
       if (deCetteFenetre(evenementIpc)) fin("sauvegarde");
     };
     // UNE QUESTION EST POSÉE AVANT DE FERMER (D50-A, décision de Fabien du 2026-12-13) : une prise
@@ -73,10 +75,10 @@ function installerSauvegardeAvantFermeture({
     // répond ; « rester » rend la fenêtre telle quelle, et la fermeture suivante repassera par ici. Un
     // rendu qui mourrait pendant la question ne bloque rien : un second clic ferme, `etat.demandee` étant
     // levé.
-    const surRetenir = (evenementIpc) => {
+    const surRetenir = (/** @type {EvenementIpc} */ evenementIpc) => {
       if (deCetteFenetre(evenementIpc)) annulerMinuteur(attente);
     };
-    const surAnnulee = (evenementIpc) => {
+    const surAnnulee = (/** @type {EvenementIpc} */ evenementIpc) => {
       if (!deCetteFenetre(evenementIpc)) return;
       nettoyer();
       etat.demandee = false;
@@ -88,7 +90,7 @@ function installerSauvegardeAvantFermeture({
       ipcMain.removeListener(`${canal}:retenir`, surRetenir);
       ipcMain.removeListener(`${canal}:annulee`, surAnnulee);
     };
-    const fin = (raison) => {
+    const fin = (/** @type {string} */ raison) => {
       nettoyer();
       fermerPourDeBon(raison);
     };

@@ -57,7 +57,11 @@ const NOM_DU_DOSSIER = "exemples";
 /** Les dossiers d'exemples declares, sous leur forme comparable. */
 const dossiers = new Set();
 
-/** Declare un dossier d'exemples : rien ne s'ecrit plus dessous, ni lui ni ce qu'il contient. */
+/**
+ * Declare un dossier d'exemples : rien ne s'ecrit plus dessous, ni lui ni ce qu'il contient.
+ *
+ * @param {string | null | undefined} dossier
+ */
 function declarerDossierExemples(dossier) {
   if (!dossier) return;
   const c = comparable(dossier);
@@ -70,6 +74,8 @@ function declarerDossierExemples(dossier) {
  * LE SEPARATEUR EST OBLIGATOIRE APRES LE DOSSIER, comme pour une racine : sans lui,
  * `exemples-perso/x.json` passerait pour un exemple. UN CHEMIN QUI NE SE RESOUT PAS n'en est pas
  * un ; la barriere des racines le refuse de son cote.
+ *
+ * @param {string | null | undefined} chemin
  */
 function sousLesExemples(chemin) {
   if (!chemin) return false;
@@ -87,6 +93,8 @@ function sousLesExemples(chemin) {
  * LE CHEMIN EST DEJA COMPARABLE : separateurs `/`, casse abaissee sous Windows. On remonte donc par
  * `path.posix`, et le nom du dossier se compare tel quel. LE `package.json` N'EST LU QUE POUR UN
  * ANCETRE NOMME `exemples`, soit une lecture au plus par ecriture dans le cas ordinaire.
+ *
+ * @param {string} c  le chemin, deja comparable.
  */
 function sousLesExemplesDUnDepot(c) {
   let courant = c;
@@ -104,6 +112,8 @@ function sousLesExemplesDUnDepot(c) {
  * LU A CHAQUE QUESTION, sans memoire : un depot se clone, se deplace ou s'efface, et une reponse
  * gardee mentirait. Un fichier absent, illisible ou d'un autre paquet rend non : moins de dossiers
  * proteges, et non davantage.
+ *
+ * @param {string} dossier
  */
 function estUnDepotDAttic(dossier) {
   try {
@@ -117,6 +127,8 @@ function estUnDepotDAttic(dossier) {
 /**
  * Le verdict sur une ecriture, avec sa raison, pour la console : un refus muet enverrait chercher la
  * panne ailleurs. La raison n'est pas montree a la personne ; l'interface a son message, traduit.
+ *
+ * @param {string | null | undefined} chemin
  */
 function verdictExemple(chemin) {
   if (!sousLesExemples(chemin)) return { ok: true };
@@ -136,7 +148,11 @@ const MESSAGE_DOSSIER = {
   en: "This folder holds the examples shipped with Attic: they are not overwritten, and nothing is saved there. Choose a location in your working folder.",
 };
 
-/** Le repli dans la langue du systeme : le francais pour une locale francaise, l'anglais sinon. */
+/**
+ * Le repli dans la langue du systeme : le francais pour une locale francaise, l'anglais sinon.
+ *
+ * @param {unknown} locale
+ */
 function messageDuDossier(locale) {
   return String(locale ?? "").toLowerCase().startsWith("fr") ? MESSAGE_DOSSIER.fr : MESSAGE_DOSSIER.en;
 }

@@ -20,13 +20,18 @@
 /** Base 36, un tiret, base 36 : la forme de `identifiantAuHasard`. */
 const FORME_ID = /^[a-z0-9]{1,16}-[a-z0-9]{1,32}$/;
 
-/** Suit la sortie de l'application ; rend `motif(fenetre)`, que `fermeture-sauvegarde.cjs` envoie. */
+/**
+ * Suit la sortie de l'application ; rend `motif(fenetre)`, que `fermeture-sauvegarde.cjs` envoie.
+ *
+ * @param {{ app: import("electron").App, ipcMain: import("electron").IpcMain,
+ *   ateliers: { ouverts(): unknown[] } }} options
+ */
 function suivreLaSortie({ app, ipcMain, ateliers }) {
   let sortie = false;
   app.on("before-quit", () => { sortie = true; });
   ipcMain.on("fermeture:annulee", () => { sortie = false; });
   return {
-    motif: (fenetre) => (sortie || ateliers.ouverts().every((f) => f === fenetre) ? "seance" : "fenetre"),
+    motif: (/** @type {unknown} */ fenetre) => (sortie || ateliers.ouverts().every((f) => f === fenetre) ? "seance" : "fenetre"),
   };
 }
 
@@ -34,7 +39,11 @@ function suivreLaSortie({ app, ipcMain, ateliers }) {
 function registreDesReprises() {
   const rouvertes = new Set();
   return {
-    /** L'identifiant à rouvrir, ou `null` : absent, mal formé, ou déjà rouvert. */
+    /**
+     * L'identifiant à rouvrir, ou `null` : absent, mal formé, ou déjà rouvert.
+     *
+     * @param {{ reprise?: unknown } | null | undefined} options  ce que la page demande.
+     */
     prendre(options) {
       const id = options && typeof options.reprise === "string" && FORME_ID.test(options.reprise) ? options.reprise : null;
       if (!id || rouvertes.has(id)) return null;

@@ -87,14 +87,16 @@ function resoudreRessource(chemin, {
  * ELLES VIVENT ICI, ET NON DANS main.cjs, pour qu'un test puisse confronter ce que le panneau des
  * modèles voit à ce qu'un pont trouve : `acestep-dossier.test.ts` les emploie telles que le panneau
  * les emploie.
+ *
+ * @param {ContexteRessources} contexte
  */
 function sondesRessources(contexte) {
-  const ou = (relatif) => resoudreRessource(relatif, contexte);
+  const ou = (/** @type {string} */ relatif) => resoudreRessource(relatif, contexte);
   // Les deux transtypages ne changent rien à l'exécution : `Boolean(p)` écarte déjà `null`, et
   // `statSync(null)` lève dans le `try`, qui rend -1.
   return {
-    existe: (relatif) => { const p = ou(relatif); return Boolean(p) && fs.existsSync(/** @type {string} */ (p)); },
-    taille: (relatif) => { try { return fs.statSync(/** @type {string} */ (ou(relatif))).size; } catch { return -1; } },
+    existe: (/** @type {string} */ relatif) => { const p = ou(relatif); return Boolean(p) && fs.existsSync(/** @type {string} */ (p)); },
+    taille: (/** @type {string} */ relatif) => { try { return fs.statSync(/** @type {string} */ (ou(relatif))).size; } catch { return -1; } },
   };
 }
 

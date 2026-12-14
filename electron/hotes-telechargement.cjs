@@ -47,6 +47,8 @@ const HOTES_TELECHARGEMENT = [
  *
  * HTTPS SEUL : les cinq hotes le servent, et une redirection qui retomberait en clair serait un
  * affaiblissement qu'on n'a aucune raison d'accepter pour un telechargement de modele.
+ *
+ * @param {{ protocol: string, hostname?: string } | null | undefined} url  une `URL`, ou rien.
  */
 function hoteDeTelechargementAutorise(url) {
   if (!url || url.protocol !== "https:") return false;

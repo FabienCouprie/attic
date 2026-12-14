@@ -16,7 +16,13 @@
 // repli reste de la passer au lanceur. Ce module est pur, et ses cas tiennent ce qui se tient ailleurs
 // que sous Linux : quelle option pour quel choix, et rien sous Windows.
 
-/** Les options de Chromium pour ce choix, sur ce système : des paires `[nom, valeur]`. */
+/**
+ * Les options de Chromium pour ce choix, sur ce système : des paires `[nom, valeur]`.
+ *
+ * @param {unknown} affichage  la clé `affichage` de la configuration : `auto`, `x11` ou `wayland` ;
+ * @param {string | null} systeme  `windows`, `linux`, ou `null`.
+ * @returns {[string, string][]}
+ */
 function optionsDAffichage(affichage, systeme) {
   if (systeme !== "linux") return [];
   if (affichage === "x11" || affichage === "wayland") return [["ozone-platform", affichage]];
@@ -28,6 +34,10 @@ function optionsDAffichage(affichage, systeme) {
  *
  * UNE OPTION DÉJÀ DONNÉE AU LANCEMENT L'EMPORTE : qui écrit `--ozone-platform=x11` dans son lanceur
  * sait ce qu'il fait, et le fichier ne doit pas le contredire.
+ *
+ * @param {Pick<import("electron").CommandLine, "hasSwitch" | "appendSwitch">} ligneDeCommande
+ * @param {unknown} affichage
+ * @param {string | null} systeme
  */
 function appliquerAffichage(ligneDeCommande, affichage, systeme) {
   const posees = [];

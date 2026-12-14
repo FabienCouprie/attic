@@ -34,10 +34,12 @@
 const fs = require("fs");
 
 /** Fichier voisin où l'on écrit avant de renommer. */
-const suffixeTemporaire = (chemin) => `${chemin}.tmp`;
+const suffixeTemporaire = (/** @type {string} */ chemin) => `${chemin}.tmp`;
 
 /**
  * Écrit la sauvegarde de façon atomique.
+ * @param {string} chemin
+ * @param {unknown} donnees  écrites en JSON.
  * @returns true si la sauvegarde est en place, false sinon
  */
 function ecrireSauvegarde(chemin, donnees) {
@@ -59,6 +61,7 @@ function ecrireSauvegarde(chemin, donnees) {
 /**
  * Lit la sauvegarde, et ne la supprime QUE si elle a pu être analysée.
  *
+ * @param {string} chemin
  * @returns {{ donnees: any, erreur: string | null }} `donnees` vaut null s'il n'y a rien à
  *          restaurer ou si le contenu est illisible ; dans ce dernier cas
  *          `erreur` est renseignée et LE FICHIER EST CONSERVÉ, pour qu'une

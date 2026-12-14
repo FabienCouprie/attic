@@ -29,7 +29,12 @@ function creerZipsConfirmes(capacite = CAPACITE) {
   /** jeton → { zip, id }, dans l'ordre d'arrivée. */
   const enAttente = new Map();
 
-  /** Garde l'archive confirmée, et rend le jeton qui la désigne. */
+  /**
+   * Garde l'archive confirmée, et rend le jeton qui la désigne.
+   *
+   * @param {unknown} zip  l'archive adm-zip, rendue telle quelle ;
+   * @param {unknown} id  l'identifiant du nœud qu'elle installe.
+   */
   function retenir(zip, id) {
     const jeton = randomUUID();
     enAttente.set(jeton, { zip, id });
@@ -37,7 +42,11 @@ function creerZipsConfirmes(capacite = CAPACITE) {
     return jeton;
   }
 
-  /** Rend l'archive de ce jeton et l'oublie, ou `null` si le jeton est inconnu ou déjà servi. */
+  /**
+   * Rend l'archive de ce jeton et l'oublie, ou `null` si le jeton est inconnu ou déjà servi.
+   *
+   * @param {unknown} jeton  tel que la page le rend.
+   */
   function reprendre(jeton) {
     if (typeof jeton !== "string") return null;
     const e = enAttente.get(jeton);
@@ -46,7 +55,11 @@ function creerZipsConfirmes(capacite = CAPACITE) {
     return e;
   }
 
-  /** Oublie l'archive de ce jeton sans la rendre, et dit si elle était gardée. */
+  /**
+   * Oublie l'archive de ce jeton sans la rendre, et dit si elle était gardée.
+   *
+   * @param {unknown} jeton
+   */
   function oublier(jeton) {
     return reprendre(jeton) !== null;
   }

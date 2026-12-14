@@ -8,6 +8,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("boite", {
   etat: () => ipcRenderer.invoke("boite:etat"),
-  prete: (hauteur) => ipcRenderer.invoke("boite:prete", hauteur),
-  repondre: (bouton) => ipcRenderer.invoke("boite:repondre", bouton),
+  // Ce que la page passe va tel quel au principal, qui le vérifie : `boite-attic.cjs`.
+  prete: (/** @type {unknown} */ hauteur) => ipcRenderer.invoke("boite:prete", hauteur),
+  repondre: (/** @type {unknown} */ bouton) => ipcRenderer.invoke("boite:repondre", bouton),
 });

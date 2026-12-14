@@ -24,12 +24,16 @@ const PLACE_TENUE = new Set(["EPERM", "EBUSY", "EACCES"]);
 
 let numero = 0;
 /** Le temporaire d'une écriture : à côté de la cible, et propre à ce processus et à cet appel. */
-const temporaireDe = (chemin) => `${chemin}.${process.pid}-${Date.now().toString(36)}-${++numero}.attic-tmp`;
+const temporaireDe = (/** @type {string} */ chemin) => `${chemin}.${process.pid}-${Date.now().toString(36)}-${++numero}.attic-tmp`;
 
 /**
  * Écrit `donnees` (texte UTF-8 ou octets) à `chemin`. Rend `"atomique"` ou `"en-place"` ; lève si
  * rien n'a pu s'écrire, la cible gardant alors son ancien contenu, sauf échec de l'écriture en place.
  * `fsp` est `fs.promises`, remplaçable par les cas.
+ *
+ * @param {string} chemin
+ * @param {string | Uint8Array} donnees
+ * @param {typeof fs.promises} [fsp]
  */
 async function ecrireSurement(chemin, donnees, fsp = fs.promises) {
   const octets = typeof donnees === "string" ? Buffer.from(donnees, "utf-8") : Buffer.from(donnees);

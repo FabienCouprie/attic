@@ -40,7 +40,9 @@ const fs = require("fs");
  * et « C:\Program Files\…\python.exe » contiennent tous deux une espace, et
  * rien dans leur écriture ne les sépare.
  *
- * @param existe injecté pour que les tests n'aient pas besoin d'un vrai fichier
+ * @param {unknown} valeur
+ * @param {(chemin: string) => boolean} [existe] injecté pour que les tests n'aient pas besoin d'un
+ *        vrai fichier
  */
 function commandeVersion(valeur, existe = fs.existsSync) {
   if (typeof valeur !== "string") return null;
@@ -58,8 +60,10 @@ function commandeVersion(valeur, existe = fs.existsSync) {
  * `{ disponible: false }` avec la cause, là où la version précédente rejetait
  * la promesse IPC et laissait le renderer avec une erreur non traitée.
  *
- * @param executer (fichier, args) => sortie — injecté, pour que les tests ne
- *        lancent aucun processus
+ * @param {unknown} valeur
+ * @param {(fichier: string, args: string[]) => unknown} executer (fichier, args) => sortie — injecté,
+ *        pour que les tests ne lancent aucun processus
+ * @param {(chemin: string) => boolean} [existe]
  */
 // ASYNCHRONE, et c'est le point : `execFileSync` bloquait le processus principal jusqu'a cinq
 // secondes — pendant lesquelles aucune fenetre ne repond, aucun menu ne s'ouvre, aucun autre IPC

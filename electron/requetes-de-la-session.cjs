@@ -15,6 +15,9 @@ const { coupeeHorsLigne } = require("./hors-ligne.cjs");
 /**
  * Pose le filtre sur cette session. Un fichier refusé est nommé une fois dans le journal : c'est
  * par lui qu'on verrait l'application chercher un fichier hors de son dossier.
+ *
+ * @param {Pick<import("electron").Session, "webRequest">} session
+ * @param {{ dossierDist: string, journal?: (ligne: string) => void, plateforme?: NodeJS.Platform }} options
  */
 function armerRequetesDeLaSession(session, { dossierDist, journal = console.log, plateforme = process.platform }) {
   const nommes = new Set();

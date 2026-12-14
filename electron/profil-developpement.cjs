@@ -54,6 +54,7 @@ function profilDeDeveloppement({ dev, drapeau, userData } = {}) {
  * QUE L'APPLICATION SOIT PRÊTE : un chemin lu avant resterait celui du profil installé, et Chromium ne
  * déplace plus son stockage une fois prêt.
  *
+ * @param {{ app: import("electron").App, dev: boolean }} options
  * @returns `profil`, le dossier posé ou `null`, et `profilElectron`, celui qu'Electron avait choisi.
  */
 function poserProfilDeDeveloppement({ app, dev }) {
