@@ -19,6 +19,7 @@ import { oublierServicesDomaine } from "../../core/services-domaine";
 import { configurerRegistreUI } from "../registre-actif";
 import { creerMoteurDuCache } from "../moteur";
 import { CLE_REPRISE } from "../reprise-des-fenetres";
+import { CLE_ENCOURS, CLE_FICHIER } from "../fenetre";
 import { useMetaComposants } from "./useMetaComposants";
 import { usePersistance } from "./usePersistance";
 import { useSauvegardeAutomatique } from "./useSauvegardeAutomatique";
@@ -185,6 +186,29 @@ describe("une fenêtre qui part seule, d'autres restant ouvertes (D59-A)", () =>
     expect(questions[0]).toContain(CHEMIN);
     expect(pont.annulee).toHaveBeenCalledTimes(1);
   });
+});
+
+describe("la fenêtre partie seule ne laisse pas l'en-cours partagé à son nom (D64-A)", () => {
+  // MESURÉ DANS ELECTRON LE 2026-12-14 : la seule fenêtre restée, neuve et jamais touchée, la relance
+  // reprenait cet en-cours : le graphe fermé « sans l'enregistrer », ou le projet de la fenêtre partie.
+  it.each([["sans fichier, « Fermer sans l'enregistrer »", false], ["avec son fichier, sans question", true]])(
+    "%s : l'en-cours partagé part avec elle ; la séance qui finit le garde",
+    async (_cas, fichier) => {
+      avecChemin = fichier;
+      await monter();
+      await ouvrir();
+      await deplacer(321);
+      await fermer("seance");
+      expect(JSON.parse(localStorage.getItem(CLE_ENCOURS)!).nodes[0].position.x, "témoin : la séance le garde").toBe(321);
+      await deplacer(654);
+      reponses = [false, true];
+      await fermer("fenetre");
+      expect(pont.pret).toHaveBeenCalledTimes(2);
+      expect(localStorage.getItem(CLE_ENCOURS)).toBeNull();
+      expect(localStorage.getItem(CLE_FICHIER)).toBeNull();
+      expect(reprises()).toEqual([]);
+    },
+  );
 });
 
 describe("la séance qui finit (D60-A)", () => {
