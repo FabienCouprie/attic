@@ -73,18 +73,17 @@ function refusHorsLigne(adresse, qui = "requête", journal = console.log) {
 }
 
 /**
- * Coupe, dans cette session, toute requête qui ne vise pas la machine, et la nomme. N'arme rien si
- * le mode est éteint : `onBeforeRequest` ne garde qu'un écouteur par session, et il ne faut pas
- * prendre la place d'un autre pour rien.
+ * Pour une requête de la session : vrai si le mode la coupe, et elle est alors nommée. Le mode
+ * éteint ne coupe rien.
+ *
+ * L'ÉCOUTEUR QUI L'APPLIQUE N'EST PAS ICI : une session ne garde qu'un `onBeforeRequest`, et la
+ * session de l'application en porte un second refus, toujours armé, celui des fichiers hors de
+ * l'application. Les deux vivent dans `requetes-de-la-session.cjs`.
  */
-function armerHorsLigne(session, journal = console.log) {
-  if (!actif) return false;
-  session.webRequest.onBeforeRequest((details, rappel) => {
-    if (adresseLocale(details.url)) return rappel({});
-    nommer(details.url, "requête", journal);
-    rappel({ cancel: true });
-  });
+function coupeeHorsLigne(adresse, journal = console.log) {
+  if (!actif || adresseLocale(adresse)) return false;
+  nommer(adresse, "requête", journal);
   return true;
 }
 
-module.exports = { poserHorsLigne, horsLigneActif, adresseLocale, refusHorsLigne, armerHorsLigne };
+module.exports = { poserHorsLigne, horsLigneActif, adresseLocale, refusHorsLigne, coupeeHorsLigne };

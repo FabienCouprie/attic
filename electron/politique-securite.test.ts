@@ -43,21 +43,49 @@ describe("la politique de sécurité, par destination", () => {
   });
 
   it("L'ADRESSE DÉCIDE : la page du cadre a la sienne, toute autre réponse celle du document", () => {
-    expect(politiquePour(`file:///C:/Program%20Files/Attic/resources/app/dist/${PAGE_CADRE}`)).toBe(CSP_CADRE);
-    expect(politiquePour(`http://localhost:5175/${PAGE_CADRE}`)).toBe(CSP_CADRE);
-    expect(politiquePour(`http://localhost:5175/${PAGE_CADRE}?v=2`)).toBe(CSP_CADRE);
-    expect(politiquePour("file:///C:/app/dist/index.html")).toBe(CSP_DOCUMENT);
-    expect(politiquePour("http://localhost:5175/")).toBe(CSP_DOCUMENT);
-    // UN NOM QUI SE TERMINE COMME LA PAGE N'EST PAS LA PAGE : le contournement le plus simple.
-    expect(politiquePour(`http://localhost:5175/x-${PAGE_CADRE}`)).toBe(CSP_DOCUMENT);
-    expect(politiquePour(`http://localhost:5175/?q=/${PAGE_CADRE}`)).toBe(CSP_DOCUMENT);
+    const livree = { dossierDist: "C:\\Program Files\\Attic\\resources\\app\\dist", plateforme: "win32" };
+    const dev = { developpement: "http://localhost:5175" };
+    expect(politiquePour(`file:///C:/Program%20Files/Attic/resources/app/dist/${PAGE_CADRE}`, livree)).toBe(CSP_CADRE);
+    expect(politiquePour(`file:///c:/program%20files/attic/RESOURCES/app/dist/${PAGE_CADRE}`, livree), "sans casse sous Windows").toBe(CSP_CADRE);
+    expect(politiquePour(`http://localhost:5175/${PAGE_CADRE}`, dev)).toBe(CSP_CADRE);
+    expect(politiquePour(`http://localhost:5175/${PAGE_CADRE}?v=2`, dev)).toBe(CSP_CADRE);
+    expect(politiquePour("file:///C:/Program%20Files/Attic/resources/app/dist/index.html", livree)).toBe(CSP_DOCUMENT);
+    expect(politiquePour("http://localhost:5175/", livree)).toBe(CSP_DOCUMENT);
+    // UN NOM QUI SE TERMINE COMME LA PAGE N'EST PAS LA PAGE : le contournement le plus simple. Servie
+    // par le serveur de développement, une telle adresse reçoit la politique de son document.
+    expect(politiquePour(`http://localhost:5175/x-${PAGE_CADRE}`, dev)).toBe(CSP_DOCUMENT_DEVELOPPEMENT);
+    expect(politiquePour(`http://localhost:5175/?q=/${PAGE_CADRE}`, dev)).toBe(CSP_DOCUMENT_DEVELOPPEMENT);
+    expect(politiquePour(`file:///C:/Program%20Files/Attic/resources/app/dist/x-${PAGE_CADRE}`, livree)).toBe(CSP_DOCUMENT);
+  });
+
+  it("LA PAGE DU CADRE N'A LA SIENNE QU'À SON ADRESSE EXACTE, et elle s'isole d'elle-même (décision D9-A)", () => {
+    // MESURÉ le 2026-12-13 : un fichier nommé comme la page, pris hors de l'application et chargé
+    // par une balise injectée, recevait `eval` et le script en ligne, sans isolement.
+    const livree = { dossierDist: "C:\\Program Files\\Attic\\resources\\app\\dist", plateforme: "win32" };
+    for (const ailleurs of [
+      `file:///C:/Users/x/Downloads/${PAGE_CADRE}`,
+      `file:///C:/Program%20Files/Attic/resources/app/${PAGE_CADRE}`,
+      `file:///C:/Program%20Files/Attic/resources/app/dist/sous/${PAGE_CADRE}`,
+      `file:///C:/Program%20Files/Attic/resources/app/dist-x/${PAGE_CADRE}`,
+      `file://serveur/partage/${PAGE_CADRE}`,
+      `https://exemple.net/${PAGE_CADRE}`,
+      `http://localhost:5175/${PAGE_CADRE}`,
+    ]) {
+      expect(politiquePour(ailleurs, livree), ailleurs).toBe(CSP_DOCUMENT);
+    }
+    // Sans dossier ni serveur de développement, aucune adresse n'est la page du cadre.
+    expect(politiquePour(`file:///C:/app/dist/${PAGE_CADRE}`)).toBe(CSP_DOCUMENT);
+    // CHARGÉE SANS L'ATTRIBUT `sandbox`, la page reste isolée : origine opaque, aucun accès au parent.
+    expect(directive(CSP_CADRE, "sandbox")).toEqual(["allow-scripts"]);
   });
 
   it("LE WORKER DE VOSK A LA SIENNE : eval permis, rien d'autre à charger", () => {
     // Son code Emscripten construit des fonctions (embind) ; sorti de son blob, il ne l'hérite plus
-    // du document. Voir `src/audio/vosk-travailleur.ts`.
-    expect(politiquePour(`file:///C:/app/dist/${FICHIER_VOSK}`)).toBe(CSP_TRAVAILLEUR_VOSK);
-    expect(politiquePour(`http://localhost:5175/${FICHIER_VOSK}`)).toBe(CSP_TRAVAILLEUR_VOSK);
+    // du document. Voir `src/audio/vosk-travailleur.ts`. À son adresse exacte seulement (D9-A).
+    const livree = { dossierDist: "C:\\app\\dist", plateforme: "win32" };
+    expect(politiquePour(`file:///C:/app/dist/${FICHIER_VOSK}`, livree)).toBe(CSP_TRAVAILLEUR_VOSK);
+    expect(politiquePour(`http://localhost:5175/${FICHIER_VOSK}`, { developpement: "http://localhost:5175" })).toBe(CSP_TRAVAILLEUR_VOSK);
+    expect(politiquePour(`file:///C:/Users/x/Downloads/${FICHIER_VOSK}`, livree)).toBe(CSP_DOCUMENT);
     expect(directive(CSP_TRAVAILLEUR_VOSK, "script-src")).toContain("'unsafe-eval'");
     expect(directive(CSP_TRAVAILLEUR_VOSK, "default-src")).toEqual(["'none'"]);
     expect(directive(CSP_TRAVAILLEUR_VOSK, "connect-src")).toEqual(directive(CSP_DOCUMENT, "connect-src"));
@@ -73,10 +101,23 @@ describe("la politique de sécurité, par destination", () => {
     const main = require("fs").readFileSync(require("path").join(__dirname, "main.cjs"), "utf8") as string;
     // L'ADRESSE DU SERVEUR N'EST DONNÉE QU'EN DÉVELOPPEMENT : passée toujours, l'application construite
     // garderait le script en ligne pour toute page venue de cette origine.
+    // LE DOSSIER DES PAGES EST DONNÉ : sans lui, aucune adresse n'est la page du cadre (D9-A).
     expect(main).toMatch(
-      /headers\["Content-Security-Policy"\] = \[politiquePour\(details\.url, \{ developpement: DEV \? ADRESSE_DE_DEVELOPPEMENT : null \}\)\]/,
+      /headers\["Content-Security-Policy"\] = \[politiquePour\(details\.url, \{ developpement: DEV \? ADRESSE_DE_DEVELOPPEMENT : null, dossierDist: DOSSIER_DIST \}\)\]/,
     );
     expect(main, "une seconde écriture de la politique divergerait").not.toMatch(/script-src 'self'/);
+  });
+});
+
+describe("ni `<base>`, ni objet, ni formulaire dans le document (décision D9-A, 2026-12-13)", () => {
+  it("`base-uri`, `object-src` ET `form-action` SONT FERMÉS, en développement aussi", () => {
+    // `base-uri` et `form-action` ne retombent pas sur `default-src` : absents, rien ne les bornait.
+    // MESURÉ : un `<base>` injecté détournait l'ouvrier que l'application résout par `document.baseURI`.
+    for (const csp of [CSP_DOCUMENT, CSP_DOCUMENT_DEVELOPPEMENT]) {
+      expect(directive(csp, "base-uri")).toEqual(["'none'"]);
+      expect(directive(csp, "object-src")).toEqual(["'none'"]);
+      expect(directive(csp, "form-action")).toEqual(["'none'"]);
+    }
   });
 });
 

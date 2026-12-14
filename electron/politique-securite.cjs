@@ -21,6 +21,7 @@
 // la MÊME politique que l'application — une seconde écriture divergerait.
 const { SCHEMA: SCHEMA_MEDIA } = require("./plage-media.cjs");
 const { SCHEMA: SCHEMA_RESSOURCE } = require("./ressource-locale.cjs");
+const { estLeFichierDeLApplication } = require("./fichiers-de-l-application.cjs");
 
 /** Les adresses qu'une page peut joindre. Les mêmes pour le document et pour le cadre. */
 const CONNECT = `connect-src 'self' ${SCHEMA_RESSOURCE}: https://huggingface.co https://cdn.jsdelivr.net https://*.hf.co `
@@ -42,6 +43,11 @@ const CONNECT = `connect-src 'self' ${SCHEMA_RESSOURCE}: https://huggingface.co 
  * d'`index.html`, désormais servi par son fichier (`public/global-navigateur.js`), et les 35
  * exemples livrés, ouverts puis lancés, ne lèvent aucun refus. `unsafe-inline` reste au STYLE,
  * que les vues posent en ligne et qui n'exécute rien.
+ *
+ * NI `<base>`, NI OBJET, NI FORMULAIRE, depuis le 2026-12-13 (décision D9-A) : l'application n'en
+ * emploie aucun, et une balise `<base>` injectée détournait ce que l'application résout par
+ * `document.baseURI` (l'ouvrier de sherpa, la page du cadre). `base-uri` et `form-action` ne
+ * retombent pas sur `default-src` : sans eux, rien ne les bornait.
  */
 const CSP_DOCUMENT = [
   "default-src 'self' display-capture",
@@ -50,6 +56,9 @@ const CSP_DOCUMENT = [
   `media-src 'self' blob: data: stream: ${SCHEMA_MEDIA}:`,
   "img-src 'self' blob: data:",
   "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
   CONNECT,
 ].join("; ");
 
@@ -69,8 +78,14 @@ const CSP_DOCUMENT_DEVELOPPEMENT = CSP_DOCUMENT.replace("script-src 'self'", "sc
  * ELLE NE CHARGE RIEN DE L'APPLICATION — `default-src 'none'` — : son script est en ligne, et le
  * code du nœud lui arrive par message. Elle garde l'audio et les adresses que le document peut
  * joindre, et rien d'autre.
+ *
+ * ELLE EST ISOLÉE PAR ELLE-MÊME (`sandbox allow-scripts`, 2026-12-13, décision D9-A) : l'attribut
+ * que pose l'application l'isole aussi, mais une balise injectée qui chargerait la page sans lui
+ * obtenait un cadre de même origine que le document. Et elle n'est donnée
+ * qu'à la page du cadre de l'application, à son adresse exacte : voir `politiquePour`.
  */
 const CSP_CADRE = [
+  "sandbox allow-scripts",
   "default-src 'none'",
   "script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:",
   "worker-src blob:",
@@ -111,18 +126,32 @@ function origineDe(adresse) {
   try { return new URL(String(adresse)).origin; } catch { return null; }
 }
 
+/** Cette adresse est-elle EXACTEMENT ce fichier de l'application : dans son dossier, ou à la racine
+ * du serveur de développement ? */
+function estFichierDeLApplication(url, nom, { developpement, dossierDist, plateforme }) {
+  if (estLeFichierDeLApplication(url, nom, { dossierDist, plateforme })) return true;
+  if (!developpement) return false;
+  const origine = origineDe(url);
+  try {
+    return origine !== null && origine !== "null" && origine === origineDe(developpement) && new URL(String(url)).pathname === `/${nom}`;
+  } catch { return false; }
+}
+
 /**
  * La politique que mérite la réponse à cette adresse.
+ *
+ * LA PAGE DU CADRE ET L'OUVRIER DE VOSK N'ONT LA LEUR QU'À LEUR ADRESSE EXACTE (2026-12-13, décision
+ * D9-A). Elles étaient données à toute adresse dont le chemin finissait par leur nom : un fichier
+ * nommé `cadre-noeud.html`, pris n'importe où sur le disque, recevait `eval` et le script en ligne.
  *
  * @param developpement l'adresse du serveur de développement QUAND L'APPLICATION TOURNE EN
  *   DÉVELOPPEMENT, et rien sinon. Seul le document servi par cette origine reçoit
  *   `CSP_DOCUMENT_DEVELOPPEMENT` ; l'application construite n'en passe jamais.
+ * @param dossierDist le dossier des pages de l'application construite.
  */
-function politiquePour(url, { developpement = null } = {}) {
-  let chemin = "";
-  try { chemin = new URL(String(url)).pathname; } catch { chemin = String(url ?? ""); }
-  if (chemin.endsWith(`/${PAGE_CADRE}`)) return CSP_CADRE;
-  if (chemin.endsWith(`/${FICHIER_VOSK}`)) return CSP_TRAVAILLEUR_VOSK;
+function politiquePour(url, { developpement = null, dossierDist = null, plateforme = process.platform } = {}) {
+  if (estFichierDeLApplication(url, PAGE_CADRE, { developpement, dossierDist, plateforme })) return CSP_CADRE;
+  if (estFichierDeLApplication(url, FICHIER_VOSK, { developpement, dossierDist, plateforme })) return CSP_TRAVAILLEUR_VOSK;
   const origine = origineDe(url);
   if (developpement && origine && origine !== "null" && origine === origineDe(developpement)) return CSP_DOCUMENT_DEVELOPPEMENT;
   return CSP_DOCUMENT;

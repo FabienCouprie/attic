@@ -1,9 +1,9 @@
 // electron/hors-ligne.test.ts — Le mode hors ligne strict : rien ne sort de la machine (pièce C7).
 //
-// CE QUE CES CAS TIENNENT : ce qui est local ; la coupure de la session, sur un témoin qui prend la
-// place de `webRequest` ; le refus des sorties du processus principal, dont un vrai téléchargement
-// refusé avant toute connexion ; et un garde : tout module du processus principal qui peut sortir
-// (`http`, `https` ou `fetch`) demande `refusHorsLigne`.
+// CE QUE CES CAS TIENNENT : ce qui est local ; la coupure d'une requête de la session (l'écouteur qui
+// l'applique est éprouvé dans `requetes-de-la-session.test.ts`) ; le refus des sorties du processus
+// principal, dont un vrai téléchargement refusé avant toute connexion ; et un garde : tout module du
+// processus principal qui peut sortir (`http`, `https` ou `fetch`) demande `refusHorsLigne`.
 import { afterEach, describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -15,16 +15,6 @@ const hl = require_("./hors-ligne.cjs");
 const { telechargerFichier } = require_("./telechargement-modeles.cjs");
 
 afterEach(() => hl.poserHorsLigne(false));
-
-/** Une session témoin : l'écouteur qu'on lui pose, et ce qu'il répond. */
-function session() {
-  let ecouteur: ((d: { url: string }, r: (x: { cancel?: boolean }) => void) => void) | null = null;
-  return {
-    webRequest: { onBeforeRequest: (f: typeof ecouteur) => { ecouteur = f; } },
-    arme: () => ecouteur !== null,
-    repondre: (url: string) => { let rendu: { cancel?: boolean } | null = null; ecouteur!({ url }, (x) => { rendu = x; }); return rendu; },
-  };
-}
 
 describe("ce qui est local", () => {
   it("LA MACHINE ET CE QUI NE QUITTE PAS LE PROCESSUS", () => {
@@ -41,22 +31,23 @@ describe("ce qui est local", () => {
   });
 });
 
-describe("la session", () => {
-  it("ÉTEINT, RIEN N'EST ARMÉ : `onBeforeRequest` ne garde qu'un écouteur par session", () => {
-    const s = session();
-    expect(hl.armerHorsLigne(s)).toBe(false);
-    expect(s.arme()).toBe(false);
+describe("une requête de la session", () => {
+  // L'écouteur qui applique cette décision est dans `requetes-de-la-session.cjs`, avec le refus des
+  // fichiers hors de l'application : une session ne garde qu'un `onBeforeRequest`.
+  it("ÉTEINT, RIEN N'EST COUPÉ", () => {
+    const journal: string[] = [];
+    expect(hl.coupeeHorsLigne("https://cdn.jsdelivr.net/npm/onnx/a.wasm", (l: string) => journal.push(l))).toBe(false);
+    expect(journal).toEqual([]);
   });
 
   it("ALLUMÉ, CE QUI SORT EST COUPÉ ET NOMMÉ UNE FOIS PAR ORIGINE ; LE LOCAL PASSE", () => {
     hl.poserHorsLigne(true);
-    const s = session();
     const journal: string[] = [];
-    expect(hl.armerHorsLigne(s, (l: string) => journal.push(l))).toBe(true);
-    expect(s.repondre("https://cdn.jsdelivr.net/npm/onnx/a.wasm")).toEqual({ cancel: true });
-    expect(s.repondre("https://cdn.jsdelivr.net/npm/onnx/b.wasm")).toEqual({ cancel: true });
-    expect(s.repondre("file:///C:/attic/dist/index.html")).toEqual({});
-    expect(s.repondre("http://localhost:5175/src/main.tsx")).toEqual({});
+    const couper = (a: string) => hl.coupeeHorsLigne(a, (l: string) => journal.push(l));
+    expect(couper("https://cdn.jsdelivr.net/npm/onnx/a.wasm")).toBe(true);
+    expect(couper("https://cdn.jsdelivr.net/npm/onnx/b.wasm")).toBe(true);
+    expect(couper("file:///C:/attic/dist/index.html")).toBe(false);
+    expect(couper("http://localhost:5175/src/main.tsx")).toBe(false);
     expect(journal).toEqual(["[attic] hors ligne strict : requête vers https://cdn.jsdelivr.net coupée"]);
   });
 });
