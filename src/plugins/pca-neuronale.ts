@@ -51,8 +51,8 @@ export const fiches: FicheAudio[] = ([
       },
       {
         nom: "Époques", nomEn: "Epochs", type: "nombre", plage: [1, 1000], pas: 1, defaut: 100, unite: "",
-        doc: "Nombre maximal d'époques d'entraînement. Le budget-temps peut arrêter plus tôt.",
-        docEn: "Maximum number of training epochs. Time budget may stop earlier.",
+        doc: "Nombre maximal d'époques d'entraînement. Avec « Budget » à 0, le nombre d'époques est borné d'après la taille du calcul ; avec un budget positif, l'entraînement s'arrête quand ce temps est écoulé.",
+        docEn: "Maximum number of training epochs. With « Budget » at 0, the number of epochs is bounded by the size of the computation; with a positive budget, training stops once that time has elapsed.",
       },
       {
         nom: "Apprentissage", nomEn: "Learning rate", type: "nombre", plage: [0.0001, 0.01], pas: 0.0001, defaut: 0.001, unite: "",
@@ -61,14 +61,14 @@ export const fiches: FicheAudio[] = ([
       },
       {
         nom: "Graine", graine: true, nomEn: "Seed", type: "nombre", plage: [0, 999999], pas: 1, defaut: 1, unite: "",
-        doc: "Graine pour l'initialisation des poids et le mêlage des trames. Même piste, mêmes réglages et même graine rendent le même résultat tant que l'entraînement va jusqu'au bout. S'il s'arrête sur « Budget », le point d'arrêt dépend de la machine et deux passes diffèrent ; le message le dit alors.",
-        docEn: "Seed for weight initialization and frame shuffling. Same track, same settings and same seed give the same result as long as training runs to its end. If it stops on « Budget », the stopping point depends on the machine and two passes differ; the message says so when that happens.",
+        doc: "Graine pour l'initialisation des poids et le mêlage des trames. Même piste, mêmes réglages et même graine rendent le même résultat avec « Budget » à 0. Avec un budget positif qui arrête l'entraînement, le point d'arrêt dépend de la machine et deux passes diffèrent ; le message le dit alors.",
+        docEn: "Seed for weight initialization and frame shuffling. Same track, same settings and same seed give the same result with « Budget » at 0. With a positive budget that stops training, the stopping point depends on the machine and two passes differ; the message says so when that happens.",
       },
       {
         nom: "Budget", nomEn: "Budget", type: "nombre", plage: [0, 300000], pas: 1000, defaut: 0, unite: "ms",
         budget: true,
-        doc: "Budget temps d'entraînement en millisecondes. 0 = automatique (dépend de n_frames × n_bins). Un budget qui interrompt l'entraînement rend le résultat non reproductible, le point d'arrêt dépendant de la machine ; voir « Graine ».",
-        docEn: "Training time budget in milliseconds. 0 = automatic (depends on n_frames × n_bins). A budget that interrupts training makes the result non reproducible, the stopping point depending on the machine; see « Seed ».",
+        doc: "Budget temps d'entraînement en millisecondes. 0 = automatique : le nombre d'époques est borné d'après la taille du calcul, et le résultat est reproductible. Un budget positif qui interrompt l'entraînement rend le résultat non reproductible, le point d'arrêt dépendant de la machine ; voir « Graine ».",
+        docEn: "Training time budget in milliseconds. 0 = automatic: the number of epochs is bounded by the size of the computation, and the result is reproducible. A positive budget that interrupts training makes the result non reproducible, the stopping point depending on the machine; see « Seed ».",
       },
     ],
     async executer(ctx) {
