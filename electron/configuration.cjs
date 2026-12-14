@@ -52,6 +52,31 @@ const path = require("path");
 const { dossierRessourcesVoulu } = require("./dossier-ressources.cjs");
 
 /**
+ * Ce que le défaut d'une clé lit de la machine : `lireConfiguration` le pose entier.
+ *
+ * @typedef {object} ContexteDeLaMachine
+ * @property {string | null} systeme  `windows`, `linux`, ou `null` hors des deux ;
+ * @property {string} home
+ * @property {string} userData
+ * @property {string} ressources
+ * @property {Record<string, string | undefined>} env
+ * @property {{ totale?: number, contrainte?: number } | null} memoire  en octets.
+ */
+
+/**
+ * Une clé du schéma ; voir `SCHEMA`.
+ *
+ * @typedef {object} Cle
+ * @property {string} type  l'un de `TYPES` ;
+ * @property {unknown} defaut  une valeur, ou une fonction du `ContexteDeLaMachine` ;
+ * @property {number} [min]
+ * @property {number} [max]
+ * @property {readonly string[]} [valeurs]
+ * @property {readonly string[]} [systemes]
+ * @property {string} [env]
+ */
+
+/**
  * Les clés que le fichier peut porter.
  *
  * Une clé s'écrit `{ type, defaut, ...bornes, systemes?, env? }`, où `type` est l'un de `TYPES`,
@@ -130,8 +155,10 @@ const SCHEMA = Object.freeze({
  *
  * `dossierRessourcesVoulu` parle le `path` de l'hôte pour Windows : sous une CI Linux, il rendrait
  * `C:\…\attic/ressources`. Le chemin est donc normalisé par le module de son système.
+ *
+ * @param {ContexteDeLaMachine} [contexte]  le défaut `{}` rend `null` avant de lire `home`.
  */
-function dossierModelesDeLaMachine({ systeme, userData, home, env } = {}) {
+function dossierModelesDeLaMachine({ systeme, userData, home, env } = /** @type {ContexteDeLaMachine} */ ({})) {
   if (!systeme || !userData) return null;
   const voulu = dossierRessourcesVoulu({ plateforme: systeme === "windows" ? "win32" : "linux", userData, home, env: env ?? {} });
   return (systeme === "windows" ? path.win32 : path.posix).normalize(voulu);
@@ -151,6 +178,8 @@ const BUDGET_REFERENCE_GIO = 16;
  * mémoire de la machine dans `totalmem`, et le noyau le tue à sa propre limite. `constrainedMemory`
  * rend 0 sans contrainte, et parfois un nombre immense : seule une limite plus basse compte. Sous
  * Windows, la machine. Sans mesure (un test, un contexte incomplet), la machine de référence.
+ *
+ * @param {Partial<ContexteDeLaMachine>} [contexte]
  */
 function budgetDeLaMachine({ systeme, memoire } = {}) {
   const totale = Number(memoire?.totale) || 0;
@@ -162,6 +191,7 @@ function budgetDeLaMachine({ systeme, memoire } = {}) {
 
 /** Le nom de section de chaque plateforme de Node qu'Attic sert. */
 const SYSTEMES = Object.freeze({ win32: "windows", linux: "linux" });
+/** @type {readonly string[]} */
 const SECTIONS = Object.freeze(Object.values(SYSTEMES));
 
 const systemeDe = (plateforme) => SYSTEMES[plateforme] ?? null;
@@ -269,10 +299,16 @@ function verifier(d, v, contexte) {
  * Rend `{ valeurs, sources, problemes }`, figés. `sources` dit d'où vient chaque valeur : `defaut`,
  * `fichier` ou `environnement`. `texte` peut être vide ou absent : ce sont alors les défauts, et
  * l'environnement.
+ *
+ * @param {{ texte?: string, plateforme?: string, env?: Record<string, string | undefined>, home?: string,
+ *   userData?: string, ressources?: string, memoire?: ContexteDeLaMachine["memoire"],
+ *   schema?: Readonly<Record<string, Cle>> }} [options]
  */
 function lireConfiguration({ texte = "", plateforme, env = {}, home = "", userData = "", ressources = "", memoire = null, schema = SCHEMA } = {}) {
   const systeme = systemeDe(plateforme);
+  /** @type {Record<string, any>} chaque clé a le type de son schéma : nombre, chemin, liste ou choix. */
   const valeurs = {};
+  /** @type {Record<string, "defaut" | "fichier" | "environnement">} */
   const sources = {};
   const problemes = [];
   // LE DÉFAUT D'UN CHEMIN EST CELUI DE CETTE MACHINE, calculé depuis ce que l'installeur a posé ;
@@ -335,6 +371,11 @@ function fichierAppliquable({ plateforme, mode }) {
  *
  * `systeme` y est, `windows` ou `linux` : l'interface en a besoin pour la marge du budget mémoire,
  * plus large sous Linux (pièce C2), et ne doit pas le deviner.
+ *
+ * @param {{ chemin: string, plateforme: string, env?: Record<string, string | undefined>, home?: string,
+ *   userData?: string, ressources?: string, memoire?: ContexteDeLaMachine["memoire"],
+ *   lire: (chemin: string) => string, statut: (chemin: string) => { mode: number },
+ *   schema?: Readonly<Record<string, Cle>> }} options
  */
 function chargerConfiguration({ chemin, plateforme, env = {}, home = "", userData = "", ressources = "", memoire = null, lire, statut, schema = SCHEMA }) {
   const commun = { plateforme, env, home, userData, ressources, memoire, schema };
@@ -368,6 +409,8 @@ function chargerConfiguration({ chemin, plateforme, env = {}, home = "", userDat
  *
  * SE RELIT SANS UN PROBLÈME, et c'est ce qui le rend sûr à recopier : seules y sont les clés qui ont
  * un sens sur ce système, et une valeur absente (`null`, `undefined`) n'y est pas écrite.
+ *
+ * @param {{ valeurs: Record<string, unknown>, plateforme: string, schema?: Readonly<Record<string, Cle>> }} options
  */
 function proposition({ valeurs, plateforme, schema = SCHEMA }) {
   const systeme = systemeDe(plateforme);

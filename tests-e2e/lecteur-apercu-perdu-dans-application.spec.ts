@@ -62,6 +62,9 @@ function sessionsDeBlobs(profil: string): Map<string, number> {
 
 const LECTEUR = '[data-id="src"] audio';
 
+/** Le temps laissé au second processus pour effacer les blobs de la première instance : voir `perdreLesOctets`. */
+const ATTENTE_EFFACEMENT_MS = 90_000;
+
 /** Le repos du lecteur avant la pression mémoire : voir le second cas, qui en porte la calibration. */
 const REPOS_AVANT_PRESSION_MS = 40000;
 
@@ -107,8 +110,27 @@ async function perdreLesOctets(page: Page, profil: string): Promise<{ origine: s
   const seconde = await lancerSansApplication(profil);
   try {
     await (await seconde.firstWindow()).waitForLoadState("domcontentloaded");
-    await expect.poll(() => premiere.filter((s) => sessionsDeBlobs(profil).has(s)),
-      { timeout: 30000, message: "le second processus doit avoir effacé le dossier de la première instance" }).toEqual([]);
+    // 90 S, ET CE QUI RESTE ÉCRIT QUAND L'EFFACEMENT MANQUE, décision N10-A de Fabien le 2026-12-14.
+    // Sur le runner de la passe de nuit (run 49365826186), le dossier était encore là au bout de 30 s,
+    // quand ce poste le voit effacé à chaque fois ; la cause n'est pas connue. Le temps de
+    // l'effacement s'écrit aussi quand il a lieu : c'est ce que la passe suivante doit dire.
+    const debut = Date.now();
+    let restantes = premiere;
+    for (;;) {
+      restantes = premiere.filter((s) => sessionsDeBlobs(profil).has(s));
+      if (restantes.length === 0 || Date.now() - debut >= ATTENTE_EFFACEMENT_MS) break;
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    const presentes = sessionsDeBlobs(profil);
+    console.log(restantes.length === 0
+      ? `dossier de la première instance effacé en ${((Date.now() - debut) / 1000).toFixed(1)} s`
+      : `dossier de la première instance toujours là au bout de ${ATTENTE_EFFACEMENT_MS / 1000} s`);
+    expect(restantes, [
+      `le second processus doit avoir effacé le dossier de la première instance en ${ATTENTE_EFFACEMENT_MS / 1000} s.`,
+      `Il reste ${restantes.length} dossier(s) sur ${premiere.length} : `
+        + restantes.map((s) => `${s} (${presentes.get(s) ?? 0} fichier(s))`).join(", "),
+      `Sous blob_storage : ${[...presentes].map(([s, n]) => `${s} (${n})`).join(", ") || "rien"}.`,
+    ].join("\n")).toEqual([]);
   } finally {
     await seconde.close();
   }

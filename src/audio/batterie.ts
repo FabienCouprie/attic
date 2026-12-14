@@ -17,6 +17,7 @@
 // chaque pas est un chiffre 0–9.
 import { plafonnerCrete } from "./commun";
 import { frequenceDeTravail } from "./frequence-de-travail";
+import { relierEnArbre } from "./somme-en-arbre";
 /** Combien de pistes avait l'ancien séquenceur binaire : kick, snare, charley fermé, ouvert, clap. */
 export const PISTES_MOTIF_BINAIRE = 5;
 /**
@@ -302,6 +303,8 @@ export async function genererRythmeCantor(
   const v = Math.max(0, Math.min(1, volume / 100));
 
   const grille = genererGrilleCantor(pasParMesure, Math.max(1, profondeur), subdivision, partieRetiree, hasard);
+  // LES VOIX REJOIGNENT LA DESTINATION EN ARBRE, et non une à une : voir `somme-en-arbre.ts`.
+  const voix: AudioNode[] = [];
 
   function jouerKick(debut: number, vol: number) {
     const gVol = vol * v * 0.8;
@@ -312,14 +315,14 @@ export async function genererRythmeCantor(
     const g = offline.createGain();
     g.gain.setValueAtTime(gVol, debut);
     g.gain.exponentialRampToValueAtTime(0.001, debut + 0.25);
-    osc.connect(g); g.connect(offline.destination);
+    osc.connect(g); voix.push(g);
     osc.start(debut); osc.stop(debut + 0.3);
     const cOsc = offline.createOscillator();
     cOsc.type = "square"; cOsc.frequency.value = 1000;
     const cG = offline.createGain();
     cG.gain.setValueAtTime(gVol * 0.2, debut);
     cG.gain.exponentialRampToValueAtTime(0.001, debut + 0.003);
-    cOsc.connect(cG); cG.connect(offline.destination);
+    cOsc.connect(cG); voix.push(cG);
     cOsc.start(debut); cOsc.stop(debut + 0.01);
   }
 
@@ -330,7 +333,7 @@ export async function genererRythmeCantor(
     const g = offline.createGain();
     g.gain.setValueAtTime(gVol * 0.4, debut);
     g.gain.exponentialRampToValueAtTime(0.001, debut + 0.08);
-    osc.connect(g); g.connect(offline.destination);
+    osc.connect(g); voix.push(g);
     osc.start(debut); osc.stop(debut + 0.1);
     const nLen = Math.ceil(0.12 * sr);
     const buf = offline.createBuffer(1, nLen, sr);
@@ -341,7 +344,7 @@ export async function genererRythmeCantor(
     const nG = offline.createGain();
     nG.gain.setValueAtTime(gVol, debut);
     nG.gain.exponentialRampToValueAtTime(0.001, debut + 0.12);
-    src.connect(f); f.connect(nG); nG.connect(offline.destination);
+    src.connect(f); f.connect(nG); voix.push(nG);
     src.start(debut); src.stop(debut + 0.15);
   }
 
@@ -356,7 +359,7 @@ export async function genererRythmeCantor(
     const nG = offline.createGain();
     nG.gain.setValueAtTime(gVol, debut);
     nG.gain.exponentialRampToValueAtTime(0.001, debut + 0.04);
-    src.connect(f); f.connect(nG); nG.connect(offline.destination);
+    src.connect(f); f.connect(nG); voix.push(nG);
     src.start(debut); src.stop(debut + 0.05);
   }
 
@@ -380,6 +383,7 @@ export async function genererRythmeCantor(
     }
   }
 
+  relierEnArbre(offline, voix, offline.destination);
   const rendu = await offline.startRendering();
   const barLen = Math.round(totalPas * dureePas * sr);
   if (barLen >= rendu.length) return rendu;

@@ -29,7 +29,8 @@ on:
     # l'heure pile, où GitHub retarde les départs.
     - cron: '17 1 * * 1'
   workflow_dispatch:
-  # UNE PULL REQUEST QUI TOUCHE CE WORKFLOW OU SON BILAN LE FAIT TOURNER, et celles-là seulement.
+  # UNE PULL REQUEST QUI TOUCHE CE WORKFLOW, SON BILAN OU SON ÉCRAN LE FAIT TOURNER, et celles-là
+  # seulement.
   # Décision N1-A de Fabien, le 2026-12-14 : c'est la seule voie pour mesurer une modification de
   # ce fichier avant sa fusion, puisqu'un `schedule:` ne part que depuis la branche par défaut et
   # que `workflow_dispatch` n'y lance que la version déjà fusionnée. Une passe qu'on y branche se
@@ -39,6 +40,7 @@ on:
     paths:
       - '.github/workflows/e2e-nuit.yml'
       - 'scripts/bilan-passe-e2e.mjs'
+      - 'scripts/ecran-du-runner.ps1'
 
 permissions:
   contents: read
@@ -56,8 +58,8 @@ jobs:
     # LA DURÉE EST BORNÉE À TROIS NIVEAUX, et chacun tient ce que l'autre ne tient pas. Playwright
     # s'arrête de lui-même à `--global-timeout` en écrivant ses rapports ; l'étape tombe dix minutes
     # plus tard s'il ne l'a pas fait ; le job tombe après la préparation et le dépôt de l'artefact.
-    # Les trois sont larges : la dernière durée connue de la passe complète, 21,4 min, date de
-    # 43 specs, et la première passe de ce workflow dira la vraie.
+    # Les trois sont larges : la première passe de ce workflow, le 2026-12-14 (run 49365826186), a
+    # pris 104,7 min pour 345 cas.
     timeout-minutes: 240
     steps:
       - name: Checkout
@@ -110,6 +112,19 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # LE CORPUS DES CHORALS DE BACH EST POSÉ ICI, décision N6-A de Fabien, le 2026-12-14. L'exemple
+      # `deux-corpus-trois-harmonisations` le lit par « Lire un corpus » ; sans lui, le serveur rend
+      # `index.html` à sa place, et `empreintes-exemples` comme `journal-de-passe` rougissaient sur
+      # « Unexpected token '<' ». Git l'ignore. `scripts/modeles.cjs` le tire de la release `assets`
+      # et vérifie son empreinte au manifeste avant de le poser.
+      - name: Download the Bach chorale corpus
+        run: |
+          node scripts/modeles.cjs --telecharger corpus-chorals-bach-3
+          if ($LASTEXITCODE -ne 0) { throw "Le téléchargement du corpus de Bach a échoué (code $LASTEXITCODE)." }
+          if (-not (Test-Path 'public\oonx\corpus-chorals-bach-dcml-3.json')) {
+            throw "Le corpus de Bach est absent de public\oonx après son téléchargement."
+          }
+
       # Comme l'étape « Empreintes » de `ci.yml`, et pour les mêmes raisons : les specs qui
       # n'ouvrent pas Electron pilotent un VRAI Chromium, que `npm ci` ne ramène pas.
       - name: Install Chromium
@@ -123,6 +138,15 @@ jobs:
               throw "Chromium est absent : aucun dossier chromium-* sous $env:LOCALAPPDATA\ms-playwright. Le téléchargement a-t-il abouti ?"
             }
           }
+
+      # L'ÉCRAN DU RUNNER PASSE EN 1920 × 1080, décision N11-A de Fabien, le 2026-12-14. Il fait
+      # 1024 × 768 : la fenêtre d'Electron y tombait à 1008 × 681, et l'inspecteur couvrait le nœud
+      # que `ouverture-sans-reecriture` et `persistance-aller-retour` déplacent à la souris. Le script
+      # écrit l'écran obtenu dans le résumé du run. L'ÉTAPE NE BLOQUE PAS : un écran resté petit coûte
+      # ces deux specs, et non la passe entière ; elle s'affiche alors en échec, avec sa raison.
+      - name: Screen resolution
+        continue-on-error: true
+        run: ./scripts/ecran-du-runner.ps1
 
       # TOUT LE DOSSIER, UN SPEC APRÈS L'AUTRE : `playwright.config.ts` tient un seul worker. Chaque
       # spec qui sert l'application allume son propre vite sur son propre port, et l'éteint.

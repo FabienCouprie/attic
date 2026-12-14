@@ -22,11 +22,18 @@
 const { SCHEMA: SCHEMA_MEDIA } = require("./plage-media.cjs");
 const { SCHEMA: SCHEMA_RESSOURCE } = require("./ressource-locale.cjs");
 const { estLeFichierDeLApplication } = require("./fichiers-de-l-application.cjs");
+const { sourcesConnect } = require("./sorties-de-la-page.cjs");
 
-/** Les adresses qu'une page peut joindre. Les mêmes pour le document et pour le cadre. */
-const CONNECT = `connect-src 'self' ${SCHEMA_RESSOURCE}: https://huggingface.co https://cdn.jsdelivr.net https://*.hf.co `
-  + "https://*.xet-bridge-us.hf.co https://tfhub.dev https://*.tfhub.dev https://storage.googleapis.com "
-  + "https://*.kaggle.com https://*.googleusercontent.com http://127.0.0.1:11434 http://localhost:11434 blob: data:";
+/**
+ * Les adresses qu'une page peut joindre. Les mêmes pour le document et pour le cadre.
+ *
+ * LES ADRESSES DISTANTES SONT CELLES DE `sorties-de-la-page.cjs` (D13-A), que le filtre de la session
+ * tient aussi, pour les workers que cette politique n'atteint pas. tfhub, `storage.googleapis.com`,
+ * Kaggle et googleusercontent en sont sortis le 2026-12-14 : la page ne s'en sert plus, et l'« URL
+ * modèle » de DDSP passe par le principal (`telecharger:url`).
+ */
+const CONNECT = `connect-src 'self' ${SCHEMA_RESSOURCE}: ${sourcesConnect()} `
+  + "http://127.0.0.1:11434 http://localhost:11434 blob: data:";
 
 /**
  * La politique du document.
@@ -144,10 +151,13 @@ function estFichierDeLApplication(url, nom, { developpement, dossierDist, platef
  * D9-A). Elles étaient données à toute adresse dont le chemin finissait par leur nom : un fichier
  * nommé `cadre-noeud.html`, pris n'importe où sur le disque, recevait `eval` et le script en ligne.
  *
- * @param developpement l'adresse du serveur de développement QUAND L'APPLICATION TOURNE EN
- *   DÉVELOPPEMENT, et rien sinon. Seul le document servi par cette origine reçoit
- *   `CSP_DOCUMENT_DEVELOPPEMENT` ; l'application construite n'en passe jamais.
- * @param dossierDist le dossier des pages de l'application construite.
+ * @param {unknown} url
+ * @param {object} [contexte]
+ * @param {string | null} [contexte.developpement] l'adresse du serveur de développement QUAND
+ *   L'APPLICATION TOURNE EN DÉVELOPPEMENT, et rien sinon. Seul le document servi par cette origine
+ *   reçoit `CSP_DOCUMENT_DEVELOPPEMENT` ; l'application construite n'en passe jamais.
+ * @param {string | null} [contexte.dossierDist] le dossier des pages de l'application construite.
+ * @param {string} [contexte.plateforme]
  */
 function politiquePour(url, { developpement = null, dossierDist = null, plateforme = process.platform } = {}) {
   if (estFichierDeLApplication(url, PAGE_CADRE, { developpement, dossierDist, plateforme })) return CSP_CADRE;

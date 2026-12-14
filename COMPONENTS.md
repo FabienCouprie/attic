@@ -12987,10 +12987,10 @@ Neural PCA: trains a non-linear autoencoder on the input track's magnitude spect
 | Axes | number | 64 | 1 – 1024, step 1 | Number of axes in the latent space (autoencoder bottleneck). |
 | Layers | number | 2 | 1 – 6, step 1 | Number of hidden layers between input and latent space. Sizes are derived by geometric interpolation. |
 | Activation | choice | ReLU | ReLU / Tanh | Hidden layer activation function. |
-| Epochs | number | 100 | 1 – 1000, step 1 | Maximum number of training epochs. Time budget may stop earlier. |
+| Epochs | number | 100 | 1 – 1000, step 1 | Maximum number of training epochs. With « Budget » at 0, the number of epochs is bounded by the size of the computation; with a positive budget, training stops once that time has elapsed. |
 | Learning rate | number | 0.001 | 0.0001 – 0.01, step 0.0001 | Adam optimizer learning rate. |
-| Seed | number | 1 | 0 – 999999, step 1 | Seed for weight initialization and frame shuffling. Same track, same settings and same seed give the same result as long as training runs to its end. If it stops on « Budget », the stopping point depends on the machine and two passes differ; the message says so when that happens. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
-| Budget | number | 0 ms | 0 – 300000 ms, step 1000 | Training time budget in milliseconds. 0 = automatic (depends on n_frames × n_bins). A budget that interrupts training makes the result non reproducible, the stopping point depending on the machine; see « Seed ». |
+| Seed | number | 1 | 0 – 999999, step 1 | Seed for weight initialization and frame shuffling. Same track, same settings and same seed give the same result with « Budget » at 0. With a positive budget that stops training, the stopping point depends on the machine and two passes differ; the message says so when that happens. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
+| Budget | number | 0 ms | 0 – 300000 ms, step 1000 | Training time budget in milliseconds. 0 = automatic: the number of epochs is bounded by the size of the computation, and the result is reproducible. A positive budget that interrupts training makes the result non reproducible, the stopping point depending on the machine; see « Seed ». |
 
 #### Time Stretch (DTW)
 

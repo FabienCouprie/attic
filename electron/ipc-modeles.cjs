@@ -35,7 +35,7 @@ const http = require("http");
 const { refusHorsLigne } = require("./hors-ligne.cjs");
 const { URL: UrlModele } = require("url");
 const { annulerLesTravaux, travauxEnCours } = require("./travaux.cjs");
-const { HOTES_TELECHARGEMENT, hoteDeTelechargementAutorise } = require("./hotes-telechargement.cjs");
+const { HOTES_TELECHARGEMENT, hoteDeTelechargementAutorise, departDeTelechargementAutorise } = require("./hotes-telechargement.cjs");
 const { sondesRessources } = require("./chemins-ressources.cjs");
 const { extraireArchive } = require("./extraire-archive.cjs");
 const {
@@ -71,7 +71,9 @@ function installerIpcModeles({ ipcMain, contexteRessources, dossierRessourcesUti
       }
       const mod = url.protocol === "https:" ? https : http;
       const req = mod.get(url, { headers: { "User-Agent": "Attic/1.0" } }, (res) => {
-        if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+        // Une réponse obtenue par `get` porte toujours son statut, que TypeScript dit facultatif :
+        // il ne manque qu'à une requête reçue par un serveur. D'où les transtypages.
+        if (/** @type {number} */ (res.statusCode) >= 300 && /** @type {number} */ (res.statusCode) < 400 && res.headers.location) {
           const suivante = new UrlModele(res.headers.location, url);
           return resolve(telechargerRedirections(suivante, profondeur + 1));
         }
@@ -82,9 +84,15 @@ function installerIpcModeles({ ipcMain, contexteRessources, dossierRessourcesUti
       req.on("error", (err) => resolve({ erreur: err.message }));
     });
   }
+  // LA PREMIÈRE ADRESSE EST CELLE D'UN POINT DE CONTRÔLE PUBLIÉ (D13-A) : voir `hotes-telechargement.cjs`.
+  // Refusée avant toute connexion, et nommée par son hôte seul.
   ipcMain.handle("telecharger:url", async (_event, urlStr) => {
     try {
       const url = new UrlModele(urlStr);
+      if (!departDeTelechargementAutorise(url)) {
+        console.error(`[attic] telecharger:url REFUSE au depart : ${url.protocol}//${url.hostname}`);
+        return { erreur: `adresse refusee : ${url.hostname} (un point de controle ne se prend que sur tfhub.dev, kaggle.com ou storage.googleapis.com/magentadata/)` };
+      }
       return await telechargerRedirections(url, 0);
     } catch (err) {
       return { erreur: String(err) };
@@ -157,6 +165,8 @@ function installerIpcModeles({ ipcMain, contexteRessources, dossierRessourcesUti
    * automatique d'un composant passent par ici : la vérification d'empreinte, l'extraction entrée par
    * entrée et le refus des chemins qui sortent du dossier ne doivent exister qu'une fois. `dire`
    * reçoit l'avancement ; l'appelant décide où il l'envoie, ou l'ignore.
+   *
+   * @param {(etat: Record<string, unknown>) => void} [dire]
    */
   async function telechargerModeles(file, dire = () => {}) {
     annulationModeles = new AbortController();

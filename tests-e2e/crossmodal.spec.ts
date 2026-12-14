@@ -156,9 +156,15 @@ test.describe("parfum → motif", () => {
     expect(liste!.valeur).toBe("citron"); // le défaut, et non le premier venu
   });
 
-  test("un identifiant que la table ne connaît pas ne produit rien, et le nœud dit ce qu'il connaît", async ({ page }) => {
+  test("un identifiant que la table ne connaît pas cède la place au défaut, et le nœud le dit", async ({ page }) => {
     // La liste déroulante ne peut plus proposer d'odeur inconnue : ce qui se vérifie ici est le
     // repli, pour un fichier de projet qui porterait un identifiant absent de la table.
+    //
+    // LE REPLI EST CELUI DU MOTEUR DEPUIS LE 2026-11-22 (599e14bb) : toute valeur de choix inconnue
+    // devient le défaut déclaré, et le message le dit en nommant le réglage, la valeur refusée et le
+    // défaut employé. Le nœud joue donc « citron ». Ce cas attendait encore l'ancien repli, rien de
+    // joué et le mot « inconnue » ; comme il ne tourne sur aucune pull request, la passe de nuit l'a
+    // vu la première, le 2026-12-14 (décision N5-A).
     test.setTimeout(180000);
     const graphe = {
       nodes: [{ id: "x", position: { x: 0, y: 0 }, data: { ficheId: "parfum-motif", parametres: { "Parfum": "azertyuiop", "Durée": 4 } } }],
@@ -169,14 +175,17 @@ test.describe("parfum → motif", () => {
     await page.waitForSelector(".attic-app", { timeout: 20000 });
     await page.click(".attic-btn-lancer");
     await page.waitForFunction(
-      () => (document.querySelector('.react-flow__node[data-id="x"] .attic-node-message')?.textContent ?? "").length > 10,
+      () => (document.querySelector('.react-flow__node[data-id="x"] .attic-node-message')?.textContent ?? "").includes("azertyuiop"),
       null, { timeout: 120000 },
     );
     const message = (await page.textContent('.react-flow__node[data-id="x"] .attic-node-message')) ?? "";
     console.log("message :", message);
-    expect(message).toMatch(/inconnue|Unknown/);
-    expect(message).toContain("citron"); // la liste de ce qu'il connaît
-    // Et aucun son n'a été fabriqué sur un mot qu'on n'a pas compris.
-    expect(await page.evaluate(() => document.querySelectorAll('.react-flow__node[data-id="x"] audio').length)).toBe(0);
+    expect(message).toContain("« Parfum » : « azertyuiop » n'est aucune de ses options");
+    expect(message).toContain("son défaut, « citron », est employé à la place");
+    // Et le nœud a joué ce défaut : son lecteur paraît.
+    await expect.poll(
+      () => page.evaluate(() => document.querySelectorAll('.react-flow__node[data-id="x"] audio').length),
+      { timeout: 30000, message: "le nœud doit avoir joué le parfum par défaut" },
+    ).toBeGreaterThan(0);
   });
 });
