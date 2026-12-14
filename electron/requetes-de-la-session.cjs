@@ -17,7 +17,11 @@ const { fichierHorsDeLApplication } = require("./fichiers-de-l-application.cjs")
 const { coupeeHorsLigne } = require("./hors-ligne.cjs");
 const { refusDeSortie } = require("./sorties-de-la-page.cjs");
 
-/** Le mot du journal pour une sortie refusée : l'origine seule, jamais l'adresse entière. */
+/**
+ * Le mot du journal pour une sortie refusée : l'origine seule, jamais l'adresse entière.
+ *
+ * @param {NonNullable<ReturnType<typeof refusDeSortie>>} r
+ */
 const motDuRefus = (r) => (r.raison === "methode"
   ? `[attic] sortie refusée vers ${r.origine} : méthode ${r.methode} (seuls GET, HEAD et OPTIONS sortent)`
   : `[attic] sortie refusée vers ${r.origine} : adresse hors de la liste des sorties`);

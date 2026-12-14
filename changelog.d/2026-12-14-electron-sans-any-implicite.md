@@ -21,4 +21,8 @@
     précis ont fait paraître six erreurs dans le projet relâché, toutes de typage : trois dans les
     fichiers typés, trois chez `main.cjs`, que `creerFenetre` et deux fonctions de `fenetres.cjs`,
     typées à leur tour, ont levées.
+  - **Les trois `.cjs` que master a ajoutés pendant ce lot entrent typés** : `liens-externes.cjs`,
+    `sorties-de-la-page.cjs` et `veilleur-principal.cjs`, 49 erreurs, et deux lignes neuves de
+    `hotes-telechargement.cjs` et de `requetes-de-la-session.cjs`. Le garde les a refusés à la
+    fusion de master : c'est ce qu'il doit faire d'un fichier neuf.
   - `AGENTS.md` passe à quarante-huit gardes et nomme celui-ci.

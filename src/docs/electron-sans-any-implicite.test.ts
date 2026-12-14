@@ -25,8 +25,9 @@ const RACINE = resolve(__dirname, "../..");
 
 /**
  * LA DETTE : les fichiers d'`electron/` qui portent encore un `any` implicite. Relevée le 2026-12-14
- * sur les 71 ; les 23 qui en portaient au plus six en sont sortis le jour même. Elle ne peut que
- * décroître : un fichier qui n'en porte plus doit en sortir.
+ * sur les 71 ; les 23 qui en portaient au plus six en sont sortis le jour même, et les trois que
+ * master a ajoutés ensuite y sont entrés typés. Elle ne peut que décroître : un fichier qui n'en
+ * porte plus doit en sortir.
  */
 const DETTE = new Set([
   "acestep-plan.cjs", "acestep.cjs", "apollo.cjs", "boite-attic.cjs", "calcul-automatique.cjs",

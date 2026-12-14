@@ -70,7 +70,12 @@ const DEPARTS_TELECHARGEMENT = [
   { hote: "storage.googleapis.com", chemin: "/magentadata/" },
 ];
 
-/** Cette premiere adresse est-elle celle d'un point de controle publie, en HTTPS ? */
+/**
+ * Cette premiere adresse est-elle celle d'un point de controle publie, en HTTPS ?
+ *
+ * @param {{ protocol: string, hostname?: string, username?: string, password?: string,
+ *   pathname?: string } | null | undefined} url
+ */
 function departDeTelechargementAutorise(url) {
   if (!url || url.protocol !== "https:" || url.username || url.password) return false;
   const hote = String(url.hostname ?? "").toLowerCase();
