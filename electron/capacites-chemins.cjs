@@ -19,9 +19,11 @@
 //   · LE RETOUR D'UN DIALOGUE. Quand l'utilisateur a designe un fichier ou un dossier, il a donne
 //     son accord a cet endroit-la. C'est la seule capacite que le rendu peut faire naitre, et il la
 //     fait naitre en demandant un dialogue — pas en nommant un chemin.
-//   · LES DOSSIERS DE L'APPLICATION, `userData` et LE DOSSIER DE TRAVAIL : ils sont a elle. Le
-//     dossier de travail par defaut est choisi par le processus principal dans une liste de
-//     candidats qu'il calcule lui-meme ; le rendu ne fait que le lui demander.
+//   · LES DOSSIERS DE L'APPLICATION, LE DOSSIER DE TRAVAIL et CELUI DES MODELES : ils sont a elle.
+//     Le dossier de travail par defaut est choisi par le processus principal dans une liste de
+//     candidats qu'il calcule lui-meme ; le rendu ne fait que le lui demander. `userData` EN ENTIER
+//     N'EN EST PLUS (D10-A, 2026-12-14) : le processus principal y range ses propres reglages, que la
+//     page reecrivait. Voir `main.cjs`.
 //   · ET CE QUE LE PROPRIETAIRE DECLARE, s'il le veut : la cle `racines` de `config.json`, ou
 //     `ATTIC_RACINES` qui l'emporte.
 //
