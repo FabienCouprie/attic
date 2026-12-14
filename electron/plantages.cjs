@@ -58,6 +58,7 @@ const T = require("./plantages-textes.cjs");
 const { installerFenetreJournal } = require("./fenetre-journal.cjs");
 const { installerBoiteAttic } = require("./boite-attic.cjs");
 const { installerPrincipalOccupe } = require("./principal-occupe.cjs");
+const { installerVeilleur, direMortPendantUnBlocage } = require("./veilleur-principal.cjs");
 
 /** La mort du processus graphique à laquelle Chromium ferme l'application. Mesuré deux fois. */
 const MORT_GPU_FATALE = 6;
@@ -323,6 +324,15 @@ function installerEcouteurs({ app, BrowserWindow, dialog, session, journal, etat
  */
 function constaterInterruption({ journal, etat, precedente, maintenant = new Date() }) {
   if (!precedente || precedente.finie) return null;
+  // MORTE PENDANT UN BLOCAGE DU PRINCIPAL (D68-A) : l'heure de sa dernière ligne n'est pas celle qui
+  // compte, c'est le début du blocage. Voir `veilleur-principal.cjs`.
+  if (precedente.figee) {
+    const depuis = { depuis: T.heureLisible(precedente.figee, maintenant) };
+    return journal.noter({
+      niveau: "avertissement", source: "principal", cle: "seance.interrompue.figee", valeurs: depuis,
+      message: T.formuler(etat.langue, "seance.interrompue.figee", depuis),
+    });
+  }
   const valeurs = { derniere: T.heureLisible(precedente.derniere, maintenant) };
   return journal.noter({
     niveau: "avertissement", source: "principal", cle: "seance.interrompue", valeurs,
@@ -351,7 +361,7 @@ function installerPlantages({ electron, dev, proc = process, systemeFichiers = f
   capturerConsole(console, journal, util.format);
   const lancement = { version: app.getVersion(), electron: proc.versions.electron, plateforme: `${proc.platform} ${os.release()}` };
   journal.noter({ niveau: "info", source: "principal", cle: "demarrage", valeurs: lancement, message: T.formuler(etat.langue, "demarrage", lancement) });
-  constaterInterruption({ journal, etat, precedente });
+  const interruption = constaterInterruption({ journal, etat, precedente });
 
   const fenetre = installerFenetreJournal({ app, BrowserWindow, ipcMain, shell, clipboard, journal, etat, dev });
   // D42-A : LES TROIS DIALOGUES D'ICI PARAISSENT DANS LA BOÎTE D'ATTIC, aux couleurs du thème, et la boîte
@@ -359,10 +369,18 @@ function installerPlantages({ electron, dev, proc = process, systemeFichiers = f
   const boite = installerBoiteAttic({ BrowserWindow, ipcMain, dialog, etat, dev });
   installerEcouteurs({ app, BrowserWindow, dialog: boite, session, journal, etat, proc, ouvrirJournal: fenetre.ouvrir,
     estLeJournal: fenetre.estLeJournal, estUneBoite: boite.estUneBoite });
+  // D68-A : un blocage s'écrit pendant qu'il dure, par un fil veilleur qui lit le battement du témoin de
+  // D31-A ; une séance morte pendant un blocage se dit au lancement. Voir `veilleur-principal.cjs`.
+  const veilleur = installerVeilleur({ app, chemin: journal.chemin, etat });
+  if (interruption && interruption.cle === "seance.interrompue.figee") {
+    direMortPendantUnBlocage({ app, boite, depuis: interruption.valeurs.depuis, formuler: (cle, valeurs) => T.formuler(etat.langue, cle, valeurs),
+      ouvrirJournal: fenetre.ouvrir, estAEcarter: (contenu) => fenetre.estLeJournal(contenu) || boite.estUneBoite(contenu) });
+  }
   // D31-A : un principal occupé plus de 2 s s'écrit au journal. Voir `principal-occupe.cjs`.
   installerPrincipalOccupe({ app, ipcMain, noter: (cle, valeurs) => journal.noter({
-    niveau: "avertissement", source: "principal", cle, valeurs, message: T.formuler(etat.langue, cle, valeurs) }) });
-  return { journal, etat, fenetre };
+    niveau: "avertissement", source: "principal", cle, valeurs, message: T.formuler(etat.langue, cle, valeurs) }), battre: veilleur.battre });
+  // LA BOÎTE ET L'ÉTAT servent aussi aux liens externes (D12-A) : voir `liens-externes.cjs`.
+  return { journal, etat, fenetre, boite };
 }
 
 module.exports = {

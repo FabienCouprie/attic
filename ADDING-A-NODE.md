@@ -319,6 +319,12 @@ to date:
   which lists every node with its size; `npm run docs:compatibilite` adds the node to
   `COMPATIBILITE.json`. The whole line, `docs:dependances` and `docs:modulables` included, is in
   `AGENTS.md` §5.
+- **The sound fingerprints.** `src/docs/couverture-empreintes.test.ts` requires every catalogue
+  node to be in `tests-e2e/empreintes.json` (add it to `SURVEILLES` of `tests-e2e/empreintes.spec.ts`
+  and record its fingerprint, `AGENTS.md` §5), or declared in
+  `tests-e2e/empreintes-hors-de-portee.json` under one of the reasons that file lists, with the
+  detail that reason requires. A node that renders sound reproducibly goes into the base, not into
+  the `aEmpreindre` debt, whose ceiling only goes down.
 - **The announced counts.** `src/docs/generer-catalogue.test.ts` checks the number of nodes written
   in `README.md`, `package.json` and `AGENTS.md`, and in `AGENTS.md` the number of components that
   render audio, that have a seed, and that are watched by the fingerprints.
