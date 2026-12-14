@@ -33,6 +33,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { prochaineBoite, remplacerLaBoiteDuSysteme, repondre } from "./boite-du-principal";
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BUILD = join(RACINE, "dist", "index.html");
@@ -144,6 +145,7 @@ test.describe.serial("la fenêtre reste sur l'application, et le pont ne répond
       return shell.openExternal.toString().includes("__ouvertes");
     });
     expect(remplace, "shell.openExternal n'a pas pu être remplacé : l'épreuve ouvrirait le navigateur").toBe(true);
+    await remplacerLaBoiteDuSysteme(application);
   });
 
   test.afterAll(async () => {
@@ -157,11 +159,15 @@ test.describe.serial("la fenêtre reste sur l'application, et le pont ne répond
     expect(await pontRepond(page)).toBe("repondu");
   });
 
+  // L'HÔTE DE L'ÉPREUVE N'EST PAS CITÉ PAR ATTIC : le lien passe par la boîte des liens externes (D12-A,
+  // voir `liens-externes-dans-application.spec.ts`), et « Ouvrir » l'envoie au navigateur du système.
   test("UN LIEN WEB SANS CIBLE NE FAIT PAS QUITTER L'APPLICATION, ET PART AU NAVIGATEUR DU SYSTÈME", async () => {
     const url = `${origineEtrangere}/etrangere.html`;
+    const boite = prochaineBoite(application);
     await cliquerUnLien(url);
+    await repondre(await boite, "Ouvrir");
     expect(page.url(), "la fenêtre a suivi le lien").toBe(adresseApplication());
-    expect(await ouvertes()).toContain(url);
+    await expect.poll(ouvertes).toContain(url);
     expect(await pontRepond(page)).toBe("repondu");
   });
 
@@ -173,9 +179,13 @@ test.describe.serial("la fenêtre reste sur l'application, et le pont ne répond
   });
 
   test("UNE NAVIGATION DEMANDÉE PAR SCRIPT EST REFUSÉE", async () => {
+    const avant = (await ouvertes()).length;
+    const boite = prochaineBoite(application);
     await page.evaluate((url) => { setTimeout(() => { location.href = url; }, 0); }, `${origineEtrangere}/redirige`);
+    await repondre(await boite, "Annuler");
     await page.waitForTimeout(1500);
     expect(page.url(), "la fenêtre a suivi le script").toBe(adresseApplication());
+    expect((await ouvertes()).length, "l'adresse s'est ouverte sans le oui de la personne").toBe(avant);
   });
 
   test("LE PONT REFUSE UNE PAGE QUI N'EST PAS CELLE DE L'APPLICATION, sans la laisser attendre", async () => {

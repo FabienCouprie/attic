@@ -19,7 +19,8 @@
 //
 // Posée par `web-contents-created`, donc sur tout contenu web, la fenêtre du journal comprise. Une
 // adresse web refusée part au navigateur du système, comme le fait déjà `setWindowOpenHandler` pour
-// `window.open` : un lien cliqué doit bien s'ouvrir quelque part. Une redirection refusée ne s'ouvre
+// `window.open` : un lien cliqué doit bien s'ouvrir quelque part ; par `liens-externes.cjs` depuis D12-A,
+// qui demande pour tout hôte que n'a pas cité Attic. Une redirection refusée ne s'ouvre
 // pas : elle vient d'un serveur, et non d'un geste. Les outils de développement gardent leurs pages.
 //
 // ═══ LE PONT ═══
@@ -156,7 +157,7 @@ function garderLaNavigation(contenu, regle, { shell, journal }) {
     const web = Boolean(u) && (/** @type {URL} */ (u).protocol === "http:" || /** @type {URL} */ (u).protocol === "https:");
     if (ouvrir && web) Promise.resolve(shell.openExternal(/** @type {URL} */ (u).href)).catch(() => {});
     journal.warn(`[attic] navigation refusée vers ${destinationDe(u)}`
-      + (ouvrir && web ? ", ouverte dans le navigateur du système" : ""));
+      + (ouvrir && web ? ", passée aux liens externes (D12-A)" : ""));
   };
   contenu.on("will-navigate", surNavigation(true));
   contenu.on("will-redirect", surNavigation(false));
