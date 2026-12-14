@@ -151,15 +151,14 @@ export const fiches: FicheAudio[] = ([
         const outputPath = await api.sauvegarderNodeZip({ defaultPath: `${nodeId}.zip` });
         if (!outputPath) return { valeurs: [], message: traduire("msg.export_annul") };
 
-        let assetsDir = null;
-        if (api.cheminAssetsNode) assetsDir = await api.cheminAssetsNode(nodeId);
-
+        // LES ASSETS SE PRENNENT PAR L'IDENTIFIANT, côté processus principal (D11-A) : la page ne
+        // nomme plus aucun dossier à emballer.
         const res = await api.exporterNodeZip({
           manifest,
           executerCode,
           notice,
           dependencies: manifest.dependencies,
-          assetsDir,
+          nodeId,
           outputPath,
         });
 
