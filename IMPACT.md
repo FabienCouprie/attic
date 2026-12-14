@@ -31,9 +31,10 @@ huit épreuves Playwright, et huit seulement, par deux commandes. La première e
 La seconde est `npm run test:empreintes`, la base du son des composants surveillés
 (`tests-e2e/empreintes.json`).
 
-**Toute autre épreuve de `tests-e2e/` ne tourne pas sur une pull request.** Elle tourne chaque nuit,
-avec tout le dossier, par `.github/workflows/e2e-nuit.yml`, sur `master` : ce n'est pas un contrôle
-requis, et un rouge s'y lit le lendemain dans le bilan du run, après la fusion et non avant. Les
+**Toute autre épreuve de `tests-e2e/` ne tourne pas sur une pull request.** Elle tourne une nuit par
+semaine, celle du dimanche au lundi, avec tout le dossier, par `.github/workflows/e2e-nuit.yml`, sur
+`master`. Ce n'est pas un contrôle requis, et un rouge s'y lit dans le bilan du run, après la
+fusion et non avant. Les
 relancer avant de fusionner est l'objet des lignes « À relancer » ci-dessous. Quatre précautions
 valent pour toutes :
 

@@ -1,6 +1,6 @@
 name: E2E de nuit
 
-# LA PASSE DE BOUT EN BOUT COMPLÈTE TOURNE ICI, CHAQUE NUIT, ET NULLE PART AILLEURS.
+# LA PASSE DE BOUT EN BOUT COMPLÈTE TOURNE ICI, UNE NUIT PAR SEMAINE, ET NULLE PART AILLEURS.
 #
 # `tests-e2e/` compte 126 specs (344 cas au 2026-12-14). `ci.yml` en lance neuf : huit par
 # `npm run test:electron`, un par `npm run test:empreintes`. Les cent dix-sept autres ne tournaient
@@ -9,7 +9,13 @@ name: E2E de nuit
 # POURQUOI À PART, ET NON DANS `ci.yml`. Le commentaire de son étape « Empreintes » le dit : « Mettre
 # en CI une passe de 21 min la ferait désactiver ». La CI requise reste rapide ; celle-ci n'est PAS un
 # contrôle requis, et ne doit pas le devenir : seul « Lint, build and test » l'est. Un rouge ici
-# n'empêche aucune fusion. Il se lit le matin, dans le bilan du run et dans son artefact.
+# n'empêche aucune fusion. Il se lit le lundi matin, dans le bilan du run et dans son artefact.
+#
+# POUR L'ARRÊTER quand le besoin aura cessé, sans commit : `gh workflow disable e2e-nuit.yml`, ou
+# dans l'onglet Actions, « E2E de nuit », « Disable workflow ». Plus rien ne le lance alors, ni la
+# planification, ni une pull request, ni la main ; `gh workflow enable e2e-nuit.yml` le rétablit.
+# Retirer le bloc `schedule:` par une pull request arrête la seule planification. GitHub coupe
+# aussi de lui-même un workflow planifié après soixante jours sans activité sur le dépôt.
 #
 # CE QUI S'IGNORE ICI, ET LE DIT. Les specs qui attendent un modèle absent, un outil natif ou une
 # demande explicite (un guichet comme `mesurer`, une épreuve longue comme `CSP_STRICTE=1`) se sautent
@@ -17,8 +23,11 @@ name: E2E de nuit
 
 on:
   schedule:
-    # 01:17 UTC, soit 02:17 à Paris en hiver. Pas sur l'heure pile, où GitHub retarde les départs.
-    - cron: '17 1 * * *'
+    # UNE FOIS PAR SEMAINE, décision N3-B de Fabien le 2026-12-14 : le lundi à 01:17 UTC, soit
+    # 02:17 à Paris en hiver, la nuit du dimanche au lundi. Chaque nuit attribuait une régression à
+    # moins de PR, mais un rouge qui dure se serait annoncé par un courriel chaque matin. Pas sur
+    # l'heure pile, où GitHub retarde les départs.
+    - cron: '17 1 * * 1'
   workflow_dispatch:
   # UNE PULL REQUEST QUI TOUCHE CE WORKFLOW OU SON BILAN LE FAIT TOURNER, et celles-là seulement.
   # Décision N1-A de Fabien, le 2026-12-14 : c'est la seule voie pour mesurer une modification de

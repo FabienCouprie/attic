@@ -1,11 +1,13 @@
 ### Added
 
-- **LA PASSE DE BOUT EN BOUT COMPLÈTE TOURNE CHAQUE NUIT.** Remède à la critique « 2 des 114 specs
+- **LA PASSE DE BOUT EN BOUT COMPLÈTE TOURNE UNE NUIT PAR SEMAINE.** Remède à la critique « 2 des 114 specs
   Playwright tournent en CI, sans passe planifiée pour les autres », accepté par Fabien le
   2026-12-14 (« Oui, les trois »). Relevé ce jour-là sur `master` : `tests-e2e/` compte 126 specs et
   344 cas, et `ci.yml` n'en lance que neuf. Aucun workflow n'était planifié. La passe complète n'est
   pas mise dans la CI requise, qui doit rester rapide.
-  - **`.github/workflows/e2e-nuit.yml`** tourne chaque nuit à 01:17 UTC, et sur demande. Il prépare
+  - **`.github/workflows/e2e-nuit.yml`** tourne le lundi à 01:17 UTC, la nuit du dimanche au lundi
+    (décision N3-B), et sur demande. `gh workflow disable e2e-nuit.yml` l'arrête sans commit, et
+    son en-tête dit comment le rétablir. Il prépare
     le runner Windows comme `ci.yml` : `npm ci`, le build, le binaire d'Electron, Chromium installé
     et vérifié. Il pose en plus le SoundFont FluidR3 tiré d'`assets.zip` et vérifié à l'octet
     (décision N2-A) : sans lui, les 32 specs qui pilotent un graphe attendraient deux minutes, puis
@@ -36,6 +38,6 @@
 
     Chacune fait tomber son cas.
   - **`IMPACT.md` et le commentaire des empreintes de `ci.yml`** disent désormais que les autres
-    épreuves tournent la nuit, sur `master`, après la fusion.
+    épreuves tournent une nuit par semaine, sur `master`, après la fusion.
   - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur sur les fichiers neufs ; passe
     vitest complète en 584 s, 1139 fichiers passés et 10 sautés, 16 228 cas passés et 49 sautés.
