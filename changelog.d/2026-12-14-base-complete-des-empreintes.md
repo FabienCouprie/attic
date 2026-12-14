@@ -1,0 +1,43 @@
+### Added
+
+- **UNE BASE COMPLÈTE D'EMPREINTES : 222 COMPOSANTS DE PLUS, REJOUÉS PAR LA PASSE E2E HEBDOMADAIRE.** Lot 2 de la demande de Fabien du 2026-12-14 (« Oui, les trois », puis « lot 2 »). Le classement du lot 1 avait rangé 246 composants `aEmpreindre` : mesurés reproductibles au banc, mais dans aucune base.
+  - **Ce qui change.**
+    - `tests-e2e/empreintes-catalogue.json` tient l'empreinte des 222 que le banc mesure tels quels. Chaque entrée porte ses conditions de mesure : toute graine épinglée à 1, les rangs d'entrée nourris quand le premier seul ne suffit pas (22 composants), un réglage imposé (« Déclarer la disposition », en stéréo).
+    - `tests-e2e/empreintes-catalogue.spec.ts` les rejoue. Il ne tourne pas sur les pull requests : la passe e2e hebdomadaire (`e2e-nuit.yml`) lance tout `tests-e2e/`, et lui avec. La CI des pull requests garde sa base rapide de 94, le partage que Fabien a validé.
+    - Il ne s'arrête pas au premier échec : il recueille les échecs et les écarts, puis les rend tous ensemble.
+    - Chaque composant a six minutes, et une ligne d'avancement avant sa mesure. Le banc attend le calcul sans borne : au premier contrôle, la passe est restée vingt-deux minutes sans calculer, sans dire sur quel composant. Ce blocage ne s'est pas reproduit et sa cause n'est pas connue. Un composant qui ne répond plus devient désormais un échec nommé, et le suivant prend une page neuve.
+    - Il n'écrit que les entrées sans empreinte. Une empreinte déjà écrite ne se réécrit que nommée par `REECRIRE=<id>`.
+    - Il coupe la banque SoundFont comme `empreintes.spec.ts`.
+    - La dette `aEmpreindre` descend de 246 à 24 : restent les séquences, dont la sortie Audio n'est rendue que branchée.
+  - **Le garde.** `src/docs/couverture-empreintes.test.ts` compte les deux bases pour le catalogue entier, refuse un composant dans les deux, et exige de la base complète :
+    - des empreintes écrites ;
+    - des réglages imposés qui existent dans la fiche, puisqu'un nom qui ne mord sur rien ferait mesurer le défaut sans rien dire ;
+    - des rangs d'entrée valides ;
+    - les réglages du banc de la base rapide.
+  - **Les empreintes écrites sont celles du relevé.**
+    - Écrites en 9,3 min, avec les modèles que `npm ci` pose et la banque SoundFont posée puis coupée.
+    - Les 222 sont identiques, empreinte et message, à ce que la sonde du classement avait relevé par deux passages.
+    - Rejouées en contrôle : les 222 passent, en 10,2 min. Les deux plus longues sont « Continuation spectrale AR » (96 s) et « Continuation spectrale LSTM » (79 s).
+    - Aucune empreinte de la base rapide n'a été touchée.
+  - **Vu rouge.**
+    - Garde, huit fautes plantées, chacune rouge sur le cas visé et sur lui seul, puis les fichiers restaurés à l'identique et le garde vert, 11 sur 11 :
+      - un composant dans les deux bases ;
+      - un réglage au nom faux ;
+      - une empreinte nulle ;
+      - des empreintes toutes nulles ;
+      - un rang d'entrée négatif ;
+      - un composant retiré de la base sans déclaration ;
+      - une autre fréquence ;
+      - la dette remontée à 25.
+    - Spec, en trois passes :
+      - délai ramené à 20 s et empreinte d'« Ampleur » faussée d'un chiffre : « Continuation spectrale AR » tombe par le délai, « Ampleur » est mesuré sur la page neuve, et l'échec et l'écart sont rendus ensemble ;
+      - l'écriture sans `REECRIRE` laisse l'empreinte faussée telle quelle ;
+      - `REECRIRE=ampleur` la rend au caractère près.
+  - **Vérifié dans l'ordre.**
+    - `tsc -b` rend 0, le spec neuf compris. `oxlint` rend 0, aucun avertissement dans les fichiers touchés.
+    - `npx vitest run`, seul sur la machine : 1 154 fichiers (1 147 passés, 7 ignorés), 16 343 tests (16 299 passés, 44 ignorés), en 625 s.
+    - `npm run changelog:essai` rend 0.
+  - **Ce qui reste.**
+    - Ces empreintes n'ont été vues passer que sur la machine qui les a écrites. Seule la passe e2e les lance, et sa dernière passe complète durait 105 min pour une borne de 200 ; la base complète y ajoute une dizaine de minutes.
+    - Les 24 séquences attendent que le banc branche leur sortie Audio (E4).
+    - Les quatre composants non reproductibles attendent E5, et les sorties non sonores E2.

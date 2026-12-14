@@ -1,0 +1,1718 @@
+{
+  "frequence": 48000,
+  "dureeSec": 3,
+  "composants": {
+    "abc-vers-midi": {
+      "empreintes": [
+        "0.085624849/0.201565221",
+        null,
+        null
+      ],
+      "message": "Essai · C major · 4/4 · 120 BPM · 5 notes · 3.0 s"
+    },
+    "accords-joues": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.166006784/0.582213104",
+        null,
+        null
+      ],
+      "message": "Do · 3 notes · 1.3 s"
+    },
+    "ajouter-silence": {
+      "empreintes": [
+        "0.209037298/0.528780282"
+      ],
+      "message": "« durée » avant + « durée » après · total 5.000 s"
+    },
+    "aligneur-piste": {
+      "empreintes": [
+        "0.269865992/0.528780282",
+        null
+      ],
+      "message": "Branchez une piste à aligner (entrée 2)."
+    },
+    "ambisonique": {
+      "empreintes": [
+        "0.134932999/0.264390111"
+      ],
+      "message": "direction 0.93 · G−D 0.0 → 0.0 dB · niveau ×0.50"
+    },
+    "ampleur": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.269865992/1.092334509",
+        null
+      ],
+      "message": "corrélation 0.15 → -0.22 · mono 0.63 · sonie ×1.000"
+    },
+    "amplificateur": {
+      "empreintes": [
+        "0.269865992/0.528780282"
+      ],
+      "message": null
+    },
+    "analyse-audio": {
+      "empreintes": [
+        "0.269865992/0.528780282",
+        null
+      ],
+      "message": null
+    },
+    "analyseur-spectre": {
+      "empreintes": [
+        "0.269865992/0.528780282"
+      ],
+      "message": null
+    },
+    "anneau-moebius": {
+      "empreintes": [
+        "0.269589619/0.676514387"
+      ],
+      "message": "2 tours · 6.0 s · anneau refermé · image stéréo retournée à chaque tour"
+    },
+    "apparier-reference": {
+      "entreesAudio": [
+        0,
+        1
+      ],
+      "empreintes": [
+        "0.268925895/0.528780282"
+      ],
+      "message": "niveau +0.0 dB · spectre +0.0 à +0.0 dB · largeur 0.856 vers 0.856 · crête -5.5 dB"
+    },
+    "arc-en-ciel-acoustique": {
+      "empreintes": [
+        "0.123724152/0.528780282"
+      ],
+      "message": "32 bandes · 0,25 s de trajet · 0,30 s de résonance"
+    },
+    "arpege-koch": {
+      "empreintes": [
+        "0.138968377/0.636229753",
+        null
+      ],
+      "message": "Koch · Majeur · 11.6 s"
+    },
+    "attracteur-ifs": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        null,
+        "0.088920929/0.187417910"
+      ],
+      "message": "Attracteur Lorenz rendu (287,370 o · 4.0 s)."
+    },
+    "auto-pan": {
+      "empreintes": [
+        "0.179012247/0.519951880"
+      ],
+      "message": null
+    },
+    "automate-cellulaire": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.206033143/0.859047890",
+        null
+      ],
+      "message": "Automate cellulaire · 29 notes · 1.6 s"
+    },
+    "barre-modale": {
+      "empreintes": [
+        "0.151706581/0.720000029"
+      ],
+      "message": "8 coup(s) · 3 modes"
+    },
+    "beat-repeat": {
+      "empreintes": [
+        "0.147094810/0.528083384"
+      ],
+      "message": "Beat Repeat / Stutter · 3.0 s"
+    },
+    "boite-groove": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.183233415/0.949999988",
+        null,
+        null,
+        null,
+        null
+      ],
+      "message": "Groove Box · C majeur · I–VI–IV–V · 110 BPM · 15 neurones · Pop dance · graine 1"
+    },
+    "boite-rythmes": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.070742882/0.966541648",
+        null
+      ],
+      "message": "4.0 s · MIDI : 24 notes"
+    },
+    "boucle-graphe-debut": {
+      "empreintes": [
+        "0.269865992/0.528780282"
+      ],
+      "message": "Boucle non dépliée : reliez ce composant à une « Fin de boucle » (A, B ou C) en aval."
+    },
+    "boucle-graphe-fin": {
+      "empreintes": [
+        "0.269865992/0.528780282"
+      ],
+      "message": "1 tours · 3.00 s"
+    },
+    "boucle-graphe-fin-b": {
+      "empreintes": [
+        "0.269865992/0.528780282"
+      ],
+      "message": "Dernier tour sur 1 · 3.00 s"
+    },
+    "boucle-graphe-fin-c": {
+      "empreintes": [
+        "0.269865992/0.528780282"
+      ],
+      "message": "1 tours empilés · 3.00 s · crête 0.53"
+    },
+    "bouteille-klein": {
+      "empreintes": [
+        "0.088187061/0.413049847"
+      ],
+      "message": "4 voix · un tour d'étendue en 12.0 s · retour complet à 24.0 s"
+    },
+    "brassage": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.269333034/0.528780282"
+      ],
+      "message": "3.00 s rendues · environ 120 segments"
+    },
+    "bytebeat": {
+      "empreintes": [
+        "0.309300970/0.500000000"
+      ],
+      "message": "64000 octets · 256 valeurs sur 256 · 1 % au milieu de la course"
+    },
+    "camelot": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.162892582/0.644248009",
+        null,
+        null
+      ],
+      "message": "Camelot · 4B → 5B → 6B → 7B → 8B → 9B → 10B → 11B → 12B → 1B → 2B → 3B · 12 accords · 36 notes · 5.9 s · graine 1"
+    },
+    "canon-nancarrow": {
+      "empreintes": [
+        "0.101757184/0.250863016"
+      ],
+      "message": "Canon de tempo 3:2 · 2 voix · se referme toutes les 5.9 s"
+    },
+    "canon-pavage": {
+      "empreintes": [
+        "0.093117754/0.226023585",
+        null,
+        null
+      ],
+      "message": "4 voix × 3 frappes = 12 pulsations"
+    },
+    "ceinture-dirac": {
+      "empreintes": [
+        "0.091427640/0.384953320"
+      ],
+      "message": "2 tours · 6.0 s · s'annule contre le témoin à 3.0 s, revient intact au tour suivant"
+    },
+    "centroide-spectral": {
+      "empreintes": [
+        "0.269865992/0.528780282",
+        null
+      ],
+      "message": "Centroïde spectral : 5422.8 Hz (Meyda, Moyenne, 139 trames)"
+    },
+    "cercle-pulsant": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        null,
+        "0.063110058/0.541617215",
+        null,
+        null
+      ],
+      "message": "Pulsation · 8 pulsations · 8 notes · 0 accords · 5 tonalités"
+    },
+    "changement-tempo": {
+      "empreintes": [
+        "0.269851803/0.528780282"
+      ],
+      "message": null
+    },
+    "chopper": {
+      "empreintes": [
+        "0.190847611/0.528608263"
+      ],
+      "message": null
+    },
+    "classificateur-genre": {
+      "empreintes": [
+        "0.269865992/0.528780282",
+        null
+      ],
+      "message": "ambient 20% · heuristique"
+    },
+    "clavier-apprentissage": {
+      "empreintes": [
+        "0.102200026/0.251137316",
+        null,
+        null
+      ],
+      "message": "8 notes · 4.0 s · jouable à deux mains"
+    },
+    "cloche-risset": {
+      "empreintes": [
+        "0.036508609/0.673207283"
+      ],
+      "message": "Cloche de Risset · 400 Hz · 11 partiels · inharmonicité 100 %"
+    },
+    "color-looper": {
+      "empreintes": [
+        "0.072087923/0.251501024",
+        null
+      ],
+      "message": "Color Looper · 4 couleurs · 8 notes · 3.8 s"
+    },
+    "colorsynth": {
+      "empreintes": [
+        "0.269865992/0.528780282"
+      ],
+      "message": "Palette de couleurs générée"
+    },
+    "comparateur-ab": {
+      "empreintes": [
+        "0.459320063/0.899999976"
+      ],
+      "message": "Écoute A · A -5.5 dB · B −∞ · égalisés"
+    },
+    "compresseur": {
+      "empreintes": [
+        "0.095011153/0.380440325"
+      ],
+      "message": null
+    },
+    "continuation-spectrale-ar": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.244884054/0.585771143"
+      ],
+      "message": "Continuation AR terminée — 3/100 époques · 4.99 s générés"
+    },
+    "continuation-spectrale-lstm": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.243426326/0.528780282"
+      ],
+      "message": "Continuation LSTM terminée — 5/100 époques · 4.99 s générés"
+    },
+    "continuum-stockhausen": {
+      "empreintes": [
+        "0.269439527/0.528401732"
+      ],
+      "message": "Continuum hauteur ↔ rythme · 10 octaves · facteur 1024"
+    },
+    "convertisseur-audio": {
+      "empreintes": [
+        "0.269865992/0.528780282",
+        null
+      ],
+      "message": null
+    },
+    "convertisseur-mp3-wav": {
+      "empreintes": [
+        "0.269865992/0.528780282",
+        null
+      ],
+      "message": null
+    },
+    "couleur-rgb": {
+      "empreintes": [
+        "0.416788681/0.990000010"
+      ],
+      "message": "Couleur RGB · 4.0 s"
+    },
+    "couper-aux-mots": {
+      "empreintes": [
+        null,
+        "0.269865992/0.528780282",
+        null
+      ],
+      "message": "Aucun mot reconnu : rien à garder, toute la prise passe au reste."
+    },
+    "courbe-dissonance": {
+      "empreintes": [
+        null,
+        "courbe 0.782564405/0.980718136 · 1301 valeurs · 1300 paliers",
+        null
+      ],
+      "message": "0 creux ·  cents · aucune période trouvée : élargissez l'étendue"
+    },
+    "creneau": {
+      "entreesAudio": [
+        0,
+        1,
+        2
+      ],
+      "empreintes": [
+        "0.539731983/1.057560563",
+        null
+      ],
+      "message": "0,00 s · 100,0 % de la moyenne"
+    },
+    "crible-xenakis": {
+      "empreintes": [
+        "0.073856175/0.349994659"
+      ],
+      "message": "Crible 5@0 ∪ 7@2 ∪ 11@3 · 38 degrés retenus · période 385"
+    },
+    "csound": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.269842010/0.479978651",
+        null
+      ],
+      "message": "partition : inspecteur · 3.50 s en « durée » · ⚠ « entree1.wav » n'est jamais lu"
+    },
+    "csound-effet": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.103005470/0.343231738",
+        null
+      ],
+      "message": "4.00 s rendues en « durée »"
+    },
+    "csound-instrument": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.331477105/0.629565299",
+        null
+      ],
+      "message": "8 notes · 4.45 s"
+    },
+    "csound-spectral": {
+      "entreesAudio": [
+        0,
+        1
+      ],
+      "empreintes": [
+        "0.091048870/0.214422271",
+        null
+      ],
+      "message": "pvscross · 3.50 s · « durée »"
+    },
+    "decalage-bandes": {
+      "empreintes": [
+        "spectrogramme 60.349734267/688.286560059 · 1×301×512"
+      ],
+      "message": "+12 · 100 → 153 Hz · 1000 → 1112 Hz"
+    },
+    "declarer-disposition": {
+      "parametres": {
+        "Disposition": "Stéréo"
+      },
+      "empreintes": [
+        "0.269865992/0.528780282"
+      ],
+      "message": "Stéréo"
+    },
+    "decoupage-objets": {
+      "empreintes": [
+        "0.269865992/0.528780282",
+        null,
+        null
+      ],
+      "message": "1 objets"
+    },
+    "decoupe-aleatoire": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.269365988/0.528780282"
+      ],
+      "message": "Découpe aléatoire · Random · graine 1"
+    },
+    "dephasage-reich": {
+      "empreintes": [
+        "0.101814016/0.252889633"
+      ],
+      "message": "Déphasage de Reich · 2 voix · cycle 60 s · boucle 2.95 s"
+    },
+    "dessin-sonore": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.099874450/0.531532228",
+        null
+      ],
+      "message": "Dessin sonore · 6 formes · rgb(255,40,40), rgb(122,40,133), rgb(224,66,31), rgb(44,166,211), rgb(215,162,40), rgb(151,222,104)"
+    },
+    "detecteur-accords": {
+      "empreintes": [
+        "0.269865992/0.528780282",
+        null
+      ],
+      "message": "1 accords · Esus4"
+    },
+    "dither": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.269865997/0.528794229"
+      ],
+      "message": "16 bits · Triangulaire · E 5 coef. · bruit -84,2 dBFS · graine 1 · courbe calculée pour 44,1 kHz"
+    },
+    "doser-effet": {
+      "entreesAudio": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "empreintes": [
+        "0.269865992/0.528780282"
+      ],
+      "message": "2 zones · 46 % de la durée · dosage moyen 0.46 · 3.00 s"
+    },
+    "drum-synth": {
+      "empreintes": [
+        "0.109034761/0.629094303",
+        null
+      ],
+      "message": "Batterie synthétique — 8 coups — 4.45s · canal 10 vide, tous les canaux joués (le fichier utilise 1)"
+    },
+    "ducking": {
+      "entreesAudio": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "empreintes": [
+        "0.068955773/0.365982682"
+      ],
+      "message": null
+    },
+    "echange-canaux": {
+      "empreintes": [
+        "0.269865992/0.528780282"
+      ],
+      "message": null
+    },
+    "echo": {
+      "empreintes": [
+        "0.231006235/0.939228296"
+      ],
+      "message": null
+    },
+    "echo-flottant": {
+      "empreintes": [
+        "0.208233867/0.622944891"
+      ],
+      "message": "aller-retour « durée » · peigne à 57,2 Hz"
+    },
+    "echo-inverse": {
+      "empreintes": [
+        "0.233512760/0.634368598"
+      ],
+      "message": null
+    },
+    "echo-ping-pong": {
+      "empreintes": [
+        "0.248895209/0.964096189"
+      ],
+      "message": null
+    },
+    "ecoute-binaurale": {
+      "empreintes": [
+        "0.269865992/0.528780282"
+      ],
+      "message": "Déjà en stéréo."
+    },
+    "ecrans-xenakis": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.129964507/0.699999988",
+        null
+      ],
+      "message": "80 écrans · 24 cases · 1666 grains\n43 % allumées · 13 % qui changent"
+    },
+    "egaliseur-parametrique": {
+      "empreintes": [
+        "0.269865992/0.528780282"
+      ],
+      "message": "Aucun gain réglé ni passe-haut : le son passe inchangé."
+    },
+    "enveloppe-adsr": {
+      "empreintes": [
+        "0.186134124/0.403157741"
+      ],
+      "message": null
+    },
+    "equaliseur": {
+      "empreintes": [
+        "0.269865992/0.528780282"
+      ],
+      "message": null
+    },
+    "etirement-glissant": {
+      "empreintes": [
+        "0.266647644/0.576875329"
+      ],
+      "message": "1x → 2x · 3.0s → 4.5s"
+    },
+    "extraction-centre-cote": {
+      "empreintes": [
+        "0.134932996/0.264390141"
+      ],
+      "message": null
+    },
+    "extraire-duree": {
+      "empreintes": [
+        "0.269865992/0.528780282",
+        null
+      ],
+      "message": null
+    },
+    "extraire-zone": {
+      "empreintes": [
+        "0.269566382/0.528780282",
+        null
+      ],
+      "message": null
+    },
+    "extraire-zones-selecteur": {
+      "entreesAudio": [
+        0,
+        1
+      ],
+      "empreintes": [
+        "0.268598881/0.528376698",
+        null
+      ],
+      "message": "2 zone(s) raboutée(s) · 1.35s"
+    },
+    "flou-spectrogramme": {
+      "empreintes": [
+        "spectrogramme 31.564408758/252.158737183 · 1×301×512"
+      ],
+      "message": "« durée » (0,0 col.) · 6,0 bandes"
+    },
+    "fm-synth": {
+      "empreintes": [
+        "0.045271959/0.213817671"
+      ],
+      "message": "8 note(s) du MIDI · 4.45 s"
+    },
+    "fondamentale-manquante": {
+      "empreintes": [
+        "0.352673512/0.699999809",
+        null
+      ],
+      "message": "6 partiels, rangs 3 à 8 · entendu à 220,0 Hz"
+    },
+    "fondu": {
+      "empreintes": [
+        "0.240113554/0.528780282"
+      ],
+      "message": null
+    },
+    "frontiere-note": {
+      "empreintes": [
+        "0.345642125/0.599987566",
+        null,
+        "courbe 0.448275864/0.448275864 · 32 valeurs · 1 paliers"
+      ],
+      "message": "Note 60 · 261.6 Hz"
+    },
+    "fusion-stereo": {
+      "entreesAudio": [
+        0,
+        1
+      ],
+      "empreintes": [
+        "0.269879946/0.385512173"
+      ],
+      "message": "gauche 3.00 s · droite 3.00 s → 3.00 s"
+    },
+    "gamme-jouee": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.096241772/0.226760879",
+        null,
+        null
+      ],
+      "message": "Do Majeur · 8 notes · 5.3 s"
+    },
+    "gate-expandeur": {
+      "empreintes": [
+        "0.269865536/0.528780282"
+      ],
+      "message": "Gate · seuil -40 dB"
+    },
+    "gendyn-xenakis": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.416151703/0.999715328"
+      ],
+      "message": "GENDYN · 8 points · hauteur dérivant entre 31 et 250 Hz"
+    },
+    "generateur-accords": {
+      "empreintes": [
+        "0.165911100/0.600949705"
+      ],
+      "message": "── Progression d'accords ──\nC majeur · pop · 120 BPM\n8 accords × 2t · 8.0s\nI – VI – IV – V\n── FM"
+    },
+    "generateur-audio-mathematique": {
+      "empreintes": [
+        "0.132646511/0.150000006"
+      ],
+      "message": "sin(t * 2 * pi * 440) · 2.0s"
+    },
+    "generateur-fractal": {
+      "empreintes": [
+        "0.070776709/0.143590480",
+        null
+      ],
+      "message": null
+    },
+    "generateur-frequence": {
+      "empreintes": [
+        "0.394657235/0.559999883"
+      ],
+      "message": "440.0 Hz · Sinus · 2.0s"
+    },
+    "generateur-musical": {
+      "empreintes": [
+        "0.179587382/0.775942385",
+        null,
+        null,
+        null
+      ],
+      "message": "── Script musical ──\nGenre : pop  ·  120 BPM  ·  C majeur  ·  30s\nStructure : 30 accords × 1.0s\nProgression : I – VI – IV – V\nInstruments : Piano · Basse · Marimba\n── Rendu : FM"
+    },
+    "glissando-risset": {
+      "empreintes": [
+        "0.134810053/0.429865271"
+      ],
+      "message": "Glissando de Risset descendant · bande · une octave en 8 s · 6 octaves"
+    },
+    "goniometre": {
+      "empreintes": [
+        "0.269865992/0.528780282",
+        null,
+        null
+      ],
+      "message": "r = 0.15 · stéréo large"
+    },
+    "grain-schaefferien": {
+      "empreintes": [
+        "0.269865992/0.528780282",
+        null
+      ],
+      "message": "grain aucun (tenue lisse) · debit 4.7 Hz · profondeur 0.00 · harmonicite 0.99"
+    },
+    "granular-freeze": {
+      "empreintes": [
+        "0.239387749/0.480782211"
+      ],
+      "message": null
+    },
+    "granulation-ecologique": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.028829315/0.302096516"
+      ],
+      "message": "104 grains · 104 instants · fin 0.40 s · 27.0 vers « durée » · rapport 0.933"
+    },
+    "haas": {
+      "empreintes": [
+        "0.204609016/0.447095931"
+      ],
+      "message": "« durée » · un seul son fondu"
+    },
+    "hard-panner": {
+      "empreintes": [
+        "0.269865992/0.528780282"
+      ],
+      "message": "Hard panner · Centre · 48000 Hz"
+    },
+    "harmonie-negative": {
+      "empreintes": [
+        "0.102137126/0.250929475",
+        null,
+        null
+      ],
+      "message": "Axe en C · 8 notes réfléchies"
+    },
+    "haut-parleur-rotatif": {
+      "empreintes": [
+        "0.135731945/0.430586398"
+      ],
+      "message": "Trompe à 6.7 tr/s · écart de hauteur 35.7 cents"
+    },
+    "illusion-octave": {
+      "empreintes": [
+        "0.488733966/0.699995577",
+        null
+      ],
+      "message": "20 pas · 5,00 s · 400,0 et 800,0 Hz, 12 demi-tons"
+    },
+    "image-spectrogramme": {
+      "empreintes": [
+        "spectrogramme 10225654.513206873/30000000.000000000 · 1×16×16"
+      ],
+      "message": "16 × 16 · 0,16 s"
+    },
+    "inverseur-audio": {
+      "empreintes": [
+        "0.269865992/0.528780282"
+      ],
+      "message": null
+    },
+    "inversion-polarite": {
+      "empreintes": [
+        "0.269865992/0.528780282"
+      ],
+      "message": null
+    },
+    "jointure-audio": {
+      "entreesAudio": [
+        0,
+        1
+      ],
+      "empreintes": [
+        "0.269772121/0.528608263"
+      ],
+      "message": null
+    },
+    "l-systeme": {
+      "empreintes": [
+        "0.095216998/0.225382060",
+        null,
+        null
+      ],
+      "message": "13 signes · 13 notes"
+    },
+    "lecteur-analyse": {
+      "entreesAudio": [
+        0,
+        1
+      ],
+      "empreintes": [
+        "0.269865992/0.528780282"
+      ],
+      "message": "un texte d'essai, court et sans accent particulier"
+    },
+    "limiteur": {
+      "empreintes": [
+        "0.339741155/0.665694952"
+      ],
+      "message": null
+    },
+    "magnetophone": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.488549647/0.825167596"
+      ],
+      "message": null
+    },
+    "mappeur-mandelbrot": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.072513101/0.281798244",
+        null
+      ],
+      "message": "Mandelbrot · Escape time · 9.6 s"
+    },
+    "markov-midi": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.092521051/0.226023585",
+        null,
+        null
+      ],
+      "message": "64 notes · 6 contextes appris · graine 1"
+    },
+    "masquage": {
+      "entreesAudio": [
+        0,
+        1
+      ],
+      "empreintes": [
+        null,
+        "courbe 0.000139053/0.000201051 · 278 valeurs · 273 paliers"
+      ],
+      "message": "0.0 % de l’énergie masquée · 0 bandes enfouies"
+    },
+    "masque-zones": {
+      "empreintes": [
+        "0.269865992/0.528780282"
+      ],
+      "message": "Supprimé 0 zone(s)"
+    },
+    "melangeur": {
+      "entreesAudio": [
+        0,
+        1
+      ],
+      "empreintes": [
+        "0.539731983/1.057560563"
+      ],
+      "message": null
+    },
+    "melangeur-logistique": {
+      "entreesAudio": [
+        0,
+        1
+      ],
+      "empreintes": [
+        "0.269865992/0.528780282"
+      ],
+      "message": "Mélangeur logistique · 3.0 s"
+    },
+    "melodie-aleatoire": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.196612913/0.397326469",
+        null
+      ],
+      "message": "17 notes · graine 1"
+    },
+    "membrane-synth": {
+      "empreintes": [
+        "0.099168589/0.632789373"
+      ],
+      "message": "8 note(s) du MIDI · 5.35 s"
+    },
+    "metronome": {
+      "empreintes": [
+        "0.022579501/0.801923037"
+      ],
+      "message": "120 BPM · 4/4 · 5 mesure(s) · 20 temps · 20 clics"
+    },
+    "micromontage": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.056920209/0.265737534",
+        null
+      ],
+      "message": "400 fragments · 49/s · 8.10 s · -11.5 dB"
+    },
+    "miroir-inversion": {
+      "empreintes": [
+        "0.269702516/0.617662370"
+      ],
+      "message": "pivot 632 Hz · tout ce qui est sous 17 Hz sort de la bande · 0.1 % de l'énergie perdue"
+    },
+    "montage": {
+      "empreintes": [
+        "0.269415856/0.528780282"
+      ],
+      "message": "1 morceau · 1 piste · 3.00 s"
+    },
+    "morphing-spectral": {
+      "entreesAudio": [
+        0,
+        1,
+        2
+      ],
+      "empreintes": [
+        "0.269570567/0.528781533",
+        null
+      ],
+      "message": "centroïde A 5660 Hz → 5660 Hz ← B 5660 Hz"
+    },
+    "morphologie": {
+      "empreintes": [
+        null,
+        "courbe 1.000000000/1.000000000 · 7 valeurs · 1 paliers"
+      ],
+      "message": "1 figures"
+    },
+    "motif-echo-notes": {
+      "empreintes": [
+        "0.088446089/0.377043039",
+        null
+      ],
+      "message": "8 notes · 24 échos ajoutés"
+    },
+    "motif-eclaircir": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.102200026/0.251137316",
+        null
+      ],
+      "message": "0 événements retirés sur 8 notes · graine 1"
+    },
+    "motif-imposer-rythme": {
+      "entreesAudio": [
+        0,
+        1
+      ],
+      "empreintes": [
+        "0.102200026/0.251137316",
+        null
+      ],
+      "message": "8 notes · 8 frappes · 8 événements de hauteur en boucle"
+    },
+    "motif-repeter-tourner": {
+      "empreintes": [
+        "0.101316319/0.251175731",
+        null
+      ],
+      "message": "16 notes · ×2 · rotation 0"
+    },
+    "motif-retrograde": {
+      "empreintes": [
+        "0.102257369/0.251137316",
+        null
+      ],
+      "message": "15 événements · motif de 8"
+    },
+    "multi-reservoirs": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.173566559/0.899999976",
+        null,
+        null,
+        null,
+        null
+      ],
+      "message": "Mélodie: 23 · Basse: 16 · Harmonie: 8 · Rythme: 16 · graine 1"
+    },
+    "normaliseur": {
+      "empreintes": [
+        "0.361304114/0.707945764"
+      ],
+      "message": "crête ramenée à -3.0 dB"
+    },
+    "oscillateur": {
+      "empreintes": [
+        "0.564420720/0.799999774"
+      ],
+      "message": "Sinus · 220 Hz · 1 harmonique(s)"
+    },
+    "oscillateur-analogique": {
+      "empreintes": [
+        "0.356464073/0.720000029"
+      ],
+      "message": "Dent de scie · 220 Hz · 1 voix  · continu retiré -0.000"
+    },
+    "oscillateur-table-onde": {
+      "empreintes": [
+        "0.524640498/0.720000029"
+      ],
+      "message": "16 cases tirées du son à 220 Hz · lues à 220 Hz"
+    },
+    "palette-harmonique": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.097516274/0.391301394",
+        null
+      ],
+      "message": "Palette harmonique · 4 couleurs · rgb(44,166,211), rgb(122,40,133), rgb(240,52,36), rgb(177,198,78)"
+    },
+    "paradoxe-triton": {
+      "empreintes": [
+        "0.166426812/0.459606051",
+        null
+      ],
+      "message": "12 paires · 28,50 s"
+    },
+    "parole-vers-sequence": {
+      "empreintes": [
+        null,
+        null,
+        null,
+        "0.269865992/0.528780282"
+      ],
+      "message": "Aucun mot reconnu : il n’y a rien à mettre en notes."
+    },
+    "pca-neuronale": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.261550588/0.514942765"
+      ],
+      "message": "PCA neuronale · 282 trames · 1025 bins · perte 1.0036 (base 1.0000) · arrêté par budget temps"
+    },
+    "phase-vocoder-tempo": {
+      "empreintes": [
+        "0.269865992/0.528780282"
+      ],
+      "message": "Tempo x1.00 · 3.0s"
+    },
+    "phase-vocoder-tonalite": {
+      "empreintes": [
+        "0.269865992/0.528780282"
+      ],
+      "message": "Tonalité +0.0 st · 3.0s"
+    },
+    "phaser": {
+      "empreintes": [
+        "0.211654219/0.427226305"
+      ],
+      "message": null
+    },
+    "pitch-progressif": {
+      "empreintes": [
+        "0.144039677/0.528780282"
+      ],
+      "message": "4 passages · jusqu'à -15.0 st · 42.0 s"
+    },
+    "pixeltone": {
+      "empreintes": [
+        "0.287712286/0.799895525"
+      ],
+      "message": "Pixeltone · essai.png · 2.6 s"
+    },
+    "placer-sons-zones": {
+      "entreesAudio": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "empreintes": [
+        "0.450260363/1.103647113"
+      ],
+      "message": null
+    },
+    "platine": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.269815486/1.178199291"
+      ],
+      "message": "33,3 tours · un tour en 1,80 s"
+    },
+    "point-ecoute": {
+      "empreintes": [
+        "0.269865992/0.528780282"
+      ],
+      "message": null
+    },
+    "point-ecoute-midi": {
+      "empreintes": [
+        "0.102483112/0.251956522",
+        null
+      ],
+      "message": null
+    },
+    "poly-synth": {
+      "empreintes": [
+        "0.112313085/0.653877199"
+      ],
+      "message": "8 note(s) du MIDI · 5.00 s"
+    },
+    "poussiere-cantor": {
+      "empreintes": [
+        "0.193292312/0.528780282"
+      ],
+      "message": "4 étages · 16 fragments de « durée » · 20 % du son gardé"
+    },
+    "profil-melodique": {
+      "empreintes": [
+        null,
+        "courbe 0.611654280/1.000000000 · 790 valeurs · 8 paliers",
+        null
+      ],
+      "message": "Aucune courbe branchée : 8 notes laissées telles quelles, profil lu"
+    },
+    "pulsars-roads": {
+      "empreintes": [
+        "0.100000000/0.519615233"
+      ],
+      "message": "Pulsars · fondamentale 110 Hz · formant 1100 Hz · cycle de service 10 %"
+    },
+    "recaler-niveau": {
+      "entreesAudio": [
+        0,
+        1
+      ],
+      "empreintes": [
+        "0.269865992/0.528780282"
+      ],
+      "message": "réf -9.2 LUFS · -9.2 → -9.2 LUFS · gain +0.0 dB · crête -5.5 dBFS"
+    },
+    "reduction-bruit": {
+      "entreesAudio": [
+        0,
+        1
+      ],
+      "empreintes": [
+        "0.030029842/0.208090276"
+      ],
+      "message": null
+    },
+    "reinserer-zone": {
+      "entreesAudio": [
+        0,
+        1,
+        2
+      ],
+      "empreintes": [
+        "0.269763439/0.528780282"
+      ],
+      "message": "Zone réinsérée à 0.30 s. (2 zones reçues, la première est retenue.)"
+    },
+    "rendu-sequence": {
+      "empreintes": [
+        "0.147107523/0.251957566",
+        null
+      ],
+      "message": "Sinus · 8 notes · 3.95 s · toutes les hauteurs sur un demi-ton"
+    },
+    "reordonner-objets": {
+      "parametres": {
+        "Graine": 1
+      },
+      "entreesAudio": [
+        0,
+        1
+      ],
+      "empreintes": [
+        "0.267178544/0.528376698"
+      ],
+      "message": "2 objets · 1.35 s"
+    },
+    "reponse-filtre": {
+      "empreintes": [
+        "0.284709408/0.553140938"
+      ],
+      "message": null
+    },
+    "reservoir-musical": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.164718078/0.899999976",
+        null
+      ],
+      "message": "15 neurones · 28 notes · graine 1 · 4 mes."
+    },
+    "resonateurs": {
+      "empreintes": [
+        "0.165381241/0.528780282"
+      ],
+      "message": "12 résonateurs, 3 s"
+    },
+    "retard-granulaire": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.124871174/0.497240603"
+      ],
+      "message": "150 grains · recouvrement 2.0 · ligne « durée » · compensation -4.7 dB"
+    },
+    "retard-spectral": {
+      "empreintes": [
+        "0.266371739/0.569077969"
+      ],
+      "message": "100 Hz : « durée » · 10 kHz : « durée » · traîne 0.08 s"
+    },
+    "reverb-progressive": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.163201116/0.517971218"
+      ],
+      "message": null
+    },
+    "rms-meyda": {
+      "empreintes": [
+        "0.269865992/0.528780282",
+        null
+      ],
+      "message": "RMS : -18.4 dBFS (Meyda, Moyenne, 139 trames)"
+    },
+    "rogner-silences": {
+      "empreintes": [
+        "0.269865992/0.528780282"
+      ],
+      "message": "3.00 s → 3.00 s · 1 morceau(x) gardé(s)"
+    },
+    "rolloff-spectral-meyda": {
+      "empreintes": [
+        "0.269865992/0.528780282",
+        null
+      ],
+      "message": "Rolloff spectral : 23511.0 Hz (Meyda, Moyenne, 139 trames)"
+    },
+    "rugosite": {
+      "empreintes": [
+        null,
+        "courbe 0.429877644/1.000000000 · 278 valeurs · 278 paliers"
+      ],
+      "message": "moyenne 0.0015 · max 0.0039 à 2.43 s"
+    },
+    "rythme-euclidien": {
+      "empreintes": [
+        "0.096019420/0.692003727",
+        null
+      ],
+      "message": "E(3,8) x..x..x. · Tresillo cubain"
+    },
+    "rythme-risset": {
+      "empreintes": [
+        "0.127920147/0.464540422"
+      ],
+      "message": "Rythme de Risset accélérant · tempo doublé en 10 s · 5 couches"
+    },
+    "sampler-multizones": {
+      "entreesAudio": [
+        0,
+        1
+      ],
+      "empreintes": [
+        "0.162001355/0.332754433",
+        null
+      ],
+      "message": "8 notes · 5 zones · écart max 2 demi-tons"
+    },
+    "secoueurs": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.016587912/0.720000029"
+      ],
+      "message": "8 secousses · 76 collisions · graine 1"
+    },
+    "selecteur-multi-zones": {
+      "empreintes": [
+        "0.269865992/0.528780282",
+        null,
+        null
+      ],
+      "message": null
+    },
+    "selecteur-multi-zones-midi": {
+      "empreintes": [
+        null,
+        null,
+        null,
+        "0.102483112/0.251956522"
+      ],
+      "message": "8 notes · 3.95 s · 2 mesures · 0 zone(s)"
+    },
+    "separateur-canaux": {
+      "empreintes": [
+        "0.269879946/0.385512173",
+        "0.269852036/0.528780282",
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "message": "2 canaux · 48000 Hz"
+    },
+    "separer-image-son": {
+      "empreintes": [
+        null,
+        "0.209966402/0.341855943"
+      ],
+      "message": "0.6 s · 64x64 · 0.0 Mo · 48000 Hz · 2 canaux"
+    },
+    "sequence-sur-banque": {
+      "entreesAudio": [
+        0,
+        1,
+        2
+      ],
+      "empreintes": [
+        "0.165480162/0.435905844"
+      ],
+      "message": "8 notes · 4,20 s"
+    },
+    "sequenceur-accords": {
+      "empreintes": [
+        "0.082688078/0.632680297",
+        null
+      ],
+      "message": "16 pas · 2 mesure(s) · 120 BPM · 4 accord(s)"
+    },
+    "sequenceur-batterie-avance": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.067130631/0.990000010",
+        null
+      ],
+      "message": "16 pas · 2 mesure(s) · 120 BPM · 12 frappe(s) · MIDI : 24 notes"
+    },
+    "sequenceur-melodique": {
+      "empreintes": [
+        "0.031711313/0.164914966",
+        null
+      ],
+      "message": "16 pas · 2 mesure(s) · 120 BPM · 3 note(s) · C3–A4"
+    },
+    "serie-dodecaphonique": {
+      "empreintes": [
+        "0.092703507/0.226023585",
+        null,
+        null
+      ],
+      "message": "8 notes · 1 forme(s) · transposition 0"
+    },
+    "serie-infinie": {
+      "empreintes": [
+        "0.098863670/0.241598025",
+        null,
+        null
+      ],
+      "message": "64 notes · 1 voix · étendue -5 à 6"
+    },
+    "simple-boucle": {
+      "empreintes": [
+        "0.269865992/0.528780282"
+      ],
+      "message": "4 × 3.00s = 12.00s"
+    },
+    "sortie-midi": {
+      "empreintes": [
+        "0.102483112/0.251956522",
+        null,
+        null
+      ],
+      "message": null
+    },
+    "soundtouch-rate": {
+      "empreintes": [
+        "0.269235725/0.528780282"
+      ],
+      "message": "Vitesse x1.00 · 3.0s"
+    },
+    "soundtouch-tempo": {
+      "empreintes": [
+        "0.269235725/0.528780282"
+      ],
+      "message": "Tempo x1.00 · 3.0s"
+    },
+    "soundtouch-tonalite": {
+      "empreintes": [
+        "0.269235725/0.528780282"
+      ],
+      "message": "Tonalité +0.0 st · 3.0s"
+    },
+    "spatialisation-stereo": {
+      "empreintes": [
+        "0.283578453/0.573297560"
+      ],
+      "message": null
+    },
+    "spectre-visible": {
+      "empreintes": [
+        "0.282846912/0.400000006",
+        null
+      ],
+      "message": "Spectre visible · λ ≈ 700 nm · f ≈ 48.7 Hz"
+    },
+    "spectrogramme": {
+      "empreintes": [
+        "0.269865992/0.528780282"
+      ],
+      "message": null
+    },
+    "spectrogramme-fractal": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        null,
+        "0.189468011/0.899999976"
+      ],
+      "message": "Spectrogramme fractal · 4.0 s"
+    },
+    "spirale-quintes": {
+      "empreintes": [
+        "0.098592786/0.231092751",
+        null
+      ],
+      "message": "13 pas · fermeture manquée +23.46 c"
+    },
+    "spirale-spatiale": {
+      "empreintes": [
+        "0.071701040/0.397773236"
+      ],
+      "message": "3 tours · distance 1.0 → 8.0 m · par tour ×2.00 · -18.1 dB · air 20000 → 17638 Hz"
+    },
+    "ssp-koenig": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.654906121/1.000000000",
+        null
+      ],
+      "message": "17088 points · 516 Hz · 3.7 dB · bruitée\n« durée »"
+    },
+    "suites-entieres": {
+      "empreintes": [
+        "0.100287290/0.241664425",
+        null,
+        null
+      ],
+      "message": "A000045 · 128 termes · periode 60 · 32 hauteurs · Pisano 60"
+    },
+    "suiveur-caracteristique": {
+      "empreintes": [
+        "courbe 0.476897342/0.532991350 · 600 valeurs · 600 paliers",
+        "0.269865992/0.528780282"
+      ],
+      "message": "600 valeurs · 200/s"
+    },
+    "synthe-soustractif": {
+      "empreintes": [
+        "0.033453073/0.148652941"
+      ],
+      "message": "8 notes · 4.4 s"
+    },
+    "synthese-scanning": {
+      "empreintes": [
+        "0.157104925/0.720000029"
+      ],
+      "message": "8 note(s) · 3533 pas de mécanique"
+    },
+    "temperament": {
+      "empreintes": [
+        "0.102201823/0.251465201",
+        null,
+        null
+      ],
+      "message": "Intonation juste · 8 notes · 6 hors du clavier"
+    },
+    "terrain-onde": {
+      "empreintes": [
+        "0.446291495/0.720000029"
+      ],
+      "message": "8 note(s) · relief parcouru 1.12"
+    },
+    "texte-vers-midi": {
+      "empreintes": [
+        "0.086386728/0.201565221",
+        null
+      ],
+      "message": "5 note(s) · 120 BPM · 1.5s"
+    },
+    "tonnetz": {
+      "empreintes": [
+        "0.162312751/0.617166102",
+        null,
+        null
+      ],
+      "message": "7 accord(s) · PLRLPR"
+    },
+    "tore": {
+      "empreintes": [
+        "0.191000918/0.613048911"
+      ],
+      "message": "3 tours · 8.9 s · trajectoire refermée (fermeture au tour 3)"
+    },
+    "tremolo": {
+      "empreintes": [
+        "0.207928304/0.527236342"
+      ],
+      "message": null
+    },
+    "tremolo-harmonique": {
+      "empreintes": [
+        "0.185825600/0.472343832"
+      ],
+      "message": "Deux bandes en opposition · 5 Hz · coupure 800 Hz"
+    },
+    "tresse": {
+      "empreintes": [
+        "0.201880276/0.588801146"
+      ],
+      "message": "3 brins · 6 croisements · brins revenus à leur place (tous les 3 motifs)"
+    },
+    "ubiquite": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.266781882/0.533563554"
+      ],
+      "message": "corrélation 0,15 à 0,14"
+    },
+    "vague": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.097860596/0.331749886"
+      ],
+      "message": "1 vagues · 3,0 s chacune"
+    },
+    "vent-guide-onde": {
+      "empreintes": [
+        "0.501550802/0.720000029"
+      ],
+      "message": "8 note(s) · 4.3 s"
+    },
+    "vibrato": {
+      "empreintes": [
+        "0.269635346/0.527611673"
+      ],
+      "message": null
+    },
+    "visualiseur-forme-onde": {
+      "empreintes": [
+        "0.269865992/0.528780282",
+        null
+      ],
+      "message": null
+    },
+    "vitesse-midi": {
+      "empreintes": [
+        "0.102200026/0.251137316",
+        null
+      ],
+      "message": "×1.00 · 120 → 120 BPM · 4.0 s"
+    },
+    "vocoder": {
+      "entreesAudio": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "empreintes": [
+        "0.165695749/0.321989536"
+      ],
+      "message": null
+    },
+    "voicings-accords": {
+      "empreintes": [
+        "0.102200026/0.251137316",
+        null,
+        null
+      ],
+      "message": "8 événements · 0 accords remis en voix · entrée MIDI"
+    },
+    "vosim": {
+      "empreintes": [
+        "0.206252708/0.799999237"
+      ],
+      "message": "221 evenements · 1326 impulsions · 0 jetees · 45 % de silence exact · continu 0.108 · plafond 10"
+    },
+    "voyelle-fof": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.279884937/0.720000029"
+      ],
+      "message": "Voyelle a · 6965 bouffées · graine 1"
+    },
+    "vu-metre": {
+      "empreintes": [
+        "0.269865992/0.528780282",
+        null
+      ],
+      "message": "RMS -11.4 dB · Peak -5.5 dB · LUFS -9.2"
+    },
+    "wahwah": {
+      "empreintes": [
+        "0.075843696/0.343030810"
+      ],
+      "message": null
+    },
+    "wavesets-wishart": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.269865992/0.528780282"
+      ],
+      "message": "Wavesets · 790 segments · facteur 2 · 6.00 s"
+    },
+    "zcr-meyda": {
+      "empreintes": [
+        "0.269865992/0.528780282",
+        null
+      ],
+      "message": "ZCR : 57 passages par zéro (Meyda, Moyenne, 139 trames)"
+    }
+  }
+}
