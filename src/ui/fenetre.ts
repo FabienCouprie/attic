@@ -33,7 +33,7 @@
 // ET CHAQUE FENÊTRE A SA REPRISE, que la relance rouvre (D60-A) : voir `ui/reprise-des-fenetres.ts`.
 import { oublierLesPrisesConnues } from "./prises-notees";
 import {
-  choisirAuLancement, lesReprises, lireLaReprise, noterLaReprise, PARAMETRE_REPRISE, reprisesActives, VALEUR_REPRISE,
+  choisirAuLancement, lesReprises, lireLaReprise, noterLaReprise, oublierLaReprise, PARAMETRE_REPRISE, reprisesActives, VALEUR_REPRISE,
   type StockageParcouru,
 } from "./reprise-des-fenetres";
 
@@ -168,6 +168,20 @@ export function relectureAuRechargement(partage: Stockage | undefined, propre: S
 export function effacerEncoursDe(s: Stockage | undefined): void {
   s?.removeItem(CLE_ENCOURS);
   s?.removeItem(CLE_FICHIER);
+}
+
+/**
+ * La fenêtre part seule, d'autres restant ouvertes : sa reprise part (D60-A), et L'EN-COURS PARTAGÉ AUSSI
+ * QUAND ELLE LE SIGNE (D64-A, décision de Fabien du 2026-12-14). MESURÉ AVANT dans Electron : les fenêtres
+ * restées neuves et jamais touchées, donc sans reprise, la relance prenait cet en-cours tel quel. Un graphe
+ * fermé « sans l'enregistrer » revenait sans un mot ; une fenêtre partie avec son fichier rouvrait son
+ * projet. Le lancement ne peut pas l'écarter lui-même : une version d'avant D60-A le laisse signé, sans
+ * reprise, et il est à reprendre. Un en-cours signé d'une autre fenêtre, ou sans signature, reste.
+ */
+export function partirSeule(partage: Stockage | undefined, id: string): void {
+  oublierLaReprise(partage, id);
+  if (signature(lire(partage, CLE_ENCOURS)) !== id) return;
+  try { effacerEncoursDe(partage); } catch { /* stockage refusé : la relance le rendrait */ }
 }
 
 function ecrireDans(s: Stockage | undefined, encours: string | null, fichier: string | null): void {

@@ -72,7 +72,9 @@ for (const { langue, bouton, modele, liste } of LANGUES) test(`AUCUN MOT DE LA G
     cdp.on("Target.attachedToTarget" as never, async (ev: never) => {
       const { sessionId } = ev as unknown as { sessionId: string };
       try {
+        // @ts-expect-error `send` de Playwright ne prend pas de troisième argument : `sessionId` n'est pas lu, et la commande part sur la session de la page.
         await cdp.send("Runtime.enable" as never, {} as never, sessionId as never);
+        // @ts-expect-error même cause.
         await cdp.send("Log.enable" as never, {} as never, sessionId as never);
       } catch { /* une cible partie avant qu'on s'y attache */ }
     });
