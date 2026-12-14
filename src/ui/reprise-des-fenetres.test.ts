@@ -7,7 +7,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CLE_ENCOURS, CLE_FICHIER, ecrireEncours, ecrireEncoursPropre, lireDemarrage } from "./fenetre";
 import {
-  CLE_REPRISE, choisirAuLancement, lesReprises, noterLaReprise, oublierLaReprise, rouvrirLesAutres,
+  CLE_REPRISE, choisirAuLancement, lesReprises, MARQUE_DE_FENETRE, noterLaReprise, oublierLaReprise, rouvrirLesAutres,
   type StockageParcouru,
 } from "./reprise-des-fenetres";
 import { noterLaPrise, prisesNotees, reprendreLesPrises } from "./prises-notees";
@@ -57,6 +57,12 @@ describe("chaque fenêtre écrit sa reprise (D60-A)", () => {
     vi.stubGlobal("api", { nouvelleFenetre: () => {} });
     ecrireEncours({ nodes: [] }, null, { partage, propre: stockage(), id: "f1" });
     expect(partage.carte.has(`${CLE_REPRISE}f1`), "dans Electron, la reprise est écrite par défaut").toBe(true);
+  });
+
+  it("OUBLIER LA REPRISE l'efface avec la marque de relecture de la fenêtre (D63-A), et rien d'une autre", () => {
+    const partage = stockage({ [`${MARQUE_DE_FENETRE}f1`]: "{\"morts\":1}", [`${MARQUE_DE_FENETRE}f2`]: "{\"morts\":0}" });
+    oublierLaReprise(partage, "f1");
+    expect([...partage.carte.keys()]).toEqual([`${MARQUE_DE_FENETRE}f2`]);
   });
 
   it("OUBLIER LA REPRISE l'efface, et la mise de côté d'un graphe tombé l'oublie aussi", async () => {

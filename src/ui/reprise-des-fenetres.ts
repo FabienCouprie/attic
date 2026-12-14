@@ -29,6 +29,8 @@
 import type { Stockage } from "./fenetre";
 
 export const CLE_REPRISE = "attic-reprise:";
+/** La marque de relecture d'une fenêtre (D23-B), une par fenêtre depuis D63-A : voir `ui/ouverture-gardee.ts`. */
+export const MARQUE_DE_FENETRE = "attic-ouverture-en-cours:";
 /** Le paramètre d'adresse d'une fenêtre rouverte ; `electron/fenetres.cjs` a les mêmes. */
 export const VALEUR_REPRISE = "reprise";
 export const PARAMETRE_REPRISE = "reprise";
@@ -54,9 +56,10 @@ export function noterLaReprise(s: Stockage | undefined, id: string, encours: str
   s?.setItem(CLE_REPRISE + id, JSON.stringify({ encours, fichier }));
 }
 
-/** La fenêtre part seule : la relance ne la rouvrira pas. */
+/** La fenêtre part seule : la relance ne la rouvrira pas. Sa marque de relecture part avec elle (D63-A). */
 export function oublierLaReprise(s: Stockage | undefined, id: string): void {
   try { s?.removeItem(CLE_REPRISE + id); } catch { /* stockage refusé */ }
+  try { s?.removeItem(MARQUE_DE_FENETRE + id); } catch { /* stockage refusé */ }
 }
 
 /** La reprise de la fenêtre `id`, ou `null` si elle manque ou ne se lit pas. */
