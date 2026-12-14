@@ -73,6 +73,7 @@ const {
 } = require("./capacites-chemins.cjs");
 const { extraireEntrees, dossierNode } = require("./extraire-node-zip.cjs");
 const { creerZipsConfirmes } = require("./zips-confirmes.cjs");
+const { installerExportNodeZip } = require("./export-node-zip.cjs");
 const { installerIpcMaj } = require("./ipc-maj.cjs");
 const { installerIpcScripts } = require("./ipc-scripts.cjs");
 const { installerIpcFichiers } = require("./ipc-fichiers.cjs");
@@ -121,13 +122,18 @@ if (!poserInstanceUnique({ app, fenetres: () => [fenetre, ...BrowserWindow.getAl
 // premier canal, ceux du journal compris : un canal enregistré plus tôt échapperait à l'enveloppe.
 // Voir `electron/navigation-et-pont.cjs`.
 const DOSSIER_DIST = path.join(__dirname, "..", "dist");
+// LE NAVIGATEUR DU SYSTÈME NE S'OUVRE SANS QUESTION QUE SUR LES HÔTES QUE CITE ATTIC, et la boîte
+// d'Attic demande pour tout autre (D12-A) : la navigation, `window.open` et `doc:ouvrir` passent par
+// lui. Voir `electron/liens-externes.cjs`.
+const liensExternes = require("./liens-externes.cjs").installerLiensExternes({ shell });
 const { regle: estPageDeLApplication } = require("./navigation-et-pont.cjs").installerNavigationEtPont({
-  app, ipcMain, shell, dev: DEV, dossierDist: DOSSIER_DIST, adresseDev: ADRESSE_DE_DEVELOPPEMENT,
+  app, ipcMain, shell: liensExternes.commeShell, dev: DEV, dossierDist: DOSSIER_DIST, adresseDev: ADRESSE_DE_DEVELOPPEMENT,
 });
 
 // LE JOURNAL ET LES ÉCOUTEURS DE PLANTAGE, posés dès que `userData` est le bon, avant la première
 // ligne de console qu'ils doivent recueillir. Voir `electron/plantages.cjs`.
-installerPlantages({ electron: require("electron"), dev: DEV });
+const plantages = installerPlantages({ electron: require("electron"), dev: DEV });
+liensExternes.brancherBoite({ boite: plantages.boite, langue: () => plantages.etat.langue, fenetre: () => BrowserWindow.getFocusedWindow() });
 
 // UNE SORTIE PROPRE EMPORTE L'ARBRE DE CHAQUE TRAVAIL (D19-A) : le sous-processus d'un script Python
 // survivait à Attic. Après les plantages, dont la fin de séance s'écrit au premier `will-quit`.
@@ -357,8 +363,10 @@ async function creerFenetre({ nouvelle = false, reprise = null } = {}) {
   // window.open() sont refusés ({ action: "deny" }). De plus nodeIntegration est
   // désactivé et contextIsolation est activé. L'application n'est donc pas
   // affectée par l'alerte même si la version d'Electron est vulnérable.
+  // L'ADRESSE PASSE PAR LES LIENS EXTERNES (D12-A) : sans question pour un hôte que cite Attic, par la
+  // boîte d'Attic pour tout autre. Voir `liens-externes.cjs`.
   f.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:$/.test(new URL(url).protocol)) shell.openExternal(url);
+    void liensExternes.ouvrir(url, f);
     return { action: "deny" };
   });
 
@@ -436,7 +444,7 @@ ipcMain.handle("app:quitter", () => app.quit());
 const URL_DOC = "https://github.com/FabienCouprie/attic/wiki";
 ipcMain.handle("doc:ouvrir", async () => {
   try {
-    await shell.openExternal(URL_DOC);
+    if (!(await liensExternes.ouvrir(URL_DOC))) return { ok: false, erreur: "non ouvert" };
     return { ok: true, url: URL_DOC };
   } catch (err) {
     console.error("[attic] doc:ouvrir erreur :", err);
@@ -449,33 +457,10 @@ ipcMain.handle("nouvelle-fenetre", async (_evenement, options) => {
 });
 
 // --- IPC : Exporter un node en .zip ---
-// Crée un zip contenant manifest.json + executer.js + notice.json + dependencies.json + assets/
-ipcMain.handle("node:exporter-zip", async (_event, { manifest, executerCode, notice, dependencies, assetsDir, outputPath }) => {
-  try {
-    const AdmZip = require("adm-zip");
-    const zip = new AdmZip();
-    zip.addFile("manifest.json", Buffer.from(JSON.stringify(manifest, null, 2), "utf-8"));
-    zip.addFile("executer.js", Buffer.from(executerCode, "utf-8"));
-    if (notice) zip.addFile("notice.json", Buffer.from(JSON.stringify(notice, null, 2), "utf-8"));
-    zip.addFile("dependencies.json", Buffer.from(JSON.stringify({ dependencies: dependencies || [] }, null, 2), "utf-8"));
-    // Ajouter les assets s'ils existent
-    if (assetsDir && fs.existsSync(assetsDir)) {
-      const fichiers = fs.readdirSync(assetsDir);
-      for (const f of fichiers) {
-        const chemin = path.join(assetsDir, f);
-        if (fs.statSync(chemin).isFile()) {
-          zip.addLocalFile(chemin, "assets");
-        }
-      }
-    }
-    zip.writeZip(outputPath);
-    console.log(`[attic] node:exporter-zip OK: ${outputPath}`);
-    return { ok: true, path: outputPath };
-  } catch (err) {
-    console.error(`[attic] node:exporter-zip ECHEC: ${err?.message || err}`);
-    return { ok: false, erreur: String(err?.message || err) };
-  }
-});
+// LE CHEMIN DE SORTIE PASSE PAR LES CONTRÔLES DE `fichier:ecrire`, et les assets se prennent par
+// l'identifiant du nœud, non plus par un dossier que le rendu nomme (D11-A) : voir
+// `electron/export-node-zip.cjs`.
+installerExportNodeZip({ ipcMain, racineNodes: RACINE_NODES });
 
 // --- IPC : Importer un node depuis un .zip, en deux temps ---
 // `node:importer-zip` lit l'archive, la fait confirmer et rend son contenu SANS RIEN ÉCRIRE ; la
@@ -679,7 +664,7 @@ app.whenReady().then(() => {
   //
   // QUATRE SOURCES, et chacune est mintée par ce côté-ci :
   //   · le dossier de travail, calculé ci-dessus dans une liste de candidats que le rendu ne nomme pas ;
-  //   · `userData`, qui est à l'application ;
+  //   · le dossier des modèles téléchargés ;
   //   · les accords relus, que des dialogues ont fait naître dans des sessions antérieures ;
   //   · la clé `racines` de `config.json`, ou `ATTIC_RACINES` qui l'emporte, si le propriétaire en
   //     déclare (pièce C4 du fichier de configuration).
@@ -687,10 +672,18 @@ app.whenReady().then(() => {
   // ET LE DOSSIER TEMPORAIRE N'EN EST PAS, quoi qu'il serait commode de le croire : AUCUNE des
   // destinations relevées n'y mène, et il est partagé avec toutes les autres applications de la
   // machine. Une racine que la mesure ne demande pas est une permission devinée.
-  declarerRacine(app.getPath("userData"));
-  // LES MODÈLES TÉLÉCHARGÉS, hors de `userData` sous Linux : ils y étaient couverts par la racine
-  // ci-dessus, ils doivent l'être encore là où ils vont. L'appel fait aussi le déplacement, une
-  // fois, avant que la fenêtre n'interroge l'inventaire.
+  //
+  // ET `userData` N'EN EST PLUS UNE EN ENTIER (D10-A, décision de Fabien du 2026-12-14). Le
+  // processus principal y range ses propres réglages : `config.json`, `racines-accordees.json`,
+  // `scripts-autorises.json`, `python-path.txt`, `julia-path.txt`, ainsi que ses journaux et le
+  // profil de Chromium. MESURÉ DANS L'APPLICATION CONSTRUITE : la page les réécrivait par
+  // `fichier:ecrire`, et la réécriture tenait au redémarrage. Ce que la page y écrit vraiment, ce
+  // sont les deux sous-dossiers déclarés pour eux-mêmes : le dossier de travail de repli
+  // (`userData/work`) et les modèles téléchargés (`userData/ressources`, sous Windows).
+  // `reglages-du-principal.test.ts` tient la règle.
+  //
+  // LES MODÈLES TÉLÉCHARGÉS, dans `userData/ressources` ou, sous Linux, hors de lui. L'appel fait
+  // aussi le déplacement, une fois, avant que la fenêtre n'interroge l'inventaire.
   declarerRacine(dossierRessourcesUtilisateur());
   dossierDeTravailParDefaut();
   const accords = memoriserLesAccords(path.join(app.getPath("userData"), "racines-accordees.json"));

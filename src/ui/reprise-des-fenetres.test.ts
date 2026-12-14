@@ -5,9 +5,9 @@
 // aucune clé du stockage. Ces cas tiennent la règle sans fenêtre : les stockages sont des témoins, et
 // `lireDemarrage` reçoit l'adresse que le processus principal donne à chaque fenêtre.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CLE_ENCOURS, CLE_FICHIER, ecrireEncours, ecrireEncoursPropre, lireDemarrage } from "./fenetre";
+import { CLE_ENCOURS, CLE_FICHIER, ecrireEncours, ecrireEncoursPropre, lireDemarrage, partirSeule } from "./fenetre";
 import {
-  CLE_REPRISE, choisirAuLancement, lesReprises, noterLaReprise, oublierLaReprise, rouvrirLesAutres,
+  CLE_REPRISE, choisirAuLancement, lesReprises, MARQUE_DE_FENETRE, noterLaReprise, oublierLaReprise, rouvrirLesAutres,
   type StockageParcouru,
 } from "./reprise-des-fenetres";
 import { noterLaPrise, prisesNotees, reprendreLesPrises } from "./prises-notees";
@@ -59,6 +59,12 @@ describe("chaque fenêtre écrit sa reprise (D60-A)", () => {
     expect(partage.carte.has(`${CLE_REPRISE}f1`), "dans Electron, la reprise est écrite par défaut").toBe(true);
   });
 
+  it("OUBLIER LA REPRISE l'efface avec la marque de relecture de la fenêtre (D63-A), et rien d'une autre", () => {
+    const partage = stockage({ [`${MARQUE_DE_FENETRE}f1`]: "{\"morts\":1}", [`${MARQUE_DE_FENETRE}f2`]: "{\"morts\":0}" });
+    oublierLaReprise(partage, "f1");
+    expect([...partage.carte.keys()]).toEqual([`${MARQUE_DE_FENETRE}f2`]);
+  });
+
   it("OUBLIER LA REPRISE l'efface, et la mise de côté d'un graphe tombé l'oublie aussi", async () => {
     const partage = stockage(Object.fromEntries([reprise("f1", "a", "2026-12-14T10:00:00Z")]));
     partage.setItem(CLE_ENCOURS, encours("f1", "a", "2026-12-14T10:00:00Z"));
@@ -102,6 +108,29 @@ describe("la relance rouvre chaque fenêtre (D60-A)", () => {
     const partage = stockage({ [CLE_ENCOURS]: encours("vieille", "v", "2026-12-01T00:00:00Z"), [CLE_FICHIER]: "V.json" });
     const d = lireDemarrage({ recherche: "", navigation: "navigate", partage, propre: stockage(), nouvelId: () => "neuve" });
     expect(d).toMatchObject({ origine: "lancement", id: "neuve", fichier: "V.json", autres: [] });
+  });
+
+  it("UNE FENÊTRE PARTIE SEULE NE REVIENT PAS (D64-A), même quand aucune fenêtre restée n'a de reprise", () => {
+    // MESURÉ DANS ELECTRON LE 2026-12-14 : la seule fenêtre restée, neuve et jamais touchée, la relance
+    // reprenait l'en-cours partagé de la fenêtre partie, graphe « fermé sans l'enregistrer » compris.
+    const partage = stockage({ ...Object.fromEntries([reprise("partie", "x", "2026-12-14T12:00:00Z", "X.json")]),
+      [CLE_ENCOURS]: encours("partie", "x", "2026-12-14T12:00:00Z"), [CLE_FICHIER]: "X.json" });
+    partirSeule(partage, "partie");
+    expect([...partage.carte.keys()], "ni sa reprise, ni l'en-cours partagé, ni son fichier").toEqual([]);
+    const d = lireDemarrage({ recherche: "", navigation: "navigate", partage, propre: stockage(), nouvelId: () => "neuve" });
+    expect(d).toMatchObject({ origine: "lancement", encours: null, fichier: null, autres: [] });
+  });
+
+  it("PARTIE SEULE, ELLE LAISSE L'EN-COURS PARTAGÉ D'UNE AUTRE, et une semence : seule sa signature l'efface", () => {
+    const autre = encours("autre", "w", "2026-12-14T12:00:00Z");
+    const partage = stockage({ [CLE_ENCOURS]: autre, [CLE_FICHIER]: "W.json" });
+    partirSeule(partage, "partie");
+    expect(partage.carte.get(CLE_ENCOURS)).toBe(autre);
+    expect(partage.carte.get(CLE_FICHIER)).toBe("W.json");
+    const semence = JSON.stringify({ nodes: [{ id: "semence" }] });
+    partage.setItem(CLE_ENCOURS, semence);
+    partirSeule(partage, "partie");
+    expect(partage.carte.get(CLE_ENCOURS)).toBe(semence);
   });
 
   it("LANCÉE SANS REPRISE, LA FENÊTRE EN PREND UNE TOUT DE SUITE : sans geste, une autre l'aurait effacée de la relance", () => {

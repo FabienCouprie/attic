@@ -92,6 +92,8 @@ function vise(enfant, proprietaire) {
 /**
  * Tue l enfant et, sous Windows, tout ce qu il a engendre. La promesse est tenue quand `taskkill` a
  * fini : la sortie l attend (voir `arreterALaSortie`). Elle n est jamais rompue.
+ *
+ * @returns {Promise<void>}
  */
 function tuerArbre(enfant) {
   return new Promise((fini) => {
@@ -197,12 +199,13 @@ function travauxEnCours(proprietaire) {
 async function arreterTousLesTravaux(delaiMs = 3000) {
   const enfants = [...enCours];
   if (enfants.length === 0) return 0;
-  let minuteur = null;
+  let minuteur = /** @type {NodeJS.Timeout | null} */ (null);
   await Promise.race([
     Promise.all(enfants.map((e) => tuerArbre(e))),
     new Promise((r) => { minuteur = setTimeout(r, delaiMs); }),
   ]);
-  clearTimeout(minuteur);
+  // L'exécuteur d'une promesse tourne aussitôt : `minuteur` est posé avant l'attente.
+  clearTimeout(/** @type {NodeJS.Timeout} */ (minuteur));
   return enfants.length;
 }
 

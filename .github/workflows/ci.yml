@@ -124,7 +124,9 @@ jobs:
       - name: Launch check on the repository build
         run: node scripts/lancer-le-paquet.cjs node_modules/electron/dist/electron.exe --app .
 
-      # LES EMPREINTES TOURNENT ICI, ET NULLE PART AILLEURS.
+      # LES EMPREINTES TOURNENT ICI, SUR CHAQUE PULL REQUEST. La passe de nuit (`e2e-nuit.yml`) les
+      # rejoue avec tout `tests-e2e/`, mais sur `master`, après la fusion : c'est ici qu'une dérive
+      # s'arrête avant d'entrer.
       #
       # `tests-e2e/empreintes.json` certifie que le son d'un composant n'a pas changé : deux nombres
       # par sortie, valeur efficace et crête, pour 94 composants et 43 workers de calcul. C'est le

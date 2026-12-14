@@ -20,9 +20,9 @@ const { resoudreRessource } = require_("./chemins-ressources.cjs");
 const RESSOURCES = join("C:", "Program Files", "Attic", "resources");
 const PROJET = join("E:", "attic");
 
-const empaquete = (existe = () => false) =>
+const empaquete = (existe: (c: string) => boolean = () => false) =>
   ({ empaquete: true, racineRessources: RESSOURCES, racineProjet: PROJET, existe });
-const dev = (existe = () => false) =>
+const dev = (existe: (c: string) => boolean = () => false) =>
   ({ empaquete: false, racineRessources: RESSOURCES, racineProjet: PROJET, existe });
 
 /** Faux `existsSync` : la liste des chemins réputés présents. */

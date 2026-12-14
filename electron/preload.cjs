@@ -88,6 +88,8 @@ contextBridge.exposeInMainWorld("api", {
   copierFichier: (source, cible) => ipcRenderer.invoke("fichier:copier", { source, cible }),
   ouvrirChemin: (chemin) => ipcRenderer.invoke("fichier:ouvrir-chemin", chemin),
   extrairePochetteMp3: (chemin) => ipcRenderer.invoke("mp3:extraire-pochette", chemin),
+  // `{ manifest, executerCode, notice, dependencies, nodeId, outputPath }` : le chemin passe par les
+  // contrôles de `fichier:ecrire`, et les assets se prennent par `nodeId` (D11-A).
   exporterNodeZip: (options) => ipcRenderer.invoke("node:exporter-zip", options),
   importerNodeZip: (zipPath) => ipcRenderer.invoke("node:importer-zip", zipPath),
   deplierNodeZip: (jeton) => ipcRenderer.invoke("node:deplier-zip", jeton),
@@ -101,12 +103,12 @@ contextBridge.exposeInMainWorld("api", {
   // Un script écrit dans l'éditeur du nœud s'inscrit parmi les scripts autorisés. Voir
   // `electron/scripts-autorises.cjs`.
   scriptsEcritIci: (code) => ipcRenderer.invoke("scripts:ecrit-ici", code),
-  pythonDefinirChemin: (chemin) => ipcRenderer.invoke("python:definir-chemin", chemin),
+  // L'INTERPRÈTE SE CHOISIT DANS LA BOÎTE NATIVE, qui le retient elle-même, et le rendu n'en nomme
+  // aucun (D10-A). Rend `null` si la boîte est fermée, sinon `{ ok, chemin, version, erreur }`.
   pythonChoisirExecutable: () => ipcRenderer.invoke("python:choisir-executable"),
 
   juliaInfo: () => ipcRenderer.invoke("julia:info"),
   juliaExecuter: (options) => ipcRenderer.invoke("julia:executer", options),
-  juliaDefinirChemin: (chemin) => ipcRenderer.invoke("julia:definir-chemin", chemin),
   juliaChoisirExecutable: () => ipcRenderer.invoke("julia:choisir-executable"),
 
   // Ollama (LLM local) — appelé côté main pour éviter CSP/CORS du renderer.
