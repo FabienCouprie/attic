@@ -88,6 +88,8 @@ contextBridge.exposeInMainWorld("api", {
   copierFichier: (source, cible) => ipcRenderer.invoke("fichier:copier", { source, cible }),
   ouvrirChemin: (chemin) => ipcRenderer.invoke("fichier:ouvrir-chemin", chemin),
   extrairePochetteMp3: (chemin) => ipcRenderer.invoke("mp3:extraire-pochette", chemin),
+  // `{ manifest, executerCode, notice, dependencies, nodeId, outputPath }` : le chemin passe par les
+  // contrôles de `fichier:ecrire`, et les assets se prennent par `nodeId` (D11-A).
   exporterNodeZip: (options) => ipcRenderer.invoke("node:exporter-zip", options),
   importerNodeZip: (zipPath) => ipcRenderer.invoke("node:importer-zip", zipPath),
   deplierNodeZip: (jeton) => ipcRenderer.invoke("node:deplier-zip", jeton),

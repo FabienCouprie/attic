@@ -1,0 +1,178 @@
+name: E2E de nuit
+
+# LA PASSE DE BOUT EN BOUT COMPLÈTE TOURNE ICI, UNE NUIT PAR SEMAINE, ET NULLE PART AILLEURS.
+#
+# `tests-e2e/` compte 126 specs (344 cas au 2026-12-14). `ci.yml` en lance neuf : huit par
+# `npm run test:electron`, un par `npm run test:empreintes`. Les cent dix-sept autres ne tournaient
+# que lorsqu'on y pensait, et c'est ainsi que la base des empreintes a déjà dérivé trois semaines.
+#
+# POURQUOI À PART, ET NON DANS `ci.yml`. Le commentaire de son étape « Empreintes » le dit : « Mettre
+# en CI une passe de 21 min la ferait désactiver ». La CI requise reste rapide ; celle-ci n'est PAS un
+# contrôle requis, et ne doit pas le devenir : seul « Lint, build and test » l'est. Un rouge ici
+# n'empêche aucune fusion. Il se lit le lundi matin, dans le bilan du run et dans son artefact.
+#
+# POUR L'ARRÊTER quand le besoin aura cessé, sans commit : `gh workflow disable e2e-nuit.yml`, ou
+# dans l'onglet Actions, « E2E de nuit », « Disable workflow ». Plus rien ne le lance alors, ni la
+# planification, ni une pull request, ni la main ; `gh workflow enable e2e-nuit.yml` le rétablit.
+# Retirer le bloc `schedule:` par une pull request arrête la seule planification. GitHub coupe
+# aussi de lui-même un workflow planifié après soixante jours sans activité sur le dépôt.
+#
+# CE QUI S'IGNORE ICI, ET LE DIT. Les specs qui attendent un modèle absent, un outil natif ou une
+# demande explicite (un guichet comme `mesurer`, une épreuve longue comme `CSP_STRICTE=1`) se sautent
+# d'elles-mêmes avec leur raison, et le bilan regroupe les sauts par raison.
+
+on:
+  schedule:
+    # UNE FOIS PAR SEMAINE, décision N3-B de Fabien le 2026-12-14 : le lundi à 01:17 UTC, soit
+    # 02:17 à Paris en hiver, la nuit du dimanche au lundi. Chaque nuit attribuait une régression à
+    # moins de PR, mais un rouge qui dure se serait annoncé par un courriel chaque matin. Pas sur
+    # l'heure pile, où GitHub retarde les départs.
+    - cron: '17 1 * * 1'
+  workflow_dispatch:
+  # UNE PULL REQUEST QUI TOUCHE CE WORKFLOW OU SON BILAN LE FAIT TOURNER, et celles-là seulement.
+  # Décision N1-A de Fabien, le 2026-12-14 : c'est la seule voie pour mesurer une modification de
+  # ce fichier avant sa fusion, puisqu'un `schedule:` ne part que depuis la branche par défaut et
+  # que `workflow_dispatch` n'y lance que la version déjà fusionnée. Une passe qu'on y branche se
+  # mesure donc sur sa propre pull request.
+  pull_request:
+    branches: [master, main]
+    paths:
+      - '.github/workflows/e2e-nuit.yml'
+      - 'scripts/bilan-passe-e2e.mjs'
+
+permissions:
+  contents: read
+
+# Deux passes d'une même branche ne se chevauchent pas. Sur une pull request, la plus récente
+# remplace l'autre ; la nuit, rien n'est annulé.
+concurrency:
+  group: e2e-nuit-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  passe-complete:
+    name: Passe de bout en bout complète
+    runs-on: windows-latest
+    # LA DURÉE EST BORNÉE À TROIS NIVEAUX, et chacun tient ce que l'autre ne tient pas. Playwright
+    # s'arrête de lui-même à `--global-timeout` en écrivant ses rapports ; l'étape tombe dix minutes
+    # plus tard s'il ne l'a pas fait ; le job tombe après la préparation et le dépôt de l'artefact.
+    # Les trois sont larges : la dernière durée connue de la passe complète, 21,4 min, date de
+    # 43 specs, et la première passe de ce workflow dira la vraie.
+    timeout-minutes: 240
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # LES SPECS QUI OUVRENT ELECTRON LISENT `dist/`, et se sautent sans lui en le disant.
+      - name: Build
+        run: npm run build
+
+      # Comme dans `ci.yml` : le binaire peut manquer quand `node_modules` revient du cache, et une
+      # étape qui ne fait rien doit échouer là où elle est (la leçon du 2026-10-12).
+      - name: Ensure Electron binary is present
+        run: |
+          node node_modules/electron/install.js
+          $electron = 'node_modules\electron\dist\electron.exe'
+          if (-not (Test-Path $electron)) {
+            throw "Le binaire d'Electron est absent : $electron. Le téléchargement a-t-il abouti ?"
+          }
+
+      # LE SOUNDFONT EST POSÉ ICI, sinon trente-deux specs ne mesurent rien. Décision N2-A de
+      # Fabien, le 2026-12-14. Un graphe semé par `tests-e2e/pilote-graphe.ts` attend qu'un
+      # SoundFont soit chargé, et sur un profil neuf c'est `public/sf2/FluidR3_GM.sf2` qui le pose ;
+      # sans lui, `semer` tombe au bout de deux minutes, et la base du son des exemples comme le
+      # journal de passe ont été mesurés avec lui. Git l'ignore : il ne voyage que dans
+      # `assets.zip`, sur la release `assets`.
+      #
+      # LE MÊME CHEMIN QUE LE JOB LINUX DE `release.yml`. `assets.zip` est une archive tar, d'où le
+      # seul fichier se tire sans déplier les deux giga-octets d'à côté ; l'archive est effacée
+      # aussitôt, et la taille vérifiée à l'octet.
+      - name: Download the bundled SoundFont
+        run: |
+          gh release download assets -p assets.zip --dir .
+          if ($LASTEXITCODE -ne 0) { throw "Le téléchargement d'assets.zip a échoué (code $LASTEXITCODE)." }
+          tar -xf assets.zip public/sf2/FluidR3_GM.sf2
+          if ($LASTEXITCODE -ne 0) { throw "L'extraction du SoundFont a échoué (code $LASTEXITCODE)." }
+          Remove-Item assets.zip
+          $taille = (Get-Item 'public\sf2\FluidR3_GM.sf2').Length
+          if ($taille -ne 148398306) {
+            throw "FluidR3_GM.sf2 fait $taille octets au lieu de 148398306."
+          }
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Comme l'étape « Empreintes » de `ci.yml`, et pour les mêmes raisons : les specs qui
+      # n'ouvrent pas Electron pilotent un VRAI Chromium, que `npm ci` ne ramène pas.
+      - name: Install Chromium
+        run: |
+          npx playwright install chromium
+          if ($LASTEXITCODE -ne 0) {
+            throw "L'installation de Chromium a échoué (code $LASTEXITCODE)."
+          }
+          if (-not $env:PLAYWRIGHT_BROWSERS_PATH) {
+            if (-not (Test-Path (Join-Path $env:LOCALAPPDATA 'ms-playwright\chromium-*'))) {
+              throw "Chromium est absent : aucun dossier chromium-* sous $env:LOCALAPPDATA\ms-playwright. Le téléchargement a-t-il abouti ?"
+            }
+          }
+
+      # TOUT LE DOSSIER, UN SPEC APRÈS L'AUTRE : `playwright.config.ts` tient un seul worker. Chaque
+      # spec qui sert l'application allume son propre vite sur son propre port, et l'éteint.
+      #
+      # CHAQUE PASSE ÉCRIT SOUS `rapport-e2e/<nom>/` : le rapport HTML, le rapport JSON que lit le
+      # bilan, et ce que les cas ont joint. Le dossier part entier dans l'artefact.
+      - name: Playwright, passe complète
+        timeout-minutes: 200
+        run: npx playwright test --reporter=list,html,json --output=rapport-e2e/passe-complete/resultats --global-timeout=11400000
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: rapport-e2e/passe-complete/html
+          PLAYWRIGHT_HTML_OPEN: never
+          PLAYWRIGHT_JSON_OUTPUT_FILE: rapport-e2e/passe-complete/resultats.json
+
+      # ── LES PASSES LONGUES SE BRANCHENT ICI ──────────────────────────────────────────────────
+      #
+      # Une épreuve trop longue pour la passe complète, ou armée par une variable, s'ajoute en
+      # étape à part, après celle-ci et avant le bilan, sur ce modèle :
+      #
+      #   - name: <Ce qu'elle tient>
+      #     if: ${{ !cancelled() }}
+      #     timeout-minutes: <borne>
+      #     run: npx playwright test tests-e2e/<spec> --reporter=list,html,json --output=rapport-e2e/<nom>/resultats
+      #     env:
+      #       <VARIABLE_QUI_L_ARME>: '1'
+      #       PLAYWRIGHT_HTML_OUTPUT_DIR: rapport-e2e/<nom>/html
+      #       PLAYWRIGHT_HTML_OPEN: never
+      #       PLAYWRIGHT_JSON_OUTPUT_FILE: rapport-e2e/<nom>/resultats.json
+      #
+      # `!cancelled()` la fait tourner même quand la passe complète est rouge : elles ne dépendent
+      # pas l'une de l'autre. Le bilan lit chaque `rapport-e2e/*/resultats.json`, l'artefact emporte
+      # tout le dossier : rien d'autre à toucher. Une épreuve armée par une variable peut aussi
+      # entrer dans la passe complète, en posant sa variable dans l'`env` de l'étape ci-dessus ;
+      # elle ne tourne alors qu'une fois.
+
+      # LE BILAN DU RUN : durée, verts, rouges, instables et sautés, par cas et par spec ; chaque
+      # rouge avec la première ligne de son erreur ; les sauts regroupés par raison ; les specs les
+      # plus longues. Il s'écrit dans le résumé du run, lisible sans télécharger l'artefact.
+      #
+      # LUI ET L'ARTEFACT PASSENT PAR `always()`, ET NON `!cancelled()` : un job arrêté à sa borne
+      # est annulé, et c'est précisément le run dont on veut lire ce qu'il a eu le temps de faire.
+      - name: Bilan
+        if: ${{ always() }}
+        run: node scripts/bilan-passe-e2e.mjs rapport-e2e
+
+      - name: Rapport Playwright en artefact
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapport-e2e-${{ github.run_number }}
+          path: rapport-e2e/
+          retention-days: 14
+          if-no-files-found: error

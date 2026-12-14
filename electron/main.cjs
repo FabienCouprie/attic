@@ -73,6 +73,7 @@ const {
 } = require("./capacites-chemins.cjs");
 const { extraireEntrees, dossierNode } = require("./extraire-node-zip.cjs");
 const { creerZipsConfirmes } = require("./zips-confirmes.cjs");
+const { installerExportNodeZip } = require("./export-node-zip.cjs");
 const { installerIpcMaj } = require("./ipc-maj.cjs");
 const { installerIpcScripts } = require("./ipc-scripts.cjs");
 const { installerIpcFichiers } = require("./ipc-fichiers.cjs");
@@ -449,33 +450,10 @@ ipcMain.handle("nouvelle-fenetre", async (_evenement, options) => {
 });
 
 // --- IPC : Exporter un node en .zip ---
-// Crée un zip contenant manifest.json + executer.js + notice.json + dependencies.json + assets/
-ipcMain.handle("node:exporter-zip", async (_event, { manifest, executerCode, notice, dependencies, assetsDir, outputPath }) => {
-  try {
-    const AdmZip = require("adm-zip");
-    const zip = new AdmZip();
-    zip.addFile("manifest.json", Buffer.from(JSON.stringify(manifest, null, 2), "utf-8"));
-    zip.addFile("executer.js", Buffer.from(executerCode, "utf-8"));
-    if (notice) zip.addFile("notice.json", Buffer.from(JSON.stringify(notice, null, 2), "utf-8"));
-    zip.addFile("dependencies.json", Buffer.from(JSON.stringify({ dependencies: dependencies || [] }, null, 2), "utf-8"));
-    // Ajouter les assets s'ils existent
-    if (assetsDir && fs.existsSync(assetsDir)) {
-      const fichiers = fs.readdirSync(assetsDir);
-      for (const f of fichiers) {
-        const chemin = path.join(assetsDir, f);
-        if (fs.statSync(chemin).isFile()) {
-          zip.addLocalFile(chemin, "assets");
-        }
-      }
-    }
-    zip.writeZip(outputPath);
-    console.log(`[attic] node:exporter-zip OK: ${outputPath}`);
-    return { ok: true, path: outputPath };
-  } catch (err) {
-    console.error(`[attic] node:exporter-zip ECHEC: ${err?.message || err}`);
-    return { ok: false, erreur: String(err?.message || err) };
-  }
-});
+// LE CHEMIN DE SORTIE PASSE PAR LES CONTRÔLES DE `fichier:ecrire`, et les assets se prennent par
+// l'identifiant du nœud, non plus par un dossier que le rendu nomme (D11-A) : voir
+// `electron/export-node-zip.cjs`.
+installerExportNodeZip({ ipcMain, racineNodes: RACINE_NODES });
 
 // --- IPC : Importer un node depuis un .zip, en deux temps ---
 // `node:importer-zip` lit l'archive, la fait confirmer et rend son contenu SANS RIEN ÉCRIRE ; la
