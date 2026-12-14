@@ -30,6 +30,7 @@
 // automatique, qui n'avait demandé l'avis de personne.
 
 import type { InscriptionInjectee, Registre } from "./registre";
+import { direLesChampsJetes, filtrerLeRetour } from "./retour-du-cadre";
 import { servicesDomaine } from "./services-domaine";
 import type { PluginDef, PortDef, ParametreDef } from "./types";
 
@@ -292,9 +293,12 @@ function executeurParesseux(node: NodeInstalle): (ctx: unknown) => unknown {
         node.manifest.id, node.executerCode, mise.contexte,
         (m) => ctx.onProgress?.(m), ctx.signal, mise.transferables,
       );
+      // LE RETOUR EST FILTRÉ À LA FRONTIÈRE (D15-A) : un nœud tiers ne parle pas au moteur. Voir
+      // `core/retour-du-cadre.ts`.
+      const { retour, jetes } = filtrerLeRetour(rendu);
+      direLesChampsJetes(node.manifest.id, jetes);
       const d = servicesDomaine();
-      const valeurs = Array.isArray(rendu.valeurs) ? rendu.valeurs.map((v) => d.depuisTransport(v)) : [];
-      return { ...rendu, valeurs };
+      return { ...retour, valeurs: retour.valeurs.map((v) => d.depuisTransport(v)) };
     } catch (e) {
       return { valeurs: [], erreur: true, message: String((e as Error)?.message ?? e) };
     }
