@@ -56,17 +56,28 @@ const FINS_DE_SEANCE = ["seance.fin", "seance.fin.systeme"];
 /**
  * Comment la séance précédente s'est finie, lue dans ses lignes reprises : `null` quand il n'y a rien
  * à lire (premier lancement), sinon `{ finie, derniere }`, `derniere` étant l'heure de sa dernière
- * ligne. La séance est ce qui suit son dernier « demarrage ». Quand celui-ci n'est plus dans les
- * lignes reprises (le fichier a tourné pendant la séance, ou elle en a écrit plus que la reprise),
+ * ligne, et `figee` quand il y a lieu. La séance est ce qui suit son dernier « demarrage ». Quand celui-ci n'est plus dans
+ * les lignes reprises (le fichier a tourné pendant la séance, ou elle en a écrit plus que la reprise),
  * tout ce qui a été relu est d'elle.
+ *
+ * `figee` (D68-A) est l'heure ISO du début d'un blocage du principal qui durait encore quand la séance
+ * a pris fin : sa ligne `principal.fige`, qu'écrit le veilleur (`veilleur-principal.cjs`), n'est suivie
+ * d'aucune `principal.occupe`, que le témoin écrit à la fin d'un blocage. Absente sinon.
  */
 function seancePrecedente(entrees) {
   const anciennes = entrees.filter((e) => e.anterieure);
   if (anciennes.length === 0) return null;
   let debut = -1;
   anciennes.forEach((e, i) => { if (e.cle === "demarrage") debut = i; });
-  const finie = anciennes.slice(debut + 1).some((e) => FINS_DE_SEANCE.includes(e.cle));
-  return { finie, derniere: anciennes[anciennes.length - 1].t };
+  const seance = anciennes.slice(debut + 1);
+  const finie = seance.some((e) => FINS_DE_SEANCE.includes(e.cle));
+  let figee = null;
+  for (const e of seance) {
+    if (e.cle === "principal.fige") figee = (e.valeurs && e.valeurs.debut) || e.t;
+    else if (e.cle === "principal.occupe") figee = null;
+  }
+  const derniere = anciennes[anciennes.length - 1].t;
+  return figee ? { finie, derniere, figee } : { finie, derniere };
 }
 
 /** Les dernières lignes non vides d'un texte. */
