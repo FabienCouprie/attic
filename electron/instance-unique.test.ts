@@ -1,4 +1,5 @@
-// electron/instance-unique.test.ts — Une seule instance par profil (D13-A).
+// electron/instance-unique.test.ts — Une seule instance par profil (D13-A), et une relance pendant la
+// sortie n'est pas perdue (D55-A).
 //
 // Ce que ces tests protègent : un second lancement ne démarre plus une instance sans stockage, dont le
 // travail était perdu et qui faisait mentir le journal (voir l'en-tête du module). Les premiers cas
@@ -73,6 +74,46 @@ describe("poserInstanceUnique", () => {
     poserInstanceUnique({ app, fenetres: () => [null], creerFenetre, dire: vi.fn() });
     ecouteurs.get("second-instance")!();
     expect(creerFenetre).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("une relance pendant la sortie (D55-A)", () => {
+  // MESURÉ dans Electron le 2026-12-14, avant : `will-quit` retenu, une relance passait la main à
+  // l'instance qui sortait ; elle créait une fenêtre, que la sortie refermait, et plus aucune Attic ne
+  // tournait. L'instance qui sort demande maintenant à Electron de la relancer une fois sortie.
+  function sortante() {
+    const { app, ecouteurs } = application(true);
+    const relaunch = vi.fn();
+    const creerFenetre = vi.fn();
+    const dire = vi.fn();
+    const principale = fenetre();
+    poserInstanceUnique({ app: { ...app, relaunch }, fenetres: () => [principale], creerFenetre, dire });
+    return { ecouteurs, relaunch, creerFenetre, dire, principale };
+  }
+
+  it("TÉMOIN : hors de la sortie, la relance ramène la fenêtre et ne relance rien", () => {
+    const { ecouteurs, relaunch, principale } = sortante();
+    ecouteurs.get("second-instance")!();
+    expect(principale.gestes).toEqual(["show", "focus"]);
+    expect(relaunch).not.toHaveBeenCalled();
+  });
+
+  it("UNE RELANCE APRÈS `before-quit` DEMANDE À ELECTRON DE RELANCER, sans créer ni montrer de fenêtre, et le dit", () => {
+    const { ecouteurs, relaunch, creerFenetre, dire, principale } = sortante();
+    ecouteurs.get("before-quit")!();
+    ecouteurs.get("second-instance")!();
+    expect(relaunch, "avant D55-A, la fenêtre créée ici était refermée par la sortie").toHaveBeenCalledTimes(1);
+    expect(creerFenetre).not.toHaveBeenCalled();
+    expect(principale.gestes).toEqual([]);
+    expect(dire).toHaveBeenCalledWith("[attic] second lancement pendant la sortie : Attic sera relancée une fois sortie");
+  });
+
+  it("deux relances pendant la même sortie ne lancent qu'une instance", () => {
+    const { ecouteurs, relaunch } = sortante();
+    ecouteurs.get("before-quit")!();
+    ecouteurs.get("second-instance")!();
+    ecouteurs.get("second-instance")!();
+    expect(relaunch).toHaveBeenCalledTimes(1);
   });
 });
 

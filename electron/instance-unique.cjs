@@ -44,13 +44,32 @@
  * @param app          l'application d'Electron ;
  * @param fenetres     rend les fenêtres candidates, la principale d'abord ; les détruites sont sautées ;
  * @param creerFenetre crée une fenêtre quand il n'en reste aucune (macOS garde l'application sans) ;
+ *                     pendant la sortie, c'est `app.relaunch()` qui répond (D55-A) ;
  * @param dire         écrit la ligne qui dit le second lancement au journal.
  * @returns `false` quand une autre instance tient le profil : l'appelant s'arrête alors, avant toute
  *          écriture. `true` sinon, et un second lancement ramènera la fenêtre.
  */
 function poserInstanceUnique({ app, fenetres, creerFenetre, dire = (texte) => console.log(texte) }) {
   if (!app.requestSingleInstanceLock()) return false;
+  // UNE RELANCE PENDANT LA SORTIE (D55-A, décision de Fabien du 2026-12-14). Le second lancement a
+  // déjà passé la main et s'est arrêté ; une fenêtre créée ici serait fermée par la sortie qui reprend.
+  // MESURÉ dans Electron avant : `will-quit` retenu, comme `arreterALaSortie` le retient le temps de
+  // tuer les travaux, une relance faisait paraître une fenêtre qui se refermait seule, puis plus aucune
+  // Attic ne tournait. L'instance qui sort demande donc à Electron de la relancer une fois sortie.
+  // `before-quit` ouvre la sortie : une fermeture de fenêtre retenue pour sauvegarder la retarde, sans
+  // jamais l'annuler (`fermeture-sauvegarde.cjs` détruit la fenêtre au plus tard au bout du délai).
+  let enSortie = false;
+  let relanceDemandee = false;
+  app.on("before-quit", () => { enSortie = true; });
   app.on("second-instance", () => {
+    if (enSortie) {
+      // UNE SEULE RELANCE : Electron lancerait une instance par appel.
+      if (relanceDemandee) return;
+      relanceDemandee = true;
+      app.relaunch();
+      dire("[attic] second lancement pendant la sortie : Attic sera relancée une fois sortie");
+      return;
+    }
     const f = fenetres().find((candidate) => candidate && !candidate.isDestroyed());
     if (!f) {
       dire("[attic] second lancement : aucune fenêtre ouverte, une fenêtre neuve est créée");
