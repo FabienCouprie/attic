@@ -127,10 +127,12 @@ jobs:
       # LES EMPREINTES TOURNENT ICI, ET NULLE PART AILLEURS.
       #
       # `tests-e2e/empreintes.json` certifie que le son d'un composant n'a pas changé : deux nombres
-      # par sortie, valeur efficace et crête, pour 72 composants et 38 workers de calcul. C'est le
+      # par sortie, valeur efficace et crête, pour 94 composants et 43 workers de calcul. C'est le
       # seul garde du dépôt qui regarde l'EFFET du code et non sa forme, et il ne sert à rien s'il ne
       # se rejoue pas. SA BASE A DÉRIVÉ TROIS SEMAINES sans que rien ne le dise, parce que la CI ne
-      # lançait qu'un des 43 specs de bout en bout et que celui-ci n'en était pas.
+      # lançait qu'un des 43 specs de bout en bout et que celui-ci n'en était pas. Les deux nombres
+      # ci-dessus sont relus par `src/docs/couverture-empreintes.test.ts` : ils disaient 72 et 38
+      # quand la base en tenait 94 et 43.
       #
       # POURQUOI CELUI-LÀ ET PAS LA PASSE ENTIÈRE, mesuré et non supposé : la passe complète coûte
       # 21,4 min pour 124 cas, celui-ci 2,4 min à lui seul. C'est le meilleur rapport du dossier, et

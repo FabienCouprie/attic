@@ -240,8 +240,10 @@ La seconde est `npm run test:empreintes`, la base du son des composants surveill
   chaque module (rendu, récipient, pur), et non ses importateurs. Elle se cherche par les imports.
 - **Ce qui le tient** : la base du son des composants surveillés, `tests-e2e/empreintes.json`, et
   celle des exemples, `tests-e2e/empreintes-exemples.json`. Un composant hors de ces deux bases n'a
-  aucun garde sur son son ; `src/docs/couverture-empreintes.test.ts` exige seulement qu'un worker de
-  calcul soit réclamé par un composant surveillé.
+  aucun garde sur son son ; `src/docs/couverture-empreintes.test.ts` exige qu'un worker de calcul
+  soit réclamé par un composant surveillé, et que chaque composant hors de la base soit déclaré dans
+  `tests-e2e/empreintes-hors-de-portee.json` avec sa raison. Cette liste dit donc lesquels ne sont
+  pas gardés, et pourquoi.
 - **Ce qui en dépend aussi** : le journal de passe, `tests-e2e/journaux-de-passe.json`. Il surveille
   l'ordre des écritures d'une passe, et non le son, mais il relève sur les exemples de la base du son
   la longueur de chaque tampon, les messages des nœuds, leur écart de niveau au millième de décibel
