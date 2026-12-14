@@ -788,7 +788,9 @@ function sonderPlage(url, debut, longueur, profondeur = 0) {
     const req = https.get(cible, { headers: entetes }, (res) => {
       // LA PLAGE TRAVERSE LA REDIRECTION, comme pour le téléchargeur : `github.com` rend un 302 sans
       // la regarder, et c'est l'hôte final qui l'honore.
-      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+      // Une réponse obtenue par `get` porte toujours son statut, que TypeScript dit facultatif : il
+      // ne manque qu'à une requête reçue par un serveur. D'où les transtypages.
+      if (/** @type {number} */ (res.statusCode) >= 300 && /** @type {number} */ (res.statusCode) < 400 && res.headers.location) {
         res.resume();
         return resoudre(sonderPlage(new URL(res.headers.location, cible).href, debut, longueur, profondeur + 1));
       }

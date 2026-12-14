@@ -78,7 +78,8 @@ async function releverDansLePrincipal(noms, delaiMs, dansLaPage) {
   await attendre(50);
   if (tombe()) return { erreur: tombe() };
   if (!process.mainModule) return { erreur: "le module principal ne s'est jamais chargé" };
-  const requerir = (nom) => process.mainModule.require(nom);
+  // Vérifié juste au-dessus : TypeScript ne garde pas cette vérification dans la fonction fléchée.
+  const requerir = (nom) => /** @type {NodeJS.Module} */ (process.mainModule).require(nom);
   const { app, BrowserWindow } = requerir("electron");
   // LES PAQUETS SE REQUIÈRENT DEPUIS LA RACINE DE L'APPLICATION, comme `electron/main.cjs` les
   // requiert : le module principal du processus est l'amorce d'Electron, qui ne les voit pas.
@@ -117,7 +118,10 @@ async function releverDansLePrincipal(noms, delaiMs, dansLaPage) {
   if (tombe()) return { erreur: tombe() };
   return {
     modules, page, exemples, fenetre: !!fenetre, adresse: fenetre ? fenetre.webContents.getURL() : null,
-    empaquete: app.isPackaged, version: app.getVersion(), ressources: process.resourcesPath,
+    // `resourcesPath` est le `process` d'Electron, où cette fonction s'évalue ; ce fichier n'a que
+    // celui de Node.
+    empaquete: app.isPackaged, version: app.getVersion(),
+    ressources: /** @type {NodeJS.Process & { resourcesPath?: string }} */ (process).resourcesPath,
   };
 }
 
@@ -265,9 +269,12 @@ async function evaluer(session, expression, delaiMs) {
 /**
  * Lance l'exécutable, relève, ferme, et rend `{ releve, problemes, journal }`.
  *
- * @param executable le binaire construit, ou celui d'Electron avec `app` ;
- * @param app        la racine de l'application quand on lance le binaire d'Electron nu ;
- * @param delaiMs    le temps laissé au paquet pour démarrer et monter sa page.
+ * @param {object} options
+ * @param {string} options.executable  le binaire construit, ou celui d'Electron avec `app` ;
+ * @param {string | null} [options.app]  la racine de l'application quand on lance le binaire
+ *   d'Electron nu ;
+ * @param {number} [options.delaiMs]  le temps laissé au paquet pour démarrer et monter sa page ;
+ * @param {boolean} [options.sansBacASable]
  */
 async function lancer({ executable, app = null, delaiMs = 120000, sansBacASable = false }) {
   if (typeof WebSocket !== "function") throw new Error("ce script demande le WebSocket de Node 22 ou plus");

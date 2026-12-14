@@ -59,10 +59,12 @@ const mo = (octets) => (octets / 1000000).toFixed(1);
 async function listeAmont() {
   const rep = await fetch(API, { redirect: "follow" });
   if (!rep.ok) throw new Error(`HTTP ${rep.status} sur l'index du dépôt`);
-  const json = await rep.json();
+  // La forme que l'API de Hugging Face rend, lue sans être vérifiée : le filtre écarte ce qui n'a
+  // pas de taille, ce que TypeScript ne voit pas au `map`.
+  const json = /** @type {{ siblings?: { rfilename: string, size?: number }[] }} */ (await rep.json());
   const fichiers = (json.siblings || [])
     .filter((s) => typeof s.size === "number" && retenu(s.rfilename))
-    .map((s) => ({ nom: s.rfilename, octets: s.size }))
+    .map((s) => ({ nom: s.rfilename, octets: /** @type {number} */ (s.size) }))
     .sort((a, b) => a.nom.localeCompare(b.nom));
   if (!fichiers.some((f) => f.nom === POIDS)) {
     throw new Error(`Le dépôt ne porte plus « ${POIDS} » : la liste amont a changé de forme.`);
