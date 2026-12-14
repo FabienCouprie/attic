@@ -61,6 +61,12 @@ const DICO: Record<string, Record<Langue, string>> = {
   },
   "persistance.ouvrirPendantFilm": { fr: "Un film de l'application est en cours : Échap l'arrête, puis ouvrez le projet.", en: "An application film is being recorded: press Escape to stop it, then open the project." },
   "persistance.importInvalide": { fr: "Fichier invalide : ce n'est pas un workflow Attic (JSON illisible).", en: "Invalid file: not an Attic workflow (unreadable JSON)." },
+  // UN FICHIER DE PROJET COUPÉ OU ABÎMÉ SUR LE DISQUE (D66-A et D67-A, décidées par Fabien le 2026-12-14) :
+  // l'ouverture le dit coupé, et où ; le fichier que la séance reprend se réécrit depuis elle. Voir
+  // `ui/fichier-coupe.ts`.
+  "persistance.importCoupe": { fr: "Fichier coupé : il s'arrête avant sa fin, ligne {ligne}, après {caracteres} caractères. Son écriture n'est pas allée au bout, et il ne peut pas être ouvert. Le projet ouvert est gardé.", en: "Truncated file: it stops before its end, at line {ligne}, after {caracteres} characters. Its writing did not finish, and it cannot be opened. The open project is kept." },
+  "persistance.fichierCoupe.reecrit": { fr: "« {chemin} » était coupé ou abîmé sur le disque : il vient d'être réécrit avec le graphe de la séance, celui de l'écran.", en: "« {chemin} » was cut short or damaged on disk: it has just been rewritten with the session's graph, the one on screen." },
+  "persistance.fichierCoupe.aEnregistrer": { fr: "« {chemin} » est coupé ou abîmé sur le disque. Le graphe à l'écran vient de la séance, et la sauvegarde automatique est coupée : Ctrl+S réécrit le fichier avec lui.", en: "« {chemin} » is cut short or damaged on disk. The graph on screen comes from the session, and autosave is off: Ctrl+S rewrites the file with it." },
   // OUVRIR UN PROJET OU VIDER LE CANEVAS PENDANT UN RUN L'ABANDONNE, et ne le disait pas : demandé par
   // Fabien le 2026-12-13, une alerte qui conseille de sauvegarder d'abord, et laisse renoncer.
   "persistance.importPendantRun": {
