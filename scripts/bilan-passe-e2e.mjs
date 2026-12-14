@@ -105,8 +105,12 @@ export function etatsDesSpecs(cas) {
 
 const minutes = (ms) => `${(ms / 60_000).toFixed(1).replace(".", ",")} min`;
 const secondes = (ms) => `${Math.round(ms / 1000)} s`;
-/** Une cellule ou un titre de Markdown ne doit pas couper le tableau ni ouvrir de code. */
-const echapper = (t) => String(t).replace(/\|/g, "\\|").replace(/`/g, "'");
+/**
+ * Une cellule ou un titre de Markdown ne doit pas couper le tableau ni ouvrir de code. La barre
+ * oblique inverse s'échappe la première : sans quoi un `\|` reçu deviendrait `\\|`, une barre
+ * oblique littérale suivie d'une barre verticale qui coupe la cellule.
+ */
+const echapper = (t) => String(t).replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/`/g, "'");
 
 /** Le bilan d'une passe, en Markdown. */
 export function bilanMarkdown(nom, rapport) {

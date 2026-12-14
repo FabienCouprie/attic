@@ -111,6 +111,12 @@ describe("le bilan en Markdown", () => {
     expect(texte).toContain("- Timed out waiting 8s for the test suite to run");
   });
 
+  it("ÉCHAPPE LA BARRE OBLIQUE INVERSE AVANT LA BARRE VERTICALE", () => {
+    const r = rapport();
+    r.suites[0].specs[1].title = "C:\\dossier\\| cellule";
+    expect(bilanMarkdown("x", r)).toContain("`a-mixte.spec.ts:4` C:\\\\dossier\\\\\\| cellule (1 s)");
+  });
+
   it("REGROUPE LES SAUTS PAR RAISON, LA PLUS FRÉQUENTE D'ABORD", () => {
     expect(texte).toContain("- **Aucun build.** : 2 cas, 2 specs (a-mixte.spec.ts, b-long.spec.ts)\n"
       + "- **Modèle absent.** : 2 cas, 2 specs (a-mixte.spec.ts, d-verte.spec.ts)\n"

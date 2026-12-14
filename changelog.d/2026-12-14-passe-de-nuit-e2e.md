@@ -26,12 +26,13 @@
     confronte aussi ses comptes à ceux de Playwright, et dit l'écart s'il y en a un.
   - **Le bilan est calibré sur un vrai rapport JSON de Playwright 1.62**, produit par des specs
     témoins : il y a retrouvé les comptes que Playwright imprime, 1 vert, 1 rouge, 1 instable,
-    5 sautés et 4 cas qui n'ont pas tourné. `scripts/bilan-passe-e2e.test.ts` (12 cas) tient ce
-    calibrage. Quatre fautes y ont été plantées :
+    5 sautés et 4 cas qui n'ont pas tourné. `scripts/bilan-passe-e2e.test.ts` (13 cas) tient ce
+    calibrage. Cinq fautes y ont été plantées :
     - l'interruption confondue avec un saut ;
     - la raison lue sur le cas seul ;
     - la confrontation aux comptes de Playwright retirée ;
-    - un rapport absent rendu en zéro.
+    - un rapport absent rendu en zéro ;
+    - la barre oblique inverse laissée sans échappement, que CodeQL avait relevée sur la PR.
 
     Chacune fait tomber son cas.
   - **`IMPACT.md` et le commentaire des empreintes de `ci.yml`** disent désormais que les autres
