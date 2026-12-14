@@ -306,7 +306,9 @@ function verifier(d, v, contexte) {
  */
 function lireConfiguration({ texte = "", plateforme, env = {}, home = "", userData = "", ressources = "", memoire = null, schema = SCHEMA } = {}) {
   const systeme = systemeDe(plateforme);
+  /** @type {Record<string, any>} chaque clé a le type de son schéma : nombre, chemin, liste ou choix. */
   const valeurs = {};
+  /** @type {Record<string, "defaut" | "fichier" | "environnement">} */
   const sources = {};
   const problemes = [];
   // LE DÉFAUT D'UN CHEMIN EST CELUI DE CETTE MACHINE, calculé depuis ce que l'installeur a posé ;
@@ -369,6 +371,11 @@ function fichierAppliquable({ plateforme, mode }) {
  *
  * `systeme` y est, `windows` ou `linux` : l'interface en a besoin pour la marge du budget mémoire,
  * plus large sous Linux (pièce C2), et ne doit pas le deviner.
+ *
+ * @param {{ chemin: string, plateforme: string, env?: Record<string, string | undefined>, home?: string,
+ *   userData?: string, ressources?: string, memoire?: ContexteDeLaMachine["memoire"],
+ *   lire: (chemin: string) => string, statut: (chemin: string) => { mode: number },
+ *   schema?: Readonly<Record<string, Cle>> }} options
  */
 function chargerConfiguration({ chemin, plateforme, env = {}, home = "", userData = "", ressources = "", memoire = null, lire, statut, schema = SCHEMA }) {
   const commun = { plateforme, env, home, userData, ressources, memoire, schema };
