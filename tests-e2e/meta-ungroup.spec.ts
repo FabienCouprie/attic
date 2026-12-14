@@ -107,7 +107,7 @@ test.describe("Copy / paste", () => {
     // The pasted nodes should keep their relative spacing: (100,100) and (300,100)
     // are pasted at barycentre (200,100) + 40, so (240,140) and (440,140).
     const positions = await page.evaluate(() => {
-      const getPos = (id: string) => {
+      const getPos = (id: string | null) => {
         const el = document.querySelector(`.react-flow__node[data-id="${id}"]`);
         if (!el) return null;
         const transform = (el as HTMLElement).style.transform;

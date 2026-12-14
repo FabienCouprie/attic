@@ -3,6 +3,9 @@ import { serveurDeVerification } from "./serveur-de-developpement";
 
 const devUrl = serveurDeVerification(5216);
 
+/** Ce que rend la page : la synthèse, ou l'échec qui l'a arrêtée. */
+type Synthese = { ok: boolean; msg: string; sampleCount?: number; sampleRate?: number };
+
 test.describe("Kokoro TTS plugin", () => {
   // Le modèle est tiré du réseau au premier appel, et le worker s'accorde 180 s pour cela.
   // Sans cette ligne, Playwright coupe à 30 s : un chargement à froid, mesuré à une trentaine
@@ -20,7 +23,7 @@ test.describe("Kokoro TTS plugin", () => {
     await page.goto(devUrl);
     await page.waitForSelector(".attic-app", { timeout: 10000 });
     const workerUrl = new URL("src/workers/kokoro-tts-worker.js", devUrl).toString();
-    const result = await page.evaluate(async (url: string) => {
+    const result = await page.evaluate(async (url: string): Promise<Synthese> => {
       try {
         const worker = new Worker(url, { type: "module" });
         return await new Promise<{ ok: boolean; msg: string; sampleCount?: number; sampleRate?: number }>((resolve) => {
@@ -58,7 +61,7 @@ test.describe("Kokoro TTS plugin", () => {
     await page.goto(devUrl);
     await page.waitForSelector(".attic-app", { timeout: 10000 });
     const workerUrl = new URL("src/workers/kokoro-francais-worker.js", devUrl).toString();
-    const result = await page.evaluate(async (url: string) => {
+    const result = await page.evaluate(async (url: string): Promise<Synthese> => {
       try {
         const worker = new Worker(url, { type: "module" });
         return await new Promise<{ ok: boolean; msg: string; sampleCount?: number; sampleRate?: number }>((resolve) => {

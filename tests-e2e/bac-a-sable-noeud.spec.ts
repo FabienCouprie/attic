@@ -53,7 +53,7 @@ test.describe("le bac à sable d'un nœud installé", () => {
     await page.goto(devUrl);
     await page.waitForSelector(".attic-app", { timeout: 30_000 });
 
-    const rendu = await page.evaluate(async (code) => {
+    const rendu = await page.evaluate(async (code): Promise<Record<string, unknown>> => {
       const bac = (globalThis as unknown as { __attic_bac__?: {
         executer: (cle: string, code: string, ctx: Record<string, unknown>,
           surProgres: (m: string) => void, signal?: AbortSignal) => Promise<Record<string, unknown>>;
