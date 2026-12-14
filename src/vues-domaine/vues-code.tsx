@@ -47,10 +47,10 @@ export function VuePythonProcessor({ id, data }: VueProps) {
   const configurerPython = async () => {
     const api = (window as any).api;
     if (!api?.pythonChoisirExecutable) return;
-    const chemin = await api.pythonChoisirExecutable();
-    if (!chemin) return;
-    const result = await api.pythonDefinirChemin(chemin);
-    if (result?.ok) {
+    // LA BOÎTE NATIVE RETIENT ELLE-MÊME LE CHOIX (D10-A) : `null` si elle a été fermée.
+    const result = await api.pythonChoisirExecutable();
+    if (!result) return;
+    if (result.ok) {
       setPyInfo({ disponible: true, chemin: result.chemin, version: result.version });
     } else {
       void alerter(`${t("msg.erreur")}: ${result?.erreur || t("msg.cheminInvalide")}`);
@@ -110,10 +110,10 @@ export function VueJuliaProcessor({ id, data }: VueProps) {
   const configurerPath = async () => {
     const api = (window as any).api;
     if (!api?.juliaChoisirExecutable) return;
-    const chemin = await api.juliaChoisirExecutable();
-    if (!chemin) return;
-    const result = await api.juliaDefinirChemin(chemin);
-    if (result?.ok) {
+    // LA BOÎTE NATIVE RETIENT ELLE-MÊME LE CHOIX (D10-A) : `null` si elle a été fermée.
+    const result = await api.juliaChoisirExecutable();
+    if (!result) return;
+    if (result.ok) {
       setJlInfo({ disponible: true, chemin: result.chemin, version: result.version });
     } else {
       void alerter(`${t("msg.erreur")}: ${result?.erreur || t("msg.cheminInvalide")}`);

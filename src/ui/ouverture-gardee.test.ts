@@ -6,7 +6,8 @@
 // EST UNE OUVERTURE QU'ON NE FINIT PAS : la page morte n'appelle plus rien. Le crochet qui s'en sert est
 // éprouvé par `hooks/reprise-sous-garde.test.ts`.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CLE_OUVERTURE, MORTS_AVANT_SECOURS, ouvrirSousGarde, rapportDeSecours } from "./ouverture-gardee";
+import { CLE_OUVERTURE, cleDeLaMarque, MORTS_AVANT_SECOURS, ouvrirSousGarde, rapportDeSecours } from "./ouverture-gardee";
+import { MARQUE_DE_FENETRE } from "./reprise-des-fenetres";
 import type { Stockage } from "./fenetre";
 
 let cases: Map<string, string>;
@@ -87,6 +88,28 @@ describe("ouvrirSousGarde : les morts pendant la relecture se comptent", () => {
     const o = ouvrirSousGarde(refus, fenetre() as unknown as EventTarget);
     expect(o).toMatchObject({ secours: false, morts: 0 });
     expect(() => o.finir()).not.toThrow();
+  });
+});
+
+describe("D63-A : une marque par fenêtre dans Electron", () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it("CHAQUE FENÊTRE A SA MARQUE, nommée comme sa reprise ; hors d'Electron, la marque unique d'avant", () => {
+    expect(cleDeLaMarque("fa-1")).toBe(CLE_OUVERTURE);
+    vi.stubGlobal("api", { nouvelleFenetre: () => {} });
+    expect(cleDeLaMarque("fa-1")).toBe(`${CLE_OUVERTURE}:fa-1`);
+    expect(MARQUE_DE_FENETRE + "fa-1", "la reprise oublie la même clé").toBe(cleDeLaMarque("fa-1"));
+  });
+
+  it("LA MORT DE L'UNE NE SE COMPTE PAS CHEZ L'AUTRE, et la fin de l'autre ne l'ôte pas", () => {
+    const ouvrir = (id: string) => ouvrirSousGarde(stock, fenetre() as unknown as EventTarget, `${CLE_OUVERTURE}:${id}`);
+    ouvrir("rouverte");
+    const premiere = ouvrir("premiere");
+    expect(premiere.morts).toBe(0);
+    premiere.finir();
+    expect(ouvrir("rouverte").morts, "la mort d'avant est restée à la rouverte").toBe(1);
+    expect(ouvrir("rouverte").secours).toBe(true);
+    expect(ouvrir("premiere").secours).toBe(false);
   });
 });
 

@@ -34,7 +34,7 @@
     - D60-A : une fenêtre sur P1.json (g3 supprimé), une autre sur h1,h2 sans fichier, Attic quitté : aucune question, P1.json reçoit le geste. La relance rouvre les deux fenêtres, chacune sous son identifiant, l'une sur P1.json (g1,g2), l'autre sur h1,h2 sans fichier.
     - La dernière fenêtre fermée par sa croix : aucune question, Attic sort. La relance rend une seule fenêtre, sur P1.json : les fenêtres fermées seules ne reviennent pas.
   - **Pas changé.**
-    - Une fenêtre fermée pendant que sa page est tombée part sans question ; sa reprise reste, et la relance la rouvre (lu, non mesuré).
+    - Une fenêtre fermée pendant que sa page est tombée part sans question ; sa reprise reste, et la relance la rouvre (mesuré par « Fermer la fenêtre » de la boîte de plantage).
     - L'en-cours partagé garde le graphe d'une fenêtre fermée « sans l'enregistrer » jusqu'au geste suivant d'une autre fenêtre. La relance l'ignore dès qu'une autre fenêtre a sa reprise (mesuré). Si la seule fenêtre restée n'en a aucune, un canevas neuf jamais touché, il reviendrait à la relance (lu, non mesuré).
     - Une fenêtre neuve jamais touchée n'a pas de reprise, et la relance ne la rouvre pas : elle ne portait rien.
     - La mise à jour qui redémarre Attic passe par la sortie, comme « Quitter » (lu, non mesuré).
