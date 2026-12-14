@@ -5,6 +5,8 @@ import { arreterLesCaptures, captureDuNoeud, commencerCaptureSon } from "../capt
 import { ouvrirPriseAuFil } from "../prise-au-fil";
 import { prisesNotees, reprendreLesPrises, type PriseNotee } from "../prises-notees";
 import { rechargerLaFenetre } from "./useCommandesBarre";
+import { direLaPriseSansFichier, oublierLaPriseSansFichier } from "../prises-sans-fichier";
+import { PRISE_AU_MICRO } from "../prises";
 
 /** Un enregistreur du navigateur : il rend un morceau à la demande, et le dernier à l'arrêt. */
 class FauxEnregistreur {
@@ -79,5 +81,17 @@ describe("recharger la fenêtre pendant une prise", () => {
     const ordre: string[] = [];
     await rechargerLaFenetre(() => ordre.push("en-cours"), () => ordre.push("rechargée"));
     expect(ordre).toEqual(["en-cours", "rechargée"]);
+  });
+
+  // D50-A, 2026-12-13 : recharger perdait sans un mot une prise que le disque avait refusée.
+  it("UNE PRISE QU'AUCUN FICHIER NE GARDE EST DITE ; QUI RESTE NE RECHARGE PAS, et l'en-cours ne s'écrit pas", async () => {
+    const p = { id: "r", blob: new Blob([new Uint8Array([7])], { type: "audio/webm" }), champs: PRISE_AU_MICRO };
+    await direLaPriseSansFichier(undefined, p, "?", () => false);
+    const ordre: string[] = [];
+    const questions: string[] = [];
+    await rechargerLaFenetre(() => ordre.push("en-cours"), () => ordre.push("rechargée"), (m) => { questions.push(m); return false; });
+    expect(questions).toHaveLength(2);
+    expect(ordre).toEqual([]);
+    oublierLaPriseSansFichier("r");
   });
 });

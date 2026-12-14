@@ -18,6 +18,19 @@
 // LA NOTE DE LA PRISE (`ui/prises-notees.ts`) se pose au premier morceau écrit, se dit complète quand
 // tout est écrit, et s'efface si le disque refuse : c'est par elle que la séance reprise retrouve une
 // prise coupée. Sans pont, en mode web, rien ne s'écrit au fil, et l'arrêt écrit comme avant.
+//
+// UN REFUS N'ARRÊTE PLUS L'ÉCRITURE POUR DE BON (D47-A et D48-A, décidées par Fabien le 2026-12-13).
+// MESURÉ CE JOUR-LÀ dans l'application, la clé du dossier de travail retirée pendant une prise : le
+// fichier cessait de grandir, la prise continuait sans un mot, et la clé remise, rien ne reprenait ;
+// l'arrêt écrivait la prise d'un bloc dans un AUTRE fichier, et le morceau coupé restait orphelin.
+// Désormais l'écrivain se dit interrompu (`interrompue`, `observer`), et le panneau de la prise le
+// montre. Il garde tous les morceaux en mémoire, ce que l'enregistreur faisait déjà à côté, et retente
+// au plus toutes les `REPRISE_MS` de TOUT RÉÉCRIRE AU MÊME CHEMIN : jamais un ajout après un trou, qui
+// ne se décoderait pas, et ce fichier entier remplace le morceau coupé au lieu de le laisser orphelin.
+// Réécrire est plus cher qu'ajouter, mais seulement pendant l'absence, et une tentative vers un disque
+// absent échoue sans rien écrire. Une prise MIDI ne retente qu'à sa prochaine note close.
+// L'arrêt fait toujours une dernière tentative, sans attendre l'intervalle. La note reste posée tant
+// que la prise est interrompue : une mort à ce moment rend encore la partie écrite.
 import { traduire } from "../i18n";
 import { cheminDeLaPrise, instantNeuf, nomDeLaPrise, type PontDesPrises } from "./prises";
 import { noterLaPrise, oublierLaPrise, priseComplete, type PriseNotee, type PriseReprise } from "./prises-notees";
@@ -50,26 +63,51 @@ export interface OptionsPriseAuFil {
   /** La note de la prise, sans son chemin : le nœud, la fenêtre, les champs, le chemin d'avant. */
   note: Omit<PriseNotee, "chemin" | "complete">;
   quand?: Date;
+  /** En millisecondes ; `Date.now` par défaut. Elle espace les tentatives de reprise. */
+  horloge?: () => number;
 }
+
+/** L'intervalle minimal entre deux tentatives de tout réécrire, la prise interrompue (D48-A). */
+export const REPRISE_MS = 2000;
 
 export interface EcrivainDePrise {
   /** Ajoute un morceau au fichier, dans l'ordre des appels. Ne lève jamais. */
   ajouter(morceau: Blob): void;
   /** Réécrit tout le fichier. Ne lève jamais. */
   remplacer(contenu: Blob): void;
-  /** Attend tout ce qui a été confié ; rend le chemin si TOUT a été écrit, sinon `null`. */
+  /** Attend tout ce qui a été confié et retente une dernière fois s'il le faut ; rend le chemin si
+   *  TOUT est écrit, sinon `null`. */
   terminer(): Promise<string | null>;
   /** La prise est abandonnée : rien de plus ne s'écrit, et sa note s'efface. Le fichier reste. */
   abandonner(): Promise<void>;
+  /** Le disque a refusé une écriture, et aucune reprise ne l'a encore rattrapée (D47-A). */
+  readonly interrompue?: boolean;
+  /** Appelé chaque fois que `interrompue` change ; rend de quoi se désabonner. */
+  observer?(f: () => void): () => void;
 }
 
 export function ouvrirPriseAuFil(o: OptionsPriseAuFil): EcrivainDePrise {
   const { api } = o;
   const quand = o.quand ?? instantNeuf();
+  const horloge = o.horloge ?? Date.now;
+  const sansPont = !(api?.ecrireFichier && api.ajouterAuFichier);
   let file: Promise<void> = Promise.resolve();
   let cible: string | null = null;
   let chemin: string | null = null;
-  let echec = !(api?.ecrireFichier && api.ajouterAuFichier);
+  /** Tout ce qu'`ajouter` a reçu, et combien en tient le fichier. */
+  const morceaux: Blob[] = [];
+  let ecrits = 0;
+  /** Le dernier contenu entier confié à `remplacer`. */
+  let entier: Blob | null = null;
+  let interrompue = false;
+  let fini = false;
+  let derniereTentative = Number.NEGATIVE_INFINITY;
+  const observateurs = new Set<() => void>();
+  const basculer = (v: boolean) => {
+    if (interrompue === v) return;
+    interrompue = v;
+    for (const f of [...observateurs]) f();
+  };
 
   const resoudre = async (): Promise<string> => {
     if (cible) return cible;
@@ -90,26 +128,52 @@ export function ouvrirPriseAuFil(o: OptionsPriseAuFil): EcrivainDePrise {
     if (premier) noterLaPrise({ ...o.note, chemin });
   };
 
-  const ajouterAuBout = async (morceau: Blob) => {
-    if (chemin === null) return ecrireTout(morceau);
-    if (!(await api!.ajouterAuFichier!(chemin, new Uint8Array(await morceau.arrayBuffer())))) {
-      throw new Error("ajout refusé");
+  /** Les morceaux pas encore écrits, au bout du fichier ; le premier le fait naître. */
+  const ecrireLaSuite = async () => {
+    if (entier) return ecrireTout(entier);
+    while (ecrits < morceaux.length) {
+      const morceau = morceaux[ecrits];
+      if (chemin === null) await ecrireTout(morceau);
+      else if (!(await api!.ajouterAuFichier!(chemin, new Uint8Array(await morceau.arrayBuffer())))) {
+        throw new Error("ajout refusé");
+      }
+      ecrits++;
     }
   };
 
+  /** Tout ce que la mémoire tient, d'un coup, au chemin de la prise (D48-A). */
+  const toutReecrire = async () => {
+    const n = morceaux.length;
+    if (!entier && n === 0) return;
+    await ecrireTout(entier ?? new Blob(morceaux.slice(0, n), { type: o.type }));
+    ecrits = n;
+  };
+
+  /** Rend le fichier égal à la mémoire ; `forcer` ignore l'intervalle entre deux reprises. */
+  const synchroniser = async (forcer = false) => {
+    if (sansPont) return;
+    if (!interrompue) {
+      try { await ecrireLaSuite(); return; } catch { derniereTentative = horloge(); basculer(true); }
+      if (!forcer) return;
+    }
+    if (!forcer && horloge() - derniereTentative < REPRISE_MS) return;
+    derniereTentative = horloge();
+    try { await toutReecrire(); basculer(false); } catch { /* toujours interrompue */ }
+  };
+
   const enFile = (travail: () => Promise<void>) => {
-    file = file.then(async () => {
-      if (echec) return;
-      try { await travail(); } catch { echec = true; }
-    });
+    file = file.then(() => (fini ? undefined : travail()));
   };
 
   return {
-    ajouter: (morceau) => enFile(() => ajouterAuBout(morceau)),
-    remplacer: (contenu) => enFile(() => ecrireTout(contenu)),
+    ajouter: (morceau) => { morceaux.push(morceau); enFile(() => synchroniser()); },
+    remplacer: (contenu) => { entier = contenu; enFile(() => synchroniser()); },
     async terminer() {
+      enFile(() => synchroniser(true));
       await file;
-      if (echec || chemin === null) {
+      fini = true;
+      observateurs.clear();
+      if (sansPont || interrompue || chemin === null) {
         if (chemin) oublierLaPrise(chemin);
         return null;
       }
@@ -117,9 +181,15 @@ export function ouvrirPriseAuFil(o: OptionsPriseAuFil): EcrivainDePrise {
       return chemin;
     },
     async abandonner() {
-      echec = true;
+      fini = true;
+      observateurs.clear();
       await file;
       if (chemin) oublierLaPrise(chemin);
+    },
+    get interrompue() { return interrompue; },
+    observer(f) {
+      observateurs.add(f);
+      return () => { observateurs.delete(f); };
     },
   };
 }

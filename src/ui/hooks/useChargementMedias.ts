@@ -14,18 +14,19 @@
 // tenait en une ligne : ces gestionnaires écrivent aussi le paramètre « Chemin », or le même
 // changement passé par l'inspecteur réinitialisait, lui. Les zones et les fichiers chargés survivent
 // à la cascade (CHAMPS_UTILISATEUR).
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
+import { flushSync } from "react-dom";
 import type { Dispatch, SetStateAction } from "react";
 import type { EnvoiDuCache } from "../moteur";
 
 import { creerUrlMedia } from "../urls-medias";
 import { avecLeCheminDeLaPrise, garderLaPrise, messagePriseNonEcrite, PRISE_AU_MICRO, type ChampsDeLaPrise } from "../prises";
 import { ouvrirPriseAuFil } from "../prise-au-fil";
+import { brancherLaPose, direLaPriseSansFichier, oublierLaPriseSansFichier, suivreLEcriture } from "../prises-sans-fichier";
 import { demarrage } from "../fenetre";
 import type { SorteDeCapture } from "../captures-en-cours";
 import { cheminAPoser } from "../fichiers-relus";
 import { GENRES_DE_SAISIE } from "../../core/saisies";
-import { alerter } from "../boite-attic";
 
 /** Les cinq matières qu'un nœud reçoit par son bouton « Charger ». */
 export type SorteDeMedia = "audio" | "midi" | "image" | "svg" | "pdf";
@@ -87,10 +88,12 @@ export function useChargementMedias({ envoyer, setNodes, reinitialiserNoeud, rep
    *
    * ELLE S'ÉCRIT SUR LE DISQUE DÈS L'ARRÊT, et le nœud garde le chemin que le projet et la séance
    * reprise écrivent : voir `ui/prises.ts`. Le chemin de la prise remplacée part avec elle, sans quoi
-   * l'ouverture relirait l'ancienne. Un refus se dit ici, au moment où la perte devient certaine.
+   * l'ouverture relirait l'ancienne. Un refus se dit ici, au moment où la perte devient certaine, et
+   * offre d'enregistrer la prise ailleurs (D49-A, `ui/prises-sans-fichier.ts`).
    */
   const poserUnePrise = useCallback((nid: string, blob: Blob, champs: Record<string, unknown>, prise = PRISE_AU_MICRO, ecrite?: string | null) => {
     envoyer({ genre: "oublier", ids: [nid] });
+    oublierLaPriseSansFichier(nid);
     // UNE PRISE ÉCRITE AU FIL EST DÉJÀ TOUT ENTIÈRE SUR LE DISQUE (D21-C) : le nœud reçoit son chemin
     // avec elle, et rien ne s'écrit de plus. Une écriture au fil refusée en route revient ici sans
     // chemin, et la prise s'écrit d'un bloc, comme avant.
@@ -99,11 +102,17 @@ export function useChargementMedias({ envoyer, setNodes, reinitialiserNoeud, rep
       : n));
     reinitialiserNoeud(nid);
     if (ecrite) return;
-    garderLaPrise((window as any).api, blob, repertoire, nid).then((issue) => {
+    const api = (window as any).api;
+    suivreLEcriture(garderLaPrise(api, blob, repertoire, nid)).then((issue) => {
       if ("chemin" in issue) setNodes((nds2) => avecLeCheminDeLaPrise(nds2, nid, blob, issue.chemin, prise));
-      else if ("refus" in issue) void alerter(messagePriseNonEcrite(issue));
+      else if ("refus" in issue) void direLaPriseSansFichier(api, { id: nid, blob, champs: prise }, messagePriseNonEcrite(issue));
     }, (e) => console.error("[attic] prise non écrite", e));
   }, [envoyer, setNodes, reinitialiserNoeud, repertoire]);
+
+  // LE CHEMIN QU'UN DIALOGUE A DONNÉ À UNE PRISE SANS FICHIER (D49-A, D50-A), POSÉ TOUT DE SUITE : à la
+  // fermeture, le projet et l'en-cours s'écrivent juste après, et doivent déjà le porter.
+  useEffect(() => brancherLaPose((p, chemin) => flushSync(() =>
+    setNodes((nds2) => avecLeCheminDeLaPrise(nds2, p.id, p.blob, chemin, p.champs)))), [setNodes]);
 
   // Par le registre, comme le son chargé : la prise qu'elle remplace part d'elle-même.
   const changerEnregistrement = useCallback((nid: string, blob: Blob, ecrite?: string | null) =>
