@@ -42,7 +42,10 @@ const { fenetreDe } = require("./fenetres.cjs");
 // `ATTIC_JULIA` qui l'emportent, lues par `electron/configuration.cjs` (pièce C4). Elles ne donnent
 // que le DÉFAUT : le chemin choisi dans l'interface passe avant elles. Rend une fonction qui dit les
 // interprètes trouvés, pour le fichier proposé.
-function installerIpcScripts({ ipcMain, app, BrowserWindow, dialog, showOpenDialogSuivi, interpretes = {} }) {
+function installerIpcScripts({
+  ipcMain, app, BrowserWindow, dialog, showOpenDialogSuivi,
+  interpretes = /** @type {{ python?: string | null, julia?: string | null }} */ ({}),
+}) {
   /** L'interface parle anglais hors d'un système en français : la même règle que la question. */
   const anglais = () => !app.getLocale().toLowerCase().startsWith("fr");
 

@@ -140,6 +140,9 @@ function creerJournal({ dossier, fs, maintenant = () => new Date(), limiteOctets
   /**
    * Note un événement. `cle` et `valeurs` permettent à la fenêtre de le redire dans sa langue ;
    * `message` est la forme écrite au moment, celle du fichier.
+   *
+   * @param {{ niveau: string, source: string, message?: unknown, cle?: string, valeurs?: object,
+   *   pile?: unknown, ephemere?: boolean }} evenement
    */
   function noter({ niveau, source, message, cle, valeurs, pile, ephemere = false }) {
     const e = {

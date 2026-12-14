@@ -118,6 +118,7 @@ async function ouvrirDeFait(cle, dossier, precision, calcul) {
       // `"dml"` PORTE LE NUMÉRO DE LA CARTE RETENUE, ou celui de la carte que le réglage nomme : voir
       // `calcul-automatique.cjs`.
       const fourni = await fournisseurOnnx(fournisseur, calcul);
+      /** @type {import("onnxruntime-node").InferenceSession.SessionOptions} */
       const options = { executionProviders: [fourni], logSeverityLevel: 3 };
       for (const graphe of GRAPHES) {
         sessions.push(await ort.InferenceSession.create(path.join(dossier, `${graphe}.onnx`), options));
