@@ -46,10 +46,10 @@ let relecture: "rend" | "meurt";
 const alertes: string[] = [];
 const createObjectURL = URL.createObjectURL;
 
-/** Un chargement de la page, qui reprend la séance. */
-async function charger() {
+/** Un chargement de la page, qui reprend la séance ; `id` : la fenêtre qui la reprend. */
+async function charger(id = "fenetre") {
   await act(async () => { racine?.unmount(); });
-  repris.demarrage = { origine: "rechargement", encours: seance, fichier: null, id: "fenetre" } satisfies Demarrage;
+  repris.demarrage = { origine: "rechargement", encours: seance, fichier: null, id } satisfies Demarrage;
   noeuds = [];
   for (const m of outils) enregistrerMeta(m);
   const Temoin = () => {
@@ -173,5 +173,27 @@ describe("useEnCours : la relecture des fichiers est gardée", () => {
     vi.stubGlobal("api", { lireFichierAudio: () => { throw new Error("pont absent"); } });
     await charger();
     expect(localStorage.getItem(CLE_OUVERTURE)).toBeNull();
+  });
+});
+
+describe("D63-A : dans Electron, une marque par fenêtre", () => {
+  // MESURÉ LE 2026-12-14, la relance rouvrant chaque fenêtre (D60-A) : la mort de la fenêtre rouverte
+  // était comptée par la première, qui l'ôtait en finissant ; la fautive repartait de zéro, et la
+  // première, innocente, finissait par se rouvrir sans ses fichiers.
+  it("LA ROUVERTE QUI MEURT DEUX FOIS se rouvre seule sans son fichier ; la première, entre ses morts, relit sans rien dire", async () => {
+    (globalThis as unknown as { api: Record<string, unknown> }).api.nouvelleFenetre = () => {};
+    for (const tour of [1, 2]) {
+      relecture = "meurt";
+      await charger("rouverte");
+      relecture = "rend";
+      await charger("premiere");
+      expect(alertes, `tour ${tour} : la première a pris la mort de l'autre pour la sienne`).toEqual([]);
+      expect(noeuds[0].data.audioFichier, `tour ${tour} : la première relit son fichier`).toBeDefined();
+    }
+    await charger("rouverte");
+    expect(lectures, "la troisième ouverture de la rouverte ne relit rien").toEqual([GROS, GROS, GROS, GROS]);
+    expect(alertes).toHaveLength(1);
+    expect(alertes[0]).toContain("Attic s'est arrêté 2 fois de suite en rouvrant cette séance");
+    expect(localStorage.getItem(CLE_OUVERTURE), "la marque unique d'avant n'est plus posée").toBeNull();
   });
 });

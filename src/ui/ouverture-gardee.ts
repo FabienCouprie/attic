@@ -18,15 +18,24 @@
 //   principal écrit le stockage sur le disque à la mort de la page (`ecrireStockage` de
 //   `electron/plantages.cjs`) et toutes les deux secondes (D7-B).
 // - UNE FERMETURE N'EST PAS UNE MORT : `pagehide` ôte la marque. Une page qui meurt n'émet rien.
-// - UNE SEULE MARQUE POUR TOUTES LES FENÊTRES : seule une fenêtre qui reprend une séance en pose une,
-//   au lancement ou à son rechargement. Deux fenêtres qui la reprendraient ensemble mêleraient leurs
-//   comptes ; ce cas n'a pas été mesuré.
+// - UNE MARQUE PAR FENÊTRE DANS ELECTRON (D63-A, décision de Fabien du 2026-12-14), sous l'identifiant
+//   qu'elle reprend (`ui/reprise-des-fenetres.ts`). MESURÉ AVANT, avec une seule marque pour toutes : la
+//   relance rouvre chaque fenêtre (D60-A), et toutes relisaient sous la même marque. La mort de la
+//   fenêtre rouverte était comptée par la première, qui l'ôtait en finissant ; la fautive repartait de
+//   zéro à chaque relance, et la première, innocente, se rouvrait sans ses fichiers en nommant les
+//   siens. La marque d'une fenêtre part avec sa reprise. Hors d'Electron, la marque unique d'avant.
 import { metasEmployes, tousLesMetas } from "../core";
-import { stockage, type Stockage } from "./fenetre";
+import { demarrage, stockage, type Stockage } from "./fenetre";
 import { fichiersIntrouvables } from "./fichiers-relus";
+import { MARQUE_DE_FENETRE, reprisesActives } from "./reprise-des-fenetres";
 import { traduire } from "../i18n";
 
 export const CLE_OUVERTURE = "attic-ouverture-en-cours";
+
+/** D63-A : la marque de la fenêtre `id` dans Electron ; ailleurs, la marque unique. */
+export function cleDeLaMarque(id: string): string {
+  return reprisesActives() ? MARQUE_DE_FENETRE + id : CLE_OUVERTURE;
+}
 
 /** Les morts de suite pendant la relecture, après lesquelles la séance se rouvre sans ses fichiers. */
 export const MORTS_AVANT_SECOURS = 2;
@@ -43,9 +52,9 @@ export interface Ouverture {
 }
 
 /** Les morts que la marque a comptées, ou `null` sans marque. Une marque illisible en compte zéro. */
-function mortsNotees(s: Stockage | undefined): number | null {
+function mortsNotees(s: Stockage | undefined, cle: string): number | null {
   let brut: string | null;
-  try { brut = s?.getItem(CLE_OUVERTURE) ?? null; } catch { return null; }
+  try { brut = s?.getItem(cle) ?? null; } catch { return null; }
   if (brut === null) return null;
   try {
     const m = (JSON.parse(brut) as { morts?: unknown }).morts;
@@ -55,17 +64,20 @@ function mortsNotees(s: Stockage | undefined): number | null {
 
 /**
  * Commence la relecture des fichiers d'une séance reprise : dit s'il faut s'en passer, et pose la
- * marque sinon. `finir()` est à appeler quand la relecture est finie, dans un `finally`.
+ * marque sinon. `finir()` est à appeler quand la relecture est finie, dans un `finally`. `cle` : celle de
+ * la fenêtre qui relit (D63-A).
  */
-export function ouvrirSousGarde(s: Stockage | undefined = stockage("localStorage"), cible: Cible = globalThis as Cible): Ouverture {
-  const avant = mortsNotees(s);
+export function ouvrirSousGarde(
+  s: Stockage | undefined = stockage("localStorage"), cible: Cible = globalThis as Cible, cle = cleDeLaMarque(demarrage().id),
+): Ouverture {
+  const avant = mortsNotees(s, cle);
   const morts = avant === null ? 0 : avant + 1;
-  const oter = () => { try { s?.removeItem(CLE_OUVERTURE); } catch { /* stockage refusé */ } };
+  const oter = () => { try { s?.removeItem(cle); } catch { /* stockage refusé */ } };
   if (morts >= MORTS_AVANT_SECOURS) {
     oter();
     return { secours: true, morts, finir: () => {} };
   }
-  try { s?.setItem(CLE_OUVERTURE, JSON.stringify({ morts })); } catch { /* sans stockage, pas de garde */ }
+  try { s?.setItem(cle, JSON.stringify({ morts })); } catch { /* sans stockage, pas de garde */ }
   const surFermeture = () => oter();
   cible.addEventListener?.("pagehide", surFermeture);
   return {
