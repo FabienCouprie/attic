@@ -37,6 +37,27 @@
 // cet ordre dans `main.cjs`. Deux profils distincts ont chacun leur verrou : mesuré pour deux
 // `--user-data-dir`, ceux des épreuves ; pour le profil que pose `setPath` en développement, lu et
 // non mesuré.
+//
+// UN SECOND LANCEMENT PENDANT UN BLOCAGE DU PRINCIPAL ÉCRIT UNE SEULE CHOSE, SA MARQUE (D69-A) : voir
+// plus bas.
+
+const path = require("path");
+const { surveillerLeRetard, PERIODE_MS } = require("./principal-occupe.cjs");
+
+/** D69-A : la marque qu'un second lancement laisse dans `userData`, lue à la fin d'un blocage. */
+const MARQUE_SECOND_LANCEMENT = "second-lancement.json";
+
+/**
+ * Écrit la marque d'un second lancement : son heure. Ne lève jamais.
+ *
+ * @param {{ app: Pick<import("electron").App, "getPath">,
+ *   fs?: Pick<typeof import("fs"), "writeFileSync">, horloge?: () => number }} options
+ */
+function laisserLaMarque({ app, fs = require("fs"), horloge = () => Date.now() }) {
+  try {
+    fs.writeFileSync(path.join(app.getPath("userData"), MARQUE_SECOND_LANCEMENT), JSON.stringify({ t: new Date(horloge()).toISOString() }));
+  } catch { /* pas de marque : la fenêtre ne reviendra pas d'elle-même, comme avant D69-A */ }
+}
 
 /**
  * Prend le verrou du profil.
@@ -47,12 +68,21 @@
  *   fenêtres candidates, la principale d'abord ; les détruites sont sautées ;
  * @param {() => unknown} options.creerFenetre  crée une fenêtre quand il n'en reste aucune (macOS
  *   garde l'application sans) ; pendant la sortie, c'est `app.relaunch()` qui répond (D55-A) ;
- * @param {(texte: string) => void} [options.dire]  écrit la ligne qui dit le second lancement au journal.
+ * @param {(texte: string) => void} [options.dire]  écrit la ligne qui dit le second lancement au journal ;
+ * @param {typeof laisserLaMarque} [options.marquer]  laisse la marque d'un second lancement (D69-A) ;
+ * @param {typeof surveillerLeRetard} [options.surveiller]  la minuterie qui voit la fin d'un blocage du
+ *   principal (D69-A) ;
+ * @param {Pick<typeof import("fs"), "readFileSync" | "unlinkSync">} [options.fs]  injecté pour les cas ;
+ * @param {() => number} [options.horloge]  de même.
  * @returns `false` quand une autre instance tient le profil : l'appelant s'arrête alors, avant toute
- *          écriture. `true` sinon, et un second lancement ramènera la fenêtre.
+ *          écriture, la marque de D69-A exceptée. `true` sinon, et un second lancement ramènera la fenêtre.
  */
-function poserInstanceUnique({ app, fenetres, creerFenetre, dire = (texte) => console.log(texte) }) {
-  if (!app.requestSingleInstanceLock()) return false;
+function poserInstanceUnique({ app, fenetres, creerFenetre, dire = (texte) => console.log(texte), marquer = laisserLaMarque,
+  surveiller = surveillerLeRetard, fs = require("fs"), horloge = () => Date.now() }) {
+  if (!app.requestSingleInstanceLock()) {
+    marquer({ app });
+    return false;
+  }
   // UNE RELANCE PENDANT LA SORTIE (D55-A, décision de Fabien du 2026-12-14). Le second lancement a
   // déjà passé la main et s'est arrêté ; une fenêtre créée ici serait fermée par la sortie qui reprend.
   // MESURÉ dans Electron avant : `will-quit` retenu, comme `arreterALaSortie` le retient le temps de
@@ -63,7 +93,7 @@ function poserInstanceUnique({ app, fenetres, creerFenetre, dire = (texte) => co
   let enSortie = false;
   let relanceDemandee = false;
   app.on("before-quit", () => { enSortie = true; });
-  app.on("second-instance", () => {
+  const repondre = () => {
     if (enSortie) {
       // UNE SEULE RELANCE : Electron lancerait une instance par appel.
       if (relanceDemandee) return;
@@ -82,8 +112,29 @@ function poserInstanceUnique({ app, fenetres, creerFenetre, dire = (texte) => co
     f.show();
     f.focus();
     dire("[attic] second lancement : la fenêtre ouverte revient au premier plan");
-  });
+  };
+  app.on("second-instance", repondre);
+
+  // UN SECOND LANCEMENT PENDANT UN BLOCAGE DU PRINCIPAL (D69-A, décision de Fabien du 2026-12-14).
+  // MESURÉ dans Electron avant : le principal bloqué depuis 7 s, un second lancement sortait en 0,2 s,
+  // code 0, sans rien montrer, et la fenêtre réduite RESTAIT RÉDUITE après le blocage : `second-instance`
+  // n'arrivait jamais (Windows ne remet pas le message à une fenêtre qui ne répond plus). Le second
+  // lancement laisse donc sa marque, et la fin d'un blocage, que voit la même minuterie que le témoin de
+  // D31-A, lui répond quand la marque date du blocage. Une marque plus ancienne, laissée par un second
+  // lancement servi par `second-instance`, est effacée sans rien faire.
+  const marque = () => path.join(app.getPath("userData"), MARQUE_SECOND_LANCEMENT);
+  const apresBlocage = (/** @type {{ ms: number }} */ { ms }) => {
+    let lue;
+    try { lue = JSON.parse(fs.readFileSync(marque(), "utf8")); } catch { return; }
+    try { fs.unlinkSync(marque()); } catch { /* relue au prochain blocage, et trop vieille alors */ }
+    const debut = horloge() - ms - PERIODE_MS;
+    if (!(Date.parse(lue && lue.t) >= debut)) return;
+    dire("[attic] second lancement pendant un blocage du principal : servi à la fin du blocage");
+    repondre();
+  };
+  const arreter = surveiller({ signaler: apresBlocage });
+  app.on("will-quit", () => arreter());
   return true;
 }
 
-module.exports = { poserInstanceUnique };
+module.exports = { MARQUE_SECOND_LANCEMENT, laisserLaMarque, poserInstanceUnique };

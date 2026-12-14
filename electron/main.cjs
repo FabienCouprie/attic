@@ -128,13 +128,18 @@ if (!poserInstanceUnique({ app, fenetres: () => [fenetre, ...BrowserWindow.getAl
 // premier canal, ceux du journal compris : un canal enregistré plus tôt échapperait à l'enveloppe.
 // Voir `electron/navigation-et-pont.cjs`.
 const DOSSIER_DIST = path.join(__dirname, "..", "dist");
+// LE NAVIGATEUR DU SYSTÈME NE S'OUVRE SANS QUESTION QUE SUR LES HÔTES QUE CITE ATTIC, et la boîte
+// d'Attic demande pour tout autre (D12-A) : la navigation, `window.open` et `doc:ouvrir` passent par
+// lui. Voir `electron/liens-externes.cjs`.
+const liensExternes = require("./liens-externes.cjs").installerLiensExternes({ shell });
 const { regle: estPageDeLApplication } = require("./navigation-et-pont.cjs").installerNavigationEtPont({
-  app, ipcMain, shell, dev: DEV, dossierDist: DOSSIER_DIST, adresseDev: ADRESSE_DE_DEVELOPPEMENT,
+  app, ipcMain, shell: liensExternes.commeShell, dev: DEV, dossierDist: DOSSIER_DIST, adresseDev: ADRESSE_DE_DEVELOPPEMENT,
 });
 
 // LE JOURNAL ET LES ÉCOUTEURS DE PLANTAGE, posés dès que `userData` est le bon, avant la première
 // ligne de console qu'ils doivent recueillir. Voir `electron/plantages.cjs`.
-installerPlantages({ electron: require("electron"), dev: DEV });
+const plantages = installerPlantages({ electron: require("electron"), dev: DEV });
+liensExternes.brancherBoite({ boite: plantages.boite, langue: () => plantages.etat.langue, fenetre: () => BrowserWindow.getFocusedWindow() });
 
 // UNE SORTIE PROPRE EMPORTE L'ARBRE DE CHAQUE TRAVAIL (D19-A) : le sous-processus d'un script Python
 // survivait à Attic. Après les plantages, dont la fin de séance s'écrit au premier `will-quit`.
@@ -368,8 +373,10 @@ async function creerFenetre({ nouvelle = false, reprise = null } = {}) {
   // window.open() sont refusés ({ action: "deny" }). De plus nodeIntegration est
   // désactivé et contextIsolation est activé. L'application n'est donc pas
   // affectée par l'alerte même si la version d'Electron est vulnérable.
+  // L'ADRESSE PASSE PAR LES LIENS EXTERNES (D12-A) : sans question pour un hôte que cite Attic, par la
+  // boîte d'Attic pour tout autre. Voir `liens-externes.cjs`.
   f.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:$/.test(new URL(url).protocol)) shell.openExternal(url);
+    void liensExternes.ouvrir(url, f);
     return { action: "deny" };
   });
 
@@ -447,7 +454,7 @@ ipcMain.handle("app:quitter", () => app.quit());
 const URL_DOC = "https://github.com/FabienCouprie/attic/wiki";
 ipcMain.handle("doc:ouvrir", async () => {
   try {
-    await shell.openExternal(URL_DOC);
+    if (!(await liensExternes.ouvrir(URL_DOC))) return { ok: false, erreur: "non ouvert" };
     return { ok: true, url: URL_DOC };
   } catch (err) {
     console.error("[attic] doc:ouvrir erreur :", err);

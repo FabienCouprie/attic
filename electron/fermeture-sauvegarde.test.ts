@@ -18,7 +18,7 @@ const { installerSauvegardeAvantFermeture, DELAI_MAX_MS } = require_("./fermetur
 function montage(motif?: () => string) {
   const fenetre: any = new EventEmitter();
   fenetre.destroy = vi.fn();
-  fenetre.webContents = { send: vi.fn() };
+  fenetre.webContents = Object.assign(new EventEmitter(), { send: vi.fn() });
   const ipcMain = new EventEmitter();
   const minuteurs: { fn: () => void; delai: number; annule: boolean }[] = [];
   const minuteur = (fn: () => void, delai: number) => {
@@ -172,5 +172,58 @@ describe("une question avant de fermer (D50-A)", () => {
     m.ipcMain.emit("fermeture:retenir");
     const ev = m.fermer();
     expect(ev.defaultPrevented, "rien ne retient le second clic").toBe(false);
+  });
+});
+
+describe("une fermeture interrompue ne laisse rien derrière elle (D65-A)", () => {
+  // MESURÉ DANS ELECTRON LE 2026-12-14 : une question posée, la fenêtre fermée par un second clic ou par la
+  // boîte de plantage, ses écoutes restaient, et l'accusé de la fenêtre suivante levait « Object has been
+  // destroyed » dans le principal. Après « Recharger », la fenêtre refermée partait sans question.
+  const ecoutes = (m: ReturnType<typeof montage>) =>
+    ["prete", "retenir", "annulee"].map((c) => m.ipcMain.listenerCount(`fermeture:${c}`));
+  /** La fenêtre détruite, comme Electron la rend : lire son contenu lève. */
+  const detruire = (m: ReturnType<typeof montage>) => {
+    m.fenetre.emit("closed");
+    Object.defineProperty(m.fenetre, "webContents", { get() { throw new TypeError("Object has been destroyed"); } });
+  };
+
+  it("LA FENÊTRE FERMÉE PAR UN SECOND CLIC emporte ses écoutes : l'accusé d'une autre ne lève plus", () => {
+    const m = montage();
+    m.fermer();
+    m.ipcMain.emit("fermeture:retenir");
+    m.fermer();
+    detruire(m);
+    expect(ecoutes(m)).toEqual([0, 0, 0]);
+    expect(() => m.ipcMain.emit("fermeture:prete", { sender: { autre: true } })).not.toThrow();
+  });
+
+  it("UNE PAGE MORTE PENDANT LA QUESTION abandonne la fermeture : la suivante redemande", () => {
+    const m = montage();
+    m.fermer();
+    m.ipcMain.emit("fermeture:retenir");
+    m.fenetre.webContents.emit("render-process-gone");
+    expect(ecoutes(m)).toEqual([0, 0, 0]);
+    expect(m.etat.demandee).toBe(false);
+    expect(m.fenetre.destroy, "la boîte de plantage décide, pas la fermeture").not.toHaveBeenCalled();
+    // « Recharger », puis la fenêtre refermée : la page est de nouveau prévenue.
+    expect(m.fermer().defaultPrevented).toBe(true);
+    expect(m.fenetre.webContents.send).toHaveBeenCalledTimes(2);
+  });
+
+  it("UNE PAGE MORTE SANS QUESTION ne change rien : le délai ferme la fenêtre", () => {
+    const m = montage();
+    m.fermer();
+    m.fenetre.webContents.emit("render-process-gone");
+    expect(ecoutes(m)).toEqual([1, 1, 1]);
+    m.minuteurs[0].fn();
+    expect(m.fenetre.destroy).toHaveBeenCalledTimes(1);
+    expect(m.etat.raison).toBe("delai");
+  });
+
+  it("LA MORT D'UNE PAGE SANS FERMETURE EN COURS ne touche à rien", () => {
+    const m = montage();
+    m.fenetre.webContents.emit("render-process-gone");
+    expect(m.etat.demandee).toBe(false);
+    expect(m.fermer().defaultPrevented).toBe(true);
   });
 });

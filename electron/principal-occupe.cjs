@@ -28,11 +28,14 @@ const SEUIL_MS = 2000;
 /**
  * Pose la minuterie, et appelle `signaler({ ms })` à chaque retard d'au moins `seuilMs`. Tout est
  * injecté, pour que les cas la fassent tourner sur une horloge à eux. Rend de quoi l'arrêter.
+ * `battre()` est appelé à chaque tour : c'est le battement que lit le veilleur de D68-A
+ * (`veilleur-principal.cjs`), qui écrit un blocage pendant qu'il dure.
  */
-function surveillerLeRetard({ signaler, horloge = () => Date.now(), repeter = (f, ms) => setInterval(f, ms),
+function surveillerLeRetard({ signaler, battre = () => {}, horloge = () => Date.now(), repeter = (f, ms) => setInterval(f, ms),
   arreter = (j) => clearInterval(j), periodeMs = PERIODE_MS, seuilMs = SEUIL_MS }) {
   let precedent = horloge();
   const minuteur = repeter(() => {
+    try { battre(); } catch { /* le témoin ne lève jamais */ }
     const maintenant = horloge();
     const retard = maintenant - precedent - periodeMs;
     precedent = maintenant;
@@ -54,11 +57,11 @@ const secondes = (ms) => Math.floor(ms / 1000);
  * Le canal du pouls, et le témoin branché sur le journal une fois l'application prête ; il s'arrête
  * à la sortie. `noter` reçoit la clé et ses valeurs : c'est `plantages.cjs` qui formule et écrit.
  */
-function installerPrincipalOccupe({ app, ipcMain, noter, surveiller = surveillerLeRetard }) {
+function installerPrincipalOccupe({ app, ipcMain, noter, battre = () => {}, surveiller = surveillerLeRetard }) {
   ipcMain.handle("principal:pouls", () => true);
   let arreter = null;
   app.whenReady().then(() => {
-    arreter = surveiller({ signaler: ({ ms }) => noter("principal.occupe", { duree: secondes(ms) }) });
+    arreter = surveiller({ battre, signaler: ({ ms }) => noter("principal.occupe", { duree: secondes(ms) }) });
   }).catch(() => {});
   app.on("will-quit", () => { if (arreter) arreter(); arreter = null; });
 }

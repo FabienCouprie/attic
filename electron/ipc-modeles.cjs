@@ -35,7 +35,7 @@ const http = require("http");
 const { refusHorsLigne } = require("./hors-ligne.cjs");
 const { URL: UrlModele } = require("url");
 const { annulerLesTravaux, travauxEnCours } = require("./travaux.cjs");
-const { HOTES_TELECHARGEMENT, hoteDeTelechargementAutorise } = require("./hotes-telechargement.cjs");
+const { HOTES_TELECHARGEMENT, hoteDeTelechargementAutorise, departDeTelechargementAutorise } = require("./hotes-telechargement.cjs");
 const { sondesRessources } = require("./chemins-ressources.cjs");
 const { extraireArchive } = require("./extraire-archive.cjs");
 const {
@@ -84,9 +84,15 @@ function installerIpcModeles({ ipcMain, contexteRessources, dossierRessourcesUti
       req.on("error", (err) => resolve({ erreur: err.message }));
     });
   }
+  // LA PREMIÈRE ADRESSE EST CELLE D'UN POINT DE CONTRÔLE PUBLIÉ (D13-A) : voir `hotes-telechargement.cjs`.
+  // Refusée avant toute connexion, et nommée par son hôte seul.
   ipcMain.handle("telecharger:url", async (_event, urlStr) => {
     try {
       const url = new UrlModele(urlStr);
+      if (!departDeTelechargementAutorise(url)) {
+        console.error(`[attic] telecharger:url REFUSE au depart : ${url.protocol}//${url.hostname}`);
+        return { erreur: `adresse refusee : ${url.hostname} (un point de controle ne se prend que sur tfhub.dev, kaggle.com ou storage.googleapis.com/magentadata/)` };
+      }
       return await telechargerRedirections(url, 0);
     } catch (err) {
       return { erreur: String(err) };

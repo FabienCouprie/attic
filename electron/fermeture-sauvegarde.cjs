@@ -39,6 +39,27 @@ function installerSauvegardeAvantFermeture({
   motif = () => "seance",
 } = /** @type {OptionsDeFermeture} */ ({})) {
   const etat = { demandee: false, fermee: false, raison: /** @type {string | null} */ (null) };
+  /**
+   * La fermeture commencée et pas finie : ses écoutes, et si une question la retient.
+   * @type {{ retenue: boolean, nettoyer: () => void } | null}
+   */
+  let enCours = null;
+
+  // LES ÉCOUTES D'UNE FERMETURE PARTENT AVEC LA FENÊTRE (D65-A, décision de Fabien du 2026-12-14). MESURÉ
+  // AVANT dans Electron : une question posée, puis la fenêtre fermée par un second clic ou par la boîte de
+  // plantage, ses écoutes restaient ; l'accusé de la fenêtre suivante les atteignait, et
+  // `deCetteFenetre` levait « Object has been destroyed » dans le principal, à la sortie d'Attic.
+  fenetre.on("closed", () => { if (enCours) enCours.nettoyer(); });
+  // UNE PAGE MORTE PENDANT LA QUESTION ABANDONNE LA FERMETURE (D65-A) : elle ne répondra plus, et
+  // `etat.demandee` restait levé à vie. MESURÉ AVANT : après « Recharger », la fenêtre refermée partait
+  // sans question ni écriture, et la relance la rouvrait. La boîte de plantage reste celle de
+  // `electron/plantages.cjs` ; la fermeture suivante repose ses questions. Sans question, la mort ne change
+  // rien : le délai court encore et ferme la fenêtre.
+  fenetre.webContents.on?.("render-process-gone", () => {
+    if (!enCours || !enCours.retenue) return;
+    enCours.nettoyer();
+    etat.demandee = false;
+  });
 
   const fermerPourDeBon = (/** @type {string} */ raison) => {
     if (etat.fermee) return;
@@ -73,10 +94,12 @@ function installerSauvegardeAvantFermeture({
     // UNE QUESTION EST POSÉE AVANT DE FERMER (D50-A, décision de Fabien du 2026-12-13) : une prise
     // qu'aucun fichier ne garde, que la fenêtre offre d'enregistrer. Le délai ne court plus, la personne
     // répond ; « rester » rend la fenêtre telle quelle, et la fermeture suivante repassera par ici. Un
-    // rendu qui mourrait pendant la question ne bloque rien : un second clic ferme, `etat.demandee` étant
-    // levé.
+    // second clic ferme, `etat.demandee` étant levé ; un rendu qui meurt pendant la question abandonne la
+    // fermeture (D65-A, plus haut).
     const surRetenir = (/** @type {EvenementIpc} */ evenementIpc) => {
-      if (deCetteFenetre(evenementIpc)) annulerMinuteur(attente);
+      if (!deCetteFenetre(evenementIpc)) return;
+      annulerMinuteur(attente);
+      sequence.retenue = true;
     };
     const surAnnulee = (/** @type {EvenementIpc} */ evenementIpc) => {
       if (!deCetteFenetre(evenementIpc)) return;
@@ -89,7 +112,10 @@ function installerSauvegardeAvantFermeture({
       ipcMain.removeListener(`${canal}:prete`, surPrete);
       ipcMain.removeListener(`${canal}:retenir`, surRetenir);
       ipcMain.removeListener(`${canal}:annulee`, surAnnulee);
+      if (enCours === sequence) enCours = null;
     };
+    const sequence = { retenue: false, nettoyer };
+    enCours = sequence;
     const fin = (/** @type {string} */ raison) => {
       nettoyer();
       fermerPourDeBon(raison);

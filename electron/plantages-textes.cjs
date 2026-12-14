@@ -23,6 +23,7 @@ const TEXTES = {
     "gel.fin": "La page répond de nouveau ; elle ne répondait plus depuis {duree} s.",
     "principal.exception": "Exception non attrapée dans le processus principal : {message}",
     "principal.occupe": "Le processus principal a été occupé au moins {duree} s : la fenêtre ne répondait plus aux clics.",
+    "principal.fige": "Le processus principal est occupé depuis {depuis}, et le blocage dure encore : la fenêtre ne répond plus aux clics.",
     "principal.rejet": "Promesse rejetée sans gestionnaire dans le processus principal : {message}",
     "processus.gpu": "Processus graphique arrêté : {raison} (code {code}), {n} fois depuis le lancement.",
     "processus.autre": "Processus {type}{service} arrêté : {raison} (code {code}).",
@@ -34,6 +35,7 @@ const TEXTES = {
     "seance.fin": "Attic se ferme.",
     "seance.fin.systeme": "Attic se ferme avec la session Windows.",
     "seance.interrompue": "La séance précédente s'est arrêtée sans se fermer ; sa dernière ligne date de {derniere}. Les gestes de ses dernières secondes peuvent manquer au graphe.",
+    "seance.interrompue.figee": "La séance précédente s'est arrêtée pendant que le processus principal était occupé, depuis {depuis}. Ce qui avait été fait dans les secondes d'avant peut manquer au graphe.",
 
     "raison.crashed": "plantage",
     "raison.oom": "mémoire épuisée",
@@ -51,6 +53,8 @@ const TEXTES = {
     "dialogue.principal.detail": "L'application continue. Le détail est dans le journal de l'application, ouvert par son icône dans la barre du haut. Ce message ne reviendra pas avant le prochain lancement.",
     "dialogue.gpu.message": "Le processus graphique d'Attic s'est arrêté ({n} fois depuis le lancement).",
     "dialogue.gpu.detail": "Il a été relancé. Après trois arrêts rapprochés, l'affichage passe en rendu logiciel et WebGL se coupe ; au sixième, l'application se ferme. Il en reste {reste} avant cette fermeture : enregistrez votre travail.",
+    "dialogue.figee.message": "Attic s'est arrêtée pendant qu'elle était occupée, depuis {depuis}.",
+    "dialogue.figee.detail": "Ce que vous aviez fait dans les secondes d'avant peut manquer au graphe. Une Attic occupée reprend d'elle-même à la fin de son travail : si Windows propose de fermer le programme, mieux vaut attendre.",
     "dialogue.ouvrirJournal": "Ouvrir le journal",
     "dialogue.ok": "OK",
 
@@ -81,6 +85,7 @@ const TEXTES = {
     "gel.fin": "The page responds again; it had not responded for {duree} s.",
     "principal.exception": "Uncaught exception in the main process: {message}",
     "principal.occupe": "The main process was busy for at least {duree} s: the window no longer responded to clicks.",
+    "principal.fige": "The main process has been busy since {depuis}, and it still is: the window no longer responds to clicks.",
     "principal.rejet": "Unhandled promise rejection in the main process: {message}",
     "processus.gpu": "Graphics process stopped: {raison} (code {code}), {n} times since launch.",
     "processus.autre": "{type}{service} process stopped: {raison} (code {code}).",
@@ -92,6 +97,7 @@ const TEXTES = {
     "seance.fin": "Attic is closing.",
     "seance.fin.systeme": "Attic is closing with the Windows session.",
     "seance.interrompue": "The previous session stopped without closing; its last line dates from {derniere}. Edits from its last few seconds may be missing from the graph.",
+    "seance.interrompue.figee": "The previous session stopped while the main process was busy, since {depuis}. What was done in the seconds before may be missing from the graph.",
 
     "raison.crashed": "crash",
     "raison.oom": "out of memory",
@@ -109,6 +115,8 @@ const TEXTES = {
     "dialogue.principal.detail": "The application keeps running. The details are in the application log, opened from its icon in the top bar. This message won't appear again until the next launch.",
     "dialogue.gpu.message": "Attic's graphics process stopped ({n} times since launch).",
     "dialogue.gpu.detail": "It was restarted. After three stops in quick succession, display falls back to software rendering and WebGL is turned off; at the sixth, the application closes. {reste} left before that: save your work.",
+    "dialogue.figee.message": "Attic stopped while it was busy, since {depuis}.",
+    "dialogue.figee.detail": "What you did in the seconds before may be missing from the graph. A busy Attic resumes on its own when its work is done: if Windows offers to close the program, it is better to wait.",
     "dialogue.ouvrirJournal": "Open the log",
     "dialogue.ok": "OK",
 

@@ -111,7 +111,8 @@ If the node has special handling in `src/ui/Inspector.tsx` (e.g. recorder UI, fi
 ### 11. Remove what the tests and lists name
 
 - **Sound fingerprints.** A watched node leaves `SURVEILLES` of `tests-e2e/empreintes.spec.ts` and
-  `tests-e2e/empreintes.json`.
+  `tests-e2e/empreintes.json`; an unwatched one leaves `tests-e2e/empreintes-hors-de-portee.json`,
+  and `src/docs/couverture-empreintes.test.ts` names it until it does.
 - **Translations.** The keys of `src/i18n.tsx` that only this node used become dead, and
   `src/i18n-cles-mortes.test.ts` refuses them.
 - **The crossing pass.** Its tables name nodes by id and fail on a node that no longer exists

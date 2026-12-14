@@ -56,4 +56,25 @@ function hoteDeTelechargementAutorise(url) {
   return HOTES_TELECHARGEMENT.some((d) => hote === d || hote.endsWith(`.${d}`));
 }
 
-module.exports = { HOTES_TELECHARGEMENT, hoteDeTelechargementAutorise };
+/**
+ * LA PREMIERE ADRESSE NE PART QUE D'UN POINT DE CONTROLE PUBLIE (D13-A, decision de Fabien du
+ * 2026-12-14) : TF Hub, Kaggle, ou le seau de Magenta. MESURE LE 2026-12-14 : la liste ci-dessus
+ * admettait tout seau de `storage.googleapis.com` et tout `*.googleusercontent.com`, ou n'importe qui
+ * heberge ce qu'il veut, et lit le journal des adresses demandees. Les redirections gardent la liste
+ * entiere : c'est le serveur atteint, et non la page, qui les choisit.
+ */
+const DEPARTS_TELECHARGEMENT = [
+  { hote: "tfhub.dev" },
+  { hote: "kaggle.com" },
+  { hote: "www.kaggle.com" },
+  { hote: "storage.googleapis.com", chemin: "/magentadata/" },
+];
+
+/** Cette premiere adresse est-elle celle d'un point de controle publie, en HTTPS ? */
+function departDeTelechargementAutorise(url) {
+  if (!url || url.protocol !== "https:" || url.username || url.password) return false;
+  const hote = String(url.hostname ?? "").toLowerCase();
+  return DEPARTS_TELECHARGEMENT.some((d) => hote === d.hote && (!d.chemin || String(url.pathname).startsWith(d.chemin)));
+}
+
+module.exports = { HOTES_TELECHARGEMENT, DEPARTS_TELECHARGEMENT, hoteDeTelechargementAutorise, departDeTelechargementAutorise };

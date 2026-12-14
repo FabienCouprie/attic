@@ -1,6 +1,6 @@
 ### Changed
 
-- **`tsc -b` VÉRIFIE SOIXANTE-NEUF DES SOIXANTE-DIX FICHIERS DU PROCESSUS PRINCIPAL.** Lot 2b du remède
+- **`tsc -b` VÉRIFIE TOUT LE PROCESSUS PRINCIPAL, `main.cjs` EXCEPTÉ.** Lot 2b du remède
   contre « tsc -b ne couvre que src/ ». Le lot 2a en laissait dix hors de `tsconfig.electron.json` ;
   neuf y entrent, soit 3 136 lignes : `configuration.cjs`, `ipc-fichiers.cjs`, `ipc-modeles.cjs`,
   `ipc-moteurs.cjs`, `ipc-scripts.cjs`, `plantages.cjs`, `sdcpp.cjs`, `telechargement-modeles.cjs`
