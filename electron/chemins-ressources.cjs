@@ -31,17 +31,22 @@ const fs = require("fs");
 const path = require("path");
 
 /**
+ * @typedef {object} ContexteRessources
+ * @property {boolean} [empaquete] `app.isPackaged`
+ * @property {string} [racineRessources] `process.resourcesPath`
+ * @property {string} [racineProjet] racine du dépôt, en développement
+ * @property {string | null} [dossierUtilisateur] dossier inscriptible où les ressources téléchargées sont posées
+ * @property {(chemin: string) => boolean} [existe] injecté pour les tests
+ */
+
+/**
  * Résout un chemin de ressource.
  *
  * Un chemin absolu est rendu tel quel — c'est un chemin choisi par
  * l'utilisateur, pas une ressource de l'application.
  *
- * @param chemin chemin absolu ou relatif à la racine des ressources
- * @param empaquete `app.isPackaged`
- * @param racineRessources `process.resourcesPath`
- * @param racineProjet racine du dépôt, en développement
- * @param dossierUtilisateur dossier inscriptible où les ressources téléchargées sont posées
- * @param existe injecté pour les tests
+ * @param {unknown} chemin chemin absolu ou relatif à la racine des ressources
+ * @param {ContexteRessources} [contexte]
  */
 function resoudreRessource(chemin, {
   empaquete, racineRessources, racineProjet, dossierUtilisateur, existe = fs.existsSync,
@@ -85,9 +90,11 @@ function resoudreRessource(chemin, {
  */
 function sondesRessources(contexte) {
   const ou = (relatif) => resoudreRessource(relatif, contexte);
+  // Les deux transtypages ne changent rien à l'exécution : `Boolean(p)` écarte déjà `null`, et
+  // `statSync(null)` lève dans le `try`, qui rend -1.
   return {
-    existe: (relatif) => { const p = ou(relatif); return Boolean(p) && fs.existsSync(p); },
-    taille: (relatif) => { try { return fs.statSync(ou(relatif)).size; } catch { return -1; } },
+    existe: (relatif) => { const p = ou(relatif); return Boolean(p) && fs.existsSync(/** @type {string} */ (p)); },
+    taille: (relatif) => { try { return fs.statSync(/** @type {string} */ (ou(relatif))).size; } catch { return -1; } },
   };
 }
 

@@ -23,7 +23,8 @@ const DIST = join(tmpdir(), "attic epreuve", "dist");
 const CONSTRUIT = { dev: false, dossierDist: DIST, adresseDev: ADRESSE_DE_DEVELOPPEMENT };
 const DEVELOPPEMENT = { ...CONSTRUIT, dev: true };
 const page = (nom: string) => pathToFileURL(join(DIST, nom)).href;
-const permise = (url: string, contexte = CONSTRUIT) => estPageDeLApplication(url, contexte);
+const permise = (url: string, contexte: typeof CONSTRUIT & { plateforme?: string } = CONSTRUIT) =>
+  estPageDeLApplication(url, contexte);
 
 describe("ce qu'est une page de l'application", () => {
   it("construite : index.html et journal.html sous dist/, quelles que soient la requête et le fragment", () => {
@@ -129,10 +130,13 @@ describe("la garde de navigation", () => {
 });
 
 /** Un `ipcMain` qui se conduit comme celui d'Electron : `handleOnce` passe par `this.handle`. */
+/** Un traitement de canal : ses arguments sont ceux du rendu, que rien ne type, comme chez Electron. */
+type Traitement = (e: unknown, ...a: any[]) => unknown;
+
 class FauxIpcMain extends EventEmitter {
-  traitements = new Map<string, (e: unknown, ...a: unknown[]) => unknown>();
-  handle = (canal: string, f: (e: unknown, ...a: unknown[]) => unknown) => { this.traitements.set(canal, f); };
-  handleOnce = (canal: string, f: (e: unknown, ...a: unknown[]) => unknown) => {
+  traitements = new Map<string, Traitement>();
+  handle = (canal: string, f: Traitement) => { this.traitements.set(canal, f); };
+  handleOnce = (canal: string, f: Traitement) => {
     this.handle(canal, (e, ...a) => { this.traitements.delete(canal); return f(e, ...a); });
   };
   invoquer(canal: string, e: unknown, ...a: unknown[]) { return this.traitements.get(canal)!(e, ...a); }

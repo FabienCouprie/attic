@@ -121,7 +121,7 @@ function installerVeilleur({ app, chemin, etat, creerFil = (f, o) => new Worker(
  * La boîte qui dit, au lancement, que la séance précédente est morte pendant un blocage : sur la première
  * fenêtre de l'application une fois chargée, une seule fois. Le journal et les boîtes sont écartés.
  */
-function direMortPendantUnBlocage({ app, boite, depuis, formuler, ouvrirJournal, estAEcarter = () => false }) {
+function direMortPendantUnBlocage({ app, boite, depuis, formuler, ouvrirJournal, estAEcarter = (_contenu) => false }) {
   let dit = false;
   const ecouter = (_e, fenetre) => {
     if (!fenetre || !fenetre.webContents) return;
@@ -147,7 +147,8 @@ if (!isMainThread && workerData && workerData.marque === MARQUE) {
   let { langue } = workerData;
   const vue = new Int32Array(battement);
   const tour = creerVeille({ seuilMs });
-  parentPort.on("message", (m) => { if (m && typeof m.langue === "string") langue = m.langue; });
+  // Hors du fil principal, `parentPort` n'est jamais `null` : le transtypage le dit à TypeScript.
+  /** @type {import("worker_threads").MessagePort} */ (parentPort).on("message", (m) => { if (m && typeof m.langue === "string") langue = m.langue; });
   setInterval(() => {
     const maintenant = Date.now();
     const fige = tour(Atomics.load(vue, 0), maintenant);

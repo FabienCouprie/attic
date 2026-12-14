@@ -81,10 +81,11 @@ function dossierNode(racineNodes, id) {
  *
  * @param entries entrées adm-zip (`zip.getEntries()`)
  * @param nodesDir dossier d'installation du nœud
- * @returns { fichiers, ignorees } — contenu des fichiers texte, et noms des
- *          entrées écartées par la protection Zip Slip
+ * @returns {{ fichiers: Record<string, string>, ignorees: string[] }} contenu des fichiers texte, et
+ *          noms des entrées écartées par la protection Zip Slip
  */
 function extraireEntrees(entries, nodesDir) {
+  /** @type {Record<string, string>} */
   const fichiers = {};
   const ignorees = [];
   const resolvedNodesDir = path.resolve(nodesDir);

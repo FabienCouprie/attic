@@ -30,6 +30,8 @@ const path = require("path");
  * LA BRANCHE LINUX PARLE `path.posix`, et non `path` : sous Linux c'est le même module, mais la CI
  * tourne sous Windows, où `path.join` aurait rendu `\h\.local\share` — un chemin Linux qu'aucun
  * Linux ne lirait. Relevé par la CI de la PR #290.
+ *
+ * @param {{ plateforme: string, userData: string, home: string, env?: Record<string, string | undefined> }} contexte
  */
 function dossierRessourcesVoulu({ plateforme, userData, home, env = {} }) {
   if (plateforme !== "linux") return path.join(userData, "ressources");

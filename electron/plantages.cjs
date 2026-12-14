@@ -379,7 +379,8 @@ function installerPlantages({ electron, dev, proc = process, systemeFichiers = f
   // D31-A : un principal occupé plus de 2 s s'écrit au journal. Voir `principal-occupe.cjs`.
   installerPrincipalOccupe({ app, ipcMain, noter: (cle, valeurs) => journal.noter({
     niveau: "avertissement", source: "principal", cle, valeurs, message: T.formuler(etat.langue, cle, valeurs) }), battre: veilleur.battre });
-  return { journal, etat, fenetre };
+  // LA BOÎTE ET L'ÉTAT servent aussi aux liens externes (D12-A) : voir `liens-externes.cjs`.
+  return { journal, etat, fenetre, boite };
 }
 
 module.exports = {
