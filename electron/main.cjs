@@ -14,13 +14,16 @@ const path = require("path");
 // « Dossier de sortie » gardent le leur DANS LE PROJET. Dans les deux cas, le lancement suivant
 // n'ouvre aucun dialogue — une racine qui ne durerait qu'une session casserait l'ouverture d'un
 // projet en silence.
+// `args` passe tel quel aux deux formes du dialogue, avec ou sans fenêtre : TypeScript ne sait pas
+// répartir un tableau entre deux surcharges, d'où les transtypages. Les parenthèses d'un transtypage
+// gardent `dialog` pour `this`.
 async function showSaveDialogSuivi(...args) {
-  const r = await dialog.showSaveDialog(...args);
+  const r = await /** @type {(...a: any[]) => Promise<import("electron").SaveDialogReturnValue>} */ (dialog.showSaveDialog)(...args);
   if (!r.canceled && r.filePath) accorderRacineDuFichier(r.filePath);
   return r;
 }
 async function showOpenDialogSuivi(...args) {
-  const r = await dialog.showOpenDialog(...args);
+  const r = await /** @type {(...a: any[]) => Promise<import("electron").OpenDialogReturnValue>} */ (dialog.showOpenDialog)(...args);
   // UN DIALOGUE DE DOSSIER REND LE DOSSIER, un dialogue de fichier rend un fichier : la racine
   // n'est pas la même, et la confondre autoriserait le parent du dossier choisi.
   const estDossier = (args[1]?.properties || []).includes("openDirectory");
@@ -115,6 +118,9 @@ const { profil: PROFIL_DE_DEVELOPPEMENT, profilElectron: PROFIL_D_ELECTRON } = p
 // ici, avant le journal et toute écriture dans le profil. Voir `electron/instance-unique.cjs`.
 if (!poserInstanceUnique({ app, fenetres: () => [fenetre, ...BrowserWindow.getAllWindows()], creerFenetre })) {
   app.quit();
+  // Node enveloppe un module CommonJS dans une fonction : ce `return` y est permis, et arrête le
+  // chargement du module. TypeScript, qui lit le fichier comme un script, ne le sait pas.
+  // @ts-expect-error -- un `return` au niveau d'un module CommonJS.
   return;
 }
 
@@ -493,6 +499,7 @@ ipcMain.handle("node:importer-zip", async (event, zipPath) => {
     const resume = resumerManifeste(manifest, codeEntry ? codeEntry.getData().toString("utf-8") : "",
       !app.getLocale().toLowerCase().startsWith("fr"));
     const fenetre = BrowserWindow.fromWebContents(event.sender);
+    /** @type {import("electron").MessageBoxOptions} */
     const options = {
       type: "warning", title: resume.titre, message: resume.message, detail: resume.detail,
       buttons: resume.boutons, defaultId: 1, cancelId: 1, noLink: true,
@@ -745,7 +752,9 @@ app.whenReady().then(() => {
     }
     const options = plage ? { start: plage.debut, end: plage.fin } : {};
     const flux = Readable.toWeb(fs.createReadStream(chemin, options));
-    return new Response(flux, {
+    // Le `ReadableStream` de Node et celui que `Response` attend sont le même objet à l'exécution ;
+    // TypeScript, qui lit aussi les types du DOM, les tient pour deux. D'où le transtypage.
+    return new Response(/** @type {ReadableStream} */ (/** @type {unknown} */ (flux)), {
       status: plage ? 206 : 200,
       headers: {
         "Content-Type": type,

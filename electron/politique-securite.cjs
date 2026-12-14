@@ -151,10 +151,13 @@ function estFichierDeLApplication(url, nom, { developpement, dossierDist, platef
  * D9-A). Elles étaient données à toute adresse dont le chemin finissait par leur nom : un fichier
  * nommé `cadre-noeud.html`, pris n'importe où sur le disque, recevait `eval` et le script en ligne.
  *
- * @param developpement l'adresse du serveur de développement QUAND L'APPLICATION TOURNE EN
- *   DÉVELOPPEMENT, et rien sinon. Seul le document servi par cette origine reçoit
- *   `CSP_DOCUMENT_DEVELOPPEMENT` ; l'application construite n'en passe jamais.
- * @param dossierDist le dossier des pages de l'application construite.
+ * @param {unknown} url
+ * @param {object} [contexte]
+ * @param {string | null} [contexte.developpement] l'adresse du serveur de développement QUAND
+ *   L'APPLICATION TOURNE EN DÉVELOPPEMENT, et rien sinon. Seul le document servi par cette origine
+ *   reçoit `CSP_DOCUMENT_DEVELOPPEMENT` ; l'application construite n'en passe jamais.
+ * @param {string | null} [contexte.dossierDist] le dossier des pages de l'application construite.
+ * @param {string} [contexte.plateforme]
  */
 function politiquePour(url, { developpement = null, dossierDist = null, plateforme = process.platform } = {}) {
   if (estFichierDeLApplication(url, PAGE_CADRE, { developpement, dossierDist, plateforme })) return CSP_CADRE;
