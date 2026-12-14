@@ -11,6 +11,14 @@
 // CE QUE LE LOT GARDE POUR LUI, d'une passe à l'autre : le chemin, le format fixé par le premier
 // fichier joint, l'écriture en cours et son journal. Dans `etatsDesFins` du lot, sous l'identifiant du
 // nœud : deux fins de ce genre dans un même graphe écrivent deux fichiers distincts.
+//
+// LE FICHIER S'ÉCRIT SOUS UN NOM DE TRAVAIL (D72-A, D73-A, décisions de Fabien du 2026-12-14). Mesuré
+// avant : Attic tuée, ou sa page abattue, à 10 passes sur 30 laissait sous le nom final un WAV à
+// l'en-tête valide de 10 passes, sans un mot, et « Écraser » perdait l'ancien fichier dès la première
+// passe. Le lot s'ouvre donc au processus principal (`electron/lots-en-cours.cjs`), qui choisit le nom de
+// travail, l'inscrit et le suit passe après passe ; il le renomme sur la cible à la dernière passe, ou
+// à la sortie du lot quand la dernière passe n'atteint pas ce nœud (`aLaFin` du lot). Un lot coupé
+// reste sous le nom de travail, et le principal le dit.
 
 import { convertirVersFrequence } from "../audio/convertir-frequence";
 import type { ProfondeurExport } from "../audio/io";
@@ -19,12 +27,17 @@ import { creerCompilationWav, type CompilationWav } from "../audio/wav-au-fil";
 import { traduire } from "../i18n";
 import { assainirNomFichier, joindre, type LotCourant } from "./lotGlobal";
 
-/** Les quatre appels du pont dont la fin a besoin. Chacun rend une valeur fausse sur un refus. */
+/** Les appels du pont dont la fin a besoin. Chacun rend une valeur fausse sur un refus. */
 export interface PontAuFil {
   ecrireFichier: (chemin: string, donnees: Uint8Array) => Promise<unknown>;
   ajouterAuFichier: (chemin: string, donnees: Uint8Array) => Promise<unknown>;
   reecrireDansFichier: (chemin: string, position: number, donnees: Uint8Array) => Promise<unknown>;
   lireDossier: (chemin: string) => Promise<readonly { nom: string }[] | null>;
+  /** Le lot ouvert au principal, et le fichier de travail qu'il a choisi pour `cible`. */
+  ouvrirLot: (cible: string, total: number) => Promise<{ id: string; travail: string } | null>;
+  avancerLot: (id: string, passes: number) => Promise<unknown>;
+  /** « acheve » (renommé sur la cible), « tenu » (le renommage refusé), « arrete » ou « vide ». */
+  cloreLot: (id: string, achever: boolean) => Promise<{ etat: string } | null>;
 }
 
 /** Ce que l'exécuteur a lu, et ce qu'il fournit. */
@@ -45,7 +58,13 @@ export interface DemandeUnFichier {
 }
 
 interface EtatUnFichier {
+  /** Le fichier de travail, où les passes s'écrivent. */
   chemin: string;
+  /** Le fichier qu'il devient à la fin du lot. */
+  cible: string;
+  /** Le lot au principal, ou `null` tant qu'il n'est pas ouvert. */
+  lotId: string | null;
+  clos: boolean;
   compilation: CompilationWav | null;
   journal: string[];
   /** Le rang de la dernière passe vue, pour nommer celles qui ne sont pas arrivées jusqu'ici. */
@@ -70,7 +89,7 @@ export async function joindreAuFichierUnique(d: DemandeUnFichier): Promise<{ val
 
   let etat = lot.etatsDesFins.get(d.noeudId) as EtatUnFichier | undefined;
   if (!etat) {
-    etat = { chemin: "", compilation: null, journal: [], dernierIndex: -1, arret: null };
+    etat = { chemin: "", cible: "", lotId: null, clos: false, compilation: null, journal: [], dernierIndex: -1, arret: null };
     lot.etatsDesFins.set(d.noeudId, etat);
   }
   const e = etat;
@@ -95,9 +114,43 @@ export async function joindreAuFichierUnique(d: DemandeUnFichier): Promise<{ val
   e.dernierIndex = lot.index;
 
   const fichier = lot.fichiers[lot.index];
+  const nomDe = (c: string) => c.slice(Math.max(c.lastIndexOf("\\"), c.lastIndexOf("/")) + 1);
+  // LA FIN DU LOT : le principal renomme le fichier de travail sur la cible, ou le laisse sous son nom.
+  const clore = async (achever: boolean): Promise<string | null> => {
+    if (!e.lotId || e.clos) return null;
+    e.clos = true;
+    const r = await Promise.resolve(d.api?.cloreLot?.(e.lotId, achever)).catch(() => null);
+    return r?.etat ?? null;
+  };
+  // Ce que le journal du nœud dit d'une fin où le fichier ne prend pas son nom.
+  const direLaFin = (etat: string | null): string | null => {
+    const travail = nomDe(e.chemin);
+    const cible = nomDe(e.cible);
+    if (etat === "acheve" || etat === "vide") return null;
+    if (etat === "arrete") {
+      return en ? `the file is not finished: what was written stays in ${travail}; ${cible} was not touched`
+        : `le fichier n'est pas fini : ce qui est écrit reste dans ${travail} ; ${cible} n'a pas été touché`;
+    }
+    return en ? `the result could not take the name ${cible} (open in another program?): it stays in ${travail}`
+      : `le résultat n'a pas pu prendre le nom ${cible} (ouvert dans un autre programme ?) : il reste dans ${travail}`;
+  };
+  // APRÈS CHAQUE PASSE, jointe ou non : le principal la compte, et la dernière clôt le lot. Un fichier
+  // arrêté en route (`e.arret`) ne prend pas son nom : il lui manque des passes.
+  const terminer = async (composer: (nom: string) => string) => {
+    if (e.lotId && !e.clos) await Promise.resolve(d.api?.avancerLot?.(e.lotId, lot.index + 1)).catch(() => null);
+    let nom = nomDe(e.chemin);
+    let fin: string | null = null;
+    if (lot.index === total - 1 && e.lotId && !e.clos) {
+      const etat = await clore(!e.arret);
+      if (etat === "acheve") nom = nomDe(e.cible);
+      fin = direLaFin(etat);
+      if (fin) e.journal.push(`  ${fin}`);
+    }
+    return rendre(composer(nom) + (fin ? `\n${fin}` : ""));
+  };
   const echouer = (raison: string) => {
     e.journal.push(ligne(lot.index, `${fichier?.nom ?? "?"}  — ${raison}`));
-    return rendre(`${rang(lot.index)}\n${raison}`);
+    return terminer(() => `${rang(lot.index)}\n${raison}`);
   };
   if (d.echecEnAmont) return echouer(enAmont);
   if (e.arret) return echouer(e.arret);
@@ -109,7 +162,8 @@ export async function joindreAuFichierUnique(d: DemandeUnFichier): Promise<{ val
   if (!base) return echouer(en ? "file name empty" : "nom de fichier vide");
   if (!fichier) return echouer(en ? "pass out of range" : "passe hors du lot");
   if (!(d.audio instanceof AudioBuffer)) return echouer(en ? "nothing on the input" : "rien sur l'entrée");
-  if (!api?.ecrireFichier || !api.ajouterAuFichier || !api.reecrireDansFichier || !api.lireDossier) {
+  if (!api?.ecrireFichier || !api.ajouterAuFichier || !api.reecrireDansFichier || !api.lireDossier
+    || !api.ouvrirLot || !api.avancerLot || !api.cloreLot) {
     return echouer(en ? "Electron required" : "Electron requis");
   }
   const audio = d.audio;
@@ -126,9 +180,10 @@ export async function joindreAuFichierUnique(d: DemandeUnFichier): Promise<{ val
   }
 
   // LE PREMIER FICHIER JOINT FIXE LE FORMAT : sa fréquence, son nombre de canaux, et la profondeur
-  // de la barre d'outils à ce moment. C'est aussi là que le fichier existant est refusé ou remplacé.
+  // de la barre d'outils à ce moment. C'est aussi là que le fichier existant est refusé, ou le lot ouvert
+  // pour le remplacer à sa fin.
   if (!e.compilation) {
-    const chemin = joindre(dossier, nomFichier);
+    const cible = joindre(dossier, nomFichier);
     if (!d.ecraser) {
       const presents = (await api.lireDossier(dossier)) ?? [];
       if (presents.some((f) => f.nom.toLowerCase() === nomFichier.toLowerCase())) {
@@ -136,11 +191,20 @@ export async function joindreAuFichierUnique(d: DemandeUnFichier): Promise<{ val
         return echouer(e.arret);
       }
     }
-    e.chemin = chemin;
+    const ouvert = await api.ouvrirLot(cible, total).catch(() => null);
+    if (!ouvert) {
+      e.arret = traduire("msg.ecriture_refusee", cible);
+      return echouer(e.arret);
+    }
+    e.chemin = ouvert.travail;
+    e.cible = cible;
+    e.lotId = ouvert.id;
+    lot.aLaFin.set(d.noeudId, (auBout) => clore(auBout && !e.arret));
     e.compilation = creerCompilationWav({
       canaux: audio.numberOfChannels, frequence: audio.sampleRate, bits: d.bits, masque: dispositionDe(audio)?.masque ?? 0,
     });
-    e.journal.push(`  → ${chemin}`);
+    e.journal.push(`  → ${cible}`);
+    e.journal.push(en ? `    written as ${nomDe(e.chemin)} until the end of the batch` : `    écrit sous ${nomDe(e.chemin)} jusqu'à la fin du lot`);
   }
   const compilation = e.compilation;
   const f = compilation.format;
@@ -189,5 +253,5 @@ export async function joindreAuFichierUnique(d: DemandeUnFichier): Promise<{ val
   const duree = dureeLisible(audio.duration);
   const de = conversions.length ? `  ${en ? "converted from" : "converti depuis"} ${conversions.join(", ")}` : "";
   e.journal.push(ligne(lot.index, `${fichier.nom.padEnd(40)}${duree.padStart(10)}${de}`));
-  return rendre(`${rang(lot.index)} · ${nomFichier}\n${dureeLisible(compilation.trames / f.frequence)}`);
+  return terminer((nom) => `${rang(lot.index)} · ${nom}\n${dureeLisible(compilation.trames / f.frequence)}`);
 }

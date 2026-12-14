@@ -83,6 +83,10 @@ contextBridge.exposeInMainWorld("api", {
   // Un fichier écrit par morceaux, qu'`ecrireFichier` a créé : voir `ipc-ecriture-au-fil.cjs`.
   ajouterAuFichier: (chemin, buffer) => ipcRenderer.invoke("fichier:ajouter", { chemin, buffer }),
   reecrireDansFichier: (chemin, position, buffer) => ipcRenderer.invoke("fichier:reecrire", { chemin, position, buffer }),
+  // Un lot en un fichier, sous un nom de travail jusqu'à sa fin (D72-A, D73-A) : voir `lots-en-cours.cjs`.
+  ouvrirLot: (cible, total) => ipcRenderer.invoke("lot:ouvrir", { cible, total }),
+  avancerLot: (id, passes) => ipcRenderer.invoke("lot:avancer", { id, passes }),
+  cloreLot: (id, achever) => ipcRenderer.invoke("lot:clore", { id, achever }),
   // Un SVG et son titre imprimés en PDF : rend { pdf }, { refus } ou { echec }, voir `ipc-pdf.cjs`.
   svgVersPdf: (demande) => ipcRenderer.invoke("pdf:depuis-svg", demande),
   copierFichier: (source, cible) => ipcRenderer.invoke("fichier:copier", { source, cible }),

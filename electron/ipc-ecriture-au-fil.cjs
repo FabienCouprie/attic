@@ -91,4 +91,4 @@ function installerIpcEcritureAuFil({ ipcMain }) {
   });
 }
 
-module.exports = { installerIpcEcritureAuFil };
+module.exports = { installerIpcEcritureAuFil, verdictDuMorceau };

@@ -57,6 +57,7 @@ const { creerJournal, capturerConsole, seancePrecedente } = require("./journal-p
 const T = require("./plantages-textes.cjs");
 const { installerFenetreJournal } = require("./fenetre-journal.cjs");
 const { installerBoiteAttic } = require("./boite-attic.cjs");
+const { installerEcrituresInterrompues } = require("./ecritures-interrompues.cjs");
 const { installerPrincipalOccupe } = require("./principal-occupe.cjs");
 
 /** La mort du processus graphique à laquelle Chromium ferme l'application. Mesuré deux fois. */
@@ -357,13 +358,18 @@ function installerPlantages({ electron, dev, proc = process, systemeFichiers = f
   // D42-A : LES TROIS DIALOGUES D'ICI PARAISSENT DANS LA BOÎTE D'ATTIC, aux couleurs du thème, et la boîte
   // du système revient si elle ne paraît pas. Même contrat que `dialog` : voir `boite-attic.cjs`.
   const boite = installerBoiteAttic({ BrowserWindow, ipcMain, dialog, etat, dev });
+  // D70-A, D71-A : une écriture qu'une mort a coupée efface son temporaire ici, avant le premier canal
+  // d'écriture, et se dit au journal et dans la boîte. Voir `ecritures-interrompues.cjs`. D72-A : un lot
+  // en un fichier coupé aussi, et ses canaux s'installent depuis `main.cjs` (`lots-en-cours.cjs`).
+  const ecritures = installerEcrituresInterrompues({ app, journal, langue: () => etat.langue, boite, ouvrirJournal: fenetre.ouvrir,
+    estAEcarter: (contenu) => fenetre.estLeJournal(contenu) || boite.estUneBoite(contenu), sf: systemeFichiers });
   installerEcouteurs({ app, BrowserWindow, dialog: boite, session, journal, etat, proc, ouvrirJournal: fenetre.ouvrir,
     estLeJournal: fenetre.estLeJournal, estUneBoite: boite.estUneBoite });
   // D31-A : un principal occupé plus de 2 s s'écrit au journal. Voir `principal-occupe.cjs`.
   installerPrincipalOccupe({ app, ipcMain, noter: (cle, valeurs) => journal.noter({
     niveau: "avertissement", source: "principal", cle, valeurs, message: T.formuler(etat.langue, cle, valeurs) }) });
   // LA BOÎTE ET L'ÉTAT servent aussi aux liens externes (D12-A) : voir `liens-externes.cjs`.
-  return { journal, etat, fenetre, boite };
+  return { journal, etat, fenetre, boite, registreEcritures: ecritures.registre, installerIpcLots: ecritures.installerIpcLots };
 }
 
 module.exports = {

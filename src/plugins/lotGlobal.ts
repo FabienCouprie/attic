@@ -64,6 +64,14 @@ export interface LotCourant {
    * cette table au début du lot et la lâche à la fin, avec le reste.
    */
   etatsDesFins: Map<string, unknown>;
+  /**
+   * Ce qu'une fin fait quand le lot s'arrête, par identifiant de nœud : le pilote l'appelle à la sortie
+   * du lot, avec `auBout` vrai quand toutes les passes ont tourné, faux après « Arrêter » ou une erreur.
+   * UNE FIN QUI ÉCRIT UN SEUL FICHIER y clôt son fichier de travail (D73-A) : un lot arrêté sans elle
+   * resterait inscrit, et se dirait coupé au lancement suivant alors qu'on l'a arrêté soi-même ; et une
+   * dernière passe qui ne l'atteint pas ne lui donnerait jamais son nom. Voir `lot-un-fichier.ts`.
+   */
+  aLaFin: Map<string, (auBout: boolean) => Promise<unknown>>;
 }
 
 type GlobalAttic = typeof globalThis & { __attic_lot__?: LotCourant | null };
