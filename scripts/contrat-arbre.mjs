@@ -84,6 +84,7 @@ export function commandesSimples(ligne) {
     .replace(/@(['"])[ \t]*\r?\n[\s\S]*?\r?\n\1@/g, '""')
     // Une ligne continuée, par `\` en Bash et par un accent grave en PowerShell, reste une ligne.
     .replace(/[\\`]\r?\n/g, " ");
+  /** @type {string[][]} */
   const commandes = [[]];
   let mot = null;
   const poser = () => {

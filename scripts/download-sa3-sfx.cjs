@@ -39,7 +39,8 @@ async function telecharger(url, dest) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`HTTP ${res.status} sur ${url}`);
   const total = Number(res.headers.get("content-length") ?? 0);
-  const reader = res.body.getReader();
+  // Un GET réussi rend toujours un corps : `fetch` ne le dit nul que pour HEAD, 204 ou 304.
+  const reader = /** @type {NonNullable<typeof res.body>} */ (res.body).getReader();
   const morceaux = [];
   let recu = 0, dernier = 0;
   for (;;) {
