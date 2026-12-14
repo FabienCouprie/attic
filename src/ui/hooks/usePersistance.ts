@@ -19,6 +19,7 @@ import { useI18n } from "../../i18n";
 import { contenuEtRendu, decisionSauvegardeAuto, enCoursMarque, type DecisionSauvegarde, type DejaEcrit } from "../sauvegarde-auto";
 import { demarrage, ecrireEncours, ecrireEncoursPropre } from "../fenetre";
 import { changeSurLeDisque, empreinteDeLEnCours, empreinteTexte } from "../fichier-change-ailleurs";
+import { repriseDuFichier } from "../fichier-coupe";
 import { messageDuRefus, SANS_CREER_DOSSIER } from "../dossier-du-projet";
 import { exporterPaquet } from "../paquet/exporter-paquet";
 import { metasEmployes, tousLesMetas, type NoeudG } from "../../core";
@@ -88,6 +89,12 @@ export function usePersistance(o: OptionsPersistance) {
     const d = demarrage();
     empreinteDisqueRef.current = empreinteDeLEnCours(d.encours, d.fichier);
   }
+  // LE FICHIER QUE LA SÉANCE REPREND, RELU UNE FOIS AU PREMIER BATTEMENT (D66-A) : illisible, il se
+  // réécrit depuis elle. Voir `ui/fichier-coupe.ts`.
+  const [reprise] = useState(() => repriseDuFichier(demarrage().fichier));
+  const direReecrit = (chemin: string | null) => {
+    if (reprise.reecrit(chemin)) void alerter(t("persistance.fichierCoupe.reecrit").replace("{chemin}", String(chemin)));
+  };
   /** Le fichier qui a changé ailleurs, et que cette fenêtre n'écrit plus tant qu'on n'a pas choisi. */
   const [conflit, setConflit] = useState<string | null>(null);
   const conflitRef = useRef<string | null>(null);
@@ -161,6 +168,7 @@ export function usePersistance(o: OptionsPersistance) {
       dejaEcritRef.current = ecrit;
       empreinteDisqueRef.current = empreinteTexte(json);
       poserConflit(null);
+      direReecrit(ecritDans);
     }
     // Toujours mettre à jour l'en-cours, avec le fichier de cette fenêtre : voir `ui/fenetre.ts`. Et
     // il dit que ce fichier le porte déjà, pour la séance reprise : voir `enCoursMarque`.
@@ -200,6 +208,17 @@ export function usePersistance(o: OptionsPersistance) {
    */
   const sauvegarderAuto = useCallback(async (active = true): Promise<DecisionSauvegarde> => {
     const api = (window as any).api;
+    // UN FICHIER REPRIS ILLISIBLE N'EST PAS CHANGÉ AILLEURS (D66-A) : ce que le disque porte devient ce que
+    // la fenêtre en connaît, et le battement l'écrit. La bascule coupée, l'avis dit tout de suite que
+    // Ctrl+S le réécrit.
+    const illisible = await reprise.relire(api, currentFilePathRef.current);
+    if (illisible !== null) {
+      console.warn(`[attic] ${currentFilePathRef.current} est illisible sur le disque : la séance le réécrit`);
+      empreinteDisqueRef.current = empreinteTexte(illisible);
+      if (!active && reprise.reecrit(currentFilePathRef.current)) {
+        void alerter(t("persistance.fichierCoupe.aEnregistrer").replace("{chemin}", String(currentFilePathRef.current)));
+      }
+    }
     // Coupée : on ne construit même pas l'export, qui parcourt tout le graphe.
     if (!active) return "desactivee";
     const { json, encours } = buildExportData();
@@ -213,7 +232,7 @@ export function usePersistance(o: OptionsPersistance) {
       cheminFichier: chemin,
       ecritureDirecte: !!api?.ecrireFichier,
       json: courant.contenu,
-      dernierJson: dejaEcritRef.current?.contenu,
+      dernierJson: reprise.aReecrire(chemin) ? undefined : dejaEcritRef.current?.contenu,
       rendu: courant.rendu,
       dernierRendu: dejaEcritRef.current?.rendu,
       exempleLivre,
@@ -263,6 +282,7 @@ export function usePersistance(o: OptionsPersistance) {
     echecSignaleRef.current = null;
     dejaEcritRef.current = courant;
     empreinteDisqueRef.current = empreinteTexte(json);
+    direReecrit(chemin);
     // L'en-cours suit, avec son fichier : c'est lui qui est relu au démarrage. Et il dit que ce
     // fichier le porte déjà : voir `enCoursMarque`.
     try {

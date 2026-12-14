@@ -382,6 +382,24 @@ function messageTolerant(message: string | null): string | null {
 test("les empreintes des composants surveillés n'ont pas changé", async ({ page }) => {
   test.setTimeout(600_000);
 
+  // LA BANQUE SOUNDFONT EST COUPÉE, POSÉE OU NON. La base a été écrite sans `public/sf2/`, comme la
+  // CI des PR la rejoue, et un générateur en synthèse « Automatique » prend la banque quand elle est
+  // chargée (`plugins/soundfontGlobal.ts`). Et il la prend SI ELLE EST DÉJÀ LÀ : `accord-mets.ts` lit
+  // `sf2Chargee()` à l'exécution, sans attendre le chargement que le démarrage de la page a lancé.
+  // Mesuré le 2026-12-14, `public/sf2/FluidR3_GM.sf2` posé : sur cette machine, sans cette coupure,
+  // « Accord mets-musique » s'écarte de la base, sa crête passant de 0.235495374 à 0.474666268 ; sur
+  // la CI, la passe de nuit éprouvée (run 49365826186) a passé ce spec, la banque posée elle aussi.
+  // La passe de nuit pose la banque pour les specs qui sèment un graphe. Coupée ici, la requête
+  // échoue comme un fichier absent, et la base mesure la même chose partout, à toute vitesse.
+  //
+  // PAR LE PROTOCOLE DE CHROMIUM, ET NON PAR `page.route`. Une route fait passer chaque requête par
+  // Node et coupe le cache HTTP de la page : sur une sonde qui recharge la page à chaque mesure, le
+  // relevé est passé de 6 à 8 s à quelque 50 s par composant (2026-12-14). Le blocage tient d'une
+  // navigation à l'autre, la page restant la même cible.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Network.enable");
+  await cdp.send("Network.setBlockedURLs", { urls: ["*/sf2/*"] });
+
   const attendues: Record<string, Ligne> = existsSync(CHEMIN)
     ? JSON.parse(readFileSync(CHEMIN, "utf8")).composants
     : {};

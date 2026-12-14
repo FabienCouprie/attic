@@ -2,7 +2,8 @@
 //
 // CE QUE CES CAS TIENNENT, sur une session témoin qui prend la place de `webRequest` : un fichier hors
 // du dossier de l'application est TOUJOURS refusé (décision D9-A, 2026-12-13), et nommé une fois ;
-// le mode hors ligne coupe en plus ce qui quitte la machine ; le reste passe. Et un garde : aucun
+// le mode hors ligne coupe en plus ce qui quitte la machine ; le reste passe. La liste des sorties
+// (D13-A), qui passe avant le hors-ligne, a ses cas dans `sorties-de-la-page.test.ts`. Et un garde : aucun
 // autre module ne pose d'`onBeforeRequest` sur la session de l'application, où il remplacerait
 // celui-ci sans bruit.
 import { afterEach, describe, expect, it } from "vitest";
@@ -57,7 +58,7 @@ describe("le filtre de la session", () => {
     const s = session();
     const journal: string[] = [];
     armerRequetesDeLaSession(s, { ...DIST, journal: (l: string) => journal.push(l) });
-    expect(s.repondre("https://cdn.jsdelivr.net/npm/onnx/a.wasm", "xhr")).toEqual({ cancel: true });
+    expect(s.repondre("https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0/eng.traineddata.gz", "xhr")).toEqual({ cancel: true });
     expect(s.repondre("http://localhost:5175/src/main.tsx", "script")).toEqual({});
     expect(s.repondre("file:///C:/attic/dist/index.html", "mainFrame")).toEqual({});
     expect(s.repondre("file:///D:/ailleurs/x.html")).toEqual({ cancel: true });

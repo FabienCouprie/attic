@@ -213,7 +213,9 @@ test.describe("la politique de sécurité de l'application livrée", () => {
     try {
       const page = await app.firstWindow();
       await page.waitForSelector(".attic-app", { timeout: 60000 });
-      const ESSAI = { action: "load", modelUrl: "https://storage.googleapis.com/attic-modele-inexistant/m.tar.gz" };
+      // UN HÔTE DE LA LISTE DES SORTIES (D13-A) : hors d'elle, le filtre de la session couperait la requête
+      // avant le serveur, et « HTTP error » ne viendrait jamais.
+      const ESSAI = { action: "load", modelUrl: "https://huggingface.co/attic-modele-inexistant/resolve/main/m.tar.gz" };
       const parFichier = await page.evaluate((essai) => new Promise<string>((resoudre) => {
         const w = new Worker(new URL("vosk-worker.js", document.baseURI));
         w.onerror = (e) => resoudre(`ERREUR ${String((e as ErrorEvent).message)}`);

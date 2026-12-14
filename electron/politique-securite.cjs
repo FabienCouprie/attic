@@ -22,11 +22,18 @@
 const { SCHEMA: SCHEMA_MEDIA } = require("./plage-media.cjs");
 const { SCHEMA: SCHEMA_RESSOURCE } = require("./ressource-locale.cjs");
 const { estLeFichierDeLApplication } = require("./fichiers-de-l-application.cjs");
+const { sourcesConnect } = require("./sorties-de-la-page.cjs");
 
-/** Les adresses qu'une page peut joindre. Les mêmes pour le document et pour le cadre. */
-const CONNECT = `connect-src 'self' ${SCHEMA_RESSOURCE}: https://huggingface.co https://cdn.jsdelivr.net https://*.hf.co `
-  + "https://*.xet-bridge-us.hf.co https://tfhub.dev https://*.tfhub.dev https://storage.googleapis.com "
-  + "https://*.kaggle.com https://*.googleusercontent.com http://127.0.0.1:11434 http://localhost:11434 blob: data:";
+/**
+ * Les adresses qu'une page peut joindre. Les mêmes pour le document et pour le cadre.
+ *
+ * LES ADRESSES DISTANTES SONT CELLES DE `sorties-de-la-page.cjs` (D13-A), que le filtre de la session
+ * tient aussi, pour les workers que cette politique n'atteint pas. tfhub, `storage.googleapis.com`,
+ * Kaggle et googleusercontent en sont sortis le 2026-12-14 : la page ne s'en sert plus, et l'« URL
+ * modèle » de DDSP passe par le principal (`telecharger:url`).
+ */
+const CONNECT = `connect-src 'self' ${SCHEMA_RESSOURCE}: ${sourcesConnect()} `
+  + "http://127.0.0.1:11434 http://localhost:11434 blob: data:";
 
 /**
  * La politique du document.
