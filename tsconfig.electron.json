@@ -15,16 +15,5 @@
     "noEmit": true
   },
   "include": ["electron/*.cjs"],
-  "exclude": [
-    "electron/configuration.cjs",
-    "electron/ipc-fichiers.cjs",
-    "electron/ipc-modeles.cjs",
-    "electron/ipc-moteurs.cjs",
-    "electron/ipc-scripts.cjs",
-    "electron/main.cjs",
-    "electron/plantages.cjs",
-    "electron/sdcpp.cjs",
-    "electron/telechargement-modeles.cjs",
-    "electron/text2midi.cjs"
-  ]
+  "exclude": ["electron/main.cjs"]
 }

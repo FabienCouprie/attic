@@ -71,7 +71,9 @@ function installerIpcModeles({ ipcMain, contexteRessources, dossierRessourcesUti
       }
       const mod = url.protocol === "https:" ? https : http;
       const req = mod.get(url, { headers: { "User-Agent": "Attic/1.0" } }, (res) => {
-        if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+        // Une réponse obtenue par `get` porte toujours son statut, que TypeScript dit facultatif :
+        // il ne manque qu'à une requête reçue par un serveur. D'où les transtypages.
+        if (/** @type {number} */ (res.statusCode) >= 300 && /** @type {number} */ (res.statusCode) < 400 && res.headers.location) {
           const suivante = new UrlModele(res.headers.location, url);
           return resolve(telechargerRedirections(suivante, profondeur + 1));
         }
@@ -157,6 +159,8 @@ function installerIpcModeles({ ipcMain, contexteRessources, dossierRessourcesUti
    * automatique d'un composant passent par ici : la vérification d'empreinte, l'extraction entrée par
    * entrée et le refus des chemins qui sortent du dossier ne doivent exister qu'une fois. `dire`
    * reçoit l'avancement ; l'appelant décide où il l'envoie, ou l'ignore.
+   *
+   * @param {(etat: Record<string, unknown>) => void} [dire]
    */
   async function telechargerModeles(file, dire = () => {}) {
     annulationModeles = new AbortController();

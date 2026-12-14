@@ -97,7 +97,7 @@ function lireConsole(args) {
  * des doublures. Rien ici ne lève : une levée dans `uncaughtException` ferait sortir Node.
  */
 function installerEcouteurs({ app, BrowserWindow, dialog, session, journal, etat, proc, ouvrirJournal,
-  estLeJournal, estUneBoite = () => false, horloge = () => Date.now(), repeter = (f, ms) => setInterval(f, ms), arreter = (j) => clearInterval(j) }) {
+  estLeJournal, estUneBoite = /** @type {(contenu: unknown) => boolean} */ (() => false), horloge = () => Date.now(), repeter = (f, ms) => setInterval(f, ms), arreter = (j) => clearInterval(j) }) {
   const dire = (niveau, source, cle, valeurs = {}, extra = {}) => {
     const formulees = valeurs.raison === undefined ? valeurs : { ...valeurs, raison: T.nommerRaison(etat.langue, valeurs.raison) };
     return journal.noter({ niveau, source, cle, valeurs, message: T.formuler(etat.langue, cle, formulees), ...extra });

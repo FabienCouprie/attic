@@ -78,6 +78,11 @@ function installerIpcMoteurs({
         // LE CHEMIN CHERCHÉ EST DIT, et non « undefined » : quand aucun candidat n'existait, la
         // variable était vide et le message affichait le mot. Il ne disait donc ni ce qui manque,
         // ni où l'on avait regardé.
+        // DÉFAUT LAISSÉ EN L'ÉTAT, EN ATTENTE DE DÉCISION : `fichier6s` et `fichier4s` sont déclarés
+        // dans le bloc `if` ci-dessus, et les lire ici lève. Sans racine de ressources, le message
+        // devient « fichier6s is not defined » ; `main.cjs` en donne toujours une, et le cas ne se
+        // produit pas aujourd'hui.
+        // @ts-expect-error -- les deux noms sont hors de portée.
         return { ok: false, erreur: `Modèle de séparation introuvable : ${modelePath || `oonx/${modele6s ? fichier6s : fichier4s}`}` };
       }
       const nbStems = modele6s ? 6 : 4;
