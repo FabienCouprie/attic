@@ -1,9 +1,9 @@
 ### Changed
 
 - **`tsc -b` VÉRIFIE TOUT LE PROCESSUS PRINCIPAL.** Lot 2c du remède contre « tsc -b ne couvre que
-  src/ ». `main.cjs` (781 lignes), le dernier fichier exclu, entre dans `tsconfig.electron.json`,
-  qui n'exclut plus rien : les 71 fichiers `electron/*.cjs` sont vérifiés, `export-node-zip.cjs`
-  de la #703 compris.
+  src/ ». `main.cjs` (près de 800 lignes), le dernier fichier exclu, entre dans
+  `tsconfig.electron.json`, qui n'exclut plus rien : tous les fichiers `electron/*.cjs` sont
+  vérifiés, ceux des #703 à #710 compris.
   - **22 erreurs, toutes de typage.** Treize tenaient aux `valeurs` et aux `sources` que rend
     `lireConfiguration`, nées d'un `{}` vide : elles sont typées par clé. Les options de
     `chargerConfiguration` et de `politiquePour` reçoivent leur type ; celles d'une boîte de
@@ -18,4 +18,4 @@
   - **Ce que cela coûte** : 5,7 s pour le projet des `.cjs`, 369 fichiers, bibliothèques comprises,
     machine chargée.
   - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur, aucune remarque sur `electron/` ;
-    vitest sur `electron/` et sur les gardes qui lisent ses sources, 96 fichiers, 951 cas verts.
+    vitest sur `electron/` et sur les gardes qui lisent ses sources, 100 fichiers, 1 006 cas verts.
