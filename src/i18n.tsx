@@ -67,6 +67,8 @@ const DICO: Record<string, Record<Langue, string>> = {
     fr: "Une exécution est en cours. Ouvrir un autre projet l'abandonne, et le projet actuel est remplacé avec ses résultats. Sauvegardez-le d'abord pour le garder ; « Exporter le projet avec ses données (.attic) » garde aussi les résultats déjà calculés. Ouvrir quand même ?",
     en: "A run is in progress. Opening another project abandons it, and the current project is replaced along with its results. Save it first to keep it; “Export the project with its data (.attic)” also keeps the results already computed. Open anyway?",
   },
+  // D53-A (2026-12-14) : rouvrir son propre fichier par-dessus des changements qu'il n'a pas. Voir `ui/rouvrir-le-projet.ts`.
+  "persistance.rouvrirPerdrait": { fr: "Ce graphe porte des changements que « {chemin} » n'a pas encore. Le rouvrir les remplacerait par ce que ce fichier porte : rouvrir quand même ? « Annuler » garde le graphe tel qu'il est.", en: "This graph holds changes that « {chemin} » does not have yet. Reopening it would replace them with what that file holds: reopen anyway? “Cancel” keeps the graph as it is." },
   "persistance.rechargerPendantRun": {
     fr: "Une exécution est en cours. Recharger le fichier l'abandonne, et ses résultats sont perdus avec le graphe de cette fenêtre. « Enregistrer sous… » garde ce graphe dans un autre fichier ; « Exporter le projet avec ses données (.attic) » garde aussi les résultats déjà calculés. Recharger quand même ?",
     en: "A run is in progress. Reloading the file abandons it, and its results are lost along with this window's graph. “Save as…” keeps this graph in another file; “Export the project with its data (.attic)” also keeps the results already computed. Reload anyway?",
@@ -121,7 +123,7 @@ const DICO: Record<string, Record<Langue, string>> = {
   "chargement.aretesRejetees": { fr: "{nb} câble(s) retiré(s), faute d'un port à chaque bout :", en: "{nb} cable(s) removed, for want of a port at each end:" },
   // LES FICHIERS QU'UN NŒUD NOMME SANS LES PORTER, prises comprises, que le projet garde par leur
   // chemin : voir `ui/fichiers-relus.ts`. Les prises le disaient seules jusqu'au 2026-12-13.
-  "chargement.fichiersIntrouvables": { fr: "{nb} fichier(s) ou prise(s) introuvable(s) à leur chemin : le nœud ne les a plus. Replacez chaque fichier à son chemin puis rouvrez, ou chargez-en un autre, ou refaites la prise :", en: "{nb} file(s) or take(s) not found at their path: the node no longer has them. Put each file back at its path and reopen, or load another one, or record again:" },
+  "chargement.fichiersIntrouvables": { fr: "{nb} fichier(s) ou prise(s) introuvable(s) à leur chemin : le nœud ne les a plus. Replacez chaque fichier à son chemin puis relancez, ou chargez-en un autre, ou refaites la prise :", en: "{nb} file(s) or take(s) not found at their path: the node no longer has them. Put each file back at its path and run again, or load another one, or record again:" },
   // ET CEUX QUE LE PROJET NE CONNAÎT QUE PAR LEUR NOM, à part depuis le 2026-12-13 (R2) : sans chemin,
   // il n'y a nulle part où les replacer.
   "chargement.fichiersNomSeul": { fr: "{nb} fichier(s) dont le projet ne garde que le nom, sans chemin : le nœud ne les a plus. Chargez chacun de nouveau sur son nœud :", en: "{nb} file(s) the project only knows by name, without a path: the node no longer has them. Load each one again on its node:" },
@@ -837,9 +839,10 @@ const DICO_RUNTIME: Record<string, Record<Langue, string>> = {
     en: "This node is caught in a wiring loop: a chain comes back on itself, and nothing in it can run. Remove the edge that goes back upstream.",
   },
   // D28-B : un fichier choisi, effacé avant d'être lu. Désigné par son chemin, à défaut son nom ; sans
-  // désignation, celui du nœud. Voir `audio/echecs-lisibles.ts`.
-  "erreur.fichier.disparu_var_0": { fr: "Le fichier « {__VAR_0__} » n'est plus là où il a été choisi : il a été déplacé, renommé ou supprimé depuis. Choisissez-le de nouveau.", en: "The file « {__VAR_0__} » is no longer where it was chosen: it has been moved, renamed or deleted since. Choose it again." },
-  "erreur.fichier.disparu": { fr: "Le fichier de ce nœud n'est plus là où il a été choisi : il a été déplacé, renommé ou supprimé depuis. Choisissez-le de nouveau.", en: "This node's file is no longer where it was chosen: it has been moved, renamed or deleted since. Choose it again." },
+  // désignation, celui du nœud. Voir `audio/echecs-lisibles.ts`. D54-A (2026-12-14) : MESURÉ, une clé
+  // débranchée donne la même erreur, et la rebrancher suffit : l'exécution suivante relit le fichier.
+  "erreur.fichier.disparu_var_0": { fr: "Le fichier « {__VAR_0__} » n'est plus là où il a été choisi : il a été déplacé, renommé ou supprimé depuis, ou son disque n'est plus branché. Rebranchez ce disque, ou choisissez le fichier de nouveau, puis relancez.", en: "The file « {__VAR_0__} » is no longer where it was chosen: it has been moved, renamed or deleted since, or its drive is no longer plugged in. Plug that drive back in, or choose the file again, then run again." },
+  "erreur.fichier.disparu": { fr: "Le fichier de ce nœud n'est plus là où il a été choisi : il a été déplacé, renommé ou supprimé depuis, ou son disque n'est plus branché. Rebranchez ce disque, ou choisissez le fichier de nouveau, puis relancez.", en: "This node's file is no longer where it was chosen: it has been moved, renamed or deleted since, or its drive is no longer plugged in. Plug that drive back in, or choose the file again, then run again." },
   // D22-A : les refus de Web Audio, dits par leur cause. Voir `audio/duree-decodable.ts` et
   // `audio/echecs-lisibles.ts`. Durée du fichier, durée décodable, fréquence en kHz.
   "erreur.decodage.trop_long_var_0_var_1_var_2": {
@@ -1752,8 +1755,8 @@ const DICO_RUNTIME: Record<string, Record<Langue, string>> = {
   "msg.var_0_nodes_var_1_connexions_var_2": { fr: "{__VAR_0__} composants · {__VAR_1__} connexions\n{__VAR_2__}", en: "{__VAR_0__} nodes · {__VAR_1__} connections\n{__VAR_2__}" },
   "msg.aucun_patch_pure_data_charg": { fr: "Aucun patch Pure Data chargé.", en: "No Pure Data patch loaded." },
   // UN FICHIER NOMMÉ QUE LE NŒUD NE PORTE PLUS, au lancement (V4, 2026-12-13) : voir `plugins/fichier-attendu.ts`.
-  "msg.fichier_introuvable": { fr: "Fichier introuvable : {__VAR_0__}. Replacez-le à ce chemin puis rouvrez le projet, ou chargez-en un autre.", en: "File not found: {__VAR_0__}. Put it back at that path and reopen the project, or load another one." },
-  "msg.ir_introuvable": { fr: "Réponse impulsionnelle introuvable : {__VAR_0__}. Replacez-la à ce chemin puis rouvrez le projet, chargez-en une autre, ou cliquez « Retirer » pour revenir à l'IR générée.", en: "Impulse response not found: {__VAR_0__}. Put it back at that path and reopen the project, load another one, or click \"Remove\" to go back to the generated IR." },
+  "msg.fichier_introuvable": { fr: "Fichier introuvable : {__VAR_0__}. Replacez-le à ce chemin puis relancez, ou chargez-en un autre.", en: "File not found: {__VAR_0__}. Put it back at that path and run again, or load another one." },
+  "msg.ir_introuvable": { fr: "Réponse impulsionnelle introuvable : {__VAR_0__}. Replacez-la à ce chemin puis relancez, chargez-en une autre, ou cliquez « Retirer » pour revenir à l'IR générée.", en: "Impulse response not found: {__VAR_0__}. Put it back at that path and run again, load another one, or click \"Remove\" to go back to the generated IR." },
   // LE MÊME FICHIER, QUAND LE PROJET N'EN GARDE QUE LE NOM (R2, 2026-12-13) : il n'a pas de chemin où le
   // replacer. Un projet d'avant les chemins, un projet fait dans le navigateur, le « Patch » de Pure Data.
   "msg.fichier_introuvable_sans_chemin": { fr: "Fichier introuvable : {__VAR_0__}. Le projet n'en garde que le nom, sans chemin : chargez-le de nouveau.", en: "File not found: {__VAR_0__}. The project only keeps its name, without a path: load it again." },
@@ -1761,7 +1764,7 @@ const DICO_RUNTIME: Record<string, Record<Langue, string>> = {
   // CE N'EST PAS UN MODÈLE INTÉGRÉ QUI MANQUE, mais le fichier que la personne a chargé : l'icône
   // « Récupérer les modèles IA », que `i18n.test.ts` exige des messages de modèle absent, ne le
   // rapporterait pas. Le message le dit donc sans leur forme, et nomme le recours qui vaut ici.
-  "msg.modele_introuvable": { fr: "Le modèle chargé sur ce nœud n'est plus à son chemin : {__VAR_0__}. Replacez-le là puis rouvrez le projet, chargez-en un autre, ou cliquez « Retirer » pour revenir au modèle intégré.", en: "The model loaded on this node is no longer at its path: {__VAR_0__}. Put it back there and reopen the project, load another one, or click \"Remove\" to go back to the built-in model." },
+  "msg.modele_introuvable": { fr: "Le modèle chargé sur ce nœud n'est plus à son chemin : {__VAR_0__}. Replacez-le là puis relancez, chargez-en un autre, ou cliquez « Retirer » pour revenir au modèle intégré.", en: "The model loaded on this node is no longer at its path: {__VAR_0__}. Put it back there and run again, load another one, or click \"Remove\" to go back to the built-in model." },
   "msg.modele_introuvable_sans_chemin": { fr: "Le modèle chargé sur ce nœud n'est plus là : {__VAR_0__}. Le projet n'en garde que le nom, sans chemin : chargez-le de nouveau, ou cliquez « Retirer » pour revenir au modèle intégré.", en: "The model loaded on this node is no longer there: {__VAR_0__}. The project only keeps its name, without a path: load it again, or click \"Remove\" to go back to the built-in model." },
   "msg.patch_pure_data_vide": { fr: "Patch Pure Data vide.", en: "Patch Pure Data empty." },
   "msg.pure_data_var_0": { fr: "Pure Data · {__VAR_0__}", en: "Pure Data · {__VAR_0__}" },

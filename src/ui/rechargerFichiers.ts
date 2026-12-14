@@ -87,11 +87,16 @@ export interface OptionsRelecture {
    * fichiers se rouvre ainsi (D23-B, voir `ui/ouverture-gardee.ts`).
    */
   relire?: boolean;
+  /**
+   * Les seuls chemins à lire ; tous par défaut. La relecture d'avant la passe écarte ceux que le secours
+   * a sautés (D52-A, voir `ui/fichiers-revenus.ts`).
+   */
+  seulement?: (chemin: string) => boolean;
 }
 
 /** Les nœuds, dans le même ordre, ceux qui ont reçu un fichier étant des copies. */
 export async function rechargerFichiersPersistes(
-  nodes: readonly NoeudAtelier[], { adresses = true, relire = true }: OptionsRelecture = {},
+  nodes: readonly NoeudAtelier[], { adresses = true, relire = true, seulement }: OptionsRelecture = {},
 ): Promise<NoeudAtelier[]> {
   const api = (window as any).api;
   // LE CHEMIN NON DÉCLARÉ D'UN PROJET ANCIEN passe d'abord à sa place, même sans pont : sans cela,
@@ -104,7 +109,7 @@ export async function rechargerFichiersPersistes(
     if (n.data?.ficheId) {
       for (const { genre, fichier } of GENRES_A_FICHIER) {
         const chemin = cheminDuFichier(n.data, genre);
-        if (!chemin || n.data[fichier] instanceof Blob) continue;
+        if (!chemin || n.data[fichier] instanceof Blob || (seulement && !seulement(chemin))) continue;
         try {
           recu = { ...recu, ...(await genreRelu(genre, chemin, api, adresses)) };
         } catch (e) {

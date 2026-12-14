@@ -47,7 +47,8 @@ describe("un fichier choisi qui a disparu du disque (D28-B)", () => {
     expect((e as FichierDisparu).designation).toBe("E:\\projet\\voix.wav");
     expect(cheminFichier).toHaveBeenCalledWith(f);
     expect(messageLisibleDeLAudio(e)).toBe("Le fichier « E:\\projet\\voix.wav » n'est plus là où il a été choisi : il a été "
-      + "déplacé, renommé ou supprimé depuis. Choisissez-le de nouveau.");
+      + "déplacé, renommé ou supprimé depuis, ou son disque n'est plus branché. Rebranchez ce disque, ou choisissez le "
+      + "fichier de nouveau, puis relancez.");
   });
 
   it("SANS CHEMIN, PAR SON NOM : hors d'Electron, un chemin vide, ou un pont qui lève", async () => {
@@ -65,7 +66,8 @@ describe("un fichier choisi qui a disparu du disque (D28-B)", () => {
 
   it("LU AILLEURS QUE PAR LE DÉCODEUR, IL DIT QUE C'EST LE FICHIER DU NŒUD", () => {
     expect(messageLisibleDeLAudio(INTROUVABLE())).toBe("Le fichier de ce nœud n'est plus là où il a été choisi : il a été "
-      + "déplacé, renommé ou supprimé depuis. Choisissez-le de nouveau.");
+      + "déplacé, renommé ou supprimé depuis, ou son disque n'est plus branché. Rebranchez ce disque, ou choisissez le "
+      + "fichier de nouveau, puis relancez.");
   });
 
   it("C'EST LA RÉPONSE QUE LE MOTEUR LIT, et elle se dit en anglais aussi", async () => {
@@ -75,8 +77,10 @@ describe("un fichier choisi qui a disparu du disque (D28-B)", () => {
     expect(servicesDomaine().messageDEchec(INTROUVABLE())).toContain("Le fichier de ce nœud n'est plus là");
     vi.stubGlobal("localStorage", { getItem: () => "en" });
     expect(messageLisibleDeLAudio(new FichierDisparu("voix.wav"))).toBe("The file « voix.wav » is no longer where it was chosen: "
-      + "it has been moved, renamed or deleted since. Choose it again.");
+      + "it has been moved, renamed or deleted since, or its drive is no longer plugged in. Plug that drive back in, or "
+      + "choose the file again, then run again.");
     expect(messageLisibleDeLAudio(INTROUVABLE())).toBe("This node's file is no longer where it was chosen: it has been moved, "
-      + "renamed or deleted since. Choose it again.");
+      + "renamed or deleted since, or its drive is no longer plugged in. Plug that drive back in, or choose the file "
+      + "again, then run again.");
   });
 });
