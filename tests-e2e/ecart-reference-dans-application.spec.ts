@@ -40,7 +40,7 @@ test("Écart à une référence rend par ses ouvriers le rapport qu'il rend dans
     const fiche = (fiches as any[]).find((f) => f.id === "ecart-reference");
     const tampon = (canaux: Float32Array[], fe: number) => {
       const b = new AudioBuffer({ numberOfChannels: canaux.length, length: canaux[0].length, sampleRate: fe });
-      canaux.forEach((c, i) => b.copyToChannel(c, i));
+      canaux.forEach((c, i) => b.copyToChannel(c as Float32Array<ArrayBuffer>, i));
       return b;
     };
     const chord = accord([48, 60, 64, 67, 72], 6, 48000);

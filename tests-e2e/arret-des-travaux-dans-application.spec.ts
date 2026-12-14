@@ -93,7 +93,7 @@ test.describe("l'arrêt d'un travail, dans l'application qui tourne", () => {
       expect(lance.autre, "le travail de l'autre fenêtre doit être inscrit").toBe(1);
 
       // ── 2. Le rendu demande l'arrêt, par le pont et par le canal, comme un nœud le ferait ──
-      const reponse = await page.evaluate(async () => {
+      const reponse = await page.evaluate(async (): Promise<Record<string, unknown>> => {
         const api = (globalThis as unknown as { api?: { travauxAnnuler?: () => Promise<unknown> } }).api;
         if (!api?.travauxAnnuler) return { manquant: true };
         return { manquant: false, ...(await api.travauxAnnuler() as Record<string, unknown>) };

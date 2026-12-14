@@ -43,7 +43,7 @@ const TITRE_REGLE = "Gamme réglée";
 
 /** Le graphe : la gravure, son fichier SVG sur « SVG », et le titre branché s'il y en a un. */
 function graphe(nom: string, titreBranche: string | null, reglages: Record<string, string>): string {
-  const nodes = [
+  const nodes: { id: string; position: { x: number; y: number }; data: { ficheId: string; parametres: Record<string, string> } }[] = [
     { id: "gravure", position: { x: 80, y: 60 }, data: { ficheId: "partition-verovio", parametres: { Notation: ABC } } },
     { id: "pdf", position: { x: 700, y: 120 }, data: { ficheId: "svg-vers-pdf", parametres: { Nom: nom, ...reglages } } },
   ];
