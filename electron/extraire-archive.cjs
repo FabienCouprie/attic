@@ -35,10 +35,16 @@ function cibleDansLeDossier(dossier, nom) {
   return cible.startsWith(path.resolve(dossier) + path.sep) ? cible : null;
 }
 
+/** @typedef {{ fait: number, nombre: number, octets: number, total: number }} Avancement */
+
 /**
  * Déplie l'archive dans le dossier, entrée par entrée, et dit chaque entrée posée. C'est la boucle
  * qui tournait dans `ipc-modeles.cjs`. Elle tourne dans le fil ; `fs` et `AdmZip` sont injectés pour
  * que les cas l'éprouvent sur une fausse archive.
+ *
+ * @param {{ zip: string, dossier: string }} archive
+ * @param {(avancement: Avancement) => void} [dire]
+ * @param {{ fs?: typeof import("fs"), AdmZip?: any }} [injectes]
  */
 function deplier({ zip, dossier }, dire = () => {}, { fs = require("fs"), AdmZip = require("adm-zip") } = {}) {
   const entrees = new AdmZip(zip).getEntries().filter((e) => !e.isDirectory);
@@ -59,6 +65,10 @@ function deplier({ zip, dossier }, dire = () => {}, { fs = require("fs"), AdmZip
  * Déplie l'archive `zip` dans `dossier`, dans un fil. Rend une promesse tenue quand tout est posé,
  * rompue au premier échec, avec le message du fil. `surAvancement` reçoit `{ fait, nombre, octets,
  * total }` après chaque entrée.
+ *
+ * @param {string} zip
+ * @param {string} dossier
+ * @param {{ surAvancement?: (avancement: Avancement) => void, creerFil?: (fichier: string, options: import("worker_threads").WorkerOptions) => import("worker_threads").Worker }} [options]
  */
 function extraireArchive(zip, dossier, { surAvancement = () => {}, creerFil = (f, o) => new Worker(f, o) } = {}) {
   return new Promise((tenir, rompre) => {
@@ -76,12 +86,13 @@ function extraireArchive(zip, dossier, { surAvancement = () => {}, creerFil = (f
 }
 
 // ─── Le fil ───
+// Hors du fil principal, `parentPort` n'est jamais `null` : les transtypages le disent à TypeScript.
 if (!isMainThread && workerData && workerData.marque === MARQUE) {
   try {
-    const fini = deplier(workerData, (avancement) => parentPort.postMessage({ avancement }));
-    parentPort.postMessage({ fini });
+    const fini = deplier(workerData, (avancement) => /** @type {import("worker_threads").MessagePort} */ (parentPort).postMessage({ avancement }));
+    /** @type {import("worker_threads").MessagePort} */ (parentPort).postMessage({ fini });
   } catch (e) {
-    parentPort.postMessage({ erreur: String(e && e.message ? e.message : e) });
+    /** @type {import("worker_threads").MessagePort} */ (parentPort).postMessage({ erreur: String(e && e.message ? e.message : e) });
   }
 }
 

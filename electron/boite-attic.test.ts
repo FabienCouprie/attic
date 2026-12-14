@@ -30,7 +30,7 @@ function montage({ dev = false } = {}) {
     setPosition(x: number, y: number) { this.position = [x, y]; }
     getBounds() { return { x: 100, y: 50, width: 1400, height: 860 }; }
   }
-  const traitants = new Map<string, (...a: any[]) => unknown>();
+  const traitants = new Map<string, (...a: any[]) => any>();
   const ipcMain = { handle: (canal: string, f: (...a: any[]) => unknown) => traitants.set(canal, f) };
   const dialog = { showMessageBox: vi.fn(async () => ({ response: 1, checkboxChecked: false })) };
   const etat = { langue: "fr", theme: "violet" };

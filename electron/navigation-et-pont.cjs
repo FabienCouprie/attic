@@ -119,7 +119,7 @@ function garderLePont(ipcMain, regle, journal) {
     let parCanal = enveloppes.get(ecouteur);
     if (!parCanal) { parCanal = new Map(); enveloppes.set(ecouteur, parCanal); }
     if (!parCanal.has(canal)) {
-      const enveloppe = function (evenement, ...args) {
+      const enveloppe = /** @this {unknown} */ function (evenement, ...args) {
         if (expediteurPermis(evenement, regle)) return ecouteur.call(this, evenement, ...args);
         refuser(canal, evenement);
         try { if (evenement) evenement.returnValue = null; } catch { /* message asynchrone */ }
@@ -152,8 +152,9 @@ function garderLaNavigation(contenu, regle, { shell, journal }) {
     if (url.startsWith("devtools:") || regle(url)) return;
     evenement.preventDefault();
     const u = lireUrl(url);
-    const web = Boolean(u) && (u.protocol === "http:" || u.protocol === "https:");
-    if (ouvrir && web) Promise.resolve(shell.openExternal(u.href)).catch(() => {});
+    // `Boolean(u)` écarte déjà `null`, que TypeScript ne voit pas : d'où les transtypages.
+    const web = Boolean(u) && (/** @type {URL} */ (u).protocol === "http:" || /** @type {URL} */ (u).protocol === "https:");
+    if (ouvrir && web) Promise.resolve(shell.openExternal(/** @type {URL} */ (u).href)).catch(() => {});
     journal.warn(`[attic] navigation refusée vers ${destinationDe(u)}`
       + (ouvrir && web ? ", ouverte dans le navigateur du système" : ""));
   };
