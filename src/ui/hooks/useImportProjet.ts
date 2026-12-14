@@ -79,6 +79,14 @@ export interface OptionsImportProjet {
    * pas : l'ouverture demande d'abord (D53-A). Voir `ui/rouvrir-le-projet.ts`.
    */
   rouvrirPerdrait?: (chemin: string) => boolean;
+  /**
+   * Ce qu'on fait du graphe à l'écran avant qu'un autre projet le remplace (D56-A, D57-A) : il s'écrit
+   * dans son fichier, ou l'on demande. Faux, on renonce. Reçoit le chemin ouvert, rien pour un paquet.
+   * Voir `ui/ouvrir-par-dessus.ts`.
+   */
+  laisserLeGraphe?: (chemin: string | null) => Promise<boolean>;
+  /** Juste avant que le graphe ouvert ne remplace l'autre : l'ouverture devient un pas de l'historique (D58-A). */
+  avantDeRemplacer?: (chemin: string | null) => void;
 }
 
 /**
@@ -178,6 +186,11 @@ export async function importerProjet(
   // `ui/rouvrir-le-projet.ts`.
   if (!ouverture.lu && !paquet && chemin && o.rouvrirPerdrait?.(chemin)
     && !(await demander(t("persistance.rouvrirPerdrait").replace("{chemin}", chemin)))) return false;
+  // UN AUTRE PROJET NE REMPLACE PLUS UN GRAPHE QUE RIEN NE PORTE (D56-A, D57-A, décidé par Fabien le
+  // 2026-12-14) : mesuré, un graphe sans fichier, ou le dernier geste d'un projet enregistré, se perdait
+  // ainsi sans une question. Au même endroit que la question de D53-A, et pour la même raison ; « Recharger
+  // le fichier » d'un conflit abandonne exprès le graphe, et ne passe pas ici. Voir `ui/ouvrir-par-dessus.ts`.
+  if (!ouverture.lu && o.laisserLeGraphe && !(await o.laisserLeGraphe(paquet ? null : chemin ?? null))) return false;
   const question = ouverture.lu ? "persistance.rechargerPendantRun" : "persistance.importPendantRun";
   // La boîte d'Attic ne bloque pas la page (D41-A) : l'import attend la réponse, et ce qui suit lit
   // l'état d'après la question, un film parti pendant qu'elle était posée compris.
@@ -185,6 +198,10 @@ export async function importerProjet(
   // UN FILM PARTI PENDANT QUE LE FICHIER SE LISAIT est refusé ici aussi, avant la première ligne qui
   // touche l'atelier : voir `refuserPendantUnFilm` de `ui/graphe-mis-de-cote.ts`.
   if (refuserPendantUnFilm(t)) return false;
+  // L'OUVERTURE EST UN PAS DE L'HISTORIQUE, QUI PORTE LE FICHIER (D58-A) : Ctrl+Z rend le graphe d'avant avec
+  // son fichier. Mesuré, il le rendait sous le fichier ouvert, et le battement l'y écrivait. Avant la première
+  // ligne qui touche l'atelier. « Recharger le fichier » reste hors de l'historique, comme avant.
+  if (!ouverture.lu) o.avantDeRemplacer?.(paquet ? null : chemin ?? null);
   // Fichier sans nœud de canevas mais avec des métas : le canevas sera vide (les
   // métas ne sont que des définitions de catalogue). Prévenir pour qu'un canevas
   // vide ne soit pas pris pour un échec d'import (cf. workflow aux nœuds perdus).

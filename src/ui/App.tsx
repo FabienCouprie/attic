@@ -188,7 +188,7 @@ function Atelier() {
     useRemiseAZero({ noeudsRef, aretesRef, envoyer, setNodes });
   // ── Historique, Ctrl+Z et Ctrl+Y, vidage du canevas et fichier détaché, dans hooks/useHistorique.ts ;
   // et le balayage des URL de médias qu'il tient avec le canevas, dans hooks/useUrlsMedias.ts ──
-  const { pushHistorique, undo, redo, fermerOnglet, detacherFichier } = useHistorique({
+  const { pushHistorique, undo, redo, fermerOnglet, detacherFichier, retenirAvantOuverture, brancherFichierRendu } = useHistorique({
     noeudsRef, aretesRef, grapheRacineRef, envoyer, remettreAZero: reinitialiserApresHistorique,
     setNodes, setEdges, setPile, setSel, setCurrentFilePath, pile, currentFilePath, nodes,
     runEnCours,
@@ -428,6 +428,7 @@ function Atelier() {
     sauvegarderContexteCourant, grapheRacineRef, setPile, vueAPoserRef,
     reinitialiserNoeud, supprimerNoeud, lancerRef, envoyer,
     currentFilePath, setCurrentFilePath, ouvertureANoterRef, runEnCours,
+    sauvegardeAutoActive, retenirAvantOuverture, brancherFichierRendu, // D56-A, D58-A : voir `ui/ouvrir-par-dessus.ts`
   });
 
   /**

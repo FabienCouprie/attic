@@ -1,6 +1,6 @@
 // ui/hooks/useHistorique.ts — Ce que Ctrl+Z rend : l'instantané avant une action annulable, ce que
-// Ctrl+Y rend : celui que l'annulation a quitté, et les deux gestes qui en prennent un avec leur
-// contexte, vider le canevas et détacher le fichier.
+// Ctrl+Y rend : celui que l'annulation a quitté, et les trois gestes qui en prennent un avec leur
+// contexte, vider le canevas, détacher le fichier et ouvrir un autre projet (D58-A).
 //
 // Sorti d'`App.tsx` le 2026-11-01, à l'identique : même pile, même plafond, mêmes instantanés. Les
 // piles elles-mêmes et la copie d'un graphe vivent dans `ui/historique.ts` ; ce crochet ne fait que
@@ -71,6 +71,9 @@ export function useHistorique({
   // que ce crochet photographie déjà. Appelé depuis `App.tsx`, avec son import, il le portait à 401
   // lignes de code, une de plus que la norme.
   useBalayageDesUrls(nodes, grapheRacineRef, pileRef);
+  // QUI DOIT SAVOIR QU'UNE ENTRÉE REND UN AUTRE FICHIER : la sauvegarde automatique, qui en reprend ce
+  // qu'elle savait (D58-A). Voir `fichiersQuittes` de `ui/ouvrir-par-dessus.ts`.
+  const fichierRenduRef = useRef<((chemin: string | null) => void) | null>(null);
 
   // Instantané avant une action annulable. `contexte` n'est passé que par les actions qui
   // changent aussi la navigation dans les méta-composants ou le fichier ouvert — vider le
@@ -103,6 +106,7 @@ export function useHistorique({
         ? { nodes: prev.contexte.racine.nodes.map((n: any) => ({ ...n, data: { ...n.data } })), edges: prev.contexte.racine.edges }
         : null;
       setPile(prev.contexte.pile);
+      if (prev.contexte.cheminFichier !== cheminRef.current) fichierRenduRef.current?.(prev.contexte.cheminFichier);
       setCurrentFilePath(prev.contexte.cheminFichier);
     }
     setSel(null);
@@ -191,5 +195,16 @@ export function useHistorique({
     setCurrentFilePath(null);
   }, [currentFilePath, pushHistorique, pile]);
 
-  return { pushHistorique, undo, redo, fermerOnglet, detacherFichier };
+  // L'OUVERTURE D'UN AUTRE PROJET EST UN PAS DE L'HISTORIQUE, QUI PORTE LE FICHIER (D58-A, décidé par Fabien
+  // le 2026-12-14), comme vider et détacher. Mesuré : Ctrl+Z rendait le graphe d'avant sous le fichier ouvert,
+  // et le battement suivant l'écrivait dedans. Le fichier est celui que la persistance tient à l'instant :
+  // un « Enregistrer sous » qui vient de précéder l'ouverture n'a pas encore été rendu.
+  const retenirAvantOuverture = useCallback((cheminFichier: string | null) =>
+    pushHistorique({ pile: pileRef.current, racine: grapheRacineRef.current, cheminFichier }), [pushHistorique]);
+  const brancherFichierRendu = useCallback((f: (chemin: string | null) => void) => {
+    fichierRenduRef.current = f;
+    return () => { if (fichierRenduRef.current === f) fichierRenduRef.current = null; };
+  }, []);
+
+  return { pushHistorique, undo, redo, fermerOnglet, detacherFichier, retenirAvantOuverture, brancherFichierRendu };
 }
