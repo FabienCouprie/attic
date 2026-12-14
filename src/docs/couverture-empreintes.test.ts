@@ -16,13 +16,25 @@
 // canal ; le jour où un composant a été réparti par TÂCHE, son worker est devenu invisible au garde.
 // Il était réclamé, par chance et non par construction, et c'est exactement le genre de trou que ce
 // fichier existe pour empêcher.
+//
+// ET LE CATALOGUE ENTIER, DEPUIS LE 2026-12-14. Un worker n'est qu'une des façons d'échapper à la
+// base : 94 composants sur 554 y étaient, et rien ne disait pourquoi les 460 autres n'y étaient pas.
+// Chaque identifiant du catalogue est désormais ou bien dans la base, ou bien déclaré dans
+// `tests-e2e/empreintes-hors-de-portee.json` sous une raison d'une liste fermée. Un composant neuf
+// qui n'a ni l'un ni l'autre fait tomber ce garde, et ce qu'une raison affirme se vérifie au
+// registre quand il peut le lire.
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { toutesLesFiches } from "../plugins/catalogue-pret";
+
 const RACINE = resolve(__dirname, "../..");
 const WORKERS = resolve(RACINE, "src", "workers");
 const SPEC = resolve(RACINE, "tests-e2e", "empreintes.spec.ts");
+const BASE = resolve(RACINE, "tests-e2e", "empreintes.json");
+const HORS_DE_PORTEE = resolve(RACINE, "tests-e2e", "empreintes-hors-de-portee.json");
+const ORDRE = resolve(RACINE, "src", "plugins", "ordre-du-catalogue.txt");
 
 /** Les dialogues de worker du dépôt : un worker de calcul en importe un. */
 const SOCLES = ['from "./servir-par-canal"', 'from "./servir-par-lot"', 'from "./servir-par-demande"'];
@@ -130,5 +142,138 @@ describe("la couverture de la base d'empreintes", () => {
       "Un composant surveillé n'a pas d'empreinte enregistrée.",
       "Lancez ECRIRE_EMPREINTES=1 npx playwright test tests-e2e/empreintes.spec.ts",
     ].join("\n")).toEqual([]);
+  });
+});
+
+// ═══ LE CATALOGUE ENTIER : EMPREINT, OU DÉCLARÉ HORS DE PORTÉE AVEC SA RAISON ═══
+
+/** Les types de sortie dont le banc sait prendre l'empreinte (`tests-e2e/banc-mesure.ts`). */
+const EMPREINTABLES = new Set(["audio", "courbe", "spectrogramme"]);
+
+/**
+ * LA DETTE DU LOT 2, ET ELLE NE FAIT QUE DÉCROÎTRE. `aEmpreindre` range les composants mesurés
+ * reproductibles au banc et pas encore dans la base. Ce plafond est leur nombre au jour du
+ * classement : un composant qui entre dans la base l'abaisse, et un composant neuf ne peut pas y
+ * être rangé sans qu'on le relève ici, dans le diff, au vu de tous.
+ *
+ * 246 au classement du 2026-12-14, sur bebd1a6d : 218 du premier relevé, puis 28 que le banc
+ * n'atteint pas encore tel quel, 24 séquences dont la sortie Audio n'est rendue que branchée, un
+ * mélangeur à deux entrées, une disposition à imposer, et deux composants qui attendaient Vosk.
+ */
+const PLAFOND_A_EMPREINDRE = 246;
+
+interface Fiche { id: string; sorties?: { type: string }[] }
+
+/**
+ * Ce que chaque raison affirme, et que le registre permet de vérifier. Une raison sans contrôle
+ * n'est pas crue pour autant : elle porte son détail, et ce détail est relu au versement. Une raison
+ * qui n'est pas ici est refusée : la liste est fermée.
+ */
+const CONTROLES: Record<string, { detailExige: boolean; tient?: (f: Fiche) => string | null }> = {
+  aEmpreindre: {
+    detailExige: false,
+    tient: (f) => (f.sorties ?? []).some((s) => EMPREINTABLES.has(s.type))
+      ? null : "n'a aucune sortie que le banc sache empreindre",
+  },
+  sortieNonEmpreintable: {
+    detailExige: false,
+    tient: (f) => {
+      const t = (f.sorties ?? []).map((s) => s.type).filter((x) => EMPREINTABLES.has(x));
+      return t.length === 0 ? null : `rend pourtant ${[...new Set(t)].join(", ")}, que le banc sait empreindre`;
+    },
+  },
+  modele: { detailExige: true },
+  bureau: { detailExige: true },
+  saisie: { detailExige: true },
+  reseau: { detailExige: true },
+  nonReproductible: { detailExige: true },
+  rienDeMesurable: { detailExige: true },
+};
+
+interface HorsDePortee { raisons: Record<string, string>; composants: Record<string, Record<string, string>> }
+
+const lireJson = <T>(chemin: string): T => JSON.parse(readFileSync(chemin, "utf8")) as T;
+const catalogue = () => readFileSync(ORDRE, "utf8").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+const surveilles = () => [...readFileSync(SPEC, "utf8").matchAll(/\{\s*id:\s*"([^"]+)"/g)].map((m) => m[1]);
+const base = () => Object.keys(lireJson<{ composants: Record<string, unknown> }>(BASE).composants);
+
+/** `id → raison`, à plat, pour les cas qui ne regardent pas la raison. */
+function declares(h: HorsDePortee): Map<string, string> {
+  const m = new Map<string, string>();
+  for (const [raison, ids] of Object.entries(h.composants)) for (const id of Object.keys(ids)) m.set(id, raison);
+  return m;
+}
+
+describe("le catalogue entier, empreint ou déclaré hors de portée", () => {
+  const h = lireJson<HorsDePortee>(HORS_DE_PORTEE);
+
+  it("LA BASE ET LA LISTE DU SPEC SONT LES MÊMES : une ligne que le spec ne rejoue pas ne garde rien", () => {
+    const s = new Set(surveilles());
+    const b = new Set(base());
+    expect([...b].filter((id) => !s.has(id)),
+      "Ces composants ont une empreinte que `empreintes.spec.ts` ne rejoue jamais : ajoutez-les à SURVEILLES.")
+      .toEqual([]);
+    expect([...s].filter((id) => !b.has(id)), "Ces composants surveillés n'ont pas d'empreinte enregistrée.")
+      .toEqual([]);
+  });
+
+  it("CHAQUE COMPOSANT DU CATALOGUE EST EMPREINT, OU DÉCLARÉ HORS DE PORTÉE, et jamais les deux", () => {
+    const cat = catalogue();
+    expect(cat.length, "le catalogue est vide ou illisible").toBeGreaterThan(500);
+    const b = new Set(base());
+    const d = declares(h);
+    const ni = cat.filter((id) => !b.has(id) && !d.has(id));
+    expect(ni, ["",
+      "Ces composants du catalogue n'ont ni empreinte ni raison d'en être privés.",
+      "Ou bien ajoutez-les à SURVEILLES dans tests-e2e/empreintes.spec.ts et établissez leur empreinte",
+      "(voir AGENTS.md, section 5), ou bien déclarez-les dans tests-e2e/empreintes-hors-de-portee.json,",
+      "sous une des raisons de ce fichier, avec le détail qu'elle exige :", ...ni.map((id) => `  ${id}`), ""].join("\n"))
+      .toEqual([]);
+    expect(cat.filter((id) => b.has(id) && d.has(id)),
+      "Ces composants sont dans la base ET déclarés hors de portée : retirez leur déclaration.").toEqual([]);
+    expect([...d.keys()].filter((id) => !cat.includes(id)),
+      "Ces composants déclarés hors de portée ne sont plus au catalogue : retirez leur déclaration.").toEqual([]);
+  });
+
+  it("CHAQUE RAISON EST DE LA LISTE FERMÉE, expliquée, et porte le détail qu'elle exige", () => {
+    expect(Object.keys(h.raisons).sort(), "les raisons du fichier et celles de ce garde divergent")
+      .toEqual(Object.keys(CONTROLES).sort());
+    expect(Object.keys(h.composants).filter((r) => !(r in CONTROLES)), "raison inconnue de ce garde").toEqual([]);
+    for (const [r, texte] of Object.entries(h.raisons)) expect(texte.length, `raison « ${r} » sans explication`).toBeGreaterThan(60);
+    const sansDetail = Object.entries(h.composants).flatMap(([r, ids]) => CONTROLES[r]?.detailExige
+      ? Object.entries(ids).filter(([, detail]) => detail.trim().length < 8).map(([id]) => `${r} · ${id}`) : []);
+    expect(sansDetail, "ces déclarations n'ont pas le détail que leur raison exige").toEqual([]);
+  });
+
+  it("CE QU'UNE RAISON AFFIRME DU REGISTRE Y EST VRAI", () => {
+    const parId = new Map((toutesLesFiches as Fiche[]).map((f) => [f.id, f]));
+    const faux = Object.entries(h.composants).flatMap(([r, ids]) => Object.keys(ids).flatMap((id) => {
+      const f = parId.get(id);
+      if (!f) return [`${r} · ${id} : absent du registre`];
+      const ecart = CONTROLES[r]?.tient?.(f) ?? null;
+      return ecart ? [`${r} · ${id} : ${ecart}`] : [];
+    }));
+    expect(faux, "ces déclarations sont démenties par le registre : rangez-les sous leur vraie raison").toEqual([]);
+  });
+
+  it("LA DETTE « À EMPREINDRE » NE FAIT QUE DÉCROÎTRE", () => {
+    const n = Object.keys(h.composants.aEmpreindre ?? {}).length;
+    expect(n, [
+      `« aEmpreindre » compte ${n} composants pour un plafond de ${PLAFOND_A_EMPREINDRE}.`,
+      "Un composant neuf reproductible entre dans la base, pas dans la dette.",
+    ].join("\n")).toBeLessThanOrEqual(PLAFOND_A_EMPREINDRE);
+    expect(n, `La dette est descendue à ${n} : abaissez PLAFOND_A_EMPREINDRE à ${n}, il ne remonte plus.`)
+      .toBe(PLAFOND_A_EMPREINDRE);
+  });
+
+  // LE NOMBRE ANNONCÉ EN TOUTES LETTRES A DÉJÀ VIEILLI : le commentaire de la CI disait 72 composants
+  // et 38 workers quand la base en tenait 94 et 43. Celui d'AGENTS.md est relu par
+  // `generer-catalogue.test.ts` ; celui de la CI ne l'était par personne.
+  it("LE NOMBRE DE COMPOSANTS ET DE WORKERS ANNONCÉ PAR LA CI EST CELUI DE LA BASE", () => {
+    const workers = new Set([...readFileSync(SPEC, "utf8").matchAll(/worker:\s*"([^"]+)"/g)].map((m) => m[1])).size;
+    const ci = /pour (\d+) composants et (\d+) workers de calcul/.exec(readFileSync(resolve(RACINE, ".github/workflows/ci.yml"), "utf8"));
+    expect(ci, "le motif « pour N composants et M workers de calcul » ne mord plus sur ci.yml").not.toBeNull();
+    expect([Number(ci![1]), Number(ci![2])], "le commentaire de l'étape « Empreintes des composants » de ci.yml")
+      .toEqual([base().length, workers]);
   });
 });
