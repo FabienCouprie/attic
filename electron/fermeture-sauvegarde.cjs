@@ -11,14 +11,22 @@
 const DELAI_MAX_MS = 3000;
 
 /**
+ * @typedef {object} OptionsDeFermeture
+ * @property {import("electron").BrowserWindow} fenetre  la BrowserWindow ;
+ * @property {import("electron").IpcMain} ipcMain  pour recevoir l'accusé du renderer ;
+ * @property {number} [delaiMs]  au-delà, on ferme sans attendre ;
+ * @property {string} [canal]  nom du couple de messages (un par fenêtre, si plusieurs un jour).
+ * @property {typeof setTimeout} [minuteur]
+ * @property {typeof clearTimeout} [annulerMinuteur]
+ * @property {() => "fenetre" | "seance"} [motif]  rend « fenetre » si elle part seule, « seance » si
+ *   la séance finit (D59-A, D60-A) : voir `electron/reprise-des-fenetres.cjs`. La demande l'emporte.
+ */
+
+/**
  * Installe la séquence sur une fenêtre.
  *
- * @param fenetre        la BrowserWindow ;
- * @param ipcMain        pour recevoir l'accusé du renderer ;
- * @param delaiMs        au-delà, on ferme sans attendre ;
- * @param canal          nom du couple de messages (un par fenêtre, si plusieurs un jour).
- * @param motif          « fenetre » si elle part seule, « seance » si la séance finit (D59-A, D60-A) :
- *                       voir `electron/reprise-des-fenetres.cjs`. La demande l'emporte.
+ * @param {OptionsDeFermeture} [options]  le défaut `{}` n'est qu'une garde : `fenetre` et `ipcMain`
+ *   sont requis.
  * @returns un objet d'inspection, surtout utile aux tests.
  */
 function installerSauvegardeAvantFermeture({
@@ -29,7 +37,7 @@ function installerSauvegardeAvantFermeture({
   minuteur = setTimeout,
   annulerMinuteur = clearTimeout,
   motif = () => "seance",
-} = {}) {
+} = /** @type {OptionsDeFermeture} */ ({})) {
   const etat = { demandee: false, fermee: false, raison: null };
   /** La fermeture commencée et pas finie : ses écoutes, et si une question la retient. */
   let enCours = null;

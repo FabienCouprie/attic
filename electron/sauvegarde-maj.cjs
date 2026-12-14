@@ -59,7 +59,7 @@ function ecrireSauvegarde(chemin, donnees) {
 /**
  * Lit la sauvegarde, et ne la supprime QUE si elle a pu être analysée.
  *
- * @returns { donnees, erreur } — `donnees` vaut null s'il n'y a rien à
+ * @returns {{ donnees: any, erreur: string | null }} `donnees` vaut null s'il n'y a rien à
  *          restaurer ou si le contenu est illisible ; dans ce dernier cas
  *          `erreur` est renseignée et LE FICHIER EST CONSERVÉ, pour qu'une
  *          récupération manuelle reste possible.
