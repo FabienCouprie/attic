@@ -13,7 +13,8 @@ import { grapheMisDeCote } from "../graphe-mis-de-cote";
 import { ecrireParLePont, telechargerProjet } from "../ecriture-projet";
 import { useJournalDeSession } from "./useJournalDeSession";
 import { useImportProjet } from "./useImportProjet";
-import { rouvrirPerdrait } from "../rouvrir-le-projet";
+import { memeFichier, rouvrirPerdrait } from "../rouvrir-le-projet";
+import { fichiersQuittes, laisserLeGraphe } from "../ouvrir-par-dessus";
 import { useI18n } from "../../i18n";
 import { contenuEtRendu, decisionSauvegardeAuto, enCoursMarque, type DecisionSauvegarde, type DejaEcrit } from "../sauvegarde-auto";
 import { demarrage, ecrireEncours, ecrireEncoursPropre } from "../fenetre";
@@ -55,6 +56,12 @@ export interface OptionsPersistance {
   ouvertureANoterRef: MutableRefObject<boolean>;
   /** Vrai si une exécution tourne : l'import le lit avant d'abandonner le graphe ouvert. */
   runEnCours?: () => boolean;
+  /** L'interrupteur de la sauvegarde automatique : coupée, l'ouverture n'écrit pas le fichier quitté (D56-A). */
+  sauvegardeAutoActive?: boolean;
+  /** Le pas d'historique d'une ouverture, avec le fichier quitté (D58-A) : voir `hooks/useHistorique.ts`. */
+  retenirAvantOuverture?: (cheminFichier: string | null) => void;
+  /** Où l'historique dit qu'une entrée rend un autre fichier (D58-A) ; rend le débranchement. */
+  brancherFichierRendu?: (f: (chemin: string | null) => void) => () => void;
 }
 
 export function usePersistance(o: OptionsPersistance) {
@@ -313,6 +320,24 @@ export function usePersistance(o: OptionsPersistance) {
     });
   }, [o, buildExportData, t]);
 
+  // ═══ OUVRIR UN AUTRE PROJET NE PERD PLUS LE GRAPHE À L'ÉCRAN (D56-A, D57-A, D58-A) ═══
+  // La règle vit dans `ui/ouvrir-par-dessus.ts`. Ce qu'elle lit d'ici : le fichier courant, ce qu'il porte,
+  // et la sauvegarde automatique elle-même, qui écrit le fichier quitté avec toutes ses gardes. CE QUE LA
+  // SAUVEGARDE SAIT DU FICHIER QUITTÉ se garde, et Ctrl+Z qui le rend le lui rend.
+  const quittesRef = useRef(fichiersQuittes());
+  const etatDuFichier = () => ({ empreinte: empreinteDisqueRef.current, deja: dejaEcritRef.current });
+  const brancherFichierRendu = o.brancherFichierRendu;
+  useEffect(() => brancherFichierRendu?.((chemin) => {
+    quittesRef.current.retenir(currentFilePathRef.current, etatDuFichier());
+    const rendu = quittesRef.current.rendre(chemin);
+    currentFilePathRef.current = chemin;
+    if (rendu) { empreinteDisqueRef.current = rendu.empreinte; dejaEcritRef.current = rendu.deja; }
+  }), [brancherFichierRendu]);
+  const aPerdre = () => {
+    const deja = dejaEcritRef.current?.contenu;
+    return !deja || contenuEtRendu(buildExportData().json).contenu !== deja;
+  };
+
   // L'IMPORT D'UN PROJET, du fichier lu au graphe posé et au rapport de ce qui s'est perdu, vit dans
   // `hooks/useImportProjet.ts`. Il est appelé ici, à la place exacte de son ancien bloc : l'ordre des
   // crochets ne change pas. Il prévient quand il pose son graphe : voir `ouvertureANoterRef`. ET IL
@@ -330,6 +355,21 @@ export function usePersistance(o: OptionsPersistance) {
       courant: currentFilePathRef.current, dejaEcrit: dejaEcritRef.current?.contenu,
       contenuActuel: () => contenuEtRendu(buildExportData().json).contenu, plateforme: (window as any).api?.platform,
     }),
+    // UN AUTRE PROJET : le fichier courant reçoit d'abord ce qu'il n'a pas, ou l'on demande (D56-A, D57-A).
+    // Son propre fichier relève de la question de D53-A, juste au-dessus dans l'import.
+    laisserLeGraphe: (chemin: string | null) => (chemin && memeFichier(chemin, currentFilePathRef.current, (window as any).api?.platform)
+      ? Promise.resolve(true)
+      : laisserLeGraphe({
+        courant: currentFilePathRef.current, aPerdre,
+        vide: () => (o.grapheRacineRef.current?.nodes ?? o.nodes).length === 0,
+        ecrire: () => sauvegarderAuto(o.sauvegardeAutoActive ?? true),
+        enregistrerSous: async () => { await sauvegarder(); return !aPerdre(); },
+      }, t)),
+    avantDeRemplacer: (cheminOuvert: string | null) => {
+      quittesRef.current.retenir(currentFilePathRef.current, etatDuFichier());
+      quittesRef.current.oublier(cheminOuvert);
+      o.retenirAvantOuverture?.(currentFilePathRef.current);
+    },
   }, t);
 
   // ═══ CE QUE L'AVIS D'UN FICHIER CHANGÉ AILLEURS OFFRE (D20-A) ═══
