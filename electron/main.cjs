@@ -676,7 +676,7 @@ app.whenReady().then(() => {
   //
   // QUATRE SOURCES, et chacune est mintée par ce côté-ci :
   //   · le dossier de travail, calculé ci-dessus dans une liste de candidats que le rendu ne nomme pas ;
-  //   · `userData`, qui est à l'application ;
+  //   · le dossier des modèles téléchargés ;
   //   · les accords relus, que des dialogues ont fait naître dans des sessions antérieures ;
   //   · la clé `racines` de `config.json`, ou `ATTIC_RACINES` qui l'emporte, si le propriétaire en
   //     déclare (pièce C4 du fichier de configuration).
@@ -684,10 +684,18 @@ app.whenReady().then(() => {
   // ET LE DOSSIER TEMPORAIRE N'EN EST PAS, quoi qu'il serait commode de le croire : AUCUNE des
   // destinations relevées n'y mène, et il est partagé avec toutes les autres applications de la
   // machine. Une racine que la mesure ne demande pas est une permission devinée.
-  declarerRacine(app.getPath("userData"));
-  // LES MODÈLES TÉLÉCHARGÉS, hors de `userData` sous Linux : ils y étaient couverts par la racine
-  // ci-dessus, ils doivent l'être encore là où ils vont. L'appel fait aussi le déplacement, une
-  // fois, avant que la fenêtre n'interroge l'inventaire.
+  //
+  // ET `userData` N'EN EST PLUS UNE EN ENTIER (D10-A, décision de Fabien du 2026-12-14). Le
+  // processus principal y range ses propres réglages : `config.json`, `racines-accordees.json`,
+  // `scripts-autorises.json`, `python-path.txt`, `julia-path.txt`, ainsi que ses journaux et le
+  // profil de Chromium. MESURÉ DANS L'APPLICATION CONSTRUITE : la page les réécrivait par
+  // `fichier:ecrire`, et la réécriture tenait au redémarrage. Ce que la page y écrit vraiment, ce
+  // sont les deux sous-dossiers déclarés pour eux-mêmes : le dossier de travail de repli
+  // (`userData/work`) et les modèles téléchargés (`userData/ressources`, sous Windows).
+  // `reglages-du-principal.test.ts` tient la règle.
+  //
+  // LES MODÈLES TÉLÉCHARGÉS, dans `userData/ressources` ou, sous Linux, hors de lui. L'appel fait
+  // aussi le déplacement, une fois, avant que la fenêtre n'interroge l'inventaire.
   declarerRacine(dossierRessourcesUtilisateur());
   dossierDeTravailParDefaut();
   const accords = memoriserLesAccords(path.join(app.getPath("userData"), "racines-accordees.json"));

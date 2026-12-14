@@ -11,7 +11,7 @@
 //
 // 1. LE CHEMIN N'ÉTAIT PAS CITÉ, et `execSync` passe par un shell. Un Python
 //    installé dans « C:\Program Files\Python313\python.exe » faisait lire
-//    « C:\Program » au shell. Les gestionnaires `*:definir-chemin`, eux,
+//    « C:\Program » au shell. Les gestionnaires `*:definir-chemin` (retirés par D10-A), eux,
 //    citaient — d'où le comportement déroutant : on choisit ce Python dans le
 //    dialogue, il est accepté et enregistré, puis `python:info` échoue dessus.
 //
