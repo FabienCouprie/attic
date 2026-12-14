@@ -101,8 +101,45 @@ function construireAutoEncodeur(
   return model;
 }
 
-function budgetAutoMs(nFrames: number, nBins: number): number {
-  return Math.min(60000, Math.max(3000, Math.round((nFrames * nBins) / 200)));
+/**
+ * Le travail d'une époque, en multiplications-additions : chaque trame traverse les couches denses
+ * de l'autoencodeur, `nbBins → cachées → latent → cachées → nbBins`. La passe arrière double à peu
+ * près ce coût ; un facteur commun ne change rien au rapport, donc il est omis.
+ */
+export function coutParEpoque(nTrames: number, nbBins: number, latentDim: number, couchesCachees: number): number {
+  const cachees = taillesGeometriques(nbBins, latentDim, couchesCachees);
+  const tailles = [nbBins, ...cachees, latentDim, ...[...cachees].reverse(), nbBins];
+  let parTrame = 0;
+  for (let i = 0; i + 1 < tailles.length; i++) parTrame += tailles[i] * tailles[i + 1];
+  return nTrames * parTrame;
+}
+
+/**
+ * Le travail que le mode automatique s'accorde, en multiplications-additions.
+ *
+ * ═══ POURQUOI UN TRAVAIL ET NON UN TEMPS (décision N12-A de Fabien, 2026-12-14) ═══
+ *
+ * LE MODE AUTOMATIQUE COUPAIT SUR L'HORLOGE : le volume du spectrogramme divisé par deux cents, en
+ * millisecondes, entre 3 et 60 s. C'est le défaut que les continuations spectrales ont réparé le
+ * 2026-10-27 (`continuation-spectrale.ts`, `TRAVAIL_AUTO`), et il rendait la graine infidèle de la
+ * même façon. Sur le runner de la passe de nuit du 2026-12-14, `tests-e2e/graines-tenues.spec.ts`
+ * relevait deux sons à la graine 4242, le message disant « arrêté par budget temps ». Sur ce poste,
+ * au repos, dans une même page et sur l'entrée du banc (3 s stéréo à 48 kHz, réglages par défaut),
+ * les 3 s laissaient UNE époque au premier appel, TensorFlow se mettant en route, et TROIS aux
+ * suivants : perte 1,0087 puis 0,9061, deux sons sans rien changer.
+ *
+ * UN TRAVAIL BORNÉ DONNE LE MÊME NOMBRE D'ÉPOQUES PARTOUT. Cette valeur est CALIBRÉE pour rendre
+ * les 3 époques que l'horloge laissait à chaud sur cette entrée (564 trames, 986 012
+ * multiplications-additions chacune : 5,56e8 par époque). Le prix est assumé : sur une machine
+ * lente, l'entraînement dure plus longtemps au lieu d'être coupé. Un budget de temps positif, donné
+ * à la main, reste possible, et il est documenté comme non reproductible.
+ */
+export const TRAVAIL_AUTO = 2e9;
+
+/** Le nombre d'époques du mode automatique : au moins une, au plus celles qu'on a demandées. */
+export function epoquesAutomatiques(cout: number, epochsDemandees: number): number {
+  if (!(cout > 0)) return Math.max(1, epochsDemandees);
+  return Math.max(1, Math.min(epochsDemandees, Math.floor(TRAVAIL_AUTO / cout)));
 }
 
 function mseBaseline(matrix: Float32Array, nFrames: number, nBins: number): number {
@@ -240,11 +277,12 @@ export async function appliquerPcaNeuronale(
   // Le mêlage se fait donc ici, par la graine, et la reconstruction retrouve chaque trame par
   // `rangMele`.
   //
-  // CELA NE REND PAS LE COMPOSANT REPRODUCTIBLE POUR AUTANT, et il faut le dire : l'entraînement
-  // s'arrête sur un BUDGET DE TEMPS, qui ne tombe pas au même endroit d'une exécution à l'autre.
-  // Budget hors d'atteinte, deux passes de même graine sont identiques ; budget de trois secondes,
-  // elles s'écartent de 1,23. La graine commande ce qui se commande ; l'horloge fait le reste, et
-  // le message l'annonce par « arrêté par budget temps ».
+  // CELA NE SUFFISAIT PAS À RENDRE LE COMPOSANT REPRODUCTIBLE : l'entraînement s'arrêtait sur un
+  // BUDGET DE TEMPS, qui ne tombe pas au même endroit d'une exécution à l'autre. Budget hors
+  // d'atteinte, deux passes de même graine étaient identiques ; budget de trois secondes, elles
+  // s'écartaient de 1,23. Le mode automatique compte désormais un travail (`TRAVAIL_AUTO`) ; seul
+  // un budget positif, donné à la main, coupe encore sur l'horloge, et le message l'annonce alors
+  // par « arrêté par budget temps ».
   const tirage = rngGraine(seed ^ 0x9e3779b9);
   const ordre = Array.from({ length: totalFrames }, (_, i) => i);
   for (let k = totalFrames - 1; k > 0; k--) {
@@ -261,16 +299,23 @@ export async function appliquerPcaNeuronale(
   // 3. Autoencodeur
   const model = construireAutoEncodeur(tf, nbBins, latentDim, hiddenLayers, activation, seed, learningRate);
   const xTensor = tf.tensor2d(mele, [totalFrames, nbBins]);
-  const budget = budgetMs > 0 ? budgetMs : budgetAutoMs(totalFrames, nbBins);
+  // LE MODE AUTOMATIQUE BORNE LE TRAVAIL, PAS LE TEMPS : voir `TRAVAIL_AUTO`. Seul un budget
+  // positif, donné à la main, coupe sur l'horloge.
+  const budget = budgetMs > 0 ? budgetMs : Infinity;
+  const epochsEntrainement = budgetMs > 0
+    ? epochs
+    : epoquesAutomatiques(coutParEpoque(totalFrames, nbBins, latentDim, hiddenLayers), epochs);
   const startTime = Date.now();
   let lastLoss = Infinity;
   let stoppedByBudget = false;
   let stoppedByAbort = false;
 
-  onProgress?.(`PCA neuronale · entraînement · budget ${Math.round(budget / 1000)} s`);
+  onProgress?.(budgetMs > 0
+    ? `PCA neuronale · entraînement · budget ${Math.round(budgetMs / 1000)} s`
+    : `PCA neuronale · entraînement · ${epochsEntrainement} époque(s)`);
 
   await model.fit(xTensor, xTensor, {
-    epochs,
+    epochs: epochsEntrainement,
     batchSize: Math.min(256, Math.max(16, Math.floor(totalFrames / 4))),
     shuffle: false,
     verbose: 0,
@@ -290,7 +335,7 @@ export async function appliquerPcaNeuronale(
           stoppedByBudget = true;
           return;
         }
-        onProgress?.(`PCA neuronale · époque ${epoch + 1}/${epochs} · perte ${logs.loss.toFixed(4)}`);
+        onProgress?.(`PCA neuronale · époque ${epoch + 1}/${epochsEntrainement} · perte ${logs.loss.toFixed(4)}`);
       },
     },
   });
