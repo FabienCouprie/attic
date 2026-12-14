@@ -23,6 +23,7 @@ import {
 import { idsDe, oublierNoeuds } from "../oubli-noeuds";
 import { urlsDUnFige } from "../urls-medias";
 import { budgetCourant } from "../budget-memoire";
+import { demander } from "../boite-attic";
 import { useBalayageDesUrls, useRacineDesUrls } from "./useUrlsMedias";
 
 type Niveau = { metaId: string; nom: string; nomEn?: string };
@@ -152,10 +153,16 @@ export function useHistorique({
   // ET PENDANT UN RUN, IL DEMANDE : vider le canevas abandonne l'exécution en cours, et Ctrl+Z ne
   // rend pas ses résultats. Demandé par Fabien le 2026-12-13, une alerte qui conseille de
   // sauvegarder d'abord ; renoncer ne touche à rien.
-  const fermerOnglet = useCallback((id: string) => {
+  //
+  // LA QUESTION N'ARRÊTE PLUS LA PAGE (D41-A) : le vidage qui la suit est le dernier rendu, lu par
+  // `viderRef`, et non celui du clic. Sans run, rien n'est demandé, et le vidage reste immédiat.
+  const fermerOnglet = useCallback(async (id: string) => {
     void id;
     if (noeudsRef.current.length === 0 && pile.length === 0) return;
-    if (runEnCours?.() && !window.confirm(t("workflow.viderPendantRun"))) return;
+    if (runEnCours?.() && !(await demander(t("workflow.viderPendantRun")))) return;
+    viderRef.current();
+  }, [pile, runEnCours, t]);
+  const vider = useCallback(() => {
     pushHistorique({ pile, racine: grapheRacineRef.current, cheminFichier: currentFilePath });
     setNodes([]);
     setEdges([]);
@@ -169,7 +176,9 @@ export function useHistorique({
     // niveau et le message du workflow effacé, marqué « terminé » sans avoir tourné. Relevé par
     // Fabien, reproduit, et explique dans `ui/oubli-noeuds.ts`.
     oublierNoeuds([]);
-  }, [setNodes, setEdges, pushHistorique, pile, currentFilePath, runEnCours, t]);
+  }, [setNodes, setEdges, pushHistorique, pile, currentFilePath]);
+  const viderRef = useRef(vider);
+  viderRef.current = vider;
 
   // Détacher le projet de son fichier SANS toucher au canevas : l'équivalent d'un
   // « nouveau projet » qui garde le graphe. Le nom disparaît de la barre d'outils,

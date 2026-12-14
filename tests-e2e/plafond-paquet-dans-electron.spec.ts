@@ -27,6 +27,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ecrireZip } from "../src/ui/paquet/zip";
 import { effacerProfil, profilAvec } from "./demarrage-electron";
+import { suivreLaBoite } from "./boite-attic";
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BUILD = join(RACINE, "dist", "index.html");
@@ -93,15 +94,11 @@ async function ouvrirSous(config: string | null, mio: number): Promise<string> {
     }, fichier);
     const page = await app.firstWindow();
     await page.waitForSelector(".attic-app", { timeout: 60_000 });
-    await page.evaluate(() => {
-      const w = window as unknown as { __alertes__: string[]; alert: (m: unknown) => void };
-      w.__alertes__ = [];
-      w.alert = (m) => { w.__alertes__.push(String(m)); };
-    });
+    // Le refus est dit dans la boîte d'Attic (D41-A) : noté, puis fermé.
+    const alertes = await suivreLaBoite(page);
     await page.locator(BOUTON_IMPORTER).first().click();
-    const lire = () => page.evaluate(() => (window as unknown as { __alertes__: string[] }).__alertes__);
-    await expect.poll(async () => (await lire()).length, { timeout: 30_000, message: "aucune alerte à l'ouverture" }).toBe(1);
-    return (await lire())[0];
+    await expect.poll(() => alertes.length, { timeout: 30_000, message: "aucune alerte à l'ouverture" }).toBe(1);
+    return alertes[0];
   } finally {
     await app.close().catch(() => {});
     await effacerProfil(profil);

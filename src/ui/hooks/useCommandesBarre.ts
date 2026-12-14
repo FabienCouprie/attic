@@ -3,10 +3,12 @@
 //
 // Sorties d'`App.tsx` le 2026-11-01, où elles étaient écrites en ligne dans le JSX. À l'identique,
 // à ceci près qu'elles sont mémoïsées : la barre ne reçoit plus trois fonctions neuves à chaque
-// rendu de l'atelier. Le rechargement arrête et écrit les prises depuis le 2026-12-13 (D36-A).
+// rendu de l'atelier. Le rechargement arrête et écrit les prises depuis le 2026-12-13 (D36-A), et sa
+// question passe par la boîte d'Attic (D41-A).
 import { useCallback, useRef } from "react";
 
 import { useI18n } from "../../i18n";
+import { demander } from "../boite-attic";
 import { arreterLesCaptures } from "../captures-en-cours";
 import { preparerLeDepart, type Demander } from "../prises-sans-fichier";
 import type { PontBinaire } from "../enregistrer-par-le-dialogue";
@@ -62,8 +64,9 @@ export function useCommandesBarre({ changerRepertoire, lancer, rfInstance, enExe
     rfInstance?.fitView?.({ duration: 200, padding: 0.2 });
   }, [lancer, rfInstance]);
 
-  // LE DERNIER `memoriserEncours` RENDU, et non celui du clic : l'arrêt d'une prise attend son écriture
-  // avant d'écrire l'en-cours, et l'atelier a pu se redessiner entre-temps.
+  // LE DERNIER `memoriserEncours` RENDU, et non celui du clic : la question n'arrête plus la page
+  // (D41-A), l'arrêt d'une prise attend son écriture avant d'écrire l'en-cours (D36-A), et l'atelier a
+  // pu se redessiner entre-temps.
   const memoriserRef = useRef(memoriserEncours);
   memoriserRef.current = memoriserEncours;
 
@@ -76,7 +79,7 @@ export function useCommandesBarre({ changerRepertoire, lancer, rfInstance, enExe
     // l'application s'est mise dans un état qu'aucun autre bouton ne répare ; le griser à
     // ce moment-là le rendrait inutilisable précisément quand on en a besoin. On demande
     // seulement confirmation, puisque le calcul en cours sera perdu.
-    if (enExecution && !window.confirm(t("barre.recharger.confirmer"))) return;
+    if (enExecution && !(await demander(t("barre.recharger.confirmer")))) return;
     // UNE PRISE EN COURS S'ARRÊTE D'ABORD, ET S'ÉCRIT (D36-A) : voir `rechargerLaFenetre`.
     await rechargerLaFenetre(() => memoriserRef.current());
   }, [enExecution, t]);

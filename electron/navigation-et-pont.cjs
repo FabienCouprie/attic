@@ -35,7 +35,7 @@ const path = require("path");
 const { pathToFileURL } = require("url");
 
 /** Les pages qu'une fenêtre d'Attic porte. Une page neuve s'ajoute ici, ou son pont lui est refusé. */
-const PAGES = Object.freeze(["index.html", "journal.html"]);
+const PAGES = Object.freeze(["index.html", "journal.html", "boite.html"]);
 
 /** Les pages livrées qui ne sont jamais celles d'une fenêtre : le cadre isolé des nœuds installés. */
 const SOUS_CADRES = Object.freeze(["cadre-noeud.html"]);

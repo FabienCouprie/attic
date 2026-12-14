@@ -1,0 +1,48 @@
+/* public/fenetres-attic.css — Les couleurs des deux thèmes d'Attic, pour ses fenêtres qui ne chargent pas
+   l'application : le journal (D45-A) et la boîte du processus principal (D42-A).
+
+   COPIE des blocs `:root` et `[data-theme="black"]` de `src/ui/atelier.css` : ces pages sont servies telles
+   quelles depuis `public/`, sans passer par Vite. `electron/fenetres-attic.test.ts` relit l'original et
+   refuse qu'une valeur diverge. Le thème est posé sur `<html data-theme>` par la page, d'après ce que
+   la page d'Attic annonce au principal (`journal:suivre`) : « black » pour le plan technique, rien pour
+   le violet. L'avertissement est à ces fenêtres seules, l'application n'en ayant pas de couleur. */
+:root {
+  color-scheme: dark;
+  --bg-app: #17162f;
+  --bg-surface: #1f1d3e;
+  --bg-surface-alt: #0f0e25;
+  --bg-hover: rgba(255,255,255,0.05);
+  --bg-btn: #282653;
+  --bg-btn-hover: #342f6c;
+  --border: #2e2b5c;
+  --border-divider: #221f47;
+  --text-primary: #e8e6f5;
+  --text-secondary: #a7a3d0;
+  --text-tertiary: #8e8ab8;
+  --text-muted: #65619a;
+  --text-title: #f6f5fd;
+  --lancer: #f5b84b;
+  --lancer-texte: #17162f;
+  --arret: #ec5257;
+  --accent: #9771f8;
+  --avertissement: #e9a13b;
+}
+[data-theme="black"] {
+  --bg-app: #0a1a40;
+  --bg-surface: #123166;
+  --bg-surface-alt: #0c2454;
+  --bg-hover: rgba(255,255,255,0.06);
+  --bg-btn: #1a3f7f;
+  --bg-btn-hover: #234f99;
+  --border: #2f5590;
+  --border-divider: #16305f;
+  --text-primary: #e8f1ff;
+  --text-secondary: #93b8e8;
+  --text-tertiary: #6690c7;
+  --text-muted: #3f5f92;
+  --text-title: #ffffff;
+  --lancer: #1e64ac;
+  --lancer-texte: #ffffff;
+  --arret: #fb7185;
+  --accent: #5eb3f5;
+}

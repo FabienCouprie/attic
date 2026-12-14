@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<!--
+  public/boite.html — La boîte du processus principal (D42-A) : la page d'Attic morte, une erreur
+  interne, la mort du processus graphique, dits dans une fenêtre aux couleurs du thème plutôt que dans
+  la boîte grise du système.
+
+  ELLE N'EST PAS CONSTRUITE PAR VITE, comme `journal.html` : servie telle quelle depuis `public/`, elle
+  reçoit la politique du document. Elle ne fait qu'afficher ce que le principal lui envoie, et lui
+  rendre le bouton choisi, par `window.boite` (voir `electron/preload-boite.cjs` et
+  `electron/boite-attic.cjs`). Ses mots viennent du principal, dans la langue de l'interface.
+-->
+<title>Attic</title>
+<link rel="stylesheet" href="fenetres-attic.css">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg-surface); color: var(--text-primary);
+    font: 13.5px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  /* Le liseré d'arrêt à gauche, comme la boîte de la page ; ambre pour un avertissement. La fenêtre
+     n'a pas de cadre : elle se déplace en la tirant, comme une boîte du système. */
+  body { border: 1px solid var(--border); border-left: 3px solid var(--arret); padding: 18px 20px 16px;
+    -webkit-app-region: drag; user-select: none; }
+  body.avertissement { border-left-color: var(--avertissement); }
+  #titre { font-size: 15px; font-weight: 700; color: var(--text-title); white-space: pre-wrap; overflow-wrap: anywhere; }
+  #detail { margin-top: 8px; color: var(--text-secondary); white-space: pre-wrap; overflow-wrap: anywhere; }
+  #detail:empty { display: none; }
+  #boutons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  button { -webkit-app-region: no-drag; font: inherit; font-size: 13px; cursor: pointer; border-radius: 6px;
+    padding: 6px 14px; min-width: 72px; background: var(--bg-btn); color: var(--text-primary);
+    border: 1px solid var(--border-divider); }
+  button:hover { background: var(--bg-btn-hover); }
+  button.principal { background: var(--lancer); color: var(--lancer-texte); border: none; border-radius: 8px; font-weight: 700; }
+  button.principal:hover { background: var(--lancer); filter: brightness(1.08); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div id="titre" role="heading" aria-level="1"></div>
+<div id="detail"></div>
+<div id="boutons" role="group"></div>
+<script src="boite.js"></script>
+</body>
+</html>

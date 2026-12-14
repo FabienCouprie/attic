@@ -31,6 +31,7 @@ import { registreUI } from "../registre-actif";
 import { useRacineDesUrls } from "../hooks/useUrlsMedias";
 import { creerUrlMedia } from "../urls-medias";
 import { mettreDeCote, reprendreLeGraphe } from "../graphe-mis-de-cote";
+import { alerter } from "../boite-attic";
 
 export const EVENEMENT_FILMER = "attic:filmer-demo";
 
@@ -213,7 +214,7 @@ export function useRealisateurDemo(params: Params): { calque: ReactNode; enCours
       flux = await ouvrirCapture();
     } catch (e: any) {
       reprendreLeGraphe();
-      alert(`${traduire("demoApp.captureRefusee")}${e?.message ? ` (${e.message})` : ""}`);
+      void alerter(`${traduire("demoApp.captureRefusee")}${e?.message ? ` (${e.message})` : ""}`);
       return;
     }
     const abandon = new AbortController();
@@ -231,7 +232,7 @@ export function useRealisateurDemo(params: Params): { calque: ReactNode; enCours
       abandonRef.current = null;
       setEnCours(false);
       console.error("[attic] Démonstration filmée :", e);
-      alert(`${traduire("demoApp.captureRefusee")}${e?.message ? ` (${e.message})` : ""}`);
+      void alerter(`${traduire("demoApp.captureRefusee")}${e?.message ? ` (${e.message})` : ""}`);
       return;
     }
     const { ctx, sortieSon, silence, enregistreur } = prise;

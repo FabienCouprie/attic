@@ -24,6 +24,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { serveurDeVerification } from "./serveur-de-developpement";
 import { semer } from "./pilote-graphe";
+import { suivreLaBoite } from "./boite-attic";
 
 const devUrl = serveurDeVerification(5275);
 
@@ -113,10 +114,9 @@ async function selectionner(page: Page, ids: string[]): Promise<void> {
   expect(choisis.sort(), "la sélection faite à la souris").toEqual([...ids].sort());
 }
 
-/** Sème le graphe et relève les dialogues : un collage refusé le dit par une alerte. */
+/** Sème le graphe et relève les alertes de la boîte d'Attic : un collage refusé le dit par une alerte. */
 async function poser(page: Page): Promise<string[]> {
-  const dialogues: string[] = [];
-  page.on("dialog", (d) => { dialogues.push(d.message()); void d.accept(); });
+  const dialogues = await suivreLaBoite(page);
   await page.setViewportSize({ width: 1920, height: 1080 });
   await semer(page, devUrl, GRAPHE);
   return dialogues;

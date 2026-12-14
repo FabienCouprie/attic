@@ -21,9 +21,11 @@
 // l'attendre, la prise ne serait pas encore ici, et partirait sans qu'on l'ait demandé. Pendant un
 // départ, l'arrêt ne pose pas sa propre question : celle du départ la couvre.
 //
-// LES QUESTIONS PASSENT PAR `confirm`, et une seule fonction les pose (`parDefaut`) : c'est elle qui
-// passera à `demander` de `ui/boite-attic.ts` (D41-A) quand les deux travaux se rejoindront.
+// LES QUESTIONS PASSENT PAR LA BOÎTE D'ATTIC (`demander` de `ui/boite-attic.ts`, D41-A), et une seule
+// fonction les pose (`parDefaut`). Sans boîte montée, `demander` se replie sur `confirm`, et hors d'un
+// navigateur répond oui.
 import { traduire } from "../i18n";
+import { demander as demanderParLaBoite } from "./boite-attic";
 import { enregistrerParLeDialogue, type PontBinaire } from "./enregistrer-par-le-dialogue";
 import { extensionDeLaPrise, instantNeuf, nomDeLaPrise, type ChampsDeLaPrise } from "./prises";
 import type { GrapheAffiche } from "./captures-en-cours";
@@ -39,8 +41,7 @@ export interface PriseSansFichier {
 /** Une question à laquelle on répond oui ou non. */
 export type Demander = (message: string) => boolean | Promise<boolean>;
 
-// HORS D'UN NAVIGATEUR, OUI, comme l'ouverture d'un projet le fait déjà : rien ne la pose.
-const parDefaut: Demander = (message) => (typeof confirm === "function" ? confirm(message) : true);
+const parDefaut: Demander = (message) => demanderParLaBoite(message);
 
 const registre = new Map<string, PriseSansFichier>();
 const enRoute = new Set<Promise<unknown>>();

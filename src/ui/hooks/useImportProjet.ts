@@ -45,6 +45,7 @@ import { lirePaquet, type PaquetLu } from "../paquet/lire-paquet";
 import { VERSION_APPLICATION } from "../paquet/format-paquet";
 import { mioDeclares, mioDuPlafond, plafondDuPaquet } from "../paquet/plafond-du-paquet";
 import { refuserPendantUnFilm } from "../graphe-mis-de-cote";
+import { alerter, demander } from "../boite-attic";
 import { RefusPaquet } from "../paquet/zip";
 import { refuserPendantUnePrise } from "../ouvrir-pendant-une-prise";
 
@@ -142,7 +143,7 @@ export async function importerProjet(
       paquet = await lirePaquet(lu.octets, { application: VERSION_APPLICATION, plafond: await plafondDuPaquet() });
     } catch (e) {
       console.error("[attic] Import : paquet refusé, le projet ouvert est gardé", e);
-      if (typeof alert !== "undefined") alert(t("persistance.paquetRefuse").replace("{raison}", raisonDuRefus(e, t)));
+      void alerter(t("persistance.paquetRefuse").replace("{raison}", raisonDuRefus(e, t)));
       return false;
     }
     if (paquet.ignorees.length) console.warn(`[attic] Import : ${paquet.ignorees.length} entrée(s) du paquet ignorée(s)`, paquet.ignorees);
@@ -155,7 +156,7 @@ export async function importerProjet(
     json = JSON.parse(texte);
   } catch (e) {
     console.error("[attic] Import : JSON invalide", e);
-    if (typeof alert !== "undefined") alert(t("persistance.importInvalide"));
+    void alerter(t("persistance.importInvalide"));
     return false;
   }
   // UNE EXÉCUTION EN COURS SERAIT ABANDONNÉE, et le projet ouvert remplacé avec ses résultats : on
@@ -166,7 +167,9 @@ export async function importerProjet(
   // compris. « RECHARGER LE FICHIER » DEMANDE AUSSI, par sa propre question : il ne remplace pas le
   // projet par un autre, mais par ce que le disque porte de lui.
   const question = ouverture.lu ? "persistance.rechargerPendantRun" : "persistance.importPendantRun";
-  if (o.runEnCours?.() && typeof confirm !== "undefined" && !confirm(t(question))) return false;
+  // La boîte d'Attic ne bloque pas la page (D41-A) : l'import attend la réponse, et ce qui suit lit
+  // l'état d'après la question, un film parti pendant qu'elle était posée compris.
+  if (o.runEnCours?.() && !(await demander(t(question)))) return false;
   // UN FILM PARTI PENDANT QUE LE FICHIER SE LISAIT est refusé ici aussi, avant la première ligne qui
   // touche l'atelier : voir `refuserPendantUnFilm` de `ui/graphe-mis-de-cote.ts`.
   if (refuserPendantUnFilm(t)) return false;
@@ -175,9 +178,7 @@ export async function importerProjet(
   // vide ne soit pas pris pour un échec d'import (cf. workflow aux nœuds perdus).
   const nbNoeuds = Array.isArray(json.nodes) ? json.nodes.length : 0;
   const nbMetas = Array.isArray(json.metas) ? json.metas.length : 0;
-  if (nbNoeuds === 0 && nbMetas > 0 && typeof alert !== "undefined") {
-    alert(t("persistance.importSansNoeuds").replace("{nb}", String(nbMetas)));
-  }
+  if (nbNoeuds === 0 && nbMetas > 0) void alerter(t("persistance.importSansNoeuds").replace("{nb}", String(nbMetas)));
   // Ré-enregistrer les méta-composants AVANT de reconstruire les nœuds. Un méta
   // défaillant ne doit pas interrompre tout l'import (les autres + les nœuds passent).
   // UN MÉTA QUE LE REGISTRE REFUSE SE DIT : il n'est pas chargé, et le catalogue ne le montrera pas.
@@ -189,7 +190,7 @@ export async function importerProjet(
     } catch (e) { console.error(`[attic] Import : méta « ${(m as any)?.id} » non enregistré`, e); }
   }
   const refusDits = messageMetasRefuses(metasRefuses);
-  if (refusDits && typeof alert !== "undefined") alert(refusDits);
+  if (refusDits) void alerter(refusDits);
   // On repart à la racine (fin d'une éventuelle navigation dans un méta).
   // LA VUE DU FICHIER EST DÉPOSÉE AVANT : cette remise à zéro déclenche le recadrage d'`App.tsx`,
   // qui écrasait la vue posée plus bas. Il la pose désormais au lieu de cadrer ; sans vue, ou pour
@@ -313,9 +314,7 @@ export async function importerProjet(
     });
     console.warn(`[attic] chargement : pertes\n${detail}`);
   }
-  if ((detail || duPaquet.length) && typeof alert !== "undefined") {
-    alert(`${t("chargement.titre")}\n\n${[detail, ...duPaquet].filter(Boolean).join("\n\n")}`);
-  }
+  if (detail || duPaquet.length) void alerter(`${t("chargement.titre")}\n\n${[detail, ...duPaquet].filter(Boolean).join("\n\n")}`);
   // ET LES RÉSULTATS DU PAQUET PARAISSENT SANS RIEN EXÉCUTER : une passe qui ne fait que reposer ce
   // que le cache tient. Un nœud qu'il ne couvre pas reste en attente. Voir `PerimetreCible`.
   if (paquet && paquet.cache.size > 0) o.lancerRef?.current?.(undefined, { cacheSeulement: true, attendre: idsDe(importedNodes) });

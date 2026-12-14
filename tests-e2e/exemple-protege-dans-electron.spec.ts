@@ -33,6 +33,7 @@ import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 import { traduireDans } from "../src/i18n";
 import { effacerProfil } from "./demarrage-electron";
+import { suivreLaBoite } from "./boite-attic";
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BUILD = join(RACINE, "dist", "index.html");
@@ -95,8 +96,8 @@ test.describe("un exemple livré, dans l'application", () => {
       await page.evaluate(() => localStorage.setItem("attic-lang", "fr"));
       await page.reload();
       await page.waitForSelector(".attic-app", { timeout: 60_000 });
-      const alertes: string[] = [];
-      page.on("dialog", (d) => { alertes.push(d.message()); console.log(`[dialogue] ${d.type()} : ${d.message()}`); d.accept().catch(() => {}); });
+      // LES ALERTES DE LA PAGE SONT DANS LA BOÎTE D'ATTIC (D41-A) : notées, puis « OK ».
+      const alertes = await suivreLaBoite(page, { repondre: (m, genre) => { console.log(`[boîte] ${genre} : ${m}`); return true; } });
       const messageExemple = traduireDans("fr", "persistance.exempleProtege").replace("{nom}", NOM);
 
       // ── 1. « IMPORTER UN PROJET » : le chemin qui réécrivait les exemples ──
@@ -150,8 +151,8 @@ test.describe("un exemple livré, dans l'application", () => {
       await expect(page, "la copie n'est pas devenue le fichier courant").toHaveTitle("[Attic] ma-copie.json");
 
       // ── 3. « EXPORTER LE PROJET » VERS L'EXEMPLE : le message du dialogue, qui se rouvre ──
-      // LES ALERTES DE LA FENÊTRE PASSENT AUSSI PAR `dialog.showMessageBox` sous Electron : le témoin a
-      // donc déjà noté celle de l'étape 2. On ne lit que ce qui vient après.
+      // LE TÉMOIN NE NOTE QUE LES BOÎTES DU PRINCIPAL : celles de la page sont dans la boîte d'Attic
+      // depuis D41-A. On ne lit pourtant que ce qui vient après, pour ne pas dépendre de ce qui précède.
       const dejaNotes = (await etat()).messages.length;
       const autre = join(ailleurs, "autre.json");
       await repondre([EXEMPLE, autre]);

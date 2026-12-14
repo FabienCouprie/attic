@@ -21,6 +21,7 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 
 import { serveurDeVerification } from "./serveur-de-developpement";
+import { suivreLaBoite } from "./boite-attic";
 
 const devUrl = serveurDeVerification(5245);
 
@@ -63,8 +64,8 @@ test.describe("le format de projet", () => {
     const fichier = join(bac, "projet-abime.json");
     writeFileSync(fichier, JSON.stringify(PROJET_ABIME, null, 2), "utf8");
     try {
-      const messages: string[] = [];
-      page.on("dialog", async (d) => { messages.push(d.message()); await d.accept(); });
+      // Le rapport est dit dans la boîte d'Attic (D41-A).
+      const messages = await suivreLaBoite(page);
       await page.goto(devUrl, { waitUntil: "domcontentloaded" });
       await page.waitForSelector(".react-flow", { timeout: 60_000 });
 
@@ -99,8 +100,7 @@ test.describe("le format de projet", () => {
     const fichier = join(bac, "projet-sain.json");
     writeFileSync(fichier, JSON.stringify(PROJET_SAIN, null, 2), "utf8");
     try {
-      const messages: string[] = [];
-      page.on("dialog", async (d) => { messages.push(d.message()); await d.accept(); });
+      const messages = await suivreLaBoite(page);
       await page.goto(devUrl, { waitUntil: "domcontentloaded" });
       await page.waitForSelector(".react-flow", { timeout: 60_000 });
       await page.setInputFiles('input[type="file"][accept*=".json"]', fichier, { timeout: 15_000 });
@@ -121,7 +121,7 @@ test.describe("le format de projet", () => {
     try {
       const fichier = join(bac, "depart.json");
       writeFileSync(fichier, JSON.stringify(PROJET_SAIN, null, 2), "utf8");
-      page.on("dialog", async (d) => { await d.accept(); });
+      await suivreLaBoite(page);
       await page.setInputFiles('input[type="file"][accept*=".json"]', fichier, { timeout: 15_000 });
       await page.waitForTimeout(2000);
 

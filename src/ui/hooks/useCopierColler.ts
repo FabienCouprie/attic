@@ -18,6 +18,7 @@ import {
   type ContenuCopie, type ElementCopie,
 } from "../presse-papiers-noeuds";
 import { useRacineDesUrls } from "./useUrlsMedias";
+import { alerter } from "../boite-attic";
 
 export interface OptionsCopierColler {
   noeudsRef: MutableRefObject<any[]>;
@@ -81,7 +82,7 @@ export function useCopierColler(o: OptionsCopierColler) {
       // UN COMPOSANT QUE CETTE FENÊTRE NE CONNAÎT PAS N'EST PAS POSÉ : il arriverait sous son
       // identifiant brut, sans un port. On le dit, et le reste se colle — notes et cadres compris.
       const { posables: elements, inconnus } = trierCollage(contenu.elements, (id) => !!trouverDef(id));
-      if (inconnus.length) window.alert(t("pressePapiers.inconnus").replace("{liste}", inconnus.join(", ")));
+      if (inconnus.length) void alerter(t("pressePapiers.inconnus").replace("{liste}", inconnus.join(", ")));
       if (elements.length === 0) return;
       pushHistorique();
       const ajoutes: any[] = [];

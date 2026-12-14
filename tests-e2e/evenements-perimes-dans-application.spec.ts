@@ -29,6 +29,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 
 import { serveurDeVerification } from "./serveur-de-developpement";
+import { suivreLaBoite } from "./boite-attic";
 
 const devUrl = serveurDeVerification(5285);
 const ICI = dirname(fileURLToPath(import.meta.url));
@@ -120,7 +121,8 @@ test.describe("une passe écrit-elle encore ce qu'on vient d'effacer ou d'abando
     const debut = await page.evaluate(() => (window as unknown as { __attic_journal_de_passe__: unknown[] }).__attic_journal_de_passe__.length);
     const tournait = await page.evaluate(() => !!document.querySelector(".attic-btn-lancer")?.classList.contains("attic-btn-arreter"));
     expect(tournait, "le run devait tourner encore au moment du geste").toBe(true);
-    page.on("dialog", (d) => { void d.accept(); });
+    // La question d'un import pendant un run est dans la boîte d'Attic (D41-A) : « OK ».
+    await suivreLaBoite(page);
     await page.setInputFiles('input[type="file"][accept=".json,.attic"]', {
       name: "meme-graphe.json", mimeType: "application/json", buffer: Buffer.from(GRAPHE, "utf8"),
     });

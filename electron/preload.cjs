@@ -292,9 +292,10 @@ contextBridge.exposeInMainWorld("api", {
 
   // Le journal de l'application : l'icône de la barre l'ouvre dans sa propre fenêtre, et sa pastille
   // compte les erreurs non vues. `journalSuivre` annonce aussi la langue de l'interface, dans
-  // laquelle le principal écrit ses dialogues de plantage. Voir `electron/fenetre-journal.cjs`.
+  // laquelle le principal écrit ses dialogues de plantage, et le thème, aux couleurs duquel il les
+  // montre (D42-A, D45-A). Voir `electron/fenetre-journal.cjs`.
   journalOuvrir: () => ipcRenderer.invoke("journal:ouvrir"),
-  journalSuivre: (langue) => ipcRenderer.invoke("journal:suivre", langue),
+  journalSuivre: (langue, theme) => ipcRenderer.invoke("journal:suivre", langue, theme),
   surJournalNonVues: (rappel) => {
     const ecouteur = (_e, n) => rappel(n);
     ipcRenderer.on("journal:non-vues", ecouteur);

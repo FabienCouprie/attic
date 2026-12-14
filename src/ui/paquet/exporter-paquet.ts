@@ -14,6 +14,7 @@ import { EXTENSION_PAQUET, PLAFOND_PAQUET, VERSION_APPLICATION, type Ecarte } fr
 import { mioDuPlafond, plafondDuPaquet } from "./plafond-du-paquet";
 import { telechargerContenu } from "../ecriture-projet";
 import { enregistrerParLeDialogue } from "../enregistrer-par-le-dialogue";
+import { alerter } from "../boite-attic";
 
 /** Ce que l'export lit de l'atelier. */
 export interface DemandeExportPaquet {
@@ -66,7 +67,7 @@ export async function exporterPaquet(api: any, d: DemandeExportPaquet): Promise<
     });
   } catch (e) {
     console.error("[attic] Paquet non écrit", e);
-    if (typeof alert !== "undefined") alert(d.t("paquet.exportImpossible").replace("{raison}", String((e as Error)?.message ?? e)));
+    void alerter(d.t("paquet.exportImpossible").replace("{raison}", String((e as Error)?.message ?? e)));
     return null;
   }
   const nom = nomDuPaquet(d.currentFilePath);
@@ -83,8 +84,8 @@ export async function exporterPaquet(api: any, d: DemandeExportPaquet): Promise<
     telechargerContenu(paquet.octets as BlobPart, nom, "application/zip");
   }
   console.log(`[attic] Paquet exporté : ${paquet.cache.length} résultat(s), ${paquet.medias} média(s), ${paquet.octets.length} octets, ${paquet.ecartes.length} écart(s)`);
-  if (paquet.ecartes.length && typeof alert !== "undefined") {
-    alert(`${d.t("paquet.ecartes").replace("{nb}", String(paquet.ecartes.length))}\n\n${ecartsLisibles(paquet.ecartes, d.t, plafond)}`);
+  if (paquet.ecartes.length) {
+    void alerter(`${d.t("paquet.ecartes").replace("{nb}", String(paquet.ecartes.length))}\n\n${ecartsLisibles(paquet.ecartes, d.t, plafond)}`);
   }
   return { chemin, paquet };
 }

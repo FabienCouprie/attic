@@ -18,9 +18,6 @@ import { demarrage } from "./fenetre";
 import { nomDuNoeud } from "./ouvrir-pendant-une-prise";
 import { prisesNotees } from "./prises-notees";
 
-const STYLE_BOUTON = { marginLeft: 12, padding: "4px 12px", fontSize: 13, cursor: "pointer",
-  border: "1px solid #e44", borderRadius: 4, background: "transparent", color: "#e44" } as const;
-
 /** Une prise arrêtée depuis cet écran, et le chemin où elle est tout entière écrite, ou `null`. */
 interface Arretee { id: string; chemin: string | null }
 
@@ -52,11 +49,12 @@ export function PrisesSousLaChute() {
     setArretees((a) => [...a, { id: c.id, chemin: cheminEcrit(c.id) }]);
   };
   return (
-    <div role="status" style={{ margin: "16px 0", color: "#eee" }}>
+    // Aux couleurs du thème, dans la carte de l'écran de chute (D44-A) : voir `frontieres.css`.
+    <div role="status" className="attic-chute-prises">
       {prises.map((c) => (
         <p key={c.id}>
           {traduire("chute.priseEnCours", nomDuNoeud(c.sorte), Math.floor((Date.now() - c.debut) / 1000))}
-          <button onClick={() => void arreter(c)} disabled={enArret.has(c.id)} style={STYLE_BOUTON}>
+          <button type="button" onClick={() => void arreter(c)} disabled={enArret.has(c.id)}>
             {traduire("chute.arreterLaPrise")}
           </button>
         </p>

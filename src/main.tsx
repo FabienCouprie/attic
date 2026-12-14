@@ -16,11 +16,15 @@ import { FrontiereLocale } from "./ui/FrontiereLocale";
 import { MARQUE_FRONTIERE } from "./ui/marque-frontiere";
 import { oublierLesAvis, poserLeFilet } from "./ui/rejets-non-tenus";
 import { AvisDesRejets } from "./ui/AvisDesRejets";
+import { BoiteAttic } from "./ui/BoiteAttic";
 import App from "./ui/App";
 import { chargerLeBudget } from "./ui/budget-memoire";
 import { demarrerAtelier } from "./ui/demarrage-atelier";
 
 import { enMo } from "./core/octets";
+
+// La boîte tombée se dit par-dessus l'atelier, sans le décaler : elle est posée avant lui.
+const REPLI_DE_LA_BOITE = { position: "fixed", top: 12, left: "50%", transform: "translateX(-50%)", zIndex: 100000 } as const;
 
 // UNE PROMESSE REJETÉE QUE PERSONNE N'ATTEND SE DIT (D29-C) : un avis à l'écran, une erreur au
 // journal. Posé avant tout le reste, pour tenir aussi ce qui rejette pendant le chargement. Voir
@@ -58,6 +62,9 @@ domainePret.then(() => {
   demarrerAtelier();
   createRoot(document.getElementById("root")!).render(
     <StrictMode><I18nProvider>
+      {/* La boîte d'Attic (D41-A) en tête : montée avant l'atelier, elle reçoit ce qu'il dit au
+          démarrage, et elle reste hors de la frontière globale, lisible quand il est tombé. */}
+      <FrontiereLocale lieu="frontiere.boite" forme="panneau" style={REPLI_DE_LA_BOITE}><BoiteAttic /></FrontiereLocale>
       <ErreurBoundary><App /></ErreurBoundary>
       {/* Hors de la frontière globale : les avis restent lisibles quand l'atelier est tombé. */}
       <FrontiereLocale lieu="frontiere.avisRejets" forme="panneau" fermer={oublierLesAvis}><AvisDesRejets /></FrontiereLocale>

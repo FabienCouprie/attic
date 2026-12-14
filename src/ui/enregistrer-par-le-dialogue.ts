@@ -12,6 +12,7 @@
 // construire. Il rend le chemin écrit, ou `null` : dialogue fermé, ou échec déjà dit.
 import { traduire } from "../i18n";
 import { messageDuRejet } from "./rejets-non-tenus";
+import { alerter } from "./boite-attic";
 
 export interface OptionsDuDialogue {
   defaultPath: string;
@@ -34,7 +35,7 @@ export async function enregistrerParLeDialogue(
     return (await api.sauvegarderBinaire({ ...options, buffer })) ?? null;
   } catch (e) {
     console.error("[attic] fichier non enregistré", e);
-    if (typeof alert !== "undefined") alert(traduire("fichier.nonEnregistre").replace("{message}", messageDuRejet(e)));
+    void alerter(traduire("fichier.nonEnregistre").replace("{message}", messageDuRejet(e)));
     return null;
   }
 }

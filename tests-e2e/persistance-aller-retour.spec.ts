@@ -39,6 +39,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { suivreLaBoite } from "./boite-attic";
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BUILD = join(RACINE, "dist", "index.html");
@@ -143,18 +144,15 @@ async function lancer(profil: string, ouvrir: string[], enregistrer: string[], j
     if (LIGNES_DE_PERSISTANCE.some((p) => t.startsWith(p))) journal.push(t);
   });
   await page.waitForSelector(".attic-app", { timeout: 60_000 });
-  // LES ALERTES SONT RECUEILLIES ET NON AFFICHÉES : une boîte modale arrêterait l'épreuve.
-  await page.evaluate(() => {
-    const w = window as unknown as { __alertes__: string[]; alert: (m: unknown) => void };
-    w.__alertes__ = [];
-    w.alert = (m) => { w.__alertes__.push(String(m)); };
-  });
+  // LES ALERTES SONT RECUEILLIES ET FERMÉES : la boîte d'Attic (D41-A) arrêterait l'épreuve.
+  notesDe.set(page, await suivreLaBoite(page));
   return { app, page };
 }
+const notesDe = new WeakMap<Page, string[]>();
 
 const proposes = (app: ElectronApplication) =>
   app.evaluate(() => (globalThis as Record<string, unknown>).__proposes__ as string[]);
-const alertes = (page: Page) => page.evaluate(() => (window as unknown as { __alertes__: string[] }).__alertes__);
+const alertes = async (page: Page) => [...(notesDe.get(page) ?? [])];
 
 /** Ouvre un projet par le bouton de la barre, donc par le dialogue, et attend qu'il soit posé. */
 async function ouvrirParLeDialogue(page: Page) {

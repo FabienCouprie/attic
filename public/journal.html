@@ -13,9 +13,13 @@
   `window.journal` (voir `electron/preload-journal.cjs` et `electron/fenetre-journal.cjs`).
 -->
 <title>Attic</title>
+<!-- LES COULEURS DU THÈME DE LA PAGE D'ATTIC (D45-A, décision de Fabien du 2026-12-13), et non plus une
+     palette grise à elle : `fenetres-attic.css` les copie de `src/ui/atelier.css`. -->
+<link rel="stylesheet" href="fenetres-attic.css">
 <style>
-  :root { color-scheme: dark; --fond: #16161c; --bande: #1f1f27; --texte: #d8d8e0; --discret: #8a8a99;
-    --bord: #2e2e3a; --erreur: #ff6b6b; --avertissement: #e9a13b; --info: #6fa8ff; --detail: #8a8a99; --accent: #7c6cf0; }
+  :root { --fond: var(--bg-app); --bande: var(--bg-surface); --texte: var(--text-primary); --discret: var(--text-secondary);
+    --bord: var(--border); --erreur: var(--arret); --info: var(--accent); --detail: var(--text-tertiary);
+    --survol: var(--bg-btn-hover); --ligne-survol: var(--bg-hover); --separation: var(--border-divider); }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte);
     font: 13px system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -31,14 +35,14 @@
   .modes button[aria-pressed="true"] { background: var(--accent); color: #fff; }
   button { background: transparent; color: var(--texte); border: 1px solid var(--bord); border-radius: 6px;
     padding: 4px 10px; font: inherit; cursor: pointer; }
-  button:hover { background: #2a2a35; }
+  button:hover { background: var(--survol); }
   button:focus-visible, .ligne:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   main { flex: 1; overflow: auto; padding: 4px 0;
     font: 12px ui-monospace, "Cascadia Mono", Consolas, monospace; }
   .ligne { display: grid; grid-template-columns: auto 1.2em minmax(7em, auto) 1fr; gap: 8px; padding: 2px 12px;
-    border-bottom: 1px solid #1d1d25; }
+    border-bottom: 1px solid var(--separation); }
   .ligne.a-pile { cursor: pointer; }
-  .ligne:hover { background: #1c1c24; }
+  .ligne:hover { background: var(--ligne-survol); }
   .ligne.anterieure { opacity: 0.55; }
   .heure, .source { color: var(--discret); white-space: nowrap; }
   .message { white-space: pre-wrap; word-break: break-word; }

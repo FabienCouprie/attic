@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-// ui/rejets-non-tenus.test.ts — Une promesse rejetée que personne n'attend se dit (D29-C).
+// ui/rejets-non-tenus.test.ts — Une promesse rejetée que personne n'attend se dit (D29-C), et une erreur
+// synchrone que rien n'attrape aussi (D51-A).
 //
 // MESURÉ LE 2026-12-13, avant le filet : un geste dont la promesse rejetait après un `await` ne
 // laissait rien à l'écran, et dans Electron une ligne d'avertissement que la pastille du journal ne
@@ -99,6 +100,38 @@ describe("le filet", () => {
   });
 });
 
+/** L'événement que Chromium envoie pour une erreur synchrone que rien n'attrape. */
+const erreur = (objet: unknown, message = "x") => new ErrorEvent("error", { error: objet, message, cancelable: true });
+
+describe("l'erreur synchrone que rien n'attrape (D51-A)", () => {
+  it("ELLE DEVIENT UN AVIS, et n'est ni retenue ni réécrite : la ligne « Uncaught » de Chromium reste celle du journal", () => {
+    const e = erreur(new Error("SYNCHRONE"));
+    window.dispatchEvent(e);
+    expect(lireLesAvis().map((a) => a.message)).toEqual(["SYNCHRONE"]);
+    expect(e.defaultPrevented).toBe(false);
+    expect(erreurs).toEqual([]);
+  });
+  it("un événement sans objet d'erreur passe sans avis : la boucle de ResizeObserver, « Script error. »", () => {
+    window.dispatchEvent(erreur(null, "ResizeObserver loop completed with undelivered notifications."));
+    window.dispatchEvent(erreur(undefined, "Script error."));
+    expect(lireLesAvis()).toEqual([]);
+  });
+  it("ce qui est levé sans être une erreur se dit tel quel", () => {
+    window.dispatchEvent(erreur("refusé"));
+    expect(lireLesAvis().map((a) => a.message)).toEqual(["refusé"]);
+  });
+  it("retiré, il n'écoute plus l'erreur non plus", () => {
+    retirer();
+    // Sans écoute de la page, vitest prendrait l'erreur pour une erreur du cas : on la retient.
+    const retenir = (e: ErrorEvent) => e.preventDefault();
+    window.addEventListener("error", retenir);
+    window.dispatchEvent(erreur(new Error("après")));
+    window.removeEventListener("error", retenir);
+    expect(lireLesAvis()).toEqual([]);
+    retirer = () => {};
+  });
+});
+
 describe("l'avis à l'écran", () => {
   let conteneur: HTMLDivElement;
   let racine: Root;
@@ -123,5 +156,29 @@ describe("l'avis à l'écran", () => {
     expect(conteneur.querySelectorAll(".attic-avis-rejet")).toHaveLength(1);
     await act(async () => { conteneur.querySelector<HTMLButtonElement>('button[aria-label="Fermer"]')!.click(); });
     expect(conteneur.innerHTML).toBe("");
+  });
+
+  it("UN CLIC DE REACT QUI LÈVE S'AFFICHE (D51-A) : React 19 le rend à la fenêtre, et non à une frontière", async () => {
+    // Ce qui atteint la fenêtre est retenu après le filet, comme le ferait Chromium en l'écrivant :
+    // vitest prendrait sinon l'erreur pour une erreur du cas.
+    const vues: unknown[] = [];
+    const retenir = (e: ErrorEvent) => { vues.push(e.error); e.preventDefault(); };
+    window.addEventListener("error", retenir);
+    const hote = document.createElement("div");
+    document.body.appendChild(hote);
+    const r = createRoot(hote);
+    const lever = () => { throw new Error("LE THÈME N'A PAS CHANGÉ"); };
+    await act(async () => { r.render(createElement("button", { onClick: lever }, "thème")); });
+    try {
+      await act(async () => { hote.querySelector("button")!.click(); });
+      expect(vues, "le clic n'a pas atteint la fenêtre : le cas ne mesurerait rien").toHaveLength(1);
+      const avis = conteneur.querySelector('[role="alert"]');
+      expect(avis?.textContent, "avant D51-A, le clic ne faisait rien, sans un mot").toContain("Une action n'a pas abouti.");
+      expect(avis?.textContent).toContain("LE THÈME N'A PAS CHANGÉ");
+    } finally {
+      await act(async () => { r.unmount(); });
+      hote.remove();
+      window.removeEventListener("error", retenir);
+    }
   });
 });

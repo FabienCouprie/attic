@@ -37,6 +37,7 @@ import { fileURLToPath } from "node:url";
 
 import { apercusEnWav, etatDesNoeuds, relancerEtAttendre, semer } from "./pilote-graphe";
 import { serveurDeVerification } from "./serveur-de-developpement";
+import { suivreLaBoite } from "./boite-attic";
 import { tamponDepuisWav } from "../src/audio/empreinte-wav";
 import {
   CRETE, decrire, FREQUENCE, MESSAGES, PASSES, releverSegments, RMS_DB, TRAMES,
@@ -161,11 +162,12 @@ async function entendreLeMeta(page: Page, meta: string, etape: string, reference
   await expect.poll(async () => (await etatDesNoeuds(page)).map((e) => e.id), "retour à la racine").toEqual([meta]);
 }
 
-/** Les alertes de la page, gardées pour être lues : un geste peut parler, un chargement ne doit pas. */
-function alertes(page: Page): string[] {
-  const vues: string[] = [];
-  page.on("dialog", (d) => { vues.push(d.message()); void d.accept(); });
-  return vues;
+/**
+ * Les alertes de la page, gardées pour être lues : un geste peut parler, un chargement ne doit pas.
+ * Elles sont dites dans la boîte d'Attic (D41-A), relevée par `suivreLaBoite`.
+ */
+function alertes(page: Page): Promise<string[]> {
+  return suivreLaBoite(page);
 }
 
 test.describe.configure({ mode: "serial" });
@@ -174,7 +176,7 @@ test("trois boucles emboîtées, deux bulles, un méta : le son calculé, à cha
   test.setTimeout(30 * 60_000);
   const erreurs: string[] = [];
   page.on("pageerror", (e) => erreurs.push(String(e)));
-  const dites = alertes(page);
+  const dites = await alertes(page);
   let reference: Son | null = null;
 
   await test.step("bulles ouvertes : chaque boucle annonce son dernier tour", async () => {
@@ -268,7 +270,7 @@ test("trois boucles emboîtées, deux bulles, un méta : le son calculé, à cha
       await contexte.addInitScript(() => localStorage.setItem("attic-profondeur-export", "32"));
       const neuve = await contexte.newPage();
       neuve.on("pageerror", (e) => erreurs.push(String(e)));
-      const ditesNeuve = alertes(neuve);
+      const ditesNeuve = await alertes(neuve);
       await neuve.goto(devUrl);
       await neuve.waitForSelector(".attic-app", { timeout: 15000 });
       // `accept` CONTIENT « .json », il ne l'égale plus : l'import prend aussi les paquets `.attic`
