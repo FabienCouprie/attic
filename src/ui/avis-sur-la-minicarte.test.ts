@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // src/ui/avis-sur-la-minicarte.test.ts — Les avis des actions qui n'ont pas abouti se posent au-dessus
-// de la minicarte et des boutons du zoom (D61-A).
+// de la minicarte et des boutons du zoom (D61-A), et restent dans le canevas (D62-A).
 //
 // MESURÉ dans Electron le 2026-12-14, avant : l'avis, centré sur la fenêtre à 16 px du bas, couvrait
 // la minicarte sous 1 540 px de fenêtre (72 px sur 202 à 1 400 × 900, la taille par défaut) et les
@@ -11,6 +11,7 @@
 // 15 px (mesurés), restent plus bas qu'elle.
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 const HAUTEUR_DE_REACT_FLOW = 150;
 const AIR = 16;
@@ -57,5 +58,28 @@ describe("l'avis des actions qui n'ont pas abouti laisse la minicarte libre (D61
     const avis = regle("./avis-rejets.css", ".attic-avis-rejets");
     expect(avis.position).toBe("fixed");
     expect(avis.left).toBe("50%");
+  });
+});
+
+describe("l'avis reste dans le canevas, sans déborder sur la palette ni l'inspecteur (D62-A)", () => {
+  // MESURÉ dans Electron le 2026-12-14, avant : sous 1 100 px de fenêtre, l'avis de 560 px débordait
+  // du canevas ; à 900 × 600, un avis cachait « Tempo » et « Tonalité » du compositeur et quatre
+  // catégories de la palette, et le clic y allait à l'avis. Les colonnes sont celles qu'`App.tsx` pose
+  // dans son style (palette ouverte ou repliée, inspecteur) : elles l'emportent sur `atelier.css`.
+  it("L'AVIS ÔTE À LA FENÊTRE LA PALETTE OUVERTE, L'INSPECTEUR ET 16 PX DE CHAQUE CÔTÉ", () => {
+    // `width` et `max-width` plutôt que `min()`, que l'analyseur de jsdom efface sans le dire.
+    const avis = regle("./avis-rejets.css", ".attic-avis-rejets");
+    expect(pixels(avis.width, "la largeur de l'avis")).toBe(560);
+    const plafond = avis.maxWidth.trim();
+    const forme = /^calc\(\s*100vw\s*-\s*(\d+)px\s*\)$/.exec(plafond);
+    expect(forme, `le plafond de l'avis n'a plus la forme que ce cas lit : « ${plafond} »`).not.toBeNull();
+    const ote = Number(forme![1]);
+    const app = readFileSync(resolve(__dirname, "App.tsx"), "utf8");
+    const colonnes = [...app.matchAll(/"(\d+)px 1fr (\d+)px"/g)].map((c) => [Number(c[1]), Number(c[2])]);
+    expect(colonnes.length, "App.tsx ne pose plus ses colonnes en « Npx 1fr Mpx » : ce cas ne tient plus rien").toBeGreaterThan(0);
+    const palette = Math.max(...colonnes.map(([p]) => p));
+    const inspecteur = Math.max(...colonnes.map(([, i]) => i));
+    expect(ote, `l'avis n'ôte que ${ote} px pour une palette de ${palette} et un inspecteur de ${inspecteur} : `
+      + "il déborderait sur eux, comme avant D62-A où il n'ôtait que 32 px").toBeGreaterThanOrEqual(palette + inspecteur + 2 * AIR);
   });
 });

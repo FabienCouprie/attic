@@ -8,8 +8,8 @@
 // CE QUI EST VENU AVEC LES CANAUX, et pourquoi : rien d'autre dans `main.cjs` ne s'en servait.
 //   · la question d'autorisation d'un script et le refus qu'elle rend ;
 //   · la lecture de version d'un exécutable, sans shell ;
-//   · la détection des deux interprètes et leurs chemins, que `python:definir-chemin` et
-//     `julia:definir-chemin` changent.
+//   · la détection des deux interprètes et leurs chemins, que `python:choisir-executable` et
+//     `julia:choisir-executable` changent, par la boîte native seule (D10-A).
 //
 // LA DÉTECTION SE FAIT DÉSORMAIS À L'APPEL, et non plus en tête de `main.cjs`. Elle a toujours lieu
 // au chargement du module principal, avant que l'application soit prête, donc avant toute fenêtre.
@@ -30,7 +30,7 @@ const { infoExecutable } = require("./executables.cjs");
 const { fenetreDe } = require("./fenetres.cjs");
 
 /**
- * Détecte Python et Julia, puis installe les neuf canaux `python:`, `julia:` et `scripts:`.
+ * Détecte Python et Julia, puis installe les sept canaux `python:`, `julia:` et `scripts:`.
  *
  * @param ipcMain               le récepteur des IPC, déjà emballé par `main.cjs` ;
  * @param app                   pour `userData`, le dossier temporaire et la langue ;
@@ -198,27 +198,29 @@ function installerIpcScripts({ ipcMain, app, BrowserWindow, dialog, showOpenDial
   // --- IPC : Informations sur l'exécuteur Python ---
   ipcMain.handle("python:info", async () => infoExecutable(CHEMIN_PYTHON, lireVersion(3000)));
 
-  // --- IPC : Définir le chemin de l'exécuteur Python ---
-  ipcMain.handle("python:definir-chemin", async (_event, chemin) => {
+  // ─── UN INTERPRÈTE NE SE DÉSIGNE QUE DANS LA BOÎTE NATIVE (D10-A, décision de Fabien du 2026-12-14) ───
+  //
+  // `python:definir-chemin` et `julia:definir-chemin` RECEVAIENT DU RENDU UN CHEMIN QUELCONQUE, et
+  // gardaient comme interprète tout fichier existant qui répond à `--version`. L'interface ne leur
+  // passait que le chemin que la boîte venait de rendre : c'est donc la boîte qui le retient
+  // désormais, et le pont n'a plus de canal où le rendu nomme un exécutable à lancer.
+  //
+  // LE CHOIX EST ÉPROUVÉ UNE FOIS, sans shell : l'ancienne version lançait le binaire deux fois et
+  // citait le chemin à la main, d'où un chemin accepté ici et cassé dans `python:info`.
+  //
+  // L'ÉCRITURE DU CHEMIN RESTE DANS CHAQUE HANDLER, et non ici : `fichiers-entiers-ipc.test.ts` ne
+  // lit que le corps des handlers, et compte ses exceptions déclarées.
+  async function eprouverInterprete(chemin, delai) {
     try {
-      if (!chemin || !fs.existsSync(chemin)) return { ok: false, erreur: "Fichier introuvable" };
-      // Vérifier que c'est bien Python — une seule fois, sans shell. L'ancienne
-      // version lançait le binaire DEUX fois (contrôle, puis lecture de version)
-      // et citait le chemin à la main, là où `python:info` juste au-dessus ne le
-      // citait pas : d'où un chemin accepté ici et cassé là.
-      const info = await infoExecutable(chemin, lireVersion(3000));
+      const info = await infoExecutable(chemin, lireVersion(delai));
       if (!info.disponible) return { ok: false, erreur: info.erreur ?? "Exécutable inutilisable" };
-      CHEMIN_PYTHON = chemin;
-      const dataPath = path.join(app.getPath("userData"), "python-path.txt");
-      // fichier entier accepté : un chemin d'exécutable ; Python reste tel quel, décidé le 2026-11-07.
-      fs.writeFileSync(dataPath, chemin, "utf-8");
       return { ok: true, chemin, version: info.version };
     } catch (err) {
       return { ok: false, erreur: String(err?.message || err) };
     }
-  });
+  }
 
-  // --- IPC : Choisir l'exécutable Python via dialogue ---
+  // --- IPC : Choisir l'exécutable Python dans la boîte native, et le retenir ---
   ipcMain.handle("python:choisir-executable", async (event) => {
     const resultat = await showOpenDialogSuivi(fenetreDe(BrowserWindow, event), {
       title: "Sélectionner l'exécutable Python",
@@ -228,7 +230,16 @@ function installerIpcScripts({ ipcMain, app, BrowserWindow, dialog, showOpenDial
       properties: ["openFile"],
     });
     if (resultat.canceled || resultat.filePaths.length === 0) return null;
-    return resultat.filePaths[0];
+    const retenu = await eprouverInterprete(resultat.filePaths[0], 3000);
+    if (!retenu.ok) return retenu;
+    try {
+      CHEMIN_PYTHON = retenu.chemin;
+      // fichier entier accepté : un chemin d'exécutable ; Python reste tel quel, décidé le 2026-11-07.
+      fs.writeFileSync(path.join(app.getPath("userData"), "python-path.txt"), retenu.chemin, "utf-8");
+      return retenu;
+    } catch (err) {
+      return { ok: false, erreur: String(err?.message || err) };
+    }
   });
 
   // ─── Un script écrit dans l'éditeur du nœud s'inscrit sans question ───
@@ -303,22 +314,7 @@ function installerIpcScripts({ ipcMain, app, BrowserWindow, dialog, showOpenDial
   // ─── IPC Julia ───
   ipcMain.handle("julia:info", async () => infoExecutable(CHEMIN_JULIA, lireVersion(5000)));
 
-  ipcMain.handle("julia:definir-chemin", async (_event, chemin) => {
-    try {
-      if (!chemin || !fs.existsSync(chemin)) return { ok: false, erreur: "Fichier introuvable" };
-      // Même traitement que Python : un seul lancement, sans shell.
-      const info = await infoExecutable(chemin, lireVersion(5000));
-      if (!info.disponible) return { ok: false, erreur: info.erreur ?? "Exécutable inutilisable" };
-      CHEMIN_JULIA = chemin;
-      const dataPath = path.join(app.getPath("userData"), "julia-path.txt");
-      // fichier entier accepté : un chemin d'exécutable ; Julia reste tel quel, décidé le 2026-11-07.
-      fs.writeFileSync(dataPath, chemin, "utf-8");
-      return { ok: true, chemin, version: info.version };
-    } catch (err) {
-      return { ok: false, erreur: String(err?.message || err) };
-    }
-  });
-
+  // Choisi dans la boîte native, et retenu par elle seule, comme Python ci-dessus (D10-A).
   ipcMain.handle("julia:choisir-executable", async (event) => {
     const resultat = await showOpenDialogSuivi(fenetreDe(BrowserWindow, event), {
       title: "Sélectionner l'exécutable Julia",
@@ -330,7 +326,16 @@ function installerIpcScripts({ ipcMain, app, BrowserWindow, dialog, showOpenDial
       properties: ["openFile"],
     });
     if (resultat.canceled || !resultat.filePaths.length) return null;
-    return resultat.filePaths[0];
+    const retenu = await eprouverInterprete(resultat.filePaths[0], 5000);
+    if (!retenu.ok) return retenu;
+    try {
+      CHEMIN_JULIA = retenu.chemin;
+      // fichier entier accepté : un chemin d'exécutable ; Julia reste tel quel, décidé le 2026-11-07.
+      fs.writeFileSync(path.join(app.getPath("userData"), "julia-path.txt"), retenu.chemin, "utf-8");
+      return retenu;
+    } catch (err) {
+      return { ok: false, erreur: String(err?.message || err) };
+    }
   });
 
   ipcMain.handle("julia:executer", async (event, options) => {

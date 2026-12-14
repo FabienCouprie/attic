@@ -5,10 +5,10 @@
 //
 // Décision de Fabien du 2026-11-19 (« Réparer d'abord »), avant d'ouvrir les racines à `config.json`.
 // `electron/capacites-chemins.test.ts` tient la comparaison sur de vrais liens ; reste le pont lui-même,
-// que le rendu appelle. Le profil jetable est une racine (`userData`), et une jonction y est posée vers
+// que le rendu appelle. Le dossier des modèles du profil jetable est une racine, et une jonction y est posée vers
 // un dossier qui n'en est pas une :
 //   — écrire, copier et supprimer à travers elle sont refusés, et le dehors n'est pas touché ;
-//   — écrire dans le profil lui-même passe toujours.
+//   — écrire dans ce dossier lui-même passe toujours.
 //
 // UNE JONCTION, et non un lien symbolique : elle se pose sous Windows sans aucun droit, ce qui en
 // fait le cas qu'un attaquant aurait sous la main. L'épreuve est donc propre à Windows.
@@ -41,9 +41,12 @@ test.describe("un lien dans une racine du pont, dans Electron", () => {
       const page = await app.firstWindow();
       await page.waitForSelector(".attic-app", { timeout: 60_000 });
       writeFileSync(join(dehors, "secret.txt"), "secret");
-      mkdirSync(join(profil, "dedans"), { recursive: true });
-      writeFileSync(join(profil, "dedans", "source.txt"), "source");
-      symlinkSync(dehors, join(profil, "lien"), "junction");
+      // LA RACINE EST LE DOSSIER DES MODÈLES DU PROFIL, et non plus le profil : `userData` en entier
+      // n'est plus une racine du pont depuis D10-A. Sous Windows, ce dossier est `userData/ressources`.
+      const racine = join(profil, "ressources");
+      mkdirSync(join(racine, "dedans"), { recursive: true });
+      writeFileSync(join(racine, "dedans", "source.txt"), "source");
+      symlinkSync(dehors, join(racine, "lien"), "junction");
 
       const r = await page.evaluate(async ({ profil }) => {
         const api = (window as unknown as { api: Pont }).api;
@@ -55,7 +58,7 @@ test.describe("un lien dans une racine du pont, dans Electron", () => {
           supprimerDehors: await api.supprimerFichier(j(profil, "lien", "secret.txt")).catch((e) => String(e)),
           ecrireDedans: await api.ecrireFichier(j(profil, "dedans", "vrai.txt"), "vrai"),
         };
-      }, { profil });
+      }, { profil: racine });
 
       expect(r.ecrireDehors, "écrire à travers la jonction").toBeNull();
       expect(r.ecrireSousDossierDehors, "créer un dossier à travers la jonction").toBeNull();
@@ -64,8 +67,8 @@ test.describe("un lien dans une racine du pont, dans Electron", () => {
       expect(existsSync(join(dehors, "copie.txt")), `copier à travers la jonction (${JSON.stringify(r.copierDehors)})`).toBe(false);
       expect(readFileSync(join(dehors, "secret.txt"), "utf8"), `supprimer à travers la jonction (${JSON.stringify(r.supprimerDehors)})`).toBe("secret");
       // CE QUI EST VRAIMENT DANS LE PROFIL S'ÉCRIT TOUJOURS.
-      expect(r.ecrireDedans).toBe(join(profil, "dedans", "vrai.txt"));
-      expect(readFileSync(join(profil, "dedans", "vrai.txt"), "utf8")).toBe("vrai");
+      expect(r.ecrireDedans).toBe(join(racine, "dedans", "vrai.txt"));
+      expect(readFileSync(join(racine, "dedans", "vrai.txt"), "utf8")).toBe("vrai");
     } finally {
       await app.close().catch(() => {});
       await effacerProfil(profil);
