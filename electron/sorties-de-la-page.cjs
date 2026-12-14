@@ -28,9 +28,12 @@
 
 const { adresseLocale } = require("./hors-ligne.cjs");
 
+/** @typedef {{ hote?: string, domaine?: string, chemin?: string }} Sortie */
+
 /**
  * Les sorties admises. `hote` : ce nom exact ; `domaine` : ses sous-domaines, à toute profondeur ;
  * `chemin` : un début de chemin, en plus de l'hôte. HTTPS seul.
+ * @type {ReadonlyArray<Readonly<Sortie>>}
  */
 const SORTIES = Object.freeze([
   Object.freeze({ hote: "huggingface.co" }),

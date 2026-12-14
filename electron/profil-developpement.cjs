@@ -31,11 +31,16 @@
 const path = require("path");
 
 /**
+ * @typedef {object} ContexteDuProfil
+ * @property {boolean} [dev]  `NODE_ENV=development` ou `--dev` ;
+ * @property {boolean} [drapeau]  `--user-data-dir` est sur la ligne de commande ;
+ * @property {unknown} [userData]  le profil qu'Electron a choisi, lu avant tout `setPath`.
+ */
+
+/**
  * Le profil du développement, ou `null` quand Electron garde le sien.
  *
- * @param dev       `NODE_ENV=development` ou `--dev` ;
- * @param drapeau   `--user-data-dir` est sur la ligne de commande ;
- * @param userData  le profil qu'Electron a choisi, lu avant tout `setPath`.
+ * @param {ContexteDuProfil} [contexte]
  * @returns son voisin suffixé de `-dev` : `%APPDATA%\attic-dev` sous Windows, `~/.config/attic-dev`
  *          sous Linux.
  */

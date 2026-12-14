@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.electron.tsbuildinfo",
+    "target": "es2023",
+    "lib": ["ES2023", "DOM"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "types": ["node"],
+    "skipLibCheck": true,
+    "strict": true,
+    "noImplicitAny": false,
+    "useUnknownInCatchVariables": false,
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true
+  },
+  "include": ["electron/*.cjs"],
+  "exclude": [
+    "electron/configuration.cjs",
+    "electron/ipc-fichiers.cjs",
+    "electron/ipc-modeles.cjs",
+    "electron/ipc-moteurs.cjs",
+    "electron/ipc-scripts.cjs",
+    "electron/main.cjs",
+    "electron/plantages.cjs",
+    "electron/sdcpp.cjs",
+    "electron/telechargement-modeles.cjs",
+    "electron/text2midi.cjs"
+  ]
+}

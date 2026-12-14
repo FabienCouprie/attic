@@ -48,6 +48,7 @@ import { refuserPendantUnFilm } from "../graphe-mis-de-cote";
 import { alerter, demander } from "../boite-attic";
 import { RefusPaquet } from "../paquet/zip";
 import { refuserPendantUnePrise } from "../ouvrir-pendant-une-prise";
+import { coupeAvantSaFin } from "../fichier-coupe";
 
 // Le même typage souple que `usePersistance`, d'où ce code vient : il manipulait déjà tout en `any`.
 type NoeudAtelier = any;
@@ -169,7 +170,12 @@ export async function importerProjet(
     json = JSON.parse(texte);
   } catch (e) {
     console.error("[attic] Import : JSON invalide", e);
-    void alerter(t("persistance.importInvalide"));
+    // UN FICHIER COUPÉ SE DIT COUPÉ, ET OÙ (D67-A) : il disait « ce n'est pas un workflow Attic ». Voir
+    // `ui/fichier-coupe.ts`.
+    const coupure = coupeAvantSaFin(texte);
+    void alerter(coupure
+      ? t("persistance.importCoupe").replace("{ligne}", String(coupure.ligne)).replace("{caracteres}", String(coupure.caracteres))
+      : t("persistance.importInvalide"));
     return false;
   }
   // UNE EXÉCUTION EN COURS SERAIT ABANDONNÉE, et le projet ouvert remplacé avec ses résultats : on
