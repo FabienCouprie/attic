@@ -6,8 +6,7 @@ import { useEffect, useRef } from "react";
 import { PERIODE_SAUVEGARDE_MS } from "../sauvegarde-auto";
 import { arreterLesCaptures } from "../captures-en-cours";
 import { demander } from "../boite-attic";
-import { demarrage, stockage } from "../fenetre";
-import { oublierLaReprise } from "../reprise-des-fenetres";
+import { demarrage, partirSeule, stockage } from "../fenetre";
 import type { Demander } from "../ouvrir-par-dessus";
 import { preparerLeDepart } from "../prises-sans-fichier";
 
@@ -89,7 +88,8 @@ export function useSauvegardeAutomatique(o: OptionsSauvegardeAutomatique) {
   //
   // UNE FENÊTRE QUI PART SEULE, D'AUTRES RESTANT OUVERTES, POSE LES QUESTIONS DE L'OUVERTURE D'UN AUTRE
   // PROJET (D59-A, décision de Fabien du 2026-12-14) : MESURÉ, son graphe sans fichier partait sans un
-  // mot, et rien ne le rendait. Elle oublie ensuite sa reprise, que la relance ne rouvre pas (D60-A). Quand
+  // mot, et rien ne le rendait. Elle oublie ensuite sa reprise, que la relance ne rouvre pas (D60-A), et
+  // l'en-cours partagé qu'elle signe, que la relance aurait repris faute d'autre reprise (D64-A). Quand
   // la séance finit, rien n'est demandé : la reprise rendra la fenêtre. Le motif vient du processus
   // principal ; voir `ui/reprise-des-fenetres.ts`.
   useEffect(() => {
@@ -116,7 +116,8 @@ export function useSauvegardeAutomatique(o: OptionsSauvegardeAutomatique) {
           // relance ; un projet ouvert 0,5 s avant, la relance rendait le précédent. Voir
           // `hooks/useJournalDeSession.ts`.
           try { viderLeJournalRef.current?.(); } catch (err) { console.error("[attic] En-cours non écrit à la fermeture", err); }
-          if (seule) oublierLaReprise(stockage("localStorage"), demarrage().id);
+          // Après le journal, qui vient d'écrire l'en-cours partagé à son nom.
+          if (seule) partirSeule(stockage("localStorage"), demarrage().id);
           api.fermeturePrete?.();
         } else api.fermetureAnnulee?.();
       }

@@ -1,0 +1,22 @@
+### Fixed
+
+- **UNE FENÊTRE FERMÉE QUAND D'AUTRES RESTENT NE REVIENT PLUS À LA RELANCE.** Décision de Fabien du 2026-12-14 : D64-A.
+  - **Ce qui se passait.** Mesuré dans Electron 43, sur un profil jetable, la seule fenêtre restée étant neuve et jamais touchée, donc sans reprise (D60-A) :
+    - une fenêtre au graphe sans fichier, fermée par « Fermer sans l'enregistrer », puis Attic quitté : la relance rouvrait ce graphe, sans un mot ;
+    - une fenêtre sur P1.json, fermée sans question puisqu'elle a son fichier, puis Attic quitté : la relance rouvrait P1.json ;
+    - sans aucune reprise, le lancement prend l'en-cours partagé tel quel, et la fenêtre partie l'avait écrit la dernière.
+  - **La correction.** La fenêtre qui part seule efface aussi l'en-cours partagé et son fichier quand c'est elle qui les a écrits (`partirSeule`, `ui/fenetre.ts`), après la dernière écriture du journal. Une fenêtre restée sans reprise revient vide, comme elle était. Le lancement ne pouvait pas l'écarter lui-même : la version 5.1.3 laisse un en-cours signé sans reprise, à reprendre à la mise à jour.
+  - **Tenu par** 4 cas neufs : `ui/reprise-des-fenetres.test.ts` (2), `ui/hooks/fermer-une-fenetre.test.ts` (2, par `useSauvegardeAutomatique`, sans fichier et avec).
+    - Défauts plantés, quatre, et chacun fait tomber ses cas :
+      - l'en-cours effacé sans regarder sa signature (1 cas) ;
+      - l'en-cours jamais effacé (3) ;
+      - l'effacement avant la dernière écriture du journal (3) ;
+      - le crochet qui n'oublie que la reprise, comme avant (2).
+  - **Vérifié dans l'application**, Electron sur un profil jetable, page reconstruite :
+    - « Fermer sans l'enregistrer » : l'en-cours partagé n'est plus dans le stockage, et la relance ouvre un canevas vide, sans reprise ;
+    - la fenêtre de P1.json fermée : de même, la relance ouvre un canevas vide ;
+    - témoin : Attic quitté avec sa seule fenêtre sur P1.json, la relance la rouvre.
+  - **Pas changé.**
+    - Une fenêtre fermée quand d'autres restent, l'une ayant bougé : la relance rouvre celles-là, comme avant.
+    - La dernière fenêtre fermée garde sa reprise, et la relance la rouvre.
+    - Une fenêtre dont la page est tombée, fermée par « Fermer la fenêtre » de la boîte de plantage, ne passe pas par sa page : sa reprise et l'en-cours restent, et la relance la rouvre.
