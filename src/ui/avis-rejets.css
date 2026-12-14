@@ -8,10 +8,17 @@
    sous 1 540 px de fenêtre (un tiers de sa largeur à 1 400 × 900, la taille par défaut) et les
    boutons du zoom sous 1 160 px, et le clic y allait à l'avis. La minicarte monte à 162 px du bas :
    150 px de React Flow, sa bordure de 1 px, sa marge de 10 px (`atelier.css`) ; l'avis se pose 16 px
-   plus haut, à toutes les largeurs. `avis-sur-la-minicarte.test.ts` tient cet écart. */
+   plus haut, à toutes les largeurs. `avis-sur-la-minicarte.test.ts` tient cet écart.
+
+   DANS LE CANEVAS (D62-A, décision de Fabien du 2026-12-14). MESURÉ dans Electron avant : sous
+   1 100 px de fenêtre, l'avis de 560 px débordait du canevas sur la palette et l'inspecteur, et le
+   clic y allait à l'avis (à 900 × 600, un avis cachait « Tempo » et « Tonalité » du compositeur et
+   quatre catégories de la palette). Sa largeur ôte donc à la fenêtre les deux colonnes les plus
+   larges qu'`App.tsx` pose (palette ouverte 260 px, inspecteur 280) et 16 px de chaque côté : centré
+   sur la fenêtre, il reste dans le canevas, palette ouverte ou repliée. */
 .attic-avis-rejets {
   position: fixed; left: 50%; bottom: 178px; transform: translateX(-50%); z-index: 1000;
-  display: flex; flex-direction: column; gap: 6px; width: min(560px, calc(100vw - 32px));
+  display: flex; flex-direction: column; gap: 6px; width: 560px; max-width: calc(100vw - 572px);
 }
 .attic-avis-rejet {
   display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px 8px 12px;
