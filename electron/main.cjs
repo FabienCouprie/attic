@@ -81,6 +81,7 @@ const { installerIpcModeles } = require("./ipc-modeles.cjs");
 const { installerIpcMoteurs } = require("./ipc-moteurs.cjs");
 const { installerIpcPdf } = require("./ipc-pdf.cjs");
 const { installerSauvegardeAvantFermeture } = require("./fermeture-sauvegarde.cjs");
+const { suivreLaSortie, registreDesReprises } = require("./reprise-des-fenetres.cjs");
 const {
   fenetreDe, uneSeuleFois, requeteDeFenetre, adresseDeFichier, adresseDeDeveloppement, ADRESSE_DE_DEVELOPPEMENT,
   registreDesAteliers,
@@ -299,7 +300,9 @@ let fenetre = null;
 
 // LES FENÊTRES D'ATELIER, et elles seules : `getAllWindows()` rend aussi le journal et les boîtes de
 // panne. La mise à jour y prend celle qui sauvegarde avant l'installation. Voir `electron/fenetres.cjs`.
-const ateliers = registreDesAteliers();
+// UNE FENÊTRE QUI PART SEULE N'EST PAS UNE SÉANCE QUI FINIT, et la relance rouvre chaque fenêtre
+// (D59-A, D60-A) : voir `electron/reprise-des-fenetres.cjs`.
+const ateliers = registreDesAteliers(), sortie = suivreLaSortie({ app, ipcMain, ateliers }), reprises = registreDesReprises();
 
 // En dev, forcer un rechargement sans cache du renderer pour éviter qu'un ancien build Vite ne
 // soit réutilisé par la session Electron (HTTP cache, V8 code cache, CacheStorage, localStorage,
@@ -312,8 +315,8 @@ const viderLesCachesDeDeveloppement = uneSeuleFois(async (sess) => {
   console.log("[attic] dev cache cleared (HTTP + V8 + storage)");
 });
 
-/** `nouvelle` : ouverte par « Nouvelle fenêtre », elle naît sur un canevas vide, sans fichier. */
-async function creerFenetre({ nouvelle = false } = {}) {
+/** `nouvelle` : ouverte par « Nouvelle fenêtre », elle naît sur un canevas vide, sans fichier ; `reprise` : rouverte (D60-A). */
+async function creerFenetre({ nouvelle = false, reprise = null } = {}) {
   // UNE VARIABLE LOCALE, ET NON LA VARIABLE DE MODULE : celle-ci serait réaffectée par une seconde
   // ouverture pendant l'attente du vidage, et cette fenêtre-ci chargerait alors la page de l'autre.
   const f = new BrowserWindow({
@@ -362,18 +365,18 @@ async function creerFenetre({ nouvelle = false } = {}) {
   // Sauvegarder le projet avant de fermer : la sauvegarde automatique écrit toutes les
   // 30 secondes, et ce qui a été fait depuis le dernier battement ne tient qu'en mémoire.
   // La séquence vit dans `fermeture-sauvegarde.cjs`, avec ses tests.
-  installerSauvegardeAvantFermeture({ fenetre: f, ipcMain });
+  installerSauvegardeAvantFermeture({ fenetre: f, ipcMain, motif: () => sortie.motif(f) });
 
   if (DEV) {
     await viderLesCachesDeDeveloppement(f.webContents.session);
-    f.loadURL(adresseDeDeveloppement(ADRESSE_DE_DEVELOPPEMENT, nouvelle));
+    f.loadURL(adresseDeDeveloppement(ADRESSE_DE_DEVELOPPEMENT, nouvelle, reprise));
   } else {
     const cheminDist = path.join(__dirname, "..", "dist", "index.html");
     if (!fs.existsSync(cheminDist)) {
       f.loadURL("data:text/html;charset=utf-8,<h2>Build introuvable</h2><p>Lancez <code>npm run build</code> d'abord.</p>");
       return;
     }
-    f.loadURL(adresseDeFichier(cheminDist, requeteDeFenetre(nouvelle)));
+    f.loadURL(adresseDeFichier(cheminDist, requeteDeFenetre(nouvelle, reprise)));
   }
 }
 
@@ -441,8 +444,8 @@ ipcMain.handle("doc:ouvrir", async () => {
   }
 });
 
-ipcMain.handle("nouvelle-fenetre", async () => {
-  creerFenetre({ nouvelle: true });
+ipcMain.handle("nouvelle-fenetre", async (_evenement, options) => {
+  creerFenetre({ nouvelle: true, reprise: reprises.prendre(options) });
 });
 
 // --- IPC : Exporter un node en .zip ---

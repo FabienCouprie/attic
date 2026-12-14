@@ -131,7 +131,8 @@ contextBridge.exposeInMainWorld("api", {
 
   quitter: () => ipcRenderer.invoke("app:quitter"),
 
-  nouvelleFenetre: () => ipcRenderer.invoke("nouvelle-fenetre"),
+  // `{ reprise }` rouvre une fenêtre de la séance précédente sur sa reprise (D60-A).
+  nouvelleFenetre: (options) => ipcRenderer.invoke("nouvelle-fenetre", options),
 
   ouvrirDoc: () => ipcRenderer.invoke("doc:ouvrir"),
 
@@ -269,8 +270,10 @@ contextBridge.exposeInMainWorld("api", {
   // ELLE REND DE QUOI SE DÉSABONNER (D4-B, 2026-12-13). Un atelier tombé laissait son écoute derrière
   // lui, et elle réécrivait le projet avec le graphe d'un rendu périmé : 7 nœuds devenus 0, mesuré
   // dans l'application. Voir `src/ui/hooks/useSauvegardeAutomatique.ts`.
+  // LA DEMANDE DIT SI LA FENÊTRE PART SEULE OU SI LA SÉANCE FINIT (D59-A, D60-A) : `{ motif }`, voir
+  // `electron/reprise-des-fenetres.cjs`.
   fermetureDemandeSauvegarde: (callback) => {
-    const ecouteur = () => callback();
+    const ecouteur = (_evenement, info) => callback(info);
     ipcRenderer.on("fermeture:sauvegarder", ecouteur);
     return () => ipcRenderer.removeListener("fermeture:sauvegarder", ecouteur);
   },

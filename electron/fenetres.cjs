@@ -34,6 +34,12 @@ const { pathToFileURL } = require("url");
 /** Le paramètre d'adresse qui marque une fenêtre ouverte par « Nouvelle fenêtre ». */
 const PARAMETRE_FENETRE = "fenetre";
 const VALEUR_NOUVELLE = "nouvelle";
+/**
+ * Et une fenêtre que la relance rouvre sur sa reprise (D60-A), nommée par l'identifiant de la fenêtre qui
+ * l'a écrite : `src/ui/reprise-des-fenetres.ts` lit les mêmes noms. Voir `electron/reprise-des-fenetres.cjs`.
+ */
+const VALEUR_REPRISE = "reprise";
+const PARAMETRE_REPRISE = "reprise";
 
 /**
  * La fenêtre qui a envoyé ce message, ou `null`.
@@ -62,8 +68,9 @@ function uneSeuleFois(vider) {
   };
 }
 
-/** La requête de la page d'une fenêtre : vide pour la première, marquée pour une neuve. */
-function requeteDeFenetre(nouvelle) {
+/** La requête de la page d'une fenêtre : vide pour la première, marquée pour une neuve ou une rouverte. */
+function requeteDeFenetre(nouvelle, reprise = null) {
+  if (reprise) return { [PARAMETRE_FENETRE]: VALEUR_REPRISE, [PARAMETRE_REPRISE]: reprise };
   return nouvelle ? { [PARAMETRE_FENETRE]: VALEUR_NOUVELLE } : {};
 }
 
@@ -81,9 +88,9 @@ function adresseDeFichier(chemin, requete = {}) {
 const ADRESSE_DE_DEVELOPPEMENT = "http://localhost:5175";
 
 /** L'adresse du serveur de développement, marquée de même. */
-function adresseDeDeveloppement(base, nouvelle) {
+function adresseDeDeveloppement(base, nouvelle, reprise = null) {
   const url = new URL(base);
-  if (nouvelle) url.searchParams.set(PARAMETRE_FENETRE, VALEUR_NOUVELLE);
+  for (const [cle, valeur] of Object.entries(requeteDeFenetre(nouvelle, reprise))) url.searchParams.set(cle, valeur);
   return url.toString();
 }
 
@@ -114,7 +121,7 @@ function registreDesAteliers() {
 }
 
 module.exports = {
-  PARAMETRE_FENETRE, VALEUR_NOUVELLE, ADRESSE_DE_DEVELOPPEMENT,
+  PARAMETRE_FENETRE, VALEUR_NOUVELLE, VALEUR_REPRISE, PARAMETRE_REPRISE, ADRESSE_DE_DEVELOPPEMENT,
   fenetreDe, uneSeuleFois, requeteDeFenetre, adresseDeFichier, adresseDeDeveloppement, uneFenetreVivante,
   registreDesAteliers,
 };

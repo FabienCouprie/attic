@@ -126,10 +126,12 @@ export interface PriseReprise { id: string; porte: string; chemin: string; coupe
  * Les chemins vont sur `data` ; `ui/rechargerFichiers.ts` relit ensuite chaque prise du disque.
  *
  * UNE NOTE RENDUE RESTE, signée de `fenetre`, la fenêtre qui reprend (D34-A) : voir l'en-tête. Celles
- * qui ne rendent rien s'effacent, comme avant.
+ * qui ne rendent rien s'effacent, comme avant, SAUF CELLES DES FENÊTRES QUE CE LANCEMENT ROUVRE
+ * (`epargner`, D60-A) : chacune reprendra les siennes.
  */
 export function reprendreLesPrises<N extends { id: string; data: Record<string, unknown> }>(
   noeuds: readonly N[], signature: string | null, lancement: boolean, fenetre: string, s = local(),
+  epargner: readonly string[] = [],
 ): { noeuds: N[]; reprises: PriseReprise[] } {
   const notes = prisesNotees(s);
   if (!notes.length) return { noeuds: [...noeuds], reprises: [] };
@@ -137,7 +139,7 @@ export function reprendreLesPrises<N extends { id: string; data: Record<string, 
   const reprises = [...rendues].map((n) => ({ id: n.id, porte: n.porte, chemin: n.chemin, coupee: !n.complete }));
   const gardees = notes.flatMap((n) => {
     if (rendues.has(n)) return [{ ...n, reprisePar: fenetre }];
-    return lancement || deLaFenetre(n, signature) ? [] : [n];
+    return (lancement && !epargner.includes(n.fenetre)) || deLaFenetre(n, signature) ? [] : [n];
   });
   ecrire(gardees, s);
   return { noeuds: rendus, reprises };

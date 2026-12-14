@@ -15,7 +15,7 @@ import { createRequire } from "node:module";
 const require_ = createRequire(import.meta.url);
 const { installerSauvegardeAvantFermeture, DELAI_MAX_MS } = require_("./fermeture-sauvegarde.cjs");
 
-function montage() {
+function montage(motif?: () => string) {
   const fenetre: any = new EventEmitter();
   fenetre.destroy = vi.fn();
   fenetre.webContents = { send: vi.fn() };
@@ -27,7 +27,7 @@ function montage() {
     return m;
   };
   const annulerMinuteur = (m: any) => { if (m) m.annule = true; };
-  const etat = installerSauvegardeAvantFermeture({ fenetre, ipcMain, minuteur, annulerMinuteur });
+  const etat = installerSauvegardeAvantFermeture({ fenetre, ipcMain, minuteur, annulerMinuteur, ...(motif ? { motif } : {}) });
   const fermer = () => {
     const evenement = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
     fenetre.emit("close", evenement);
@@ -41,8 +41,16 @@ describe("sauvegarde avant fermeture", () => {
     const m = montage();
     const evenement = m.fermer();
     expect(evenement.defaultPrevented).toBe(true);
-    expect(m.fenetre.webContents.send).toHaveBeenCalledWith("fermeture:sauvegarder");
+    expect(m.fenetre.webContents.send).toHaveBeenCalledWith("fermeture:sauvegarder", { motif: "seance" });
     expect(m.fenetre.destroy).not.toHaveBeenCalled();
+  });
+
+  it("LA DEMANDE DIT SI LA FENÊTRE PART SEULE (D59-A), lu au moment de fermer et non à l'installation", () => {
+    let motif = "seance";
+    const m = montage(() => motif);
+    motif = "fenetre";
+    m.fermer();
+    expect(m.fenetre.webContents.send).toHaveBeenCalledWith("fermeture:sauvegarder", { motif: "fenetre" });
   });
 
   it("ferme dès que le renderer a fini, et annule le délai de secours", () => {

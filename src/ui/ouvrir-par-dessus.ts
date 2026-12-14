@@ -51,18 +51,34 @@ export interface GrapheQuitte {
  */
 const PORTE: ReadonlySet<DecisionSauvegarde> = new Set<DecisionSauvegarde>(["a-ecrire", "inchange"]);
 
-/** Vrai si l'ouverture peut remplacer le graphe à l'écran ; faux, on y renonce et rien ne change. */
+/** Les trois questions, par leur clé de traduction : l'écriture refusée, puis les deux d'un graphe sans fichier. */
+export interface Questions { readonly perdrait: string; readonly sansFichier: string; readonly sansLui: string }
+
+/** Celles de l'ouverture d'un autre projet (D56-A, D57-A). */
+export const POUR_OUVRIR: Questions = {
+  perdrait: "persistance.ouvrirPerdrait", sansFichier: "persistance.ouvrirSansFichier", sansLui: "persistance.ouvrirSansLui",
+};
+
+/**
+ * Celles d'une fenêtre qu'on ferme quand d'autres restent (D59-A) : la même règle, puisque rien ne rendra
+ * son graphe ensuite. Voir `ui/reprise-des-fenetres.ts`.
+ */
+export const POUR_FERMER: Questions = {
+  perdrait: "persistance.fermerPerdrait", sansFichier: "persistance.fermerSansFichier", sansLui: "persistance.fermerSansLui",
+};
+
+/** Vrai si le graphe à l'écran peut partir ; faux, on y renonce et rien ne change. */
 export async function laisserLeGraphe(
-  g: GrapheQuitte, t: (cle: string) => string, demander: Demander = demanderParLaBoite,
+  g: GrapheQuitte, t: (cle: string) => string, demander: Demander = demanderParLaBoite, q: Questions = POUR_OUVRIR,
 ): Promise<boolean> {
   if (g.vide() || !g.aPerdre()) return true;
   if (g.courant) {
     const decision = await g.ecrire();
     if (PORTE.has(decision)) return true;
-    if (decision !== "exemple-livre") return await demander(t("persistance.ouvrirPerdrait").replace("{chemin}", g.courant));
+    if (decision !== "exemple-livre") return await demander(t(q.perdrait).replace("{chemin}", g.courant));
   }
-  if (await demander(t("persistance.ouvrirSansFichier")) && await g.enregistrerSous()) return true;
-  return await demander(t("persistance.ouvrirSansLui"));
+  if (await demander(t(q.sansFichier)) && await g.enregistrerSous()) return true;
+  return await demander(t(q.sansLui));
 }
 
 /** Ce que la sauvegarde automatique sait d'un fichier : l'empreinte du disque, et ce qu'il porte. */
