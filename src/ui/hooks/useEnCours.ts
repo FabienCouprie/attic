@@ -23,6 +23,7 @@ import { noterLesSautes } from "../fichiers-revenus";
 import { ouvrirSousGarde, rapportDeSecours, sousNoeudsDesOutils } from "../ouverture-gardee";
 import { rapportDeLaSeance } from "../fichiers-relus";
 import { reprendreLesPrises } from "../prises-notees";
+import { rouvrirLesAutres } from "../reprise-des-fenetres";
 import { rapportDesPrisesCoupees } from "../prise-au-fil";
 import { fichierDejaAJour } from "../sauvegarde-auto";
 import { filtrerAretesInvalides } from "../validerGraphe";
@@ -45,9 +46,12 @@ export function useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges, ouv
     enCoursCharge.current = true;
     (async () => {
       try {
-        const { encours: brut, origine, id: fenetre } = demarrage();
+        const { encours: brut, origine, id: fenetre, autres = [] } = demarrage();
         const lancement = origine === "lancement";
-        if (!brut) { reprendreLesPrises([], null, lancement, fenetre); return; }
+        // LES AUTRES FENÊTRES DE LA SÉANCE PRÉCÉDENTE SE ROUVRENT, chacune sur sa reprise (D60-A), et
+        // leurs prises leur restent : voir `ui/reprise-des-fenetres.ts`.
+        rouvrirLesAutres(autres);
+        if (!brut) { reprendreLesPrises([], null, lancement, fenetre, undefined, autres); return; }
         const data = JSON.parse(brut);
         if (!data.nodes || !Array.isArray(data.nodes)) return;
         // Les nœuds remis en forme par `ui/en-cours-a-relire.ts`, qu'un cas éprouve sans ce crochet.
@@ -56,7 +60,7 @@ export function useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges, ouv
         // nœuds, par leur chemin, que la relecture suit (D21-C) : voir `ui/prises-notees.ts`. Leurs
         // notes restent, à cette fenêtre, jusqu'à ce que son en-cours les porte (D34-A).
         const { noeuds: avecLesPrises, reprises } = reprendreLesPrises(
-          nodesRestaures, typeof data.fenetre === "string" ? data.fenetre : null, lancement, fenetre);
+          nodesRestaures, typeof data.fenetre === "string" ? data.fenetre : null, lancement, fenetre, undefined, autres);
         const edgesRestaures = (data.edges ?? []).map((e: any) => ({
           ...e, type: "arete-personnalisee",
           style: { stroke: couleurArete(nodesRestaures, e.source, e.sourceHandle), strokeWidth: 2.5 },

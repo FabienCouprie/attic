@@ -1,0 +1,41 @@
+### Fixed
+
+- **FERMER UNE FENÊTRE QUAND D'AUTRES RESTENT DEMANDE AVANT DE PERDRE SON GRAPHE, ET LA RELANCE ROUVRE CHAQUE FENÊTRE.** Décisions de Fabien du 2026-12-14 : D59-A, D60-A.
+  - **Ce qui se passait.** Mesuré dans Electron 43, sur un profil jetable, sur la page de master 69b37de0.
+    - La seconde fenêtre, son graphe détaché de son fichier puis touché, fermée par sa croix : aucune question. L'en-cours partagé la tenait jusqu'au premier geste de l'autre fenêtre, puis plus rien : après relance, ses nœuds n'étaient dans aucune clé du stockage.
+    - Deux fenêtres, deux graphes sans fichier, Attic quitté : aucune question, et la relance n'ouvrait qu'une fenêtre, celle qui avait bougé en dernier. L'autre graphe était perdu.
+    - Une fenêtre sur un projet enregistré, fermée deux secondes après un geste : le fichier recevait le geste, mais la relance ne la rouvrait pas.
+  - **La correction.** La règle est dans `ui/reprise-des-fenetres.ts` et `electron/reprise-des-fenetres.cjs`.
+    - Le processus principal dit à la page pourquoi elle se ferme : elle part seule, d'autres fenêtres restant ouvertes ; ou la séance finit (la dernière fenêtre, ou Attic qu'on quitte). Une fermeture annulée arrête la sortie.
+    - D59-A : la fenêtre qui part seule pose les questions de l'ouverture d'un autre projet (D56-A, D57-A). Son fichier reçoit ce qu'il n'a pas, sans question ; une écriture refusée demande en nommant le fichier. Un graphe qu'aucun fichier ne porte fait demander « Ce graphe n'est enregistré dans aucun fichier : fermer cette fenêtre le perdrait, et la relance ne le rendrait pas. L'enregistrer d'abord ? », puis « Fermer sans l'enregistrer ? Rien ne le rendrait. ». « Annuler » garde la fenêtre ouverte. Le délai de secours du principal cesse dès la première question. Partie, la fenêtre oublie sa reprise.
+    - D60-A : chaque fenêtre tient sa reprise, écrite avec son en-cours, même quand une autre fenêtre a bougé après elle. À la relance, la première fenêtre prend la reprise que l'en-cours partagé signe, ou la plus récente, et demande au principal de rouvrir les autres, chacune avec son graphe et son fichier. Le principal n'admet qu'un identifiant de fenêtre, et ne rouvre chacun qu'une fois. Les prises au micro des fenêtres rouvertes leur restent.
+    - Une fenêtre lancée sans reprise, sur l'en-cours partagé, prend la sienne tout de suite : sans un geste, elle n'en écrirait aucune, et la relance la perdrait dès qu'une autre fenêtre aurait bougé après elle.
+    - Un en-cours sans signature (un graphe semé dans le stockage) est pris comme avant, et toutes les reprises se rouvrent à côté. « Ouvrir sans le graphe en cours », après une chute, oublie aussi la reprise.
+    - Les textes sont en français et en anglais.
+  - **Tenu par** 23 cas neufs : `ui/reprise-des-fenetres.test.ts` (11), `ui/hooks/fermer-une-fenetre.test.ts` (6, les crochets rendus ensemble), `electron/reprise-des-fenetres.test.ts` (5), `electron/fermeture-sauvegarde.test.ts` (1, et un cas qui lit désormais le motif).
+    - Défauts plantés, onze, et chacun fait tomber ses cas :
+      - le motif de la fermeture ignoré par la page (4 cas) ;
+      - le délai du principal laissé courir pendant la question (3) ;
+      - la reprise d'une fenêtre fermée seule, gardée (1) ;
+      - la reprise jamais écrite avec l'en-cours (1) ;
+      - la reprise jamais prise par une fenêtre lancée sans elle (1) ;
+      - la reprise que l'en-cours partagé signe ignorée au lancement (1) ;
+      - l'identifiant repris non gardé pour le rechargement (1) ;
+      - les prises des fenêtres rouvertes jetées au lancement (1) ;
+      - une reprise rouverte deux fois par le principal (1) ;
+      - la sortie d'Attic ignorée par le principal (1) ;
+      - la mise de côté d'un graphe tombé qui garde la reprise (1).
+    - `tsc -b` 0, oxlint 0, passe complète de vitest verte : 1 140 fichiers, 16 216 cas. Les specs d'Electron `deux-fenetres-dans-application` et `navigation-et-pont-dans-application` passent : 15 cas.
+  - **Vérifié dans l'application**, Electron sur un profil jetable, page reconstruite avec ce changement :
+    - D59-A : la seconde fenêtre, P2.json détaché puis h3 supprimé, fermée par sa croix. La question paraît ; sept secondes plus tard la fenêtre vit encore, le délai de secours étant retenu. « Annuler » aux deux questions la garde, avec h1,h2.
+    - Refermée, « Fermer sans l'enregistrer » : elle part, et sa reprise avec elle.
+    - Une fenêtre rouverte, « L'enregistrer d'abord » : le dialogue écrit H.json (h1,h2), puis la fenêtre part sans autre question.
+    - Une fenêtre sur P2.json, h3 supprimé puis fermée une seconde après : aucune question, et P2.json reçoit le geste.
+    - D60-A : une fenêtre sur P1.json (g3 supprimé), une autre sur h1,h2 sans fichier, Attic quitté : aucune question, P1.json reçoit le geste. La relance rouvre les deux fenêtres, chacune sous son identifiant, l'une sur P1.json (g1,g2), l'autre sur h1,h2 sans fichier.
+    - La dernière fenêtre fermée par sa croix : aucune question, Attic sort. La relance rend une seule fenêtre, sur P1.json : les fenêtres fermées seules ne reviennent pas.
+  - **Pas changé.**
+    - Une fenêtre fermée pendant que sa page est tombée part sans question ; sa reprise reste, et la relance la rouvre (lu, non mesuré).
+    - L'en-cours partagé garde le graphe d'une fenêtre fermée « sans l'enregistrer » jusqu'au geste suivant d'une autre fenêtre. La relance l'ignore dès qu'une autre fenêtre a sa reprise (mesuré). Si la seule fenêtre restée n'en a aucune, un canevas neuf jamais touché, il reviendrait à la relance (lu, non mesuré).
+    - Une fenêtre neuve jamais touchée n'a pas de reprise, et la relance ne la rouvre pas : elle ne portait rien.
+    - La mise à jour qui redémarre Attic passe par la sortie, comme « Quitter » (lu, non mesuré).
+    - Le mode web : un onglet n'a pas de reprise, et sa fermeture ne demande rien.

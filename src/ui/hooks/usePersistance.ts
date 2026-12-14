@@ -14,7 +14,7 @@ import { ecrireParLePont, telechargerProjet } from "../ecriture-projet";
 import { useJournalDeSession } from "./useJournalDeSession";
 import { useImportProjet } from "./useImportProjet";
 import { memeFichier, rouvrirPerdrait } from "../rouvrir-le-projet";
-import { fichiersQuittes, laisserLeGraphe } from "../ouvrir-par-dessus";
+import { fichiersQuittes, laisserLeGraphe, POUR_FERMER, type Demander, type GrapheQuitte } from "../ouvrir-par-dessus";
 import { useI18n } from "../../i18n";
 import { contenuEtRendu, decisionSauvegardeAuto, enCoursMarque, type DecisionSauvegarde, type DejaEcrit } from "../sauvegarde-auto";
 import { demarrage, ecrireEncours, ecrireEncoursPropre } from "../fenetre";
@@ -337,6 +337,15 @@ export function usePersistance(o: OptionsPersistance) {
     const deja = dejaEcritRef.current?.contenu;
     return !deja || contenuEtRendu(buildExportData().json).contenu !== deja;
   };
+  /** Le graphe à l'écran, tel qu'une ouverture (D56-A, D57-A) ou une fermeture (D59-A) le laisse. */
+  const grapheQuitte = (): GrapheQuitte => ({
+    courant: currentFilePathRef.current, aPerdre,
+    vide: () => (o.grapheRacineRef.current?.nodes ?? o.nodes).length === 0,
+    ecrire: () => sauvegarderAuto(o.sauvegardeAutoActive ?? true),
+    enregistrerSous: async () => { await sauvegarder(); return !aPerdre(); },
+  });
+  /** D59-A : la fenêtre part seule ; vrai si son graphe peut partir. Voir `ui/reprise-des-fenetres.ts`. */
+  const laisserLaFenetre = (demander: Demander) => laisserLeGraphe(grapheQuitte(), t, demander, POUR_FERMER);
 
   // L'IMPORT D'UN PROJET, du fichier lu au graphe posé et au rapport de ce qui s'est perdu, vit dans
   // `hooks/useImportProjet.ts`. Il est appelé ici, à la place exacte de son ancien bloc : l'ordre des
@@ -359,12 +368,7 @@ export function usePersistance(o: OptionsPersistance) {
     // Son propre fichier relève de la question de D53-A, juste au-dessus dans l'import.
     laisserLeGraphe: (chemin: string | null) => (chemin && memeFichier(chemin, currentFilePathRef.current, (window as any).api?.platform)
       ? Promise.resolve(true)
-      : laisserLeGraphe({
-        courant: currentFilePathRef.current, aPerdre,
-        vide: () => (o.grapheRacineRef.current?.nodes ?? o.nodes).length === 0,
-        ecrire: () => sauvegarderAuto(o.sauvegardeAutoActive ?? true),
-        enregistrerSous: async () => { await sauvegarder(); return !aPerdre(); },
-      }, t)),
+      : laisserLeGraphe(grapheQuitte(), t)),
     avantDeRemplacer: (cheminOuvert: string | null) => {
       quittesRef.current.retenir(currentFilePathRef.current, etatDuFichier());
       quittesRef.current.oublier(cheminOuvert);
@@ -410,6 +414,6 @@ export function usePersistance(o: OptionsPersistance) {
 
   return {
     sauvegarder, sauvegarderAuto, exporter, exporterAvecDonnees, importer, memoriserEncours,
-    conflit, ecraserLeFichier, rechargerLeFichier, viderLeJournal,
+    conflit, ecraserLeFichier, rechargerLeFichier, viderLeJournal, laisserLaFenetre,
   };
 }

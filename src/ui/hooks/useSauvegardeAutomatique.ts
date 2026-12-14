@@ -5,6 +5,10 @@
 import { useEffect, useRef } from "react";
 import { PERIODE_SAUVEGARDE_MS } from "../sauvegarde-auto";
 import { arreterLesCaptures } from "../captures-en-cours";
+import { demander } from "../boite-attic";
+import { demarrage, stockage } from "../fenetre";
+import { oublierLaReprise } from "../reprise-des-fenetres";
+import type { Demander } from "../ouvrir-par-dessus";
 import { preparerLeDepart } from "../prises-sans-fichier";
 
 /** Ce que la fermeture accorde aux prises en cours pour s'arrêter et s'écrire. */
@@ -20,6 +24,11 @@ export interface OptionsSauvegardeAutomatique {
   sauvegarderAuto: (active?: boolean) => Promise<unknown>;
   /** Écrit l'en-cours que le journal de séance tient en attente : voir `hooks/useJournalDeSession.ts`. */
   viderLeJournal?: () => void;
+  /**
+   * D59-A, la fenêtre partant seule : écrit son graphe ou pose les questions ; vrai pour partir. Voir
+   * `ui/reprise-des-fenetres.ts`.
+   */
+  laisserLaFenetre?: (demander: Demander) => Promise<boolean>;
 }
 
 export function useSauvegardeAutomatique(o: OptionsSauvegardeAutomatique) {
@@ -46,6 +55,8 @@ export function useSauvegardeAutomatique(o: OptionsSauvegardeAutomatique) {
   sauvegarderAutoRef.current = () => sauvegarderAuto(sauvegardeAutoActiveRef.current);
   const viderLeJournalRef = useRef(o.viderLeJournal);
   viderLeJournalRef.current = o.viderLeJournal;
+  const laisserLaFenetreRef = useRef(o.laisserLaFenetre);
+  laisserLaFenetreRef.current = o.laisserLaFenetre;
   useEffect(() => {
     if (!currentFilePath) return;
     const id = setInterval(() => {
@@ -75,16 +86,24 @@ export function useSauvegardeAutomatique(o: OptionsSauvegardeAutomatique) {
   // 2026-12-13) : MESURÉ, fermer la perdait sans un mot. Le processus principal cesse de compter son
   // délai pendant la question (`fermetureRetenue`), et qui choisit de rester garde sa fenêtre
   // (`fermetureAnnulee`). Voir `ui/prises-sans-fichier.ts`.
+  //
+  // UNE FENÊTRE QUI PART SEULE, D'AUTRES RESTANT OUVERTES, POSE LES QUESTIONS DE L'OUVERTURE D'UN AUTRE
+  // PROJET (D59-A, décision de Fabien du 2026-12-14) : MESURÉ, son graphe sans fichier partait sans un
+  // mot, et rien ne le rendait. Elle oublie ensuite sa reprise, que la relance ne rouvre pas (D60-A). Quand
+  // la séance finit, rien n'est demandé : la reprise rendra la fenêtre. Le motif vient du processus
+  // principal ; voir `ui/reprise-des-fenetres.ts`.
   useEffect(() => {
     const api = (window as any).api;
     if (!api?.fermetureDemandeSauvegarde) return;
-    const retirer = api.fermetureDemandeSauvegarde(async () => {
+    const retirer = api.fermetureDemandeSauvegarde(async (info?: { motif?: string }) => {
+      const seule = info?.motif === "fenetre";
+      const retenir = () => api.fermetureRetenue?.();
       let partir = true;
       try {
-        partir = await preparerLeDepart(api, {
-          arreter: () => arreterLesCaptures(BORNE_DES_CAPTURES_MS), retenir: () => api.fermetureRetenue?.(),
-        });
-        if (partir) await sauvegarderAutoRef.current();
+        partir = await preparerLeDepart(api, { arreter: () => arreterLesCaptures(BORNE_DES_CAPTURES_MS), retenir });
+        const laisser = laisserLaFenetreRef.current;
+        if (partir && seule && laisser) partir = await laisser((message) => { retenir(); return demander(message); });
+        else if (partir) await sauvegarderAutoRef.current();
       } catch (err) {
         console.error("[attic] Sauvegarde à la fermeture échouée", err);
       } finally {
@@ -97,6 +116,7 @@ export function useSauvegardeAutomatique(o: OptionsSauvegardeAutomatique) {
           // relance ; un projet ouvert 0,5 s avant, la relance rendait le précédent. Voir
           // `hooks/useJournalDeSession.ts`.
           try { viderLeJournalRef.current?.(); } catch (err) { console.error("[attic] En-cours non écrit à la fermeture", err); }
+          if (seule) oublierLaReprise(stockage("localStorage"), demarrage().id);
           api.fermeturePrete?.();
         } else api.fermetureAnnulee?.();
       }

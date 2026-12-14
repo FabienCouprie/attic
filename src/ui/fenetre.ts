@@ -29,7 +29,13 @@
 
 // UNE PRISE ÉCRITE AU FIL EST NOTÉE jusqu'à ce que l'en-cours de sa fenêtre porte son chemin : chaque
 // écriture d'en-cours efface donc les notes qu'il rend inutiles. Voir `ui/prises-notees.ts`.
+//
+// ET CHAQUE FENÊTRE A SA REPRISE, que la relance rouvre (D60-A) : voir `ui/reprise-des-fenetres.ts`.
 import { oublierLesPrisesConnues } from "./prises-notees";
+import {
+  choisirAuLancement, lesReprises, lireLaReprise, noterLaReprise, PARAMETRE_REPRISE, reprisesActives, VALEUR_REPRISE,
+  type StockageParcouru,
+} from "./reprise-des-fenetres";
 
 /** Le paramètre d'adresse posé par le processus principal ; `electron/fenetres.cjs` a le même. */
 export const PARAMETRE_FENETRE = "fenetre";
@@ -44,11 +50,13 @@ export type Stockage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 export interface Demarrage {
   /** D'où vient ce que la fenêtre reprend. */
-  origine: "lancement" | "nouvelle" | "rechargement";
+  origine: "lancement" | "nouvelle" | "rechargement" | "reprise";
   encours: string | null;
   fichier: string | null;
   /** L'identifiant de cette fenêtre, qui signe l'en-cours partagé. */
   id: string;
+  /** Au lancement, les fenêtres de la séance précédente que celle-ci rouvre (D60-A). */
+  autres?: readonly string[];
 }
 
 export interface SourcesDemarrage {
@@ -56,7 +64,7 @@ export interface SourcesDemarrage {
   recherche: string;
   /** Le type de la navigation qui a chargé la page : « reload » pour un rechargement. */
   navigation: string | undefined;
-  partage: Stockage | undefined;
+  partage: StockageParcouru | undefined;
   propre: Stockage | undefined;
   nouvelId?: () => string;
 }
@@ -101,17 +109,43 @@ export function lireDemarrage(s: SourcesDemarrage): Demarrage {
     return { origine: "rechargement", encours, fichier, id: idGarde };
   }
   const id = (s.nouvelId ?? idAuHasard)();
-  const nouvelle = new URLSearchParams(s.recherche).get(PARAMETRE_FENETRE) === VALEUR_NOUVELLE;
-  const d: Demarrage = nouvelle
-    ? { origine: "nouvelle", encours: null, fichier: null, id }
-    : { origine: "lancement", encours: lire(s.partage, CLE_ENCOURS), fichier: lire(s.partage, CLE_FICHIER), id };
+  const params = new URLSearchParams(s.recherche);
+  const sorte = params.get(PARAMETRE_FENETRE);
+  const d: Demarrage = sorte === VALEUR_NOUVELLE ? { origine: "nouvelle", encours: null, fichier: null, id }
+    : sorte === VALEUR_REPRISE ? rouverte(s.partage, params.get(PARAMETRE_REPRISE), id)
+    : auLancement(s.partage, id);
   // LA COPIE DE LA FENÊTRE PART DE CE QU'ELLE REPREND, et ce qu'une copie héritée aurait apporté est
   // effacé.
   try {
-    s.propre?.setItem(CLE_ID, id);
+    // L'IDENTIFIANT EST CELUI QUE LA FENÊTRE REPREND : une reprise garde le sien (D60-A).
+    s.propre?.setItem(CLE_ID, d.id);
     ecrireDans(s.propre, d.encours, d.fichier);
   } catch { /* stockage refusé : la fenêtre marche, sans rechargement fidèle */ }
   return d;
+}
+
+/** D60-A : une fenêtre que la relance rouvre reprend la sienne, sous son identifiant ; sans elle, naît vide. */
+function rouverte(partage: Stockage | undefined, voulue: string | null, id: string): Demarrage {
+  const r = voulue ? lireLaReprise(partage, voulue) : null;
+  return r ? { origine: "reprise", encours: r.encours, fichier: r.fichier, id: r.id }
+    : { origine: "nouvelle", encours: null, fichier: null, id };
+}
+
+/**
+ * Au lancement, la reprise de qui a bougé en dernier, sous son identifiant, et les autres fenêtres se
+ * rouvrent (D60-A). Sans reprise, ou devant une semence, l'en-cours partagé, comme avant.
+ */
+function auLancement(partage: StockageParcouru | undefined, id: string): Demarrage {
+  const encours = lire(partage, CLE_ENCOURS);
+  const { prise, autres } = choisirAuLancement(lesReprises(partage), encours, signature(encours));
+  if (prise) return { origine: "lancement", encours: prise.encours, fichier: prise.fichier, id: prise.id, autres };
+  const fichier = lire(partage, CLE_FICHIER);
+  // ELLE PREND SA REPRISE TOUT DE SUITE : sans un geste, elle n'en écrirait aucune, et la relance la
+  // perdrait dès qu'une autre fenêtre aurait bougé après elle.
+  if (encours !== null && reprisesActives()) {
+    try { noterLaReprise(partage, id, signer(JSON.parse(encours) as object, id), fichier); } catch { /* reprise perdue */ }
+  }
+  return { origine: "lancement", encours, fichier, id, autres };
 }
 
 /** Ce qu'un rechargement de la fenêtre `id` relit, et le stockage d'où il le relit. */
@@ -168,7 +202,11 @@ export function demarrage(): Demarrage {
 }
 
 /** Ce qu'il faut pour écrire un en-cours ; les défauts sont ceux de la page. */
-export interface Destinations { partage?: Stockage; propre?: Stockage; id?: string }
+export interface Destinations {
+  partage?: Stockage; propre?: Stockage; id?: string;
+  /** Écrire aussi la reprise de la fenêtre (D60-A) ; par défaut, dans Electron seulement. */
+  reprise?: boolean;
+}
 
 const signer = (encours: object, id: string) => JSON.stringify({ ...encours, fenetre: id });
 
@@ -182,14 +220,21 @@ export function ecrireEncours(encours: object, fichier: string | null, d: Destin
   const id = d.id ?? demarrage().id;
   const texte = signer(encours, id);
   ecrireDans(d.propre ?? stockage("sessionStorage"), texte, fichier);
+  if (d.reprise ?? reprisesActives()) noterLaReprise(d.partage ?? stockage("localStorage"), id, texte, fichier);
   ecrireDans(d.partage ?? stockage("localStorage"), texte, fichier);
   oublierLesPrisesConnues(encours, id, d.partage ?? stockage("localStorage"));
 }
 
-/** Écrit la seule copie de la fenêtre : l'en-cours partagé est laissé à une autre. */
+/**
+ * Écrit les seules copies de la fenêtre, la sienne et sa reprise : l'en-cours partagé est laissé à une
+ * autre. LA REPRISE EN EST (D60-A) : la fenêtre qui n'a pas bougé en dernier se rouvre aussi, avec son
+ * dernier geste.
+ */
 export function ecrireEncoursPropre(encours: object, fichier: string | null, d: Destinations = {}): void {
   const id = d.id ?? demarrage().id;
-  ecrireDans(d.propre ?? stockage("sessionStorage"), signer(encours, id), fichier);
+  const texte = signer(encours, id);
+  ecrireDans(d.propre ?? stockage("sessionStorage"), texte, fichier);
+  if (d.reprise ?? reprisesActives()) noterLaReprise(d.partage ?? stockage("localStorage"), id, texte, fichier);
   oublierLesPrisesConnues(encours, id, d.partage ?? stockage("localStorage"));
 }
 

@@ -17,6 +17,8 @@ const DELAI_MAX_MS = 3000;
  * @param ipcMain        pour recevoir l'accusé du renderer ;
  * @param delaiMs        au-delà, on ferme sans attendre ;
  * @param canal          nom du couple de messages (un par fenêtre, si plusieurs un jour).
+ * @param motif          « fenetre » si elle part seule, « seance » si la séance finit (D59-A, D60-A) :
+ *                       voir `electron/reprise-des-fenetres.cjs`. La demande l'emporte.
  * @returns un objet d'inspection, surtout utile aux tests.
  */
 function installerSauvegardeAvantFermeture({
@@ -26,6 +28,7 @@ function installerSauvegardeAvantFermeture({
   canal = "fermeture",
   minuteur = setTimeout,
   annulerMinuteur = clearTimeout,
+  motif = () => "seance",
 } = {}) {
   const etat = { demandee: false, fermee: false, raison: null };
 
@@ -85,7 +88,7 @@ function installerSauvegardeAvantFermeture({
     ipcMain.on(`${canal}:prete`, surPrete);
     ipcMain.on(`${canal}:retenir`, surRetenir);
     ipcMain.on(`${canal}:annulee`, surAnnulee);
-    fenetre.webContents.send(`${canal}:sauvegarder`);
+    fenetre.webContents.send(`${canal}:sauvegarder`, { motif: motif() });
   });
 
   return etat;

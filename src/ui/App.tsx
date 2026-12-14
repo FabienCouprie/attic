@@ -422,7 +422,7 @@ function Atelier() {
   // Export / import du workflow, dans hooks/usePersistance.ts.
   const {
     sauvegarder, sauvegarderAuto, exporter, exporterAvecDonnees, importer, memoriserEncours,
-    conflit, ecraserLeFichier, rechargerLeFichier, viderLeJournal,
+    conflit, ecraserLeFichier, rechargerLeFichier, viderLeJournal, laisserLaFenetre,
   } = usePersistance({
     nodes, edges, setNodes, setEdges, rfInstance, repertoire,
     sauvegarderContexteCourant, grapheRacineRef, setPile, vueAPoserRef,
@@ -490,7 +490,7 @@ function Atelier() {
   // Les deux sujets vivent dans leurs crochets : le minuteur qui écrit le projet et l'écriture
   // de dernière minute à la fermeture d'un côté, le décrochage d'un nœud resté collé au curseur
   // de l'autre. Aucun ne dépend de l'atelier au-delà de ce qui leur est passé ici.
-  useSauvegardeAutomatique({ currentFilePath, sauvegardeAutoActive, sauvegarderAuto, viderLeJournal });
+  useSauvegardeAutomatique({ currentFilePath, sauvegardeAutoActive, sauvegarderAuto, viderLeJournal, laisserLaFenetre });
   useFiletGlissement({ pointerDownRef, rfRef });
 
   // CHAQUE PANNEAU EST DERRIÈRE SA FRONTIÈRE D'ERREUR (`ui/FrontiereLocale.tsx`) : celui dont le rendu

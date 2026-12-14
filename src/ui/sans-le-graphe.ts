@@ -31,6 +31,7 @@
 // partent une fois le fichier écrit, et restent si le dialogue est fermé.
 import { telechargerContenu } from "./ecriture-projet";
 import { demarrage, effacerEncoursDe, relectureAuRechargement, stockage, type Stockage } from "./fenetre";
+import { oublierLaReprise } from "./reprise-des-fenetres";
 import { oublierLaPrise, porterLesPrises } from "./prises-notees";
 
 /** La marque d'une chute de la frontière globale, dans le `sessionStorage` de la fenêtre. */
@@ -122,5 +123,7 @@ export async function mettreDeCoteLeGrapheEnCours(m: Moyens = {}): Promise<Issue
   // L'EN-COURS PARTAGÉ N'EST EFFACÉ QUE S'IL ÉTAIT RELU : signé d'une autre fenêtre, il est le sien.
   if (relu.depuis === "partage") effacerEncoursDe(partage);
   effacerEncoursDe(propre);
+  // ET SA REPRISE (D60-A) : la relance rouvrirait la fenêtre sur le graphe mis de côté.
+  oublierLaReprise(partage, m.id ?? demarrage().id);
   return { issue: "mis-de-cote", ou };
 }
