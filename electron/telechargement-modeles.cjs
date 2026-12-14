@@ -80,6 +80,9 @@ function inventaire(manifeste, sondes) {
  * Le poids déjà acquis compte les modèles terminés ET la portion reçue du modèle courant : une
  * barre qui repart de zéro à chaque modèle ne dit rien de l'attente qui reste, et c'est elle qu'on
  * regarde quand on télécharge un gigaoctet et demi.
+ *
+ * @param {{ faits?: { octets: number }[], courant?: { octets: number } | null, octetsRecus?: number,
+ *   file?: { octets: number }[] }} etat  des modèles du manifeste, dont seul le poids est lu.
  */
 function avancement({ faits = [], courant = null, octetsRecus = 0, file = [] }) {
   const poids = (ids) => ids.reduce((s, m) => s + m.octets, 0);
@@ -150,7 +153,9 @@ function telechargerFichier(url, destination, o = {}) {
     const entetes = { "User-Agent": "Attic", ...(debut > 0 ? { Range: `bytes=${debut}-` } : {}) };
 
     const req = mod.get(cible, { headers: entetes }, (res) => {
-      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+      // Une réponse obtenue par `get` porte toujours son statut, que TypeScript dit facultatif : il
+      // ne manque qu'à une requête reçue par un serveur. D'où les transtypages.
+      if (/** @type {number} */ (res.statusCode) >= 300 && /** @type {number} */ (res.statusCode) < 400 && res.headers.location) {
         res.resume();
         // LA PLAGE TRAVERSE LA REDIRECTION, et c'est le point qui décide de tout. Mesuré sur un
         // asset de release le 2026-10-19 : `github.com` rend un 302 sans regarder la plage, et

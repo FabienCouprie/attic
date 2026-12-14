@@ -111,6 +111,8 @@ function nettoyer(chemin) {
  * porte les octets, redessinée à la part `options.force`.
  *
  * `surAvancement` reçoit « 12/20 » à chaque étape. Rend `{ ok, png, journal }`.
+ *
+ * @param {any} options  les réglages du nœud, tels que le pont les reçoit du rendu.
  */
 async function genererMoss(options = {}, surAvancement, contexte) {
   const travail = fs.mkdtempSync(path.join(os.tmpdir(), "attic-moss-"));

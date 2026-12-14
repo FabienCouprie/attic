@@ -235,16 +235,19 @@ export function verser(changelog, fragments) {
   if (fautes.length > 0) return { texte: null, fautes, versees: [], parSection: new Map() };
 
   const ordre = ordonner(lus);
+  // Chaque section lue est l'une des SECTIONS, la lecture refusant les autres : `get` trouve
+  // toujours sa liste, ce que TypeScript ne voit pas. D'où les transtypages.
+  /** @type {Map<string, string[]>} */
   const parSection = new Map(SECTIONS.map((s) => [s, []]));
   for (const f of ordre) {
-    for (const s of f.sections) parSection.get(s.section).push(...s.entrees.map((e) => e.texte));
+    for (const s of f.sections) /** @type {string[]} */ (parSection.get(s.section)).push(...s.entrees.map((e) => e.texte));
   }
 
   let fin = lignes.findIndex((l, i) => i > debut && l.startsWith("## "));
   if (fin < 0) fin = lignes.length;
   const bloc = lignes.slice(debut + 1, fin);
   for (const section of SECTIONS) {
-    const entrees = parSection.get(section);
+    const entrees = /** @type {string[]} */ (parSection.get(section));
     if (entrees.length > 0) insererSection(bloc, section, entrees);
   }
   const finDeLigne = changelog.includes("\r\n") ? "\r\n" : "\n";

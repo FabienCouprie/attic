@@ -27,6 +27,7 @@
 import { expect, test } from "@playwright/test";
 
 import { mesurerComposant } from "./banc-mesure";
+import { couperLeSoundFont } from "./couper-le-soundfont";
 import { serveurDeVerification } from "./serveur-de-developpement";
 
 const devUrl = serveurDeVerification(5244);
@@ -58,6 +59,10 @@ test.describe("les graines tenues", () => {
   test.setTimeout(3_600_000);
 
   test("a graine fixee, un composant rend deux fois le meme son", async ({ page }) => {
+    // LA BANQUE EST COUPÉE, décision N7-A de Fabien le 2026-12-14 : ce garde mesure la graine, et un
+    // nœud en synthèse « Automatique » change de son selon que la banque a fini de charger ou non.
+    // Voir `couper-le-soundfont.ts`.
+    await couperLeSoundFont(page);
     await page.goto(devUrl);
     await page.waitForSelector(".attic-app", { timeout: 15000 });
     // LE REGISTRE EST LU DANS LA PAGE, comme le fait le catalogue : une liste écrite ici vieillirait

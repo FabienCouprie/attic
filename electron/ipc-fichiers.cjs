@@ -228,7 +228,9 @@ function installerIpcFichiers({
   ipcMain.handle("fichier:lire-audio", async (_event, cheminFichier) => {
     try {
       const chemin = resoudreRessource(cheminFichier, contexteRessources());
-      const donnees = await fs.promises.readFile(chemin);
+      // Un `null` (chemin vide ou sans racine) fait lever `readFile`, et le `catch` rend `null` comme
+      // pour un fichier absent : le transtypage ne le dit qu'à TypeScript.
+      const donnees = await fs.promises.readFile(/** @type {string} */ (chemin));
       const ext = path.extname(cheminFichier).toLowerCase();
       const mime = ext === ".mp3" ? "audio/mpeg" : ext === ".ogg" ? "audio/ogg" : "audio/wav";
       return { donnees, mime, nom: path.basename(cheminFichier) };
