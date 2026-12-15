@@ -300,7 +300,7 @@ export function rendreReservoirAudio(
 ): AudioBuffer {
   const sr = frequenceDeTravail();
   const dureeTotale = notes.length > 0
-    ? Math.max(...notes.map((n) => n.debut + n.duree)) + 0.3
+    ? Math.max(...notes.map((n) => n.debut + n.duree))
     : 1;
   const len = Math.ceil(dureeTotale * sr);
   const buf = new AudioBuffer({ numberOfChannels: 2, length: len, sampleRate: sr });

@@ -504,9 +504,15 @@ export async function rendreBatterieMidi(opts: OptionsDrumSynth): Promise<AudioB
     placerPercussions({ frappes: notes, echantillons, sortie: { gauche, droite }, sampleRate, gain });
   }
 
-  const sortie = new AudioBuffer({ numberOfChannels: 2, length: longueur, sampleRate });
-  sortie.copyToChannel(gauche, 0);
-  sortie.copyToChannel(droite, 1);
+  // LE TAMPON S'ARRÊTE À LA DERNIÈRE TRACE DE SON, et non 0,5 s après la dernière note : la marge
+  // servait à laisser sonner les percussions, mais un son éteint y laissait un silence final. Un
+  // rendu entièrement muet garde sa longueur, pour ne pas changer un cas sans signal.
+  let dernier = longueur - 1;
+  while (dernier >= 0 && Math.abs(gauche[dernier]) <= 1e-7 && Math.abs(droite[dernier]) <= 1e-7) dernier--;
+  const longueurSortie = dernier >= 0 ? dernier + 1 : longueur;
+  const sortie = new AudioBuffer({ numberOfChannels: 2, length: longueurSortie, sampleRate });
+  sortie.copyToChannel(gauche.subarray(0, longueurSortie), 0);
+  sortie.copyToChannel(droite.subarray(0, longueurSortie), 1);
   return sortie;
 }
 

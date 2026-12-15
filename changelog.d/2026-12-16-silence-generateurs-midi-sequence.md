@@ -1,0 +1,10 @@
+### Fixed
+
+- **LES GÉNÉRATEURS MIDI ET SÉQUENCE N'AJOUTENT PLUS DE SILENCE FINAL À LEUR AUDIO.** Revue des sorties MIDI et séquence du 2026-12-16 : quatre générateurs et deux rendus partagés ajoutaient une durée fixe après leur dernière note.
+  - **Pulsation** : la durée suit « Longueur du battement » au lieu d'un plancher fixe de 0,5 s ; à 120 ms, la séquence et l'audio font 0,12 s au lieu de 0,5 s avec 16 758 échantillons de silence final, et à 600 ms ils font 0,60 s au lieu d'être coupés à 0,5 s.
+  - **Mélodie aléatoire**, synthèse interne : `generation-melodie.ts` retire la seconde finale ; quatre mesures à 100 BPM rendent 9,60 s au lieu de 10,60 s.
+  - **Réservoir musical** et **Multi-réservoirs**, synthèse interne : les 0,3 s finales sont retirées ; les deux rendent 8,00 s au lieu de 8,30 s.
+  - **Sampler multi-zones** et **Clavier SFZ** : `rendreNotes` retire les 0,10 s qui suivaient le relâchement ; une note de 0,2 s relâchée à 50 ms rend 0,25 s au lieu de 0,35 s, soit 4 410 échantillons de silence en moins.
+  - **Batterie synthétisée** : `rendreBatterieMidi` s'arrête à la dernière trace de son au-delà de 1e-7 au lieu de garder 0,5 s après la dernière note ; `resultante-schillinger` rend 2,75 s au lieu de 2,95 s, sans zéro final.
+  - Cinq cas neufs dans `src/plugins/silences-generateurs.test.ts`. La borne basse de `src/plugins/banque-sfz.test.ts` comptait les 0,10 s retirées ; elle est ramenée aux quatre notes réelles, 1,685 s.
+  - **Vérifié** : `npx tsc -b` sans erreur ; `npx oxlint` sans erreur ; 417 cas ciblés verts dans 18 fichiers ; dans l'application, `GRAPHE=… npm run executer` : `Pulsation` 0,12 s (5 292 trames, silence final 0), `Mélodie aléatoire` 9,60 s (423 360 trames, silence final 0), `Réservoir musical` et `Multi-réservoirs` 8,00 s (352 800 trames, silence final 0), `Résultante (Schillinger)` 2,75 s (121 251 trames, silence final 0). Passe complète en 613,74 s : 1 170 fichiers et 16 493 cas, 16 449 passés et 41 ignorés ; les deux rouges de `contrat-serveur-de-specs.test.ts` et celui de `banque-sfz.test.ts` repassent ensemble à 22/22.

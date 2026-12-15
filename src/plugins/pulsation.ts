@@ -118,12 +118,12 @@ The irregularity is zero on a perfect grid and one when the intervals' standard 
           message: en() ? "No strike survives the criteria." : "Aucune frappe ne passe les critères." };
       }
 
+      const longueur = ctx.paramNombre("Longueur du battement", 120) / 1000;
       const duree = Math.max(
         recue.duree ?? 0,
         notes.reduce((m: number, n: { fin: number }) => Math.max(m, n.fin), 0),
-        frappes[frappes.length - 1].instant + 0.5,
+        frappes[frappes.length - 1].instant + longueur,
       );
-      const longueur = ctx.paramNombre("Longueur du battement", 120) / 1000;
       const x = echantillonsDeBattements(frappes, {
         frequence: ctx.paramNombre("Fréquence du battement", 60),
         longueur,
