@@ -163,7 +163,7 @@ export const FAMILLES_VISUALISATION: Record<string, string[]> = {
   "Meyda": ["centroide-spectral", "rms-meyda", "zcr-meyda", "rolloff-spectral-meyda"],
   // Ce qui dit QUOI du son plutôt que de le montrer : un chiffre, un mot, une couleur.
   "Descripteurs": ["gout-du-son", "analyse-emotionnelle", "classificateur-genre", "score-esthetique",
-    "comparaison-esthetique", "colorsynth", "rugosite", "decrire-audio"],
+    "comparaison-esthetique", "colorsynth", "rugosite", "decrire-audio", "metadonnees-audio"],
   // Ce qui répond à une question fermée.
   "Détecteurs": ["detecteur-accords", "detecteur-tempo"],
   // Une partition en XML se lit avec les autres notations.

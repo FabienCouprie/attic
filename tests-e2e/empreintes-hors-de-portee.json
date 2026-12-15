@@ -132,6 +132,7 @@
       "matrice-parametres": "texte",
       "melangeur-midi": "midi",
       "melodie-harmonie": "midi",
+      "metadonnees-audio": "texte",
       "midi-vers-abc": "texte",
       "modifier-texte": "texte",
       "montage-video": "video",

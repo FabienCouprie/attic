@@ -5418,6 +5418,16 @@
     {"nom":"Release","type":"nombre","defaut":1.4,"min":0.01,"max":3,"unite":"s"}
    ]
   },
+  "metadonnees-audio": {
+   "version": 1,
+   "entrees": [],
+   "sorties": [
+    {"nom":"Métadonnées","type":"texte"}
+   ],
+   "reglages": [
+    {"nom":"Chemin","type":"texte","defaut":""}
+   ]
+  },
   "metal-synth": {
    "version": 1,
    "entrees": [

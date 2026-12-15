@@ -3,6 +3,7 @@ enregistreur-audio
 capture-systeme-audio
 capture-midi
 generateur-musical
+metadonnees-audio
 delay-stereo
 reverberation
 reverb-fractale

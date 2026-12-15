@@ -9,7 +9,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 
 - **rendu** : 32 · ne peut pas aller dans un worker, mais ne fige pas
 - **récipient** : 104 · fige, transposable après extraction d'un cœur par voie
-- **pur** : 393 · transposable tel quel
+- **pur** : 395 · transposable tel quel
 
 | module | classe | marqueur |
 | --- | --- | --- |
@@ -306,6 +306,8 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | melodie.ts | rendu | OfflineAudioContext |
 | memoire-audio.ts | recipient | AudioBuffer |
 | mesure-raie.ts | pur | — |
+| metadonnees-fichier.ts | pur | — |
+| metadonnees-id3.ts | pur | — |
 | metadonnees.ts | pur | — |
 | micromontage.ts | pur | — |
 | midi-arpege.ts | pur | — |
