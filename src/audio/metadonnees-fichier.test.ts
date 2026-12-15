@@ -163,6 +163,15 @@ describe("les métadonnées d'un WAV", () => {
     expect(b).toEqual(a);
   });
 
+  it("extrait le texte iXML en écartant les balises imbriquées", async () => {
+    const octets = wav([
+      ["fmt ", fmtWav()],
+      ["iXML", enc.encode("<BWFXML><NOTE>prise <b>importante</b> du soir</NOTE></BWFXML>")],
+    ]);
+    const m = await lireMetadonneesAudio(octets);
+    expect(champ(m, "note")).toBe("prise importante du soir");
+  });
+
   it("refuse un WAV sans bloc fmt et ne boucle pas sur une taille aberrante", async () => {
     const sansFmt = wav([["data", new Uint8Array(4)]]);
     await expect(lireMetadonneesAudio(sansFmt)).rejects.toMatchObject({ code: "wav" });

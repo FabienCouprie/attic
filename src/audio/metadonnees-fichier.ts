@@ -127,9 +127,22 @@ function decoderXml(texte: string): string {
     .replace(/&apos;/g, "'").replace(/&amp;/g, "&");
 }
 
+/** Le texte d'un fragment XML, balises écartées par lecture caractère par caractère. */
+function texteHorsBalises(xml: string): string {
+  let texte = "";
+  let dansBalise = false;
+  for (let i = 0; i < xml.length; i++) {
+    const c = xml[i];
+    if (c === "<") { dansBalise = true; continue; }
+    if (c === ">") { dansBalise = false; continue; }
+    if (!dansBalise) texte += c;
+  }
+  return texte;
+}
+
 function baliseXml(xml: string, nom: string): string {
   const m = new RegExp(`<${nom}(?:\\s[^>]*)?>([\\s\\S]*?)</${nom}>`).exec(xml);
-  return m ? nettoyerTexte(decoderXml(m[1].replace(/<[^>]+>/g, ""))) : "";
+  return m ? nettoyerTexte(decoderXml(texteHorsBalises(m[1]))) : "";
 }
 
 function lireIxml(xml: string, etiquettes: Renseignement[]): void {
