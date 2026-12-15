@@ -586,6 +586,7 @@ jamais vu rouge ne garde rien.
 
 ## 6. Les pièges relevés, et comment ne pas y retomber
 
+- **Un identifiant interne n'est pas un texte d'interface.** L'identifiant enregistré `noeud-3` porte un préfixe français : l'interface anglaise ne le montre pas brut. Toute valeur venue des données (identifiant, clé, message ou libellé composé) qui s'affiche passe par une transformation ou une traduction. `src/docs/vues-anglais.test.ts` ne voit que les littéraux du JSX, pas un texte composé affiché par une variable ; un cas de rendu en anglais est donc requis pour ces valeurs.
 - **Le substitut pris pour la propriété.** `grep AudioBuffer` n'est pas « dépend du Web Audio » ;
   `rmsApres < rmsAvant` n'est pas « le bruit a été retiré ». `DEPENDANCES-AUDIO.md` dit la classe de
   chaque module audio — *rendu*, *récipient*, *pur* : la lire au lieu de la deviner.
