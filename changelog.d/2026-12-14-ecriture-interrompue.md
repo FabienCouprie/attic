@@ -1,0 +1,38 @@
+### Fixed
+
+- **UNE ÉCRITURE DE FICHIER QU'UNE MORT D'ATTIC COUPE EFFACE SON TEMPORAIRE AU LANCEMENT SUIVANT, ET LE JOURNAL ET LA BOÎTE D'ATTIC NOMMENT LE FICHIER.** Décisions de Fabien du 2026-12-14 : D70-A et D71-A.
+  - **Ce qui se passait.** Depuis D18-A, un fichier s'écrit d'abord dans un temporaire placé à côté de lui, puis le temporaire est renommé à sa place. Mesuré dans Electron, sur un profil jetable : le processus principal est tué net pendant l'écriture de 300 ou 400 Mo par le pont, aussitôt le temporaire paru.
+    - Un fichier neuf n'existait pas, et son temporaire `<nom>.<pid>-<t>-<n>.attic-tmp` restait à côté : 154 Mo.
+    - Un fichier réécrit gardait son ancien contenu, à l'octet près, et un second temporaire de 163 Mo restait à côté.
+    - Les temporaires s'additionnaient. Ni la relance ni une écriture suivante ne les effaçaient.
+    - Le journal n'en disait rien. La relance notait seulement « La séance précédente s'est arrêtée sans se fermer ». Qui réexportait sous le même nom retrouvait l'ancien fichier, et rien ne lui disait que ce n'était pas le neuf.
+  - **La correction.**
+    - Chaque écriture de `fichier:ecrire` et de `fichier:sauvegarder` s'inscrit dans un registre du profil, `ecritures-en-cours/`, avant d'ouvrir son temporaire. Elle s'en efface une fois finie, réussie ou non (`electron/ecriture-sure.cjs`).
+    - Au lancement suivant, avant le premier canal d'écriture, ce qui reste au registre est une écriture qu'une mort a coupée (`electron/ecritures-interrompues.cjs`). Son temporaire est effacé, et le journal nomme le fichier : il garde son contenu d'avant, ou il n'a pas été créé.
+    - Sans temporaire, une cible de la taille attendue est une écriture finie, dont la mort a seulement devancé l'oubli : rien n'est dit. Une cible absente, ou d'une autre taille, est dite incertaine.
+    - Un temporaire qu'un autre programme tient ne s'efface pas. Le journal le dit, et l'inscription reste pour le lancement suivant.
+    - Seul le temporaire de la cible inscrite s'efface : même dossier, son nom, `.attic-tmp`.
+    - La boîte d'Attic le dit une fois, sur la première fenêtre chargée, avec « Ouvrir le journal » et « OK ». Au-delà de quatre écritures, elle en nomme quatre, et le journal les nomme toutes.
+  - **Tenu par** 19 cas de `electron/ecritures-interrompues.test.ts`.
+    - L'un lance un vrai processus qui écrit par `ecrireSurement` avec le registre. Il est tué pendant l'écriture, et le constat qui suit efface son temporaire et laisse la cible intacte.
+    - Onze défauts plantés, un à la fois, font chacun tomber leurs cas :
+      - l'écriture qui ne s'inscrit pas ;
+      - un échec qui garde l'inscription ;
+      - le temporaire jamais effacé ;
+      - une écriture finie dite incertaine ;
+      - un fichier étranger effacé ;
+      - un temporaire tenu oublié ;
+      - la boîte sur chaque fenêtre ;
+      - la boîte sans écriture coupée ;
+      - la langue figée à l'installation ;
+      - `fichier:sauvegarder` sans le registre ;
+      - `main.cjs` qui ne le donne pas.
+  - **Vérifié dans l'application**, Electron sur un profil jetable, la page reconstruite, le principal tué aussitôt le temporaire paru.
+    - **Réécriture de `export.wav` en 300 Mo** : à la relance, le temporaire de 156 Mo est effacé, `export.wav` garde son empreinte d'avant, et le registre est vide. Le journal porte « L'écriture de … export.wav n'avait pas fini quand Attic s'est arrêtée : le fichier garde son contenu d'avant », et la boîte d'Attic le dit.
+    - **Fichier neuf de 400 Mo** : « le fichier n'a pas été créé », le temporaire de 148 Mo est effacé. « Ouvrir le journal » ouvre le journal.
+    - **Un temporaire tenu ouvert sans partage par un autre processus** pendant la relance : il est dit, et l'inscription reste. Au lancement suivant, une fois relâché, il est effacé.
+    - **Témoins.** Après une sortie propre, la relance n'affiche ni boîte ni ligne neuve. Le registre est vide après chaque écriture réussie, et le journal ne porte aucune erreur.
+  - **Ce que cela coûte**, lu, non mesuré en alternance : deux petites opérations de fichier par écriture, dans le profil. Une écriture de 1 Mo par le pont a pris 10 à 12 ms, contre 8,4 ms au relevé de D18-A, sous une autre charge.
+  - **Pas changé.**
+    - Ce qui n'a pas gagné le disque reste perdu : la cible garde son contenu d'avant, comme depuis D18-A.
+    - Hors du registre : l'écriture par morceaux (`fichier:ajouter`, `fichier:reecrire`), qui écrit en place sans temporaire, et les `.attic-tmp` laissés avant cette version. Lu, non mesuré. Le lot en un fichier a son propre suivi : voir l'entrée de D72-A et D73-A.

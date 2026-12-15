@@ -60,6 +60,22 @@ const FAUSSE_API = ([pistes, illisibles]: [typeof PISTES, string[]]) => {
       f.set(o, position);
       return chemin;
     },
+    // LE LOT AU PRINCIPAL (D72-A, D73-A) : un nom de travail, renommé sur la cible à la fin du lot.
+    ouvrirLot: async (cible: string) => {
+      const travail = String(cible).replace(/\.wav$/i, ".attic-lot.wav");
+      (window as any).__lots = { ...(window as any).__lots, [cible]: travail };
+      return { id: cible, travail };
+    },
+    avancerLot: async () => true,
+    cloreLot: async (id: string, achever: boolean) => {
+      const travail = (window as any).__lots?.[id];
+      const f = travail ? disque.get(travail) : undefined;
+      if (!f) return { etat: "vide" };
+      if (!achever) return { etat: "arrete" };
+      disque.set(id, f);
+      disque.delete(travail);
+      return { etat: "acheve" };
+    },
     choisirDossier: async () => null,
   };
 };

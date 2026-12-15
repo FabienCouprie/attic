@@ -28,7 +28,7 @@
 
 const fs = require("fs");
 const path = require("path");
-const { ecrireSurement } = require("./ecriture-sure.cjs");
+const { ecrireSurement, SANS_REGISTRE } = require("./ecriture-sure.cjs");
 const { ouvertureAutorisee, ecritureAutorisee, inscrireChemin } = require("./chemin-sur.cjs");
 const { declarerRacine, verdictRacine, racinesConnues } = require("./capacites-chemins.cjs");
 const { declarerDossierExemples, sousLesExemples, verdictExemple, messageDuDossier } = require("./exemples-proteges.cjs");
@@ -46,11 +46,13 @@ const { listerDossier } = require("./lister-dossier.cjs");
  * @param shell                 pour ouvrir un chemin dans l'application par défaut ;
  * @param showSaveDialogSuivi   le dialogue d'enregistrement de `main.cjs`, qui accorde la racine ;
  * @param showOpenDialogSuivi   le dialogue d'ouverture de `main.cjs`, qui accorde la racine ;
- * @param contexteRessources    le contexte de résolution des chemins de ressources de `main.cjs`.
+ * @param contexteRessources    le contexte de résolution des chemins de ressources de `main.cjs` ;
+ * @param registreEcritures     le registre des écritures en cours (D70-A), voir `ecritures-interrompues.cjs`.
  * @returns `dossierDeTravailParDefaut`, que le démarrage appelle pour déclarer la racine.
  */
 function installerIpcFichiers({
   ipcMain, app, BrowserWindow, dialog, shell, showSaveDialogSuivi, showOpenDialogSuivi, contexteRessources,
+  registreEcritures = SANS_REGISTRE,
 }) {
   /**
    * Le dialogue d'enregistrement, tant qu'il ne désigne pas un exemple livré. `null` s'il est fermé.
@@ -99,7 +101,7 @@ function installerIpcFichiers({
     // handlers de ce fichier depuis le 2026-11-07 : le processus principal sert la fenêtre, les menus
     // et tous les IPC, et un fichier de 258 Mo le rendait sourd jusqu'à 411 ms. Voir `CHANGELOG.md`.
     // Et par un temporaire renommé : une mort pendant l'écriture laisse l'ancien fichier entier (D18-A).
-    await ecrireSurement(choisi, data);
+    await ecrireSurement(choisi, data, undefined, registreEcritures);
     return choisi;
   });
 
@@ -279,7 +281,7 @@ function installerIpcFichiers({
       const data = typeof buffer === "string" ? Buffer.from(buffer, "utf-8") : Buffer.from(buffer);
       // PAR UN TEMPORAIRE RENOMMÉ, et non plus en place : une mort pendant l'écriture laissait le projet
       // coupé, illisible (D18-A). Un fichier tenu par un autre programme s'écrit en place, comme avant.
-      const mode = await ecrireSurement(chemin, data);
+      const mode = await ecrireSurement(chemin, data, undefined, registreEcritures);
       console.log(`[attic] fichier:ecrire OK: ${chemin} (${data.length} octets${mode === "en-place" ? ", en place" : ""})`);
       return chemin;
     } catch (err) {

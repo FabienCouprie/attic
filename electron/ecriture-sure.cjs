@@ -26,17 +26,34 @@ let numero = 0;
 /** Le temporaire d'une écriture : à côté de la cible, et propre à ce processus et à cet appel. */
 const temporaireDe = (chemin) => `${chemin}.${process.pid}-${Date.now().toString(36)}-${++numero}.attic-tmp`;
 
+/** Le registre qui n'inscrit rien, celui des appels qui n'en donnent pas. */
+const SANS_REGISTRE = { ouvrir: async (_ecriture) => async () => {} };
+
 /**
  * Écrit `donnees` (texte UTF-8 ou octets) à `chemin`. Rend `"atomique"` ou `"en-place"` ; lève si
  * rien n'a pu s'écrire, la cible gardant alors son ancien contenu, sauf échec de l'écriture en place.
  * `fsp` est `fs.promises`, remplaçable par les cas.
+ *
+ * L'ÉCRITURE S'INSCRIT AU REGISTRE avant d'ouvrir son temporaire, et s'en efface une fois finie, réussie
+ * ou non (D70-A) : une mort entre les deux la laisse inscrite, et le lancement suivant efface son
+ * temporaire et la dit. Voir `ecritures-interrompues.cjs`.
  */
-async function ecrireSurement(chemin, donnees, fsp = fs.promises) {
+async function ecrireSurement(chemin, donnees, fsp = fs.promises, registre = SANS_REGISTRE) {
   const octets = typeof donnees === "string" ? Buffer.from(donnees, "utf-8") : Buffer.from(donnees);
+  const tmp = temporaireDe(chemin);
+  const oublier = await registre.ouvrir({ cible: chemin, temporaire: tmp, octets: octets.length });
+  try {
+    return await ecrireParUnTemporaire(chemin, octets, tmp, fsp);
+  } finally {
+    await oublier();
+  }
+}
+
+/** Le corps d'`ecrireSurement` : `octets` par `tmp`, renommé sur `chemin`, ou en place. */
+async function ecrireParUnTemporaire(chemin, octets, tmp, fsp) {
   const enPlace = async () => { await fsp.writeFile(chemin, octets); return "en-place"; };
   // UN LIEN SYMBOLIQUE S'ÉCRIT AU TRAVERS, comme avant : le renommer le remplacerait par un fichier.
   if (await fsp.lstat(chemin).then((s) => s.isSymbolicLink(), () => false)) return enPlace();
-  const tmp = temporaireDe(chemin);
   let h = null;
   try {
     h = await fsp.open(tmp, "w");
@@ -61,4 +78,4 @@ async function ecrireSurement(chemin, donnees, fsp = fs.promises) {
   }
 }
 
-module.exports = { ecrireSurement, temporaireDe, PLACE_TENUE };
+module.exports = { ecrireSurement, temporaireDe, PLACE_TENUE, SANS_REGISTRE };

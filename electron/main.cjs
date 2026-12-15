@@ -80,7 +80,7 @@ const { installerExportNodeZip } = require("./export-node-zip.cjs");
 const { installerIpcMaj } = require("./ipc-maj.cjs");
 const { installerIpcScripts } = require("./ipc-scripts.cjs");
 const { installerIpcFichiers } = require("./ipc-fichiers.cjs");
-const { installerIpcEcritureAuFil } = require("./ipc-ecriture-au-fil.cjs");
+const { installerIpcEcritureAuFil, verdictDuMorceau } = require("./ipc-ecriture-au-fil.cjs");
 const { installerIpcModeles } = require("./ipc-modeles.cjs");
 const { installerIpcMoteurs } = require("./ipc-moteurs.cjs");
 const { installerIpcPdf } = require("./ipc-pdf.cjs");
@@ -417,11 +417,17 @@ ipcMain.handle("capture:ma-fenetre", (event) => {
 // ici, à la place du premier de leurs trois blocs. L'appel rend le calcul du dossier de travail par
 // défaut, que le démarrage déclare racine. `dialog` sert au message d'un exemple livré désigné au
 // dialogue d'enregistrement, qui ne s'écrase pas (`exemples-proteges.cjs`).
+// LE REGISTRE DES ÉCRITURES EN COURS (D70-A) vient des plantages, qui ont fait le constat de la séance
+// d'avant : voir `ecritures-interrompues.cjs`.
 const { dossierDeTravailParDefaut } = installerIpcFichiers({
   ipcMain, app, BrowserWindow, dialog, shell, showSaveDialogSuivi, showOpenDialogSuivi, contexteRessources,
+  registreEcritures: plantages.registreEcritures,
 });
 // Écrire un fichier par morceaux, avec les refus de `fichier:ecrire` : voir `ipc-ecriture-au-fil.cjs`.
 installerIpcEcritureAuFil({ ipcMain });
+// D72-A, D73-A : un lot en un fichier écrit sous un nom de travail, s'inscrit, et se dit s'il est coupé.
+// Mêmes refus que les écritures au fil : voir `lots-en-cours.cjs`.
+plantages.installerIpcLots({ ipcMain, verdictDuMorceau, BrowserWindow });
 // UN PROJET NE S'OUVRE PAS DANS DEUX FENÊTRES (D20-B) : voir `fichiers-ouverts.cjs`.
 require("./fichiers-ouverts.cjs").installerFichiersOuverts({ ipcMain, BrowserWindow });
 
