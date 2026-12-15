@@ -17,6 +17,7 @@ import {
 } from "./captures-en-cours";
 import type { EcrivainDePrise } from "./prise-au-fil";
 import { alerter } from "./boite-attic";
+import { AnimationEnregistreur } from "./AnimationEnregistreur";
 
 type Noeud = { id: string; data: Record<string, unknown> };
 
@@ -154,12 +155,14 @@ export function EnregistreurInspecteur(props: PropsSon & { onChangerParametre?: 
           </select>
         </div>
       )}
+      <AnimationEnregistreur actif={!!capture} />
     </div>
   );
 }
 
 export function CaptureSystemeInspecteur(p: PropsSon) {
   const { t } = useI18n();
+  const capture = useCapture(p.noeud.id);
 
   const demarrer = async () => {
     try {
@@ -210,6 +213,7 @@ export function CaptureSystemeInspecteur(p: PropsSon) {
   return (
     <div className="inspecteur-param">
       <BlocDePrise noeud={p.noeud} demarrer={() => void demarrer()} />
+      <AnimationEnregistreur actif={!!capture} />
     </div>
   );
 }
