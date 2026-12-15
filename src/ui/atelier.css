@@ -1214,12 +1214,6 @@ body { font-family: system-ui, -apple-system, sans-serif; }
 .attic-node-statut-puce.termine { background: var(--success); }
 .attic-node-statut-puce.erreur { background: #e44; }
 .attic-node-statut-label { flex: 1; min-width: 0; }
-.attic-node-numero {
-  font-size: 10px; color: var(--text-muted); font-family: monospace;
-  background: var(--bg-badge); border: 1px solid var(--border);
-  border-radius: 4px; padding: 1px 5px; flex-shrink: 0;
-  max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
 .attic-node-temps {
   margin-left: auto;
   font-size: 10px; color: var(--text-muted); font-family: monospace;

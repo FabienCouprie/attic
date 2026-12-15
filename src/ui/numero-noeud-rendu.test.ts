@@ -64,9 +64,13 @@ describe("le chrome d'un nœud en anglais", () => {
   it("montre le numéro seul, avec son infobulle anglaise et sans le préfixe français", () => {
     const n = hote.querySelector('.react-flow__node[data-id="noeud-3"]');
     expect(n, "le nœud doit être monté").not.toBeNull();
-    const numero = n!.querySelector(".attic-node-numero");
-    expect(numero?.textContent).toBe("3");
-    expect(numero?.getAttribute("title")).toBe("Node number in the workflow");
+    const label = n!.querySelector(".attic-node-statut-label")!;
+    const numero = n!.querySelector(".attic-node-numero")!;
+    const temps = n!.querySelector(".attic-node-temps:not(.attic-node-numero)")!;
+    expect(numero.textContent).toBe("3");
+    expect(numero.getAttribute("title")).toBe("Node number in the workflow");
+    expect(label.compareDocumentPosition(numero) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(numero.compareDocumentPosition(temps) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
     expect(n!.textContent).not.toContain("noeud-");
     expect(document.body.textContent).not.toContain("noeud-");
   });

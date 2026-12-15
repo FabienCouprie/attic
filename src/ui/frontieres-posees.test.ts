@@ -97,12 +97,12 @@ function VueDuBasQuiLeve() {
 }
 
 /** Les quatre nœuds, avec des données neuves à chaque appel : c'est ce qu'un réglage changé produit. */
-const noeud = (id: string, ficheId: string, y: number, data: Record<string, unknown> = {}) => ({
-  id, type: "atelier", position: { x: 0, y }, width: 260, height: 120, data: { ficheId, parametres: {}, ...data },
+const noeud = (id: string, ficheId: string, y: number) => ({
+  id, type: "atelier", position: { x: 0, y }, width: 260, height: 120, data: { ficheId, parametres: {} },
 });
 const noeuds = () => [
-  noeud("noeud-1", "sonde-tranquille", 0, { tempsExecution: 42 }), noeud("n2", "sonde-vue-qui-leve", 200),
-  noeud("n3", "sonde-noeud-qui-leve", 400), noeud("n4", "sonde-vue-du-bas-qui-leve", 600),
+  noeud("n1", "sonde-tranquille", 0), noeud("n2", "sonde-vue-qui-leve", 200), noeud("n3", "sonde-noeud-qui-leve", 400),
+  noeud("n4", "sonde-vue-du-bas-qui-leve", 600),
 ];
 
 describe("le canevas, monté avec une vue et un nœud qui lèvent", () => {
@@ -161,19 +161,9 @@ describe("le canevas, monté avec une vue et un nœud qui lèvent", () => {
   });
 
   it("LE NŒUD TRANQUILLE EST INTACT, à côté des trois autres", () => {
-    const n = noeudDom("noeud-1")!;
+    const n = noeudDom("n1")!;
     expect(n.querySelector(".attic-node-nom")?.textContent).toBe("Sonde tranquille");
     expect(n.querySelector(".attic-frontiere")).toBeNull();
-  });
-
-  it("LE NUMÉRO DU NŒUD S'AFFICHE ENTRE LE STATUT ET LE TEMPS D'EXÉCUTION, sans le préfixe français", () => {
-    const n = noeudDom("noeud-1")!;
-    const label = n.querySelector(".attic-node-statut-label")!;
-    const numero = n.querySelector(".attic-node-numero")!;
-    const temps = n.querySelector(".attic-node-temps")!;
-    expect(numero.textContent).toBe("1");
-    expect(label.compareDocumentPosition(numero) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-    expect(numero.compareDocumentPosition(temps) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
   });
 
   it("UNE VUE QUI LÈVE NE PREND QUE SA PLACE : le nœud garde son en-tête, ses ports et son statut", () => {
