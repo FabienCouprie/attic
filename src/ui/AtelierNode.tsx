@@ -15,6 +15,7 @@ import { useGestes, useSetNodesTenu } from "./gestes-noeud";
 import { FrontiereLocale } from "./FrontiereLocale";
 import type { NoeudAtelier } from "./noeud-atelier";
 import { etatPorts } from "./ports-extensibles";
+import { numeroNoeud } from "./ids";
 import { ColonnePorts } from "./ColonnePorts";
 import { copierTexte } from "./copier";
 import { TexteAvecLiens } from "./texteAvecLiens";
@@ -714,6 +715,10 @@ export function AtelierNode({ id, data: donneesDuGraphe, selected }: NodeProps<N
             court : une phrase entière dans un nœud de deux cent soixante pixels le déformerait. */}
         <span className="attic-node-statut-label"
           title={etatExec.statut === "erreur" ? etatExec.progression : undefined}>{statutLabel}</span>
+        {/* LE NUMÉRO DU NŒUD, entre le statut et le temps d'exécution. Le préfixe « noeud- » de
+            l'identifiant interne est retiré : il est français et ne doit pas s'afficher dans
+            l'interface anglaise. Un identifiant importé garde sa forme. */}
+        <span className="attic-node-numero" title={t("execution.noeud")}>{numeroNoeud(id)}</span>
         {/* LE LECTEUR QUI SE FABRIQUE, DIT À CÔTÉ DU STATUT ET NON À SA PLACE. Le nœud est terminé,
             son résultat est posé et il s'écoute déjà par le bouton ; ce qui reste à faire est
             l'encodage du lecteur, qui dure quarante-six secondes pour une heure de son. Sans cette

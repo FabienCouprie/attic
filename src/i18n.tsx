@@ -464,6 +464,7 @@ const DICO: Record<string, Record<Langue, string>> = {
   "execution.brancheEchecMessage": { fr: "{interne} ({fautif}) : {message}", en: "{interne} ({fautif}): {message}" },
   "execution.brancheEchecAucunResultat": { fr: "Aucun résultat produit", en: "No result produced" },
   "execution.temps": { fr: "Temps d'exécution", en: "Execution time" },
+  "execution.noeud": { fr: "Numéro du nœud dans le workflow", en: "Node number in the workflow" },
   "execution.lecteur": { fr: "lecteur", en: "player" },
   "execution.lecteurEnCours": {
     fr: "Le calcul est fini et le résultat est là. Le lecteur s'encode ; le bouton « Écouter » le donne déjà à entendre.",
