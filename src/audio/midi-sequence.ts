@@ -110,7 +110,11 @@ export async function rendreSequence(
   // une mesure de 2. L'appelant qui connaît la durée voulue la dit, et elle l'emporte.
   // ELLE SE PREND SUR TOUTES LES NOTES, batterie comprise, avant tout partage : les deux moitiés
   // doivent tomber dans le même tampon, et une séquence n'a qu'une durée.
-  const duree = Math.max(notes.reduce((m, n) => Math.max(m, n.fin), 0), dureeMin ?? 0, 0.5);
+  // SANS PLANCHER D'UNE DEMI-SECONDE : une séquence plus courte gardait ce plancher et se voyait
+  // allongée d'un silence final. Un tampon AudioBuffer ne peut pas être vide : une séquence de
+  // durée nulle reçoit donc un seul échantillon, et rien de plus.
+  const finDemandee = Math.max(notes.reduce((m, n) => Math.max(m, n.fin), 0), dureeMin ?? 0);
+  const duree = finDemandee > 0 ? finDemandee : 1 / frequenceDeTravail();
 
   const { frappes, hauteurs } = separerPercussions(notes);
   if (frappes.length > 0) {
