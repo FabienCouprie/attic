@@ -318,6 +318,12 @@
     "entreeRequiseAutre": false
   },
   {
+    "id": "metadonnees-audio",
+    "vue": "VueUploadAudio",
+    "entreeAudio": false,
+    "entreeRequiseAutre": false
+  },
+  {
     "id": "modifier-texte",
     "vue": "VueModifierTexte",
     "entreeAudio": false,

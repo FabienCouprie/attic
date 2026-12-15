@@ -3,7 +3,7 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **554 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **555 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
@@ -11,7 +11,7 @@ Attic ships **554 components** in **7 categories** and **65 families**. Every na
 |---|---:|---|
 | [Inputs](#inputs) | 120 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (1) · [Fractals](#fractals) (7) · [Generation](#generation) (32) · [Image](#image) (4) · [Keyboards](#keyboards) (6) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix variant](#soundhelix-variant) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
 | [Processing](#processing) | 258 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (44) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
-| [Visualization](#visualization) | 46 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (8) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
+| [Visualization](#visualization) | 47 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (9) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
 | [Outputs](#outputs) | 15 | [Export](#export) (7) · [Monitoring](#monitoring) (8) |
 | [Collections](#collections) | 14 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (6) · [Export](#export-1) (5) · [Playback](#playback) (1) |
 | [Meta-components](#meta-components) | 2 | [Boundary](#boundary) (2) |
@@ -10231,6 +10231,7 @@ Displays the waveform of the received signal, with wheel zoom, and passes it thr
 |---|---|
 | [Aesthetic Comparison](#aesthetic-comparison) | Compares two versions of a sound on the four aesthetic axes: one mix against another, a sound before and after processing. |
 | [Aesthetic Score](#aesthetic-score) | Scores a sound on four axes (enjoyment, usefulness, complexity, production quality) with each axis' curve over time. |
+| [Audio Metadata](#audio-metadata) | Reads the metadata of a WAV or MP3 file and returns it as text. |
 | [ColorSynth](#colorsynth) | Derives a color palette from the audio spectrum (see the timbre). |
 | [Describe an Audio](#describe-an-audio) | Says in words what is heard: instruments, sources, place, presence of a voice. |
 | [Emotional Analysis](#emotional-analysis) | Associates an emotion with a track from its music alone (tempo, mode, energy, timbre), no text or lyrics analyzed. |
@@ -10267,6 +10268,20 @@ Scores a sound with Audiobox Aesthetics (Meta, 2025), a model trained on 97,000 
 | input | Audio | audio | required |
 | output | Audio | audio |  |
 | output | Report | text |  |
+
+*No parameters.*
+
+#### Audio Metadata
+
+`metadonnees-audio` · Visualization → Descriptors
+
+*Reads the metadata of a WAV or MP3 file and returns it as text.*
+
+The « Audio Metadata » component reads the metadata of a WAV or MP3 sound file loaded on its node and returns it on its « Metadata » output. For a WAV, it reads the container's information chunks (title, artist, album, date, genre, comment, software), the BWF « bext » chunk (description, originator, reference, date, time, coding history), the « iXML » document and any ID3v2 tag carried by the file, as well as the audio stream's characteristics: encoding, sample rate, channel count, bit depth, duration and bitrate. For an MP3, it reads ID3v2.2, 2.3 and 2.4 and ID3v1 tags (title, artist, album, year, genre, track, comment, composer, software and custom fields), the presence of cover art and the first audio frame's characteristics: version, layer, sample rate, channels, bitrate and duration. The « Metadata » output returns one line per item, in the form « label : value »; fields absent from the file do not appear in the text. A file of another format is refused with a message.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| output | Metadata | text |  |
 
 *No parameters.*
 

@@ -5,7 +5,7 @@
 // « avant » et « après » veulent dire, comment on en trouve une — et la liste ci-dessous, qui nomme
 // des identifiants de composants AUDIO, avec les modules de vues qui vont avec.
 //
-// LE COMPTE SE LIT SUR LE FICHIER, et nulle part ailleurs : **87 entrées**, nommant 90 identifiants
+// LE COMPTE SE LIT SUR LE FICHIER, et nulle part ailleurs : **87 entrées**, nommant 91 identifiants
 // de composants par `parId` — un composant peut porter plusieurs identifiants, par alias —, et
 // **22 modules de vues** importés ci-dessous. Ces chiffres sont ceux de ce fichier-ci : ils ne sont
 // pas recopiés dans une seconde liste, parce qu'une liste recopiée vieillit.
@@ -154,7 +154,7 @@ declarerVues([
   { correspond: parId("modifier-texte"), vue: VueModifierTexte, position: "avant" },
   { correspond: parId("demonstration"), vue: VueDemonstration, position: "apres" },
   { correspond: parId("film-application"), vue: VueFilmApplication, position: "apres" },
-  { correspond: parId("entree-audio", "sampler-personnalise"), vue: VueUploadAudio, position: "avant", porteLecteur: true },
+  { correspond: parId("entree-audio", "sampler-personnalise", "metadonnees-audio"), vue: VueUploadAudio, position: "avant", porteLecteur: true },
   { correspond: parId("entree-image"), vue: VueUploadImage, position: "avant" },
   { correspond: parId("entree-image"), vue: VueRenduImage, position: "avant" },
   { correspond: parId("lecteur-svg"), vue: VueUploadSvg, position: "avant" },
