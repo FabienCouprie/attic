@@ -31,6 +31,7 @@ import { fileURLToPath } from "node:url";
 import { expect, type Page, test } from "@playwright/test";
 
 import { DUREE_SEC, FREQUENCE, mesurerComposant } from "./banc-mesure";
+import { couperLeSoundFont } from "./couper-le-soundfont";
 import { serveurDeVerification } from "./serveur-de-developpement";
 
 const devUrl = serveurDeVerification(5304);
@@ -70,13 +71,12 @@ function avecDelai<T>(p: Promise<T>, ms: number): Promise<T> {
 }
 
 /**
- * LA BANQUE SOUNDFONT EST COUPÉE, comme dans `empreintes.spec.ts`, qui dit pourquoi : la passe e2e
- * la pose, et un générateur en synthèse « Automatique » la prend si elle est déjà chargée.
+ * LA BANQUE SOUNDFONT EST COUPÉE, comme dans `empreintes.spec.ts` : `couper-le-soundfont.ts` dit
+ * pourquoi. La passe e2e la pose, et un générateur en synthèse « Automatique » la prend si elle est
+ * déjà chargée.
  */
-async function couperLaBanque(page: Page): Promise<Page> {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Network.enable");
-  await cdp.send("Network.setBlockedURLs", { urls: ["*/sf2/*"] });
+async function pageSansBanque(page: Page): Promise<Page> {
+  await couperLeSoundFont(page);
   return page;
 }
 
@@ -92,7 +92,7 @@ function ligne(e: Entree, empreintes: (string | null)[], message: string | null)
 test("les empreintes de la base complète n'ont pas changé", async ({ page }) => {
   // Plus de deux cents composants, dont deux qui calculent plus d'une minute chacun.
   test.setTimeout(90 * 60_000);
-  let p = await couperLaBanque(page);
+  let p = await pageSansBanque(page);
 
   const base: Base = JSON.parse(readFileSync(CHEMIN, "utf8"));
   expect([base.frequence, base.dureeSec], "la base a été écrite à d'autres réglages du banc")
@@ -119,7 +119,7 @@ test("les empreintes de la base complète n'ont pas changé", async ({ page }) =
       echecs.push(`${id} : le banc n'a pas pu le mesurer — ${String((err as Error)?.message ?? err).split("\n")[0]}`);
       // La page peut calculer encore, ou attendre pour toujours : le composant suivant en prend une neuve.
       await p.close().catch(() => undefined);
-      p = await couperLaBanque(await page.context().newPage());
+      p = await pageSansBanque(await page.context().newPage());
       continue;
     }
     if (Date.now() - debut > 60_000) console.log(`[empreintes-catalogue]   ${id} : ${Math.round((Date.now() - debut) / 1000)} s`);

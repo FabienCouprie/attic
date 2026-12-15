@@ -245,8 +245,7 @@
     "nonReproductible": {
       "metal-synth": "le RMS vaut 0.072048746, 0.072048747 ou 0.072048748 selon le passage (8 passages), la crête 0.623622060 toujours ; un écart au dernier chiffre, dans le rendu de Tone.js",
       "resonance-audio": "0.208006950/0.514672220 puis 0.174460345/0.482188106 ; l'impulsion de la réverbération tardive est un bruit tiré par Math.random (node_modules/resonance-audio/src/late-reflections.js:164)",
-      "resultante-schillinger": "sortie 2 : 0.052950674/0.701655507 puis 0.052772666/0.705360055 ; le bruit de la caisse claire et du charleston est tiré par Math.random, rendreBatterieMidi étant appelé sans graine et le composant n'ayant pas de réglage Graine",
-      "rythme-cantor": "graine 1 : la crête vaut 0.899122119 ou, 2 passages sur 8, 0.899122179, le RMS 0.098780089 toujours ; un écart de 6e-8 dans le rendu de l'OfflineAudioContext"
+      "resultante-schillinger": "sortie 2 : 0.052950674/0.701655507 puis 0.052772666/0.705360055 ; le bruit de la caisse claire et du charleston est tiré par Math.random, rendreBatterieMidi étant appelé sans graine et le composant n'ayant pas de réglage Graine"
     },
     "rienDeMesurable": {
       "batterie-synthetisee": "« le fichier MIDI n'a aucune note sur le canal 10 » : le MIDI d'essai n'a pas de batterie",

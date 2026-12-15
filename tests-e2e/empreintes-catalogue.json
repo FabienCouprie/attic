@@ -1093,9 +1093,9 @@
         "Graine": 1
       },
       "empreintes": [
-        "0.261550588/0.514942765"
+        "0.254196938/0.503183603"
       ],
-      "message": "PCA neuronale · 282 trames · 1025 bins · perte 1.0036 (base 1.0000) · arrêté par budget temps"
+      "message": "PCA neuronale · 282 trames · 1025 bins · perte 0.8923 (base 1.0000)"
     },
     "phase-vocoder-tempo": {
       "empreintes": [
@@ -1310,6 +1310,16 @@
         "courbe 0.429877644/1.000000000 · 278 valeurs · 278 paliers"
       ],
       "message": "moyenne 0.0015 · max 0.0039 à 2.43 s"
+    },
+    "rythme-cantor": {
+      "parametres": {
+        "Graine": 1
+      },
+      "empreintes": [
+        "0.098780089/0.899122119",
+        null
+      ],
+      "message": "4.0 s · grille Cantor · graine 1 · MIDI : 32 notes"
     },
     "rythme-euclidien": {
       "empreintes": [
