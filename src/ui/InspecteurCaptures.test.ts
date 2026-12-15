@@ -8,7 +8,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { CaptureMidiInspecteur, EnregistreurInspecteur } from "./InspecteurCaptures";
+import { CaptureMidiInspecteur, CaptureSystemeInspecteur, EnregistreurInspecteur } from "./InspecteurCaptures";
 import { arreterLesCaptures, captureDuNoeud } from "./captures-en-cours";
 import type { EcrivainDePrise } from "./prise-au-fil";
 
@@ -137,6 +137,81 @@ describe("le panneau de l'enregistreur", () => {
     await montrer(enregistreur("r", "D:/t/prises/vieille.webm"));
     await cliquer("attic-node-btn-record");
     expect(ouvertures).toEqual([["r", "micro", "D:/t/prises/vieille.webm"]]);
+  });
+
+  it("LE MAGNÉTOPHONE RESTE À L'ARRÊT, TOURNE PENDANT LA PRISE ET S'ARRÊTE AVEC ELLE", async () => {
+    const animation = () => conteneur.querySelector<HTMLElement>(".animation-enregistreur")!;
+    await montrer(enregistreur("r"));
+    expect(animation()).not.toBeNull();
+    expect(animation().dataset.actif).toBe("non");
+    expect(animation().classList.contains("actif")).toBe(false);
+    await cliquer("attic-node-btn-record");
+    expect(animation().dataset.actif).toBe("oui");
+    expect(animation().classList.contains("actif")).toBe(true);
+    await cliquer("attic-node-btn-stop");
+    expect(animation().dataset.actif).toBe("non");
+    expect(animation().classList.contains("actif")).toBe(false);
+  });
+
+  it("LE MAGNÉTOPHONE SE PLACE SOUS LA SECTION PÉRIPHÉRIQUE", async () => {
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: {
+        getUserMedia: async () => {
+          const piste = { readyState: "live", stop() { piste.readyState = "ended"; } };
+          pistes.push(piste);
+          return { getTracks: () => [piste] };
+        },
+        enumerateDevices: async () => [{ kind: "audioinput", deviceId: "d1", label: "Micro" }],
+      },
+    });
+    await montrer(enregistreur("r"));
+    await act(async () => { await new Promise((r) => setTimeout(r, 5)); });
+    const select = conteneur.querySelector("select");
+    const animation = conteneur.querySelector(".animation-enregistreur");
+    expect(select).not.toBeNull();
+    expect(animation).not.toBeNull();
+    expect(select!.compareDocumentPosition(animation!) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+  });
+});
+
+describe("le panneau de la capture système audio", () => {
+  it("A LE MÊME MAGNÉTOPHONE, qui suit la prise", async () => {
+    const audio = { readyState: "live", stop() { audio.readyState = "ended"; } };
+    const video = { readyState: "live", stop() { video.readyState = "ended"; } };
+    vi.stubGlobal("MediaStream", class {
+      private readonly pistes: unknown[];
+      constructor(pistes: unknown[]) { this.pistes = pistes; }
+      getTracks() { return this.pistes; }
+    });
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: {
+        getUserMedia: async () => ({ getTracks: () => [] }),
+        enumerateDevices: async () => [],
+        getDisplayMedia: async () => ({
+          getVideoTracks: () => [video],
+          getAudioTracks: () => [audio],
+          getTracks: () => [audio, video],
+        }),
+      },
+    });
+    racine ??= createRoot(conteneur);
+    await act(async () => {
+      racine!.render(createElement(CaptureSystemeInspecteur, {
+        noeud: { id: "s", data: { ficheId: "capture-systeme-audio", parametres: {} } },
+        onEnregistrer: () => {},
+        onOuvrirPrise: () => ecrivain,
+      }));
+    });
+    const animation = () => conteneur.querySelector<HTMLElement>(".animation-enregistreur")!;
+    expect(animation()).not.toBeNull();
+    expect(animation().dataset.actif).toBe("non");
+    await cliquer("attic-node-btn-record");
+    expect(animation().dataset.actif).toBe("oui");
+    expect(animation().classList.contains("actif")).toBe(true);
+    await cliquer("attic-node-btn-stop");
+    expect(animation().dataset.actif).toBe("non");
   });
 });
 
