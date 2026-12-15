@@ -45,6 +45,9 @@ pour empêcher.
 - **Aucun commit sans ordre explicite.** Travailler, vérifier, rendre compte ; attendre la demande.
 - **Aucune publication sans accord séparé** : pousser et ouvrir une pull request sont deux
   décisions distinctes de celle de committer.
+- **Une pull request n'est dite prête qu'avec ses contrôles distants verts.** Après une poussée ou
+  l'ouverture d'une PR, lire `gh pr checks <n>` et attendre ; un rouge se corrige sur la branche, se
+  pousse, puis les contrôles se relisent (contrat `scripts/contrat-controles.mjs`).
 - **Messages de commit en français, sans accents**, dans la forme `type(portee): resume`. Corps en
   paragraphes courts et capitalisés, qui disent ce qui a été mesuré. Terminer par la ligne de
   co-signature que l'outil impose.
@@ -55,7 +58,7 @@ pour empêcher.
   cohérentes qu'en un point de l'arbre : les régénérer avant de committer, et préférer un commit
   entier à plusieurs commits dont certains échoueraient à leurs propres gardes.
 
-## 3. Les sept contrats
+## 3. Les huit contrats
 
 Ils sont vérifiés automatiquement sous Claude Code, par les hooks déclarés dans
 `.claude/settings.json`. **Un autre harnais ne les déclenchera pas : ils s'appliquent quand même.**
@@ -140,6 +143,30 @@ git fetch origin && git rev-list --merges --parents HEAD..origin/master
 `git cherry-pick`, pousser cette branche et ouvrir une pull request pour elle. La même condition
 couvre la règle voisine : **une branche neuve après chaque fusion**, un commit ajouté sur une
 branche déjà fusionnée n'étant dans aucune pull request.
+
+### `scripts/contrat-controles.mjs` — ce qu'une pull request doit vérifier avant d'être dite prête
+
+**Après une poussée ou l'ouverture d'une pull request, lire les contrôles distants et attendre
+qu'ils soient tous verts avant de la dire prête.** Les vérifications locales ne voient pas CodeQL :
+le 2026-12-15, la PR #719 a été poussée avec `tsc`, `oxlint` et les tests ciblés verts, mais CodeQL
+rouge (`Incomplete multi-character sanitization` sur un `.replace(/<[^>]+>/g, "")` de
+`audio/metadonnees-fichier.ts`). Le rouge n'est apparu qu'après la poussée.
+
+Le contrat lit la pull request ouverte de la branche courante par `gh pr view --json` et son
+`statusCheckRollup`. Un contrôle terminé avec `SUCCESS`, `NEUTRAL` ou `SKIPPED` est vert ; un
+contrôle non terminé est en attente ; tout le reste est rouge, y compris une annulation ou un délai
+dépassé. Sans aucun contrôle publié, la PR n'est pas prête. Branché en `Stop`, il rend la main avec
+le code 2 tant qu'un contrôle n'est pas vert, et nomme ce qui bloque.
+
+```bash
+gh pr checks <numéro> --watch
+```
+
+**La sortie** : attendre ; si un contrôle est rouge, corriger sur la branche, pousser, puis relire
+les contrôles jusqu'à ce que tous soient verts. **Ce qu'il ne voit pas** : un dépôt hors réseau ou
+sans `gh` (il se tait pour ne pas casser la session), et une poussée qui ne concerne aucune pull
+request ouverte. La règle vaut dans tous les cas, y compris pour un harnais qui n'exécute pas les
+hooks.
 
 ### `scripts/contrat-arbre.mjs` — où une session a le droit de travailler
 
