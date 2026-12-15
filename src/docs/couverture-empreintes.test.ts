@@ -23,6 +23,11 @@
 // `tests-e2e/empreintes-hors-de-portee.json` sous une raison d'une liste fermée. Un composant neuf
 // qui n'a ni l'un ni l'autre fait tomber ce garde, et ce qu'une raison affirme se vérifie au
 // registre quand il peut le lire.
+//
+// LA BASE EST EN DEUX FICHIERS DEPUIS LE LOT 2. La base rapide, `empreintes.json`, rejouée par
+// `empreintes.spec.ts` sur chaque pull request ; la base complète, `empreintes-catalogue.json`,
+// rejouée par `empreintes-catalogue.spec.ts` dans la passe e2e hebdomadaire. « Dans la base » veut
+// dire dans l'une des deux, jamais dans les deux.
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -33,6 +38,7 @@ const RACINE = resolve(__dirname, "../..");
 const WORKERS = resolve(RACINE, "src", "workers");
 const SPEC = resolve(RACINE, "tests-e2e", "empreintes.spec.ts");
 const BASE = resolve(RACINE, "tests-e2e", "empreintes.json");
+const COMPLETE = resolve(RACINE, "tests-e2e", "empreintes-catalogue.json");
 const HORS_DE_PORTEE = resolve(RACINE, "tests-e2e", "empreintes-hors-de-portee.json");
 const ORDRE = resolve(RACINE, "src", "plugins", "ordre-du-catalogue.txt");
 
@@ -156,13 +162,13 @@ const EMPREINTABLES = new Set(["audio", "courbe", "spectrogramme"]);
  * classement : un composant qui entre dans la base l'abaisse, et un composant neuf ne peut pas y
  * être rangé sans qu'on le relève ici, dans le diff, au vu de tous.
  *
- * 246 au classement du 2026-12-14, sur bebd1a6d : 218 du premier relevé, puis 28 que le banc
- * n'atteint pas encore tel quel, 24 séquences dont la sortie Audio n'est rendue que branchée, un
- * mélangeur à deux entrées, une disposition à imposer, et deux composants qui attendaient Vosk.
+ * 246 au classement du 2026-12-14, sur bebd1a6d. 222 sont entrés dans la base complète au lot 2 ;
+ * restent les 24 séquences dont la sortie Audio n'est rendue que branchée (`plugins/sortie-audio.ts`),
+ * ce que le banc ne fait pas encore.
  */
-const PLAFOND_A_EMPREINDRE = 246;
+const PLAFOND_A_EMPREINDRE = 24;
 
-interface Fiche { id: string; sorties?: { type: string }[] }
+interface Fiche { id: string; sorties?: { type: string }[]; parametres?: { nom: string }[] }
 
 /**
  * Ce que chaque raison affirme, et que le registre permet de vérifier. Une raison sans contrôle
@@ -195,7 +201,18 @@ interface HorsDePortee { raisons: Record<string, string>; composants: Record<str
 const lireJson = <T>(chemin: string): T => JSON.parse(readFileSync(chemin, "utf8")) as T;
 const catalogue = () => readFileSync(ORDRE, "utf8").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
 const surveilles = () => [...readFileSync(SPEC, "utf8").matchAll(/\{\s*id:\s*"([^"]+)"/g)].map((m) => m[1]);
-const base = () => Object.keys(lireJson<{ composants: Record<string, unknown> }>(BASE).composants);
+const baseRapide = () => Object.keys(lireJson<{ composants: Record<string, unknown> }>(BASE).composants);
+
+interface EntreeComplete {
+  parametres?: Record<string, string | number>;
+  entreesAudio?: number[];
+  empreintes: (string | null)[] | null;
+  message: string | null;
+}
+interface BaseComplete { frequence: number; dureeSec: number; composants: Record<string, EntreeComplete> }
+const baseComplete = () => lireJson<BaseComplete>(COMPLETE);
+/** Les deux bases ensemble : un composant est « dans la base » s'il est dans l'une ou l'autre. */
+const base = () => [...baseRapide(), ...Object.keys(baseComplete().composants)];
 
 /** `id → raison`, à plat, pour les cas qui ne regardent pas la raison. */
 function declares(h: HorsDePortee): Map<string, string> {
@@ -207,9 +224,9 @@ function declares(h: HorsDePortee): Map<string, string> {
 describe("le catalogue entier, empreint ou déclaré hors de portée", () => {
   const h = lireJson<HorsDePortee>(HORS_DE_PORTEE);
 
-  it("LA BASE ET LA LISTE DU SPEC SONT LES MÊMES : une ligne que le spec ne rejoue pas ne garde rien", () => {
+  it("LA BASE RAPIDE ET LA LISTE DU SPEC SONT LES MÊMES : une ligne que le spec ne rejoue pas ne garde rien", () => {
     const s = new Set(surveilles());
-    const b = new Set(base());
+    const b = new Set(baseRapide());
     expect([...b].filter((id) => !s.has(id)),
       "Ces composants ont une empreinte que `empreintes.spec.ts` ne rejoue jamais : ajoutez-les à SURVEILLES.")
       .toEqual([]);
@@ -225,10 +242,14 @@ describe("le catalogue entier, empreint ou déclaré hors de portée", () => {
     const ni = cat.filter((id) => !b.has(id) && !d.has(id));
     expect(ni, ["",
       "Ces composants du catalogue n'ont ni empreinte ni raison d'en être privés.",
-      "Ou bien ajoutez-les à SURVEILLES dans tests-e2e/empreintes.spec.ts et établissez leur empreinte",
-      "(voir AGENTS.md, section 5), ou bien déclarez-les dans tests-e2e/empreintes-hors-de-portee.json,",
+      "Ou bien établissez leur empreinte : dans la base complète, tests-e2e/empreintes-catalogue.json",
+      "(son spec dit comment), ou dans la base rapide (SURVEILLES de tests-e2e/empreintes.spec.ts,",
+      "voir AGENTS.md, section 5). Ou bien déclarez-les dans tests-e2e/empreintes-hors-de-portee.json,",
       "sous une des raisons de ce fichier, avec le détail qu'elle exige :", ...ni.map((id) => `  ${id}`), ""].join("\n"))
       .toEqual([]);
+    const rapide = new Set(baseRapide());
+    expect(Object.keys(baseComplete().composants).filter((id) => rapide.has(id)),
+      "Ces composants sont dans la base rapide ET dans la base complète : une seule les tient.").toEqual([]);
     expect(cat.filter((id) => b.has(id) && d.has(id)),
       "Ces composants sont dans la base ET déclarés hors de portée : retirez leur déclaration.").toEqual([]);
     expect([...d.keys()].filter((id) => !cat.includes(id)),
@@ -256,6 +277,28 @@ describe("le catalogue entier, empreint ou déclaré hors de portée", () => {
     expect(faux, "ces déclarations sont démenties par le registre : rangez-les sous leur vraie raison").toEqual([]);
   });
 
+  // UNE CONDITION MAL ÉCRITE NE SE VOIT PAS AU BANC : un réglage dont le nom ne mord sur rien est
+  // ignoré, et le composant est mesuré à son défaut, vert, sur autre chose que ce qu'on croit.
+  it("LA BASE COMPLÈTE EST BIEN FORMÉE, et ses conditions désignent des réglages qui existent", () => {
+    const c = baseComplete();
+    const r = lireJson<{ frequence: number; dureeSec: number }>(BASE);
+    expect([c.frequence, c.dureeSec], "les deux bases ne sont pas écrites aux mêmes réglages du banc")
+      .toEqual([r.frequence, r.dureeSec]);
+    const parId = new Map((toutesLesFiches as Fiche[]).map((f) => [f.id, f]));
+    const fautes = Object.entries(c.composants).flatMap(([id, e]) => {
+      const f = parId.get(id);
+      if (!f) return [`${id} : absent du registre`];
+      const noms = new Set((f.parametres ?? []).map((p) => p.nom));
+      return [
+        ...(!Array.isArray(e.empreintes) || !e.empreintes.some((x) => typeof x === "string")
+          ? ["aucune empreinte écrite : ECRIRE_EMPREINTES_CATALOGUE=1"] : []),
+        ...Object.keys(e.parametres ?? {}).filter((n) => !noms.has(n)).map((n) => `réglage « ${n} » inconnu de la fiche`),
+        ...(e.entreesAudio ?? []).filter((k) => !Number.isInteger(k) || k < 0).map((k) => `rang d'entrée ${k} invalide`),
+      ].map((x) => `${id} : ${x}`);
+    });
+    expect(fautes, "ces entrées de tests-e2e/empreintes-catalogue.json sont fautives").toEqual([]);
+  });
+
   it("LA DETTE « À EMPREINDRE » NE FAIT QUE DÉCROÎTRE", () => {
     const n = Object.keys(h.composants.aEmpreindre ?? {}).length;
     expect(n, [
@@ -269,11 +312,11 @@ describe("le catalogue entier, empreint ou déclaré hors de portée", () => {
   // LE NOMBRE ANNONCÉ EN TOUTES LETTRES A DÉJÀ VIEILLI : le commentaire de la CI disait 72 composants
   // et 38 workers quand la base en tenait 94 et 43. Celui d'AGENTS.md est relu par
   // `generer-catalogue.test.ts` ; celui de la CI ne l'était par personne.
-  it("LE NOMBRE DE COMPOSANTS ET DE WORKERS ANNONCÉ PAR LA CI EST CELUI DE LA BASE", () => {
+  it("LE NOMBRE DE COMPOSANTS ET DE WORKERS ANNONCÉ PAR LA CI EST CELUI DE LA BASE RAPIDE", () => {
     const workers = new Set([...readFileSync(SPEC, "utf8").matchAll(/worker:\s*"([^"]+)"/g)].map((m) => m[1])).size;
     const ci = /pour (\d+) composants et (\d+) workers de calcul/.exec(readFileSync(resolve(RACINE, ".github/workflows/ci.yml"), "utf8"));
     expect(ci, "le motif « pour N composants et M workers de calcul » ne mord plus sur ci.yml").not.toBeNull();
     expect([Number(ci![1]), Number(ci![2])], "le commentaire de l'étape « Empreintes des composants » de ci.yml")
-      .toEqual([base().length, workers]);
+      .toEqual([baseRapide().length, workers]);
   });
 });
