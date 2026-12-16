@@ -44,4 +44,10 @@ describe("la profondeur d'export", () => {
       expect(p.noteEn).not.toMatch(/[éèêàçùîôûï]/);
     }
   });
+
+  it("l'annotation des seize bits se limite au support, dans chaque langue", () => {
+    const seize = PROFONDEURS.find((p) => p.valeur === 16)!;
+    expect(seize.note).toBe("Disque compacte");
+    expect(seize.noteEn).toBe("compact disk");
+  });
 });
