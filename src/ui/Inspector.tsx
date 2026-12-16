@@ -306,7 +306,7 @@ export function Inspector({ noeud, def, onChangerParametre, onChargerFichier, on
 
       {def.parametres.map((p) => {
         // Paramètres internes (ex: chemin persisté) — pas d'affichage
-        if (p.hidden) return null;
+        if (p.hidden || p.visible?.(noeud.data) === false) return null;
         // UNE BORNE DE MODULATION NE S'AFFICHE JAMAIS SEULE. Détachée de ce qu'elle borne, elle ne
         // veut rien dire — « Modulation min » à 200 ne dit ni de quoi ni en quelle unité. Elle est
         // rendue avec le paramètre qu'elle pilote, ou pas du tout quand aucune courbe n'est

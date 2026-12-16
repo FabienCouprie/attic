@@ -136,6 +136,20 @@ describe("les pertes d'un chargement", () => {
       expect(n.data!.parametres, "« Gain » est vivant : il ne part pas chez « Niveau »").toEqual({ Gain: 3 });
     });
 
+    it("UNE VALEUR HÉRITÉE D'UNE FICHE FUSIONNÉE EST POSÉE si le fichier ne l'a pas, jamais par-dessus sa valeur", () => {
+      const def: FicheMinimale = {
+        parametres: [{ nom: "Mode" }, { nom: "Durée" }],
+        reglagesHerites: { "ancienne-fiche": { Mode: 1 } },
+      };
+      const fusion: Record<string, FicheMinimale> = { "ancienne-fiche": def, "nouvelle-fiche": def };
+      const ancien = noeud("n-1", "ancienne-fiche", { Durée: 9 });
+      expect(traduireNomsHerites([ancien], (id) => fusion[id])).toBe(1);
+      expect(ancien.data!.parametres).toEqual({ Durée: 9, Mode: 1 });
+      const choisi = noeud("n-2", "ancienne-fiche", { Durée: 9, Mode: 0 });
+      expect(traduireNomsHerites([choisi], (id) => fusion[id])).toBe(0);
+      expect(choisi.data!.parametres, "la valeur du fichier l'emporte").toEqual({ Durée: 9, Mode: 0 });
+    });
+
     it("et une note, un cadre ou une bulle n'ont rien à traduire", () => {
       const n = noeud("n-1", "comment", { Vieux: 1 });
       expect(traduireNomsHerites([n], avec)).toBe(0);

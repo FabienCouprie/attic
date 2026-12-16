@@ -3,7 +3,7 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **556 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **555 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
@@ -13,7 +13,7 @@ Attic ships **556 components** in **7 categories** and **65 families**. Every na
 | [Processing](#processing) | 258 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (44) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
 | [Visualization](#visualization) | 47 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (9) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
 | [Outputs](#outputs) | 15 | [Export](#export) (7) · [Monitoring](#monitoring) (8) |
-| [Collections](#collections) | 15 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (6) · [Export](#export-1) (6) · [Playback](#playback) (1) |
+| [Collections](#collections) | 14 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (6) · [Export](#export-1) (5) · [Playback](#playback) (1) |
 | [Meta-components](#meta-components) | 2 | [Boundary](#boundary) (2) |
 | [Other & lab](#other--lab) | 99 | [Circle](#circle) (14) · [Csound wrapper](#csound-wrapper) (10) · [Generation](#generation-2) (4) · [Harmonization](#harmonization) (8) · [Installation](#installation) (1) · [Learning](#learning) (2) · [Magenta](#magenta) (7) · [Multichannel](#multichannel) (6) · [Processors](#processors) (3) · [Speech to Text](#speech-to-text) (5) · [Test zone](#test-zone) (6) · [Text](#text-2) (16) · [Theory](#theory) (10) · [Video](#video) (7) |
 
@@ -11290,9 +11290,8 @@ Batch-processes a folder: converts all audio files (WAV, OGG…) to MP3 in the o
 | [Coordinates on Map](#coordinates-on-map) | Projects 2D coordinates received as input (e.g. the Coordinates output of Track classification) onto a fictional map, same visual engine (style, aesthetic) as Sound Map, but point position reflects upstream-computed similarity instead of being random. |
 | [Cover Art Generator](#cover-art-generator) | Generates a procedural album cover (SVG) from a prompt + title. |
 | [Exhibition Gallery](#exhibition-gallery) | Generates a visual HTML gallery with procedural cover art from a directory of MP3 files, hung in folder order or in the order of received coordinates. |
-| [Fractal Video Generator](#fractal-video-generator) | Draws a succession of animated fractal figures, frame by frame, and returns a silent MP4 film. |
 | [Sound Map](#sound-map) | Loads an audio folder and generates an interactive HTML map of a fictional city or a concentric map with several aesthetics, openable in a browser. |
-| [Video Generator](#video-generator) | Draws an animated figure frame by frame, with trails, particles and glow, and returns a silent MP4 film. |
+| [Video Generator](#video-generator) | Draws an animated figure or a succession of fractal figures, frame by frame, with trails and palette, and returns a silent MP4 film. |
 
 #### Coordinates on Map
 
@@ -11362,38 +11361,6 @@ Generates an HTML gallery from a directory of MP3 files: an index.html at the ro
 | Order | choice | Coordinates: X then Y | Folder order / Coordinates: X then Y / Coordinates: Y then X | Order in which the tracks are hung. With no Coordinates input connected, folder order applies in every case. With it, the chosen axis leads and the other breaks ties. |
 | Visual seed | number | 0 | 0 – 999999, step 1 | Seed for procedural cover art (0 = random). Same seed = same covers. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
 
-#### Fractal Video Generator
-
-`fractales-film` · Collections → Export
-
-*Draws a succession of animated fractal figures, frame by frame, and returns a silent MP4 film.*
-
-Builds a silent film: six fractal figures follow one another on screen, rendered as MP4. The cycle runs through the Koch snowflake, the Sierpinski triangle, Cantor dust, the Dragon curve, the Barnsley fern and the Mandelbrot set. Each figure is built during its time: the recursions descend level by level, the fern thickens point by point, the Mandelbrot set grows through a zoom. Trailing lets the previous strokes fade beneath the next figure, and additive composition brightens crossings. « Duration » sets the length of the film, « Time per figure » the time spent on each figure before moving to the next, and « Depth » the fineness of the recursion. « Starting figure » chooses the one the cycle begins with. « Initial rate », « Final rate », « Hue », « Hue journey », « Saturation », « Lightness », « Breathing » and « Seed » set the series of pulses that the figures' scale and colour depend on. « Prompt » gives a few words from which the palette is deduced; left empty, the colour follows the pulses' hue. « Definition » and « Frame rate » set the number of frames to compute, the duration times the rate. « Bitrate » sets the file's weight, in megabits per second. « Trailing » sets how long the trails last: high, the image clears fast; low, everything trails. The « Video » output returns the film. It is also watched inside the node and saved by its button; until it is saved, the file exists only in memory. The message gives the number of frames, the weight and the computing time.
-
-| Port | Name | Type | |
-|---|---|---|---|
-| output | Video | video |  |
-
-| Parameter | Type | Default | Values | Description |
-|---|---|---|---|---|
-| Duration | slider | 20 s | 2 – 120 s, step 1 | Length of the film. It multiplies the frame rate to give the number of frames to compute. |
-| Time per figure | slider | 3 s | 0.5 – 10 s, step 0.1 | Time a figure fills the screen before the next one. The six-figure cycle starts over after the sixth. |
-| Depth | slider | 4 | 1 – 5, step 1 | Fineness of each figure's recursion. The higher it is, the deeper the levels go and the more the drawing costs. |
-| Starting figure | choice | Koch snowflake | Koch snowflake / Sierpinski triangle / Cantor dust / Dragon curve / Barnsley fern / Mandelbrot set | Figure the cycle begins with. The six figures follow in order: Koch snowflake, Sierpinski triangle, Cantor dust, Dragon curve, Barnsley fern, Mandelbrot set. |
-| Initial rate | slider | 1.6 /s | 0.2 – 12 /s, step 0.1 | Strikes per second at the start. |
-| Final rate | slider | 3.2 /s | 0.2 – 12 /s, step 0.1 | Strikes per second at the end. Different from the initial one, the rhythm speeds up or slows down throughout. |
-| Hue | slider | 210 ° | 0 – 359 °, step 1 | Starting colour. |
-| Hue journey | slider | 150 ° | -720 – 720 °, step 15 | How far the colour turns over the whole duration. |
-| Saturation | slider | 70 % | 0 – 100 %, step 1 | Colour saturation. |
-| Lightness | slider | 55 % | 0 – 100 %, step 1 | Colour lightness. |
-| Breathing | slider | 80 % | 0 – 100 %, step 1 | How much the scale varies from one strike to the next. |
-| Seed | slider | 7 | 0 – 999999, step 1 | Seed of the draw. Same seed, same film. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
-| Definition | choice | 1280 × 720 | 960 × 540 / 1280 × 720 / 1920 × 1080 | Picture size. It weighs on the encoding time, which is the main part of the computation. |
-| Frame rate | slider | 30 /s | 12 – 60 /s, step 1 | Frames per second. The number of frames to compute is the duration times this rate. |
-| Bitrate | slider | 6 Mb/s | 1 – 20 Mb/s, step 1 | Picture bitrate. It sets the file's weight: the duration times the bitrate. |
-| Trailing | slider | 24 % | 2 – 100 %, step 1 | Share of background laid down at each frame. High, the previous frame clears fast; low, everything leaves a trail. |
-| Prompt | text | — |  | A few words from which the palette is deduced: fire, ocean, forest, night, neon, pastel, synthwave, sepia and a dozen other worlds. Left empty, the colour follows the pulses' hue. |
-
 #### Sound Map
 
 `carte-sonore` · Collections → Export
@@ -11417,9 +11384,9 @@ Loads a folder of audio files and generates a fictional city map on each run. Co
 
 `cercle-film` · Collections → Export
 
-*Draws an animated figure frame by frame, with trails, particles and glow, and returns a silent MP4 film.*
+*Draws an animated figure or a succession of fractal figures, frame by frame, with trails and palette, and returns a silent MP4 film.*
 
-Builds a silent film: a series of pulses drives a moving image, rendered as MP4. The drawing is made frame by frame on a canvas, which gives effects a declarative animation does not. Trailing covers the previous frame with a translucent background instead of erasing it, and the shapes leave a trail. The figures compose in additive mode: two shapes that cross brighten instead of masking each other, which makes a cluster of particles glow. Four figures overlay. The core beats at the centre, brief attack and exponential fall. A ring is born at each strike, opens and dies out. Particles leave each strike along rays, and fade. A polygon turns around the core, and its number of vertices follows the colour's Camelot slot: the figure changes shape when the hue changes slot. « Duration », « Initial rate », « Final rate », « Hue », « Hue journey », « Saturation », « Lightness », « Breathing » and « Seed » set the series of pulses, hence the rhythm and the colour of the image. « Shape » and « Target shape » name the two forms the film morphs between, and « Morphing » says how much of the journey is travelled over the duration: at zero, the starting shape holds the whole film. « Style » chooses the hand that draws the outlines, which varies the stroke width, how many times it is gone over, its offset, its continuity and its fill. « Prompt » gives a few words from which the palette is deduced, and left empty, the colour follows the pulses' hue. « Definition » and « Frame rate » set the number of frames to compute, which is what the film costs: the duration times the frame rate. « Bitrate » sets the file's weight, in megabits per second. « Trailing » sets how long the trails last: high, the image clears fast; low, everything trails. « Particles » gives their number per strike, and zero removes them. « Ring life » gives the time a ring takes to open and vanish. The « Video » output returns the film. It is also watched inside the node and saved by its button; until it is saved, the file exists only in memory. The message gives the number of frames, the weight and the computing time.
+The Video Generator builds a silent film, rendered as MP4, frame by frame on a canvas. The « Fractal » box chooses what is drawn: unchecked, an animated figure driven by a series of pulses; checked, six fractal figures following one another. Only the settings of the active mode are shown in the inspector. In circle mode, trailing covers the previous frame with a translucent background instead of erasing it, and the shapes leave a trail. The figures compose in additive mode: two shapes that cross brighten instead of masking each other. Four figures overlay: the core beats at the centre, a ring is born at each strike and dies out, particles leave along rays, and a polygon turns around the core, its number of vertices following the colour's Camelot slot. In fractal mode, the cycle runs through the Koch snowflake, the Sierpinski triangle, Cantor dust, the Dragon curve, the Barnsley fern and the Mandelbrot set. Each figure is built during its time: the recursions descend level by level, the fern thickens point by point, the Mandelbrot set grows through a zoom. Trailing lets the previous strokes fade beneath the next figure, and additive composition brightens crossings. « Fractal » checks fractal mode; unchecked, the film shows the animated circle figure. « Duration » sets the length of the film. In fractal mode, « Time per figure » gives the time spent on each figure before the next one, « Depth » the fineness of the recursion, and « Starting figure » the one the cycle begins with. « Initial rate », « Final rate », « Hue », « Hue journey », « Saturation », « Lightness », « Breathing » and « Seed » set the series of pulses, hence the rhythm and the colour of the image, in both modes. « Definition » and « Frame rate » set the number of frames to compute, which is what the film costs: the duration times the frame rate. « Bitrate » sets the file's weight, in megabits per second. « Trailing » sets how long the trails last: high, the image clears fast; low, everything trails. « Prompt » gives a few words from which the palette is deduced, and left empty, the colour follows the pulses' hue. In circle mode only, « Particles » gives their number per strike and zero removes them, and « Ring life » gives the time a ring takes to open and vanish. « Shape » and « Target shape » name the two forms the film morphs between, « Morphing » says how much of the journey is travelled over the duration, and « Style » chooses the hand that draws the outlines. The « Video » output returns the film. It is also watched inside the node and saved by its button; until it is saved, the file exists only in memory. The message gives the number of frames, the weight and the computing time.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -11427,26 +11394,30 @@ Builds a silent film: a series of pulses drives a moving image, rendered as MP4.
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Duration | slider | 20 s | 2 – 120 s, step 1 | Length of the film, and of the music it carries. It multiplies the frame rate to give the number of frames to compute, which is what the render costs. |
+| Fractal | checkbox | 0 | 0 / 1 | Checked, draws the six fractal figures instead of the animated circle figure. Unchecked, the fractal settings are hidden; checked, the circle settings are. |
+| Duration | slider | 20 s | 2 – 120 s, step 1 | Length of the film. It multiplies the frame rate to give the number of frames to compute, which is what the render costs. |
+| Time per figure | slider | 3 s | 0.5 – 10 s, step 0.1 | Time a fractal figure fills the screen before the next one. The six-figure cycle starts over after the sixth. No effect when « Fractal » is unchecked. |
+| Depth | slider | 4 | 1 – 5, step 1 | Fineness of the fractal figures' recursion. The higher it is, the deeper the levels go and the more the drawing costs. No effect when « Fractal » is unchecked. |
+| Starting figure | choice | Koch snowflake | Koch snowflake / Sierpinski triangle / Cantor dust / Dragon curve / Barnsley fern / Mandelbrot set | Fractal figure the cycle begins with. The six figures follow in order: Koch snowflake, Sierpinski triangle, Cantor dust, Dragon curve, Barnsley fern, Mandelbrot set. No effect when « Fractal » is unchecked. |
 | Initial rate | slider | 1.6 /s | 0.2 – 12 /s, step 0.1 | Strikes per second at the start. |
 | Final rate | slider | 3.2 /s | 0.2 – 12 /s, step 0.1 | Strikes per second at the end. Different from the initial one, the rhythm speeds up or slows down throughout. |
-| Hue | slider | 210 ° | 0 – 359 °, step 1 | Starting colour. It also gives the key, through the Camelot slot of the sector it falls in. |
-| Hue journey | slider | 150 ° | -720 – 720 °, step 15 | How far the colour turns over the whole duration. The music modulates with it, and the polygon changes its number of vertices at each slot crossed. |
-| Saturation | slider | 70 % | 0 – 100 %, step 1 | Colour saturation. Above half, the Camelot slots are major; below, minor. |
+| Hue | slider | 210 ° | 0 – 359 °, step 1 | Starting colour. It also gives the key in circle mode, through the Camelot slot of the sector it falls in. |
+| Hue journey | slider | 150 ° | -720 – 720 °, step 15 | How far the colour turns over the whole duration. In circle mode, the polygon changes its number of vertices at each slot crossed. |
+| Saturation | slider | 70 % | 0 – 100 %, step 1 | Colour saturation. In circle mode, above half the Camelot slots are major, below minor. |
 | Lightness | slider | 55 % | 0 – 100 %, step 1 | Colour lightness. |
-| Breathing | slider | 80 % | 0 – 100 %, step 1 | How much the radius varies from one strike to the next. |
+| Breathing | slider | 80 % | 0 – 100 %, step 1 | How much the scale varies from one strike to the next. |
 | Seed | slider | 7 | 0 – 999999, step 1 | Seed of the draw. Same seed, same film. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
 | Definition | choice | 1280 × 720 | 960 × 540 / 1280 × 720 / 1920 × 1080 | Picture size. It weighs on the encoding time, which is the main part of the computation. |
 | Frame rate | slider | 30 /s | 12 – 60 /s, step 1 | Frames per second. The number of frames to compute is the duration times this rate, and that is what sets the render time. |
 | Bitrate | slider | 6 Mb/s | 1 – 20 Mb/s, step 1 | Picture bitrate. It sets the file's weight: the duration times the bitrate. |
 | Trailing | slider | 24 % | 2 – 100 %, step 1 | Share of background laid down at each frame. High, the previous frame clears fast; low, everything leaves a trail. |
-| Particles | slider | 14 | 0 – 40, step 1 | Number of particles thrown by each strike. At zero there are none. |
-| Ring life | slider | 1.6 s | 0.2 – 6 s, step 0.1 | Time a ring takes to open and vanish. Long, the rings overlap. |
-| Shape | choice | Circle | Circle / Oval / Diamond / Square / Triangle / Pentagon / Hexagon / Star / Six-pointed star / Flower / Rosette / Astroid / Drop / Cross / Lens | The starting shape. All are settings of one same equation, the Gielis superformula, which allows passing from one to another without a break. |
-| Target shape | choice | Star | Circle / Oval / Diamond / Square / Triangle / Pentagon / Hexagon / Star / Six-pointed star / Flower / Rosette / Astroid / Drop / Cross / Lens | The shape the film deforms towards over the duration. |
-| Style | choice | Style 5 | Style 1 / Style 2 / Style 3 / Style 4 / Style 5 / Style 6 / Style 7 / Style 8 / Style 9 / Style 10 / Style 11 / Style 12 | The hand that draws. The shape does not change, the way it is laid down does. 1: a thin stroke, alone. 2: the outline and the chords joining its opposite points. 3: the radius rippled by a sine, fourteen waves around the turn. 4: dots sown along the outline, spaced at random. 5: five nested outlines, from full to a third. 6: the outline filled flat, plus a half disc. 7: the outline as a stencil, filled with stripes. 8: the outline broken into tesserae parted by gaps. 9: a cross at each vertex. 10: a stroke three times thicker, doubled by an offset shadow. 11: three copies offset in cyan, magenta and white. 12: three wide translucent strokes laid over each other. |
+| Particles | slider | 14 | 0 – 40, step 1 | Number of particles thrown by each strike in circle mode. At zero there are none. No effect when « Fractal » is checked. |
+| Ring life | slider | 1.6 s | 0.2 – 6 s, step 0.1 | Time a ring takes to open and vanish in circle mode. Long, the rings overlap. No effect when « Fractal » is checked. |
+| Shape | choice | Circle | Circle / Oval / Diamond / Square / Triangle / Pentagon / Hexagon / Star / Six-pointed star / Flower / Rosette / Astroid / Drop / Cross / Lens | The starting shape in circle mode. All are settings of one same equation, the Gielis superformula, which allows passing from one to another without a break. No effect when « Fractal » is checked. |
+| Target shape | choice | Star | Circle / Oval / Diamond / Square / Triangle / Pentagon / Hexagon / Star / Six-pointed star / Flower / Rosette / Astroid / Drop / Cross / Lens | The shape the film deforms towards over the duration in circle mode. No effect when « Fractal » is checked. |
+| Style | choice | Style 5 | Style 1 / Style 2 / Style 3 / Style 4 / Style 5 / Style 6 / Style 7 / Style 8 / Style 9 / Style 10 / Style 11 / Style 12 | The hand that draws in circle mode: 1 a thin stroke alone; 2 the outline and its chords; 3 the rippled radius; 4 sown dots; 5 five nested outlines; 6 a flat fill and a half disc; 7 stripes; 8 tesserae; 9 a cross at each vertex; 10 a thick stroke and a shadow; 11 three cyan, magenta and white copies; 12 three wide translucent strokes. No effect when « Fractal » is checked. |
 | Prompt | text | — |  | A few words from which the palette is deduced: fire, ocean, forest, night, neon, pastel, synthwave, sepia and a dozen other worlds. Left empty, the colour follows the pulses' hue. |
-| Morphing | slider | 100 % | 0 – 100 %, step 1 | How much of the journey towards the target shape is travelled over the duration. At zero the starting shape holds the whole film; at a hundred it ends exactly on the target shape. |
+| Morphing | slider | 100 % | 0 – 100 %, step 1 | How much of the journey towards the target shape is travelled over the duration, in circle mode. At zero the starting shape holds the whole film; at a hundred it ends exactly on the target shape. No effect when « Fractal » is checked. |
 
 ### Playback
 
