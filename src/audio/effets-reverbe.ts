@@ -5,6 +5,7 @@
 
 import { poserParam } from "./automation";
 import { traiterParPaires } from "./multicanal";
+import { calerMouilleSurEntree, calerSortieSurEntree, melangerReverbesSecMouille, normaliserReponseEnergie } from "./reverbes-niveau-rendu";
 
 /**
  * Les nombres de canaux qu'un convolueur accepte pour sa réponse impulsionnelle.
@@ -25,18 +26,17 @@ export const TEMPS_REVERB_MAX = 10;
 /**
  * La réverbération d'un son à n'importe quel nombre de canaux.
  *
- * Un, deux et quatre canaux passent par le chemin d'origine, au bit près : les empreintes
- * enregistrées du dépôt en dépendent. Les autres sont traités PAR PAIRES, comme les trois nœuds
- * SoundTouch le font depuis le 2026-10-21 et pour la même raison — une bibliothèque qui ne sait
- * pas compter au-delà de deux voies ne doit pas pour autant faire tomber un 5.1.
+ * Un, deux et quatre canaux passent par le même calcul, et les autres sont traités PAR PAIRES, comme
+ * les trois nœuds SoundTouch le font depuis le 2026-10-21 et pour la même raison — une bibliothèque
+ * qui ne sait pas compter au-delà de deux voies ne doit pas pour autant faire tomber un 5.1.
  *
  * « DECAY » N'EST PAS UN TEMPS, et sa documentation l'a dit jusqu'au 2026-11-30 (« Temps de déclin »,
  * en secondes). C'est l'exposant de l'enveloppe (1 − t/D)^decay, sur la durée D que fixe la taille :
  * plus il est grand, plus la queue tombe tôt. En décibels, cette chute part lentement et plonge à la
  * fin de D, si bien qu'elle n'a pas un temps de réverbération mais plusieurs : à taille 30 et decay
  * 2, la décroissance initiale (EDT) vaut 4,45 s, le T30 2,53 s, et la queue passe sous −60 dB dès
- * 1,87 s (mesuré sur la fiche le 2026-11-30). CE CHEMIN EST GARDÉ AU BIT PRÈS, temps de
- * réverbération nul : un graphe enregistré en dépend, et l'empreinte du composant le tient.
+ * 1,87 s (mesuré sur la fiche le 2026-11-30). Le temps de réverbération nul garde cette forme de
+ * chute ; seul le niveau du mouillé a été harmonisé depuis, avec les autres réverbérations.
  *
  * LE TEMPS DE RÉVERBÉRATION, au-dessus de zéro, est celui de la norme ISO 3382-1 : la réponse
  * décroît en exponentielle et perd 60 dB en ce temps, où elle s'arrête. L'EDT, le T20 et le T30 y
@@ -84,30 +84,29 @@ export async function appliquerReverberation(
     }
   }
 
+  // La réponse est ramenée à l'unité d'énergie, et le convolueur ne la renormalise pas lui-même :
+  // sa règle dépend de la longueur de la réponse, d'où dix décibels d'écart entre deux réverbérations
+  // pourtant comparables. Voir `audio/reverbes-niveau.ts`.
+  normaliserReponseEnergie(impulsion);
+
   const source = offline.createBufferSource();
   source.buffer = entree;
 
   const convolueur = offline.createConvolver();
+  // `normalize` AVANT `buffer` : le nœud applique sa normalisation à l'affectation du tampon.
+  convolueur.normalize = false;
   convolueur.buffer = impulsion;
-  convolueur.normalize = true;
 
-  // Le mélange accepte une courbe. Sans elle, un nombre est posé comme avant, au bit près : c'est
-  // `poserParam` qui tient cette règle, et les empreintes enregistrées avant l'ajout la vérifient.
-  const borne = (x: number) => Math.max(0, Math.min(100, x)) / 100;
-  const gainSec = offline.createGain();
-  poserParam(gainSec.gain, mix, duree, (x) => 1 - borne(x));
-  const gainHumide = offline.createGain();
-  poserParam(gainHumide.gain, mix, duree, borne);
-
-  source.connect(gainSec);
-  gainSec.connect(offline.destination);
-
+  // Le mouillé seul est rendu, puis calibré sur l'énergie de l'entrée et mélangé en JS : c'est ce
+  // calage par son qui assure qu'une même entrée ressort au même niveau d'une réverbération à l'autre.
   source.connect(convolueur);
-  convolueur.connect(gainHumide);
-  gainHumide.connect(offline.destination);
-
+  convolueur.connect(offline.destination);
   source.start(0);
-  return offline.startRendering();
+  const humide = await offline.startRendering();
+  calerMouilleSurEntree(entree, humide);
+  const sortie = melangerReverbesSecMouille(entree, humide, mix);
+  calerSortieSurEntree(entree, sortie);
+  return sortie;
 }
 
 

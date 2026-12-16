@@ -8374,7 +8374,7 @@ Reverberates a percussive sound and cuts its tail dead, driven by the dry sound.
 | Hold | slider | 0.2 s | 0.02 – 1 s, step 0.01 | How long the gate stays open after the last attack. It sets the length of the tail heard: two tenths of a second give the 1985 snare. |
 | Release | slider | 0.01 s | 0.002 – 0.3 s, step 0.002 | Closing time. Short, it is the cleaver; beyond a hundred milliseconds or so one hears a fade and the effect vanishes. |
 | Threshold | slider | -40 dB | -60 – -10 dB, step 1 | Dry level above which the gate opens. Too low and it stays open on hiss; too high and soft hits no longer trigger anything. |
-| Mix | slider | 60 % | 0 – 100 %, step 1 | Proportion of reverb added. At 0 %, the output is the input. |
+| Mix | slider | 60 % | 0 – 100 %, step 1 | Balance between dry sound and gated reverb, at constant power: at 0 %, the output is the input; at 100 %, the reverb alone. |
 | Seed | slider | 1 | 0 – 999999, step 1 | Seed of the room's response. The same seed replays the same room. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
 | Modulation min | slider | 0 % | 0 – 100 %, step 1 | Value of « Mix » that a connected curve's zero means. With no curve, this setting does nothing. |
 | Modulation max | slider | 100 % | 0 – 100 %, step 1 | Value of « Mix » that the curve's one means. With no curve, this setting does nothing. |
@@ -8448,7 +8448,7 @@ A reverb whose tail rises an octave at each pass, receding as it climbs. The eff
 | Feedback | slider | 60 % | 0 – 95 %, step 1 | What goes back into the loop at each pass. It alone decides the decay, since the response was normalised in energy. |
 | Transposition | slider | 12 semitones | -12 – 24 semitones, step 1 | What the loop transposes at each pass. Twelve gives the classic shimmer octave; seven gives a fifth that stacks chords; negative values descend, which thickens instead of brightening. |
 | Generations | slider | 4 | 1 – 8, step 1 | Number of passes unrolled. Beyond four or five everything is below the hearing floor and the computation costs for nothing, the node shows each generation's level so it can be seen. |
-| Mix | slider | 50 % | 0 – 100 %, step 1 | Proportion added to the dry sound. At 0 %, the output is the input. |
+| Mix | slider | 50 % | 0 – 100 %, step 1 | Balance between dry sound and reverb, at constant power: at 0 %, the output is the input; at 100 %, the reverb alone. |
 | Seed | slider | 1 | 0 – 999999, step 1 | Seed of the room's response. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
 | Modulation min | slider | 0 % | 0 – 100 %, step 1 | Value of « Mix » that a connected curve's zero means. With no curve, this setting does nothing. |
 | Modulation max | slider | 100 % | 0 – 100 %, step 1 | Value of « Mix » that the curve's one means. With no curve, this setting does nothing. |

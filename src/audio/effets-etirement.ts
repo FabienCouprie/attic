@@ -8,6 +8,7 @@ import { CANAUX_CONVOLUEUR } from "./effets-reverbe";
 import { traiterParPaires } from "./multicanal";
 import { valeurA } from "./courbe";
 import { cyclesAccumules } from "./lfo";
+import { calerMouilleSurEntree, calerSortieSurEntree, melangerReverbesProgressif, normaliserReponseEnergie } from "./reverbes-niveau-rendu";
 
 export async function appliquerReverbeProgressive(
   entree: AudioBuffer,
@@ -39,34 +40,25 @@ export async function appliquerReverbeProgressive(
     }
   }
 
+  normaliserReponseEnergie(impulsion);
+
   const source = offline.createBufferSource();
   source.buffer = entree;
 
   const convolueur = offline.createConvolver();
+  // `normalize` AVANT `buffer` : le nœud applique sa normalisation à l'affectation du tampon.
+  convolueur.normalize = false;
   convolueur.buffer = impulsion;
-  convolueur.normalize = true;
-
-  const debut = Math.max(0, Math.min(100, debutPct)) / 100;
-  const fin = Math.max(0, Math.min(100, finPct)) / 100;
-  const fade = Math.max(0.5, Math.min(duree, dureeFadeSec));
-
-  const gainSec = offline.createGain();
-  gainSec.gain.setValueAtTime(1 - debut, 0);
-  gainSec.gain.linearRampToValueAtTime(1 - fin, fade);
-
-  const gainHumide = offline.createGain();
-  gainHumide.gain.setValueAtTime(debut, 0);
-  gainHumide.gain.linearRampToValueAtTime(fin, fade);
-
-  source.connect(gainSec);
-  gainSec.connect(offline.destination);
 
   source.connect(convolueur);
-  convolueur.connect(gainHumide);
-  gainHumide.connect(offline.destination);
-
+  convolueur.connect(offline.destination);
   source.start(0);
-  return offline.startRendering();
+  const humide = await offline.startRendering();
+  calerMouilleSurEntree(entree, humide);
+  const fade = Math.max(0.5, Math.min(humide.duration, dureeFadeSec));
+  const sortie = melangerReverbesProgressif(entree, humide, debutPct, finPct, fade);
+  calerSortieSurEntree(entree, sortie);
+  return sortie;
 }
 
 // ---------- Classificateur de genre audio ----------

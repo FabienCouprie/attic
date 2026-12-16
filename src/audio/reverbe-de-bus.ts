@@ -35,10 +35,11 @@
 // - « Durée de la réverbe » : le temps de réverbération du grave ; l'aigu en prend 0,35 fois, le
 //   rapport des défauts du même nœud (0,7 s pour 2 s).
 //
-// L'ÉTALONNAGE. Le retour est divisé par la racine de l'énergie de la réponse impulsionnelle de la
-// salle, moyenne des deux voies : un son stationnaire envoyé à 100 % en ressort avec la même énergie
-// par voie qu'à l'entrée, quelles que soient la taille et la durée. Une voix au centre, envoyée à
-// 100 %, a donc une réverbe aussi forte que son son sec ; changer de salle ne change pas son niveau.
+// L'ÉTALONNAGE. Le retour est calibré sur l'énergie de la réponse impulsionnelle de la salle,
+// moyenne des deux voies : un son stationnaire envoyé à 100 % en ressort avec la même énergie par
+// voie qu'à l'entrée, quelles que soient la taille et la durée. Une voix au centre, envoyée à 100 %,
+// a donc une réverbe aussi forte que son son sec ; changer de salle ne change pas son niveau. Ce
+// calage est porté par `traiterFdn` depuis l'harmonisation des réverbérations.
 // `reverbe-de-bus.test.ts` le mesure.
 //
 // QUI LA REND. Le point d'écoute MIDI, par `rendreMidiDepuisBytes` (lot 1) ; le synthé soustractif, la
@@ -46,7 +47,7 @@
 // réglages. `salle-des-synthes.test.ts` tient ces trois-là.
 import type { ChangementControleur } from "./midi";
 import { BLOC, Paliers } from "./sf2-controleurs";
-import { reponseFdn, traiterFdn, type OptionsFdn } from "./fdn";
+import { traiterFdn, type OptionsFdn } from "./fdn";
 
 /** Le contrôleur de l'envoi de réverbe : « Effects 1 Depth » du General MIDI. */
 export const REVERBE = 91;
@@ -92,14 +93,7 @@ export function optionsDeLaSalle(salle: Salle, sampleRate: number): OptionsFdn {
   };
 }
 
-/** Ce par quoi le retour de la salle se multiplie : l'inverse de la racine de l'énergie de sa réponse. */
-export function etalonnage(o: OptionsFdn): number {
-  const { gauche, droite } = reponseFdn(o);
-  let energie = 0;
-  for (let i = 0; i < gauche.length; i++) energie += gauche[i] * gauche[i] + droite[i] * droite[i];
-  energie /= 2;
-  return energie > 0 ? 1 / Math.sqrt(energie) : 0;
-}
+/** L'étalonnage est désormais porté par le réseau lui-même (`audio/fdn.ts`, `reverbes-niveau.ts`). */
 
 /** L'envoi d'un canal au fil du temps, de 0 à 1 : la « Réverbe » du nœud, puis ses CC 91. */
 export class EnvoiDeCanal {
@@ -195,7 +189,7 @@ export class BusDeReverbe {
   retourner(melange: AudioBuffer): AudioBuffer {
     const retour = this.retour();
     if (!retour) return melange;
-    const { gauche, droite, k } = retour;
+    const { gauche, droite } = retour;
     let cible = melange;
     if (gauche.length > melange.length) {
       cible = new AudioBuffer({ numberOfChannels: melange.numberOfChannels, length: gauche.length, sampleRate: melange.sampleRate });
@@ -205,7 +199,7 @@ export class BusDeReverbe {
     for (let c = 0; c < cible.numberOfChannels; c++) {
       const dst = cible.getChannelData(c);
       const src = voies[Math.min(c, 1)];
-      for (let i = 0; i < src.length; i++) dst[i] += k * src[i];
+      for (let i = 0; i < src.length; i++) dst[i] += src[i];
     }
     return cible;
   }
@@ -214,7 +208,6 @@ export class BusDeReverbe {
   retournerDans(rendu: DeuxVoies): DeuxVoies {
     const retour = this.retour();
     if (!retour) return rendu;
-    const { k } = retour;
     const longueur = Math.max(rendu.gauche.length, retour.gauche.length);
     const voies = [rendu.gauche, rendu.droite].map((v) => {
       if (v.length >= longueur) return v;
@@ -224,16 +217,16 @@ export class BusDeReverbe {
     });
     [retour.gauche, retour.droite].forEach((src, c) => {
       const dst = voies[c];
-      for (let i = 0; i < src.length; i++) dst[i] += k * src[i];
+      for (let i = 0; i < src.length; i++) dst[i] += src[i];
     });
     return { gauche: voies[0], droite: voies[1] };
   }
 
-  /** Ce que la salle rend du bus, et son étalonnage ; rien quand aucun canal n'y est entré. */
-  private retour(): { gauche: Float32Array; droite: Float32Array; k: number } | null {
+  /** Ce que la salle rend du bus, étalonnée par le réseau ; rien quand aucun canal n'y est entré. */
+  private retour(): { gauche: Float32Array; droite: Float32Array } | null {
     if (this.fin === 0) return null;
     const o = optionsDeLaSalle(this.salle, this.sampleRate);
-    return { ...traiterFdn(this.bus.subarray(0, this.fin), o), k: etalonnage(o) };
+    return traiterFdn(this.bus.subarray(0, this.fin), o);
   }
 
   /** Allonge le bus pour qu'il tienne `longueur` échantillons, par moitiés pour ne pas recopier à chaque canal. */

@@ -1,13 +1,13 @@
 // audio/convolution.ts — Réverbération à convolution depuis une réponse impulsionnelle (IR).
 // Utilise le ConvolverNode natif du Web Audio via OfflineAudioContext.
 import { reechantillonnerParLeNavigateur } from "./convertir-frequence";
+import { calerMouilleSurEntree, calerSortieSurEntree, copieReponseEnergie, melangerReverbesSecMouille } from "./reverbes-niveau-rendu";
 
 export async function reverberationConvolution(
   entree: AudioBuffer,
   ir: AudioBuffer,
   mixPct: number,
 ): Promise<AudioBuffer> {
-  const mix = Math.max(0, Math.min(100, mixPct)) / 100;
   const coda = ir.duration + 0.5;
   const duree = entree.duration + coda;
   const sr = entree.sampleRate;
@@ -19,27 +19,26 @@ export async function reverberationConvolution(
   source.buffer = entree;
 
   const convolueur = offline.createConvolver();
+  // `normalize` doit être posé AVANT `buffer` : le nœud applique sa normalisation à l'affectation,
+  // et la changer ensuite ne retire pas celle qui a déjà été calculée.
+  convolueur.normalize = false;
   // Le nœud de convolution refuse une réponse dont la fréquence n'est pas celle de son contexte
   // (NotSupportedError). Une réponse chargée d'un fichier a la fréquence de ce fichier ; on la
   // ramène donc à celle du son traité, et non l'inverse — c'est le son qu'on livre.
-  convolueur.buffer = ir.sampleRate === sr ? ir : await reechantillonnerParLeNavigateur(ir, sr);
-  convolueur.normalize = true;
-
-  const gainSec = offline.createGain();
-  gainSec.gain.value = 1 - mix;
-
-  const gainHumide = offline.createGain();
-  gainHumide.gain.value = mix;
-
-  source.connect(gainSec);
-  gainSec.connect(offline.destination);
+  const ramenee = ir.sampleRate === sr ? ir : await reechantillonnerParLeNavigateur(ir, sr);
+  // Réponse à l'unité d'énergie, sur une copie : le convolueur ne renormalise pas selon sa propre
+  // règle, qui dépend de la longueur de la réponse.
+  convolueur.buffer = copieReponseEnergie(ramenee);
 
   source.connect(convolueur);
-  convolueur.connect(gainHumide);
-  gainHumide.connect(offline.destination);
+  convolueur.connect(offline.destination);
 
   source.start(0);
-  return offline.startRendering();
+  const humide = await offline.startRendering();
+  calerMouilleSurEntree(entree, humide);
+  const sortie = melangerReverbesSecMouille(entree, humide, mixPct);
+  calerSortieSurEntree(entree, sortie);
+  return sortie;
 }
 
 // ─── Générateur de réponse impulsionnelle (IR) synthétique ───
