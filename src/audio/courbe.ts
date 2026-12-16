@@ -626,6 +626,22 @@ export const valeurA = (v: number | Float32Array, i: number): number =>
   typeof v === "number" ? v : (v[i] ?? v[v.length - 1] ?? 0);
 
 /**
+ * La valeur unique d'un réglage, ou `null` si le tableau varie.
+ *
+ * Un cœur qui accepte une courbe garde parfois son calcul fixe tel quel pour ne pas déplacer un bit
+ * sans courbe. Lire `valeurA` y suffirait à la justesse, mais un tableau constant prendrait le
+ * chemin variable et ses recouvrements de segments diagnosticables. Le scalaire et un tableau plat
+ * prennent donc le même chemin, et ce n'est que ce dernier qui est mesuré ici.
+ */
+export function valeurUnique(valeur: number | Float32Array): number | null {
+  if (typeof valeur === "number") return valeur;
+  if (valeur.length === 0) return 0;
+  const premiere = valeur[0];
+  for (let i = 1; i < valeur.length; i++) if (valeur[i] !== premiere) return null;
+  return premiere;
+}
+
+/**
  * Le coefficient d'un suiveur à constante de temps, constante ou pilotée par une courbe.
  *
  * CE QU'UN SUIVEUR EST, ET POURQUOI SON RÉGLAGE NE SE LIT PAS COMME UN GAIN. Un gate, un limiteur

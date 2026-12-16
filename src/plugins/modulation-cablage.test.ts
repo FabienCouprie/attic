@@ -45,6 +45,8 @@ import { fiches as fichesRetardSpectral } from "./retard-spectral";
 import { fiches as fichesDeplacement } from "./deplacement";
 import { fiches as fichesModulation } from "./effets-modulation";
 import { fiches as fichesMicromontage } from "./micromontage";
+import { fiches as fichesPhaseVocoder } from "./phase-vocoder";
+import { fiches as fichesSoundtouch } from "./soundtouch";
 import type { FicheAudio } from "../audio/types-domaine";
 import { ctxDEssai } from "../core/contexte-essai";
 
@@ -61,7 +63,7 @@ const TOUTES = [
   ...fichesArcEnCiel, ...fichesCresson, ...fichesEffets, ...fichesRotatifs,
   ...fichesTemporel, ...fichesFdn, ...fichesFinitions, ...fichesTableOnde, ...fichesVelours,
   ...fichesSpectralCdp, ...fichesConcret, ...fichesRetardSpectral, ...fichesDeplacement, ...fichesModulation, ...fichesEffetsSpectral,
-  ...fichesMicromontage,
+  ...fichesMicromontage, ...fichesPhaseVocoder, ...fichesSoundtouch,
 ] as unknown as FicheAudio[];
 
 /**
@@ -81,8 +83,8 @@ const fiche = (id: string): FicheAudio => {
   return f;
 };
 
-function son(graine: number, canaux = 1): AudioBuffer {
-  const n = Math.round(DUREE * SR);
+function son(graine: number, canaux = 1, duree = DUREE): AudioBuffer {
+  const n = Math.round(duree * SR);
   const b = new AudioBuffer({ numberOfChannels: canaux, length: n, sampleRate: SR });
   let e = graine >>> 0;
   for (let c = 0; c < canaux; c++) {
@@ -476,11 +478,34 @@ const CAS: {
     noms: ["Fréq max min", "Fréq max max"], rang: 4, regle: 4096, leurre: 8192, siOffline: true },
   { id: "vocoder", reglage: "Q", entrees: () => [son(557), son(563), undefined, undefined, undefined],
     noms: ["Q min", "Q max"], regle: 4, leurre: 1, siOffline: true },
+  // LA SÉRIE « TEMPS, HAUTEUR ET VITESSE ». Chaque valeur est dyadique ou entière, seule monnaie
+  // exacte entre le scalaire fixe et le tableau constant. SoundTouch reçoit un son plus long que
+  // les quatre-vingts millisecondes du banc : l'extracteur de SoundTouchJS n'en rend rien sous
+  // 8 192 échantillons d'entrée.
+  { id: "changement-tempo", reglage: "Tempo (%)", entrees: () => [son(601)], regle: 100, leurre: 200, bas: 25 },
+  { id: "changement-tonalite", reglage: "Demi-tons", entrees: () => [son(607)], regle: 12, leurre: -12, bas: -24 },
+  { id: "glissando-tonalite", reglage: "Début", entrees: () => [son(613)],
+    noms: ["Début min", "Début max"], regle: 12, leurre: -12, bas: -24, rang: 1 },
+  { id: "glissando-tonalite", reglage: "Fin", entrees: () => [son(617), undefined],
+    noms: ["Fin min", "Fin max"], regle: 12, leurre: -12, bas: -24, rang: 2 },
+  { id: "etirement-glissant", reglage: "Début", entrees: () => [son(619)],
+    noms: ["Début min", "Début max"], regle: 1, leurre: 2, bas: 0.5, rang: 1 },
+  { id: "etirement-glissant", reglage: "Fin", entrees: () => [son(623), undefined],
+    noms: ["Fin min", "Fin max"], regle: 2, leurre: 1, bas: 0.5, rang: 2 },
+  { id: "phase-vocoder-tempo", reglage: "Tempo", entrees: () => [son(631)], regle: 2, leurre: 0.5, bas: 0.5 },
+  { id: "phase-vocoder-tonalite", reglage: "Tonalité", entrees: () => [son(641)],
+    regle: 12, leurre: -12, bas: -12 },
+  { id: "soundtouch-tempo", reglage: "Tempo", entrees: () => [son(643, 1, 0.6)],
+    regle: 2, leurre: 0.5, bas: 0.5 },
+  { id: "soundtouch-tonalite", reglage: "Tonalité", entrees: () => [son(647, 1, 0.6)],
+    regle: 6, leurre: -6, bas: -6 },
+  { id: "soundtouch-rate", reglage: "Vitesse", entrees: () => [son(653, 1, 0.6)],
+    regle: 2, leurre: 0.5, bas: 0.5 },
 ];
 
 describe("le rang déclaré d'un port est celui que l'exécuteur lit", () => {
-  it("il y a bien quatre-vingt-dix-huit ports à éprouver", () => {
-    expect(CAS).toHaveLength(98);
+  it("il y a bien cent neuf ports à éprouver", () => {
+    expect(CAS).toHaveLength(109);
   });
 
   for (const cas of CAS) {

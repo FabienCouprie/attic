@@ -8086,16 +8086,19 @@ Generates up to two extra voices, hence the two sliders: "Octave up" sets the vo
 
 *Transposes pitch via phase vocoder (frequency-domain), without changing duration.*
 
-Transposes pitch via phase vocoder (FFT frequency-domain processing), without changing the track duration. The algorithm stretches the signal in time then resamples it back to the original length. Alternative to native pitch-shift for creative effects.
+Transposes pitch via phase vocoder (FFT frequency-domain processing), without changing the track duration. The algorithm stretches the signal in time then resamples it back to the original length. A curve connected to the Modulation input varies the transposition along the sound, read on the source; « Modulation min » and « Modulation max » say what the curve's zero and one are worth.
 
 | Port | Name | Type | |
 |---|---|---|---|
 | input | Audio | audio | required |
+| input | Modulation | curve |  |
 | output | Audio | audio |  |
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Pitch | number | 0 st | -12 – 12 st, step 0.01 | Pitch shift in semitones. 0 = original, +12 = one octave up, -12 = one octave down. |
+| Pitch | number | 0 st | -12 – 12 st, step 0.01 | Pitch shift in semitones. 0 = original, +12 = one octave up, -12 = one octave down. A curve connected to the Modulation input varies the transposition along the sound; the curve follows the source and the duration does not change. |
+| Modulation min | slider | -12 st | -12 – 12 st, step 0.01 | Value of « Pitch » that a connected curve's zero means. With no curve, this setting does nothing. |
+| Modulation max | slider | 12 st | -12 – 12 st, step 0.01 | Value of « Pitch » that the curve's one means. With no curve, this setting does nothing. |
 
 #### Pitch Correction
 
@@ -8126,17 +8129,23 @@ Corrects the tuning of a sound by bringing each note onto the nearest degree of 
 
 *Pitch glissando from one pitch to another.*
 
-Pitch glissando: the transposition continuously evolves between the start and end values (in semitones), while keeping the total duration. The effect is produced by a variable-speed playback whose rate is normalized across the track length. If both pitches are equal, the node behaves like a static pitch shift.
+Pitch glissando: the transposition continuously evolves between the start and end values (in semitones), while keeping the total duration. The effect is produced by a variable-speed playback whose rate is normalized across the track length. If both pitches are equal, the node behaves like a static pitch shift. A curve connected to « Modulation start » or « Modulation end » varies the matching bound along the sound, read on the source; « Start min / max » and « End min / max » say what the zero and one of each curve are worth.
 
 | Port | Name | Type | |
 |---|---|---|---|
 | input | Audio | audio (stereo) |  |
+| input | Modulation start | curve |  |
+| input | Modulation end | curve |  |
 | output | Audio | audio (stereo) |  |
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Start | number | 0 st | -24 – 24 st, step 0.01 | Start pitch in semitones. |
-| End | number | 12 st | -24 – 24 st, step 0.01 | End pitch in semitones. |
+| Start | number | 0 st | -24 – 24 st, step 0.01 | Start pitch in semitones. A curve connected to the Modulation start input varies this bound along the sound. |
+| End | number | 12 st | -24 – 24 st, step 0.01 | End pitch in semitones. A curve connected to the Modulation end input varies this bound along the sound. |
+| Start min | slider | -12 st | -24 – 24 st, step 0.01 | Value of « Start » that a connected curve's zero means. With no curve, this setting does nothing. |
+| Start max | slider | 12 st | -24 – 24 st, step 0.01 | Value of « Start » that the curve's one means. With no curve, this setting does nothing. |
+| End min | slider | -12 st | -24 – 24 st, step 0.01 | Value of « End » that a connected curve's zero means. With no curve, this setting does nothing. |
+| End max | slider | 12 st | -24 – 24 st, step 0.01 | Value of « End » that the curve's one means. With no curve, this setting does nothing. |
 
 #### Pitch Shift
 
@@ -8144,16 +8153,19 @@ Pitch glissando: the transposition continuously evolves between the start and en
 
 *Pitch shift.*
 
-Transposes the pitch by a given number of semitones, without changing the track duration.
+Transposes the pitch by a given number of semitones, without changing the track duration. A curve connected to the Modulation input varies the transposition along the sound, read on the source; the duration does not change. « Modulation min » and « Modulation max » say what the curve's zero and one are worth.
 
 | Port | Name | Type | |
 |---|---|---|---|
 | input | Audio | audio (stereo) |  |
+| input | Modulation | curve |  |
 | output | Audio | audio (stereo) |  |
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Semitones | number | 2 | -24 – 24, step 1 | Transposition in semitones. |
+| Semitones | number | 2 | -24 – 24, step 1 | Transposition in semitones. A curve connected to the Modulation input varies the transposition along the sound; the curve follows the source and the duration does not change. |
+| Modulation min | slider | -12 st | -24 – 24 st, step 1 | Value of « Semitones » that a connected curve's zero means. With no curve, this setting does nothing. |
+| Modulation max | slider | 12 st | -24 – 24 st, step 1 | Value of « Semitones » that the curve's one means. With no curve, this setting does nothing. |
 
 #### Progressive Pitch
 
@@ -8221,16 +8233,19 @@ Raises or lowers every pitch of a sequence by the same interval, without touchin
 
 *Changes pitch while preserving duration (quality pitch-shift).*
 
-Transposes audio pitch while preserving duration, using the SoundTouch algorithm (advanced phase vocoder). Higher-quality alternative to the native « Pitch Change » node, especially on voice.
+Transposes audio pitch while preserving duration through the SoundTouch algorithm. A curve connected to the Modulation input varies the transposition along the sound, read on the source; the duration does not change. « Modulation min » and « Modulation max » say what the curve's zero and one are worth.
 
 | Port | Name | Type | |
 |---|---|---|---|
 | input | Audio | audio | required |
+| input | Modulation | curve |  |
 | output | Audio | audio |  |
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Pitch | number | 0 st | -12 – 12 st, step 0.01 | Pitch shift in semitones. 0 = original, +12 = one octave up, -12 = one octave down. |
+| Pitch | number | 0 st | -12 – 12 st, step 0.01 | Pitch shift in semitones. 0 = original, +12 = one octave up, -12 = one octave down. A curve connected to the Modulation input varies the transposition along the sound; the curve follows the source and the duration does not change. |
+| Modulation min | slider | -12 st | -12 – 12 st, step 0.01 | Value of « Pitch » that a connected curve's zero means. With no curve, this setting does nothing. |
+| Modulation max | slider | 12 st | -12 – 12 st, step 0.01 | Value of « Pitch » that the curve's one means. With no curve, this setting does nothing. |
 
 #### Temperament
 
@@ -9354,17 +9369,23 @@ After the discovery Karlheinz Stockhausen formulated while composing "Kontakte" 
 
 *Time-stretch with a factor that gradually changes from start to end.*
 
-Time-stretch with a factor that gradually changes from start to end. Creates a continuous acceleration or deceleration effect ("slide"). Settings: the start and end factors (0.25x to 4x): e.g. start=1 (normal) and end=4 (slow) creates a gradual slowdown. The algorithm slices the signal into segments, applies a phase vocoder with an interpolated factor, and rejoins segments with a crossfade.
+Time-stretch with a factor that gradually changes from start to end. The start and end factors range from 0.25 to 4: a factor above one lengthens the sound, a factor below one shortens it. The algorithm slices the signal into segments, applies a phase vocoder with an interpolated factor, and rejoins the segments with a crossfade. A curve connected to « Modulation start » or « Modulation end » varies the matching bound along the sound, read on the source; « Start min / max » and « End min / max » say what the zero and one of each curve are worth.
 
 | Port | Name | Type | |
 |---|---|---|---|
 | input | Audio | audio (stereo) |  |
+| input | Modulation start | curve |  |
+| input | Modulation end | curve |  |
 | output | Audio | audio (stereo) |  |
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Start | slider | 1 x | 0.25 – 4 x, step 0.05 | Stretch factor at the start (0.25 = 4x faster, 1 = normal, 4 = 4x slower). |
-| End | slider | 2 x | 0.25 – 4 x, step 0.05 | Stretch factor at the end. |
+| Start | slider | 1 x | 0.25 – 4 x, step 0.05 | Stretch factor at the start (0.25 = 4x faster, 1 = normal, 4 = 4x slower). A curve connected to the Modulation start input varies this bound along the sound, read on the source. The travel between zero and one is multiplicative. |
+| End | slider | 2 x | 0.25 – 4 x, step 0.05 | Stretch factor at the end. A curve connected to the Modulation end input varies this bound along the sound, read on the source. The travel between zero and one is multiplicative. |
+| Start min | slider | 0.5 x | 0.25 – 4 x, step 0.05 | Value of « Start » that a connected curve's zero means. With no curve, this setting does nothing. |
+| Start max | slider | 3 x | 0.25 – 4 x, step 0.05 | Value of « Start » that the curve's one means. With no curve, this setting does nothing. |
+| End min | slider | 0.5 x | 0.25 – 4 x, step 0.05 | Value of « End » that a connected curve's zero means. With no curve, this setting does nothing. |
+| End max | slider | 3 x | 0.25 – 4 x, step 0.05 | Value of « End » that the curve's one means. With no curve, this setting does nothing. |
 
 #### Spectrum Stretch
 
@@ -9451,16 +9472,19 @@ Plays a MIDI file slower or faster. The operation is exact: nothing is resampled
 
 *Changes tempo via phase vocoder (frequency-domain), with transient detection.*
 
-Changes tempo via phase vocoder (FFT frequency-domain processing). The « transients » option enables transient detection to preserve drum/pluck attacks. Alternative to native time-stretch and SoundTouch for smoother results at extreme ratios.
+Changes tempo via phase vocoder (FFT frequency-domain processing), with transient detection to preserve attacks. A curve connected to the Modulation input varies the tempo along the sound, read on the source; the output duration follows from it, and « Modulation min » and « Modulation max » say what the curve's zero and one are worth.
 
 | Port | Name | Type | |
 |---|---|---|---|
 | input | Audio | audio | required |
+| input | Modulation | curve |  |
 | output | Audio | audio |  |
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Tempo | number | 1 x | 0.25 – 4 x, step 0.01 | Tempo factor. 1 = original, 2 = 2x faster, 0.5 = 2x slower. |
+| Tempo | number | 1 x | 0.25 – 4 x, step 0.01 | Tempo factor. 1 = original, 2 = 2x faster, 0.5 = 2x slower. A curve connected to the Modulation input varies the tempo along the sound; the curve follows the source and the output duration follows from it. The travel between zero and one is multiplicative: between 0.5 and 2, the middle is 1. |
+| Modulation min | slider | 0.5 x | 0.25 – 4 x, step 0.01 | Value of « Tempo » that a connected curve's zero means. With no curve, this setting does nothing. |
+| Modulation max | slider | 2 x | 0.25 – 4 x, step 0.01 | Value of « Tempo » that the curve's one means. With no curve, this setting does nothing. |
 
 #### Reich Phasing
 
@@ -9511,16 +9535,19 @@ The rhythmic twin of "Risset Glissando": the very same illusion, moved from the 
 
 *Changes playback rate (tempo + pitch together), like a tape player.*
 
-Changes audio playback rate (tempo + pitch together), like a tape player or sampler. Uses the SoundTouch algorithm. At 2×, the track lasts half as long and sounds one octave higher.
+Changes audio playback rate (tempo + pitch together), like a tape player or sampler, through the SoundTouch algorithm. At 2×, the track lasts half as long and sounds one octave higher. A curve connected to the Modulation input varies the rate along the sound; it is read on the source and the output duration follows from it. « Modulation min » and « Modulation max » say what the curve's zero and one are worth.
 
 | Port | Name | Type | |
 |---|---|---|---|
 | input | Audio | audio | required |
+| input | Modulation | curve |  |
 | output | Audio | audio |  |
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Rate | number | 1 x | 0.25 – 4 x, step 0.01 | Overall playback rate. 1 = original, 2 = 2x faster and higher, 0.5 = 2x slower and lower. |
+| Rate | number | 1 x | 0.25 – 4 x, step 0.01 | Overall playback rate. 1 = original, 2 = 2x faster and higher, 0.5 = 2x slower and lower. A curve connected to the Modulation input varies the rate along the sound; the curve follows the source and the output duration follows from it. The travel between zero and one is multiplicative: between 0.5 and 2, the middle is 1. |
+| Modulation min | slider | 0.5 x | 0.25 – 4 x, step 0.01 | Value of « Rate » that a connected curve's zero means. With no curve, this setting does nothing. |
+| Modulation max | slider | 2 x | 0.25 – 4 x, step 0.01 | Value of « Rate » that the curve's one means. With no curve, this setting does nothing. |
 
 #### SoundTouch Tempo
 
@@ -9528,16 +9555,19 @@ Changes audio playback rate (tempo + pitch together), like a tape player or samp
 
 *Changes tempo while preserving pitch (quality time-stretch).*
 
-Changes audio tempo while preserving pitch, using the SoundTouch algorithm (advanced phase vocoder). Higher-quality alternative to the native « Tempo Change » node, especially on voice and harmonic signals.
+Changes audio tempo while preserving pitch through the SoundTouch algorithm. A curve connected to the Modulation input varies the tempo along the sound; it is read on the source and the output duration follows from it. « Modulation min » and « Modulation max » say what the curve's zero and one are worth.
 
 | Port | Name | Type | |
 |---|---|---|---|
 | input | Audio | audio | required |
+| input | Modulation | curve |  |
 | output | Audio | audio |  |
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Tempo | number | 1 x | 0.25 – 4 x, step 0.01 | Tempo factor. 1 = original, 2 = 2x faster, 0.5 = 2x slower. |
+| Tempo | number | 1 x | 0.25 – 4 x, step 0.01 | Tempo factor. 1 = original, 2 = 2x faster, 0.5 = 2x slower. A curve connected to the Modulation input varies the tempo along the sound; the curve follows the source and the output duration follows from it. The travel between zero and one is multiplicative: between 0.5 and 2, the middle is 1. |
+| Modulation min | slider | 0.5 x | 0.25 – 4 x, step 0.01 | Value of « Tempo » that a connected curve's zero means. With no curve, this setting does nothing. |
+| Modulation max | slider | 2 x | 0.25 – 4 x, step 0.01 | Value of « Tempo » that the curve's one means. With no curve, this setting does nothing. |
 
 #### Tempo Canon (Nancarrow)
 
@@ -9566,17 +9596,20 @@ After Conlon Nancarrow's "Studies for Player Piano". He wrote for player piano b
 
 *Time-stretch via phase vocoder.*
 
-Speeds up or slows down the track while preserving pitch (phase vocoder). Duration changes inversely to speed.
+Speeds up or slows down the track while preserving pitch (phase vocoder). Duration changes inversely to speed. A curve connected to the Modulation input varies the tempo along the sound; it is read on the source and the output duration follows from it. « Modulation min » and « Modulation max » say what the curve's zero and one are worth.
 
 | Port | Name | Type | |
 |---|---|---|---|
 | input | Audio | audio (stereo) |  |
+| input | Modulation | curve |  |
 | output | Audio | audio (stereo) |  |
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Tempo (%) | number | 100 % | 25 – 400 %, step 5 | Target tempo. 100=normal, 50=half, 200=double. |
+| Tempo (%) | number | 100 % | 25 – 400 %, step 5 | Target tempo. 100=normal, 50=half, 200=double. A curve connected to the Modulation input varies the tempo along the sound; the curve follows the source and the output duration follows from it. The travel between zero and one is multiplicative: between 50 and 200, the middle is 100. |
 | Window | number | 50 ms | 5 – 400 ms, step 5 | Analysis window size, rounded to the nearest power of two in samples. Short (10 to 30 ms), attacks stay sharp but low sounds blur; long (80 to 200 ms), held sounds stay smooth but attacks smear. |
+| Modulation min | slider | 50 % | 25 – 400 %, step 1 | Value of « Tempo (%) » that a connected curve's zero means. With no curve, this setting does nothing. |
+| Modulation max | slider | 200 % | 25 – 400 %, step 1 | Value of « Tempo (%) » that the curve's one means. With no curve, this setting does nothing. |
 
 #### Varispeed
 
