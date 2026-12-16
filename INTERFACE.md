@@ -18,7 +18,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 - **Lecteur générique** : `non` veut dire qu'une vue de ce composant déclare porter elle-même un
   moyen d'écouter, et que le nœud retire donc le sien.
 
-**556 composants**, dont **103** avec une vue propre et **9** sans lecteur générique.
+**555 composants**, dont **102** avec une vue propre et **9** sans lecteur générique.
 
 ## Les composants habillés d'une vue
 
@@ -65,7 +65,6 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 | Film de l'application | `film-application` | — | VueFilmApplication | 240 × 118 | non | oui | non |
 | Formule sur échantillons | `formule-echantillons` | EditeurFormule | — | 240 × 140 | non | oui | non |
 | Formule spectrale | `formule-spectrale` | EditeurFormule | — | 240 × 118 | non | oui | non |
-| Générateur vidéo fractal | `fractales-film` | VueFilmCercle | — | 240 × 118 | non | oui | non |
 | Galerie d'exposition | `galerie-exposition` | VueGalerieExposition | — | 280 × 280 | non | oui | non |
 | Générateur audio mathématique | `generateur-audio-mathematique` | EditeurFormule | — | 240 × 118 | non | oui | non |
 | Courbe | `generateur-courbe` | VueCourbe | — | 240 × 118 | non | oui | non |

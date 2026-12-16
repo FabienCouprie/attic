@@ -16,6 +16,8 @@ import type { PerteAuChargement, ReglageScinde } from "../core";
 export interface FicheMinimale {
   parametres: { nom: string; nomsHerites?: string[]; facteurHerite?: number }[];
   reglagesScindes?: readonly ReglageScinde[];
+  /** Les valeurs posées aux nœuds qui portent encore l'ancien identifiant d'une fiche fusionnée. */
+  reglagesHerites?: Readonly<Record<string, Readonly<Record<string, number | string>>>>;
   /** Les réglages que la fiche ne déclare plus et que son exécuteur lit encore : pas une perte. */
   anciensReglages?: readonly string[];
 }
@@ -110,6 +112,9 @@ export function traduireNomsHerites(
       }
     }
     traduits += scinder(parametres, def.reglagesScindes ?? [], vivants);
+    for (const [cle, valeur] of Object.entries(def.reglagesHerites?.[ficheId] ?? {})) {
+      if (!(cle in parametres)) { parametres[cle] = valeur; traduits += 1; }
+    }
     if (versAujourdhui.size === 0) continue;
     for (const cle of Object.keys(parametres)) {
       const neuf = versAujourdhui.get(cle);

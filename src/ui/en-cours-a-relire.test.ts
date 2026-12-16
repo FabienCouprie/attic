@@ -92,4 +92,17 @@ describe("l'en-cours, écrit puis relu", () => {
     expect(relus[0].data.parametres).toEqual({ Neuf: 0.4, Autre: 2 });
     expect(parametres, "l'en-cours reçu n'est pas modifié").toEqual({ Ancien: 0.4, Autre: 2 });
   });
+
+  it("UN ANCIEN IDENTIFIANT FUSIONNÉ OUVRE LA NOUVELLE FICHE AVEC SA VALEUR HÉRITÉE", () => {
+    const r = creerRegistre<unknown, unknown>({ alias: { "essai-ancien": "essai-neuf" } });
+    r.enregistrer({
+      id: "essai-neuf", nom: "essai-neuf", univers: "Traitement", famille: "Essais", resume: "Le composant fusionné.",
+      entrees: [], sorties: [], executer: async () => ({ valeurs: [] }),
+      parametres: [{ nom: "Mode", type: "case", plage: [0, 1], pas: 1, defaut: 0 }],
+      reglagesHerites: { "essai-ancien": { Mode: 1 } },
+    });
+    configurerRegistreUI(r);
+    const relus = noeudsRelus([{ id: "h", position: { x: 0, y: 0 }, data: { ficheId: "essai-ancien", parametres: {} } }]);
+    expect(relus[0].data.parametres).toEqual({ Mode: 1 });
+  });
 });

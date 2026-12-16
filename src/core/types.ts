@@ -355,6 +355,13 @@ export interface ParametreDef {
   extensions?: string[];
   hidden?: boolean;
   /**
+   * Ce réglage ne s'affiche que dans certains états du nœud, et sa raison est la même que celle
+   * d'`inerte` : un panneau qui montre un réglage sans effet fait croire qu'il agit. Un mode qui
+   * isole ses réglages propres le déclare ici, l'inspecteur masque le reste. La signature reçoit
+   * les `data` du nœud, comme `inerte`.
+   */
+  visible?: (data: Record<string, unknown>) => boolean;
+  /**
    * Ce réglage est une borne de modulation, et nomme le paramètre qu'il encadre.
    *
    * POURQUOI LE DIRE AU LIEU DE LE LAISSER DEVINER. Un effet qui accepte une courbe porte trois
@@ -654,6 +661,14 @@ export interface PluginDef<TValeur, TRuntime> extends IndicesMoteur {
    * cesse de déclarer perdue une valeur retrouvée. Voir `ui/pertes-chargement.ts`.
    */
   reglagesScindes?: readonly ReglageScinde[];
+  /**
+   * Les valeurs que le chargement pose quand un nœud porte encore l'ancien identifiant d'un composant
+   * fusionné dans celui-ci, par la table `ALIAS`. La clé est l'ancien identifiant, et une valeur n'est
+   * posée que si le réglage est absent du fichier : une valeur choisie par la personne n'est jamais
+   * écrasée. Sert à donner à un ancien composant le mode qui le remplace, sans changer le défaut des
+   * nœuds neufs.
+   */
+  reglagesHerites?: Readonly<Record<string, Readonly<Record<string, number | string>>>>;
   executer: FonctionPlugin<TValeur, TRuntime>;
   etiquettes?: string[];
 
