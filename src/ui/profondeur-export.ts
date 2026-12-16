@@ -29,8 +29,8 @@ export const CLE_PROFONDEUR_EXPORT = "attic-profondeur-export";
 
 export const PROFONDEURS: { valeur: ProfondeurExport; fr: string; en: string; note: string; noteEn: string }[] = [
   { valeur: 16, fr: "16 bits", en: "16-bit",
-    note: "Disque compact. Le plus léger, et le seul que ce logiciel écrivait avant.",
-    noteEn: "Compact disc. The lightest, and the only one this software used to write." },
+    note: "Disque compacte",
+    noteEn: "compact disk" },
   { valeur: 24, fr: "24 bits", en: "24-bit",
     note: "Le format de toute livraison professionnelle. Se lit partout.",
     noteEn: "The format of every professional delivery. Reads everywhere." },

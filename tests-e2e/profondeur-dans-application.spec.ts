@@ -51,6 +51,17 @@ function fmt(o: Uint8Array): { bits: number; taux: number } | null {
 test.describe("la profondeur d'export, dans l'application", () => {
   test.setTimeout(300_000);
 
+  test("L'ANNOTATION DES SEIZE BITS SE LIMITE AU SUPPORT, DANS CHAQUE LANGUE", async ({ page }) => {
+    await page.goto(devUrl);
+    await page.waitForSelector(".attic-profondeur-export", { timeout: 20_000 });
+    const titre16 = () => page.locator('.attic-profondeur-export option[value="16"]').getAttribute("title");
+    expect(await titre16()).toBe("Disque compacte");
+    await page.evaluate(() => { localStorage.setItem("attic-lang", "en"); });
+    await page.reload();
+    await page.waitForSelector(".attic-profondeur-export", { timeout: 20_000 });
+    expect(await titre16()).toBe("compact disk");
+  });
+
   test("LE SELECTEUR REFAIT L APERCU SANS RELANCER, ET LA FREQUENCE EXIGE UN RUN", async ({ page }) => {
     const lu = async () => {
       const a = (await apercusEnWav(page))[0];
