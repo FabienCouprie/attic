@@ -38,7 +38,7 @@ import { CercleGammeVue } from "./CercleGammeVue";
 import { CercleMelodiqueVue, CercleRythmiqueVue } from "./CercleVue";
 import { VueExtraitVideo, VueFilmCercle, VueFilmProduit, VueMontageVideo, VuePistesMultiples, VueVideoMuette } from "./vues-video";
 import { VueMontage } from "./vues-montage";
-import { VueFormeOnde, VueSelecteurMultiZones, VueUploadAudio, VueUploadImage, VueUploadPdf, VueUploadSvg } from "./vues-fichiers";
+import { VueDepotAudio, VueFormeOnde, VueSelecteurMultiZones, VueUploadAudio, VueUploadImage, VueUploadPdf, VueUploadSvg } from "./vues-fichiers";
 import { VueExplorateur } from "./vues-explorateur";
 import { VueLecteurMusique } from "./vues-lecteur";
 import { VueUploadIR, VueUploadMidi, VueUploadOnnx, VueUploadPd } from "./vues-midi";
@@ -49,7 +49,7 @@ import { VueADSR, VueComparateurAB, VueDetecteurAccords, VueEmotions, VueGenerat
 import { VueGestionNodes, VueJuliaProcessor, VuePythonProcessor } from "./vues-code";
 import { VueAnimationSvg, VueAttracteurIFS, VueColorSynth, VueComparaisonEsth, VueCouleurSunoIA, VueEsthetique, VueAccordMets, VueGalerieExposition, VueGout, VueGravure, VueImageDepuisAudio, VuePochette, VueRenduImage, VueTraceCourbe, VueVexFlow, VueVuMetre } from "./vues-images";
 import { VueDemonstration, VueFilmApplication, VueModifierTexte, VueSortieTexte, VueSourceTexte } from "./vues-texte";
-import { VueCarteSonore, VueCoordonneesSurCarte, VueCourbe } from "./vues-cartes";
+import { VueCarteSonore, VueCoordonneesSurCarte, VueCourbe, VueFichierEnregistrable } from "./vues-cartes";
 import { CourbeLibreVue } from "./CourbeLibreVue";
 import { declarerVues, parId } from "../ui/registre-vues";
 
@@ -158,6 +158,8 @@ declarerVues([
   { correspond: parId("demonstration"), vue: VueDemonstration, position: "apres" },
   { correspond: parId("film-application"), vue: VueFilmApplication, position: "apres" },
   { correspond: parId("entree-audio", "sampler-personnalise", "metadonnees-audio"), vue: VueUploadAudio, position: "avant", porteLecteur: true },
+  { correspond: parId("ecrire-metadonnees-audio"), vue: VueDepotAudio, position: "avant" },
+  { correspond: parId("ecrire-metadonnees-audio"), vue: VueFichierEnregistrable, position: "avant" },
   { correspond: parId("entree-image"), vue: VueUploadImage, position: "avant" },
   { correspond: parId("entree-image"), vue: VueRenduImage, position: "avant" },
   { correspond: parId("lecteur-svg"), vue: VueUploadSvg, position: "avant" },

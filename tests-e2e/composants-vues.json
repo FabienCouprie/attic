@@ -192,6 +192,12 @@
     "entreeRequiseAutre": false
   },
   {
+    "id": "ecrire-metadonnees-audio",
+    "vue": "VueDepotAudio + VueFichierEnregistrable",
+    "entreeAudio": false,
+    "entreeRequiseAutre": true
+  },
+  {
     "id": "emotions",
     "vue": "VueEmotions",
     "entreeAudio": false,

@@ -3132,6 +3132,18 @@
     {"nom":"Calcul","type":"choix","defaut":"","choix":["","CPU","Vulkan0","Vulkan1"],"optionsHeritees":{"CUDA 0":"","CUDA0":""}}
    ]
   },
+  "ecrire-metadonnees-audio": {
+   "version": 1,
+   "entrees": [
+    {"nom":"Métadonnées","type":"texte"}
+   ],
+   "sorties": [
+    {"nom":"Audio","type":"audio"}
+   ],
+   "reglages": [
+    {"nom":"Chemin","type":"texte","defaut":""}
+   ]
+  },
   "edition-abc-llm": {
    "version": 1,
    "entrees": [

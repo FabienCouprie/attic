@@ -12,70 +12,10 @@ import { fichierManquant } from "./fichier-attendu";
 import {
   ErreurMetadonnees, lireMetadonneesAudio, type MetadonneesAudio,
 } from "../audio/metadonnees-fichier";
-
-/** Les libellés des renseignements, dans l'ordre des deux langues. */
-const LIBELLES: Record<string, [string, string]> = {
-  format: ["Format", "Format"],
-  encodage: ["Encodage", "Encoding"],
-  frequence: ["Fréquence", "Sample rate"],
-  canaux: ["Canaux", "Channels"],
-  profondeur: ["Profondeur", "Bit depth"],
-  duree: ["Durée", "Duration"],
-  debit: ["Débit", "Bitrate"],
-  debitMoyen: ["Débit moyen", "Average bitrate"],
-  etiquette: ["Étiquette", "Tag"],
-  titre: ["Titre", "Title"],
-  artiste: ["Artiste", "Artist"],
-  artisteAlbum: ["Artiste de l'album", "Album artist"],
-  album: ["Album", "Album"],
-  annee: ["Année", "Year"],
-  genre: ["Genre", "Genre"],
-  piste: ["Piste", "Track"],
-  disque: ["Disque", "Disc"],
-  compositeur: ["Compositeur", "Composer"],
-  commentaire: ["Commentaire", "Comment"],
-  logiciel: ["Logiciel", "Software"],
-  copyright: ["Copyright", "Copyright"],
-  editeur: ["Éditeur", "Publisher"],
-  bpm: ["BPM", "BPM"],
-  langue: ["Langue", "Language"],
-  sousTitre: ["Sous-titre", "Subtitle"],
-  groupe: ["Groupe", "Group"],
-  chefOrchestre: ["Chef d'orchestre", "Conductor"],
-  remixeur: ["Remixeur", "Remixer"],
-  artisteOriginal: ["Artiste original", "Original artist"],
-  encodeur: ["Encodeur", "Encoder"],
-  parolier: ["Parolier", "Lyricist"],
-  isrc: ["ISRC", "ISRC"],
-  albumSortie: ["Album de sortie", "Release album"],
-  titreSortie: ["Titre de sortie", "Release title"],
-  humeur: ["Humeur", "Mood"],
-  pochette: ["Pochette", "Cover"],
-  description: ["Description", "Description"],
-  origine: ["Origine", "Originator"],
-  referenceOrigine: ["Référence d'origine", "Originator reference"],
-  dateOrigine: ["Date d'origine", "Origination date"],
-  heureOrigine: ["Heure d'origine", "Origination time"],
-  umid: ["UMID", "UMID"],
-  historique: ["Historique de codage", "Coding history"],
-  sonie: ["Sonie", "Loudness"],
-  note: ["Note", "Note"],
-  uid: ["Identifiant", "File UID"],
-  fichierOrigine: ["Nom d'origine", "Original filename"],
-  fichierParent: ["Fichier parent", "Parent filename"],
-  projet: ["Projet", "Project"],
-  scene: ["Scène", "Scene"],
-  prise: ["Prise", "Take"],
-  bande: ["Bande", "Tape"],
-  pistes: ["Pistes", "Tracks"],
-  ingenieurs: ["Ingénieur", "Engineer"],
-  ingenieur: ["Ingénieur", "Engineer"],
-  sujet: ["Sujet", "Subject"],
-  motsCles: ["Mots-clés", "Keywords"],
-};
+import { LIBELLES_METADONNEES } from "../audio/metadonnees-champs";
 
 function libelle(cle: string, langue: Langue): string {
-  const l = LIBELLES[cle];
+  const l = LIBELLES_METADONNEES[cle];
   if (l) return langue === "en" ? l[1] : l[0];
   if (cle.startsWith("txxx:")) return cle.slice(5);
   if (cle.startsWith("info.")) return cle.slice(5);
@@ -91,12 +31,14 @@ export function formaterMetadonnees(m: MetadonneesAudio, langue: Langue = langue
   return lignes.join("\n");
 }
 
-const CLES_ERREUR: Record<ErreurMetadonnees["code"], string> = {
+export const CLES_ERREUR_METADONNEES: Record<ErreurMetadonnees["code"], string> = {
   format: "msg.metadonnees.format_non_supporte",
   tronque: "msg.metadonnees.tronque",
   wav: "msg.metadonnees.wav_invalide",
   mp3: "msg.metadonnees.mp3_invalide",
 };
+
+const CLES_ERREUR = CLES_ERREUR_METADONNEES;
 
 export const fiches: FicheAudio[] = ([
   fiche({

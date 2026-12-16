@@ -67,6 +67,8 @@ const SIGLES = new Set([
   "SMIL",
   // SRT : le format de sous-titres de SubRip, nom d'un format de fichier et non une insistance.
   "SRT",
+  // ISRC : le code international normalisé d'enregistrement, nom d'un identifiant et non une insistance.
+  "ISRC",
   // EBU : l'Union europeenne de radio-television, dont la norme R 128 fixe la sonie de diffusion.
   "EBU",
   // GRAIN : le nom d'une famille de programmes du Composers Desktop Project, ecrit ainsi dans sa

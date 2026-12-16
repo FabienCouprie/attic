@@ -7,8 +7,10 @@
 import { useState } from "react";
 import { useI18n } from "../i18n";
 import type { VueProps } from "../ui/registre-vues";
+import { enMo } from "../core/octets";
+import { enregistrerParLeDialogue, octetsDe } from "../ui/enregistrer-par-le-dialogue";
 import { affichageDe } from "./lire-canaux";
-import type { AffichageCarte } from "../plugins/formes-des-canaux";
+import type { AffichageCarte, AffichageFichier } from "../plugins/formes-des-canaux";
 
 export function VueCarteSonore({ data }: VueProps) {
   const { t } = useI18n();
@@ -121,6 +123,39 @@ export function VueCourbe({ data }: VueProps) {
         <polyline points={trace} className="attic-node-courbe-trace" />
       </svg>
       <div className="attic-node-courbe-bornes"><span>{bas.toFixed(2)}</span><span>{haut.toFixed(2)}</span></div>
+    </div>
+  );
+}
+
+/**
+ * Le fichier produit par « Écrire les métadonnées » : un bouton qui l'écrit sur le disque.
+ *
+ * Sans Electron, le même bouton devient un lien de téléchargement. Le fichier vit dans le canal
+ * `affichage` du run, effacé par une remise à zéro ou un réglage changé : le bouton disparaît donc
+ * avec lui, comme pour les films.
+ */
+export function VueFichierEnregistrable({ data }: VueProps) {
+  const { t } = useI18n();
+  const api = (window as { api?: any }).api;
+  const n = affichageDe<AffichageFichier>(data) ?? {};
+  if (!n.url || !n.nom) return null;
+  const ext = n.nom.toLowerCase().endsWith(".mp3") ? "mp3" : "wav";
+  const filters = [{ name: ext.toUpperCase(), extensions: [ext] }];
+  return (
+    <div className="attic-node-fichier" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
+      {api?.sauvegarderBinaire ? (
+        <button className="attic-node-fichier-btn"
+          onClick={() => void enregistrerParLeDialogue(api, { defaultPath: n.nom!, filters }, octetsDe(n.url!))}>
+          💾 {t("fichier.enregistrer")}
+        </button>
+      ) : (
+        <a className="attic-node-fichier-btn" href={n.url} download={n.nom}>
+          💾 {t("fichier.enregistrer")}
+        </a>
+      )}
+      <div className="attic-node-fichier-nom">
+        {n.nom}{n.octets !== undefined ? ` · ${enMo(n.octets).toFixed(1)} ${t("unite.mo")}` : ""}
+      </div>
     </div>
   );
 }
