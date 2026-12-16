@@ -3797,6 +3797,32 @@
     {"nom":"Niveau","type":"curseur","defaut":100,"min":0,"max":100,"unite":"%"}
    ]
   },
+  "fractales-film": {
+   "version": 1,
+   "entrees": [],
+   "sorties": [
+    {"nom":"Vidéo","type":"video"}
+   ],
+   "reglages": [
+    {"nom":"Durée","type":"curseur","defaut":20,"min":2,"max":120,"unite":"s"},
+    {"nom":"Durée par figure","type":"curseur","defaut":3,"min":0.5,"max":10,"unite":"s"},
+    {"nom":"Profondeur","type":"curseur","defaut":4,"min":1,"max":5},
+    {"nom":"Figure de départ","type":"choix","defaut":"koch","choix":["koch","sierpinski","cantor","dragon","fougere","mandelbrot"]},
+    {"nom":"Pulsation initiale","type":"curseur","defaut":1.6,"min":0.2,"max":12,"unite":"/s"},
+    {"nom":"Pulsation finale","type":"curseur","defaut":3.2,"min":0.2,"max":12,"unite":"/s"},
+    {"nom":"Teinte","type":"curseur","defaut":210,"min":0,"max":359,"unite":"°"},
+    {"nom":"Parcours de teinte","type":"curseur","defaut":150,"min":-720,"max":720,"unite":"°"},
+    {"nom":"Saturation","type":"curseur","defaut":70,"min":0,"max":100,"unite":"%"},
+    {"nom":"Clarté","type":"curseur","defaut":55,"min":0,"max":100,"unite":"%"},
+    {"nom":"Respiration","type":"curseur","defaut":80,"min":0,"max":100,"unite":"%"},
+    {"nom":"Graine","type":"curseur","defaut":7,"min":0,"max":999999,"graine":true},
+    {"nom":"Définition","type":"choix","defaut":"1280 × 720","choix":["960 × 540","1280 × 720","1920 × 1080"]},
+    {"nom":"Cadence","type":"curseur","defaut":30,"min":12,"max":60,"unite":"/s"},
+    {"nom":"Débit","type":"curseur","defaut":6,"min":1,"max":20,"unite":"Mb/s"},
+    {"nom":"Rémanence","type":"curseur","defaut":24,"min":2,"max":100,"unite":"%"},
+    {"nom":"Prompt","type":"texte","defaut":""}
+   ]
+  },
   "frontiere-note": {
    "version": 1,
    "entrees": [],

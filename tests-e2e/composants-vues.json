@@ -246,6 +246,12 @@
     "entreeRequiseAutre": false
   },
   {
+    "id": "fractales-film",
+    "vue": "VueFilmCercle",
+    "entreeAudio": false,
+    "entreeRequiseAutre": false
+  },
+  {
     "id": "galerie-exposition",
     "vue": "VueGalerieExposition",
     "entreeAudio": false,
