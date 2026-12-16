@@ -636,7 +636,7 @@ export function rendreNotes(
     const v = n.fin > n.debut ? voixPourNote(banque, n.note, n.velocite, volume, sr, n.ecart) : null;
     return v?.zone.unCoup ? Math.max(m, n.debut + v.zone.audio.length / v.ratio / sr) : m;
   };
-  const duree = Math.max(notes.reduce((m, n) => Math.max(m, n.fin), 0) + relachement, notes.reduce(finUnCoup, 0)) + 0.1;
+  const duree = Math.max(notes.reduce((m, n) => Math.max(m, n.fin), 0) + relachement, notes.reduce(finUnCoup, 0));
   const longueur = Math.max(1, Math.ceil(duree * sr));
   const sortie = new AudioBuffer({ numberOfChannels: 2, length: longueur, sampleRate: sr });
   const g = sortie.getChannelData(0), d = sortie.getChannelData(1);

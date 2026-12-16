@@ -247,7 +247,11 @@ export function rendreAvecSF2(
   });
   const etouffements = instantsDEtouffement(jouees);
   const voix: Voix[] = [];
-  let length = Math.ceil(Math.max(notes.reduce((m, n) => Math.max(m, n.fin), 0), 0.5) * sr);
+  // SANS PLANCHER D'UNE DEMI-SECONDE : il rallongeait d'un silence final toute note plus courte,
+  // même après son relâchement. Un tampon AudioBuffer ne peut pas être vide : une durée nulle
+  // reçoit un seul échantillon, et rien de plus.
+  const finDemandee = notes.reduce((m, n) => Math.max(m, n.fin), 0);
+  let length = finDemandee > 0 ? Math.ceil(finDemandee * sr) : 1;
   jouees.forEach((j, k) => {
     const v = preparerVoix(j.match, j.n, sr, vol, courbe, etouffements[k]);
     if (!v) return;

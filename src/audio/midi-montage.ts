@@ -157,7 +157,10 @@ export async function rendreMidiDepuisBytes(
   }
 
   const sr = frequenceDeTravail();
-  const duree = Math.max(dureeTotale, 0.5);
+  // SANS PLANCHER D'UNE DEMI-SECONDE : un fichier plus court voyait son tampon allongé de silence
+  // final jusqu'à 0,5 s. Un tampon AudioBuffer ne peut pas être vide : une durée nulle reçoit un
+  // seul échantillon, et rien de plus.
+  const duree = dureeTotale > 0 ? dureeTotale : 1 / sr;
   const vol = Math.max(0, Math.min(1, volume / 100));
   const salleOuverte = salle ? new BusDeReverbe(salle, sr, controleurs) : null;
   const bus = salleOuverte?.ouvert(notes.map((n) => n.canal)) ? salleOuverte : null;
@@ -168,8 +171,6 @@ export async function rendreMidiDepuisBytes(
       throw new Error(traduire("msg.sf2.non.charge"));
     }
     console.log(`[attic] rendreMidiDepuisBytes utilise SF2 ${sf2 ? "reçu" : "global"} : ${sf2Global.nom} (${sf2Global.presets.length} presets, ${sf2Global.instruments.length} instruments, ${sf2Global.echantillons.length} échantillons)`);
-    const sr = frequenceDeTravail();
-    const duree = Math.max(dureeTotale, 0.5);
     // Le mélange part de la durée du fichier et s'allonge de la queue la plus longue : `mixerCouche`.
     let master = new AudioBuffer({ numberOfChannels: 2, length: Math.ceil(duree * sr), sampleRate: sr });
       const canaux = [...new Set(notes.map((n) => n.canal))].sort((a, b) => a - b);

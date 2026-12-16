@@ -183,4 +183,10 @@ describe("ce que les mélanges font de la queue", () => {
     expect(Math.abs(g[g.length - 1])).toBe(0);
     expect(dbEntre(coupee, 1.9, 1.99) - dbEntre(coupee, 0.01, 0.09)).toBeCloseTo(-3, 1);
   });
+
+  it("UNE SÉQUENCE PLUS COURTE QUE LA DEMI-SECONDE GARDE SA DURÉE EXACTE", async () => {
+    poser();
+    const b = await rendreSequence([{ note: 60, velocite: 127, debut: 0, fin: 0.2 }], "SoundFont", 100, 48, 0);
+    expect(b.length).toBe(Math.ceil(0.2 * SR));
+  });
 });

@@ -55,7 +55,7 @@ export async function genererMelodieAleatoire(
   const nbBattements = Math.max(1, tempsParMesure) * Math.max(1, nbMesures);
 
   const sampleRate = frequenceDeTravail();
-  const dureeTotale = nbBattements * dureeBattement + 1;
+  const dureeTotale = nbBattements * dureeBattement;
   const offline = new OfflineAudioContext(2, Math.ceil(dureeTotale * sampleRate), sampleRate);
   const notes: NoteEvenement[] = [];
 
