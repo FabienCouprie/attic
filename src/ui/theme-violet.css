@@ -63,3 +63,11 @@
 /* Le chevron partage la balise du nom d'un univers ou d'une famille ; il garde celle de sa ligne. */
 :root:not([data-theme]) .palette-univers-titre:hover .palette-chevron { color: var(--text-primary); }
 :root:not([data-theme]) .palette-famille-titre:hover .palette-chevron { color: var(--text-tertiary); }
+
+/* LES ACTIONS DES MÉTA-COMPOSANTS SUIVENT LA MÊME RÈGLE : « Grouper en outil », « Dégrouper »
+   et « Renommer » passent à l'orange du thème au survol, comme les noms du catalogue. */
+:root:not([data-theme]) .attic-meta-actions button:hover { color: var(--titre-vif); }
+
+/* LES ICÔNES DE LA BARRE DU HAUT suivent la même règle : leur trait passe à l'orange au survol,
+   le fond du bouton restant celui de son survol. */
+:root:not([data-theme]) .attic-barre-outils .attic-btn-icon:hover { color: var(--titre-vif); }
