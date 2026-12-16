@@ -8,8 +8,8 @@ que comme récipient fige le fil et devient transposable dès qu'on en extrait u
 Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rendu ayant lieu ailleurs.
 
 - **rendu** : 32 · ne peut pas aller dans un worker, mais ne fige pas
-- **récipient** : 104 · fige, transposable après extraction d'un cœur par voie
-- **pur** : 396 · transposable tel quel
+- **récipient** : 105 · fige, transposable après extraction d'un cœur par voie
+- **pur** : 397 · transposable tel quel
 
 | module | classe | marqueur |
 | --- | --- | --- |
@@ -407,6 +407,8 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | reverb-fractal.ts | rendu | OfflineAudioContext |
 | reverbe-de-bus.ts | recipient | AudioBuffer |
 | reverbes-etendues.ts | pur | — |
+| reverbes-niveau-rendu.ts | recipient | AudioBuffer |
+| reverbes-niveau.ts | pur | — |
 | risset.ts | recipient | AudioBuffer |
 | romains-degres.ts | pur | — |
 | rotatifs.ts | pur | — |

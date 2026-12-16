@@ -5,6 +5,7 @@
 
 import { creerAleatoire } from "../core/hasard";
 import { frequenceDeTravail } from "./frequence-de-travail";
+import { calerMouilleSurEntree, calerSortieSurEntree, melangerReverbesSecMouille, normaliserReponseEnergie } from "./reverbes-niveau-rendu";
 export interface OptionsReverbFractal {
   decay: number; // secondes
   preDelay: number; // ms
@@ -127,7 +128,8 @@ export async function reverberationFractale(
   const sr = entree.sampleRate;
   const nCh = Math.min(entree.numberOfChannels, 2);
   const ir = genererIRFractal({ ...options, sampleRate: sr, channels: nCh });
-  const mix = Math.max(0, Math.min(100, mixPct)) / 100;
+  // La réponse est calibrée sur son énergie, pas laissée à la normalisation du convolueur.
+  normaliserReponseEnergie(ir);
   const coda = ir.duration + 0.5;
   const duree = entree.duration + coda;
 
@@ -136,22 +138,17 @@ export async function reverberationFractale(
   source.buffer = entree;
 
   const convolueur = offline.createConvolver();
+  // `normalize` AVANT `buffer` : le nœud applique sa normalisation à l'affectation du tampon.
+  convolueur.normalize = false;
   convolueur.buffer = ir;
-  convolueur.normalize = true;
-
-  const gainSec = offline.createGain();
-  gainSec.gain.value = 1 - mix;
-
-  const gainHumide = offline.createGain();
-  gainHumide.gain.value = mix;
-
-  source.connect(gainSec);
-  gainSec.connect(offline.destination);
 
   source.connect(convolueur);
-  convolueur.connect(gainHumide);
-  gainHumide.connect(offline.destination);
+  convolueur.connect(offline.destination);
 
   source.start(0);
-  return offline.startRendering();
+  const humide = await offline.startRendering();
+  calerMouilleSurEntree(entree, humide);
+  const sortie = melangerReverbesSecMouille(entree, humide, mixPct);
+  calerSortieSurEntree(entree, sortie);
+  return sortie;
 }

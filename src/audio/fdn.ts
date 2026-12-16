@@ -39,6 +39,7 @@
 // l'intégrale de Schroeder sur la réponse obtenue, bande par bande.
 import { valeurA, valeurMax } from "./courbe";
 import { courbeSchroeder } from "./velours";
+import { energieSignal, facteurCalageEnergie, gainsMelange } from "./reverbes-niveau";
 
 export interface OptionsFdn {
   sampleRate: number;
@@ -160,20 +161,17 @@ export function coefficientsAbsorption(
 }
 
 /**
- * Le réseau, appliqué à un signal.
+ * Le réseau seul : sa réponse humide brute, sans sec ni mélange, non étalonnée.
  *
- * Rend deux voies. La queue est ajoutée APRÈS le son : une réverbération qui s'arrêterait avec lui
- * ne serait pas une réverbération.
+ * La longueur inclut la queue ajoutée après le son, comme avant.
  */
-export function traiterFdn(x: Float32Array, o: OptionsFdn): { gauche: Float32Array; droite: Float32Array } {
+function humideFdn(x: Float32Array, o: OptionsFdn): { gauche: Float32Array; droite: Float32Array } {
   const sr = o.sampleRate;
   const N = [4, 8, 16, 32].includes(o.lignes ?? 8) ? (o.lignes ?? 8) : 8;
   const minEch = Math.max(8, Math.round(((o.retardMin ?? 23) * sr) / 1000));
   const maxEch = Math.max(minEch + 8, Math.round(((o.retardMax ?? 79) * sr) / 1000));
   const rtBas = Math.max(0.05, o.rt60Bas ?? 2);
   const rtHaut = Math.max(0.05, o.rt60Haut ?? 0.7);
-  // `valeurA` rend un scalaire tel quel : un seul chemin de calcul, modulé ou non.
-  const melangeA = (i: number) => Math.min(1, Math.max(0, valeurA(o.melange ?? 0.35, i)));
   const largeurA = (i: number) => Math.min(1, Math.max(0, valeurA(o.largeur ?? 1, i)));
   // LA QUEUE SE MESURE SUR LA PLUS FORTE VALEUR QUE LE RENDU ATTEINDRA : c'est le choix déjà fait
   // par le retard spectral pour sa traîne. Le tampon est alloué avant qu'un échantillon soit
@@ -230,20 +228,82 @@ export function traiterFdn(x: Float32Array, o: OptionsFdn): { gauche: Float32Arr
     // La largeur mélange les deux voies : à zéro, les deux sont identiques.
     const moyenne = (humideG + humideD) / 2;
     const largeur = largeurA(t);
-    const g2 = moyenne + largeur * (humideG - moyenne);
-    const d2 = moyenne + largeur * (humideD - moyenne);
-    const melange = melangeA(t);
-    gauche[t] = melange * g2 + (1 - melange) * sec;
-    droite[t] = melange * d2 + (1 - melange) * sec;
+    gauche[t] = moyenne + largeur * (humideG - moyenne);
+    droite[t] = moyenne + largeur * (humideD - moyenne);
   }
   return { gauche, droite };
 }
 
-/** La réponse impulsionnelle du réseau : le son de la salle, à regarder ou à convoluer. */
-export function reponseFdn(o: OptionsFdn): { gauche: Float32Array; droite: Float32Array } {
+/** Le facteur d'étalonnage d'une réponse brute : inverse de la racine de son énergie, moyenne des voies. */
+function facteurDepuisReponse(gauche: Float32Array, droite: Float32Array): number {
+  let energie = 0;
+  for (let i = 0; i < gauche.length; i++) energie += gauche[i] * gauche[i] + droite[i] * droite[i];
+  energie /= 2;
+  return energie > 1e-20 ? 1 / Math.sqrt(energie) : 0;
+}
+
+/**
+ * La réponse du réseau, ramenée à l'unité d'énergie par voie, et le facteur appliqué.
+ *
+ * C'est elle qui décide du niveau du chemin mouillé : sans étalonnage, changer la taille ou le temps
+ * de réverbération changeait le volume, et à 100 % de mouillé le réseau rendait quatorze décibels
+ * sous l'entrée.
+ */
+function reponseEtFacteur(o: OptionsFdn): { gauche: Float32Array; droite: Float32Array; k: number } {
   const impulsion = new Float32Array(1);
   impulsion[0] = 1;
-  return traiterFdn(impulsion, { ...o, melange: 1 });
+  const r = humideFdn(impulsion, o);
+  const k = facteurDepuisReponse(r.gauche, r.droite);
+  for (let i = 0; i < r.gauche.length; i++) r.gauche[i] *= k;
+  for (let i = 0; i < r.droite.length; i++) r.droite[i] *= k;
+  return { gauche: r.gauche, droite: r.droite, k };
+}
+
+/** Le réseau mélangé au son sec, avec le mouillé calé sur l'énergie de son entrée. */
+function traiterFdnAvecFacteur(
+  x: Float32Array, o: OptionsFdn,
+): { gauche: Float32Array; droite: Float32Array } {
+  const { gauche: humideG, droite: humideD } = humideFdn(x, o);
+  const energieEntree = energieSignal(x);
+  // Chaque voie mouillée est calée sur l'énergie de l'entrée : l'étalonnage de la réponse et le
+  // calage du rendu se ramènent à un seul facteur, appliqué à la réponse brute.
+  const calageG = facteurCalageEnergie(humideG, humideG.length, energieEntree);
+  const calageD = facteurCalageEnergie(humideD, humideD.length, energieEntree);
+  // `valeurA` rend un scalaire tel quel : un seul chemin de calcul, modulé ou non.
+  const melangeA = (i: number) => valeurA(o.melange ?? 0.35, i);
+  const fixe = typeof (o.melange ?? 0.35) === "number"
+    ? gainsMelange((o.melange ?? 0.35) as number)
+    : null;
+  const gauche = new Float32Array(humideG.length), droite = new Float32Array(humideG.length);
+  for (let t = 0; t < humideG.length; t++) {
+    const sec = t < x.length ? x[t] : 0;
+    const gains = fixe ?? gainsMelange(melangeA(t));
+    gauche[t] = gains.sec * sec + gains.humide * calageG * humideG[t];
+    droite[t] = gains.sec * sec + gains.humide * calageD * humideD[t];
+  }
+  // Le calage du mélange final corrige l'interférence éventuelle entre le sec et le mouillé.
+  const calageSortieG = facteurCalageEnergie(gauche, gauche.length, energieEntree);
+  const calageSortieD = facteurCalageEnergie(droite, droite.length, energieEntree);
+  if (calageSortieG !== 1) for (let t = 0; t < gauche.length; t++) gauche[t] *= calageSortieG;
+  if (calageSortieD !== 1) for (let t = 0; t < droite.length; t++) droite[t] *= calageSortieD;
+  return { gauche, droite };
+}
+
+/**
+ * Le réseau, appliqué à un signal.
+ *
+ * Rend deux voies. La queue est ajoutée APRÈS le son : une réverbération qui s'arrêterait avec lui
+ * ne serait pas une réverbération. Le mélange suit la même loi à puissance constante que les autres
+ * réverbérations, et le mouillé est calé sur l'énergie de l'entrée.
+ */
+export function traiterFdn(x: Float32Array, o: OptionsFdn): { gauche: Float32Array; droite: Float32Array } {
+  return traiterFdnAvecFacteur(x, o);
+}
+
+/** La réponse impulsionnelle du réseau : le son de la salle, à regarder ou à convoluer. */
+export function reponseFdn(o: OptionsFdn): { gauche: Float32Array; droite: Float32Array } {
+  const { gauche, droite } = reponseEtFacteur(o);
+  return { gauche, droite };
 }
 
 /**
@@ -313,9 +373,9 @@ export interface ResultatFdn {
 /** Le calcul entier du composant : ce que le worker sert, et que le fil refait tel quel sans lui. */
 export function reverbererFdn(d: DemandeFdn): ResultatFdn {
   const { options } = d;
-  const a = traiterFdn(d.gauche, options);
-  const b = d.droite ? traiterFdn(d.droite, options) : null;
-  const ri = reponseFdn({ ...options, queue: options.queue });
+  const ri = reponseEtFacteur(options);
+  const a = traiterFdnAvecFacteur(d.gauche, options);
+  const b = d.droite ? traiterFdnAvecFacteur(d.droite, options) : null;
   // Le nœud MESURE ce qu'il a produit, par l'intégrale de Schroeder sur sa propre réponse, dans
   // une bande grave et une bande à la fréquence de référence, prise au début du son quand une
   // courbe la commande : voir `plugins/fdn.ts`.

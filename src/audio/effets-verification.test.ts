@@ -184,6 +184,13 @@ describe("limiter", () => {
     const s = mastering.limiter(e, -6, 50, -3); // makeup +3 dB
     expect(pic(s)).toBeCloseTo(0.501 * Math.pow(10, 3 / 20), 2);
   });
+  it("NE TOUCHE PAS UN SIGNAL SOUS LE SEUIL, même quand le plafond diffère du seuil", () => {
+    // Aux réglages par défaut (-3 dB, -1 dB), un signal à -14 dB recevait +2 dB de rattrapage.
+    const e = sinus(440, 0.5, 0.2);
+    const s = mastering.limiter(e, -3, 50, -1);
+    expect(pic(s)).toBeCloseTo(0.2, 6);
+    expect(rms(s)).toBeCloseTo(rms(e), 6);
+  });
 });
 
 describe("transientShaper", () => {
