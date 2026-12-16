@@ -197,6 +197,7 @@ sms-sinusoides-bruit
 reverberation-velours
 suiveur-caracteristique
 generateur-courbe
+courbe-libre
 visualiseur-courbe
 suiveur-hauteur
 stn-sinus-transitoires-bruit

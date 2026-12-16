@@ -144,9 +144,9 @@ export const FAMILLES_GENERATION: Record<string, string[]> = {
   "Générateurs AI": ["bruitage-ia", "planifier-chanson", "rendre-chanson",
     "ecrire-chanson", "reprendre-chanson", "retoucher-chanson", "prolonger-chanson",
     "accompagner-voix", "cloner-voix", "composer-plan", "boucle-plan-debut"],
-  // Ce qui ne sonne pas mais pilote : la sortie est une courbe, non un son. Un seul nœud à ce jour,
-  // et la rubrique existe pour recevoir les suivants.
-  "Contrôle": ["generateur-courbe"],
+  // Ce qui ne sonne pas mais pilote : la sortie est une courbe, non un son. La rubrique reçoit les
+  // formes préformées et la courbe dessinée à la main.
+  "Contrôle": ["generateur-courbe", "courbe-libre"],
 };
 
 /**

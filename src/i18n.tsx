@@ -847,6 +847,8 @@ const DICO: Record<string, Record<Langue, string>> = {
   "pochette.image": { fr: "Pochette", en: "Cover" },
   "pochette.regenerer": { fr: "Regénérer", en: "Regenerate" },
   "courbe.description": { fr: "Courbe de modulation, de {__VAR_0__} a {__VAR_1__}", en: "Modulation curve, from {__VAR_0__} to {__VAR_1__}" },
+  "courbe_libre.aplatir": { fr: "Remettre la courbe plate à 0,5", en: "Flatten the curve back to 0.5" },
+  "courbe_libre.point": { fr: "Point {__VAR_0__} de la courbe, valeur {__VAR_1__}", en: "Curve point {__VAR_0__}, value {__VAR_1__}" },
   "collection.autres": { fr: "autres", en: "more" },
   "gestionNodes.exporter1": { fr: "1. Lancez une 1ère fois pour peupler la liste", en: "1. Run once to fill the list" },
   "gestionNodes.exporter2": { fr: "2. Sélectionnez un node dans la liste", en: "2. Select a node in the list" },

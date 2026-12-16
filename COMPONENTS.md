@@ -3,13 +3,13 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **555 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **556 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
 | Category | Components | Families |
 |---|---:|---|
-| [Inputs](#inputs) | 120 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (1) · [Fractals](#fractals) (7) · [Generation](#generation) (32) · [Image](#image) (4) · [Keyboards](#keyboards) (6) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix variant](#soundhelix-variant) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
+| [Inputs](#inputs) | 121 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (2) · [Fractals](#fractals) (7) · [Generation](#generation) (32) · [Image](#image) (4) · [Keyboards](#keyboards) (6) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix variant](#soundhelix-variant) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
 | [Processing](#processing) | 258 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (44) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
 | [Visualization](#visualization) | 47 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (9) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
 | [Outputs](#outputs) | 15 | [Export](#export) (7) · [Monitoring](#monitoring) (8) |
@@ -436,6 +436,7 @@ Captures system audio (what comes out of the speakers). On start, Windows opens 
 | Component | Summary |
 |---|---|
 | [Curve](#curve) | Builds a modulation curve: oscillator, ramp, S curve, probability law, logarithm, logistic sequence or random walk. |
+| [Free Curve](#free-curve) | Draws a modulation curve by moving its control points. |
 
 #### Curve
 
@@ -464,6 +465,22 @@ Builds a modulation curve: a sequence of values between zero and one, two hundre
 | Order | slider | 2 | 1 – 20, step 0.1 | Order k of the gamma law, of density x^(k−1)·e^(−x)/Γ(k). At 1 the curve is the exponential decay; beyond, it rises to a peak at k−1 then falls back, and the plot grows the more symmetrical as the order grows. The law's scale has no setting: it stretches the axis without changing the shape, and the plot always covers the law's useful extent. This setting acts on the Gamma shape only. The shape is chosen by the « Shape » setting. |
 | Degrees of freedom | slider | 3 | 2 – 30, step 1 | Degrees of freedom of the chi-squared law, of density x^(d/2−1)·e^(−x/2)/(2^(d/2)·Γ(d/2)). At 2 the curve is the exponential decay; beyond, its peak sits at d−2 and moves away from the origin as the degrees grow. The travel starts at two because the density goes to infinity at zero for a single degree. This setting acts on the Chi-squared shape only. The shape is chosen by the « Shape » setting. |
 | Exponent | slider | 1.5 | 1 – 8, step 0.1 | Exponent k of the Weibull law, of density k·x^(k−1)·e^(−x^k). At 1 the curve is the exponential decay; between 1 and 3, a bell whose tail trails to the right; around 3.6 it is nearly symmetrical; beyond, it tightens and leans to the left. This setting acts on the Weibull shape only. The shape is chosen by the « Shape » setting. |
+
+#### Free Curve
+
+`courbe-libre` · Inputs → Control
+
+*Draws a modulation curve by moving its control points.*
+
+Draws a modulation curve by moving its control points, and returns it as values between zero and one, two hundred per second. What zero and one mean, a frequency, a gain or a position, is decided on the side that receives the curve. The curve starts flat at 0.5. Each control point is grabbed and moved up or down between 0 and 1; a click on the trace adds a point at that spot, a double-click on an inner point removes it, and the flatten button returns the curve to flat. Between two points, the trace follows a smooth curve that passes exactly through them and never goes beyond zero or one. The « Duration » setting sets the length of the curve, from 0.5 to 120 seconds. It need not match the sound's: the effect receiving it stretches it to cover the sound. The « Curve » output returns the sequence of values.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| output | Curve | curve |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Duration | slider | 10 s | 0.5 – 120 s, step 0.5 | Length of the curve. It need not match the sound's: the effect receiving it stretches it to cover the sound, so the drawn shape keeps its proportions whatever the sound's length. |
 
 ### Fractals
 

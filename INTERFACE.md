@@ -18,7 +18,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 - **Lecteur générique** : `non` veut dire qu'une vue de ce composant déclare porter elle-même un
   moyen d'écouter, et que le nœud retire donc le sien.
 
-**555 composants**, dont **102** avec une vue propre et **9** sans lecteur générique.
+**556 composants**, dont **103** avec une vue propre et **9** sans lecteur générique.
 
 ## Les composants habillés d'une vue
 
@@ -53,6 +53,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 | MP3 → WAV | `convertisseur-mp3-wav` | — | VueExport | 240 × 140 | non | oui | non |
 | Coordonnées sur carte | `coordonnees-sur-carte` | VueCoordonneesSurCarte | — | 240 × 140 | non | oui | non |
 | Couleur → Son IA | `couleur-suno-ia` | VueCouleurSunoIA | — | 300 × 260 | non | oui | non |
+| Courbe libre | `courbe-libre` | CourbeLibreVue | — | 300 × 240 | non | oui | non |
 | Démonstration | `demonstration` | — | VueDemonstration | 240 × 118 | non | oui | non |
 | Détecteur d'accords | `detecteur-accords` | VueDetecteurAccords | — | 320 × 340 | non | oui | oui |
 | Émotions | `emotions` | VueEmotions | — | 300 × 320 | non | oui | non |

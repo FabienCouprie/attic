@@ -129,7 +129,7 @@ jobs:
       # s'arrête avant d'entrer.
       #
       # `tests-e2e/empreintes.json` certifie que le son d'un composant n'a pas changé : deux nombres
-      # par sortie, valeur efficace et crête, pour 94 composants et 43 workers de calcul. C'est le
+      # par sortie, valeur efficace et crête, pour 95 composants et 43 workers de calcul. C'est le
       # seul garde du dépôt qui regarde l'EFFET du code et non sa forme, et il ne sert à rien s'il ne
       # se rejoue pas. SA BASE A DÉRIVÉ TROIS SEMAINES sans que rien ne le dise, parce que la CI ne
       # lançait qu'un des 43 specs de bout en bout et que celui-ci n'en était pas. Les deux nombres

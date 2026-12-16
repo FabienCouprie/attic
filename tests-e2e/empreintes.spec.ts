@@ -250,6 +250,9 @@ const SURVEILLES: {
   // Logistique, dont l etiquette annoncait une courbe en S et rendait une suite chaotique. Son
   // empreinte porte le nombre de paliers, qui distingue une courbe lisse d un escalier.
   { id: "generateur-courbe", parametres: { Forme: "Logistique" } },
+  // La courbe libre : une sortie de type courbe, dessinée à la main. Son empreinte porte un jeu de
+  // points déplacés, pour distinguer une interpolation juste d'une ligne plate.
+  { id: "courbe-libre", parametres: { Points: "0:0.2;0.25:0.8;0.5:0.1;0.75:0.9;1:0.4" } },
   // LE BRUIT ROSE ET LE PASSE-TOUT D'ACCORD, ÉCRITS UNE SEULE FOIS le 2026-11-27 : quatre copies du
   // filtre de Kellet et deux du passe-tout sont devenues `core/bruit-rose.ts` et
   // `audio/passe-tout.ts`. « Peignes accordés » est surveillé plus haut ; ces deux générateurs
