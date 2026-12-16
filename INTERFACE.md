@@ -18,7 +18,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 - **Lecteur générique** : `non` veut dire qu'une vue de ce composant déclare porter elle-même un
   moyen d'écouter, et que le nœud retire donc le sien.
 
-**556 composants**, dont **103** avec une vue propre et **9** sans lecteur générique.
+**557 composants**, dont **104** avec une vue propre et **9** sans lecteur générique.
 
 ## Les composants habillés d'une vue
 
@@ -56,6 +56,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 | Courbe libre | `courbe-libre` | CourbeLibreVue | — | 300 × 240 | non | oui | non |
 | Démonstration | `demonstration` | — | VueDemonstration | 240 × 118 | non | oui | non |
 | Détecteur d'accords | `detecteur-accords` | VueDetecteurAccords | — | 320 × 340 | non | oui | oui |
+| Écrire les métadonnées | `ecrire-metadonnees-audio` | VueDepotAudio + VueFichierEnregistrable | — | 240 × 118 | non | oui | non |
 | Émotions | `emotions` | VueEmotions | — | 300 × 320 | non | oui | non |
 | Entrée audio | `entree-audio` | VueUploadAudio | — | 240 × 118 | non | non | non |
 | Entrée image | `entree-image` | VueUploadImage + VueRenduImage | — | 320 × 320 | oui | oui | non |

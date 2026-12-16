@@ -3,7 +3,7 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **556 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **557 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
@@ -11,7 +11,7 @@ Attic ships **556 components** in **7 categories** and **65 families**. Every na
 |---|---:|---|
 | [Inputs](#inputs) | 121 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (2) · [Fractals](#fractals) (7) · [Generation](#generation) (32) · [Image](#image) (4) · [Keyboards](#keyboards) (6) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix variant](#soundhelix-variant) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
 | [Processing](#processing) | 258 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (44) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
-| [Visualization](#visualization) | 47 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (9) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
+| [Visualization](#visualization) | 48 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (10) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
 | [Outputs](#outputs) | 15 | [Export](#export) (7) · [Monitoring](#monitoring) (8) |
 | [Collections](#collections) | 14 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (6) · [Export](#export-1) (5) · [Playback](#playback) (1) |
 | [Meta-components](#meta-components) | 2 | [Boundary](#boundary) (2) |
@@ -10288,6 +10288,7 @@ Displays the waveform of the received signal, with wheel zoom, and passes it thr
 | [Genre Classifier](#genre-classifier) | Identifies the musical genre of a song via AI or heuristics. |
 | [Roughness](#roughness) | Measures a sound's sensory dissonance over time, after Plomp and Levelt's model. |
 | [The Taste of a Sound](#the-taste-of-a-sound) | Places a sound between sweet, sour, bitter and salty, after the published music-taste correspondences, and says what puts it there. |
+| [Write Metadata](#write-metadata) | Writes textual metadata into a loaded WAV or MP3 file and passes its audio along. |
 
 #### Aesthetic Comparison
 
@@ -10438,6 +10439,21 @@ This node measures five features of a sound (its register, articulation, speed, 
 | input | Audio | audio |  |
 | output | Audio | audio |  |
 | output | Report | text |  |
+
+*No parameters.*
+
+#### Write Metadata
+
+`ecrire-metadonnees-audio` · Visualization → Descriptors
+
+*Writes textual metadata into a loaded WAV or MP3 file and passes its audio along.*
+
+The « Write Metadata » component writes the textual metadata of a WAV or MP3 file loaded on its node. The audio, unknown chunks and cover art of the file are not changed: only the textual items present in the received text are replaced or added. The text is written one item per line, in the form « Label : value ». The labels are the displayed names of the items, in French or English: Title, Artist, Album, Year, Genre, Track, Disc, Composer, Comment, Software, Copyright, Publisher, BPM, Language, Subtitle, Group, Conductor, Remixer, Original artist, Encoder, Lyricist, ISRC, Release album, Release title, Mood, Subject, Keywords, Engineer, as well as Description, Originator, Originator reference, Origination date, Origination time and Coding history for a BWF WAV. An item absent from the text stays as it was in the file; an empty line, a technical or unknown label, and an empty value are ignored. On a WAV, items are written to the information chunk, the « bext » chunk and the « id3 » chunk (which also carries the cover art); on an MP3, to the ID3v2.4 tag, whose unmodified frames, cover art included, are copied as they are. The view's button saves the produced file to disk. Until it is saved, the file exists only in memory. The « Audio » output returns the file's unchanged sound for downstream components. The message gives the number of items written and the format.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Metadata | text |  |
+| output | Audio | audio |  |
 
 *No parameters.*
 

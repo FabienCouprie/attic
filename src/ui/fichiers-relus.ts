@@ -1,9 +1,9 @@
 // ui/fichiers-relus.ts — Où un fichier posé sur un nœud garde son chemin, et ce qu'une ouverture n'a pas retrouvé.
 //
-// DEUX FAÇONS DE GARDER UN CHEMIN, et ce module est le seul à les connaître toutes les deux. Six
+// DEUX FAÇONS DE GARDER UN CHEMIN, et ce module est le seul à les connaître toutes les deux. Sept
 // fiches ont un réglage « Chemin » caché, qui est le chemin du fichier chargé : l'« Entrée audio »,
-// les « Métadonnées audio », le « Lecteur MIDI », l'« Entrée image », le « Lecteur SVG » et
-// l'« Entrée PDF ». Les autres gardent le leur dans le champ de chemin de son genre, `chemin` dans
+// les « Métadonnées audio », « Écrire les métadonnées », le « Lecteur MIDI », l'« Entrée image », le
+// « Lecteur SVG » et l'« Entrée PDF ». Les autres gardent le leur dans le champ de chemin de son genre, `chemin` dans
 // `core/saisies.ts` : l'échantillon d'un Sampler, la réponse impulsionnelle, le patch Pure Data, le
 // modèle, la performance d'une Capture MIDI, la prise au micro.
 //
@@ -24,7 +24,8 @@ import { traduire } from "../i18n";
 
 /** Les fiches dont le réglage « Chemin » est le chemin du fichier chargé, et le genre de ce fichier. */
 export const FICHES_AU_CHEMIN: Readonly<Record<string, string>> = {
-  "entree-audio": "audio", "metadonnees-audio": "audio", "lecteur-midi": "midi", "entree-image": "image", "lecteur-svg": "svg", "entree-pdf": "pdf",
+  "entree-audio": "audio", "metadonnees-audio": "audio", "ecrire-metadonnees-audio": "audio",
+  "lecteur-midi": "midi", "entree-image": "image", "lecteur-svg": "svg", "entree-pdf": "pdf",
 };
 
 /**

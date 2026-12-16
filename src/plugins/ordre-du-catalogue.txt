@@ -4,6 +4,7 @@ capture-systeme-audio
 capture-midi
 generateur-musical
 metadonnees-audio
+ecrire-metadonnees-audio
 delay-stereo
 reverberation
 reverb-fractale

@@ -67,6 +67,9 @@ export type AffichageDemonstration = { videoUrl?: string; taille?: number };
 /** Un film produit, à enregistrer : cinq exécuteurs vidéo le rendent. */
 export type AffichageFilm = { url?: string; nom?: string; octets?: number };
 
+/** Un fichier produit, à enregistrer par le bouton de sa vue. */
+export type AffichageFichier = { url?: string; nom?: string; octets?: number };
+
 // ── Ce qu'un exécuteur DÉSIGNE de ses entrées, sous `designe` ──
 
 /** Le cercle reçu par « Retouche de cercle ». */

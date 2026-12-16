@@ -46,6 +46,8 @@ const DIVERGENCES_DECLAREES: Record<string, string> = {
     "Le réglage n'est pas le repli du port : l'entrée reçoit le rang de la pièce, et le réglage le début du nom de fichier.",
   "masque-activite":
     "Le réglage n'est pas le repli du port : l'entrée reçoit la matrice d'activité entière, et le réglage nomme la ligne qu'on y lit.",
+  "ecrire-metadonnees-audio":
+    "Le réglage texte est le chemin caché du fichier chargé, non un repli du port : l'entrée reçoit le texte des métadonnées, et sans elle rien ne s'écrit.",
 };
 
 /**
