@@ -1,6 +1,7 @@
 // audio/commun.ts — Extrait de l'ancien monolithe DSP.
 import { fft } from "./fft";
 import { echantillonCubique } from "./interpolation";
+import { valeurUnique } from "./courbe";
 
 // Noms français ET anglais comme clés directement : évite d'avoir besoin
 // d'optionIds sur chaque paramètre "Clé" pour retrouver la bonne tonique
@@ -223,16 +224,42 @@ export function longueurEtiree(
  * son identique ; les empreintes des composants concernés le vérifient.
  */
 export function etirerDureeVoie(
-  src: Float32Array, facteur: number, tailleFenetre: number = TAILLE_FFT_HAUTEUR,
+  src: Float32Array, facteur: number | Float32Array, tailleFenetre: number = TAILLE_FFT_HAUTEUR,
 ): Float32Array {
   // La fenêtre d'analyse, en puissance de deux (la transformée l'exige) ; le saut en est le quart.
   const n = Math.max(256, Math.min(16384, 2 ** Math.round(Math.log2(Math.max(2, tailleFenetre)))));
   const nbBins = n / 2 + 1;
   const saut = n === TAILLE_FFT_HAUTEUR ? SAUT_ANALYSE_HAUTEUR : n / 4;
-  const ha = facteur >= 1 ? Math.max(1, Math.round(saut / facteur)) : saut;
-  const hs = facteur >= 1 ? saut : Math.max(1, Math.round(saut * facteur));
+  const fixe = valeurUnique(facteur);
+  let haFixe = 0, hsFixe = 0;
+  if (fixe !== null) {
+    haFixe = fixe >= 1 ? Math.max(1, Math.round(saut / fixe)) : saut;
+    hsFixe = fixe >= 1 ? saut : Math.max(1, Math.round(saut * fixe));
+  }
   const fenetre = creerFenetreHann(n);
-  const longueurSortie = Math.max(n, Math.round(src.length * facteur));
+  // La courbe se lit sur la SOURCE, comme dans Paulstretch : elle décrit le geste posé sur le matériau,
+  // et la durée de sortie est la somme des sauts de synthèse que ses valeurs demandent.
+  const facteurs = typeof facteur === "number" ? null : facteur;
+  const facteurA = (pos: number) => {
+    if (fixe !== null) return fixe;
+    const tableau = facteurs as Float32Array;
+    const i = Math.min(tableau.length - 1, Math.max(0, Math.floor(pos)));
+    return tableau[i] ?? 1;
+  };
+  let longueurSortie: number;
+  if (fixe !== null) {
+    longueurSortie = Math.max(n, Math.round(src.length * fixe));
+  } else {
+    let p = 0, totale = 0;
+    while (p < src.length) {
+      const f = facteurA(p);
+      const ha = f >= 1 ? Math.max(1, Math.round(saut / f)) : saut;
+      const hs = f >= 1 ? saut : Math.max(1, Math.round(saut * f));
+      p += ha;
+      totale += hs;
+    }
+    longueurSortie = Math.max(n, totale);
+  }
 
   const sortie = new Float64Array(longueurSortie);
   const enveloppe = new Float64Array(longueurSortie);
@@ -243,6 +270,9 @@ export function etirerDureeVoie(
   let posAnalyse = 0;
   let posSynthese = 0;
   while (posAnalyse < src.length) {
+    const f = facteurA(posAnalyse);
+    const ha = fixe !== null ? haFixe : f >= 1 ? Math.max(1, Math.round(saut / f)) : saut;
+    const hs = fixe !== null ? hsFixe : f >= 1 ? saut : Math.max(1, Math.round(saut * f));
     const re = new Float64Array(n);
     const im = new Float64Array(n);
     for (let i = 0; i < n; i++) {
@@ -294,15 +324,32 @@ export function etirerDureeVoie(
   return out;
 }
 
-export function etirerDuree(entree: AudioBuffer, facteur: number, tailleFenetre: number = TAILLE_FFT_HAUTEUR): AudioBuffer {
-  const longueurSortie = longueurEtiree(entree.length, facteur, tailleFenetre);
+export function etirerDuree(
+  entree: AudioBuffer, facteur: number | Float32Array, tailleFenetre: number = TAILLE_FFT_HAUTEUR,
+): AudioBuffer {
+  const fixe = valeurUnique(facteur);
+  let longueurSortie: number;
+  if (fixe !== null) {
+    longueurSortie = longueurEtiree(entree.length, fixe, tailleFenetre);
+  } else {
+    const premiere = etirerDureeVoie(entree.getChannelData(0), facteur, tailleFenetre);
+    longueurSortie = premiere.length;
+    const resultat = new AudioBuffer({
+      numberOfChannels: entree.numberOfChannels, length: longueurSortie, sampleRate: entree.sampleRate,
+    });
+    resultat.getChannelData(0).set(premiere);
+    for (let c = 1; c < entree.numberOfChannels; c++) {
+      resultat.getChannelData(c).set(etirerDureeVoie(entree.getChannelData(c), facteur, tailleFenetre));
+    }
+    return resultat;
+  }
   const resultat = new AudioBuffer({
     numberOfChannels: entree.numberOfChannels,
     length: longueurSortie,
     sampleRate: entree.sampleRate,
   });
   for (let c = 0; c < entree.numberOfChannels; c++) {
-    resultat.getChannelData(c).set(etirerDureeVoie(entree.getChannelData(c), facteur, tailleFenetre));
+    resultat.getChannelData(c).set(etirerDureeVoie(entree.getChannelData(c), fixe, tailleFenetre));
   }
   return resultat;
 }

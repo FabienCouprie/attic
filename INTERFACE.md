@@ -207,8 +207,8 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Miroir d'un cercle | `cercle-miroir` | 240 × 118 |
 | Permuter les notes | `cercle-permuter` | 240 × 118 |
 | Tourner un cercle | `cercle-tourner` | 240 × 118 |
-| Changement de tempo | `changement-tempo` | 240 × 118 |
-| Changement de tonalité | `changement-tonalite` | 240 × 118 |
+| Changement de tempo | `changement-tempo` | 240 × 140 |
+| Changement de tonalité | `changement-tonalite` | 240 × 140 |
 | Chopper | `chopper` | 240 × 162 |
 | Chorus | `chorus` | 240 × 162 |
 | Classes de hauteurs | `classes-hauteurs` | 240 × 140 |
@@ -285,7 +285,7 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Enregistreur | `enregistreur-audio` | 240 × 118 |
 | Égaliseur | `equaliseur` | 240 × 118 |
 | Étirement temporel (DTW) | `etirement-dtw` | 240 × 140 |
-| Étirement glissant | `etirement-glissant` | 240 × 118 |
+| Étirement glissant | `etirement-glissant` | 240 × 162 |
 | Étirement du spectre | `etirement-spectre` | 240 × 140 |
 | Faire évoluer une mélodie | `evolution-melodie` | 240 × 162 |
 | Exciter / Aural enhancer | `exciter` | 240 × 162 |
@@ -333,7 +333,7 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Glissando harmonique | `glissando-harmonique` | 240 × 140 |
 | Glissando intérieur | `glissando-interieur` | 240 × 140 |
 | Glissando de Risset | `glissando-risset` | 240 × 118 |
-| Glissando de tonalité | `glissando-tonalite` | 240 × 118 |
+| Glissando de tonalité | `glissando-tonalite` | 240 × 162 |
 | DistilGPT-2 | `gpt2-paroles` | 240 × 118 |
 | Grain (Schaeffer) | `grain-schaefferien` | 240 × 140 |
 | Granular freeze | `granular-freeze` | 240 × 184 |
@@ -434,8 +434,8 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | PCA neuronale | `pca-neuronale` | 240 × 118 |
 | Peignes accordés | `peignes-accordes` | 240 × 184 |
 | Reconstruction de phase (PGHI) | `phase-pghi` | 240 × 118 |
-| Phase Vocoder Tempo | `phase-vocoder-tempo` | 240 × 118 |
-| Phase Vocoder Tonalité | `phase-vocoder-tonalite` | 240 × 118 |
+| Phase Vocoder Tempo | `phase-vocoder-tempo` | 240 × 140 |
+| Phase Vocoder Tonalité | `phase-vocoder-tonalite` | 240 × 140 |
 | Phaser | `phaser` | 240 × 184 |
 | Pièce de Lucier | `piece-lucier` | 240 × 118 |
 | Tonalité progressive | `pitch-progressif` | 240 × 118 |
@@ -519,9 +519,9 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Sinusoïdes + bruit (SMS) | `sms-sinusoides-bruit` | 240 × 162 |
 | Chercher sous contraintes | `solveur-contraintes` | 240 × 162 |
 | Son → spectrogramme | `son-spectrogramme` | 240 × 118 |
-| SoundTouch Vitesse | `soundtouch-rate` | 240 × 118 |
-| SoundTouch Tempo | `soundtouch-tempo` | 240 × 118 |
-| SoundTouch Tonalité | `soundtouch-tonalite` | 240 × 118 |
+| SoundTouch Vitesse | `soundtouch-rate` | 240 × 140 |
+| SoundTouch Tempo | `soundtouch-tempo` | 240 × 140 |
+| SoundTouch Tonalité | `soundtouch-tonalite` | 240 × 140 |
 | Sous-titres (SRT) | `sous-titres-srt` | 240 × 140 |
 | Spatialisation stéréo | `spatialisation-stereo` | 240 × 162 |
 | Spatialiseur | `spatialiseur` | 240 × 184 |

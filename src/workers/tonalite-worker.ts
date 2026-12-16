@@ -7,4 +7,6 @@
 import { changerTonaliteVoie } from "../audio/effets-spectral";
 import { servirParCanal } from "./servir-par-canal";
 
-servirParCanal<Record<string, number>, Float32Array>((x, o) => changerTonaliteVoie(x, o.demiTons));
+servirParCanal<Record<string, number | Float32Array>, Float32Array>(
+  (x, o) => changerTonaliteVoie(x, o.demiTons, Number(o.sr)),
+);

@@ -21,11 +21,11 @@ Un composant marqué **⟨trames⟩** a un cœur qui travaille par blocs : une c
 qu'une fois par trame, non par échantillon. La marque est relevée sur la source par
 `coeurs-par-trames.ts` ; elle n'écarte rien d'elle-même, elle dit de regarder avant de proposer.
 
-- **réglages déjà pilotés par une courbe** : 171, sur 71 composants
+- **réglages déjà pilotés par une courbe** : 182, sur 80 composants
 - **réglages restant à faire** : 43, sur 8 composants et 15 couples composant / famille
 - **dont le cœur travaille par trames** : 3
 - **réglages écartés un par un** : 50, sur 22 composants qui gardent les leurs
-- **composants écartés** : 50, dont 1 famille de la palette écartée en bloc
+- **composants écartés** : 51, dont 1 famille de la palette écartée en bloc
 
 ## Ce qui reste, par famille
 
@@ -101,6 +101,7 @@ Ces composants sont écartés **en entier** : la raison porte sur le composant.
 - `partition-csound` : la courbe est sa matière : elle s'écrit, à l'attaque de chaque note, dans les p-fields réglés sur « Courbe », et ne pilote aucun réglage
 - `partition-aleatoire-csound` : la courbe module la densité des attaques par amincissement, une décision par attaque tirée : elle écrit une partition et non un son, qu'aucune valeur par échantillon n'aurait à suivre
 - `parole-vers-sequence` : sa transposition s'applique une fois par MOT, sur un numéro de note MIDI arrondi : quelques valeurs par seconde, et elle n'a de sens qu'au moment où une note se pose
+- `pitch-progressif` : « Progression » est le pas ajouté à chaque reprise, un palier par passage, et le plan du montage, pauses comprises, se calcule avant le rendu ; une courbe n'y décide d'aucun instant du son
 - `sms-sinusoides-bruit` : une transposition nulle DÉCOUPE les partiels dans le son, une transposition non nulle les REFABRIQUE par addition : à 0,001 demi-ton, le rendu s'écarte déjà de celui à zéro de 113 % de sa valeur efficace, et son « Seuil » décide quels partiels sont suivis, par trames
 - `stn-sinus-transitoires-bruit` : traitement par trames : une valeur par bloc, non par échantillon
 - `dereverberation` : traitement par trames : la réduction est lue une fois par bloc de FFT, non par échantillon
@@ -187,6 +188,8 @@ Ici la raison ne porte que sur **un réglage** : le composant garde les siens, e
 - `bitcrusher` : Mix
 - `bytebeat` : Cadence
 - `bytebeat` : Volume
+- `changement-tempo` : Tempo (%)
+- `changement-tonalite` : Demi-tons
 - `chopper` : Fréquence
 - `chopper` : Profondeur
 - `chorus` : Mix
@@ -231,6 +234,8 @@ Ici la raison ne porte que sur **un réglage** : le composant garde les siens, e
 - `echo-flottant` : Mélange
 - `echo-ping-pong` : Feedback
 - `echo-ping-pong` : Temps
+- `etirement-glissant` : Début
+- `etirement-glissant` : Fin
 - `etirement-spectre` : Étirement
 - `exciter` : Fréquence
 - `exciter` : Mix
@@ -244,6 +249,8 @@ Ici la raison ne porte que sur **un réglage** : le composant garde les siens, e
 - `gate-expandeur` : Relâchement
 - `gate-expandeur` : Seuil
 - `glissando-interieur` : Mix
+- `glissando-tonalite` : Début
+- `glissando-tonalite` : Fin
 - `granular-freeze` : Mix
 - `granular-freeze` : Pitch
 - `granular-freeze` : Position
@@ -277,6 +284,8 @@ Ici la raison ne porte que sur **un réglage** : le composant garde les siens, e
 - `peignes-accordes` : Fondamentale
 - `peignes-accordes` : Mix
 - `peignes-accordes` : Résonance
+- `phase-vocoder-tempo` : Tempo
+- `phase-vocoder-tonalite` : Tonalité
 - `phaser` : Fréquence
 - `phaser` : Mix
 - `phaser` : Profondeur
@@ -309,6 +318,9 @@ Ici la raison ne porte que sur **un réglage** : le composant garde les siens, e
 - `ring-modulator` : Fréquence
 - `ring-modulator` : Mix
 - `shimmer` : Mix
+- `soundtouch-rate` : Vitesse
+- `soundtouch-tempo` : Tempo
+- `soundtouch-tonalite` : Tonalité
 - `spatialisation-stereo` : Largeur
 - `spatialisation-stereo` : Position
 - `spatialiseur` : Azimut

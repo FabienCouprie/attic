@@ -9,6 +9,6 @@
 import { glissandoTonaliteVoie, type OptionsGlissando } from "../audio/effets-spectral";
 import { servirParCanal } from "./servir-par-canal";
 
-servirParCanal<Record<string, number>, Float32Array>(
+servirParCanal<Record<string, number | Float32Array>, Float32Array>(
   (x, o) => glissandoTonaliteVoie(x, o as unknown as OptionsGlissando),
 );

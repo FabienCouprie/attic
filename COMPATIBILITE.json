@@ -1505,26 +1505,32 @@
    "version": 1,
    "alias": ["variateur-vitesse"],
    "entrees": [
-    {"nom":"Audio","type":"audio","sousType":"stereo"}
+    {"nom":"Audio","type":"audio","sousType":"stereo"},
+    {"nom":"Modulation","type":"courbe","requis":false,"module":"Tempo (%)"}
    ],
    "sorties": [
     {"nom":"Audio","type":"audio","sousType":"stereo"}
    ],
    "reglages": [
     {"nom":"Tempo (%)","type":"curseur","defaut":100,"min":25,"max":400,"unite":"%"},
-    {"nom":"Fenêtre","type":"curseur","defaut":50,"min":5,"max":400,"unite":"ms"}
+    {"nom":"Fenêtre","type":"curseur","defaut":50,"min":5,"max":400,"unite":"ms"},
+    {"nom":"Modulation min","type":"curseur","defaut":50,"min":25,"max":400,"unite":"%"},
+    {"nom":"Modulation max","type":"curseur","defaut":200,"min":25,"max":400,"unite":"%"}
    ]
   },
   "changement-tonalite": {
    "version": 1,
    "entrees": [
-    {"nom":"Audio","type":"audio","sousType":"stereo"}
+    {"nom":"Audio","type":"audio","sousType":"stereo"},
+    {"nom":"Modulation","type":"courbe","requis":false,"module":"Demi-tons"}
    ],
    "sorties": [
     {"nom":"Audio","type":"audio","sousType":"stereo"}
    ],
    "reglages": [
-    {"nom":"Demi-tons","type":"curseur","defaut":2,"min":-24,"max":24}
+    {"nom":"Demi-tons","type":"curseur","defaut":2,"min":-24,"max":24},
+    {"nom":"Modulation min","type":"curseur","defaut":-12,"min":-24,"max":24,"unite":"st"},
+    {"nom":"Modulation max","type":"curseur","defaut":12,"min":-24,"max":24,"unite":"st"}
    ]
   },
   "chopper": {
@@ -3262,14 +3268,20 @@
   "etirement-glissant": {
    "version": 1,
    "entrees": [
-    {"nom":"Audio","type":"audio","sousType":"stereo"}
+    {"nom":"Audio","type":"audio","sousType":"stereo"},
+    {"nom":"Modulation début","type":"courbe","requis":false,"module":"Début"},
+    {"nom":"Modulation fin","type":"courbe","requis":false,"module":"Fin"}
    ],
    "sorties": [
     {"nom":"Audio","type":"audio","sousType":"stereo"}
    ],
    "reglages": [
     {"nom":"Début","type":"curseur","defaut":1,"min":0.25,"max":4,"unite":"x"},
-    {"nom":"Fin","type":"curseur","defaut":2,"min":0.25,"max":4,"unite":"x"}
+    {"nom":"Fin","type":"curseur","defaut":2,"min":0.25,"max":4,"unite":"x"},
+    {"nom":"Début min","type":"curseur","defaut":0.5,"min":0.25,"max":4,"unite":"x"},
+    {"nom":"Début max","type":"curseur","defaut":3,"min":0.25,"max":4,"unite":"x"},
+    {"nom":"Fin min","type":"curseur","defaut":0.5,"min":0.25,"max":4,"unite":"x"},
+    {"nom":"Fin max","type":"curseur","defaut":3,"min":0.25,"max":4,"unite":"x"}
    ]
   },
   "etirement-spectre": {
@@ -4236,14 +4248,20 @@
   "glissando-tonalite": {
    "version": 1,
    "entrees": [
-    {"nom":"Audio","type":"audio","sousType":"stereo"}
+    {"nom":"Audio","type":"audio","sousType":"stereo"},
+    {"nom":"Modulation début","type":"courbe","requis":false,"module":"Début"},
+    {"nom":"Modulation fin","type":"courbe","requis":false,"module":"Fin"}
    ],
    "sorties": [
     {"nom":"Audio","type":"audio","sousType":"stereo"}
    ],
    "reglages": [
     {"nom":"Début","type":"curseur","defaut":0,"min":-24,"max":24,"unite":"st"},
-    {"nom":"Fin","type":"curseur","defaut":12,"min":-24,"max":24,"unite":"st"}
+    {"nom":"Fin","type":"curseur","defaut":12,"min":-24,"max":24,"unite":"st"},
+    {"nom":"Début min","type":"curseur","defaut":-12,"min":-24,"max":24,"unite":"st"},
+    {"nom":"Début max","type":"curseur","defaut":12,"min":-24,"max":24,"unite":"st"},
+    {"nom":"Fin min","type":"curseur","defaut":-12,"min":-24,"max":24,"unite":"st"},
+    {"nom":"Fin max","type":"curseur","defaut":12,"min":-24,"max":24,"unite":"st"}
    ]
   },
   "goniometre": {
@@ -6577,25 +6595,31 @@
   "phase-vocoder-tempo": {
    "version": 1,
    "entrees": [
-    {"nom":"Audio","type":"audio"}
+    {"nom":"Audio","type":"audio"},
+    {"nom":"Modulation","type":"courbe","requis":false,"module":"Tempo"}
    ],
    "sorties": [
     {"nom":"Audio","type":"audio"}
    ],
    "reglages": [
-    {"nom":"Tempo","type":"curseur","defaut":1,"min":0.25,"max":4,"unite":"x"}
+    {"nom":"Tempo","type":"curseur","defaut":1,"min":0.25,"max":4,"unite":"x"},
+    {"nom":"Modulation min","type":"curseur","defaut":0.5,"min":0.25,"max":4,"unite":"x"},
+    {"nom":"Modulation max","type":"curseur","defaut":2,"min":0.25,"max":4,"unite":"x"}
    ]
   },
   "phase-vocoder-tonalite": {
    "version": 1,
    "entrees": [
-    {"nom":"Audio","type":"audio"}
+    {"nom":"Audio","type":"audio"},
+    {"nom":"Modulation","type":"courbe","requis":false,"module":"Tonalité"}
    ],
    "sorties": [
     {"nom":"Audio","type":"audio"}
    ],
    "reglages": [
-    {"nom":"Tonalité","type":"curseur","defaut":0,"min":-12,"max":12,"unite":"st"}
+    {"nom":"Tonalité","type":"curseur","defaut":0,"min":-12,"max":12,"unite":"st"},
+    {"nom":"Modulation min","type":"curseur","defaut":-12,"min":-12,"max":12,"unite":"st"},
+    {"nom":"Modulation max","type":"curseur","defaut":12,"min":-12,"max":12,"unite":"st"}
    ]
   },
   "phaser": {
@@ -8474,37 +8498,46 @@
   "soundtouch-rate": {
    "version": 1,
    "entrees": [
-    {"nom":"Audio","type":"audio"}
+    {"nom":"Audio","type":"audio"},
+    {"nom":"Modulation","type":"courbe","requis":false,"module":"Vitesse"}
    ],
    "sorties": [
     {"nom":"Audio","type":"audio"}
    ],
    "reglages": [
-    {"nom":"Vitesse","type":"curseur","defaut":1,"min":0.25,"max":4,"unite":"x"}
+    {"nom":"Vitesse","type":"curseur","defaut":1,"min":0.25,"max":4,"unite":"x"},
+    {"nom":"Modulation min","type":"curseur","defaut":0.5,"min":0.25,"max":4,"unite":"x"},
+    {"nom":"Modulation max","type":"curseur","defaut":2,"min":0.25,"max":4,"unite":"x"}
    ]
   },
   "soundtouch-tempo": {
    "version": 1,
    "entrees": [
-    {"nom":"Audio","type":"audio"}
+    {"nom":"Audio","type":"audio"},
+    {"nom":"Modulation","type":"courbe","requis":false,"module":"Tempo"}
    ],
    "sorties": [
     {"nom":"Audio","type":"audio"}
    ],
    "reglages": [
-    {"nom":"Tempo","type":"curseur","defaut":1,"min":0.25,"max":4,"unite":"x"}
+    {"nom":"Tempo","type":"curseur","defaut":1,"min":0.25,"max":4,"unite":"x"},
+    {"nom":"Modulation min","type":"curseur","defaut":0.5,"min":0.25,"max":4,"unite":"x"},
+    {"nom":"Modulation max","type":"curseur","defaut":2,"min":0.25,"max":4,"unite":"x"}
    ]
   },
   "soundtouch-tonalite": {
    "version": 1,
    "entrees": [
-    {"nom":"Audio","type":"audio"}
+    {"nom":"Audio","type":"audio"},
+    {"nom":"Modulation","type":"courbe","requis":false,"module":"Tonalité"}
    ],
    "sorties": [
     {"nom":"Audio","type":"audio"}
    ],
    "reglages": [
-    {"nom":"Tonalité","type":"curseur","defaut":0,"min":-12,"max":12,"unite":"st"}
+    {"nom":"Tonalité","type":"curseur","defaut":0,"min":-12,"max":12,"unite":"st"},
+    {"nom":"Modulation min","type":"curseur","defaut":-12,"min":-12,"max":12,"unite":"st"},
+    {"nom":"Modulation max","type":"curseur","defaut":12,"min":-12,"max":12,"unite":"st"}
    ]
   },
   "source-texte": {

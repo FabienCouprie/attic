@@ -131,13 +131,21 @@ const grapheLfo = (ficheId: string, ports: number[]) => ({
 });
 
 async function executerEtLire(page: any) {
-  await page.keyboard.press(" ");
+  await page.click('.react-flow__node[data-id="lfo"] .attic-node-btn-prio');
   await page.waitForFunction(() => !!(document.querySelector('.react-flow__node[data-id="lfo"] audio') as HTMLAudioElement | null)?.src,
     null, { timeout: 60000 });
   return page.evaluate(async () => {
     const a = document.querySelector('.react-flow__node[data-id="lfo"] audio') as HTMLAudioElement;
     const ab = await (await fetch(a.src)).arrayBuffer();
-    return { octets: ab.byteLength, erreur: document.querySelector('.react-flow__node[data-id="lfo"]')?.className.includes("erreur") ?? false };
+    const octets = ab.byteLength;
+    const ctx = new AudioContext();
+    const buf = await ctx.decodeAudioData(ab);
+    const d = buf.getChannelData(0);
+    let s = 0;
+    for (let i = 0; i < d.length; i++) s += d[i] * d[i];
+    const niveau = Math.sqrt(s / Math.max(1, d.length));
+    await ctx.close();
+    return { octets, niveau, erreur: document.querySelector('.react-flow__node[data-id="lfo"]')?.className.includes("erreur") ?? false };
   });
 }
 
@@ -159,6 +167,7 @@ test.describe("la fréquence du LFO, pilotée par une courbe", () => {
     console.log("tremolo son:", JSON.stringify(son));
     expect(son.erreur).toBe(false);
     expect(son.octets).toBeGreaterThan(10000);
+    expect(son.niveau).toBeGreaterThan(0.05);
   });
 
   test("LE VIBRATO : LA SEULE FRÉQUENCE BRANCHÉE, UNE PLAGE EN HERTZ", async ({ page }) => {
@@ -172,6 +181,7 @@ test.describe("la fréquence du LFO, pilotée par une courbe", () => {
     const son = await executerEtLire(page);
     expect(son.erreur).toBe(false);
     expect(son.octets).toBeGreaterThan(10000);
+    expect(son.niveau).toBeGreaterThan(0.05);
   });
 
   test("sans courbe, le trémolo n'affiche aucune plage", async ({ page }) => {
@@ -192,6 +202,16 @@ const CAMPAGNE: { ficheId: string; nom: string; ports: number[]; unites: RegExp[
   { ficheId: "wahwah", nom: "Wah-wah", ports: [2], unites: [/Hz/] },
   { ficheId: "echo", nom: "Echo", ports: [1, 2], unites: [/ms/, /%/] },
   { ficheId: "echo-ping-pong", nom: "Echo Ping-Pong", ports: [1, 2], unites: [/ms/, /%/] },
+  { ficheId: "changement-tempo", nom: "Changement de tempo", ports: [1], unites: [/%/] },
+  // Le réglage « Demi-tons » porte son unité dans son nom : sa plage n'affiche que les deux valeurs.
+  { ficheId: "changement-tonalite", nom: "Changement de tonalité", ports: [1], unites: [] },
+  { ficheId: "glissando-tonalite", nom: "Glissando de tonalité", ports: [1, 2], unites: [/st/, /st/] },
+  { ficheId: "etirement-glissant", nom: "Étirement glissant", ports: [1, 2], unites: [/x/, /x/] },
+  { ficheId: "phase-vocoder-tempo", nom: "Phase Vocoder Tempo", ports: [1], unites: [/x/] },
+  { ficheId: "phase-vocoder-tonalite", nom: "Phase Vocoder Tonalité", ports: [1], unites: [/st/] },
+  { ficheId: "soundtouch-tempo", nom: "SoundTouch Tempo", ports: [1], unites: [/x/] },
+  { ficheId: "soundtouch-tonalite", nom: "SoundTouch Tonalité", ports: [1], unites: [/st/] },
+  { ficheId: "soundtouch-rate", nom: "SoundTouch Vitesse", ports: [1], unites: [/x/] },
 ];
 
 test.describe("la campagne étendue", () => {
@@ -206,6 +226,8 @@ test.describe("la campagne étendue", () => {
       const son = await executerEtLire(page);
       expect(son.erreur).toBe(false);
       expect(son.octets).toBeGreaterThan(10000);
+      expect(son.niveau, `${c.ficheId} rend un silence`).toBeGreaterThan(0.05);
+      if (c.ficheId === "soundtouch-tempo") expect(son.niveau).toBeGreaterThan(0.25);
     });
   }
 });
