@@ -2324,6 +2324,17 @@
     {"nom":"Profondeur","type":"curseur","defaut":0.005,"min":0.001,"max":0.1}
    ]
   },
+  "courbe-libre": {
+   "version": 1,
+   "entrees": [],
+   "sorties": [
+    {"nom":"Courbe","type":"courbe"}
+   ],
+   "reglages": [
+    {"nom":"Durée","type":"curseur","defaut":10,"min":0.5,"max":120,"unite":"s"},
+    {"nom":"Points","type":"texte","defaut":"0:0.5;0.25:0.5;0.5:0.5;0.75:0.5;1:0.5"}
+   ]
+  },
   "creneau": {
    "version": 1,
    "entrees": [

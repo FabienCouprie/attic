@@ -50,6 +50,7 @@ import { VueGestionNodes, VueJuliaProcessor, VuePythonProcessor } from "./vues-c
 import { VueAnimationSvg, VueAttracteurIFS, VueColorSynth, VueComparaisonEsth, VueCouleurSunoIA, VueEsthetique, VueAccordMets, VueGalerieExposition, VueGout, VueGravure, VueImageDepuisAudio, VuePochette, VueRenduImage, VueTraceCourbe, VueVexFlow, VueVuMetre } from "./vues-images";
 import { VueDemonstration, VueFilmApplication, VueModifierTexte, VueSortieTexte, VueSourceTexte } from "./vues-texte";
 import { VueCarteSonore, VueCoordonneesSurCarte, VueCourbe } from "./vues-cartes";
+import { CourbeLibreVue } from "./CourbeLibreVue";
 import { declarerVues, parId } from "../ui/registre-vues";
 
 // ── Plusieurs pistes sur un axe commun ──
@@ -60,6 +61,8 @@ declarerVues([
   // Enregistreur et entrée micro : la logique d'enregistrement est dans l'inspecteur,
   // pas dans une vue avant (évite le décalage du handle de sortie).
   { correspond: parId("generateur-courbe", "suiveur-caracteristique"), vue: VueCourbe, position: "avant" },
+  // La courbe libre est SON PROPRE ÉDITEUR : sa vue est le tracé, pas un aperçu d'un résultat.
+  { correspond: parId("courbe-libre"), vue: CourbeLibreVue, position: "avant" },
   // L'arbre rythmique se dessine : la notation en listes reste la source de verite, la vue l'ecrit.
   { correspond: parId("arbre-rythmique"), vue: ArbreRythmiqueVue, position: "avant" },
   { correspond: parId("visualiseur-forme-onde"), vue: VueFormeOnde, position: "avant" },

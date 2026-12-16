@@ -1,6 +1,6 @@
 // tests-e2e/empreintes-catalogue.spec.ts — La base complète : le son de chaque composant mesurable.
 //
-// POURQUOI UN SECOND FICHIER. `empreintes.spec.ts` tient 94 composants, choisis un à un, et tourne sur
+// POURQUOI UN SECOND FICHIER. `empreintes.spec.ts` tient 95 composants, choisis un à un, et tourne sur
 // chaque pull request, en trois minutes. Celui-ci tient ceux que le classement du 2026-12-14 a mesurés
 // reproductibles au banc et qui n'étaient pas dans la base : ils étaient rangés `aEmpreindre` dans
 // `empreintes-hors-de-portee.json`, la dette que `src/docs/couverture-empreintes.test.ts` fait

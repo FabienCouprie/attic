@@ -20,6 +20,7 @@ import {
   type Caracteristique, type Courbe, type FormeCourbe,
 } from "../audio/courbe";
 import { enveloppe, genererSvgCourbe, mesurerCourbe } from "../audio/courbe-trace";
+import { TEXTE_POINTS_PAR_DEFAUT, courbeLibre, lirePoints } from "../audio/courbe-libre";
 
 /**
  * Le nombre de pas par seconde qui rend une suite lisible : la « Fréquence » d'une courbe à pas,
@@ -167,6 +168,30 @@ export const fiches: FicheAudio[] = ([
         // même lecture que la case de l'inspecteur, pour que l'écran et le run ne divergent pas.
         inverser: (ctx.paramNombre("Inverser", 0) || 0) !== 0,
       });
+      return {
+        valeurs: [courbe],
+        message: traduire("msg.courbe.engendree", String(courbe.valeurs.length), dureeSec.toFixed(1)),
+      };
+    },
+  }),
+  fiche({
+    id: "courbe-libre", nom: "Courbe libre", nomEn: "Free Curve",
+    univers: "Entrées", famille: "Génération",
+    resume: "Trace une courbe de modulation en déplaçant ses points de contrôle.",
+    resumeEn: "Draws a modulation curve by moving its control points.",
+    entrees: [],
+    sorties: [{ nom: "Courbe", nomEn: "Curve", type: "courbe" }],
+    parametres: [
+      { nom: "Durée", nomEn: "Duration", type: "curseur", plage: [0.5, 120], pas: 0.5, defaut: 10, unite: "s",
+        doc: "Durée de la courbe. Elle n'a pas à valoir celle du son : l'effet qui la reçoit l'étire pour la couvrir, si bien que la forme dessinée garde ses proportions quelle que soit la longueur du son.",
+        docEn: "Length of the curve. It need not match the sound's: the effect receiving it stretches it to cover the sound, so the drawn shape keeps its proportions whatever the sound's length." },
+      { nom: "Points", nomEn: "Points", type: "texte", defaut: TEXTE_POINTS_PAR_DEFAUT, defautEn: TEXTE_POINTS_PAR_DEFAUT, hidden: true,
+        doc: "Les points de contrôle de la courbe, écrits par le dessin du nœud sous la forme x:y séparés par des points-virgules. Vide ou illisible, il rend la courbe plate à 0,5.",
+        docEn: "The curve's control points, written by the node's drawing as x:y separated by semicolons. Empty or unreadable, it returns the flat curve at 0.5." },
+    ],
+    async executer(ctx) {
+      const dureeSec = ctx.paramNombre("Durée", 10);
+      const courbe = courbeLibre(lirePoints(ctx.paramTexte("Points", TEXTE_POINTS_PAR_DEFAUT)), dureeSec);
       return {
         valeurs: [courbe],
         message: traduire("msg.courbe.engendree", String(courbe.valeurs.length), dureeSec.toFixed(1)),

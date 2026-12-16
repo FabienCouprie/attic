@@ -576,6 +576,12 @@
       ],
       "message": "2000 valeurs · 10.0 s"
     },
+    "courbe-libre": {
+      "empreintes": [
+        "courbe 0.598471734/0.899999380 · 2000 valeurs · 1999 paliers"
+      ],
+      "message": "2000 valeurs · 10.0 s"
+    },
     "pluck-synth": {
       "empreintes": [
         "0.011921163/0.335746020"
