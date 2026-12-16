@@ -25,6 +25,7 @@ import { valeurA, valeurMax, valeurTransformee } from "./courbe";
 import { changerTonaliteVoie } from "./effets-spectral";
 import { convoluer, reponseVelours, type OptionsVelours } from "./velours";
 import { versDb, depuisDb } from "./decibels";
+import { energieSignal, facteurCalageEnergie, facteurEnergie, gainsMelange } from "./reverbes-niveau";
 
 /**
  * La réponse, ramenée à un gain unitaire en énergie.
@@ -38,9 +39,7 @@ import { versDb, depuisDb } from "./decibels";
  */
 function reponseUnitaire(o: OptionsVelours): Float32Array {
   const h = reponseVelours(o);
-  let energie = 0;
-  for (let i = 0; i < h.length; i++) energie += h[i] * h[i];
-  const gain = energie > 1e-18 ? 1 / Math.sqrt(energie) : 1;
+  const gain = facteurEnergie(h);
   for (let i = 0; i < h.length; i++) h[i] *= gain;
   return h;
 }
@@ -145,12 +144,17 @@ export function reverberationHachee(entree: Float32Array, o: OptionsHachee): Res
 
   const out = new Float32Array(x.length);
   const hachee = new Float32Array(x.length);
+  let energieEntree = 0;
+  for (let i = 0; i < entree.length; i++) energieEntree += entree[i] * entree[i];
+  for (let i = 0; i < x.length; i++) hachee[i] = queue[i] * porte[i];
+  const calage = facteurCalageEnergie(hachee, hachee.length, energieEntree);
   for (let i = 0; i < x.length; i++) {
     // `valeurA` rend un scalaire tel quel : un seul chemin de calcul, modulé ou non.
-    const m = Math.min(1, Math.max(0, valeurA(o.melange, i)));
-    hachee[i] = queue[i] * porte[i];
-    out[i] = x[i] * (1 - m) + (x[i] + hachee[i]) * m;
+    const { sec: gSec, humide: gHumide } = gainsMelange(valeurA(o.melange, i));
+    out[i] = x[i] * gSec + hachee[i] * calage * gHumide;
   }
+  const calageSortie = facteurCalageEnergie(out, out.length, energieEntree);
+  if (calageSortie !== 1) for (let i = 0; i < out.length; i++) out[i] *= calageSortie;
   // La traînée : l'extinction moins la fin du sec, jamais négative — un morceau qui se termine sur
   // une frappe n'ajoute rien après lui, et c'est zéro, non un nombre négatif.
   const finSec = dureeQueue(x, o.frequence);
@@ -234,12 +238,16 @@ export function shimmer(x: Float32Array, o: OptionsShimmer): ResultatShimmer {
     gain *= Math.min(0.95, Math.max(0, o.rebouclage));
   }
 
+  const energieEntree = energieSignal(x);
+  const calage = facteurCalageEnergie(somme, somme.length, energieEntree);
   // `valeurA` rend un scalaire tel quel : un seul chemin de calcul, modulé ou non.
   const out = new Float32Array(x.length);
   for (let i = 0; i < x.length; i++) {
-    const m = Math.min(1, Math.max(0, valeurA(o.melange, i)));
-    out[i] = x[i] * (1 - m) + (x[i] + somme[i]) * m;
+    const { sec: gSec, humide: gHumide } = gainsMelange(valeurA(o.melange, i));
+    out[i] = x[i] * gSec + somme[i] * calage * gHumide;
   }
+  const calageSortie = facteurCalageEnergie(out, out.length, energieEntree);
+  if (calageSortie !== 1) for (let i = 0; i < out.length; i++) out[i] *= calageSortie;
   const premier = niveaux[0] || 1e-12;
   return { audio: out, generationsDb: niveaux.map((n) => versDb(Math.max(1e-12, n) / premier)) };
 }

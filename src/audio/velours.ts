@@ -31,6 +31,7 @@
 import { valeurA } from "./courbe";
 import { fft } from "./fft";
 import { creerAleatoire } from "../core/hasard";
+import { energieSignal, facteurCalageEnergie, facteurEnergie, gainsMelange } from "./reverbes-niveau";
 
 export type ProfilDecroissance = "exponentielle" | "lineaire" | "gonflement" | "couplee";
 
@@ -218,19 +219,22 @@ export interface VoieVelours {
  */
 export function velourVoie(sec: Float32Array, o: OptionsVoieVelours, canal: number): VoieVelours {
   const reponse = reponseVelours({ ...o, graine: (o.graine ?? 1) + canal * 977 });
+  // Le niveau d'une convolution dépend de la longueur de la queue : on ramène la réponse à
+  // l'unité d'énergie plutôt que de la caler sur la crête du son, ce qui gardait le niveau mais
+  // dépendait du signal. La réponse rendue est celle qui a été convoluée.
+  const g = facteurEnergie(reponse);
+  for (let i = 0; i < reponse.length; i++) reponse[i] *= g;
   const mouille = convoluer(sec, reponse);
-  // Le niveau d'une convolution dépend de la longueur de la queue : on le recale sur le son
-  // d'entrée, faute de quoi allonger la réverbération monterait le volume.
-  let cs = 0, cm = 0;
-  for (let i = 0; i < sec.length; i++) cs = Math.max(cs, Math.abs(sec[i]));
-  for (let i = 0; i < mouille.length; i++) cm = Math.max(cm, Math.abs(mouille[i]));
-  const g = cm > 1e-9 ? cs / cm : 0;
+  const energieEntree = energieSignal(sec);
+  const calage = facteurCalageEnergie(mouille, sec.length, energieEntree);
   const melangee = new Float32Array(sec.length);
   for (let i = 0; i < sec.length; i++) {
     // `valeurA` rend un scalaire tel quel : un seul chemin de calcul, modulé ou non.
-    const m = Math.max(0, Math.min(1, valeurA(o.melange, i)));
-    melangee[i] = sec[i] * (1 - m) + mouille[i] * g * m;
+    const { sec: gSec, humide: gHumide } = gainsMelange(valeurA(o.melange, i));
+    melangee[i] = sec[i] * gSec + mouille[i] * calage * gHumide;
   }
+  const calageSortie = facteurCalageEnergie(melangee, melangee.length, energieEntree);
+  if (calageSortie !== 1) for (let i = 0; i < melangee.length; i++) melangee[i] *= calageSortie;
   return { melangee, reponse };
 }
 
