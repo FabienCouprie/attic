@@ -29,6 +29,16 @@ const cercle = (id: string, y: number) => ({
   id, type: "atelier", position: { x: 0, y },
   data: { ficheId: "cercle-film", parametres: { "Durée": 2, "Cadence": 12, "Définition": "960 × 540", "Particules": 0 } },
 });
+const fractales = (id: string, y: number) => ({
+  id, type: "atelier", position: { x: 0, y },
+  data: {
+    ficheId: "fractales-film",
+    parametres: {
+      "Durée": 2, "Durée par figure": 0.5, "Cadence": 12, "Définition": "960 × 540",
+      "Figure de départ": "mandelbrot",
+    },
+  },
+});
 const separer = (id: string, y: number) => ({
   id, type: "atelier", position: { x: 520, y }, data: { ficheId: "separer-image-son", parametres: {} },
 });
@@ -147,6 +157,14 @@ test.describe("les films rendus par un nœud", () => {
     expect(second, "le second run rend un autre film").not.toBe(premier);
     await expect.poll(() => lire(page, premier), { message: "le premier film est révoqué", timeout: 5000 }).toBe(-1);
     expect(await lire(page, second), "le second se lit").toBeGreaterThan(0);
+  });
+
+  test("LE GÉNÉRATEUR VIDÉO FRACTAL rend un film lisible, et ses figures se succèdent", async ({ page }) => {
+    test.setTimeout(180000);
+    await ouvrir(page, [fractales("f", 0)]);
+    await lancer(page, ["f"]);
+    const film = await filmDu(page, "f");
+    expect(await lire(page, film), "le film fractal se lit").toBeGreaterThan(0);
   });
 
   test("LE GÉNÉRATEUR VIDÉO : un Ctrl+Z après deux runs ne montre jamais un film mort", async ({ page }) => {

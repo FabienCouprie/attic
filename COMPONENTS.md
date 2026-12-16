@@ -3,7 +3,7 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **555 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **556 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
@@ -13,7 +13,7 @@ Attic ships **555 components** in **7 categories** and **65 families**. Every na
 | [Processing](#processing) | 258 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (44) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
 | [Visualization](#visualization) | 47 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (9) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
 | [Outputs](#outputs) | 15 | [Export](#export) (7) · [Monitoring](#monitoring) (8) |
-| [Collections](#collections) | 14 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (6) · [Export](#export-1) (5) · [Playback](#playback) (1) |
+| [Collections](#collections) | 15 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (6) · [Export](#export-1) (6) · [Playback](#playback) (1) |
 | [Meta-components](#meta-components) | 2 | [Boundary](#boundary) (2) |
 | [Other & lab](#other--lab) | 99 | [Circle](#circle) (14) · [Csound wrapper](#csound-wrapper) (10) · [Generation](#generation-2) (4) · [Harmonization](#harmonization) (8) · [Installation](#installation) (1) · [Learning](#learning) (2) · [Magenta](#magenta) (7) · [Multichannel](#multichannel) (6) · [Processors](#processors) (3) · [Speech to Text](#speech-to-text) (5) · [Test zone](#test-zone) (6) · [Text](#text-2) (16) · [Theory](#theory) (10) · [Video](#video) (7) |
 
@@ -11290,6 +11290,7 @@ Batch-processes a folder: converts all audio files (WAV, OGG…) to MP3 in the o
 | [Coordinates on Map](#coordinates-on-map) | Projects 2D coordinates received as input (e.g. the Coordinates output of Track classification) onto a fictional map, same visual engine (style, aesthetic) as Sound Map, but point position reflects upstream-computed similarity instead of being random. |
 | [Cover Art Generator](#cover-art-generator) | Generates a procedural album cover (SVG) from a prompt + title. |
 | [Exhibition Gallery](#exhibition-gallery) | Generates a visual HTML gallery with procedural cover art from a directory of MP3 files, hung in folder order or in the order of received coordinates. |
+| [Fractal Video Generator](#fractal-video-generator) | Draws a succession of animated fractal figures, frame by frame, and returns a silent MP4 film. |
 | [Sound Map](#sound-map) | Loads an audio folder and generates an interactive HTML map of a fictional city or a concentric map with several aesthetics, openable in a browser. |
 | [Video Generator](#video-generator) | Draws an animated figure frame by frame, with trails, particles and glow, and returns a silent MP4 film. |
 
@@ -11360,6 +11361,38 @@ Generates an HTML gallery from a directory of MP3 files: an index.html at the ro
 | Output directory | folder | — |  | Directory where to generate the gallery (index.html + copied MP3s). |
 | Order | choice | Coordinates: X then Y | Folder order / Coordinates: X then Y / Coordinates: Y then X | Order in which the tracks are hung. With no Coordinates input connected, folder order applies in every case. With it, the chosen axis leads and the other breaks ties. |
 | Visual seed | number | 0 | 0 – 999999, step 1 | Seed for procedural cover art (0 = random). Same seed = same covers. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
+
+#### Fractal Video Generator
+
+`fractales-film` · Collections → Export
+
+*Draws a succession of animated fractal figures, frame by frame, and returns a silent MP4 film.*
+
+Builds a silent film: six fractal figures follow one another on screen, rendered as MP4. The cycle runs through the Koch snowflake, the Sierpinski triangle, Cantor dust, the Dragon curve, the Barnsley fern and the Mandelbrot set. Each figure is built during its time: the recursions descend level by level, the fern thickens point by point, the Mandelbrot set grows through a zoom. Trailing lets the previous strokes fade beneath the next figure, and additive composition brightens crossings. « Duration » sets the length of the film, « Time per figure » the time spent on each figure before moving to the next, and « Depth » the fineness of the recursion. « Starting figure » chooses the one the cycle begins with. « Initial rate », « Final rate », « Hue », « Hue journey », « Saturation », « Lightness », « Breathing » and « Seed » set the series of pulses that the figures' scale and colour depend on. « Prompt » gives a few words from which the palette is deduced; left empty, the colour follows the pulses' hue. « Definition » and « Frame rate » set the number of frames to compute, the duration times the rate. « Bitrate » sets the file's weight, in megabits per second. « Trailing » sets how long the trails last: high, the image clears fast; low, everything trails. The « Video » output returns the film. It is also watched inside the node and saved by its button; until it is saved, the file exists only in memory. The message gives the number of frames, the weight and the computing time.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| output | Video | video |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Duration | slider | 20 s | 2 – 120 s, step 1 | Length of the film. It multiplies the frame rate to give the number of frames to compute. |
+| Time per figure | slider | 3 s | 0.5 – 10 s, step 0.1 | Time a figure fills the screen before the next one. The six-figure cycle starts over after the sixth. |
+| Depth | slider | 4 | 1 – 5, step 1 | Fineness of each figure's recursion. The higher it is, the deeper the levels go and the more the drawing costs. |
+| Starting figure | choice | Koch snowflake | Koch snowflake / Sierpinski triangle / Cantor dust / Dragon curve / Barnsley fern / Mandelbrot set | Figure the cycle begins with. The six figures follow in order: Koch snowflake, Sierpinski triangle, Cantor dust, Dragon curve, Barnsley fern, Mandelbrot set. |
+| Initial rate | slider | 1.6 /s | 0.2 – 12 /s, step 0.1 | Strikes per second at the start. |
+| Final rate | slider | 3.2 /s | 0.2 – 12 /s, step 0.1 | Strikes per second at the end. Different from the initial one, the rhythm speeds up or slows down throughout. |
+| Hue | slider | 210 ° | 0 – 359 °, step 1 | Starting colour. |
+| Hue journey | slider | 150 ° | -720 – 720 °, step 15 | How far the colour turns over the whole duration. |
+| Saturation | slider | 70 % | 0 – 100 %, step 1 | Colour saturation. |
+| Lightness | slider | 55 % | 0 – 100 %, step 1 | Colour lightness. |
+| Breathing | slider | 80 % | 0 – 100 %, step 1 | How much the scale varies from one strike to the next. |
+| Seed | slider | 7 | 0 – 999999, step 1 | Seed of the draw. Same seed, same film. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
+| Definition | choice | 1280 × 720 | 960 × 540 / 1280 × 720 / 1920 × 1080 | Picture size. It weighs on the encoding time, which is the main part of the computation. |
+| Frame rate | slider | 30 /s | 12 – 60 /s, step 1 | Frames per second. The number of frames to compute is the duration times this rate. |
+| Bitrate | slider | 6 Mb/s | 1 – 20 Mb/s, step 1 | Picture bitrate. It sets the file's weight: the duration times the bitrate. |
+| Trailing | slider | 24 % | 2 – 100 %, step 1 | Share of background laid down at each frame. High, the previous frame clears fast; low, everything leaves a trail. |
+| Prompt | text | — |  | A few words from which the palette is deduced: fire, ocean, forest, night, neon, pastel, synthwave, sepia and a dozen other worlds. Left empty, the colour follows the pulses' hue. |
 
 #### Sound Map
 

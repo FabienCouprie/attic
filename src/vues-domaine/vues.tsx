@@ -122,7 +122,7 @@ declarerVues([
   { correspond: parId("attracteur-ifs"), vue: VueAttracteurIFS, position: "avant" },
   { correspond: parId("cercle-pulsant"), vue: VueAnimationSvg, position: "avant", porteLecteur: true },
   // Le film n'a aucun port : cette vue est le seul endroit où on le voit et d'où on l'écrit.
-  { correspond: parId("cercle-film"), vue: VueFilmCercle, position: "avant" },
+  { correspond: parId("cercle-film", "fractales-film"), vue: VueFilmCercle, position: "avant" },
   // L'ACCORD METS-MUSIQUE A SA VUE À LUI, et les deux autres gardent la leur : il est le seul des
   // trois à porter une dégustation RÉGLÉE, donc le seul qui ait deux profils à montrer. « Goût du
   // son » et « Parfum » mesurent ce qu'on leur donne, et n'ont rien qui suive un curseur.

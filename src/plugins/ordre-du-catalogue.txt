@@ -284,6 +284,7 @@ micromontage
 caler-coupes
 doser-effet
 cercle-film
+fractales-film
 export-video
 spirale-spatiale
 ampleur
