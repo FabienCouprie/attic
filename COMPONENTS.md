@@ -6216,7 +6216,7 @@ Two dynamic effects in one node. Gate: cuts the signal when it drops below a thr
 
 *Peak limiter for mastering.*
 
-Peak limiter for mastering: instant attack, adjustable release and output ceiling. Reduces peaks above the threshold with an infinite ratio, then applies makeup gain so the ceiling reaches the target value. Gains loudness without clipping. A curve connected to the « Modulation » input takes the place of « Release »: « Modulation min » and « Modulation max » then say what the zero and the one of that curve are worth. Release is the follower's time constant, hence the speed at which gain recovers after a peak; varying it changes that speed along the sound. The threshold and the ceiling accept a curve in turn, through « Modulation threshold » and « Modulation ceiling »: the make-up gain, which is the ratio of ceiling to threshold, then follows both.
+Peak limiter for mastering: instant attack, adjustable release and output ceiling. Reduces peaks above the threshold with an infinite ratio and brings them to the ceiling; a signal that stays below the threshold is left untouched. A curve connected to the « Modulation » input takes the place of « Release »: « Modulation min » and « Modulation max » then say what the zero and the one of that curve are worth. Release is the follower's time constant, hence the speed at which gain recovers after a peak; varying it changes that speed along the sound. The threshold and the ceiling accept a curve in turn, through « Modulation threshold » and « Modulation ceiling »: peaks above the threshold then follow both.
 
 | Port | Name | Type | |
 |---|---|---|---|
