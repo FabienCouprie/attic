@@ -424,9 +424,9 @@ const CONNUS = {
       note: "La fiche amont `OpenMOSS-Team/MOSS-Transcribe-Diarize` déclare Apache-2.0, et la fiche de famille d'audio.cpp ne porte aucune réserve de rediffusion, contrairement à celles de `sortformer_diar` et de `mms_forced_aligner`." },
   },
 
-  // ── MOSS-IMAGE, sous `public/sdcpp/`, lu par `sd-cli` que `scripts/outils-manifest.json` épingle ──
+  // ── MOSS-IMAGE ET FLUX.2 [KLEIN] 4B, sous `public/sdcpp/`, lus par `sd-cli` que `scripts/outils-manifest.json` épingle ──
   //
-  // QUATRE FICHIERS, ET DEUX VIENNENT DE HUGGING FACE PAR EXCEPTION. Fabien l'a posé le 2026-10-27 :
+  // POUR MOSS-IMAGE, QUATRE FICHIERS, ET DEUX VIENNENT DE HUGGING FACE PAR EXCEPTION. Fabien l'a posé le 2026-10-27 :
   // un modèle sous 2 Go est hébergé sur la release, au-delà il se tire de Hugging Face si la
   // fonction le vaut, et ce mode est à éviter. Le transformeur et l'encodeur de texte dépassent le
   // plafond d'un asset — la plus petite variante du transformeur, Q2_K, pèse encore 2 212 633 440
@@ -449,11 +449,29 @@ const CONNUS = {
     licence: { nom: "Apache-2.0", credit: "Qwen — Qwen3.5-9B, converti en GGUF par Unsloth", rediffusable: true,
       note: "La fiche `unsloth/Qwen3.5-9B-GGUF` déclare Apache-2.0. Tiré de Hugging Face par l'exception du 2026-10-27 : 5 680 522 464 octets, au-delà du plafond d'un asset de release." },
   },
+  // FLUX.2 [klein] 4B, sous la même racine `sdcpp` et lu par le même `sd-cli`. Le transformeur et
+  // l'encodeur dépassent tous deux le plafond d'un asset de release : ils passent par l'exception
+  // Hugging Face épinglée à un commit, comme MOSS-Image. Le VAE de FLUX.2 est celui de MOSS-Image,
+  // partagé sans second téléchargement.
+  "flux-2-klein-4b-q4_0.gguf": {
+    id: "klein-image", nom: "Texte → image (Klein) · transformeur", nomEn: "Text to image (Klein) · transformer",
+    racine: "sdcpp", noeuds: ["texte-image-klein"],
+    url: "https://huggingface.co/leejet/FLUX.2-klein-4B-GGUF/resolve/3b1f5a9dc3abb32238b053aeb3d823c30afdacbd/flux-2-klein-4b-Q4_0.gguf",
+    licence: { nom: "Apache-2.0", credit: "Black Forest Labs — FLUX.2 [klein] 4B, converti en GGUF par leejet (stable-diffusion.cpp)", rediffusable: true,
+      note: "Les fiches `black-forest-labs/FLUX.2-klein-4B` et `leejet/FLUX.2-klein-4B-GGUF` déclarent Apache-2.0, sans réserve. Tiré de Hugging Face par l'exception du 2026-10-27 : 2 460 378 560 octets, au-delà du plafond d'un asset de release." },
+  },
+  "qwen3-4b-q4_k_m.gguf": {
+    id: "klein-image-encodeur", nom: "Texte → image (Klein) · encodeur de texte", nomEn: "Text to image (Klein) · text encoder",
+    racine: "sdcpp", noeuds: ["texte-image-klein"],
+    url: "https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/22c9fc8a8c7700b76a1789366280a6a5a1ad1120/Qwen3-4B-Q4_K_M.gguf",
+    licence: { nom: "Apache-2.0", credit: "Qwen — Qwen3-4B, converti en GGUF par Unsloth", rediffusable: true,
+      note: "La fiche `unsloth/Qwen3-4B-GGUF` déclare Apache-2.0. Tiré de Hugging Face par l'exception du 2026-10-27 : 2 497 281 312 octets, au-delà du plafond d'un asset de release." },
+  },
   "flux2-vae.safetensors": {
     id: "moss-image-vae", nom: "Texte → image (MOSS) · VAE", nomEn: "Text to image (MOSS) · VAE",
-    racine: "sdcpp", noeuds: ["texte-image-moss"],
+    racine: "sdcpp", noeuds: ["texte-image-moss", "texte-image-klein"],
     licence: { nom: "Apache-2.0", credit: "Black Forest Labs — VAE de FLUX.2, tel que le dépôt `Comfy-Org/MOSS-Image` le publie", rediffusable: true,
-      note: "Le dépôt `Comfy-Org/MOSS-Image` déclare Apache-2.0 pour l'ensemble, VAE compris : c'est celui que MOSS-Image emploie." },
+      note: "Le dépôt `Comfy-Org/MOSS-Image` déclare Apache-2.0 pour l'ensemble, VAE compris : c'est celui que MOSS-Image emploie ; c'est aussi le VAE de FLUX.2 [klein]." },
   },
   "moss-image-tokenizer.json": {
     id: "moss-image-tokeniseur", nom: "Texte → image (MOSS) · tokeniseur", nomEn: "Text to image (MOSS) · tokenizer",

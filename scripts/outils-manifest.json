@@ -293,7 +293,7 @@
     {
       "id": "sdcpp",
       "nom": "stable-diffusion.cpp",
-      "role": "Moteur de diffusion d'images employé par le composant « Texte → image (MOSS) ».",
+      "role": "Moteur de diffusion d'images employé par les composants « Texte → image (MOSS) » et « Texte → image (Klein) ».",
       "amont": {
         "depot": "https://github.com/leejet/stable-diffusion.cpp.git",
         "version": "be48649",

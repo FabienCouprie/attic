@@ -109,7 +109,7 @@ const HORS_LEXIQUE_FR: ReadonlySet<string> = new Set([
 /**
  * Les mots du catalogue absents du lexique du modèle VOSK ANGLAIS, `vosk-model-small-en-us-0.15`.
  *
- * ═══ QUATRE-VINGT-DIX MOTS RELEVÉS PAR LE GARDE `tests-e2e/lexique-dictee.spec.ts` ═══
+ * ═══ QUATRE-VINGT-ONZE MOTS, DONT QUATRE-VINGT-DIX RELEVÉS PAR LE GARDE `tests-e2e/lexique-dictee.spec.ts` ═══
  *
  * La liste était vide « faute de mesure », et ce commentaire disait « flanger » et « vocoder » des
  * mots anglais ordinaires, que le modèle anglais aurait donc. C'était faux : il jette l'un et
@@ -117,7 +117,9 @@ const HORS_LEXIQUE_FR: ReadonlySet<string> = new Set([
  * quatre-vingt-sept mots, et cent douze composants entraient amputés dans la grammaire anglaise :
  * « phase vocoder pitch » y devenait « phase pitch », « csound score » y devenait « score ».
  * Relancée le 2026-12-07 sur le catalogue d'alors, elle en a vu jeter trois de plus, « sf2 »,
- * « soundfont » et « soundhelix », portés par cinq composants venus entre-temps.
+ * « soundfont » et « soundhelix », portés par cinq composants venus entre-temps. Le quatre-vingt-
+ * onzième, « qwen3 », ajouté le 2026-12-17 avec « Qwen3-ASR », rend le nom affiché indicible pour
+ * que son nom parlé « audio transcription » entre dans la grammaire.
  *
  * LE MÊME RELEVÉ SE FAIT SANS LANCER LA DICTÉE, et il a été fait pour le contre-vérifier. Le
  * modèle n'a pas de `words.txt` : sa table de mots est dans `graph/Gr.fst`, 152 217 entrées

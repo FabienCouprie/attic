@@ -11,8 +11,8 @@
 // les autres, parce que son commentaire est écrit contre celui de `modeles:annuler`, juste au-dessus,
 // et que les deux arrêts se lisent mieux côte à côte.
 //
-// IL SORT AVANT LES MOTEURS, PARCE QUE DEUX MOTEURS EN DÉPENDENT. `stable-audio-3:generer` et
-// `sdcpp:moss` prennent eux-mêmes leur paquet à la première utilisation, par le même
+// IL SORT AVANT LES MOTEURS, PARCE QUE TROIS MOTEURS EN DÉPENDENT. `stable-audio-3:generer`,
+// `sdcpp:moss` et `sdcpp:klein` prennent eux-mêmes leur paquet à la première utilisation, par le même
 // téléchargement que le bouton des modèles. La fonction qui installe les canaux leur rend donc le
 // manifeste, les sondes et le téléchargement, et `main.cjs` les leur passera quand ils partiront à
 // leur tour.

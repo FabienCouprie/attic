@@ -140,6 +140,7 @@ declarerVues([
   // deux autres. `contrat-vues-image.test.ts` le tient, et dit pourquoi la classification de pistes
   // reste sans graphique sur son nœud.
   { correspond: parId("texte-image-moss"), vue: VueRenduImage, position: "avant" },
+  { correspond: parId("texte-image-klein"), vue: VueRenduImage, position: "avant" },
   { correspond: parId("spectrogramme-fractal"), vue: VueRenduImage, position: "avant" },
   { correspond: parId("spectrogramme-image"), vue: VueRenduImage, position: "avant" },
   { correspond: (f) => f.startsWith("vexflow-"), vue: VueVexFlow, position: "avant", masqueMessage: true },

@@ -6,5 +6,6 @@
 // ligne de « Texte → image » et garde l'ordre du registre.
 import { fiches as texteImage } from "./texte-image";
 import { fiches as texteImageMoss } from "./texte-image-moss";
+import { fiches as texteImageKlein } from "./texte-image-klein";
 
-export const fiches = [...texteImage, ...texteImageMoss];
+export const fiches = [...texteImage, ...texteImageMoss, ...texteImageKlein];

@@ -507,6 +507,7 @@ carte-sonore
 automate-cellulaire
 texte-image
 texte-image-moss
+texte-image-klein
 legende-image
 classification-pistes
 coordonnees-sur-carte

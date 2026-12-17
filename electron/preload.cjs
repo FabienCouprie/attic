@@ -184,6 +184,13 @@ contextBridge.exposeInMainWorld("api", {
     ipcRenderer.on("sdcpp:progression", ecouteur);
     return () => ipcRenderer.removeListener("sdcpp:progression", ecouteur);
   },
+  // Une image tirée d'un texte ou d'une référence, par stable-diffusion.cpp et FLUX.2 [klein].
+  sdcppKlein: (options) => ipcRenderer.invoke("sdcpp:klein", options),
+  sdcppKleinProgression: (callback) => {
+    const ecouteur = (_e, etat) => callback(etat);
+    ipcRenderer.on("sdcpp:klein:progression", ecouteur);
+    return () => ipcRenderer.removeListener("sdcpp:klein:progression", ecouteur);
+  },
   chatterboxConvertir: (options) => ipcRenderer.invoke("chatterbox:convertir", options),
   chatterboxConversionProgression: (callback) => {
     const ecouteur = (_e, etat) => callback(etat);

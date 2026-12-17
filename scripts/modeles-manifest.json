@@ -1577,11 +1577,56 @@
       ]
     },
     {
+      "id": "klein-image",
+      "nom": "Texte → image (Klein) · transformeur",
+      "nomEn": "Text to image (Klein) · transformer",
+      "noeuds": [
+        "texte-image-klein"
+      ],
+      "octets": 2460378560,
+      "source": {
+        "type": "fichier",
+        "url": "https://huggingface.co/leejet/FLUX.2-klein-4B-GGUF/resolve/3b1f5a9dc3abb32238b053aeb3d823c30afdacbd/flux-2-klein-4b-Q4_0.gguf",
+        "octets": 2460378560,
+        "sha256": "d1023499ef3f2f82ff7c50e6778495195c1b6cc34835741778868428111f9ff4"
+      },
+      "fichiers": [
+        {
+          "chemin": "sdcpp/flux-2-klein-4b-q4_0.gguf",
+          "octets": 2460378560,
+          "sha256": "d1023499ef3f2f82ff7c50e6778495195c1b6cc34835741778868428111f9ff4"
+        }
+      ]
+    },
+    {
+      "id": "klein-image-encodeur",
+      "nom": "Texte → image (Klein) · encodeur de texte",
+      "nomEn": "Text to image (Klein) · text encoder",
+      "noeuds": [
+        "texte-image-klein"
+      ],
+      "octets": 2497281312,
+      "source": {
+        "type": "fichier",
+        "url": "https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/22c9fc8a8c7700b76a1789366280a6a5a1ad1120/Qwen3-4B-Q4_K_M.gguf",
+        "octets": 2497281312,
+        "sha256": "f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a"
+      },
+      "fichiers": [
+        {
+          "chemin": "sdcpp/qwen3-4b-q4_k_m.gguf",
+          "octets": 2497281312,
+          "sha256": "f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a"
+        }
+      ]
+    },
+    {
       "id": "moss-image-vae",
       "nom": "Texte → image (MOSS) · VAE",
       "nomEn": "Text to image (MOSS) · VAE",
       "noeuds": [
-        "texte-image-moss"
+        "texte-image-moss",
+        "texte-image-klein"
       ],
       "octets": 336211292,
       "source": {
