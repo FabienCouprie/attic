@@ -120,9 +120,12 @@ export async function calculerCorrectifResultat(
   // il testait `ficheId === "griffin-lim"`, c'est-à-dire un identifiant de composant du domaine
   // écrit dans le shell, pour journaliser deux crêtes dans la console.
   const audio = defNode?.sansApercuAudio ? null : servicesApercu().valeurRepresentative(valsSafe);
-  const fichier = valsSafe.find((v): v is File => v instanceof File);
-  const imageFile = fichier && TYPES_IMAGE_APERCU.has(fichier.type) ? fichier : null;
-  const midiFile = fichier && fichier.type.includes("midi") ? fichier : null;
+  // CHAQUE TYPE CHERCHE SON FICHIER PARMI TOUTES LES SORTIES, et non seulement le premier File.
+  // « Roue de Camelot » rend `[Audio, MIDI, Image]` : son premier File est le MIDI, si bien que
+  // chercher l'image dans ce seul fichier la laissait introuvable et le nœud n'affichait plus rien.
+  const fichiers = valsSafe.filter((v): v is File => v instanceof File);
+  const imageFile = fichiers.find((f) => TYPES_IMAGE_APERCU.has(f.type)) ?? null;
+  const midiFile = fichiers.find((f) => f.type.includes("midi")) ?? null;
   const texte = valsSafe.find((v): v is string => typeof v === "string");
   // Ce qu'une courbe produite donne à dessiner. Combien de points y suffisent, et ce qu'est une
   // courbe, relèvent du domaine : voir `plugins/apercu-domaine.ts`.

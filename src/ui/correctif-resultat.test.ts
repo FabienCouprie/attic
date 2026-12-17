@@ -211,6 +211,16 @@ describe("un nœud ordinaire, et son lecteur", () => {
     expect(revoquees).toEqual([]);
   });
 
+  it("UN FICHIER MIDI AVANT L'IMAGE NE CACHE PLUS L'IMAGE, comme la roue de Camelot", async () => {
+    const midi = new File([new Uint8Array([0x4d, 0x54, 0x68, 0x64])], "camelot.mid", { type: "audio/midi" });
+    const image = new File(["<svg></svg>"], "camelot.svg", { type: "image/svg+xml" });
+    const passe = etat({ resultats: new Map([["a", [son("camelot"), midi, image]]]) });
+    const patch = await correctif(noeud("a", "son"), passe);
+    expect(patch!.imageResultatFile).toBe(image);
+    expect(patch!.midiFichierSortie).toBe(midi);
+    expect(patch!.imageResultatUrl).toMatch(/^blob:/);
+  });
+
   it("LE WEBP, LE GIF ET LE BMP ONT UN APERÇU, comme le PNG, le JPEG et le SVG ; un autre type n'en a pas", async () => {
     // Les trois premiers manquaient : un WebP chargé dans « Entrée image » ne montrait rien.
     const avecApercu = ["image/png", "image/jpeg", "image/svg+xml", "image/webp", "image/gif", "image/bmp"];

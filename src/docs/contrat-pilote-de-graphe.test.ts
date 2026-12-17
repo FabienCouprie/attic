@@ -273,9 +273,13 @@ describe("le pilote de graphe", () => {
     // « ÉCRIRE LES MÉTADONNÉES » Y PREND `semerEtLancer` et `etatDesNoeuds` : le fichier se charge
     // entre la pose et le clic par `avantDeLancer`, et le graphe branche sa sortie audio à « Sortie
     // audio ».
+    //
+    // « ROUE DE CAMELOT » Y PREND `semerEtLancer` ET `etatDesNoeuds` : l'image du nœud est mesurée
+    // dans l'application, son File venant après celui du MIDI.
     expect(appelants.sort(), "les appelants déclarés du pilote")
       .toEqual(["boucle-dans-lot-dans-application.spec.ts",
-        "boucle-reprise-dans-application.spec.ts", "compositeur-dans-application.spec.ts", "conteneurs-dans-application.spec.ts",
+        "boucle-reprise-dans-application.spec.ts", "camelot-image.spec.ts",
+        "compositeur-dans-application.spec.ts", "conteneurs-dans-application.spec.ts",
         "copier-coller-annotations-dans-application.spec.ts",
         "copies-remises-a-zero-dans-application.spec.ts",
         "ecrire-metadonnees-audio.spec.ts",
