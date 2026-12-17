@@ -409,6 +409,7 @@ prolonger-chanson
 ecrire-chanson
 accompagner-voix
 composer-plan
+chanter-melodie
 transcription-midi
 qui-parle-quand
 aligner-texte

@@ -183,6 +183,29 @@ const CONNUS = {
       note: "Mêmes poids, même licence et même décision que le paquet fp32 ; calcul en float16, entrées et sorties en float32." },
   },
 
+  // LA VOIX CHiAKi, POUR « CHANTER UNE MÉLODIE ». Archive officielle v1.8.1 de Hugging Face,
+  // 451 351 649 octets, 81 fichiers et 514 923 554 octets décompressés, révision 43420b48.
+  //
+  // L'EXCEPTION DE PROVENANCE EST FONDÉE SUR LA LICENCE, non sur la taille : l'archive tient sous
+  // le plafond de deux gigaoctets d'un asset de release, mais les conditions de CHiAKi interdisent
+  // de redistribuer le voicebank seul. Décision de Fabien du 2026-12-17, écrite ici, dans
+  // THIRD_PARTY.md et dans `scripts/modeles.test.ts` ; `rediffusable: false` empêche en outre
+  // `--publier` de la téléverser. Le vocodeur `chiaki_vocoder_2026.12.1` est sous Apache-2.0.
+  "Chiaki": {
+    id: "chiaki", nom: "Voix chantée CHiAKi", nomEn: "CHiAKi singing voice",
+    racine: "openutau", noeuds: ["chanter-melodie"], archive: true,
+    url: "https://huggingface.co/chiakic/chiaki-diffsinger/resolve/43420b4815c1853691eab7e53837a66c093479f5/Chiaki.zip",
+    octetsArchive: 451351649,
+    sha256Archive: "3fed3be7766f8f5c87be031fa808f74b7fdfa87a5db5fc3577839dcb84668ef8",
+    licence: {
+      nom: "conditions CHiAKi",
+      credit: "Suzukaze Chiaki — CHiAKi (DiffSinger) v1.8.1 ; vocodeur chiaki_vocoder 2026.12.1 (Apache-2.0) par Chiaki.C",
+      rediffusable: false,
+      raison: "Les conditions de CHiAKi autorisent les œuvres et l'intégration dans une application, mais interdisent la redistribution du voicebank seul : Attic ne le publie pas sur sa release « assets » et le télécharge depuis Hugging Face à la révision épinglée.",
+      note: "DÉCISION DE FABIEN DU 2026-12-17 : exception de provenance fondée sur la licence, enregistrée dans THIRD_PARTY.md et scripts/modeles.test.ts, en plus de l'exception de taille du 2026-10-27. Archive Chiaki.zip v1.8.1 (451 351 649 octets, sha256 3fed3be7…, 81 fichiers, 514 923 554 octets décompressés), révision Hugging Face 43420b4815c1853691eab7e53837a66c093479f5. Crédit requis pour un rendu publié : « Vocal: CHiAKi (DiffSinger) » ; conditions : https://chiaki.ch/en/character/chiaki#chiaki-terms. Le français est classé « Practicing » par l'auteure, l'anglais en natif.",
+    },
+  },
+
   // ── LES DEUX MODÈLES VOSK ──
   //
   // Vosk est un troisième moteur de reconnaissance vocale, et non un doublon : il rend les mots
@@ -704,8 +727,13 @@ function engendrer() {
     const octets = fichiers.reduce((s, f) => s + f.octets, 0);
 
     // L'adresse déjà publiée est conservée : la regénérer ne doit pas effacer un téléversement.
+    // Une archive tirée d'un tiers porte la taille et l'empreinte de l'ARCHIVE, non celles de son
+    // premier fichier décompressé : c'est le zip qui voyage et que le téléchargeur vérifie avant
+    // de l'extraire. `octetsArchive` et `sha256Archive` sont déclarés dans `CONNUS` exprès.
     const source = meta.url
-      ? { type: "fichier", url: meta.url, octets: fichiers[0].octets, sha256: fichiers[0].sha256 }
+      ? (meta.archive
+        ? { type: "archive", url: meta.url, octets: meta.octetsArchive, sha256: meta.sha256Archive }
+        : { type: "fichier", url: meta.url, octets: fichiers[0].octets, sha256: fichiers[0].sha256 })
       : adressesConnues.get(meta.id) ?? { type: meta.archive ? "archive" : "fichier", url: null };
 
     modeles.push({
@@ -855,11 +883,11 @@ async function memeFin(url, fichier, octets) {
  * c'est le republier, et ce garde-fou fait respecter la table `CONNUS` plutôt que de compter sur
  * la mémoire de celui qui lance la commande.
  *
- * LA LISTE QU'IL PROTÈGE EST AUJOURD'HUI VIDE, et le garde reste. Les trois modèles qu'il refusait
- * — les deux Demucs et le classeur de genre — sont passés rediffusables le 2026-10-08, par décision
- * écrite dans leur entrée de `CONNUS`. Retirer le garde pour autant serait confondre « personne
- * n'est refusé aujourd'hui » avec « personne ne peut l'être » : le prochain modèle ajouté au
- * catalogue arrivera avec sa propre licence, et c'est à ce moment-là qu'il servira.
+ * LA SEULE ENTRÉE QU'IL PROTÈGE AUJOURD'HUI EST LA VOIX CHiAKi, `rediffusable: false` depuis la
+ * décision de Fabien du 2026-12-17 : ses conditions interdisent de redistribuer le voicebank seul.
+ * Les trois modèles qu'il refusait avant — les deux Demucs et le classeur de genre — sont passés
+ * rediffusables le 2026-10-08, par décision écrite dans leur entrée de `CONNUS`. Le garde reste
+ * pour les suivants : un modèle ajouté au catalogue arrivera avec sa propre licence.
  */
 async function publier(ids = []) {
   const manifeste = JSON.parse(fs.readFileSync(MANIFESTE, "utf8"));

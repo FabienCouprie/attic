@@ -31,6 +31,9 @@ public/audiocpp/
 # Les quatre fichiers de MOSS-Image pour stable-diffusion.cpp, 9,4 Go : même régime.
 public/sdcpp/
 
+# La voix CHiAKi (OpenUtau) : archive officielle tirée de Hugging Face, jamais versionnée.
+public/openutau/
+
 # Piper TTS assets (copied from node_modules by postinstall)
 public/piper-tts/
 
@@ -68,6 +71,11 @@ bin/audiocpp/*.so.*
 bin/sdcpp/sd-cli
 bin/sdcpp/*.so
 bin/sdcpp/*.so.*
+
+# OpenUtau.Cli : l'archive plate publiée par l'outil porte 249 fichiers sous Windows.
+# Le README reste suivi, tout le reste vient de la release `assets`.
+bin/openutau/*
+!bin/openutau/README.md
 
 # LES GRAPHES D'EXEMPLE SONT VERSIONNÉS DEPUIS LE 2026-10-08, demandé par Fabien, et c'est le
 # renversement d'une décision antérieure de lui dont la raison était écrite ici : « c'est un dossier
