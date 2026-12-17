@@ -36,6 +36,11 @@ const { genererSongsee } = require("./songsee.cjs");
 const {
   PAQUETS: PAQUETS_TEXT2MIDI, ouvrir: ouvrirText2midi, encoder: encoderText2midi, pas: pasText2midi, liberer: libererText2midi,
 } = require("./text2midi.cjs");
+const {
+  PAQUET: PAQUET_SKYTNT, FICHIER_BASE: BASE_SKYTNT, FICHIER_TOKEN: TOKEN_SKYTNT,
+  ouvrirModele: ouvrirSkytnt, demarrer: demarrerSkytnt, basePas: basePasSkytnt, tokenPas: tokenPasSkytnt,
+  liberer: libererSkytnt,
+} = require("./skytnt.cjs");
 const { inventaire: inventaireModeles } = require("./telechargement-modeles.cjs");
 const { refusHorsLigne } = require("./hors-ligne.cjs");
 
@@ -238,6 +243,55 @@ function installerIpcMoteurs({
   });
   ipcMain.handle("text2midi:liberer", (_event, options) => {
     libererText2midi(options?.numero);
+    return { ok: true };
+  });
+
+  // --- IPC : midi-model de SkyTNT, les deux graphes et leurs caches (processus principal) ---
+  // La boucle, le tokeniseur et l'écriture du MIDI vivent dans la page : voir `skytnt.cjs`.
+  const dossierSkytnt = () => resoudreRessource(path.join("oonx", PAQUET_SKYTNT.dossier), contexteRessources());
+  const paquetSkytntPresent = (dossier) => !!dossier
+    && fs.existsSync(path.join(dossier, BASE_SKYTNT)) && fs.existsSync(path.join(dossier, TOKEN_SKYTNT));
+  ipcMain.handle("skytnt:ouvrir", async (evenement, _options) => {
+    try {
+      let dossier = dossierSkytnt();
+      if (!paquetSkytntPresent(dossier)) {
+        const entree = (lireManifesteModeles().modeles ?? []).find((m) => m.id === PAQUET_SKYTNT.id && m.source?.url);
+        if (!entree) return { ok: false, erreur: `Paquet « ${PAQUET_SKYTNT.dossier} » introuvable, et absent du manifeste des modèles.` };
+        if (telechargementEnCours()) return { ok: false, erreur: "Un téléchargement de modèle est déjà en cours ; relancez quand il sera fini." };
+        const pris = await telechargerModeles([entree], (etat) => evenement.sender.send("modeles:progression", etat));
+        if (!pris.ok) return { ok: false, erreur: `Le paquet « ${entree.nom} » n'a pas pu être récupéré : ${pris.erreur ?? "annulé"}` };
+        dossier = dossierSkytnt();
+      }
+      if (!paquetSkytntPresent(dossier)) return { ok: false, erreur: `Paquet « ${PAQUET_SKYTNT.dossier} » introuvable, même après téléchargement.` };
+      const o = await ouvrirSkytnt(dossier);
+      return { ok: true, fournisseur: o.fournisseur, paquet: o.paquet, dossier: o.dossier };
+    } catch (err) {
+      return { ok: false, erreur: String(err && err.message ? err.message : err) };
+    }
+  });
+  ipcMain.handle("skytnt:demarrer", async () => {
+    try {
+      return { ok: true, numero: demarrerSkytnt() };
+    } catch (err) {
+      return { ok: false, erreur: String(err && err.message ? err.message : err) };
+    }
+  });
+  ipcMain.handle("skytnt:base", async (_event, options) => {
+    try {
+      return { ok: true, hidden: await basePasSkytnt(options?.numero, options?.x) };
+    } catch (err) {
+      return { ok: false, erreur: String(err && err.message ? err.message : err) };
+    }
+  });
+  ipcMain.handle("skytnt:token", async (_event, options) => {
+    try {
+      return { ok: true, logits: await tokenPasSkytnt(options?.numero, options) };
+    } catch (err) {
+      return { ok: false, erreur: String(err && err.message ? err.message : err) };
+    }
+  });
+  ipcMain.handle("skytnt:liberer", (_event, options) => {
+    libererSkytnt(options?.numero);
     return { ok: true };
   });
 

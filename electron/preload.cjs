@@ -34,6 +34,12 @@ contextBridge.exposeInMainWorld("api", {
   text2midiEncoder: (options) => ipcRenderer.invoke("text2midi:encoder", options),
   text2midiPas: (options) => ipcRenderer.invoke("text2midi:pas", options),
   text2midiLiberer: (options) => ipcRenderer.invoke("text2midi:liberer", options),
+  // midi-model de SkyTNT : la boucle de génération vit dans la page ; ici, les deux graphes et leurs caches.
+  skytntOuvrir: (options) => ipcRenderer.invoke("skytnt:ouvrir", options),
+  skytntDemarrer: () => ipcRenderer.invoke("skytnt:demarrer"),
+  skytntBasePas: (options) => ipcRenderer.invoke("skytnt:base", options),
+  skytntTokenPas: (options) => ipcRenderer.invoke("skytnt:token", options),
+  skytntLiberer: (options) => ipcRenderer.invoke("skytnt:liberer", options),
   // Les cartes que DirectML peut prendre, par leur nom, pour le réglage « Calcul ». Vide sous Linux.
   cartesDirectML: () => ipcRenderer.invoke("directml:cartes"),
   noterTrancheEsthetique: (options) => ipcRenderer.invoke("esthetique:noter-tranche", options),

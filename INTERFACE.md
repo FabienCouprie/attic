@@ -18,7 +18,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 - **Lecteur générique** : `non` veut dire qu'une vue de ce composant déclare porter elle-même un
   moyen d'écouter, et que le nœud retire donc le sien.
 
-**560 composants**, dont **105** avec une vue propre et **9** sans lecteur générique.
+**562 composants**, dont **105** avec une vue propre et **9** sans lecteur générique.
 
 ## Les composants habillés d'une vue
 
@@ -221,12 +221,14 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Cloner une voix | `cloner-voix` | 240 × 140 |
 | Color Looper | `color-looper` | 240 × 140 |
 | Composer un MIDI | `composer-midi` | 240 × 140 |
+| Composer un MIDI (SkyTNT) | `composer-midi-skytnt` | 240 × 118 |
 | Composer un plan | `composer-plan` | 240 × 184 |
 | Composer à la SoundHelix | `composer-soundhelix` | 240 × 184 |
 | Compresseur | `compresseur` | 240 × 228 |
 | Compresseur multibande | `compresseur-multibande` | 240 × 338 |
 | Continuation AR | `continuation-spectrale-ar` | 240 × 118 |
 | Continuation LSTM | `continuation-spectrale-lstm` | 240 × 118 |
+| Continuer un MIDI (SkyTNT) | `continuer-midi-skytnt` | 240 × 118 |
 | Continuum hauteur ↔ rythme | `continuum-stockhausen` | 240 × 118 |
 | Contraintes ABC | `contraintes-abc` | 240 × 140 |
 | Contrepoint d'espèces | `contrepoint-especes` | 240 × 118 |

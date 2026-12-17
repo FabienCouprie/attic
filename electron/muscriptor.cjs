@@ -1,10 +1,15 @@
 // electron/muscriptor.cjs — Appel d'audio.cpp pour transcrire un audio en MIDI.
 //
-// UN SEUL EXÉCUTABLE ET UN SEUL MODÈLE. `audiocpp_cli` porte cent vingt-cinq familles de modèles ;
-// celle qui sert ici est `muscriptor`, et le GGUF embarque sa propre fiche de famille. Mesuré en
-// le lançant depuis un dossier qui ne contenait que l'exécutable et ses bibliothèques : rien
-// d'autre n'est nécessaire, et c'est pourquoi `scripts/outils-manifest.json` n'embarque pas les
-// fiches.
+// UN SEUL EXÉCUTABLE, DEUX TAILLES DU MÊME MODÈLE. `audiocpp_cli` porte cent vingt-cinq familles
+// de modèles ; celle qui sert ici est `muscriptor`, et chaque GGUF embarque sa propre fiche de
+// famille. Mesuré en le lançant depuis un dossier qui ne contenait que l'exécutable et ses
+// bibliothèques : rien d'autre n'est nécessaire, et c'est pourquoi `scripts/outils-manifest.json`
+// n'embarque pas les fiches.
+//
+// LE MOYEN REÇOIT `--guidance-scale 2`. Mesuré le 2026-12-17 sur `vocal-da-80bpm.wav` et sur des
+// accords d'essai : avec le défaut (1, sans CFG), le medium ne rendait aucune note, là où le petit
+// en rendait ; à 2, la valeur de l'étude d'échelle du papier MuScriptor, il en rend 23 sur le même
+// vocal. Le petit garde le défaut, sans quoi ses sorties changeraient.
 //
 // LE DOS DE CALCUL SE NOMME EN DEUX MORCEAUX, là où `acestep.cpp` n'en demandait qu'un :
 // `--backend vulkan --device 1` et non `--device Vulkan1`. La traduction se fait ici, de sorte que
@@ -20,7 +25,14 @@ const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { lancerTravail } = require("./travaux.cjs");
 const { calculDuPont } = require("./calcul-automatique.cjs");
 
-const MODELE = "muscriptor-small-f32.gguf";
+const MODELES = {
+  petit: { fichier: "muscriptor-small-f32.gguf", guidage: null },
+  moyen: { fichier: "muscriptor-medium-f32.gguf", guidage: 2 },
+};
+
+function choixModele(variante) {
+  return MODELES[variante] ?? MODELES.petit;
+}
 
 /**
  * Le nom du dos et l'index de carte, depuis l'identifiant de réglage du nœud.
@@ -48,9 +60,24 @@ function cheminBinaire(contexte) {
 // l'un des deux modèles de cette racine faisait désigner l'autre là où il n'est pas. Ce module n'en
 // a jamais souffert, le sien y étant toujours arrivé le premier ; le cloneur de voix, si, et le
 // défaut est le même ici.
-function cheminModele(contexte) {
-  return resoudreRessource(path.join("audiocpp", MODELE), contexte)
-    ?? path.resolve(__dirname, "..", "public", "audiocpp", MODELE);
+function cheminModele(contexte, variante = "petit") {
+  const { fichier } = choixModele(variante);
+  return resoudreRessource(path.join("audiocpp", fichier), contexte)
+    ?? path.resolve(__dirname, "..", "public", "audiocpp", fichier);
+}
+
+/** Les arguments de `audiocpp_cli` pour une transcription, purs pour être éprouvés sans lancer le moteur. */
+function argumentsMuscriptor({ modele, backend, device, entree, midi, evenements, instruments, maxJetons, guidage }) {
+  const args = [
+    "--task", "midi", "--family", "muscriptor", "--model", modele,
+    "--backend", backend,
+    ...(device === undefined ? [] : ["--device", device]),
+    "--audio", entree, "--out", midi, "--text-out", evenements, "--metrics",
+  ];
+  if (instruments) args.push("--request-option", `instruments=${instruments}`);
+  if (maxJetons) args.push("--max-tokens", String(maxJetons));
+  if (guidage !== null && guidage !== undefined) args.push("--guidance-scale", String(guidage));
+  return args;
 }
 
 function nettoyer(chemin) {
@@ -83,7 +110,9 @@ function relevesDuJournal(journal) {
 async function transcrire(options = {}, surAvancement, contexte) {
   const travail = fs.mkdtempSync(path.join(os.tmpdir(), "attic-muscriptor-"));
   try {
-    const modele = cheminModele(contexte);
+    const variante = options.modele === "moyen" ? "moyen" : "petit";
+    const { guidage } = choixModele(variante);
+    const modele = cheminModele(contexte, variante);
     if (!fs.existsSync(modele)) return { ok: false, journal: `Modèle absent : ${modele}` };
 
     const entree = path.join(travail, "entree.wav");
@@ -92,14 +121,10 @@ async function transcrire(options = {}, surAvancement, contexte) {
     const evenements = path.join(travail, "sortie.json");
 
     const { backend, device } = dosEtCarte(options.calcul);
-    const args = [
-      "--task", "midi", "--family", "muscriptor", "--model", modele,
-      "--backend", backend,
-      ...(device === undefined ? [] : ["--device", device]),
-      "--audio", entree, "--out", midi, "--text-out", evenements, "--metrics",
-    ];
-    if (options.instruments) args.push("--request-option", `instruments=${options.instruments}`);
-    if (options.maxJetons) args.push("--max-tokens", String(options.maxJetons));
+    const args = argumentsMuscriptor({
+      modele, backend, device, entree, midi, evenements,
+      instruments: options.instruments, maxJetons: options.maxJetons, guidage,
+    });
 
     const { code, journal } = await lancer(cheminBinaire(contexte), args, surAvancement);
     if (code !== 0 || !fs.existsSync(midi)) return { ok: false, journal };
@@ -117,4 +142,7 @@ async function transcrire(options = {}, surAvancement, contexte) {
 
 // `lancer` SORT D'ICI POUR `chatterbox.cjs`, qui emploie le même exécutable sur une autre famille.
 // Deux copies de la lecture ligne à ligne du journal auraient fini par diverger.
-module.exports = { transcrire, cheminBinaire, cheminModele, dosEtCarte, lancer, relevesDuJournal };
+module.exports = {
+  transcrire, cheminBinaire, cheminModele, argumentsMuscriptor, choixModele, MODELES,
+  dosEtCarte, lancer, relevesDuJournal,
+};

@@ -206,6 +206,18 @@ const CONNUS = {
     },
   },
 
+  // MIDI-MODEL DE SKYTNT, LE PAQUET tv2o-medium EN DEUX GRAPHES ONNX. 0,2 milliard de paramètres,
+  // Apache-2.0 : `model_base.onnx` (821 713 887 octets) lit les événements et rend le vecteur caché
+  // du dernier, `model_token.onnx` (116 661 381 octets) écrit les jetons d'un événement. Le
+  // tokeniseur MIDITokenizerV2 est porté en TypeScript dans `src/audio/skytnt/` ; les deux
+  // composants, composition libre et continuation, partagent le même paquet.
+  "skytnt-midi": {
+    id: "skytnt-midi", nom: "midi-model (SkyTNT)", nomEn: "midi-model (SkyTNT)",
+    noeuds: ["composer-midi-skytnt", "continuer-midi-skytnt"], archive: true,
+    licence: { nom: "Apache-2.0", credit: "SkyTNT — midi-model (skytnt/midi-model-tv2o-medium), github.com/SkyTNT/midi-model", rediffusable: true,
+      note: "Poids et configuration publiés en Apache-2.0 par SkyTNT au commit 0f8f265d de skytnt/midi-model-tv2o-medium ; les graphes ONNX sont ceux de l'auteur. La fiche Hugging Face cite Los-Angeles-MIDI, Monster-MIDI et SymphonyNet comme données d'entraînement ; aucune donnée n'est rediffusée." },
+  },
+
   // ── LES DEUX MODÈLES VOSK ──
   //
   // Vosk est un troisième moteur de reconnaissance vocale, et non un doublon : il rend les mots
@@ -316,14 +328,25 @@ const CONNUS = {
 
   // ── LE TRANSCRIPTEUR AUDIO VERS MIDI, sous `public/audiocpp/` ──
   //
-  // Un seul fichier, lu par `audiocpp_cli` que `scripts/outils-manifest.json` épingle. Il porte sa
-  // propre fiche de famille : l'exécutable n'a besoin de rien d'autre que de lui, mesuré en le
-  // lançant depuis un dossier qui ne contenait que l'exécutable et ses bibliothèques.
+  // DEUX TAILLES DU MÊME MODÈLE, F32 TOUTES DEUX, lues par `audiocpp_cli` que
+  // `scripts/outils-manifest.json` épingle. Chacune porte sa propre fiche de famille : l'exécutable
+  // n'a besoin de rien d'autre qu'elle, mesuré en le lançant depuis un dossier qui ne contenait que
+  // l'exécutable et ses bibliothèques. La petite est le paquet par défaut ; le nœud
+  // « Transcription MIDI » laisse choisir la moyenne, sous le plafond d'un asset de release.
   "muscriptor-small-f32.gguf": {
     id: "muscriptor", nom: "Transcription audio vers MIDI", nomEn: "Audio to MIDI transcription",
     racine: "audiocpp", noeuds: ["transcription-midi"],
     licence: { nom: "usage non commercial", credit: "MuScriptor — muscriptor-small, converti en GGUF par le projet audio.cpp", rediffusable: true,
       note: "Le dépôt de conversion déclare « CC-BY-NC-4.0 » comme licence du modèle d'origine, et dit que l'usage et la rediffusion sont régis par elle. La même décision que pour les poids de Demucs s'applique : ils sont rediffusés et employés dans Attic à des fins non commerciales seulement, et la GPL d'Attic ne lève pas leur restriction ; qui les reprend reste tenu par la même limite. Aucune version quantifiée n'est publiée en amont, le F32 est le seul paquet." },
+  },
+  // La variante moyenne, 307 millions de paramètres : même architecture et même licence que la
+  // petite. Le binaire épinglé v0.9.2 la charge sans mise à jour, mesuré le 2026-12-17 ; le nœud
+  // lui passe un guidage de 2, sans quoi elle ne rend aucune note sur les essais.
+  "muscriptor-medium-f32.gguf": {
+    id: "muscriptor-medium", nom: "Transcription audio vers MIDI · moyen", nomEn: "Audio to MIDI transcription · medium",
+    racine: "audiocpp", noeuds: ["transcription-midi"],
+    licence: { nom: "usage non commercial", credit: "Mirelo et Kyutai — MuScriptor medium, converti en GGUF par le projet audio.cpp", rediffusable: true,
+      note: "Le dépôt de conversion déclare « CC-BY-NC-4.0 » comme licence du modèle d'origine, et les conditions d'usage propres à MuScriptor s'appliquent : usage non commercial seulement. La même décision que pour les poids de Demucs s'applique : il est rediffusé et employé dans Attic à des fins non commerciales seulement, et la GPL d'Attic ne lève pas cette restriction ; qui le reprend reste tenu par la même limite. Le F32 est le seul paquet publié en amont." },
   },
 
   // LE CLONEUR DE VOIX, sous la même racine et lu par le même exécutable.

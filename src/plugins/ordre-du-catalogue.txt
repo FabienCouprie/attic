@@ -518,6 +518,8 @@ pca-neuronale
 continuation-spectrale-ar
 continuation-spectrale-lstm
 composer-midi
+composer-midi-skytnt
+continuer-midi-skytnt
 apprendre-style
 accords-vers-notation
 glissando-risset

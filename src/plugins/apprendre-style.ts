@@ -28,7 +28,7 @@ const en = () => langueCourante() === "en";
 export const fiches: FicheAudio[] = ([
   fiche({
     id: "apprendre-style", nom: "Apprendre un style", nomEn: "Learn a Style",
-    univers: "Autres", famille: "Test zone",
+    univers: "Entrées", famille: "Gen AI midi (text2midi)",
     resume: "Apprend sur un corpus ce qui suit quoi dans l'écriture de ses morceaux, pour que « Composer un MIDI » compose dans ce style.",
     resumeEn: "Learns from a corpus what follows what in the writing of its pieces, so that « Compose a MIDI » composes in that style.",
     notice: NOTICE_APPRENDRE_STYLE,
