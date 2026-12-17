@@ -341,7 +341,7 @@ const CONNUS = {
   // à 2 473 017 600 octets, au-delà du plafond d'un asset de release.
   "qwen3-asr-0.6b-q8_0.gguf": {
     id: "qwen3-asr", nom: "Transcription (Qwen3 ASR)", nomEn: "Transcription (Qwen3 ASR)",
-    racine: "audiocpp", noeuds: ["transcrire"],
+    racine: "audiocpp", noeuds: ["qwen3-asr", "transcrire"],
     licence: { nom: "Apache-2.0", credit: "Qwen — Qwen3-ASR-0.6B, converti en GGUF par le projet audio.cpp", rediffusable: true,
       note: "La fiche amont `Qwen/Qwen3-ASR-0.6B` déclare Apache-2.0, sans réserve. C'est ce qui l'a fait préférer à `crisperwhisper`, qui couvre quatre-vingt-dix-neuf langues mais dont la licence des poids — « nyra health Non-Commercial Research License » — dit que l'usage non commercial « does not include any production or operational deployment », et restreint jusqu'aux sorties produites. Livrer un modèle dans une application est précisément un déploiement : aucune réserve écrite n'aurait pu le couvrir." },
   },

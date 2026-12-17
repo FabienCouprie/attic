@@ -18,7 +18,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 - **Lecteur générique** : `non` veut dire qu'une vue de ce composant déclare porter elle-même un
   moyen d'écouter, et que le nœud retire donc le sien.
 
-**558 composants**, dont **105** avec une vue propre et **9** sans lecteur générique.
+**559 composants**, dont **105** avec une vue propre et **9** sans lecteur générique.
 
 ## Les composants habillés d'une vue
 
@@ -462,6 +462,7 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Quantifier | `quantifier-rythme` | 240 × 184 |
 | Qui parle quand | `qui-parle-quand` | 240 × 184 |
 | Qwen2.5-0.5B | `qwen2.5-lyrics` | 240 × 118 |
+| Qwen3-ASR | `qwen3-asr` | 240 × 118 |
 | Recaler le niveau | `recaler-niveau` | 240 × 140 |
 | Réduction de bruit | `reduction-bruit` | 240 × 140 |
 | Simplifier un arbre | `reecrire-arbre` | 240 × 140 |

@@ -1448,6 +1448,7 @@
       "nom": "Transcription (Qwen3 ASR)",
       "nomEn": "Transcription (Qwen3 ASR)",
       "noeuds": [
+        "qwen3-asr",
         "transcrire"
       ],
       "octets": 1151279968,

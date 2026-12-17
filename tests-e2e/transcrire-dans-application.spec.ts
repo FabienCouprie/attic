@@ -130,4 +130,51 @@ test.describe("transcrire, de bout en bout", () => {
       await effacerProfil(profil);
     }
   });
+
+  test("« QWEN3-ASR » REÇOIT L'AUDIO ET REND LE TEXTE SUR SON PORT TEXTE", async () => {
+    const profil = mkdtempSync(join(tmpdir(), "attic-profil-qwen3-asr-"));
+    const app = await lancer(profil);
+    try {
+      const page = await app.firstWindow();
+      await page.waitForLoadState("domcontentloaded");
+      await page.evaluate((phrase) => {
+        localStorage.setItem("attic-encours", JSON.stringify({
+          nodes: [
+            { id: "dit", position: { x: -360, y: 0 },
+              data: { ficheId: "source-texte", parametres: { "Texte": phrase } } },
+            { id: "src", position: { x: 0, y: 0 },
+              data: { ficheId: "tts-piper", parametres: { "Voix": "FR-siwis-medium" } } },
+            { id: "asr", position: { x: 360, y: 0 },
+              data: { ficheId: "qwen3-asr", parametres: { "Calcul": "" } } },
+            { id: "txt", position: { x: 720, y: 0 }, data: { ficheId: "sortie-texte", parametres: {} } },
+          ],
+          edges: [
+            { id: "e0", source: "dit", target: "src", sourceHandle: "out:0", targetHandle: "in:0" },
+            { id: "e1", source: "src", target: "asr", sourceHandle: "out:0", targetHandle: "in:0" },
+            { id: "e2", source: "asr", target: "txt", sourceHandle: "out:0", targetHandle: "in:0" },
+          ],
+        }));
+      }, PHRASE);
+      await page.reload();
+      await page.waitForSelector(".attic-app", { timeout: 60000 });
+      const noeud = page.locator('[data-id="asr"]');
+      await noeud.waitFor({ timeout: 60000 });
+      await page.getByRole("button", { name: /Lancer/ }).click();
+
+      await expect(noeud).toContainText(/Transcri(?:t|bed)/i, { timeout: 360000 });
+      const rendu = await noeud.innerText();
+      expect(rendu, "le pont doit répondre, et non manquer").not.toMatch(/nécessite Electron|requires Electron/i);
+      expect(rendu, "le modèle doit être trouvé").not.toMatch(/Modèle absent|Model missing/i);
+      expect(rendu, "l'entrée audio doit arriver").not.toMatch(/Brancher un son|Aucune entrée audio/);
+
+      const texte = await page.locator('[data-id="txt"] textarea, [data-id="txt"] pre')
+        .first().inputValue().catch(() => "");
+      const manquants = ATTENDUS.filter(([, motif]) => !motif.test(texte)).map(([mot]) => mot);
+      expect(manquants, `ces mots de « ${PHRASE} » n'ont pas été transcrits, lu : ${texte.slice(0, 200)}`)
+        .toEqual([]);
+    } finally {
+      await app.close();
+      await effacerProfil(profil);
+    }
+  });
 });

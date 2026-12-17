@@ -51,7 +51,7 @@ describe("les contenus du flux texte", () => {
     const ports = portsTexte().filter((p) => p.sousType);
     const compte = (st: string, sens: "entrees" | "sorties") =>
       ports.filter((p) => p.sousType === st && p.sens === sens).length;
-    // Relevé sur les 272 ports texte du catalogue. Un chiffre qui bouge dit qu'un port est né ou
+    // Relevé sur les 273 ports texte du catalogue. Un chiffre qui bouge dit qu'un port est né ou
     // mort, et c'est exactement ce qu'on veut voir passer dans un diff.
     expect([compte("plan", "sorties"), compte("plan", "entrees")]).toEqual([5, 6]);
     // La quatrième entrée de notation est celle de « Lire une partition », née le 2026-11-22 ; la

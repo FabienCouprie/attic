@@ -160,6 +160,7 @@
       "prompt-vers-graphe": "texte",
       "quiz": "texte",
       "qwen2.5-lyrics": "texte",
+      "qwen3-asr": "texte",
       "reecrire-arbre": "texte",
       "rendu-image": "image",
       "repartiteur-midi": "midi",

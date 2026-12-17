@@ -255,6 +255,7 @@ extraire-voix
 convertir-voix
 dater-les-mots
 transcrire
+qwen3-asr
 maquette
 separer-voix
 contrepoint-solveur
