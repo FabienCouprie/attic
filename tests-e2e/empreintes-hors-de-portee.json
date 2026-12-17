@@ -177,6 +177,7 @@
       "svg-vers-pdf": "texte",
       "tessitures-voix": "texte",
       "texte-image": "image",
+      "texte-image-klein": "image",
       "texte-image-moss": "image, texte",
       "tonal-accord": "texte",
       "tonal-analyse": "texte",

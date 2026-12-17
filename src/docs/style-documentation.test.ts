@@ -47,6 +47,8 @@ const SIGLES = new Set([
   "SDXS", "GTCRN", "MDX", "UVR", "WASM", "CPU", "GPU", "RAM",
   // MOSS-Image, d'OpenMOSS : le nom du modèle s'écrit ainsi, comme SDXS.
   "MOSS",
+  // FLUX.2, de Black Forest Labs : le nom du modèle s'écrit en capitales.
+  "FLUX",
   // AMAAI Lab, le laboratoire qui publie text2midi (« Composer un MIDI ») : son nom s'écrit ainsi.
   "AMAAI",
   // RPN et NRPN : les paramètres enregistrés et non enregistrés du protocole MIDI, nommés ainsi dans

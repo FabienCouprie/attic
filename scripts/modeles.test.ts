@@ -111,6 +111,8 @@ describe("le manifeste engendré", () => {
     const PAR_EXCEPTION: Record<string, string> = {
       "moss-image": "le transformeur de MOSS-Image, 3 327 400 800 octets",
       "moss-image-encodeur": "l'encodeur Qwen3.5 9B de MOSS-Image, 5 680 522 464 octets",
+      "klein-image": "le transformeur de FLUX.2 [klein] 4B, 2 460 378 560 octets",
+      "klein-image-encodeur": "l'encodeur Qwen3 4B de FLUX.2 [klein] 4B, 2 497 281 312 octets",
     };
     const PLAFOND = 2 * 1024 ** 3;
     for (const m of manifeste.modeles) {

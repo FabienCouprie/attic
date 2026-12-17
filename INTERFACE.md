@@ -18,7 +18,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 - **Lecteur générique** : `non` veut dire qu'une vue de ce composant déclare porter elle-même un
   moyen d'écouter, et que le nœud retire donc le sien.
 
-**557 composants**, dont **104** avec une vue propre et **9** sans lecteur générique.
+**558 composants**, dont **105** avec une vue propre et **9** sans lecteur générique.
 
 ## Les composants habillés d'une vue
 
@@ -119,6 +119,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 | Suiveur de caractéristique | `suiveur-caracteristique` | VueCourbe | — | 240 × 140 | non | oui | non |
 | Tessitures de voix | `tessitures-voix` | VueTessituresVoix | — | 300 × 320 | non | oui | non |
 | Texte → image | `texte-image` | VueRenduImage | — | 320 × 320 | oui | oui | non |
+| Texte → image (Klein) | `texte-image-klein` | VueRenduImage | — | 320 × 320 | oui | oui | non |
 | Texte → image (MOSS) | `texte-image-moss` | VueRenduImage | — | 320 × 320 | oui | oui | non |
 | Grille d'accords VexFlow | `vexflow-grille` | VueVexFlow | — | 500 × 200 | oui | oui | oui |
 | Portée VexFlow | `vexflow-portee` | VueVexFlow | — | 500 × 160 | oui | oui | oui |

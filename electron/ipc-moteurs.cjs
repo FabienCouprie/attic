@@ -6,14 +6,14 @@
 // Aucune ligne de calcul n'a été retouchée : les deux blocs sont les mêmes, indentés d'un cran dans
 // la fonction qui les installe, et mis bout à bout dans leur ordre d'avant.
 //
-// LES VINGT-QUATRE CANAUX : les cinq moteurs ONNX du premier bloc (`demucs:`, `stable-audio-3:`,
+// LES VINGT-CINQ CANAUX : les cinq moteurs ONNX du premier bloc (`demucs:`, `stable-audio-3:`,
 // `esthetique:`, `sdxs-image:`, `text2midi:`), puis Ollama et les moteurs du second (`songsee:`, `acestep:`,
 // `muscriptor:`, `sdcpp:`, `chatterbox:`, `qwen3asr:`, `parakeet:`, `apollo:`, `parole:`, `ced:`,
 // `roformer:`). OLLAMA EN EST, bien qu'il ne tourne ni dans un processus enfant ni par ONNX : c'est
 // un modèle de langue servi par un serveur local, et il génère comme les autres.
 //
 // ILS S'ENREGISTRENT ENSEMBLE, juste après les modèles, et non à la place de leur premier bloc.
-// Trois d'entre eux, `stable-audio-3:generer`, `sdcpp:moss` et `text2midi:ouvrir`, prennent eux-mêmes leur paquet par
+// Quatre d'entre eux, `stable-audio-3:generer`, `sdcpp:moss`, `sdcpp:klein` et `text2midi:ouvrir`, prennent eux-mêmes leur paquet par
 // ce que l'appel d'`ipc-modeles.cjs` rend : posé plus haut, cet appel-ci lirait ces noms avant
 // qu'ils existent. Les canaux du premier bloc s'inscrivent donc un peu plus tard qu'avant, ceux du
 // second un peu plus tôt, toujours au chargement et avant toute fenêtre ; aucun canal ne dépend de
@@ -384,11 +384,12 @@ function installerIpcMoteurs({
     }
   });
 
-  // ─── stable-diffusion.cpp : une image tirée d'un texte, par MOSS-Image ───
+  // ─── stable-diffusion.cpp : une image tirée d'un texte, par MOSS-Image ou FLUX.2 [klein] 4B ───
   //
   // LES FICHIERS SE PRENNENT TOUT SEULS À LA PREMIÈRE UTILISATION, comme le paquet de Stable Audio 3
-  // et pour la même raison : le composant vient d'être lancé, l'intention est explicite. Le modèle
-  // tient en QUATRE paquets du manifeste, et seuls ceux qui manquent sont pris.
+  // et pour la même raison : le composant vient d'être lancé, l'intention est explicite. MOSS-Image
+  // tient en QUATRE paquets du manifeste, Klein en deux qui lui sont propres plus le VAE partagé,
+  // et seuls ceux qui manquent sont pris.
   const { genererMoss, fichiersManquants: fichiersMossManquants } = require("./sdcpp.cjs");
 
   ipcMain.handle("sdcpp:moss", async (event, options) => {
@@ -410,6 +411,32 @@ function installerIpcMoteurs({
       }, contexteRessources());
     } catch (err) {
       console.error("[attic] sdcpp:moss a échoué :", err);
+      return { ok: false, journal: err?.message || String(err) };
+    }
+  });
+
+  // ─── stable-diffusion.cpp : FLUX.2 [klein] 4B, un texte et une image de référence ───
+  const { genererKlein, fichiersManquants: fichiersKleinManquants } = require("./sdcpp.cjs");
+
+  ipcMain.handle("sdcpp:klein", async (event, options) => {
+    try {
+      if (fichiersKleinManquants(contexteRessources(), "klein").length > 0) {
+        const manifeste = lireManifesteModeles();
+        const aPrendre = inventaireModeles(manifeste, sondesModeles()).modeles
+          .filter((m) => m.noeuds.includes("texte-image-klein") && !m.complet).map((m) => m.id);
+        const file = (manifeste.modeles ?? []).filter((m) => aPrendre.includes(m.id) && m.source?.url);
+        if (file.length < aPrendre.length) return { ok: false, journal: "Un fichier de FLUX.2 [klein] est absent du manifeste des modèles." };
+        if (telechargementEnCours()) {
+          return { ok: false, journal: "Un téléchargement de modèle est déjà en cours ; relancez quand il sera fini." };
+        }
+        const pris = await telechargerModeles(file, (etat) => event.sender.send("modeles:progression", etat));
+        if (!pris.ok) return { ok: false, journal: `FLUX.2 [klein] n'a pas pu être récupéré : ${pris.erreur ?? "annulé"}` };
+      }
+      return await genererKlein(options, (ligne) => {
+        if (!event.sender.isDestroyed()) event.sender.send("sdcpp:klein:progression", { ligne });
+      }, contexteRessources());
+    } catch (err) {
+      console.error("[attic] sdcpp:klein a échoué :", err);
       return { ok: false, journal: err?.message || String(err) };
     }
   });
