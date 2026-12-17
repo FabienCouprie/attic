@@ -3,7 +3,7 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **557 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **558 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
@@ -15,7 +15,7 @@ Attic ships **557 components** in **7 categories** and **65 families**. Every na
 | [Outputs](#outputs) | 15 | [Export](#export) (7) · [Monitoring](#monitoring) (8) |
 | [Collections](#collections) | 14 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (6) · [Export](#export-1) (5) · [Playback](#playback) (1) |
 | [Meta-components](#meta-components) | 2 | [Boundary](#boundary) (2) |
-| [Other & lab](#other--lab) | 99 | [Circle](#circle) (14) · [Csound wrapper](#csound-wrapper) (10) · [Generation](#generation-2) (4) · [Harmonization](#harmonization) (8) · [Installation](#installation) (1) · [Learning](#learning) (2) · [Magenta](#magenta) (7) · [Multichannel](#multichannel) (6) · [Processors](#processors) (3) · [Speech to Text](#speech-to-text) (5) · [Test zone](#test-zone) (6) · [Text](#text-2) (16) · [Theory](#theory) (10) · [Video](#video) (7) |
+| [Other & lab](#other--lab) | 100 | [Circle](#circle) (14) · [Csound wrapper](#csound-wrapper) (10) · [Generation](#generation-2) (4) · [Harmonization](#harmonization) (8) · [Installation](#installation) (1) · [Learning](#learning) (2) · [Magenta](#magenta) (7) · [Multichannel](#multichannel) (6) · [Processors](#processors) (3) · [Speech to Text](#speech-to-text) (6) · [Test zone](#test-zone) (6) · [Text](#text-2) (16) · [Theory](#theory) (10) · [Video](#video) (7) |
 
 ## How to read this catalog
 
@@ -12841,6 +12841,7 @@ Python code editor with syntax highlighting for audio processing. Input audio is
 | Component | Summary |
 |---|---|
 | [Date the words](#date-the-words) | Transcribes a recording and gives the instant of each word, without being given the text. |
+| [Qwen3-ASR](#qwen3-asr) | Transcribes the speech received on the audio input with Qwen3-ASR, and returns the text. |
 | [Sherpa ASR](#sherpa-asr) | Local speech recognition via Sherpa-ONNX (multilingual Whisper tiny). |
 | [Transcribe](#transcribe) | Transcribes the speech of a recording, recognizing its language by itself. |
 | [Vosk (speech recognition)](#vosk-speech-recognition) | Transcribes speech, and returns each word with its instant and confidence. |
@@ -12864,6 +12865,23 @@ This component transcribes the recording received on the « Audio » input and d
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
 | Compute | choice | Automatic | Automatic / Processor / Vulkan 0 / Vulkan 1 | The compute device. It changes the compute time and not the words found. « Automatic » lets the engine take what it deems best, which is not always the graphics card: a machine with two cards often exposes the integrated one first, and the two numbers are there to tell them apart. « Processor » runs everywhere, and far more slowly. |
+
+#### Qwen3-ASR
+
+`qwen3-asr` · Other & lab → Speech to Text
+
+*Transcribes the speech received on the audio input with Qwen3-ASR, and returns the text.*
+
+The « Qwen3-ASR » component transcribes the speech received on the « Audio » input, after the Qwen3-ASR 0.6B model. The language is recognized by itself, among thirty-one, without a setting. « Compute » chooses the device the engine runs on. It changes the compute time and not the returned text. The « Text » output returns the transcription.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Audio | audio |  |
+| output | Text | text |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Compute | choice | Automatic | Automatic / Processor / Vulkan 0 / Vulkan 1 | The compute device. It changes the compute time and not the returned text. « Automatic » lets the engine take what it deems best, which is not always the graphics card: a machine with two cards often exposes the integrated one first, and the two numbers are there to tell them apart. « Processor » runs everywhere, and far more slowly. |
 
 #### Sherpa ASR
 

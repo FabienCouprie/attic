@@ -23,6 +23,7 @@ import { nomNote } from "../audio/nom-note";
 import { fiches as fichesConversionVoix } from "./convertir-voix";
 import { fiches as fichesDaterLesMots } from "./dater-les-mots";
 import { fiches as fichesTranscrire } from "./transcrire";
+import { fiches as fichesQwen3Asr } from "./qwen3-asr";
 
 const en = () => langueCourante() === "en";
 
@@ -138,4 +139,6 @@ export const fiches: FicheAudio[] = ([
   ...(fichesDaterLesMots as FicheAudio[]),
   // « TRANSCRIRE » SUIT LE MÊME CHEMIN, pour la même raison de norme de taille.
   ...(fichesTranscrire as FicheAudio[]),
+  // « QWEN3-ASR » EXPOSE LE MÊME MOTEUR SOUS UN PORT AUDIO ET UN PORT TEXTE.
+  ...(fichesQwen3Asr as FicheAudio[]),
 ] as FicheAudio[]).map(avecDoc);

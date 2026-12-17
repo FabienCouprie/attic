@@ -36,7 +36,7 @@ const HORS_LEXIQUE_FR: ReadonlySet<string> = new Set([
   "mandelbrot", "schillinger", "scipio", "xenakis", "risset", "lucier", "wishart", "gendyn",
   "nancarrow", "nørgård", "möbius", "tonnetz", "meyda", "songsee", "pixeltone", "colorsynth",
   "kokoro", "ollama", "vexflow", "soundtouch", "paulstretch", "csound", "vosk",
-  "quadrafuzz", "bitcrusher", "speecht5", "distilgpt", "qwen2", "wavesets", "pulsars",
+  "quadrafuzz", "bitcrusher", "speecht5", "distilgpt", "qwen2", "qwen3", "wavesets", "pulsars",
   // Sigles
   "zcr", "stn", "pghi", "fdn", "sfz", "lufs", "adsr", "dtw", "lstm", "ddsp", "fof", "mp3",
   "musicxml", "nodes",
@@ -133,7 +133,7 @@ const HORS_LEXIQUE_EN: ReadonlySet<string> = new Set([
   // Noms propres, marques et mots qu'on en a tirés
   "coconet", "colorsynth", "csound", "distilgpt", "gendyn", "karplus", "kokoro", "lucier",
   "meyda", "möbius", "nancarrow", "nørgård", "ollama", "paulstretch", "pixeltone", "quadrafuzz",
-  "qwen2", "risset", "songsee", "soundtouch", "speecht5", "tonnetz", "vexflow", "vosim", "vosk",
+  "qwen2", "qwen3", "risset", "songsee", "soundtouch", "speecht5", "tonnetz", "vexflow", "vosim", "vosk",
   "bitcrusher", "bytebeat", "schaefferian", "soundfont", "soundhelix",
   // Sigles
   "adsr", "ddsp", "fof", "lstm", "lufs", "mp3", "musicxml", "pghi", "sf2", "sfz", "stn", "zcr",
