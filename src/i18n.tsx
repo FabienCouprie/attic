@@ -573,6 +573,10 @@ const DICO: Record<string, Record<Langue, string>> = {
   "famille.SoundHelix": { fr: "SoundHelix variant", en: "SoundHelix variant" },
   "famille.Rythmes": { fr: "Rythmes", en: "Rhythms" },
   "famille.Générateurs AI": { fr: "Générateurs AI", en: "AI generators" },
+  // Les menus des modèles génératifs de MIDI (cf. plugins/familles-palette.ts), un par algorithme.
+  "famille.Gen AI midi (text2midi)": { fr: "Gen AI midi (text2midi)", en: "Gen AI MIDI (text2midi)" },
+  "famille.Gen AI midi (midigenai)": { fr: "Gen AI midi (midigenai)", en: "Gen AI MIDI (midigenai)" },
+  "famille.Gen AI midi (SkyTNT)": { fr: "Gen AI midi (SkyTNT)", en: "Gen AI MIDI (SkyTNT)" },
   // Les familles de « Visualisation » (cf. plugins/familles-palette.ts).
   "famille.Meyda": { fr: "Meyda", en: "Meyda" },
   "famille.Descripteurs": { fr: "Descripteurs", en: "Descriptors" },

@@ -144,6 +144,10 @@ export const FAMILLES_GENERATION: Record<string, string[]> = {
   "Générateurs AI": ["bruitage-ia", "planifier-chanson", "rendre-chanson",
     "ecrire-chanson", "reprendre-chanson", "retoucher-chanson", "prolonger-chanson",
     "accompagner-voix", "cloner-voix", "composer-plan", "boucle-plan-debut"],
+  // Trois menus dédiés aux modèles génératifs de MIDI, un par algorithme (décision de Fabien du
+  // 2026-12-17) : le nom du modèle suit « Gen AI midi », et ses nœuds s'y rangent ensemble.
+  "Gen AI midi (text2midi)": ["composer-midi", "apprendre-style"],
+  "Gen AI midi (SkyTNT)": ["composer-midi-skytnt", "continuer-midi-skytnt"],
   // Ce qui ne sonne pas mais pilote : la sortie est une courbe, non un son. La rubrique reçoit les
   // formes préformées et la courbe dessinée à la main.
   "Contrôle": ["generateur-courbe", "courbe-libre"],

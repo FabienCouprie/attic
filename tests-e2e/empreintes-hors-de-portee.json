@@ -78,6 +78,8 @@
       "collection-vers-mp3": "aucune sortie",
       "comparaison-esthetique": "texte",
       "composer-midi": "midi",
+      "composer-midi-skytnt": "midi",
+      "continuer-midi-skytnt": "midi",
       "composer-plan": "texte",
       "composer-soundhelix": "texte",
       "contraintes-abc": "texte",

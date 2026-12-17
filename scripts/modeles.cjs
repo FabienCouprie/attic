@@ -183,6 +183,18 @@ const CONNUS = {
       note: "Mêmes poids, même licence et même décision que le paquet fp32 ; calcul en float16, entrées et sorties en float32." },
   },
 
+  // MIDI-MODEL DE SKYTNT, LE PAQUET tv2o-medium EN DEUX GRAPHES ONNX. 0,2 milliard de paramètres,
+  // Apache-2.0 : `model_base.onnx` (821 713 887 octets) lit les événements et rend le vecteur caché
+  // du dernier, `model_token.onnx` (116 661 381 octets) écrit les jetons d'un événement. Le
+  // tokeniseur MIDITokenizerV2 est porté en TypeScript dans `src/audio/skytnt/` ; les deux
+  // composants, composition libre et continuation, partagent le même paquet.
+  "skytnt-midi": {
+    id: "skytnt-midi", nom: "midi-model (SkyTNT)", nomEn: "midi-model (SkyTNT)",
+    noeuds: ["composer-midi-skytnt", "continuer-midi-skytnt"], archive: true,
+    licence: { nom: "Apache-2.0", credit: "SkyTNT — midi-model (skytnt/midi-model-tv2o-medium), github.com/SkyTNT/midi-model", rediffusable: true,
+      note: "Poids et configuration publiés en Apache-2.0 par SkyTNT au commit 0f8f265d de skytnt/midi-model-tv2o-medium ; les graphes ONNX sont ceux de l'auteur. La fiche Hugging Face cite Los-Angeles-MIDI, Monster-MIDI et SymphonyNet comme données d'entraînement ; aucune donnée n'est rediffusée." },
+  },
+
   // ── LES DEUX MODÈLES VOSK ──
   //
   // Vosk est un troisième moteur de reconnaissance vocale, et non un doublon : il rend les mots
