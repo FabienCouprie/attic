@@ -1087,6 +1087,49 @@
       ]
     },
     {
+      "id": "skytnt-midi",
+      "nom": "midi-model (SkyTNT)",
+      "nomEn": "midi-model (SkyTNT)",
+      "noeuds": [
+        "composer-midi-skytnt",
+        "continuer-midi-skytnt"
+      ],
+      "octets": 938389751,
+      "source": {
+        "type": "archive",
+        "url": "https://github.com/FabienCouprie/attic/releases/download/assets/skytnt-midi.zip",
+        "octets": 401226383,
+        "sha256": "ff0b21b346558f1ae69909ec783004afb17aad2ef7ca37f511fecb7d775141ac"
+      },
+      "fichiers": [
+        {
+          "chemin": "oonx/skytnt-midi/LICENSE",
+          "octets": 11525,
+          "sha256": "313605fbac6945e9324d4825470796b5b7dbc012f523fdc181f6e6fd234eb88f"
+        },
+        {
+          "chemin": "oonx/skytnt-midi/README.md",
+          "octets": 942,
+          "sha256": "a531297f0abcacc82e5560e94b7687d3e0471153df0649b658ffddfd81b34b19"
+        },
+        {
+          "chemin": "oonx/skytnt-midi/config.json",
+          "octets": 2016,
+          "sha256": "1f393e1e8c630ddc81a976348ee246549d613f0a117dc0622eed49918dfcb511"
+        },
+        {
+          "chemin": "oonx/skytnt-midi/model_base.onnx",
+          "octets": 821713887,
+          "sha256": "1af68e16a0509936caeb70d322ab30619d784c7af72df019f3a59276c67c1bc4"
+        },
+        {
+          "chemin": "oonx/skytnt-midi/model_token.onnx",
+          "octets": 116661381,
+          "sha256": "cce9376abe8f5c8d51d1b110580cc8501d38679af55ebd5a332e757e62ab9911"
+        }
+      ]
+    },
+    {
       "id": "vosk-fr",
       "nom": "Vosk français (petit)",
       "nomEn": "Vosk French (small)",
