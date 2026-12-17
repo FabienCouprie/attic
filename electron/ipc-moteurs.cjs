@@ -423,6 +423,34 @@ function installerIpcMoteurs({
     }
   });
 
+  // ─── OpenUtau.Cli : chanter une mélodie avec la voix CHiAKi ───
+  //
+  // La voix se prend toute seule à la première utilisation, comme MOSS-Image et FLUX.2 : le
+  // composant vient d'être lancé, et son paquet est le seul concerné. Le binaire OpenUtau.Cli, lui,
+  // est un outil livré avec l'application ; son absence se dit dans le journal du pont.
+  const { rendre: openutauRendre, cheminVoix: cheminVoixOpenUtau } = require("./openutau.cjs");
+
+  ipcMain.handle("openutau:rendre", async (event, options) => {
+    try {
+      if (!cheminVoixOpenUtau(contexteRessources())) {
+        const manifeste = lireManifesteModeles();
+        const entree = (manifeste.modeles ?? []).find((m) => m.id === "chiaki" && m.source?.url);
+        if (!entree) return { ok: false, journal: "Voix CHiAKi absente du manifeste des modèles." };
+        if (telechargementEnCours()) {
+          return { ok: false, journal: "Un téléchargement de modèle est déjà en cours ; relancez quand il sera fini." };
+        }
+        const pris = await telechargerModeles([entree], (etat) => {
+          if (!event.sender.isDestroyed()) event.sender.send("modeles:progression", etat);
+        });
+        if (!pris.ok) return { ok: false, journal: `La voix CHiAKi n'a pas pu être récupérée : ${pris.erreur ?? "annulé"}` };
+      }
+      return await openutauRendre(options, undefined, contexteRessources());
+    } catch (err) {
+      console.error("[attic] openutau:rendre a échoué :", err);
+      return { ok: false, journal: err?.message || String(err) };
+    }
+  });
+
   // ─── audio.cpp : la transcription d'un audio en MIDI ───
   const { transcrire: muscriptorTranscrire } = require("./muscriptor.cjs");
 

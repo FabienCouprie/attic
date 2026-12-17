@@ -18,7 +18,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 - **Lecteur générique** : `non` veut dire qu'une vue de ce composant déclare porter elle-même un
   moyen d'écouter, et que le nœud retire donc le sien.
 
-**561 composants**, dont **105** avec une vue propre et **9** sans lecteur générique.
+**562 composants**, dont **105** avec une vue propre et **9** sans lecteur générique.
 
 ## Les composants habillés d'une vue
 
@@ -212,6 +212,7 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Tourner un cercle | `cercle-tourner` | 240 × 118 |
 | Changement de tempo | `changement-tempo` | 240 × 140 |
 | Changement de tonalité | `changement-tonalite` | 240 × 140 |
+| Chanter une mélodie | `chanter-melodie` | 240 × 140 |
 | Chopper | `chopper` | 240 × 162 |
 | Chorus | `chorus` | 240 × 162 |
 | Classes de hauteurs | `classes-hauteurs` | 240 × 140 |

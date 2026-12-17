@@ -3,13 +3,13 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **561 components** in **7 categories** and **67 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **562 components** in **7 categories** and **67 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
 | Category | Components | Families |
 |---|---:|---|
-| [Inputs](#inputs) | 126 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (2) · [Fractals](#fractals) (7) · [Gen AI MIDI (SkyTNT)](#gen-ai-midi-skytnt) (2) · [Gen AI MIDI (text2midi)](#gen-ai-midi-text2midi) (2) · [Generation](#generation) (32) · [Image](#image) (5) · [Keyboards](#keyboards) (6) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix variant](#soundhelix-variant) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
+| [Inputs](#inputs) | 127 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (2) · [Fractals](#fractals) (7) · [Gen AI MIDI (SkyTNT)](#gen-ai-midi-skytnt) (2) · [Gen AI MIDI (text2midi)](#gen-ai-midi-text2midi) (2) · [Generation](#generation) (33) · [Image](#image) (5) · [Keyboards](#keyboards) (6) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix variant](#soundhelix-variant) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
 | [Processing](#processing) | 258 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (44) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
 | [Visualization](#visualization) | 48 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (10) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
 | [Outputs](#outputs) | 15 | [Export](#export) (7) · [Monitoring](#monitoring) (8) |
@@ -858,6 +858,7 @@ This node learns a style from a corpus: what follows what in the writing of its 
 | [Scale Glissando](#scale-glissando) | Slides every degree of a scale onto another's, each onto the one of the same rank. |
 | [Scale Run](#scale-run) | Plays the degrees of a scale one by one, in a key and over as many octaves as wanted. |
 | [Search under Constraints](#search-under-constraints) | Searches for a pitch series satisfying written rules, and says when none exists. |
+| [Sing a Melody](#sing-a-melody) | Sings a melody received as a sequence, with the given lyrics, in CHiAKi's voice. |
 | [Spectral Harmony](#spectral-harmony) | Computes a spectrum and returns it as pitches, keeping the deviations from equal temperament. |
 | [Spiral of Fifths](#spiral-of-fifths) | Stacks just fifths and folds them into one octave: the path never returns to its starting point. |
 | [SSP (Koenig)](#ssp-koenig) | Composes the waveform the way one composes a piece: two lists of numbers, principles for drawing from them, and the sound is the line joining the resulting points. |
@@ -1505,6 +1506,30 @@ Searches for a series of pitches satisfying the written rules, and returns the f
 | Tempo | number | 120 BPM | 20 – 300 BPM, step 1 | The length of a note, each being a quarter note. |
 | Seed | number | 1 | 0 – 999999, step 1 | Fixes the draw. The same seed gives the same series. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
 | Budget | number | 200000 | 1000 – 2000000, step 1000 | The number of attempts at most before giving up. A search that concludes before it does not depend on it. |
+
+#### Sing a Melody
+
+`chanter-melodie` · Inputs → Generation
+
+*Sings a melody received as a sequence, with the given lyrics, in CHiAKi's voice.*
+
+This component sings a melody received on the « Sequence » input, with the lyrics received on the « Lyrics » input, and returns the sound on the « Audio » output. The voice is CHiAKi v1.8.1, whose required credit for a published render is « Vocal: CHiAKi (DiffSinger) ». The « Sequence » input carries a single voice, in seconds, with its tempo. The first sound is placed at the start of the score, rests between two notes are kept, and an initial rest is not carried over. A sequence carrying several voices, or whose two notes overlap, is refused; a pitch that does not fall on a semitone is rounded to the nearest semitone. The « Lyrics » input gives one word or syllable per note, separated by spaces; a phonetic hint in brackets, such as `mot[p h o n e m e s]`, stays whole. The sign `+` extends the previous syllable. When there are fewer lyrics than notes, the last notes carry `+`; when there are more, the component refuses the render. « Language » chooses the phonemizer, « French » or « English ». « Acoustic steps » sets the number of diffusion steps of the acoustic model, from 1 to 100; it lengthens the computation. « Variance steps » sets the number of steps of the variance model, from 1 to 100, which sets energy and breathiness; it lengthens the computation. « Pitch steps » sets the number of steps of the pitch model, from 1 to 100; it lengthens the computation. « Load sung pitch »: checked, the pitch curve predicted by the voice is loaded before the render; unchecked, each note is sung at its written pitch, without that curve. « Seed » fixes the draws of the model and the vocoder: the same seed and settings return the same sound on the same machine. At zero, a seed is drawn at each run and the message gives it. The « Audio » output returns the singing in mono at 44,100 Hz, starting at the first sung phoneme. The « Phonemes » output returns one line per phoneme, with its instants in milliseconds and the number of its note. A phonetic hint carrying a phoneme the phonemizer does not recognize stops the render, and the message names the offending lyric. The message gives the number of notes, the duration and the seed.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Sequence | sequence |  |
+| input | Lyrics | text (paroles) |  |
+| output | Audio | audio (mono) |  |
+| output | Phonemes | text |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Language | choice | French | French / English | The sung language, « French » or « English »; it chooses the phonemizer that splits the lyrics into phonemes. |
+| Acoustic steps | number | 20 | 1 – 100, step 1 | Number of diffusion steps of the acoustic model, from 1 to 100. The computation lengthens with the number of steps. |
+| Variance steps | number | 40 | 1 – 100, step 1 | Number of steps of the variance model, from 1 to 100, which sets energy and breathiness. The computation lengthens with the number of steps. |
+| Pitch steps | number | 10 | 1 – 100, step 1 | Number of steps of the pitch model, from 1 to 100, which predicts the pitch curve. The computation lengthens with the number of steps. |
+| Load sung pitch | checkbox | 1 | 0 / 1 | Checked, the pitch curve predicted by the voice is loaded before the render; unchecked, each note is sung at its written pitch, without that curve. |
+| Seed | number | 1 | 0 – 999999, step 1 | Fixes the draws of the model and the vocoder: the same seed and settings return the same sound on the same machine. At zero, a seed is drawn at each run and the message gives it. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
 
 #### Spectral Harmony
 

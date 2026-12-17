@@ -176,6 +176,9 @@ contextBridge.exposeInMainWorld("api", {
     return () => ipcRenderer.removeListener("acestep:progression", ecouteur);
   },
 
+  // Chanter une mélodie, par OpenUtau.Cli et la voix CHiAKi.
+  openutauRendre: (options) => ipcRenderer.invoke("openutau:rendre", options),
+
   // La transcription d'un audio en MIDI, par audio.cpp. Même désabonnement, même raison.
   muscriptorTranscrire: (options) => ipcRenderer.invoke("muscriptor:transcrire", options),
   muscriptorProgression: (callback) => {

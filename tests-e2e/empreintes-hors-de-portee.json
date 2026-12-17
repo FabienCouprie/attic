@@ -208,6 +208,7 @@
     },
     "bureau": {
       "accompagner-voix": "« Nécessite Electron. »",
+      "chanter-melodie": "« Nécessite Electron. »",
       "aligner-texte": "« Nécessite Electron. »",
       "banque-sfz": "« Nécessite Electron. »",
       "bruitage-ia": "« Ce composant demande l'application de bureau. »",

@@ -46,13 +46,15 @@ describe("table des modèles téléchargeables", () => {
     }
   });
 
-  it("PLUS AUCUN MODÈLE N'EST INTERDIT DE REDIFFUSION, et le garde reste", () => {
+  it("SEULS LES MODÈLES NOMMÉS ICI PEUVENT NE PAS ÊTRE REDIFFUSÉS, et chacun dit pourquoi", () => {
     // Les trois que l'audit du 2026-09-22 avait bloqués sont passés rediffusables le 2026-10-08,
-    // par décision écrite dans leur entrée. Ce cas ne disparaît pas pour autant : il dit l'état,
-    // et il tombera le jour où un modèle arrivera avec une licence qui ne l'autorise pas, ce qui
-    // est exactement le moment où l'on veut être arrêté.
+    // par décision écrite dans leur entrée. Le 2026-12-17, Fabien a autorisé une exception pour la
+    // voix CHiAKi : ses conditions permettent l'intégration dans une application mais interdisent
+    // de distribuer le voicebank seul, donc Attic ne le publie pas sur sa release et le télécharge
+    // depuis Hugging Face à une révision épinglée. La liste nomme l'unique exception admise ; un
+    // modèle non rediffusable qui n'y figure pas fait tomber ce cas.
     const interdits = entrees.filter(([, m]) => !m.licence!.rediffusable).map(([, m]) => m.id).sort();
-    expect(interdits).toEqual([]);
+    expect(interdits).toEqual(["chiaki"]);
   });
 
   it("ET UN MODÈLE REDIFFUSABLE NE GARDE PAS UNE RAISON DE REFUS", () => {
@@ -81,7 +83,7 @@ describe("table des modèles téléchargeables", () => {
 // Attic : elles se tiennent par un test.
 describe("le manifeste engendré", () => {
   const manifeste = JSON.parse(readFileSync(new URL("./modeles-manifest.json", import.meta.url), "utf8")) as {
-    modeles: { id: string; source: { url: string | null; sha256?: string; octets?: number }; fichiers?: { chemin: string }[] }[];
+    modeles: { id: string; source: { type?: string; url: string | null; sha256?: string; octets?: number }; fichiers?: { chemin: string }[] }[];
   };
 
   it("TOUTE ENTRÉE A UNE ADRESSE, sans quoi un nœud arrive muet et personne ne le sait", () => {
@@ -96,36 +98,54 @@ describe("le manifeste engendré", () => {
     }
   });
 
-  it("TOUTES LES ADRESSES SONT CELLES DU DÉPÔT, sauf l'exception nommée de Hugging Face", () => {
+  it("TOUTES LES ADRESSES SONT CELLES DU DÉPÔT, sauf les exceptions nommées de Hugging Face", () => {
     // Une adresse tierce qui change ou disparaît emporte le nœud avec elle : c'est arrivé au
     // classeur de genre, dont le dépôt rend 401 depuis le 2026-09-22. GTCRN était le dernier des
     // vingt à venir d'ailleurs ; il a été publié sur la release le 2026-10-08. Une installation qui
     // n'embarque plus aucun modèle ne peut pas dépendre de ce qu'un tiers garde en ligne.
     //
-    // L'EXCEPTION DU 2026-10-27, posée par Fabien : « Si besoin est nous hébergeons sur github si le
-    // modèle est < à 2Go sinon on le tirera de hugging face exceptionnellement si la fonction est
-    // pertinente. Ce mode de fonctionnement est cependant à éviter. » Elle est NOMMÉE ici, paquet
-    // par paquet, et tenue à deux conditions : le fichier dépasse le plafond d'un asset, sans quoi
-    // la release le prend ; et l'adresse est épinglée à un commit, pour qu'un amont qui bouge ne
-    // remplace pas en silence ce que l'empreinte attend.
-    const PAR_EXCEPTION: Record<string, string> = {
+    // L'EXCEPTION DE TAILLE DU 2026-10-27, posée par Fabien : « Si besoin est nous hébergeons sur
+    // github si le modèle est < à 2Go sinon on le tirera de hugging face exceptionnellement si la
+    // fonction est pertinente. Ce mode de fonctionnement est cependant à éviter. » Elle est NOMMÉE
+    // ici, paquet par paquet, et tenue à deux conditions : le fichier dépasse le plafond d'un
+    // asset, sans quoi la release le prend ; et l'adresse est épinglée à un commit.
+    //
+    // L'EXCEPTION DE LICENCE DU 2026-12-17, décision de Fabien : la voix CHiAKi tient sous le
+    // plafond (451 351 649 octets) mais ses conditions interdisent de distribuer le voicebank
+    // seul. Elle est donc prise sur Hugging Face, à une révision épinglée et avec une empreinte,
+    // et jamais publiée sur la release `assets`. La liste ci-dessous la nomme, et le cas vérifie
+    // que son adresse est épinglée, que son archive est bien sous le plafond et que son empreinte
+    // est celle de l'archive téléchargée. La décision est écrite dans THIRD_PARTY.md.
+    const PAR_TAILLE: Record<string, string> = {
       "moss-image": "le transformeur de MOSS-Image, 3 327 400 800 octets",
       "moss-image-encodeur": "l'encodeur Qwen3.5 9B de MOSS-Image, 5 680 522 464 octets",
       "klein-image": "le transformeur de FLUX.2 [klein] 4B, 2 460 378 560 octets",
       "klein-image-encodeur": "l'encodeur Qwen3 4B de FLUX.2 [klein] 4B, 2 497 281 312 octets",
     };
+    const PAR_LICENCE: Record<string, string> = {
+      "chiaki": "la voix CHiAKi v1.8.1, 451 351 649 octets : ses conditions interdisent la redistribution du voicebank seul ; téléchargement Hugging Face épinglé à la révision 43420b48, décision de Fabien du 2026-12-17",
+    };
     const PLAFOND = 2 * 1024 ** 3;
     for (const m of manifeste.modeles) {
-      if (m.id in PAR_EXCEPTION) {
+      if (m.id in PAR_TAILLE) {
         expect(m.source.url, `${m.id} doit être épinglé à un commit`)
           .toMatch(/^https:\/\/huggingface\.co\/[^/]+\/[^/]+\/resolve\/[0-9a-f]{40}\//);
         expect(m.source.octets, `${m.id} passe sous le plafond : il va sur la release`).toBeGreaterThan(PLAFOND);
         continue;
       }
+      if (m.id in PAR_LICENCE) {
+        expect(m.source.url, `${m.id} doit être épinglé à un commit`)
+          .toMatch(/^https:\/\/huggingface\.co\/[^/]+\/[^/]+\/resolve\/[0-9a-f]{40}\//);
+        expect(m.source.url, m.id).toContain("chiakic/chiaki-diffsinger");
+        expect(m.source.type, m.id).toBe("archive");
+        expect(m.source.octets, `${m.id} reste sous le plafond : son exception tient à la licence`).toBe(451351649);
+        expect(m.source.sha256, m.id).toBe("3fed3be7766f8f5c87be031fa808f74b7fdfa87a5db5fc3577839dcb84668ef8");
+        continue;
+      }
       expect(m.source.url, m.id).toContain("/FabienCouprie/attic/releases/download/assets/");
     }
     const presents = new Set(manifeste.modeles.map((m) => m.id));
-    expect(Object.keys(PAR_EXCEPTION).filter((id) => !presents.has(id)),
+    expect([...Object.keys(PAR_TAILLE), ...Object.keys(PAR_LICENCE)].filter((id) => !presents.has(id)),
       "une exception survit au paquet qu'elle couvrait").toEqual([]);
   });
 });
@@ -149,6 +169,13 @@ describe("THIRD_PARTY.md", () => {
   it("ne crédite plus le classeur de genre au mauvais auteur, et dit son origine", () => {
     expect(texte).not.toContain("Nicklas Hansen");
     expect(texte).toContain("hubert-base-ls960");
+  });
+
+  it("porte l'exception de licence de la voix CHiAKi, sa date, son empreinte et son crédit", () => {
+    expect(texte).toContain("CHiAKi voicebank (`openutau/Chiaki/`), licence exception");
+    expect(texte).toContain("2026-12-17");
+    expect(texte).toContain("3fed3be7766f8f5c87be031fa808f74b7fdfa87a5db5fc3577839dcb84668ef8");
+    expect(texte).toContain("Vocal: CHiAKi (DiffSinger)");
   });
 });
 
