@@ -64,6 +64,18 @@ const INSTRUMENTS = [
 ];
 
 /**
+ * Les variantes de MuScriptor offertes, et le paquet du manifeste qui porte chacune.
+ *
+ * L'IDENTIFIANT VOYAGE, JAMAIS LE FICHIER : `electron/muscriptor.cjs` tient la correspondance avec
+ * les noms de fichiers et le guidage de medium. Le paquet sert à l'annonce du téléchargement, qui
+ * ne doit parler que de la variante choisie.
+ */
+const MODELES = [
+  { id: "petit", fr: "Petit", en: "Small", paquet: "muscriptor" },
+  { id: "moyen", fr: "Moyen", en: "Medium", paquet: "muscriptor-medium" },
+] as const;
+
+/**
  * Les grilles de quantification, avec les identifiants que `midi-quantification.ts` attend.
  *
  * LES IDENTIFIANTS SONT CEUX QUI EXISTENT DÉJÀ dans le dépôt, `none` et `1/16t` comprises : la
@@ -112,7 +124,9 @@ export const fiches = ([
     notice: "Ce composant transcrit un enregistrement en notes MIDI, une piste par instrument reconnu, et rend "
       + "le fichier obtenu.\n\n"
       + "« Instruments » restreint la recherche à un seul groupe ; à « Tous », le moteur cherche ceux que la bande "
-      + "contient. « Calcul » nomme le périphérique employé.\n\n"
+      + "contient. « Modèle » choisit la variante de MuScriptor : « Petit » (103 millions de paramètres) est la plus "
+      + "rapide et la plus légère ; « Moyen » (307 millions) demande plus de mémoire et de temps de calcul. "
+      + "« Calcul » nomme le périphérique employé.\n\n"
       + "« Tempo » donne au fichier le tempo en battements par minute qui sera écrit dedans. À zéro, celui que le "
       + "moteur a posé est gardé. Changer ce réglage ne déplace aucune note dans le temps : les instants restent "
       + "ceux de l'enregistrement, et seules les mesures et l'indication de tempo changent. L'entrée du même nom "
@@ -127,7 +141,8 @@ export const fiches = ([
     noticeEn: "This component transcribes a recording into MIDI notes, one track per recognized instrument, and "
       + "returns the resulting file.\n\n"
       + "« Instruments » narrows the search to a single group; at « All », the engine looks for those the track "
-      + "contains. « Compute » names the device used.\n\n"
+      + "contains. « Model » chooses the MuScriptor variant: « Small » (103 million parameters) is faster and "
+      + "lighter; « Medium » (307 million) uses more memory and compute time. « Compute » names the device used.\n\n"
       + "« Tempo » gives the file the tempo in beats per minute that will be written in it. At zero, the one the "
       + "engine wrote is kept. Changing this setting moves no note in time: the instants stay those of the "
       + "recording, and only the bars and the tempo marking change. The input of the same name receives this "
@@ -154,6 +169,11 @@ export const fiches = ([
         optionIds: INSTRUMENTS.map((i) => i.id), defaut: "Tous", defautEn: "All",
         doc: "Le groupe d'instruments cherché. À « Tous », le moteur cherche ceux que la bande contient, et donne une piste à chacun.",
         docEn: "The instrument group searched for. At « All », the engine looks for those the track contains, and gives each one a track." },
+      { nom: "Modèle", nomEn: "Model", type: "choix",
+        options: MODELES.map((m) => m.fr), optionsEn: MODELES.map((m) => m.en),
+        optionIds: MODELES.map((m) => m.id), defaut: MODELES[0].fr, defautEn: MODELES[0].en,
+        doc: "La variante de MuScriptor employée. « Petit » (103 millions de paramètres) est plus rapide et plus léger ; « Moyen » (307 millions) demande plus de mémoire et de temps de calcul.",
+        docEn: "The MuScriptor variant used. « Small » (103 million parameters) is faster and lighter; « Medium » (307 million) uses more memory and compute time." },
       { nom: "Tempo", nomEn: "Tempo", type: "nombre", plage: [0, 400], pas: 1, defaut: 0, unite: "BPM",
         doc: "Le tempo écrit dans le fichier. À zéro, celui que le moteur a posé est gardé. Aucune note ne change d'instant ; les mesures, elles, suivent ce chiffre.",
         docEn: "The tempo written in the file. At zero, the one the engine wrote is kept. No note changes instant; the bars, however, follow this number." },
@@ -179,7 +199,9 @@ export const fiches = ([
       const audio = entreeAudio(ctx, 0, { sorties: 3 });
       if (sansEntree(audio)) return audio;
 
-      await annoncerModele(ctx, "transcription-midi", traduire("progress.transcription.modele"));
+      const modele = ctx.paramTexte("Modèle", "petit") === "moyen" ? "moyen" : "petit";
+      const ecartes = MODELES.filter((m) => m.id !== modele).map((m) => m.paquet);
+      await annoncerModele(ctx, "transcription-midi", traduire("progress.transcription.modele"), ecartes);
       const { bufferVersWavBlob } = await import("../audio/io");
       const wav = new Uint8Array(await bufferVersWavBlob(audio).arrayBuffer());
 
@@ -189,6 +211,7 @@ export const fiches = ([
         r = await pont.muscriptorTranscrire({
           audio: wav,
           instruments: ctx.paramTexte("Instruments", ""),
+          modele,
           calcul: ctx.paramTexte("Calcul", "").trim(),
         }) as typeof r;
       } catch (erreur) {
