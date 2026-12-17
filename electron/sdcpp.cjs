@@ -1,10 +1,9 @@
-// electron/sdcpp.cjs — Appel de stable-diffusion.cpp pour tirer une image d'un texte, par MOSS-Image.
+// electron/sdcpp.cjs — Appel de stable-diffusion.cpp pour tirer une image d'un texte.
 //
-// UN SEUL EXÉCUTABLE, QUATRE FICHIERS DE MODÈLE. `sd-cli` porte toutes les familles d'images que
-// stable-diffusion.cpp connaît ; celle qui sert ici est MOSS-Image d'OpenMOSS, dans sa version SFT :
-// un transformeur de diffusion de cinq milliards de paramètres, l'encodeur de texte Qwen3.5 9B, le
-// VAE de FLUX.2, et le tokeniseur d'OpenMOSS, que le moteur exige à part (`--tokenizer`) parce que
-// le vocabulaire de Qwen3.5 n'est pas celui qu'il embarque.
+// DEUX FAMILLES, UN SEUL EXÉCUTABLE. `sd-cli` porte toutes les familles d'images que
+// stable-diffusion.cpp connaît : MOSS-Image d'OpenMOSS (quatre fichiers, dont le tokeniseur que le
+// moteur exige à part) et FLUX.2 [klein] 4B (trois fichiers, sans tokeniseur séparé). Chaque
+// famille garde ses fichiers, ses arguments et son dossier de travail.
 //
 // MESURÉ LE 2026-10-28 sur une RTX 2060 par Vulkan, 20 étapes, guidage 3 : 156 s en 512 × 512,
 // 720 s en 1024 × 1024. Le temps est celui du calcul : poser le transformeur sur la carte et
@@ -33,7 +32,7 @@ const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { lancerTravail } = require("./travaux.cjs");
 const { calculDuPont } = require("./calcul-automatique.cjs");
 
-/** Les quatre fichiers, sous la racine `sdcpp`, chacun résolu pour lui-même. */
+/** Les quatre fichiers de MOSS-Image, sous la racine `sdcpp`, chacun résolu pour lui-même. */
 const FICHIERS = {
   diffusion: "moss-image-sft-q4_k.gguf",
   llm: "qwen3.5-9b-q4_k_m.gguf",
@@ -41,16 +40,26 @@ const FICHIERS = {
   tokenizer: "moss-image-tokenizer.json",
 };
 
+/** Les trois fichiers de FLUX.2 [klein] 4B ; le VAE est celui de FLUX.2, partagé avec MOSS-Image. */
+const FICHIERS_KLEIN = {
+  diffusion: "flux-2-klein-4b-q4_0.gguf",
+  llm: "qwen3-4b-q4_k_m.gguf",
+  vae: "flux2-vae.safetensors",
+};
+
+const FICHIERS_PAR_FAMILLE = { moss: FICHIERS, klein: FICHIERS_KLEIN };
+
 function cheminBinaire(contexte) {
   const nom = "sd-cli" + (process.platform === "win32" ? ".exe" : "");
   const trouve = resoudreRessource(path.join("bin", "sdcpp", nom), contexte);
   return trouve && fs.existsSync(trouve) ? trouve : nom;
 }
 
-/** Le chemin de chacun des quatre fichiers, téléchargés à la demande ou posés à la main. */
-function cheminsModele(contexte) {
+/** Le chemin de chaque fichier de la famille, téléchargés à la demande ou posés à la main. */
+function cheminsModele(contexte, famille = "moss") {
+  const fichiers = FICHIERS_PAR_FAMILLE[famille] ?? FICHIERS;
   const chemins = {};
-  for (const [role, nom] of Object.entries(FICHIERS)) {
+  for (const [role, nom] of Object.entries(fichiers)) {
     chemins[role] = resoudreRessource(path.join("sdcpp", nom), contexte)
       ?? path.resolve(__dirname, "..", "public", "sdcpp", nom);
   }
@@ -58,9 +67,10 @@ function cheminsModele(contexte) {
 }
 
 /** Les fichiers qui manquent, par leur nom : vide quand tout est là. */
-function fichiersManquants(contexte) {
-  const chemins = cheminsModele(contexte);
-  return Object.entries(chemins).filter(([, c]) => !fs.existsSync(c)).map(([role]) => FICHIERS[role]);
+function fichiersManquants(contexte, famille = "moss") {
+  const fichiers = FICHIERS_PAR_FAMILLE[famille] ?? FICHIERS;
+  const chemins = cheminsModele(contexte, famille);
+  return Object.entries(chemins).filter(([, c]) => !fs.existsSync(c)).map(([role]) => fichiers[role]);
 }
 
 /**
@@ -81,6 +91,26 @@ function argumentsMoss({ modele, prompt, negatif, depart, force, sortie, graine,
   ];
 }
 
+/**
+ * Les arguments de `sd-cli` pour FLUX.2 [klein] 4B. Le modèle est distillé pour quatre étapes et
+ * un guidage de 1,0 ; sans image de référence il part du bruit seul, avec `-r` il édite l'image.
+ * Le tokeniseur de Qwen3 n'est pas passé à part : Klein n'en a pas besoin.
+ */
+function argumentsKlein({ modele, prompt, reference, sortie, graine, etapes, guidage, largeur, hauteur, calcul }) {
+  return [
+    "--diffusion-model", modele.diffusion, "--llm", modele.llm,
+    "--vae", modele.vae,
+    "--prompt-file", prompt,
+    ...(reference ? ["-r", reference] : []),
+    "--steps", String(etapes), "--cfg-scale", String(guidage),
+    "--sampling-method", "euler",
+    "-s", String(graine),
+    "-W", String(largeur), "-H", String(hauteur),
+    ...(calcul ? ["--backend", calcul] : []),
+    "-o", sortie,
+  ];
+}
+
 /** L'extension sous laquelle écrire l'image de départ : le moteur ne reconnaît le WebP qu'à elle. */
 function extensionDepart(octets) {
   const ascii = (debut, fin) => String.fromCharCode(...octets.subarray(debut, fin));
@@ -92,6 +122,23 @@ async function ecrireDepart(travail, depart) {
   if (!depart || depart.length === 0) return null;
   const octets = Buffer.from(depart);
   const chemin = path.join(travail, `depart.${extensionDepart(octets)}`);
+  await fs.promises.writeFile(chemin, octets);
+  return chemin;
+}
+
+/** L'extension réelle d'une image de référence : PNG, JPEG ou WebP, lue sur ses octets. */
+function extensionReference(octets) {
+  const ascii = (debut, fin) => String.fromCharCode(...octets.subarray(debut, fin));
+  if (octets.length >= 12 && ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return "webp";
+  if (octets.length >= 2 && octets[0] === 0xff && octets[1] === 0xd8) return "jpg";
+  return "png";
+}
+
+/** Écrit l'image de référence de Klein dans le dossier de travail ; `null` sans image. */
+async function ecrireReference(travail, reference) {
+  if (!reference || reference.length === 0) return null;
+  const octets = Buffer.from(reference);
+  const chemin = path.join(travail, `reference.${extensionReference(octets)}`);
   await fs.promises.writeFile(chemin, octets);
   return chemin;
 }
@@ -143,6 +190,39 @@ async function genererMoss(options = {}, surAvancement, contexte) {
   }
 }
 
+/**
+ * Tire une image d'un texte, ou l'édite depuis une image de référence, en PNG, par FLUX.2 [klein] 4B.
+ *
+ * `options.reference` porte les octets de l'image à éditer, ou rien pour un tirage depuis le bruit.
+ * `surAvancement` reçoit « 2/4 » à chaque étape. Rend `{ ok, png, journal }`.
+ *
+ * @param {any} options  les réglages du nœud, tels que le pont les reçoit du rendu.
+ */
+async function genererKlein(options = {}, surAvancement, contexte) {
+  const travail = fs.mkdtempSync(path.join(os.tmpdir(), "attic-klein-"));
+  try {
+    const manquants = fichiersManquants(contexte, "klein");
+    if (manquants.length > 0) return { ok: false, modeleAbsent: true, journal: `Modèle absent : ${manquants.join(", ")}` };
+    const prompt = path.join(travail, "prompt.txt");
+    fs.writeFileSync(prompt, String(options.prompt ?? ""), "utf8");
+    const reference = await ecrireReference(travail, options.reference);
+    const sortie = path.join(travail, "image.png");
+    const calcul = calculDuPont(options.calcul);
+    const args = argumentsKlein({ ...options, calcul, modele: cheminsModele(contexte, "klein"), prompt, reference, sortie });
+    const relayer = (ligne) => {
+      const e = etapeDeLigne(ligne);
+      if (e && surAvancement) surAvancement(`${e.faite}/${e.total}`);
+    };
+    const { code, journal } = await lancerTravail(cheminBinaire(contexte), args, relayer, { separateur: /\r\n|\r|\n/ });
+    if (code !== 0 || !fs.existsSync(sortie)) return { ok: false, journal };
+    return { ok: true, png: fs.readFileSync(sortie), journal };
+  } finally {
+    nettoyer(travail);
+  }
+}
+
 module.exports = {
-  genererMoss, argumentsMoss, extensionDepart, ecrireDepart, etapeDeLigne, cheminBinaire, cheminsModele, fichiersManquants, FICHIERS,
+  genererMoss, argumentsMoss, extensionDepart, ecrireDepart,
+  genererKlein, argumentsKlein, extensionReference, ecrireReference,
+  etapeDeLigne, cheminBinaire, cheminsModele, fichiersManquants, FICHIERS, FICHIERS_KLEIN,
 };

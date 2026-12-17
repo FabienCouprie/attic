@@ -18,7 +18,7 @@ import type { FicheUI } from "./registre-actif";
  */
 export const VUES_IMAGE = new Set([
   "rendu-image", "entree-image", "lecteur-svg",
-  "texte-image", "texte-image-moss", "visualisation-songsee", "visualiseur-courbe",
+  "texte-image", "texte-image-moss", "texte-image-klein", "visualisation-songsee", "visualiseur-courbe",
   "spectrogramme-image",
 ]);
 

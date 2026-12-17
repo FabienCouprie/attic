@@ -10,13 +10,21 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const require = createRequire(import.meta.url);
-const { argumentsMoss, ecrireDepart, etapeDeLigne, extensionDepart, FICHIERS } = require("./sdcpp.cjs");
+const {
+  argumentsMoss, argumentsKlein, ecrireDepart, ecrireReference, etapeDeLigne, extensionDepart,
+  extensionReference, FICHIERS, FICHIERS_KLEIN,
+} = require("./sdcpp.cjs");
 
 const ECHAP = String.fromCharCode(27);
 const BASE = {
   modele: { diffusion: "d.gguf", llm: "l.gguf", vae: "v.safetensors", tokenizer: "t.json" },
   prompt: "prompt.txt", negatif: null, sortie: "o.png",
   graine: 42, etapes: 20, guidage: 3, largeur: 1024, hauteur: 768, calcul: "",
+};
+const BASE_KLEIN = {
+  modele: { diffusion: "k.gguf", llm: "q.gguf", vae: "v.safetensors" },
+  prompt: "prompt.txt", reference: null, sortie: "o.png",
+  graine: 42, etapes: 4, guidage: 1, largeur: 1024, hauteur: 1024, calcul: "",
 };
 const valeur = (a: string[], cle: string) => a[a.indexOf(cle) + 1];
 
@@ -95,5 +103,61 @@ describe("le pont de stable-diffusion.cpp", () => {
     expect(Object.values(FICHIERS).sort()).toEqual([
       "flux2-vae.safetensors", "moss-image-sft-q4_k.gguf", "moss-image-tokenizer.json", "qwen3.5-9b-q4_k_m.gguf",
     ]);
+  });
+
+  it("KLEIN : trois fichiers, sans tokeniseur séparé, et le VAE de MOSS-Image partagé", () => {
+    // La documentation de la version épinglée (be48649, docs/flux2.md) ne passe aucun `--tokenizer`
+    // à Klein : son encodeur Qwen3-4B porte son vocabulaire. Le VAE est celui de FLUX.2, déjà là.
+    const a = argumentsKlein(BASE_KLEIN);
+    expect(valeur(a, "--diffusion-model")).toBe("k.gguf");
+    expect(valeur(a, "--llm")).toBe("q.gguf");
+    expect(valeur(a, "--vae")).toBe("v.safetensors");
+    expect(a).not.toContain("--tokenizer");
+    expect(valeur(a, "--prompt-file")).toBe("prompt.txt");
+    expect(a).not.toContain("-p");
+    expect(valeur(a, "--steps")).toBe("4");
+    expect(valeur(a, "--cfg-scale")).toBe("1");
+    expect(valeur(a, "--sampling-method")).toBe("euler");
+    expect(valeur(a, "-s")).toBe("42");
+    expect(valeur(a, "-W")).toBe("1024");
+    expect(valeur(a, "-H")).toBe("1024");
+    expect(valeur(a, "-o")).toBe("o.png");
+    expect(Object.values(FICHIERS_KLEIN).sort()).toEqual([
+      "flux-2-klein-4b-q4_0.gguf", "flux2-vae.safetensors", "qwen3-4b-q4_k_m.gguf",
+    ]);
+    expect(FICHIERS_KLEIN.vae).toBe(FICHIERS.vae);
+  });
+
+  it("KLEIN : la référence passe par `-r` seule, et rien d'elle sans image", () => {
+    // LE DOCUMENT `docs/flux2.md` DE LA VERSION ÉPINGLÉE : `-r kontext_input.png` édite l'image,
+    // sans `-i` ni `--strength`, qui sont le bruitage de l'image de départ de MOSS-Image.
+    expect(argumentsKlein(BASE_KLEIN)).not.toContain("-r");
+    expect(argumentsKlein(BASE_KLEIN)).not.toContain("--strength");
+    const a = argumentsKlein({ ...BASE_KLEIN, reference: "reference.png" });
+    expect(valeur(a, "-r")).toBe("reference.png");
+    expect(a).not.toContain("-i");
+    expect(a).not.toContain("--strength");
+  });
+
+  it("KLEIN : « AUTOMATIQUE » NE PASSE AUCUN PÉRIPHÉRIQUE, et un choix passe tel quel", () => {
+    expect(argumentsKlein(BASE_KLEIN)).not.toContain("--backend");
+    expect(valeur(argumentsKlein({ ...BASE_KLEIN, calcul: "Vulkan1" }), "--backend")).toBe("Vulkan1");
+  });
+
+  it("LA RÉFÉRENCE DE KLEIN EST ÉCRITE SOUS SON EXTENSION RÉELLE, PNG, JPEG OU WEBP", async () => {
+    const travail = mkdtempSync(join(tmpdir(), "attic-klein-essai-"));
+    try {
+      const webp = new Uint8Array([...Buffer.from("RIFF"), 0, 0, 0, 0, ...Buffer.from("WEBPVP8 ")]);
+      const jpeg = new Uint8Array([255, 216, 255, 224]);
+      const png = new Uint8Array([137, 80, 78, 71]);
+      expect([extensionReference(webp), extensionReference(jpeg), extensionReference(png)]).toEqual(["webp", "jpg", "png"]);
+      const chemin = await ecrireReference(travail, jpeg);
+      expect(chemin).toBe(join(travail, "reference.jpg"));
+      expect(Array.from(readFileSync(chemin))).toEqual(Array.from(jpeg));
+      expect(await ecrireReference(travail, null)).toBeNull();
+      expect(await ecrireReference(travail, new Uint8Array(0))).toBeNull();
+    } finally {
+      rmSync(travail, { recursive: true, force: true });
+    }
   });
 });

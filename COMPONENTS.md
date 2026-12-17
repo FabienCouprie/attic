@@ -3,13 +3,13 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **557 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **558 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
 | Category | Components | Families |
 |---|---:|---|
-| [Inputs](#inputs) | 121 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (2) · [Fractals](#fractals) (7) · [Generation](#generation) (32) · [Image](#image) (4) · [Keyboards](#keyboards) (6) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix variant](#soundhelix-variant) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
+| [Inputs](#inputs) | 122 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (2) · [Fractals](#fractals) (7) · [Generation](#generation) (32) · [Image](#image) (5) · [Keyboards](#keyboards) (6) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix variant](#soundhelix-variant) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
 | [Processing](#processing) | 258 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (44) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
 | [Visualization](#visualization) | 48 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (10) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
 | [Outputs](#outputs) | 15 | [Export](#export) (7) · [Monitoring](#monitoring) (8) |
@@ -1577,6 +1577,7 @@ Searches for a voice that makes a first-species counterpoint, note against note,
 | [Image input](#image-input) | Loads an image file and passes it to its output. |
 | [SVG Reader](#svg-reader) | Loads an SVG file and rasterizes it to a PNG image. |
 | [Text to image](#text-to-image) | Generates a 512×512 image from a text prompt using SDXS-512 (ONNX, 1 step, local). |
+| [Text to image (Klein)](#text-to-image-klein) | Draws an image from a text or edits an image with the text, using FLUX.2 [klein] 4B. |
 | [Text to image (MOSS)](#text-to-image-moss) | Draws an image from a description or a JSON layout, with MOSS-Image, from noise or from a starting image. |
 
 #### Image input
@@ -1629,6 +1630,30 @@ Generates a 512×512 image from a text prompt using SDXS-512 (1-step distilled U
 | Seed | slider | -1 | -1 – 999999, step 1 | Random seed. -1 = random. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
 | Model path | folder | — |  | Folder of the SDXS-512 bundle (empty = bundled model in resources/oonx/sdxs-512-texte-image). |
 | Compute | choice | Automatic | Automatic / Graphics card / Processor | The compute device. On a dedicated graphics card with six gigabytes, the image renders in a third of a second, against a dozen seconds on the processor; the first image costs a few seconds more, while the driver compiles. « Automatic » tries the graphics card and falls back to the processor if it refuses the model. « Graphics card » and « Processor » impose one or the other, and report a refusal rather than using the other without warning. On a machine with several cards, the graphics card is the one the system designates as the highest-performing. The machine's cards follow in the list, by name, to impose another one; a graph that names a card absent from the machine where it opens refuses to run rather than take another. On Linux, where DirectML does not exist, no card is offered, « Graphics card » refuses and « Automatic » computes on the processor. |
+
+#### Text to image (Klein)
+
+`texte-image-klein` · Inputs → Image
+
+*Draws an image from a text or edits an image with the text, using FLUX.2 [klein] 4B.*
+
+The « Text to image (Klein) » component draws an image from a text received on the « Prompt » input, or edits the image received on the « Image » input according to that text, with FLUX.2 [klein] 4B. « Prompt » describes the image or the requested transformation. The « Prompt » input replaces the setting when it receives a text. The model learned in English. The optional « Image » input gives the reference image to edit. PNG, JPEG and WebP are read; an SVG image is refused. Without an image, the model starts from noise alone. « Width » and « Height » set the image size, rounded to a multiple of sixteen. The model learned on 1024 pixels a side. « Steps » is the number of denoising steps. The distilled model uses four steps. « Guidance » sets how closely the image follows the text. The distilled model uses a guidance of 1. « Seed » fixes the starting draw. At minus one, it is drawn at random, and the message says which one was used. The same seed gives the same image on the same compute device. « Compute » names the device used. On the first run, the model files are downloaded, and the message announces their weight. The « Image » output returns a PNG. The message gives the seed used and the size, and mentions the reference image when one was used.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Prompt | text (prompt) |  |
+| input | Image | image |  |
+| output | Image | image |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Prompt | text | `an old brass gramophone in a dusty attic, morning light, …` |  | The description of the image or requested transformation. The model learned in English. |
+| Width | slider | 1024 px | 256 – 1536 px, step 64 | The width of the image, rounded to a multiple of sixteen. The model learned on 1024 pixels a side. |
+| Height | slider | 1024 px | 256 – 1536 px, step 64 | The height of the image, rounded to a multiple of sixteen. The model learned on 1024 pixels a side. |
+| Steps | slider | 4 | 1 – 20, step 1 | The number of denoising steps. The distilled model uses four steps. |
+| Guidance | slider | 1 | 1 – 10, step 0.5 | How closely the image follows the text. The distilled model uses a guidance of 1. |
+| Seed | slider | -1 | -1 – 999999, step 1 | The starting draw. At minus one, it is drawn at random and the message says which one was used. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
+| Compute | choice | Automatic | Automatic / Processor / Vulkan 0 / Vulkan 1 | The compute device. « Automatic » lets the engine take what it deems best, which is not always the graphics card: a machine with two cards often exposes the integrated one first, and the two numbers are there to tell them apart. « Processor » runs everywhere, and far more slowly. |
 
 #### Text to image (MOSS)
 

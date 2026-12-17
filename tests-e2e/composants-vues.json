@@ -570,6 +570,12 @@
     "entreeRequiseAutre": false
   },
   {
+    "id": "texte-image-klein",
+    "vue": "VueRenduImage",
+    "entreeAudio": false,
+    "entreeRequiseAutre": false
+  },
+  {
     "id": "texte-image-moss",
     "vue": "VueRenduImage",
     "entreeAudio": false,

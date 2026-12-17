@@ -408,7 +408,7 @@ export function VueAttracteurIFS({ data }: VueProps) {
 // ── Rendu image (affiche une image reçue) ──
 export function VueRenduImage({ data, def }: VueProps) {
   const { t } = useI18n();
-  const pasDeMessage = ["entree-image", "lecteur-svg", "texte-image", "texte-image-moss",
+  const pasDeMessage = ["entree-image", "lecteur-svg", "texte-image", "texte-image-moss", "texte-image-klein",
     "spectrogramme-fractal", "spectrogramme-image"].includes(def?.id ?? "");
   return <SongseeVue fichier={data.imageResultatFile as File | undefined} url={data.imageResultatUrl as string | undefined} message={pasDeMessage ? "" : t("msg.connecter.image")} />;
 }
