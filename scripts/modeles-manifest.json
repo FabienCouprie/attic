@@ -1421,6 +1421,28 @@
       ]
     },
     {
+      "id": "muscriptor-medium",
+      "nom": "Transcription audio vers MIDI · moyen",
+      "nomEn": "Audio to MIDI transcription · medium",
+      "noeuds": [
+        "transcription-midi"
+      ],
+      "octets": 1228154944,
+      "source": {
+        "type": "fichier",
+        "url": "https://github.com/FabienCouprie/attic/releases/download/assets/muscriptor-medium-f32.gguf",
+        "octets": 1228154944,
+        "sha256": "24302a7d9c6a78c1db2ca0d29c6e48c9fddbf35ff937f56358b0b125d2250ce9"
+      },
+      "fichiers": [
+        {
+          "chemin": "audiocpp/muscriptor-medium-f32.gguf",
+          "octets": 1228154944,
+          "sha256": "24302a7d9c6a78c1db2ca0d29c6e48c9fddbf35ff937f56358b0b125d2250ce9"
+        }
+      ]
+    },
+    {
       "id": "chatterbox",
       "nom": "Clonage de voix (Chatterbox)",
       "nomEn": "Voice cloning (Chatterbox)",

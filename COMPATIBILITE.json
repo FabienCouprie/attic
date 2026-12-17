@@ -9314,6 +9314,7 @@
    ],
    "reglages": [
     {"nom":"Instruments","type":"choix","defaut":"","choix":["","acoustic_piano","acoustic_guitar","clean_electric_guitar","electric_bass","acoustic_bass","string_ensemble","voice","flutes","trumpet","organ","synth_lead","synth_pad","drums"]},
+    {"nom":"Modèle","type":"choix","defaut":"petit","choix":["petit","moyen"]},
     {"nom":"Tempo","type":"nombre","defaut":0,"min":0,"max":400,"unite":"BPM"},
     {"nom":"Quantification","type":"choix","defaut":"none","choix":["none","1/4","1/8","1/16","1/32","1/8t","1/16t","1/1","1/2","1/4.","1/4t","1/8.","1/16.","1/32t"]},
     {"nom":"Quantifier les fins","type":"choix","defaut":"non","choix":["non","oui"],"optionsHeritees":{"No":"non","Non":"non","Off":"non","On":"oui","Oui":"oui","Yes":"oui","no":"non","non":"non","off":"non","on":"oui","oui":"oui","yes":"oui"}},
