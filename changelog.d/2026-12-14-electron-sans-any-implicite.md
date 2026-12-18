@@ -21,8 +21,12 @@
     précis ont fait paraître six erreurs dans le projet relâché, toutes de typage : trois dans les
     fichiers typés, trois chez `main.cjs`, que `creerFenetre` et deux fonctions de `fenetres.cjs`,
     typées à leur tour, ont levées.
-  - **Les trois `.cjs` que master a ajoutés pendant ce lot entrent typés** : `liens-externes.cjs`,
-    `sorties-de-la-page.cjs` et `veilleur-principal.cjs`, 49 erreurs, et deux lignes neuves de
-    `hotes-telechargement.cjs` et de `requetes-de-la-session.cjs`. Le garde les a refusés à la
-    fusion de master : c'est ce qu'il doit faire d'un fichier neuf.
+  - **Les sept `.cjs` que master a ajoutés pendant ce lot entrent typés** : `liens-externes.cjs`,
+    `sorties-de-la-page.cjs` et `veilleur-principal.cjs`, 49 erreurs, puis `ecritures-interrompues.cjs`,
+    `lots-en-cours.cjs`, `openutau.cjs` et `skytnt.cjs`, 144 erreurs ; et les lignes neuves de
+    `ecriture-sure.cjs`, de `hotes-telechargement.cjs` et de `requetes-de-la-session.cjs`. Le garde
+    les refuse tant qu'ils ne sont pas typés : c'est ce qu'il doit faire d'un fichier neuf.
+  - **Ce que le garde ne tient pas** : la dette compte des fichiers, pas des erreurs. Du 14 au
+    18 décembre, `ipc-moteurs.cjs`, `muscriptor.cjs`, `preload.cjs` et `sdcpp.cjs`, déjà en dette,
+    en ont pris 65 de plus ; la dette porte donc 1 261 erreurs, et non plus 1 196.
   - `AGENTS.md` passe à quarante-huit gardes et nomme celui-ci.

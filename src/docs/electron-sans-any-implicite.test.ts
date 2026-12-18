@@ -15,6 +15,10 @@
 // plus doit en sortir, et la dette ne peut que décroître. Une erreur d'`any` implicite se rapporte
 // dans le fichier qui déclare le paramètre, quels que soient ses `require` : l'ordre est libre.
 //
+// CE QU'IL NE TIENT PAS. La dette compte des FICHIERS, pas des erreurs : un fichier déjà en dette peut
+// en prendre d'autres sans que rien ne rougisse. Du 14 au 18 décembre 2026, quatre d'entre eux en ont
+// pris 65 (`sdcpp.cjs`, de 27 à 46).
+//
 // QUAND LA DETTE SERA VIDE, `tsconfig.electron.json` passera à `noImplicitAny` et ce garde s'en ira.
 import { beforeAll, describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
@@ -25,9 +29,9 @@ const RACINE = resolve(__dirname, "../..");
 
 /**
  * LA DETTE : les fichiers d'`electron/` qui portent encore un `any` implicite. Relevée le 2026-12-14
- * sur les 71 ; les 23 qui en portaient au plus six en sont sortis le jour même, et les trois que
- * master a ajoutés ensuite y sont entrés typés. Elle ne peut que décroître : un fichier qui n'en
- * porte plus doit en sortir.
+ * sur les 71 ; les 23 qui en portaient au plus six en sont sortis le jour même, et les sept que
+ * master a ajoutés ensuite n'y sont pas entrés : ils sont typés. Elle ne peut que décroître : un
+ * fichier qui n'en porte plus doit en sortir.
  */
 const DETTE = new Set([
   "acestep-plan.cjs", "acestep.cjs", "apollo.cjs", "boite-attic.cjs", "calcul-automatique.cjs",

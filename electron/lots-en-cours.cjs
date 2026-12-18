@@ -29,13 +29,29 @@ const path = require("path");
 const PREFIXE = "lot-";
 const MARQUE = ".attic-lot";
 
-/** Le fichier de travail d'une cible : `C:\x\compilation.wav` → `C:\x\compilation.attic-lot.wav`. */
+/** @typedef {{ cible: string, travail: string, passes: number, total: number }} Lot */
+/**
+ * Un lot de cette séance : son heure, et l'identifiant du contenu de la fenêtre qui le mène.
+ *
+ * @typedef {Lot & { t: string, fenetre: number }} LotOuvert
+ */
+/** @typedef {Lot & { genre: "lot", etat: "ancien" | "absent" | "rien" }} ConstatDeLot */
+
+/**
+ * Le fichier de travail d'une cible : `C:\x\compilation.wav` → `C:\x\compilation.attic-lot.wav`.
+ *
+ * @param {string} cible
+ */
 function nomDeTravail(cible) {
   const ext = path.extname(cible);
   return `${cible.slice(0, cible.length - ext.length)}${MARQUE}${ext}`;
 }
 
-/** Les valeurs d'un lot au journal : la cible entière, son nom, le fichier de travail, les passes. */
+/**
+ * Les valeurs d'un lot au journal : la cible entière, son nom, le fichier de travail, les passes.
+ *
+ * @param {Lot} l
+ */
 function valeursDuLot(l) {
   return { fichier: l.cible, nom: path.basename(l.cible), travail: path.basename(l.travail), passes: l.passes, total: l.total };
 }
@@ -43,32 +59,43 @@ function valeursDuLot(l) {
 /** Les clés du journal d'un lot coupé, une par état de ce qu'il a laissé. */
 const CLES_LOT = { ancien: "lot.interrompu.ancien", absent: "lot.interrompu.absent", rien: "lot.interrompu.rien" };
 
-/** Ce qu'un lot coupé a laissé : la cible d'avant (« ancien »), pas de cible (« absent »), rien d'écrit (« rien »). */
+/**
+ * Ce qu'un lot coupé a laissé : la cible d'avant (« ancien »), pas de cible (« absent »), rien d'écrit (« rien »).
+ *
+ * @param {{ cible: string, travail: string, passes?: unknown, total?: unknown }} l
+ * @param {(chemin: string) => boolean} existe
+ * @returns {ConstatDeLot}
+ */
 function constatDuLot(l, existe) {
   const etat = !existe(l.travail) ? "rien" : existe(l.cible) ? "ancien" : "absent";
   return { genre: "lot", etat, cible: l.cible, travail: l.travail, passes: Number(l.passes) || 0, total: Number(l.total) || 0 };
 }
 
 /** Un fichier ordinaire présent, lu par `sf`. */
-const existePar = (sf) => (p) => { try { return sf.statSync(p).isFile(); } catch { return false; } };
+const existePar = (/** @type {Pick<typeof fs, "statSync">} */ sf) => (/** @type {string} */ p) => { try { return sf.statSync(p).isFile(); } catch { return false; } };
 
 /**
  * Les lots de cette séance. Chaque lot ouvert est tenu en mémoire avec la fenêtre qui le mène, et
  * inscrit sur le disque pour un lancement qui suivrait une mort. Un registre qui refuse d'écrire ne
  * retient pas le lot : il se fait sans lui.
+ *
+ * @param {{ dossier: string, fsp?: Pick<typeof fs.promises, "mkdir" | "writeFile" | "rm" | "stat" | "rename">,
+ *   horloge?: () => Date, pid?: number }} options
  */
 function creerLots({ dossier, fsp = fs.promises, horloge = () => new Date(), pid = process.pid }) {
   let numero = 0;
+  /** @type {Map<string, LotOuvert>} */
   const ouverts = new Map();
-  const fichierDe = (id) => path.join(dossier, `${PREFIXE}${id}.json`);
-  const inscrire = async (id, l) => {
+  const fichierDe = (/** @type {string} */ id) => path.join(dossier, `${PREFIXE}${id}.json`);
+  const inscrire = async (/** @type {string} */ id, /** @type {LotOuvert} */ l) => {
     try {
       await fsp.mkdir(dossier, { recursive: true });
       await fsp.writeFile(fichierDe(id), JSON.stringify({ t: l.t, cible: l.cible, travail: l.travail, passes: l.passes, total: l.total }));
     } catch { /* le lot se fait sans inscription */ }
   };
-  const oublier = (ids) => Promise.all(ids.map((id) => fsp.rm(fichierDe(id), { force: true }).catch(() => {})));
+  const oublier = (/** @type {string[]} */ ids) => Promise.all(ids.map((id) => fsp.rm(fichierDe(id), { force: true }).catch(() => {})));
   return {
+    /** @param {{ cible: string, total: number, fenetre: number }} demande */
     async ouvrir({ cible, total, fenetre }) {
       const id = `${pid}-${Date.now().toString(36)}-${++numero}`;
       const l = { t: horloge().toISOString(), cible, travail: nomDeTravail(cible), total, passes: 0, fenetre };
@@ -76,7 +103,13 @@ function creerLots({ dossier, fsp = fs.promises, horloge = () => new Date(), pid
       await inscrire(id, l);
       return { id, travail: l.travail };
     },
-    /** Les passes faites. Faux pour un lot inconnu, ou qu'une autre fenêtre mène. */
+    /**
+     * Les passes faites. Faux pour un lot inconnu, ou qu'une autre fenêtre mène.
+     *
+     * @param {string} id
+     * @param {number} passes
+     * @param {number} fenetre
+     */
     async avancer(id, passes, fenetre) {
       const l = ouverts.get(id);
       if (!l || l.fenetre !== fenetre) return false;
@@ -88,6 +121,10 @@ function creerLots({ dossier, fsp = fs.promises, horloge = () => new Date(), pid
      * La fin d'un lot. `achever` renomme le fichier de travail sur la cible ; sinon il reste sous son nom.
      * Rend `{ etat, lot }` : « acheve », « tenu » (le renommage refusé : le travail reste), « arrete »
      * (le travail reste), « vide » (rien n'a été écrit), ou `null` pour un lot inconnu.
+     *
+     * @param {string} id
+     * @param {boolean} achever
+     * @param {number} fenetre
      */
     async clore(id, achever, fenetre) {
       const l = ouverts.get(id);
@@ -103,8 +140,13 @@ function creerLots({ dossier, fsp = fs.promises, horloge = () => new Date(), pid
       await oublier([id]);
       return { etat, lot: l };
     },
-    /** Les lots que mène `fenetre`, ôtés de la mémoire : sa page ne les mène plus. Leur inscription reste. */
+    /**
+     * Les lots que mène `fenetre`, ôtés de la mémoire : sa page ne les mène plus. Leur inscription reste.
+     *
+     * @param {number} fenetre
+     */
     morts(fenetre) {
+      /** @type {(LotOuvert & { id: string })[]} */
       const morts = [];
       for (const [id, l] of ouverts) if (l.fenetre === fenetre) { morts.push({ id, ...l }); ouverts.delete(id); }
       return morts;
@@ -116,6 +158,8 @@ function creerLots({ dossier, fsp = fs.promises, horloge = () => new Date(), pid
 /**
  * Au lancement : les lots restés inscrits, que la mort de la séance d'avant a coupés. Efface leurs
  * inscriptions, et rend un constat par lot, dans l'ordre où ils ont commencé.
+ *
+ * @param {{ dossier: string, sf?: Pick<typeof fs, "readdirSync" | "readFileSync" | "unlinkSync" | "statSync"> }} options
  */
 function constaterLotsInterrompus({ dossier, sf = fs }) {
   let noms;
@@ -140,12 +184,20 @@ function constaterLotsInterrompus({ dossier, sf = fs }) {
  * Les trois canaux du lot. `verdict(quoi, chemin)` est celui des écritures au fil : l'extension, un
  * exemple livré, les racines. `noter(cle, valeurs, niveau)` écrit au journal ; `direSurFenetre(contenu,
  * constats)` montre la boîte des lots coupés sur la fenêtre de `contenu`.
+ *
+ * @param {object} options
+ * @param {Pick<import("electron").IpcMain, "handle">} options.ipcMain
+ * @param {ReturnType<typeof creerLots>} options.lots
+ * @param {(quoi: string, chemin: string) => unknown} options.verdict
+ * @param {(cle: string, valeurs: Record<string, unknown>, niveau: string) => void} options.noter
+ * @param {(contenu: import("electron").WebContents, constats: ConstatDeLot[]) => void} options.direSurFenetre
+ * @param {Pick<typeof fs, "statSync">} [options.sf]
  */
 function installerIpcLots({ ipcMain, lots, verdict, noter, direSurFenetre, sf = fs }) {
   const suivies = new WeakSet();
   // UNE PAGE QUI SE CHARGE NE MÈNE AUCUN LOT : ceux que sa fenêtre menait sont morts avec la page d'avant,
   // qu'elle soit tombée ou rechargée. Ils se disent ici, sur la fenêtre qui vient de se charger.
-  const suivre = (contenu) => {
+  const suivre = (/** @type {import("electron").WebContents} */ contenu) => {
     if (suivies.has(contenu)) return;
     suivies.add(contenu);
     contenu.on("did-finish-load", () => {

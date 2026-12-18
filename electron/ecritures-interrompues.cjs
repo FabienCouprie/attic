@@ -48,12 +48,25 @@ const CLES = {
   tenu: "ecriture.interrompue.tenu",
 };
 
+/**
+ * Le constat d'une écriture coupée. `genre` n'y est jamais : c'est ce qui la distingue d'un lot.
+ *
+ * @typedef {{ genre?: undefined, etat: "ancien" | "absent" | "incertain" | "tenu", fichier: string,
+ *   temporaire?: string, octets?: number }} ConstatDEcriture
+ */
+/** @typedef {import("./lots-en-cours.cjs").ConstatDeLot} ConstatDeLot */
+/** @typedef {ConstatDEcriture | ConstatDeLot} Constat */
+/** @typedef {(cle: string, valeurs?: Record<string, unknown>) => string} Formuler */
+
 /** Au plus autant d'écritures nommées dans la boîte ; le journal les nomme toutes. */
 const DANS_LA_BOITE = 4;
 
 /**
  * Le registre des écritures en cours, dans `dossier`. `ouvrir` inscrit une écriture et rend de quoi
  * l'effacer. Un registre qui refuse d'écrire ne retient pas l'écriture : elle se fait sans lui.
+ *
+ * @param {{ dossier: string, fsp?: Pick<typeof fs.promises, "mkdir" | "writeFile" | "rm">,
+ *   horloge?: () => Date, pid?: number }} options
  */
 function creerRegistre({ dossier, fsp = fs.promises, horloge = () => new Date(), pid = process.pid }) {
   let numero = 0;
@@ -72,13 +85,23 @@ function creerRegistre({ dossier, fsp = fs.promises, horloge = () => new Date(),
   };
 }
 
-/** `temporaire` est-il le temporaire de `cible` : même dossier, son nom suivi d'un suffixe, `.attic-tmp` ? */
+/**
+ * `temporaire` est-il le temporaire de `cible` : même dossier, son nom suivi d'un suffixe, `.attic-tmp` ?
+ *
+ * @param {string} cible
+ * @param {unknown} temporaire
+ */
 function estSonTemporaire(cible, temporaire) {
   return typeof temporaire === "string" && path.dirname(temporaire) === path.dirname(cible)
     && path.basename(temporaire).startsWith(`${path.basename(cible)}.`) && temporaire.endsWith(".attic-tmp");
 }
 
-/** La taille d'un fichier ordinaire, ou `null` s'il n'y en a pas. */
+/**
+ * La taille d'un fichier ordinaire, ou `null` s'il n'y en a pas.
+ *
+ * @param {Pick<typeof fs, "statSync">} sf
+ * @param {string} chemin
+ */
 function tailleDe(sf, chemin) {
   try {
     const s = sf.statSync(chemin);
@@ -91,7 +114,9 @@ function tailleDe(sf, chemin) {
 /**
  * Au lancement : ce que les écritures restées au registre ont laissé. Efface leurs temporaires et leurs
  * inscriptions, et rend un constat par écriture coupée, dans l'ordre où elles ont commencé.
- * @returns {{ etat: "ancien" | "absent" | "incertain" | "tenu", fichier: string, temporaire?: string, octets?: number }[]}
+ *
+ * @param {{ dossier: string, sf?: Pick<typeof fs, "readdirSync" | "readFileSync" | "unlinkSync" | "statSync"> }} options
+ * @returns {ConstatDEcriture[]}
  */
 function constaterEcrituresInterrompues({ dossier, sf = fs }) {
   let noms;
@@ -101,7 +126,7 @@ function constaterEcrituresInterrompues({ dossier, sf = fs }) {
   } catch {
     return [];
   }
-  /** @type {{ etat: "ancien" | "absent" | "incertain" | "tenu", fichier: string, temporaire?: string, octets?: number }[]} */
+  /** @type {ConstatDEcriture[]} */
   const constats = [];
   for (const nom of noms) {
     const inscription = path.join(dossier, nom);
@@ -129,7 +154,11 @@ function constaterEcrituresInterrompues({ dossier, sf = fs }) {
   return constats;
 }
 
-/** Les valeurs d'un constat au journal : le chemin entier, le nom du temporaire, ses octets. */
+/**
+ * Les valeurs d'un constat au journal : le chemin entier, le nom du temporaire, ses octets.
+ *
+ * @param {ConstatDEcriture} c
+ */
 function valeursDe(c) {
   /** @type {Record<string, string | number>} */
   const v = { fichier: c.fichier };
@@ -139,20 +168,30 @@ function valeursDe(c) {
 }
 
 /** La clé et les valeurs d'un constat au journal : une écriture, ou un lot (`lots-en-cours.cjs`). */
-const cleDe = (c) => (c.genre === "lot" ? L.CLES_LOT[c.etat] : CLES[c.etat]);
-const valeursDuConstat = (c) => (c.genre === "lot" ? L.valeursDuLot(c) : valeursDe(c));
+const cleDe = (/** @type {Constat} */ c) => (c.genre === "lot" ? L.CLES_LOT[c.etat] : CLES[c.etat]);
+const valeursDuConstat = (/** @type {Constat} */ c) => (c.genre === "lot" ? L.valeursDuLot(c) : valeursDe(c));
 
-/** Le message de la boîte : une écriture ou un lot nommé, sinon leur nombre. */
+/**
+ * Le message de la boîte : une écriture ou un lot nommé, sinon leur nombre.
+ *
+ * @param {Constat[]} constats
+ * @param {Formuler} formuler
+ */
 function messageDeLaBoite(constats, formuler) {
   const lots = constats.every((c) => c.genre === "lot");
   if (constats.length === 1) {
-    const c = constats[0];
+    const c = /** @type {{ cible: string, fichier: string }} */ (/** @type {unknown} */ (constats[0]));
     return formuler(lots ? "dialogue.lot.message" : "dialogue.ecriture.message", { nom: path.basename(lots ? c.cible : c.fichier) });
   }
   return formuler(lots ? "dialogue.lots.message" : "dialogue.ecritures.message", { nombre: constats.length });
 }
 
-/** Ce que la boîte d'Attic dit des constats, dans la langue de `formuler`. */
+/**
+ * Ce que la boîte d'Attic dit des constats, dans la langue de `formuler`.
+ *
+ * @param {Constat[]} constats
+ * @param {Formuler} formuler
+ */
 function optionsDeLaBoite(constats, formuler) {
   const nommes = constats.slice(0, DANS_LA_BOITE).map((c) => formuler(cleDe(c), valeursDuConstat(c)));
   if (constats.length > DANS_LA_BOITE) nommes.push(formuler("dialogue.ecritures.suite", { nombre: constats.length - DANS_LA_BOITE }));
@@ -168,10 +207,15 @@ function optionsDeLaBoite(constats, formuler) {
 /**
  * `dire(fenetre)` une fois, sur la première fenêtre de l'application chargée. Les fenêtres que
  * `estAEcarter` reconnaît à leur contenu (le journal, une boîte) ne comptent pas.
+ *
+ * @param {object} options
+ * @param {Pick<import("electron").App, "on" | "removeListener">} options.app
+ * @param {(fenetre: import("electron").BrowserWindow) => void} options.dire
+ * @param {(contenu: import("electron").WebContents) => boolean} [options.estAEcarter]
  */
 function direAuPremierChargement({ app, dire, estAEcarter = (_contenu) => false }) {
   let dit = false;
-  const ecouter = (_e, fenetre) => {
+  const ecouter = (/** @type {unknown} */ _e, /** @type {import("electron").BrowserWindow} */ fenetre) => {
     if (!fenetre || !fenetre.webContents) return;
     fenetre.webContents.once("did-finish-load", () => {
       if (dit || fenetre.isDestroyed() || estAEcarter(fenetre.webContents)) return;
@@ -186,14 +230,25 @@ function direAuPremierChargement({ app, dire, estAEcarter = (_contenu) => false 
 /**
  * Le constat du lancement, écrit au journal et dit par la boîte, puis le registre des écritures de cette
  * séance. À appeler une fois, avant le premier canal d'écriture.
+ *
+ * @param {object} options
+ * @param {Pick<import("electron").App, "getPath" | "on" | "removeListener">} options.app
+ * @param {{ noter(evenement: { niveau: string, source: string, cle: string, valeurs: object, message: string }): unknown }} options.journal
+ * @param {() => string} options.langue
+ * @param {{ showMessageBox(fenetre: import("electron").BrowserWindow, options: ReturnType<typeof optionsDeLaBoite>):
+ *   Promise<{ response: number }> | { response: number } }} options.boite
+ * @param {() => unknown} options.ouvrirJournal
+ * @param {(contenu: import("electron").WebContents) => boolean} [options.estAEcarter]
+ * @param {typeof fs} [options.sf]
  */
 function installerEcrituresInterrompues({ app, journal, langue, boite, ouvrirJournal, estAEcarter, sf = fs }) {
   const dossier = path.join(app.getPath("userData"), DOSSIER_DU_REGISTRE);
   // LES LOTS D'ABORD : un lot coupé est le plus long travail perdu, et la boîte en nomme quatre au plus.
   const constats = [...L.constaterLotsInterrompus({ dossier, sf }), ...constaterEcrituresInterrompues({ dossier, sf })];
-  const noter = (cle, valeurs, niveau) => journal.noter({ niveau, source: "principal", cle, valeurs, message: T.formuler(langue(), cle, valeurs) });
+  const noter = (/** @type {string} */ cle, /** @type {Record<string, unknown>} */ valeurs, /** @type {string} */ niveau) =>
+    journal.noter({ niveau, source: "principal", cle, valeurs, message: T.formuler(langue(), cle, valeurs) });
   for (const c of constats) noter(cleDe(c), valeursDuConstat(c), "avertissement");
-  const dire = (fenetre, lesquels) => {
+  const dire = (/** @type {import("electron").BrowserWindow} */ fenetre, /** @type {Constat[]} */ lesquels) => {
     Promise.resolve(boite.showMessageBox(fenetre, optionsDeLaBoite(lesquels, (cle, valeurs) => T.formuler(langue(), cle, valeurs))))
       .then(({ response }) => { if (response === 0) ouvrirJournal(); }).catch(() => {});
   };
@@ -202,7 +257,14 @@ function installerEcrituresInterrompues({ app, journal, langue, boite, ouvrirJou
   return {
     constats,
     registre: creerRegistre({ dossier, fsp: sf.promises }),
-    /** Les canaux du lot, avec le verdict des écritures au fil, que `main.cjs` apporte. */
+    /**
+     * Les canaux du lot, avec le verdict des écritures au fil, que `main.cjs` apporte.
+     *
+     * @param {object} options
+     * @param {Pick<import("electron").IpcMain, "handle">} options.ipcMain
+     * @param {(quoi: string, chemin: string) => unknown} options.verdictDuMorceau
+     * @param {Pick<typeof import("electron").BrowserWindow, "fromWebContents">} options.BrowserWindow
+     */
     installerIpcLots: ({ ipcMain, verdictDuMorceau, BrowserWindow }) => L.installerIpcLots({
       ipcMain, lots, verdict: verdictDuMorceau, noter, sf,
       direSurFenetre: (contenu, lesquels) => {

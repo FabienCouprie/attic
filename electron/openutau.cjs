@@ -31,23 +31,53 @@ const PAQUET = { id: "chiaki" };
 const RACINE_VOIX = "openutau/Chiaki";
 const NOM_VOIX = "CHiAKi v1.8.1";
 
+/** @typedef {import("./chemins-ressources.cjs").ContexteRessources} ContexteRessources */
+/**
+ * Ce que la page demande : la partition, et les réglages du rendu, qu'elle peut taire.
+ *
+ * @typedef {{ partition?: { notes?: unknown }, chargerHauteur?: boolean, pas?: unknown,
+ *   pasVariance?: unknown, pasHauteur?: unknown, graine?: unknown }} DemandeDeChant
+ */
+/** @typedef {{ phoneme?: unknown, ms?: number, end_ms?: number, note?: number }} PhonemeOpenUtau */
+/** @typedef {{ lyric?: unknown, tone?: number, tone_name?: unknown, ms?: number, end_ms?: number }} NoteOpenUtau */
+/**
+ * Ce que le binaire dit en JSON de son travail. Hors `ok`, rien n'y est garanti.
+ *
+ * @typedef {object} ResultatOpenUtau
+ * @property {boolean} ok
+ * @property {string} [command]
+ * @property {{ message?: string }} [error]
+ * @property {({ lyric?: string, message?: string } | null)[]} [errors]
+ * @property {unknown} [warnings]
+ * @property {{ singer_name?: string }[]} [tracks]
+ * @property {{ duration_ms?: number, sample_rate?: number, channels?: number }[]} [outputs]
+ * @property {{ phonemes?: PhonemeOpenUtau[], notes?: NoteOpenUtau[] }[]} [parts]
+ */
+
+/** @param {ContexteRessources} [contexte] */
 function cheminBinaire(contexte) {
   const nom = "OpenUtau.Cli" + (process.platform === "win32" ? ".exe" : "");
   const trouve = resoudreRessource(path.join("bin", "openutau", nom), contexte);
   return trouve && fs.existsSync(trouve) ? trouve : null;
 }
 
+/** @param {ContexteRessources} [contexte] */
 function cheminVoix(contexte) {
   const trouve = resoudreRessource(RACINE_VOIX, contexte);
   return trouve && fs.existsSync(path.join(trouve, "character.yaml")) ? trouve : null;
 }
 
+/**
+ * @param {string} scorePath
+ * @param {string} ustxPath
+ */
 function argumentsUstx(scorePath, ustxPath) {
   return ["ustx", scorePath, "--out", ustxPath, "--prefs", "default"];
 }
 
+/** @param {Omit<DemandeDeChant, "partition"> & { ustxPath: string, wavPath: string, voix: string }} options */
 function argumentsRender(options) {
-  const pas = (valeur, defaut) => Math.min(200, Math.max(1, Math.round(Number(valeur) || defaut)));
+  const pas = (/** @type {unknown} */ valeur, /** @type {number} */ defaut) => Math.min(200, Math.max(1, Math.round(Number(valeur) || defaut)));
   const graine = Math.min(4294967295, Math.max(0, Math.round(Number(options.graine) || 0)));
   return [
     "render", options.ustxPath,
@@ -70,6 +100,9 @@ function argumentsRender(options) {
  * résultat complet de stdout. Ce résumé ne porte ni `command` ni `errors` : le prendre
  * écraserait les paroles fautives et leurs messages. Le résultat complet, reconnaissable à
  * `command`, l'emporte donc quand il existe ; à défaut, le dernier objet porteur de `ok` reste.
+ *
+ * @param {unknown} journal
+ * @returns {ResultatOpenUtau | null}
  */
 function lireJsonDeJournal(journal) {
   let trouve = null;
@@ -95,6 +128,9 @@ function lireJsonDeJournal(journal) {
  * sur l'essai français). Sans `debutMs`, un échantillon non nul suffit à commencer : le silence
  * d'OpenUtau est exactement à zéro, et s'arrêter à un seuil en décibels mangerait le début d'une
  * consonne douce.
+ *
+ * @param {Uint8Array} wav
+ * @param {number} [debutMs]
  */
 function rognerSilence(wav, debutMs) {
   const buf = Buffer.isBuffer(wav) ? wav : Buffer.from(wav);
@@ -127,7 +163,7 @@ function rognerSilence(wav, debutMs) {
   const trames = Math.floor(dataSize / octetsFrame);
   let premiere;
   if (Number.isFinite(debutMs) && fmt.sampleRate > 0) {
-    premiere = Math.max(0, Math.min(trames, Math.round((debutMs / 1000) * fmt.sampleRate)));
+    premiere = Math.max(0, Math.min(trames, Math.round((/** @type {number} */ (debutMs) / 1000) * fmt.sampleRate)));
   }
   if (premiere === undefined || premiere === null) {
     premiere = trames;
@@ -148,6 +184,10 @@ function rognerSilence(wav, debutMs) {
   return sortie;
 }
 
+/**
+ * @param {ResultatOpenUtau | null} resultat
+ * @param {unknown} journal
+ */
 function messageEchec(resultat, journal) {
   if (resultat && resultat.ok === false) {
     const morceaux = [];
@@ -161,10 +201,16 @@ function messageEchec(resultat, journal) {
   return String(journal ?? "");
 }
 
+/** @param {string} chemin */
 function nettoyer(chemin) {
   try { if (fs.existsSync(chemin)) fs.rmSync(chemin, { recursive: true, force: true }); } catch { /* le temporaire reste */ }
 }
 
+/**
+ * @param {DemandeDeChant} [options]
+ * @param {(ligne: string) => void} [surAvancement]
+ * @param {ContexteRessources} [contexte]
+ */
 async function rendre(options = {}, surAvancement, contexte) {
   const binaire = cheminBinaire(contexte);
   if (!binaire) return { ok: false, journal: "Outil OpenUtau.Cli absent : lancer « npm run outils » ou reconstruire l'outil." };
