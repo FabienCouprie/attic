@@ -225,6 +225,9 @@ export function creerPilotesDePasse({ lancerUnePasse, graphe, cache, arretDuLot 
     const nomsEcrits: string[] = [];
     // Ce que chaque fin garde d'une passe à l'autre, pour ce lot seulement : `lotGlobal.ts` dit pourquoi.
     const etatsDesFins = new Map<string, unknown>();
+    // Ce que chaque fin clôt à la sortie du lot, et si le lot est allé au bout : `lotGlobal.ts` encore.
+    const aLaFin = new Map<string, (auBout: boolean) => Promise<unknown>>();
+    let auBout = false;
     // LES GRAINES DU LOT : son réglage « Graines », et des bases pour tous les fichiers, qu'une graine
     // à zéro tirée une fois rejoue en entier.
     const modeDuLot = grainesDeLaBoucle((graphe().noeuds as NoeudG[]).find((n) => n.id === plan.debutId), REGLAGE_GRAINES, GRAINES_PAR_TOUR);
@@ -232,7 +235,7 @@ export function creerPilotesDePasse({ lancerUnePasse, graphe, cache, arretDuLot 
     try {
       for (let index = 0; index < plan.passes; index++) {
         if (arretDuLot.current) break;
-        publierLot({ debutId: plan.debutId, index, fichiers: plan.fichiers, journal, nomsEcrits, etatsDesFins });
+        publierLot({ debutId: plan.debutId, index, fichiers: plan.fichiers, journal, nomsEcrits, etatsDesFins, aLaFin });
         // Le début de boucle et tout son aval doivent rejouer : leur empreinte n'a pas bougé d'une
         // passe à l'autre — le nœud n'a ni entrée ni paramètre qui change —, et le cache les
         // sauterait donc tous, le lot rendant trente fois le premier fichier.
@@ -248,8 +251,12 @@ export function creerPilotesDePasse({ lancerUnePasse, graphe, cache, arretDuLot 
         await lancerBoucleValeur(noeudPrioritaireId, perimetre, jeton,
           { debutId: plan.debutId, passe: index, mode: modeDuLot, basesDeGraine: basesDuLot });
       }
+      // « Arrêter » pendant la dernière passe la laisse finir ici sans qu'elle soit allée au bout.
+      auBout = !arretDuLot.current;
     } finally {
       publierLot(null);
+      // CE QUE LES FINS ONT À CLORE, quelle que soit la sortie : voir `aLaFin` dans `lotGlobal.ts`.
+      for (const clore of aLaFin.values()) await clore(auBout).catch(() => {});
     }
   };
 

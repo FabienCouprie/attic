@@ -242,9 +242,13 @@ valent pour toutes :
 - **Ce qu'une modification touche** : chaque composant qui importe le module, directement ou par un
   autre module. **Aucune table générée ne dit cette liste** : `DEPENDANCES-AUDIO.md` dit la classe de
   chaque module (rendu, récipient, pur), et non ses importateurs. Elle se cherche par les imports.
-- **Ce qui le tient** : la base du son des composants surveillés, `tests-e2e/empreintes.json`, et
-  celle des exemples, `tests-e2e/empreintes-exemples.json`. Un composant hors de ces deux bases n'a
-  aucun garde sur son son ; `src/docs/couverture-empreintes.test.ts` exige qu'un worker de calcul
+- **Ce qui le tient** : la base du son des composants surveillés, `tests-e2e/empreintes.json`, sur
+  chaque pull request ; la base complète, `tests-e2e/empreintes-catalogue.json`, dans la passe e2e
+  hebdomadaire seulement, donc après la fusion ; et celle des exemples,
+  `tests-e2e/empreintes-exemples.json`. Un module qui touche un composant de la base complète se
+  relance avant de fusionner par `npx playwright test tests-e2e/empreintes-catalogue.spec.ts`,
+  `COMPOSANTS=<id>,<id>` pour s'en tenir aux siens. Un composant hors de ces bases n'a aucun garde
+  sur son son ; `src/docs/couverture-empreintes.test.ts` exige qu'un worker de calcul
   soit réclamé par un composant surveillé, et que chaque composant hors de la base soit déclaré dans
   `tests-e2e/empreintes-hors-de-portee.json` avec sa raison. Cette liste dit donc lesquels ne sont
   pas gardés, et pourquoi.

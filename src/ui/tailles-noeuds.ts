@@ -18,7 +18,7 @@ import type { FicheUI } from "./registre-actif";
  */
 export const VUES_IMAGE = new Set([
   "rendu-image", "entree-image", "lecteur-svg",
-  "texte-image", "texte-image-moss", "visualisation-songsee", "visualiseur-courbe",
+  "texte-image", "texte-image-moss", "texte-image-klein", "visualisation-songsee", "visualiseur-courbe",
   "spectrogramme-image",
 ]);
 
@@ -71,6 +71,10 @@ export function tailleDefaut(def: FicheUI): { width: number; height: number } {
   if (def.id === "generateur-script-ia") return { width: 380, height: 400 };
   if (def.id === "detecteur-accords") return { width: 320, height: 340 };
   if (def.id === "vu-metre") return { width: 300, height: 260 };
+  // Le tracé libre a besoin de largeur pour ses points et de hauteur pour se déformer à la souris.
+  if (def.id === "courbe-libre") return { width: 300, height: 240 };
+  // Le carré du mélange fait 220 pixels, plus la ligne du bouton d'écoute.
+  if (def.id === "melange-soundfont") return { width: 300, height: 430 };
   if (def.id === "goniometre") return { width: 330, height: 470 };
   if (def.id === "score-esthetique") return { width: 420, height: 380 };
   if (def.id === "comparaison-esthetique") return { width: 380, height: 300 };
@@ -81,6 +85,8 @@ export function tailleDefaut(def: FicheUI): { width: number; height: number } {
   // L'animation occupe toute la place laissée par l'en-tête, les trois ports et le lecteur : sans
   // hauteur déclarée, le nœud naissait à la hauteur de son seul contenu et l'image recevait 8 px.
   if (def.id === "cercle-pulsant") return { width: 300, height: 500 };
+  // Le carré du rebond fait 220 pixels, plus le lecteur et ses deux ports.
+  if (def.id === "rebond-sonore") return { width: 300, height: 470 };
   if (def.id === "partition-verovio" || def.id === "partition-guitare" || def.id === "partition-piano") return { width: 420, height: 320 };
   // Le rouleau : le dessin fait 190 px a lui seul, et il lui faut encore ses deux regles, son
   // en-tete et la legende des voix. En largeur, c'est le temps qui commande — a 260 px, deux notes

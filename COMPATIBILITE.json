@@ -1303,12 +1303,17 @@
   },
   "cercle-film": {
    "version": 1,
+   "alias": ["fractales-film"],
    "entrees": [],
    "sorties": [
     {"nom":"Vidéo","type":"video"}
    ],
    "reglages": [
+    {"nom":"Fractal","type":"case","defaut":0,"min":0,"max":1},
     {"nom":"Durée","type":"curseur","defaut":20,"min":2,"max":120,"unite":"s"},
+    {"nom":"Durée par figure","type":"curseur","defaut":3,"min":0.5,"max":10,"unite":"s"},
+    {"nom":"Profondeur","type":"curseur","defaut":4,"min":1,"max":5},
+    {"nom":"Figure de départ","type":"choix","defaut":"koch","choix":["koch","sierpinski","cantor","dragon","fougere","mandelbrot"]},
     {"nom":"Pulsation initiale","type":"curseur","defaut":1.6,"min":0.2,"max":12,"unite":"/s"},
     {"nom":"Pulsation finale","type":"curseur","defaut":3.2,"min":0.2,"max":12,"unite":"/s"},
     {"nom":"Teinte","type":"curseur","defaut":210,"min":0,"max":359,"unite":"°"},
@@ -1500,26 +1505,51 @@
    "version": 1,
    "alias": ["variateur-vitesse"],
    "entrees": [
-    {"nom":"Audio","type":"audio","sousType":"stereo"}
+    {"nom":"Audio","type":"audio","sousType":"stereo"},
+    {"nom":"Modulation","type":"courbe","requis":false,"module":"Tempo (%)"}
    ],
    "sorties": [
     {"nom":"Audio","type":"audio","sousType":"stereo"}
    ],
    "reglages": [
     {"nom":"Tempo (%)","type":"curseur","defaut":100,"min":25,"max":400,"unite":"%"},
-    {"nom":"Fenêtre","type":"curseur","defaut":50,"min":5,"max":400,"unite":"ms"}
+    {"nom":"Fenêtre","type":"curseur","defaut":50,"min":5,"max":400,"unite":"ms"},
+    {"nom":"Modulation min","type":"curseur","defaut":50,"min":25,"max":400,"unite":"%"},
+    {"nom":"Modulation max","type":"curseur","defaut":200,"min":25,"max":400,"unite":"%"}
    ]
   },
   "changement-tonalite": {
    "version": 1,
    "entrees": [
-    {"nom":"Audio","type":"audio","sousType":"stereo"}
+    {"nom":"Audio","type":"audio","sousType":"stereo"},
+    {"nom":"Modulation","type":"courbe","requis":false,"module":"Demi-tons"}
    ],
    "sorties": [
     {"nom":"Audio","type":"audio","sousType":"stereo"}
    ],
    "reglages": [
-    {"nom":"Demi-tons","type":"curseur","defaut":2,"min":-24,"max":24}
+    {"nom":"Demi-tons","type":"curseur","defaut":2,"min":-24,"max":24},
+    {"nom":"Modulation min","type":"curseur","defaut":-12,"min":-24,"max":24,"unite":"st"},
+    {"nom":"Modulation max","type":"curseur","defaut":12,"min":-24,"max":24,"unite":"st"}
+   ]
+  },
+  "chanter-melodie": {
+   "version": 1,
+   "entrees": [
+    {"nom":"Séquence","type":"sequence"},
+    {"nom":"Paroles","type":"texte","sousType":"paroles"}
+   ],
+   "sorties": [
+    {"nom":"Audio","type":"audio","sousType":"mono"},
+    {"nom":"Phonèmes","type":"texte"}
+   ],
+   "reglages": [
+    {"nom":"Langue","type":"choix","defaut":"fr","choix":["fr","en"],"optionsHeritees":{"Auto":"","auto":""}},
+    {"nom":"Étapes acoustiques","type":"nombre","defaut":20,"min":1,"max":100},
+    {"nom":"Étapes de variance","type":"nombre","defaut":40,"min":1,"max":100},
+    {"nom":"Étapes de hauteur","type":"nombre","defaut":10,"min":1,"max":100},
+    {"nom":"Charger la hauteur chantée","type":"case","defaut":1},
+    {"nom":"Graine","type":"nombre","defaut":1,"min":0,"max":999999,"graine":true}
    ]
   },
   "chopper": {
@@ -1839,6 +1869,41 @@
     {"nom":"Graine","type":"curseur","defaut":0,"min":0,"max":999999,"graine":true}
    ]
   },
+  "composer-midi-skytnt": {
+   "version": 1,
+   "entrees": [],
+   "sorties": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "reglages": [
+    {"nom":"Instrument 1","type":"choix","defaut":"aucun","choix":["aucun","0","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28","29","30","31","32","33","34","35","36","37","38","39","40","41","42","43","44","45","46","47","48","49","50","51","52","53","54","55","56","57","58","59","60","61","62","63","64","65","66","67","68","69","70","71","72","73","74","75","76","77","78","79","80","81","82","83","84","85","86","87","88","89","90","91","92","93","94","95","96","97","98","99","100","101","102","103","104","105","106","107","108","109","110","111","112","113","114","115","116","117","118","119","120","121","122","123","124","125","126","127"]},
+    {"nom":"Instrument 2","type":"choix","defaut":"aucun","choix":["aucun","0","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28","29","30","31","32","33","34","35","36","37","38","39","40","41","42","43","44","45","46","47","48","49","50","51","52","53","54","55","56","57","58","59","60","61","62","63","64","65","66","67","68","69","70","71","72","73","74","75","76","77","78","79","80","81","82","83","84","85","86","87","88","89","90","91","92","93","94","95","96","97","98","99","100","101","102","103","104","105","106","107","108","109","110","111","112","113","114","115","116","117","118","119","120","121","122","123","124","125","126","127"]},
+    {"nom":"Instrument 3","type":"choix","defaut":"aucun","choix":["aucun","0","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28","29","30","31","32","33","34","35","36","37","38","39","40","41","42","43","44","45","46","47","48","49","50","51","52","53","54","55","56","57","58","59","60","61","62","63","64","65","66","67","68","69","70","71","72","73","74","75","76","77","78","79","80","81","82","83","84","85","86","87","88","89","90","91","92","93","94","95","96","97","98","99","100","101","102","103","104","105","106","107","108","109","110","111","112","113","114","115","116","117","118","119","120","121","122","123","124","125","126","127"]},
+    {"nom":"Instrument 4","type":"choix","defaut":"aucun","choix":["aucun","0","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28","29","30","31","32","33","34","35","36","37","38","39","40","41","42","43","44","45","46","47","48","49","50","51","52","53","54","55","56","57","58","59","60","61","62","63","64","65","66","67","68","69","70","71","72","73","74","75","76","77","78","79","80","81","82","83","84","85","86","87","88","89","90","91","92","93","94","95","96","97","98","99","100","101","102","103","104","105","106","107","108","109","110","111","112","113","114","115","116","117","118","119","120","121","122","123","124","125","126","127"]},
+    {"nom":"Instrument 5","type":"choix","defaut":"aucun","choix":["aucun","0","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28","29","30","31","32","33","34","35","36","37","38","39","40","41","42","43","44","45","46","47","48","49","50","51","52","53","54","55","56","57","58","59","60","61","62","63","64","65","66","67","68","69","70","71","72","73","74","75","76","77","78","79","80","81","82","83","84","85","86","87","88","89","90","91","92","93","94","95","96","97","98","99","100","101","102","103","104","105","106","107","108","109","110","111","112","113","114","115","116","117","118","119","120","121","122","123","124","125","126","127"]},
+    {"nom":"Instrument 6","type":"choix","defaut":"aucun","choix":["aucun","0","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28","29","30","31","32","33","34","35","36","37","38","39","40","41","42","43","44","45","46","47","48","49","50","51","52","53","54","55","56","57","58","59","60","61","62","63","64","65","66","67","68","69","70","71","72","73","74","75","76","77","78","79","80","81","82","83","84","85","86","87","88","89","90","91","92","93","94","95","96","97","98","99","100","101","102","103","104","105","106","107","108","109","110","111","112","113","114","115","116","117","118","119","120","121","122","123","124","125","126","127"]},
+    {"nom":"Instrument 7","type":"choix","defaut":"aucun","choix":["aucun","0","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28","29","30","31","32","33","34","35","36","37","38","39","40","41","42","43","44","45","46","47","48","49","50","51","52","53","54","55","56","57","58","59","60","61","62","63","64","65","66","67","68","69","70","71","72","73","74","75","76","77","78","79","80","81","82","83","84","85","86","87","88","89","90","91","92","93","94","95","96","97","98","99","100","101","102","103","104","105","106","107","108","109","110","111","112","113","114","115","116","117","118","119","120","121","122","123","124","125","126","127"]},
+    {"nom":"Instrument 8","type":"choix","defaut":"aucun","choix":["aucun","0","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28","29","30","31","32","33","34","35","36","37","38","39","40","41","42","43","44","45","46","47","48","49","50","51","52","53","54","55","56","57","58","59","60","61","62","63","64","65","66","67","68","69","70","71","72","73","74","75","76","77","78","79","80","81","82","83","84","85","86","87","88","89","90","91","92","93","94","95","96","97","98","99","100","101","102","103","104","105","106","107","108","109","110","111","112","113","114","115","116","117","118","119","120","121","122","123","124","125","126","127"]},
+    {"nom":"Instrument 9","type":"choix","defaut":"aucun","choix":["aucun","0","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28","29","30","31","32","33","34","35","36","37","38","39","40","41","42","43","44","45","46","47","48","49","50","51","52","53","54","55","56","57","58","59","60","61","62","63","64","65","66","67","68","69","70","71","72","73","74","75","76","77","78","79","80","81","82","83","84","85","86","87","88","89","90","91","92","93","94","95","96","97","98","99","100","101","102","103","104","105","106","107","108","109","110","111","112","113","114","115","116","117","118","119","120","121","122","123","124","125","126","127"]},
+    {"nom":"Instrument 10","type":"choix","defaut":"aucun","choix":["aucun","0","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28","29","30","31","32","33","34","35","36","37","38","39","40","41","42","43","44","45","46","47","48","49","50","51","52","53","54","55","56","57","58","59","60","61","62","63","64","65","66","67","68","69","70","71","72","73","74","75","76","77","78","79","80","81","82","83","84","85","86","87","88","89","90","91","92","93","94","95","96","97","98","99","100","101","102","103","104","105","106","107","108","109","110","111","112","113","114","115","116","117","118","119","120","121","122","123","124","125","126","127"]},
+    {"nom":"Instrument 11","type":"choix","defaut":"aucun","choix":["aucun","0","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28","29","30","31","32","33","34","35","36","37","38","39","40","41","42","43","44","45","46","47","48","49","50","51","52","53","54","55","56","57","58","59","60","61","62","63","64","65","66","67","68","69","70","71","72","73","74","75","76","77","78","79","80","81","82","83","84","85","86","87","88","89","90","91","92","93","94","95","96","97","98","99","100","101","102","103","104","105","106","107","108","109","110","111","112","113","114","115","116","117","118","119","120","121","122","123","124","125","126","127"]},
+    {"nom":"Instrument 12","type":"choix","defaut":"aucun","choix":["aucun","0","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28","29","30","31","32","33","34","35","36","37","38","39","40","41","42","43","44","45","46","47","48","49","50","51","52","53","54","55","56","57","58","59","60","61","62","63","64","65","66","67","68","69","70","71","72","73","74","75","76","77","78","79","80","81","82","83","84","85","86","87","88","89","90","91","92","93","94","95","96","97","98","99","100","101","102","103","104","105","106","107","108","109","110","111","112","113","114","115","116","117","118","119","120","121","122","123","124","125","126","127"]},
+    {"nom":"Instrument 13","type":"choix","defaut":"aucun","choix":["aucun","0","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28","29","30","31","32","33","34","35","36","37","38","39","40","41","42","43","44","45","46","47","48","49","50","51","52","53","54","55","56","57","58","59","60","61","62","63","64","65","66","67","68","69","70","71","72","73","74","75","76","77","78","79","80","81","82","83","84","85","86","87","88","89","90","91","92","93","94","95","96","97","98","99","100","101","102","103","104","105","106","107","108","109","110","111","112","113","114","115","116","117","118","119","120","121","122","123","124","125","126","127"]},
+    {"nom":"Instrument 14","type":"choix","defaut":"aucun","choix":["aucun","0","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28","29","30","31","32","33","34","35","36","37","38","39","40","41","42","43","44","45","46","47","48","49","50","51","52","53","54","55","56","57","58","59","60","61","62","63","64","65","66","67","68","69","70","71","72","73","74","75","76","77","78","79","80","81","82","83","84","85","86","87","88","89","90","91","92","93","94","95","96","97","98","99","100","101","102","103","104","105","106","107","108","109","110","111","112","113","114","115","116","117","118","119","120","121","122","123","124","125","126","127"]},
+    {"nom":"Instrument 15","type":"choix","defaut":"aucun","choix":["aucun","0","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28","29","30","31","32","33","34","35","36","37","38","39","40","41","42","43","44","45","46","47","48","49","50","51","52","53","54","55","56","57","58","59","60","61","62","63","64","65","66","67","68","69","70","71","72","73","74","75","76","77","78","79","80","81","82","83","84","85","86","87","88","89","90","91","92","93","94","95","96","97","98","99","100","101","102","103","104","105","106","107","108","109","110","111","112","113","114","115","116","117","118","119","120","121","122","123","124","125","126","127"]},
+    {"nom":"Batterie","type":"choix","defaut":"-1","choix":["-1","0","8","16","24","32","48"]},
+    {"nom":"Tempo","type":"curseur","defaut":120,"min":0,"max":240,"unite":"BPM"},
+    {"nom":"Écrire la mesure","type":"choix","defaut":"non","choix":["non","oui"]},
+    {"nom":"Mesure","type":"choix","defaut":"4/4","choix":["2/2","3/2","4/2","1/4","2/4","3/4","4/4","5/4","6/4","7/4","3/8","4/8","5/8","6/8","7/8","8/8","9/8","10/8","11/8","12/8","13/8","14/8","15/8","5/16","7/16","9/16","11/16","12/16","13/16","15/16"]},
+    {"nom":"Tonalité","type":"choix","defaut":"auto","choix":["auto","-7:0","-7:1","-6:0","-6:1","-5:0","-5:1","-4:0","-4:1","-3:0","-3:1","-2:0","-2:1","-1:0","-1:1","0:0","0:1","1:0","1:1","2:0","2:1","3:0","3:1","4:0","4:1","5:0","5:1","6:0","6:1","7:0","7:1"]},
+    {"nom":"Événements","type":"curseur","defaut":64,"min":32,"max":512,"unite":"événements"},
+    {"nom":"Température","type":"curseur","defaut":1,"min":0.1,"max":2},
+    {"nom":"Top-k","type":"curseur","defaut":20,"min":1,"max":200},
+    {"nom":"Top-p","type":"curseur","defaut":0.98,"min":0.1,"max":1},
+    {"nom":"Contrôles","type":"choix","defaut":"non","choix":["non","oui"]},
+    {"nom":"Graine","type":"curseur","defaut":0,"min":0,"max":999999,"graine":true}
+   ]
+  },
   "composer-plan": {
    "version": 1,
    "entrees": [
@@ -2041,6 +2106,24 @@
     {"nom":"Graine","type":"nombre","defaut":1,"min":0,"max":999999,"graine":true},
     {"nom":"Budget","type":"nombre","defaut":0,"min":0,"max":300000,"unite":"ms"},
     {"nom":"Unités cachées","type":"nombre","defaut":128,"min":16,"max":512}
+   ]
+  },
+  "continuer-midi-skytnt": {
+   "version": 1,
+   "entrees": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "sorties": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "reglages": [
+    {"nom":"Amorce","type":"curseur","defaut":128,"min":1,"max":2048,"unite":"événements"},
+    {"nom":"Événements","type":"curseur","defaut":64,"min":32,"max":512,"unite":"événements"},
+    {"nom":"Température","type":"curseur","defaut":1,"min":0.1,"max":2},
+    {"nom":"Top-k","type":"curseur","defaut":20,"min":1,"max":200},
+    {"nom":"Top-p","type":"curseur","defaut":0.98,"min":0.1,"max":1},
+    {"nom":"Contrôles","type":"choix","defaut":"non","choix":["non","oui"]},
+    {"nom":"Graine","type":"curseur","defaut":0,"min":0,"max":999999,"graine":true}
    ]
   },
   "continuum-stockhausen": {
@@ -2311,6 +2394,17 @@
     {"nom":"Étirement","type":"curseur","defaut":2.1,"min":1.5,"max":2.6},
     {"nom":"Étendue","type":"curseur","defaut":1300,"min":600,"max":2400,"unite":"cents"},
     {"nom":"Profondeur","type":"curseur","defaut":0.005,"min":0.001,"max":0.1}
+   ]
+  },
+  "courbe-libre": {
+   "version": 1,
+   "entrees": [],
+   "sorties": [
+    {"nom":"Courbe","type":"courbe"}
+   ],
+   "reglages": [
+    {"nom":"Durée","type":"curseur","defaut":10,"min":0.5,"max":120,"unite":"s"},
+    {"nom":"Points","type":"texte","defaut":"0:0.5;0.25:0.5;0.5:0.5;0.75:0.5;1:0.5"}
    ]
   },
   "creneau": {
@@ -3110,6 +3204,18 @@
     {"nom":"Calcul","type":"choix","defaut":"","choix":["","CPU","Vulkan0","Vulkan1"],"optionsHeritees":{"CUDA 0":"","CUDA0":""}}
    ]
   },
+  "ecrire-metadonnees-audio": {
+   "version": 1,
+   "entrees": [
+    {"nom":"Métadonnées","type":"texte"}
+   ],
+   "sorties": [
+    {"nom":"Audio","type":"audio"}
+   ],
+   "reglages": [
+    {"nom":"Chemin","type":"texte","defaut":""}
+   ]
+  },
   "edition-abc-llm": {
    "version": 1,
    "entrees": [
@@ -3257,14 +3363,20 @@
   "etirement-glissant": {
    "version": 1,
    "entrees": [
-    {"nom":"Audio","type":"audio","sousType":"stereo"}
+    {"nom":"Audio","type":"audio","sousType":"stereo"},
+    {"nom":"Modulation début","type":"courbe","requis":false,"module":"Début"},
+    {"nom":"Modulation fin","type":"courbe","requis":false,"module":"Fin"}
    ],
    "sorties": [
     {"nom":"Audio","type":"audio","sousType":"stereo"}
    ],
    "reglages": [
     {"nom":"Début","type":"curseur","defaut":1,"min":0.25,"max":4,"unite":"x"},
-    {"nom":"Fin","type":"curseur","defaut":2,"min":0.25,"max":4,"unite":"x"}
+    {"nom":"Fin","type":"curseur","defaut":2,"min":0.25,"max":4,"unite":"x"},
+    {"nom":"Début min","type":"curseur","defaut":0.5,"min":0.25,"max":4,"unite":"x"},
+    {"nom":"Début max","type":"curseur","defaut":3,"min":0.25,"max":4,"unite":"x"},
+    {"nom":"Fin min","type":"curseur","defaut":0.5,"min":0.25,"max":4,"unite":"x"},
+    {"nom":"Fin max","type":"curseur","defaut":3,"min":0.25,"max":4,"unite":"x"}
    ]
   },
   "etirement-spectre": {
@@ -4231,14 +4343,20 @@
   "glissando-tonalite": {
    "version": 1,
    "entrees": [
-    {"nom":"Audio","type":"audio","sousType":"stereo"}
+    {"nom":"Audio","type":"audio","sousType":"stereo"},
+    {"nom":"Modulation début","type":"courbe","requis":false,"module":"Début"},
+    {"nom":"Modulation fin","type":"courbe","requis":false,"module":"Fin"}
    ],
    "sorties": [
     {"nom":"Audio","type":"audio","sousType":"stereo"}
    ],
    "reglages": [
     {"nom":"Début","type":"curseur","defaut":0,"min":-24,"max":24,"unite":"st"},
-    {"nom":"Fin","type":"curseur","defaut":12,"min":-24,"max":24,"unite":"st"}
+    {"nom":"Fin","type":"curseur","defaut":12,"min":-24,"max":24,"unite":"st"},
+    {"nom":"Début min","type":"curseur","defaut":-12,"min":-24,"max":24,"unite":"st"},
+    {"nom":"Début max","type":"curseur","defaut":12,"min":-24,"max":24,"unite":"st"},
+    {"nom":"Fin min","type":"curseur","defaut":-12,"min":-24,"max":24,"unite":"st"},
+    {"nom":"Fin max","type":"curseur","defaut":12,"min":-24,"max":24,"unite":"st"}
    ]
   },
   "goniometre": {
@@ -5239,6 +5357,22 @@
     {"nom":"Graine","type":"curseur","defaut":42,"min":0,"max":999999,"graine":true}
    ]
   },
+  "melange-soundfont": {
+   "version": 1,
+   "entrees": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "sorties": [
+    {"nom":"Audio","type":"audio","sousType":"stereo"}
+   ],
+   "reglages": [
+    {"nom":"Son 1","type":"sf2instrument","defaut":0},
+    {"nom":"Son 2","type":"sf2instrument","defaut":48},
+    {"nom":"Son 3","type":"sf2instrument","defaut":73},
+    {"nom":"Volume","type":"curseur","defaut":80,"min":0,"max":100,"unite":"%"},
+    {"nom":"Position","type":"texte","defaut":"50:50"}
+   ]
+  },
   "melangeur": {
    "version": 1,
    "alias": ["fusionneur","melangeur-audio"],
@@ -5416,6 +5550,16 @@
     {"nom":"Octaves","type":"nombre","defaut":4,"min":0,"max":10,"unite":"oct"},
     {"nom":"Decay","type":"nombre","defaut":0.4,"min":0.01,"max":2,"unite":"s"},
     {"nom":"Release","type":"nombre","defaut":1.4,"min":0.01,"max":3,"unite":"s"}
+   ]
+  },
+  "metadonnees-audio": {
+   "version": 1,
+   "entrees": [],
+   "sorties": [
+    {"nom":"Métadonnées","type":"texte"}
+   ],
+   "reglages": [
+    {"nom":"Chemin","type":"texte","defaut":""}
    ]
   },
   "metal-synth": {
@@ -6562,25 +6706,31 @@
   "phase-vocoder-tempo": {
    "version": 1,
    "entrees": [
-    {"nom":"Audio","type":"audio"}
+    {"nom":"Audio","type":"audio"},
+    {"nom":"Modulation","type":"courbe","requis":false,"module":"Tempo"}
    ],
    "sorties": [
     {"nom":"Audio","type":"audio"}
    ],
    "reglages": [
-    {"nom":"Tempo","type":"curseur","defaut":1,"min":0.25,"max":4,"unite":"x"}
+    {"nom":"Tempo","type":"curseur","defaut":1,"min":0.25,"max":4,"unite":"x"},
+    {"nom":"Modulation min","type":"curseur","defaut":0.5,"min":0.25,"max":4,"unite":"x"},
+    {"nom":"Modulation max","type":"curseur","defaut":2,"min":0.25,"max":4,"unite":"x"}
    ]
   },
   "phase-vocoder-tonalite": {
    "version": 1,
    "entrees": [
-    {"nom":"Audio","type":"audio"}
+    {"nom":"Audio","type":"audio"},
+    {"nom":"Modulation","type":"courbe","requis":false,"module":"Tonalité"}
    ],
    "sorties": [
     {"nom":"Audio","type":"audio"}
    ],
    "reglages": [
-    {"nom":"Tonalité","type":"curseur","defaut":0,"min":-12,"max":12,"unite":"st"}
+    {"nom":"Tonalité","type":"curseur","defaut":0,"min":-12,"max":12,"unite":"st"},
+    {"nom":"Modulation min","type":"curseur","defaut":-12,"min":-12,"max":12,"unite":"st"},
+    {"nom":"Modulation max","type":"curseur","defaut":12,"min":-12,"max":12,"unite":"st"}
    ]
   },
   "phaser": {
@@ -7055,6 +7205,31 @@
     {"nom":"Longueur","type":"curseur","defaut":120,"min":30,"max":300,"unite":" tokens"},
     {"nom":"Créativité","type":"curseur","defaut":0.9,"min":0.1,"max":1.5},
     {"nom":"Anti-répétition","type":"curseur","defaut":1.3,"min":1,"max":2}
+   ]
+  },
+  "qwen3-asr": {
+   "version": 1,
+   "entrees": [
+    {"nom":"Audio","type":"audio"}
+   ],
+   "sorties": [
+    {"nom":"Texte","type":"texte"}
+   ],
+   "reglages": [
+    {"nom":"Calcul","type":"choix","defaut":"","choix":["","CPU","Vulkan0","Vulkan1"],"optionsHeritees":{"CUDA 0":"","CUDA0":""}}
+   ]
+  },
+  "rebond-sonore": {
+   "version": 1,
+   "entrees": [],
+   "sorties": [
+    {"nom":"Séquence","type":"sequence"},
+    {"nom":"Audio","type":"audio"}
+   ],
+   "reglages": [
+    {"nom":"Vitesse","type":"choix","defaut":"aleatoire","choix":["aleatoire","decroissante","croissante"]},
+    {"nom":"Durée","type":"curseur","defaut":30,"min":10,"max":60,"unite":"s"},
+    {"nom":"Graine","type":"curseur","defaut":0,"min":0,"max":999999,"graine":true}
    ]
   },
   "recaler-niveau": {
@@ -8459,37 +8634,46 @@
   "soundtouch-rate": {
    "version": 1,
    "entrees": [
-    {"nom":"Audio","type":"audio"}
+    {"nom":"Audio","type":"audio"},
+    {"nom":"Modulation","type":"courbe","requis":false,"module":"Vitesse"}
    ],
    "sorties": [
     {"nom":"Audio","type":"audio"}
    ],
    "reglages": [
-    {"nom":"Vitesse","type":"curseur","defaut":1,"min":0.25,"max":4,"unite":"x"}
+    {"nom":"Vitesse","type":"curseur","defaut":1,"min":0.25,"max":4,"unite":"x"},
+    {"nom":"Modulation min","type":"curseur","defaut":0.5,"min":0.25,"max":4,"unite":"x"},
+    {"nom":"Modulation max","type":"curseur","defaut":2,"min":0.25,"max":4,"unite":"x"}
    ]
   },
   "soundtouch-tempo": {
    "version": 1,
    "entrees": [
-    {"nom":"Audio","type":"audio"}
+    {"nom":"Audio","type":"audio"},
+    {"nom":"Modulation","type":"courbe","requis":false,"module":"Tempo"}
    ],
    "sorties": [
     {"nom":"Audio","type":"audio"}
    ],
    "reglages": [
-    {"nom":"Tempo","type":"curseur","defaut":1,"min":0.25,"max":4,"unite":"x"}
+    {"nom":"Tempo","type":"curseur","defaut":1,"min":0.25,"max":4,"unite":"x"},
+    {"nom":"Modulation min","type":"curseur","defaut":0.5,"min":0.25,"max":4,"unite":"x"},
+    {"nom":"Modulation max","type":"curseur","defaut":2,"min":0.25,"max":4,"unite":"x"}
    ]
   },
   "soundtouch-tonalite": {
    "version": 1,
    "entrees": [
-    {"nom":"Audio","type":"audio"}
+    {"nom":"Audio","type":"audio"},
+    {"nom":"Modulation","type":"courbe","requis":false,"module":"Tonalité"}
    ],
    "sorties": [
     {"nom":"Audio","type":"audio"}
    ],
    "reglages": [
-    {"nom":"Tonalité","type":"curseur","defaut":0,"min":-12,"max":12,"unite":"st"}
+    {"nom":"Tonalité","type":"curseur","defaut":0,"min":-12,"max":12,"unite":"st"},
+    {"nom":"Modulation min","type":"curseur","defaut":-12,"min":-12,"max":12,"unite":"st"},
+    {"nom":"Modulation max","type":"curseur","defaut":12,"min":-12,"max":12,"unite":"st"}
    ]
   },
   "source-texte": {
@@ -9004,6 +9188,25 @@
     {"nom":"Calcul","type":"choix","defaut":"auto","choix":["auto","carte","processeur"]}
    ]
   },
+  "texte-image-klein": {
+   "version": 1,
+   "entrees": [
+    {"nom":"Prompt","type":"texte","sousType":"prompt","requis":false},
+    {"nom":"Image","type":"image","requis":false}
+   ],
+   "sorties": [
+    {"nom":"Image","type":"image"}
+   ],
+   "reglages": [
+    {"nom":"Prompt","type":"texte","defaut":"an old brass gramophone in a dusty attic, morning light, film photography"},
+    {"nom":"Largeur","type":"curseur","defaut":1024,"min":256,"max":1536,"unite":"px"},
+    {"nom":"Hauteur","type":"curseur","defaut":1024,"min":256,"max":1536,"unite":"px"},
+    {"nom":"Étapes","type":"curseur","defaut":4,"min":1,"max":20},
+    {"nom":"Guidage","type":"curseur","defaut":1,"min":1,"max":10},
+    {"nom":"Graine","type":"curseur","defaut":-1,"min":-1,"max":999999,"graine":true},
+    {"nom":"Calcul","type":"choix","defaut":"","choix":["","CPU","Vulkan0","Vulkan1"],"optionsHeritees":{"CUDA 0":"","CUDA0":""}}
+   ]
+  },
   "texte-image-moss": {
    "version": 1,
    "entrees": [
@@ -9224,6 +9427,7 @@
    ],
    "reglages": [
     {"nom":"Instruments","type":"choix","defaut":"","choix":["","acoustic_piano","acoustic_guitar","clean_electric_guitar","electric_bass","acoustic_bass","string_ensemble","voice","flutes","trumpet","organ","synth_lead","synth_pad","drums"]},
+    {"nom":"Modèle","type":"choix","defaut":"petit","choix":["petit","moyen"]},
     {"nom":"Tempo","type":"nombre","defaut":0,"min":0,"max":400,"unite":"BPM"},
     {"nom":"Quantification","type":"choix","defaut":"none","choix":["none","1/4","1/8","1/16","1/32","1/8t","1/16t","1/1","1/2","1/4.","1/4t","1/8.","1/16.","1/32t"]},
     {"nom":"Quantifier les fins","type":"choix","defaut":"non","choix":["non","oui"],"optionsHeritees":{"No":"non","Non":"non","Off":"non","On":"oui","Oui":"oui","Yes":"oui","no":"non","non":"non","off":"non","on":"oui","oui":"oui","yes":"oui"}},

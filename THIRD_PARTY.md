@@ -31,7 +31,9 @@ they allow.
 | `stable-audio-3-small-music/onnx/encoder_q4.onnx` | Stability AI Community License | Stability AI — Stable Audio 3 small-music audio encoder (ONNX export by bgkb) |
 | `sdcpp/moss-image-sft-q4_k.gguf` | Apache-2.0 | OpenMOSS — MOSS-Image SFT (`OpenMOSS-Team/MOSS-Image-SFT`), converted to GGUF Q4_K by leejet (`leejet/MOSS-Image-SFT-GGUF`, commit `238daf4`). Downloaded from Hugging Face at that pinned commit, its size exceeding a release asset |
 | `sdcpp/qwen3.5-9b-q4_k_m.gguf` | Apache-2.0 | Qwen — Qwen3.5-9B, converted to GGUF Q4_K_M by Unsloth (`unsloth/Qwen3.5-9B-GGUF`, commit `3885219`), the text encoder of MOSS-Image. Downloaded from Hugging Face at that pinned commit, its size exceeding a release asset |
-| `sdcpp/flux2-vae.safetensors` | Apache-2.0 | Black Forest Labs — the FLUX.2 VAE, as published by `Comfy-Org/MOSS-Image` for MOSS-Image |
+| `sdcpp/flux-2-klein-4b-q4_0.gguf` | Apache-2.0 | Black Forest Labs — FLUX.2 [klein] 4B (`black-forest-labs/FLUX.2-klein-4B`), converted to GGUF Q4_0 by leejet (`leejet/FLUX.2-klein-4B-GGUF`, commit `3b1f5a9`). Downloaded from Hugging Face at that pinned commit, its size exceeding a release asset |
+| `sdcpp/qwen3-4b-q4_k_m.gguf` | Apache-2.0 | Qwen — Qwen3-4B, converted to GGUF Q4_K_M by Unsloth (`unsloth/Qwen3-4B-GGUF`, commit `22c9fc8`), the text encoder of FLUX.2 [klein] 4B. Downloaded from Hugging Face at that pinned commit, its size exceeding a release asset |
+| `sdcpp/flux2-vae.safetensors` | Apache-2.0 | Black Forest Labs — the FLUX.2 VAE, as published by `Comfy-Org/MOSS-Image` for MOSS-Image and shared with FLUX.2 [klein] 4B |
 | `sdcpp/moss-image-tokenizer.json` | Apache-2.0 | OpenMOSS — the tokenizer of MOSS-Image SFT, on the Qwen3.5 vocabulary |
 | `audiocpp/chatterbox-q8_0.gguf` | MIT | Copyright (c) Resemble AI — Chatterbox (`ResembleAI/chatterbox`). GGUF conversion by the audio.cpp project, published in `audio-cpp/audio.cpp-gguf`, whose model card gives its licence as « other »; the audio.cpp engine itself is Apache-2.0 (see External Binaries) |
 | `audiocpp/ced-base-f32.gguf` | Apache-2.0 | CED — Consistent Ensemble Distillation audio tagger. GGUF conversion published by the audio.cpp project (`audio-cpp/audio.cpp-gguf`, `CED-GGUF/`), which declares Apache-2.0 for this family. Its five hundred and twenty-seven class names come from the AudioSet ontology, published by Google under CC-BY-4.0; none of AudioSet's recordings are included |
@@ -44,8 +46,10 @@ they allow.
 | `text2midi-v2-fp16/croisee.onnx`, `text2midi-v2-fp16/pas.onnx` | Apache-2.0 | AMAAI Lab — text2midi, same weights: the MIDI decoder, exported to ONNX with FP16 computation for Attic, as above |
 | `text2midi-v2/vocab_remi.json`, `text2midi-v2-fp16/vocab_remi.json` | Apache-2.0 | AMAAI Lab — text2midi, the REMI vocabulary `vocab_remi.pkl` (a MidiTok 3.0.3 tokenizer) at commit `9bc9147`, rewritten as JSON |
 | `text2midi-v2/spiece.model`, `text2midi-v2-fp16/spiece.model` | Apache-2.0 | Google — the SentencePiece model of FLAN-T5 (`google/flan-t5-base`), taken byte-for-byte |
+| `skytnt-midi/model_base.onnx`, `skytnt-midi/model_token.onnx`, `skytnt-midi/config.json` | Apache-2.0 | SkyTNT — midi-model tv2o-medium (`SkyTNT/midi-model`, `skytnt/midi-model-tv2o-medium`), exact ONNX graphs and configuration published by the author. The tokenizer is ported to TypeScript in `src/audio/skytnt/` from the Apache-2.0 `midi_tokenizer.py` |
 | `stable-audio-3-small-sfx/` | Stability AI Community License; **Gemma Terms of Use** for its text encoder | Stability AI — Stable Audio 3 small-sfx (ONNX export by lsb and bgkb). The archive carries the agreement (`LICENSE.md`), the Gemma Terms of Use (`LICENSE_GEMMA.md`) and their `NOTICE` (see the notes on Stable Audio 3 and Gemma below) |
 | `kokoro-82m/` | Apache-2.0 | hexgrad — Kokoro-82M (`hexgrad/Kokoro-82M`), ONNX export by onnx-community (`onnx-community/Kokoro-82M-v1.0-ONNX`): the 8-bit weights, the configuration, the tokenizer and the voices |
+| `openutau/Chiaki/` | **CHiAKi voicebank terms** (see the licence exception below); vocoder `dsvocoder/chiaki_vocoder_2026.12.1.onnx` under Apache-2.0 | Suzukaze Chiaki (Chiaki.C) — CHiAKi v1.8.1 DiffSinger voicebank, 81 files, 514 923 554 bytes uncompressed (`Chiaki.zip`, 451 351 649 bytes, sha256 `3fed3be7766f8f5c87be031fa808f74b7fdfa87a5db5fc3577839dcb84668ef8`), Hugging Face repository `chiakic/chiaki-diffsinger` at revision `43420b4815c1853691eab7e53837a66c093479f5`. Vocoder `chiaki_vocoder 2026.12.1` by Chiaki.C, Apache-2.0; training data VocalSet (CC BY 4.0) and NIT SONG070 F001 (CC BY 3.0). The DiffSinger engine is Team OpenVPI, Apache-2.0; OpenUtau.Cli is the MIT OpenUtau-Chiaki fork, see External Binaries |
 | `sdxs-512-texte-image/` | CreativeML Open RAIL++-M (`openrail++`), **with use-based restrictions** | IDKiro — SDXS-512-0.9 (`IDKiro/sdxs-512-0.9`; Song et al., « SDXS: Real-Time One-Step Latent Diffusion Models with Image Conditions »), exported to ONNX and quantised to 8 bits for Attic; TAESD decoder by madebyollin (`madebyollin/taesd`, MIT). The archive's `README.md` gives the licence, its address and its use-based restrictions, which bind anyone who uses or redistributes the model, and records that SDXS was distilled from SD-Turbo |
 | `vosk-model-small-fr-0.22.tar.gz` | Apache-2.0 | Alpha Cephei — Vosk small French model, version 0.22 |
 | `vosk-model-small-en-us-0.15.tar.gz` | Apache-2.0 | Alpha Cephei — Vosk small US English model, version 0.15 |
@@ -56,6 +60,7 @@ they allow.
 | `acestep/acestep-v15-turbo-Q6_K.gguf`, `acestep/acestep-v15-base-Q6_K.gguf`, `acestep/acestep-v15-sft-Q6_K.gguf` | MIT | ACE-Step — the three denoisers of ACE-Step 1.5 (turbo, base and supervised fine-tune), converted to GGUF by Serveurperso |
 | `acestep/vae-BF16.gguf` | MIT | ACE-Step — the audio VAE of ACE-Step 1.5, converted to GGUF by Serveurperso |
 | `audiocpp/muscriptor-small-f32.gguf` | **Non-commercial use only** (CC-BY-NC-4.0, https://creativecommons.org/licenses/by-nc/4.0/) | MuScriptor — muscriptor-small, converted to GGUF by the audio.cpp project, whose repository declares CC-BY-NC-4.0 for the original model. Redistributed on the same footing as the Demucs weights (see the note below): non-commercial use only |
+| `audiocpp/muscriptor-medium-f32.gguf` | **Non-commercial use only** (CC-BY-NC-4.0, https://creativecommons.org/licenses/by-nc/4.0/) | Mirelo and Kyutai — MuScriptor medium (307M parameters), converted to GGUF F32 by the audio.cpp project, which declares CC-BY-NC-4.0 for the original model. Same conditions of use as the small variant; redistributed on the same footing as the Demucs weights (see the note below): non-commercial use only |
 | `audiocpp/qwen3-asr-0.6b-q8_0.gguf` | Apache-2.0 | Qwen — Qwen3-ASR-0.6B (`Qwen/Qwen3-ASR-0.6B`), converted to GGUF by the audio.cpp project |
 | `audiocpp/parakeet-tdt-0.6b-v3-q8_0.gguf` | CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/) | NVIDIA — Parakeet-TDT 0.6B v3 (`nvidia/parakeet-tdt-0.6b-v3`). Changed: converted to GGUF and quantised to 8 bits by the audio.cpp project |
 | `audiocpp/apollo-orig.gguf` | CC-BY-SA-4.0 (https://creativecommons.org/licenses/by-sa/4.0/) | Apollo — JusperLee (`JusperLee/Apollo`). Changed: converted to GGUF by the audio.cpp project; the converted file is redistributed under the same licence |
@@ -174,6 +179,28 @@ Prohibited Use Policy, and the restrictions bind anyone who uses or redistribute
 > l'employait, le « Transcripteur MIDI », a été retiré, la « Transcription MIDI » faisant le même
 > travail. L'asset reste publié sur la release `assets` et n'est plus téléchargé par l'application.
 
+#### Note — CHiAKi voicebank (`openutau/Chiaki/`), licence exception
+
+CHiAKi v1.8.1 is the voice of Attic's « Chanter une mélodie » component. Its archive is **not
+mirrored on Attic's `assets` release**: it is downloaded from Hugging Face at a pinned revision
+(`43420b4815c1853691eab7e53837a66c093479f5` of `chiakic/chiaki-diffsinger`) and checked against
+its SHA-256 (`3fed3be7766f8f5c87be031fa808f74b7fdfa87a5db5fc3577839dcb84668ef8`).
+
+**Decision of the owner of Attic, 2026-12-17:** an exception to the rule that models are mirrored
+on the `assets` release, based on the voicebank's own terms of use (`https://chiaki.ch/en/character/chiaki#chiaki-terms`).
+The terms allow works made with the voice to be used and sold commercially with credit, and allow
+the voicebank to be embedded in an application and distributed with it; they forbid distributing
+the voicebank on its own — to share it, one links to the official download page. The archive is
+451 351 649 bytes, below the two-gigabyte release-asset ceiling, so its size is not the reason
+for the exception; the licence is. The exception is recorded here, in `scripts/modeles.cjs`
+(`rediffusable: false`, with its reason and note) and in `scripts/modeles.test.ts`.
+
+Required credit for a published render: **« Vocal: CHiAKi (DiffSinger) »**; the component's notice
+names the voice and its version, and carries this credit. The bundled vocoder, `chiaki_vocoder_2026.12.1`, is
+licensed separately under Apache-2.0 (`dsvocoder/LICENSE`, `dsvocoder/NOTICE.txt`); the
+DiffSinger engine is Apache-2.0 (Team OpenVPI). The French language is classified « Practicing »
+by the author; English is native.
+
 #### Note — genre classifier (`model_genre.onnx`)
 
 This file is a HuBERT fine-tune exported to ONNX. Its upstream repository declared no licence and
@@ -269,6 +296,7 @@ Fabien Couprie wrote; it claims no right over those texts. The files are shipped
 | Binary | License | Copyright |
 |---|---|---|
 | `songsee` (CLI) | MIT | Copyright (c) Peter Steinberger / openclaw — Spectrogram/visualization CLI (https://github.com/openclaw/songsee), pinned at v0.1.3 |
+| `OpenUtau.Cli` (`bin/openutau/`, without any voicebank) | MIT | Copyright (c) 2014 StAkira and OpenUtau contributors — OpenUtau (https://github.com/openutau/OpenUtau), from the OpenUtau-Chiaki fork (https://github.com/chiakich/OpenUtau-chiaki) at v1.2.1; the DiffSinger engine is Team OpenVPI, Apache-2.0. Built with the .NET 10 SDK and Microsoft ONNX Runtime, MIT |
 | `acestep.cpp` (`ace-lm`, `ace-synth`, `ggml*`) | MIT | Copyright (c) ServeurpersoCom — local song generation on ggml (https://github.com/ServeurpersoCom/acestep.cpp), pinned at commit `de858d8e` |
 | `stable-diffusion.cpp` (`sd-cli`, `stable-diffusion.dll`, `ggml*`) | MIT | Copyright (c) 2023 leejet — image diffusion on ggml (https://github.com/leejet/stable-diffusion.cpp), pinned at commit `be48649`; ggml Copyright (c) 2023-2026 The ggml authors. Both licence texts ship next to the binaries |
 | `libwebp.dll`, `libwebpmux.dll`, `libsharpyuv.dll`, `webm.dll` (with stable-diffusion.cpp) | BSD-3-Clause | Copyright (c) Google Inc. — libwebp and libwebm, as built into the upstream stable-diffusion.cpp package |

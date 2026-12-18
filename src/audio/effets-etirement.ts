@@ -6,8 +6,9 @@
 import { etirerDuree } from "./commun";
 import { CANAUX_CONVOLUEUR } from "./effets-reverbe";
 import { traiterParPaires } from "./multicanal";
-import { valeurA } from "./courbe";
+import { valeurA, valeurUnique } from "./courbe";
 import { cyclesAccumules } from "./lfo";
+import { calerMouilleSurEntree, calerSortieSurEntree, melangerReverbesProgressif, normaliserReponseEnergie } from "./reverbes-niveau-rendu";
 
 export async function appliquerReverbeProgressive(
   entree: AudioBuffer,
@@ -39,34 +40,25 @@ export async function appliquerReverbeProgressive(
     }
   }
 
+  normaliserReponseEnergie(impulsion);
+
   const source = offline.createBufferSource();
   source.buffer = entree;
 
   const convolueur = offline.createConvolver();
+  // `normalize` AVANT `buffer` : le nœud applique sa normalisation à l'affectation du tampon.
+  convolueur.normalize = false;
   convolueur.buffer = impulsion;
-  convolueur.normalize = true;
-
-  const debut = Math.max(0, Math.min(100, debutPct)) / 100;
-  const fin = Math.max(0, Math.min(100, finPct)) / 100;
-  const fade = Math.max(0.5, Math.min(duree, dureeFadeSec));
-
-  const gainSec = offline.createGain();
-  gainSec.gain.setValueAtTime(1 - debut, 0);
-  gainSec.gain.linearRampToValueAtTime(1 - fin, fade);
-
-  const gainHumide = offline.createGain();
-  gainHumide.gain.setValueAtTime(debut, 0);
-  gainHumide.gain.linearRampToValueAtTime(fin, fade);
-
-  source.connect(gainSec);
-  gainSec.connect(offline.destination);
 
   source.connect(convolueur);
-  convolueur.connect(gainHumide);
-  gainHumide.connect(offline.destination);
-
+  convolueur.connect(offline.destination);
   source.start(0);
-  return offline.startRendering();
+  const humide = await offline.startRendering();
+  calerMouilleSurEntree(entree, humide);
+  const fade = Math.max(0.5, Math.min(humide.duration, dureeFadeSec));
+  const sortie = melangerReverbesProgressif(entree, humide, debutPct, finPct, fade);
+  calerSortieSurEntree(entree, sortie);
+  return sortie;
 }
 
 // ---------- Classificateur de genre audio ----------
@@ -119,7 +111,16 @@ export function ringModulator(
 }
 
 // Étirement glissant : le facteur d'étirement varie progressivement du début à la fin.
-export function etirementGlissant(buffer: AudioBuffer, facteurDebut: number, facteurFin: number): AudioBuffer {
+export function etirementGlissant(
+  buffer: AudioBuffer, facteurDebut: number | Float32Array, facteurFin: number | Float32Array,
+): AudioBuffer {
+  const debutFixe = valeurUnique(facteurDebut);
+  const finFixe = valeurUnique(facteurFin);
+  if (debutFixe !== null && finFixe !== null) return etirementGlissantFixe(buffer, debutFixe, finFixe);
+  return etirementGlissantCourbe(buffer, facteurDebut, facteurFin);
+}
+
+function etirementGlissantFixe(buffer: AudioBuffer, facteurDebut: number, facteurFin: number): AudioBuffer {
   const sr = buffer.sampleRate;
   const facteurMoyen = (facteurDebut + facteurFin) / 2;
   const longueurSortie = Math.max(256, Math.round(buffer.length * facteurMoyen));
@@ -165,6 +166,61 @@ export function etirementGlissant(buffer: AudioBuffer, facteurDebut: number, fac
     posDst += Math.max(0, etire.length - fenetreCrossfade);
   }
 
+  return resultat;
+}
+
+function etirementGlissantCourbe(
+  buffer: AudioBuffer, facteurDebut: number | Float32Array, facteurFin: number | Float32Array,
+): AudioBuffer {
+  const sr = buffer.sampleRate;
+  const nbSegments = Math.max(2, Math.min(50, Math.round(buffer.duration)));
+  const segmentLen = Math.floor(buffer.length / nbSegments);
+  const facteurs: number[] = [];
+  let somme = 0;
+  for (let s = 0; s < nbSegments; s++) {
+    const t = s / (nbSegments - 1);
+    const position = Math.min(buffer.length - 1, s * segmentLen + Math.floor(segmentLen / 2));
+    const debut = valeurA(facteurDebut, position);
+    const fin = valeurA(facteurFin, position);
+    const facteur = debut + (fin - debut) * t;
+    facteurs.push(facteur);
+    somme += facteur;
+  }
+  const longueurSortie = Math.max(256, Math.round(buffer.length * (somme / nbSegments)));
+  const resultat = new AudioBuffer({ numberOfChannels: buffer.numberOfChannels, length: longueurSortie, sampleRate: sr });
+  const fenetreCrossfade = Math.min(1024, Math.floor(segmentLen / 4));
+
+  let posSrc = 0;
+  let posDst = 0;
+  for (let s = 0; s < nbSegments; s++) {
+    const facteur = facteurs[s];
+    const debut = posSrc;
+    const fin = Math.min(buffer.length, debut + segmentLen);
+    const segment = new AudioBuffer({ numberOfChannels: buffer.numberOfChannels, length: fin - debut, sampleRate: sr });
+    for (let c = 0; c < buffer.numberOfChannels; c++) {
+      segment.getChannelData(c).set(buffer.getChannelData(c).subarray(debut, fin));
+    }
+    const etire = etirerDuree(segment, facteur);
+
+    for (let c = 0; c < buffer.numberOfChannels; c++) {
+      const srcEtire = etire.getChannelData(c);
+      const dst = resultat.getChannelData(c);
+      if (s === 0) {
+        for (let i = 0; i < srcEtire.length && posDst + i < longueurSortie; i++) dst[posDst + i] = srcEtire[i];
+      } else {
+        for (let i = 0; i < srcEtire.length && posDst + i < longueurSortie; i++) {
+          if (i < fenetreCrossfade && posDst + i - fenetreCrossfade >= 0) {
+            const fade = i / fenetreCrossfade;
+            dst[posDst + i - fenetreCrossfade] = dst[posDst + i - fenetreCrossfade] * (1 - fade) + srcEtire[i] * fade;
+          } else if (posDst + i < longueurSortie) {
+            dst[posDst + i] = srcEtire[i];
+          }
+        }
+      }
+    }
+    posSrc = fin;
+    posDst += Math.max(0, etire.length - fenetreCrossfade);
+  }
   return resultat;
 }
 

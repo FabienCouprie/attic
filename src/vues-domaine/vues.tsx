@@ -5,7 +5,7 @@
 // « avant » et « après » veulent dire, comment on en trouve une — et la liste ci-dessous, qui nomme
 // des identifiants de composants AUDIO, avec les modules de vues qui vont avec.
 //
-// LE COMPTE SE LIT SUR LE FICHIER, et nulle part ailleurs : **87 entrées**, nommant 90 identifiants
+// LE COMPTE SE LIT SUR LE FICHIER, et nulle part ailleurs : **87 entrées**, nommant 91 identifiants
 // de composants par `parId` — un composant peut porter plusieurs identifiants, par alias —, et
 // **22 modules de vues** importés ci-dessous. Ces chiffres sont ceux de ce fichier-ci : ils ne sont
 // pas recopiés dans une seconde liste, parce qu'une liste recopiée vieillit.
@@ -38,7 +38,7 @@ import { CercleGammeVue } from "./CercleGammeVue";
 import { CercleMelodiqueVue, CercleRythmiqueVue } from "./CercleVue";
 import { VueExtraitVideo, VueFilmCercle, VueFilmProduit, VueMontageVideo, VuePistesMultiples, VueVideoMuette } from "./vues-video";
 import { VueMontage } from "./vues-montage";
-import { VueFormeOnde, VueSelecteurMultiZones, VueUploadAudio, VueUploadImage, VueUploadPdf, VueUploadSvg } from "./vues-fichiers";
+import { VueDepotAudio, VueFormeOnde, VueSelecteurMultiZones, VueUploadAudio, VueUploadImage, VueUploadPdf, VueUploadSvg } from "./vues-fichiers";
 import { VueExplorateur } from "./vues-explorateur";
 import { VueLecteurMusique } from "./vues-lecteur";
 import { VueUploadIR, VueUploadMidi, VueUploadOnnx, VueUploadPd } from "./vues-midi";
@@ -49,7 +49,9 @@ import { VueADSR, VueComparateurAB, VueDetecteurAccords, VueEmotions, VueGenerat
 import { VueGestionNodes, VueJuliaProcessor, VuePythonProcessor } from "./vues-code";
 import { VueAnimationSvg, VueAttracteurIFS, VueColorSynth, VueComparaisonEsth, VueCouleurSunoIA, VueEsthetique, VueAccordMets, VueGalerieExposition, VueGout, VueGravure, VueImageDepuisAudio, VuePochette, VueRenduImage, VueTraceCourbe, VueVexFlow, VueVuMetre } from "./vues-images";
 import { VueDemonstration, VueFilmApplication, VueModifierTexte, VueSortieTexte, VueSourceTexte } from "./vues-texte";
-import { VueCarteSonore, VueCoordonneesSurCarte, VueCourbe } from "./vues-cartes";
+import { VueCarteSonore, VueCoordonneesSurCarte, VueCourbe, VueFichierEnregistrable } from "./vues-cartes";
+import { CourbeLibreVue } from "./CourbeLibreVue";
+import { MelangeSoundFontVue } from "./MelangeSoundFontVue";
 import { declarerVues, parId } from "../ui/registre-vues";
 
 // ── Plusieurs pistes sur un axe commun ──
@@ -60,6 +62,10 @@ declarerVues([
   // Enregistreur et entrée micro : la logique d'enregistrement est dans l'inspecteur,
   // pas dans une vue avant (évite le décalage du handle de sortie).
   { correspond: parId("generateur-courbe", "suiveur-caracteristique"), vue: VueCourbe, position: "avant" },
+  // La courbe libre est SON PROPRE ÉDITEUR : sa vue est le tracé, pas un aperçu d'un résultat.
+  { correspond: parId("courbe-libre"), vue: CourbeLibreVue, position: "avant" },
+  // Le mélange porte son propre lecteur vivant à trois gains : le lecteur générique ferait doublon.
+  { correspond: parId("melange-soundfont"), vue: MelangeSoundFontVue, position: "avant", porteLecteur: true },
   // L'arbre rythmique se dessine : la notation en listes reste la source de verite, la vue l'ecrit.
   { correspond: parId("arbre-rythmique"), vue: ArbreRythmiqueVue, position: "avant" },
   { correspond: parId("visualiseur-forme-onde"), vue: VueFormeOnde, position: "avant" },
@@ -121,6 +127,7 @@ declarerVues([
   { correspond: parId("visualiseur-courbe"), vue: VueTraceCourbe, position: "avant" },
   { correspond: parId("attracteur-ifs"), vue: VueAttracteurIFS, position: "avant" },
   { correspond: parId("cercle-pulsant"), vue: VueAnimationSvg, position: "avant", porteLecteur: true },
+  { correspond: parId("rebond-sonore"), vue: VueAnimationSvg, position: "avant", porteLecteur: true },
   // Le film n'a aucun port : cette vue est le seul endroit où on le voit et d'où on l'écrit.
   { correspond: parId("cercle-film"), vue: VueFilmCercle, position: "avant" },
   // L'ACCORD METS-MUSIQUE A SA VUE À LUI, et les deux autres gardent la leur : il est le seul des
@@ -137,6 +144,7 @@ declarerVues([
   // deux autres. `contrat-vues-image.test.ts` le tient, et dit pourquoi la classification de pistes
   // reste sans graphique sur son nœud.
   { correspond: parId("texte-image-moss"), vue: VueRenduImage, position: "avant" },
+  { correspond: parId("texte-image-klein"), vue: VueRenduImage, position: "avant" },
   { correspond: parId("spectrogramme-fractal"), vue: VueRenduImage, position: "avant" },
   { correspond: parId("spectrogramme-image"), vue: VueRenduImage, position: "avant" },
   { correspond: (f) => f.startsWith("vexflow-"), vue: VueVexFlow, position: "avant", masqueMessage: true },
@@ -154,7 +162,9 @@ declarerVues([
   { correspond: parId("modifier-texte"), vue: VueModifierTexte, position: "avant" },
   { correspond: parId("demonstration"), vue: VueDemonstration, position: "apres" },
   { correspond: parId("film-application"), vue: VueFilmApplication, position: "apres" },
-  { correspond: parId("entree-audio", "sampler-personnalise"), vue: VueUploadAudio, position: "avant", porteLecteur: true },
+  { correspond: parId("entree-audio", "sampler-personnalise", "metadonnees-audio"), vue: VueUploadAudio, position: "avant", porteLecteur: true },
+  { correspond: parId("ecrire-metadonnees-audio"), vue: VueDepotAudio, position: "avant" },
+  { correspond: parId("ecrire-metadonnees-audio"), vue: VueFichierEnregistrable, position: "avant" },
   { correspond: parId("entree-image"), vue: VueUploadImage, position: "avant" },
   { correspond: parId("entree-image"), vue: VueRenduImage, position: "avant" },
   { correspond: parId("lecteur-svg"), vue: VueUploadSvg, position: "avant" },

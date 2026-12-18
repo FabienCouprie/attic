@@ -63,6 +63,17 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/contrat-controles.mjs\"",
+            "timeout": 30
+          }
+        ]
+      }
     ]
   }
 }

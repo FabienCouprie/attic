@@ -108,10 +108,12 @@ async function listeAmont(depot) {
   const api = `https://huggingface.co/api/${depot.sorte}/${depot.nom}?blobs=true`;
   const rep = await chercher(api, 60);
   if (!rep.ok) throw new Error(`HTTP ${rep.status} sur l'index de ${depot.nom}`);
-  const json = await rep.json();
+  // La forme que l'API de Hugging Face rend, lue sans être vérifiée : le filtre écarte ce qui n'a
+  // pas de taille, ce que TypeScript ne voit pas au `map`.
+  const json = /** @type {{ siblings?: { rfilename: string, size?: number }[] }} */ (await rep.json());
   const fichiers = (json.siblings || [])
     .filter((s) => typeof s.size === "number" && depot.retenu(s.rfilename))
-    .map((s) => ({ nom: s.rfilename, octets: s.size }))
+    .map((s) => ({ nom: s.rfilename, octets: /** @type {number} */ (s.size) }))
     .sort((a, b) => a.nom.localeCompare(b.nom));
   if (fichiers.length === 0) {
     throw new Error(`${depot.nom} ne porte plus rien de ce qu'on lui demande : sa forme a changé.`);

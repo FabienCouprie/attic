@@ -87,6 +87,7 @@ const EXEMPTES: Record<string, string> = {
   "magenta-interpoler-midi": "un modèle engendre les notes entre deux fichiers, comme au précédent",
   "magenta-generer-batterie": "un modèle engendre une batterie, sur le canal 10",
   "magenta-humaniser-groove": "un modèle rejoue une batterie, sur le canal 10",
+  "continuer-midi-skytnt": "un modèle écrit la suite en jetons neufs, sans pitch bend",
 };
 
 const fichesMidiMidi = () => toutesLesFiches.filter((f) =>

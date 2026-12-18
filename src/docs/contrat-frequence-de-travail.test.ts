@@ -91,6 +91,7 @@ describe("la fréquence de travail", () => {
     const RAISONS: Record<string, string> = {
       "audio/frequence-de-travail.ts": "c'est lui qui déclare les quatre valeurs et le défaut",
       "audio/frequence-source.ts": "les listes de fréquences valides d'un en-tête MP3 et AAC",
+      "audio/metadonnees-fichier.ts": "la table des fréquences d'échantillonnage valides d'un en-tête MPEG : une contrainte de format, comme frequence-source.ts",
       "audio/convertir-frequence.ts": "la bande passante du rééchantillonneur, 20 kHz sur 44,1 : une proportion de la plus basse des deux fréquences, et non une fréquence de travail",
       "audio/io.ts": "l'encodeur MP3 n'accepte que 32 000, 44 100 et 48 000 : une contrainte de format",
       "audio/clavier-banque.ts": "le repli quand une banque ne dit pas la fréquence de ses zones",

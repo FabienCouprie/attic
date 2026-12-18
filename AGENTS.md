@@ -1,7 +1,7 @@
 # AGENTS.md — travailler sur Attic
 
 Attic est un éditeur nodal pour la musique et le son : Electron, Vite, React 19, TypeScript,
-554 composants. Le cœur (`src/core/`) ignore l'audio ; l'audio est un adaptateur branché dessus
+564 composants. Le cœur (`src/core/`) ignore l'audio ; l'audio est un adaptateur branché dessus
 (voir `PORTING-A-DOMAIN.md`). L'interface et les notices sont bilingues français / anglais.
 
 **La règle qui gouverne toutes les autres : ici, une affirmation se mesure.** Un chiffre annoncé
@@ -45,6 +45,9 @@ pour empêcher.
 - **Aucun commit sans ordre explicite.** Travailler, vérifier, rendre compte ; attendre la demande.
 - **Aucune publication sans accord séparé** : pousser et ouvrir une pull request sont deux
   décisions distinctes de celle de committer.
+- **Une pull request n'est dite prête qu'avec ses contrôles distants verts.** Après une poussée ou
+  l'ouverture d'une PR, lire `gh pr checks <n>` et attendre ; un rouge se corrige sur la branche, se
+  pousse, puis les contrôles se relisent (contrat `scripts/contrat-controles.mjs`).
 - **Messages de commit en français, sans accents**, dans la forme `type(portee): resume`. Corps en
   paragraphes courts et capitalisés, qui disent ce qui a été mesuré. Terminer par la ligne de
   co-signature que l'outil impose.
@@ -55,7 +58,7 @@ pour empêcher.
   cohérentes qu'en un point de l'arbre : les régénérer avant de committer, et préférer un commit
   entier à plusieurs commits dont certains échoueraient à leurs propres gardes.
 
-## 3. Les sept contrats
+## 3. Les huit contrats
 
 Ils sont vérifiés automatiquement sous Claude Code, par les hooks déclarés dans
 `.claude/settings.json`. **Un autre harnais ne les déclenchera pas : ils s'appliquent quand même.**
@@ -140,6 +143,30 @@ git fetch origin && git rev-list --merges --parents HEAD..origin/master
 `git cherry-pick`, pousser cette branche et ouvrir une pull request pour elle. La même condition
 couvre la règle voisine : **une branche neuve après chaque fusion**, un commit ajouté sur une
 branche déjà fusionnée n'étant dans aucune pull request.
+
+### `scripts/contrat-controles.mjs` — ce qu'une pull request doit vérifier avant d'être dite prête
+
+**Après une poussée ou l'ouverture d'une pull request, lire les contrôles distants et attendre
+qu'ils soient tous verts avant de la dire prête.** Les vérifications locales ne voient pas CodeQL :
+le 2026-12-15, la PR #719 a été poussée avec `tsc`, `oxlint` et les tests ciblés verts, mais CodeQL
+rouge (`Incomplete multi-character sanitization` sur un `.replace(/<[^>]+>/g, "")` de
+`audio/metadonnees-fichier.ts`). Le rouge n'est apparu qu'après la poussée.
+
+Le contrat lit la pull request ouverte de la branche courante par `gh pr view --json` et son
+`statusCheckRollup`. Un contrôle terminé avec `SUCCESS`, `NEUTRAL` ou `SKIPPED` est vert ; un
+contrôle non terminé est en attente ; tout le reste est rouge, y compris une annulation ou un délai
+dépassé. Sans aucun contrôle publié, la PR n'est pas prête. Branché en `Stop`, il rend la main avec
+le code 2 tant qu'un contrôle n'est pas vert, et nomme ce qui bloque.
+
+```bash
+gh pr checks <numéro> --watch
+```
+
+**La sortie** : attendre ; si un contrôle est rouge, corriger sur la branche, pousser, puis relire
+les contrôles jusqu'à ce que tous soient verts. **Ce qu'il ne voit pas** : un dépôt hors réseau ou
+sans `gh` (il se tait pour ne pas casser la session), et une poussée qui ne concerne aucune pull
+request ouverte. La règle vaut dans tous les cas, y compris pour un harnais qui n'exécute pas les
+hooks.
 
 ### `scripts/contrat-arbre.mjs` — où une session a le droit de travailler
 
@@ -279,7 +306,7 @@ Ceux-là ne dépendent d'aucun harnais : `npx vitest run` les heurte tous.
   aucun fichier neuf ne dépasse quatre cents lignes de code, les quinze qui la dépassaient déjà ne
   grossissent plus, et celui qui redescend dans la norme sort de la dette. Elle ne peut que
   décroître, et la liste est dans `src/docs/generer-compte-lignes.test.ts`.
-- **`tests-e2e/empreintes.json` + `empreintes.spec.ts`** — l'empreinte du son de 94 composants
+- **`tests-e2e/empreintes.json` + `empreintes.spec.ts`** — l'empreinte du son de 95 composants
   surveillés, valeur efficace et crête à neuf décimales, plus leur message. Toute modification qui
   altère une sortie fait échouer ce test. Pour l'étendre :
 
@@ -289,6 +316,18 @@ DEV_URL=http://localhost:5175 ECRIRE_EMPREINTES=1 npx playwright test tests-e2e/
 
   **Relire le diff avant de committer** : une empreinte qui change est soit un progrès voulu, soit
   exactement le défaut que ce fichier existe pour attraper.
+- **`tests-e2e/empreintes-catalogue.json` + `empreintes-catalogue.spec.ts`** — la base complète :
+  l'empreinte des composants que le banc mesure reproductibles hors de la base rapide, chacun avec
+  ses conditions de mesure (graine épinglée à 1, entrées nourries, réglage imposé). Elle tourne dans
+  la passe e2e hebdomadaire, non sur les pull requests. Un composant s'y ajoute par son entrée,
+  `"empreintes": null`, puis :
+
+```bash
+ECRIRE_EMPREINTES_CATALOGUE=1 npx playwright test tests-e2e/empreintes-catalogue.spec.ts
+```
+
+  Seules les entrées sans empreinte s'écrivent ; une empreinte écrite ne se réécrit que nommée par
+  `REECRIRE=<id>`. Une passe ne s'arrête pas au premier échec, elle les rend tous.
 - **`tests-e2e/empreintes-exemples.json` + `empreintes-exemples.spec.ts`** — l'empreinte du son que
   rend **chaque exemple livré**, chaîne entière, un relevé par aperçu audio. Là où la base
   précédente surveille des composants **isolés** nourris d'un son d'essai, celle-ci surveille ce
@@ -350,10 +389,11 @@ npm run test:lexique-dictee
 - **`src/docs/couverture-empreintes.test.ts`** — refuse qu'un worker de calcul existe sans être
   réclamé par un composant surveillé, et exige que tout dialogue de worker soit inscrit dans la
   liste qu'il consulte. Sortir un calcul du fil force donc à étendre la surveillance. **Il tient
-  aussi le catalogue entier** : chaque composant est dans la base, ou déclaré dans
-  `tests-e2e/empreintes-hors-de-portee.json` sous une raison d'une liste fermée, avec le détail
-  qu'elle exige. Ce qu'une raison affirme du registre y est vérifié, et la dette « à empreindre »
-  ne fait que décroître. Un composant neuf qui n'a ni l'un ni l'autre le fait tomber.
+  aussi le catalogue entier** : chaque composant est dans la base rapide ou dans la base complète,
+  jamais les deux, ou déclaré dans `tests-e2e/empreintes-hors-de-portee.json` sous une raison d'une
+  liste fermée, avec le détail qu'elle exige. Ce qu'une raison affirme du registre y est vérifié,
+  les réglages que la base complète impose existent, et la dette « à empreindre » ne fait que
+  décroître. Un composant neuf qui n'a ni l'un ni l'autre le fait tomber.
 - **`tests-e2e/banc-mesure.ts`** — l'instrument de mesure d'un composant, qui porte cinq précautions
   écrites en tête de fichier : prouver la version chargée, un composant par page neuve, mesurer le
   gel par `MessageChannel` (zéro message signifie un gel **total**, non l'absence de gel), une
@@ -494,8 +534,11 @@ COMPOSANTS=boite-groove,markov-midi npm run graines
 
   Il lance chaque composant à graine fixée **deux fois** et compare ce qu'il entend. La liste vient
   du rôle `graine: true` au **registre**, jamais du libellé, et la valeur est ramenée dans la plage
-  du réglage. Le registre porte **105 composants à graine** depuis le 2026-12-05, « Composer un
-  MIDI » étant né avec la sienne ce jour-là, « Composer à la SoundHelix » ayant gagné la sienne le
+  du réglage. Le registre porte **110 composants à graine** depuis le 2026-12-18, « Rebond sonore »
+  l'ayant reçue ce jour-là ; « Chanter une mélodie » et les deux composants SkyTNT étaient nés avec la
+  leur le 2026-12-17 ; « Texte → image (Klein) » l'était le même jour ; « Composer un MIDI »
+  l'était le 2026-12-05,
+  « Composer à la SoundHelix » ayant gagné la sienne le
   2026-11-29 en se réglant par styles ; les accords joués et
   la gamme jouée ayant gagné la leur le 2026-11-14, la corde pincée la sienne le lendemain, le
   « Dither » étant né avec la sienne le même jour, « Harmoniser (Coconet) », « Harmoniser à quatre
@@ -548,6 +591,7 @@ jamais vu rouge ne garde rien.
 
 ## 6. Les pièges relevés, et comment ne pas y retomber
 
+- **Un identifiant interne n'est pas un texte d'interface.** L'identifiant enregistré `noeud-3` porte un préfixe français : l'interface anglaise ne le montre pas brut. Toute valeur venue des données (identifiant, clé, message ou libellé composé) qui s'affiche passe par une transformation ou une traduction. `src/docs/vues-anglais.test.ts` ne voit que les littéraux du JSX, pas un texte composé affiché par une variable ; un cas de rendu en anglais est donc requis pour ces valeurs.
 - **Le substitut pris pour la propriété.** `grep AudioBuffer` n'est pas « dépend du Web Audio » ;
   `rmsApres < rmsAvant` n'est pas « le bruit a été retiré ». `DEPENDANCES-AUDIO.md` dit la classe de
   chaque module audio — *rendu*, *récipient*, *pur* : la lire au lieu de la deviner.
@@ -589,7 +633,7 @@ jamais vu rouge ne garde rien.
 | Choisir **entre des composants** qui couvrent le même besoin | `FAMILLE=nom npm run comparer` : ce qui les sépare et de combien, mesuré sur le même son d'essai — jamais écrit à la main |
 | **Entendre** ce qu'un composant ou une famille produit | `COMPOSANT=id npm run ecouter`, ou `FAMILLE=nom` : des WAV dans `ECOUTE/`, le son d'essai sec avec eux |
 | **Lancer un graphe entier** et entendre ce qu'il rend | `GRAPHE=nom npm run executer` : l'état et le message de chaque nœud, le WAV de chaque aperçu dans `EXECUTION/` — le seul verbe qui voie des composants **câblés ensemble** |
-| **Entendre tout le catalogue** sur un même son | `CATALOGUE=1 npm run catalogue` : un clip par sortie des 384 composants qui rendent de l'audio, bornés à six secondes, dans `CATALOGUE/` avec leur manifeste |
+| **Entendre tout le catalogue** sur un même son | `CATALOGUE=1 npm run catalogue` : un clip par sortie des 388 composants qui rendent de l'audio, bornés à six secondes, dans `CATALOGUE/` avec leur manifeste |
 | Savoir **ce qu'un réglage change**, et non ce qu'il vaut | `COMPOSANT=id REGLAGE=nom VALEURS=a,b,c npm run varier` : un clip par valeur, un tableau par tranches avec la colonne de l'entrée, et le réglage déclaré **inerte** s'il ne bouge ni l'énergie ni la crête |
 | Vérifier qu'**aucun message ne reste en français** dans l'interface anglaise | `ANGLAIS=1 npm run messages-anglais` : chaque fiche lancée sur le banc en anglais, son message et son erreur passés au détecteur du registre — le texte en dur des vues est tenu par `src/docs/vues-anglais.test.ts` |
 | Vérifier qu'une **graine déclarée tient**, sur le son | `npm run graines` : chaque composant à graine lancé deux fois à la même graine, empreintes comparées — le contrat structurel des graines ne regarde pas le son |

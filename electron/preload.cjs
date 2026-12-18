@@ -34,6 +34,12 @@ contextBridge.exposeInMainWorld("api", {
   text2midiEncoder: (options) => ipcRenderer.invoke("text2midi:encoder", options),
   text2midiPas: (options) => ipcRenderer.invoke("text2midi:pas", options),
   text2midiLiberer: (options) => ipcRenderer.invoke("text2midi:liberer", options),
+  // midi-model de SkyTNT : la boucle de génération vit dans la page ; ici, les deux graphes et leurs caches.
+  skytntOuvrir: (options) => ipcRenderer.invoke("skytnt:ouvrir", options),
+  skytntDemarrer: () => ipcRenderer.invoke("skytnt:demarrer"),
+  skytntBasePas: (options) => ipcRenderer.invoke("skytnt:base", options),
+  skytntTokenPas: (options) => ipcRenderer.invoke("skytnt:token", options),
+  skytntLiberer: (options) => ipcRenderer.invoke("skytnt:liberer", options),
   // Les cartes que DirectML peut prendre, par leur nom, pour le réglage « Calcul ». Vide sous Linux.
   cartesDirectML: () => ipcRenderer.invoke("directml:cartes"),
   noterTrancheEsthetique: (options) => ipcRenderer.invoke("esthetique:noter-tranche", options),
@@ -83,6 +89,10 @@ contextBridge.exposeInMainWorld("api", {
   // Un fichier écrit par morceaux, qu'`ecrireFichier` a créé : voir `ipc-ecriture-au-fil.cjs`.
   ajouterAuFichier: (chemin, buffer) => ipcRenderer.invoke("fichier:ajouter", { chemin, buffer }),
   reecrireDansFichier: (chemin, position, buffer) => ipcRenderer.invoke("fichier:reecrire", { chemin, position, buffer }),
+  // Un lot en un fichier, sous un nom de travail jusqu'à sa fin (D72-A, D73-A) : voir `lots-en-cours.cjs`.
+  ouvrirLot: (cible, total) => ipcRenderer.invoke("lot:ouvrir", { cible, total }),
+  avancerLot: (id, passes) => ipcRenderer.invoke("lot:avancer", { id, passes }),
+  cloreLot: (id, achever) => ipcRenderer.invoke("lot:clore", { id, achever }),
   // Un SVG et son titre imprimés en PDF : rend { pdf }, { refus } ou { echec }, voir `ipc-pdf.cjs`.
   svgVersPdf: (demande) => ipcRenderer.invoke("pdf:depuis-svg", demande),
   copierFichier: (source, cible) => ipcRenderer.invoke("fichier:copier", { source, cible }),
@@ -166,6 +176,9 @@ contextBridge.exposeInMainWorld("api", {
     return () => ipcRenderer.removeListener("acestep:progression", ecouteur);
   },
 
+  // Chanter une mélodie, par OpenUtau.Cli et la voix CHiAKi.
+  openutauRendre: (options) => ipcRenderer.invoke("openutau:rendre", options),
+
   // La transcription d'un audio en MIDI, par audio.cpp. Même désabonnement, même raison.
   muscriptorTranscrire: (options) => ipcRenderer.invoke("muscriptor:transcrire", options),
   muscriptorProgression: (callback) => {
@@ -179,6 +192,13 @@ contextBridge.exposeInMainWorld("api", {
     const ecouteur = (_e, etat) => callback(etat);
     ipcRenderer.on("sdcpp:progression", ecouteur);
     return () => ipcRenderer.removeListener("sdcpp:progression", ecouteur);
+  },
+  // Une image tirée d'un texte ou d'une référence, par stable-diffusion.cpp et FLUX.2 [klein].
+  sdcppKlein: (options) => ipcRenderer.invoke("sdcpp:klein", options),
+  sdcppKleinProgression: (callback) => {
+    const ecouteur = (_e, etat) => callback(etat);
+    ipcRenderer.on("sdcpp:klein:progression", ecouteur);
+    return () => ipcRenderer.removeListener("sdcpp:klein:progression", ecouteur);
   },
   chatterboxConvertir: (options) => ipcRenderer.invoke("chatterbox:convertir", options),
   chatterboxConversionProgression: (callback) => {

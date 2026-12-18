@@ -327,7 +327,7 @@ jobs:
           node scripts/verify-bundled-resources.cjs --paquet release/linux-unpacked/resources
           # LES OUTILS DOIVENT RESTER EXÉCUTABLES DANS LE PAQUET : un binaire posé en 644 ne se
           # lance pas, et le nœud tomberait sur « permission denied » chez l'utilisateur.
-          for f in songsee/songsee acestep/ace-lm acestep/ace-synth audiocpp/audiocpp_cli sdcpp/sd-cli; do
+          for f in songsee/songsee acestep/ace-lm acestep/ace-synth audiocpp/audiocpp_cli sdcpp/sd-cli openutau/OpenUtau.Cli; do
             test -x "release/linux-unpacked/resources/bin/$f" || { echo "Non executable : $f"; exit 1; }
           done
           # LES DEUX CONTRÔLES DU JOB WINDOWS, pour les mêmes raisons : les modules requis sont dans

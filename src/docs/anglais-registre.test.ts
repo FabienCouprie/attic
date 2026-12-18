@@ -131,9 +131,18 @@ describe("familles de la palette", () => {
     // « Générateurs AI » ne tient que ce qui écrit par un modèle appris. Les deux se suivent dans la
     // palette, ce que cette règle cherche précisément à éviter : l'exception est donc écrite ici,
     // plutôt que la règle affaiblie.
+    // Et les trois menus « Gen AI midi (<algorithme>) », voulus par Fabien le 2026-12-17 : ils
+    // partagent leur préfixe et ne diffèrent que par le nom du modèle, ce que la règle prendrait
+    // pour une terminaison divergente.
     const PAIRES_VOULUES = new Set([
       "Entrées : Génération / Générateurs AI",
       "Entrées : Générateurs AI / Génération",
+      "Entrées : Gen AI midi (text2midi) / Gen AI midi (midigenai)",
+      "Entrées : Gen AI midi (midigenai) / Gen AI midi (text2midi)",
+      "Entrées : Gen AI midi (text2midi) / Gen AI midi (SkyTNT)",
+      "Entrées : Gen AI midi (SkyTNT) / Gen AI midi (text2midi)",
+      "Entrées : Gen AI midi (midigenai) / Gen AI midi (SkyTNT)",
+      "Entrées : Gen AI midi (SkyTNT) / Gen AI midi (midigenai)",
     ]);
     const doublons: string[] = [];
     const parUnivers = new Map<string, Set<string>>();

@@ -129,7 +129,7 @@ jobs:
       # s'arrête avant d'entrer.
       #
       # `tests-e2e/empreintes.json` certifie que le son d'un composant n'a pas changé : deux nombres
-      # par sortie, valeur efficace et crête, pour 94 composants et 43 workers de calcul. C'est le
+      # par sortie, valeur efficace et crête, pour 95 composants et 43 workers de calcul. C'est le
       # seul garde du dépôt qui regarde l'EFFET du code et non sa forme, et il ne sert à rien s'il ne
       # se rejoue pas. SA BASE A DÉRIVÉ TROIS SEMAINES sans que rien ne le dise, parce que la CI ne
       # lançait qu'un des 43 specs de bout en bout et que celui-ci n'en était pas. Les deux nombres
@@ -174,3 +174,11 @@ jobs:
             }
           }
           npm run test:empreintes
+
+      # ÉTAPE TEMPORAIRE, RETIRÉE AVANT LA FUSION. Décision E6-A de Fabien, le 2026-12-15 : la base
+      # complète (`tests-e2e/empreintes-catalogue.spec.ts`) n'a été vue passer que sur le poste qui
+      # l'a écrite, et seule la passe e2e hebdomadaire la lance, après la fusion. Elle tourne ici le
+      # temps de la pull request, sur le même coureur que la passe e2e, avec Chromium posé ci-dessus.
+      - name: Empreintes de la base complète (temporaire)
+        timeout-minutes: 45
+        run: npx playwright test tests-e2e/empreintes-catalogue.spec.ts --reporter=list

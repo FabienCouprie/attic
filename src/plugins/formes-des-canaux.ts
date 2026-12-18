@@ -45,7 +45,7 @@ export type AffichageGalerie = { htmlPath?: string; pistes?: { nom: string; url:
 /** Le profil de goût d'un son, que « Goût », « Parfum » et « Accord mets » produisent. */
 export type AffichageProfilGout = { profilGout?: { gout: string; part: number }[] };
 
-/** L'animation SVG que « Cercle pulsant » dessine. */
+/** L'animation SVG que « Cercle pulsant » et « Rebond sonore » dessinent. */
 export type AffichageAnimation = { animationSvg?: string };
 
 /** L'analyse esthétique d'un son, ou la comparaison de deux. */
@@ -66,6 +66,9 @@ export type AffichageDemonstration = { videoUrl?: string; taille?: number };
 
 /** Un film produit, à enregistrer : cinq exécuteurs vidéo le rendent. */
 export type AffichageFilm = { url?: string; nom?: string; octets?: number };
+
+/** Un fichier produit, à enregistrer par le bouton de sa vue. */
+export type AffichageFichier = { url?: string; nom?: string; octets?: number };
 
 // ── Ce qu'un exécuteur DÉSIGNE de ses entrées, sous `designe` ──
 
@@ -95,6 +98,22 @@ export type DesigneMontage = {
   sons?: Record<number, AudioBuffer>;
   /** Les notes des boîtes de la Maquette, en fractions de leur durée propre. */
   notes?: Record<number, { debut: number; duree: number; note: number }[]>;
+};
+
+/**
+ * Les trois couches du « Mélange SoundFont » et leurs réglages de rendu.
+ *
+ * Les couches restent dans `designe` pour survivre au déplacement du point rouge : un changement de
+ * `Position` périme le mélange rendu mais pas les trois sons déjà rendus, ce qui permet de les
+ * écouter en direct pendant qu'on règle le mélange.
+ */
+export type DesigneMelangeSoundFont = {
+  /** Une couche par son, dans l'ordre de Son 1, Son 2 et Son 3. */
+  couches?: AudioBuffer[];
+  /** Empreinte du MIDI, du SoundFont, des trois sons et du volume. */
+  signature?: string;
+  /** Ce qui a produit les couches, pour reconnaître des couches périmées après un changement de réglage. */
+  reglages?: { sons: number[]; volume: number };
 };
 
 /** Le film reçu par « Extrait vidéo ». */

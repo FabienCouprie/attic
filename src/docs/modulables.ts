@@ -134,6 +134,7 @@ export const ECARTES: Record<string, string> = {
   "partition-csound": "la courbe est sa matière : elle s'écrit, à l'attaque de chaque note, dans les p-fields réglés sur « Courbe », et ne pilote aucun réglage",
   "partition-aleatoire-csound": "la courbe module la densité des attaques par amincissement, une décision par attaque tirée : elle écrit une partition et non un son, qu'aucune valeur par échantillon n'aurait à suivre",
   "parole-vers-sequence": "sa transposition s'applique une fois par MOT, sur un numéro de note MIDI arrondi : quelques valeurs par seconde, et elle n'a de sens qu'au moment où une note se pose",
+  "pitch-progressif": "« Progression » est le pas ajouté à chaque reprise, un palier par passage, et le plan du montage, pauses comprises, se calcule avant le rendu ; une courbe n'y décide d'aucun instant du son",
   "sms-sinusoides-bruit": "une transposition nulle DÉCOUPE les partiels dans le son, une transposition non nulle les REFABRIQUE par addition : à 0,001 demi-ton, le rendu s'écarte déjà de celui à zéro de 113 % de sa valeur efficace, et son « Seuil » décide quels partiels sont suivis, par trames",
   // Le recensement lit les noms des réglages, non les cœurs : ces quatre-là portaient un réglage
   // d'une famille modulable, et leur cœur travaille par trames comme les sept ci-dessus.

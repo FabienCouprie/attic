@@ -7,7 +7,7 @@
 
 import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
-import { traduire } from "../i18n";
+import { langueCourante, traduire } from "../i18n";
 import { avecDoc } from "./notices";
 import { valeursParametre } from "../audio/courbe";
 
@@ -141,21 +141,46 @@ export const fiches: FicheAudio[] = ([
     id: "etirement-glissant", nom: "Étirement glissant", nomEn: "Slide Stretch", univers: "Traitement", famille: "Effets",
     resume: "Étirement dont le facteur varie progressivement du début à la fin.",
     resumeEn: "Time-stretch with a factor that gradually changes from start to end.",
-    entrees: [{ nom: "Audio", type: "audio", sousType: "stereo" }],
+    entrees: [
+      { nom: "Audio", type: "audio", sousType: "stereo" },
+      portModulation("Début", "Start", { court: false }),
+      portModulation("Fin", "End", { court: false }),
+    ],
     sorties: [{ nom: "Audio", type: "audio", sousType: "stereo" }],
     parametres: [
       { nom: "Début", nomEn: "Start", type: "curseur", plage: [0.25, 4], pas: 0.05, defaut: 1, unite: "x",
-        doc: "Facteur d'étirement au début (0.25 = accéléré 4x, 1 = normal, 4 = ralenti 4x).", docEn: "Stretch factor at the start (0.25 = 4x faster, 1 = normal, 4 = 4x slower)." },
+        doc: "Facteur d'étirement au début (0.25 = accéléré 4x, 1 = normal, 4 = ralenti 4x). Une courbe branchée sur l'entrée Modulation début fait varier cette borne au fil du son, lue sur la source. La course entre le zéro et le un se parcourt en multipliant.", docEn: "Stretch factor at the start (0.25 = 4x faster, 1 = normal, 4 = 4x slower). A curve connected to the Modulation start input varies this bound along the sound, read on the source. The travel between zero and one is multiplicative." },
       { nom: "Fin", nomEn: "End", type: "curseur", plage: [0.25, 4], pas: 0.05, defaut: 2, unite: "x",
-        doc: "Facteur d'étirement à la fin.", docEn: "Stretch factor at the end." },
+        doc: "Facteur d'étirement à la fin. Une courbe branchée sur l'entrée Modulation fin fait varier cette borne au fil du son, lue sur la source. La course entre le zéro et le un se parcourt en multipliant.", docEn: "Stretch factor at the end. A curve connected to the Modulation end input varies this bound along the sound, read on the source. The travel between zero and one is multiplicative." },
+      ...bornesModulation({ ...modulationNommee("Début", "Start", [0.25, 4], "x"), defauts: [0.5, 3], pas: 0.05 }),
+      ...bornesModulation({ ...modulationNommee("Fin", "End", [0.25, 4], "x"), defauts: [0.5, 3], pas: 0.05 }),
     ],
     async executer(ctx) {
       const a = entreeAudio(ctx, 0);
       if (sansEntree(a)) return a;
       const { etirementGlissant } = await import("../audio");
-      const debut = ctx.paramNombre("Début", 1);
-      const fin = ctx.paramNombre("Fin", 2);
-      return { valeurs: [etirementGlissant(a, debut, fin)], message: traduire("msg.var_0_x_var_1_x_var_2_s_var_3_s", debut, fin, a.duration.toFixed(1), (a.duration * (debut + fin) / 2).toFixed(1)) };
+      const debut = reglageModule(ctx, a.length, 1, {
+        reglage: "Début", defaut: 1, rendu: "pourCent", bornes: [0.25, 4],
+        noms: ["Début min", "Début max"], echelle: "logarithmique",
+      });
+      const fin = reglageModule(ctx, a.length, 2, {
+        reglage: "Fin", defaut: 2, rendu: "pourCent", bornes: [0.25, 4],
+        noms: ["Fin min", "Fin max"], echelle: "logarithmique",
+      });
+      const out = etirementGlissant(a, debut, fin);
+      if (typeof debut === "number" && typeof fin === "number") {
+        return { valeurs: [out], message: traduire("msg.var_0_x_var_1_x_var_2_s_var_3_s", debut, fin, a.duration.toFixed(1), (a.duration * (debut + fin) / 2).toFixed(1)) };
+      }
+      let bas = Infinity, haut = -Infinity;
+      for (const v of [debut, fin]) {
+        if (typeof v === "number") { bas = Math.min(bas, v); haut = Math.max(haut, v); continue; }
+        for (const x of v) { if (x < bas) bas = x; if (x > haut) haut = x; }
+      }
+      const nb = (v: number) => (langueCourante() === "en" ? v.toFixed(1) : v.toFixed(1).replace(".", ","));
+      return {
+        valeurs: [out],
+        message: traduire("msg.etirement_glissant.course", nb(out.duration), nb(bas), nb(haut)),
+      };
    },
  }),
   fiche({

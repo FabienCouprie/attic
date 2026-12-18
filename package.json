@@ -3,7 +3,7 @@
   "private": true,
   "license": "GPL-3.0-or-later",
   "version": "5.1.3",
-  "description": "Visual node-editor for AI-powered music and sound design — 554 nodes, local ML models, bilingual FR/EN.",
+  "description": "Visual node-editor for AI-powered music and sound design — 564 nodes, local ML models, bilingual FR/EN.",
   "engines": {
     "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
   },
@@ -55,7 +55,7 @@
     "test:watch": "vitest",
     "smoke": "node scripts/smoke-test.cjs",
     "test:e2e": "playwright test",
-    "test:electron": "playwright test tests-e2e/pont-electron-vivant.spec.ts tests-e2e/gestes-pendant-un-run-dans-electron.spec.ts tests-e2e/navigation-et-pont-dans-application.spec.ts tests-e2e/liens-externes-dans-application.spec.ts tests-e2e/csp-dans-application.spec.ts tests-e2e/sorties-de-la-page-dans-application.spec.ts tests-e2e/permissions-dans-application.spec.ts tests-e2e/cadre-sans-fichiers-locaux-dans-application.spec.ts tests-e2e/fichiers-hors-application-dans-application.spec.ts tests-e2e/reglages-du-principal-dans-application.spec.ts tests-e2e/export-zip-dans-application.spec.ts tests-e2e/moteurs-du-paquet-dans-application.spec.ts",
+    "test:electron": "playwright test tests-e2e/pont-electron-vivant.spec.ts tests-e2e/gestes-pendant-un-run-dans-electron.spec.ts tests-e2e/navigation-et-pont-dans-application.spec.ts tests-e2e/liens-externes-dans-application.spec.ts tests-e2e/csp-dans-application.spec.ts tests-e2e/sorties-de-la-page-dans-application.spec.ts tests-e2e/permissions-dans-application.spec.ts tests-e2e/cadre-sans-fichiers-locaux-dans-application.spec.ts tests-e2e/retour-des-noeuds-installes.spec.ts tests-e2e/fichiers-hors-application-dans-application.spec.ts tests-e2e/reglages-du-principal-dans-application.spec.ts tests-e2e/export-zip-dans-application.spec.ts tests-e2e/moteurs-du-paquet-dans-application.spec.ts",
     "test:empreintes": "playwright test tests-e2e/empreintes.spec.ts",
     "lint": "oxlint",
     "copy-piper-assets": "node scripts/copy-piper-assets.cjs",
@@ -123,6 +123,7 @@
       "!dist/acestep/**/*",
       "!dist/audiocpp/**/*",
       "!dist/sdcpp/**/*",
+      "!dist/openutau/**/*",
       "!dist/magenta/**/*",
       "!dist/sf2/**/*",
       "!dist/sfz/**/*",
@@ -169,6 +170,10 @@
       {
         "from": "bin/sdcpp",
         "to": "bin/sdcpp"
+      },
+      {
+        "from": "bin/openutau",
+        "to": "bin/openutau"
       },
       {
         "from": "music collection",
@@ -275,7 +280,7 @@
     "tone": "^14.9.17",
     "typescript": "~6.0.2",
     "vexflow": "^4.2.5",
-    "vite": "^8.3.4",
+    "vite": "^8.4.4",
     "vitest": "^5.0.5",
     "wait-on": "^8.0.3",
     "wavesurfer.js": "^7.12.11"
@@ -294,6 +299,9 @@
     "minimatch": "^11.0.8",
     "minimist": "^1.2.8",
     "protobufjs": "^7.6.6",
+    "semver@^5.0.0": "5.7.3",
+    "semver@^6.0.0": "6.3.2",
+    "semver@^7.0.0": "7.8.6",
     "sharp": "^0.35.5",
     "shell-quote": "^1.11.0",
     "source-map-js": "^1.2.2",

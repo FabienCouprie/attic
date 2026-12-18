@@ -1087,6 +1087,471 @@
       ]
     },
     {
+      "id": "chiaki",
+      "nom": "Voix chantée CHiAKi",
+      "nomEn": "CHiAKi singing voice",
+      "noeuds": [
+        "chanter-melodie"
+      ],
+      "octets": 514923554,
+      "source": {
+        "type": "archive",
+        "url": "https://huggingface.co/chiakic/chiaki-diffsinger/resolve/43420b4815c1853691eab7e53837a66c093479f5/Chiaki.zip",
+        "octets": 451351649,
+        "sha256": "3fed3be7766f8f5c87be031fa808f74b7fdfa87a5db5fc3577839dcb84668ef8"
+      },
+      "fichiers": [
+        {
+          "chemin": "openutau/Chiaki/character.txt",
+          "octets": 34,
+          "sha256": "f3c7e375b61519a5a6226b8e16e42c85dedf761af91401aba4d66f9698824342"
+        },
+        {
+          "chemin": "openutau/Chiaki/character.yaml",
+          "octets": 291,
+          "sha256": "4d4fd851115362942981e6242f592ee68804b11e8c8dd7b18affd6e74f384a53"
+        },
+        {
+          "chemin": "openutau/Chiaki/credits.txt",
+          "octets": 940,
+          "sha256": "17de5001772d77eaec01d9603ebe5206b486da3b4d29857ff3860cf8bc7f1743"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsconfig.yaml",
+          "octets": 1127,
+          "sha256": "1600e1286a013bd6905dd0ca4e0540e6919d4a925e3a8580629856d89a839f14"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsconfig.yaml",
+          "octets": 822,
+          "sha256": "4965fc40a15a00e2f62124b9a55433a1e8996dc9b4f72fb1ef8cb1b10aaeb446"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-ar.yaml",
+          "octets": 31936,
+          "sha256": "7eea5ee2d211b5ac3e6a36e92614e2f54576bfe6b85036a95dc7f7be9391e22b"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-be.yaml",
+          "octets": 3263,
+          "sha256": "71e8b9007d464c631ab476939429ee638dc76e9ab94d600c93aaaf7b8813094c"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-bg.yaml",
+          "octets": 3206,
+          "sha256": "20072f732850d528b5ba1bfbc14cd83e8d12cb5aa4bf14f12b8caff8a198b9a3"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-brapa.yaml",
+          "octets": 31933,
+          "sha256": "840700dbb54ebfbac371d688d459d1f50e7633ab57e3b3bcd9b0d98a9ce3c299"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-ca.yaml",
+          "octets": 2183,
+          "sha256": "6e55628f73d48f663c17480e2293284d3f370426f01f30a0ca60119ea474c0a6"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-de-marzipan.yaml",
+          "octets": 32992,
+          "sha256": "399e710de273cc344b56f9771747e9e05f5b942b03679789dac9de3d6be92c06"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-de.yaml",
+          "octets": 33178,
+          "sha256": "437c2eee54de04ffbc8013a842e17929dcecde41cc25e067a9e5f1199e9f4714"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-en-tgm.yaml",
+          "octets": 38184,
+          "sha256": "2c6459e514539ffddbd9d48ebf5e43475b5c818ed9ac6a7c7a5cbdefe763b7ea"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-en.yaml",
+          "octets": 616602,
+          "sha256": "54828c43a3c504d8460ceed44caf3d68f7c51288be8de4f595a68b4277ecf06b"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-eo.yaml",
+          "octets": 2064,
+          "sha256": "ef6816e3c63d3ea982d5849288fa59c65484b7008a9f4c854e31b946cc28b3f6"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-es.yaml",
+          "octets": 32682,
+          "sha256": "9fe5bbf721812b7ddb68493ab2c609465ddfec37471de7f39b167bbbd2c71d44"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-fi.yaml",
+          "octets": 2522,
+          "sha256": "835594ff7e99d23c1652846565fe46a2198b4b5848d22e3217cc042c81cc4c7c"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-fil.yaml",
+          "octets": 32575,
+          "sha256": "56fa85f9ae741102364c0437fc776a145822c06ec67fdc6fdbb41b32e9e91edd"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-fr-millefeuille.yaml",
+          "octets": 32916,
+          "sha256": "bfcb884361c5339c4fd1065e2e7392b63c00d492a3025425e6af475c0cdd139f"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-fr.yaml",
+          "octets": 32916,
+          "sha256": "bfcb884361c5339c4fd1065e2e7392b63c00d492a3025425e6af475c0cdd139f"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-gl.yaml",
+          "octets": 2078,
+          "sha256": "4bc0537eebc380d9ad5540491b0a9d91fff0318622ab126fb805bc4805a09da4"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-haw.yaml",
+          "octets": 1370,
+          "sha256": "07e9b6ef27aac296ace82074d3b83d152f963539ce75d9092895c36ef7fd6df2"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-hbs.yaml",
+          "octets": 2465,
+          "sha256": "4a344a78bc6fafb5961d4ac1121213710546a1db0a488a578d5300a116f8bbde"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-id.yaml",
+          "octets": 2180,
+          "sha256": "633d4ebb0b4858c36317ddbd32d32f29b55fc19fe83190c2d22fe5961246986f"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-it.yaml",
+          "octets": 33018,
+          "sha256": "879d62395772bc6b5b00ed81fca18030d4f58834c2d947cb09fbfc1e73e93a33"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-ja.yaml",
+          "octets": 49595,
+          "sha256": "a95cf278e5ddb827cce18fc4dcc1697fd314a25827c3c4a36eb6ba5b585cd819"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-ko.yaml",
+          "octets": 746107,
+          "sha256": "85dc6c3128a05261478d2a5c87a4c923d912702f2f7cf0fbddb57a6c9be0e736"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-la.yaml",
+          "octets": 2303,
+          "sha256": "3cbfd4ddb637af0cd07049c63b7f1dc601506a41835d45bafec1e249f5ca767d"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-lo.yaml",
+          "octets": 2541,
+          "sha256": "8cafdf0d0c196297fda18b1f58a572dea3b20c71c3cb2410940cc3bee4ab0d80"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-mi.yaml",
+          "octets": 1496,
+          "sha256": "459e6063aff9fdb055444dfc80a8bc61887b363919ccfa7998e843890b6f4028"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-mk.yaml",
+          "octets": 2384,
+          "sha256": "6183a596ddd19b1414facedce4711da0354823d453d933bbfb30de5d76072017"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-ms.yaml",
+          "octets": 2175,
+          "sha256": "024c0bfebbdb34b090faa39b3171c6ea57a62859cd64c5c32622e5f853a2f017"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-pl.yaml",
+          "octets": 32909,
+          "sha256": "6dbfccdd6876859fd8b5dff186ccb23305957aa1f085b0074cbfac1f4f370724"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-pt.yaml",
+          "octets": 32806,
+          "sha256": "421e2626d6aaf95abae9e502cec65239aebc66867b2baa4ece868666d1696cb0"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-ru.yaml",
+          "octets": 33144,
+          "sha256": "7c157367b86e8d20123c741ee30d86d52064a43012d304f9469c14ea1093a7c4"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-sw.yaml",
+          "octets": 2217,
+          "sha256": "16d9ee295ff120bd7440de5f4c7ff90550cfbb03125328396570ae91aa3ab0cf"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-th.yaml",
+          "octets": 32824,
+          "sha256": "0d30b30a15eea2835cec86f810e7de3292b99014675902ffaa5585c5f184c225"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-uk.yaml",
+          "octets": 31933,
+          "sha256": "840700dbb54ebfbac371d688d459d1f50e7633ab57e3b3bcd9b0d98a9ce3c299"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-vi.yaml",
+          "octets": 278192,
+          "sha256": "d935562c4e9592f99f9eb7faaa2d7df42e70016cc1da887dd15a0bd70f65fe9d"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict-zh.yaml",
+          "octets": 59890,
+          "sha256": "7791e99e642b00dc4ac00712ce59a83501bccfb3c6af70f2e3c909b914a6b3aa"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/dsdict.yaml",
+          "octets": 49599,
+          "sha256": "72a05e9ed4e9891ed46ef58ad34da13316641f5d204ef51c48de01001746cc80"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsdur/embeds/chiaki.emb",
+          "octets": 1536,
+          "sha256": "10cdf3359258a59a701b53f6dea2a4b9871dd295acd6367f057c22178fcdeecd"
+        },
+        {
+          "chemin": "openutau/Chiaki/dspitch/dsconfig.yaml",
+          "octets": 959,
+          "sha256": "5def0209afb60864eb28c9070f285af280dc46a7e73e0e4cfb8fc9fd11f9477a"
+        },
+        {
+          "chemin": "openutau/Chiaki/dspitch/dsdict.yaml",
+          "octets": 33348,
+          "sha256": "b66e4da8c39e912e858b0122ecdfc8ce0307a7cc8915f4fd0f67b4333f5f826f"
+        },
+        {
+          "chemin": "openutau/Chiaki/dspitch/embeds/chiaki.emb",
+          "octets": 1536,
+          "sha256": "708a1820ebedd8db8a81435f2cd88581401feded3bb7f10e7667df68ca7d8b6e"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsvariance/dsconfig.yaml",
+          "octets": 946,
+          "sha256": "7d65295aaf7af852cb50e0685b645d9607c45227768f2ea61ae8b83a890fd3d1"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsvariance/dsdict.yaml",
+          "octets": 33348,
+          "sha256": "b66e4da8c39e912e858b0122ecdfc8ce0307a7cc8915f4fd0f67b4333f5f826f"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsvariance/embeds/chiaki.emb",
+          "octets": 1536,
+          "sha256": "45033694d3d93c587dfb4f69129ec635c270dbe3be80577ceabf0863b6caecf4"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsvocoder/LICENSE",
+          "octets": 11358,
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsvocoder/NOTICE.txt",
+          "octets": 1043,
+          "sha256": "55e8482a0c454e599aac03864a863cca11895092d2a1e34161148bae5780a195"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsvocoder/chiaki_vocoder_2026.12.1.onnx",
+          "octets": 56762629,
+          "sha256": "3880a7bf207da0f02b1f33c5db790f00e62a1cf15789d80298a3652e1fed71eb"
+        },
+        {
+          "chemin": "openutau/Chiaki/dsvocoder/vocoder.yaml",
+          "octets": 233,
+          "sha256": "5a05b9f53aa671fc244f11839293cb1d287c1fffc3dbb3ccbac896e0ec60af34"
+        },
+        {
+          "chemin": "openutau/Chiaki/embeds/chiaki.emb",
+          "octets": 1536,
+          "sha256": "69061a90eb0b079ade03ca6daca26a85eed28e72d7b09607c58fab992ecf95c2"
+        },
+        {
+          "chemin": "openutau/Chiaki/files/acoustic.onnx",
+          "octets": 205018663,
+          "sha256": "0d628df9a59071eef625162e1217541d3722841d6dd1f8d7678a199b2a0fac5c"
+        },
+        {
+          "chemin": "openutau/Chiaki/files/dictionary-ar.txt",
+          "octets": 192,
+          "sha256": "70309c9af9c0a38da74626868f0aeaedcd700c3c0a3a8fee2c5a0dfbb1dd4118"
+        },
+        {
+          "chemin": "openutau/Chiaki/files/dictionary-de.txt",
+          "octets": 303,
+          "sha256": "29443f7965a850b4e4b826ceebc5667de1149c302c57e32c1a3e5d295e81e5df"
+        },
+        {
+          "chemin": "openutau/Chiaki/files/dictionary-en.txt",
+          "octets": 260,
+          "sha256": "1d25cb2bd2db126d05871a2a003e58a9311f96a8238624a2af07bbd4a2d8c973"
+        },
+        {
+          "chemin": "openutau/Chiaki/files/dictionary-es.txt",
+          "octets": 246,
+          "sha256": "775d3d0d6567801301af8910655ec866fba535ef85de33cf12cc21b70f523cc1"
+        },
+        {
+          "chemin": "openutau/Chiaki/files/dictionary-fr.txt",
+          "octets": 200,
+          "sha256": "266543358ec002d02c9c9b6e52f49bb9e1dfd6c220527d602201b1a05d7f4223"
+        },
+        {
+          "chemin": "openutau/Chiaki/files/dictionary-it.txt",
+          "octets": 250,
+          "sha256": "b980513d0e6ffc8bd42ce0caa08b406c1a7a0d3d9f6afc422fb29fe71afe811b"
+        },
+        {
+          "chemin": "openutau/Chiaki/files/dictionary-ja.txt",
+          "octets": 211,
+          "sha256": "708304cb3869320d84bd8abe34fdcf027135d497bcea13683546aac378d1dca1"
+        },
+        {
+          "chemin": "openutau/Chiaki/files/dictionary-ko.txt",
+          "octets": 210,
+          "sha256": "536d7f53977a1a6b2edae9e8bb6358b36c0dd807d630c97a2d1f7ae5f4d44c35"
+        },
+        {
+          "chemin": "openutau/Chiaki/files/dictionary-pl.txt",
+          "octets": 224,
+          "sha256": "4c1e69203f85935116ec785d53856be08a5e3b701eda04a8390c8de1361ca3c5"
+        },
+        {
+          "chemin": "openutau/Chiaki/files/dictionary-pt.txt",
+          "octets": 302,
+          "sha256": "906cc7ffc880d22e7ea1f071cafd61fdb122b3b651bb0c81b215aab273bb2dba"
+        },
+        {
+          "chemin": "openutau/Chiaki/files/dictionary-ru.txt",
+          "octets": 328,
+          "sha256": "d09ff93e77fc189bdd68a127857ca0b92d9c73f53e007b4f5e26fe48bef1fc8c"
+        },
+        {
+          "chemin": "openutau/Chiaki/files/dictionary-th.txt",
+          "octets": 211,
+          "sha256": "2aea517ca54efa590703afe01134ba2164b746df84fe3b9a68cf5be4a9b2363d"
+        },
+        {
+          "chemin": "openutau/Chiaki/files/dictionary-uk.txt",
+          "octets": 300,
+          "sha256": "e82abb8e8faa0f93b80639ef1f1eb282ca7f116569baedcdd6b676bb03f145db"
+        },
+        {
+          "chemin": "openutau/Chiaki/files/dictionary-zh.txt",
+          "octets": 281,
+          "sha256": "a443fbb25e80fc19c85d94c9c45966960f6996cdfa2f80f58495bad561a47806"
+        },
+        {
+          "chemin": "openutau/Chiaki/files/dur.onnx",
+          "octets": 15193643,
+          "sha256": "9b94413fa5c93b4a58fa811d0d58b560d7f45a3e94cc9d27a10213111e718ac7"
+        },
+        {
+          "chemin": "openutau/Chiaki/files/languages.json",
+          "octets": 315,
+          "sha256": "866441da3093cf9b5e65544465222d224b4280986900aebf16093a6ff717f90a"
+        },
+        {
+          "chemin": "openutau/Chiaki/files/linguistic-dur.onnx",
+          "octets": 54572750,
+          "sha256": "c8a966ab4d9951c720f0f3093f26613744216648cb8a2894eb0e32cd6a9e2c7d"
+        },
+        {
+          "chemin": "openutau/Chiaki/files/linguistic-pitch.onnx",
+          "octets": 54567034,
+          "sha256": "48a48035d6d3f986a3478d34e99d8337c363ffa1a07fd1b75d702c31a83306a3"
+        },
+        {
+          "chemin": "openutau/Chiaki/files/linguistic-variance.onnx",
+          "octets": 54567034,
+          "sha256": "8a9fc2499ec8a0d25b80136bd6d870fd68b9c740fee7dc9e2be0b9e2afecf433"
+        },
+        {
+          "chemin": "openutau/Chiaki/files/phonemes-variance.json",
+          "octets": 15526,
+          "sha256": "e26a102bf7c99ccbf1ee6448b972b9c2927969d382c505e770f9237920db4bf9"
+        },
+        {
+          "chemin": "openutau/Chiaki/files/phonemes.json",
+          "octets": 15526,
+          "sha256": "e26a102bf7c99ccbf1ee6448b972b9c2927969d382c505e770f9237920db4bf9"
+        },
+        {
+          "chemin": "openutau/Chiaki/files/pitch.onnx",
+          "octets": 23680444,
+          "sha256": "76ae38cf332284304e02719633c26269c981b0569d09c93341a32a5169a3fc4d"
+        },
+        {
+          "chemin": "openutau/Chiaki/files/variance.onnx",
+          "octets": 47383648,
+          "sha256": "213eb9e1858e49769be5dd70fa6956430f7dada7c188e990631dabd5bce09f12"
+        },
+        {
+          "chemin": "openutau/Chiaki/icon.png",
+          "octets": 97067,
+          "sha256": "6f2f97923312e8c1a6c6308ff49bea2c5c5d783f405d176f3e25f65d036365d6"
+        },
+        {
+          "chemin": "openutau/Chiaki/portrait.png",
+          "octets": 596400,
+          "sha256": "ad110d935e2bba1075ed69297484e196a468c4416c698dd67d7770e4a61bbe1e"
+        },
+        {
+          "chemin": "openutau/Chiaki/readme.txt",
+          "octets": 9028,
+          "sha256": "867a61a50bd5727b88415505f22da3e3a92233c3c0a609869ea9f6bf63c8ab71"
+        },
+        {
+          "chemin": "openutau/Chiaki/terms.txt",
+          "octets": 19358,
+          "sha256": "11b1030d2e58f17b7156003a9883d4395687011346acb6acef35ec7544502cf1"
+        }
+      ]
+    },
+    {
+      "id": "skytnt-midi",
+      "nom": "midi-model (SkyTNT)",
+      "nomEn": "midi-model (SkyTNT)",
+      "noeuds": [
+        "composer-midi-skytnt",
+        "continuer-midi-skytnt"
+      ],
+      "octets": 938389751,
+      "source": {
+        "type": "archive",
+        "url": "https://github.com/FabienCouprie/attic/releases/download/assets/skytnt-midi.zip",
+        "octets": 401226383,
+        "sha256": "ff0b21b346558f1ae69909ec783004afb17aad2ef7ca37f511fecb7d775141ac"
+      },
+      "fichiers": [
+        {
+          "chemin": "oonx/skytnt-midi/LICENSE",
+          "octets": 11525,
+          "sha256": "313605fbac6945e9324d4825470796b5b7dbc012f523fdc181f6e6fd234eb88f"
+        },
+        {
+          "chemin": "oonx/skytnt-midi/README.md",
+          "octets": 942,
+          "sha256": "a531297f0abcacc82e5560e94b7687d3e0471153df0649b658ffddfd81b34b19"
+        },
+        {
+          "chemin": "oonx/skytnt-midi/config.json",
+          "octets": 2016,
+          "sha256": "1f393e1e8c630ddc81a976348ee246549d613f0a117dc0622eed49918dfcb511"
+        },
+        {
+          "chemin": "oonx/skytnt-midi/model_base.onnx",
+          "octets": 821713887,
+          "sha256": "1af68e16a0509936caeb70d322ab30619d784c7af72df019f3a59276c67c1bc4"
+        },
+        {
+          "chemin": "oonx/skytnt-midi/model_token.onnx",
+          "octets": 116661381,
+          "sha256": "cce9376abe8f5c8d51d1b110580cc8501d38679af55ebd5a332e757e62ab9911"
+        }
+      ]
+    },
+    {
       "id": "vosk-fr",
       "nom": "Vosk français (petit)",
       "nomEn": "Vosk French (small)",
@@ -1421,6 +1886,28 @@
       ]
     },
     {
+      "id": "muscriptor-medium",
+      "nom": "Transcription audio vers MIDI · moyen",
+      "nomEn": "Audio to MIDI transcription · medium",
+      "noeuds": [
+        "transcription-midi"
+      ],
+      "octets": 1228154944,
+      "source": {
+        "type": "fichier",
+        "url": "https://github.com/FabienCouprie/attic/releases/download/assets/muscriptor-medium-f32.gguf",
+        "octets": 1228154944,
+        "sha256": "24302a7d9c6a78c1db2ca0d29c6e48c9fddbf35ff937f56358b0b125d2250ce9"
+      },
+      "fichiers": [
+        {
+          "chemin": "audiocpp/muscriptor-medium-f32.gguf",
+          "octets": 1228154944,
+          "sha256": "24302a7d9c6a78c1db2ca0d29c6e48c9fddbf35ff937f56358b0b125d2250ce9"
+        }
+      ]
+    },
+    {
       "id": "chatterbox",
       "nom": "Clonage de voix (Chatterbox)",
       "nomEn": "Voice cloning (Chatterbox)",
@@ -1448,6 +1935,7 @@
       "nom": "Transcription (Qwen3 ASR)",
       "nomEn": "Transcription (Qwen3 ASR)",
       "noeuds": [
+        "qwen3-asr",
         "transcrire"
       ],
       "octets": 1151279968,
@@ -1576,11 +2064,56 @@
       ]
     },
     {
+      "id": "klein-image",
+      "nom": "Texte → image (Klein) · transformeur",
+      "nomEn": "Text to image (Klein) · transformer",
+      "noeuds": [
+        "texte-image-klein"
+      ],
+      "octets": 2460378560,
+      "source": {
+        "type": "fichier",
+        "url": "https://huggingface.co/leejet/FLUX.2-klein-4B-GGUF/resolve/3b1f5a9dc3abb32238b053aeb3d823c30afdacbd/flux-2-klein-4b-Q4_0.gguf",
+        "octets": 2460378560,
+        "sha256": "d1023499ef3f2f82ff7c50e6778495195c1b6cc34835741778868428111f9ff4"
+      },
+      "fichiers": [
+        {
+          "chemin": "sdcpp/flux-2-klein-4b-q4_0.gguf",
+          "octets": 2460378560,
+          "sha256": "d1023499ef3f2f82ff7c50e6778495195c1b6cc34835741778868428111f9ff4"
+        }
+      ]
+    },
+    {
+      "id": "klein-image-encodeur",
+      "nom": "Texte → image (Klein) · encodeur de texte",
+      "nomEn": "Text to image (Klein) · text encoder",
+      "noeuds": [
+        "texte-image-klein"
+      ],
+      "octets": 2497281312,
+      "source": {
+        "type": "fichier",
+        "url": "https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/22c9fc8a8c7700b76a1789366280a6a5a1ad1120/Qwen3-4B-Q4_K_M.gguf",
+        "octets": 2497281312,
+        "sha256": "f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a"
+      },
+      "fichiers": [
+        {
+          "chemin": "sdcpp/qwen3-4b-q4_k_m.gguf",
+          "octets": 2497281312,
+          "sha256": "f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a"
+        }
+      ]
+    },
+    {
       "id": "moss-image-vae",
       "nom": "Texte → image (MOSS) · VAE",
       "nomEn": "Text to image (MOSS) · VAE",
       "noeuds": [
-        "texte-image-moss"
+        "texte-image-moss",
+        "texte-image-klein"
       ],
       "octets": 336211292,
       "source": {

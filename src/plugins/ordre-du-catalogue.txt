@@ -3,6 +3,8 @@ enregistreur-audio
 capture-systeme-audio
 capture-midi
 generateur-musical
+metadonnees-audio
+ecrire-metadonnees-audio
 delay-stereo
 reverberation
 reverb-fractale
@@ -167,6 +169,8 @@ boucle-plan-debut
 selecteur-multi-zones-midi
 extraire-zones-midi
 melangeur-logistique
+melange-soundfont
+rebond-sonore
 visualiseur-forme-onde
 convertisseur-audio
 convertisseur-mp3-wav
@@ -196,6 +200,7 @@ sms-sinusoides-bruit
 reverberation-velours
 suiveur-caracteristique
 generateur-courbe
+courbe-libre
 visualiseur-courbe
 suiveur-hauteur
 stn-sinus-transitoires-bruit
@@ -252,6 +257,7 @@ extraire-voix
 convertir-voix
 dater-les-mots
 transcrire
+qwen3-asr
 maquette
 separer-voix
 contrepoint-solveur
@@ -405,6 +411,7 @@ prolonger-chanson
 ecrire-chanson
 accompagner-voix
 composer-plan
+chanter-melodie
 transcription-midi
 qui-parle-quand
 aligner-texte
@@ -503,6 +510,7 @@ carte-sonore
 automate-cellulaire
 texte-image
 texte-image-moss
+texte-image-klein
 legende-image
 classification-pistes
 coordonnees-sur-carte
@@ -512,6 +520,8 @@ pca-neuronale
 continuation-spectrale-ar
 continuation-spectrale-lstm
 composer-midi
+composer-midi-skytnt
+continuer-midi-skytnt
 apprendre-style
 accords-vers-notation
 glissando-risset

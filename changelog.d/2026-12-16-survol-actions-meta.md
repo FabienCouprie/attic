@@ -1,0 +1,5 @@
+### Changed
+
+- **LES ACTIONS DES MÉTA-COMPOSANTS ET LES ICÔNES DE LA BARRE DU HAUT PRENNENT LA COULEUR DE SURVOL DU THÈME.** Demande de Fabien du 2026-12-16 : « Grouper en outil », « Dégrouper » et « Renommer » passent au jaune `#f2d600` au survol dans le plan technique et à l'orange `#ff9f43` dans le mode sombre violet, comme les noms du catalogue et le nom d'un nœud sélectionné ; les icônes de la barre du haut suivent la même règle. Le fond du bouton reste celui de son survol.
+  - **Tenu par** `tests-e2e/meta-survol-theme.spec.ts`, qui survole les trois actions et la première icône de la barre dans les deux thèmes et lit leur couleur calculée.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur sur les fichiers touchés ; `tests-e2e/meta-survol-theme.spec.ts` 1 cas vert (4,0 s, sur le serveur de développement déjà lancé, `DEV_URL=http://localhost:5175`) ; `npm run changelog:essai` à 0.

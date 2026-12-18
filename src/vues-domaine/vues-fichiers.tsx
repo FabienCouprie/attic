@@ -76,6 +76,23 @@ export function VueUploadAudio({ id, data }: VueProps) {
   );
 }
 
+// ── Dépôt d'un fichier audio dont le lecteur est celui du résultat ──
+// Une vue distincte de `VueUploadAudio`, sans lecteur propre : le lecteur générique du nœud
+// joue le résultat produit par le run, avec son indicateur de niveau, et non le fichier chargé.
+export function VueDepotAudio({ id, data }: VueProps) {
+  const { t } = useI18n();
+  const gestes = useGestes();
+  return (
+    <div className="attic-node-fichier" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
+      <label className="attic-node-fichier-btn">
+        {data.audioNom ? t("btn.changer.audio") : t("btn.charger.audio")}
+        <input type="file" accept="audio/*" hidden onChange={(e) => { const f = fichierChoisi(e); if (f) gestes.onChargerAudio(id, f); }} />
+      </label>
+      {data.audioNom && <div className="attic-node-fichier-nom">{data.audioNom}</div>}
+    </div>
+  );
+}
+
 // ── Chargement d'un fichier image ──
 export function VueUploadImage({ id, data }: VueProps) {
   const { t } = useI18n();

@@ -7,7 +7,7 @@ import { parseMidi, writeMidi } from "midi-file";
 import { sf2Chargee } from "../plugins/soundfontGlobal";
 import { traduire } from "../i18n";
 import { analyserMidi, midiDuFichier } from "./midi";
-import { mixerCouche, normaliserBuffer, rendreAvecSF2 } from "./midi-soundfont";
+import { mixerCouche, normaliserBuffer, rendreAvecSF2, rendreAvecSF2Async, type RenduCoopératif } from "./midi-soundfont";
 import { bpmInitial, evenementsAbsolus } from "./midi-ecriture";
 import { frequenceDeTravail } from "./frequence-de-travail";
 import { frequenceDeNoteMidi } from "./commun";
@@ -147,6 +147,7 @@ export async function rendreMidiDepuisBytes(
   banque?: number,
   salle?: Salle,
   sf2?: StructureSF2,
+  cooperatif?: RenduCoopératif,
 ): Promise<AudioBuffer> {
   const midi = parseMidi(bytes);
   const { notes, dureeTotale, canauxInstrument, controleurs } = analyserMidi(midi);
@@ -157,7 +158,10 @@ export async function rendreMidiDepuisBytes(
   }
 
   const sr = frequenceDeTravail();
-  const duree = Math.max(dureeTotale, 0.5);
+  // SANS PLANCHER D'UNE DEMI-SECONDE : un fichier plus court voyait son tampon allongé de silence
+  // final jusqu'à 0,5 s. Un tampon AudioBuffer ne peut pas être vide : une durée nulle reçoit un
+  // seul échantillon, et rien de plus.
+  const duree = dureeTotale > 0 ? dureeTotale : 1 / sr;
   const vol = Math.max(0, Math.min(1, volume / 100));
   const salleOuverte = salle ? new BusDeReverbe(salle, sr, controleurs) : null;
   const bus = salleOuverte?.ouvert(notes.map((n) => n.canal)) ? salleOuverte : null;
@@ -168,16 +172,26 @@ export async function rendreMidiDepuisBytes(
       throw new Error(traduire("msg.sf2.non.charge"));
     }
     console.log(`[attic] rendreMidiDepuisBytes utilise SF2 ${sf2 ? "reçu" : "global"} : ${sf2Global.nom} (${sf2Global.presets.length} presets, ${sf2Global.instruments.length} instruments, ${sf2Global.echantillons.length} échantillons)`);
-    const sr = frequenceDeTravail();
-    const duree = Math.max(dureeTotale, 0.5);
     // Le mélange part de la durée du fichier et s'allonge de la queue la plus longue : `mixerCouche`.
     let master = new AudioBuffer({ numberOfChannels: 2, length: Math.ceil(duree * sr), sampleRate: sr });
       const canaux = [...new Set(notes.map((n) => n.canal))].sort((a, b) => a - b);
       // Les frappes du canal dix, quand le SoundFont n'a aucun kit : voir `midi-canal-percussion.ts`.
       const auSynthetiseur: typeof notes = [];
+      let notesVues = 0;
       for (const canal of canaux) {
         const nc = notes.filter((n) => n.canal === canal);
         if (!nc.length) continue;
+        const baseNotes = notesVues;
+        notesVues += nc.length;
+        const coopCanal: RenduCoopératif | undefined = cooperatif && cooperatif.progres
+          ? {
+            ...cooperatif,
+            progres: (fait, total) => cooperatif.progres?.(
+              baseNotes + (total > 0 ? Math.round((fait / total) * nc.length) : nc.length),
+              notes.length,
+            ),
+          }
+          : cooperatif;
         const instCanal = canauxInstrument.get(canal) ?? { programme: 0, banque: 0 };
         const impose = { programme: instrument, banque };
         const voie = voieDuCanal(sf2Global.presets, canal, instCanal, impose);
@@ -199,7 +213,9 @@ export async function rendreMidiDepuisBytes(
         // L'écart du pitch bend suit la note jusqu'au rendu : voir `Note.ecart`.
         const an = nc.map((n) => ({ note: n.note, velocite: n.velocite, debut: n.debut, fin: n.fin, ...ecartDe(n) }));
         // Le volume, le panoramique et l'expression du canal suivent ses voix : voir `sf2-controleurs.ts`.
-        const couche = rendreAvecSF2(sf2Global, an, volume, prog, bq, controleurs.get(canal));
+        const couche = coopCanal
+          ? await rendreAvecSF2Async(sf2Global, an, volume, prog, bq, controleurs.get(canal) ?? [], coopCanal)
+          : rendreAvecSF2(sf2Global, an, volume, prog, bq, controleurs.get(canal) ?? []);
         bus?.ajouter(canal, couche.getChannelData(0), couche.getChannelData(1));
         master = mixerCouche(master, couche);
       }

@@ -34,23 +34,24 @@ export function limiter(
   let gain = 1;
   for (let i = 0; i < buffer.length; i++) {
     const seuil = seuilA(i);
-    // LE RATTRAPAGE SUIT LES DEUX RÉGLAGES, donc il se recalcule avec eux : c'est le rapport du
-    // plafond au seuil, et le laisser hors de la boucle figerait la sortie sur leurs valeurs de
-    // départ pendant que la courbe commande.
-    const makeup = seuil > 0 ? plafondA(i) / seuil : 1;
     let pic = 0;
     for (let c = 0; c < nch; c++) {
       const a = Math.abs(src[c][i]);
       if (a > pic) pic = a;
     }
-    const gainCible = pic > seuil ? seuil / pic : 1;
+    // LE RATTRAPAGE N'A LIEU QUE QUAND LA LIMITATION S'ACTIVE. Un signal qui reste sous le seuil
+    // n'est pas touché ; appliquer plafond / seuil à un signal déjà sous le seuil le gonflait de
+    // +2 dB aux réglages par défaut (-3 dB, -1 dB). Un pic au-dessus du seuil vise le plafond.
+    // Le seuil et le plafond se lisent tous deux dans la boucle : une courbe sur l'un ou l'autre
+    // change donc la cible à chaque échantillon.
+    const gainCible = pic > seuil ? plafondA(i) / pic : 1;
     if (gainCible < gain) {
       gain = gainCible; // attaque instantanée
     } else {
       const k = relachementCoeff(i);
       gain = k * gain + (1 - k) * gainCible;
     }
-    for (let c = 0; c < nch; c++) dst[c][i] = src[c][i] * gain * makeup;
+    for (let c = 0; c < nch; c++) dst[c][i] = src[c][i] * gain;
   }
 
   return resultat;

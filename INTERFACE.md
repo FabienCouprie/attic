@@ -18,7 +18,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 - **Lecteur générique** : `non` veut dire qu'une vue de ce composant déclare porter elle-même un
   moyen d'écouter, et que le nœud retire donc le sien.
 
-**554 composants**, dont **101** avec une vue propre et **8** sans lecteur générique.
+**564 composants**, dont **107** avec une vue propre et **11** sans lecteur générique.
 
 ## Les composants habillés d'une vue
 
@@ -53,8 +53,10 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 | MP3 → WAV | `convertisseur-mp3-wav` | — | VueExport | 240 × 140 | non | oui | non |
 | Coordonnées sur carte | `coordonnees-sur-carte` | VueCoordonneesSurCarte | — | 240 × 140 | non | oui | non |
 | Couleur → Son IA | `couleur-suno-ia` | VueCouleurSunoIA | — | 300 × 260 | non | oui | non |
+| Courbe libre | `courbe-libre` | CourbeLibreVue | — | 300 × 240 | non | oui | non |
 | Démonstration | `demonstration` | — | VueDemonstration | 240 × 118 | non | oui | non |
 | Détecteur d'accords | `detecteur-accords` | VueDetecteurAccords | — | 320 × 340 | non | oui | oui |
+| Écrire les métadonnées | `ecrire-metadonnees-audio` | VueDepotAudio + VueFichierEnregistrable | — | 240 × 118 | non | oui | non |
 | Émotions | `emotions` | VueEmotions | — | 300 × 320 | non | oui | non |
 | Entrée audio | `entree-audio` | VueUploadAudio | — | 240 × 118 | non | non | non |
 | Entrée image | `entree-image` | VueUploadImage + VueRenduImage | — | 320 × 320 | oui | oui | non |
@@ -77,6 +79,8 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 | Lecteur MIDI | `lecteur-midi` | VueUploadMidi | — | 240 × 140 | non | oui | non |
 | Lecteur SVG | `lecteur-svg` | VueUploadSvg + VueRenduImage | — | 320 × 320 | oui | oui | non |
 | Maquette | `maquette` | VueMontage | — | 560 × 380 | non | non | non |
+| Mélange SoundFont | `melange-soundfont` | MelangeSoundFontVue | — | 300 × 430 | non | non | non |
+| Métadonnées audio | `metadonnees-audio` | VueUploadAudio | — | 240 × 118 | non | non | non |
 | Modifier le texte | `modifier-texte` | VueModifierTexte | — | 300 × 280 | non | oui | non |
 | Montage | `montage` | VueMontage | — | 560 × 420 | non | non | non |
 | Montage vidéo | `montage-video` | VueMontageVideo | — | 520 × 560 | non | oui | non |
@@ -91,6 +95,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 | Pure Data | `pure-data` | VueUploadPd | — | 240 × 118 | non | oui | non |
 | Python Processor | `python-processor` | VuePythonProcessor | — | 380 × 300 | non | oui | non |
 | Quiz | `quiz` | Quiz | — | 400 × 500 | non | oui | non |
+| Rebond sonore | `rebond-sonore` | VueAnimationSvg | — | 300 × 470 | non | non | non |
 | Rendu image | `rendu-image` | VueRenduImage | — | 320 × 320 | oui | oui | non |
 | Filtre + réponse | `reponse-filtre` | VueReponseFiltre | — | 420 × 300 | non | oui | non |
 | Réverbération à convolution (IR) | `reverbe-convolution` | — | VueUploadIR | 240 × 118 | non | oui | non |
@@ -116,6 +121,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 | Suiveur de caractéristique | `suiveur-caracteristique` | VueCourbe | — | 240 × 140 | non | oui | non |
 | Tessitures de voix | `tessitures-voix` | VueTessituresVoix | — | 300 × 320 | non | oui | non |
 | Texte → image | `texte-image` | VueRenduImage | — | 320 × 320 | oui | oui | non |
+| Texte → image (Klein) | `texte-image-klein` | VueRenduImage | — | 320 × 320 | oui | oui | non |
 | Texte → image (MOSS) | `texte-image-moss` | VueRenduImage | — | 320 × 320 | oui | oui | non |
 | Grille d'accords VexFlow | `vexflow-grille` | VueVexFlow | — | 500 × 200 | oui | oui | oui |
 | Portée VexFlow | `vexflow-portee` | VueVexFlow | — | 500 × 160 | oui | oui | oui |
@@ -206,8 +212,9 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Miroir d'un cercle | `cercle-miroir` | 240 × 118 |
 | Permuter les notes | `cercle-permuter` | 240 × 118 |
 | Tourner un cercle | `cercle-tourner` | 240 × 118 |
-| Changement de tempo | `changement-tempo` | 240 × 118 |
-| Changement de tonalité | `changement-tonalite` | 240 × 118 |
+| Changement de tempo | `changement-tempo` | 240 × 140 |
+| Changement de tonalité | `changement-tonalite` | 240 × 140 |
+| Chanter une mélodie | `chanter-melodie` | 240 × 140 |
 | Chopper | `chopper` | 240 × 162 |
 | Chorus | `chorus` | 240 × 162 |
 | Classes de hauteurs | `classes-hauteurs` | 240 × 140 |
@@ -216,12 +223,14 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Cloner une voix | `cloner-voix` | 240 × 140 |
 | Color Looper | `color-looper` | 240 × 140 |
 | Composer un MIDI | `composer-midi` | 240 × 140 |
+| Composer un MIDI (SkyTNT) | `composer-midi-skytnt` | 240 × 118 |
 | Composer un plan | `composer-plan` | 240 × 184 |
 | Composer à la SoundHelix | `composer-soundhelix` | 240 × 184 |
 | Compresseur | `compresseur` | 240 × 228 |
 | Compresseur multibande | `compresseur-multibande` | 240 × 338 |
 | Continuation AR | `continuation-spectrale-ar` | 240 × 118 |
 | Continuation LSTM | `continuation-spectrale-lstm` | 240 × 118 |
+| Continuer un MIDI (SkyTNT) | `continuer-midi-skytnt` | 240 × 118 |
 | Continuum hauteur ↔ rythme | `continuum-stockhausen` | 240 × 118 |
 | Contraintes ABC | `contraintes-abc` | 240 × 140 |
 | Contrepoint d'espèces | `contrepoint-especes` | 240 × 118 |
@@ -284,7 +293,7 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Enregistreur | `enregistreur-audio` | 240 × 118 |
 | Égaliseur | `equaliseur` | 240 × 118 |
 | Étirement temporel (DTW) | `etirement-dtw` | 240 × 140 |
-| Étirement glissant | `etirement-glissant` | 240 × 118 |
+| Étirement glissant | `etirement-glissant` | 240 × 162 |
 | Étirement du spectre | `etirement-spectre` | 240 × 140 |
 | Faire évoluer une mélodie | `evolution-melodie` | 240 × 162 |
 | Exciter / Aural enhancer | `exciter` | 240 × 162 |
@@ -332,7 +341,7 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Glissando harmonique | `glissando-harmonique` | 240 × 140 |
 | Glissando intérieur | `glissando-interieur` | 240 × 140 |
 | Glissando de Risset | `glissando-risset` | 240 × 118 |
-| Glissando de tonalité | `glissando-tonalite` | 240 × 118 |
+| Glissando de tonalité | `glissando-tonalite` | 240 × 162 |
 | DistilGPT-2 | `gpt2-paroles` | 240 × 118 |
 | Grain (Schaeffer) | `grain-schaefferien` | 240 × 140 |
 | Granular freeze | `granular-freeze` | 240 × 184 |
@@ -433,8 +442,8 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | PCA neuronale | `pca-neuronale` | 240 × 118 |
 | Peignes accordés | `peignes-accordes` | 240 × 184 |
 | Reconstruction de phase (PGHI) | `phase-pghi` | 240 × 118 |
-| Phase Vocoder Tempo | `phase-vocoder-tempo` | 240 × 118 |
-| Phase Vocoder Tonalité | `phase-vocoder-tonalite` | 240 × 118 |
+| Phase Vocoder Tempo | `phase-vocoder-tempo` | 240 × 140 |
+| Phase Vocoder Tonalité | `phase-vocoder-tonalite` | 240 × 140 |
 | Phaser | `phaser` | 240 × 184 |
 | Pièce de Lucier | `piece-lucier` | 240 × 118 |
 | Tonalité progressive | `pitch-progressif` | 240 × 118 |
@@ -458,6 +467,7 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Quantifier | `quantifier-rythme` | 240 × 184 |
 | Qui parle quand | `qui-parle-quand` | 240 × 184 |
 | Qwen2.5-0.5B | `qwen2.5-lyrics` | 240 × 118 |
+| Qwen3-ASR | `qwen3-asr` | 240 × 118 |
 | Recaler le niveau | `recaler-niveau` | 240 × 140 |
 | Réduction de bruit | `reduction-bruit` | 240 × 140 |
 | Simplifier un arbre | `reecrire-arbre` | 240 × 140 |
@@ -518,9 +528,9 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Sinusoïdes + bruit (SMS) | `sms-sinusoides-bruit` | 240 × 162 |
 | Chercher sous contraintes | `solveur-contraintes` | 240 × 162 |
 | Son → spectrogramme | `son-spectrogramme` | 240 × 118 |
-| SoundTouch Vitesse | `soundtouch-rate` | 240 × 118 |
-| SoundTouch Tempo | `soundtouch-tempo` | 240 × 118 |
-| SoundTouch Tonalité | `soundtouch-tonalite` | 240 × 118 |
+| SoundTouch Vitesse | `soundtouch-rate` | 240 × 140 |
+| SoundTouch Tempo | `soundtouch-tempo` | 240 × 140 |
+| SoundTouch Tonalité | `soundtouch-tonalite` | 240 × 140 |
 | Sous-titres (SRT) | `sous-titres-srt` | 240 × 140 |
 | Spatialisation stéréo | `spatialisation-stereo` | 240 × 162 |
 | Spatialiseur | `spatialiseur` | 240 × 184 |

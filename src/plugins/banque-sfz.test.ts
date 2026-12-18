@@ -178,7 +178,9 @@ describe("les couches de vélocité, au niveau du nœud", () => {
     // Deux racines (57 et 60) et trois couches sur celle du milieu : deux notes, une pause, trois
     // notes. Sans le dédoublonnage par racine, l'aperçu aurait joué cinq notes dont trois identiques.
     expect(apercu).toBeInstanceOf(AudioBuffer);
-    expect(apercu.duration).toBeGreaterThan(5 * 0.35);
+    // Quatre notes, la dernière finissant à 1,665 s plus 0,02 s de relâchement : 1,685 s, sans les
+    // 0,1 s de marge qui allongeaient autrefois le tampon de `rendreNotes`.
+    expect(apercu.duration).toBeGreaterThan(4 * 0.35);
     expect(apercu.duration).toBeLessThan(9 * 0.35);
   });
 

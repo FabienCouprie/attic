@@ -183,6 +183,41 @@ const CONNUS = {
       note: "Mêmes poids, même licence et même décision que le paquet fp32 ; calcul en float16, entrées et sorties en float32." },
   },
 
+  // LA VOIX CHiAKi, POUR « CHANTER UNE MÉLODIE ». Archive officielle v1.8.1 de Hugging Face,
+  // 451 351 649 octets, 81 fichiers et 514 923 554 octets décompressés, révision 43420b48.
+  //
+  // L'EXCEPTION DE PROVENANCE EST FONDÉE SUR LA LICENCE, non sur la taille : l'archive tient sous
+  // le plafond de deux gigaoctets d'un asset de release, mais les conditions de CHiAKi interdisent
+  // de redistribuer le voicebank seul. Décision de Fabien du 2026-12-17, écrite ici, dans
+  // THIRD_PARTY.md et dans `scripts/modeles.test.ts` ; `rediffusable: false` empêche en outre
+  // `--publier` de la téléverser. Le vocodeur `chiaki_vocoder_2026.12.1` est sous Apache-2.0.
+  "Chiaki": {
+    id: "chiaki", nom: "Voix chantée CHiAKi", nomEn: "CHiAKi singing voice",
+    racine: "openutau", noeuds: ["chanter-melodie"], archive: true,
+    url: "https://huggingface.co/chiakic/chiaki-diffsinger/resolve/43420b4815c1853691eab7e53837a66c093479f5/Chiaki.zip",
+    octetsArchive: 451351649,
+    sha256Archive: "3fed3be7766f8f5c87be031fa808f74b7fdfa87a5db5fc3577839dcb84668ef8",
+    licence: {
+      nom: "conditions CHiAKi",
+      credit: "Suzukaze Chiaki — CHiAKi (DiffSinger) v1.8.1 ; vocodeur chiaki_vocoder 2026.12.1 (Apache-2.0) par Chiaki.C",
+      rediffusable: false,
+      raison: "Les conditions de CHiAKi autorisent les œuvres et l'intégration dans une application, mais interdisent la redistribution du voicebank seul : Attic ne le publie pas sur sa release « assets » et le télécharge depuis Hugging Face à la révision épinglée.",
+      note: "DÉCISION DE FABIEN DU 2026-12-17 : exception de provenance fondée sur la licence, enregistrée dans THIRD_PARTY.md et scripts/modeles.test.ts, en plus de l'exception de taille du 2026-10-27. Archive Chiaki.zip v1.8.1 (451 351 649 octets, sha256 3fed3be7…, 81 fichiers, 514 923 554 octets décompressés), révision Hugging Face 43420b4815c1853691eab7e53837a66c093479f5. Crédit requis pour un rendu publié : « Vocal: CHiAKi (DiffSinger) » ; conditions : https://chiaki.ch/en/character/chiaki#chiaki-terms. Le français est classé « Practicing » par l'auteure, l'anglais en natif.",
+    },
+  },
+
+  // MIDI-MODEL DE SKYTNT, LE PAQUET tv2o-medium EN DEUX GRAPHES ONNX. 0,2 milliard de paramètres,
+  // Apache-2.0 : `model_base.onnx` (821 713 887 octets) lit les événements et rend le vecteur caché
+  // du dernier, `model_token.onnx` (116 661 381 octets) écrit les jetons d'un événement. Le
+  // tokeniseur MIDITokenizerV2 est porté en TypeScript dans `src/audio/skytnt/` ; les deux
+  // composants, composition libre et continuation, partagent le même paquet.
+  "skytnt-midi": {
+    id: "skytnt-midi", nom: "midi-model (SkyTNT)", nomEn: "midi-model (SkyTNT)",
+    noeuds: ["composer-midi-skytnt", "continuer-midi-skytnt"], archive: true,
+    licence: { nom: "Apache-2.0", credit: "SkyTNT — midi-model (skytnt/midi-model-tv2o-medium), github.com/SkyTNT/midi-model", rediffusable: true,
+      note: "Poids et configuration publiés en Apache-2.0 par SkyTNT au commit 0f8f265d de skytnt/midi-model-tv2o-medium ; les graphes ONNX sont ceux de l'auteur. La fiche Hugging Face cite Los-Angeles-MIDI, Monster-MIDI et SymphonyNet comme données d'entraînement ; aucune donnée n'est rediffusée." },
+  },
+
   // ── LES DEUX MODÈLES VOSK ──
   //
   // Vosk est un troisième moteur de reconnaissance vocale, et non un doublon : il rend les mots
@@ -293,14 +328,25 @@ const CONNUS = {
 
   // ── LE TRANSCRIPTEUR AUDIO VERS MIDI, sous `public/audiocpp/` ──
   //
-  // Un seul fichier, lu par `audiocpp_cli` que `scripts/outils-manifest.json` épingle. Il porte sa
-  // propre fiche de famille : l'exécutable n'a besoin de rien d'autre que de lui, mesuré en le
-  // lançant depuis un dossier qui ne contenait que l'exécutable et ses bibliothèques.
+  // DEUX TAILLES DU MÊME MODÈLE, F32 TOUTES DEUX, lues par `audiocpp_cli` que
+  // `scripts/outils-manifest.json` épingle. Chacune porte sa propre fiche de famille : l'exécutable
+  // n'a besoin de rien d'autre qu'elle, mesuré en le lançant depuis un dossier qui ne contenait que
+  // l'exécutable et ses bibliothèques. La petite est le paquet par défaut ; le nœud
+  // « Transcription MIDI » laisse choisir la moyenne, sous le plafond d'un asset de release.
   "muscriptor-small-f32.gguf": {
     id: "muscriptor", nom: "Transcription audio vers MIDI", nomEn: "Audio to MIDI transcription",
     racine: "audiocpp", noeuds: ["transcription-midi"],
     licence: { nom: "usage non commercial", credit: "MuScriptor — muscriptor-small, converti en GGUF par le projet audio.cpp", rediffusable: true,
       note: "Le dépôt de conversion déclare « CC-BY-NC-4.0 » comme licence du modèle d'origine, et dit que l'usage et la rediffusion sont régis par elle. La même décision que pour les poids de Demucs s'applique : ils sont rediffusés et employés dans Attic à des fins non commerciales seulement, et la GPL d'Attic ne lève pas leur restriction ; qui les reprend reste tenu par la même limite. Aucune version quantifiée n'est publiée en amont, le F32 est le seul paquet." },
+  },
+  // La variante moyenne, 307 millions de paramètres : même architecture et même licence que la
+  // petite. Le binaire épinglé v0.9.2 la charge sans mise à jour, mesuré le 2026-12-17 ; le nœud
+  // lui passe un guidage de 2, sans quoi elle ne rend aucune note sur les essais.
+  "muscriptor-medium-f32.gguf": {
+    id: "muscriptor-medium", nom: "Transcription audio vers MIDI · moyen", nomEn: "Audio to MIDI transcription · medium",
+    racine: "audiocpp", noeuds: ["transcription-midi"],
+    licence: { nom: "usage non commercial", credit: "Mirelo et Kyutai — MuScriptor medium, converti en GGUF par le projet audio.cpp", rediffusable: true,
+      note: "Le dépôt de conversion déclare « CC-BY-NC-4.0 » comme licence du modèle d'origine, et les conditions d'usage propres à MuScriptor s'appliquent : usage non commercial seulement. La même décision que pour les poids de Demucs s'applique : il est rediffusé et employé dans Attic à des fins non commerciales seulement, et la GPL d'Attic ne lève pas cette restriction ; qui le reprend reste tenu par la même limite. Le F32 est le seul paquet publié en amont." },
   },
 
   // LE CLONEUR DE VOIX, sous la même racine et lu par le même exécutable.
@@ -341,7 +387,7 @@ const CONNUS = {
   // à 2 473 017 600 octets, au-delà du plafond d'un asset de release.
   "qwen3-asr-0.6b-q8_0.gguf": {
     id: "qwen3-asr", nom: "Transcription (Qwen3 ASR)", nomEn: "Transcription (Qwen3 ASR)",
-    racine: "audiocpp", noeuds: ["transcrire"],
+    racine: "audiocpp", noeuds: ["qwen3-asr", "transcrire"],
     licence: { nom: "Apache-2.0", credit: "Qwen — Qwen3-ASR-0.6B, converti en GGUF par le projet audio.cpp", rediffusable: true,
       note: "La fiche amont `Qwen/Qwen3-ASR-0.6B` déclare Apache-2.0, sans réserve. C'est ce qui l'a fait préférer à `crisperwhisper`, qui couvre quatre-vingt-dix-neuf langues mais dont la licence des poids — « nyra health Non-Commercial Research License » — dit que l'usage non commercial « does not include any production or operational deployment », et restreint jusqu'aux sorties produites. Livrer un modèle dans une application est précisément un déploiement : aucune réserve écrite n'aurait pu le couvrir." },
   },
@@ -424,9 +470,9 @@ const CONNUS = {
       note: "La fiche amont `OpenMOSS-Team/MOSS-Transcribe-Diarize` déclare Apache-2.0, et la fiche de famille d'audio.cpp ne porte aucune réserve de rediffusion, contrairement à celles de `sortformer_diar` et de `mms_forced_aligner`." },
   },
 
-  // ── MOSS-IMAGE, sous `public/sdcpp/`, lu par `sd-cli` que `scripts/outils-manifest.json` épingle ──
+  // ── MOSS-IMAGE ET FLUX.2 [KLEIN] 4B, sous `public/sdcpp/`, lus par `sd-cli` que `scripts/outils-manifest.json` épingle ──
   //
-  // QUATRE FICHIERS, ET DEUX VIENNENT DE HUGGING FACE PAR EXCEPTION. Fabien l'a posé le 2026-10-27 :
+  // POUR MOSS-IMAGE, QUATRE FICHIERS, ET DEUX VIENNENT DE HUGGING FACE PAR EXCEPTION. Fabien l'a posé le 2026-10-27 :
   // un modèle sous 2 Go est hébergé sur la release, au-delà il se tire de Hugging Face si la
   // fonction le vaut, et ce mode est à éviter. Le transformeur et l'encodeur de texte dépassent le
   // plafond d'un asset — la plus petite variante du transformeur, Q2_K, pèse encore 2 212 633 440
@@ -449,11 +495,29 @@ const CONNUS = {
     licence: { nom: "Apache-2.0", credit: "Qwen — Qwen3.5-9B, converti en GGUF par Unsloth", rediffusable: true,
       note: "La fiche `unsloth/Qwen3.5-9B-GGUF` déclare Apache-2.0. Tiré de Hugging Face par l'exception du 2026-10-27 : 5 680 522 464 octets, au-delà du plafond d'un asset de release." },
   },
+  // FLUX.2 [klein] 4B, sous la même racine `sdcpp` et lu par le même `sd-cli`. Le transformeur et
+  // l'encodeur dépassent tous deux le plafond d'un asset de release : ils passent par l'exception
+  // Hugging Face épinglée à un commit, comme MOSS-Image. Le VAE de FLUX.2 est celui de MOSS-Image,
+  // partagé sans second téléchargement.
+  "flux-2-klein-4b-q4_0.gguf": {
+    id: "klein-image", nom: "Texte → image (Klein) · transformeur", nomEn: "Text to image (Klein) · transformer",
+    racine: "sdcpp", noeuds: ["texte-image-klein"],
+    url: "https://huggingface.co/leejet/FLUX.2-klein-4B-GGUF/resolve/3b1f5a9dc3abb32238b053aeb3d823c30afdacbd/flux-2-klein-4b-Q4_0.gguf",
+    licence: { nom: "Apache-2.0", credit: "Black Forest Labs — FLUX.2 [klein] 4B, converti en GGUF par leejet (stable-diffusion.cpp)", rediffusable: true,
+      note: "Les fiches `black-forest-labs/FLUX.2-klein-4B` et `leejet/FLUX.2-klein-4B-GGUF` déclarent Apache-2.0, sans réserve. Tiré de Hugging Face par l'exception du 2026-10-27 : 2 460 378 560 octets, au-delà du plafond d'un asset de release." },
+  },
+  "qwen3-4b-q4_k_m.gguf": {
+    id: "klein-image-encodeur", nom: "Texte → image (Klein) · encodeur de texte", nomEn: "Text to image (Klein) · text encoder",
+    racine: "sdcpp", noeuds: ["texte-image-klein"],
+    url: "https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/22c9fc8a8c7700b76a1789366280a6a5a1ad1120/Qwen3-4B-Q4_K_M.gguf",
+    licence: { nom: "Apache-2.0", credit: "Qwen — Qwen3-4B, converti en GGUF par Unsloth", rediffusable: true,
+      note: "La fiche `unsloth/Qwen3-4B-GGUF` déclare Apache-2.0. Tiré de Hugging Face par l'exception du 2026-10-27 : 2 497 281 312 octets, au-delà du plafond d'un asset de release." },
+  },
   "flux2-vae.safetensors": {
     id: "moss-image-vae", nom: "Texte → image (MOSS) · VAE", nomEn: "Text to image (MOSS) · VAE",
-    racine: "sdcpp", noeuds: ["texte-image-moss"],
+    racine: "sdcpp", noeuds: ["texte-image-moss", "texte-image-klein"],
     licence: { nom: "Apache-2.0", credit: "Black Forest Labs — VAE de FLUX.2, tel que le dépôt `Comfy-Org/MOSS-Image` le publie", rediffusable: true,
-      note: "Le dépôt `Comfy-Org/MOSS-Image` déclare Apache-2.0 pour l'ensemble, VAE compris : c'est celui que MOSS-Image emploie." },
+      note: "Le dépôt `Comfy-Org/MOSS-Image` déclare Apache-2.0 pour l'ensemble, VAE compris : c'est celui que MOSS-Image emploie ; c'est aussi le VAE de FLUX.2 [klein]." },
   },
   "moss-image-tokenizer.json": {
     id: "moss-image-tokeniseur", nom: "Texte → image (MOSS) · tokeniseur", nomEn: "Text to image (MOSS) · tokenizer",
@@ -686,8 +750,13 @@ function engendrer() {
     const octets = fichiers.reduce((s, f) => s + f.octets, 0);
 
     // L'adresse déjà publiée est conservée : la regénérer ne doit pas effacer un téléversement.
+    // Une archive tirée d'un tiers porte la taille et l'empreinte de l'ARCHIVE, non celles de son
+    // premier fichier décompressé : c'est le zip qui voyage et que le téléchargeur vérifie avant
+    // de l'extraire. `octetsArchive` et `sha256Archive` sont déclarés dans `CONNUS` exprès.
     const source = meta.url
-      ? { type: "fichier", url: meta.url, octets: fichiers[0].octets, sha256: fichiers[0].sha256 }
+      ? (meta.archive
+        ? { type: "archive", url: meta.url, octets: meta.octetsArchive, sha256: meta.sha256Archive }
+        : { type: "fichier", url: meta.url, octets: fichiers[0].octets, sha256: fichiers[0].sha256 })
       : adressesConnues.get(meta.id) ?? { type: meta.archive ? "archive" : "fichier", url: null };
 
     modeles.push({
@@ -788,7 +857,9 @@ function sonderPlage(url, debut, longueur, profondeur = 0) {
     const req = https.get(cible, { headers: entetes }, (res) => {
       // LA PLAGE TRAVERSE LA REDIRECTION, comme pour le téléchargeur : `github.com` rend un 302 sans
       // la regarder, et c'est l'hôte final qui l'honore.
-      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+      // Une réponse obtenue par `get` porte toujours son statut, que TypeScript dit facultatif : il
+      // ne manque qu'à une requête reçue par un serveur. D'où les transtypages.
+      if (/** @type {number} */ (res.statusCode) >= 300 && /** @type {number} */ (res.statusCode) < 400 && res.headers.location) {
         res.resume();
         return resoudre(sonderPlage(new URL(res.headers.location, cible).href, debut, longueur, profondeur + 1));
       }
@@ -835,11 +906,11 @@ async function memeFin(url, fichier, octets) {
  * c'est le republier, et ce garde-fou fait respecter la table `CONNUS` plutôt que de compter sur
  * la mémoire de celui qui lance la commande.
  *
- * LA LISTE QU'IL PROTÈGE EST AUJOURD'HUI VIDE, et le garde reste. Les trois modèles qu'il refusait
- * — les deux Demucs et le classeur de genre — sont passés rediffusables le 2026-10-08, par décision
- * écrite dans leur entrée de `CONNUS`. Retirer le garde pour autant serait confondre « personne
- * n'est refusé aujourd'hui » avec « personne ne peut l'être » : le prochain modèle ajouté au
- * catalogue arrivera avec sa propre licence, et c'est à ce moment-là qu'il servira.
+ * LA SEULE ENTRÉE QU'IL PROTÈGE AUJOURD'HUI EST LA VOIX CHiAKi, `rediffusable: false` depuis la
+ * décision de Fabien du 2026-12-17 : ses conditions interdisent de redistribuer le voicebank seul.
+ * Les trois modèles qu'il refusait avant — les deux Demucs et le classeur de genre — sont passés
+ * rediffusables le 2026-10-08, par décision écrite dans leur entrée de `CONNUS`. Le garde reste
+ * pour les suivants : un modèle ajouté au catalogue arrivera avec sa propre licence.
  */
 async function publier(ids = []) {
   const manifeste = JSON.parse(fs.readFileSync(MANIFESTE, "utf8"));

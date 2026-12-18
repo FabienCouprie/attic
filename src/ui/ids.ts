@@ -9,3 +9,11 @@ export function idUnique(noeuds: { id: string }[]): string {
   }
   return `noeud-${max + 1}`;
 }
+
+/**
+ * Le numéro affiché d'un nœud : l'identifiant sans son préfixe interne français `noeud-`.
+ * Un identifiant venu d'un graphe importé, sans ce préfixe, reste tel quel.
+ */
+export function numeroNoeud(id: string): string {
+  return id.startsWith("noeud-") ? id.slice("noeud-".length) : id;
+}

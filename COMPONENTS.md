@@ -3,19 +3,19 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **554 components** in **7 categories** and **65 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **564 components** in **7 categories** and **67 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
 | Category | Components | Families |
 |---|---:|---|
-| [Inputs](#inputs) | 120 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (1) · [Fractals](#fractals) (7) · [Generation](#generation) (32) · [Image](#image) (4) · [Keyboards](#keyboards) (6) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix variant](#soundhelix-variant) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
+| [Inputs](#inputs) | 127 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (2) · [Fractals](#fractals) (7) · [Gen AI MIDI (SkyTNT)](#gen-ai-midi-skytnt) (2) · [Gen AI MIDI (text2midi)](#gen-ai-midi-text2midi) (2) · [Generation](#generation) (33) · [Image](#image) (5) · [Keyboards](#keyboards) (6) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix variant](#soundhelix-variant) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
 | [Processing](#processing) | 258 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (44) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
-| [Visualization](#visualization) | 46 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (8) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
+| [Visualization](#visualization) | 48 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (10) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
 | [Outputs](#outputs) | 15 | [Export](#export) (7) · [Monitoring](#monitoring) (8) |
 | [Collections](#collections) | 14 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (6) · [Export](#export-1) (5) · [Playback](#playback) (1) |
 | [Meta-components](#meta-components) | 2 | [Boundary](#boundary) (2) |
-| [Other & lab](#other--lab) | 99 | [Circle](#circle) (14) · [Csound wrapper](#csound-wrapper) (10) · [Generation](#generation-2) (4) · [Harmonization](#harmonization) (8) · [Installation](#installation) (1) · [Learning](#learning) (2) · [Magenta](#magenta) (7) · [Multichannel](#multichannel) (6) · [Processors](#processors) (3) · [Speech to Text](#speech-to-text) (5) · [Test zone](#test-zone) (6) · [Text](#text-2) (16) · [Theory](#theory) (10) · [Video](#video) (7) |
+| [Other & lab](#other--lab) | 100 | [Circle](#circle) (14) · [Csound wrapper](#csound-wrapper) (10) · [Generation](#generation-2) (6) · [Harmonization](#harmonization) (8) · [Installation](#installation) (1) · [Learning](#learning) (2) · [Magenta](#magenta) (7) · [Multichannel](#multichannel) (6) · [Processors](#processors) (3) · [Speech to Text](#speech-to-text) (6) · [Test zone](#test-zone) (4) · [Text](#text-2) (16) · [Theory](#theory) (10) · [Video](#video) (7) |
 
 ## How to read this catalog
 
@@ -436,6 +436,7 @@ Captures system audio (what comes out of the speakers). On start, Windows opens 
 | Component | Summary |
 |---|---|
 | [Curve](#curve) | Builds a modulation curve: oscillator, ramp, S curve, probability law, logarithm, logistic sequence or random walk. |
+| [Free Curve](#free-curve) | Draws a modulation curve by moving its control points. |
 
 #### Curve
 
@@ -464,6 +465,22 @@ Builds a modulation curve: a sequence of values between zero and one, two hundre
 | Order | slider | 2 | 1 – 20, step 0.1 | Order k of the gamma law, of density x^(k−1)·e^(−x)/Γ(k). At 1 the curve is the exponential decay; beyond, it rises to a peak at k−1 then falls back, and the plot grows the more symmetrical as the order grows. The law's scale has no setting: it stretches the axis without changing the shape, and the plot always covers the law's useful extent. This setting acts on the Gamma shape only. The shape is chosen by the « Shape » setting. |
 | Degrees of freedom | slider | 3 | 2 – 30, step 1 | Degrees of freedom of the chi-squared law, of density x^(d/2−1)·e^(−x/2)/(2^(d/2)·Γ(d/2)). At 2 the curve is the exponential decay; beyond, its peak sits at d−2 and moves away from the origin as the degrees grow. The travel starts at two because the density goes to infinity at zero for a single degree. This setting acts on the Chi-squared shape only. The shape is chosen by the « Shape » setting. |
 | Exponent | slider | 1.5 | 1 – 8, step 0.1 | Exponent k of the Weibull law, of density k·x^(k−1)·e^(−x^k). At 1 the curve is the exponential decay; between 1 and 3, a bell whose tail trails to the right; around 3.6 it is nearly symmetrical; beyond, it tightens and leans to the left. This setting acts on the Weibull shape only. The shape is chosen by the « Shape » setting. |
+
+#### Free Curve
+
+`courbe-libre` · Inputs → Control
+
+*Draws a modulation curve by moving its control points.*
+
+Draws a modulation curve by moving its control points, and returns it as values between zero and one, two hundred per second. What zero and one mean, a frequency, a gain or a position, is decided on the side that receives the curve. The curve starts flat at 0.5. Each control point is grabbed and moved up or down between 0 and 1; a click on the trace adds a point at that spot, a double-click on an inner point removes it, and the flatten button returns the curve to flat. Between two points, the trace follows a smooth curve that passes exactly through them and never goes beyond zero or one. The « Duration » setting sets the length of the curve, from 0.5 to 120 seconds. It need not match the sound's: the effect receiving it stretches it to cover the sound. The « Curve » output returns the sequence of values.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| output | Curve | curve |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Duration | slider | 10 s | 0.5 – 120 s, step 0.5 | Length of the curve. It need not match the sound's: the effect receiving it stretches it to cover the sound, so the drawn shape keeps its proportions whatever the sound's length. |
 
 ### Fractals
 
@@ -680,6 +697,138 @@ Scans a view of the Mandelbrot set and turns each point into a note. For each po
 | Synthesis | choice | Auto | Auto / FM/Oscillators / SoundFont | Auto = SoundFont if an SF2 file is loaded, else FM. FM = local synthesis. SoundFont = samples. |
 | Instrument | SoundFont preset | program 0 |  | Preset of the loaded global SoundFont to use for rendering (ignored in FM mode). Load an SF2 file from the toolbar first. Drum kits (bank 128) are included if present. |
 
+### Gen AI MIDI (SkyTNT)
+
+| Component | Summary |
+|---|---|
+| [Compose a MIDI (SkyTNT)](#compose-a-midi-skytnt) | Composes a multi-track MIDI piece from the instruments, tempo and time signature, with SkyTNT. |
+| [Continue a MIDI (SkyTNT)](#continue-a-midi-skytnt) | Extends a received MIDI piece with a continuation written by SkyTNT's midi-model. |
+
+#### Compose a MIDI (SkyTNT)
+
+`composer-midi-skytnt` · Inputs → Gen AI MIDI (SkyTNT)
+
+*Composes a multi-track MIDI piece from the instruments, tempo and time signature, with SkyTNT.*
+
+The « Compose a MIDI (SkyTNT) » component writes a multi-track MIDI piece from the settings below, with SkyTNT's midi-model, tv2o-medium variant. It has no input and returns the piece on the « MIDI » output. « Instrument 1 » to « Instrument 15 » each impose a General MIDI instrument on its own channel; while all fifteen stay at « None », the model chooses its instruments and may use several, and as soon as one is chosen, it uses only those. « Drums » adds a percussion kit on channel 10 when a kit is chosen; at « None », no drums are imposed. « Tempo » writes the tempo in beats per minute into the piece; at zero, the model chooses it. « Write time signature »: at « Yes », the time signature chosen in « Time signature » is written into the piece; at « No », the model chooses it. « Time signature » chooses that time signature among the thirty signatures of the common table; without effect when « Write time signature » is « No ». « Key » writes the chosen key signature; at « Automatic », the model chooses it. « Events » is the maximum number of MIDI events the model writes. Generation stops earlier when the model finishes the piece. « Temperature » sets how far the model strays from its preferred choice: low, it follows that choice; high, it strays from it. « Top-k » bounds each token draw to the k most probable choices. « Top-p » bounds the cumulative draw to the choices that gather that probability. « Controls »: at « Yes », the model may write controller changes; at « No », it cannot. « Seed » fixes the draw: at zero, a seed is drawn at each run, and the message gives it; the same seed and settings return the same file. The « MIDI » output returns a multi-track MIDI file. The message gives the events written, the number of notes, the seed and the computing time. The model requires the desktop application; its files are downloaded on the first run.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| output | MIDI | MIDI |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Instrument 1 | choice | None | None / Piano / Bright piano / Electric grand piano / Honky-tonk piano / Electric piano / Electric piano 2 / Harpsichord / Clavinet / Celesta / Glockenspiel / Music box / Vibraphone / Marimba / Xylophone / Tubular bells / Dulcimer / Drawbar organ / Percussive organ / Rock organ / Church organ / Reed organ / Accordion / Harmonica / Bandoneon / Nylon guitar / Acoustic guitar / Jazz guitar / Electric guitar / Muted guitar / Overdriven guitar / Distortion guitar / Guitar harmonics / Acoustic bass / Electric bass / Picked bass / Fretless bass / Slap bass / Slap bass 2 / Synth bass / Synth bass 2 / Violin / Viola / Cello / Contrabass / Tremolo strings / Pizzicato / Harp / Timpani / Strings / Slow strings / Synth strings / Synth strings 2 / Choir / Voice / Synth choir / Orchestra hit / Trumpet / Trombone / Tuba / Muted trumpet / Horn / Brass / Synth brass / Synth brass 2 / Soprano sax / Alto sax / Tenor sax / Baritone sax / Oboe / English horn / Bassoon / Clarinet / Piccolo / Flute / Recorder / Pan flute / Blown bottle / Shakuhachi / Whistle / Ocarina / Square lead / Sawtooth lead / Calliope lead / Chiff lead / Charang lead / Voice lead / Fifths lead / Bass and lead / New age pad / Warm pad / Polysynth / Choir pad / Bowed pad / Metallic pad / Halo pad / Sweep pad / Rain effect / Soundtrack effect / Crystal effect / Atmosphere effect / Brightness effect / Goblins effect / Echoes effect / Sci-fi effect / Sitar / Banjo / Shamisen / Koto / Kalimba / Bagpipe / Fiddle / Shanai / Tinkle bell / Agogo / Steel drum / Woodblock / Taiko drum / Melodic tom / Synth drum / Reverse cymbal / Guitar fret noise / Breath noise / Seashore / Bird tweet / Telephone ring / Helicopter / Applause / Gunshot | A General MIDI instrument the model uses on its own channel. While every instrument setting stays at « None », the model chooses its instruments and may use several; as soon as one is chosen, it uses only those. |
+| Instrument 2 | choice | None | None / Piano / Bright piano / Electric grand piano / Honky-tonk piano / Electric piano / Electric piano 2 / Harpsichord / Clavinet / Celesta / Glockenspiel / Music box / Vibraphone / Marimba / Xylophone / Tubular bells / Dulcimer / Drawbar organ / Percussive organ / Rock organ / Church organ / Reed organ / Accordion / Harmonica / Bandoneon / Nylon guitar / Acoustic guitar / Jazz guitar / Electric guitar / Muted guitar / Overdriven guitar / Distortion guitar / Guitar harmonics / Acoustic bass / Electric bass / Picked bass / Fretless bass / Slap bass / Slap bass 2 / Synth bass / Synth bass 2 / Violin / Viola / Cello / Contrabass / Tremolo strings / Pizzicato / Harp / Timpani / Strings / Slow strings / Synth strings / Synth strings 2 / Choir / Voice / Synth choir / Orchestra hit / Trumpet / Trombone / Tuba / Muted trumpet / Horn / Brass / Synth brass / Synth brass 2 / Soprano sax / Alto sax / Tenor sax / Baritone sax / Oboe / English horn / Bassoon / Clarinet / Piccolo / Flute / Recorder / Pan flute / Blown bottle / Shakuhachi / Whistle / Ocarina / Square lead / Sawtooth lead / Calliope lead / Chiff lead / Charang lead / Voice lead / Fifths lead / Bass and lead / New age pad / Warm pad / Polysynth / Choir pad / Bowed pad / Metallic pad / Halo pad / Sweep pad / Rain effect / Soundtrack effect / Crystal effect / Atmosphere effect / Brightness effect / Goblins effect / Echoes effect / Sci-fi effect / Sitar / Banjo / Shamisen / Koto / Kalimba / Bagpipe / Fiddle / Shanai / Tinkle bell / Agogo / Steel drum / Woodblock / Taiko drum / Melodic tom / Synth drum / Reverse cymbal / Guitar fret noise / Breath noise / Seashore / Bird tweet / Telephone ring / Helicopter / Applause / Gunshot | A General MIDI instrument the model uses on its own channel. While every instrument setting stays at « None », the model chooses its instruments and may use several; as soon as one is chosen, it uses only those. |
+| Instrument 3 | choice | None | None / Piano / Bright piano / Electric grand piano / Honky-tonk piano / Electric piano / Electric piano 2 / Harpsichord / Clavinet / Celesta / Glockenspiel / Music box / Vibraphone / Marimba / Xylophone / Tubular bells / Dulcimer / Drawbar organ / Percussive organ / Rock organ / Church organ / Reed organ / Accordion / Harmonica / Bandoneon / Nylon guitar / Acoustic guitar / Jazz guitar / Electric guitar / Muted guitar / Overdriven guitar / Distortion guitar / Guitar harmonics / Acoustic bass / Electric bass / Picked bass / Fretless bass / Slap bass / Slap bass 2 / Synth bass / Synth bass 2 / Violin / Viola / Cello / Contrabass / Tremolo strings / Pizzicato / Harp / Timpani / Strings / Slow strings / Synth strings / Synth strings 2 / Choir / Voice / Synth choir / Orchestra hit / Trumpet / Trombone / Tuba / Muted trumpet / Horn / Brass / Synth brass / Synth brass 2 / Soprano sax / Alto sax / Tenor sax / Baritone sax / Oboe / English horn / Bassoon / Clarinet / Piccolo / Flute / Recorder / Pan flute / Blown bottle / Shakuhachi / Whistle / Ocarina / Square lead / Sawtooth lead / Calliope lead / Chiff lead / Charang lead / Voice lead / Fifths lead / Bass and lead / New age pad / Warm pad / Polysynth / Choir pad / Bowed pad / Metallic pad / Halo pad / Sweep pad / Rain effect / Soundtrack effect / Crystal effect / Atmosphere effect / Brightness effect / Goblins effect / Echoes effect / Sci-fi effect / Sitar / Banjo / Shamisen / Koto / Kalimba / Bagpipe / Fiddle / Shanai / Tinkle bell / Agogo / Steel drum / Woodblock / Taiko drum / Melodic tom / Synth drum / Reverse cymbal / Guitar fret noise / Breath noise / Seashore / Bird tweet / Telephone ring / Helicopter / Applause / Gunshot | A General MIDI instrument the model uses on its own channel. While every instrument setting stays at « None », the model chooses its instruments and may use several; as soon as one is chosen, it uses only those. |
+| Instrument 4 | choice | None | None / Piano / Bright piano / Electric grand piano / Honky-tonk piano / Electric piano / Electric piano 2 / Harpsichord / Clavinet / Celesta / Glockenspiel / Music box / Vibraphone / Marimba / Xylophone / Tubular bells / Dulcimer / Drawbar organ / Percussive organ / Rock organ / Church organ / Reed organ / Accordion / Harmonica / Bandoneon / Nylon guitar / Acoustic guitar / Jazz guitar / Electric guitar / Muted guitar / Overdriven guitar / Distortion guitar / Guitar harmonics / Acoustic bass / Electric bass / Picked bass / Fretless bass / Slap bass / Slap bass 2 / Synth bass / Synth bass 2 / Violin / Viola / Cello / Contrabass / Tremolo strings / Pizzicato / Harp / Timpani / Strings / Slow strings / Synth strings / Synth strings 2 / Choir / Voice / Synth choir / Orchestra hit / Trumpet / Trombone / Tuba / Muted trumpet / Horn / Brass / Synth brass / Synth brass 2 / Soprano sax / Alto sax / Tenor sax / Baritone sax / Oboe / English horn / Bassoon / Clarinet / Piccolo / Flute / Recorder / Pan flute / Blown bottle / Shakuhachi / Whistle / Ocarina / Square lead / Sawtooth lead / Calliope lead / Chiff lead / Charang lead / Voice lead / Fifths lead / Bass and lead / New age pad / Warm pad / Polysynth / Choir pad / Bowed pad / Metallic pad / Halo pad / Sweep pad / Rain effect / Soundtrack effect / Crystal effect / Atmosphere effect / Brightness effect / Goblins effect / Echoes effect / Sci-fi effect / Sitar / Banjo / Shamisen / Koto / Kalimba / Bagpipe / Fiddle / Shanai / Tinkle bell / Agogo / Steel drum / Woodblock / Taiko drum / Melodic tom / Synth drum / Reverse cymbal / Guitar fret noise / Breath noise / Seashore / Bird tweet / Telephone ring / Helicopter / Applause / Gunshot | A General MIDI instrument the model uses on its own channel. While every instrument setting stays at « None », the model chooses its instruments and may use several; as soon as one is chosen, it uses only those. |
+| Instrument 5 | choice | None | None / Piano / Bright piano / Electric grand piano / Honky-tonk piano / Electric piano / Electric piano 2 / Harpsichord / Clavinet / Celesta / Glockenspiel / Music box / Vibraphone / Marimba / Xylophone / Tubular bells / Dulcimer / Drawbar organ / Percussive organ / Rock organ / Church organ / Reed organ / Accordion / Harmonica / Bandoneon / Nylon guitar / Acoustic guitar / Jazz guitar / Electric guitar / Muted guitar / Overdriven guitar / Distortion guitar / Guitar harmonics / Acoustic bass / Electric bass / Picked bass / Fretless bass / Slap bass / Slap bass 2 / Synth bass / Synth bass 2 / Violin / Viola / Cello / Contrabass / Tremolo strings / Pizzicato / Harp / Timpani / Strings / Slow strings / Synth strings / Synth strings 2 / Choir / Voice / Synth choir / Orchestra hit / Trumpet / Trombone / Tuba / Muted trumpet / Horn / Brass / Synth brass / Synth brass 2 / Soprano sax / Alto sax / Tenor sax / Baritone sax / Oboe / English horn / Bassoon / Clarinet / Piccolo / Flute / Recorder / Pan flute / Blown bottle / Shakuhachi / Whistle / Ocarina / Square lead / Sawtooth lead / Calliope lead / Chiff lead / Charang lead / Voice lead / Fifths lead / Bass and lead / New age pad / Warm pad / Polysynth / Choir pad / Bowed pad / Metallic pad / Halo pad / Sweep pad / Rain effect / Soundtrack effect / Crystal effect / Atmosphere effect / Brightness effect / Goblins effect / Echoes effect / Sci-fi effect / Sitar / Banjo / Shamisen / Koto / Kalimba / Bagpipe / Fiddle / Shanai / Tinkle bell / Agogo / Steel drum / Woodblock / Taiko drum / Melodic tom / Synth drum / Reverse cymbal / Guitar fret noise / Breath noise / Seashore / Bird tweet / Telephone ring / Helicopter / Applause / Gunshot | A General MIDI instrument the model uses on its own channel. While every instrument setting stays at « None », the model chooses its instruments and may use several; as soon as one is chosen, it uses only those. |
+| Instrument 6 | choice | None | None / Piano / Bright piano / Electric grand piano / Honky-tonk piano / Electric piano / Electric piano 2 / Harpsichord / Clavinet / Celesta / Glockenspiel / Music box / Vibraphone / Marimba / Xylophone / Tubular bells / Dulcimer / Drawbar organ / Percussive organ / Rock organ / Church organ / Reed organ / Accordion / Harmonica / Bandoneon / Nylon guitar / Acoustic guitar / Jazz guitar / Electric guitar / Muted guitar / Overdriven guitar / Distortion guitar / Guitar harmonics / Acoustic bass / Electric bass / Picked bass / Fretless bass / Slap bass / Slap bass 2 / Synth bass / Synth bass 2 / Violin / Viola / Cello / Contrabass / Tremolo strings / Pizzicato / Harp / Timpani / Strings / Slow strings / Synth strings / Synth strings 2 / Choir / Voice / Synth choir / Orchestra hit / Trumpet / Trombone / Tuba / Muted trumpet / Horn / Brass / Synth brass / Synth brass 2 / Soprano sax / Alto sax / Tenor sax / Baritone sax / Oboe / English horn / Bassoon / Clarinet / Piccolo / Flute / Recorder / Pan flute / Blown bottle / Shakuhachi / Whistle / Ocarina / Square lead / Sawtooth lead / Calliope lead / Chiff lead / Charang lead / Voice lead / Fifths lead / Bass and lead / New age pad / Warm pad / Polysynth / Choir pad / Bowed pad / Metallic pad / Halo pad / Sweep pad / Rain effect / Soundtrack effect / Crystal effect / Atmosphere effect / Brightness effect / Goblins effect / Echoes effect / Sci-fi effect / Sitar / Banjo / Shamisen / Koto / Kalimba / Bagpipe / Fiddle / Shanai / Tinkle bell / Agogo / Steel drum / Woodblock / Taiko drum / Melodic tom / Synth drum / Reverse cymbal / Guitar fret noise / Breath noise / Seashore / Bird tweet / Telephone ring / Helicopter / Applause / Gunshot | A General MIDI instrument the model uses on its own channel. While every instrument setting stays at « None », the model chooses its instruments and may use several; as soon as one is chosen, it uses only those. |
+| Instrument 7 | choice | None | None / Piano / Bright piano / Electric grand piano / Honky-tonk piano / Electric piano / Electric piano 2 / Harpsichord / Clavinet / Celesta / Glockenspiel / Music box / Vibraphone / Marimba / Xylophone / Tubular bells / Dulcimer / Drawbar organ / Percussive organ / Rock organ / Church organ / Reed organ / Accordion / Harmonica / Bandoneon / Nylon guitar / Acoustic guitar / Jazz guitar / Electric guitar / Muted guitar / Overdriven guitar / Distortion guitar / Guitar harmonics / Acoustic bass / Electric bass / Picked bass / Fretless bass / Slap bass / Slap bass 2 / Synth bass / Synth bass 2 / Violin / Viola / Cello / Contrabass / Tremolo strings / Pizzicato / Harp / Timpani / Strings / Slow strings / Synth strings / Synth strings 2 / Choir / Voice / Synth choir / Orchestra hit / Trumpet / Trombone / Tuba / Muted trumpet / Horn / Brass / Synth brass / Synth brass 2 / Soprano sax / Alto sax / Tenor sax / Baritone sax / Oboe / English horn / Bassoon / Clarinet / Piccolo / Flute / Recorder / Pan flute / Blown bottle / Shakuhachi / Whistle / Ocarina / Square lead / Sawtooth lead / Calliope lead / Chiff lead / Charang lead / Voice lead / Fifths lead / Bass and lead / New age pad / Warm pad / Polysynth / Choir pad / Bowed pad / Metallic pad / Halo pad / Sweep pad / Rain effect / Soundtrack effect / Crystal effect / Atmosphere effect / Brightness effect / Goblins effect / Echoes effect / Sci-fi effect / Sitar / Banjo / Shamisen / Koto / Kalimba / Bagpipe / Fiddle / Shanai / Tinkle bell / Agogo / Steel drum / Woodblock / Taiko drum / Melodic tom / Synth drum / Reverse cymbal / Guitar fret noise / Breath noise / Seashore / Bird tweet / Telephone ring / Helicopter / Applause / Gunshot | A General MIDI instrument the model uses on its own channel. While every instrument setting stays at « None », the model chooses its instruments and may use several; as soon as one is chosen, it uses only those. |
+| Instrument 8 | choice | None | None / Piano / Bright piano / Electric grand piano / Honky-tonk piano / Electric piano / Electric piano 2 / Harpsichord / Clavinet / Celesta / Glockenspiel / Music box / Vibraphone / Marimba / Xylophone / Tubular bells / Dulcimer / Drawbar organ / Percussive organ / Rock organ / Church organ / Reed organ / Accordion / Harmonica / Bandoneon / Nylon guitar / Acoustic guitar / Jazz guitar / Electric guitar / Muted guitar / Overdriven guitar / Distortion guitar / Guitar harmonics / Acoustic bass / Electric bass / Picked bass / Fretless bass / Slap bass / Slap bass 2 / Synth bass / Synth bass 2 / Violin / Viola / Cello / Contrabass / Tremolo strings / Pizzicato / Harp / Timpani / Strings / Slow strings / Synth strings / Synth strings 2 / Choir / Voice / Synth choir / Orchestra hit / Trumpet / Trombone / Tuba / Muted trumpet / Horn / Brass / Synth brass / Synth brass 2 / Soprano sax / Alto sax / Tenor sax / Baritone sax / Oboe / English horn / Bassoon / Clarinet / Piccolo / Flute / Recorder / Pan flute / Blown bottle / Shakuhachi / Whistle / Ocarina / Square lead / Sawtooth lead / Calliope lead / Chiff lead / Charang lead / Voice lead / Fifths lead / Bass and lead / New age pad / Warm pad / Polysynth / Choir pad / Bowed pad / Metallic pad / Halo pad / Sweep pad / Rain effect / Soundtrack effect / Crystal effect / Atmosphere effect / Brightness effect / Goblins effect / Echoes effect / Sci-fi effect / Sitar / Banjo / Shamisen / Koto / Kalimba / Bagpipe / Fiddle / Shanai / Tinkle bell / Agogo / Steel drum / Woodblock / Taiko drum / Melodic tom / Synth drum / Reverse cymbal / Guitar fret noise / Breath noise / Seashore / Bird tweet / Telephone ring / Helicopter / Applause / Gunshot | A General MIDI instrument the model uses on its own channel. While every instrument setting stays at « None », the model chooses its instruments and may use several; as soon as one is chosen, it uses only those. |
+| Instrument 9 | choice | None | None / Piano / Bright piano / Electric grand piano / Honky-tonk piano / Electric piano / Electric piano 2 / Harpsichord / Clavinet / Celesta / Glockenspiel / Music box / Vibraphone / Marimba / Xylophone / Tubular bells / Dulcimer / Drawbar organ / Percussive organ / Rock organ / Church organ / Reed organ / Accordion / Harmonica / Bandoneon / Nylon guitar / Acoustic guitar / Jazz guitar / Electric guitar / Muted guitar / Overdriven guitar / Distortion guitar / Guitar harmonics / Acoustic bass / Electric bass / Picked bass / Fretless bass / Slap bass / Slap bass 2 / Synth bass / Synth bass 2 / Violin / Viola / Cello / Contrabass / Tremolo strings / Pizzicato / Harp / Timpani / Strings / Slow strings / Synth strings / Synth strings 2 / Choir / Voice / Synth choir / Orchestra hit / Trumpet / Trombone / Tuba / Muted trumpet / Horn / Brass / Synth brass / Synth brass 2 / Soprano sax / Alto sax / Tenor sax / Baritone sax / Oboe / English horn / Bassoon / Clarinet / Piccolo / Flute / Recorder / Pan flute / Blown bottle / Shakuhachi / Whistle / Ocarina / Square lead / Sawtooth lead / Calliope lead / Chiff lead / Charang lead / Voice lead / Fifths lead / Bass and lead / New age pad / Warm pad / Polysynth / Choir pad / Bowed pad / Metallic pad / Halo pad / Sweep pad / Rain effect / Soundtrack effect / Crystal effect / Atmosphere effect / Brightness effect / Goblins effect / Echoes effect / Sci-fi effect / Sitar / Banjo / Shamisen / Koto / Kalimba / Bagpipe / Fiddle / Shanai / Tinkle bell / Agogo / Steel drum / Woodblock / Taiko drum / Melodic tom / Synth drum / Reverse cymbal / Guitar fret noise / Breath noise / Seashore / Bird tweet / Telephone ring / Helicopter / Applause / Gunshot | A General MIDI instrument the model uses on its own channel. While every instrument setting stays at « None », the model chooses its instruments and may use several; as soon as one is chosen, it uses only those. |
+| Instrument 10 | choice | None | None / Piano / Bright piano / Electric grand piano / Honky-tonk piano / Electric piano / Electric piano 2 / Harpsichord / Clavinet / Celesta / Glockenspiel / Music box / Vibraphone / Marimba / Xylophone / Tubular bells / Dulcimer / Drawbar organ / Percussive organ / Rock organ / Church organ / Reed organ / Accordion / Harmonica / Bandoneon / Nylon guitar / Acoustic guitar / Jazz guitar / Electric guitar / Muted guitar / Overdriven guitar / Distortion guitar / Guitar harmonics / Acoustic bass / Electric bass / Picked bass / Fretless bass / Slap bass / Slap bass 2 / Synth bass / Synth bass 2 / Violin / Viola / Cello / Contrabass / Tremolo strings / Pizzicato / Harp / Timpani / Strings / Slow strings / Synth strings / Synth strings 2 / Choir / Voice / Synth choir / Orchestra hit / Trumpet / Trombone / Tuba / Muted trumpet / Horn / Brass / Synth brass / Synth brass 2 / Soprano sax / Alto sax / Tenor sax / Baritone sax / Oboe / English horn / Bassoon / Clarinet / Piccolo / Flute / Recorder / Pan flute / Blown bottle / Shakuhachi / Whistle / Ocarina / Square lead / Sawtooth lead / Calliope lead / Chiff lead / Charang lead / Voice lead / Fifths lead / Bass and lead / New age pad / Warm pad / Polysynth / Choir pad / Bowed pad / Metallic pad / Halo pad / Sweep pad / Rain effect / Soundtrack effect / Crystal effect / Atmosphere effect / Brightness effect / Goblins effect / Echoes effect / Sci-fi effect / Sitar / Banjo / Shamisen / Koto / Kalimba / Bagpipe / Fiddle / Shanai / Tinkle bell / Agogo / Steel drum / Woodblock / Taiko drum / Melodic tom / Synth drum / Reverse cymbal / Guitar fret noise / Breath noise / Seashore / Bird tweet / Telephone ring / Helicopter / Applause / Gunshot | A General MIDI instrument the model uses on its own channel. While every instrument setting stays at « None », the model chooses its instruments and may use several; as soon as one is chosen, it uses only those. |
+| Instrument 11 | choice | None | None / Piano / Bright piano / Electric grand piano / Honky-tonk piano / Electric piano / Electric piano 2 / Harpsichord / Clavinet / Celesta / Glockenspiel / Music box / Vibraphone / Marimba / Xylophone / Tubular bells / Dulcimer / Drawbar organ / Percussive organ / Rock organ / Church organ / Reed organ / Accordion / Harmonica / Bandoneon / Nylon guitar / Acoustic guitar / Jazz guitar / Electric guitar / Muted guitar / Overdriven guitar / Distortion guitar / Guitar harmonics / Acoustic bass / Electric bass / Picked bass / Fretless bass / Slap bass / Slap bass 2 / Synth bass / Synth bass 2 / Violin / Viola / Cello / Contrabass / Tremolo strings / Pizzicato / Harp / Timpani / Strings / Slow strings / Synth strings / Synth strings 2 / Choir / Voice / Synth choir / Orchestra hit / Trumpet / Trombone / Tuba / Muted trumpet / Horn / Brass / Synth brass / Synth brass 2 / Soprano sax / Alto sax / Tenor sax / Baritone sax / Oboe / English horn / Bassoon / Clarinet / Piccolo / Flute / Recorder / Pan flute / Blown bottle / Shakuhachi / Whistle / Ocarina / Square lead / Sawtooth lead / Calliope lead / Chiff lead / Charang lead / Voice lead / Fifths lead / Bass and lead / New age pad / Warm pad / Polysynth / Choir pad / Bowed pad / Metallic pad / Halo pad / Sweep pad / Rain effect / Soundtrack effect / Crystal effect / Atmosphere effect / Brightness effect / Goblins effect / Echoes effect / Sci-fi effect / Sitar / Banjo / Shamisen / Koto / Kalimba / Bagpipe / Fiddle / Shanai / Tinkle bell / Agogo / Steel drum / Woodblock / Taiko drum / Melodic tom / Synth drum / Reverse cymbal / Guitar fret noise / Breath noise / Seashore / Bird tweet / Telephone ring / Helicopter / Applause / Gunshot | A General MIDI instrument the model uses on its own channel. While every instrument setting stays at « None », the model chooses its instruments and may use several; as soon as one is chosen, it uses only those. |
+| Instrument 12 | choice | None | None / Piano / Bright piano / Electric grand piano / Honky-tonk piano / Electric piano / Electric piano 2 / Harpsichord / Clavinet / Celesta / Glockenspiel / Music box / Vibraphone / Marimba / Xylophone / Tubular bells / Dulcimer / Drawbar organ / Percussive organ / Rock organ / Church organ / Reed organ / Accordion / Harmonica / Bandoneon / Nylon guitar / Acoustic guitar / Jazz guitar / Electric guitar / Muted guitar / Overdriven guitar / Distortion guitar / Guitar harmonics / Acoustic bass / Electric bass / Picked bass / Fretless bass / Slap bass / Slap bass 2 / Synth bass / Synth bass 2 / Violin / Viola / Cello / Contrabass / Tremolo strings / Pizzicato / Harp / Timpani / Strings / Slow strings / Synth strings / Synth strings 2 / Choir / Voice / Synth choir / Orchestra hit / Trumpet / Trombone / Tuba / Muted trumpet / Horn / Brass / Synth brass / Synth brass 2 / Soprano sax / Alto sax / Tenor sax / Baritone sax / Oboe / English horn / Bassoon / Clarinet / Piccolo / Flute / Recorder / Pan flute / Blown bottle / Shakuhachi / Whistle / Ocarina / Square lead / Sawtooth lead / Calliope lead / Chiff lead / Charang lead / Voice lead / Fifths lead / Bass and lead / New age pad / Warm pad / Polysynth / Choir pad / Bowed pad / Metallic pad / Halo pad / Sweep pad / Rain effect / Soundtrack effect / Crystal effect / Atmosphere effect / Brightness effect / Goblins effect / Echoes effect / Sci-fi effect / Sitar / Banjo / Shamisen / Koto / Kalimba / Bagpipe / Fiddle / Shanai / Tinkle bell / Agogo / Steel drum / Woodblock / Taiko drum / Melodic tom / Synth drum / Reverse cymbal / Guitar fret noise / Breath noise / Seashore / Bird tweet / Telephone ring / Helicopter / Applause / Gunshot | A General MIDI instrument the model uses on its own channel. While every instrument setting stays at « None », the model chooses its instruments and may use several; as soon as one is chosen, it uses only those. |
+| Instrument 13 | choice | None | None / Piano / Bright piano / Electric grand piano / Honky-tonk piano / Electric piano / Electric piano 2 / Harpsichord / Clavinet / Celesta / Glockenspiel / Music box / Vibraphone / Marimba / Xylophone / Tubular bells / Dulcimer / Drawbar organ / Percussive organ / Rock organ / Church organ / Reed organ / Accordion / Harmonica / Bandoneon / Nylon guitar / Acoustic guitar / Jazz guitar / Electric guitar / Muted guitar / Overdriven guitar / Distortion guitar / Guitar harmonics / Acoustic bass / Electric bass / Picked bass / Fretless bass / Slap bass / Slap bass 2 / Synth bass / Synth bass 2 / Violin / Viola / Cello / Contrabass / Tremolo strings / Pizzicato / Harp / Timpani / Strings / Slow strings / Synth strings / Synth strings 2 / Choir / Voice / Synth choir / Orchestra hit / Trumpet / Trombone / Tuba / Muted trumpet / Horn / Brass / Synth brass / Synth brass 2 / Soprano sax / Alto sax / Tenor sax / Baritone sax / Oboe / English horn / Bassoon / Clarinet / Piccolo / Flute / Recorder / Pan flute / Blown bottle / Shakuhachi / Whistle / Ocarina / Square lead / Sawtooth lead / Calliope lead / Chiff lead / Charang lead / Voice lead / Fifths lead / Bass and lead / New age pad / Warm pad / Polysynth / Choir pad / Bowed pad / Metallic pad / Halo pad / Sweep pad / Rain effect / Soundtrack effect / Crystal effect / Atmosphere effect / Brightness effect / Goblins effect / Echoes effect / Sci-fi effect / Sitar / Banjo / Shamisen / Koto / Kalimba / Bagpipe / Fiddle / Shanai / Tinkle bell / Agogo / Steel drum / Woodblock / Taiko drum / Melodic tom / Synth drum / Reverse cymbal / Guitar fret noise / Breath noise / Seashore / Bird tweet / Telephone ring / Helicopter / Applause / Gunshot | A General MIDI instrument the model uses on its own channel. While every instrument setting stays at « None », the model chooses its instruments and may use several; as soon as one is chosen, it uses only those. |
+| Instrument 14 | choice | None | None / Piano / Bright piano / Electric grand piano / Honky-tonk piano / Electric piano / Electric piano 2 / Harpsichord / Clavinet / Celesta / Glockenspiel / Music box / Vibraphone / Marimba / Xylophone / Tubular bells / Dulcimer / Drawbar organ / Percussive organ / Rock organ / Church organ / Reed organ / Accordion / Harmonica / Bandoneon / Nylon guitar / Acoustic guitar / Jazz guitar / Electric guitar / Muted guitar / Overdriven guitar / Distortion guitar / Guitar harmonics / Acoustic bass / Electric bass / Picked bass / Fretless bass / Slap bass / Slap bass 2 / Synth bass / Synth bass 2 / Violin / Viola / Cello / Contrabass / Tremolo strings / Pizzicato / Harp / Timpani / Strings / Slow strings / Synth strings / Synth strings 2 / Choir / Voice / Synth choir / Orchestra hit / Trumpet / Trombone / Tuba / Muted trumpet / Horn / Brass / Synth brass / Synth brass 2 / Soprano sax / Alto sax / Tenor sax / Baritone sax / Oboe / English horn / Bassoon / Clarinet / Piccolo / Flute / Recorder / Pan flute / Blown bottle / Shakuhachi / Whistle / Ocarina / Square lead / Sawtooth lead / Calliope lead / Chiff lead / Charang lead / Voice lead / Fifths lead / Bass and lead / New age pad / Warm pad / Polysynth / Choir pad / Bowed pad / Metallic pad / Halo pad / Sweep pad / Rain effect / Soundtrack effect / Crystal effect / Atmosphere effect / Brightness effect / Goblins effect / Echoes effect / Sci-fi effect / Sitar / Banjo / Shamisen / Koto / Kalimba / Bagpipe / Fiddle / Shanai / Tinkle bell / Agogo / Steel drum / Woodblock / Taiko drum / Melodic tom / Synth drum / Reverse cymbal / Guitar fret noise / Breath noise / Seashore / Bird tweet / Telephone ring / Helicopter / Applause / Gunshot | A General MIDI instrument the model uses on its own channel. While every instrument setting stays at « None », the model chooses its instruments and may use several; as soon as one is chosen, it uses only those. |
+| Instrument 15 | choice | None | None / Piano / Bright piano / Electric grand piano / Honky-tonk piano / Electric piano / Electric piano 2 / Harpsichord / Clavinet / Celesta / Glockenspiel / Music box / Vibraphone / Marimba / Xylophone / Tubular bells / Dulcimer / Drawbar organ / Percussive organ / Rock organ / Church organ / Reed organ / Accordion / Harmonica / Bandoneon / Nylon guitar / Acoustic guitar / Jazz guitar / Electric guitar / Muted guitar / Overdriven guitar / Distortion guitar / Guitar harmonics / Acoustic bass / Electric bass / Picked bass / Fretless bass / Slap bass / Slap bass 2 / Synth bass / Synth bass 2 / Violin / Viola / Cello / Contrabass / Tremolo strings / Pizzicato / Harp / Timpani / Strings / Slow strings / Synth strings / Synth strings 2 / Choir / Voice / Synth choir / Orchestra hit / Trumpet / Trombone / Tuba / Muted trumpet / Horn / Brass / Synth brass / Synth brass 2 / Soprano sax / Alto sax / Tenor sax / Baritone sax / Oboe / English horn / Bassoon / Clarinet / Piccolo / Flute / Recorder / Pan flute / Blown bottle / Shakuhachi / Whistle / Ocarina / Square lead / Sawtooth lead / Calliope lead / Chiff lead / Charang lead / Voice lead / Fifths lead / Bass and lead / New age pad / Warm pad / Polysynth / Choir pad / Bowed pad / Metallic pad / Halo pad / Sweep pad / Rain effect / Soundtrack effect / Crystal effect / Atmosphere effect / Brightness effect / Goblins effect / Echoes effect / Sci-fi effect / Sitar / Banjo / Shamisen / Koto / Kalimba / Bagpipe / Fiddle / Shanai / Tinkle bell / Agogo / Steel drum / Woodblock / Taiko drum / Melodic tom / Synth drum / Reverse cymbal / Guitar fret noise / Breath noise / Seashore / Bird tweet / Telephone ring / Helicopter / Applause / Gunshot | A General MIDI instrument the model uses on its own channel. While every instrument setting stays at « None », the model chooses its instruments and may use several; as soon as one is chosen, it uses only those. |
+| Drums | choice | None | None / Standard / Room / Power / Electric / Jazz / Orchestra | The drum kit added on channel 10; at « None », no drums are imposed. |
+| Tempo | slider | 120 BPM | 0 – 240 BPM, step 1 | The tempo written into the piece; at zero, the model chooses it. |
+| Write time signature | choice | No | No / Yes | At « Yes », the time signature chosen in « Time signature » is written into the piece; at « No », the model chooses it. |
+| Time signature | choice | 4/4 | 2/2 / 3/2 / 4/2 / 1/4 / 2/4 / 3/4 / 4/4 / 5/4 / 6/4 / 7/4 / 3/8 / 4/8 / 5/8 / 6/8 / 7/8 / 8/8 / 9/8 / 10/8 / 11/8 / 12/8 / 13/8 / 14/8 / 15/8 / 5/16 / 7/16 / 9/16 / 11/16 / 12/16 / 13/16 / 15/16 | The time signature written into the piece when « Write time signature » is « Yes », among the thirty signatures of the common table; without effect otherwise. |
+| Key | choice | Automatic | Automatic / C flat major / A flat minor / G flat major / E flat minor / D flat major / B flat minor / A flat major / F minor / E flat major / C minor / B flat major / G minor / F major / D minor / C major / A minor / G major / E minor / D major / B minor / A major / F sharp minor / E major / C sharp minor / B major / G sharp minor / F sharp major / D sharp minor / C sharp major / A sharp minor | The key signature written into the piece, among the thirty the model knows; at « Automatic », the model chooses it. |
+| Events | slider | 64 events | 32 – 512 events, step 32 | The maximum number of MIDI events written by the model; generation stops earlier when the model finishes the piece. |
+| Temperature | slider | 1 | 0.1 – 2, step 0.05 | The departure from the model's preferred choice: low, it takes what it prefers; high, it strays from it. |
+| Top-k | slider | 20 | 1 – 200, step 1 | The number of most probable choices the draw is made among at each token. |
+| Top-p | slider | 0.98 | 0.1 – 1, step 0.01 | The cumulative probability gathered by the retained choices before the draw. |
+| Controls | choice | No | No / Yes | At « Yes », the model may write controller changes; at « No », it cannot. |
+| Seed | slider | 0 | 0 – 999999, step 1 | Fixes the draw. At zero, a seed is drawn at each run, and the message gives which one. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
+
+#### Continue a MIDI (SkyTNT)
+
+`continuer-midi-skytnt` · Inputs → Gen AI MIDI (SkyTNT)
+
+*Extends a received MIDI piece with a continuation written by SkyTNT's midi-model.*
+
+The « Continue a MIDI (SkyTNT) » component takes a MIDI file on the « MIDI » input and returns a MIDI file holding the received piece followed by the continuation written by SkyTNT's midi-model, tv2o-medium variant. « Prompt » is the number of events at the start of the received piece that serve as the model's starting point; the rest of the file is not read. « Events » is the maximum number of MIDI events the model writes past the prompt. « Temperature » sets how far the model strays from its preferred choice: low, it follows that choice; high, it strays from it. « Top-k » bounds each token draw to the k most probable choices. « Top-p » bounds the cumulative draw to the choices that gather that probability. « Controls »: at « Yes », the model may write controller changes; at « No », it cannot. « Seed » fixes the draw: at zero, a seed is drawn at each run, and the message gives it; the same seed and settings return the same file. The « MIDI » output returns the received piece followed by the continuation. The message gives the number of prompt events and written events, the number of notes, the seed and the computing time. The model requires the desktop application; its files are downloaded on the first run.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | MIDI | MIDI |  |
+| output | MIDI | MIDI |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Prompt | slider | 128 events | 1 – 2048 events, step 1 | The number of events at the start of the received piece that serve as the model's starting point; the rest of the file is not read. |
+| Events | slider | 64 events | 32 – 512 events, step 32 | The maximum number of MIDI events written by the model; generation stops earlier when the model finishes the piece. |
+| Temperature | slider | 1 | 0.1 – 2, step 0.05 | The departure from the model's preferred choice: low, it takes what it prefers; high, it strays from it. |
+| Top-k | slider | 20 | 1 – 200, step 1 | The number of most probable choices the draw is made among at each token. |
+| Top-p | slider | 0.98 | 0.1 – 1, step 0.01 | The cumulative probability gathered by the retained choices before the draw. |
+| Controls | choice | No | No / Yes | At « Yes », the model may write controller changes; at « No », it cannot. |
+| Seed | slider | 0 | 0 – 999999, step 1 | Fixes the draw. At zero, a seed is drawn at each run, and the message gives which one. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
+
+### Gen AI MIDI (text2midi)
+
+| Component | Summary |
+|---|---|
+| [Compose a MIDI](#compose-a-midi) | Writes a piece as MIDI from a description in words, under the requested instruments, metre, tempo and scale. |
+| [Learn a Style](#learn-a-style) | Learns from a corpus what follows what in the writing of its pieces, so that « Compose a MIDI » composes in that style. |
+
+#### Compose a MIDI
+
+`composer-midi` · Inputs → Gen AI MIDI (text2midi)
+
+*Writes a piece as MIDI from a description in words, under the requested instruments, metre, tempo and scale.*
+
+This node writes a piece as MIDI from a description in words: a genre, a mood, instruments, a key, a tempo. The description is given in the « Prompt » setting, or arrives on the « Prompt » input, which takes priority when connected. It is written in English, in the manner of the captions the model learned from, like the one of the default setting. The model is text2midi, by AMAAI Lab, published under the Apache 2.0 licence. A T5 text encoder reads the description, then a decoder writes the piece token after token: one token per bar, position, instrument, pitch, velocity or duration, and four tokens make a note. It learned from the MidiCaps captions, which describe MIDI files of every kind. The fields that follow impose on the model what the description only suggests. At each token, whatever would contradict them is removed from the choice, and the model draws among the rest: it cannot leave them. Each is left to the model by default. « Instrument 1 » to « Instrument 4 » name the General MIDI instruments the model may use: it uses no other, and nothing forces it to use them all. All four at « None » leave the choice to it. « Drums » allows the drums or forbids them; allowed, they are not imposed. « Time signature » imposes one of the nine time signatures the model can write. « Tempo » imposes a tempo: the model composes at the nearest of the thirty-two it knows, from 40 to 250 beats per minute, and the file carries the requested value. At zero, the model chooses. « Scale » and « Tonic » bound the pitches of the melodic instruments to those of the scale set on the tonic; the drums are not affected. With the scale left to the model, the tonic does not act. « Polyphony » bounds the number of notes struck together, all instruments included, and then prevents an instrument from replaying a pitch it has just struck at the same instant, which the file could not keep. At zero, nothing bounds it, and the model may stack many notes on a single attack, especially when a field takes away what it preferred to play. The « Style » input receives a style that « Learn a Style » learned from a corpus. At each token, what the style expects after what is already written is added to the choice of the model, before the fields remove what they forbid: the piece takes from the corpus its rhythms, its intervals and its way of grouping notes, and the model keeps the rest. « Style weight » sets that share: at zero, the style does not act; towards 2, it prevails over the model, which then follows the description less. With no style connected, the setting does not act. « Length » is the number of tokens written, from one hundred to two thousand. Each token computes only its own place, from what the previous ones left: the computing time grows as the length does. « Temperature » sets the departure from the model's preferred choice: low, it takes what it prefers and repeats itself; high, it strays from it. « Stop at the end » at « Yes » lets the model end the piece when it deems it finished, before the requested length; at « No », the whole length is always written. « Seed » fixes the draw: the same seed, with the same description, the same settings, the same device and the same precision, gives the same piece. At zero, a seed is drawn at each run, and the message says which. « Precision » chooses the model package. « Float32 » gives exactly the published model; it weighs 0.9 gigabytes and runs on the graphics card or on the processor. « Float16 » is half the download, but runs no faster, and computes on the graphics card only: on the processor it would be twenty times slower than float32, and « Processor » is refused there. At equal seed, its pieces part from the float32 ones after a few dozen notes. The package is fetched on the first run, which can take several minutes; progress appears on the models button, in the toolbar. « Compute » chooses the device. A thousand tokens take about half a minute, on the processor as on a dedicated graphics card with six gigabytes: the card gains nothing there. The first run adds the opening of the model. Progress counts the tokens written, and a stopped run halts between two tokens, without returning a file. The « MIDI » output returns a type 1 MIDI file at 480 ticks per quarter note: a tempo and time signature track, then one track per instrument, the drums on channel 10. The message gives the package and the device, the number of tokens, notes and tracks, the tempo, the time signature, the seed, the style weight when a style acts, and the computing time. The model requires the desktop application: it is read from disk and computed outside the page.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Prompt | text (prompt) |  |
+| input | Style | style-appris |  |
+| output | MIDI | MIDI |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Prompt | text | `A melodic and relaxing classical piece featuring piano an…` |  | The description of the piece, in English: genre, mood, instruments, key, tempo, metre. The fields below override what it says. |
+| Precision | choice | Float32 | Float32 / Float16 | The model package. « Float32 » gives exactly the published model, on the card or the processor. « Float16 » is half the download, without running faster, and on the graphics card only; its pieces differ from the float32 ones at equal seed. |
+| Compute | choice | Automatic | Automatic / Graphics card / Processor | The compute device. In « Float16 », « Automatic » does not fall back to the processor, and « Processor » is refused. « Automatic » tries the graphics card and falls back to the processor if it refuses the model. « Graphics card » and « Processor » impose one or the other, and report a refusal rather than using the other without warning. On a machine with several cards, the graphics card is the one the system designates as the highest-performing. The machine's cards follow in the list, by name, to impose another one; a graph that names a card absent from the machine where it opens refuses to run rather than take another. On Linux, where DirectML does not exist, no card is offered, « Graphics card » refuses and « Automatic » computes on the processor. |
+| Instrument 1 | choice | None | None / Piano / Bright piano / Electric grand piano / Honky-tonk piano / Electric piano / Electric piano 2 / Harpsichord / Clavinet / Celesta / Glockenspiel / Music box / Vibraphone / Marimba / Xylophone / Tubular bells / Dulcimer / Drawbar organ / Percussive organ / Rock organ / Church organ / Reed organ / Accordion / Harmonica / Bandoneon / Nylon guitar / Acoustic guitar / Jazz guitar / Electric guitar / Muted guitar / Overdriven guitar / Distortion guitar / Guitar harmonics / Acoustic bass / Electric bass / Picked bass / Fretless bass / Slap bass / Slap bass 2 / Synth bass / Synth bass 2 / Violin / Viola / Cello / Contrabass / Tremolo strings / Pizzicato / Harp / Timpani / Strings / Slow strings / Synth strings / Synth strings 2 / Choir / Voice / Synth choir / Orchestra hit / Trumpet / Trombone / Tuba / Muted trumpet / Horn / Brass / Synth brass / Synth brass 2 / Soprano sax / Alto sax / Tenor sax / Baritone sax / Oboe / English horn / Bassoon / Clarinet / Piccolo / Flute / Recorder / Pan flute / Blown bottle / Shakuhachi / Whistle / Ocarina / Square lead / Sawtooth lead / Calliope lead / Chiff lead / Charang lead / Voice lead / Fifths lead / Bass and lead / New age pad / Warm pad / Polysynth / Choir pad / Bowed pad / Metallic pad / Halo pad / Sweep pad / Rain effect / Soundtrack effect / Crystal effect / Atmosphere effect / Brightness effect / Goblins effect / Echoes effect / Sci-fi effect / Sitar / Banjo / Shamisen / Koto / Kalimba / Bagpipe / Fiddle / Shanai / Tinkle bell / Agogo / Steel drum / Woodblock / Taiko drum / Melodic tom / Synth drum / Reverse cymbal / Guitar fret noise / Breath noise / Seashore / Bird tweet / Telephone ring / Helicopter / Applause / Gunshot | A General MIDI instrument the model may use. All four at « None » leave the instruments to the model; otherwise, it uses only those. |
+| Instrument 2 | choice | None | None / Piano / Bright piano / Electric grand piano / Honky-tonk piano / Electric piano / Electric piano 2 / Harpsichord / Clavinet / Celesta / Glockenspiel / Music box / Vibraphone / Marimba / Xylophone / Tubular bells / Dulcimer / Drawbar organ / Percussive organ / Rock organ / Church organ / Reed organ / Accordion / Harmonica / Bandoneon / Nylon guitar / Acoustic guitar / Jazz guitar / Electric guitar / Muted guitar / Overdriven guitar / Distortion guitar / Guitar harmonics / Acoustic bass / Electric bass / Picked bass / Fretless bass / Slap bass / Slap bass 2 / Synth bass / Synth bass 2 / Violin / Viola / Cello / Contrabass / Tremolo strings / Pizzicato / Harp / Timpani / Strings / Slow strings / Synth strings / Synth strings 2 / Choir / Voice / Synth choir / Orchestra hit / Trumpet / Trombone / Tuba / Muted trumpet / Horn / Brass / Synth brass / Synth brass 2 / Soprano sax / Alto sax / Tenor sax / Baritone sax / Oboe / English horn / Bassoon / Clarinet / Piccolo / Flute / Recorder / Pan flute / Blown bottle / Shakuhachi / Whistle / Ocarina / Square lead / Sawtooth lead / Calliope lead / Chiff lead / Charang lead / Voice lead / Fifths lead / Bass and lead / New age pad / Warm pad / Polysynth / Choir pad / Bowed pad / Metallic pad / Halo pad / Sweep pad / Rain effect / Soundtrack effect / Crystal effect / Atmosphere effect / Brightness effect / Goblins effect / Echoes effect / Sci-fi effect / Sitar / Banjo / Shamisen / Koto / Kalimba / Bagpipe / Fiddle / Shanai / Tinkle bell / Agogo / Steel drum / Woodblock / Taiko drum / Melodic tom / Synth drum / Reverse cymbal / Guitar fret noise / Breath noise / Seashore / Bird tweet / Telephone ring / Helicopter / Applause / Gunshot | A General MIDI instrument the model may use. All four at « None » leave the instruments to the model; otherwise, it uses only those. |
+| Instrument 3 | choice | None | None / Piano / Bright piano / Electric grand piano / Honky-tonk piano / Electric piano / Electric piano 2 / Harpsichord / Clavinet / Celesta / Glockenspiel / Music box / Vibraphone / Marimba / Xylophone / Tubular bells / Dulcimer / Drawbar organ / Percussive organ / Rock organ / Church organ / Reed organ / Accordion / Harmonica / Bandoneon / Nylon guitar / Acoustic guitar / Jazz guitar / Electric guitar / Muted guitar / Overdriven guitar / Distortion guitar / Guitar harmonics / Acoustic bass / Electric bass / Picked bass / Fretless bass / Slap bass / Slap bass 2 / Synth bass / Synth bass 2 / Violin / Viola / Cello / Contrabass / Tremolo strings / Pizzicato / Harp / Timpani / Strings / Slow strings / Synth strings / Synth strings 2 / Choir / Voice / Synth choir / Orchestra hit / Trumpet / Trombone / Tuba / Muted trumpet / Horn / Brass / Synth brass / Synth brass 2 / Soprano sax / Alto sax / Tenor sax / Baritone sax / Oboe / English horn / Bassoon / Clarinet / Piccolo / Flute / Recorder / Pan flute / Blown bottle / Shakuhachi / Whistle / Ocarina / Square lead / Sawtooth lead / Calliope lead / Chiff lead / Charang lead / Voice lead / Fifths lead / Bass and lead / New age pad / Warm pad / Polysynth / Choir pad / Bowed pad / Metallic pad / Halo pad / Sweep pad / Rain effect / Soundtrack effect / Crystal effect / Atmosphere effect / Brightness effect / Goblins effect / Echoes effect / Sci-fi effect / Sitar / Banjo / Shamisen / Koto / Kalimba / Bagpipe / Fiddle / Shanai / Tinkle bell / Agogo / Steel drum / Woodblock / Taiko drum / Melodic tom / Synth drum / Reverse cymbal / Guitar fret noise / Breath noise / Seashore / Bird tweet / Telephone ring / Helicopter / Applause / Gunshot | A General MIDI instrument the model may use. All four at « None » leave the instruments to the model; otherwise, it uses only those. |
+| Instrument 4 | choice | None | None / Piano / Bright piano / Electric grand piano / Honky-tonk piano / Electric piano / Electric piano 2 / Harpsichord / Clavinet / Celesta / Glockenspiel / Music box / Vibraphone / Marimba / Xylophone / Tubular bells / Dulcimer / Drawbar organ / Percussive organ / Rock organ / Church organ / Reed organ / Accordion / Harmonica / Bandoneon / Nylon guitar / Acoustic guitar / Jazz guitar / Electric guitar / Muted guitar / Overdriven guitar / Distortion guitar / Guitar harmonics / Acoustic bass / Electric bass / Picked bass / Fretless bass / Slap bass / Slap bass 2 / Synth bass / Synth bass 2 / Violin / Viola / Cello / Contrabass / Tremolo strings / Pizzicato / Harp / Timpani / Strings / Slow strings / Synth strings / Synth strings 2 / Choir / Voice / Synth choir / Orchestra hit / Trumpet / Trombone / Tuba / Muted trumpet / Horn / Brass / Synth brass / Synth brass 2 / Soprano sax / Alto sax / Tenor sax / Baritone sax / Oboe / English horn / Bassoon / Clarinet / Piccolo / Flute / Recorder / Pan flute / Blown bottle / Shakuhachi / Whistle / Ocarina / Square lead / Sawtooth lead / Calliope lead / Chiff lead / Charang lead / Voice lead / Fifths lead / Bass and lead / New age pad / Warm pad / Polysynth / Choir pad / Bowed pad / Metallic pad / Halo pad / Sweep pad / Rain effect / Soundtrack effect / Crystal effect / Atmosphere effect / Brightness effect / Goblins effect / Echoes effect / Sci-fi effect / Sitar / Banjo / Shamisen / Koto / Kalimba / Bagpipe / Fiddle / Shanai / Tinkle bell / Agogo / Steel drum / Woodblock / Taiko drum / Melodic tom / Synth drum / Reverse cymbal / Guitar fret noise / Breath noise / Seashore / Bird tweet / Telephone ring / Helicopter / Applause / Gunshot | A General MIDI instrument the model may use. All four at « None » leave the instruments to the model; otherwise, it uses only those. |
+| Drums | choice | Yes | Yes / No | « Yes » allows the drums, without imposing them. « No » forbids them. |
+| Time signature | choice | Model's choice | Model's choice / 1/4 / 2/4 / 3/4 / 4/4 / 5/4 / 6/4 / 3/8 / 6/8 / 12/8 | The time signature of the piece, among the nine the model can write, or the one it chooses. |
+| Tempo | slider | 0 BPM | 0 – 250 BPM, step 1 | At zero, the model chooses. Otherwise, it composes at the nearest of the thirty-two tempos it knows, from 40 to 250, and the file carries the requested value. |
+| Scale | choice | Model's choice | Model's choice / Major / Natural minor / Dorian / Phrygian / Lydian / Mixolydian / Locrian / Harmonic minor / Melodic minor / Major pentatonic / Minor pentatonic / Blues / Altered / Lydian dominant / Phrygian dominant / Bebop dominant / Whole tone / Diminished whole-half / Diminished half-whole / Augmented / Double harmonic major / Hungarian minor / Hirajoshi / In sen / Chromatic | The pitches allowed to the melodic instruments: those of the scale, set on the tonic. The drums are not affected. |
+| Tonic | choice | C | C / C# / D / Eb / E / F / F# / G / G# / A / Bb / B | The tonic, counted in semitones from C. It moves everything without changing the gaps. |
+| Polyphony | slider | 4 notes | 0 – 8 notes, step 1 | The most notes struck together, all instruments included. At zero, nothing bounds it. |
+| Length | slider | 1000 tokens | 100 – 2000 tokens, step 50 | The number of tokens written. Four tokens make a note; a thousand give one to two minutes of music. |
+| Temperature | slider | 0.9 | 0.1 – 2, step 0.05 | Low, the model takes what it prefers; high, it strays from it. |
+| Style weight | slider | 0.2 | 0 – 2, step 0.05 | The share of the style connected to the « Style » input in every choice of the model. At zero, or with no style connected, it does not act. |
+| Stop at the end | choice | No | No / Yes | « Yes » lets the model end the piece before the requested length. « No » always writes the whole length. |
+| Seed | slider | 0 | 0 – 999999, step 1 | Fixes the draw. At zero, a seed is drawn at each run, and the message gives it. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
+
+#### Learn a Style
+
+`apprendre-style` · Inputs → Gen AI MIDI (text2midi)
+
+*Learns from a corpus what follows what in the writing of its pieces, so that « Compose a MIDI » composes in that style.*
+
+This node learns a style from a corpus: what follows what in the writing of its pieces, note after note and beat after beat. « Compose a MIDI » receives it on its « Style » input and composes following it, as much as its « Style weight » setting asks. The corpus arrives on the « Corpus » input. A corpus still being made, which « Make a Corpus (End) » returns before its last pass, is not learned: the node waits for the last piece, and the message says so. Every piece is written the way « Compose a MIDI » writes its pieces: a sequence of bars, positions in the bar, notes, velocities and durations, to the nearest of twelve positions per beat. All the voices are played by a single instrument, and the notes of one attack go from the lowest to the highest. The time signature is the one the corpus file gives the piece, the first one when it changes; a signature in half notes is written in quarter notes, 3/2 as 6/4. A piece without a time signature, or whose signature is not one of the nine the model can write, is read in 4/4. The notes outside the piano keyboard, from the lowest A to the highest C, are left out. The style does not keep the pitches, but the interval of every note to the previous one of the same instrument: learned in C major, it holds in every key. It keeps the moment an instrument enters, a tempo changes and a time signature is written, but neither the instrument, nor the tempo, nor the time signature, which stay with the settings of « Compose a MIDI ». Bars, positions, velocities and durations are kept as they are. « Order » sets the memory of the style: at order n, it looks at the n − 1 previous symbols to say which one follows. A context the corpus never wrote falls back on a shorter one, by the smoothing of Ian H. Witten and Timothy C. Bell, « The zero-frequency problem », 1991; nothing is ever wholly excluded, and what the corpus never wrote stays possible, rarely. « Octave » checked, every note also keeps its octave: the style holds the register of the corpus, and a piece only leaves it if the model insists. Unchecked, the style learns only the intervals, which hold in every register, and does not hold back a piece that rises or falls little by little. The « Style » output returns the learned style. The « Report » output gives the pieces learned and left out, each with its reason, the number of tokens read, the order, the time signatures used and the number of pieces read in 4/4 for want of a time signature, then the number of symbols and contexts kept. The message gives the pieces, the tokens and the contexts.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Corpus | corpus | required |
+| output | Style | style-appris |  |
+| output | Report | text |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Order | slider | 8 | 1 – 12, step 1 | The memory of the style: at order n, it looks at the n − 1 previous symbols to say which one follows. |
+| Octave | checkbox | 1 | 0 / 1 | Checked, every note keeps its octave, and the style holds the register of the corpus. Unchecked, it learns only the intervals, which hold in every register. |
+
 ### Generation
 
 | Component | Summary |
@@ -709,6 +858,7 @@ Scans a view of the Mandelbrot set and turns each point into a note. For each po
 | [Scale Glissando](#scale-glissando) | Slides every degree of a scale onto another's, each onto the one of the same rank. |
 | [Scale Run](#scale-run) | Plays the degrees of a scale one by one, in a key and over as many octaves as wanted. |
 | [Search under Constraints](#search-under-constraints) | Searches for a pitch series satisfying written rules, and says when none exists. |
+| [Sing a Melody](#sing-a-melody) | Sings a melody received as a sequence, with the given lyrics, in CHiAKi's voice. |
 | [Spectral Harmony](#spectral-harmony) | Computes a spectrum and returns it as pitches, keeping the deviations from equal temperament. |
 | [Spiral of Fifths](#spiral-of-fifths) | Stacks just fifths and folds them into one octave: the path never returns to its starting point. |
 | [SSP (Koenig)](#ssp-koenig) | Composes the waveform the way one composes a piece: two lists of numbers, principles for drawing from them, and the sound is the line joining the resulting points. |
@@ -1357,6 +1507,30 @@ Searches for a series of pitches satisfying the written rules, and returns the f
 | Seed | number | 1 | 0 – 999999, step 1 | Fixes the draw. The same seed gives the same series. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
 | Budget | number | 200000 | 1000 – 2000000, step 1000 | The number of attempts at most before giving up. A search that concludes before it does not depend on it. |
 
+#### Sing a Melody
+
+`chanter-melodie` · Inputs → Generation
+
+*Sings a melody received as a sequence, with the given lyrics, in CHiAKi's voice.*
+
+This component sings a melody received on the « Sequence » input, with the lyrics received on the « Lyrics » input, and returns the sound on the « Audio » output. The voice is CHiAKi v1.8.1, whose required credit for a published render is « Vocal: CHiAKi (DiffSinger) ». The « Sequence » input carries a single voice, in seconds, with its tempo. The first sound is placed at the start of the score, rests between two notes are kept, and an initial rest is not carried over. A sequence carrying several voices, or whose two notes overlap, is refused; a pitch that does not fall on a semitone is rounded to the nearest semitone. The « Lyrics » input gives one word or syllable per note, separated by spaces; a phonetic hint in brackets, such as `mot[p h o n e m e s]`, stays whole. The sign `+` extends the previous syllable. When there are fewer lyrics than notes, the last notes carry `+`; when there are more, the component refuses the render. « Language » chooses the phonemizer, « French » or « English ». « Acoustic steps » sets the number of diffusion steps of the acoustic model, from 1 to 100; it lengthens the computation. « Variance steps » sets the number of steps of the variance model, from 1 to 100, which sets energy and breathiness; it lengthens the computation. « Pitch steps » sets the number of steps of the pitch model, from 1 to 100; it lengthens the computation. « Load sung pitch »: checked, the pitch curve predicted by the voice is loaded before the render; unchecked, each note is sung at its written pitch, without that curve. « Seed » fixes the draws of the model and the vocoder: the same seed and settings return the same sound on the same machine. At zero, a seed is drawn at each run and the message gives it. The « Audio » output returns the singing in mono at 44,100 Hz, starting at the first sung phoneme. The « Phonemes » output returns one line per phoneme, with its instants in milliseconds and the number of its note. A phonetic hint carrying a phoneme the phonemizer does not recognize stops the render, and the message names the offending lyric. The message gives the number of notes, the duration and the seed.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Sequence | sequence |  |
+| input | Lyrics | text (paroles) |  |
+| output | Audio | audio (mono) |  |
+| output | Phonemes | text |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Language | choice | French | French / English | The sung language, « French » or « English »; it chooses the phonemizer that splits the lyrics into phonemes. |
+| Acoustic steps | number | 20 | 1 – 100, step 1 | Number of diffusion steps of the acoustic model, from 1 to 100. The computation lengthens with the number of steps. |
+| Variance steps | number | 40 | 1 – 100, step 1 | Number of steps of the variance model, from 1 to 100, which sets energy and breathiness. The computation lengthens with the number of steps. |
+| Pitch steps | number | 10 | 1 – 100, step 1 | Number of steps of the pitch model, from 1 to 100, which predicts the pitch curve. The computation lengthens with the number of steps. |
+| Load sung pitch | checkbox | 1 | 0 / 1 | Checked, the pitch curve predicted by the voice is loaded before the render; unchecked, each note is sung at its written pitch, without that curve. |
+| Seed | number | 1 | 0 – 999999, step 1 | Fixes the draws of the model and the vocoder: the same seed and settings return the same sound on the same machine. At zero, a seed is drawn at each run and the message gives it. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
+
 #### Spectral Harmony
 
 `harmonie-spectrale` · Inputs → Generation
@@ -1560,6 +1734,7 @@ Searches for a voice that makes a first-species counterpoint, note against note,
 | [Image input](#image-input) | Loads an image file and passes it to its output. |
 | [SVG Reader](#svg-reader) | Loads an SVG file and rasterizes it to a PNG image. |
 | [Text to image](#text-to-image) | Generates a 512×512 image from a text prompt using SDXS-512 (ONNX, 1 step, local). |
+| [Text to image (Klein)](#text-to-image-klein) | Draws an image from a text or edits an image with the text, using FLUX.2 [klein] 4B. |
 | [Text to image (MOSS)](#text-to-image-moss) | Draws an image from a description or a JSON layout, with MOSS-Image, from noise or from a starting image. |
 
 #### Image input
@@ -1612,6 +1787,30 @@ Generates a 512×512 image from a text prompt using SDXS-512 (1-step distilled U
 | Seed | slider | -1 | -1 – 999999, step 1 | Random seed. -1 = random. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
 | Model path | folder | — |  | Folder of the SDXS-512 bundle (empty = bundled model in resources/oonx/sdxs-512-texte-image). |
 | Compute | choice | Automatic | Automatic / Graphics card / Processor | The compute device. On a dedicated graphics card with six gigabytes, the image renders in a third of a second, against a dozen seconds on the processor; the first image costs a few seconds more, while the driver compiles. « Automatic » tries the graphics card and falls back to the processor if it refuses the model. « Graphics card » and « Processor » impose one or the other, and report a refusal rather than using the other without warning. On a machine with several cards, the graphics card is the one the system designates as the highest-performing. The machine's cards follow in the list, by name, to impose another one; a graph that names a card absent from the machine where it opens refuses to run rather than take another. On Linux, where DirectML does not exist, no card is offered, « Graphics card » refuses and « Automatic » computes on the processor. |
+
+#### Text to image (Klein)
+
+`texte-image-klein` · Inputs → Image
+
+*Draws an image from a text or edits an image with the text, using FLUX.2 [klein] 4B.*
+
+The « Text to image (Klein) » component draws an image from a text received on the « Prompt » input, or edits the image received on the « Image » input according to that text, with FLUX.2 [klein] 4B. « Prompt » describes the image or the requested transformation. The « Prompt » input replaces the setting when it receives a text. The model learned in English. The optional « Image » input gives the reference image to edit. PNG, JPEG and WebP are read; an SVG image is refused. Without an image, the model starts from noise alone. « Width » and « Height » set the image size, rounded to a multiple of sixteen. The model learned on 1024 pixels a side. « Steps » is the number of denoising steps. The distilled model uses four steps. « Guidance » sets how closely the image follows the text. The distilled model uses a guidance of 1. « Seed » fixes the starting draw. At minus one, it is drawn at random, and the message says which one was used. The same seed gives the same image on the same compute device. « Compute » names the device used. On the first run, the model files are downloaded, and the message announces their weight. The « Image » output returns a PNG. The message gives the seed used and the size, and mentions the reference image when one was used.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Prompt | text (prompt) |  |
+| input | Image | image |  |
+| output | Image | image |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Prompt | text | `an old brass gramophone in a dusty attic, morning light, …` |  | The description of the image or requested transformation. The model learned in English. |
+| Width | slider | 1024 px | 256 – 1536 px, step 64 | The width of the image, rounded to a multiple of sixteen. The model learned on 1024 pixels a side. |
+| Height | slider | 1024 px | 256 – 1536 px, step 64 | The height of the image, rounded to a multiple of sixteen. The model learned on 1024 pixels a side. |
+| Steps | slider | 4 | 1 – 20, step 1 | The number of denoising steps. The distilled model uses four steps. |
+| Guidance | slider | 1 | 1 – 10, step 0.5 | How closely the image follows the text. The distilled model uses a guidance of 1. |
+| Seed | slider | -1 | -1 – 999999, step 1 | The starting draw. At minus one, it is drawn at random and the message says which one was used. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
+| Compute | choice | Automatic | Automatic / Processor / Vulkan 0 / Vulkan 1 | The compute device. « Automatic » lets the engine take what it deems best, which is not always the graphics card: a machine with two cards often exposes the integrated one first, and the two numbers are there to tell them apart. « Processor » runs everywhere, and far more slowly. |
 
 #### Text to image (MOSS)
 
@@ -3558,7 +3757,7 @@ Reads the notes of a MIDI file and returns them on a « Sequence » output. A se
 
 *Transcribes audio into MIDI notes per instrument, with its tempo and quantization.*
 
-This component transcribes a recording into MIDI notes, one track per recognized instrument, and returns the resulting file. « Instruments » narrows the search to a single group; at « All », the engine looks for those the track contains. « Compute » names the device used. « Tempo » gives the file the tempo in beats per minute that will be written in it. At zero, the one the engine wrote is kept. Changing this setting moves no note in time: the instants stay those of the recording, and only the bars and the tempo marking change. The input of the same name receives this number from another component when connected, and the setting then serves as a fallback. « Quantization » then places each onset on the nearest subdivision of the chosen tempo, which moves it. At « None », no onset moves. « Quantize ends » applies the same grid to note ends, which otherwise keep their duration. The « MIDI » output returns the file. « Notes » returns the note listing, instrument by instrument. « Report » gives the number of notes, the instruments found, the written tempo and the alignment index of the onsets on the grid before quantization: zero when they all fall on a subdivision, one when they stray from it as much as instants taken at random would.
+This component transcribes a recording into MIDI notes, one track per recognized instrument, and returns the resulting file. « Instruments » narrows the search to a single group; at « All », the engine looks for those the track contains. « Model » chooses the MuScriptor variant: « Small » (103 million parameters) is faster and lighter; « Medium » (307 million) uses more memory and compute time. « Compute » names the device used. « Tempo » gives the file the tempo in beats per minute that will be written in it. At zero, the one the engine wrote is kept. Changing this setting moves no note in time: the instants stay those of the recording, and only the bars and the tempo marking change. The input of the same name receives this number from another component when connected, and the setting then serves as a fallback. « Quantization » then places each onset on the nearest subdivision of the chosen tempo, which moves it. At « None », no onset moves. « Quantize ends » applies the same grid to note ends, which otherwise keep their duration. The « MIDI » output returns the file. « Notes » returns the note listing, instrument by instrument. « Report » gives the number of notes, the instruments found, the written tempo and the alignment index of the onsets on the grid before quantization: zero when they all fall on a subdivision, one when they stray from it as much as instants taken at random would.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -3571,6 +3770,7 @@ This component transcribes a recording into MIDI notes, one track per recognized
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
 | Instruments | choice | All | All / Piano / Acoustic guitar / Electric guitar / Electric bass / Double bass / Strings / Voice / Flutes / Trumpet / Organ / Synth lead / Synth pad / Drums | The instrument group searched for. At « All », the engine looks for those the track contains, and gives each one a track. |
+| Model | choice | Small | Small / Medium | The MuScriptor variant used. « Small » (103 million parameters) is faster and lighter; « Medium » (307 million) uses more memory and compute time. |
 | Tempo | number | 0 BPM | 0 – 400 BPM, step 1 | The tempo written in the file. At zero, the one the engine wrote is kept. No note changes instant; the bars, however, follow this number. |
 | Quantization | choice | None | None / 1/4 / 1/8 / 1/16 / 1/32 / 1/8 triplet / 1/16 triplet / 1/1 / 1/2 / 1/4 dotted / 1/4 triplet / 1/8 dotted / 1/16 dotted / 1/32 triplet | The grid the onsets are placed on. Each onset joins the nearest subdivision, which moves it; the report's index says how far the chosen tempo puts them from it. |
 | Quantize ends | choice | No | No / Yes | Applies the grid to note ends, which otherwise keep their duration. Without effect when « Quantization » is « None », since there is then no grid. |
@@ -6216,7 +6416,7 @@ Two dynamic effects in one node. Gate: cuts the signal when it drops below a thr
 
 *Peak limiter for mastering.*
 
-Peak limiter for mastering: instant attack, adjustable release and output ceiling. Reduces peaks above the threshold with an infinite ratio, then applies makeup gain so the ceiling reaches the target value. Gains loudness without clipping. A curve connected to the « Modulation » input takes the place of « Release »: « Modulation min » and « Modulation max » then say what the zero and the one of that curve are worth. Release is the follower's time constant, hence the speed at which gain recovers after a peak; varying it changes that speed along the sound. The threshold and the ceiling accept a curve in turn, through « Modulation threshold » and « Modulation ceiling »: the make-up gain, which is the ratio of ceiling to threshold, then follows both.
+Peak limiter for mastering: instant attack, adjustable release and output ceiling. Reduces peaks above the threshold with an infinite ratio and brings them to the ceiling; a signal that stays below the threshold is left untouched. A curve connected to the « Modulation » input takes the place of « Release »: « Modulation min » and « Modulation max » then say what the zero and the one of that curve are worth. Release is the follower's time constant, hence the speed at which gain recovers after a peak; varying it changes that speed along the sound. The threshold and the ceiling accept a curve in turn, through « Modulation threshold » and « Modulation ceiling »: peaks above the threshold then follow both.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -8086,16 +8286,19 @@ Generates up to two extra voices, hence the two sliders: "Octave up" sets the vo
 
 *Transposes pitch via phase vocoder (frequency-domain), without changing duration.*
 
-Transposes pitch via phase vocoder (FFT frequency-domain processing), without changing the track duration. The algorithm stretches the signal in time then resamples it back to the original length. Alternative to native pitch-shift for creative effects.
+Transposes pitch via phase vocoder (FFT frequency-domain processing), without changing the track duration. The algorithm stretches the signal in time then resamples it back to the original length. A curve connected to the Modulation input varies the transposition along the sound, read on the source; « Modulation min » and « Modulation max » say what the curve's zero and one are worth.
 
 | Port | Name | Type | |
 |---|---|---|---|
 | input | Audio | audio | required |
+| input | Modulation | curve |  |
 | output | Audio | audio |  |
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Pitch | number | 0 st | -12 – 12 st, step 0.01 | Pitch shift in semitones. 0 = original, +12 = one octave up, -12 = one octave down. |
+| Pitch | number | 0 st | -12 – 12 st, step 0.01 | Pitch shift in semitones. 0 = original, +12 = one octave up, -12 = one octave down. A curve connected to the Modulation input varies the transposition along the sound; the curve follows the source and the duration does not change. |
+| Modulation min | slider | -12 st | -12 – 12 st, step 0.01 | Value of « Pitch » that a connected curve's zero means. With no curve, this setting does nothing. |
+| Modulation max | slider | 12 st | -12 – 12 st, step 0.01 | Value of « Pitch » that the curve's one means. With no curve, this setting does nothing. |
 
 #### Pitch Correction
 
@@ -8126,17 +8329,23 @@ Corrects the tuning of a sound by bringing each note onto the nearest degree of 
 
 *Pitch glissando from one pitch to another.*
 
-Pitch glissando: the transposition continuously evolves between the start and end values (in semitones), while keeping the total duration. The effect is produced by a variable-speed playback whose rate is normalized across the track length. If both pitches are equal, the node behaves like a static pitch shift.
+Pitch glissando: the transposition continuously evolves between the start and end values (in semitones), while keeping the total duration. The effect is produced by a variable-speed playback whose rate is normalized across the track length. If both pitches are equal, the node behaves like a static pitch shift. A curve connected to « Modulation start » or « Modulation end » varies the matching bound along the sound, read on the source; « Start min / max » and « End min / max » say what the zero and one of each curve are worth.
 
 | Port | Name | Type | |
 |---|---|---|---|
 | input | Audio | audio (stereo) |  |
+| input | Modulation start | curve |  |
+| input | Modulation end | curve |  |
 | output | Audio | audio (stereo) |  |
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Start | number | 0 st | -24 – 24 st, step 0.01 | Start pitch in semitones. |
-| End | number | 12 st | -24 – 24 st, step 0.01 | End pitch in semitones. |
+| Start | number | 0 st | -24 – 24 st, step 0.01 | Start pitch in semitones. A curve connected to the Modulation start input varies this bound along the sound. |
+| End | number | 12 st | -24 – 24 st, step 0.01 | End pitch in semitones. A curve connected to the Modulation end input varies this bound along the sound. |
+| Start min | slider | -12 st | -24 – 24 st, step 0.01 | Value of « Start » that a connected curve's zero means. With no curve, this setting does nothing. |
+| Start max | slider | 12 st | -24 – 24 st, step 0.01 | Value of « Start » that the curve's one means. With no curve, this setting does nothing. |
+| End min | slider | -12 st | -24 – 24 st, step 0.01 | Value of « End » that a connected curve's zero means. With no curve, this setting does nothing. |
+| End max | slider | 12 st | -24 – 24 st, step 0.01 | Value of « End » that the curve's one means. With no curve, this setting does nothing. |
 
 #### Pitch Shift
 
@@ -8144,16 +8353,19 @@ Pitch glissando: the transposition continuously evolves between the start and en
 
 *Pitch shift.*
 
-Transposes the pitch by a given number of semitones, without changing the track duration.
+Transposes the pitch by a given number of semitones, without changing the track duration. A curve connected to the Modulation input varies the transposition along the sound, read on the source; the duration does not change. « Modulation min » and « Modulation max » say what the curve's zero and one are worth.
 
 | Port | Name | Type | |
 |---|---|---|---|
 | input | Audio | audio (stereo) |  |
+| input | Modulation | curve |  |
 | output | Audio | audio (stereo) |  |
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Semitones | number | 2 | -24 – 24, step 1 | Transposition in semitones. |
+| Semitones | number | 2 | -24 – 24, step 1 | Transposition in semitones. A curve connected to the Modulation input varies the transposition along the sound; the curve follows the source and the duration does not change. |
+| Modulation min | slider | -12 st | -24 – 24 st, step 1 | Value of « Semitones » that a connected curve's zero means. With no curve, this setting does nothing. |
+| Modulation max | slider | 12 st | -24 – 24 st, step 1 | Value of « Semitones » that the curve's one means. With no curve, this setting does nothing. |
 
 #### Progressive Pitch
 
@@ -8221,16 +8433,19 @@ Raises or lowers every pitch of a sequence by the same interval, without touchin
 
 *Changes pitch while preserving duration (quality pitch-shift).*
 
-Transposes audio pitch while preserving duration, using the SoundTouch algorithm (advanced phase vocoder). Higher-quality alternative to the native « Pitch Change » node, especially on voice.
+Transposes audio pitch while preserving duration through the SoundTouch algorithm. A curve connected to the Modulation input varies the transposition along the sound, read on the source; the duration does not change. « Modulation min » and « Modulation max » say what the curve's zero and one are worth.
 
 | Port | Name | Type | |
 |---|---|---|---|
 | input | Audio | audio | required |
+| input | Modulation | curve |  |
 | output | Audio | audio |  |
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Pitch | number | 0 st | -12 – 12 st, step 0.01 | Pitch shift in semitones. 0 = original, +12 = one octave up, -12 = one octave down. |
+| Pitch | number | 0 st | -12 – 12 st, step 0.01 | Pitch shift in semitones. 0 = original, +12 = one octave up, -12 = one octave down. A curve connected to the Modulation input varies the transposition along the sound; the curve follows the source and the duration does not change. |
+| Modulation min | slider | -12 st | -12 – 12 st, step 0.01 | Value of « Pitch » that a connected curve's zero means. With no curve, this setting does nothing. |
+| Modulation max | slider | 12 st | -12 – 12 st, step 0.01 | Value of « Pitch » that the curve's one means. With no curve, this setting does nothing. |
 
 #### Temperament
 
@@ -8374,7 +8589,7 @@ Reverberates a percussive sound and cuts its tail dead, driven by the dry sound.
 | Hold | slider | 0.2 s | 0.02 – 1 s, step 0.01 | How long the gate stays open after the last attack. It sets the length of the tail heard: two tenths of a second give the 1985 snare. |
 | Release | slider | 0.01 s | 0.002 – 0.3 s, step 0.002 | Closing time. Short, it is the cleaver; beyond a hundred milliseconds or so one hears a fade and the effect vanishes. |
 | Threshold | slider | -40 dB | -60 – -10 dB, step 1 | Dry level above which the gate opens. Too low and it stays open on hiss; too high and soft hits no longer trigger anything. |
-| Mix | slider | 60 % | 0 – 100 %, step 1 | Proportion of reverb added. At 0 %, the output is the input. |
+| Mix | slider | 60 % | 0 – 100 %, step 1 | Balance between dry sound and gated reverb, at constant power: at 0 %, the output is the input; at 100 %, the reverb alone. |
 | Seed | slider | 1 | 0 – 999999, step 1 | Seed of the room's response. The same seed replays the same room. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
 | Modulation min | slider | 0 % | 0 – 100 %, step 1 | Value of « Mix » that a connected curve's zero means. With no curve, this setting does nothing. |
 | Modulation max | slider | 100 % | 0 – 100 %, step 1 | Value of « Mix » that the curve's one means. With no curve, this setting does nothing. |
@@ -8448,7 +8663,7 @@ A reverb whose tail rises an octave at each pass, receding as it climbs. The eff
 | Feedback | slider | 60 % | 0 – 95 %, step 1 | What goes back into the loop at each pass. It alone decides the decay, since the response was normalised in energy. |
 | Transposition | slider | 12 semitones | -12 – 24 semitones, step 1 | What the loop transposes at each pass. Twelve gives the classic shimmer octave; seven gives a fifth that stacks chords; negative values descend, which thickens instead of brightening. |
 | Generations | slider | 4 | 1 – 8, step 1 | Number of passes unrolled. Beyond four or five everything is below the hearing floor and the computation costs for nothing, the node shows each generation's level so it can be seen. |
-| Mix | slider | 50 % | 0 – 100 %, step 1 | Proportion added to the dry sound. At 0 %, the output is the input. |
+| Mix | slider | 50 % | 0 – 100 %, step 1 | Balance between dry sound and reverb, at constant power: at 0 %, the output is the input; at 100 %, the reverb alone. |
 | Seed | slider | 1 | 0 – 999999, step 1 | Seed of the room's response. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
 | Modulation min | slider | 0 % | 0 – 100 %, step 1 | Value of « Mix » that a connected curve's zero means. With no curve, this setting does nothing. |
 | Modulation max | slider | 100 % | 0 – 100 %, step 1 | Value of « Mix » that the curve's one means. With no curve, this setting does nothing. |
@@ -9354,17 +9569,23 @@ After the discovery Karlheinz Stockhausen formulated while composing "Kontakte" 
 
 *Time-stretch with a factor that gradually changes from start to end.*
 
-Time-stretch with a factor that gradually changes from start to end. Creates a continuous acceleration or deceleration effect ("slide"). Settings: the start and end factors (0.25x to 4x): e.g. start=1 (normal) and end=4 (slow) creates a gradual slowdown. The algorithm slices the signal into segments, applies a phase vocoder with an interpolated factor, and rejoins segments with a crossfade.
+Time-stretch with a factor that gradually changes from start to end. The start and end factors range from 0.25 to 4: a factor above one lengthens the sound, a factor below one shortens it. The algorithm slices the signal into segments, applies a phase vocoder with an interpolated factor, and rejoins the segments with a crossfade. A curve connected to « Modulation start » or « Modulation end » varies the matching bound along the sound, read on the source; « Start min / max » and « End min / max » say what the zero and one of each curve are worth.
 
 | Port | Name | Type | |
 |---|---|---|---|
 | input | Audio | audio (stereo) |  |
+| input | Modulation start | curve |  |
+| input | Modulation end | curve |  |
 | output | Audio | audio (stereo) |  |
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Start | slider | 1 x | 0.25 – 4 x, step 0.05 | Stretch factor at the start (0.25 = 4x faster, 1 = normal, 4 = 4x slower). |
-| End | slider | 2 x | 0.25 – 4 x, step 0.05 | Stretch factor at the end. |
+| Start | slider | 1 x | 0.25 – 4 x, step 0.05 | Stretch factor at the start (0.25 = 4x faster, 1 = normal, 4 = 4x slower). A curve connected to the Modulation start input varies this bound along the sound, read on the source. The travel between zero and one is multiplicative. |
+| End | slider | 2 x | 0.25 – 4 x, step 0.05 | Stretch factor at the end. A curve connected to the Modulation end input varies this bound along the sound, read on the source. The travel between zero and one is multiplicative. |
+| Start min | slider | 0.5 x | 0.25 – 4 x, step 0.05 | Value of « Start » that a connected curve's zero means. With no curve, this setting does nothing. |
+| Start max | slider | 3 x | 0.25 – 4 x, step 0.05 | Value of « Start » that the curve's one means. With no curve, this setting does nothing. |
+| End min | slider | 0.5 x | 0.25 – 4 x, step 0.05 | Value of « End » that a connected curve's zero means. With no curve, this setting does nothing. |
+| End max | slider | 3 x | 0.25 – 4 x, step 0.05 | Value of « End » that the curve's one means. With no curve, this setting does nothing. |
 
 #### Spectrum Stretch
 
@@ -9451,16 +9672,19 @@ Plays a MIDI file slower or faster. The operation is exact: nothing is resampled
 
 *Changes tempo via phase vocoder (frequency-domain), with transient detection.*
 
-Changes tempo via phase vocoder (FFT frequency-domain processing). The « transients » option enables transient detection to preserve drum/pluck attacks. Alternative to native time-stretch and SoundTouch for smoother results at extreme ratios.
+Changes tempo via phase vocoder (FFT frequency-domain processing), with transient detection to preserve attacks. A curve connected to the Modulation input varies the tempo along the sound, read on the source; the output duration follows from it, and « Modulation min » and « Modulation max » say what the curve's zero and one are worth.
 
 | Port | Name | Type | |
 |---|---|---|---|
 | input | Audio | audio | required |
+| input | Modulation | curve |  |
 | output | Audio | audio |  |
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Tempo | number | 1 x | 0.25 – 4 x, step 0.01 | Tempo factor. 1 = original, 2 = 2x faster, 0.5 = 2x slower. |
+| Tempo | number | 1 x | 0.25 – 4 x, step 0.01 | Tempo factor. 1 = original, 2 = 2x faster, 0.5 = 2x slower. A curve connected to the Modulation input varies the tempo along the sound; the curve follows the source and the output duration follows from it. The travel between zero and one is multiplicative: between 0.5 and 2, the middle is 1. |
+| Modulation min | slider | 0.5 x | 0.25 – 4 x, step 0.01 | Value of « Tempo » that a connected curve's zero means. With no curve, this setting does nothing. |
+| Modulation max | slider | 2 x | 0.25 – 4 x, step 0.01 | Value of « Tempo » that the curve's one means. With no curve, this setting does nothing. |
 
 #### Reich Phasing
 
@@ -9511,16 +9735,19 @@ The rhythmic twin of "Risset Glissando": the very same illusion, moved from the 
 
 *Changes playback rate (tempo + pitch together), like a tape player.*
 
-Changes audio playback rate (tempo + pitch together), like a tape player or sampler. Uses the SoundTouch algorithm. At 2×, the track lasts half as long and sounds one octave higher.
+Changes audio playback rate (tempo + pitch together), like a tape player or sampler, through the SoundTouch algorithm. At 2×, the track lasts half as long and sounds one octave higher. A curve connected to the Modulation input varies the rate along the sound; it is read on the source and the output duration follows from it. « Modulation min » and « Modulation max » say what the curve's zero and one are worth.
 
 | Port | Name | Type | |
 |---|---|---|---|
 | input | Audio | audio | required |
+| input | Modulation | curve |  |
 | output | Audio | audio |  |
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Rate | number | 1 x | 0.25 – 4 x, step 0.01 | Overall playback rate. 1 = original, 2 = 2x faster and higher, 0.5 = 2x slower and lower. |
+| Rate | number | 1 x | 0.25 – 4 x, step 0.01 | Overall playback rate. 1 = original, 2 = 2x faster and higher, 0.5 = 2x slower and lower. A curve connected to the Modulation input varies the rate along the sound; the curve follows the source and the output duration follows from it. The travel between zero and one is multiplicative: between 0.5 and 2, the middle is 1. |
+| Modulation min | slider | 0.5 x | 0.25 – 4 x, step 0.01 | Value of « Rate » that a connected curve's zero means. With no curve, this setting does nothing. |
+| Modulation max | slider | 2 x | 0.25 – 4 x, step 0.01 | Value of « Rate » that the curve's one means. With no curve, this setting does nothing. |
 
 #### SoundTouch Tempo
 
@@ -9528,16 +9755,19 @@ Changes audio playback rate (tempo + pitch together), like a tape player or samp
 
 *Changes tempo while preserving pitch (quality time-stretch).*
 
-Changes audio tempo while preserving pitch, using the SoundTouch algorithm (advanced phase vocoder). Higher-quality alternative to the native « Tempo Change » node, especially on voice and harmonic signals.
+Changes audio tempo while preserving pitch through the SoundTouch algorithm. A curve connected to the Modulation input varies the tempo along the sound; it is read on the source and the output duration follows from it. « Modulation min » and « Modulation max » say what the curve's zero and one are worth.
 
 | Port | Name | Type | |
 |---|---|---|---|
 | input | Audio | audio | required |
+| input | Modulation | curve |  |
 | output | Audio | audio |  |
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Tempo | number | 1 x | 0.25 – 4 x, step 0.01 | Tempo factor. 1 = original, 2 = 2x faster, 0.5 = 2x slower. |
+| Tempo | number | 1 x | 0.25 – 4 x, step 0.01 | Tempo factor. 1 = original, 2 = 2x faster, 0.5 = 2x slower. A curve connected to the Modulation input varies the tempo along the sound; the curve follows the source and the output duration follows from it. The travel between zero and one is multiplicative: between 0.5 and 2, the middle is 1. |
+| Modulation min | slider | 0.5 x | 0.25 – 4 x, step 0.01 | Value of « Tempo » that a connected curve's zero means. With no curve, this setting does nothing. |
+| Modulation max | slider | 2 x | 0.25 – 4 x, step 0.01 | Value of « Tempo » that the curve's one means. With no curve, this setting does nothing. |
 
 #### Tempo Canon (Nancarrow)
 
@@ -9566,17 +9796,20 @@ After Conlon Nancarrow's "Studies for Player Piano". He wrote for player piano b
 
 *Time-stretch via phase vocoder.*
 
-Speeds up or slows down the track while preserving pitch (phase vocoder). Duration changes inversely to speed.
+Speeds up or slows down the track while preserving pitch (phase vocoder). Duration changes inversely to speed. A curve connected to the Modulation input varies the tempo along the sound; it is read on the source and the output duration follows from it. « Modulation min » and « Modulation max » say what the curve's zero and one are worth.
 
 | Port | Name | Type | |
 |---|---|---|---|
 | input | Audio | audio (stereo) |  |
+| input | Modulation | curve |  |
 | output | Audio | audio (stereo) |  |
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Tempo (%) | number | 100 % | 25 – 400 %, step 5 | Target tempo. 100=normal, 50=half, 200=double. |
+| Tempo (%) | number | 100 % | 25 – 400 %, step 5 | Target tempo. 100=normal, 50=half, 200=double. A curve connected to the Modulation input varies the tempo along the sound; the curve follows the source and the output duration follows from it. The travel between zero and one is multiplicative: between 50 and 200, the middle is 100. |
 | Window | number | 50 ms | 5 – 400 ms, step 5 | Analysis window size, rounded to the nearest power of two in samples. Short (10 to 30 ms), attacks stay sharp but low sounds blur; long (80 to 200 ms), held sounds stay smooth but attacks smear. |
+| Modulation min | slider | 50 % | 25 – 400 %, step 1 | Value of « Tempo (%) » that a connected curve's zero means. With no curve, this setting does nothing. |
+| Modulation max | slider | 200 % | 25 – 400 %, step 1 | Value of « Tempo (%) » that the curve's one means. With no curve, this setting does nothing. |
 
 #### Varispeed
 
@@ -10231,12 +10464,14 @@ Displays the waveform of the received signal, with wheel zoom, and passes it thr
 |---|---|
 | [Aesthetic Comparison](#aesthetic-comparison) | Compares two versions of a sound on the four aesthetic axes: one mix against another, a sound before and after processing. |
 | [Aesthetic Score](#aesthetic-score) | Scores a sound on four axes (enjoyment, usefulness, complexity, production quality) with each axis' curve over time. |
+| [Audio Metadata](#audio-metadata) | Reads the metadata of a WAV or MP3 file and returns it as text. |
 | [ColorSynth](#colorsynth) | Derives a color palette from the audio spectrum (see the timbre). |
 | [Describe an Audio](#describe-an-audio) | Says in words what is heard: instruments, sources, place, presence of a voice. |
 | [Emotional Analysis](#emotional-analysis) | Associates an emotion with a track from its music alone (tempo, mode, energy, timbre), no text or lyrics analyzed. |
 | [Genre Classifier](#genre-classifier) | Identifies the musical genre of a song via AI or heuristics. |
 | [Roughness](#roughness) | Measures a sound's sensory dissonance over time, after Plomp and Levelt's model. |
 | [The Taste of a Sound](#the-taste-of-a-sound) | Places a sound between sweet, sour, bitter and salty, after the published music-taste correspondences, and says what puts it there. |
+| [Write Metadata](#write-metadata) | Writes textual metadata into a loaded WAV or MP3 file and passes its audio along. |
 
 #### Aesthetic Comparison
 
@@ -10267,6 +10502,20 @@ Scores a sound with Audiobox Aesthetics (Meta, 2025), a model trained on 97,000 
 | input | Audio | audio | required |
 | output | Audio | audio |  |
 | output | Report | text |  |
+
+*No parameters.*
+
+#### Audio Metadata
+
+`metadonnees-audio` · Visualization → Descriptors
+
+*Reads the metadata of a WAV or MP3 file and returns it as text.*
+
+The « Audio Metadata » component reads the metadata of a WAV or MP3 sound file loaded on its node and returns it on its « Metadata » output. For a WAV, it reads the container's information chunks (title, artist, album, date, genre, comment, software), the BWF « bext » chunk (description, originator, reference, date, time, coding history), the « iXML » document and any ID3v2 tag carried by the file, as well as the audio stream's characteristics: encoding, sample rate, channel count, bit depth, duration and bitrate. For an MP3, it reads ID3v2.2, 2.3 and 2.4 and ID3v1 tags (title, artist, album, year, genre, track, comment, composer, software and custom fields), the presence of cover art and the first audio frame's characteristics: version, layer, sample rate, channels, bitrate and duration. The « Metadata » output returns one line per item, in the form « label : value »; fields absent from the file do not appear in the text. A file of another format is refused with a message.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| output | Metadata | text |  |
 
 *No parameters.*
 
@@ -10373,6 +10622,21 @@ This node measures five features of a sound (its register, articulation, speed, 
 | input | Audio | audio |  |
 | output | Audio | audio |  |
 | output | Report | text |  |
+
+*No parameters.*
+
+#### Write Metadata
+
+`ecrire-metadonnees-audio` · Visualization → Descriptors
+
+*Writes textual metadata into a loaded WAV or MP3 file and passes its audio along.*
+
+The « Write Metadata » component writes the textual metadata of a WAV or MP3 file loaded on its node. The audio, unknown chunks and cover art of the file are not changed: only the textual items present in the received text are replaced or added. The text is written one item per line, in the form « Label : value ». The labels are the displayed names of the items, in French or English: Title, Artist, Album, Year, Genre, Track, Disc, Composer, Comment, Software, Copyright, Publisher, BPM, Language, Subtitle, Group, Conductor, Remixer, Original artist, Encoder, Lyricist, ISRC, Release album, Release title, Mood, Subject, Keywords, Engineer, as well as Description, Originator, Originator reference, Origination date, Origination time and Coding history for a BWF WAV. An item absent from the text stays as it was in the file; an empty line, a technical or unknown label, and an empty value are ignored. On a WAV, items are written to the information chunk, the « bext » chunk and the « id3 » chunk (which also carries the cover art); on an MP3, to the ID3v2.4 tag, whose unmodified frames, cover art included, are copied as they are. The view's button saves the produced file to disk. Until it is saved, the file exists only in memory. The « Audio » output returns the file's unchanged sound for downstream components. The message gives the number of items written and the format.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Metadata | text |  |
+| output | Audio | audio |  |
 
 *No parameters.*
 
@@ -11186,7 +11450,7 @@ This node writes the result of each pass into the output folder, under the name 
 
 *Closes a batch by gathering each pass's result into a single WAV file, in the order of the passes.*
 
-This node gathers each pass's result of a batch into a single WAV file, in the order of the passes. It closes the processing that « Collection Loop Start » opens; a start and this node wired directly put every audio file of a folder end to end. The file is written as the passes go: each result is appended to the end of the file, then the memory it took is released. The memory used therefore depends neither on the number of files nor on the total duration. The header is rewritten after each pass, so a stopped batch leaves a readable file holding everything joined so far. « Output folder » is the folder where the file is written, and « Name » its name, to which the .wav extension is added. The output folder must differ from the input folder: a later batch on that folder would find the file there and take it for a source. « If the file exists » decides at the first joined result: « Report an error » leaves the existing file intact and joins nothing, « Overwrite » replaces it. « Overlap » is the duration of the crossfade between two successive results. At zero, the results follow one another without overlap. The two ramps are linear and complementary, and an overlap longer than either result is brought back to its duration. The file is at the working sample rate, that of the sound the node receives. The first joined result sets the number of channels of the file; the following ones are brought to it, and the log says so on their line: a mono is copied onto every channel, a stereo brought down to mono is their mean. The bit depth is the toolbar's at the first joined result, 24-bit by default. A WAV file does not exceed 4 GiB, that is 4 h 30 of 24-bit stereo at 44.1 kHz. The result that would exceed that size is not joined, nor any of the following ones: the file keeps the order of the passes rather than skip a piece. A pass that fails before this node, because its file is unreadable or a node between the two fails, is not joined; the log names it on its line, and stays complete even when the last pass of the batch fails. The text output is the batch log: the path of the file, then one line per pass with its duration.
+This node gathers each pass's result of a batch into a single WAV file, in the order of the passes. It closes the processing that « Collection Loop Start » opens; a start and this node wired directly put every audio file of a folder end to end. The file is written as the passes go: each result is appended to the end of the file, then the memory it took is released. The memory used therefore depends neither on the number of files nor on the total duration. Until the end of the batch, the file is written beside it, under a working name: « compilation.attic-lot.wav » for « compilation ». It takes its name only at the end of a complete batch; an existing file of that name keeps its content until then. The header is rewritten after each pass, so a batch that is stopped, or cut off by Attic stopping, leaves under the working name a readable file holding everything joined so far; Attic's log says so, and names the passes done. « Output folder » is the folder where the file is written, and « Name » its name, to which the .wav extension is added. The output folder must differ from the input folder: a later batch on that folder would find the file there and take it for a source. « If the file exists » decides at the first joined result: « Report an error » leaves the existing file intact and joins nothing, « Overwrite » replaces it at the end of the batch. « Overlap » is the duration of the crossfade between two successive results. At zero, the results follow one another without overlap. The two ramps are linear and complementary, and an overlap longer than either result is brought back to its duration. The file is at the working sample rate, that of the sound the node receives. The first joined result sets the number of channels of the file; the following ones are brought to it, and the log says so on their line: a mono is copied onto every channel, a stereo brought down to mono is their mean. The bit depth is the toolbar's at the first joined result, 24-bit by default. A WAV file does not exceed 4 GiB, that is 4 h 30 of 24-bit stereo at 44.1 kHz. The result that would exceed that size is not joined, nor any of the following ones: the file keeps the order of the passes rather than skip a piece, and stays under its working name, as after a refused write. A pass that fails before this node, because its file is unreadable or a node between the two fails, is not joined; the log names it on its line, and stays complete even when the last pass of the batch fails. The text output is the batch log: the path of the file, then one line per pass with its duration, and, when the file did not take its name at the end, where it stayed.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -11197,7 +11461,7 @@ This node gathers each pass's result of a batch into a single WAV file, in the o
 |---|---|---|---|---|
 | Output folder | folder | — |  | The folder where the file is written. It must differ from the input folder, where a later batch would take the file for a source. |
 | Name | text | `compilation` |  | The name of the file, to which the .wav extension is added. Characters a file name cannot carry are removed. |
-| If the file exists | choice | Report an error | Report an error / Overwrite | What the batch does when the output folder already contains a file of that name. « Report an error » leaves it intact and joins nothing; « Overwrite » replaces it from the first joined result. |
+| If the file exists | choice | Report an error | Report an error / Overwrite | What the batch does when the output folder already contains a file of that name. « Report an error » leaves it intact and joins nothing; « Overwrite » replaces it at the end of the batch, and keeps it intact until then. |
 | Overlap | number | 0 s | 0 – 600 s, step 0.1 | The duration of the crossfade between two successive results. At zero, they follow one another without overlap. An overlap longer than either result is brought back to its duration. |
 
 #### Collection Loop Start
@@ -11276,7 +11540,7 @@ Batch-processes a folder: converts all audio files (WAV, OGG…) to MP3 in the o
 | [Cover Art Generator](#cover-art-generator) | Generates a procedural album cover (SVG) from a prompt + title. |
 | [Exhibition Gallery](#exhibition-gallery) | Generates a visual HTML gallery with procedural cover art from a directory of MP3 files, hung in folder order or in the order of received coordinates. |
 | [Sound Map](#sound-map) | Loads an audio folder and generates an interactive HTML map of a fictional city or a concentric map with several aesthetics, openable in a browser. |
-| [Video Generator](#video-generator) | Draws an animated figure frame by frame, with trails, particles and glow, and returns a silent MP4 film. |
+| [Video Generator](#video-generator) | Draws an animated figure or a succession of fractal figures, frame by frame, with trails and palette, and returns a silent MP4 film. |
 
 #### Coordinates on Map
 
@@ -11369,9 +11633,9 @@ Loads a folder of audio files and generates a fictional city map on each run. Co
 
 `cercle-film` · Collections → Export
 
-*Draws an animated figure frame by frame, with trails, particles and glow, and returns a silent MP4 film.*
+*Draws an animated figure or a succession of fractal figures, frame by frame, with trails and palette, and returns a silent MP4 film.*
 
-Builds a silent film: a series of pulses drives a moving image, rendered as MP4. The drawing is made frame by frame on a canvas, which gives effects a declarative animation does not. Trailing covers the previous frame with a translucent background instead of erasing it, and the shapes leave a trail. The figures compose in additive mode: two shapes that cross brighten instead of masking each other, which makes a cluster of particles glow. Four figures overlay. The core beats at the centre, brief attack and exponential fall. A ring is born at each strike, opens and dies out. Particles leave each strike along rays, and fade. A polygon turns around the core, and its number of vertices follows the colour's Camelot slot: the figure changes shape when the hue changes slot. « Duration », « Initial rate », « Final rate », « Hue », « Hue journey », « Saturation », « Lightness », « Breathing » and « Seed » set the series of pulses, hence the rhythm and the colour of the image. « Shape » and « Target shape » name the two forms the film morphs between, and « Morphing » says how much of the journey is travelled over the duration: at zero, the starting shape holds the whole film. « Style » chooses the hand that draws the outlines, which varies the stroke width, how many times it is gone over, its offset, its continuity and its fill. « Prompt » gives a few words from which the palette is deduced, and left empty, the colour follows the pulses' hue. « Definition » and « Frame rate » set the number of frames to compute, which is what the film costs: the duration times the frame rate. « Bitrate » sets the file's weight, in megabits per second. « Trailing » sets how long the trails last: high, the image clears fast; low, everything trails. « Particles » gives their number per strike, and zero removes them. « Ring life » gives the time a ring takes to open and vanish. The « Video » output returns the film. It is also watched inside the node and saved by its button; until it is saved, the file exists only in memory. The message gives the number of frames, the weight and the computing time.
+The Video Generator builds a silent film, rendered as MP4, frame by frame on a canvas. The « Fractal » box chooses what is drawn: unchecked, an animated figure driven by a series of pulses; checked, six fractal figures following one another. Only the settings of the active mode are shown in the inspector. In circle mode, trailing covers the previous frame with a translucent background instead of erasing it, and the shapes leave a trail. The figures compose in additive mode: two shapes that cross brighten instead of masking each other. Four figures overlay: the core beats at the centre, a ring is born at each strike and dies out, particles leave along rays, and a polygon turns around the core, its number of vertices following the colour's Camelot slot. In fractal mode, the cycle runs through the Koch snowflake, the Sierpinski triangle, Cantor dust, the Dragon curve, the Barnsley fern and the Mandelbrot set. Each figure is built during its time: the recursions descend level by level, the fern thickens point by point, the Mandelbrot set grows through a zoom. Trailing lets the previous strokes fade beneath the next figure, and additive composition brightens crossings. « Fractal » checks fractal mode; unchecked, the film shows the animated circle figure. « Duration » sets the length of the film. In fractal mode, « Time per figure » gives the time spent on each figure before the next one, « Depth » the fineness of the recursion, and « Starting figure » the one the cycle begins with. « Initial rate », « Final rate », « Hue », « Hue journey », « Saturation », « Lightness », « Breathing » and « Seed » set the series of pulses, hence the rhythm and the colour of the image, in both modes. « Definition » and « Frame rate » set the number of frames to compute, which is what the film costs: the duration times the frame rate. « Bitrate » sets the file's weight, in megabits per second. « Trailing » sets how long the trails last: high, the image clears fast; low, everything trails. « Prompt » gives a few words from which the palette is deduced, and left empty, the colour follows the pulses' hue. In circle mode only, « Particles » gives their number per strike and zero removes them, and « Ring life » gives the time a ring takes to open and vanish. « Shape » and « Target shape » name the two forms the film morphs between, « Morphing » says how much of the journey is travelled over the duration, and « Style » chooses the hand that draws the outlines. The « Video » output returns the film. It is also watched inside the node and saved by its button; until it is saved, the file exists only in memory. The message gives the number of frames, the weight and the computing time.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -11379,26 +11643,30 @@ Builds a silent film: a series of pulses drives a moving image, rendered as MP4.
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Duration | slider | 20 s | 2 – 120 s, step 1 | Length of the film, and of the music it carries. It multiplies the frame rate to give the number of frames to compute, which is what the render costs. |
+| Fractal | checkbox | 0 | 0 / 1 | Checked, draws the six fractal figures instead of the animated circle figure. Unchecked, the fractal settings are hidden; checked, the circle settings are. |
+| Duration | slider | 20 s | 2 – 120 s, step 1 | Length of the film. It multiplies the frame rate to give the number of frames to compute, which is what the render costs. |
+| Time per figure | slider | 3 s | 0.5 – 10 s, step 0.1 | Time a fractal figure fills the screen before the next one. The six-figure cycle starts over after the sixth. No effect when « Fractal » is unchecked. |
+| Depth | slider | 4 | 1 – 5, step 1 | Fineness of the fractal figures' recursion. The higher it is, the deeper the levels go and the more the drawing costs. No effect when « Fractal » is unchecked. |
+| Starting figure | choice | Koch snowflake | Koch snowflake / Sierpinski triangle / Cantor dust / Dragon curve / Barnsley fern / Mandelbrot set | Fractal figure the cycle begins with. The six figures follow in order: Koch snowflake, Sierpinski triangle, Cantor dust, Dragon curve, Barnsley fern, Mandelbrot set. No effect when « Fractal » is unchecked. |
 | Initial rate | slider | 1.6 /s | 0.2 – 12 /s, step 0.1 | Strikes per second at the start. |
 | Final rate | slider | 3.2 /s | 0.2 – 12 /s, step 0.1 | Strikes per second at the end. Different from the initial one, the rhythm speeds up or slows down throughout. |
-| Hue | slider | 210 ° | 0 – 359 °, step 1 | Starting colour. It also gives the key, through the Camelot slot of the sector it falls in. |
-| Hue journey | slider | 150 ° | -720 – 720 °, step 15 | How far the colour turns over the whole duration. The music modulates with it, and the polygon changes its number of vertices at each slot crossed. |
-| Saturation | slider | 70 % | 0 – 100 %, step 1 | Colour saturation. Above half, the Camelot slots are major; below, minor. |
+| Hue | slider | 210 ° | 0 – 359 °, step 1 | Starting colour. It also gives the key in circle mode, through the Camelot slot of the sector it falls in. |
+| Hue journey | slider | 150 ° | -720 – 720 °, step 15 | How far the colour turns over the whole duration. In circle mode, the polygon changes its number of vertices at each slot crossed. |
+| Saturation | slider | 70 % | 0 – 100 %, step 1 | Colour saturation. In circle mode, above half the Camelot slots are major, below minor. |
 | Lightness | slider | 55 % | 0 – 100 %, step 1 | Colour lightness. |
-| Breathing | slider | 80 % | 0 – 100 %, step 1 | How much the radius varies from one strike to the next. |
+| Breathing | slider | 80 % | 0 – 100 %, step 1 | How much the scale varies from one strike to the next. |
 | Seed | slider | 7 | 0 – 999999, step 1 | Seed of the draw. Same seed, same film. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
 | Definition | choice | 1280 × 720 | 960 × 540 / 1280 × 720 / 1920 × 1080 | Picture size. It weighs on the encoding time, which is the main part of the computation. |
 | Frame rate | slider | 30 /s | 12 – 60 /s, step 1 | Frames per second. The number of frames to compute is the duration times this rate, and that is what sets the render time. |
 | Bitrate | slider | 6 Mb/s | 1 – 20 Mb/s, step 1 | Picture bitrate. It sets the file's weight: the duration times the bitrate. |
 | Trailing | slider | 24 % | 2 – 100 %, step 1 | Share of background laid down at each frame. High, the previous frame clears fast; low, everything leaves a trail. |
-| Particles | slider | 14 | 0 – 40, step 1 | Number of particles thrown by each strike. At zero there are none. |
-| Ring life | slider | 1.6 s | 0.2 – 6 s, step 0.1 | Time a ring takes to open and vanish. Long, the rings overlap. |
-| Shape | choice | Circle | Circle / Oval / Diamond / Square / Triangle / Pentagon / Hexagon / Star / Six-pointed star / Flower / Rosette / Astroid / Drop / Cross / Lens | The starting shape. All are settings of one same equation, the Gielis superformula, which allows passing from one to another without a break. |
-| Target shape | choice | Star | Circle / Oval / Diamond / Square / Triangle / Pentagon / Hexagon / Star / Six-pointed star / Flower / Rosette / Astroid / Drop / Cross / Lens | The shape the film deforms towards over the duration. |
-| Style | choice | Style 5 | Style 1 / Style 2 / Style 3 / Style 4 / Style 5 / Style 6 / Style 7 / Style 8 / Style 9 / Style 10 / Style 11 / Style 12 | The hand that draws. The shape does not change, the way it is laid down does. 1: a thin stroke, alone. 2: the outline and the chords joining its opposite points. 3: the radius rippled by a sine, fourteen waves around the turn. 4: dots sown along the outline, spaced at random. 5: five nested outlines, from full to a third. 6: the outline filled flat, plus a half disc. 7: the outline as a stencil, filled with stripes. 8: the outline broken into tesserae parted by gaps. 9: a cross at each vertex. 10: a stroke three times thicker, doubled by an offset shadow. 11: three copies offset in cyan, magenta and white. 12: three wide translucent strokes laid over each other. |
+| Particles | slider | 14 | 0 – 40, step 1 | Number of particles thrown by each strike in circle mode. At zero there are none. No effect when « Fractal » is checked. |
+| Ring life | slider | 1.6 s | 0.2 – 6 s, step 0.1 | Time a ring takes to open and vanish in circle mode. Long, the rings overlap. No effect when « Fractal » is checked. |
+| Shape | choice | Circle | Circle / Oval / Diamond / Square / Triangle / Pentagon / Hexagon / Star / Six-pointed star / Flower / Rosette / Astroid / Drop / Cross / Lens | The starting shape in circle mode. All are settings of one same equation, the Gielis superformula, which allows passing from one to another without a break. No effect when « Fractal » is checked. |
+| Target shape | choice | Star | Circle / Oval / Diamond / Square / Triangle / Pentagon / Hexagon / Star / Six-pointed star / Flower / Rosette / Astroid / Drop / Cross / Lens | The shape the film deforms towards over the duration in circle mode. No effect when « Fractal » is checked. |
+| Style | choice | Style 5 | Style 1 / Style 2 / Style 3 / Style 4 / Style 5 / Style 6 / Style 7 / Style 8 / Style 9 / Style 10 / Style 11 / Style 12 | The hand that draws in circle mode: 1 a thin stroke alone; 2 the outline and its chords; 3 the rippled radius; 4 sown dots; 5 five nested outlines; 6 a flat fill and a half disc; 7 stripes; 8 tesserae; 9 a cross at each vertex; 10 a thick stroke and a shadow; 11 three cyan, magenta and white copies; 12 three wide translucent strokes. No effect when « Fractal » is checked. |
 | Prompt | text | — |  | A few words from which the palette is deduced: fire, ocean, forest, night, neon, pastel, synthwave, sepia and a dozen other worlds. Left empty, the colour follows the pulses' hue. |
-| Morphing | slider | 100 % | 0 – 100 %, step 1 | How much of the journey towards the target shape is travelled over the duration. At zero the starting shape holds the whole film; at a hundred it ends exactly on the target shape. |
+| Morphing | slider | 100 % | 0 – 100 %, step 1 | How much of the journey towards the target shape is travelled over the duration, in circle mode. At zero the starting shape holds the whole film; at a hundred it ends exactly on the target shape. No effect when « Fractal » is checked. |
 
 ### Playback
 
@@ -12018,7 +12286,9 @@ Draws a Csound score at random. A MIDI file carries only pitch, velocity and dur
 | [Color → Sound AI](#color--sound-ai) | Generates a Suno/Udio script via AI from 1 or 2 colors with variability. |
 | [Harmonic Palette](#harmonic-palette) | Extracts dominant colors from an image and generates a melody, harmony or arpeggio. |
 | [Pixeltone](#pixeltone) | Converts an image to sound by mapping R, G, B to frequencies. |
+| [Sound Bounce](#sound-bounce) | A red circle bounces off the walls and triggers a random frequency on every hit. |
 | [Sound Drawing](#sound-drawing) | Sonifies the colored shapes of a drawing image into notes or chords. |
+| [SoundFont Blend](#soundfont-blend) | Blends three SoundFont sounds according to the position of a point in a triangle. |
 
 #### Color → Sound AI
 
@@ -12093,6 +12363,25 @@ Converts an image to sound following the pixeltone.js principle: each pixel beco
 | Channels | choice | Stereo | Mono / Stereo | Number of output audio channels. |
 | Volume | number | 80 % | 0 – 100 % | Output volume of the sound. |
 
+#### Sound Bounce
+
+`rebond-sonore` · Other & lab → Generation
+
+*A red circle bounces off the walls and triggers a random frequency on every hit.*
+
+Sound Bounce launches a red circle in a square and makes it bounce off its walls. Every impact on a wall triggers a brief note at a frequency drawn at random between 110 and 880 Hz. « Speed » chooses how speed changes between two bounces: « Random » draws a new speed at every bounce, « Decreasing » slows the circle at every bounce without stopping it, « Increasing » speeds it up at every bounce up to a ceiling. « Duration » sets the length of the sequence, from 10 to 60 seconds. « Seed » fixes all draws, speeds and frequencies included: 0 draws a seed at random on each run and writes it in the message; any other value replays exactly the same sequence and path. The « Sequence » output carries the dated notes and the requested length. The « Audio » output plays that sequence in local synthesis with a sine timbre. The animated path is shown in the component and is not available on an output port.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| output | Sequence | sequence |  |
+| output | Audio | audio |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Speed | choice | Random | Random / Decreasing / Increasing | How speed changes between two bounces. Random draws a new speed at every bounce. Decreasing slows the circle without stopping it. Increasing speeds it up up to a ceiling. |
+| Duration | slider | 30 s | 10 – 60 s, step 1 | Length of the sequence and of the path, from 10 to 60 seconds. |
+| Seed | slider | 0 | 0 – 999999, step 1 | Seed for speeds and frequencies. 0 draws a seed at random on each run, written in the message; any other value replays the same sequence. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
+
 #### Sound Drawing
 
 `dessin-sonore` · Other & lab → Generation
@@ -12122,6 +12411,26 @@ Sonifies the colored shapes of a drawing image (Kandinsky style). The node first
 | Volume | number | 80 % | 0 – 100 % | Output volume. |
 | Tempo | number | 120 BPM | 40 – 240 BPM | Tempo of the MIDI file. |
 | Seed | number | 42 | 0 – 999999, step 1 | Seed for the palette extraction (k-means++ initialisation). The default is fixed: the same drawing must yield the same shapes on every run. Changing it may surface other dominant hues. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
+
+#### SoundFont Blend
+
+`melange-soundfont` · Other & lab → Generation
+
+*Blends three SoundFont sounds according to the position of a point in a triangle.*
+
+SoundFont Blend renders the received MIDI three times with the global SoundFont, one layer for each of Sound 1, Sound 2 and Sound 3, then mixes the three layers. Sound 1, Sound 2 and Sound 3 each choose a preset of the global SoundFont for their layer, or Follow MIDI to let the file choose its own. Volume sets the level of the three rendered layers before they are mixed. The position of the red point in the graph sets each layer's share: each share is proportional to the inverse square of the distance to the matching yellow point, and the three shares sum to one. At the centre of the triangle the three shares are equal; at a yellow point the matching layer sounds alone. The position is stored in the Position setting when the red point is released. The Audio output renders the mix of the three layers at the position stored when the node runs. After a run, the Listen button plays the three layers together; moving the red point during that playback changes the shares continuously, and Stop ends listening. Changing Sound 1, Sound 2, Sound 3 or Volume requires running the node again to rebuild the layers.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | MIDI | MIDI |  |
+| output | Audio | audio (stereo) |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Sound 1 | SoundFont preset | program 0 |  | Preset of the global SoundFont used for the first layer of the blend, or Follow MIDI. |
+| Sound 2 | SoundFont preset | program 48 |  | Preset of the global SoundFont used for the second layer of the blend, or Follow MIDI. |
+| Sound 3 | SoundFont preset | program 73 |  | Preset of the global SoundFont used for the third layer of the blend, or Follow MIDI. |
+| Volume | slider | 80 % | 0 – 100 %, step 1 | Volume of the three rendered layers before they are mixed. |
 
 ### Harmonization
 
@@ -12756,6 +13065,7 @@ Python code editor with syntax highlighting for audio processing. Input audio is
 | Component | Summary |
 |---|---|
 | [Date the words](#date-the-words) | Transcribes a recording and gives the instant of each word, without being given the text. |
+| [Qwen3-ASR](#qwen3-asr) | Transcribes the speech received on the audio input with Qwen3-ASR, and returns the text. |
 | [Sherpa ASR](#sherpa-asr) | Local speech recognition via Sherpa-ONNX (multilingual Whisper tiny). |
 | [Transcribe](#transcribe) | Transcribes the speech of a recording, recognizing its language by itself. |
 | [Vosk (speech recognition)](#vosk-speech-recognition) | Transcribes speech, and returns each word with its instant and confidence. |
@@ -12779,6 +13089,23 @@ This component transcribes the recording received on the « Audio » input and d
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
 | Compute | choice | Automatic | Automatic / Processor / Vulkan 0 / Vulkan 1 | The compute device. It changes the compute time and not the words found. « Automatic » lets the engine take what it deems best, which is not always the graphics card: a machine with two cards often exposes the integrated one first, and the two numbers are there to tell them apart. « Processor » runs everywhere, and far more slowly. |
+
+#### Qwen3-ASR
+
+`qwen3-asr` · Other & lab → Speech to Text
+
+*Transcribes the speech received on the audio input with Qwen3-ASR, and returns the text.*
+
+The « Qwen3-ASR » component transcribes the speech received on the « Audio » input, after the Qwen3-ASR 0.6B model. The language is recognized by itself, among thirty-one, without a setting. « Compute » chooses the device the engine runs on. It changes the compute time and not the returned text. The « Text » output returns the transcription.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Audio | audio |  |
+| output | Text | text |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Compute | choice | Automatic | Automatic / Processor / Vulkan 0 / Vulkan 1 | The compute device. It changes the compute time and not the returned text. « Automatic » lets the engine take what it deems best, which is not always the graphics card: a machine with two cards often exposes the integrated one first, and the two numbers are there to tell them apart. « Processor » runs everywhere, and far more slowly. |
 
 #### Sherpa ASR
 
@@ -12858,8 +13185,6 @@ Transcribes to text the English speech received on the « Audio » input, after 
 | Component | Summary |
 |---|---|
 | [AR Continuation](#ar-continuation) | Extends a track by predicting each spectral frame from previous frames using a linear autoregressive model. |
-| [Compose a MIDI](#compose-a-midi) | Writes a piece as MIDI from a description in words, under the requested instruments, metre, tempo and scale. |
-| [Learn a Style](#learn-a-style) | Learns from a corpus what follows what in the writing of its pieces, so that « Compose a MIDI » composes in that style. |
 | [LSTM Continuation](#lstm-continuation) | Extends a track by a small recurrent network (LSTM) trained on the fly on its spectrogram frames. |
 | [Neural PCA](#neural-pca) | Trains a non-linear autoencoder on a track's spectrogram to filter its texture and resynthesize it. |
 | [Time Stretch (DTW)](#time-stretch-dtw) | [experimental: very questionable result] Re-stretches Track A's audio along the alignment path produced by Audio Similarity, by linear interpolation along the frame correspondence. This is not a phase vocoder: pitch drifts locally wherever the rate changes (like variable-speed playback). |
@@ -12887,60 +13212,6 @@ Extends an audio track by predicting the continuation of its spectrogram. A line
 | Learning rate | number | 0.001 | 0.0001 – 0.01, step 0.0001 | Adam optimizer learning rate. |
 | Seed | number | 1 | 0 – 999999, step 1 | Seed for weight initialization. Same track, same settings and same seed give the same result with « Budget » at 0. With a positive budget that stops training, the stopping point depends on the machine and two passes differ; the message says so when that happens. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
 | Budget | number | 0 ms | 0 – 300000 ms, step 1000 | Training time budget in milliseconds. 0 = automatic: the number of epochs is bounded by the size of the computation, and the result is reproducible. A positive budget that interrupts training makes the result non reproducible, the stopping point depending on the machine; see « Seed ». |
-
-#### Compose a MIDI
-
-`composer-midi` · Other & lab → Test zone
-
-*Writes a piece as MIDI from a description in words, under the requested instruments, metre, tempo and scale.*
-
-This node writes a piece as MIDI from a description in words: a genre, a mood, instruments, a key, a tempo. The description is given in the « Prompt » setting, or arrives on the « Prompt » input, which takes priority when connected. It is written in English, in the manner of the captions the model learned from, like the one of the default setting. The model is text2midi, by AMAAI Lab, published under the Apache 2.0 licence. A T5 text encoder reads the description, then a decoder writes the piece token after token: one token per bar, position, instrument, pitch, velocity or duration, and four tokens make a note. It learned from the MidiCaps captions, which describe MIDI files of every kind. The fields that follow impose on the model what the description only suggests. At each token, whatever would contradict them is removed from the choice, and the model draws among the rest: it cannot leave them. Each is left to the model by default. « Instrument 1 » to « Instrument 4 » name the General MIDI instruments the model may use: it uses no other, and nothing forces it to use them all. All four at « None » leave the choice to it. « Drums » allows the drums or forbids them; allowed, they are not imposed. « Time signature » imposes one of the nine time signatures the model can write. « Tempo » imposes a tempo: the model composes at the nearest of the thirty-two it knows, from 40 to 250 beats per minute, and the file carries the requested value. At zero, the model chooses. « Scale » and « Tonic » bound the pitches of the melodic instruments to those of the scale set on the tonic; the drums are not affected. With the scale left to the model, the tonic does not act. « Polyphony » bounds the number of notes struck together, all instruments included, and then prevents an instrument from replaying a pitch it has just struck at the same instant, which the file could not keep. At zero, nothing bounds it, and the model may stack many notes on a single attack, especially when a field takes away what it preferred to play. The « Style » input receives a style that « Learn a Style » learned from a corpus. At each token, what the style expects after what is already written is added to the choice of the model, before the fields remove what they forbid: the piece takes from the corpus its rhythms, its intervals and its way of grouping notes, and the model keeps the rest. « Style weight » sets that share: at zero, the style does not act; towards 2, it prevails over the model, which then follows the description less. With no style connected, the setting does not act. « Length » is the number of tokens written, from one hundred to two thousand. Each token computes only its own place, from what the previous ones left: the computing time grows as the length does. « Temperature » sets the departure from the model's preferred choice: low, it takes what it prefers and repeats itself; high, it strays from it. « Stop at the end » at « Yes » lets the model end the piece when it deems it finished, before the requested length; at « No », the whole length is always written. « Seed » fixes the draw: the same seed, with the same description, the same settings, the same device and the same precision, gives the same piece. At zero, a seed is drawn at each run, and the message says which. « Precision » chooses the model package. « Float32 » gives exactly the published model; it weighs 0.9 gigabytes and runs on the graphics card or on the processor. « Float16 » is half the download, but runs no faster, and computes on the graphics card only: on the processor it would be twenty times slower than float32, and « Processor » is refused there. At equal seed, its pieces part from the float32 ones after a few dozen notes. The package is fetched on the first run, which can take several minutes; progress appears on the models button, in the toolbar. « Compute » chooses the device. A thousand tokens take about half a minute, on the processor as on a dedicated graphics card with six gigabytes: the card gains nothing there. The first run adds the opening of the model. Progress counts the tokens written, and a stopped run halts between two tokens, without returning a file. The « MIDI » output returns a type 1 MIDI file at 480 ticks per quarter note: a tempo and time signature track, then one track per instrument, the drums on channel 10. The message gives the package and the device, the number of tokens, notes and tracks, the tempo, the time signature, the seed, the style weight when a style acts, and the computing time. The model requires the desktop application: it is read from disk and computed outside the page.
-
-| Port | Name | Type | |
-|---|---|---|---|
-| input | Prompt | text (prompt) |  |
-| input | Style | style-appris |  |
-| output | MIDI | MIDI |  |
-
-| Parameter | Type | Default | Values | Description |
-|---|---|---|---|---|
-| Prompt | text | `A melodic and relaxing classical piece featuring piano an…` |  | The description of the piece, in English: genre, mood, instruments, key, tempo, metre. The fields below override what it says. |
-| Precision | choice | Float32 | Float32 / Float16 | The model package. « Float32 » gives exactly the published model, on the card or the processor. « Float16 » is half the download, without running faster, and on the graphics card only; its pieces differ from the float32 ones at equal seed. |
-| Compute | choice | Automatic | Automatic / Graphics card / Processor | The compute device. In « Float16 », « Automatic » does not fall back to the processor, and « Processor » is refused. « Automatic » tries the graphics card and falls back to the processor if it refuses the model. « Graphics card » and « Processor » impose one or the other, and report a refusal rather than using the other without warning. On a machine with several cards, the graphics card is the one the system designates as the highest-performing. The machine's cards follow in the list, by name, to impose another one; a graph that names a card absent from the machine where it opens refuses to run rather than take another. On Linux, where DirectML does not exist, no card is offered, « Graphics card » refuses and « Automatic » computes on the processor. |
-| Instrument 1 | choice | None | None / Piano / Bright piano / Electric grand piano / Honky-tonk piano / Electric piano / Electric piano 2 / Harpsichord / Clavinet / Celesta / Glockenspiel / Music box / Vibraphone / Marimba / Xylophone / Tubular bells / Dulcimer / Drawbar organ / Percussive organ / Rock organ / Church organ / Reed organ / Accordion / Harmonica / Bandoneon / Nylon guitar / Acoustic guitar / Jazz guitar / Electric guitar / Muted guitar / Overdriven guitar / Distortion guitar / Guitar harmonics / Acoustic bass / Electric bass / Picked bass / Fretless bass / Slap bass / Slap bass 2 / Synth bass / Synth bass 2 / Violin / Viola / Cello / Contrabass / Tremolo strings / Pizzicato / Harp / Timpani / Strings / Slow strings / Synth strings / Synth strings 2 / Choir / Voice / Synth choir / Orchestra hit / Trumpet / Trombone / Tuba / Muted trumpet / Horn / Brass / Synth brass / Synth brass 2 / Soprano sax / Alto sax / Tenor sax / Baritone sax / Oboe / English horn / Bassoon / Clarinet / Piccolo / Flute / Recorder / Pan flute / Blown bottle / Shakuhachi / Whistle / Ocarina / Square lead / Sawtooth lead / Calliope lead / Chiff lead / Charang lead / Voice lead / Fifths lead / Bass and lead / New age pad / Warm pad / Polysynth / Choir pad / Bowed pad / Metallic pad / Halo pad / Sweep pad / Rain effect / Soundtrack effect / Crystal effect / Atmosphere effect / Brightness effect / Goblins effect / Echoes effect / Sci-fi effect / Sitar / Banjo / Shamisen / Koto / Kalimba / Bagpipe / Fiddle / Shanai / Tinkle bell / Agogo / Steel drum / Woodblock / Taiko drum / Melodic tom / Synth drum / Reverse cymbal / Guitar fret noise / Breath noise / Seashore / Bird tweet / Telephone ring / Helicopter / Applause / Gunshot | A General MIDI instrument the model may use. All four at « None » leave the instruments to the model; otherwise, it uses only those. |
-| Instrument 2 | choice | None | None / Piano / Bright piano / Electric grand piano / Honky-tonk piano / Electric piano / Electric piano 2 / Harpsichord / Clavinet / Celesta / Glockenspiel / Music box / Vibraphone / Marimba / Xylophone / Tubular bells / Dulcimer / Drawbar organ / Percussive organ / Rock organ / Church organ / Reed organ / Accordion / Harmonica / Bandoneon / Nylon guitar / Acoustic guitar / Jazz guitar / Electric guitar / Muted guitar / Overdriven guitar / Distortion guitar / Guitar harmonics / Acoustic bass / Electric bass / Picked bass / Fretless bass / Slap bass / Slap bass 2 / Synth bass / Synth bass 2 / Violin / Viola / Cello / Contrabass / Tremolo strings / Pizzicato / Harp / Timpani / Strings / Slow strings / Synth strings / Synth strings 2 / Choir / Voice / Synth choir / Orchestra hit / Trumpet / Trombone / Tuba / Muted trumpet / Horn / Brass / Synth brass / Synth brass 2 / Soprano sax / Alto sax / Tenor sax / Baritone sax / Oboe / English horn / Bassoon / Clarinet / Piccolo / Flute / Recorder / Pan flute / Blown bottle / Shakuhachi / Whistle / Ocarina / Square lead / Sawtooth lead / Calliope lead / Chiff lead / Charang lead / Voice lead / Fifths lead / Bass and lead / New age pad / Warm pad / Polysynth / Choir pad / Bowed pad / Metallic pad / Halo pad / Sweep pad / Rain effect / Soundtrack effect / Crystal effect / Atmosphere effect / Brightness effect / Goblins effect / Echoes effect / Sci-fi effect / Sitar / Banjo / Shamisen / Koto / Kalimba / Bagpipe / Fiddle / Shanai / Tinkle bell / Agogo / Steel drum / Woodblock / Taiko drum / Melodic tom / Synth drum / Reverse cymbal / Guitar fret noise / Breath noise / Seashore / Bird tweet / Telephone ring / Helicopter / Applause / Gunshot | A General MIDI instrument the model may use. All four at « None » leave the instruments to the model; otherwise, it uses only those. |
-| Instrument 3 | choice | None | None / Piano / Bright piano / Electric grand piano / Honky-tonk piano / Electric piano / Electric piano 2 / Harpsichord / Clavinet / Celesta / Glockenspiel / Music box / Vibraphone / Marimba / Xylophone / Tubular bells / Dulcimer / Drawbar organ / Percussive organ / Rock organ / Church organ / Reed organ / Accordion / Harmonica / Bandoneon / Nylon guitar / Acoustic guitar / Jazz guitar / Electric guitar / Muted guitar / Overdriven guitar / Distortion guitar / Guitar harmonics / Acoustic bass / Electric bass / Picked bass / Fretless bass / Slap bass / Slap bass 2 / Synth bass / Synth bass 2 / Violin / Viola / Cello / Contrabass / Tremolo strings / Pizzicato / Harp / Timpani / Strings / Slow strings / Synth strings / Synth strings 2 / Choir / Voice / Synth choir / Orchestra hit / Trumpet / Trombone / Tuba / Muted trumpet / Horn / Brass / Synth brass / Synth brass 2 / Soprano sax / Alto sax / Tenor sax / Baritone sax / Oboe / English horn / Bassoon / Clarinet / Piccolo / Flute / Recorder / Pan flute / Blown bottle / Shakuhachi / Whistle / Ocarina / Square lead / Sawtooth lead / Calliope lead / Chiff lead / Charang lead / Voice lead / Fifths lead / Bass and lead / New age pad / Warm pad / Polysynth / Choir pad / Bowed pad / Metallic pad / Halo pad / Sweep pad / Rain effect / Soundtrack effect / Crystal effect / Atmosphere effect / Brightness effect / Goblins effect / Echoes effect / Sci-fi effect / Sitar / Banjo / Shamisen / Koto / Kalimba / Bagpipe / Fiddle / Shanai / Tinkle bell / Agogo / Steel drum / Woodblock / Taiko drum / Melodic tom / Synth drum / Reverse cymbal / Guitar fret noise / Breath noise / Seashore / Bird tweet / Telephone ring / Helicopter / Applause / Gunshot | A General MIDI instrument the model may use. All four at « None » leave the instruments to the model; otherwise, it uses only those. |
-| Instrument 4 | choice | None | None / Piano / Bright piano / Electric grand piano / Honky-tonk piano / Electric piano / Electric piano 2 / Harpsichord / Clavinet / Celesta / Glockenspiel / Music box / Vibraphone / Marimba / Xylophone / Tubular bells / Dulcimer / Drawbar organ / Percussive organ / Rock organ / Church organ / Reed organ / Accordion / Harmonica / Bandoneon / Nylon guitar / Acoustic guitar / Jazz guitar / Electric guitar / Muted guitar / Overdriven guitar / Distortion guitar / Guitar harmonics / Acoustic bass / Electric bass / Picked bass / Fretless bass / Slap bass / Slap bass 2 / Synth bass / Synth bass 2 / Violin / Viola / Cello / Contrabass / Tremolo strings / Pizzicato / Harp / Timpani / Strings / Slow strings / Synth strings / Synth strings 2 / Choir / Voice / Synth choir / Orchestra hit / Trumpet / Trombone / Tuba / Muted trumpet / Horn / Brass / Synth brass / Synth brass 2 / Soprano sax / Alto sax / Tenor sax / Baritone sax / Oboe / English horn / Bassoon / Clarinet / Piccolo / Flute / Recorder / Pan flute / Blown bottle / Shakuhachi / Whistle / Ocarina / Square lead / Sawtooth lead / Calliope lead / Chiff lead / Charang lead / Voice lead / Fifths lead / Bass and lead / New age pad / Warm pad / Polysynth / Choir pad / Bowed pad / Metallic pad / Halo pad / Sweep pad / Rain effect / Soundtrack effect / Crystal effect / Atmosphere effect / Brightness effect / Goblins effect / Echoes effect / Sci-fi effect / Sitar / Banjo / Shamisen / Koto / Kalimba / Bagpipe / Fiddle / Shanai / Tinkle bell / Agogo / Steel drum / Woodblock / Taiko drum / Melodic tom / Synth drum / Reverse cymbal / Guitar fret noise / Breath noise / Seashore / Bird tweet / Telephone ring / Helicopter / Applause / Gunshot | A General MIDI instrument the model may use. All four at « None » leave the instruments to the model; otherwise, it uses only those. |
-| Drums | choice | Yes | Yes / No | « Yes » allows the drums, without imposing them. « No » forbids them. |
-| Time signature | choice | Model's choice | Model's choice / 1/4 / 2/4 / 3/4 / 4/4 / 5/4 / 6/4 / 3/8 / 6/8 / 12/8 | The time signature of the piece, among the nine the model can write, or the one it chooses. |
-| Tempo | slider | 0 BPM | 0 – 250 BPM, step 1 | At zero, the model chooses. Otherwise, it composes at the nearest of the thirty-two tempos it knows, from 40 to 250, and the file carries the requested value. |
-| Scale | choice | Model's choice | Model's choice / Major / Natural minor / Dorian / Phrygian / Lydian / Mixolydian / Locrian / Harmonic minor / Melodic minor / Major pentatonic / Minor pentatonic / Blues / Altered / Lydian dominant / Phrygian dominant / Bebop dominant / Whole tone / Diminished whole-half / Diminished half-whole / Augmented / Double harmonic major / Hungarian minor / Hirajoshi / In sen / Chromatic | The pitches allowed to the melodic instruments: those of the scale, set on the tonic. The drums are not affected. |
-| Tonic | choice | C | C / C# / D / Eb / E / F / F# / G / G# / A / Bb / B | The tonic, counted in semitones from C. It moves everything without changing the gaps. |
-| Polyphony | slider | 4 notes | 0 – 8 notes, step 1 | The most notes struck together, all instruments included. At zero, nothing bounds it. |
-| Length | slider | 1000 tokens | 100 – 2000 tokens, step 50 | The number of tokens written. Four tokens make a note; a thousand give one to two minutes of music. |
-| Temperature | slider | 0.9 | 0.1 – 2, step 0.05 | Low, the model takes what it prefers; high, it strays from it. |
-| Style weight | slider | 0.2 | 0 – 2, step 0.05 | The share of the style connected to the « Style » input in every choice of the model. At zero, or with no style connected, it does not act. |
-| Stop at the end | choice | No | No / Yes | « Yes » lets the model end the piece before the requested length. « No » always writes the whole length. |
-| Seed | slider | 0 | 0 – 999999, step 1 | Fixes the draw. At zero, a seed is drawn at each run, and the message gives it. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
-
-#### Learn a Style
-
-`apprendre-style` · Other & lab → Test zone
-
-*Learns from a corpus what follows what in the writing of its pieces, so that « Compose a MIDI » composes in that style.*
-
-This node learns a style from a corpus: what follows what in the writing of its pieces, note after note and beat after beat. « Compose a MIDI » receives it on its « Style » input and composes following it, as much as its « Style weight » setting asks. The corpus arrives on the « Corpus » input. A corpus still being made, which « Make a Corpus (End) » returns before its last pass, is not learned: the node waits for the last piece, and the message says so. Every piece is written the way « Compose a MIDI » writes its pieces: a sequence of bars, positions in the bar, notes, velocities and durations, to the nearest of twelve positions per beat. All the voices are played by a single instrument, and the notes of one attack go from the lowest to the highest. The time signature is the one the corpus file gives the piece, the first one when it changes; a signature in half notes is written in quarter notes, 3/2 as 6/4. A piece without a time signature, or whose signature is not one of the nine the model can write, is read in 4/4. The notes outside the piano keyboard, from the lowest A to the highest C, are left out. The style does not keep the pitches, but the interval of every note to the previous one of the same instrument: learned in C major, it holds in every key. It keeps the moment an instrument enters, a tempo changes and a time signature is written, but neither the instrument, nor the tempo, nor the time signature, which stay with the settings of « Compose a MIDI ». Bars, positions, velocities and durations are kept as they are. « Order » sets the memory of the style: at order n, it looks at the n − 1 previous symbols to say which one follows. A context the corpus never wrote falls back on a shorter one, by the smoothing of Ian H. Witten and Timothy C. Bell, « The zero-frequency problem », 1991; nothing is ever wholly excluded, and what the corpus never wrote stays possible, rarely. « Octave » checked, every note also keeps its octave: the style holds the register of the corpus, and a piece only leaves it if the model insists. Unchecked, the style learns only the intervals, which hold in every register, and does not hold back a piece that rises or falls little by little. The « Style » output returns the learned style. The « Report » output gives the pieces learned and left out, each with its reason, the number of tokens read, the order, the time signatures used and the number of pieces read in 4/4 for want of a time signature, then the number of symbols and contexts kept. The message gives the pieces, the tokens and the contexts.
-
-| Port | Name | Type | |
-|---|---|---|---|
-| input | Corpus | corpus | required |
-| output | Style | style-appris |  |
-| output | Report | text |  |
-
-| Parameter | Type | Default | Values | Description |
-|---|---|---|---|---|
-| Order | slider | 8 | 1 – 12, step 1 | The memory of the style: at order n, it looks at the n − 1 previous symbols to say which one follows. |
-| Octave | checkbox | 1 | 0 / 1 | Checked, every note keeps its octave, and the style holds the register of the corpus. Unchecked, it learns only the intervals, which hold in every register. |
 
 #### LSTM Continuation
 
@@ -12987,10 +13258,10 @@ Neural PCA: trains a non-linear autoencoder on the input track's magnitude spect
 | Axes | number | 64 | 1 – 1024, step 1 | Number of axes in the latent space (autoencoder bottleneck). |
 | Layers | number | 2 | 1 – 6, step 1 | Number of hidden layers between input and latent space. Sizes are derived by geometric interpolation. |
 | Activation | choice | ReLU | ReLU / Tanh | Hidden layer activation function. |
-| Epochs | number | 100 | 1 – 1000, step 1 | Maximum number of training epochs. Time budget may stop earlier. |
+| Epochs | number | 100 | 1 – 1000, step 1 | Maximum number of training epochs. With « Budget » at 0, the number of epochs is bounded by the size of the computation; with a positive budget, training stops once that time has elapsed. |
 | Learning rate | number | 0.001 | 0.0001 – 0.01, step 0.0001 | Adam optimizer learning rate. |
-| Seed | number | 1 | 0 – 999999, step 1 | Seed for weight initialization and frame shuffling. Same track, same settings and same seed give the same result as long as training runs to its end. If it stops on « Budget », the stopping point depends on the machine and two passes differ; the message says so when that happens. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
-| Budget | number | 0 ms | 0 – 300000 ms, step 1000 | Training time budget in milliseconds. 0 = automatic (depends on n_frames × n_bins). A budget that interrupts training makes the result non reproducible, the stopping point depending on the machine; see « Seed ». |
+| Seed | number | 1 | 0 – 999999, step 1 | Seed for weight initialization and frame shuffling. Same track, same settings and same seed give the same result with « Budget » at 0. With a positive budget that stops training, the stopping point depends on the machine and two passes differ; the message says so when that happens. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
+| Budget | number | 0 ms | 0 – 300000 ms, step 1000 | Training time budget in milliseconds. 0 = automatic: the number of epochs is bounded by the size of the computation, and the result is reproducible. A positive budget that interrupts training makes the result non reproducible, the stopping point depending on the machine; see « Seed ». |
 
 #### Time Stretch (DTW)
 

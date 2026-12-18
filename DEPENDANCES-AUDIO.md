@@ -8,8 +8,8 @@ que comme récipient fige le fil et devient transposable dès qu'on en extrait u
 Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rendu ayant lieu ailleurs.
 
 - **rendu** : 32 · ne peut pas aller dans un worker, mais ne fige pas
-- **récipient** : 104 · fige, transposable après extraction d'un cœur par voie
-- **pur** : 392 · transposable tel quel
+- **récipient** : 106 · fige, transposable après extraction d'un cœur par voie
+- **pur** : 403 · transposable tel quel
 
 | module | classe | marqueur |
 | --- | --- | --- |
@@ -137,6 +137,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | correction-pleurage.ts | pur | — |
 | couleur-rgb.ts | recipient | AudioBuffer |
 | couleurs.ts | pur | — |
+| courbe-libre.ts | pur | — |
 | courbe-trace.ts | pur | — |
 | courbe.ts | pur | — |
 | creneau.ts | recipient | AudioBuffer |
@@ -189,6 +190,9 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | echo-flottant.ts | recipient | AudioBuffer |
 | ecosysteme.ts | pur | — |
 | ecrans.ts | pur | — |
+| ecrire-metadonnees-id3.ts | pur | — |
+| ecrire-metadonnees-wav.ts | pur | — |
+| ecrire-metadonnees.ts | pur | — |
 | effets-balayage.ts | recipient | AudioBuffer |
 | effets-bruit.ts | recipient | AudioBuffer |
 | effets-decoupe.ts | recipient | AudioBuffer |
@@ -232,6 +236,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | fondamentale-manquante.ts | pur | — |
 | formants.ts | recipient | AudioBuffer |
 | formule-sequence.ts | pur | — |
+| fractales-film.ts | pur | — |
 | frequence-de-travail.ts | pur | — |
 | frequence-source.ts | rendu | OfflineAudioContext |
 | gamme-banc-hauteurs.ts | pur | — |
@@ -302,10 +307,14 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | matrice-parametres.ts | pur | — |
 | mel.ts | pur | — |
 | melange-midi.ts | pur | — |
+| melange-soundfont.ts | recipient | AudioBuffer |
 | melodie-sur-accords.ts | pur | — |
 | melodie.ts | rendu | OfflineAudioContext |
 | memoire-audio.ts | recipient | AudioBuffer |
 | mesure-raie.ts | pur | — |
+| metadonnees-champs.ts | pur | — |
+| metadonnees-fichier.ts | pur | — |
+| metadonnees-id3.ts | pur | — |
 | metadonnees.ts | pur | — |
 | micromontage.ts | pur | — |
 | midi-arpege.ts | pur | — |
@@ -389,6 +398,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | qualites-accords.ts | pur | — |
 | quantification.ts | pur | — |
 | random-slice.ts | recipient | AudioBuffer |
+| rebond-sonore.ts | pur | — |
 | recaler-niveau.ts | recipient | AudioBuffer |
 | reconnaitre-accord.ts | pur | — |
 | recouvrement-hauteur.ts | pur | — |
@@ -404,6 +414,8 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | reverb-fractal.ts | rendu | OfflineAudioContext |
 | reverbe-de-bus.ts | recipient | AudioBuffer |
 | reverbes-etendues.ts | pur | — |
+| reverbes-niveau-rendu.ts | recipient | AudioBuffer |
+| reverbes-niveau.ts | pur | — |
 | risset.ts | recipient | AudioBuffer |
 | romains-degres.ts | pur | — |
 | rotatifs.ts | pur | — |
@@ -439,6 +451,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | signatures.ts | pur | — |
 | silences.ts | pur | — |
 | sms.ts | pur | — |
+| somme-en-arbre.ts | pur | — |
 | sonie-bs1770.ts | pur | — |
 | sopranos-modaux-dcml.ts | pur | — |
 | soundfont-attic-ecrit.ts | pur | — |

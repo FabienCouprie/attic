@@ -6,14 +6,14 @@
 // Aucune ligne de calcul n'a été retouchée : les deux blocs sont les mêmes, indentés d'un cran dans
 // la fonction qui les installe, et mis bout à bout dans leur ordre d'avant.
 //
-// LES VINGT-QUATRE CANAUX : les cinq moteurs ONNX du premier bloc (`demucs:`, `stable-audio-3:`,
+// LES VINGT-CINQ CANAUX : les cinq moteurs ONNX du premier bloc (`demucs:`, `stable-audio-3:`,
 // `esthetique:`, `sdxs-image:`, `text2midi:`), puis Ollama et les moteurs du second (`songsee:`, `acestep:`,
 // `muscriptor:`, `sdcpp:`, `chatterbox:`, `qwen3asr:`, `parakeet:`, `apollo:`, `parole:`, `ced:`,
 // `roformer:`). OLLAMA EN EST, bien qu'il ne tourne ni dans un processus enfant ni par ONNX : c'est
 // un modèle de langue servi par un serveur local, et il génère comme les autres.
 //
 // ILS S'ENREGISTRENT ENSEMBLE, juste après les modèles, et non à la place de leur premier bloc.
-// Trois d'entre eux, `stable-audio-3:generer`, `sdcpp:moss` et `text2midi:ouvrir`, prennent eux-mêmes leur paquet par
+// Quatre d'entre eux, `stable-audio-3:generer`, `sdcpp:moss`, `sdcpp:klein` et `text2midi:ouvrir`, prennent eux-mêmes leur paquet par
 // ce que l'appel d'`ipc-modeles.cjs` rend : posé plus haut, cet appel-ci lirait ces noms avant
 // qu'ils existent. Les canaux du premier bloc s'inscrivent donc un peu plus tard qu'avant, ceux du
 // second un peu plus tôt, toujours au chargement et avant toute fenêtre ; aucun canal ne dépend de
@@ -36,6 +36,11 @@ const { genererSongsee } = require("./songsee.cjs");
 const {
   PAQUETS: PAQUETS_TEXT2MIDI, ouvrir: ouvrirText2midi, encoder: encoderText2midi, pas: pasText2midi, liberer: libererText2midi,
 } = require("./text2midi.cjs");
+const {
+  PAQUET: PAQUET_SKYTNT, FICHIER_BASE: BASE_SKYTNT, FICHIER_TOKEN: TOKEN_SKYTNT,
+  ouvrirModele: ouvrirSkytnt, demarrer: demarrerSkytnt, basePas: basePasSkytnt, tokenPas: tokenPasSkytnt,
+  liberer: libererSkytnt,
+} = require("./skytnt.cjs");
 const { inventaire: inventaireModeles } = require("./telechargement-modeles.cjs");
 const { refusHorsLigne } = require("./hors-ligne.cjs");
 
@@ -241,6 +246,55 @@ function installerIpcMoteurs({
     return { ok: true };
   });
 
+  // --- IPC : midi-model de SkyTNT, les deux graphes et leurs caches (processus principal) ---
+  // La boucle, le tokeniseur et l'écriture du MIDI vivent dans la page : voir `skytnt.cjs`.
+  const dossierSkytnt = () => resoudreRessource(path.join("oonx", PAQUET_SKYTNT.dossier), contexteRessources());
+  const paquetSkytntPresent = (dossier) => !!dossier
+    && fs.existsSync(path.join(dossier, BASE_SKYTNT)) && fs.existsSync(path.join(dossier, TOKEN_SKYTNT));
+  ipcMain.handle("skytnt:ouvrir", async (evenement, _options) => {
+    try {
+      let dossier = dossierSkytnt();
+      if (!paquetSkytntPresent(dossier)) {
+        const entree = (lireManifesteModeles().modeles ?? []).find((m) => m.id === PAQUET_SKYTNT.id && m.source?.url);
+        if (!entree) return { ok: false, erreur: `Paquet « ${PAQUET_SKYTNT.dossier} » introuvable, et absent du manifeste des modèles.` };
+        if (telechargementEnCours()) return { ok: false, erreur: "Un téléchargement de modèle est déjà en cours ; relancez quand il sera fini." };
+        const pris = await telechargerModeles([entree], (etat) => evenement.sender.send("modeles:progression", etat));
+        if (!pris.ok) return { ok: false, erreur: `Le paquet « ${entree.nom} » n'a pas pu être récupéré : ${pris.erreur ?? "annulé"}` };
+        dossier = dossierSkytnt();
+      }
+      if (!paquetSkytntPresent(dossier)) return { ok: false, erreur: `Paquet « ${PAQUET_SKYTNT.dossier} » introuvable, même après téléchargement.` };
+      const o = await ouvrirSkytnt(dossier);
+      return { ok: true, fournisseur: o.fournisseur, paquet: o.paquet, dossier: o.dossier };
+    } catch (err) {
+      return { ok: false, erreur: String(err && err.message ? err.message : err) };
+    }
+  });
+  ipcMain.handle("skytnt:demarrer", async () => {
+    try {
+      return { ok: true, numero: demarrerSkytnt() };
+    } catch (err) {
+      return { ok: false, erreur: String(err && err.message ? err.message : err) };
+    }
+  });
+  ipcMain.handle("skytnt:base", async (_event, options) => {
+    try {
+      return { ok: true, hidden: await basePasSkytnt(options?.numero, options?.x) };
+    } catch (err) {
+      return { ok: false, erreur: String(err && err.message ? err.message : err) };
+    }
+  });
+  ipcMain.handle("skytnt:token", async (_event, options) => {
+    try {
+      return { ok: true, logits: await tokenPasSkytnt(options?.numero, options) };
+    } catch (err) {
+      return { ok: false, erreur: String(err && err.message ? err.message : err) };
+    }
+  });
+  ipcMain.handle("skytnt:liberer", (_event, options) => {
+    libererSkytnt(options?.numero);
+    return { ok: true };
+  });
+
   // --- IPC : Ollama (LLM local) ---
   // Proxy vers le serveur Ollama local (port 11434) depuis le main process : évite
   // la CSP et le CORS du renderer. fetch global (Node 18+ via Electron).
@@ -369,6 +423,34 @@ function installerIpcMoteurs({
     }
   });
 
+  // ─── OpenUtau.Cli : chanter une mélodie avec la voix CHiAKi ───
+  //
+  // La voix se prend toute seule à la première utilisation, comme MOSS-Image et FLUX.2 : le
+  // composant vient d'être lancé, et son paquet est le seul concerné. Le binaire OpenUtau.Cli, lui,
+  // est un outil livré avec l'application ; son absence se dit dans le journal du pont.
+  const { rendre: openutauRendre, cheminVoix: cheminVoixOpenUtau } = require("./openutau.cjs");
+
+  ipcMain.handle("openutau:rendre", async (event, options) => {
+    try {
+      if (!cheminVoixOpenUtau(contexteRessources())) {
+        const manifeste = lireManifesteModeles();
+        const entree = (manifeste.modeles ?? []).find((m) => m.id === "chiaki" && m.source?.url);
+        if (!entree) return { ok: false, journal: "Voix CHiAKi absente du manifeste des modèles." };
+        if (telechargementEnCours()) {
+          return { ok: false, journal: "Un téléchargement de modèle est déjà en cours ; relancez quand il sera fini." };
+        }
+        const pris = await telechargerModeles([entree], (etat) => {
+          if (!event.sender.isDestroyed()) event.sender.send("modeles:progression", etat);
+        });
+        if (!pris.ok) return { ok: false, journal: `La voix CHiAKi n'a pas pu être récupérée : ${pris.erreur ?? "annulé"}` };
+      }
+      return await openutauRendre(options, undefined, contexteRessources());
+    } catch (err) {
+      console.error("[attic] openutau:rendre a échoué :", err);
+      return { ok: false, journal: err?.message || String(err) };
+    }
+  });
+
   // ─── audio.cpp : la transcription d'un audio en MIDI ───
   const { transcrire: muscriptorTranscrire } = require("./muscriptor.cjs");
 
@@ -384,11 +466,12 @@ function installerIpcMoteurs({
     }
   });
 
-  // ─── stable-diffusion.cpp : une image tirée d'un texte, par MOSS-Image ───
+  // ─── stable-diffusion.cpp : une image tirée d'un texte, par MOSS-Image ou FLUX.2 [klein] 4B ───
   //
   // LES FICHIERS SE PRENNENT TOUT SEULS À LA PREMIÈRE UTILISATION, comme le paquet de Stable Audio 3
-  // et pour la même raison : le composant vient d'être lancé, l'intention est explicite. Le modèle
-  // tient en QUATRE paquets du manifeste, et seuls ceux qui manquent sont pris.
+  // et pour la même raison : le composant vient d'être lancé, l'intention est explicite. MOSS-Image
+  // tient en QUATRE paquets du manifeste, Klein en deux qui lui sont propres plus le VAE partagé,
+  // et seuls ceux qui manquent sont pris.
   const { genererMoss, fichiersManquants: fichiersMossManquants } = require("./sdcpp.cjs");
 
   ipcMain.handle("sdcpp:moss", async (event, options) => {
@@ -410,6 +493,32 @@ function installerIpcMoteurs({
       }, contexteRessources());
     } catch (err) {
       console.error("[attic] sdcpp:moss a échoué :", err);
+      return { ok: false, journal: err?.message || String(err) };
+    }
+  });
+
+  // ─── stable-diffusion.cpp : FLUX.2 [klein] 4B, un texte et une image de référence ───
+  const { genererKlein, fichiersManquants: fichiersKleinManquants } = require("./sdcpp.cjs");
+
+  ipcMain.handle("sdcpp:klein", async (event, options) => {
+    try {
+      if (fichiersKleinManquants(contexteRessources(), "klein").length > 0) {
+        const manifeste = lireManifesteModeles();
+        const aPrendre = inventaireModeles(manifeste, sondesModeles()).modeles
+          .filter((m) => m.noeuds.includes("texte-image-klein") && !m.complet).map((m) => m.id);
+        const file = (manifeste.modeles ?? []).filter((m) => aPrendre.includes(m.id) && m.source?.url);
+        if (file.length < aPrendre.length) return { ok: false, journal: "Un fichier de FLUX.2 [klein] est absent du manifeste des modèles." };
+        if (telechargementEnCours()) {
+          return { ok: false, journal: "Un téléchargement de modèle est déjà en cours ; relancez quand il sera fini." };
+        }
+        const pris = await telechargerModeles(file, (etat) => event.sender.send("modeles:progression", etat));
+        if (!pris.ok) return { ok: false, journal: `FLUX.2 [klein] n'a pas pu être récupéré : ${pris.erreur ?? "annulé"}` };
+      }
+      return await genererKlein(options, (ligne) => {
+        if (!event.sender.isDestroyed()) event.sender.send("sdcpp:klein:progression", { ligne });
+      }, contexteRessources());
+    } catch (err) {
+      console.error("[attic] sdcpp:klein a échoué :", err);
       return { ok: false, journal: err?.message || String(err) };
     }
   });

@@ -42,4 +42,8 @@ export const ALIAS: Readonly<Record<string, string>> = {
   // y sont au même rang, de sorte que les câbles tiennent. Ses réglages n'y ont pas d'équivalent et
   // ne sont plus lus : le second prend les siens par défaut.
   "transcripteur-midi": "transcription-midi",
+  // « Générateur vidéo fractal » a fusionné dans « Générateur vidéo » le 2026-12-16, sous la case
+  // « Fractal ». Ses dix-sept réglages gardent leurs noms ; `reglagesHerites` coche la case à
+  // l'ouverture d'un graphe enregistré sous l'ancien identifiant.
+  "fractales-film": "cercle-film",
 };

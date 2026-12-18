@@ -17,7 +17,8 @@
 // tempo, gamme et polyphonie, chacun laissé au modèle par défaut. Le tempo imposé est le jeton le plus
 // proche des trente-deux que le modèle connaît, et le fichier porte la valeur exacte (D3) ; la précision
 // se choisit, le float16 sur la carte seulement (D4) ; mille jetons par défaut, de cent à deux mille
-// (D5) ; le nœud est rangé sous « Test zone » (D6).
+// (D5) ; le nœud est rangé dans « Entrées › Gen AI midi (text2midi) » (décision de Fabien du
+// 2026-12-17, qui remplace la D6 du 2026-12-05).
 import { fiche, lecteurDe, reglagePartage, type ContexteQuiDeclare } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
 import { langueCourante, traduire } from "../i18n";
@@ -118,7 +119,7 @@ const instrument = <N extends (typeof NUMEROS_INSTRUMENT)[number]>(n: N) => regl
 export const fiches: FicheAudio[] = ([
   fiche({
     id: "composer-midi", nom: "Composer un MIDI", nomEn: "Compose a MIDI",
-    univers: "Autres", famille: "Test zone",
+    univers: "Entrées", famille: "Gen AI midi (text2midi)",
     resume: "Écrit un morceau en MIDI à partir d'une description en mots, sous les instruments, la mesure, le tempo et la gamme demandés.",
     resumeEn: "Writes a piece as MIDI from a description in words, under the requested instruments, metre, tempo and scale.",
     notice: NOTICE_COMPOSER_MIDI,

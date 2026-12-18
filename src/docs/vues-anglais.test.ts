@@ -24,8 +24,9 @@
 // s'écrivent de même dans les deux langues, et chacun de ces mots est déclaré plus bas. Un mot neuf
 // demande une décision : le dictionnaire, ou la liste, avec sa raison.
 //
-// CE QU'IL NE VOIT PAS. Un texte composé ailleurs puis affiché par une variable, et le texte dessiné
-// dans un canevas : il n'y a là aucune forme qui dise « ceci s'affiche ».
+// CE QU'IL NE VOIT PAS. Un texte composé ailleurs puis affiché par une variable, un identifiant
+// interne comme `noeud-3` affiché brut, et le texte dessiné dans un canevas : il n'y a là aucune
+// forme qui dise « ceci s'affiche ». Ces valeurs demandent un cas de rendu en anglais.
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";

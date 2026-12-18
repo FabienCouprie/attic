@@ -22,9 +22,13 @@ import { fiches as f_modifier_texte } from "../modifier-texte";
 import { fiches as f_debruitage_ia } from "../debruitage-ia";
 import { fiches as f_esthetique } from "../esthetique";
 import { fiches as f_entrees_extra } from "../entrees-extra";
+import { fiches as f_metadonnees_audio } from "../metadonnees-audio";
+import { fiches as f_ecrire_metadonnees_audio } from "../ecrire-metadonnees-audio";
 
 export const fiches = [
   ...f_entrees,
+  ...f_metadonnees_audio,
+  ...f_ecrire_metadonnees_audio,
   // L'ORDRE COMPTE : c'est celui du catalogue engendré. Les cinq fichiers d'effets se suivent dans
   // l'ordre où leurs fiches se suivaient quand ils n'en faisaient qu'un.
   ...f_effets,

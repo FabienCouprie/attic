@@ -196,8 +196,8 @@ export function genererMultiReservoir(config: ConfigMultiReservoir): MultiReserv
   const toutesNotes = [...melodieFinale, ...basseFinale, ...harmonieFinale, ...rythmeFinale];
 
   // Rendu audio : chaque rôle a un timbre légèrement différent
-  const dureeTotale = Math.max(...toutesNotes.map((n) => n.debut + n.duree)) + 0.3;
-  const len = Math.ceil(dureeTotale * sr);
+  const dureeTotale = toutesNotes.reduce((m, n) => Math.max(m, n.debut + n.duree), 0);
+  const len = Math.max(1, Math.ceil(dureeTotale * sr));
   const buf = new AudioBuffer({ numberOfChannels: 2, length: len, sampleRate: sr });
   const vol = Math.max(0, Math.min(1, config.volume / 100)) * 0.4;
 

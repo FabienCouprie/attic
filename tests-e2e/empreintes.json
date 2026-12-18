@@ -48,7 +48,7 @@
     },
     "shimmer": {
       "empreintes": [
-        "0.258201321/0.654836416"
+        "0.269865992/0.727119803"
       ],
       "message": "générations : 0 · -5 · -14 · -17 dB"
     },
@@ -100,8 +100,8 @@
     },
     "reverbe-reseau": {
       "empreintes": [
-        "0.130466815/0.356636316",
-        "0.001003552/0.090778656"
+        "0.209037298/0.864638507",
+        "0.003227469/0.291948408"
       ],
       "message": "RT60 mesuré : grave 1.94 s · aigu 0.82 s · durée 5.00 s"
     },
@@ -174,7 +174,7 @@
     "banque-clavier": {
       "empreintes": [
         null,
-        "0.164482802/0.334578305"
+        "0.165998804/0.334578305"
       ],
       "message": "18 zones · ±2 demi-tons · racine 57 (220.0 Hz)"
     },
@@ -317,14 +317,14 @@
     },
     "reverberation-velours": {
       "empreintes": [
-        "0.192057231/0.457058430",
-        "0.039646118/1.000000000"
+        "0.269865992/0.705925047",
+        "0.003227486/0.081497602"
       ],
       "message": "queue de 2.0 s · 1500 impulsions/s · 35 % mouillé"
     },
     "reverbe-hachee": {
       "empreintes": [
-        "0.255077242/0.635368228"
+        "0.260889301/0.781157434"
       ],
       "message": "traînée 0.21 s → 0.21 s"
     },
@@ -420,13 +420,13 @@
     },
     "reverb-fractale": {
       "empreintes": [
-        "0.091095325/0.303592592"
+        "0.183056430/0.620764017"
       ],
       "message": null
     },
     "reverbe-convolution": {
       "empreintes": [
-        "0.129225915/0.452502638"
+        "0.192761423/0.689783514"
       ],
       "message": "Réverbération à convolution (IR : 2.4 s)"
     },
@@ -438,9 +438,9 @@
     },
     "piece-lucier": {
       "empreintes": [
-        "0.042366124/0.528780282"
+        "0.035737089/0.528780282"
       ],
-      "message": "Pièce de Lucier · 20 passages · platitude spectrale -31.3 → -53.0 dB"
+      "message": "Pièce de Lucier · 20 passages · platitude spectrale -31.3 → -53.2 dB"
     },
     "compresseur-multibande": {
       "empreintes": [
@@ -450,7 +450,7 @@
     },
     "reverberation": {
       "empreintes": [
-        "0.131046675/0.402920425"
+        "0.174197748/0.549774945"
       ],
       "message": null
     },
@@ -573,6 +573,12 @@
     "generateur-courbe": {
       "empreintes": [
         "courbe 0.636804686/1.000000000 · 2000 valeurs · 2000 paliers"
+      ],
+      "message": "2000 valeurs · 10.0 s"
+    },
+    "courbe-libre": {
+      "empreintes": [
+        "courbe 0.598471734/0.899999380 · 2000 valeurs · 1999 paliers"
       ],
       "message": "2000 valeurs · 10.0 s"
     },

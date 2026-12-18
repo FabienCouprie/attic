@@ -27,6 +27,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 
 import { DUREE_SEC, FREQUENCE, mesurerComposant } from "./banc-mesure";
+import { couperLeSoundFont } from "./couper-le-soundfont";
 import { serveurDeVerification } from "./serveur-de-developpement";
 
 // CE FICHIER N'AMORÇAIT PAS SON SERVEUR : il attendait qu'un serveur tourne déjà sur 5175, celui de
@@ -249,6 +250,9 @@ const SURVEILLES: {
   // Logistique, dont l etiquette annoncait une courbe en S et rendait une suite chaotique. Son
   // empreinte porte le nombre de paliers, qui distingue une courbe lisse d un escalier.
   { id: "generateur-courbe", parametres: { Forme: "Logistique" } },
+  // La courbe libre : une sortie de type courbe, dessinée à la main. Son empreinte porte un jeu de
+  // points déplacés, pour distinguer une interpolation juste d'une ligne plate.
+  { id: "courbe-libre", parametres: { Points: "0:0.2;0.25:0.8;0.5:0.1;0.75:0.9;1:0.4" } },
   // LE BRUIT ROSE ET LE PASSE-TOUT D'ACCORD, ÉCRITS UNE SEULE FOIS le 2026-11-27 : quatre copies du
   // filtre de Kellet et deux du passe-tout sont devenues `core/bruit-rose.ts` et
   // `audio/passe-tout.ts`. « Peignes accordés » est surveillé plus haut ; ces deux générateurs
@@ -392,13 +396,9 @@ test("les empreintes des composants surveillés n'ont pas changé", async ({ pag
   // La passe de nuit pose la banque pour les specs qui sèment un graphe. Coupée ici, la requête
   // échoue comme un fichier absent, et la base mesure la même chose partout, à toute vitesse.
   //
-  // PAR LE PROTOCOLE DE CHROMIUM, ET NON PAR `page.route`. Une route fait passer chaque requête par
-  // Node et coupe le cache HTTP de la page : sur une sonde qui recharge la page à chaque mesure, le
-  // relevé est passé de 6 à 8 s à quelque 50 s par composant (2026-12-14). Le blocage tient d'une
-  // navigation à l'autre, la page restant la même cible.
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Network.enable");
-  await cdp.send("Network.setBlockedURLs", { urls: ["*/sf2/*"] });
+  // Par le protocole de Chromium, et non par `page.route` : voir `couper-le-soundfont.ts`, la même
+  // coupure que `graines-tenues.spec.ts` (décision N7-A).
+  await couperLeSoundFont(page);
 
   const attendues: Record<string, Ligne> = existsSync(CHEMIN)
     ? JSON.parse(readFileSync(CHEMIN, "utf8")).composants

@@ -269,22 +269,41 @@ describe("le pilote de graphe", () => {
     // L'en-cours que le journal écrit avant le rechargement s'attend par `expect.poll`. Sa seconde
     // épreuve, du lot 4, reprend `semerEtLancer` trois fois et `relancerEtAttendre` une : un rectangle
     // de hauteurs tracé doit rendre l'extrait de la même zone écrite avec sa plage.
+    //
+    // « ÉCRIRE LES MÉTADONNÉES » Y PREND `semerEtLancer` et `etatDesNoeuds` : le fichier se charge
+    // entre la pose et le clic par `avantDeLancer`, et le graphe branche sa sortie audio à « Sortie
+    // audio ».
+    //
+    // « ROUE DE CAMELOT » Y PREND `semerEtLancer` ET `etatDesNoeuds` : l'image du nœud est mesurée
+    // dans l'application, son File venant après celui du MIDI.
+    //
+    // « MÉLANGE SOUNDFONT » Y PREND `semerEtLancer`, `relancerEtAttendre` ET `etatDesNoeuds` : un MIDI
+    // engendré en amont, trois couches rendues au SoundFont, puis le point rouge déplacé pendant que le
+    // lecteur vivant joue. Le journal des nœuds Web Audio est posé par `addInitScript`, hors du pilote.
+    //
+    // « REBOND SONORE » Y PREND `semerEtLancer`, `relancerEtAttendre` ET `etatDesNoeuds` : le nœud se
+    // lance seul, son animation et son lecteur se posent, puis un changement de vitesse par l'inspecteur
+    // et une relance changent le tracé affiché.
     expect(appelants.sort(), "les appelants déclarés du pilote")
       .toEqual(["boucle-dans-lot-dans-application.spec.ts",
-        "boucle-reprise-dans-application.spec.ts", "compositeur-dans-application.spec.ts", "conteneurs-dans-application.spec.ts",
+        "boucle-reprise-dans-application.spec.ts", "camelot-image.spec.ts",
+        "compositeur-dans-application.spec.ts", "conteneurs-dans-application.spec.ts",
         "copier-coller-annotations-dans-application.spec.ts",
         "copies-remises-a-zero-dans-application.spec.ts",
+        "ecrire-metadonnees-audio.spec.ts",
         "empreintes-exemples.spec.ts", "executer.spec.ts",
         "frequence-de-travail-dans-application.spec.ts", "gel-de-conversion-dans-application.spec.ts",
         "graphe-complexite-dans-application.spec.ts", "harmoniser-coconet-dans-application.spec.ts",
         "inspecteur-echantillon-dans-application.spec.ts",
         "journal-de-passe.spec.ts",
         "lecteur-apercu-perdu-dans-application.spec.ts",
-        "melange-frequences-dans-application.spec.ts", "menu-contextuel-dans-application.spec.ts",
+        "melange-frequences-dans-application.spec.ts", "melange-soundfont-dans-application.spec.ts",
+        "menu-contextuel-dans-application.spec.ts",
         "montage-gains-pistes.spec.ts", "montage-piste-branchee.spec.ts",
         "paquet-attic-dans-application.spec.ts", "partition-guitare-dans-application.spec.ts",
         "partition-piano-dans-application.spec.ts", "prise-midi-dans-application.spec.ts",
-        "profondeur-dans-application.spec.ts", "recablage-dans-application.spec.ts",
+        "profondeur-dans-application.spec.ts", "rebond-sonore-dans-application.spec.ts",
+        "recablage-dans-application.spec.ts",
         "rendu-image-taille-dans-application.spec.ts",
         "restaurer-dans-application.spec.ts",
         "sorties-extensibles-dans-application.spec.ts", "svg-vers-pdf-dans-application.spec.ts",

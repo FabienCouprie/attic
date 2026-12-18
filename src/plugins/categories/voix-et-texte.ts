@@ -28,6 +28,7 @@ import { fiches as f_zones_vers_midi } from "../zones-vers-midi";
 import { fiches as f_sous_titres } from "../sous-titres";
 import { fiches as f_sous_titres_incrustes } from "../sous-titres-incrustes";
 import { fiches as f_chanson_locale } from "../chanson-locale";
+import { fiches as f_chanter_melodie } from "../chanter-melodie";
 import { fiches as f_transcription_midi } from "../transcription-midi";
 import { fiches as f_qui_parle_quand } from "../qui-parle-quand";
 import { fiches as f_aligner_texte } from "../aligner-texte";
@@ -66,6 +67,7 @@ export const fiches = [
   ...f_sous_titres,
   ...f_sous_titres_incrustes,
   ...f_chanson_locale,
+  ...f_chanter_melodie,
   ...f_transcription_midi,
   ...f_qui_parle_quand,
   ...f_aligner_texte,

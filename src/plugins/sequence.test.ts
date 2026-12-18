@@ -41,6 +41,49 @@ describe("les réglages qui décident de ce qu'on entend", () => {
   });
 });
 
+describe("la durée de la sortie audio", () => {
+  // LE PLANCHER D'UNE DEMI-SECONDE. `rendreSequence` complétait toute séquence plus courte par du
+  // silence final : une note de 0,2 s en rendait 0,5. Relevé par Fabien le 2026-12-15 sur « Point
+  // d'écoute séquence ». DÉFAUT REPLANTÉ en remettant le plancher : les trois cas tombent.
+  const contexte = (entrees: unknown[]) => ctxDEssai(entrees, {}, { ficheId: "rendu-sequence" });
+  const bornes = (x: Float32Array, seuil = 1e-7) => {
+    let debut = 0;
+    while (debut < x.length && Math.abs(x[debut]) <= seuil) debut++;
+    let fin = x.length - 1;
+    while (fin >= 0 && Math.abs(x[fin]) <= seuil) fin--;
+    return { debut, fin };
+  };
+
+  it("UNE SÉQUENCE COURTE N'EST PAS RALLONGÉE, et ne reçoit aucun silence ajouté", async () => {
+    const res = await fiche.executer(contexte([{
+      notes: [{ note: 69, velocite: 100, debut: 0.3, fin: 0.45 }],
+    }]) as any);
+    const audio = res.valeurs[0] as AudioBuffer;
+    expect(audio.duration).toBeCloseTo(0.45, 5);
+    const { debut, fin } = bornes(audio.getChannelData(0));
+    // Le silence de 0,3 s est celui de la séquence ; le signal commence à 0,3 s et tient jusqu'au
+    // bout, sans silence initial ni final ajouté.
+    expect(debut / audio.sampleRate).toBeCloseTo(0.3, 3);
+    expect(fin).toBeGreaterThan(audio.length - 4);
+  });
+
+  it("UN SILENCE FINAL DÉCLARÉ EST GARDÉ, MÊME SOUS UNE DEMI-SECONDE", async () => {
+    const res = await fiche.executer(contexte([{
+      notes: [{ note: 69, velocite: 100, debut: 0, fin: 0.1 }], duree: 0.2,
+    }]) as any);
+    const audio = res.valeurs[0] as AudioBuffer;
+    expect(audio.duration).toBeCloseTo(0.2, 5);
+  });
+
+  it("UNE FRAPPE DE BATTERIE COURTE GARDE AUSSI SA DURÉE", async () => {
+    const res = await fiche.executer(contexte([{
+      notes: [{ note: 36, velocite: 100, debut: 0, fin: 0.1, canal: 9 }],
+    }]) as any);
+    const audio = res.valeurs[0] as AudioBuffer;
+    expect(audio.duration).toBeCloseTo(0.1, 5);
+  });
+});
+
 describe("le message du nœud", () => {
   const sequence = {
     notes: [

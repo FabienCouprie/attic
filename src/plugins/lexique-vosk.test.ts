@@ -30,7 +30,9 @@ describe("les noms que le moteur sait prononcer", () => {
   it("LA LISTE ANGLAISE EST CELLE QUE LE MODÈLE ANGLAIS A JETÉE, et non une copie de la française", () => {
     // Elle était vide faute de mesure, et ce cas disait « flanger » et « vocoder » des mots anglais
     // ordinaires. Mesuré le 2026-11-28 : le modèle anglais jette l'un et l'autre, et quatre-vingt-
-    // cinq autres mots. Les deux listes n'ont pas les mêmes manques, et c'est ce que les deux côtés
+    // cinq autres mots ; le quatre-vingt-onzième, « qwen3 », est entré le 2026-12-17 avec
+    // « Qwen3-ASR », et le quatre-vingt-douzième, « skytnt », avec les deux composants SkyTNT du
+    // même jour. Les deux listes n'ont pas les mêmes manques, et c'est ce que les deux côtés
     // de ce cas tiennent : ce que l'anglais n'a pas, et ce qu'il a quand le français ne l'a pas.
     for (const mot of ["flanger", "vocoder", "tremolo", "csound", "mp3"]) {
       expect(horsLexique(true).has(mot), mot).toBe(true);
@@ -39,7 +41,7 @@ describe("les noms que le moteur sait prononcer", () => {
       expect(horsLexique(false).has(mot), `${mot} manque au français`).toBe(true);
       expect(horsLexique(true).has(mot), `${mot} est au lexique anglais`).toBe(false);
     }
-    expect(horsLexique(true).size).toBe(90);
+    expect(horsLexique(true).size).toBe(92);
     expect(estDicible("convolution reverb", true)).toBe(true);
     expect(estDicible("phase vocoder pitch", true)).toBe(false);
   });
