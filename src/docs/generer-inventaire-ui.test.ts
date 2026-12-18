@@ -86,6 +86,9 @@ const SANS_LECTEUR_GENERIQUE_ET_SORTIE_AUDIO = [
   // Le sélecteur multi-zones MIDI depuis le lot 4 (D11 B) : son rouleau porte l'`<audio>` caché du
   // rendu, le bouton, la position et la tête de lecture rouge ; un clic sans glisser y place la tête.
   "selecteur-multi-zones-midi",
+  // Le mélange SoundFont monte son propre lecteur Web Audio à trois gains pour entendre le point
+  // rouge en direct : pas de balise `<audio>`, mais un vrai lecteur sur le nœud.
+  "melange-soundfont",
 ];
 
 // ET L'AUTRE SENS : UNE VUE QUI PORTE DÉJÀ UN LECTEUR DOIT LE DÉCLARER — relevé par Fabien : « le

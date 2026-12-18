@@ -126,6 +126,7 @@ const EXEMPTES: Record<string, string> = {
   "midi-vers-sequence": "sa sortie est une séquence, éprouvée par `audio/midi-pitch-bend.test.ts`",
   "extraire-zones-midi": "sa sortie « Audio » fait entendre la séquence extraite, et non le fichier ; l'écart de chaque note y est gardé (`audio/zones-sequence.test.ts`)",
   "sampler-midi": "il lit son échantillon dans un fichier chargé à l'inspecteur ; son rendu est `rendreAvecEchantillon`",
+  "melange-soundfont": "il rend ses trois couches au SoundFont global, sans repli FM ; le pitch bend leur arrive par `rendreMidiDepuisBytes`, que `audio/midi-pitch-bend.test.ts` éprouve au SoundFont",
 };
 
 const fichesMidiAudio = () => toutesLesFiches.filter((f) =>

@@ -46,6 +46,9 @@ const CHAMPS_LEGITIMES: Record<string, string> = {
   // de places, et le dessin l'écrit à chaque clic.
   "cercle-rythmique/Motif": "une suite de zéros et de uns, dont la longueur est le nombre de places",
   "cercle-melodique/Motif": "idem",
+  // La position du point rouge du mélange SoundFont est une paire de coordonnées x:y dans un carré
+  // de 0 à 100, écrite par le geste de la vue, pas une grandeur réglable au curseur.
+  "melange-soundfont/Position": "une position dans le carré, écrite x:y",
   // Le répartiteur MIDI accepte « 1 », « 1,2 », « 1-3 » : une liste de canaux, pas un canal.
   "repartiteur-midi/Partie 1": "une liste de canaux ou de pistes",
   "repartiteur-midi/Partie 2": "une liste de canaux ou de pistes",

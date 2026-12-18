@@ -5357,6 +5357,22 @@
     {"nom":"Graine","type":"curseur","defaut":42,"min":0,"max":999999,"graine":true}
    ]
   },
+  "melange-soundfont": {
+   "version": 1,
+   "entrees": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "sorties": [
+    {"nom":"Audio","type":"audio","sousType":"stereo"}
+   ],
+   "reglages": [
+    {"nom":"Son 1","type":"sf2instrument","defaut":0},
+    {"nom":"Son 2","type":"sf2instrument","defaut":48},
+    {"nom":"Son 3","type":"sf2instrument","defaut":73},
+    {"nom":"Volume","type":"curseur","defaut":80,"min":0,"max":100,"unite":"%"},
+    {"nom":"Position","type":"texte","defaut":"50:50"}
+   ]
+  },
   "melangeur": {
    "version": 1,
    "alias": ["fusionneur","melangeur-audio"],

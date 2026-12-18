@@ -51,6 +51,7 @@ import { VueAnimationSvg, VueAttracteurIFS, VueColorSynth, VueComparaisonEsth, V
 import { VueDemonstration, VueFilmApplication, VueModifierTexte, VueSortieTexte, VueSourceTexte } from "./vues-texte";
 import { VueCarteSonore, VueCoordonneesSurCarte, VueCourbe, VueFichierEnregistrable } from "./vues-cartes";
 import { CourbeLibreVue } from "./CourbeLibreVue";
+import { MelangeSoundFontVue } from "./MelangeSoundFontVue";
 import { declarerVues, parId } from "../ui/registre-vues";
 
 // ── Plusieurs pistes sur un axe commun ──
@@ -63,6 +64,8 @@ declarerVues([
   { correspond: parId("generateur-courbe", "suiveur-caracteristique"), vue: VueCourbe, position: "avant" },
   // La courbe libre est SON PROPRE ÉDITEUR : sa vue est le tracé, pas un aperçu d'un résultat.
   { correspond: parId("courbe-libre"), vue: CourbeLibreVue, position: "avant" },
+  // Le mélange porte son propre lecteur vivant à trois gains : le lecteur générique ferait doublon.
+  { correspond: parId("melange-soundfont"), vue: MelangeSoundFontVue, position: "avant", porteLecteur: true },
   // L'arbre rythmique se dessine : la notation en listes reste la source de verite, la vue l'ecrit.
   { correspond: parId("arbre-rythmique"), vue: ArbreRythmiqueVue, position: "avant" },
   { correspond: parId("visualiseur-forme-onde"), vue: VueFormeOnde, position: "avant" },

@@ -204,7 +204,8 @@
       "zones-vers-midi": "midi, texte"
     },
     "modele": {
-      "ddsp-tone-transfer": "SPICE et DDSP (public/magenta/spice, public/magenta/ddsp), que le postinstall prend sur la release assets : absents de la machine du relevé, « SPICE model failed to load » ; à remesurer sur la CI"
+      "ddsp-tone-transfer": "SPICE et DDSP (public/magenta/spice, public/magenta/ddsp), que le postinstall prend sur la release assets : absents de la machine du relevé, « SPICE model failed to load » ; à remesurer sur la CI",
+      "melange-soundfont": "le rendu exige le SoundFont global, que git ne porte pas et que le banc coupe (`couper-le-soundfont.ts`) : « SoundFont non chargé (barre du haut). »"
     },
     "bureau": {
       "accompagner-voix": "« Nécessite Electron. »",
