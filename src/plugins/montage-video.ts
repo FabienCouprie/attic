@@ -91,7 +91,7 @@ export const fiches: FicheAudio[] = ([
       // LE FILM N'EST PAS CHARGÉ EN MÉMOIRE. Il est lu par plages, à la demande de la bibliothèque :
       // l'index, puis les paquets recopiés, et rien d'autre. C'est ce qui permet un film plus gros
       // que ce qu'une page peut tenir.
-      const api = (window as any).api;
+      const api = window.api;
       if (!api?.lirePlage || !api?.tailleFichier) {
         return { valeurs: [null], erreur: true, message: en() ? "Requires the desktop application." : "Nécessite l'application de bureau." };
       }

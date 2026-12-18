@@ -18,7 +18,7 @@ let originalFetch: typeof globalThis.fetch | null = null;
 let patchedFetch: typeof globalThis.fetch | null = null;
 
 export async function withElectronFetch<T>(fn: () => Promise<T>): Promise<T> {
-  const api = (typeof window !== "undefined" ? (window as any).api : null);
+  const api = (typeof window !== "undefined" ? window.api : null);
   if (!api?.telechargerUrl) {
     return fn();
   }

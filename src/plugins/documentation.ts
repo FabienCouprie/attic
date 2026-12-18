@@ -88,7 +88,7 @@ export const fiches: FicheAudio[] = ([
       const dossier = ctx.paramTexte("Dossier de sortie", "").trim().replace(/\\/g, "/");
       let ecrits = 0;
       if (dossier) {
-        const api = (window as any).api;
+        const api = window.api;
         if (!api?.ecrireFichier) {
           return {
             valeurs: [markdown, html],

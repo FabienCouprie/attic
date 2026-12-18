@@ -108,7 +108,7 @@ export function usePersistance(o: OptionsPersistance) {
     if (conflitRef.current && conflitRef.current !== o.currentFilePath) poserConflit(null);
     // ET LE PRINCIPAL SAIT QUEL FICHIER CETTE FENÊTRE TIENT, pour ne pas le rouvrir dans une autre
     // (D20-B). Voir `electron/fichiers-ouverts.cjs`.
-    (window as any).api?.noterFichierCourant?.(o.currentFilePath);
+    window.api?.noterFichierCourant?.(o.currentFilePath);
   }, [o.currentFilePath, poserConflit]);
 
   const buildExportData = useCallback(() => {
@@ -129,8 +129,8 @@ export function usePersistance(o: OptionsPersistance) {
     /** Le fichier que le pont vient d'écrire ; `null` pour un dialogue fermé ou un téléchargement. */
     let ecritDans: string | null = null;
 
-    if ((window as any).api?.sauvegarderFichier) {
-      const api = (window as any).api;
+    if (window.api?.sauvegarderFichier) {
+      const api = window.api;
       // CTRL+S N'ÉCRASE PAS UN FICHIER CHANGÉ AILLEURS (D20-A) : il montre l'avis qui demande quoi
       // faire. « Enregistrer sous » choisit un fichier par le dialogue, qui demande lui-même avant
       // d'en remplacer un.
@@ -207,7 +207,7 @@ export function usePersistance(o: OptionsPersistance) {
    * rend le comportement observable.
    */
   const sauvegarderAuto = useCallback(async (active = true): Promise<DecisionSauvegarde> => {
-    const api = (window as any).api;
+    const api = window.api;
     // UN FICHIER REPRIS ILLISIBLE N'EST PAS CHANGÉ AILLEURS (D66-A) : ce que le disque porte devient ce que
     // la fenêtre en connaît, et le battement l'écrit. La bascule coupée, l'avis dit tout de suite que
     // Ctrl+S le réécrit.
@@ -261,7 +261,8 @@ export function usePersistance(o: OptionsPersistance) {
     }
     // SANS RECRÉER SON DOSSIER (D26-A) : un dossier déplacé ou supprimé refuse l'écriture, et le
     // battement suivant réessaie, jusqu'à son retour. Voir `ui/dossier-du-projet.ts`.
-    const ecrit = await api.ecrireFichier(chemin, json, SANS_CREER_DOSSIER);
+    // « a-ecrire » dit le pont présent et le chemin connu : `decisionSauvegardeAuto` a lu les deux.
+    const ecrit = await api!.ecrireFichier(chemin!, json, SANS_CREER_DOSSIER);
     // UN REFUS N'EST PAS UNE ÉCRITURE : le contenu reste « à écrire », et le battement suivant
     // réessaie. La personne l'apprend une fois par fichier — une alerte toutes les trente
     // secondes rendrait l'application inutilisable, et le silence lui ferait perdre son travail.
@@ -331,7 +332,7 @@ export function usePersistance(o: OptionsPersistance) {
     const { json } = buildExportData();
     const racine = o.grapheRacineRef.current ?? { nodes: o.nodes, edges: o.edges };
     const fiches = new Map(racine.nodes.map((n: NoeudAtelier) => [n.id, String(n.data?.ficheId ?? "")]));
-    await exporterPaquet((window as any).api, {
+    await exporterPaquet(window.api, {
       // LES OUTILS QUE LE PROJET EMPORTE, ceux-là mêmes que `projetAEcrire` écrit : leurs fichiers partent aussi (H5).
       json, noeuds: racine.nodes, outils: metasEmployes(racine.nodes as unknown as NoeudG[], tousLesMetas()),
       cache: new Map(o.envoyer({ genre: "exporterCache" })), currentFilePath: currentFilePathRef.current,
@@ -382,11 +383,11 @@ export function usePersistance(o: OptionsPersistance) {
     // `ui/rouvrir-le-projet.ts`. Ce que ce fichier porte est ce que la sauvegarde automatique compare.
     rouvrirPerdrait: (chemin: string) => rouvrirPerdrait(chemin, {
       courant: currentFilePathRef.current, dejaEcrit: dejaEcritRef.current?.contenu,
-      contenuActuel: () => contenuEtRendu(buildExportData().json).contenu, plateforme: (window as any).api?.platform,
+      contenuActuel: () => contenuEtRendu(buildExportData().json).contenu, plateforme: window.api?.platform,
     }),
     // UN AUTRE PROJET : le fichier courant reçoit d'abord ce qu'il n'a pas, ou l'on demande (D56-A, D57-A).
     // Son propre fichier relève de la question de D53-A, juste au-dessus dans l'import.
-    laisserLeGraphe: (chemin: string | null) => (chemin && memeFichier(chemin, currentFilePathRef.current, (window as any).api?.platform)
+    laisserLeGraphe: (chemin: string | null) => (chemin && memeFichier(chemin, currentFilePathRef.current, window.api?.platform)
       ? Promise.resolve(true)
       : laisserLeGraphe(grapheQuitte(), t)),
     avantDeRemplacer: (cheminOuvert: string | null) => {
@@ -401,7 +402,7 @@ export function usePersistance(o: OptionsPersistance) {
 
   /** Garde le graphe de cette fenêtre : il remplace ce que le disque porte. */
   const ecraserLeFichier = useCallback(async () => {
-    const api = (window as any).api;
+    const api = window.api;
     const chemin = currentFilePathRef.current;
     if (!chemin || !api?.ecrireFichier) return;
     const { json, encours } = buildExportData();
@@ -421,7 +422,7 @@ export function usePersistance(o: OptionsPersistance) {
 
   /** Abandonne le graphe de cette fenêtre, et rouvre ce que le disque porte. */
   const rechargerLeFichier = useCallback(async () => {
-    const api = (window as any).api;
+    const api = window.api;
     const chemin = currentFilePathRef.current;
     if (!chemin) return;
     const texte = await api?.lireTexte?.(chemin);

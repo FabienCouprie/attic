@@ -67,7 +67,7 @@ export const fiches: FicheAudio[] = ([
       ),
     ],
     async executer(ctx) {
-      const api = typeof window !== "undefined" ? (window as any).api : null;
+      const api = typeof window !== "undefined" ? window.api : null;
       if (!api?.genererImageSdxs) {
         return { valeurs: [null], erreur: true, message: traduire("msg.texte_image_n_cessite_l_application_de_bureau") };
       }

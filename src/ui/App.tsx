@@ -451,7 +451,7 @@ function Atelier() {
     if (refuserPendantUnFilm(t)) return;
     // PENDANT UNE PRISE, LE CLASSEUR NE S'OUVRE PAS (D35-B) : voir `ui/ouvrir-pendant-une-prise.ts`.
     if (refuserPendantUnePrise("ouvrir")) return;
-    const api = (window as any).api;
+    const api = window.api;
     // LE CLASSEUR PLUTÔT QU'UNE LISTE, demandé par Fabien : une liste déroulante devient illisible
     // dès que les exemples se multiplient, et un dossier se range en sous-dossiers. Le dialogue
     // s'ouvre sur le dossier livré ; hors d'Electron, il n'y a pas de dialogue et la liste compilée

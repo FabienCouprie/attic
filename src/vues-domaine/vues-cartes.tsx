@@ -21,7 +21,7 @@ export function VueCarteSonore({ data }: VueProps) {
   async function ouvrirDansNavigateur() {
     if (!htmlPath) return;
     setErreur(null);
-    const api = (window as any).api;
+    const api = window.api;
     if (!api?.ouvrirChemin) {
       setErreur(t("msg.n_cessite_electron"));
       return;
@@ -62,7 +62,7 @@ export function VueCoordonneesSurCarte({ data }: VueProps) {
   async function ouvrirDansNavigateur() {
     if (!htmlPath) return;
     setErreur(null);
-    const api = (window as any).api;
+    const api = window.api;
     if (!api?.ouvrirChemin) {
       setErreur(t("msg.n_cessite_electron"));
       return;
@@ -136,7 +136,7 @@ export function VueCourbe({ data }: VueProps) {
  */
 export function VueFichierEnregistrable({ data }: VueProps) {
   const { t } = useI18n();
-  const api = (window as { api?: any }).api;
+  const api = window.api;
   const n = affichageDe<AffichageFichier>(data) ?? {};
   if (!n.url || !n.nom) return null;
   const ext = n.nom.toLowerCase().endsWith(".mp3") ? "mp3" : "wav";

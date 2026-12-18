@@ -50,7 +50,7 @@ export function VueSourceTexte({ id, data }: VueProps) {
 /** Une vidéo dans un nœud, et de quoi l'enregistrer. */
 function VideoDeNoeud({ url, nom }: { url: string; nom: string }) {
   const { t } = useI18n();
-  const api = (window as { api?: any }).api;
+  const api = window.api;
   return (
     <div className="attic-demo-bloc">
       <video className="attic-demo-video" src={url} controls style={{ width: "100%", display: "block", background: "#000" }} />

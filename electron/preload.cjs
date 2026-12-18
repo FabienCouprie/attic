@@ -5,8 +5,8 @@
 // le processus principal passe par l'IPC, ou est réécrit côté fenêtre sous garde d'un test.
 //
 // LES TYPES N'EN SONT PAS : `types/ipc-du-principal.ts` dit ce que chaque canal prend et rend, et
-// `types/canaux-des-fichiers.ts` ce que la page reçoit pour lire et écrire. Lus par `tsc` seul, en
-// commentaire, ils ne requièrent rien. Les autres familles de canaux n'y sont pas encore.
+// `types/pont-principal.ts` ce que la page reçoit : tous les noms, et la forme de ceux qui touchent aux
+// fichiers. Lus par `tsc` seul, en commentaire, ils ne requièrent rien.
 const { contextBridge, ipcRenderer, webUtils } =
   /** @type {Omit<typeof import("electron"), "ipcRenderer"> & { ipcRenderer: import("../types/ipc-du-principal").Appelant }} */ (require("electron"));
 
@@ -24,7 +24,7 @@ const ADRESSE_DATA_MAX = 536_870_888;
 /** La longueur de l'adresse que `readAsDataURL` écrirait : « data: », le type, « ;base64, », le base64. */
 const longueurAdresseData = (/** @type {number} */ octets, /** @type {string} */ type) => 13 + (type || "application/octet-stream").length + 4 * Math.ceil(octets / 3);
 
-contextBridge.exposeInMainWorld("api", /** @satisfies {import("../types/canaux-des-fichiers").PontDesFichiers & Record<string, unknown>} */ ({
+contextBridge.exposeInMainWorld("api", /** @satisfies {import("../types/pont-principal").PontDuPrincipal} */ ({
   platform: process.platform,
 
   // Résout le chemin disque absolu d'un File choisi via <input type=file>.

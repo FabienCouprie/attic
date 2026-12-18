@@ -47,7 +47,7 @@ export const fiches: FicheAudio[] = ([
         docEn: "Name of the file written, in the working directory. A known extension is respected; failing that it is deduced from the film's actual type." },
     ],
     async executer(ctx) {
-      const api = (window as any).api;
+      const api = window.api;
       if (!api?.ecrireFichier) {
         return { valeurs: [null], message: traduire("msg.n_cessite_electron") };
       }

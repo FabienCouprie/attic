@@ -71,7 +71,7 @@ export const fiches: FicheAudio[] = ([
       const fichier = lot.fichiers[lot.index];
       if (!fichier) return { valeurs: [null], message: en ? "Pass out of range." : "Passe hors du lot." };
 
-      const api = (window as any).api;
+      const api = window.api;
       if (!api?.lireFichierAudio) {
         return { valeurs: [null], message: en ? "Electron required." : "Electron requis." };
       }
@@ -161,7 +161,7 @@ export const fiches: FicheAudio[] = ([
           : "le dossier de sortie est celui d'entrée — le lot écraserait ses propres sources");
       }
 
-      const api = (window as any).api;
+      const api = window.api;
       if (!api?.ecrireFichier) return echouer(en ? "Electron required" : "Electron requis");
 
       try {
@@ -254,7 +254,7 @@ export const fiches: FicheAudio[] = ([
         chevauchement: ctx.paramNombre("Chevauchement", 0),
         // La profondeur de la barre d'outils, lue ici comme pour la fin ci-dessus ; le module qui
         // écrit ne lit rien de l'interface.
-        bits: lireProfondeurExport(), en: langueCourante() === "en", api: (window as any).api,
+        bits: lireProfondeurExport(), en: langueCourante() === "en", api: window.api,
       });
     },
   }),

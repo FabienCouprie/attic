@@ -118,7 +118,7 @@ export function BarreOutils(props: Props) {
   };
 
   useEffect(() => {
-    const api = (window as any).api;
+    const api = window.api;
     if (!api?.majEvenement) return;
     api.majEvenement((info: any) => setMaj(info));
     api.majInfo?.().then((info: any) => { if (info) setMaj(info); });
@@ -132,14 +132,14 @@ export function BarreOutils(props: Props) {
 
   /** Le clic fait ce que l'état propose, et rien quand il ne propose rien. */
   const agirMaj = () => {
-    const api = (window as any).api;
+    const api = window.api;
     if (apparenceMajCourante.action === "telecharger") return void api?.majTelecharger?.();
     if (apparenceMajCourante.action === "installer") return void api?.majInstallerRelancer?.();
     if (apparenceMajCourante.action === "verifier") void verifierMaj();
   };
 
   const verifierMaj = async () => {
-    const api = (window as any).api;
+    const api = window.api;
     if (!api?.majVerifier) return;
     // UNE VÉRIFICATION N'EFFACE PAS UN TÉLÉCHARGEMENT EN COURS. Elle remettait la progression à
     // zéro : la barre retombait visiblement au début alors que rien ne recommençait,
@@ -185,14 +185,14 @@ export function BarreOutils(props: Props) {
         <button className="attic-btn-icon" title={eti("exporterAvecDonnees")} aria-label={eti("exporterAvecDonnees")} onClick={onExporterAvecDonnees}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M8 1.5v6.5M5.5 5.5 8 8l2.5-2.5M2.5 7.5v6h11v-6M6 11h4"/></svg>
         </button>
-        <button className="attic-btn-icon" title={eti("importer")} aria-label={eti("importer")} onClick={() => (window as any).api?.nouvelleFenetre ? onImporter() : choisirUnFichier()}>
+        <button className="attic-btn-icon" title={eti("importer")} aria-label={eti("importer")} onClick={() => window.api?.nouvelleFenetre ? onImporter() : choisirUnFichier()}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M8 14V5m-4 4 4-4 4 4M3 2h10"/></svg>
         </button>
         <input ref={refImport} type="file" accept=".json,.attic" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) onImporter(f); e.target.value = ""; }} />
         {/* Les exemples, à côté des deux flèches : une page cornée, qui n'est ni un envoi ni une
             réception. Ils viennent du paquet et non du disque, et s'ouvrent donc sans fichier
             courant : l'enregistrement en fera une copie dans le dossier de travail. */}
-        {(window as any).api?.dossierExemples ? (
+        {window.api?.dossierExemples ? (
           // LE CLASSEUR, ET NON UNE LISTE : une liste déroulante devient illisible dès que les
           // exemples se multiplient, et un dossier se range en sous-dossiers. Un classeur, donc,
           // et non plus une page cornée.
@@ -358,7 +358,7 @@ export function BarreOutils(props: Props) {
       <span className="attic-spacer" />
 
       <Groupe famille="application" t={t}>
-        <button className="attic-btn-icon" title={eti("doc")} aria-label={eti("doc")} onClick={async () => { const res = await (window as any).api?.ouvrirDoc?.(); if (!res?.ok) void alerter(t("msg.docIntrouvable")); }}>
+        <button className="attic-btn-icon" title={eti("doc")} aria-label={eti("doc")} onClick={async () => { const res = await window.api?.ouvrirDoc?.(); if (!res?.ok) void alerter(t("msg.docIntrouvable")); }}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M2 2h5a3 3 0 013 3v9a2 2 0 00-2-2H2V2z"/><path d="M14 2h-4a3 3 0 00-3 3v9a2 2 0 012 2h5V2z"/></svg>
         </button>
         {/* L'ÉTAT DE LA MISE À JOUR VIT DANS SON ICÔNE, et non plus en toutes lettres dans la

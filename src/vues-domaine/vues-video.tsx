@@ -35,7 +35,7 @@ export function VueMontageVideo({ id, data }: VueProps) {
   const params = (data.parametres ?? {}) as Record<string, unknown>;
   const chemin = String(params.Chemin ?? "").trim();
   const connexions = useNodeConnections({ handleType: "target", id });
-  const api = (window as { api?: any }).api;
+  const api = window.api;
 
   // LA VUE NE POSE PLUS RIEN SUR LE NŒUD. Elle mesurait le film elle-même quand le composant
   // n'avait pas encore tourné, et écrivait le relevé dans le champ que l'exécuteur écrit aussi :
@@ -125,7 +125,7 @@ export function VueExtraitVideo({ id, data }: VueProps) {
   const gestes = useGestes();
   const params = (data.parametres ?? {}) as Record<string, unknown>;
   const chemin = String(params.Chemin ?? "").trim();
-  const api = (window as { api?: any }).api;
+  const api = window.api;
 
   // MÊME RÈGLE QUE LE MONTAGE VIDÉO : la vue ne pose plus rien sur le nœud. Sa mesure vit dans son
   // état, ce que le run a reçu se lit dans le canal déclaré, et le film produit dans `affichage`.
@@ -172,7 +172,7 @@ export function VueExtraitVideo({ id, data }: VueProps) {
 // d'affichage, comme la vue suivante, et ne s'en distingue que par la lecture en boucle.
 export function VueFilmCercle({ data }: VueProps) {
   const { t } = useI18n();
-  const api = (window as { api?: any }).api;
+  const api = window.api;
   const n = affichageDe<AffichageFilm>(data) ?? {};
   if (!n.url) return null;
   const nom = n.nom ?? "cercle.mp4";
@@ -205,7 +205,7 @@ export function VueFilmCercle({ data }: VueProps) {
 // demande d'enregistrer puis d'ouvrir ailleurs pour savoir s'il est juste.
 export function VueFilmProduit({ data }: VueProps) {
   const { t } = useI18n();
-  const api = (window as { api?: any }).api;
+  const api = window.api;
   const n = affichageDe<AffichageFilm>(data) ?? {};
   if (!n.url) return null;
   const nom = n.nom ?? "film.mp4";
@@ -235,7 +235,7 @@ export function VueFilmProduit({ data }: VueProps) {
 // pas, et rien d'autre dans le catalogue ne sait encore écrire un fichier vidéo.
 export function VueVideoMuette({ data }: VueProps) {
   const { t } = useI18n();
-  const api = (window as { api?: any }).api;
+  const api = window.api;
   const n = affichageDe<AffichageFilm>(data) ?? {};
   if (!n.url) return null;
   const nom = n.nom ?? "muet.mp4";

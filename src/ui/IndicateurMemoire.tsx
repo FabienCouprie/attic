@@ -16,7 +16,7 @@ export function IndicateurMemoire() {
   const { t } = useI18n();
   const [memoire, setMemoire] = useState<MesureMemoire | null>(null);
   useEffect(() => {
-    const api = (window as any).api;
+    const api = window.api;
     if (!api?.mesurerMemoire) return;
     let vivant = true;
     const relever = async () => {

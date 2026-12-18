@@ -138,7 +138,7 @@ export async function importerProjet(
   // RIEN NE S'OUVRE PENDANT UNE PRISE (D35-B), et le refus vient avant le dialogue : voir
   // `ui/ouvrir-pendant-une-prise.ts`. Le projet ouvert et la prise restent tels quels.
   if (refuserPendantUnePrise(ouverture.lu ? "recharger" : "ouvrir")) return false;
-  const api = typeof window !== "undefined" ? (window as any).api : undefined;
+  const api = typeof window !== "undefined" ? window.api : undefined;
   const lu = ouverture.lu ?? await lireLeFichierAOuvrir(f, o.repertoire, api);
   if (!lu) return false;
   // UN PROJET DÉJÀ OUVERT DANS UNE AUTRE FENÊTRE NE S'OUVRE PAS UNE SECONDE FOIS (D20-B) : le principal

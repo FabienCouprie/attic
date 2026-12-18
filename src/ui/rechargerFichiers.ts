@@ -98,7 +98,7 @@ export interface OptionsRelecture {
 export async function rechargerFichiersPersistes(
   nodes: readonly NoeudAtelier[], { adresses = true, relire = true, seulement }: OptionsRelecture = {},
 ): Promise<NoeudAtelier[]> {
-  const api = (window as any).api;
+  const api = window.api;
   // LE CHEMIN NON DÉCLARÉ D'UN PROJET ANCIEN passe d'abord à sa place, même sans pont : sans cela,
   // l'ouverture le dirait « réglage perdu ». Voir `HERITAGES_DU_CHEMIN`.
   const herites = nodes.map((n) => (n?.data?.ficheId ? avecLeCheminHerite(n) : n));

@@ -26,7 +26,7 @@ const EXTENSIONS = ["mid", "midi", "musicxml", "xml", "mxl", "mei", "krn", "abc"
 const extension = (nom: string) => /\.([^.\\/]+)$/.exec(nom)?.[1]?.toLowerCase() ?? "";
 
 /** Le pont de l'application de bureau, absent dans un navigateur et sous un banc de node. */
-const apiDeBureau = (): any => (typeof window !== "undefined" ? (window as any).api : undefined);
+const apiDeBureau = (): any => (typeof window !== "undefined" ? window.api : undefined);
 
 /** Le corpus livré : par l'application de bureau, sinon par le serveur qui sert `public/`. */
 async function lireCorpusLivre(): Promise<{ texte: string } | { absent: string }> {

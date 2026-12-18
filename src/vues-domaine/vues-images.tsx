@@ -82,7 +82,7 @@ export function VueGalerieExposition({ data }: VueProps) {
   async function ouvrirDansNavigateur() {
     if (!htmlPath) return;
     setErreur(null);
-    const api = (window as any).api;
+    const api = window.api;
     if (!api?.ouvrirChemin) {
       setErreur(t("msg.n_cessite_electron"));
       return;

@@ -383,8 +383,8 @@ export function MontageVideo(p: MontageVideoProps) {
             de bureau, le téléchargement du navigateur ailleurs. */}
         {p.resultat && (
           <div className="attic-vue-film-resultat">
-            {(window as any).api?.sauvegarderBinaire ? (
-              <button className="attic-node-fichier-btn" onClick={() => void enregistrerParLeDialogue((window as any).api,
+            {window.api?.sauvegarderBinaire ? (
+              <button className="attic-node-fichier-btn" onClick={() => void enregistrerParLeDialogue(window.api!,
                 { defaultPath: p.resultat!.nom, filters: [{ name: "MP4", extensions: ["mp4"] }] },
                 octetsDe(p.resultat!.url))}>💾 {t("montageVideo.enregistrer")}</button>
             ) : (

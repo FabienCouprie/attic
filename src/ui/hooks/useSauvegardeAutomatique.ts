@@ -93,7 +93,7 @@ export function useSauvegardeAutomatique(o: OptionsSauvegardeAutomatique) {
   // la séance finit, rien n'est demandé : la reprise rendra la fenêtre. Le motif vient du processus
   // principal ; voir `ui/reprise-des-fenetres.ts`.
   useEffect(() => {
-    const api = (window as any).api;
+    const api = window.api;
     if (!api?.fermetureDemandeSauvegarde) return;
     const retirer = api.fermetureDemandeSauvegarde(async (info?: { motif?: string }) => {
       const seule = info?.motif === "fenetre";

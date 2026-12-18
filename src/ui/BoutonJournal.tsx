@@ -31,7 +31,7 @@ export function BoutonJournal() {
   const { t, lang } = useI18n();
   const [nonVues, setNonVues] = useState(0);
   const theme = useThemeDuDocument();
-  const api = (window as any).api;
+  const api = window.api;
 
   // LA LANGUE ET LE THÈME : le principal écrit ses dialogues dans l'une, et les montre aux couleurs de
   // l'autre, dans sa boîte et dans le journal (D42-A, D45-A).

@@ -22,11 +22,11 @@ export const fiches: FicheAudio[] = ([
       { nom: "Qualité", nomEn: "Quality", plage: [64,320], defaut: 192, unite: "kbps" },
     ],
     async executer(ctx) {
-      if (!(window as any).api) return { valeurs:[null], erreur: true, message:traduire("msg.electron_requis") };
+      if (!window.api) return { valeurs:[null], erreur: true, message:traduire("msg.electron_requis") };
       const dIn = ctx.paramTexte("Dossier entrée","");
       const dOut = ctx.paramTexte("Dossier sortie","");
       if (!dIn || !dOut) return { valeurs:[null], erreur: true, message:traduire("msg.configurez_les_dossiers") };
-      const fichiers = await (window as any).api.lireDossier(dIn);
+      const fichiers = await window.api.lireDossier(dIn);
       const cibles = (fichiers || []).filter((f:any) => [".wav",".wave",".ogg"].includes(f.chemin.slice(f.chemin.lastIndexOf(".")).toLowerCase()));
       if (!cibles.length) return { valeurs:[null], erreur: true, message:traduire("msg.aucun_wav_ogg_trouv") };
       const qualite = ctx.paramNombre("Qualité",192);
@@ -34,7 +34,7 @@ export const fiches: FicheAudio[] = ([
       const errs: string[] = [];
       for (const f of cibles) {
         try {
-          const lu = await (window as any).api.lireFichierAudio(f.chemin);
+          const lu = await window.api.lireFichierAudio(f.chemin);
           if (!lu || !lu.url) { err++; errs.push(f.nom + ": pas de données IPC"); continue; }
           const rep = await fetch(lu.url);
           const ab = await rep.arrayBuffer();
@@ -45,7 +45,7 @@ export const fiches: FicheAudio[] = ([
             decrire(buf, { noeud: "Conversion WAV → MP3", source: f.nom, nomFichier: nomSortie }));
           const arr = await blob.arrayBuffer();
           // UN REFUS LÈVE, et le `catch` le compte parmi les erreurs au lieu de l'annoncer écrit.
-          await ecrireOuLever((window as any).api, dOut.replace(/\\$/,"")+"\\"+nomSortie, arr);
+          await ecrireOuLever(window.api, dOut.replace(/\\$/,"")+"\\"+nomSortie, arr);
           ok++;
         } catch (e: any) {
           err++;
@@ -65,18 +65,18 @@ export const fiches: FicheAudio[] = ([
       { nom: "Dossier sortie", nomEn: "Output folder", type: "dossier", defaut: "", defautEn: "" },
     ],
     async executer(ctx) {
-      if (!(window as any).api) return { valeurs:[null], erreur: true, message:traduire("msg.electron_requis") };
+      if (!window.api) return { valeurs:[null], erreur: true, message:traduire("msg.electron_requis") };
       const dIn = ctx.paramTexte("Dossier entrée","");
       const dOut = ctx.paramTexte("Dossier sortie","");
       if (!dIn || !dOut) return { valeurs:[null], erreur: true, message:traduire("msg.configurez_les_dossiers") };
-      const fichiers = await (window as any).api.lireDossier(dIn);
+      const fichiers = await window.api.lireDossier(dIn);
       const cibles = (fichiers || []).filter((f:any) => f.chemin.toLowerCase().endsWith(".mp3"));
       if (!cibles.length) return { valeurs:[null], erreur: true, message:traduire("msg.aucun_mp3_trouv") };
       let ok = 0, err = 0;
       const errs: string[] = [];
       for (const f of cibles) {
         try {
-          const lu = await (window as any).api.lireFichierAudio(f.chemin);
+          const lu = await window.api.lireFichierAudio(f.chemin);
           if (!lu || !lu.url) { err++; errs.push(f.nom + ": pas de données IPC"); continue; }
           const rep = await fetch(lu.url);
           const ab = await rep.arrayBuffer();
@@ -89,7 +89,7 @@ export const fiches: FicheAudio[] = ([
           const blob = bufferVersWavBlob(buf, undefined, false, { ixml });
           const arr = await blob.arrayBuffer();
           // UN REFUS LÈVE, et le `catch` le compte parmi les erreurs au lieu de l'annoncer écrit.
-          await ecrireOuLever((window as any).api, dOut.replace(/\\$/,"")+"\\"+nomSortie, arr);
+          await ecrireOuLever(window.api, dOut.replace(/\\$/,"")+"\\"+nomSortie, arr);
           ok++;
         } catch (e: any) {
           err++;
@@ -116,11 +116,11 @@ export const fiches: FicheAudio[] = ([
       { nom: "Qualité", nomEn: "Quality", plage: [64,320], defaut: 192, unite: "kbps" },
     ],
     async executer(ctx) {
-      if (!(window as any).api) return { valeurs:[null], erreur: true, message:traduire("msg.electron_requis") };
+      if (!window.api) return { valeurs:[null], erreur: true, message:traduire("msg.electron_requis") };
       const dIn = ctx.paramTexte("Dossier entrée","");
       const dOut = ctx.paramTexte("Dossier sortie","");
       if (!dIn || !dOut) return { valeurs:[null], erreur: true, message:traduire("msg.configurez_les_dossiers") };
-      const fichiers = await (window as any).api.lireDossier(dIn);
+      const fichiers = await window.api.lireDossier(dIn);
       const cibles = (fichiers || []).filter((f:any) => [".mid",".midi"].includes(f.chemin.slice(f.chemin.lastIndexOf(".")).toLowerCase()));
       if (!cibles.length) return { valeurs:[null], erreur: true, message:traduire("msg.aucun_mid_trouv") };
       const mode = normaliserModeSynthèse(ctx.paramTexte("Synthèse","Automatique"));
@@ -132,7 +132,7 @@ export const fiches: FicheAudio[] = ([
       const errs: string[] = [];
       for (const f of cibles) {
         try {
-          const lu = await (window as any).api.lireFichierAudio(f.chemin);
+          const lu = await window.api.lireFichierAudio(f.chemin);
           if (!lu || !lu.url) { err++; errs.push(f.nom + ": pas de données"); continue; }
           const rep = await fetch(lu.url);
           const ab = await rep.arrayBuffer();
@@ -144,7 +144,7 @@ export const fiches: FicheAudio[] = ([
             decrire(buf, { noeud: "Conversion MIDI → MP3", source: f.nom, nomFichier: nomSortie }));
           const arr = await blob.arrayBuffer();
           // UN REFUS LÈVE, et le `catch` le compte parmi les erreurs au lieu de l'annoncer écrit.
-          await ecrireOuLever((window as any).api, dOut.replace(/\\$/,"")+"\\"+nomSortie, arr);
+          await ecrireOuLever(window.api, dOut.replace(/\\$/,"")+"\\"+nomSortie, arr);
           ok++;
         } catch (e: any) {
           err++;
@@ -176,7 +176,7 @@ export const fiches: FicheAudio[] = ([
         doc: "Nom du fichier actuellement sélectionné (réservé à l'interface).", docEn: "Name of the currently selected file (reserved for the UI)." },
     ],
     async executer(ctx) {
-      if (!(window as any).api) return { valeurs: [null], erreur: true, message: traduire("msg.electron_requis") };
+      if (!window.api) return { valeurs: [null], erreur: true, message: traduire("msg.electron_requis") };
       const chemin = ctx.paramTexte("Chemin", "music collection").replace(/^[/\\]+|[/\\]+$/g, "");
       if (!chemin) return { valeurs: [null], erreur: true, message: traduire("msg.configurez_les_dossiers") };
       return { valeurs: [null], message: traduire("msg.lecteur_musique") };

@@ -75,7 +75,7 @@ export const fiches: FicheAudio[] = ([
       },
     ],
     async executer(ctx) {
-      const api = (window as any).api;
+      const api = window.api;
       if (!api?.ecrireFichier || !api?.svgVersPdf) {
         return { valeurs: [null], message: traduire("msg.n_cessite_electron") };
       }

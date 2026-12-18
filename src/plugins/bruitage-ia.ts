@@ -130,7 +130,7 @@ export const fiches: FicheAudio[] = ([
         docEn: "Peak aimed at for the normalised output, in decibels below full scale." },
     ],
     async executer(ctx) {
-      const api = typeof window !== "undefined" ? (window as any).api : null;
+      const api = typeof window !== "undefined" ? window.api : null;
       if (!api?.genererStableAudio3) {
         return {
           valeurs: [null], erreur: true,

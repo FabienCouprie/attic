@@ -103,7 +103,7 @@ export const fiches: FicheAudio[] = ([
         detail = traduire("msg.sfz.depuisEntree", String(banque.zones.length));
       } else {
         if (!chemin) return { valeurs: [null, null, null], message: traduire("msg.sfz.sansFichier") };
-        const api = (window as any).api;
+        const api = window.api;
         if (!api?.lireTexte) return { valeurs: [null, null, null], message: traduire("msg.n_cessite_electron") };
         const texte = await api.lireTexte(chemin);
         if (typeof texte !== "string" || texte === "") {

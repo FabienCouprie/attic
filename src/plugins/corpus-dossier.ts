@@ -116,7 +116,7 @@ export function nomDePieceLue(piece: PieceDuDossier, prefixe: string): string {
 }
 
 /** Le pont de l'application de bureau, absent dans un navigateur et sous un banc de node. */
-const apiDeBureau = (): any => (typeof window !== "undefined" ? (window as any).api : undefined);
+const apiDeBureau = (): any => (typeof window !== "undefined" ? window.api : undefined);
 
 /** Ce que rend le début de la boucle quand « Source » vaut « Dossier » : le rang, la séquence, le nom. */
 export async function passeDuDossier<N extends string>(

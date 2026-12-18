@@ -144,7 +144,7 @@ function ChampChemin({ p, valeur, titre, onChanger }: {
   titre: string;
   onChanger: (v: string) => void;
 }) {
-  const api = (window as any).api;
+  const api = window.api;
   const dossier = p.type === "dossier";
   const choisir = dossier ? api?.choisirDossier : api?.choisirFichier;
   return (
