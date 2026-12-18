@@ -8,6 +8,8 @@
 //
 // CHARGÉ AVANT LE MODULE DE L'APPLICATION : c'est un script classique, exécuté pendant la lecture de
 // la page, et un module ne s'exécute qu'après elle.
+// @ts-expect-error -- `global` n'existe pas dans le navigateur, et c'est ce que cette ligne éprouve.
 if (typeof global === "undefined") {
+  // @ts-expect-error -- pour la même raison, `window` ne déclare pas ce nom. `politique-securite.test.ts` relit la ligne.
   window.global = globalThis;
 }

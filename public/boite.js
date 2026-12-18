@@ -6,12 +6,16 @@
 //
 // TOUT TEXTE ENTRE PAR `textContent`, jamais par `innerHTML` : une raison de plantage peut porter du
 // balisage, et elle doit s'afficher, pas s'exécuter.
+//
+// LES FORMES QU'ELLE REÇOIT SONT CELLES DU PRINCIPAL, déclarées une fois dans `types/ponts-des-pages.ts`.
+/** @typedef {import("../types/ponts-des-pages").PontDeLaBoite} PontDeLaBoite */
 "use strict";
 (function () {
-  const api = window.boite;
-  const titre = document.getElementById("titre");
-  const detail = document.getElementById("detail");
-  const rang = document.getElementById("boutons");
+  const api = /** @type {{ boite: PontDeLaBoite }} */ (/** @type {unknown} */ (window)).boite;
+  // LES ÉLÉMENTS DE `boite.html`, qui ne se charge pas sans eux.
+  const titre = /** @type {HTMLElement} */ (document.getElementById("titre"));
+  const detail = /** @type {HTMLElement} */ (document.getElementById("detail"));
+  const rang = /** @type {HTMLElement} */ (document.getElementById("boutons"));
 
   api.etat().then((e) => {
     if (!e) return;
@@ -22,7 +26,7 @@
     detail.textContent = e.detail;
 
     let repondu = false;
-    const repondre = (i) => { if (!repondu) { repondu = true; void api.repondre(i); } };
+    const repondre = (/** @type {number} */ i) => { if (!repondu) { repondu = true; void api.repondre(i); } };
     const boutons = e.boutons.map((libelle, i) => {
       const b = document.createElement("button");
       b.type = "button";
@@ -39,11 +43,11 @@
         repondre(e.annuler);
       } else if (ev.key === "Enter") {
         ev.preventDefault();
-        const actif = document.activeElement;
+        const actif = /** @type {HTMLButtonElement} */ (document.activeElement);
         (boutons.includes(actif) ? actif : boutons[e.defaut])?.click();
       } else if (ev.key === "Tab") {
         ev.preventDefault();
-        const i = boutons.indexOf(document.activeElement);
+        const i = boutons.indexOf(/** @type {HTMLButtonElement} */ (document.activeElement));
         const pas = ev.shiftKey ? -1 : 1;
         boutons[(i + pas + boutons.length) % boutons.length]?.focus();
       }

@@ -39,7 +39,14 @@
 // pire que pas de journal. Une écriture refusée est comptée, et `etat()` la dit.
 const path = require("path");
 
-/** Du plus grave au plus bavard. Le mode de la fenêtre montre son niveau et tous ceux d'avant. */
+// LA FORME D'UNE ENTRÉE est celle que lit la fenêtre, déclarée une fois pour les deux.
+/** @typedef {import("../types/ponts-des-pages").EntreeDuJournal} EntreeDuJournal */
+/** @typedef {import("../types/ponts-des-pages").NiveauDuJournal} NiveauDuJournal */
+
+/**
+ * Du plus grave au plus bavard. Le mode de la fenêtre montre son niveau et tous ceux d'avant.
+ * @type {NiveauDuJournal[]}
+ */
 const NIVEAUX = ["erreur", "avertissement", "info", "detail"];
 
 const FICHIER = "plantages.log";
@@ -94,14 +101,16 @@ function creerJournal({ dossier, fs, maintenant = () => new Date(), limiteOctets
   capacite = CAPACITE, capaciteDetail = CAPACITE_DETAIL }) {
   const chemin = path.join(dossier, FICHIER);
   const ancien = `${chemin}.1`;
+  /** @type {EntreeDuJournal[]} */
   const principales = [];
+  /** @type {EntreeDuJournal[]} */
   const details = [];
   const abonnes = new Set();
   let numero = 0;
   let nonVues = 0;
   let echecsEcriture = 0;
 
-  const garder = (e) => {
+  const garder = (/** @type {EntreeDuJournal} */ e) => {
     const reserve = e.niveau === "detail" ? details : principales;
     const plafond = e.niveau === "detail" ? capaciteDetail : capacite;
     reserve.push(e);
@@ -145,15 +154,17 @@ function creerJournal({ dossier, fs, maintenant = () => new Date(), limiteOctets
    *   pile?: unknown, ephemere?: boolean }} evenement
    */
   function noter({ niveau, source, message, cle, valeurs, pile, ephemere = false }) {
+    /** @type {EntreeDuJournal} */
     const e = {
       n: ++numero,
       t: maintenant().toISOString(),
-      niveau: NIVEAUX.includes(niveau) ? niveau : "info",
+      // UN NIVEAU INCONNU devient une info.
+      niveau: NIVEAUX.includes(/** @type {NiveauDuJournal} */ (niveau)) ? /** @type {NiveauDuJournal} */ (niveau) : "info",
       source: String(source ?? ""),
       message: String(message ?? ""),
     };
     if (cle) e.cle = String(cle);
-    if (valeurs && typeof valeurs === "object") e.valeurs = valeurs;
+    if (valeurs && typeof valeurs === "object") e.valeurs = /** @type {Record<string, unknown>} */ (valeurs);
     if (pile) e.pile = String(pile);
     garder(e);
     if (!ephemere) ecrire(e);

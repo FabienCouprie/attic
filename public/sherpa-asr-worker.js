@@ -1,6 +1,7 @@
 // public/sherpa-asr-worker.js — Web Worker classique pour Sherpa-ONNX ASR.
 // Chargement via importScripts() car les modules Sherpa-ONNX sont des scripts
 // globaux (Emscripten + wrappers) non compatibles avec les workers modules Vite.
+// Ce qu'ils posent sur `self` est déclaré dans `types/sherpa-worker.ts`.
 
 // Résolu depuis l'emplacement du worker, jamais en chemin absolu : l'application
 // packagée est chargée en `file://`, où « /sherpa-onnx-wasm/ » désigne la racine
@@ -41,8 +42,10 @@ importScripts(SHERPA_WASM_BASE + "sherpa-onnx-asr.js");
 self.OfflineRecognizer = OfflineRecognizer;
 self.OfflineStream = OfflineStream;
 
+/** @type {OfflineRecognizer | null} */
 let currentRecognizer = null;
 
+/** @param {string} dir */
 function ensureModelDir(dir) {
   if (!dir) return;
   if (self.SherpaOnnx && self.SherpaOnnx.FileSystem) {
@@ -54,7 +57,7 @@ function ensureModelDir(dir) {
     for (const part of parts) {
       current = current ? current + "/" + part : "/" + part;
       try {
-        self.Module.FS.mkdir(current);
+        /** @type {SystemeDeFichiersSherpa} */ (self.Module.FS).mkdir(current);
       } catch (e) {
         if (e.errno !== 20 && e.errno !== 17 && e.code !== "EEXIST") throw e;
       }
@@ -62,6 +65,10 @@ function ensureModelDir(dir) {
   }
 }
 
+/**
+ * @param {FichierSherpa[]} files
+ * @param {number} debug
+ */
 async function loadModelFiles(files, debug) {
   ensureModelDir("/sherpa-asr-model");
   for (const file of files) {
@@ -70,6 +77,10 @@ async function loadModelFiles(files, debug) {
   }
 }
 
+/**
+ * @param {ConfigurationSherpa} config
+ * @param {string} requestId
+ */
 async function initRecognizer(config, requestId) {
   await wasmReady;
   self.SherpaOnnx.onDownloadProgress = function(info) {
@@ -89,6 +100,10 @@ async function initRecognizer(config, requestId) {
   }
 }
 
+/**
+ * @param {number} sampleRate
+ * @param {Float32Array} samples
+ */
 function recognize(sampleRate, samples) {
   if (!currentRecognizer) throw new Error("Recognizer not initialized");
   const stream = currentRecognizer.createStream();
@@ -103,6 +118,7 @@ function recognize(sampleRate, samples) {
 }
 
 self.onmessage = async function(e) {
+  /** @type {DemandeAuWorkerSherpa} */
   const msg = e.data;
   const requestId = msg.requestId;
   try {
@@ -123,7 +139,7 @@ self.onmessage = async function(e) {
       await self.SherpaOnnx.Cache.clear();
       self.postMessage({ type: "cacheCleared", requestId });
     } else {
-      self.postMessage({ type: "error", requestId, error: "Unknown message type: " + msg.type });
+      self.postMessage({ type: "error", requestId, error: "Unknown message type: " + /** @type {{ type: string }} */ (msg).type });
     }
   } catch (err) {
     self.postMessage({ type: "error", requestId, error: String(err && err.message ? err.message : err) });

@@ -42,7 +42,12 @@ function indice(valeur, nombre, repli) {
   return Number.isInteger(n) && n >= 0 && n < nombre ? n : repli;
 }
 
-/** Ce que la page reçoit : des textes, des indices, rien d'autre. */
+/**
+ * Ce que la page reçoit : des textes, des indices, rien d'autre.
+ * @param {Partial<import("electron").MessageBoxOptions>} options
+ * @param {{ langue?: string, theme?: string }} etat
+ * @returns {import("../types/ponts-des-pages").EtatDeLaBoite}
+ */
 function etatDeLaBoite(options, etat) {
   const boutons = (Array.isArray(options.buttons) && options.buttons.length ? options.buttons : ["OK"]).map(String);
   return {

@@ -40,7 +40,7 @@ const RACINE = resolve(__dirname, "../..");
  * LA DETTE : les fichiers d'`electron/` qui portent encore un `any` implicite, et le nombre d'erreurs
  * au-delà duquel chacun rougit. Relevée le 2026-12-14 sur les 71 ; les 23 qui en portaient au plus six
  * en sont sortis le jour même, et les sept que master a ajoutés ensuite n'y sont pas entrés : ils sont
- * typés. Les plafonds sont ceux du 2026-12-18, 1 261 erreurs. Ils ne font que baisser.
+ * typés. Les plafonds sont ceux du 2026-12-18, 1 242 erreurs. Ils ne font que baisser.
  *
  * UNE LIGNE PAR FICHIER : deux branches qui en allègent deux n'entrent pas en conflit, et deux branches
  * qui allègent le même le font voir.
@@ -49,7 +49,7 @@ const DETTE_ELECTRON = new Map<string, number>([
   ["acestep-plan.cjs", 44],
   ["acestep.cjs", 36],
   ["apollo.cjs", 14],
-  ["boite-attic.cjs", 30],
+  ["boite-attic.cjs", 28],
   ["calcul-automatique.cjs", 21],
   ["capacites-chemins.cjs", 12],
   ["ced.cjs", 11],
@@ -70,7 +70,7 @@ const DETTE_ELECTRON = new Map<string, number>([
   ["ipc-moteurs.cjs", 101],
   ["ipc-pdf.cjs", 35],
   ["ipc-scripts.cjs", 39],
-  ["journal-plantages.cjs", 25],
+  ["journal-plantages.cjs", 15],
   ["lister-dossier.cjs", 12],
   ["main.cjs", 12],
   ["muscriptor.cjs", 27],
@@ -80,7 +80,6 @@ const DETTE_ELECTRON = new Map<string, number>([
   ["permissions.cjs", 16],
   ["plantages-textes.cjs", 14],
   ["plantages.cjs", 54],
-  ["preload-journal.cjs", 7],
   ["preload.cjs", 136],
   ["principal-occupe.cjs", 11],
   ["qwen3-asr.cjs", 8],
