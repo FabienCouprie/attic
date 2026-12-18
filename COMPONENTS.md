@@ -3,7 +3,7 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **563 components** in **7 categories** and **67 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **564 components** in **7 categories** and **67 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
@@ -15,7 +15,7 @@ Attic ships **563 components** in **7 categories** and **67 families**. Every na
 | [Outputs](#outputs) | 15 | [Export](#export) (7) · [Monitoring](#monitoring) (8) |
 | [Collections](#collections) | 14 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (6) · [Export](#export-1) (5) · [Playback](#playback) (1) |
 | [Meta-components](#meta-components) | 2 | [Boundary](#boundary) (2) |
-| [Other & lab](#other--lab) | 99 | [Circle](#circle) (14) · [Csound wrapper](#csound-wrapper) (10) · [Generation](#generation-2) (5) · [Harmonization](#harmonization) (8) · [Installation](#installation) (1) · [Learning](#learning) (2) · [Magenta](#magenta) (7) · [Multichannel](#multichannel) (6) · [Processors](#processors) (3) · [Speech to Text](#speech-to-text) (6) · [Test zone](#test-zone) (4) · [Text](#text-2) (16) · [Theory](#theory) (10) · [Video](#video) (7) |
+| [Other & lab](#other--lab) | 100 | [Circle](#circle) (14) · [Csound wrapper](#csound-wrapper) (10) · [Generation](#generation-2) (6) · [Harmonization](#harmonization) (8) · [Installation](#installation) (1) · [Learning](#learning) (2) · [Magenta](#magenta) (7) · [Multichannel](#multichannel) (6) · [Processors](#processors) (3) · [Speech to Text](#speech-to-text) (6) · [Test zone](#test-zone) (4) · [Text](#text-2) (16) · [Theory](#theory) (10) · [Video](#video) (7) |
 
 ## How to read this catalog
 
@@ -12286,6 +12286,7 @@ Draws a Csound score at random. A MIDI file carries only pitch, velocity and dur
 | [Color → Sound AI](#color--sound-ai) | Generates a Suno/Udio script via AI from 1 or 2 colors with variability. |
 | [Harmonic Palette](#harmonic-palette) | Extracts dominant colors from an image and generates a melody, harmony or arpeggio. |
 | [Pixeltone](#pixeltone) | Converts an image to sound by mapping R, G, B to frequencies. |
+| [Sound Bounce](#sound-bounce) | A red circle bounces off the walls and triggers a random frequency on every hit. |
 | [Sound Drawing](#sound-drawing) | Sonifies the colored shapes of a drawing image into notes or chords. |
 | [SoundFont Blend](#soundfont-blend) | Blends three SoundFont sounds according to the position of a point in a triangle. |
 
@@ -12361,6 +12362,25 @@ Converts an image to sound following the pixeltone.js principle: each pixel beco
 | Scan | choice | Horizontal | Horizontal / Vertical / Zigzag | Pixel reading order: row by row, column by column, or horizontal zigzag. |
 | Channels | choice | Stereo | Mono / Stereo | Number of output audio channels. |
 | Volume | number | 80 % | 0 – 100 % | Output volume of the sound. |
+
+#### Sound Bounce
+
+`rebond-sonore` · Other & lab → Generation
+
+*A red circle bounces off the walls and triggers a random frequency on every hit.*
+
+Sound Bounce launches a red circle in a square and makes it bounce off its walls. Every impact on a wall triggers a brief note at a frequency drawn at random between 110 and 880 Hz. « Speed » chooses how speed changes between two bounces: « Random » draws a new speed at every bounce, « Decreasing » slows the circle at every bounce without stopping it, « Increasing » speeds it up at every bounce up to a ceiling. « Duration » sets the length of the sequence, from 10 to 60 seconds. « Seed » fixes all draws, speeds and frequencies included: 0 draws a seed at random on each run and writes it in the message; any other value replays exactly the same sequence and path. The « Sequence » output carries the dated notes and the requested length. The « Audio » output plays that sequence in local synthesis with a sine timbre. The animated path is shown in the component and is not available on an output port.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| output | Sequence | sequence |  |
+| output | Audio | audio |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Speed | choice | Random | Random / Decreasing / Increasing | How speed changes between two bounces. Random draws a new speed at every bounce. Decreasing slows the circle without stopping it. Increasing speeds it up up to a ceiling. |
+| Duration | slider | 30 s | 10 – 60 s, step 1 | Length of the sequence and of the path, from 10 to 60 seconds. |
+| Seed | slider | 0 | 0 – 999999, step 1 | Seed for speeds and frequencies. 0 draws a seed at random on each run, written in the message; any other value replays the same sequence. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
 
 #### Sound Drawing
 

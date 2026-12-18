@@ -89,6 +89,9 @@ const SANS_LECTEUR_GENERIQUE_ET_SORTIE_AUDIO = [
   // Le mélange SoundFont monte son propre lecteur Web Audio à trois gains pour entendre le point
   // rouge en direct : pas de balise `<audio>`, mais un vrai lecteur sur le nœud.
   "melange-soundfont",
+  // Le rebond sonore partage la vue d'animation du cercle pulsant : son lecteur est celui de la vue,
+  // calé sur l'animation, déclaré par `porteLecteur`.
+  "rebond-sonore",
 ];
 
 // ET L'AUTRE SENS : UNE VUE QUI PORTE DÉJÀ UN LECTEUR DOIT LE DÉCLARER — relevé par Fabien : « le

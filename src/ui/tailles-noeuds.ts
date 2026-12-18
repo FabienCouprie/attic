@@ -85,6 +85,8 @@ export function tailleDefaut(def: FicheUI): { width: number; height: number } {
   // L'animation occupe toute la place laissée par l'en-tête, les trois ports et le lecteur : sans
   // hauteur déclarée, le nœud naissait à la hauteur de son seul contenu et l'image recevait 8 px.
   if (def.id === "cercle-pulsant") return { width: 300, height: 500 };
+  // Le carré du rebond fait 220 pixels, plus le lecteur et ses deux ports.
+  if (def.id === "rebond-sonore") return { width: 300, height: 470 };
   if (def.id === "partition-verovio" || def.id === "partition-guitare" || def.id === "partition-piano") return { width: 420, height: 320 };
   // Le rouleau : le dessin fait 190 px a lui seul, et il lui faut encore ses deux regles, son
   // en-tete et la legende des voix. En largeur, c'est le temps qui commande — a 260 px, deux notes

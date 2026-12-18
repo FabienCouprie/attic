@@ -10,6 +10,7 @@ import { fiches as f_montage } from "../montage";
 import { fiches as f_zones_midi } from "../zones-midi";
 import { fiches as f_melangeur_logistique } from "../melangeur-logistique";
 import { fiches as f_melange_soundfont } from "../melange-soundfont";
+import { fiches as f_rebond_sonore } from "../rebond-sonore";
 import { fiches as f_sortie_conversion } from "../sortie-conversion";
 import { fiches as f_separation } from "../separation";
 import { fiches as f_collections } from "../collections";
@@ -56,6 +57,7 @@ export const fiches = [
   ...f_zones_midi,
   ...f_melangeur_logistique,
   ...f_melange_soundfont,
+  ...f_rebond_sonore,
   ...f_sortie_conversion,
   ...f_separation,
   ...f_collections,
