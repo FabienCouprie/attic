@@ -86,9 +86,11 @@ describe("Chanter une mélodie", () => {
     expect(o.pasHauteur).toBe(8);
     expect(o.chargerHauteur).toBe(false);
     expect(o.graine).toBe(42);
-    const partition = o.partition as { phonemizer: string; notes: unknown[] };
+    const partition = o.partition as { phonemizer: string; notes: unknown[]; paroles: string[] };
     expect(partition.phonemizer).toBe(PHONEMISEURS.en);
-    expect(partition.notes).toEqual([["bonjour", 60, 480], ["+", 64, 480]]);
+    expect(partition.notes).toEqual([[60, 480], [64, 480]]);
+    expect(partition.paroles).toEqual(["bonjour"]);
+    expect(r.message).not.toContain("sans parole");
     const audio = r.valeurs[0] as AudioBuffer;
     expect(audio.sampleRate).toBe(44100);
     expect(audio.duration).toBeCloseTo(4 / 44100, 6);
@@ -146,6 +148,34 @@ describe("Chanter une mélodie", () => {
     expect(vide.erreurRendue).toBe(true);
     expect(vide.message).toContain("parole");
     expect(appels).toHaveLength(0);
+  });
+
+  it("dit combien de notes n'ont pas reçu de parole", async () => {
+    poserPont({ sansParole: 3 });
+    const trois = await lancerFiche(fiche, {}, { entrees: [sequence, "la"] });
+    expect(trois.message).toContain("3 notes sans parole, sur la dernière voyelle");
+    poserPont({ sansParole: 1 });
+    const une = await lancerFiche(fiche, {}, { entrees: [sequence, "la"] });
+    expect(une.message).toContain("1 note sans parole, sur la dernière voyelle");
+  });
+
+  it("refuse un + en tête des paroles, sans appeler le pont", async () => {
+    const appels = poserPont();
+    const r = await lancerFiche(fiche, {}, { entrees: [sequence, "+ la"] });
+    expect(r.erreurRendue).toBe(true);
+    expect(r.message).toContain("commencent par « + »");
+    expect(appels).toHaveLength(0);
+  });
+
+  it("coupe un long journal au début d'une ligne, et le dit", async () => {
+    const lignes = Array.from({ length: 40 }, (_, i) => `ligne numéro ${i}`);
+    (globalThis as unknown as { window: unknown }).window = {
+      api: { openutauRendre: async () => ({ ok: false, journal: `${lignes.join("\n")}\n` }) },
+    };
+    const r = await lancerFiche(fiche, {}, { entrees: [sequence, "bonjour tout"] });
+    expect(r.message).toMatch(/^… ligne numéro \d+\n/);
+    expect(r.message).toContain("ligne numéro 39");
+    expect(String(r.message).length).toBeLessThanOrEqual(242);
   });
 
   it("rend le refus du pont plutôt que de lever", async () => {

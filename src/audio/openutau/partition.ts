@@ -1,9 +1,10 @@
-// audio/openutau/partition.ts — Une séquence et des paroles deviennent le score lu par OpenUtau.
+// audio/openutau/partition.ts — Une séquence et des paroles deviennent une partition à chanter.
 //
-// CE QUE CE MODULE NE FAIT PAS. Il n'ouvre aucun modèle et n'appelle aucun binaire : il écrit le
-// document JSON que `OpenUtau.Cli ustx` transforme en projet, et c'est le pont du processus
-// principal qui lance ensuite la phonémisation et le rendu. La conversion est donc pure, et se
-// vérifie sans Electron ni voix sur le disque.
+// CE QUE CE MODULE NE FAIT PAS. Il n'ouvre aucun modèle et n'appelle aucun binaire : il écrit les
+// notes, les silences et les paroles, et c'est le pont du processus principal qui compte les
+// syllabes, donne sa parole à chaque note (`electron/openutau-syllabes.cjs`), puis écrit le document
+// JSON que lit `OpenUtau.Cli ustx`. La conversion est donc pure, et se vérifie sans Electron ni voix
+// sur le disque.
 //
 // LES TEMPS. Une séquence d'Attic porte des secondes depuis le début de la pièce ; OpenUtau compte
 // en tics, 480 par noire. Le tempo retenu est celui de la séquence, 120 BPM quand elle n'en déclare
@@ -11,11 +12,11 @@
 // devient un silence écrit (`{"rest": n}`) : un silence initial de la séquence n'est pas repris,
 // car le rendu d'OpenUtau commence au premier phonème chanté.
 //
-// LES PAROLES. Un mot ou une syllabe par note, séparés par les blancs, comme dans OpenUtau ; les
-// espaces entre crochets d'une indication phonétique (`mot[p h o n e m e s]`) ne coupent pas le
-// mot. Quand il y a moins de mots que de notes, les dernières notes portent `+`, qui prolonge la
-// syllabe précédente dans OpenUtau ; quand il y en a plus, la conversion refuse plutôt que de
-// perdre un mot en silence.
+// LES PAROLES. Des mots séparés par les blancs, comme dans OpenUtau ; les espaces entre crochets
+// d'une indication phonétique (`mot[p h o n e m e s]`) ne coupent pas le mot. Elles partent telles
+// quelles, à côté des notes : le nombre de syllabes d'un mot n'est connu que de la voix. Quand il y a
+// plus de mots que de notes, la conversion refuse plutôt que de perdre un mot en silence. Un `+` en
+// tête, qui prolongerait une syllabe que rien ne précède, est refusé aussi.
 //
 // LA POLYPHONIE EST REFUSÉE. Une piste OpenUtau porte une seule ligne chantée : une séquence à deux
 // voix, ou dont deux notes se chevauchent, ne peut pas être rendue par ce chemin. L'utilisateur
@@ -34,8 +35,8 @@ export type LangueChant = keyof typeof PHONEMISEURS;
 /** Les valeurs de langue offertes par le composant, dans l'ordre de ses options. */
 export const LANGUES_CHANT: readonly LangueChant[] = ["fr", "en"];
 
-/** Un événement du score JSON attendu par `OpenUtau.Cli ustx`. */
-export type EvenementScore = [lyric: string, tone: number, durationTicks: number] | { rest: number };
+/** Une note à chanter, en tics, ou un silence. Sa parole lui vient du pont. */
+export type EvenementMelodie = [tone: number, durationTicks: number] | { rest: number };
 
 export interface PartitionOpenUtau {
   name: string;
@@ -43,7 +44,9 @@ export interface PartitionOpenUtau {
   start: number;
   singer: string;
   phonemizer: string;
-  notes: EvenementScore[];
+  notes: EvenementMelodie[];
+  /** Les mots dans l'ordre, et les `+` que l'utilisateur a écrits : jamais plus que de notes. */
+  paroles: string[];
 }
 
 export type CodeErreurPartition =
@@ -53,6 +56,7 @@ export type CodeErreurPartition =
   | "notes-chevauchantes"
   | "note-invalide"
   | "paroles-vides"
+  | "prolongation-en-tete"
   | "trop-de-paroles"
   | "langue-inconnue";
 
@@ -132,15 +136,15 @@ export function construirePartition(entree: {
 
   const paroles = typeof entree.paroles === "string" ? decouperParoles(entree.paroles) : [];
   if (paroles.length === 0) return { ok: false, code: "paroles-vides" };
+  if (paroles[0].startsWith("+")) return { ok: false, code: "prolongation-en-tete" };
   if (paroles.length > notes.length) {
     return { ok: false, code: "trop-de-paroles", paroles: paroles.length, notes: notes.length };
   }
-  const syllabes = [...paroles, ...Array.from({ length: notes.length - paroles.length }, () => "+")];
 
   const bpm = Number.isFinite(sequence.tempo) && (sequence.tempo as number) > 0 ? sequence.tempo as number : 120;
   const ticksParSeconde = bpm / 60 * 480;
   const origine = notes[0].debut;
-  const evenements: EvenementScore[] = [];
+  const evenements: EvenementMelodie[] = [];
   let finPrecedente = 0;
   let microtons = 0;
   let horsTessiture = 0;
@@ -157,7 +161,7 @@ export function construirePartition(entree: {
     if (hauteur < TESSITURE_CHIAKI[0] || hauteur > TESSITURE_CHIAKI[1]) horsTessiture += 1;
     const silence = debutTicks - finPrecedente;
     if (silence > 0) evenements.push({ rest: silence });
-    evenements.push([syllabes[i], hauteur, dureeTicks]);
+    evenements.push([hauteur, dureeTicks]);
     finPrecedente = finTicks;
     dureeSec = Math.max(dureeSec, (finTicks - 0) / ticksParSeconde);
   }
@@ -171,6 +175,7 @@ export function construirePartition(entree: {
       singer: "Chiaki",
       phonemizer: PHONEMISEURS[langue as LangueChant],
       notes: evenements,
+      paroles,
     },
     notes: notes.length,
     microtons,

@@ -1,8 +1,9 @@
 // plugins/chanter-melodie.ts — Chanter une mélodie : une séquence et des paroles deviennent un chant.
 //
-// La conversion de la séquence en score OpenUtau vit dans `audio/openutau/partition.ts` ; le pont
-// `electron/openutau.cjs` écrit le projet, rend le WAV et retire le silence de tête ; ici restent
-// les entrées, les réglages, l'appel au pont et la mise en forme du rapport.
+// La conversion de la séquence en partition vit dans `audio/openutau/partition.ts` ; le pont
+// `electron/openutau.cjs` donne une syllabe à chaque note, écrit le projet, rend le WAV et retire le
+// silence de tête ; ici restent les entrées, les réglages, l'appel au pont et la mise en forme du
+// rapport.
 //
 // PAS DE RÉGLAGE DE CALCUL : le pont passe toujours `--runner cpu`. Mesuré le 2026-12-17 sur le
 // portable officiel, DirectML échoue sur un nœud Conv du modèle acoustique, là où le processeur
@@ -31,6 +32,8 @@ interface RapportOpenUtau {
   dureeSourceSec?: number;
   sampleRate?: number;
   canaux?: number;
+  /** Les notes venues après la dernière syllabe, chantées sur la voyelle du dernier mot. */
+  sansParole?: number;
   notes?: NoteRendue[];
   phonemes?: PhonemeRendu[];
 }
@@ -55,6 +58,14 @@ function pontOpenUtau(): PontOpenUtau | null {
 }
 
 const echec = (message: string) => ({ valeurs: [null, null], erreur: true, message });
+
+/** La fin d'un journal, reprise au début d'une ligne quand il faut le couper. */
+function finDuJournal(journal: string, taille = 240): string {
+  const entier = journal.trim();
+  if (entier.length <= taille) return entier;
+  const fin = entier.slice(-taille);
+  return `… ${fin.slice(fin.indexOf("\n") + 1)}`;
+}
 
 function langueChoisie(valeur: string): string {
   const v = valeur.trim().toLowerCase();
@@ -82,6 +93,10 @@ function messagePartition(code: string, paroles?: number, notes?: number, langue
         : "La séquence porte une note hors de portée ou de durée nulle.";
     case "paroles-vides":
       return en() ? "No lyrics received." : "Aucune parole reçue.";
+    case "prolongation-en-tete":
+      return en()
+        ? "The lyrics start with « + », which extends a syllable: none comes before it."
+        : "Les paroles commencent par « + », qui prolonge une syllabe : aucune ne la précède.";
     case "trop-de-paroles":
       return en()
         ? `${paroles} lyrics for ${notes} notes: at most one lyric per note.`
@@ -189,7 +204,7 @@ export const fiches = ([
         }
         if (!r.ok || !r.donnees) {
           if (ctx.signal?.aborted) throw new ErreurAnnulation();
-          return echec((r.journal ?? "").slice(-240) || (en() ? "The render failed." : "Le rendu a échoué."));
+          return echec(finDuJournal(r.journal ?? "") || (en() ? "The render failed." : "Le rendu a échoué."));
         }
         const { decoderBlob } = await import("../audio");
         const audio = await decoderBlob(new Blob([new Uint8Array(r.donnees)]), ctx.runtime);
@@ -200,6 +215,12 @@ export const fiches = ([
           `${audio.sampleRate} Hz`,
           en() ? `seed ${graine}` : `graine ${graine}`,
         ];
+        const sansParole = rapport?.sansParole ?? 0;
+        if (sansParole > 0) {
+          details.push(en()
+            ? `${sansParole} ${sansParole > 1 ? "notes" : "note"} without lyrics, on the last vowel`
+            : `${sansParole} ${sansParole > 1 ? "notes" : "note"} sans parole, sur la dernière voyelle`);
+        }
         if (partition.microtons > 0) {
           details.push(en() ? `${partition.microtons} rounded microtones` : `${partition.microtons} microtons arrondis`);
         }
