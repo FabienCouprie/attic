@@ -284,8 +284,13 @@ describe("le pilote de graphe", () => {
     // « REBOND SONORE » Y PREND `semerEtLancer`, `relancerEtAttendre` ET `etatDesNoeuds` : le nœud se
     // lance seul, son animation et son lecteur se posent, puis un changement de vitesse par l'inspecteur
     // et une relance changent le tracé affiché.
+    //
+    // « BILLARD SONORE » Y PREND `semerEtLancer`, `relancerEtAttendre` ET `etatDesNoeuds` : le nœud se
+    // lance seul avec ses billes colorées, puis un changement du nombre de billes par l'inspecteur et
+    // une relance changent le nombre de billes affichées.
     expect(appelants.sort(), "les appelants déclarés du pilote")
-      .toEqual(["boucle-dans-lot-dans-application.spec.ts",
+      .toEqual(["billard-sonore-dans-application.spec.ts",
+        "boucle-dans-lot-dans-application.spec.ts",
         "boucle-reprise-dans-application.spec.ts", "camelot-image.spec.ts",
         "compositeur-dans-application.spec.ts", "conteneurs-dans-application.spec.ts",
         "copier-coller-annotations-dans-application.spec.ts",

@@ -171,6 +171,7 @@ extraire-zones-midi
 melangeur-logistique
 melange-soundfont
 rebond-sonore
+billard-sonore
 visualiseur-forme-onde
 convertisseur-audio
 convertisseur-mp3-wav

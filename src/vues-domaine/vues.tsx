@@ -128,6 +128,7 @@ declarerVues([
   { correspond: parId("attracteur-ifs"), vue: VueAttracteurIFS, position: "avant" },
   { correspond: parId("cercle-pulsant"), vue: VueAnimationSvg, position: "avant", porteLecteur: true },
   { correspond: parId("rebond-sonore"), vue: VueAnimationSvg, position: "avant", porteLecteur: true },
+  { correspond: parId("billard-sonore"), vue: VueAnimationSvg, position: "avant", porteLecteur: true },
   // Le film n'a aucun port : cette vue est le seul endroit où on le voit et d'où on l'écrit.
   { correspond: parId("cercle-film"), vue: VueFilmCercle, position: "avant" },
   // L'ACCORD METS-MUSIQUE A SA VUE À LUI, et les deux autres gardent la leur : il est le seul des

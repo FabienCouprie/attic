@@ -30,6 +30,12 @@
     "entreeRequiseAutre": false
   },
   {
+    "id": "billard-sonore",
+    "vue": "VueAnimationSvg",
+    "entreeAudio": false,
+    "entreeRequiseAutre": false
+  },
+  {
     "id": "camelot",
     "vue": "VueRenduImage",
     "entreeAudio": false,
