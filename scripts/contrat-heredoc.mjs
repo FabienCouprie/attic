@@ -42,7 +42,11 @@ const RAPPEL = [
   "encoding='utf-8', newline=''.",
 ].join("\n");
 
-/** Un heredoc, quel que soit son délimiteur, et son contenu. */
+/**
+ * Un heredoc, quel que soit son délimiteur, et son contenu.
+ *
+ * @param {string} commande
+ */
 function heredocs(commande) {
   const out = [];
   const re = /<<-?\s*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\1\s*\n([\s\S]*?)\n\s*\2\s*(?:\n|$)/g;
@@ -73,7 +77,7 @@ function arbreMixte() {
 const FAUTES = [
   {
     // Le cas mesuré : du source envoyé dans python sans forcer l'UTF-8.
-    voir: (cmd) => /(^|[\s;|&])(python|python3|py)\b[^\n]*(-\s*$|-\s|<<)/m.test(cmd)
+    voir: (/** @type {string} */ cmd) => /(^|[\s;|&])(python|python3|py)\b[^\n]*(-\s*$|-\s|<<)/m.test(cmd)
       && !/PYTHONUTF8\s*=\s*1/.test(cmd) && !/\s-X\s*utf8/.test(cmd),
     dire: "Python lit son entrée en cp1252 sur cette machine : les accents sont détruits avant"
       + " toute comparaison. Préfixer la commande par PYTHONUTF8=1.",
@@ -86,7 +90,7 @@ const FAUTES = [
     // phrase française débutait par « import et signalait le socle… ». Un mot-clé en tête de ligne
     // n'est pas du code, c'est un substitut pris pour la propriété — la faute même que ce contrat
     // existe pour empêcher, commise dans le contrat.
-    voir: (cmd) => heredocs(cmd).some((c) => [
+    voir: (/** @type {string} */ cmd) => heredocs(cmd).some((c) => [
       /^\s*import\s+[\w{*][^\n]*\bfrom\b/m,      // import X from "y"
       /^\s*import\s+['"]/m,                       // import "y"
       // `import io`, `import os, sys`, `import numpy as np` : la ligne S'ARRÊTE après les modules.
@@ -118,7 +122,7 @@ const FAUTES = [
     // lecture de manifeste, qui ne contenait aucun de ces trois caractères et ne risquait donc rien.
     // Un long code sans caractère interpolé traverse le shell intact ; c'est la mécanique qui décide,
     // pas la taille.
-    voir: (cmd) => {
+    voir: (/** @type {string} */ cmd) => {
       if (!/(^|[\s;|&])(python3?|py|node)\b[^\n]*\s(-c|-e|--eval)\s/.test(cmd)) return false;
       return cmd.includes("`") || cmd.includes('\\"') || cmd.includes("$");
     },
@@ -132,7 +136,7 @@ const FAUTES = [
     // Le cas `\r\n` la contient, donc le chercher séparément serait redondant. Une première version
     // écrivait `\\r?\\n`, où le `?` ne porte que sur le `r` : elle exigeait DEUX antislashs et ne
     // pouvait donc jamais correspondre. La règle est restée muette jusqu'à ce que son test la prenne.
-    voir: (cmd) => arbreMixte()
+    voir: (/** @type {string} */ cmd) => arbreMixte()
       && heredocs(cmd).some((c) => /\.(replace|index|find|split)\([^)]*\\n/.test(c)),
     dire: "Un motif contenant une fin de ligne ne peut pas correspondre : l'arbre est mixte,"
       + " CRLF et LF. Comparer sans fin de ligne, ou passer par Edit.",

@@ -36,6 +36,10 @@ export const TEMOINS = [
   ...[1, 2, 3, 4, 5].map((n) => ({ essai: "essai-hasard.xml", nom: `attic ${n}`, base: `hasard-${n}` })),
 ];
 
+/**
+ * @param {string | undefined} dossier
+ * @param {string} nom
+ */
 function executable(dossier, nom) {
   if (!dossier) return nom;
   const avecExe = join(dossier, `${nom}.exe`);

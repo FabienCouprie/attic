@@ -38,6 +38,8 @@ const MARQUE = Symbol.for("attic.makensisSansCmd");
  * Rend `lancement` tel quel hors de Windows, ou quand ce n'est pas un `makensis.cmd`.
  * Lève une erreur si le paquet n'a pas de `makensis.exe` là où on l'attend : lancer le `.cmd`
  * échouerait de toute façon, avec un message qui ne nomme pas la cause.
+ *
+ * @param {{ path: string, env?: Record<string, string | undefined> } | null | undefined} lancement
  */
 function lancementDirect(lancement, plateforme = process.platform, existe = fs.existsSync) {
   if (plateforme !== "win32" || lancement == null || typeof lancement.path !== "string") return lancement;  if (path.win32.basename(lancement.path).toLowerCase() !== "makensis.cmd") return lancement;
@@ -63,7 +65,7 @@ function poser(toolset = moduleToolsetWindows()) {
   }
   if (toolset.getMakeNsisPath[MARQUE]) return;
   const original = toolset.getMakeNsisPath;
-  const remplacant = async (...args) => lancementDirect(await original(...args));
+  const remplacant = async (/** @type {unknown[]} */ ...args) => lancementDirect(await original(...args));
   remplacant[MARQUE] = true;
   toolset.getMakeNsisPath = remplacant;
 }

@@ -26,12 +26,14 @@ const URL_MODELE = `https://github.com/FabienCouprie/attic/releases/download/ass
 const SHA256 = "29ccb5c46b7805abdc80a329442fa65048f8b9ef0c4d334e2ff9415d4d4c33af";
 const OCTETS = 420187384;
 
+/** @param {string} chemin */
 async function empreinteFichier(chemin) {
   const hash = crypto.createHash("sha256");
   await pipeline(fs.createReadStream(chemin), hash);
   return hash.digest("hex");
 }
 
+/** @param {string} chemin */
 async function conforme(chemin) {
   if (!fs.existsSync(chemin) || fs.statSync(chemin).size !== OCTETS) return false;
   return (await empreinteFichier(chemin)) === SHA256;

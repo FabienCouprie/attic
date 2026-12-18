@@ -22,6 +22,10 @@ const CRITICAL_PATHS = [
 
 const root = path.resolve(__dirname, "..");
 
+/**
+ * @param {string} cmd
+ * @param {string[]} args
+ */
 function run(cmd, args) {
   console.log(`\n▶ ${cmd} ${args.join(" ")}`);
   try {

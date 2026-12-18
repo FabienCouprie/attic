@@ -29,6 +29,7 @@ const BASE_URL = "https://github.com/FabienCouprie/attic/releases/download/asset
 
 // SHA-256 relevés sur les fichiers issus de @siteed/sherpa-onnx.rn@1.3.1,
 // c'est-à-dire exactement ceux qui tournaient avant le retrait du paquet.
+/** @type {Record<string, string>} */
 const FICHIERS = {
   "sherpa-onnx-asr.js": "a83eb0f88258864453e3c910fb1954f8f78c2cca071ebac06329fcfa25c8b88d",
   "sherpa-onnx-core.js": "7913d88d173bc2140d52085cc9d62bf3c8a9b95e53842704329007fa0e37b879",
@@ -37,11 +38,16 @@ const FICHIERS = {
   "sherpa-onnx-wasm-combined.wasm": "cc726f48a62ceba05541c195b7155482da7232d9300405fb5a4a7ddce6110705",
 };
 
+/** @param {string} chemin */
 function empreinte(chemin) {
   return crypto.createHash("sha256").update(fs.readFileSync(chemin)).digest("hex");
 }
 
-/** Le fichier est-il déjà là ET conforme ? */
+/**
+ * Le fichier est-il déjà là ET conforme ?
+ *
+ * @param {string} nom
+ */
 function dejaBon(nom) {
   const chemin = path.join(DEST_DIR, nom);
   if (!fs.existsSync(chemin)) return false;
@@ -51,6 +57,7 @@ function dejaBon(nom) {
   return empreinte(chemin) === FICHIERS[nom];
 }
 
+/** @param {string} nom */
 async function telecharger(nom) {
   const url = `${BASE_URL}/${nom}`;
   const res = await fetch(url, { redirect: "follow" });
