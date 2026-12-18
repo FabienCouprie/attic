@@ -107,6 +107,9 @@ const RECENSES = new Set<string>([
 const EMPREINTES = new Set<string>([
   "src/quiz/catalogue.ts",
   "src/quiz/tour.ts",
+  // L'empreinte qui reconnaît une couche de Mélange SoundFont d'un lancement à l'autre : elle
+  // identifie le MIDI, le SoundFont, les trois sons et le volume, et ne tire aucun nombre.
+  "src/audio/melange-soundfont.ts",
 ]);
 
 describe("aucun générateur écrit à la main", () => {

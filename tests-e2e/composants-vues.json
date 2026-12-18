@@ -330,6 +330,12 @@
     "entreeRequiseAutre": false
   },
   {
+    "id": "melange-soundfont",
+    "vue": "MelangeSoundFontVue",
+    "entreeAudio": false,
+    "entreeRequiseAutre": true
+  },
+  {
     "id": "metadonnees-audio",
     "vue": "VueUploadAudio",
     "entreeAudio": false,

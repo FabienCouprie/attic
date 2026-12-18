@@ -276,6 +276,10 @@ describe("le pilote de graphe", () => {
     //
     // « ROUE DE CAMELOT » Y PREND `semerEtLancer` ET `etatDesNoeuds` : l'image du nœud est mesurée
     // dans l'application, son File venant après celui du MIDI.
+    //
+    // « MÉLANGE SOUNDFONT » Y PREND `semerEtLancer`, `relancerEtAttendre` ET `etatDesNoeuds` : un MIDI
+    // engendré en amont, trois couches rendues au SoundFont, puis le point rouge déplacé pendant que le
+    // lecteur vivant joue. Le journal des nœuds Web Audio est posé par `addInitScript`, hors du pilote.
     expect(appelants.sort(), "les appelants déclarés du pilote")
       .toEqual(["boucle-dans-lot-dans-application.spec.ts",
         "boucle-reprise-dans-application.spec.ts", "camelot-image.spec.ts",
@@ -289,7 +293,8 @@ describe("le pilote de graphe", () => {
         "inspecteur-echantillon-dans-application.spec.ts",
         "journal-de-passe.spec.ts",
         "lecteur-apercu-perdu-dans-application.spec.ts",
-        "melange-frequences-dans-application.spec.ts", "menu-contextuel-dans-application.spec.ts",
+        "melange-frequences-dans-application.spec.ts", "melange-soundfont-dans-application.spec.ts",
+        "menu-contextuel-dans-application.spec.ts",
         "montage-gains-pistes.spec.ts", "montage-piste-branchee.spec.ts",
         "paquet-attic-dans-application.spec.ts", "partition-guitare-dans-application.spec.ts",
         "partition-piano-dans-application.spec.ts", "prise-midi-dans-application.spec.ts",

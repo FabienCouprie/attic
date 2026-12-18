@@ -8,7 +8,7 @@ que comme récipient fige le fil et devient transposable dès qu'on en extrait u
 Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rendu ayant lieu ailleurs.
 
 - **rendu** : 32 · ne peut pas aller dans un worker, mais ne fige pas
-- **récipient** : 105 · fige, transposable après extraction d'un cœur par voie
+- **récipient** : 106 · fige, transposable après extraction d'un cœur par voie
 - **pur** : 402 · transposable tel quel
 
 | module | classe | marqueur |
@@ -307,6 +307,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | matrice-parametres.ts | pur | — |
 | mel.ts | pur | — |
 | melange-midi.ts | pur | — |
+| melange-soundfont.ts | recipient | AudioBuffer |
 | melodie-sur-accords.ts | pur | — |
 | melodie.ts | rendu | OfflineAudioContext |
 | memoire-audio.ts | recipient | AudioBuffer |

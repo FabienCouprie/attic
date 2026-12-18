@@ -3,7 +3,7 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **562 components** in **7 categories** and **67 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **563 components** in **7 categories** and **67 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
@@ -15,7 +15,7 @@ Attic ships **562 components** in **7 categories** and **67 families**. Every na
 | [Outputs](#outputs) | 15 | [Export](#export) (7) · [Monitoring](#monitoring) (8) |
 | [Collections](#collections) | 14 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (6) · [Export](#export-1) (5) · [Playback](#playback) (1) |
 | [Meta-components](#meta-components) | 2 | [Boundary](#boundary) (2) |
-| [Other & lab](#other--lab) | 98 | [Circle](#circle) (14) · [Csound wrapper](#csound-wrapper) (10) · [Generation](#generation-2) (4) · [Harmonization](#harmonization) (8) · [Installation](#installation) (1) · [Learning](#learning) (2) · [Magenta](#magenta) (7) · [Multichannel](#multichannel) (6) · [Processors](#processors) (3) · [Speech to Text](#speech-to-text) (6) · [Test zone](#test-zone) (4) · [Text](#text-2) (16) · [Theory](#theory) (10) · [Video](#video) (7) |
+| [Other & lab](#other--lab) | 99 | [Circle](#circle) (14) · [Csound wrapper](#csound-wrapper) (10) · [Generation](#generation-2) (5) · [Harmonization](#harmonization) (8) · [Installation](#installation) (1) · [Learning](#learning) (2) · [Magenta](#magenta) (7) · [Multichannel](#multichannel) (6) · [Processors](#processors) (3) · [Speech to Text](#speech-to-text) (6) · [Test zone](#test-zone) (4) · [Text](#text-2) (16) · [Theory](#theory) (10) · [Video](#video) (7) |
 
 ## How to read this catalog
 
@@ -12287,6 +12287,7 @@ Draws a Csound score at random. A MIDI file carries only pitch, velocity and dur
 | [Harmonic Palette](#harmonic-palette) | Extracts dominant colors from an image and generates a melody, harmony or arpeggio. |
 | [Pixeltone](#pixeltone) | Converts an image to sound by mapping R, G, B to frequencies. |
 | [Sound Drawing](#sound-drawing) | Sonifies the colored shapes of a drawing image into notes or chords. |
+| [SoundFont Blend](#soundfont-blend) | Blends three SoundFont sounds according to the position of a point in a triangle. |
 
 #### Color → Sound AI
 
@@ -12390,6 +12391,26 @@ Sonifies the colored shapes of a drawing image (Kandinsky style). The node first
 | Volume | number | 80 % | 0 – 100 % | Output volume. |
 | Tempo | number | 120 BPM | 40 – 240 BPM | Tempo of the MIDI file. |
 | Seed | number | 42 | 0 – 999999, step 1 | Seed for the palette extraction (k-means++ initialisation). The default is fixed: the same drawing must yield the same shapes on every run. Changing it may surface other dominant hues. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
+
+#### SoundFont Blend
+
+`melange-soundfont` · Other & lab → Generation
+
+*Blends three SoundFont sounds according to the position of a point in a triangle.*
+
+SoundFont Blend renders the received MIDI three times with the global SoundFont, one layer for each of Sound 1, Sound 2 and Sound 3, then mixes the three layers. Sound 1, Sound 2 and Sound 3 each choose a preset of the global SoundFont for their layer, or Follow MIDI to let the file choose its own. Volume sets the level of the three rendered layers before they are mixed. The position of the red point in the graph sets each layer's share: each share is proportional to the inverse square of the distance to the matching yellow point, and the three shares sum to one. At the centre of the triangle the three shares are equal; at a yellow point the matching layer sounds alone. The position is stored in the Position setting when the red point is released. The Audio output renders the mix of the three layers at the position stored when the node runs. After a run, the Listen button plays the three layers together; moving the red point during that playback changes the shares continuously, and Stop ends listening. Changing Sound 1, Sound 2, Sound 3 or Volume requires running the node again to rebuild the layers.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | MIDI | MIDI |  |
+| output | Audio | audio (stereo) |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Sound 1 | SoundFont preset | program 0 |  | Preset of the global SoundFont used for the first layer of the blend, or Follow MIDI. |
+| Sound 2 | SoundFont preset | program 48 |  | Preset of the global SoundFont used for the second layer of the blend, or Follow MIDI. |
+| Sound 3 | SoundFont preset | program 73 |  | Preset of the global SoundFont used for the third layer of the blend, or Follow MIDI. |
+| Volume | slider | 80 % | 0 – 100 %, step 1 | Volume of the three rendered layers before they are mixed. |
 
 ### Harmonization
 

@@ -1,0 +1,21 @@
+/* vues-domaine/melange-soundfont-vue.css — Le graphe et le transport du « Mélange SoundFont ». */
+.melange-soundfont-vue { padding: 4px 8px 6px; user-select: none; }
+.melange-soundfont-zone {
+  position: relative; width: 220px; height: 220px; margin: 0 auto;
+  background: var(--bg-input); border: 1px solid var(--border); border-radius: 4px;
+  overflow: hidden; touch-action: none; cursor: crosshair;
+}
+.melange-soundfont-zone svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.melange-soundfont-jaune { fill: #f2c94c; stroke: #8a6d1a; stroke-width: 0.8; }
+.melange-soundfont-rouge {
+  position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; box-sizing: border-box;
+  border-radius: 50%; background: #e63946; border: 1.5px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); pointer-events: none;
+}
+.melange-soundfont-transport { display: flex; align-items: center; gap: 8px; margin-top: 6px; min-height: 24px; }
+.melange-soundfont-ecouter {
+  border: 1px solid var(--border); background: var(--bg-surface-alt); color: var(--text-primary);
+  border-radius: 4px; padding: 3px 10px; font-size: 11px; line-height: 16px; cursor: pointer;
+}
+.melange-soundfont-ecouter:disabled { opacity: 0.5; cursor: default; }
+.melange-soundfont-indice { color: var(--text-secondary); font-size: 10px; line-height: 1.2; }

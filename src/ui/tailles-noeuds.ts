@@ -73,6 +73,8 @@ export function tailleDefaut(def: FicheUI): { width: number; height: number } {
   if (def.id === "vu-metre") return { width: 300, height: 260 };
   // Le tracé libre a besoin de largeur pour ses points et de hauteur pour se déformer à la souris.
   if (def.id === "courbe-libre") return { width: 300, height: 240 };
+  // Le carré du mélange fait 220 pixels, plus la ligne du bouton d'écoute.
+  if (def.id === "melange-soundfont") return { width: 300, height: 430 };
   if (def.id === "goniometre") return { width: 330, height: 470 };
   if (def.id === "score-esthetique") return { width: 420, height: 380 };
   if (def.id === "comparaison-esthetique") return { width: 380, height: 300 };

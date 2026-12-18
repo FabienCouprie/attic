@@ -7,7 +7,7 @@ import { parseMidi, writeMidi } from "midi-file";
 import { sf2Chargee } from "../plugins/soundfontGlobal";
 import { traduire } from "../i18n";
 import { analyserMidi, midiDuFichier } from "./midi";
-import { mixerCouche, normaliserBuffer, rendreAvecSF2 } from "./midi-soundfont";
+import { mixerCouche, normaliserBuffer, rendreAvecSF2, rendreAvecSF2Async, type RenduCoopératif } from "./midi-soundfont";
 import { bpmInitial, evenementsAbsolus } from "./midi-ecriture";
 import { frequenceDeTravail } from "./frequence-de-travail";
 import { frequenceDeNoteMidi } from "./commun";
@@ -147,6 +147,7 @@ export async function rendreMidiDepuisBytes(
   banque?: number,
   salle?: Salle,
   sf2?: StructureSF2,
+  cooperatif?: RenduCoopératif,
 ): Promise<AudioBuffer> {
   const midi = parseMidi(bytes);
   const { notes, dureeTotale, canauxInstrument, controleurs } = analyserMidi(midi);
@@ -176,9 +177,21 @@ export async function rendreMidiDepuisBytes(
       const canaux = [...new Set(notes.map((n) => n.canal))].sort((a, b) => a - b);
       // Les frappes du canal dix, quand le SoundFont n'a aucun kit : voir `midi-canal-percussion.ts`.
       const auSynthetiseur: typeof notes = [];
+      let notesVues = 0;
       for (const canal of canaux) {
         const nc = notes.filter((n) => n.canal === canal);
         if (!nc.length) continue;
+        const baseNotes = notesVues;
+        notesVues += nc.length;
+        const coopCanal: RenduCoopératif | undefined = cooperatif && cooperatif.progres
+          ? {
+            ...cooperatif,
+            progres: (fait, total) => cooperatif.progres?.(
+              baseNotes + (total > 0 ? Math.round((fait / total) * nc.length) : nc.length),
+              notes.length,
+            ),
+          }
+          : cooperatif;
         const instCanal = canauxInstrument.get(canal) ?? { programme: 0, banque: 0 };
         const impose = { programme: instrument, banque };
         const voie = voieDuCanal(sf2Global.presets, canal, instCanal, impose);
@@ -200,7 +213,9 @@ export async function rendreMidiDepuisBytes(
         // L'écart du pitch bend suit la note jusqu'au rendu : voir `Note.ecart`.
         const an = nc.map((n) => ({ note: n.note, velocite: n.velocite, debut: n.debut, fin: n.fin, ...ecartDe(n) }));
         // Le volume, le panoramique et l'expression du canal suivent ses voix : voir `sf2-controleurs.ts`.
-        const couche = rendreAvecSF2(sf2Global, an, volume, prog, bq, controleurs.get(canal));
+        const couche = coopCanal
+          ? await rendreAvecSF2Async(sf2Global, an, volume, prog, bq, controleurs.get(canal) ?? [], coopCanal)
+          : rendreAvecSF2(sf2Global, an, volume, prog, bq, controleurs.get(canal) ?? []);
         bus?.ajouter(canal, couche.getChannelData(0), couche.getChannelData(1));
         master = mixerCouche(master, couche);
       }

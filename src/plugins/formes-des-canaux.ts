@@ -100,6 +100,22 @@ export type DesigneMontage = {
   notes?: Record<number, { debut: number; duree: number; note: number }[]>;
 };
 
+/**
+ * Les trois couches du « Mélange SoundFont » et leurs réglages de rendu.
+ *
+ * Les couches restent dans `designe` pour survivre au déplacement du point rouge : un changement de
+ * `Position` périme le mélange rendu mais pas les trois sons déjà rendus, ce qui permet de les
+ * écouter en direct pendant qu'on règle le mélange.
+ */
+export type DesigneMelangeSoundFont = {
+  /** Une couche par son, dans l'ordre de Son 1, Son 2 et Son 3. */
+  couches?: AudioBuffer[];
+  /** Empreinte du MIDI, du SoundFont, des trois sons et du volume. */
+  signature?: string;
+  /** Ce qui a produit les couches, pour reconnaître des couches périmées après un changement de réglage. */
+  reglages?: { sons: number[]; volume: number };
+};
+
 /** Le film reçu par « Extrait vidéo ». */
 export type DesigneExtraitVideo = { infos?: InfosFilm };
 

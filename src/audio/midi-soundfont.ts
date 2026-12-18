@@ -16,7 +16,6 @@ import type { StructureSF2, ZoneJouee } from "./soundfont";
 import { chercherZonesInstrument } from "./soundfont";
 import type { NoteEvenement } from "./midi-sequence";
 import { hauteurJouee } from "./note";
-import { echantillonCubique } from "./interpolation";
 import { frequenceDeTravail } from "./frequence-de-travail";
 import { CourseEnveloppe, ENVELOPPE_PAR_DEFAUT, RELACHEMENT_ETOUFFE, enveloppeEnSecondes } from "./sf2-enveloppe";
 import { CourseModulation, FILTRE_PAR_DEFAUT, FiltreVoix, filtreOuvert, modulationEnSecondes } from "./sf2-filtre";
@@ -105,7 +104,7 @@ function preparerVoix(
   };
 }
 
-function jouerVoix(v: Voix, gauche: Float32Array, droite: Float32Array): void {
+function* jouerVoixEtapes(v: Voix, gauche: Float32Array, droite: Float32Array): Generator<void, void, void> {
   const { match, ratio, gain, parBlocs, gainGauche, gainDroite, cotesParBlocs, boucle, enveloppe, debutEch, filtre } = v;
   const donnees = match.donnees;
   // UN FICHIER EN 24 BITS ajoute à chaque point ses huit bits bas, en fraction de l'unité de seize bits
@@ -118,6 +117,7 @@ function jouerVoix(v: Voix, gauche: Float32Array, droite: Float32Array): void {
   const finBoucle = boucle?.fin ?? 0;
   const longueurBoucle = finBoucle - debutBoucle;
 
+  let dansLaBoucle = false;
   for (let j = 0; j < v.nbEch; j++) {
     const posSortie = debutEch + j;
     if (posSortie >= gauche.length) break;
@@ -126,7 +126,7 @@ function jouerVoix(v: Voix, gauche: Float32Array, droite: Float32Array): void {
 
     // ON BOUCLE AVANT DE LIRE, comme avant : la position revient dans la boucle, puis on lit
     // autour d'elle. `dansLaBoucle` retient qu'on y est, et ce drapeau compte — voir plus bas.
-    const dansLaBoucle = boucleActive && longueurBoucle > 0
+    dansLaBoucle = boucleActive && longueurBoucle > 0
       && srcPos >= debutBoucle + longueurBoucle;
     if (dansLaBoucle) srcPos = debutBoucle + ((srcPos - debutBoucle) % longueurBoucle);
 
@@ -140,33 +140,60 @@ function jouerVoix(v: Voix, gauche: Float32Array, droite: Float32Array): void {
     // et il était linéaire. Ce que cela coûtait est mesuré dans `interpolation.test.ts` : vingt
     // décibels de parasites de plus qu'un cubique, 33,7 dB contre 55,8 sur une octave vers le bas.
     //
-    // ET LE NOYAU LIT PAR UN ACCESSEUR, ce qui est la seule façon de le faire boucler. Il regarde
-    // DEUX points de part et d'autre, là où le linéaire n'en regardait qu'un : les quatre doivent
-    // suivre la boucle, sans quoi l'on entendrait un clic à chaque tour — précisément le défaut
-    // que quatre points sont censés éviter.
-    //
-    // LES DEUX SENS DU REBOUCLAGE, ET ILS NE SONT PAS SYMÉTRIQUES. Vers l'avant, un index qui
-    // dépasse la fin de la boucle revient à son début : c'est ce que l'ancien code faisait déjà
-    // pour son unique voisin. Vers l'arrière, un index antérieur au début de la boucle revient à
-    // sa FIN — mais seulement si l'on tourne déjà : pendant l'attaque, les échantillons d'avant
-    // sont les vrais, et les reboucler ferait entendre la fin de la boucle avant son début.
-    const lire = (i: number) => {
-      let rel = i - srcDebut;
-      if (boucleActive && longueurBoucle > 0) {
-        if (rel >= finBoucle) rel = debutBoucle + ((rel - finBoucle) % longueurBoucle);
-        else if (rel < debutBoucle && dansLaBoucle) {
-          rel = finBoucle - ((debutBoucle - rel) % longueurBoucle);
-        }
-      }
-      const k = srcDebut + Math.min(srcLen - 1, Math.max(0, rel));
-      return bas ? donnees[k] + bas[k] / 256 : donnees[k];
-    };
-    const lu = echantillonCubique(lire, srcDebut + srcPos);
+    // Le noyau de `echantillonCubique` est écrit ici, à la main, pour les quatre points : l'appeler
+    // avec une fermeture par échantillon coûtait cher sur un MIDI de plusieurs milliers de notes.
+    // Les opérations sont les mêmes, dans le même ordre.
+    const position = srcDebut + srcPos;
+    const indice = Math.floor(position);
+    const fraction = position - indice;
+    let rel = indice - 1 - srcDebut;
+    if (boucleActive && longueurBoucle > 0) {
+      if (rel >= finBoucle) rel = debutBoucle + ((rel - finBoucle) % longueurBoucle);
+      else if (rel < debutBoucle && dansLaBoucle) rel = finBoucle - ((debutBoucle - rel) % longueurBoucle);
+    }
+    let k = srcDebut + Math.min(srcLen - 1, Math.max(0, rel));
+    const p0 = bas ? donnees[k] + bas[k] / 256 : donnees[k];
+
+    rel = indice - srcDebut;
+    if (boucleActive && longueurBoucle > 0) {
+      if (rel >= finBoucle) rel = debutBoucle + ((rel - finBoucle) % longueurBoucle);
+      else if (rel < debutBoucle && dansLaBoucle) rel = finBoucle - ((debutBoucle - rel) % longueurBoucle);
+    }
+    k = srcDebut + Math.min(srcLen - 1, Math.max(0, rel));
+    const p1 = bas ? donnees[k] + bas[k] / 256 : donnees[k];
+
+    rel = indice + 1 - srcDebut;
+    if (boucleActive && longueurBoucle > 0) {
+      if (rel >= finBoucle) rel = debutBoucle + ((rel - finBoucle) % longueurBoucle);
+      else if (rel < debutBoucle && dansLaBoucle) rel = finBoucle - ((debutBoucle - rel) % longueurBoucle);
+    }
+    k = srcDebut + Math.min(srcLen - 1, Math.max(0, rel));
+    const p2 = bas ? donnees[k] + bas[k] / 256 : donnees[k];
+
+    rel = indice + 2 - srcDebut;
+    if (boucleActive && longueurBoucle > 0) {
+      if (rel >= finBoucle) rel = debutBoucle + ((rel - finBoucle) % longueurBoucle);
+      else if (rel < debutBoucle && dansLaBoucle) rel = finBoucle - ((debutBoucle - rel) % longueurBoucle);
+    }
+    k = srcDebut + Math.min(srcLen - 1, Math.max(0, rel));
+    const p3 = bas ? donnees[k] + bas[k] / 256 : donnees[k];
+
+    const t2 = fraction * fraction;
+    const t3 = t2 * fraction;
+    const lu = p1
+      + 0.5 * (p2 - p0) * fraction
+      + (p0 - 2.5 * p1 + 2 * p2 - 0.5 * p3) * t2
+      + (-0.5 * p0 + 1.5 * p1 - 1.5 * p2 + 0.5 * p3) * t3;
     const g = filtre ? filtre.traiter(lu) : lu;
     const mono = (g / 32768) * (parBlocs ? parBlocs.suivant() : gain) * enveloppe.suivant();
     gauche[posSortie] += mono * (cotesParBlocs ? cotesParBlocs.gauche.suivant() : gainGauche);
     droite[posSortie] += mono * (cotesParBlocs ? cotesParBlocs.droite.suivant() : gainDroite);
+    if ((j & 16383) === 16383) yield;
   }
+}
+
+function jouerVoix(v: Voix, gauche: Float32Array, droite: Float32Array): void {
+  for (const _ of jouerVoixEtapes(v, gauche, droite)) { /* le rendu synchrone ne rend pas la main */ }
 }
 
 /** Une zone qui joue une note, et l'échantillon de sortie où la note part. */
@@ -208,19 +235,14 @@ function instantsDEtouffement(jouees: readonly Jouee[]): (number | undefined)[] 
   return instants;
 }
 
-export function rendreAvecSF2(
+function preparerRenduAvecSF2(
   sf: StructureSF2,
   notes: NoteEvenement[],
   volume: number,
-  programme = 0,
-  banque = 0,
-  /** Les changements de volume, de panoramique et d'expression du canal ; sans eux, ceux d'un canal neuf. */
-  controleurs: readonly ChangementControleur[] = [],
-): AudioBuffer {
-  if (notes.length === 0) {
-    const ctx = new OfflineAudioContext(2, 22050, frequenceDeTravail());
-    return ctx.startRendering() as unknown as AudioBuffer;
-  }
+  programme: number,
+  banque: number,
+  controleurs: readonly ChangementControleur[],
+): { sr: number; voix: Voix[]; length: number } {
   // UN RANG ABSENT EST NOTÉ AU RECUEIL DU NŒUD QUI TOURNE, et le moteur le dit (`sf2-repli.ts`).
   noterRang(sf.presets, { programme, banque });
 
@@ -258,12 +280,85 @@ export function rendreAvecSF2(
     voix.push(v);
     length = Math.max(length, v.debutEch + v.nbEch);
   });
+  return { sr, voix, length };
+}
 
+export function rendreAvecSF2(
+  sf: StructureSF2,
+  notes: NoteEvenement[],
+  volume: number,
+  programme = 0,
+  banque = 0,
+  /** Les changements de volume, de panoramique et d'expression du canal ; sans eux, ceux d'un canal neuf. */
+  controleurs: readonly ChangementControleur[] = [],
+): AudioBuffer {
+  if (notes.length === 0) {
+    const ctx = new OfflineAudioContext(2, 22050, frequenceDeTravail());
+    return ctx.startRendering() as unknown as AudioBuffer;
+  }
+  const { sr, voix, length } = preparerRenduAvecSF2(sf, notes, volume, programme, banque, controleurs);
   const resultat = new AudioBuffer({ numberOfChannels: 2, length, sampleRate: sr });
   const gauche = resultat.getChannelData(0);
   const droite = resultat.getChannelData(1);
   for (const v of voix) jouerVoix(v, gauche, droite);
 
+  normaliserBuffer(resultat);
+  return resultat;
+}
+
+/** Ce qu'il faut pour rendre la main pendant un long rendu SoundFont. */
+export interface RenduCoopératif {
+  /** Appelé avant et après chaque pause : lève si la passe est annulée. */
+  verifier?: () => void;
+  /** Rend la main au navigateur ; `setTimeout(0)` en pratique. */
+  respirer: () => Promise<void>;
+  /** Avancement en voix rendues, pour le statut du nœud. */
+  progres?: (voixFaites: number, voixTotal: number) => void;
+  /** Au-delà de ce délai sans rendre la main, on respire. */
+  delaiMs?: number;
+}
+
+/** Le même rendu que `rendreAvecSF2`, mais coopératif : il rend la main régulièrement. */
+export async function rendreAvecSF2Async(
+  sf: StructureSF2,
+  notes: NoteEvenement[],
+  volume: number,
+  programme: number,
+  banque: number,
+  controleurs: readonly ChangementControleur[],
+  options: RenduCoopératif,
+): Promise<AudioBuffer> {
+  if (notes.length === 0) {
+    const ctx = new OfflineAudioContext(2, 22050, frequenceDeTravail());
+    return await ctx.startRendering();
+  }
+  const { sr, voix, length } = preparerRenduAvecSF2(sf, notes, volume, programme, banque, controleurs);
+  const resultat = new AudioBuffer({ numberOfChannels: 2, length, sampleRate: sr });
+  const gauche = resultat.getChannelData(0);
+  const droite = resultat.getChannelData(1);
+  const delai = options.delaiMs ?? 40;
+  let dernier = Date.now();
+  let voixFaites = 0;
+  options.progres?.(0, voix.length);
+  for (const v of voix) {
+    for (const _ of jouerVoixEtapes(v, gauche, droite)) {
+      if (Date.now() - dernier >= delai) {
+        options.verifier?.();
+        await options.respirer();
+        options.verifier?.();
+        dernier = Date.now();
+      }
+    }
+    voixFaites++;
+    if (Date.now() - dernier >= delai) {
+      options.progres?.(voixFaites, voix.length);
+      options.verifier?.();
+      await options.respirer();
+      options.verifier?.();
+      dernier = Date.now();
+    }
+  }
+  options.progres?.(voixFaites, voix.length);
   normaliserBuffer(resultat);
   return resultat;
 }
