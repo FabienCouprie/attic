@@ -37,24 +37,28 @@ const HOTES_CITES = Object.freeze([
  * Sur un hôte cité, les chemins où n'importe qui publie une page qui s'exécute : un Space de Hugging Face
  * lit l'adresse qu'on lui donne. Ils se demandent, comme un hôte non cité ; `src/` n'en cite aucun.
  */
+/** @type {Readonly<Record<string, string[]>>} */
 const CHEMINS_PUBLIES = Object.freeze({ "huggingface.co": ["/spaces/"] });
 
 /** L'adresse montrée dans la boîte, tronquée : l'hôte compte, le reste ne sert qu'à reconnaître. */
 const LONGUEUR_MONTREE = 160;
 
+/** @type {Readonly<Record<string, { message: string, detail: (hote: string, adresse: string) => string,
+ *   ouvrir: string, annuler: string }>>} */
 const TEXTES = Object.freeze({
   fr: {
     message: "Ouvrir cette adresse dans votre navigateur ?",
-    detail: (hote, adresse) => `${hote}\n\nCette adresse ne fait pas partie de celles que cite Attic. Ne l'ouvrez que si vous venez de la demander.\n\n${adresse}`,
+    detail: (/** @type {string} */ hote, /** @type {string} */ adresse) => `${hote}\n\nCette adresse ne fait pas partie de celles que cite Attic. Ne l'ouvrez que si vous venez de la demander.\n\n${adresse}`,
     ouvrir: "Ouvrir", annuler: "Annuler",
   },
   en: {
     message: "Open this address in your browser?",
-    detail: (hote, adresse) => `${hote}\n\nThis address is not one that Attic cites. Only open it if you just asked for it.\n\n${adresse}`,
+    detail: (/** @type {string} */ hote, /** @type {string} */ adresse) => `${hote}\n\nThis address is not one that Attic cites. Only open it if you just asked for it.\n\n${adresse}`,
     ouvrir: "Open", annuler: "Cancel",
   },
 });
 
+/** @param {unknown} adresse */
 function lireUrl(adresse) {
   try { return new URL(String(adresse)); } catch { return null; }
 }
@@ -63,6 +67,9 @@ function lireUrl(adresse) {
  * Que faire de cette adresse : `ouvrir` sans question, `demander` par la boîte, ou `refuser`. Pure.
  * Une adresse qui porte un nom ou un mot de passe, ou un chemin de `CHEMINS_PUBLIES`, est demandée, même
  * vers un hôte cité.
+ *
+ * @param {unknown} adresse
+ * @returns {{ action: "refuser", hote: string } | { action: "ouvrir" | "demander", url: string, hote: string }}
  */
 function decisionLien(adresse) {
   const u = lireUrl(adresse);
@@ -73,20 +80,31 @@ function decisionLien(adresse) {
   return { action: "demander", url: u.href, hote };
 }
 
-const tronquer = (adresse) => (adresse.length > LONGUEUR_MONTREE ? `${adresse.slice(0, LONGUEUR_MONTREE)}…` : adresse);
+const tronquer = (/** @type {string} */ adresse) => (adresse.length > LONGUEUR_MONTREE ? `${adresse.slice(0, LONGUEUR_MONTREE)}…` : adresse);
 
 /**
  * `shell` est lu à chaque appel, comme Electron le rend : une épreuve le remplace après le lancement.
  * La boîte et la langue sont branchées après les plantages, qui les créent ; avant, toute adresse à
  * demander est refusée.
+ *
+ * @param {{ shell: Pick<import("electron").Shell, "openExternal">, journal?: Pick<Console, "warn"> }} options
  */
 function installerLiensExternes({ shell, journal = console }) {
+  /** @typedef {import("electron").BrowserWindow | null | undefined} Fenetre */
+  /** La boîte d'Attic, que les plantages créent : `showMessageBox` comme celle d'Electron. */
+  /** @typedef {{ showMessageBox(...args: unknown[]): Promise<{ response: number }> | { response: number } }} Boite */
+  /** @type {Boite | null} */
   let boite = null;
   let langue = () => "fr";
+  /** @type {() => Fenetre} */
   let fenetreParDefaut = () => null;
   let enCours = false;
 
-  /** N'échoue jamais : un échec du système se note, et vaut « non ouvert ». */
+  /**
+   * N'échoue jamais : un échec du système se note, et vaut « non ouvert ».
+   *
+   * @param {{ url: string, hote: string }} d
+   */
   async function lancer(d) {
     try { await shell.openExternal(d.url); return true; } catch (err) {
       journal.warn(`[attic] lien externe vers ${d.hote} : le système ne l'a pas ouvert (${String(err?.message || err).slice(0, 120)})`);
@@ -94,6 +112,10 @@ function installerLiensExternes({ shell, journal = console }) {
     }
   }
 
+  /**
+   * @param {unknown} adresse
+   * @param {Fenetre} [fenetre]
+   */
   async function ouvrir(adresse, fenetre) {
     const d = decisionLien(adresse);
     if (d.action === "refuser") { journal.warn(`[attic] lien externe refusé : schéma ${d.hote}`); return false; }
@@ -121,7 +143,8 @@ function installerLiensExternes({ shell, journal = console }) {
   return {
     ouvrir,
     /** Ce que reçoit `garderLaNavigation`, qui ne connaît que `shell.openExternal`. */
-    commeShell: { openExternal: (adresse) => ouvrir(adresse) },
+    commeShell: { openExternal: (/** @type {unknown} */ adresse) => ouvrir(adresse) },
+    /** @param {{ boite: Boite, langue?: () => string, fenetre?: () => Fenetre }} branchement */
     brancherBoite({ boite: b, langue: l, fenetre }) {
       boite = b;
       if (l) langue = l;

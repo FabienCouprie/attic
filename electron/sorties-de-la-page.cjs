@@ -50,11 +50,16 @@ function sourcesConnect() {
   return SORTIES.map((s) => `https://${s.domaine ? `*.${s.domaine}` : s.hote}${s.chemin ?? ""}`).join(" ");
 }
 
+/** @param {unknown} adresse */
 function lireUrl(adresse) {
   try { return adresse instanceof URL ? adresse : new URL(String(adresse)); } catch { return null; }
 }
 
-/** L'adresse est-elle dans la liste ? */
+/**
+ * L'adresse est-elle dans la liste ?
+ *
+ * @param {unknown} adresse
+ */
 function sortieAdmise(adresse) {
   const u = lireUrl(adresse);
   if (!u || u.protocol !== "https:" || u.username || u.password) return false;
@@ -66,6 +71,9 @@ function sortieAdmise(adresse) {
 /**
  * Pour une requête de la session : `null` si elle peut partir, sinon `{ raison, origine }`, où
  * `raison` vaut `methode` ou `adresse`. Une adresse locale n'est jamais refusée ici.
+ *
+ * @param {unknown} adresse
+ * @param {string} [methode]
  */
 function refusDeSortie(adresse, methode = "GET") {
   if (adresseLocale(adresse)) return null;

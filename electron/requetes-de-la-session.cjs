@@ -17,7 +17,11 @@ const { fichierHorsDeLApplication } = require("./fichiers-de-l-application.cjs")
 const { coupeeHorsLigne } = require("./hors-ligne.cjs");
 const { refusDeSortie } = require("./sorties-de-la-page.cjs");
 
-/** Le mot du journal pour une sortie refusée : l'origine seule, jamais l'adresse entière. */
+/**
+ * Le mot du journal pour une sortie refusée : l'origine seule, jamais l'adresse entière.
+ *
+ * @param {NonNullable<ReturnType<typeof refusDeSortie>>} r
+ */
 const motDuRefus = (r) => (r.raison === "methode"
   ? `[attic] sortie refusée vers ${r.origine} : méthode ${r.methode} (seuls GET, HEAD et OPTIONS sortent)`
   : `[attic] sortie refusée vers ${r.origine} : adresse hors de la liste des sorties`);
@@ -25,6 +29,9 @@ const motDuRefus = (r) => (r.raison === "methode"
 /**
  * Pose le filtre sur cette session. Un fichier refusé est nommé une fois dans le journal : c'est
  * par lui qu'on verrait l'application chercher un fichier hors de son dossier.
+ *
+ * @param {Pick<import("electron").Session, "webRequest">} session
+ * @param {{ dossierDist: string, journal?: (ligne: string) => void, plateforme?: NodeJS.Platform }} options
  */
 function armerRequetesDeLaSession(session, { dossierDist, journal = console.log, plateforme = process.platform }) {
   const nommes = new Set();

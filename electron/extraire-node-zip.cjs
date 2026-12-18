@@ -57,6 +57,9 @@ const LONGUEUR_MAX = 100;
  * ne contiennent que des caractères autorisés — le premier caractère ne peut
  * être un point, ce qui les écarte, mais on le vérifie explicitement plutôt que
  * de le déduire d'une lecture attentive de l'expression régulière.
+ *
+ * @param {unknown} id
+ * @returns {id is string}
  */
 function identifiantNodeValide(id) {
   if (typeof id !== "string") return false;
@@ -69,6 +72,9 @@ function identifiantNodeValide(id) {
  * Dossier d'installation d'un nœud, ou `null` si l'identifiant est refusé.
  * Les deux appelants (import et suppression) passent par ici, de sorte qu'ils
  * ne peuvent pas diverger.
+ *
+ * @param {string} racineNodes
+ * @param {unknown} id
  */
 function dossierNode(racineNodes, id) {
   if (!identifiantNodeValide(id)) return null;
@@ -79,8 +85,9 @@ function dossierNode(racineNodes, id) {
  * Écrit les entrées du zip dans `nodesDir`, en refusant celles qui en
  * sortiraient.
  *
- * @param entries entrées adm-zip (`zip.getEntries()`)
- * @param nodesDir dossier d'installation du nœud
+ * @param {{ entryName: string, isDirectory: boolean, getData(): Buffer }[]} entries entrées adm-zip
+ *        (`zip.getEntries()`)
+ * @param {string} nodesDir dossier d'installation du nœud
  * @returns {{ fichiers: Record<string, string>, ignorees: string[] }} contenu des fichiers texte, et
  *          noms des entrées écartées par la protection Zip Slip
  */

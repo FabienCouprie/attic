@@ -55,9 +55,10 @@ const MARQUE = "attic:veilleur-principal";
 function creerVeille({ seuilMs = SEUIL_VEILLE_MS } = {}) {
   let vu = 0;
   let depuis = 0;
+  /** @type {number | null} */
   let precedent = null;
   let ecrit = false;
-  return function tour(battement, maintenant) {
+  return function tour(/** @type {number} */ battement, /** @type {number} */ maintenant) {
     const suspendu = precedent !== null && maintenant - precedent >= seuilMs;
     precedent = maintenant;
     if (battement === 0) return null;
@@ -73,7 +74,11 @@ function creerVeille({ seuilMs = SEUIL_VEILLE_MS } = {}) {
   };
 }
 
-/** La ligne du journal d'un blocage en cours, au format de `journal-plantages.cjs`. */
+/**
+ * La ligne du journal d'un blocage en cours, au format de `journal-plantages.cjs`.
+ *
+ * @param {{ depuis: number, maintenant: number, langue: string }} blocage  les heures en millisecondes.
+ */
 function ligneDeBlocage({ depuis, maintenant, langue }) {
   const debut = new Date(depuis).toISOString();
   const valeurs = { depuis: T.heureLisible(debut, new Date(maintenant)), debut };
@@ -88,13 +93,26 @@ function ligneDeBlocage({ depuis, maintenant, langue }) {
  * Lance le veilleur, à l'application prête, et rend `battre`, à donner au témoin de D31-A. Le fil ne
  * retient pas le processus, et s'arrête à la sortie. Un fil qui ne part pas, ou qui tombe, le dit une
  * fois sur la console, recopiée au journal : un blocage ne s'écrit plus alors qu'à sa fin.
+ *
+ * @param {object} options
+ * @param {Pick<import("electron").App, "whenReady" | "on">} options.app
+ * @param {string} options.chemin  le journal où le fil écrit un blocage ;
+ * @param {{ langue: string }} options.etat  l'état des plantages, dont la langue est relue à chaque
+ *   battement ;
+ * @param {(fichier: string, options: import("worker_threads").WorkerOptions) =>
+ *   import("worker_threads").Worker} [options.creerFil]  injecté pour les cas, comme ce qui suit ;
+ * @param {number} [options.seuilMs]
+ * @param {number} [options.periodeMs]
+ * @param {(texte: string) => void} [options.dire]
  */
 function installerVeilleur({ app, chemin, etat, creerFil = (f, o) => new Worker(f, o), seuilMs = SEUIL_VEILLE_MS,
   periodeMs = PERIODE_MS, dire = (texte) => console.warn(texte) }) {
   const vue = new Int32Array(new SharedArrayBuffer(4));
+  /** @type {import("worker_threads").Worker | null} */
   let fil = null;
   let langue = etat.langue;
-  const tombe = (e) => {
+  // `e` : ce qu'un fil rend par « error », ou ce qu'un `catch` attrape, quoi que ce soit.
+  const tombe = (/** @type {any} */ e) => {
     fil = null;
     try { dire(`[attic] le veilleur du principal s'est arrêté : ${e && e.message ? e.message : e}`); } catch { /* jamais de levée */ }
   };
@@ -120,10 +138,19 @@ function installerVeilleur({ app, chemin, etat, creerFil = (f, o) => new Worker(
 /**
  * La boîte qui dit, au lancement, que la séance précédente est morte pendant un blocage : sur la première
  * fenêtre de l'application une fois chargée, une seule fois. Le journal et les boîtes sont écartés.
+ *
+ * @param {object} options
+ * @param {Pick<import("electron").App, "on" | "removeListener">} options.app
+ * @param {{ showMessageBox(...args: unknown[]): Promise<{ response: number }> | { response: number } }} options.boite
+ *   la boîte d'Attic ;
+ * @param {unknown} options.depuis  l'heure du blocage, telle que le journal la porte ;
+ * @param {(cle: string, valeurs?: Record<string, unknown>) => string} options.formuler
+ * @param {() => unknown} options.ouvrirJournal
+ * @param {(contenu: import("electron").WebContents) => boolean} [options.estAEcarter]
  */
 function direMortPendantUnBlocage({ app, boite, depuis, formuler, ouvrirJournal, estAEcarter = (_contenu) => false }) {
   let dit = false;
-  const ecouter = (_e, fenetre) => {
+  const ecouter = (/** @type {unknown} */ _e, /** @type {import("electron").BrowserWindow | null | undefined} */ fenetre) => {
     if (!fenetre || !fenetre.webContents) return;
     fenetre.webContents.once("did-finish-load", () => {
       if (dit || fenetre.isDestroyed() || estAEcarter(fenetre.webContents)) return;

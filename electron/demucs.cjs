@@ -14,6 +14,7 @@ const CHEVAUCHEMENT = 4410;
 
 const cacheSessions = new Map();
 
+/** @param {string} modelePath */
 async function obtenirSession(modelePath) {
   const existante = cacheSessions.get(modelePath);
   if (existante) return existante;
@@ -54,6 +55,13 @@ async function obtenirSession(modelePath) {
 // nbStems : 4 (htdemucs classique) ou 6 (htdemucs_6s avec guitare + piano).
 // Retourne { batterie, basse, voix, autre, guitare?, piano? }, chacun = [Float32Array G, Float32Array D]
 // (stems stéréo) ou null si le stem est silencieux.
+/**
+ * @param {string} modelePath
+ * @param {Float32Array[]} canaux
+ * @param {((pourcent: number) => void) | undefined} surProgres
+ * @param {number | undefined} chevauchement  en échantillons ; `CHEVAUCHEMENT` sans lui.
+ * @param {number} [nbStems]
+ */
 async function separerDemucs(modelePath, canaux, surProgres, chevauchement, nbStems = 4) {
   const session = await obtenirSession(modelePath);
   const nomEntree = session.inputNames[0];
@@ -113,6 +121,7 @@ async function separerDemucs(modelePath, canaux, surProgres, chevauchement, nbSt
     if (surProgres) surProgres(Math.round(((t + 1) / nbTranches) * 100));
   }
 
+  /** @type {Record<string, Float32Array[] | null>} */
   const resultat = {};
   for (let s = 0; s < nbStems; s++) {
     const g = new Float32Array(longueur);

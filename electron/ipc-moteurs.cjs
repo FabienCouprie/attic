@@ -249,6 +249,7 @@ function installerIpcMoteurs({
   // --- IPC : midi-model de SkyTNT, les deux graphes et leurs caches (processus principal) ---
   // La boucle, le tokeniseur et l'écriture du MIDI vivent dans la page : voir `skytnt.cjs`.
   const dossierSkytnt = () => resoudreRessource(path.join("oonx", PAQUET_SKYTNT.dossier), contexteRessources());
+  /** @type {(dossier: string | null) => dossier is string} */
   const paquetSkytntPresent = (dossier) => !!dossier
     && fs.existsSync(path.join(dossier, BASE_SKYTNT)) && fs.existsSync(path.join(dossier, TOKEN_SKYTNT));
   ipcMain.handle("skytnt:ouvrir", async (evenement, _options) => {

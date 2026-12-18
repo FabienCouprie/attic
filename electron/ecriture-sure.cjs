@@ -24,9 +24,20 @@ const PLACE_TENUE = new Set(["EPERM", "EBUSY", "EACCES"]);
 
 let numero = 0;
 /** Le temporaire d'une écriture : à côté de la cible, et propre à ce processus et à cet appel. */
-const temporaireDe = (chemin) => `${chemin}.${process.pid}-${Date.now().toString(36)}-${++numero}.attic-tmp`;
+const temporaireDe = (/** @type {string} */ chemin) => `${chemin}.${process.pid}-${Date.now().toString(36)}-${++numero}.attic-tmp`;
 
-/** Le registre qui n'inscrit rien, celui des appels qui n'en donnent pas. */
+/**
+ * Le registre des écritures en cours : `ouvrir` inscrit, et rend de quoi effacer l'inscription.
+ *
+ * @typedef {{ ouvrir(ecriture: { cible: string, temporaire: string, octets: number }):
+ *   Promise<() => Promise<void>> }} Registre
+ */
+
+/**
+ * Le registre qui n'inscrit rien, celui des appels qui n'en donnent pas.
+ *
+ * @type {Registre}
+ */
 const SANS_REGISTRE = { ouvrir: async (_ecriture) => async () => {} };
 
 /**
@@ -37,6 +48,11 @@ const SANS_REGISTRE = { ouvrir: async (_ecriture) => async () => {} };
  * L'ÉCRITURE S'INSCRIT AU REGISTRE avant d'ouvrir son temporaire, et s'en efface une fois finie, réussie
  * ou non (D70-A) : une mort entre les deux la laisse inscrite, et le lancement suivant efface son
  * temporaire et la dit. Voir `ecritures-interrompues.cjs`.
+ *
+ * @param {string} chemin
+ * @param {string | Uint8Array} donnees
+ * @param {typeof fs.promises} [fsp]
+ * @param {Registre} [registre]
  */
 async function ecrireSurement(chemin, donnees, fsp = fs.promises, registre = SANS_REGISTRE) {
   const octets = typeof donnees === "string" ? Buffer.from(donnees, "utf-8") : Buffer.from(donnees);
@@ -49,7 +65,14 @@ async function ecrireSurement(chemin, donnees, fsp = fs.promises, registre = SAN
   }
 }
 
-/** Le corps d'`ecrireSurement` : `octets` par `tmp`, renommé sur `chemin`, ou en place. */
+/**
+ * Le corps d'`ecrireSurement` : `octets` par `tmp`, renommé sur `chemin`, ou en place.
+ *
+ * @param {string} chemin
+ * @param {Uint8Array} octets
+ * @param {string} tmp
+ * @param {typeof fs.promises} fsp
+ */
 async function ecrireParUnTemporaire(chemin, octets, tmp, fsp) {
   const enPlace = async () => { await fsp.writeFile(chemin, octets); return "en-place"; };
   // UN LIEN SYMBOLIQUE S'ÉCRIT AU TRAVERS, comme avant : le renommer le remplacerait par un fichier.

@@ -327,7 +327,11 @@ const viderLesCachesDeDeveloppement = uneSeuleFois(async (sess) => {
   console.log("[attic] dev cache cleared (HTTP + V8 + storage)");
 });
 
-/** `nouvelle` : ouverte par « Nouvelle fenêtre », elle naît sur un canevas vide, sans fichier ; `reprise` : rouverte (D60-A). */
+/**
+ * `nouvelle` : ouverte par « Nouvelle fenêtre », elle naît sur un canevas vide, sans fichier ; `reprise` : rouverte (D60-A).
+ *
+ * @param {{ nouvelle?: boolean, reprise?: string | null }} [options]
+ */
 async function creerFenetre({ nouvelle = false, reprise = null } = {}) {
   // UNE VARIABLE LOCALE, ET NON LA VARIABLE DE MODULE : celle-ci serait réaffectée par une seconde
   // ouverture pendant l'attente du vidage, et cette fenêtre-ci chargerait alors la page de l'autre.

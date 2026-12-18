@@ -28,6 +28,8 @@
 // que lorsque la promesse a abouti sans qu'aucun événement ne soit passé.
 
 /** L'état neutre, celui d'une application qui n'a encore rien demandé. */
+/** @typedef {ReturnType<typeof etatNeutre>} EtatMaj */
+
 function etatNeutre() {
   return { disponible: false, version: "", notes: "", progression: 0, statut: "" };
 }
@@ -45,6 +47,8 @@ function etatVerification() {
  * vérification ne télécharge pas — mais l'état était écrasé, d'abord par le statut puis par une
  * progression remise à zéro. Un affichage qui ment sur l'avancement d'un téléchargement de
  * plusieurs minutes fait croire à une perte qui n'a pas eu lieu.
+ *
+ * @param {{ statut?: string } | null | undefined} etat
  */
 function peutEcraser(etat) {
   return etat?.statut !== "telechargement";
@@ -55,6 +59,10 @@ function peutEcraser(etat) {
  *
  * `resultat.updateInfo` NE RÉPOND PAS À LA QUESTION : il décrit la dernière version publiée, et il
  * est rendu même quand c'est celle qui tourne déjà. Seul `isUpdateAvailable` la tranche.
+ *
+ * @param {{ isUpdateAvailable?: boolean, updateInfo?: { version?: unknown, releaseNotes?: unknown } }
+ *   | null | undefined} resultat  ce que rend `checkForUpdates` d'electron-updater.
+ * @returns {EtatMaj}
  */
 function etatApresVerification(resultat) {
   if (!resultat || !resultat.isUpdateAvailable) return { ...etatNeutre(), statut: "a-jour" };
@@ -73,6 +81,10 @@ function etatApresVerification(resultat) {
  * `courant` est ce que les écouteurs ont déjà posé. S'ils ont tranché, on les garde : ils savent
  * davantage que le retour de la promesse, et notamment les notes de version. S'ils n'ont rien dit
  * — la promesse a abouti, aucun événement n'est passé —, on conclut du résultat.
+ *
+ * @param {EtatMaj | null | undefined} courant
+ * @param {Parameters<typeof etatApresVerification>[0]} resultat
+ * @returns {EtatMaj}
  */
 function etatApresAttente(courant, resultat) {
   return courant && courant.statut !== "verification" && courant.statut !== ""

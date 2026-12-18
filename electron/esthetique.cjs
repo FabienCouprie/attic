@@ -23,6 +23,7 @@ const FICHIER_MODELE = "audiobox-aesthetics.onnx";
 
 const sessions = new Map();
 
+/** @param {string} cheminModele */
 async function obtenirSession(cheminModele) {
   let session = sessions.get(cheminModele);
   if (!session) {
@@ -52,6 +53,10 @@ async function obtenirSession(cheminModele) {
  * Note une tranche. `signal` : Float32Array de 160 000 échantillons (16 kHz, mono) ;
  * `utiles` : nombre d'échantillons réels, le reste étant du remplissage.
  * Rend [CE, CU, PC, PQ].
+ *
+ * @param {string} cheminModele
+ * @param {Float32Array | null | undefined} signal  ce qui n'est pas une tranche entière est refusé ;
+ * @param {number} utiles
  */
 async function noterTranche(cheminModele, signal, utiles) {
   if (!(signal instanceof Float32Array) || signal.length !== ECHANTILLONS_TRANCHE) {

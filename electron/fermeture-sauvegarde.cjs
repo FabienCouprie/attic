@@ -38,8 +38,11 @@ function installerSauvegardeAvantFermeture({
   annulerMinuteur = clearTimeout,
   motif = () => "seance",
 } = /** @type {OptionsDeFermeture} */ ({})) {
-  const etat = { demandee: false, fermee: false, raison: null };
-  /** La fermeture commencée et pas finie : ses écoutes, et si une question la retient. */
+  const etat = { demandee: false, fermee: false, raison: /** @type {string | null} */ (null) };
+  /**
+   * La fermeture commencée et pas finie : ses écoutes, et si une question la retient.
+   * @type {{ retenue: boolean, nettoyer: () => void } | null}
+   */
   let enCours = null;
 
   // LES ÉCOUTES D'UNE FERMETURE PARTENT AVEC LA FENÊTRE (D65-A, décision de Fabien du 2026-12-14). MESURÉ
@@ -58,7 +61,7 @@ function installerSauvegardeAvantFermeture({
     etat.demandee = false;
   });
 
-  const fermerPourDeBon = (raison) => {
+  const fermerPourDeBon = (/** @type {string} */ raison) => {
     if (etat.fermee) return;
     etat.fermee = true;
     etat.raison = raison;
@@ -82,8 +85,10 @@ function installerSauvegardeAvantFermeture({
 
     // L'accusé est filtré sur son émetteur : deux fenêtres ouvertes partagent le même
     // canal, et celle qui répond ne doit pas faire fermer l'autre.
-    const deCetteFenetre = (evenementIpc) => !(evenementIpc && evenementIpc.sender && evenementIpc.sender !== fenetre.webContents);
-    const surPrete = (evenementIpc) => {
+    /** @typedef {{ sender?: unknown } | undefined} EvenementIpc */
+    const deCetteFenetre = (/** @type {EvenementIpc} */ evenementIpc) =>
+      !(evenementIpc && evenementIpc.sender && evenementIpc.sender !== fenetre.webContents);
+    const surPrete = (/** @type {EvenementIpc} */ evenementIpc) => {
       if (deCetteFenetre(evenementIpc)) fin("sauvegarde");
     };
     // UNE QUESTION EST POSÉE AVANT DE FERMER (D50-A, décision de Fabien du 2026-12-13) : une prise
@@ -91,12 +96,12 @@ function installerSauvegardeAvantFermeture({
     // répond ; « rester » rend la fenêtre telle quelle, et la fermeture suivante repassera par ici. Un
     // second clic ferme, `etat.demandee` étant levé ; un rendu qui meurt pendant la question abandonne la
     // fermeture (D65-A, plus haut).
-    const surRetenir = (evenementIpc) => {
+    const surRetenir = (/** @type {EvenementIpc} */ evenementIpc) => {
       if (!deCetteFenetre(evenementIpc)) return;
       annulerMinuteur(attente);
       sequence.retenue = true;
     };
-    const surAnnulee = (evenementIpc) => {
+    const surAnnulee = (/** @type {EvenementIpc} */ evenementIpc) => {
       if (!deCetteFenetre(evenementIpc)) return;
       nettoyer();
       etat.demandee = false;
@@ -111,7 +116,7 @@ function installerSauvegardeAvantFermeture({
     };
     const sequence = { retenue: false, nettoyer };
     enCours = sequence;
-    const fin = (raison) => {
+    const fin = (/** @type {string} */ raison) => {
       nettoyer();
       fermerPourDeBon(raison);
     };

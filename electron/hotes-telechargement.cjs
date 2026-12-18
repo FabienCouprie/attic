@@ -47,6 +47,8 @@ const HOTES_TELECHARGEMENT = [
  *
  * HTTPS SEUL : les cinq hotes le servent, et une redirection qui retomberait en clair serait un
  * affaiblissement qu'on n'a aucune raison d'accepter pour un telechargement de modele.
+ *
+ * @param {{ protocol: string, hostname?: string } | null | undefined} url  une `URL`, ou rien.
  */
 function hoteDeTelechargementAutorise(url) {
   if (!url || url.protocol !== "https:") return false;
@@ -68,7 +70,12 @@ const DEPARTS_TELECHARGEMENT = [
   { hote: "storage.googleapis.com", chemin: "/magentadata/" },
 ];
 
-/** Cette premiere adresse est-elle celle d'un point de controle publie, en HTTPS ? */
+/**
+ * Cette premiere adresse est-elle celle d'un point de controle publie, en HTTPS ?
+ *
+ * @param {{ protocol: string, hostname?: string, username?: string, password?: string,
+ *   pathname?: string } | null | undefined} url
+ */
 function departDeTelechargementAutorise(url) {
   if (!url || url.protocol !== "https:" || url.username || url.password) return false;
   const hote = String(url.hostname ?? "").toLowerCase();

@@ -25,12 +25,45 @@ const VOCAB = 3406;
 const BASE = { couches: 12, tetes: 16, dim: 64 };
 const TOKEN = { couches: 3, tetes: 4, dim: 256 };
 
-/** Une session ouverte et ses flux de cache. */
+/** @typedef {import("onnxruntime-node").InferenceSession} Session */
+/** @typedef {import("onnxruntime-node").Tensor} Tenseur */
+/** @typedef {Record<string, Tenseur>} Cache */
+/** @typedef {Pick<typeof ort, "Tensor">} Tenseurs */
+/**
+ * L'état d'un flux. Les sessions s'y réduisent à `run`, sur un dictionnaire de tenseurs.
+ *
+ * @typedef {object} EtatFlux
+ * @property {number} numero
+ * @property {{ run(entrees: Cache): Promise<Cache> }} sessionBase
+ * @property {{ run(entrees: Cache): Promise<Cache> }} sessionToken
+ * @property {Cache | null} baseCache
+ * @property {Cache | null} tokenCache
+ * @property {Promise<unknown>} file
+ */
+/**
+ * @typedef {object} PaquetOuvert
+ * @property {string} cle
+ * @property {Session} base
+ * @property {Session} token
+ * @property {string} fournisseur
+ * @property {string} paquet
+ * @property {string} dossier
+ * @property {Map<number, EtatFlux>} flux
+ * @property {number} prochainNumero
+ * @property {Promise<unknown>} file
+ */
+
+/**
+ * Une session ouverte et ses flux de cache.
+ *
+ * @type {PaquetOuvert | null}
+ */
 let ouvert = null;
+/** @type {{ cle: string, promesse: Promise<PaquetOuvert> } | null} */
 let ouverture = null;
 
-const nomsPast = (couches) => Array.from({ length: couches }, (_, i) => [`past_key_values.${i}.key`, `past_key_values.${i}.value`]).flat();
-const nomsPresent = (couches) => Array.from({ length: couches }, (_, i) => [`present.${i}.key`, `present.${i}.value`]).flat();
+const nomsPast = (/** @type {number} */ couches) => Array.from({ length: couches }, (_, i) => [`past_key_values.${i}.key`, `past_key_values.${i}.value`]).flat();
+const nomsPresent = (/** @type {number} */ couches) => Array.from({ length: couches }, (_, i) => [`present.${i}.key`, `present.${i}.value`]).flat();
 const PAST_BASE = nomsPast(BASE.couches);
 const PRESENT_BASE = nomsPresent(BASE.couches);
 const PAST_TOKEN = nomsPast(TOKEN.couches);
@@ -41,6 +74,9 @@ const PRESENT_TOKEN = nomsPresent(TOKEN.couches);
  * ici (34,5 s contre 3,9 s pour 48 événements, mesuré le 2026-12-17) : les caches qui grandissent à
  * chaque pas repassent entre hôte et carte à chaque jeton. Le nœud n'offre donc pas de réglage de
  * calcul.
+ *
+ * @param {string} cle
+ * @returns {Promise<PaquetOuvert>}
  */
 async function ouvrirDeFait(cle) {
   if (!fs.existsSync(path.join(cle, FICHIER_BASE)) || !fs.existsSync(path.join(cle, FICHIER_TOKEN))) {
@@ -62,7 +98,12 @@ async function ouvrirDeFait(cle) {
   };
 }
 
-/** Ouvre le paquet ; même dossier se réemploie. */
+/**
+ * Ouvre le paquet ; même dossier se réemploie.
+ *
+ * @param {string} dossier
+ * @returns {Promise<PaquetOuvert>}
+ */
 async function ouvrirModele(dossier) {
   const cle = path.resolve(dossier);
   if (ouvert && ouvert.cle === cle) return ouvert;
@@ -85,14 +126,29 @@ async function ouvrirModele(dossier) {
   }
 }
 
-/** L'état d'un flux : ses deux caches, et de quoi sérialiser ses pas. */
+/**
+ * L'état d'un flux : ses deux caches, et de quoi sérialiser ses pas.
+ *
+ * @param {number} numero
+ * @param {EtatFlux["sessionBase"]} sessionBase
+ * @param {EtatFlux["sessionToken"]} sessionToken
+ * @returns {EtatFlux}
+ */
 function creerEtatFlux(numero, sessionBase, sessionToken) {
   return { numero, sessionBase, sessionToken, baseCache: null, tokenCache: null, file: Promise.resolve() };
 }
 
-const entiers64 = (liste) => BigInt64Array.from(liste, (x) => BigInt(Math.trunc(Number(x))));
+const entiers64 = (/** @type {number[]} */ liste) => BigInt64Array.from(liste, (x) => BigInt(Math.trunc(Number(x))));
 
-/** Une entrée de cache présente, ou un tenseur vide de la bonne forme. */
+/**
+ * Une entrée de cache présente, ou un tenseur vide de la bonne forme.
+ *
+ * @param {Cache | null} cache
+ * @param {string} nom
+ * @param {number} tetes
+ * @param {number} dim
+ * @param {Tenseurs} [ortImpl]
+ */
 function cacheOuVide(cache, nom, tetes, dim, ortImpl = ort) {
   if (cache && cache[nom]) return cache[nom];
   return new ortImpl.Tensor("float32", new Float32Array(0), [1, tetes, 0, dim]);
@@ -102,6 +158,10 @@ function cacheOuVide(cache, nom, tetes, dim, ortImpl = ort) {
  * Avance le graphe de base sur `x` (événements nouveaux, chacun jusqu'à huit jetons) et rend le
  * vecteur caché du dernier événement, 1024 flottants. Le cache de base est remplacé par les
  * `present` que le graphe vient de rendre.
+ *
+ * @param {EtatFlux} etat
+ * @param {ArrayLike<unknown>[]} x
+ * @param {Tenseurs} [ortImpl]
  */
 async function avancerBase(etat, x, ortImpl = ort) {
   if (!Array.isArray(x) || x.length === 0) throw new Error("midi-model : une suite d'événements vide n'a pas de pas de base.");
@@ -111,17 +171,19 @@ async function avancerBase(etat, x, ortImpl = ort) {
   for (const row of x) {
     for (let j = 0; j < MAX_SEQ; j++) plats.push(Number(row[j] ?? 0));
   }
+  /** @type {Cache} */
   const entrees = { x: new ortImpl.Tensor("int64", entiers64(plats), [1, x.length, MAX_SEQ]) };
   for (const nom of PAST_BASE) entrees[nom] = cacheOuVide(etat.baseCache, nom, BASE.tetes, BASE.dim, ortImpl);
   const sortie = await etat.sessionBase.run(entrees);
   if (!sortie.hidden || !sortie.hidden.data) throw new Error("midi-model : sortie hidden absente du graphe de base.");
+  /** @type {Cache} */
   const cache = {};
   for (let i = 0; i < PAST_BASE.length; i++) {
     if (!sortie[PRESENT_BASE[i]]) throw new Error(`midi-model : sortie ${PRESENT_BASE[i]} absente du graphe de base.`);
     cache[PAST_BASE[i]] = sortie[PRESENT_BASE[i]];
   }
   etat.baseCache = cache;
-  const donnees = sortie.hidden.data;
+  const donnees = /** @type {Float32Array} */ (sortie.hidden.data);
   if (donnees.length % HIDDEN !== 0) throw new Error(`midi-model : vecteur caché de taille inattendue (${donnees.length}).`);
   return Float32Array.from(donnees.subarray(donnees.length - HIDDEN));
 }
@@ -129,9 +191,14 @@ async function avancerBase(etat, x, ortImpl = ort) {
 /**
  * Un pas du graphe de jetons. Avec `hidden` (1024 flottants), il commence un événement et le cache
  * de jetons est refait ; avec `jeton`, il poursuit l'événement courant. Rend 3406 logits.
+ *
+ * @param {EtatFlux} etat
+ * @param {{ hidden?: ArrayLike<number>, jeton?: unknown } | undefined} options
+ * @param {Tenseurs} [ortImpl]
  */
 async function avancerToken(etat, options, ortImpl = ort) {
   const { hidden, jeton } = options ?? {};
+  /** @type {Cache} */
   const entrees = {};
   if (hidden !== undefined) {
     if (!hidden || hidden.length !== HIDDEN) throw new Error(`midi-model : le vecteur caché doit porter ${HIDDEN} flottants.`);
@@ -147,13 +214,14 @@ async function avancerToken(etat, options, ortImpl = ort) {
   }
   const sortie = await etat.sessionToken.run(entrees);
   if (!sortie.y || !sortie.y.data) throw new Error("midi-model : sortie y absente du graphe de jetons.");
+  /** @type {Cache} */
   const cache = {};
   for (let i = 0; i < PAST_TOKEN.length; i++) {
     if (!sortie[PRESENT_TOKEN[i]]) throw new Error(`midi-model : sortie ${PRESENT_TOKEN[i]} absente du graphe de jetons.`);
     cache[PAST_TOKEN[i]] = sortie[PRESENT_TOKEN[i]];
   }
   etat.tokenCache = cache;
-  const donnees = sortie.y.data;
+  const donnees = /** @type {Float32Array} */ (sortie.y.data);
   if (donnees.length < VOCAB) throw new Error(`midi-model : logits de taille inattendue (${donnees.length}).`);
   return Float32Array.from(donnees.subarray(donnees.length - VOCAB));
 }
@@ -166,6 +234,10 @@ function demarrer() {
   return numero;
 }
 
+/**
+ * @param {number} numero
+ * @param {ArrayLike<unknown>[]} x
+ */
 function basePas(numero, x) {
   if (!ouvert) return Promise.reject(new Error("Le modèle midi-model n'est pas ouvert : rouvrir le paquet."));
   const etat = ouvert.flux.get(numero);
@@ -179,6 +251,10 @@ function basePas(numero, x) {
   return suite;
 }
 
+/**
+ * @param {number} numero
+ * @param {{ hidden?: ArrayLike<number>, jeton?: unknown } | undefined} options
+ */
 function tokenPas(numero, options) {
   if (!ouvert) return Promise.reject(new Error("Le modèle midi-model n'est pas ouvert : rouvrir le paquet."));
   const etat = ouvert.flux.get(numero);
@@ -192,6 +268,7 @@ function tokenPas(numero, options) {
   return suite;
 }
 
+/** @param {number} numero */
 function liberer(numero) {
   if (!ouvert) return;
   ouvert.flux.delete(numero);

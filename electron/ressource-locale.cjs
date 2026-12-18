@@ -46,6 +46,8 @@ const DOSSIERS_SERVIS = new Set(["magenta", "oonx"]);
  * LE CONTRÔLE DE REMONTÉE N'EST PAS DÉCORATIF : cette fonction transforme une chaîne venue de la
  * page en chemin de fichier. Un segment `..` permettrait de lire n'importe quoi sur le disque, et
  * un chemin absolu de même. Les deux sont refusés avant toute résolution.
+ *
+ * @param {unknown} url
  */
 function cheminRelatifDepuisUrl(url) {
   if (typeof url !== "string") return null;
@@ -81,7 +83,11 @@ function cheminRelatifDepuisUrl(url) {
   return segments.join("/");
 }
 
-/** Le type de contenu, déduit de l'extension. Les fragments de poids n'en ont pas. */
+/**
+ * Le type de contenu, déduit de l'extension. Les fragments de poids n'en ont pas.
+ *
+ * @param {string} relatif
+ */
 function typeDeContenu(relatif) {
   if (relatif.endsWith(".json")) return "application/json";
   return "application/octet-stream";
@@ -90,8 +96,9 @@ function typeDeContenu(relatif) {
 /**
  * Sert une requête du schéma depuis le disque.
  *
- * @param requete la requête du protocole.
- * @param resoudre une fonction `(cheminRelatif) => cheminAbsolu | null`, celle du dépôt.
+ * @param {{ url: string }} requete la requête du protocole.
+ * @param {(cheminRelatif: string) => string | null} resoudre une fonction
+ *        `(cheminRelatif) => cheminAbsolu | null`, celle du dépôt.
  */
 async function servir(requete, resoudre) {
   const relatif = cheminRelatifDepuisUrl(requete.url);

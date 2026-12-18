@@ -21,12 +21,21 @@
 // demarre Electron, et aucun cas ne peut le charger.
 const crypto = require("crypto");
 
-/** L'empreinte SHA-256 d'un texte, en hexadecimal. */
+/**
+ * L'empreinte SHA-256 d'un texte, en hexadecimal.
+ *
+ * @param {unknown} code
+ */
 function empreinteDuCode(code) {
   return crypto.createHash("sha256").update(String(code ?? ""), "utf8").digest("hex");
 }
 
-/** Les noms d'une liste de ports ou de reglages, dans la langue demandee. */
+/**
+ * Les noms d'une liste de ports ou de reglages, dans la langue demandee.
+ *
+ * @param {unknown} liste  telle que le manifeste la porte ;
+ * @param {boolean} en
+ */
 function noms(liste, en) {
   if (!Array.isArray(liste) || liste.length === 0) return en ? "none" : "aucun";
   return liste.map((p) => String((en && p?.nomEn) || p?.nom || "?")).join(", ");
@@ -37,6 +46,10 @@ function noms(liste, en) {
  *
  * TOUT CE QUI EST MONTRE VIENT DE L'ARCHIVE, et c'est dit : un manifeste peut porter le nom qu'il
  * veut. Seule l'empreinte ne se choisit pas, et c'est pourquoi elle figure en entier.
+ *
+ * @param {Record<string, any> | null | undefined} manifest  le `manifest.json` de l'archive, lu tel quel ;
+ * @param {unknown} executerCode
+ * @param {boolean} en
  */
 function resumerManifeste(manifest, executerCode, en) {
   const m = manifest || {};

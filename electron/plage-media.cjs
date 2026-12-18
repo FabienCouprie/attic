@@ -18,6 +18,7 @@ const path = require("path");
 const SCHEMA = "attic-fichier";
 
 /** Les conteneurs servis, avec le type que le lecteur attend. */
+/** @type {Readonly<Record<string, string>>} */
 const TYPES = {
   ".mp4": "video/mp4",
   ".m4v": "video/mp4",
@@ -26,7 +27,11 @@ const TYPES = {
   ".mkv": "video/x-matroska",
 };
 
-/** L'adresse d'un fichier du disque dans notre schéma. */
+/**
+ * L'adresse d'un fichier du disque dans notre schéma.
+ *
+ * @param {string} chemin
+ */
 function urlDeFichier(chemin) {
   // Le chemin entier devient le pointeur de l'adresse, encodé : un espace, un accent ou un dièse
   // dans un nom de film casserait l'analyse sans cela. Les séparateurs de Windows sont retournés,
@@ -34,7 +39,11 @@ function urlDeFichier(chemin) {
   return `${SCHEMA}://f/${encodeURI(chemin.replace(/\\/g, "/")).replace(/#/g, "%23").replace(/\?/g, "%3F")}`;
 }
 
-/** Le chemin du disque que porte une adresse de notre schéma, ou null. */
+/**
+ * Le chemin du disque que porte une adresse de notre schéma, ou null.
+ *
+ * @param {unknown} url
+ */
 function cheminDepuisUrl(url) {
   const texte = String(url ?? "");
   if (!texte.startsWith(`${SCHEMA}://`)) return null;
@@ -55,7 +64,11 @@ function cheminDepuisUrl(url) {
   return path.isAbsolute(natif) ? natif : null;
 }
 
-/** Le type d'un fichier servi, ou null si ce n'est pas un conteneur que nous servons. */
+/**
+ * Le type d'un fichier servi, ou null si ce n'est pas un conteneur que nous servons.
+ *
+ * @param {unknown} chemin
+ */
 function typeMedia(chemin) {
   return TYPES[path.extname(String(chemin ?? "")).toLowerCase()] ?? null;
 }
@@ -65,6 +78,9 @@ function typeMedia(chemin) {
  *
  * Rend `null` quand il n'y a pas d'en-tête (le fichier entier), et `{ invalide: true }` quand la
  * demande sort du fichier, ce à quoi un serveur répond 416 plutôt que d'inventer des octets.
+ *
+ * @param {string | null | undefined} entete  l'en-tête `Range`, tel que la requête le porte ;
+ * @param {number} taille  en octets.
  */
 function analyserPlage(entete, taille) {
   if (!entete) return null;

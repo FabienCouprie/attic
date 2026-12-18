@@ -47,7 +47,12 @@ const { surveillerLeRetard, PERIODE_MS } = require("./principal-occupe.cjs");
 /** D69-A : la marque qu'un second lancement laisse dans `userData`, lue à la fin d'un blocage. */
 const MARQUE_SECOND_LANCEMENT = "second-lancement.json";
 
-/** Écrit la marque d'un second lancement : son heure. Ne lève jamais. */
+/**
+ * Écrit la marque d'un second lancement : son heure. Ne lève jamais.
+ *
+ * @param {{ app: Pick<import("electron").App, "getPath">,
+ *   fs?: Pick<typeof import("fs"), "writeFileSync">, horloge?: () => number }} options
+ */
 function laisserLaMarque({ app, fs = require("fs"), horloge = () => Date.now() }) {
   try {
     fs.writeFileSync(path.join(app.getPath("userData"), MARQUE_SECOND_LANCEMENT), JSON.stringify({ t: new Date(horloge()).toISOString() }));
@@ -57,14 +62,18 @@ function laisserLaMarque({ app, fs = require("fs"), horloge = () => Date.now() }
 /**
  * Prend le verrou du profil.
  *
- * @param app          l'application d'Electron ;
- * @param fenetres     rend les fenêtres candidates, la principale d'abord ; les détruites sont sautées ;
- * @param creerFenetre crée une fenêtre quand il n'en reste aucune (macOS garde l'application sans) ;
- *                     pendant la sortie, c'est `app.relaunch()` qui répond (D55-A) ;
- * @param dire         écrit la ligne qui dit le second lancement au journal ;
- * @param marquer      laisse la marque d'un second lancement (D69-A) ;
- * @param surveiller   la minuterie qui voit la fin d'un blocage du principal (D69-A) ;
- * @param fs, horloge  injectés pour les cas.
+ * @param {object} options
+ * @param {import("electron").App} options.app  l'application d'Electron ;
+ * @param {() => (import("electron").BrowserWindow | null | undefined)[]} options.fenetres  rend les
+ *   fenêtres candidates, la principale d'abord ; les détruites sont sautées ;
+ * @param {() => unknown} options.creerFenetre  crée une fenêtre quand il n'en reste aucune (macOS
+ *   garde l'application sans) ; pendant la sortie, c'est `app.relaunch()` qui répond (D55-A) ;
+ * @param {(texte: string) => void} [options.dire]  écrit la ligne qui dit le second lancement au journal ;
+ * @param {typeof laisserLaMarque} [options.marquer]  laisse la marque d'un second lancement (D69-A) ;
+ * @param {typeof surveillerLeRetard} [options.surveiller]  la minuterie qui voit la fin d'un blocage du
+ *   principal (D69-A) ;
+ * @param {Pick<typeof import("fs"), "readFileSync" | "unlinkSync">} [options.fs]  injecté pour les cas ;
+ * @param {() => number} [options.horloge]  de même.
  * @returns `false` quand une autre instance tient le profil : l'appelant s'arrête alors, avant toute
  *          écriture, la marque de D69-A exceptée. `true` sinon, et un second lancement ramènera la fenêtre.
  */
@@ -114,7 +123,7 @@ function poserInstanceUnique({ app, fenetres, creerFenetre, dire = (texte) => co
   // D31-A, lui répond quand la marque date du blocage. Une marque plus ancienne, laissée par un second
   // lancement servi par `second-instance`, est effacée sans rien faire.
   const marque = () => path.join(app.getPath("userData"), MARQUE_SECOND_LANCEMENT);
-  const apresBlocage = ({ ms }) => {
+  const apresBlocage = (/** @type {{ ms: number }} */ { ms }) => {
     let lue;
     try { lue = JSON.parse(fs.readFileSync(marque(), "utf8")); } catch { return; }
     try { fs.unlinkSync(marque()); } catch { /* relue au prochain blocage, et trop vieille alors */ }
