@@ -136,6 +136,18 @@
       ],
       "message": "Beat Repeat / Stutter · 3.0 s"
     },
+    "billard-sonore": {
+      "parametres": {
+        "Billes": 4,
+        "Durée": 10,
+        "Graine": 1
+      },
+      "empreintes": [
+        null,
+        "0.074667452/0.735358000"
+      ],
+      "message": "4 billes · 23 impacts · 10.0 s · graine 1"
+    },
     "boite-groove": {
       "parametres": {
         "Graine": 1

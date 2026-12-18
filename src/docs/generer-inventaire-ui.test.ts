@@ -92,6 +92,8 @@ const SANS_LECTEUR_GENERIQUE_ET_SORTIE_AUDIO = [
   // Le rebond sonore partage la vue d'animation du cercle pulsant : son lecteur est celui de la vue,
   // calé sur l'animation, déclaré par `porteLecteur`.
   "rebond-sonore",
+  // Le billard sonore partage la même vue d'animation, avec son lecteur déclaré par `porteLecteur`.
+  "billard-sonore",
 ];
 
 // ET L'AUTRE SENS : UNE VUE QUI PORTE DÉJÀ UN LECTEUR DOIT LE DÉCLARER — relevé par Fabien : « le

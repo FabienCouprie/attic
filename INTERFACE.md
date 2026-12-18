@@ -18,7 +18,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 - **Lecteur générique** : `non` veut dire qu'une vue de ce composant déclare porter elle-même un
   moyen d'écouter, et que le nœud retire donc le sien.
 
-**564 composants**, dont **107** avec une vue propre et **11** sans lecteur générique.
+**565 composants**, dont **108** avec une vue propre et **12** sans lecteur générique.
 
 ## Les composants habillés d'une vue
 
@@ -29,6 +29,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 | Arbre rythmique | `arbre-rythmique` | ArbreRythmiqueVue | — | 620 × 280 | non | oui | non |
 | Attracteur / IFS | `attracteur-ifs` | VueAttracteurIFS | — | 320 × 480 | oui | oui | non |
 | Banque SFZ | `banque-sfz` | — | VueBanqueSfz | 240 × 140 | non | oui | non |
+| Billard sonore | `billard-sonore` | VueAnimationSvg | — | 300 × 470 | non | non | non |
 | Roue de Camelot | `camelot` | VueRenduImage | — | 320 × 480 | oui | oui | non |
 | Carte sonore | `carte-sonore` | VueCarteSonore | — | 240 × 118 | non | oui | non |
 | Générateur vidéo | `cercle-film` | VueFilmCercle | — | 240 × 118 | non | oui | non |

@@ -45,7 +45,7 @@ export type AffichageGalerie = { htmlPath?: string; pistes?: { nom: string; url:
 /** Le profil de goût d'un son, que « Goût », « Parfum » et « Accord mets » produisent. */
 export type AffichageProfilGout = { profilGout?: { gout: string; part: number }[] };
 
-/** L'animation SVG que « Cercle pulsant » et « Rebond sonore » dessinent. */
+/** L'animation SVG que « Cercle pulsant », « Rebond sonore » et « Billard sonore » dessinent. */
 export type AffichageAnimation = { animationSvg?: string };
 
 /** L'analyse esthétique d'un son, ou la comparaison de deux. */

@@ -774,6 +774,20 @@
     {"nom":"Feedback max","type":"curseur","defaut":80,"min":0,"max":95,"unite":"%"}
    ]
   },
+  "billard-sonore": {
+   "version": 1,
+   "entrees": [],
+   "sorties": [
+    {"nom":"Séquence","type":"sequence"},
+    {"nom":"Audio","type":"audio"}
+   ],
+   "reglages": [
+    {"nom":"Billes","type":"curseur","defaut":4,"min":2,"max":10},
+    {"nom":"Vitesse","type":"choix","defaut":"aleatoire","choix":["aleatoire","decroissante","croissante"]},
+    {"nom":"Durée","type":"curseur","defaut":30,"min":10,"max":60,"unite":"s"},
+    {"nom":"Graine","type":"curseur","defaut":0,"min":0,"max":999999,"graine":true}
+   ]
+  },
   "bitcrusher": {
    "version": 1,
    "entrees": [
