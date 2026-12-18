@@ -7219,6 +7219,19 @@
     {"nom":"Calcul","type":"choix","defaut":"","choix":["","CPU","Vulkan0","Vulkan1"],"optionsHeritees":{"CUDA 0":"","CUDA0":""}}
    ]
   },
+  "rebond-sonore": {
+   "version": 1,
+   "entrees": [],
+   "sorties": [
+    {"nom":"Séquence","type":"sequence"},
+    {"nom":"Audio","type":"audio"}
+   ],
+   "reglages": [
+    {"nom":"Vitesse","type":"choix","defaut":"aleatoire","choix":["aleatoire","decroissante","croissante"]},
+    {"nom":"Durée","type":"curseur","defaut":30,"min":10,"max":60,"unite":"s"},
+    {"nom":"Graine","type":"curseur","defaut":0,"min":0,"max":999999,"graine":true}
+   ]
+  },
   "recaler-niveau": {
    "version": 1,
    "entrees": [

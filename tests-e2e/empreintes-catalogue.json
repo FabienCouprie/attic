@@ -1187,6 +1187,17 @@
       ],
       "message": "Pulsars · fondamentale 110 Hz · formant 1100 Hz · cycle de service 10 %"
     },
+    "rebond-sonore": {
+      "parametres": {
+        "Durée": 10,
+        "Graine": 1
+      },
+      "empreintes": [
+        null,
+        "0.035944368/0.251960993"
+      ],
+      "message": "7 rebonds · 10.0 s · graine 1"
+    },
     "recaler-niveau": {
       "entreesAudio": [
         0,

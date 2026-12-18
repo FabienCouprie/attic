@@ -426,6 +426,12 @@
     "entreeRequiseAutre": false
   },
   {
+    "id": "rebond-sonore",
+    "vue": "VueAnimationSvg",
+    "entreeAudio": false,
+    "entreeRequiseAutre": false
+  },
+  {
     "id": "rendu-image",
     "vue": "VueRenduImage",
     "entreeAudio": false,

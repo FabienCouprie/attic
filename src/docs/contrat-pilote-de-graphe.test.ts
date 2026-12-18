@@ -280,6 +280,10 @@ describe("le pilote de graphe", () => {
     // « MÉLANGE SOUNDFONT » Y PREND `semerEtLancer`, `relancerEtAttendre` ET `etatDesNoeuds` : un MIDI
     // engendré en amont, trois couches rendues au SoundFont, puis le point rouge déplacé pendant que le
     // lecteur vivant joue. Le journal des nœuds Web Audio est posé par `addInitScript`, hors du pilote.
+    //
+    // « REBOND SONORE » Y PREND `semerEtLancer`, `relancerEtAttendre` ET `etatDesNoeuds` : le nœud se
+    // lance seul, son animation et son lecteur se posent, puis un changement de vitesse par l'inspecteur
+    // et une relance changent le tracé affiché.
     expect(appelants.sort(), "les appelants déclarés du pilote")
       .toEqual(["boucle-dans-lot-dans-application.spec.ts",
         "boucle-reprise-dans-application.spec.ts", "camelot-image.spec.ts",
@@ -298,7 +302,8 @@ describe("le pilote de graphe", () => {
         "montage-gains-pistes.spec.ts", "montage-piste-branchee.spec.ts",
         "paquet-attic-dans-application.spec.ts", "partition-guitare-dans-application.spec.ts",
         "partition-piano-dans-application.spec.ts", "prise-midi-dans-application.spec.ts",
-        "profondeur-dans-application.spec.ts", "recablage-dans-application.spec.ts",
+        "profondeur-dans-application.spec.ts", "rebond-sonore-dans-application.spec.ts",
+        "recablage-dans-application.spec.ts",
         "rendu-image-taille-dans-application.spec.ts",
         "restaurer-dans-application.spec.ts",
         "sorties-extensibles-dans-application.spec.ts", "svg-vers-pdf-dans-application.spec.ts",

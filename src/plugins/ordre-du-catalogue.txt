@@ -170,6 +170,7 @@ selecteur-multi-zones-midi
 extraire-zones-midi
 melangeur-logistique
 melange-soundfont
+rebond-sonore
 visualiseur-forme-onde
 convertisseur-audio
 convertisseur-mp3-wav

@@ -18,7 +18,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 - **Lecteur générique** : `non` veut dire qu'une vue de ce composant déclare porter elle-même un
   moyen d'écouter, et que le nœud retire donc le sien.
 
-**563 composants**, dont **106** avec une vue propre et **10** sans lecteur générique.
+**564 composants**, dont **107** avec une vue propre et **11** sans lecteur générique.
 
 ## Les composants habillés d'une vue
 
@@ -95,6 +95,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 | Pure Data | `pure-data` | VueUploadPd | — | 240 × 118 | non | oui | non |
 | Python Processor | `python-processor` | VuePythonProcessor | — | 380 × 300 | non | oui | non |
 | Quiz | `quiz` | Quiz | — | 400 × 500 | non | oui | non |
+| Rebond sonore | `rebond-sonore` | VueAnimationSvg | — | 300 × 470 | non | non | non |
 | Rendu image | `rendu-image` | VueRenduImage | — | 320 × 320 | oui | oui | non |
 | Filtre + réponse | `reponse-filtre` | VueReponseFiltre | — | 420 × 300 | non | oui | non |
 | Réverbération à convolution (IR) | `reverbe-convolution` | — | VueUploadIR | 240 × 118 | non | oui | non |

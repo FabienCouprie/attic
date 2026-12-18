@@ -1841,6 +1841,7 @@ const DICO_RUNTIME: Record<string, Record<Langue, string>> = {
   "msg.ollamaGraphRepli": { fr: "(Ollama indisponible, repli sur mots-clés)", en: "(Ollama unavailable, fallback to keywords)" },
   "msg.aucun_midi": { fr: "Aucun MIDI.", en: "No MIDI." },
   "msg.melange_soundfont.resultat": { fr: "Mélange SoundFont · {__VAR_0__} s", en: "SoundFont Blend · {__VAR_0__} s" },
+  "msg.rebond_sonore.resultat": { fr: "{__VAR_0__} rebonds · {__VAR_1__} s · graine {__VAR_2__}", en: "{__VAR_0__} bounces · {__VAR_1__} s · seed {__VAR_2__}" },
   "msg.la_vitesse_doit_tre_positive": { fr: "La vitesse doit être positive.", en: "The speed must be positive." },
   "msg.vitesse_x_var_0_var_1_s": { fr: "Vitesse x{__VAR_0__} · {__VAR_1__}s", en: "Speed x{__VAR_0__} · {__VAR_1__}s" },
   "msg.vitesse_x_course": { fr: "Vitesse x{__VAR_0__} à x{__VAR_1__} · {__VAR_2__}s", en: "Speed x{__VAR_0__} to x{__VAR_1__} · {__VAR_2__}s" },
