@@ -295,7 +295,8 @@ Ceux-là ne dépendent d'aucun harnais : `npx vitest run` les heurte tous.
   qu'aucun champ du type des options d'un module audio ne reste sans lecteur** —, **le fichier de
   configuration — qu'aucune de ses clés ne reste sans lecteur ni sans sa ligne dans `CONFIGURATION.md`** —,
   **le processus principal sans `any` implicite — qu'aucun fichier d'`electron/` hors de sa dette, et
-  donc aucun `.cjs` neuf, ne laisse un paramètre sans type, la dette ne pouvant que décroître** —,
+  donc aucun `.cjs` neuf, ne laisse un paramètre sans type, et qu'aucun fichier en dette n'en prenne
+  un de plus : chacun a son plafond d'erreurs, qui ne fait que baisser** —,
   **les indices du moteur — que chacun soit porté par une vraie fiche d'un exemple que jouent le journal
   de passe et la base du son, ou déclaré non éprouvé ou hors de portée avec sa raison** —, **les gammes
   tenues — chaque réglage de gamme du registre est éprouvé sur ce que son nœud rend, sous chaque
