@@ -125,8 +125,10 @@ If you still have an old `GH_TOKEN` classic personal access token used for previ
 ### Tests & Lint
 
 ```bash
-npm test     # Vitest — the full unit test suite
-npm run lint # oxlint
+npm test          # Vitest — the full unit test suite
+npm run lint      # oxlint
+npm run types     # type-check every project, incrementally, while you work
+npx tsc -b        # the reference type check, from scratch
 ```
 
 ## ONNX Models

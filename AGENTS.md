@@ -19,6 +19,10 @@ Dans cet ordre, et les cinq étapes :
 npx tsc -b
 ```
 
+Pendant le travail, `npm run types` vérifie les mêmes projets plus vite, en gardant un état d'une
+passe à l'autre. Il ne remplace pas cette étape. Aucun `tsconfig` n'active `incremental` : `tsc -b`
+sortirait à 0 sur une erreur née d'un autre projet (`scripts/types.mjs` dit la mesure).
+
 ```bash
 npx oxlint
 ```
