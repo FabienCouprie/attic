@@ -24,10 +24,11 @@ const EXTENSIONS_AUDIO = [".mp3", ".wav", ".flac", ".ogg", ".m4a", ".aac", ".wma
 /**
  * Les fichiers d'un dossier dont l'extension est demandée, la casse ignorée.
  *
- * @param chemin   le dossier, déjà résolu ;
- * @param options  `extensions` (avec leur point ; l'audio et le MIDI par défaut) et `recursif`
+ * @param {string} chemin   le dossier, déjà résolu ;
+ * @param {import("../types/canaux-des-fichiers").OptionsDeListe} [options]
+ *                 `extensions` (avec leur point ; l'audio et le MIDI par défaut) et `recursif`
  *                 (les sous-dossiers aussi, à toute profondeur) ;
- * @returns `{ nom, chemin }` par fichier, trié par nom ; en descente, `{ nom, chemin, relatif }`,
+ * @returns {Promise<import("../types/canaux-des-fichiers").FichierListe[]>} `{ nom, chemin }` par fichier, trié par nom ; en descente, `{ nom, chemin, relatif }`,
  *          `relatif` étant le chemin sous le dossier de départ, séparé par `/`, et le tri se faisant
  *          sur lui.
  */
@@ -35,7 +36,12 @@ async function listerDossier(chemin, options = {}) {
   const demandees = Array.isArray(options?.extensions) && options.extensions.length > 0 ? options.extensions : EXTENSIONS_AUDIO;
   const extensions = demandees.map((e) => String(e).toLowerCase());
   const recursif = options?.recursif === true;
+  /** @type {import("../types/canaux-des-fichiers").FichierListe[]} */
   const resultats = [];
+  /**
+   * @param {string} dossier
+   * @param {string} relatif
+   */
   async function parcourir(dossier, relatif) {
     let entrees;
     try {
@@ -54,7 +60,7 @@ async function listerDossier(chemin, options = {}) {
     }
   }
   await parcourir(chemin, "");
-  const cle = (r) => r.relatif ?? r.nom;
+  const cle = (/** @type {import("../types/canaux-des-fichiers").FichierListe} */ r) => r.relatif ?? r.nom;
   resultats.sort((a, b) => cle(a).localeCompare(cle(b)));
   return resultats;
 }
