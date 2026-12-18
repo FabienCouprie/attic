@@ -39,15 +39,30 @@ const { listerDossier } = require("./lister-dossier.cjs");
 /**
  * Installe les vingt et un canaux `fichier:`, `dossier:`, `exemples:` et `mp3:`.
  *
- * @param ipcMain               le récepteur des IPC, déjà emballé par `main.cjs` ;
- * @param app                   pour l'empaquetage, `userData`, « Documents » ;
- * @param BrowserWindow         pour rattacher un dialogue à la fenêtre qui le demande ;
- * @param dialog                pour le message d'un exemple désigné au dialogue d'enregistrement ;
- * @param shell                 pour ouvrir un chemin dans l'application par défaut ;
- * @param showSaveDialogSuivi   le dialogue d'enregistrement de `main.cjs`, qui accorde la racine ;
- * @param showOpenDialogSuivi   le dialogue d'ouverture de `main.cjs`, qui accorde la racine ;
- * @param contexteRessources    le contexte de résolution des chemins de ressources de `main.cjs` ;
- * @param registreEcritures     le registre des écritures en cours (D70-A), voir `ecritures-interrompues.cjs`.
+ * LA FORME DE CHAQUE CANAL est dans `types/canaux-des-fichiers.ts` : le type d'`ipcMain` la fait vérifier à
+ * chaque `handle`, paramètres et réponse, et le préchargement lit la même.
+ *
+ * @typedef {import("electron").BrowserWindow | null} Fenetre
+ *
+ * @param {object} options
+ * @param {import("../types/ipc-du-principal").Recepteur<import("../types/canaux-des-fichiers").CanauxDesFichiers>} options.ipcMain
+ *   le récepteur des IPC, déjà emballé par `main.cjs` ;
+ * @param {Pick<import("electron").App, "isPackaged" | "getPath" | "getLocale">} options.app
+ *   pour l'empaquetage, `userData`, « Documents » ;
+ * @param {Pick<typeof import("electron").BrowserWindow, "fromWebContents">} options.BrowserWindow
+ *   pour rattacher un dialogue à la fenêtre qui le demande ;
+ * @param {Pick<import("electron").Dialog, "showMessageBox">} options.dialog
+ *   pour le message d'un exemple désigné au dialogue d'enregistrement ;
+ * @param {Pick<import("electron").Shell, "openPath">} options.shell
+ *   pour ouvrir un chemin dans l'application par défaut ;
+ * @param {(fenetre: Fenetre, options: import("electron").SaveDialogOptions) => Promise<import("electron").SaveDialogReturnValue>} options.showSaveDialogSuivi
+ *   le dialogue d'enregistrement de `main.cjs`, qui accorde la racine ;
+ * @param {(fenetre: Fenetre, options: import("electron").OpenDialogOptions) => Promise<import("electron").OpenDialogReturnValue>} options.showOpenDialogSuivi
+ *   le dialogue d'ouverture de `main.cjs`, qui accorde la racine ;
+ * @param {() => import("./chemins-ressources.cjs").ContexteRessources} options.contexteRessources
+ *   le contexte de résolution des chemins de ressources de `main.cjs` ;
+ * @param {import("./ecriture-sure.cjs").Registre} [options.registreEcritures]
+ *   le registre des écritures en cours (D70-A), voir `ecritures-interrompues.cjs`.
  * @returns `dossierDeTravailParDefaut`, que le démarrage appelle pour déclarer la racine.
  */
 function installerIpcFichiers({
@@ -62,6 +77,10 @@ function installerIpcFichiers({
    * dialogue reste possible à chaque tour, et rien n'est alors écrit. LE MESSAGE VIENT DU RENDU,
    * traduit, par `messageExemple` ; le repli suit la langue du système. LE DOSSIER AUSSI, par
    * `dossierTravail` ; le repli est celui que l'application calcule.
+   *
+   * @param {import("electron").IpcMainInvokeEvent} event
+   * @param {import("../types/canaux-des-fichiers").OptionsDEnregistrement} options
+   * @param {string} canal
    */
   async function dialogueHorsDesExemples(event, options, canal) {
     const fenetre = fenetreDe(BrowserWindow, event);
@@ -185,7 +204,8 @@ function installerIpcFichiers({
     const vB = ecritureAutorisee(choisi);
     inscrireChemin("sauvegarder-binaire", choisi, vB.ok, true);
     if (!vB.ok) { console.error(`[attic] fichier:sauvegarder-binaire REFUSE: ${choisi} — ${vB.raison}`); return null; }
-    const buf = Buffer.from(buffer);
+    // `Buffer.from` prend aussi un `ArrayBuffer` : le transtypage, ici et plus bas, choisit une surcharge.
+    const buf = Buffer.from(/** @type {Uint8Array} */ (buffer));
     await fs.promises.writeFile(choisi, buf);
     return choisi;
   });
@@ -206,7 +226,9 @@ function installerIpcFichiers({
     try {
       // En production, résoudre les chemins relatifs vers resourcesPath
       const chemin = resoudreRessource(cheminDossier, contexteRessources());
-      return await listerDossier(chemin, options);
+      // Un `null` (chemin vide ou sans racine) fait lever la lecture, et le `catch` rend `null` : le
+      // transtypage ne le dit qu'à TypeScript.
+      return await listerDossier(/** @type {string} */ (chemin), options);
     } catch {
       return null;
     }
@@ -278,7 +300,7 @@ function installerIpcFichiers({
         }
         fs.mkdirSync(dir, { recursive: true });
       }
-      const data = typeof buffer === "string" ? Buffer.from(buffer, "utf-8") : Buffer.from(buffer);
+      const data = typeof buffer === "string" ? Buffer.from(buffer, "utf-8") : Buffer.from(/** @type {Uint8Array} */ (buffer));
       // PAR UN TEMPORAIRE RENOMMÉ, et non plus en place : une mort pendant l'écriture laissait le projet
       // coupé, illisible (D18-A). Un fichier tenu par un autre programme s'écrit en place, comme avant.
       const mode = await ecrireSurement(chemin, data, undefined, registreEcritures);

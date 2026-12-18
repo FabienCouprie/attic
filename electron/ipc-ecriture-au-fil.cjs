@@ -20,7 +20,11 @@ const { ecritureAutorisee, inscrireChemin } = require("./chemin-sur.cjs");
 const { verdictRacine, racinesConnues } = require("./capacites-chemins.cjs");
 const { verdictExemple } = require("./exemples-proteges.cjs");
 
-/** Le verdict d'une écriture par morceau sur `chemin`, inscrit au journal des chemins sous `quoi`. */
+/**
+ * Le verdict d'une écriture par morceau sur `chemin`, inscrit au journal des chemins sous `quoi`.
+ * @param {string} quoi
+ * @param {string} chemin
+ */
 function verdictDuMorceau(quoi, chemin) {
   const verdict = ecritureAutorisee(chemin);
   const exemple = verdict.ok ? verdictExemple(chemin) : { ok: true };
@@ -34,7 +38,10 @@ function verdictDuMorceau(quoi, chemin) {
   return morceauAccepte;
 }
 
-/** La taille d'un fichier ordinaire, ou `null` s'il n'y en a pas. */
+/**
+ * La taille d'un fichier ordinaire, ou `null` s'il n'y en a pas.
+ * @param {string} chemin
+ */
 async function tailleDuFichier(chemin) {
   try {
     const s = await fs.promises.stat(chemin);
@@ -45,9 +52,9 @@ async function tailleDuFichier(chemin) {
 }
 
 /**
- * Installe `fichier:ajouter` et `fichier:reecrire`.
+ * Installe `fichier:ajouter` et `fichier:reecrire`. `ipcMain` est déjà emballé par `main.cjs`.
  *
- * @param ipcMain le récepteur des IPC, déjà emballé par `main.cjs`.
+ * @param {{ ipcMain: import("../types/ipc-du-principal").Recepteur<import("../types/canaux-des-fichiers").CanauxDesFichiers> }} options
  */
 function installerIpcEcritureAuFil({ ipcMain }) {
   // --- IPC : ajouter des octets au bout d'un fichier qui existe ---
@@ -58,7 +65,8 @@ function installerIpcEcritureAuFil({ ipcMain }) {
       return null;
     }
     try {
-      await fs.promises.appendFile(chemin, Buffer.from(buffer));
+      // `Buffer.from` prend aussi un `ArrayBuffer` : le transtypage, ici et plus bas, choisit une surcharge.
+      await fs.promises.appendFile(chemin, Buffer.from(/** @type {Uint8Array} */ (buffer)));
       return chemin;
     } catch (err) {
       console.error(`[attic] fichier:ajouter ECHEC: ${chemin} — ${err?.message || err}`);
@@ -69,7 +77,7 @@ function installerIpcEcritureAuFil({ ipcMain }) {
   // --- IPC : remplacer des octets d'un fichier qui existe, sans l'allonger ---
   ipcMain.handle("fichier:reecrire", async (_event, { chemin, position, buffer }) => {
     if (typeof chemin !== "string" || !verdictDuMorceau("reecrire", chemin)) return null;
-    const donnees = Buffer.from(buffer);
+    const donnees = Buffer.from(/** @type {Uint8Array} */ (buffer));
     const taille = await tailleDuFichier(chemin);
     // RÉÉCRIRE N'ALLONGE PAS : une position hors du fichier laisserait un trou de zéros que personne
     // n'a demandé, et un fichier valide en apparence.

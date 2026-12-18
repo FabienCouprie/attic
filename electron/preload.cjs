@@ -3,7 +3,12 @@
 // voisin, et une seule ligne fautive fait échouer le fichier ENTIER, donc `window.api` avec lui.
 // L'application perd alors tous ses boutons d'un coup, sans message. Ce qui doit être partagé avec
 // le processus principal passe par l'IPC, ou est réécrit côté fenêtre sous garde d'un test.
-const { contextBridge, ipcRenderer, webUtils } = require("electron");
+//
+// LES TYPES N'EN SONT PAS : `types/ipc-du-principal.ts` dit ce que chaque canal prend et rend, et
+// `types/canaux-des-fichiers.ts` ce que la page reçoit pour lire et écrire. Lus par `tsc` seul, en
+// commentaire, ils ne requièrent rien. Les autres familles de canaux n'y sont pas encore.
+const { contextBridge, ipcRenderer, webUtils } =
+  /** @type {Omit<typeof import("electron"), "ipcRenderer"> & { ipcRenderer: import("../types/ipc-du-principal").Appelant }} */ (require("electron"));
 
 // D23-A′ (décision de Fabien du 2026-12-13) : L'ADRESSE `data:` D'UN GROS SON TUAIT LA PAGE, à chaque
 // ouverture d'un projet qui le nommait. Mesuré dans Electron 43, `FileReader.readAsDataURL` seul :
@@ -17,9 +22,9 @@ const { contextBridge, ipcRenderer, webUtils } = require("electron");
 const ADRESSE_DATA_MAX = 536_870_888;
 
 /** La longueur de l'adresse que `readAsDataURL` écrirait : « data: », le type, « ;base64, », le base64. */
-const longueurAdresseData = (octets, type) => 13 + (type || "application/octet-stream").length + 4 * Math.ceil(octets / 3);
+const longueurAdresseData = (/** @type {number} */ octets, /** @type {string} */ type) => 13 + (type || "application/octet-stream").length + 4 * Math.ceil(octets / 3);
 
-contextBridge.exposeInMainWorld("api", {
+contextBridge.exposeInMainWorld("api", /** @satisfies {import("../types/canaux-des-fichiers").PontDesFichiers & Record<string, unknown>} */ ({
   platform: process.platform,
 
   // Résout le chemin disque absolu d'un File choisi via <input type=file>.
@@ -329,4 +334,4 @@ contextBridge.exposeInMainWorld("api", {
   // D31-A : l'appel léger par lequel la page sait si le principal lui répond encore. Voir
   // `electron/principal-occupe.cjs` et `src/ui/principal-occupe.ts`.
   pouls: () => ipcRenderer.invoke("principal:pouls"),
-});
+}));
