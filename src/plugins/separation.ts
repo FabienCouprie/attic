@@ -33,7 +33,7 @@ const separateurSixPistes: FicheAudio[] = ([
     async executer(ctx) {
       const a = entreeAudio(ctx, 0, { sorties: 6 }); if (sansEntree(a)) return a;
       const modele = ctx.paramTexte("Modèle","Demucs (HT)");
-      const api = (window as any).api;
+      const api = window.api;
       const nulls6 = [null,null,null,null,null,null];
 
       // TROIS PAQUETS POUR CE SEUL NŒUD — les deux Demucs et le MDX — et le réglage « Modèle » dit

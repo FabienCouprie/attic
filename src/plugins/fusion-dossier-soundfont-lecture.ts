@@ -18,16 +18,13 @@ import { Respiration } from "../core/respirer";
 import { analyserSF2 } from "../audio/soundfont";
 import { rangsDuFichier } from "../audio/sf2-fusion-octets";
 import type { PresetLu } from "../audio/sf2-fusion-dossier";
+import type { PontDesFichiers } from "../../types/canaux-des-fichiers";
 import { octetsLus } from "./partition-source";
 
 const en = () => langueCourante() === "en";
 
 /** Ce que le nœud demande au pont de l'application de bureau. */
-export interface PontDuDossier {
-  lireDossier: (chemin: string, options: { extensions: string[]; recursif: boolean }) => Promise<Array<{ nom: string; chemin: string; relatif?: string }> | null>;
-  lireBinaire: (chemin: string) => Promise<unknown>;
-  ecrireFichier: (chemin: string, donnees: unknown) => Promise<unknown>;
-}
+export type PontDuDossier = Pick<PontDesFichiers, "lireDossier" | "lireBinaire" | "ecrireFichier">;
 
 /** Un fichier gardé pour la fusion : son chemin sous le dossier, ses octets et ses presets. */
 export interface FichierRetenu { relatif: string; octets: ArrayBuffer; presets: PresetLu[] }

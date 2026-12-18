@@ -168,7 +168,7 @@ export const fiches: FicheAudio[] = ([
         docEn: "Maximum script execution time (in seconds)." },
     ],
     async executer(ctx) {
-      const api = (window as any).api;
+      const api = window.api;
       if (!api?.juliaInfo) return { valeurs: [null, null, null], message: traduire("msg.n_cessite_electron") };
 
       const info = await api.juliaInfo();
@@ -186,7 +186,7 @@ export const fiches: FicheAudio[] = ([
       // l'utilisateur) : l'honorer d'abord, ne re-demander le défaut au main
       // que s'il est vide. Voir python-processor pour l'await obligatoire.
       const tmpDir = (typeof ctx.repertoireTravail === "string" && ctx.repertoireTravail.trim())
-        || await (window as any).api?.obtenirRepertoireTravail?.();
+        || await window.api?.obtenirRepertoireTravail?.();
       if (!tmpDir) return { valeurs: [null, null, null], erreur: true, message: traduire("msg.aucun_r_pertoire_de_travail_inscriptible_droits_insuffisants") };
 
       let inputPath: string | null = null;

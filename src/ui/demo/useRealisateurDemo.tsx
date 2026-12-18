@@ -65,7 +65,7 @@ const image = () => new Promise<void>((ok) => {
 });
 
 async function ouvrirCapture(): Promise<MediaStream> {
-  const api = (window as any).api;
+  const api = window.api;
   if (api) {
     if (!api.captureMaFenetre) throw new Error(traduire("demoApp.redemarrer"));
     const id = await api.captureMaFenetre();

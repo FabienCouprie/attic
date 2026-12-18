@@ -69,7 +69,7 @@ export function usePreferencesAtelier() {
   useEffect(() => {
     if (repertoire) return;
     (async () => {
-      const w = await (window as any).api?.obtenirRepertoireTravail?.();
+      const w = await window.api?.obtenirRepertoireTravail?.();
       if (w) setRepertoire(w);
     })();
     // Exécuté une seule fois au montage ; le garde interne évite d'écraser un choix.

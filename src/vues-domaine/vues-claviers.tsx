@@ -193,7 +193,7 @@ export function ClavierSfz({ id, data }: VueProps) {
 
   /** Charge un `.sfz` designe par l'utilisateur, et retient son chemin dans le noeud. */
   async function choisirFichier() {
-    const api = (window as any).api;
+    const api = window.api;
     if (!api?.ouvrirFichier) { setErreur(traduire("msg.n_cessite_electron")); return; }
     setErreur("");
     const choix = await api.ouvrirFichier({ filters: [{ name: "SFZ", extensions: ["sfz"] }] });
@@ -327,7 +327,7 @@ export function VueBanqueSfz({ id, data }: VueProps) {
   const nom = (data.sfzNom as string | undefined) ?? (data.sfzChemin as string | undefined);
 
   async function choisir() {
-    const api = (window as any).api;
+    const api = window.api;
     if (!api?.ouvrirFichier) { setErreur(traduire("msg.n_cessite_electron")); return; }
     setErreur("");
     const choix = await api.ouvrirFichier({ filters: [{ name: "SFZ", extensions: ["sfz"] }] });

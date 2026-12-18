@@ -16,7 +16,7 @@ import { useGestes } from "../ui/gestes-noeud";
 export function VueLecteurMusique({ id, data }: VueProps) {
   const { t } = useI18n();
   const gestes = useGestes();
-  const api = (window as { api?: any }).api;
+  const api = window.api;
   const [fichiers, setFichiers] = useState<{ nom: string; chemin: string }[] | null>(null);
   const [chargement, setChargement] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);

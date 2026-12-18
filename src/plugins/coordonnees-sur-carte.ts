@@ -84,7 +84,7 @@ export const fiches: FicheAudio[] = ([
         doc: "Graine du décor procédural (0 = décor différent à chaque exécution). Ne change pas la position des points, calquée sur les coordonnées reçues.", docEn: "Procedural backdrop seed (0 = different backdrop each run). Does not affect point position, which follows the received coordinates." },
     ],
     async executer(ctx) {
-      const api = (window as any).api;
+      const api = window.api;
       if (!api?.ecrireFichier) return { valeurs: [], erreur: true, message: traduire("msg.n_cessite_electron") };
 
       const coordonnees = parserJson<CoordEntree>(ctx.entree(1));

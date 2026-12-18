@@ -166,7 +166,7 @@ export function CaptureSystemeInspecteur(p: PropsSon) {
 
   const demarrer = async () => {
     try {
-      const api = (window as any).api;
+      const api = window.api;
       // En Electron : utiliser desktopCapturer via IPC
       if (api?.captureSources) {
         const sources = await api.captureSources();

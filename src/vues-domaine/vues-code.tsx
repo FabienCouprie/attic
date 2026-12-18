@@ -37,7 +37,7 @@ export function VuePythonProcessor({ id, data }: VueProps) {
 
   // Vérifier Python au montage
   useEffect(() => {
-    const api = (window as any).api;
+    const api = window.api;
     if (api?.pythonInfo) {
       api.pythonInfo().then((info: any) => setPyInfo(info));
     }
@@ -45,7 +45,7 @@ export function VuePythonProcessor({ id, data }: VueProps) {
 
   // Configurer le chemin Python
   const configurerPython = async () => {
-    const api = (window as any).api;
+    const api = window.api;
     if (!api?.pythonChoisirExecutable) return;
     // LA BOÎTE NATIVE RETIENT ELLE-MÊME LE CHOIX (D10-A) : `null` si elle a été fermée.
     const result = await api.pythonChoisirExecutable();
@@ -101,14 +101,14 @@ export function VueJuliaProcessor({ id, data }: VueProps) {
   const [jlInfo, setJlInfo] = useState<{ disponible: boolean; chemin: string; version: string } | null>(null);
 
   useEffect(() => {
-    const api = (window as any).api;
+    const api = window.api;
     if (api?.juliaInfo) {
       api.juliaInfo().then((info: any) => setJlInfo(info));
     }
   }, []);
 
   const configurerPath = async () => {
-    const api = (window as any).api;
+    const api = window.api;
     if (!api?.juliaChoisirExecutable) return;
     // LA BOÎTE NATIVE RETIENT ELLE-MÊME LE CHOIX (D10-A) : `null` si elle a été fermée.
     const result = await api.juliaChoisirExecutable();
@@ -156,7 +156,7 @@ export function VueGestionNodes({ data }: VueProps) {
   const p = data.parametres ?? {};
   const action = String(p["Action"] ?? "Exporter");
   const message = data.audioResultatMessage ?? "";
-  const api = (window as { api?: any }).api;
+  const api = window.api;
   return (
     <div className="nodrag" onPointerDown={(e) => e.stopPropagation()} style={{ padding: "4px 2px", fontSize: 11, lineHeight: 1.6 }}>
       {action === "Exporter" ? (

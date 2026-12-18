@@ -70,7 +70,7 @@ export const fiches: FicheAudio[] = ([
     ],
     async executer(ctx) {
       const action = ctx.paramTexte("Action", "Exporter");
-      const api = (window as any).api;
+      const api = window.api;
 
       // Mettre à jour la liste des nodes disponibles à chaque exécution
       const recents = getPluginsRecents();

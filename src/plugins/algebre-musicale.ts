@@ -247,7 +247,7 @@ export const fiches: FicheAudio[] = ([
         docEn: "Initialization seed (K-means++/GMM), same tracks and same seed ⇒ same result." },
     ],
     async executer(ctx) {
-      const api = (window as any).api;
+      const api = window.api;
       if (!api?.lireDossier || !api?.lireFichierAudio) return { valeurs: [null, null, null, null, null], message: traduire("msg.n_cessite_electron") };
 
       const chemin = ctx.paramTexte("Dossier", "").replace(/^[/\\]+|[/\\]+$/g, "");

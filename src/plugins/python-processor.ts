@@ -212,7 +212,7 @@ export const fiches: FicheAudio[] = ([
         docEn: "Maximum script execution time (in seconds)." },
     ],
     async executer(ctx) {
-      const api = (window as any).api;
+      const api = window.api;
       if (!api?.pythonInfo) return { valeurs: [null, null, null], message: traduire("msg.n_cessite_electron") };
 
       const info = await api.pythonInfo();
@@ -232,7 +232,7 @@ export const fiches: FicheAudio[] = ([
       // donc une Promise — sans await, tmpDir vaudrait « [object Promise] » et
       // tous les chemins d'E/S seraient invalides (bug historique).
       const tmpDir = (typeof ctx.repertoireTravail === "string" && ctx.repertoireTravail.trim())
-        || await (window as any).api?.obtenirRepertoireTravail?.();
+        || await window.api?.obtenirRepertoireTravail?.();
       if (!tmpDir) return { valeurs: [null, null, null], erreur: true, message: traduire("msg.aucun_r_pertoire_de_travail_inscriptible_droits_insuffisants") };
 
       // Préparer le WAV d'entrée (argv[1])

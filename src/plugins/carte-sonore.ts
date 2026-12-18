@@ -48,7 +48,7 @@ export const fiches: FicheAudio[] = ([
         doc: "Graine de la carte (0 = carte différente à chaque exécution).", docEn: "Map seed (0 = new map each run)." },
     ],
     async executer(ctx) {
-      const api = (window as any).api;
+      const api = window.api;
       if (!api?.lireDossier || !api?.ecrireFichier) return { valeurs: [], erreur: true, message: traduire("msg.n_cessite_electron") };
 
       const chemin = ctx.paramTexte("Chemin", "music collection").replace(/^[/\\]+|[/\\]+$/g, "");

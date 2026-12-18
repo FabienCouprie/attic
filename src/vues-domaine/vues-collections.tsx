@@ -44,7 +44,7 @@ export function VueCollections({ id, data, def }: VueProps) {
               <input type="text" value={String(data.parametres?.[p.nom] ?? defautP)} onChange={(e) => gestes.onChangerParametre(id, p.nom, e.target.value)}
                 style={{ flex: 1, fontSize: 11, background: "var(--bg-input)", border: "1px solid var(--border)", borderRadius: 3, padding: "2px 4px", color: "var(--text-title)" }} />
               <button onClick={async () => {
-                const api = (window as { api?: any }).api;
+                const api = window.api;
                 if (p.type === "fichier" && api?.choisirFichier) {
                   const filtres = p.extensions?.length
                     ? [{ name: p.nom, extensions: p.extensions }, { name: "Tous", extensions: ["*"] }]
@@ -93,7 +93,7 @@ export function VueExport({ id, data }: VueProps) {
   const { t } = useI18n();
   const gestes = useGestes();
   const [nomFichierLocal, setNomFichierLocal] = useState(String(data.nomFichier ?? ""));
-  const api = (window as { api?: any }).api;
+  const api = window.api;
   const mp3Url = affichageDe<AffichageMp3>(data)?.mp3Url;
   const pochette = pochetteDe(affichageDe<AffichagePochette>(data));
   const nomOu = (defaut: string) => (data.nomFichier as string)?.toString().trim() || defaut;

@@ -201,7 +201,7 @@ export function creerPilotesDePasse({ lancerUnePasse, graphe, cache, arretDuLot 
     // `planifierLot` — pure et testée — décide de tout le reste.
     // QUELS DOSSIERS LIRE EST UNE QUESTION DE DOMAINE, et le moteur ne la tranche plus : il tenait
     // ici l'identifiant du composant qui les porte et le nom de son paramètre.
-    const api = (window as any).api;
+    const api = window.api;
     const orch = servicesOrchestration();
     const dossiers = new Map<string, readonly unknown[]>();
     // DEUX QUESTIONS, ET NON UNE : le lot lisait le graphe avant de lire ses dossiers, puis de nouveau

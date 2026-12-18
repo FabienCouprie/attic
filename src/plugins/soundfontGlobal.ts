@@ -162,7 +162,7 @@ async function chargerSF2DepuisUrl(url: string): Promise<StructureSF2 | null> {
 const NOMS_SF2_DEFAUT = ["FluidR3_GM.sf2", "FluidR3_GM_GS.sf2"];
 
 async function chargerSF2ParNom(nom: string): Promise<StructureSF2 | null> {
-  const api = (window as any).api;
+  const api = window.api;
   if (api?.lireBinaire) {
     // En production, le fichier est dans resources/sf2/ ; en dev, le main
     // résout aussi public/sf2/ grâce au fallback public/.
@@ -189,7 +189,7 @@ async function chargerSF2ParNom(nom: string): Promise<StructureSF2 | null> {
 
 /** Le SoundFont retenu par son seul nom, cherché dans `public/sf2/` (dev) ou `resources/sf2/` (Electron). */
 async function chargerSF2ParNomRetenu(dernierNom: string): Promise<StructureSF2 | null> {
-  const api = (window as any).api;
+  const api = window.api;
   if (api?.lireBinaire) {
     try {
       const res = await api.lireBinaire(`./sf2/${encodeURIComponent(dernierNom)}`);
@@ -257,7 +257,7 @@ async function chargerSource(source: SourceSF2): Promise<StructureSF2 | null> {
   if (source.genre === "livre") return chargerSF2ParNom(source.nom);
   if (source.genre === "nom") return chargerSF2ParNomRetenu(source.nom);
   // Un chemin absolu, que `fichier:lire-binaire` rend tel quel : le fichier là où l'utilisateur l'a pris.
-  const api = (window as any).api;
+  const api = window.api;
   if (!api?.lireBinaire) return null;
   return chargerSF2DepuisChemin(source.chemin, api.lireBinaire.bind(api));
 }
@@ -274,12 +274,12 @@ export async function autoChargerSF2(repertoireTravail?: string): Promise<Struct
   }
 
   // 2. Scanner le répertoire de travail (Electron)
-  if (repertoireTravail && (window as any).api) {
+  if (repertoireTravail && window.api) {
     try {
-      const fichiers = await (window as any).api.lireDossier(repertoireTravail);
+      const fichiers = await window.api.lireDossier(repertoireTravail);
       const sf2Trouves = (fichiers as any[])?.filter((f: any) => f.nom.toLowerCase().endsWith(".sf2")) ?? [];
       for (const f of sf2Trouves) {
-        const chargeF = await chargerSF2DepuisChemin(f.chemin, (window as any).api.lireFichierAudio.bind((window as any).api));
+        const chargeF = await chargerSF2DepuisChemin(f.chemin, window.api.lireFichierAudio.bind(window.api));
         if (chargeF) return chargeF;
       }
     } catch {}

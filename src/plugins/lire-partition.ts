@@ -71,7 +71,7 @@ export const fiches: FicheAudio[] = ([
       if (typeof entree === "string" && entree.trim()) {
         source = { texte: entree, nom: en() ? "Notation input" : "entrée Notation" };
       } else if (chemin) {
-        const api = (window as any).api;
+        const api = window.api;
         if (!api?.lireTexte || !api?.lireBinaire) {
           return { valeurs: [null, null], erreur: true, message: en() ? "Reading a file requires the desktop application." : "Lire un fichier demande l'application de bureau." };
         }

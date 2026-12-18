@@ -1,3 +1,7 @@
+// `window.api`, le pont que le préchargement expose. ICI, et non dans un `tsconfig` : les specs et les cas
+// de `scripts/` compilent aussi des fichiers de `src/`, et lisent ce fichier-ci pour cette raison.
+/// <reference path="../types/pont-principal.ts" />
+
 // Déclarations d'ambiance pour les modules sans types fournis.
 declare module "lamejs";
 declare module "lamejs/src/js/*";

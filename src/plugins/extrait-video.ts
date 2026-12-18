@@ -57,7 +57,7 @@ export const fiches: FicheAudio[] = ([
             : "Conteneur non lu. Le WMV et l'AVI n'ont pas de décodeur ici ; convertissez en MP4, MOV, WebM ou MKV.",
         };
       }
-      const api = (window as any).api;
+      const api = window.api;
       if (!api?.lirePlage || !api?.tailleFichier) {
         return { valeurs: [null], erreur: true, message: en() ? "Requires the desktop application." : "Nécessite l'application de bureau." };
       }

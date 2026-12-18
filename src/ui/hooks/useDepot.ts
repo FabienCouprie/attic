@@ -49,7 +49,7 @@ export function useDepot({ rfInstance, ajouterNoeud, setNodes, pushHistorique, l
     const reconnus = fichiers.filter((f) => trouverDef(f.sorte === "midi" ? "lecteur-midi" : "entree-audio"));
     if (reconnus.length === 0) return;
     pushHistorique();
-    const api = (window as any).api;
+    const api = window.api;
     const positions = positionsEnCascade(depart, reconnus.length);
     // LES URL SE CRÉENT HORS DU RÉDUCTEUR, et par le registre. MESURÉ : créées dedans, un son déposé
     // en recevait deux, React rejouant le réducteur en mode strict, et la seconde n'était tenue par

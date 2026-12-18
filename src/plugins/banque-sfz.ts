@@ -52,7 +52,7 @@ export const fiches: FicheAudio[] = ([
         docEn: "Renders an audio preview: one note per key of the bank, one after another, not one per zone, otherwise a layered bank would sound the same note three times. If there are velocity layers, a staircase of dynamics follows on a single key, from softest to loudest: the only way to hear what they bring." },
     ],
     async executer(ctx) {
-      const api = (window as any).api;
+      const api = window.api;
       if (!api?.lireTexte) return { valeurs: [null, null], message: traduire("msg.n_cessite_electron") };
       const integre = ctx.paramTexte("Source", "integre") !== "fichier";
       const chemin = integre ? CHEMIN_KIT_EMBARQUE : (ctx.noeud.data.sfzChemin as string | undefined);

@@ -148,7 +148,7 @@ export const fiches: FicheAudio[] = ([
 
       if (format === "midi" || format === "musicxml") {
         const dossier = ctx.paramTexte("Dossier", "").trim();
-        const api = typeof window !== "undefined" ? (window as any).api : undefined;
+        const api = typeof window !== "undefined" ? window.api : undefined;
         const nomFichier = `${nom}.${EXTENSION[format]}`;
         if (!dossier) fichier = en() ? "not written: no folder chosen" : "non écrite : aucun dossier choisi";
         // LE GARDE-FOU QUI COMPTE : sous un préfixe vide et « Écraser », chaque pièce remplacerait son

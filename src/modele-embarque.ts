@@ -29,7 +29,7 @@ type ApiBinaire = {
  */
 export async function lireModeleEmbarque(
   cheminRelatif: string,
-  api: ApiBinaire | undefined = typeof window !== "undefined" ? (window as any).api : undefined,
+  api: ApiBinaire | undefined = typeof window !== "undefined" ? window.api : undefined,
 ): Promise<ArrayBuffer | null> {
   if (api?.lireBinaire) {
     const rep = await api.lireBinaire(cheminRelatif);

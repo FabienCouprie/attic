@@ -29,7 +29,7 @@ export function demarrerAtelier(): void {
   if (demarrage) return;
   const tousLesPlugins = () => registreUI().tousLesPlugins();
   // Restaure les données de backup si on vient d'une mise à jour (synchrone)
-  const api0 = (window as any).api;
+  const api0 = window.api;
   if (api0?.majRestaurerBackupSync) {
     const backup = api0.majRestaurerBackupSync();
     if (backup) {

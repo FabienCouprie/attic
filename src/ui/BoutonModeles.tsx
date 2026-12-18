@@ -62,14 +62,14 @@ export function BoutonModeles({ etiquette }: { etiquette: string }) {
   }, [panneau]);
 
   const rafraichir = useCallback(async () => {
-    const api = (window as any).api;
+    const api = window.api;
     if (!api?.modelesEtat) return;
     try { setEtat(await api.modelesEtat()); } catch { /* le processus principal n'est pas là */ }
   }, []);
 
   useEffect(() => {
     rafraichir();
-    const api = (window as any).api;
+    const api = window.api;
     // `modelesProgression` rend de quoi se désabonner : sans cela, chaque montage laisserait un
     // écouteur de plus, et la barre est remontée à chaque changement de langue ou de thème.
     const stop = api?.modelesProgression?.((e: ProgressionModeles) => {
@@ -91,7 +91,7 @@ export function BoutonModeles({ etiquette }: { etiquette: string }) {
   // un modèle, ou tout. Pendant un téléchargement, le bouton redevient ce qu'il était : un clic
   // l'interrompt.
   const telecharger = useCallback(async (ids?: string[]) => {
-    const api = (window as any).api;
+    const api = window.api;
     if (!api || enVol.current) return;
     enVol.current = true;
     setPanneau(false);
@@ -111,7 +111,7 @@ export function BoutonModeles({ etiquette }: { etiquette: string }) {
   }, [rafraichir]);
 
   const cliquer = async () => {
-    const api = (window as any).api;
+    const api = window.api;
     if (!apparence.actionnable || !api) return;
     // LE CLIC N'INTERROMPT PLUS, ET C'EST UN RENVERSEMENT. Il le faisait, et le bouton le disait ;
     // mais on clique dessus pour VOIR où ça en est, et l'interruption partait alors sans rien
@@ -181,7 +181,7 @@ export function BoutonModeles({ etiquette }: { etiquette: string }) {
             // un fichier trop gros va ailleurs, et une règle d'une ligne pour un seul bouton n'a
             // pas besoin d'une classe.
             style={{ color: COULEURS.erreur }}
-            onClick={() => { void (window as any).api?.modelesAnnuler?.(); }}
+            onClick={() => { void window.api?.modelesAnnuler?.(); }}
           >
             {traduire("modeles.interrompre")}
           </button>

@@ -38,7 +38,7 @@ export const fiches: FicheAudio[] = ([
         docEn: "Release written into the SFZ's global envelope (`ampeg_release`). It does not change the samples: the sampler will apply it." },
     ],
     async executer(ctx) {
-      const api = (window as any).api;
+      const api = window.api;
       if (!api?.ecrireFichier) {
         return { valeurs: [null], message: traduire("msg.n_cessite_electron") };
       }

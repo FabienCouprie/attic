@@ -33,7 +33,7 @@ export type SorteDeMedia = "audio" | "midi" | "image" | "svg" | "pdf";
 
 /** Le chemin d'un fichier choisi, que le pont d'Electron connaît ; vide sans lui, en mode web. */
 export function cheminSurLeDisque(fichier: File): string {
-  const api = (window as any).api;
+  const api = window.api;
   return api?.cheminFichier ? String(api.cheminFichier(fichier) ?? "") : "";
 }
 
@@ -102,7 +102,7 @@ export function useChargementMedias({ envoyer, setNodes, reinitialiserNoeud, rep
       : n));
     reinitialiserNoeud(nid);
     if (ecrite) return;
-    const api = (window as any).api;
+    const api = window.api;
     suivreLEcriture(garderLaPrise(api, blob, repertoire, nid)).then((issue) => {
       if ("chemin" in issue) setNodes((nds2) => avecLeCheminDeLaPrise(nds2, nid, blob, issue.chemin, prise));
       else if ("refus" in issue) void direLaPriseSansFichier(api, { id: nid, blob, champs: prise }, messagePriseNonEcrite(issue));
@@ -136,7 +136,7 @@ export function useChargementMedias({ envoyer, setNodes, reinitialiserNoeud, rep
   const ouvrirUnePrise = useCallback((nid: string, sorte: SorteDeCapture, avant: string | null) => {
     const prise = sorte === "midi" ? PRISE_MIDI : PRISE_AU_MICRO;
     return ouvrirPriseAuFil({
-      api: (window as any).api, dossier: repertoire, type: sorte === "midi" ? "audio/midi" : "audio/webm",
+      api: window.api, dossier: repertoire, type: sorte === "midi" ? "audio/midi" : "audio/webm",
       note: { id: nid, fenetre: demarrage().id, porte: prise.porte, cle: prise.chemin, avant },
     });
   }, [repertoire]);

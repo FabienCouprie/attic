@@ -22,7 +22,7 @@ export function VueExplorateur({ id, data }: VueProps) {
   // Ctrl+Z par exemple : elle tient donc son URL tant qu'elle vit. Voir `ui/urls-medias.ts`.
   useRacineDesUrls(`explorateur ${id}`, () => audioLocale);
   const setNodes = useSetNodesTenu();
-  const api = (window as { api?: any }).api;
+  const api = window.api;
 
   // Restaurer la sélection de piste si le workflow a été rechargé.
   useEffect(() => {

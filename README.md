@@ -161,7 +161,7 @@ electron/
   preload.cjs    # Context bridge
   demucs.cjs     # Demucs separation handler
 public/          # Files served as they are, including the log and dialog window pages
-types/           # Type declarations shared by electron/ and public/
+types/           # Type declarations shared by electron/, public/ and src/
 ```
 
 ## Documentation

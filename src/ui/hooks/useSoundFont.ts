@@ -59,7 +59,7 @@ export function useSoundFont({ repertoire, envoyer, enExecution }: OptionsSoundF
     try {
       await chargerSF2Globale(await f.arrayBuffer(), f.name);
       // Le chemin, sous Electron, est ce qui fait retrouver le fichier au démarrage suivant, où qu'il soit.
-      const api = (window as any).api;
+      const api = window.api;
       retenirChoixSF2(f.name, api?.cheminFichier ? api.cheminFichier(f) || "" : "");
       accueillir(f.name);
     } catch (e: any) {

@@ -21,6 +21,7 @@
 // d'erreur à lire, seulement la phrase « No handler registered for … ». Si elle change de forme, la
 // reconnaissance échoue et le message brut repasse, c'est-à-dire exactement ce qui se produisait
 // avant. Se tromper ici ne coûte donc rien de plus que de ne rien faire.
+import type { Octets, PontDesFichiers } from "../../types/canaux-des-fichiers";
 import { traduire } from "../i18n";
 
 /** Le texte d'une erreur, quelle qu'en soit la forme. */
@@ -98,9 +99,9 @@ export function cheminDansTravail(base: unknown, nom: string):
  * déjà, qui le compte et le nomme.
  */
 export async function ecrireOuLever(
-  api: { ecrireFichier: (chemin: string, donnees: unknown) => Promise<unknown> },
+  api: Pick<PontDesFichiers, "ecrireFichier">,
   chemin: string,
-  donnees: unknown,
+  donnees: Octets | string,
 ): Promise<string> {
   const ecrit = await api.ecrireFichier(chemin, donnees);
   if (!ecrit) throw new Error(traduire("msg.ecriture_refusee", chemin));

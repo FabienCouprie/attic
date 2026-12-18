@@ -338,8 +338,8 @@ export const fiches: FicheAudio[] = ([
         if (manque) return manque;
         if (ctx.noeud.data.modeleFichier) {
           buf = await (ctx.noeud.data.modeleFichier as File).arrayBuffer();
-        } else if (typeof window !== "undefined" && (window as any).api?.lireBinaire) {
-          const rep = await (window as any).api.lireBinaire("oonx/model_genre.onnx");
+        } else if (typeof window !== "undefined" && window.api?.lireBinaire) {
+          const rep = await window.api.lireBinaire("oonx/model_genre.onnx");
           if (rep?.donnees) {
             const b = rep.donnees as Buffer;
             buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;

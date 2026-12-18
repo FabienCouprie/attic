@@ -171,7 +171,7 @@ export const fiches: FicheAudio[] = ([
       if (!repertoire) return { valeurs: [], erreur: true, message: traduire("msg.aucun_r_pertoire_mp3_sp_cifi") };
       if (!sortieDir) return { valeurs: [], erreur: true, message: traduire("msg.aucun_r_pertoire_de_sortie_sp_cifi") };
 
-      const api = (window as any).api;
+      const api = window.api;
       if (!api?.lireDossier) return { valeurs: [], erreur: true, message: traduire("msg.n_cessite_electron") };
 
       ctx.onProgress(traduire("progress.lecture_du_r_pertoire"));

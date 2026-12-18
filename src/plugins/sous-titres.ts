@@ -130,7 +130,7 @@ export const fiches = ([
       // LE TEXTE SORT MÊME QUAND LE FICHIER NE PEUT PAS ÊTRE ÉCRIT. L'écriture passe par le pont
       // de l'application, absent d'un navigateur : la transcription a réussi pour autant, et la
       // dire en panne ferait chercher une faute là où il n'y en a pas.
-      const api = (window as any).api;
+      const api = window.api;
       if (!api?.ecrireFichier) {
         return { valeurs: [srt, null], message: traduire("msg.sousTitres.sansFichier", ...compte) };
       }
