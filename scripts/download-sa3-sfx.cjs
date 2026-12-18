@@ -27,8 +27,12 @@ const FICHIERS = [
   { url: `${HF}/NOTICE`, dest: "NOTICE" },
 ];
 
-const mo = (n) => `${(n / 1000000).toFixed(1)} Mo`;
+const mo = (/** @type {number} */ n) => `${(n / 1000000).toFixed(1)} Mo`;
 
+/**
+ * @param {string} url
+ * @param {string} dest
+ */
 async function telecharger(url, dest) {
   const complet = path.join(CIBLE, dest);
   fs.mkdirSync(path.dirname(complet), { recursive: true });

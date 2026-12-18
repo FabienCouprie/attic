@@ -6,6 +6,10 @@ const destDir = path.resolve(__dirname, "..", "public", "piper-tts");
 
 const dirs = ["onnx", "piper"];
 
+/**
+ * @param {string} src
+ * @param {string} dst
+ */
 function copyDir(src, dst) {
   if (!fs.existsSync(dst)) fs.mkdirSync(dst, { recursive: true });
   for (const entry of fs.readdirSync(src, { withFileTypes: true })) {

@@ -35,21 +35,28 @@ const BASE_URL = "https://raw.githubusercontent.com/Xiaobin-Rong/gtcrn/main/stre
 // Deux variantes sont publiées, `gtcrn.onnx` et `gtcrn_simple.onnx` (523 ko).
 // Mesurées côte à côte sur le couple bruité/débruité de référence du dépôt : même
 // sortie au bit près et même vitesse. On prend donc la plus petite.
+/** @type {Record<string, string>} */
 const FICHIERS = {
   "gtcrn.onnx": "f648b02f2d7ff96ebcb0eec2219688a08ed12fe7e3d50f248605a90eba8cad17",
 };
 
+/** @param {string} chemin */
 function empreinte(chemin) {
   return crypto.createHash("sha256").update(fs.readFileSync(chemin)).digest("hex");
 }
 
-/** Le fichier est-il déjà là ET conforme ? */
+/**
+ * Le fichier est-il déjà là ET conforme ?
+ *
+ * @param {string} nom
+ */
 function dejaBon(nom) {
   const chemin = path.join(DEST_DIR, nom);
   if (!fs.existsSync(chemin)) return false;
   return empreinte(chemin) === FICHIERS[nom];
 }
 
+/** @param {string} nom */
 async function telecharger(nom) {
   const url = `${BASE_URL}/${nom}`;
   const res = await fetch(url, { redirect: "follow" });

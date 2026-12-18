@@ -56,6 +56,16 @@ function journauxTrouves() {
   return trouves.sort((a, b) => b.mtime - a.mtime).map((t) => t.chemin);
 }
 
+/**
+ * Une ligne du journal : un armement, un canal employe, ou un chemin ecrit ou ouvert.
+ *
+ * @typedef {{ quoi?: string, chemin?: unknown, canal?: string, accepte?: boolean, sousRacine?: boolean }} Ligne
+ */
+
+/**
+ * @param {string} chemin
+ * @returns {Ligne[] | null}
+ */
 function lire(chemin) {
   if (!fs.existsSync(chemin)) return null;
   return fs.readFileSync(chemin, "utf8").split("\n").filter(Boolean).map((l) => {
@@ -69,6 +79,8 @@ function lire(chemin) {
  * ON NE REMONTE PAS PLUS HAUT QUE LE DOSSIER DU FICHIER. Agreger par prefixe commun donnerait une
  * racine plus courte, donc plus permissive, et une racine trop large n'est plus une capacite — sur
  * deux ecritures dans `C:\a\b` et `C:\c\d`, le prefixe commun est `C:\`.
+ *
+ * @param {unknown} chemin
  */
 function dossierDe(chemin) {
   const n = String(chemin).replace(/\\/g, "/");
@@ -76,7 +88,11 @@ function dossierDe(chemin) {
   return i > 0 ? n.slice(0, i) : n;
 }
 
-/** Les dossiers releves, avec combien de fois chacun a servi et pour quoi. */
+/**
+ * Les dossiers releves, avec combien de fois chacun a servi et pour quoi.
+ *
+ * @param {Ligne[]} lignes
+ */
 function racines(lignes) {
   const parDossier = new Map();
   for (const l of lignes) {

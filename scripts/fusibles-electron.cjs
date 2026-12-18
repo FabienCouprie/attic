@@ -42,7 +42,11 @@ const FUSIBLES_COUPES = Object.freeze({
   enableNodeCliInspectArguments: 3,
 });
 
-/** Chaque fil du binaire : sa position, la place de son premier fusible et leur nombre. */
+/**
+ * Chaque fil du binaire : sa position, la place de son premier fusible et leur nombre.
+ *
+ * @param {Buffer} octets
+ */
 function filsDuBinaire(octets) {
   const fils = [];
   for (let i = octets.indexOf(SENTINELLE); i !== -1; i = octets.indexOf(SENTINELLE, i + 1)) {
@@ -56,13 +60,21 @@ function filsDuBinaire(octets) {
   return fils;
 }
 
-/** L'état de chaque fusible, par sa place sur le fil : `0x30` coupé, `0x31` ouvert, `0x72` retiré. */
+/**
+ * L'état de chaque fusible, par sa place sur le fil : `0x30` coupé, `0x31` ouvert, `0x72` retiré.
+ *
+ * @param {Buffer} octets
+ */
 function lireFusibles(octets) {
   const { premier, nombre } = filsDuBinaire(octets)[0];
   return Array.from(octets.subarray(premier, premier + nombre));
 }
 
-/** Les fusibles de `FUSIBLES_COUPES` que ce binaire n'a pas coupés, par leur nom. */
+/**
+ * Les fusibles de `FUSIBLES_COUPES` que ce binaire n'a pas coupés, par leur nom.
+ *
+ * @param {Buffer} octets
+ */
 function fusiblesNonCoupes(octets) {
   const nonCoupes = new Set();
   for (const { premier, nombre } of filsDuBinaire(octets)) {
@@ -73,7 +85,11 @@ function fusiblesNonCoupes(octets) {
   return [...nonCoupes];
 }
 
-/** Le chemin de la copie de contrôle : à côté de l'exécutable, pour qu'elle trouve ses ressources. */
+/**
+ * Le chemin de la copie de contrôle : à côté de l'exécutable, pour qu'elle trouve ses ressources.
+ *
+ * @param {string} executable
+ */
 function cheminDeLaCopie(executable) {
   const ext = path.extname(executable);
   return path.join(path.dirname(executable), `${path.basename(executable, ext)}-controle${ext}`);
@@ -83,7 +99,8 @@ function cheminDeLaCopie(executable) {
  * Copie l'exécutable à côté de lui, l'inspecteur rouvert sur la copie, et rend le chemin de la copie.
  * L'original n'est pas touché. Le mode du fichier suit, pour qu'il reste exécutable sous Linux.
  *
- * @param octets le contenu de l'exécutable, s'il est déjà lu : il est modifié, pas le fichier.
+ * @param {string} executable
+ * @param {Buffer} [octets] le contenu de l'exécutable, s'il est déjà lu : il est modifié, pas le fichier.
  */
 function copieAvecInspecteur(executable, octets = fs.readFileSync(executable)) {
   const place = FUSIBLES_COUPES.enableNodeCliInspectArguments;

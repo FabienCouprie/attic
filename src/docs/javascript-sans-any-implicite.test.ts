@@ -1,5 +1,6 @@
-// docs/electron-sans-any-implicite.test.ts — Garde-fou : le processus principal ne laisse aucun
-// `any` implicite, hors de la dette que ce garde tient.
+// docs/javascript-sans-any-implicite.test.ts — Garde-fou : le processus principal (`electron/`) et les
+// outils (`scripts/`), écrits en JavaScript, ne laissent aucun `any` implicite, hors de la dette que ce
+// garde tient pour chacun.
 //
 // POURQUOI CE GARDE EXISTE. Depuis le 2026-12-14, `tsc -b` vérifie les 71 fichiers `electron/*.cjs`
 // (lots 2a à 2c), mais sans `noImplicitAny` : un paramètre sans type y est un `any`, que rien ne
@@ -8,9 +9,10 @@
 // qu'un programme charge : un projet strict qui exclurait les fichiers à faire les lirait encore à
 // travers leurs `require`, et l'ordre de sortie serait celui du graphe. Ce garde compile donc
 // `electron/` comme `tsconfig.electron.json`, avec `noImplicitAny`, et ne tolère d'erreur que dans les
-// fichiers de sa dette (décision T5-B du 2026-12-14).
+// fichiers de sa dette (décision T5-B du 2026-12-14). `scripts/` l'a rejoint le 2026-12-18, sur les
+// mêmes règles : 444 erreurs dans 30 de ses 31 fichiers, sous `tsconfig.scripts.json`.
 //
-// CE QU'IL EXIGE. Un fichier hors de la dette, et donc tout `.cjs` neuf, ne porte aucune erreur sous
+// CE QU'IL EXIGE. Un fichier hors de la dette, et donc tout fichier neuf, ne porte aucune erreur sous
 // `noImplicitAny`. Un fichier de la dette n'en porte pas plus que son plafond, et son plafond s'abaisse
 // dès qu'il en porte moins ; celui qui n'en a plus, ou qui a disparu, en sort. Une erreur d'`any`
 // implicite se rapporte dans le fichier qui déclare le paramètre, quels que soient ses `require` :
@@ -23,7 +25,10 @@
 // CE QU'IL NE TIENT PAS. Un plafond est un nombre : un paramètre typé et un autre laissé sans type,
 // dans le même fichier en dette et la même branche, s'y compensent.
 //
-// QUAND LA DETTE SERA VIDE, `tsconfig.electron.json` passera à `noImplicitAny` et ce garde s'en ira.
+// CHAQUE DOSSIER EST TENU PAR SON PROJET. Des scripts requièrent des fichiers d'`electron/`, que leur
+// projet compile donc aussi : leurs erreurs y sont passées, le projet d'`electron/` les compte déjà.
+//
+// QUAND UNE DETTE SERA VIDE, son projet passera à `noImplicitAny`, et ce garde n'aura plus à le tenir.
 import { beforeAll, describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
@@ -40,7 +45,7 @@ const RACINE = resolve(__dirname, "../..");
  * UNE LIGNE PAR FICHIER : deux branches qui en allègent deux n'entrent pas en conflit, et deux branches
  * qui allègent le même le font voir.
  */
-const DETTE = new Map<string, number>([
+const DETTE_ELECTRON = new Map<string, number>([
   ["acestep-plan.cjs", 44],
   ["acestep.cjs", 36],
   ["apollo.cjs", 14],
@@ -92,11 +97,44 @@ const DETTE = new Map<string, number>([
 ]);
 
 /**
- * Les erreurs de `tsconfig.electron.json` sous `noImplicitAny`, par fichier relatif à la racine. Une
- * erreur sans fichier (une option refusée) se range sous « (programme) », qui n'est jamais en dette.
+ * LA DETTE DE `scripts/`, aux mêmes règles. Relevée le 2026-12-18 ; les 11 fichiers qui portaient au
+ * plus six erreurs n'y sont pas entrés : ils sont typés.
  */
-function erreursSousNoImplicitAny(): Map<string, string[]> {
-  const chemin = join(RACINE, "tsconfig.electron.json");
+const DETTE_SCRIPTS = new Map<string, number>([
+  ["bilan-passe-e2e.mjs", 25],
+  ["build-electron.cjs", 14],
+  ["contrat-arbre.mjs", 31],
+  ["contrat-changelog.mjs", 12],
+  ["contrat-controles.mjs", 7],
+  ["contrat-graphe.mjs", 10],
+  ["contrat-noeud.mjs", 16],
+  ["contrat-poussee.mjs", 20],
+  ["download-asr-models.cjs", 19],
+  ["download-kokoro.cjs", 13],
+  ["download-magenta.cjs", 13],
+  ["download-music-collection.cjs", 10],
+  ["download-tts.cjs", 22],
+  ["download-vosk-models.cjs", 12],
+  ["lancer-le-paquet.cjs", 37],
+  ["modeles.cjs", 46],
+  ["modules-du-paquet.cjs", 19],
+  ["outils-natifs.cjs", 24],
+  ["verify-bundled-resources.cjs", 15],
+  ["verser-changelog.mjs", 41],
+]);
+
+/** Un projet de `tsc -b` relâché, le dossier qu'il tient, et la dette de ce dossier. */
+const PROJETS = [
+  { config: "tsconfig.electron.json", dossier: "electron", dette: DETTE_ELECTRON },
+  { config: "tsconfig.scripts.json", dossier: "scripts", dette: DETTE_SCRIPTS },
+];
+
+/**
+ * Les erreurs d'un projet sous `noImplicitAny`, par fichier relatif à la racine. Une erreur sans
+ * fichier (une option refusée) se range sous « (programme) », qui n'est jamais en dette.
+ */
+function erreursSousNoImplicitAny(nomDuProjet: string): Map<string, string[]> {
+  const chemin = join(RACINE, nomDuProjet);
   const lu = ts.readConfigFile(chemin, ts.sys.readFile);
   if (lu.error) throw new Error(ts.flattenDiagnosticMessageText(lu.error.messageText, "\n"));
   const config = ts.parseJsonConfigFileContent(lu.config, ts.sys, RACINE, { noImplicitAny: true }, chemin);
@@ -116,39 +154,43 @@ function erreursSousNoImplicitAny(): Map<string, string[]> {
   return parFichier;
 }
 
-describe("le processus principal sans any implicite", () => {
+describe.each(PROJETS)("$dossier/ sans any implicite", ({ config, dossier, dette }) => {
   let erreurs = new Map<string, string[]>();
-  const compte = (nom: string) => erreurs.get(`electron/${nom}`)?.length ?? 0;
-  // UNE COMPILATION POUR TOUS LES CAS : 369 fichiers, 2,7 s au repos, bien plus sous une passe.
-  beforeAll(() => { erreurs = erreursSousNoImplicitAny(); }, 120_000);
+  const compte = (nom: string) => erreurs.get(`${dossier}/${nom}`)?.length ?? 0;
+  const tenuAilleurs = (fichier: string) =>
+    PROJETS.some((p) => p.dossier !== dossier && fichier.startsWith(`${p.dossier}/`));
+  const enDette = (fichier: string) =>
+    fichier.startsWith(`${dossier}/`) && dette.has(fichier.slice(dossier.length + 1));
+  // UNE COMPILATION PAR PROJET : 2,7 s pour `electron/` au repos, bien plus sous une passe.
+  beforeAll(() => { erreurs = erreursSousNoImplicitAny(config); }, 120_000);
 
-  it("aucun fichier hors de la dette, et donc aucun .cjs neuf, ne laisse un any implicite", () => {
-    const horsDette = [...erreurs].filter(([fichier]) => !DETTE.has(fichier.replace(/^electron\//, "")));
+  it("aucun fichier hors de la dette, et donc aucun fichier neuf, ne laisse un any implicite", () => {
+    const horsDette = [...erreurs].filter(([fichier]) => !tenuAilleurs(fichier) && !enDette(fichier));
     const lignes = horsDette.flatMap(([, l]) => l);
     expect(lignes, `${horsDette.length} fichier(s) hors de la dette portent ${lignes.length} erreur(s) `
       + "sous noImplicitAny : typez-les en JSDoc").toEqual([]);
   });
 
   it("aucun fichier de la dette ne porte plus d'erreurs que son plafond", () => {
-    const alourdis = [...DETTE].filter(([nom, plafond]) => compte(nom) > plafond)
-      .map(([nom, plafond]) => `electron/${nom} : ${compte(nom)} erreurs, pour un plafond de ${plafond}`);
+    const alourdis = [...dette].filter(([nom, plafond]) => compte(nom) > plafond)
+      .map(([nom, plafond]) => `${dossier}/${nom} : ${compte(nom)} erreurs, pour un plafond de ${plafond}`);
     expect(alourdis, [
       "Ces fichiers en dette ont pris des any implicites : typez en JSDoc ce que vous venez d'y ajouter.",
-      "Les lignes : npx tsc -p tsconfig.electron.json --noImplicitAny. Le plafond, lui, ne remonte pas.",
+      `Les lignes : npx tsc -p ${config} --noImplicitAny. Le plafond, lui, ne remonte pas.`,
     ].join("\n")).toEqual([]);
   });
 
   it("chaque fichier de la dette existe et porte encore une erreur : celui qui n'en a plus en sort", () => {
-    const noms = [...DETTE.keys()];
-    const absents = noms.filter((nom) => !existsSync(join(RACINE, "electron", nom)));
-    expect(absents, "fichiers de la dette introuvables dans electron/ : retirez-les de DETTE").toEqual([]);
+    const noms = [...dette.keys()];
+    const absents = noms.filter((nom) => !existsSync(join(RACINE, dossier, nom)));
+    expect(absents, `fichiers de la dette introuvables dans ${dossier}/ : retirez-les de la dette`).toEqual([]);
     const propres = noms.filter((nom) => compte(nom) === 0);
-    expect(propres, "fichiers sans any implicite encore en dette : retirez-les de DETTE").toEqual([]);
+    expect(propres, "fichiers sans any implicite encore en dette : retirez-les de la dette").toEqual([]);
   });
 
   it("un plafond s'abaisse dès que son fichier porte moins d'erreurs", () => {
-    const alleges = [...DETTE].filter(([nom, plafond]) => compte(nom) > 0 && compte(nom) < plafond)
+    const alleges = [...dette].filter(([nom, plafond]) => compte(nom) > 0 && compte(nom) < plafond)
       .map(([nom, plafond]) => `["${nom}", ${compte(nom)}], au lieu de ${plafond}`);
-    expect(alleges, "La dette a baissé : reportez ces plafonds dans DETTE, ils ne remontent plus").toEqual([]);
+    expect(alleges, "La dette a baissé : reportez-y ces plafonds, ils ne remontent plus").toEqual([]);
   });
 });
