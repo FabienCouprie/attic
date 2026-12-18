@@ -68,10 +68,9 @@ function installerIpcMoteurs({
     try {
       const { modelePath: cheminExplicite, canaux, utiliserModeleEmbarque, modele6s } = options;
       let modelePath = cheminExplicite;
+      // Hors du bloc qui cherche le modèle : le message d'absence, plus bas, dit ce nom lui aussi.
+      const cible = modele6s ? "htdemucs_6s.onnx" : "htdemucs_fp16weights.onnx";
       if (utiliserModeleEmbarque || !modelePath) {
-        const fichier6s = "htdemucs_6s.onnx";
-        const fichier4s = "htdemucs_fp16weights.onnx";
-        const cible = modele6s ? fichier6s : fichier4s;
         // `resoudreRessource` PLUTÔT QU'UNE LISTE DE CANDIDATS ÉCRITE ICI, et c'est ce qui rend ces
         // poids atteignables du tout. La liste ne contenait pas le dossier inscriptible où le
         // téléchargeur pose ce qu'il a pris : les poids de Demucs n'ayant pas d'adresse, personne ne
@@ -83,12 +82,7 @@ function installerIpcMoteurs({
         // LE CHEMIN CHERCHÉ EST DIT, et non « undefined » : quand aucun candidat n'existait, la
         // variable était vide et le message affichait le mot. Il ne disait donc ni ce qui manque,
         // ni où l'on avait regardé.
-        // DÉFAUT LAISSÉ EN L'ÉTAT, EN ATTENTE DE DÉCISION : `fichier6s` et `fichier4s` sont déclarés
-        // dans le bloc `if` ci-dessus, et les lire ici lève. Sans racine de ressources, le message
-        // devient « fichier6s is not defined » ; `main.cjs` en donne toujours une, et le cas ne se
-        // produit pas aujourd'hui.
-        // @ts-expect-error -- les deux noms sont hors de portée.
-        return { ok: false, erreur: `Modèle de séparation introuvable : ${modelePath || `oonx/${modele6s ? fichier6s : fichier4s}`}` };
+        return { ok: false, erreur: `Modèle de séparation introuvable : ${modelePath || `oonx/${cible}`}` };
       }
       const nbStems = modele6s ? 6 : 4;
       const chans = canaux.map((c) => (c instanceof Float32Array ? c : Float32Array.from(c)));
