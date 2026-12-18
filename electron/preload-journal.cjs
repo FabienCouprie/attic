@@ -6,19 +6,22 @@
 // ce qui le laisse tourner dans le bac à sable du rendu.
 const { contextBridge, ipcRenderer } = require("electron");
 
-contextBridge.exposeInMainWorld("journal", {
+/** @typedef {import("../types/ponts-des-pages").EntreeDuJournal} EntreeDuJournal */
+/** @typedef {import("../types/ponts-des-pages").ThemeDAttic} ThemeDAttic */
+
+contextBridge.exposeInMainWorld("journal", /** @satisfies {import("../types/ponts-des-pages").PontDuJournal} */ ({
   etat: () => ipcRenderer.invoke("journal:etat"),
   surEntree: (rappel) => {
-    const ecouteur = (_e, entree) => rappel(entree);
+    const ecouteur = (/** @type {unknown} */ _e, /** @type {EntreeDuJournal} */ entree) => rappel(entree);
     ipcRenderer.on("journal:entree", ecouteur);
     return () => ipcRenderer.removeListener("journal:entree", ecouteur);
   },
   // LE THÈME DE LA PAGE D'ATTIC, quand il change journal ouvert (D45-A). Il ne porte qu'un nom de thème.
   surTheme: (rappel) => {
-    const ecouteur = (_e, theme) => rappel(theme);
+    const ecouteur = (/** @type {unknown} */ _e, /** @type {ThemeDAttic} */ theme) => rappel(theme);
     ipcRenderer.on("journal:theme", ecouteur);
     return () => ipcRenderer.removeListener("journal:theme", ecouteur);
   },
   ouvrirDossier: () => ipcRenderer.invoke("journal:ouvrir-dossier"),
   copier: (texte) => ipcRenderer.invoke("journal:copier", texte),
-});
+}));

@@ -88,7 +88,8 @@ function installerFenetreJournal({ app, BrowserWindow, ipcMain, shell, clipboard
   // La page du journal, et elle seule.
   const depuisLeJournal = (e) => Boolean(e) && estLeJournal(e.sender);
   ipcMain.handle("journal:etat", (e) => (depuisLeJournal(e)
-    ? { langue: etat.langue, theme: etat.theme ?? "black", textes: T.textesDeLaPage(etat.langue), niveaux: NIVEAUX, entrees: journal.entrees() }
+    ? /** @satisfies {import("../types/ponts-des-pages").EtatDuJournal} */ (
+      { langue: etat.langue, theme: etat.theme ?? "black", textes: T.textesDeLaPage(etat.langue), niveaux: NIVEAUX, entrees: journal.entrees() })
     : null));
   ipcMain.handle("journal:ouvrir-dossier", (e) => {
     if (depuisLeJournal(e)) shell.showItemInFolder(journal.chemin);

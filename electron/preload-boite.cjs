@@ -6,9 +6,9 @@
 // sable du rendu.
 const { contextBridge, ipcRenderer } = require("electron");
 
-contextBridge.exposeInMainWorld("boite", {
+contextBridge.exposeInMainWorld("boite", /** @satisfies {import("../types/ponts-des-pages").PontDeLaBoite} */ ({
   etat: () => ipcRenderer.invoke("boite:etat"),
   // Ce que la page passe va tel quel au principal, qui le vérifie : `boite-attic.cjs`.
   prete: (/** @type {unknown} */ hauteur) => ipcRenderer.invoke("boite:prete", hauteur),
   repondre: (/** @type {unknown} */ bouton) => ipcRenderer.invoke("boite:repondre", bouton),
-});
+}));

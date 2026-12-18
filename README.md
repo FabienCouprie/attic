@@ -158,6 +158,8 @@ electron/
   main.cjs       # Main process (IPC, Python detection, CSP, auto-updater)
   preload.cjs    # Context bridge
   demucs.cjs     # Demucs separation handler
+public/          # Files served as they are, including the log and dialog window pages
+types/           # Type declarations shared by electron/ and public/
 ```
 
 ## Documentation
