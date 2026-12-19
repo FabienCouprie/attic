@@ -15,6 +15,9 @@ import { fileURLToPath } from 'node:url'
 // suit plus les versions publiées.
 const pkg = JSON.parse(readFileSync(fileURLToPath(new URL('./package.json', import.meta.url)), 'utf-8'))
 
+/** La racine du dépôt, à barres obliques et finie par une : les motifs du guetteur n'en lisent pas d'autres. */
+const racine = fileURLToPath(new URL('./', import.meta.url)).replaceAll('\\', '/')
+
 export default defineConfig({
   base: './',
   resolve: {
@@ -36,6 +39,16 @@ export default defineConfig({
   // retard au démarrage (484 ms contre 545 sur le build d'avant).
   build: { outDir: 'dist', emptyOutDir: true, rolldownOptions: { output: { strictExecutionOrder: true } } },
   optimizeDeps: audioOptimizeDeps,
+  // LE SERVEUR DE DÉVELOPPEMENT NE SURVEILLE QUE L'APPLICATION. Les arbres des sessions de Claude vivent
+  // sous `.claude/worktrees`, et ce que l'application et les épreuves écrivent, sous `work`. MESURÉ le
+  // 2026-12-19 avec Vite 8.3.4, sur une racine jetable : un `tsconfig.json` créé, changé ou effacé où que
+  // ce soit sous la racine recharge la page entière, donc chaque arbre de session créé ou effacé ; et un
+  // dossier surveillé, effacé puis refait aussitôt, laisse sous Windows une poignée morte qui envoie des
+  // milliers d'événements par seconde : le serveur prenait plus d'un cœur jusqu'à ce que le dossier
+  // disparaisse. Sur la machine de Fabien, `.claude` comptait 97 547 des 102 000 fichiers surveillés.
+  // LES MOTIFS PARTENT DE LA RACINE : `**/.claude/**` rendrait muet le serveur d'une session, dont
+  // l'arbre entier est sous `.claude`.
+  server: { watch: { ignored: ['.claude', 'work'].map((dossier) => `${racine}${dossier}/**`) } },
   ssr: { noExternal: ['tone'] },
   // `electron/` est inclus depuis qu'un défaut y a survécu faute de test : la
   // boucle d'extraction d'un node .zip écrivait vers une variable jamais
