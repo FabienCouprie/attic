@@ -1,4 +1,9 @@
 const { app, BrowserWindow, WebContentsView, ipcMain, dialog, Menu, shell, session, desktopCapturer, protocol } = require("electron");
+
+// UN PROGRAMME NOMMÉ SEUL NE SE PREND PAS DANS LE DOSSIER COURANT (D17-A). Avant tout autre module :
+// la détection de Python et de Julia tourne au chargement. Voir `electron/dossier-courant.cjs`.
+require("./dossier-courant.cjs").sortirLeDossierCourantDeLaRecherche();
+
 const path = require("path");
 
 // ═══ LES DIALOGUES FONT NAÎTRE LES RACINES, ET EUX SEULS ═══
