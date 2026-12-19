@@ -24,18 +24,20 @@ const path = require("path");
 // répartir un tableau entre deux surcharges, d'où les transtypages. Les parenthèses d'un transtypage
 // gardent `dialog` pour `this`.
 // ET UNE BOÎTE NE PART PAS D'UN DOSSIER RÉSEAU JAMAIS CHOISI ICI (D18-A) : l'ouvrir là le joindrait.
+/** @param {[fenetre: import("electron").BrowserWindow | null, options: import("electron").SaveDialogOptions]} demande */
 async function showSaveDialogSuivi(...demande) {
   const args = demande.map(sansPartageRefuse);
   const r = await /** @type {(...a: any[]) => Promise<import("electron").SaveDialogReturnValue>} */ (dialog.showSaveDialog)(...args);
   if (!r.canceled && r.filePath) accorderRacineDuFichier(r.filePath);
   return r;
 }
+/** @param {[fenetre: import("electron").BrowserWindow | null, options: import("electron").OpenDialogOptions]} demande */
 async function showOpenDialogSuivi(...demande) {
   const args = demande.map(sansPartageRefuse);
   const r = await /** @type {(...a: any[]) => Promise<import("electron").OpenDialogReturnValue>} */ (dialog.showOpenDialog)(...args);
   // UN DIALOGUE DE DOSSIER REND LE DOSSIER, un dialogue de fichier rend un fichier : la racine
   // n'est pas la même, et la confondre autoriserait le parent du dossier choisi.
-  const estDossier = (args[1]?.properties || []).includes("openDirectory");
+  const estDossier = (/** @type {typeof demande} */ (args)[1]?.properties || []).includes("openDirectory");
   if (!r.canceled) {
     for (const p of r.filePaths || []) {
       if (estDossier) accorderRacine(p); else accorderRacineDuFichier(p);
