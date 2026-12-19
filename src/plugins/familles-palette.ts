@@ -57,7 +57,7 @@ export const FAMILLES_EFFETS: Record<string, string[]> = {
   ],
   // Retourner le son, le motif ou le signe — et redistribuer les morceaux.
   "Ordre et inversions": [
-    "inverseur-audio", "inversion-polarite", "miroir-inversion", "motif-retrograde",
+    "inverseur-audio", "inversion-polarite", "miroir-inversion", "midi-envers", "motif-retrograde",
     "decoupe-aleatoire", "brassage", "serie-dodecaphonique", "motif-repeter-tourner", "harmonie-negative",
     "voicings-accords", "wavesets-wishart",
   ],

@@ -22,6 +22,7 @@ import { sequenceDepuisMidiParPiste } from "../audio/corpus-midi";
 import { octetsLus } from "./partition-source";
 import { boucleDuDebut, decouvrirPour, type BoucleCourante } from "./boucleSequencesGlobal";
 import { assainirNomFichier } from "./lotGlobal";
+import type { PontDesFichiers } from "../../types/canaux-des-fichiers";
 
 const en = () => langueCourante() === "en";
 
@@ -53,7 +54,7 @@ export function fichiersMidi(liste: readonly { nom: string; chemin: string }[] |
 }
 
 /** Lit un fichier MIDI une voix par piste, ou dit pourquoi il est écarté. */
-export async function lirePieceMidi(api: any, f: { nom: string; chemin: string }): Promise<PieceDuDossier | { refus: string }> {
+export async function lirePieceMidi(api: Pick<PontDesFichiers, "lireBinaire">, f: { nom: string; chemin: string }): Promise<PieceDuDossier | { refus: string }> {
   const octets = octetsLus(await api.lireBinaire(f.chemin));
   if (!octets) return { refus: en() ? "unreadable" : "illisible" };
   try {
@@ -69,7 +70,9 @@ export async function lirePieceMidi(api: any, f: { nom: string; chemin: string }
 export interface DossierLu { pieces: PieceDuDossier[]; ecartes: string[] }
 
 /** Lit tous les fichiers MIDI d'un dossier, en rendant la main au fil de la lecture. */
-export async function lireDossierMidi(api: any, dossier: string, progres?: (nom: string) => void): Promise<DossierLu | { erreur: string }> {
+export async function lireDossierMidi(
+  api: Pick<PontDesFichiers, "lireDossier" | "lireBinaire">, dossier: string, progres?: (nom: string) => void,
+): Promise<DossierLu | { erreur: string }> {
   const liste = await api.lireDossier(dossier);
   if (!Array.isArray(liste)) return { erreur: `${en() ? "Folder unreadable" : "Dossier illisible"} : ${dossier}` };
   const pieces: PieceDuDossier[] = [];
@@ -116,7 +119,7 @@ export function nomDePieceLue(piece: PieceDuDossier, prefixe: string): string {
 }
 
 /** Le pont de l'application de bureau, absent dans un navigateur et sous un banc de node. */
-const apiDeBureau = (): any => (typeof window !== "undefined" ? window.api : undefined);
+const apiDeBureau = () => (typeof window !== "undefined" ? window.api : undefined);
 
 /** Ce que rend le début de la boucle quand « Source » vaut « Dossier » : le rang, la séquence, le nom. */
 export async function passeDuDossier<N extends string>(

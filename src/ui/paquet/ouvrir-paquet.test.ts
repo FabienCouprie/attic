@@ -50,7 +50,7 @@ describe("ce que l'import lit", () => {
     const zip = await ecrireZip([{ nom: "paquet.json", octets: json }]);
     const demandes: unknown[] = [];
     const api = (donnees: Uint8Array) => ({
-      ouvrirFichierBinaire: async (o: unknown) => { demandes.push(o); return { donnees, nom: "x", chemin: "C:/p/x.attic" }; },
+      ouvrirFichierBinaire: async (o: unknown) => { demandes.push(o); return { donnees: donnees as Uint8Array<ArrayBuffer>, nom: "x", chemin: "C:/p/x.attic" }; },
     });
     expect(await lireLeFichierAOuvrir(undefined, "D:/travail", api(json))).toEqual({ chemin: "C:/p/x.attic", texte: "{\"nodes\":[]}" });
     expect(await lireLeFichierAOuvrir(undefined, "", api(zip))).toEqual({ chemin: "C:/p/x.attic", octets: zip });

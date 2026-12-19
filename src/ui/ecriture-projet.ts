@@ -21,18 +21,24 @@
 // confirmé, n'écrivait rien et ne disait rien. L'échec se dit désormais, et rend ce que rend un
 // dialogue fermé : rien n'est tenu pour écrit, et l'en-cours garde le graphe.
 //
-// LE PONT EST PRÊTÉ, et typé aussi souplement qu'avant : `sauvegarder` lui passe `window.api`. Un
-// test lui passe un pont témoin, et parcourt ainsi chaque chemin de la cascade sans Electron.
+// LE PONT EST PRÊTÉ : `sauvegarder` lui passe `window.api`. Un test lui passe un pont témoin, à qui
+// peuvent manquer les fonctions facultatives de `PontDEcriture`, et parcourt ainsi chacun de
+// ses chemins sans Electron.
 import { messageDuRefus, SANS_CREER_DOSSIER } from "./dossier-du-projet";
 
 import { messageDuRejet } from "./rejets-non-tenus";
 import { alerter } from "./boite-attic";
+import type { PontDesFichiers } from "../../types/canaux-des-fichiers";
 
 /**
  * Ce que la cascade rend : le chemin retenu, vide si le dialogue a été fermé ou si l'écriture a
  * échoué (l'alerte l'a dit), ou l'abandon d'un refus.
  */
 export type IssueEcriture = { abandon: false; chemin: string | null | undefined } | { abandon: true };
+
+/** Ce que la cascade demande au pont. */
+export type PontDEcriture = Pick<PontDesFichiers, "sauvegarderFichier">
+  & Partial<Pick<PontDesFichiers, "ecrireFichier" | "exempleProtege" | "obtenirRepertoireTravail" | "natureDuChemin">>;
 
 /** Ce que la cascade lit de la sauvegarde qui l'appelle. */
 export interface DemandeEcriture {
@@ -49,7 +55,7 @@ export interface DemandeEcriture {
  * Écrit le projet par le pont d'Electron, `api` : directement dans le fichier courant quand il y en
  * a un et qu'on n'a pas demandé « enregistrer sous », par le dialogue d'enregistrement sinon.
  */
-export async function ecrireParLePont(api: any, demande: DemandeEcriture): Promise<IssueEcriture> {
+export async function ecrireParLePont(api: PontDEcriture, demande: DemandeEcriture): Promise<IssueEcriture> {
   try {
     return await cascade(api, demande);
   } catch (e) {
@@ -59,7 +65,7 @@ export async function ecrireParLePont(api: any, demande: DemandeEcriture): Promi
   }
 }
 
-async function cascade(api: any, demande: DemandeEcriture): Promise<IssueEcriture> {
+async function cascade(api: PontDEcriture, demande: DemandeEcriture): Promise<IssueEcriture> {
   const { json, currentFilePath, forceDialog, defaultName, repertoire, t } = demande;
   console.log("[persistance] api available, ecrireFichier=", !!api.ecrireFichier);
   let filePath = currentFilePath;
@@ -77,7 +83,7 @@ async function cascade(api: any, demande: DemandeEcriture): Promise<IssueEcritur
   if (exemple && !forceDialog) await alerter(t("persistance.exempleProtege").replace("{nom}", nomDuFichier(filePath!)));
   // Si pas de fichier courant, "Save as" demandé ou un exemple, on ouvre le dialogue.
   if (!filePath || forceDialog || exemple) {
-    let dossier = repertoire;
+    let dossier: string | null | undefined = repertoire;
     if (!dossier) dossier = await api.obtenirRepertoireTravail?.();
     const nom = exemple ? nomDuFichier(filePath!) : defaultName;
     const defaultPath = (!exemple && filePath) || (dossier ? `${dossier}\\${nom}` : nom);

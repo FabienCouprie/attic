@@ -16,13 +16,14 @@
 // lu, et non le texte : un alias, une déstructuration ou `["api"]` sont la même lecture, et `d.api`, une
 // dépendance passée en argument, n'en est pas une.
 //
-// CE QU'IL NE VOIT PAS : une fonction qui reçoit le pont par un paramètre `api: any`.
+// CE QU'IL NE VOIT PAS : une fonction qui reçoit le pont par un paramètre `api: any`. Les dix qui le
+// faisaient nomment désormais ce qu'elles demandent au pont (T11-A).
 //
-// DEUX VOIES RESTENT, que `tsc` vérifie : `window.api`, et `(globalThis as unknown as Window).api` là où
-// `window` peut manquer.
+// TROIS VOIES RESTENT, que `tsc` vérifie : `window.api`, et là où `window` peut manquer
+// `(globalThis as unknown as Window).api` ou `globalThis.window?.api`.
 //
-// LES COPIES D'AVANT SONT EN DETTE, fichier par fichier, et la dette ne fait que baisser. LES CAS
-// (`*.test.ts`) ET LES SPECS SONT HORS DE PORTÉE : ils ne lisent pas le pont, ils en posent un faux.
+// AUCUNE EXCEPTION : les quinze copies à la main d'avant ce garde sont parties le 2026-12-19 (T11-A). LES
+// CAS (`*.test.ts`) ET LES SPECS SONT HORS DE PORTÉE : ils ne lisent pas le pont, ils en posent un faux.
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -30,24 +31,6 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const SRC = fileURLToPath(new URL("..", import.meta.url));
-
-/** Les fichiers qui portent encore une copie à la main du pont, et combien. */
-const DETTE = new Map<string, number>([
-  ["audio/io.ts", 1],
-  ["plugins/esthetique.ts", 1],
-  ["plugins/export-sf2.ts", 1],
-  ["plugins/fusion-dossier-soundfont.ts", 1],
-  ["plugins/lire-soundfont.ts", 1],
-  ["plugins/message-modele.ts", 1],
-  ["ui/AvisPrincipalOccupe.tsx", 1],
-  ["ui/ErreurBoundary.tsx", 1],
-  ["ui/configuration.ts", 1],
-  ["ui/fenetre.ts", 1],
-  ["ui/hooks/useCommandesBarre.ts", 1],
-  ["ui/reprise-des-fenetres.ts", 2],
-  ["ui/sans-le-graphe.ts", 1],
-  ["vues-domaine/vues-code.tsx", 1],
-]);
 
 /** Les noms sous lesquels la page et ses workers désignent l'objet global. */
 const GLOBAUX = new Set(["window", "globalThis", "self"]);
@@ -117,13 +100,12 @@ function sources(dossier: string): string[] {
   });
 }
 
-/** Les lectures de tout `src/`, par fichier relatif à `src/`. */
-const PAR_FICHIER = new Map(sources(SRC).flatMap((chemin) => {
+/** Les lectures de tout `src/` : où, et si elles gardent le type de la déclaration. */
+const LECTURES = sources(SRC).flatMap((chemin) => {
   const texte = readFileSync(chemin, "utf8");
-  const lues = /\bapi\b/.test(texte) ? lecturesDuPont(texte, chemin) : [];
-  return lues.length > 0 ? [[relative(SRC, chemin).split(sep).join("/"), lues] as const] : [];
-}));
-const nonTypees = (fichier: string) => (PAR_FICHIER.get(fichier) ?? []).filter((l) => !l.typee);
+  const ou = `src/${relative(SRC, chemin).split(sep).join("/")}`;
+  return /\bapi\b/.test(texte) ? lecturesDuPont(texte, chemin).map((l) => ({ ou: `${ou}:${l.ligne}`, typee: l.typee })) : [];
+});
 
 describe("l'interface atteint le pont par son type", () => {
   it.each([
@@ -150,6 +132,7 @@ describe("l'interface atteint le pont par son type", () => {
     ["const api = typeof window !== 'undefined' ? window.api : undefined;"],
     ["const api = () => (globalThis as unknown as Window).api;"],
     ["const { api } = window;"],
+    ["const api = globalThis.window?.api;"],
   ])("admet %s", (texte) => {
     expect(lecturesDuPont(texte)).toEqual([expect.objectContaining({ typee: true })]);
   });
@@ -164,22 +147,13 @@ describe("l'interface atteint le pont par son type", () => {
     expect(lecturesDuPont(texte)).toEqual([]);
   });
 
-  it("AUCUN FICHIER N'AJOUTE UNE LECTURE QUE `tsc` NE VÉRIFIE PAS", () => {
-    const fautes = [...PAR_FICHIER.keys()].flatMap((f) => {
-      const lues = nonTypees(f);
-      return lues.length > (DETTE.get(f) ?? 0) ? lues.map((l) => `src/${f}:${l.ligne}`) : [];
-    });
+  it("AUCUN FICHIER NE LIT LE PONT SANS QUE `tsc` LE VÉRIFIE", () => {
+    const fautes = LECTURES.filter((l) => !l.typee).map((l) => l.ou);
     expect(fautes, "Lisez le pont par `window.api`, ou par `(globalThis as unknown as Window).api` là où `window` "
       + "peut manquer ; une fonction absente de `types/pont-principal.ts` s'y déclare").toEqual([]);
   });
 
-  it("la dette baisse dès qu'un fichier rend une de ses copies", () => {
-    const allegees = [...DETTE].filter(([f, n]) => nonTypees(f).length < n)
-      .map(([f, n]) => `${f} : ${nonTypees(f).length}, au lieu de ${n}`);
-    expect(allegees, "La dette a baissé : reportez-le ici, elle ne remonte plus").toEqual([]);
-  });
-
   it("le garde voit bien les lectures du pont, et ne passe pas au vert en n'examinant plus rien", () => {
-    expect([...PAR_FICHIER.values()].flat().filter((l) => l.typee).length).toBeGreaterThan(100);
+    expect(LECTURES.filter((l) => l.typee).length).toBeGreaterThan(100);
   });
 });

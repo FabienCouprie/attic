@@ -25,7 +25,7 @@ import { alerter } from "../ui/boite-attic";
  */
 export function declarerSiEcritIci(synchronise: string, enPlace: string): boolean {
   if (synchronise === enPlace) return false;
-  (window as unknown as { api?: { scriptsEcritIci?: (c: string) => unknown } }).api?.scriptsEcritIci?.(synchronise);
+  window.api?.scriptsEcritIci?.(synchronise);
   return true;
 }
 

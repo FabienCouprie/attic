@@ -11,7 +11,7 @@
 // et ce que la cascade rend. C'est ce que `sauvegarder` lit ensuite pour poser le fichier courant,
 // écrire l'en-cours ou s'arrêter avant.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DELAI_AVANT_REVOCATION_MS, ecrireParLePont, telechargerProjet, type DemandeEcriture } from "./ecriture-projet";
+import { DELAI_AVANT_REVOCATION_MS, ecrireParLePont, telechargerProjet, type DemandeEcriture, type PontDEcriture } from "./ecriture-projet";
 import { SANS_CREER_DOSSIER } from "./dossier-du-projet";
 
 const FILTRES = [{ name: "Workflow Attic", extensions: ["json"] }];
@@ -44,7 +44,7 @@ function pont(reponses: { dialogue?: (string | undefined)[]; ecriture?: unknown[
   if (reponses.nature !== undefined) api.natureDuChemin = async (c: string) => { appels.push(["natureDuChemin", c]); return reponses.nature; };
   if (!sans.dossier) api.obtenirRepertoireTravail = async () => { appels.push(["obtenirRepertoireTravail"]); return reponses.dossier; };
   if (reponses.protege !== undefined) api.exempleProtege = async (c: string) => { appels.push(["exempleProtege", c]); return reponses.protege; };
-  return { api, appels };
+  return { api: api as unknown as PontDEcriture, appels };
 }
 
 const demande = (d: Partial<DemandeEcriture> = {}): DemandeEcriture => ({

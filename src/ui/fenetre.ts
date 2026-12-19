@@ -261,7 +261,7 @@ export function noterFichierPropre(fichier: string | null, propre = stockage("se
 
 /** Ouvre une fenêtre neuve : par le processus principal, ou un onglet marqué en mode web. */
 export function ouvrirNouvelleFenetre(): void {
-  const api = (window as { api?: { nouvelleFenetre?: () => unknown } }).api;
+  const api = window.api;
   if (api?.nouvelleFenetre) { void api.nouvelleFenetre(); return; }
   const url = new URL(location.href);
   url.searchParams.set(PARAMETRE_FENETRE, VALEUR_NOUVELLE);

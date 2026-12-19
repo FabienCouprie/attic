@@ -92,7 +92,7 @@ function rapportComparaison(a: AnalyseEsthetique, b: AnalyseEsthetique): string 
   ].join("\n");
 }
 
-const apiFenetre = (): ApiEsthetique => ((globalThis as { window?: { api?: ApiEsthetique } }).window?.api ?? {});
+const apiFenetre = (): ApiEsthetique => (globalThis.window?.api ?? {});
 
 const scoreEsthetique: FicheAudio[] = ([
   fiche({

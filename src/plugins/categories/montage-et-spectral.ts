@@ -26,6 +26,7 @@ import { fiches as f_parfum } from "../parfum";
 import { fiches as f_accordMets } from "../accord-mets";
 import { fiches as f_clavier_apprentissage } from "../clavier-apprentissage";
 import { fiches as f_vitesse_midi } from "../vitesse-midi";
+import { fiches as f_midi_envers } from "../midi-envers";
 import { fiches as f_hpss } from "../hpss";
 import { fiches as f_decaleur } from "../decaleur-frequence";
 import { fiches as f_texture } from "../texture-statistique";
@@ -74,6 +75,7 @@ export const fiches = [
   ...f_accordMets,
   ...f_clavier_apprentissage,
   ...f_vitesse_midi,
+  ...f_midi_envers,
   ...f_hpss,
   ...f_decaleur,
   ...f_texture,

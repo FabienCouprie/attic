@@ -13,6 +13,7 @@
 // `ouvrir-paquet.test.ts` le mesure sur des octets tirés au hasard contre `Buffer.toString`.
 import { creerUrlMedia } from "../urls-medias";
 import { estUnZip } from "./zip";
+import type { PontDesFichiers } from "../../../types/canaux-des-fichiers";
 
 /** Ce qu'on a lu : un texte de projet, ou les octets d'un paquet. Et d'où, quand on le sait. */
 export type FichierLu = { chemin: string | null; texte: string } | { chemin: string | null; octets: Uint8Array };
@@ -25,7 +26,10 @@ export const texteCommeLePont = (octets: Uint8Array): string =>
   new TextDecoder("utf-8", { ignoreBOM: true }).decode(octets);
 
 /** Lit le fichier à ouvrir : celui qu'on donne, ou celui que le dialogue choisit. `null` : rien. */
-export async function lireLeFichierAOuvrir(f: File | undefined, repertoire: string, api: any): Promise<FichierLu | null> {
+export async function lireLeFichierAOuvrir(
+  f: File | undefined, repertoire: string,
+  api: Partial<Pick<PontDesFichiers, "cheminFichier" | "ouvrirFichier" | "ouvrirFichierBinaire">> | undefined,
+): Promise<FichierLu | null> {
   if (f) {
     const chemin = api?.cheminFichier ? api.cheminFichier(f) || null : null;
     if (estUnZip(new Uint8Array(await f.slice(0, 4).arrayBuffer()))) return { chemin, octets: new Uint8Array(await f.arrayBuffer()) };
@@ -33,7 +37,7 @@ export async function lireLeFichierAOuvrir(f: File | undefined, repertoire: stri
   }
   if (!api) return null;
   if (!api.ouvrirFichierBinaire) {
-    const r = await api.ouvrirFichier({ defaultPath: repertoire || undefined, filters: FILTRES_OUVERTURE });
+    const r = await api.ouvrirFichier!({ defaultPath: repertoire || undefined, filters: FILTRES_OUVERTURE });
     return r ? { chemin: r.chemin || null, texte: r.contenu } : null;
   }
   const r = await api.ouvrirFichierBinaire({ defaultPath: repertoire || undefined, filters: FILTRES_OUVERTURE });

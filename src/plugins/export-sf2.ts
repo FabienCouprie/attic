@@ -48,7 +48,7 @@ export const fiches: FicheAudio[] = ([
         docEn: "Name of the file, written in the working directory; « .sf2 » is added if missing. Without its extension, it is also the bank's name, the one a SoundFont player shows." },
     ],
     async executer(ctx) {
-      const api = (globalThis as { window?: { api?: { ecrireFichier?: (c: string, o: Uint8Array) => Promise<unknown> } } }).window?.api;
+      const api = globalThis.window?.api;
       if (!api?.ecrireFichier) return { valeurs: [null], message: traduire("msg.n_cessite_electron") };
       const recus = ctx.entree(0);
       if (!estSoundFontAttic(recus) || estVide(recus)) {

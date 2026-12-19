@@ -40,7 +40,7 @@ let promesse: Promise<ConfigurationRecue> | null = null;
 /** La configuration du démarrage, demandée une fois au processus principal. */
 export function configurationRecue(): Promise<ConfigurationRecue> {
   promesse ??= (async () => {
-    const api = (globalThis as { api?: { configuration?: () => Promise<ConfigurationRecue> } }).api;
+    const api = (globalThis as unknown as Window).api;
     if (typeof api?.configuration !== "function") return SANS_PONT;
     try {
       return Object.freeze(await api.configuration());
