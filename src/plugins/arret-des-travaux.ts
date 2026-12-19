@@ -21,6 +21,8 @@
 // lequel tourne. C'est pourquoi la fonction rend de quoi se débrancher, et que les appelants
 // l'appellent dans un `finally`.
 
+import { ErreurAnnulation } from "../core/annulation";
+
 /** Ce que rend un abonnement : de quoi le retirer. */
 type Debrancher = () => void;
 
@@ -51,4 +53,16 @@ export function arreterLesTravauxAuSignal(signal?: AbortSignal): Debrancher {
   const surArret = () => { void pont()?.travauxAnnuler?.(); };
   signal.addEventListener("abort", surArret, { once: true });
   return () => signal.removeEventListener("abort", surArret);
+}
+
+/**
+ * Un travail demandé au pont, que « Arrêter » coupe où il en est, abonnement retiré avec sa réponse.
+ *
+ * L'ARRÊT TOMBÉ AVANT LA DEMANDE NE LANCE RIEN : il ne trouverait encore aucun travail à couper, et un
+ * calcul de plusieurs minutes partirait pour personne.
+ */
+export async function couperAuSignal<T>(signal: AbortSignal | undefined, travail: () => Promise<T>): Promise<T> {
+  if (signal?.aborted) throw new ErreurAnnulation();
+  const lacher = arreterLesTravauxAuSignal(signal);
+  try { return await travail(); } finally { lacher(); }
 }

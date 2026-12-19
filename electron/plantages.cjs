@@ -61,6 +61,7 @@ const { creerBoiteDuLancement } = require("./boite-du-lancement.cjs");
 const { installerEcrituresInterrompues } = require("./ecritures-interrompues.cjs");
 const { installerPrincipalOccupe } = require("./principal-occupe.cjs");
 const { installerVeilleur, proposDeLaMortFigee } = require("./veilleur-principal.cjs");
+const { SERVICE_DE_CALCUL } = require("./moteurs-a-part.cjs");
 
 /** La mort du processus graphique à laquelle Chromium ferme l'application. Mesuré deux fois. */
 const MORT_GPU_FATALE = 6;
@@ -257,6 +258,9 @@ function installerEcouteurs({ app, BrowserWindow, dialog, session, journal, etat
         return;
       }
       const nom = d.name || d.serviceName;
+      // UN PROCESSUS DE CALCUL SE DIT LUI-MÊME, avec le canal qu'il servait, et se tait quand « Arrêter » l'a
+      // terminé : voir `moteurs-a-part.cjs`.
+      if (String(nom).startsWith(SERVICE_DE_CALCUL)) return;
       dire("avertissement", "processus", "processus.autre", { raison: d.reason, code, type: d.type, service: nom ? ` (${nom})` : "" });
     } catch { /* jamais de levée */ }
   });

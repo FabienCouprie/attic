@@ -201,6 +201,26 @@ function armerCarteDirectML(lire, delaiMs = DELAI_LISTE_CARTES_MS) {
 }
 
 /**
+ * Ce qu'un processus de calcul reçoit pour choisir comme celui-ci : la préférence, et les cartes une fois
+ * connues. Les moteurs ONNX calculent à part (`moteurs-a-part.cjs`), et `app.getGPUInfo` n'existe que dans
+ * le processus principal.
+ */
+async function etatDuCalcul() {
+  const retenue = await carteConnue;
+  return { preference, systeme, carte: retenue, cartes };
+}
+
+/**
+ * Reprend, dans un processus de calcul, l'état que le principal lui donne.
+ *
+ * @param {Awaited<ReturnType<typeof etatDuCalcul>>} etat
+ */
+function reprendreEtatDuCalcul(etat) {
+  ({ preference, systeme, carte, cartes } = etat);
+  carteConnue = Promise.resolve(carte);
+}
+
+/**
  * Ce qu'on donne à onnxruntime pour un nom de la table `FOURNISSEURS`. `"dml"` y porte le numéro de
  * la carte que `reglage` nomme, s'il en nomme une, et sinon celui de la carte retenue. Une carte
  * nommée que la machine ne porte pas est REFUSÉE : la promesse échoue en le disant.
@@ -224,4 +244,5 @@ async function fournisseurOnnx(nom, reglage) {
 module.exports = {
   poserCalculAutomatique, automatiquePont, automatiqueDirectML, calculDuPont, fournisseurDirectML, calculAutomatique,
   choisirCarteDirectML, armerCarteDirectML, fournisseurOnnx, listerCartesDirectML, cartesDirectML, PREFIXE_CARTE,
+  etatDuCalcul, reprendreEtatDuCalcul,
 };

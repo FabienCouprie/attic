@@ -7,7 +7,7 @@
 // un cache : dans celui du `generate` publié, qui relisait toute la suite à chaque pas, il composait
 // dans une disposition de ses têtes qu'il n'avait jamais vue (voir l'en-tête du script).
 //
-// LA BOUCLE VIT ICI, DANS LA PAGE, et le processus principal ne fait que les passes du modèle
+// LA BOUCLE VIT ICI, DANS LA PAGE, et le processus de calcul ne fait que les passes du modèle
 // (`electron/text2midi.cjs`). Le tokeniseur du texte (`audio/text2midi-tokeniseur.ts`), le décodage
 // contraint (`audio/text2midi-composition.ts`) et l'écriture du MIDI (`audio/text2midi-remi.ts`) sont
 // en TypeScript, rendus à l'identique du code de référence par le lot 2. Entre deux pas, la page peut
@@ -23,6 +23,7 @@ import { fiche, lecteurDe, reglagePartage, type ContexteQuiDeclare } from "./fic
 import type { FicheAudio } from "../audio/types-domaine";
 import { langueCourante, traduire } from "../i18n";
 import { avecDoc } from "./notices";
+import { couperAuSignal } from "./arret-des-travaux";
 import { annoncerModele } from "./message-modele";
 import { parametreCalculDirectML } from "./parametre-calcul";
 import { PROGRAMMES_GM } from "../audio/programmes-gm";
@@ -195,18 +196,18 @@ export const fiches: FicheAudio[] = ([
       const t0 = performance.now();
       let numero: number | null = null;
       try {
-        const ouvert = await api.text2midiOuvrir({ precision, calcul });
+        const ouvert = await couperAuSignal(ctx.signal, () => api.text2midiOuvrir({ precision, calcul }));
         if (!ouvert?.ok) return echec(String(ouvert?.erreur ?? (en() ? "unknown error" : "erreur inconnue")));
         let tokeniseur = tokeniseurs.get(ouvert.paquet);
         if (!tokeniseur) tokeniseurs.set(ouvert.paquet, (tokeniseur = lireModeleSentencePiece(new Uint8Array(ouvert.spiece))));
         const contraintes = new DecodageContraint(ouvert.jetons, champs);
-        const encode = await api.text2midiEncoder({ precision, calcul, ids: tokeniserT5(tokeniseur, prompt) });
+        const encode = await couperAuSignal(ctx.signal, () => api.text2midiEncoder({ precision, calcul, ids: tokeniserT5(tokeniseur, prompt) }));
         if (!encode?.ok) return echec(String(encode?.erreur));
         numero = encode.numero;
         const memoire = numero;
         const jetons = await composerJetons({
           pas: async (suite) => {
-            const r = await api.text2midiPas({ numero: memoire, jetons: suite });
+            const r = await couperAuSignal(ctx.signal, () => api.text2midiPas({ numero: memoire, jetons: suite }));
             if (!r?.ok) throw new Error(String(r?.erreur));
             return r.logits;
           },

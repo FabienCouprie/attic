@@ -2,7 +2,7 @@
 //
 // Le modèle (WavLM Base + quatre têtes, 94 M de paramètres, 420 Mo en FP32) est trop
 // gros pour onnxruntime-web, qui a déjà échoué à charger Demucs à 166 Mo : il tourne donc
-// ici, dans le processus principal. Il ne reçoit qu'une tranche à la fois —
+// ici, dans son processus de calcul (`moteurs-a-part.cjs`). Il ne reçoit qu'une tranche à la fois —
 // 160 000 échantillons à 16 kHz et le nombre d'échantillons réels — et rend les
 // quatre scores déjà dénormalisés, dans l'ordre CE, CU, PC, PQ. Le rééchantillonnage,
 // le découpage et la moyenne vivent côté rendu, dans src/audio/esthetique.ts.
@@ -17,9 +17,9 @@
 "use strict";
 
 const ort = require("onnxruntime-node");
+const { MODELE_ESTHETIQUE: FICHIER_MODELE } = require("./paquets-des-moteurs.cjs");
 
 const ECHANTILLONS_TRANCHE = 160000;
-const FICHIER_MODELE = "audiobox-aesthetics.onnx";
 
 const sessions = new Map();
 

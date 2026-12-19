@@ -8,8 +8,8 @@
 // POURQUOI PERSONNE NE L'A VU : la liste nommait `public/oonx`, que le dépôt remplit en développement.
 // Les racines de ces cas sont donc toutes des dossiers temporaires, jamais le dépôt.
 //
-// LES DEUX MOTEURS SONT REMPLACÉS avant le chargement d'`ipc-moteurs.cjs`, qui les lit à ce moment-là :
-// seul compte ici le chemin qu'ils reçoivent.
+// LES DEUX MOTEURS SONT REMPLACÉS, et leurs opérations faites sur place, sans processus de calcul : seul
+// compte ici le chemin qu'ils reçoivent.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createRequire } from "node:module";
 import fs from "node:fs";
@@ -27,6 +27,7 @@ requerir("./sdxs-image.cjs").generate = async ({ modelDir }: { modelDir: string 
 };
 
 const { installerIpcMoteurs } = requerir("./ipc-moteurs.cjs");
+const { demanderSurPlace } = requerir("./operations-des-moteurs.cjs");
 const { sondesRessources } = requerir("./chemins-ressources.cjs");
 const { inventaire } = requerir("./telechargement-modeles.cjs") as {
   inventaire: (manifeste: object, sondes: object) => { modeles: { complet: boolean }[] };
@@ -70,6 +71,7 @@ function canal(nom: string, contexte: object): (options: object) => Promise<Repo
     sondesModeles: {},
     telechargerModeles: async () => ({ ok: false }),
     telechargementEnCours: () => false,
+    calculs: { demander: demanderSurPlace },
   });
   return (options) => canaux.get(nom)!({}, options);
 }

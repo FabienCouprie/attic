@@ -25,6 +25,7 @@ function separer(contexte: object): (options: object) => Promise<Reponse> {
     sondesModeles: {},
     telechargerModeles: async () => ({ ok: false }),
     telechargementEnCours: () => false,
+    calculs: { demander: async (canal: string) => { throw new Error(`${canal} demandé sans modèle`); } },
   });
   return (options) => canaux.get("demucs:separer")!({}, { utiliserModeleEmbarque: true, canaux: [], ...options });
 }

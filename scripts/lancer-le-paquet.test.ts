@@ -27,7 +27,8 @@ function sain() {
     },
     fenetre: true, adresse: `file:///${APP}/dist/index.html`, empaquete: true, version: "5.1.3",
     ressources: "C:\\Attic\\resources", exemples: 34,
-    page: { montee: true, protocole: "file:", fonctions: 100, travail: "C:\\Users\\x\\Attic", exemples: "C:\\Attic\\resources\\exemples" },
+    page: { montee: true, protocole: "file:", fonctions: 100, travail: "C:\\Users\\x\\Attic", exemples: "C:\\Attic\\resources\\exemples",
+      calcul: "Paquet midi-model introuvable : C:\\Attic" },
   };
 }
 type Releve = ReturnType<typeof sain>;
@@ -95,6 +96,13 @@ describe("le jugement d'un lancement", () => {
       .toEqual(["le dossier des exemples livrés est introuvable : null"]);
     expect(abime((r) => { r.exemples = 0; }))
       .toEqual(["le dossier des exemples livrés est vide : C:\\Attic\\resources\\exemples"]);
+  });
+
+  it("exige qu'un processus de calcul réponde par la voix de son moteur, modèle présent ou non", () => {
+    expect(abime((r) => { r.page.calcul = "ouvert"; })).toEqual([]);
+    expect(abime((r) => { r.page.calcul = "Le moteur midi-model (SkyTNT) s'est arrêté pendant son calcul (code 1)."; }))
+      .toEqual(["le processus de calcul de midi-model n'a pas répondu : \"Le moteur midi-model (SkyTNT) s'est arrêté pendant son calcul (code 1).\""]);
+    expect(abime((r) => { (r.page as { calcul: unknown }).calcul = null; })).toHaveLength(1);
   });
 
   it("tient un relevé qui n'a pas abouti pour une faute, et non pour un paquet sain", () => {

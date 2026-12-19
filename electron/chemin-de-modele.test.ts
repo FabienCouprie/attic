@@ -147,6 +147,7 @@ describe("les trois canaux du principal, appelés comme la page le ferait", () =
       sondesModeles: () => ({}),
       telechargerModeles: async () => ({ ok: false, erreur: "pas de téléchargement dans un cas" }),
       telechargementEnCours: () => false,
+      calculs: { demander: require("./operations-des-moteurs.cjs").demanderSurPlace },
       enAnglais: () => true,
     });
   });
