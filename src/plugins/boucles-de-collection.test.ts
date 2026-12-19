@@ -217,6 +217,13 @@ describe("un dossier de fichiers MIDI", () => {
     const s = await mener([deSequences(), fin("f", "sequence-")], ["d > f"], e);
     expect([e.sortis(), s.statut("d"), s.journal("f").split("\n").length]).toEqual([[], "erreur", 2]);
     expect(s.message("d")).toContain("2/2 · d.musicxml\n");
+    // LE DÉBUT DE SÉQUENCES DIT LA MÊME CHOSE que celui de MIDI d'un même fichier, et ses fins aussi.
+    const g = disque({ ...TROIS, [`${ENTREE}\\c.mid`]: new Uint8Array([1, 2, 3]) });
+    const t = await mener([deSequences(), fin("f", "sequence-"), fin("u", "sequence-", true)], ["d > f", "d > u"], g);
+    expect([g.sortis(), t.statut("d"), t.message("d")]).toEqual([["a.mid", "b.mid", "compilation.mid"], "erreur", "3/3 · c.mid\nMIDI illisible"]);
+    expect(await hauteurs(g.lire("compilation.mid"))).toEqual([60, 62, 64]);
+    expect(t.journal("f")).toMatch(/3\/3 {2}c\.mid {2}— non écrit : la passe a échoué en amont/);
+    expect(t.journal("u")).toMatch(/3\/3 {2}c\.mid {2}— non joint : la passe a échoué en amont/);
   });
 
   it("LE DOSSIER D'ENTRÉE NE REÇOIT RIEN, et un fichier existant reste en place sans « Écraser »", async () => {

@@ -70,16 +70,15 @@ export async function lirePartitionSource(source: SourcePartition, tempoImpose: 
         ? "Notation not recognised: expected MusicXML, MEI, Humdrum, ABC or a DCML table."
         : "Notation non reconnue : attendu MusicXML, MEI, Humdrum, ABC ou une table du DCML." };
     }
+    const refusDeVerovio = en()
+      ? `${NOMS_FORMAT[format]} refused by Verovio: check the notation.`
+      : `${NOMS_FORMAT[format]} refusé par Verovio : vérifiez la notation.`;
     let tk: any = null;
     try {
       tk = await outilVerovio(format === "humdrum");
       tk.setOptions({ inputFrom: entreeVerovio(format), expandNever: true });
       const charge = source.zip ? tk.loadZipDataBuffer(source.zip) : tk.loadData(source.texte);
-      if (!charge) {
-        return { ok: false, lignes, message: en()
-          ? `${NOMS_FORMAT[format]} refused by Verovio: check the notation.`
-          : `${NOMS_FORMAT[format]} refusé par Verovio : vérifiez la notation.` };
-      }
+      if (!charge) return { ok: false, lignes, message: refusDeVerovio };
       // Le Humdrum reprend ses hauteurs dans son texte : l'import de Verovio perd les altérations
       // que l'armure porte (`hauteursHumdrum`).
       const ecrites = format === "humdrum" && source.texte ? hauteursHumdrum(source.texte) : undefined;
@@ -89,7 +88,9 @@ export async function lirePartitionSource(source: SourcePartition, tempoImpose: 
       lignes.push(`${en() ? "tied notes joined" : "notes liées jointes"} : ${lue.liees}`);
       if (lue.sansVoix > 0) lignes.push(`${en() ? "notes without staff or layer, left out" : "notes sans portée ni couche, écartées"} : ${lue.sansVoix}`);
     } catch (e: any) {
-      return { ok: false, lignes, message: e?.message ?? String(e) };
+      // UNE ARCHIVE `.mxl` ABÎMÉE fait lever Verovio au lieu de rendre faux, et ce qu'il lève n'a pas de
+      // message : la raison s'écrivait « [object WebAssembly.Exception] ».
+      return { ok: false, lignes, message: e?.message ?? refusDeVerovio };
     } finally {
       tk?.destroy?.();
     }
