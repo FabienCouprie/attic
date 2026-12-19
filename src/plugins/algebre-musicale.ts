@@ -255,7 +255,8 @@ export const fiches: FicheAudio[] = ([
       if (!chemin) return { valeurs: [null, null, null, null, null], message: traduire("msg.aucun_r_pertoire_sp_cifi") };
 
       ctx.onProgress(traduire("progress.lecture_du_r_pertoire"));
-      let fichiers: { nom: string; chemin: string }[] = (await api.lireDossier(chemin)) ?? [];
+      // LES EXTENSIONS SE DEMANDENT : la liste que le pont rend de lui-même ne porte ni `.wave` ni `.webm`.
+      let fichiers: { nom: string; chemin: string }[] = (await api.lireDossier(chemin, { extensions: EXTENSIONS_AUDIO })) ?? [];
       fichiers = fichiers.filter((f: any) => {
         const ext = f.nom.slice(f.nom.lastIndexOf(".")).toLowerCase();
         return EXTENSIONS_AUDIO.includes(ext);

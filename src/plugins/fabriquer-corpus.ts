@@ -157,7 +157,8 @@ export const fiches: FicheAudio[] = ([
           fichier = en() ? "not written: this is the folder being read" : "non écrite : c'est le dossier des fichiers lus";
         } else if (!api?.ecrireFichier) fichier = en() ? "not written: requires the desktop application" : "non écrite : demande l'application de bureau";
         else {
-          const presents: { nom: string }[] = ctx.paramTexte("Si le fichier existe", "erreur") === "ecraser" ? [] : ((await api.lireDossier?.(dossier)) ?? []);
+          // L'EXTENSION SE DEMANDE : sans elle, la liste ne porte que l'audio et le MIDI, et un MusicXML déjà là était écrasé.
+          const presents: { nom: string }[] = ctx.paramTexte("Si le fichier existe", "erreur") === "ecraser" ? [] : ((await api.lireDossier?.(dossier, { extensions: [`.${EXTENSION[format]}`] })) ?? []);
           if (presents.some((f) => f.nom.toLowerCase() === nomFichier.toLowerCase())) {
             fichier = `${en() ? "not written: already exists" : "non écrite : existe déjà"} · ${nomFichier}`;
           } else {

@@ -7,7 +7,13 @@
 //
 // CE QUI N'EST PAS ICI : l'analyse du fichier, éprouvée par `audio/soundfont.test.ts`. Elle est
 // remplacée par une structure vide, et seule l'en-tête RIFF/sfbk que ce module vérifie est écrite.
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PontDesFichiers } from "../../types/canaux-des-fichiers";
 
 vi.mock("../audio/soundfont", () => ({
   analyserSF2: () => ({ presets: [], instruments: [], echantillons: [] }),
@@ -88,6 +94,23 @@ describe("le SoundFont du démarrage", () => {
     retenirChoixSF2("Nouvelle.sf2", "");
     await autoChargerSF2();
     expect(sf2Nom()).toBe("Nouvelle.sf2");
+  });
+
+  it("SANS CHOIX NI BANQUE LIVRÉE, UN `.sf2` DU DOSSIER DE TRAVAIL est chargé, dans un vrai dossier", async () => {
+    // LA VRAIE LISTE, celle du processus principal : sans extension demandée, elle ne porte que
+    // l'audio et le MIDI, et cette recherche n'a donc jamais rien trouvé jusqu'au 2026-12-19.
+    const { listerDossier } = createRequire(import.meta.url)("../../electron/lister-dossier.cjs") as { listerDossier: PontDesFichiers["lireDossier"] };
+    const dossier = mkdtempSync(join(tmpdir(), "attic-sf2-"));
+    try {
+      writeFileSync(join(dossier, "piano.sf2"), banque());
+      writeFileSync(join(dossier, "notes.txt"), "");
+      const lire = async (chemin: string) => (chemin.startsWith(dossier) ? { donnees: new Uint8Array(readFileSync(chemin)), nom: basename(chemin) } : null);
+      vi.stubGlobal("window", { api: { lireDossier: listerDossier, lireBinaire: lire, lireFichierAudio: lire } });
+      expect(await autoChargerSF2(dossier)).not.toBeNull();
+      expect(sf2Nom()).toBe("piano.sf2");
+    } finally {
+      rmSync(dossier, { recursive: true, force: true });
+    }
   });
 
   it("L'ORDRE : le chemin, le nom, puis les deux noms de la banque livrée", () => {

@@ -115,7 +115,9 @@ export const fiches: FicheAudio[] = ([
         if (!api?.lireDossier || !api?.lireTexte || !api?.lireBinaire) {
           return { valeurs: [null, null], erreur: true, message: en() ? "Reading a folder requires the desktop application." : "Lire un dossier demande l'application de bureau." };
         }
-        const fichiers: { nom: string; chemin: string }[] = ((await api.lireDossier(dossier)) ?? [])
+        // LES EXTENSIONS SE DEMANDENT : sans elles, le pont rend une liste à lui, l'audio et le MIDI, et
+        // aucune partition du dossier n'arrivait ici.
+        const fichiers: { nom: string; chemin: string }[] = ((await api.lireDossier(dossier, { extensions: EXTENSIONS.map((e) => `.${e}`) })) ?? [])
           .filter((f: { nom: string }) => EXTENSIONS.includes(extension(f.nom)))
           .sort((a: { nom: string }, b: { nom: string }) => a.nom.localeCompare(b.nom));
         for (const f of fichiers) {

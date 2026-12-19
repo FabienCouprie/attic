@@ -9,16 +9,19 @@
 // Aucune ligne de calcul n'a été retouchée au passage : ce sont les mêmes appels, déplacés.
 
 import { bufferVersWavBlobRespirant } from "../audio";
+import { estAiff } from "../audio/aiff";
 import { echantillonnerPourApercu, estCourbe } from "../audio/courbe";
 import { convertirVersFrequence, reechantillonnerCanal, type PorterCanal } from "../audio/convertir-frequence";
 import { ecartNiveau } from "../audio/ecart-niveau";
 import { frequenceDeTravail } from "../audio/frequence-de-travail";
+import { decoderSansReechantillonner } from "../audio/frequence-source";
 import { decrire } from "../audio/metadonnees";
 import { apercuUtileAudio } from "../audio/memoire-audio";
 import { departDe, heriterDepart } from "../audio/depart-bwf";
 import { heriterDisposition } from "../audio/multicanal";
 import { tamponPourApercu } from "../audio/multicanal-ecoute";
 import { pochetteDe } from "../audio/pochette";
+import { Respiration } from "../core/respirer";
 import type { ServicesApercu } from "../ui/services-apercu";
 import { parUneFois } from "./hors-lot";
 
@@ -122,6 +125,14 @@ export const APERCU_AUDIO: ServicesApercu = {
     return bufferVersWavBlobRespirant(
       ecrit, undefined, o.securiser, { bits: o.bits, ixml: description?.ixml, bext, ...(pochette ? { pochette } : {}) },
       o.souffle, o.onAvance);
+  },
+
+  // L'AIFF, QU'ATTIC DÉCODE ET QUE LE NAVIGATEUR NE JOUE PAS : le même son en WAV. Il ne sert qu'à
+  // l'oreille, 16 bits et replié en stéréo comme un aperçu ; le calcul lit toujours le fichier.
+  versionEcoutable: async (octets) => {
+    if (!estAiff(octets)) return null;
+    const tampon = tamponPourApercu(await decoderSansReechantillonner(octets));
+    return bufferVersWavBlobRespirant(tampon, undefined, false, {}, new Respiration());
   },
 
   // UN APERÇU DE LA COURBE, ET NON LA COURBE. Une courbe de quatre minutes porte quarante-huit mille

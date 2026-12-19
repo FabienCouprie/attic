@@ -22,7 +22,7 @@ import { genererCarteConcentrique, genererCarteOrganique, genererCarteVoronoi } 
 import { safeFileName } from "./carte-sonore-svg";
 import { genererHtmlCarte } from "./carte-sonore-page";
 
-const EXTENSIONS_AUDIO = [".wav", "wave", ".mp3", ".ogg", ".flac", ".m4a", ".aac", ".webm"];
+const EXTENSIONS_AUDIO = [".wav", ".wave", ".mp3", ".ogg", ".flac", ".m4a", ".aac", ".webm"];
 
 
 export const fiches: FicheAudio[] = ([
@@ -69,7 +69,8 @@ export const fiches: FicheAudio[] = ([
       if (!sortie) return { valeurs: [], erreur: true, message: traduire("msg.aucun_r_pertoire_de_sortie_sp_cifi") };
 
       ctx.onProgress(traduire("progress.lecture_du_r_pertoire"));
-      let fichiers: { nom: string; chemin: string }[] = (await api.lireDossier(chemin)) ?? [];
+      // LES EXTENSIONS SE DEMANDENT : la liste que le pont rend de lui-même ne porte ni `.wave` ni `.webm`.
+      let fichiers: { nom: string; chemin: string }[] = (await api.lireDossier(chemin, { extensions: EXTENSIONS_AUDIO })) ?? [];
       fichiers = fichiers.filter((f: any) => {
         const ext = f.nom.slice(f.nom.lastIndexOf(".")).toLowerCase();
         return EXTENSIONS_AUDIO.includes(ext);

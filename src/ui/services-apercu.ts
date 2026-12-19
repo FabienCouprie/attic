@@ -91,6 +91,12 @@ export interface ServicesApercu {
   /** Un aperçu écoutable et enregistrable de cette valeur. */
   blobApercu(valeur: unknown, o: OptionsApercu): Promise<Blob | null>;
 
+  /**
+   * Les octets d'un média que le navigateur refuse, rendus sous une forme qu'il joue ; null quand le
+   * domaine n'en sait pas plus que lui. Côté audio, un AIFF : voir `ui/source-ecoutable.ts`.
+   */
+  versionEcoutable(octets: ArrayBuffer): Promise<Blob | null>;
+
   /** Ce qu'une courbe produite donne à dessiner, réduit à quelques centaines de points. */
   apercuCourbe(valeurs: readonly unknown[]): number[] | undefined;
 
@@ -151,6 +157,7 @@ const NEUTRES: ServicesApercu = {
   // Sans domaine, aucune valeur ne mérite d'aperçu : il n'y en a aucun à construire.
   apercuUtile: () => false,
   blobApercu: async () => null,
+  versionEcoutable: async () => null,
   apercuCourbe: () => undefined,
   ecartNiveau: () => undefined,
   heriterDesEntrees: () => {},

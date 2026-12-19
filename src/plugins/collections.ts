@@ -26,8 +26,10 @@ export const fiches: FicheAudio[] = ([
       const dIn = ctx.paramTexte("Dossier entrée","");
       const dOut = ctx.paramTexte("Dossier sortie","");
       if (!dIn || !dOut) return { valeurs:[null], erreur: true, message:traduire("msg.configurez_les_dossiers") };
-      const fichiers = await window.api.lireDossier(dIn);
-      const cibles = (fichiers || []).filter((f:any) => [".wav",".wave",".ogg"].includes(f.chemin.slice(f.chemin.lastIndexOf(".")).toLowerCase()));
+      // LES EXTENSIONS SE DEMANDENT : la liste que le pont rend de lui-même ne porte pas `.wave`.
+      const acceptees = [".wav",".wave",".ogg"];
+      const fichiers = await window.api.lireDossier(dIn, { extensions: acceptees });
+      const cibles = (fichiers || []).filter((f:any) => acceptees.includes(f.chemin.slice(f.chemin.lastIndexOf(".")).toLowerCase()));
       if (!cibles.length) return { valeurs:[null], erreur: true, message:traduire("msg.aucun_wav_ogg_trouv") };
       const qualite = ctx.paramNombre("Qualité",192);
       let ok = 0, err = 0;
