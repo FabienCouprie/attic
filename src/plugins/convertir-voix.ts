@@ -31,10 +31,11 @@ import { messageEchecPont } from "./pont-electron";
 import { parametreCalcul } from "./parametre-calcul";
 import { relayerProgression } from "./progression-pont";
 import type { ContexteDeRelais } from "./progression-pont";
+import type { ReponseDe } from "../../types/canaux-des-moteurs";
 
 const CANAL = "chatterbox:convertir";
 
-const api = () => (globalThis as unknown as { api?: Record<string, (...a: unknown[]) => Promise<unknown>> }).api;
+const api = () => (globalThis as unknown as Window).api;
 
 /** Branche l'avancement du moteur sur celui du nœud, et rend de quoi se débrancher. */
 function suivre(ctx: ContexteDeRelais) {
@@ -108,14 +109,14 @@ export const fiches = ([
 
       await annoncerModele(ctx, "convertir-voix", traduire("progress.chargement_du_mod_le"));
       const debrancher = suivre(ctx);
-      let r: { ok: boolean; donnees?: Uint8Array; releves?: { rtf: number | null }; journal?: string };
+      let r: ReponseDe<"chatterbox:convertir">;
       try {
         r = await pont.chatterboxConvertir({
           source: octetsSource,
           cible: octetsCible,
           graine: ctx.paramNombre("Graine", 42),
           calcul: ctx.paramTexte("Calcul", "").trim(),
-        }) as typeof r;
+        });
       } catch (erreur) {
         return { valeurs: [null], erreur: true, message: messageEchecPont(erreur, CANAL) };
       } finally {

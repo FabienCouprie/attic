@@ -22,11 +22,9 @@ import {
   ecartsEsthetiques, formaterHorodatage, type AnalyseEsthetique, type ScoresEsthetiques, type TrancheNotee,
 } from "../audio/esthetique";
 import { entreeAudio, sansEntree } from "./lire-entree";
+import type { PontDesMoteurs } from "../../types/canaux-des-moteurs";
 
-interface ApiEsthetique {
-  noterTrancheEsthetique?: (o: { signal: Float32Array; utiles: number }) =>
-    Promise<{ ok: true; scores: number[] } | { ok: false; erreur: string; modeleAbsent?: boolean }>;
-}
+type ApiEsthetique = Partial<Pick<PontDesMoteurs, "noterTrancheEsthetique">>;
 
 class ErreurEsthetique extends Error {}
 

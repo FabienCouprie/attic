@@ -158,7 +158,7 @@ export const PREFIXE_CARTE = "carte:";
 
 /** Les cartes de la machine, pour la liste de l'inspecteur ; vide hors de l'application de bureau. */
 export async function cartesDeLaMachine(): Promise<{ valeur: string; libelle: string }[]> {
-  const api = typeof window !== "undefined" ? (window as unknown as { api?: { cartesDirectML?: () => Promise<unknown> } }).api : undefined;
+  const api = typeof window !== "undefined" ? window.api : undefined;
   const liste = await api?.cartesDirectML?.();
   return Array.isArray(liste)
     ? liste.filter((c) => typeof c?.valeur === "string" && typeof c?.nom === "string").map((c) => ({ valeur: c.valeur, libelle: c.nom }))

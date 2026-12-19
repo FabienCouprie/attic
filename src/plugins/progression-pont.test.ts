@@ -76,7 +76,7 @@ describe("le relais d'avancement d'un moteur externe", () => {
 
   it("et sans pont — hors de l'application — il n'y a rien à suivre", () => {
     expect(() => relayerProgression({ onProgress: () => {} }, undefined)()).not.toThrow();
-    expect(() => relayerProgression({}, "pas une fonction")()).not.toThrow();
+    expect(() => relayerProgression({}, "pas une fonction" as never)()).not.toThrow();
   });
 
   it("LE RELAIS N'EST ÉCRIT QU'À UN SEUL ENDROIT, et il l'était onze fois", () => {

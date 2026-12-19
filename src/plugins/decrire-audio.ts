@@ -39,12 +39,13 @@ import { octetsWav } from "./chanson-aides";
 import { PARAMETRE_CALCUL } from "./parametre-calcul";
 import { relayerProgression } from "./progression-pont";
 import type { ContexteDeRelais } from "./progression-pont";
+import type { ReponseDe } from "../../types/canaux-des-moteurs";
 
 const CANAL = "ced:etiqueter";
 
 type Etiquette = { etiquette: string; score: number };
 
-const api = () => (globalThis as unknown as { api?: Record<string, (...a: unknown[]) => Promise<unknown>> }).api;
+const api = () => (globalThis as unknown as Window).api;
 
 /** Branche l'avancement du moteur sur celui du nœud, et rend de quoi se débrancher. */
 function suivre(ctx: ContexteDeRelais) {
@@ -129,13 +130,13 @@ export const fiches = ([
       await annoncerModele(ctx, "decrire-audio", traduire("progress.chargement_du_mod_le"));
       const debrancher = suivre(ctx);
       try {
-        let r: { ok: boolean; etiquettes?: Etiquette[]; releves?: { rtf: number | null }; journal?: string };
+        let r: ReponseDe<"ced:etiqueter">;
         try {
           r = await pont.cedEtiqueter({
             audio,
             nombre: ctx.paramNombre("Nombre d'étiquettes", 10),
             calcul: ctx.paramTexte("Calcul", "").trim(),
-          }) as typeof r;
+          });
         } catch (erreur) {
           return { valeurs: [null, null, null], erreur: true, message: messageEchecPont(erreur, CANAL) };
         }

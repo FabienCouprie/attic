@@ -47,6 +47,10 @@ const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { cheminBinaire, dosEtCarte, lancer, relevesDuJournal } = require("./muscriptor.cjs");
 const { cadenceWav } = require("./parole.cjs");
 
+/** @typedef {import("./chemins-ressources.cjs").ContexteRessources} ContexteRessources */
+/** @typedef {import("../types/canaux-des-moteurs").DemandeA<"apollo:restaurer">} Demande */
+/** @typedef {import("../types/canaux-des-moteurs").ReponseDe<"apollo:restaurer">} Reponse */
+
 const MODELE = "apollo-orig.gguf";
 
 /** La seule cadence que le moteur accepte. */
@@ -64,12 +68,19 @@ const CONTEXTE_BORD = 1;
  * ZÉRO NE VEUT PLUS DIRE « LE FICHIER ENTIER ». C'était l'ancien défaut du réglage, et un nœud le
  * garde dans son projet : les réglages s'enregistrent au moment où le nœud est posé. Changer le
  * seul défaut aurait réparé les nœuds neufs et laissé tomber celui que Fabien a lancé.
+ *
+ * @param {number} [tranche]
  */
 function trancheEffective(tranche) {
-  return Number.isFinite(tranche) && tranche > 0 ? tranche : TRANCHE_DEFAUT;
+  return Number.isFinite(tranche) && /** @type {number} */ (tranche) > 0 ? /** @type {number} */ (tranche) : TRANCHE_DEFAUT;
 }
 
-/** Les options de découpage : toujours en tranches, et toujours avec leur contexte de bord. */
+/**
+ * Les options de découpage : toujours en tranches, et toujours avec leur contexte de bord.
+ *
+ * @param {number} [tranche]
+ * @param {number} [recouvrement]
+ */
 function optionsDeTranche(tranche, recouvrement) {
   const t = trancheEffective(tranche);
   // LE RECOUVREMENT EST LE FONDU, et le moteur le plafonne lui-même à la moitié de la tranche.
@@ -86,6 +97,9 @@ function optionsDeTranche(tranche, recouvrement) {
  * DEUX FORMES, relevées l'une et l'autre. Au-delà de ce que la carte peut seulement réserver, le
  * moteur nomme le tampon et sa taille ; juste au-dessus de ce qu'elle tient (31 s en un graphe), la
  * réservation passe et c'est l'allocation qui tombe, sans taille.
+ *
+ * @param {unknown} journal
+ * @returns {import("../types/canaux-des-moteurs").MemoireRefusee | null}
  */
 function memoireRefusee(journal) {
   const texte = String(journal ?? "");
@@ -97,11 +111,13 @@ function memoireRefusee(journal) {
   return null;
 }
 
+/** @param {ContexteRessources} [contexte] */
 function cheminModele(contexte) {
   return resoudreRessource(path.join("audiocpp", MODELE), contexte)
     ?? path.resolve(__dirname, "..", "public", "audiocpp", MODELE);
 }
 
+/** @param {string} chemin */
 function nettoyer(chemin) {
   try { if (fs.existsSync(chemin)) fs.rmSync(chemin, { recursive: true, force: true }); } catch { /* le temporaire reste, sans conséquence */ }
 }
@@ -112,6 +128,11 @@ function nettoyer(chemin) {
  * `options.audio` est un WAV à 44 100 Hz, en octets. `options.tranche` est la durée des tranches ;
  * absente ou nulle, elle vaut `TRANCHE_DEFAUT`. Le retour dit la tranche employée et, sur un refus
  * de mémoire, ce que le moteur demandait.
+ *
+ * @param {Partial<Demande>} [options]
+ * @param {(ligne: string) => void} [surAvancement]
+ * @param {ContexteRessources} [contexte]
+ * @returns {Promise<Reponse>}
  */
 async function restaurer(options = {}, surAvancement, contexte) {
   const travail = fs.mkdtempSync(path.join(os.tmpdir(), "attic-apollo-"));
@@ -121,7 +142,7 @@ async function restaurer(options = {}, surAvancement, contexte) {
     // tomber l'intégration continue, où aucun modèle d'`audio.cpp` n'est présent : les deux cas du
     // pont y recevaient « Modèle absent » là où ils attendaient la cadence, et passaient en local
     // par la seule présence du fichier. Un garde qui ne tient que sur ma machine n'en est pas un.
-    const cadence = cadenceWav(options.audio);
+    const cadence = cadenceWav(/** @type {Uint8Array} */ (options.audio));
     if (cadence !== CADENCE_EXIGEE) {
       return {
         ok: false,
@@ -134,7 +155,7 @@ async function restaurer(options = {}, surAvancement, contexte) {
     if (!fs.existsSync(modele)) return { ok: false, journal: `Modèle absent : ${modele}` };
 
     const entree = path.join(travail, "entree.wav");
-    fs.writeFileSync(entree, Buffer.from(options.audio));
+    fs.writeFileSync(entree, Buffer.from(/** @type {Uint8Array} */ (options.audio)));
     const sortie = path.join(travail, "sortie.wav");
 
     const { backend, device } = dosEtCarte(options.calcul);

@@ -15,6 +15,7 @@ import { relayerProgression } from "./progression-pont";
 import type { ContexteDeRelais } from "./progression-pont";
 import type { RuntimeAudio, ValeurAudio } from "../audio/types-domaine";
 import type { ContexteExecution, ParametreDef } from "../core";
+import type { DemandeA, ReponseDe } from "../../types/canaux-des-moteurs";
 
 /**
  * Les dix langues que l'amont donne pour les mieux tenues.
@@ -222,7 +223,7 @@ type NomDeRendu = (typeof PARAMETRES_RENDU)[number]["nom"];
 export const CANAL_PLANIFIER = "acestep:planifier";
 export const CANAL_RENDRE = "acestep:rendre";
 
-export const api = () => (globalThis as unknown as { api?: Record<string, (...a: unknown[]) => Promise<unknown>> }).api;
+export const api = () => (globalThis as unknown as Window).api;
 
 /**
  * Un audio d'entrée en octets de WAV, ou néant si rien n'est branché.
@@ -371,7 +372,7 @@ export const SORTIE_NOTICE_EN = "The « Audio » output returns the sound, in st
  */
 export async function rendreSurAudio<N extends string>(
   ctx: ContexteQuiDeclare<N, NomDeRendu>, annoncer: () => Promise<unknown>,
-  supplements: (ctx: ContexteExecution<ValeurAudio, RuntimeAudio, N>, source: AudioBuffer) => Record<string, unknown>,
+  supplements: (ctx: ContexteExecution<ValeurAudio, RuntimeAudio, N>, source: AudioBuffer) => Partial<DemandeA<"acestep:rendre">>,
 ) {
   const lu = lecteurDe<NomDeRendu>(ctx);
   const pont = api();
@@ -389,8 +390,8 @@ export async function rendreSurAudio<N extends string>(
   const [audioSource, audioTimbre] = [await octetsWav(source), await octetsWav(ctx.entree(2))];
   const debrancher = suivre(ctx);
   try {
-    let r: { ok: boolean; donnees?: Uint8Array; journal?: string };
-    let propres: Record<string, unknown> = {};
+    let r: ReponseDe<"acestep:rendre">;
+    let propres: Partial<DemandeA<"acestep:rendre">> = {};
     try {
       propres = supplements(ctx, source);
       r = await pont.acestepRendre({
@@ -402,7 +403,7 @@ export async function rendreSurAudio<N extends string>(
         recouvrement: lu.paramNombre("Recouvrement", 32),
         ...guidageDe(lu),
         ...propres,
-      }) as typeof r;
+      });
     } catch (erreur) {
       // Même cas que pour les deux premiers nœuds : le canal peut manquer au processus principal.
       return { valeurs: [null], erreur: true, message: messageEchecPont(erreur, CANAL_RENDRE) };

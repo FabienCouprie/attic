@@ -58,7 +58,10 @@
 // SOUS LINUX, LA LISTE EST VIDE : `main.cjs` ne l'arme que sous Windows, où DirectML existe.
 
 let preference = "auto";
+/** @type {string | null} */
 let systeme = null;
+
+/** @typedef {{ deviceId: number, nom: string | null, erreur?: string }} CarteRetenue */
 
 /** La valeur de `gpuPreference` que Chromium donne à l'adaptateur haute performance. */
 const HAUTE_PERFORMANCE = 3;
@@ -68,12 +71,22 @@ const DELAI_LISTE_CARTES_MS = 5000;
 const PREFIXE_CARTE = "carte:";
 /** Le `vendorId` de Microsoft, celui du rendu logiciel de Windows (« Microsoft Basic Render Driver »). */
 const VENDEUR_LOGICIEL = 0x1414;
+/** @type {CarteRetenue} */
 let carte = { deviceId: 0, nom: null };
-/** Les cartes que la machine offre par leur nom, avec leur numéro DirectML. Vide tant que rien n'est armé. */
+/**
+ * Les cartes que la machine offre par leur nom, avec leur numéro DirectML. Vide tant que rien n'est armé.
+ *
+ * @type {{ deviceId: number, nom: string }[]}
+ */
 let cartes = [];
 let carteConnue = Promise.resolve(carte);
 
-/** Pose la préférence lue dans `config.json`. Une valeur inconnue vaut `auto`. */
+/**
+ * Pose la préférence lue dans `config.json`. Une valeur inconnue vaut `auto`.
+ *
+ * @param {string} valeur
+ * @param {string | null} [sys]
+ */
 function poserCalculAutomatique(valeur, sys) {
   preference = ["auto", "processeur", "carte"].includes(valeur) ? valeur : "auto";
   systeme = sys ?? null;
@@ -92,28 +105,38 @@ function automatiqueDirectML() {
 }
 
 /** Le réglage « Calcul » d'un nœud du pont, « Automatique » (la chaîne vide) traduit pour cette machine. */
-const calculDuPont = (reglage) => reglage || automatiquePont();
+const calculDuPont = (/** @type {string | undefined} */ reglage) => reglage || automatiquePont();
 
 /**
  * Le réglage « Calcul » d'un nœud DirectML, « Automatique » (`auto` ou rien) traduit pour cette machine.
  * Une carte nommée y est une carte : la table `FOURNISSEURS` la sert par `carte`, sans repli.
  */
-const fournisseurDirectML = (reglage) => (!reglage || reglage === "auto" ? automatiqueDirectML()
+const fournisseurDirectML = (/** @type {string | undefined} */ reglage) => (!reglage || reglage === "auto" ? automatiqueDirectML()
   : String(reglage).startsWith(PREFIXE_CARTE) ? "carte" : reglage);
 
 /** La préférence, pour le journal et les épreuves. */
 const calculAutomatique = () => ({ preference, systeme, pont: automatiquePont(), directML: automatiqueDirectML(), carteDirectML: carte });
 
-/** Le numéro DirectML de l'adaptateur haute performance dans la liste `gpuDevice` de Chromium ; 0 sans lui. */
+/**
+ * Le numéro DirectML de l'adaptateur haute performance dans la liste `gpuDevice` de Chromium ; 0 sans lui.
+ *
+ * @param {unknown} cartes
+ * @returns {CarteRetenue}
+ */
 function choisirCarteDirectML(cartes) {
   const liste = Array.isArray(cartes) ? cartes : [];
   const i = liste.findIndex((c) => c?.gpuPreference === HAUTE_PERFORMANCE);
   return i < 0 ? { deviceId: 0, nom: null } : { deviceId: i, nom: liste[i].deviceString ?? null };
 }
 
-/** Les cartes à offrir par leur nom, tirées de la liste `gpuDevice` : sans le rendu logiciel, un nom par carte. */
+/**
+ * Les cartes à offrir par leur nom, tirées de la liste `gpuDevice` : sans le rendu logiciel, un nom par carte.
+ *
+ * @param {unknown} gpuDevice
+ */
 function listerCartesDirectML(gpuDevice) {
   const liste = Array.isArray(gpuDevice) ? gpuDevice : [];
+  /** @type {{ deviceId: number, nom: string }[]} */
   const retenues = [];
   liste.forEach((c, deviceId) => {
     const nom = String(c?.deviceString ?? "").trim();
@@ -123,7 +146,11 @@ function listerCartesDirectML(gpuDevice) {
   return retenues;
 }
 
-/** Les cartes de la machine, pour l'inspecteur : la valeur que le réglage enregistre, le nom, et la carte retenue par défaut. */
+/**
+ * Les cartes de la machine, pour l'inspecteur : la valeur que le réglage enregistre, le nom, et la carte retenue par défaut.
+ *
+ * @returns {Promise<import("../types/canaux-des-moteurs").ReponseDe<"directml:cartes">>}
+ */
 async function cartesDirectML() {
   const retenue = await carteConnue;
   return cartes.map(({ deviceId, nom }) => ({
@@ -135,12 +162,17 @@ async function cartesDirectML() {
  * Lit la liste des cartes par `lire` (`() => app.getGPUInfo("basic")` dans `main.cjs`) et pose celle
  * qu'on retient. Une lecture qui échoue ou ne répond pas dans le délai laisse l'adaptateur 0, et le
  * dit dans `erreur`. Rend la promesse du choix, que `fournisseurOnnx` attend avant toute session.
+ *
+ * @param {() => unknown} lire
+ * @param {number} [delaiMs]
  */
 function armerCarteDirectML(lire, delaiMs = DELAI_LISTE_CARTES_MS) {
+  /** @type {NodeJS.Timeout | undefined} */
   let minuterie;
   const delai = new Promise((_, refuser) => {
     minuterie = setTimeout(() => refuser(new Error(`pas de réponse en ${delaiMs} ms`)), delaiMs);
   });
+  /** @type {Promise<any>} */
   let lecture;
   try {
     lecture = Promise.resolve(lire());
@@ -167,6 +199,10 @@ function armerCarteDirectML(lire, delaiMs = DELAI_LISTE_CARTES_MS) {
  * Ce qu'on donne à onnxruntime pour un nom de la table `FOURNISSEURS`. `"dml"` y porte le numéro de
  * la carte que `reglage` nomme, s'il en nomme une, et sinon celui de la carte retenue. Une carte
  * nommée que la machine ne porte pas est REFUSÉE : la promesse échoue en le disant.
+ *
+ * @param {string} nom
+ * @param {string} [reglage]
+ * @returns {Promise<string | { name: "dml", deviceId: number }>}
  */
 async function fournisseurOnnx(nom, reglage) {
   if (nom !== "dml") return nom;

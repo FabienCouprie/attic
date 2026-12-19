@@ -151,7 +151,7 @@ function installerIpcModeles({ ipcMain, contexteRessources, dossierRessourcesUti
   //
   // ET IL NE VISE QUE LA FENÊTRE QUI LE DEMANDE. Toutes les fenêtres partagent ce processus : tuer
   // tout, c'était arrêter la séparation qu'une autre fenêtre attendait.
-  ipcMain.handle("travail:annuler", (event) => {
+  ipcMain.handle("travail:annuler", /** @returns {import("../types/canaux-des-moteurs").ReponseDe<"travail:annuler">} */ (event) => {
     const fenetre = event.sender.id;
     const avant = travauxEnCours(fenetre);
     const tues = annulerLesTravaux(fenetre);

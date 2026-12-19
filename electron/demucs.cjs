@@ -121,7 +121,7 @@ async function separerDemucs(modelePath, canaux, surProgres, chevauchement, nbSt
     if (surProgres) surProgres(Math.round(((t + 1) / nbTranches) * 100));
   }
 
-  /** @type {Record<string, Float32Array[] | null>} */
+  /** @type {Record<string, [Float32Array, Float32Array] | null>} */
   const resultat = {};
   for (let s = 0; s < nbStems; s++) {
     const g = new Float32Array(longueur);

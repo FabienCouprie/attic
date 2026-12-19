@@ -32,6 +32,11 @@ const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { lancerTravail } = require("./travaux.cjs");
 const { calculDuPont } = require("./calcul-automatique.cjs");
 
+/** @typedef {import("./chemins-ressources.cjs").ContexteRessources} ContexteRessources */
+/** @typedef {import("../types/canaux-des-moteurs").DemandeA<"sdcpp:moss">} DemandeDeMoss */
+/** @typedef {import("../types/canaux-des-moteurs").ReponseDe<"sdcpp:moss">} ReponseDImage */
+/** @typedef {import("../types/canaux-des-moteurs").DemandeA<"sdcpp:klein">} DemandeDeKlein */
+
 /** Les quatre fichiers de MOSS-Image, sous la racine `sdcpp`, chacun résolu pour lui-même. */
 const FICHIERS = {
   diffusion: "moss-image-sft-q4_k.gguf",
@@ -47,17 +52,25 @@ const FICHIERS_KLEIN = {
   vae: "flux2-vae.safetensors",
 };
 
+/** @type {Record<string, Record<string, string>>} */
 const FICHIERS_PAR_FAMILLE = { moss: FICHIERS, klein: FICHIERS_KLEIN };
 
+/** @param {ContexteRessources} [contexte] */
 function cheminBinaire(contexte) {
   const nom = "sd-cli" + (process.platform === "win32" ? ".exe" : "");
   const trouve = resoudreRessource(path.join("bin", "sdcpp", nom), contexte);
   return trouve && fs.existsSync(trouve) ? trouve : nom;
 }
 
-/** Le chemin de chaque fichier de la famille, téléchargés à la demande ou posés à la main. */
+/**
+ * Le chemin de chaque fichier de la famille, téléchargés à la demande ou posés à la main.
+ *
+ * @param {ContexteRessources} [contexte]
+ * @param {string} [famille]
+ */
 function cheminsModele(contexte, famille = "moss") {
   const fichiers = FICHIERS_PAR_FAMILLE[famille] ?? FICHIERS;
+  /** @type {Record<string, string>} */
   const chemins = {};
   for (const [role, nom] of Object.entries(fichiers)) {
     chemins[role] = resoudreRessource(path.join("sdcpp", nom), contexte)
@@ -66,7 +79,12 @@ function cheminsModele(contexte, famille = "moss") {
   return chemins;
 }
 
-/** Les fichiers qui manquent, par leur nom : vide quand tout est là. */
+/**
+ * Les fichiers qui manquent, par leur nom : vide quand tout est là.
+ *
+ * @param {ContexteRessources} [contexte]
+ * @param {string} [famille]
+ */
 function fichiersManquants(contexte, famille = "moss") {
   const fichiers = FICHIERS_PAR_FAMILLE[famille] ?? FICHIERS;
   const chemins = cheminsModele(contexte, famille);
@@ -76,6 +94,9 @@ function fichiersManquants(contexte, famille = "moss") {
 /**
  * Les arguments de `sd-cli`. Purs, pour être éprouvés sans lancer le moteur. `depart` est le chemin
  * de l'image de départ, ou `null` ; `force` est alors la part redessinée, entre 0 et 1.
+ *
+ * @param {Partial<Omit<DemandeDeMoss, "negatif" | "depart">>
+ *   & { modele: Record<string, string>, prompt: string, negatif?: string | null, depart?: string | null, sortie: string }} demande
  */
 function argumentsMoss({ modele, prompt, negatif, depart, force, sortie, graine, etapes, guidage, largeur, hauteur, calcul }) {
   return [
@@ -95,6 +116,9 @@ function argumentsMoss({ modele, prompt, negatif, depart, force, sortie, graine,
  * Les arguments de `sd-cli` pour FLUX.2 [klein] 4B. Le modèle est distillé pour quatre étapes et
  * un guidage de 1,0 ; sans image de référence il part du bruit seul, avec `-r` il édite l'image.
  * Le tokeniseur de Qwen3 n'est pas passé à part : Klein n'en a pas besoin.
+ *
+ * @param {Partial<Omit<DemandeDeKlein, "reference">>
+ *   & { modele: Record<string, string>, prompt: string, reference?: string | null, sortie: string }} demande
  */
 function argumentsKlein({ modele, prompt, reference, sortie, graine, etapes, guidage, largeur, hauteur, calcul }) {
   return [
@@ -111,13 +135,22 @@ function argumentsKlein({ modele, prompt, reference, sortie, graine, etapes, gui
   ];
 }
 
-/** L'extension sous laquelle écrire l'image de départ : le moteur ne reconnaît le WebP qu'à elle. */
+/**
+ * L'extension sous laquelle écrire l'image de départ : le moteur ne reconnaît le WebP qu'à elle.
+ *
+ * @param {Uint8Array} octets
+ */
 function extensionDepart(octets) {
-  const ascii = (debut, fin) => String.fromCharCode(...octets.subarray(debut, fin));
+  const ascii = (/** @type {number} */ debut, /** @type {number} */ fin) => String.fromCharCode(...octets.subarray(debut, fin));
   return octets.length >= 12 && ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP" ? "webp" : "png";
 }
 
-/** Écrit l'image de départ dans le dossier de travail, et rend son chemin ; `null` sans image. */
+/**
+ * Écrit l'image de départ dans le dossier de travail, et rend son chemin ; `null` sans image.
+ *
+ * @param {string} travail
+ * @param {Uint8Array} [depart]
+ */
 async function ecrireDepart(travail, depart) {
   if (!depart || depart.length === 0) return null;
   const octets = Buffer.from(depart);
@@ -126,15 +159,24 @@ async function ecrireDepart(travail, depart) {
   return chemin;
 }
 
-/** L'extension réelle d'une image de référence : PNG, JPEG ou WebP, lue sur ses octets. */
+/**
+ * L'extension réelle d'une image de référence : PNG, JPEG ou WebP, lue sur ses octets.
+ *
+ * @param {Uint8Array} octets
+ */
 function extensionReference(octets) {
-  const ascii = (debut, fin) => String.fromCharCode(...octets.subarray(debut, fin));
+  const ascii = (/** @type {number} */ debut, /** @type {number} */ fin) => String.fromCharCode(...octets.subarray(debut, fin));
   if (octets.length >= 12 && ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return "webp";
   if (octets.length >= 2 && octets[0] === 0xff && octets[1] === 0xd8) return "jpg";
   return "png";
 }
 
-/** Écrit l'image de référence de Klein dans le dossier de travail ; `null` sans image. */
+/**
+ * Écrit l'image de référence de Klein dans le dossier de travail ; `null` sans image.
+ *
+ * @param {string} travail
+ * @param {Uint8Array} [reference]
+ */
 async function ecrireReference(travail, reference) {
   if (!reference || reference.length === 0) return null;
   const octets = Buffer.from(reference);
@@ -143,12 +185,17 @@ async function ecrireReference(travail, reference) {
   return chemin;
 }
 
-/** L'étape d'échantillonnage qu'une ligne de la barre annonce, ou `null` pour toute autre ligne. */
+/**
+ * L'étape d'échantillonnage qu'une ligne de la barre annonce, ou `null` pour toute autre ligne.
+ *
+ * @param {string} ligne
+ */
 function etapeDeLigne(ligne) {
   const m = /\|\s*(\d+)\/(\d+)\s*-\s*[\d.]+\s*(?:s\/it|it\/s)/.exec(ligne);
   return m ? { faite: Number(m[1]), total: Number(m[2]) } : null;
 }
 
+/** @param {string} chemin */
 function nettoyer(chemin) {
   try { if (fs.existsSync(chemin)) fs.rmSync(chemin, { recursive: true, force: true }); } catch { /* le temporaire reste, sans conséquence */ }
 }
@@ -159,7 +206,10 @@ function nettoyer(chemin) {
  *
  * `surAvancement` reçoit « 12/20 » à chaque étape. Rend `{ ok, png, journal }`.
  *
- * @param {any} options  les réglages du nœud, tels que le pont les reçoit du rendu.
+ * @param {Partial<DemandeDeMoss>} [options]  les réglages du nœud, tels que le pont les reçoit du rendu.
+ * @param {(etape: string) => void} [surAvancement]
+ * @param {ContexteRessources} [contexte]
+ * @returns {Promise<ReponseDImage>}
  */
 async function genererMoss(options = {}, surAvancement, contexte) {
   const travail = fs.mkdtempSync(path.join(os.tmpdir(), "attic-moss-"));
@@ -178,7 +228,7 @@ async function genererMoss(options = {}, surAvancement, contexte) {
     // « AUTOMATIQUE » PREND LE SENS DE `config.json` (pièce C5) : voir `calcul-automatique.cjs`.
     const calcul = calculDuPont(options.calcul);
     const args = argumentsMoss({ ...options, calcul, modele: cheminsModele(contexte), prompt, negatif, depart, sortie });
-    const relayer = (ligne) => {
+    const relayer = (/** @type {string} */ ligne) => {
       const e = etapeDeLigne(ligne);
       if (e && surAvancement) surAvancement(`${e.faite}/${e.total}`);
     };
@@ -196,7 +246,10 @@ async function genererMoss(options = {}, surAvancement, contexte) {
  * `options.reference` porte les octets de l'image à éditer, ou rien pour un tirage depuis le bruit.
  * `surAvancement` reçoit « 2/4 » à chaque étape. Rend `{ ok, png, journal }`.
  *
- * @param {any} options  les réglages du nœud, tels que le pont les reçoit du rendu.
+ * @param {Partial<DemandeDeKlein>} [options]  les réglages du nœud, tels que le pont les reçoit du rendu.
+ * @param {(etape: string) => void} [surAvancement]
+ * @param {ContexteRessources} [contexte]
+ * @returns {Promise<ReponseDImage>}
  */
 async function genererKlein(options = {}, surAvancement, contexte) {
   const travail = fs.mkdtempSync(path.join(os.tmpdir(), "attic-klein-"));
@@ -209,7 +262,7 @@ async function genererKlein(options = {}, surAvancement, contexte) {
     const sortie = path.join(travail, "image.png");
     const calcul = calculDuPont(options.calcul);
     const args = argumentsKlein({ ...options, calcul, modele: cheminsModele(contexte, "klein"), prompt, reference, sortie });
-    const relayer = (ligne) => {
+    const relayer = (/** @type {string} */ ligne) => {
       const e = etapeDeLigne(ligne);
       if (e && surAvancement) surAvancement(`${e.faite}/${e.total}`);
     };

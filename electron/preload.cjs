@@ -6,7 +6,8 @@
 //
 // LES TYPES N'EN SONT PAS : `types/ipc-du-principal.ts` dit ce que chaque canal prend et rend, et
 // `types/pont-principal.ts` ce que la page reçoit : tous les noms, et la forme de ceux qui touchent aux
-// fichiers. Lus par `tsc` seul, en commentaire, ils ne requièrent rien.
+// fichiers et aux moteurs. Lus par `tsc` seul, en commentaire, ils ne requièrent rien.
+/** @typedef {import("../types/canaux-des-moteurs").LigneDeMoteur} LigneDeMoteur */
 const { contextBridge, ipcRenderer, webUtils } =
   /** @type {Omit<typeof import("electron"), "ipcRenderer"> & { ipcRenderer: import("../types/ipc-du-principal").Appelant }} */ (require("electron"));
 
@@ -176,7 +177,7 @@ contextBridge.exposeInMainWorld("api", /** @satisfies {import("../types/pont-pri
   acestepPlanifier: (options) => ipcRenderer.invoke("acestep:planifier", options),
   acestepRendre: (options) => ipcRenderer.invoke("acestep:rendre", options),
   acestepProgression: (callback) => {
-    const ecouteur = (_e, etat) => callback(etat);
+    const ecouteur = (/** @type {unknown} */ _e, /** @type {LigneDeMoteur & { phase: string }} */ etat) => callback(etat);
     ipcRenderer.on("acestep:progression", ecouteur);
     return () => ipcRenderer.removeListener("acestep:progression", ecouteur);
   },
@@ -187,33 +188,33 @@ contextBridge.exposeInMainWorld("api", /** @satisfies {import("../types/pont-pri
   // La transcription d'un audio en MIDI, par audio.cpp. Même désabonnement, même raison.
   muscriptorTranscrire: (options) => ipcRenderer.invoke("muscriptor:transcrire", options),
   muscriptorProgression: (callback) => {
-    const ecouteur = (_e, etat) => callback(etat);
+    const ecouteur = (/** @type {unknown} */ _e, /** @type {LigneDeMoteur} */ etat) => callback(etat);
     ipcRenderer.on("muscriptor:progression", ecouteur);
     return () => ipcRenderer.removeListener("muscriptor:progression", ecouteur);
   },
   // Une image tirée d'un texte, par stable-diffusion.cpp et MOSS-Image. Même désabonnement.
   sdcppMoss: (options) => ipcRenderer.invoke("sdcpp:moss", options),
   sdcppProgression: (callback) => {
-    const ecouteur = (_e, etat) => callback(etat);
+    const ecouteur = (/** @type {unknown} */ _e, /** @type {LigneDeMoteur} */ etat) => callback(etat);
     ipcRenderer.on("sdcpp:progression", ecouteur);
     return () => ipcRenderer.removeListener("sdcpp:progression", ecouteur);
   },
   // Une image tirée d'un texte ou d'une référence, par stable-diffusion.cpp et FLUX.2 [klein].
   sdcppKlein: (options) => ipcRenderer.invoke("sdcpp:klein", options),
   sdcppKleinProgression: (callback) => {
-    const ecouteur = (_e, etat) => callback(etat);
+    const ecouteur = (/** @type {unknown} */ _e, /** @type {LigneDeMoteur} */ etat) => callback(etat);
     ipcRenderer.on("sdcpp:klein:progression", ecouteur);
     return () => ipcRenderer.removeListener("sdcpp:klein:progression", ecouteur);
   },
   chatterboxConvertir: (options) => ipcRenderer.invoke("chatterbox:convertir", options),
   chatterboxConversionProgression: (callback) => {
-    const ecouteur = (_e, etat) => callback(etat);
+    const ecouteur = (/** @type {unknown} */ _e, /** @type {LigneDeMoteur} */ etat) => callback(etat);
     ipcRenderer.on("chatterbox:conversion-progression", ecouteur);
     return () => ipcRenderer.removeListener("chatterbox:conversion-progression", ecouteur);
   },
   chatterboxCloner: (options) => ipcRenderer.invoke("chatterbox:cloner", options),
   chatterboxProgression: (callback) => {
-    const ecouteur = (_e, etat) => callback(etat);
+    const ecouteur = (/** @type {unknown} */ _e, /** @type {LigneDeMoteur} */ etat) => callback(etat);
     ipcRenderer.on("chatterbox:progression", ecouteur);
     return () => ipcRenderer.removeListener("chatterbox:progression", ecouteur);
   },
@@ -221,7 +222,7 @@ contextBridge.exposeInMainWorld("api", /** @satisfies {import("../types/pont-pri
   // La transcription par le second moteur. Même désabonnement, même raison.
   qwen3AsrTranscrire: (options) => ipcRenderer.invoke("qwen3asr:transcrire", options),
   qwen3AsrProgression: (callback) => {
-    const ecouteur = (_e, etat) => callback(etat);
+    const ecouteur = (/** @type {unknown} */ _e, /** @type {LigneDeMoteur} */ etat) => callback(etat);
     ipcRenderer.on("qwen3asr:progression", ecouteur);
     return () => ipcRenderer.removeListener("qwen3asr:progression", ecouteur);
   },
@@ -229,7 +230,7 @@ contextBridge.exposeInMainWorld("api", /** @satisfies {import("../types/pont-pri
   // Les mots d'un enregistrement et l'instant de chacun. Même désabonnement, même raison.
   parakeetTranscrire: (options) => ipcRenderer.invoke("parakeet:transcrire", options),
   parakeetProgression: (callback) => {
-    const ecouteur = (_e, etat) => callback(etat);
+    const ecouteur = (/** @type {unknown} */ _e, /** @type {LigneDeMoteur} */ etat) => callback(etat);
     ipcRenderer.on("parakeet:progression", ecouteur);
     return () => ipcRenderer.removeListener("parakeet:progression", ecouteur);
   },
@@ -237,7 +238,7 @@ contextBridge.exposeInMainWorld("api", /** @satisfies {import("../types/pont-pri
   // La restauration d'un son abîmé par la compression. Même désabonnement, même raison.
   apolloRestaurer: (options) => ipcRenderer.invoke("apollo:restaurer", options),
   apolloProgression: (callback) => {
-    const ecouteur = (_e, etat) => callback(etat);
+    const ecouteur = (/** @type {unknown} */ _e, /** @type {LigneDeMoteur} */ etat) => callback(etat);
     ipcRenderer.on("apollo:progression", ecouteur);
     return () => ipcRenderer.removeListener("apollo:progression", ecouteur);
   },
@@ -247,13 +248,13 @@ contextBridge.exposeInMainWorld("api", /** @satisfies {import("../types/pont-pri
   // lignes de journal.
   paroleDiariser: (options) => ipcRenderer.invoke("parole:diariser", options),
   paroleDiarisationProgression: (callback) => {
-    const ecouteur = (_e, etat) => callback(etat);
+    const ecouteur = (/** @type {unknown} */ _e, /** @type {LigneDeMoteur} */ etat) => callback(etat);
     ipcRenderer.on("parole:diarisation-progression", ecouteur);
     return () => ipcRenderer.removeListener("parole:diarisation-progression", ecouteur);
   },
   paroleAligner: (options) => ipcRenderer.invoke("parole:aligner", options),
   paroleAlignementProgression: (callback) => {
-    const ecouteur = (_e, etat) => callback(etat);
+    const ecouteur = (/** @type {unknown} */ _e, /** @type {LigneDeMoteur} */ etat) => callback(etat);
     ipcRenderer.on("parole:alignement-progression", ecouteur);
     return () => ipcRenderer.removeListener("parole:alignement-progression", ecouteur);
   },
@@ -261,7 +262,7 @@ contextBridge.exposeInMainWorld("api", /** @satisfies {import("../types/pont-pri
   // L'étiquetage d'un audio par CED, cinq cent vingt-sept classes d'AudioSet. Même désabonnement.
   cedEtiqueter: (options) => ipcRenderer.invoke("ced:etiqueter", options),
   cedProgression: (callback) => {
-    const ecouteur = (_e, etat) => callback(etat);
+    const ecouteur = (/** @type {unknown} */ _e, /** @type {LigneDeMoteur} */ etat) => callback(etat);
     ipcRenderer.on("ced:progression", ecouteur);
     return () => ipcRenderer.removeListener("ced:progression", ecouteur);
   },
@@ -270,7 +271,7 @@ contextBridge.exposeInMainWorld("api", /** @satisfies {import("../types/pont-pri
   // autres familles du même exécutable n'en rendent qu'une. Même désabonnement.
   roformerSeparer: (options) => ipcRenderer.invoke("roformer:separer", options),
   roformerProgression: (callback) => {
-    const ecouteur = (_e, etat) => callback(etat);
+    const ecouteur = (/** @type {unknown} */ _e, /** @type {LigneDeMoteur} */ etat) => callback(etat);
     ipcRenderer.on("roformer:progression", ecouteur);
     return () => ipcRenderer.removeListener("roformer:progression", ecouteur);
   },

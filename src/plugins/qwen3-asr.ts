@@ -14,10 +14,11 @@ import { parametreCalcul } from "./parametre-calcul";
 import { relayerProgression } from "./progression-pont";
 import type { ContexteDeRelais } from "./progression-pont";
 import { entreeAudio, sansEntree } from "./lire-entree";
+import type { ReponseDe } from "../../types/canaux-des-moteurs";
 
 const CANAL = "qwen3asr:transcrire";
 
-const api = () => (globalThis as unknown as { api?: Record<string, (...a: unknown[]) => Promise<unknown>> }).api;
+const api = () => (globalThis as unknown as Window).api;
 
 /** Branche l'avancement du moteur sur celui du nœud, et rend de quoi se débrancher. */
 function suivre(ctx: ContexteDeRelais) {
@@ -64,12 +65,12 @@ export const fiches = ([
 
       await annoncerModele(ctx, "qwen3-asr", traduire("progress.parakeet.modele"));
       const debrancher = suivre(ctx);
-      let r: { ok: boolean; texte?: string; releves?: { rtf: number | null }; journal?: string };
+      let r: ReponseDe<"qwen3asr:transcrire">;
       try {
         r = await pont.qwen3AsrTranscrire({
           audio,
           calcul: ctx.paramTexte("Calcul", "").trim(),
-        }) as typeof r;
+        });
       } catch (erreur) {
         return { valeurs: [null], erreur: true, message: messageEchecPont(erreur, CANAL) };
       } finally {

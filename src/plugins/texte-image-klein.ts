@@ -13,6 +13,7 @@ import { annoncerModele } from "./message-modele";
 import { messageEchecPont } from "./pont-electron";
 import { parametreCalcul } from "./parametre-calcul";
 import { relayerProgression } from "./progression-pont";
+import type { ReponseDe } from "../../types/canaux-des-moteurs";
 
 const CANAL = "sdcpp:klein";
 
@@ -22,7 +23,7 @@ const COTE_DEFAUT = 1024;
 const ETAPES_DEFAUT = 4;
 const GUIDAGE_DEFAUT = 1;
 
-const api = () => (globalThis as unknown as { api?: Record<string, (...a: unknown[]) => Promise<unknown>> }).api;
+const api = () => (globalThis as unknown as Window).api;
 
 /** Une image que le moteur ne sait pas lire : il refuse le SVG avant même de charger ses poids. */
 const estSvg = (f: File) => f.type === "image/svg+xml" || /\.svgz?$/i.test(f.name);
@@ -117,7 +118,7 @@ export const fiches = ([
 
       await annoncerModele(ctx, "texte-image-klein", traduire("progress.klein"));
       const debrancher = relayerProgression(ctx, pont.sdcppKleinProgression);
-      let r: { ok: boolean; png?: Uint8Array; journal?: string };
+      let r: ReponseDe<"sdcpp:klein">;
       try {
         r = await pont.sdcppKlein({
           prompt,
@@ -127,7 +128,7 @@ export const fiches = ([
           guidage: ctx.paramNombre("Guidage", GUIDAGE_DEFAUT),
           largeur, hauteur,
           calcul: ctx.paramTexte("Calcul", "").trim(),
-        }) as typeof r;
+        });
       } catch (erreur) {
         return { valeurs: [null], erreur: true, message: messageEchecPont(erreur, CANAL) };
       } finally {

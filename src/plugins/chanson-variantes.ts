@@ -24,6 +24,7 @@ import {
   SORTIE_NOTICE_FR, api, dcwDe, modeleChoisi, paquetsEcartes, rendreSurAudio, suivre,
 } from "./chanson-aides";
 import { PARAMETRE_CALCUL } from "./parametre-calcul";
+import type { ReponseDe } from "../../types/canaux-des-moteurs";
 
 export const fiches = ([
   fiche({
@@ -289,7 +290,7 @@ export const fiches = ([
       await annoncerModele(ctx, "ecrire-chanson", traduire("progress.chanson.modeles"));
       const debrancher = suivre(ctx);
       try {
-        let r: { ok: boolean; plan?: string; journal?: string };
+        let r: ReponseDe<"acestep:planifier">;
         try {
           // AUCUNE DURÉE N'EST TRANSMISE, et c'est voulu : dans ce mode le planificateur choisit la
           // longueur du morceau. Une durée demandée serait remplacée par la sienne, donc un réglage
@@ -301,7 +302,7 @@ export const fiches = ([
             langue: ctx.paramTexte("Langue du chant", "fr"),
             graine: ctx.paramNombre("Graine", -1),
             peripherique: ctx.paramTexte("Calcul", "").trim(),
-          }) as typeof r;
+          });
         } catch (erreur) {
           return { valeurs: [null, null], erreur: true, message: messageEchecPont(erreur, CANAL_PLANIFIER) };
         }

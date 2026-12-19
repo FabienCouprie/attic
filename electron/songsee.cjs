@@ -6,6 +6,8 @@ const { execFile } = require("child_process");
 const { inscrireTravail } = require("./travaux.cjs");
 const os = require("os");
 
+/** @typedef {import("../types/canaux-des-moteurs").DemandeA<"songsee:generer">["options"]} Options */
+
 const VIZS = ["spectrogram", "mel", "chroma", "hpss", "selfsim", "loudness", "tempogram", "mfcc", "flux"];
 const PALETTES = ["classic", "magma", "inferno", "viridis", "gray", "claw"];
 const FORMATS = ["jpeg", "png"];
@@ -26,10 +28,12 @@ function dossierTemp() {
   return fs.mkdtempSync(path.join(os.tmpdir(), "attic-songsee-"));
 }
 
+/** @param {string} chemin */
 function nettoyer(chemin) {
   try { if (fs.existsSync(chemin)) fs.rmSync(chemin, { recursive: true, force: true }); } catch {}
 }
 
+/** @param {Options} opts */
 function argsSongsee(opts) {
   const a = [];
   const viz = opts.viz ? String(opts.viz).toLowerCase() : "all";
@@ -44,6 +48,11 @@ function argsSongsee(opts) {
   return a;
 }
 
+/**
+ * @param {string} cheminEntree
+ * @param {Options} [opts]
+ * @returns {Promise<{ donnees: Buffer<ArrayBuffer>, mime: string, format: string, width: number, height: number, viz: string }>}
+ */
 async function genererSongsee(cheminEntree, opts = {}) {
   const viz = opts.viz || "all";
   const palette = opts.palette || "classic";

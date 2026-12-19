@@ -36,17 +36,26 @@ const os = require("os");
 const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { cheminBinaire, dosEtCarte, lancer, relevesDuJournal } = require("./muscriptor.cjs");
 
+/** @typedef {import("./chemins-ressources.cjs").ContexteRessources} ContexteRessources */
+/** @typedef {import("../types/canaux-des-moteurs").DemandeA<"roformer:separer">} Demande */
+/** @typedef {import("../types/canaux-des-moteurs").ReponseDe<"roformer:separer">} Reponse */
+
 const MODELE = "mel-band-roformer-f16.gguf";
 
 /** Les deux pistes attendues, dans l'ordre où le nœud les rend. */
-const PISTES = ["vocals", "instrumental"];
+const PISTES = /** @type {const} */ (["vocals", "instrumental"]);
 
-/** Le GGUF, téléchargé à la demande ou livré. Le FICHIER est demandé, jamais son dossier. */
+/**
+ * Le GGUF, téléchargé à la demande ou livré. Le FICHIER est demandé, jamais son dossier.
+ *
+ * @param {ContexteRessources} [contexte]
+ */
 function cheminModele(contexte) {
   return resoudreRessource(path.join("audiocpp", MODELE), contexte)
     ?? path.resolve(__dirname, "..", "public", "audiocpp", MODELE);
 }
 
+/** @param {string} chemin */
 function nettoyer(chemin) {
   try { if (fs.existsSync(chemin)) fs.rmSync(chemin, { recursive: true, force: true }); } catch { /* le temporaire reste, sans conséquence */ }
 }
@@ -56,6 +65,11 @@ function nettoyer(chemin) {
  *
  * `options.audio` est un WAV complet, en octets, DÉJÀ À 44 100 HERTZ : ce module ne rééchantillonne
  * pas, il refuserait plutôt que de rendre un son faux sans le dire.
+ *
+ * @param {Partial<Demande>} [options]
+ * @param {(ligne: string) => void} [surAvancement]
+ * @param {ContexteRessources} [contexte]
+ * @returns {Promise<Reponse>}
  */
 async function separer(options = {}, surAvancement, contexte) {
   const travail = fs.mkdtempSync(path.join(os.tmpdir(), "attic-roformer-"));
@@ -65,7 +79,7 @@ async function separer(options = {}, surAvancement, contexte) {
     if (!options.audio) return { ok: false, journal: "Brancher un audio sur l'entrée « Audio »." };
 
     const entree = path.join(travail, "entree.wav");
-    fs.writeFileSync(entree, Buffer.from(options.audio));
+    fs.writeFileSync(entree, Buffer.from(/** @type {Uint8Array} */ (options.audio)));
     // LES SORTIES VONT DANS UN SOUS-DOSSIER, pour la même raison que partout ailleurs ici : une
     // entrée posée à côté des sorties pourrait être prise pour l'une d'elles au retour.
     const sorties = path.join(travail, "sorties");
@@ -82,7 +96,7 @@ async function separer(options = {}, surAvancement, contexte) {
     const { code, journal } = await lancer(cheminBinaire(contexte), args, surAvancement);
     if (code !== 0) return { ok: false, journal };
 
-    const pistes = {};
+    const pistes = /** @type {Record<(typeof PISTES)[number], Buffer<ArrayBuffer>>} */ ({});
     for (const nom of PISTES) {
       const chemin = path.join(sorties, `${nom}.wav`);
       if (!fs.existsSync(chemin)) return { ok: false, journal: `Piste « ${nom} » absente.\n${journal}` };

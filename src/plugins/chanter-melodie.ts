@@ -20,38 +20,18 @@ import { annoncerModele } from "./message-modele";
 import { messageEchecPont } from "./pont-electron";
 import { relayerProgression } from "./progression-pont";
 import { NOTICE_CHANTER_MELODIE, NOTICE_CHANTER_MELODIE_EN } from "./chanter-melodie-notices";
+import type { PontDesMoteurs, RapportDeChant, ReponseDe } from "../../types/canaux-des-moteurs";
 
 const en = () => langueCourante() === "en";
 const CANAL = "openutau:rendre";
 
-interface PhonemeRendu { phoneme: string; ms: number; endMs: number; note: number }
-interface NoteRendue { lyric: string; tone: number; toneName: string; ms: number; endMs: number }
-interface RapportOpenUtau {
-  singerName?: string;
-  dureeSourceSec?: number;
-  sampleRate?: number;
-  canaux?: number;
-  notes?: NoteRendue[];
-  phonemes?: PhonemeRendu[];
-}
-interface ResultatPont {
-  ok: boolean;
-  donnees?: Uint8Array;
-  nom?: string;
-  journal?: string;
-  rapport?: RapportOpenUtau;
-}
-type PontOpenUtau = {
-  openutauRendre: (options: Record<string, unknown>) => Promise<ResultatPont>;
-};
-
 const api = () => (typeof window !== "undefined"
-  ? (window as unknown as { api?: Record<string, unknown> }).api
+  ? window.api
   : undefined);
 
-function pontOpenUtau(): PontOpenUtau | null {
+function pontOpenUtau(): Pick<PontDesMoteurs, "openutauRendre"> | null {
   const p = api();
-  return p && typeof p.openutauRendre === "function" ? p as unknown as PontOpenUtau : null;
+  return p && typeof p.openutauRendre === "function" ? p : null;
 }
 
 const echec = (message: string) => ({ valeurs: [null, null], erreur: true, message });
@@ -93,7 +73,7 @@ function messagePartition(code: string, paroles?: number, notes?: number, langue
   }
 }
 
-function tableDesPhonemes(rapport: RapportOpenUtau | undefined): string {
+function tableDesPhonemes(rapport: RapportDeChant | undefined): string {
   const phonemes = rapport?.phonemes ?? [];
   if (phonemes.length === 0) return en() ? "No phoneme." : "Aucun phonème.";
   const entete = en()
@@ -172,7 +152,7 @@ export const fiches = ([
       ctx.onProgress?.(en() ? "Singing the melody…" : "Chant de la mélodie…");
       const debrancher = relayerProgression(ctx, undefined);
       try {
-        let r: ResultatPont;
+        let r: ReponseDe<"openutau:rendre">;
         try {
           r = await pont.openutauRendre({
             partition: partition.partition,
