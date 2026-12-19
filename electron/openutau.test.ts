@@ -3,10 +3,12 @@ import { describe, expect, it } from "vitest";
 import { createRequire } from "node:module";
 
 const {
-  argumentsUstx, argumentsRender, lireJsonDeJournal, rognerSilence,
+  argumentsUstx, argumentsRender, argumentsPhonemize, lireJsonDeJournal, messageEchec, rognerSilence,
 } = createRequire(import.meta.url)("./openutau.cjs") as {
   argumentsUstx: (score: string, ustx: string) => string[];
   argumentsRender: (o: Record<string, unknown>) => string[];
+  argumentsPhonemize: (ustx: string, voix: string) => string[];
+  messageEchec: (resultat: unknown, journal: string) => string;
   lireJsonDeJournal: (journal: string) => { ok: boolean; [k: string]: unknown } | null;
   rognerSilence: (wav: Buffer, debutMs?: number) => Buffer;
 };
@@ -15,6 +17,18 @@ describe("les arguments d'OpenUtau.Cli", () => {
   it("écrit le projet en mode par défaut, sans lire les préférences de l'application OpenUtau", () => {
     expect(argumentsUstx("score.json", "chant.ustx"))
       .toEqual(["ustx", "score.json", "--out", "chant.ustx", "--prefs", "default"]);
+  });
+
+  it("demande les phonèmes sur la voix installée, sans accepter d'erreur", () => {
+    expect(argumentsPhonemize("mots.ustx", "Chiaki"))
+      .toEqual(["phonemize", "mots.ustx", "--singer", "Chiaki", "--prefs", "default"]);
+  });
+
+  it("dit une seule fois un reproche qu'OpenUtau répète à chaque note", () => {
+    const erreurs = Array.from({ length: 9 }, () => ({ lyric: "mot", message: 'Unrecognized phoneme "zzzz"' }));
+    expect(messageEchec({ ok: false, errors: [...erreurs, { lyric: "la", message: "autre" }] }, "journal"))
+      .toBe('mot : Unrecognized phoneme "zzzz"\nla : autre');
+    expect(messageEchec(null, "journal")).toBe("journal");
   });
 
   it("rend au processeur, avec la hauteur chantée et les étapes demandées", () => {
