@@ -1910,7 +1910,7 @@ const DICO_RUNTIME: Record<string, Record<Langue, string>> = {
   "msg.sherpa_asr.vide": { fr: "Aucun texte transcrit.", en: "No transcribed text." },
   "msg.erreur_sherpa_asr": { fr: "Erreur Sherpa-ONNX : {__VAR_0__}", en: "Sherpa-ONNX error: {__VAR_0__}" },
   "msg.texte_image_n_cessite_l_application_de_bureau": { fr: "Texte → image nécessite l’application de bureau.", en: "Text to image requires desktop application." },
-  "msg.texte_image_mod_le_introuvable": { fr: "Modèle SDXS-512 absent. Il ne vient plus avec l'installeur : prenez-le par l'icône « Récupérer les modèles IA » de la barre d'outils, ou indiquez un dossier dans le réglage « Chemin modèle ».", en: "SDXS-512 model missing. It no longer ships with the installer: take it from the « Fetch the AI models » icon in the toolbar, or set a folder in the « Model path » setting." },
+  "msg.texte_image_mod_le_introuvable": { fr: "Modèle SDXS-512 absent. Il ne vient plus avec l'installeur : prenez-le par l'icône « Récupérer les modèles IA » de la barre d'outils, ou choisissez dans le réglage « Chemin modèle » un paquet rangé dans le dossier des modèles, sous oonx/.", en: "SDXS-512 model missing. It no longer ships with the installer: take it from the « Fetch the AI models » icon in the toolbar, or choose in the « Model path » setting a bundle kept in the models folder, under oonx/." },
   "msg.erreur_texte_image_var_0": { fr: "Erreur Texte → image : {__VAR_0__}", en: "Text to image error: {__VAR_0__}" },
   "msg.texte_image_seed_var_0": { fr: "Texte → image · seed {__VAR_0__}", en: "Text to image · seed {__VAR_0__}" },
   "msg.moss.fait": { fr: "Graine {__VAR_0__} · {__VAR_1__} × {__VAR_2__}", en: "Seed {__VAR_0__} · {__VAR_1__} × {__VAR_2__}" },

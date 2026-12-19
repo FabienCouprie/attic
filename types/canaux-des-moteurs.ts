@@ -84,9 +84,8 @@ export interface CanauxDesMoteurs {
   // --- Les moteurs ONNX, calculés dans le principal ---
   "demucs:separer": (options: {
     canaux: (Float32Array | number[])[];
-    /** Sans lui, `modelePath` désigne le modèle. */
+    /** Le canal ne le lit pas : le modèle est toujours celui du paquet, sans chemin venu de la page. */
     utiliserModeleEmbarque?: boolean;
-    modelePath?: string;
     /** Six pistes au lieu de quatre. */
     modele6s?: boolean;
     /** En échantillons. */
@@ -97,7 +96,6 @@ export interface CanauxDesMoteurs {
     seconds: number;
     steps: number;
     seed: number;
-    modelPath?: string;
     /** `sfx` pour le bruitage ; le paquet musical sans lui. */
     paquet?: string;
     calcul?: string;
@@ -112,6 +110,7 @@ export interface CanauxDesMoteurs {
   } | EchecDit;
   "esthetique:noter-tranche": (options: { signal: Float32Array; utiles: number }) =>
     { ok: true; scores: number[] } | (EchecDit & { modeleAbsent?: boolean });
+  /** `modelPath` : le réglage « Chemin modèle », pris dans les seuls dossiers de modèles (`chemin-de-modele.cjs`). */
   "sdxs-image:generer": (options: { prompt: string; seed: number; modelPath?: string; calcul?: string }) =>
     { ok: true; rgba: OctetsRecus; width: number; height: number; seed: number } | EchecDit;
   "directml:cartes": () => CarteDeCalcul[];
