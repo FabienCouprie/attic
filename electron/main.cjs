@@ -22,12 +22,15 @@ const path = require("path");
 // `args` passe tel quel aux deux formes du dialogue, avec ou sans fenêtre : TypeScript ne sait pas
 // répartir un tableau entre deux surcharges, d'où les transtypages. Les parenthèses d'un transtypage
 // gardent `dialog` pour `this`.
-async function showSaveDialogSuivi(...args) {
+// ET UNE BOÎTE NE PART PAS D'UN DOSSIER RÉSEAU JAMAIS CHOISI ICI (D18-A) : l'ouvrir là le joindrait.
+async function showSaveDialogSuivi(...demande) {
+  const args = demande.map(sansPartageRefuse);
   const r = await /** @type {(...a: any[]) => Promise<import("electron").SaveDialogReturnValue>} */ (dialog.showSaveDialog)(...args);
   if (!r.canceled && r.filePath) accorderRacineDuFichier(r.filePath);
   return r;
 }
-async function showOpenDialogSuivi(...args) {
+async function showOpenDialogSuivi(...demande) {
+  const args = demande.map(sansPartageRefuse);
   const r = await /** @type {(...a: any[]) => Promise<import("electron").OpenDialogReturnValue>} */ (dialog.showOpenDialog)(...args);
   // UN DIALOGUE DE DOSSIER REND LE DOSSIER, un dialogue de fichier rend un fichier : la racine
   // n'est pas la même, et la confondre autoriserait le parent du dossier choisi.
@@ -43,7 +46,7 @@ const fs = require("fs");
 const os = require("os");
 const { Readable } = require("stream");
 const { armerJournal, inscrireCanal } = require("./chemin-sur.cjs");
-const { avecProprietaire, arreterALaSortie } = require("./travaux.cjs");
+const { avecProprietaire, proprietaireCourant, arreterALaSortie } = require("./travaux.cjs");
 const { resumerManifeste } = require("./resume-node-zip.cjs");
 const { memoriserLesScripts } = require("./scripts-autorises.cjs");
 
@@ -79,6 +82,8 @@ const {
   declarerRacine, racinesConnues,
   accorderRacine, accorderRacineDuFichier, memoriserLesAccords, declarerRacinesDuProprietaire, racinesStrictes,
 } = require("./capacites-chemins.cjs");
+const { lecturePermise, sansPartageRefuse } = require("./partages.cjs");
+const { installerIpcPartages, admettreLesPartagesConnus } = require("./ipc-partages.cjs");
 const { extraireEntrees, dossierNode } = require("./extraire-node-zip.cjs");
 const { creerZipsConfirmes } = require("./zips-confirmes.cjs");
 const { installerExportNodeZip } = require("./export-node-zip.cjs");
@@ -432,6 +437,8 @@ const { dossierDeTravailParDefaut } = installerIpcFichiers({
   ipcMain, app, BrowserWindow, dialog, shell, showSaveDialogSuivi, showOpenDialogSuivi, contexteRessources,
   registreEcritures: plantages.registreEcritures,
 });
+// UN DOSSIER RÉSEAU NE S'OUVRE QUE S'IL A ÉTÉ CHOISI ICI (sécurité, D18-A) : voir `partages.cjs`.
+installerIpcPartages({ ipcMain, ateliers, proprietaireCourant });
 // Écrire un fichier par morceaux, avec les refus de `fichier:ecrire` : voir `ipc-ecriture-au-fil.cjs`.
 installerIpcEcritureAuFil({ ipcMain });
 // D72-A, D73-A : un lot en un fichier écrit sous un nom de travail, s'inscrit, et se dit s'il est coupé.
@@ -493,6 +500,7 @@ const zipsConfirmes = creerZipsConfirmes();
 const texteDuZip = (zip, nom) => { const e = zip.getEntry(nom); return e ? e.getData().toString("utf-8") : null; };
 
 ipcMain.handle("node:importer-zip", async (event, zipPath) => {
+  if (!lecturePermise(zipPath)) return { ok: false, erreur: `dossier réseau jamais choisi ici : ${zipPath}` };
   try {
     const AdmZip = require("adm-zip");
     const zip = new AdmZip(zipPath);
@@ -708,6 +716,12 @@ app.whenReady().then(() => {
   // aussi le déplacement, une fois, avant que la fenêtre n'interroge l'inventaire.
   declarerRacine(dossierRessourcesUtilisateur());
   dossierDeTravailParDefaut();
+  // ET LES DOSSIERS RÉSEAU, avant les racines qui peuvent en être : ceux de l'application, puis ceux
+  // qu'on a choisis (D18-A).
+  admettreLesPartagesConnus({
+    dossiersDeLApplication: [app.getAppPath(), process.resourcesPath, app.getPath("userData"), app.getPath("temp"), RACINE_NODES()],
+    fichier: path.join(app.getPath("userData"), "partages-choisis.json"),
+  });
   const accords = memoriserLesAccords(path.join(app.getPath("userData"), "racines-accordees.json"));
   // LES SCRIPTS AUTORISÉS SE RELISENT AVEC LES ACCORDS, et pour la même raison : la personne les a
   // accordés dans une session antérieure. Voir `electron/scripts-autorises.cjs`.
@@ -752,7 +766,7 @@ app.whenReady().then(() => {
   protocol.handle(SCHEMA_MEDIA, async (requete) => {
     const chemin = cheminDepuisUrl(requete.url);
     const type = chemin && typeMedia(chemin);
-    if (!chemin || !type) return new Response("chemin refusé", { status: 400 });
+    if (!chemin || !type || !lecturePermise(chemin)) return new Response("chemin refusé", { status: 400 });
     let taille;
     try {
       taille = (await fs.promises.stat(chemin)).size;

@@ -30,7 +30,19 @@ contextBridge.exposeInMainWorld("api", /** @satisfies {import("../types/pont-pri
 
   // Résout le chemin disque absolu d'un File choisi via <input type=file>.
   // (Electron 32+ a retiré File.path ; webUtils.getPathForFile le remplace.)
-  cheminFichier: (fichier) => webUtils.getPathForFile(fichier),
+  // LE FICHIER D'UN DOSSIER RÉSEAU SE DIT AU PRINCIPAL (sécurité, D18-A) : le charger, c'est choisir son
+  // dossier, et il ne se relit qu'à ce prix. Le chemin vient du système, jamais de la page ; l'annonce part
+  // avant toute lecture que la page demandera ensuite. Voir `ipc-partages.cjs`.
+  cheminFichier: (fichier) => {
+    const chemin = webUtils.getPathForFile(fichier);
+    if (/^[\\/]{2}/.test(chemin)) ipcRenderer.send("partage:fichier-choisi", chemin);
+    return chemin;
+  },
+  surPartageRefuse: (rappel) => {
+    const ecouteur = (/** @type {unknown} */ _e, /** @type {{ dossier: string }} */ refus) => rappel(refus);
+    ipcRenderer.on("partage:refuse", ecouteur);
+    return () => ipcRenderer.removeListener("partage:refuse", ecouteur);
+  },
 
   separerDemucs: (options) => ipcRenderer.invoke("demucs:separer", options),
   genererStableAudio3: (options) => ipcRenderer.invoke("stable-audio-3:generer", options),

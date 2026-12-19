@@ -28,6 +28,7 @@
 const fs = require("fs");
 const path = require("path");
 const { resoudreRessource } = require("./chemins-ressources.cjs");
+const { lecturePermise } = require("./partages.cjs");
 const { separerDemucs } = require("./demucs.cjs");
 const { generate: genererStableAudio3 } = require("./stable-audio-3.cjs");
 const { generate: genererSdxsImage } = require("./sdxs-image.cjs");
@@ -383,6 +384,7 @@ function installerIpcMoteurs({
 
   // --- IPC : Générer une visualisation Songsee depuis un fichier audio ---
   ipcMain.handle("songsee:generer", async (_event, { cheminEntree, options }) => {
+    if (!lecturePermise(cheminEntree)) return { ok: false, erreur: `dossier réseau jamais choisi ici : ${cheminEntree}` };
     try {
       const result = await genererSongsee(cheminEntree, options);
       return { ok: true, ...result };

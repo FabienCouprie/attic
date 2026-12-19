@@ -10,14 +10,14 @@
 // LES FAMILLES DE CANAUX SE DÉCLARENT UNE À UNE, dans `CanauxDuPrincipal`. Un canal qui n'y est pas
 // encore garde ce qu'Electron en dit : tout, sans type.
 import type { IpcMainInvokeEvent, IpcRenderer, IpcRendererEvent, WebContents } from "electron";
-import type { CanauxDesFichiers } from "./canaux-des-fichiers";
+import type { AnnoncesDesFichiers, CanauxDesFichiers } from "./canaux-des-fichiers";
 import type { AnnoncesDesMoteurs, CanauxDesMoteurs } from "./canaux-des-moteurs";
 
 /** Les canaux dont la forme est déclarée. */
 export type CanauxDuPrincipal = CanauxDesFichiers & CanauxDesMoteurs;
 
 /** Les annonces dont la forme est déclarée. */
-export type AnnoncesDuPrincipal = AnnoncesDesMoteurs;
+export type AnnoncesDuPrincipal = AnnoncesDesFichiers & AnnoncesDesMoteurs;
 
 type Demande<T> = T extends (...demande: infer D) => unknown ? D : never;
 type Reponse<T> = T extends (...demande: never[]) => infer R ? R : never;

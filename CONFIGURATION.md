@@ -160,7 +160,9 @@ rend écrivables à la main.
   dossier choisi dans un dialogue). Des chemins absolus : une racine relative est refusée, et toute
   la liste avec elle. Ils ne sont pas retenus d'un lancement à l'autre : retirés du fichier, ils
   cessent d'en être. **Un lien ou une jonction posé dans une racine ne mène pas au dehors** : le
-  chemin est comparé à ce qu'il désigne.
+  chemin est comparé à ce qu'il désigne. **Un dossier réseau** (`\\serveur\partage`), sous Windows,
+  ne se lit que s'il est déclaré ici, choisi dans un dialogue, ou si un de ses fichiers a été chargé
+  dans un nœud ; un lecteur monté (`Z:`) se lit comme un disque.
 - **`python`** et **`julia`**, ou `ATTIC_PYTHON` et `ATTIC_JULIA` : l'interprète des nœuds de
   script. **Le fichier n'en donne que le défaut** : l'exécutable choisi dans le nœud passe avant lui,
   et sans les deux l'application cherche elle-même, aux emplacements connus puis dans le `PATH`.

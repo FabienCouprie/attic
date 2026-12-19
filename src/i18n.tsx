@@ -838,6 +838,8 @@ const DICO: Record<string, Record<Langue, string>> = {
   "boite.annuler": { fr: "Annuler", en: "Cancel" },
   // Une promesse rejetée que personne n'attendait (D29-C, `ui/rejets-non-tenus.ts`).
   "rejet.titre": { fr: "Une action n'a pas abouti.", en: "An action did not complete." },
+  // Un dossier réseau jamais choisi sur cette machine (D18-A, `ui/partages-refuses.ts`).
+  "partage.refuse": { fr: "Attic ne s'est pas connecté à un dossier réseau qui n'a jamais été choisi sur cette machine : {dossier}. Si vous le connaissez, chargez un de ses fichiers dans un nœud, ou désignez-le par « Parcourir », puis relancez.", en: "Attic did not connect to a network folder that was never chosen on this machine: {dossier}. If you know it, load one of its files into a node, or pick it with \"Browse\", then run again." },
   // Les chemins graves disent leur échec à leur place (D29-C).
   "fichier.nonEnregistre": { fr: "Le fichier n'a pas été enregistré : {message}", en: "The file was not saved: {message}" },
   "msg.microIndisponible": { fr: "Le micro n'a pas pu s'ouvrir : {message}", en: "The microphone could not be opened: {message}" },
