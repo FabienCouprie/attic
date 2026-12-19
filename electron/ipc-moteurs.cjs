@@ -170,13 +170,10 @@ function installerIpcMoteurs({
   // lui laisse afficher la progression. La session est gardée entre les appels.
   ipcMain.handle("esthetique:noter-tranche", async (_event, options) => {
     try {
-      const candidats = [
-        path.join(__dirname, "..", "public", "oonx", MODELE_ESTHETIQUE),
-        path.join(__dirname, "..", "dist", "oonx", MODELE_ESTHETIQUE),
-        path.join(process.resourcesPath || "", "oonx", MODELE_ESTHETIQUE),
-      ];
-      const cheminModele = candidats.find((p) => p && fs.existsSync(p));
-      if (!cheminModele) return { ok: false, modeleAbsent: true, erreur: `Modèle introuvable : oonx/${MODELE_ESTHETIQUE}` };
+      // `resoudreRessource`, COMME SES VOISINS (T10-A) : la liste écrite ici ignorait le dossier où le
+      // panneau pose ce qu'il télécharge, et le modèle restait absent une fois pris.
+      const cheminModele = resoudreRessource(path.join("oonx", MODELE_ESTHETIQUE), contexteRessources());
+      if (!cheminModele || !fs.existsSync(cheminModele)) return { ok: false, modeleAbsent: true, erreur: `Modèle introuvable : oonx/${MODELE_ESTHETIQUE}` };
       const signal = options.signal instanceof Float32Array ? options.signal : Float32Array.from(options.signal);
       const scores = await noterTrancheEsthetique(cheminModele, signal, options.utiles);
       return { ok: true, scores };
@@ -186,25 +183,16 @@ function installerIpcMoteurs({
   });
 
   // --- IPC : SDXS-512 texte->image (process principal, onnxruntime-node) ---
-  // Modèle embarqué (~680 Mo quantifié int8) dans resources/oonx/sdxs-512-texte-image
-  // via extraResources. L'utilisateur peut aussi choisir un autre paquet par le réglage « Chemin
-  // modèle », pourvu qu'il soit RANGÉ DANS LE DOSSIER DES MODÈLES (D16-A, voir
-  // `electron/chemin-de-modele.cjs`) : ce réglage, un graphe reçu le pose, et le dossier qu'il
-  // nommait s'ouvrait en natif, où qu'il soit.
+  // Le modèle (~680 Mo, quantifié int8) se prend par le panneau des modèles, qui le pose dans le dossier
+  // de l'utilisateur : `resoudreRessource` y cherche d'abord (T10-A). L'utilisateur peut aussi choisir
+  // un autre paquet par le réglage « Chemin modèle », pourvu qu'il soit RANGÉ DANS LE DOSSIER DES
+  // MODÈLES (D16-A, voir `electron/chemin-de-modele.cjs`) : ce réglage, un graphe reçu le pose, et le
+  // dossier qu'il nommait s'ouvrait en natif, où qu'il soit.
   ipcMain.handle("sdxs-image:generer", async (_event, options) => {
     try {
       const { prompt, seed, modelPath: paquetVoulu, calcul } = options;
-      /** @type {string | null} */
-      let modelDir = null;
-      if (!paquetVoulu) {
-        const cible = "sdxs-512-texte-image";
-        const candidats = [
-          path.join(__dirname, "..", "public", "oonx", cible),
-          path.join(__dirname, "..", "dist", "oonx", cible),
-          path.join(process.resourcesPath || "", "oonx", cible),
-        ];
-        modelDir = candidats.find((p) => p && fs.existsSync(p)) || null;
-      } else {
+      let modelDir = resoudreRessource(path.join("oonx", "sdxs-512-texte-image"), contexteRessources());
+      if (paquetVoulu) {
         const resolu = resoudreCheminDeModele(paquetVoulu, contexteRessources(), { anglais: enAnglais() });
         if (!resolu.ok) return { ok: false, erreur: resolu.erreur };
         modelDir = resolu.chemin;
