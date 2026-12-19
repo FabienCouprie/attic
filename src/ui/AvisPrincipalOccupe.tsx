@@ -15,7 +15,7 @@ export function AvisPrincipalOccupe() {
   const [occupeDepuisMs, setOccupeDepuisMs] = useState<number | null>(null);
 
   useEffect(() => {
-    const api = (window as unknown as { api?: { pouls?: () => Promise<unknown> } }).api;
+    const api = window.api;
     if (typeof api?.pouls !== "function") return;
     const pouls = api.pouls;
     return surveillerLePrincipal({ pouls: () => pouls(), surEtat: setOccupeDepuisMs });

@@ -24,6 +24,7 @@ import { typeImageRelue } from "../core/type-image";
 import { GENRES_A_FICHIER } from "../core/saisies";
 import { typeDeLaPrise } from "./prises";
 import { avecLeCheminHerite, cheminDuFichier } from "./fichiers-relus";
+import type { PontDesFichiers } from "../../types/canaux-des-fichiers";
 
 export type NoeudAtelier = any;
 
@@ -59,7 +60,9 @@ const RELECTURES: Readonly<Record<string, { son?: true; type?: (lu: Lu, chemin: 
 export const GENRES_RELUS: readonly string[] = Object.keys(RELECTURES);
 
 /** Ce que le disque rend au fichier de ce genre, à poser sur le `data` du nœud ; `null` sans rien. */
-async function genreRelu(genre: string, chemin: string, api: any, adresses: boolean): Promise<Record<string, unknown> | null> {
+async function genreRelu(
+  genre: string, chemin: string, api: Pick<PontDesFichiers, "lireFichierAudio" | "lireBinaire">, adresses: boolean,
+): Promise<Record<string, unknown> | null> {
   const g = GENRES_A_FICHIER.find((x) => x.genre === genre);
   const r = RELECTURES[genre];
   if (!g || !r) return null;

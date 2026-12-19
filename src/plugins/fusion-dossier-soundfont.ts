@@ -105,11 +105,11 @@ export const fiches: FicheAudio[] = ([
         docEn: "What becomes of a preset whose bank and program are already taken by an earlier file. « Change bank » moves its whole file into the first bank where each of its programs is free. « Move the preset » moves only that preset, to the first free rank. « First one wins » discards it. « Refuse » returns nothing, and the message names the taken ranks. A percussion kit keeps its bank, and takes the first free program." },
     ],
     async executer(ctx) {
-      const api = (globalThis as { window?: { api?: Partial<PontDuDossier> } }).window?.api;
+      const api = globalThis.window?.api;
       if (!api?.lireDossier || !api.lireBinaire || !api.ecrireFichier) {
         return { valeurs: Array(SORTIES).fill(null), erreur: true, message: traduire("msg.n_cessite_electron") };
       }
-      const pont = api as PontDuDossier;
+      const pont: PontDuDossier = api;
       const entree = ctx.paramTexte("Dossier d'entrée", "").trim();
       const sortie = ctx.paramTexte("Dossier de sortie", "").trim();
       if (!entree) return echec("Aucun dossier d'entrée choisi.", "No input folder chosen.");

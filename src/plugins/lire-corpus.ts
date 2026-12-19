@@ -16,6 +16,7 @@ import { tonaliteDesNotes } from "../audio/corpus-tonalite";
 import { lirePartitionSource, octetsLus } from "./partition-source";
 import { baseModeleLivre } from "./base-modeles";
 import { annoncerModele } from "./message-modele";
+import type { PontDesFichiers } from "../../types/canaux-des-fichiers";
 
 const en = () => langueCourante() === "en";
 
@@ -26,7 +27,7 @@ const EXTENSIONS = ["mid", "midi", "musicxml", "xml", "mxl", "mei", "krn", "abc"
 const extension = (nom: string) => /\.([^.\\/]+)$/.exec(nom)?.[1]?.toLowerCase() ?? "";
 
 /** Le pont de l'application de bureau, absent dans un navigateur et sous un banc de node. */
-const apiDeBureau = (): any => (typeof window !== "undefined" ? window.api : undefined);
+const apiDeBureau = () => (typeof window !== "undefined" ? window.api : undefined);
 
 /** Le corpus livré : par l'application de bureau, sinon par le serveur qui sert `public/`. */
 async function lireCorpusLivre(): Promise<{ texte: string } | { absent: string }> {
@@ -40,7 +41,9 @@ async function lireCorpusLivre(): Promise<{ texte: string } | { absent: string }
 }
 
 /** Une pièce d'un dossier, ou la raison de son refus. */
-async function lirePiece(api: any, chemin: string, nom: string): Promise<PieceDuCorpus | { refus: string }> {
+async function lirePiece(
+  api: Pick<PontDesFichiers, "lireBinaire" | "lireTexte">, chemin: string, nom: string,
+): Promise<PieceDuCorpus | { refus: string }> {
   const ext = extension(nom);
   if (ext === "mid" || ext === "midi" || ext === "mxl") {
     const octets = octetsLus(await api.lireBinaire(chemin));

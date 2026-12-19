@@ -33,7 +33,7 @@ export async function decoderFichier(fichier: File, ctx: BaseAudioContext): Prom
  * hors d'Electron et pour un fichier fabriqué en mémoire.
  */
 function cheminDuFichierChoisi(fichier: File): string {
-  const api = (globalThis as { api?: { cheminFichier?: (f: File) => unknown } }).api;
+  const api = (globalThis as unknown as Window).api;
   try {
     const chemin = api?.cheminFichier?.(fichier);
     return typeof chemin === "string" ? chemin : "";

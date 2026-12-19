@@ -42,12 +42,6 @@ import { PrisesSousLaChute } from "./prises-sous-la-chute";
 import { chuteAvantCeChargement, mettreDeCoteLeGrapheEnCours, noterLaChute, type IssueMiseDeCote } from "./sans-le-graphe";
 import "./frontieres.css";
 
-/** Ce que le préchargement offre pour la fermeture : `electron/preload.cjs`. */
-interface PontFermeture {
-  fermetureDemandeSauvegarde?: (rappel: () => Promise<void>) => unknown;
-  fermeturePrete?: () => void;
-}
-
 interface Props {
   children: ReactNode;
   /** Ce que fait « Réessayer » ; les cas y mettent un espion, l'application recharge la page. */
@@ -89,7 +83,7 @@ export class ErreurBoundary extends Component<Props, State> {
 
   /** Le processus principal demande la sauvegarde et attend : les prises s'arrêtent, rien d'autre ne s'écrit. */
   private repondreALaFermeture() {
-    const api = (window as unknown as { api?: PontFermeture }).api;
+    const api = window.api;
     if (this.retirerReponseFermeture || !api?.fermetureDemandeSauvegarde) return;
     const retirer = api.fermetureDemandeSauvegarde(async () => {
       try {
