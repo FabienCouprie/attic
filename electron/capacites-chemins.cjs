@@ -78,7 +78,15 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { accorderPartage, admettrePartage, formeReseau, partageAdmis } = require("./partages.cjs");
 
-/** Les racines autorisees, normalisees. Un ensemble, parce qu'un dialogue peut rendre deux fois la meme. */
+/**
+ * Un chemin donne par un appelant ; vide ou absent, il ne declare rien et n'est sous aucune racine.
+ * @typedef {string | null | undefined} CheminDonne
+ */
+
+/**
+ * Les racines autorisees, normalisees. Un ensemble, parce qu'un dialogue peut rendre deux fois la meme.
+ * @type {Set<string>}
+ */
 const racines = new Set();
 
 /**
@@ -89,6 +97,8 @@ const racines = new Set();
  *
  * UN ENSEMBLE GARDE SON ORDRE D'INSERTION en JavaScript, de sorte que le premier element est le
  * plus ancien accord — c'est lui qui tombe quand le plafond est atteint.
+ *
+ * @type {Set<string>}
  */
 const accordees = new Set();
 
@@ -101,7 +111,10 @@ const accordees = new Set();
  */
 const ACCORDS_GARDES = 64;
 
-/** Ou les accords sont ecrits. `null` tant que le cote privilegie ne l'a pas dit. */
+/**
+ * Ou les accords sont ecrits. `null` tant que le cote privilegie ne l'a pas dit.
+ * @type {string | null}
+ */
 let fichierDesAccords = null;
 
 /**
@@ -122,6 +135,8 @@ let fichierDesAccords = null;
  * ET UN DOSSIER RESEAU JAMAIS CHOISI ICI N'EST PAS RESOLU (securite, D18-A) : suivre ses liens joindrait
  * deja son serveur. Mesure : le refus d'une ecriture s'y connectait avant de repondre non. Il n'est sous
  * aucune racine. Voir `partages.cjs`.
+ *
+ * @param {unknown} chemin
  */
 function comparable(chemin) {
   if (!partageAdmis(chemin)) return null;
@@ -150,8 +165,12 @@ function comparable(chemin) {
  * or ecrire a travers lui CREE sa cible, au dehors. `lstat` le distingue d'un nom absent : il voit le
  * lien sans le suivre. Une boucle de liens, ou un parent illisible, est refuse de meme. `throwIfNoEntry`
  * ne tait que l'absence : un partage qui ne repond pas LEVE, et c'est une reponse comme une autre.
+ *
+ * @param {string} absolu
+ * @returns {string | null}
  */
 function resoudreLesLiens(absolu) {
+  /** @type {string[]} */
   const suite = [];
   let tete = absolu;
   for (;;) {
@@ -175,7 +194,10 @@ function resoudreLesLiens(absolu) {
  */
 const racineComparable = (/** @type {unknown} */ chemin) => comparable(chemin) ?? formeReseau(chemin);
 
-/** Declare une racine. Le dossier d'un fichier, ou le dossier lui-meme. */
+/**
+ * Declare une racine. Le dossier d'un fichier, ou le dossier lui-meme.
+ * @param {CheminDonne} chemin
+ */
 function declarerRacine(chemin) {
   if (!chemin) return;
   admettrePartage(chemin);
@@ -183,7 +205,10 @@ function declarerRacine(chemin) {
   if (c !== null) racines.add(c);
 }
 
-/** Declare le DOSSIER du chemin donne : ce qu'un dialogue de sauvegarde rend est un fichier. */
+/**
+ * Declare le DOSSIER du chemin donne : ce qu'un dialogue de sauvegarde rend est un fichier.
+ * @param {CheminDonne} chemin
+ */
 function declarerRacineDuFichier(chemin) {
   if (!chemin) return;
   declarerRacine(path.dirname(String(chemin)));
@@ -196,6 +221,8 @@ function declarerRacineDuFichier(chemin) {
  * de l'application se recalcule a chaque lancement et n'a rien a garder ; un dossier que
  * l'utilisateur a DESIGNE est un accord, et le lui redemander a chaque lancement reviendrait soit a
  * l'ennuyer, soit — c'est ce qui arriverait — a casser l'ouverture de ses projets en silence.
+ *
+ * @param {CheminDonne} chemin
  */
 function accorderRacine(chemin) {
   if (!chemin) return;
@@ -207,11 +234,14 @@ function accorderRacine(chemin) {
   // jour tomberait sous le plafond avant un dossier ouvert une seule fois.
   accordees.delete(c);
   accordees.add(c);
-  while (accordees.size > ACCORDS_GARDES) accordees.delete(accordees.values().next().value);
+  while (accordees.size > ACCORDS_GARDES) accordees.delete(/** @type {string} */ (accordees.values().next().value));
   ecrireLesAccords();
 }
 
-/** Accorde le DOSSIER du chemin donne : ce qu'un dialogue de sauvegarde rend est un fichier. */
+/**
+ * Accorde le DOSSIER du chemin donne : ce qu'un dialogue de sauvegarde rend est un fichier.
+ * @param {CheminDonne} chemin
+ */
 function accorderRacineDuFichier(chemin) {
   if (!chemin) return;
   accorderRacine(path.dirname(String(chemin)));
@@ -223,13 +253,18 @@ function accorderRacineDuFichier(chemin) {
  * APPELE PAR LE COTE PRIVILEGIE, avec un chemin sous `userData`. Le rendu ne nomme pas ce fichier
  * et n'a aucun canal pour y ecrire : sans quoi il se fabriquerait des racines, ce que tout ce
  * module existe pour empecher.
+ *
+ * @param {CheminDonne} fichier
+ * @returns {string[]}
  */
 function memoriserLesAccords(fichier) {
   fichierDesAccords = fichier ? String(fichier) : null;
   if (!fichierDesAccords) return [];
+  /** @type {string[]} */
   let lues = [];
   if (fs.existsSync(fichierDesAccords)) {
     try {
+      /** @type {unknown} */
       const brut = JSON.parse(fs.readFileSync(fichierDesAccords, "utf8"));
       if (Array.isArray(brut)) lues = brut.filter((x) => typeof x === "string" && x.trim());
     } catch (e) {
@@ -271,8 +306,11 @@ function ecrireLesAccords() {
  *
  * ELLES NE SONT PAS PERSISTEES : le fichier et la variable sont deja des declarations explicites, et
  * les recopier dans les accords les rendrait permanentes apres les avoir retirees.
+ *
+ * @param {readonly string[] | null | undefined} liste
  */
 function declarerRacinesDuProprietaire(liste) {
+  /** @type {string[]} */
   const prises = [];
   for (const p of Array.isArray(liste) ? liste : []) {
     if (typeof p !== "string" || !p.trim()) continue;
@@ -294,6 +332,8 @@ function racinesConnues() {
  * LE SEPARATEUR EST OBLIGATOIRE APRES LA RACINE, et c'est le piege du prefixe : sans lui,
  * `C:/ab/secret` passerait pour etre sous `C:/a`. Une racine ne contient que ce qui est DANS elle,
  * et elle-meme.
+ *
+ * @param {CheminDonne} chemin
  */
 function sousUneRacine(chemin) {
   const c = comparable(chemin);
@@ -315,6 +355,9 @@ function racinesStrictes() {
  *
  * TROIS ETATS ET NON DEUX, parce que « passe parce qu'on ne sanctionne pas encore » n'est pas
  * « passe parce qu'il est sous une racine ». Confondre les deux ferait croire le releve inutile.
+ *
+ * @param {CheminDonne} chemin
+ * @returns {{ ok: boolean, sousRacine: boolean, raison?: string }}
  */
 function verdictRacine(chemin) {
   if (sousUneRacine(chemin)) return { ok: true, sousRacine: true };
