@@ -42,6 +42,17 @@ export interface EtatDuJournal {
   entrees: EntreeDuJournal[];
 }
 
+/**
+ * Les canaux de la page du journal, et d'elle seule. Les deux que la barre d'outils emploie, `journal:ouvrir`
+ * et `journal:suivre`, sont dans `canaux-de-l-application.ts`.
+ */
+export interface CanauxDuJournal {
+  /** `null` quand l'appel ne vient pas de la fenêtre du journal. */
+  "journal:etat": () => EtatDuJournal | null;
+  "journal:ouvrir-dossier": () => void;
+  "journal:copier": (texte: string) => void;
+}
+
 /** `window.journal`, posé par `preload-journal.cjs`. Les abonnements rendent de quoi s'en défaire. */
 export interface PontDuJournal {
   /** `null` quand l'appel ne vient pas de la fenêtre du journal. */

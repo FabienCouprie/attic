@@ -39,12 +39,12 @@ export function BoutonJournal() {
     if (!api?.journalSuivre) return;
     let vivant = true;
     api.journalSuivre(lang, theme)
-      .then((r: { nonVues?: number } | null) => { if (vivant && r) setNonVues(r.nonVues ?? 0); })
+      .then((r) => { if (vivant && r) setNonVues(r.nonVues ?? 0); })
       .catch(() => { /* le principal n'a pas répondu : la pastille reste à zéro */ });
     return () => { vivant = false; };
   }, [api, lang, theme]);
 
-  useEffect(() => (api?.surJournalNonVues ? api.surJournalNonVues((n: number) => setNonVues(n)) : undefined), [api]);
+  useEffect(() => (api?.surJournalNonVues ? api.surJournalNonVues((n) => setNonVues(n)) : undefined), [api]);
 
   if (!api?.journalOuvrir) return null;
   const etiquette = etiquetteOutil("journal", t, nonVues > 0 ? t("barre.journal.nonVues").replace("{n}", String(nonVues)) : undefined);

@@ -48,7 +48,7 @@ export interface ReglagesDuBudget {
 const SANS_BUDGET: ReglagesDuBudget = Object.freeze({ gio: null, facteur: 1, profondeurHistorique: PROFONDEUR_HISTORIQUE, alerteOctets: null });
 
 /** Les réglages d'un budget, en Gio, sur ce système. Sans budget lisible, ceux d'avant C2. */
-export function reglagesDuBudget(gio: unknown, systeme?: string): ReglagesDuBudget {
+export function reglagesDuBudget(gio: unknown, systeme?: string | null): ReglagesDuBudget {
   if (typeof gio !== "number" || !Number.isFinite(gio) || gio <= 0) return SANS_BUDGET;
   const part = systeme === "linux" ? PART_UTILE.linux : PART_UTILE.windows;
   // AU MILLIONIÈME : 9,6 / 12,8 rend 0,7499999…, et 16 Gio sous Linux auraient fait 37 états et

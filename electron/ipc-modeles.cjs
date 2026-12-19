@@ -46,14 +46,29 @@ const {
 /**
  * Installe les cinq canaux `telecharger:url`, `modeles:` et `travail:annuler`.
  *
- * @param ipcMain                        le récepteur des IPC, déjà emballé par `main.cjs` ;
- * @param contexteRessources             le contexte de résolution des ressources de `main.cjs` ;
- * @param dossierRessourcesUtilisateur   le dossier où les modèles descendent, que `main.cjs` retient.
+ * LA FORME DE CHAQUE CANAL est dans `types/canaux-des-modeles.ts`, et celle de `travail:annuler` dans
+ * `types/canaux-des-moteurs.ts` : le type d'`ipcMain` la fait vérifier à chaque `handle`.
+ *
+ * @typedef {import("./telechargement-modeles.cjs").ModeleDuManifeste} ModeleDuManifeste
+ * @typedef {import("../types/canaux-des-modeles").CanauxDesModeles} CanauxDesModeles
+ *
+ * @param {object} options
+ * @param {import("../types/ipc-du-principal").Recepteur<CanauxDesModeles & Pick<import("../types/canaux-des-moteurs").CanauxDesMoteurs, "travail:annuler">>} options.ipcMain
+ *   le récepteur des IPC, déjà emballé par `main.cjs` ;
+ * @param {() => import("./chemins-ressources.cjs").ContexteRessources} options.contexteRessources
+ *   le contexte de résolution des ressources de `main.cjs` ;
+ * @param {() => string} options.dossierRessourcesUtilisateur
+ *   le dossier où les modèles descendent, que `main.cjs` retient.
  * @returns ce dont les deux moteurs qui prennent leur paquet ont besoin : `lireManifesteModeles`,
  *   `sondesModeles`, `telechargerModeles` et `telechargementEnCours`.
  */
 function installerIpcModeles({ ipcMain, contexteRessources, dossierRessourcesUtilisateur }) {
   // --- IPC : télécharger le contenu d'une URL (via Node.js, sans CORS) ---
+  /**
+   * @param {URL} url
+   * @param {number} [profondeur]
+   * @returns {Promise<ReturnType<CanauxDesModeles["telecharger:url"]>>}
+   */
   function telechargerRedirections(url, profondeur = 0) {
     return new Promise((resolve) => {
       if (profondeur > 5) {
@@ -77,6 +92,7 @@ function installerIpcModeles({ ipcMain, contexteRessources, dossierRessourcesUti
           const suivante = new UrlModele(res.headers.location, url);
           return resolve(telechargerRedirections(suivante, profondeur + 1));
         }
+        /** @type {Buffer[]} */
         const chunks = [];
         res.on("data", (c) => chunks.push(c));
         res.on("end", () => resolve({ donnees: Buffer.concat(chunks), statut: res.statusCode }));
@@ -105,7 +121,11 @@ function installerIpcModeles({ ipcMain, contexteRessources, dossierRessourcesUti
   // installation à jour, l'inventaire répond « rien à prendre » et l'icône sert alors à voir ce qui
   // est là et à reprendre un modèle abîmé.
 
-  /** Le manifeste, lu à chaque appel : il est minuscule, et le relire évite un cache à invalider. */
+  /**
+   * Le manifeste, lu à chaque appel : il est minuscule, et le relire évite un cache à invalider.
+   *
+   * @returns {{ version: number, modeles: ModeleDuManifeste[] }}
+   */
   function lireManifesteModeles() {
     try {
       const chemin = path.join(__dirname, "..", "scripts", "modeles-manifest.json");
@@ -132,6 +152,7 @@ function installerIpcModeles({ ipcMain, contexteRessources, dossierRessourcesUti
     return { ...inv, dossier: dossierRessourcesUtilisateur() };
   });
 
+  /** @type {AbortController | null} */
   let annulationModeles = null;
 
   ipcMain.handle("modeles:annuler", () => {
@@ -166,18 +187,21 @@ function installerIpcModeles({ ipcMain, contexteRessources, dossierRessourcesUti
    * entrée et le refus des chemins qui sortent du dossier ne doivent exister qu'une fois. `dire`
    * reçoit l'avancement ; l'appelant décide où il l'envoie, ou l'ignore.
    *
-   * @param {(etat: Record<string, unknown>) => void} [dire]
+   * @param {ModeleDuManifeste[]} file  des modèles qui ont une adresse : l'appelant les a filtrés.
+   * @param {(etat: import("../types/canaux-des-modeles").ProgressionDesModeles) => void} [dire]
+   * @returns {Promise<import("../types/canaux-des-modeles").ReponseDeLaFile>}
    */
   async function telechargerModeles(file, dire = () => {}) {
     annulationModeles = new AbortController();
     const signal = annulationModeles.signal;
     const racine = dossierRessourcesUtilisateur();
+    /** @type {ModeleDuManifeste[]} */
     const faits = [];
 
     try {
-      for (const modele of file) {
+      for (const modele of /** @type {(ModeleDuManifeste & { source: { url: string } })[]} */ (file)) {
         if (signal.aborted) break;
-        const suivi = (octetsRecus) => dire({
+        const suivi = (/** @type {number} */ octetsRecus) => dire({
           phase: "telechargement", modele: modele.id, nom: modele.nom,
           ...avancementModeles({ faits, courant: modele, octetsRecus, file }),
         });

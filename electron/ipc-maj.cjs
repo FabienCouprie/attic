@@ -17,12 +17,23 @@ const { uneFenetreVivante } = require("./fenetres.cjs");
 /**
  * Installe l'état des mises à jour, les événements d'`autoUpdater` et les six canaux `maj:`.
  *
- * @param ipcMain                 le récepteur des IPC ;
- * @param BrowserWindow           pour écrire à toutes les fenêtres ;
- * @param autoUpdater             celui d'`electron-updater`, ou `null` en développement ;
- * @param CHEMIN_SAUVEGARDE_MAJ   le chemin de la sauvegarde prise avant l'installation ;
- * @param fenetresAtelier         rend les fenêtres d'atelier ouvertes, la plus ancienne d'abord
- *                                (`registreDesAteliers` de `fenetres.cjs`).
+ * LA FORME DE CHAQUE CANAL est dans `types/canaux-de-l-application.ts`, celle des deux annonces comprise.
+ *
+ * @typedef {import("../types/canaux-de-l-application").CanauxDeLApplication} Canaux
+ * @typedef {import("../types/canaux-de-l-application").DemandesSynchrones} DemandesSynchrones
+ * @typedef {{ isDestroyed(): boolean, webContents: Pick<import("../types/ipc-du-principal").Page, "send"> }} Fenetre
+ *
+ * @param {object} options
+ * @param {import("../types/ipc-du-principal").Recepteur<Pick<Canaux, "maj:verifier" | "maj:info" | "maj:installer-relancer" | "maj:telecharger" | "maj:sauvegarder-backup">>
+ *   & import("../types/ipc-du-principal").Ecouteur<DemandesSynchrones>} options.ipcMain
+ *   le récepteur des IPC ;
+ * @param {{ getAllWindows(): Fenetre[] }} options.BrowserWindow  pour écrire à toutes les fenêtres ;
+ * @param {import("electron-updater").AppUpdater | null} options.autoUpdater
+ *   celui d'`electron-updater`, ou `null` en développement ;
+ * @param {() => string} options.CHEMIN_SAUVEGARDE_MAJ
+ *   le chemin de la sauvegarde prise avant l'installation ;
+ * @param {() => Fenetre[]} options.fenetresAtelier
+ *   rend les fenêtres d'atelier ouvertes, la plus ancienne d'abord (`registreDesAteliers` de `fenetres.cjs`).
  */
 function installerIpcMaj({ ipcMain, BrowserWindow, autoUpdater, CHEMIN_SAUVEGARDE_MAJ, fenetresAtelier }) {
   // ─── Auto-updater : configuration + IPC ───
@@ -45,7 +56,8 @@ function installerIpcMaj({ ipcMain, BrowserWindow, autoUpdater, CHEMIN_SAUVEGARD
     });
     autoUpdater.on("update-available", (info) => {
       if (!peutEcraser(infoMaj)) return;
-      infoMaj = { disponible: true, version: info.version, notes: info.releaseNotes || "", progression: 0, statut: "disponible" };
+      // LES NOTES SONT UN TEXTE : leur liste ne vient qu'avec `fullChangelog`, qu'Attic ne demande pas.
+      infoMaj = { disponible: true, version: info.version, notes: /** @type {string} */ (info.releaseNotes || ""), progression: 0, statut: "disponible" };
       envoyerInfoMaj();
     });
     autoUpdater.on("update-not-available", () => {

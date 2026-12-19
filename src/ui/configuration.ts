@@ -11,24 +11,13 @@
 //
 // SANS LE PONT, RIEN : le serveur de développement et les specs tournent sans Electron. Le lecteur
 // d'une clé garde alors son propre défaut, celui que le schéma déclare.
-export interface ProblemeDeConfiguration {
-  code: string;
-  cle?: string;
-  section?: string;
-  ligne?: number;
-  detail?: string;
-}
+import type { ConfigurationLue } from "../../types/canaux-de-l-application";
 
-export interface ConfigurationRecue {
-  /** Le fichier lu : `absent`, `lu`, `illisible`, `refuse`, ou `sans-pont` hors d'Electron. */
-  fichier: string;
+/** Ce que le principal a lu, ou `sans-pont` hors d'Electron : ni chemin ni système alors. */
+export interface ConfigurationRecue extends Pick<ConfigurationLue, "valeurs" | "sources" | "problemes"> {
+  fichier: ConfigurationLue["fichier"] | "sans-pont";
   chemin?: string;
-  /** `windows` ou `linux`, tel que le processus principal l'a lu ; absent hors d'Electron. */
-  systeme?: string;
-  valeurs: Readonly<Record<string, unknown>>;
-  /** D'où vient chaque valeur : `defaut`, `fichier` ou `environnement`. */
-  sources: Readonly<Record<string, string>>;
-  problemes: readonly ProblemeDeConfiguration[];
+  systeme?: ConfigurationLue["systeme"];
 }
 
 const SANS_PONT: ConfigurationRecue = Object.freeze({

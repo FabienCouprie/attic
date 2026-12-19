@@ -27,14 +27,22 @@
 // retour effaçait en les remplaçant par une chaîne vide. On ne s'en remet à `isUpdateAvailable`
 // que lorsque la promesse a abouti sans qu'aucun événement ne soit passé.
 
-/** L'état neutre, celui d'une application qui n'a encore rien demandé. */
-/** @typedef {ReturnType<typeof etatNeutre>} EtatMaj */
+/** @typedef {Required<import("../types/canaux-de-l-application").EtatDeMiseAJour>} EtatMaj */
 
+/**
+ * L'état neutre, celui d'une application qui n'a encore rien demandé.
+ *
+ * @returns {EtatMaj}
+ */
 function etatNeutre() {
   return { disponible: false, version: "", notes: "", progression: 0, statut: "" };
 }
 
-/** L'état d'une vérification en cours : il efface ce qu'une vérification précédente avait conclu. */
+/**
+ * L'état d'une vérification en cours : il efface ce qu'une vérification précédente avait conclu.
+ *
+ * @returns {EtatMaj}
+ */
 function etatVerification() {
   return { ...etatNeutre(), statut: "verification" };
 }

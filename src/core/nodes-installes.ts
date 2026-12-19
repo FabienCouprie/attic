@@ -61,7 +61,8 @@ interface NodeInstalle {
     dependencies?: string[];
   };
   executerCode: string;
-  notice?: { fr: string; en: string };
+  /** `null` : l'archive n'en portait pas. */
+  notice?: { fr: string; en: string } | null;
   noticeText?: string;
   noticeTextEn?: string;
   /**

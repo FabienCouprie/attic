@@ -11,6 +11,7 @@
 //
 // SANS RIEN D'ELECTRON NI DE NODE, pour que l'interface puisse lire ce fichier. Le principal répond par un
 // `Buffer` ; la page reçoit un `Uint8Array`, que l'IPC recopie.
+import type { AppelDe } from "./appel-du-pont";
 
 /** Des octets, tels que la page les envoie. */
 export type Octets = Uint8Array | ArrayBuffer;
@@ -82,8 +83,7 @@ export interface CanauxDesFichiers {
 }
 
 /** Un canal vu de la page : la même demande, et la réponse promise. */
-type Appel<C extends keyof CanauxDesFichiers> =
-  (...demande: Parameters<CanauxDesFichiers[C]>) => Promise<ReturnType<CanauxDesFichiers[C]>>;
+type Appel<C extends keyof CanauxDesFichiers> = AppelDe<CanauxDesFichiers[C]>;
 
 /** La part de `window.api` qui touche aux fichiers, telle que `electron/preload.cjs` l'expose. */
 export interface PontDesFichiers {

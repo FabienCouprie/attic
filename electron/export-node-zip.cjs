@@ -27,7 +27,11 @@ const { verdictRacine, racinesConnues } = require("./capacites-chemins.cjs");
 const { verdictExemple } = require("./exemples-proteges.cjs");
 const { dossierNode } = require("./extraire-node-zip.cjs");
 
-/** Les trois contrôles de `fichier:ecrire`, dans son ordre ; le chemin est inscrit au journal. */
+/**
+ * Les trois contrôles de `fichier:ecrire`, dans son ordre ; le chemin est inscrit au journal.
+ *
+ * @param {string | null | undefined} chemin
+ */
 function verdictSortie(chemin) {
   const verdict = ecritureAutorisee(chemin);
   const exemple = verdict.ok ? verdictExemple(chemin) : { ok: true };
@@ -37,7 +41,12 @@ function verdictSortie(chemin) {
   return ok ? { ok: true } : { ok: false, raison: verdict.raison || exemple.raison || racine.raison, horsRacine: !!racine.raison };
 }
 
-/** Le dossier `assets/` du nœud installé, ou `null` : l'identifiant est validé avant tout chemin. */
+/**
+ * Le dossier `assets/` du nœud installé, ou `null` : l'identifiant est validé avant tout chemin.
+ *
+ * @param {string} racineNodes
+ * @param {unknown} nodeId
+ */
 function assetsDuNode(racineNodes, nodeId) {
   const dossier = dossierNode(racineNodes, nodeId);
   if (!dossier) return null;
@@ -48,6 +57,10 @@ function assetsDuNode(racineNodes, nodeId) {
 /**
  * Installe `node:exporter-zip`. `racineNodes` est une fonction : le dossier des nœuds se lit à
  * chaque appel, comme dans `main.cjs`.
+ *
+ * @param {object} options
+ * @param {import("../types/ipc-du-principal").Recepteur<Pick<import("../types/canaux-des-scripts").CanauxDesScripts, "node:exporter-zip">>} options.ipcMain
+ * @param {() => string} options.racineNodes
  */
 function installerExportNodeZip({ ipcMain, racineNodes }) {
   // Crée un zip contenant manifest.json + executer.js + notice.json + dependencies.json + assets/
@@ -57,7 +70,8 @@ function installerExportNodeZip({ ipcMain, racineNodes }) {
     if (!sortie.ok) {
       console.error(`[attic] node:exporter-zip REFUSE: ${outputPath} — ${sortie.raison}`);
       if (sortie.horsRacine) console.error(`[attic] racines déclarées : ${racinesConnues().join(", ") || "aucune"}`);
-      return { ok: false, erreur: sortie.raison };
+      // Un refus porte toujours sa raison : celle du premier des trois contrôles qui a dit non.
+      return { ok: false, erreur: /** @type {string} */ (sortie.raison) };
     }
     try {
       const AdmZip = require("adm-zip");

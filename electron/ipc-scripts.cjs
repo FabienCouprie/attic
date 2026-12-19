@@ -32,11 +32,27 @@ const { fenetreDe } = require("./fenetres.cjs");
 /**
  * Détecte Python et Julia, puis installe les sept canaux `python:`, `julia:` et `scripts:`.
  *
- * @param ipcMain               le récepteur des IPC, déjà emballé par `main.cjs` ;
- * @param app                   pour `userData`, le dossier temporaire et la langue ;
- * @param BrowserWindow         pour trouver la fenêtre qui pose la question ;
- * @param dialog                pour la question d'autorisation d'un script ;
- * @param showOpenDialogSuivi   le dialogue d'ouverture de `main.cjs`, qui accorde la racine choisie.
+ * LA FORME DE CHAQUE CANAL est dans `types/canaux-des-scripts.ts` : le type d'`ipcMain` la fait vérifier à
+ * chaque `handle`, et le préchargement et l'interface lisent la même.
+ *
+ * @typedef {import("../types/canaux-des-scripts").CanauxDesScripts} CanauxDesScripts
+ * @typedef {import("../types/canaux-des-scripts").ReponseDeScript} ReponseDeScript
+ * @typedef {import("electron").BrowserWindow | null} Fenetre
+ *
+ * @param {object} options
+ * @param {import("../types/ipc-du-principal").Recepteur<Pick<CanauxDesScripts, "python:info" | "python:choisir-executable" | "python:executer"
+ *   | "julia:info" | "julia:choisir-executable" | "julia:executer" | "scripts:ecrit-ici">>} options.ipcMain
+ *   le récepteur des IPC, déjà emballé par `main.cjs` ;
+ * @param {Pick<import("electron").App, "getPath" | "getLocale">} options.app
+ *   pour `userData`, le dossier temporaire et la langue ;
+ * @param {Pick<typeof import("electron").BrowserWindow, "fromWebContents">} options.BrowserWindow
+ *   pour trouver la fenêtre qui pose la question ;
+ * @param {Pick<import("electron").Dialog, "showMessageBox">} options.dialog
+ *   pour la question d'autorisation d'un script ;
+ * @param {(fenetre: Fenetre, options: import("electron").OpenDialogOptions) => Promise<import("electron").OpenDialogReturnValue>} options.showOpenDialogSuivi
+ *   le dialogue d'ouverture de `main.cjs`, qui accorde la racine choisie.
+ * @param {{ python?: string | null, julia?: string | null }} [options.interpretes]
+ *   la clé `python` et la clé `julia` de `config.json`, ou leurs variables.
  */
 // `interpretes` : la clé `python` et la clé `julia` de `config.json`, ou leurs variables `ATTIC_PYTHON` et
 // `ATTIC_JULIA` qui l'emportent, lues par `electron/configuration.cjs` (pièce C4). Elles ne donnent
@@ -44,7 +60,7 @@ const { fenetreDe } = require("./fenetres.cjs");
 // interprètes trouvés, pour le fichier proposé.
 function installerIpcScripts({
   ipcMain, app, BrowserWindow, dialog, showOpenDialogSuivi,
-  interpretes = /** @type {{ python?: string | null, julia?: string | null }} */ ({}),
+  interpretes = {},
 }) {
   /** L'interface parle anglais hors d'un système en français : la même règle que la question. */
   const anglais = () => !app.getLocale().toLowerCase().startsWith("fr");
@@ -54,11 +70,16 @@ function installerIpcScripts({
    *
    * LA QUESTION EST POSÉE ICI, DU CÔTÉ PRIVILÉGIÉ, par une boîte native : un script arrivé dans un
    * projet reçu ne peut pas y répondre à la place de la personne. Voir `electron/scripts-autorises.cjs`.
+   *
+   * @param {{ sender: import("../types/ipc-du-principal").Page }} event
+   * @param {"python" | "julia"} langage
+   * @param {string} code
    */
   async function autorisationDuScript(event, langage, code) {
     if (scriptAutorise(code)) return true;
     const q = questionPourScript(langage, code, !app.getLocale().toLowerCase().startsWith("fr"));
     const fenetre = event?.sender ? BrowserWindow.fromWebContents(event.sender) : null;
+    /** @type {import("electron").MessageBoxOptions} */
     const options = {
       type: "warning", title: q.titre, message: q.message, detail: q.detail,
       buttons: q.boutons, defaultId: 1, cancelId: 1, noLink: true,
@@ -69,7 +90,11 @@ function installerIpcScripts({
     return true;
   }
 
-  /** Le refus, dit comme un résultat et non comme une panne. */
+  /**
+   * Le refus, dit comme un résultat et non comme une panne.
+   *
+   * @type {ReponseDeScript}
+   */
   const SCRIPT_REFUSE = {
     ok: false, refuse: true,
     erreur: "Exécution refusée : ce script n'a pas été autorisé. Il sera montré à nouveau au prochain lancement.",
@@ -79,7 +104,7 @@ function installerIpcScripts({
   // fichier et un tableau d'arguments, donc aucune citation à gérer et aucune
   // injection possible. `execSync` interpolait un chemin nu dans une commande
   // shell, ce qui cassait sur « C:\Program Files\… ».
-  const lireVersion = (ms) => (fichier, args) => new Promise((resolve, reject) => {
+  const lireVersion = (/** @type {number} */ ms) => (/** @type {string} */ fichier, /** @type {string[]} */ args) => new Promise((resolve, reject) => {
     // `execFile` ET NON `execFileSync` : la version synchrone gelait le processus principal le temps
     // du delai — jusqu'a cinq secondes sans fenetre, sans menu et sans IPC, a chaque fois que
     // l'interface demandait la version de Python ou de Julia.
@@ -92,6 +117,7 @@ function installerIpcScripts({
   // ─── Détection de l'exécuteur Python (centralisée) ───
   // Cherche dans l'ordre : le chemin choisi dans l'interface, la clé `python` de `config.json` (ou
   // `ATTIC_PYTHON` qui l'emporte), les chemins connus Windows, puis python/python3/py dans le PATH.
+  /** @type {string | null} */
   let CHEMIN_PYTHON = null;
 
   function chercherPythonEnregistre() {
@@ -155,6 +181,7 @@ function installerIpcScripts({
   detecterPython();
 
   // ─── Détection de l'exécuteur Julia (centralisée) ───
+  /** @type {string | null} */
   let CHEMIN_JULIA = null;
 
   function chercherJuliaEnregistre() {
@@ -213,6 +240,11 @@ function installerIpcScripts({
   //
   // L'ÉCRITURE DU CHEMIN RESTE DANS CHAQUE HANDLER, et non ici : `fichiers-entiers-ipc.test.ts` ne
   // lit que le corps des handlers, et compte ses exceptions déclarées.
+  /**
+   * @param {string} chemin
+   * @param {number} delai  en millisecondes.
+   * @returns {Promise<NonNullable<import("../types/canaux-des-scripts").InterpreteChoisi>>}
+   */
   async function eprouverInterprete(chemin, delai) {
     try {
       const info = await infoExecutable(chemin, lireVersion(delai));
@@ -256,7 +288,7 @@ function installerIpcScripts({
   });
 
   // --- IPC : Exécuter un script Python ---
-  // options: { code: string, inputs: { path: string, key: string }[], outputPath: string, timeout: number }
+  // La demande et la réponse : `DemandeDeScript` et `ReponseDeScript`, dans `types/canaux-des-scripts.ts`.
   ipcMain.handle("python:executer", async (event, options) => {
     if (!CHEMIN_PYTHON) {
       return { ok: false, erreur: "Python n'est pas installé ou introuvable. Choisissez l'exécutable dans le nœud, donnez son chemin par la clé python de config.json ou la variable d'environnement ATTIC_PYTHON, ou installez Python." };
@@ -283,12 +315,13 @@ function installerIpcScripts({
       }
 
       const delai = options.timeout || 30000;
-      const result = await new Promise((resolve) => {
+      const result = await new Promise((/** @type {(reponse: ReponseDeScript) => void} */ resolve) => {
         let retirer = () => {};
+        /** @type {ReturnType<typeof borneParDelai> | null} */
         let borne = null;
         // LE DÉLAI EST TENU PAR ATTIC, et non par `execFile` dont le `timeout` ne tuait que Python :
         // un sous-processus du script lui survivait (D19-A). Voir `borneParDelai`.
-        const enfant = execFile(CHEMIN_PYTHON, args, {
+        const enfant = execFile(/** @type {string} */ (CHEMIN_PYTHON), args, {
           env,
           maxBuffer: 10 * 1024 * 1024,
         }, (err, stdout, stderr) => {
@@ -298,7 +331,7 @@ function installerIpcScripts({
           try { fs.unlinkSync(scriptPath); } catch {}
           if (err) {
             const erreur = borne?.expire ? messageDelaiDepasse("python", delai, anglais()) : stderr || err.message;
-            resolve({ ok: false, erreur, stdout, python: CHEMIN_PYTHON });
+            resolve({ ok: false, erreur, stdout, python: /** @type {string} */ (CHEMIN_PYTHON) });
           } else {
             resolve({ ok: true, stdout, stderr });
           }
@@ -364,11 +397,12 @@ function installerIpcScripts({
       }
 
       const delai = options.timeout || 30000;
-      const result = await new Promise((resolve) => {
+      const result = await new Promise((/** @type {(reponse: ReponseDeScript) => void} */ resolve) => {
         let retirer = () => {};
+        /** @type {ReturnType<typeof borneParDelai> | null} */
         let borne = null;
         // MÊME DÉLAI TENU PAR ATTIC QUE POUR PYTHON (D19-A).
-        const enfant = execFile(CHEMIN_JULIA, args, {
+        const enfant = execFile(/** @type {string} */ (CHEMIN_JULIA), args, {
           env,
           maxBuffer: 10 * 1024 * 1024,
         }, (err, stdout, stderr) => {
@@ -377,7 +411,7 @@ function installerIpcScripts({
           try { fs.unlinkSync(scriptPath); } catch {}
           if (err) {
             const erreur = borne?.expire ? messageDelaiDepasse("julia", delai, anglais()) : stderr || err.message;
-            resolve({ ok: false, erreur, stdout, python: CHEMIN_JULIA });
+            resolve({ ok: false, erreur, stdout, python: /** @type {string} */ (CHEMIN_JULIA) });
           } else {
             resolve({ ok: true, stdout, stderr });
           }

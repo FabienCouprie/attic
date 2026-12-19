@@ -5,8 +5,8 @@
 // le processus principal passe par l'IPC, ou est réécrit côté fenêtre sous garde d'un test.
 //
 // LES TYPES N'EN SONT PAS : `types/ipc-du-principal.ts` dit ce que chaque canal prend et rend, et
-// `types/pont-principal.ts` ce que la page reçoit : tous les noms, et la forme de ceux qui touchent aux
-// fichiers et aux moteurs. Lus par `tsc` seul, en commentaire, ils ne requièrent rien.
+// `types/pont-principal.ts` ce que la page reçoit, le nom et la forme de chaque fonction. Lus par `tsc`
+// seul, en commentaire, ils ne requièrent rien.
 /** @typedef {import("../types/canaux-des-moteurs").LigneDeMoteur} LigneDeMoteur */
 const { contextBridge, ipcRenderer, webUtils } =
   /** @type {Omit<typeof import("electron"), "ipcRenderer"> & { ipcRenderer: import("../types/ipc-du-principal").Appelant }} */ (require("electron"));
@@ -163,7 +163,7 @@ contextBridge.exposeInMainWorld("api", /** @satisfies {import("../types/pont-pri
   modelesTelecharger: (ids) => ipcRenderer.invoke("modeles:telecharger", ids),
   modelesAnnuler: () => ipcRenderer.invoke("modeles:annuler"),
   modelesProgression: (callback) => {
-    const ecouteur = (_e, etat) => callback(etat);
+    const ecouteur = (/** @type {unknown} */ _e, /** @type {import("../types/canaux-des-modeles").ProgressionDesModeles} */ etat) => callback(etat);
     ipcRenderer.on("modeles:progression", ecouteur);
     return () => ipcRenderer.removeListener("modeles:progression", ecouteur);
   },
@@ -301,7 +301,7 @@ contextBridge.exposeInMainWorld("api", /** @satisfies {import("../types/pont-pri
   // LA DEMANDE DIT SI LA FENÊTRE PART SEULE OU SI LA SÉANCE FINIT (D59-A, D60-A) : `{ motif }`, voir
   // `electron/reprise-des-fenetres.cjs`.
   fermetureDemandeSauvegarde: (callback) => {
-    const ecouteur = (_evenement, info) => callback(info);
+    const ecouteur = (/** @type {unknown} */ _evenement, /** @type {{ motif: "fenetre" | "seance" }} */ info) => callback(info);
     ipcRenderer.on("fermeture:sauvegarder", ecouteur);
     return () => ipcRenderer.removeListener("fermeture:sauvegarder", ecouteur);
   },
@@ -328,7 +328,7 @@ contextBridge.exposeInMainWorld("api", /** @satisfies {import("../types/pont-pri
   journalOuvrir: () => ipcRenderer.invoke("journal:ouvrir"),
   journalSuivre: (langue, theme) => ipcRenderer.invoke("journal:suivre", langue, theme),
   surJournalNonVues: (rappel) => {
-    const ecouteur = (_e, n) => rappel(n);
+    const ecouteur = (/** @type {unknown} */ _e, /** @type {number} */ n) => rappel(n);
     ipcRenderer.on("journal:non-vues", ecouteur);
     return () => ipcRenderer.removeListener("journal:non-vues", ecouteur);
   },

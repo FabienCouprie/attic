@@ -52,9 +52,14 @@ const TITRE_MAX = 300;
 const DELAI_MS = 60_000;
 const PARTITION = "attic-impression-pdf";
 
+/** @type {Record<string, string>} */
 const ECHAPPEMENTS = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 
-/** Un texte rendu inerte dans du HTML : il s'affiche, il ne s'interprète pas. */
+/**
+ * Un texte rendu inerte dans du HTML : il s'affiche, il ne s'interprète pas.
+ *
+ * @param {unknown} texte
+ */
 function echapperHtml(texte) {
   return String(texte).replace(/[&<>"']/g, (c) => ECHAPPEMENTS[c]);
 }
@@ -63,7 +68,12 @@ function echapperHtml(texte) {
  * La demande telle que le rendu l'envoie, vérifiée champ par champ ; un refus porte le nom du champ.
  *
  * LE RENDU VÉRIFIE DÉJÀ, et c'est voulu que ce soit refait ici : le processus principal ne se fie pas
- * à ce qu'une page lui passe.
+ * à ce qu'une page lui passe. D'où `any` : c'est ici que la demande reçoit sa forme.
+ *
+ * @typedef {{ pages: string[], titre: string, nom: string, format: keyof typeof FORMATS, orientation: string }} Demande
+ *
+ * @param {any} d
+ * @returns {{ ok: true, demande: Demande } | { ok: false, refus: string }}
  */
 function demandeValide(d) {
   if (!d || typeof d !== "object") return { ok: false, refus: "forme" };
@@ -78,7 +88,12 @@ function demandeValide(d) {
   return { ok: true, demande: { pages: [...pages], titre: titre.trim(), nom: nom.trim(), format, orientation } };
 }
 
-/** La taille de la page, en millimètres : largeur, puis hauteur. */
+/**
+ * La taille de la page, en millimètres : largeur, puis hauteur.
+ *
+ * @param {keyof typeof FORMATS} format
+ * @param {string} orientation
+ */
 function taillePage(format, orientation) {
   const { largeur, hauteur } = FORMATS[format];
   return orientation === "paysage" ? [hauteur, largeur] : [largeur, hauteur];
@@ -99,6 +114,8 @@ function taillePage(format, orientation) {
  *
  * LE TITRE DU DOCUMENT est celui de la partition, ou à défaut le nom du fichier : sans lui, Chromium
  * écrit dans les propriétés du PDF le nom de la page temporaire.
+ *
+ * @param {Demande} demande
  */
 function pageDImpression({ pages, titre, nom, format, orientation }) {
   const [largeur, hauteur] = taillePage(format, orientation);
@@ -126,20 +143,35 @@ function pageDImpression({ pages, titre, nom, format, orientation }) {
   ].join("\n");
 }
 
-/** Une promesse qui lève passé ce délai, en nommant ce qui l'a dépassé. */
+/**
+ * Une promesse qui lève passé ce délai, en nommant ce qui l'a dépassé.
+ *
+ * @template T
+ * @param {Promise<T>} promesse
+ * @param {number} ms
+ * @param {string} quoi
+ * @returns {Promise<T>}
+ */
 function avecDelai(promesse, ms, quoi) {
-  let minuterie = null;
-  const limite = new Promise((_, rejeter) => {
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let minuterie = /** @type {any} */ (null);
+  const limite = new Promise((/** @type {(valeur: never) => void} */ _, rejeter) => {
     minuterie = setTimeout(() => rejeter(new Error(`${quoi} : plus de ${ms / 1000} s`)), ms);
   });
   return Promise.race([promesse, limite]).finally(() => clearTimeout(minuterie));
 }
 
 // Les pages que la session d'impression laisse charger : celles qu'on vient d'écrire, pas d'autres.
+/** @type {Set<string>} */
 const pagesPermises = new Set();
+/** @type {import("electron").Session | null} */
 let sessionPreparee = null;
 
-/** La session de l'impression, préparée une fois : en mémoire, sans permission, sans réseau. */
+/**
+ * La session de l'impression, préparée une fois : en mémoire, sans permission, sans réseau.
+ *
+ * @param {Pick<typeof import("electron").session, "fromPartition">} session
+ */
 function sessionDImpression(session) {
   if (!sessionPreparee) {
     sessionPreparee = session.fromPartition(PARTITION);
@@ -151,13 +183,19 @@ function sessionDImpression(session) {
   return sessionPreparee;
 }
 
-/** Imprime une demande vérifiée et rend les octets du PDF. */
+/**
+ * Imprime une demande vérifiée et rend les octets du PDF.
+ *
+ * @param {Pick<typeof import("electron"), "WebContentsView" | "session">} electron
+ * @param {Demande} demande
+ */
 async function imprimerSvgEnPdf({ WebContentsView, session }, demande) {
   // LE CHEMIN LONG, et non celui que donne `TEMP` : sur la CI Windows, il porte un nom court
   // (`RUNNER~1`), et l'adresse que Chromium demanderait ne serait plus celle qu'on a permise.
   const temporaire = await fsp.realpath(await fsp.mkdtemp(path.join(os.tmpdir(), "attic-pdf-")));
   const page = path.join(temporaire, "page.html");
   const adresse = pathToFileURL(page).href;
+  /** @type {import("electron").WebContentsView | null} */
   let vue = null;
   try {
     await fsp.writeFile(page, pageDImpression(demande), "utf8");
@@ -190,6 +228,9 @@ async function imprimerSvgEnPdf({ WebContentsView, session }, demande) {
 /**
  * Installe le canal `pdf:depuis-svg`. Il rend `{ pdf }`, les octets ; `{ refus }`, le champ de la
  * demande qui ne va pas ; ou `{ echec }`, ce que Chromium a levé.
+ *
+ * @param {{ ipcMain: import("../types/ipc-du-principal").Recepteur<Pick<import("../types/canaux-de-l-application").CanauxDeLApplication, "pdf:depuis-svg">> }
+ *   & Pick<typeof import("electron"), "WebContentsView" | "session">} options
  */
 function installerIpcPdf({ ipcMain, WebContentsView, session }) {
   ipcMain.handle("pdf:depuis-svg", async (_evenement, brut) => {

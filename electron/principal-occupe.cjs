@@ -30,6 +30,18 @@ const SEUIL_MS = 2000;
  * injecté, pour que les cas la fassent tourner sur une horloge à eux. Rend de quoi l'arrêter.
  * `battre()` est appelé à chaque tour : c'est le battement que lit le veilleur de D68-A
  * (`veilleur-principal.cjs`), qui écrit un blocage pendant qu'il dure.
+ *
+ * Ce que rend `repeter`, `arreter` le reprend : une minuterie de Node, ou celle d'un cas.
+ *
+ * @typedef {{ signaler: (blocage: { ms: number }) => void, battre?: () => void }} Temoin
+ *
+ * @param {Temoin & {
+ *   horloge?: () => number,
+ *   repeter?: (tour: () => void, ms: number) => any,
+ *   arreter?: (minuteur: any) => void,
+ *   periodeMs?: number,
+ *   seuilMs?: number,
+ * }} options
  */
 function surveillerLeRetard({ signaler, battre = () => {}, horloge = () => Date.now(), repeter = (f, ms) => setInterval(f, ms),
   arreter = (j) => clearInterval(j), periodeMs = PERIODE_MS, seuilMs = SEUIL_MS }) {
@@ -50,15 +62,25 @@ function surveillerLeRetard({ signaler, battre = () => {}, horloge = () => Date.
 /**
  * La durée d'un blocage en secondes entières, ARRONDIE PAR DÉFAUT : la phrase dit « au moins », et un
  * entier s'écrit de même en français et en anglais, comme la durée d'un gel de la page (`gel.fin`).
+ *
+ * @param {number} ms
  */
 const secondes = (ms) => Math.floor(ms / 1000);
 
 /**
  * Le canal du pouls, et le témoin branché sur le journal une fois l'application prête ; il s'arrête
  * à la sortie. `noter` reçoit la clé et ses valeurs : c'est `plantages.cjs` qui formule et écrit.
+ *
+ * @param {object} options
+ * @param {{ whenReady(): Promise<unknown>, on(evenement: "will-quit", ecouteur: () => void): unknown }} options.app
+ * @param {import("../types/ipc-du-principal").Recepteur<Pick<import("../types/canaux-de-l-application").CanauxDeLApplication, "principal:pouls">>} options.ipcMain
+ * @param {(cle: string, valeurs: { duree: number }) => void} options.noter
+ * @param {() => void} [options.battre]
+ * @param {(temoin: Temoin) => () => void} [options.surveiller]
  */
 function installerPrincipalOccupe({ app, ipcMain, noter, battre = () => {}, surveiller = surveillerLeRetard }) {
   ipcMain.handle("principal:pouls", () => true);
+  /** @type {(() => void) | null} */
   let arreter = null;
   app.whenReady().then(() => {
     arreter = surveiller({ battre, signaler: ({ ms }) => noter("principal.occupe", { duree: secondes(ms) }) });

@@ -303,6 +303,7 @@ function verifier(d, v, contexte) {
  * @param {{ texte?: string, plateforme?: string, env?: Record<string, string | undefined>, home?: string,
  *   userData?: string, ressources?: string, memoire?: ContexteDeLaMachine["memoire"],
  *   schema?: Readonly<Record<string, Cle>> }} [options]
+ * @returns {Pick<Configuration, "valeurs" | "sources" | "problemes">}
  */
 function lireConfiguration({ texte = "", plateforme, env = {}, home = "", userData = "", ressources = "", memoire = null, schema = SCHEMA } = {}) {
   const systeme = systemeDe(plateforme);
@@ -310,6 +311,7 @@ function lireConfiguration({ texte = "", plateforme, env = {}, home = "", userDa
   const valeurs = {};
   /** @type {Record<string, "defaut" | "fichier" | "environnement">} */
   const sources = {};
+  /** @type {import("../types/canaux-de-l-application").ProblemeDeLaConfiguration[]} */
   const problemes = [];
   // LE DÉFAUT D'UN CHEMIN EST CELUI DE CETTE MACHINE, calculé depuis ce que l'installeur a posé ;
   // celui du budget, depuis la mémoire qu'elle offre (`memoire`, `{ totale, contrainte }` en octets).
@@ -353,7 +355,8 @@ function lireConfiguration({ texte = "", plateforme, env = {}, home = "", userDa
     sources[cle] = "environnement";
   }
 
-  return { valeurs: Object.freeze(valeurs), sources: Object.freeze(sources), problemes: Object.freeze(problemes.map(Object.freeze)) };
+  // `Object.freeze` passé nu à `map` perd le type de ce qu'il fige : il se redit ici.
+  return { valeurs: Object.freeze(valeurs), sources: Object.freeze(sources), problemes: Object.freeze(/** @type {typeof problemes} */ (problemes.map(Object.freeze))) };
 }
 
 /**
@@ -372,10 +375,16 @@ function fichierAppliquable({ plateforme, mode }) {
  * `systeme` y est, `windows` ou `linux` : l'interface en a besoin pour la marge du budget mémoire,
  * plus large sous Linux (pièce C2), et ne doit pas le deviner.
  *
+ * `Configuration` EST CE QUE LA PAGE REÇOIT, à ceci près que le principal y lit chaque valeur sous le type de
+ * sa clé : le schéma l'a vérifiée.
+ *
+ * @typedef {import("../types/canaux-de-l-application").ConfigurationLue & { valeurs: Readonly<Record<string, any>> }} Configuration
+ *
  * @param {{ chemin: string, plateforme: string, env?: Record<string, string | undefined>, home?: string,
  *   userData?: string, ressources?: string, memoire?: ContexteDeLaMachine["memoire"],
  *   lire: (chemin: string) => string, statut: (chemin: string) => { mode: number },
  *   schema?: Readonly<Record<string, Cle>> }} options
+ * @returns {Configuration}
  */
 function chargerConfiguration({ chemin, plateforme, env = {}, home = "", userData = "", ressources = "", memoire = null, lire, statut, schema = SCHEMA }) {
   const commun = { plateforme, env, home, userData, ressources, memoire, schema };
