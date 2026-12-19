@@ -41,8 +41,8 @@ function avecProfil(f: (dossier: string) => void | Promise<void>) {
   };
 }
 
-/** Pose l'instance, sur une horloge à la main, et rend la fin de blocage à déclencher. */
-function premiere(dossier: string) {
+/** Pose l'instance, sur une horloge à la main, et rend la fin de blocage à déclencher. `disque` : le vrai sans lui. */
+function premiere(dossier: string, disque?: Pick<typeof fs, "readFileSync" | "unlinkSync">) {
   const { app, ecouteurs } = application(true, dossier);
   let signaler: (s: { ms: number }) => void = () => {};
   const arreter = vi.fn();
@@ -50,7 +50,7 @@ function premiere(dossier: string) {
   let maintenant = Date.parse("2026-12-14T20:35:40.000Z");
   const principale = fenetre();
   const dire = vi.fn();
-  expect(poserInstanceUnique({ app, fenetres: () => [principale], creerFenetre: vi.fn(), dire, surveiller, horloge: () => maintenant })).toBe(true);
+  expect(poserInstanceUnique({ app, fenetres: () => [principale], creerFenetre: vi.fn(), dire, surveiller, fs: disque, horloge: () => maintenant })).toBe(true);
   const marquer = (iso: string) => laisserLaMarque({ app, horloge: () => Date.parse(iso) });
   return {
     app, ecouteurs, principale, dire, arreter, marquer,
@@ -84,6 +84,18 @@ describe("la fin d'un blocage sert le second lancement qui l'a attendue (D69-A)"
     expect(p.principale.gestes, "avant D69-A, la fenêtre restait réduite").toEqual(["restore", "show", "focus"]);
     expect(p.dire).toHaveBeenCalledWith("[attic] second lancement pendant un blocage du principal : servi à la fin du blocage");
     expect(existsSync(p.marque)).toBe(false);
+  }));
+
+  it("UN DISQUE LENT NE VIEILLIT PAS LA MARQUE : l'heure se prend avant de la lire", avecProfil((dossier) => {
+    // VU SUR LA CI LE 2026-12-19, dans le cas de la vraie boucle plus bas : 1,8 s au lieu de 0,6, et rien
+    // de ramené. Ici le second lancement vient au début du blocage, et lire sa marque prend 1,5 s.
+    const p = premiere(dossier, {
+      readFileSync: ((...a: Parameters<typeof readFileSync>) => { p.avancer(1500); return readFileSync(...a); }) as typeof readFileSync,
+      unlinkSync: fs.unlinkSync,
+    });
+    p.marquer("2026-12-14T20:35:20.000Z");
+    p.finDeBlocage(20_000);
+    expect(p.principale.gestes).toEqual(["restore", "show", "focus"]);
   }));
 
   it("UNE MARQUE PLUS ANCIENNE QUE LE BLOCAGE s'efface sans rien ramener", avecProfil((dossier) => {
