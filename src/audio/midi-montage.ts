@@ -7,7 +7,8 @@ import { parseMidi, writeMidi } from "midi-file";
 import { sf2Chargee } from "../plugins/soundfontGlobal";
 import { traduire } from "../i18n";
 import { analyserMidi, midiDuFichier } from "./midi";
-import { mixerCouche, normaliserBuffer, rendreAvecSF2, rendreAvecSF2Async, type RenduCoopératif } from "./midi-soundfont";
+import { notesParInstrument } from "./midi-programmes";
+import { mixerCouche, normaliserBuffer, rendreAvecSF2, rendreAvecSF2Async, type NoteAuRang, type RenduCoopératif } from "./midi-soundfont";
 import { bpmInitial, evenementsAbsolus } from "./midi-ecriture";
 import { frequenceDeTravail } from "./frequence-de-travail";
 import { frequenceDeNoteMidi } from "./commun";
@@ -136,6 +137,10 @@ export async function rendreMidi(
  * SoundFont chargé augmenté des presets qu'il reçoit sur son câble (`sf2-fusion.ts`), pour son rendu
  * seulement : le SoundFont global n'en sait rien, et les autres appelants jouent ce qu'ils jouaient.
  *
+ * CHAQUE NOTE JOUE L'INSTRUMENT QUE SON CANAL A REÇU EN DERNIER AVANT ELLE, et un canal peut donc en
+ * changer en route (`midi-programmes.ts`). Un instrument imposé par l'appelant vaut pour toutes les notes,
+ * le canal dix excepté, qui ne suit qu'un kit (`midi-canal-percussion.ts`).
+ *
  * UN RANG ABSENT DU SOUNDFONT JOUE SON REMPLAÇANT GENERAL MIDI (`sf2-repli.ts`), et chaque
  * remplacement est noté, canal par canal, au recueil du nœud qui tourne : le moteur le dit.
  */
@@ -194,28 +199,36 @@ export async function rendreMidiDepuisBytes(
           : cooperatif;
         const instCanal = canauxInstrument.get(canal) ?? { programme: 0, banque: 0 };
         const impose = { programme: instrument, banque };
-        const voie = voieDuCanal(sf2Global.presets, canal, instCanal, impose);
-        const demande = rangDemande(canal, instCanal, impose);
-        if (voie.voie === "synthetiseur") {
-          console.log(`[attic] rendreMidiDepuisBytes canal ${canal} -> aucun kit en banque 128 -> synthétiseur de percussions (${nc.length} notes)`);
-          noterSynthetiseur(demande, canal);
-          auSynthetiseur.push(...nc);
-          continue;
+        // CHAQUE NOTE JOUE L'INSTRUMENT EN VIGUEUR À SON ATTAQUE (`midi-programmes.ts`) : un canal qui en
+        // change en route résout la voie de chacun, et rend toutes ses notes en une seule couche.
+        const an: NoteAuRang[] = [];
+        for (const { instrument: duFichier, notes: siennes } of notesParInstrument(nc, instCanal)) {
+          const voie = voieDuCanal(sf2Global.presets, canal, duFichier, impose);
+          const demande = rangDemande(canal, duFichier, impose);
+          if (voie.voie === "synthetiseur") {
+            console.log(`[attic] rendreMidiDepuisBytes canal ${canal} -> aucun kit en banque 128 -> synthétiseur de percussions (${siennes.length} notes)`);
+            noterSynthetiseur(demande, canal);
+            auSynthetiseur.push(...siennes);
+            continue;
+          }
+          const { programme: prog, banque: bq } = voie;
+          // Le rang demandé résolu par la règle du moteur : au canal dix, elle choisit le kit que
+          // `voieDuCanal` a choisi ; ailleurs, le preset que `chercherZonesInstrument` jouera. Noté ici,
+          // avec son canal, avant que `rendreAvecSF2` ne le note sans lui.
+          const { preset } = presetDuRang(sf2Global.presets, demande.programme, demande.banque);
+          noterRang(sf2Global.presets, demande, canal);
+          const nomInst = preset ? sf2Global.instruments[preset.zones[0]?.instrumentIdx ?? 0]?.nom ?? "?" : "?";
+          console.log(`[attic] rendreMidiDepuisBytes canal ${canal} -> programme ${prog} banque=${bq} -> preset "${preset?.nom ?? "?"}" -> instrument SF2 "${nomInst}" (${siennes.length} notes)`);
+          const rang = { programme: prog, banque: bq };
+          // L'écart du pitch bend suit la note jusqu'au rendu : voir `Note.ecart`.
+          for (const n of siennes) an.push({ note: n.note, velocite: n.velocite, debut: n.debut, fin: n.fin, ...ecartDe(n), rang });
         }
-        const { programme: prog, banque: bq } = voie;
-        // Le rang demandé résolu par la règle du moteur : au canal dix, elle choisit le kit que
-        // `voieDuCanal` a choisi ; ailleurs, le preset que `chercherZonesInstrument` jouera. Noté ici,
-        // avec son canal, avant que `rendreAvecSF2` ne le note sans lui.
-        const { preset } = presetDuRang(sf2Global.presets, demande.programme, demande.banque);
-        noterRang(sf2Global.presets, demande, canal);
-        const nomInst = preset ? sf2Global.instruments[preset.zones[0]?.instrumentIdx ?? 0]?.nom ?? "?" : "?";
-        console.log(`[attic] rendreMidiDepuisBytes canal ${canal} -> programme ${prog} banque=${bq} -> preset "${preset?.nom ?? "?"}" -> instrument SF2 "${nomInst}" (${nc.length} notes)`);
-        // L'écart du pitch bend suit la note jusqu'au rendu : voir `Note.ecart`.
-        const an = nc.map((n) => ({ note: n.note, velocite: n.velocite, debut: n.debut, fin: n.fin, ...ecartDe(n) }));
+        if (an.length === 0) continue;
         // Le volume, le panoramique et l'expression du canal suivent ses voix : voir `sf2-controleurs.ts`.
+        // Chaque note porte son rang : le programme et la banque de l'appel n'en servent aucune.
         const couche = coopCanal
-          ? await rendreAvecSF2Async(sf2Global, an, volume, prog, bq, controleurs.get(canal) ?? [], coopCanal)
-          : rendreAvecSF2(sf2Global, an, volume, prog, bq, controleurs.get(canal) ?? []);
+          ? await rendreAvecSF2Async(sf2Global, an, volume, 0, 0, controleurs.get(canal) ?? [], coopCanal)
+          : rendreAvecSF2(sf2Global, an, volume, 0, 0, controleurs.get(canal) ?? []);
         bus?.ajouter(canal, couche.getChannelData(0), couche.getChannelData(1));
         master = mixerCouche(master, couche);
       }

@@ -37,7 +37,7 @@ export const fiches: FicheAudio[] = ([
       + "• « Synthèse » choisit le rendu de la sortie « Audio » ;\n"
       + "• « Volume » fixe le niveau de la sortie « Audio », sans changer la sortie « MIDI ».\n\n"
       + "Sorties :\n"
-      + "• « Audio » rend le morceau retourné, chaque canal avec son instrument. Un canal qui en change en cours de morceau y joue d'un seul, le dernier du fichier retourné ;\n"
+      + "• « Audio » rend le morceau retourné, chaque canal avec son instrument ;\n"
       + "• « MIDI » rend le fichier retourné, avec tous ses changements d'instrument.\n\n"
       + "Le message donne le nombre de notes et de canaux, la durée, et l'instant de la première note quand un silence la précède.",
     noticeEn: "Reverses a whole MIDI file: the last note is played first, and each note begins where it used to end.\n\n"
@@ -53,7 +53,7 @@ export const fiches: FicheAudio[] = ([
       + "• « Synthesis » chooses how the « Audio » output is rendered;\n"
       + "• « Volume » sets the level of the « Audio » output, without changing the « MIDI » output.\n\n"
       + "Outputs:\n"
-      + "• « Audio » gives the reversed piece, each channel with its instrument. A channel that changes instrument during the piece plays a single one there, the last in the reversed file;\n"
+      + "• « Audio » gives the reversed piece, each channel with its instrument;\n"
       + "• « MIDI » gives the reversed file, with all its instrument changes.\n\n"
       + "The message gives the number of notes and channels, the duration, and the instant of the first note when a silence comes before it.",
     entrees: [{ nom: "MIDI", nomEn: "MIDI", type: "midi" }],

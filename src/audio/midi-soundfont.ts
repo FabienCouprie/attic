@@ -196,6 +196,16 @@ function jouerVoix(v: Voix, gauche: Float32Array, droite: Float32Array): void {
   for (const _ of jouerVoixEtapes(v, gauche, droite)) { /* le rendu synchrone ne rend pas la main */ }
 }
 
+/**
+ * Une note à rendre, et l'instrument qu'elle joue quand ce n'est pas celui de l'appel.
+ *
+ * UN CANAL QUI CHANGE D'INSTRUMENT SE REND EN UN SEUL APPEL, chaque note au sien (`midi-programmes.ts`).
+ * Un appel par instrument normaliserait chaque passage à part, et le niveau de l'un par rapport à
+ * l'autre ne serait plus celui du fichier. Le champ ne s'appelle pas `instrument`, celui que la lecture
+ * pose sur une note : un appelant qui impose le sien en rendant des notes lues le verrait ignoré.
+ */
+export type NoteAuRang = NoteEvenement & { rang?: { programme: number; banque: number } };
+
 /** Une zone qui joue une note, et l'échantillon de sortie où la note part. */
 interface Jouee { match: ZoneJouee; n: NoteEvenement; debutEch: number }
 
@@ -208,10 +218,10 @@ interface Jouee { match: ZoneJouee; n: NoteEvenement; debutEch: number }
  * relâchement, le charleston ouvert de FluidR3 sonnait 2,69 s par-dessus les fermés qui le suivent.
  *
  * Rend, pour chaque zone jouée d'une classe non nulle, l'échantillon où part la note plus jeune la
- * plus proche de la même classe, ou rien. La portée est celle d'un appel, un canal et un preset,
- * comme chez FluidSynth (`fluid_synth_kill_by_exclusive_class_LOCAL`), qui épargne aussi les voix de
- * la note qui part. UN ÉCART, DIT : deux notes de la même classe parties au même échantillon ne
- * s'étouffent pas, là où FluidSynth fait taire celle qu'il a lue la première.
+ * plus proche de la même classe, ou rien. La portée est celle d'un appel, un canal, quel que soit le
+ * preset de chaque note, comme chez FluidSynth (`fluid_synth_kill_by_exclusive_class_LOCAL`), qui
+ * épargne aussi les voix de la note qui part. UN ÉCART, DIT : deux notes de la même classe parties au
+ * même échantillon ne s'étouffent pas, là où FluidSynth fait taire celle qu'il a lue la première.
  */
 function instantsDEtouffement(jouees: readonly Jouee[]): (number | undefined)[] {
   const parClasse = new Map<number, number[]>();
@@ -237,14 +247,15 @@ function instantsDEtouffement(jouees: readonly Jouee[]): (number | undefined)[] 
 
 function preparerRenduAvecSF2(
   sf: StructureSF2,
-  notes: NoteEvenement[],
+  notes: NoteAuRang[],
   volume: number,
   programme: number,
   banque: number,
   controleurs: readonly ChangementControleur[],
 ): { sr: number; voix: Voix[]; length: number } {
+  const deLAppel = { programme, banque };
   // UN RANG ABSENT EST NOTÉ AU RECUEIL DU NŒUD QUI TOURNE, et le moteur le dit (`sf2-repli.ts`).
-  noterRang(sf.presets, { programme, banque });
+  for (const rang of new Set(notes.length ? notes.map((n) => n.rang ?? deLAppel) : [deLAppel])) noterRang(sf.presets, rang);
 
   const sr = frequenceDeTravail();
   const vol = Math.max(0, Math.min(1, volume / 100));
@@ -255,7 +266,8 @@ function preparerRenduAvecSF2(
   const jouees: Jouee[] = [];
   notes.forEach((n, rang) => {
     if (n.fin - n.debut <= 0.001) return;
-    const matches = chercherZonesInstrument(sf, n.note, n.velocite, programme, banque);
+    const joue = n.rang ?? deLAppel;
+    const matches = chercherZonesInstrument(sf, n.note, n.velocite, joue.programme, joue.banque);
     if (matches.length === 0) return;
     if (rang < 5) {
       const first = matches[0];
@@ -285,7 +297,7 @@ function preparerRenduAvecSF2(
 
 export function rendreAvecSF2(
   sf: StructureSF2,
-  notes: NoteEvenement[],
+  notes: NoteAuRang[],
   volume: number,
   programme = 0,
   banque = 0,
@@ -321,7 +333,7 @@ export interface RenduCoopératif {
 /** Le même rendu que `rendreAvecSF2`, mais coopératif : il rend la main régulièrement. */
 export async function rendreAvecSF2Async(
   sf: StructureSF2,
-  notes: NoteEvenement[],
+  notes: NoteAuRang[],
   volume: number,
   programme: number,
   banque: number,

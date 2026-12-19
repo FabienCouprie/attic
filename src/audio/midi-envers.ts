@@ -167,8 +167,7 @@ type Poser = (piste: number, tick: number, r: Reglage) => void;
  *
  * SEUL CE QUI SONNE COMPTE, de `debut` à `fin`. Le début du fichier reçoit l'état de `fin` ; un réglage
  * posé à `debut` ou avant ne laisse rien derrière lui, parce que la valeur qu'il a remplacée n'a jamais
- * été entendue. Sans cette borne, un canal finirait sur le piano d'avant son premier programme, et les
- * rendus de l'application, qui n'en retiennent qu'un par canal, le joueraient tout entier au piano.
+ * été entendue. Sans cette borne, un canal finirait sur les valeurs d'avant son premier réglage.
  */
 function retournerEtat(reglages: readonly Place[], debut: number, fin: number, axe: number, poser: Poser, garder = (_cle: string) => true): void {
   const etat = etatVide();
