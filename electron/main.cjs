@@ -1,4 +1,4 @@
-const { app, BrowserWindow, WebContentsView, ipcMain, dialog, Menu, shell, session, desktopCapturer, protocol } = require("electron");
+const { app, BrowserWindow, WebContentsView, ipcMain, dialog, Menu, shell, session, desktopCapturer, protocol, webContents } = require("electron");
 const path = require("path");
 
 // ═══ LES DIALOGUES FONT NAÎTRE LES RACINES, ET EUX SEULS ═══
@@ -100,6 +100,7 @@ const { poserCalculAutomatique, calculAutomatique, armerCarteDirectML, cartesDir
 const { appliquerAffichage } = require("./affichage-linux.cjs");
 const { poserHorsLigne } = require("./hors-ligne.cjs");
 const { armerRequetesDeLaSession } = require("./requetes-de-la-session.cjs");
+const { fermerWebRTC } = require("./webrtc-ferme.cjs");
 const { poserProfilDeDeveloppement } = require("./profil-developpement.cjs");
 const { poserInstanceUnique } = require("./instance-unique.cjs");
 const { installerPlantages } = require("./plantages.cjs");
@@ -653,7 +654,7 @@ ipcMain.handle("memoire:mesurer", async () => {
 // `electron/calcul-automatique.cjs`.
 ipcMain.handle("directml:cartes", () => cartesDirectML());
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
 
   // LA CARTE DE DIRECTML est celle que le système désigne comme la plus performante, et non
@@ -718,6 +719,11 @@ app.whenReady().then(() => {
   // est toujours refusé (D9-A) ; en mode hors ligne strict (pièce C7), toute requête qui ne vise pas
   // la machine l'est aussi. Voir `electron/requetes-de-la-session.cjs`.
   armerRequetesDeLaSession(session.defaultSession, { dossierDist: DOSSIER_DIST });
+  // WEBRTC NE SORT PAS DE LA MACHINE (D14-A) : il n'est pas une requête, et le filtre ci-dessus ne le
+  // voit pas. Le frein sur chaque contenu, un mandataire mort que seule la liste des sorties contourne,
+  // attendus avant la première fenêtre. Voir `electron/webrtc-ferme.cjs`.
+  const webrtcFerme = fermerWebRTC({ app, webContents, session: session.defaultSession })
+    .catch((e) => console.error(`[attic] WebRTC : le mandataire mort n'a pas été posé : ${e?.message ?? e}`));
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
     const headers = details.responseHeaders || {};
     // Retirer une CSP existante pour éviter les doublons
@@ -775,6 +781,7 @@ app.whenReady().then(() => {
     });
   });
 
+  await webrtcFerme;
   creerFenetre();
   if (DEV && fenetre) {
     fenetre.webContents.openDevTools({ mode: "detach" });
