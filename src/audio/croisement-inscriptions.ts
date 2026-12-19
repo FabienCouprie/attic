@@ -96,11 +96,11 @@ const SOLUTION_FACILE = "non mesurable au banc : le nœud n'a pas d'entrée, et 
 const SANS_SOUNDFONT = "non mesurable au banc : sans SoundFont chargé, le rendu passe en FM, qui n'a pas de programme, et aucune sortie ne porte le preset";
 const SANS_DOM = "non mesurable au banc : sans DOM, aucune image n'est dessinée, et le format n'a rien à encoder";
 const HORS_BOUCLE = "non mesurable au banc : hors d'une boucle ouverte, la fin rend son entrée telle quelle ; `plugins/boucle-creneau.test.ts` éprouve ce réglage dans une boucle";
-/** Les réglages des fins de boucle par canal et par créneau, MIDI et son, que le banc lance hors de leur boucle. */
+/** Les réglages des fins de boucle par canal et par créneau que le banc lance hors de leur boucle. */
 const REGLAGES_DES_FINS: [string, string[]][] = [
   ["boucle-canal-midi-fin·Canaux", ["automatique", "gardes"]],
   ...["boucle-creneau-midi-fin·Plier", "boucle-creneau-midi-fin·Une piste par créneau", "boucle-creneau-audio-fin·Plier"].map((ou): [string, string[]] => [ou, [...OUI_NON.ids]]),
-  ...["midi", "audio"].map((type): [string, string[]] => [`boucle-creneau-${type}-fin·Contenu compté depuis`, ["automatique", "creneau", "piece"]]),
+  ...["boucle-creneau-midi-fin", "boucle-creneau-audio-fin", "boucle-creneau-fin"].map((fin): [string, string[]] => [`${fin}·Contenu compté depuis`, ["automatique", "creneau", "piece"]]),
 ];
 const FIN_HORS_BOUCLE = "non mesurable au banc : hors d'une boucle ouverte, la fin rend son entrée telle quelle ; `plugins/boucles-par-canal-et-creneau.test.ts` éprouve ce réglage dans une boucle";
 const TONIQUES_VOISINES = "la suite trouvée à la graine d'essai évite le seul degré où ces deux toniques, à une quinte l'une de l'autre, diffèrent ; une autre graine les sépare";

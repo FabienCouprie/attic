@@ -240,12 +240,16 @@ test.describe("la boucle par canal et les fins par créneau dans l'application",
     expect((await partition(page, "r")).flat().sort((a, b) => a - b)).toEqual([62, 64, 69]);
   });
 
-  test("UN DÉBUT, TROIS FINS DE TROIS TYPES : chacune réunit ses trois créneaux", async ({ page }) => {
+  test("UN DÉBUT, QUATRE FINS DE TROIS TYPES : chacune réunit ses trois créneaux", async ({ page }) => {
     await mener(page, graphe([creneaux("d", 3, "0:4"), { id: "j", ficheId: "rendu-sequence" }, { id: "fs", ficheId: "boucle-creneau-fin", parametres: { Plier: "non" } },
+      { id: "fp", ficheId: "boucle-creneau-fin", parametres: { Plier: "non", "Contenu compté depuis": "automatique" } },
       { id: "fm", ficheId: "boucle-creneau-midi-fin" }, { id: "fa", ficheId: "boucle-creneau-audio-fin" }, ...sonVersMidi("x"), ...lire("m"), ...lire("a")],
-    ["d.0 > j.0", "d.0 > fs.0", "j.1 > fm.0", "j.0 > fa.0", ...cablesSonVersMidi("fa.0", "x"), ...cablesLire("fm", "m"), ...cablesLire("xzones", "a")]));
-    const e = await toutAbouti(page, ["fs", "fm", "fa"]);
-    for (const f of ["fs", "fm", "fa"]) expect(e[f].message, f).toContain("3 créneaux");
+    ["d.0 > j.0", "d.0 > fs.0", "d.0 > fp.0", "j.1 > fm.0", "j.0 > fa.0", ...cablesSonVersMidi("fa.0", "x"), ...cablesLire("fm", "m"), ...cablesLire("xzones", "a")]));
+    const e = await toutAbouti(page, ["fs", "fp", "fm", "fa"]);
+    for (const f of ["fs", "fp", "fm", "fa"]) expect(e[f].message, f).toContain("3 créneaux");
+    // Le graphe posé sans le réglage garde l'ancien compte, de 0 à 9 s ; avec lui, la séquence finit avec les deux autres.
+    expect(e.fs.message).toBe("3 créneaux remplis · 3 notes · 9.00 s");
+    expect(e.fp.message).toBe("3 créneaux remplis · 3 notes · 5.00 s · comptés depuis le début de la pièce");
     expect(await partition(page, "m")).toEqual([60, 60, 60]);
     expect(await partition(page, "a"), "trois sons séparés, à la hauteur de la note").toEqual([60, 60, 60]);
   });

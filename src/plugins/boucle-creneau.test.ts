@@ -28,12 +28,12 @@ async function mener(
   reglagesDebut: Record<string, string | number>,
   corps: (creneau: Sequence, passe: number) => Promise<Sequence> | Sequence,
   reglagesFin: Record<string, string | number> = {},
-): Promise<{ sortie: Sequence | null; passes: number; creneaux: [number, number][] }> {
+): Promise<{ sortie: Sequence | null; passes: number; creneaux: [number, number][]; message: string }> {
   const etat = { debutId: "n1", finsIds: ["n1"], index: 0, morceaux: [] as Sequence[], recoltes: new Map<string, unknown[]>() };
   publierBoucle(etat);
   const creneaux: [number, number][] = [];
   let sortie: Sequence | null = null;
-  let passes = 0;
+  let passes = 0, message = "";
   try {
     for (;;) {
       const d = await debut.executer(contexte([], reglagesDebut) as any);
@@ -43,6 +43,7 @@ async function mener(
       const produite = await corps(creneau, etat.index);
       const f = await fin.executer(contexte([produite], reglagesFin) as any);
       sortie = f.valeurs[0] as unknown as Sequence | null;
+      message = f.message ?? "";
       passes++;
       if (etat.index >= etat.morceaux.length - 1) break;
       etat.index++;
@@ -50,7 +51,7 @@ async function mener(
   } finally {
     publierBoucle(null);
   }
-  return { sortie, passes, creneaux };
+  return { sortie, passes, creneaux, message };
 }
 
 /** Une petite phrase de deux secondes, à mettre dans un créneau. */
@@ -218,6 +219,56 @@ describe("le pliage, qui donne sa largeur à la boîte", () => {
       return phrase();
     }, { "Une voix par créneau": "oui" });
     expect(r.sortie!.voix).toHaveLength(2);
+  });
+});
+
+describe("« Contenu compté depuis », et l'ancien compte par défaut", () => {
+  const TROIS = { "Créneaux": 3, "Départs": "0:4", "Durées": "2" };
+  const places = (s: Sequence | null) => s!.notes.map((x) => [x.debut, x.fin].map((t) => Number(t.toFixed(6))));
+  /** Une chaîne qui joue la note de son créneau, sur une seconde : elle est déjà à sa place dans la pièce. */
+  const aSaPlace = (c: Sequence): Sequence => ({ notes: c.notes.map((x) => ({ ...x, fin: x.debut + 1 })), tempo: 120 });
+  const DEFAUT = { "Plier": "non" };
+
+  it("SANS LE RÉGLAGE, un graphe enregistré avant lui rend ce qu'il rendait, plié ou non", async () => {
+    const r = await mener(TROIS, aSaPlace, DEFAUT);
+    expect(places(r.sortie)).toEqual([[0, 1], [4, 5], [8, 9]]);
+    expect(r.message).toBe("3 créneaux remplis · 3 notes · 9.00 s");
+    expect((await mener(TROIS, aSaPlace, { ...DEFAUT, "Contenu compté depuis": "creneau" })).sortie).toEqual(r.sortie);
+    // Le silence de départ se plie avec la note : la troisième, de 4 à 5 s, tient dans le dernier cinquième de son créneau.
+    const plie = await mener(TROIS, aSaPlace);
+    expect(places(plie.sortie)).toEqual([[0, 2], [3.333333, 4], [5.6, 6]]);
+    expect((await mener(TROIS, aSaPlace, { "Contenu compté depuis": "creneau" })).sortie).toEqual(plie.sortie);
+    const reglage = fin.parametres.find((p) => p.nom === "Contenu compté depuis")!;
+    expect(reglage.optionIds![reglage.options!.indexOf(String(reglage.defaut))]).toBe("creneau");
+  });
+
+  it("« LE DÉBUT DE LA PIÈCE » LAISSE CHAQUE PASSE À SA PLACE, et « Automatique » le reconnaît", async () => {
+    for (const depuis of ["piece", "automatique"]) {
+      const r = await mener(TROIS, aSaPlace, { ...DEFAUT, "Contenu compté depuis": depuis });
+      expect(places(r.sortie), depuis).toEqual([[0, 1], [2, 3], [4, 5]]);
+      expect(r.sortie!.duree).toBeCloseTo(5, 9);
+      expect(r.message).toBe("3 créneaux remplis · 3 notes · 5.00 s · comptés depuis le début de la pièce");
+    }
+  });
+
+  it("PLIER N'ÉTIRE QUE LA PASSE, et non le silence qui la précède", async () => {
+    const r = await mener(TROIS, aSaPlace, { "Contenu compté depuis": "automatique", "Une voix par créneau": "oui" });
+    expect(places(r.sortie)).toEqual([[0, 2], [2, 4], [4, 6]]);
+    expect(r.sortie!.notes.map((x) => x.voix)).toEqual([0, 1, 2]);
+    expect(r.message).toContain("3 pliés · comptés depuis le début de la pièce");
+  });
+
+  it("UNE CHAÎNE QUI PART DE ZÉRO RESTE POSÉE À SON CRÉNEAU sous « Automatique », un silence de tête compris", async () => {
+    const tardive = (): Sequence => ({ notes: [{ note: 60, velocite: 80, debut: 2, fin: 3 }], tempo: 120 });
+    const avec = { ...DEFAUT, "Contenu compté depuis": "automatique" };
+    expect(places((await mener(TROIS, tardive, avec)).sortie)).toEqual([[2, 3], [4, 5], [6, 7]]);
+    expect(places((await mener(TROIS, () => phrase(), avec)).sortie).filter((_x, i) => i % 4 === 0).map((x) => x[0])).toEqual([0, 2, 4]);
+  });
+
+  it("UNE ATTAQUE EN AVANCE, étirée avec son créneau, ne joue pas avant la pièce", async () => {
+    const enAvance = (c: Sequence): Sequence => ({ notes: [{ note: 60, velocite: 80, debut: c.notes[0].debut - 0.04, fin: c.notes[0].debut + 1 }], tempo: 120 });
+    const r = await mener({ "Créneaux": 1, "Départs": "0.1", "Durées": "8" }, enAvance, { "Contenu compté depuis": "automatique" });
+    expect(places(r.sortie)).toEqual([[0, 8.1]]);
   });
 });
 

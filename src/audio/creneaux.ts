@@ -1,7 +1,8 @@
 // audio/creneaux.ts — Où se pose, dans la pièce, ce qu'une passe a calculé pour son créneau.
 //
-// LES FINS DE BOUCLE PAR CRÉNEAU SUR UN FICHIER MIDI ET SUR UN SON S'EN SERVENT TOUTES LES DEUX
-// (2026-12-19). La règle est ici, en secondes, pour qu'elles posent la même passe au même endroit.
+// LES TROIS FINS DE BOUCLE PAR CRÉNEAU S'EN SERVENT (2026-12-19). La règle est ici, en secondes, pour
+// qu'elles posent la même passe au même endroit. Celle d'une séquence pose par `maquette.ts`, et n'en prend
+// que le compte du temps.
 //
 // DEUX FAÇONS DE COMPTER LE TEMPS ARRIVENT AUX FINS, selon la chaîne :
 // • une chaîne qui ne consulte pas sa place, un générateur par exemple, commence à zéro. Son zéro est le
@@ -10,6 +11,8 @@
 //   créneau qui commence à 4 s rend 4 s de silence, puis la musique. Son zéro est le début de la pièce.
 // Posée au début du créneau, la seconde arriverait deux fois trop tard. Mesuré le 2026-12-19 sur quatre
 // créneaux à 0, 2, 4 et 6 s : les notes sortaient à 0, 4, 8 et 12 s.
+
+import { dureeSequence, type Sequence } from "./sequence";
 
 /** Le zéro de ce que les passes ont rendu : choisi par l'utilisateur, ou reconnu. */
 export type DepartDuContenu = "automatique" | "creneau" | "piece";
@@ -33,6 +36,16 @@ export function compteDepuisLaPiece(debuts: readonly number[], premiers: readonl
   const parlants = debuts.map((debut, i) => ({ debut, premier: premiers[i] })).filter((p) => p.debut > TOLERANCE && p.premier !== null);
   return parlants.length > 0 && parlants.every((p) => p.premier! >= p.debut - TOLERANCE);
 }
+
+/**
+ * La même séquence, comptée depuis `origine` : ce qui jouait à cet instant joue à zéro, et le silence d'avant
+ * n'est plus de sa durée. Une note partie en avance le reste, et commence donc un peu avant zéro.
+ */
+export const compterDepuis = (s: Sequence, origine: number): Sequence => ({
+  ...s,
+  duree: Math.max(0, dureeSequence(s) - origine),
+  notes: s.notes.map((n) => ({ ...n, debut: n.debut - origine, fin: n.fin - origine })),
+});
 
 /** Une passe posée : l'instant `t` de ce qu'elle a rendu joue à `debut + (t - origine) * facteur`. */
 export interface PassePosee {
