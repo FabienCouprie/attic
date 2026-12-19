@@ -103,7 +103,7 @@ export const fiches: FicheAudio[] = ([
         const fichier = await fileDepuisRgba(rep.rgba, rep.width, rep.height, `texte-image-${seed}.png`);
         // UN TEXTE COUPÉ SE DIT (T14-A) : sans quoi une scène décrite en fin de texte manque à l'image, et
         // rien n'explique pourquoi.
-        const coupe = rep.texteLuJusqua ? traduire("msg.texte_image_coupe_var_0", rep.texteLuJusqua) : "";
+        const coupe = rep.texteLuJusqua ? traduire("msg.texte_trop_long_var_0", rep.texteLuJusqua) : "";
         return {
           valeurs: [fichier],
           message: traduire("msg.texte_image_seed_var_0", seed) + coupe,

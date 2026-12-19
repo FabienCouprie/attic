@@ -124,10 +124,12 @@ function poserInstanceUnique({ app, fenetres, creerFenetre, dire = (texte) => co
   // lancement servi par `second-instance`, est effacée sans rien faire.
   const marque = () => path.join(app.getPath("userData"), MARQUE_SECOND_LANCEMENT);
   const apresBlocage = (/** @type {{ ms: number }} */ { ms }) => {
+    // L'HEURE SE PREND AVANT LE DISQUE : lire et effacer la marque peut prendre une seconde, et cette
+    // seconde-là la ferait passer pour plus ancienne que le blocage.
+    const debut = horloge() - ms - PERIODE_MS;
     let lue;
     try { lue = JSON.parse(fs.readFileSync(marque(), "utf8")); } catch { return; }
     try { fs.unlinkSync(marque()); } catch { /* relue au prochain blocage, et trop vieille alors */ }
-    const debut = horloge() - ms - PERIODE_MS;
     if (!(Date.parse(lue && lue.t) >= debut)) return;
     dire("[attic] second lancement pendant un blocage du principal : servi à la fin du blocage");
     repondre();

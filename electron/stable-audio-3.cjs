@@ -6,6 +6,7 @@ const ort = require("onnxruntime-node");
 const fs = require("fs");
 const path = require("path");
 const { fournisseurDirectML, fournisseurOnnx } = require("./calcul-automatique.cjs");
+const { finDeLecture } = require("./fin-de-lecture.cjs");
 
 const SAMPLE_RATE = 44100;
 const LATENT_CHANNELS = 256;
@@ -270,11 +271,15 @@ async function getResources(modelDir, calcul) {
 }
 
 /**
+ * Les 256 jetons que l'encodeur lit, leur masque, et l'endroit où un texte plus long est coupé.
+ *
+ * UN TEXTE LONG EST COUPÉ ICI, ET LE NŒUD LE DIT : `encode` rend la suite entière et ne sait pas la
+ * couper. Ce tokeniseur ne pose ni début ni fin : tout ce qui tombe est du texte.
+ *
  * @param {Tokeniseur} tokenizer
  * @param {string} prompt
  */
 function tokenize(tokenizer, prompt) {
-  // `encode` rend la suite entière : la boucle ci-dessous coupe et remplit elle-même.
   const encoded = tokenizer.encode(prompt);
   const ids = encoded.ids;
   const attentionMask = encoded.attention_mask;
@@ -284,7 +289,7 @@ function tokenize(tokenizer, prompt) {
     inputIds[i] = BigInt(ids[i]);
     mask[i] = BigInt(attentionMask[i]);
   }
-  return { inputIds, attentionMask: mask };
+  return { inputIds, attentionMask: mask, texteLuJusqua: finDeLecture(tokenizer, ids, TEXT_LENGTH) };
 }
 
 /**
@@ -343,7 +348,8 @@ async function diffuseAndDecode(sessions, tokenizer, prompt, seconds, T_lat, loc
   const audioLen = T_lat * AUDIO_SAMPLES_PER_LATENT;
   const rng = mulberry32(seed);
 
-  const { inputIds, attentionMask } = tokenize(tokenizer, prompt);
+  const lu = tokenize(tokenizer, prompt);
+  const { inputIds, attentionMask, texteLuJusqua } = lu;
 
   // Le conditionnement, selon le paquet. Dans le cas officiel il n'y a rien a assembler : les etats
   // caches du texte et le masque partent tels quels, et la duree entre par son propre port.
@@ -369,7 +375,7 @@ async function diffuseAndDecode(sessions, tokenizer, prompt, seconds, T_lat, loc
       sessions.textEncoder,
       // Le paquet communautaire le porte toujours : seul celui de Stability s'en passe.
       /** @type {Session} */ (sessions.numberConditioner),
-      { inputIds, attentionMask },
+      lu,
       seconds
     );
     const { crossAttnCond, globalCond } = buildCrossAttentionAndGlobalConditioning(
@@ -469,12 +475,12 @@ async function diffuseAndDecode(sessions, tokenizer, prompt, seconds, T_lat, loc
     right[i] = Math.max(-1, Math.min(1, d));
   }
 
-  return { left, right, sampleRate: SAMPLE_RATE, duration: trimSamples / SAMPLE_RATE };
+  return { left, right, sampleRate: SAMPLE_RATE, duration: trimSamples / SAMPLE_RATE, texteLuJusqua };
 }
 
 /**
  * @param {{ prompt: string, seconds?: number, steps?: number, seed?: number, modelDir?: string | null, calcul?: string }} options
- * @returns {Promise<{ left: Float32Array<ArrayBuffer>, right: Float32Array<ArrayBuffer>, sampleRate: number, duration: number }>}
+ * @returns {Promise<{ left: Float32Array<ArrayBuffer>, right: Float32Array<ArrayBuffer>, sampleRate: number, duration: number, texteLuJusqua: string | null }>}
  */
 async function generate(options) {
   const {
@@ -508,4 +514,4 @@ async function generate(options) {
   return diffuseAndDecode(sessions, tokenizer, prompt, seconds, T_lat, localAddCond, seed, steps, null);
 }
 
-module.exports = { generate };
+module.exports = { generate, tokenize };

@@ -10,6 +10,7 @@ const { Tokenizer } = require("@huggingface/tokenizers");
 const fs = require("fs");
 const path = require("path");
 const { fournisseurDirectML, fournisseurOnnx } = require("./calcul-automatique.cjs");
+const { finDeLecture } = require("./fin-de-lecture.cjs");
 
 const LATENT_SIZE = 64; // 512 / 8 (facteur de sous-échantillonnage VAE)
 const IMAGE_SIZE = 512;
@@ -151,30 +152,6 @@ async function getResources(modelDir, calcul) {
   return cached;
 }
 
-/** Combien de mots, et combien de caractères au plus, citent l'endroit où la lecture s'arrête. */
-const MOTS_CITES = 4;
-const CARACTERES_CITES = 40;
-
-/**
- * Les derniers mots que le modèle a lus, quand la suite du texte ne tient pas dans ses 77 jetons ;
- * `null` quand il l'a lu en entier.
- *
- * LE JUGE EST LE TEXTE PERDU, et non le nombre de jetons : à 78 jetons, seul celui de fin tombe, et
- * chaque mot a été lu. Les mots sont ceux du tokeniseur, en minuscules.
- *
- * @param {Tokenizer} tokenizer
- * @param {number[]} ids  la suite entière, début et fin compris.
- * @returns {string | null}
- */
-function finDeLecture(tokenizer, ids) {
-  if (ids.length <= MAX_TOKENS) return null;
-  const texte = (/** @type {number[]} */ jetons) => tokenizer.decode(jetons, { skip_special_tokens: true }).trim();
-  if (!texte(ids.slice(MAX_TOKENS))) return null;
-  // UN CARACTÈRE COUPÉ EN DEUX PAR LA LIMITE se décode en « � » : il n'a pas été lu.
-  const mots = texte(ids.slice(0, MAX_TOKENS)).replace(/\uFFFD+$/, "").trim().split(/\s+/);
-  return [...mots.slice(-MOTS_CITES).join(" ")].slice(-CARACTERES_CITES).join("");
-}
-
 /**
  * Les 77 jetons que l'encodeur lit, complétés par des zéros, et l'endroit où un texte plus long est coupé.
  *
@@ -189,7 +166,7 @@ function tokenize(tokenizer, prompt) {
   const encoded = tokenizer.encode(prompt);
   const ids = new BigInt64Array(MAX_TOKENS);
   for (let i = 0; i < MAX_TOKENS; i++) ids[i] = BigInt(encoded.ids[i] ?? 0);
-  return { ids, texteLuJusqua: finDeLecture(tokenizer, encoded.ids) };
+  return { ids, texteLuJusqua: finDeLecture(tokenizer, encoded.ids, MAX_TOKENS) };
 }
 
 // Convertit la sortie brute du décodeur VAE ([1,3,512,512], CHW, ~[-1,1]) en

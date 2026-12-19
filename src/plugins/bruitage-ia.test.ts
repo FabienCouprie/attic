@@ -1,11 +1,12 @@
-// plugins/bruitage-ia.test.ts — La mise à niveau d'un bruitage engendré.
+// plugins/bruitage-ia.test.ts — La mise à niveau d'un bruitage engendré, et ce que dit son message.
 //
-// POURQUOI CE CALCUL EST TESTÉ ET PAS LE RESTE DU NŒUD. Le reste appelle un modèle et rend ce qu'il
-// donne ; c'est la mise à niveau qui est écrite ici, et c'est elle qui peut abîmer un son. Deux
+// POURQUOI CE CALCUL EST TESTÉ ET PRESQUE RIEN D'AUTRE DU NŒUD. Le reste appelle un modèle et rend ce
+// qu'il donne ; c'est la mise à niveau qui est écrite ici, et c'est elle qui peut abîmer un son. Deux
 // façons de l'abîmer : traiter les canaux séparément, ce qui déplace l'image stéréo, et diviser par
 // la crête d'un silence, ce qui envoie le gain à l'infini.
-import { describe, expect, it } from "vitest";
-import { mettreAuNiveau } from "./bruitage-ia";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fiches, mettreAuNiveau } from "./bruitage-ia";
+import { ctxDEssai } from "../core/contexte-essai";
 
 const dbfs = (v: number) => 20 * Math.log10(v);
 
@@ -52,5 +53,35 @@ describe("la mise au niveau d'un bruitage", () => {
     mettreAuNiveau([g], 0);
     expect(Math.max(...[...g].map(Math.abs))).toBeCloseTo(1, 6);
     expect([...g].every((v) => Math.abs(v) <= 1.000001)).toBe(true);
+  });
+});
+
+describe("une description que le modèle n'a pas lue en entier", () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  /** Le nœud, avec un pont qui rend un son et ce que le moteur dit de la description. */
+  async function executer(texteLuJusqua: string | null) {
+    const canal = () => Float32Array.from([0.5, -0.5]);
+    const rep = { ok: true, left: canal(), right: canal(), sampleRate: 44100, duration: 2 / 44100, paquet: "sfx", texteLuJusqua };
+    vi.stubGlobal("window", { api: { genererStableAudio3: async () => rep } });
+    return fiches[0].executer(ctxDEssai([null], { Graine: 5, "Étapes": 8, Sortie: "brute" }) as any);
+  }
+
+  it("SON MESSAGE CITE LES DERNIERS MOTS LUS, et le son est rendu", async () => {
+    const r = await executer("over the hills and");
+    expect(r.erreur).toBeFalsy();
+    expect(r.valeurs[0]).toBeInstanceOf(AudioBuffer);
+    expect(r.message).toBe(
+      "sfx · 0.00 s · 8 étapes · graine 5 · telle quelle · texte trop long : lu jusqu'à « …over the hills and », la suite est ignorée");
+  });
+
+  it("en anglais aussi", async () => {
+    vi.stubGlobal("localStorage", { getItem: () => "en" });
+    expect((await executer("over the hills and")).message).toBe(
+      "sfx · 0.00 s · 8 steps · seed 5 · as is · text too long: read up to “…over the hills and”, the rest is ignored");
+  });
+
+  it("une description lue en entier n'ajoute rien au message", async () => {
+    expect((await executer(null)).message).toBe("sfx · 0.00 s · 8 étapes · graine 5 · telle quelle");
   });
 });
