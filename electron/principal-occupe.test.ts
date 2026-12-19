@@ -162,18 +162,21 @@ describe("installerPrincipalOccupe : le pouls et le journal", () => {
   it("une fois l'application prête, chaque retard est noté sous sa clé, en secondes, et la sortie arrête tout", async () => {
     const { app, ipcMain } = application();
     const notes: [string, string, unknown][] = [];
-    let temoin = {} as { signaler: (s: { ms: number }) => void; signalerVeille: (s: { depuis: number }) => void; eveil: unknown };
+    let temoin = {} as { signaler: (s: { ms: number; bilan: object }) => void; signalerVeille: (s: { depuis: number }) => void; eveil: unknown; relever: unknown };
     const arreter = vi.fn();
     const eveil = () => 0;
-    installerPrincipalOccupe({ app, ipcMain, eveil, noter: (niveau: string, cle: string, v: unknown) => notes.push([niveau, cle, v]),
+    const relever = () => ({ tenus: [], enCours: [] });
+    installerPrincipalOccupe({ app, ipcMain, eveil, relever, noter: (niveau: string, cle: string, v: unknown) => notes.push([niveau, cle, v]),
       surveiller: (o: typeof temoin) => { temoin = o; return arreter; } });
     await Promise.resolve();
     expect(temoin.eveil).toBe(eveil);
-    temoin.signaler({ ms: 37_449 });
+    expect(temoin.relever).toBe(relever);
+    temoin.signaler({ ms: 37_449, bilan: { tenus: [{ nom: "doc:ouvrir", ms: 36_900 }], enCours: ["sdcpp:klein"] } });
     const depuis = Date.parse("2026-12-15T01:30:52.000Z");
     temoin.signalerVeille({ depuis });
     expect(notes).toEqual([
       ["avertissement", "principal.occupe", { duree: 37 }],
+      ["avertissement", "principal.cause", { noms: "doc:ouvrir (36 s)" }],
       ["info", "principal.suspendu", { depuis: T.heureLisible(depuis), debut: "2026-12-15T01:30:52.000Z" }],
     ]);
     app.emit("will-quit");
@@ -217,6 +220,6 @@ describe("installerPrincipalOccupe : le pouls et le journal", () => {
 
   it("plantages.cjs le branche sur le journal, au niveau qu'il donne, et lui donne le compte du veilleur", () => {
     const source = readFileSync(resolve(__dirname, "plantages.cjs"), "utf8");
-    expect(source).toMatch(/installerPrincipalOccupe\(\{ app, ipcMain, noter: \(niveau, cle, valeurs\) => journal\.noter\(\{\s*niveau, source: "principal", cle, valeurs[\s\S]*?eveil: veilleur\.eveil \}\);/);
+    expect(source).toMatch(/installerPrincipalOccupe\(\{ app, ipcMain, noter: \(niveau, cle, valeurs\) => journal\.noter\(\{\s*niveau, source: "principal", cle, valeurs[\s\S]*?eveil: veilleur\.eveil, relever: releve\.relever \}\);/);
   });
 });

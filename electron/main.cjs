@@ -58,10 +58,13 @@ const { memoriserLesScripts } = require("./scripts-autorises.cjs");
 // POSÉ ICI POUR LA MÊME RAISON QUE LE RELEVÉ CI-DESSOUS : avant tout `ipcMain.handle`. Un travail
 // engendré pendant le traitement appartient ainsi à la fenêtre qui l'a demandé, et « Arrêter » dans
 // une fenêtre ne tue plus ce qui tourne dans une autre. Voir `electron/travaux.cjs`.
+//
+// ET CHACUN EST SUIVI SOUS LE NOM DE SON CANAL (D77-A), pour que le journal nomme ce qui a bloqué Attic.
+const releve = require("./releve-des-fonctions.cjs").creerReleve();
 {
   const handleSansProprietaire = ipcMain.handle.bind(ipcMain);
-  ipcMain.handle = (canal, traitement) => handleSansProprietaire(canal, (event, ...args) =>
-    avecProprietaire(event?.sender?.id, () => traitement(event, ...args)));
+  ipcMain.handle = (canal, traitement) => handleSansProprietaire(canal, releve.suivre(canal, (event, ...args) =>
+    avecProprietaire(event?.sender?.id, () => traitement(event, ...args))));
 }
 
 // ═══ LE RELEVÉ DE TOUS LES CANAUX, QUAND IL EST DEMANDÉ ═══
@@ -153,7 +156,7 @@ const { regle: estPageDeLApplication } = require("./navigation-et-pont.cjs").ins
 
 // LE JOURNAL ET LES ÉCOUTEURS DE PLANTAGE, posés dès que `userData` est le bon, avant la première
 // ligne de console qu'ils doivent recueillir. Voir `electron/plantages.cjs`.
-const plantages = installerPlantages({ electron: require("electron"), dev: DEV });
+const plantages = installerPlantages({ electron: require("electron"), dev: DEV, releve });
 liensExternes.brancherBoite({ boite: plantages.boite, langue: () => plantages.etat.langue, fenetre: () => BrowserWindow.getFocusedWindow() });
 
 // UNE SORTIE PROPRE EMPORTE L'ARBRE DE CHAQUE TRAVAIL (D19-A) : le sous-processus d'un script Python
@@ -781,10 +784,10 @@ app.whenReady().then(async () => {
   // d'abord dans le dossier inscriptible de l'utilisateur, où tout modèle arrive désormais —
   // l'installeur n'en embarque plus aucun —, et où va aussi celui qu'on reprend pour réparer un
   // fichier abîmé, de sorte qu'il l'emporte sur celui de `resources/`.
-  protocol.handle(SCHEMA_RESSOURCE, (requete) =>
-    servirRessource(requete, (relatif) => resoudreRessource(relatif, contexteRessources())));
+  protocol.handle(SCHEMA_RESSOURCE, releve.suivre(SCHEMA_RESSOURCE, (/** @type {Request} */ requete) =>
+    servirRessource(requete, (relatif) => resoudreRessource(relatif, contexteRessources()))));
 
-  protocol.handle(SCHEMA_MEDIA, async (requete) => {
+  protocol.handle(SCHEMA_MEDIA, releve.suivre(SCHEMA_MEDIA, async (/** @type {Request} */ requete) => {
     const chemin = cheminDepuisUrl(requete.url);
     const type = chemin && typeMedia(chemin);
     if (!chemin || !type || !lecturePermise(chemin)) return new Response("chemin refusé", { status: 400 });
@@ -813,7 +816,7 @@ app.whenReady().then(async () => {
         ...(plage ? { "Content-Range": `bytes ${plage.debut}-${plage.fin}/${taille}` } : {}),
       },
     });
-  });
+  }));
 
   await webrtcFerme;
   creerFenetre();

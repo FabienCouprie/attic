@@ -27,9 +27,12 @@
 // Le fil veilleur de D68-A dort avec le principal, et tourne quand le principal est seul tenu : il compte
 // le temps où le processus tourne (`eveil`). Ce que le retard compte de plus est du sommeil : il s'écrit
 // `principal.suspendu`, à titre d'information, et seul le reste peut être un blocage.
+//
+// UN BLOCAGE EST SUIVI DE SA CAUSE (D77-A), ou de ce qui était en cours : voir `releve-des-fonctions.cjs`.
 "use strict";
 
 const T = require("./plantages-textes.cjs");
+const { causeDuBlocage } = require("./releve-des-fonctions.cjs");
 
 /** La période de la minuterie qui mesure le retard du principal. */
 const PERIODE_MS = 500;
@@ -37,8 +40,11 @@ const PERIODE_MS = 500;
 /** À partir de ce retard, le blocage s'écrit au journal. Décidé : « au-delà de 2 s ». */
 const SEUIL_MS = 2000;
 
+/** Le bilan d'un principal que rien ne suit. */
+const RIEN = { tenus: [], enCours: [] };
+
 /**
- * Pose la minuterie, et appelle `signaler({ ms })` à chaque retard d'au moins `seuilMs`. Tout est
+ * Pose la minuterie, et appelle `signaler({ ms, bilan })` à chaque retard d'au moins `seuilMs`. Tout est
  * injecté, pour que les cas la fassent tourner sur une horloge à eux. Rend de quoi l'arrêter.
  * `battre()` est appelé à chaque tour : c'est le battement que lit le veilleur de D68-A
  * (`veilleur-principal.cjs`), qui écrit un blocage pendant qu'il dure.
@@ -48,10 +54,14 @@ const SEUIL_MS = 2000;
  * et plus se dit par `signalerVeille({ depuis })`, `depuis` étant l'heure du dernier tour. En dessous,
  * l'écart n'est que l'imprécision des deux minuteries, et le retard reste entier.
  *
+ * `relever(depuis, maintenant)` est appelé à chaque tour, et rend ce que le principal faisait dans
+ * l'intervalle : c'est le `bilan` d'un retard.
+ *
  * Ce que rend `repeter`, `arreter` le reprend : une minuterie de Node, ou celle d'un cas.
  *
- * @typedef {{ signaler: (blocage: { ms: number }) => void, battre?: () => void, eveil?: () => number,
- *   signalerVeille?: (veille: { depuis: number }) => void }} Temoin
+ * @typedef {import("./releve-des-fonctions.cjs").Bilan} Bilan
+ * @typedef {{ signaler: (blocage: { ms: number, bilan: Bilan }) => void, battre?: () => void, eveil?: () => number,
+ *   relever?: (depuis: number, maintenant: number) => Bilan, signalerVeille?: (veille: { depuis: number }) => void }} Temoin
  *
  * @param {Temoin & {
  *   horloge?: () => number,
@@ -61,15 +71,17 @@ const SEUIL_MS = 2000;
  *   seuilMs?: number,
  * }} options
  */
-function surveillerLeRetard({ signaler, battre = () => {}, eveil = () => 0, signalerVeille = () => {}, horloge = () => Date.now(), repeter = (f, ms) => setInterval(f, ms),
-  arreter = (j) => clearInterval(j), periodeMs = PERIODE_MS, seuilMs = SEUIL_MS }) {
+function surveillerLeRetard({ signaler, battre = () => {}, eveil = () => 0, relever = () => RIEN, signalerVeille = () => {}, horloge = () => Date.now(),
+  repeter = (f, ms) => setInterval(f, ms), arreter = (j) => clearInterval(j), periodeMs = PERIODE_MS, seuilMs = SEUIL_MS }) {
   let precedent = horloge();
   let eveilPrecedent = eveil();
+  relever(precedent, precedent);
   const minuteur = repeter(() => {
     try { battre(); } catch { /* le témoin ne lève jamais */ }
     const maintenant = horloge();
     const depuis = precedent;
     precedent = maintenant;
+    const bilan = relever(depuis, maintenant);
     const avant = eveilPrecedent;
     eveilPrecedent = eveil();
     const endormi = avant > 0 && eveilPrecedent > 0 ? maintenant - depuis - (eveilPrecedent - avant) : 0;
@@ -79,7 +91,7 @@ function surveillerLeRetard({ signaler, battre = () => {}, eveil = () => 0, sign
     }
     const retard = maintenant - depuis - (veille ? endormi : 0) - periodeMs;
     if (retard >= seuilMs) {
-      try { signaler({ ms: retard }); } catch { /* le témoin ne lève jamais */ }
+      try { signaler({ ms: retard, bilan }); } catch { /* le témoin ne lève jamais */ }
     }
   }, periodeMs);
   if (minuteur && typeof minuteur.unref === "function") minuteur.unref();
@@ -105,15 +117,20 @@ const secondes = (ms) => Math.floor(ms / 1000);
  * @param {(niveau: "avertissement" | "info", cle: string, valeurs: Record<string, number | string>) => void} options.noter
  * @param {() => void} [options.battre]
  * @param {() => number} [options.eveil]
+ * @param {Temoin["relever"]} [options.relever]
  * @param {(temoin: Temoin) => () => void} [options.surveiller]
  */
-function installerPrincipalOccupe({ app, ipcMain, noter, battre = () => {}, eveil = () => 0, surveiller = surveillerLeRetard }) {
+function installerPrincipalOccupe({ app, ipcMain, noter, battre = () => {}, eveil = () => 0, relever, surveiller = surveillerLeRetard }) {
   ipcMain.handle("principal:pouls", () => true);
   /** @type {(() => void) | null} */
   let arreter = null;
   app.whenReady().then(() => {
-    arreter = surveiller({ battre, eveil,
-      signaler: ({ ms }) => noter("avertissement", "principal.occupe", { duree: secondes(ms) }),
+    arreter = surveiller({ battre, eveil, relever,
+      signaler: ({ ms, bilan }) => {
+        noter("avertissement", "principal.occupe", { duree: secondes(ms) });
+        const { cle, valeurs } = causeDuBlocage(bilan, ms);
+        noter("avertissement", cle, valeurs);
+      },
       signalerVeille: ({ depuis }) => noter("info", "principal.suspendu", { depuis: T.heureLisible(depuis), debut: new Date(depuis).toISOString() }) });
   }).catch(() => {});
   app.on("will-quit", () => { if (arreter) arreter(); arreter = null; });
