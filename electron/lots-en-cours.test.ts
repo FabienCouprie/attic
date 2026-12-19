@@ -14,6 +14,7 @@ import { join } from "node:path";
 const exiger = createRequire(import.meta.url);
 const L = exiger("./lots-en-cours.cjs");
 const EI = exiger("./ecritures-interrompues.cjs");
+const { creerBoiteDuLancement } = exiger("./boite-du-lancement.cjs");
 const T = exiger("./plantages-textes.cjs");
 
 let bac: string;
@@ -238,37 +239,62 @@ describe("le journal et la boîte des lots coupés (D72-A)", () => {
   const formuler = (cle: string, valeurs: Record<string, unknown>) => T.formuler("fr", cle, valeurs);
   const lot = (etat: string, nom = "compilation.wav") => ({ genre: "lot", etat, cible: cibleDe(nom), travail: L.nomDeTravail(cibleDe(nom)), passes: 10, total: 30 });
 
+  function installer() {
+    const app = Object.assign(new EventEmitter(), { getPath: () => join(bac, "profil") });
+    const noter = vi.fn();
+    const boites: { fenetre: unknown; options: Record<string, unknown> }[] = [];
+    const lancement = creerBoiteDuLancement({
+      app, formuler, ouvrirJournal: () => {},
+      boite: { showMessageBox: async (fenetre: unknown, options: Record<string, unknown>) => { boites.push({ fenetre, options }); return { response: 1 }; } },
+    });
+    return { app, noter, boites, r: EI.installerEcrituresInterrompues({ app, journal: { noter }, langue: () => "fr", lancement }) };
+  }
+
   it("un lot nommé, ses passes faites, et où est ce qu'il a écrit", () => {
-    const o = EI.optionsDeLaBoite([lot("ancien")], formuler);
+    const o = EI.proposDesConstats([lot("ancien")], formuler);
     expect(o.message).toBe("Le lot qui écrivait compilation.wav s'est arrêté en route.");
     expect(o.detail).toBe(`Le lot qui écrivait ${cibleDe()} s'est arrêté en route (passes faites : 10 sur 30). compilation.wav garde son contenu d'avant ; ce que le lot a écrit est dans ${TRAVAIL}, à côté.`);
-    expect(o.buttons).toEqual(["Ouvrir le journal", "OK"]);
   });
 
   it("plusieurs lots se comptent ; mêlés à des écritures, la boîte parle d'écritures", () => {
-    expect(EI.optionsDeLaBoite([lot("absent"), lot("rien", "b.wav")], formuler).message).toBe("2 lots se sont arrêtés en route.");
+    expect(EI.proposDesConstats([lot("absent"), lot("rien", "b.wav")], formuler).message).toBe("2 lots se sont arrêtés en route.");
     const ecriture = { etat: "ancien", fichier: cibleDe("x.wav"), temporaire: cibleDe("x.wav.1.attic-tmp"), octets: 3 };
-    expect(EI.optionsDeLaBoite([lot("absent"), ecriture], formuler).message).toBe("2 écritures de fichiers n'avaient pas fini quand Attic s'est arrêtée.");
+    expect(EI.proposDesConstats([lot("absent"), ecriture], formuler).message).toBe("2 écritures de fichiers n'avaient pas fini quand Attic s'est arrêtée.");
   });
 
   it("AU LANCEMENT, les lots coupés passent avant les écritures, au journal comme dans la boîte", async () => {
     laisserUnLot({ cible: true });
     fs.writeFileSync(join(registre, "1-a-1.json"), JSON.stringify({ cible: cibleDe("x.wav"), temporaire: cibleDe("y"), octets: 1 }));
-    const app = Object.assign(new EventEmitter(), { getPath: () => join(bac, "profil") });
-    const noter = vi.fn();
-    const boites: Record<string, unknown>[] = [];
-    const r = EI.installerEcrituresInterrompues({
-      app, journal: { noter }, langue: () => "fr", ouvrirJournal: () => {},
-      boite: { showMessageBox: async (_f: unknown, options: Record<string, unknown>) => { boites.push(options); return { response: 1 }; } },
-    });
+    const { app, noter, boites, r } = installer();
     expect(noter.mock.calls.map(([e]) => e.cle)).toEqual(["lot.interrompu.ancien", "ecriture.interrompue.incertain"]);
     expect(noter.mock.calls[0][0].message).toContain("passes faites : 10 sur 30");
     const webContents = new EventEmitter();
     app.emit("browser-window-created", {}, { webContents, isDestroyed: () => false });
     webContents.emit("did-finish-load");
     await apresLesEcouteurs();
-    expect(String(boites[0].detail).split("\n\n")[0]).toContain("Le lot qui écrivait");
+    expect(String(boites[0].options.detail).split("\n\n")[0]).toContain("Le lot qui écrivait");
     expect(typeof r.installerIpcLots).toBe("function");
+  });
+
+  it("UNE PAGE TOMBÉE DIT SON LOT TOUT DE SUITE, sur sa propre fenêtre, et pas sur une fenêtre fermée", async () => {
+    const { noter, boites, r } = installer();
+    const gerants = new Map<string, (e: unknown, d: unknown) => Promise<{ id: string; travail: string }>>();
+    let fermee = false;
+    const fenetre = { isDestroyed: () => fermee };
+    r.installerIpcLots({ ipcMain: { handle: (canal: string, f: never) => gerants.set(canal, f) }, verdictDuMorceau: () => true, BrowserWindow: { fromWebContents: () => fenetre } });
+    const page = Object.assign(new EventEmitter(), { id: 3 });
+    const couper = async () => {
+      const lotOuvert = await gerants.get("lot:ouvrir")!({ sender: page }, { cible: cibleDe(), total: 30 });
+      fs.writeFileSync(lotOuvert.travail, "dix passes");
+      page.emit("did-finish-load");
+      await apresLesEcouteurs();
+    };
+    await couper();
+    expect(boites.map((b) => [b.fenetre, b.options.message])).toEqual([[fenetre, "Le lot qui écrivait compilation.wav s'est arrêté en route."]]);
+    fermee = true;
+    await couper();
+    expect(boites).toHaveLength(1);
+    expect(noter, "le journal, lui, garde les deux").toHaveBeenCalledTimes(2);
   });
 
   it("chaque phrase des lots existe dans les deux langues", () => {

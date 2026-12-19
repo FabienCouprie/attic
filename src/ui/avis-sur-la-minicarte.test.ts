@@ -4,7 +4,7 @@
 //
 // MESURÉ dans Electron le 2026-12-14, avant : l'avis, centré sur la fenêtre à 16 px du bas, couvrait
 // la minicarte sous 1 540 px de fenêtre (72 px sur 202 à 1 400 × 900, la taille par défaut) et les
-// boutons du zoom sous 1 160 px ; le clic y allait à l'avis, qui reste jusqu'à sa croix. La mise en
+// boutons du zoom sous 1 160 px ; le clic y allait à l'avis, qui restait jusqu'à sa croix. La mise en
 // page ne se calcule pas sous jsdom : ce cas lit les deux feuilles par son analyseur, et tient l'écart
 // entre le bas de l'avis et le haut de la minicarte. La minicarte n'a pas de taille dans `App.tsx` :
 // React Flow lui donne 150 px de haut (`defaultHeight`). Les boutons du zoom, 104 px sous une marge de

@@ -10,7 +10,7 @@
 //
 // CE QUE FAIT LE FILET, décidé par Fabien le 2026-12-13 (D29-C) :
 // - un rejet que personne n'attend s'affiche dans un avis qui ne bloque rien (`AvisDesRejets.tsx`),
-//   jusqu'à ce qu'on le ferme ;
+//   pendant cinq secondes (il restait jusqu'à sa croix ; demande de Fabien du 2026-12-19) ;
 // - il s'écrit dans la console sous la marque du journal d'Attic (`ui/marque-frontiere.ts`) : le
 //   journal le compte alors en ERREUR, et la pastille monte. Le rejet est retenu (`preventDefault`)
 //   pour que Chromium n'en écrive pas en plus la ligne « Uncaught (in promise) » d'avertissement ;
@@ -29,14 +29,26 @@
 // ligne marquée en plus la compterait deux fois. Un événement sans objet d'erreur n'est pas une faute
 // du code : la boucle de ResizeObserver, ou « Script error. » d'une autre origine. Il passe sans avis.
 //
+// CE QUE L'UTILISATEUR A ARRÊTÉ NE SE DIT PAS (demande de Fabien du 2026-12-19). Son avis montrait
+// « Une action n'a pas abouti. ×46 — exécution annulée ». Après « Arrêter », `onProgress` lève une
+// annulation (`core/annulation.ts`) ; une douzaine de nœuds à modèle l'appellent dans l'écouteur de leur
+// worker, hors de la promesse que le moteur attend, et ce worker continue : une levée par ligne
+// d'avancement. REPRODUIT dans Electron sur « DistilGPT-2 », son worker remplacé par un faux qui avance
+// toutes les 100 ms : « ×85 » en huit secondes, et autant d'erreurs au journal. Une annulation est ici
+// retenue, rejet ou erreur synchrone : ni avis, ni ligne de Chromium, ni pastille.
+//
 // CE QUE LE FILET NE FAIT PAS : dire OÙ. Il ne sait que le message. Les chemins graves disent donc
 // leur échec à leur place, en plus : l'enregistrement du projet, les 💾, le micro, les modèles.
 // `messageDuRejet` sert aux deux, pour qu'un refus du pont se lise de la même façon partout.
+import { estAnnulation } from "../core/annulation";
 import { traduire } from "../i18n";
 import { MARQUE_FRONTIERE } from "./marque-frontiere";
 
 /** Un avis montré : son message, et combien de fois il est revenu depuis qu'il est affiché. */
 export interface AvisDeRejet { id: number; message: string; fois: number }
+
+/** Un avis s'efface de lui-même après ce délai à l'écran. Le journal garde l'erreur. */
+export const DUREE_AVIS_MS = 5000;
 
 /** Au-delà, l'avis le plus ancien s'efface : une avalanche ne couvre pas l'écran. */
 export const AVIS_MAX = 3;
@@ -95,6 +107,7 @@ export const oublierLesAvis = (): void => changer([]);
  */
 export function poserLeFilet(cible: Pick<Window, "addEventListener" | "removeEventListener"> = window): () => void {
   const surRejet = (e: PromiseRejectionEvent) => {
+    if (estAnnulation(e.reason)) { e.preventDefault(); return; }
     if (rejetSansConsequence(e.reason)) return;
     e.preventDefault();
     console.error(`${MARQUE_FRONTIERE} ${traduire("rejet.titre")}`, e.reason);
@@ -102,6 +115,7 @@ export function poserLeFilet(cible: Pick<Window, "addEventListener" | "removeEve
   };
   // L'ERREUR SYNCHRONE QUE RIEN N'ATTRAPE (D51-A) : un avis, sans retenue ni ligne de plus.
   const surErreur = (e: ErrorEvent) => {
+    if (estAnnulation(e.error)) { e.preventDefault(); return; }
     if (erreurSansObjet(e)) return;
     poserUnAvis(messageDuRejet(e.error));
   };

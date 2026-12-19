@@ -4,7 +4,7 @@
 
    AU-DESSUS DE LA MINICARTE (D61-A, décision de Fabien du 2026-12-14). L'avis est centré sur la
    fenêtre, la minicarte est en bas à droite du canevas, contre la colonne de l'inspecteur, et un avis
-   reste jusqu'à sa croix. MESURÉ dans Electron avant : à 16 px du bas, l'avis couvrait la minicarte
+   restait jusqu'à sa croix (cinq secondes depuis le 2026-12-19). MESURÉ dans Electron avant : à 16 px du bas, l'avis couvrait la minicarte
    sous 1 540 px de fenêtre (un tiers de sa largeur à 1 400 × 900, la taille par défaut) et les
    boutons du zoom sous 1 160 px, et le clic y allait à l'avis. La minicarte monte à 162 px du bas :
    150 px de React Flow, sa bordure de 1 px, sa marge de 10 px (`atelier.css`) ; l'avis se pose 16 px

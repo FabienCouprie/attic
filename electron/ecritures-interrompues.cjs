@@ -14,7 +14,8 @@
 // profil (`ecritures-en-cours/`, un petit fichier par écriture), et s'en efface une fois finie, réussie ou
 // non. Au lancement suivant, ce qui reste au registre est une écriture qu'une mort a coupée : son
 // temporaire est effacé, et le journal nomme le fichier.
-// D71-A : la boîte d'Attic le dit aussi, une fois, sur la première fenêtre de l'application chargée.
+// D71-A : la boîte d'Attic le dit aussi, une fois, sur la première fenêtre de l'application chargée. C'est
+// celle du lancement, qui dit en même temps une mort pendant un blocage (`boite-du-lancement.cjs`).
 //
 // CE QUE DIT LE CONSTAT, selon ce qu'il trouve sur le disque :
 //  · le temporaire est là : la mort l'a pris en route. La cible garde son contenu d'avant (« ancien »), ou
@@ -56,7 +57,7 @@ const CLES = {
  */
 /** @typedef {import("./lots-en-cours.cjs").ConstatDeLot} ConstatDeLot */
 /** @typedef {ConstatDEcriture | ConstatDeLot} Constat */
-/** @typedef {(cle: string, valeurs?: Record<string, unknown>) => string} Formuler */
+/** @typedef {import("./boite-du-lancement.cjs").Formuler} Formuler */
 
 /** Au plus autant d'écritures nommées dans la boîte ; le journal les nomme toutes. */
 const DANS_LA_BOITE = 4;
@@ -191,68 +192,33 @@ function messageDeLaBoite(constats, formuler) {
  *
  * @param {Constat[]} constats
  * @param {Formuler} formuler
+ * @returns {import("./boite-du-lancement.cjs").Propos}
  */
-function optionsDeLaBoite(constats, formuler) {
+function proposDesConstats(constats, formuler) {
   const nommes = constats.slice(0, DANS_LA_BOITE).map((c) => formuler(cleDe(c), valeursDuConstat(c)));
   if (constats.length > DANS_LA_BOITE) nommes.push(formuler("dialogue.ecritures.suite", { nombre: constats.length - DANS_LA_BOITE }));
-  return {
-    type: "warning", title: "Attic",
-    message: messageDeLaBoite(constats, formuler),
-    detail: nommes.join("\n\n"),
-    buttons: [formuler("dialogue.ouvrirJournal"), formuler("dialogue.ok")],
-    defaultId: 1, cancelId: 1, noLink: true,
-  };
+  return { message: messageDeLaBoite(constats, formuler), detail: nommes.join("\n\n") };
 }
 
 /**
- * `dire(fenetre)` une fois, sur la première fenêtre de l'application chargée. Les fenêtres que
- * `estAEcarter` reconnaît à leur contenu (le journal, une boîte) ne comptent pas.
+ * Le constat du lancement, écrit au journal et ajouté à la boîte du lancement, puis le registre des
+ * écritures de cette séance. À appeler une fois, avant le premier canal d'écriture.
  *
  * @param {object} options
- * @param {Pick<import("electron").App, "on" | "removeListener">} options.app
- * @param {(fenetre: import("electron").BrowserWindow) => void} options.dire
- * @param {(contenu: import("electron").WebContents) => boolean} [options.estAEcarter]
- */
-function direAuPremierChargement({ app, dire, estAEcarter = (_contenu) => false }) {
-  let dit = false;
-  const ecouter = (/** @type {unknown} */ _e, /** @type {import("electron").BrowserWindow} */ fenetre) => {
-    if (!fenetre || !fenetre.webContents) return;
-    fenetre.webContents.once("did-finish-load", () => {
-      if (dit || fenetre.isDestroyed() || estAEcarter(fenetre.webContents)) return;
-      dit = true;
-      app.removeListener("browser-window-created", ecouter);
-      dire(fenetre);
-    });
-  };
-  app.on("browser-window-created", ecouter);
-}
-
-/**
- * Le constat du lancement, écrit au journal et dit par la boîte, puis le registre des écritures de cette
- * séance. À appeler une fois, avant le premier canal d'écriture.
- *
- * @param {object} options
- * @param {Pick<import("electron").App, "getPath" | "on" | "removeListener">} options.app
+ * @param {Pick<import("electron").App, "getPath">} options.app
  * @param {{ noter(evenement: { niveau: string, source: string, cle: string, valeurs: object, message: string }): unknown }} options.journal
  * @param {() => string} options.langue
- * @param {{ showMessageBox(fenetre: import("electron").BrowserWindow, options: ReturnType<typeof optionsDeLaBoite>):
- *   Promise<{ response: number }> | { response: number } }} options.boite
- * @param {() => unknown} options.ouvrirJournal
- * @param {(contenu: import("electron").WebContents) => boolean} [options.estAEcarter]
+ * @param {ReturnType<typeof import("./boite-du-lancement.cjs").creerBoiteDuLancement>} options.lancement
  * @param {typeof fs} [options.sf]
  */
-function installerEcrituresInterrompues({ app, journal, langue, boite, ouvrirJournal, estAEcarter, sf = fs }) {
+function installerEcrituresInterrompues({ app, journal, langue, lancement, sf = fs }) {
   const dossier = path.join(app.getPath("userData"), DOSSIER_DU_REGISTRE);
   // LES LOTS D'ABORD : un lot coupé est le plus long travail perdu, et la boîte en nomme quatre au plus.
   const constats = [...L.constaterLotsInterrompus({ dossier, sf }), ...constaterEcrituresInterrompues({ dossier, sf })];
   const noter = (/** @type {string} */ cle, /** @type {Record<string, unknown>} */ valeurs, /** @type {string} */ niveau) =>
     journal.noter({ niveau, source: "principal", cle, valeurs, message: T.formuler(langue(), cle, valeurs) });
   for (const c of constats) noter(cleDe(c), valeursDuConstat(c), "avertissement");
-  const dire = (/** @type {import("electron").BrowserWindow} */ fenetre, /** @type {Constat[]} */ lesquels) => {
-    Promise.resolve(boite.showMessageBox(fenetre, optionsDeLaBoite(lesquels, (cle, valeurs) => T.formuler(langue(), cle, valeurs))))
-      .then(({ response }) => { if (response === 0) ouvrirJournal(); }).catch(() => {});
-  };
-  if (constats.length > 0) direAuPremierChargement({ app, estAEcarter, dire: (fenetre) => dire(fenetre, constats) });
+  if (constats.length > 0) lancement.ajouter((formuler) => proposDesConstats(constats, formuler));
   const lots = L.creerLots({ dossier, fsp: sf.promises });
   return {
     constats,
@@ -269,7 +235,7 @@ function installerEcrituresInterrompues({ app, journal, langue, boite, ouvrirJou
       ipcMain, lots, verdict: verdictDuMorceau, noter, sf,
       direSurFenetre: (contenu, lesquels) => {
         const fenetre = BrowserWindow.fromWebContents(contenu);
-        if (fenetre && !fenetre.isDestroyed()) dire(fenetre, lesquels);
+        if (fenetre && !fenetre.isDestroyed()) lancement.dire(fenetre, (formuler) => proposDesConstats(lesquels, formuler));
       },
     }),
   };
@@ -277,6 +243,6 @@ function installerEcrituresInterrompues({ app, journal, langue, boite, ouvrirJou
 
 module.exports = {
   DOSSIER_DU_REGISTRE, CLES, DANS_LA_BOITE,
-  creerRegistre, estSonTemporaire, constaterEcrituresInterrompues, optionsDeLaBoite, direAuPremierChargement,
+  creerRegistre, estSonTemporaire, constaterEcrituresInterrompues, proposDesConstats,
   installerEcrituresInterrompues,
 };

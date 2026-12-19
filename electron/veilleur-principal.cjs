@@ -20,8 +20,8 @@
 // battement manque depuis `SEUIL_VEILLE_MS`, il écrit lui-même au journal une ligne `principal.fige`, une
 // fois par blocage. La fin du blocage reste écrite par le témoin, quand le principal reprend. Une séance
 // relue dont la dernière ligne `principal.fige` n'est suivie d'aucune `principal.occupe` est morte pendant
-// le blocage (`seancePrecedente`) : la relance l'écrit, et le dit dans la boîte d'Attic, sur la première
-// fenêtre de l'application. RIEN N'EST GARDÉ : ce qui n'a pas gagné le disque reste perdu ; garder
+// le blocage (`seancePrecedente`) : la relance l'écrit, et le dit dans la boîte du lancement, sur la première
+// fenêtre de l'application (`boite-du-lancement.cjs`). RIEN N'EST GARDÉ : ce qui n'a pas gagné le disque reste perdu ; garder
 // l'en-cours hors du principal était l'option D68-B, écartée.
 //
 // LE SEUIL DU VEILLEUR (3 s) DÉPASSE CELUI DU TÉMOIN (2 s) D'UNE PÉRIODE ET PLUS. Le battement est la
@@ -136,36 +136,13 @@ function installerVeilleur({ app, chemin, etat, creerFil = (f, o) => new Worker(
 }
 
 /**
- * La boîte qui dit, au lancement, que la séance précédente est morte pendant un blocage : sur la première
- * fenêtre de l'application une fois chargée, une seule fois. Le journal et les boîtes sont écartés.
+ * Ce que la boîte du lancement (`boite-du-lancement.cjs`) dit d'une séance morte pendant un blocage.
  *
- * @param {object} options
- * @param {Pick<import("electron").App, "on" | "removeListener">} options.app
- * @param {{ showMessageBox(...args: unknown[]): Promise<{ response: number }> | { response: number } }} options.boite
- *   la boîte d'Attic ;
- * @param {unknown} options.depuis  l'heure du blocage, telle que le journal la porte ;
- * @param {(cle: string, valeurs?: Record<string, unknown>) => string} options.formuler
- * @param {() => unknown} options.ouvrirJournal
- * @param {(contenu: import("electron").WebContents) => boolean} [options.estAEcarter]
+ * @param {unknown} depuis  l'heure du blocage, telle que le journal la porte.
+ * @returns {import("./boite-du-lancement.cjs").Composer}
  */
-function direMortPendantUnBlocage({ app, boite, depuis, formuler, ouvrirJournal, estAEcarter = (_contenu) => false }) {
-  let dit = false;
-  const ecouter = (/** @type {unknown} */ _e, /** @type {import("electron").BrowserWindow | null | undefined} */ fenetre) => {
-    if (!fenetre || !fenetre.webContents) return;
-    fenetre.webContents.once("did-finish-load", () => {
-      if (dit || fenetre.isDestroyed() || estAEcarter(fenetre.webContents)) return;
-      dit = true;
-      app.removeListener("browser-window-created", ecouter);
-      Promise.resolve(boite.showMessageBox(fenetre, {
-        type: "warning", title: "Attic",
-        message: formuler("dialogue.figee.message", { depuis }),
-        detail: formuler("dialogue.figee.detail"),
-        buttons: [formuler("dialogue.ouvrirJournal"), formuler("dialogue.ok")],
-        defaultId: 1, cancelId: 1, noLink: true,
-      })).then(({ response }) => { if (response === 0) ouvrirJournal(); }).catch(() => {});
-    });
-  };
-  app.on("browser-window-created", ecouter);
+function proposDeLaMortFigee(depuis) {
+  return (formuler) => ({ message: formuler("dialogue.figee.message", { depuis }), detail: formuler("dialogue.figee.detail") });
 }
 
 // ─── Le fil veilleur ───
@@ -184,4 +161,4 @@ if (!isMainThread && workerData && workerData.marque === MARQUE) {
   }, periodeMs);
 }
 
-module.exports = { SEUIL_VEILLE_MS, MARQUE, creerVeille, ligneDeBlocage, installerVeilleur, direMortPendantUnBlocage };
+module.exports = { SEUIL_VEILLE_MS, MARQUE, creerVeille, ligneDeBlocage, installerVeilleur, proposDeLaMortFigee };
