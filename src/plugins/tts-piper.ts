@@ -4,7 +4,7 @@ import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
 import { traduire } from "../i18n";
 import { avecDoc } from "./notices";
-import { installerGardeWorker } from "./garde-worker";
+import { installerGardeWorker, terminerSurArret } from "./garde-worker";
 
 // Convertit l'ID technique Piper (langue_COUNTRY-voix-qualité) en libellé court
 // utilisé comme valeur du paramètre : langue en majuscule, sans le pays.
@@ -77,7 +77,7 @@ export const fiches: FicheAudio[] = ([
       const voix = Object.values(VOIX_PIPER).find((v) => v.displayId === voixId || v.id === voixId || v.nom === voixId || v.nomEn === voixId)
         ?? VOIX_PIPER["ru_RU-irina-medium"];
       const w = getWorker();
-      return new Promise((resolve) => {
+      return terminerSurArret(w, ctx.signal, () => new Promise((resolve) => {
         const requestId = makeRequestId();
         const onMessage = (e: MessageEvent) => {
           const msg = e.data;
@@ -108,7 +108,7 @@ export const fiches: FicheAudio[] = ([
         };
         w.addEventListener("message", onMessage);
         w.postMessage({ text: texte, voice: voix.id, speaker: 0, requestId });
-      });
+      }));
     },
   }),
 ] as FicheAudio[]).map(avecDoc);

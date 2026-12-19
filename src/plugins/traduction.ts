@@ -5,7 +5,7 @@ import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
 import { traduire } from "../i18n";
 import { avecDoc } from "./notices";
-import { installerGardeWorker } from "./garde-worker";
+import { installerGardeWorker, terminerSurArret } from "./garde-worker";
 
 let opusWorkers: Map<string, Worker> = new Map();
 
@@ -76,7 +76,7 @@ export const fiches: FicheAudio[] = ([
       const paireId = ctx.paramTexte("Paire", "fr-en");
       const paire = Paires_OPUS.find((p) => p.id === paireId) ?? Paires_OPUS[0];
       const w = getOpusWorker(paire.model);
-      return new Promise((resolve) => {
+      return terminerSurArret(w, ctx.signal, () => new Promise((resolve) => {
         const onMessage = (e: MessageEvent) => {
           const msg = e.data;
           if (msg.type === "progress") ctx.onProgress(msg.msg);
@@ -90,7 +90,7 @@ export const fiches: FicheAudio[] = ([
         };
         w.addEventListener("message", onMessage);
         w.postMessage({ text: texte, modelId: paire.model });
-      });
+      }));
    },
  }),
 ] as FicheAudio[]).map(avecDoc);

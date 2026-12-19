@@ -5,7 +5,7 @@ import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
 import { traduire } from "../i18n";
 import { avecDoc } from "./notices";
-import { installerGardeWorker } from "./garde-worker";
+import { installerGardeWorker, terminerSurArret } from "./garde-worker";
 
 let worker: Worker | null = null;
 
@@ -49,7 +49,7 @@ export const fiches: FicheAudio[] = ([
       }
       const maxTokens = ctx.paramNombre("Longueur max", 30);
       const w = getWorker();
-      return new Promise((resolve) => {
+      return terminerSurArret(w, ctx.signal, () => new Promise((resolve) => {
         const requestId = makeRequestId();
         const onMessage = (e: MessageEvent) => {
           const msg = e.data;
@@ -65,7 +65,7 @@ export const fiches: FicheAudio[] = ([
         };
         w.addEventListener("message", onMessage);
         w.postMessage({ image: fichier, modelId: "Mozilla/distilvit", maxTokens, requestId });
-      });
+      }));
     },
   }),
 ] as FicheAudio[]).map(avecDoc);

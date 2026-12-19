@@ -8,7 +8,7 @@ import { hasardDuNoeud } from "../core";
 import type { FicheAudio } from "../audio/types-domaine";
 import { traduire } from "../i18n";
 import { avecDoc } from "./notices";
-import { installerGardeWorker } from "./garde-worker";
+import { installerGardeWorker, terminerSurArret } from "./garde-worker";
 import { creerAleatoire } from "../core/hasard";
 import { choixLangues, libelleLangue } from "../core/langues";
 
@@ -280,7 +280,7 @@ export const fiches: FicheAudio[] = ([
       const temperature = ctx.paramNombre("Créativité", 0.9);
       const repPenalty = ctx.paramNombre("Anti-répétition", 1.3);
       const w = getWorker();
-      return new Promise((resolve) => {
+      return terminerSurArret(w, ctx.signal, () => new Promise((resolve) => {
         const requestId = makeRequestId();
         const onMessage = (e: MessageEvent) => {
           const msg = e.data;
@@ -296,7 +296,7 @@ export const fiches: FicheAudio[] = ([
         };
         w.addEventListener("message", onMessage);
         w.postMessage({ prompt, modelId: "Xenova/distilgpt2", task: "text-generation", maxTokens, temperature, repetitionPenalty: repPenalty, requestId });
-      });
+      }));
    },
   }),
   fiche({
@@ -384,7 +384,7 @@ export const fiches: FicheAudio[] = ([
       const temperature = ctx.paramNombre("Créativité", 0.9);
       const repPenalty = ctx.paramNombre("Anti-répétition", 1.3);
       const w = getWorker();
-      return new Promise((resolve) => {
+      return terminerSurArret(w, ctx.signal, () => new Promise((resolve) => {
         const requestId = makeRequestId();
         const onMessage = (e: MessageEvent) => {
           const msg = e.data;
@@ -404,7 +404,7 @@ export const fiches: FicheAudio[] = ([
           { role: "user", content: prompt },
         ];
         w.postMessage({ messages, modelId: "onnx-community/Qwen2.5-0.5B", task: "text-generation", maxTokens, temperature, repetitionPenalty: repPenalty, requestId });
-      });
+      }));
    },
   }),
   fiche({
@@ -443,7 +443,7 @@ export const fiches: FicheAudio[] = ([
 
       // Étape 1 : générer en anglais via DistilGPT-2
       ctx.onProgress(traduire("progress.g_n_ration_des_paroles_anglais"));
-      const texteEn = await new Promise<string | null>((resolve) => {
+      const texteEn = await terminerSurArret(w, ctx.signal, () => new Promise<string | null>((resolve) => {
         const requestId = makeRequestId();
         const onMessage = (e: MessageEvent) => {
           const msg = e.data;
@@ -459,7 +459,7 @@ export const fiches: FicheAudio[] = ([
         };
         w.addEventListener("message", onMessage);
         w.postMessage({ prompt, modelId: "Xenova/distilgpt2", task: "text-generation", maxTokens, temperature, repetitionPenalty: 1.3, requestId });
-      });
+      }));
 
       if (!texteEn || texteEn.length < 10) {
         return { valeurs: [null], erreur: true, message: traduire("msg.chec_g_n_ration_distilgpt_2") };
@@ -489,7 +489,7 @@ export const fiches: FicheAudio[] = ([
       // garde-fou — sans lui, un worker mort laisserait la promesse ci-dessous sans réponse.
       const opusW = installerGardeWorker(
         new Worker(new URL("../workers/opus-worker.js", import.meta.url), { type: "module" }));
-      const texteTraduit = await new Promise<string | null>((resolve) => {
+      const texteTraduit = await terminerSurArret(opusW, ctx.signal, () => new Promise<string | null>((resolve) => {
         const onMessage = (e: MessageEvent) => {
           const msg = e.data;
           if (msg.type === "progress") ctx.onProgress(msg.msg);
@@ -505,7 +505,7 @@ export const fiches: FicheAudio[] = ([
         };
         opusW.addEventListener("message", onMessage);
         opusW.postMessage({ text: texteEn, modelId: modelTrad });
-      });
+      }));
 
       if (!texteTraduit) {
         return { valeurs: [texteEn], message: traduire("msg.paroles_anglais_traduction_chou_e") };

@@ -7,7 +7,7 @@ import type { FicheAudio } from "../audio/types-domaine";
 import { langueCourante, traduire } from "../i18n";
 import { annoncerModele } from "./message-modele";
 import { avecDoc } from "./notices";
-import { installerGardeWorker } from "./garde-worker";
+import { installerGardeWorker, terminerSurArret } from "./garde-worker";
 
 const VOIX_FRANCAISE = "ff_siwis";
 
@@ -71,7 +71,7 @@ export const fiches: FicheAudio[] = ([
       };
       // Même paquet que la voix anglaise, et même raison : le pourcentage arrive trop tard.
       await annoncerModele(ctx, "tts-francais", "");
-      return new Promise((resolve, reject) => {
+      return terminerSurArret(w, ctx.signal, () => new Promise((resolve, reject) => {
         const requestId = makeRequestId();
         const onMessage = (e: MessageEvent) => {
           const msg = e.data;
@@ -98,7 +98,7 @@ export const fiches: FicheAudio[] = ([
         };
         w.addEventListener("message", onMessage);
         w.postMessage({ text: texte, voice: VOIX_FRANCAISE, speed: vitesse, lang, labels, requestId });
-      });
+      }));
     },
   }),
 ] as FicheAudio[]).map(avecDoc);

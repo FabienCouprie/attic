@@ -16,7 +16,7 @@ import { mixdownMono } from "../audio/commun";
 import { reechantillonnerLineaire } from "../audio/convertir-frequence";
 import { traduire } from "../i18n";
 import { avecDoc } from "./notices";
-import { installerGardeWorker } from "./garde-worker";
+import { installerGardeWorker, terminerSurArret } from "./garde-worker";
 import { baseModeleLivre } from "./base-modeles";
 import { annoncerModele } from "./message-modele";
 import { entreeAudio, sansEntree } from "./lire-entree";
@@ -67,7 +67,7 @@ export const fiches: FicheAudio[] = ([
       // lui reste muet.
       await annoncerModele(ctx, "whisper-en", traduire("progress.asr.chargement_whisper"));
       const w = getWorker();
-      return new Promise((resolve) => {
+      return terminerSurArret(w, ctx.signal, () => new Promise((resolve) => {
         const requestId = makeRequestId();
         const onMessage = (e: MessageEvent) => {
           const msg = e.data;
@@ -89,7 +89,7 @@ export const fiches: FicheAudio[] = ([
           audioData: mono, sampleRate: 16000,
           modelBase: baseModeleLivre(RACINE_MODELES), modelId: NOM_MODELE, requestId,
         });
-      });
+      }));
     },
   }),
 ] as FicheAudio[]).map(avecDoc);

@@ -7,7 +7,7 @@ import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
 import { traduire } from "../i18n";
 import { avecDoc } from "./notices";
-import { installerGardeWorker } from "./garde-worker";
+import { installerGardeWorker, terminerSurArret } from "./garde-worker";
 import { creerAleatoire } from "../core";
 import { COULEURS, NOMS_COULEURS, IDS_COULEURS, cleCouleur, profilCouleur, fusionnerProfils, profilVersScript } from "../audio";
 
@@ -110,7 +110,7 @@ Write a single creative Suno prompt paragraph:`;
         generate: traduire("progress.textgen.generate"),
         generate_pct: traduire("progress.textgen.generate_pct"),
       };
-      const llmText = await new Promise<string | null>((resolve) => {
+      const llmText = await terminerSurArret(w, ctx.signal, () => new Promise<string | null>((resolve) => {
         const requestId = makeRequestId();
         const onMessage = (e: MessageEvent) => {
           const msg = e.data;
@@ -135,7 +135,7 @@ Write a single creative Suno prompt paragraph:`;
           labels,
           requestId,
         });
-      });
+      }));
 
       // 5. Combiner le template structuré + l'enrichissement LLM
       let scriptFinal: string;
