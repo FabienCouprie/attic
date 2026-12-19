@@ -113,7 +113,11 @@ export interface CanauxDesMoteurs {
     { ok: true; scores: number[] } | (EchecDit & { modeleAbsent?: boolean });
   /** `modelPath` : le réglage « Chemin modèle », pris dans les seuls dossiers de modèles (`chemin-de-modele.cjs`). */
   "sdxs-image:generer": (options: { prompt: string; seed: number; modelPath?: string; calcul?: string }) =>
-    { ok: true; rgba: OctetsRecus; width: number; height: number; seed: number } | EchecDit;
+    {
+      ok: true; rgba: OctetsRecus; width: number; height: number; seed: number;
+      /** Les derniers mots lus quand le texte dépasse ce que le modèle lit ; `null` s'il l'a lu en entier. */
+      texteLuJusqua: string | null;
+    } | EchecDit;
   "directml:cartes": () => CarteDeCalcul[];
 
   // --- « Composer un MIDI » et midi-model : les graphes ici, la boucle dans la page ---

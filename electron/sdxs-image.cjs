@@ -151,17 +151,45 @@ async function getResources(modelDir, calcul) {
   return cached;
 }
 
+/** Combien de mots, et combien de caractères au plus, citent l'endroit où la lecture s'arrête. */
+const MOTS_CITES = 4;
+const CARACTERES_CITES = 40;
+
 /**
+ * Les derniers mots que le modèle a lus, quand la suite du texte ne tient pas dans ses 77 jetons ;
+ * `null` quand il l'a lu en entier.
+ *
+ * LE JUGE EST LE TEXTE PERDU, et non le nombre de jetons : à 78 jetons, seul celui de fin tombe, et
+ * chaque mot a été lu. Les mots sont ceux du tokeniseur, en minuscules.
+ *
+ * @param {Tokenizer} tokenizer
+ * @param {number[]} ids  la suite entière, début et fin compris.
+ * @returns {string | null}
+ */
+function finDeLecture(tokenizer, ids) {
+  if (ids.length <= MAX_TOKENS) return null;
+  const texte = (/** @type {number[]} */ jetons) => tokenizer.decode(jetons, { skip_special_tokens: true }).trim();
+  if (!texte(ids.slice(MAX_TOKENS))) return null;
+  // UN CARACTÈRE COUPÉ EN DEUX PAR LA LIMITE se décode en « � » : il n'a pas été lu.
+  const mots = texte(ids.slice(0, MAX_TOKENS)).replace(/\uFFFD+$/, "").trim().split(/\s+/);
+  return [...mots.slice(-MOTS_CITES).join(" ")].slice(-CARACTERES_CITES).join("");
+}
+
+/**
+ * Les 77 jetons que l'encodeur lit, complétés par des zéros, et l'endroit où un texte plus long est coupé.
+ *
+ * UN TEXTE LONG EST COUPÉ ICI, ET LE NŒUD LE DIT (décision T14-A du 2026-12-19) : `encode` rend la suite
+ * entière et ne sait pas la couper. SON JETON DE FIN TOMBE AVEC LE RESTE, et c'est gardé tel quel : le
+ * remettre changerait, à graine égale, les images déjà faites d'un texte long.
+ *
  * @param {Tokenizer} tokenizer
  * @param {string} prompt
  */
 function tokenize(tokenizer, prompt) {
-  // @ts-expect-error CES TROIS OPTIONS NE SONT PAS LUES : `encode` n'en connaît que trois autres, et rend
-  // la suite entière. Au-delà de 77 jetons, la boucle ci-dessous perd donc le jeton de fin (décision T14).
-  const encoded = tokenizer.encode(prompt, { max_length: MAX_TOKENS, truncation: true, padding: "max_length" });
+  const encoded = tokenizer.encode(prompt);
   const ids = new BigInt64Array(MAX_TOKENS);
   for (let i = 0; i < MAX_TOKENS; i++) ids[i] = BigInt(encoded.ids[i] ?? 0);
-  return ids;
+  return { ids, texteLuJusqua: finDeLecture(tokenizer, encoded.ids) };
 }
 
 // Convertit la sortie brute du décodeur VAE ([1,3,512,512], CHW, ~[-1,1]) en
@@ -188,7 +216,7 @@ function chwToRgba(raw, size) {
 
 /**
  * @param {{ prompt: string, seed?: number, modelDir?: string | null, calcul?: string, onProgress?: (etape: string) => void }} options
- * @returns {Promise<{ rgba: Buffer<ArrayBuffer>, width: number, height: number, seed: number }>}
+ * @returns {Promise<{ rgba: Buffer<ArrayBuffer>, width: number, height: number, seed: number, texteLuJusqua: string | null }>}
  */
 async function generate(options) {
   const { prompt, seed = Math.floor(Math.random() * 2 ** 32), modelDir, onProgress, calcul = "auto" } = options;
@@ -200,7 +228,7 @@ async function generate(options) {
   const { tokenizer, sessions } = await getResources(modelDir, calcul);
 
   onProgress?.("encodage du prompt");
-  const ids = tokenize(tokenizer, prompt);
+  const { ids, texteLuJusqua } = tokenize(tokenizer, prompt);
   const teOut = await sessions.textEncoder.run({ input_ids: new ort.Tensor("int64", ids, [1, MAX_TOKENS]) });
 
   onProgress?.("débruitage (1 pas)");
@@ -225,7 +253,7 @@ async function generate(options) {
   const vaeOut = await sessions.vaeDecoder.run({ latents: new ort.Tensor("float32", x0, latentShape) });
   const rgba = chwToRgba(/** @type {Float32Array} */ (vaeOut.image.data), IMAGE_SIZE);
 
-  return { rgba: Buffer.from(rgba.buffer, rgba.byteOffset, rgba.byteLength), width: IMAGE_SIZE, height: IMAGE_SIZE, seed };
+  return { rgba: Buffer.from(rgba.buffer, rgba.byteOffset, rgba.byteLength), width: IMAGE_SIZE, height: IMAGE_SIZE, seed, texteLuJusqua };
 }
 
-module.exports = { generate };
+module.exports = { generate, tokenize };

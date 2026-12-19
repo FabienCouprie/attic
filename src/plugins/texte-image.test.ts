@@ -1,5 +1,5 @@
-// plugins/texte-image.test.ts — Vérification de l'enregistrement du nœud Texte → image.
-import { describe, it, expect } from "vitest";
+// plugins/texte-image.test.ts — L'enregistrement du nœud Texte → image, et ce que dit son message.
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { fiches } from "./texte-image";
 import { ctxDEssai } from "../core/contexte-essai";
 
@@ -30,5 +30,40 @@ describe("nœud Texte → image", () => {
   it("est cachable pour éviter de regénérer lorsqu'un nœud aval est rejoué", () => {
     const f = trouver("texte-image")!;
     expect(f.jamaisCache).toBeUndefined();
+  });
+});
+
+describe("un texte que le modèle n'a pas lu en entier", () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  /** Le nœud, avec un pont qui rend une image et ce que le moteur dit du texte. */
+  async function executer(texteLuJusqua: string | null) {
+    const rep = { ok: true, rgba: new Uint8Array(4), width: 1, height: 1, seed: 5, texteLuJusqua };
+    vi.stubGlobal("window", { api: { genererImageSdxs: async () => rep } });
+    vi.stubGlobal("ImageData", class {});
+    vi.stubGlobal("document", {
+      createElement: () => ({
+        getContext: () => ({ putImageData: () => {} }),
+        toBlob: (rendre: (b: Blob) => void) => rendre(new Blob([new Uint8Array(4)], { type: "image/png" })),
+      }),
+    });
+    return trouver("texte-image")!.executer(ctxDEssai([null], { Graine: 5 }) as any);
+  }
+
+  it("SON MESSAGE CITE LES DERNIERS MOTS LUS, et l'image est rendue", async () => {
+    const r = await executer("an old harbour");
+    expect(r.erreur).toBeFalsy();
+    expect(r.valeurs[0]).toBeInstanceOf(File);
+    expect(r.message).toBe("Texte → image · seed 5 · texte trop long : lu jusqu'à « …an old harbour », la suite est ignorée");
+  });
+
+  it("en anglais aussi", async () => {
+    vi.stubGlobal("localStorage", { getItem: () => "en" });
+    expect((await executer("an old harbour")).message)
+      .toBe("Text to image · seed 5 · text too long: read up to “…an old harbour”, the rest is ignored");
+  });
+
+  it("un texte lu en entier n'ajoute rien au message", async () => {
+    expect((await executer(null)).message).toBe("Texte → image · seed 5");
   });
 });
