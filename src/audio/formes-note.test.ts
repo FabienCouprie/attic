@@ -111,9 +111,11 @@ const FORMES_ADMISES = new Set([
   // La note canonique, et sa variante dont le canal est connu. La voix y est facultative comme le
   // canal, et pour la même raison : elle n'a de sens qu'au bord, là où l'on grave des portées.
   // L'écart du pitch bend aussi, depuis le 2026-12-05 : seule une note lue dans un fichier MIDI en
-  // porte un, et la touche reste `note` (`audio/midi-pitch-bend.ts`).
+  // porte un, et la touche reste `note` (`audio/midi-pitch-bend.ts`). L'instrument, lui, n'est que sur
+  // la note lue, depuis le 2026-12-19 : seul un canal qui en change en route en pose un
+  // (`audio/midi-programmes.ts`).
   "canal?,debut,ecart?,fin,note,velocite,voix?",
-  "canal,debut,ecart?,fin,note,velocite",
+  "canal,debut,ecart?,fin,instrument?,note,velocite",
   // Sans nuance : une note de théorie, qui ne dit que sa place.
   "debut,fin,note",
   // Une partition importée ne donne pas toujours la nuance, et une contrainte de clavier ne
