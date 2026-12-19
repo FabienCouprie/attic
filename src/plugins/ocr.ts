@@ -5,7 +5,7 @@ import type { FicheAudio } from "../audio/types-domaine";
 import { traduire } from "../i18n";
 import { avecDoc } from "./notices";
 import { createWorker, PSM, type Worker as TesseractWorker } from "tesseract.js";
-import { estAnnulation } from "../core/annulation";
+import { estAnnulation, jusquALArret } from "../core/annulation";
 
 // ═══ LE CODE DE TESSERACT VIENT DU PAQUET, JAMAIS D'UN CDN ═══
 //
@@ -38,9 +38,9 @@ const COEUR_TESSERACT = new URL(
  * - `errorHandler` reçoit l'échec, et fait rejeter la création.
  * - La bibliothèque ne rend l'ouvrier qu'en cas de succès. On relève donc celui qu'elle crée, par
  *   `new Worker` au tout début de `createWorker`, avant toute attente, pour l'arrêter au lieu de le
- *   laisser ouvert.
+ *   laisser ouvert. L'arrêt de la passe prend le même chemin (D74-A).
  */
-async function creerOuvrierTesseract(langues: string, onProgress: (msg: string) => void): Promise<TesseractWorker> {
+async function creerOuvrierTesseract(langues: string, onProgress: (msg: string) => void, signal?: AbortSignal): Promise<TesseractWorker> {
   let echouer: (e: Error) => void = () => {};
   const echec = new Promise<never>((_, rejeter) => { echouer = rejeter; });
   const Natif = globalThis.Worker;
@@ -65,23 +65,24 @@ async function creerOuvrierTesseract(langues: string, onProgress: (msg: string) 
     globalThis.Worker = Natif;
   }
   try {
-    return await Promise.race([creation, echec]);
+    return await jusquALArret(() => Promise.race([creation, echec]), signal);
   } catch (e) {
     for (const w of crees) w.terminate();
     throw e;
   }
 }
 
-async function ocrImage(fichier: File, langues: string, onProgress: (msg: string) => void): Promise<string> {
+async function ocrImage(fichier: File, langues: string, onProgress: (msg: string) => void, signal?: AbortSignal): Promise<string> {
   const codes = languesToArray(langues);
   const languesString = codes.length > 0 ? codes.join("+") : "eng";
   console.log("[ocr] langues brutes:", JSON.stringify(langues), "codes:", codes, "string:", languesString);
-  const worker = await creerOuvrierTesseract(languesString, onProgress);
+  const worker = await creerOuvrierTesseract(languesString, onProgress, signal);
   try {
     await worker.setParameters({
       tessedit_pageseg_mode: PSM.AUTO,
     });
-    const result = await worker.recognize(fichier);
+    // L'ARRÊT N'ATTEND PAS LA LECTURE : il mène droit au `finally`, qui termine l'ouvrier (D74-A).
+    const result = await jusquALArret(() => worker.recognize(fichier), signal);
     return result.data.text?.trim() ?? "";
   } finally {
     await worker.terminate();
@@ -137,7 +138,7 @@ const ocrPlugins: FicheAudio[] = [
       }
       try {
         const langues = normaliserLangues(ctx.paramTexte("Langues", LANGUES_DEFAUT));
-        const texte = await ocrImage(fichier, langues, (msg) => ctx.onProgress(msg));
+        const texte = await ocrImage(fichier, langues, (msg) => ctx.onProgress(msg), ctx.signal);
         return {
           valeurs: [texte],
           message: texte ? `${texte.length} caractères` : traduire("msg.ocr.vide"),

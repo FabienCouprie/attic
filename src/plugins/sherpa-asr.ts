@@ -13,7 +13,7 @@ import { mixdownMono } from "../audio/commun";
 import { reechantillonnerLineaire, reechantillonnerParLeNavigateur } from "../audio/convertir-frequence";
 import { traduire } from "../i18n";
 import { avecDoc } from "./notices";
-import { installerGardeWorker } from "./garde-worker";
+import { installerGardeWorker, terminerSurArret } from "./garde-worker";
 import { baseModeleLivre } from "./base-modeles";
 import { annoncerModele } from "./message-modele";
 import { entreeAudio, sansEntree } from "./lire-entree";
@@ -364,16 +364,17 @@ export const fiches: FicheAudio[] = ([
       try {
         if (modeCache === CACHE_OPTIONS_FR[1] || modeCache === CACHE_OPTIONS_EN[1]) {
           ctx.onProgress(traduire("progress.sherpa_asr.clear_cache"));
-          await sendClearCache(w);
+          await terminerSurArret(w, ctx.signal, () => sendClearCache(w));
           currentConfigHash = null;
         }
         if (configHash !== currentConfigHash) {
           ctx.onProgress(traduire("progress.sherpa_asr.load_model"));
-          await sendInit(w, config, (detail) => ctx.onProgress(`${traduire("progress.sherpa_asr.load_model")} ${detail}`));
+          await terminerSurArret(w, ctx.signal, () =>
+            sendInit(w, config, (detail) => ctx.onProgress(`${traduire("progress.sherpa_asr.load_model")} ${detail}`)));
           currentConfigHash = configHash;
         }
         ctx.onProgress(traduire("progress.sherpa_asr.transcribe"));
-        const text = await sendTranscribe(w, 16000, mono16k);
+        const text = await terminerSurArret(w, ctx.signal, () => sendTranscribe(w, 16000, mono16k));
         return {
           valeurs: [text],
           message: text ? `${text.slice(0, 60)}${text.length > 60 ? "…" : ""}` : traduire("msg.sherpa_asr.vide"),

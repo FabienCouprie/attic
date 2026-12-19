@@ -7,7 +7,7 @@ import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
 import { traduire } from "../i18n";
 import { avecDoc } from "./notices";
-import { installerGardeWorker } from "./garde-worker";
+import { installerGardeWorker, terminerSurArret } from "./garde-worker";
 import { annoncerModele } from "./message-modele";
 import { baseModeleLivre } from "./base-modeles";
 import { fiches as clonageDeVoix } from "./cloner-voix";
@@ -103,7 +103,7 @@ const synthesesVocales: FicheAudio[] = ([
       const voix = VOIX_SPEECHT5.find((v) => v.id === voixId || v.nom === voixId || v.nomEn === voixId) ?? VOIX_SPEECHT5[0];
       await annoncerModele(ctx, "tts-speecht5", traduire("progress.chargement_du_mod_le"));
       const w = getWorker();
-      return new Promise((resolve) => {
+      return terminerSurArret(w, ctx.signal, () => new Promise((resolve) => {
         const requestId = makeRequestId();
         const onMessage = (e: MessageEvent) => {
           const msg = e.data;
@@ -121,7 +121,7 @@ const synthesesVocales: FicheAudio[] = ([
         };
         w.addEventListener("message", onMessage);
         w.postMessage({ text: texte, modelId: "Xenova/speecht5_tts", speakerUrl: voix.url, baseMiroir: baseModeleLivre("oonx"), requestId });
-      });
+      }));
    },
   }),
   fiche({
@@ -155,7 +155,7 @@ const synthesesVocales: FicheAudio[] = ([
       // code ISO (« en »), qui n'a pas de sens à afficher tel quel.
       const langueLabel = libelleLangue(langue);
       const w = getWorker();
-      return new Promise((resolve) => {
+      return terminerSurArret(w, ctx.signal, () => new Promise((resolve) => {
         const requestId = makeRequestId();
         const onMessage = (e: MessageEvent) => {
           const msg = e.data;
@@ -173,7 +173,7 @@ const synthesesVocales: FicheAudio[] = ([
         };
         w.addEventListener("message", onMessage);
         w.postMessage({ text: texte, modelId, baseMiroir: baseModeleLivre("oonx"), requestId });
-      });
+      }));
    },
   }),
 ] as FicheAudio[]).map(avecDoc);

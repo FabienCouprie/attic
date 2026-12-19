@@ -5,7 +5,7 @@ import type { FicheAudio } from "../audio/types-domaine";
 import { langueCourante, traduire } from "../i18n";
 import { annoncerModele } from "./message-modele";
 import { avecDoc } from "./notices";
-import { installerGardeWorker } from "./garde-worker";
+import { installerGardeWorker, terminerSurArret } from "./garde-worker";
 
 // Voix livrées avec le modèle Kokoro-82M-v1.0-ONNX (anglais, US + UK).
 const VOIX_KOKORO = [
@@ -119,7 +119,7 @@ export const fiches: FicheAudio[] = ([
       // Le worker rapporte un POURCENTAGE pendant la prise du paquet, ce qui ne prévient de rien
       // avant qu'elle commence : la note dit la taille d'abord, et seulement si elle manque.
       await annoncerModele(ctx, "tts-kokoro", "");
-      return new Promise((resolve, reject) => {
+      return terminerSurArret(w, ctx.signal, () => new Promise((resolve, reject) => {
         const requestId = makeRequestId();
         const onMessage = (e: MessageEvent) => {
           const msg = e.data;
@@ -146,7 +146,7 @@ export const fiches: FicheAudio[] = ([
         };
         w.addEventListener("message", onMessage);
         w.postMessage({ text: texte, voice: voix, speed: vitesse, lang, labels, requestId });
-      });
+      }));
     },
   }),
 ] as FicheAudio[]).map(avecDoc);

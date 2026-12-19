@@ -40,6 +40,7 @@
 // IL NE PEUT PAS INVENTER LA CAUSE QU'IL N'A PAS. Il dit ce qu'il sait — le worker est mort avant de
 // répondre —, et il n'invite pas à regarder la console, puisqu'il est mesuré qu'elle n'en dit pas
 // plus. Quand le navigateur donne un message, c'est celui-là qui part, avec son fichier et sa ligne.
+import { ErreurAnnulation, jusquALArret } from "../core/annulation";
 import { traduire } from "../i18n";
 
 /** Clé interne pour les appelants qui ne numérotent pas leurs demandes (un worker, une demande). */
@@ -78,6 +79,44 @@ export interface CibleWorker {
   addEventListener(type: string, ecouteur: (e: any) => void): void;
   dispatchEvent(e: Event): boolean;
   postMessage(message: any, transfert?: any): void;
+}
+
+/** Ce qui déclare mort chaque worker gardé, pour que l'arrêt passe par le même chemin que la mort. */
+const MORTS = new WeakMap<CibleWorker, (raison: string) => void>();
+
+/**
+ * Le travail demandé à un worker gardé, TERMINÉ AVEC LUI quand la passe s'arrête (D74-A).
+ *
+ * ═══ CE QUI ARRIVAIT SANS CELA ═══
+ *
+ * « Arrêter » libère la passe aussitôt (`jusquALArret`), mais le modèle d'un worker n'en savait rien :
+ * il calculait jusqu'à sa fin pour un résultat que personne n'attendait, la machine restait prise, et la
+ * demande suivante faisait la queue derrière lui. Décision de Fabien du 2026-12-19 : l'arrêter net.
+ *
+ * UN CALCUL DE MODÈLE NE S'INTERROMPT PAS DE L'EXTÉRIEUR : le worker est donc terminé, et déclaré mort
+ * par le garde-fou, qui ferme les demandes en vol et le fait oublier à son appelant. Le suivant
+ * repart à neuf. LE PRIX EST CONNU : le modèle se recharge, depuis le disque, au lancement d'après.
+ *
+ * LES PASSES SE SUIVENT, jamais deux à la fois (`ordonnanceur-runs.ts`) : les demandes en vol sont
+ * toutes de la passe arrêtée, et terminer le worker n'en coupe aucune autre.
+ *
+ * LE NŒUD EST ANNULÉ, NON EN ÉCHEC : le garde-fou répond « erreur » aux demandes en vol, mais
+ * `jusquALArret` a déjà rejeté sur une annulation quand cette réponse se règle.
+ */
+export async function terminerSurArret<R>(
+  w: CibleWorker & { terminate(): void }, signal: AbortSignal | undefined, travail: () => Promise<R>,
+): Promise<R> {
+  const enVol = jusquALArret(travail, signal);
+  const arreter = () => {
+    w.terminate();
+    MORTS.get(w)?.(new ErreurAnnulation().message);
+  };
+  signal?.addEventListener("abort", arreter, { once: true });
+  try {
+    return await enVol;
+  } finally {
+    signal?.removeEventListener("abort", arreter);
+  }
 }
 
 /**
@@ -122,6 +161,7 @@ export function installerGardeWorker<T extends CibleWorker>(w: T, surMort?: (rai
     }
     surMort?.(raison);
   };
+  MORTS.set(w, mourir);
 
   w.addEventListener("error", (e: any) => {
     mourir(raisonDeLaMort(e));
