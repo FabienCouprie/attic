@@ -29,7 +29,7 @@ async function mener(
   corps: (creneau: Sequence, passe: number) => Promise<Sequence> | Sequence,
   reglagesFin: Record<string, string | number> = {},
 ): Promise<{ sortie: Sequence | null; passes: number; creneaux: [number, number][] }> {
-  const etat = { debutId: "n1", finsIds: ["n1"], index: 0, morceaux: [] as Sequence[], recoltes: [] as Sequence[] };
+  const etat = { debutId: "n1", finsIds: ["n1"], index: 0, morceaux: [] as Sequence[], recoltes: new Map<string, unknown[]>() };
   publierBoucle(etat);
   const creneaux: [number, number][] = [];
   let sortie: Sequence | null = null;

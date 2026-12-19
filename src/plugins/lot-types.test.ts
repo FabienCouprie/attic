@@ -89,7 +89,7 @@ describe("les pièces fabriquées", () => {
 
 describe("une fin placée après une boucle par passes", () => {
   afterEach(() => publierBoucles([]));
-  const boucle = (index: number, combien: number, r = {}) => ({ debutId: "d", finsIds: ["f"], index, morceaux: Array(combien).fill(0), recoltes: [], aval: new Set(["f", "ecrit"]), ...r });
+  const boucle = (index: number, combien: number, r = {}) => ({ debutId: "d", finsIds: ["f"], index, morceaux: Array(combien).fill(0), recoltes: new Map(), aval: new Set(["f", "ecrit"]), ...r });
 
   it("ELLE ATTEND LA DERNIÈRE PASSE, et seulement si elle en dépend", () => {
     publierBoucles([boucle(0, 3)]);

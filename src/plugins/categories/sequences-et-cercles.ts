@@ -28,7 +28,9 @@ import { fiches as f_reecriture_arbre } from "../reecriture-arbre";
 import { fiches as f_matrice_parametres } from "../matrice-parametres";
 import { fiches as f_formule_sequence } from "../formule-sequence";
 import { fiches as f_boucle_voix } from "../boucle-voix";
+import { fiches as f_boucle_canal_midi } from "../boucle-canal-midi";
 import { fiches as f_boucle_creneau } from "../boucle-creneau";
+import { fiches as f_boucle_creneau_fins } from "../boucle-creneau-fins";
 import { fiches as f_solveur_contraintes } from "../solveur-contraintes";
 import { fiches as f_rouleau_sequence } from "../rouleau-sequence";
 import { fiches as f_cercle } from "../cercle";
@@ -70,7 +72,9 @@ export const fiches = [
   ...f_matrice_parametres,
   ...f_formule_sequence,
   ...f_boucle_voix,
+  ...f_boucle_canal_midi,
   ...f_boucle_creneau,
+  ...f_boucle_creneau_fins,
   ...f_solveur_contraintes,
   ...f_rouleau_sequence,
   ...f_cercle,

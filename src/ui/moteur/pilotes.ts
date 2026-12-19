@@ -151,7 +151,7 @@ export function creerPilotesDePasse({ lancerUnePasse, graphe, cache, arretDuLot 
 
     const etats = plan.boucles.map((b) => ({
       debutId: b.debutId, finsIds: b.finsIds, index: 0,
-      morceaux: [] as Sequence[], recoltes: [] as Sequence[], derniere: false,
+      morceaux: [] as Sequence[], recoltes: new Map<string, unknown[]>(), derniere: false,
       // CE QUI DÉPEND DE LA BOUCLE, pour qu'une fin de lot placée après elle attende sa dernière passe
       // avant d'écrire : voir `boucleInacheveePour`.
       aval: new Set([b.debutId, ...b.finsIds].flatMap((id) => [...descendants(id, aretesG())])),

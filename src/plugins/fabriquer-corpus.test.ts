@@ -31,7 +31,7 @@ const pieceDeLaPasse = (passe: number): Sequence => {
 
 /** Ce que le pilote fait : l'état posé, la passe de découverte, puis les suivantes. */
 async function mener(pieces: number, reglagesFin: Record<string, string | number> = {}) {
-  const etat = { debutId: "essai", finsIds: ["essai"], index: 0, morceaux: [] as unknown[], recoltes: [] as unknown[] };
+  const etat = { debutId: "essai", finsIds: ["essai"], index: 0, morceaux: [] as unknown[], recoltes: new Map<string, unknown[]>() };
   publierBoucles([etat]);
   const sorties: { corpus: Corpus | null; journal: string; message: string; rang: string }[] = [];
   try {

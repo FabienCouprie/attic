@@ -46,7 +46,7 @@ async function mener(
   variations: number,
   corps: (recu: Cercle, passe: number) => Promise<Cercle> | Cercle,
 ): Promise<{ suite: Cercle[]; recus: Cercle[]; passes: number }> {
-  const etat: BoucleCourante = { debutId: "d", finsIds: ["f"], index: 0, morceaux: [], recoltes: [] };
+  const etat: BoucleCourante = { debutId: "d", finsIds: ["f"], index: 0, morceaux: [], recoltes: new Map() };
   publierBoucle(etat);
   const recus: Cercle[] = [];
   let sortie: unknown = null;
