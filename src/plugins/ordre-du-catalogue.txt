@@ -194,6 +194,7 @@ parfum-motif
 accord-mets-musique
 clavier-apprentissage
 vitesse-midi
+midi-envers
 separation-harmonique-percussive
 decaleur-frequence
 texture-statistique
