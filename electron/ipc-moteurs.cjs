@@ -165,13 +165,10 @@ function installerIpcMoteurs({
   // lui laisse afficher la progression. La session est gardée entre les appels.
   ipcMain.handle("esthetique:noter-tranche", async (_event, options) => {
     try {
-      const candidats = [
-        path.join(__dirname, "..", "public", "oonx", MODELE_ESTHETIQUE),
-        path.join(__dirname, "..", "dist", "oonx", MODELE_ESTHETIQUE),
-        path.join(process.resourcesPath || "", "oonx", MODELE_ESTHETIQUE),
-      ];
-      const cheminModele = candidats.find((p) => p && fs.existsSync(p));
-      if (!cheminModele) return { ok: false, modeleAbsent: true, erreur: `Modèle introuvable : oonx/${MODELE_ESTHETIQUE}` };
+      // `resoudreRessource`, COMME SES VOISINS (T10-A) : la liste écrite ici ignorait le dossier où le
+      // panneau pose ce qu'il télécharge, et le modèle restait absent une fois pris.
+      const cheminModele = resoudreRessource(path.join("oonx", MODELE_ESTHETIQUE), contexteRessources());
+      if (!cheminModele || !fs.existsSync(cheminModele)) return { ok: false, modeleAbsent: true, erreur: `Modèle introuvable : oonx/${MODELE_ESTHETIQUE}` };
       const signal = options.signal instanceof Float32Array ? options.signal : Float32Array.from(options.signal);
       const scores = await noterTrancheEsthetique(cheminModele, signal, options.utiles);
       return { ok: true, scores };
@@ -181,24 +178,13 @@ function installerIpcMoteurs({
   });
 
   // --- IPC : SDXS-512 texte->image (process principal, onnxruntime-node) ---
-  // Modèle embarqué (~680 Mo quantifié int8) dans resources/oonx/sdxs-512-texte-image
-  // via extraResources. L'utilisateur peut aussi fournir un chemin explicite.
+  // Le modèle (~680 Mo, quantifié int8) se prend par le panneau des modèles, qui le pose dans le dossier
+  // de l'utilisateur : `resoudreRessource` y cherche d'abord (T10-A). L'utilisateur peut aussi fournir
+  // un chemin explicite.
   ipcMain.handle("sdxs-image:generer", async (_event, options) => {
     try {
       const { prompt, seed, modelPath: cheminExplicite, calcul } = options;
-      /** @type {string | null | undefined} */
-      let modelDir = cheminExplicite;
-      if (!modelDir) {
-        const cible = "sdxs-512-texte-image";
-        const candidats = [
-          path.join(__dirname, "..", "public", "oonx", cible),
-          path.join(__dirname, "..", "dist", "oonx", cible),
-          path.join(process.resourcesPath || "", "oonx", cible),
-        ];
-        modelDir = candidats.find((p) => p && fs.existsSync(p)) || null;
-      } else {
-        modelDir = resoudreRessource(modelDir, contexteRessources());
-      }
+      const modelDir = resoudreRessource(cheminExplicite || path.join("oonx", "sdxs-512-texte-image"), contexteRessources());
       if (!modelDir || !fs.existsSync(modelDir)) {
         return { ok: false, erreur: `Bundle SDXS-512 introuvable : ${modelDir}` };
       }
