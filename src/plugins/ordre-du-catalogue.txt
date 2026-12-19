@@ -166,6 +166,10 @@ simple-boucle
 extraire-duree
 extraire-zones-selecteur
 boucle-plan-debut
+boucle-graphe-midi-debut
+boucle-graphe-midi-fin-a
+boucle-graphe-midi-fin-b
+boucle-graphe-midi-fin-c
 selecteur-multi-zones-midi
 extraire-zones-midi
 melangeur-logistique

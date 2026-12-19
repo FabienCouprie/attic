@@ -149,7 +149,8 @@ export function preparerLaPasse({
   // résultat de la précédente — c'est ainsi que les effets s'accumulent d'un tour à
   // l'autre. Voir `core/boucle-graphe.ts`, testé. LE RÔLE DE CHAQUE NŒUD SE LIT SUR SA FICHE, par le
   // `trouverDef` qu'on prête à la préparation : un ancien identifiant y ouvre la fiche qu'il désigne.
-  const deplie = deplierBoucles(plat.noeuds, plat.aretes, (ficheId) => trouverDef(ficheId));
+  // LES TYPES COMPTENT QUAND DES BOUCLES DE TYPES DIFFÉRENTS S'EMBOÎTENT : d'où `fluxCompatibles`.
+  const deplie = deplierBoucles(plat.noeuds, plat.aretes, (ficheId) => trouverDef(ficheId), fluxCompatibles);
   for (const [copie, origine] of deplie.origines) {
     plat.expansions.set(copie, plat.expansions.get(origine) ?? origine);
   }

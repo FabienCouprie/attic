@@ -23,13 +23,15 @@ describe("les fiches de boucle déclarent leur rôle", () => {
   it("LE DÉBUT SUR UN SON REBOUCLE, LE DÉBUT SUR UN PLAN RÉPÈTE", () => {
     expect(role("boucle-graphe-debut")?.debutDeBoucle).toBe("reboucle");
     expect(role("boucle-plan-debut")?.debutDeBoucle).toBe("repete");
+    expect(role("boucle-graphe-midi-debut")?.debutDeBoucle).toBe("reboucle");
   });
 
-  it("LES TROIS FINS SE DÉCLARENT FINS, et aucune autre fiche", () => {
+  it("TROIS FINS PAR TYPE SE DÉCLARENT FINS, et aucune autre fiche", () => {
     const fins = toutesLesFiches.filter((f) => f.finDeBoucle === true).map((f) => f.id).sort();
-    expect(fins).toEqual(["boucle-graphe-fin", "boucle-graphe-fin-b", "boucle-graphe-fin-c"]);
+    expect(fins).toEqual(["boucle-graphe-fin", "boucle-graphe-fin-b", "boucle-graphe-fin-c",
+      "boucle-graphe-midi-fin-a", "boucle-graphe-midi-fin-b", "boucle-graphe-midi-fin-c"]);
     const debuts = toutesLesFiches.filter((f) => f.debutDeBoucle !== undefined).map((f) => f.id).sort();
-    expect(debuts).toEqual(["boucle-graphe-debut", "boucle-plan-debut"]);
+    expect(debuts).toEqual(["boucle-graphe-debut", "boucle-graphe-midi-debut", "boucle-plan-debut"]);
   });
 });
 

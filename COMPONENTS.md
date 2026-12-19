@@ -3,14 +3,14 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **566 components** in **7 categories** and **67 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **570 components** in **7 categories** and **67 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
 | Category | Components | Families |
 |---|---:|---|
 | [Inputs](#inputs) | 127 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (2) · [Fractals](#fractals) (7) · [Gen AI MIDI (SkyTNT)](#gen-ai-midi-skytnt) (2) · [Gen AI MIDI (text2midi)](#gen-ai-midi-text2midi) (2) · [Generation](#generation) (33) · [Image](#image) (5) · [Keyboards](#keyboards) (6) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix variant](#soundhelix-variant) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
-| [Processing](#processing) | 259 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (44) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (12) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
+| [Processing](#processing) | 263 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (48) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (12) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
 | [Visualization](#visualization) | 48 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (10) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
 | [Outputs](#outputs) | 15 | [Export](#export) (7) · [Monitoring](#monitoring) (8) |
 | [Collections](#collections) | 14 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (6) · [Export](#export-1) (5) · [Playback](#playback) (1) |
@@ -237,7 +237,7 @@ This component writes a song's plan from a description, and returns it as text. 
 
 *Marks the start of a graph loop carrying a plan: what follows is replayed N times, with one seed per pass.*
 
-This node opens a graph loop on a text, and a song's plan is what it is for. The chain between it and a « Loop End » is played as many times as « Passes » asks, and the plan received crosses every pass unchanged. Every pass starts again from the plan received, and not from what the previous pass produced: the passes are independent, and what tells them apart therefore comes from the seeds alone. « Passes » sets the number of runs. « Seeds » says what becomes of the « Seed » settings of the chain's nodes: « Identical » gives them the same one at every pass, hence the same result; « One per pass » gives each a different one, which returns sections that follow the same plan without repeating. The « Plan » input receives the text to turn. The output of the same name returns it as it is at every pass. The loop closes on « Loop End A », which puts the passes end to end, « B », which keeps only the last, or « C », which stacks them. Those ends receive audio: the chain must therefore return a sound from the plan.
+This node opens a graph loop on a text, and a song's plan is what it is for. The chain between it and a « Loop End » is played as many times as « Passes » asks, and the plan received crosses every pass unchanged. Every pass starts again from the plan received, and not from what the previous pass produced: the passes are independent, and what tells them apart therefore comes from the seeds alone. « Passes » sets the number of runs. « Seeds » says what becomes of the « Seed » settings of the chain's nodes: « Identical » gives them the same one at every pass, hence the same result; « One per pass » gives each a different one, which returns sections that follow the same plan without repeating. The « Plan » input receives the text to turn. The output of the same name returns it as it is at every pass. The loop closes on « Loop End A », which puts the passes end to end, « B », which keeps only the last, or « C », which stacks them, when the chain returns a sound from the plan. When it returns a MIDI file, the loop closes on « MIDI Loop End A », « B » or « C », which do the same on files.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -4923,6 +4923,10 @@ Repeats the signal with an independently adjustable left/right delay, creating a
 | [MIDI Channel Splitter](#midi-channel-splitter) | Cuts a MIDI file into one file per channel: the « Channel k » output carries the notes of channel k. |
 | [MIDI Join](#midi-join) | Places two MIDI files one after another with an overlap. |
 | [MIDI Loop](#midi-loop) | Repeats a MIDI file a given number of times. |
+| [MIDI Loop End A](#midi-loop-end-a) | Closes a graph loop and puts every pass's MIDI file end to end. |
+| [MIDI Loop End B](#midi-loop-end-b) | Closes a graph loop and keeps only the last pass's MIDI file. |
+| [MIDI Loop End C](#midi-loop-end-c) | Closes a graph loop and stacks every pass's MIDI file, one track per pass. |
+| [MIDI Loop Start](#midi-loop-start) | Marks the start of a graph loop on a MIDI file: what follows is replayed N times, each pass starting from the previous result. |
 | [MIDI Mixer](#midi-mixer) | Joins several MIDI files into one, one track per input, each with its own velocity, channel, transposition, volume and reverb send. |
 | [MIDI Pan](#midi-pan) | Places a MIDI file in the stereo field, from left to right. |
 | [MIDI Splitter](#midi-splitter) | Splits a MIDI file into parts, one per instrument, to play them with four different banks. |
@@ -5319,7 +5323,7 @@ Closes a graph loop opened by « Loop Start » and stacks the passes: they all s
 
 *Marks the start of a graph loop: what follows is replayed N times, each pass starting from the previous result.*
 
-Opens a graph loop. Everything wired between this node and a « Loop End » (A, B or C) is played « Passes » times, and each pass starts from the previous result: if the chain transposes by a semitone, the second pass transposes an already transposed signal, so by two semitones in total, the third by three, and so on. The loop end then decides what is kept of the N successive states: « Loop End A » puts them end to end, « B » keeps only the last one, « C » stacks them on top of one another like the mixer. The engine runs only acyclic graphs: the loop is therefore unrolled before execution, the inner chain copied as many times as there are passes, each copy wired to the previous one. It shows in the computation time, which is that of N passes, not one. Anything entering the loop from outside through another port (a setting, a second source) feeds every pass identically. Anything leaving it other than through « Loop End » leaves only once, on the last pass. « Seeds » decides what becomes of the « Seed » settings of the chain's nodes. « Identical » gives every pass the same seed, whether it was set or drawn: every pass therefore applies the same draw. « One per pass » derives it from the pass number: the passes differ, and the same seed with the same pass count always returns the same series. Either way, a drawn seed is given back in the message of the node that drew it, and putting it back replays the whole loop. A loop can contain another one: the innermost is unrolled first, and the outermost then copies all of its content, passes included. The number of copies is then the product of the passes, and it is capped: beyond that nothing is unrolled and the node states how many would have been needed. A loop end can however close only one loop: two starts that do not nest and reach the same end are refused. A pass-driven loop, by voice, by slot or by circle, is not laid between this node and its end: it is matched by identifier, and unrolling would give it another one. That wiring is refused, and the node says why; the pass-driven loop then runs on its own. The reverse layout is allowed: a graph loop can be laid inside a pass-driven loop.
+Opens a graph loop. Everything wired between this node and a « Loop End » (A, B or C) is played « Passes » times, and each pass starts from the previous result: if the chain transposes by a semitone, the second pass transposes an already transposed signal, so by two semitones in total, the third by three, and so on. The loop end then decides what is kept of the N successive states: « Loop End A » puts them end to end, « B » keeps only the last one, « C » stacks them on top of one another like the mixer. The engine runs only acyclic graphs: the loop is therefore unrolled before execution, the inner chain copied as many times as there are passes, each copy wired to the previous one. It shows in the computation time, which is that of N passes, not one. Anything entering the loop from outside through another port (a setting, a second source) feeds every pass identically. Anything leaving it other than through « Loop End » leaves only once, on the last pass. « Seeds » decides what becomes of the « Seed » settings of the chain's nodes. « Identical » gives every pass the same seed, whether it was set or drawn: every pass therefore applies the same draw. « One per pass » derives it from the pass number: the passes differ, and the same seed with the same pass count always returns the same series. Either way, a drawn seed is given back in the message of the node that drew it, and putting it back replays the whole loop. A loop can contain another one: the innermost is unrolled first, and the outermost then copies all of its content, passes included. The number of copies is then the product of the passes, and it is capped: beyond that nothing is unrolled and the node states how many would have been needed. A loop end can however close only one loop: two starts that do not nest and reach the same end are refused. The loop contained can be of another type, a loop on a MIDI file for instance. Each start is then closed by an end of its own type; a start whose end is of another type is refused, and both nodes say so. A pass-driven loop, by voice, by slot or by circle, is not laid between this node and its end: it is matched by identifier, and unrolling would give it another one. That wiring is refused, and the node says why; the pass-driven loop then runs on its own. The reverse layout is allowed: a graph loop can be laid inside a pass-driven loop.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -5497,6 +5501,74 @@ Repeats a MIDI file several times in a row. The Fade parameter sets the overlap 
 |---|---|---|---|---|
 | Repeats | number | 4 | 1 – 32, step 1 | Number of times the MIDI file is replayed in a row. |
 | Fade | number | 0 ms | 0 – 1000 ms, step 1 | Overlap between two repetitions. 0 = no overlap (hard join). |
+
+#### MIDI Loop End A
+
+`boucle-graphe-midi-fin-a` · Processing → Editing
+
+*Closes a graph loop and puts every pass's MIDI file end to end.*
+
+Closes a graph loop and puts every pass's MIDI file end to end, in the order they were produced. It closes « MIDI Loop Start », and also « Plan Loop Start » when the chain returns MIDI. Each pass keeps its tempo, changes included, its channels and its tracks; drums stay on channel 10. The instruments, volumes, pitch bend and other controllers set by a pass return to their starting value before the next one, and a pedal held at the end of a pass is released there. « End of pass » says where a pass ends and where the next one starts: • « End of file »: at the end of the pass's file, closing silence included when the file writes it. • « End of bar »: at the bar line that follows, by the file's time signature, 4/4 if it carries none. A note overrunning the bar line by less than a sixteenth of a quarter note is brought back to it, without adding a bar. « Silence » adds a rest between two passes, in seconds. At zero they touch. The « MIDI » output carries the file obtained. The message gives the number of passes, of notes, and the duration. With no loop start upstream, nothing is replayed: the node puts the files it receives end to end.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | MIDI | MIDI |  |
+| output | MIDI | MIDI |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| End of pass | choice | End of file | End of file / End of bar | Where a pass ends and where the next one starts: at the end of the pass's file, or at the bar line that follows it, by the file's time signature. |
+| Silence | slider | 0 s | 0 – 30 s, step 0.05 | The rest added between two passes. At zero they touch. Nothing is added after the last one: with a single pass, this setting does nothing. |
+
+#### MIDI Loop End B
+
+`boucle-graphe-midi-fin-b` · Processing → Editing
+
+*Closes a graph loop and keeps only the last pass's MIDI file.*
+
+Closes a graph loop and keeps only the last pass's MIDI file, as it was produced. It closes « MIDI Loop Start », and also « Plan Loop Start » when the chain returns MIDI. The earlier passes are computed, each starting from the previous result, but they do not come out here: the output lasts a single pass. The « MIDI » output carries the last pass's file. The message gives the number of passes and the duration. With no loop start upstream, nothing is replayed: the node returns the last file it receives.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | MIDI | MIDI |  |
+| output | MIDI | MIDI |  |
+
+*No parameters.*
+
+#### MIDI Loop End C
+
+`boucle-graphe-midi-fin-c` · Processing → Editing
+
+*Closes a graph loop and stacks every pass's MIDI file, one track per pass.*
+
+Closes a graph loop and stacks every pass's MIDI file: they all start at time zero, one track per pass. It closes « MIDI Loop Start », and also « Plan Loop Start » when the chain returns MIDI. The file obtained has the tempo of the first pass, and the instants of the others are converted to it: every note keeps its second. The duration is that of the longest pass. « Channels » says on which channels the passes play: • « Automatic »: a pass whose notes fit on one channel receives a channel of its own, in the order of the passes, and so keeps its instrument. Drums stay on channel 10, and a pass occupying several channels keeps them. Fifteen channels are available; beyond that, they are used again. • « Kept »: each pass keeps its channels. Two passes on the same channel share its instrument and controllers, and two notes of the same pitch can interrupt each other there. The message says so when it happens, outside channel 10. The « MIDI » output carries the file obtained. The message gives the number of passes, of notes, and the duration. With no loop start upstream, nothing is replayed: the node stacks the files it receives.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | MIDI | MIDI |  |
+| output | MIDI | MIDI |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Channels | choice | Automatic | Automatic / Kept | The channels of the stacked passes. Automatic: one channel per pass when its notes fit on one, the drums' channel 10 kept, several channels kept. Kept: the channels of each pass. With a single pass played on channel 1, both are the same. |
+
+#### MIDI Loop Start
+
+`boucle-graphe-midi-debut` · Processing → Editing
+
+*Marks the start of a graph loop on a MIDI file: what follows is replayed N times, each pass starting from the previous result.*
+
+Opens a graph loop on a MIDI file. Everything wired between this node and a « MIDI Loop End » (A, B or C) is played « Passes » times, and each pass starts from the previous result: if the chain transposes by a semitone, the second pass transposes an already transposed file, so by two semitones in total, the third by three, and so on. The loop end decides what is kept of the passes: « MIDI Loop End A » puts them end to end, « B » keeps only the last one, « C » stacks them. « Passes » sets the number of runs. The chain is copied as many times before execution, and the computation time is that of all the passes. « Seeds » decides what becomes of the « Seed » settings of the chain's nodes. « Identical » gives every pass the same seed. « One per pass » derives it from the pass number: the passes differ, and the same seed with the same pass count always returns the same series. Anything entering the loop from outside through another port feeds every pass identically. Anything leaving it other than through the loop end leaves only once, on the last pass. A loop can contain another one, including one of another type: a loop on a sound can surround a MIDI loop, and the reverse. Each start is then closed by an end of the same type, the inner loop before the outer one. A start whose end is of another type is refused, and both nodes say so. The number of copies is the product of the passes, and it is capped. A pass-driven loop, by voice, by slot or by circle, is not laid between this node and its end; the reverse layout is allowed. The « MIDI » input receives the file of the first pass. The « MIDI » output returns, at each pass, the file it starts from.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | MIDI | MIDI |  |
+| output | MIDI | MIDI |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Passes | number | 3 | 1 – no ceiling, step 1 | How many times the chain between this node and its « MIDI Loop End » (A, B or C) is played. Effects accumulate: if the chain transposes by a semitone, the second pass starts from an already transposed file and therefore rises by two semitones. The number is free; what stops it is the total number of copies the unrolling builds, nested loops included, and the node then states what would have been needed. Run with no « MIDI Loop End » downstream, the node lets the file through, and this setting does nothing. |
+| Seeds | choice | Identical | Identical / One per pass | What becomes of the « Seed » settings of the chain's nodes. « Identical » gives every pass the same seed, whether it was set or drawn: every pass therefore applies the same draw. « One per pass » derives it from the pass number: the passes differ, and the same seed with the same pass count always returns the same series. Run with no « MIDI Loop End » downstream, this setting does nothing. |
 
 #### MIDI Mixer
 

@@ -54,6 +54,7 @@ describe("le nombre de tours d'une boucle est un champ ouvert", () => {
   // nombre fini sur l'un de ces réglages le fera échouer.
   const COMPTES: [string, string][] = [
     ["boucle-graphe-debut", "Tours"],
+    ["boucle-graphe-midi-debut", "Tours"],
     ["boucle-creneau-debut", "Créneaux"],
     ["cercle-boucle-debut", "Variations"],
   ];

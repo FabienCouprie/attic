@@ -246,6 +246,18 @@ const INERTIE_NORMALE: Record<string, Record<string, string>> = {
   "voicings-accords": {
     "Tempo": "le tempo du MIDI recu l'emporte ; le reglage ne sert qu'a une entree sans tempo",
   },
+  // LES BOUCLES DE GRAPHE, dont ce banc exécute un composant seul, hors de tout graphe. Le nombre de tours
+  // et les graines appartiennent au dépliage (`core/boucle-graphe.ts`), qui n'a pas lieu ici : ils sont
+  // tenus par `plugins/boucles-imbriquees.test.ts`, sur les vraies fiches.
+  "boucle-graphe-midi-debut": {
+    "Tours": "lu par le depliage du graphe ; le composant seul rend son entree telle quelle",
+    "Graines": "lu par le depliage du graphe, qui donne a chaque copie la sienne",
+  },
+  // Le banc ne donne qu'un fichier, donc un seul tour, et il porte plusieurs canaux : « Automatique » les
+  // garde alors comme « Gardés ». Plusieurs tours sont tenus par `audio/boucle-midi-assemblage.test.ts`.
+  "boucle-graphe-midi-fin-c": {
+    "Canaux": "un seul tour, a plusieurs canaux : les deux choix les gardent",
+  },
 };
 
 /**
