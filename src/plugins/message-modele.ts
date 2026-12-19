@@ -69,9 +69,7 @@ export function texteAvecModele(
 
 /** L'inventaire, ou `null` hors de l'application de bureau. */
 async function inventaire(): Promise<EtatModeles | null> {
-  const api = typeof window !== "undefined"
-    ? (window as unknown as { api?: { modelesEtat?: () => Promise<EtatModeles> } }).api
-    : null;
+  const api = typeof window !== "undefined" ? window.api : null;
   if (!api?.modelesEtat) return null;
   try {
     return await api.modelesEtat();

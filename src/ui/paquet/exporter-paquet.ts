@@ -15,6 +15,7 @@ import { mioDuPlafond, plafondDuPaquet } from "./plafond-du-paquet";
 import { telechargerContenu } from "../ecriture-projet";
 import { enregistrerParLeDialogue } from "../enregistrer-par-le-dialogue";
 import { alerter } from "../boite-attic";
+import type { PontDesFichiers } from "../../../types/canaux-des-fichiers";
 
 /** Ce que l'export lit de l'atelier. */
 export interface DemandeExportPaquet {
@@ -58,7 +59,10 @@ export function ecartsLisibles(ecartes: readonly Ecarte[], t: (cle: string) => s
  * REND LE CHEMIN ÉCRIT, `null` si le dialogue a été fermé, et ce que le paquet porte. Un paquet qui
  * ne tiendrait pas sous le plafond n'est pas écrit : l'alerte le dit.
  */
-export async function exporterPaquet(api: any, d: DemandeExportPaquet): Promise<{ chemin: string | null; paquet: PaquetEcrit } | null> {
+export async function exporterPaquet(
+  api: Pick<PontDesFichiers, "sauvegarderBinaire"> & Partial<Pick<PontDesFichiers, "obtenirRepertoireTravail">> | undefined,
+  d: DemandeExportPaquet,
+): Promise<{ chemin: string | null; paquet: PaquetEcrit } | null> {
   let paquet: PaquetEcrit;
   const plafond = await plafondDuPaquet();
   try {

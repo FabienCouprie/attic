@@ -11,7 +11,6 @@ import { useI18n } from "../../i18n";
 import { demander } from "../boite-attic";
 import { arreterLesCaptures } from "../captures-en-cours";
 import { preparerLeDepart, type Demander } from "../prises-sans-fichier";
-import type { PontBinaire } from "../enregistrer-par-le-dialogue";
 import { BORNE_DES_CAPTURES_MS } from "./useSauvegardeAutomatique";
 
 export interface OptionsCommandesBarre {
@@ -38,7 +37,7 @@ export interface OptionsCommandesBarre {
 export async function rechargerLaFenetre(
   memoriser: () => unknown, recharger = () => window.location.reload(), demander?: Demander,
 ): Promise<void> {
-  const api = (globalThis as { api?: PontBinaire }).api;
+  const api = (globalThis as unknown as Window).api;
   const partir = await preparerLeDepart(api, { arreter: () => arreterLesCaptures(BORNE_DES_CAPTURES_MS), demander });
   if (!partir) return;
   memoriser();

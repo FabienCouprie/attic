@@ -33,6 +33,7 @@ import { telechargerContenu } from "./ecriture-projet";
 import { demarrage, effacerEncoursDe, relectureAuRechargement, stockage, type Stockage } from "./fenetre";
 import { oublierLaReprise } from "./reprise-des-fenetres";
 import { oublierLaPrise, porterLesPrises } from "./prises-notees";
+import type { PontDesFichiers } from "../../types/canaux-des-fichiers";
 
 /** La marque d'une chute de la frontière globale, dans le `sessionStorage` de la fenêtre. */
 export const CLE_CHUTE = "attic-chute-globale";
@@ -68,9 +69,7 @@ export type IssueMiseDeCote =
   | { issue: "abandon" }
   | { issue: "rien" };
 
-interface Pont {
-  sauvegarderFichier?: (o: { defaultPath: string; filters: { name: string; extensions: string[] }[]; data: string }) => Promise<string | null>;
-}
+type Pont = Partial<Pick<PontDesFichiers, "sauvegarderFichier">>;
 
 /** Ce que la mise de côté emploie ; les défauts sont ceux de la page. */
 export interface Moyens {
@@ -107,7 +106,7 @@ export async function mettreDeCoteLeGrapheEnCours(m: Moyens = {}): Promise<Issue
   const relu = relectureAuRechargement(partage, propre, m.id ?? demarrage().id);
   if (relu.encours === null) return { issue: "rien" };
   const nom = `attic-mis-de-cote-${(m.maintenant ?? new Date()).toISOString().slice(0, 10)}.json`;
-  const pont = "pont" in m ? m.pont : (globalThis as { api?: Pont }).api;
+  const pont = "pont" in m ? m.pont : (globalThis as unknown as Window).api;
   const { texte, chemins } = avecLesPrises(relu.encours, m.id ?? demarrage().id, partage);
   let ou: string | null = null;
   if (pont?.sauvegarderFichier) {

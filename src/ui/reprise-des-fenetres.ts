@@ -47,7 +47,7 @@ export interface Reprise {
 
 /** Vrai dans Electron, où le processus principal rouvre les fenêtres. */
 export function reprisesActives(): boolean {
-  const api = (globalThis as { api?: { nouvelleFenetre?: unknown } }).api;
+  const api = (globalThis as unknown as Window).api;
   return typeof api?.nouvelleFenetre === "function";
 }
 
@@ -108,7 +108,7 @@ export function choisirAuLancement(reprises: readonly Reprise[], partage: string
 
 /** Rouvre les fenêtres de la séance précédente, une par reprise. */
 export function rouvrirLesAutres(autres: readonly string[] | undefined): void {
-  const api = (globalThis as { api?: { nouvelleFenetre?: (o: { reprise: string }) => unknown } }).api;
+  const api = (globalThis as unknown as Window).api;
   if (!api?.nouvelleFenetre) return;
   for (const reprise of autres ?? []) void api.nouvelleFenetre({ reprise });
 }

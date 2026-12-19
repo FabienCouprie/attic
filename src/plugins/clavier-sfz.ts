@@ -22,6 +22,7 @@ import { rendreNotes, type Banque, type NoteJouee } from "../audio/clavier-banqu
 import { chargerSfz, direProblemesSfz, dossierDe, type Decode } from "../audio/sfz";
 import { racineDuWav } from "../audio/wav-racine";
 import { deposerBanque } from "../audio/banques-vives";
+import type { PontDesFichiers } from "../../types/canaux-des-fichiers";
 
 /**
  * Un décodeur d'échantillon appuyé sur Electron.
@@ -31,7 +32,7 @@ import { deposerBanque } from "../audio/banques-vives";
  * illisible rend `null` : la région sera comptée comme manquante et annoncée, plutôt que de faire
  * échouer tout le chargement pour un WAV égaré.
  */
-export function decodeurElectron(api: any, actx: BaseAudioContext) {
+export function decodeurElectron(api: Pick<PontDesFichiers, "lireFichierAudio">, actx: BaseAudioContext) {
   return async (chemin: string): Promise<Decode> => {
     try {
       const lu = await api?.lireFichierAudio?.(chemin);

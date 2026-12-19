@@ -18,7 +18,6 @@ import { NOTICE_LIRE_SF2, NOTICE_LIRE_SF2_EN } from "./lire-soundfont-notice";
 
 const en = () => langueCourante() === "en";
 const echec = (fr: string, anglais: string) => ({ valeurs: [null], erreur: true, message: en() ? anglais : fr });
-type Lecteur = (chemin: string) => Promise<{ donnees?: Uint8Array; nom?: string } | null>;
 
 const sourceDans = (data: Record<string, unknown>) =>
   String(((data.parametres ?? {}) as Record<string, unknown>)["Source"] ?? "fichier").toLowerCase();
@@ -56,7 +55,7 @@ export const fiches: FicheAudio[] = ([
       } else {
         const chemin = ctx.paramTexte("Fichier", "").trim();
         if (!chemin) return echec("Aucun fichier désigné.", "No file designated.");
-        const lire = (globalThis as { window?: { api?: { lireBinaire?: Lecteur } } }).window?.api?.lireBinaire;
+        const lire = globalThis.window?.api?.lireBinaire;
         if (!lire) return { valeurs: [null], message: traduire("msg.n_cessite_electron") };
         const lu = await lire(chemin);
         if (!lu?.donnees) return echec(`Lecture impossible : ${chemin}`, `Cannot read: ${chemin}`);

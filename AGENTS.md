@@ -302,7 +302,7 @@ Ceux-là ne dépendent d'aucun harnais : `npx vitest run` les heurte tous.
   `scripts/` hors de la dette, et donc aucun fichier neuf, ne laisse un paramètre sans type, et
   qu'aucun fichier en dette n'en prenne un de plus : chacun a son plafond d'erreurs, qui ne fait que
   baisser** —, **le type du pont — qu'aucun fichier de `src/` ne lise `window.api` sous un
-  transtypage, `as any` ou copie à la main, hors d'une dette qui ne fait que baisser** —,
+  transtypage, `as any` ou copie à la main** —,
   **les indices du moteur — que chacun soit porté par une vraie fiche d'un exemple que jouent le journal
   de passe et la base du son, ou déclaré non éprouvé ou hors de portée avec sa raison** —, **les gammes
   tenues — chaque réglage de gamme du registre est éprouvé sur ce que son nœud rend, sous chaque

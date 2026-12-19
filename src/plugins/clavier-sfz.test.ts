@@ -36,7 +36,7 @@ const SFZ = `
 function installerMonde(presents: string[], texte = SFZ) {
   const api = {
     lireTexte: vi.fn(async (chemin: string) => (chemin.endsWith(".sfz") ? texte : null)),
-    lireFichierAudio: vi.fn(async (chemin: string) => ({ url: chemin })),
+    lireFichierAudio: vi.fn(async (chemin: string) => ({ url: chemin, donnees: new Uint8Array(0), nom: chemin })),
   };
   (globalThis as any).window = { api };
   (globalThis as any).fetch = vi.fn(async (url: string) => ({
