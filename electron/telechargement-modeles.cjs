@@ -121,6 +121,38 @@ function avancement({ faits = [], courant = null, octetsRecus = 0, file = [] }) 
 
 // ── Le tuyau ────────────────────────────────────────────────────────────────────
 
+// ═══ UN SERVEUR QUI SE TAIT N'EST PAS UNE ERREUR, POUR NODE ═══
+//
+// MESURÉ LE 2026-12-19, sur un serveur local : il envoie quarante mille octets puis se tait, ou ne répond
+// pas du tout. Aucune des deux promesses n'était tenue après quatre-vingt-dix secondes, et rien dans Node
+// ne l'aurait jamais fait : une connexion ouverte n'a pas d'échéance. La barre restait où elle était, et
+// tout autre modèle répondait « Un téléchargement est déjà en cours ».
+
+/** Combien de temps un serveur peut se taire, connexion comprise. */
+const SILENCE_MS = 60_000;
+const TOURS = 6;
+
+/**
+ * Appelle `seTait` quand rien n'a été entendu pendant `ms`.
+ *
+ * COMPTÉ EN TOURS, ET NON À L'HEURE : une machine qui a dormi une heure n'a vu passer qu'un tour, et le
+ * serveur a encore les suivants pour reprendre.
+ *
+ * @param {number} ms
+ * @param {() => void} seTait
+ */
+function guetterLeSilence(ms, seTait) {
+  let muets = 0;
+  const tour = setInterval(() => {
+    muets += 1;
+    if (muets >= TOURS) { clearInterval(tour); seTait(); }
+  }, ms / TOURS);
+  return { entendu: () => { muets = 0; }, finir: () => clearInterval(tour) };
+}
+
+/** @param {number} ms */
+const messageDeSilence = (ms) => `Le serveur n'envoie plus rien depuis ${Math.round(ms / 1000)} s. Relancez : ce qui est arrivé est gardé.`;
+
 /**
  * Télécharge une URL vers un fichier, en flux.
  *
@@ -141,6 +173,12 @@ function avancement({ faits = [], courant = null, octetsRecus = 0, file = [] }) 
  * c'est l'hôte final qui honore la plage, jamais `github.com`, donc l'en-tête doit traverser la
  * redirection ; et une plage demandée qui revient en `200` n'a pas été honorée, auquel cas on
  * tronque au lieu d'ajouter.
+ *
+ * ET UN PARTIEL COMPLET N'EST PAS UNE IMPASSE. Il l'était : Attic arrêtée pendant l'extraction, ou le
+ * disque plein à ce moment, laisse une archive entière sous son nom de partiel. La requête suivante
+ * demandait alors la plage qui commence à la fin, le serveur rendait `416`, et le modèle ne pouvait plus
+ * être pris tant qu'on n'effaçait pas le fichier à la main. Mesuré sur un serveur local et sur GitHub le
+ * 2026-12-19 : le `416` porte la taille totale, qui dit si tout est là ou s'il faut repartir de zéro.
  */
 /**
  * L'empreinte d'un fichier, lue sur le disque plutôt que calculée au vol.
@@ -164,14 +202,31 @@ function empreinteDuFichier(chemin) {
  *
  * @param {string} url
  * @param {string} destination
- * @param {{ onProgress?: (recus: number) => void, signal?: AbortSignal, profondeur?: number, deja?: number, plage?: number }} [o]
+ * @param {{ onProgress?: (recus: number) => void, signal?: AbortSignal, profondeur?: number, deja?: number, plage?: number, silenceMs?: number }} [o]
  * @returns {Promise<{ ok: true, temporaire: string, destination: string, sha256: string | null, octets: number }
  *   | { ok: false, annule: true, erreur?: string, temporaire?: string }
  *   | { ok: false, annule?: false, erreur: string, temporaire?: string }>}
  */
 function telechargerFichier(url, destination, o = {}) {
-  const { onProgress = () => {}, signal, profondeur = 0, deja = 0 } = o;
-  return new Promise((resolve) => {
+  const { onProgress = () => {}, signal, profondeur = 0, deja = 0, silenceMs = SILENCE_MS } = o;
+  return new Promise((resoudre) => {
+    /** @type {typeof resoudre} */
+    const resolve = (rendu) => {
+      guet?.finir();
+      signal?.removeEventListener("abort", surAnnulation);
+      resoudre(rendu);
+    };
+    /** @type {ReturnType<typeof guetterLeSilence> | undefined} */
+    let guet;
+    // AVANT LA RÉPONSE, SEULE LA REQUÊTE EST À FERMER ; après elle, il y a aussi un fichier, et
+    // `abandonner` change. L'arrêt n'était écouté qu'à partir de la réponse : demandé pendant la
+    // connexion, il laissait descendre le modèle entier avant de répondre « Annulé ».
+    let abandonner = (/** @type {string} */ erreur, annule = false) => {
+      req.destroy();
+      resolve({ ok: false, erreur, annule, temporaire });
+    };
+    const surAnnulation = () => abandonner("Annulé", true);
+
     if (profondeur > 5) return resolve({ ok: false, erreur: "Trop de redirections" });
     if (signal?.aborted) return resolve({ ok: false, annule: true });
 
@@ -190,13 +245,19 @@ function telechargerFichier(url, destination, o = {}) {
     const debut = o.plage ?? (fs.existsSync(temporaire) ? fs.statSync(temporaire).size : 0);
     const entetes = { "User-Agent": "Attic", ...(debut > 0 ? { Range: `bytes=${debut}-` } : {}) };
 
-    // ARRÊTÉ AVANT QUE LE SERVEUR RÉPONDE : l'écouteur de plus bas n'existe pas encore, et un signal déjà
-    // annulé ne rappelle personne. Le fichier descendait alors en entier avant d'être abandonné.
-    const avantReponse = () => { req.destroy(); resolve({ ok: false, erreur: "Annulé", annule: true, temporaire }); };
-    signal?.addEventListener?.("abort", avantReponse, { once: true });
+    const achever = async () => {
+      guet?.finir();
+      // L'EMPREINTE SE LIT SUR LE DISQUE, et non au fil de l'eau. Une reprise devrait sinon
+      // réamorcer le calcul sur ce qui était déjà écrit, ce qui ferait deux chemins au lieu
+      // d'un ; et lire le fichier achevé vérifie ce qui est VRAIMENT là, non ce qu'on croit y
+      // avoir mis. Le prix est une relecture, quelques secondes sur le plus gros modèle.
+      const sha256 = await empreinteDuFichier(temporaire);
+      const octets = fs.existsSync(temporaire) ? fs.statSync(temporaire).size : 0;
+      resolve({ ok: true, temporaire, destination, sha256, octets: deja + octets });
+    };
 
     const req = mod.get(cible, { headers: entetes }, (res) => {
-      signal?.removeEventListener?.("abort", avantReponse);
+      guet?.entendu();
       // Une réponse obtenue par `get` porte toujours son statut, que TypeScript dit facultatif : il
       // ne manque qu'à une requête reçue par un serveur. D'où les transtypages.
       if (/** @type {number} */ (res.statusCode) >= 300 && /** @type {number} */ (res.statusCode) < 400 && res.headers.location) {
@@ -209,9 +270,16 @@ function telechargerFichier(url, destination, o = {}) {
         return resolve(telechargerFichier(new URL(res.headers.location, cible).href, destination,
           { ...o, profondeur: profondeur + 1, plage: debut }));
       }
+      // RIEN APRÈS CE QU'ON A DÉJÀ : ou bien tout est là, ou bien ce n'est pas le même fichier.
+      if (res.statusCode === 416 && debut > 0) {
+        res.resume();
+        const total = Number(/\/(\d+)$/.exec(res.headers["content-range"] ?? "")?.[1]);
+        if (total === debut) return void achever();
+        return resolve(telechargerFichier(url, destination, { ...o, plage: 0 }));
+      }
       if (res.statusCode !== 200 && res.statusCode !== 206) {
         res.resume();
-        return resolve({ ok: false, erreur: `HTTP ${res.statusCode} sur ${url}` });
+        return resolve({ ok: false, erreur: `HTTP ${res.statusCode} sur ${cible.hostname}` });
       }
 
       // UNE PLAGE DEMANDÉE QUI REVIENT EN 200 N'A PAS ÉTÉ HONORÉE : le corps est le fichier
@@ -221,7 +289,7 @@ function telechargerFichier(url, destination, o = {}) {
       const sortie = fs.createWriteStream(temporaire, reprise ? { flags: "a" } : {});
       let recus = deja + (reprise ? debut : 0);
       let fini = false;
-      const abandonner = (/** @type {string} */ erreur, annule = false) => {
+      abandonner = (erreur, annule = false) => {
         if (fini) return;
         fini = true;
         res.destroy();
@@ -239,28 +307,20 @@ function telechargerFichier(url, destination, o = {}) {
         else sortie.once("close", rendre);
         sortie.destroy();
       };
-      const surAnnulation = () => abandonner("Annulé", true);
-      signal?.addEventListener?.("abort", surAnnulation, { once: true });
 
-      res.on("data", (bloc) => { recus += bloc.length; onProgress(recus); });
+      res.on("data", (bloc) => { guet?.entendu(); recus += bloc.length; onProgress(recus); });
       res.on("error", (err) => abandonner(err.message));
       sortie.on("error", (err) => abandonner(err.message));
       res.pipe(sortie);
-      sortie.on("finish", async () => {
-        signal?.removeEventListener?.("abort", surAnnulation);
-        if (signal?.aborted) return abandonner("Annulé", true);
+      sortie.on("finish", () => {
         if (fini) return;
         fini = true;
-        // L'EMPREINTE SE LIT SUR LE DISQUE, et non au fil de l'eau. Une reprise devrait sinon
-        // réamorcer le calcul sur ce qui était déjà écrit, ce qui ferait deux chemins au lieu
-        // d'un ; et lire le fichier achevé vérifie ce qui est VRAIMENT là, non ce qu'on croit y
-        // avoir mis. Le prix est une relecture, quelques secondes sur le plus gros modèle.
-        const sha256 = await empreinteDuFichier(temporaire);
-        const octets = fs.existsSync(temporaire) ? fs.statSync(temporaire).size : 0;
-        resolve({ ok: true, temporaire, destination, sha256, octets: deja + octets });
+        void achever();
       });
     });
     req.on("error", (err) => resolve({ ok: false, erreur: err.message, temporaire }));
+    signal?.addEventListener("abort", surAnnulation, { once: true });
+    guet = guetterLeSilence(silenceMs, () => abandonner(messageDeSilence(silenceMs)));
   });
 }
 
@@ -276,4 +336,4 @@ function poser(temporaire, destination) {
   fs.renameSync(temporaire, destination);
 }
 
-module.exports = { inventaire, avancement, fichierPresent, telechargerFichier, poser };
+module.exports = { inventaire, avancement, fichierPresent, telechargerFichier, poser, guetterLeSilence, messageDeSilence, SILENCE_MS };

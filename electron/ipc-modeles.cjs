@@ -38,7 +38,7 @@ const { sondesRessources } = require("./chemins-ressources.cjs");
 const { extraireArchive } = require("./extraire-archive.cjs");
 const {
   inventaire: inventaireModeles, avancement: avancementModeles,
-  telechargerFichier, poser: poserFichier,
+  telechargerFichier, poser: poserFichier, guetterLeSilence, SILENCE_MS,
 } = require("./telechargement-modeles.cjs");
 
 /**
@@ -87,15 +87,20 @@ function installerIpcModeles({ ipcMain, contexteRessources, dossierRessourcesUti
         // Une réponse obtenue par `get` porte toujours son statut, que TypeScript dit facultatif :
         // il ne manque qu'à une requête reçue par un serveur. D'où les transtypages.
         if (/** @type {number} */ (res.statusCode) >= 300 && /** @type {number} */ (res.statusCode) < 400 && res.headers.location) {
+          guet.finir();
           const suivante = new UrlModele(res.headers.location, url);
           return resolve(telechargerRedirections(suivante, profondeur + 1));
         }
         /** @type {Buffer[]} */
         const chunks = [];
-        res.on("data", (c) => chunks.push(c));
-        res.on("end", () => resolve({ donnees: Buffer.concat(chunks), statut: res.statusCode }));
+        res.on("data", (c) => { guet.entendu(); chunks.push(c); });
+        res.on("end", () => { guet.finir(); resolve({ donnees: Buffer.concat(chunks), statut: res.statusCode }); });
+        // Une coupure en cours de réponse ne se dit qu'ici : sans écouteur, Node la tait, et l'appel attend.
+        res.on("error", rompre);
       });
-      req.on("error", (err) => resolve({ erreur: err.message }));
+      const rompre = (/** @type {Error} */ err) => { guet.finir(); resolve({ erreur: err.message }); };
+      req.on("error", rompre);
+      const guet = guetterLeSilence(SILENCE_MS, () => req.destroy(new Error(`${url.hostname} n'envoie plus rien depuis ${SILENCE_MS / 1000} s`)));
     });
   }
   // LA PREMIÈRE ADRESSE EST CELLE D'UN POINT DE CONTRÔLE PUBLIÉ (D13-A) : voir `hotes-telechargement.cjs`.
