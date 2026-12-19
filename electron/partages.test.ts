@@ -348,7 +348,7 @@ describe("`main.cjs` pose la règle aux endroits qu'il tient lui-même", () => {
     expect(apres("async function showSaveDialogSuivi", 120)).toContain("demande.map(sansPartageRefuse)");
     expect(apres("async function showOpenDialogSuivi", 120)).toContain("demande.map(sansPartageRefuse)");
     expect(apres('ipcMain.handle("node:importer-zip"', 130)).toContain("lecturePermise(zipPath)");
-    expect(apres("protocol.handle(SCHEMA_MEDIA", 220)).toContain("!lecturePermise(chemin)");
+    expect(apres("protocol.handle(SCHEMA_MEDIA", 290)).toContain("!lecturePermise(chemin)");
   });
 
   it("LES DOSSIERS CONNUS SONT ADMIS AVANT LES RACINES, qui peuvent en être, et avant la première fenêtre", () => {

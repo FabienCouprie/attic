@@ -61,6 +61,7 @@ const { creerBoiteDuLancement } = require("./boite-du-lancement.cjs");
 const { installerEcrituresInterrompues } = require("./ecritures-interrompues.cjs");
 const { installerPrincipalOccupe } = require("./principal-occupe.cjs");
 const { installerVeilleur, proposDeLaMortFigee } = require("./veilleur-principal.cjs");
+const { creerReleve } = require("./releve-des-fonctions.cjs");
 
 /** La mort du processus graphique à laquelle Chromium ferme l'application. Mesuré deux fois. */
 const MORT_GPU_FATALE = 6;
@@ -390,9 +391,11 @@ function constaterInterruption({ journal, etat, precedente, maintenant = new Dat
  * AVANT la première fenêtre : une fenêtre née plus tôt échapperait à `browser-window-created`, et le
  * journal ne se fermerait pas avec elle.
  *
- * @param {{ electron: typeof import("electron"), dev: boolean, proc?: NodeJS.Process, systemeFichiers?: typeof fs }} options
+ * `releve` suit les fonctions que le principal exécute, et nomme ce qui le bloque (D77-A).
+ *
+ * @param {{ electron: typeof import("electron"), dev: boolean, releve?: ReturnType<typeof creerReleve>, proc?: NodeJS.Process, systemeFichiers?: typeof fs }} options
  */
-function installerPlantages({ electron, dev, proc = process, systemeFichiers = fs }) {
+function installerPlantages({ electron, dev, releve = creerReleve(), proc = process, systemeFichiers = fs }) {
   const { app, BrowserWindow, dialog, ipcMain, shell, clipboard, session } = electron;
   const journal = creerJournal({ dossier: app.getPath("userData"), fs: systemeFichiers });
   // LA SÉANCE PRÉCÉDENTE, telle que le journal vient de relire ses lignes.
@@ -426,14 +429,15 @@ function installerPlantages({ electron, dev, proc = process, systemeFichiers = f
   // en un fichier coupé aussi, et ses canaux s'installent depuis `main.cjs` (`lots-en-cours.cjs`).
   const ecritures = installerEcrituresInterrompues({ app, journal, langue: () => etat.langue, lancement: boiteDuLancement, sf: systemeFichiers });
   installerEcouteurs({ app, BrowserWindow, dialog: boite, session, journal, etat, proc, ouvrirJournal: fenetre.ouvrir,
-    estLeJournal: fenetre.estLeJournal, estUneBoite: boite.estUneBoite });
+    estLeJournal: fenetre.estLeJournal, estUneBoite: boite.estUneBoite,
+    repeter: (f, ms) => setInterval(releve.suivre("flushStorageData", f), ms) });
   // D68-A : un blocage s'écrit pendant qu'il dure, par un fil veilleur qui lit le battement du témoin de
   // D31-A ; une séance morte pendant un blocage se dit au lancement. Voir `veilleur-principal.cjs`.
-  const veilleur = installerVeilleur({ app, chemin: journal.chemin, etat });
+  const veilleur = installerVeilleur({ app, chemin: journal.chemin, etat, releve });
   // D31-A : un principal occupé plus de 2 s s'écrit au journal, une mise en veille aussi, à titre
   // d'information. Voir `principal-occupe.cjs`.
   installerPrincipalOccupe({ app, ipcMain, noter: (niveau, cle, valeurs) => journal.noter({
-    niveau, source: "principal", cle, valeurs, message: T.formuler(etat.langue, cle, valeurs) }), battre: veilleur.battre, eveil: veilleur.eveil });
+    niveau, source: "principal", cle, valeurs, message: T.formuler(etat.langue, cle, valeurs) }), battre: veilleur.battre, eveil: veilleur.eveil, relever: releve.relever });
   // LA BOÎTE ET L'ÉTAT servent aussi aux liens externes (D12-A) : voir `liens-externes.cjs`.
   return { journal, etat, fenetre, boite, registreEcritures: ecritures.registre, installerIpcLots: ecritures.installerIpcLots };
 }

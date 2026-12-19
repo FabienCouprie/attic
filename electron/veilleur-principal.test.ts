@@ -15,11 +15,12 @@ import { join } from "node:path";
 import * as fs from "node:fs";
 
 const requerir = createRequire(import.meta.url);
-const { SEUIL_VEILLE_MS, MARQUE, creerVeille, creerCompteur, ligneDeBlocage, installerVeilleur } = requerir("./veilleur-principal.cjs");
+const { SEUIL_VEILLE_MS, MARQUE, creerVeille, creerCompteur, lignesDeBlocage, installerVeilleur } = requerir("./veilleur-principal.cjs");
 const { creerJournal, seancePrecedente } = requerir("./journal-plantages.cjs");
 const { constaterInterruption } = requerir("./plantages.cjs");
 const { surveillerLeRetard, installerPrincipalOccupe, SEUIL_MS, PERIODE_MS } = requerir("./principal-occupe.cjs");
 const T = requerir("./plantages-textes.cjs");
+const { creerReleve } = requerir("./releve-des-fonctions.cjs");
 
 describe("le tour du veilleur", () => {
   /** Fait tourner le veilleur toutes les `pas` ms, avec le battement que rend `battement(t)`. */
@@ -112,14 +113,20 @@ describe("la ligne d'un blocage, et la séance qui meurt pendant lui", () => {
   const depuis = new Date(2026, 11, 14, 21, 33, 4).getTime();
   const maintenant = depuis + 3000;
 
-  it("est une ligne du journal : niveau, source, clé, début et heure lisible, dans la langue donnée", () => {
-    const texte = ligneDeBlocage({ depuis, maintenant, langue: "fr" });
+  const cause = { cle: "principal.cause", valeurs: { noms: "doc:ouvrir" } };
+
+  it("est une ligne du journal : niveau, source, clé, début et heure lisible, dans la langue donnée, puis sa cause", () => {
+    const texte = lignesDeBlocage({ depuis, maintenant, langue: "fr", cause });
     expect(texte.endsWith("\n")).toBe(true);
-    const e = JSON.parse(texte);
+    const [e, c] = texte.trim().split("\n").map((x: string) => JSON.parse(x));
+    expect(c).toEqual({ t: new Date(maintenant).toISOString(), niveau: "avertissement", source: "principal",
+      message: "Cause du blocage : doc:ouvrir.", ...cause });
     expect(e).toMatchObject({ niveau: "avertissement", source: "principal", cle: "principal.fige",
       t: new Date(maintenant).toISOString(), valeurs: { depuis: "21:33:04", debut: new Date(depuis).toISOString() } });
     expect(e.message).toBe("Le processus principal est occupé depuis 21:33:04, et le blocage dure encore : la fenêtre ne répond plus aux clics.");
-    expect(JSON.parse(ligneDeBlocage({ depuis, maintenant, langue: "en" })).message).toContain("busy since 21:33:04");
+    const anglais = lignesDeBlocage({ depuis, maintenant, langue: "en", cause });
+    expect(anglais).toContain("busy since 21:33:04");
+    expect(anglais).toContain("Cause of the block: doc:ouvrir.");
   });
 
   /** Un journal relu d'un dossier jetable, dont le fichier porte ces lignes. */
@@ -133,7 +140,7 @@ describe("la ligne d'un blocage, et la séance qui meurt pendant lui", () => {
   const l = (cle: string, t = "2026-12-14T20:00:00.000Z", valeurs?: object) => ({ t, niveau: "avertissement", source: "principal", message: cle, cle, valeurs });
 
   it("UNE SÉANCE DONT LE BLOCAGE N'A PAS DE FIN EST MORTE PENDANT LUI : la ligne du fil, relue, le dit", () => {
-    const p = relire([l("demarrage")], ligneDeBlocage({ depuis, maintenant, langue: "fr" }));
+    const p = relire([l("demarrage")], lignesDeBlocage({ depuis, maintenant, langue: "fr", cause }));
     expect(p).toEqual({ finie: false, derniere: new Date(maintenant).toISOString(), figee: new Date(depuis).toISOString() });
   });
 
@@ -185,13 +192,17 @@ describe("installerVeilleur : le fil, son battement, sa langue", () => {
     const f = fil();
     const creerFil = vi.fn(() => f);
     const etat = { langue: "fr" };
-    const v = installerVeilleur({ app, chemin: "C:/profil/plantages.log", etat, creerFil });
+    const releve = creerReleve();
+    releve.suivre("doc:ouvrir", () => {});
+    const v = installerVeilleur({ app, chemin: "C:/profil/plantages.log", etat, creerFil, releve });
     expect(creerFil).not.toHaveBeenCalled();
     await Promise.resolve(); await Promise.resolve();
     expect(creerFil).toHaveBeenCalledTimes(1);
     const [fichier, { workerData }] = creerFil.mock.calls[0] as unknown as [string, { workerData: Record<string, unknown> }];
     expect(fichier).toMatch(/veilleur-principal\.cjs$/);
     expect(workerData).toMatchObject({ marque: MARQUE, chemin: "C:/profil/plantages.log", langue: "fr", seuilMs: SEUIL_VEILLE_MS });
+    expect(workerData.noms).toEqual(["doc:ouvrir"]);
+    expect(workerData.fonctions).toBe(releve.vue.buffer);
     expect(f.unref).toHaveBeenCalled();
     const vue = new Int32Array(workerData.battement as SharedArrayBuffer);
     v.battre(); v.battre();
@@ -203,7 +214,11 @@ describe("installerVeilleur : le fil, son battement, sa langue", () => {
     etat.langue = "en";
     v.battre(); v.battre();
     expect(f.postMessage).toHaveBeenCalledTimes(1);
-    expect(f.postMessage).toHaveBeenCalledWith({ langue: "en" });
+    expect(f.postMessage).toHaveBeenLastCalledWith({ langue: "en", noms: ["doc:ouvrir"] });
+    releve.suivre("flushStorageData", () => {});
+    v.battre(); v.battre();
+    expect(f.postMessage, "une fonction suivie après le départ du fil lui est annoncée").toHaveBeenCalledTimes(2);
+    expect(f.postMessage).toHaveBeenLastCalledWith({ langue: "en", noms: ["doc:ouvrir", "flushStorageData"] });
     app.emit("will-quit");
     expect(f.terminate).toHaveBeenCalled();
   });
@@ -253,7 +268,8 @@ describe("installerVeilleur : le fil, son battement, sa langue", () => {
 
   it("plantages.cjs donne au témoin le battement du veilleur", () => {
     const source = readFileSync(new URL("./plantages.cjs", import.meta.url), "utf8");
-    expect(source).toMatch(/installerPrincipalOccupe\(\{[\s\S]*?battre: veilleur\.battre, eveil: veilleur\.eveil \}\)/);
+    expect(source).toMatch(/installerPrincipalOccupe\(\{[\s\S]*?battre: veilleur\.battre, eveil: veilleur\.eveil, relever: releve\.relever \}\)/);
+    expect(source).toMatch(/installerVeilleur\(\{ [^}]*\breleve \}\)/);
   });
 
   it("SUR UN VRAI FIL, LE BLOCAGE DU FIL DES CAS S'ÉCRIT PENDANT QU'IL DURE, une fois, et pas sans blocage", async () => {
@@ -261,7 +277,11 @@ describe("installerVeilleur : le fil, son battement, sa langue", () => {
     const chemin = join(dossier, "plantages.log");
     const app = application();
     // La période et le seuil sont réduits ici pour que le cas reste bref ; le calcul est le même.
-    const v = installerVeilleur({ app, chemin, etat: { langue: "fr" }, periodeMs: 20, seuilMs: 300 });
+    const releve = creerReleve();
+    const v = installerVeilleur({ app, chemin, etat: { langue: "fr" }, periodeMs: 20, seuilMs: 300, releve });
+    // Suivie APRÈS le départ du fil : son nom lui arrive par un battement.
+    await Promise.resolve(); await Promise.resolve();
+    const tenir = releve.suivre("doc:ouvrir", (ms: number) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { /* le fil des cas tenu, comme le principal */ } });
     const battement = setInterval(v.battre, 20);
     try {
       await new Promise((r) => setTimeout(r, 600));
@@ -269,11 +289,12 @@ describe("installerVeilleur : le fil, son battement, sa langue", () => {
       const tenu = Date.now();
       const compte = v.eveil();
       expect(compte, "le fil compte").toBeGreaterThan(0);
-      while (Date.now() - tenu < 900) { /* le fil des cas tenu, comme le principal */ }
+      tenir(900);
       expect(v.eveil() - compte, "il compte aussi pendant que ce fil-ci est tenu").toBeGreaterThanOrEqual(600);
       const lignes = readFileSync(chemin, "utf8").trim().split("\n").map((x) => JSON.parse(x));
-      expect(lignes, "écrite PENDANT le blocage : ce fil n'a pas encore rendu la main").toHaveLength(1);
+      expect(lignes, "écrites PENDANT le blocage : ce fil n'a pas encore rendu la main").toHaveLength(2);
       expect(lignes[0].cle).toBe("principal.fige");
+      expect(lignes[1], "et ce qui le tient est nommé").toMatchObject({ cle: "principal.cause", message: "Cause du blocage : doc:ouvrir." });
       const debut = Date.parse(lignes[0].valeurs.debut);
       expect(debut).toBeGreaterThanOrEqual(tenu - 200);
       expect(debut).toBeLessThanOrEqual(tenu + 50);

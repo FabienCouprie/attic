@@ -14,7 +14,7 @@ import { join } from "node:path";
 
 const exiger = createRequire(import.meta.url);
 const { creerBoiteDuLancement, optionsDesPropos } = exiger("./boite-du-lancement.cjs");
-const { proposDeLaMortFigee, ligneDeBlocage } = exiger("./veilleur-principal.cjs");
+const { proposDeLaMortFigee, lignesDeBlocage } = exiger("./veilleur-principal.cjs");
 const { proposDesConstats, DOSSIER_DU_REGISTRE } = exiger("./ecritures-interrompues.cjs");
 const T = exiger("./plantages-textes.cjs");
 
@@ -152,7 +152,7 @@ describe("après une séance tuée figée pendant une écriture", () => {
     const avant = creerJournal({ dossier: profil, fs });
     avant.noter({ niveau: "info", source: "principal", cle: "demarrage", valeurs: {}, message: "départ" });
     const maintenant = Date.now();
-    fs.appendFileSync(avant.chemin, ligneDeBlocage({ depuis: maintenant - 3000, maintenant, langue: "fr" }));
+    fs.appendFileSync(avant.chemin, lignesDeBlocage({ depuis: maintenant - 3000, maintenant, langue: "fr", cause: { cle: "principal.cause", valeurs: { noms: "doc:ouvrir" } } }));
     const cible = join(profil, "export.wav");
     const temporaire = `${cible}.1-a-1.attic-tmp`;
     fs.writeFileSync(temporaire, "coupé");
