@@ -160,7 +160,7 @@ export const fiches: FicheAudio[] = ([
         // LE PAQUET DE BRUITAGE, NOMMÉ ET NON DEVINÉ. Le moteur sert aussi le nœud musical, qui
         // emploie l'autre variante ; c'est ce nom qui les sépare.
         const rep = await api.genererStableAudio3({
-          prompt, seconds, steps, seed, modelPath: "", paquet: "sfx",
+          prompt, seconds, steps, seed, paquet: "sfx",
           calcul: ctx.paramTexte("Calcul", "auto") || "auto",
         });
         if (!rep?.ok) {

@@ -3,7 +3,7 @@
   "private": true,
   "license": "GPL-3.0-or-later",
   "version": "5.1.3",
-  "description": "Visual node-editor for AI-powered music and sound design — 565 nodes, local ML models, bilingual FR/EN.",
+  "description": "Visual node-editor for AI-powered music and sound design — 566 nodes, local ML models, bilingual FR/EN.",
   "engines": {
     "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
   },
@@ -55,7 +55,7 @@
     "test:watch": "vitest",
     "smoke": "node scripts/smoke-test.cjs",
     "test:e2e": "playwright test",
-    "test:electron": "playwright test tests-e2e/pont-electron-vivant.spec.ts tests-e2e/gestes-pendant-un-run-dans-electron.spec.ts tests-e2e/navigation-et-pont-dans-application.spec.ts tests-e2e/liens-externes-dans-application.spec.ts tests-e2e/csp-dans-application.spec.ts tests-e2e/sorties-de-la-page-dans-application.spec.ts tests-e2e/permissions-dans-application.spec.ts tests-e2e/cadre-sans-fichiers-locaux-dans-application.spec.ts tests-e2e/retour-des-noeuds-installes.spec.ts tests-e2e/fichiers-hors-application-dans-application.spec.ts tests-e2e/reglages-du-principal-dans-application.spec.ts tests-e2e/export-zip-dans-application.spec.ts tests-e2e/moteurs-du-paquet-dans-application.spec.ts tests-e2e/programmes-du-dossier-courant.spec.ts tests-e2e/dossiers-reseau-dans-application.spec.ts",
+    "test:electron": "playwright test tests-e2e/pont-electron-vivant.spec.ts tests-e2e/gestes-pendant-un-run-dans-electron.spec.ts tests-e2e/navigation-et-pont-dans-application.spec.ts tests-e2e/liens-externes-dans-application.spec.ts tests-e2e/csp-dans-application.spec.ts tests-e2e/sorties-de-la-page-dans-application.spec.ts tests-e2e/permissions-dans-application.spec.ts tests-e2e/cadre-sans-fichiers-locaux-dans-application.spec.ts tests-e2e/retour-des-noeuds-installes.spec.ts tests-e2e/fichiers-hors-application-dans-application.spec.ts tests-e2e/reglages-du-principal-dans-application.spec.ts tests-e2e/export-zip-dans-application.spec.ts tests-e2e/moteurs-du-paquet-dans-application.spec.ts tests-e2e/programmes-du-dossier-courant.spec.ts tests-e2e/modeles-dans-leurs-dossiers.spec.ts tests-e2e/dossiers-reseau-dans-application.spec.ts",
     "test:empreintes": "playwright test tests-e2e/empreintes.spec.ts",
     "lint": "oxlint",
     "types": "node scripts/types.mjs",

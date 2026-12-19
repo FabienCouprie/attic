@@ -128,7 +128,8 @@ describe("ce qui ne change pas", () => {
 
   it("« Chemin modèle » l'emporte sur le modèle téléchargé", async () => {
     poser(modeleLeger("sdxs-512"), racine);
-    const choisi = path.join(racine, "un-autre-paquet");
+    // Sous `oonx/` : un modèle désigné ne se prend que dans les dossiers de modèles (D16-A).
+    const choisi = path.join(racine, "oonx", "un-autre-paquet");
     fs.mkdirSync(choisi);
     await canal("sdxs-image:generer", { empaquete: true, racineRessources: racine })({ prompt: "x", seed: 0, modelPath: choisi });
     expect(recus).toEqual([choisi]);

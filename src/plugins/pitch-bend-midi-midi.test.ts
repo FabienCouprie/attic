@@ -58,7 +58,7 @@ const EPROUVES: Record<string, Cas> = {
   "transposeur-quantiseur-midi": {}, "arpegiateur-midi": {}, "jointure-midi": {}, "boucle-midi": {},
   "sortie-midi": {}, "point-ecoute-midi": {}, "groove-midi": {}, "sampler-midi": {}, "clavier-apprentissage": {},
   "vitesse-midi": {}, "midi-vers-sequence": {}, "sampler-multizones": {}, "repartiteur-midi": {}, "melangeur-midi": {},
-  "separateur-midi-canaux": {}, "panoramique-midi": {}, "drum-synth": {}, "voicings-accords": {},
+  "separateur-midi-canaux": {}, "panoramique-midi": {}, "drum-synth": {}, "voicings-accords": {}, "midi-envers": {},
   "harmonie-negative": { sens: -1 },
   // La première mesure joue : le la, qui y part, est gardé.
   "masque-activite": { autres: { 1: harmonie, 2: () => "v  x.x." }, reglages: { Voix: "v" } },

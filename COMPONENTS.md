@@ -3,14 +3,14 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **565 components** in **7 categories** and **67 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **566 components** in **7 categories** and **67 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
 | Category | Components | Families |
 |---|---:|---|
 | [Inputs](#inputs) | 127 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (2) · [Fractals](#fractals) (7) · [Gen AI MIDI (SkyTNT)](#gen-ai-midi-skytnt) (2) · [Gen AI MIDI (text2midi)](#gen-ai-midi-text2midi) (2) · [Generation](#generation) (33) · [Image](#image) (5) · [Keyboards](#keyboards) (6) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix variant](#soundhelix-variant) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
-| [Processing](#processing) | 258 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (44) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
+| [Processing](#processing) | 259 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (44) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (12) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
 | [Visualization](#visualization) | 48 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (10) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
 | [Outputs](#outputs) | 15 | [Export](#export) (7) · [Monitoring](#monitoring) (8) |
 | [Collections](#collections) | 14 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (6) · [Export](#export-1) (5) · [Playback](#playback) (1) |
@@ -1774,7 +1774,7 @@ Loads an SVG file from the inspector and rasterizes it to a PNG image at the cho
 
 *Generates a 512×512 image from a text prompt using SDXS-512 (ONNX, 1 step, local).*
 
-Generates a 512×512 image from a text prompt using SDXS-512 (1-step distilled UNet + TAESD decoder, int8-quantized, ~680 MB). Runs in the main process. The “Compute” parameter picks the device, and can name one of the machine's graphics cards. Once the model is open, an image takes a third of a second on a dedicated graphics card with six gigabytes, about eight seconds on an integrated graphics chip, a dozen seconds on the processor; the first image costs a few more seconds on the dedicated card, about twenty on the integrated chip, while the driver compiles. The model is fetched from the models panel. A personal bundle is given by the “Model path” parameter. The model expects an English prompt.
+Generates a 512×512 image from a text prompt using SDXS-512 (1-step distilled UNet + TAESD decoder, int8-quantized, ~680 MB). Runs in the main process. The “Compute” parameter picks the device, and can name one of the machine's graphics cards. Once the model is open, an image takes a third of a second on a dedicated graphics card with six gigabytes, about eight seconds on an integrated graphics chip, a dozen seconds on the processor; the first image costs a few more seconds on the dedicated card, about twenty on the integrated chip, while the driver compiles. The model is fetched from the models panel. Another bundle is kept in the models folder, under oonx/, and chosen with the “Model path” parameter. The model expects an English prompt.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -1785,7 +1785,7 @@ Generates a 512×512 image from a text prompt using SDXS-512 (1-step distilled U
 |---|---|---|---|---|
 | Prompt | text | `a red apple on a wooden table, photo` |  | Text description of the image to generate (English for best results). |
 | Seed | slider | -1 | -1 – 999999, step 1 | Random seed. -1 = random. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
-| Model path | folder | — |  | Folder of the SDXS-512 bundle (empty = bundled model in resources/oonx/sdxs-512-texte-image). |
+| Model path | folder | — |  | Folder of an SDXS-512 bundle kept in the models folder, under oonx/ (empty = bundled model in resources/oonx/sdxs-512-texte-image). A folder taken elsewhere is refused. |
 | Compute | choice | Automatic | Automatic / Graphics card / Processor | The compute device. On a dedicated graphics card with six gigabytes, the image renders in a third of a second, against a dozen seconds on the processor; the first image costs a few seconds more, while the driver compiles. « Automatic » tries the graphics card and falls back to the processor if it refuses the model. « Graphics card » and « Processor » impose one or the other, and report a refusal rather than using the other without warning. On a machine with several cards, the graphics card is the one the system designates as the highest-performing. The machine's cards follow in the list, by name, to impose another one; a graph that names a card absent from the machine where it opens refuses to run rather than take another. On Linux, where DirectML does not exist, no card is offered, « Graphics card » refuses and « Automatic » computes on the processor. |
 
 #### Text to image (Klein)
@@ -7390,6 +7390,7 @@ Removes a share of the notes at random, but reproducibly. This is live-coding's 
 | [Random Slice](#random-slice) | Slices a track into equal parts and rearranges them (random, original or reverse order). |
 | [Retrograde and Palindrome](#retrograde-and-palindrome) | Plays a pattern backwards, or there and back. |
 | [Reverse Playback](#reverse-playback) | Plays the track from end to start. |
+| [Reversed MIDI](#reversed-midi) | Plays a whole MIDI file backwards, with its instruments, its drums and its tempos. |
 | [Serial Operations](#serial-operations) | Plays a row's four forms (original, retrograde, inversion, retrograde inversion) and writes its matrix. |
 | [Wavesets (Wishart)](#wavesets-wishart) | Cuts the sound at zero crossings and replays the segments differently. |
 
@@ -7582,6 +7583,25 @@ Reverses the signal in time: the track plays from end to start. Not to be confus
 | output | Audio | audio |  |
 
 *No parameters.*
+
+#### Reversed MIDI
+
+`midi-envers` · Processing → Order and inversions
+
+*Plays a whole MIDI file backwards, with its instruments, its drums and its tempos.*
+
+Reverses a whole MIDI file: the last note is played first, and each note begins where it used to end. The reversed file keeps: • the tracks, their names and their order; • the pitch, duration, velocity and channel of each note, with the instrument it had; • the rhythm of the percussion: a hit on channel 10 is reversed by its attack, and a hit placed on a beat stays on a beat; • the changes of tempo, time signature and key, over the same passages; • the volume, the pan, the other controllers, the pitch bend and the sustain pedal, over the same passages. The piece is reversed around the bar line that closes it. Bar lines therefore stay bar lines; a silence at the end of the file moves to the beginning, and a silence at the beginning moves to the end. Lyrics and texts follow the note they go with. System exclusive messages placed after the first note are removed. Settings: • « Synthesis » chooses how the « Audio » output is rendered; • « Volume » sets the level of the « Audio » output, without changing the « MIDI » output. Outputs: • « Audio » gives the reversed piece, each channel with its instrument. A channel that changes instrument during the piece plays a single one there, the last in the reversed file; • « MIDI » gives the reversed file, with all its instrument changes. The message gives the number of notes and channels, the duration, and the instant of the first note when a silence comes before it.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | MIDI | MIDI |  |
+| output | Audio | audio |  |
+| output | MIDI | MIDI |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Synthesis | choice | Auto | Auto / FM/Oscillators / SoundFont | How the « Audio » output is rendered. Auto takes the SoundFont when an SF2 file is loaded, and FM synthesis otherwise. |
+| Volume | slider | 80 % | 0 – 100 %, step 1 | Level of the « Audio » output. The MIDI file keeps its velocities and volumes. |
 
 #### Serial Operations
 
