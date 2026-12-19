@@ -20,6 +20,9 @@ import { fiches as voix } from "../../plugins/boucle-voix";
 import { fiches as creneau } from "../../plugins/boucle-creneau";
 import { fiches as cercle } from "../../plugins/cercle-boucle";
 import { fiches as collection } from "../../plugins/boucle-collection";
+import { fiches as collectionMidi } from "../../plugins/boucle-collection-midi";
+import { fiches as collectionSequence } from "../../plugins/boucle-collection-sequence";
+import { fiches as collectionParNombre } from "../../plugins/boucle-collection-nombre";
 import { configurerServicesOrchestration, oublierServicesOrchestration } from "../services-orchestration";
 
 const noeud = (id: string, ficheId: string, parametres: Record<string, unknown> = {}): NoeudG =>
@@ -134,11 +137,12 @@ describe("les graines des boucles à passes, transmises par le pilote", () => {
   });
 });
 
-describe("le réglage « Graines » des quatre débuts", () => {
-  const DEBUTS = ["boucle-voix-debut", "boucle-creneau-debut", "cercle-boucle-debut", "boucle-collection-debut"];
+describe("le réglage « Graines » des débuts de boucle à passes", () => {
+  const DEBUTS = ["boucle-voix-debut", "boucle-creneau-debut", "cercle-boucle-debut", "boucle-collection-debut",
+    "boucle-collection-midi-debut", "boucle-collection-sequence-debut", "boucle-collection-nombre-debut"];
 
   it("chaque début le déclare, « Une par passe » par défaut", () => {
-    const toutes = [...voix, ...creneau, ...cercle, ...collection];
+    const toutes = [...voix, ...creneau, ...cercle, ...collection, ...collectionMidi, ...collectionSequence, ...collectionParNombre];
     for (const id of DEBUTS) {
       const reglage = toutes.find((f) => f.id === id)?.parametres.find((p) => p.nom === REGLAGE_GRAINES);
       expect(reglage?.defaut, id).toBe(GRAINES_PAR_PASSE);

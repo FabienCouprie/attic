@@ -25,7 +25,7 @@
 import type { Sequence } from "../audio/sequence";
 import { GRAINES_PAR_TOUR, REGLAGE_GRAINES } from "../core/boucle-graphe";
 import { reglagePartage } from "./fiche";
-import { FICHE_LOT_DEBUT } from "./lotGlobal";
+import { FICHES_LOT_DEBUT } from "./lotGlobal";
 
 export const FICHE_BOUCLE_DEBUT = "boucle-voix-debut";
 export const FICHE_BOUCLE_FIN = "boucle-voix-fin";
@@ -79,7 +79,7 @@ export function grainesDeLaBoucle(
   reglage: string, parTour: string,
 ): "identiques" | "par-passe" | null {
   const ficheId = debut?.data?.ficheId;
-  if (!ficheId || !(FICHES_BOUCLE_DEBUT.includes(ficheId) || ficheId === FICHE_LOT_DEBUT)) return null;
+  if (!ficheId || !(FICHES_BOUCLE_DEBUT.includes(ficheId) || FICHES_LOT_DEBUT.includes(ficheId))) return null;
   const brut = debut?.data?.parametres?.[reglage];
   if (brut === undefined || brut === parTour || LIBELLES_PAR_PASSE.includes(brut)) return "par-passe";
   return "identiques";
@@ -116,6 +116,10 @@ export interface BoucleCourante {
   morceaux: unknown[];
   /** Ce que la fin de boucle a recueilli, une entrée par passe. */
   recoltes: unknown[];
+  /** Ce qui dépend de cette boucle : l'aval de son début et de ses fins. Posé par le pilote. */
+  aval?: ReadonlySet<string>;
+  /** Vrai à la dernière passe que la borne totale accorde, même s'il en reste à demander. Posé par le pilote. */
+  derniere?: boolean;
 }
 
 /**
@@ -186,6 +190,23 @@ export function morceauPour(debutId: string): Sequence | null {
 export function recolterPour(finId: string, valeur: unknown): void {
   const b = boucleDeLaFin(finId);
   if (b) b.recoltes[b.index] = valeur;
+}
+
+/**
+ * La boucle dont ce nœud dépend et qui n'a pas fini, ou null : ce qu'il reçoit n'est alors qu'un morceau.
+ *
+ * POUR QUI ÉCRIT UN FICHIER, et n'a donc pas de seconde chance. Une fin de boucle rend à chaque passe le
+ * morceau de cette passe, et l'ensemble à la dernière seulement. Une fin de lot placée après elle
+ * écrivait dès le premier : une pièce à quatre voix donnait le fichier de sa première voix, et le
+ * résultat entier se voyait refuser la place, « déjà dans le dossier de sortie ». Trouvé le 2026-12-19
+ * en emboîtant les collections et les boucles par voix.
+ *
+ * SEULEMENT POUR CE QUI EN DÉPEND. Un nœud d'une autre branche est servi par le cache dès la seconde
+ * passe : lui dire d'attendre la dernière, c'est lui dire d'attendre une exécution qui ne viendra pas.
+ */
+export function boucleInacheveePour(noeudId: string): BoucleCourante | null {
+  return pile.find((b) => b.aval?.has(noeudId) && !b.derniere
+    && b.index + 1 < Math.min(b.morceaux.length, PASSES_MAX_BOUCLE)) ?? null;
 }
 
 /**

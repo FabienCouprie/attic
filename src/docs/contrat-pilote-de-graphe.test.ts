@@ -292,10 +292,14 @@ describe("le pilote de graphe", () => {
     // LES BOUCLES IMBRIQUÉES Y PRENNENT `semerEtLancer` à chaque cas et `etatDesNoeuds` pour le message
     // de chaque fin ; le début MIDI refermé par une fin de son, dont deux nœuds restent en erreur, y
     // prend `semer` puis `relancerEtAttendre`. Les notes se relisent dans la partition affichée.
+    //
+    // LES BOUCLES DE COLLECTION Y PRENNENT `semerEtLancer` ET `etatDesNoeuds`, dans l'application
+    // construite : le lot écrit sur un vrai disque, et ce sont ses fichiers qui se relisent.
     expect(appelants.sort(), "les appelants déclarés du pilote")
       .toEqual(["billard-sonore-dans-application.spec.ts",
         "boucle-dans-lot-dans-application.spec.ts",
         "boucle-reprise-dans-application.spec.ts",
+        "boucles-de-collection-dans-application.spec.ts",
         "boucles-imbriquees-dans-application.spec.ts", "camelot-image.spec.ts",
         "compositeur-dans-application.spec.ts", "conteneurs-dans-application.spec.ts",
         "copier-coller-annotations-dans-application.spec.ts",

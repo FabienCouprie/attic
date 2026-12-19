@@ -25,6 +25,9 @@ import { fiches as f_ondelettes } from "../ondelettes";
 import { fiches as f_ecosysteme } from "../ecosysteme";
 import { fiches as f_ssp } from "../ssp";
 import { fiches as f_boucleCollection } from "../boucle-collection";
+import { fiches as f_boucleCollectionMidi } from "../boucle-collection-midi";
+import { fiches as f_boucleCollectionSequence } from "../boucle-collection-sequence";
+import { fiches as f_boucleCollectionNombre } from "../boucle-collection-nombre";
 import { fiches as f_multicanal } from "../multicanal";
 import { fiches as f_concret } from "../concret";
 import { fiches as f_objetsSonores } from "../objets-sonores";
@@ -75,6 +78,9 @@ export const fiches = [
   ...f_ecosysteme,
   ...f_ssp,
   ...f_boucleCollection,
+  ...f_boucleCollectionMidi,
+  ...f_boucleCollectionSequence,
+  ...f_boucleCollectionNombre,
   ...f_multicanal,
   ...f_concret,
   ...f_objetsSonores,

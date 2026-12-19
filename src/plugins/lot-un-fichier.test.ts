@@ -67,7 +67,7 @@ const SOURCES = ["un.wav", "deux.wav", "trois.wav", "quatre.wav"].map((nom) => (
 
 /** Un lot de quatre fichiers, et de quoi y jouer une passe. */
 function lot() {
-  const etat: LotCourant = { debutId: "d", index: 0, fichiers: SOURCES, journal: [], nomsEcrits: [], etatsDesFins: new Map(), aLaFin: new Map() };
+  const etat: LotCourant = { debutId: "d", index: 0, fichiers: SOURCES, nomsEcrits: [], etatsDesFins: new Map(), aLaFin: new Map() };
   /** La sortie du lot, comme le pilote la fait : chaque fin clôt ce qu'elle a ouvert. */
   const sortir = async (auBout: boolean) => { for (const clore of etat.aLaFin.values()) await clore(auBout); };
   const passe = (index: number, audio: unknown, api: Partial<PontAuFil> | undefined, autre: Partial<DemandeUnFichier> = {}) => {

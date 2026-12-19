@@ -10,9 +10,11 @@
 // impossible, alors qu'il paraît marcher parfaitement.
 import { describe, expect, it } from "vitest";
 import {
-  EXTENSIONS_AUDIO, FICHE_LOT_DEBUT, assainirNomFichier, fichiersAudio, joindre, lotCourant,
+  EXTENSIONS_AUDIO, FICHE_LOT_DEBUT, assainirNomFichier, fichiersDExtension, joindre, lotCourant,
   nomDeSortie, ordreDuLot, planifierLot, publierLot, trierFichiers,
 } from "./lotGlobal";
+
+const fichiersAudio = (entrees: Parameters<typeof fichiersDExtension>[0]) => fichiersDExtension(entrees, EXTENSIONS_AUDIO);
 
 const noeud = (id: string, ficheId: string, dossier?: string) => ({
   id, data: { ficheId, parametres: dossier === undefined ? {} : { Dossier: dossier } },
@@ -205,7 +207,7 @@ describe("LE NOM VENU DU GRAPHE EST ASSAINI AVANT DE DEVENIR UN CHEMIN", () => {
 describe("l'état ambiant", () => {
   it("se pose, se lit, et s'efface", () => {
     expect(lotCourant()).toBeNull();
-    publierLot({ debutId: "d", index: 1, fichiers: [{ nom: "a.wav", chemin: "C:\\a.wav" }], journal: [], nomsEcrits: [], etatsDesFins: new Map(), aLaFin: new Map() });
+    publierLot({ debutId: "d", index: 1, fichiers: [{ nom: "a.wav", chemin: "C:\\a.wav" }], nomsEcrits: [], etatsDesFins: new Map(), aLaFin: new Map() });
     expect(lotCourant()?.index).toBe(1);
     publierLot(null);
     expect(lotCourant()).toBeNull();
@@ -215,12 +217,12 @@ describe("l'état ambiant", () => {
     // C'est ainsi que la fin de boucle rend un journal complet à la dernière passe, alors que
     // chaque passe ne connaît que son propre fichier.
     const journal: string[] = [];
-    const etatsDesFins = new Map<string, unknown>();
+    const etatsDesFins = new Map<string, unknown>([["f", journal]]);
     const aLaFin = new Map<string, (auBout: boolean) => Promise<unknown>>();
-    publierLot({ debutId: "d", index: 0, fichiers: [], journal, nomsEcrits: [], etatsDesFins, aLaFin });
-    lotCourant()!.journal.push("premier");
-    publierLot({ debutId: "d", index: 1, fichiers: [], journal, nomsEcrits: [], etatsDesFins, aLaFin });
-    lotCourant()!.journal.push("second");
+    publierLot({ debutId: "d", index: 0, fichiers: [], nomsEcrits: [], etatsDesFins, aLaFin });
+    (lotCourant()!.etatsDesFins.get("f") as string[]).push("premier");
+    publierLot({ debutId: "d", index: 1, fichiers: [], nomsEcrits: [], etatsDesFins, aLaFin });
+    (lotCourant()!.etatsDesFins.get("f") as string[]).push("second");
     expect(journal).toEqual(["premier", "second"]);
     publierLot(null);
   });

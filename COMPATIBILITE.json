@@ -907,6 +907,104 @@
     {"nom":"Chevauchement","type":"curseur","defaut":0,"min":0,"max":600,"unite":"s"}
    ]
   },
+  "boucle-collection-midi-debut": {
+   "version": 1,
+   "entrees": [],
+   "sorties": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "reglages": [
+    {"nom":"Dossier","type":"dossier","defaut":""},
+    {"nom":"Ordre","type":"choix","defaut":"alphabetique","choix":["alphabetique","numerique"]},
+    {"nom":"Graines","type":"choix","defaut":"Une par tour","choix":["Une par tour","Identiques"]}
+   ]
+  },
+  "boucle-collection-midi-fin": {
+   "version": 1,
+   "entrees": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "sorties": [
+    {"nom":"Journal","type":"texte"}
+   ],
+   "reglages": [
+    {"nom":"Dossier sortie","type":"dossier","defaut":""},
+    {"nom":"Si le fichier existe","type":"choix","defaut":"erreur","choix":["erreur","ecraser"]},
+    {"nom":"Suffixe","type":"texte","defaut":""}
+   ]
+  },
+  "boucle-collection-midi-fin-un-fichier": {
+   "version": 1,
+   "entrees": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "sorties": [
+    {"nom":"Journal","type":"texte"}
+   ],
+   "reglages": [
+    {"nom":"Dossier sortie","type":"dossier","defaut":""},
+    {"nom":"Nom","type":"texte","defaut":"compilation"},
+    {"nom":"Si le fichier existe","type":"choix","defaut":"erreur","choix":["erreur","ecraser"]},
+    {"nom":"Fin de passe","type":"choix","defaut":"fichier","choix":["fichier","mesure"]},
+    {"nom":"Silence","type":"curseur","defaut":0,"min":0,"max":30,"unite":"s"}
+   ]
+  },
+  "boucle-collection-nombre-debut": {
+   "version": 1,
+   "entrees": [],
+   "sorties": [
+    {"nom":"Rang","type":"texte"}
+   ],
+   "reglages": [
+    {"nom":"Pièces","type":"curseur","defaut":8,"min":1},
+    {"nom":"Préfixe","type":"texte","defaut":"piece"},
+    {"nom":"Graines","type":"choix","defaut":"Une par tour","choix":["Une par tour","Identiques"]}
+   ]
+  },
+  "boucle-collection-sequence-debut": {
+   "version": 1,
+   "entrees": [],
+   "sorties": [
+    {"nom":"Séquence","type":"sequence"},
+    {"nom":"Audio","type":"audio"}
+   ],
+   "reglages": [
+    {"nom":"Dossier","type":"dossier","defaut":""},
+    {"nom":"Ordre","type":"choix","defaut":"alphabetique","choix":["alphabetique","numerique"]},
+    {"nom":"Graines","type":"choix","defaut":"Une par tour","choix":["Une par tour","Identiques"]}
+   ]
+  },
+  "boucle-collection-sequence-fin": {
+   "version": 1,
+   "entrees": [
+    {"nom":"Séquence","type":"sequence"}
+   ],
+   "sorties": [
+    {"nom":"Journal","type":"texte"}
+   ],
+   "reglages": [
+    {"nom":"Dossier sortie","type":"dossier","defaut":""},
+    {"nom":"Format","type":"choix","defaut":"midi","choix":["midi","musicxml"]},
+    {"nom":"Si le fichier existe","type":"choix","defaut":"erreur","choix":["erreur","ecraser"]},
+    {"nom":"Suffixe","type":"texte","defaut":""}
+   ]
+  },
+  "boucle-collection-sequence-fin-un-fichier": {
+   "version": 1,
+   "entrees": [
+    {"nom":"Séquence","type":"sequence"}
+   ],
+   "sorties": [
+    {"nom":"Journal","type":"texte"}
+   ],
+   "reglages": [
+    {"nom":"Dossier sortie","type":"dossier","defaut":""},
+    {"nom":"Nom","type":"texte","defaut":"compilation"},
+    {"nom":"Format","type":"choix","defaut":"midi","choix":["midi","musicxml"]},
+    {"nom":"Si le fichier existe","type":"choix","defaut":"erreur","choix":["erreur","ecraser"]},
+    {"nom":"Silence","type":"curseur","defaut":0,"min":0,"max":30,"unite":"s"}
+   ]
+  },
   "boucle-creneau-debut": {
    "version": 1,
    "entrees": [],
