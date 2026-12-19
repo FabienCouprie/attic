@@ -42,15 +42,25 @@ const EMPREINTES_GARDEES = 512;
 /** Combien de lignes la boite montre. Au-dela, elle dit combien elle en tait. */
 const LIGNES_MONTREES = 30;
 
+/** @type {Set<string>} */
 const autorisees = new Set();
+/** @type {string | null} */
 let fichier = null;
 
-/** L'empreinte SHA-256 d'un script, en hexadecimal. */
+/**
+ * L'empreinte SHA-256 d'un script, en hexadecimal.
+ *
+ * @param {unknown} code  ce que la page envoie ; `null` vaut un script vide.
+ */
 function empreinteDuScript(code) {
   return crypto.createHash("sha256").update(String(code ?? ""), "utf8").digest("hex");
 }
 
-/** Dit ou la liste vit, et relit celle qui s'y trouve. Appele par le cote privilegie. */
+/**
+ * Dit ou la liste vit, et relit celle qui s'y trouve. Appele par le cote privilegie.
+ *
+ * @param {string | null} [chemin]
+ */
 function memoriserLesScripts(chemin) {
   fichier = chemin ? String(chemin) : null;
   autorisees.clear();
@@ -80,17 +90,25 @@ function ecrire() {
   }
 }
 
-/** Ce script a-t-il deja ete autorise ? */
+/**
+ * Ce script a-t-il deja ete autorise ?
+ *
+ * @param {unknown} code
+ */
 function scriptAutorise(code) {
   return autorisees.has(empreinteDuScript(code));
 }
 
-/** Inscrit l'empreinte du script, la plus recente en dernier, et rend l'empreinte. */
+/**
+ * Inscrit l'empreinte du script, la plus recente en dernier, et rend l'empreinte.
+ *
+ * @param {unknown} code
+ */
 function autoriserScript(code) {
   const h = empreinteDuScript(code);
   autorisees.delete(h);
   autorisees.add(h);
-  while (autorisees.size > EMPREINTES_GARDEES) autorisees.delete(autorisees.values().next().value);
+  while (autorisees.size > EMPREINTES_GARDEES) autorisees.delete(/** @type {string} */ (autorisees.values().next().value));
   ecrire();
   return h;
 }
@@ -100,6 +118,10 @@ function autoriserScript(code) {
  *
  * LE SCRIPT EST MONTRE, et c'est tout l'objet : une autorisation donnee sans le lire serait le
  * consentement a l'aveugle que la revue reprochait au Gestionnaire de composants.
+ *
+ * @param {"python" | "julia"} langage
+ * @param {unknown} code
+ * @param {boolean} [en]
  */
 function questionPourScript(langage, code, en) {
   const texte = String(code ?? "");
@@ -134,6 +156,10 @@ function questionPourScript(langage, code, en) {
 /**
  * Ce que dit un script arrêté par son délai (D19-A). Le délai le tuait sans le dire : le nœud
  * n'affichait que « Command failed: …python.exe …py », relevé le 2026-12-13.
+ *
+ * @param {"python" | "julia"} langage
+ * @param {number} delaiMs
+ * @param {boolean} [en]
  */
 function messageDelaiDepasse(langage, delaiMs, en) {
   const s = Math.round(delaiMs / 100) / 10;

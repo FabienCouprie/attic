@@ -31,12 +31,29 @@ const DELAI_MS = 2000;
 /** Le fond, pour qu'aucun blanc ne passe avant la peinture : `--bg-surface` des deux thèmes. */
 const FONDS = { violet: "#1f1d3e", black: "#123166" };
 
-/** Les deux formes d'Electron : `(fenêtre, options)` ou `(options)`. */
+/** @typedef {import("electron").BrowserWindow} Fenetre */
+/** @typedef {import("electron").MessageBoxOptions} Options */
+/** @typedef {import("electron").MessageBoxReturnValue} Reponse */
+
+/**
+ * Les deux formes d'Electron : `(fenêtre, options)` ou `(options)`.
+ *
+ * @param {Fenetre | Options | null | undefined} a
+ * @param {Options} [b]
+ * @returns {{ parent: Fenetre | null, options: Options }}
+ */
 function lireArguments(a, b) {
-  return b === undefined ? { parent: null, options: a || {} } : { parent: a || null, options: b || {} };
+  return /** @type {{ parent: Fenetre | null, options: Options }} */ (
+    b === undefined ? { parent: null, options: a || {} } : { parent: a || null, options: b || {} });
 }
 
-/** Un indice de bouton, borné aux boutons donnés ; `repli` sinon. */
+/**
+ * Un indice de bouton, borné aux boutons donnés ; `repli` sinon.
+ *
+ * @param {unknown} valeur
+ * @param {number} nombre
+ * @param {number} repli
+ */
 function indice(valeur, nombre, repli) {
   const n = Number(valeur);
   return Number.isInteger(n) && n >= 0 && n < nombre ? n : repli;
@@ -44,7 +61,7 @@ function indice(valeur, nombre, repli) {
 
 /**
  * Ce que la page reçoit : des textes, des indices, rien d'autre.
- * @param {Partial<import("electron").MessageBoxOptions>} options
+ * @param {Partial<Options>} options
  * @param {{ langue?: string, theme?: string }} etat
  * @returns {import("../types/ponts-des-pages").EtatDeLaBoite}
  */
@@ -62,16 +79,52 @@ function etatDeLaBoite(options, etat) {
   };
 }
 
+/**
+ * @param {object} options
+ * @param {typeof import("electron").BrowserWindow} options.BrowserWindow
+ * @param {import("../types/ipc-du-principal").Recepteur<import("../types/ponts-des-pages").CanauxDeLaBoite>} options.ipcMain
+ * @param {Pick<import("electron").Dialog, "showMessageBox">} options.dialog  la boîte du système.
+ * @param {{ langue: string, theme: import("../types/ponts-des-pages").ThemeDAttic }} options.etat  relu à
+ *   chaque boîte.
+ * @param {boolean} options.dev
+ * @param {string} [options.adresseDev]
+ * @param {string} [options.dist]
+ * @param {number} [options.delaiMs]
+ * @param {(f: () => void, ms: number) => NodeJS.Timeout} [options.minuter]
+ * @param {(minuteur: NodeJS.Timeout) => void} [options.annuler]
+ */
 function installerBoiteAttic({ BrowserWindow, ipcMain, dialog, etat, dev, adresseDev = ADRESSE_DE_DEVELOPPEMENT,
   dist = path.join(__dirname, "..", "dist", PAGE), delaiMs = DELAI_MS, minuter = setTimeout, annuler = clearTimeout }) {
-  /** Les boîtes ouvertes, par leur contenu web. */
+  /**
+   * Les boîtes ouvertes, par leur contenu web.
+   *
+   * @type {Map<unknown, { options: Options, montrer: (hauteur: number) => void, repondre: (bouton: number) => void }>}
+   */
   const ouvertes = new Map();
-  const demandeDe = (e) => (e && e.sender ? ouvertes.get(e.sender) : undefined);
+  const demandeDe = (/** @type {{ sender: unknown }} */ e) => (e && e.sender ? ouvertes.get(e.sender) : undefined);
 
   ipcMain.handle("boite:etat", (e) => { const d = demandeDe(e); return d ? etatDeLaBoite(d.options, etat) : null; });
   ipcMain.handle("boite:prete", (e, hauteur) => { demandeDe(e)?.montrer(hauteur); });
   ipcMain.handle("boite:repondre", (e, bouton) => { demandeDe(e)?.repondre(bouton); });
 
+  /**
+   * Les deux formes de `dialog.showMessageBox`.
+   *
+   * @overload
+   * @param {Fenetre | null | undefined} fenetre
+   * @param {Options} options
+   * @returns {Promise<Reponse>}
+   */
+  /**
+   * @overload
+   * @param {Options} options
+   * @returns {Promise<Reponse>}
+   */
+  /**
+   * @param {Fenetre | Options | null | undefined} a
+   * @param {Options} [b]
+   * @returns {Promise<Reponse>}
+   */
   function showMessageBox(a, b) {
     const { parent, options } = lireArguments(a, b);
     const { boutons, annuler: annulation } = etatDeLaBoite(options, etat);
@@ -85,6 +138,7 @@ function installerBoiteAttic({ BrowserWindow, ipcMain, dialog, etat, dev, adress
       };
       if (options.signal?.aborted) { resoudre({ response: annulation, checkboxChecked: false }); return; }
 
+      /** @type {Fenetre} */
       let fenetre;
       try {
         const p = parentVivant();
@@ -115,7 +169,7 @@ function installerBoiteAttic({ BrowserWindow, ipcMain, dialog, etat, dev, adress
         options.signal?.removeEventListener?.("abort", surAbandon);
         if (!fenetre.isDestroyed()) fenetre.destroy();
       };
-      const terminer = (reponse) => {
+      const terminer = (/** @type {number} */ reponse) => {
         if (fini) return;
         clore();
         resoudre({ response: reponse, checkboxChecked: false });
@@ -160,7 +214,7 @@ function installerBoiteAttic({ BrowserWindow, ipcMain, dialog, etat, dev, adress
     });
   }
 
-  return { showMessageBox, estUneBoite: (contenu) => ouvertes.has(contenu) };
+  return { showMessageBox, estUneBoite: (/** @type {unknown} */ contenu) => ouvertes.has(contenu) };
 }
 
 module.exports = { PAGE, LARGEUR, DELAI_MS, installerBoiteAttic, etatDeLaBoite };

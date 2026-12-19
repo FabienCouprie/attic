@@ -37,6 +37,9 @@ const PERMISSIONS_ACCORDEES = Object.freeze([
  * UNE VÉRIFICATION PEUT N'AVOIR NI ADRESSE NI CONTENU (Electron ne garantit ni `requestingUrl` ni
  * `webContents`). Le cadre principal se rabat alors sur l'adresse de son contenu ; un sous-cadre n'a
  * pas de repli, et n'obtient rien.
+ *
+ * @param {{ getURL?: () => string } | null | undefined} contenu
+ * @param {{ isMainFrame?: boolean, requestingUrl?: string } | null | undefined} details
  */
 function demandeur(contenu, details) {
   const cadrePrincipal = details?.isMainFrame === true;
@@ -47,13 +50,24 @@ function demandeur(contenu, details) {
   return { url, cadrePrincipal };
 }
 
-/** Cette permission s'accorde-t-elle à ce demandeur ? `regle` dit ce qu'est une page de l'application. */
+/**
+ * Cette permission s'accorde-t-elle à ce demandeur ? `regle` dit ce qu'est une page de l'application.
+ *
+ * @param {string} permission
+ * @param {ReturnType<typeof demandeur>} qui
+ * @param {(url: string) => boolean} regle
+ */
 function permissionAccordee(permission, { url, cadrePrincipal }, regle) {
   if (!PERMISSIONS_ACCORDEES.includes(permission) || cadrePrincipal !== true || !url) return false;
   try { return regle(url) === true; } catch { return false; }
 }
 
-/** Pose la même règle sur les demandes et sur les vérifications de cette session. */
+/**
+ * Pose la même règle sur les demandes et sur les vérifications de cette session.
+ *
+ * @param {Pick<import("electron").Session, "setPermissionRequestHandler" | "setPermissionCheckHandler">} session
+ * @param {(url: string) => boolean} regle
+ */
 function installerPermissions(session, regle) {
   session.setPermissionRequestHandler((contenu, permission, rappel, details) => {
     rappel(permissionAccordee(permission, demandeur(contenu, details), regle));

@@ -29,11 +29,14 @@
 const path = require("path");
 
 /** Le module de chemins de la plateforme : Windows et ses lecteurs, ou POSIX. */
-const cheminsDe = (plateforme) => (plateforme === "win32" ? path.win32 : path.posix);
+const cheminsDe = (/** @type {string} */ plateforme) => (plateforme === "win32" ? path.win32 : path.posix);
 
 /**
  * Le chemin local, résolu, d'une adresse `file:`. `undefined` si l'adresse n'est pas `file:`,
  * `null` si elle l'est mais ne se lit pas : un octet nul, un échappement invalide.
+ *
+ * @param {unknown} url  une adresse, sous toute forme : ce qui ne se lit pas n'est pas `file:`.
+ * @param {string} [plateforme]
  */
 function cheminLocal(url, plateforme = process.platform) {
   let u;
@@ -54,12 +57,17 @@ function cheminLocal(url, plateforme = process.platform) {
 }
 
 /** Deux chemins résolus comparables : sans casse sous Windows. */
-const comparable = (chemin, plateforme) => (plateforme === "win32" ? chemin.toLowerCase() : chemin);
+const comparable = (/** @type {string} */ chemin, /** @type {string} */ plateforme) => (plateforme === "win32" ? chemin.toLowerCase() : chemin);
 
 /**
  * Cette adresse est-elle une requête `file:` HORS du dossier de l'application ? Une adresse qui
  * n'est pas `file:` n'est pas l'affaire de ce filtre (`false`) ; une adresse `file:` illisible est
  * hors de l'application (`true`).
+ *
+ * @typedef {{ dossierDist?: string | null, plateforme?: string }} Application  sans dossier, rien n'en est.
+ *
+ * @param {unknown} url
+ * @param {Application} application
  */
 function fichierHorsDeLApplication(url, { dossierDist, plateforme = process.platform }) {
   const chemin = cheminLocal(url, plateforme);
@@ -71,7 +79,13 @@ function fichierHorsDeLApplication(url, { dossierDist, plateforme = process.plat
   return !(voulu === dossier || voulu.startsWith(dossier.endsWith(chemins.sep) ? dossier : dossier + chemins.sep));
 }
 
-/** Cette adresse `file:` désigne-t-elle EXACTEMENT ce fichier de l'application ? */
+/**
+ * Cette adresse `file:` désigne-t-elle EXACTEMENT ce fichier de l'application ?
+ *
+ * @param {unknown} url
+ * @param {string} relatif
+ * @param {Application} application
+ */
 function estLeFichierDeLApplication(url, relatif, { dossierDist, plateforme = process.platform }) {
   if (!dossierDist) return false;
   const chemin = cheminLocal(url, plateforme);
