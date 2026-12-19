@@ -106,6 +106,7 @@ const EPROUVES: Record<string, Cas> = {
   // lieu de 38. Une seule copie, trois secondes après l'original, se mesure après lui.
   "motif-echo-notes": { reglages: { "Répétitions": 1, "Décalage": 3 }, debut: 3.05 },
   "motif-eclaircir": {}, "motif-imposer-rythme": {}, "motif-repeter-tourner": {}, "motif-retrograde": {},
+  "midi-envers": {},
   "sampler-multizones": { autres: { 1: banqueLa } },
   "sequence-sur-banque": {},
   // Sans zone, le sélecteur rend le fichier reçu tel quel : son son est celui qu'écoute sa vue.

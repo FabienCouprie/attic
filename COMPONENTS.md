@@ -3,14 +3,14 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **565 components** in **7 categories** and **67 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **566 components** in **7 categories** and **67 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
 | Category | Components | Families |
 |---|---:|---|
 | [Inputs](#inputs) | 127 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (2) · [Fractals](#fractals) (7) · [Gen AI MIDI (SkyTNT)](#gen-ai-midi-skytnt) (2) · [Gen AI MIDI (text2midi)](#gen-ai-midi-text2midi) (2) · [Generation](#generation) (33) · [Image](#image) (5) · [Keyboards](#keyboards) (6) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix variant](#soundhelix-variant) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
-| [Processing](#processing) | 258 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (44) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (11) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
+| [Processing](#processing) | 259 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (44) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (12) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
 | [Visualization](#visualization) | 48 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (10) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
 | [Outputs](#outputs) | 15 | [Export](#export) (7) · [Monitoring](#monitoring) (8) |
 | [Collections](#collections) | 14 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (6) · [Export](#export-1) (5) · [Playback](#playback) (1) |
@@ -7390,6 +7390,7 @@ Removes a share of the notes at random, but reproducibly. This is live-coding's 
 | [Random Slice](#random-slice) | Slices a track into equal parts and rearranges them (random, original or reverse order). |
 | [Retrograde and Palindrome](#retrograde-and-palindrome) | Plays a pattern backwards, or there and back. |
 | [Reverse Playback](#reverse-playback) | Plays the track from end to start. |
+| [Reversed MIDI](#reversed-midi) | Plays a whole MIDI file backwards, with its instruments, its drums and its tempos. |
 | [Serial Operations](#serial-operations) | Plays a row's four forms (original, retrograde, inversion, retrograde inversion) and writes its matrix. |
 | [Wavesets (Wishart)](#wavesets-wishart) | Cuts the sound at zero crossings and replays the segments differently. |
 
@@ -7582,6 +7583,25 @@ Reverses the signal in time: the track plays from end to start. Not to be confus
 | output | Audio | audio |  |
 
 *No parameters.*
+
+#### Reversed MIDI
+
+`midi-envers` · Processing → Order and inversions
+
+*Plays a whole MIDI file backwards, with its instruments, its drums and its tempos.*
+
+Reverses a whole MIDI file: the last note is played first, and each note begins where it used to end. The reversed file keeps: • the tracks, their names and their order; • the pitch, duration, velocity and channel of each note, with the instrument it had; • the rhythm of the percussion: a hit on channel 10 is reversed by its attack, and a hit placed on a beat stays on a beat; • the changes of tempo, time signature and key, over the same passages; • the volume, the pan, the other controllers, the pitch bend and the sustain pedal, over the same passages. The piece is reversed around the bar line that closes it. Bar lines therefore stay bar lines; a silence at the end of the file moves to the beginning, and a silence at the beginning moves to the end. Lyrics and texts follow the note they go with. System exclusive messages placed after the first note are removed. Settings: • « Synthesis » chooses how the « Audio » output is rendered; • « Volume » sets the level of the « Audio » output, without changing the « MIDI » output. Outputs: • « Audio » gives the reversed piece, each channel with its instrument. A channel that changes instrument during the piece plays a single one there, the last in the reversed file; • « MIDI » gives the reversed file, with all its instrument changes. The message gives the number of notes and channels, the duration, and the instant of the first note when a silence comes before it.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | MIDI | MIDI |  |
+| output | Audio | audio |  |
+| output | MIDI | MIDI |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Synthesis | choice | Auto | Auto / FM/Oscillators / SoundFont | How the « Audio » output is rendered. Auto takes the SoundFont when an SF2 file is loaded, and FM synthesis otherwise. |
+| Volume | slider | 80 % | 0 – 100 %, step 1 | Level of the « Audio » output. The MIDI file keeps its velocities and volumes. |
 
 #### Serial Operations
 

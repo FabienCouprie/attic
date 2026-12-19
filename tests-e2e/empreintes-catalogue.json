@@ -964,6 +964,13 @@
       ],
       "message": "400 fragments · 49/s · 8.10 s · -11.5 dB"
     },
+    "midi-envers": {
+      "empreintes": [
+        "0.101840578/0.251956522",
+        null
+      ],
+      "message": "Notes : 8 · canaux : 1 · durée : 4.0 s · première note à 0.1 s"
+    },
     "miroir-inversion": {
       "empreintes": [
         "0.269702516/0.617662370"
