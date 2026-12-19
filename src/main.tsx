@@ -15,6 +15,7 @@ import { ErreurBoundary } from "./ui/ErreurBoundary";
 import { FrontiereLocale } from "./ui/FrontiereLocale";
 import { MARQUE_FRONTIERE } from "./ui/marque-frontiere";
 import { oublierLesAvis, poserLeFilet } from "./ui/rejets-non-tenus";
+import { direLesPartagesRefuses } from "./ui/partages-refuses";
 import { AvisDesRejets } from "./ui/AvisDesRejets";
 import { BoiteAttic } from "./ui/BoiteAttic";
 import App from "./ui/App";
@@ -30,6 +31,9 @@ const REPLI_DE_LA_BOITE = { position: "fixed", top: 12, left: "50%", transform: 
 // journal. Posé avant tout le reste, pour tenir aussi ce qui rejette pendant le chargement. Voir
 // `ui/rejets-non-tenus.ts`.
 poserLeFilet();
+// UN DOSSIER RÉSEAU QUE LE PRINCIPAL N'A PAS JOINT se dit de même (D18-A), avant que l'atelier ne relise
+// les fichiers de la séance reprise. Voir `ui/partages-refuses.ts`.
+direLesPartagesRefuses();
 // Demande le stockage persistant : empêche l'éviction (sous pression disque) du
 // cache de modèles IA — les fichiers HuggingFace stockés en Cache Storage. Ainsi
 // un modèle n'est téléchargé qu'une fois ; les runs suivants relisent le disque.

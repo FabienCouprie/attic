@@ -76,6 +76,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { accorderPartage, admettrePartage, formeReseau, partageAdmis } = require("./partages.cjs");
 
 /** Les racines autorisees, normalisees. Un ensemble, parce qu'un dialogue peut rendre deux fois la meme. */
 const racines = new Set();
@@ -117,8 +118,13 @@ let fichierDesAccords = null;
  *   · Et la casse s'abaisse SOUS WINDOWS SEULEMENT : `C:\Permis` et `c:\permis` y designent le meme
  *     dossier, alors que sous Linux ce sont deux dossiers differents. Abaisser partout rendrait la
  *     regle plus permissive qu'elle ne doit l'etre la ou elle ne le doit pas.
+ *
+ * ET UN DOSSIER RESEAU JAMAIS CHOISI ICI N'EST PAS RESOLU (securite, D18-A) : suivre ses liens joindrait
+ * deja son serveur. Mesure : le refus d'une ecriture s'y connectait avant de repondre non. Il n'est sous
+ * aucune racine. Voir `partages.cjs`.
  */
 function comparable(chemin) {
+  if (!partageAdmis(chemin)) return null;
   const reel = resoudreLesLiens(path.resolve(String(chemin ?? "")));
   if (reel === null) return null;
   const resolu = reel.replace(/\\/g, "/");
@@ -142,7 +148,8 @@ function comparable(chemin) {
  * UN LIEN PENDANT EST REFUSE, et c'est le piege de la regle precedente. Un lien dont la cible
  * n'existe pas ne se resout pas, et le traiter comme un nom inexistant le rattacherait a son dossier ;
  * or ecrire a travers lui CREE sa cible, au dehors. `lstat` le distingue d'un nom absent : il voit le
- * lien sans le suivre. Une boucle de liens, ou un parent illisible, est refuse de meme.
+ * lien sans le suivre. Une boucle de liens, ou un parent illisible, est refuse de meme. `throwIfNoEntry`
+ * ne tait que l'absence : un partage qui ne repond pas LEVE, et c'est une reponse comme une autre.
  */
 function resoudreLesLiens(absolu) {
   const suite = [];
@@ -152,7 +159,7 @@ function resoudreLesLiens(absolu) {
       const reel = fs.realpathSync.native(tete);
       return suite.length ? path.join(reel, ...suite.reverse()) : reel;
     } catch {
-      if (fs.lstatSync(tete, { throwIfNoEntry: false })) return null;
+      try { if (fs.lstatSync(tete, { throwIfNoEntry: false })) return null; } catch { return null; }
       const parent = path.dirname(tete);
       if (parent === tete) return absolu;
       suite.push(path.basename(tete));
@@ -161,10 +168,18 @@ function resoudreLesLiens(absolu) {
   }
 }
 
+/**
+ * La forme d'une racine qu'on declare. UN DOSSIER RESEAU QUI NE REPOND PAS RESTE UNE RACINE, sous son texte :
+ * le NAS eteint au lancement se rallume pendant la seance. Mesure le 2026-12-19 : un dossier reseau accorde,
+ * puis injoignable, faisait lever la relecture des accords, et Attic n'ouvrait aucune fenetre.
+ */
+const racineComparable = (/** @type {unknown} */ chemin) => comparable(chemin) ?? formeReseau(chemin);
+
 /** Declare une racine. Le dossier d'un fichier, ou le dossier lui-meme. */
 function declarerRacine(chemin) {
   if (!chemin) return;
-  const c = comparable(chemin);
+  admettrePartage(chemin);
+  const c = racineComparable(chemin);
   if (c !== null) racines.add(c);
 }
 
@@ -184,8 +199,9 @@ function declarerRacineDuFichier(chemin) {
  */
 function accorderRacine(chemin) {
   if (!chemin) return;
+  accorderPartage(chemin);
   declarerRacine(chemin);
-  const c = comparable(chemin);
+  const c = racineComparable(chemin);
   if (c === null) return;
   // RETIRER AVANT D'AJOUTER remet l'accord en fin de file : sans cela, un dossier employe chaque
   // jour tomberait sous le plafond avant un dossier ouvert une seule fois.
@@ -225,7 +241,9 @@ function memoriserLesAccords(fichier) {
   // LE PLAFOND S'APPLIQUE AUSSI A LA RELECTURE : un fichier edite a la main ne doit pas pouvoir
   // declarer mille racines d'un coup.
   for (const r of lues.slice(-ACCORDS_GARDES)) {
-    const c = comparable(r);
+    admettrePartage(r);
+    // UN ACCORD RESEAU SE RELIT SANS JOINDRE SON SERVEUR : il a ete ecrit sous sa forme resolue.
+    const c = formeReseau(r) ?? comparable(r);
     if (c === null) continue;
     racines.add(c);
     accordees.add(c);
@@ -259,7 +277,7 @@ function declarerRacinesDuProprietaire(liste) {
   for (const p of Array.isArray(liste) ? liste : []) {
     if (typeof p !== "string" || !p.trim()) continue;
     declarerRacine(p);
-    const c = comparable(p);
+    const c = racineComparable(p);
     if (c !== null) prises.push(c);
   }
   return prises;
