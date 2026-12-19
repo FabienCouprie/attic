@@ -48,6 +48,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { comparable } = require("./capacites-chemins.cjs");
+const { admettrePartage } = require("./partages.cjs");
 
 /** Le nom que porte le `package.json` d'Attic : c'est lui qui fait d'un dossier `exemples` celui d'un depot. */
 const NOM_DU_PAQUET = "attic";
@@ -64,6 +65,8 @@ const dossiers = new Set();
  */
 function declarerDossierExemples(dossier) {
   if (!dossier) return;
+  // ATTIC INSTALLÉ SUR UN PARTAGE y a ses exemples : sans cela, ils ne seraient plus protégés (D18-A).
+  admettrePartage(dossier);
   const c = comparable(dossier);
   if (c !== null) dossiers.add(c);
 }
