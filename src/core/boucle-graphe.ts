@@ -154,7 +154,7 @@ export interface ResultatDepliage {
     tours: number;
     /** Combien d'arêtes entrent dans le ventre depuis le dehors, autrement que par le début. */
     entreesDuDehors: number;
-    /** Combien en sortent vers le dehors, autrement que par la fin. */
+    /** Combien en sortent vers le dehors, autrement que par la fin : du ventre, ou du début lui-même. */
     sortiesVersDehors: number;
   }[];
   /**
@@ -324,7 +324,7 @@ export function deplierBoucles(
     const entreesDuDehors = courantE.filter(
       (a) => dedans.has(a.target) && !dedans.has(a.source) && a.source !== debutId).length;
     const sortiesVersDehors = courantE.filter(
-      (a) => dedans.has(a.source) && !dedans.has(a.target) && a.target !== fin.id).length;
+      (a) => (a.source === debutId || dedans.has(a.source)) && !dedans.has(a.target) && a.target !== fin.id).length;
     depliees.push({ debutId, finId: fin.id, copies: [], tours, entreesDuDehors, sortiesVersDehors });
     const avant = new Set(origines.keys());
     const reboucle = role(debut.data.ficheId)?.debutDeBoucle === "reboucle";
@@ -397,6 +397,16 @@ function deplierUne(
 
   const entreesDuDebut = aretes.filter((a) => a.target === debut.id);
   const duDebutVersInterieur = aretes.filter((a) => a.source === debut.id && dedans.has(a.target));
+  // CE QUI PART DU DÉBUT SANS MENER À SA FIN REÇOIT CE DONT PART LE DERNIER TOUR, décidé par Fabien le
+  // 2026-12-19 : la règle de ce qui sort du ventre, et ce que fait déjà une boucle par passes. Ces câbles
+  // disparaissaient avec le début. MESURÉ : le composant du dehors se disait « non connecté » sur une
+  // entrée obligatoire que l'on voyait branchée, et sur une entrée facultative il se disait terminé, sans
+  // cette valeur et sans un mot.
+  //
+  // UN CÂBLE DU DÉBUT À SA FIN N'EN EST PAS UN : la fin prendrait cette valeur pour un tour de plus. Le
+  // canevas n'en pose pas à côté d'un autre, l'entrée d'une fin ne tenant qu'un câble.
+  const duDebutVersDehors = new Set(
+    aretes.filter((a) => a.source === debut.id && !dedans.has(a.target) && a.target !== fin.id));
   const versLaFin = aretes.filter((a) => a.target === fin.id && dedans.has(a.source));
   const interneInterne = aretes.filter((a) => dedans.has(a.source) && dedans.has(a.target));
   const dehorsVersInterieur = aretes.filter((a) => dedans.has(a.target) && !dedans.has(a.source) && a.source !== debut.id);
@@ -405,6 +415,21 @@ function deplierUne(
   const idCopie = (k: number, id: string) => `${debut.id}#${k}::${id}`;
   const nouveauxN: NoeudG[] = [];
   const nouvellesA: AreteG[] = [];
+
+  /** Un câble du début, refait vers `cible` depuis ce dont part le tour `k`. */
+  const refaire = (a: AreteG, k: number, cible: string): AreteG[] => {
+    // D'OÙ PART CE TOUR-CI. Le premier part toujours de ce qui entrait dans le début de boucle.
+    // Les suivants dépendent de la sorte de début : une boucle qui REBOUCLE leur donne le
+    // résultat du tour précédent — c'est elle qui compose, un demi-ton par tour devenant n
+    // demi-tons au n-ième —, et une boucle qui ne reboucle pas leur redonne la même entrée, ce
+    // qui rend n tours INDÉPENDANTS du même descriptif.
+    const reprises = k === 0 || !reboucle
+      ? entreesDuDebut.map((e) => ({ ref: e.id, source: e.source, sourceHandle: e.sourceHandle }))
+      : versLaFin.map((r) => ({ ref: r.id, source: idCopie(k - 1, r.source), sourceHandle: r.sourceHandle }));
+    return reprises.map((s) => ({
+      ...a, id: `${a.id}#${k}<${s.ref}`, source: s.source, sourceHandle: s.sourceHandle, target: cible,
+    }));
+  };
 
   for (let k = 0; k < tours; k++) {
     for (const id of interieur) {
@@ -424,25 +449,7 @@ function deplierUne(
       // réglage ou une source constante, pas ce qui circule dans la boucle.
       nouvellesA.push({ ...a, id: `${a.id}#${k}`, target: idCopie(k, a.target) });
     }
-    for (const a of duDebutVersInterieur) {
-      // D'OÙ PART CE TOUR-CI. Le premier part toujours de ce qui entrait dans le début de boucle.
-      // Les suivants dépendent de la sorte de début : une boucle qui REBOUCLE leur donne le
-      // résultat du tour précédent — c'est elle qui compose, un demi-ton par tour devenant n
-      // demi-tons au n-ième —, et une boucle qui ne reboucle pas leur redonne la même entrée, ce
-      // qui rend n tours INDÉPENDANTS du même descriptif.
-      const reprises = k === 0 || !reboucle
-        ? entreesDuDebut.map((e) => ({ ref: e.id, source: e.source, sourceHandle: e.sourceHandle }))
-        : versLaFin.map((r) => ({ ref: r.id, source: idCopie(k - 1, r.source), sourceHandle: r.sourceHandle }));
-      for (const s of reprises) {
-        nouvellesA.push({
-          ...a,
-          id: `${a.id}#${k}<${s.ref}`,
-          source: s.source,
-          sourceHandle: s.sourceHandle,
-          target: idCopie(k, a.target),
-        });
-      }
-    }
+    for (const a of duDebutVersInterieur) nouvellesA.push(...refaire(a, k, idCopie(k, a.target)));
     for (const a of versLaFin) {
       // Chaque tour dépose son résultat sur le nœud de fin, dans l'ordre : c'est cet
       // ordre d'arêtes que la fin de boucle lit pour mettre les tours bout à bout.
@@ -459,8 +466,14 @@ function deplierUne(
   }
 
   const aSupprimer = new Set([debut.id, ...interieur]);
+  // UN CÂBLE DU DÉBUT VERS LE DEHORS EST REFAIT À SA PLACE : un composant qui met ses entrées bout à bout
+  // les lit dans l'ordre des câbles, et l'original câblé avant le résultat doit rester le premier.
+  const restantes = aretes.flatMap((a) => {
+    if (duDebutVersDehors.has(a)) return refaire(a, tours - 1, a.target);
+    return aSupprimer.has(a.source) || aSupprimer.has(a.target) ? [] : [a];
+  });
   return {
     noeuds: [...noeuds.filter((n) => !aSupprimer.has(n.id)), ...nouveauxN],
-    aretes: [...aretes.filter((a) => !aSupprimer.has(a.source) && !aSupprimer.has(a.target)), ...nouvellesA],
+    aretes: [...restantes, ...nouvellesA],
   };
 }

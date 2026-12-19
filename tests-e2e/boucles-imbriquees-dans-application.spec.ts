@@ -264,3 +264,53 @@ test.describe("la boucle par canal et les fins par créneau dans l'application",
     expect((await partition(page, "r")).flat().sort((a, b) => a - b)).toEqual([72, 72, 74, 74, 79, 79]);
   });
 });
+
+// CE QUI PART D'UN DÉBUT SANS MENER À SA FIN reçoit ce dont part le dernier tour, décidé par Fabien le
+// 2026-12-19. Le câble disparaissait au dépliage : sur une entrée obligatoire, l'application disait « non
+// connectée » une entrée câblée sous les yeux ; sur une facultative, elle terminait sans cette valeur.
+test.describe("un câble tiré d'un début vers le dehors de sa boucle", () => {
+  test.setTimeout(300_000);
+  const hausser = (id: string, demiTons: number): Noeud => ({ id, ficheId: "transposition-sequence", parametres: { Transposition: demiTons } });
+  const debutMidi = (id: string, tours: number): Noeud => ({ id, ficheId: "boucle-graphe-midi-debut", parametres: { Tours: tours } });
+  const debutSequence = (id: string, tours: number): Noeud => ({ id, ficheId: "boucle-graphe-sequence-debut", parametres: { Tours: tours } });
+
+  test("MIDI, SÉQUENCES, SON ET PLAN : le dehors reçoit ce dont part le dernier tour", async ({ page }) => {
+    await mener(page, graphe([texteMidi("s", "C4 1"),
+      // MIDI : trois tours d'un demi-ton. « a » est tiré du début ; le mélangeur réunit le début et la fin.
+      debutMidi("dm", 3), monter("tm", 1), { id: "fm", ficheId: "boucle-graphe-midi-fin-b" }, ...lire("a"), { id: "mix", ficheId: "melangeur-midi" }, ...lire("b"),
+      // Séquences : le même calcul.
+      { id: "q", ficheId: "midi-vers-sequence" }, debutSequence("dq", 3), hausser("tq", 1), { id: "fq", ficheId: "boucle-graphe-sequence-fin-b" }, { id: "rq", ficheId: "rendu-sequence" }, ...lire("c"),
+      // Son : deux tours de deux demi-tons, par un MIDI.
+      { id: "ds", ficheId: "boucle-graphe-debut", parametres: { Tours: 2 } }, ...sonVersMidi("x"), monter("ts", 2), { id: "syn", ficheId: "poly-synth" }, { id: "fs", ficheId: "boucle-graphe-fin-b" }, ...sonVersMidi("y"), ...lire("d"),
+      // Plan : le texte lui-même.
+      { id: "txt", ficheId: "source-texte", parametres: { Texte: "G4 1" } }, { id: "dp", ficheId: "boucle-plan-debut", parametres: { Tours: 2 } }, texteMidi("tp", ""), { id: "fp", ficheId: "boucle-graphe-midi-fin-a" }, texteMidi("hors", ""), ...lire("e")],
+    ["s.1 > dm.0", "dm.0 > tm.0", "tm.0 > fm.0", ...cablesLire("dm", "a"), "dm.0 > mix.0", "fm.0 > mix.1", ...cablesLire("mix", "b"),
+      "s.1 > q.0", "q.0 > dq.0", "dq.0 > tq.0", "tq.0 > fq.0", "dq.0 > rq.0", "rq.1 > cabc.0", "cabc.0 > ctexte.0",
+      "s.0 > ds.0", ...cablesSonVersMidi("ds.0", "x"), "xzones.0 > ts.0", "ts.0 > syn.0", "syn.0 > fs.0", ...cablesSonVersMidi("ds.0", "y"), ...cablesLire("yzones", "d"),
+      "txt.0 > dp.0", "dp.0 > tp.0", "tp.1 > fp.0", "dp.0 > hors.0", "hors.1 > eabc.0", "eabc.0 > etexte.0"]));
+    await toutAbouti(page, ["fm", "mix", "fq", "fs", "fp"]);
+    // Chaque début annonce ses câbles vers le dehors : deux pour le MIDI, autant pour les deux lecteurs du son.
+    for (const [d, annonce] of [["dm", "3 tours · 2"], ["dq", "3 tours · 1"], ["ds", "2 tours · 2"], ["dp", "2 tours · 1"]]) {
+      await expect(page.locator(`.react-flow__node[data-id="${d}"] .attic-node-statut-label`)).toHaveText(`Dépliée en ${annonce} sortie(s) prise(s) au dernier tour seulement`);
+    }
+    expect(await partition(page, "a"), "MIDI").toEqual([62]);
+    expect((await partition(page, "b")).flat().sort((x, y) => x - y), "le début et la fin, mélangés").toEqual([62, 63]);
+    expect(await partition(page, "c"), "séquences").toEqual([62]);
+    expect(await partition(page, "d"), "son").toEqual([62]);
+    expect(await partition(page, "e"), "plan").toEqual([67]);
+  });
+
+  test("DES SÉQUENCES DANS UNE BOUCLE MIDI : chaque début donne au dehors ce dont part son dernier tour", async ({ page }) => {
+    // [MIDI ×2 → +12 → [séquences ×3 → +1 → fin B] → MIDI → fin B]. Le premier tour du dehors rend 75 ; le second
+    // donne 87 au dedans, dont le dernier tour part de 89 et rend 90.
+    await mener(page, graphe([texteMidi("s", "C4 1"), debutMidi("de", 2), monter("o", 12), { id: "ms", ficheId: "midi-vers-sequence" }, debutSequence("di", 3), hausser("u", 1),
+      { id: "fi", ficheId: "boucle-graphe-sequence-fin-b" }, { id: "sm", ficheId: "rendu-sequence" }, { id: "fe", ficheId: "boucle-graphe-midi-fin-b" }, ...lire("r"),
+      { id: "rx", ficheId: "rendu-sequence" }, ...lire("x"), ...lire("y")],
+    ["s.1 > de.0", "de.0 > o.0", "o.0 > ms.0", "ms.0 > di.0", "di.0 > u.0", "u.0 > fi.0", "fi.0 > sm.0", "sm.1 > fe.0", ...cablesLire("fe", "r"),
+      "di.0 > rx.0", "rx.1 > xabc.0", "xabc.0 > xtexte.0", ...cablesLire("de", "y")]));
+    await toutAbouti(page, ["fi", "fe"]);
+    expect(await partition(page, "r"), "la boucle du dehors").toEqual([90]);
+    expect(await partition(page, "x"), "tiré du début du dedans").toEqual([89]);
+    expect(await partition(page, "y"), "tiré du début du dehors").toEqual([75]);
+  });
+});
