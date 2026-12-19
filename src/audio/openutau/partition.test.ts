@@ -1,4 +1,4 @@
-// audio/openutau/partition.test.ts — Le score écrit pour OpenUtau, sans binaire ni voix.
+// audio/openutau/partition.test.ts — La partition écrite pour OpenUtau, sans binaire ni voix.
 import { describe, expect, it } from "vitest";
 import {
   construirePartition, decouperParoles, LANGUES_CHANT, PHONEMISEURS, TESSITURE_CHIAKI,
@@ -39,12 +39,13 @@ describe("construirePartition", () => {
     expect(r.partition.singer).toBe("Chiaki");
     expect(r.partition.phonemizer).toBe(PHONEMISEURS.fr);
     // 0,6 s à 100 BPM = 480 tics ; 0,3 s de silence = 240 tics ; 0,6 s = 480 tics.
-    expect(r.partition.notes).toEqual([["bonjour", 60, 480], { rest: 240 }, ["monde", 62, 480]]);
+    expect(r.partition.notes).toEqual([[60, 480], { rest: 240 }, [62, 480]]);
+    expect(r.partition.paroles).toEqual(["bonjour", "monde"]);
     expect(r.notes).toBe(2);
     expect(r.dureeSec).toBeCloseTo(1.5, 6);
   });
 
-  it("prolonge le dernier mot par + quand il y a moins de paroles que de notes", () => {
+  it("laisse au pont les notes sans parole, sans rien inventer dans les paroles", () => {
     const r = construirePartition({
       sequence: sequence([{ note: 60, debut: 0, fin: 0.5 }, { note: 64, debut: 0.5, fin: 1 }]),
       paroles: "la",
@@ -52,8 +53,16 @@ describe("construirePartition", () => {
     });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.partition.notes).toEqual([["la", 60, 480], ["+", 64, 480]]);
+    expect(r.partition.notes).toEqual([[60, 480], [64, 480]]);
+    expect(r.partition.paroles).toEqual(["la"]);
     expect(r.partition.phonemizer).toBe(PHONEMISEURS.en);
+  });
+
+  it("refuse un + en tête, qui ne prolonge aucune syllabe", () => {
+    const deux = sequence([{ note: 60, debut: 0, fin: 1 }, { note: 62, debut: 1, fin: 2 }]);
+    expect(construirePartition({ sequence: deux, paroles: "+ la", langue: "fr" }))
+      .toEqual({ ok: false, code: "prolongation-en-tete" });
+    expect(construirePartition({ sequence: deux, paroles: "la +", langue: "fr" }).ok).toBe(true);
   });
 
   it("refuse plus de paroles que de notes, sans en perdre une", () => {
@@ -103,7 +112,7 @@ describe("construirePartition", () => {
     if (!r.ok) return;
     expect(r.microtons).toBe(1);
     expect(r.horsTessiture).toBe(2);
-    expect((r.partition.notes[0] as [string, number, number])[1]).toBe(60);
+    expect((r.partition.notes[0] as [number, number])[0]).toBe(60);
   });
 
   it("garde le tempo de la séquence, et 120 BPM sans tempo déclaré", () => {

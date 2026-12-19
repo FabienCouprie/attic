@@ -1,8 +1,10 @@
 // electron/openutau.cjs — Chanter une mélodie avec OpenUtau.Cli et la voix CHiAKi.
 //
-// DEUX APPELS, PAS UN. `ustx` écrit le projet à partir du score JSON que la page a construit
-// (`src/audio/openutau/partition.ts`) ; `render` phonémise puis chante. Le JSON de `render` porte
-// déjà les phonèmes et leurs instants : le nœud n'a pas besoin d'un appel `phonemize` séparé.
+// DEUX APPELS, ET DEUX DE PLUS QUAND IL FAUT COMPTER LES SYLLABES. `ustx` écrit le projet à partir
+// des notes et des paroles que la page a construites (`src/audio/openutau/partition.ts`) ; `render`
+// phonémise puis chante, et son JSON porte les phonèmes et leurs instants. S'il y a moins de paroles
+// que de notes, ou si un `+` suit un silence, un premier passage par `ustx` puis `phonemize` rend les
+// phonèmes de chaque mot, et `openutau-syllabes.cjs` donne sa syllabe à chaque note.
 //
 // LE PROCESSEUR SEUL. Le pont passe toujours `--runner cpu` : mesuré le 2026-12-17 sur le portable
 // officiel, le processeur rend une phrase française de cinq notes en 7,3 s, là où DirectML échoue
@@ -26,13 +28,24 @@ const os = require("os");
 const path = require("path");
 const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { lancerTravail } = require("./travaux.cjs");
+const {
+  voyellesDuDictionnaire, syllabesLues, grouperParoles, syllabesNecessaires, repartirParoles,
+} = require("./openutau-syllabes.cjs");
 
 const PAQUET = { id: "chiaki" };
 const RACINE_VOIX = "openutau/Chiaki";
 const NOM_VOIX = "CHiAKi v1.8.1";
 
+/**
+ * Le dictionnaire où se lisent les voyelles. Un seul suffit pour toutes les langues : la table
+ * `symbols` de `dsdict-en.yaml` est la même, ligne pour ligne, et nomme les phonèmes par langue.
+ */
+const DICTIONNAIRE_DES_VOYELLES = path.join("dsdur", "dsdict-fr-millefeuille.yaml");
+
 /** @typedef {import("./chemins-ressources.cjs").ContexteRessources} ContexteRessources */
 /** @typedef {import("../types/canaux-des-moteurs").DemandeA<"openutau:rendre">} DemandeDeChant */
+/** @typedef {import("./openutau-syllabes.cjs").EvenementMelodie} EvenementMelodie */
+/** @typedef {import("./openutau-syllabes.cjs").Syllabe} Syllabe */
 /** @typedef {{ phoneme?: unknown, ms?: number, end_ms?: number, note?: number }} PhonemeOpenUtau */
 /** @typedef {{ lyric?: unknown, tone?: number, tone_name?: unknown, ms?: number, end_ms?: number }} NoteOpenUtau */
 /**
@@ -86,6 +99,14 @@ function argumentsRender(options) {
     "--seed", String(graine),
     "--runner", "cpu",
   ];
+}
+
+/**
+ * @param {string} ustxPath
+ * @param {string} voix
+ */
+function argumentsPhonemize(ustxPath, voix) {
+  return ["phonemize", ustxPath, "--singer", voix, "--prefs", "default"];
 }
 
 /**
@@ -180,20 +201,68 @@ function rognerSilence(wav, debutMs) {
 }
 
 /**
+ * Ce qu'OpenUtau reproche, une ligne par reproche différent : il répète le sien à chaque note.
+ *
  * @param {ResultatOpenUtau | null} resultat
  * @param {unknown} journal
  */
 function messageEchec(resultat, journal) {
   if (resultat && resultat.ok === false) {
-    const morceaux = [];
-    if (resultat.error?.message) morceaux.push(resultat.error.message);
+    /** @type {Set<string>} */
+    const morceaux = new Set();
+    if (resultat.error?.message) morceaux.add(resultat.error.message);
     for (const erreur of resultat.errors ?? []) {
-      if (erreur?.lyric) morceaux.push(`${erreur.lyric} : ${erreur.message}`);
-      else if (erreur?.message) morceaux.push(erreur.message);
+      if (erreur?.lyric) morceaux.add(`${erreur.lyric} : ${erreur.message}`);
+      else if (erreur?.message) morceaux.add(erreur.message);
     }
-    if (morceaux.length > 0) return morceaux.join("\n");
+    if (morceaux.size > 0) return [...morceaux].join("\n");
   }
   return String(journal ?? "");
+}
+
+/**
+ * Écrit un score et en fait un projet. Rend `null` quand tout va bien, l'échec à rendre sinon.
+ *
+ * @param {string} binaire
+ * @param {object} score
+ * @param {string} scorePath
+ * @param {string} ustxPath
+ * @returns {Promise<{ ok: false, journal: string } | null>}
+ */
+async function ecrireProjet(binaire, score, scorePath, ustxPath) {
+  fs.writeFileSync(scorePath, Buffer.from(JSON.stringify(score, null, 2), "utf8"));
+  const ustx = await lancerTravail(binaire, argumentsUstx(scorePath, ustxPath), undefined);
+  const resultat = lireJsonDeJournal(ustx.journal);
+  if (ustx.code === 0 && resultat?.ok && fs.existsSync(ustxPath)) return null;
+  return { ok: false, journal: messageEchec(resultat, ustx.journal) };
+}
+
+/**
+ * Les syllabes de chaque mot, lues dans les phonèmes qu'OpenUtau en rend. Chaque mot est dit une
+ * fois, seul, entre deux silences.
+ *
+ * @param {{ binaire: string, voix: string, travail: string }} outil
+ * @param {{ notes?: unknown, paroles?: unknown }} partition
+ * @param {string[]} paroles
+ * @returns {Promise<{ ok: true, syllabes: Map<string, Syllabe[]> } | { ok: false, journal: string }>}
+ */
+async function syllabesDesMots({ binaire, voix, travail }, partition, paroles) {
+  const voyelles = voyellesDuDictionnaire(fs.readFileSync(path.join(voix, DICTIONNAIRE_DES_VOYELLES), "utf8"));
+  if (voyelles.size === 0) {
+    return { ok: false, journal: `Aucune voyelle dans ${DICTIONNAIRE_DES_VOYELLES} : reprendre la voix ${NOM_VOIX}.` };
+  }
+  const mots = [...new Set(grouperParoles(paroles).map((m) => m.mot))];
+  const { paroles: _, ...entete } = partition;
+  const ustxPath = path.join(travail, "mots.ustx");
+  const echec = await ecrireProjet(binaire, {
+    ...entete, notes: mots.flatMap((mot) => [[mot, 60, 480], { rest: 480 }]),
+  }, path.join(travail, "mots.json"), ustxPath);
+  if (echec) return { ok: false, journal: echec.journal };
+
+  const lu = await lancerTravail(binaire, argumentsPhonemize(ustxPath, voix), undefined);
+  const resultat = lireJsonDeJournal(lu.journal);
+  if (lu.code !== 0 || !resultat?.ok) return { ok: false, journal: messageEchec(resultat, lu.journal) };
+  return { ok: true, syllabes: syllabesLues(mots, resultat.parts?.[0]?.phonemes ?? [], voyelles) };
 }
 
 /** @param {string} chemin */
@@ -216,19 +285,31 @@ async function rendre(options = {}, surAvancement, contexte) {
   if (!partition || typeof partition !== "object" || !Array.isArray(partition.notes) || partition.notes.length === 0) {
     return { ok: false, journal: "Partition OpenUtau absente ou vide." };
   }
+  const evenements = /** @type {EvenementMelodie[]} */ (partition.notes);
+  const paroles = Array.isArray(partition.paroles) ? partition.paroles.map(String) : [];
+  const compteDeNotes = evenements.filter((e) => Array.isArray(e)).length;
+  if (paroles.length === 0 || paroles.length > compteDeNotes) {
+    return { ok: false, journal: `Partition OpenUtau illisible : ${paroles.length} paroles pour ${compteDeNotes} notes.` };
+  }
 
   const travail = fs.mkdtempSync(path.join(os.tmpdir(), "attic-openutau-"));
   try {
-    const scorePath = path.join(travail, "score.json");
     const ustxPath = path.join(travail, "chant.ustx");
     const wavPath = path.join(travail, "chant.wav");
-    fs.writeFileSync(scorePath, Buffer.from(JSON.stringify(partition, null, 2), "utf8"));
 
-    const ustx = await lancerTravail(binaire, argumentsUstx(scorePath, ustxPath), undefined);
-    const resultatUstx = lireJsonDeJournal(ustx.journal);
-    if (ustx.code !== 0 || !resultatUstx?.ok || !fs.existsSync(ustxPath)) {
-      return { ok: false, journal: messageEchec(resultatUstx, ustx.journal) };
+    /** @type {Map<string, Syllabe[]>} */
+    let syllabes = new Map();
+    if (syllabesNecessaires(evenements, paroles)) {
+      const lues = await syllabesDesMots({ binaire, voix, travail }, partition, paroles);
+      if (!lues.ok) return lues;
+      syllabes = lues.syllabes;
     }
+    const { notes: chantees, sansParole } = repartirParoles(evenements, paroles, syllabes);
+    const { paroles: _, ...entete } = partition;
+    const echec = await ecrireProjet(
+      binaire, { ...entete, notes: chantees }, path.join(travail, "score.json"), ustxPath,
+    );
+    if (echec) return echec;
 
     const args = argumentsRender({
       ustxPath, wavPath, voix,
@@ -271,6 +352,7 @@ async function rendre(options = {}, surAvancement, contexte) {
         dureeSourceSec: Number(sortie.duration_ms ?? 0) / 1000,
         sampleRate: Number(sortie.sample_rate ?? 44100),
         canaux: Number(sortie.channels ?? 1),
+        sansParole,
         notes,
         phonemes,
       },
@@ -282,5 +364,5 @@ async function rendre(options = {}, surAvancement, contexte) {
 
 module.exports = {
   PAQUET, RACINE_VOIX, NOM_VOIX, cheminBinaire, cheminVoix, argumentsUstx, argumentsRender,
-  lireJsonDeJournal, rognerSilence, rendre,
+  argumentsPhonemize, lireJsonDeJournal, messageEchec, rognerSilence, rendre,
 };
