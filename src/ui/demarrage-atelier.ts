@@ -22,7 +22,13 @@ export interface Demarrage {
   nbPlugins: number;
 }
 
-let demarrage: Demarrage | null = null;
+// EN DÉVELOPPEMENT SEULEMENT, UN REMPLACEMENT À CHAUD RECRÉE CE MODULE. Quand plusieurs fichiers changent
+// d'un coup, comme un `git pull`, Vite remplace `App.tsx` avant de recharger la page ; l'atelier se
+// repeignait alors sur une copie neuve d'ici, sans démarrage, et tombait jusqu'au rechargement. Onze
+// chutes de cette sorte au journal de Fabien du 13 au 16 décembre 2026. MESURÉ le 2026-12-19, la mise à
+// jour du 13 rejouée : cinq essais sur six tombaient, aucun depuis. `hot.data` survit au remplacement ;
+// `import.meta.hot` n'existe pas dans l'application construite.
+let demarrage: Demarrage | null = import.meta.hot?.data.demarrage ?? null;
 
 /** Restaure, relit et installe, une seule fois. Le registre doit être rempli : voir `main.tsx`. */
 export function demarrerAtelier(): void {
@@ -51,6 +57,7 @@ export function demarrerAtelier(): void {
   // Diagnostic : vérifier que les plugins sont bien chargés
   const nbPlugins = tousLesPlugins().length; console.log("[attic] Plugins charg�s:", nbPlugins);
   demarrage = { metasNonRestaures, nbPlugins };
+  if (import.meta.hot) import.meta.hot.data.demarrage = demarrage;
 }
 
 /** Ce que le démarrage a relevé. LÈVE s'il n'a pas eu lieu : peindre avant serait peindre à vide. */
