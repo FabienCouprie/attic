@@ -15,8 +15,8 @@ fichier y renvoie.
 ## Ce que la vérification ordinaire voit, et ce qu'elle ne voit pas
 
 L'ordre de vérification d'`AGENTS.md` (`npx tsc -b`, `npx oxlint`, `npx vitest run`) heurte tous les
-gardes de vitest, ceux de `src/docs/` compris. La CI (`.github/workflows/ci.yml`) lance en plus
-huit épreuves Playwright, et huit seulement, par deux commandes. La première est
+gardes de vitest, ceux de `src/docs/` compris. La CI (`.github/workflows/ci.yml`) lance en plus des
+épreuves Playwright, par trois commandes, et celles-là seulement. La première est
 `npm run test:electron`, qui ouvre l'application construite. Elle lance :
 
 - `tests-e2e/pont-electron-vivant.spec.ts` ;
@@ -28,8 +28,10 @@ huit épreuves Playwright, et huit seulement, par deux commandes. La première e
   - `tests-e2e/cadre-sans-fichiers-locaux-dans-application.spec.ts` ;
   - `tests-e2e/moteurs-du-paquet-dans-application.spec.ts`.
 
-La seconde est `npm run test:empreintes`, la base du son des composants surveillés
-(`tests-e2e/empreintes.json`).
+La deuxième est `npm run test:empreintes`, la base du son des composants surveillés
+(`tests-e2e/empreintes.json`). La troisième est
+`npx playwright test tests-e2e/empreintes-catalogue.spec.ts`, la base complète
+(`tests-e2e/empreintes-catalogue.json`).
 
 **Toute autre épreuve de `tests-e2e/` ne tourne pas sur une pull request.** Elle tourne une nuit par
 semaine, celle du dimanche au lundi, avec tout le dossier, par `.github/workflows/e2e-nuit.yml`, sur
@@ -242,12 +244,12 @@ valent pour toutes :
 - **Ce qu'une modification touche** : chaque composant qui importe le module, directement ou par un
   autre module. **Aucune table générée ne dit cette liste** : `DEPENDANCES-AUDIO.md` dit la classe de
   chaque module (rendu, récipient, pur), et non ses importateurs. Elle se cherche par les imports.
-- **Ce qui le tient** : la base du son des composants surveillés, `tests-e2e/empreintes.json`, sur
-  chaque pull request ; la base complète, `tests-e2e/empreintes-catalogue.json`, dans la passe e2e
-  hebdomadaire seulement, donc après la fusion ; et celle des exemples,
-  `tests-e2e/empreintes-exemples.json`. Un module qui touche un composant de la base complète se
-  relance avant de fusionner par `npx playwright test tests-e2e/empreintes-catalogue.spec.ts`,
-  `COMPOSANTS=<id>,<id>` pour s'en tenir aux siens. Un composant hors de ces bases n'a aucun garde
+- **Ce qui le tient** : la base du son des composants surveillés, `tests-e2e/empreintes.json`, et la
+  base complète, `tests-e2e/empreintes-catalogue.json`, sur chaque pull request ; et celle des
+  exemples, `tests-e2e/empreintes-exemples.json`, dans la passe e2e hebdomadaire seulement, donc
+  après la fusion. La base complète se rejoue aussi ici, par
+  `npx playwright test tests-e2e/empreintes-catalogue.spec.ts`, `COMPOSANTS=<id>,<id>` pour s'en
+  tenir aux composants qu'un module touche. Un composant hors de ces bases n'a aucun garde
   sur son son ; `src/docs/couverture-empreintes.test.ts` exige qu'un worker de calcul
   soit réclamé par un composant surveillé, et que chaque composant hors de la base soit déclaré dans
   `tests-e2e/empreintes-hors-de-portee.json` avec sa raison. Cette liste dit donc lesquels ne sont

@@ -25,9 +25,9 @@
 // registre quand il peut le lire.
 //
 // LA BASE EST EN DEUX FICHIERS DEPUIS LE LOT 2. La base rapide, `empreintes.json`, rejouée par
-// `empreintes.spec.ts` sur chaque pull request ; la base complète, `empreintes-catalogue.json`,
-// rejouée par `empreintes-catalogue.spec.ts` dans la passe e2e hebdomadaire. « Dans la base » veut
-// dire dans l'une des deux, jamais dans les deux.
+// `empreintes.spec.ts` ; la base complète, `empreintes-catalogue.json`, rejouée par
+// `empreintes-catalogue.spec.ts`. Les deux tournent sur chaque pull request, chacune dans son étape.
+// « Dans la base » veut dire dans l'une des deux, jamais dans les deux.
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";

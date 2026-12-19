@@ -326,9 +326,9 @@ to date:
   `tests-e2e/empreintes-catalogue.json`, with its measuring conditions (any seed pinned to 1) and
   `"empreintes": null`, then record it with
   `ECRIRE_EMPREINTES_CATALOGUE=1 npx playwright test tests-e2e/empreintes-catalogue.spec.ts`. The
-  fast base, run on every pull request, is `tests-e2e/empreintes.json` with `SURVEILLES` of
-  `tests-e2e/empreintes.spec.ts` (`AGENTS.md` §5). A node that renders sound reproducibly goes into
-  a base, not into the `aEmpreindre` debt, whose ceiling only goes down.
+  fast base is `tests-e2e/empreintes.json` with `SURVEILLES` of `tests-e2e/empreintes.spec.ts`
+  (`AGENTS.md` §5). Both bases run on every pull request. A node that renders sound reproducibly
+  goes into a base, not into the `aEmpreindre` debt, whose ceiling only goes down.
 - **The announced counts.** `src/docs/generer-catalogue.test.ts` checks the number of nodes written
   in `README.md`, `package.json` and `AGENTS.md`, and in `AGENTS.md` the number of components that
   render audio, that have a seed, and that are watched by the fingerprints.

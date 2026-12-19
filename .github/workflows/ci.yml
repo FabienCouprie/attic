@@ -175,10 +175,15 @@ jobs:
           }
           npm run test:empreintes
 
-      # ÉTAPE TEMPORAIRE, RETIRÉE AVANT LA FUSION. Décision E6-A de Fabien, le 2026-12-15 : la base
-      # complète (`tests-e2e/empreintes-catalogue.spec.ts`) n'a été vue passer que sur le poste qui
-      # l'a écrite, et seule la passe e2e hebdomadaire la lance, après la fusion. Elle tourne ici le
-      # temps de la pull request, sur le même coureur que la passe e2e, avec Chromium posé ci-dessus.
-      - name: Empreintes de la base complète (temporaire)
+      # LA BASE COMPLÈTE TOURNE ICI AUSSI, décision E7-A de Fabien, le 2026-12-19. Elle tient les
+      # composants reproductibles que la base rapide ci-dessus n'a pas
+      # (`tests-e2e/empreintes-catalogue.spec.ts`). Posée d'abord pour la seule #718, le temps de la
+      # voir passer sur ce coureur (E6-A), elle y est restée, et elle a servi : le 2026-12-16, elle a
+      # arrêté #723 sur cinq sons changés, puis sur un message, que la passe e2e hebdomadaire
+      # n'aurait montrés qu'après la fusion, mêlés à ceux des autres.
+      #
+      # ELLE COÛTE DE 9 À 14 MIN, mesurées sur six runs de 32 à 49 min. La borne en laisse trois fois
+      # autant. Chromium est posé par l'étape précédente.
+      - name: Empreintes de la base complète
         timeout-minutes: 45
         run: npx playwright test tests-e2e/empreintes-catalogue.spec.ts --reporter=list
