@@ -109,6 +109,8 @@ export interface CanauxDesMoteurs {
     duration: number;
     /** Le dossier du paquet qui a servi. */
     paquet: string;
+    /** Les derniers mots lus quand le texte dépasse ce que le modèle lit ; `null` s'il l'a lu en entier. */
+    texteLuJusqua: string | null;
   } | EchecDit;
   "esthetique:noter-tranche": (options: { signal: Float32Array; utiles: number }) =>
     { ok: true; scores: number[] } | (EchecDit & { modeleAbsent?: boolean });
