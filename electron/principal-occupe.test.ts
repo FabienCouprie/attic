@@ -80,6 +80,71 @@ describe("surveillerLeRetard : la minuterie mesure son propre retard", () => {
   });
 });
 
+describe("une mise en veille n'est pas un blocage", () => {
+  /** Le témoin, sur une horloge à la main, et le compte d'un fil veilleur que le cas avance lui-même. */
+  function montageAvecVeilleur() {
+    let t = 1000;
+    let compte = 1;
+    let rappel: () => void = () => {};
+    const dits: [string, number][] = [];
+    surveillerLeRetard({
+      signaler: ({ ms }: { ms: number }) => dits.push(["occupé", ms]),
+      signalerVeille: ({ depuis }: { depuis: number }) => dits.push(["veille depuis", depuis]),
+      horloge: () => t, eveil: () => compte, repeter: (f: () => void) => { rappel = f; return {}; },
+    });
+    /** Le temps avance de `ms`, dont `eveille` où le fil veilleur a tourné. */
+    return { dits, heure: () => t, oublier: () => { compte = 0; }, tour: (ms: number, eveille = ms) => { t += ms; compte += eveille; rappel(); } };
+  }
+
+  it("L'ORDINATEUR ENDORMI DIX-HUIT HEURES ne dit pas le principal occupé : il dit la veille, et son début", () => {
+    const m = montageAvecVeilleur();
+    m.tour(PERIODE_MS);
+    const endormi = m.heure();
+    m.tour(65_628_500, 480);
+    expect(m.dits).toEqual([["veille depuis", endormi]]);
+    m.tour(PERIODE_MS);
+    m.tour(PERIODE_MS);
+    expect(m.dits, "dite une seule fois").toHaveLength(1);
+  });
+
+  it("le principal seul tenu reste un blocage, de toute sa durée, malgré l'imprécision des deux minuteries", () => {
+    const m = montageAvecVeilleur();
+    m.tour(PERIODE_MS);
+    // Le fil bat toutes les 500 ms lui aussi : son compte peut avoir un tour de retard, ou d'avance.
+    m.tour(PERIODE_MS + 11_000, 11_000);
+    m.tour(PERIODE_MS + 11_000, 12_000);
+    m.tour(PERIODE_MS + 2000, 2000);
+    expect(m.dits).toEqual([["occupé", 11_000], ["occupé", 11_000], ["occupé", 2000]]);
+  });
+
+  it("une veille PUIS un blocage se disent tous les deux, le blocage pour sa seule part", () => {
+    const m = montageAvecVeilleur();
+    const debut = m.heure();
+    m.tour(993_000 + 7000 + PERIODE_MS, 7000 + PERIODE_MS);
+    expect(m.dits).toEqual([["veille depuis", debut], ["occupé", 7000]]);
+  });
+
+  it("sans compte du fil, pas encore parti ou tombé, le retard entier est un blocage, comme avant", () => {
+    const m = montageAvecVeilleur();
+    m.oublier();
+    m.tour(PERIODE_MS + 9000, 0);
+    m.tour(PERIODE_MS + 9000, 9500);
+    expect(m.dits).toEqual([["occupé", 9000], ["occupé", 9000]]);
+  });
+
+  it("une veille mal reçue n'empêche ni la minuterie de tourner, ni le blocage d'être dit", () => {
+    let rappel: () => void = () => {};
+    let t = 0;
+    let compte = 1;
+    const occupe: number[] = [];
+    surveillerLeRetard({ signalerVeille: () => { throw new Error("journal tombé"); }, signaler: ({ ms }: { ms: number }) => occupe.push(ms),
+      horloge: () => t, eveil: () => compte, repeter: (f: () => void) => { rappel = f; return {}; } });
+    t = 60_000; compte = 5001;
+    expect(() => rappel()).not.toThrow();
+    expect(occupe).toEqual([4500]);
+  });
+});
+
 describe("installerPrincipalOccupe : le pouls et le journal", () => {
   function application() {
     const app = Object.assign(new EventEmitter(), { whenReady: () => Promise.resolve() });
@@ -96,14 +161,21 @@ describe("installerPrincipalOccupe : le pouls et le journal", () => {
 
   it("une fois l'application prête, chaque retard est noté sous sa clé, en secondes, et la sortie arrête tout", async () => {
     const { app, ipcMain } = application();
-    const notes: [string, unknown][] = [];
-    let signaler: (s: { ms: number }) => void = () => {};
+    const notes: [string, string, unknown][] = [];
+    let temoin = {} as { signaler: (s: { ms: number }) => void; signalerVeille: (s: { depuis: number }) => void; eveil: unknown };
     const arreter = vi.fn();
-    installerPrincipalOccupe({ app, ipcMain, noter: (cle: string, v: unknown) => notes.push([cle, v]),
-      surveiller: (o: { signaler: typeof signaler }) => { signaler = o.signaler; return arreter; } });
+    const eveil = () => 0;
+    installerPrincipalOccupe({ app, ipcMain, eveil, noter: (niveau: string, cle: string, v: unknown) => notes.push([niveau, cle, v]),
+      surveiller: (o: typeof temoin) => { temoin = o; return arreter; } });
     await Promise.resolve();
-    signaler({ ms: 37_449 });
-    expect(notes).toEqual([["principal.occupe", { duree: 37 }]]);
+    expect(temoin.eveil).toBe(eveil);
+    temoin.signaler({ ms: 37_449 });
+    const depuis = Date.parse("2026-12-15T01:30:52.000Z");
+    temoin.signalerVeille({ depuis });
+    expect(notes).toEqual([
+      ["avertissement", "principal.occupe", { duree: 37 }],
+      ["info", "principal.suspendu", { depuis: T.heureLisible(depuis), debut: "2026-12-15T01:30:52.000Z" }],
+    ]);
     app.emit("will-quit");
     expect(arreter).toHaveBeenCalledTimes(1);
   });
@@ -115,6 +187,9 @@ describe("installerPrincipalOccupe : le pouls et le journal", () => {
     // « Au moins » : la durée s'arrondit par défaut.
     expect(secondes(2999)).toBe(2);
     expect(secondes(3000)).toBe(3);
+    expect(T.formuler("fr", "principal.suspendu", { depuis: "02:30:52" }))
+      .toBe("Attic n'a pas tourné depuis 02:30:52 : l'ordinateur était en veille, ou le programme suspendu.");
+    expect(T.formuler("en", "principal.suspendu", { depuis: "02:30:52" })).toMatch(/^Attic has not run since 02:30:52/);
   });
 
   it("le préchargement donne le pouls à la page, sur ce canal-là", async () => {
@@ -140,8 +215,8 @@ describe("installerPrincipalOccupe : le pouls et le journal", () => {
     expect(appels).toEqual([["principal:pouls"]]);
   });
 
-  it("plantages.cjs le branche sur le journal, au même niveau que les autres avertissements du principal", () => {
+  it("plantages.cjs le branche sur le journal, au niveau qu'il donne, et lui donne le compte du veilleur", () => {
     const source = readFileSync(resolve(__dirname, "plantages.cjs"), "utf8");
-    expect(source).toMatch(/installerPrincipalOccupe\(\{ app, ipcMain, noter: \(cle, valeurs\) => journal\.noter\(\{\s*niveau: "avertissement", source: "principal"/);
+    expect(source).toMatch(/installerPrincipalOccupe\(\{ app, ipcMain, noter: \(niveau, cle, valeurs\) => journal\.noter\(\{\s*niveau, source: "principal", cle, valeurs[\s\S]*?eveil: veilleur\.eveil \}\);/);
   });
 });
