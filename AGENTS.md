@@ -324,9 +324,9 @@ DEV_URL=http://localhost:5175 ECRIRE_EMPREINTES=1 npx playwright test tests-e2e/
   exactement le défaut que ce fichier existe pour attraper.
 - **`tests-e2e/empreintes-catalogue.json` + `empreintes-catalogue.spec.ts`** — la base complète :
   l'empreinte des composants que le banc mesure reproductibles hors de la base rapide, chacun avec
-  ses conditions de mesure (graine épinglée à 1, entrées nourries, réglage imposé). Elle tourne dans
-  la passe e2e hebdomadaire, non sur les pull requests. Un composant s'y ajoute par son entrée,
-  `"empreintes": null`, puis :
+  ses conditions de mesure (graine épinglée à 1, entrées nourries, réglage imposé). Elle tourne sur
+  chaque pull request, comme la base rapide, et dans la passe e2e hebdomadaire. Un composant s'y
+  ajoute par son entrée, `"empreintes": null`, puis :
 
 ```bash
 ECRIRE_EMPREINTES_CATALOGUE=1 npx playwright test tests-e2e/empreintes-catalogue.spec.ts

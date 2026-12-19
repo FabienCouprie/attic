@@ -1,13 +1,16 @@
 // tests-e2e/empreintes-catalogue.spec.ts — La base complète : le son de chaque composant mesurable.
 //
 // POURQUOI UN SECOND FICHIER. `empreintes.spec.ts` tient 95 composants, choisis un à un, et tourne sur
-// chaque pull request, en trois minutes. Celui-ci tient ceux que le classement du 2026-12-14 a mesurés
+// chaque pull request. Celui-ci tient ceux que le classement du 2026-12-14 a mesurés
 // reproductibles au banc et qui n'étaient pas dans la base : ils étaient rangés `aEmpreindre` dans
 // `empreintes-hors-de-portee.json`, la dette que `src/docs/couverture-empreintes.test.ts` fait
-// décroître. Trop nombreux pour la CI des pull requests, ils tournent dans la passe e2e hebdomadaire
-// (`.github/workflows/e2e-nuit.yml`), qui lance tout `tests-e2e/`, et ce fichier avec lui. C'est le
-// partage que Fabien a validé le 2026-12-14 (« Oui, les trois ») : la CI des pull requests garde une
-// base rapide, la passe e2e prend la complète.
+// décroître.
+//
+// IL TOURNE SUR CHAQUE PULL REQUEST, dans sa propre étape de `.github/workflows/ci.yml`, décision
+// E7-A de Fabien, le 2026-12-19. Le partage d'abord validé le laissait à la seule passe e2e
+// hebdomadaire ; posé dans la CI le temps de #718, il y a arrêté #723 sur cinq sons changés avant la
+// fusion. La passe hebdomadaire (`e2e-nuit.yml`), qui lance tout `tests-e2e/`, le rejoue aussi. Les
+// deux fichiers restent séparés : celui-ci prend de 9 à 14 min sur la CI, la base rapide de 4 à 6.
 //
 // LES CONDITIONS DE CHAQUE MESURE SONT DANS LA BASE, et non dans une liste du spec : les réglages
 // imposés (toute graine épinglée à 1, comme au relevé) et les rangs d'entrée nourris. Deux cents
@@ -22,9 +25,9 @@
 // nomme, `REECRIRE=<id>,<id>` : la base rapide se réécrit en entier, et une empreinte qui change sans
 // qu'on l'ait demandé se perdrait dans le diff. `COMPOSANTS=<id>,<id>` borne une passe de contrôle.
 //
-// IL NE S'ARRÊTE PAS AU PREMIER ÉCHEC. Sur deux cents composants, une passe hebdomadaire qui
-// s'arrêterait au premier tairait tous les suivants jusqu'à la semaine d'après : les échecs et les
-// écarts sont recueillis, puis rendus ensemble.
+// IL NE S'ARRÊTE PAS AU PREMIER ÉCHEC. Sur deux cents composants, une passe qui s'arrêterait au
+// premier tairait tous les suivants jusqu'à la passe d'après : les échecs et les écarts sont
+// recueillis, puis rendus ensemble.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
