@@ -8,6 +8,7 @@ import { traduire } from "../i18n";
 import { avecDoc } from "./notices";
 import { bufferVersWavBlob } from "../audio";
 import { securiserAmplitude } from "../audio/math-formules";
+import { frequenceDeTravail } from "../audio/frequence-de-travail";
 import { decoderSansReechantillonner } from "../audio/frequence-source";
 import { arreterLesTravauxAuSignal } from "./arret-des-travaux";
 import { ecrireOuLever } from "./pont-electron";
@@ -235,7 +236,7 @@ export const fiches: FicheAudio[] = ([
           ATTIC_OUTPUT_MIDI: outputMidiPath,
           ATTIC_OUTPUT_TEXT: outputTextPath,
           ATTIC_TEXT_INPUT: inputText || "",
-          ATTIC_SAMPLE_RATE: String(audio instanceof AudioBuffer ? audio.sampleRate : 44100),
+          ATTIC_SAMPLE_RATE: String(audio instanceof AudioBuffer ? audio.sampleRate : frequenceDeTravail()),
           ATTIC_CHANNELS: String(audio instanceof AudioBuffer ? audio.numberOfChannels : 2),
        },
       }).finally(lacherLesTravaux);
