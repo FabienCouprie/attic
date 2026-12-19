@@ -1067,6 +1067,7 @@
    ],
    "reglages": [
     {"nom":"Plier","type":"choix","defaut":"oui","choix":["oui","non"]},
+    {"nom":"Contenu compté depuis","type":"choix","defaut":"creneau","choix":["automatique","creneau","piece"]},
     {"nom":"Une voix par créneau","type":"choix","defaut":"non","choix":["non","oui"]}
    ]
   },

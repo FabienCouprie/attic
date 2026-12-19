@@ -27,7 +27,7 @@ const en = () => langueCourante() === "en";
 const PORT_MIDI = { nom: "MIDI", nomEn: "MIDI", type: "midi" } as const;
 const PORT_AUDIO = { nom: "Audio", nomEn: "Audio", type: "audio" } as const;
 
-const COMPTE_DEPUIS = reglagePartage({
+export const COMPTE_DEPUIS = reglagePartage({
   nom: "Contenu compté depuis", nomEn: "Content counted from", type: "choix",
   options: ["Automatique", "Le début du créneau", "Le début de la pièce"],
   optionsEn: ["Automatic", "The start of the slot", "The start of the piece"],
@@ -36,7 +36,7 @@ const COMPTE_DEPUIS = reglagePartage({
   docEn: "What time zero means in what the passes return. « The start of the slot » for a chain that starts at zero, « The start of the piece » for a chain that plays the slot's note at its instant. « Automatic » takes the second when every pass is silent until the start of its slot, and the message says so.",
 });
 
-const lireDepart = (valeur: string): DepartDuContenu => (valeur === "creneau" || valeur === "piece" ? valeur : "automatique");
+export const lireDepart = (valeur: string): DepartDuContenu => (valeur === "creneau" || valeur === "piece" ? valeur : "automatique");
 
 /** Le début publie chaque créneau comme une séquence d'une note, qui le couvre. */
 const placeDe = (creneau: Sequence) => ({ debut: creneau.notes[0].debut, largeur: creneau.notes[0].fin - creneau.notes[0].debut });
@@ -44,10 +44,12 @@ const CRENEAUX = () => ({
   mot: en() ? ["slot filled", "slots filled"] as const : ["créneau rempli", "créneaux remplis"] as const,
   nommer: (rang: number) => `${en() ? "slot" : "créneau"} ${rang + 1}`,
 });
+/** Ce que chaque fin dit du compte retenu, la fin de séquence comprise. */
+export const direLeCompte = (depuisLaPiece: boolean) =>
+  (depuisLaPiece ? (en() ? " · counted from the start of the piece" : " · comptés depuis le début de la pièce") : "");
 /** Ce que les deux fins disent de la pose. */
 const direLaPose = (r: { plies: number; depuisLaPiece: boolean }) =>
-  (r.plies > 0 ? ` · ${r.plies} ${en() ? "folded" : r.plies > 1 ? "pliés" : "plié"}` : "")
-  + (r.depuisLaPiece ? (en() ? " · counted from the start of the piece" : " · comptés depuis le début de la pièce") : "");
+  (r.plies > 0 ? ` · ${r.plies} ${en() ? "folded" : r.plies > 1 ? "pliés" : "plié"}` : "") + direLeCompte(r.depuisLaPiece);
 
 /**
  * Change la durée d'un son sans changer sa hauteur.

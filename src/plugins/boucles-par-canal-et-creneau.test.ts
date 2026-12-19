@@ -187,6 +187,17 @@ describe("les fins par créneau", () => {
     expect(reprises(r.valeur("a"))).toEqual([0, 2, 4]);
   });
 
+  it("LES TROIS TYPES POSENT LA MÊME CHAÎNE AUX MÊMES INSTANTS, la séquence sous « Automatique »", async () => {
+    const r = await mener([creneaux("d", 3, "0:4"), jouer("j"), finSequence("q", { Plier: "non", "Contenu compté depuis": "automatique" }), finSequence("v", { Plier: "non" }), finMidi("m"), finSon("a")],
+      ["d > j", "d > q", "d > v", "j > m : midi", "j > a : audio"]);
+    expect(sequenceDe(r.valeur("q")).map((x) => x[1])).toEqual([0, 2, 4]);
+    expect((await midiDe(r.valeur("m"))).map((x) => x[1])).toEqual([0, 2, 4]);
+    expect(reprises(r.valeur("a"))).toEqual([0, 2, 4]);
+    expect(r.message("q")).toMatch(/comptés depuis le début de la pièce$/);
+    // SANS LE RÉGLAGE, la fin de séquence garde son ancien compte : un graphe enregistré ne change pas.
+    expect(sequenceDe(r.valeur("v")).map((x) => x[1])).toEqual([0, 4, 8]);
+  });
+
   it("LA DERNIÈRE PASSE EN ÉCHEC laisse son créneau vide, et les autres se réunissent, pour les deux types", async () => {
     echouerAuxAppels("rendu-sequence", [3]);
     const r = await mener([creneaux("d", 3, "0:4"), jouer("j"), finMidi("m"), finSon("a")], ["d > j", "j > m : midi", "j > a : audio"]);
@@ -258,6 +269,13 @@ describe("emboîtées, types mêlés", () => {
       expect((await midiDe(r.valeur("fe"))).map((x) => x[1])).toEqual([0, 0, 4, 4, 8, 8]);
       expect(r.passes()).toBe(6);
     }
+  });
+
+  it("DES CRÉNEAUX DE SÉQUENCE À LEUR PLACE DANS DES CRÉNEAUX DE MIDI : le motif du dedans garde ses instants", async () => {
+    const r = await mener([creneaux("de", 2, "0 4"), creneaux("di", 2, "0 1", { Durées: "0.5" }), finSequence("fi", { "Contenu compté depuis": "automatique" }), jouer("j"), finMidi("fe", { Plier: "non" })],
+      ["di > fi", "fi > j", "j > fe : midi"]);
+    expect((await midiDe(r.valeur("fe"))).map((x) => x[1])).toEqual([0, 1, 4, 5]);
+    expect(r.passes()).toBe(4);
   });
 
   it("DEUX BOUCLES DE MÊME SORTE ET DE MÊME TYPE L'UNE DANS L'AUTRE : chaque fin referme la sienne", async () => {
