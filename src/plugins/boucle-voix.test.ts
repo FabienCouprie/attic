@@ -53,7 +53,7 @@ async function troisVoix(): Promise<Sequence> {
 async function mener(
   entree: Sequence, corps: (voix: Sequence, passe: number) => Promise<Sequence> | Sequence,
 ): Promise<{ sortie: Sequence | null; passes: number; messages: string[] }> {
-  const etat = { debutId: "n1", finsIds: ["n1"], index: 0, morceaux: [] as Sequence[], recoltes: [] as Sequence[] };
+  const etat = { debutId: "n1", finsIds: ["n1"], index: 0, morceaux: [] as Sequence[], recoltes: new Map<string, unknown[]>() };
   publierBoucle(etat);
   const messages: string[] = [];
   let sortie: Sequence | null = null;
@@ -99,16 +99,16 @@ describe("la planification", () => {
 
   it("les passes restantes se comptent après la découverte", () => {
     expect(passesRestantes(null)).toBe(0);
-    expect(passesRestantes({ debutId: "d", finsIds: [], index: 0, morceaux: [], recoltes: [] })).toBe(0);
+    expect(passesRestantes({ debutId: "d", finsIds: [], index: 0, morceaux: [], recoltes: new Map() })).toBe(0);
     const trois = [1, 2, 3].map(() => ({ notes: [] }) as unknown as Sequence);
-    expect(passesRestantes({ debutId: "d", finsIds: [], index: 0, morceaux: trois, recoltes: [] })).toBe(2);
+    expect(passesRestantes({ debutId: "d", finsIds: [], index: 0, morceaux: trois, recoltes: new Map() })).toBe(2);
   });
 });
 
 describe("la découverte", () => {
   it("A LIEU À LA PREMIÈRE PASSE, et le compte en sort", async () => {
     const poly = await troisVoix();
-    const etat = { debutId: "n1", finsIds: ["n1"], index: 0, morceaux: [] as Sequence[], recoltes: [] as Sequence[] };
+    const etat = { debutId: "n1", finsIds: ["n1"], index: 0, morceaux: [] as Sequence[], recoltes: new Map<string, unknown[]>() };
     publierBoucle(etat);
     try {
       expect(etat.morceaux).toHaveLength(0);
@@ -121,7 +121,7 @@ describe("la découverte", () => {
 
   it("N'A LIEU QU'UNE FOIS : une entrée qui changerait ne ferait pas varier le compte", async () => {
     const poly = await troisVoix();
-    const etat = { debutId: "n1", finsIds: ["n1"], index: 0, morceaux: [] as Sequence[], recoltes: [] as Sequence[] };
+    const etat = { debutId: "n1", finsIds: ["n1"], index: 0, morceaux: [] as Sequence[], recoltes: new Map<string, unknown[]>() };
     publierBoucle(etat);
     try {
       await debut.executer(contexte([poly]) as any);

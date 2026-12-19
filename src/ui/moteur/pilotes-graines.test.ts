@@ -17,6 +17,7 @@ import type { AreteG, NoeudG } from "../../core";
 import { decouvrirPour, grainesDeLaBoucle, GRAINES_PAR_PASSE } from "../../plugins/boucleSequencesGlobal";
 import { GRAINES_PAR_TOUR, REGLAGE_GRAINES } from "../../core/boucle-graphe";
 import { fiches as voix } from "../../plugins/boucle-voix";
+import { fiches as canal } from "../../plugins/boucle-canal-midi";
 import { fiches as creneau } from "../../plugins/boucle-creneau";
 import { fiches as cercle } from "../../plugins/cercle-boucle";
 import { fiches as collection } from "../../plugins/boucle-collection";
@@ -138,11 +139,11 @@ describe("les graines des boucles à passes, transmises par le pilote", () => {
 });
 
 describe("le réglage « Graines » des débuts de boucle à passes", () => {
-  const DEBUTS = ["boucle-voix-debut", "boucle-creneau-debut", "cercle-boucle-debut", "boucle-collection-debut",
+  const DEBUTS = ["boucle-voix-debut", "boucle-canal-midi-debut", "boucle-creneau-debut", "cercle-boucle-debut", "boucle-collection-debut",
     "boucle-collection-midi-debut", "boucle-collection-sequence-debut", "boucle-collection-nombre-debut"];
 
   it("chaque début le déclare, « Une par passe » par défaut", () => {
-    const toutes = [...voix, ...creneau, ...cercle, ...collection, ...collectionMidi, ...collectionSequence, ...collectionParNombre];
+    const toutes = [...voix, ...canal, ...creneau, ...cercle, ...collection, ...collectionMidi, ...collectionSequence, ...collectionParNombre];
     for (const id of DEBUTS) {
       const reglage = toutes.find((f) => f.id === id)?.parametres.find((p) => p.nom === REGLAGE_GRAINES);
       expect(reglage?.defaut, id).toBe(GRAINES_PAR_PASSE);

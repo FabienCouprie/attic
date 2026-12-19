@@ -43,16 +43,18 @@ export class RefusDeTour extends Error {
 }
 
 /** Les canaux qu'un tour empilé peut recevoir : tous, sauf celui de la batterie. */
-const CANAUX_MELODIQUES: readonly number[] = Array.from({ length: 16 }, (_, c) => c).filter((c) => c !== CANAL_BATTERIE);
+export const CANAUX_MELODIQUES: readonly number[] = Array.from({ length: 16 }, (_, c) => c).filter((c) => c !== CANAL_BATTERIE);
 /** La plus grande résolution qu'un en-tête MIDI écrit. */
 const RESOLUTION_MAX = 32767;
 
-const estOuverture = (e: EvenementTick) => e.type === "noteOn" && Number(e.velocity ?? 0) > 0;
+export const estOuverture = (e: EvenementTick) => e.type === "noteOn" && Number(e.velocity ?? 0) > 0;
 const estFermeture = (e: EvenementTick) => e.type === "noteOff" || (e.type === "noteOn" && Number(e.velocity ?? 0) === 0);
 
-type Tour = { pistes: EvenementTick[][]; resolution: number; fin: number };
+/** Un fichier MIDI lu : ses pistes aux ticks absolus, notes toutes refermées, et la fin de la plus longue. */
+export type Tour = { pistes: EvenementTick[][]; resolution: number; fin: number };
 
-function lireTour(octets: Uint8Array, rang: number): Tour {
+/** Lit un tour ; lève `RefusDeTour` quand il ne se lit pas ou compte son temps en images SMPTE. */
+export function lireTour(octets: Uint8Array, rang: number): Tour {
   let midi: { header: { ticksPerBeat?: number }; tracks: ({ deltaTime: number; type: string } & Record<string, unknown>)[][] };
   try {
     midi = parseMidi(octets) as unknown as typeof midi;
@@ -147,28 +149,7 @@ export function mettreToursBoutABout(
     const finLue = Math.round(tour.fin * facteur);
     const fin = o.finDeTour === "mesure" ? finDeMesure(pistes, finLue, resolution) : finLue;
     departsEnTicks.push(depart);
-
-    const enOrdre = pistes.flat().sort((a, b) => a.tick - b.tick);
-    const auDepart = etatVide(), aLaFin = etatVide();
-    for (const e of enOrdre) {
-      if (e.tick === 0) appliquerEtat(auDepart, e);
-      appliquerEtat(aLaFin, e);
-    }
-    // AVANT TOUT ÉVÉNEMENT DU TOUR : l'ordre d'insertion compte, les tris qui suivent sont stables.
-    const aRemettre = new Set([...touches].filter((cle) => !auDepart.has(cle)));
-    for (const r of rappelEtat(etatVide(), aRemettre)) rendues[0].push({ ...r, tick: depart } as EvenementTick);
-    for (const [i, piste] of pistes.entries()) {
-      // RIEN NE DÉBORDE SUR LE TOUR SUIVANT, une fin ramenée à la barre pouvant laisser quelques ticks.
-      // Un réglage posé à la fin même d'un tour n'agit sur aucune de ses notes, et agirait sur le suivant.
-      for (const e of piste) {
-        if (e.tick >= fin && !estFermeture(e) && (rang < tours.length - 1 || estOuverture(e))) continue;
-        rendues[i].push({ ...e, tick: depart + Math.min(e.tick, fin) });
-      }
-    }
-    for (const canal of canauxDe(aLaFin)) {
-      if (pedaleDe(aLaFin, canal) >= 64) rendues[0].push({ type: "controller", channel: canal, controllerType: 64, value: 0, tick: depart + fin });
-    }
-    for (const cle of aLaFin.keys()) touches.add(cle);
+    poserUnTour(rendues, { pistes, depart, fin, dernier: rang === tours.length - 1 }, touches);
 
     depart += fin;
     if (o.silence > 0 && rang < tours.length - 1) {
@@ -178,7 +159,61 @@ export function mettreToursBoutABout(
     }
   }
 
-  const tries = rendues.map((piste) => resoudreRecouvrements(piste));
+  const { versSec, ...ecrites } = ecrirePistes(rendues, depart, resolution);
+  return { ...ecrites, departs: departsEnTicks.map(versSec) };
+}
+
+/** Un tour prêt à poser : ses pistes comptées depuis son départ, dans la résolution du fichier rendu. */
+export interface TourAPoser {
+  pistes: readonly EvenementTick[][];
+  /** Son départ dans le fichier rendu, et sa durée, en ticks. */
+  depart: number;
+  fin: number;
+  /** Vrai quand rien ne joue après lui : ce qu'il règle à sa fin ne gêne alors personne. */
+  dernier: boolean;
+}
+
+/**
+ * Pose un tour à son départ, en remettant d'abord ce que les tours déjà posés ont réglé, et le relâche à
+ * sa fin. Sa piste `i` va dans la piste `base + i` du fichier rendu. `touches` retient les réglages que les
+ * tours posés ont touchés, par leur clé d'état : il est lu, puis complété.
+ */
+export function poserUnTour(rendues: EvenementTick[][], { pistes, depart, fin, dernier }: TourAPoser, touches: Set<string>, base = 0): void {
+  const enOrdre = pistes.flat().sort((a, b) => a.tick - b.tick);
+  const auDepart = etatVide(), aLaFin = etatVide();
+  for (const e of enOrdre) {
+    if (e.tick === 0) appliquerEtat(auDepart, e);
+    appliquerEtat(aLaFin, e);
+  }
+  // AVANT TOUT ÉVÉNEMENT DU TOUR : l'ordre d'insertion compte, les tris qui suivent sont stables.
+  const aRemettre = new Set([...touches].filter((cle) => !auDepart.has(cle)));
+  for (const r of rappelEtat(etatVide(), aRemettre)) rendues[base].push({ ...r, tick: depart } as EvenementTick);
+  for (const [i, piste] of pistes.entries()) {
+    // RIEN NE DÉBORDE SUR LE TOUR SUIVANT, une fin ramenée à la barre pouvant laisser quelques ticks.
+    // Un réglage posé à la fin même d'un tour n'agit sur aucune de ses notes, et agirait sur le suivant.
+    for (const e of piste) {
+      if (e.tick >= fin && !estFermeture(e) && (!dernier || estOuverture(e))) continue;
+      rendues[base + i].push({ ...e, tick: depart + Math.min(e.tick, fin) });
+    }
+  }
+  for (const canal of canauxDe(aLaFin)) {
+    if (pedaleDe(aLaFin, canal) >= 64) rendues[base].push({ type: "controller", channel: canal, controllerType: 64, value: 0, tick: depart + fin });
+  }
+  for (const cle of aLaFin.keys()) touches.add(cle);
+}
+
+export interface PistesEcrites {
+  octets: Uint8Array;
+  notes: number;
+  /** La durée du fichier, silence de fin compris, en secondes. */
+  duree: number;
+  /** L'instant d'un tick du fichier, en secondes. */
+  versSec: (tick: number) => number;
+}
+
+/** Écrit un fichier de format 1 dont toutes les pistes finissent à `fin`, les notes répétées sur elles-mêmes départagées. */
+export function ecrirePistes(pistes: readonly EvenementTick[][], fin: number, resolution: number): PistesEcrites {
+  const tries = pistes.map((piste) => resoudreRecouvrements(piste));
   const tracks = tries.map((piste) => {
     let avant = 0;
     const evts: Record<string, unknown>[] = piste.map(({ tick, ...evt }) => {
@@ -186,15 +221,14 @@ export function mettreToursBoutABout(
       avant = tick;
       return relatif;
     });
-    evts.push({ type: "endOfTrack", meta: true, deltaTime: Math.max(0, depart - avant) });
+    evts.push({ type: "endOfTrack", meta: true, deltaTime: Math.max(0, fin - avant) });
     return evts;
   });
-  const carte = carteDesTempos(tries, resolution);
+  const { versSec } = carteDesTempos(tries, resolution);
   return {
     octets: new Uint8Array(writeMidi({ header: { format: 1, numTracks: tracks.length, ticksPerBeat: resolution }, tracks } as never)),
     notes: tries.reduce((n, piste) => n + piste.filter(estOuverture).length, 0),
-    duree: carte.versSec(depart),
-    departs: departsEnTicks.map(carte.versSec),
+    duree: versSec(fin), versSec,
   };
 }
 

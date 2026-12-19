@@ -21,58 +21,9 @@ import { creerMoteur } from "../ui/moteur";
 import { configurerRegistreUI } from "../ui/registre-actif";
 import { configurerServicesOrchestration } from "../ui/services-orchestration";
 import { toutesLesFiches } from "./catalogue-pret";
+import { disque, ENTREE, SORTIE, type Disque } from "./disque-essai";
 import { lirePartitionSource } from "./partition-source";
 import { ORCHESTRATION_AUDIO } from "./orchestration-domaine";
-
-const ENTREE = "C:\\entree";
-const SORTIE = "C:\\sortie";
-const nomDe = (c: string) => c.slice(c.lastIndexOf("\\") + 1);
-
-/** Un disque en mémoire, et le pont qui le lit et l'écrit avec les règles des canaux réels. */
-function disque(depart: Record<string, Uint8Array> = {}) {
-  const fichiers = new Map(Object.entries(depart));
-  const lots = new Map<string, { cible: string; travail: string }>();
-  const dits: { lectures: string[]; passes: number[]; clotures: string[]; ecrits: string[] } = { lectures: [], passes: [], clotures: [], ecrits: [] };
-  const surEcriture: { f: (chemin: string) => void } = { f: () => {} };
-  const api = {
-    // SANS OPTION, le pont rend l'audio et le MIDI ; avec, ce qu'on lui demande (`electron/lister-dossier.cjs`).
-    lireDossier: async (d: string, o?: { extensions?: string[] }) => {
-      dits.lectures.push(`${d} ${o?.extensions?.join(",") ?? "par défaut"}`);
-      const voulues = o?.extensions ?? [".mp3", ".wav", ".flac", ".ogg", ".m4a", ".aac", ".wma", ".mid", ".midi"];
-      return [...fichiers.keys()].filter((c) => c.startsWith(`${d}\\`) && voulues.some((x) => c.toLowerCase().endsWith(x)))
-        .map((c) => ({ nom: nomDe(c), chemin: c }));
-    },
-    lireBinaire: async (c: string) => fichiers.get(c) ?? null,
-    lireTexte: async (c: string) => (fichiers.has(c) ? new TextDecoder().decode(fichiers.get(c)) : null),
-    lireFichierAudio: async (c: string) => (fichiers.has(c) ? { url: `data:audio/wav;base64,${Buffer.from(fichiers.get(c)!).toString("base64")}` } : null),
-    ecrireFichier: async (c: string, o: ArrayBuffer | Uint8Array) => {
-      fichiers.set(c, new Uint8Array(o as ArrayBuffer).slice()); dits.ecrits.push(nomDe(c)); surEcriture.f(c); return c;
-    },
-    ajouterAuFichier: async (c: string, o: Uint8Array) => {
-      const f = fichiers.get(c);
-      if (!f) return null;
-      const g = new Uint8Array(f.length + o.length); g.set(f); g.set(o, f.length); fichiers.set(c, g);
-      return c;
-    },
-    reecrireDansFichier: async (c: string, p: number, o: Uint8Array) => { fichiers.get(c)!.set(o, p); return c; },
-    ouvrirLot: async (cible: string) => {
-      const travail = cible.replace(/(\.[^.]+)$/, ".attic-lot$1");
-      const id = `lot${lots.size + 1}`;
-      lots.set(id, { cible, travail });
-      return { id, travail };
-    },
-    avancerLot: async (_id: string, passes: number) => { dits.passes.push(passes); return true; },
-    cloreLot: async (id: string, achever: boolean) => {
-      const l = lots.get(id)!;
-      const etat = !fichiers.has(l.travail) ? "vide" : achever ? "acheve" : "arrete";
-      if (etat === "acheve") { fichiers.set(l.cible, fichiers.get(l.travail)!); fichiers.delete(l.travail); }
-      dits.clotures.push(etat);
-      return { etat };
-    },
-  };
-  return { fichiers, api, dits, surEcriture, sortis: () => [...fichiers.keys()].filter((c) => c.startsWith(SORTIE)).map(nomDe).sort(), lire: (nom: string) => fichiers.get(`${SORTIE}\\${nom}`)! };
-}
-type Disque = ReturnType<typeof disque>;
 
 /** Un fichier MIDI : une piste par voix, des noires à 120. */
 function midi(...voix: number[][]): Uint8Array {
@@ -374,6 +325,36 @@ describe("des boucles dans un lot, types mêlés", () => {
     expect(await hauteurs(d.lire("piece-001.mid"))).toHaveLength(3);
     expect(await hauteurs(d.lire("compilation.mid"))).toHaveLength(6);
     expect(r.journal("f").split("\n")).toHaveLength(2);
+  });
+
+  it("UNE BOUCLE PAR CANAL DANS UN LOT MIDI, une boucle de graphe au fond : chaque fichier garde ses canaux", async () => {
+    const d = disque(DEUX_VOIX);
+    const r = await mener([deMidi(), n("kd", "boucle-canal-midi-debut"), n("bd", "boucle-graphe-midi-debut", { Tours: 2 }), monter("t", 1), n("bf", "boucle-graphe-midi-fin-a"),
+      n("kf", "boucle-canal-midi-fin"), n("s", "poly-synth", { Release: 0.1 }), fin("f", "midi-"), fin("u", "midi-", true), fin("a", "")],
+    ["d > kd", "kd > bd", "bd > t", "t > bf", "bf > kf", "kf > f", "kf > u", "kf > s", "s > a"], d);
+    const parCanal = async (nom: string) => {
+      const { notes } = await lireMidi(new File([d.lire(nom) as BlobPart], nom));
+      return [0, 1, 2].map((c) => notes.filter((x) => x.canal === c).map((x) => x.note));
+    };
+    expect(await parCanal("a.mid")).toEqual([[61, 62], [49, 50], []]);
+    expect(await parCanal("b.mid")).toEqual([[63, 64], [51, 52], [39, 40]]);
+    expect(await parCanal("compilation.mid")).toEqual([[61, 62, 63, 64], [49, 50, 51, 52], [39, 40]]);
+    expect(d.sortis()).toEqual(["a.mid", "a.wav", "b.mid", "b.wav", "compilation.mid"]);
+    expect(r.journal("f").split("\n"), "une ligne par fichier, et non par canal").toHaveLength(2);
+  });
+
+  it("LES FINS PAR CRÉNEAU MIDI ET SON DANS UN LOT PAR NOMBRE : chaque pièce porte tous ses créneaux, dans les deux types", async () => {
+    const d = disque();
+    const r = await mener([parNombre(2), n("cd", "boucle-creneau-debut", { Créneaux: 3, Départs: "0:4", Durées: "1" }), n("j", "rendu-sequence"), n("cm", "boucle-creneau-midi-fin"),
+      n("ca", "boucle-creneau-audio-fin"), fin("f", "midi-"), fin("a", ""), fin("u", "", true)], ["cd > j", "j > cm", "j > ca", "cm > f", "ca > a", "ca > u"], d);
+    expect(d.sortis()).toEqual(["compilation.wav", "piece-001.mid", "piece-001.wav", "piece-002.mid", "piece-002.wav"]);
+    for (const x of ["piece-001", "piece-002"]) {
+      const { notes } = await lireMidi(new File([d.lire(`${x}.mid`) as BlobPart], `${x}.mid`));
+      expect(notes.map((y) => Number(y.debut.toFixed(3))), x).toEqual([0, 2, 4]);
+      expect(dureeWav(d.lire(`${x}.wav`)), x).toBeGreaterThanOrEqual(5);
+    }
+    expect(dureeWav(d.lire("compilation.wav"))).toBeCloseTo(dureeWav(d.lire("piece-001.wav")) + dureeWav(d.lire("piece-002.wav")), 2);
+    expect(r.journal("a").split("\n"), "une ligne par pièce, et non par créneau").toHaveLength(2);
   });
 
   it("UNE FIN QUI NE DÉPEND PAS DE LA BOUCLE N'ATTEND PAS : elle n'aurait pas de seconde passe", async () => {

@@ -40,8 +40,9 @@ describe("le garde du dépliage connaît toutes les boucles par passes", () => {
   it("ET IL Y EN A BIEN À CONNAÎTRE, le compte étant écrit", () => {
     // Un cas qui ne trouve rien passe, et l'on croirait qu'il garde quelque chose.
     // Quatre depuis le 2026-11-22 : la boucle qui fabrique un corpus (`plugins/fabriquer-corpus.ts`).
-    expect(FICHES_BOUCLE_DEBUT.length).toBe(4);
-    expect(FICHES_BOUCLE_FIN.length).toBe(4);
+    // Cinq débuts et sept fins depuis le 2026-12-19 : la boucle par canal MIDI, et les fins par créneau MIDI et son.
+    expect(FICHES_BOUCLE_DEBUT.length).toBe(5);
+    expect(FICHES_BOUCLE_FIN.length).toBe(7);
   });
 });
 

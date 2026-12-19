@@ -26,11 +26,16 @@ import type { Sequence } from "../audio/sequence";
 import { GRAINES_PAR_TOUR, REGLAGE_GRAINES } from "../core/boucle-graphe";
 import { reglagePartage } from "./fiche";
 import { FICHES_LOT_DEBUT } from "./lotGlobal";
+import { apparierLesFins, ordonnerLesBoucles, type BouclePlanifiee, type BoutDeBoucle } from "./plan-des-passes";
 
 export const FICHE_BOUCLE_DEBUT = "boucle-voix-debut";
 export const FICHE_BOUCLE_FIN = "boucle-voix-fin";
+export const FICHE_CANAL_DEBUT = "boucle-canal-midi-debut";
+export const FICHE_CANAL_FIN = "boucle-canal-midi-fin";
 export const FICHE_CRENEAU_DEBUT = "boucle-creneau-debut";
 export const FICHE_CRENEAU_FIN = "boucle-creneau-fin";
+export const FICHE_CRENEAU_FIN_MIDI = "boucle-creneau-midi-fin";
+export const FICHE_CRENEAU_FIN_AUDIO = "boucle-creneau-audio-fin";
 export const FICHE_CERCLE_DEBUT = "cercle-boucle-debut";
 export const FICHE_CERCLE_FIN = "cercle-boucle-fin";
 export const FICHE_CORPUS_DEBUT = "corpus-fabriquer-debut";
@@ -43,12 +48,12 @@ export const FICHE_CORPUS_FIN = "corpus-fabriquer-fin";
  */
 export const GRAINES_PAR_PIECE = "Une par pièce";
 
-/** Le libellé de la même option sur les débuts de boucle par voix, par créneau, par cercle et collection. */
+/** Le libellé de la même option sur les débuts de boucle par voix, par canal, par créneau, par cercle et collection. */
 export const GRAINES_PAR_PASSE = "Une par passe";
 
 /**
- * Le réglage « Graines » des débuts de boucle par voix, par créneau, par cercle et collection, le même
- * pour les quatre. Ce n'est pas une graine et il ne porte donc pas le rôle : c'est un choix que le
+ * Le réglage « Graines » des débuts de boucle par voix, par canal, par créneau, par cercle et collection, le même
+ * pour tous. Ce n'est pas une graine et il ne porte donc pas le rôle : c'est un choix que le
  * pilote lit (`ui/moteur/pilotes.ts`), et que l'exécuteur du début ne lit pas.
  */
 export const REGLAGE_GRAINES_DES_PASSES = reglagePartage({
@@ -86,15 +91,32 @@ export function grainesDeLaBoucle(
 }
 
 /**
- * Les nœuds qui ouvrent une boucle sur une valeur.
+ * Les sortes de boucle par passes : le nœud qui ouvre chacune, et ceux qui la referment.
  *
- * LE PILOTE N'A PAS À LES CONNAÎTRE UN PAR UN. Ce qui fait une boucle n'est pas ce sur quoi elle
+ * LE PILOTE N'A PAS À LES CONNAÎTRE UNE PAR UNE. Ce qui fait une boucle n'est pas ce sur quoi elle
  * itère, c'est qu'elle découvre son compte en s'exécutant : voix, créneaux ou ce qu'on voudra, le
  * pilote lance une passe et regarde. Un début de boucle qui découperait par mesure ou par accord
  * s'ajoute ici, et rien d'autre ne bouge.
+ *
+ * UNE FIN PAR TYPE RENDU, QUAND LE DÉBUT N'EN IMPOSE AUCUN. Un créneau ne dit qu'un instant et une durée :
+ * la chaîne peut y calculer une séquence, un fichier MIDI ou un son (lot 4 du plan « Les mêmes boucles
+ * pour l'audio, la séquence et le MIDI », 2026-12-19). Une boucle par voix rend des voix, et n'a qu'une fin.
  */
-export const FICHES_BOUCLE_DEBUT: readonly string[] =
-  [FICHE_BOUCLE_DEBUT, FICHE_CRENEAU_DEBUT, FICHE_CERCLE_DEBUT, FICHE_CORPUS_DEBUT];
+const SORTES: ReadonlyMap<string, readonly string[]> = new Map([
+  [FICHE_BOUCLE_DEBUT, [FICHE_BOUCLE_FIN]],
+  [FICHE_CANAL_DEBUT, [FICHE_CANAL_FIN]],
+  [FICHE_CRENEAU_DEBUT, [FICHE_CRENEAU_FIN, FICHE_CRENEAU_FIN_MIDI, FICHE_CRENEAU_FIN_AUDIO]],
+  [FICHE_CERCLE_DEBUT, [FICHE_CERCLE_FIN]],
+  [FICHE_CORPUS_DEBUT, [FICHE_CORPUS_FIN]],
+]);
+/** La sorte d'un début et d'une fin, nommée par la fiche du début. */
+const SORTE_DU_DEBUT: ReadonlyMap<string, string> = new Map([...SORTES.keys()].map((debut) => [debut, debut]));
+const SORTE_DE_LA_FIN: ReadonlyMap<string, string> =
+  new Map([...SORTES].flatMap(([debut, fins]) => fins.map((fin): [string, string] => [fin, debut])));
+
+/** Les nœuds qui ouvrent une boucle sur une valeur, et ceux qui la referment. */
+export const FICHES_BOUCLE_DEBUT: readonly string[] = [...SORTE_DU_DEBUT.keys()];
+export const FICHES_BOUCLE_FIN: readonly string[] = [...SORTE_DE_LA_FIN.keys()];
 
 export interface BoucleCourante {
   /** Le nœud de début qui commande cette boucle, pour invalider son cache à chaque passe. */
@@ -114,8 +136,13 @@ export interface BoucleCourante {
    * c'est là que le type revient.
    */
   morceaux: unknown[];
-  /** Ce que la fin de boucle a recueilli, une entrée par passe. */
-  recoltes: unknown[];
+  /**
+   * Ce que chaque fin a recueilli, une entrée par passe, par l'identifiant de la fin.
+   *
+   * CHACUNE LA SIENNE, depuis qu'un début par créneau peut se refermer sur une séquence, un fichier MIDI et
+   * un son à la fois (2026-12-19). D'une seule liste pour toutes, la dernière à passer écrasait les autres.
+   */
+  recoltes: Map<string, unknown[]>;
   /** Ce qui dépend de cette boucle : l'aval de son début et de ses fins. Posé par le pilote. */
   aval?: ReadonlySet<string>;
   /** Vrai à la dernière passe que la borne totale accorde, même s'il en reste à demander. Posé par le pilote. */
@@ -180,17 +207,23 @@ export function decouvrirPour(debutId: string, morceaux: readonly unknown[]): vo
   if (b && b.morceaux.length === 0) b.morceaux = [...morceaux];
 }
 
-/** Le morceau de la passe en cours, pour ce début. Les boucles sur séquence relisent ainsi. */
-export function morceauPour(debutId: string): Sequence | null {
+/** Le morceau de la passe en cours, pour ce début : une séquence, ou le type que ce début a publié. */
+export function morceauPour<T = Sequence>(debutId: string): T | null {
   const b = boucleDuDebut(debutId);
-  return b ? ((b.morceaux[b.index] as Sequence | undefined) ?? null) : null;
+  return b ? ((b.morceaux[b.index] as T | undefined) ?? null) : null;
 }
 
 /** La fin de boucle dépose ce que la passe a produit, dans SA boucle. */
 export function recolterPour(finId: string, valeur: unknown): void {
   const b = boucleDeLaFin(finId);
-  if (b) b.recoltes[b.index] = valeur;
+  if (!b) return;
+  const siennes = b.recoltes.get(finId) ?? [];
+  siennes[b.index] = valeur;
+  b.recoltes.set(finId, siennes);
 }
+
+/** Ce que cette fin a déposé, une entrée par passe ; une passe où elle n'a rien déposé y laisse un trou. */
+export const recoltesDe = (finId: string): readonly unknown[] => boucleDeLaFin(finId)?.recoltes.get(finId) ?? [];
 
 /**
  * La boucle dont ce nœud dépend et qui n'a pas fini, ou null : ce qu'il reçoit n'est alors qu'un morceau.
@@ -205,8 +238,24 @@ export function recolterPour(finId: string, valeur: unknown): void {
  * passe : lui dire d'attendre la dernière, c'est lui dire d'attendre une exécution qui ne viendra pas.
  */
 export function boucleInacheveePour(noeudId: string): BoucleCourante | null {
-  return pile.find((b) => b.aval?.has(noeudId) && !b.derniere
-    && b.index + 1 < Math.min(b.morceaux.length, PASSES_MAX_BOUCLE)) ?? null;
+  return pile.find((b) => b.aval?.has(noeudId) && inachevee(b)) ?? null;
+}
+
+/** Vrai quand il reste des passes à cette boucle, et que la borne totale les accorde. */
+const inachevee = (b: BoucleCourante): boolean =>
+  !b.derniere && b.index + 1 < Math.min(b.morceaux.length, PASSES_MAX_BOUCLE);
+
+/**
+ * Vrai quand cette fin n'a pas encore tout reçu : sa boucle a d'autres passes, ou une boucle qu'elle mène,
+ * et dont la fin dépend, n'a pas fini la sienne.
+ *
+ * LES BOUCLES QUI LA MÈNENT NE COMPTENT PAS : à chaque tour d'elles, cette fin réunit et rend un ensemble.
+ * POUR UNE FIN DONT LA RÉUNION COÛTE, étirer des sons par exemple : au dernier créneau, une boucle du dedans
+ * la ferait recommencer à chacun de ses tours, sur un morceau.
+ */
+export function finAttend(finId: string): boolean {
+  const rang = pile.findIndex((b) => b.finsIds.includes(finId));
+  return rang >= 0 && (inachevee(pile[rang]) || pile.slice(rang + 1).some((b) => b.aval?.has(finId) && inachevee(b)));
 }
 
 /**
@@ -219,12 +268,13 @@ export function boucleInacheveePour(noeudId: string): BoucleCourante | null {
  * il lit ici ce que la fin a déposé au tour d'avant : le graphe reste acyclique, et la valeur
  * chemine par le même module ambiant que le reste de la boucle.
  *
- * RIEN À LA PREMIÈRE PASSE, et l'appelant y met sa source : c'est ce qui amorce la chaîne.
+ * RIEN À LA PREMIÈRE PASSE, et l'appelant y met sa source : c'est ce qui amorce la chaîne. De plusieurs
+ * fins, c'est la première du graphe qui a recueilli quelque chose qui répond.
  */
 export function recoltePrecedentePour(debutId: string): unknown {
   const b = boucleDuDebut(debutId);
   if (!b || b.index <= 0) return null;
-  return b.recoltes[b.index - 1] ?? null;
+  return b.finsIds.map((fin) => b.recoltes.get(fin)?.[b.index - 1]).find((r) => r !== undefined && r !== null) ?? null;
 }
 
 /** Ce qu'une planification rend au pilote. */
@@ -245,17 +295,6 @@ export interface PlanBoucle {
   plusieursDebuts: boolean;
 }
 
-export const FICHES_BOUCLE_FIN: readonly string[] =
-  [FICHE_BOUCLE_FIN, FICHE_CRENEAU_FIN, FICHE_CERCLE_FIN, FICHE_CORPUS_FIN];
-
-/** Quelle fin referme quel début. Une boucle par créneau ne se referme pas par une fin de voix. */
-const FIN_DE_DEBUT: Record<string, string> = {
-  [FICHE_BOUCLE_DEBUT]: FICHE_BOUCLE_FIN,
-  [FICHE_CRENEAU_DEBUT]: FICHE_CRENEAU_FIN,
-  [FICHE_CERCLE_DEBUT]: FICHE_CERCLE_FIN,
-  [FICHE_CORPUS_DEBUT]: FICHE_CORPUS_FIN,
-};
-
 /**
  * Cherche un début de boucle dans le graphe.
  *
@@ -275,12 +314,6 @@ export function planifierBoucle(
   };
 }
 
-/** Une boucle repérée dans le graphe, avec ce qui la referme. */
-export interface BouclePlanifiee {
-  debutId: string;
-  finsIds: string[];
-}
-
 export interface PlanBoucles {
   /** Les boucles, de la plus extérieure à la plus intérieure. */
   boucles: BouclePlanifiee[];
@@ -298,48 +331,22 @@ export interface PlanBoucles {
 /**
  * Repère toutes les boucles et les ordonne de l'extérieure à l'intérieure.
  *
- * L'EMBOÎTEMENT SE LIT DANS LE GRAPHE, non dans un réglage : une boucle est dans une autre quand
- * son début descend du début de l'autre, ou quand sa fin alimente la fin de l'autre. Les deux
- * critères disent la même chose par les deux bouts, et le second rattrape le cas d'un contenu qui
- * ne consulte pas sa place, lequel ne descend d'aucun début.
+ * L'EMBOÎTEMENT SE LIT DANS LE GRAPHE, non dans un réglage : `plan-des-passes.ts` rattache chaque fin à
+ * son début, puis dit quelle boucle mène l'autre.
  */
 export function planifierBoucles(
   noeuds: readonly { id: string; data?: { ficheId?: string } }[],
   descendantsDe: (id: string) => readonly string[],
   ancetresDe: (id: string) => readonly string[],
 ): PlanBoucles | null {
-  const debuts = noeuds.filter((n) => FICHES_BOUCLE_DEBUT.includes(n.data?.ficheId ?? ""));
-  if (debuts.length === 0) return null;
-
-  // CHAQUE DÉBUT PREND LES FINS DE SA SORTE, et c'est ce qui les distingue. Les prendre par l'aval
-  // seul donnait à une boucle extérieure toutes les fins, y compris celle de la boucle intérieure,
-  // et les deux se contenaient alors l'une l'autre : l'ordre en sortait au hasard, un comparateur
-  // qui répond oui dans les deux sens ne triant rien.
-  const brutes: BouclePlanifiee[] = debuts.map((d) => {
-    const finDeSaSorte = FIN_DE_DEBUT[d.data?.ficheId ?? ""] ?? "";
-    const siennes = noeuds.filter((n) => n.data?.ficheId === finDeSaSorte);
-    const aval = new Set(descendantsDe(d.id));
-    const enAval = siennes.filter((f) => aval.has(f.id)).map((f) => f.id);
-    // Un contenu qui ne consulte pas sa place n'est branché à aucun début : à défaut d'aval, on
-    // prend toutes les fins de la sorte.
-    return { debutId: d.id, finsIds: enAval.length > 0 ? enAval : siennes.map((f) => f.id) };
+  const bouts = (sortes: ReadonlyMap<string, string>): BoutDeBoucle[] => noeuds.flatMap((n) => {
+    const sorte = sortes.get(n.data?.ficheId ?? "");
+    return sorte === undefined ? [] : [{ id: n.id, sorte }];
   });
-
-  /** a contient-elle b ? */
-  const contient = (a: BouclePlanifiee, b: BouclePlanifiee): boolean => {
-    if (descendantsDe(a.debutId).includes(b.debutId)) return true;
-    return a.finsIds.some((fa) => b.finsIds.some((fb) => fb !== fa && ancetresDe(fa).includes(fb)));
-  };
-
-  let independantes = false;
-  for (let i = 0; i < brutes.length; i++) {
-    for (let j = i + 1; j < brutes.length; j++) {
-      if (!contient(brutes[i], brutes[j]) && !contient(brutes[j], brutes[i])) independantes = true;
-    }
-  }
-
-  const ordonnees = [...brutes].sort((a, b) => (contient(a, b) ? -1 : contient(b, a) ? 1 : 0));
-  return { boucles: ordonnees, independantes };
+  const debuts = bouts(SORTE_DU_DEBUT);
+  if (debuts.length === 0) return null;
+  const liens = { descendantsDe, ancetresDe };
+  return ordonnerLesBoucles(apparierLesFins(debuts, bouts(SORTE_DE_LA_FIN), liens), liens);
 }
 
 /** Le nombre de passes qui restent après la découverte. Zéro quand rien n'a été découvert. */
@@ -406,7 +413,7 @@ export function avancerBoucles(etats: BoucleCourante[]): boolean {
       for (let p = k + 1; p < etats.length; p++) {
         etats[p].index = 0;
         etats[p].morceaux = [];
-        etats[p].recoltes = [];
+        etats[p].recoltes = new Map();
       }
       return true;
     }

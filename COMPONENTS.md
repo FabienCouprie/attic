@@ -3,14 +3,14 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **582 components** in **7 categories** and **67 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **586 components** in **7 categories** and **67 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
 | Category | Components | Families |
 |---|---:|---|
 | [Inputs](#inputs) | 127 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (2) · [Fractals](#fractals) (7) · [Gen AI MIDI (SkyTNT)](#gen-ai-midi-skytnt) (2) · [Gen AI MIDI (text2midi)](#gen-ai-midi-text2midi) (2) · [Generation](#generation) (33) · [Image](#image) (5) · [Keyboards](#keyboards) (6) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix variant](#soundhelix-variant) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
-| [Processing](#processing) | 268 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (53) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (12) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
+| [Processing](#processing) | 272 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (57) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (12) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
 | [Visualization](#visualization) | 48 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (10) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
 | [Outputs](#outputs) | 15 | [Export](#export) (7) · [Monitoring](#monitoring) (8) |
 | [Collections](#collections) | 21 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (13) · [Export](#export-1) (5) · [Playback](#playback) (1) |
@@ -4903,6 +4903,7 @@ Repeats the signal with an independently adjustable left/right delay, creating a
 | [Add Silence](#add-silence) | Adds silence at the beginning and/or end of the track. |
 | [Align text to speech](#align-text-to-speech) | Dates each word of a given text on the recording that speaks it, and cuts out the requested word range. |
 | [Audio Join](#audio-join) | Places two tracks one after the other with a crossfade. |
+| [Audio Slot Loop End](#audio-slot-loop-end) | Closes a slot loop whose chain returns a sound: each pass is laid in its slot, and all are added up. |
 | [Cut at Words](#cut-at-words) | Edits a take at the boundaries of the recognised words, and not at a level threshold. |
 | [Ecological Granulation](#ecological-granulation) | Lays a sound's grains along a physical event model: a bounce, a flow or a scrape. |
 | [Effect Blend](#effect-blend) | Blends a sound and its treated version in a proportion that varies over time, to apply an effect over one portion only. |
@@ -4920,6 +4921,8 @@ Repeats the signal with an independently adjustable left/right delay, creating a
 | [Loop Start](#loop-start) | Marks the start of a graph loop: what follows is replayed N times, each pass starting from the previous result. |
 | [Maquette](#maquette) | Lays sequences on a timeline, each at its own instant, length and pitch. |
 | [Micromontage](#micromontage) | Assembles a sound from thousands of fragments, each cut and laid at its own place. |
+| [MIDI Channel Loop End](#midi-channel-loop-end) | Closes a MIDI channel loop and reunites in a single file what each pass produced. |
+| [MIDI Channel Loop Start](#midi-channel-loop-start) | Opens a loop: the graph is run once per channel of the MIDI file, and this node returns the channel of the current pass. |
 | [MIDI Channel Splitter](#midi-channel-splitter) | Cuts a MIDI file into one file per channel: the « Channel k » output carries the notes of channel k. |
 | [MIDI Join](#midi-join) | Places two MIDI files one after another with an overlap. |
 | [MIDI Loop](#midi-loop) | Repeats a MIDI file a given number of times. |
@@ -4929,6 +4932,7 @@ Repeats the signal with an independently adjustable left/right delay, creating a
 | [MIDI Loop Start](#midi-loop-start) | Marks the start of a graph loop on a MIDI file: what follows is replayed N times, each pass starting from the previous result. |
 | [MIDI Mixer](#midi-mixer) | Joins several MIDI files into one, one track per input, each with its own velocity, channel, transposition, volume and reverb send. |
 | [MIDI Pan](#midi-pan) | Places a MIDI file in the stereo field, from left to right. |
+| [MIDI Slot Loop End](#midi-slot-loop-end) | Closes a slot loop whose chain returns MIDI: each pass is laid in its slot, and all are reunited in one file. |
 | [MIDI Splitter](#midi-splitter) | Splits a MIDI file into parts, one per instrument, to play them with four different banks. |
 | [Mixer](#mixer) | Sums several tracks into one. Each track's level is set on the node that produces it. |
 | [Montage](#montage) | Lays sounds on a timeline, each at its own instant and level, with its own fades; the node grows one track at a time. |
@@ -5015,6 +5019,24 @@ Puts two tracks end to end. The first fades out while the second fades in, over 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
 | Overlap | number | 2 s | 0 – 600 s, step 0.1 | Crossfade duration between the end of track 1 and the start of track 2. An overlap longer than the shorter of the two tracks is brought back to that duration: one does not overlap more sound than there is. |
+
+#### Audio Slot Loop End
+
+`boucle-creneau-audio-fin` · Processing → Editing
+
+*Closes a slot loop whose chain returns a sound: each pass is laid in its slot, and all are added up.*
+
+Closes a slot loop and returns a sound in which what each pass produced is laid in its slot. The start is « Slot Loop Start », which gives the chain the instant and the length of each slot. The passes add up where they overlap: the resonance of a slot goes under the next one. The sum is not normalized; the message gives the peak, and beyond 1 the sound clips on playback. « Fold » stretches or compresses what the pass returns so that it occupies exactly the length of its slot, without changing its pitch. The whole length of the received sound counts, closing silence and resonance included. The greater the stretch, the softer the attacks. At « No », each pass keeps its own length and is not modified. « Content counted from » says what time zero means in what the passes return: • « The start of the slot »: the chain starts at zero, and the pass is laid at the start of its slot. • « The start of the piece »: the chain already plays at the instant of the slot, like a synth playing the note the start returns; the pass is left in its place. • « Automatic »: the second, when every pass is silent until the start of its slot, the first otherwise. The message says when the second is taken. The number of channels is that of the pass that has the most. A pass silent from end to end, or that fails, leaves its slot empty; the others are reunited, and the message names it. The intermediate passes return what they received, not the reunion: as long as the loop runs, the reunion does not yet exist. With no slot loop start, the node passes through what it receives. The « Audio » output carries the reunion. The message gives the rank of the pass, and at the last one the number of slots filled, the length and the peak.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Audio | audio |  |
+| output | Audio | audio |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Fold | choice | No | No / Yes | Stretches or compresses what the pass returns so that it occupies exactly the length of its slot, at the same pitch. At « No », the sound is not modified. |
+| Content counted from | choice | Automatic | Automatic / The start of the slot / The start of the piece | What time zero means in what the passes return. « The start of the slot » for a chain that starts at zero, « The start of the piece » for a chain that plays the slot's note at its instant. « Automatic » takes the second when every pass is silent until the start of its slot, and the message says so. |
 
 #### Cut at Words
 
@@ -5441,6 +5463,40 @@ Assembles a sound from short fragments cut out of the received sources, each wit
 | Level out min | slider | 0 % | 0 – 100 %, step 1 | Value of « Level out » that a connected curve's zero means. With no curve, this setting does nothing. |
 | Level out max | slider | 100 % | 0 – 100 %, step 1 | Value of « Level out » that the curve's one means. With no curve, this setting does nothing. |
 
+#### MIDI Channel Loop End
+
+`boucle-canal-midi-fin` · Processing → Editing
+
+*Closes a MIDI channel loop and reunites in a single file what each pass produced.*
+
+Closes a MIDI channel loop and reunites in a single file what each pass produced. All the passes start at time zero, and the tracks of each stay separate. The tempo, time signature and key are those of the first pass that plays, changes included. A pass at another tempo keeps its notes at the same second. The length is that of the longest pass. « Channels » says on which channels the passes play: • « Automatic »: a pass whose notes fit on a single channel returns to the channel it started from, whichever one the chain wrote to. A pass playing on channel 10, the drums' channel, stays there, and a pass occupying several channels keeps them. • « Kept »: each pass keeps the channels the chain gave it. Two passes on the same channel share its instrument and controllers, and two notes of the same pitch can interrupt each other there. The message says so when it happens, outside channel 10. A pass that returns no note, or that fails, leaves its channel out of the file; the others are reunited, and the message names it. The intermediate passes return what they received, not the reunion: as long as the loop runs, the reunion does not yet exist. With no channel loop start upstream, the node passes through what it receives. The « MIDI » output carries the reunion. The message gives the rank of the pass, and at the last one the number of channels reunited, of notes and the length.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | MIDI | MIDI |  |
+| output | MIDI | MIDI |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Channels | choice | Automatic | Automatic / Kept | The channels of the reunited passes. Automatic: a pass that fits on one channel returns to the one it started from, the drums' channel 10 kept, several channels kept. Kept: the channels the chain wrote. When the chain changed no channel, both are the same. |
+
+#### MIDI Channel Loop Start
+
+`boucle-canal-midi-debut` · Processing → Editing
+
+*Opens a loop: the graph is run once per channel of the MIDI file, and this node returns the channel of the current pass.*
+
+Opens a loop over the channels of a MIDI file: the graph is run once per channel that carries notes, in the order of the channels, and this node returns at each pass a file reduced to that channel. What is laid between this node and « MIDI Channel Loop End » therefore applies to each channel separately, and the end reunites them. The file of a pass carries: • the channel's notes and its other events: program changes, controllers, pitch bends and pressures; • the file's tempo, time signature, key and system exclusive messages; • the names, lyrics and texts of the tracks where this channel plays. Those of a track shared by several channels, or carrying no note, follow the first of these channels. The notes keep their channel and their instant, opening silence included. The number of passes is not set: it is that of the channels that play, sixteen at most, and it is known only once the upstream has run. A channel without notes makes no pass, even if it carries settings. « Seeds » says what becomes of the seeds of the nodes replayed at each pass: « One per pass » mixes the number of the pass into each, « Identical » gives them all the same one. A seed at zero is drawn once for all the passes, and putting it back makes them all again. This loop can contain another one, by slot for instance, or stand inside a batch. It is not laid between a graph « Loop Start » and its end; the reverse layout is allowed. The « MIDI » output returns the file of the current channel. The message gives the number of the channel, the rank of the pass and the number of notes.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | MIDI | MIDI |  |
+| output | MIDI | MIDI |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Seeds | choice | One per pass | One per pass / Identical | What becomes of the « Seed » settings of the nodes replayed at each pass. « One per pass » mixes the number of the pass into every seed, « Identical » gives them all the same one. A seed at zero is drawn once for all the passes, and putting it back makes them all again. |
+
 #### MIDI Channel Splitter
 
 `separateur-midi-canaux` · Processing → Editing
@@ -5662,6 +5718,25 @@ Places a MIDI file in the stereo field, by writing the same position on every ch
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
 | Position | slider | 0 | -100 – 100, step 1 | The place in the stereo field, from −100, fully left, to 100, fully right. At 0, the centre, the place of a channel that has received no pan. |
+
+#### MIDI Slot Loop End
+
+`boucle-creneau-midi-fin` · Processing → Editing
+
+*Closes a slot loop whose chain returns MIDI: each pass is laid in its slot, and all are reunited in one file.*
+
+Closes a slot loop and returns a MIDI file in which what each pass produced occupies its slot. The start is « Slot Loop Start », which gives the chain the instant and the length of each slot. « Fold » stretches or compresses what the pass returns so that it occupies exactly the length of its slot. All the instants of the file are multiplied by one same factor, silences and controllers included: the ratios of the rhythm are kept, and it is the pulse that changes. At « No », each pass keeps its own length; two passes may then overlap. « Content counted from » says what time zero means in what the passes return: • « The start of the slot »: the chain starts at zero, and the pass is laid at the start of its slot. • « The start of the piece »: the chain already plays at the instant of the slot, like one that turns into MIDI the note the start returns; the pass is left in its place. • « Automatic »: the second, when every pass is silent until the start of its slot, the first otherwise. The message says when the second is taken. « One track per slot » gives each pass a track of its own, named after its rank, and a channel of its own when its notes fit on a single one: two overlapping slots thus each keep their instrument. Drums stay on channel 10, and fifteen channels are available; beyond that, they are used again. At « No », the slots share their tracks and their channels. The file has a single tempo, that of the first pass that plays, and every note keeps its second. The instruments, volumes, pitch bend and other controllers set by a pass return to their starting value before the next one, and a pedal held at the end of a pass is released there. Two slots overlapping on the same channel share these settings, and the message says so, outside channel 10. A pass that returns no note, or that fails, leaves its slot empty; the others are reunited, and the message names it. The intermediate passes return what they received, not the reunion: as long as the loop runs, the reunion does not yet exist. With no slot loop start, the node passes through what it receives. The « MIDI » output carries the reunion. The message gives the rank of the pass, and at the last one the number of slots filled, of notes and the length.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | MIDI | MIDI |  |
+| output | MIDI | MIDI |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Fold | choice | Yes | Yes / No | Stretches or compresses what the pass returns so that it occupies exactly the length of its slot. |
+| Content counted from | choice | Automatic | Automatic / The start of the slot / The start of the piece | What time zero means in what the passes return. « The start of the slot » for a chain that starts at zero, « The start of the piece » for a chain that plays the slot's note at its instant. « Automatic » takes the second when every pass is silent until the start of its slot, and the message says so. |
+| One track per slot | choice | No | No / Yes | Gives each pass its own track, and its own channel when its notes fit on a single one. Drums stay on channel 10. |
 
 #### MIDI Splitter
 
@@ -6073,7 +6148,7 @@ Closes a slot loop and returns a sequence in which what each pass produced occup
 
 *Opens a loop: what follows is computed once per slot, and knows the place it will occupy.*
 
-Opens a loop over slots: what is laid between this node and « Slot Loop End » is computed once per slot, and returns a sequence that the end lays in its place. This node returns a single-note sequence covering the slot of the current pass: its onset is that of the slot and its length that of the slot. It is by that note that the chain learns where it will be laid, and a formula on sequence reads « debut », « duree », « i » the rank of the slot and « n » their number. « Slots » sets their number. « Onsets » and « Lengths » describe them, in three ways: a single number holds for all, a series of numbers gives the first values and the last repeats, and two numbers separated by a colon make a straight ramp from the first to the second. What is not written this way makes the node refused, and the message names it. « Tempo » is carried by the returned sequence, so that the chain has it. « Seeds » says what becomes of the seeds of the nodes replayed at each pass: « One per pass » mixes the number of the pass into each, « Identical » gives them all the same one. A seed at zero is drawn once for all the passes, and putting it back makes them all again. The « Slot » output returns the note covering the current slot. The message gives the rank of the slot, its instant and its length.
+Opens a loop over slots: what is laid between this node and a slot loop end is computed once per slot, and the end lays it in its place. The end depends on the type the chain returns: « Slot Loop End » for a sequence, « MIDI Slot Loop End » for a MIDI file, « Audio Slot Loop End » for a sound. Several ends, of different types or not, can close the same start, each at the end of its branch. This node returns a single-note sequence covering the slot of the current pass: its onset is that of the slot and its length that of the slot. It is by that note that the chain learns where it will be laid, and a formula on sequence reads « debut », « duree », « i » the rank of the slot and « n » their number. « Slots » sets their number. « Onsets » and « Lengths » describe them, in three ways: a single number holds for all, a series of numbers gives the first values and the last repeats, and two numbers separated by a colon make a straight ramp from the first to the second. What is not written this way makes the node refused, and the message names it. « Tempo » is carried by the returned sequence, so that the chain has it. « Seeds » says what becomes of the seeds of the nodes replayed at each pass: « One per pass » mixes the number of the pass into each, « Identical » gives them all the same one. A seed at zero is drawn once for all the passes, and putting it back makes them all again. The « Slot » output returns the note covering the current slot. The message gives the rank of the slot, its instant and its length.
 
 | Port | Name | Type | |
 |---|---|---|---|

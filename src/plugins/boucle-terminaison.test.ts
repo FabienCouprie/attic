@@ -28,7 +28,7 @@ const seq = (n: number): Sequence => ({ notes: [], titre: `m${n}` });
 const etat = (debutId: string, combien: number): BoucleCourante => ({
   debutId, finsIds: [`${debutId}-fin`], index: 0,
   morceaux: Array.from({ length: combien }, (_, i) => seq(i)),
-  recoltes: [],
+  recoltes: new Map(),
 });
 
 /** Déroule le compteur jusqu'au bout, et rend le nombre de tours faits. Borné pour ne pas figer. */
