@@ -64,27 +64,50 @@
 const { spawn, execFile } = require("child_process");
 const { AsyncLocalStorage } = require("async_hooks");
 
-/** Les enfants vivants. Un `Set` et non une liste : on n en retire jamais que par identite. */
+/** @typedef {import("child_process").ChildProcess} Enfant */
+
+/**
+ * Les enfants vivants. Un `Set` et non une liste : on n en retire jamais que par identite.
+ *
+ * @type {Set<Enfant>}
+ */
 const enCours = new Set();
 
-/** A quelle fenetre appartient chaque enfant vivant. Absent : engendre hors de tout gestionnaire. */
+/**
+ * A quelle fenetre appartient chaque enfant vivant. Absent : engendre hors de tout gestionnaire.
+ *
+ * @type {WeakMap<Enfant, unknown>}
+ */
 const proprietaires = new WeakMap();
 
 /** La fenetre sous laquelle le code courant s execute. Voir l en-tete. */
 const contexte = new AsyncLocalStorage();
 
-/** Execute `fn` au nom de `proprietaire` : tout enfant qu elle engendre lui appartiendra. */
+/**
+ * Execute `fn` au nom de `proprietaire` : tout enfant qu elle engendre lui appartiendra.
+ *
+ * @template Rendu
+ * @param {unknown} proprietaire
+ * @param {() => Rendu} fn
+ * @returns {Rendu}
+ */
 function avecProprietaire(proprietaire, fn) {
   return contexte.run(proprietaire, fn);
 }
 
+/** @param {Enfant} enfant */
 function inscrire(enfant) {
   enCours.add(enfant);
   const p = contexte.getStore();
   if (p !== undefined) proprietaires.set(enfant, p);
 }
 
-/** Cet enfant est-il vise par une annulation demandee au nom de `proprietaire` ? */
+/**
+ * Cet enfant est-il vise par une annulation demandee au nom de `proprietaire` ?
+ *
+ * @param {Enfant} enfant
+ * @param {unknown} [proprietaire]
+ */
 function vise(enfant, proprietaire) {
   return proprietaire === undefined || proprietaires.get(enfant) === proprietaire;
 }
@@ -93,6 +116,7 @@ function vise(enfant, proprietaire) {
  * Tue l enfant et, sous Windows, tout ce qu il a engendre. La promesse est tenue quand `taskkill` a
  * fini : la sortie l attend (voir `arreterALaSortie`). Elle n est jamais rompue.
  *
+ * @param {Enfant} enfant
  * @returns {Promise<void>}
  */
 function tuerArbre(enfant) {
@@ -121,6 +145,12 @@ function tuerArbre(enfant) {
  *
  * `separateur` coupe le flot en lignes. Par defaut la fin de ligne ; stable-diffusion.cpp fait
  * avancer sa barre d etapes par retour chariot seul, et ses etapes n arriveraient qu a la fin.
+ *
+ * @param {string} binaire
+ * @param {string[]} args
+ * @param {(ligne: string) => void} [surLigne]
+ * @param {{ separateur?: RegExp }} [reglages]
+ * @returns {Promise<{ code: number | null, journal: string }>}
  */
 function lancerTravail(binaire, args, surLigne, { separateur = /\r?\n/ } = {}) {
   return new Promise((resoudre) => {
@@ -128,7 +158,7 @@ function lancerTravail(binaire, args, surLigne, { separateur = /\r?\n/ } = {}) {
     inscrire(enfant);
     let journal = "";
     let reste = "";
-    const avaler = (donnees) => {
+    const avaler = (/** @type {string} */ donnees) => {
       journal += donnees;
       reste += donnees;
       const lignes = reste.split(separateur);
@@ -150,7 +180,11 @@ function lancerTravail(binaire, args, surLigne, { separateur = /\r?\n/ } = {}) {
   });
 }
 
-/** Inscrit un enfant engendre ailleurs -- `execFile` en rend un aussi. Rend de quoi le retirer. */
+/**
+ * Inscrit un enfant engendre ailleurs -- `execFile` en rend un aussi. Rend de quoi le retirer.
+ *
+ * @param {Enfant | null | undefined} enfant
+ */
 function inscrireTravail(enfant) {
   if (!enfant) return () => {};
   inscrire(enfant);
@@ -162,6 +196,8 @@ function inscrireTravail(enfant) {
  *
  * ON NE SE FIE PAS AU RETOUR DE `kill` : il dit qu un signal a ete POSTE, non que le processus est
  * mort. C est l evenement `close` qui retire l enfant du registre, et lui seul.
+ *
+ * @param {unknown} [proprietaire]
  */
 function annulerLesTravaux(proprietaire) {
   let n = 0;
@@ -172,7 +208,11 @@ function annulerLesTravaux(proprietaire) {
   return n;
 }
 
-/** Combien de travaux tournent, au nom de `proprietaire` s il est donne. */
+/**
+ * Combien de travaux tournent, au nom de `proprietaire` s il est donne.
+ *
+ * @param {unknown} [proprietaire]
+ */
 function travauxEnCours(proprietaire) {
   let n = 0;
   for (const enfant of enCours) if (vise(enfant, proprietaire)) n += 1;
@@ -212,6 +252,9 @@ async function arreterTousLesTravaux(delaiMs = 3000) {
 /**
  * La sortie propre retient `will-quit` le temps de tuer les arbres, puis reprend. `will-quit` passe
  * alors deux fois : ses autres ecouteurs, ceux de `plantages.cjs`, sont gardes contre la seconde.
+ *
+ * @param {Pick<import("electron").App, "on" | "quit">} app
+ * @param {number} [delaiMs]
  */
 function arreterALaSortie(app, delaiMs = 3000) {
   let fait = false;
@@ -226,6 +269,9 @@ function arreterALaSortie(app, delaiMs = 3000) {
 /**
  * Un delai tenu par Attic et non par `execFile` : a l expiration, l arbre entier tombe. Rend
  * `{ expire, annuler }` ; `expire` passe a vrai quand le delai a tue.
+ *
+ * @param {Enfant | null | undefined} enfant
+ * @param {number} delaiMs
  */
 function borneParDelai(enfant, delaiMs) {
   const etat = { expire: false, annuler: () => {} };

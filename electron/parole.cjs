@@ -24,6 +24,12 @@ const os = require("os");
 const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { cheminBinaire, dosEtCarte, lancer, relevesDuJournal } = require("./muscriptor.cjs");
 
+/** @typedef {import("./chemins-ressources.cjs").ContexteRessources} ContexteRessources */
+/** @typedef {import("../types/canaux-des-moteurs").DemandeA<"parole:diariser">} DemandeDeDiarisation */
+/** @typedef {import("../types/canaux-des-moteurs").ReponseDe<"parole:diariser">} ReponseDeLaDiarisation */
+/** @typedef {import("../types/canaux-des-moteurs").DemandeA<"parole:aligner">} DemandeDAlignement */
+/** @typedef {import("../types/canaux-des-moteurs").ReponseDe<"parole:aligner">} ReponseDeLAlignement */
+
 const MODELE_DIAR = "moss-transcribe-diarize-q4_k.gguf";
 const MODELE_ALIGN = "qwen3-forced-aligner-0.6b-q8_0.gguf";
 
@@ -38,12 +44,16 @@ const CADENCE_EXIGEE = 16000;
  *
  * LE FICHIER EST DEMANDÉ, ET NON SON DOSSIER, pour la raison écrite dans `muscriptor.cjs` : une
  * racine qui porte plusieurs modèles ferait désigner le premier trouvé là où il n'est pas.
+ *
+ * @param {string} nom
+ * @param {ContexteRessources} [contexte]
  */
 function cheminModele(nom, contexte) {
   return resoudreRessource(path.join("audiocpp", nom), contexte)
     ?? path.resolve(__dirname, "..", "public", "audiocpp", nom);
 }
 
+/** @param {string} chemin */
 function nettoyer(chemin) {
   try { if (fs.existsSync(chemin)) fs.rmSync(chemin, { recursive: true, force: true }); } catch { /* le temporaire reste, sans conséquence */ }
 }
@@ -54,6 +64,8 @@ function nettoyer(chemin) {
  * LA FORME EST CHERCHÉE, NON UN NOM : « RIFF » en tête, « WAVE » au rang huit, puis le premier
  * morceau nommé « fmt », dont les octets 12 à 15 portent la cadence en petit-boutien. Un WAV dont
  * les morceaux arrivent dans un autre ordre est donc lu tout de même.
+ *
+ * @param {Uint8Array} octets
  */
 function cadenceWav(octets) {
   const b = Buffer.from(octets);
@@ -71,12 +83,21 @@ function cadenceWav(octets) {
   return null;
 }
 
-/** Les secondes d'un indice d'échantillon rendu par le moteur. */
+/**
+ * Les secondes d'un indice d'échantillon rendu par le moteur.
+ *
+ * @param {unknown} indice
+ */
 function secondes(indice) {
   return Number(indice) / CADENCE_MOTEUR;
 }
 
-/** Un JSON de sortie, ou une liste vide : un moteur qui n'a rien trouvé n'écrit pas le fichier. */
+/**
+ * Un JSON de sortie, ou une liste vide : un moteur qui n'a rien trouvé n'écrit pas le fichier.
+ *
+ * @param {string} chemin
+ * @returns {any[]}
+ */
 function lireJson(chemin) {
   try {
     if (!fs.existsSync(chemin)) return [];
@@ -87,14 +108,23 @@ function lireJson(chemin) {
   }
 }
 
-/** Le squelette commun aux deux tâches : un dossier de travail, le WAV, l'appel, le ménage. */
+/**
+ * Le squelette commun aux deux tâches : un dossier de travail, le WAV, l'appel, le ménage.
+ *
+ * @template {Record<string, unknown>} Rendu  ce que la tâche lit dans ses fichiers de sortie.
+ * @param {{ audio?: DemandeDeDiarisation["audio"], calcul?: string, surAvancement?: (ligne: string) => void }} options
+ * @param {ContexteRessources | undefined} contexte
+ * @param {(travail: string) => { modele: string, args: string[], exigeCadence: boolean, apres: () => Rendu }} construire
+ * @returns {Promise<({ ok: true, releves: import("../types/canaux-des-moteurs").RelevesDuMoteur, journal: string } & Rendu)
+ *   | { ok: false, journal: string }>}
+ */
 async function surUnWav(options, contexte, construire) {
   const travail = fs.mkdtempSync(path.join(os.tmpdir(), "attic-parole-"));
   try {
     const { modele, args, apres, exigeCadence } = construire(travail);
     if (!fs.existsSync(modele)) return { ok: false, journal: `Modèle absent : ${modele}` };
 
-    const cadence = cadenceWav(options.audio);
+    const cadence = cadenceWav(/** @type {Uint8Array} */ (options.audio));
     if (exigeCadence && cadence !== CADENCE_EXIGEE) {
       return {
         ok: false,
@@ -104,7 +134,7 @@ async function surUnWav(options, contexte, construire) {
     }
 
     const entree = path.join(travail, "entree.wav");
-    fs.writeFileSync(entree, Buffer.from(options.audio));
+    fs.writeFileSync(entree, Buffer.from(/** @type {Uint8Array} */ (options.audio)));
 
     const { backend, device } = dosEtCarte(options.calcul);
     const complets = [
@@ -128,6 +158,11 @@ async function surUnWav(options, contexte, construire) {
  *
  * `options.audio` est un WAV mono à seize kilohertz, en octets. Le moteur rend des tours de
  * parole : un intervalle, un identifiant de locuteur, et le texte prononcé pendant ce tour.
+ *
+ * @param {Partial<DemandeDeDiarisation>} [options]
+ * @param {(ligne: string) => void} [surAvancement]
+ * @param {ContexteRessources} [contexte]
+ * @returns {Promise<ReponseDeLaDiarisation>}
  */
 async function diariser(options = {}, surAvancement, contexte) {
   return surUnWav({ ...options, surAvancement }, contexte, (travail) => {
@@ -163,6 +198,11 @@ async function diariser(options = {}, surAvancement, contexte) {
  * `options.texte` est la transcription, `options.langue` son code à deux lettres. Le moteur ne
  * reconnaît rien : il place un texte donné sur la parole, ce qui est plus juste qu'une
  * reconnaissance quand on connaît déjà les mots.
+ *
+ * @param {Partial<DemandeDAlignement>} [options]
+ * @param {(ligne: string) => void} [surAvancement]
+ * @param {ContexteRessources} [contexte]
+ * @returns {Promise<ReponseDeLAlignement>}
  */
 async function aligner(options = {}, surAvancement, contexte) {
   const texte = String(options.texte ?? "").trim();

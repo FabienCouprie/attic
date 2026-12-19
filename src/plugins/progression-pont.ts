@@ -28,6 +28,7 @@
 // nature remonte, parce qu'une erreur tue dans l'œuf vaut moins qu'une erreur bruyante.
 import { estAnnulation } from "../core/annulation";
 import { arreterLesTravauxAuSignal } from "./arret-des-travaux";
+import type { Abonnement } from "../../types/canaux-des-moteurs";
 
 /** Ce qu'un canal de progression du pont rend : de quoi se débrancher. */
 type Debrancher = () => void;
@@ -48,15 +49,14 @@ export interface ContexteDeRelais {
 /**
  * Abonne l'avancement d'un moteur externe au `onProgress` du nœud.
  *
- * `pont` est le canal du préchargement — `api()?.chatterboxProgression` et ses pareils. Il est pris
- * en `unknown` pour que les onze appelants l'écrivent sans conversion : leurs types viennent tous
- * de `window.api`, qui n'en a pas.
+ * `pont` est le canal du préchargement — `api()?.chatterboxProgression` et ses pareils —, sous la forme
+ * que `types/canaux-des-moteurs.ts` leur donne à tous. Hors de l'application, il n'y en a pas.
  *
  * ET L'ARRÊT PASSE PAR ICI AUSSI, sans que les onze appelants changent d'une ligne : ils passent
  * tous leur `ctx` entier, qui porte le signal. C'était la raison de leur donner un relais commun.
  */
-export function relayerProgression(ctx: ContexteDeRelais, pont: unknown): Debrancher {
-  const abonner = pont as ((cb: (e: { ligne: string }) => void) => Debrancher) | undefined;
+export function relayerProgression(ctx: ContexteDeRelais, pont: Abonnement | undefined): Debrancher {
+  const abonner = pont;
   // L'ABONNEMENT À L'ARRÊT EST PRIS MÊME HORS APPLICATION, et avant de regarder le canal : un
   // moteur externe peut tourner sans canal d'avancement, et il faut pouvoir le tuer quand même.
   const lacherLesTravaux = arreterLesTravauxAuSignal(ctx.signal);

@@ -52,7 +52,19 @@ const FOURNISSEURS = {
   processeur: ["cpu"],
 };
 
-/** Les fournisseurs pour une précision et un réglage « Calcul ». Le float16 refuse le processeur. */
+/**
+ * Un paquet ouvert : ses trois graphes, et ce qu'il porte de vocabulaire.
+ *
+ * @typedef {{ cle: string, fournisseur: string, encodages: number, jetons: string[], spiece: Uint8Array }
+ *   & Record<"encodeur" | "croisee" | "pas", import("onnxruntime-node").InferenceSession>} PaquetOuvert
+ */
+
+/**
+ * Les fournisseurs pour une précision et un réglage « Calcul ». Le float16 refuse le processeur.
+ *
+ * @param {string} precision
+ * @param {string} [calcul]
+ */
 function fournisseursPour(precision, calcul) {
   const choix = fournisseurDirectML(calcul);
   const liste = FOURNISSEURS[choix] ?? FOURNISSEURS.auto;
@@ -83,6 +95,11 @@ function lireRessources(dossier) {
  *
  * GARDÉES D'UN APPEL À L'AUTRE, et le réglage entre dans la clé : en changer doit rouvrir les graphes
  * sur l'autre périphérique, sans quoi le réglage ne changerait rien.
+ *
+ * @param {string} dossier
+ * @param {string} precision
+ * @param {string} calcul
+ * @returns {Promise<PaquetOuvert>}
  */
 function ouvrir(dossier, precision, calcul) {
   const cle = `${dossier}|${precision}|${calcul}`;
@@ -140,6 +157,10 @@ const entiers64 = (liste) => BigInt64Array.from(liste, (x) => BigInt(x));
 /**
  * Le texte encodé, gardé sous un numéro, avec les clés et valeurs que l'attention croisée en tire et un
  * cache vide pour le décodeur. `ids` sont ceux du tokeniseur T5, `</s>` compris.
+ *
+ * @param {PaquetOuvert} sessions
+ * @param {number[]} ids
+ * @returns {Promise<number>}
  */
 async function encoder(sessions, ids) {
   const n = ids.length;
@@ -192,6 +213,10 @@ async function avancer(garde, jetons) {
  *
  * LA PAGE ENVOIE LA SUITE ENTIÈRE, comme au décodeur d'avant : seules les positions que le cache n'a pas
  * sont calculées. Les appels d'un même numéro passent l'un après l'autre, puisqu'ils partagent un cache.
+ *
+ * @param {number} numero
+ * @param {readonly number[]} jetons
+ * @returns {Promise<Float32Array>}
  */
 function pas(numero, jetons) {
   const garde = memoires.get(numero);
@@ -201,6 +226,7 @@ function pas(numero, jetons) {
   return suite;
 }
 
+/** @param {number} numero */
 function liberer(numero) {
   memoires.delete(numero);
 }

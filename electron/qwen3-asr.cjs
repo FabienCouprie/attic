@@ -33,13 +33,19 @@ const os = require("os");
 const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { cheminBinaire, dosEtCarte, lancer, relevesDuJournal } = require("./muscriptor.cjs");
 
+/** @typedef {import("./chemins-ressources.cjs").ContexteRessources} ContexteRessources */
+/** @typedef {import("../types/canaux-des-moteurs").DemandeA<"qwen3asr:transcrire">} Demande */
+/** @typedef {import("../types/canaux-des-moteurs").ReponseDe<"qwen3asr:transcrire">} Reponse */
+
 const MODELE = "qwen3-asr-0.6b-q8_0.gguf";
 
+/** @param {ContexteRessources} [contexte] */
 function cheminModele(contexte) {
   return resoudreRessource(path.join("audiocpp", MODELE), contexte)
     ?? path.resolve(__dirname, "..", "public", "audiocpp", MODELE);
 }
 
+/** @param {string} chemin */
 function nettoyer(chemin) {
   try { if (fs.existsSync(chemin)) fs.rmSync(chemin, { recursive: true, force: true }); } catch { /* le temporaire reste, sans conséquence */ }
 }
@@ -49,6 +55,11 @@ function nettoyer(chemin) {
  *
  * `options.audio` est un WAV complet, en octets, à n'importe quelle cadence. Rend le texte seul :
  * les instants par mot sont le travail de « Dater les mots », pour la raison écrite en tête.
+ *
+ * @param {Partial<Demande>} [options]
+ * @param {(ligne: string) => void} [surAvancement]
+ * @param {ContexteRessources} [contexte]
+ * @returns {Promise<Reponse>}
  */
 async function transcrire(options = {}, surAvancement, contexte) {
   const travail = fs.mkdtempSync(path.join(os.tmpdir(), "attic-qwen3asr-"));

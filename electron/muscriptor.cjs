@@ -25,11 +25,17 @@ const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { lancerTravail } = require("./travaux.cjs");
 const { calculDuPont } = require("./calcul-automatique.cjs");
 
+/** @typedef {import("./chemins-ressources.cjs").ContexteRessources} ContexteRessources */
+/** @typedef {import("../types/canaux-des-moteurs").DemandeA<"muscriptor:transcrire">} Demande */
+/** @typedef {import("../types/canaux-des-moteurs").ReponseDe<"muscriptor:transcrire">} Reponse */
+
+/** @type {Record<string, { fichier: string, guidage: number | null }>} */
 const MODELES = {
   petit: { fichier: "muscriptor-small-f32.gguf", guidage: null },
   moyen: { fichier: "muscriptor-medium-f32.gguf", guidage: 2 },
 };
 
+/** @param {string} variante */
 function choixModele(variante) {
   return MODELES[variante] ?? MODELES.petit;
 }
@@ -39,6 +45,9 @@ function choixModele(variante) {
  *
  * « AUTOMATIQUE », LA CHAÎNE VIDE, PREND LE SENS QUE `config.json` LUI DONNE (pièce C5) : le moteur
  * choisit, ou le processeur. Voir `electron/calcul-automatique.cjs`.
+ *
+ * @param {string} [reglage]
+ * @returns {{ backend: string, device?: string }}
  */
 function dosEtCarte(reglage) {
   const calcul = calculDuPont(reglage);
@@ -48,6 +57,7 @@ function dosEtCarte(reglage) {
   return { backend: m[1].toLowerCase(), device: m[2] === "" ? undefined : m[2] };
 }
 
+/** @param {ContexteRessources} [contexte] */
 function cheminBinaire(contexte) {
   const nom = "audiocpp_cli" + (process.platform === "win32" ? ".exe" : "");
   const trouve = resoudreRessource(path.join("bin", "audiocpp", nom), contexte);
@@ -60,13 +70,22 @@ function cheminBinaire(contexte) {
 // l'un des deux modèles de cette racine faisait désigner l'autre là où il n'est pas. Ce module n'en
 // a jamais souffert, le sien y étant toujours arrivé le premier ; le cloneur de voix, si, et le
 // défaut est le même ici.
+/**
+ * @param {ContexteRessources} [contexte]
+ * @param {string} [variante]
+ */
 function cheminModele(contexte, variante = "petit") {
   const { fichier } = choixModele(variante);
   return resoudreRessource(path.join("audiocpp", fichier), contexte)
     ?? path.resolve(__dirname, "..", "public", "audiocpp", fichier);
 }
 
-/** Les arguments de `audiocpp_cli` pour une transcription, purs pour être éprouvés sans lancer le moteur. */
+/**
+ * Les arguments de `audiocpp_cli` pour une transcription, purs pour être éprouvés sans lancer le moteur.
+ *
+ * @param {{ modele: string, backend: string, device?: string, entree: string, midi: string, evenements: string,
+ *   instruments?: string, maxJetons?: number, guidage?: number | null }} demande
+ */
 function argumentsMuscriptor({ modele, backend, device, entree, midi, evenements, instruments, maxJetons, guidage }) {
   const args = [
     "--task", "midi", "--family", "muscriptor", "--model", modele,
@@ -80,11 +99,18 @@ function argumentsMuscriptor({ modele, backend, device, entree, midi, evenements
   return args;
 }
 
+/** @param {string} chemin */
 function nettoyer(chemin) {
   try { if (fs.existsSync(chemin)) fs.rmSync(chemin, { recursive: true, force: true }); } catch { /* le temporaire reste, sans conséquence */ }
 }
 
-/** Lance l'exécutable et rend sa sortie, en versant l'avancement au fur et à mesure. */
+/**
+ * Lance l'exécutable et rend sa sortie, en versant l'avancement au fur et à mesure.
+ *
+ * @param {string} binaire
+ * @param {string[]} args
+ * @param {(ligne: string) => void} [surLigne]
+ */
 function lancer(binaire, args, surLigne) {
   // LE LANCEUR VIT DANS `travaux.cjs`, QUI INSCRIT L'ENFANT AU REGISTRE. Ce corps était recopié
   // ici et dans l'autre module, mot pour mot ; deux copies auraient divergé sur l'inscription, et
@@ -92,9 +118,14 @@ function lancer(binaire, args, surLigne) {
   return lancerTravail(binaire, args, surLigne);
 }
 
-/** Le facteur de temps réel que le moteur a mesuré lui-même, lu dans son journal. */
+/**
+ * Le facteur de temps réel que le moteur a mesuré lui-même, lu dans son journal.
+ *
+ * @param {string} journal
+ * @returns {import("../types/canaux-des-moteurs").RelevesDuMoteur}
+ */
 function relevesDuJournal(journal) {
-  const nombre = (cle) => {
+  const nombre = (/** @type {string} */ cle) => {
     const m = new RegExp(`metrics\\.${cle}=([0-9.]+)`).exec(journal);
     return m ? Number(m[1]) : null;
   };
@@ -106,6 +137,11 @@ function relevesDuJournal(journal) {
  *
  * `options.audio` est un WAV complet, en octets. `options.instruments` est la liste de groupes
  * d'instruments que le moteur accepte, séparés par des virgules ; vide, il les cherche tous.
+ *
+ * @param {Partial<Demande>} [options]
+ * @param {(ligne: string) => void} [surAvancement]
+ * @param {ContexteRessources} [contexte]
+ * @returns {Promise<Reponse>}
  */
 async function transcrire(options = {}, surAvancement, contexte) {
   const travail = fs.mkdtempSync(path.join(os.tmpdir(), "attic-muscriptor-"));
@@ -116,7 +152,7 @@ async function transcrire(options = {}, surAvancement, contexte) {
     if (!fs.existsSync(modele)) return { ok: false, journal: `Modèle absent : ${modele}` };
 
     const entree = path.join(travail, "entree.wav");
-    fs.writeFileSync(entree, Buffer.from(options.audio));
+    fs.writeFileSync(entree, Buffer.from(/** @type {Uint8Array} */ (options.audio)));
     const midi = path.join(travail, "sortie.mid");
     const evenements = path.join(travail, "sortie.json");
 

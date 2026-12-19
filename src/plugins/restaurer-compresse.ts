@@ -39,10 +39,11 @@ import { messageEchecPont } from "./pont-electron";
 import { parametreCalcul } from "./parametre-calcul";
 import { relayerProgression } from "./progression-pont";
 import type { ContexteDeRelais } from "./progression-pont";
+import type { EchecDe, ReponseDe } from "../../types/canaux-des-moteurs";
 
 const CANAL = "apollo:restaurer";
 
-const api = () => (globalThis as unknown as { api?: Record<string, (...a: unknown[]) => Promise<unknown>> }).api;
+const api = () => (globalThis as unknown as Window).api;
 
 /** Branche l'avancement du moteur sur celui du nœud, et rend de quoi se débrancher. */
 function suivre(ctx: ContexteDeRelais) {
@@ -72,16 +73,6 @@ export function doser(recu: AudioBuffer, rendu: AudioBuffer, part: number): Audi
   return sortie;
 }
 
-/** Ce que le pont rend. `memoire` n'est posé que sur un refus de mémoire du moteur. */
-export interface ReponsePont {
-  ok: boolean;
-  audio?: Uint8Array;
-  releves?: { rtf: number | null };
-  journal?: string;
-  tranche?: number;
-  memoire?: { peripherique: string | null; octets: number | null } | null;
-}
-
 /** Un nombre écrit dans la langue courante, virgule ou point selon le cas. */
 const nb = (v: number, d = 1) => (langueCourante() === "en" ? v.toFixed(d) : v.toFixed(d).replace(".", ","));
 
@@ -93,7 +84,7 @@ const nb = (v: number, d = 1) => (langueCourante() === "en" ? v.toFixed(d) : v.t
  * mémoire est le seul échec de ce moteur que l'utilisateur peut lever lui-même, en raccourcissant la
  * tranche, et il se dit donc dans sa langue, la taille en gibioctets et la tranche qui l'a demandée.
  */
-export function messageDEchec(r: ReponsePont): string {
+export function messageDEchec(r: Omit<EchecDe<"apollo:restaurer">, "ok"> & { ok: boolean }): string {
   const m = r.memoire;
   if (!m) return (r.journal ?? "").slice(-240);
   const peripherique = m.peripherique ?? traduire("msg.apollo.peripherique");
@@ -177,13 +168,13 @@ export const fiches = ([
 
       await annoncerModele(ctx, "restaurer-compresse", traduire("progress.apollo.modele"));
       const debrancher = suivre(ctx);
-      let r: ReponsePont;
+      let r: ReponseDe<"apollo:restaurer">;
       try {
         r = await pont.apolloRestaurer({
           audio,
           tranche: ctx.paramNombre("Tranche", 10),
           calcul: ctx.paramTexte("Calcul", "").trim(),
-        }) as typeof r;
+        });
       } catch (erreur) {
         return { valeurs: [null, null], erreur: true, message: messageEchecPont(erreur, CANAL) };
       } finally {

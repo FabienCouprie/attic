@@ -10,18 +10,10 @@ import {
   PAD_ID, type NomEvenement, type NomParametre,
 } from "./constantes";
 import { evenementVersJetons, parametresDe } from "./tokeniseur";
+import type { EchecDe, PontDesMoteurs } from "../../../types/canaux-des-moteurs";
 
-export interface PontSkyTnt {
-  skytntOuvrir(options?: Record<string, never>): Promise<{
-    ok?: boolean; fournisseur?: string; paquet?: string; dossier?: string; erreur?: string;
-  }>;
-  skytntDemarrer(): Promise<{ ok?: boolean; numero?: number; erreur?: string }>;
-  skytntBasePas(options: { numero: number; x: number[][] }): Promise<{ ok?: boolean; hidden?: Float32Array; erreur?: string }>;
-  skytntTokenPas(options: { numero: number; hidden?: Float32Array; jeton?: number }): Promise<{
-    ok?: boolean; logits?: Float32Array; erreur?: string;
-  }>;
-  skytntLiberer(options: { numero: number }): Promise<{ ok?: boolean }>;
-}
+export type PontSkyTnt = Pick<PontDesMoteurs,
+  "skytntOuvrir" | "skytntDemarrer" | "skytntBasePas" | "skytntTokenPas" | "skytntLiberer">;
 
 export interface OpenedSkyTnt { fournisseur: string; paquet: string }
 
@@ -199,7 +191,7 @@ export async function genererSkyTnt(pont: PontSkyTnt, options: OptionsGeneration
   if (!amorce.length) throw new Error("midi-model : l'amorce est vide.");
   const demarre = await pont.skytntDemarrer();
   if (!demarre?.ok || typeof demarre.numero !== "number") {
-    throw new Error(String(demarre?.erreur ?? "midi-model : impossible d'ouvrir un flux de calcul."));
+    throw new Error(String((demarre as EchecDe<"skytnt:demarrer">)?.erreur ?? "midi-model : impossible d'ouvrir un flux de calcul."));
   }
   const numero = demarre.numero;
   const sequence: number[][] = amorce.map((row) => [...row]);
@@ -208,12 +200,12 @@ export async function genererSkyTnt(pont: PontSkyTnt, options: OptionsGeneration
   try {
     const base = async (x: number[][]) => {
       const r = await pont.skytntBasePas({ numero, x });
-      if (!r?.ok || !r.hidden) throw new Error(String(r?.erreur ?? "midi-model : le graphe de base a refusé le pas."));
+      if (!r?.ok || !r.hidden) throw new Error(String((r as EchecDe<"skytnt:base">)?.erreur ?? "midi-model : le graphe de base a refusé le pas."));
       return r.hidden;
     };
     const token = async (arg: { hidden?: Float32Array; jeton?: number }) => {
       const r = await pont.skytntTokenPas({ numero, ...arg });
-      if (!r?.ok || !r.logits) throw new Error(String(r?.erreur ?? "midi-model : le graphe de jetons a refusé le pas."));
+      if (!r?.ok || !r.logits) throw new Error(String((r as EchecDe<"skytnt:token">)?.erreur ?? "midi-model : le graphe de jetons a refusé le pas."));
       return r.logits;
     };
     let hidden = await base(amorce);

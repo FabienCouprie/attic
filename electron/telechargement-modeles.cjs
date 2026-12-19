@@ -31,7 +31,26 @@ const https = require("https");
 const path = require("path");
 const { refusHorsLigne } = require("./hors-ligne.cjs");
 
-/** Un fichier est présent s'il existe et fait exactement la taille annoncée. */
+/**
+ * Un modèle de `scripts/modeles-manifest.json`.
+ *
+ * @typedef {object} ModeleDuManifeste
+ * @property {string} id
+ * @property {string} nom
+ * @property {string} [nomEn]
+ * @property {string[]} [noeuds]
+ * @property {number} octets
+ * @property {{ type?: string, url?: string, octets?: number, sha256?: string } | null} [source]
+ * @property {{ chemin: string, octets: number, sha256?: string }[]} fichiers
+ */
+/** @typedef {{ existe: (chemin: string) => boolean, taille: (chemin: string) => number | null | undefined }} Sondes */
+
+/**
+ * Un fichier est présent s'il existe et fait exactement la taille annoncée.
+ *
+ * @param {{ chemin: string, octets: number }} f
+ * @param {Sondes} sondes
+ */
 function fichierPresent(f, { existe, taille }) {
   if (!existe(f.chemin)) return false;
   const t = taille(f.chemin);
@@ -44,6 +63,9 @@ function fichierPresent(f, { existe, taille }) {
  * `existe` et `taille` reçoivent le chemin RELATIF du manifeste (`oonx/x.onnx`) : c'est à
  * l'appelant de savoir où il regarde, ce qui permet d'interroger le dossier livré et celui de
  * l'utilisateur avec la même fonction.
+ *
+ * @param {{ modeles?: ModeleDuManifeste[] }} manifeste
+ * @param {Sondes} sondes
  */
 function inventaire(manifeste, sondes) {
   const modeles = (manifeste?.modeles ?? []).map((m) => {
@@ -85,7 +107,7 @@ function inventaire(manifeste, sondes) {
  *   file?: { octets: number }[] }} etat  des modèles du manifeste, dont seul le poids est lu.
  */
 function avancement({ faits = [], courant = null, octetsRecus = 0, file = [] }) {
-  const poids = (ids) => ids.reduce((s, m) => s + m.octets, 0);
+  const poids = (/** @type {{ octets: number }[]} */ ids) => ids.reduce((s, m) => s + m.octets, 0);
   const total = poids(file);
   const acquis = poids(faits) + (courant ? Math.min(octetsRecus, courant.octets) : 0);
   return {

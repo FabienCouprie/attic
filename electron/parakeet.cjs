@@ -34,21 +34,31 @@ const os = require("os");
 const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { cheminBinaire, dosEtCarte, lancer, relevesDuJournal } = require("./muscriptor.cjs");
 
+/** @typedef {import("./chemins-ressources.cjs").ContexteRessources} ContexteRessources */
+/** @typedef {import("../types/canaux-des-moteurs").DemandeA<"parakeet:transcrire">} Demande */
+/** @typedef {import("../types/canaux-des-moteurs").ReponseDe<"parakeet:transcrire">} Reponse */
+
 const MODELE = "parakeet-tdt-0.6b-v3-q8_0.gguf";
 
 /** La cadence dans laquelle le moteur rend ses indices d'échantillon, mesurée et non supposée. */
 const CADENCE_MOTEUR = 16000;
 
+/** @param {ContexteRessources} [contexte] */
 function cheminModele(contexte) {
   return resoudreRessource(path.join("audiocpp", MODELE), contexte)
     ?? path.resolve(__dirname, "..", "public", "audiocpp", MODELE);
 }
 
+/** @param {string} chemin */
 function nettoyer(chemin) {
   try { if (fs.existsSync(chemin)) fs.rmSync(chemin, { recursive: true, force: true }); } catch { /* le temporaire reste, sans conséquence */ }
 }
 
-/** Les secondes d'un indice d'échantillon rendu par le moteur. */
+/**
+ * Les secondes d'un indice d'échantillon rendu par le moteur.
+ *
+ * @param {unknown} indice
+ */
 function secondes(indice) {
   return Number(indice) / CADENCE_MOTEUR;
 }
@@ -59,6 +69,11 @@ function secondes(indice) {
  * `options.audio` est un WAV complet, en octets, à n'importe quelle cadence. Rend le texte et la
  * liste des mots, chacun avec son début et sa fin EN SECONDES : la conversion depuis les indices
  * du moteur est faite ici, une fois, de sorte que le composant n'ait pas à la connaître.
+ *
+ * @param {Partial<Demande>} [options]
+ * @param {(ligne: string) => void} [surAvancement]
+ * @param {ContexteRessources} [contexte]
+ * @returns {Promise<Reponse>}
  */
 async function transcrire(options = {}, surAvancement, contexte) {
   const travail = fs.mkdtempSync(path.join(os.tmpdir(), "attic-parakeet-"));
@@ -88,6 +103,7 @@ async function transcrire(options = {}, surAvancement, contexte) {
     const { code, journal } = await lancer(cheminBinaire(contexte), args, surAvancement);
     if (code !== 0) return { ok: false, journal };
 
+    /** @type {import("../types/canaux-des-moteurs").MotDate[]} */
     let liste = [];
     try {
       const lu = JSON.parse(fs.readFileSync(mots, "utf8"));

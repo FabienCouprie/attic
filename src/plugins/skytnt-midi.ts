@@ -32,7 +32,7 @@ const en = () => langueCourante() === "en";
 const CANAL = "skytnt:ouvrir";
 
 const api = () => (typeof window !== "undefined"
-  ? (window as unknown as { api?: Record<string, unknown> }).api
+  ? window.api
   : undefined);
 
 function pontSkyTnt(): PontSkyTnt | null {
@@ -41,7 +41,7 @@ function pontSkyTnt(): PontSkyTnt | null {
   for (const nom of ["skytntOuvrir", "skytntDemarrer", "skytntBasePas", "skytntTokenPas", "skytntLiberer"] as const) {
     if (typeof p[nom] !== "function") return null;
   }
-  return p as unknown as PontSkyTnt;
+  return p;
 }
 
 const echec = (message: string) => ({ valeurs: [null], erreur: true, message });

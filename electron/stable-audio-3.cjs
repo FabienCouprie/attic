@@ -368,6 +368,10 @@ async function diffuseAndDecode(sessions, tokenizer, prompt, seconds, T_lat, loc
   return { left, right, sampleRate: SAMPLE_RATE, duration: trimSamples / SAMPLE_RATE };
 }
 
+/**
+ * @param {{ prompt: string, seconds?: number, steps?: number, seed?: number, modelDir?: string | null, calcul?: string }} options
+ * @returns {Promise<{ left: Float32Array<ArrayBuffer>, right: Float32Array<ArrayBuffer>, sampleRate: number, duration: number }>}
+ */
 async function generate(options) {
   const {
     prompt,

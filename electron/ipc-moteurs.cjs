@@ -46,17 +46,32 @@ const { inventaire: inventaireModeles } = require("./telechargement-modeles.cjs"
 const { refusHorsLigne } = require("./hors-ligne.cjs");
 
 /**
- * Installe les vingt canaux des moteurs.
+ * Installe les canaux des moteurs.
  *
- * @param ipcMain                le récepteur des IPC, déjà emballé par `main.cjs` ;
- * @param contexteRessources     le contexte de résolution des ressources de `main.cjs` ;
- * @param lireManifesteModeles   le manifeste des modèles, rendu par `ipc-modeles.cjs` ;
- * @param sondesModeles          les sondes de l'inventaire, rendues par `ipc-modeles.cjs` ;
- * @param telechargerModeles     la file des téléchargements, rendue par `ipc-modeles.cjs` ;
- * @param telechargementEnCours  ce qui dit si un téléchargement tourne, rendu par `ipc-modeles.cjs`.
- * @param ollama                 l'adresse du serveur Ollama : la clé `ollama` de `config.json`, ou
- *                               `ATTIC_OLLAMA_URL` qui l'emporte (pièce C4) ; lue par `configuration.cjs`.
- * @param enAnglais              ce qui dit si l'interface parle anglais, pour la langue d'un refus.
+ * LA FORME DE CHAQUE CANAL est dans `types/canaux-des-moteurs.ts`, avancement compris : le type d'`ipcMain` la
+ * fait vérifier à chaque `handle`, et le préchargement et l'interface lisent la même.
+ *
+ * @typedef {import("./telechargement-modeles.cjs").ModeleDuManifeste} ModeleDuManifeste
+ * @typedef {import("../types/canaux-des-moteurs").CanauxDesMoteurs} CanauxDesMoteurs
+ *
+ * @param {object} options
+ * @param {import("../types/ipc-du-principal").Recepteur<Omit<CanauxDesMoteurs, "directml:cartes" | "travail:annuler">>} options.ipcMain
+ *   le récepteur des IPC, déjà emballé par `main.cjs` ;
+ * @param {() => import("./chemins-ressources.cjs").ContexteRessources} options.contexteRessources
+ *   le contexte de résolution des ressources de `main.cjs` ;
+ * @param {() => { modeles?: ModeleDuManifeste[] }} options.lireManifesteModeles
+ *   le manifeste des modèles, rendu par `ipc-modeles.cjs` ;
+ * @param {() => import("./telechargement-modeles.cjs").Sondes} options.sondesModeles
+ *   les sondes de l'inventaire, rendues par `ipc-modeles.cjs` ;
+ * @param {(file: ModeleDuManifeste[], dire?: (etat: Record<string, unknown>) => void) => Promise<{ ok: boolean, erreur?: string }>} options.telechargerModeles
+ *   la file des téléchargements, rendue par `ipc-modeles.cjs` ;
+ * @param {() => boolean | null} options.telechargementEnCours
+ *   ce qui dit si un téléchargement tourne, rendu par `ipc-modeles.cjs`.
+ * @param {string} [options.ollama]
+ *   l'adresse du serveur Ollama : la clé `ollama` de `config.json`, ou `ATTIC_OLLAMA_URL` qui l'emporte
+ *   (pièce C4) ; lue par `configuration.cjs`.
+ * @param {() => boolean} [options.enAnglais]
+ *   ce qui dit si l'interface parle anglais, pour la langue d'un refus.
  */
 function installerIpcMoteurs({
   ipcMain, contexteRessources,
@@ -179,6 +194,7 @@ function installerIpcMoteurs({
   ipcMain.handle("sdxs-image:generer", async (_event, options) => {
     try {
       const { prompt, seed, modelPath: paquetVoulu, calcul } = options;
+      /** @type {string | null} */
       let modelDir = null;
       if (!paquetVoulu) {
         const cible = "sdxs-512-texte-image";
@@ -207,7 +223,7 @@ function installerIpcMoteurs({
   // --- IPC : text2midi, les deux passes de « Composer un MIDI » (process principal, onnxruntime-node) ---
   // La boucle, le tokeniseur, le décodage contraint et l'écriture du MIDI vivent dans la page : voir
   // `text2midi.cjs`. `ouvrir` prend le paquet à la première utilisation, comme Stable Audio 3.
-  const dossierText2midi = (precision) => resoudreRessource(path.join("oonx", PAQUETS_TEXT2MIDI[precision].dossier), contexteRessources());
+  const dossierText2midi = (/** @type {keyof typeof PAQUETS_TEXT2MIDI} */ precision) => resoudreRessource(path.join("oonx", PAQUETS_TEXT2MIDI[precision].dossier), contexteRessources());
   ipcMain.handle("text2midi:ouvrir", async (evenement, options) => {
     try {
       const precision = options?.precision === "fp16" ? "fp16" : "fp32";
@@ -231,7 +247,8 @@ function installerIpcMoteurs({
   ipcMain.handle("text2midi:encoder", async (_event, options) => {
     try {
       const precision = options?.precision === "fp16" ? "fp16" : "fp32";
-      const ouvert = await ouvrirText2midi(dossierText2midi(precision), precision, options?.calcul || "auto");
+      // `text2midi:ouvrir` passe toujours avant, et le dossier y a été trouvé.
+      const ouvert = await ouvrirText2midi(/** @type {string} */ (dossierText2midi(precision)), precision, options?.calcul || "auto");
       return { ok: true, numero: await encoderText2midi(ouvert, options.ids) };
     } catch (err) {
       return { ok: false, erreur: String(err && err.message ? err.message : err) };
@@ -305,6 +322,7 @@ function installerIpcMoteurs({
   // L'ADRESSE VIENT DE LA CONFIGURATION, variable comprise (pièce C4). Le message d'échec la nomme :
   // il disait « :11434 » quelle que fût l'adresse, relevé en préparant la pièce.
   const OLLAMA_BASE = ollama;
+  /** @param {any} e */
   function erreurOllama(e) {
     const s = String(e?.cause?.code || e?.message || e);
     if (e?.name === "AbortError") return "Délai dépassé — le premier appel doit charger le modèle en mémoire (plusieurs minutes pour un gros modèle). Augmentez « Délai max » sur le nœud.";
@@ -381,7 +399,7 @@ function installerIpcMoteurs({
       const r = await fetch(`${OLLAMA_BASE}/api/tags`);
       if (!r.ok) return { erreur: `Ollama HTTP ${r.status}` };
       const data = await r.json();
-      return { modeles: (data.models || []).map((m) => m.name) };
+      return { modeles: (data.models || []).map((/** @type {{ name: string }} */ m) => m.name) };
     } catch (e) {
       return { erreur: erreurOllama(e) };
     }
@@ -405,6 +423,7 @@ function installerIpcMoteurs({
   // l'autre. `event.sender` est celui qui a appelé.
   const { planifier: acestepPlanifier, rendre: acestepRendre } = require("./acestep.cjs");
 
+  /** @type {(event: { sender: import("../types/ipc-du-principal").Page }, phase: string) => (ligne: string) => void} */
   const avancementVers = (event, phase) => (ligne) => {
     if (!event.sender.isDestroyed()) event.sender.send("acestep:progression", { phase, ligne });
   };

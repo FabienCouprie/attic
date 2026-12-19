@@ -17,7 +17,7 @@
 // silence, et le décalage entre les deux copies vaut exactement la phrase plus le trou. Les quatre
 // tenaient — le décalage à 6,880 s pour une phrase de 4,880 s et un trou de 2,000 s.
 import { fiche } from "./fiche";
-import { garderIntervalles, formaterMots, tranche, type Mot } from "../audio/parole-datee";
+import { garderIntervalles, formaterMots, tranche } from "../audio/parole-datee";
 import type { FicheAudio } from "../audio/types-domaine";
 import { traduire } from "../i18n";
 import { avecDoc } from "./notices";
@@ -28,6 +28,7 @@ import { choixLangues } from "../core/langues";
 import { parametreCalcul } from "./parametre-calcul";
 import { relayerProgression } from "./progression-pont";
 import type { ContexteDeRelais } from "./progression-pont";
+import type { ReponseDe } from "../../types/canaux-des-moteurs";
 
 /**
  * Les onze langues que le moteur déclare. Une langue hors de cette liste serait refusée par lui.
@@ -44,7 +45,7 @@ const MONTAGES = [
 
 const CANAL = "parole:aligner";
 
-const api = () => (globalThis as unknown as { api?: Record<string, (...a: unknown[]) => Promise<unknown>> }).api;
+const api = () => (globalThis as unknown as Window).api;
 
 /** Branche l'avancement du moteur sur celui du nœud, et rend de quoi se débrancher. */
 function suivre(ctx: ContexteDeRelais) {
@@ -145,14 +146,14 @@ export const fiches = ([
       const wav = new Uint8Array(await bufferVersWavBlob(audio).arrayBuffer());
 
       const debrancher = suivre(ctx);
-      let r: { ok: boolean; mots?: Mot[]; journal?: string };
+      let r: ReponseDe<"parole:aligner">;
       try {
         r = await pont.paroleAligner({
           audio: wav,
           texte,
           langue: ctx.paramTexte("Langue", "fr"),
           calcul: ctx.paramTexte("Calcul", "").trim(),
-        }) as typeof r;
+        });
       } catch (erreur) {
         return { valeurs: [null, null, null], erreur: true, message: messageEchecPont(erreur, CANAL) };
       } finally {

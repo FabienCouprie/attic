@@ -29,6 +29,12 @@ const { cheminBinaire, dosEtCarte, lancer, relevesDuJournal } = require("./muscr
 // qu'elle lit est celui de tout audio.cpp, et une seconde lecture écrite ici divergerait de la sienne.
 const { memoireRefusee } = require("./apollo.cjs");
 
+/** @typedef {import("./chemins-ressources.cjs").ContexteRessources} ContexteRessources */
+/** @typedef {import("../types/canaux-des-moteurs").DemandeA<"chatterbox:cloner">} DemandeDeClonage */
+/** @typedef {import("../types/canaux-des-moteurs").ReponseDe<"chatterbox:cloner">} ReponseDuClonage */
+/** @typedef {import("../types/canaux-des-moteurs").DemandeA<"chatterbox:convertir">} DemandeDeConversion */
+/** @typedef {import("../types/canaux-des-moteurs").ReponseDe<"chatterbox:convertir">} ReponseDeLaConversion */
+
 const MODELE = "chatterbox-q8_0.gguf";
 
 /**
@@ -55,7 +61,11 @@ const PASSAGE_MAX = 64;
  */
 const SEPARATEURS = /[\p{Pd}_/]+/u;
 
-/** Coupe un passage trop long à ses séparateurs, puis ce qui reste trop long en tranches égales. */
+/**
+ * Coupe un passage trop long à ses séparateurs, puis ce qui reste trop long en tranches égales.
+ *
+ * @param {string} passage
+ */
 function couperPassage(passage) {
   return passage.split(SEPARATEURS).filter(Boolean)
     .flatMap((morceau) => {
@@ -76,6 +86,8 @@ function couperPassage(passage) {
  * UN PASSAGE DE PLUS DE `PASSAGE_MAX` CARACTÈRES SANS BLANC se coupe à ses séparateurs, remplacés
  * par une espace : « La-la-la » part « La la la ». Ce qui reste trop long se coupe tous les
  * `PASSAGE_MAX` caractères. Un passage plus court arrive tel quel, ses traits d'union compris.
+ *
+ * @param {unknown} texte
  */
 function texteADire(texte) {
   return String(texte ?? "")
@@ -90,6 +102,9 @@ function texteADire(texte) {
  *
  * LE TEXTE PASSE PAR `texteADire` ICI, au seul endroit d'où il part vers le moteur : c'est ce que
  * le garde de `cloner-voix.test.ts` vérifie sur les arguments eux-mêmes.
+ *
+ * @param {Pick<DemandeDeClonage, "texte" | "langue" | "transcription" | "calcul">
+ *   & { modele: string, reference: string, sortie: string }} demande
  */
 function argumentsDuClonage({ modele, reference, sortie, texte, langue, transcription, calcul }) {
   const { backend, device } = dosEtCarte(calcul);
@@ -113,12 +128,15 @@ function argumentsDuClonage({ modele, reference, sortie, texte, langue, transcri
  * le chemin composé désignait un modèle qui n'y était pas, et le nœud répondait « Modèle absent »
  * alors que le fichier était bien livré sous `public/`. Un dossier qui existe n'est pas un
  * fichier qui existe.
+ *
+ * @param {ContexteRessources} [contexte]
  */
 function cheminModele(contexte) {
   return resoudreRessource(path.join("audiocpp", MODELE), contexte)
     ?? path.resolve(__dirname, "..", "public", "audiocpp", MODELE);
 }
 
+/** @param {string} chemin */
 function nettoyer(chemin) {
   try { if (fs.existsSync(chemin)) fs.rmSync(chemin, { recursive: true, force: true }); } catch { /* le temporaire reste, sans conséquence */ }
 }
@@ -128,6 +146,11 @@ function nettoyer(chemin) {
  *
  * `options.voix` est un WAV complet, en octets. `options.langue` est un code que le moteur reçoit
  * tel quel ; vide, il décide seul. `options.transcription` est le texte de l'extrait, facultatif.
+ *
+ * @param {Partial<DemandeDeClonage>} [options]
+ * @param {(ligne: string) => void} [surAvancement]
+ * @param {ContexteRessources} [contexte]
+ * @returns {Promise<ReponseDuClonage>}
  */
 async function cloner(options = {}, surAvancement, contexte) {
   const travail = fs.mkdtempSync(path.join(os.tmpdir(), "attic-chatterbox-"));
@@ -147,7 +170,7 @@ async function cloner(options = {}, surAvancement, contexte) {
     const entrees = path.join(travail, "entrees");
     fs.mkdirSync(entrees, { recursive: true });
     const reference = path.join(entrees, "voix.wav");
-    fs.writeFileSync(reference, Buffer.from(options.voix));
+    fs.writeFileSync(reference, Buffer.from(/** @type {Uint8Array} */ (options.voix)));
     const sortie = path.join(travail, "clone.wav");
 
     const args = argumentsDuClonage({
@@ -182,6 +205,11 @@ async function cloner(options = {}, surAvancement, contexte) {
  * il prend le timbre demandé presque entièrement. Et les mots sont ceux de la SOURCE, mot pour mot
  * selon la transcription, alors que la cible prononçait une autre phrase — ce qui rend la mesure
  * sans ambiguïté. Facteur de temps réel 0,566 sur une RTX 2060, durée conservée, 24 kHz mono.
+ *
+ * @param {Partial<DemandeDeConversion>} [options]
+ * @param {(ligne: string) => void} [surAvancement]
+ * @param {ContexteRessources} [contexte]
+ * @returns {Promise<ReponseDeLaConversion>}
  */
 async function convertir(options = {}, surAvancement, contexte) {
   const travail = fs.mkdtempSync(path.join(os.tmpdir(), "attic-chatterbox-vc-"));
@@ -200,8 +228,8 @@ async function convertir(options = {}, surAvancement, contexte) {
     fs.mkdirSync(entrees, { recursive: true });
     const source = path.join(entrees, "source.wav");
     const cible = path.join(entrees, "cible.wav");
-    fs.writeFileSync(source, Buffer.from(options.source));
-    fs.writeFileSync(cible, Buffer.from(options.cible));
+    fs.writeFileSync(source, Buffer.from(/** @type {Uint8Array} */ (options.source)));
+    fs.writeFileSync(cible, Buffer.from(/** @type {Uint8Array} */ (options.cible)));
     const sortie = path.join(travail, "converti.wav");
 
     const { backend, device } = dosEtCarte(options.calcul);

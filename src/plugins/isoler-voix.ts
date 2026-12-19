@@ -40,13 +40,14 @@ import { PARAMETRE_CALCUL } from "./parametre-calcul";
 import { relayerProgression } from "./progression-pont";
 import type { ContexteDeRelais } from "./progression-pont";
 import { entreeAudio, sansEntree } from "./lire-entree";
+import type { ReponseDe } from "../../types/canaux-des-moteurs";
 
 const CANAL = "roformer:separer";
 
 /** La fréquence que le modèle exige, et la seule qu'il accepte. */
 export const FREQUENCE_MODELE = 44100;
 
-const api = () => (globalThis as unknown as { api?: Record<string, (...a: unknown[]) => Promise<unknown>> }).api;
+const api = () => (globalThis as unknown as Window).api;
 
 function suivre(ctx: ContexteDeRelais) {
   return relayerProgression(ctx, api()?.roformerProgression);
@@ -115,9 +116,9 @@ export const fiches = ([
       await annoncerModele(ctx, "isoler-voix", traduire("progress.chargement_du_mod_le"));
       const debrancher = suivre(ctx);
       try {
-        let r: { ok: boolean; pistes?: Record<string, Uint8Array>; releves?: { rtf: number | null }; journal?: string };
+        let r: ReponseDe<"roformer:separer">;
         try {
-          r = await pont.roformerSeparer({ audio, calcul: ctx.paramTexte("Calcul", "").trim() }) as typeof r;
+          r = await pont.roformerSeparer({ audio, calcul: ctx.paramTexte("Calcul", "").trim() });
         } catch (erreur) {
           return { valeurs: [null, null], erreur: true, message: messageEchecPont(erreur, CANAL) };
         }
