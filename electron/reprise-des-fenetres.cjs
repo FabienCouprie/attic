@@ -23,8 +23,10 @@ const FORME_ID = /^[a-z0-9]{1,16}-[a-z0-9]{1,32}$/;
 /**
  * Suit la sortie de l'application ; rend `motif(fenetre)`, que `fermeture-sauvegarde.cjs` envoie.
  *
- * @param {{ app: import("electron").App, ipcMain: import("electron").IpcMain,
- *   ateliers: { ouverts(): unknown[] } }} options
+ * @typedef {import("../types/canaux-de-l-application").MessagesDeLApplication} MessagesDeLApplication
+ *
+ * @param {{ app: import("electron").App, ateliers: { ouverts(): unknown[] },
+ *   ipcMain: import("../types/ipc-du-principal").Ecouteur<Pick<MessagesDeLApplication, "fermeture:annulee">> }} options
  */
 function suivreLaSortie({ app, ipcMain, ateliers }) {
   let sortie = false;

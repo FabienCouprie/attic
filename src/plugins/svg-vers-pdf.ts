@@ -31,9 +31,6 @@ export function nomAvecExtensionPdf(nom: string): string {
   return `${base}.pdf`;
 }
 
-/** Ce que rend le canal `pdf:depuis-svg`. */
-type ReponseImpression = { pdf: Uint8Array } | { refus: string } | { echec: string };
-
 export const fiches: FicheAudio[] = ([
   fiche({
     id: "svg-vers-pdf",
@@ -97,7 +94,7 @@ export const fiches: FicheAudio[] = ([
       if (!cible.ok) return { valeurs: [null], erreur: true, message: cible.message };
 
       const pages = pagesDuSvg(new TextDecoder().decode(octets));
-      let reponse: ReponseImpression;
+      let reponse: Awaited<ReturnType<typeof api.svgVersPdf>>;
       try {
         reponse = await api.svgVersPdf({
           pages,

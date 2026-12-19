@@ -64,7 +64,7 @@ const { refusHorsLigne } = require("./hors-ligne.cjs");
  *   le manifeste des modèles, rendu par `ipc-modeles.cjs` ;
  * @param {() => import("./telechargement-modeles.cjs").Sondes} options.sondesModeles
  *   les sondes de l'inventaire, rendues par `ipc-modeles.cjs` ;
- * @param {(file: ModeleDuManifeste[], dire?: (etat: Record<string, unknown>) => void) => Promise<{ ok: boolean, erreur?: string }>} options.telechargerModeles
+ * @param {(file: ModeleDuManifeste[], dire?: (etat: import("../types/canaux-des-modeles").ProgressionDesModeles) => void) => Promise<{ ok: boolean, erreur?: string }>} options.telechargerModeles
  *   la file des téléchargements, rendue par `ipc-modeles.cjs` ;
  * @param {() => boolean | null} options.telechargementEnCours
  *   ce qui dit si un téléchargement tourne, rendu par `ipc-modeles.cjs`.

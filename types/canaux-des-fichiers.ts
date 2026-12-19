@@ -11,6 +11,7 @@
 //
 // SANS RIEN D'ELECTRON NI DE NODE, pour que l'interface puisse lire ce fichier. Le principal répond par un
 // `Buffer` ; la page reçoit un `Uint8Array`, que l'IPC recopie.
+import type { AppelDe } from "./appel-du-pont";
 
 /** Des octets, tels que la page les envoie. */
 export type Octets = Uint8Array | ArrayBuffer;
@@ -81,6 +82,15 @@ export interface CanauxDesFichiers {
   "fichier:supprimer": (chemin: string) => boolean;
 }
 
+/** Ce que la page envoie au sujet des fichiers, sans attendre de réponse. */
+export interface MessagesDesFichiers {
+  /**
+   * Le chemin d'un fichier réseau que la personne vient de charger ou de déposer. Le préchargement seul
+   * l'envoie, et le tient du système : voir `electron/ipc-partages.cjs`.
+   */
+  "partage:fichier-choisi": (chemin: string) => void;
+}
+
 /** Ce que le principal annonce à la page au sujet des fichiers. */
 export interface AnnoncesDesFichiers {
   /** Un dossier réseau qu'il n'a pas joint, n'ayant jamais été choisi ici : voir `electron/partages.cjs`. */
@@ -88,8 +98,7 @@ export interface AnnoncesDesFichiers {
 }
 
 /** Un canal vu de la page : la même demande, et la réponse promise. */
-type Appel<C extends keyof CanauxDesFichiers> =
-  (...demande: Parameters<CanauxDesFichiers[C]>) => Promise<ReturnType<CanauxDesFichiers[C]>>;
+type Appel<C extends keyof CanauxDesFichiers> = AppelDe<CanauxDesFichiers[C]>;
 
 /** La part de `window.api` qui touche aux fichiers, telle que `electron/preload.cjs` l'expose. */
 export interface PontDesFichiers {

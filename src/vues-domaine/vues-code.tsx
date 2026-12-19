@@ -11,6 +11,7 @@ import { EditeurCode } from "./EditeurCode";
 import { tokenizePython } from "../plugins/python-processor";
 import { tokenizeJulia } from "../plugins/julia-processor";
 import { COULEURS_PYTHON } from "./vues-analyse";
+import type { InfoDInterprete } from "../../types/canaux-des-scripts";
 import type { VueProps } from "../ui/registre-vues";
 import { useGestes } from "../ui/gestes-noeud";
 import { alerter } from "../ui/boite-attic";
@@ -33,13 +34,13 @@ export function VuePythonProcessor({ id, data }: VueProps) {
   const { t } = useI18n();
   const gestes = useGestes();
   const code = String(data.parametres?.["Code"] ?? "");
-  const [pyInfo, setPyInfo] = useState<{ disponible: boolean; chemin: string; version: string } | null>(null);
+  const [pyInfo, setPyInfo] = useState<InfoDInterprete | null>(null);
 
   // Vérifier Python au montage
   useEffect(() => {
     const api = window.api;
     if (api?.pythonInfo) {
-      api.pythonInfo().then((info: any) => setPyInfo(info));
+      api.pythonInfo().then((info) => setPyInfo(info));
     }
   }, []);
 
@@ -98,12 +99,12 @@ export function VueJuliaProcessor({ id, data }: VueProps) {
   const { t } = useI18n();
   const gestes = useGestes();
   const code = String(data.parametres?.["Code"] ?? "");
-  const [jlInfo, setJlInfo] = useState<{ disponible: boolean; chemin: string; version: string } | null>(null);
+  const [jlInfo, setJlInfo] = useState<InfoDInterprete | null>(null);
 
   useEffect(() => {
     const api = window.api;
     if (api?.juliaInfo) {
-      api.juliaInfo().then((info: any) => setJlInfo(info));
+      api.juliaInfo().then((info) => setJlInfo(info));
     }
   }, []);
 

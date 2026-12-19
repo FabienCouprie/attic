@@ -13,13 +13,27 @@
 // fenêtre ramener au premier plan. Aucune racine n'en naît, et aucun fichier n'est lu.
 const path = require("path");
 
-/** Le même fichier sous deux graphies est le même : chemin résolu, et sans casse sous Windows. */
+/**
+ * Le même fichier sous deux graphies est le même : chemin résolu, et sans casse sous Windows.
+ *
+ * @param {string} chemin
+ * @param {string} [plateforme]
+ */
 function cleDuChemin(chemin, plateforme = process.platform) {
   const resolu = plateforme === "win32" ? path.win32.resolve(chemin) : path.posix.resolve(chemin);
   return plateforme === "win32" ? resolu.toLowerCase() : resolu;
 }
 
-/** Ramène une fenêtre au premier plan, même réduite. */
+/**
+ * @typedef {Pick<import("electron").BrowserWindow, "isMinimized" | "restore" | "show" | "focus">} Ramenable
+ * @typedef {Ramenable & { isDestroyed(): boolean, webContents: { id: number } }} Fenetre
+ */
+
+/**
+ * Ramène une fenêtre au premier plan, même réduite.
+ *
+ * @param {Ramenable} fenetre
+ */
 function ramener(fenetre) {
   if (fenetre.isMinimized()) fenetre.restore();
   fenetre.show();
@@ -30,9 +44,18 @@ function ramener(fenetre) {
  * Installe les deux canaux : `fenetre:fichier-courant`, par lequel chaque page dit le fichier qu'elle
  * tient (ou `null`), et `fenetre:ramener-fichier`, qui ramène la fenêtre qui tient un chemin, une
  * AUTRE que celle qui demande, et rend vrai si elle existe.
+ *
+ * @param {object} options
+ * @param {import("../types/ipc-du-principal").Recepteur<Pick<import("../types/canaux-de-l-application").CanauxDeLApplication, "fenetre:ramener-fichier">>
+ *   & import("../types/ipc-du-principal").Ecouteur<Pick<import("../types/canaux-de-l-application").MessagesDeLApplication, "fenetre:fichier-courant">>} options.ipcMain
+ * @param {{ getAllWindows(): Fenetre[] }} options.BrowserWindow
  */
 function installerFichiersOuverts({ ipcMain, BrowserWindow }) {
-  /** L'identifiant du `webContents` de chaque fenêtre, et la clé du fichier qu'il tient. */
+  /**
+   * L'identifiant du `webContents` de chaque fenêtre, et la clé du fichier qu'il tient.
+   *
+   * @type {Map<number, string>}
+   */
   const tenus = new Map();
 
   ipcMain.on("fenetre:fichier-courant", (event, chemin) => {

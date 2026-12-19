@@ -212,8 +212,10 @@ export const fiches: FicheAudio[] = ([
 
         // Installer le node
         ctx.onProgress(traduire("progress.installation_du_node"));
+        // LE MANIFESTE EST CE QUE L'ARCHIVE DÉCLARE : le principal n'en a vérifié que `id` et `nom`. Il prend
+        // ici la forme qu'`examinerNode` contrôle, juste après.
         const node = {
-          manifest: res.manifest,
+          manifest: res.manifest as Parameters<typeof examinerNode>[0]["manifest"],
           executerCode: res.executerCode,
           notice: res.notice,
           noticeText: res.notice?.fr,
@@ -242,7 +244,7 @@ export const fiches: FicheAudio[] = ([
         }
 
         // LA PALETTE SE RELIT PAR LE CANAL DU MOTEUR, et rien ne reste sur le nœud.
-        return { valeurs: [], moteur: { paletteARelire: true }, message: traduire("msg.node_var_0_install_var_1_var_2_var_3_var_4_d_pendance_s_var_", res.manifest.id, res.manifest.nom, res.manifest.univers, res.manifest.famille, res.dependencies?.length || 0, (res.dependencies || []).join(", ") || "aucune") };
+        return { valeurs: [], moteur: { paletteARelire: true }, message: traduire("msg.node_var_0_install_var_1_var_2_var_3_var_4_d_pendance_s_var_", res.manifest.id, res.manifest.nom, res.manifest.univers as string, res.manifest.famille as string, res.dependencies?.length || 0, (res.dependencies || []).join(", ") || "aucune") };
       }
     },
   }),

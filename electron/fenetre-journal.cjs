@@ -21,15 +21,37 @@ const { ADRESSE_DE_DEVELOPPEMENT, adresseDeFichier } = require("./fenetres.cjs")
 
 const PAGE = "journal.html";
 
+/**
+ * Installe la fenêtre du journal, ses trois canaux, et les deux que la barre d'outils emploie.
+ *
+ * @typedef {import("../types/canaux-de-l-application").CanauxDeLApplication} CanauxDeLApplication
+ * @typedef {import("../types/ipc-du-principal").Page} Page
+ *
+ * @param {object} options
+ * @param {Pick<import("electron").App, "on">} options.app
+ * @param {typeof import("electron").BrowserWindow} options.BrowserWindow
+ * @param {import("../types/ipc-du-principal").Recepteur<Pick<CanauxDeLApplication, "journal:ouvrir" | "journal:suivre">
+ *   & import("../types/ponts-des-pages").CanauxDuJournal>} options.ipcMain
+ * @param {Pick<import("electron").Shell, "showItemInFolder">} options.shell
+ * @param {Pick<import("electron").Clipboard, "writeText">} options.clipboard
+ * @param {ReturnType<typeof import("./journal-plantages.cjs").creerJournal>} options.journal
+ * @param {{ langue: string, annoncee: boolean, theme?: import("../types/ponts-des-pages").ThemeDAttic }} options.etat
+ *   la langue et le thème que la page annonce, partagés avec la boîte du principal.
+ * @param {boolean} options.dev
+ * @param {string} [options.adresseDev]
+ * @param {string} [options.dist]
+ */
 function installerFenetreJournal({ app, BrowserWindow, ipcMain, shell, clipboard, journal, etat, dev,
   adresseDev = ADRESSE_DE_DEVELOPPEMENT, dist = path.join(__dirname, "..", "dist", PAGE) }) {
+  // `vivante()` en est la garde, que TypeScript ne suit pas d'une fonction à l'autre : d'où `any`.
+  /** @type {any} */
   let fenetre = null;
   const vivante = () => Boolean(fenetre) && !fenetre.isDestroyed();
-  const estLeJournal = (contenu) => vivante() && fenetre.webContents === contenu;
+  const estLeJournal = (/** @type {unknown} */ contenu) => vivante() && fenetre.webContents === contenu;
   const aLEcran = () => vivante() && fenetre.isVisible() && !fenetre.isMinimized();
 
   const pousserNonVues = () => {
-    for (const w of BrowserWindow.getAllWindows()) {
+    for (const w of /** @type {{ isDestroyed(): boolean, webContents: Page }[]} */ (BrowserWindow.getAllWindows())) {
       // UN RENDU MORT NE REÇOIT RIEN : Electron le dit sur la console (« Render frame was disposed »),
       // et la console revient au journal en avertissement. Vu le 2026-12-12 dans l'application.
       if (w === fenetre || w.isDestroyed() || w.webContents.isCrashed()) continue;
@@ -62,7 +84,7 @@ function installerFenetreJournal({ app, BrowserWindow, ipcMain, shell, clipboard
     marquerVues();
   }
 
-  journal.abonner((e) => {
+  journal.abonner((/** @type {import("../types/ponts-des-pages").EntreeDuJournal} */ e) => {
     if (vivante()) {
       try { fenetre.webContents.send("journal:entree", e); } catch { /* fenêtre en train de fermer */ }
     }
@@ -86,7 +108,7 @@ function installerFenetreJournal({ app, BrowserWindow, ipcMain, shell, clipboard
   });
 
   // La page du journal, et elle seule.
-  const depuisLeJournal = (e) => Boolean(e) && estLeJournal(e.sender);
+  const depuisLeJournal = (/** @type {{ sender: unknown }} */ e) => Boolean(e) && estLeJournal(e.sender);
   ipcMain.handle("journal:etat", (e) => (depuisLeJournal(e)
     ? /** @satisfies {import("../types/ponts-des-pages").EtatDuJournal} */ (
       { langue: etat.langue, theme: etat.theme ?? "black", textes: T.textesDeLaPage(etat.langue), niveaux: NIVEAUX, entrees: journal.entrees() })

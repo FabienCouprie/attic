@@ -12,7 +12,7 @@ const { accorderPartage, admettrePartage, memoriserLesPartages, surRefusDePartag
 
 /**
  * @param {object} options
- * @param {Pick<import("electron").IpcMain, "on">} options.ipcMain
+ * @param {import("../types/ipc-du-principal").Ecouteur<import("../types/canaux-des-fichiers").MessagesDesFichiers>} options.ipcMain
  * @param {{ ouverts: () => import("electron").BrowserWindow[] }} options.ateliers
  *   le registre des fenêtres d'atelier (`fenetres.cjs`) ;
  * @param {() => unknown} options.proprietaireCourant
@@ -20,7 +20,7 @@ const { accorderPartage, admettrePartage, memoriserLesPartages, surRefusDePartag
  *   adresse par exemple, toutes les fenêtres sont prévenues.
  */
 function installerIpcPartages({ ipcMain, ateliers, proprietaireCourant }) {
-  ipcMain.on("partage:fichier-choisi", (_evenement, /** @type {unknown} */ chemin) => {
+  ipcMain.on("partage:fichier-choisi", (_evenement, chemin) => {
     if (typeof chemin === "string") accorderPartage(path.win32.dirname(chemin));
   });
 

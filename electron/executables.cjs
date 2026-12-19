@@ -64,6 +64,7 @@ function commandeVersion(valeur, existe = fs.existsSync) {
  * @param {(fichier: string, args: string[]) => unknown} executer (fichier, args) => sortie — injecté,
  *        pour que les tests ne lancent aucun processus
  * @param {(chemin: string) => boolean} [existe]
+ * @returns {Promise<import("../types/canaux-des-scripts").InfoDInterprete>}
  */
 // ASYNCHRONE, et c'est le point : `execFileSync` bloquait le processus principal jusqu'a cinq
 // secondes — pendant lesquelles aucune fenetre ne repond, aucun menu ne s'ouvre, aucun autre IPC
@@ -72,13 +73,14 @@ function commandeVersion(valeur, existe = fs.existsSync) {
 async function infoExecutable(valeur, executer, existe = fs.existsSync) {
   const commande = commandeVersion(valeur, existe);
   if (!commande) return { disponible: false, chemin: null, version: null };
+  // Une commande n'est rendue que pour un texte : `valeur` en est un à partir d'ici.
   try {
     const version = String(await executer(commande.fichier, commande.args)).trim();
-    return { disponible: true, chemin: valeur, version };
+    return { disponible: true, chemin: /** @type {string} */ (valeur), version };
   } catch (err) {
     // Le chemin est conservé : savoir QUEL exécutable a échoué vaut mieux que
     // « indisponible » tout court, quand il s'agit d'aider à le reconfigurer.
-    return { disponible: false, chemin: valeur, version: null, erreur: String(err?.message || err) };
+    return { disponible: false, chemin: /** @type {string} */ (valeur), version: null, erreur: String(err?.message || err) };
   }
 }
 
