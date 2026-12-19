@@ -288,10 +288,15 @@ describe("le pilote de graphe", () => {
     // « BILLARD SONORE » Y PREND `semerEtLancer`, `relancerEtAttendre` ET `etatDesNoeuds` : le nœud se
     // lance seul avec ses billes colorées, puis un changement du nombre de billes par l'inspecteur et
     // une relance changent le nombre de billes affichées.
+    //
+    // LES BOUCLES IMBRIQUÉES Y PRENNENT `semerEtLancer` à chaque cas et `etatDesNoeuds` pour le message
+    // de chaque fin ; le début MIDI refermé par une fin de son, dont deux nœuds restent en erreur, y
+    // prend `semer` puis `relancerEtAttendre`. Les notes se relisent dans la partition affichée.
     expect(appelants.sort(), "les appelants déclarés du pilote")
       .toEqual(["billard-sonore-dans-application.spec.ts",
         "boucle-dans-lot-dans-application.spec.ts",
-        "boucle-reprise-dans-application.spec.ts", "camelot-image.spec.ts",
+        "boucle-reprise-dans-application.spec.ts",
+        "boucles-imbriquees-dans-application.spec.ts", "camelot-image.spec.ts",
         "compositeur-dans-application.spec.ts", "conteneurs-dans-application.spec.ts",
         "copier-coller-annotations-dans-application.spec.ts",
         "copies-remises-a-zero-dans-application.spec.ts",

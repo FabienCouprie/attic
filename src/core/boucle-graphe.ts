@@ -15,6 +15,7 @@
 // Le même procédé sert déjà aux méta-composants (`aplatirGraphe`) : le graphe exécuté
 // n'est pas celui qu'on voit, et c'est sans conséquence puisque les statuts remontent aux
 // nœuds visibles.
+import { choisirLeDebut } from "./boucle-emboitement";
 import { ancetres, descendants } from "./graphe";
 import type { AreteG, NoeudG } from "./meta";
 import type { IndicesMoteur } from "./types";
@@ -43,8 +44,15 @@ import type { IndicesMoteur } from "./types";
  * TROIS FINS, ET UN SEUL RÔLE. Ce qui les sépare n'est pas la façon de répéter la chaîne, qui est
  * identique, mais ce que chacune fait des n résultats une fois qu'ils sont là : le dépliage n'a pas à
  * les distinguer.
+ *
+ * ET CE QUE LA BOUCLE PORTE SE LIT SUR SES PORTS, depuis qu'un son et un MIDI ont chacun la leur : une
+ * fin ne referme un début qui reboucle que si ce qu'elle reçoit peut en ressortir. Voir
+ * `core/boucle-emboitement.ts`.
  */
-export type RoleDeBoucle = Pick<IndicesMoteur, "debutDeBoucle" | "finDeBoucle" | "boucleParPasses">;
+export type RoleDeBoucle = Pick<IndicesMoteur, "debutDeBoucle" | "finDeBoucle" | "boucleParPasses"> & {
+  entrees?: readonly { type: string }[];
+  sorties?: readonly { type: string }[];
+};
 
 /** Le rôle de la fiche qu'un nœud porte, par son identifiant ; `undefined` pour une fiche inconnue. */
 export type LireRoleDeBoucle = (ficheId: string) => RoleDeBoucle | undefined;
@@ -97,7 +105,9 @@ export type ProblemeBoucle =
   | "debut-sans-fin"
   /** Deux débuts en amont d'une même fin : on ne sait pas lequel referme la boucle. */
   | "debuts-multiples"
-  /** Une boucle dans une boucle : non pris en charge. */
+  /** La fin ne porte pas le même type que le début qu'elle refermerait, et qui n'a pas de fin à lui. */
+  | "types-differents"
+  /** Une boucle restée ouverte est dans le ventre de celle-ci. */
   | "boucle-imbriquee"
   /** Le dépliage fabriquerait plus de copies que `COPIES_MAX` : l'exécution s'effondrerait. */
   | "trop-de-copies"
@@ -177,8 +187,14 @@ const nombreDeTours = (n: NoeudG): number => {
  *
  * Les graphes sans nœud de boucle ressortent inchangés — c'est le cas courant, et il ne
  * doit rien coûter.
+ *
+ * `fluxCompatibles` dit si une valeur d'un type peut entrer dans un port d'un autre : il apparie chaque
+ * fin à un début de son type. Sans lui, ou sans ports déclarés, toute fin referme tout début.
  */
-export function deplierBoucles(noeuds: NoeudG[], aretes: AreteG[], roleDe: LireRoleDeBoucle): ResultatDepliage {
+export function deplierBoucles(
+  noeuds: NoeudG[], aretes: AreteG[], roleDe: LireRoleDeBoucle,
+  fluxCompatibles: (source: string, cible: string) => boolean = () => true,
+): ResultatDepliage {
   const role = (ficheId: string | undefined) => (ficheId === undefined ? undefined : roleDe(ficheId));
   const estDebutDeBoucle = (ficheId: string | undefined) => role(ficheId)?.debutDeBoucle !== undefined;
   const estFinDeBoucle = (ficheId: string | undefined) => role(ficheId)?.finDeBoucle === true;
@@ -215,6 +231,17 @@ export function deplierBoucles(noeuds: NoeudG[], aretes: AreteG[], roleDe: LireR
   ]));
   const ordreDesFins = [...fins].sort((x, y) => profondeur.get(x.id)! - profondeur.get(y.id)!);
 
+  // UNE FIN REFERME UN DÉBUT QUI REBOUCLE SI CE QU'ELLE REÇOIT PEUT EN RESSORTIR, et tout début qui
+  // répète, dont les tours repartent de sa propre entrée.
+  const ficheIdDe = new Map(noeuds.map((n) => [n.id, n.data.ficheId]));
+  const peutRefermer = (finId: string, debutId: string): boolean => {
+    const debut = role(ficheIdDe.get(debutId));
+    const recu = role(ficheIdDe.get(finId))?.entrees?.[0]?.type, rendu = debut?.sorties?.[0]?.type;
+    return debut?.debutDeBoucle === "repete" || !recu || !rendu || fluxCompatibles(recu, rendu);
+  };
+  /** Les débuts qu'un autre début, resté ouvert dans leur ventre, empêche de se refermer. */
+  const bloques = new Set<string>();
+
   for (const fin of ordreDesFins) {
     const enAmont = ancetres(fin.id, courantE);
     const debutsAmont = [...enAmont].filter(
@@ -226,11 +253,23 @@ export function deplierBoucles(noeuds: NoeudG[], aretes: AreteG[], roleDe: LireR
     // d'une imbrication, la fin du dedans ayant les deux débuts derrière elle. Celui qui lui revient
     // est LE PLUS INTÉRIEUR, c'est-à-dire celui qui descend de tous les autres. Quand aucun ne
     // descend de tous — deux boucles parallèles qui aboutissent à la même fin —, il n'y a pas
-    // d'imbrication à lire, et le graphe est bien ambigu.
-    const debutId = debutsAmont.length === 1
-      ? debutsAmont[0]
-      : debutsAmont.find((c) => debutsAmont.every((o) => o === c || ancetres(c, courantE).has(o)));
-    if (debutId === undefined) { problemes.push({ noeudId: fin.id, code: "debuts-multiples" }); continue; }
+    // d'imbrication à lire, et le graphe est ambigu, sauf si les types ne laissent qu'une lecture.
+    const choix = choisirLeDebut(fin.id, debutsAmont, {
+      descendDe: (c, o) => ancetres(c, courantE).has(o),
+      peutRefermer,
+      finsEnAval: fins.filter((g) => ancetresDe.get(g.id)!.has(fin.id) && !finsTraitees.has(g.id)).map((g) => g.id),
+    });
+    if ("ambigu" in choix) { problemes.push({ noeudId: fin.id, code: "debuts-multiples" }); continue; }
+    if ("autreType" in choix) {
+      // LES DEUX BOUTS LE DISENT, chacun une fois : le début qui attend une fin de son type, et la fin
+      // qui ne peut pas le refermer.
+      for (const id of [fin.id, choix.autreType]) {
+        if (!problemes.some((p) => p.noeudId === id)) problemes.push({ noeudId: id, code: "types-differents" });
+      }
+      for (const id of debutsAmont) if (id !== choix.autreType) bloques.add(id);
+      continue;
+    }
+    const { debutId } = choix;
 
     const debut = courantN.find((n) => n.id === debutId)!;
     const enAval = descendants(debutId, courantE);
@@ -326,7 +365,7 @@ export function deplierBoucles(noeuds: NoeudG[], aretes: AreteG[], roleDe: LireR
 
   for (const d of debuts) {
     if (!debutsTraites.has(d.id) && !problemes.some((p) => p.noeudId === d.id)) {
-      problemes.push({ noeudId: d.id, code: "debut-sans-fin" });
+      problemes.push({ noeudId: d.id, code: bloques.has(d.id) ? "boucle-imbriquee" : "debut-sans-fin" });
     }
   }
 
