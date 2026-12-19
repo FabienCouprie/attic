@@ -67,8 +67,10 @@ test.describe.serial("un modèle ne se prend que dans les dossiers de modèles (
     fauxPaquet(ailleurs);
     mkdirSync(join(dossier, "profil"), { recursive: true });
     writeFileSync(join(dossier, "profil", "config.json"), JSON.stringify({ dossierModeles: modeles }));
+    // LE REFUS EST ÉCRIT PAR LE PRINCIPAL, DANS LA LANGUE DU SYSTÈME, et non dans celle de la page : sans
+    // « --lang », l'épreuve passait sur un Windows français et tombait sur celui de la CI, anglais.
     application = await electron.launch({
-      args: [RACINE, `--user-data-dir=${join(dossier, "profil")}`],
+      args: [RACINE, "--lang=fr", `--user-data-dir=${join(dossier, "profil")}`],
       env: { ...process.env, NODE_ENV: "test", ATTIC_HORS_LIGNE: "1" },
     });
     page = await application.firstWindow();
