@@ -6,10 +6,9 @@
 // n'a été retouchée : le bloc est le même, indenté d'un cran dans la fonction qui l'installe.
 //
 // LES CINQ CANAUX : `telecharger:url`, `modeles:etat`, `modeles:annuler`, `travail:annuler` et
-// `modeles:telecharger`. `travail:annuler` n'arrête pas un téléchargement : c'est l'arrêt d'une
-// exécution, qui tue les processus enfants de la fenêtre qui le demande. Il vient quand même avec
-// les autres, parce que son commentaire est écrit contre celui de `modeles:annuler`, juste au-dessus,
-// et que les deux arrêts se lisent mieux côte à côte.
+// `modeles:telecharger`. `travail:annuler` est l'arrêt d'une exécution : il tue les processus enfants
+// de la fenêtre qui le demande, et coupe le modèle qu'un de ses moteurs est en train de prendre. Le
+// téléchargement lancé depuis le panneau n'est pas une exécution : seul `modeles:annuler` l'arrête.
 //
 // IL SORT AVANT LES MOTEURS, PARCE QUE TROIS MOTEURS EN DÉPENDENT. `stable-audio-3:generer`,
 // `sdcpp:moss` et `sdcpp:klein` prennent eux-mêmes leur paquet à la première utilisation, par le même
@@ -20,8 +19,7 @@
 // UNE SEULE LIGNE NOUVELLE, ET ELLE NE CALCULE RIEN DE NEUF. Ces deux moteurs lisaient
 // `annulationModeles`, une variable que chaque téléchargement réaffecte. Une variable ne traverse
 // pas la frontière d'un module : `main.cjs` en aurait gardé la valeur du chargement, `null`, et
-// n'aurait jamais vu un téléchargement en cours. Ils appellent désormais `telechargementEnCours()`,
-// qui rend l'expression même qu'ils écrivaient.
+// n'aurait jamais vu un téléchargement en cours. Ils appellent désormais `telechargementEnCours()`.
 //
 // IL REÇOIT CE DONT IL A BESOIN, et ne requiert pas `electron` : c'est la forme d'`ipc-maj.cjs`.
 // `ipcMain` lui vient déjà emballé, et le contexte des ressources comme le dossier des ressources
@@ -34,7 +32,7 @@ const https = require("https");
 const http = require("http");
 const { refusHorsLigne } = require("./hors-ligne.cjs");
 const { URL: UrlModele } = require("url");
-const { annulerLesTravaux, travauxEnCours } = require("./travaux.cjs");
+const { annulerLesTravaux, inscrireTravail, travauxEnCours } = require("./travaux.cjs");
 const { HOTES_TELECHARGEMENT, hoteDeTelechargementAutorise, departDeTelechargementAutorise } = require("./hotes-telechargement.cjs");
 const { sondesRessources } = require("./chemins-ressources.cjs");
 const { extraireArchive } = require("./extraire-archive.cjs");
@@ -59,8 +57,8 @@ const {
  *   le contexte de résolution des ressources de `main.cjs` ;
  * @param {() => string} options.dossierRessourcesUtilisateur
  *   le dossier où les modèles descendent, que `main.cjs` retient.
- * @returns ce dont les deux moteurs qui prennent leur paquet ont besoin : `lireManifesteModeles`,
- *   `sondesModeles`, `telechargerModeles` et `telechargementEnCours`.
+ * @returns ce dont les moteurs qui prennent leur paquet ont besoin : `lireManifesteModeles`,
+ *   `sondesModeles`, `telechargerModeles`, que « Arrêter » coupe, et `telechargementEnCours`.
  */
 function installerIpcModeles({ ipcMain, contexteRessources, dossierRessourcesUtilisateur }) {
   // --- IPC : télécharger le contenu d'une URL (via Node.js, sans CORS) ---
@@ -162,7 +160,7 @@ function installerIpcModeles({ ipcMain, contexteRessources, dossierRessourcesUti
 
   // ═══ LE SECOND CANAL D'ANNULATION, ET IL MANQUAIT ═══
   //
-  // Celui du dessus n'arrête que des requêtes HTTP. Tout le reste — une génération de chanson, une
+  // Celui du dessus n'arrête que le téléchargement en cours. Tout le reste — une génération de chanson, une
   // séparation de pistes, un script de l'utilisateur — vit dans un processus ENFANT, que personne ne
   // tuait : « Arrêter » rendait la main au rendu pendant que la carte graphique restait occupée, et
   // l'ordonnanceur attendait la fin du travail abandonné avant de lancer le suivant.
@@ -189,18 +187,21 @@ function installerIpcModeles({ ipcMain, contexteRessources, dossierRessourcesUti
    *
    * @param {ModeleDuManifeste[]} file  des modèles qui ont une adresse : l'appelant les a filtrés.
    * @param {(etat: import("../types/canaux-des-modeles").ProgressionDesModeles) => void} [dire]
+   * @param {AbortController} [arret]  ce qui l'interrompt, outre `modeles:annuler`.
    * @returns {Promise<import("../types/canaux-des-modeles").ReponseDeLaFile>}
    */
-  async function telechargerModeles(file, dire = () => {}) {
-    annulationModeles = new AbortController();
-    const signal = annulationModeles.signal;
+  async function telechargerModeles(file, dire = () => {}, arret = new AbortController()) {
+    annulationModeles = arret;
+    const signal = arret.signal;
     const racine = dossierRessourcesUtilisateur();
     /** @type {ModeleDuManifeste[]} */
     const faits = [];
 
     try {
       for (const modele of /** @type {(ModeleDuManifeste & { source: { url: string } })[]} */ (file)) {
-        if (signal.aborted) break;
+        // ARRÊTÉE APRÈS UN MODÈLE ENTIER, pendant la relecture de son empreinte ou son dépliage : la file
+        // n'est pas finie, et le dire ferait partir le moteur sans les modèles qui suivent.
+        if (signal.aborted) { dire({ phase: "annule" }); return { ok: false, annule: true, faits }; }
         const suivi = (/** @type {number} */ octetsRecus) => dire({
           phase: "telechargement", modele: modele.id, nom: modele.nom,
           ...avancementModeles({ faits, courant: modele, octetsRecus, file }),
@@ -264,8 +265,31 @@ function installerIpcModeles({ ipcMain, contexteRessources, dossierRessourcesUti
     return { ok: true, faits: faits.map((m) => m.id) };
   }
 
+  /**
+   * Les modèles qu'un moteur prend lui-même, à sa première utilisation.
+   *
+   * C'EST UN TRAVAIL DE LA PAGE QUI A LANCÉ LE MOTEUR, inscrit comme un processus enfant : « Arrêter » le
+   * trouve et le coupe, et le moteur, qui lit un refus, ne part pas. Sans cela le téléchargement allait au
+   * bout, quelques gigaoctets, puis le calcul commençait pour un nœud que l'utilisateur avait arrêté. Le
+   * `.partiel` reste, et le lancement suivant le reprend.
+   *
+   * LA RÉPONSE N'ATTEND PAS LA FIN DE CE QUI NE SE COUPE PAS. La relecture d'une empreinte et le dépliage
+   * d'une archive vont au bout : un modèle déplié à moitié passerait pour un modèle présent.
+   *
+   * @param {ModeleDuManifeste[]} file
+   * @param {(etat: import("../types/canaux-des-modeles").ProgressionDesModeles) => void} [dire]
+   * @returns {Promise<import("../types/canaux-des-modeles").ReponseDeLaFile>}
+   */
+  function prendrePourUnMoteur(file, dire) {
+    const arret = new AbortController();
+    return new Promise((rendre, rompre) => {
+      const retirer = inscrireTravail({ kill: () => { arret.abort(); rendre({ ok: false, annule: true }); return true; } });
+      telechargerModeles(file, dire, arret).finally(retirer).then(rendre, rompre);
+    });
+  }
+
   ipcMain.handle("modeles:telecharger", async (evenement, ids) => {
-    if (annulationModeles && !annulationModeles.signal.aborted) {
+    if (telechargementEnCours()) {
       return { ok: false, erreur: "Un téléchargement est déjà en cours" };
     }
     const manifeste = lireManifesteModeles();
@@ -285,13 +309,15 @@ function installerIpcModeles({ ipcMain, contexteRessources, dossierRessourcesUti
   });
 
   /**
-   * Un téléchargement de modèles tourne-t-il ? Les deux moteurs qui prennent leur paquet eux-mêmes
-   * le demandent avant d'en lancer un second. C'est l'expression qu'ils lisaient sur la variable,
-   * qui ne les suit pas hors de ce module.
+   * Un téléchargement de modèles tourne-t-il ? Les moteurs qui prennent leur paquet eux-mêmes le
+   * demandent avant d'en lancer un second.
+   *
+   * INTERROMPU NE VEUT PAS DIRE FINI : l'empreinte ou le dépliage en cours vont au bout. Un second
+   * téléchargement, lancé entre-temps, écrirait dans les mêmes fichiers.
    */
-  const telechargementEnCours = () => annulationModeles && !annulationModeles.signal.aborted;
+  const telechargementEnCours = () => annulationModeles !== null;
 
-  return { lireManifesteModeles, sondesModeles, telechargerModeles, telechargementEnCours };
+  return { lireManifesteModeles, sondesModeles, telechargerModeles: prendrePourUnMoteur, telechargementEnCours };
 }
 
 module.exports = { installerIpcModeles };

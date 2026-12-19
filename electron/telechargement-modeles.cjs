@@ -190,7 +190,13 @@ function telechargerFichier(url, destination, o = {}) {
     const debut = o.plage ?? (fs.existsSync(temporaire) ? fs.statSync(temporaire).size : 0);
     const entetes = { "User-Agent": "Attic", ...(debut > 0 ? { Range: `bytes=${debut}-` } : {}) };
 
+    // ARRÊTÉ AVANT QUE LE SERVEUR RÉPONDE : l'écouteur de plus bas n'existe pas encore, et un signal déjà
+    // annulé ne rappelle personne. Le fichier descendait alors en entier avant d'être abandonné.
+    const avantReponse = () => { req.destroy(); resolve({ ok: false, erreur: "Annulé", annule: true, temporaire }); };
+    signal?.addEventListener?.("abort", avantReponse, { once: true });
+
     const req = mod.get(cible, { headers: entetes }, (res) => {
+      signal?.removeEventListener?.("abort", avantReponse);
       // Une réponse obtenue par `get` porte toujours son statut, que TypeScript dit facultatif : il
       // ne manque qu'à une requête reçue par un serveur. D'où les transtypages.
       if (/** @type {number} */ (res.statusCode) >= 300 && /** @type {number} */ (res.statusCode) < 400 && res.headers.location) {
