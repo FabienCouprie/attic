@@ -1,11 +1,12 @@
 // types/canaux-des-moteurs.ts — Séparer, transcrire, générer, faire dire ou chanter : ce que la page demande
-// aux moteurs du processus principal, et ce qu'ils lui répondent, canal par canal.
+// aux moteurs du principal, et ce qu'ils lui répondent, canal par canal. Les six moteurs ONNX calculent chacun dans
+// son processus (`electron/moteurs-a-part.cjs`), et les exécutables dans le leur : le principal ne fait que demander.
 //
 // MÊME PRINCIPE QUE `canaux-des-fichiers.ts` : une seule déclaration, vérifiée dans le principal
 // (`ipc-moteurs.cjs` et les modules des moteurs), dans le préchargement et dans l'interface.
 //
-// UN ÉCHEC EST UNE RÉPONSE, ET IL SE DIT DE DEUX FAÇONS : `erreur`, une phrase, pour les moteurs que le
-// principal calcule lui-même ; `journal`, ce que l'exécutable a écrit, pour ceux qu'il lance.
+// UN ÉCHEC EST UNE RÉPONSE, ET IL SE DIT DE DEUX FAÇONS : `erreur`, une phrase, pour les moteurs
+// ONNX et pour ce que le principal refuse ; `journal`, ce que l'exécutable a écrit, pour ceux qu'il lance.
 //
 // `calcul` ET `peripherique` PORTENT LE RÉGLAGE « CALCUL » DU NŒUD, « Automatique » compris, que
 // `calcul-automatique.cjs` traduit pour la machine. Les champs facultatifs qu'aucun nœud n'envoie sont

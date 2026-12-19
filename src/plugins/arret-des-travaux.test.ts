@@ -19,7 +19,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "fs";
 import { resolve } from "path";
 
-import { arreterLesTravauxAuSignal } from "./arret-des-travaux";
+import { arreterLesTravauxAuSignal, couperAuSignal } from "./arret-des-travaux";
 
 const RACINE = resolve(__dirname, "../..");
 
@@ -73,6 +73,29 @@ describe("l'arrêt des travaux", () => {
     const lacher = arreterLesTravauxAuSignal(c.signal);
     expect(() => c.abort()).not.toThrow();
     expect(() => lacher()).not.toThrow();
+  });
+
+  it("LE TRAVAIL D'UN SEUL APPEL SE COUPE PENDANT QU'IL DURE, ET PLUS APRÈS", async () => {
+    const c = new AbortController();
+    let finir: (v: string) => void = () => {};
+    const rendu = couperAuSignal(c.signal, () => new Promise<string>((r) => { finir = r; }));
+    c.abort();
+    expect(appels).toBe(1);
+    finir("coupé");
+    expect(await rendu).toBe("coupé");
+
+    const apres = new AbortController();
+    expect(await couperAuSignal(apres.signal, async () => "fini")).toBe("fini");
+    apres.abort();
+    expect(appels, "le travail SUIVANT serait tué par cet arrêt-ci").toBe(1);
+  });
+
+  it("ET NE SE LANCE PAS QUAND L'ARRÊT EST DÉJÀ TOMBÉ : un calcul partirait pour personne", async () => {
+    const c = new AbortController();
+    c.abort();
+    let lance = false;
+    await expect(couperAuSignal(c.signal, async () => { lance = true; })).rejects.toThrow(/annul/);
+    expect(lance).toBe(false);
   });
 
   it("DEMANDE UNE SEULE FOIS, un signal ne tombant qu'une fois", () => {
@@ -173,13 +196,13 @@ function canauxDeTravail(): string[] {
     const noms = nomsImportes(texte, travail);
     // `python:executer` et `julia:executer` engendrent DANS LEUR MODULE, `ipc-scripts.cjs` : leur
     // gestionnaire ne cite aucun module de travail, mais appelle `execFile` et `inscrireTravail`
-    // lui-même.
+    // lui-même. Les six moteurs ONNX, eux, sont demandés à leur processus par `calculs.demander`.
     const morceaux = texte.split(/ipcMain\.handle\(/).slice(1);
     for (const corps of morceaux) {
       const nom = /^\s*["']([^"']+)["']/.exec(corps)?.[1];
       if (!nom) continue;
       const propre = corps.slice(0, finDuGestionnaire(corps));
-      if (noms.some((n) => new RegExp(`\\b${n}\\(`).test(propre)) || /inscrireTravail/.test(propre)) {
+      if (noms.some((n) => new RegExp(`\\b${n}\\(`).test(propre)) || /inscrireTravail|calculs\.demander/.test(propre)) {
         trouves.add(nom);
       }
     }
@@ -231,13 +254,22 @@ function relaisExportes(): Map<string, string[]> {
  * en silence.
  */
 function arrangeLArret(texte: string, relais: Map<string, string[]>): boolean {
-  if (/arreterLesTravauxAuSignal|relayerProgression/.test(texte)) return true;
+  if (/arreterLesTravauxAuSignal|couperAuSignal|relayerProgression/.test(texte)) return true;
   for (const [module, noms] of relais) {
     if (!new RegExp(`from "\\./${module}"`).test(texte)) continue;
     if (noms.some((n) => new RegExp(`\\b${n}\\(ctx`).test(texte))) return true;
   }
   return false;
 }
+
+/**
+ * Les méthodes de travail qu'un nœud emploie : appelées, lues sur le pont, ou nommées entre guillemets.
+ *
+ * L'APPEL NE SUFFISAIT PAS : « Composer un MIDI (SkyTNT) » ne fait que nommer les siennes, et c'est
+ * `src/audio/skytnt/generation.ts` qui les appelle.
+ */
+const methodesEmployees = (texte: string, methodes: Map<string, string>): string[] =>
+  [...methodes.values()].filter((m) => new RegExp(`\\b${m}\\(|\\.${m}\\b|"${m}"`).test(texte));
 
 describe("les nœuds qui lancent un travail", () => {
   const canaux = canauxDeTravail();
@@ -254,12 +286,16 @@ describe("les nœuds qui lancent un travail", () => {
     // chiffre ne le dise : leur gestionnaire ne passe par aucun module, et seule sa lecture les trouve.
     expect(canaux, "un interprète lance un travail que ce garde ne voit plus")
       .toEqual(expect.arrayContaining(["python:executer", "julia:executer"]));
+    // ET UN CANAL DE CHACUN DES SIX MOTEURS ONNX, dont le calcul passe par `calculs.demander`.
+    expect(canaux, "un moteur ONNX calcule sans que ce garde le voie").toEqual(expect.arrayContaining([
+      "demucs:separer", "stable-audio-3:generer", "esthetique:noter-tranche", "sdxs-image:generer", "text2midi:pas", "skytnt:base",
+    ]));
   });
 
   it("ONT TOUS UN CHEMIN VERS L'ARRÊT, et aucun n'y échappe", () => {
     const sans: string[] = [];
     for (const { fichier, texte } of plugins) {
-      const lance = [...methodes.values()].filter((m) => new RegExp(`\\b${m}\\(`).test(texte));
+      const lance = methodesEmployees(texte, methodes);
       if (!lance.length) continue;
       if (!arrangeLArret(texte, relais)) sans.push(`${fichier} (${lance.join(", ")})`);
     }
@@ -278,10 +314,10 @@ describe("les nœuds qui lancent un travail", () => {
     ).toMatch(/arreterLesTravauxAuSignal\(ctx\.signal\)/);
   });
 
-  it("ET ILS SONT SEIZE, relevés le 2026-10-27 : le chiffre dit ce que le garde couvre", () => {
+  it("ET ILS SONT VINGT-DEUX AU MOINS, relevés le 2026-12-19 : le chiffre dit ce que le garde couvre", () => {
     const lanceurs = plugins
-      .filter(({ texte }) => [...methodes.values()].some((m) => new RegExp(`\\b${m}\\(`).test(texte)))
+      .filter(({ texte }) => methodesEmployees(texte, methodes).length > 0)
       .map(({ fichier }) => fichier);
-    expect(lanceurs.length, lanceurs.join(", ")).toBeGreaterThanOrEqual(16);
+    expect(lanceurs.length, lanceurs.join(", ")).toBeGreaterThanOrEqual(22);
   });
 });

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, WebContentsView, ipcMain, dialog, Menu, shell, session, desktopCapturer, protocol, webContents } =
+const { app, BrowserWindow, WebContentsView, ipcMain, dialog, Menu, shell, session, desktopCapturer, protocol, utilityProcess, webContents } =
   /** @type {import("../types/ipc-du-principal").ElectronDuPrincipal} */ (require("electron"));
 
 // UN PROGRAMME NOMMÉ SEUL NE SE PREND PAS DANS LE DOSSIER COURANT (D17-A). Avant tout autre module :
@@ -96,6 +96,7 @@ const { installerIpcFichiers } = require("./ipc-fichiers.cjs");
 const { installerIpcEcritureAuFil, verdictDuMorceau } = require("./ipc-ecriture-au-fil.cjs");
 const { installerIpcModeles } = require("./ipc-modeles.cjs");
 const { installerIpcMoteurs } = require("./ipc-moteurs.cjs");
+const { installerMoteursAPart } = require("./moteurs-a-part.cjs");
 const { installerIpcPdf } = require("./ipc-pdf.cjs");
 const { installerSauvegardeAvantFermeture } = require("./fermeture-sauvegarde.cjs");
 const { suivreLaSortie, registreDesReprises } = require("./reprise-des-fenetres.cjs");
@@ -467,9 +468,12 @@ const {
 // Leurs vingt-quatre canaux, Ollama compris, vivent dans `ipc-moteurs.cjs` depuis le 2026-11-08. Ils
 // s'enregistrent ici, juste après les modèles : trois d'entre eux prennent eux-mêmes leur paquet par
 // ce que l'appel du dessus rend, et ne peuvent le recevoir qu'une fois qu'il a été rendu.
+// LES SIX MOTEURS ONNX CALCULENT CHACUN DANS SON PROCESSUS, et non ici, où chaque pas tenait la fenêtre
+// jusqu'à sa fin : voir `moteurs-a-part.cjs`.
 installerIpcMoteurs({
   ipcMain, contexteRessources,
   lireManifesteModeles, sondesModeles, telechargerModeles, telechargementEnCours,
+  calculs: installerMoteursAPart({ app, lancer: utilityProcess.fork, journal: plantages.journal, etat: plantages.etat }),
   ollama: CONFIGURATION.valeurs.ollama,
   enAnglais: () => !app.getLocale().toLowerCase().startsWith("fr"),
 });

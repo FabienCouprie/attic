@@ -1,5 +1,5 @@
 // plugins/texte-image.ts — Nœud de génération d'image texte→image via SDXS-512
-// (ONNX Runtime, process principal). Pipeline lourd (encodeur CLIP + UNet 1 pas
+// (ONNX Runtime, dans son processus de calcul). Pipeline lourd (encodeur CLIP + UNet 1 pas
 // + décodeur TAESD) exécuté en natif — voir electron/sdxs-image.cjs.
 //
 // Modèle embarqué dans l'app via extraResources (~680 Mo, quantifié int8).
@@ -10,6 +10,8 @@ import type { FicheAudio } from "../audio/types-domaine";
 import { traduire } from "../i18n";
 import { annoncerModele } from "./message-modele";
 import { avecDoc } from "./notices";
+import { couperAuSignal } from "./arret-des-travaux";
+import { estAnnulation } from "../core/annulation";
 import { parametreCalculDirectML } from "./parametre-calcul";
 
 function fileDepuisRgba(rgba: ArrayLike<number>, width: number, height: number, nom: string): Promise<File> {
@@ -86,10 +88,10 @@ export const fiches: FicheAudio[] = ([
       await annoncerModele(ctx, "texte-image", traduire("progress.g_n_ration_image_en_cours"));
 
       try {
-        const rep = await api.genererImageSdxs({
+        const rep = await couperAuSignal(ctx.signal, () => api.genererImageSdxs({
           prompt, seed, modelPath,
           calcul: ctx.paramTexte("Calcul", "auto") || "auto",
-        });
+        }));
         if (!rep?.ok) {
           const messageErreur = rep?.erreur ?? "inconnue";
           const estIntrouvable = typeof messageErreur === "string" && messageErreur.includes("introuvable");
@@ -107,6 +109,7 @@ export const fiches: FicheAudio[] = ([
           message: traduire("msg.texte_image_seed_var_0", seed) + coupe,
         };
       } catch (err: any) {
+        if (estAnnulation(err)) throw err;
         return { valeurs: [null], erreur: true, message: traduire("msg.erreur_texte_image_var_0", err?.message ?? err) };
       }
     },

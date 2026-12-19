@@ -64,7 +64,12 @@
 const { spawn, execFile } = require("child_process");
 const { AsyncLocalStorage } = require("async_hooks");
 
-/** @typedef {import("child_process").ChildProcess} Enfant */
+/**
+ * Un enfant qu'on peut tuer. Un calcul des moteurs ONNX n'a pas de `pid` à lui : son `kill` décide s'il faut
+ * terminer le processus du moteur, que d'autres fenêtres emploient. Voir `moteurs-a-part.cjs`.
+ *
+ * @typedef {{ pid?: number, kill: () => unknown }} Enfant
+ */
 
 /**
  * Les enfants vivants. Un `Set` et non une liste : on n en retire jamais que par identite.

@@ -15,10 +15,8 @@
 const ort = require("onnxruntime-node");
 const fs = require("fs");
 const path = require("path");
+const { PAQUET_SKYTNT: PAQUET, BASE_SKYTNT: FICHIER_BASE, TOKEN_SKYTNT: FICHIER_TOKEN } = require("./paquets-des-moteurs.cjs");
 
-const PAQUET = { dossier: "skytnt-midi", id: "skytnt-midi" };
-const FICHIER_BASE = "model_base.onnx";
-const FICHIER_TOKEN = "model_token.onnx";
 const MAX_SEQ = 8;
 const HIDDEN = 1024;
 const VOCAB = 3406;

@@ -32,6 +32,8 @@ import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
 import { langueCourante, traduire } from "../i18n";
 import { avecDoc } from "./notices";
+import { couperAuSignal } from "./arret-des-travaux";
+import { estAnnulation } from "../core/annulation";
 import { annoncerModele } from "./message-modele";
 import { parametreCalculDirectML } from "./parametre-calcul";
 import { versDb, depuisDb } from "../audio/decibels";
@@ -159,10 +161,10 @@ export const fiches: FicheAudio[] = ([
       try {
         // LE PAQUET DE BRUITAGE, NOMMÉ ET NON DEVINÉ. Le moteur sert aussi le nœud musical, qui
         // emploie l'autre variante ; c'est ce nom qui les sépare.
-        const rep = await api.genererStableAudio3({
+        const rep = await couperAuSignal(ctx.signal, () => api.genererStableAudio3({
           prompt, seconds, steps, seed, paquet: "sfx",
           calcul: ctx.paramTexte("Calcul", "auto") || "auto",
-        });
+        }));
         if (!rep?.ok) {
           return { valeurs: [null], erreur: true, message: String(rep?.erreur ?? (en() ? "unknown error" : "erreur inconnue")) };
         }
@@ -191,6 +193,7 @@ export const fiches: FicheAudio[] = ([
           message: `${String(rep.paquet ?? "?")} · ${(length / rep.sampleRate).toFixed(2)} s · ${steps} ${en() ? "steps" : "étapes"} · ${en() ? "seed" : "graine"} ${seed} · ${dit}`,
         };
       } catch (err: any) {
+        if (estAnnulation(err)) throw err;
         return { valeurs: [null], erreur: true, message: String(err?.message ?? err) };
       }
     },
