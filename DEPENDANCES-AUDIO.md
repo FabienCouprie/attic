@@ -8,8 +8,8 @@ que comme récipient fige le fil et devient transposable dès qu'on en extrait u
 Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rendu ayant lieu ailleurs.
 
 - **rendu** : 32 · ne peut pas aller dans un worker, mais ne fige pas
-- **récipient** : 107 · fige, transposable après extraction d'un cœur par voie
-- **pur** : 408 · transposable tel quel
+- **récipient** : 108 · fige, transposable après extraction d'un cœur par voie
+- **pur** : 411 · transposable tel quel
 
 | module | classe | marqueur |
 | --- | --- | --- |
@@ -65,7 +65,10 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | batterie.ts | rendu | OfflineAudioContext |
 | bext.ts | pur | — |
 | billard-sonore.ts | pur | — |
+| boucle-audio-creneaux.ts | recipient | AudioBuffer |
 | boucle-midi-assemblage.ts | pur | — |
+| boucle-midi-canaux.ts | pur | — |
+| boucle-midi-creneaux.ts | pur | — |
 | boucle-sequence-assemblage.ts | pur | — |
 | brassage.ts | pur | — |
 | bruit.ts | recipient | AudioBuffer |
@@ -145,6 +148,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | courbe-trace.ts | pur | — |
 | courbe.ts | pur | — |
 | creneau.ts | recipient | AudioBuffer |
+| creneaux.ts | pur | — |
 | crete-vraie.ts | recipient | AudioBuffer |
 | cribles.ts | pur | — |
 | criteres-schaefferiens.ts | pur | — |

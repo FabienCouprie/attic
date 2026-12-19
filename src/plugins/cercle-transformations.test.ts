@@ -32,7 +32,7 @@ function poserBoucle(passes: number, index: number): void {
     debutId: "b", finsIds: ["f"], index,
     // Le pilote n'y range que le compte : ce que porte chaque morceau ne regarde pas ces composants.
     morceaux: new Array(passes).fill({ notes: [], tempo: 120 }) as never,
-    recoltes: [],
+    recoltes: new Map(),
   };
   publierBoucle(etat);
 }
@@ -207,7 +207,7 @@ describe("la chaîne entière, menée comme le pilote la mène", () => {
     const rendu = fichesCercle.find((f) => f.id === "rendu-cercles")!;
     const source = perc(16, [0, 3, 6, 10, 12]);
 
-    const etat: BoucleCourante = { debutId: "d", finsIds: ["f"], index: 0, morceaux: [], recoltes: [] };
+    const etat: BoucleCourante = { debutId: "d", finsIds: ["f"], index: 0, morceaux: [], recoltes: new Map() };
     publierBoucle(etat);
     const parPasse: number[][] = [];
     let sortie: unknown = null;

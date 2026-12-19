@@ -278,8 +278,12 @@ matrice-parametres
 formule-sequence
 boucle-voix-debut
 boucle-voix-fin
+boucle-canal-midi-debut
+boucle-canal-midi-fin
 boucle-creneau-debut
 boucle-creneau-fin
+boucle-creneau-midi-fin
+boucle-creneau-audio-fin
 solveur-contraintes
 rouleau-sequence
 cercle-rythmique

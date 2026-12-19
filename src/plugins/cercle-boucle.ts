@@ -25,7 +25,7 @@ import { langueCourante } from "../i18n";
 import { avecDoc } from "./notices";
 import {
   boucleDeLaFin, boucleDuDebut, decouvrirPour, FICHE_CERCLE_DEBUT, FICHE_CERCLE_FIN,
-  recoltePrecedentePour, recolterPour, REGLAGE_GRAINES_DES_PASSES,
+  recoltePrecedentePour, recolterPour, recoltesDe, REGLAGE_GRAINES_DES_PASSES,
 } from "./boucleSequencesGlobal";
 
 const en = () => langueCourante() === "en";
@@ -131,7 +131,7 @@ export const fiches: FicheAudio[] = ([
       }
       // Les passes mises bout à bout : une passe qui a produit plusieurs cercles les verse tous, et
       // la suite compte donc les cercles, non les passes.
-      const suite = b.recoltes.flatMap((r) => enSuite(r));
+      const suite = recoltesDe(ctx.noeud.id).flatMap((r) => enSuite(r));
       if (suite.length === 0) {
         return {
           valeurs: [null], erreur: true,

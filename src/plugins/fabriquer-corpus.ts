@@ -24,7 +24,7 @@ import { sequenceVersMusicXMLParVoix } from "../audio/musicxml-parties";
 import { tonaliteDesNotes } from "../audio/corpus-tonalite";
 import { CLES } from "../audio/cles";
 import { GRAINES_PAR_TOUR, REGLAGE_GRAINES } from "../core/boucle-graphe";
-import { boucleDeLaFin, boucleDuDebut, decouvrirPour, FICHE_CORPUS_DEBUT, FICHE_CORPUS_FIN, GRAINES_PAR_PIECE, recolterPour } from "./boucleSequencesGlobal";
+import { boucleDeLaFin, boucleDuDebut, decouvrirPour, FICHE_CORPUS_DEBUT, FICHE_CORPUS_FIN, GRAINES_PAR_PIECE, recolterPour, recoltesDe } from "./boucleSequencesGlobal";
 import { assainirNomFichier, joindre } from "./lotGlobal";
 import { ecrireOuLever } from "./pont-electron";
 import { dossierDe, memeDossier, nomDePieceLue, passeDuDossier, pieceDeLaPasse, SOURCE_DOSSIER } from "./corpus-dossier";
@@ -181,7 +181,7 @@ export const fiches: FicheAudio[] = ([
       const recolte: Recolte = { piece: { sequence, source, tonalite }, ligne };
       recolterPour(ctx.noeud.id, recolte);
 
-      const recoltes = (b ? b.recoltes.slice(0, passe + 1) : [recolte]).filter(Boolean) as Recolte[];
+      const recoltes = (b ? recoltesDe(ctx.noeud.id).slice(0, passe + 1) : [recolte]).filter(Boolean) as Recolte[];
       const corpus: Corpus = { pieces: recoltes.map((r) => r.piece) };
       const journal = recoltes.map((r) => r.ligne).join("\n");
       if (!b || passe >= total - 1) {

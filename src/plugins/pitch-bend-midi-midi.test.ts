@@ -56,6 +56,7 @@ async function harmonie(): Promise<unknown> {
 const EPROUVES: Record<string, Cas> = {
   "motif-imposer-rythme": {}, "motif-echo-notes": {}, "motif-eclaircir": {}, "motif-retrograde": {}, "motif-repeter-tourner": {},
   "transposeur-quantiseur-midi": {}, "arpegiateur-midi": {}, "jointure-midi": {}, "boucle-midi": {},
+  "boucle-canal-midi-debut": {}, "boucle-canal-midi-fin": {}, "boucle-creneau-midi-fin": {},
   "boucle-graphe-midi-debut": {}, "boucle-graphe-midi-fin-a": {}, "boucle-graphe-midi-fin-b": {}, "boucle-graphe-midi-fin-c": {},
   "sortie-midi": {}, "point-ecoute-midi": {}, "groove-midi": {}, "sampler-midi": {}, "clavier-apprentissage": {},
   "vitesse-midi": {}, "midi-vers-sequence": {}, "sampler-multizones": {}, "repartiteur-midi": {}, "melangeur-midi": {},

@@ -96,7 +96,7 @@ async function mener(
   corps: (s: Sequence) => Promise<unknown> = async (s) => s,
 ): Promise<{ debut: Lancer; fin: Lancer }[]> {
   (globalThis as any).window = { api };
-  const etat = { debutId: "essai", finsIds: ["essai"], index: 0, morceaux: [] as unknown[], recoltes: [] as unknown[] };
+  const etat = { debutId: "essai", finsIds: ["essai"], index: 0, morceaux: [] as unknown[], recoltes: new Map<string, unknown[]>() };
   publierBoucles([etat]);
   const passes: { debut: Lancer; fin: Lancer }[] = [];
   try {

@@ -258,6 +258,20 @@ const INERTIE_NORMALE: Record<string, Record<string, string>> = {
   "boucle-graphe-midi-fin-c": {
     "Canaux": "un seul tour, a plusieurs canaux : les deux choix les gardent",
   },
+  // LES BOUCLES PAR PASSES, MEME RAISON : hors d'une boucle ouverte, le début rend sa première passe et la
+  // fin son entrée. Les réglages des fins sont tenus par `plugins/boucles-par-canal-et-creneau.test.ts`,
+  // sur le vrai moteur, et « Graines » par `ui/moteur/pilotes-graines.test.ts`.
+  "boucle-canal-midi-debut": {
+    "Graines": "lu par le pilote des passes, pour les composants du corps de la boucle",
+  },
+  "boucle-canal-midi-fin": {
+    "Canaux": "hors d'une boucle ouverte, la fin rend son entree telle quelle",
+  },
+  "boucle-creneau-midi-fin": {
+    "Plier": "hors d'une boucle ouverte, la fin rend son entree telle quelle",
+    "Contenu compté depuis": "hors d'une boucle ouverte, la fin rend son entree telle quelle",
+    "Une piste par créneau": "hors d'une boucle ouverte, la fin rend son entree telle quelle",
+  },
 };
 
 /**

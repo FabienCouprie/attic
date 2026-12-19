@@ -171,6 +171,12 @@
       ],
       "message": "4.0 s · MIDI : 24 notes"
     },
+    "boucle-creneau-audio-fin": {
+      "empreintes": [
+        "0.269865992/0.528780282"
+      ],
+      "message": "aucune boucle ouverte, laissé tel quel"
+    },
     "boucle-graphe-debut": {
       "empreintes": [
         "0.269865992/0.528780282"
