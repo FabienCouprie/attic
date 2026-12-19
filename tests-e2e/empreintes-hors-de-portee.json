@@ -13,6 +13,10 @@
     "aEmpreindre": {
       "accordage-notes": "52 ms · sortie Audio branchée, ce que le banc ne fait pas encore",
       "boucle-creneau-fin": "26 ms · sortie Audio branchée, ce que le banc ne fait pas encore",
+      "boucle-graphe-sequence-fin-a": "36 ms, relevé du 2026-12-19 · sortie Audio branchée, ce que le banc ne fait pas encore",
+      "boucle-graphe-sequence-fin-b": "33 ms, relevé du 2026-12-19 · sortie Audio branchée, ce que le banc ne fait pas encore",
+      "boucle-graphe-sequence-fin-c": "32 ms, relevé du 2026-12-19 · sortie Audio branchée, ce que le banc ne fait pas encore",
+      "boucle-sequence": "121 ms, relevé du 2026-12-19 · sortie Audio branchée, ce que le banc ne fait pas encore",
       "boucle-voix-debut": "30 ms · sortie Audio branchée, ce que le banc ne fait pas encore",
       "boucle-voix-fin": "28 ms · sortie Audio branchée, ce que le banc ne fait pas encore",
       "cantor-deplacement": "82 ms · sortie Audio branchée, ce que le banc ne fait pas encore",
@@ -55,6 +59,7 @@
       "boucle-graphe-midi-fin-a": "midi",
       "boucle-graphe-midi-fin-b": "midi",
       "boucle-graphe-midi-fin-c": "midi",
+      "boucle-graphe-sequence-debut": "sequence",
       "boucle-midi": "midi",
       "boucle-plan-debut": "texte",
       "caler-coupes": "controle, texte",

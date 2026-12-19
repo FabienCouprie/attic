@@ -49,6 +49,10 @@ const MENTION_EN = "The « Audio » output plays the sequence, in local synthesi
  */
 export function avecSortieAudio(def: FicheAudio): FicheAudio {
   if (SANS_SORTIE_AUDIO.includes(def.id)) return def;
+  // UN DÉBUT DE BOUCLE N'EST PAS EXÉCUTÉ : le dépliage met à sa place ce qui entre dans la boucle, par un
+  // câble de séquence. Un son tiré de lui n'aurait donc personne pour le calculer, et le nœud branché
+  // dessus recevrait la séquence sur une entrée audio. Le rôle le dit, et aucune liste n'est à tenir.
+  if (def.debutDeBoucle !== undefined) return def;
   const sorties = def.sorties ?? [];
   if (sorties.some((s) => s.type === "audio")) return def;
   const rangSequence = sorties.findIndex((s) => s.type === "sequence");

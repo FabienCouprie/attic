@@ -67,6 +67,13 @@ describe("à qui l'enveloppe ajoute une sortie, et à qui elle n'ajoute rien", (
       expect(f!.sorties.some((s) => s.type === "audio"), id).toBe(false);
     }
   });
+
+  it("UN DÉBUT DE BOUCLE DE SÉQUENCES N'EN REÇOIT PAS : le dépliage le retire, et personne ne la calculerait", () => {
+    const types = (id: string) => toutesLesFiches.find((x) => x.id === id)!.sorties.map((s) => s.type);
+    expect(types("boucle-graphe-sequence-debut")).toEqual(["sequence"]);
+    // Les fins, elles, sont exécutées : la leur fait entendre les tours réunis.
+    for (const fin of ["a", "b", "c"]) expect(types(`boucle-graphe-sequence-fin-${fin}`)).toEqual(["sequence", "audio"]);
+  });
 });
 
 describe("ce que l'enveloppe ne doit pas casser", () => {

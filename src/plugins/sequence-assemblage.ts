@@ -15,6 +15,7 @@
 
 import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
+import { poserBoutABout } from "../audio/boucle-sequence-assemblage";
 import { dureeSequence, estSequence, type Sequence } from "../audio/sequence";
 import { reunirVoix } from "../audio/voix";
 import { langueCourante } from "../i18n";
@@ -25,16 +26,6 @@ const en = () => langueCourante() === "en";
 
 /** Combien de séquences une jointure met bout à bout, le même compte qu'une maquette. */
 const ENTREES = 8;
-
-/** Une séquence décalée dans le temps, ses notes et sa durée suivant. */
-function decaler(s: Sequence, de: number): Sequence {
-  if (de === 0) return s;
-  return {
-    ...s,
-    notes: s.notes.map((n) => ({ ...n, debut: n.debut + de, fin: n.fin + de })),
-    duree: (s.duree ?? 0) + de,
-  };
-}
 
 export const fiches: FicheAudio[] = ([
   fiche({
@@ -75,19 +66,8 @@ export const fiches: FicheAudio[] = ([
       const silence = ctx.paramNombre("Silence", 0);
       const enVoix = ctx.paramTexte("Une voix par séquence", "non") === "oui";
 
-      const posees: { sequence: Sequence; nom?: string }[] = [];
-      let curseur = 0;
-      let tempo: number | undefined;
-      let divergents = 0;
-      for (const [i, s] of recues.entries()) {
-        if (tempo === undefined) tempo = s.tempo;
-        else if (s.tempo !== undefined && s.tempo !== tempo) divergents++;
-        posees.push({ sequence: decaler(s, curseur), nom: s.titre ?? `${en() ? "Sequence" : "Séquence"} ${i + 1}` });
-        // LA FIN EST LA DURÉE DÉCLARÉE, non l'instant de la dernière note : une phrase qui se
-        // termine par un silence le garde, et la suivante ne remonte pas dedans.
-        curseur += dureeSequence(s) + silence;
-      }
-      const totale = Math.max(0, curseur - (silence > 0 ? silence : 0));
+      const { posees: decalees, duree: totale, tempo, divergents } = poserBoutABout(recues, silence);
+      const posees = decalees.map((s, i) => ({ sequence: s, nom: s.titre ?? `${en() ? "Sequence" : "Séquence"} ${i + 1}` }));
 
       if (enVoix) {
         const { sequence } = reunirVoix(posees);
