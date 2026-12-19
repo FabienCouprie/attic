@@ -42,12 +42,12 @@ export const fiches: FicheAudio[] = ([
       + "Chaque tour repart du plan reçu, et non de ce que le tour précédent a produit : les tours sont indépendants, et ce qui les distingue vient donc uniquement des graines.\n\n"
       + "« Tours » fixe le nombre de passages. « Graines » dit ce que deviennent les réglages « Graine » des composants de la chaîne : « Identiques » leur donne la même à chaque tour, donc le même résultat ; « Une par tour » en donne une différente à chacun, ce qui rend des sections qui suivent le même plan sans se répéter.\n\n"
       + "L'entrée « Plan » reçoit le texte à faire tourner. La sortie du même nom le rend tel quel à chaque tour.\n\n"
-      + "La boucle se referme sur « Fin de boucle A », qui met les tours bout à bout, « B », qui ne garde que le dernier, ou « C », qui les empile. Ces fins reçoivent de l'audio : la chaîne doit donc rendre un son à partir du plan.",
+      + "La boucle se referme sur « Fin de boucle A », qui met les tours bout à bout, « B », qui ne garde que le dernier, ou « C », qui les empile, quand la chaîne rend un son à partir du plan. Quand elle rend un fichier MIDI, la boucle se referme sur « Fin de boucle MIDI A », « B » ou « C », qui font de même sur des fichiers.",
     noticeEn: "This node opens a graph loop on a text, and a song's plan is what it is for. The chain between it and a « Loop End » is played as many times as « Passes » asks, and the plan received crosses every pass unchanged.\n\n"
       + "Every pass starts again from the plan received, and not from what the previous pass produced: the passes are independent, and what tells them apart therefore comes from the seeds alone.\n\n"
       + "« Passes » sets the number of runs. « Seeds » says what becomes of the « Seed » settings of the chain's nodes: « Identical » gives them the same one at every pass, hence the same result; « One per pass » gives each a different one, which returns sections that follow the same plan without repeating.\n\n"
       + "The « Plan » input receives the text to turn. The output of the same name returns it as it is at every pass.\n\n"
-      + "The loop closes on « Loop End A », which puts the passes end to end, « B », which keeps only the last, or « C », which stacks them. Those ends receive audio: the chain must therefore return a sound from the plan.",
+      + "The loop closes on « Loop End A », which puts the passes end to end, « B », which keeps only the last, or « C », which stacks them, when the chain returns a sound from the plan. When it returns a MIDI file, the loop closes on « MIDI Loop End A », « B » or « C », which do the same on files.",
     entrees: [{ nom: "Plan", nomEn: "Plan", type: "texte", sousType: "plan", requis: false }],
     sorties: [{ nom: "Plan", nomEn: "Plan", type: "texte", sousType: "plan" }],
     parametres: [

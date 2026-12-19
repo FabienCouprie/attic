@@ -983,6 +983,54 @@
     {"nom":"Niveau","type":"nombre","defaut":0,"min":-24,"max":6,"unite":"dB"}
    ]
   },
+  "boucle-graphe-midi-debut": {
+   "version": 1,
+   "entrees": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "sorties": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "reglages": [
+    {"nom":"Tours","type":"nombre","defaut":3,"min":1},
+    {"nom":"Graines","type":"choix","defaut":"Identiques","choix":["Identiques","Une par tour"]}
+   ]
+  },
+  "boucle-graphe-midi-fin-a": {
+   "version": 1,
+   "entrees": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "sorties": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "reglages": [
+    {"nom":"Fin de tour","type":"choix","defaut":"fichier","choix":["fichier","mesure"]},
+    {"nom":"Silence","type":"curseur","defaut":0,"min":0,"max":30,"unite":"s"}
+   ]
+  },
+  "boucle-graphe-midi-fin-b": {
+   "version": 1,
+   "entrees": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "sorties": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "reglages": []
+  },
+  "boucle-graphe-midi-fin-c": {
+   "version": 1,
+   "entrees": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "sorties": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "reglages": [
+    {"nom":"Canaux","type":"choix","defaut":"automatique","choix":["automatique","gardes"]}
+   ]
+  },
   "boucle-midi": {
    "version": 1,
    "entrees": [
