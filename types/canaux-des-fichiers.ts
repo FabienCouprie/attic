@@ -82,6 +82,21 @@ export interface CanauxDesFichiers {
   "fichier:supprimer": (chemin: string) => boolean;
 }
 
+/** Ce que la page envoie au sujet des fichiers, sans attendre de réponse. */
+export interface MessagesDesFichiers {
+  /**
+   * Le chemin d'un fichier réseau que la personne vient de charger ou de déposer. Le préchargement seul
+   * l'envoie, et le tient du système : voir `electron/ipc-partages.cjs`.
+   */
+  "partage:fichier-choisi": (chemin: string) => void;
+}
+
+/** Ce que le principal annonce à la page au sujet des fichiers. */
+export interface AnnoncesDesFichiers {
+  /** Un dossier réseau qu'il n'a pas joint, n'ayant jamais été choisi ici : voir `electron/partages.cjs`. */
+  "partage:refuse": { dossier: string };
+}
+
 /** Un canal vu de la page : la même demande, et la réponse promise. */
 type Appel<C extends keyof CanauxDesFichiers> = AppelDe<CanauxDesFichiers[C]>;
 
@@ -89,6 +104,8 @@ type Appel<C extends keyof CanauxDesFichiers> = AppelDe<CanauxDesFichiers[C]>;
 export interface PontDesFichiers {
   /** Le chemin sur le disque d'un `File` choisi ou déposé ; vide s'il n'en a pas. */
   cheminFichier: (fichier: File) => string;
+  /** Écoute les dossiers réseau refusés ; rend de quoi se désabonner. */
+  surPartageRefuse: (rappel: (refus: AnnoncesDesFichiers["partage:refuse"]) => void) => () => void;
   sauvegarderFichier: Appel<"fichier:sauvegarder">;
   sauvegarderBinaire: Appel<"fichier:sauvegarder-binaire">;
   ouvrirFichier: Appel<"fichier:ouvrir">;

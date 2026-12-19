@@ -95,6 +95,9 @@ function avecProprietaire(proprietaire, fn) {
   return contexte.run(proprietaire, fn);
 }
 
+/** L'identifiant de la page au nom de laquelle on travaille, ou `undefined` hors de tout canal. */
+const proprietaireCourant = () => contexte.getStore();
+
 /** @param {Enfant} enfant */
 function inscrire(enfant) {
   enCours.add(enfant);
@@ -283,5 +286,6 @@ function borneParDelai(enfant, delaiMs) {
 
 module.exports = {
   lancerTravail, inscrireTravail, annulerLesTravaux, travauxEnCours, avecProprietaire,
+  proprietaireCourant,
   arreterTousLesTravaux, arreterALaSortie, borneParDelai,
 };

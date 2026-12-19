@@ -11,7 +11,7 @@
 // neuf se déclare dans celle qui lui revient, et le préchargement et l'interface lisent la même forme.
 import type { IpcMain, IpcMainEvent, IpcMainInvokeEvent, IpcRenderer, IpcRendererEvent, WebContents } from "electron";
 import type { AnnoncesDeLApplication, CanauxDeLApplication, DemandesSynchrones, MessagesDeLApplication } from "./canaux-de-l-application";
-import type { CanauxDesFichiers } from "./canaux-des-fichiers";
+import type { AnnoncesDesFichiers, CanauxDesFichiers, MessagesDesFichiers } from "./canaux-des-fichiers";
 import type { AnnoncesDesModeles, CanauxDesModeles } from "./canaux-des-modeles";
 import type { AnnoncesDesMoteurs, CanauxDesMoteurs } from "./canaux-des-moteurs";
 import type { CanauxDesScripts } from "./canaux-des-scripts";
@@ -20,10 +20,10 @@ import type { CanauxDesScripts } from "./canaux-des-scripts";
 export type CanauxDuPrincipal = CanauxDesFichiers & CanauxDesMoteurs & CanauxDesModeles & CanauxDesScripts & CanauxDeLApplication;
 
 /** Les messages : la page envoie, sans attendre de réponse. */
-export type MessagesDeLaPage = MessagesDeLApplication;
+export type MessagesDeLaPage = MessagesDesFichiers & MessagesDeLApplication;
 
 /** Les annonces : le principal envoie, la page écoute. */
-export type AnnoncesDuPrincipal = AnnoncesDesMoteurs & AnnoncesDesModeles & AnnoncesDeLApplication;
+export type AnnoncesDuPrincipal = AnnoncesDesFichiers & AnnoncesDesMoteurs & AnnoncesDesModeles & AnnoncesDeLApplication;
 
 type Demande<T> = T extends (...demande: infer D) => unknown ? D : never;
 type Reponse<T> = T extends (...demande: never[]) => infer R ? R : never;
