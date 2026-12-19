@@ -38,8 +38,9 @@ const { sondesRessources } = require("./chemins-ressources.cjs");
 const { extraireArchive } = require("./extraire-archive.cjs");
 const {
   inventaire: inventaireModeles, avancement: avancementModeles,
-  telechargerFichier, poser: poserFichier, guetterLeSilence, SILENCE_MS,
+  poser: poserFichier, guetterLeSilence, SILENCE_MS,
 } = require("./telechargement-modeles.cjs");
+const { telechargeurQuiReprend } = require("./telechargement-repris.cjs");
 
 /**
  * Installe les cinq canaux `telecharger:url`, `modeles:` et `travail:annuler`.
@@ -198,6 +199,7 @@ function installerIpcModeles({ ipcMain, contexteRessources, dossierRessourcesUti
   async function telechargerModeles(file, dire = () => {}, arret = new AbortController()) {
     annulationModeles = arret;
     const signal = arret.signal;
+    const prendre = telechargeurQuiReprend({ signal });
     const racine = dossierRessourcesUtilisateur();
     /** @type {ModeleDuManifeste[]} */
     const faits = [];
@@ -219,7 +221,7 @@ function installerIpcModeles({ ipcMain, contexteRessources, dossierRessourcesUti
           ? path.join(racine, `${modele.id}.zip`)
           : path.join(racine, modele.fichiers[0].chemin);
 
-        const res = await telechargerFichier(modele.source.url, destination, { onProgress: suivi, signal });
+        const res = await prendre(modele.source.url, destination, { onProgress: suivi });
         if (!res.ok) {
           if (res.annule) { dire({ phase: "annule" }); return { ok: false, annule: true, faits }; }
           dire({ phase: "erreur", modele: modele.id, erreur: res.erreur });
