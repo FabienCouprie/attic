@@ -68,6 +68,12 @@ export interface ServicesOrchestration {
 
   /** Ce qu'un dossier lu donne au domaine : à lui de trier ce qui l'intéresse. */
   fichiersUtiles(contenuDuDossier: unknown): readonly unknown[];
+
+  /**
+   * Les extensions à demander à la lecture de ce dossier, avec leur point ; rien quand la liste que le
+   * pont rend de lui-même suffit.
+   */
+  extensionsALire(noeuds: readonly unknown[], dossier: string): readonly string[] | undefined;
 }
 
 const NEUTRES: ServicesOrchestration = {
@@ -78,6 +84,7 @@ const NEUTRES: ServicesOrchestration = {
   lacherExecution: () => {},
   dossiersALire: () => [],
   fichiersUtiles: () => [],
+  extensionsALire: () => undefined,
 };
 
 let services: ServicesOrchestration = NEUTRES;

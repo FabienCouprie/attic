@@ -58,6 +58,7 @@ describe("le nombre de tours d'une boucle est un champ ouvert", () => {
     ["boucle-graphe-sequence-debut", "Tours"],
     ["boucle-creneau-debut", "Créneaux"],
     ["cercle-boucle-debut", "Variations"],
+    ["boucle-collection-nombre-debut", "Pièces"],
   ];
 
   it.each(COMPTES)("« %s » : le réglage « %s » n'a pas de borne haute", (ficheId, nom) => {

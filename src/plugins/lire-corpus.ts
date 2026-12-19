@@ -40,8 +40,8 @@ async function lireCorpusLivre(): Promise<{ texte: string } | { absent: string }
   return reponse?.ok ? { texte: await reponse.text() } : { absent: FICHIER_CHORALS };
 }
 
-/** Une pièce d'un dossier, ou la raison de son refus. */
-async function lirePiece(
+/** Une pièce lue dans son format, ou la raison de son refus. Sert aussi au lot de séquences. */
+export async function lirePiece(
   api: Pick<PontDesFichiers, "lireBinaire" | "lireTexte">, chemin: string, nom: string,
 ): Promise<PieceDuCorpus | { refus: string }> {
   const ext = extension(nom);

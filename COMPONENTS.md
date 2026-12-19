@@ -3,7 +3,7 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **575 components** in **7 categories** and **67 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **582 components** in **7 categories** and **67 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
@@ -13,7 +13,7 @@ Attic ships **575 components** in **7 categories** and **67 families**. Every na
 | [Processing](#processing) | 268 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (53) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (12) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
 | [Visualization](#visualization) | 48 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (10) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
 | [Outputs](#outputs) | 15 | [Export](#export) (7) · [Monitoring](#monitoring) (8) |
-| [Collections](#collections) | 14 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (6) · [Export](#export-1) (5) · [Playback](#playback) (1) |
+| [Collections](#collections) | 21 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (13) · [Export](#export-1) (5) · [Playback](#playback) (1) |
 | [Meta-components](#meta-components) | 2 | [Boundary](#boundary) (2) |
 | [Other & lab](#other--lab) | 101 | [Circle](#circle) (14) · [Csound wrapper](#csound-wrapper) (10) · [Generation](#generation-2) (7) · [Harmonization](#harmonization) (8) · [Installation](#installation) (1) · [Learning](#learning) (2) · [Magenta](#magenta) (7) · [Multichannel](#multichannel) (6) · [Processors](#processors) (3) · [Speech to Text](#speech-to-text) (6) · [Test zone](#test-zone) (4) · [Text](#text-2) (16) · [Theory](#theory) (10) · [Video](#video) (7) |
 
@@ -11605,8 +11605,15 @@ Loads a folder of audio tracks, reduces each to a 40-feature vector (tempo, spec
 | [Collection Loop End](#collection-loop-end) | Closes a batch: writes each pass's result into the output folder, under the source file's name. |
 | [Collection Loop End, Single File](#collection-loop-end-single-file) | Closes a batch by gathering each pass's result into a single WAV file, in the order of the passes. |
 | [Collection Loop Start](#collection-loop-start) | Opens a batch: the graph is run once per audio file in the folder, and this node returns the file of the current pass. |
+| [Collection Loop Start by Count](#collection-loop-start-by-count) | Opens a batch with no input folder: what feeds the collection loop ends is computed once per piece asked for. |
+| [MIDI Collection Loop End](#midi-collection-loop-end) | Closes a batch: writes each pass's MIDI file into the output folder, under the source file's name. |
+| [MIDI Collection Loop End, Single File](#midi-collection-loop-end-single-file) | Closes a batch by putting every pass's MIDI file end to end in a single file. |
+| [MIDI Collection Loop Start](#midi-collection-loop-start) | Opens a batch: the graph is run once per MIDI file in the folder, and this node returns the file of the current pass. |
 | [MIDI→MP3 conversion](#midimp3-conversion) | Converts a folder of MIDI files to MP3. |
 | [MP3→WAV conversion](#mp3wav-conversion) | Converts a folder of MP3 files to WAV. |
+| [Sequence Collection Loop End](#sequence-collection-loop-end) | Closes a batch: writes each pass's sequence as a MIDI or MusicXML file into the output folder, under the source file's name. |
+| [Sequence Collection Loop End, Single File](#sequence-collection-loop-end-single-file) | Closes a batch by putting every pass's sequence end to end in a single MIDI or MusicXML file. |
+| [Sequence Collection Loop Start](#sequence-collection-loop-start) | Opens a batch: the graph is run once per MIDI or MusicXML file in the folder, and this node returns the sequence of the current pass. |
 | [WAV→MP3 conversion](#wavmp3-conversion) | Converts a folder of audio files to MP3. |
 
 #### Collection Loop End
@@ -11615,7 +11622,7 @@ Loads a folder of audio tracks, reduces each to a 40-feature vector (tempo, spec
 
 *Closes a batch: writes each pass's result into the output folder, under the source file's name.*
 
-This node writes the result of each pass into the output folder, under the name of its source, plus the suffix if there is one. When a file of that name is already there, the setting decides: the pass is refused and the existing file left intact, or it is overwritten. The node does nothing but write: without it a batch would compute thirty results and keep none, each pass erasing the one before. A written file's name is its source's, with the extension replaced. That is what makes a batch readable back: the output folder compares to the input folder file by file, and one sees at once what is missing. A suffix can be added to tell two successive runs of the same batch apart. The bit depth is the toolbar's, as for any save, 24-bit by default. The output folder must differ from the input folder, and the node refuses if they are the same. At identical extension every file would overwrite its own source, and the batch would destroy what it processes, with nothing to say so until the end. A pass that fails before this node, because its file is unreadable or a node between the two fails, writes nothing; the log names it on its line, and stays complete even when the last pass of the batch fails. The text output is the batch log, one line per file, complete at the last pass. It is read back to know which ones went through.
+This node writes the result of each pass into the output folder, under the name of its source, plus the suffix if there is one. It closes the batch opened by a collection loop start, whatever the type of that start: a folder of MIDI files whose chain returns sound thus comes out as a folder of sounds. When a file of that name is already there, the setting decides: the pass is refused and the existing file left intact, or it is overwritten. A file written by the current batch is never replaced: two sources whose names differ only by their extension give the same output name, and the log names the second one. The node does nothing but write: without it a batch would compute thirty results and keep none, each pass erasing the one before. A written file's name is its source's, with the extension replaced. That is what makes a batch readable back: the output folder compares to the input folder file by file, and one sees at once what is missing. A suffix can be added to tell two successive runs of the same batch apart. The bit depth is the toolbar's, as for any save, 24-bit by default. The output folder must differ from the input folder, and the node refuses if they are the same. At identical extension every file would overwrite its own source, and the batch would destroy what it processes, with nothing to say so until the end. When a loop by voice, by slot or by circle stands between the start of the batch and this node, writing waits for the last of its passes, which carries the whole result. A pass that fails before this node, because its file is unreadable or a node between the two fails, writes nothing; the log names it on its line, and stays complete even when the last pass of the batch fails. The text output is the batch log, one line per file, complete at the last pass. It is read back to know which ones went through.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -11635,7 +11642,7 @@ This node writes the result of each pass into the output folder, under the name 
 
 *Closes a batch by gathering each pass's result into a single WAV file, in the order of the passes.*
 
-This node gathers each pass's result of a batch into a single WAV file, in the order of the passes. It closes the processing that « Collection Loop Start » opens; a start and this node wired directly put every audio file of a folder end to end. The file is written as the passes go: each result is appended to the end of the file, then the memory it took is released. The memory used therefore depends neither on the number of files nor on the total duration. Until the end of the batch, the file is written beside it, under a working name: « compilation.attic-lot.wav » for « compilation ». It takes its name only at the end of a complete batch; an existing file of that name keeps its content until then. The header is rewritten after each pass, so a batch that is stopped, or cut off by Attic stopping, leaves under the working name a readable file holding everything joined so far; Attic's log says so, and names the passes done. « Output folder » is the folder where the file is written, and « Name » its name, to which the .wav extension is added. The output folder must differ from the input folder: a later batch on that folder would find the file there and take it for a source. « If the file exists » decides at the first joined result: « Report an error » leaves the existing file intact and joins nothing, « Overwrite » replaces it at the end of the batch. « Overlap » is the duration of the crossfade between two successive results. At zero, the results follow one another without overlap. The two ramps are linear and complementary, and an overlap longer than either result is brought back to its duration. The file is at the working sample rate, that of the sound the node receives. The first joined result sets the number of channels of the file; the following ones are brought to it, and the log says so on their line: a mono is copied onto every channel, a stereo brought down to mono is their mean. The bit depth is the toolbar's at the first joined result, 24-bit by default. A WAV file does not exceed 4 GiB, that is 4 h 30 of 24-bit stereo at 44.1 kHz. The result that would exceed that size is not joined, nor any of the following ones: the file keeps the order of the passes rather than skip a piece, and stays under its working name, as after a refused write. A pass that fails before this node, because its file is unreadable or a node between the two fails, is not joined; the log names it on its line, and stays complete even when the last pass of the batch fails. The text output is the batch log: the path of the file, then one line per pass with its duration, and, when the file did not take its name at the end, where it stayed.
+This node gathers each pass's result of a batch into a single WAV file, in the order of the passes. It closes the batch opened by a collection loop start, whatever the type of that start; a « Collection Loop Start » and this node wired directly put every audio file of a folder end to end. The file is written as the passes go: each result is appended to the end of the file, then the memory it took is released. The memory used therefore depends neither on the number of files nor on the total duration. Until the end of the batch, the file is written beside it, under a working name: « compilation.attic-lot.wav » for « compilation ». It takes its name only at the end of a complete batch; an existing file of that name keeps its content until then. The header is rewritten after each pass, so a batch that is stopped, or cut off by Attic stopping, leaves under the working name a readable file holding everything joined so far; Attic's log says so, and names the passes done. « Output folder » is the folder where the file is written, and « Name » its name, to which the .wav extension is added. The output folder must differ from the input folder: a later batch on that folder would find the file there and take it for a source. « If the file exists » decides at the first joined result: « Report an error » leaves the existing file intact and joins nothing, « Overwrite » replaces it at the end of the batch. A file the current batch is already writing, through another end set to the same name, is never replaced: the second end joins nothing and says so. When a loop by voice, by slot or by circle stands between the start of the batch and this node, it waits for the last of its passes, which carries the whole result. « Overlap » is the duration of the crossfade between two successive results. At zero, the results follow one another without overlap. The two ramps are linear and complementary, and an overlap longer than either result is brought back to its duration. The file is at the working sample rate, that of the sound the node receives. The first joined result sets the number of channels of the file; the following ones are brought to it, and the log says so on their line: a mono is copied onto every channel, a stereo brought down to mono is their mean. The bit depth is the toolbar's at the first joined result, 24-bit by default. A WAV file does not exceed 4 GiB, that is 4 h 30 of 24-bit stereo at 44.1 kHz. The result that would exceed that size is not joined, nor any of the following ones: the file keeps the order of the passes rather than skip a piece, and stays under its working name, as after a refused write. A pass that fails before this node, because its file is unreadable or a node between the two fails, is not joined; the log names it on its line, and stays complete even when the last pass of the batch fails. The text output is the batch log: the path of the file, then one line per pass with its duration, and, when the file did not take its name at the end, where it stayed.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -11655,7 +11662,7 @@ This node gathers each pass's result of a batch into a single WAV file, in the o
 
 *Opens a batch: the graph is run once per audio file in the folder, and this node returns the file of the current pass.*
 
-Applies a graph to every file in a folder. This node and « Collection Loop End » bracket the chain to apply. What is placed between them is any graph at all (an equaliser, a reverb, a loudness normalisation, a whole chain) and it is that graph which is applied to every file in the folder. The graph is run once per file, one after another, rather than copied as many times as there are files. The distinction is not theoretical: a repetition that unrolls the chain before execution makes every turn live at once. That is harmless on a two-second note, and would ask for 7.5 GB on thirty three-minute tracks. Here a pass releases its memory before the next one, so the number of files has no ceiling. « Order » sets the order of the passes, which is that of the names. « Alphabetical » compares names character by character: « Track 10 » comes before « Track 2 ». « Numeric » reads digits as numbers: « Track 2 » comes before « Track 10 ». The order never depends on the one the file system returns: a batch whose order changed between runs would make any log incomparable. « Seeds » says what becomes of the seeds of the nodes replayed at each pass: « One per pass » mixes the number of the pass into each, « Identical » gives them all the same one. A seed at zero is drawn once for all the passes, and putting it back makes them all again. One collection loop start per graph. Two nested batches would make no sense here, each wanting to command the number of passes.
+Applies a graph to every file in a folder. This node opens the batch, and a collection loop end closes it, whether it writes sound, MIDI or a sequence. What is placed between them is any graph at all (an equaliser, a reverb, a loudness normalisation, a whole chain) and it is that graph which is applied to every file in the folder. The graph is run once per file, one after another, rather than copied as many times as there are files. The distinction is not theoretical: a repetition that unrolls the chain before execution makes every turn live at once. That is harmless on a two-second note, and would ask for 7.5 GB on thirty three-minute tracks. Here a pass releases its memory before the next one, so the number of files has no ceiling. « Order » sets the order of the passes, which is that of the names. « Alphabetical » compares names character by character: « Track 10 » comes before « Track 2 ». « Numeric » reads digits as numbers: « Track 2 » comes before « Track 10 ». The order never depends on the one the file system returns: a batch whose order changed between runs would make any log incomparable. « Seeds » says what becomes of the seeds of the nodes replayed at each pass: « One per pass » mixes the number of the pass into each, « Identical » gives them all the same one. A seed at zero is drawn once for all the passes, and putting it back makes them all again. A loop can be placed inside the batch, whatever its type: graph loop, loop by voice, by slot or by circle. It is then run whole for each file. A graph leads only one batch: when several collection loop starts are laid in it, the first one leads it, and the others say so and return nothing.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -11664,6 +11671,82 @@ Applies a graph to every file in a folder. This node and « Collection Loop End 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
 | Folder | folder | — |  | The folder whose every audio file will be processed. Recognised extensions are wav, wave, ogg, mp3, flac, m4a, aac, aif and aiff; everything else is quietly ignored. The number of passes is the number of files found, and it is shown on this node as soon as the run starts. |
+| Order | choice | Alphabetical | Alphabetical / Numeric | The order of the passes. « Alphabetical » compares names character by character, and « Track 10 » comes before « Track 2 ». « Numeric » reads digits as numbers, and « Track 2 » comes before « Track 10 ». |
+| Seeds | choice | One per pass | One per pass / Identical | What becomes of the « Seed » settings of the nodes replayed at each pass. « One per pass » mixes the number of the pass into every seed, « Identical » gives them all the same one. A seed at zero is drawn once for all the passes, and putting it back makes them all again. |
+
+#### Collection Loop Start by Count
+
+`boucle-collection-nombre-debut` · Collections → Conversion
+
+*Opens a batch with no input folder: what feeds the collection loop ends is computed once per piece asked for.*
+
+Makes a collection: the graph is run once per piece asked for, one after another, and a collection loop end stores each result. No folder is read. Everything that feeds a collection loop end is computed again at each pass, generators without input included, whether this node is wired to it or not. What feeds none of these ends and does not depend on this node is computed only once. Any collection loop end closes this batch: the end of the type the chain returns, sound, MIDI or sequence, writes one file per piece or gathers them into a single one. A loop can be placed inside the batch, whatever its type: graph loop, loop by voice, by slot or by circle. It is then run whole for each piece. « Pieces » sets the number of passes, one hundred thousand at most. « Prefix » begins the name of each piece, followed by a hyphen and its rank on at least three digits: piece-001, piece-002. An end that writes one file per pass names it so. An empty prefix leaves the rank alone. « Seeds » says what becomes of the seeds of the nodes replayed at each pass. « One per pass » mixes the number of the pass into each: the pieces differ, and the same seed makes the same collection again. « Identical » gives them all the same one, and the pieces then differ only by what the « Rank » output changes. A seed at zero is drawn once for all the passes, and putting it back makes them all again. A graph leads only one batch: when several collection loop starts are laid in it, the first one leads it, and the others say so and return nothing. The « Rank » output returns the number of the current piece, from one. The message gives this number out of the number of pieces, and the name of the piece.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| output | Rank | text |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Pieces | number | 8 | 1 – no ceiling, step 1 | How many pieces, hence how many times the chain is computed. The number is free; a batch stops at 100,000 pieces, and the message then says how many were asked for. |
+| Prefix | text | `piece` |  | The beginning of the name of each piece, before its rank. Empty, it leaves the rank alone. Characters a file name cannot carry are removed. |
+| Seeds | choice | One per pass | One per pass / Identical | What becomes of the « Seed » settings of the nodes replayed at each pass. « One per pass » mixes the number of the pass into every seed, « Identical » gives them all the same one. A seed at zero is drawn once for all the passes, and putting it back makes them all again. |
+
+#### MIDI Collection Loop End
+
+`boucle-collection-midi-fin` · Collections → Conversion
+
+*Closes a batch: writes each pass's MIDI file into the output folder, under the source file's name.*
+
+Writes each pass's MIDI file of a batch into the output folder. This node closes the batch opened by a collection loop start, whatever the type of that start: a folder of sounds whose chain returns MIDI thus comes out as a folder of MIDI files. A written file's name is its source's, with the extension replaced by .mid. « Suffix » is added before the extension. The file is written as the node receives it, with its tracks, its channels, its instruments and its tempo. « Output folder » is the folder where the files are written. It must differ from the input folder, and the node refuses if they are the same: each result would replace its own source there. « If the file exists » decides when a file of that name is already in the output folder: « Report an error » refuses the pass and leaves the file intact, « Overwrite » replaces it. A file written by the current batch is never replaced: two sources whose names differ only by their extension give the same output name, and the log names the second one. When a loop by voice, by slot or by circle stands between the start of the batch and this node, writing waits for the last of its passes, which carries the whole result. A pass that fails before this node writes nothing, and the log names it on its line. The « Log » output gives one line per pass: the name of the file written, its number of notes and its duration, or the reason for the refusal.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | MIDI | MIDI |  |
+| output | Log | text |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Output folder | folder | — |  | The folder where each result is written. It must differ from the input folder: at identical extension every file would overwrite its own source, and the batch would destroy what it processes. |
+| If the file exists | choice | Report an error | Report an error / Overwrite | What a pass does when the output folder already contains a file of that name. « Report an error » refuses the pass and moves on, leaving the existing file intact; « Overwrite » replaces it. A batch run again without changing the suffix writes over its own results: that is the case this setting makes explicit. |
+| Suffix | text | — |  | Added to the name before the extension. Useful to tell two successive runs of the same batch apart in one folder, or simply to mark what has been processed. |
+
+#### MIDI Collection Loop End, Single File
+
+`boucle-collection-midi-fin-un-fichier` · Collections → Conversion
+
+*Closes a batch by putting every pass's MIDI file end to end in a single file.*
+
+Puts each pass's result of a batch end to end in a single MIDI file, in the order of the passes. This node closes the batch opened by a collection loop start, whatever the type of that start. Each result keeps its tempo, changes included, its channels and its tracks; drums stay on channel 10. The instruments, volumes, pitch bend and other controllers set by a result return to their starting value before the next one, and a pedal held at the end is released there. « End of pass » says where a result ends and where the next one starts: • « End of file »: at the end of the file, closing silence included when the file writes it. • « End of bar »: at the bar line that follows, by the file's time signature, 4/4 if it carries none. « Silence » adds a rest between two results, in seconds. At zero they touch. « Output folder » is the folder where the file is written, and « Name » its name, to which the .mid extension is added. The output folder must differ from the input folder: a later batch would take the file for a source there. « If the file exists » decides at the first joined result: « Report an error » leaves the existing file intact and joins nothing, « Overwrite » replaces it at the end of the batch. A file the current batch is already writing, through another end set to the same name, is never replaced: the second end joins nothing and says so. Until the end of the batch, the file is written beside it, under a working name: « compilation.attic-lot.mid » for « compilation ». It takes its name only at the end of a complete batch; an existing file of that name keeps its content until then. A stopped batch leaves under the working name a readable file holding what was joined. When a loop by voice, by slot or by circle stands between the start of the batch and this node, only the result of the last of its passes is joined, which is the whole result. A pass that fails before this node, or whose MIDI cannot be read, is not joined, and the log names it on its line. The « Log » output gives the path of the file, then one line per pass with its duration and its number of notes.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | MIDI | MIDI |  |
+| output | Log | text |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Output folder | folder | — |  | The folder where the file is written. It must differ from the input folder, where a later batch would take the file for a source. |
+| Name | text | `compilation` |  | The name of the file, to which the .mid extension is added. Characters a file name cannot carry are removed. |
+| If the file exists | choice | Report an error | Report an error / Overwrite | What the batch does when the output folder already contains a file of that name. « Report an error » leaves it intact and joins nothing; « Overwrite » replaces it at the end of the batch, and keeps it intact until then. |
+| End of pass | choice | End of file | End of file / End of bar | Where a result ends and where the next one starts: at the end of the file, or at the bar line that follows it, by the file's time signature. |
+| Silence | slider | 0 s | 0 – 30 s, step 0.05 | The rest added between two results. At zero they touch. Nothing is added after the last one. |
+
+#### MIDI Collection Loop Start
+
+`boucle-collection-midi-debut` · Collections → Conversion
+
+*Opens a batch: the graph is run once per MIDI file in the folder, and this node returns the file of the current pass.*
+
+Applies a graph to every MIDI file in a folder. This node opens the batch, and a collection loop end closes it: everything placed between the two is run once per file, one after another. The memory of a pass is released before the next one, and the number of files has no ceiling. Any collection loop end closes this batch. « MIDI Collection Loop End » writes one MIDI file per pass; when the chain returns a sound or a sequence, the end of the same type writes the result. A loop can be placed inside the batch, whatever its type: graph loop, loop by voice, by slot or by circle. It is then run whole for each file. « Folder » names the folder read. The recognised extensions are .mid and .midi; other files are ignored. « Order » sets the order of the passes, which is that of the names. « Alphabetical » compares names character by character: « Track 10 » comes before « Track 2 ». « Numeric » reads digits as numbers: « Track 2 » comes before « Track 10 ». « Seeds » says what becomes of the seeds of the nodes replayed at each pass: « One per pass » mixes the number of the pass into each, « Identical » gives them all the same one. A seed at zero is drawn once for all the passes, and putting it back makes them all again. A graph leads only one batch: when several collection loop starts are laid in it, the first one leads it, and the others say so and return nothing. The « MIDI » output returns the file of the pass, as it is on disk. The message gives the rank of the pass, the name of the file, its number of notes and its duration. An unreadable file fails the pass, and the batch goes on with the next one.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| output | MIDI | MIDI |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Folder | folder | — |  | The folder whose every MIDI file will be processed. The recognised extensions are .mid and .midi. The number of passes is the number of files found, and it is shown on this node as soon as the run starts. |
 | Order | choice | Alphabetical | Alphabetical / Numeric | The order of the passes. « Alphabetical » compares names character by character, and « Track 10 » comes before « Track 2 ». « Numeric » reads digits as numbers, and « Track 2 » comes before « Track 10 ». |
 | Seeds | choice | One per pass | One per pass / Identical | What becomes of the « Seed » settings of the nodes replayed at each pass. « One per pass » mixes the number of the pass into every seed, « Identical » gives them all the same one. A seed at zero is drawn once for all the passes, and putting it back makes them all again. |
 
@@ -11700,6 +11783,66 @@ Batch-processes a folder: converts all MP3 files to WAV in the output folder (El
 |---|---|---|---|---|
 | Input folder | folder | — |  | Folder containing the files to process. |
 | Output folder | folder | — |  | Folder where the converted files are written. |
+
+#### Sequence Collection Loop End
+
+`boucle-collection-sequence-fin` · Collections → Conversion
+
+*Closes a batch: writes each pass's sequence as a MIDI or MusicXML file into the output folder, under the source file's name.*
+
+Writes each pass's sequence of a batch into the output folder. This node closes the batch opened by a collection loop start, whatever the type of that start. « Format » says what is written. « MIDI » writes one track per voice, each on its channel, with the .mid extension. « MusicXML » writes a score, one part per voice, in bass clef for a voice most of whose notes are below middle C, with the .musicxml extension; its title is the name of the file. A written file's name is its source's, with the extension replaced. « Suffix » is added before the extension. « Output folder » is the folder where the files are written. It must differ from the input folder, and the node refuses if they are the same: each result would replace its own source there. « If the file exists » decides when a file of that name is already in the output folder: « Report an error » refuses the pass and leaves the file intact, « Overwrite » replaces it. A file written by the current batch is never replaced: two sources whose names differ only by their extension give the same output name, and the log names the second one. When a loop by voice, by slot or by circle stands between the start of the batch and this node, writing waits for the last of its passes, which carries the whole result. A pass that fails before this node, or whose sequence has no note, writes nothing, and the log names it on its line. The « Log » output gives one line per pass: the name of the file written, its number of notes, of voices, and its duration, or the reason for the refusal.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Sequence | sequence |  |
+| output | Log | text |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Output folder | folder | — |  | The folder where each result is written. It must differ from the input folder: at identical extension every file would overwrite its own source, and the batch would destroy what it processes. |
+| Format | choice | MIDI | MIDI / MusicXML | The format written. « MIDI » writes one track per voice, each on its channel, with the .mid extension; « MusicXML » writes a score, one part per voice, with the .musicxml extension. |
+| If the file exists | choice | Report an error | Report an error / Overwrite | What a pass does when the output folder already contains a file of that name. « Report an error » refuses the pass and moves on, leaving the existing file intact; « Overwrite » replaces it. A batch run again without changing the suffix writes over its own results: that is the case this setting makes explicit. |
+| Suffix | text | — |  | Added to the name before the extension. Useful to tell two successive runs of the same batch apart in one folder, or simply to mark what has been processed. |
+
+#### Sequence Collection Loop End, Single File
+
+`boucle-collection-sequence-fin-un-fichier` · Collections → Conversion
+
+*Closes a batch by putting every pass's sequence end to end in a single MIDI or MusicXML file.*
+
+Puts each pass's sequence of a batch end to end in a single file, in the order of the passes. This node closes the batch opened by a collection loop start, whatever the type of that start. Voices continue from one result to the next, by their rank: the first voice of each is written on the same track or the same part. Each result starts where the previous one ends, closing silence included. « Format » says what is written. « MIDI » writes one track per voice, with the .mid extension. « MusicXML » writes a score, one part per voice, with the .musicxml extension; its title is the name of the file. The file carries the tempo of the first result. The notes of the others keep their duration in seconds, and the log says at the end how many were written at a tempo other than their own. « Silence » adds a rest between two results, in seconds. At zero they touch. « Output folder » is the folder where the file is written, and « Name » its name, to which the extension of the format is added. The output folder must differ from the input folder: a later batch would take the file for a source there. « If the file exists » decides at the first joined result: « Report an error » leaves the existing file intact and joins nothing, « Overwrite » replaces it at the end of the batch. A file the current batch is already writing, through another end set to the same name, is never replaced: the second end joins nothing and says so. Until the end of the batch, the file is written beside it, under a working name: « compilation.attic-lot.mid » for « compilation ». It takes its name only at the end of a complete batch; an existing file of that name keeps its content until then. A stopped batch leaves under the working name a readable file holding what was joined. When a loop by voice, by slot or by circle stands between the start of the batch and this node, only the result of the last of its passes is joined, which is the whole result. A pass that fails before this node, or whose sequence has no note, is not joined, and the log names it on its line. The « Log » output gives the path of the file, then one line per pass with its duration and its number of notes.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Sequence | sequence |  |
+| output | Log | text |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Output folder | folder | — |  | The folder where the file is written. It must differ from the input folder, where a later batch would take the file for a source. |
+| Name | text | `compilation` |  | The name of the file, to which the extension of the format is added. Characters a file name cannot carry are removed. |
+| Format | choice | MIDI | MIDI / MusicXML | The format written. « MIDI » writes one track per voice, each on its channel, with the .mid extension; « MusicXML » writes a score, one part per voice, with the .musicxml extension. |
+| If the file exists | choice | Report an error | Report an error / Overwrite | What the batch does when the output folder already contains a file of that name. « Report an error » leaves it intact and joins nothing; « Overwrite » replaces it at the end of the batch, and keeps it intact until then. |
+| Silence | slider | 0 s | 0 – 30 s, step 0.05 | The rest added between two results. At zero they touch. Nothing is added after the last one. |
+
+#### Sequence Collection Loop Start
+
+`boucle-collection-sequence-debut` · Collections → Conversion
+
+*Opens a batch: the graph is run once per MIDI or MusicXML file in the folder, and this node returns the sequence of the current pass.*
+
+Applies a graph to every piece in a folder, read as a sequence. This node opens the batch, and a collection loop end closes it: everything placed between the two is run once per file, one after another. The memory of a pass is released before the next one, and the number of files has no ceiling. Any collection loop end closes this batch. « Sequence Collection Loop End » writes one MIDI or MusicXML file per pass; when the chain returns a sound or MIDI, the end of the same type writes the result. A loop can be placed inside the batch, whatever its type: graph loop, loop by voice, by slot or by circle. It is then run whole for each file. « Folder » names the folder read. A MIDI file, .mid or .midi, gives one voice per track that carries notes, its tempo changes followed. A MusicXML score, .musicxml, .xml or .mxl, gives one voice per part. Other files are ignored. « Order » sets the order of the passes, which is that of the names. « Alphabetical » compares names character by character: « Track 10 » comes before « Track 2 ». « Numeric » reads digits as numbers: « Track 2 » comes before « Track 10 ». « Seeds » says what becomes of the seeds of the nodes replayed at each pass: « One per pass » mixes the number of the pass into each, « Identical » gives them all the same one. A seed at zero is drawn once for all the passes, and putting it back makes them all again. A graph leads only one batch: when several collection loop starts are laid in it, the first one leads it, and the others say so and return nothing. The « Sequence » output returns the piece of the pass. The message gives the rank of the pass, the name of the file, its number of notes, of voices, and its duration. A file that is unreadable or has no note fails the pass, and the batch goes on with the next one. The « Audio » output plays the sequence, in local synthesis with a sine timbre. It is computed only when a cable leaves it. To choose the engine, the timbre or the level, connect a listening point.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| output | Sequence | sequence |  |
+| output | Audio | audio |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Folder | folder | — |  | The folder whose every piece will be processed. The recognised extensions are .mid, .midi, .musicxml, .xml and .mxl. The number of passes is the number of files found, and it is shown on this node as soon as the run starts. |
+| Order | choice | Alphabetical | Alphabetical / Numeric | The order of the passes. « Alphabetical » compares names character by character, and « Track 10 » comes before « Track 2 ». « Numeric » reads digits as numbers, and « Track 2 » comes before « Track 10 ». |
+| Seeds | choice | One per pass | One per pass / Identical | What becomes of the « Seed » settings of the nodes replayed at each pass. « One per pass » mixes the number of the pass into every seed, « Identical » gives them all the same one. A seed at zero is drawn once for all the passes, and putting it back makes them all again. |
 
 #### WAV→MP3 conversion
 

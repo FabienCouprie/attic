@@ -336,6 +336,13 @@ ssp-koenig
 boucle-collection-debut
 boucle-collection-fin
 boucle-collection-fin-un-fichier
+boucle-collection-midi-debut
+boucle-collection-midi-fin
+boucle-collection-midi-fin-un-fichier
+boucle-collection-sequence-debut
+boucle-collection-sequence-fin
+boucle-collection-sequence-fin-un-fichier
+boucle-collection-nombre-debut
 spatialiseur
 declarer-disposition
 decodeur-ambisonique

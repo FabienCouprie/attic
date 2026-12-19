@@ -6,14 +6,11 @@
 //
 // Les réponses sont ici, et la racine de composition les dépose dans `ui/services-orchestration.ts`.
 
-import { fichiersAudio, FICHE_LOT_DEBUT } from "./lotGlobal";
+import { dossierDuDebut, EXTENSIONS_AUDIO, EXTENSIONS_SEQUENCE, fichiersDExtension } from "./lotGlobal";
 import { lacherExecutionCourante, lacherGrapheCourant, publierGrapheCourant, publierExecutionCourante } from "./grapheGlobal";
 import { deplierInstruments } from "../audio/instrument-depliage";
 import type { DepliageDuDomaine } from "../core/preparation-passe";
 import type { ServicesOrchestration } from "../ui/services-orchestration";
-
-/** Le paramètre où un début de boucle collection porte son dossier. */
-const PARAMETRE_DOSSIER = "Dossier";
 
 /**
  * L'INSTRUMENT REJOUÉ TOUCHE PAR TOUCHE : la chaîne entre « Note d'instrument » et « Fin
@@ -23,6 +20,10 @@ const PARAMETRE_DOSSIER = "Dossier";
 const DEPLIAGES_AUDIO: readonly DepliageDuDomaine[] = [
   { libelle: "Instrument de graphe", deplier: deplierInstruments },
 ];
+
+/** Les dossiers que demandent les débuts de lot d'un graphe, un par début qui en porte un. */
+const demandes = (noeuds: readonly unknown[]) =>
+  (noeuds as Parameters<typeof dossierDuDebut>[0][]).flatMap((n) => dossierDuDebut(n) ?? []);
 
 export const ORCHESTRATION_AUDIO: ServicesOrchestration = {
   depliages: () => DEPLIAGES_AUDIO,
@@ -35,16 +36,16 @@ export const ORCHESTRATION_AUDIO: ServicesOrchestration = {
   // LES DÉBUTS DE BOUCLE COLLECTION DISENT LEUR DOSSIER, et c'est tout ce que le moteur a besoin de
   // savoir : une liste de chemins à faire lire. Quel composant les porte, et sous quel paramètre,
   // ne le concerne pas — il en tenait l'identifiant en dur.
-  dossiersALire: (noeuds) => {
-    const chemins = new Set<string>();
-    for (const n of noeuds as { data?: { ficheId?: string; parametres?: Record<string, unknown> } }[]) {
-      if (n.data?.ficheId !== FICHE_LOT_DEBUT) continue;
-      const d = String(n.data?.parametres?.[PARAMETRE_DOSSIER] ?? "").trim();
-      if (d) chemins.add(d);
-    }
-    return [...chemins];
+  dossiersALire: (noeuds) => [...new Set(demandes(noeuds).map((d) => d.dossier))],
+
+  // UN DOSSIER DE SONS SE LIT SANS OPTION, comme avant les autres types : le pont rend de lui-même
+  // l'audio et le MIDI. Les partitions MusicXML se demandent, et le reste du dossier avec elles.
+  extensionsALire: (noeuds, dossier) => {
+    const siennes = demandes(noeuds).filter((d) => d.dossier === dossier).flatMap((d) => d.extensions);
+    return siennes.some((e) => !EXTENSIONS_AUDIO.includes(e)) ? [...new Set(siennes)] : undefined;
   },
 
-  // Ce qu'un dossier lu donne de utile : les fichiers audio, et le tri est celui du domaine.
-  fichiersUtiles: (contenu) => fichiersAudio(contenu as never),
+  // Ce qu'un dossier lu donne d'utile : ce qu'un début de lot sait lire, quel que soit son type.
+  // `planifierLot` n'en garde que le type du début qui commande.
+  fichiersUtiles: (contenu) => fichiersDExtension(contenu as never, [...EXTENSIONS_AUDIO, ...EXTENSIONS_SEQUENCE]),
 };

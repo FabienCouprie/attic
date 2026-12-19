@@ -49,17 +49,20 @@ const GRISE_PAR_L_INSPECTEUR = "dit dans sa documentation, et l'inspecteur grise
 
 /** Les numéros des huit entrées du mélangeur MIDI, dont chacune porte les mêmes réglages. */
 const ENTREES_DU_MELANGEUR = [1, 2, 3, 4, 5, 6, 7, 8];
+/** Les débuts de boucle collection, un par type et celui qui fabrique par nombre. */
+const DEBUTS_DE_LOT = ["boucle-collection-debut", "boucle-collection-midi-debut", "boucle-collection-sequence-debut", "boucle-collection-nombre-debut"];
 /** Les débuts de boucle à passes qui portent « Graines » depuis le 2026-11-29, en plus du corpus. */
-const DEBUTS_A_GRAINES_DES_PASSES = ["boucle-voix-debut", "boucle-creneau-debut", "cercle-boucle-debut", "boucle-collection-debut"];
+const DEBUTS_A_GRAINES_DES_PASSES = ["boucle-voix-debut", "boucle-creneau-debut", "cercle-boucle-debut", ...DEBUTS_DE_LOT];
 /**
  * Ceux que le banc fait rendre, et dont les deux valeurs de « Graines » y coïncident donc.
  *
- * LE DÉBUT DE BOUCLE COLLECTION N'EN EST PAS. Sans lot en cours, il ne rend rien, et chacun de ses
- * lancers au banc est un rendu vide, qui ne décide rien. Inscrite le 2026-11-29 avec les trois autres,
- * sa coïncidence n'y a jamais été vue, et le croisement la refusait depuis la PR #511 (relevé le
- * 2026-12-12). Ses deux valeurs sont tenues par ui/moteur/pilotes-graines.test.ts, qui mène un lot.
+ * LES DÉBUTS DE BOUCLE COLLECTION N'EN SONT PAS. Sans lot en cours, ils ne rendent rien, et chacun de
+ * leurs lancers au banc est un rendu vide, qui ne décide rien. Inscrite le 2026-11-29 avec les trois
+ * autres, la coïncidence de celui de l'audio n'y a jamais été vue, et le croisement la refusait depuis
+ * la PR #511 (relevé le 2026-12-12). Leurs deux valeurs sont tenues par ui/moteur/pilotes-graines.test.ts
+ * et plugins/boucles-de-collection.test.ts, qui mènent un lot.
  */
-const DEBUTS_RENDUS_AU_BANC = DEBUTS_A_GRAINES_DES_PASSES.filter((id) => id !== "boucle-collection-debut");
+const DEBUTS_RENDUS_AU_BANC = DEBUTS_A_GRAINES_DES_PASSES.filter((id) => !DEBUTS_DE_LOT.includes(id));
 const GRAINES_DU_PILOTE = "les graines du corps sont réglées par le pilote, pour les nœuds rejoués à chaque passe, et non par ce nœud, que le banc lance seul ; tenu par ui/moteur/pilotes-graines.test.ts, qui mène le pilote";
 /** Pourquoi le nombre de passes d'un début de boucle ne se voit pas au banc. */
 const COMPTE_DU_PILOTE = "le nombre de passes n'est lu que par le pilote de la boucle, à qui le nœud le publie (`decouvrirPour`) ; lancé seul, le nœud ne rend que sa première passe, la même quel que soit le compte, qui ne paraît que dans son message";
