@@ -49,7 +49,7 @@ const fs = require("fs");
 const os = require("os");
 const { Readable } = require("stream");
 const { armerJournal, inscrireCanal } = require("./chemin-sur.cjs");
-const { avecProprietaire, proprietaireCourant, arreterALaSortie } = require("./travaux.cjs");
+const { avecProprietaire, proprietaireCourant, arreterALaSortie, arreterAvecLaPage } = require("./travaux.cjs");
 const { resumerManifeste } = require("./resume-node-zip.cjs");
 const { memoriserLesScripts } = require("./scripts-autorises.cjs");
 
@@ -162,6 +162,8 @@ liensExternes.brancherBoite({ boite: plantages.boite, langue: () => plantages.et
 // UNE SORTIE PROPRE EMPORTE L'ARBRE DE CHAQUE TRAVAIL (D19-A) : le sous-processus d'un script Python
 // survivait à Attic. Après les plantages, dont la fin de séance s'écrit au premier `will-quit`.
 arreterALaSortie(app);
+// ET UNE FENÊTRE QUI SE FERME EMPORTE SES MOTEURS, qui calculaient pour personne jusqu'à leur fin.
+arreterAvecLaPage(app);
 
 // ═══ LE FICHIER DE CONFIGURATION, LU UNE FOIS, AVANT QUE L'APPLICATION NE SOIT PRÊTE ═══
 //

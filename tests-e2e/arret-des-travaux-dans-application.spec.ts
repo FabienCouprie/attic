@@ -131,4 +131,45 @@ test.describe("l'arrêt d'un travail, dans l'application qui tourne", () => {
       await effacerProfil(profil);
     }
   });
+
+  // LE CÂBLAGE DE `arreterAvecLaPage` DANS `main.cjs`, que `electron/moteur-sans-sa-page.test.ts` ne voit pas.
+  test("UNE FENÊTRE SE FERME : son moteur meurt, celui de la fenêtre qui reste continue", async () => {
+    const profil = mkdtempSync(join(tmpdir(), "attic-profil-arret-"));
+    const app = await lancer(profil);
+
+    try {
+      const page = await app.firstWindow();
+      await page.waitForLoadState("domcontentloaded");
+      const attendue = app.waitForEvent("window");
+      await page.evaluate(() => (globalThis as unknown as { api: { nouvelleFenetre: () => unknown } }).api.nouvelleFenetre());
+      const seconde = await attendue;
+      await seconde.waitForLoadState("domcontentloaded");
+
+      /** Lance un moteur qui dort, au nom de cette fenêtre ; rend le numéro de la page. */
+      const calculer = async (fenetre: typeof page) => (await app.browserWindow(fenetre)).evaluate(
+        ({ webContents }, racine) => {
+          const registre = (process.mainModule as unknown as { require: (m: string) => unknown }).require(`${racine}/electron/travaux.cjs`) as {
+            lancerTravail: (b: string, a: string[]) => Promise<unknown>; avecProprietaire: (p: number, fn: () => unknown) => void;
+            travauxEnCours: (p?: number) => number; annulerLesTravaux: () => number;
+          };
+          (globalThis as Record<string, unknown>).__attic_registre__ = registre;
+          registre.avecProprietaire(webContents.id, () => registre.lancerTravail(process.execPath, ["-e", "setTimeout(() => process.exit(0), 60000)"]));
+          return webContents.id;
+        }, RACINE);
+      const enCours = (id: number) => app.evaluate((_electron, p) =>
+        ((globalThis as Record<string, unknown>).__attic_registre__ as { travauxEnCours: (p: number) => number }).travauxEnCours(p), id);
+
+      const [reste, part] = [await calculer(page), await calculer(seconde)];
+      expect([await enCours(reste), await enCours(part)]).toEqual([1, 1]);
+      await seconde.close();
+      await expect.poll(() => enCours(part), { message: "le moteur calcule pour une fenêtre fermée", timeout: 15000 }).toBe(0);
+      // Tué en même temps, l'autre pourrait n'être pas encore mort à cet instant.
+      await page.waitForTimeout(1500);
+      expect(await enCours(reste), "le moteur de la fenêtre qui reste est mort avec").toBe(1);
+    } finally {
+      await app.evaluate(() => { ((globalThis as Record<string, unknown>).__attic_registre__ as { annulerLesTravaux?: () => number } | undefined)?.annulerLesTravaux?.(); });
+      await app.close();
+      await effacerProfil(profil);
+    }
+  });
 });
