@@ -5,6 +5,7 @@
 
 import { parseMidi } from "midi-file";
 import { CONTROLEURS_DE_HAUTEUR, ecartAuTick, ecartsParCanal, type ReglageHauteur } from "./midi-pitch-bend";
+import { instrumentAuTick, instrumentsParCanal, type ReglageInstrument } from "./midi-programmes";
 
 export interface NoteMidi {
   note: number;
@@ -17,6 +18,12 @@ export interface NoteMidi {
    * Absent quand il est nul ; la hauteur jouée est `note + ecart`. Voir `Note.ecart`.
    */
   ecart?: number;
+  /**
+   * L'instrument en vigueur à l'attaque de la note, quand son canal en change en route. Absent quand
+   * c'est celui que `canauxInstrument` donne au canal, donc toujours absent d'un fichier à un seul
+   * programme par canal. Voir `midi-programmes.ts`.
+   */
+  instrument?: InstrumentCanal;
 }
 
 
@@ -104,6 +111,7 @@ export async function notesDuMidi(fichier: unknown): Promise<NoteMidi[] | null> 
 export function analyserMidi(midi: ReturnType<typeof parseMidi>): {
   notes: NoteMidi[];
   dureeTotale: number;
+  /** Par canal, le dernier instrument lu. Une note qui en joue un autre porte le sien : `NoteMidi.instrument`. */
   canauxInstrument: Map<number, InstrumentCanal>;
   /** Par canal, ses changements de volume, d'expression et ses remises à zéro, dans l'ordre du temps. */
   controleurs: Map<number, ChangementControleur[]>;
@@ -111,6 +119,7 @@ export function analyserMidi(midi: ReturnType<typeof parseMidi>): {
   const tpm = midi.header.ticksPerBeat ?? 480;
   const controlesEnTicks: { tick: number; canal: number; controleur: number; valeur: number }[] = [];
   const reglagesHauteur: ReglageHauteur[] = [];
+  const reglagesInstrument: ReglageInstrument[] = [];
   const changementsTempo: { tick: number; tempo: number }[] = [{ tick: 0, tempo: 500000 }];
   const canauxInstrument = new Map<number, InstrumentCanal>();
   const bankMsb = new Map<number, number>();
@@ -133,6 +142,7 @@ export function analyserMidi(midi: ReturnType<typeof parseMidi>): {
       if (evt.type === "programChange") {
         const inst = canauxInstrument.get(evt.channel) ?? { programme: 0, banque: 0 };
         canauxInstrument.set(evt.channel, { ...inst, programme: evt.programNumber });
+        reglagesInstrument.push({ tick, canal: evt.channel, genre: "programme", valeur: evt.programNumber });
       }
       if (evt.type === "controller") {
         const canal = evt.channel;
@@ -141,10 +151,12 @@ export function analyserMidi(midi: ReturnType<typeof parseMidi>): {
         }
         if (evt.controllerType === 0) {
           bankMsb.set(canal, evt.value);
+          reglagesInstrument.push({ tick, canal, genre: "msb", valeur: evt.value });
           const inst = canauxInstrument.get(canal) ?? { programme: 0, banque: 0 };
           canauxInstrument.set(canal, { ...inst, banque: banqueDesControleurs(bankMsb.get(canal) ?? 0, bankLsb.get(canal) ?? 0) });
         } else if (evt.controllerType === 32) {
           bankLsb.set(canal, evt.value);
+          reglagesInstrument.push({ tick, canal, genre: "lsb", valeur: evt.value });
           const inst = canauxInstrument.get(canal) ?? { programme: 0, banque: 0 };
           canauxInstrument.set(canal, { ...inst, banque: banqueDesControleurs(bankMsb.get(canal) ?? 0, bankLsb.get(canal) ?? 0) });
         }
@@ -170,10 +182,18 @@ export function analyserMidi(midi: ReturnType<typeof parseMidi>): {
   // L'ÉCART DU PITCH BEND, AU DÉPART DE CHAQUE NOTE : voir `midi-pitch-bend.ts`. Le numéro de note
   // reste la touche ; un fichier sans bend rend les notes d'avant, sans le champ.
   const ecarts = ecartsParCanal(reglagesHauteur);
+  // L'INSTRUMENT DE CHAQUE NOTE, À SON ATTAQUE, quand son canal en change : voir `midi-programmes.ts`.
+  const instruments = instrumentsParCanal(reglagesInstrument, banqueDesControleurs);
+  const instrumentDe = (canal: number, tick: number): { instrument?: InstrumentCanal } => {
+    const liste = instruments.get(canal);
+    if (!liste) return {};
+    const instrument = instrumentAuTick(liste, tick), duCanal = canauxInstrument.get(canal);
+    return instrument.programme === duCanal?.programme && instrument.banque === duCanal.banque ? {} : { instrument };
+  };
 
   for (const piste of midi.tracks) {
     let tick = 0;
-    const actifs = new Map<string, { note: number; debut: number; velocite: number; canal: number; ecart?: number }>();
+    const actifs = new Map<string, Omit<NoteMidi, "fin">>();
 
     for (const evt of piste) {
       tick += evt.deltaTime;
@@ -186,7 +206,7 @@ export function analyserMidi(midi: ReturnType<typeof parseMidi>): {
           if (t > dureeMax) dureeMax = t;
         }
         const ecart = ecartAuTick(ecarts.get(evt.channel), tick);
-        actifs.set(cle, { note: evt.noteNumber, debut: t, velocite: evt.velocity, canal: evt.channel, ...(ecart !== 0 ? { ecart } : {}) });
+        actifs.set(cle, { note: evt.noteNumber, debut: t, velocite: evt.velocity, canal: evt.channel, ...(ecart !== 0 ? { ecart } : {}), ...instrumentDe(evt.channel, tick) });
       }
       if (evt.type === "noteOff" || (evt.type === "noteOn" && evt.velocity === 0)) {
         const t = tickEnSecondes(tick);
