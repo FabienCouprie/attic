@@ -107,7 +107,8 @@ describe("un texte sans espaces, où un mot peut être très long", () => {
 });
 
 describe("le canal de l'image", () => {
-  // LE DOSSIER DU MODÈLE N'A QU'À EXISTER : le moteur est remplacé, avant qu'`ipc-moteurs.cjs` ne le lise.
+  // LE DOSSIER DU MODÈLE N'A QU'À EXISTER : le moteur est remplacé, et l'opération du canal se fait ici au
+  // lieu de son processus de calcul.
   const racine = mkdtempSync(join(tmpdir(), "attic-sdxs-"));
   mkdirSync(join(racine, "oonx", "sdxs-512-texte-image"), { recursive: true });
   afterAll(() => { rmSync(racine, { recursive: true, force: true }); });
@@ -123,6 +124,7 @@ describe("le canal de l'image", () => {
       contexteRessources: () => ({ empaquete: true, racineRessources: racine }),
       lireManifesteModeles: () => ({ modeles: [] }), sondesModeles: {},
       telechargerModeles: async () => ({ ok: false }), telechargementEnCours: () => false,
+      calculs: { demander: requerir("./operations-des-moteurs.cjs").demanderSurPlace },
     });
     const rep = await canaux.get("sdxs-image:generer")!({}, { prompt: "x", seed: 7, modelPath: "" });
     expect(rep).toMatchObject({ ok: true, seed: 7, texteLuJusqua: jusqua });

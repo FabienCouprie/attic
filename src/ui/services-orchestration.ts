@@ -70,8 +70,8 @@ export interface ServicesOrchestration {
   fichiersUtiles(contenuDuDossier: unknown): readonly unknown[];
 
   /**
-   * Les extensions à demander à la lecture de ce dossier, avec leur point ; rien quand la liste que le
-   * pont rend de lui-même suffit.
+   * Les extensions à demander à la lecture de ce dossier, avec leur point ; rien pour la liste que le
+   * pont rend de lui-même.
    */
   extensionsALire(noeuds: readonly unknown[], dossier: string): readonly string[] | undefined;
 }

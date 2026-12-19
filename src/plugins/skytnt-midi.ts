@@ -3,7 +3,7 @@
 // Les deux composants reçoivent ou écrivent un fichier MIDI et s'appuient sur le modèle
 // `skytnt/midi-model-tv2o-medium` (Apache-2.0, 0,2 milliard de paramètres, deux graphes ONNX de
 // 821,7 et 116,7 Mo). La boucle, le tokeniseur et l'écriture du MIDI sont en TypeScript dans
-// `audio/skytnt/` ; seuls les graphes et leurs caches vivent dans le processus principal.
+// `audio/skytnt/` ; seuls les graphes et leurs caches vivent dans leur processus de calcul.
 import { parseMidi } from "midi-file";
 import type { FicheAudio } from "../audio/types-domaine";
 import {
@@ -21,6 +21,7 @@ import { langueCourante, traduire } from "../i18n";
 import { choixOuiNon, estOui } from "../core/oui-non";
 import { fiche, reglagePartage } from "./fiche";
 import { avecDoc } from "./notices";
+import { couperAuSignal } from "./arret-des-travaux";
 import { annoncerModele } from "./message-modele";
 import { messageEchecPont } from "./pont-electron";
 import {
@@ -211,8 +212,8 @@ export const fiches = ([
       const debut = performance.now();
       try {
         const amorce = amorceComposition({ instruments, batterie, tempo, mesure, tonalite });
-        const pret = await ouvrirSkyTnt(pont);
-        const r = await genererSkyTnt(pont, {
+        const pret = await couperAuSignal(ctx.signal, () => ouvrirSkyTnt(pont));
+        const r = await couperAuSignal(ctx.signal, () => genererSkyTnt(pont, {
           amorce: amorce.x, maxEvenements: evenements, temperature, topK, topP,
           disablePatchChange: amorce.disablePatchChange,
           disableControlChange: !controles,
@@ -221,7 +222,7 @@ export const fiches = ([
           onProgress: (n) => {
             if (n > 0 && n % 8 === 0) ctx.onProgress?.(en() ? `SkyTNT: ${n} events…` : `SkyTNT : ${n} événements…`);
           },
-        });
+        }));
         const midi = midiDuScore(detokeniserJetons(r.sequence));
         const notes = notesDuMidi(midi);
         if (notes === 0) return echec(en() ? "The model wrote no note." : "Le modèle n'a écrit aucune note.");
@@ -289,14 +290,14 @@ export const fiches = ([
           return echec((e as Error)?.message ?? String(e));
         }
         if (prompt.length === 0) return echec(en() ? "The MIDI file holds no event." : "Le fichier MIDI ne porte aucun événement.");
-        const pret = await ouvrirSkyTnt(pont);
-        const r = await genererSkyTnt(pont, {
+        const pret = await couperAuSignal(ctx.signal, () => ouvrirSkyTnt(pont));
+        const r = await couperAuSignal(ctx.signal, () => genererSkyTnt(pont, {
           amorce: prompt, maxEvenements: evenements, temperature, topK, topP,
           disableControlChange: !controles, aleatoire, signal: ctx.signal,
           onProgress: (n) => {
             if (n > 0 && n % 8 === 0) ctx.onProgress?.(en() ? `SkyTNT: ${n} events…` : `SkyTNT : ${n} événements…`);
           },
-        });
+        }));
         const midi = midiDuScore(detokeniserJetons(r.sequence));
         const notes = notesDuMidi(midi);
         return {

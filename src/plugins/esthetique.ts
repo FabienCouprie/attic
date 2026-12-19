@@ -6,7 +6,7 @@
 // licence CC-BY 4.0, noté dans THIRD_PARTY.md.
 //
 // Chaîne : mono → 16 kHz → tranches de 10 s (audio/esthetique.ts, testé) → une note par
-// tranche dans le processus principal (electron/esthetique.cjs) → moyenne pondérée. La
+// tranche dans son processus de calcul (electron/esthetique.cjs) → moyenne pondérée. La
 // courbe par tranche est le vrai apport face au seul score global : sur la collection
 // de démonstration, « Winter-Time » a un PQ global de 7,72 mais une tranche à 5,59.
 import type { AffichageComparaisonEsthetique, AffichageEsthetique } from "./formes-des-canaux";
@@ -15,6 +15,7 @@ import type { FicheAudio } from "../audio/types-domaine";
 import { traduire } from "../i18n";
 import { annoncerModele } from "./message-modele";
 import { avecDoc } from "./notices";
+import { couperAuSignal } from "./arret-des-travaux";
 import { canauxDe } from "../audio/geometrie-sonore";
 import { fiches as descripteurDeSons } from "./decrire-audio";
 import {
@@ -45,14 +46,15 @@ async function analyserEsthetique(
   signal?: AbortSignal,
   annonce = "",
 ): Promise<AnalyseEsthetique> {
-  if (!api.noterTrancheEsthetique) throw new ErreurEsthetique(traduire("msg.esthetique.bureau"));
+  const { noterTrancheEsthetique } = api;
+  if (!noterTrancheEsthetique) throw new ErreurEsthetique(traduire("msg.esthetique.bureau"));
   const tranches = preparerTranches(canauxDe(buffer), buffer.sampleRate);
   const notees: TrancheNotee[] = [];
   for (let i = 0; i < tranches.length; i++) {
     if (signal?.aborted) throw new ErreurEsthetique(traduire("msg.esthetique.annule"));
     surProgres(traduire("progress.esthetique.var_0_var_1_var_2", annonce, i + 1, tranches.length));
     const t = tranches[i];
-    const rep = await api.noterTrancheEsthetique({ signal: t.signal, utiles: t.utiles });
+    const rep = await couperAuSignal(signal, () => noterTrancheEsthetique({ signal: t.signal, utiles: t.utiles }));
     if (!rep.ok) {
       throw new ErreurEsthetique(rep.modeleAbsent ? traduire("msg.esthetique.modele_absent") : traduire("msg.esthetique.echec_var_0", rep.erreur));
     }

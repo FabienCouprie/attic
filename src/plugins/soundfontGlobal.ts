@@ -276,10 +276,11 @@ export async function autoChargerSF2(repertoireTravail?: string): Promise<Struct
   // 2. Scanner le répertoire de travail (Electron)
   if (repertoireTravail && window.api) {
     try {
-      const fichiers = await window.api.lireDossier(repertoireTravail);
-      const sf2Trouves = (fichiers as any[])?.filter((f: any) => f.nom.toLowerCase().endsWith(".sf2")) ?? [];
-      for (const f of sf2Trouves) {
-        const chargeF = await chargerSF2DepuisChemin(f.chemin, window.api.lireFichierAudio.bind(window.api));
+      // L'EXTENSION SE DEMANDE : sans elle, le pont rend l'audio et le MIDI, et cette recherche ne
+      // trouvait jamais rien. Les octets viennent par `lire-binaire`, comme ceux du fichier choisi :
+      // `lire-audio` fabriquerait en plus une adresse base64 d'une banque de plusieurs centaines de Mo.
+      for (const f of await window.api.lireDossier(repertoireTravail, { extensions: [".sf2"] }) ?? []) {
+        const chargeF = await chargerSource({ genre: "chemin", chemin: f.chemin });
         if (chargeF) return chargeF;
       }
     } catch {}

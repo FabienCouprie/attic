@@ -15,7 +15,7 @@ import { sequenceDepuisMidiParPiste } from "../audio/corpus-midi";
 import { bufferVersWavBlob } from "../audio/io";
 import { lireMidi } from "../audio/midi";
 import { sequenceVersMusicXMLParVoix } from "../audio/musicxml-parties";
-import type { AreteG, MetaComposant, NoeudG } from "../core/meta";
+import { creerMeta, type AreteG, type MetaComposant, type NoeudG } from "../core/meta";
 import { valeurCanoniqueChoix } from "../i18n";
 import { creerMoteur } from "../ui/moteur";
 import { configurerRegistreUI } from "../ui/registre-actif";
@@ -126,12 +126,12 @@ const relier = (noeuds: NoeudG[], cables: string[], metas: MetaComposant[] = [])
 });
 
 /** Mène le graphe entier, et rend le texte et le message de chaque nœud à la dernière passe. */
-async function mener(noeuds: NoeudG[], cables: string[], d: Disque, pendant?: (arreter: () => void) => void, metas: MetaComposant[] = []) {
+async function mener(noeuds: NoeudG[], cables: string[] | { aretes: AreteG[] }, d: Disque, pendant?: (arreter: () => void) => void, metas: MetaComposant[] = []) {
   (globalThis as { window?: unknown }).window ??= globalThis;
   (window as { api?: unknown }).api = d.api;
   configurerRegistreUI(registre as never);
   configurerServicesOrchestration(ORCHESTRATION_AUDIO);
-  const graphe = { noeuds, aretes: relier(noeuds, cables, metas), metas };
+  const graphe = { noeuds, aretes: Array.isArray(cables) ? relier(noeuds, cables, metas) : cables.aretes, metas };
   const rendus = new Map<string, { valeurs?: unknown[]; message?: string }>();
   const statuts = new Map<string, string>();
   const horsLigne = new OfflineAudioContext(1, 1, 44100);
@@ -190,16 +190,18 @@ describe("un dossier de fichiers MIDI", () => {
     expect(await instants("suite.mid")).toEqual([0, 0.5, 2, 3.5, 4, 4.5]);
   });
 
-  it("CHAQUE DÉBUT NE LIT QUE SON TYPE dans un dossier qui en mêle plusieurs", async () => {
-    const mele = { ...TROIS, [`${ENTREE}\\a.wav`]: await son(440), [`${ENTREE}\\notes.txt`]: new Uint8Array([1]) };
+  it("CHAQUE DÉBUT NE LIT QUE SON TYPE dans un dossier qui en mêle plusieurs, un `.wave` et un `.aif` avec les sons", async () => {
+    // Un vrai AIFF, écrit par libsndfile : huit trames stéréo à 44,1 kHz (`audio/aiff.test.ts`).
+    const aif = new Uint8Array(Buffer.from("Rk9STQAAAE5BSUZGQ09NTQAAABIAAgAAAAgAEEAOrEQAAAAAAABTU05EAAAAKAAAAAAAAAAAAAAAZAAB/zj//wEsQAD+cMAAAfR///2ogAACvDA5/OA=", "base64"));
+    const sons = { [`${ENTREE}\\a.wav`]: await son(440), [`${ENTREE}\\b.wave`]: await son(660), [`${ENTREE}\\c.aif`]: aif };
+    const mele = { ...TROIS, ...sons, [`${ENTREE}\\notes.txt`]: new Uint8Array([1]) };
     const d = disque(mele);
     await mener([deMidi(), fin("f", "midi-")], ["d > f"], d);
     expect(d.sortis()).toEqual(["a.mid", "b.mid", "c.mid"]);
     const e = disque(mele);
     await mener([n("d", "boucle-collection-debut", { Dossier: ENTREE }), fin("f", "")], ["d > f"], e);
-    expect(e.sortis()).toEqual(["a.wav"]);
-    // LE SON SEUL SE LIT COMME AVANT, sans rien demander de plus au pont.
-    expect(e.dits.lectures[0]).toBe(`${ENTREE} par défaut`);
+    expect(e.sortis()).toEqual(["a.wav", "b.wav", "c.wav"]);
+    expect(dureeWav(e.lire("c.wav"))).toBeCloseTo(8 / 44100, 9);
   });
 
   it("LE DERNIER FICHIER ILLISIBLE n'emporte ni le journal, ni le fichier des autres", async () => {
@@ -215,6 +217,13 @@ describe("un dossier de fichiers MIDI", () => {
     const s = await mener([deSequences(), fin("f", "sequence-")], ["d > f"], e);
     expect([e.sortis(), s.statut("d"), s.journal("f").split("\n").length]).toEqual([[], "erreur", 2]);
     expect(s.message("d")).toContain("2/2 · d.musicxml\n");
+    // LE DÉBUT DE SÉQUENCES DIT LA MÊME CHOSE que celui de MIDI d'un même fichier, et ses fins aussi.
+    const g = disque({ ...TROIS, [`${ENTREE}\\c.mid`]: new Uint8Array([1, 2, 3]) });
+    const t = await mener([deSequences(), fin("f", "sequence-"), fin("u", "sequence-", true)], ["d > f", "d > u"], g);
+    expect([g.sortis(), t.statut("d"), t.message("d")]).toEqual([["a.mid", "b.mid", "compilation.mid"], "erreur", "3/3 · c.mid\nMIDI illisible"]);
+    expect(await hauteurs(g.lire("compilation.mid"))).toEqual([60, 62, 64]);
+    expect(t.journal("f")).toMatch(/3\/3 {2}c\.mid {2}— non écrit : la passe a échoué en amont/);
+    expect(t.journal("u")).toMatch(/3\/3 {2}c\.mid {2}— non joint : la passe a échoué en amont/);
   });
 
   it("LE DOSSIER D'ENTRÉE NE REÇOIT RIEN, et un fichier existant reste en place sans « Écraser »", async () => {
@@ -379,6 +388,46 @@ describe("des boucles dans un lot, types mêlés", () => {
     await mener([deSequences(), n("vd", "boucle-voix-debut"), n("vf", "boucle-voix-fin"), fin("f", "sequence-"), hausser("h", 2), fin("g", "sequence-", false, { Suffixe: "-direct" })],
       ["d > vd", "vd > vf", "vf > f", "d > h", "h > g"], d);
     expect(d.sortis()).toEqual(["a-direct.mid", "a.mid", "b-direct.mid", "b.mid"]);
+  });
+});
+
+// GROUPER EN OUTIL NE CHANGE PAS CE QUE LE GRAPHE ÉCRIT. Le plan du lot se faisait sur les nœuds du
+// canevas, où un outil n'est qu'un nœud : un début rangé dedans ne menait rien, et son dossier n'était
+// pas lu. Le groupement est celui de l'application, et chaque graphe se compare à lui-même avant.
+describe("un début rangé dans un outil", () => {
+  type Cas = [NoeudG[], string[], Record<string, Uint8Array>];
+  /** Groupe comme « Grouper en outil », une sélection après l'autre : la suivante peut prendre l'outil d'avant. */
+  function grouper(noeuds: NoeudG[], cables: string[], selections: string[][]) {
+    let k = 0;
+    return selections.reduce((g, s, i) => {
+      const m = creerMeta(`meta:${i + 1}`, `outil${i + 1}`, "Outil", new Set(s), g.noeuds, g.aretes,
+        (f) => [...toutesLesFiches, ...g.metas].find((x) => x.id === f) as never, () => `a${k++}`);
+      return { noeuds: m.nouveauxNoeuds, aretes: m.nouvellesAretes, metas: [...g.metas, m.meta] };
+    }, { noeuds, aretes: relier(noeuds, cables), metas: [] as MetaComposant[] });
+  }
+  const simple: Cas = [[deMidi(), monter("t", 1), fin("f", "midi-"), fin("u", "midi-", true)], ["d > t", "t > f", "t > u"], TROIS];
+  const voix: Cas = [[deSequences(), n("vd", "boucle-voix-debut"), hausser("t", 1), n("vf", "boucle-voix-fin"), fin("f", "sequence-")],
+    ["d > vd", "vd > t", "t > vf", "vf > f"], { [`${ENTREE}\\a.mid`]: midi([60], [48]), [`${ENTREE}\\b.mid`]: midi([62], [50], [38]) }];
+  const nombre: Cas = [[parNombre(3), n("g", "rythme-cantor", { "Partie retirée": "random", Graine: 7 }), fin("f", "midi-")], ["g > f"], {}];
+
+  it.each<[string, Cas, string[][]]>([
+    ["LE DÉBUT SEUL", simple, [["d"]]],
+    ["la chaîne et les fins, le début dehors", simple, [["t", "f", "u"]]],
+    ["LE LOT ENTIER", simple, [["d", "t", "f", "u"]]],
+    ["le début dans un outil, les fins dans un autre", simple, [["d"], ["t", "f", "u"]]],
+    ["UN OUTIL DANS UN OUTIL", simple, [["d"], ["outil1", "t"]]],
+    ["le lot entier, une boucle par voix dedans", voix, [["d", "vd", "t", "vf", "f"]]],
+    ["un début par nombre, seul", nombre, [["d"]]],
+  ])("%s : les mêmes fichiers que sans outil, au second lancement aussi", async (_quoi, [noeuds, cables, entrees], selections) => {
+    const ecrits = (d: Disque) => d.sortis().map((x) => [x, Buffer.from(d.lire(x)).toString("base64")]);
+    const [plat, outille, g] = [disque(entrees), disque(entrees), grouper(noeuds, cables, selections)];
+    await mener(noeuds, cables, plat);
+    expect(plat.sortis().length).toBeGreaterThan(1);
+    const r = await mener(g.noeuds, g, outille, undefined, g.metas);
+    expect(ecrits(outille)).toEqual(ecrits(plat));
+    for (const x of outille.sortis()) outille.fichiers.delete(`${SORTIE}\\${x}`);
+    await r.relancer();
+    expect(ecrits(outille)).toEqual(ecrits(plat));
   });
 });
 

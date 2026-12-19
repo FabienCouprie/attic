@@ -15,6 +15,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as PointerEventReact } from "react";
 
 import { ouvrirAuNiveauDEcoute } from "./niveau-ecoute";
+import { SOURCE_REFUSEE, useSourceEcoutable } from "./source-ecoutable";
 
 /**
  * L'erreur que lève un lecteur quand c'est le RENDU audio qui tombe, et non sa source (D14, décision
@@ -103,10 +104,13 @@ export function LecteurAudio({
 
   useEffect(() => () => cancelAnimationFrame(anim.current), []);
 
+  // UN AIFF S'ÉCOUTE PAR UN WAV FAIT DE LUI, le navigateur refusant le sien : `source-ecoutable.ts`.
+  const { source, tenter } = useSourceEcoutable(src);
+
   return (
     <>
       <audio
-        key={src} ref={poser} className={className} controls src={src} style={style}
+        key={source} ref={poser} className={className} controls src={source} style={style}
         onPointerDown={onPointerDown}
         onLoadedMetadata={(e) => {
           ouvrirAuNiveauDEcoute(e);
@@ -131,7 +135,11 @@ export function LecteurAudio({
           const el = e.currentTarget;
           // LE CODE ET LE MESSAGE, EN TEXTE (D14-B) : l'objet passé tel quel se lisait « [object
           // MediaError] » au journal d'Attic.
-          console.error("[audio player] error", el.error ? `${el.error.code} ${el.error.message}` : "sans détail", el.src);
+          const detail = el.error ? `${el.error.code} ${el.error.message}` : "sans détail";
+          const dire = () => console.error("[audio player] error", detail, el.src);
+          // Un appelant qui sait refaire sa source l'a écrite lui-même, en WAV : rien à tenter là.
+          if (el.error?.code === SOURCE_REFUSEE && !onSourcePerdue && tenter(dire)) return;
+          dire();
           if (erreurDeRendu(el.error)) {
             const jouer = lecture.current && !repriseTentee.current;
             repriseTentee.current = true;

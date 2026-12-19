@@ -10,6 +10,7 @@ import { langueCourante } from "../i18n";
 import { avecDoc } from "./notices";
 import { Respiration } from "../core/respirer";
 import type { Corpus, PieceDuCorpus } from "../audio/corpus";
+import type { Sequence } from "../audio/sequence";
 import { corpusDepuisJson, type EnteteCorpus } from "../audio/corpus-fichier";
 import { sequenceDepuisMidiParPiste } from "../audio/corpus-midi";
 import { tonaliteDesNotes } from "../audio/corpus-tonalite";
@@ -40,17 +41,52 @@ async function lireCorpusLivre(): Promise<{ texte: string } | { absent: string }
   return reponse?.ok ? { texte: await reponse.text() } : { absent: FICHIER_CHORALS };
 }
 
-/** Une pièce lue dans son format, ou la raison de son refus. Sert aussi au lot de séquences. */
-export async function lirePiece(
-  api: Pick<PontDesFichiers, "lireBinaire" | "lireTexte">, chemin: string, nom: string,
-): Promise<PieceDuCorpus | { refus: string }> {
+type PontDeLecture = Pick<PontDesFichiers, "lireBinaire" | "lireTexte">;
+type PieceLue = PieceDuCorpus | { refus: string };
+
+/**
+ * La séquence d'un fichier MIDI, ou `null` s'il est abîmé.
+ *
+ * L'ANALYSEUR LÈVE UNE CHAÎNE, jamais une `Error`, qui dit en anglais quel octet lui manque : c'est le
+ * fichier qui compte ici. Une `Error` ne dit rien du fichier, et continue sa route : un MIDI sain de
+ * 130 000 notes dépasse la pile, et le dire illisible serait faux.
+ *
+ * ET IL NE LÈVE PAS TOUJOURS : un fichier coupé au milieu d'un tempo rend des notes sans instant, que le
+ * corpus gardait.
+ */
+function sequenceDuMidi(octets: Uint8Array): Sequence | null {
+  try {
+    const { sequence } = sequenceDepuisMidiParPiste(octets);
+    return sequence.notes.every((n) => [n.note, n.debut, n.fin].every(Number.isFinite)) ? sequence : null;
+  } catch (e: unknown) {
+    if (typeof e === "string") return null;
+    throw e;
+  }
+}
+
+/**
+ * Une pièce lue dans son format, ou la raison de son refus. Sert aussi au lot de séquences.
+ *
+ * ELLE NE LÈVE JAMAIS, quoi que porte le fichier : c'est ce qui tient la promesse de l'en-tête. Un seul
+ * MIDI abîmé faisait échouer un dossier entier, relevé le 2026-12-19.
+ */
+export async function lirePiece(api: PontDeLecture, chemin: string, nom: string): Promise<PieceLue> {
+  try {
+    return await lireSelonLeFormat(api, chemin, nom);
+  } catch (e: unknown) {
+    return { refus: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+async function lireSelonLeFormat(api: PontDeLecture, chemin: string, nom: string): Promise<PieceLue> {
   const ext = extension(nom);
   if (ext === "mid" || ext === "midi" || ext === "mxl") {
     const octets = octetsLus(await api.lireBinaire(chemin));
     if (!octets) return { refus: en() ? "unreadable" : "illisible" };
     if (ext !== "mxl") {
-      const lue = sequenceDepuisMidiParPiste(octets);
-      return { sequence: { ...lue.sequence, titre: nom }, source: nom, tonalite: tonaliteDesNotes(lue.sequence) };
+      const sequence = sequenceDuMidi(octets);
+      if (!sequence) return { refus: en() ? "unreadable MIDI" : "MIDI illisible" };
+      return { sequence: { ...sequence, titre: nom }, source: nom, tonalite: tonaliteDesNotes(sequence) };
     }
     const lue = await lirePartitionSource({ zip: octets.buffer.slice(octets.byteOffset, octets.byteOffset + octets.byteLength) as ArrayBuffer, nom }, 0);
     return lue.ok ? { sequence: { ...lue.sequence, titre: nom }, source: nom, tonalite: lue.tonaliteEcrite ?? tonaliteDesNotes(lue.sequence) } : { refus: lue.message };
@@ -115,7 +151,9 @@ export const fiches: FicheAudio[] = ([
         if (!api?.lireDossier || !api?.lireTexte || !api?.lireBinaire) {
           return { valeurs: [null, null], erreur: true, message: en() ? "Reading a folder requires the desktop application." : "Lire un dossier demande l'application de bureau." };
         }
-        const fichiers: { nom: string; chemin: string }[] = ((await api.lireDossier(dossier)) ?? [])
+        // LES EXTENSIONS SE DEMANDENT : sans elles, le pont rend une liste à lui, l'audio et le MIDI, et
+        // aucune partition du dossier n'arrivait ici.
+        const fichiers: { nom: string; chemin: string }[] = ((await api.lireDossier(dossier, { extensions: EXTENSIONS.map((e) => `.${e}`) })) ?? [])
           .filter((f: { nom: string }) => EXTENSIONS.includes(extension(f.nom)))
           .sort((a: { nom: string }, b: { nom: string }) => a.nom.localeCompare(b.nom));
         for (const f of fichiers) {

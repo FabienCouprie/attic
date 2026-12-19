@@ -19,6 +19,10 @@
 // second un peu plus tôt, toujours au chargement et avant toute fenêtre ; aucun canal ne dépend de
 // l'ordre où les autres s'inscrivent.
 //
+// LES SIX MOTEURS ONNX NE CALCULENT PAS ICI : chacun a son processus, que `calculs.demander` sert
+// (`moteurs-a-part.cjs`). Ce module cherche les modèles, les prend s'ils manquent, et rend la réponse. Il
+// ne requiert aucun de ces moteurs, qui chargeraient `onnxruntime-node` dans le processus de la fenêtre.
+//
 // IL REÇOIT CE DONT IL A BESOIN, et ne requiert pas `electron` : c'est la forme d'`ipc-maj.cjs`.
 // `ipcMain` lui vient déjà emballé ; le contexte des ressources reste dans `main.cjs`, qui retient
 // le dossier des modèles ; et les quatre noms du téléchargement lui viennent d'`ipc-modeles.cjs`,
@@ -30,19 +34,8 @@ const path = require("path");
 const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { lecturePermise } = require("./partages.cjs");
 const { resoudreCheminDeModele } = require("./chemin-de-modele.cjs");
-const { separerDemucs } = require("./demucs.cjs");
-const { generate: genererStableAudio3 } = require("./stable-audio-3.cjs");
-const { generate: genererSdxsImage } = require("./sdxs-image.cjs");
-const { noterTranche: noterTrancheEsthetique, FICHIER_MODELE: MODELE_ESTHETIQUE } = require("./esthetique.cjs");
+const { MODELE_ESTHETIQUE, PAQUETS_TEXT2MIDI, PAQUET_SKYTNT, BASE_SKYTNT, TOKEN_SKYTNT } = require("./paquets-des-moteurs.cjs");
 const { genererSongsee } = require("./songsee.cjs");
-const {
-  PAQUETS: PAQUETS_TEXT2MIDI, ouvrir: ouvrirText2midi, encoder: encoderText2midi, pas: pasText2midi, liberer: libererText2midi,
-} = require("./text2midi.cjs");
-const {
-  PAQUET: PAQUET_SKYTNT, FICHIER_BASE: BASE_SKYTNT, FICHIER_TOKEN: TOKEN_SKYTNT,
-  ouvrirModele: ouvrirSkytnt, demarrer: demarrerSkytnt, basePas: basePasSkytnt, tokenPas: tokenPasSkytnt,
-  liberer: libererSkytnt,
-} = require("./skytnt.cjs");
 const { inventaire: inventaireModeles } = require("./telechargement-modeles.cjs");
 const { refusHorsLigne } = require("./hors-ligne.cjs");
 
@@ -68,6 +61,8 @@ const { refusHorsLigne } = require("./hors-ligne.cjs");
  *   la file des téléchargements, rendue par `ipc-modeles.cjs` ;
  * @param {() => boolean | null} options.telechargementEnCours
  *   ce qui dit si un téléchargement tourne, rendu par `ipc-modeles.cjs`.
+ * @param {{ demander: import("./moteurs-a-part.cjs").Demander }} options.calculs
+ *   les six moteurs ONNX, chacun dans son processus.
  * @param {string} [options.ollama]
  *   l'adresse du serveur Ollama : la clé `ollama` de `config.json`, ou `ATTIC_OLLAMA_URL` qui l'emporte
  *   (pièce C4) ; lue par `configuration.cjs`.
@@ -77,12 +72,13 @@ const { refusHorsLigne } = require("./hors-ligne.cjs");
 function installerIpcMoteurs({
   ipcMain, contexteRessources,
   lireManifesteModeles, sondesModeles, telechargerModeles, telechargementEnCours,
+  calculs,
   ollama = "http://127.0.0.1:11434",
   enAnglais = () => false,
 }) {
   // --- IPC : séparation Demucs en natif (onnxruntime-node) ---
   // onnxruntime-web (WASM) ne peut pas charger ce modèle de 166 Mo ; on l'exécute
-  // donc dans le process principal, sans limite mémoire du WASM.
+  // donc en natif, sans limite mémoire du WASM.
   ipcMain.handle("demucs:separer", async (_event, options) => {
     try {
       // LE MODÈLE NE VIENT PLUS DE LA PAGE (D16-A) : le canal prenait un `modelePath` et l'ouvrait en
@@ -104,14 +100,14 @@ function installerIpcMoteurs({
       }
       const nbStems = modele6s ? 6 : 4;
       const chans = canaux.map((c) => (c instanceof Float32Array ? c : Float32Array.from(c)));
-      const stems = await separerDemucs(modelePath, chans, undefined, options.chevauchement, nbStems);
+      const stems = await calculs.demander("demucs:separer", { modelePath, canaux: chans, chevauchement: options.chevauchement, nbStems });
       return { ok: true, stems };
     } catch (err) {
       return { ok: false, erreur: String(err && err.message ? err.message : err) };
     }
   });
 
-  // --- IPC : Stable Audio 3 text-to-audio (process principal, onnxruntime-node) ---
+  // --- IPC : Stable Audio 3 text-to-audio (onnxruntime-node) ---
   ipcMain.handle("stable-audio-3:generer", async (evenement, options) => {
     try {
       const { prompt, seconds, steps, seed, paquet, calcul } = options;
@@ -155,7 +151,7 @@ function installerIpcMoteurs({
         // le défaut qu'on répare ici. Mieux vaut dire ce qui manque que sonner faux sans prévenir.
         return { ok: false, erreur: `Paquet « ${cible} » introuvable, même après téléchargement.` };
       }
-      const result = await genererStableAudio3({ prompt, seconds, steps, seed, modelDir, calcul });
+      const result = await calculs.demander("stable-audio-3:generer", { prompt, seconds, steps, seed, modelDir, calcul });
       // LE PAQUET EMPLOYÉ REMONTE AVEC LE SON, et le nœud l'affiche. Fabien a écouté un rendu du
       // modèle musical alors que le réglage annonçait celui de bruitage : le processus principal
       // n'avait pas été relancé, donc il ignorait encore le nom du paquet demandé. L'interface
@@ -163,12 +159,11 @@ function installerIpcMoteurs({
       // qui parle, et un décalage se voit à la première exécution.
       return { ok: true, ...result, paquet: cible };
     } catch (err) {
-      console.error("[attic] stable-audio-3:generer erreur:", err);
       return { ok: false, erreur: String(err && err.message ? err.message : err) };
     }
   });
 
-  // --- IPC : Audiobox Aesthetics, une tranche de 10 s (process principal, onnxruntime-node) ---
+  // --- IPC : Audiobox Aesthetics, une tranche de 10 s (onnxruntime-node) ---
   // Le rendu prépare les tranches (mono, 16 kHz) et appelle une fois par tranche, ce qui
   // lui laisse afficher la progression. La session est gardée entre les appels.
   ipcMain.handle("esthetique:noter-tranche", async (_event, options) => {
@@ -178,14 +173,14 @@ function installerIpcMoteurs({
       const cheminModele = resoudreRessource(path.join("oonx", MODELE_ESTHETIQUE), contexteRessources());
       if (!cheminModele || !fs.existsSync(cheminModele)) return { ok: false, modeleAbsent: true, erreur: `Modèle introuvable : oonx/${MODELE_ESTHETIQUE}` };
       const signal = options.signal instanceof Float32Array ? options.signal : Float32Array.from(options.signal);
-      const scores = await noterTrancheEsthetique(cheminModele, signal, options.utiles);
+      const scores = await calculs.demander("esthetique:noter-tranche", { cheminModele, signal, utiles: options.utiles });
       return { ok: true, scores };
     } catch (err) {
       return { ok: false, erreur: String(err && err.message ? err.message : err) };
     }
   });
 
-  // --- IPC : SDXS-512 texte->image (process principal, onnxruntime-node) ---
+  // --- IPC : SDXS-512 texte->image (onnxruntime-node) ---
   // Le modèle (~680 Mo, quantifié int8) se prend par le panneau des modèles, qui le pose dans le dossier
   // de l'utilisateur : `resoudreRessource` y cherche d'abord (T10-A). L'utilisateur peut aussi choisir
   // un autre paquet par le réglage « Chemin modèle », pourvu qu'il soit RANGÉ DANS LE DOSSIER DES
@@ -203,18 +198,17 @@ function installerIpcMoteurs({
       if (!modelDir || !fs.existsSync(modelDir)) {
         return { ok: false, erreur: `Bundle SDXS-512 introuvable : ${modelDir}` };
       }
-      const result = await genererSdxsImage({ prompt, seed, modelDir, calcul });
+      const result = await calculs.demander("sdxs-image:generer", { prompt, seed, modelDir, calcul });
       return {
         ok: true, rgba: result.rgba, width: result.width, height: result.height, seed: result.seed,
         texteLuJusqua: result.texteLuJusqua,
       };
     } catch (err) {
-      console.error("[attic] sdxs-image:generer erreur:", err);
       return { ok: false, erreur: String(err && err.message ? err.message : err) };
     }
   });
 
-  // --- IPC : text2midi, les deux passes de « Composer un MIDI » (process principal, onnxruntime-node) ---
+  // --- IPC : text2midi, les deux passes de « Composer un MIDI » (onnxruntime-node) ---
   // La boucle, le tokeniseur, le décodage contraint et l'écriture du MIDI vivent dans la page : voir
   // `text2midi.cjs`. `ouvrir` prend le paquet à la première utilisation, comme Stable Audio 3.
   const dossierText2midi = (/** @type {keyof typeof PAQUETS_TEXT2MIDI} */ precision) => resoudreRessource(path.join("oonx", PAQUETS_TEXT2MIDI[precision].dossier), contexteRessources());
@@ -234,8 +228,8 @@ function installerIpcMoteurs({
         dossier = dossierText2midi(precision);
       }
       if (!dossier || !fs.existsSync(dossier)) return { ok: false, erreur: `Paquet « ${paquet.dossier} » introuvable, même après téléchargement.` };
-      const ouvert = await ouvrirText2midi(dossier, precision, options?.calcul || "auto");
-      return { ok: true, jetons: ouvert.jetons, spiece: new Uint8Array(ouvert.spiece), fournisseur: ouvert.fournisseur, paquet: paquet.dossier, dossier };
+      const ouvert = await calculs.demander("text2midi:ouvrir", { dossier, precision, calcul: options?.calcul || "auto" });
+      return { ok: true, ...ouvert, paquet: paquet.dossier, dossier };
     } catch (err) {
       return { ok: false, erreur: String(err && err.message ? err.message : err) };
     }
@@ -244,25 +238,25 @@ function installerIpcMoteurs({
     try {
       const precision = options?.precision === "fp16" ? "fp16" : "fp32";
       // `text2midi:ouvrir` passe toujours avant, et le dossier y a été trouvé.
-      const ouvert = await ouvrirText2midi(/** @type {string} */ (dossierText2midi(precision)), precision, options?.calcul || "auto");
-      return { ok: true, numero: await encoderText2midi(ouvert, options.ids) };
+      const dossier = /** @type {string} */ (dossierText2midi(precision));
+      return { ok: true, ...await calculs.demander("text2midi:encoder", { dossier, precision, calcul: options?.calcul || "auto", ids: options.ids }) };
     } catch (err) {
       return { ok: false, erreur: String(err && err.message ? err.message : err) };
     }
   });
   ipcMain.handle("text2midi:pas", async (_event, options) => {
     try {
-      return { ok: true, logits: await pasText2midi(options.numero, options.jetons) };
+      return { ok: true, ...await calculs.demander("text2midi:pas", options) };
     } catch (err) {
       return { ok: false, erreur: String(err && err.message ? err.message : err) };
     }
   });
-  ipcMain.handle("text2midi:liberer", (_event, options) => {
-    libererText2midi(options?.numero);
+  ipcMain.handle("text2midi:liberer", async (_event, options) => {
+    await calculs.demander("text2midi:liberer", options).catch(() => {});
     return { ok: true };
   });
 
-  // --- IPC : midi-model de SkyTNT, les deux graphes et leurs caches (processus principal) ---
+  // --- IPC : midi-model de SkyTNT, les deux graphes et leurs caches (onnxruntime-node) ---
   // La boucle, le tokeniseur et l'écriture du MIDI vivent dans la page : voir `skytnt.cjs`.
   const dossierSkytnt = () => resoudreRessource(path.join("oonx", PAQUET_SKYTNT.dossier), contexteRessources());
   /** @type {(dossier: string | null) => dossier is string} */
@@ -282,35 +276,36 @@ function installerIpcMoteurs({
         dossier = dossierSkytnt();
       }
       if (!paquetSkytntPresent(dossier)) return { ok: false, erreur: `Paquet « ${PAQUET_SKYTNT.dossier} » introuvable, même après téléchargement.` };
-      const o = await ouvrirSkytnt(dossier);
-      return { ok: true, fournisseur: o.fournisseur, paquet: o.paquet, dossier: o.dossier };
+      return { ok: true, ...await calculs.demander("skytnt:ouvrir", { dossier }) };
     } catch (err) {
       return { ok: false, erreur: String(err && err.message ? err.message : err) };
     }
   });
   ipcMain.handle("skytnt:demarrer", async () => {
     try {
-      return { ok: true, numero: demarrerSkytnt() };
+      // `skytnt:ouvrir` passe toujours avant, et prend le paquet s'il manque. Sans lui, c'est le moteur qui dit
+      // l'absence, et `scripts/lancer-le-paquet.cjs` y lit qu'un processus de calcul s'ouvre dans le paquet.
+      return { ok: true, ...await calculs.demander("skytnt:demarrer", { dossier: dossierSkytnt() ?? "" }) };
     } catch (err) {
       return { ok: false, erreur: String(err && err.message ? err.message : err) };
     }
   });
   ipcMain.handle("skytnt:base", async (_event, options) => {
     try {
-      return { ok: true, hidden: await basePasSkytnt(options?.numero, options?.x) };
+      return { ok: true, ...await calculs.demander("skytnt:base", options) };
     } catch (err) {
       return { ok: false, erreur: String(err && err.message ? err.message : err) };
     }
   });
   ipcMain.handle("skytnt:token", async (_event, options) => {
     try {
-      return { ok: true, logits: await tokenPasSkytnt(options?.numero, options) };
+      return { ok: true, ...await calculs.demander("skytnt:token", options) };
     } catch (err) {
       return { ok: false, erreur: String(err && err.message ? err.message : err) };
     }
   });
-  ipcMain.handle("skytnt:liberer", (_event, options) => {
-    libererSkytnt(options?.numero);
+  ipcMain.handle("skytnt:liberer", async (_event, options) => {
+    await calculs.demander("skytnt:liberer", options).catch(() => {});
     return { ok: true };
   });
 

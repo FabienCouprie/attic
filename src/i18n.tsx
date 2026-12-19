@@ -892,6 +892,9 @@ const DICO_RUNTIME: Record<string, Record<Langue, string>> = {
     fr: "Le décodeur n'a pas pu lire ce fichier. Il est peut-être abîmé, dans un format qu'il ne connaît pas, ou trop long : il refuse tout son de plus de {__VAR_0__} à 44,1 kHz, ou de {__VAR_1__} à 48 kHz.",
     en: "The decoder could not read this file. It may be damaged, in a format it does not know, or too long: it refuses any sound longer than {__VAR_0__} at 44.1 kHz, or {__VAR_1__} at 48 kHz.",
   },
+  // L'AIFF est lu par Attic, le navigateur ne le connaissant pas : voir `audio/aiff.ts`.
+  "erreur.aiff.codage_var_0": { fr: "Ce fichier AIFF est codé en « {__VAR_0__} », qu'Attic ne lit pas. Attic lit l'AIFF sans compression, en 8, 16, 24 ou 32 bits et en flottant. Convertissez ce fichier, ou exportez-le en WAV ou en FLAC, puis ouvrez-le de nouveau.", en: "This AIFF file is encoded as « {__VAR_0__} », which Attic does not read. Attic reads uncompressed AIFF, in 8, 16, 24 or 32 bits and in floating point. Convert this file, or export it to WAV or FLAC, then open it again." },
+  "erreur.aiff.illisible": { fr: "Attic n'a pas trouvé de son dans ce fichier AIFF : il est vide, abîmé ou incomplet.", en: "Attic found no sound in this AIFF file: it is empty, damaged or incomplete." },
   "erreur.memoire.tampon_var_0_var_1_var_2": {
     fr: "Attic n'a pas pu réserver la mémoire d'un son de {__VAR_0__} ({__VAR_1__} à {__VAR_2__} kHz) : la mémoire de la page est sans doute pleine. Rechargez la fenêtre par son bouton de la barre (le graphe est gardé, la mémoire libérée), puis relancez.",
     en: "Attic could not reserve the memory for a sound of {__VAR_0__} ({__VAR_1__} at {__VAR_2__} kHz): the page's memory is probably full. Reload the window with its button in the toolbar (the graph is kept, memory is freed), then run again.",

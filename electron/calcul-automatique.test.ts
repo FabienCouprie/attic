@@ -171,6 +171,19 @@ describe("la carte de DirectML : celle que le système désigne comme la plus pe
     expect(await calcul.fournisseurOnnx("dml")).toEqual({ name: "dml", deviceId: 0 });
   });
 
+  it("UN PROCESSUS DE CALCUL CHOISIT COMME LE PRINCIPAL, dont il reçoit la préférence et les cartes", async () => {
+    calcul.poserCalculAutomatique("processeur", "windows");
+    await calcul.armerCarteDirectML(() => ({ gpuDevice: MACHINE_DE_DEVELOPPEMENT }));
+    // CE QUI VOYAGE SE RECOPIE : l'état passe par le même clonage que `postMessage`.
+    const recu = structuredClone(await calcul.etatDuCalcul());
+    calcul.poserCalculAutomatique("auto", "linux");
+    await calcul.armerCarteDirectML(() => ({ gpuDevice: [] }));
+    calcul.reprendreEtatDuCalcul(recu);
+    expect(calcul.fournisseurDirectML("auto")).toBe("processeur");
+    expect(await calcul.fournisseurOnnx("dml")).toEqual({ name: "dml", deviceId: 1 });
+    expect(await calcul.fournisseurOnnx("dml", "carte:Intel(R) UHD Graphics")).toEqual({ name: "dml", deviceId: 0 });
+  });
+
   describe("une carte nommée par le nœud, décision de Fabien du 2026-12-05", () => {
     const INTEL = "carte:Intel(R) UHD Graphics";
     const RTX = "carte:NVIDIA GeForce RTX 2060";

@@ -1,5 +1,5 @@
-// Séparation Demucs exécutée en NATIF via onnxruntime-node, dans le process
-// principal Electron. onnxruntime-web (WASM 32 bits) ne peut pas charger le
+// Séparation Demucs exécutée en NATIF via onnxruntime-node, dans son processus
+// de calcul (`moteurs-a-part.cjs`). onnxruntime-web (WASM 32 bits) ne peut pas charger le
 // modèle htdemucs (166 Mo, poids fp16, ~25000 nœuds) : dépassement mémoire.
 // Le runtime natif n'a pas cette limite et couvre tous les opérateurs.
 //

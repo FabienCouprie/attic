@@ -29,18 +29,7 @@ const fs = require("fs");
 const path = require("path");
 const { fournisseurDirectML, fournisseurOnnx } = require("./calcul-automatique.cjs");
 const cache = require("./text2midi-cache.cjs");
-
-/**
- * Les deux paquets, par leur précision : le dossier sous `oonx/`, et l'identifiant au manifeste.
- *
- * `-v2` : LE RÉGIME DE L'ENTRAÎNEMENT. Les paquets `text2midi` et `text2midi-fp16` portaient un décodeur
- * qui relisait toute la suite à chaque pas, dans le régime du `generate` publié ; un contenu neuf prend
- * un nom neuf, pour qu'un paquet déjà téléchargé ne passe pas pour l'autre.
- */
-const PAQUETS = {
-  fp32: { dossier: "text2midi-v2", id: "text2midi-v2" },
-  fp16: { dossier: "text2midi-v2-fp16", id: "text2midi-v2-fp16" },
-};
+const { PAQUETS_TEXT2MIDI: PAQUETS } = require("./paquets-des-moteurs.cjs");
 
 /** Les trois graphes d'un paquet. */
 const GRAPHES = /** @type {const} */ (["encodeur", "croisee", "pas"]);

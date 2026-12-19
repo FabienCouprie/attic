@@ -38,12 +38,12 @@ export const ORCHESTRATION_AUDIO: ServicesOrchestration = {
   // ne le concerne pas — il en tenait l'identifiant en dur.
   dossiersALire: (noeuds) => [...new Set(demandes(noeuds).map((d) => d.dossier))],
 
-  // UN DOSSIER DE SONS SE LIT SANS OPTION, comme avant les autres types : le pont rend de lui-même
-  // l'audio et le MIDI. Les partitions MusicXML se demandent, et le reste du dossier avec elles.
-  extensionsALire: (noeuds, dossier) => {
-    const siennes = demandes(noeuds).filter((d) => d.dossier === dossier).flatMap((d) => d.extensions);
-    return siennes.some((e) => !EXTENSIONS_AUDIO.includes(e)) ? [...new Set(siennes)] : undefined;
-  },
+  // LES EXTENSIONS SE DEMANDENT TOUJOURS, celles de tous les débuts qui lisent ce dossier. Sans elles,
+  // le pont rend une liste à lui, où `.wave`, `.aif` et `.aiff` ne figurent pas : jusqu'au 2026-12-19,
+  // un dossier de sons se lisait ainsi, et le début audio ne voyait jamais trois des neuf
+  // extensions qu'il annonce.
+  extensionsALire: (noeuds, dossier) =>
+    [...new Set(demandes(noeuds).filter((d) => d.dossier === dossier).flatMap((d) => d.extensions))],
 
   // Ce qu'un dossier lu donne d'utile : ce qu'un début de lot sait lire, quel que soit son type.
   // `planifierLot` n'en garde que le type du début qui commande.

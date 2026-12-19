@@ -1,6 +1,6 @@
 // audio/skytnt/generation.ts — La boucle de génération de midi-model (SkyTNT), côté page.
 //
-// Les deux graphes ONNX restent dans le processus principal (`electron/skytnt.cjs`), qui tient
+// Les deux graphes ONNX restent dans leur processus de calcul (`electron/skytnt.cjs`), qui tient
 // leurs caches ; ici vivent le tirage (générateur commun `core/hasard.ts`), les masques qui
 // n'autorisent qu'un jeton d'événement puis les paramètres de cet événement, et l'écriture des
 // événements. Le tirage suit `sample_top_p_k` de `app_onnx.py` : softmax à la température, tirage

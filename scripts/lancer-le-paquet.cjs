@@ -15,7 +15,9 @@
 //   4. un aller-retour par le pont aboutit ;
 //   5. les exemples livrés sont là où l'application les cherche ;
 //   6. la version lancée est celle du `package.json` du paquet ;
-//   7. l'exécutable construit a coupé ses trois fusibles (`scripts/fusibles-electron.cjs`).
+//   7. l'exécutable construit a coupé ses trois fusibles (`scripts/fusibles-electron.cjs`) ;
+//   8. un processus de calcul s'ouvre et charge son moteur (`electron/moteurs-a-part.cjs`) : sans modèle,
+//      midi-model répond par sa propre phrase, qu'il ne peut écrire qu'`onnxruntime-node` chargé.
 //
 // L'EXÉCUTABLE CONSTRUIT SE LANCE PAR UNE COPIE. Son fusible de l'inspecteur est coupé (décision
 // D3-B du 2026-12-13) : il n'ouvre plus `--inspect-brk`, et ce relevé ne l'atteindrait plus. Le
@@ -56,11 +58,12 @@ const MINIMUM_FONCTIONS = 40;
 const DANS_LA_PAGE = `(async () => {
   const api = window.api;
   const releve = { montee: !!document.querySelector(".attic-app"), protocole: location.protocol,
-    fonctions: api ? Object.keys(api).length : 0, travail: null, exemples: null };
+    fonctions: api ? Object.keys(api).length : 0, travail: null, exemples: null, calcul: null };
   if (!releve.montee || !api) return releve;
   const dire = (e) => "erreur : " + String((e && e.message) || e);
   releve.travail = await api.obtenirRepertoireTravail().catch(dire);
   releve.exemples = await api.dossierExemples().catch(dire);
+  releve.calcul = await api.skytntDemarrer().then((r) => (r.ok ? "ouvert" : r.erreur), dire);
   return releve;
 })()`;
 
@@ -174,6 +177,9 @@ function juger(releve, attendu) {
     problemes.push(`le dossier des exemples livrés est introuvable : ${JSON.stringify(page.exemples)}`);
   } else if (!(releve.exemples > 0)) {
     problemes.push(`le dossier des exemples livrés est vide : ${page.exemples}`);
+  }
+  if (!/^(?:ouvert$|Paquet midi-model introuvable)/.test(page.calcul)) {
+    problemes.push(`le processus de calcul de midi-model n'a pas répondu : ${JSON.stringify(page.calcul)}`);
   }
   return problemes;
 }

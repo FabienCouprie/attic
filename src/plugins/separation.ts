@@ -5,6 +5,7 @@ import type { FicheAudio } from "../audio/types-domaine";
 import { traduire } from "../i18n";
 import { annoncerModele } from "./message-modele";
 import { avecDoc } from "./notices";
+import { couperAuSignal } from "./arret-des-travaux";
 import { lireModeleEmbarque } from "../modele-embarque";
 import { fiches as isolationDeVoix } from "./isoler-voix";
 import { entreeAudio, sansEntree } from "./lire-entree";
@@ -47,7 +48,7 @@ const separateurSixPistes: FicheAudio[] = ([
         const canaux: Float32Array[] = [];
         for (let ch = 0; ch < a.numberOfChannels; ch++) canaux.push(a.getChannelData(ch));
         ctx.onProgress(traduire("progress.s_paration_demucs_4_stem_natif"));
-        const rep = await api.separerDemucs({ utiliserModeleEmbarque: true, canaux });
+        const rep = await couperAuSignal(ctx.signal, () => api.separerDemucs({ utiliserModeleEmbarque: true, canaux }));
         if (!rep?.ok) return { valeurs:nulls6, message: rep?.erreur || "Échec Demucs." };
         const versBuffer = (st: [Float32Array, Float32Array] | null): AudioBuffer | null => {
           if (!st) return null;
@@ -66,7 +67,7 @@ const separateurSixPistes: FicheAudio[] = ([
         const canaux: Float32Array[] = [];
         for (let ch = 0; ch < a.numberOfChannels; ch++) canaux.push(a.getChannelData(ch));
         ctx.onProgress(traduire("progress.s_paration_demucs_6_stem_natif"));
-        const rep = await api.separerDemucs({ utiliserModeleEmbarque: true, canaux, modele6s: true });
+        const rep = await couperAuSignal(ctx.signal, () => api.separerDemucs({ utiliserModeleEmbarque: true, canaux, modele6s: true }));
         if (!rep?.ok) return { valeurs:nulls6, message: rep?.erreur || "Échec Demucs 6s." };
         const versBuffer = (st: [Float32Array, Float32Array] | null): AudioBuffer | null => {
           if (!st) return null;
