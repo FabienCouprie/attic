@@ -40,7 +40,7 @@ const RACINE = resolve(__dirname, "../..");
  * LA DETTE : les fichiers d'`electron/` qui portent encore un `any` implicite, et le nombre d'erreurs
  * au-delà duquel chacun rougit. Relevée le 2026-12-14 sur les 71 ; les 23 qui en portaient au plus six
  * en sont sortis le jour même, et les sept que master a ajoutés ensuite n'y sont pas entrés : ils sont
- * typés. Les plafonds sont ceux du 2026-12-19, 115 erreurs. Ils ne font que baisser.
+ * typés. Les plafonds sont ceux du 2026-12-19, 14 erreurs. Ils ne font que baisser.
  *
  * UNE LIGNE PAR FICHIER : deux branches qui en allègent deux n'entrent pas en conflit, et deux branches
  * qui allègent le même le font voir.
@@ -48,10 +48,6 @@ const RACINE = resolve(__dirname, "../..");
 const DETTE_ELECTRON = new Map<string, number>([
   ["capacites-chemins.cjs", 12],
   ["main.cjs", 2],
-  ["sdxs-image.cjs", 18],
-  ["stable-audio-3.cjs", 51],
-  ["text2midi-cache.cjs", 16],
-  ["text2midi.cjs", 16],
 ]);
 
 /**

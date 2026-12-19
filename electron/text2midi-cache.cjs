@@ -16,13 +16,21 @@ const N = 2047;
 const COUCHES = 18;
 const D = 768;
 
+/** @typedef {{ capacite: number, longueur: number, jetons: number[], K: Float32Array, V: Float32Array }} Cache */
+
 /**
  * La première position que la position t peut voir : celle où commence la pseudo-tête de sa première
  * ligne, 8t. Ses lignes suivantes, quand elles passent dans la pseudo-tête d'après, en voient moins.
+ *
+ * @param {number} t
  */
-const debutDe = (t) => Math.floor((Math.floor((8 * t) / N) * N) / 8);
+const debutDe = (t) =>Math.floor((Math.floor((8 * t) / N) * N) / 8);
 
-/** Un cache vide. Les clés et les valeurs sont rangées couche par couche : [18, capacité, 768]. */
+/**
+ * Un cache vide. Les clés et les valeurs sont rangées couche par couche : [18, capacité, 768].
+ *
+ * @returns {Cache}
+ */
 const creerCache = () => ({ capacite: 0, longueur: 0, jetons: [], K: new Float32Array(0), V: new Float32Array(0) });
 
 /**
@@ -30,11 +38,14 @@ const creerCache = () => ({ capacite: 0, longueur: 0, jetons: [], K: new Float32
  *
  * DOUBLER ET NON RÉSERVER LES 2047 POSITIONS : réservé d'emblée, un cache pèserait 226 Mo, quand une
  * composition de 500 jetons n'en emploie que 55.
+ *
+ * @param {Cache} cache
+ * @param {number} voulue
  */
 function agrandir(cache, voulue) {
   if (voulue <= cache.capacite) return;
   const capacite = Math.min(N, Math.max(voulue, 2 * cache.capacite, 64));
-  for (const nom of ["K", "V"]) {
+  for (const nom of /** @type {const} */ (["K", "V"])) {
     const neuf = new Float32Array(COUCHES * capacite * D);
     for (let l = 0; l < COUCHES; l++) {
       const depuis = l * cache.capacite * D;
@@ -45,7 +56,14 @@ function agrandir(cache, voulue) {
   cache.capacite = capacite;
 }
 
-/** Les clés (`nom` = "K") ou les valeurs ("V") des positions `debut` à `t - 1`, en [18, t - debut, 768]. */
+/**
+ * Les clés (`nom` = "K") ou les valeurs ("V") des positions `debut` à `t - 1`, en [18, t - debut, 768].
+ *
+ * @param {Cache} cache
+ * @param {"K" | "V"} nom
+ * @param {number} debut
+ * @param {number} t
+ */
 function fenetre(cache, nom, debut, t) {
   const W = t - debut;
   const f = new Float32Array(COUCHES * W * D);
@@ -56,7 +74,14 @@ function fenetre(cache, nom, debut, t) {
   return f;
 }
 
-/** Range les clés ou les valeurs [18, 768] que le pas a rendues pour la position t. */
+/**
+ * Range les clés ou les valeurs [18, 768] que le pas a rendues pour la position t.
+ *
+ * @param {Cache} cache
+ * @param {"K" | "V"} nom
+ * @param {Float32Array} kv
+ * @param {number} t
+ */
 function ranger(cache, nom, kv, t) {
   for (let l = 0; l < COUCHES; l++) cache[nom].set(kv.subarray(l * D, (l + 1) * D), (l * cache.capacite + t) * D);
 }
@@ -67,6 +92,9 @@ function ranger(cache, nom, kv, t) {
  * LA BOUCLE DE LA PAGE ENVOIE LA SUITE ENTIÈRE à chaque pas, comme au décodeur d'avant : le cache en
  * garde le préfixe commun, et ne calcule que le reste. La dernière position est toujours recalculée,
  * puisque ses logits sont la réponse.
+ *
+ * @param {Cache} cache
+ * @param {readonly number[]} jetons
  */
 function preparer(cache, jetons) {
   if (!jetons.length) throw new Error("text2midi : une suite vide n'a pas de jeton suivant.");
@@ -82,7 +110,13 @@ function preparer(cache, jetons) {
   return depart;
 }
 
-/** Note la position t comme calculée, une fois ses clés et ses valeurs rangées. */
+/**
+ * Note la position t comme calculée, une fois ses clés et ses valeurs rangées.
+ *
+ * @param {Cache} cache
+ * @param {number} t
+ * @param {number} jeton
+ */
 function noter(cache, t, jeton) {
   cache.jetons[t] = jeton;
   cache.longueur = t + 1;

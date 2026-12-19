@@ -17,10 +17,32 @@ const HEADROOM_SECONDS = 6;
 const DEFAULT_STEPS = 8;
 const DEFAULT_SECONDS = 10;
 
+/** @typedef {import("onnxruntime-node").InferenceSession} Session */
+/** @typedef {import("@huggingface/tokenizers").Tokenizer} Tokeniseur */
+
+/**
+ * Les graphes d'un paquet, ouverts sur un même fournisseur.
+ *
+ * @typedef {object} Sessions
+ * @property {Session} textEncoder
+ * @property {Session} dit
+ * @property {Session} decoder
+ * @property {Session} [numberConditioner]  absent du paquet de Stability, qui prend la durée telle quelle.
+ * @property {string} fournisseur
+ * @property {boolean} officiel  le paquet est celui de Stability : voir `loadSessions`.
+ */
+
+/**
+ * Ce qui reste ouvert d'un rendu à l'autre, et pour quel dossier et quel « Calcul ».
+ *
+ * @type {{ modelDir: string, calcul: string | undefined, tokenizer: Tokeniseur, sessions: Sessions } | null}
+ */
 let cached = null;
 
+/** @param {number} x */
 function sigmoid(x) { return 1 / (1 + Math.exp(-x)); }
 
+/** @param {number} steps */
 function buildSchedule(steps) {
   const n = steps + 1;
   const arr = new Float32Array(n);
@@ -35,6 +57,7 @@ function buildSchedule(steps) {
   return arr;
 }
 
+/** @param {number} a */
 function mulberry32(a) {
   return function () {
     a |= 0;
@@ -45,6 +68,10 @@ function mulberry32(a) {
   };
 }
 
+/**
+ * @param {number[]} shape
+ * @param {() => number} rng
+ */
 function randn(shape, rng) {
   const size = shape.reduce((a, b) => a * b, 1);
   const arr = new Float32Array(size);
@@ -56,19 +83,50 @@ function randn(shape, rng) {
   return arr;
 }
 
+/** @param {number[]} shape */
 function zeros(shape) {
   const size = shape.reduce((a, b) => a * b, 1);
   return new Float32Array(size);
 }
 
+/** @param {number[]} shape */
 function onesUint8(shape) {
   const size = shape.reduce((a, b) => a * b, 1);
   return new Uint8Array(size).fill(1);
 }
 
+/**
+ * Un tenseur, dont les données sont celles que son type demande.
+ *
+ * @overload
+ * @param {"int64"} type
+ * @param {bigint[]} data
+ * @param {number[]} dims
+ * @returns {import("onnxruntime-node").Tensor}
+ */
+/**
+ * @overload
+ * @param {"float32"} type
+ * @param {Float32Array} data
+ * @param {number[]} dims
+ * @returns {import("onnxruntime-node").Tensor}
+ */
+/**
+ * @overload
+ * @param {"bool"} type
+ * @param {Uint8Array} data
+ * @param {number[]} dims
+ * @returns {import("onnxruntime-node").Tensor}
+ */
+/**
+ * @param {"int64" | "float32" | "bool"} type
+ * @param {bigint[] | Float32Array | Uint8Array} data
+ * @param {number[]} dims
+ * @returns {import("onnxruntime-node").Tensor}
+ */
 function makeTensor(type, data, dims) {
   if (type === "int64") {
-    return new ort.Tensor("int64", BigInt64Array.from(data.map(BigInt)), dims);
+    return new ort.Tensor("int64", BigInt64Array.from(/** @type {bigint[]} */ (data).map(BigInt)), dims);
   }
   return new ort.Tensor(type, data, dims);
 }
@@ -90,6 +148,7 @@ const CONFIG_TOKENISEUR_DEFAUT = {
   tokenizer_class: "GemmaTokenizer",
 };
 
+/** @param {string} modelDir */
 function loadTokenizer(modelDir) {
   const { Tokenizer } = require("@huggingface/tokenizers");
   const tokenizerJSON = JSON.parse(fs.readFileSync(path.join(modelDir, "tokenizer", "tokenizer.json"), "utf8"));
@@ -121,6 +180,8 @@ function loadTokenizer(modelDir) {
  * « auto » essaie donc la carte et retombe sur le processeur, ce qui sert les deux paquets avec
  * un seul réglage. Les deux autres choix ne replient pas : qui demande un périphérique veut
  * savoir s'il répond, et non obtenir l'autre sans être prévenu.
+ *
+ * @type {import("./calcul-automatique.cjs").TableDesFournisseurs}
  */
 const FOURNISSEURS = {
   auto: ["dml", "cpu"],
@@ -129,12 +190,17 @@ const FOURNISSEURS = {
 };
 
 // « AUTOMATIQUE » PREND LE SENS DE `config.json` (pièce C5) : voir `calcul-automatique.cjs`.
-const fournisseursPour = (calcul) => FOURNISSEURS[fournisseurDirectML(calcul)] ?? FOURNISSEURS.auto;
+const fournisseursPour = (/** @type {string | undefined} */ calcul) => FOURNISSEURS[fournisseurDirectML(calcul)] ?? FOURNISSEURS.auto;
 
+/**
+ * @param {string} modelDir
+ * @param {string | undefined} calcul
+ * @returns {Promise<Sessions>}
+ */
 async function loadSessions(modelDir, calcul) {
   const onnxDir = path.join(modelDir, "onnx");
-  const present = (name) => fs.existsSync(path.join(onnxDir, name));
-  const premier = (...noms) => noms.find(present);
+  const present = (/** @type {string} */ name) => fs.existsSync(path.join(onnxDir, name));
+  const premier = (/** @type {string[]} */ ...noms) => noms.find(present);
 
   const ditFichier = premier("dit_q4.onnx", "dit_fp16.onnx", "dit.onnx");
   if (!ditFichier) throw new Error(`Aucun graphe de diffusion dans ${onnxDir}`);
@@ -146,23 +212,25 @@ async function loadSessions(modelDir, calcul) {
   // TOUS LES GRAPHES SUR LE MÊME FOURNISSEUR, OU AUCUN. Un paquet dont le débruiteur tombe sur la
   // carte et dont l'encodeur y tient donnerait un mélange qu'aucune mesure ne décrit. On ouvre
   // donc la série entière, et un seul refus renvoie toute la série au repli.
-  const ouvrirTout = async (fournisseur) => {
+  const ouvrirTout = async (/** @type {string} */ fournisseur) => {
     // `"dml"` PORTE LE NUMÉRO DE LA CARTE RETENUE, sans quoi DirectML prend l'adaptateur 0, souvent
     // le circuit intégré ; ou celui de la carte que le réglage nomme, refusée si la machine ne la
     // porte pas. Voir `calcul-automatique.cjs`.
     const fourni = await fournisseurOnnx(fournisseur, calcul);
-    const create = (name) =>
+    const create = (/** @type {string} */ name) =>
       ort.InferenceSession.create(path.join(onnxDir, name), { executionProviders: [fourni] });
-    const sessions = {
+    // `fournisseur` se pose trois lignes plus bas, `officiel` au retour de la boucle.
+    const sessions = /** @type {Sessions} */ ({
       textEncoder: await create(texteFichier),
       dit: await create(ditFichier),
       decoder: await create(decodeurFichier),
-    };
+    });
     if (present("number_conditioner.onnx")) sessions.numberConditioner = await create("number_conditioner.onnx");
     sessions.fournisseur = fournisseur;
     return sessions;
   };
 
+  /** @type {Sessions | null} */
   let sessions = null;
   let dernierRefus = null;
   for (const fournisseur of fournisseursPour(calcul)) {
@@ -184,6 +252,10 @@ async function loadSessions(modelDir, calcul) {
   return sessions;
 }
 
+/**
+ * @param {string} modelDir
+ * @param {string | undefined} calcul
+ */
 async function getResources(modelDir, calcul) {
   // LE CALCUL FAIT PARTIE DE LA CLÉ, et ce n'est pas un détail : sans lui, changer le réglage
   // rendait les sessions déjà ouvertes sur l'autre périphérique, et le réglage ne pouvait rien
@@ -197,7 +269,13 @@ async function getResources(modelDir, calcul) {
   return cached;
 }
 
+/**
+ * @param {Tokeniseur} tokenizer
+ * @param {string} prompt
+ */
 function tokenize(tokenizer, prompt) {
+  // @ts-expect-error CES TROIS OPTIONS NE SONT PAS LUES : `encode` n'en connaît que trois autres, et rend
+  // la suite entière. La boucle ci-dessous coupe et remplit elle-même (décision T14).
   const encoded = tokenizer.encode(prompt, { max_length: TEXT_LENGTH, truncation: true, padding: true });
   const ids = encoded.ids;
   const attentionMask = encoded.attention_mask;
@@ -210,6 +288,12 @@ function tokenize(tokenizer, prompt) {
   return { inputIds, attentionMask: mask };
 }
 
+/**
+ * @param {Session} textEncoder
+ * @param {Session} numberConditioner
+ * @param {ReturnType<typeof tokenize>} prompt
+ * @param {number} seconds
+ */
 function buildTextAndDurationConditioning(textEncoder, numberConditioner, prompt, seconds) {
   return Promise.all([
     textEncoder.run({
@@ -222,6 +306,10 @@ function buildTextAndDurationConditioning(textEncoder, numberConditioner, prompt
   ]);
 }
 
+/**
+ * @param {Float32Array} textEmbed
+ * @param {Float32Array} durationEmbed
+ */
 function buildCrossAttentionAndGlobalConditioning(textEmbed, durationEmbed) {
   const crossAttnCond = new Float32Array(1 * 257 * EMBED_DIM);
   const globalCond = new Float32Array(1 * EMBED_DIM);
@@ -239,6 +327,19 @@ function buildCrossAttentionAndGlobalConditioning(textEmbed, durationEmbed) {
   return { crossAttnCond, globalCond };
 }
 
+/**
+ * @param {Sessions} sessions
+ * @param {Tokeniseur} tokenizer
+ * @param {string} prompt
+ * @param {number} seconds
+ * @param {number} T_lat  la longueur de la toile, en latents.
+ * @param {Float32Array} localAddCond
+ * @param {number} seed
+ * @param {number} steps
+ * @param {Float32Array | null} prefixLatent  le début à garder ; `null` sans lui, et les deux suivants ne sont pas lus.
+ * @param {number} [T_in]  sa longueur, en latents.
+ * @param {number} [latentScale]
+ */
 async function diffuseAndDecode(sessions, tokenizer, prompt, seconds, T_lat, localAddCond, seed, steps, prefixLatent, T_in, latentScale) {
   const audioLen = T_lat * AUDIO_SAMPLES_PER_LATENT;
   const rng = mulberry32(seed);
@@ -247,6 +348,7 @@ async function diffuseAndDecode(sessions, tokenizer, prompt, seconds, T_lat, loc
 
   // Le conditionnement, selon le paquet. Dans le cas officiel il n'y a rien a assembler : les etats
   // caches du texte et le masque partent tels quels, et la duree entre par son propre port.
+  /** @type {Record<string, import("onnxruntime-node").Tensor>} */
   let conditionnement;
   if (sessions.officiel) {
     // Les deux encodeurs demandent les mêmes deux entrées : les `full_mask` et `sliding_mask` que
@@ -255,7 +357,7 @@ async function diffuseAndDecode(sessions, tokenizer, prompt, seconds, T_lat, loc
       input_ids: makeTensor("int64", inputIds, [1, TEXT_LENGTH]),
       attention_mask: makeTensor("int64", attentionMask, [1, TEXT_LENGTH]),
     });
-    const caches = sortie[sessions.textEncoder.outputNames[0]].data;
+    const caches = /** @type {Float32Array} */ (sortie[sessions.textEncoder.outputNames[0]].data);
     const masque = new Float32Array(TEXT_LENGTH);
     for (let i = 0; i < TEXT_LENGTH; i++) masque[i] = Number(attentionMask[i]);
     conditionnement = {
@@ -266,11 +368,13 @@ async function diffuseAndDecode(sessions, tokenizer, prompt, seconds, T_lat, loc
   } else {
     const [textOut, numOut] = await buildTextAndDurationConditioning(
       sessions.textEncoder,
-      sessions.numberConditioner,
+      // Le paquet communautaire le porte toujours : seul celui de Stability s'en passe.
+      /** @type {Session} */ (sessions.numberConditioner),
       { inputIds, attentionMask },
       seconds
     );
-    const { crossAttnCond, globalCond } = buildCrossAttentionAndGlobalConditioning(textOut.last_hidden_state.data, numOut.embedding.data);
+    const { crossAttnCond, globalCond } = buildCrossAttentionAndGlobalConditioning(
+      /** @type {Float32Array} */ (textOut.last_hidden_state.data), /** @type {Float32Array} */ (numOut.embedding.data));
     conditionnement = {
       cross_attn_cond: makeTensor("float32", crossAttnCond, [1, 257, EMBED_DIM]),
       global_embed: makeTensor("float32", globalCond, [1, EMBED_DIM]),
@@ -285,7 +389,7 @@ async function diffuseAndDecode(sessions, tokenizer, prompt, seconds, T_lat, loc
 
   // Optional: keep the known prefix region aligned with the noised encoder latent
   // instead of letting the sampler drift. This is a common inpainting sampler trick.
-  const maskPrefix = prefixLatent && T_in > 0 && T_in < T_lat;
+  const maskPrefix = prefixLatent && /** @type {number} */ (T_in) > 0 && /** @type {number} */ (T_in) < T_lat;
 
   for (let i = 0; i < schedule.length - 1; i++) {
     const tCurr = schedule[i];
@@ -299,7 +403,7 @@ async function diffuseAndDecode(sessions, tokenizer, prompt, seconds, T_lat, loc
     });
     // `out` dans l'export communautaire, `velocity` chez Stability : on prend la sortie declaree
     // plutot que son nom, les deux graphes n'en ayant qu'une.
-    const v = ditOut[sessions.dit.outputNames[0]].data;
+    const v = /** @type {Float32Array} */ (ditOut[sessions.dit.outputNames[0]].data);
 
     const denoised = new Float32Array(x.length);
     for (let j = 0; j < x.length; j++) {
@@ -313,10 +417,10 @@ async function diffuseAndDecode(sessions, tokenizer, prompt, seconds, T_lat, loc
       // distribution the DiT expects; without this anchor, the sampler drifts and the
       // continuation becomes unrelated noise/drone.
       for (let c = 0; c < LATENT_CHANNELS; c++) {
-        for (let t = 0; t < T_in; t++) {
+        for (let t = 0; t < /** @type {number} */ (T_in); t++) {
           const denoisedIdx = c * T_lat + t;
-          const latentIdx = c * T_in + t;
-          denoised[denoisedIdx] = prefixLatent[latentIdx] * latentScale;
+          const latentIdx = c * /** @type {number} */ (T_in) + t;
+          denoised[denoisedIdx] = prefixLatent[latentIdx] * /** @type {number} */ (latentScale);
         }
       }
     }
@@ -333,7 +437,8 @@ async function diffuseAndDecode(sessions, tokenizer, prompt, seconds, T_lat, loc
     [sessions.decoder.inputNames[0]]: makeTensor("float32", x, latentShape),
   });
   const sortie = decOut[sessions.decoder.outputNames[0]];
-  const audio = sortie.data;
+  // LUE PAR INDICE : `audio` est en `float32`, `pcm` en `int32`, relevé sur les deux décodeurs.
+  const audio = /** @type {ArrayLike<number>} */ (sortie.data);
 
   // LES DEUX DÉCODEURS NE RANGENT PAS LEURS CANAUX PAREIL. L'export communautaire rend (1, 2, N),
   // les deux canaux l'un après l'autre ; celui de Stability rend (1, N, 2), entrelacé, et sa sortie

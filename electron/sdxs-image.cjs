@@ -20,8 +20,22 @@ const MAX_TOKENS = 77;
 // t=999, donc cette constante scalaire remplace toute la logique de scheduler.
 const ALPHA_CUMPROD_T999 = 0.00466009508818388;
 
+/** @typedef {import("onnxruntime-node").InferenceSession} Session */
+
+/**
+ * Les trois graphes, ouverts sur un même fournisseur.
+ *
+ * @typedef {{ textEncoder: Session, unet: Session, vaeDecoder: Session, fournisseur: string }} Sessions
+ */
+
+/**
+ * Ce qui reste ouvert d'une image à l'autre, et pour quel dossier et quel « Calcul ».
+ *
+ * @type {{ modelDir: string, calcul: string, tokenizer: Tokenizer, sessions: Sessions } | null}
+ */
 let cached = null;
 
+/** @param {number} a */
 function mulberry32(a) {
   return function () {
     a |= 0;
@@ -32,6 +46,10 @@ function mulberry32(a) {
   };
 }
 
+/**
+ * @param {number} size
+ * @param {() => number} rng
+ */
 function randn(size, rng) {
   const arr = new Float32Array(size);
   for (let i = 0; i < size; i++) {
@@ -41,6 +59,7 @@ function randn(size, rng) {
   return arr;
 }
 
+/** @param {string} modelDir */
 function loadTokenizer(modelDir) {
   const tokenizerJSON = JSON.parse(fs.readFileSync(path.join(modelDir, "tokenizer", "tokenizer.json"), "utf8"));
   const tokenizerConfig = JSON.parse(fs.readFileSync(path.join(modelDir, "tokenizer", "tokenizer_config.json"), "utf8"));
@@ -69,6 +88,8 @@ function loadTokenizer(modelDir) {
  * l'unet tombe sur la carte et dont l'encodeur y tient donnerait un mélange qu'aucune mesure ne
  * décrit. Les chiffres de l'Intel disaient qu'un partage ferait gagner 0,24 s de plus — assez peu
  * pour ne pas payer cette complication ; sur la RTX, le partage n'a pas été mesuré.
+ *
+ * @type {import("./calcul-automatique.cjs").TableDesFournisseurs}
  */
 const FOURNISSEURS = {
   auto: ["dml", "cpu"],
@@ -77,16 +98,20 @@ const FOURNISSEURS = {
 };
 
 // « AUTOMATIQUE » PREND LE SENS DE `config.json` (pièce C5) : voir `calcul-automatique.cjs`.
-const fournisseursPour = (calcul) => FOURNISSEURS[fournisseurDirectML(calcul)] ?? FOURNISSEURS.auto;
+const fournisseursPour = (/** @type {string} */ calcul) => FOURNISSEURS[fournisseurDirectML(calcul)] ?? FOURNISSEURS.auto;
 
+/**
+ * @param {string} modelDir
+ * @param {string} calcul
+ */
 async function loadSessions(modelDir, calcul) {
   const onnxDir = path.join(modelDir, "onnx");
-  const ouvrirTout = async (fournisseur) => {
+  const ouvrirTout = async (/** @type {string} */ fournisseur) => {
     // `"dml"` PORTE LE NUMÉRO DE LA CARTE RETENUE, sans quoi DirectML prend l'adaptateur 0, souvent
     // le circuit intégré ; ou celui de la carte que le réglage nomme, refusée si la machine ne la
     // porte pas. Voir `calcul-automatique.cjs`.
     const fourni = await fournisseurOnnx(fournisseur, calcul);
-    const create = (name) =>
+    const create = (/** @type {string} */ name) =>
       ort.InferenceSession.create(path.join(onnxDir, name), { executionProviders: [fourni] });
     return {
       textEncoder: await create("text_encoder_int8.onnx"),
@@ -96,6 +121,7 @@ async function loadSessions(modelDir, calcul) {
     };
   };
 
+  /** @type {Sessions | null} */
   let sessions = null;
   let dernierRefus = null;
   for (const fournisseur of fournisseursPour(calcul)) {
@@ -110,6 +136,10 @@ async function loadSessions(modelDir, calcul) {
   return sessions;
 }
 
+/**
+ * @param {string} modelDir
+ * @param {string} calcul
+ */
 async function getResources(modelDir, calcul) {
   // LE PÉRIPHÉRIQUE ENTRE DANS LA CLÉ DU CACHE. Sans lui, en changer rendrait les sessions déjà
   // ouvertes sur l'autre, et le réglage ne pourrait rien changer au résultat — c'est le défaut
@@ -121,7 +151,13 @@ async function getResources(modelDir, calcul) {
   return cached;
 }
 
+/**
+ * @param {Tokenizer} tokenizer
+ * @param {string} prompt
+ */
 function tokenize(tokenizer, prompt) {
+  // @ts-expect-error CES TROIS OPTIONS NE SONT PAS LUES : `encode` n'en connaît que trois autres, et rend
+  // la suite entière. Au-delà de 77 jetons, la boucle ci-dessous perd donc le jeton de fin (décision T14).
   const encoded = tokenizer.encode(prompt, { max_length: MAX_TOKENS, truncation: true, padding: "max_length" });
   const ids = new BigInt64Array(MAX_TOKENS);
   for (let i = 0; i < MAX_TOKENS; i++) ids[i] = BigInt(encoded.ids[i] ?? 0);
@@ -131,6 +167,10 @@ function tokenize(tokenizer, prompt) {
 // Convertit la sortie brute du décodeur VAE ([1,3,512,512], CHW, ~[-1,1]) en
 // RGBA entrelacé [0,255] — même formule que VaeImageProcessor.postprocess de
 // diffusers : (x/2 + 0.5) clampé.
+/**
+ * @param {Float32Array} raw
+ * @param {number} size
+ */
 function chwToRgba(raw, size) {
   const rgba = new Uint8ClampedArray(size * size * 4);
   for (let y = 0; y < size; y++) {
@@ -175,7 +215,7 @@ async function generate(options) {
 
   // x0 = (x_t - sqrt(1 - alpha_t) * eps) / sqrt(alpha_t) — prédiction epsilon,
   // pas unique (voir constante ALPHA_CUMPROD_T999 ci-dessus).
-  const eps = unetOut.noise_pred.data;
+  const eps = /** @type {Float32Array} */ (unetOut.noise_pred.data);
   const sqrtAlpha = Math.sqrt(ALPHA_CUMPROD_T999);
   const sqrtOneMinusAlpha = Math.sqrt(1 - ALPHA_CUMPROD_T999);
   const x0 = new Float32Array(noise.length);
@@ -183,7 +223,7 @@ async function generate(options) {
 
   onProgress?.("décodage de l'image");
   const vaeOut = await sessions.vaeDecoder.run({ latents: new ort.Tensor("float32", x0, latentShape) });
-  const rgba = chwToRgba(vaeOut.image.data, IMAGE_SIZE);
+  const rgba = chwToRgba(/** @type {Float32Array} */ (vaeOut.image.data), IMAGE_SIZE);
 
   return { rgba: Buffer.from(rgba.buffer, rgba.byteOffset, rgba.byteLength), width: IMAGE_SIZE, height: IMAGE_SIZE, seed };
 }
