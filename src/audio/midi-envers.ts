@@ -14,8 +14,9 @@
 //
 // TROIS CHOSES SONT LUES À L'ATTAQUE, et se retournent autrement :
 // - LE PROGRAMME ET SA BANQUE. Une note garde l'instrument de son attaque, même si le canal en change
-//   pendant qu'elle sonne : 23 fichiers sur 791 relevés le 2026-12-19 (Lakh MIDI Dataset, un sur quarante).
-//   Chaque note reçoit donc le programme de son attaque d'origine, réémis devant elle quand il change.
+//   pendant qu'elle sonne : 23 fichiers sur 791 relevés le 2026-12-19, neuf sur dix du Lakh MIDI Dataset.
+//   Chaque note reçoit donc l'instrument que la lecture lui donne dans l'original (`instrumentsDuCanal`),
+//   réémis devant elle quand il change : la banque, puis le programme, sans lequel elle n'agit pas.
 // - UNE FRAPPE DU CANAL 10, dont la durée écrite n'est pas une durée entendue : 0,12 noire en médiane sur
 //   837 356 frappes. Retournée par sa fin, elle tomberait hors de la grille d'autant, et 30 % des frappes
 //   simultanées (66 732 sur 225 479) se sépareraient, n'ayant pas la même fin. Elle se retourne donc par
@@ -35,6 +36,7 @@
 import { parseMidi, writeMidi } from "midi-file";
 import { CANAL_PERCUSSIONS } from "./midi-pitch-bend-ecriture";
 import { comparerEvenementsMidi } from "./midi-ordre";
+import { instrumentAuTick, instrumentsParCanal, type ReglageInstrument } from "./midi-programmes";
 import type { EvenementTick } from "./midi-recouvrement";
 import { appliquerEtat, etatVide, rappelEtat, type EtatPiste, type Reglage } from "./zones-midi-etat";
 
@@ -60,10 +62,11 @@ const MOTS = new Set(["lyrics", "text", "cuePoint"]);
 const EXCLUSIFS = new Set(["sysEx", "endSysEx"]);
 
 /** Les contrôleurs dont la valeur d'avant tout réglage est connue. Les autres n'en reçoivent pas d'inventée. */
-const DEPART_CONNU = new Set([0, 1, 5, 7, 8, 10, 11, 32, 64, 65, 66, 67]);
+const DEPART_CONNU = new Set([1, 5, 7, 8, 10, 11, 64, 65, 66, 67]);
 
 const estFrappe = (n: Note): boolean => n.canal === CANAL_PERCUSSIONS;
-const estDuProgramme = (cle: string): boolean => /^(prog:\d+|cc:\d+:(0|32))$/.test(cle);
+/** Tout réglage sauf le programme et sa banque, que `reglerInstruments` écrit note par note. */
+const horsInstrument = (cle: string): boolean => !/^(prog:\d+|cc:\d+:(0|32))$/.test(cle);
 /** Les pédales qui tiennent des notes : jamais relâchée, une pédale les tiendrait jusqu'au bout. */
 const estPedale = (cle: string): boolean => /^cc:\d+:(64|66)$/.test(cle);
 
@@ -186,14 +189,97 @@ function retournerEtat(reglages: readonly Place[], debut: number, fin: number, a
   }
 }
 
+/** Un instrument tel que le fichier l'écrit. Un genre de réglage que le canal n'écrit jamais reste absent. */
+type Instrument = { [genre in ReglageInstrument["genre"]]?: number };
+
+/** Les événements d'un instrument, dans l'ordre où ils s'écrivent : la banque, puis le programme. */
+const EN_EVENEMENT: readonly [ReglageInstrument["genre"], (channel: number, valeur: number) => Reglage][] = [
+  ["msb", (channel, value) => ({ type: "controller", channel, controllerType: 0, value })],
+  ["lsb", (channel, value) => ({ type: "controller", channel, controllerType: 32, value })],
+  ["programme", (channel, programNumber) => ({ type: "programChange", channel, programNumber })],
+];
+
 /**
- * Donne à chaque note, devant elle, les réglages en vigueur à son attaque d'origine.
+ * L'instrument que joue une note d'un canal, d'après le tic de son attaque.
  *
- * Rien n'est réémis tant que l'état demandé ne change pas. La première note reçoit les siens au début du
- * fichier, pour que l'instrument soit prêt. Deux notes d'un même canal qui partent ensemble et demandent
- * deux programmes n'en reçoivent qu'un, celui de la seconde : 2 fichiers sur les 791 relevés.
+ * LA RÈGLE EST CELLE DE LA LECTURE (`midi-programmes.ts`), appelée et non redite : les notes d'avant le
+ * premier programme jouent ce premier, une banque attend le programme qui la suit, et celle qui suit le
+ * dernier programme s'applique à lui. Redite ici, elle avait manqué ces trois points, et 21 032 notes sur
+ * 17,3 millions changeaient d'instrument en se retournant (119 des 4 428 fichiers lus du Lakh MIDI Dataset,
+ * un sur quarante, le 2026-12-19).
+ *
+ * @param reglages ceux du canal, dans l'ordre du FICHIER : piste après piste, comme la lecture les prend.
  */
-function reglerAuxAttaques(reglages: readonly Place[], notes: readonly Note[], depart: (n: Note) => number, poser: Poser, garder: (cle: string) => boolean): void {
+function instrumentsDuCanal(reglages: readonly EvenementTick[], canal: number): (tick: number) => Instrument {
+  const lus: ReglageInstrument[] = [];
+  for (const e of reglages) {
+    if (e.type === "programChange") lus.push({ tick: e.tick, canal, genre: "programme", valeur: Number(e.programNumber) });
+    else if (e.type === "controller" && e.controllerType === 0) lus.push({ tick: e.tick, canal, genre: "msb", valeur: Number(e.value) });
+    else if (e.type === "controller" && e.controllerType === 32) lus.push({ tick: e.tick, canal, genre: "lsb", valeur: Number(e.value) });
+  }
+  const dernier = (genre: ReglageInstrument["genre"]) => lus.findLast((r) => r.genre === genre)?.valeur;
+  const duCanal: Instrument = { msb: dernier("msb"), lsb: dernier("lsb"), programme: dernier("programme") };
+  // Les deux octets de la banque tiennent dans un nombre, pour les retrouver tels que le fichier les écrit.
+  const liste = instrumentsParCanal(lus, (msb, lsb) => msb * 256 + lsb).get(canal);
+  if (!liste) return () => duCanal;
+  return (tick) => {
+    const { programme, banque } = instrumentAuTick(liste, tick);
+    return { msb: duCanal.msb === undefined ? undefined : banque >> 8, lsb: duCanal.lsb === undefined ? undefined : banque & 255, programme };
+  };
+}
+
+/**
+ * Écrit devant les notes d'un canal l'instrument que chacune jouait.
+ *
+ * LE PROGRAMME SE RÉÉMET DÈS QUE LA BANQUE CHANGE, même quand il reste le même : une banque seule n'agit pas.
+ * Le premier instrument s'écrit au début du fichier, pour qu'il soit prêt.
+ *
+ * UN SEUL INSTRUMENT PAR TIC, parce qu'un canal n'en joue qu'un à la fois, et sur la première piste qui y
+ * joue : un lecteur qui prend les pistes l'une après l'autre l'a ainsi reçu avant la première note.
+ *
+ * CE QUI SE PERD ENCORE : des notes d'un même canal qui finissaient ensemble, avec deux instruments, partent
+ * ensemble dans le retourné. Elles jouent alors toutes le plus demandé des deux : 217 notes, dans 23 des
+ * 4 428 fichiers relevés.
+ *
+ * @param notes celles du canal, piste après piste.
+ */
+function reglerInstruments(canal: number, instrumentDe: (tick: number) => Instrument, notes: readonly Note[], depart: (n: Note) => number, poser: Poser): void {
+  const departs = new Map<number, Note[]>();
+  for (const n of notes) {
+    const ensemble = departs.get(depart(n));
+    if (ensemble) ensemble.push(n); else departs.set(depart(n), [n]);
+  }
+  let courant: Instrument | null = null;
+  for (const [tick, ensemble] of [...departs].sort((a, b) => a[0] - b[0])) {
+    const voulu = lePlusDemande(ensemble.map((n) => instrumentDe(n.debut))), avant = courant;
+    const differe = ([genre]: (typeof EN_EVENEMENT)[number]): boolean => voulu[genre] !== avant?.[genre];
+    if (!EN_EVENEMENT.some(differe)) continue;
+    for (const reglage of EN_EVENEMENT) {
+      const [genre, evenement] = reglage, valeur = voulu[genre];
+      if (valeur !== undefined && (genre === "programme" || differe(reglage))) poser(ensemble[0].piste, avant ? tick : 0, evenement(canal, valeur));
+    }
+    courant = voulu;
+  }
+}
+
+/** L'instrument que le plus de notes demandent ; le premier rencontré à égalité. */
+function lePlusDemande(demandes: readonly Instrument[]): Instrument {
+  const voix = new Map<string, { instrument: Instrument; nombre: number }>();
+  for (const instrument of demandes) {
+    const cle = `${instrument.msb}/${instrument.lsb}/${instrument.programme}`;
+    const v = voix.get(cle);
+    if (v) v.nombre++; else voix.set(cle, { instrument, nombre: 1 });
+  }
+  return [...voix.values()].reduce((a, b) => (b.nombre > a.nombre ? b : a)).instrument;
+}
+
+/**
+ * Donne à chaque frappe, devant elle, les réglages en vigueur à son attaque d'origine, hors l'instrument.
+ *
+ * Rien n'est réémis tant que l'état demandé ne change pas. La première frappe reçoit les siens au début du
+ * fichier. Deux frappes qui partent ensemble ont la même attaque, donc les mêmes réglages.
+ */
+function reglerAuxAttaques(reglages: readonly Place[], notes: readonly Note[], depart: (n: Note) => number, poser: Poser): void {
   const etats = new Map<number, EtatPiste>();
   const etat = etatVide();
   let vu: EtatPiste = new Map();
@@ -201,7 +287,7 @@ function reglerAuxAttaques(reglages: readonly Place[], notes: readonly Note[], d
   for (const attaque of [...new Set(notes.map((n) => n.debut))].sort((a, b) => a - b)) {
     const avant = i;
     for (; i < reglages.length && reglages[i].tick <= attaque; i++) appliquer(etat, reglages[i]);
-    if (i > avant) vu = new Map([...etat].filter(([cle]) => garder(cle)));
+    if (i > avant) vu = new Map([...etat].filter(([cle]) => horsInstrument(cle)));
     etats.set(attaque, vu);
   }
   let courant: EtatPiste | null = null;
@@ -260,12 +346,12 @@ export function retournerMidi(octets: Uint8Array): MidiEnvers | null {
   for (const canal of new Set(notes.map((n) => n.canal))) {
     const siennes = notes.filter((n) => n.canal === canal);
     const reglages = reste.filter((e) => e.channel === canal && e.type !== "channelPrefix");
-    const frappes = canal === CANAL_PERCUSSIONS;
-    reglerAuxAttaques(reglages, siennes, depart, poser, frappes ? () => true : estDuProgramme);
-    if (frappes) continue;
+    const dansLeFichier = pistes.flatMap((p) => p.reste.filter((e) => e.channel === canal));
+    reglerInstruments(canal, instrumentsDuCanal(dansLeFichier, canal), siennes, depart, poser);
+    if (canal === CANAL_PERCUSSIONS) { reglerAuxAttaques(reglages, siennes, depart, poser); continue; }
     const debut = siennes.reduce((m, n) => Math.min(m, n.debut), Infinity);
     const fin = siennes.reduce((m, n) => Math.max(m, n.fin), 0);
-    retournerEtat(reglages, debut, fin, axe, poser, (cle) => !estDuProgramme(cle));
+    retournerEtat(reglages, debut, fin, axe, poser, horsInstrument);
   }
 
   // DEUX FRAPPES D'UN MÊME TAMBOUR peuvent se chevaucher, l'une gardant sa durée devant une autre plus proche :

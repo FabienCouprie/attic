@@ -4,13 +4,15 @@
 // - une note [s, e[ devient [T − e, T − s[, avec son canal, sa piste, sa hauteur et sa vélocité ;
 // - une frappe du canal 10 se retourne par son attaque ;
 // - les tempos, mesures, contrôleurs et bends valent sur le même passage, un programme sur la même note ;
+// - chaque note garde son instrument, banque comprise, tel que `analyserMidi` et un synthétiseur le lisent ;
 // - l'axe tombe sur une barre, silences compris ;
 // - retourner deux fois rend le fichier de départ, sur un morceau construit et sur les huit témoins de
 //   SoundHelix, écrits par un autre programme qu'Attic.
-// L'épreuve du retour a aussi été passée hors du dépôt sur 790 fichiers du Lakh MIDI Dataset.
+// L'épreuve du retour a aussi été passée hors du dépôt sur 790 fichiers réels, neuf sur dix du Lakh MIDI Dataset.
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseMidi, writeMidi } from "midi-file";
+import { analyserMidi } from "./midi";
 import { retournerMidi } from "./midi-envers";
 
 type Evt = { tick: number; type: string; [k: string]: unknown };
@@ -260,6 +262,110 @@ describe("retourner un fichier MIDI : l'axe", () => {
   });
 });
 
+/**
+ * L'instrument de chaque touche d'un canal, « banque.programme », tel que la lecture de l'application le donne.
+ * Comparer les réglages écrits ne suffisait pas : une banque réémise sans programme y était, et n'agissait pas.
+ */
+function instruments(octets: Uint8Array, canal = 0): Record<number, string> {
+  const { notes, canauxInstrument } = analyserMidi(parseMidi(octets));
+  return Object.fromEntries(notes.filter((n) => n.canal === canal).map((n) => {
+    const { banque, programme } = n.instrument ?? canauxInstrument.get(canal)!;
+    return [n.note, `${banque}.${programme}`];
+  }));
+}
+
+/** La même chose chez un synthétiseur conforme : tic, puis piste ; un programme prend la banque reçue avant lui. */
+function instrumentsStricts(octets: Uint8Array, canal = 0): Record<number, string> {
+  const f = lire(octets);
+  return Object.fromEntries(f.notes.filter((n) => n.canal === canal).map((n) => {
+    let banque = 0, joue = "0.0";
+    for (const e of f.autres) {
+      if (e.channel !== canal || e.tick > n.debut || (e.tick === n.debut && e.piste > n.piste)) continue;
+      if (e.type === "controller" && e.controllerType === 0) banque = Number(e.value);
+      if (e.type === "programChange") joue = `${banque}.${e.programNumber}`;
+    }
+    return [n.note, joue];
+  }));
+}
+
+describe("retourner un fichier MIDI : l'instrument de chaque note", () => {
+  const programmes = (f: Lu, canal = 0) => f.autres.filter((e) => e.channel === canal && e.type === "programChange").map((e) => [e.tick, e.programNumber]);
+
+  it("deux passages au même programme et à deux banques gardent chacun la leur", () => {
+    const depart = ecrire([[cc(0, 0, 0, 8), prog(0, 0, 5), ...on(0, 0, 60, 480), cc(480, 0, 0, 0), prog(480, 0, 5), ...on(480, 0, 62, 480)]]);
+    const attendu = { 60: "8.5", 62: "0.5" };
+    expect([instruments(depart), instrumentsStricts(depart)]).toEqual([attendu, attendu]);
+    const r = retourner(depart);
+    expect([instruments(r), instrumentsStricts(r)]).toEqual([attendu, attendu]);
+    // Le programme n'a pas changé, et il est pourtant écrit deux fois : une banque seule n'agit pas.
+    expect(programmes(lire(r))).toEqual([[0, 5], [MESURE - 480, 5]]);
+  });
+
+  it("l'octet faible de la banque, CC 32, se garde comme l'octet fort", () => {
+    const depart = ecrire([[cc(0, 0, 32, 64), prog(0, 0, 5), ...on(0, 0, 60, 480), cc(480, 0, 32, 0), prog(480, 0, 5), ...on(480, 0, 62, 480)]]);
+    const r = retourner(depart);
+    expect([instruments(depart), instruments(r)]).toEqual([{ 60: "64.5", 62: "0.5" }, { 60: "64.5", 62: "0.5" }]);
+    expect(lire(r).autres.filter((e) => e.type === "controller").map((e) => [e.tick, e.controllerType, e.value])).toEqual([[0, 32, 0], [MESURE - 480, 32, 64]]);
+  });
+
+  it("les notes d'avant le premier programme jouent ce premier programme, et non le piano", () => {
+    const depart = ecrire([[...on(0, 0, 60, 480), prog(480, 0, 40), ...on(480, 0, 62, 480), prog(960, 0, 73), ...on(960, 0, 64, 480)]]);
+    const attendu = { 60: "0.40", 62: "0.40", 64: "0.73" };
+    expect([instruments(depart), instruments(retourner(depart))]).toEqual([attendu, attendu]);
+    expect(programmes(lire(retourner(depart)))).toEqual([[0, 73], [MESURE - 960, 40]]);
+  });
+
+  it("une banque écrite après le dernier programme s'applique à lui, qu'il soit seul ou non", () => {
+    const seul = ecrire([[prog(0, 0, 29), ...on(0, 0, 60, 480), cc(480, 0, 0, 100), ...on(480, 0, 62, 480), cc(960, 0, 0, 8), ...on(960, 0, 64, 480)]]);
+    const suivi = ecrire([[prog(0, 0, 10), ...on(0, 0, 60, 480), prog(480, 0, 29), ...on(480, 0, 62, 480), cc(960, 0, 0, 8), ...on(960, 0, 64, 480)]]);
+    expect([instruments(seul), instruments(retourner(seul))]).toEqual([{ 60: "8.29", 62: "8.29", 64: "8.29" }, { 60: "8.29", 62: "8.29", 64: "8.29" }]);
+    expect([instruments(suivi), instruments(retourner(suivi))]).toEqual([{ 60: "0.10", 62: "8.29", 64: "8.29" }, { 60: "0.10", 62: "8.29", 64: "8.29" }]);
+  });
+
+  it("à un seul programme, la banque est la dernière que la lecture rencontre, piste après piste", () => {
+    const depart = ecrire([[prog(0, 0, 5), ...on(0, 0, 60, 480), cc(960, 0, 0, 8)], [cc(480, 0, 0, 16), ...on(480, 0, 62, 480)]]);
+    expect([instruments(depart), instruments(retourner(depart))]).toEqual([{ 60: "16.5", 62: "16.5" }, { 60: "16.5", 62: "16.5" }]);
+  });
+
+  it("une banque qui attend encore son programme ne change pas les notes jouées entre les deux", () => {
+    const depart = ecrire([[prog(0, 0, 5), ...on(0, 0, 60, 480), cc(480, 0, 0, 8), ...on(480, 0, 62, 480), prog(960, 0, 5), ...on(960, 0, 64, 480)]]);
+    const attendu = { 60: "0.5", 62: "0.5", 64: "8.5" }, r = retourner(depart);
+    expect([instruments(depart), instruments(r), instrumentsStricts(r)]).toEqual([attendu, attendu, attendu]);
+  });
+
+  it("des notes qui finissaient ensemble avec deux instruments jouent le plus demandé, et les suivantes le leur", () => {
+    // 60 à l'instrument 10, sur la seconde piste ; 72 et 74 à l'instrument 40 ; les trois finissent à 960.
+    const depart = ecrire([
+      [prog(0, 0, 10), ...on(0, 0, 50, 240), prog(480, 0, 40), ...on(480, 0, 72, 480), ...on(480, 0, 74, 480)],
+      [...on(240, 0, 60, 720), ...on(MESURE, 0, 80, 480)],
+    ]);
+    expect(instruments(depart)).toEqual({ 50: "0.10", 60: "0.10", 72: "0.40", 74: "0.40", 80: "0.40" });
+    const r = retourner(depart), attendu = { 50: "0.10", 60: "0.40", 72: "0.40", 74: "0.40", 80: "0.40" };
+    expect([instruments(r), instrumentsStricts(r)]).toEqual([attendu, attendu]);
+    expect(programmes(lire(r))).toEqual([[0, 40], [2 * MESURE - 240, 10]]);
+  });
+
+  it("l'instrument s'écrit sur la première piste qui joue à son tic : un lecteur piste après piste le reçoit à temps", () => {
+    const depart = ecrire([[...on(0, 0, 60, 480)], [prog(0, 0, 10), ...on(0, 0, 61, 480), prog(480, 0, 40), ...on(480, 0, 62, 480)]]);
+    const attendu = { 60: "0.10", 61: "0.10", 62: "0.40" }, r = retourner(depart);
+    expect([instruments(depart), instruments(r), instrumentsStricts(r)]).toEqual([attendu, attendu, attendu]);
+  });
+
+  it("le kit de la batterie suit chaque frappe, banque comprise, et les autres réglages aussi", () => {
+    const depart = ecrire([[cc(0, 9, 0, 1), prog(0, 9, 0), cc(0, 9, 7, 100), ...on(0, 9, 36, 30), cc(480, 9, 0, 0), prog(480, 9, 0), cc(480, 9, 7, 40), ...on(480, 9, 38, 30)]]);
+    const r = retourner(depart);
+    expect([instruments(depart, 9), instruments(r, 9)]).toEqual([{ 36: "128.0", 38: "0.0" }, { 36: "128.0", 38: "0.0" }]);
+    expect(instants(lire(r), 9).map(([debut]) => enVigueur(lire(r), debut, duCC(9, 7), 100))).toEqual([40, 100]);
+    expect(programmes(lire(r), 9)).toEqual([[0, 0], [MESURE, 0]]);
+  });
+
+  it("un canal sans programme n'en reçoit pas, et un canal qui n'en change pas ne le reçoit qu'une fois", () => {
+    const f = envers([[...on(0, 0, 60, 480), cc(0, 1, 0, 8), ...on(0, 1, 60, 480), prog(0, 2, 5), ...on(0, 2, 60, 480), prog(480, 2, 5), ...on(480, 2, 62, 480)]]);
+    expect([programmes(f, 0), programmes(f, 1), programmes(f, 2)]).toEqual([[], [], [[0, 5]]]);
+    expect(f.autres.filter((e) => e.type === "controller").map((e) => [e.tick, e.channel, e.controllerType, e.value])).toEqual([[0, 1, 0, 8]]);
+  });
+});
+
 describe("retourner deux fois rend le morceau de départ", () => {
   /** Les réglages en vigueur à l'attaque de chaque note : ce qu'elle joue. */
   const jeu = (f: Lu) => f.notes.map((n) => [cle(n), enVigueur(f, n.debut, duTempo, 500_000), enVigueur(f, n.debut, deLaMesure, "4/4"), enVigueur(f, n.debut, duProgramme(n.canal), 0),
@@ -271,6 +377,20 @@ describe("retourner deux fois rend le morceau de départ", () => {
     expect(retour.autres.filter((e) => e.type === "setTempo")).toEqual(lire(depart).autres.filter((e) => e.type === "setTempo"));
     // Le premier retournement change bien quelque chose : sans cela, l'identité passerait aussi.
     expect(jeu(envers(MORCEAU))).not.toEqual(jeu(lire(depart)));
+  });
+
+  /** Chaque note à son départ, avec l'instrument que la lecture de l'application lui donne. */
+  const jouees = (octets: Uint8Array): string[] => {
+    const { notes, canauxInstrument } = analyserMidi(parseMidi(octets));
+    return [...new Set(notes.map((n) => { const i = n.instrument ?? canauxInstrument.get(n.canal)!; return `${n.canal}/${n.note}/${n.debut.toFixed(4)}/${i.banque}.${i.programme}`; }))].sort();
+  };
+
+  it("un canal qui change de banque et de programme : chaque note retrouve son instrument", () => {
+    const depart = ecrire([[...on(0, 0, 60, 480), cc(480, 0, 0, 8), prog(480, 0, 5), ...on(480, 0, 62, 240), cc(960, 0, 0, 0), prog(960, 0, 5), ...on(960, 0, 64, 240),
+      cc(1440, 0, 0, 16), ...on(1440, 0, 65, 240), prog(MESURE, 0, 33), ...on(MESURE, 0, 67, 480), cc(MESURE + 960, 0, 0, 24)]]);
+    const attendu = { 60: "8.5", 62: "8.5", 64: "0.5", 65: "0.5", 67: "24.33" };
+    expect([instruments(depart), instruments(retourner(depart)), instruments(retourner(retourner(depart)))]).toEqual([attendu, attendu, attendu]);
+    expect(jouees(retourner(retourner(depart)))).toEqual(jouees(depart));
   });
 
   const DOSSIER = new URL("./temoins-soundhelix/", import.meta.url);
@@ -288,6 +408,7 @@ describe("retourner deux fois rend le morceau de départ", () => {
       expect(jeu(tenues(c))).toEqual(jeu(tenues(a)));
       const frappes = (f: Lu) => f.notes.filter((n) => n.canal === 9).map((n) => `${n.debut}/${n.note}/${n.velocite}`).sort();
       expect(frappes(c)).toEqual(frappes(a));
+      expect(jouees(retourner(retourner(depart)))).toEqual(jouees(depart));
     });
   }
 });

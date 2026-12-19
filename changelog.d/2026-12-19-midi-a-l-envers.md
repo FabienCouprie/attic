@@ -10,8 +10,8 @@
     garde le programme de son attaque.
   - **La batterie se retourne par ses attaques.** La durée écrite d'une frappe du canal 10 n'est pas
     entendue : retournée par sa fin, une frappe tomberait à côté du temps, et 30 % des frappes
-    simultanées se sépareraient (66 732 groupes sur 225 479, relevé sur 791 fichiers du Lakh MIDI
-    Dataset).
+    simultanées se sépareraient (66 732 groupes sur 225 479, relevé sur 791 fichiers réels, dont
+    neuf sur dix du Lakh MIDI Dataset).
   - **Le retournement se fait autour d'une barre de mesure**, celle qui ferme le morceau. Les barres
     restent des barres, et un silence à la fin du fichier passe au début ; le message donne alors
     l'instant de la première note.
