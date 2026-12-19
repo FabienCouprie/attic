@@ -356,6 +356,7 @@ function installerPlantages({ electron, dev, proc = process, systemeFichiers = f
   // l'application prête, et la barre d'outils annonce la sienne en montant.
   // LE THÈME AUSSI, annoncé avec la langue (D42-A, D45-A) : « black », le plan technique, est celui
   // d'un profil neuf.
+  /** @type {{ langue: string, annoncee: boolean, theme: import("../types/ponts-des-pages").ThemeDAttic }} */
   const etat = { langue: T.langueDe(Intl.DateTimeFormat().resolvedOptions().locale), annoncee: false, theme: "black" };
   app.whenReady().then(() => { if (!etat.annoncee) etat.langue = T.langueDe(app.getLocale()); }).catch(() => {});
 

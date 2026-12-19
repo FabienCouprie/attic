@@ -124,7 +124,8 @@ function installerSauvegardeAvantFermeture({
     ipcMain.on(`${canal}:prete`, surPrete);
     ipcMain.on(`${canal}:retenir`, surRetenir);
     ipcMain.on(`${canal}:annulee`, surAnnulee);
-    fenetre.webContents.send(`${canal}:sauvegarder`, { motif: motif() });
+    fenetre.webContents.send(`${canal}:sauvegarder`,
+      /** @satisfies {import("../types/canaux-de-l-application").AnnoncesDeLApplication["fermeture:sauvegarder"]} */ ({ motif: motif() }));
   });
 
   return etat;

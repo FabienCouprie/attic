@@ -12,6 +12,7 @@
 // ceux que le moteur sait lire.
 //
 // SANS RIEN D'ELECTRON NI DE NODE, pour que l'interface puisse lire ce fichier.
+import type { AbonnementA, AppelDe } from "./appel-du-pont";
 import type { Octets, OctetsRecus } from "./canaux-des-fichiers";
 
 type EchecDit = { ok: false; erreur: string };
@@ -284,12 +285,10 @@ export type DemandeA<C extends keyof CanauxDesMoteurs> = NonNullable<Parameters<
 export type ReponseDe<C extends keyof CanauxDesMoteurs> = ReturnType<CanauxDesMoteurs[C]>;
 export type EchecDe<C extends keyof CanauxDesMoteurs> = Extract<ReponseDe<C>, { ok: false }>;
 
-/** Un canal vu de la page : la même demande, et la réponse promise. */
-type Appel<C extends keyof CanauxDesMoteurs> =
-  (...demande: Parameters<CanauxDesMoteurs[C]>) => Promise<ReturnType<CanauxDesMoteurs[C]>>;
+type Appel<C extends keyof CanauxDesMoteurs> = AppelDe<CanauxDesMoteurs[C]>;
 
 /** S'abonner à l'avancement d'un moteur ; la fonction rendue en désabonne. */
-export type Abonnement<A extends LigneDeMoteur = LigneDeMoteur> = (rappel: (etat: A) => void) => () => void;
+export type Abonnement<A extends LigneDeMoteur = LigneDeMoteur> = AbonnementA<A>;
 
 /** La part de `window.api` qui touche aux moteurs, telle que `electron/preload.cjs` l'expose. */
 export interface PontDesMoteurs {

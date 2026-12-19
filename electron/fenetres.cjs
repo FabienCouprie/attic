@@ -106,7 +106,12 @@ function adresseDeDeveloppement(base, nouvelle, reprise = null) {
   return url.toString();
 }
 
-/** Une fenêtre vivante, n'importe laquelle, ou `null` : pour ce qui ne doit se faire qu'une fois. */
+/**
+ * Une fenêtre vivante, n'importe laquelle, ou `null` : pour ce qui ne doit se faire qu'une fois.
+ *
+ * @template {{ isDestroyed(): boolean }} F
+ * @param {(F | null | undefined)[]} fenetres
+ */
 function uneFenetreVivante(fenetres) {
   return fenetres.find((f) => f && !f.isDestroyed()) || null;
 }

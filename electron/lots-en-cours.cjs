@@ -131,6 +131,7 @@ function creerLots({ dossier, fsp = fs.promises, horloge = () => new Date(), pid
       if (!l || l.fenetre !== fenetre) return null;
       ouverts.delete(id);
       const ecrit = await fsp.stat(l.travail).then((s) => s.isFile(), () => false);
+      /** @type {import("../types/canaux-de-l-application").FinDeLot} */
       let etat = "vide";
       if (ecrit && achever) {
         try { await fsp.rename(l.travail, l.cible); etat = "acheve"; } catch { etat = "tenu"; }
@@ -186,7 +187,7 @@ function constaterLotsInterrompus({ dossier, sf = fs }) {
  * constats)` montre la boîte des lots coupés sur la fenêtre de `contenu`.
  *
  * @param {object} options
- * @param {Pick<import("electron").IpcMain, "handle">} options.ipcMain
+ * @param {import("../types/ipc-du-principal").Recepteur<Pick<import("../types/canaux-de-l-application").CanauxDeLApplication, "lot:ouvrir" | "lot:avancer" | "lot:clore">>} options.ipcMain
  * @param {ReturnType<typeof creerLots>} options.lots
  * @param {(quoi: string, chemin: string) => unknown} options.verdict
  * @param {(cle: string, valeurs: Record<string, unknown>, niveau: string) => void} options.noter

@@ -1,4 +1,5 @@
-const { app, BrowserWindow, WebContentsView, ipcMain, dialog, Menu, shell, session, desktopCapturer, protocol } = require("electron");
+const { app, BrowserWindow, WebContentsView, ipcMain, dialog, Menu, shell, session, desktopCapturer, protocol } =
+  /** @type {import("../types/ipc-du-principal").ElectronDuPrincipal} */ (require("electron"));
 
 // UN PROGRAMME NOMMÉ SEUL NE SE PREND PAS DANS LE DOSSIER COURANT (D17-A). Avant tout autre module :
 // la détection de Python et de Julia tourne au chargement. Voir `electron/dossier-courant.cjs`.
@@ -70,10 +71,10 @@ const { memoriserLesScripts } = require("./scripts-autorises.cjs");
 // dit ce qui s'allume.
 if (process.env.ATTIC_JOURNAL_CHEMINS === "1") {
   const handleBrut = ipcMain.handle.bind(ipcMain);
-  ipcMain.handle = (canal, traitement) => handleBrut(canal, async (...args) => {
+  ipcMain.handle = (canal, traitement) => handleBrut(canal, /** @type {typeof traitement} */ (async (...args) => {
     inscrireCanal(canal);
     return traitement(...args);
-  });
+  }));
 }
 const {
   declarerRacine, racinesConnues,

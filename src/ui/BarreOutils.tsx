@@ -100,7 +100,7 @@ export function BarreOutils(props: Props) {
   const [favsOpen, setFavsOpen] = useState(false);
   const liens = favoris();
   const [exemplesOuverts, setExemplesOuverts] = useState(false);
-  const [maj, setMaj] = useState<{ disponible: boolean; version: string; progression: number; statut: string; notes?: string } | null>(null);
+  const [maj, setMaj] = useState<import("../../types/canaux-de-l-application").EtatDeMiseAJour | null>(null);
   const [etatAudio, setEtatAudio] = useState<string>("");
 
   // LE POINTEUR QU'ON ENTEND FROTTER. Le réglage se retient d'une session à l'autre : quelqu'un qui
@@ -120,8 +120,8 @@ export function BarreOutils(props: Props) {
   useEffect(() => {
     const api = window.api;
     if (!api?.majEvenement) return;
-    api.majEvenement((info: any) => setMaj(info));
-    api.majInfo?.().then((info: any) => { if (info) setMaj(info); });
+    api.majEvenement((info) => setMaj(info));
+    api.majInfo?.().then((info) => { if (info) setMaj(info); });
     // Quand une mise à jour est téléchargée, sauvegarder les données
     if (api?.majBackupDemande) {
       api.majBackupDemande(() => api.majSauvegarderBackup?.(instantaneAvantMiseAJour()));
