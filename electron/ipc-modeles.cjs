@@ -274,7 +274,11 @@ function installerIpcModeles({ ipcMain, contexteRessources, dossierRessourcesUti
     const file = manifeste.modeles.filter((m) => voulus.includes(m.id) && m.source?.url);
     if (file.length === 0) return { ok: true, faits: [], rien: true };
 
-    const res = await telechargerModeles(file, (etat) => evenement.sender.send("modeles:progression", etat));
+    // LA FENÊTRE QUI L'A LANCÉ PEUT SE FERMER AVANT LA FIN. Un envoi à une fenêtre détruite lève, et il part
+    // d'un écouteur du réseau : il coupait le téléchargement, et l'autre fenêtre recevait la boîte d'erreur.
+    const res = await telechargerModeles(file, (etat) => {
+      if (!evenement.sender.isDestroyed()) evenement.sender.send("modeles:progression", etat);
+    });
     return res.ok
       ? { ...res, etat: inventaireModeles(lireManifesteModeles(), sondesModeles()) }
       : res;

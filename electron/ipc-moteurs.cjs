@@ -141,7 +141,9 @@ function installerIpcMoteurs({
         if (telechargementEnCours()) {
           return { ok: false, erreur: "Un téléchargement de modèle est déjà en cours ; relancez quand il sera fini." };
         }
-        const pris = await telechargerModeles([entree], (etat) => evenement.sender.send("modeles:progression", etat));
+        const pris = await telechargerModeles([entree], (etat) => {
+          if (!evenement.sender.isDestroyed()) evenement.sender.send("modeles:progression", etat);
+        });
         if (!pris.ok) {
           return { ok: false, erreur: `Le paquet « ${entree.nom} » n'a pas pu être récupéré : ${pris.erreur ?? "annulé"}` };
         }
@@ -222,7 +224,9 @@ function installerIpcMoteurs({
         const entree = (lireManifesteModeles().modeles ?? []).find((m) => m.id === paquet.id && m.source?.url);
         if (!entree) return { ok: false, erreur: `Paquet « ${paquet.dossier} » introuvable, et absent du manifeste des modèles.` };
         if (telechargementEnCours()) return { ok: false, erreur: "Un téléchargement de modèle est déjà en cours ; relancez quand il sera fini." };
-        const pris = await telechargerModeles([entree], (etat) => evenement.sender.send("modeles:progression", etat));
+        const pris = await telechargerModeles([entree], (etat) => {
+          if (!evenement.sender.isDestroyed()) evenement.sender.send("modeles:progression", etat);
+        });
         if (!pris.ok) return { ok: false, erreur: `Le paquet « ${entree.nom} » n'a pas pu être récupéré : ${pris.erreur ?? "annulé"}` };
         dossier = dossierText2midi(precision);
       }
@@ -268,7 +272,9 @@ function installerIpcMoteurs({
         const entree = (lireManifesteModeles().modeles ?? []).find((m) => m.id === PAQUET_SKYTNT.id && m.source?.url);
         if (!entree) return { ok: false, erreur: `Paquet « ${PAQUET_SKYTNT.dossier} » introuvable, et absent du manifeste des modèles.` };
         if (telechargementEnCours()) return { ok: false, erreur: "Un téléchargement de modèle est déjà en cours ; relancez quand il sera fini." };
-        const pris = await telechargerModeles([entree], (etat) => evenement.sender.send("modeles:progression", etat));
+        const pris = await telechargerModeles([entree], (etat) => {
+          if (!evenement.sender.isDestroyed()) evenement.sender.send("modeles:progression", etat);
+        });
         if (!pris.ok) return { ok: false, erreur: `Le paquet « ${entree.nom} » n'a pas pu être récupéré : ${pris.erreur ?? "annulé"}` };
         dossier = dossierSkytnt();
       }
@@ -498,7 +504,9 @@ function installerIpcMoteurs({
         if (telechargementEnCours()) {
           return { ok: false, journal: "Un téléchargement de modèle est déjà en cours ; relancez quand il sera fini." };
         }
-        const pris = await telechargerModeles(file, (etat) => event.sender.send("modeles:progression", etat));
+        const pris = await telechargerModeles(file, (etat) => {
+          if (!event.sender.isDestroyed()) event.sender.send("modeles:progression", etat);
+        });
         if (!pris.ok) return { ok: false, journal: `MOSS-Image n'a pas pu être récupéré : ${pris.erreur ?? "annulé"}` };
       }
       return await genererMoss(options, (ligne) => {
@@ -524,7 +532,9 @@ function installerIpcMoteurs({
         if (telechargementEnCours()) {
           return { ok: false, journal: "Un téléchargement de modèle est déjà en cours ; relancez quand il sera fini." };
         }
-        const pris = await telechargerModeles(file, (etat) => event.sender.send("modeles:progression", etat));
+        const pris = await telechargerModeles(file, (etat) => {
+          if (!event.sender.isDestroyed()) event.sender.send("modeles:progression", etat);
+        });
         if (!pris.ok) return { ok: false, journal: `FLUX.2 [klein] n'a pas pu être récupéré : ${pris.erreur ?? "annulé"}` };
       }
       return await genererKlein(options, (ligne) => {
