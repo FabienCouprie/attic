@@ -170,6 +170,11 @@ boucle-graphe-midi-debut
 boucle-graphe-midi-fin-a
 boucle-graphe-midi-fin-b
 boucle-graphe-midi-fin-c
+boucle-graphe-sequence-debut
+boucle-graphe-sequence-fin-a
+boucle-graphe-sequence-fin-b
+boucle-graphe-sequence-fin-c
+boucle-sequence
 selecteur-multi-zones-midi
 extraire-zones-midi
 melangeur-logistique

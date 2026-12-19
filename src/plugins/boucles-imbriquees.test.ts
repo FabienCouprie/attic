@@ -6,13 +6,14 @@
 //
 // LES GRAPHES SE PRÉPARENT COMME DANS L'APPLICATION, par `preparerLaPasse` : un câble dont les types ne
 // s'accordent pas après le dépliage y poserait une erreur sur un nœud, et chaque cas exige qu'il n'y en
-// ait aucune. Ceux qui ne portent que du MIDI sont en plus exécutés, nœud par nœud.
+// ait aucune. Ceux qui ne portent que du MIDI, ou que des séquences, sont en plus exécutés, nœud par nœud.
 import "node-web-audio-api/polyfill.js";
 import { writeMidi } from "midi-file";
 import { describe, expect, it } from "vitest";
 
 import { registre } from "../audio/adaptateur";
 import { lireMidi } from "../audio/midi";
+import type { Sequence } from "../audio/sequence";
 import { ctxDEssai } from "../core/contexte-essai";
 import type { AreteG, NoeudG } from "../core/meta";
 import { preparerLaPasse } from "../core/preparation-passe";
@@ -170,6 +171,88 @@ describe("des boucles de types différents", () => {
     const cle = "boucle.probleme.types-differents";
     expect(traduireDans("fr", cle)).toContain("une fin de son type");
     expect(traduireDans("en", cle)).toContain("an end of its own type");
+  });
+});
+
+describe("une boucle de séquences", () => {
+  const hausser = (id: string, demiTons: number) => n(id, "transposition-sequence", { Transposition: demiTons });
+  /** Un do d'une seconde, à 60 : la sortie 0 de la source que les graphes jouent. */
+  const UN_DO = { notes: [{ note: 60, velocite: 90, debut: 0, fin: 1 }], tempo: 60, duree: 1 };
+  /** [hauteur, début, voix] de chaque note. */
+  const notes = (v: unknown) => (v as Sequence).notes.map((x) => [x.note, x.debut, x.voix ?? 0]);
+  const DEBUT = "boucle-graphe-sequence-debut", FIN = "boucle-graphe-sequence-fin-";
+
+  it("A, B ET C GARDENT CE QU'ELLES ANNONCENT, et le quart de ton s'accumule sans s'arrondir", async () => {
+    const rendu = async (fin: string) => {
+      const noeuds = [n("s", "rebond-sonore"), n("d", DEBUT, { Tours: 3 }), hausser("t", 0.5), n("f", FIN + fin)];
+      const p = preparer(noeuds, chaine(noeuds, Array(3).fill("sequence")));
+      expect([problemes(p), enErreur(p)]).toEqual([[], []]);
+      return notes((await jouer(p, { s: [UN_DO] })).get("f")![0]);
+    };
+    expect(await rendu("a")).toEqual([[60.5, 0, 0], [61, 1, 0], [61.5, 2, 0]]);
+    expect(await rendu("b")).toEqual([[61.5, 0, 0]]);
+    expect(await rendu("c")).toEqual([[60.5, 0, 0], [61, 0, 1], [61.5, 0, 2]]);
+  });
+
+  it("L'UNE DANS L'AUTRE : les tours du dedans s'accumulent dans ceux du dehors, et chaque tour garde son nom", async () => {
+    const noeuds = [n("s", "rebond-sonore"), n("de", DEBUT, { Tours: 2 }), hausser("o", 12), n("di", DEBUT, { Tours: 2 }), hausser("u", 1), n("fi", FIN + "a"), n("fe", FIN + "c")];
+    const p = preparer(noeuds, chaine(noeuds, Array(6).fill("sequence")));
+    expect(paires(p)).toEqual([["di", "fi", 2], ["de", "fe", 2]]);
+    const r = (await jouer(p, { s: [UN_DO] })).get("fe")![0] as Sequence;
+    expect(notes(r)).toEqual([[73, 0, 0], [86, 0, 1], [74, 1, 0], [87, 1, 1], [87, 2, 1], [88, 3, 1]]);
+    expect(r.voix?.map((v) => v.nom)).toEqual(["Tour 1", "Tour 2"]);
+    expect(r.duree).toBe(4);
+  });
+
+  it("DES SÉQUENCES EMPILÉES AU DEDANS, mises bout à bout au dehors, gardent leurs voix par rang", async () => {
+    const noeuds = [n("s", "rebond-sonore"), n("de", DEBUT, { Tours: 2 }), n("di", DEBUT, { Tours: 2 }), hausser("u", 4), n("fi", FIN + "c"), n("fe", FIN + "a")];
+    const p = preparer(noeuds, chaine(noeuds, Array(5).fill("sequence")));
+    const r = (await jouer(p, { s: [UN_DO] })).get("fe")![0] as Sequence;
+    // Le second tour du dehors repart de l'accord 64-68 : ses deux tours du dedans l'empilent à 68-72 et 72-76.
+    expect(notes(r)).toEqual([[64, 0, 0], [68, 0, 1], [68, 1, 0], [72, 1, 1], [72, 1, 2], [76, 1, 3]]);
+  });
+
+  it("DANS UNE BOUCLE MIDI, ET L'INVERSE : chaque fin referme la sienne, aucun câble n'est refusé", () => {
+    const dedans = [n("s", "lecteur-midi"), n("dm", "boucle-graphe-midi-debut", { Tours: 2 }), n("ms", "midi-vers-sequence"),
+      n("dq", DEBUT, { Tours: 3 }), hausser("t", 1), n("fq", FIN + "a"), n("sm", "rendu-sequence"), n("fm", "boucle-graphe-midi-fin-c")];
+    const p = preparer(dedans, chaine(dedans, ["midi", "midi", "sequence", "sequence", "sequence", "sequence", "midi"]));
+    expect([problemes(p), enErreur(p), paires(p)]).toEqual([[], [], [["dq", "fq", 3], ["dm", "fm", 2]]]);
+    const dehors = [n("s", "rebond-sonore"), n("dq", DEBUT, { Tours: 2 }), n("sm", "rendu-sequence"),
+      n("dm", "boucle-graphe-midi-debut", { Tours: 3 }), monter("t", 1), n("fm", "boucle-graphe-midi-fin-a"), n("ms", "midi-vers-sequence"), n("fq", FIN + "b")];
+    const q = preparer(dehors, chaine(dehors, ["sequence", "sequence", "midi", "midi", "midi", "midi", "sequence"]));
+    expect([problemes(q), enErreur(q), paires(q)]).toEqual([[], [], [["dm", "fm", 3], ["dq", "fq", 2]]]);
+  });
+
+  it("LES QUATRE TYPES : plan, séquence, MIDI et son, du dehors au dedans", () => {
+    const noeuds = [n("s", "source-texte"), n("dp", "boucle-plan-debut", { Tours: 2 }), n("tm", "texte-vers-midi"), n("ms", "midi-vers-sequence"),
+      n("dq", DEBUT, { Tours: 2 }), n("sm", "rendu-sequence"), n("dm", "boucle-graphe-midi-debut", { Tours: 2 }), n("ma", "poly-synth"),
+      n("ds", "boucle-graphe-debut", { Tours: 2 }), n("g", "amplificateur"), n("fs", "boucle-graphe-fin-b"), n("am", "transcription-midi"),
+      n("fm", "boucle-graphe-midi-fin-a"), n("ms2", "midi-vers-sequence"), n("fq", FIN + "c"), n("fp", FIN + "a")];
+    const p = preparer(noeuds, chaine(noeuds, ["texte", "texte", "midi", "sequence", "sequence", "midi", "midi", "audio", "audio", "audio",
+      "audio", "midi", "midi", "sequence", "sequence"]));
+    expect(problemes(p)).toEqual([]);
+    expect(paires(p)).toEqual([["ds", "fs", 2], ["dm", "fm", 2], ["dq", "fq", 2], ["dp", "fp", 2]]);
+    expect(enErreur(p)).toEqual([]);
+    expect(p.nds.filter((x) => x.data.ficheId === "amplificateur")).toHaveLength(16);
+  });
+
+  it("REFERMÉE PAR UNE FIN D'UN AUTRE TYPE, elle est refusée sur les deux nœuds", () => {
+    const noeuds = [n("s", "rebond-sonore"), n("dq", DEBUT), n("sm", "rendu-sequence"), n("fm", "boucle-graphe-midi-fin-a")];
+    expect(problemes(preparer(noeuds, chaine(noeuds, ["sequence", "sequence", "midi"])))).toEqual([["dq", "types-differents"], ["fm", "types-differents"]]);
+  });
+
+  it("DANS UNE BOUCLE PAR VOIX, qui a le même type : elle s'y déplie, et les deux fins ne se confondent pas", () => {
+    const noeuds = [n("s", "rebond-sonore"), n("dv", "boucle-voix-debut"), n("dq", DEBUT, { Tours: 2 }), hausser("t", 1), n("fq", FIN + "a"), n("fv", "boucle-voix-fin")];
+    const p = preparer(noeuds, chaine(noeuds, Array(5).fill("sequence")));
+    expect([problemes(p), paires(p)]).toEqual([[], [["dq", "fq", 2]]]);
+    expect(p.nds.map((x) => x.id)).toEqual(expect.arrayContaining(["dv", "fv"]));
+  });
+
+  it("ET AUTOUR D'UNE BOUCLE PAR VOIX, ou refermée par sa fin, elle est refusée, et elle le dit", () => {
+    const autour = [n("s", "rebond-sonore"), n("dq", DEBUT), n("dv", "boucle-voix-debut"), hausser("t", 1), n("fv", "boucle-voix-fin"), n("fq", FIN + "a")];
+    expect(problemes(preparer(autour, chaine(autour, Array(5).fill("sequence"))))).toEqual([["dq", "boucle-par-passe-dedans"]]);
+    const croisee = [n("s", "rebond-sonore"), n("dq", DEBUT), hausser("t", 1), n("fv", "boucle-voix-fin")];
+    expect(problemes(preparer(croisee, chaine(croisee, Array(3).fill("sequence"))))).toEqual([["dq", "debut-sans-fin"]]);
   });
 });
 

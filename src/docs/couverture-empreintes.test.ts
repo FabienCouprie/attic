@@ -165,8 +165,12 @@ const EMPREINTABLES = new Set(["audio", "courbe", "spectrogramme"]);
  * 246 au classement du 2026-12-14, sur bebd1a6d. 222 sont entrés dans la base complète au lot 2 ;
  * restent les 24 séquences dont la sortie Audio n'est rendue que branchée (`plugins/sortie-audio.ts`),
  * ce que le banc ne fait pas encore.
+ *
+ * RELEVÉ DE 24 À 28 LE 2026-12-19, pour les quatre séquences de la boucle de graphe : leur sortie Audio
+ * est de la même sorte, mesurée reproductible une fois branchée. Elles ne peuvent entrer dans la base
+ * qu'avec les vingt-quatre autres, le jour où le banc branchera cette sortie.
  */
-const PLAFOND_A_EMPREINDRE = 24;
+const PLAFOND_A_EMPREINDRE = 28;
 
 interface Fiche { id: string; sorties?: { type: string }[]; parametres?: { nom: string }[] }
 

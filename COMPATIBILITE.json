@@ -1031,6 +1031,55 @@
     {"nom":"Canaux","type":"choix","defaut":"automatique","choix":["automatique","gardes"]}
    ]
   },
+  "boucle-graphe-sequence-debut": {
+   "version": 1,
+   "entrees": [
+    {"nom":"Séquence","type":"sequence"}
+   ],
+   "sorties": [
+    {"nom":"Séquence","type":"sequence"}
+   ],
+   "reglages": [
+    {"nom":"Tours","type":"nombre","defaut":3,"min":1},
+    {"nom":"Graines","type":"choix","defaut":"Identiques","choix":["Identiques","Une par tour"]}
+   ]
+  },
+  "boucle-graphe-sequence-fin-a": {
+   "version": 1,
+   "entrees": [
+    {"nom":"Séquence","type":"sequence"}
+   ],
+   "sorties": [
+    {"nom":"Séquence","type":"sequence"},
+    {"nom":"Audio","type":"audio"}
+   ],
+   "reglages": [
+    {"nom":"Silence","type":"curseur","defaut":0,"min":0,"max":30,"unite":"s"},
+    {"nom":"Une voix par tour","type":"choix","defaut":"non","choix":["non","oui"]}
+   ]
+  },
+  "boucle-graphe-sequence-fin-b": {
+   "version": 1,
+   "entrees": [
+    {"nom":"Séquence","type":"sequence"}
+   ],
+   "sorties": [
+    {"nom":"Séquence","type":"sequence"},
+    {"nom":"Audio","type":"audio"}
+   ],
+   "reglages": []
+  },
+  "boucle-graphe-sequence-fin-c": {
+   "version": 1,
+   "entrees": [
+    {"nom":"Séquence","type":"sequence"}
+   ],
+   "sorties": [
+    {"nom":"Séquence","type":"sequence"},
+    {"nom":"Audio","type":"audio"}
+   ],
+   "reglages": []
+  },
   "boucle-midi": {
    "version": 1,
    "entrees": [
@@ -1055,6 +1104,20 @@
    "reglages": [
     {"nom":"Tours","type":"nombre","defaut":3,"min":1},
     {"nom":"Graines","type":"choix","defaut":"Une par tour","choix":["Identiques","Une par tour"]}
+   ]
+  },
+  "boucle-sequence": {
+   "version": 1,
+   "entrees": [
+    {"nom":"Séquence","type":"sequence"}
+   ],
+   "sorties": [
+    {"nom":"Séquence","type":"sequence"},
+    {"nom":"Audio","type":"audio"}
+   ],
+   "reglages": [
+    {"nom":"Répétitions","type":"curseur","defaut":4,"min":1,"max":32},
+    {"nom":"Silence","type":"curseur","defaut":0,"min":0,"max":30,"unite":"s"}
    ]
   },
   "boucle-voix-debut": {

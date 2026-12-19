@@ -1,5 +1,5 @@
-// tests-e2e/boucles-imbriquees-dans-application.spec.ts — Des boucles de graphe MIDI, seules et
-// emboîtées avec des boucles d'un autre type, jouées dans l'application.
+// tests-e2e/boucles-imbriquees-dans-application.spec.ts — Des boucles de graphe MIDI et de séquences,
+// seules et emboîtées avec des boucles d'un autre type, jouées dans l'application.
 //
 // DEMANDÉ PAR FABIEN LE 2026-12-19 : « Porte une attention soutenue aux boucles imbriquées de différents
 // types. » `plugins/boucles-imbriquees.test.ts` tient le dépliage et les notes sans navigateur ; ce
@@ -7,8 +7,8 @@
 // compris : un son devient un MIDI par ses objets sonores et sa hauteur, un MIDI redevient un son par un
 // synthétiseur.
 //
-// LES NOTES SE LISENT DANS LA PARTITION. Chaque résultat MIDI passe par « MIDI → ABC », puis par « Sortie
-// texte », dont le contenu est dans la page.
+// LES NOTES SE LISENT DANS LA PARTITION. Une séquence passe par « Point d'écoute séquence », qui en rend
+// le MIDI ; chaque MIDI, par « MIDI → ABC », puis par « Sortie texte », dont le contenu est dans la page.
 import { expect, test, type Page } from "@playwright/test";
 
 import { etatDesNoeuds, relancerEtAttendre, semer, semerEtLancer, type EtatNoeud } from "./pilote-graphe";
@@ -161,5 +161,65 @@ test.describe("les boucles de graphe MIDI dans l'application", () => {
     }
     await mener(page, graphe([...noeuds.filter((n) => n.id !== "fs"), { id: "fm", ficheId: "boucle-graphe-midi-fin-a" }], ["s.1 > dm.0", "dm.0 > t.0", "t.0 > fm.0", "fm.0 > syn.0"]));
     expect((await toutAbouti(page, ["fm", "syn"])).fm.message).toContain("2 tours · 2 notes");
+  });
+});
+
+test.describe("les boucles de graphe de séquences dans l'application", () => {
+  test.setTimeout(300_000);
+  const hausser = (id: string, demiTons: number): Noeud => ({ id, ficheId: "transposition-sequence", parametres: { Transposition: demiTons } });
+  const debut = (id: string, tours = 2): Noeud => ({ id, ficheId: "boucle-graphe-sequence-debut", parametres: { Tours: tours } });
+  const fin = (id: string, l: string): Noeud => ({ id, ficheId: `boucle-graphe-sequence-fin-${l}` });
+  /** Une phrase écrite en texte, lue en séquence : la source de chaque graphe. */
+  const phrase = (notation: string): Noeud[] => [texteMidi("s", notation), { id: "q", ficheId: "midi-vers-sequence" }];
+  /** Le résultat d'un nœud à séquence, lu dans la partition. */
+  const lireSequence = (p: string): Noeud[] => [{ id: `${p}rendu`, ficheId: "rendu-sequence" }, ...lire(p)];
+  const cablesLireSequence = (source: string, p: string): Cable[] => [`${source}.0 > ${p}rendu.0`, `${p}rendu.1 > ${p}abc.0`, `${p}abc.0 > ${p}texte.0`] as Cable[];
+
+  test("A, B, C ET LA RÉPÉTITION SIMPLE, et la sortie « Audio » de la fin A s'entend", async ({ page }) => {
+    const boucle = (l: string): Noeud[] => [debut(`d${l}`, 3), hausser(`t${l}`, 2), fin(`f${l}`, l), ...lireSequence(l)];
+    const cables = (l: string): Cable[] => [`q.0 > d${l}.0`, `d${l}.0 > t${l}.0`, `t${l}.0 > f${l}.0`, ...cablesLireSequence(`f${l}`, l)] as Cable[];
+    await mener(page, graphe([...phrase("C4 1\nE4 1"), ...boucle("a"), ...boucle("b"), ...boucle("c"), { id: "son", ficheId: "simple-boucle", parametres: { Répétitions: 2 } },
+      { id: "rep", ficheId: "boucle-sequence", parametres: { Répétitions: 2 } }, ...lireSequence("r")],
+    ["s.1 > q.0", ...cables("a"), ...cables("b"), ...cables("c"), "fa.1 > son.0", "q.0 > rep.0", ...cablesLireSequence("rep", "r")]));
+    const e = await toutAbouti(page, ["fa", "fb", "fc", "rep", "son"]);
+    expect(e.fa.message).toContain("3 tours · 6 notes · 3.00 s");
+    expect(e.fb.message).toContain("Dernier tour sur 3 · 1.00 s");
+    expect(e.fc.message).toContain("3 tours empilés · 6 notes · 3 voix · 1.00 s");
+    expect(e.son.message, "le son de la fin A, rejoué deux fois").toBe("2 × 3.00s = 6.00s");
+    expect(e.rep.message).toContain("2 répétitions · 4 notes · 2.00 s");
+    expect(await partition(page, "a")).toEqual([62, 66, 64, 68, 66, 70]);
+    expect(await partition(page, "b")).toEqual([66, 70]);
+    expect((await partition(page, "c")).flat().sort((x, y) => x - y)).toEqual([62, 64, 66, 66, 68, 70]);
+    expect(await partition(page, "r")).toEqual([60, 64, 60, 64]);
+  });
+
+  test("UNE BOUCLE DE SÉQUENCES DANS UNE BOUCLE MIDI : les deux s'accumulent", async ({ page }) => {
+    // [MIDI ×2 → séquence → [séquence ×2 → +1 → fin A] → MIDI → fin C]. Le second tour du dehors repart des deux notes du premier.
+    await mener(page, graphe([texteMidi("s", "C4 1"), { id: "dm", ficheId: "boucle-graphe-midi-debut", parametres: { Tours: 2 } }, { id: "ms", ficheId: "midi-vers-sequence" },
+      debut("dq"), hausser("t", 1), fin("fq", "a"), { id: "rs", ficheId: "rendu-sequence" }, { id: "fm", ficheId: "boucle-graphe-midi-fin-c" }, ...lire("r")],
+    ["s.1 > dm.0", "dm.0 > ms.0", "ms.0 > dq.0", "dq.0 > t.0", "t.0 > fq.0", "fq.0 > rs.0", "rs.1 > fm.0", ...cablesLire("fm", "r")]));
+    const e = await toutAbouti(page, ["fq", "fm"]);
+    expect(e.fm.message).toContain("2 tours empilés · 6 notes · 2.00 s");
+    expect((await partition(page, "r")).flat().sort((x, y) => x - y)).toEqual([61, 62, 62, 63, 63, 64]);
+  });
+
+  test("UNE BOUCLE DE SON DANS UNE BOUCLE DE SÉQUENCES, refermée bout à bout", async ({ page }) => {
+    // [séquence ×2 → +3 → son → [son ×2 → ampli → fin B] → MIDI → séquence → fin A].
+    await mener(page, graphe([...phrase("C4 1"), debut("dq"), hausser("t", 3), { id: "rs", ficheId: "rendu-sequence" },
+      { id: "ds", ficheId: "boucle-graphe-debut", parametres: { Tours: 2 } }, { id: "g", ficheId: "amplificateur" }, { id: "fs", ficheId: "boucle-graphe-fin-b" },
+      ...sonVersMidi("x"), { id: "ms", ficheId: "midi-vers-sequence" }, fin("fq", "a"), ...lireSequence("r")],
+    ["s.1 > q.0", "q.0 > dq.0", "dq.0 > t.0", "t.0 > rs.0", "rs.0 > ds.0", "ds.0 > g.0", "g.0 > fs.0", ...cablesSonVersMidi("fs.0", "x"), "xzones.0 > ms.0", "ms.0 > fq.0",
+      ...cablesLireSequence("fq", "r")]));
+    await toutAbouti(page, ["fs", "fq"]);
+    expect(await partition(page, "r")).toEqual([63, 66]);
+  });
+
+  test("UNE BOUCLE PAR VOIX AUTOUR, du même type : chaque voix a ses tours, et les deux fins ne se confondent pas", async ({ page }) => {
+    await mener(page, graphe([texteMidi("s1", "C4 1\nD4 1"), texteMidi("s2", "E4 2"), { id: "m1", ficheId: "midi-vers-sequence" }, { id: "m2", ficheId: "midi-vers-sequence" },
+      { id: "v", ficheId: "reunir-voix" }, { id: "dv", ficheId: "boucle-voix-debut" }, debut("dq"), hausser("t", 12), fin("fq", "a"), { id: "fv", ficheId: "boucle-voix-fin" }, ...lireSequence("r")],
+    ["s1.1 > m1.0", "s2.1 > m2.0", "m1.0 > v.0", "m2.0 > v.0", "v.0 > dv.0", "dv.0 > dq.0", "dq.0 > t.0", "t.0 > fq.0", "fq.0 > fv.0", ...cablesLireSequence("fv", "r")]));
+    const e = await toutAbouti(page, ["fq", "fv"]);
+    expect(e.fv.message).toContain("2 voix réunies · 6 notes · 2.00 s");
+    expect((await partition(page, "r")).flat().sort((a, b) => a - b)).toEqual([72, 74, 76, 84, 86, 88]);
   });
 });

@@ -3,14 +3,14 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **570 components** in **7 categories** and **67 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **575 components** in **7 categories** and **67 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
 | Category | Components | Families |
 |---|---:|---|
 | [Inputs](#inputs) | 127 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (2) · [Fractals](#fractals) (7) · [Gen AI MIDI (SkyTNT)](#gen-ai-midi-skytnt) (2) · [Gen AI MIDI (text2midi)](#gen-ai-midi-text2midi) (2) · [Generation](#generation) (33) · [Image](#image) (5) · [Keyboards](#keyboards) (6) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix variant](#soundhelix-variant) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
-| [Processing](#processing) | 263 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (48) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (12) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
+| [Processing](#processing) | 268 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (53) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (12) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
 | [Visualization](#visualization) | 48 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (10) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
 | [Outputs](#outputs) | 15 | [Export](#export) (7) · [Monitoring](#monitoring) (8) |
 | [Collections](#collections) | 14 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (6) · [Export](#export-1) (5) · [Playback](#playback) (1) |
@@ -237,7 +237,7 @@ This component writes a song's plan from a description, and returns it as text. 
 
 *Marks the start of a graph loop carrying a plan: what follows is replayed N times, with one seed per pass.*
 
-This node opens a graph loop on a text, and a song's plan is what it is for. The chain between it and a « Loop End » is played as many times as « Passes » asks, and the plan received crosses every pass unchanged. Every pass starts again from the plan received, and not from what the previous pass produced: the passes are independent, and what tells them apart therefore comes from the seeds alone. « Passes » sets the number of runs. « Seeds » says what becomes of the « Seed » settings of the chain's nodes: « Identical » gives them the same one at every pass, hence the same result; « One per pass » gives each a different one, which returns sections that follow the same plan without repeating. The « Plan » input receives the text to turn. The output of the same name returns it as it is at every pass. The loop closes on « Loop End A », which puts the passes end to end, « B », which keeps only the last, or « C », which stacks them, when the chain returns a sound from the plan. When it returns a MIDI file, the loop closes on « MIDI Loop End A », « B » or « C », which do the same on files.
+This node opens a graph loop on a text, and a song's plan is what it is for. The chain between it and a « Loop End » is played as many times as « Passes » asks, and the plan received crosses every pass unchanged. Every pass starts again from the plan received, and not from what the previous pass produced: the passes are independent, and what tells them apart therefore comes from the seeds alone. « Passes » sets the number of runs. « Seeds » says what becomes of the « Seed » settings of the chain's nodes: « Identical » gives them the same one at every pass, hence the same result; « One per pass » gives each a different one, which returns sections that follow the same plan without repeating. The « Plan » input receives the text to turn. The output of the same name returns it as it is at every pass. The loop closes on « Loop End A », which puts the passes end to end, « B », which keeps only the last, or « C », which stacks them, when the chain returns a sound from the plan. When it returns a MIDI file, the loop closes on « MIDI Loop End A », « B » or « C », which do the same on files; when it returns a sequence, on « Sequence Loop End A », « B » or « C ».
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -4939,6 +4939,11 @@ Repeats the signal with an independently adjustable left/right delay, creating a
 | [Reinsert Zone](#reinsert-zone) | Reinserts a treated zone into the original track. |
 | [Reorder Objects](#reorder-objects) | Chains a sound's objects in the order of a descriptor: from darkest to brightest, from quietest to loudest. |
 | [Sequence Join](#sequence-join) | Puts sequences end to end, each starting where the previous one ends. |
+| [Sequence Loop](#sequence-loop) | Repeats a sequence a given number of times. |
+| [Sequence Loop End A](#sequence-loop-end-a) | Closes a graph loop and puts every pass's sequence end to end. |
+| [Sequence Loop End B](#sequence-loop-end-b) | Closes a graph loop and keeps only the last pass's sequence. |
+| [Sequence Loop End C](#sequence-loop-end-c) | Closes a graph loop and stacks every pass's sequence, each pass in its own voice. |
+| [Sequence Loop Start](#sequence-loop-start) | Marks the start of a graph loop on a sequence: what follows is replayed N times, each pass starting from the previous result. |
 | [Sequence Mixer](#sequence-mixer) | Superimposes several sequences into one, each becoming a voice. |
 | [Slot Loop End](#slot-loop-end) | Closes a slot loop: each pass is folded to its slot, then all are reunited. |
 | [Slot Loop Start](#slot-loop-start) | Opens a loop: what follows is computed once per slot, and knows the place it will occupy. |
@@ -5323,7 +5328,7 @@ Closes a graph loop opened by « Loop Start » and stacks the passes: they all s
 
 *Marks the start of a graph loop: what follows is replayed N times, each pass starting from the previous result.*
 
-Opens a graph loop. Everything wired between this node and a « Loop End » (A, B or C) is played « Passes » times, and each pass starts from the previous result: if the chain transposes by a semitone, the second pass transposes an already transposed signal, so by two semitones in total, the third by three, and so on. The loop end then decides what is kept of the N successive states: « Loop End A » puts them end to end, « B » keeps only the last one, « C » stacks them on top of one another like the mixer. The engine runs only acyclic graphs: the loop is therefore unrolled before execution, the inner chain copied as many times as there are passes, each copy wired to the previous one. It shows in the computation time, which is that of N passes, not one. Anything entering the loop from outside through another port (a setting, a second source) feeds every pass identically. Anything leaving it other than through « Loop End » leaves only once, on the last pass. « Seeds » decides what becomes of the « Seed » settings of the chain's nodes. « Identical » gives every pass the same seed, whether it was set or drawn: every pass therefore applies the same draw. « One per pass » derives it from the pass number: the passes differ, and the same seed with the same pass count always returns the same series. Either way, a drawn seed is given back in the message of the node that drew it, and putting it back replays the whole loop. A loop can contain another one: the innermost is unrolled first, and the outermost then copies all of its content, passes included. The number of copies is then the product of the passes, and it is capped: beyond that nothing is unrolled and the node states how many would have been needed. A loop end can however close only one loop: two starts that do not nest and reach the same end are refused. The loop contained can be of another type, a loop on a MIDI file for instance. Each start is then closed by an end of its own type; a start whose end is of another type is refused, and both nodes say so. A pass-driven loop, by voice, by slot or by circle, is not laid between this node and its end: it is matched by identifier, and unrolling would give it another one. That wiring is refused, and the node says why; the pass-driven loop then runs on its own. The reverse layout is allowed: a graph loop can be laid inside a pass-driven loop.
+Opens a graph loop. Everything wired between this node and a « Loop End » (A, B or C) is played « Passes » times, and each pass starts from the previous result: if the chain transposes by a semitone, the second pass transposes an already transposed signal, so by two semitones in total, the third by three, and so on. The loop end then decides what is kept of the N successive states: « Loop End A » puts them end to end, « B » keeps only the last one, « C » stacks them on top of one another like the mixer. The engine runs only acyclic graphs: the loop is therefore unrolled before execution, the inner chain copied as many times as there are passes, each copy wired to the previous one. It shows in the computation time, which is that of N passes, not one. Anything entering the loop from outside through another port (a setting, a second source) feeds every pass identically. Anything leaving it other than through « Loop End » leaves only once, on the last pass. « Seeds » decides what becomes of the « Seed » settings of the chain's nodes. « Identical » gives every pass the same seed, whether it was set or drawn: every pass therefore applies the same draw. « One per pass » derives it from the pass number: the passes differ, and the same seed with the same pass count always returns the same series. Either way, a drawn seed is given back in the message of the node that drew it, and putting it back replays the whole loop. A loop can contain another one: the innermost is unrolled first, and the outermost then copies all of its content, passes included. The number of copies is then the product of the passes, and it is capped: beyond that nothing is unrolled and the node states how many would have been needed. A loop end can however close only one loop: two starts that do not nest and reach the same end are refused. The loop contained can be of another type, a loop on a MIDI file or on a sequence for instance. Each start is then closed by an end of its own type; a start whose end is of another type is refused, and both nodes say so. A pass-driven loop, by voice, by slot or by circle, is not laid between this node and its end: it is matched by identifier, and unrolling would give it another one. That wiring is refused, and the node says why; the pass-driven loop then runs on its own. The reverse layout is allowed: a graph loop can be laid inside a pass-driven loop.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -5938,6 +5943,94 @@ Puts the sequences connected to its inputs end to end, in the order of the input
 |---|---|---|---|---|
 | Silence | slider | 0 s | 0 – 30 s, step 0.05 | The rest added between two sequences. At zero they touch. |
 | One voice per sequence | choice | No | No / Yes | Gives each input its own voice number, which engraves as many staves as there are inputs. |
+
+#### Sequence Loop
+
+`boucle-sequence` · Processing → Editing
+
+*Repeats a sequence a given number of times.*
+
+Replays the received sequence « Repeats » times in a row, unchanged. Each repetition starts at the end of the previous one, the declared length of the sequence included: a silence on which it ends is kept. « Silence » adds a rest between two repetitions, in seconds. At zero they touch. The voices, the tempo and the title are kept. So is the written rhythm, when the repetitions touch and the sequence lasts what this writing lasts. The « Sequence » input receives the sequence to repeat. The « Sequence » output returns the whole, and the message gives the number of repetitions, of notes, and the duration. The « Audio » output plays the sequence, in local synthesis with a sine timbre. It is computed only when a cable leaves it. To choose the engine, the timbre or the level, connect a listening point.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Sequence | sequence |  |
+| output | Sequence | sequence |  |
+| output | Audio | audio |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Repeats | number | 4 | 1 – 32, step 1 | Number of times the sequence is replayed in a row. |
+| Silence | slider | 0 s | 0 – 30 s, step 0.05 | The rest added between two repetitions. At zero they touch. With a single repetition, this setting does nothing. |
+
+#### Sequence Loop End A
+
+`boucle-graphe-sequence-fin-a` · Processing → Editing
+
+*Closes a graph loop and puts every pass's sequence end to end.*
+
+Closes a graph loop and puts every pass's sequence end to end, in the order they were produced. It closes « Sequence Loop Start », and also « Plan Loop Start » when the chain returns a sequence. Each pass starts at the end of the previous one, its declared length included: a silence on which a pass ends is kept. « Silence » adds a rest between two passes, in seconds. At zero they touch. « One voice per pass » says what becomes of the voices. On « No », the voice of a pass goes on into the next one: a sequence in two voices keeps two, and its written rhythm follows when the passes touch and keep the same tempo. On « Yes », each pass receives voices of its own, under its name, and is engraved on its own staff. The notes keep their instants in seconds. The written tempo is that of the first pass declaring one, and the message says how many passes carried another. The « Sequence » output carries the assembly. The message gives the number of passes, of notes, of voices when there are several, and the duration. With no loop start upstream, nothing is replayed: the node puts the sequences it receives end to end. The « Audio » output plays the sequence, in local synthesis with a sine timbre. It is computed only when a cable leaves it. To choose the engine, the timbre or the level, connect a listening point.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Sequence | sequence |  |
+| output | Sequence | sequence |  |
+| output | Audio | audio |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Silence | slider | 0 s | 0 – 30 s, step 0.05 | The rest added between two passes. At zero they touch. Nothing is added after the last one: with a single pass, this setting does nothing. |
+| One voice per pass | choice | No | No / Yes | « No » carries the voices on from one pass to the next. « Yes » gives each pass voices of its own, hence its own staff. |
+
+#### Sequence Loop End B
+
+`boucle-graphe-sequence-fin-b` · Processing → Editing
+
+*Closes a graph loop and keeps only the last pass's sequence.*
+
+Closes a graph loop and keeps only the last pass's sequence, as it was produced, its voices and its written rhythm included. It closes « Sequence Loop Start », and also « Plan Loop Start » when the chain returns a sequence. The earlier passes are computed, each starting from the previous result, but they do not come out here: the output lasts a single pass. The « Sequence » output carries the last pass's sequence. The message gives the number of passes and the duration. With no loop start upstream, nothing is replayed: the node returns the last sequence it receives. The « Audio » output plays the sequence, in local synthesis with a sine timbre. It is computed only when a cable leaves it. To choose the engine, the timbre or the level, connect a listening point.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Sequence | sequence |  |
+| output | Sequence | sequence |  |
+| output | Audio | audio |  |
+
+*No parameters.*
+
+#### Sequence Loop End C
+
+`boucle-graphe-sequence-fin-c` · Processing → Editing
+
+*Closes a graph loop and stacks every pass's sequence, each pass in its own voice.*
+
+Closes a graph loop and stacks every pass's sequence: they all start at time zero. It closes « Sequence Loop Start », and also « Plan Loop Start » when the chain returns a sequence. Each pass becomes a voice, under the name of the pass, and is engraved on its own staff. A pass carrying several voices keeps them all, under numbers of its own. The notes keep their instants in seconds, and the duration is that of the longest pass. The written tempo is that of the first pass declaring one, and the message says how many passes carried another. The « Sequence » output carries the stack. The message gives the number of passes, of notes, of voices, and the duration. With no loop start upstream, nothing is replayed: the node stacks the sequences it receives. The « Audio » output plays the sequence, in local synthesis with a sine timbre. It is computed only when a cable leaves it. To choose the engine, the timbre or the level, connect a listening point.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Sequence | sequence |  |
+| output | Sequence | sequence |  |
+| output | Audio | audio |  |
+
+*No parameters.*
+
+#### Sequence Loop Start
+
+`boucle-graphe-sequence-debut` · Processing → Editing
+
+*Marks the start of a graph loop on a sequence: what follows is replayed N times, each pass starting from the previous result.*
+
+Opens a graph loop on a sequence. Everything wired between this node and a « Sequence Loop End » (A, B or C) is played « Passes » times, and each pass starts from the previous result: if the chain transposes by a semitone, the second pass transposes an already transposed sequence, so by two semitones in total, the third by three, and so on. Pitches go from one pass to the next without being rounded to the semitone. The loop end decides what is kept of the passes: « Sequence Loop End A » puts them end to end, « B » keeps only the last one, « C » stacks them. « Passes » sets the number of runs. The chain is copied as many times before execution, and the computation time is that of all the passes. « Seeds » decides what becomes of the « Seed » settings of the chain's nodes. « Identical » gives every pass the same seed. « One per pass » derives it from the pass number: the passes differ, and the same seed with the same pass count always returns the same series. Anything entering the loop from outside through another port feeds every pass identically. Anything leaving it other than through the loop end leaves only once, on the last pass. A loop can contain another one, including one of another type: a loop on a sequence can surround a loop on a sound or on a MIDI file, and the reverse. Each start is then closed by an end of the same type, the inner loop before the outer one. A start whose end is of another type is refused, and both nodes say so. The number of copies is the product of the passes, and it is capped. A pass-driven loop, by voice, by slot or by circle, is not laid between this node and its end; the reverse layout is allowed. The « Sequence » input receives the sequence of the first pass. The « Sequence » output returns, at each pass, the one it starts from.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Sequence | sequence |  |
+| output | Sequence | sequence |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Passes | number | 3 | 1 – no ceiling, step 1 | How many times the chain between this node and its « Sequence Loop End » (A, B or C) is played. Effects accumulate: if the chain transposes by a semitone, the second pass starts from an already transposed sequence and therefore rises by two semitones. The number is free; what stops it is the total number of copies the unrolling builds, nested loops included, and the node then states what would have been needed. Run with no « Sequence Loop End » downstream, the node lets the sequence through, and this setting does nothing. |
+| Seeds | choice | Identical | Identical / One per pass | What becomes of the « Seed » settings of the chain's nodes. « Identical » gives every pass the same seed, whether it was set or drawn: every pass therefore applies the same draw. « One per pass » derives it from the pass number: the passes differ, and the same seed with the same pass count always returns the same series. Run with no « Sequence Loop End » downstream, this setting does nothing. |
 
 #### Sequence Mixer
 
