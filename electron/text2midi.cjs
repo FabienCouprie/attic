@@ -43,20 +43,36 @@ const PAQUETS = {
 };
 
 /** Les trois graphes d'un paquet. */
-const GRAPHES = ["encodeur", "croisee", "pas"];
+const GRAPHES = /** @type {const} */ (["encodeur", "croisee", "pas"]);
 
-/** Les fournisseurs essayés pour chaque choix de « Calcul », en float32 : la règle de SDXS. */
+/**
+ * Les fournisseurs essayés pour chaque choix de « Calcul », en float32 : la règle de SDXS.
+ *
+ * @type {import("./calcul-automatique.cjs").TableDesFournisseurs}
+ */
 const FOURNISSEURS = {
   auto: ["dml", "cpu"],
   carte: ["dml"],
   processeur: ["cpu"],
 };
 
+/** @typedef {import("onnxruntime-node").InferenceSession} Session */
+/** @typedef {import("onnxruntime-node").Tensor} Tenseur */
+
+/** @typedef {Record<(typeof GRAPHES)[number], Session>} Graphes */
+
 /**
  * Un paquet ouvert : ses trois graphes, et ce qu'il porte de vocabulaire.
  *
- * @typedef {{ cle: string, fournisseur: string, encodages: number, jetons: string[], spiece: Uint8Array }
- *   & Record<"encodeur" | "croisee" | "pas", import("onnxruntime-node").InferenceSession>} PaquetOuvert
+ * @typedef {{ cle: string, fournisseur: string, encodages: number, jetons: string[], spiece: Uint8Array }} EtatDuPaquet
+ * @typedef {EtatDuPaquet & Graphes} PaquetOuvert
+ */
+
+/**
+ * Une mémoire de l'encodeur. `file` enchaîne les pas d'un même numéro.
+ *
+ * @typedef {{ sessions: PaquetOuvert, croiseeK: Tenseur, croiseeV: Tenseur,
+ *   cache: import("./text2midi-cache.cjs").Cache, file: Promise<unknown> }} Memoire
  */
 
 /**
@@ -76,14 +92,24 @@ function fournisseursPour(precision, calcul) {
   return carte;
 }
 
-/** Les paquets ouverts, par clé ; et ceux qui s'ouvrent, pour que deux appels simultanés n'en ouvrent qu'un. */
+/**
+ * Les paquets ouverts, par clé ; et ceux qui s'ouvrent, pour que deux appels simultanés n'en ouvrent qu'un.
+ *
+ * @type {Map<string, PaquetOuvert>}
+ */
 const ouverts = new Map();
+/** @type {Map<string, Promise<PaquetOuvert>>} */
 const ouvertures = new Map();
+/** @type {Map<number, Memoire>} */
 const memoires = new Map();
 let prochainNumero = 1;
 const MEMOIRES_GARDEES = 4;
 
-/** Le vocabulaire REMI et le tokeniseur du texte, lus dans le paquet. */
+/**
+ * Le vocabulaire REMI et le tokeniseur du texte, lus dans le paquet.
+ *
+ * @param {string} dossier
+ */
 function lireRessources(dossier) {
   const vocab = JSON.parse(fs.readFileSync(path.join(dossier, "vocab_remi.json"), "utf8"));
   if (!Array.isArray(vocab?.jetons)) throw new Error(`Vocabulaire illisible dans ${dossier}`);
@@ -103,13 +129,13 @@ function lireRessources(dossier) {
  */
 function ouvrir(dossier, precision, calcul) {
   const cle = `${dossier}|${precision}|${calcul}`;
-  if (ouverts.has(cle)) return Promise.resolve(ouverts.get(cle));
+  if (ouverts.has(cle)) return Promise.resolve(/** @type {PaquetOuvert} */ (ouverts.get(cle)));
   if (!ouvertures.has(cle)) ouvertures.set(cle, ouvrirDeFait(cle, dossier, precision, calcul).finally(() => ouvertures.delete(cle)));
-  return ouvertures.get(cle);
+  return /** @type {Promise<PaquetOuvert>} */ (ouvertures.get(cle));
 }
 
 /** Un paquet qu'une composition emploie encore : une mémoire de l'encodeur, ou un encodage en cours. */
-const enUsage = (o) => o.encodages > 0 || [...memoires.values()].some((m) => m.sessions === o);
+const enUsage = (/** @type {PaquetOuvert} */ o) => o.encodages > 0 || [...memoires.values()].some((m) => m.sessions === o);
 
 /**
  * Rend les graphes que rien n'emploie.
@@ -125,11 +151,18 @@ async function fermerInutilises() {
   await Promise.all(inutilises.flatMap(([, o]) => GRAPHES.map((g) => o[g])).map((s) => s.release().catch(() => {})));
 }
 
+/**
+ * @param {string} cle
+ * @param {string} dossier
+ * @param {string} precision
+ * @param {string} calcul
+ */
 async function ouvrirDeFait(cle, dossier, precision, calcul) {
   if (!fs.existsSync(path.join(dossier, "pas.onnx"))) throw new Error(`Paquet text2midi introuvable : ${dossier}`);
   await fermerInutilises();
   let dernierRefus = null;
   for (const fournisseur of fournisseursPour(precision, calcul)) {
+    /** @type {Session[]} */
     const sessions = [];
     try {
       // `"dml"` PORTE LE NUMÉRO DE LA CARTE RETENUE, ou celui de la carte que le réglage nomme : voir
@@ -140,10 +173,11 @@ async function ouvrirDeFait(cle, dossier, precision, calcul) {
       for (const graphe of GRAPHES) {
         sessions.push(await ort.InferenceSession.create(path.join(dossier, `${graphe}.onnx`), options));
       }
+      /** @type {EtatDuPaquet & Partial<Graphes>} */
       const ouvert = { cle, fournisseur, encodages: 0, ...lireRessources(dossier) };
       GRAPHES.forEach((g, i) => { ouvert[g] = sessions[i]; });
-      ouverts.set(cle, ouvert);
-      return ouvert;
+      ouverts.set(cle, /** @type {PaquetOuvert} */ (ouvert));
+      return /** @type {PaquetOuvert} */ (ouvert);
     } catch (erreur) {
       await Promise.all(sessions.map((s) => s.release().catch(() => {})));
       dernierRefus = erreur;
@@ -152,7 +186,7 @@ async function ouvrirDeFait(cle, dossier, precision, calcul) {
   throw dernierRefus ?? new Error("Aucun fournisseur de calcul n'a pu ouvrir text2midi.");
 }
 
-const entiers64 = (liste) => BigInt64Array.from(liste, (x) => BigInt(x));
+const entiers64 = (/** @type {readonly number[]} */ liste) => BigInt64Array.from(liste, (x) => BigInt(x));
 
 /**
  * Le texte encodé, gardé sous un numéro, avec les clés et valeurs que l'attention croisée en tire et un
@@ -166,6 +200,7 @@ async function encoder(sessions, ids) {
   const n = ids.length;
   // L'ENCODAGE TIENT LE PAQUET OUVERT dès son début : la mémoire n'existe qu'à sa fin.
   sessions.encodages++;
+  /** @type {Readonly<Record<string, Tenseur>>} */
   let croisee;
   try {
     const { memoire } = await sessions.encodeur.run({
@@ -178,16 +213,22 @@ async function encoder(sessions, ids) {
   }
   const numero = prochainNumero++;
   memoires.set(numero, { sessions, croiseeK: croisee.croiseeK, croiseeV: croisee.croiseeV, cache: cache.creerCache(), file: Promise.resolve() });
-  while (memoires.size > MEMOIRES_GARDEES) memoires.delete(memoires.keys().next().value);
+  while (memoires.size > MEMOIRES_GARDEES) memoires.delete(/** @type {number} */ (memoires.keys().next().value));
   return numero;
 }
 
-const tenseurFenetre = (donnees, W) => new ort.Tensor("float32", donnees, [cache.COUCHES, W, cache.D]);
+const tenseurFenetre = (/** @type {Float32Array} */ donnees, /** @type {number} */ W) => new ort.Tensor("float32", donnees, [cache.COUCHES, W, cache.D]);
 
-/** Calcule les positions que le cache n'a pas, et rend les logits de la dernière. */
+/**
+ * Calcule les positions que le cache n'a pas, et rend les logits de la dernière.
+ *
+ * @param {Memoire} garde
+ * @param {readonly number[]} jetons
+ */
 async function avancer(garde, jetons) {
   const c = garde.cache;
   const depart = cache.preparer(c, jetons);
+  /** @type {Float32Array | null} */
   let logits = null;
   for (let t = depart; t < jetons.length; t++) {
     const debut = cache.debutDe(t);
@@ -200,12 +241,13 @@ async function avancer(garde, jetons) {
       croiseeK: garde.croiseeK,
       croiseeV: garde.croiseeV,
     });
-    cache.ranger(c, "K", sortie.k.data, t);
-    cache.ranger(c, "V", sortie.v.data, t);
+    cache.ranger(c, "K", /** @type {Float32Array} */ (sortie.k.data), t);
+    cache.ranger(c, "V", /** @type {Float32Array} */ (sortie.v.data), t);
     cache.noter(c, t, jetons[t]);
-    logits = sortie.logits.data;
+    logits = /** @type {Float32Array} */ (sortie.logits.data);
   }
-  return Float32Array.from(logits);
+  // `preparer` laisse toujours la dernière position à calculer : la boucle passe au moins une fois.
+  return Float32Array.from(/** @type {Float32Array} */ (logits));
 }
 
 /**

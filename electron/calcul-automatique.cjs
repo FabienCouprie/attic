@@ -62,6 +62,11 @@ let preference = "auto";
 let systeme = null;
 
 /** @typedef {{ deviceId: number, nom: string | null, erreur?: string }} CarteRetenue */
+/**
+ * Les fournisseurs à essayer, dans l'ordre, pour chaque choix de « Calcul » ; un choix inconnu n'en a pas.
+ *
+ * @typedef {{ auto: string[], carte: string[], processeur: string[], [choix: string]: string[] | undefined }} TableDesFournisseurs
+ */
 
 /** La valeur de `gpuPreference` que Chromium donne à l'adaptateur haute performance. */
 const HAUTE_PERFORMANCE = 3;
