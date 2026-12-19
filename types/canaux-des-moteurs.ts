@@ -60,6 +60,8 @@ export interface RapportDeChant {
   dureeSourceSec?: number;
   sampleRate?: number;
   canaux?: number;
+  /** Les notes venues après la dernière syllabe, chantées sur la voyelle du dernier mot. */
+  sansParole?: number;
   notes: { lyric: string; tone: number; toneName: string; ms: number; endMs: number }[];
   phonemes: { phoneme: string; ms: number; endMs: number; note: number }[];
 }
@@ -196,7 +198,8 @@ export interface CanauxDesMoteurs {
     audioTimbre?: Octets;
   }) => { ok: true; donnees: OctetsRecus; nom: string; journal: string } | EchecDuMoteur;
   "openutau:rendre": (options: {
-    partition?: { notes?: unknown };
+    /** `paroles` : un mot ou une syllabe par entrée, que le moteur répartit sur les notes. */
+    partition?: { notes?: unknown; paroles?: unknown };
     /** Le moteur ne la lit pas : la partition la porte déjà, par son phonémiseur. */
     langue?: unknown;
     chargerHauteur?: boolean;
