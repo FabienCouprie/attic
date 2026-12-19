@@ -13,10 +13,12 @@
 //
 // ═══ LA RÈGLE (D13-A, décision de Fabien du 2026-12-14) ═══
 //
-// UNE SEULE LISTE, `SORTIES`, tenue à deux endroits :
+// UNE SEULE LISTE, `SORTIES`, tenue à trois endroits :
 //   · dans `connect-src` (`politique-securite.cjs`), pour la page et le cadre des nœuds ;
 //   · dans le filtre de la session (`requetes-de-la-session.cjs`), TOUJOURS ARMÉ, qui voit aussi les
-//     workers. Une requête qui quitte la machine vers une adresse hors de la liste y est coupée.
+//     workers. Une requête qui quitte la machine vers une adresse hors de la liste y est coupée ;
+//   · dans les contournements du mandataire mort de la session (`webrtc-ferme.cjs`, D14-A), qui
+//     ferme ce qui n'est pas une requête HTTP : WebRTC.
 // ET SEULS GET, HEAD ET OPTIONS sortent : toute autre méthode est coupée, même vers un hôte de la
 // liste. Ce qui reste sur la machine (`hors-ligne.cjs` dit quoi) n'est pas regardé ici : Ollama en
 // local garde son POST.
@@ -48,6 +50,15 @@ const METHODES_SORTANTES = Object.freeze(["GET", "HEAD", "OPTIONS"]);
 /** Les sources de `connect-src` qui disent la même liste. */
 function sourcesConnect() {
   return SORTIES.map((s) => `https://${s.domaine ? `*.${s.domaine}` : s.hote}${s.chemin ?? ""}`).join(" ");
+}
+
+/**
+ * Les règles de contournement du mandataire de la session, qui disent la même liste (D14-A) : voir
+ * `electron/webrtc-ferme.cjs`. Le chemin n'y figure pas, un mandataire ne voyant que l'hôte : le filtre
+ * de la session borne déjà le chemin.
+ */
+function contournementsDuMandataire() {
+  return [...new Set(SORTIES.map((s) => (s.domaine ? `*.${s.domaine}` : /** @type {string} */ (s.hote))))].join(",");
 }
 
 /** @param {unknown} adresse */
@@ -85,4 +96,4 @@ function refusDeSortie(adresse, methode = "GET") {
   return null;
 }
 
-module.exports = { SORTIES, METHODES_SORTANTES, sourcesConnect, sortieAdmise, refusDeSortie };
+module.exports = { SORTIES, METHODES_SORTANTES, sourcesConnect, contournementsDuMandataire, sortieAdmise, refusDeSortie };
