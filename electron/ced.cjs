@@ -35,6 +35,10 @@ const os = require("os");
 const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { cheminBinaire, dosEtCarte, lancer, relevesDuJournal } = require("./muscriptor.cjs");
 
+/** @typedef {import("./chemins-ressources.cjs").ContexteRessources} ContexteRessources */
+/** @typedef {import("../types/canaux-des-moteurs").DemandeA<"ced:etiqueter">} Demande */
+/** @typedef {import("../types/canaux-des-moteurs").ReponseDe<"ced:etiqueter">} Reponse */
+
 const MODELE = "ced-base-f32.gguf";
 
 /**
@@ -44,12 +48,15 @@ const MODELE = "ced-base-f32.gguf";
  * nom qui existe, et celui de l'utilisateur passe devant par construction, de sorte qu'un dossier
  * portant l'un des trois modèles de cette racine ferait désigner les autres là où ils ne sont pas.
  * C'est ce qui faisait répondre « Modèle absent » au cloneur alors que son fichier était livré.
+ *
+ * @param {ContexteRessources} [contexte]
  */
 function cheminModele(contexte) {
   return resoudreRessource(path.join("audiocpp", MODELE), contexte)
     ?? path.resolve(__dirname, "..", "public", "audiocpp", MODELE);
 }
 
+/** @param {string} chemin */
 function nettoyer(chemin) {
   try { if (fs.existsSync(chemin)) fs.rmSync(chemin, { recursive: true, force: true }); } catch { /* le temporaire reste, sans conséquence */ }
 }
@@ -60,6 +67,9 @@ function nettoyer(chemin) {
  * LA LIGNE EST CHERCHÉE SUR SON SCHÉMA, non sur sa position : `custom_schema_output=` est suivi
  * d'un JSON qui se nomme lui-même, `ced.classification.v1`. Exiger le nom du schéma plutôt que la
  * seule présence de la ligne évite de lire pour des étiquettes ce qu'une autre famille y écrirait.
+ *
+ * @param {string | null | undefined} journal
+ * @returns {{ etiquette: string, score: number }[] | null}
  */
 function etiquettesDuJournal(journal) {
   const m = /custom_schema_output=(\{.*\})/.exec(journal || "");
@@ -79,6 +89,11 @@ function etiquettesDuJournal(journal) {
  *
  * `options.audio` est un WAV complet, en octets. `options.nombre` est le nombre d'étiquettes
  * demandé ; absent, l'exécutable en rend dix.
+ *
+ * @param {Partial<Demande>} [options]
+ * @param {(ligne: string) => void} [surAvancement]
+ * @param {ContexteRessources} [contexte]
+ * @returns {Promise<Reponse>}
  */
 async function etiqueter(options = {}, surAvancement, contexte) {
   const travail = fs.mkdtempSync(path.join(os.tmpdir(), "attic-ced-"));
@@ -88,7 +103,7 @@ async function etiqueter(options = {}, surAvancement, contexte) {
     if (!options.audio) return { ok: false, journal: "Brancher un audio sur l'entrée « Audio »." };
 
     const entree = path.join(travail, "entree.wav");
-    fs.writeFileSync(entree, Buffer.from(options.audio));
+    fs.writeFileSync(entree, Buffer.from(/** @type {Uint8Array} */ (options.audio)));
 
     const { backend, device } = dosEtCarte(options.calcul);
     const args = [
@@ -97,8 +112,8 @@ async function etiqueter(options = {}, surAvancement, contexte) {
       ...(device === undefined ? [] : ["--device", device]),
       "--audio", entree, "--metrics",
     ];
-    if (Number.isFinite(options.nombre) && options.nombre > 0) {
-      args.push("--request-option", `top_k=${Math.round(options.nombre)}`);
+    if (Number.isFinite(options.nombre) && /** @type {number} */ (options.nombre) > 0) {
+      args.push("--request-option", `top_k=${Math.round(/** @type {number} */ (options.nombre))}`);
     }
 
     const { code, journal } = await lancer(cheminBinaire(contexte), args, surAvancement);

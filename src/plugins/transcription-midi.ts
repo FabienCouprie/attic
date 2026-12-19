@@ -39,6 +39,7 @@ import { parametreCalcul } from "./parametre-calcul";
 import { relayerProgression } from "./progression-pont";
 import type { ContexteDeRelais } from "./progression-pont";
 import { entreeAudio, sansEntree } from "./lire-entree";
+import type { ReponseDe } from "../../types/canaux-des-moteurs";
 
 /**
  * Les groupes d'instruments que le moteur reconnaît, et qui servent ici.
@@ -99,7 +100,7 @@ const GRILLES = [
 /** Le canal du processus principal, nommé une fois : le nœud l'appelle et le reconnaît en cas d'échec. */
 const CANAL = "muscriptor:transcrire";
 
-const api = () => (globalThis as unknown as { api?: Record<string, (...a: unknown[]) => Promise<unknown>> }).api;
+const api = () => (globalThis as unknown as Window).api;
 
 /** Branche l'avancement du moteur sur celui du nœud, et rend de quoi se débrancher. */
 function suivre(ctx: ContexteDeRelais) {
@@ -206,14 +207,14 @@ export const fiches = ([
       const wav = new Uint8Array(await bufferVersWavBlob(audio).arrayBuffer());
 
       const debrancher = suivre(ctx);
-      let r: { ok: boolean; midi?: Uint8Array; evenements?: string; journal?: string };
+      let r: ReponseDe<"muscriptor:transcrire">;
       try {
         r = await pont.muscriptorTranscrire({
           audio: wav,
           instruments: ctx.paramTexte("Instruments", ""),
           modele,
           calcul: ctx.paramTexte("Calcul", "").trim(),
-        }) as typeof r;
+        });
       } catch (erreur) {
         // L'APPEL LUI-MÊME PEUT ÉCHOUER, et pas seulement le travail demandé. Le cas qui se produit
         // est celui d'un processus principal plus vieux que le préchargement : le pont part, et

@@ -40,13 +40,14 @@ import { ollamaGenerer } from "./ollama";
 import { messageEchecPont } from "./pont-electron";
 import { parametreCalcul } from "./parametre-calcul";
 import { relayerProgression } from "./progression-pont";
+import type { ReponseDe } from "../../types/canaux-des-moteurs";
 
 /** Le canal du processus principal, nommé une fois : le nœud l'appelle et le reconnaît en cas d'échec. */
 const CANAL = "sdcpp:moss";
 
 const PROMPT_DEFAUT = "an old brass gramophone in a dusty attic, morning light, film photography";
 
-const api = () => (globalThis as unknown as { api?: Record<string, (...a: unknown[]) => Promise<unknown>> }).api;
+const api = () => (globalThis as unknown as Window).api;
 
 /** Le côté de l'image, le nombre d'étapes et la force à l'ouverture, lus par la fiche comme par l'exécution. */
 const COTE_DEFAUT = 320;
@@ -228,7 +229,7 @@ export const fiches = ([
 
       await annoncerModele(ctx, "texte-image-moss", traduire("progress.moss"));
       const debrancher = relayerProgression(ctx, pont.sdcppProgression);
-      let r: { ok: boolean; png?: Uint8Array; journal?: string };
+      let r: ReponseDe<"sdcpp:moss">;
       try {
         r = await pont.sdcppMoss({
           prompt: envoye,
@@ -239,7 +240,7 @@ export const fiches = ([
           guidage: ctx.paramNombre("Guidage", 3),
           largeur, hauteur,
           calcul: ctx.paramTexte("Calcul", "").trim(),
-        }) as typeof r;
+        });
       } catch (erreur) {
         return { valeurs: [null, null], erreur: true, message: messageEchecPont(erreur, CANAL) };
       } finally {

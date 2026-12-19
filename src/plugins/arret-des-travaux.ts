@@ -31,7 +31,7 @@ type Debrancher = () => void;
  * doit alors ne rien faire plutôt que lever.
  */
 const pont = () =>
-  (globalThis as unknown as { api?: { travauxAnnuler?: () => Promise<unknown> } }).api;
+  (globalThis as unknown as Window).api;
 
 /**
  * Demande au processus principal de tuer ses travaux dès que `signal` s'annule.

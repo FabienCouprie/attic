@@ -14,6 +14,12 @@ const os = require("os");
 
 const EXECUTABLES = { planifier: "ace-lm", rendre: "ace-synth" };
 
+/** @typedef {import("./chemins-ressources.cjs").ContexteRessources} ContexteRessources */
+/** @typedef {import("../types/canaux-des-moteurs").DemandeA<"acestep:planifier">} DemandeDePlan */
+/** @typedef {import("../types/canaux-des-moteurs").ReponseDe<"acestep:planifier">} ReponseDuPlan */
+/** @typedef {import("../types/canaux-des-moteurs").DemandeA<"acestep:rendre">} DemandeDeRendu */
+/** @typedef {import("../types/canaux-des-moteurs").ReponseDe<"acestep:rendre">} ReponseDuRendu */
+
 // LA RÉSOLUTION EST CELLE DU DÉPÔT, et non une recherche écrite ici. `resoudreRessource` regarde
 // le dossier de l'utilisateur AVANT les ressources livrées : une application installée ne peut pas
 // écrire dans « Program Files », donc les modèles téléchargés à la demande n'y sont jamais. Une
@@ -26,13 +32,21 @@ const { appliquerTache, requetePlanification } = require("./acestep-plan.cjs");
 const { lancerTravail } = require("./travaux.cjs");
 const { calculDuPont } = require("./calcul-automatique.cjs");
 
+/**
+ * @param {keyof typeof EXECUTABLES} quoi
+ * @param {ContexteRessources} [contexte]
+ */
 function cheminBinaire(quoi, contexte) {
   const nom = EXECUTABLES[quoi] + (process.platform === "win32" ? ".exe" : "");
   const trouve = resoudreRessource(path.join("bin", "acestep", nom), contexte);
   return trouve && fs.existsSync(trouve) ? trouve : nom;
 }
 
-/** Les GGUF, téléchargés à la demande ou livrés : `resoudreRessource` sait les deux. */
+/**
+ * Les GGUF, téléchargés à la demande ou livrés : `resoudreRessource` sait les deux.
+ *
+ * @param {ContexteRessources} [contexte]
+ */
 function dossierModeles(contexte) {
   return resoudreRessource("acestep", contexte) ?? path.resolve(__dirname, "..", "public", "acestep");
 }
@@ -52,6 +66,9 @@ function dossierModeles(contexte) {
  * `ace-synth` ne lit qu'un dossier, et y cherche aussi le décodeur et l'encodeur de texte : le
  * dossier rendu est donc celui du débruiteur, et non un assemblage de fichiers venus de plusieurs.
  * `acestep-dossier.test.ts` tient l'accord entre ce choix et l'inventaire du panneau.
+ *
+ * @param {string} fichier
+ * @param {ContexteRessources} [contexte]
  */
 function dossierDuDebruiteur(fichier, contexte) {
   const chemin = resoudreRessource(`acestep/${fichier}`, contexte);
@@ -62,11 +79,12 @@ function dossierTemp() {
   return fs.mkdtempSync(path.join(os.tmpdir(), "attic-acestep-"));
 }
 
+/** @param {string} chemin */
 function nettoyer(chemin) {
   try { if (fs.existsSync(chemin)) fs.rmSync(chemin, { recursive: true, force: true }); } catch { /* le temporaire reste, sans conséquence */ }
 }
 
-const ecrireJson = (chemin, objet) =>
+const ecrireJson = (/** @type {string} */ chemin, /** @type {object} */ objet) =>
   fs.writeFileSync(chemin, Buffer.from(JSON.stringify(objet, null, 2), "utf8"));
 
 /**
@@ -75,6 +93,10 @@ const ecrireJson = (chemin, objet) =>
  * LE JOURNAL EST LU LIGNE À LIGNE, et non à la fin : un rendu de cinq minutes de musique dure deux
  * minutes, et un nœud muet pendant ce temps-là passe pour un gel. Le moteur écrit « [DiT] Step 3/8 »
  * et « [VAE] Tiled decode », ce qui suffit à dire où l'on en est.
+ *
+ * @param {string} binaire
+ * @param {string[]} args
+ * @param {(ligne: string) => void} [surLigne]
  */
 function lancer(binaire, args, surLigne) {
   // LE LANCEUR VIT DANS `travaux.cjs`, QUI INSCRIT L'ENFANT AU REGISTRE. Ce corps était recopié
@@ -91,7 +113,13 @@ function lancer(binaire, args, surLigne) {
 // répond : celui-là reçoit l'erreur, comme pour DirectML (`src/plugins/parametre-calcul.ts`).
 const CARTE_REFUSEE = /Unsupported device/;
 
-/** Vrai quand un lancement sans périphérique nommé a échoué parce que la carte est refusée. */
+/**
+ * Vrai quand un lancement sans périphérique nommé a échoué parce que la carte est refusée.
+ *
+ * @param {number | null} code
+ * @param {string | null | undefined} journal
+ * @param {string} [peripherique]
+ */
 function doitRepasserSurProcesseur(code, journal, peripherique) {
   return code !== 0 && !peripherique && CARTE_REFUSEE.test(journal ?? "");
 }
@@ -100,7 +128,14 @@ const REPLI = "La carte graphique est refusée par Vulkan (« Unsupported device
   + " repris sur le processeur, bien plus lent. Régler « Calcul » sur « Processeur » évite"
   + " ce premier essai.\n";
 
-/** Lance, et relance sur le processeur si « Automatique » a buté sur une carte refusée. */
+/**
+ * Lance, et relance sur le processeur si « Automatique » a buté sur une carte refusée.
+ *
+ * @param {string} binaire
+ * @param {string[]} args
+ * @param {string} peripherique
+ * @param {(ligne: string) => void} [surLigne]
+ */
 async function lancerAvecRepli(binaire, args, peripherique, surLigne) {
   const premier = await lancer(binaire, args, surLigne);
   if (!doitRepasserSurProcesseur(premier.code, premier.journal, peripherique)) return premier;
@@ -115,19 +150,30 @@ async function lancerAvecRepli(binaire, args, peripherique, surLigne) {
  * Une reprise et une retouche reçoivent un audio source ; posé à côté du rendu, il serait trouvé
  * ici — et le nœud aurait rendu son entrée inchangée, ce qui ressemble exactement à un modèle qui
  * n'a rien fait. Le filtre ne retient que des noms de fichier audio, donc `entrees/` est exclu.
+ *
+ * @param {string} dossier
  */
 function sortieAudio(dossier) {
   const audio = fs.readdirSync(dossier).filter((f) => /\.(wav|mp3)$/i.test(f)).sort();
   return audio.length > 0 ? path.join(dossier, audio[0]) : null;
 }
 
-/** Les deux audio que le moteur ne lit qu'en ligne de commande, jamais dans la requête. */
+/**
+ * Les deux audio que le moteur ne lit qu'en ligne de commande, jamais dans la requête.
+ *
+ * @type {[champ: "audioSource" | "audioTimbre", nom: string, drapeau: string][]}
+ */
 const FICHIERS_AUDIO = [
   ["audioSource", "source.wav", "--src-audio"],
   ["audioTimbre", "timbre.wav", "--ref-audio"],
 ];
 
-/** Écrit les audio reçus dans `entrees/` et rend les drapeaux qui les désignent. */
+/**
+ * Écrit les audio reçus dans `entrees/` et rend les drapeaux qui les désignent.
+ *
+ * @param {Pick<DemandeDeRendu, "audioSource" | "audioTimbre">} options
+ * @param {string} travail
+ */
 function drapeauxAudio(options, travail) {
   const presents = FICHIERS_AUDIO.filter(([champ]) => options[champ]);
   if (presents.length === 0) return [];
@@ -136,12 +182,18 @@ function drapeauxAudio(options, travail) {
   const args = [];
   for (const [champ, nom, drapeau] of presents) {
     const chemin = path.join(entrees, nom);
-    fs.writeFileSync(chemin, Buffer.from(options[champ]));
+    fs.writeFileSync(chemin, Buffer.from(/** @type {Uint8Array} */ (options[champ])));
     args.push(drapeau, chemin);
   }
   return args;
 }
 
+/**
+ * @param {DemandeDePlan} [options]
+ * @param {(ligne: string) => void} [surAvancement]
+ * @param {ContexteRessources} [contexte]
+ * @returns {Promise<ReponseDuPlan>}
+ */
 async function planifier(options = {}, surAvancement, contexte) {
   const travail = dossierTemp();
   try {
@@ -161,13 +213,19 @@ async function planifier(options = {}, surAvancement, contexte) {
   }
 }
 
+/**
+ * @param {Partial<DemandeDeRendu>} [options]
+ * @param {(ligne: string) => void} [surAvancement]
+ * @param {ContexteRessources} [contexte]
+ * @returns {Promise<ReponseDuRendu>}
+ */
 async function rendre(options = {}, surAvancement, contexte) {
   const travail = dossierTemp();
   try {
     const requete = path.join(travail, "plan0.json");
     let plan;
     try {
-      plan = JSON.parse(options.plan);
+      plan = JSON.parse(/** @type {string} */ (options.plan));
     } catch {
       return { ok: false, journal: "Le plan reçu n'est pas un JSON lisible." };
     }

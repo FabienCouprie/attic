@@ -43,14 +43,9 @@ const NOM_VOIX = "CHiAKi v1.8.1";
 const DICTIONNAIRE_DES_VOYELLES = path.join("dsdur", "dsdict-fr-millefeuille.yaml");
 
 /** @typedef {import("./chemins-ressources.cjs").ContexteRessources} ContexteRessources */
+/** @typedef {import("../types/canaux-des-moteurs").DemandeA<"openutau:rendre">} DemandeDeChant */
 /** @typedef {import("./openutau-syllabes.cjs").EvenementMelodie} EvenementMelodie */
 /** @typedef {import("./openutau-syllabes.cjs").Syllabe} Syllabe */
-/**
- * Ce que la page demande : la partition, et les réglages du rendu, qu'elle peut taire.
- *
- * @typedef {{ partition?: { notes?: unknown, paroles?: unknown }, chargerHauteur?: boolean,
- *   pas?: unknown, pasVariance?: unknown, pasHauteur?: unknown, graine?: unknown }} DemandeDeChant
- */
 /** @typedef {{ phoneme?: unknown, ms?: number, end_ms?: number, note?: number }} PhonemeOpenUtau */
 /** @typedef {{ lyric?: unknown, tone?: number, tone_name?: unknown, ms?: number, end_ms?: number }} NoteOpenUtau */
 /**
@@ -150,7 +145,7 @@ function lireJsonDeJournal(journal) {
  * d'OpenUtau est exactement à zéro, et s'arrêter à un seuil en décibels mangerait le début d'une
  * consonne douce.
  *
- * @param {Uint8Array} wav
+ * @param {Uint8Array<ArrayBuffer>} wav
  * @param {number} [debutMs]
  */
 function rognerSilence(wav, debutMs) {
@@ -232,6 +227,7 @@ function messageEchec(resultat, journal) {
  * @param {object} score
  * @param {string} scorePath
  * @param {string} ustxPath
+ * @returns {Promise<{ ok: false, journal: string } | null>}
  */
 async function ecrireProjet(binaire, score, scorePath, ustxPath) {
   fs.writeFileSync(scorePath, Buffer.from(JSON.stringify(score, null, 2), "utf8"));
@@ -278,6 +274,7 @@ function nettoyer(chemin) {
  * @param {DemandeDeChant} [options]
  * @param {(ligne: string) => void} [surAvancement]
  * @param {ContexteRessources} [contexte]
+ * @returns {Promise<import("../types/canaux-des-moteurs").ReponseDe<"openutau:rendre">>}
  */
 async function rendre(options = {}, surAvancement, contexte) {
   const binaire = cheminBinaire(contexte);
@@ -330,7 +327,7 @@ async function rendre(options = {}, surAvancement, contexte) {
     const phonemes = parties.flatMap((partie) => (partie.phonemes ?? [])
       .filter((p) => p && typeof p.phoneme === "string")
       .map((p) => ({
-        phoneme: p.phoneme,
+        phoneme: /** @type {string} */ (p.phoneme),
         ms: Number(p.ms ?? 0),
         endMs: Number(p.end_ms ?? p.ms ?? 0),
         note: Number(p.note ?? 0),

@@ -17,7 +17,7 @@
 // l'original, non à la copie réduite qui a servi à les trouver.
 import { fiche } from "./fiche";
 import { mixdownMono } from "../audio/commun";
-import { garderIntervalles, formaterTours, locuteursDe, type Tour } from "../audio/parole-datee";
+import { garderIntervalles, formaterTours, locuteursDe } from "../audio/parole-datee";
 import type { FicheAudio } from "../audio/types-domaine";
 import { traduire } from "../i18n";
 import { avecDoc } from "./notices";
@@ -28,6 +28,7 @@ import { resamplerVers16k } from "./sherpa-asr";
 import { parametreCalcul } from "./parametre-calcul";
 import { relayerProgression } from "./progression-pont";
 import type { ContexteDeRelais } from "./progression-pont";
+import type { ReponseDe } from "../../types/canaux-des-moteurs";
 
 /** Les locuteurs qu'on peut demander : tous, ou l'un des quatre que le moteur distingue. */
 const LOCUTEURS = [
@@ -45,7 +46,7 @@ const MONTAGES = [
 
 const CANAL = "parole:diariser";
 
-const api = () => (globalThis as unknown as { api?: Record<string, (...a: unknown[]) => Promise<unknown>> }).api;
+const api = () => (globalThis as unknown as Window).api;
 
 /** Branche l'avancement du moteur sur celui du nœud, et rend de quoi se débrancher. */
 function suivre(ctx: ContexteDeRelais) {
@@ -138,12 +139,12 @@ export const fiches = ([
       const wav = await wavMono16k(audio);
 
       const debrancher = suivre(ctx);
-      let r: { ok: boolean; tours?: Tour[]; journal?: string };
+      let r: ReponseDe<"parole:diariser">;
       try {
         r = await pont.paroleDiariser({
           audio: wav,
           calcul: ctx.paramTexte("Calcul", "").trim(),
-        }) as typeof r;
+        });
       } catch (erreur) {
         return { valeurs: [null, null, null, null], erreur: true, message: messageEchecPont(erreur, CANAL) };
       } finally {

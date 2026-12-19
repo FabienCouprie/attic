@@ -15,6 +15,9 @@
 // LE REFUS EST RENDU EN FRANÇAIS, et c'est le but de ce module. Sans lui, le moteur s'arrête et
 // c'est sa phrase anglaise que le nœud montrerait, au bout d'un chargement de modèle pour rien.
 
+/** @typedef {import("../types/canaux-des-moteurs").DemandeA<"acestep:planifier">} DemandeDePlan */
+/** @typedef {import("../types/canaux-des-moteurs").DemandeA<"acestep:rendre">} DemandeDeRendu */
+
 /**
  * Les sept tâches du moteur. `source` dit qu'un audio source est exigé, `base` que le modèle
  * rapide ne suffit pas, `piste` qu'un nom de piste est exigé, `offerte` qu'un nœud la propose.
@@ -64,6 +67,8 @@ const MODELE_SFT = "acestep-v15-sft-Q6_K.gguf";
  *
  * UN PLAN QUI NOMME UN AUTRE FICHIER GARDE LE SIEN, et n'est pas refusé : seuls les débruiteurs que
  * le dépôt connaît sont jugés ici.
+ *
+ * @type {Record<string, string>}
  */
 const SANS_TACHES_DE_BASE = {
   [MODELE_RAPIDE]: "le modèle rapide rend un son incohérent",
@@ -81,6 +86,8 @@ const SANS_TACHES_DE_BASE = {
  * en laissant les deux champs absents : le moteur résout seul `steps=8, shift=3.0` sur le rapide et
  * `steps=50, shift=1.0` sur la base, et sur le SFT comme sur la base (relevé le 2026-12-09). C'est ce
  * que veut dire leur zéro côté nœud.
+ *
+ * @type {Record<string, string>}
  */
 const MODELES = { rapide: MODELE_RAPIDE, base: MODELE_BASE, sft: MODELE_SFT };
 
@@ -115,6 +122,8 @@ const MODELES = { rapide: MODELE_RAPIDE, base: MODELE_BASE, sft: MODELE_SFT };
  *
  * UN DÉBRUITEUR QUE LA TABLE NE CONNAÎT PAS NE REÇOIT RIEN : un plan peut nommer le sien, et le
  * moteur garde alors sa propre consigne.
+ *
+ * @type {Record<string, number>}
  */
 const GUIDAGE_DU_MODELE = { [MODELE_RAPIDE]: 1, [MODELE_BASE]: 7.5, [MODELE_SFT]: 7 };
 
@@ -154,6 +163,7 @@ const GUIDAGE_DU_MODELE = { [MODELE_RAPIDE]: 1, [MODELE_BASE]: 7.5, [MODELE_SFT]
  */
 const DCW_OFFICIEL = Object.freeze({ dcw_mode: "double", dcw_scaler: 0.05, dcw_high_scaler: 0.02 });
 
+/** @type {Record<string, { source: boolean, base: boolean, piste: boolean, offerte: boolean }>} */
 const TACHES = {
   text2music: { source: false, base: false, piste: false, offerte: true },
   cover: { source: true, base: false, piste: false, offerte: true },
@@ -184,6 +194,10 @@ const MODES = { generate: true, inspire: true, format: true };
  *
  * LES DEUX FORMES TIENNENT LA CONTRAINTE PAR CONSTRUCTION : dès que l'ajout est positif, la fin
  * est après le début, et le refus « end <= start » ne peut pas se produire.
+ *
+ * @param {string} cote  `avant`, ou tout autre nom pour la fin.
+ * @param {number} ajout
+ * @param {number} dureeSource
  */
 function plageProlongement(cote, ajout, dureeSource) {
   if (!Number.isFinite(ajout) || ajout <= 0) return null;
@@ -193,14 +207,19 @@ function plageProlongement(cote, ajout, dureeSource) {
     : { debut: dureeSource, fin: dureeSource + ajout };
 }
 
-/** La plage de retouche que les options demandent : donnée telle quelle, ou calculée. */
+/**
+ * La plage de retouche que les options demandent : donnée telle quelle, ou calculée.
+ *
+ * @param {Partial<DemandeDeRendu>} options
+ * @returns {{ debut: number, fin: number } | null}
+ */
 function plageDemandee(options) {
   if (options.prolongement) {
-    return plageProlongement(options.prolongement.cote, options.prolongement.ajout, options.dureeSource);
+    return plageProlongement(options.prolongement.cote, options.prolongement.ajout, /** @type {number} */ (options.dureeSource));
   }
   const { debut, fin } = options;
   if (!Number.isFinite(debut) || !Number.isFinite(fin)) return null;
-  return { debut, fin };
+  return /** @type {{ debut: number, fin: number }} */ ({ debut, fin });
 }
 
 /**
@@ -208,6 +227,10 @@ function plageDemandee(options) {
  *
  * LE PLAN REÇU N'EST JAMAIS MODIFIÉ : un plan se rend plusieurs fois, et deux rendus de tâches
  * différentes ne doivent pas se contaminer par l'objet qu'ils partagent.
+ *
+ * @param {Record<string, unknown>} plan
+ * @param {Partial<DemandeDeRendu>} [options]
+ * @returns {{ ok: true, plan: Record<string, any> } | { ok: false, erreur: string }}
  */
 function appliquerTache(plan, options = {}) {
   const tache = options.tache || "text2music";
@@ -219,6 +242,7 @@ function appliquerTache(plan, options = {}) {
 
   // LE DÉBRUITEUR SUIT LA TÂCHE, et non l'appelant : c'est ici que se trouve le relevé de ce que
   // chacune réclame, et un nœud n'a donc pas à nommer un fichier de modèle.
+  /** @type {Record<string, any>} */
   const sortie = { synth_model: fiche.base ? MODELE_BASE : MODELE_RAPIDE, ...plan, task_type: tache };
   if (options.modele !== undefined && options.modele !== "") {
     if (!Object.hasOwn(MODELES, options.modele)) {
@@ -227,14 +251,14 @@ function appliquerTache(plan, options = {}) {
     sortie.synth_model = MODELES[options.modele];
   }
   // ZÉRO NE POSE RIEN, et le moteur prend alors la valeur du modèle : voir `MODELES`.
-  if (Number.isFinite(options.pas) && options.pas > 0) sortie.inference_steps = options.pas;
-  if (Number.isFinite(options.shift) && options.shift > 0) sortie.shift = options.shift;
+  if (Number.isFinite(options.pas) && /** @type {number} */ (options.pas) > 0) sortie.inference_steps = options.pas;
+  if (Number.isFinite(options.shift) && /** @type {number} */ (options.shift) > 0) sortie.shift = options.shift;
   // LE GUIDAGE SUIT LE MODÈLE quand le nœud ne le pose pas : voir `GUIDAGE_DU_MODELE`. Il se lit
   // APRÈS le choix du débruiteur, puisque c'est le fichier retenu qui décide. Un plan qui porte déjà
   // le sien le garde, comme il garde son modèle. ZÉRO N'EST PAS UNE CONSIGNE, ni dans les options ni
   // dans le plan : le moteur le lirait comme 1,0, sur la base aussi.
   const guidageDuPlan = Number.isFinite(sortie.guidance_scale) && sortie.guidance_scale > 0;
-  if (Number.isFinite(options.guidage) && options.guidage > 0) sortie.guidance_scale = options.guidage;
+  if (Number.isFinite(options.guidage) && /** @type {number} */ (options.guidage) > 0) sortie.guidance_scale = options.guidage;
   else if (!guidageDuPlan && Object.hasOwn(GUIDAGE_DU_MODELE, sortie.synth_model)) {
     sortie.guidance_scale = GUIDAGE_DU_MODELE[sortie.synth_model];
   }
@@ -277,7 +301,11 @@ function appliquerTache(plan, options = {}) {
   return { ok: true, plan: sortie };
 }
 
-/** Le mode de planification, ou néant s'il n'est pas de ceux que le moteur connaît. */
+/**
+ * Le mode de planification, ou néant s'il n'est pas de ceux que le moteur connaît.
+ *
+ * @param {string} [mode]
+ */
 function modeValide(mode) {
   if (!mode) return null;
   return Object.hasOwn(MODES, mode) ? mode : null;
@@ -297,10 +325,12 @@ const TEMPO_DU_PLAN = Object.freeze({ min: 30, max: 300 });
  * ZÉRO, UN NOMBRE NÉGATIF OU CE QUI N'EST PAS UN NOMBRE NE DEMANDENT RIEN : le champ reste absent, et
  * la requête est celle d'avant ce réglage. Une valeur posée est ARRONDIE, parce que le moteur lit un
  * entier et tronquerait 72,6 en 72, puis ramenée entre les bornes.
+ *
+ * @param {number} [tempo]
  */
 function tempoDemande(tempo) {
-  if (!Number.isFinite(tempo) || tempo <= 0) return null;
-  return Math.min(TEMPO_DU_PLAN.max, Math.max(TEMPO_DU_PLAN.min, Math.round(tempo)));
+  if (!Number.isFinite(tempo) || /** @type {number} */ (tempo) <= 0) return null;
+  return Math.min(TEMPO_DU_PLAN.max, Math.max(TEMPO_DU_PLAN.min, Math.round(/** @type {number} */ (tempo))));
 }
 
 /**
@@ -315,6 +345,8 @@ function tempoDemande(tempo) {
  * LE TEMPO N'EST ÉCRIT QUE S'IL EST DEMANDÉ. Sans lui, le planificateur écrit le sien, sans rapport
  * avec la description : relevé le 2026-12-07 sur onze plans, 188, 100, 158, 111, 136, 30 et 37
  * battements par minute pour « slow », « calm » ou « ballad ». Voir `tempoDemande`.
+ *
+ * @param {DemandeDePlan} [options]
  */
 function requetePlanification(options = {}) {
   const graine = Number(options.graine);

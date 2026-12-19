@@ -24,10 +24,11 @@ import { PARAMETRE_CALCUL } from "./parametre-calcul";
 import { LANGUE_AUTO, choixLangues } from "../core/langues";
 import { relayerProgression } from "./progression-pont";
 import type { ContexteDeRelais } from "./progression-pont";
+import type { EchecDe, ReponseDe } from "../../types/canaux-des-moteurs";
 
 const CANAL = "chatterbox:cloner";
 
-const api = () => (globalThis as unknown as { api?: Record<string, (...a: unknown[]) => Promise<unknown>> }).api;
+const api = () => (globalThis as unknown as Window).api;
 
 /** Branche l'avancement du moteur sur celui du nœud, et rend de quoi se débrancher. */
 function suivre(ctx: ContexteDeRelais) {
@@ -43,15 +44,6 @@ function suivre(ctx: ContexteDeRelais) {
  */
 const LANGUES = [LANGUE_AUTO, "fr", "en", "es", "de", "it", "pt"];
 
-/** Ce que le pont rend. `memoire` n'est posé que sur un refus de mémoire du moteur. */
-export interface ReponseClonage {
-  ok: boolean;
-  donnees?: Uint8Array;
-  releves?: { rtf: number | null };
-  journal?: string;
-  memoire?: { peripherique: string | null; octets: number | null } | null;
-}
-
 /** Un nombre écrit dans la langue courante, virgule ou point selon le cas. */
 const nb = (v: number, d = 1) => (langueCourante() === "en" ? v.toFixed(d) : v.toFixed(d).replace(".", ","));
 
@@ -63,7 +55,7 @@ const nb = (v: number, d = 1) => (langueCourante() === "en" ? v.toFixed(d) : v.t
  * le réglage qui désigne un autre périphérique. Le pont lit le refus par `memoireRefusee`, et il se
  * dit ici dans la langue de l'interface, en gibioctets.
  */
-export function messageDEchecClonage(r: ReponseClonage): string {
+export function messageDEchecClonage(r: Omit<EchecDe<"chatterbox:cloner">, "ok"> & { ok: boolean }): string {
   const m = r.memoire;
   if (!m) return (r.journal ?? "").slice(-240);
   return m.peripherique == null || m.octets == null
@@ -161,14 +153,14 @@ export const fiches = ([
       await annoncerModele(ctx, "cloner-voix", traduire("progress.chargement_du_mod_le"));
       const debrancher = suivre(ctx);
       try {
-        let r: ReponseClonage;
+        let r: ReponseDe<"chatterbox:cloner">;
         try {
           r = await pont.chatterboxCloner({
             voix, texte,
             langue: ctx.paramTexte("Langue", "").trim(),
             transcription: ctx.paramTexte("Transcription de l'extrait", "").trim(),
             calcul: ctx.paramTexte("Calcul", "").trim(),
-          }) as typeof r;
+          });
         } catch (erreur) {
           // Même cas que pour les autres nœuds à moteur : le canal peut manquer au processus
           // principal quand il est plus vieux que le préchargement. Voir `pont-electron.ts`.

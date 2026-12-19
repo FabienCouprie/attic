@@ -29,6 +29,7 @@ import { fiches as variantes } from "./chanson-variantes";
 import { fiches as accompagnement } from "./chanson-accompagnement";
 import { fiches as compositionDePlan } from "./composer-plan";
 import { choixLangues } from "../core/langues";
+import type { ReponseDe } from "../../types/canaux-des-moteurs";
 
 const locales = ([
   fiche({
@@ -109,7 +110,7 @@ const locales = ([
       await annoncerModele(ctx, "planifier-chanson", traduire("progress.chanson.modeles"));
       const debrancher = suivre(ctx);
       try {
-        let r: { ok: boolean; plan?: string; journal?: string };
+        let r: ReponseDe<"acestep:planifier">;
         try {
           r = await pont.acestepPlanifier({
             description: typeof entreeDescription === "string" && entreeDescription.trim()
@@ -121,7 +122,7 @@ const locales = ([
             langue: ctx.paramTexte("Langue du chant", "fr"),
             graine: ctx.paramNombre("Graine", -1),
             peripherique: ctx.paramTexte("Calcul", "").trim(),
-          }) as typeof r;
+          });
         } catch (erreur) {
           // L'APPEL LUI-MÊME PEUT ÉCHOUER, et pas seulement le travail demandé : un processus
           // principal plus vieux que le préchargement ne porte pas le canal. Voir `pont-electron.ts`.
@@ -231,7 +232,7 @@ const locales = ([
       const timbre = await octetsWav(ctx.entree(2));
       const debrancher = suivre(ctx);
       try {
-        let r: { ok: boolean; donnees?: Uint8Array; nom?: string; journal?: string };
+        let r: ReponseDe<"acestep:rendre">;
         try {
           r = await pont.acestepRendre({
             plan,
@@ -245,7 +246,7 @@ const locales = ([
             tuile: ctx.paramNombre("Tuile du décodeur", 256),
             recouvrement: ctx.paramNombre("Recouvrement", 32),
             ...guidageDe(ctx),
-          }) as typeof r;
+          });
         } catch (erreur) {
           // Même cas que pour la planification : le canal peut manquer au processus principal.
           return { valeurs: [null], erreur: true, message: messageEchecPont(erreur, CANAL_RENDRE) };

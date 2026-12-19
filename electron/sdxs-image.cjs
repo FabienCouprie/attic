@@ -146,6 +146,10 @@ function chwToRgba(raw, size) {
   return rgba;
 }
 
+/**
+ * @param {{ prompt: string, seed?: number, modelDir?: string | null, calcul?: string, onProgress?: (etape: string) => void }} options
+ * @returns {Promise<{ rgba: Buffer<ArrayBuffer>, width: number, height: number, seed: number }>}
+ */
 async function generate(options) {
   const { prompt, seed = Math.floor(Math.random() * 2 ** 32), modelDir, onProgress, calcul = "auto" } = options;
 

@@ -95,15 +95,6 @@ export function lireChamps<N extends string>(ctx: ContexteQuiDeclare<N, Reglages
 /** Le tokeniseur du texte, lu une fois par paquet : il ne change qu'avec lui. */
 const tokeniseurs = new Map<string, ModeleSentencePiece>();
 
-interface ApiText2midi {
-  text2midiOuvrir(o: { precision: string; calcul: string }): Promise<{
-    ok: boolean; erreur?: string; jetons: string[]; spiece: Uint8Array; fournisseur: string; paquet: string;
-  }>;
-  text2midiEncoder(o: { precision: string; calcul: string; ids: number[] }): Promise<{ ok: boolean; erreur?: string; numero: number }>;
-  text2midiPas(o: { numero: number; jetons: readonly number[] }): Promise<{ ok: boolean; erreur?: string; logits: Float32Array }>;
-  text2midiLiberer(o: { numero: number }): Promise<unknown>;
-}
-
 const echec = (message: string) => ({ valeurs: [null], erreur: true, message });
 
 const instrument = <N extends (typeof NUMEROS_INSTRUMENT)[number]>(n: N) => reglagePartage({
@@ -183,11 +174,11 @@ export const fiches: FicheAudio[] = ([
         docEn: "Fixes the draw. At zero, a seed is drawn at each run, and the message gives it." },
     ],
     async executer(ctx) {
-      const pont = (typeof window !== "undefined" ? (window as unknown as { api?: Partial<ApiText2midi> }).api : null) ?? null;
+      const pont = (typeof window !== "undefined" ? window.api : null) ?? null;
       if (!pont?.text2midiOuvrir || !pont.text2midiEncoder || !pont.text2midiPas || !pont.text2midiLiberer) {
         return echec(en() ? "This node requires the desktop application." : "Ce composant demande l'application de bureau.");
       }
-      const api = pont as ApiText2midi;
+      const api = pont;
       const entree = ctx.entree(0);
       const prompt = typeof entree === "string" && entree.trim() ? entree.trim() : ctx.paramTexte("Prompt", PROMPT_DEFAUT);
       const precision = ctx.paramTexte("Précision", "fp32") === "fp16" ? "fp16" : "fp32";

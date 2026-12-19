@@ -8,6 +8,7 @@ import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
 import { traduire } from "../i18n";
 import { avecDoc } from "./notices";
+import type { DemandeA, ReponseDe } from "../../types/canaux-des-moteurs";
 
 // `format` : forçage de sortie côté décodeur Ollama ("json", ou un schéma
 // JSON complet sur les versions récentes). Contrairement à une consigne dans
@@ -20,11 +21,11 @@ import { avecDoc } from "./notices";
 // `keepAlive` : combien de temps Ollama garde le modèle chargé après la réponse, en secondes. Zéro le
 // décharge aussitôt, ce qu'il faut quand un autre moteur a besoin de la carte juste après (voir
 // `moss-mise-en-page.ts`) ; absent, le serveur garde le sien, cinq minutes.
-export interface OptsOllama { model: string; prompt: string; thinking?: boolean; options?: Record<string, unknown>; timeout?: number; format?: "json" | Record<string, unknown>; keepAlive?: number }
-export interface RepOllama { reponse?: string; erreur?: string }
+export type OptsOllama = DemandeA<"ollama:generer">;
+export type RepOllama = ReponseDe<"ollama:generer">;
 
 export async function ollamaGenerer(opts: OptsOllama): Promise<RepOllama> {
-  const api = (window as unknown as { api?: { ollamaGenerer?: (o: OptsOllama) => Promise<RepOllama> } }).api;
+  const api = window.api;
   if (api?.ollamaGenerer) return api.ollamaGenerer(opts); // Electron : passe par le main
   try {
     const r = await fetch("http://127.0.0.1:11434/api/chat", {
@@ -51,7 +52,7 @@ export async function ollamaGenerer(opts: OptsOllama): Promise<RepOllama> {
   }
 }
 
-export interface RepModelesOllama { modeles?: string[]; erreur?: string }
+export type RepModelesOllama = ReponseDe<"ollama:modeles">;
 
 /**
  * La liste des modèles installés.
@@ -62,7 +63,7 @@ export interface RepModelesOllama { modeles?: string[]; erreur?: string }
  * serveur répondait très bien. Dans l'application rien ne change, c'est toujours le pont qui sert.
  */
 export async function ollamaModeles(): Promise<RepModelesOllama> {
-  const api = (window as unknown as { api?: { ollamaModeles?: () => Promise<RepModelesOllama> } }).api;
+  const api = window.api;
   if (api?.ollamaModeles) return api.ollamaModeles();
   try {
     const r = await fetch("http://127.0.0.1:11434/api/tags");
