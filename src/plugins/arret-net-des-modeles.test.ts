@@ -82,8 +82,8 @@ const CAS: Cas[] = [
   { nom: "Sherpa, pendant la transcription", module: () => import("./sherpa-asr"), id: "sherpa-asr", entree: son,
     repondre: (m, w) => { if (m.type === "init") w.dire({ requestId: m.requestId, type: "ready" }); },
     la: (w) => w.postes.some((m) => m.type === "transcribe") },
-  { nom: "OCR, pendant le chargement", module: () => import("./ocr"), id: "ocr", entree: image, la: () => true },
-  { nom: "OCR, pendant la lecture", module: () => import("./ocr"), id: "ocr", entree: image, pret: true },
+  { nom: "OCR, pendant le chargement", module: () => import("./ocr"), id: "ocr", entree: image, worker: "tesseract", la: () => true },
+  { nom: "OCR, pendant la lecture", module: () => import("./ocr"), id: "ocr", entree: image, worker: "tesseract", pret: true },
 ];
 
 /** Le worker du cas, une fois le nœud arrivé là où on veut l'arrêter. ATTENDU PAR SON ÉTAT, jamais par un délai. */
@@ -91,7 +91,7 @@ const arrive = (cas: Cas, sauf: ReadonlySet<FauxWorker> = new Set()) => vi.waitF
   const w = FauxWorker.tous.find((x) => !sauf.has(x) && (!cas.worker || x.url.includes(cas.worker)));
   if (!w || !(cas.la ?? ((x) => x.postes.length > 0))(w)) throw new Error("le modèle n'a pas été lancé");
   return w;
-}, { timeout: 5000, interval: 5 });
+}, { timeout: 30000, interval: 5 });
 
 async function lancer(cas: Cas, signal: AbortSignal, journal: string[] = []) {
   const fiches = (await cas.module()).fiches as { id: string; executer(ctx: unknown): Promise<unknown> }[];
@@ -116,6 +116,8 @@ describe("« Arrêter » termine le modèle de chaque nœud", () => {
   it.each(CAS)("$nom", async (cas) => {
     FauxWorker.repondre = cas.repondre ?? null;
     tesseract.pret = cas.pret ?? false;
+    // LE MODULE SE CHARGE AVANT L'ATTENTE : à froid et sous charge, il prend à lui seul plus de cinq secondes.
+    await cas.module();
     const arret = new AbortController();
     const issue = lancer(cas, arret.signal).then((v) => ({ rendu: v }), (e: unknown) => ({ erreur: e }));
     const w = await arrive(cas);
