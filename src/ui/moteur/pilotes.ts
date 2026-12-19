@@ -235,17 +235,21 @@ export function creerPilotesDePasse({ lancerUnePasse, graphe, cache, arretDuLot 
     const api = window.api;
     const orch = servicesOrchestration();
     const dossiers = new Map<string, readonly unknown[]>();
+    // LE GRAPHE APLATI, ICI AUSSI, et pour la raison que donne `lancerBoucleValeur` : un début s'apparie
+    // au lot par l'identifiant de son exécution, `outil1::d` dans un méta. Lu sur le canevas, où un outil
+    // n'est qu'un nœud, un début rangé dedans ne menait aucun lot, et son dossier n'était pas lu.
     // DEUX QUESTIONS, ET NON UNE : le lot lisait le graphe avant de lire ses dossiers, puis de nouveau
     // après, et un nœud ajouté pendant la lecture comptait pour le plan. Chaque instant garde la sienne.
-    const avant = graphe().noeuds as NoeudG[];
+    const avant = aplatir(graphe()).noeuds;
     for (const d of orch.dossiersALire(avant)) {
       if (dossiers.has(d)) continue;
       const extensions = orch.extensionsALire(avant, d);
       dossiers.set(d, api?.lireDossier ? orch.fichiersUtiles(await api.lireDossier(d, extensions && { extensions: [...extensions] })) : []);
     }
-    const plan = planifierLot(graphe().noeuds as NoeudG[], (d) => (dossiers.get(d) ?? []) as never);
+    const { noeuds } = aplatir(graphe());
+    const plan = planifierLot(noeuds, (d) => (dossiers.get(d) ?? []) as never);
 
-    // Le cas courant est celui-ci, et il ne doit rien coûter : pas de lot, une passe, rien de plus.
+    // Le cas courant est celui-ci, et il ne coûte qu'un parcours du graphe : pas de lot, une passe, rien de plus.
     if (!plan) {
       publierLot(null);
       return lancerBoucleValeur(noeudPrioritaireId, perimetre, jeton);
@@ -262,7 +266,7 @@ export function creerPilotesDePasse({ lancerUnePasse, graphe, cache, arretDuLot 
     let auBout = false;
     // LES GRAINES DU LOT : son réglage « Graines », et des bases pour tous les fichiers, qu'une graine
     // à zéro tirée une fois rejoue en entier.
-    const modeDuLot = grainesDeLaBoucle((graphe().noeuds as NoeudG[]).find((n) => n.id === plan.debutId), REGLAGE_GRAINES, GRAINES_PAR_TOUR);
+    const modeDuLot = grainesDeLaBoucle(noeuds.find((n) => n.id === plan.debutId), REGLAGE_GRAINES, GRAINES_PAR_TOUR);
     const basesDuLot = new Map<string, number>();
     try {
       for (let index = 0; index < plan.passes; index++) {
@@ -271,15 +275,12 @@ export function creerPilotesDePasse({ lancerUnePasse, graphe, cache, arretDuLot 
         // Le début de boucle et tout son aval doivent rejouer : leur empreinte n'a pas bougé d'une
         // passe à l'autre — le nœud n'a ni entrée ni paramètre qui change —, et le cache les
         // sauterait donc tous, le lot rendant trente fois le premier fichier.
-        cache.oublier([plan.debutId]);
-        cache.oublier(descendants(plan.debutId, graphe().aretes as AreteG[]));
-        if (plan.parNombre) {
-          // CE QUI ALIMENTE LES FINS AUSSI, ET JUSQUE DANS UN MÉTA : le corps se lit sur le graphe
-          // aplati, et s'oublie par le nœud visible, qui emporte ses internes et ses copies de boucle.
-          const aplati = aplatir(graphe());
-          const corps = corpsDuLot(plan.debutId, true, aplati.noeuds, aplati.aretes);
-          cache.oublierAvecMetas(new Set([...corps].map((id) => id.split("::")[0])));
-        }
+        const aplati = aplatir(graphe());
+        const corps = corpsDuLot(plan.debutId, plan.parNombre, aplati.noeuds, aplati.aretes);
+        cache.oublier(corps);
+        // CE QUI ALIMENTE LES FINS D'UN LOT PAR NOMBRE AUSSI, par le nœud visible, qui emporte ses
+        // internes et ses copies de boucle.
+        if (plan.parNombre) cache.oublierAvecMetas(new Set([...corps].map((id) => id.split("::")[0])));
         // CHAQUE FICHIER PASSE PAR LE PILOTE DES BOUCLES, ET NON PAR UNE PASSE NUE — relevé par
         // Fabien. Cette ligne appelait `lancerUnePasse` directement, si bien qu'une boucle par voix,
         // par créneau ou par cercle posée dans un graphe mené par lot n'était jamais PLANIFIÉE : le

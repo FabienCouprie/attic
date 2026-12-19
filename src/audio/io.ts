@@ -1,4 +1,5 @@
 // audio/io.ts — Extrait de l'ancien monolithe DSP.
+import { decoderAiff, estAiff } from "./aiff";
 import { reechantillonnerParLeNavigateur } from "./convertir-frequence";
 import { creerQuantificateur } from "./dither";
 import { dispositionDe } from "./multicanal";
@@ -47,6 +48,8 @@ async function decoderOctets(donnees: ArrayBuffer, ctx: BaseAudioContext): Promi
   const decodeur = f && f !== ctx.sampleRate ? new OfflineAudioContext(1, 1, f) : ctx;
   // Trop long, il serait refusé sans dire pourquoi : voir `duree-decodable.ts`.
   verifierLongueurDecodable(donnees, decodeur.sampleRate);
+  // Le navigateur refuse l'AIFF : Attic le lit lui-même, à sa fréquence aussi.
+  if (estAiff(donnees)) return decoderAiff(donnees, f);
   return decodeur.decodeAudioData(donnees);
 }
 

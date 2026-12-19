@@ -341,7 +341,7 @@ This component writes a song's complete plan from a short sentence, and returns 
 
 *Loads an audio file and passes it to its output.*
 
-Loads an audio file (WAV, MP3, FLAC, OGG…) from the inspector and decodes it into a signal usable by other blocks. From a WAV, the BWF « bext » chunk is read when there is one: the message then states the time of the first sample, the one the recorder noted, with its name and the date. Two takes made on the same day can thus be placed relative to each other without aligning them by ear. The time is computed at the file's own rate, which is not always the decoding rate. A start at zero is not announced: the standard has the field filled even without a clock, and most studio files leave zero there.
+Loads an audio file (WAV, AIFF, MP3, FLAC, OGG…) from the inspector and decodes it into a signal usable by other blocks. An AIFF is read when it is uncompressed, in 8, 16, 24 or 32 bits or in floating point. From a WAV, the BWF « bext » chunk is read when there is one: the message then states the time of the first sample, the one the recorder noted, with its name and the date. Two takes made on the same day can thus be placed relative to each other without aligning them by ear. The time is computed at the file's own rate, which is not always the decoding rate. A start at zero is not announced: the standard has the field filled even without a clock, and most studio files leave zero there.
 
 | Port | Name | Type | |
 |---|---|---|---|

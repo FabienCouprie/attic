@@ -14,6 +14,9 @@
 // LA LONGUEUR COMPTÉE EST CELLE DU SON DÉCODÉ, à la fréquence du contexte qui décode : un fichier
 // rééchantillonné vers le haut s'allonge d'autant. L'appelant donne donc cette fréquence.
 //
+// L'AIFF GARDE LA MÊME BORNE, bien qu'Attic le lise lui-même depuis le 2026-12-19 (`aiff.ts`) : au
+// même son, en WAV ou en AIFF, la même réponse.
+//
 // SEULS LES FORMATS DONT L'EN-TÊTE DONNE LA LONGUEUR sont lus : le WAV (et le RF64, fait pour les
 // fichiers de plus de 4 Gio), l'AIFF et le FLAC. Un MP3, un Ogg ou un MP4 ne la portent pas de façon
 // sûre ; ils passent, et leur refus éventuel reçoit le message général de `echecs-lisibles.ts`. Un

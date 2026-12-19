@@ -295,6 +295,9 @@ describe("le pilote de graphe", () => {
     //
     // LES BOUCLES DE COLLECTION Y PRENNENT `semerEtLancer` ET `etatDesNoeuds`, dans l'application
     // construite : le lot écrit sur un vrai disque, et ce sont ses fichiers qui se relisent.
+    //
+    // LES DOSSIERS MAL LUS Y PRENNENT LES DEUX MÊMES : un début rangé dans un outil et un corpus écrivent
+    // sur un vrai disque, et un AIFF posé sur « Entrée audio » se calcule puis s'entend.
     expect(appelants.sort(), "les appelants déclarés du pilote")
       .toEqual(["billard-sonore-dans-application.spec.ts",
         "boucle-dans-lot-dans-application.spec.ts",
@@ -304,6 +307,7 @@ describe("le pilote de graphe", () => {
         "compositeur-dans-application.spec.ts", "conteneurs-dans-application.spec.ts",
         "copier-coller-annotations-dans-application.spec.ts",
         "copies-remises-a-zero-dans-application.spec.ts",
+        "dossiers-mal-lus-dans-application.spec.ts",
         "ecrire-metadonnees-audio.spec.ts",
         "empreintes-exemples.spec.ts", "executer.spec.ts",
         "frequence-de-travail-dans-application.spec.ts", "gel-de-conversion-dans-application.spec.ts",

@@ -11,6 +11,7 @@
 // pas lire l'en-tête garde l'ancien comportement, 48 kHz — mieux vaut une conversion connue qu'un
 // échec.
 
+import { decoderAiff, estAiff } from "./aiff";
 import { contexteDecodage } from "./commun";
 import { verifierLongueurDecodable } from "./duree-decodable";
 
@@ -131,5 +132,7 @@ export async function decoderSansReechantillonner(octets: ArrayBuffer): Promise<
   const ctx = f ? new OfflineAudioContext(1, 1, f) : contexteDecodage();
   // Trop long, il serait refusé sans dire pourquoi : voir `duree-decodable.ts`.
   verifierLongueurDecodable(octets, ctx.sampleRate);
+  // Le navigateur refuse l'AIFF : Attic le lit lui-même, voir `aiff.ts`.
+  if (estAiff(octets)) return decoderAiff(octets, f);
   return ctx.decodeAudioData(octets);
 }

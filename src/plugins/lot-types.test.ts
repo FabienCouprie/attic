@@ -3,11 +3,17 @@
 // `boucles-de-collection.test.ts` mène des lots entiers par le vrai moteur ; ici se tiennent les
 // décisions prises avant la première passe, et celles que le moteur ne montre pas : à quel moment le
 // fichier rassemblé se réécrit, et quand une fin doit attendre.
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { afterEach, describe, expect, it } from "vitest";
+import type { PontDesFichiers } from "../../types/canaux-des-fichiers";
 import { boucleInacheveePour, PASSES_MAX_BOUCLE, publierBoucles } from "./boucleSequencesGlobal";
 import { rassembleurEnReecriture } from "./lot-reecriture";
 import {
-  FICHE_LOT_DEBUT, FICHE_LOT_MIDI_DEBUT, FICHE_LOT_NOMBRE_DEBUT, FICHE_LOT_SEQUENCE_DEBUT, FICHES_LOT_DEBUT, FICHES_LOT_FIN,
+  EXTENSIONS_AUDIO, EXTENSIONS_MIDI, EXTENSIONS_SEQUENCE, FICHE_LOT_DEBUT, FICHE_LOT_MIDI_DEBUT, FICHE_LOT_NOMBRE_DEBUT, FICHE_LOT_SEQUENCE_DEBUT, FICHES_LOT_DEBUT, FICHES_LOT_FIN,
   nomDuResultat, piecesAFabriquer, PIECES_MAX, planifierLot,
 } from "./lotGlobal";
 import { ORCHESTRATION_AUDIO } from "./orchestration-domaine";
@@ -24,10 +30,28 @@ describe("le plan d'un lot selon son début", () => {
     expect(noms(FICHE_LOT_SEQUENCE_DEBUT)).toEqual(["a.midi", "b.mid", "c.musicxml", "d.mxl"]);
   });
 
-  it("LES EXTENSIONS NE SE DEMANDENT AU PONT QUE SI SA LISTE PAR DÉFAUT NE SUFFIT PAS", () => {
+  it.each([
+    [FICHE_LOT_DEBUT, EXTENSIONS_AUDIO], [FICHE_LOT_MIDI_DEBUT, EXTENSIONS_MIDI], [FICHE_LOT_SEQUENCE_DEBUT, EXTENSIONS_SEQUENCE],
+  ])("%s TROUVE CHAQUE FICHIER QU'IL ANNONCE, dans un vrai dossier lu par le vrai pont", async (fiche, annoncees) => {
+    // LA VRAIE LECTURE, parce que c'est elle qui mentait : sans extensions demandées, elle rend une
+    // liste à elle, où ni `.wave`, ni `.aif`, ni `.aiff` ne figurent. Un pont imité rendait tout.
+    const { listerDossier } = createRequire(import.meta.url)("../../electron/lister-dossier.cjs") as { listerDossier: PontDesFichiers["lireDossier"] };
+    const dossier = mkdtempSync(join(tmpdir(), "attic-lot-types-"));
+    try {
+      const tous = [...new Set([...EXTENSIONS_AUDIO, ...EXTENSIONS_SEQUENCE, ".txt"])];
+      for (const e of tous) writeFileSync(join(dossier, `un${e}`), "");
+      const noeuds = [n("d", fiche, { Dossier: dossier })];
+      const lus = await listerDossier(dossier, { extensions: [...ORCHESTRATION_AUDIO.extensionsALire(noeuds, dossier) ?? []] });
+      const plan = planifierLot(noeuds, () => ORCHESTRATION_AUDIO.fichiersUtiles(lus) as never)!;
+      expect(plan.fichiers.map((f) => f.nom).sort()).toEqual(annoncees.map((e) => `un${e}`).sort());
+    } finally {
+      rmSync(dossier, { recursive: true, force: true });
+    }
+  });
+
+  it("LES EXTENSIONS DEMANDÉES AU PONT SONT CELLES DE TOUS LES DÉBUTS DU DOSSIER", () => {
     const lire = (...fiches: string[]) => ORCHESTRATION_AUDIO.extensionsALire(fiches.map((f, i) => n(String(i), f, { Dossier: "D" })), "D");
-    expect(lire(FICHE_LOT_DEBUT)).toBeUndefined();
-    expect(lire(FICHE_LOT_SEQUENCE_DEBUT)).toContain(".musicxml");
+    expect(lire(FICHE_LOT_DEBUT)).toEqual(EXTENSIONS_AUDIO);
     // Deux débuts sur un même dossier, lu une fois : il faut les extensions des deux.
     const deux = lire(FICHE_LOT_DEBUT, FICHE_LOT_SEQUENCE_DEBUT)!;
     expect(deux).toEqual(expect.arrayContaining([".wav", ".mid", ".mxl"]));

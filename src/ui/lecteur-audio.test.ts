@@ -11,8 +11,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
+import { APERCU_AUDIO } from "../plugins/apercu-domaine";
 import { LecteurAudio, erreurDeRendu } from "./lecteur-audio";
 import { NIVEAU_ECOUTE } from "./niveau-ecoute";
+import { configurerServicesApercu, oublierServicesApercu } from "./services-apercu";
 
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -57,6 +59,8 @@ afterEach(() => {
   racine = null;
   hote?.remove();
   erreurs.length = 0;
+  vi.unstubAllGlobals();
+  oublierServicesApercu();
 });
 
 describe("erreurDeRendu", () => {
@@ -116,6 +120,54 @@ describe("LecteurAudio quand le rendu tombe", () => {
     const l = monter();
     l.tomber(RENDU);
     expect(erreurs).toContainEqual(["[audio player] error", "3 PipelineStatus::AUDIO_RENDERER_ERROR: audio render error", "blob:file:///apercu"]);
+  });
+});
+
+describe("LecteurAudio devant un AIFF, que le navigateur refuse", () => {
+  // Le refus mesuré le 2026-12-19 dans Electron 43.9.2, sur de vrais AIFF.
+  const REFUS = { code: 4, message: "PipelineStatus::DEMUXER_ERROR_COULD_NOT_OPEN: FFmpegDemuxer: open context failed" };
+  // Huit trames stéréo écrites par libsndfile : voir `audio/aiff.test.ts`.
+  const AIFF = Buffer.from("Rk9STQAAAE5BSUZGQ09NTQAAABIAAgAAAAgAEEAOrEQAAAAAAABTU05EAAAAKAAAAAAAAAAAAAAAZAAB/zj//wEsQAD+cMAAAfR///2ogAACvDA5/OA=", "base64");
+
+  function surUneSource(octets: Uint8Array) {
+    configurerServicesApercu(APERCU_AUDIO);
+    const wavs: Blob[] = [];
+    vi.stubGlobal("fetch", vi.fn(async () => ({ arrayBuffer: async () => new Uint8Array(octets).buffer })));
+    vi.stubGlobal("OfflineAudioContext", class { sampleRate = 44100; });
+    const creer = vi.spyOn(URL, "createObjectURL").mockClear().mockImplementation((b) => { wavs.push(b as Blob); return "blob:file:///wav"; });
+    const revoquer = vi.spyOn(URL, "revokeObjectURL").mockClear().mockImplementation(() => {});
+    hote = document.createElement("div");
+    document.body.appendChild(hote);
+    racine = createRoot(hote);
+    act(() => racine!.render(createElement(LecteurAudio, { src: "blob:file:///prise.aif" })));
+    const l = piloter(hote.querySelector("audio")!);
+    return { ...l, wavs, creer, revoquer, adresse: () => hote.querySelector("audio")!.getAttribute("src") };
+  }
+  const laisserConvertir = () => act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+
+  it("LE MÊME SON LUI EST DONNÉ EN WAV, sans erreur au journal, et l'adresse est rendue à la fin", async () => {
+    const l = surUneSource(AIFF);
+    l.tomber(REFUS);
+    await laisserConvertir();
+    expect(l.adresse()).toBe("blob:file:///wav");
+    const wav = new Uint8Array(await l.wavs[0].arrayBuffer());
+    expect([String.fromCharCode(...wav.slice(0, 4)), wav.length]).toEqual(["RIFF", 44 + 8 * 4]);
+    expect(erreurs).toEqual([]);
+    act(() => racine!.unmount());
+    racine = null;
+    expect(l.revoquer).toHaveBeenCalledWith("blob:file:///wav");
+  });
+
+  it("UNE AUTRE SOURCE REFUSÉE garde son erreur, dite une fois, et n'est tentée qu'une fois", async () => {
+    const l = surUneSource(new Uint8Array(64));
+    l.tomber(REFUS);
+    await laisserConvertir();
+    expect(l.adresse()).toBe("blob:file:///prise.aif");
+    expect(erreurs).toEqual([["[audio player] error", `4 ${REFUS.message}`, "blob:file:///prise.aif"]]);
+    expect(l.creer).not.toHaveBeenCalled();
+    l.tomber(REFUS);
+    await laisserConvertir();
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
   });
 });
 

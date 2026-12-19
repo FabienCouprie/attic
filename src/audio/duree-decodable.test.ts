@@ -161,9 +161,11 @@ describe("les deux décodeurs refusent AVANT `decodeAudioData`", () => {
   });
 
   it("UN FICHIER DANS LA BORNE va au décodeur, et `verifierLongueurDecodable` se tait", async () => {
-    expect(() => verifierLongueurDecodable(aiff(44100, 60 * 44100), 44100)).not.toThrow();
+    // Un FLAC, et non plus un AIFF : depuis le 2026-12-19, l'AIFF ne va plus au décodeur du
+    // navigateur, qui le refuse (`aiff.ts`).
+    expect(() => verifierLongueurDecodable(flac(44100, 60 * 44100), 44100)).not.toThrow();
     const decodeAudioData = vi.fn(async () => "décodé");
     const ctx = { sampleRate: 44100, decodeAudioData } as unknown as BaseAudioContext;
-    await expect(decoderBlob(new Blob([aiff(44100, 60 * 44100)]), ctx)).resolves.toBe("décodé");
+    await expect(decoderBlob(new Blob([flac(44100, 60 * 44100)]), ctx)).resolves.toBe("décodé");
   });
 });

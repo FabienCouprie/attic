@@ -5,6 +5,11 @@
 // l'application pour le tout). Ce fichier tient ce que les deux nœuds font de leurs passes.
 
 import { afterEach, describe, expect, it } from "vitest";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { PontDesFichiers } from "../../types/canaux-des-fichiers";
 import { registre } from "../audio/adaptateur";
 import "./catalogue-pret";
 import { lancerFiche, type FicheLancable } from "../audio/lancer-fiche";
@@ -81,6 +86,30 @@ describe("Fabriquer un corpus", () => {
     const lignes = s.at(-1)!.journal.split("\n");
     expect(lignes[1]).toBe("piece-002 · 16 notes · 4 voix · Do♯ majeur · non écrite : existe déjà · piece-002.mid");
     expect(s.at(-1)!.corpus!.pieces.map((p) => p.source)).toEqual(["piece-001.mid", "piece-002", "piece-003.mid"]);
+  });
+
+  // LE DOSSIER EST VRAI, ET LA LISTE EST CELLE DU PROCESSUS PRINCIPAL. Une liste simulée rend ce que
+  // l'essai y met, et c'est par là que le défaut passait : la vraie ne porte, sans qu'on les demande,
+  // que l'audio et le MIDI, et un MusicXML déjà là était écrasé sous « Erreur ».
+  it.each([["midi", "mid"], ["musicxml", "musicxml"]])("« ERREUR » LAISSE INTACT UN FICHIER DÉJÀ LÀ, en %s", async (format, extension) => {
+    const { listerDossier } = createRequire(import.meta.url)("../../electron/lister-dossier.cjs") as { listerDossier: PontDesFichiers["lireDossier"] };
+    const dossier = mkdtempSync(join(tmpdir(), "attic-corpus-"));
+    try {
+      const deja = join(dossier, `piece-002.${extension}`);
+      writeFileSync(deja, "déjà là");
+      (globalThis as any).window = { api: {
+        ecrireFichier: async (chemin: string, donnees: Uint8Array) => { writeFileSync(chemin, donnees); return chemin; },
+        lireDossier: listerDossier,
+      } };
+      const s = await mener(3, { Format: format, Dossier: dossier });
+      expect(readFileSync(deja, "utf8")).toBe("déjà là");
+      expect(s.at(-1)!.journal.split("\n")[1]).toMatch(new RegExp(`· non écrite : existe déjà · piece-002\\.${extension}$`));
+      expect(readdirSync(dossier).sort()).toEqual([1, 2, 3].map((k) => `piece-00${k}.${extension}`));
+      await mener(3, { Format: format, Dossier: dossier, "Si le fichier existe": "ecraser" });
+      expect(readFileSync(deja, "utf8")).not.toBe("déjà là");
+    } finally {
+      rmSync(dossier, { recursive: true, force: true });
+    }
   });
 
   it("dit une écriture refusée dans le journal, sans perdre la pièce", async () => {

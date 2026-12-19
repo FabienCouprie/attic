@@ -30,6 +30,7 @@ const CLASSEES: Record<string, { appels: number; raison: string }> = {
   "ui/urls-medias.ts": { appels: 1, raison: "le registre lui-même" },
   "ui/correctif-resultat.ts": { appels: 2, raison: "l'aperçu et l'image d'un résultat, révoqués par le magasin des résultats" },
   "ui/refaire-apercus.ts": { appels: 2, raison: "un aperçu réécrit, qui révoque celui qu'il remplace" },
+  "ui/source-ecoutable.ts": { appels: 1, raison: "le WAV d'écoute d'un AIFF, tenu par le lecteur et révoqué par lui" },
   "ui/AtelierNode.tsx": { appels: 1, raison: "l'écoute d'un tampon, tenue par la vue et révoquée par elle" },
   "ui/dictee/useDictee.ts": { appels: 1, raison: "le code du module audio de la dictée, et non un média" },
   "ui/ecriture-projet.ts": { appels: 1, raison: "le téléchargement du projet en mode web, révoqué une seconde après le clic" },
