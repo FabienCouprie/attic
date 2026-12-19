@@ -31,6 +31,7 @@ const path = require("path");
 const { ecrireSurement, SANS_REGISTRE } = require("./ecriture-sure.cjs");
 const { ouvertureAutorisee, ecritureAutorisee, inscrireChemin } = require("./chemin-sur.cjs");
 const { declarerRacine, verdictRacine, racinesConnues } = require("./capacites-chemins.cjs");
+const { lecturePermise } = require("./partages.cjs");
 const { declarerDossierExemples, sousLesExemples, verdictExemple, messageDuDossier } = require("./exemples-proteges.cjs");
 const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { fenetreDe } = require("./fenetres.cjs");
@@ -219,13 +220,22 @@ function installerIpcFichiers({
     return resultat.filePaths[0];
   });
 
+  /**
+   * Le chemin d'une lecture, résolu ; `null` pour un dossier réseau jamais choisi ici (sécurité, D18-A), que
+   * la page reçoit alors comme un fichier absent. JUGÉ AVANT TOUT ACCÈS : voir `partages.cjs`.
+   *
+   * @param {string} chemin
+   * @param {{ dossier?: boolean }} [options]
+   */
+  const cheminALire = (chemin, options) => (lecturePermise(chemin, options) ? resoudreRessource(chemin, contexteRessources()) : null);
+
   // --- IPC : lister les fichiers audio d'un dossier ---
   // Sans options, l'audio et le MIDI du dossier même ; `options` demande d'autres extensions et la
   // descente dans les sous-dossiers (`lister-dossier.cjs`, 2026-12-08).
   ipcMain.handle("dossier:lire", async (_event, cheminDossier, options) => {
     try {
       // En production, résoudre les chemins relatifs vers resourcesPath
-      const chemin = resoudreRessource(cheminDossier, contexteRessources());
+      const chemin = cheminALire(cheminDossier, { dossier: true });
       // Un `null` (chemin vide ou sans racine) fait lever la lecture, et le `catch` rend `null` : le
       // transtypage ne le dit qu'à TypeScript.
       return await listerDossier(/** @type {string} */ (chemin), options);
@@ -249,7 +259,7 @@ function installerIpcFichiers({
   // figeait tout le processus principal, fenêtres comprises, le temps de la lecture.
   ipcMain.handle("fichier:lire-audio", async (_event, cheminFichier) => {
     try {
-      const chemin = resoudreRessource(cheminFichier, contexteRessources());
+      const chemin = cheminALire(cheminFichier);
       // Un `null` (chemin vide ou sans racine) fait lever `readFile`, et le `catch` rend `null` comme
       // pour un fichier absent : le transtypage ne le dit qu'à TypeScript.
       const donnees = await fs.promises.readFile(/** @type {string} */ (chemin));
@@ -320,7 +330,8 @@ function installerIpcFichiers({
     // présent vers un dossier de démarrage n'a besoin de rien d'autre.
     //
     // Relevé en comptant les écritures directes du processus principal : il y en a DIX, et la barrière
-    // n'en couvrait qu'UNE. C'est la cible qui est contrôlée, la source n'étant que lue.
+    // n'en couvrait qu'UNE. C'est la cible qui est contrôlée, la source n'étant que lue ; sur le réseau,
+    // elle doit seulement avoir été choisie ici (D18-A).
     // Et la cible n'est pas un exemple livré, pour la même raison que l'écriture.
     const verdictC = ecritureAutorisee(cible);
     const exempleC = verdictC.ok ? verdictExemple(cible) : { ok: true };
@@ -330,6 +341,7 @@ function installerIpcFichiers({
       console.error(`[attic] fichier:copier REFUSE: ${cible} — ${verdictC.raison || exempleC.raison || racineC.raison}`);
       return null;
     }
+    if (!lecturePermise(source)) return null;
     try {
       const dir = path.dirname(cible);
       if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
@@ -366,6 +378,7 @@ function installerIpcFichiers({
 
   // --- IPC : extraire l'image (pochette) d'un fichier MP3 (tag ID3 APIC) ---
   ipcMain.handle("mp3:extraire-pochette", async (_event, cheminFichier) => {
+    if (!lecturePermise(cheminFichier)) return { ok: false };
     try {
       const buf = await fs.promises.readFile(cheminFichier);
       if (buf.length > 10 && buf[0] === 0x49 && buf[1] === 0x44 && buf[2] === 0x33) {
@@ -501,7 +514,7 @@ function installerIpcFichiers({
   // l'a demandé — ce qui, sur un fichier que l'utilisateur voudrait déplacer, se paie plus cher.
   ipcMain.handle("fichier:taille", async (_event, cheminRelatif) => {
     try {
-      const chemin = resoudreRessource(cheminRelatif, contexteRessources());
+      const chemin = cheminALire(cheminRelatif);
       if (!chemin || !fs.existsSync(chemin)) return null;
       return (await fs.promises.stat(chemin)).size;
     } catch {
@@ -516,7 +529,7 @@ function installerIpcFichiers({
   // qu'est devenu le dossier. Rien ne se lit ni ne s'écrit : `fichier:lire-texte` dit déjà si un
   // chemin existe, ce canal ne donne pas plus.
   ipcMain.handle("fichier:nature", async (_event, chemin) => {
-    if (typeof chemin !== "string" || !path.isAbsolute(chemin)) return null;
+    if (typeof chemin !== "string" || !path.isAbsolute(chemin) || !lecturePermise(chemin)) return null;
     try {
       return (await fs.promises.stat(chemin)).isDirectory() ? "dossier" : "fichier";
     } catch (err) {
@@ -526,7 +539,7 @@ function installerIpcFichiers({
 
   ipcMain.handle("fichier:lire-plage", async (_event, { chemin: cheminRelatif, debut, fin }) => {
     try {
-      const chemin = resoudreRessource(cheminRelatif, contexteRessources());
+      const chemin = cheminALire(cheminRelatif);
       if (!chemin || !fs.existsSync(chemin)) return null;
       const longueur = Math.max(0, Number(fin) - Number(debut));
       if (longueur === 0) return Buffer.alloc(0);
@@ -551,7 +564,7 @@ function installerIpcFichiers({
       // Le repli vers public/ en développement vit maintenant dans
       // resoudreRessource, et s'applique donc aussi aux six autres gestionnaires
       // qui ne l'avaient pas.
-      const chemin = resoudreRessource(cheminRelatif, contexteRessources());
+      const chemin = cheminALire(cheminRelatif);
       if (!chemin || !fs.existsSync(chemin)) return null;
       const buf = await fs.promises.readFile(chemin);
       return { donnees: buf, nom: path.basename(chemin) };
@@ -563,7 +576,7 @@ function installerIpcFichiers({
   // --- IPC : Lire un fichier texte par chemin ---
   ipcMain.handle("fichier:lire-texte", async (_event, cheminRelatif) => {
     try {
-      const chemin = resoudreRessource(cheminRelatif, contexteRessources());
+      const chemin = cheminALire(cheminRelatif);
       if (!chemin || !fs.existsSync(chemin)) return null;
       return await fs.promises.readFile(chemin, "utf-8");
     } catch {

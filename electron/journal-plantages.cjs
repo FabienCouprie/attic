@@ -70,6 +70,9 @@ const FINS_DE_SEANCE = ["seance.fin", "seance.fin.systeme"];
  * `figee` (D68-A) est l'heure ISO du début d'un blocage du principal qui durait encore quand la séance
  * a pris fin : sa ligne `principal.fige`, qu'écrit le veilleur (`veilleur-principal.cjs`), n'est suivie
  * d'aucune `principal.occupe`, que le témoin écrit à la fin d'un blocage. Absente sinon.
+ *
+ * @param {EntreeDuJournal[]} entrees
+ * @returns {{ finie: boolean, derniere: string, figee?: string } | null}
  */
 function seancePrecedente(entrees) {
   const anciennes = entrees.filter((e) => e.anterieure);
@@ -77,17 +80,23 @@ function seancePrecedente(entrees) {
   let debut = -1;
   anciennes.forEach((e, i) => { if (e.cle === "demarrage") debut = i; });
   const seance = anciennes.slice(debut + 1);
-  const finie = seance.some((e) => FINS_DE_SEANCE.includes(e.cle));
+  const finie = seance.some((e) => FINS_DE_SEANCE.includes(/** @type {string} */ (e.cle)));
+  /** @type {string | null} */
   let figee = null;
   for (const e of seance) {
-    if (e.cle === "principal.fige") figee = (e.valeurs && e.valeurs.debut) || e.t;
+    if (e.cle === "principal.fige") figee = /** @type {string | undefined} */ (e.valeurs && e.valeurs.debut) || e.t;
     else if (e.cle === "principal.occupe") figee = null;
   }
   const derniere = anciennes[anciennes.length - 1].t;
   return figee ? { finie, derniere, figee } : { finie, derniere };
 }
 
-/** Les dernières lignes non vides d'un texte. */
+/**
+ * Les dernières lignes non vides d'un texte.
+ *
+ * @param {unknown} texte
+ * @param {number} n
+ */
 function dernieresLignes(texte, n) {
   const lignes = String(texte).split("\n").filter((l) => l.trim());
   return lignes.slice(Math.max(0, lignes.length - n));
@@ -96,6 +105,10 @@ function dernieresLignes(texte, n) {
 /**
  * Crée le journal. `dossier` est `userData` ; il peut ne pas exister encore au premier lancement,
  * et l'écriture le crée.
+ *
+ * @param {{ dossier: string,
+ *   fs: Pick<typeof import("fs"), "readFileSync" | "statSync" | "renameSync" | "appendFileSync" | "mkdirSync">,
+ *   maintenant?: () => Date, limiteOctets?: number, capacite?: number, capaciteDetail?: number }} options
  */
 function creerJournal({ dossier, fs, maintenant = () => new Date(), limiteOctets = LIMITE_OCTETS,
   capacite = CAPACITE, capaciteDetail = CAPACITE_DETAIL }) {
@@ -105,6 +118,7 @@ function creerJournal({ dossier, fs, maintenant = () => new Date(), limiteOctets
   const principales = [];
   /** @type {EntreeDuJournal[]} */
   const details = [];
+  /** @type {Set<(entree: EntreeDuJournal) => void>} */
   const abonnes = new Set();
   let numero = 0;
   let nonVues = 0;
@@ -127,7 +141,7 @@ function creerJournal({ dossier, fs, maintenant = () => new Date(), limiteOctets
     }
   } catch { /* pas de journal encore : premier lancement */ }
 
-  const ecrire = (e) => {
+  const ecrire = (/** @type {EntreeDuJournal} */ e) => {
     const { n: _n, anterieure: _a, ...gardee } = e;
     const ligne = `${JSON.stringify(gardee)}\n`;
     const tenter = () => {
@@ -181,7 +195,7 @@ function creerJournal({ dossier, fs, maintenant = () => new Date(), limiteOctets
     /** Toutes les entrées gardées, dans l'ordre où elles sont arrivées. */
     entrees: () => [...principales, ...details].sort((a, b) => a.n - b.n),
     /** Appelé à chaque entrée. Rend de quoi se désabonner. */
-    abonner: (rappel) => { abonnes.add(rappel); return () => abonnes.delete(rappel); },
+    abonner: (/** @type {(entree: EntreeDuJournal) => void} */ rappel) => { abonnes.add(rappel); return () => abonnes.delete(rappel); },
     /** Les erreurs de cette séance que personne n'a encore vues dans la fenêtre. */
     nonVues: () => nonVues,
     marquerVues: () => { nonVues = 0; },
@@ -193,13 +207,20 @@ function creerJournal({ dossier, fs, maintenant = () => new Date(), limiteOctets
  * Recopie la console du processus principal dans le journal, sans rien lui ôter : chaque ligne
  * sort encore sur la console. `log` et `info` sont des infos, `warn` et `error` des avertissements
  * (une erreur ATTRAPÉE et dite n'est pas un plantage), `debug` du détail.
+ *
+ * @typedef {"log" | "info" | "warn" | "error" | "debug"} MethodeDeConsole
+ *
+ * @param {Partial<Pick<Console, MethodeDeConsole>>} cons
+ * @param {Pick<ReturnType<typeof creerJournal>, "noter">} journal
+ * @param {(...args: unknown[]) => string} formater
  */
 function capturerConsole(cons, journal, formater) {
+  /** @type {Record<MethodeDeConsole, NiveauDuJournal>} */
   const niveaux = { log: "info", info: "info", warn: "avertissement", error: "avertissement", debug: "detail" };
-  for (const [methode, niveau] of Object.entries(niveaux)) {
+  for (const [methode, niveau] of /** @type {[MethodeDeConsole, NiveauDuJournal][]} */ (Object.entries(niveaux))) {
     if (typeof cons[methode] !== "function") continue;
     const origine = cons[methode].bind(cons);
-    cons[methode] = (...args) => {
+    cons[methode] = (/** @type {unknown[]} */ ...args) => {
       origine(...args);
       try { journal.noter({ niveau, source: "console", message: formater(...args) }); } catch { /* jamais de levée */ }
     };

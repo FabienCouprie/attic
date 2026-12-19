@@ -71,7 +71,13 @@ const RECHARGE_JOURNAL_MS = 60_000;
 /** D7-B : la période de l'écriture du stockage par le principal. Voir le point de vigilance de D7. */
 const ECRITURE_PERIODIQUE_MS = 2000;
 
-/** Le texte d'une valeur levée, qui n'est pas toujours une `Error`. */
+/** @typedef {ReturnType<typeof creerJournal>} Journal */
+
+/**
+ * Le texte d'une valeur levée, qui n'est pas toujours une `Error`.
+ *
+ * @param {unknown} valeur
+ */
 function texteDe(valeur) {
   if (valeur instanceof Error) return valeur.message || valeur.name;
   if (typeof valeur === "string") return valeur;
@@ -85,26 +91,57 @@ function texteDe(valeur) {
  */
 const MARQUE_FRONTIERE = "[attic:frontiere]";
 
-/** `console-message` : l'objet d'Electron 35 et suivants, ou les arguments positionnels d'avant. */
+/**
+ * `console-message` : l'objet d'Electron 35 et suivants, ou les arguments positionnels d'avant.
+ *
+ * @typedef {{ level?: unknown, message?: unknown, lineNumber?: unknown, sourceId?: unknown }} MessageDeConsole
+ *
+ * @param {unknown[]} args
+ */
 function lireConsole(args) {
-  const [premier, niveau, message, ligne, source] = args;
+  const [premier, niveau, message, ligne, source] = /** @type {[MessageDeConsole | undefined, ...unknown[]]} */ (args);
   if (premier && typeof premier.message === "string") {
     return { niveau: String(premier.level), message: premier.message, ligne: premier.lineNumber, source: premier.sourceId };
   }
+  /** @type {Record<number, string>} */
   const NOMS = { 0: "debug", 1: "info", 2: "warning", 3: "error" };
-  return { niveau: NOMS[niveau] ?? String(niveau), message: String(message ?? ""), ligne, source };
+  return { niveau: NOMS[/** @type {number} */ (niveau)] ?? String(niveau), message: String(message ?? ""), ligne, source };
 }
 
 /**
  * Pose les écouteurs. Tout ce qui vient d'Electron est injecté, pour que les cas les éprouvent avec
  * des doublures. Rien ici ne lève : une levée dans `uncaughtException` ferait sortir Node.
+ *
+ * @param {object} options
+ * @param {Pick<import("electron").App, "on" | "whenReady" | "isReady">} options.app
+ * @param {Pick<typeof import("electron").BrowserWindow, "fromWebContents">} options.BrowserWindow
+ * @param {Pick<ReturnType<typeof installerBoiteAttic>, "showMessageBox">} options.dialog  la boîte d'Attic.
+ * @param {{ defaultSession?: Pick<import("electron").Session, "flushStorageData"> }} options.session
+ *   `defaultSession` manque tant que l'application n'est pas prête.
+ * @param {Pick<Journal, "noter">} options.journal
+ * @param {{ langue: string }} options.etat
+ * @param {Pick<NodeJS.Process, "on">} options.proc
+ * @param {() => unknown} options.ouvrirJournal
+ * @param {(contenu: unknown) => boolean} options.estLeJournal
+ * @param {(contenu: unknown) => boolean} [options.estUneBoite]
+ * @param {() => number} [options.horloge]
+ * @param {(f: () => void, ms: number) => NodeJS.Timeout} [options.repeter]
+ * @param {(minuterie: NodeJS.Timeout) => void} [options.arreter]
  */
 function installerEcouteurs({ app, BrowserWindow, dialog, session, journal, etat, proc, ouvrirJournal,
   estLeJournal, estUneBoite = /** @type {(contenu: unknown) => boolean} */ (() => false), horloge = () => Date.now(), repeter = (f, ms) => setInterval(f, ms), arreter = (j) => clearInterval(j) }) {
+  /**
+   * @param {import("../types/ponts-des-pages").NiveauDuJournal} niveau
+   * @param {string} source
+   * @param {string} cle
+   * @param {Record<string, unknown>} [valeurs]
+   * @param {{ pile?: unknown }} [extra]
+   */
   const dire = (niveau, source, cle, valeurs = {}, extra = {}) => {
     const formulees = valeurs.raison === undefined ? valeurs : { ...valeurs, raison: T.nommerRaison(etat.langue, valeurs.raison) };
     return journal.noter({ niveau, source, cle, valeurs, message: T.formuler(etat.langue, cle, formulees), ...extra });
   };
+  /** @type {(cle: string, valeurs?: Record<string, unknown>) => string} */
   const formuler = (cle, valeurs) => T.formuler(etat.langue, cle, valeurs);
 
   // D7-A : voir le point de vigilance en tête de ce fichier.
@@ -134,6 +171,7 @@ function installerEcouteurs({ app, BrowserWindow, dialog, session, journal, etat
       try { dire("avertissement", "principal", "stockage.echec", { message: texteDe(e) }); } catch { /* jamais de levée */ }
     }
   };
+  /** @type {NodeJS.Timeout | null} */
   let periodique = null;
   app.whenReady().then(() => {
     periodique = repeter(ecrireEnSilence, ECRITURE_PERIODIQUE_MS);
@@ -144,7 +182,7 @@ function installerEcouteurs({ app, BrowserWindow, dialog, session, journal, etat
   // ─── D1 : le rendu mort ───
   const enDialogue = new WeakSet();
   let journalRechargeA = -Infinity;
-  const proposerRechargement = (fenetre, raison) => {
+  const proposerRechargement = (/** @type {import("electron").BrowserWindow} */ fenetre, /** @type {string} */ raison) => {
     if (enDialogue.has(fenetre)) return;
     enDialogue.add(fenetre);
     dialog.showMessageBox(fenetre, {
@@ -186,8 +224,9 @@ function installerEcouteurs({ app, BrowserWindow, dialog, session, journal, etat
 
   // ─── D5 : les processus enfants ───
   let mortsGpu = 0;
+  /** @type {AbortController | null} */
   let dialogueGpu = null;
-  const prevenirGpu = (n) => {
+  const prevenirGpu = (/** @type {number} */ n) => {
     // UN SEUL DIALOGUE À LA FOIS, ET LE DERNIER COMPTE : celui de la mort précédente est fermé.
     if (dialogueGpu) dialogueGpu.abort();
     const controle = new AbortController();
@@ -249,7 +288,7 @@ function installerEcouteurs({ app, BrowserWindow, dialog, session, journal, etat
   });
   proc.on("unhandledRejection", (raison) => {
     try {
-      dire("avertissement", "principal", "principal.rejet", { message: texteDe(raison) }, { pile: raison && raison.stack });
+      dire("avertissement", "principal", "principal.rejet", { message: texteDe(raison) }, { pile: raison && /** @type {{ stack?: unknown }} */ (raison).stack });
     } catch { /* jamais de levée */ }
   });
 
@@ -305,7 +344,7 @@ function installerEcouteurs({ app, BrowserWindow, dialog, session, journal, etat
   // session Windows y passe aussi n'a pas été mesuré : `session-end` écrit la fin, et le stockage,
   // avant elle.
   let finEcrite = false;
-  const marquerFin = (cle) => {
+  const marquerFin = (/** @type {string} */ cle) => {
     if (finEcrite) return;
     finEcrite = true;
     try { dire("info", "principal", cle); } catch { /* jamais de levée */ }
@@ -323,6 +362,9 @@ function installerEcouteurs({ app, BrowserWindow, dialog, session, journal, etat
  * Dit au lancement que la séance précédente s'est arrêtée sans se fermer. UN AVERTISSEMENT, ET NON
  * UNE ERREUR : un `taskkill` voulu ou une coupure de courant y mènent aussi, et la pastille ne compte
  * que les erreurs de l'application.
+ *
+ * @param {{ journal: Pick<Journal, "noter">, etat: { langue: string },
+ *   precedente: ReturnType<typeof seancePrecedente>, maintenant?: Date }} options
  */
 function constaterInterruption({ journal, etat, precedente, maintenant = new Date() }) {
   if (!precedente || precedente.finie) return null;
@@ -347,6 +389,8 @@ function constaterInterruption({ journal, etat, precedente, maintenant = new Dat
  * écouteurs. À poser APRÈS le profil de développement, puisque le journal vit dans `userData`, et
  * AVANT la première fenêtre : une fenêtre née plus tôt échapperait à `browser-window-created`, et le
  * journal ne se fermerait pas avec elle.
+ *
+ * @param {{ electron: typeof import("electron"), dev: boolean, proc?: NodeJS.Process, systemeFichiers?: typeof fs }} options
  */
 function installerPlantages({ electron, dev, proc = process, systemeFichiers = fs }) {
   const { app, BrowserWindow, dialog, ipcMain, shell, clipboard, session } = electron;
@@ -375,7 +419,7 @@ function installerPlantages({ electron, dev, proc = process, systemeFichiers = f
   const boiteDuLancement = creerBoiteDuLancement({ app, boite, formuler: (cle, valeurs) => T.formuler(etat.langue, cle, valeurs),
     ouvrirJournal: fenetre.ouvrir, estAEcarter: (contenu) => fenetre.estLeJournal(contenu) || boite.estUneBoite(contenu) });
   if (interruption && interruption.cle === "seance.interrompue.figee") {
-    boiteDuLancement.ajouter(proposDeLaMortFigee(interruption.valeurs.depuis));
+    boiteDuLancement.ajouter(proposDeLaMortFigee(/** @type {Record<string, unknown>} */ (interruption.valeurs).depuis));
   }
   // D70-A, D71-A : une écriture qu'une mort a coupée efface son temporaire ici, avant le premier canal
   // d'écriture, et se dit au journal et dans la boîte. Voir `ecritures-interrompues.cjs`. D72-A : un lot

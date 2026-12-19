@@ -43,11 +43,22 @@ const SOUS_CADRES = Object.freeze(["cadre-noeud.html"]);
 
 const REFUS = "appel refusé : l'expéditeur n'est pas une page de l'application";
 
+/** Dit si une adresse est une page de l'application. @typedef {(url: string) => boolean} Regle */
+/** Où chaque refus se dit. @typedef {Pick<Console, "warn">} Journal */
+/** Ce que le pont lit d'un cadre. @typedef {{ url: string, parent: unknown }} Cadre */
+/** Un message d'Electron : celui d'un `invoke` n'a pas de `returnValue`. @typedef {{ senderFrame?: Cadre | null, returnValue?: unknown }} Evenement */
+
+/** @param {unknown} url */
 function lireUrl(url) {
   try { return new URL(String(url)); } catch { return null; }
 }
 
-/** Le chemin d'une adresse `file:`, décodé, sans casse sous Windows. */
+/**
+ * Le chemin d'une adresse `file:`, décodé, sans casse sous Windows.
+ *
+ * @param {URL} u
+ * @param {boolean} windows
+ */
 function cheminComparable(u, windows) {
   let chemin;
   try { chemin = decodeURIComponent(u.pathname); } catch { return null; }
@@ -55,7 +66,12 @@ function cheminComparable(u, windows) {
   return windows ? chemin.toLowerCase() : chemin;
 }
 
-/** Cette adresse est-elle une page de l'application ? */
+/**
+ * Cette adresse est-elle une page de l'application ?
+ *
+ * @param {unknown} url
+ * @param {{ dev: boolean, dossierDist: string, adresseDev: string, plateforme?: string }} application
+ */
 function estPageDeLApplication(url, { dev, dossierDist, adresseDev, plateforme = process.platform }) {
   const u = lireUrl(url);
   if (!u) return false;
@@ -66,24 +82,38 @@ function estPageDeLApplication(url, { dev, dossierDist, adresseDev, plateforme =
   return voulu !== null && PAGES.some((page) => cheminComparable(pathToFileURL(path.join(dossierDist, page)), windows) === voulu);
 }
 
-/** Le cadre qui a envoyé ce message, ou `null` : Electron le perd quand le cadre est parti. */
+/**
+ * Le cadre qui a envoyé ce message, ou `null` : Electron le perd quand le cadre est parti.
+ *
+ * @param {Evenement | null | undefined} evenement
+ */
 function cadreEmetteur(evenement) {
   try { return evenement?.senderFrame ?? null; } catch { return null; }
 }
 
-/** L'expéditeur est-il le cadre principal d'une page de l'application ? */
+/**
+ * L'expéditeur est-il le cadre principal d'une page de l'application ?
+ *
+ * @param {Evenement | null | undefined} evenement
+ * @param {Regle} regle
+ */
 function expediteurPermis(evenement, regle) {
   const cadre = cadreEmetteur(evenement);
   if (!cadre) return false;
   try { return !cadre.parent && regle(cadre.url); } catch { return false; }
 }
 
-/** Où va une adresse, pour le journal : son origine, sans le chemin. Un fichier n'a pas d'origine. */
+/**
+ * Où va une adresse, pour le journal : son origine, sans le chemin. Un fichier n'a pas d'origine.
+ *
+ * @param {URL | null} u
+ */
 function destinationDe(u) {
   if (!u) return "une adresse illisible";
   return u.protocol === "file:" ? "un fichier hors de l'application" : u.origin;
 }
 
+/** @param {Evenement | null | undefined} evenement */
 function origineDe(evenement) {
   const cadre = cadreEmetteur(evenement);
   if (!cadre) return "cadre disparu";
@@ -97,10 +127,22 @@ function origineDe(evenement) {
  * `this.handle`, et chez Node, `once` appelle `this.on` (`prependOnceListener`, `this.prependListener`).
  * Ils passent donc par l'enveloppe ; les envelopper aussi les emballerait deux fois, et le retrait que
  * fait un `once` après son premier message ne trouverait plus ce qu'il retire.
+ *
+ * L'ENVELOPPE NE CONNAÎT PAS LES CANAUX : elle passe ce qu'elle reçoit. Leurs formes se vérifient là où
+ * chacun est enregistré (`types/ipc-du-principal.ts`).
+ *
+ * @typedef {(evenement: any, ...args: any[]) => unknown} Traitement
+ * @typedef {Traitement & { listener?: unknown }} Ecouteur  `listener` : l'original, sous l'emballage d'un `once`.
+ * @typedef {"on" | "addListener" | "prependListener" | "removeListener" | "off"} Methode
+ *
+ * @param {{ handle(canal: string, traitement: Traitement): void }
+ *   & Record<Methode, (canal: string, ecouteur: Ecouteur) => unknown>} ipcMain
+ * @param {Regle} regle
+ * @param {Journal} journal
  */
 function garderLePont(ipcMain, regle, journal) {
   const dits = new Set();
-  const refuser = (canal, evenement) => {
+  const refuser = (/** @type {string} */ canal, /** @type {Evenement} */ evenement) => {
     const cle = `${canal} ${origineDe(evenement)}`;
     if (dits.has(cle)) return;
     dits.add(cle);
@@ -113,13 +155,19 @@ function garderLePont(ipcMain, regle, journal) {
     return traitement(evenement, ...args);
   });
 
-  /** L'enveloppe d'un écouteur sur un canal, toujours la même : c'est elle que le retrait doit viser. */
+  /**
+   * L'enveloppe d'un écouteur sur un canal, toujours la même : c'est elle que le retrait doit viser.
+   *
+   * @type {WeakMap<Ecouteur, Map<string, Ecouteur>>}
+   */
   const enveloppes = new WeakMap();
+  /** @type {(canal: string, ecouteur: Ecouteur) => Ecouteur} */
   const envelopper = (canal, ecouteur) => {
     if (typeof ecouteur !== "function") return ecouteur;
     let parCanal = enveloppes.get(ecouteur);
     if (!parCanal) { parCanal = new Map(); enveloppes.set(ecouteur, parCanal); }
     if (!parCanal.has(canal)) {
+      /** @type {Ecouteur} */
       const enveloppe = /** @this {unknown} */ function (evenement, ...args) {
         if (expediteurPermis(evenement, regle)) return ecouteur.call(this, evenement, ...args);
         refuser(canal, evenement);
@@ -131,23 +179,35 @@ function garderLePont(ipcMain, regle, journal) {
       if (typeof ecouteur.listener === "function") enveloppe.listener = ecouteur.listener;
       parCanal.set(canal, enveloppe);
     }
-    return parCanal.get(canal);
+    return /** @type {Ecouteur} */ (parCanal.get(canal));
   };
-  const deja = (canal, ecouteur) => enveloppes.get(ecouteur)?.get(canal) ?? ecouteur;
+  const deja = (/** @type {string} */ canal, /** @type {Ecouteur} */ ecouteur) => enveloppes.get(ecouteur)?.get(canal) ?? ecouteur;
 
-  for (const nom of ["on", "addListener", "prependListener"]) {
+  for (const nom of /** @type {const} */ (["on", "addListener", "prependListener"])) {
     const brut = ipcMain[nom].bind(ipcMain);
     ipcMain[nom] = (canal, ecouteur) => brut(canal, envelopper(canal, ecouteur));
   }
-  for (const nom of ["removeListener", "off"]) {
+  for (const nom of /** @type {const} */ (["removeListener", "off"])) {
     const brut = ipcMain[nom].bind(ipcMain);
     ipcMain[nom] = (canal, ecouteur) => brut(canal, deja(canal, ecouteur));
   }
 }
 
-/** Refuse toute navigation du cadre principal hors des pages de l'application : voir l'en-tête. */
+/**
+ * Refuse toute navigation du cadre principal hors des pages de l'application : voir l'en-tête.
+ *
+ * `shell` EST LA BOÎTE DES LIENS EXTERNES (D12-A), qui a la forme de celui d'Electron. L'adresse arrive dans
+ * l'événement ; `ancienneUrl` est le second argument qu'Electron passe encore.
+ *
+ * @typedef {{ openExternal(adresse: string): unknown }} Ouvreur
+ *
+ * @param {Pick<import("electron").WebContents, "on">} contenu
+ * @param {Regle} regle
+ * @param {{ shell: Ouvreur, journal: Journal }} options
+ */
 function garderLaNavigation(contenu, regle, { shell, journal }) {
-  const surNavigation = (ouvrir) => (evenement, ancienneUrl) => {
+  const surNavigation = (/** @type {boolean} */ ouvrir) => (
+    /** @type {{ url?: string, isMainFrame?: boolean, preventDefault(): void }} */ evenement, /** @type {string} */ ancienneUrl) => {
     if (evenement.isMainFrame === false) return;
     const url = String(evenement.url ?? ancienneUrl ?? "");
     if (url.startsWith("devtools:") || regle(url)) return;
@@ -166,9 +226,18 @@ function garderLaNavigation(contenu, regle, { shell, journal }) {
 /**
  * Le seul appel de `main.cjs`, AVANT LE PREMIER CANAL ENREGISTRÉ : un canal posé plus tôt échapperait à
  * l'enveloppe. `electron/navigation-et-pont.test.ts` le vérifie dans `main.cjs`.
+ *
+ * @param {object} options
+ * @param {Pick<import("electron").App, "on">} options.app
+ * @param {Parameters<typeof garderLePont>[0]} options.ipcMain
+ * @param {Ouvreur} options.shell
+ * @param {boolean} options.dev
+ * @param {string} options.dossierDist
+ * @param {string} options.adresseDev
+ * @param {Journal} [options.journal]
  */
 function installerNavigationEtPont({ app, ipcMain, shell, dev, dossierDist, adresseDev, journal = console }) {
-  const regle = (url) => estPageDeLApplication(url, { dev, dossierDist, adresseDev });
+  const regle = (/** @type {string} */ url) => estPageDeLApplication(url, { dev, dossierDist, adresseDev });
   garderLePont(ipcMain, regle, journal);
   app.on("web-contents-created", (_e, contenu) => garderLaNavigation(contenu, regle, { shell, journal }));
   return { regle };

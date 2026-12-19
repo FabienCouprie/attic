@@ -21,6 +21,7 @@
  *
  * @param {Propos[]} propos
  * @param {Formuler} formuler
+ * @returns {import("electron").MessageBoxOptions}
  */
 function optionsDesPropos(propos, formuler) {
   return {
