@@ -865,6 +865,30 @@
     {"nom":"Graine","type":"curseur","defaut":42,"min":0,"max":999999,"graine":true}
    ]
   },
+  "boucle-canal-midi-debut": {
+   "version": 1,
+   "entrees": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "sorties": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "reglages": [
+    {"nom":"Graines","type":"choix","defaut":"Une par tour","choix":["Une par tour","Identiques"]}
+   ]
+  },
+  "boucle-canal-midi-fin": {
+   "version": 1,
+   "entrees": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "sorties": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "reglages": [
+    {"nom":"Canaux","type":"choix","defaut":"automatique","choix":["automatique","gardes"]}
+   ]
+  },
   "boucle-collection-debut": {
    "version": 1,
    "entrees": [],
@@ -1005,6 +1029,19 @@
     {"nom":"Silence","type":"curseur","defaut":0,"min":0,"max":30,"unite":"s"}
    ]
   },
+  "boucle-creneau-audio-fin": {
+   "version": 1,
+   "entrees": [
+    {"nom":"Audio","type":"audio"}
+   ],
+   "sorties": [
+    {"nom":"Audio","type":"audio"}
+   ],
+   "reglages": [
+    {"nom":"Plier","type":"choix","defaut":"non","choix":["non","oui"]},
+    {"nom":"Contenu compté depuis","type":"choix","defaut":"automatique","choix":["automatique","creneau","piece"]}
+   ]
+  },
   "boucle-creneau-debut": {
    "version": 1,
    "entrees": [],
@@ -1031,6 +1068,20 @@
    "reglages": [
     {"nom":"Plier","type":"choix","defaut":"oui","choix":["oui","non"]},
     {"nom":"Une voix par créneau","type":"choix","defaut":"non","choix":["non","oui"]}
+   ]
+  },
+  "boucle-creneau-midi-fin": {
+   "version": 1,
+   "entrees": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "sorties": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "reglages": [
+    {"nom":"Plier","type":"choix","defaut":"oui","choix":["oui","non"]},
+    {"nom":"Contenu compté depuis","type":"choix","defaut":"automatique","choix":["automatique","creneau","piece"]},
+    {"nom":"Une piste par créneau","type":"choix","defaut":"non","choix":["non","oui"]}
    ]
   },
   "boucle-graphe-debut": {

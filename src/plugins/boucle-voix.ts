@@ -20,7 +20,7 @@ import { dureeSequence, estSequence, type InfoVoix, type Sequence } from "../aud
 import { extraireVoix, reunirVoix, voixDe } from "../audio/voix";
 import {
   boucleDeLaFin, boucleDuDebut, decouvrirPour, FICHE_BOUCLE_DEBUT, FICHE_BOUCLE_FIN, morceauPour, recolterPour,
-  REGLAGE_GRAINES_DES_PASSES,
+  recoltesDe, REGLAGE_GRAINES_DES_PASSES,
 } from "./boucleSequencesGlobal";
 
 const en = () => langueCourante() === "en";
@@ -114,7 +114,7 @@ export const fiches: FicheAudio[] = ([
       }
 
       // Le type ouvert des récoltes retrouve le sien ici, dans la boucle qui les a déposées.
-      const recueillies = b.recoltes.filter(
+      const recueillies = recoltesDe(ctx.noeud.id).filter(
         (s): s is Sequence => !!s && Array.isArray((s as Sequence).notes) && (s as Sequence).notes.length > 0);
       if (recueillies.length === 0) {
         return {

@@ -223,3 +223,40 @@ test.describe("les boucles de graphe de séquences dans l'application", () => {
     expect((await partition(page, "r")).flat().sort((a, b) => a - b)).toEqual([72, 74, 76, 84, 86, 88]);
   });
 });
+
+test.describe("la boucle par canal et les fins par créneau dans l'application", () => {
+  test.setTimeout(300_000);
+  const creneaux = (id: string, combien: number, departs: string): Noeud => ({ id, ficheId: "boucle-creneau-debut", parametres: { Créneaux: combien, Départs: departs, Durées: "1" } });
+  /** Deux voix sur les canaux 1 et 4 : la source de chaque boucle par canal. */
+  const deuxCanaux: Noeud[] = [texteMidi("s1", "C4 1\nD4 1"), texteMidi("s2", "G4 2"), { id: "mix", ficheId: "melangeur-midi", parametres: { "Canal 1": "1", "Canal 2": "4" } }];
+  const cablesDeuxCanaux: Cable[] = ["s1.1 > mix.0", "s2.1 > mix.1"];
+
+  test("UNE PASSE PAR CANAL : chacun transposé, et réuni sur le sien", async ({ page }) => {
+    await mener(page, graphe([...deuxCanaux, { id: "dc", ficheId: "boucle-canal-midi-debut" }, monter("t", 2), { id: "fc", ficheId: "boucle-canal-midi-fin" }, ...lire("r")],
+      [...cablesDeuxCanaux, "mix.0 > dc.0", "dc.0 > t.0", "t.0 > fc.0", ...cablesLire("fc", "r")]));
+    const e = await toutAbouti(page, ["dc", "fc"]);
+    expect(e.dc.message).toContain("canal 4 (2/2)");
+    expect(e.fc.message).toContain("2 canaux réunis · 3 notes · 1.00 s");
+    expect((await partition(page, "r")).flat().sort((a, b) => a - b)).toEqual([62, 64, 69]);
+  });
+
+  test("UN DÉBUT, TROIS FINS DE TROIS TYPES : chacune réunit ses trois créneaux", async ({ page }) => {
+    await mener(page, graphe([creneaux("d", 3, "0:4"), { id: "j", ficheId: "rendu-sequence" }, { id: "fs", ficheId: "boucle-creneau-fin", parametres: { Plier: "non" } },
+      { id: "fm", ficheId: "boucle-creneau-midi-fin" }, { id: "fa", ficheId: "boucle-creneau-audio-fin" }, ...sonVersMidi("x"), ...lire("m"), ...lire("a")],
+    ["d.0 > j.0", "d.0 > fs.0", "j.1 > fm.0", "j.0 > fa.0", ...cablesSonVersMidi("fa.0", "x"), ...cablesLire("fm", "m"), ...cablesLire("xzones", "a")]));
+    const e = await toutAbouti(page, ["fs", "fm", "fa"]);
+    for (const f of ["fs", "fm", "fa"]) expect(e[f].message, f).toContain("3 créneaux");
+    expect(await partition(page, "m")).toEqual([60, 60, 60]);
+    expect(await partition(page, "a"), "trois sons séparés, à la hauteur de la note").toEqual([60, 60, 60]);
+  });
+
+  test("DES CANAUX DANS DES CRÉNEAUX, MIDI et son à la fois : chaque créneau rend les deux canaux", async ({ page }) => {
+    // [créneau ×2 → [canal ×2 → +12 → fin] → son → fin de son]. Les notes du dedans sont réunies, puis jouées, puis posées.
+    await mener(page, graphe([...deuxCanaux, creneaux("d", 2, "0 4"), { id: "dc", ficheId: "boucle-canal-midi-debut" }, monter("t", 12), { id: "fc", ficheId: "boucle-canal-midi-fin" },
+      { id: "syn", ficheId: "poly-synth" }, { id: "fa", ficheId: "boucle-creneau-audio-fin" }, { id: "fm", ficheId: "boucle-creneau-midi-fin" }, ...lire("r")],
+    [...cablesDeuxCanaux, "mix.0 > dc.0", "dc.0 > t.0", "t.0 > fc.0", "fc.0 > syn.0", "syn.0 > fa.0", "fc.0 > fm.0", ...cablesLire("fm", "r")]));
+    const e = await toutAbouti(page, ["fc", "fa", "fm"]);
+    expect(e.fa.message).toContain("2 créneaux");
+    expect((await partition(page, "r")).flat().sort((a, b) => a - b)).toEqual([72, 72, 74, 74, 79, 79]);
+  });
+});

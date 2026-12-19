@@ -52,7 +52,7 @@ const ENTREES_DU_MELANGEUR = [1, 2, 3, 4, 5, 6, 7, 8];
 /** Les débuts de boucle collection, un par type et celui qui fabrique par nombre. */
 const DEBUTS_DE_LOT = ["boucle-collection-debut", "boucle-collection-midi-debut", "boucle-collection-sequence-debut", "boucle-collection-nombre-debut"];
 /** Les débuts de boucle à passes qui portent « Graines » depuis le 2026-11-29, en plus du corpus. */
-const DEBUTS_A_GRAINES_DES_PASSES = ["boucle-voix-debut", "boucle-creneau-debut", "cercle-boucle-debut", ...DEBUTS_DE_LOT];
+const DEBUTS_A_GRAINES_DES_PASSES = ["boucle-voix-debut", "boucle-canal-midi-debut", "boucle-creneau-debut", "cercle-boucle-debut", ...DEBUTS_DE_LOT];
 /**
  * Ceux que le banc fait rendre, et dont les deux valeurs de « Graines » y coïncident donc.
  *
@@ -96,6 +96,13 @@ const SOLUTION_FACILE = "non mesurable au banc : le nœud n'a pas d'entrée, et 
 const SANS_SOUNDFONT = "non mesurable au banc : sans SoundFont chargé, le rendu passe en FM, qui n'a pas de programme, et aucune sortie ne porte le preset";
 const SANS_DOM = "non mesurable au banc : sans DOM, aucune image n'est dessinée, et le format n'a rien à encoder";
 const HORS_BOUCLE = "non mesurable au banc : hors d'une boucle ouverte, la fin rend son entrée telle quelle ; `plugins/boucle-creneau.test.ts` éprouve ce réglage dans une boucle";
+/** Les réglages des fins de boucle par canal et par créneau, MIDI et son, que le banc lance hors de leur boucle. */
+const REGLAGES_DES_FINS: [string, string[]][] = [
+  ["boucle-canal-midi-fin·Canaux", ["automatique", "gardes"]],
+  ...["boucle-creneau-midi-fin·Plier", "boucle-creneau-midi-fin·Une piste par créneau", "boucle-creneau-audio-fin·Plier"].map((ou): [string, string[]] => [ou, [...OUI_NON.ids]]),
+  ...["midi", "audio"].map((type): [string, string[]] => [`boucle-creneau-${type}-fin·Contenu compté depuis`, ["automatique", "creneau", "piece"]]),
+];
+const FIN_HORS_BOUCLE = "non mesurable au banc : hors d'une boucle ouverte, la fin rend son entrée telle quelle ; `plugins/boucles-par-canal-et-creneau.test.ts` éprouve ce réglage dans une boucle";
 const TONIQUES_VOISINES = "la suite trouvée à la graine d'essai évite le seul degré où ces deux toniques, à une quinte l'une de l'autre, diffèrent ; une autre graine les sépare";
 const DOUZE_TIRAGES = "les douze hauteurs de l'arbre n° 339 tirées à la graine d'essai évitent le seul degré où ces deux gammes, ou ces deux toniques, diffèrent ; les graines 2 et 3 les séparent, sondé le 2026-11-15";
 const TEMPO_RECU = "non mesurable au banc : l'entrée MIDI d'essai porte son tempo, qui l'emporte sur le réglage depuis le 2026-11-26 ; le réglage ne sert qu'à une entrée sans tempo, ce que tient `plugins/tempo-de-l-entree.test.ts` ; dit dans sa documentation";
@@ -207,6 +214,7 @@ export const INERTIES_CONDITIONNEES: InertieConditionnee[] = [
   { ou: "spectrogramme-fractal·Format", quand: { banc: true }, raison: SANS_DOM },
   { ou: "boucle-creneau-fin·Plier", quand: { banc: true }, raison: HORS_BOUCLE },
   { ou: "boucle-creneau-fin·Une voix par créneau", quand: { banc: true }, raison: HORS_BOUCLE },
+  ...REGLAGES_DES_FINS.map(([ou]) => ({ ou, quand: { banc: true as const }, raison: FIN_HORS_BOUCLE })),
   // LA MATRICE D'ACTIVITÉ (2026-11-28) : sous l'harmonie d'essai, chaque section trouve un choix sans écart.
   { ou: "matrice-activite·Essais", quand: { reglage: "Recherche", valeurs: ["gloutonne", "exacte-sinon-gloutonne"] }, raison: "la recherche gloutonne s'arrête, à chaque section, au premier choix sans écart, et sous l'harmonie d'essai chaque section en trouve un avant le centième ; sous la recherche mixte, une exacte coupée court est reprise par cette gloutonne, qui rend la même matrice ; dit dans sa documentation" },
   // LE SYNTHÉ SOUSTRACTIF (2026-12-02) : ce que l'inspecteur grise, sous la même condition.
@@ -279,6 +287,7 @@ export const COINCIDENCES_DECLAREES: CoincidenceInscrite[] = [
   { ou: "sequenceur-accords·Gamme", valeurs: ["mixolydien", "bebop-dominant"], raison: "un accord laisse la note de passage de la bebop dominante, sa septième majeure ; sans elle, c'est le mixolydien, et les accords sont les siens ; dit dans la documentation de la gamme" },
   { ou: "boucle-creneau-fin·Plier", valeurs: OUI_NON.ids, raison: HORS_BOUCLE },
   { ou: "boucle-creneau-fin·Une voix par créneau", valeurs: OUI_NON.ids, raison: HORS_BOUCLE },
+  ...REGLAGES_DES_FINS.map(([ou, valeurs]) => ({ ou, valeurs, raison: FIN_HORS_BOUCLE })),
   { ou: "midi-vers-abc·Métrique", valeurs: ["fichier", "4/4"], raison: "le MIDI d'essai est écrit par `notesVersFichierMidi`, qui inscrit toujours 4/4 : « Du fichier » y lit 4/4 ; dit dans la documentation du réglage" },
   { ou: "groove-midi·Tics par temps", valeurs: ["2", "4", "6", "8"], raison: "le MIDI d'essai ne pose ses notes que sur des temps ; sous une grille paire, chaque temps clôt un tour entier du groove de deux pas, et rien n'y bouge ; tenu par plugins/batterie-soundhelix.test.ts sur des doubles croches ; dit dans sa documentation" },
   { ou: "matrice-activite·Recherche", valeurs: ["exacte", "gloutonne", "exacte-sinon-gloutonne"], raison: "tant qu'aucune section n'est sans issue, les deux recherches gardent le même premier choix sans écart, et sous l'harmonie d'essai aucune ne l'est ; la troisième n'est l'une ou l'autre qu'à ce compte. Tenu par audio/soundhelix-arrangement.test.ts et plugins/matrice-activite.test.ts, où des contraintes impossibles les séparent ; dit dans sa documentation" },
