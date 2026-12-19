@@ -84,8 +84,7 @@ export const fiches: FicheAudio[] = [
       if (!api?.lireBinaire || !api.lireTexte) return { valeurs: [null], message: en() ? "Electron required." : "Electron requis." };
       const echouer = (raison: string) => ({ valeurs: [null], erreur: true, message: `${rang} · ${fichier.nom}\n${raison}` });
       try {
-        // L'ANALYSEUR DIT EN ANGLAIS quel octet lui manque ; c'est le fichier qui compte ici.
-        const piece = await lirePiece(api, fichier.chemin, fichier.nom).catch(() => ({ refus: en() ? "unreadable file" : "fichier illisible" }));
+        const piece = await lirePiece(api, fichier.chemin, fichier.nom);
         if ("refus" in piece) return echouer(piece.refus);
         if (piece.sequence.notes.length === 0) return echouer(en() ? "no note" : "aucune note");
         return { valeurs: [piece.sequence], message: `${rang} · ${fichier.nom}\n${comptes(piece.sequence)}` };
