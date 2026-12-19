@@ -1916,6 +1916,7 @@ const DICO_RUNTIME: Record<string, Record<Langue, string>> = {
   "msg.texte_image_mod_le_introuvable": { fr: "Modèle SDXS-512 absent. Il ne vient plus avec l'installeur : prenez-le par l'icône « Récupérer les modèles IA » de la barre d'outils, ou choisissez dans le réglage « Chemin modèle » un paquet rangé dans le dossier des modèles, sous oonx/.", en: "SDXS-512 model missing. It no longer ships with the installer: take it from the « Fetch the AI models » icon in the toolbar, or choose in the « Model path » setting a bundle kept in the models folder, under oonx/." },
   "msg.erreur_texte_image_var_0": { fr: "Erreur Texte → image : {__VAR_0__}", en: "Text to image error: {__VAR_0__}" },
   "msg.texte_image_seed_var_0": { fr: "Texte → image · seed {__VAR_0__}", en: "Text to image · seed {__VAR_0__}" },
+  "msg.texte_image_coupe_var_0": { fr: " · texte trop long : lu jusqu'à « …{__VAR_0__} », la suite est ignorée", en: " · text too long: read up to “…{__VAR_0__}”, the rest is ignored" },
   "msg.moss.fait": { fr: "Graine {__VAR_0__} · {__VAR_1__} × {__VAR_2__}", en: "Seed {__VAR_0__} · {__VAR_1__} × {__VAR_2__}" },
   "msg.moss.sans_prompt": { fr: "Aucun prompt : rien à dessiner.", en: "No prompt: nothing to draw." },
   "msg.moss.fait_mise_en_page": { fr: "Graine {__VAR_0__} · {__VAR_1__} × {__VAR_2__} · mise en page de {__VAR_3__} éléments", en: "Seed {__VAR_0__} · {__VAR_1__} × {__VAR_2__} · layout of {__VAR_3__} items" },

@@ -274,9 +274,8 @@ async function getResources(modelDir, calcul) {
  * @param {string} prompt
  */
 function tokenize(tokenizer, prompt) {
-  // @ts-expect-error CES TROIS OPTIONS NE SONT PAS LUES : `encode` n'en connaît que trois autres, et rend
-  // la suite entière. La boucle ci-dessous coupe et remplit elle-même (décision T14).
-  const encoded = tokenizer.encode(prompt, { max_length: TEXT_LENGTH, truncation: true, padding: true });
+  // `encode` rend la suite entière : la boucle ci-dessous coupe et remplit elle-même.
+  const encoded = tokenizer.encode(prompt);
   const ids = encoded.ids;
   const attentionMask = encoded.attention_mask;
   const inputIds = Array.from({ length: TEXT_LENGTH }, () => 0n);
