@@ -430,9 +430,10 @@ function installerPlantages({ electron, dev, proc = process, systemeFichiers = f
   // D68-A : un blocage s'écrit pendant qu'il dure, par un fil veilleur qui lit le battement du témoin de
   // D31-A ; une séance morte pendant un blocage se dit au lancement. Voir `veilleur-principal.cjs`.
   const veilleur = installerVeilleur({ app, chemin: journal.chemin, etat });
-  // D31-A : un principal occupé plus de 2 s s'écrit au journal. Voir `principal-occupe.cjs`.
-  installerPrincipalOccupe({ app, ipcMain, noter: (cle, valeurs) => journal.noter({
-    niveau: "avertissement", source: "principal", cle, valeurs, message: T.formuler(etat.langue, cle, valeurs) }), battre: veilleur.battre });
+  // D31-A : un principal occupé plus de 2 s s'écrit au journal, une mise en veille aussi, à titre
+  // d'information. Voir `principal-occupe.cjs`.
+  installerPrincipalOccupe({ app, ipcMain, noter: (niveau, cle, valeurs) => journal.noter({
+    niveau, source: "principal", cle, valeurs, message: T.formuler(etat.langue, cle, valeurs) }), battre: veilleur.battre, eveil: veilleur.eveil });
   // LA BOÎTE ET L'ÉTAT servent aussi aux liens externes (D12-A) : voir `liens-externes.cjs`.
   return { journal, etat, fenetre, boite, registreEcritures: ecritures.registre, installerIpcLots: ecritures.installerIpcLots };
 }

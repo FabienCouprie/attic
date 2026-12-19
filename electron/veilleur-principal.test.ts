@@ -15,7 +15,7 @@ import { join } from "node:path";
 import * as fs from "node:fs";
 
 const requerir = createRequire(import.meta.url);
-const { SEUIL_VEILLE_MS, MARQUE, creerVeille, ligneDeBlocage, installerVeilleur } = requerir("./veilleur-principal.cjs");
+const { SEUIL_VEILLE_MS, MARQUE, creerVeille, creerCompteur, ligneDeBlocage, installerVeilleur } = requerir("./veilleur-principal.cjs");
 const { creerJournal, seancePrecedente } = requerir("./journal-plantages.cjs");
 const { constaterInterruption } = requerir("./plantages.cjs");
 const { surveillerLeRetard, installerPrincipalOccupe, SEUIL_MS, PERIODE_MS } = requerir("./principal-occupe.cjs");
@@ -65,6 +65,46 @@ describe("le tour du veilleur", () => {
 
   it("son seuil dépasse celui du témoin d'une période et plus : un blocage écrit sera écrit à sa fin", () => {
     expect(SEUIL_VEILLE_MS - PERIODE_MS).toBeGreaterThanOrEqual(SEUIL_MS);
+  });
+});
+
+describe("le compte du temps éveillé, que le témoin retire de ses retards", () => {
+  it("compte le temps où le fil tourne, et rien de celui où il dort ; l'horloge reculée n'enlève rien", () => {
+    const compter = creerCompteur();
+    expect(compter(1_000_000), "le premier tour arme : zéro voudrait dire « ne compte pas »").toBe(1);
+    expect(compter(1_000_500)).toBe(500);
+    expect(compter(1_000_500 + SEUIL_VEILLE_MS - 1), "un tour en retard, mais le fil a tourné").toBe(SEUIL_VEILLE_MS - 1);
+    expect(compter(90_000_000), "endormi").toBe(0);
+    expect(compter(90_000_500)).toBe(500);
+    expect(compter(80_000_000), "l'horloge du système remise").toBe(0);
+    expect(compter(80_000_500)).toBe(500);
+  });
+
+  it("UN BLOCAGE ÉCRIT PENDANT QU'IL DURE EST TOUJOURS ÉCRIT À SA FIN, même coupé par une veille", () => {
+    // Sans quoi la relance croirait la séance morte pendant lui. Le fil et le principal battent décalés
+    // de `decalage` ; le principal est tenu 3,6 s, l'ordinateur dort une heure, puis le principal revient.
+    for (let decalage = 0; decalage < PERIODE_MS; decalage += 50) {
+      const compter = creerCompteur();
+      const tour = creerVeille();
+      let t = 0;
+      let compte = 0;
+      let battement = 0;
+      let rappel: () => void = () => {};
+      const dits: string[] = [];
+      const filDuVeilleur = (a: number) => { compte += compter(a); if (tour(battement, a)) dits.push("figé"); };
+      surveillerLeRetard({ battre: () => { battement++; }, horloge: () => t, eveil: () => compte,
+        signaler: () => dits.push("occupé"), signalerVeille: () => dits.push("veille"), repeter: (f: () => void) => { rappel = f; return {}; } });
+      for (let a = 0; a <= 10_000; a += 50) {
+        t = a;
+        if (a % PERIODE_MS === 0) rappel();
+        if (a % PERIODE_MS === decalage) filDuVeilleur(a);
+      }
+      for (let a = 10_050; a <= 13_600; a += 50) { t = a; if (a % PERIODE_MS === decalage) filDuVeilleur(a); }
+      t = 13_600 + 3_600_000;
+      filDuVeilleur(t);
+      rappel();
+      expect(dits, `décalage ${decalage}`).toEqual(["figé", "veille", "occupé"]);
+    }
   });
 });
 
@@ -156,6 +196,9 @@ describe("installerVeilleur : le fil, son battement, sa langue", () => {
     const vue = new Int32Array(workerData.battement as SharedArrayBuffer);
     v.battre(); v.battre();
     expect(Atomics.load(vue, 0)).toBe(2);
+    expect(v.eveil(), "le fil n'a pas encore compté").toBe(0);
+    Atomics.add(new BigInt64Array(workerData.compte as SharedArrayBuffer), 0, 501n);
+    expect(v.eveil()).toBe(501);
     expect(f.postMessage).not.toHaveBeenCalled();
     etat.langue = "en";
     v.battre(); v.battre();
@@ -173,9 +216,14 @@ describe("installerVeilleur : le fil, son battement, sa langue", () => {
     expect(() => v.battre()).not.toThrow();
     const f = fil();
     const dire2 = vi.fn();
-    installerVeilleur({ app: application(), chemin: "x", etat: { langue: "fr" }, dire: dire2, creerFil: () => f });
+    const creerFil2 = vi.fn(() => f);
+    const v2 = installerVeilleur({ app: application(), chemin: "x", etat: { langue: "fr" }, dire: dire2, creerFil: creerFil2 });
     await Promise.resolve(); await Promise.resolve();
+    const { workerData: donnees } = (creerFil2.mock.calls[0] as unknown as [string, { workerData: { compte: SharedArrayBuffer } }])[1];
+    Atomics.add(new BigInt64Array(donnees.compte), 0, 700n);
+    expect(v2.eveil()).toBe(700);
     f.emit("error", new Error("tombé"));
+    expect(v2.eveil(), "un fil tombé ne compte plus : le témoin revient à son seul retard").toBe(0);
     expect(dire2).toHaveBeenCalledWith("[attic] le veilleur du principal s'est arrêté : tombé");
   });
 
@@ -205,7 +253,7 @@ describe("installerVeilleur : le fil, son battement, sa langue", () => {
 
   it("plantages.cjs donne au témoin le battement du veilleur", () => {
     const source = readFileSync(new URL("./plantages.cjs", import.meta.url), "utf8");
-    expect(source).toMatch(/installerPrincipalOccupe\(\{[\s\S]*?battre: veilleur\.battre \}\)/);
+    expect(source).toMatch(/installerPrincipalOccupe\(\{[\s\S]*?battre: veilleur\.battre, eveil: veilleur\.eveil \}\)/);
   });
 
   it("SUR UN VRAI FIL, LE BLOCAGE DU FIL DES CAS S'ÉCRIT PENDANT QU'IL DURE, une fois, et pas sans blocage", async () => {
@@ -219,7 +267,10 @@ describe("installerVeilleur : le fil, son battement, sa langue", () => {
       await new Promise((r) => setTimeout(r, 600));
       expect(() => readFileSync(chemin, "utf8"), "le témoin : sans blocage, rien n'est écrit").toThrow();
       const tenu = Date.now();
+      const compte = v.eveil();
+      expect(compte, "le fil compte").toBeGreaterThan(0);
       while (Date.now() - tenu < 900) { /* le fil des cas tenu, comme le principal */ }
+      expect(v.eveil() - compte, "il compte aussi pendant que ce fil-ci est tenu").toBeGreaterThanOrEqual(600);
       const lignes = readFileSync(chemin, "utf8").trim().split("\n").map((x) => JSON.parse(x));
       expect(lignes, "écrite PENDANT le blocage : ce fil n'a pas encore rendu la main").toHaveLength(1);
       expect(lignes[0].cle).toBe("principal.fige");

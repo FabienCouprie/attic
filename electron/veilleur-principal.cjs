@@ -30,6 +30,9 @@
 // quoi une ligne `principal.fige` restée seule ferait croire, au lancement suivant, à une mort pendant un
 // blocage qui avait fini.
 //
+// LE FIL COMPTE AUSSI LE TEMPS OÙ LE PROCESSUS TOURNE (`creerCompteur`), que le témoin retire de ses
+// retards : l'ordinateur endormi les arrête tous les deux. Voir `principal-occupe.cjs`.
+//
 // LE FIL ÉCRIT DANS LE FICHIER DU JOURNAL, PAS DANS SA MÉMOIRE : la fenêtre du journal ne voit sa ligne
 // qu'au lancement suivant, et pendant la séance, la ligne du témoin dit le blocage à sa fin. Le fil
 // principal, bloqué, n'écrit pas en même temps que lui.
@@ -75,6 +78,21 @@ function creerVeille({ seuilMs = SEUIL_VEILLE_MS } = {}) {
 }
 
 /**
+ * Le compte du temps éveillé : `compter(maintenant)` rend ce qu'il faut y ajouter. Un tour en retard de
+ * `seuilMs` n'ajoute rien : le fil lui-même n'a pas tourné. Le premier ajoute 1, pour que zéro ne veuille
+ * dire que « ne compte pas encore ».
+ */
+function creerCompteur({ seuilMs = SEUIL_VEILLE_MS } = {}) {
+  /** @type {number | null} */
+  let precedent = null;
+  return function compter(/** @type {number} */ maintenant) {
+    const ecart = precedent === null ? 1 : maintenant - precedent;
+    precedent = maintenant;
+    return ecart > 0 && ecart < seuilMs ? ecart : 0;
+  };
+}
+
+/**
  * La ligne du journal d'un blocage en cours, au format de `journal-plantages.cjs`.
  *
  * @param {{ depuis: number, maintenant: number, langue: string }} blocage  les heures en millisecondes.
@@ -90,9 +108,10 @@ function ligneDeBlocage({ depuis, maintenant, langue }) {
 }
 
 /**
- * Lance le veilleur, à l'application prête, et rend `battre`, à donner au témoin de D31-A. Le fil ne
- * retient pas le processus, et s'arrête à la sortie. Un fil qui ne part pas, ou qui tombe, le dit une
- * fois sur la console, recopiée au journal : un blocage ne s'écrit plus alors qu'à sa fin.
+ * Lance le veilleur, à l'application prête, et rend `battre` et `eveil`, à donner au témoin de D31-A :
+ * `eveil()` est le temps compté par le fil, zéro quand il n'y en a pas. Le fil ne retient pas le
+ * processus, et s'arrête à la sortie. Un fil qui ne part pas, ou qui tombe, le dit une fois sur la
+ * console, recopiée au journal : un blocage ne s'écrit plus alors qu'à sa fin.
  *
  * @param {object} options
  * @param {Pick<import("electron").App, "whenReady" | "on">} options.app
@@ -108,6 +127,7 @@ function ligneDeBlocage({ depuis, maintenant, langue }) {
 function installerVeilleur({ app, chemin, etat, creerFil = (f, o) => new Worker(f, o), seuilMs = SEUIL_VEILLE_MS,
   periodeMs = PERIODE_MS, dire = (texte) => console.warn(texte) }) {
   const vue = new Int32Array(new SharedArrayBuffer(4));
+  const compte = new BigInt64Array(new SharedArrayBuffer(8));
   /** @type {import("worker_threads").Worker | null} */
   let fil = null;
   let langue = etat.langue;
@@ -118,7 +138,7 @@ function installerVeilleur({ app, chemin, etat, creerFil = (f, o) => new Worker(
   };
   const lancer = () => {
     try {
-      fil = creerFil(__filename, { workerData: { marque: MARQUE, battement: vue.buffer, chemin, langue, seuilMs, periodeMs } });
+      fil = creerFil(__filename, { workerData: { marque: MARQUE, battement: vue.buffer, compte: compte.buffer, chemin, langue, seuilMs, periodeMs } });
       if (typeof fil.unref === "function") fil.unref();
       fil.on("error", tombe);
     } catch (e) { tombe(e); }
@@ -132,7 +152,7 @@ function installerVeilleur({ app, chemin, etat, creerFil = (f, o) => new Worker(
       try { fil.postMessage({ langue }); } catch { /* le fil parti : `tombe` l'a dit */ }
     }
   };
-  return { battre, battement: () => Atomics.load(vue, 0) };
+  return { battre, battement: () => Atomics.load(vue, 0), eveil: () => (fil ? Number(Atomics.load(compte, 0)) : 0) };
 }
 
 /**
@@ -147,18 +167,21 @@ function proposDeLaMortFigee(depuis) {
 
 // ─── Le fil veilleur ───
 if (!isMainThread && workerData && workerData.marque === MARQUE) {
-  const { battement, chemin, seuilMs, periodeMs } = workerData;
+  const { battement, compte, chemin, seuilMs, periodeMs } = workerData;
   let { langue } = workerData;
   const vue = new Int32Array(battement);
+  const eveil = new BigInt64Array(compte);
   const tour = creerVeille({ seuilMs });
+  const compter = creerCompteur({ seuilMs });
   // Hors du fil principal, `parentPort` n'est jamais `null` : le transtypage le dit à TypeScript.
   /** @type {import("worker_threads").MessagePort} */ (parentPort).on("message", (m) => { if (m && typeof m.langue === "string") langue = m.langue; });
   setInterval(() => {
     const maintenant = Date.now();
+    Atomics.add(eveil, 0, BigInt(compter(maintenant)));
     const fige = tour(Atomics.load(vue, 0), maintenant);
     if (!fige) return;
     try { fs.appendFileSync(chemin, ligneDeBlocage({ depuis: fige.depuis, maintenant, langue })); } catch { /* le journal refusé : rien à dire, le principal est bloqué */ }
   }, periodeMs);
 }
 
-module.exports = { SEUIL_VEILLE_MS, MARQUE, creerVeille, ligneDeBlocage, installerVeilleur, proposDeLaMortFigee };
+module.exports = { SEUIL_VEILLE_MS, MARQUE, creerVeille, creerCompteur, ligneDeBlocage, installerVeilleur, proposDeLaMortFigee };
