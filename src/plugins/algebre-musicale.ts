@@ -10,6 +10,7 @@ import { avecDoc } from "./notices";
 import { classifierPistes, calculerMoyennesParGroupe, type PisteVectorisee, type ResultatClassificationPistes, type RapportMoyennesGroupes } from "../audio/classification-pistes";
 import { extraireVecteurFeatures } from "../audio/features-piste";
 import { contexteDecodage } from "../audio/commun";
+import type { PontDesFichiers } from "../../types/canaux-des-fichiers";
 
 const EXTENSIONS_AUDIO = [".wav", ".wave", ".mp3", ".ogg", ".flac", ".m4a", ".aac", ".webm"];
 
@@ -200,7 +201,7 @@ export function avecTimeout<T>(promesse: Promise<T>, ms: number): Promise<T> {
 // `BaseAudioContext` et non `AudioContext` : seul `decodeAudioData` est utilisé
 // ici, et il appartient à la classe de base — ce qui laisse passer un
 // OfflineAudioContext, qui décode sans réclamer de périphérique de sortie.
-async function decoderPiste(api: any, chemin: string, actx: BaseAudioContext): Promise<AudioBuffer | null> {
+async function decoderPiste(api: Pick<PontDesFichiers, "lireFichierAudio">, chemin: string, actx: BaseAudioContext): Promise<AudioBuffer | null> {
   try {
     const lu = await avecTimeout<{ url?: string } | null>(api.lireFichierAudio(chemin), TIMEOUT_DECODAGE_MS);
     if (!lu?.url) return null;
