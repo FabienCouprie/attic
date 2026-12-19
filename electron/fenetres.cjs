@@ -46,6 +46,10 @@ const PARAMETRE_REPRISE = "reprise";
  *
  * `null` EST UNE RÉPONSE ADMISE : `dialog.showOpenDialog(null, options)` ouvre un dialogue sans
  * parent, ce qui vaut mieux qu'un dialogue rattaché à une autre fenêtre que celle qui l'attend.
+ *
+ * @template E, F
+ * @param {{ fromWebContents(emetteur: E): F | null }} BrowserWindow
+ * @param {{ sender?: E | null } | null | undefined} evenement
  */
 function fenetreDe(BrowserWindow, evenement) {
   const emetteur = evenement && evenement.sender;
@@ -59,10 +63,14 @@ function fenetreDe(BrowserWindow, evenement) {
  * LES APPELS SUIVANTS ATTENDENT LE PREMIER au lieu de repartir : une seconde fenêtre ouverte
  * pendant que le premier vidage tourne ne doit ni le relancer, ni charger sa page avant qu'il soit
  * fini.
+ *
+ * @template {unknown[]} A
+ * @param {(...args: A) => unknown} vider
  */
 function uneSeuleFois(vider) {
+  /** @type {Promise<unknown> | null} */
   let promesse = null;
-  return (...args) => {
+  return (/** @type {A} */ ...args) => {
     if (!promesse) promesse = Promise.resolve().then(() => vider(...args));
     return promesse;
   };
@@ -80,7 +88,12 @@ function requeteDeFenetre(nouvelle, reprise = null) {
   return nouvelle ? { [PARAMETRE_FENETRE]: VALEUR_NOUVELLE } : {};
 }
 
-/** L'adresse `file:` d'une page du disque, chaque caractère du chemin échappé, et sa requête. */
+/**
+ * L'adresse `file:` d'une page du disque, chaque caractère du chemin échappé, et sa requête.
+ *
+ * @param {string} chemin
+ * @param {Record<string, string>} [requete]
+ */
 function adresseDeFichier(chemin, requete = {}) {
   const url = pathToFileURL(chemin);
   for (const [cle, valeur] of Object.entries(requete)) url.searchParams.set(cle, valeur);
@@ -126,9 +139,10 @@ function uneFenetreVivante(fenetres) {
  * s'adresse qu'à une page d'Attic se prend ici. Une fenêtre sort du registre à sa fermeture.
  */
 function registreDesAteliers() {
+  /** @type {Set<import("electron").BrowserWindow>} */
   const ateliers = new Set();
   return {
-    inscrire(fenetre) {
+    inscrire(/** @type {import("electron").BrowserWindow} */ fenetre) {
       ateliers.add(fenetre);
       fenetre.once("closed", () => ateliers.delete(fenetre));
       return fenetre;

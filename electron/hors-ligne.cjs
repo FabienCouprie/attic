@@ -28,9 +28,16 @@ const SCHEMAS_LOCAUX = new Set([
 const HOTES_LOCAUX = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
 let actif = false;
+/** @type {Set<string>} */
 const coupees = new Set();
 
-/** Arme ou désarme le mode. Les origines déjà nommées s'oublient. */
+/** Ce qui reçoit la ligne d'une sortie coupée. @typedef {(ligne: string) => void} Journal */
+
+/**
+ * Arme ou désarme le mode. Les origines déjà nommées s'oublient.
+ *
+ * @param {unknown} valeur  seul `true` arme.
+ */
 function poserHorsLigne(valeur) {
   actif = valeur === true;
   coupees.clear();
@@ -38,7 +45,11 @@ function poserHorsLigne(valeur) {
 
 const horsLigneActif = () => actif;
 
-/** L'adresse vise-t-elle la machine elle-même ? Une adresse illisible n'est pas locale. */
+/**
+ * L'adresse vise-t-elle la machine elle-même ? Une adresse illisible n'est pas locale.
+ *
+ * @param {unknown} adresse
+ */
 function adresseLocale(adresse) {
   let u;
   try { u = adresse instanceof URL ? adresse : new URL(String(adresse)); } catch { return false; }
@@ -46,7 +57,11 @@ function adresseLocale(adresse) {
   return ["http:", "https:", "ws:", "wss:"].includes(u.protocol) && (HOTES_LOCAUX.has(u.hostname) || u.hostname.endsWith(".localhost"));
 }
 
-/** L'origine d'une adresse, pour la nommer sans ses paramètres. */
+/**
+ * L'origine d'une adresse, pour la nommer sans ses paramètres.
+ *
+ * @param {unknown} adresse
+ */
 function origineDe(adresse) {
   try { const u = adresse instanceof URL ? adresse : new URL(String(adresse)); return `${u.protocol}//${u.host}`; } catch { return String(adresse).slice(0, 80); }
 }
@@ -54,6 +69,10 @@ function origineDe(adresse) {
 /**
  * Nomme une sortie coupée dans le journal, une fois par origine : une page qui réessaie toutes les
  * secondes ne doit pas noyer le journal.
+ *
+ * @param {unknown} adresse
+ * @param {string} qui
+ * @param {Journal} journal
  */
 function nommer(adresse, qui, journal) {
   const o = origineDe(adresse);
@@ -65,6 +84,10 @@ function nommer(adresse, qui, journal) {
 /**
  * Pour une sortie du processus principal : `null` si elle peut partir, le message du refus sinon.
  * `qui` dit ce qui voulait sortir (« téléchargement », « Ollama »).
+ *
+ * @param {unknown} adresse
+ * @param {string} [qui]
+ * @param {Journal} [journal]
  */
 function refusHorsLigne(adresse, qui = "requête", journal = console.log) {
   if (!actif || adresseLocale(adresse)) return null;
@@ -79,6 +102,9 @@ function refusHorsLigne(adresse, qui = "requête", journal = console.log) {
  * L'ÉCOUTEUR QUI L'APPLIQUE N'EST PAS ICI : une session ne garde qu'un `onBeforeRequest`, et la
  * session de l'application en porte un second refus, toujours armé, celui des fichiers hors de
  * l'application. Les deux vivent dans `requetes-de-la-session.cjs`.
+ *
+ * @param {unknown} adresse
+ * @param {Journal} [journal]
  */
 function coupeeHorsLigne(adresse, journal = console.log) {
   if (!actif || adresseLocale(adresse)) return false;

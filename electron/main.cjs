@@ -245,6 +245,8 @@ const CHEMIN_SAUVEGARDE_MAJ = () => path.join(app.getPath("userData"), "attic-ba
  * LA CLÉ `dossierModeles` DE `config.json` LE CHOISIT (pièce C3) ; son défaut est ce même calcul. Un
  * dossier écrit sur un autre disque ne reçoit pas l'ancien par renommage (EXDEV), et rien n'est
  * recopié : l'ancien sert encore, et le journal dit de le déplacer à la main.
+ *
+ * @type {string | null}
  */
 let dossierRessourcesRetenu = null;
 const dossierRessourcesUtilisateur = () => {
@@ -315,6 +317,7 @@ protocol.registerSchemesAsPrivileged([{
 
 // LA PREMIÈRE FENÊTRE, pour les outils de développement ouverts au lancement. Rien d'autre ne la
 // lit : un dialogue se rattache à la fenêtre qui le demande, voir `electron/fenetres.cjs`.
+/** @type {import("electron").BrowserWindow | null} */
 let fenetre = null;
 
 // LES FENÊTRES D'ATELIER, et elles seules : `getAllWindows()` rend aussi le journal et les boîtes de
@@ -327,7 +330,7 @@ const ateliers = registreDesAteliers(), sortie = suivreLaSortie({ app, ipcMain, 
 // soit réutilisé par la session Electron (HTTP cache, V8 code cache, CacheStorage, localStorage,
 // etc. entre deux redémarrages). UNE FOIS PAR PROCESSUS : fait à chaque fenêtre, il vidait le
 // stockage de celle qui était déjà ouverte. Voir `electron/fenetres.cjs`.
-const viderLesCachesDeDeveloppement = uneSeuleFois(async (sess) => {
+const viderLesCachesDeDeveloppement = uneSeuleFois(async (/** @type {import("electron").Session} */ sess) => {
   await sess.clearCache();
   await sess.clearCodeCaches({ urls: [] });
   await sess.clearStorageData();
@@ -492,7 +495,11 @@ installerExportNodeZip({ ipcMain, racineNodes: RACINE_NODES });
 // ~/.attic/nodes/{id}/. Voir `electron/zips-confirmes.cjs` pour la raison.
 const zipsConfirmes = creerZipsConfirmes();
 
-/** Lit un fichier texte de l'archive, ou `null` s'il n'y est pas. */
+/**
+ * Lit un fichier texte de l'archive, ou `null` s'il n'y est pas.
+ *
+ * @type {(zip: { getEntry(nom: string): { getData(): Buffer } | null }, nom: string) => string | null}
+ */
 const texteDuZip = (zip, nom) => { const e = zip.getEntry(nom); return e ? e.getData().toString("utf-8") : null; };
 
 ipcMain.handle("node:importer-zip", async (event, zipPath) => {

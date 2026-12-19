@@ -77,6 +77,14 @@ export interface EtatDeLaBoite {
   annuler: number;
 }
 
+/** Les canaux de la boîte, et d'elle seule. */
+export interface CanauxDeLaBoite {
+  /** `null` quand l'appel ne vient pas d'une boîte ouverte. */
+  "boite:etat": () => EtatDeLaBoite | null;
+  "boite:prete": (hauteur: number) => void;
+  "boite:repondre": (bouton: number) => void;
+}
+
 /** `window.boite`, posé par `preload-boite.cjs`. */
 export interface PontDeLaBoite {
   /** `null` quand l'appel ne vient pas d'une boîte ouverte. */

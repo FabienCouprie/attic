@@ -14,6 +14,7 @@
 // journal de session l'alimente 1,5 s après le dernier geste ; une mort brutale perd donc au plus
 // 3,5 s (voir `plantages.cjs`). Sans D7-B, c'était environ une minute, mesuré le même jour.
 
+/** Une table par langue, une phrase par clé. @type {Readonly<Record<string, Record<string, string>>>} */
 const TEXTES = {
   fr: {
     "demarrage": "Attic {version} démarre (Electron {electron}, {plateforme}).",
@@ -169,19 +170,35 @@ const TEXTES = {
   },
 };
 
-/** Le français pour une locale française, l'anglais sinon. */
+/**
+ * Le français pour une locale française, l'anglais sinon.
+ *
+ * @param {unknown} locale
+ */
 function langueDe(locale) {
   return /^fr\b/i.test(String(locale ?? "")) ? "fr" : "en";
 }
 
-/** Une phrase, ses `{valeurs}` remplacées. Une clé inconnue se rend telle quelle, et se voit. */
+/**
+ * Une phrase, ses `{valeurs}` remplacées. Une clé inconnue se rend telle quelle, et se voit.
+ *
+ * @param {string} langue
+ * @param {string} cle
+ * @param {Record<string, unknown>} [valeurs]
+ * @returns {string}
+ */
 function formuler(langue, cle, valeurs = {}) {
   const table = TEXTES[langue] ?? TEXTES.en;
   const modele = table[cle] ?? TEXTES.fr[cle] ?? cle;
   return modele.replace(/\{(\w+)\}/g, (tout, nom) => (nom in valeurs ? String(valeurs[nom]) : tout));
 }
 
-/** Le nom d'une raison de mort, ou la raison brute quand Electron en invente une. */
+/**
+ * Le nom d'une raison de mort, ou la raison brute quand Electron en invente une.
+ *
+ * @param {string} langue
+ * @param {unknown} raison
+ */
 function nommerRaison(langue, raison) {
   const cle = `raison.${raison}`;
   const nom = formuler(langue, cle);
@@ -191,17 +208,23 @@ function nommerRaison(langue, raison) {
 /**
  * Une heure locale lisible dans les deux langues : « 13:02:48 » le jour même, précédée de la date
  * sinon. Elle est écrite dans les valeurs de l'entrée, que la fenêtre redit telles quelles.
+ *
+ * @param {string | number | Date} iso
  */
 function heureLisible(iso, maintenant = new Date()) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "?";
-  const p = (n) => String(n).padStart(2, "0");
+  const p = (/** @type {number} */ n) => String(n).padStart(2, "0");
   const heure = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
   if (d.toDateString() === maintenant.toDateString()) return heure;
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${heure}`;
 }
 
-/** Ce dont la fenêtre du journal a besoin : ses libellés, et les phrases des entrées. */
+/**
+ * Ce dont la fenêtre du journal a besoin : ses libellés, et les phrases des entrées.
+ *
+ * @param {string} langue
+ */
 function textesDeLaPage(langue) {
   return { ...(TEXTES[langue] ?? TEXTES.en) };
 }

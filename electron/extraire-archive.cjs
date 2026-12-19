@@ -29,13 +29,19 @@ const { Worker, isMainThread, parentPort, workerData } = require("worker_threads
 /** La marque du fil, pour qu'un autre fil qui requerrait ce module n'y déplie rien. */
 const MARQUE = "attic:extraire-archive";
 
-/** Le chemin où poser une entrée, ou `null` si elle sortirait du dossier. */
+/**
+ * Le chemin où poser une entrée, ou `null` si elle sortirait du dossier.
+ *
+ * @param {string} dossier
+ * @param {string} nom
+ */
 function cibleDansLeDossier(dossier, nom) {
   const cible = path.resolve(dossier, nom);
   return cible.startsWith(path.resolve(dossier) + path.sep) ? cible : null;
 }
 
 /** @typedef {{ fait: number, nombre: number, octets: number, total: number }} Avancement */
+/** Ce qu'on lit d'une entrée d'adm-zip. @typedef {{ isDirectory: boolean, entryName: string, header?: { size?: number }, getData(): Buffer }} Entree */
 
 /**
  * Déplie l'archive dans le dossier, entrée par entrée, et dit chaque entrée posée. C'est la boucle
@@ -44,7 +50,7 @@ function cibleDansLeDossier(dossier, nom) {
  *
  * @param {{ zip: string, dossier: string }} archive
  * @param {(avancement: Avancement) => void} [dire]
- * @param {{ fs?: typeof import("fs"), AdmZip?: any }} [injectes]
+ * @param {{ fs?: typeof import("fs"), AdmZip?: new (zip: string) => { getEntries(): Entree[] } }} [injectes]
  */
 function deplier({ zip, dossier }, dire = () => {}, { fs = require("fs"), AdmZip = require("adm-zip") } = {}) {
   const entrees = new AdmZip(zip).getEntries().filter((e) => !e.isDirectory);
@@ -73,7 +79,7 @@ function deplier({ zip, dossier }, dire = () => {}, { fs = require("fs"), AdmZip
 function extraireArchive(zip, dossier, { surAvancement = () => {}, creerFil = (f, o) => new Worker(f, o) } = {}) {
   return new Promise((tenir, rompre) => {
     let fini = false;
-    const conclure = (f) => { if (!fini) { fini = true; f(); } };
+    const conclure = (/** @type {() => void} */ f) => { if (!fini) { fini = true; f(); } };
     const fil = creerFil(__filename, { workerData: { marque: MARQUE, zip, dossier } });
     fil.on("message", (m) => {
       if (m && m.avancement) { try { surAvancement(m.avancement); } catch { /* l'avancement ne rompt rien */ } }
