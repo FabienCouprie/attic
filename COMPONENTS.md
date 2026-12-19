@@ -1774,7 +1774,7 @@ Loads an SVG file from the inspector and rasterizes it to a PNG image at the cho
 
 *Generates a 512×512 image from a text prompt using SDXS-512 (ONNX, 1 step, local).*
 
-Generates a 512×512 image from a text prompt using SDXS-512 (1-step distilled UNet + TAESD decoder, int8-quantized, ~680 MB). Runs in the main process. The “Compute” parameter picks the device, and can name one of the machine's graphics cards. Once the model is open, an image takes a third of a second on a dedicated graphics card with six gigabytes, about eight seconds on an integrated graphics chip, a dozen seconds on the processor; the first image costs a few more seconds on the dedicated card, about twenty on the integrated chip, while the driver compiles. The model is fetched from the models panel. A personal bundle is given by the “Model path” parameter. The model expects an English prompt.
+Generates a 512×512 image from a text prompt using SDXS-512 (1-step distilled UNet + TAESD decoder, int8-quantized, ~680 MB). Runs in the main process. The “Compute” parameter picks the device, and can name one of the machine's graphics cards. Once the model is open, an image takes a third of a second on a dedicated graphics card with six gigabytes, about eight seconds on an integrated graphics chip, a dozen seconds on the processor; the first image costs a few more seconds on the dedicated card, about twenty on the integrated chip, while the driver compiles. The model is fetched from the models panel. Another bundle is kept in the models folder, under oonx/, and chosen with the “Model path” parameter. The model expects an English prompt.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -1785,7 +1785,7 @@ Generates a 512×512 image from a text prompt using SDXS-512 (1-step distilled U
 |---|---|---|---|---|
 | Prompt | text | `a red apple on a wooden table, photo` |  | Text description of the image to generate (English for best results). |
 | Seed | slider | -1 | -1 – 999999, step 1 | Random seed. -1 = random. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
-| Model path | folder | — |  | Folder of the SDXS-512 bundle (empty = bundled model in resources/oonx/sdxs-512-texte-image). |
+| Model path | folder | — |  | Folder of an SDXS-512 bundle kept in the models folder, under oonx/ (empty = bundled model in resources/oonx/sdxs-512-texte-image). A folder taken elsewhere is refused. |
 | Compute | choice | Automatic | Automatic / Graphics card / Processor | The compute device. On a dedicated graphics card with six gigabytes, the image renders in a third of a second, against a dozen seconds on the processor; the first image costs a few seconds more, while the driver compiles. « Automatic » tries the graphics card and falls back to the processor if it refuses the model. « Graphics card » and « Processor » impose one or the other, and report a refusal rather than using the other without warning. On a machine with several cards, the graphics card is the one the system designates as the highest-performing. The machine's cards follow in the list, by name, to impose another one; a graph that names a card absent from the machine where it opens refuses to run rather than take another. On Linux, where DirectML does not exist, no card is offered, « Graphics card » refuses and « Automatic » computes on the processor. |
 
 #### Text to image (Klein)

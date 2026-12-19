@@ -452,6 +452,7 @@ installerIpcMoteurs({
   ipcMain, contexteRessources,
   lireManifesteModeles, sondesModeles, telechargerModeles, telechargementEnCours,
   ollama: CONFIGURATION.valeurs.ollama,
+  enAnglais: () => !app.getLocale().toLowerCase().startsWith("fr"),
 });
 
 ipcMain.handle("app:quitter", () => app.quit());

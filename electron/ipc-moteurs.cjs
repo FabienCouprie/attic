@@ -28,6 +28,7 @@
 const fs = require("fs");
 const path = require("path");
 const { resoudreRessource } = require("./chemins-ressources.cjs");
+const { resoudreCheminDeModele } = require("./chemin-de-modele.cjs");
 const { separerDemucs } = require("./demucs.cjs");
 const { generate: genererStableAudio3 } = require("./stable-audio-3.cjs");
 const { generate: genererSdxsImage } = require("./sdxs-image.cjs");
@@ -55,29 +56,30 @@ const { refusHorsLigne } = require("./hors-ligne.cjs");
  * @param telechargementEnCours  ce qui dit si un téléchargement tourne, rendu par `ipc-modeles.cjs`.
  * @param ollama                 l'adresse du serveur Ollama : la clé `ollama` de `config.json`, ou
  *                               `ATTIC_OLLAMA_URL` qui l'emporte (pièce C4) ; lue par `configuration.cjs`.
+ * @param enAnglais              ce qui dit si l'interface parle anglais, pour la langue d'un refus.
  */
 function installerIpcMoteurs({
   ipcMain, contexteRessources,
   lireManifesteModeles, sondesModeles, telechargerModeles, telechargementEnCours,
   ollama = "http://127.0.0.1:11434",
+  enAnglais = () => false,
 }) {
   // --- IPC : séparation Demucs en natif (onnxruntime-node) ---
   // onnxruntime-web (WASM) ne peut pas charger ce modèle de 166 Mo ; on l'exécute
   // donc dans le process principal, sans limite mémoire du WASM.
   ipcMain.handle("demucs:separer", async (_event, options) => {
     try {
-      const { modelePath: cheminExplicite, canaux, utiliserModeleEmbarque, modele6s } = options;
-      let modelePath = cheminExplicite;
-      // Hors du bloc qui cherche le modèle : le message d'absence, plus bas, dit ce nom lui aussi.
+      // LE MODÈLE NE VIENT PLUS DE LA PAGE (D16-A) : le canal prenait un `modelePath` et l'ouvrait en
+      // natif, quel qu'il soit, alors que l'interface ne passait jamais que le modèle embarqué. Voir
+      // `electron/chemin-de-modele.cjs`. La page choisit seulement entre quatre et six sources.
+      const { canaux, modele6s } = options;
       const cible = modele6s ? "htdemucs_6s.onnx" : "htdemucs_fp16weights.onnx";
-      if (utiliserModeleEmbarque || !modelePath) {
-        // `resoudreRessource` PLUTÔT QU'UNE LISTE DE CANDIDATS ÉCRITE ICI, et c'est ce qui rend ces
-        // poids atteignables du tout. La liste ne contenait pas le dossier inscriptible où le
-        // téléchargeur pose ce qu'il a pris : les poids de Demucs n'ayant pas d'adresse, personne ne
-        // pouvait les y déposer et le manque ne se voyait pas. Maintenant qu'ils se téléchargent, un
-        // installeur sans modèles les aurait cherchés partout sauf là où ils sont.
-        modelePath = resoudreRessource(path.join("oonx", cible), contexteRessources()) || modelePath;
-      }
+      // `resoudreRessource` PLUTÔT QU'UNE LISTE DE CANDIDATS ÉCRITE ICI, et c'est ce qui rend ces
+      // poids atteignables du tout. La liste ne contenait pas le dossier inscriptible où le
+      // téléchargeur pose ce qu'il a pris : les poids de Demucs n'ayant pas d'adresse, personne ne
+      // pouvait les y déposer et le manque ne se voyait pas. Maintenant qu'ils se téléchargent, un
+      // installeur sans modèles les aurait cherchés partout sauf là où ils sont.
+      const modelePath = resoudreRessource(path.join("oonx", cible), contexteRessources());
       if (!modelePath || !fs.existsSync(modelePath)) {
         // LE CHEMIN CHERCHÉ EST DIT, et non « undefined » : quand aucun candidat n'existait, la
         // variable était vide et le message affichait le mot. Il ne disait donc ni ce qui manque,
@@ -96,23 +98,25 @@ function installerIpcMoteurs({
   // --- IPC : Stable Audio 3 text-to-audio (process principal, onnxruntime-node) ---
   ipcMain.handle("stable-audio-3:generer", async (evenement, options) => {
     try {
-      const { prompt, seconds, steps, seed, modelPath: cheminExplicite, paquet, calcul } = options;
+      const { prompt, seconds, steps, seed, paquet, calcul } = options;
       // DEUX PAQUETS SOUS LE MÊME MOTEUR. « music » est celui du nœud musical, « sfx » celui du
       // bruitage. Le renderer nomme celui qu'il veut, il n'écrit pas de chemin : les racines
       // possibles ne sont connues que d'ici, et elles changent entre le développement et l'installé.
+      // ET LE CANAL N'EN PREND PLUS (D16-A) : il acceptait un `modelPath` que l'interface ne passait
+      // jamais, et l'ouvrait en natif. Voir `electron/chemin-de-modele.cjs`.
       const cible = paquet === "sfx" ? "stable-audio-3-small-sfx" : "stable-audio-3-small-music";
       const idModele = paquet === "sfx" ? "stable-audio-3-sfx" : "stable-audio-3";
       // `resoudreRessource` PLUTÔT QU'UNE LISTE DE CANDIDATS ÉCRITE ICI : c'est elle qui connaît le
       // dossier inscriptible où les modèles téléchargés se posent, que la liste précédente ignorait.
       // Un paquet pris par la barre d'outils n'y aurait donc jamais été trouvé.
-      let modelDir = resoudreRessource(cheminExplicite || path.join("oonx", cible), contexteRessources());
+      let modelDir = resoudreRessource(path.join("oonx", cible), contexteRessources());
 
       // LE PAQUET SE PREND TOUT SEUL À LA PREMIÈRE UTILISATION — demandé par Fabien. La règle écrite
       // en tête de `telechargement-modeles.cjs` était de ne rien prendre sans que l'utilisateur le
       // décide, et elle vaut toujours pour le bouton de la barre d'outils, qui prend tout. Ici le
       // composant vient d'être lancé : l'intention est explicite et porte sur UN paquet, et renvoyer
       // vers un bouton ferait faire deux gestes pour une seule volonté.
-      if (!cheminExplicite && (!modelDir || !fs.existsSync(modelDir))) {
+      if (!modelDir || !fs.existsSync(modelDir)) {
         const manifeste = lireManifesteModeles();
         const entree = (manifeste.modeles ?? []).find((m) => m.id === idModele && m.source?.url);
         if (!entree) {
@@ -168,12 +172,15 @@ function installerIpcMoteurs({
 
   // --- IPC : SDXS-512 texte->image (process principal, onnxruntime-node) ---
   // Modèle embarqué (~680 Mo quantifié int8) dans resources/oonx/sdxs-512-texte-image
-  // via extraResources. L'utilisateur peut aussi fournir un chemin explicite.
+  // via extraResources. L'utilisateur peut aussi choisir un autre paquet par le réglage « Chemin
+  // modèle », pourvu qu'il soit RANGÉ DANS LE DOSSIER DES MODÈLES (D16-A, voir
+  // `electron/chemin-de-modele.cjs`) : ce réglage, un graphe reçu le pose, et le dossier qu'il
+  // nommait s'ouvrait en natif, où qu'il soit.
   ipcMain.handle("sdxs-image:generer", async (_event, options) => {
     try {
-      const { prompt, seed, modelPath: cheminExplicite, calcul } = options;
-      let modelDir = cheminExplicite;
-      if (!modelDir) {
+      const { prompt, seed, modelPath: paquetVoulu, calcul } = options;
+      let modelDir = null;
+      if (!paquetVoulu) {
         const cible = "sdxs-512-texte-image";
         const candidats = [
           path.join(__dirname, "..", "public", "oonx", cible),
@@ -182,7 +189,9 @@ function installerIpcMoteurs({
         ];
         modelDir = candidats.find((p) => p && fs.existsSync(p)) || null;
       } else {
-        modelDir = resoudreRessource(modelDir, contexteRessources());
+        const resolu = resoudreCheminDeModele(paquetVoulu, contexteRessources(), { anglais: enAnglais() });
+        if (!resolu.ok) return { ok: false, erreur: resolu.erreur };
+        modelDir = resolu.chemin;
       }
       if (!modelDir || !fs.existsSync(modelDir)) {
         return { ok: false, erreur: `Bundle SDXS-512 introuvable : ${modelDir}` };
