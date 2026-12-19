@@ -17,6 +17,7 @@ const EI = exiger("./ecritures-interrompues.cjs");
 const { ecrireSurement, temporaireDe } = exiger("./ecriture-sure.cjs");
 const { installerIpcFichiers } = exiger("./ipc-fichiers.cjs");
 const cap = exiger("./capacites-chemins.cjs");
+const { creerBoiteDuLancement } = exiger("./boite-du-lancement.cjs");
 const T = exiger("./plantages-textes.cjs");
 
 let bac: string;
@@ -209,11 +210,12 @@ describe("le journal et la boîte du lancement (D71-A)", () => {
     const ouvrirJournal = vi.fn();
     const etat = { langue };
     const ecarte = { contenu: null as unknown };
-    const r = EI.installerEcrituresInterrompues({
-      app, journal: { noter }, langue: () => etat.langue, ouvrirJournal,
+    const lancement = creerBoiteDuLancement({
+      app, ouvrirJournal, formuler: (cle: string, v: Record<string, unknown>) => T.formuler(etat.langue, cle, v),
       boite: { showMessageBox: async (fenetre: unknown, options: Record<string, unknown>) => { boites.push({ fenetre, options }); return { response: reponse }; } },
       estAEcarter: (contenu: unknown) => contenu === ecarte.contenu,
     });
+    const r = EI.installerEcrituresInterrompues({ app, journal: { noter }, langue: () => etat.langue, lancement });
     return { app, naitre, noter, boites, ouvrirJournal, etat, r, ecarte };
   }
 
@@ -270,7 +272,7 @@ describe("le journal et la boîte du lancement (D71-A)", () => {
 
   it("au-delà de quatre écritures, la boîte en nomme quatre et compte les autres", () => {
     const constats = ["a", "b", "c", "d", "e", "f"].map((n) => ({ etat: "absent", fichier: join(bac, `${n}.wav`), temporaire: join(bac, `${n}.wav.1-a-1.attic-tmp`), octets: 1 }));
-    const o = EI.optionsDeLaBoite(constats, (cle: string, v: Record<string, unknown>) => T.formuler("fr", cle, v));
+    const o = EI.proposDesConstats(constats, (cle: string, v: Record<string, unknown>) => T.formuler("fr", cle, v));
     expect(o.message).toBe("6 écritures de fichiers n'avaient pas fini quand Attic s'est arrêtée.");
     expect(o.detail.split("\n\n")).toHaveLength(EI.DANS_LA_BOITE + 1);
     expect(o.detail).toContain("Et 2 de plus : le journal les nomme toutes.");

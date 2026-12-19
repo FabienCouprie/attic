@@ -3,8 +3,9 @@
 //
 // MESURÉ AVANT, LE 2026-12-14 DANS ELECTRON : le principal tué net pendant un blocage, le journal n'en
 // disait rien, la relance notait une heure 49 s antérieure à la mort, et rien ne paraissait à l'écran.
-// Ces cas tiennent le tour du veilleur, sa ligne, la relecture de la séance, la boîte du lancement, le
-// battement que le témoin de D31-A lui donne, et un vrai fil qui écrit pendant que le fil des cas est tenu.
+// Ces cas tiennent le tour du veilleur, sa ligne, la relecture de la séance, le battement que le témoin de
+// D31-A lui donne, et un vrai fil qui écrit pendant que le fil des cas est tenu. La boîte du lancement a
+// les siens : `boite-du-lancement.test.ts`.
 import { describe, expect, it, vi } from "vitest";
 import { EventEmitter } from "node:events";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -14,7 +15,7 @@ import { join } from "node:path";
 import * as fs from "node:fs";
 
 const requerir = createRequire(import.meta.url);
-const { SEUIL_VEILLE_MS, MARQUE, creerVeille, ligneDeBlocage, installerVeilleur, direMortPendantUnBlocage } = requerir("./veilleur-principal.cjs");
+const { SEUIL_VEILLE_MS, MARQUE, creerVeille, ligneDeBlocage, installerVeilleur } = requerir("./veilleur-principal.cjs");
 const { creerJournal, seancePrecedente } = requerir("./journal-plantages.cjs");
 const { constaterInterruption } = requerir("./plantages.cjs");
 const { surveillerLeRetard, installerPrincipalOccupe, SEUIL_MS, PERIODE_MS } = requerir("./principal-occupe.cjs");
@@ -202,10 +203,9 @@ describe("installerVeilleur : le fil, son battement, sa langue", () => {
     expect((surveiller.mock.calls[0] as unknown as [{ battre: unknown }])[0].battre).toBe(battre);
   });
 
-  it("plantages.cjs donne au témoin le battement du veilleur, et ne dit la mort pendant un blocage qu'après elle", () => {
+  it("plantages.cjs donne au témoin le battement du veilleur", () => {
     const source = readFileSync(new URL("./plantages.cjs", import.meta.url), "utf8");
     expect(source).toMatch(/installerPrincipalOccupe\(\{[\s\S]*?battre: veilleur\.battre \}\)/);
-    expect(source).toMatch(/if \(interruption && interruption\.cle === "seance\.interrompue\.figee"\) \{\s*direMortPendantUnBlocage\(/);
   });
 
   it("SUR UN VRAI FIL, LE BLOCAGE DU FIL DES CAS S'ÉCRIT PENDANT QU'IL DURE, une fois, et pas sans blocage", async () => {
@@ -231,67 +231,6 @@ describe("installerVeilleur : le fil, son battement, sa langue", () => {
       clearInterval(battement);
       app.emit("will-quit");
       rmSync(dossier, { recursive: true, force: true });
-    }
-  });
-});
-
-describe("la boîte du lancement qui suit une mort pendant un blocage", () => {
-  function fenetre(detruite = false) {
-    return { webContents: new EventEmitter(), isDestroyed: () => detruite };
-  }
-  function monter(estAEcarter: (c: unknown) => boolean = () => false, response = 1) {
-    const app = application();
-    const boite = { showMessageBox: vi.fn(() => Promise.resolve({ response })) };
-    const ouvrirJournal = vi.fn();
-    direMortPendantUnBlocage({ app, boite, depuis: "21:33:04", formuler: (cle: string, v?: Record<string, string>) => T.formuler("fr", cle, v),
-      ouvrirJournal, estAEcarter });
-    return { app, boite, ouvrirJournal };
-  }
-
-  it("PARAÎT UNE FOIS, sur la première fenêtre chargée, avec l'heure du blocage", async () => {
-    const { app, boite } = monter();
-    const f1 = fenetre();
-    const f2 = fenetre();
-    // Deux fenêtres créées avant qu'aucune ne soit chargée, comme deux fenêtres rouvertes à la relance.
-    app.emit("browser-window-created", {}, f1);
-    app.emit("browser-window-created", {}, f2);
-    expect(boite.showMessageBox, "pas avant que la page soit chargée").not.toHaveBeenCalled();
-    f1.webContents.emit("did-finish-load");
-    f2.webContents.emit("did-finish-load");
-    const f3 = fenetre();
-    app.emit("browser-window-created", {}, f3);
-    f3.webContents.emit("did-finish-load");
-    expect(boite.showMessageBox).toHaveBeenCalledTimes(1);
-    const [parent, options] = boite.showMessageBox.mock.calls[0] as unknown as [unknown, Record<string, unknown>];
-    expect(parent).toBe(f1);
-    expect(options).toMatchObject({ type: "warning", message: "Attic s'est arrêtée pendant qu'elle était occupée, depuis 21:33:04.",
-      buttons: ["Ouvrir le journal", "OK"], defaultId: 1, cancelId: 1 });
-    expect(String(options.detail)).toContain("peut manquer au graphe");
-  });
-
-  it("saute le journal, les boîtes et une fenêtre détruite, et paraît sur la fenêtre suivante", () => {
-    const journal = fenetre();
-    const { app, boite } = monter((c) => c === journal.webContents);
-    app.emit("browser-window-created", {}, journal);
-    journal.webContents.emit("did-finish-load");
-    const detruite = fenetre(true);
-    app.emit("browser-window-created", {}, detruite);
-    detruite.webContents.emit("did-finish-load");
-    expect(boite.showMessageBox).not.toHaveBeenCalled();
-    const f = fenetre();
-    app.emit("browser-window-created", {}, f);
-    f.webContents.emit("did-finish-load");
-    expect((boite.showMessageBox.mock.calls[0] as unknown[])[0]).toBe(f);
-  });
-
-  it("« Ouvrir le journal » l'ouvre, « OK » non", async () => {
-    for (const [response, ouvert] of [[0, 1], [1, 0]] as const) {
-      const { app, ouvrirJournal } = monter(() => false, response);
-      const f = fenetre();
-      app.emit("browser-window-created", {}, f);
-      f.webContents.emit("did-finish-load");
-      await new Promise((r) => setTimeout(r, 0));
-      expect(ouvrirJournal).toHaveBeenCalledTimes(ouvert);
     }
   });
 });

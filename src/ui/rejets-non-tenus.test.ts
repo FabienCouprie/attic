@@ -10,11 +10,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { ErreurAnnulation } from "../core/annulation";
 import { I18nProvider } from "../i18n";
 import { AvisDesRejets } from "./AvisDesRejets";
 import { MARQUE_FRONTIERE } from "./marque-frontiere";
 import {
-  AVIS_MAX, lireLesAvis, messageDuRejet, oublierLesAvis, poserLeFilet, poserUnAvis, rejetSansConsequence,
+  AVIS_MAX, DUREE_AVIS_MS, lireLesAvis, messageDuRejet, oublierLesAvis, poserLeFilet, poserUnAvis, rejetSansConsequence,
 } from "./rejets-non-tenus";
 
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
@@ -132,6 +133,31 @@ describe("l'erreur synchrone que rien n'attrape (D51-A)", () => {
   });
 });
 
+describe("ce que l'utilisateur a arrêté ne se dit pas (demande du 2026-12-19)", () => {
+  // MESURÉ SUR SON ÉCRAN : « Une action n'a pas abouti. ×46 — exécution annulée ». Un worker de modèle
+  // continue après « Arrêter », et chaque ligne d'avancement fait lever `onProgress` dans son écouteur.
+  it("QUARANTE-SIX ANNULATIONS LEVÉES DANS UN ÉCOUTEUR : aucun avis, et Chromium n'en écrit aucune ligne", () => {
+    for (let i = 0; i < 46; i++) {
+      const e = erreur(new ErreurAnnulation());
+      window.dispatchEvent(e);
+      expect(e.defaultPrevented, "non retenue, elle s'écrirait « Uncaught » et la pastille du journal monterait").toBe(true);
+    }
+    expect(lireLesAvis()).toEqual([]);
+    expect(erreurs).toEqual([]);
+  });
+  it("une annulation rejetée que personne n'attend, pas davantage", () => {
+    const e = rejet(new ErreurAnnulation());
+    window.dispatchEvent(e);
+    expect(e.defaultPrevented).toBe(true);
+    expect(lireLesAvis()).toEqual([]);
+    expect(erreurs).toEqual([]);
+  });
+  it("une vraie faute au même texte se dit : c'est la marque qui compte, et non les mots", () => {
+    window.dispatchEvent(erreur(new Error("exécution annulée")));
+    expect(lireLesAvis().map((a) => a.message)).toEqual(["exécution annulée"]);
+  });
+});
+
 describe("l'avis à l'écran", () => {
   let conteneur: HTMLDivElement;
   let racine: Root;
@@ -156,6 +182,48 @@ describe("l'avis à l'écran", () => {
     expect(conteneur.querySelectorAll(".attic-avis-rejet")).toHaveLength(1);
     await act(async () => { conteneur.querySelector<HTMLButtonElement>('button[aria-label="Fermer"]')!.click(); });
     expect(conteneur.innerHTML).toBe("");
+  });
+
+  describe("s'efface de lui-même (demande du 2026-12-19)", () => {
+    beforeEach(() => { vi.useFakeTimers(); });
+    afterEach(() => { vi.useRealTimers(); });
+    const passer = (ms: number) => act(async () => { vi.advanceTimersByTime(ms); });
+    const montres = () => [...conteneur.querySelectorAll(".attic-avis-rejet-message")].map((n) => n.textContent);
+
+    it("APRÈS CINQ SECONDES, et pas avant ; revenu ensuite, il se montre de nouveau", async () => {
+      expect(DUREE_AVIS_MS).toBe(5000);
+      await act(async () => { poserUnAvis("a"); });
+      await passer(4999);
+      expect(montres()).toEqual(["a"]);
+      await passer(1);
+      expect(conteneur.innerHTML).toBe("");
+      expect(lireLesAvis()).toEqual([]);
+      await act(async () => { poserUnAvis("a"); });
+      expect(montres()).toEqual(["a"]);
+      expect(conteneur.querySelector(".attic-avis-rejet-fois"), "le compte repart").toBeNull();
+    });
+    it("une erreur qui se répète chaque seconde ne le rend pas permanent", async () => {
+      for (let i = 0; i < 5; i++) {
+        await act(async () => { poserUnAvis("a"); });
+        expect(conteneur.querySelector(".attic-avis-rejet")).not.toBeNull();
+        await passer(1000);
+      }
+      expect(conteneur.innerHTML).toBe("");
+    });
+    it("chacun a ses cinq secondes : en fermer un, ou en voir un partir, laisse l'autre aux siennes", async () => {
+      await act(async () => { poserUnAvis("a"); });
+      await passer(2000);
+      await act(async () => { poserUnAvis("b"); });
+      await passer(3000);
+      expect(montres()).toEqual(["b"]);
+      await act(async () => { poserUnAvis("c"); });
+      await act(async () => { conteneur.querySelector<HTMLButtonElement>('button[aria-label="Fermer"]')!.click(); });
+      expect(montres()).toEqual(["c"]);
+      await passer(4999);
+      expect(montres()).toEqual(["c"]);
+      await passer(1);
+      expect(conteneur.innerHTML).toBe("");
+    });
   });
 
   it("UN CLIC DE REACT QUI LÈVE S'AFFICHE (D51-A) : React 19 le rend à la fenêtre, et non à une frontière", async () => {
