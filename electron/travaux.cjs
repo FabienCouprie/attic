@@ -50,8 +50,9 @@
 // propres sous-processus les laissait vivre, la carte graphique avec. `taskkill /T /F` emporte
 // l arbre. Ailleurs, `kill()` suffit au cas present, aucun lanceur ne passant par un shell.
 //
-// LE TELECHARGEMENT DES MODELES GARDE LE SIEN, `modeles:annuler`, qui n est pas un processus
-// enfant mais un `AbortController` sur des requetes.
+// LE TELECHARGEMENT LANCE DU PANNEAU DES MODELES GARDE LE SIEN, `modeles:annuler`. Celui qu un
+// moteur lance pour prendre son modele s inscrit ici, sans processus a tuer : son `kill` coupe la
+// requete. Voir `prendrePourUnMoteur`, dans `ipc-modeles.cjs`.
 //
 // ═══ QUI DEMANDE L ARRET, ET PAR OU ═══
 //
@@ -145,11 +146,55 @@ function tuerArbre(enfant) {
   });
 }
 
+// ═══ UN MOTEUR NE SURVIT PAS A LA PAGE QUI L A LANCE ═══
+//
+// MESURE LE 2026-12-19 dans Electron, la fenetre qui calcule fermee et une autre ouverte : le moteur
+// allait au bout pour personne, 65 s pour OpenUtau, 174 s pour FLUX.2 [klein], 280 s pour MOSS-Image, la
+// carte graphique prise. Une page rechargee ou dont le rendu tombe perd son calcul de la meme facon.
+//
+// SEULS LES MOTEURS QUE LANCE `lancerTravail` : ils ne rendent qu une reponse, et plus personne ne la
+// lira. Un script de l utilisateur peut ecrire des fichiers, et va au bout. Le modele qu un moteur est en
+// train de prendre aussi : il sert a la fenetre qui reste.
+
+/**
+ * Les enfants de `lancerTravail`.
+ *
+ * @type {WeakSet<Enfant>}
+ */
+const moteurs = new WeakSet();
+
+/**
+ * Les pages fermees, dont Electron ne redonne jamais le numero. UN MOTEUR PEUT PARTIR APRES LA FERMETURE :
+ * le canal prend d abord son modele, ou enchaine deux executables.
+ *
+ * @type {Set<unknown>}
+ */
+const fermees = new Set();
+
+/**
+ * Tue les moteurs d une page quand elle se ferme, se recharge ou tombe. A poser avant toute fenetre.
+ *
+ * @param {Pick<import("electron").App, "on">} app
+ */
+function arreterAvecLaPage(app) {
+  app.on("web-contents-created", (_evenement, contenu) => {
+    const { id } = contenu;
+    const arreter = () => {
+      for (const enfant of [...enCours]) if (moteurs.has(enfant) && vise(enfant, id)) tuerArbre(enfant);
+    };
+    contenu.on("destroyed", () => { fermees.add(id); arreter(); });
+    contenu.on("render-process-gone", arreter);
+    contenu.on("did-navigate", arreter);
+  });
+}
+
 /**
  * Lance un executable et rend sa sortie, en versant l avancement au fur et a mesure.
  *
  * L ENFANT EST INSCRIT TANT QU IL VIT, et retire a sa fin quelle qu elle soit -- fermeture,
  * erreur, ou mise a mort. Un registre qui garderait un mort ferait croire a un travail en cours.
+ *
+ * AU NOM D UNE PAGE FERMEE, RIEN NE PART. Voir `arreterAvecLaPage`.
  *
  * `separateur` coupe le flot en lignes. Par defaut la fin de ligne ; stable-diffusion.cpp fait
  * avancer sa barre d etapes par retour chariot seul, et ses etapes n arriveraient qu a la fin.
@@ -161,9 +206,11 @@ function tuerArbre(enfant) {
  * @returns {Promise<{ code: number | null, journal: string }>}
  */
 function lancerTravail(binaire, args, surLigne, { separateur = /\r?\n/ } = {}) {
+  if (fermees.has(proprietaireCourant())) return Promise.resolve({ code: -1, journal: "La fenetre qui a demande ce calcul est fermee." });
   return new Promise((resoudre) => {
     const enfant = spawn(binaire, args, { windowsHide: true });
     inscrire(enfant);
+    moteurs.add(enfant);
     let journal = "";
     let reste = "";
     const avaler = (/** @type {string} */ donnees) => {
@@ -292,5 +339,5 @@ function borneParDelai(enfant, delaiMs) {
 module.exports = {
   lancerTravail, inscrireTravail, annulerLesTravaux, travauxEnCours, avecProprietaire,
   proprietaireCourant,
-  arreterTousLesTravaux, arreterALaSortie, borneParDelai,
+  arreterTousLesTravaux, arreterALaSortie, arreterAvecLaPage, borneParDelai,
 };
