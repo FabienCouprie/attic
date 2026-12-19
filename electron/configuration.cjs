@@ -72,7 +72,8 @@ const { dossierRessourcesVoulu } = require("./dossier-ressources.cjs");
  * @property {number} [min]
  * @property {number} [max]
  * @property {readonly string[]} [valeurs]
- * @property {readonly string[]} [systemes]
+ * @property {readonly (string | null)[]} [systemes]  jamais `null` : le type le porte pour qu'on y
+ *   cherche le système d'une machine qu'Attic ne sert pas.
  * @property {string} [env]
  */
 
@@ -194,15 +195,33 @@ const SYSTEMES = Object.freeze({ win32: "windows", linux: "linux" });
 /** @type {readonly string[]} */
 const SECTIONS = Object.freeze(Object.values(SYSTEMES));
 
-const systemeDe = (plateforme) => SYSTEMES[plateforme] ?? null;
+/** @typedef {"windows" | "linux"} Systeme */
+/** @typedef {import("../types/canaux-de-l-application").ProblemeDeLaConfiguration} Probleme */
+
+/** @type {(plateforme: string | undefined) => Systeme | null} */
+const systemeDe = (plateforme) => SYSTEMES[/** @type {keyof typeof SYSTEMES} */ (plateforme)] ?? null;
+/**
+ * @param {unknown} v
+ * @returns {v is Record<string, unknown>}
+ */
 const estObjet = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
-/** La ligne, comptée depuis un, où tombe ce décalage dans le texte. */
+/**
+ * La ligne, comptée depuis un, où tombe ce décalage dans le texte.
+ *
+ * @param {string} texte
+ * @param {number} position
+ */
 function ligneDe(texte, position) {
   return texte.slice(0, Math.max(0, position)).split("\n").length;
 }
 
-/** Le texte du fichier, en objet, ou l'erreur qui l'en empêche. */
+/**
+ * Le texte du fichier, en objet, ou l'erreur qui l'en empêche.
+ *
+ * @param {unknown} brut
+ * @returns {{ objet?: Record<string, unknown>, probleme?: Probleme }}
+ */
 function analyser(brut) {
   const texte = String(brut ?? "").replace(/^\uFEFF/, "");
   if (texte.trim() === "") return { objet: {} };
@@ -218,7 +237,13 @@ function analyser(brut) {
   return { objet };
 }
 
-/** Un chemin écrit dans le fichier, rendu absolu et normalisé pour ce système, ou `null`. */
+/**
+ * Un chemin écrit dans le fichier, rendu absolu et normalisé pour ce système, ou `null`.
+ *
+ * @param {unknown} valeur
+ * @param {string | null} systeme
+ * @param {string} [home]  sans lui, un chemin qui commence par `~` se refuse.
+ */
 function cheminDe(valeur, systeme, home) {
   if (typeof valeur !== "string" || valeur.trim() === "") return null;
   const p = systeme === "windows" ? path.win32 : path.posix;
@@ -237,6 +262,11 @@ function cheminDe(valeur, systeme, home) {
 /**
  * Ce que chaque type accepte. Chacun rend `{ valeur }` ou `{ code }`, et reçoit la valeur telle
  * qu'écrite dans le fichier, ou telle que lue dans l'environnement quand `depuisEnv` est vrai.
+ *
+ * @typedef {{ systeme: Systeme | null, home: string, depuisEnv: boolean }} ContexteDeLecture
+ * @typedef {{ valeur: unknown, code?: undefined } | { code: string, valeur?: undefined }} Verdict
+ *
+ * @type {Readonly<Record<string, (v: unknown, d: Cle, contexte: ContexteDeLecture) => Verdict>>}
  */
 const TYPES = Object.freeze({
   nombre(v, d, { depuisEnv }) {
@@ -255,7 +285,7 @@ const TYPES = Object.freeze({
   },
   choix(v, d) {
     if (typeof v !== "string") return { code: "type" };
-    return d.valeurs.includes(v) ? { valeur: v } : { code: "choix" };
+    return /** @type {readonly string[]} */ (d.valeurs).includes(v) ? { valeur: v } : { code: "choix" };
   },
   texte(v) {
     return typeof v === "string" ? { valeur: v } : { code: "type" };
@@ -286,7 +316,14 @@ const TYPES = Object.freeze({
   },
 });
 
-/** Vérifie une valeur contre sa clé. */
+/**
+ * Vérifie une valeur contre sa clé.
+ *
+ * @param {Cle} d
+ * @param {unknown} v
+ * @param {ContexteDeLecture} contexte
+ * @returns {Verdict}
+ */
 function verifier(d, v, contexte) {
   const type = TYPES[d.type];
   if (!type) return { code: "schema" };
@@ -311,7 +348,7 @@ function lireConfiguration({ texte = "", plateforme, env = {}, home = "", userDa
   const valeurs = {};
   /** @type {Record<string, "defaut" | "fichier" | "environnement">} */
   const sources = {};
-  /** @type {import("../types/canaux-de-l-application").ProblemeDeLaConfiguration[]} */
+  /** @type {Probleme[]} */
   const problemes = [];
   // LE DÉFAUT D'UN CHEMIN EST CELUI DE CETTE MACHINE, calculé depuis ce que l'installeur a posé ;
   // celui du budget, depuis la mémoire qu'elle offre (`memoire`, `{ totale, contrainte }` en octets).
@@ -327,12 +364,14 @@ function lireConfiguration({ texte = "", plateforme, env = {}, home = "", userDa
 
   // LA PARTIE COMMUNE D'ABORD, PUIS LA SECTION DE CE SYSTÈME, qui l'emporte sur elle.
   const commun = Object.entries(objet).filter(([cle]) => !SECTIONS.includes(cle));
+  /** @type {[string, unknown][]} */
   let propre = [];
   if (systeme && objet[systeme] !== undefined) {
     if (estObjet(objet[systeme])) propre = Object.entries(objet[systeme]);
     else problemes.push({ code: "section", cle: systeme });
   }
-  for (const [ou, entrees] of [["commun", commun], [systeme, propre]]) {
+  // Sans système, `propre` est vide : aucun problème ne porte une section nulle.
+  for (const [ou, entrees] of /** @type {[string, [string, unknown][]][]} */ ([["commun", commun], [systeme, propre]])) {
     for (const [cle, v] of entrees) {
       const d = schema[cle];
       if (!d) { problemes.push({ code: "inconnue", cle, section: ou }); continue; }
@@ -362,6 +401,8 @@ function lireConfiguration({ texte = "", plateforme, env = {}, home = "", userDa
 /**
  * Le fichier peut-il être appliqué ? Sous Linux, pas s'il est inscriptible par le groupe ou par
  * tous : il dira où le pont peut écrire. Sous Windows, le profil de la personne en tient lieu.
+ *
+ * @param {{ plateforme: string, mode?: number }} fichier
  */
 function fichierAppliquable({ plateforme, mode }) {
   if (systemeDe(plateforme) !== "linux" || typeof mode !== "number") return true;
@@ -423,6 +464,7 @@ function chargerConfiguration({ chemin, plateforme, env = {}, home = "", userDat
  */
 function proposition({ valeurs, plateforme, schema = SCHEMA }) {
   const systeme = systemeDe(plateforme);
+  /** @type {Record<string, unknown>} */
   const section = {};
   for (const [cle, d] of Object.entries(schema)) {
     if (d.systemes && !d.systemes.includes(systeme)) continue;
@@ -432,12 +474,13 @@ function proposition({ valeurs, plateforme, schema = SCHEMA }) {
   return systeme ? { [systeme]: section } : {};
 }
 
+/** @type {Readonly<Record<string, (p: Probleme) => string>>} */
 const PHRASES = Object.freeze({
   syntaxe: (p) => `le fichier n'est pas du JSON valide${p.ligne ? ` (ligne ${p.ligne})` : ""} : ${p.detail}`,
   racine: (p) => `le fichier doit contenir un objet, et non ${p.detail}`,
   section: (p) => `la section « ${p.cle} » doit être un objet`,
   inconnue: (p) => `clé inconnue « ${p.cle} »${p.section !== "commun" ? ` dans la section « ${p.section} »` : ""}, ignorée`,
-  "autre-systeme": (p) => `« ${p.cle} » ne vaut que sous ${p.detail.replace(",", " et ")}, ignorée`,
+  "autre-systeme": (p) => `« ${p.cle} » ne vaut que sous ${/** @type {string} */ (p.detail).replace(",", " et ")}, ignorée`,
   type: (p) => `« ${p.cle} » n'a pas le bon type${p.detail ? ` (variable ${p.detail})` : ""}, le défaut s'applique`,
   bornes: (p) => `« ${p.cle} » est hors de ses bornes${p.detail ? ` (variable ${p.detail})` : ""}, le défaut s'applique`,
   choix: (p) => `« ${p.cle} » n'est pas une valeur permise${p.detail ? ` (variable ${p.detail})` : ""}, le défaut s'applique`,
@@ -448,7 +491,11 @@ const PHRASES = Object.freeze({
   mode: (p) => `le fichier est inscriptible par le groupe ou par tous (mode ${p.detail}) : il n'est pas appliqué`,
 });
 
-/** Un problème, en une phrase pour le journal du processus principal. */
+/**
+ * Un problème, en une phrase pour le journal du processus principal.
+ *
+ * @param {Probleme} p
+ */
 function formulerProbleme(p) {
   return (PHRASES[p.code] ?? ((q) => `problème ${q.code}`))(p);
 }

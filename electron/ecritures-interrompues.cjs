@@ -191,6 +191,7 @@ function messageDeLaBoite(constats, formuler) {
  *
  * @param {Constat[]} constats
  * @param {Formuler} formuler
+ * @returns {import("electron").MessageBoxOptions}
  */
 function optionsDeLaBoite(constats, formuler) {
   const nommes = constats.slice(0, DANS_LA_BOITE).map((c) => formuler(cleDe(c), valeursDuConstat(c)));

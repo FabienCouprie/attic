@@ -142,7 +142,12 @@ function avancement({ faits = [], courant = null, octetsRecus = 0, file = [] }) 
  * redirection ; et une plage demandée qui revient en `200` n'a pas été honorée, auquel cas on
  * tronque au lieu d'ajouter.
  */
-/** L'empreinte d'un fichier, lue sur le disque plutôt que calculée au vol. */
+/**
+ * L'empreinte d'un fichier, lue sur le disque plutôt que calculée au vol.
+ *
+ * @param {string} chemin
+ * @returns {Promise<string | null>}
+ */
 function empreinteDuFichier(chemin) {
   return new Promise((resolve) => {
     const hash = crypto.createHash("sha256");
@@ -153,6 +158,17 @@ function empreinteDuFichier(chemin) {
   });
 }
 
+/**
+ * `plage` : l'octet de départ, décidé à la première requête et porté par les redirections. `temporaire` : ce
+ * qui a été reçu, qu'on pose ou qu'on reprend.
+ *
+ * @param {string} url
+ * @param {string} destination
+ * @param {{ onProgress?: (recus: number) => void, signal?: AbortSignal, profondeur?: number, deja?: number, plage?: number }} [o]
+ * @returns {Promise<{ ok: true, temporaire: string, destination: string, sha256: string | null, octets: number }
+ *   | { ok: false, annule: true, erreur?: string, temporaire?: string }
+ *   | { ok: false, annule?: false, erreur: string, temporaire?: string }>}
+ */
 function telechargerFichier(url, destination, o = {}) {
   const { onProgress = () => {}, signal, profondeur = 0, deja = 0 } = o;
   return new Promise((resolve) => {
@@ -199,7 +215,7 @@ function telechargerFichier(url, destination, o = {}) {
       const sortie = fs.createWriteStream(temporaire, reprise ? { flags: "a" } : {});
       let recus = deja + (reprise ? debut : 0);
       let fini = false;
-      const abandonner = (erreur, annule = false) => {
+      const abandonner = (/** @type {string} */ erreur, annule = false) => {
         if (fini) return;
         fini = true;
         res.destroy();
@@ -242,7 +258,12 @@ function telechargerFichier(url, destination, o = {}) {
   });
 }
 
-/** Renomme le fichier temporaire sur sa destination, en écrasant ce qui s'y trouvait. */
+/**
+ * Renomme le fichier temporaire sur sa destination, en écrasant ce qui s'y trouvait.
+ *
+ * @param {string} temporaire
+ * @param {string} destination
+ */
 function poser(temporaire, destination) {
   fs.mkdirSync(path.dirname(destination), { recursive: true });
   fs.rmSync(destination, { force: true });

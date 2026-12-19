@@ -57,6 +57,8 @@ const EXECUTABLES = new Set([
  *
  * ELLE SE LIT APRES LE DERNIER SEPARATEUR, sans quoi un dossier nomme `v1.2` ferait passer un
  * fichier sans extension pour un `.2`.
+ *
+ * @param {unknown} chemin
  */
 function extensionDe(chemin) {
   const nom = String(chemin ?? "").split(/[/\\]/).pop() ?? "";
@@ -78,6 +80,8 @@ const OUVRABLES = new Set([".html"]);
  * REND LA RAISON ET NON UN SEUL BOOLEEN : un refus muet enverrait chercher la panne ailleurs, et
  * c'est exactement ce que ce depot reproche a ses propres messages d'erreur. Le refus NOMME ce qui
  * est permis, pour que celui qui le lit sache quoi faire.
+ *
+ * @param {unknown} chemin
  */
 function ouvertureAutorisee(chemin) {
   const texte = String(chemin ?? "");
@@ -123,6 +127,8 @@ function ouvertureAutorisee(chemin) {
  *
  * REND LA RAISON, pour la meme raison que l'ouverture : un refus muet enverrait chercher la panne
  * ailleurs, et c'est exactement ce que ce depot reproche a ses propres messages d'erreur.
+ *
+ * @param {unknown} chemin
  */
 function ecritureAutorisee(chemin) {
   const texte = String(chemin ?? "");
@@ -154,7 +160,11 @@ function ecritureAutorisee(chemin) {
 const fsJournal = require("fs");
 const pathJournal = require("path");
 
-/** Ou le journal s'ecrit. Resolu une fois, pour qu'un relevé ne se disperse pas. */
+/**
+ * Ou le journal s'ecrit. Resolu une fois, pour qu'un relevé ne se disperse pas.
+ *
+ * @type {string | null}
+ */
 let cheminJournal = null;
 
 /**
@@ -163,6 +173,8 @@ let cheminJournal = null;
  * `dossier` est celui des donnees de l'application : c'est `app.getPath("userData")` que `main.cjs`
  * passe, parce que ce module ne connait pas Electron et ne doit pas le connaitre — il est teste
  * sous node.
+ *
+ * @param {string} dossier
  */
 function armerJournal(dossier) {
   if (process.env.ATTIC_JOURNAL_CHEMINS !== "1") return null;
@@ -196,6 +208,11 @@ function armerJournal(dossier) {
  *
  * ET UN ECHEC D'ECRITURE NE REMONTE PAS : un journal d'observation qui ferait tomber une ecriture
  * legitime serait pire que pas de journal.
+ *
+ * @param {string} quoi
+ * @param {unknown} chemin
+ * @param {boolean} accepte
+ * @param {boolean} [sousRacine]
  */
 function inscrireChemin(quoi, chemin, accepte, sousRacine) {
   if (!cheminJournal) return;
@@ -224,6 +241,8 @@ function inscrireChemin(quoi, chemin, accepte, sousRacine) {
  * qui s'allume vraiment, et la question ne se pose plus.
  *
  * IL NE TOURNE QUE SOUS LE MEME DRAPEAU, et il n'est pas une barriere : il observe.
+ *
+ * @param {string} canal
  */
 function inscrireCanal(canal) {
   if (!cheminJournal) return;
