@@ -51,6 +51,14 @@ async function obtenirSession(modelePath) {
   return session;
 }
 
+// L'ORDRE DES PISTES EST CELUI DE DEMUCS (`model.sources`) : batterie, basse, AUTRE, VOIX, puis guitare
+// et piano pour htdemucs_6s. Les deux modèles embarqués le suivent ; mesuré le 2026-12-20, une voix
+// chantée seule sort au rang 3 (−17 dB, les autres rangs sous −65 dB), un funk instrumental au rang 2
+// (fp16) ou à la guitare (6s), le rang 3 sous −77 dB. La v2.4.2 avait échangé voix et autre : les
+// sorties « Voix » et « Autre » du séparateur étaient inversées pour les deux modèles Demucs.
+const PISTES_4 = ["batterie", "basse", "autre", "voix"];
+const PISTES_6 = [...PISTES_4, "guitare", "piano"];
+
 // canaux : tableau de Float32Array (1 pour mono, 2 pour stéréo), même longueur.
 // nbStems : 4 (htdemucs classique) ou 6 (htdemucs_6s avec guitare + piano).
 // Retourne { batterie, basse, voix, autre, guitare?, piano? }, chacun = [Float32Array G, Float32Array D]
@@ -74,12 +82,7 @@ async function separerDemucs(modelePath, canaux, surProgres, chevauchement, nbSt
   const pas = CHUNK - chev;
   const nbTranches = Math.max(1, Math.ceil((longueur - chev) / pas));
 
-  // Ordre des stems observé sur les modèles ONNX embarqués :
-  // 4-stem = [batterie, basse, voix, autre]
-  // 6-stem = [batterie, basse, voix, autre, guitare, piano]
-  const noms = nbStems === 6
-    ? ["batterie", "basse", "voix", "autre", "guitare", "piano"]
-    : ["batterie", "basse", "voix", "autre"];
+  const noms = nbStems === 6 ? PISTES_6 : PISTES_4;
 
   // Accumulateurs par stem ET par canal (vraie sortie stéréo), enveloppe commune.
   const acc = [];
