@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import { ctxDEssai } from "../core/contexte-essai";
 import { estSequence, type Sequence } from "../audio/sequence";
 import { COULEURS_BILLARD } from "../audio/billard-sonore";
+import { frequenceDeNoteMidi } from "../audio/commun";
+import { gainDeNote, rendreSequence } from "../audio/midi-sequence";
 import { fiches } from "./billard-sonore";
 import type { AffichageAnimation } from "./formes-des-canaux";
 
@@ -91,6 +93,59 @@ describe("la fiche Billard sonore", () => {
     const longue = await lancer({ Graine: 42, Durée: 60, Billes: 4 });
     expect((longue.valeurs[0] as Sequence).duree).toBe(60);
     expect((longue.valeurs[1] as AudioBuffer).duration).toBeGreaterThanOrEqual(60);
+  });
+
+  // LE RENDU, ET NON LA SEULE SÉQUENCE : c'est au rendu que deux notes se fondaient en une.
+  it("fait entendre les deux notes d'un choc entre deux billes tombées sur le même demi-ton", async () => {
+    // Graine 21 : à 0,391 s, 454 et 477 Hz, la touche 70 pour toutes deux, et aucune autre note à 130 ms
+    // autour. Fondues, elles ne rendaient que la seconde.
+    const r = await lancer({ Graine: 21, Durée: 10, Billes: 4 });
+    const [sequence, audio] = r.valeurs as [Sequence, AudioBuffer];
+    const choc = sequence.notes.filter((n) => Math.abs(n.debut - 0.391) < 0.001);
+    expect(choc).toHaveLength(2);
+    expect(Math.round(choc[0].note)).toBe(Math.round(choc[1].note));
+    // Chaque note rendue seule, au volume d'écoute du nœud (80) et au timbre sinus, puis les deux additionnées.
+    const seules = await Promise.all(choc.map((n) =>
+      rendreSequence([n], "FM/Oscillateurs", 80, undefined, undefined, undefined, "pur", 10)));
+    const sr = audio.sampleRate;
+    const x = audio.getChannelData(0);
+    const [a, b] = seules.map((s) => s.getChannelData(0));
+    let ecart = 0, crete = 0;
+    for (let i = Math.floor(choc[0].debut * sr); i < Math.ceil((choc[0].debut + 0.13) * sr); i++) {
+      ecart = Math.max(ecart, Math.abs(x[i] - (a[i] + b[i])));
+      crete = Math.max(crete, Math.abs(a[i] + b[i]));
+    }
+    expect(crete).toBeGreaterThan(0.3);
+    expect(ecart).toBeLessThan(1e-5);
+  });
+
+  it("éteint sans saut une note arrêtée par l'impact suivant de sa bille", async () => {
+    // Graine 2 : cinq notes s'arrêtent avant leurs 120 ms, la plus courte après 8,6 ms, et deux sous une
+    // autre hauteur, 753 puis 219 Hz à 1,707 s, 453 puis 165 Hz à 8,800 s.
+    const r = await lancer({ Graine: 2, Durée: 10, Billes: 4 });
+    const [sequence, audio] = r.valeurs as [Sequence, AudioBuffer];
+    const coupees = sequence.notes.filter((n) => n.fin < n.debut + 0.1199);
+    expect(coupees.length).toBeGreaterThanOrEqual(5);
+    const suivante = (n: Sequence["notes"][number]) => sequence.notes.find((m) => m.voix === n.voix && m.debut === n.fin)!;
+    expect(coupees.filter((n) => Math.round(suivante(n).note) !== Math.round(n.note)).length).toBeGreaterThanOrEqual(2);
+    // Le plus grand pas permis entre deux échantillons : pour chaque note qui sonne, la pente de son onde et
+    // celle de l'enveloppe commune, qui ne monte ni ne descend plus vite que son attaque de 20 ms ; le double,
+    // comme dans `audio/enveloppe-de-note.test.ts`. Le gain d'une note est celui de `gainDeNote`.
+    const sr = audio.sampleRate;
+    const gain = gainDeNote(100, 80);
+    const x = audio.getChannelData(0);
+    const sauts: string[] = [];
+    for (let i = 1; i < x.length; i++) {
+      const t = i / sr;
+      let permis = 1e-6;
+      for (const n of sequence.notes) {
+        if (n.debut > t + 2 / sr || n.fin < t - 2 / sr) continue;
+        permis += 2 * gain * ((2 * Math.PI * frequenceDeNoteMidi(n.note)) / sr + 1 / (0.02 * sr));
+      }
+      const pas = Math.abs(x[i] - x[i - 1]);
+      if (pas > permis) sauts.push(`${t.toFixed(4)} s : ${pas.toFixed(4)} pour ${permis.toFixed(4)} permis`);
+    }
+    expect(sauts).toEqual([]);
   });
 
   it("tire une graine au sort quand elle vaut zéro, et écrit son message en anglais", async () => {

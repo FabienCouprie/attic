@@ -2,10 +2,11 @@
 import { describe, expect, it } from "vitest";
 import { creerAleatoire } from "../core/hasard";
 import { frequenceDeNoteMidi } from "./commun";
+import { resoudre } from "./recouvrement-hauteur";
 import {
   BILLES_BILLARD_DEFAUT, COULEURS_BILLARD, DUREE_BILLARD_MAX, DUREE_BILLARD_MIN,
   DUREE_NOTE_BILLARD, FREQUENCE_BILLARD_MAX, FREQUENCE_BILLARD_MIN, RAYON_BILLARD,
-  genererBillardSonore, normaliserDureeBillard, normaliserModeVitesseBillard,
+  canalDeBille, genererBillardSonore, normaliserDureeBillard, normaliserModeVitesseBillard,
   normaliserNombreBilles, svgBillardSonore,
 } from "./billard-sonore";
 
@@ -90,15 +91,51 @@ describe("le billard sonore", () => {
     }
     expect(r.sequence.duree).toBe(30);
     expect(r.sequence.notes).toHaveLength(notesAttendues);
+    // Une note dure 120 ms, ou s'arrête au prochain impact de sa bille.
+    const prochain = (bille: number, t: number) =>
+      r.impacts.find((i) => i.temps > t && i.billes.includes(bille))?.temps ?? Infinity;
     for (const impact of r.impacts.filter((i) => i.genre === "bille")) {
-      const notes = r.sequence.notes.filter((n) => Math.abs(n.debut - impact.temps) < 1e-12);
-      expect(notes.length).toBeGreaterThanOrEqual(2);
-      const debut = impact.temps;
-      for (const n of notes.slice(-2)) {
-        expect(n.debut).toBe(debut);
-        expect(n.fin).toBeCloseTo(Math.min(30, debut + DUREE_NOTE_BILLARD), 12);
+      for (const [k, bille] of impact.billes.entries()) {
+        const n = r.sequence.notes.find((m) => m.debut === impact.temps && m.voix === bille)!;
+        expect(n.note).toBe(impact.notes[k]);
+        expect(n.fin).toBeCloseTo(Math.min(30, impact.temps + DUREE_NOTE_BILLARD, prochain(bille, impact.temps)), 12);
       }
     }
+  });
+
+  // LES DEUX DÉFAUTS RELEVÉS LE 2026-12-20, sur le relevé qui les a comptés : quatre billes, dix secondes,
+  // trois cents graines. Avant la correction, 262 impacts trouvaient encore la note précédente de leur
+  // bille, et 60 chocs de deux billes au même demi-ton n'en faisaient entendre qu'une.
+  const RELEVE = Array.from({ length: 300 }, (_, i) => lancer(4, i + 1, 10));
+
+  it("ne fait sonner qu'une note par bille : la précédente s'arrête à l'impact suivant", () => {
+    const traine: string[] = [];
+    let coupees = 0;
+    for (const [rang, r] of RELEVE.entries()) {
+      for (const impact of r.impacts) for (const bille of impact.billes) {
+        const encore = r.sequence.notes.filter((n) => n.voix === bille && n.debut < impact.temps && n.fin > impact.temps);
+        if (encore.length) traine.push(`graine ${rang + 1}, bille ${bille}, ${impact.temps.toFixed(4)} s`);
+      }
+      for (const n of r.sequence.notes) if (n.fin < Math.min(10, n.debut + DUREE_NOTE_BILLARD) - 1e-12) coupees++;
+    }
+    expect(traine).toEqual([]);
+    // Le cas est éprouvé en nombre : 805 notes sur 9 107 s'arrêtent avant leurs 120 ms.
+    expect(coupees).toBeGreaterThan(700);
+  });
+
+  it("garde à chaque bille sa voix et son canal, si bien que le rendu ne fond ni ne raccourcit aucune note", () => {
+    let fondues = 0, tronquees = 0, memeDemiTon = 0;
+    for (const r of RELEVE) {
+      // `sansRecouvrementDeHauteur`, que `rendreSequence` applique avant de jouer : ce qu'il change ne s'entend pas.
+      const resolution = resoudre(r.sequence.notes);
+      fondues += resolution.fondues;
+      tronquees += resolution.tronquees;
+      memeDemiTon += r.impacts.filter((i) => i.genre === "bille" && Math.round(i.notes[0]) === Math.round(i.notes[1])).length;
+    }
+    expect(memeDemiTon).toBeGreaterThan(50);
+    expect({ fondues, tronquees }).toEqual({ fondues: 0, tronquees: 0 });
+    for (const r of RELEVE) for (const n of r.sequence.notes) expect(n.canal).toBe(canalDeBille(n.voix!));
+    expect(Array.from({ length: 10 }, (_, rang) => canalDeBille(rang))).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 10]);
   });
 
   it("fait s'entrechoquer deux billes et garde des vitesses et modes qui changent le résultat", () => {

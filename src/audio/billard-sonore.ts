@@ -9,7 +9,17 @@
 // La simulation est événementielle : entre deux chocs, chaque bille avance en ligne droite, et on
 // calcule l'instant exact du prochain choc contre une paroi ou contre une autre bille. La trajectoire
 // ne porte donc que les sommets utiles, et les instants de la séquence sont ceux du mouvement.
+//
+// CHAQUE BILLE EST UNE VOIX, ET UNE VOIX NE TIENT QU'UNE NOTE. Relevé le 2026-12-20 sur trois cents
+// graines, à quatre billes et dix secondes : 262 des 9 107 impacts trouvaient encore la note précédente
+// de la même bille, l'ancienne fréquence sonnant sous la nouvelle ; et 60 des 1 761 chocs entre billes
+// n'en faisaient entendre qu'une. Les deux billes tombaient sur le même demi-ton, 454 et 477 Hz par
+// exemple, et le rendu, qui tient un canal pour une voix MIDI, les fondait en une seule note. Une note
+// s'arrête donc à l'impact suivant de sa bille, et passe pour cela par l'enveloppe commune, qui l'éteint
+// sans saut ; et chaque bille porte sa voix et son canal, si bien que le rendu et le fichier MIDI la
+// tiennent à part des autres.
 
+import { CANAL_PERCUSSION } from "./batterie-midi";
 import { noteMidiDeFrequence } from "./commun";
 import type { Note } from "./note";
 import type { Sequence } from "./sequence";
@@ -113,6 +123,12 @@ export function normaliserNombreBilles(valeur: number): number {
   return Math.max(BILLES_BILLARD_MIN, Math.min(BILLES_BILLARD_MAX, Math.round(valeur)));
 }
 
+/**
+ * Le canal MIDI d'une bille : son rang, le dixième canal, celui de la batterie, étant sauté. C'est la
+ * règle de l'écriture par voix (`corpus-midi.ts`) : la dixième bille joue sur le onzième canal.
+ */
+export const canalDeBille = (rang: number): number => (rang >= CANAL_PERCUSSION ? rang + 1 : rang);
+
 interface BilleEtat {
   rang: number;
   couleur: string;
@@ -214,6 +230,18 @@ export function genererBillardSonore(options: OptionsBillardSonore): ResultatBil
   const notes: Note[] = [];
   let temps = 0;
   let evenements = 0;
+  // La note que chaque bille fait sonner : la suivante l'arrête à l'instant où elle commence.
+  const enCours: (Note | undefined)[] = [];
+  const jouer = (rang: number, note: number) => {
+    const precedente = enCours[rang];
+    if (precedente && precedente.fin > temps) precedente.fin = temps;
+    const jouee: Note = {
+      note, velocite: VELOCITE_BILLARD, debut: temps, fin: Math.min(duree, temps + DUREE_NOTE_BILLARD),
+      canal: canalDeBille(rang), voix: rang,
+    };
+    notes.push(jouee);
+    enCours[rang] = jouee;
+  };
 
   while (evenements < EVENEMENTS_MAX) {
     let dt = duree - temps;
@@ -264,7 +292,7 @@ export function genererBillardSonore(options: OptionsBillardSonore): ResultatBil
         paroi: toucheGauche || toucheDroite ? (toucheGauche ? "gauche" : "droite") : (toucheHaut ? "haut" : "bas"),
         x: b.x, y: b.y, frequences: [frequence], notes: [note], vitesse,
       });
-      notes.push({ note, velocite: VELOCITE_BILLARD, debut: temps, fin: Math.min(duree, temps + DUREE_NOTE_BILLARD) });
+      jouer(i, note);
       if (toucheGauche || toucheDroite) b.vx = -b.vx;
       if (toucheHaut || toucheBas) b.vy = -b.vy;
       const suivante = nouvelleVitesse(mode, vitesse, aleatoire);
@@ -303,10 +331,8 @@ export function genererBillardSonore(options: OptionsBillardSonore): ResultatBil
           x: (a.x + b.x) / 2, y: (a.y + b.y) / 2,
           frequences: [f1, f2], notes: [n1, n2],
         });
-        notes.push(
-          { note: n1, velocite: VELOCITE_BILLARD, debut: temps, fin: Math.min(duree, temps + DUREE_NOTE_BILLARD) },
-          { note: n2, velocite: VELOCITE_BILLARD, debut: temps, fin: Math.min(duree, temps + DUREE_NOTE_BILLARD) },
-        );
+        jouer(i, n1);
+        jouer(j, n2);
         evenements++;
       }
     }
@@ -320,10 +346,12 @@ export function genererBillardSonore(options: OptionsBillardSonore): ResultatBil
       ajouterPoint(b, duree);
     }
   }
-  notes.sort((a, b) => a.debut - b.debut);
+  // Une bille frappée deux fois au même instant, par une paroi puis une bille ou par deux billes, rejoue
+  // la même fréquence : la première note, arrêtée là où elle commence, n'a rien à faire entendre.
+  const jouees = notes.filter((n) => n.fin > n.debut).sort((a, b) => a.debut - b.debut);
 
   return {
-    sequence: { notes, duree },
+    sequence: { notes: jouees, duree },
     billes: billes.map((b) => ({
       rang: b.rang, couleur: b.couleur,
       frequenceDepart: b.frequenceDepart, frequenceFinale: b.frequence,
