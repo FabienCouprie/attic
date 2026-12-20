@@ -66,6 +66,8 @@ const SOCLES = ['from "./servir-par-canal"', 'from "./servir-par-lot"', 'from ".
  */
 const DU_MOTEUR: Record<string, string> = {
   "frequence-worker.ts": "gel-de-conversion-dans-application.spec.ts",
+  // La pastille d'écart de niveau : le même nombre, au bit près, et non le même son.
+  "niveau-worker.ts": "ecart-de-niveau-dans-application.spec.ts",
 };
 
 /**

@@ -12,7 +12,7 @@ import { bufferVersWavBlobRespirant } from "../audio";
 import { estAiff } from "../audio/aiff";
 import { echantillonnerPourApercu, estCourbe } from "../audio/courbe";
 import { convertirVersFrequence, reechantillonnerCanal, type PorterCanal } from "../audio/convertir-frequence";
-import { ecartNiveau } from "../audio/ecart-niveau";
+import { copierCanaux, ecartAffiche, niveauDb, niveauDeCanaux } from "../audio/ecart-niveau";
 import { frequenceDeTravail } from "../audio/frequence-de-travail";
 import { decoderSansReechantillonner } from "../audio/frequence-source";
 import { decrire } from "../audio/metadonnees";
@@ -47,6 +47,30 @@ const porterHorsDuFil: PorterCanal = (x, depart, arrivee) => parUneFois({ x, dep
 /** Un tampon, ou rien. Le seul endroit du domaine qui ait à le demander au shell. */
 const estTampon = (v: unknown): v is AudioBuffer =>
   typeof AudioBuffer !== "undefined" && v instanceof AudioBuffer;
+
+/**
+ * Les niveaux d'un écart, mesurés hors du fil au-delà d'une douzaine de secondes de stéréo.
+ *
+ * LE SEUIL VIENT DE LA MESURE, dans Electron le 2026-12-20 : 750 ms pour les deux mesures d'un son de 3 min 56 en
+ * stéréo, soit 18 ns par échantillon. Sous lui, la mesure coûte moins de 20 ms et se fait sur le fil, sans ouvrier
+ * à lancer après chaque nœud ; au-delà, c'est le même calcul dans un ouvrier, au même résultat.
+ *
+ * LES CANAUX PARTENT EN COPIES CÉDÉES : copiés par tranches en rendant la main, puis cédés à l'ouvrier. Les laisser
+ * copier par `postMessage` tenait le fil 196 ms sur 3 min 56, entrée et sortie, relevé au profileur ; céder les canaux
+ * du son même le retirerait au nœud qui le garde. SANS SIGNAL, comme la conversion de fréquence : le service ne reçoit
+ * pas celui de la passe, et la mesure va au bout en moins d'une seconde.
+ */
+export const SEUIL_NIVEAU_HORS_DU_FIL = 1 << 20;
+const mesurerNiveaux = (tampons: readonly AudioBuffer[]): number[] | Promise<number[]> => {
+  const echantillons = tampons.reduce((s, t) => s + t.length * t.numberOfChannels, 0);
+  if (echantillons < SEUIL_NIVEAU_HORS_DU_FIL) return tampons.map(niveauDb);
+  return copierCanaux(tampons, new Respiration()).then((copies) => parUneFois({ tampons: copies }, {
+    signal: undefined,
+    creerWorker: () => new Worker(new URL("../workers/niveau-worker.ts", import.meta.url), { type: "module" }),
+    calcul: (o) => o.tampons.map(niveauDeCanaux),
+    transfert: (o) => o.tampons.flatMap((t) => t.canaux.map((c) => c.buffer)),
+  }));
+};
 
 // ═══ DEUX FLUX PORTENT LEUR SON À L'INTÉRIEUR, ET LE GARDE NE LES VOYAIT PAS ═══
 //
@@ -148,11 +172,13 @@ export const APERCU_AUDIO: ServicesApercu = {
   // l'oreille, plusieurs composants plus loin, sans qu'on sache lequel en est la cause. RIEN N'EST
   // CORRIGÉ : redresser casserait les composants dont le niveau est l'objet, les garanties de
   // reconstruction et l'associativité de la chaîne — voir l'en-tête d'`audio/ecart-niveau.ts`.
+  // UN LONG SON SE MESURE HORS DU FIL, et la réponse vient alors plus tard : voir `mesurerNiveaux`.
   ecartNiveau: (sorties, entrees) => {
     try {
-      return ecartNiveau([...sorties], [...entrees], estTampon)?.ecart;
+      const e = ecartAffiche([...sorties], [...entrees], estTampon, mesurerNiveaux);
+      // Une mesure ratée ne fait pas échouer une exécution, qu'elle rate sur-le-champ ou dans l'ouvrier.
+      return e instanceof Promise ? e.then((x) => x ?? undefined, () => undefined) : e ?? undefined;
     } catch {
-      // Une mesure ratée ne fait pas échouer une exécution.
       return undefined;
     }
   },

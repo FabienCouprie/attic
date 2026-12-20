@@ -35,6 +35,12 @@ export interface HorsLot<O, C, R> {
   ouvriers?: number;
   /** Le signal de la passe, `ctx.signal` : à l'arrêt, les ouvriers sont terminés et l'appel lève. */
   signal: AbortSignal | undefined;
+  /**
+   * Ce que l'envoi CÈDE à l'ouvrier au lieu de le copier : des tableaux que l'appelant ne lira plus. Copier 166 Mo par
+   * `postMessage` tenait le fil 196 ms, relevé dans Electron le 2026-12-20. Un tableau cédé ne se cède pas deux fois :
+   * à plusieurs ouvriers, l'envoi copie.
+   */
+  transfert?: (o: O) => Transferable[];
 }
 
 /** Les cœurs annoncés par la machine, quand elle en annonce. */
@@ -101,7 +107,9 @@ export async function parLot<O, C, R>(
           resolve();
         } else if (d?.type === "error") reject(new Error(d.msg));
       };
-      w.postMessage({ taches: part, ...reglages });
+      const cede = parts.length === 1 ? h.transfert?.(reglages) : undefined;
+      if (cede) w.postMessage({ taches: part, ...reglages }, cede);
+      else w.postMessage({ taches: part, ...reglages });
     })))]);
     return resultats;
   } finally {
@@ -117,6 +125,8 @@ export interface HorsUneFois<O, R> {
   calcul: (o: O) => R;
   /** Le signal de la passe, `ctx.signal` : à l'arrêt, l'ouvrier est terminé et l'appel lève. */
   signal: AbortSignal | undefined;
+  /** Ce que l'envoi cède à l'ouvrier au lieu de le copier : voir `HorsLot.transfert`. */
+  transfert?: (o: O) => Transferable[];
 }
 
 /**
@@ -138,6 +148,7 @@ export async function parUneFois<O, R>(reglages: O, h: HorsUneFois<O, R>): Promi
     preparer: () => null,
     calcul: (_tache, o) => h.calcul(o),
     signal: h.signal,
+    transfert: h.transfert,
   });
   return resultat;
 }

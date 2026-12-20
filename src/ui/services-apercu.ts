@@ -100,8 +100,8 @@ export interface ServicesApercu {
   /** Ce qu'une courbe produite donne à dessiner, réduit à quelques centaines de points. */
   apercuCourbe(valeurs: readonly unknown[]): number[] | undefined;
 
-  /** De combien ce nœud a changé le niveau de ce qu'il a reçu, en décibels. */
-  ecartNiveau(sorties: readonly unknown[], entrees: readonly unknown[]): number | undefined;
+  /** De combien ce nœud a changé le niveau de ce qu'il a reçu, en décibels ; plus tard, pour un long son. */
+  ecartNiveau(sorties: readonly unknown[], entrees: readonly unknown[]): number | undefined | Promise<number | undefined>;
 
   /**
    * Fait hériter aux sorties ce que les entrées portaient et que le calcul ne reproduit pas.

@@ -95,7 +95,8 @@ function centile(triee: readonly number[], part: number): number {
   return triee[rang];
 }
 
-export function sonieIntegree(buffer: AudioBuffer, sr: number, nch: number, length: number): SonieMesuree {
+/** Ne lit du tampon que ses canaux : un ouvrier, qui n'a pas d'`AudioBuffer`, la mesure sur des canaux reçus. */
+export function sonieIntegree(buffer: Pick<AudioBuffer, "getChannelData">, sr: number, nch: number, length: number): SonieMesuree {
   const echantillonsParQuart = Math.max(1, Math.floor(0.1 * sr));
   const nbQuarts = Math.floor(length / echantillonsParQuart);
   if (nbQuarts < 4) return { integree: -Infinity, momentaneeMax: -Infinity, momentaneeMin: -Infinity, plage: 0 };

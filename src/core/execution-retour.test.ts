@@ -121,7 +121,7 @@ async function temoin(s: Situation, x: ReturnType<typeof monter>) {
     resultats.set(nodeId, valeurs as ValeurTransportee[]);
     const entrantes = () => valeursEntrantes<ValeurTransportee>(nodeId, aretesG, resultats) as unknown[];
     servicesApercu().heriterDesEntrees(valeurs, entrantes());
-    const ecart = servicesApercu().ecartNiveau(valeurs, entrantes());
+    const ecart = await servicesApercu().ecartNiveau(valeurs, entrantes());
     if (ecart !== undefined) ecartsParNoeud.set(nodeId, ecart);
     const melees = servicesApercu().frequencesMelees(entrantes()); if (melees.length) console.warn(`[frequence] ${nodeId}(${node.data.ficheId}) reçoit ${melees.join(" et ")} Hz : la conversion du moteur n'a pas eu lieu`);
     if (res.message) messages.set(nodeId, res.message);
@@ -234,6 +234,15 @@ describe("le retour d'un exécuteur", () => {
     expect(range).toEqual([{ son: "brut", converti: true }]);
     expect(x.cache.get("fx")!.valeurs).toBe(range);
     expect(x.cache.get("fx")!.valeurs[0]).not.toBe(rendu);
+  });
+
+  it("UN ÉCART QUI RÉPOND PLUS TARD EST PORTÉ SUR LE NŒUD : un long son se mesure hors du fil", async () => {
+    const s: Situation = { executer: async () => ({ valeurs: [son("x")] }) };
+    const x = monter(s);
+    const { q } = questions();
+    x.p.questions = () => ({ ...q, ecartNiveau: () => new Promise<number>((r) => setTimeout(() => r(-7), 5)) });
+    await nouveau(s, x);
+    expect([...x.p.ecartsParNoeud]).toEqual([["fx", -7]]);
   });
 
   it("UN RETOUR TOUT-NUL EST UN ÉCHEC, son méta le dit, et rien ne va au cache", async () => {

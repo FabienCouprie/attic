@@ -148,7 +148,7 @@ export type RetourDeNoeud = Awaited<ReturnType<FonctionPlugin<unknown, unknown>>
 export interface QuestionsDuRetour {
   porterALaFrequenceDeTravail(valeurs: readonly unknown[]): Promise<unknown[]>;
   heriterDesEntrees(sorties: readonly unknown[], entrees: readonly unknown[]): void;
-  ecartNiveau(sorties: readonly unknown[], entrees: readonly unknown[]): number | undefined;
+  ecartNiveau(sorties: readonly unknown[], entrees: readonly unknown[]): number | undefined | Promise<number | undefined>;
   frequencesMelees(entrees: readonly unknown[]): number[];
 }
 
@@ -222,8 +222,9 @@ export async function enregistrerLeRetour(n: NoeudQuiATourne, res: RetourDeNoeud
   p.questions().heriterDesEntrees(valeurs, entrantes());
   // DE COMBIEN CE NŒUD A CHANGÉ LE NIVEAU DE CE QU'IL A REÇU, porté sur le nœud à côté du
   // temps d'exécution. Ce que « niveau » veut dire appartient au domaine, et c'est lui qui
-  // mesure ; le moteur ne sait que l'endroit où la question se pose.
-  const ecart = p.questions().ecartNiveau(valeurs, entrantes());
+  // mesure ; le moteur ne sait que l'endroit où la question se pose. LA RÉPONSE PEUT VENIR PLUS TARD : un long son
+  // se mesure hors du fil, qui gelait l'application 750 ms sur 3 min 56 de stéréo (`plugins/apercu-domaine.ts`).
+  const ecart = await p.questions().ecartNiveau(valeurs, entrantes());
   if (ecart !== undefined) p.ecartsParNoeud.set(nodeId, ecart);
   // ET LE GARDE DE L'INVARIANT : ce recensement a d'abord servi à mesurer avant de convertir,
   // il ne doit désormais PLUS JAMAIS PARLER — toute valeur posée dans les résultats est à la
