@@ -54,6 +54,9 @@ const SIGLES = new Set([
   // RPN et NRPN : les paramètres enregistrés et non enregistrés du protocole MIDI, nommés ainsi dans
   // sa spécification. La notice de « Extraire zones MIDI (sélecteur) » dit qu'elle les réémet.
   "RPN", "NRPN",
+  // SMPTE : la Society of Motion Picture and Television Engineers, dont un fichier MIDI peut compter les
+  // images au lieu des noires. « Jointure MIDI » et « Boucle MIDI » disent qu'elles refusent ces fichiers.
+  "SMPTE",
   // Musique et notation
   "ABC", "BWV", "IPA", "MEI", "I", "II", "III", "IV", "V", "VI", "VII",
   // DADGAD : l'accordage de guitare se nomme par ses six cordes, comme « Partition guitare » l'offre.
