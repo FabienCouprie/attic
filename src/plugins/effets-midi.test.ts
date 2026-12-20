@@ -22,6 +22,7 @@ import { describe, expect, it, vi } from "vitest";
 import { parseMidi } from "midi-file";
 import { ctxDEssai } from "../core/contexte-essai";
 import { fiches } from "./effets-midi";
+import { notesDuMidi } from "../audio/midi";
 import { notesVersFichierMidi } from "../audio/midi-ecriture";
 
 // ── Le gréement : une entrée connue, et un contexte qui répond comme l'inspecteur ──
@@ -366,6 +367,23 @@ describe("jointure-midi et boucle-midi : le montage", () => {
     const finA = Math.max(...(await notesDeAsync(sec.res.valeurs[0])).map((n) => n.debut));
     const finB = Math.max(...(await notesDeAsync(fondu.res.valeurs[0])).map((n) => n.debut));
     expect(finB, "un demi-seconde de recouvrement par tour raccourcit le tout").toBeLessThan(finA);
+  });
+
+  // LE CALCUL EST TENU PAR `audio/midi-jointure.test.ts` ; ce cas-ci tient que les fiches y passent.
+  it("CHAQUE FICHIER GARDE SON TEMPO, en secondes, par les deux fiches", async () => {
+    const a = (bpm: number) => notesVersFichierMidi([{ note: 60, velocite: 100, debut: 0, fin: 60 / bpm }] as never, bpm);
+    const durees = async (sortie: unknown) => (await notesDuMidi(sortie))!.map((n) => Math.round((n.fin - n.debut) * 1000) / 1000);
+    expect(await durees((await executer("jointure-midi", [a(120), a(60)])).res.valeurs[0])).toEqual([0.5, 1]);
+    expect(await durees((await executer("jointure-midi", [a(60), a(120)], { "Chevauchement": 0.5 })).res.valeurs[0])).toEqual([0.5, 0.5]);
+    expect(await durees((await executer("boucle-midi", [a(60)], { "Répétitions": 2 })).res.valeurs[0])).toEqual([1, 1]);
+  });
+
+  it("UN FICHIER ILLISIBLE EST NOMMÉ PAR SON ENTRÉE, au lieu d'une exception", async () => {
+    const abime = new File([new Uint8Array([1, 2, 3])], "abime.mid");
+    const jointure = (await executer("jointure-midi", [midiEssai(4), abime])).res;
+    expect(jointure).toEqual({ valeurs: [null], erreur: true, message: "Le fichier reçu sur « MIDI 2 » ne se lit pas." });
+    const boucle = (await executer("boucle-midi", [abime], { "Répétitions": 2 })).res;
+    expect(boucle).toEqual({ valeurs: [null], erreur: true, message: "Le fichier reçu sur « MIDI » ne se lit pas." });
   });
 });
 

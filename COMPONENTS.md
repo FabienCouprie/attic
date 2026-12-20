@@ -5533,7 +5533,7 @@ Cuts a MIDI file into one file per channel: the « Channel k » output carries t
 
 *Places two MIDI files one after another with an overlap.*
 
-Concatenates two MIDI files end-to-end. The second file starts at the end of the first (overlap = 0) or before (overlap > 0), superimposing the notes. Only the second file moves, and it cannot go back before the start: an overlap longer than the first file is brought back to its duration, the two then starting together. Events from each file are preserved, including program/instrument changes. The joined file is output on the MIDI port.
+Puts two MIDI files one after the other: the one on « MIDI 2 » starts at the end of the one on « MIDI 1 », closing silence included. Each file keeps its tempo, changes along the way included, and its channels. The instruments, volumes, pitch bend and other controllers set by the first return to their starting value before the second, on the channels where it plays: a channel to which the second gives no instrument plays the piano there, or the drums for channel 10. A pedal held at the end of a file is released there. « Overlap » starts the second file before the end of the first, in seconds, which superimposes the notes. From that start on, the joined file carries the tempo and time signature of the second, and the notes of the first that remain to be played keep their times. A channel where both play takes the settings of the second; the others keep those of the first until its end. A note that the second replays at the same pitch and on the same channel stops at that replay. Only the second file moves, and it cannot go back before the start: an overlap longer than the first file is brought back to its duration, the two then starting together. The « MIDI » output carries the joined file, on a single track. The message gives the number of notes and the time at which the last one ends. A file that cannot be read, or that counts its time in SMPTE frames, is refused, and the message names its input.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -5543,7 +5543,7 @@ Concatenates two MIDI files end-to-end. The second file starts at the end of the
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Overlap | number | 0 s | 0 – 600 s, step 0.1 | Duration for which the second MIDI starts before the first ends. 0 = simple concatenation. An overlap longer than the first file is brought back to its duration, the two then starting together: only the second one moves, and it cannot go back before the start. |
+| Overlap | number | 0 s | 0 – 600 s, step 0.1 | Duration for which the second MIDI starts before the first ends, closing silence included. 0 = one after the other, without superimposing. An overlap longer than the first file is brought back to its duration, the two then starting together: only the second one moves, and it cannot go back before the start. |
 
 #### MIDI Loop
 
@@ -5551,7 +5551,7 @@ Concatenates two MIDI files end-to-end. The second file starts at the end of the
 
 *Repeats a MIDI file a given number of times.*
 
-Repeats a MIDI file several times in a row. The Fade parameter sets the overlap between two repetitions (in ms): 0 = hard join, repetitions follow each other without overlap; a positive value starts the next repetition before the previous one ends, creating an overlapping effect. The resulting loop is output on the MIDI port.
+Repeats a MIDI file several times in a row. Each repetition starts at the end of the previous one, closing silence included. Each repetition sounds like the first: it starts again from the tempo, instruments, volumes, pitch bend and other controllers of the beginning of the file, even when the file changes them along the way. A pedal held at the end of a repetition is released there. « Repeats » sets the number of times the file is played. At 1, it comes out as it is. « Fade » sets the overlap between two repetitions, in milliseconds. At 0, they follow each other without superimposing. A positive value starts each repetition before the end of the previous one: the notes are superimposed, with no drop in volume, and those that remain to be played keep their times. On a channel where the new repetition plays, its settings prevail from its start, and a note it replays at the same pitch stops at that replay. An overlap longer than what precedes is brought back to its duration. The « MIDI » output carries the file obtained, on a single track. The message gives the number of repetitions, of notes, and the time at which the last one ends. A file that cannot be read, or that counts its time in SMPTE frames, is refused.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -5561,7 +5561,7 @@ Repeats a MIDI file several times in a row. The Fade parameter sets the overlap 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
 | Repeats | number | 4 | 1 – 32, step 1 | Number of times the MIDI file is replayed in a row. |
-| Fade | number | 0 ms | 0 – 1000 ms, step 1 | Overlap between two repetitions. 0 = no overlap (hard join). |
+| Fade | number | 0 ms | 0 – 1000 ms, step 1 | Overlap between two repetitions, counted from the end of the file, closing silence included. 0 = no overlap (hard join). |
 
 #### MIDI Loop End A
 
