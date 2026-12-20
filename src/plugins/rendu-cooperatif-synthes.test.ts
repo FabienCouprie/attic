@@ -10,6 +10,9 @@
 //
 // L'HORLOGE EST FEINTE, comme dans `rendu-cooperatif.test.ts` : chaque lecture avance de cinquante millisecondes,
 // si bien que le rendu cède à chaque regard, quelle que soit la charge de la machine.
+//
+// LE RÉSEAU DE LA SALLE PART DANS UN OUVRIER, par `parUneFois`, que ce fichier compte. Node n'a pas d'ouvrier :
+// le même calcul s'y fait sur le fil, par le repli de `hors-lot.ts`, et c'est lui que le son compare.
 import "node-web-audio-api/polyfill.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { estAnnulation } from "../core/annulation";
@@ -31,6 +34,18 @@ import { fiches as batterie } from "./batterie-synthetisee";
 import { fiches as fm } from "./fm-operateurs";
 import { fiches as synthe } from "./synthe-soustractif";
 import { fiches as tone } from "./tone-synths-fm";
+
+const horsDuFil = vi.hoisted(() => ({ appels: 0 }));
+vi.mock("./hors-lot", async (original) => {
+  const m = await original<typeof import("./hors-lot")>();
+  return { ...m, parUneFois: (reglages: never, h: never) => { horsDuFil.appels++; return m.parUneFois(reglages, h); } };
+});
+/** Les calculs partis hors du fil pendant le travail. */
+async function calculsHorsDuFil(travail: () => Promise<unknown>): Promise<number> {
+  const avant = horsDuFil.appels;
+  await travail();
+  return horsDuFil.appels - avant;
+}
 
 const SR = 44100;
 const NOTES = 12;
@@ -87,6 +102,15 @@ describe("un synthé pendant qu'il joue un MIDI", () => {
       expect(dits).toEqual([...dits].sort((a, b) => a - b));
       expect(Math.max(...dits)).toBeLessThanOrEqual(100);
     });
+
+  it.each<[string, FicheAudio, () => Promise<File>]>([
+    ["FM à six opérateurs", FM, deuxCanaux], ["Synthé soustractif", SYNTHE, deuxCanaux],
+    ["Batterie synthétisée", BATTERIE, async () => suite(9, 36)],
+  ])("%s : LA SALLE SE CALCULE HORS DU FIL, une fois pour tout le rendu, et pas du tout sans elle", async (_nom, f, midi) => {
+    const jouer = async (reverbe: number) => calculsHorsDuFil(async () => f.executer(ctxDEssai([await midi()], { "Réverbe": reverbe }) as never));
+    expect(await jouer(40)).toBe(1);
+    expect(await jouer(0)).toBe(0);
+  });
 });
 
 describe("« Arrêter » atteint le rendu d'un synthé", () => {
@@ -139,17 +163,22 @@ describe("le son n'en sait rien", () => {
   const KIT: NoteMidi[] = [36, 42, 38, 46, 42, 49, 81].map((note, k) => ({ note, velocite: 127 - 9 * k, debut: k * 0.137, fin: k * 0.137 + 0.05, canal: 9 }));
 
   const octets = (b: AudioBuffer) => [0, 1].map((c) => Buffer.from(b.getChannelData(c).slice().buffer));
-  /** Un rendu sans options, donc d'un seul tenant, puis le même, coupé à chaque tranche. */
+  /**
+   * Un rendu sans options, donc d'un seul tenant et la salle sur le fil, puis le même, coupé à chaque tranche, la
+   * salle par le réseau des composants. Rend le premier, et le nombre de réseaux que le second a demandés.
+   */
   async function comparer(rendre: (souffle: SouffleDeRendu) => Promise<AudioBuffer>) {
     const dUnTenant = await rendre(new SouffleDeRendu(undefined));
-    let pauses = 0;
-    const coupe = await rendre(new SouffleDeRendu({ respirer: async () => { pauses++; }, delaiMs: 0 }));
+    let pauses = 0, coupe: AudioBuffer | undefined;
+    const reseaux = await calculsHorsDuFil(async () => {
+      coupe = await rendre(new SouffleDeRendu({ ...renduCooperatif({}), respirer: async () => { pauses++; }, delaiMs: 0 }));
+    });
     expect(pauses).toBeGreaterThan(10);
-    expect(coupe.length).toBe(dUnTenant.length);
-    const a = octets(dUnTenant), b = octets(coupe);
+    expect(coupe!.length).toBe(dUnTenant.length);
+    const a = octets(dUnTenant), b = octets(coupe!);
     expect(a[0].some((v) => v !== 0)).toBe(true);
     expect([0, 1].map((c) => a[c].equals(b[c]))).toEqual([true, true]);
-    return dUnTenant;
+    return { dUnTenant, reseaux };
   }
 
   it.each<[string, (n: readonly NoteMidi[], s: SouffleDeRendu) => Promise<DeuxVoies>]>([
@@ -158,9 +187,12 @@ describe("le son n'en sait rien", () => {
     ["le synthé soustractif, une voix et du bruit", rendreSoustractif({})],
     ["le synthé soustractif, cinq voix en largeur, pente de 12 dB", rendreSoustractif({ unisson: 5, pente: 12 })],
   ])("AU BIT PRÈS LE MÊME QUE D'UN SEUL TENANT, sec et dans la salle : %s", async (_nom, rendre) => {
+    const reseaux: number[] = [];
     for (const salle of [{ ...SALLE, reverbe: 0 }, SALLE]) {
-      await comparer(async (s) => enTamponPlafonne(await rendreAvecLaSalle(PARTITION, salle, SR, CONTROLEURS, (n) => rendre(n, s), s), SR, s));
+      reseaux.push((await comparer(async (s) => enTamponPlafonne(await rendreAvecLaSalle(PARTITION, salle, SR, CONTROLEURS, (n) => rendre(n, s), s), SR, s))).reseaux);
     }
+    // Le canal 1 envoie par son CC 91 même quand le réglage est à zéro : les deux rendus ont leur salle.
+    expect(reseaux).toEqual([1, 1]);
   });
 
   it("AU BIT PRÈS LE MÊME QUE D'UN SEUL TENANT : la batterie synthétisée, dans la salle et plafonnée", async () => {
@@ -168,10 +200,11 @@ describe("le son n'en sait rien", () => {
       groupes: Object.fromEntries(GROUPES.map((g) => [g, { niveau: 1, accord: 0, declin: DECLINS[g] }])) as Record<Groupe, ReglagesGroupe>,
       glissement: 1.5, clic: 0.4, timbre: 0.55, largeur: 0.6, velocite: 1, volume: 4,
     };
-    const b = await comparer(async (s) => {
+    const { dUnTenant: b, reseaux } = await comparer(async (s) => {
       const rendu = await rendreBatterie(KIT, CONTROLEURS, reglages, SR, creerAleatoire(3), s);
       return enTamponPlafonne(await avecLaSalle(rendu, [9], SALLE, SR, CONTROLEURS, async () => rendu, s), SR, s);
     });
+    expect(reseaux).toBe(1);
     // LE PLAFOND A SERVI : sans lui, ce cas ne comparerait pas la multiplication coupée.
     expect(Math.max(...[0, 1].map((c) => b.getChannelData(c).reduce((m, x) => Math.max(m, Math.abs(x)), 0)))).toBeCloseTo(0.99, 5);
   });

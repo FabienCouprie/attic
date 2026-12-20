@@ -63,6 +63,11 @@ export class SouffleDeRendu {
     this.delai = options?.delaiMs ?? 40;
   }
 
+  /** Le réseau d'une salle calculé hors du fil, quand les options en donnent un : voir `RenduCoopératif.reseau`. */
+  get reseau(): RenduCoopératif["reseau"] {
+    return this.options?.reseau;
+  }
+
   /** Le délai est passé : il est temps de rendre la main. */
   presse(): boolean {
     return this.options !== undefined && Date.now() - this.dernier >= this.delai;

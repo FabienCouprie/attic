@@ -226,9 +226,18 @@ export class BusDeReverbe {
     await souffle.parTranches(longueur, (de, a) => this.ajouter(canal, gauche.subarray(de, a), droite.subarray(de, a), de));
   }
 
-  /** Le même retour, ajouté à deux voies d'un synthé ; ces voies elles-mêmes si rien n'est entré. */
+  /**
+   * Le même retour, ajouté à deux voies d'un synthé ; ces voies elles-mêmes si rien n'est entré.
+   *
+   * LE RÉSEAU SE CALCULE HORS DU FIL quand le souffle en donne le moyen, comme pour `retourner` : il tenait la
+   * page 1,3 à 1,5 s pour les quatre synthés, salle ouverte, sur des pièces de 3 min 30 à 4 min (mesuré dans
+   * Electron le 2026-12-20).
+   */
   async retournerDans(rendu: DeuxVoies, souffle = new SouffleDeRendu(undefined)): Promise<DeuxVoies> {
-    const retour = this.retour();
+    const reseau = souffle.reseau;
+    const retour = reseau && this.fin > 0
+      ? await reseau(this.bus.subarray(0, this.fin), optionsDeLaSalle(this.salle, this.sampleRate))
+      : this.retour();
     if (!retour) return rendu;
     const longueur = Math.max(rendu.gauche.length, retour.gauche.length);
     const voies = [rendu.gauche, rendu.droite].map((v) => {
