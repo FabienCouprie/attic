@@ -19,6 +19,7 @@ import { PARAMETRE_CLE } from "../audio/cles";
 import { FORMES_ONDE_CHOIX, LIBELLES_HERITES_FORMES } from "../audio/timbres";
 import { LIBELLES_HERITES_GAMMES, completer } from "../audio/gammes";
 import { choixFaconAccord, faconDe } from "../audio/facons-accord";
+import { renduCooperatif } from "./rendu-cooperatif";
 
 /**
  * LA PREMIÈRE CASE QUE LA GRILLE N'ÉCRIT PAS, comptée depuis 1. La grille écrit une case par pas et
@@ -164,7 +165,7 @@ export const fiches: FicheAudio[] = ([
       const useSf2 = mode === "SoundFont" || (mode === "Automatique" && sf2Chargee());
       console.log(`[attic] Séquenceur mélodique : mode=${mode}, useSf2=${useSf2}, sf2Chargee=${!!sf2Chargee()}, instrument=${instrument}, banque=${banque}, notes=${notes.length}`);
       const audioFinal = useSf2
-        ? await rendreSequence(notes, "SoundFont", volume, instrument, banque)
+        ? await rendreSequence(notes, "SoundFont", volume, renduCooperatif(ctx), instrument, banque)
         : audio;
       const midiFinal = await appliquerInstrumentMidi(midiFile, ctx.paramNombre("Instrument", 0));
       console.log(`[attic] Séquenceur mélodique : audioFinal durée=${audioFinal?.duration ?? 0}`);
@@ -230,7 +231,7 @@ export const fiches: FicheAudio[] = ([
       const useSf2 = modeSynth === "SoundFont" || (modeSynth === "Automatique" && sf2Chargee());
       const modeAudio = useSf2 ? "SoundFont" : "FM/Oscillateurs";
       console.log(`[attic] Séquenceur d'accords : mode=${modeSynth}, useSf2=${useSf2}, sf2Chargee=${!!sf2Chargee()}, instrument=${instrument}, banque=${banque}, grille=${grille.length}x${grille[0]?.length ?? 0}`);
-      const { audio, notes } = await rendreSequenceurAccords(grille, cle, gamme, mode, tempo, nbPas, swing, mesures, volume, octave, modeAudio, instrument, banque);
+      const { audio, notes } = await rendreSequenceurAccords(grille, cle, gamme, mode, tempo, nbPas, swing, mesures, volume, octave, modeAudio, renduCooperatif(ctx), instrument, banque);
       const midiFile = notesVersFichierMidi(notes, tempo);
       const midiFinal = await appliquerInstrumentMidi(midiFile, ctx.paramNombre("Instrument", 0));
       const accordCount = grille[0].map((_, c) => grille.some((row) => row[c])).filter(Boolean).length;

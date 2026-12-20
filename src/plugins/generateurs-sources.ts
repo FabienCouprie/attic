@@ -31,6 +31,8 @@ import { FORMES_ONDE_CHOIX, LIBELLES_HERITES_FORMES, formeOndeDepuisTimbre } fro
 import { PARAMETRE_CLE } from "../audio/cles";
 import { SIGNATURES, clicsDeMesure, dureeUnite, lireSignature, tempsParMesure } from "../audio/signatures";
 import { frequenceDeTravail } from "../audio/frequence-de-travail";
+import { renduCooperatif } from "./rendu-cooperatif";
+import { estAnnulation } from "../core/annulation";
 
 export const fiches: FicheAudio[] = ([
   fiche({
@@ -63,12 +65,13 @@ export const fiches: FicheAudio[] = ([
         const { programme: instrument, banque } = decoderInstrumentSF2(ctx.paramNombre("Instrument", 0));
         const modeRendu: "FM/Oscillateurs" | "SoundFont" = mode === "SoundFont" || (mode === "Automatique" && sf2Chargee()) ? "SoundFont" : "FM/Oscillateurs";
         console.log(`[attic] Clavier mélodie : mode=${mode}, modeRendu=${modeRendu}, sf2Chargee=${!!sf2Chargee()}, instrument=${instrument}, banque=${banque}, notes=${notes.length}`);
-        const buf = await rendreSequence(notes, modeRendu, ctx.paramNombre("Volume",80), instrument, banque);
+        const buf = await rendreSequence(notes, modeRendu, ctx.paramNombre("Volume",80), renduCooperatif(ctx), instrument, banque);
         const tempo = ctx.paramNombre("Tempo", 120);
         const midiFile = await appliquerInstrumentMidi(notesVersFichierMidi(notes, tempo), ctx.paramNombre("Instrument", 0));
         console.log(`[attic] Clavier mélodie : buffer rendu, durée=${buf?.duration ?? 0}`);
         return { valeurs: [buf, midiFile] };
       } catch (e: any) {
+        if (estAnnulation(e)) throw e;
         console.error("[attic] Clavier mélodie : erreur", e);
         // `erreur: true` EXPLICITE, depuis que la nullité ne suffit plus à signaler l'échec : le
         // drapeau `sortieNullePermise` désarme le filet du moteur pour le cas légitime, donc celui-ci
@@ -171,7 +174,7 @@ export const fiches: FicheAudio[] = ([
       })));
       const buf = avecBanque
         ? rendreNotes(pourLaBanque(notes) as never, banque!, { volume: volume / 100 })
-        : await rendreSequence(notes, "FM/Oscillateurs", volume);
+        : await rendreSequence(notes, "FM/Oscillateurs", volume, renduCooperatif(ctx));
       return {
         valeurs: [sequence, buf], designe,
         message: traduire("msg.iso.jouee", String(notes.length), String(CASES), String(saut), source, timbre),

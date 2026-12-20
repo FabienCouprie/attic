@@ -7,6 +7,7 @@ import { rendreSequence, type NoteEvenement } from "./midi-sequence";
 import { degresDesAccords, degresGammeAccords } from "./generation";
 import { demiTonDeCle } from "./cles";
 import { triadeDuDegre } from "./triades-gamme";
+import type { RenduCoopératif } from "./souffle-de-rendu";
 
 export interface OptionsColorLooper {
   couleurs: string;
@@ -138,10 +139,10 @@ export function genererNotesColorLooper(options: OptionsColorLooper): NoteEvenem
   return notes;
 }
 
-export async function genererColorLooper(options: OptionsColorLooper): Promise<{ audio: AudioBuffer; midi: File; notes: NoteEvenement[] }> {
+export async function genererColorLooper(options: OptionsColorLooper, cooperatif: RenduCoopératif | undefined): Promise<{ audio: AudioBuffer; midi: File; notes: NoteEvenement[] }> {
   const notes = genererNotesColorLooper(options);
   const { programme, banque } = decodeInstrument(options.instrument);
-  const audio = await rendreSequence(notes, options.modeRendu, options.volume, programme, banque);
+  const audio = await rendreSequence(notes, options.modeRendu, options.volume, cooperatif, programme, banque);
   const midi = notes.length > 0 ? notesVersFichierMidi(notes, options.tempo, 0, banque, programme) : new File([], "loop.mid", { type: "audio/midi" });
   return { audio, midi, notes };
 }

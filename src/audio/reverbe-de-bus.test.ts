@@ -13,8 +13,9 @@ import { writeMidi } from "midi-file";
 import { rendreMidiDepuisBytes } from "./midi-montage";
 import { ecrireSF2 } from "./sf2-essai";
 import { analyserSF2 } from "./soundfont";
-import { filtrerBande, rt60Mesure } from "./fdn";
+import { filtrerBande, reverbererFdn, rt60Mesure } from "./fdn";
 import { BusDeReverbe, EnvoiDeCanal, optionsDeLaSalle, SALLE_PAR_DEFAUT, type Salle } from "./reverbe-de-bus";
+import type { RenduCoopératif } from "./souffle-de-rendu";
 import { lancerFiche, type FicheLancable } from "./lancer-fiche";
 import { fiches as fichesDesSorties } from "../plugins/sorties";
 import { decoderInstrumentSF2 } from "../plugins/soundfontGlobal";
@@ -107,7 +108,7 @@ describe("la salle", () => {
     expect([o({ duree: 50 }).rt60Bas, o({ taille: -10 }).retardMin]).toEqual([10, 11.5]);
   });
 
-  it("À 100 %, UN BRUIT STATIONNAIRE EN RESSORT AVEC SON ÉNERGIE, quelles que soient la taille et la durée", () => {
+  it("À 100 %, UN BRUIT STATIONNAIRE EN RESSORT AVEC SON ÉNERGIE, quelles que soient la taille et la durée", async () => {
     const sr = 22050;
     for (const s of [{ taille: 0, duree: 0.5 }, { taille: 50, duree: 2 }, { taille: 100, duree: 4 }]) {
       const n = Math.round((4 * s.duree + 1) * sr);
@@ -118,7 +119,7 @@ describe("la salle", () => {
       });
       const bus = new BusDeReverbe(salle({ reverbe: 100, ...s }), sr);
       bus.ajouter(0, bruit, bruit);
-      const sortie = bus.retourner(new AudioBuffer({ numberOfChannels: 2, length: n, sampleRate: sr }));
+      const sortie = await bus.retourner(new AudioBuffer({ numberOfChannels: 2, length: n, sampleRate: sr }));
       const debut = Math.round(2 * s.duree * sr);
       for (const c of [0, 1]) {
         const db = 10 * Math.log10(energie(sortie.getChannelData(c), debut, n) / energie(bruit, debut, n));
@@ -127,12 +128,42 @@ describe("la salle", () => {
     }
   });
 
-  it("SANS RIEN D'ENVOYÉ, LE MÉLANGE REVIENT LUI-MÊME", () => {
+  it("SANS RIEN D'ENVOYÉ, LE MÉLANGE REVIENT LUI-MÊME", async () => {
     const bus = new BusDeReverbe(SALLE_PAR_DEFAUT, SR);
     const x = Float32Array.from({ length: 1000 }, (_, i) => Math.sin(i / 10));
     bus.ajouter(0, x, x);
     const melange = new AudioBuffer({ numberOfChannels: 2, length: 1000, sampleRate: SR });
-    expect(bus.retourner(melange)).toBe(melange);
+    expect(await bus.retourner(melange)).toBe(melange);
+    // Et aucun ouvrier ne s'ouvre pour une salle où rien n'entre.
+    const reseau = () => Promise.reject(new Error("le réseau n'avait rien à calculer"));
+    expect(await bus.retourner(melange, { respirer: async () => {}, reseau })).toBe(melange);
+  });
+
+  it("LE RÉSEAU CALCULÉ HORS DU FIL REND LE MÊME SON, au bit près, queue comprise", async () => {
+    // Plus de deux tranches : l'ajout du retour est coupé lui aussi. La référence est donc `retournerDans`,
+    // qui calcule et ajoute d'un seul tenant, et non `retourner` sans options, coupé aux mêmes bords.
+    const n = 150_000, x = Float32Array.from({ length: n }, (_, i) => Math.sin(i / 10) * Math.sin(i / 7000));
+    const bus = () => {
+      const b = new BusDeReverbe(salle({ reverbe: 60, duree: 1 }), SR);
+      b.ajouter(0, x, x);
+      return b;
+    };
+    let pauses = 0;
+    // Ce que fait l'ouvrier : il reçoit une copie, et rend ses deux voies par `reverbererFdn`.
+    const reseau: RenduCoopératif["reseau"] = async (son, options) => {
+      const r = reverbererFdn(structuredClone({ gauche: son.slice(), droite: null, options }));
+      return { gauche: r.aGauche, droite: r.aDroite };
+    };
+    const silence = new AudioBuffer({ numberOfChannels: 2, length: n, sampleRate: SR });
+    const horsDuFil = await bus().retourner(silence, { respirer: async () => { pauses++; }, delaiMs: 0, reseau });
+    const { gauche, droite } = bus().retournerDans({ gauche: new Float32Array(n), droite: new Float32Array(n) });
+    expect(horsDuFil.length).toBe(gauche.length);
+    expect(gauche.length).toBeGreaterThan(n);
+    for (const [c, attendu] of [gauche, droite].entries()) {
+      const obtenu = horsDuFil.getChannelData(c).slice();
+      expect(Buffer.from(obtenu.buffer).equals(Buffer.from(attendu.slice().buffer))).toBe(true);
+    }
+    expect(pauses).toBeGreaterThanOrEqual(6);
   });
 });
 

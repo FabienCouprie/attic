@@ -55,7 +55,7 @@ describe("une note courte de la synthèse locale", () => {
       // Le silence qui suit est rendu aussi : une note coupée avant de s'éteindre saute à sa fin.
       const tampon = await rendreSequence(
         [{ note: NOTE, velocite: 100, debut: DEBUT, fin: DEBUT + duree }],
-        "FM/Oscillateurs", 80, undefined, undefined, caractere, DEBUT + duree + 0.01,
+        "FM/Oscillateurs", 80, undefined, undefined, undefined, caractere, DEBUT + duree + 0.01,
       );
       const pas = plusGrandPas(tampon);
       if (pas > pasPermis(indice, rapport, attaque, tampon.sampleRate)) sauts.push(`${Math.round(duree * 1000)} ms : ${pas.toFixed(3)}`);

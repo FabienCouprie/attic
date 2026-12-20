@@ -16,6 +16,7 @@ import { rendreSequence } from "../audio/midi-sequence";
 import { creerAleatoire } from "../core/hasard";
 import { sf2Chargee, normaliserModeSynthèse, PARAMETRE_SYNTHESE, PARAMETRE_INSTRUMENT_SF2_SUIVI } from "./soundfontGlobal";
 import { frequenceDeNoteMidi } from "../audio/commun";
+import { renduCooperatif } from "./rendu-cooperatif";
 
 const en = () => langueCourante() === "en";
 
@@ -92,7 +93,7 @@ export const fiches: FicheAudio[] = ([
       // place la médiane de son énergie deux octaves au-dessus de sa fondamentale — mesuré, 6 202 Hz
       // contre 1 227 Hz pour les mêmes notes —, et le registre visé devenait alors hors d'atteinte.
       const { son: brut, motif, correction } = await rendreAuRegistre(premier, cible.hauteur, (m) =>
-        rendreSequence(m.notes, modeRendu, ctx.paramNombre("Volume", 80), instrument >= 0 ? instrument : m.programme, 0, "douce"),
+        rendreSequence(m.notes, modeRendu, ctx.paramNombre("Volume", 80), renduCooperatif(ctx), instrument >= 0 ? instrument : m.programme, 0, "douce"),
       (son) => mesurerGoutHorsFil(son, ctx.signal));
       const octets = octetsMidi(motif.notes, motif.tempo, motif.programme);
       const audio = viserNiveau(brut, dbDepuisIntensite(cible.intensite));

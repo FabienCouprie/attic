@@ -14,6 +14,7 @@ import {
   genererBillardSonore, normaliserDureeBillard, normaliserModeVitesseBillard, svgBillardSonore,
 } from "../audio/billard-sonore";
 import { rendreSequence } from "../audio/midi-sequence";
+import { renduCooperatif } from "./rendu-cooperatif";
 
 const VOLUME_ECOUTE = 80;
 
@@ -89,7 +90,7 @@ The « Sequence » output carries the dated notes and the requested length. The 
       const { graine, aleatoire } = hasardDuNoeud(ctx.paramNombre("Graine", 0));
       const resultat = genererBillardSonore({ duree, mode, billes, aleatoire });
       const audio = await rendreSequence(
-        resultat.sequence.notes, "FM/Oscillateurs", VOLUME_ECOUTE, undefined, undefined, "pur", duree,
+        resultat.sequence.notes, "FM/Oscillateurs", VOLUME_ECOUTE, renduCooperatif(ctx), undefined, undefined, "pur", duree,
       );
       return {
         valeurs: [resultat.sequence, audio],

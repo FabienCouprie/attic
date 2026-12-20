@@ -273,11 +273,11 @@ describe("ce qu'on entend est-il ce qu'on a calculé", () => {
     // énergie est sous 500 Hz, dans les quatre premiers partiels. C'est un fait du calcul, et le
     // rendu doit le refléter.
     const notes = partielsVersNotes(serieHarmonique(110, 12), { duree: 2, velocite: 100 });
-    const sinus = await rendreSequence(notes, "FM/Oscillateurs", 80, undefined, undefined, "pur");
+    const sinus = await rendreSequence(notes, "FM/Oscillateurs", 80, undefined, undefined, undefined, "pur");
     const partSinus = energieParBande(sinus.getChannelData(0), sinus.sampleRate);
     expect(partSinus, "le grave doit porter l'essentiel, comme dans le calcul").toBeGreaterThan(0.9);
 
-    const module = await rendreSequence(notes, "FM/Oscillateurs", 80, undefined, undefined, "brillante");
+    const module = await rendreSequence(notes, "FM/Oscillateurs", 80, undefined, undefined, undefined, "brillante");
     const partModule = energieParBande(module.getChannelData(0), module.sampleRate);
     expect(partModule, "le timbre modulé déplace l'énergie ailleurs").toBeLessThan(0.1);
   });
@@ -303,7 +303,7 @@ describe("ce qu'on entend est-il ce qu'on a calculé", () => {
     };
     const rendre = async (decroissance: number) => {
       const notes = partielsVersNotes(partiels, { duree: 3, decroissance, velocite: 100 });
-      const b = await rendreSequence(notes, "FM/Oscillateurs", 80, undefined, undefined, "pur");
+      const b = await rendreSequence(notes, "FM/Oscillateurs", 80, undefined, undefined, undefined, "pur");
       const d = b.getChannelData(0);
       return { debut: part(d, b.sampleRate, 0.2), fin: part(d, b.sampleRate, 2.2) };
     };
@@ -322,7 +322,7 @@ describe("ce qu'on entend est-il ce qu'on a calculé", () => {
 
   it("et ce n'était pas une saturation : la crête reste loin de la pleine échelle", async () => {
     const notes = partielsVersNotes(serieHarmonique(110, 12), { duree: 2, velocite: 100 });
-    const buf = await rendreSequence(notes, "FM/Oscillateurs", 80, undefined, undefined, "pur");
+    const buf = await rendreSequence(notes, "FM/Oscillateurs", 80, undefined, undefined, undefined, "pur");
     const d = buf.getChannelData(0);
     let crete = 0;
     for (const v of d) crete = Math.max(crete, Math.abs(v));

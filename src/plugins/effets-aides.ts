@@ -17,6 +17,7 @@ import { type NoteMotif } from "../audio/motifs-midi";
 import { PARAMETRE_INSTRUMENT_SF2, PARAMETRE_SYNTHESE, decoderInstrumentSF2, normaliserModeSynthèse, sf2Chargee } from "./soundfontGlobal";
 import { parCanal } from "./hors-fil";
 import { entreeAudio, sansEntree } from "./lire-entree";
+import { renduCooperatif } from "./rendu-cooperatif";
 
 
 // `graine` PORTE LE MÊME RÔLE QU'AILLEURS : ces réglages-ci se fabriquent par `param()`, et sans
@@ -535,7 +536,7 @@ export async function rendreMotif<N extends string>(
     mode === "SoundFont" || (mode === "Automatique" && sf2Chargee()) ? "SoundFont" : "FM/Oscillateurs";
   const { programme, banque } = decoderInstrumentSF2(lu.paramNombre("Instrument", 0));
   return [
-    await rendreSequence(notes, modeRendu, volume, programme, banque),
+    await rendreSequence(notes, modeRendu, volume, renduCooperatif(ctx), programme, banque),
     await appliquerInstrumentMidi(brut, lu.paramNombre("Instrument", 0)),
   ];
 }

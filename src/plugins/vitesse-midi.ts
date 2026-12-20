@@ -32,6 +32,7 @@ import {
   sf2Chargee, normaliserModeSynthèse, PARAMETRE_SYNTHESE, PARAMETRE_INSTRUMENT_SF2,
   decoderInstrumentSF2,
 } from "./soundfontGlobal";
+import { renduCooperatif } from "./rendu-cooperatif";
 
 export const fiches: FicheAudio[] = ([
   fiche({
@@ -96,7 +97,7 @@ export const fiches: FicheAudio[] = ([
       const { programme: instrument, banque } = decoderInstrumentSF2(ctx.paramNombre("Instrument", 0));
       const modeRendu: "FM/Oscillateurs" | "SoundFont" =
         synthese === "SoundFont" || (synthese === "Automatique" && sf2Chargee()) ? "SoundFont" : "FM/Oscillateurs";
-      const audio = await rendreSequence(etirees, modeRendu, ctx.paramNombre("Volume", 80), instrument, banque);
+      const audio = await rendreSequence(etirees, modeRendu, ctx.paramNombre("Volume", 80), renduCooperatif(ctx), instrument, banque);
 
       // Le MIDI n'est PAS réencodé : on ne réécrit que son tempo, et tout le reste traverse.
       const { midi: sortie } = reglerTempoMidi(parse as never, facteur);

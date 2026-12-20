@@ -205,8 +205,8 @@ describe("ce qui suppose un entier sans le dire", () => {
     // et le compare à ce qu'il aurait dû faire, en cents. Une erreur d'un demi-ton donnerait cent.
     const note = (h: number) => [{ note: h, velocite: 100, debut: 0, fin: 1 }];
     return Promise.all([
-      rendreSequence(note(69), "FM/Oscillateurs", 100),
-      rendreSequence(note(69.5), "FM/Oscillateurs", 100),
+      rendreSequence(note(69), "FM/Oscillateurs", 100, undefined),
+      rendreSequence(note(69.5), "FM/Oscillateurs", 100, undefined),
     ]).then(([juste, haut]) => {
       const mesure = (b: AudioBuffer) => hauteurMediane(suivreHauteur(b.getChannelData(0), b.sampleRate));
       const fJuste = mesure(juste);

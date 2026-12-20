@@ -209,39 +209,39 @@ const FRAPPES_CANAL_DIX: Note[] = FRAPPES.map((n) => ({ ...n, canal: 9 }));
 describe("le canal dix d'une séquence, au SoundFont", () => {
   it("UNE SÉQUENCE QUI NE NOMME AUCUN KIT joue le Standard de la banque 128", async () => {
     poserSF2(sf2Factice(TOUS));
-    const b = await rendreSequence(FRAPPES_CANAL_DIX, "SoundFont", VOLUME);
+    const b = await rendreSequence(FRAPPES_CANAL_DIX, "SoundFont", VOLUME, undefined);
     expect(presetA(b, 0.05, TOUS)).toBe("Standard");
   });
 
   it("UN KIT CHOISI DANS « INSTRUMENT » s'applique au canal dix", async () => {
     poserSF2(sf2Factice(TOUS));
-    const b = await rendreSequence(FRAPPES_CANAL_DIX, "SoundFont", VOLUME, 25, 128);
+    const b = await rendreSequence(FRAPPES_CANAL_DIX, "SoundFont", VOLUME, undefined, 25, 128);
     expect(presetA(b, 0.05, TOUS)).toBe("TR-808");
   });
 
   it("UN PRESET MÉLODIQUE CHOISI joue les hauteurs et laisse le canal dix au Standard", async () => {
     poserSF2(sf2Factice(TOUS));
     const melodie: Note = { note: 36, velocite: VELOCITE, debut: 2, fin: 2.25 };
-    const b = await rendreSequence([...FRAPPES_CANAL_DIX, melodie], "SoundFont", VOLUME, 0, 0);
+    const b = await rendreSequence([...FRAPPES_CANAL_DIX, melodie], "SoundFont", VOLUME, undefined, 0, 0);
     expect(presetA(b, 0.05, TOUS)).toBe("Standard");
     expect(presetA(b, 2.05, TOUS)).toBe("Piano");
   });
 
   it("un kit choisi absent du SoundFont retombe sur le Standard", async () => {
     poserSF2(sf2Factice(TOUS));
-    const b = await rendreSequence(FRAPPES_CANAL_DIX, "SoundFont", VOLUME, 40, 128);
+    const b = await rendreSequence(FRAPPES_CANAL_DIX, "SoundFont", VOLUME, undefined, 40, 128);
     expect(presetA(b, 0.05, TOUS)).toBe("Standard");
   });
 
   it("LA DURÉE VOULUE L'EMPORTE, silence final compris", async () => {
     poserSF2(sf2Factice(TOUS));
-    const b = await rendreSequence(FRAPPES_CANAL_DIX, "SoundFont", VOLUME, undefined, undefined, undefined, 3);
+    const b = await rendreSequence(FRAPPES_CANAL_DIX, "SoundFont", VOLUME, undefined, undefined, undefined, undefined, 3);
     expect(b.duration).toBeCloseTo(3, 2);
   });
 
   it("SANS AUCUN KIT DANS LE SOUNDFONT, le synthétiseur de percussions, avec sa réserve", async () => {
     poserSF2(sf2Factice([PIANO]));
-    const b = await rendreSequence(FRAPPES_CANAL_DIX, "SoundFont", VOLUME);
+    const b = await rendreSequence(FRAPPES_CANAL_DIX, "SoundFont", VOLUME, undefined);
     const { rendreBatterieMidi } = await import("./tone-synths");
     const attendu = await rendreBatterieMidi({
       notes: FRAPPES_CANAL_DIX, volume: VOLUME * RESERVE_BATTERIE, graine: GRAINE_BATTERIE_MIDI,
@@ -252,7 +252,7 @@ describe("le canal dix d'une séquence, au SoundFont", () => {
 
   it("SANS SOUNDFONT CHARGÉ, une batterie seule passe encore au synthétiseur, sans erreur", async () => {
     (globalThis as { __attic_sf2__?: unknown }).__attic_sf2__ = null;
-    const b = await rendreSequence(FRAPPES_CANAL_DIX, "SoundFont", VOLUME);
+    const b = await rendreSequence(FRAPPES_CANAL_DIX, "SoundFont", VOLUME, undefined);
     expect(crete(b)).toBeGreaterThan(0.05);
   });
 });
