@@ -20,12 +20,13 @@
 
 import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
-import { POSITIONS_MAX, enSuite } from "../audio/cercle";
+import { POSITIONS_MAX, enSuite, type Cercle, type Suite } from "../audio/cercle";
 import { langueCourante } from "../i18n";
+import { finirLaPasse } from "./fin-de-passes";
 import { avecDoc } from "./notices";
 import {
-  boucleDeLaFin, boucleDuDebut, decouvrirPour, FICHE_CERCLE_DEBUT, FICHE_CERCLE_FIN,
-  recoltePrecedentePour, recolterPour, recoltesDe, REGLAGE_GRAINES_DES_PASSES,
+  boucleDuDebut, decouvrirPour, FICHE_CERCLE_DEBUT, FICHE_CERCLE_FIN,
+  recoltePrecedentePour, recoltesDe, REGLAGE_GRAINES_DES_PASSES,
 } from "./boucleSequencesGlobal";
 
 const en = () => langueCourante() === "en";
@@ -50,8 +51,8 @@ export const fiches: FicheAudio[] = ([
     univers: "Autres", famille: "Circle",
     resume: "Ouvre une boucle de variation : chaque passe reçoit le cercle que la précédente a produit.",
     resumeEn: "Opens a variation loop: each pass receives the circle the previous one produced.",
-    notice: `Ouvre une boucle de variation sur le cercle reçu : ce qui est posé entre ce composant et « Fin de boucle par cercle » est calculé une fois par variation, et chaque passe reçoit le cercle que la passe précédente a produit.\n\nLa première passe rend le cercle d'entrée tel quel, les suivantes rendent le résultat de la passe d'avant. Une rotation d'une place posée dans la boucle donne donc le cercle, puis le cercle tourné d'une place, puis de deux, et ainsi de suite. Une permutation tirée sous « Graines » à « Identiques » donne la permutation de la permutation ; sous « Une par passe », chaque passe tire la sienne.\n\n« Variations » fixe le nombre de passes, donc le nombre de cercles que la fin recueillera. Le nombre est libre ; ce qui l'arrête est le nombre total de passes que l'exécution accepte, boucles emboîtées ensemble, et le message donne alors le rang atteint sur le nombre demandé.\n\nLa réinjection ne passe pas par un câble : relier la fin au début fermerait un cycle, et un graphe n'en accepte pas. Le début s'exécute avant la fin dans une passe, et lit ce qu'elle a déposé au tour d'avant.\n\n« Graines » dit ce que deviennent les graines des composants rejoués à chaque passe : « Une par passe » mêle le numéro de la passe à chacune, « Identiques » leur donne à toutes la même. Une graine à zéro est tirée une fois pour toutes les passes, et la reposer les refait toutes.\n\nLa sortie « Cercle » rend le cercle de la passe en cours. Le message donne le rang de la passe et le nombre de variations.`,
-    noticeEn: `Opens a variation loop on the received circle: what is laid between this node and « Circle Loop End » is computed once per variation, and each pass receives the circle the previous pass produced.\n\nThe first pass returns the input circle as it stands, the following ones return the result of the pass before. A rotation by one position laid inside the loop therefore gives the circle, then the circle turned by one position, then by two, and so on. A permutation drawn with « Seeds » set to « Identical » gives the permutation of the permutation; with « One per pass », each pass draws its own.\n\n« Variations » sets the number of passes, hence the number of circles the end will collect. The number is free; what stops it is the total number of passes the run accepts, nested loops taken together, and the message then gives the rank reached out of the number asked for.\n\nThe feedback does not go through a cable: connecting the end to the start would close a cycle, and a graph does not accept one. The start runs before the end within a pass, and reads what the end laid down on the turn before.\n\n« Seeds » says what becomes of the seeds of the nodes replayed at each pass: « One per pass » mixes the number of the pass into each, « Identical » gives them all the same one. A seed at zero is drawn once for all the passes, and putting it back makes them all again.\n\nThe « Circle » output returns the circle of the current pass. The message gives the rank of the pass and the number of variations.`,
+    notice: `Ouvre une boucle de variation sur le cercle reçu : ce qui est posé entre ce composant et « Fin de boucle par cercle » est calculé une fois par variation, et chaque passe reçoit le cercle que la passe précédente a produit.\n\nLa première passe rend le cercle d'entrée tel quel, les suivantes rendent le résultat de la passe d'avant. Une rotation d'une place posée dans la boucle donne donc le cercle, puis le cercle tourné d'une place, puis de deux, et ainsi de suite. Une permutation tirée sous « Graines » à « Identiques » donne la permutation de la permutation ; sous « Une par passe », chaque passe tire la sienne.\n\nAprès une passe qui échoue, la suivante repart du dernier cercle produit, ou du cercle d'entrée si aucune passe n'en a encore produit.\n\n« Variations » fixe le nombre de passes, donc le nombre de cercles que la fin recueillera. Le nombre est libre ; ce qui l'arrête est le nombre total de passes que l'exécution accepte, boucles emboîtées ensemble, et le message donne alors le rang atteint sur le nombre demandé.\n\nLa réinjection ne passe pas par un câble : relier la fin au début fermerait un cycle, et un graphe n'en accepte pas. Le début s'exécute avant la fin dans une passe, et lit ce qu'elle a déposé au tour d'avant.\n\n« Graines » dit ce que deviennent les graines des composants rejoués à chaque passe : « Une par passe » mêle le numéro de la passe à chacune, « Identiques » leur donne à toutes la même. Une graine à zéro est tirée une fois pour toutes les passes, et la reposer les refait toutes.\n\nLa sortie « Cercle » rend le cercle de la passe en cours. Le message donne le rang de la passe et le nombre de variations.`,
+    noticeEn: `Opens a variation loop on the received circle: what is laid between this node and « Circle Loop End » is computed once per variation, and each pass receives the circle the previous pass produced.\n\nThe first pass returns the input circle as it stands, the following ones return the result of the pass before. A rotation by one position laid inside the loop therefore gives the circle, then the circle turned by one position, then by two, and so on. A permutation drawn with « Seeds » set to « Identical » gives the permutation of the permutation; with « One per pass », each pass draws its own.\n\nAfter a pass that fails, the next one starts again from the last circle produced, or from the input circle if no pass has produced one yet.\n\n« Variations » sets the number of passes, hence the number of circles the end will collect. The number is free; what stops it is the total number of passes the run accepts, nested loops taken together, and the message then gives the rank reached out of the number asked for.\n\nThe feedback does not go through a cable: connecting the end to the start would close a cycle, and a graph does not accept one. The start runs before the end within a pass, and reads what the end laid down on the turn before.\n\n« Seeds » says what becomes of the seeds of the nodes replayed at each pass: « One per pass » mixes the number of the pass into each, « Identical » gives them all the same one. A seed at zero is drawn once for all the passes, and putting it back makes them all again.\n\nThe « Circle » output returns the circle of the current pass. The message gives the rank of the pass and the number of variations.`,
     entrees: [{ nom: "Cercle", nomEn: "Circle", type: "cercle" }],
     sorties: [{ nom: "Cercle", nomEn: "Circle", type: "cercle" }],
     parametres: [
@@ -98,53 +99,41 @@ export const fiches: FicheAudio[] = ([
     univers: "Autres", famille: "Circle",
     resume: "Referme une boucle de variation et rend la suite des cercles produits, un par tour.",
     resumeEn: "Closes a variation loop and returns the series of circles produced, one per turn.",
-    notice: `Referme une boucle de variation et rend la suite des cercles que les passes ont produits. Le cercle de chaque passe est rendu au début de la passe suivante, ce qui fait la chaîne.\n\nLa sortie porte plusieurs cercles là où un éditeur n'en porte qu'un. Branchée sur une entrée du rendu, cette suite devient une voix qui se déroule dans le temps : le premier cercle au premier tour, le deuxième au deuxième, et ainsi de suite. Trois boucles branchées sur trois entrées donnent donc trois voix qui varient ensemble, le rendu décidant seul de la base de temps.\n\nLes passes intermédiaires rendent le cercle qu'elles ont reçu, non la suite : tant que la boucle tourne, la suite n'existe pas encore.\n\nLa sortie « Cercle » porte la suite. Le message donne le rang de la passe, et à la dernière le nombre de variations recueillies.`,
-    noticeEn: `Closes a variation loop and returns the series of circles the passes produced. The circle of each pass is handed to the start of the next pass, which makes the chain.\n\nThe output carries several circles where an editor carries only one. Connected to an input of the renderer, this series becomes a voice that unfolds in time: the first circle on the first turn, the second on the second, and so on. Three loops connected to three inputs therefore give three voices that vary together, the renderer alone deciding the time base.\n\nThe intermediate passes return the circle they received, not the series: as long as the loop runs, the series does not yet exist.\n\nThe « Circle » output carries the series. The message gives the rank of the pass, and at the last one the number of variations collected.`,
+    notice: `Referme une boucle de variation et rend la suite des cercles que les passes ont produits. Le cercle de chaque passe est rendu au début de la passe suivante, ce qui fait la chaîne.\n\nLa sortie porte plusieurs cercles là où un éditeur n'en porte qu'un. Branchée sur une entrée du rendu, cette suite devient une voix qui se déroule dans le temps : le premier cercle au premier tour, le deuxième au deuxième, et ainsi de suite. Trois boucles branchées sur trois entrées donnent donc trois voix qui varient ensemble, le rendu décidant seul de la base de temps.\n\nLes passes intermédiaires rendent le cercle qu'elles ont reçu, non la suite : tant que la boucle tourne, la suite n'existe pas encore.\n\nUne passe qui échoue laisse sa variation hors de la suite ; les autres s'y suivent dans l'ordre, et le message la nomme. Quand une passe rend plusieurs cercles, il compte alors à part les cercles et les passes abouties.\n\nLa sortie « Cercle » porte la suite. Le message donne le rang de la passe, et à la dernière le nombre de variations recueillies.`,
+    noticeEn: `Closes a variation loop and returns the series of circles the passes produced. The circle of each pass is handed to the start of the next pass, which makes the chain.\n\nThe output carries several circles where an editor carries only one. Connected to an input of the renderer, this series becomes a voice that unfolds in time: the first circle on the first turn, the second on the second, and so on. Three loops connected to three inputs therefore give three voices that vary together, the renderer alone deciding the time base.\n\nThe intermediate passes return the circle they received, not the series: as long as the loop runs, the series does not yet exist.\n\nA pass that fails leaves its variation out of the series; the others follow one another in order, and the message names it. When a pass returns several circles, the message then counts the circles and the successful passes separately.\n\nThe « Circle » output carries the series. The message gives the rank of the pass, and at the last one the number of variations collected.`,
     entrees: [{ nom: "Cercle", nomEn: "Circle", type: "cercle" }],
     sorties: [{ nom: "Cercle", nomEn: "Circle", type: "cercle" }],
+    // Une passe en échec en amont arrive ici, et les autres se suivent sans elle : voir `fin-de-passes.ts`.
+    recoitLesEchecs: true,
     parametres: [],
     async executer(ctx) {
       // CE QUI ARRIVE ARRIVE EN ENTIER. Une passe peut avoir produit plusieurs cercles, parce qu'une
       // boucle en contenait une autre ou qu'une source en portait déjà une suite : n'en garder que
       // le premier perdrait le reste en silence.
       const recu = enSuite(ctx.entree(0));
-      if (recu.length === 0) {
-        return {
-          valeurs: [null], erreur: true,
-          message: en() ? "No circle at the input." : "Aucun cercle à l'entrée.",
-        };
-      }
-      recolterPour(ctx.noeud.id, recu);
-
-      const b = boucleDeLaFin(ctx.noeud.id);
-      if (!b) {
-        return {
-          valeurs: [recu.length === 1 ? recu[0] : recu],
-          message: en() ? "no loop open, passed through" : "aucune boucle ouverte, laissé tel quel",
-        };
-      }
-      if (b.index < b.morceaux.length - 1) {
-        return {
-          valeurs: [recu.length === 1 ? recu[0] : recu],
-          message: `${en() ? "pass" : "passe"} ${b.index + 1}/${b.morceaux.length}`,
-        };
-      }
-      // Les passes mises bout à bout : une passe qui a produit plusieurs cercles les verse tous, et
-      // la suite compte donc les cercles, non les passes.
-      const suite = recoltesDe(ctx.noeud.id).flatMap((r) => enSuite(r));
-      if (suite.length === 0) {
-        return {
-          valeurs: [null], erreur: true,
-          message: en() ? "Every pass came back empty." : "Toutes les passes sont revenues vides.",
-        };
-      }
-      const tailles = [...new Set(suite.map((c) => c.positions))];
-      return {
-        valeurs: [suite],
-        message: `${suite.length} ${en() ? "variations" : "variations"} · `
-          + `${tailles.join(" / ")} ${en() ? "positions" : "places"}`
-          + (suite[0].positions > POSITIONS_MAX ? ` · ${en() ? "beyond the maximum" : "au-delà du maximum"}` : ""),
-      };
+      // UNE VARIATION EST UN CERCLE, ET NON UNE PASSE : quand une passe en verse plusieurs, celle qui manque se
+      // nomme par son rang de passe, la « variation 2 » étant alors le second cercle de la première.
+      const parPasse = () => recoltesDe(ctx.noeud.id).some((r) => enSuite(r).length > 1);
+      return finirLaPasse<null, Cercle | Suite>({
+        noeudId: ctx.noeud.id, en: en(), rendu: recu.length === 0 ? null : recu.length === 1 ? recu[0] : recu,
+        // Le pluriel même pour une seule : c'est le message que cette fin a toujours rendu.
+        mot: ["variations", "variations"], sansAttendreLeDedans: true,
+        nommer: (rang) => `${parPasse() ? (en() ? "pass" : "passe") : "variation"} ${rang + 1}`,
+        nommerLaPlage: (premier, dernier) =>
+          `${parPasse() ? "passes" : "variations"} ${premier + 1} ${en() ? "to" : "à"} ${dernier + 1}`,
+        async reunir(passes) {
+          // Les passes mises bout à bout : une passe qui a produit plusieurs cercles les verse tous, et
+          // la suite compte donc les cercles, non les passes.
+          const suite = passes.flatMap((p) => enSuite(p.rendu));
+          const tailles = [...new Set(suite.map((c) => c.positions))];
+          return {
+            valeur: suite,
+            detail: `${tailles.join(" / ")} ${en() ? "positions" : "places"}`
+              + (suite[0].positions > POSITIONS_MAX ? ` · ${en() ? "beyond the maximum" : "au-delà du maximum"}` : ""),
+            reunies: passes.length, vides: [], compte: suite.length,
+          };
+        },
+      });
     },
   }),
 ] as FicheAudio[]).map(avecDoc);
