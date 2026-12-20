@@ -26,14 +26,14 @@ export const fiches: FicheAudio[] = ([
     famille: "Génération",
     resume: "Un cercle rouge rebondit sur les parois et déclenche une fréquence aléatoire à chaque impact.",
     resumeEn: "A red circle bounces off the walls and triggers a random frequency on every hit.",
-    notice: `Rebond sonore lance un cercle rouge dans un carré et le fait rebondir sur ses parois. Chaque impact sur une paroi déclenche une note brève, à une fréquence tirée au sort entre 110 et 880 Hz.
+    notice: `Rebond sonore lance un cercle rouge dans un carré et le fait rebondir sur ses parois. Chaque impact sur une paroi déclenche une note brève, à une fréquence tirée au sort entre 110 et 880 Hz. Le cercle ne fait sonner qu'une note à la fois : chaque note dure 120 ms, ou s'arrête plus tôt à l'impact suivant.
 
 « Vitesse » choisit comment la vitesse évolue entre deux rebonds : « Aléatoire » tire une nouvelle vitesse à chaque rebond, « Décroissante » ralentit le cercle à chaque rebond sans l'arrêter, « Croissante » l'accélère à chaque rebond jusqu'à un plafond.
 
 « Durée » fixe la durée de la séquence, de 10 à 60 secondes. « Graine » fixe tous les tirages, vitesses et fréquences comprises : 0 tire une graine au sort à chaque exécution et l'écrit dans le message ; toute autre valeur rejoue exactement la même séquence et le même tracé.
 
 La sortie « Séquence » porte les notes datées et la durée demandée. La sortie « Audio » fait entendre cette séquence en synthèse locale et timbre sinus. Le tracé animé est affiché dans le composant et n'est pas disponible sur un port de sortie.`,
-    noticeEn: `Sound Bounce launches a red circle in a square and makes it bounce off its walls. Every impact on a wall triggers a brief note at a frequency drawn at random between 110 and 880 Hz.
+    noticeEn: `Sound Bounce launches a red circle in a square and makes it bounce off its walls. Every impact on a wall triggers a brief note at a frequency drawn at random between 110 and 880 Hz. The circle sounds one note at a time: each note lasts 120 ms, or stops earlier at the next impact.
 
 « Speed » chooses how speed changes between two bounces: « Random » draws a new speed at every bounce, « Decreasing » slows the circle at every bounce without stopping it, « Increasing » speeds it up at every bounce up to a ceiling.
 

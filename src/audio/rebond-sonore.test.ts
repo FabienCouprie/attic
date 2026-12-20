@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { creerAleatoire } from "../core/hasard";
 import { frequenceDeNoteMidi } from "./commun";
+import { resoudre } from "./recouvrement-hauteur";
 import {
   DUREE_NOTE_REBOND, DUREE_REBOND_MAX, DUREE_REBOND_MIN, FREQUENCE_REBOND_MAX,
   FREQUENCE_REBOND_MIN, RAYON_REBOND, genererRebondSonore, normaliserDureeRebond,
@@ -59,10 +60,38 @@ describe("le rebond sonore", () => {
       expect(note.note).toBeCloseTo(rebond.note, 12);
       expect(frequenceDeNoteMidi(note.note)).toBeCloseTo(rebond.frequence, 9);
       expect(note.debut).toBe(rebond.temps);
-      expect(note.fin).toBeCloseTo(Math.min(30, rebond.temps + DUREE_NOTE_REBOND), 12);
+      // 120 ms, ou jusqu'à l'impact suivant.
+      const suivant = r.rebonds[i + 1]?.temps ?? Infinity;
+      expect(note.fin).toBeCloseTo(Math.min(30, rebond.temps + DUREE_NOTE_REBOND, suivant), 12);
       expect(note.velocite).toBe(100);
     }
     expect(new Set(r.rebonds.map((rebond) => rebond.frequence)).size).toBeGreaterThan(1);
+  });
+
+  // LE DÉFAUT RELEVÉ LE 2026-12-20, sur le relevé qui l'a compté : trois cents graines, trente secondes,
+  // après la résolution que le rendu applique. 167 notes sur 4 868 en Aléatoire, 730 sur 10 486 en
+  // Croissante et 54 sur 2 571 en Décroissante commençaient sous la précédente, encore sonore à une
+  // autre hauteur.
+  it("ne fait sonner qu'une note à la fois : la précédente s'arrête à l'impact suivant", () => {
+    const zero = () => ({ aleatoire: 0, croissante: 0, decroissante: 0 });
+    const sous = zero(), tronqueesAuRendu = zero(), arretees = zero();
+    for (const mode of ["aleatoire", "croissante", "decroissante"] as const) {
+      for (let graine = 1; graine <= 300; graine++) {
+        const r = lancer(mode, graine, 30);
+        // `sansRecouvrementDeHauteur`, que `rendreSequence` applique avant de jouer : il ne doit plus
+        // rien avoir à raccourcir.
+        const { notes, tronquees } = resoudre(r.sequence.notes);
+        tronqueesAuRendu[mode] += tronquees;
+        expect(notes).toHaveLength(r.rebonds.length);
+        for (let i = 1; i < notes.length; i++) if (notes[i].debut < notes[i - 1].fin) sous[mode]++;
+        for (const n of notes) if (n.fin < Math.min(30, n.debut + DUREE_NOTE_REBOND) - 1e-12) arretees[mode]++;
+      }
+    }
+    expect({ sous, tronqueesAuRendu }).toEqual({ sous: zero(), tronqueesAuRendu: zero() });
+    // Le cas est éprouvé en nombre : 171, 755 et 55 notes s'arrêtent avant leurs 120 ms.
+    expect(arretees.aleatoire).toBeGreaterThan(150);
+    expect(arretees.croissante).toBeGreaterThan(700);
+    expect(arretees.decroissante).toBeGreaterThan(50);
   });
 
   it("fait décroître la vitesse en mode Décroissante et croître en mode Croissante", () => {

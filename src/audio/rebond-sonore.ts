@@ -11,6 +11,12 @@
 // sur une note brève de la séquence, sans arrondir : une fréquence aléatoire ne tombe pas sur un
 // demi-ton, et le flux « séquence » garde ces hauteurs fractionnaires.
 //
+// LE CERCLE NE TIENT QU'UNE NOTE. Relevé le 2026-12-20 sur trois cents graines, à trente secondes, après
+// la résolution que le rendu applique (`sansRecouvrementDeHauteur`) : 167 des 4 868 notes en Aléatoire,
+// 730 des 10 486 en Croissante et 54 des 2 571 en Décroissante commençaient sous la précédente, qui
+// sonnait encore à une autre hauteur. La note s'arrête donc à l'impact suivant, et l'enveloppe commune
+// (`enveloppe-de-note.ts`) l'éteint sans saut.
+//
 // Le tirage vient du générateur commun du dépôt, passé en paramètre : ce module reste pur et se
 // démontre sous vitest sans dépendre d'un contexte audio.
 
@@ -35,7 +41,7 @@ export const RAYON_REBOND = 3.2;
 export const FREQUENCE_REBOND_MIN = 110;
 export const FREQUENCE_REBOND_MAX = 880;
 
-/** Durée de la note déclenchée par un impact, en secondes. */
+/** Durée de la note déclenchée par un impact, en secondes, si l'impact suivant ne l'arrête pas avant. */
 export const DUREE_NOTE_REBOND = 0.12;
 
 const COTE = 100;
@@ -165,6 +171,9 @@ export function genererRebondSonore(options: OptionsRebondSonore): ResultatRebon
     const frequence = FREQUENCE_REBOND_MIN + aleatoire() * (FREQUENCE_REBOND_MAX - FREQUENCE_REBOND_MIN);
     const note = noteMidiDeFrequence(frequence);
     rebonds.push({ temps, x, y, paroi, frequence, note, vitesse });
+    // La note précédente s'arrête à l'instant où celle-ci commence.
+    const precedente = notes[notes.length - 1];
+    if (precedente && precedente.fin > temps) precedente.fin = temps;
     notes.push({
       note,
       velocite: VELOCITE_REBOND,
@@ -200,8 +209,10 @@ export function genererRebondSonore(options: OptionsRebondSonore): ResultatRebon
     });
   }
 
+  // Deux impacts au même instant en flottants, un coin frôlé, laisseraient une note arrêtée là où elle
+  // commence : elle n'a rien à faire entendre.
   return {
-    sequence: { notes, duree },
+    sequence: { notes: notes.filter((n) => n.fin > n.debut), duree },
     rebonds,
     trajectoire,
   };
