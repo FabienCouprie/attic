@@ -287,6 +287,22 @@ describe("ce qui ne doit pas casser", () => {
     expect([note.debut, note.fin - note.debut]).toEqual([3, 5]);
   });
 
+  it("LA BORNE DE PASSES ATTEINTE, la fin réunit ce qui est fait et dit le nombre demandé", async () => {
+    // À 300 créneaux, les 256 passes accordées rendaient « passe 256/300 » et la note de la dernière (2026-12-19).
+    const place = (debut: number): Sequence => ({ notes: [{ note: 60, velocite: 90, debut, fin: debut + 1 }], tempo: 120 });
+    const etat = { debutId: "n1", finsIds: ["n1"], index: 0, morceaux: [0, 2, 4].map(place), recoltes: new Map<string, unknown[]>(), derniere: false };
+    publierBoucle(etat);
+    try {
+      await fin.executer(contexte([place(0)]) as any);
+      Object.assign(etat, { index: 1, derniere: true });
+      const r = await fin.executer(contexte([place(0)]) as any);
+      expect((r.valeurs[0] as unknown as Sequence).notes.map((x) => x.debut)).toEqual([0, 2]);
+      expect(r.message).toBe("2/3 créneaux remplis · 2 notes · 3.00 s");
+    } finally {
+      publierBoucle(null);
+    }
+  });
+
   it("toutes les passes vides le disent au lieu de rendre une séquence vide", async () => {
     const r = await mener({ "Créneaux": 2, "Départs": "0 4", "Durées": "2" },
       () => ({ notes: [], tempo: 120 }) as Sequence);

@@ -254,6 +254,29 @@ test.describe("la boucle par canal et les fins par créneau dans l'application",
     expect(await partition(page, "a"), "trois sons séparés, à la hauteur de la note").toEqual([60, 60, 60]);
   });
 
+  test("LA DERNIÈRE PASSE ÉCHOUE POUR DE VRAI : la voix ou le créneau qui manque est nommé, les autres restent", async ({ page }) => {
+    // Une première formule écarte toutes les notes de la dernière passe, et la seconde, qui ne reçoit rien, échoue.
+    const formules = (condition: string): Noeud[] => [
+      { id: "t", ficheId: "formule-sequence", parametres: { Condition: condition } }, { id: "u", ficheId: "formule-sequence", parametres: { Hauteur: "note + 1" } }];
+    const lues: Noeud[] = [{ id: "j", ficheId: "rendu-sequence" }, ...lire("r")];
+    const cables: Cable[] = ["d.0 > t.0", "t.0 > u.0", "u.0 > f.0", "f.0 > j.0", "j.1 > rabc.0", "rabc.0 > rtexte.0"];
+    const jouer = async (noeuds: Noeud[], autres: Cable[]) => {
+      await mener(page, graphe([...noeuds, ...lues], [...autres, ...cables]));
+      const e = await etats(page);
+      expect(Object.values(e).filter((x) => x.statut === "erreur").map((x) => x.id), "la formule seule échoue").toEqual(["u"]);
+      return e.f.message;
+    };
+
+    const voix = ["C4 1", "E4 1", "C5 1"].flatMap((notation, i): Noeud[] => [texteMidi(`s${i}`, notation), { id: `m${i}`, ficheId: "midi-vers-sequence" }]);
+    expect(await jouer([...voix, { id: "v", ficheId: "reunir-voix" }, { id: "d", ficheId: "boucle-voix-debut" }, ...formules("note < 70"), { id: "f", ficheId: "boucle-voix-fin" }],
+      ["s0.1 > m0.0", "s1.1 > m1.0", "s2.1 > m2.0", "m0.0 > v.0", "m1.0 > v.0", "m2.0 > v.0", "v.0 > d.0"])).toBe("2/3 voix réunies · 2 notes · 0.50 s · sans résultat : voix 3");
+    expect((await partition(page, "r")).flat().sort((a, b) => a - b)).toEqual([61, 65]);
+
+    expect(await jouer([creneaux("d", 3, "0:4"), ...formules("debut < 3"), { id: "f", ficheId: "boucle-creneau-fin", parametres: { "Contenu compté depuis": "piece" } }], []))
+      .toBe("2/3 créneaux remplis · 2 notes · 3.00 s · comptés depuis le début de la pièce · sans résultat : créneau 3");
+    expect(await partition(page, "r")).toEqual([61, 61]);
+  });
+
   test("DES CANAUX DANS DES CRÉNEAUX, MIDI et son à la fois : chaque créneau rend les deux canaux", async ({ page }) => {
     // [créneau ×2 → [canal ×2 → +12 → fin] → son → fin de son]. Les notes du dedans sont réunies, puis jouées, puis posées.
     await mener(page, graphe([...deuxCanaux, creneaux("d", 2, "0 4"), { id: "dc", ficheId: "boucle-canal-midi-debut" }, monter("t", 12), { id: "fc", ficheId: "boucle-canal-midi-fin" },
