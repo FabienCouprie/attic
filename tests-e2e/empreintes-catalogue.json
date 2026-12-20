@@ -1302,6 +1302,14 @@
       ],
       "message": "12 résonateurs, 3 s"
     },
+    "resultante-schillinger": {
+      "empreintes": [
+        null,
+        null,
+        "0.055491496/0.716231704"
+      ],
+      "message": "2-1-1-2 · cycle de 6 battements"
+    },
     "retard-granulaire": {
       "parametres": {
         "Graine": 1

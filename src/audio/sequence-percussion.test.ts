@@ -124,8 +124,8 @@ describe("le rendu d'une séquence, bout en bout", () => {
     // en multipliant le volume plutôt qu'en repassant sur les échantillons.
     const { rendreBatterieMidi } = await import("./tone-synths");
     const frappes = [note(36, 0, CANAL_PERCUSSION)];
-    const plein = await rendreBatterieMidi({ notes: frappes, volume: 100 });
-    const reduit = await rendreBatterieMidi({ notes: frappes, volume: 100 * RESERVE_BATTERIE });
+    const plein = await rendreBatterieMidi({ notes: frappes, volume: 100, graine: 1 });
+    const reduit = await rendreBatterieMidi({ notes: frappes, volume: 100 * RESERVE_BATTERIE, graine: 1 });
     expect(crete(reduit)).toBeGreaterThan(0);
     expect(crete(reduit) / crete(plein)).toBeCloseTo(RESERVE_BATTERIE, 6);
     // Et le rendu de séquence applique bien cette réserve, et non le niveau plein.

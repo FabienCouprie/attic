@@ -9,6 +9,7 @@ import type { FicheAudio } from "../audio/types-domaine";
 import { frequenceDeTravail } from "../audio/frequence-de-travail";
 import { langueCourante, traduire } from "../i18n";
 import { hasardDuNoeud } from "../core";
+import { GRAINE_BATTERIE_MIDI } from "../audio/midi-canal-percussion";
 import { genererModulationSynth, genererPluckSynth, rendreBatterieMidi } from "../audio/tone-synths";
 import { analyserMidi } from "../audio/midi";
 import { parseMidi } from "../audio/lire-midi";
@@ -385,6 +386,7 @@ export const fiches: FicheAudio[] = ([
           notes: notesFiltrees,
           volume,
           sampleRate: frequenceDeTravail(),
+          graine: GRAINE_BATTERIE_MIDI,
         });
         return {
           valeurs: [buffer, fichier],

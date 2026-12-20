@@ -80,6 +80,7 @@ describe("les générateurs MIDI et séquence sans silence final ajouté", () =>
       notes: [{ note: 75, velocite: 100, debut: 0, fin: 0.1 }],
       volume: 80,
       sampleRate: 44100,
+      graine: 1,
     });
     expect(audio.duration).toBeLessThan(0.6);
     expect(bornes(audio.getChannelData(0)).silenceFin).toBe(0);

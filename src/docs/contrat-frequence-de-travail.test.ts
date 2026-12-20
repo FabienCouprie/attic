@@ -94,6 +94,7 @@ describe("la fréquence de travail", () => {
       "audio/metadonnees-fichier.ts": "la table des fréquences d'échantillonnage valides d'un en-tête MPEG : une contrainte de format, comme frequence-source.ts",
       "audio/convertir-frequence.ts": "la bande passante du rééchantillonneur, 20 kHz sur 44,1 : une proportion de la plus basse des deux fréquences, et non une fréquence de travail",
       "audio/io.ts": "l'encodeur MP3 n'accepte que 32 000, 44 100 et 48 000 : une contrainte de format",
+      "audio/bruit-percussion.ts": "la longueur du tampon de bruit de Tone, cinq secondes à 44 100 Hz quelle que soit la fréquence du rendu : une autre longueur changerait le bruit",
       "audio/clavier-banque.ts": "le repli quand une banque ne dit pas la fréquence de ses zones",
       "audio/dither-mise-en-forme.ts": "la fréquence pour laquelle deux courbes de mise en forme publiées ont été calculées, une donnée de leurs articles",
       "audio/memoire-audio.ts": "les défauts de deux calculs de poids, que l'appelant renseigne",
