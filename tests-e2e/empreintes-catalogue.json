@@ -954,6 +954,12 @@
       ],
       "message": "8 note(s) du MIDI · 5.35 s"
     },
+    "metal-synth": {
+      "empreintes": [
+        "0.072048748/0.623622060"
+      ],
+      "message": "8 note(s) du MIDI · 5.15 s"
+    },
     "metronome": {
       "empreintes": [
         "0.022579501/0.801923037"

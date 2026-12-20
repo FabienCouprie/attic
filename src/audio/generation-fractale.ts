@@ -10,6 +10,7 @@ import { caractereOuSinus, type CaractereTimbreId } from "./timbres";
 import { degresGammeMelodie } from "./generation-melodie";
 import { CANTUS_FIRMUS, intervallesDaccord } from "./qualites-accords";
 import { frequenceDeTravail } from "./frequence-de-travail";
+import { relierEnArbre } from "./somme-en-arbre";
 
 // LES MOTIFS VIENNENT DES TABLES COMMUNES, `qualites-accords.ts` pour les trois accords et
 // `gammes.ts` pour le cantus firmus, qui est la gamme majeure et non un accord. Les clés restent
@@ -87,6 +88,8 @@ export async function genererMusiqueFractale(
   const dureeTotale = totalNotes * dureeNote;
   const offline = new OfflineAudioContext(2, Math.max(1, Math.ceil(dureeTotale * sampleRate)), sampleRate);
   const notes: NoteEvenement[] = [];
+  // LES VOIX REJOIGNENT LA DESTINATION EN ARBRE, et non une à une : voir `somme-en-arbre.ts`.
+  const voix: AudioNode[] = [];
 
   // Comparaisons sur l'id canonique (et non plus sur le libellé français brut) :
   // `caractereOuSinus` accepte l'id, l'ancien libellé FR et l'ancien libellé EN.
@@ -124,12 +127,13 @@ export async function genererMusiqueFractale(
     gain.gain.linearRampToValueAtTime(0, fin);
 
     osc.connect(gain);
-    gain.connect(offline.destination);
+    voix.push(gain);
     osc.start(debut);
     osc.stop(fin + 0.01);
     notes.push({ note: midiSnappe, velocite: 100, debut, fin });
   }
 
+  relierEnArbre(offline, voix, offline.destination);
   const audio = await offline.startRendering();
   return { audio, notes, depliees: notesMidi.length };
 }

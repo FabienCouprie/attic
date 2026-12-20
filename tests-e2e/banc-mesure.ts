@@ -33,6 +33,7 @@
 import type { Page } from "@playwright/test";
 
 import type { Descripteurs } from "../src/audio/descripteurs-comparaison";
+import { poserLeReleveDesSommes, type SommeLarge } from "./sommes-hors-ligne";
 
 export type { Descripteurs };
 
@@ -94,6 +95,8 @@ export interface Mesure {
    * façon : le texte de `data` avant l'exécuteur, comparé à celui d'après.
    */
   ecritSurData: boolean;
+  /** Les entrées que ses rendus hors ligne somment à plus de deux. Voir `sommes-hors-ligne.ts`. */
+  sommes: SommeLarge[];
 }
 
 /**
@@ -167,6 +170,7 @@ export async function mesurerComposant(
     wavBits?: 16 | 24 | 32;
   } = {},
 ): Promise<Mesure> {
+  await poserLeReleveDesSommes(page);
   await page.goto(url);
   await page.waitForSelector(".attic-app", { timeout: 15000 });
   return await page.evaluate(async ([id, marqueurs, parametres, frequence, dureeSec, entreesAudio, veutDescripteurs, veutWav, sourceWav, wavMaxSec, wavBits]) => {
@@ -176,7 +180,7 @@ export async function mesurerComposant(
     const fiche = (await (idx as any).chargerToutesLesFiches()).find((f: any) => f.id === id);
     if (!fiche) {
       return { version: {}, ms: 0, gelMs: null, messages: 0, message: null, empreintes: [],
-        descripteurs: null, wavs: [], ecartsType: [], erreur: `fiche « ${id} » absente du registre`, ecritSurData: false };
+        descripteurs: null, wavs: [], ecartsType: [], erreur: `fiche « ${id} » absente du registre`, ecritSurData: false, sommes: [] };
     }
 
     const source = String(fiche.executer);
@@ -316,6 +320,7 @@ export async function mesurerComposant(
     };
     canal.port2.postMessage(0);
 
+    (window as any).__attic_sommes__.length = 0;
     const debut = performance.now();
     let resultat: any = null;
     let erreur: string | null = null;
@@ -325,6 +330,8 @@ export async function mesurerComposant(
     } catch (e) {
       erreur = String((e as Error)?.message ?? e).slice(0, 120);
     }
+    // AVANT LES DESCRIPTEURS ET LES WAV, qui rendent à leur tour : seuls les rendus du composant comptent.
+    const sommes = (window as any).__attic_sommes__.splice(0);
     const ecritSurData = JSON.stringify(ctx.noeud.data) !== dataAvant;
     // ═══ CE QUE LE COMPOSANT REND EST-IL DU TYPE QU'IL PROMET ? ═══
     //
@@ -480,7 +487,7 @@ export async function mesurerComposant(
       gelMs: instants.length === 0 ? null : Math.round(plusLong),
       messages: instants.length,
       message: resultat && typeof resultat.message === "string" ? resultat.message : null,
-      empreintes, descripteurs, wavs, erreur, ecartsType, ecritSurData,
+      empreintes, descripteurs, wavs, erreur, ecartsType, ecritSurData, sommes,
     };
   }, [ficheId, options.marqueurs ?? [], options.parametres ?? {}, FREQUENCE, DUREE_SEC,
       options.entreesAudio ?? [0], options.descripteurs ?? false, options.wav ?? false,

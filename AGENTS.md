@@ -401,6 +401,13 @@ npm run test:lexique-dictee
   liste fermée, avec le détail qu'elle exige. Ce qu'une raison affirme du registre y est vérifié,
   les réglages que la base complète impose existent, et la dette « à empreindre » ne fait que
   décroître. Un composant neuf qui n'a ni l'un ni l'autre le fait tomber.
+- **`tests-e2e/sommes-hors-ligne.ts`** — le relevé que le banc pose dans la page, et que les deux
+  bases d'empreintes lisent : elles refusent un composant dont un rendu par `OfflineAudioContext`
+  relie plus de deux sorties à une même entrée. Chromium les additionne dans un ordre qui change
+  d'un rendu à l'autre, donc le dernier bit change aussi. **Le remède est `relierEnArbre`**
+  (`src/audio/somme-en-arbre.ts`), et non une ligne dans `SOMMES_DECLAREES`, qui est une décision de
+  Fabien. Il ne voit que les réglages et les entrées que les bases rendent : un accord de trois notes
+  de « PolySynth » lui échappe, et c'est accepté (décision O4-B, 2026-12-20).
 - **`tests-e2e/banc-mesure.ts`** — l'instrument de mesure d'un composant, qui porte cinq précautions
   écrites en tête de fichier : prouver la version chargée, un composant par page neuve, mesurer le
   gel par `MessageChannel` (zéro message signifie un gel **total**, non l'absence de gel), une

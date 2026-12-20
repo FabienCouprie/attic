@@ -36,6 +36,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { DUREE_SEC, FREQUENCE, mesurerComposant } from "./banc-mesure";
 import { couperLeSoundFont } from "./couper-le-soundfont";
 import { serveurDeVerification } from "./serveur-de-developpement";
+import { ecartDeSommes, SOMME_TROP_LARGE, TEMOIN_ATTENDU, temoinDuReleve } from "./sommes-hors-ligne";
 
 const devUrl = serveurDeVerification(5304);
 const ICI = dirname(fileURLToPath(import.meta.url));
@@ -96,6 +97,7 @@ test("les empreintes de la base complète n'ont pas changé", async ({ page }) =
   // Plus de deux cents composants, dont deux qui calculent plus d'une minute chacun.
   test.setTimeout(90 * 60_000);
   let p = await pageSansBanque(page);
+  expect(await temoinDuReleve(p, devUrl), "le relevé des sommes ne compte plus juste").toEqual(TEMOIN_ATTENDU);
 
   const base: Base = JSON.parse(readFileSync(CHEMIN, "utf8"));
   expect([base.frequence, base.dureeSec], "la base a été écrite à d'autres réglages du banc")
@@ -109,6 +111,7 @@ test("les empreintes de la base complète n'ont pas changé", async ({ page }) =
   const echecs: string[] = [];
   const ecarts: string[] = [];
   const ecrites: string[] = [];
+  const sommes: string[] = [];
   for (const [rang, id] of ids.entries()) {
     const e = base.composants[id];
     const debut = Date.now();
@@ -131,6 +134,8 @@ test("les empreintes de la base complète n'ont pas changé", async ({ page }) =
       echecs.push(`${id} ne rend aucune sortie dont on sache prendre l'empreinte — il dit : « ${m.message} »`);
       continue;
     }
+    const somme = ecartDeSommes(id, m.sommes);
+    if (somme) sommes.push(somme);
     const message = messageComparable(m.message);
     if (ecrire) {
       base.composants[id] = ligne(e, m.empreintes, message);
@@ -152,6 +157,7 @@ test("les empreintes de la base complète n'ont pas changé", async ({ page }) =
   }
   // `soft` : les échecs ne taisent pas les écarts, la passe rend les deux.
   expect.soft(echecs, `${echecs.length} composant(s) de la base complète n'ont pas pu être mesurés.`).toEqual([]);
+  expect.soft(sommes, SOMME_TROP_LARGE).toEqual([]);
   expect(ecarts, [
     "Le son d'un composant de la base complète a changé.",
     "Si ce n'était pas voulu, c'est le défaut que ce test existe pour attraper.",

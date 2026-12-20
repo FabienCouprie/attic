@@ -29,6 +29,7 @@ import { expect, test } from "@playwright/test";
 import { DUREE_SEC, FREQUENCE, mesurerComposant } from "./banc-mesure";
 import { couperLeSoundFont } from "./couper-le-soundfont";
 import { serveurDeVerification } from "./serveur-de-developpement";
+import { ecartDeSommes, SOMME_TROP_LARGE, TEMOIN_ATTENDU, temoinDuReleve } from "./sommes-hors-ligne";
 
 // CE FICHIER N'AMORÇAIT PAS SON SERVEUR : il attendait qu'un serveur tourne déjà sur 5175, celui de
 // Fabien. C'est pour cela qu'il ne pouvait pas entrer en intégration continue, et pour cela que sa
@@ -399,6 +400,7 @@ test("les empreintes des composants surveillés n'ont pas changé", async ({ pag
   // Par le protocole de Chromium, et non par `page.route` : voir `couper-le-soundfont.ts`, la même
   // coupure que `graines-tenues.spec.ts` (décision N7-A).
   await couperLeSoundFont(page);
+  expect(await temoinDuReleve(page, devUrl), "le relevé des sommes ne compte plus juste").toEqual(TEMOIN_ATTENDU);
 
   const attendues: Record<string, Ligne> = existsSync(CHEMIN)
     ? JSON.parse(readFileSync(CHEMIN, "utf8")).composants
@@ -410,6 +412,7 @@ test("les empreintes des composants surveillés n'ont pas changé", async ({ pag
 
   const obtenues: Record<string, Ligne> = {};
   const ecarts: string[] = [];
+  const sommes: string[] = [];
 
   for (const s of SURVEILLES) {
     const m = await mesurerComposant(page, devUrl, s.id,
@@ -424,6 +427,9 @@ test("les empreintes des composants surveillés n'ont pas changé", async ({ pag
     // `particules`, qui rend par Csound : l'échec ne nommait pas Csound.
     expect(m.empreintes.some((e) => e !== null),
       `${s.id} ne rend aucune sortie dont on sache prendre l'empreinte — il dit : « ${m.message} »`).toBe(true);
+
+    const somme = ecartDeSommes(s.id, m.sommes);
+    if (somme) sommes.push(somme);
 
     const ligne: Ligne = { empreintes: m.empreintes, message: messageComparable(m.message) };
     obtenues[s.id] = ligne;
@@ -440,6 +446,9 @@ test("les empreintes des composants surveillés n'ont pas changé", async ({ pag
       ecarts.push(`${s.id} : message « ${attendue.message} » → « ${ligne.message} »`);
     }
   }
+
+  // `soft`, et avant l'écriture : une base réétablie ne doit pas taire un rendu non reproductible.
+  expect.soft(sommes, SOMME_TROP_LARGE).toEqual([]);
 
   if (ecrire) {
     writeFileSync(CHEMIN, `${JSON.stringify({

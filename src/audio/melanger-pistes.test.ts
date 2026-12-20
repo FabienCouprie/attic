@@ -71,4 +71,18 @@ describe("la fréquence de sortie d'un mélange", () => {
     const sortie = await melangerPistes([courte, longue as unknown as AudioBuffer], 0);
     expect(sortie.duration).toBeCloseTo(1, 2);
   });
+
+  it("une piste mono entre dans un 5.1 par le centre, quelle que soit la piste à laquelle l'arbre l'apparie", async () => {
+    // LES PISTES SE SOMMENT DEUX À DEUX depuis le 2026-12-20 (`somme-en-arbre.ts`). Appariée à une
+    // stéréo dans une somme qui prendrait le plus grand des deux nombres de canaux, la mono en
+    // sortirait stéréo, puis entrerait dans le 5.1 par la gauche et la droite.
+    const constante = (...niveaux: number[]) => {
+      const b = new AudioBuffer({ numberOfChannels: niveaux.length, length: 4800, sampleRate: 48000 });
+      niveaux.forEach((v, c) => b.getChannelData(c).fill(v));
+      return b as unknown as AudioBuffer;
+    };
+    const sortie = await melangerPistes([constante(0.25), constante(0.125, 0.5), constante(0, 0, 0, 0, 0, 0.0625)], 0);
+    const milieu = Array.from({ length: sortie.numberOfChannels }, (_, c) => sortie.getChannelData(c)[2400]);
+    expect(milieu).toEqual([0.125, 0.5, 0.25, 0, 0, 0.0625]);
+  });
 });

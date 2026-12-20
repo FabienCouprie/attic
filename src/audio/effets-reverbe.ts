@@ -6,6 +6,7 @@
 import { poserParam } from "./automation";
 import { traiterParPaires } from "./multicanal";
 import { calerMouilleSurEntree, calerSortieSurEntree, melangerReverbesSecMouille, normaliserReponseEnergie } from "./reverbes-niveau-rendu";
+import { relierEnArbre } from "./somme-en-arbre";
 
 /**
  * Les nombres de canaux qu'un convolueur accepte pour sa réponse impulsionnelle.
@@ -205,7 +206,8 @@ export async function appliquerChorus(
   const secGain = ctx.createGain();
   poserParam(secGain.gain, mixPct, duree, (x) => 1 - versGain(x));
   source.connect(secGain);
-  secGain.connect(ctx.destination);
+  // LE SEC ET LES VOIX REJOIGNENT LA DESTINATION EN ARBRE, et non un à un : voir `somme-en-arbre.ts`.
+  const voix: AudioNode[] = [secGain];
 
   const baseDelay = 0.025;
 
@@ -223,9 +225,10 @@ export async function appliquerChorus(
     poserParam(wetGain.gain, mixPct, duree, (x) => versGain(x) * 0.4);
     source.connect(delai);
     delai.connect(wetGain);
-    wetGain.connect(ctx.destination);
+    voix.push(wetGain);
     lfo.start();
   }
+  relierEnArbre(ctx, voix, ctx.destination);
 
   source.start();
   return ctx.startRendering();
