@@ -23,7 +23,7 @@ const path = require("path");
 const { etatDuCalcul } = require("./calcul-automatique.cjs");
 const { rattacher } = require("./grands-tableaux.cjs");
 const { formuler } = require("./plantages-textes.cjs");
-const { inscrireTravail, proprietaireCourant } = require("./travaux.cjs");
+const { inscrireTravail, pagePartie, proprietaireCourant } = require("./travaux.cjs");
 
 /** Les six moteurs, par le préfixe de leurs canaux, et le nom sous lequel le journal et la page les citent. */
 const MOTEURS = {
@@ -312,19 +312,12 @@ function installerMoteursAPart({ app, lancer, journal, etat, graceMs = GRACE_MS,
   };
   const contexte = { lancer, noter, enAnglais: () => etat.langue === "en", graceMs, sortieMs };
   const moteurs = new Map(/** @type {(keyof typeof MOTEURS)[]} */ (Object.keys(MOTEURS)).map((cle) => [String(cle), creerMoteur(cle, contexte)]));
-  /**
-   * Les pages fermées, dont Electron ne redonne jamais le numéro. UN CANAL PEUT DEMANDER SON CALCUL APRÈS LA
-   * FERMETURE : il prend d'abord le modèle qui manque, et ce téléchargement finit sans la fenêtre.
-   *
-   * @type {Set<unknown>}
-   */
-  const fermees = new Set();
   // UNE PAGE FERMÉE, MORTE OU RECHARGÉE NE REND PAS SES NUMÉROS : le principal les rend pour elle, sans quoi
   // ils empêcheraient une autre page d'arrêter le moteur.
   app.on("web-contents-created", (_evenement, contenu) => {
     const { id } = contenu;
     const oublier = () => { for (const m of moteurs.values()) m.oublier(id); };
-    contenu.on("destroyed", () => { fermees.add(id); oublier(); });
+    contenu.on("destroyed", oublier);
     contenu.on("render-process-gone", oublier);
     contenu.on("did-navigate", oublier);
   });
@@ -333,7 +326,9 @@ function installerMoteursAPart({ app, lancer, journal, etat, graceMs = GRACE_MS,
   return {
     demander: async (canal, options) => {
       const proprietaire = proprietaireCourant();
-      if (fermees.has(proprietaire)) throw new Error(etat.langue === "en" ? "Computation stopped." : "Calcul arrêté.");
+      // UN CANAL PEUT DEMANDER SON CALCUL APRÈS LE DÉPART DE SA PAGE : il prend d'abord le modèle qui manque, et
+      // ce téléchargement finit sans elle.
+      if (pagePartie()) throw new Error(etat.langue === "en" ? "Computation stopped." : "Calcul arrêté.");
       // UN CANAL INCONNU NE COMPILE PAS : son préfixe est toujours celui d'un des six.
       return /** @type {ReturnType<typeof creerMoteur>} */ (moteurs.get(canal.split(":")[0])).demander(canal, options, proprietaire);
     },

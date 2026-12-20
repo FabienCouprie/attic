@@ -86,8 +86,28 @@ const enCours = new Set();
  */
 const proprietaires = new WeakMap();
 
-/** La fenetre sous laquelle le code courant s execute. Voir l en-tete. */
+/**
+ * La fenetre sous laquelle le code courant s execute, voir l en-tete, et le nombre de fois ou sa page etait
+ * partie quand il a commence, voir `pagePartie`.
+ *
+ * @type {AsyncLocalStorage<{ proprietaire: unknown, departs: number }>}
+ */
 const contexte = new AsyncLocalStorage();
+
+/**
+ * Les pages fermees, dont Electron ne redonne jamais le numero.
+ *
+ * @type {Set<unknown>}
+ */
+const fermees = new Set();
+
+/**
+ * Combien de fois chaque page ouverte s est rechargee ou est tombee. ELLE GARDE SON NUMERO, et lui seul ne
+ * dit pas que celle qui a demande n est plus la.
+ *
+ * @type {Map<unknown, number>}
+ */
+const departs = new Map();
 
 /**
  * Execute `fn` au nom de `proprietaire` : tout enfant qu elle engendre lui appartiendra.
@@ -98,16 +118,28 @@ const contexte = new AsyncLocalStorage();
  * @returns {Rendu}
  */
 function avecProprietaire(proprietaire, fn) {
-  return contexte.run(proprietaire, fn);
+  return contexte.run({ proprietaire, departs: departs.get(proprietaire) ?? 0 }, fn);
 }
 
 /** L'identifiant de la page au nom de laquelle on travaille, ou `undefined` hors de tout canal. */
-const proprietaireCourant = () => contexte.getStore();
+const proprietaireCourant = () => contexte.getStore()?.proprietaire;
+
+/**
+ * La page au nom de laquelle on travaille s est-elle fermee, rechargee, ou est-elle tombee depuis sa demande ?
+ *
+ * UN MOTEUR PEUT PARTIR APRES : le canal prend d abord son modele, ou enchaine deux executables. MESURE LE
+ * 2026-12-20 dans Electron, la page rechargee pendant que FLUX.2 [klein] prenait ses modeles : le moteur
+ * partait ensuite pour personne, et le meme noeud relance en faisait tourner un second a cote.
+ */
+function pagePartie() {
+  const c = contexte.getStore();
+  return c !== undefined && (fermees.has(c.proprietaire) || (departs.get(c.proprietaire) ?? 0) !== c.departs);
+}
 
 /** @param {Enfant} enfant */
 function inscrire(enfant) {
   enCours.add(enfant);
-  const p = contexte.getStore();
+  const p = proprietaireCourant();
   if (p !== undefined) proprietaires.set(enfant, p);
 }
 
@@ -165,14 +197,6 @@ function tuerArbre(enfant) {
 const moteurs = new WeakSet();
 
 /**
- * Les pages fermees, dont Electron ne redonne jamais le numero. UN MOTEUR PEUT PARTIR APRES LA FERMETURE :
- * le canal prend d abord son modele, ou enchaine deux executables.
- *
- * @type {Set<unknown>}
- */
-const fermees = new Set();
-
-/**
  * Tue les moteurs d une page quand elle se ferme, se recharge ou tombe. A poser avant toute fenetre.
  *
  * @param {Pick<import("electron").App, "on">} app
@@ -183,9 +207,10 @@ function arreterAvecLaPage(app) {
     const arreter = () => {
       for (const enfant of [...enCours]) if (moteurs.has(enfant) && vise(enfant, id)) tuerArbre(enfant);
     };
-    contenu.on("destroyed", () => { fermees.add(id); arreter(); });
-    contenu.on("render-process-gone", arreter);
-    contenu.on("did-navigate", arreter);
+    const partir = () => { departs.set(id, (departs.get(id) ?? 0) + 1); arreter(); };
+    contenu.on("destroyed", () => { fermees.add(id); departs.delete(id); arreter(); });
+    contenu.on("render-process-gone", partir);
+    contenu.on("did-navigate", partir);
   });
 }
 
@@ -195,7 +220,7 @@ function arreterAvecLaPage(app) {
  * L ENFANT EST INSCRIT TANT QU IL VIT, et retire a sa fin quelle qu elle soit -- fermeture,
  * erreur, ou mise a mort. Un registre qui garderait un mort ferait croire a un travail en cours.
  *
- * AU NOM D UNE PAGE FERMEE, RIEN NE PART. Voir `arreterAvecLaPage`.
+ * AU NOM D UNE PAGE QUI N EST PLUS LA, RIEN NE PART. Voir `pagePartie`.
  *
  * `separateur` coupe le flot en lignes. Par defaut la fin de ligne ; stable-diffusion.cpp fait
  * avancer sa barre d etapes par retour chariot seul, et ses etapes n arriveraient qu a la fin.
@@ -207,7 +232,7 @@ function arreterAvecLaPage(app) {
  * @returns {Promise<{ code: number | null, journal: string }>}
  */
 function lancerTravail(binaire, args, surLigne, { separateur = /\r?\n/ } = {}) {
-  if (fermees.has(proprietaireCourant())) return Promise.resolve({ code: -1, journal: "La fenetre qui a demande ce calcul est fermee." });
+  if (pagePartie()) return Promise.resolve({ code: -1, journal: "La fenetre qui a demande ce calcul est fermee ou rechargee." });
   return new Promise((resoudre) => {
     const enfant = spawn(binaire, args, { windowsHide: true });
     inscrire(enfant);
@@ -343,6 +368,6 @@ function borneParDelai(enfant, delaiMs) {
 
 module.exports = {
   lancerTravail, inscrireTravail, annulerLesTravaux, travauxEnCours, avecProprietaire,
-  proprietaireCourant,
+  proprietaireCourant, pagePartie,
   arreterTousLesTravaux, arreterALaSortie, arreterAvecLaPage, borneParDelai,
 };
