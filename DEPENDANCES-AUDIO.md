@@ -9,7 +9,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 
 - **rendu** : 32 · ne peut pas aller dans un worker, mais ne fige pas
 - **récipient** : 108 · fige, transposable après extraction d'un cœur par voie
-- **pur** : 413 · transposable tel quel
+- **pur** : 414 · transposable tel quel
 
 | module | classe | marqueur |
 | --- | --- | --- |
@@ -563,6 +563,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | zones-midi-etat.ts | pur | — |
 | zones-midi.ts | pur | — |
 | zones-passages.ts | pur | — |
+| zones-separees.ts | pur | — |
 | zones-sequence.ts | pur | — |
 | zones-vers-midi.ts | pur | — |
 | zones.ts | pur | — |
