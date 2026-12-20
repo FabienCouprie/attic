@@ -9,6 +9,7 @@ import { chargerNodesInstalles } from "../core";
 import { installerMetasExemples } from "../plugins/meta-exemples";
 import { chargerMetasLocaux } from "./metasLocaux";
 import { registreUI } from "./registre-actif";
+import { rendreLaSauvegarde } from "./sauvegarde-avant-maj";
 
 export interface Demarrage {
   /**
@@ -34,17 +35,12 @@ let demarrage: Demarrage | null = import.meta.hot?.data.demarrage ?? null;
 export function demarrerAtelier(): void {
   if (demarrage) return;
   const tousLesPlugins = () => registreUI().tousLesPlugins();
-  // Restaure les données de backup si on vient d'une mise à jour (synchrone)
-  const api0 = window.api;
-  if (api0?.majRestaurerBackupSync) {
-    const backup = api0.majRestaurerBackupSync();
-    if (backup) {
-      console.log("[attic] Restauration backup post-mise-à-jour");
-      if (backup.metas) localStorage.setItem("attic-metas", backup.metas);
-      if (backup.encours) localStorage.setItem("attic-encours", backup.encours);
-      if (backup.lang) localStorage.setItem("attic-lang", backup.lang);
-      if (backup.nodesInstalles) localStorage.setItem("attic-nodes-installes", backup.nodesInstalles);
-    }
+  // La sauvegarde prise avant une mise à jour (synchrone), pour un stockage qui a tout perdu : voir
+  // `ui/sauvegarde-avant-maj.ts`.
+  const sauvegarde = window.api?.majRestaurerBackupSync?.();
+  if (sauvegarde) {
+    console.log(rendreLaSauvegarde(sauvegarde) ? "[attic] Restauration backup post-mise-à-jour"
+      : "[attic] Backup de mise à jour laissé : le stockage est là, et plus récent");
   }
   console.log(`[attic] Plugins avant chargerMetasLocaux: ${tousLesPlugins().length}`);
   const metasNonRestaures = chargerMetasLocaux();

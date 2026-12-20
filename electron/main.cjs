@@ -670,7 +670,7 @@ ecrireLaProposition(interpretesEnUsage());
 // ─── Auto-updater : configuration + IPC ───
 // Les mises à jour vivent dans `ipc-maj.cjs` depuis le 2026-11-07. L'appel reste ici, à la place
 // du code qu'il remplace, pour que les canaux s'enregistrent dans le même ordre qu'avant.
-installerIpcMaj({ ipcMain, BrowserWindow, autoUpdater, CHEMIN_SAUVEGARDE_MAJ, fenetresAtelier: ateliers.ouverts });
+installerIpcMaj({ app, ipcMain, BrowserWindow, autoUpdater, CHEMIN_SAUVEGARDE_MAJ, fenetresAtelier: ateliers.ouverts });
 
 // L'impression d'un SVG en PDF, pour « SVG vers PDF » : une vue détachée, sans script ni réseau.
 installerIpcPdf({ ipcMain, WebContentsView, session });

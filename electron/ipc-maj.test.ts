@@ -13,14 +13,17 @@
 //
 // LE JOURNAL ET LA BOÎTE SONT CEUX DE LEURS MODULES, ouverts par `fenetre-journal.cjs` et
 // `boite-attic.cjs` sur la même fausse `BrowserWindow` que les ateliers.
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { EventEmitter } from "node:events";
 import { createRequire } from "node:module";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const require_ = createRequire(import.meta.url);
 const { installerIpcMaj } = require_("./ipc-maj.cjs");
 const { registreDesAteliers } = require_("./fenetres.cjs");
+const { installerSauvegardeAvantFermeture } = require_("./fermeture-sauvegarde.cjs");
 const { installerFenetreJournal } = require_("./fenetre-journal.cjs");
 const { installerBoiteAttic } = require_("./boite-attic.cjs");
 const { creerJournal } = require_("./journal-plantages.cjs");
@@ -75,7 +78,7 @@ function montage(ordre: Ordre) {
   });
   const ateliers = registreDesAteliers();
   const autoUpdater = Object.assign(new EventEmitter(), { autoDownload: true, autoInstallOnAppQuit: false });
-  installerIpcMaj({ ipcMain, BrowserWindow: FausseFenetre, autoUpdater, CHEMIN_SAUVEGARDE_MAJ: () => "/profil/maj.json", fenetresAtelier: ateliers.ouverts });
+  installerIpcMaj({ app, ipcMain, BrowserWindow: FausseFenetre, autoUpdater, CHEMIN_SAUVEGARDE_MAJ: () => "/profil/maj.json", fenetresAtelier: ateliers.ouverts });
 
   // COMME `creerFenetre` DE `main.cjs` : une fenêtre sur la page d'Attic, inscrite au registre.
   const ouvrirAtelier = () => ateliers.inscrire(new FausseFenetre({ webPreferences: { preload: "/electron/preload.cjs" } }));
@@ -127,6 +130,98 @@ describe.each(ORDRES)("la sauvegarde demandée avant une mise à jour, la liste 
     const boite = m.ouvrirBoite();
     m.telecharger();
     expect(m.demandes(boite)).toBe(0);
+  });
+});
+
+// MESURÉ DANS ELECTRON LE 2026-12-19 : la mise à jour téléchargée, un nœud déplacé, puis la page rechargée ;
+// le nœud revenait à sa place d'avant, et la sauvegarde n'était plus là pour l'installation. Chaque page qui
+// se charge demande à restaurer, une fenêtre neuve comprise.
+describe("la sauvegarde et la séance qui l'a prise", () => {
+  let dossier = "";
+  beforeEach(() => { dossier = mkdtempSync(join(tmpdir(), "attic-maj-")); vi.spyOn(console, "log").mockImplementation(() => {}); });
+  afterEach(() => { rmSync(dossier, { recursive: true, force: true }); vi.restoreAllMocks(); });
+
+  /** Une séance d'Attic : un processus principal, et le même dossier de profil que la précédente. */
+  function seance() {
+    const canaux = new Map<string, (evenement: any, donnees?: unknown) => any>();
+    const ipcMain = { handle: (c: string, f: any) => canaux.set(c, f), on: (c: string, f: any) => canaux.set(c, f) };
+    installerIpcMaj({ app: new EventEmitter(), ipcMain, BrowserWindow: { getAllWindows: () => [] }, autoUpdater: null, CHEMIN_SAUVEGARDE_MAJ: () => join(dossier, "attic-backup.json"), fenetresAtelier: () => [] });
+    return {
+      sauvegarder: (donnees: unknown) => canaux.get("maj:sauvegarder-backup")!({}, donnees),
+      unePageSeCharge: () => { const e: any = { returnValue: "sans réponse" }; canaux.get("maj:restaurer-backup-sync")!(e); return e.returnValue; },
+    };
+  }
+  const DONNEES = { metas: null, encours: '{"nodes":[]}', lang: "fr", nodesInstalles: null };
+
+  it("NE LA REND PAS À SES PROPRES PAGES, ET LA GARDE POUR LA SÉANCE D'APRÈS L'INSTALLATION", async () => {
+    const telecharge = seance();
+    expect(telecharge.unePageSeCharge(), "au lancement, aucune sauvegarde").toBeNull();
+    expect(await telecharge.sauvegarder(DONNEES)).toBe(true);
+    expect(telecharge.unePageSeCharge(), "la page rechargée").toBeNull();
+    expect(telecharge.unePageSeCharge(), "une fenêtre neuve").toBeNull();
+    const installee = seance();
+    expect(installee.unePageSeCharge()).toEqual(DONNEES);
+    expect(installee.unePageSeCharge(), "elle ne sert qu'une fois").toBeNull();
+  });
+
+  it("UNE SAUVEGARDE QUI N'A PAS PU S'ÉCRIRE NE CACHE PAS CELLE QUI ATTENDAIT", async () => {
+    expect(await seance().sauvegarder(DONNEES)).toBe(true);
+    const suivante = seance();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const boucle: Record<string, unknown> = {};
+    boucle.soi = boucle;
+    expect(await suivante.sauvegarder(boucle)).toBe(false);
+    expect(suivante.unePageSeCharge()).toEqual(DONNEES);
+  });
+});
+
+// MESURÉ DANS ELECTRON LE 2026-12-20, avec le vrai `electron-updater` et le vrai contrôle d'application
+// ouverte de l'installeur d'electron-builder : l'installeur partait au clic, et tuait Attic 9 s plus tard, la
+// question sur une prise sans fichier encore à l'écran. Les fenêtres se ferment ici par la vraie
+// `fermeture-sauvegarde.cjs`, et l'installation silencieuse est inscrite comme `electron-updater` l'inscrit.
+describe("« Installer et relancer » attend que les fenêtres aient répondu", () => {
+  function sortie() {
+    const pas: string[] = [];
+    const ipcMain = Object.assign(new EventEmitter(), { canaux: new Map<string, () => Promise<void>>(), handle(c: string, f: any) { this.canaux.set(c, f); } });
+    const app = Object.assign(new EventEmitter(), { quit: () => { if (!fenetre.detruite) fenetre.close(); if (fenetre.detruite) app.emit("quit", {}, 0); } });
+    const webContents = Object.assign(new EventEmitter(), { send: (c: string) => { pas.push(c); }, isCrashed: () => false });
+    const fenetre = Object.assign(new EventEmitter(), {
+      detruite: false, webContents,
+      close() { let retenue = false; fenetre.emit("close", { preventDefault: () => { retenue = true; } }); if (!retenue) fenetre.destroy(); },
+      destroy() { fenetre.detruite = true; pas.push("fenêtre fermée"); fenetre.emit("closed"); },
+    });
+    let installee = false;
+    const autoUpdater = Object.assign(new EventEmitter(), { quitAndInstall: () => { installee = true; pas.push("installeur, avec relance"); } });
+    installerSauvegardeAvantFermeture({ fenetre, ipcMain, minuteur: () => 0, annulerMinuteur: () => {} });
+    installerIpcMaj({ app, ipcMain, BrowserWindow: { getAllWindows: () => [] }, autoUpdater, CHEMIN_SAUVEGARDE_MAJ: () => "/profil/maj.json", fenetresAtelier: () => [] });
+    app.once("quit", () => { if (!installee) pas.push("installeur, sans relance"); });
+    const repondre = (canal: string) => { ipcMain.emit(canal, { sender: webContents }); if (fenetre.detruite) app.quit(); };
+    return { pas, quitter: () => app.quit(), installer: () => ipcMain.canaux.get("maj:installer-relancer")!(), repondre };
+  }
+
+  it("L'INSTALLEUR NE PART QU'UNE FOIS LA FENÊTRE FERMÉE, la question ayant eu sa réponse", async () => {
+    const s = sortie();
+    await s.installer();
+    s.repondre("fermeture:retenir");
+    expect(s.pas, "la question est à l'écran").toEqual(["fermeture:sauvegarder"]);
+    s.repondre("fermeture:prete");
+    expect(s.pas).toEqual(["fermeture:sauvegarder", "fenêtre fermée", "installeur, avec relance"]);
+  });
+
+  it("RESTER N'INSTALLE RIEN, et la sortie suivante installe sans relancer", async () => {
+    const s = sortie();
+    await s.installer();
+    s.repondre("fermeture:retenir");
+    s.repondre("fermeture:annulee");
+    expect(s.pas).toEqual(["fermeture:sauvegarder"]);
+    s.quitter();
+    s.repondre("fermeture:prete");
+    expect(s.pas).toEqual(["fermeture:sauvegarder", "fermeture:sauvegarder", "fenêtre fermée", "installeur, sans relance"]);
+  });
+
+  it("`main.cjs` LUI DONNE L'APPLICATION, sans quoi Attic ne quitterait pas", () => {
+    const code = readFileSync(new URL("./main.cjs", import.meta.url), "utf8").replace(/\/\/.*$/gm, "");
+    expect(code).toMatch(/installerIpcMaj\(\{ app,[^}]*\}\)/);
   });
 });
 

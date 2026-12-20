@@ -25,8 +25,10 @@ const { uneFenetreVivante } = require("./fenetres.cjs");
  *
  * @param {object} options
  * @param {import("../types/ipc-du-principal").Recepteur<Pick<Canaux, "maj:verifier" | "maj:info" | "maj:installer-relancer" | "maj:telecharger" | "maj:sauvegarder-backup">>
- *   & import("../types/ipc-du-principal").Ecouteur<DemandesSynchrones>} options.ipcMain
+ *   & import("../types/ipc-du-principal").Ecouteur<DemandesSynchrones & Pick<import("../types/canaux-de-l-application").MessagesDeLApplication, "fermeture:annulee">>} options.ipcMain
  *   le récepteur des IPC ;
+ * @param {Pick<import("electron").App, "quit"> & { once(evenement: "quit", ecouteur: () => void): unknown }} options.app
+ *   pour quitter avant d'installer ;
  * @param {{ getAllWindows(): Fenetre[] }} options.BrowserWindow  pour écrire à toutes les fenêtres ;
  * @param {import("electron-updater").AppUpdater | null} options.autoUpdater
  *   celui d'`electron-updater`, ou `null` en développement ;
@@ -35,7 +37,7 @@ const { uneFenetreVivante } = require("./fenetres.cjs");
  * @param {() => Fenetre[]} options.fenetresAtelier
  *   rend les fenêtres d'atelier ouvertes, la plus ancienne d'abord (`registreDesAteliers` de `fenetres.cjs`).
  */
-function installerIpcMaj({ ipcMain, BrowserWindow, autoUpdater, CHEMIN_SAUVEGARDE_MAJ, fenetresAtelier }) {
+function installerIpcMaj({ app, ipcMain, BrowserWindow, autoUpdater, CHEMIN_SAUVEGARDE_MAJ, fenetresAtelier }) {
   // ─── Auto-updater : configuration + IPC ───
   let infoMaj = etatNeutre();
 
@@ -130,10 +132,23 @@ function installerIpcMaj({ ipcMain, BrowserWindow, autoUpdater, CHEMIN_SAUVEGARD
 
   ipcMain.handle("maj:info", async () => infoMaj);
 
+  // ON QUITTE D'ABORD, ON INSTALLE ENSUITE. `quitAndInstall` lance l'installeur PUIS demande à quitter, et
+  // l'installeur d'electron-builder arrête de force une Attic encore ouverte. MESURÉ DANS ELECTRON LE
+  // 2026-12-20, avec le contrôle de cet installeur : une prise au micro qu'aucun fichier ne gardait, la
+  // question « L'enregistrer d'abord ? » à l'écran, et Attic tuée 9 s après le clic, sans réponse ; la prise
+  // était perdue, et la sortie n'était pas notée au journal. L'installeur part donc au dernier pas de la
+  // sortie, là où `electron-updater` lance déjà l'installation silencieuse (`autoInstallOnAppQuit`) : les
+  // fenêtres ont répondu et écrit, les travaux sont arrêtés. Inscrit ici, avant que le téléchargement
+  // n'inscrive le sien, cet écouteur passe le premier, et le sien voit l'installation déjà lancée.
+  //
+  // RESTER ANNULE L'INSTALLATION (D50-A) : la mise à jour se posera, sans relance, à la prochaine sortie.
+  let installerEnSortant = false;
+  if (autoUpdater) app.once("quit", () => { if (installerEnSortant) autoUpdater.quitAndInstall(); });
+  ipcMain.on("fermeture:annulee", () => { installerEnSortant = false; });
   ipcMain.handle("maj:installer-relancer", async () => {
-    if (autoUpdater) {
-      autoUpdater.quitAndInstall();
-    }
+    if (!autoUpdater) return;
+    installerEnSortant = true;
+    app.quit();
   });
 
   ipcMain.handle("maj:telecharger", async () => {
@@ -146,6 +161,12 @@ function installerIpcMaj({ ipcMain, BrowserWindow, autoUpdater, CHEMIN_SAUVEGARD
     }
   });
 
+  // UNE SAUVEGARDE PRISE PAR CETTE SÉANCE ATTEND L'INSTALLATION. Chaque page qui se charge demande à
+  // restaurer, et la lecture efface le fichier. MESURÉ DANS ELECTRON LE 2026-12-19 : la mise à jour
+  // téléchargée, la page rechargée revenait au graphe du téléchargement, et l'installation ne trouvait
+  // plus de sauvegarde.
+  let priseIci = false;
+
   // Sauvegarde des données avant mise à jour
   ipcMain.handle("maj:sauvegarder-backup", async (_event, data) => {
     // Écriture ATOMIQUE (cf. sauvegarde-maj.cjs) : cette sauvegarde est prise
@@ -153,6 +174,7 @@ function installerIpcMaj({ ipcMain, BrowserWindow, autoUpdater, CHEMIN_SAUVEGARD
     // process est le plus susceptible d'être tué en cours d'écriture.
     const dataPath = CHEMIN_SAUVEGARDE_MAJ();
     const ok = ecrireSauvegarde(dataPath, data);
+    if (ok) priseIci = true;
     if (ok) console.log("[attic] Backup sauvegardé:", dataPath);
     else console.error("[attic] Backup échoué:", dataPath);
     return ok;
@@ -160,6 +182,8 @@ function installerIpcMaj({ ipcMain, BrowserWindow, autoUpdater, CHEMIN_SAUVEGARD
 
   // Restauration des données après mise à jour (synchrone)
   ipcMain.on("maj:restaurer-backup-sync", (event) => {
+    // blocage accepté : rien n'est lu du disque, la réponse est immédiate.
+    if (priseIci) { event.returnValue = null; return; }
     // La sauvegarde n'est supprimée QU'APRÈS analyse réussie. L'ancienne version
     // supprimait avant : sur un contenu corrompu, `JSON.parse` levait et le
     // fichier n'existait plus — l'échec de la restauration détruisait ce que la
