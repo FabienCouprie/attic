@@ -290,6 +290,8 @@ describe("les nœuds qui lancent un travail", () => {
     expect(canaux, "un moteur ONNX calcule sans que ce garde le voie").toEqual(expect.arrayContaining([
       "demucs:separer", "stable-audio-3:generer", "esthetique:noter-tranche", "sdxs-image:generer", "text2midi:pas", "skytnt:base",
     ]));
+    // ET OLLAMA, qui n'a pas de processus à tuer : sa demande est une connexion à fermer (`ollama.cjs`).
+    expect(canaux, "une demande à Ollama part sans que ce garde la voie").toContain("ollama:generer");
   });
 
   it("ONT TOUS UN CHEMIN VERS L'ARRÊT, et aucun n'y échappe", () => {

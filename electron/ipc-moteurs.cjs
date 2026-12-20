@@ -37,7 +37,7 @@ const { resoudreCheminDeModele } = require("./chemin-de-modele.cjs");
 const { MODELE_ESTHETIQUE, PAQUETS_TEXT2MIDI, PAQUET_SKYTNT, BASE_SKYTNT, TOKEN_SKYTNT } = require("./paquets-des-moteurs.cjs");
 const { genererSongsee } = require("./songsee.cjs");
 const { inventaire: inventaireModeles } = require("./telechargement-modeles.cjs");
-const { refusHorsLigne } = require("./hors-ligne.cjs");
+const { genererParOllama, listerLesModelesDOllama } = require("./ollama.cjs");
 
 /**
  * Installe les canaux des moteurs.
@@ -310,93 +310,10 @@ function installerIpcMoteurs({
   });
 
   // --- IPC : Ollama (LLM local) ---
-  // Proxy vers le serveur Ollama local (port 11434) depuis le main process : évite
-  // la CSP et le CORS du renderer. fetch global (Node 18+ via Electron).
-  // L'ADRESSE VIENT DE LA CONFIGURATION, variable comprise (pièce C4). Le message d'échec la nomme :
-  // il disait « :11434 » quelle que fût l'adresse, relevé en préparant la pièce.
-  const OLLAMA_BASE = ollama;
-  /** @param {any} e */
-  function erreurOllama(e) {
-    const s = String(e?.cause?.code || e?.message || e);
-    if (e?.name === "AbortError") return "Délai dépassé — le premier appel doit charger le modèle en mémoire (plusieurs minutes pour un gros modèle). Augmentez « Délai max » sur le nœud.";
-    if (/ECONNREFUSED|ENOTFOUND|fetch failed/i.test(s)) return `Serveur Ollama injoignable sur ${OLLAMA_BASE} (lancez « ollama serve », ou réglez la clé ollama de config.json).`;
-    return s;
-  }
-  ipcMain.handle("ollama:generer", async (_event, options) => {
-    // HORS LIGNE STRICT (pièce C7) : un serveur Ollama sur une autre machine n'est pas joint.
-    const refus = refusHorsLigne(OLLAMA_BASE, "Ollama");
-    if (refus) return { erreur: refus };
-    try {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), options?.timeout || 120000);
-      // Use /api/chat endpoint (more reliable for newer models like qwen3)
-      const r = await fetch(`${OLLAMA_BASE}/api/chat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: options?.model || "llama3.2",
-          messages: [{ role: "user", content: options?.prompt || "" }],
-          stream: false,
-          think: false,
-          options: options?.options || {},
-          ...(options?.format ? { format: options.format } : {}),
-          // Zéro décharge le modèle aussitôt la réponse rendue : voir `OptsOllama` dans `ollama.ts`.
-          ...(typeof options?.keepAlive === "number" ? { keep_alive: options.keepAlive } : {}),
-        }),
-        signal: ctrl.signal,
-      });
-      clearTimeout(timer);
-      if (!r.ok) {
-        let detail = "";
-        try { const b = await r.json(); if (b && b.error) detail = ` — ${b.error}`; } catch {}
-        return { erreur: `Ollama HTTP ${r.status}${detail}` };
-      }
-      const data = await r.json();
-      console.log("[attic] Ollama response:", JSON.stringify(data).slice(0, 500));
-      // Qwen3 and similar models put reasoning in message.thinking and answer in message.content
-      // If content is empty, use thinking as fallback
-      const content = (data && data.message && data.message.content) || "";
-      const thinking = (data && data.message && data.message.thinking) || "";
-      let reponse = content;
-      const thinkEnd = content.indexOf("</think>");
-      
-      if (options && options.thinking) {
-        // Node thinking : retourner le raisonnement
-        if (thinkEnd !== -1) {
-          reponse = content.slice(0, thinkEnd).replace(/<\/?think>/g, "").trim();
-        } else if (thinking && thinking.trim()) {
-          reponse = thinking.trim();
-        } else {
-          // Pas de tag : tout est du thinking
-          reponse = content.replace(/<\/?think>/g, "").trim();
-        }
-      } else {
-        // Node normal : retourner la reponse (apres  si present
-        if (thinkEnd !== -1) {
-          reponse = content.slice(thinkEnd + 8).trim();
-        } else {
-          reponse = content.replace(/<\/?think>/g, "").trim();
-        }
-      }
-      
-      if (!reponse) reponse = content.trim() || (data && data.response) || "";
-      return { reponse };
-    } catch (e) {
-      return { erreur: erreurOllama(e) };
-    }
-  });
-  ipcMain.handle("ollama:modeles", async () => {
-    const refus = refusHorsLigne(OLLAMA_BASE, "Ollama");
-    if (refus) return { erreur: refus };
-    try {
-      const r = await fetch(`${OLLAMA_BASE}/api/tags`);
-      if (!r.ok) return { erreur: `Ollama HTTP ${r.status}` };
-      const data = await r.json();
-      return { modeles: (data.models || []).map((/** @type {{ name: string }} */ m) => m.name) };
-    } catch (e) {
-      return { erreur: erreurOllama(e) };
-    }
-  });
+  // Les demandes elles-mêmes, de quoi les arrêter et le refus du mode hors ligne sont dans `ollama.cjs`.
+  // L'ADRESSE VIENT DE LA CONFIGURATION, variable comprise (pièce C4).
+  ipcMain.handle("ollama:generer", async (_event, options) => genererParOllama(ollama, options));
+  ipcMain.handle("ollama:modeles", async () => listerLesModelesDOllama(ollama));
 
   // --- IPC : Générer une visualisation Songsee depuis un fichier audio ---
   ipcMain.handle("songsee:generer", async (_event, { cheminEntree, options }) => {

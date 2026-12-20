@@ -152,12 +152,13 @@ function tuerArbre(enfant) {
 // allait au bout pour personne, 65 s pour OpenUtau, 174 s pour FLUX.2 [klein], 280 s pour MOSS-Image, la
 // carte graphique prise. Une page rechargee ou dont le rendu tombe perd son calcul de la meme facon.
 //
-// SEULS LES MOTEURS QUE LANCE `lancerTravail` : ils ne rendent qu une reponse, et plus personne ne la
-// lira. Un script de l utilisateur peut ecrire des fichiers, et va au bout. Le modele qu un moteur est en
-// train de prendre aussi : il sert a la fenetre qui reste.
+// SEULS LES MOTEURS QUE LANCE `lancerTravail`, ET CE QUI S INSCRIT `avecLaPage`, comme une demande a Ollama :
+// ils ne rendent qu une reponse, et plus personne ne la lira. Un script de l utilisateur peut ecrire des
+// fichiers, et va au bout. Le modele qu un moteur est en train de prendre aussi : il sert a la fenetre qui
+// reste.
 
 /**
- * Les enfants de `lancerTravail`.
+ * Les travaux qui finissent avec leur page.
  *
  * @type {WeakSet<Enfant>}
  */
@@ -238,11 +239,15 @@ function lancerTravail(binaire, args, surLigne, { separateur = /\r?\n/ } = {}) {
 /**
  * Inscrit un enfant engendre ailleurs -- `execFile` en rend un aussi. Rend de quoi le retirer.
  *
+ * `avecLaPage` : il finit avec la page qui l a demande, comme un moteur. Voir `arreterAvecLaPage`.
+ *
  * @param {Enfant | null | undefined} enfant
+ * @param {{ avecLaPage?: boolean }} [reglages]
  */
-function inscrireTravail(enfant) {
+function inscrireTravail(enfant, { avecLaPage = false } = {}) {
   if (!enfant) return () => {};
   inscrire(enfant);
+  if (avecLaPage) moteurs.add(enfant);
   return () => { enCours.delete(enfant); };
 }
 

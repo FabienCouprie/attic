@@ -79,7 +79,7 @@ describe("tout module du processus principal qui peut sortir demande le mode", (
     .filter(({ src }) => /require\(["'](?:node:)?https?["']\)|\bfetch\(/.test(src));
 
   it("LES MODULES SONT TROUVÉS : le garde ne passe pas sur un ensemble vide", () => {
-    expect(sortants.map((s) => s.f).sort()).toEqual(expect.arrayContaining(["ipc-modeles.cjs", "ipc-moteurs.cjs", "telechargement-modeles.cjs"]));
+    expect(sortants.map((s) => s.f).sort()).toEqual(expect.arrayContaining(["ipc-modeles.cjs", "ollama.cjs", "telechargement-modeles.cjs"]));
   });
 
   it("CHACUN DEMANDE `refusHorsLigne` AVANT DE SORTIR", () => {
