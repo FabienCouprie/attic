@@ -36,6 +36,7 @@ import { choixOuiNon } from "../core/oui-non";
 import {
   accords, conduireVoix, remplacerHauteurs, renverser, voicing, type TypeVoicing,
 } from "../audio/voicings";
+import { renduCooperatif } from "./rendu-cooperatif";
 
 type NoteSimple = Note;
 
@@ -105,7 +106,7 @@ async function rendreEtEcrire<N extends string>(
     ? notesVersFichierMidi(notes, tempos[0].bpm, 0, undefined, undefined, tempos)
     : notesVersFichierMidi(notes, lu.paramNombre("Tempo", 120), 0);
   return [
-    await rendreSequence(notes, modeRendu, lu.paramNombre("Volume", 80), programme, banque),
+    await rendreSequence(notes, modeRendu, lu.paramNombre("Volume", 80), renduCooperatif(ctx), programme, banque),
     await appliquerInstrumentMidi(midi, instrument),
   ];
 }

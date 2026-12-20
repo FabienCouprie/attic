@@ -13,6 +13,8 @@ import { creerAleatoire } from "../core";
 import { sf2Chargee, normaliserModeSynthèse, PARAMETRE_SYNTHESE, PARAMETRE_INSTRUMENT_SF2 } from "./soundfontGlobal";
 import { PARAMETRE_CLE } from "../audio/cles";
 import { choixFaconOuMelodie, faconDe } from "../audio/facons-accord";
+import { renduCooperatif } from "./rendu-cooperatif";
+import { estAnnulation } from "../core/annulation";
 
 const formatCouleur = (c: FormeColoree) => `rgb(${c.couleur.r},${c.couleur.g},${c.couleur.b})`;
 
@@ -92,10 +94,11 @@ export const fiches: FicheAudio[] = ([
           volume: ctx.paramNombre("Volume", 80),
           tempo: ctx.paramNombre("Tempo", 120),
           hasard: creerAleatoire(ctx.paramNombre("Graine", 42)),
-        });
+        }, renduCooperatif(ctx));
         const liste = formes.map(formatCouleur).join(", ");
         return { valeurs: [audio, midi], message: traduire("msg.dessin_sonore.resultat", formes.length, liste) };
       } catch (e: any) {
+        if (estAnnulation(e)) throw e;
         return { valeurs: [null, null], erreur: true, message: e?.message || traduire("msg.erreur") };
       }
     },

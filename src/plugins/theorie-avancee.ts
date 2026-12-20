@@ -33,6 +33,7 @@ import { entreeAudio, sansEntree } from "./lire-entree";
 import type { Note } from "../audio/note";
 import { completer, degresDeGamme } from "../audio/gammes";
 import { PARAMETRE_TONIQUE } from "../audio/cles";
+import { renduCooperatif } from "./rendu-cooperatif";
 
 // LES DEGRÉS VIENNENT DE LA TABLE COMMUNE, `audio/gammes.ts`. Une table privée ici redisait
 // ce qu'elle dit, et sept copies du même savoir ne restent pas d'accord : les anciennes
@@ -61,7 +62,7 @@ async function rendre<N extends string>(ctx: ContexteQuiDeclare<N, NomDuRenduMid
   const { programme, banque } = decoderInstrumentSF2(instrument);
   const midi = notesVersFichierMidi(notes, lu.paramNombre("Tempo", 120), 0);
   return [
-    await rendreSequence(notes, modeRendu, lu.paramNombre("Volume", 80), programme, banque),
+    await rendreSequence(notes, modeRendu, lu.paramNombre("Volume", 80), renduCooperatif(ctx), programme, banque),
     await appliquerInstrumentMidi(midi, instrument),
   ];
 }

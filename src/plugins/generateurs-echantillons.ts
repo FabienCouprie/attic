@@ -436,7 +436,7 @@ export const fiches: FicheAudio[] = ([
         const melodic = notesMidi
           .filter((n) => n.canal !== 9)
           .map((n) => ({ note: n.note, velocite: n.velocite, debut: n.debut, fin: n.fin }));
-        melodicBuf = await rendreSequence(melodic, "FM/Oscillateurs", volume);
+        melodicBuf = await rendreSequence(melodic, "FM/Oscillateurs", volume, renduCooperatif(ctx));
       }
 
       // UNE SEULE fréquence d'échantillonnage pour le mix, celle de la partie

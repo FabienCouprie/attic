@@ -96,7 +96,7 @@ describe("color-looper", () => {
       modeRendu: "FM/Oscillateurs",
       instrument: 0,
       volume: 80,
-    });
+    }, undefined);
     expect(result.audio).toBeDefined();
     expect(result.midi).toBeDefined();
     expect(result.audio.numberOfChannels).toBe(2);

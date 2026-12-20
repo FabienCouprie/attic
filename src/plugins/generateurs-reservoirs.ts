@@ -141,7 +141,7 @@ export const fiches: FicheAudio[] = ([
         buf = await rendreSequence(
           notesJouees.map((n: any) => ({ note: n.note, velocite: n.velocite, debut: n.debut, fin: n.debut + n.duree })),
           "SoundFont",
-          config.volume,
+          config.volume, renduCooperatif(ctx),
           programme,
           banque,
         );

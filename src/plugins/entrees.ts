@@ -12,6 +12,7 @@ import { completer } from "../audio/gammes";
 // la POSITION du libellé, donc réordonner ferait changer de gamme en silence.
 const GAMMES_GENERATEUR = completer(["majeur", "mineur"]);
 import { renduCooperatif } from "./rendu-cooperatif";
+import { enPart, SouffleDeRendu } from "../audio/souffle-de-rendu";
 import { sf2Chargee, normaliserModeSynthèse, PARAMETRE_SYNTHESE, PARAMETRE_INSTRUMENT_SF2_SUIVI, decoderInstrumentSF2 } from "./soundfontGlobal";
 import { PARAMETRE_CLE } from "../audio/cles";
 import { GENRES_SANS_PERSONNALISE, LIBELLES_HERITES_GENRES } from "./generateurs-aides";
@@ -181,7 +182,7 @@ const entrees: FicheAudio[] = [
       const instr3 = ctx.paramTexte("Instrument 3", "Marimba");
 
       ctx.onProgress(traduire("progress.g_n_ration_du_script"));
-      const { genererDepuisScript, analyserMidi, rendreMidiDepuisBytes, rendreAvecSF2, mixerCouche } = await import("../audio");
+      const { genererDepuisScript, analyserMidi, rendreMidiDepuisBytes, rendreAvecSF2Async, mixerCoucheAsync } = await import("../audio");
       const { sf2Chargee } = await import("./soundfontGlobal");
 
       const script = `genre = ${genre}\ntempo = ${tempo}\ncle = ${cle}\ngamme = ${gamme}\nduree = ${duree}\ninstr1 = ${instr1}\ninstr2 = ${instr2}\ninstr3 = ${instr3}`;
@@ -196,20 +197,23 @@ const entrees: FicheAudio[] = [
         const { notes, dureeTotale, canauxInstrument } = analyserMidi(parsed);
         const sr = frequenceDeTravail();
         const dTot = Math.max(dureeTotale, 0.5);
-        // Le mélange s'allonge de la queue des enveloppes : `mixerCouche`.
+        // Le mélange s'allonge de la queue des enveloppes : `mixerCoucheAsync`.
         let master = new AudioBuffer({ numberOfChannels: 2, length: Math.ceil(dTot * sr), sampleRate: sr });
+        const cooperatif = renduCooperatif(ctx), souffle = new SouffleDeRendu(cooperatif);
         for (const canal of [0,1,2]) {
           const nc = notes.filter((n: any) => n.canal === canal);
           if (!nc.length) continue;
+          const avant = notes.filter((n) => n.canal < canal).length;
           const instCanal = canauxInstrument.get(canal) ?? { programme: 0, banque: 0 };
           const idx = instCanal.programme < sf2.instruments.length ? instCanal.programme : undefined;
           const an = nc.map((n: any) => ({ note: n.note, velocite: n.velocite, debut: n.debut, fin: n.fin }));
-          master = mixerCouche(master, rendreAvecSF2(sf2, an, volume, idx, instCanal.banque));
+          const couche = await rendreAvecSF2Async(sf2, an, volume, idx ?? 0, instCanal.banque, [], enPart(cooperatif, avant, nc.length, notes.length), souffle);
+          master = await mixerCoucheAsync(master, couche, souffle);
         }
         audioBuffer = master;
       } else {
         ctx.onProgress(traduire("progress.rendu_fm"));
-        audioBuffer = await rendreMidiDepuisBytes(midiBytes, "FM/Oscillateurs", volume);
+        audioBuffer = await rendreMidiDepuisBytes(midiBytes, "FM/Oscillateurs", volume, undefined, undefined, undefined, undefined, renduCooperatif(ctx));
       }
 
       const midi1 = new File([filtrerCanauxMidi(midiBytes, [0]) as BlobPart], "music-gen-track1.mid", { type: "audio/midi" });

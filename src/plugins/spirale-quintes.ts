@@ -15,6 +15,7 @@ import {
   PARAMETRE_SYNTHESE, PARAMETRE_INSTRUMENT_SF2,
 } from "./soundfontGlobal";
 import { noteMidiDeFrequence } from "../audio/commun";
+import { renduCooperatif } from "./rendu-cooperatif";
 
 /** Les trois quintes qui ont un nom, en cents. La mésotonique est celle du quart de comma. */
 const QUINTES: Record<string, number> = {
@@ -101,7 +102,7 @@ export const fiches: FicheAudio[] = ([
         mode === "SoundFont" || (mode === "Automatique" && sf2Chargee()) ? "SoundFont" : "FM/Oscillateurs";
       const { programme, banque } = decoderInstrumentSF2(ctx.paramNombre("Instrument", 0));
       const audio = await rendreSequence(
-        notes, modeRendu, ctx.paramNombre("Volume", 80), Math.max(0, programme), Math.max(0, banque));
+        notes, modeRendu, ctx.paramNombre("Volume", 80), renduCooperatif(ctx), Math.max(0, programme), Math.max(0, banque));
 
       const frolements = rangsQuiFrolent(Math.max(nombre, 53), centsQuinte)
         .filter((r) => r.rang <= Math.max(nombre, 53));

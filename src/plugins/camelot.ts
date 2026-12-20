@@ -11,6 +11,7 @@ import { traduire } from "../i18n";
 import { sf2Chargee, normaliserModeSynthèse, PARAMETRE_SYNTHESE, PARAMETRE_INSTRUMENT_SF2 } from "./soundfontGlobal";
 import { avecDoc } from "./notices";
 import { choixFaconAccord, faconDe } from "../audio/facons-accord";
+import { renduCooperatif } from "./rendu-cooperatif";
 
 export const fiches: FicheAudio[] = ([
   fiche({
@@ -88,7 +89,7 @@ export const fiches: FicheAudio[] = ([
         instrument: ctx.paramNombre("Instrument", 0),
         volume: ctx.paramNombre("Volume", 80),
         hasard: aleatoire,
-      });
+      }, renduCooperatif(ctx));
       const image = genererSvgCamelot(codes);
       const chemin = codes.join(" → ");
       return {

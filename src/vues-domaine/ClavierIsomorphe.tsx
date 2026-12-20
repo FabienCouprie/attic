@@ -19,6 +19,7 @@ import { useI18n, traduire, valeurCanoniqueChoix } from "../i18n";
 import { accordageEgal, degresParPeriode, decrireAccordage, type Accordage } from "../audio/accordage";
 import { nomNote } from "../audio/nom-note";
 import { gainDeNote, rendreSequence } from "../audio/midi-sequence";
+import { respirer } from "../core/respirer";
 import { parametresLecture, voixPourNote, type Banque } from "../audio/clavier-banque";
 import { banqueVive } from "../audio/banques-vives";
 import { reseau, sautDeRangee, tableDuReseau, RANGEES } from "../audio/clavier-isomorphe";
@@ -180,7 +181,7 @@ export function ClavierIsomorphe({ id, data, def }: VueProps) {
     const notes = clavier.seqRef.current.filter((s) => s.fin > s.debut);
     if (notes.length === 0) return;
     try {
-      const buf = await rendreSequence(notes, "FM/Oscillateurs", Number(params?.["Volume"] ?? 80));
+      const buf = await rendreSequence(notes, "FM/Oscillateurs", Number(params?.["Volume"] ?? 80), { respirer });
       ecouterTampon(getCtx(), buf);
     } catch (e) {
       console.error("[attic] Clavier isomorphe : rejeu impossible", e);

@@ -25,6 +25,7 @@ import {
 } from "../audio/suites-entieres";
 import { terme as termeNorgard } from "../audio/norgard";
 import { frequenceDeTravail } from "../audio/frequence-de-travail";
+import { renduCooperatif } from "./rendu-cooperatif";
 
 const SUITES_FR = ["Fibonacci", "Décimales de pi", "Syracuse", "Nombres premiers", "Thue-Morse", "Recamán", "Suite de l'infini"];
 const SUITES_EN = ["Fibonacci", "Digits of pi", "Collatz", "Prime numbers", "Thue-Morse", "Recamán", "Infinity series"];
@@ -211,7 +212,7 @@ The « Audio » output carries the render, the « MIDI » output the sequence as
       // à pleine échelle. Un volume fixe, lui, passe par le moteur comme dans les treize autres
       // nœuds qui l'appellent, ce qui range la sortie de ce nœud au niveau des leurs.
       const rendu = await rendreSequence(
-        jouees, modeRendu, typeof volume === "number" ? volume * 100 : 100, programme, banque);
+        jouees, modeRendu, typeof volume === "number" ? volume * 100 : 100, renduCooperatif(ctx), programme, banque);
       if (typeof volume !== "number") {
         for (let c = 0; c < rendu.numberOfChannels; c++) {
           const d = rendu.getChannelData(c);

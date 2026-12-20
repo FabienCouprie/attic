@@ -47,7 +47,8 @@
 // réglages. `salle-des-synthes.test.ts` tient ces trois-là.
 import type { ChangementControleur } from "./midi";
 import { BLOC, Paliers } from "./sf2-controleurs";
-import { traiterFdn, type OptionsFdn } from "./fdn";
+import { traiterFdn, type DemandeFdn } from "./fdn";
+import { SouffleDeRendu, type RenduCoopératif } from "./souffle-de-rendu";
 
 /** Le contrôleur de l'envoi de réverbe : « Effects 1 Depth » du General MIDI. */
 export const REVERBE = 91;
@@ -82,13 +83,15 @@ export const SALLE_PAR_DEFAUT: Salle = { reverbe: 0, taille: 50, duree: 2 };
 const borner = (x: number, bas: number, haut: number) => Math.min(haut, Math.max(bas, Number.isFinite(x) ? x : bas));
 
 /** Les options du réseau pour une salle : ses retards, ses deux temps, le retour seul. */
-export function optionsDeLaSalle(salle: Salle, sampleRate: number): OptionsFdn {
+export function optionsDeLaSalle(salle: Salle, sampleRate: number): DemandeFdn["options"] {
   const facteur = 2 ** ((borner(salle.taille, 0, 100) - 50) / 50);
   const duree = borner(salle.duree, 0.1, 10);
   return {
     sampleRate, lignes: LIGNES,
     retardMin: RETARD_COURT * facteur, retardMax: RETARD_LONG * facteur,
     rt60Bas: duree, rt60Haut: duree * RAPPORT_AIGU,
+    // Le défaut du réseau, écrit ici parce que l'ouvrier qui le calcule le demande.
+    freqRef: 8000,
     largeur: 1, melange: 1,
   };
 }
@@ -185,9 +188,16 @@ export class BusDeReverbe {
     }
   }
 
-  /** Le mélange et le retour de la salle, allongé de sa queue ; le mélange lui-même si rien n'est entré. */
-  retourner(melange: AudioBuffer): AudioBuffer {
-    const retour = this.retour();
+  /**
+   * Le mélange et le retour de la salle, allongé de sa queue ; le mélange lui-même si rien n'est entré.
+   *
+   * LE RÉSEAU SE CALCULE HORS DU FIL quand `cooperatif` en donne le moyen : il tenait la page 1,0 s pour
+   * une pièce de 2 min 17 et 1,9 s pour 3 min 56 (mesuré dans Electron le 2026-12-20).
+   */
+  async retourner(melange: AudioBuffer, cooperatif?: RenduCoopératif, souffle = new SouffleDeRendu(cooperatif)): Promise<AudioBuffer> {
+    const retour = cooperatif?.reseau && this.fin > 0
+      ? await cooperatif.reseau(this.bus.subarray(0, this.fin), optionsDeLaSalle(this.salle, this.sampleRate))
+      : this.retour();
     if (!retour) return melange;
     const { gauche, droite } = retour;
     let cible = melange;
@@ -199,7 +209,7 @@ export class BusDeReverbe {
     for (let c = 0; c < cible.numberOfChannels; c++) {
       const dst = cible.getChannelData(c);
       const src = voies[Math.min(c, 1)];
-      for (let i = 0; i < src.length; i++) dst[i] += src[i];
+      await souffle.parTranches(src.length, (de, a) => { for (let i = de; i < a; i++) dst[i] += src[i]; });
     }
     return cible;
   }

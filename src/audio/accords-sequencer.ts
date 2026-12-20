@@ -10,6 +10,7 @@ import { rendreSequence } from "./midi-sequence";
 import { degresDesAccords, traduireCle } from "./generation";
 import { quinteDuDegre, septiemeDuDegre, sixteDuDegre, tierceDuDegre } from "./triades-gamme";
 import { frequenceDeTravail } from "./frequence-de-travail";
+import type { RenduCoopératif } from "./souffle-de-rendu";
 
 export const NB_DEGRES_ACCORDS = 7;
 const EXTENSIONS_ACCORDS = ["aucune", "septieme", "sixte"] as const;
@@ -223,11 +224,12 @@ export async function rendreSequenceurAccords(
   volume: number,
   octave: number,
   modeAudio: "FM/Oscillateurs" | "SoundFont",
+  cooperatif: RenduCoopératif | undefined,
   instrument?: number,
   banque?: number,
 ): Promise<{ audio: AudioBuffer; notes: NoteEvenement[] }> {
   const notes = genererNotesSequenceurAccords(grille, cle, gamme, mode, tempo, nbPas, swing, mesures, octave);
-  const audioBrut = await rendreSequence(notes, modeAudio, volume, instrument, banque);
+  const audioBrut = await rendreSequence(notes, modeAudio, volume, cooperatif, instrument, banque);
   const sr = frequenceDeTravail();
   const stepDur = ((60 / Math.max(1, tempo)) * 4) / Math.max(1, nbPas);
   const totalPas = Math.max(1, mesures) * nbPas;

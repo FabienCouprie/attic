@@ -6,6 +6,7 @@
 import { Chord, Note } from "tonal";
 import { notesVersFichierMidi } from "./midi-ecriture";
 import { rendreSequence, type NoteEvenement } from "./midi-sequence";
+import type { RenduCoopératif } from "./souffle-de-rendu";
 
 // ─── Cartographie Camelot → symboles d'accords Tonal ───
 
@@ -153,10 +154,10 @@ export function genererNotesCamelot(options: OptionsCamelot): { notes: NoteEvene
   return { notes, codes, accords };
 }
 
-export async function genererCamelot(options: OptionsCamelot): Promise<{ audio: AudioBuffer; midi: File; notes: NoteEvenement[]; codes: string[]; accords: string[] }> {
+export async function genererCamelot(options: OptionsCamelot, cooperatif: RenduCoopératif | undefined): Promise<{ audio: AudioBuffer; midi: File; notes: NoteEvenement[]; codes: string[]; accords: string[] }> {
   const { notes, codes, accords } = genererNotesCamelot(options);
   const { programme, banque } = decodeInstrument(options.instrument);
-  const audio = await rendreSequence(notes, options.modeRendu, options.volume, programme, banque);
+  const audio = await rendreSequence(notes, options.modeRendu, options.volume, cooperatif, programme, banque);
   const midi = notes.length > 0
     ? notesVersFichierMidi(notes, options.tempo, 0, banque, programme)
     : new File([], "camelot.mid", { type: "audio/midi" });

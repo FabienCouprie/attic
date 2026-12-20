@@ -9,6 +9,7 @@ import { DEMI_TONS_CLE } from "./commun";
 import { degresGammeMelodie } from "./generation-melodie";
 import { caractereOuSinus } from "./timbres";
 import { creerAleatoire } from "../core/hasard";
+import type { RenduCoopératif } from "./souffle-de-rendu";
 
 export type ModeMandelbrot = "escape" | "dwell" | "octave";
 
@@ -148,12 +149,13 @@ export function genererNotesMandelbrot(options: OptionsMandelbrot) {
 
 export async function genererMusiqueMandelbrot(
   options: OptionsMandelbrot,
-  modeSynthese: "Automatique" | "FM/Oscillateurs" | "SoundFont"
+  modeSynthese: "Automatique" | "FM/Oscillateurs" | "SoundFont",
+  cooperatif: RenduCoopératif | undefined,
 ): Promise<{ audio: AudioBuffer; notes: any[]; midiFile: File }> {
   const notes = genererNotesMandelbrot(options);
   const midiFile = await appliquerInstrumentMidi(notesVersFichierMidi(notes, options.tempo), options.instrument ?? 0);
   const useSf2 = modeSynthese === "SoundFont" || (modeSynthese === "Automatique" && (globalThis as any).__attic_sf2__);
   const mode: "FM/Oscillateurs" | "SoundFont" = useSf2 ? "SoundFont" : "FM/Oscillateurs";
-  const audio = await rendreSequence(notes, mode, options.volume, options.instrument ?? 0, options.banque ?? 0, caractereOuSinus(options.timbre));
+  const audio = await rendreSequence(notes, mode, options.volume, cooperatif, options.instrument ?? 0, options.banque ?? 0, caractereOuSinus(options.timbre));
   return { audio, notes, midiFile };
 }

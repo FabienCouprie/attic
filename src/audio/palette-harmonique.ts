@@ -10,6 +10,7 @@ import { rendreSequence, type NoteEvenement } from "./midi-sequence";
 import { degresDesAccords, degresGammeAccords } from "./generation";
 import { demiTonDeCle } from "./cles";
 import { triadeDuDegre } from "./triades-gamme";
+import type { RenduCoopératif } from "./souffle-de-rendu";
 
 export interface CouleurExtraite {
   r: number;
@@ -226,6 +227,7 @@ export function couleursVersNotes(
 export async function genererPaletteHarmonique(
   image: File,
   options: OptionsPaletteHarmonique,
+  cooperatif: RenduCoopératif | undefined,
 ): Promise<{ audio: AudioBuffer; midi: File | null; palette: CouleurExtraite[] }> {
   const pixels = await imageDataDepuisFichier(image, 512);
   const palette = extrairePalette(pixels, options.nbCouleurs, undefined, options.hasard);
@@ -248,7 +250,7 @@ export async function genererPaletteHarmonique(
 
   const notes = couleursVersNotes(palette, options);
   const { programme, banque } = decodeInstrument(options.instrument);
-  const audio = await rendreSequence(notes, options.modeRendu, options.volume, programme, banque);
+  const audio = await rendreSequence(notes, options.modeRendu, options.volume, cooperatif, programme, banque);
   const midi = notes.length > 0 ? notesVersFichierMidi(notes, options.tempo, 0, banque, programme) : null;
   return { audio, midi, palette };
 }

@@ -73,7 +73,7 @@ describe("camelot", () => {
       modeRendu: "FM/Oscillateurs",
       instrument: 0,
       volume: 80,
-    });
+    }, undefined);
     expect(bufferNonSilencieux(audio)).toBe(true);
   });
 

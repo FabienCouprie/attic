@@ -286,7 +286,7 @@ describe("le rendu SoundFont : chaque note au sien", () => {
   it("UN APPELANT QUI IMPOSE LE SIEN À DES NOTES LUES EST OBÉI", async () => {
     const { notes } = lire(fichier([programme(0, 0), ...note(0), programme(1, 40), ...note(1)]));
     expect(notes.some((n) => n.instrument)).toBe(true);
-    const b = await rendreSequence(notes, "SoundFont", VOLUME, 65, 0);
+    const b = await rendreSequence(notes, "SoundFont", VOLUME, undefined, 65, 0);
     const premier = valeurA(b, 0.05);
     expect(premier).toBeGreaterThan(0.05);
     expect(valeurA(b, 0.55)).toBeCloseTo(premier, 6);

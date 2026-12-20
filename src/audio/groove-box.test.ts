@@ -305,7 +305,7 @@ describe("genererGrooveBox", () => {
 
     expect(drums.length).toBeGreaterThan(0);
 
-    const melodicBuf = await rendreSequence(melodic, "FM/Oscillateurs", 80);
+    const melodicBuf = await rendreSequence(melodic, "FM/Oscillateurs", 80, undefined);
     const drumBuf = await rendreBatterieMidi({ notes: drums, volume: 80, sampleRate, graine: 1 });
 
     function rms(buf: AudioBuffer) {

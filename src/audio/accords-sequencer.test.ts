@@ -225,7 +225,7 @@ describe("accords dans les douze clés", () => {
 describe("rendreSequenceurAccords", () => {
   it("rend un buffer audio stéréo de la durée attendue", async () => {
     const grille = decoderMotifAccords(MOTIF_I_V_vi_IV, 16);
-    const { audio, notes } = await rendreSequenceurAccords(grille, "C", "majeur", "harmonie", 120, 16, 0, 2, 85, 3, "FM/Oscillateurs");
+    const { audio, notes } = await rendreSequenceurAccords(grille, "C", "majeur", "harmonie", 120, 16, 0, 2, 85, 3, "FM/Oscillateurs", undefined);
     expect(audio).toBeInstanceOf(AudioBuffer);
     expect(audio.numberOfChannels).toBe(2);
     expect(audio.duration).toBeCloseTo(2 * 4 * (60 / 120), 2); // 2 mesures

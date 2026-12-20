@@ -166,7 +166,7 @@ describe("automate-cellulaire", () => {
       ...defaults,
       largeur: 8,
       generations: 8,
-    });
+    }, undefined);
     expect(res.audio).toBeInstanceOf(AudioBuffer);
     expect(res.midi).toBeInstanceOf(File);
     expect(res.audio.duration).toBeGreaterThan(0);
@@ -191,10 +191,10 @@ describe("automate-cellulaire", () => {
   it("LE REPLI EN FM SE DIT : demandé au SoundFont sans qu'aucun soit chargé, le rendu l'annonce", async () => {
     // Ce passage était muet : le nœud sonnait en FM sous un réglage qui disait SoundFont.
     const petit = { ...defaults, largeur: 8, generations: 8 };
-    const auSoundFont = await genererAutomateCellulaire({ ...petit, timbre: "SoundFont" });
+    const auSoundFont = await genererAutomateCellulaire({ ...petit, timbre: "SoundFont" }, undefined);
     expect(auSoundFont.repliFm).toBe(true);
     expect(auSoundFont.audio.duration).toBeGreaterThan(0);
-    expect((await genererAutomateCellulaire({ ...petit, timbre: "FM/Oscillateurs" })).repliFm).toBe(false);
+    expect((await genererAutomateCellulaire({ ...petit, timbre: "FM/Oscillateurs" }, undefined)).repliFm).toBe(false);
   });
 
   it("normalise les modes, clés, gammes, topologies et mappings", () => {

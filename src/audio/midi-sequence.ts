@@ -8,7 +8,8 @@ import { sf2Chargee } from "../plugins/soundfontGlobal";
 import { traduire } from "../i18n";
 import { hauteurJouee, type Note } from "./note";
 import { melangerTampons, RESERVE_BATTERIE, separerPercussions, tamponSilencieux } from "./sequence-percussion";
-import { rendreAvecSF2 } from "./midi-soundfont";
+import { rendreAvecSF2, rendreAvecSF2Async } from "./midi-soundfont";
+import { enPart, SouffleDeRendu, type RenduCoopératif } from "./souffle-de-rendu";
 import { sansRecouvrementDeHauteur } from "./recouvrement-hauteur";
 import { frequenceDeTravail } from "./frequence-de-travail";
 import { frequenceDeNoteMidi } from "./commun";
@@ -85,11 +86,17 @@ function ajusterA(buffer: AudioBuffer, duree: number): AudioBuffer {
  *
  * UNE SÉQUENCE SANS CANAL NE CHANGE PAS D'UN ÉCHANTILLON : le canal absent vaut zéro, le partage
  * rend alors toutes les notes du côté des hauteurs, et le chemin est celui d'avant, mot pour mot.
+ *
+ * `cooperatif` EST OBLIGATOIRE, et c'est le compilateur qui le tient. Le rendu tenait le fil de la page
+ * jusqu'au bout, vingt-quatre secondes sur une pièce de 5 531 notes, « Arrêter » hors d'atteinte (mesuré
+ * dans Electron le 2026-12-20). Un composant y passe `renduCooperatif(ctx)` ; `undefined` se réserve à ce
+ * qui ne gèle pas, la note d'un clavier, et aux essais.
  */
 export async function rendreSequence(
   notes: NoteEvenement[],
   mode: "FM/Oscillateurs" | "SoundFont",
   volume: number,
+  cooperatif: RenduCoopératif | undefined,
   instrument?: number,
   banque?: number,
   caractere?: CaractereTimbreId | "pur",
@@ -119,18 +126,22 @@ export async function rendreSequence(
   const finDemandee = Math.max(notes.reduce((m, n) => Math.max(m, n.fin), 0), dureeMin ?? 0);
   const duree = finDemandee > 0 ? finDemandee : 1 / frequenceDeTravail();
 
+  // UNE SEULE HORLOGE POUR TOUT LE RENDU, batterie, hauteurs et mélange.
+  const souffle = new SouffleDeRendu(cooperatif);
   const { frappes, hauteurs } = separerPercussions(notes);
   if (frappes.length > 0) {
-    const { tampon, auKit } = await rendreFrappes(frappes, mode, volume, instrument, banque, graineBatterie);
+    const { tampon, auKit } = await rendreFrappes(
+      frappes, mode, volume, instrument, banque, graineBatterie, cooperatif && enPart(cooperatif, 0, frappes.length, notes.length), souffle);
     // Un kit du SoundFont rend la queue de ses enveloppes : elle est coupée à la durée, avec le fondu.
     const batterie = auKit ? ajusterA(tampon, duree) : tampon;
     const melodie = hauteurs.length > 0
-      ? await rendreHauteurs(hauteurs, mode, volume, instrument, banque, caractere, duree)
+      ? await rendreHauteurs(hauteurs, mode, volume, instrument, banque, caractere, duree,
+        cooperatif && enPart(cooperatif, frappes.length, hauteurs.length, notes.length), souffle)
       : tamponSilencieux(duree, batterie.sampleRate);
-    return melangerTampons(melodie, batterie, duree);
+    return melangerTampons(melodie, batterie, duree, souffle);
   }
 
-  return rendreHauteurs(notes, mode, volume, instrument, banque, caractere, duree);
+  return rendreHauteurs(notes, mode, volume, instrument, banque, caractere, duree, cooperatif, souffle);
 }
 
 /**
@@ -155,6 +166,8 @@ async function rendreFrappes(
   instrument: number | undefined,
   banque: number | undefined,
   graine: number,
+  cooperatif: RenduCoopératif | undefined,
+  souffle: SouffleDeRendu,
 ): Promise<{ tampon: AudioBuffer; auKit: boolean }> {
   const sf2 = mode === "SoundFont" ? sf2Chargee() : null;
   if (sf2) {
@@ -167,14 +180,21 @@ async function rendreFrappes(
     else noterRang(sf2.presets, demande);
     if (voie.voie === "soundfont") {
       console.log(`[attic] rendreSequence canal ${CANAL_PERCUSSION} -> kit programme ${voie.programme} banque=${voie.banque} (${frappes.length} frappes)`);
-      return { tampon: rendreAvecSF2(sf2, frappes, volume, voie.programme, voie.banque), auKit: true };
+      const tampon = cooperatif
+        ? await rendreAvecSF2Async(sf2, frappes, volume, voie.programme, voie.banque, [], cooperatif, souffle)
+        : rendreAvecSF2(sf2, frappes, volume, voie.programme, voie.banque);
+      return { tampon, auKit: true };
     }
   }
   const { rendreBatterieMidi } = await import("./tone-synths");
   // LA MÊME RÉSERVE QUE LA SYNTHÈSE DES HAUTEURS, et le niveau est un gain : multiplier le volume
   // revient exactement à multiplier le rendu. Voir `RESERVE_BATTERIE` pour la mesure qui l'exige.
   // Le synthétiseur rend sa demi-seconde de queue, que `melangerTampons` coupe sans fondu, comme avant.
-  return { tampon: await rendreBatterieMidi({ notes: frappes, volume: volume * RESERVE_BATTERIE, graine }), auKit: false };
+  const tampon = await rendreBatterieMidi({ notes: frappes, volume: volume * RESERVE_BATTERIE, graine });
+  // CE SYNTHÉTISEUR NE DIT PAS OÙ IL EN EST : ses frappes comptent d'un coup, et l'arrêt se lit ici.
+  cooperatif?.progres?.(frappes.length, frappes.length);
+  cooperatif?.verifier?.();
+  return { tampon, auKit: false };
 }
 
 /**
@@ -209,6 +229,8 @@ async function rendreHauteurs(
   banque: number | undefined,
   caractere: CaractereTimbreId | "pur" | undefined,
   duree: number,
+  cooperatif: RenduCoopératif | undefined,
+  souffle: SouffleDeRendu,
 ): Promise<AudioBuffer> {
   if (mode === "SoundFont") {
     const sf2Global = sf2Chargee();
@@ -222,17 +244,23 @@ async function rendreHauteurs(
     console.log(`[attic] rendreSequence utilise SF2 global : ${sf2Global.nom}, programme ${prog}, preset "${preset?.nom ?? "?"}" -> instrument "${nomInst}" (${notes.length} notes)`);
     // La voie SoundFont calcule sa propre longueur sur les notes, relâchement compris : on la ramène
     // à la durée voulue, plutôt que de reprendre ce calcul à deux endroits.
-    return ajusterA(rendreAvecSF2(sf2Global, notes, volume, prog, banque ?? 0), duree);
+    const rendu = cooperatif
+      ? await rendreAvecSF2Async(sf2Global, notes, volume, prog, banque ?? 0, [], cooperatif, souffle)
+      : rendreAvecSF2(sf2Global, notes, volume, prog, banque ?? 0);
+    return ajusterA(rendu, duree);
   }
 
   // FM mode avec suréchantillonnage 2× pour anti-aliasing
   const srInterne = 2 * frequenceDeTravail();
   const length = Math.ceil(duree * srInterne);
-  const buffer = new AudioBuffer({ numberOfChannels: 2, length, sampleRate: srInterne });
-  const gauche = buffer.getChannelData(0);
-  const droite = buffer.getChannelData(1);
+  // DEUX TABLEAUX ORDINAIRES, ET NON UN AudioBuffer. Le rendu cède entre deux tranches : une vue de
+  // `getChannelData` survivait alors au tampon qu'on ne nommait plus, que le ramasse-miettes rendait au module
+  // natif, et le processus mourait d'une violation d'accès (`3221225477`). Le calcul, en flottant simple, est
+  // le même.
+  const gauche = new Float32Array(length);
+  const droite = new Float32Array(length);
 
-  for (const n of notes) {
+  for (const [rang, n] of notes.entries()) {
     const dureeNote = n.fin - n.debut;
     if (dureeNote <= 0.001) continue;
     // L'écart du pitch bend d'une note lue dans un MIDI s'y ajoute : voir `Note.ecart`.
@@ -244,14 +272,17 @@ async function rendreHauteurs(
     const debutEch = Math.floor(n.debut * srInterne);
     const finEch = Math.min(debutEch + Math.ceil(dureeNote * srInterne), length);
 
-    for (let i = debutEch; i < finEch; i++) {
-      const t = (i - debutEch) / srInterne;
-      const mod = idxMod * Math.sin(2 * Math.PI * freq * ratio * t);
-      const echantillon = Math.sin(2 * Math.PI * freq * t + mod);
-      const val = echantillon * gain * enveloppe(t);
-      gauche[i] += val;
-      droite[i] += val;
-    }
+    await souffle.parTranches(finEch - debutEch, (de, a) => {
+      for (let i = debutEch + de; i < debutEch + a; i++) {
+        const t = (i - debutEch) / srInterne;
+        const mod = idxMod * Math.sin(2 * Math.PI * freq * ratio * t);
+        const echantillon = Math.sin(2 * Math.PI * freq * t + mod);
+        const val = echantillon * gain * enveloppe(t);
+        gauche[i] += val;
+        droite[i] += val;
+      }
+    });
+    cooperatif?.progres?.(rang + 1, notes.length);
   }
 
   // Decimation par deux, par moyenne de deux echantillons : le rendu interne est au DOUBLE
@@ -262,12 +293,14 @@ async function rendreHauteurs(
   const bufferFinal = new AudioBuffer({ numberOfChannels: 2, length: lengthFinal, sampleRate: srFinal });
   const gFinal = bufferFinal.getChannelData(0);
   const dFinal = bufferFinal.getChannelData(1);
-  for (let i = 0; i < lengthFinal; i++) {
-    const i1 = i * 2;
-    const i2 = i1 + 1;
-    gFinal[i] = (gauche[i1] + (i2 < length ? gauche[i2] : gauche[i1])) / 2;
-    dFinal[i] = (droite[i1] + (i2 < length ? droite[i2] : droite[i1])) / 2;
-  }
+  await souffle.parTranches(lengthFinal, (de, a) => {
+    for (let i = de; i < a; i++) {
+      const i1 = i * 2;
+      const i2 = i1 + 1;
+      gFinal[i] = (gauche[i1] + (i2 < length ? gauche[i2] : gauche[i1])) / 2;
+      dFinal[i] = (droite[i1] + (i2 < length ? droite[i2] : droite[i1])) / 2;
+    }
+  });
 
   return bufferFinal;
 }

@@ -154,7 +154,7 @@ describe("le retour sur deux voies", () => {
   const salle: Salle = { ...SALLE_PAR_DEFAUT, reverbe: 60, duree: 0.8 };
   const bruit = (graine: number) => Float32Array.from({ length: 9000 }, (_, i) => Math.sin(i * 0.37 + graine) * Math.sin(i * 0.011 * graine));
 
-  it("EST CELUI QUE `retourner` AJOUTE À UN AUDIOBUFFER, voie par voie, queue comprise", () => {
+  it("EST CELUI QUE `retourner` AJOUTE À UN AUDIOBUFFER, voie par voie, queue comprise", async () => {
     const g = bruit(1), d = bruit(2);
     const a = new BusDeReverbe(salle, SR), b = new BusDeReverbe(salle, SR);
     a.ajouter(0, g, d);
@@ -162,7 +162,7 @@ describe("le retour sur deux voies", () => {
     const buffer = new AudioBuffer({ numberOfChannels: 2, length: g.length, sampleRate: SR });
     buffer.copyToChannel(g, 0);
     buffer.copyToChannel(d, 1);
-    const attendu = a.retourner(buffer);
+    const attendu = await a.retourner(buffer);
     const obtenu = b.retournerDans({ gauche: g.slice(), droite: d.slice() });
     expect(obtenu.gauche.length).toBe(attendu.length);
     expect([obtenu.gauche, obtenu.droite].every((x, c) => x.every((v, i) => v === attendu.getChannelData(c)[i]))).toBe(true);

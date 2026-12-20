@@ -18,6 +18,7 @@ import { optionsPatrons } from "./patrons-rythme";
 import { avecDoc } from "./notices";
 import { creerAleatoire, hasardDuNoeud } from "../core";
 import { PARAMETRE_CLE } from "../audio/cles";
+import { renduCooperatif } from "./rendu-cooperatif";
 
 /**
  * Convertit une note texte (ex. C4, c#5, Bb3, A4, C4\n) en fréquence.
@@ -138,7 +139,7 @@ export const fiches: FicheAudio[] = ([
       const mode = normaliserModeSynthèse(ctx.paramTexte("Synthèse", "Automatique"));
       const modeRendu: "FM/Oscillateurs" | "SoundFont" = mode === "SoundFont" || (mode === "Automatique" && sf2Chargee()) ? "SoundFont" : "FM/Oscillateurs";
       const { programme, banque } = decoderInstrumentSF2(ctx.paramNombre("Instrument", 0));
-      const buffer = await rendreSequence(notes, modeRendu, ctx.paramNombre("Volume", 80), programme, banque);
+      const buffer = await rendreSequence(notes, modeRendu, ctx.paramNombre("Volume", 80), renduCooperatif(ctx), programme, banque);
       const midi = notesVersFichierMidi(notes, ctx.paramNombre("Tempo", 120));
       return {
         valeurs: [buffer, midi, mot],
