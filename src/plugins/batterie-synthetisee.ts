@@ -19,13 +19,15 @@ import type { ParametreDef } from "../core/types";
 import { langueCourante } from "../i18n";
 import { avecDoc } from "./notices";
 import { creerAleatoire } from "../core/hasard";
-import { plafonnerCrete } from "../audio/commun";
 import { frequenceDeTravail } from "../audio/frequence-de-travail";
 import { type ChangementControleur, type NoteMidi, lireMidi } from "../audio/midi";
 import { DECLINS, GROUPES, type Groupe } from "../audio/batterie-frappes";
 import { CANAL_BATTERIE, rendreBatterie } from "../audio/batterie-synthetisee";
 import { avecLaSalle } from "../audio/reverbe-de-bus";
+import { SouffleDeRendu } from "../audio/souffle-de-rendu";
+import { enTamponPlafonne } from "./instruments-communs";
 import { lireSalle, reglagesDeLaSalle } from "./reglages-de-la-salle";
+import { renduCooperatif } from "./rendu-cooperatif";
 import { NOTICE_BATTERIE, NOTICE_BATTERIE_EN } from "./batterie-synthetisee-notice";
 
 /** Les groupes, comme les noms des réglages les disent. LITTÉRAUX : `fiche()` déduit les noms de réglage d'eux. */
@@ -132,20 +134,18 @@ export const fiches = ([
         niveau: p(`Niveau ${DE[g]}`, 80) / 100, accord: p(`Accord ${DE[g]}`, 0), declin: p(`Déclin ${DE[g]}`, DECLINS[g]),
       }])) as Record<Groupe, { niveau: number; accord: number; declin: number }>;
       const sr = frequenceDeTravail();
-      const rendu = rendreBatterie(notes, controleurs, {
+      const cooperatif = renduCooperatif(ctx), souffle = new SouffleDeRendu(cooperatif);
+      const rendu = await rendreBatterie(notes, controleurs, {
         groupes, glissement: p("Glissement de la grosse caisse", 1.5), clic: p("Clic de la grosse caisse", 40) / 100,
         timbre: p("Timbre de la caisse claire", 55) / 100, largeur: p("Largeur du kit", 60) / 100,
         velocite: p("Vélocité vers le volume", 100) / 100, volume: p("Volume", 80) / 100,
-      }, sr, creerAleatoire(GRAINE_DU_BRUIT));
+      }, sr, creerAleatoire(GRAINE_DU_BRUIT), souffle, cooperatif.progres);
       if (rendu.jouees === 0) {
         return { valeurs: [null], erreur: true, message: en ? "no channel 10 note is a hit from 35 to 81" : "aucune note du canal 10 n'est une frappe de 35 à 81" };
       }
       // LE SEUL CANAL JOUÉ EST LE 10 : son rendu entre tel quel dans la salle.
-      const { gauche, droite } = avecLaSalle(rendu, [CANAL_BATTERIE], lireSalle(ctx), sr, controleurs, () => rendu);
-      const sortie = new AudioBuffer({ numberOfChannels: 2, length: gauche.length, sampleRate: sr });
-      sortie.getChannelData(0).set(gauche);
-      sortie.getChannelData(1).set(droite);
-      plafonnerCrete(sortie);
+      const dansLaSalle = await avecLaSalle(rendu, [CANAL_BATTERIE], lireSalle(ctx), sr, controleurs, async () => rendu, souffle);
+      const sortie = await enTamponPlafonne(dansLaSalle, sr, souffle);
       const secondes = (sortie.length / sr).toFixed(1);
       const hors = rendu.horsDuKit;
       const message = en ? `${rendu.jouees} hits · ${secondes} s${hors ? ` · ${hors} notes outside 35 to 81` : ""}`

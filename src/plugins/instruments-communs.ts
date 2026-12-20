@@ -10,7 +10,10 @@ import { valeurA } from "../audio/courbe";
 import { Note as NoteTonal } from "tonal";
 import { hauteurJouee, type Note } from "../audio/note";
 import { frequenceDeTravail } from "../audio/frequence-de-travail";
-import { frequenceDeNoteMidi, plafonnerCrete } from "../audio/commun";
+import { frequenceDeNoteMidi } from "../audio/commun";
+import { normaliserBufferAsync } from "../audio/midi-soundfont";
+import type { DeuxVoies } from "../audio/reverbe-de-bus";
+import { type RenduCoopératif, SouffleDeRendu } from "../audio/souffle-de-rendu";
 export const FREQUENCE_ECH = () => frequenceDeTravail();
 
 export type NoteJouee = Note;
@@ -43,13 +46,19 @@ export const hauteurTone = (n: Note): string | number =>
  * reste celui de chaque composant ; ce qui est commun est ici : poser chaque tampon à l'instant de sa
  * note, le multiplier par sa vélocité sur 127, additionner.
  *
- * LE MÉLANGE N'EST QUE PLAFONNÉ, et non normalisé : sous 0,99 de crête (`plafonnerCrete`), rien n'est
+ * LE MÉLANGE N'EST QUE PLAFONNÉ, et non normalisé : sous 0,99 de crête (`PLAFOND`), rien n'est
  * touché, si bien qu'une note jouée à 127 sonne au niveau qu'elle a sans MIDI. Les notes se rendent
  * l'une après l'autre, pour qu'un hasard semé les tire toujours dans le même ordre.
+ *
+ * `cooperatif` REND LA MAIN entre deux notes et pendant le mélange. Il sert à un rendu de note calculé sur le
+ * fil de la page, comme la corde pincée, qui tenait la fenêtre sept secondes pour 2 172 notes (mesuré dans
+ * Electron le 2026-12-20). Un rendu par `OfflineAudioContext` la rend déjà à chaque note.
  */
 export async function jouerLeMidi(
   notes: readonly Note[], rendre: (n: Note, hauteur: string | number) => Promise<AudioBuffer>, sampleRate = FREQUENCE_ECH(),
+  cooperatif?: RenduCoopératif,
 ): Promise<AudioBuffer> {
+  const souffle = new SouffleDeRendu(cooperatif);
   const poses: { depart: number; gain: number; tampon: AudioBuffer }[] = [];
   for (const n of notes) {
     poses.push({
@@ -57,16 +66,33 @@ export async function jouerLeMidi(
       gain: Math.max(0, Math.min(1, n.velocite / 127)),
       tampon: await rendre(n, hauteurTone(n)),
     });
+    cooperatif?.progres?.(poses.length, notes.length);
+    if (souffle.presse()) await souffle.ceder();
   }
   const longueur = poses.reduce((m, p) => Math.max(m, p.depart + p.tampon.length), 1);
   const sortie = new AudioBuffer({ numberOfChannels: 2, length: longueur, sampleRate });
   for (const p of poses) {
     for (let c = 0; c < 2; c++) {
       const source = p.tampon.getChannelData(Math.min(c, p.tampon.numberOfChannels - 1)), cible = sortie.getChannelData(c);
-      for (let i = 0; i < source.length; i++) cible[p.depart + i] += source[i] * p.gain;
+      await souffle.parTranches(source.length, (de, a) => {
+        for (let i = de; i < a; i++) cible[p.depart + i] += source[i] * p.gain;
+      });
     }
   }
-  return plafonnerCrete(sortie);
+  await normaliserBufferAsync(sortie, souffle, PLAFOND);
+  return sortie;
+}
+
+/** La crête au-delà de laquelle un mélange de notes est ramené, celle de `plafonnerCrete` (`audio/commun.ts`). */
+const PLAFOND = 0.99;
+
+/** Les deux voies d'un synthé, en un tampon dont la crête est plafonnée. */
+export async function enTamponPlafonne(rendu: DeuxVoies, sampleRate: number, souffle: SouffleDeRendu): Promise<AudioBuffer> {
+  const sortie = new AudioBuffer({ numberOfChannels: 2, length: rendu.gauche.length, sampleRate });
+  sortie.getChannelData(0).set(rendu.gauche);
+  sortie.getChannelData(1).set(rendu.droite);
+  await normaliserBufferAsync(sortie, souffle, PLAFOND);
+  return sortie;
 }
 
 /** Ajoute un signal mono dans un mélange, à l'instant demandé. */

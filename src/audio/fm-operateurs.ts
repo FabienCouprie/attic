@@ -25,8 +25,9 @@
 // fréquence ne porte aucune rupture dont on pourrait replacer l'instant, seulement une bande
 // qui s'élargit avec l'indice, et c'est exactement ce qu'un suréchantillonnage traite.
 
-import { decimer, noyauDecimation } from "./oscillateur-analogique";
+import { decimer, decimerEntre, longueurDecimee, noyauDecimation } from "./oscillateur-analogique";
 import { frequenceDeTravail } from "./frequence-de-travail";
+import { TRANCHE_DE_SYNTHESE, type SouffleDeRendu } from "./souffle-de-rendu";
 
 export const OPERATEURS = 6;
 /** Le facteur de suréchantillonnage du calcul. */
@@ -126,8 +127,19 @@ const LN_MILLE = Math.log(1000);
  * Nyquist : le claquement s'entendrait sur chaque note, et le suréchantillonnage n'y pourrait
  * rien, la rupture étant dans le signal avant lui.
  */
-export const enveloppe = (t: number, declin: number): number =>
-  (1 - Math.exp(-t / MONTEE)) * Math.exp(-t / Math.max(1e-3, declin));
+export const enveloppe = (t: number, declin: number): number => monteeA(t) * Math.exp(-t / Math.max(DECLIN_MIN, declin));
+
+/** La montée seule, commune aux six opérateurs. */
+const monteeA = (t: number): number => 1 - Math.exp(-t / MONTEE);
+/**
+ * L'instant où la montée vaut un, et non presque un : à quarante constantes de temps, ce qui lui manque,
+ * 4e-18, est sous la moitié du dernier bit d'un flottant double. La calculer plus loin ne change rien.
+ */
+const MONTEE_FAITE = 40 * MONTEE;
+/** Le déclin le plus court, en secondes : il divise. */
+const DECLIN_MIN = 1e-3;
+/** La coupure du filtre qui redescend à la cadence de sortie, en hertz. */
+const COUPURE_FM = 20000;
 
 /**
  * L'onde des six opérateurs, calculée à la cadence demandée.
@@ -137,47 +149,93 @@ export const enveloppe = (t: number, declin: number): number =>
  * écrasant tout le reste.
  */
 export function ondeFm(r: ReglagesFm, echantillonnage: number): Float32Array {
-  const algo = algorithmeDe(r.algorithme);
-  const total = Math.max(1, Math.floor(echantillonnage * r.duree));
-  const sortie = new Float32Array(total);
-  const phases = new Float64Array(OPERATEURS);
-  const valeurs = new Float64Array(OPERATEURS);
-  const pas = new Float64Array(OPERATEURS);
-  for (let o = 0; o < OPERATEURS; o++) {
-    pas[o] = (r.frequence * (r.operateurs[o]?.rapport ?? 1)) / echantillonnage;
-  }
-  const retroaction = Math.max(0, Math.min(1, r.retroaction));
-  const relache = r.relache;
-  let precedent = 0;
-
-  for (let i = 0; i < total; i++) {
-    const t = i / echantillonnage;
-    // LA DESCENTE DE LA FIN D'UNE NOTE, commune aux six. Elle vaut exactement un tant qu'elle n'a pas
-    // commencé, et un produit par un est exact : le son d'une note seule ne change pas d'un bit.
-    const descente = relache && t > relache.debut
-      ? (relache.duree > 0 ? Math.exp(((relache.debut - t) * LN_MILLE) / relache.duree) : 0)
-      : 1;
-    // DE SIX À UN : un opérateur se calcule après ceux qui le modulent, et tous les
-    // branchements livrés ont leurs modulateurs d'indice plus grand.
-    for (let o = OPERATEURS - 1; o >= 0; o--) {
-      const op = r.operateurs[o] ?? { rapport: 1, niveau: 0, declin: 1 };
-      let phase = 2 * Math.PI * phases[o];
-      for (const m of algo.modulateurs[o]) phase += valeurs[m];
-      if (o === OPERATEURS - 1) phase += retroaction * INDICE_MAX * precedent;
-      const brut = Math.sin(phase);
-      const niveau = Math.max(0, op.niveau) * enveloppe(t, op.declin) * descente;
-      // Ce qui sort est une amplitude si l'opérateur s'entend, un nombre de radians s'il
-      // module : le facteur n'est appliqué qu'au second emploi.
-      valeurs[o] = algo.porteuses.includes(o) ? brut * niveau : brut * niveau * INDICE_MAX;
-      if (o === OPERATEURS - 1) precedent = brut * niveau;
-      phases[o] += pas[o];
-      if (phases[o] >= 1) phases[o] -= Math.floor(phases[o]);
-    }
-    let somme = 0;
-    for (const c of algo.porteuses) somme += valeurs[c];
-    sortie[i] = somme / algo.porteuses.length;
-  }
+  const onde = new OndeFm(r, echantillonnage);
+  const sortie = new Float32Array(onde.total);
+  onde.avancer(sortie, 0, onde.total);
   return sortie;
+}
+
+/**
+ * La même onde, calculée par morceaux qui se suivent : elle retient ses phases d'un morceau à l'autre, et
+ * l'onde coupée est celle d'un seul tenant, au bit près. C'est ce qui laisse un long rendu rendre la main.
+ *
+ * TOUT CE QUI NE CHANGE PAS D'UN ÉCHANTILLON À L'AUTRE EST LU UNE FOIS, à la construction : les réglages des
+ * opérateurs, qui module qui, qui s'entend. Relues à chaque échantillon, elles prenaient un quart du temps
+ * (mesuré le 2026-12-20, 55 ms par seconde de note au lieu de 71). LES OPÉRATIONS ET LEUR ORDRE SONT CEUX
+ * D'AVANT : les empreintes de `plugins/fm-operateurs.test.ts` les tiennent.
+ */
+export class OndeFm {
+  /** Les échantillons de la note entière. */
+  readonly total: number;
+  private readonly echantillonnage: number;
+  private readonly phases = new Float64Array(OPERATEURS);
+  private readonly valeurs = new Float64Array(OPERATEURS);
+  private readonly pas = new Float64Array(OPERATEURS);
+  private readonly niveaux = new Float64Array(OPERATEURS);
+  private readonly declins = new Float64Array(OPERATEURS);
+  /** Ce qui sort est une amplitude si l'opérateur s'entend, un nombre de radians s'il module. */
+  private readonly echelles = new Float64Array(OPERATEURS);
+  /** Les modulateurs de l'opérateur `o` : de `bornes[o]` à `bornes[o + 1]` dans `modulateurs`. */
+  private readonly bornes = new Int32Array(OPERATEURS + 1);
+  private readonly modulateurs: Int32Array;
+  private readonly porteuses: Int32Array;
+  private readonly retour: number;
+  private readonly debutRelache: number;
+  private readonly dureeRelache: number;
+  private precedent = 0;
+
+  constructor(r: ReglagesFm, echantillonnage: number) {
+    const algo = algorithmeDe(r.algorithme);
+    this.echantillonnage = echantillonnage;
+    this.total = Math.max(1, Math.floor(echantillonnage * r.duree));
+    for (let o = 0; o < OPERATEURS; o++) {
+      const op = r.operateurs[o] ?? { rapport: 1, niveau: 0, declin: 1 };
+      this.pas[o] = (r.frequence * op.rapport) / echantillonnage;
+      this.niveaux[o] = Math.max(0, op.niveau);
+      this.declins[o] = Math.max(DECLIN_MIN, op.declin);
+      this.echelles[o] = algo.porteuses.includes(o) ? 1 : INDICE_MAX;
+      this.bornes[o + 1] = this.bornes[o] + algo.modulateurs[o].length;
+    }
+    this.modulateurs = Int32Array.from(algo.modulateurs.flat());
+    this.porteuses = Int32Array.from(algo.porteuses);
+    this.retour = Math.max(0, Math.min(1, r.retroaction)) * INDICE_MAX;
+    this.debutRelache = r.relache ? r.relache.debut : Infinity;
+    this.dureeRelache = r.relache ? r.relache.duree : 0;
+  }
+
+  /** Écrit les échantillons de `de` à `a`, qui suivent ceux de l'appel précédent. */
+  avancer(sortie: Float32Array, de: number, a: number): void {
+    const { echantillonnage, phases, valeurs, pas, niveaux, declins, echelles, bornes, modulateurs, porteuses, retour, debutRelache, dureeRelache } = this;
+    const combien = porteuses.length;
+    let precedent = this.precedent;
+    for (let i = de; i < a; i++) {
+      const t = i / echantillonnage;
+      // LA DESCENTE DE LA FIN D'UNE NOTE, commune aux six. Elle vaut exactement un tant qu'elle n'a pas
+      // commencé, et un produit par un est exact : le son d'une note seule ne change pas d'un bit.
+      const descente = t > debutRelache
+        ? (dureeRelache > 0 ? Math.exp(((debutRelache - t) * LN_MILLE) / dureeRelache) : 0)
+        : 1;
+      const montee = t < MONTEE_FAITE ? monteeA(t) : 1;
+      // DE SIX À UN : un opérateur se calcule après ceux qui le modulent, et tous les
+      // branchements livrés ont leurs modulateurs d'indice plus grand.
+      for (let o = OPERATEURS - 1; o >= 0; o--) {
+        let phase = 2 * Math.PI * phases[o];
+        const fin = bornes[o + 1];
+        for (let k = bornes[o]; k < fin; k++) phase += valeurs[modulateurs[k]];
+        if (o === OPERATEURS - 1) phase += retour * precedent;
+        const valeur = Math.sin(phase) * (niveaux[o] * (montee * Math.exp(-t / declins[o])) * descente);
+        valeurs[o] = valeur * echelles[o];
+        if (o === OPERATEURS - 1) precedent = valeur;
+        let suivante = phases[o] + pas[o];
+        if (suivante >= 1) suivante -= Math.floor(suivante);
+        phases[o] = suivante;
+      }
+      let somme = 0;
+      for (let k = 0; k < combien; k++) somme += valeurs[porteuses[k]];
+      sortie[i] = somme / combien;
+    }
+    this.precedent = precedent;
+  }
 }
 
 /** L'onde calculée haut, redescendue à la cadence de sortie. */
@@ -185,5 +243,17 @@ export function synthetiserFm(r: ReglagesFm, echantillonnageSortie = frequenceDe
   facteur = SUR_ECHANTILLONNAGE_FM): Float32Array {
   const haut = ondeFm(r, echantillonnageSortie * facteur);
   if (facteur === 1) return haut;
-  return decimer(haut, facteur, noyauDecimation(facteur, 20000, echantillonnageSortie));
+  return decimer(haut, facteur, noyauDecimation(facteur, COUPURE_FM, echantillonnageSortie));
+}
+
+/** La même note, en rendant la main quand le souffle le demande : une note de dix secondes en prend plus d'une. */
+export async function synthetiserFmAsync(r: ReglagesFm, echantillonnageSortie: number, souffle: SouffleDeRendu): Promise<Float32Array> {
+  const facteur = SUR_ECHANTILLONNAGE_FM;
+  const onde = new OndeFm(r, echantillonnageSortie * facteur);
+  const haut = new Float32Array(onde.total);
+  await souffle.parTranches(onde.total, (de, a) => onde.avancer(haut, de, a), TRANCHE_DE_SYNTHESE);
+  const noyau = noyauDecimation(facteur, COUPURE_FM, echantillonnageSortie);
+  const sortie = new Float32Array(longueurDecimee(haut.length, facteur));
+  await souffle.parTranches(sortie.length, (de, a) => decimerEntre(haut, facteur, noyau, sortie, de, a), TRANCHE_DE_SYNTHESE);
+  return sortie;
 }

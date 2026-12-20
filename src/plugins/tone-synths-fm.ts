@@ -9,6 +9,7 @@ import type { FicheAudio } from "../audio/types-domaine";
 import { frequenceDeTravail } from "../audio/frequence-de-travail";
 import { langueCourante, traduire } from "../i18n";
 import { hasardDuNoeud } from "../core";
+import { estAnnulation } from "../core/annulation";
 import { GRAINE_BATTERIE_MIDI } from "../audio/midi-canal-percussion";
 import { genererModulationSynth, genererPluckSynth, rendreBatterieMidi } from "../audio/tone-synths";
 import { analyserMidi } from "../audio/midi";
@@ -17,6 +18,7 @@ import { avecDoc } from "./notices";
 import { hauteurOuRefus, nomAnglais } from "../audio/noms-de-notes";
 import { notesDuMidi } from "../audio/midi";
 import { jouerLeMidi } from "./instruments-communs";
+import { renduCooperatif } from "./rendu-cooperatif";
 
 /** Le message d'un MIDI joué : combien de notes, et la durée du rendu. */
 const messageMidi = (notes: number, b: AudioBuffer) => traduire("msg.synthe.midi_var_0_var_1_s", notes, b.duration.toFixed(2));
@@ -298,10 +300,12 @@ export const fiches: FicheAudio[] = ([
           const buffer = await jouerLeMidi(midi, (n, note) => genererPluckSynth({
             note, duree: Math.max(0.05, n.fin - n.debut) + release, volume, attackNoise, dampening, resonance, release,
             sampleRate: frequenceDeTravail(), aleatoire,
-          }));
+          }), frequenceDeTravail(), renduCooperatif(ctx));
           return { valeurs: [buffer], message: traduire("msg.var_0_graine_var_1", messageMidi(midi.length, buffer), graine) };
         }
       } catch (e: any) {
+        // UN ARRÊT N'EST PAS UNE PANNE DU COMPOSANT : il remonte au moteur, qui le dit.
+        if (estAnnulation(e)) throw e;
         return { valeurs: [null], erreur: true, message: traduire("msg.erreur_plucksynth_var_0", e?.message ?? e) };
       }
       const lue = hauteurOuRefus(ctx.paramTexte("Note", "C4"));

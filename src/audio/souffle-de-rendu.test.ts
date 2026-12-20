@@ -1,8 +1,8 @@
 // audio/souffle-de-rendu.test.ts — Un traitement coupé en tranches fait-il le travail d'un seul tenant ?
 //
-// POURQUOI CE FICHIER À PART. Un rendu MIDI sans options passe par les mêmes tranches qu'un rendu qui cède :
-// les comparer ne montre pas un bord de tranche mal coupé, faute des deux côtés. Ici la référence ne connaît
-// pas les tranches : un compte de passages, et les versions d'un seul tenant de `midi-soundfont.ts`.
+// LA RÉFÉRENCE NE CONNAÎT PAS LES TRANCHES : un compte de passages, et les versions d'un seul tenant de
+// `midi-soundfont.ts`. Un rendu sans options n'en fait pas non plus, ce qu'un cas tient ici : c'est ce qui
+// permet à `plugins/rendu-cooperatif-synthes.test.ts` de comparer un rendu coupé au même rendu sans options.
 import "node-web-audio-api/polyfill.js";
 import { describe, expect, it } from "vitest";
 import { creerAleatoire } from "../core/hasard";
@@ -50,6 +50,14 @@ describe("un traitement coupé en tranches", () => {
     await souffle.parTranches(200_000, () => {});
     expect(etat.pauses).toBeGreaterThanOrEqual(3);
     expect(new SouffleDeRendu(undefined).presse()).toBe(false);
+  });
+
+  it("SANS OPTIONS, IL N'Y A PAS DE TRANCHES : un seul appel, d'un bout à l'autre, et aucun pour rien", async () => {
+    for (const longueur of [0, 1, 200_000]) {
+      const appels: [number, number][] = [];
+      await new SouffleDeRendu(undefined).parTranches(longueur, (de, a) => { appels.push([de, a]); }, 1000);
+      expect(appels).toEqual(longueur === 0 ? [] : [[0, longueur]]);
+    }
   });
 
   it("S'ARRÊTE QUAND ON LE DEMANDE PENDANT UNE PAUSE, sans traiter la suite", async () => {

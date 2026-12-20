@@ -45,9 +45,13 @@
 // QUI LA REND. Le point d'écoute MIDI, par `rendreMidiDepuisBytes` (lot 1) ; le synthé soustractif, la
 // batterie synthétisée et « FM à six opérateurs », par `avecLaSalle` (lot 2), chacun sous ses trois
 // réglages. `salle-des-synthes.test.ts` tient ces trois-là.
-import type { ChangementControleur } from "./midi";
+//
+// ELLE REND LA MAIN PENDANT LE RENDU DE CES TROIS-LÀ, par le souffle de leur rendu : chaque canal rejoué coûte
+// autant que le son sec, et huit canaux doublaient le gel de la page (mesuré le 2026-12-20).
+import type { ChangementControleur, NoteMidi } from "./midi";
 import { BLOC, Paliers } from "./sf2-controleurs";
 import { traiterFdn, type OptionsFdn } from "./fdn";
+import { type Progres, SouffleDeRendu } from "./souffle-de-rendu";
 
 /** Le contrôleur de l'envoi de réverbe : « Effects 1 Depth » du General MIDI. */
 export const REVERBE = 91;
@@ -204,8 +208,17 @@ export class BusDeReverbe {
     return cible;
   }
 
+  /** La même part, d'un canal qui commence avec le morceau, en rendant la main : des tranches de blocs entiers. */
+  async ajouterEnTranches(canal: number, { gauche, droite }: DeuxVoies, souffle: SouffleDeRendu): Promise<void> {
+    if (!this.envoie(canal)) return;
+    const longueur = Math.min(gauche.length, droite.length);
+    // LA PLACE EST PRISE D'UN COUP : chaque tranche aurait sinon allongé le bus, et l'aurait recopié.
+    this.reserver(longueur);
+    await souffle.parTranches(longueur, (de, a) => this.ajouter(canal, gauche.subarray(de, a), droite.subarray(de, a), de));
+  }
+
   /** Le même retour, ajouté à deux voies d'un synthé ; ces voies elles-mêmes si rien n'est entré. */
-  retournerDans(rendu: DeuxVoies): DeuxVoies {
+  async retournerDans(rendu: DeuxVoies, souffle = new SouffleDeRendu(undefined)): Promise<DeuxVoies> {
     const retour = this.retour();
     if (!retour) return rendu;
     const longueur = Math.max(rendu.gauche.length, retour.gauche.length);
@@ -215,10 +228,10 @@ export class BusDeReverbe {
       neuve.set(v);
       return neuve;
     });
-    [retour.gauche, retour.droite].forEach((src, c) => {
+    for (const [c, src] of [retour.gauche, retour.droite].entries()) {
       const dst = voies[c];
-      for (let i = 0; i < src.length; i++) dst[i] += src[i];
-    });
+      await souffle.parTranches(src.length, (de, a) => { for (let i = de; i < a; i++) dst[i] += src[i]; });
+    }
     return { gauche: voies[0], droite: voies[1] };
   }
 
@@ -247,18 +260,40 @@ export class BusDeReverbe {
  * par canal et pour le bus seul, et seuls les canaux qui envoient le sont. Le bruit d'un synthé y est
  * donc tiré de nouveau : le retour en porte un autre tirage que le son sec, au même niveau.
  */
-export function avecLaSalle(rendu: DeuxVoies, canaux: Iterable<number>, salle: Salle, sampleRate: number,
-  controleurs: ReadonlyMap<number, readonly ChangementControleur[]>, rendreCanal: (canal: number) => DeuxVoies): DeuxVoies {
+export async function avecLaSalle(rendu: DeuxVoies, canaux: Iterable<number>, salle: Salle, sampleRate: number,
+  controleurs: ReadonlyMap<number, readonly ChangementControleur[]>, rendreCanal: (canal: number) => Promise<DeuxVoies>,
+  souffle = new SouffleDeRendu(undefined)): Promise<DeuxVoies> {
   const bus = new BusDeReverbe(salle, sampleRate, controleurs);
   const distincts = [...new Set(canaux)].sort((a, b) => a - b);
   if (!bus.ouvert(distincts)) return rendu;
-  if (distincts.length === 1) bus.ajouter(distincts[0], rendu.gauche, rendu.droite);
+  if (distincts.length === 1) await bus.ajouterEnTranches(distincts[0], rendu, souffle);
   else {
     for (const c of distincts) {
       if (!bus.envoie(c)) continue;
-      const part = rendreCanal(c);
-      bus.ajouter(c, part.gauche, part.droite);
+      await bus.ajouterEnTranches(c, await rendreCanal(c), souffle);
     }
   }
-  return bus.retournerDans(rendu);
+  return bus.retournerDans(rendu, souffle);
+}
+
+/**
+ * Un synthé et sa salle, d'une seule horloge et d'un seul avancement : `rendre` joue toutes les notes, puis,
+ * quand plusieurs canaux jouent, chacun de ceux que la salle reçoit. L'AVANCEMENT COMPTE CES NOTES REJOUÉES dès le
+ * départ : le nœud dirait sinon 100 % pendant la moitié du calcul, ou repartirait de zéro à chaque canal.
+ */
+export async function rendreAvecLaSalle(notes: readonly NoteMidi[], salle: Salle, sampleRate: number,
+  controleurs: ReadonlyMap<number, readonly ChangementControleur[]>,
+  rendre: (notes: readonly NoteMidi[], progres: Progres) => Promise<DeuxVoies>,
+  souffle = new SouffleDeRendu(undefined), progres?: Progres): Promise<DeuxVoies> {
+  const bus = new BusDeReverbe(salle, sampleRate, controleurs);
+  const canaux = notes.map((n) => n.canal);
+  const rejouees = new Set(canaux).size > 1 ? canaux.filter((c) => bus.envoie(c)).length : 0;
+  const total = notes.length + rejouees;
+  let avant = 0;
+  const jouer = async (celles: readonly NoteMidi[]) => {
+    const rendu = await rendre(celles, (faites) => progres?.(avant + faites, total));
+    avant += celles.length;
+    return rendu;
+  };
+  return avecLaSalle(await jouer(notes), canaux, salle, sampleRate, controleurs, (canal) => jouer(notes.filter((n) => n.canal === canal)), souffle);
 }

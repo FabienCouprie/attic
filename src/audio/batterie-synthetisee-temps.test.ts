@@ -40,7 +40,7 @@ function batterie(): NoteMidi[] {
 }
 
 describe.skipIf(!existsSync(FLUIDR3))("le temps de rendu de la batterie synthétisée", () => {
-  it("LA BATTERIE SYNTHÉTISÉE NE COÛTE PAS PLUS DU DOUBLE DU KIT TR-808 DU SOUNDFONT, sur trente-deux mesures", () => {
+  it("LA BATTERIE SYNTHÉTISÉE NE COÛTE PAS PLUS DU DOUBLE DU KIT TR-808 DU SOUNDFONT, sur trente-deux mesures", async () => {
     const sf2 = analyserSF2(readFileSync(FLUIDR3).buffer as ArrayBuffer);
     const notes = batterie();
     const reglages = {
@@ -48,7 +48,7 @@ describe.skipIf(!existsSync(FLUIDR3))("le temps de rendu de la batterie synthét
       glissement: 1.5, clic: 0.4, timbre: 0.55, largeur: 0.6, velocite: 1, volume: 0.8,
     };
     let t = performance.now();
-    rendreBatterie(notes, new Map(), reglages, SR, creerAleatoire(1));
+    await rendreBatterie(notes, new Map(), reglages, SR, creerAleatoire(1));
     const synthe = performance.now() - t;
     t = performance.now();
     rendreAvecSF2(sf2, notes.map((n) => ({ note: n.note, velocite: n.velocite, debut: n.debut, fin: n.fin })), 100, 25, 128);

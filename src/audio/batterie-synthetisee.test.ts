@@ -29,32 +29,32 @@ const efficace = (x: Float32Array, de: number, a: number) => {
 const db = (a: number, b: number) => 20 * Math.log10(a / b);
 
 describe("le morceau de la batterie synthétisée", () => {
-  it("UN COUP SONNE JUSQU'AU BOUT DE SA FRAPPE, quelle que soit la durée de sa note", () => {
-    const bref = rendre([{ ...coup(36, 0), fin: 0.01 }]), long = rendre([{ ...coup(36, 0), fin: 3 }]);
+  it("UN COUP SONNE JUSQU'AU BOUT DE SA FRAPPE, quelle que soit la durée de sa note", async () => {
+    const bref = await rendre([{ ...coup(36, 0), fin: 0.01 }]), long = await rendre([{ ...coup(36, 0), fin: 3 }]);
     expect(Array.from(bref.gauche)).toEqual(Array.from(long.gauche));
   });
 
-  it("LE CHARLEY FERMÉ ET LE CHARLEY AU PIED COUPENT L'OUVERT ; chaque frappe jouée de deux façons coupe sa jumelle ; rien d'autre ne se coupe", () => {
+  it("LE CHARLEY FERMÉ ET LE CHARLEY AU PIED COUPENT L'OUVERT ; chaque frappe jouée de deux façons coupe sa jumelle ; rien d'autre ne se coupe", async () => {
     // L'ouvert seul sonne encore de 0,25 à 0,35 s ; coupé à 0,1 s, il s'est tu, et le coup qui le coupe aussi.
-    const ouvert = efficace(rendre([coup(46, 0)]).droite, 0.25, 0.35);
+    const ouvert = efficace((await rendre([coup(46, 0)])).droite, 0.25, 0.35);
     expect(ouvert).toBeGreaterThan(1e-4);
-    for (const coupant of [42, 44]) expect(efficace(rendre([coup(46, 0), coup(coupant, 0.1)]).droite, 0.25, 0.35), `${coupant}`).toBeLessThan(ouvert / 1000);
+    for (const coupant of [42, 44]) expect(efficace((await rendre([coup(46, 0), coup(coupant, 0.1)])).droite, 0.25, 0.35), `${coupant}`).toBeLessThan(ouvert / 1000);
     // Chaque paire : la longue coupée par la brève.
     for (const [longue, breve] of [[72, 71], [74, 73], [79, 78], [81, 80]]) {
-      const seule = efficace(rendre([coup(longue, 0)]).gauche, 0.25, 0.3);
+      const seule = efficace((await rendre([coup(longue, 0)])).gauche, 0.25, 0.3);
       expect(seule, `${longue} seule`).toBeGreaterThan(1e-4);
-      expect(efficace(rendre([coup(longue, 0), coup(breve, 0.05)]).gauche, 0.25, 0.3), `${longue} coupée par ${breve}`).toBeLessThan(seule / 100);
+      expect(efficace((await rendre([coup(longue, 0), coup(breve, 0.05)])).gauche, 0.25, 0.3), `${longue} coupée par ${breve}`).toBeLessThan(seule / 100);
     }
     // Le crash n'est coupé ni par la grosse caisse ni par un charley.
-    const crash = rendre([coup(49, 0)]), avec = rendre([coup(49, 0), coup(36, 0.1), coup(42, 0.1)]);
+    const crash = await rendre([coup(49, 0)]), avec = await rendre([coup(49, 0), coup(36, 0.1), coup(42, 0.1)]);
     expect(efficace(avec.gauche, 1.5, 2) / efficace(crash.gauche, 1.5, 2)).toBeCloseTo(1, 2);
   });
 
-  it("LA COUPURE SE FAIT SANS CLIC : la cuíca ouverte, coupée par l'étouffée, ne saute pas plus que sa propre onde", () => {
+  it("LA COUPURE SE FAIT SANS CLIC : la cuíca ouverte, coupée par l'étouffée, ne saute pas plus que sa propre onde", async () => {
     // Une onde de 400 à 650 Hz, en cloche : à sa crête, elle ne bouge que de 7 % de son amplitude d'un
     // échantillon au suivant ; coupée net, elle tomberait de toute son amplitude.
-    const seule = rendre([coup(79, 0)], { largeur: 0 }).gauche;
-    const coupee = rendre([coup(79, 0), coup(78, 0.15)], { largeur: 0 }).gauche;
+    const seule = (await rendre([coup(79, 0)], { largeur: 0 })).gauche;
+    const coupee = (await rendre([coup(79, 0), coup(78, 0.15)], { largeur: 0 })).gauche;
     const saut = (x: Float32Array, de: number, a: number) => {
       let m = 0;
       for (let i = Math.round(de * SR); i < Math.round(a * SR); i++) m = Math.max(m, Math.abs(x[i + 1] - x[i]));
@@ -64,51 +64,51 @@ describe("le morceau de la batterie synthétisée", () => {
     expect(saut(coupee, 0.149, 0.17)).toBeLessThanOrEqual(2 * saut(seule, 0.1, 0.149));
   });
 
-  it("LA PLACE DE CHAQUE FRAPPE : grosse caisse et caisse claire au centre, charleys à droite, ride à gauche, tout au centre à largeur 0", () => {
-    const cote = (note: number, largeur = 0.6) => {
-      const r = rendre([coup(note, 0)], { largeur });
+  it("LA PLACE DE CHAQUE FRAPPE : grosse caisse et caisse claire au centre, charleys à droite, ride à gauche, tout au centre à largeur 0", async () => {
+    const cote = async (note: number, largeur = 0.6) => {
+      const r = await rendre([coup(note, 0)], { largeur });
       return db(efficace(r.droite, 0, 0.3), efficace(r.gauche, 0, 0.3));
     };
-    expect(Math.abs(cote(36))).toBeLessThan(0.01);
-    expect(Math.abs(cote(38))).toBeLessThan(0.01);
-    expect(cote(42)).toBeGreaterThan(2);
-    expect(cote(51)).toBeLessThan(-2);
+    expect(Math.abs(await cote(36))).toBeLessThan(0.01);
+    expect(Math.abs(await cote(38))).toBeLessThan(0.01);
+    expect(await cote(42)).toBeGreaterThan(2);
+    expect(await cote(51)).toBeLessThan(-2);
     // Les toms, des aigus à droite aux graves à gauche.
-    expect(cote(50)).toBeGreaterThan(0);
-    expect(cote(41)).toBeLessThan(0);
-    for (const n of [42, 51, 50, 41]) expect(Math.abs(cote(n, 0)), `${n} à largeur 0`).toBeLessThan(0.01);
+    expect(await cote(50)).toBeGreaterThan(0);
+    expect(await cote(41)).toBeLessThan(0);
+    for (const n of [42, 51, 50, 41]) expect(Math.abs(await cote(n, 0)), `${n} à largeur 0`).toBeLessThan(0.01);
   });
 
-  it("LE VOLUME, L'EXPRESSION ET LE PANORAMIQUE DU CANAL suivent la loi du rendu du SoundFont", () => {
+  it("LE VOLUME, L'EXPRESSION ET LE PANORAMIQUE DU CANAL suivent la loi du rendu du SoundFont", async () => {
     const cc = (controleur: number, valeur: number) => new Map([[9, [{ instant: 0, controleur, valeur }]]]);
-    const reference = efficace(rendre([coup(36, 0)]).gauche, 0.05, 0.3);
-    const volume = efficace(rendre([coup(36, 0)], {}, cc(7, 64)).gauche, 0.05, 0.3);
+    const reference = efficace((await rendre([coup(36, 0)])).gauche, 0.05, 0.3);
+    const volume = efficace((await rendre([coup(36, 0)], {}, cc(7, 64))).gauche, 0.05, 0.3);
     expect(volume / reference).toBeCloseTo(10 ** (-(attenuationDesControleurs(64, 127) - attenuationDesControleurs(100, 127)) / 200), 3);
-    const expression = efficace(rendre([coup(36, 0)], {}, cc(11, 90)).gauche, 0.05, 0.3);
+    const expression = efficace((await rendre([coup(36, 0)], {}, cc(11, 90))).gauche, 0.05, 0.3);
     expect(expression / reference).toBeCloseTo(10 ** (-(attenuationDesControleurs(100, 90) - attenuationDesControleurs(100, 127)) / 200), 3);
     // Le panoramique se partage en racine : la grosse caisse, au centre, va à mi-chemin vers la droite à 96.
-    const place = rendre([coup(36, 0)], {}, cc(10, 96)), p = modulationDePanoramique(96) / 500;
+    const place = await rendre([coup(36, 0)], {}, cc(10, 96)), p = modulationDePanoramique(96) / 500;
     expect(efficace(place.droite, 0.05, 0.3) / efficace(place.gauche, 0.05, 0.3)).toBeCloseTo(Math.sqrt((1 + p) / (1 - p)), 3);
-    expect(efficace(rendre([coup(36, 0)], {}, cc(10, 0)).droite, 0.05, 0.3)).toBe(0);
+    expect(efficace((await rendre([coup(36, 0)], {}, cc(10, 0))).droite, 0.05, 0.3)).toBe(0);
   });
 
-  it("LA VÉLOCITÉ SUIT LA LOI DU SOUNDFONT dans la part qu'on lui donne : −11,9 dB à 64, la moitié à 50 %, rien à 0 %", () => {
-    const niveau = (velocite: number, part: number) => efficace(rendre([coup(36, 0, velocite)], { velocite: part }).gauche, 0.05, 0.3);
+  it("LA VÉLOCITÉ SUIT LA LOI DU SOUNDFONT dans la part qu'on lui donne : −11,9 dB à 64, la moitié à 50 %, rien à 0 %", async () => {
+    const niveau = async (velocite: number, part: number) => efficace((await rendre([coup(36, 0, velocite)], { velocite: part })).gauche, 0.05, 0.3);
     // FluidSynth, table de `fluid_concave.cpp` × 960 : 119,05 centibels à la vélocité 64.
-    expect(db(niveau(64, 1), niveau(127, 1))).toBeCloseTo(-11.905, 2);
-    expect(db(niveau(64, 0.5), niveau(127, 0.5))).toBeCloseTo(-5.952, 2);
-    expect(db(niveau(64, 0), niveau(127, 0))).toBeCloseTo(0, 6);
+    expect(db(await niveau(64, 1), await niveau(127, 1))).toBeCloseTo(-11.905, 2);
+    expect(db(await niveau(64, 0.5), await niveau(127, 0.5))).toBeCloseTo(-5.952, 2);
+    expect(db(await niveau(64, 0), await niveau(127, 0))).toBeCloseTo(0, 6);
   });
 
-  it("LES NIVEAUX DES GROUPES ET LE VOLUME : un groupe à 0 se tait, le volume moitié retranche 6 dB", () => {
+  it("LES NIVEAUX DES GROUPES ET LE VOLUME : un groupe à 0 se tait, le volume moitié retranche 6 dB", async () => {
     const kit = [coup(36, 0), coup(42, 0)];
-    const sansCharleys = rendre(kit, { groupes: { ...DEFAUT.groupes, charleys: { ...DEFAUT.groupes.charleys, niveau: 0 } } });
-    expect(Array.from(sansCharleys.gauche)).toEqual(Array.from(rendre([coup(36, 0)]).gauche));
-    expect(db(efficace(rendre(kit, { volume: 0.4 }).gauche, 0, 0.3), efficace(rendre(kit).gauche, 0, 0.3))).toBeCloseTo(-6.02, 2);
+    const sansCharleys = await rendre(kit, { groupes: { ...DEFAUT.groupes, charleys: { ...DEFAUT.groupes.charleys, niveau: 0 } } });
+    expect(Array.from(sansCharleys.gauche)).toEqual(Array.from((await rendre([coup(36, 0)])).gauche));
+    expect(db(efficace((await rendre(kit, { volume: 0.4 })).gauche, 0, 0.3), efficace((await rendre(kit)).gauche, 0, 0.3))).toBeCloseTo(-6.02, 2);
   });
 
-  it("SEULES LES NOTES DU CANAL 10 DE 35 À 81 SONNENT, et celles qui en sortent se comptent", () => {
-    const r = rendre([coup(36, 0), coup(36, 0.5, 127, 0), coup(30, 1), coup(90, 1.2)]);
+  it("SEULES LES NOTES DU CANAL 10 DE 35 À 81 SONNENT, et celles qui en sortent se comptent", async () => {
+    const r = await rendre([coup(36, 0), coup(36, 0.5, 127, 0), coup(30, 1), coup(90, 1.2)]);
     expect([r.jouees, r.horsDuKit]).toEqual([1, 2]);
     expect(r.gauche.length).toBeLessThan(SR);
   });

@@ -51,13 +51,13 @@ function partition(): NoteMidi[] {
 }
 
 describe("le temps de rendu d'un MIDI par les six opérateurs", () => {
-  it("LE FM NE COÛTE PAS PLUS QUE LA BORNE, rapporté au synthé soustractif sur la même partition", () => {
+  it("LE FM NE COÛTE PAS PLUS QUE LA BORNE, rapporté au synthé soustractif sur la même partition", async () => {
     const notes = partition();
     let t = performance.now();
-    rendreFmMidi(notes, new Map(), FM, SR);
+    await rendreFmMidi(notes, new Map(), FM, SR);
     const fm = performance.now() - t;
     t = performance.now();
-    rendreSynthe(notes, new Map(), SOUSTRACTIF, SR, () => 0.5);
+    await rendreSynthe(notes, new Map(), SOUSTRACTIF, SR, () => 0.5);
     const soustractif = performance.now() - t;
     console.log(`[fm] ${(fm / 1000).toFixed(2)} s contre ${(soustractif / 1000).toFixed(2)} s au synthé soustractif, rapport ${(fm / soustractif).toFixed(2)}, ${notes.length} notes, ${(MESURES * MESURE).toFixed(1)} s de musique`);
     expect(fm / soustractif).toBeLessThanOrEqual(25);
