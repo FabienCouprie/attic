@@ -135,11 +135,14 @@ const INDICES = {
       + "exemple. `core/boucle-graphe.test.ts` et `plugins/boucle-deux-mecaniques.test.ts` le tiennent.",
   },
   recoitLesEchecs: {
-    horsDePortee: "Ses deux porteuses, « Fin de boucle collection » et « Fin de boucle collection, un seul "
-      + "fichier », referment un lot, dont le début lit un dossier par le pont d'Electron : le navigateur des "
-      + "deux gardes ne l'a pas, et le lot n'y aurait aucune passe. `core/execution.test.ts` tient l'indice au "
-      + "verdict du moteur, et `boucle-collection.spec.ts` et `boucle-collection-un-fichier.spec.ts`, sur un "
-      + "pont simulé, le tiennent dans l'application, la dernière passe du lot en échec (2026-12-12).",
+    nonEprouve: "« Fin de boucle par voix » et « Fin de boucle par créneau » le portent dans "
+      + "`gestion_graphe_complexite`, mais le moteur ne le lit que sur une entrée en échec, et cet exemple n'en a "
+      + "aucune : relevé le 2026-12-19, aucun des 2 592 statuts de ses scénarios au journal n'est une erreur. Les "
+      + "fins de collection referment un lot, dont le début lit un dossier par le pont d'Electron, que le "
+      + "navigateur des deux gardes n'a pas. `core/execution.test.ts` tient l'indice au verdict du moteur ; "
+      + "`plugins/fins-de-boucle-en-echec.test.ts` et `plugins/boucles-par-canal-et-creneau.test.ts` le tiennent "
+      + "par le vrai moteur, une passe en échec ; `boucle-collection.spec.ts` et "
+      + "`boucle-collection-un-fichier.spec.ts`, sur un pont simulé, dans l'application (2026-12-12).",
   },
 } satisfies Record<keyof IndicesMoteur, Declaration>;
 

@@ -17,11 +17,11 @@ import type { FicheAudio } from "../audio/types-domaine";
 import { langueCourante } from "../i18n";
 import { avecDoc } from "./notices";
 import { dureeSequence, estSequence, type InfoVoix, type Sequence } from "../audio/sequence";
-import { extraireVoix, reunirVoix, voixDe } from "../audio/voix";
+import { compterVoix, extraireVoix, reunirVoix, voixDe } from "../audio/voix";
 import {
-  boucleDeLaFin, boucleDuDebut, decouvrirPour, FICHE_BOUCLE_DEBUT, FICHE_BOUCLE_FIN, morceauPour, recolterPour,
-  recoltesDe, REGLAGE_GRAINES_DES_PASSES,
+  boucleDuDebut, decouvrirPour, FICHE_BOUCLE_DEBUT, FICHE_BOUCLE_FIN, morceauPour, REGLAGE_GRAINES_DES_PASSES,
 } from "./boucleSequencesGlobal";
+import { finirLaPasse } from "./fin-de-passes";
 
 const en = () => langueCourante() === "en";
 
@@ -79,61 +79,39 @@ export const fiches: FicheAudio[] = ([
     univers: "Traitement", famille: "Conversion",
     resume: "Referme une boucle par voix et réunit ce que chaque passe a produit.",
     resumeEn: "Closes a voice loop and reunites what each pass produced.",
-    notice: "Referme une boucle par voix et rend une séquence où ce que chaque passe a produit devient une voix.\n\nChaque passe dépose ici sa séquence ; à la dernière, toutes sont réunies et numérotées dans l'ordre des passes. Une passe qui ne rend rien laisse sa place vide, et la voix correspondante disparaît plutôt que de faire une portée muette.\n\nLes passes intermédiaires rendent ce qu'elles ont reçu, non la réunion : tant que la boucle tourne, la réunion n'existe pas encore. Ce qui est branché en aval ne voit donc la polyphonie entière qu'à la dernière passe.\n\nLe tempo retenu est celui de la première voix qui en déclare un, et la durée est la plus longue des durées reçues.\n\nLa sortie « Séquence » porte la réunion. Le message donne le rang de la passe, et à la dernière le nombre de voix réunies.",
-    noticeEn: "Closes a voice loop and returns a sequence in which what each pass produced becomes a voice.\n\nEach pass deposits its sequence here; at the last one, all are reunited and numbered in the order of the passes. A pass that returns nothing leaves its place empty, and the corresponding voice disappears rather than making a silent staff.\n\nThe intermediate passes return what they received, not the reunion: as long as the loop runs, the reunion does not yet exist. What is connected downstream therefore sees the whole polyphony only at the last pass.\n\nThe tempo retained is that of the first voice to declare one, and the length is the longest of those received.\n\nThe « Sequence » output carries the reunion. The message gives the rank of the pass, and at the last one the number of voices reunited.",
+    notice: "Referme une boucle par voix et rend une séquence où ce que chaque passe a produit devient une voix.\n\nChaque passe dépose ici sa séquence ; à la dernière, toutes sont réunies et numérotées dans l'ordre des passes. Une passe qui ne rend rien laisse sa place vide, et la voix correspondante disparaît plutôt que de faire une portée muette.\n\nUne passe qui échoue laisse sa voix hors de la séquence ; les autres sont réunies, et le message la nomme. Les numéros de voix se suivent alors sans trou, et chaque voix porte le nom qu'elle aurait sans l'échec : la troisième reste « Voix 3 » quand la deuxième manque.\n\nLes passes intermédiaires rendent ce qu'elles ont reçu, non la réunion : tant que la boucle tourne, la réunion n'existe pas encore. Ce qui est branché en aval ne voit donc la polyphonie entière qu'à la dernière passe.\n\nLe tempo retenu est celui de la première voix qui en déclare un, et la durée est la plus longue des durées reçues.\n\nLa sortie « Séquence » porte la réunion. Le message donne le rang de la passe, et à la dernière le nombre de voix réunies.",
+    noticeEn: "Closes a voice loop and returns a sequence in which what each pass produced becomes a voice.\n\nEach pass deposits its sequence here; at the last one, all are reunited and numbered in the order of the passes. A pass that returns nothing leaves its place empty, and the corresponding voice disappears rather than making a silent staff.\n\nA pass that fails leaves its voice out of the sequence; the others are reunited, and the message names it. The voice numbers then follow one another without a gap, and each voice carries the name it would have without the failure: the third stays « Voice 3 » when the second is missing.\n\nThe intermediate passes return what they received, not the reunion: as long as the loop runs, the reunion does not yet exist. What is connected downstream therefore sees the whole polyphony only at the last pass.\n\nThe tempo retained is that of the first voice to declare one, and the length is the longest of those received.\n\nThe « Sequence » output carries the reunion. The message gives the rank of the pass, and at the last one the number of voices reunited.",
     entrees: [{ nom: "Séquence", nomEn: "Sequence", type: "sequence" }],
     sorties: [{ nom: "Séquence", nomEn: "Sequence", type: "sequence" }],
+    // Une passe en échec en amont arrive ici, et les autres se réunissent sans elle : voir `fin-de-passes.ts`.
+    recoitLesEchecs: true,
     parametres: [],
     async executer(ctx) {
       const entree = ctx.entree(0);
-      if (!estSequence(entree)) {
-        return {
-          valeurs: [null], erreur: true,
-          message: en() ? "No usable sequence." : "Aucune séquence exploitable.",
-        };
-      }
-      recolterPour(ctx.noeud.id, entree);
-
-      const b = boucleDeLaFin(ctx.noeud.id);
-      if (!b) {
-        // HORS D'UNE BOUCLE, ce nœud laisse passer ce qu'il reçoit. C'est le cas d'un graphe où la
-        // fin est posée sans son début : mieux vaut une séquence intacte qu'un nœud muet dont la
-        // cause se chercherait en aval.
-        return {
-          valeurs: [entree],
-          message: en() ? "no loop open, passed through" : "aucune boucle ouverte, laissé tel quel",
-        };
-      }
-
-      const derniere = b.index >= b.morceaux.length - 1;
-      if (!derniere) {
-        return {
-          valeurs: [entree],
-          message: `${en() ? "pass" : "passe"} ${b.index + 1}/${b.morceaux.length}`,
-        };
-      }
-
-      // Le type ouvert des récoltes retrouve le sien ici, dans la boucle qui les a déposées.
-      const recueillies = recoltesDe(ctx.noeud.id).filter(
-        (s): s is Sequence => !!s && Array.isArray((s as Sequence).notes) && (s as Sequence).notes.length > 0);
-      if (recueillies.length === 0) {
-        return {
-          valeurs: [null], erreur: true,
-          message: en() ? "Every pass came back empty." : "Toutes les passes sont revenues vides.",
-        };
-      }
-      const { sequence, tempoDivergent } = reunirVoix(recueillies.map((s) => ({ sequence: s })));
-      const infos: InfoVoix[] = (sequence.voix ?? []).map((v, i) => ({
-        ...v, nom: v.nom ?? `${en() ? "Voice" : "Voix"} ${i + 1}`,
-      }));
-      return {
-        valeurs: [{ ...sequence, voix: infos } as Sequence],
-        message: `${recueillies.length} ${en() ? "voices reunited" : "voix réunies"} · `
-          + `${sequence.notes.length} notes · ${dureeSequence(sequence).toFixed(2)} s`
-          + (tempoDivergent > 0
-            ? ` · ${tempoDivergent} ${en() ? "at another tempo" : "à un autre tempo"}`
-            : ""),
-      };
+      // Le pluriel même pour une seule : c'est le message que cette fin a toujours rendu.
+      const mot = en() ? "voices reunited" : "voix réunies";
+      return finirLaPasse<Sequence, Sequence>({
+        noeudId: ctx.noeud.id, en: en(), rendu: estSequence(entree) ? entree : null,
+        mot: [mot, mot], nommer: (rang) => `${en() ? "voice" : "voix"} ${rang + 1}`, videsTus: true, sansAttendreLeDedans: true,
+        async reunir(passes, echec) {
+          const jouees = passes.filter((p) => p.rendu.notes.length > 0);
+          if (jouees.length === 0) return null;
+          const { sequence, tempoDivergent } = reunirVoix(jouees.map((p) => ({ sequence: p.rendu })));
+          // UNE VOIX GARDE SON NOM QUAND UNE AUTRE A ÉCHOUÉ, et son numéro se resserre (Fabien, 2026-12-19) : la
+          // troisième devenait « Voix 2 », le nom de celle que le message dit manquante. Une voix que la chaîne
+          // a vidée sans échec ne décale rien, comme toujours : un graphe qui n'échoue pas garde ses noms.
+          const sautees = jouees.flatMap((p, k) => new Array<number>(compterVoix(p.rendu)).fill(echec ? p.rang - k : 0));
+          const infos: InfoVoix[] = (sequence.voix ?? []).map((v, i) => ({
+            ...v, nom: v.nom ?? `${en() ? "Voice" : "Voix"} ${i + 1 + sautees[i]}`,
+          }));
+          return {
+            valeur: { ...sequence, voix: infos },
+            detail: `${sequence.notes.length} notes · ${dureeSequence(sequence).toFixed(2)} s`
+              + (tempoDivergent > 0 ? ` · ${tempoDivergent} ${en() ? "at another tempo" : "à un autre tempo"}` : ""),
+            reunies: jouees.length, vides: passes.flatMap((p, i) => (p.rendu.notes.length > 0 ? [] : [i])),
+          };
+        },
+      });
     },
   }),
 ] as FicheAudio[]).map(avecDoc);
