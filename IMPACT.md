@@ -128,9 +128,11 @@ valent pour toutes :
     `src/ui/recepteur-moteur.test.ts` et les tests de `src/ui/moteur/` ;
   - pour la validation : `src/core/preparation-passe.test.ts`, `src/core/validation-frontiere.test.ts`,
     les cas de `valider` dans `src/plugins/verbes.test.ts` (contenus, entrées obligatoires, ports que la
-    fiche n'a pas, poignées illisibles), et `src/docs/contrat-graphe.test.ts`, qui tient le rang des
-    poignées de tous les graphes du dépôt. **Ce qui n'est pas tenu** : un câble sans poignée d'entrée
-    passe la validation comme l'entrée 0 et le moteur ne le donne à aucune entrée ;
+    fiche n'a pas, poignées illisibles ou absentes), `src/core/validation-poignees.test.ts`, qui tient
+    la lecture d'une poignée d'entrée par la validation égale à celle du moteur, et
+    `src/docs/contrat-graphe.test.ts`, qui tient le rang des poignées de tous les graphes du dépôt.
+    **Ce qui n'est pas tenu** : un exécuteur qui lit `ctx.entrees()` sur un port qu'il ne déclare pas
+    dynamique reçoit un câble sans poignée que la validation ne compte pour aucune entrée ;
   - `src/docs/frontiere-moteur.test.ts` : rien du dossier du moteur n'atteint React, React Flow ni les
     trois magasins, et l'interface n'importe de ce dossier que son index ;
   - `src/docs/indices-moteur.test.ts` : chaque indice d'`IndicesMoteur` (`src/core/types.ts`), ce que

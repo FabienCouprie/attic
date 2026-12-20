@@ -231,10 +231,17 @@ export const estCleDAvantLesPoignees = (cle: string): boolean => !cle.startsWith
  *
  * SEUL LE RANG DE LA POIGNÉE COMPTE, non le nœud d'arrivée : deux câbles partis de la même sortie
  * ne changent rien à ce qui est calculé, et rebrancher ailleurs non plus.
+ *
+ * UNE SORTIE SANS POIGNÉE S'Y ÉCRIT `out:0`, comme `sortieBranchee` la lit depuis le 2026-12-20 : la
+ * clé dit ce que la question répond. Elle l'omettait, et un câble sans `sourceHandle` ajouté
+ * derrière un nœud qui consulte ses sorties ne le faisait pas rejouer.
  */
 export function empreinteSorties(nodeId: string, aretes: AreteG[]): string {
   const rangs = new Set<string>();
-  for (const a of aretes) if (a.source === nodeId && a.sourceHandle) rangs.add(a.sourceHandle);
+  for (const a of aretes) {
+    const poignee = a.sourceHandle ?? "out:0";
+    if (a.source === nodeId && poignee) rangs.add(poignee);
+  }
   return [...rangs].sort().join(",");
 }
 

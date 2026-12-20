@@ -265,9 +265,10 @@ ctx.signal             // AbortSignal du run, à consulter dans une boucle longu
 ```
 
 Le cœur **garantit** que `ctx.entree(i)` est non-null pour les ports
-obligatoires dont le câble porte sa poignée `in:i` : `validerGraphe` refuse
-d'exécuter avant. Un câble sans poignée d'entrée échappe à cette garantie (voir
-« Les poignées d'une arête » plus bas). Un port optionnel se
+obligatoires : `validerGraphe` refuse d'exécuter un nœud dont une entrée
+obligatoire n'a aucun câble à poignée `in:i`. Un câble sans poignée d'entrée n'y
+compte pour aucune entrée, comme pour le moteur, sauf sur un port dynamique, qui se
+lit par `ctx.entrees()` (voir « Les poignées d'une arête » plus bas). Un port optionnel se
 déclare `requis: false` — c'est alors à votre plugin de gérer le `null` que
 `ctx.entree(i)` rend quand il n'est pas branché. `ctx.entrees()` ne suit pas les
 rangs des ports : il rend une valeur par câble entrant, `null` pour une source qui
@@ -300,38 +301,55 @@ l'entrée N de la cible, en comptant à partir de 0 dans les `sorties` et les
 `entrees` de la fiche. **C'est un contrat du cœur, et non une habitude de
 l'interface** : le cœur écrit lui-même ces chaînes quand il replie un méta
 (`core/meta.ts`) ou une bulle (`core/bulles.ts`), `sortieBranchee` les compare à la
-lettre (`core/contexte-de-passe.ts`), et le moteur lit le rang après les deux-points
-(`resoudreEntree` de `core/graphe.ts`). Votre interface, et tout ce qui écrit un
-graphe pour vous, script ou agent, les écrit sous cette forme.
+lettre, une poignée absente valant `out:0` (`core/contexte-de-passe.ts`), et le
+moteur lit le rang après les deux-points (`resoudreEntree` de `core/graphe.ts`).
+Votre interface, et tout ce qui écrit un graphe pour vous, script ou agent, les
+écrit sous cette forme.
 
 **Un rang est une place, pas un nom.** Déplacer un port dans la liste d'une fiche
 rebranche sur un autre port les câbles des graphes déjà enregistrés ; ajouter un
 port en fin de liste ne déplace rien.
 
 **Ce que chaque lecture fait d'une poignée d'entrée qui ne va pas**, relevé le
-2026-11-25 sur le code et par une sonde :
+2026-12-20 sur le code et par une sonde du moteur :
 
 | la poignée d'entrée | `validerGraphe`, avant chaque exécution | `validerAssemblage`, que mène `valider` | le moteur, `resoudreEntree` |
 |---|---|---|---|
 | `in:N`, N dans la fiche | l'entrée N | l'entrée N | l'entrée N reçoit le câble |
 | `in:N`, N au-delà de la fiche | câble sauté, sans un mot | « aucune entrée de ce rang, la fiche en déclare … » | aucune entrée ne le reçoit |
-| illisible, `in:x` | lue comme l'entrée 0 | « poignée « in:x » illisible » | aucune entrée ne le reçoit |
-| absente | lue comme l'entrée 0 | lue comme l'entrée 0 | aucune entrée ne le reçoit |
+| illisible, `in:x`, ou vide, `""` | aucune entrée, sauf le port dynamique | « poignée « in:x » illisible » | aucune entrée ne le reçoit |
+| absente | aucune entrée, sauf le port dynamique | « câble « e1 » sans poignée d'entrée (a → b) : le moteur ne le donne à aucune entrée de b … » | aucune entrée ne le reçoit |
 
-Côté sortie, une poignée absente vaut `out:0` pour la validation comme pour le moteur ;
-une poignée illisible, que `valider` signale, ne rend aucune valeur au moteur.
+`ctx.entrees()`, lui, rend tous les câbles qui arrivent, quelle que soit leur poignée :
+c'est la lecture d'un port `dynamique`, et c'est pourquoi `validerGraphe` compte pour
+ce port un câble sans rang. Un câble qui touche une frontière de méta garde l'entrée 0
+quand sa poignée manque, parce que `redériverMeta` le lit ainsi.
 
-**LE TROU QUI RESTE, MESURÉ.** Un câble sans poignée d'entrée, ou à poignée illisible,
-compte pour l'entrée 0 aux yeux de `validerGraphe`, et le moteur ne le donne à aucune
-entrée. Sur une entrée obligatoire, la garantie du « contexte reçu » plus haut ne
-tient donc pas : la validation laisse partir l'exécution, et `ctx.entree(0)` rend
-`null`. Une sonde l'a montré : une fiche à une entrée obligatoire, branchée par un
-câble sans `targetHandle`, passe la validation sans un mot, et son entrée reçoit
-`null` ; branchée par `in:0`, elle reçoit la valeur. `valider` signale la poignée
-illisible, pas la poignée absente. **Écrivez toujours les deux poignées.** Les 530
-poignées des graphes du dépôt ont toutes la forme `in:N` ou `out:N`, et
-`src/docs/contrat-graphe.test.ts` tient leur rang ; un graphe écrit ailleurs se
-relit par `valider` avant d'être lancé.
+Côté sortie, une poignée absente vaut `out:0` pour la validation comme pour tout le
+moteur : `resoudreEntree` y lit la valeur, `sortieBranchee` la dit branchée et
+`empreinteSorties` l'écrit dans la clé de cache. Jusqu'au 2026-12-20, `sortieBranchee`
+répondait non pour elle, et une source qui ne calcule que ses sorties branchées n'y
+rendait rien. Une poignée illisible ne rend aucune valeur au moteur, ni une poignée
+vide, `""`, qui n'est pas absente : `valider` la dit illisible. `valider` signale
+l'une et l'autre, le canevas retirant à l'ouverture le câble qui les porte.
+
+**LE TROU, FERMÉ LE 2026-12-20.** Jusque-là, `validerGraphe` comptait un câble sans
+poignée d'entrée, ou à poignée illisible, pour l'entrée 0, et le moteur ne le donnait
+à aucune. Une entrée obligatoire ainsi branchée passait la validation, et
+`ctx.entree(0)` rendait `null`. Elle se dit maintenant « non connectée », et
+l'exécution ne part pas. `src/core/validation-poignees.test.ts` tient la validation et
+le moteur ensemble, poignée par poignée.
+
+**Ce que la validation ne voit pas** : un exécuteur qui lit `ctx.entrees()` sur un port
+qu'il ne déclare pas dynamique reçoit, lui aussi, le câble sans poignée. Ce sont les
+fins de boucle MIDI et séquence, et les nœuds installés. Leur entrée obligatoire se dit
+pourtant non connectée.
+
+**Écrivez toujours les deux poignées** : le canevas retire à l'ouverture tout câble qui
+en manque une (`filtrerAretesInvalides`, `ui/validerGraphe.ts`). Les 379 câbles des
+graphes JSON du dépôt portent leurs deux poignées, relevé le 2026-12-20, et
+`src/docs/contrat-graphe.test.ts` tient leur rang ; un graphe écrit ailleurs se relit
+par `valider` avant d'être lancé.
 
 ---
 
@@ -447,9 +465,8 @@ descripteurs sont des descripteurs sonores. Vous en écrirez d'autres.
 Ce qui se reprend est leur **forme**, et elle vaut d'être copiée :
 
 - `validerAssemblage` est dans le cœur : la moitié dure de `valider` est gratuite.
-  Contenus mal branchés, entrées obligatoires en l'air, ports que la fiche n'a pas et
-  poignées illisibles s'y disent pour tout domaine ; une poignée d'entrée absente, non
-  (§3).
+  Contenus mal branchés, entrées obligatoires en l'air, ports que la fiche n'a pas,
+  poignées illisibles et poignées absentes s'y disent pour tout domaine (§3).
 - Un guichet **se tait** quand on ne lui désigne rien, et traverse donc une passe
   complète sans la déranger.
 - Son **code de sortie porte le verdict**, sans quoi aucun script ne peut s'en

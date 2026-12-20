@@ -131,7 +131,7 @@ export function validerAssemblage(
 }
 
 /**
- * Le câble qui vise un port que la fiche n'a pas, ou une poignée qui ne se lit pas.
+ * Le câble qui vise un port que la fiche n'a pas, une poignée qui ne se lit pas, ou pas de poignée.
  *
  * LA LECTURE SAUTE CE CÂBLE, et c'est voulu : un port n'a pas de type hors de la fiche, et un graphe
  * rouvert ne doit perdre aucun câble. Un graphe ÉCRIT, lui, doit l'entendre dire. Relevé le
@@ -139,10 +139,14 @@ export function validerAssemblage(
  * se lisait comme l'entrée 0. Le contrat de graphe tient déjà ce rang pour les graphes du dépôt ;
  * celle-ci le tient pour ceux qu'on relit avant de les lancer.
  *
- * CE QU'ELLE NE DIT PAS : une poignée ABSENTE. La validation la lit comme le port 0, et le moteur ne
- * la donne à aucune entrée (`resoudreEntree` de `core/graphe.ts` la lit `in:-1`). Une sonde l'a
- * montré le même jour : une entrée obligatoire branchée par un câble sans `targetHandle` passe la
- * validation et reçoit `null`. Le trou est écrit au §3 de `PORTING-A-DOMAIN.md`.
+ * LA POIGNÉE ABSENTE SE DIT AUSSI, depuis le 2026-12-20, des deux côtés du câble. Elle passait sans un
+ * mot : la validation la lisait comme le port 0, alors que le moteur ne donne un câble sans
+ * `targetHandle` à aucune entrée (`resoudreEntree` de `core/graphe.ts` le lit `in:-1`). Une entrée
+ * obligatoire ainsi branchée partait à l'exécution et recevait `null`. Sans `sourceHandle`, le moteur
+ * lit la sortie 0, et `sortieBranchee` la dit branchée depuis le même jour. Mais le canevas retire
+ * l'un et l'autre câble à l'ouverture (`filtrerAretesInvalides`) : ils se disent tous deux. Le message
+ * nomme le câble et dit ce que le moteur en fera : voir `cableSansPoignee`. Le §3 de
+ * `PORTING-A-DOMAIN.md` dit ce que chaque lecture fait d'une poignée.
  */
 function signalerPortsInexistants(
   noeuds: NoeudG[],
@@ -160,12 +164,18 @@ function signalerPortsInexistants(
   for (const ar of aretes) {
     const ficheSource = ficheDe(ar.source), ficheCible = ficheDe(ar.target);
     if (!ficheSource || !ficheCible || estFrontiere(ficheSource) || estFrontiere(ficheCible)) continue;
-    const bouts: [string, string | null | undefined, PortDef[] | undefined, string][] = [
+    const bouts: [string, string | null | undefined, PortDef[] | undefined, "sortie" | "entrée"][] = [
       [ar.source, ar.sourceHandle, getDef(ficheSource)?.sorties, "sortie"],
       [ar.target, ar.targetHandle, getDef(ficheCible)?.entrees, "entrée"],
     ];
     for (const [ou, poignee, ports, quoi] of bouts) {
-      if (!ports || !poignee) continue;
+      if (!ports) continue;
+      // `== null`, et non `!poignee` : une chaîne vide est une poignée écrite qui ne se lit pas. Le
+      // moteur n'en tire rien, ni d'un côté ni de l'autre, alors qu'une sortie absente vaut `out:0`.
+      if (poignee == null) {
+        dire(ou, cableSansPoignee(ar, quoi, ports), ar);
+        continue;
+      }
       const rang = indexPort(poignee, -1);
       if (rang < 0) {
         dire(ou, `poignée « ${poignee} » illisible (${ar.source} → ${ar.target})`, ar);
@@ -175,6 +185,54 @@ function signalerPortsInexistants(
       }
     }
   }
+}
+
+/**
+ * Ce que le moteur fera d'un câble sans poignée, dit sur le câble.
+ *
+ * LE CÂBLE SE NOMME PAR SON IDENTIFIANT ET SES DEUX BOUTS : deux câbles peuvent relier les mêmes
+ * nœuds, et c'est l'identifiant qui se cherche dans le fichier. Le message dit ensuite où le moteur
+ * porte la valeur, puis ce qu'il faut écrire.
+ */
+function cableSansPoignee(ar: AreteG, quoi: "sortie" | "entrée", ports: readonly PortDef[]): string {
+  const cable = `câble ${ar.id ? `« ${ar.id} » ` : ""}sans poignée ${quoi === "sortie" ? "de sortie" : "d'entrée"} `
+    + `(${ar.source} → ${ar.target})`;
+  const retire = "et le canevas le retire à l'ouverture";
+  if (quoi === "sortie") {
+    if (ports.length === 0) return `${cable} : ${ar.source} ne déclare aucune sortie`;
+    return `${cable} : le moteur y lit la sortie 0 de ${ar.source}, ${retire} ; `
+      + `écrire « out:N », le rang de la sortie compté de 0`;
+  }
+  const dynamique = ports.findIndex((p) => p.dynamique === true);
+  if (dynamique >= 0) {
+    return `${cable} : le moteur ne le donne qu'au port dynamique « ${ports[dynamique].nom} », qui lit `
+      + `tous ses câbles, ${retire} ; écrire « in:${dynamique} »`;
+  }
+  if (ports.length === 0) return `${cable} : ${ar.target} ne déclare aucune entrée`;
+  return `${cable} : le moteur ne le donne à aucune entrée de ${ar.target}, ${retire} ; `
+    + `écrire « in:N », le rang de l'entrée compté de 0`;
+}
+
+/**
+ * L'entrée qu'un câble alimente, LUE COMME LE MOTEUR LA LIT ; -1 quand il n'en alimente aucune.
+ *
+ * `ctx.entree(i)` passe par `resoudreEntree` (`core/graphe.ts`), qui lit une poignée absente
+ * `in:-1` et une poignée illisible comme un rang qui n'en est pas un : ce câble n'arrive à aucune
+ * entrée par son rang. Seul `ctx.entrees()` le rend, qui donne tous les câbles sans lire leurs
+ * poignées, et c'est la lecture d'un port DYNAMIQUE (§3 de `PORTING-A-DOMAIN.md`). Un câble sans
+ * rang compte donc pour le port dynamique de la fiche quand elle en déclare un, et pour aucune
+ * entrée sinon.
+ *
+ * LA VALIDATION LE LISAIT COMME L'ENTRÉE 0 jusqu'au 2026-12-20 : une entrée obligatoire branchée par
+ * un câble sans `targetHandle` passait pour branchée, partait à l'exécution et recevait `null`.
+ *
+ * CE QU'ELLE NE VOIT PAS : un exécuteur qui lit `ctx.entrees()` sur un port qu'il ne déclare pas
+ * dynamique reçoit aussi ce câble, et la fiche ne le dit pas. Ce sont les fins de boucle MIDI et
+ * séquence, et les nœuds installés. Leur entrée obligatoire se dit ici non connectée.
+ */
+function entreeDuCable(poignee: string | null | undefined, entrees: readonly PortDef[]): number {
+  const rang = indexPort(poignee, -1);
+  return rang >= 0 ? rang : entrees.findIndex((p) => p.dynamique === true);
 }
 
 export function validerGraphe(
@@ -213,8 +271,11 @@ export function validerGraphe(
     const defCible = getDef(ficheCible);
     if (!defSource || !defCible) continue;
 
+    // UNE SORTIE SANS POIGNÉE VAUT LA SORTIE 0, comme pour `resoudreEntree` et `sortieBranchee` ; une
+    // ENTRÉE sans poignée ne vaut aucune entrée, comme pour le moteur, sauf le port dynamique : voir
+    // `entreeDuCable`.
     const si = indexPort(ar.sourceHandle, 0);
-    const ti = indexPort(ar.targetHandle, 0);
+    const ti = entreeDuCable(ar.targetHandle, defCible.entrees);
     const typeSource = defSource.sorties[si]?.type;
     const typeCible = defCible.entrees[ti]?.type;
     if (!typeSource || !typeCible) continue;
@@ -237,6 +298,15 @@ export function validerGraphe(
     }
   }
 
+  // UN CÂBLE QUI TOUCHE UNE FRONTIÈRE GARDE SA LECTURE, l'entrée 0 quand sa poignée manque : c'est
+  // `redériverMeta` (`core/meta.ts`) qui lui donne son sens, et il la lit ainsi. Tout autre câble
+  // nourrit l'entrée que le moteur lui donne : voir `entreeDuCable`.
+  const ficheParId = new Map(noeuds.map((n) => [n.id, n.data.ficheId as string]));
+  const toucheUneFrontiere = (a: AreteG) =>
+    [ficheParId.get(a.source), ficheParId.get(a.target)].some((f) => f !== undefined && estFrontiere(f));
+  const entreeNourrie = (a: AreteG, entrees: readonly PortDef[]) =>
+    toucheUneFrontiere(a) ? indexPort(a.targetHandle, 0) : entreeDuCable(a.targetHandle, entrees);
+
   for (const n of noeuds) {
     const def = getDef(n.data.ficheId as string);
     if (!def) continue;
@@ -244,7 +314,7 @@ export function validerGraphe(
       const port = def.entrees[i];
       if (port.requis === false) continue;
       const connecte = aretes.some(
-        (a) => a.target === n.id && indexPort(a.targetHandle, 0) === i,
+        (a) => a.target === n.id && entreeNourrie(a, def.entrees) === i,
       );
       if (!connecte) {
         const msg = `entrée obligatoire « ${port.nom} » non connectée`;

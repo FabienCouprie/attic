@@ -109,9 +109,14 @@ export function contexteDePasse<TValeur, TRuntime>({
     // décide si le câblage aval entre dans la clé de cache de ce nœud. Voir
     // `core/cache-execution.ts` : un nœud qui ne demande jamais si ses sorties sont branchées
     // ne peut pas en dépendre, et un câble ajouté derrière lui ne doit pas le faire rejouer.
+    //
+    // UNE SORTIE SANS POIGNÉE EST LA SORTIE 0, comme pour `resoudreEntree`, qui y lit la valeur. Elle
+    // se comparait à la lettre jusqu'au 2026-12-20 : un câble sans `sourceHandle` recevait la
+    // sortie 0, que la source, ne la croyant pas branchée, pouvait ne pas calculer. Aligné sur la
+    // décision de Fabien, avec `empreinteSorties` de `core/graphe.ts`.
     sortieBranchee: (idx: number) => {
       aConsulteSesSorties = true;
-      return aretes.some((a) => a.source === nodeId && a.sourceHandle === `out:${idx}`);
+      return aretes.some((a) => a.source === nodeId && (a.sourceHandle ?? "out:0") === `out:${idx}`);
     },
     paramNombre: (nom: string, defaut: number) => {
       const p = (noeud.data.parametres as Record<string, number | string>)?.[nom];

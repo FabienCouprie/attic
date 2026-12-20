@@ -121,6 +121,27 @@ describe("valider", () => {
     expect(r.problemes.some((p) => p.ou === "b" && /in:x/.test(p.quoi))).toBe(true);
   });
 
+  it("SIGNALE UN CÂBLE SANS POIGNÉE, et ce que le moteur en fera", () => {
+    // Le trou du 2026-11-25, fermé le 2026-12-20 : sans `targetHandle`, le câble passait pour l'entrée
+    // 0 et le moteur ne le donnait à aucune entrée. « Sortie audio » partait au run et recevait `null`.
+    const sans = (id: string, s: string, t: string, so?: string, ta?: string) => ({ id, source: s, target: t, sourceHandle: so, targetHandle: ta });
+    const r = validerGrapheEcrit({
+      nodes: [noeud("g", "generateur-frequence"), noeud("s", "sortie-audio"), noeud("m", "melangeur"),
+        noeud("h", "generateur-frequence"), noeud("t", "sortie-audio")] as never,
+      edges: [sans("e1", "g", "s", "out:0"), sans("e2", "g", "m", "out:0"), sans("e3", "h", "t", undefined, "in:0")] as never,
+    });
+    const dits = (ou: string) => r.problemes.filter((p) => p.ou === ou).map((p) => p.quoi);
+    expect(dits("s")).toContain("câble « e1 » sans poignée d'entrée (g → s) : le moteur ne le donne à aucune "
+      + "entrée de s, et le canevas le retire à l'ouverture ; écrire « in:N », le rang de l'entrée compté de 0");
+    expect(dits("s"), "l'entrée qu'il ne nourrit pas se dit aussi").toContain("entrée obligatoire « Audio » non connectée");
+    expect(dits("m"), "un port dynamique reçoit le câble, mais le canevas le retire").toEqual([
+      "câble « e2 » sans poignée d'entrée (g → m) : le moteur ne le donne qu'au port dynamique « Piste », "
+        + "qui lit tous ses câbles, et le canevas le retire à l'ouverture ; écrire « in:0 »",
+    ]);
+    expect(dits("h")).toEqual([expect.stringMatching(/^câble « e3 » sans poignée de sortie \(h → t\) : le moteur y lit la sortie 0/)]);
+    expect(dits("t"), "sans poignée de sortie, l'entrée est nourrie").toEqual([]);
+  });
+
   it("nomme les fiches qu'il ne connaît pas, au lieu de se taire", () => {
     const r = validerGrapheEcrit({
       nodes: [noeud("a", "composant-qui-n-existe-pas")] as never, edges: [],
