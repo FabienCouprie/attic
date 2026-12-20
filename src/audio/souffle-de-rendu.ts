@@ -11,6 +11,8 @@
 //
 // LE SON N'EN SAIT RIEN : les mêmes opérations, dans le même ordre, coupées entre deux échantillons.
 
+import type { DemandeFdn } from "./fdn";
+
 /** Ce qu'il faut pour rendre la main pendant un long rendu. */
 export interface RenduCoopératif {
   /** Appelé avant et après chaque pause : lève si la passe est annulée. */
@@ -21,6 +23,22 @@ export interface RenduCoopératif {
   progres?: (faites: number, total: number) => void;
   /** Au-delà de ce délai sans rendre la main, on respire. */
   delaiMs?: number;
+  /**
+   * Le réseau de retards d'une salle, `traiterFdn`, calculé hors du fil de la page. Chaque échantillon y
+   * dépend du précédent, et sa boucle ne se coupe pas sans la récrire ; ouvrir un ouvrier est l'affaire
+   * des composants, non celle de ce dossier. Sans elle, le réseau se calcule sur le fil, d'un seul tenant.
+   */
+  reseau?: (son: Float32Array, options: DemandeFdn["options"]) => Promise<{ gauche: Float32Array; droite: Float32Array }>;
+}
+
+/**
+ * Les mêmes options pour une part du rendu, l'avancement compté dans ce que le rendu entier doit faire :
+ * une moitié qui compterait pour elle-même ferait repartir le pourcentage du nœud à zéro.
+ */
+export function enPart(cooperatif: RenduCoopératif, avant: number, part: number, total: number): RenduCoopératif {
+  const progres = cooperatif.progres;
+  if (!progres) return cooperatif;
+  return { ...cooperatif, progres: (faites, sur) => progres(avant + Math.round((part * faites) / Math.max(1, sur)), total) };
 }
 
 /** Les échantillons qu'un traitement court parcourt entre deux regards sur l'horloge : de un à quatre millièmes de seconde. */

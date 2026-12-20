@@ -26,6 +26,7 @@ import { LIBELLES_HERITES_OUI_NON, choixOuiNon, estOui } from "../core/oui-non";
 // L'ARPÉGIATEUR A SA FICHE À PART, ce fichier étant au plafond de la norme de taille ; il reste
 // rangé ici, à sa place dans le catalogue.
 import { ARPEGIATEUR_MIDI } from "./arpegiateur-midi";
+import { renduCooperatif } from "./rendu-cooperatif";
 
 // LA GRILLE DU TRANSPOSEUR, sans sa sentinelle « Aucune » qui n'est pas une valeur de note : elle
 // dit qu'il n'y a pas de grille. Son ordre d'origine d'abord, un projet enregistré s'y résolvant
@@ -336,7 +337,7 @@ export const fiches: FicheAudio[] = ([
       const mode = normaliserModeSynthèse(ctx.paramTexte("Synthèse", "Automatique"));
       const modeRendu: "FM/Oscillateurs" | "SoundFont" = mode === "SoundFont" || (mode === "Automatique" && sf2Chargee()) ? "SoundFont" : "FM/Oscillateurs";
       const { programme, banque } = decoderInstrumentSF2(ctx.paramNombre("Instrument", 0));
-      const buffer = await rendreSequence(temperees, modeRendu, ctx.paramNombre("Volume", 80), programme, banque);
+      const buffer = await rendreSequence(temperees, modeRendu, ctx.paramNombre("Volume", 80), renduCooperatif(ctx), programme, banque);
       const nom = langueCourante() === "en" ? temp.en : temp.fr;
       const explication = langueCourante() === "en" ? temp.noteEn : temp.noteFr;
       const horsTempere = temperees.filter((n) => !Number.isInteger(n.note)).length;

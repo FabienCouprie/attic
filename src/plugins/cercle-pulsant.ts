@@ -25,6 +25,7 @@ import {
   PARAMETRE_SYNTHESE, PARAMETRE_INSTRUMENT_SF2,
 } from "./soundfontGlobal";
 import { noteMidiDeFrequence } from "../audio/commun";
+import { renduCooperatif } from "./rendu-cooperatif";
 
 /** La fréquence d'échantillonnage du battement rendu, la même que celle du composant Pulsation. */
 const SR = () => frequenceDeTravail();
@@ -335,7 +336,7 @@ The animation is displayed in the node and is not available on an output port. I
           canal: CANAL_PERCUSSION,
         }));
         midi = coups.length ? notesVersFichierMidi(coups, tempo, CANAL_PERCUSSION, banc, prog) : null;
-        audio = await rendreSequence(coups, modeRendu, volume, prog, banc, undefined, undefined, o.graine);
+        audio = await rendreSequence(coups, modeRendu, volume, renduCooperatif(ctx), prog, banc, undefined, undefined, o.graine);
         sonnantes = coups.length;
       } else if (modeDuCercle === "accords") {
         // L'HARMONIE SEULE, et elle sort par les DEUX ports MIDI. « Accords » la porte à sa place,
@@ -343,7 +344,7 @@ The animation is displayed in the node and is not available on an output port. I
         // lit en premier : la laisser vide obligerait à savoir lequel choisir selon le mode.
         midiAccords = accords.length ? notesVersFichierMidi(accords, tempo, 0, banc, prog) : null;
         midi = midiAccords;
-        audio = await rendreSequence(accords, modeRendu, volume, prog, banc);
+        audio = await rendreSequence(accords, modeRendu, volume, renduCooperatif(ctx), prog, banc);
         sonnantes = accords.length;
       } else {
         // Le troisième argument est le CANAL, non le programme : instrument et banque sont les
@@ -352,7 +353,7 @@ The animation is displayed in the node and is not available on an output port. I
         midiAccords = accords.length ? notesVersFichierMidi(accords, tempo, 0, banc, prog) : null;
         // L'audio du composant est la pièce entière : la mélodie et les accords y sont rendus
         // ensemble, tandis que les deux sorties MIDI permettent de les instrumenter séparément.
-        audio = await rendreSequence([...notes, ...accords], modeRendu, volume, prog, banc);
+        audio = await rendreSequence([...notes, ...accords], modeRendu, volume, renduCooperatif(ctx), prog, banc);
       }
 
       // Le parcours : la suite des tonalités traversées, sans répéter celles qui durent.

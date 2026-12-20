@@ -17,6 +17,7 @@ import { CARACTERES_CHOIX } from "../audio/timbres";
 import { lireListe } from "../audio/listes-musicales";
 import { TAILLES_FENETRE, choixFenetre } from "../audio/fenetres-analyse";
 import { choixPaletteCouleurs } from "../audio/palettes-couleurs";
+import { renduCooperatif } from "./rendu-cooperatif";
 
 /**
  * Convertit une note texte (ex. C4, c#5, Bb3, A4, C4\n) en fréquence.
@@ -91,7 +92,7 @@ export const fiches: FicheAudio[] = ([
       // Le volume s'appliquait au seul rendu SoundFont : en FM — le rendu par défaut sans banque
       // chargée — le réglage ne faisait rien. Il s'applique désormais aux deux.
       const audioFinal = useSf2
-        ? await rendreSequence(notes, "SoundFont", volume, instrument, banque)
+        ? await rendreSequence(notes, "SoundFont", volume, renduCooperatif(ctx), instrument, banque)
         : audio;
       if (!useSf2 && audioFinal) {
         const g = Math.max(0, Math.min(1, volume / 100));
@@ -171,7 +172,7 @@ export const fiches: FicheAudio[] = ([
         graine: ctx.paramNombre("Graine", 42),
         instrument,
         banque,
-      }, normaliserModeSynthèse(ctx.paramTexte("Synthèse", "Automatique")));
+      }, normaliserModeSynthèse(ctx.paramTexte("Synthèse", "Automatique")), renduCooperatif(ctx));
       return { valeurs: [audio, midiFile], message: `Mandelbrot · ${ctx.paramTexte("Mode", "Escape time")} · ${audio.duration.toFixed(1)} s` };
     },
   }),
@@ -228,7 +229,7 @@ export const fiches: FicheAudio[] = ([
         volume: ctx.paramNombre("Volume", 80),
         instrument,
         banque,
-      }, normaliserModeSynthèse(ctx.paramTexte("Synthèse", "Automatique")));
+      }, normaliserModeSynthèse(ctx.paramTexte("Synthèse", "Automatique")), renduCooperatif(ctx));
       // LE MESSAGE DIT LE LIBELLÉ, ET NON L'IDENTIFIANT : le réglage pose désormais `maj` dans le
       // projet, et « Koch · maj » ne nomme rien pour qui lit.
       const qualite = qualiteDe(ctx.paramTexte("Accord", "maj"));

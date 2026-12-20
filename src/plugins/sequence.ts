@@ -30,6 +30,7 @@ import { notesDeplacees } from "../audio/midi-pitch-bend-ecriture";
 import { ecrireDeplacees } from "./ecrire-demi-tons";
 import { CARACTERES_CHOIX, libelleCaractere } from "../audio/timbres";
 import { sf2Chargee, normaliserModeSynthèse, PARAMETRE_SYNTHESE, PARAMETRE_INSTRUMENT_SF2, decoderInstrumentSF2 } from "./soundfontGlobal";
+import { renduCooperatif } from "./rendu-cooperatif";
 
 const en = () => langueCourante() === "en";
 
@@ -126,7 +127,7 @@ export const fiches: FicheAudio[] = ([
       // La durée voulue est transmise : une séquence qui se termine par un silence dure plus
       // longtemps que sa dernière note, et le rendu doit garder ce silence.
       const audio = await rendreSequence(
-        entree.notes, modeRendu, volume, programme, banque, timbre, dureeSequence(entree));
+        entree.notes, modeRendu, volume, renduCooperatif(ctx), programme, banque, timbre, dureeSequence(entree));
       // UNE PISTE PAR VOIX, QUAND LA SÉQUENCE EN PORTE PLUSIEURS. Écrites sur une seule piste et un
       // seul canal, les quatre voix d'un choral arrivaient fondues dans un séquenceur, et deux voix à
       // l'unisson n'y faisaient plus qu'une note : un canal ne tient qu'une note par hauteur. Chaque

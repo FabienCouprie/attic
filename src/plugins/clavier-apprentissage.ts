@@ -34,6 +34,7 @@ import {
   sf2Chargee, normaliserModeSynthèse, PARAMETRE_SYNTHESE, PARAMETRE_INSTRUMENT_SF2,
   decoderInstrumentSF2,
 } from "./soundfontGlobal";
+import { renduCooperatif } from "./rendu-cooperatif";
 
 const CANAUX_FR = ["Automatique", "Tous", ...Array.from({ length: 16 }, (_, i) => String(i + 1))];
 const CANAUX_EN = ["Automatic", "All", ...Array.from({ length: 16 }, (_, i) => String(i + 1))];
@@ -136,7 +137,7 @@ export const fiches: FicheAudio[] = ([
       const { programme: instrument, banque } = decoderInstrumentSF2(ctx.paramNombre("Instrument", 0));
       const modeRendu: "FM/Oscillateurs" | "SoundFont" =
         mode === "SoundFont" || (mode === "Automatique" && sf2Chargee()) ? "SoundFont" : "FM/Oscillateurs";
-      const audio = await rendreSequence(evenements, modeRendu, ctx.paramNombre("Volume", 80), instrument, banque);
+      const audio = await rendreSequence(evenements, modeRendu, ctx.paramNombre("Volume", 80), renduCooperatif(ctx), instrument, banque);
 
       // Le MIDI de sortie est CE QUI EST MONTRÉ et entendu, non l'entrée recopiée : c'est lui
       // que la vue relit pour allumer les touches, et les deux ne doivent pas diverger.

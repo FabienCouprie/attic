@@ -20,6 +20,8 @@
 
 import type { FicheAudio } from "../audio/types-domaine";
 import { lecteurDe, type ContexteQuiDeclare } from "./fiche";
+import { renduCooperatif } from "./rendu-cooperatif";
+import { estAnnulation } from "../core/annulation";
 
 /** Le niveau de cette écoute rapide, celui que le point d'écoute prend par défaut. */
 const VOLUME = 80;
@@ -91,9 +93,11 @@ async function rendreSiBranche<N extends string>(
   // vient serait pire que son absence : ce qui la précède a réussi, et doit sortir.
   try {
     return await rendreSequence(
-      valeur.notes, "FM/Oscillateurs", VOLUME, undefined, undefined, "pur", dureeSequence(valeur),
+      valeur.notes, "FM/Oscillateurs", VOLUME, renduCooperatif(ctx), undefined, undefined, "pur", dureeSequence(valeur),
       aUneGraine ? lecteurDe<"Graine">(ctx).paramNombre("Graine", 0) : undefined);
-  } catch {
+  } catch (e) {
+    // UN ARRÊT N'EST PAS UN ÉCHEC : avalé ici, il rendait un nœud « Terminé » sans son.
+    if (estAnnulation(e)) throw e;
     return null;
   }
 }

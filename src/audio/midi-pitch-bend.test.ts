@@ -103,7 +103,7 @@ describe("le son", () => {
 
   it("rendu des notes en FM, par où passent les motifs : la note lue garde son écart", async () => {
     const { notes } = analyserMidi(await midiDuFichier(new Blob([fichier(BEND) as BlobPart])));
-    const mesure = hauteurDuLa(await rendreSequence(notes.filter((n) => n.canal === 0), "FM/Oscillateurs", 80, undefined, undefined, "pur"));
+    const mesure = hauteurDuLa(await rendreSequence(notes.filter((n) => n.canal === 0), "FM/Oscillateurs", 80, undefined, undefined, undefined, "pur"));
     expect(Math.abs(mesure - CENTS), `${mesure.toFixed(3)} cents`).toBeLessThan(0.5);
   });
 

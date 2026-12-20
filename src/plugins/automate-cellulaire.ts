@@ -15,6 +15,7 @@ import { PARAMETRE_INSTRUMENT_SF2, PARAMETRE_SYNTHESE, normaliserModeSynthèse, 
 import { GAMMES_MELODIE_FR, GAMMES_MELODIE_EN, GAMMES_MELODIE_IDS } from "../audio/generation-melodie";
 import { PARAMETRE_CLE } from "../audio/cles";
 import { choixFaconOuMelodie } from "../audio/facons-accord";
+import { renduCooperatif } from "./rendu-cooperatif";
 
 const reglesOptions = ["Personnalisée", ...REGLES_1D.map(String)];
 const reglesOptionsEn = ["Custom", ...REGLES_1D.map(String)];
@@ -247,7 +248,7 @@ const FICHES: FicheAudio[] = [
         instrument: ctx.paramNombre("Instrument", 0),
         densiteMax: ctx.paramNombre("Densité max", 4),
         probabilite: ctx.paramNombre("Probabilité mutation", 0),
-      });
+      }, renduCooperatif(ctx));
       return {
         valeurs: [res.audio, res.midi],
         message: traduire("msg.automate_cellulaire", res.notes.length, res.audio.duration.toFixed(1))

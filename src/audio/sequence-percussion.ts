@@ -13,6 +13,7 @@
 import { CANAL_PERCUSSION } from "./batterie-midi";
 import type { Note } from "./note";
 import { frequenceDeTravail } from "./frequence-de-travail";
+import type { SouffleDeRendu } from "./souffle-de-rendu";
 
 /**
  * La réserve appliquée à la batterie d'une séquence, la même que la synthèse des hauteurs se garde.
@@ -59,8 +60,10 @@ export function separerPercussions(notes: readonly Note[]): { frappes: Note[]; h
  *
  * AUCUNE LIMITATION ICI. Deux sons qui s'additionnent peuvent dépasser un, et c'est au niveau de
  * chaque voie d'y veiller : un écrêtage posé là masquerait un déséquilibre au lieu de le montrer.
+ *
+ * `souffle` EST L'HORLOGE DU RENDU qui l'appelle : le mélange rend la main par elle (`souffle-de-rendu.ts`).
  */
-export function melangerTampons(a: AudioBuffer, b: AudioBuffer, duree: number): AudioBuffer {
+export async function melangerTampons(a: AudioBuffer, b: AudioBuffer, duree: number, souffle: SouffleDeRendu): Promise<AudioBuffer> {
   const sampleRate = a.sampleRate;
   const longueur = Math.ceil(duree * sampleRate);
   const canaux = Math.max(a.numberOfChannels, b.numberOfChannels);
@@ -72,7 +75,7 @@ export function melangerTampons(a: AudioBuffer, b: AudioBuffer, duree: number): 
       // canal, plutôt qu'un silence à droite.
       const donnees = source.getChannelData(Math.min(c, source.numberOfChannels - 1));
       const n = Math.min(longueur, donnees.length);
-      for (let i = 0; i < n; i++) cible[i] += donnees[i];
+      await souffle.parTranches(n, (de, fin) => { for (let i = de; i < fin; i++) cible[i] += donnees[i]; });
     }
   }
   return sortie;

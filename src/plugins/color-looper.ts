@@ -11,6 +11,7 @@ import { avecDoc } from "./notices";
 import { traduire } from "../i18n";
 import { PARAMETRE_CLE } from "../audio/cles";
 import { choixFaconOuMelodie, faconDe } from "../audio/facons-accord";
+import { renduCooperatif } from "./rendu-cooperatif";
 
 export const fiches: FicheAudio[] = ([
   fiche({
@@ -80,7 +81,7 @@ export const fiches: FicheAudio[] = ([
         modeRendu,
         instrument: ctx.paramNombre("Instrument", 0),
         volume: ctx.paramNombre("Volume", 80),
-      });
+      }, renduCooperatif(ctx));
       const nbCouleurs = parseCouleurs(ctx.paramTexte("Couleurs", "#e63946,#2a9d8f,#e9c46a,#8e6fce")).length;
       const nbNotes = notes.length;
       return { valeurs: [audio, midi], message: traduire("msg.color_looper.resultat", nbCouleurs, nbNotes, audio.duration.toFixed(1)) };

@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { CANAL_PERCUSSION } from "./batterie-midi";
 import { rendreSequence } from "./midi-sequence";
 import type { Note } from "./note";
+import { SouffleDeRendu } from "./souffle-de-rendu";
 import {
   estFrappe, melangerTampons, RESERVE_BATTERIE, separerPercussions, tamponSilencieux,
 } from "./sequence-percussion";
@@ -67,22 +68,24 @@ describe("le mélange des deux moitiés", () => {
     return b;
   };
 
-  it("les deux s'additionnent, sans écrêtage", () => {
-    const m = melangerTampons(remplir(0.1, 0.3), remplir(0.1, 0.5), 0.1);
+  const dUnTenant = new SouffleDeRendu(undefined);
+
+  it("les deux s'additionnent, sans écrêtage", async () => {
+    const m = await melangerTampons(remplir(0.1, 0.3), remplir(0.1, 0.5), 0.1, dUnTenant);
     expect(m.getChannelData(0)[0]).toBeCloseTo(0.8, 6);
-    const fort = melangerTampons(remplir(0.1, 0.7), remplir(0.1, 0.7), 0.1);
+    const fort = await melangerTampons(remplir(0.1, 0.7), remplir(0.1, 0.7), 0.1, dUnTenant);
     expect(fort.getChannelData(0)[0]).toBeCloseTo(1.4, 6);
   });
 
-  it("LA DURÉE VOULUE L'EMPORTE : la queue d'une cymbale ne rallonge pas la pièce", () => {
+  it("LA DURÉE VOULUE L'EMPORTE : la queue d'une cymbale ne rallonge pas la pièce", async () => {
     // La batterie est rendue avec une demi-seconde de queue ; elle ne doit pas s'ajouter au cycle.
-    const m = melangerTampons(remplir(1, 0.1), remplir(1.5, 0.1), 1);
+    const m = await melangerTampons(remplir(1, 0.1), remplir(1.5, 0.1), 1, dUnTenant);
     expect(m.duration).toBeCloseTo(1, 6);
     expect(m.getChannelData(0)[m.length - 1]).toBeCloseTo(0.2, 6);
   });
 
-  it("une moitié plus courte que la durée laisse du silence après elle", () => {
-    const m = melangerTampons(remplir(0.5, 0.4), remplir(1, 0.1), 1);
+  it("une moitié plus courte que la durée laisse du silence après elle", async () => {
+    const m = await melangerTampons(remplir(0.5, 0.4), remplir(1, 0.1), 1, dUnTenant);
     expect(m.getChannelData(0)[0]).toBeCloseTo(0.5, 6);
     expect(m.getChannelData(0)[m.length - 1]).toBeCloseTo(0.1, 6);
   });
@@ -101,8 +104,8 @@ describe("le rendu d'une séquence, bout en bout", () => {
     const sans = [note(60, 0), note(64, 0.25), note(67, 0.5)];
     const avec = [note(60, 0, 0), note(64, 0.25, 1), note(67, 0.5, 4)];
     const [a, b] = await Promise.all([
-      rendreSequence(sans, "FM/Oscillateurs", 80, undefined, undefined, "pur", 1),
-      rendreSequence(avec, "FM/Oscillateurs", 80, undefined, undefined, "pur", 1),
+      rendreSequence(sans, "FM/Oscillateurs", 80, undefined, undefined, undefined, "pur", 1),
+      rendreSequence(avec, "FM/Oscillateurs", 80, undefined, undefined, undefined, "pur", 1),
     ]);
     expect(a.length).toBe(b.length);
     expect(ecartMax(a, b)).toBe(0);
@@ -111,9 +114,9 @@ describe("le rendu d'une séquence, bout en bout", () => {
   it("UNE GROSSE CAISSE NE SORT PLUS EN SINUSOÏDE : le canal dix s'entend", async () => {
     // Le même numéro de note, 36, rendu des deux façons. En hauteur, c'est un do très grave tenu ;
     // à la batterie, c'est une frappe qui retombe. Les deux tampons ne peuvent pas se ressembler.
-    const enHauteur = await rendreSequence([note(36, 0)], "FM/Oscillateurs", 80, undefined, undefined, "pur", 1);
+    const enHauteur = await rendreSequence([note(36, 0)], "FM/Oscillateurs", 80, undefined, undefined, undefined, "pur", 1);
     const enFrappe = await rendreSequence(
-      [note(36, 0, CANAL_PERCUSSION)], "FM/Oscillateurs", 80, undefined, undefined, "pur", 1);
+      [note(36, 0, CANAL_PERCUSSION)], "FM/Oscillateurs", 80, undefined, undefined, undefined, "pur", 1);
     expect(crete(enFrappe)).toBeGreaterThan(0);
     expect(ecartMax(enHauteur, enFrappe)).toBeGreaterThan(0.01);
   });
@@ -130,14 +133,14 @@ describe("le rendu d'une séquence, bout en bout", () => {
     expect(crete(reduit) / crete(plein)).toBeCloseTo(RESERVE_BATTERIE, 6);
     // Et le rendu de séquence applique bien cette réserve, et non le niveau plein.
     const parLaSequence = await rendreSequence(
-      frappes, "FM/Oscillateurs", 100, undefined, undefined, "pur", 1);
+      frappes, "FM/Oscillateurs", 100, undefined, undefined, undefined, "pur", 1);
     expect(crete(parLaSequence)).toBeCloseTo(crete(reduit), 6);
   });
 
   it("une séquence de batterie seule garde la durée voulue, silence final compris", async () => {
     const rendu = await rendreSequence(
       [note(36, 0, CANAL_PERCUSSION), note(38, 0.5, CANAL_PERCUSSION)],
-      "FM/Oscillateurs", 80, undefined, undefined, "pur", 3);
+      "FM/Oscillateurs", 80, undefined, undefined, undefined, "pur", 3);
     expect(rendu.duration).toBeCloseTo(3, 2);
   });
 
@@ -147,10 +150,10 @@ describe("le rendu d'une séquence, bout en bout", () => {
     // rendus successifs n'en donnent pas les mêmes échantillons. Comparer une somme demande des
     // voix reproductibles, et la membrane en est une.
     const frappes = [note(36, 0, CANAL_PERCUSSION), note(36, 0.5, CANAL_PERCUSSION)];
-    const seule = await rendreSequence(melodie, "FM/Oscillateurs", 80, undefined, undefined, "pur", 2);
-    const batterie = await rendreSequence(frappes, "FM/Oscillateurs", 80, undefined, undefined, "pur", 2);
+    const seule = await rendreSequence(melodie, "FM/Oscillateurs", 80, undefined, undefined, undefined, "pur", 2);
+    const batterie = await rendreSequence(frappes, "FM/Oscillateurs", 80, undefined, undefined, undefined, "pur", 2);
     const ensemble = await rendreSequence(
-      [...melodie, ...frappes], "FM/Oscillateurs", 80, undefined, undefined, "pur", 2);
+      [...melodie, ...frappes], "FM/Oscillateurs", 80, undefined, undefined, undefined, "pur", 2);
     expect(ensemble.length).toBe(seule.length);
     // La somme des deux, à la précision du flottant simple : rien d'autre n'est ajouté au passage.
     for (let i = 0; i < ensemble.length; i += 137) {

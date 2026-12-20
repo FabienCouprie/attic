@@ -19,6 +19,7 @@ import { decodeurElectron } from "../plugins/clavier-sfz";
 import { DUREE_NOTE_LIVE, instrumentClavier, modeRenduClavier, volumeClavier } from "./clavier-son";
 import { sf2Chargee } from "../plugins/soundfontGlobal";
 import { gainDeNote, rendreSequence } from "../audio/midi-sequence";
+import { respirer } from "../core/respirer";
 import { ClavierApprentissage as VueClavierApprentissage } from "./ClavierApprentissage";
 import { INSTRUMENTS_ORCHESTRE } from "../audio/csound-orchestre";
 import type { VueProps } from "../ui/registre-vues";
@@ -89,7 +90,7 @@ export function ClavierMelodie({ id, data }: VueProps) {
         // frappe decide de la nuance partout ailleurs dans le depot, et il etait jete ici.
         const buf = await rendreSequence(
           [{ note, velocite, debut: 0, fin: DUREE_NOTE_LIVE }],
-          "SoundFont", r.volume, r.instrument.programme, r.instrument.banque,
+          "SoundFont", r.volume, undefined, r.instrument.programme, r.instrument.banque,
         );
         if (annule) return;
         source = ctx.createBufferSource();
@@ -121,7 +122,7 @@ export function ClavierMelodie({ id, data }: VueProps) {
     if (notes.length === 0) return;
     const r = reglages();
     try {
-      const buf = await rendreSequence(notes, r.mode, r.volume, r.instrument.programme, r.instrument.banque);
+      const buf = await rendreSequence(notes, r.mode, r.volume, { respirer }, r.instrument.programme, r.instrument.banque);
       // AU NIVEAU D'ÉCOUTE, qui manquait : ce bouton branchait sa source sur la destination, donc
       // ouvrait à la pleine puissance de son rendu. Le son rendu, lui, ne change pas.
       ecouterTampon(ctx, buf);

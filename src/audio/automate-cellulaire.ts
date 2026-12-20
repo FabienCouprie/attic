@@ -11,6 +11,7 @@ import { notesVersFichierMidi } from "./midi-ecriture";
 import { rendreSequence, type NoteEvenement } from "./midi-sequence";
 import { degresGammeMelodie } from "./generation-melodie";
 import { creerAleatoire } from "../core/hasard";
+import type { RenduCoopératif } from "./souffle-de-rendu";
 
 const REGLES_1D_NOMS: Record<number, string> = {
   18: "18",
@@ -425,7 +426,7 @@ export function genererNotesAutomateCellulaire(options: OptionsAutomateCellulair
  * `repliFm` le rend à l'appelant : ce passage était muet, et le nœud sonnait autrement que son
  * réglage sans qu'un mot l'annonce.
  */
-export async function genererAutomateCellulaire(options: OptionsAutomateCellulaire): Promise<{ audio: AudioBuffer; midi: File; notes: NoteEvenement[]; repliFm: boolean }> {
+export async function genererAutomateCellulaire(options: OptionsAutomateCellulaire, cooperatif: RenduCoopératif | undefined): Promise<{ audio: AudioBuffer; midi: File; notes: NoteEvenement[]; repliFm: boolean }> {
   const notes = genererNotesAutomateCellulaire(options);
   const tempo = notes.length > 0 ? 60 / options.dureeNote : 120;
   const { programme, banque } = decodeInstrument(options.instrument ?? 0);
@@ -433,10 +434,10 @@ export async function genererAutomateCellulaire(options: OptionsAutomateCellulai
   let audio: AudioBuffer;
   let repliFm = false;
   try {
-    audio = await rendreSequence(notes, options.timbre, options.volume, programme, banque);
+    audio = await rendreSequence(notes, options.timbre, options.volume, cooperatif, programme, banque);
   } catch (e) {
     if (options.timbre === "SoundFont") {
-      audio = await rendreSequence(notes, "FM/Oscillateurs", options.volume, programme, banque);
+      audio = await rendreSequence(notes, "FM/Oscillateurs", options.volume, cooperatif, programme, banque);
       repliFm = true;
     } else {
       throw e;

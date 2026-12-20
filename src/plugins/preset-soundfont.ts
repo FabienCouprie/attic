@@ -18,7 +18,8 @@ import { langueCourante } from "../i18n";
 import { avecDoc } from "./notices";
 import type { Banque } from "../audio/clavier-banque";
 import { NOTES_PERCUSSION_GM, PERCUSSIONS_JOUABLES, choixPercussion } from "../audio/batterie-midi";
-import { rendreAvecSF2 } from "../audio/midi-soundfont";
+import { rendreAvecSF2Async } from "../audio/midi-soundfont";
+import { renduCooperatif } from "./rendu-cooperatif";
 import { RACINE_SANS_HAUTEUR, banqueDeHauteurs, banqueDeKit, hauteurDuSon, racineDe, racinesEnDouble } from "../audio/sf2-sons";
 import type { PresetAttic } from "../audio/sf2-presets";
 import { estSoundFontAttic, nomDeRang, rangsDe, type SoundFontAttic } from "../audio/soundfont-attic";
@@ -179,8 +180,8 @@ export const fiches: FicheAudio[] = ([
       // ce que le preset fera entendre, et non le son brut. Une note par racine, l'une après l'autre.
       const pas = batterie ? 0.28 : 0.35;
       const racines = [...new Set(source.zones.map((z) => z.racine))].sort((a, b) => a - b);
-      const apercu = rendreAvecSF2(seul.structure,
-        racines.map((note, i) => ({ note, velocite: 100, debut: i * pas, fin: i * pas + pas * 0.9 })), 100, programme, banque);
+      const apercu = await rendreAvecSF2Async(seul.structure,
+        racines.map((note, i) => ({ note, velocite: 100, debut: i * pas, fin: i * pas + pas * 0.9 })), 100, programme, banque, [], renduCooperatif(ctx));
 
       if (seul.releve.ramenes > 0) {
         const db = seul.releve.reductionMaxDb.toFixed(1);

@@ -173,11 +173,11 @@ describe("ce que les mélanges font de la queue", () => {
 
   it("UNE SÉQUENCE GARDE SA DURÉE, la queue intérieure comprise, et se ferme sans claquer", async () => {
     poser();
-    const b = await rendreSequence(NOTE, "SoundFont", 100, 48, 0, undefined, 3);
+    const b = await rendreSequence(NOTE, "SoundFont", 100, undefined, 48, 0, undefined, 3);
     expect(b.length).toBe(3 * SR);
     expect(dbEntre(b, 1.29, 1.31) - dbEntre(b, 0.01, 0.09)).toBeCloseTo(-3 - (100 * 0.3) / t(316), 0);
     // Coupée en pleine note, elle se ferme sur cinq millisecondes au lieu de claquer.
-    const coupee = await rendreSequence([{ note: 60, velocite: 127, debut: 0, fin: 2 }], "SoundFont", 100, 48, 0);
+    const coupee = await rendreSequence([{ note: 60, velocite: 127, debut: 0, fin: 2 }], "SoundFont", 100, undefined, 48, 0);
     const g = coupee.getChannelData(0);
     expect(coupee.length).toBe(2 * SR);
     expect(Math.abs(g[g.length - 1])).toBe(0);
@@ -186,7 +186,7 @@ describe("ce que les mélanges font de la queue", () => {
 
   it("UNE SÉQUENCE PLUS COURTE QUE LA DEMI-SECONDE GARDE SA DURÉE EXACTE", async () => {
     poser();
-    const b = await rendreSequence([{ note: 60, velocite: 127, debut: 0, fin: 0.2 }], "SoundFont", 100, 48, 0);
+    const b = await rendreSequence([{ note: 60, velocite: 127, debut: 0, fin: 0.2 }], "SoundFont", 100, undefined, 48, 0);
     expect(b.length).toBe(Math.ceil(0.2 * SR));
   });
 });

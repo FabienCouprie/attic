@@ -207,7 +207,7 @@ export async function rendreMidiDepuisBytes(
         master = await mixerCoucheAsync(master, couche, souffle);
       }
       master = await ajouterBatterie(master, auSynthetiseur, volume, bus);
-      if (bus) master = bus.retourner(master);
+      if (bus) master = await bus.retourner(master, cooperatif, souffle);
       await normaliserBufferAsync(master, souffle);
       return master;
     }
@@ -241,7 +241,7 @@ export async function rendreMidiDepuisBytes(
   }
 
   const rendu = await ajouterBatterie(buffer, frappes, volume, bus);
-  return bus ? bus.retourner(rendu) : rendu;
+  return bus ? await bus.retourner(rendu, cooperatif, souffle) : rendu;
 }
 
 /**

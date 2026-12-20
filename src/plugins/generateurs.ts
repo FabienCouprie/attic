@@ -7,7 +7,7 @@
 import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
 import { langueCourante, traduire } from "../i18n";
-import { genererMelodieAleatoire, genererAccords, analyserMidi, rendreAvecSF2, mixerCouche, notesVersFichierMidi, rendreSequence, appliquerInstrumentMidi, GAMMES_ACCORDS, GAMMES_MELODIE_FR, GAMMES_MELODIE_EN, GAMMES_MELODIE_IDS } from "../audio";
+import { genererMelodieAleatoire, genererAccords, analyserMidi, rendreAvecSF2Async, mixerCoucheAsync, notesVersFichierMidi, rendreSequence, appliquerInstrumentMidi, GAMMES_ACCORDS, GAMMES_MELODIE_FR, GAMMES_MELODIE_EN, GAMMES_MELODIE_IDS } from "../audio";
 import { parseMidi } from "../audio/lire-midi";
 import { sf2Chargee, normaliserModeSynthèse, PARAMETRE_SYNTHESE, PARAMETRE_INSTRUMENT_SF2, decoderInstrumentSF2 } from "./soundfontGlobal";
 import { avecDoc } from "./notices";
@@ -23,6 +23,8 @@ import { GENRES_ACCORDS, GAMMES_ACCORDS_IDS } from "./generateurs-aides";
 import { LIBELLES_HERITES_GAMMES } from "../audio/gammes";
 import { PARAMETRE_CLE } from "../audio/cles";
 import { frequenceDeTravail } from "../audio/frequence-de-travail";
+import { renduCooperatif } from "./rendu-cooperatif";
+import { enPart, SouffleDeRendu } from "../audio/souffle-de-rendu";
 
 export const fiches: FicheAudio[] = ([
   fiche({
@@ -80,20 +82,23 @@ export const fiches: FicheAudio[] = ([
       if (sf2) {
         const { notes, canauxInstrument } = analyserMidi(parseMidi(midiBytes));
         const sr = frequenceDeTravail(), dTot = notes.reduce((m:number,n:any)=>Math.max(m,n.fin),0)+1;
-        // Le mélange s'allonge si la queue des enveloppes passe la seconde réservée : `mixerCouche`.
+        // Le mélange s'allonge si la queue des enveloppes passe la seconde réservée : `mixerCoucheAsync`.
         let master = new AudioBuffer({numberOfChannels:2,length:Math.ceil(dTot*sr),sampleRate:sr});
+        const cooperatif = renduCooperatif(ctx), souffle = new SouffleDeRendu(cooperatif);
         for (const canal of [0,1]) {
           const nc = notes.filter((n:any)=>n.canal===canal);
           if (!nc.length) continue;
+          const avant = notes.filter((n) => n.canal < canal).length;
           const instCanal = canauxInstrument.get(canal)??{programme:0,banque:0};
           const idx = instCanal.programme < sf2.instruments.length ? instCanal.programme : undefined;
           const an = nc.map((n:any)=>({note:n.note,velocite:n.velocite,debut:n.debut,fin:n.fin}));
-          master = mixerCouche(master, rendreAvecSF2(sf2, an, vol, idx, instCanal.banque));
+          const couche = await rendreAvecSF2Async(sf2, an, vol, idx ?? 0, instCanal.banque, [], enPart(cooperatif, avant, nc.length, notes.length), souffle);
+          master = await mixerCoucheAsync(master, couche, souffle);
         }
         return { valeurs:[master], message:traduire("msg.var_0_soundfont", description) };
       }
       const { rendreMidiDepuisBytes } = await import("../audio");
-      return { valeurs:[await rendreMidiDepuisBytes(midiBytes,"FM/Oscillateurs",vol)], message:traduire("msg.var_0_fm", description) };
+      return { valeurs:[await rendreMidiDepuisBytes(midiBytes,"FM/Oscillateurs",vol,undefined,undefined,undefined,undefined,renduCooperatif(ctx))], message:traduire("msg.var_0_fm", description) };
     },
   }),
   fiche({
@@ -129,7 +134,7 @@ export const fiches: FicheAudio[] = ([
       // Le volume s'appliquait au seul rendu SoundFont : en FM — le rendu par défaut sans banque
       // chargée — le réglage ne faisait rien. Il s'applique désormais aux deux.
       const audioFinal = useSf2
-        ? await rendreSequence(notes, "SoundFont", volume, instrument, banque)
+        ? await rendreSequence(notes, "SoundFont", volume, renduCooperatif(ctx), instrument, banque)
         : audio;
       if (!useSf2 && audioFinal) {
         const g = Math.max(0, Math.min(1, volume / 100));

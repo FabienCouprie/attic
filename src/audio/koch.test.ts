@@ -145,16 +145,16 @@ describe("trois niveaux du même flocon", () => {
 describe("le timbre de la synthèse FM", () => {
   const notes = [{ note: 69, velocite: 100, debut: 0, fin: 0.3 }];
   it("DOUCE ET PERCUTANTE NE DONNENT PLUS LE MÊME SON", async () => {
-    const douce = (await rendreSequence(notes, "FM/Oscillateurs", 80, 0, 0, "douce")).getChannelData(0);
-    const perc = (await rendreSequence(notes, "FM/Oscillateurs", 80, 0, 0, "percutante")).getChannelData(0);
+    const douce = (await rendreSequence(notes, "FM/Oscillateurs", 80, undefined, 0, 0, "douce")).getChannelData(0);
+    const perc = (await rendreSequence(notes, "FM/Oscillateurs", 80, undefined, 0, 0, "percutante")).getChannelData(0);
     let ecart = 0;
     for (let i = 0; i < douce.length; i++) ecart = Math.max(ecart, Math.abs(douce[i] - perc[i]));
     expect(ecart).toBeGreaterThan(0.05);
   });
 
   it("SANS CARACTÈRE, LE RENDU D'ORIGINE EST INCHANGÉ — les autres nœuds ne bougent pas", async () => {
-    const sans = (await rendreSequence(notes, "FM/Oscillateurs", 80, 0, 0)).getChannelData(0);
-    const brillante = (await rendreSequence(notes, "FM/Oscillateurs", 80, 0, 0, "brillante")).getChannelData(0);
+    const sans = (await rendreSequence(notes, "FM/Oscillateurs", 80, undefined, 0, 0)).getChannelData(0);
+    const brillante = (await rendreSequence(notes, "FM/Oscillateurs", 80, undefined, 0, 0, "brillante")).getChannelData(0);
     expect(sans.every((v, i) => v === brillante[i])).toBe(true);
   });
 
@@ -164,10 +164,10 @@ describe("le timbre de la synthèse FM", () => {
     // sur « douce » : le sinus n'était donc pas offert, et l'aurait-il été, il aurait rendu « douce ».
     // Offrir une valeur qui ne change rien est précisément ce que le contrat de composant interdit.
     const crete = (x: Float32Array) => { let m = 0; for (const v of x) m = Math.max(m, Math.abs(v)); return m; };
-    const pur = (await rendreSequence(notes, "FM/Oscillateurs", 80, 0, 0, "pur")).getChannelData(0);
+    const pur = (await rendreSequence(notes, "FM/Oscillateurs", 80, undefined, 0, 0, "pur")).getChannelData(0);
     expect(crete(pur), "le sinus doit rendre du son").toBeGreaterThan(0.01);
     for (const autre of ["douce", "brillante", "percutante"] as const) {
-      const x = (await rendreSequence(notes, "FM/Oscillateurs", 80, 0, 0, autre)).getChannelData(0);
+      const x = (await rendreSequence(notes, "FM/Oscillateurs", 80, undefined, 0, 0, autre)).getChannelData(0);
       let ecart = 0;
       for (let i = 0; i < pur.length; i++) ecart = Math.max(ecart, Math.abs(pur[i] - x[i]));
       expect(ecart, `« pur » rend le même son que « ${autre} »`).toBeGreaterThan(0.05);

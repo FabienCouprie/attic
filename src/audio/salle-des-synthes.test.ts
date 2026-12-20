@@ -162,7 +162,7 @@ describe("le retour sur deux voies", () => {
     const buffer = new AudioBuffer({ numberOfChannels: 2, length: g.length, sampleRate: SR });
     buffer.copyToChannel(g, 0);
     buffer.copyToChannel(d, 1);
-    const attendu = a.retourner(buffer);
+    const attendu = await a.retourner(buffer);
     const obtenu = await b.retournerDans({ gauche: g.slice(), droite: d.slice() });
     expect(obtenu.gauche.length).toBe(attendu.length);
     expect([obtenu.gauche, obtenu.droite].every((x, c) => x.every((v, i) => v === attendu.getChannelData(c)[i]))).toBe(true);

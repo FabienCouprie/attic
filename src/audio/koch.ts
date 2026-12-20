@@ -8,6 +8,7 @@ import { degresGammeMelodie } from "./generation-melodie";
 import { noteDeLaGammeLaPlusProche } from "./gammes";
 import { caractereOuSinus } from "./timbres";
 import { intervallesDaccord } from "./qualites-accords";
+import type { RenduCoopératif } from "./souffle-de-rendu";
 
 /**
  * L'accord du triangle de base, par son identifiant de `qualites-accords.ts`.
@@ -150,13 +151,14 @@ export function genererNotesKoch(options: OptionsArpegeKoch) {
 
 export async function genererArpegeKoch(
   options: OptionsArpegeKoch,
-  modeSynthese: "Automatique" | "FM/Oscillateurs" | "SoundFont" = "Automatique",
+  modeSynthese: "Automatique" | "FM/Oscillateurs" | "SoundFont",
+  cooperatif: RenduCoopératif | undefined,
 ): Promise<{ audio: AudioBuffer; notes: any[]; midiFile: File }> {
   const { notes } = genererNotesKoch(options);
   const midiFile = await appliquerInstrumentMidi(notesVersFichierMidi(notes, options.tempo), options.instrument ?? 0);
   const useSf2 = modeSynthese === "SoundFont" || (modeSynthese === "Automatique" && (globalThis as any).__attic_sf2__);
   const mode: "FM/Oscillateurs" | "SoundFont" = useSf2 ? "SoundFont" : "FM/Oscillateurs";
-  const audio = await rendreSequence(notes, mode, options.volume, options.instrument ?? 0, options.banque ?? 0, caractereOuSinus(options.timbre));
+  const audio = await rendreSequence(notes, mode, options.volume, cooperatif, options.instrument ?? 0, options.banque ?? 0, caractereOuSinus(options.timbre));
   return { audio, notes, midiFile };
 }
 
