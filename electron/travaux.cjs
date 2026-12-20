@@ -277,6 +277,19 @@ function inscrireTravail(enfant, { avecLaPage = false } = {}) {
 }
 
 /**
+ * Ceux qui tiennent de la memoire sans calculer, et qu une annulation concerne aussi.
+ *
+ * UN MOTEUR ONNX ENTRE DEUX PAS N A RIEN AU REGISTRE : sa demande est finie, la suivante n est pas arrivee.
+ * « Arreter » n y trouvait rien a tuer, et le modele restait en memoire. Voir `moteurs-a-part.cjs`.
+ *
+ * @type {Set<(proprietaire: unknown) => void>}
+ */
+const prevenus = new Set();
+
+/** Previent `faire` de chaque annulation, les travaux tues, avec la fenetre qui la demande. @param {(proprietaire: unknown) => void} faire */
+function aChaqueAnnulation(faire) { prevenus.add(faire); }
+
+/**
  * Tue ce qui tourne au nom de `proprietaire`, et rend combien. Sans proprietaire, tue tout.
  *
  * ON NE SE FIE PAS AU RETOUR DE `kill` : il dit qu un signal a ete POSTE, non que le processus est
@@ -290,6 +303,7 @@ function annulerLesTravaux(proprietaire) {
     if (!vise(enfant, proprietaire)) continue;
     try { tuerArbre(enfant); n += 1; } catch { /* deja mort : rien a faire */ }
   }
+  for (const faire of prevenus) faire(proprietaire);
   return n;
 }
 
@@ -367,7 +381,7 @@ function borneParDelai(enfant, delaiMs) {
 }
 
 module.exports = {
-  lancerTravail, inscrireTravail, annulerLesTravaux, travauxEnCours, avecProprietaire,
+  lancerTravail, inscrireTravail, aChaqueAnnulation, annulerLesTravaux, travauxEnCours, avecProprietaire,
   proprietaireCourant, pagePartie,
   arreterTousLesTravaux, arreterALaSortie, arreterAvecLaPage, borneParDelai,
 };

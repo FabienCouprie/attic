@@ -41,8 +41,8 @@ const OPERATIONS = {
     const ouvert = await require("./skytnt.cjs").ouvrirModele(dossier);
     return { fournisseur: ouvert.fournisseur, paquet: ouvert.paquet, dossier: ouvert.dossier };
   },
-  // LE PAQUET SE ROUVRE S'IL LE FAUT : « Arrêter » dans une autre fenêtre a pu relancer le processus depuis
-  // l'ouverture, et ce flux-ci n'y est encore pour rien.
+  // LE PAQUET SE ROUVRE S'IL LE FAUT : « Arrêter » dans une autre fenêtre, ou le temps passé sans calcul, a pu
+  // fermer le processus depuis l'ouverture, et ce flux-ci n'y est encore pour rien.
   "skytnt:demarrer": async (/** @type {{ dossier: string }} */ { dossier }) => {
     const { ouvrirModele, demarrer } = require("./skytnt.cjs");
     await ouvrirModele(dossier);

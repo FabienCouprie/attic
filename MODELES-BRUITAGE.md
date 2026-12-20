@@ -224,7 +224,7 @@ ramènerait à un export.
 
 | nœud | modèle | comment il tourne |
 | --- | --- | --- |
-| `bruitage-ia` | `stable-audio-3-small-sfx`, Stability Community | ONNX fp16 par `onnxruntime-node`, dans le processus principal, sur la carte ou le processeur |
+| `bruitage-ia` | `stable-audio-3-small-sfx`, Stability Community | ONNX fp16 par `onnxruntime-node`, dans son propre processus, sur la carte ou le processeur |
 | `tts-kokoro`, `tts-piper`, `tts-mms`, `tts-speecht5`, `tts-francais` | synthèse vocale | ONNX, workers dédiés |
 
 **AudioGen n'est pas de ceux-là**, contrairement à ce qu'on pourrait croire : c'est `musicgen` qui

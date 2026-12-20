@@ -8,7 +8,7 @@ import { createRequire } from "node:module";
 import { EventEmitter } from "node:events";
 
 const requerir = createRequire(import.meta.url);
-const { installerMoteursAPart, MOTEURS, SERVICE_DE_CALCUL } = requerir("./moteurs-a-part.cjs");
+const { installerMoteursAPart, MOTEURS, REPOS_MS, SERVICE_DE_CALCUL } =requerir("./moteurs-a-part.cjs");
 const { etatDuCalcul } = requerir("./calcul-automatique.cjs");
 const { detacher, GRAND } = requerir("./grands-tableaux.cjs");
 const { annulerLesTravaux, arreterAvecLaPage, avecProprietaire } = requerir("./travaux.cjs");
@@ -259,50 +259,89 @@ describe("la mort du processus", () => {
 });
 
 describe("une composition, qui garde un état entre deux pas", () => {
-  const demarrer = async (page: number, interne: number) => {
-    const p = depuis(page, () => demander("skytnt:demarrer", { dossier: "d" }));
+  const COMPOSITEURS = [
+    ["text2midi", "text2midi:encoder", "text2midi:pas"],
+    ["skytnt", "skytnt:demarrer", "skytnt:token"],
+    ["midigenai", "midigenai:demarrer", "midigenai:pas"],
+  ];
+  const demarrer = async (page: number, interne: number, canal = "skytnt:demarrer") => {
+    const p = depuis(page, () => demander(canal, { dossier: "d" }));
     await tour();
     enfants.at(-1)!.repondre({ numero: interne });
     return (await p as { numero: number }).numero;
   };
-  const pas = (page: number, numero: number) => depuis(page, () => demander("skytnt:token", { numero, jeton: 1 }));
+  const pas = (page: number, numero: number, canal = "skytnt:token") => depuis(page, () => demander(canal, { numero, jeton: 1 }));
+  /** La page rend son état, et l'enfant l'oublie. */
+  const rendre = async (page: number, numero: number) => {
+    const p = depuis(page, () => demander("skytnt:liberer", { numero }));
+    await tour();
+    enfants.at(-1)!.repondre(undefined);
+    await p;
+  };
 
-  it("« ARRÊTER » LAISSE FINIR UN PAS COURT, et garde le modèle ouvert", async () => {
-    const numero = await demarrer(1, 1);
-    const p = pas(1, numero);
+  it.each(COMPOSITEURS)("« ARRÊTER » EN PLEIN PAS ferme %s aussitôt", async (_moteur, ouvre, avance) => {
+    const numero = await demarrer(1, 1, ouvre);
+    const p = issue(pas(1, numero, avance));
     await tour();
     annulerLesTravaux(1);
-    await vi.advanceTimersByTimeAsync(400);
-    enfants[0].repondre({ logits: "fini" });
-    expect(await p).toEqual({ logits: "fini" });
-    await vi.advanceTimersByTimeAsync(5000);
-    expect(enfants[0].tue, "le délai d'un pas fini a tué le suivant").toBe(0);
-  });
-
-  it("MAIS COUPE CELUI QUI DÉPASSE SON DÉLAI", async () => {
-    const numero = await demarrer(1, 1);
-    const p = issue(pas(1, numero));
-    await tour();
-    annulerLesTravaux(1);
-    await vi.advanceTimersByTimeAsync(500);
-    expect(await p).toEqual({ erreur: "Calcul arrêté." });
+    expect(await Promise.race([p, tour().then(() => "le pas continue")])).toEqual({ erreur: "Calcul arrêté." });
     expect(enfants[0].tue).toBe(1);
+    expect(journal.map((l) => [l.niveau, l.cle])).toEqual([["info", "calcul.arret"]]);
   });
 
-  it("NE TERMINE PAS LE PROCESSUS OÙ UNE AUTRE FENÊTRE COMPOSE", async () => {
+  it.each(COMPOSITEURS)("« ARRÊTER » ENTRE DEUX PAS ferme %s de même, et la page qui ne le sait pas encore n'en ouvre pas un autre", async (moteur, ouvre, avance) => {
+    const numero = await demarrer(1, 1, ouvre);
+    const p = pas(1, numero, avance);
+    await tour();
+    enfants[0].repondre({ logits: 0 });
+    await p;
+    annulerLesTravaux(1);
+    expect(enfants[0].tue, "aucune demande à arrêter, et le modèle reste ouvert").toBe(1);
+    const tardif = issue(pas(1, numero, avance));
+    const rendu = depuis(1, () => demander(`${moteur}:liberer`, { numero }));
+    enfants[0].mourir(0);
+    expect(await tardif).toEqual({ erreur: "Calcul arrêté." });
+    expect(await rendu).toBeUndefined();
+    expect(enfants).toHaveLength(1);
+    expect(journal.map((l) => [l.niveau, l.cle]), "un arrêt demandé n'est ni une chute ni un échec").toEqual([["info", "calcul.arret.repos"]]);
+  });
+
+  it("LA COMPOSITION SUIVANTE ROUVRE LE MODÈLE, et l'ancien numéro n'atteint pas son état", async () => {
+    const avant = await demarrer(1, 1);
+    annulerLesTravaux(1);
+    enfants[0].mourir(0);
+    const apres = await demarrer(1, 1);
+    expect(enfants).toHaveLength(2);
+    expect(await issue(pas(1, avant))).toEqual({ erreur: "Calcul arrêté." });
+    const p = pas(1, apres);
+    await tour();
+    enfants[1].repondre({ logits: "neuf" });
+    expect(await p).toEqual({ logits: "neuf" });
+  });
+
+  it("NE TERMINE PAS LE PROCESSUS OÙ UNE AUTRE FENÊTRE COMPOSE, et le ferme quand elle a fini", async () => {
     const une = await demarrer(1, 1);
     const autre = await demarrer(2, 2);
     const p = issue(pas(1, une));
     await tour();
     annulerLesTravaux(1);
     await vi.advanceTimersByTimeAsync(5000);
-    expect(enfants[0].tue).toBe(0);
+    expect(enfants[0].tue, "en plein pas de celle qui arrête").toBe(0);
     enfants[0].repondre({ logits: "fini" });
     await p;
+    annulerLesTravaux(1);
+    expect(enfants[0].tue, "entre deux pas").toBe(0);
+    await rendre(1, une);
     const q = pas(2, autre);
     await tour();
     enfants[0].repondre({ logits: "la deuxième continue" });
     expect(await q).toEqual({ logits: "la deuxième continue" });
+    await vi.advanceTimersByTimeAsync(10 * REPOS_MS);
+    expect(enfants[0].tue, "son état est tenu, même sans un pas").toBe(0);
+    await rendre(2, autre);
+    await vi.advanceTimersByTimeAsync(REPOS_MS);
+    expect(enfants[0].tue, "elle a fini, et le modèle reste en mémoire").toBe(1);
+    expect(journal.map((l) => l.cle)).toEqual(["calcul.repos"]);
   });
 
   it("APRÈS UNE RELANCE, LE NUMÉRO D'AVANT NE DÉSIGNE PAS L'ÉTAT D'UNE AUTRE FENÊTRE", async () => {
@@ -330,7 +369,6 @@ describe("une composition, qui garde un état entre deux pas", () => {
     const p = issue(pas(1, numero));
     await tour();
     annulerLesTravaux(1);
-    await vi.advanceTimersByTimeAsync(500);
     await p;
     const rendu = demander("skytnt:liberer", { numero });
     enfants[0].mourir(0);
@@ -351,8 +389,131 @@ describe("une composition, qui garde un état entre deux pas", () => {
     const p = issue(pas(1, une));
     await tour();
     annulerLesTravaux(1);
-    await vi.advanceTimersByTimeAsync(500);
     expect(enfants[0].tue).toBe(1);
     await p;
+  });
+
+  it("ET CELUI QU'ELLE OUVRAIT EN PARTANT, que personne ne rendrait", async () => {
+    const contenu = Object.assign(new EventEmitter(), { id: 12 });
+    app.emit("web-contents-created", {}, contenu);
+    const autre = await demarrer(1, 1);
+    const p = issue(depuis(12, () => demander("skytnt:demarrer", { dossier: "d" })));
+    await tour();
+    contenu.emit("did-navigate");
+    expect(enfants[0].tue, "l'autre fenêtre compose").toBe(0);
+    enfants[0].repondre({ numero: 2 });
+    await p;
+    await tour();
+    expect(enfants[0].demandes.at(-1)).toMatchObject({ canal: "skytnt:liberer", options: { numero: 2 } });
+    enfants[0].repondre(undefined);
+    await rendre(1, autre);
+    await vi.advanceTimersByTimeAsync(REPOS_MS);
+    expect(enfants[0].tue, "un état sans page garde le modèle en mémoire").toBe(1);
+  });
+});
+
+describe("un moteur qui ne calcule plus", () => {
+  /** Un calcul entier : demandé, fait par le processus du moment, rendu. */
+  const calculer = async (page = 1) => {
+    const p = depuis(page, bruit);
+    await tour();
+    enfants.at(-1)!.repondre("fait");
+    expect(await p).toBe("fait");
+  };
+  const CALCULS: Record<string, string> = {
+    demucs: "demucs:separer", "stable-audio-3": "stable-audio-3:generer", esthetique: "esthetique:noter-tranche",
+    "sdxs-image": "sdxs-image:generer", text2midi: "text2midi:ouvrir", skytnt: "skytnt:ouvrir", midigenai: "midigenai:ouvrir",
+  };
+
+  it.each(Object.keys(MOTEURS))("FERME %s après le délai, et le journal n'y voit pas une chute", async (moteur) => {
+    const p = demander(CALCULS[moteur], {});
+    await tour();
+    expect(enfants[0].service).toBe(SERVICE_DE_CALCUL + moteur);
+    enfants[0].repondre({});
+    await p;
+    await vi.advanceTimersByTimeAsync(REPOS_MS - 1);
+    expect(enfants[0].tue, "fermé avant l'heure").toBe(0);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(enfants[0].tue, "le modèle reste en mémoire").toBe(1);
+    enfants[0].mourir(0);
+    expect(journal.map((l) => [l.niveau, l.cle])).toEqual([["info", "calcul.repos"]]);
+    expect(journal[0].message).toContain(`${REPOS_MS / 1000} s`);
+  });
+
+  it("LE CALCUL SUIVANT ROUVRE LE MODÈLE", async () => {
+    await calculer();
+    await vi.advanceTimersByTimeAsync(REPOS_MS);
+    enfants[0].mourir(0);
+    await calculer();
+    expect(enfants).toHaveLength(2);
+  });
+
+  it("UNE BOUCLE DE VINGT PASSES N'OUVRE LE MODÈLE QU'UNE FOIS, quand chaque passe fait autre chose entre-temps", async () => {
+    for (let passe = 0; passe < 20; passe++) {
+      await calculer();
+      await vi.advanceTimersByTimeAsync(REPOS_MS - 1);
+    }
+    expect(enfants).toHaveLength(1);
+    expect(enfants[0].tue).toBe(0);
+  });
+
+  it("NE COUPE NI UN CALCUL PLUS LONG QUE LE DÉLAI, ni la demande qui attend derrière lui", async () => {
+    await calculer();
+    const un = bruit();
+    const deux = bruit();
+    await vi.advanceTimersByTimeAsync(10 * REPOS_MS);
+    expect(enfants[0].tue, "en plein calcul").toBe(0);
+    enfants[0].repondre("un");
+    expect(await un).toBe("un");
+    await vi.advanceTimersByTimeAsync(10 * REPOS_MS);
+    expect(enfants[0].tue, "la seconde calculait").toBe(0);
+    enfants[0].repondre("deux");
+    expect(await deux).toBe("deux");
+  });
+
+  it("LA DEMANDE QUI ARRIVE PENDANT QU'IL SE FERME est servie par un autre", async () => {
+    await calculer();
+    await vi.advanceTimersByTimeAsync(REPOS_MS);
+    expect(enfants[0].tue).toBe(1);
+    const p = bruit();
+    await tour();
+    expect(enfants[0].demandes, "demandé à un processus terminé").toHaveLength(1);
+    enfants[0].mourir(0);
+    await tour();
+    enfants[1].repondre("servi");
+    expect(await p).toBe("servi");
+  });
+
+  it("UN TÉLÉCHARGEMENT DE MODÈLE PLUS LONG QUE LE DÉLAI est suivi de son calcul", async () => {
+    await calculer();
+    const p = depuis(1, async () => {
+      await new Promise((r) => { setTimeout(r, 3 * REPOS_MS); });
+      return bruit();
+    });
+    await vi.advanceTimersByTimeAsync(REPOS_MS);
+    enfants[0].mourir(0);
+    await vi.advanceTimersByTimeAsync(2 * REPOS_MS);
+    enfants[1].repondre("calculé");
+    expect(await p).toBe("calculé");
+  });
+
+  it("« ARRÊTER » LE FERME SANS ATTENDRE LE DÉLAI, pour la fenêtre qui s'en est servie la dernière", async () => {
+    await calculer(21);
+    await calculer(22);
+    annulerLesTravaux(21);
+    expect(enfants[0].tue, "le modèle sert à la deuxième fenêtre").toBe(0);
+    annulerLesTravaux(22);
+    expect(enfants[0].tue).toBe(1);
+    enfants[0].mourir(0);
+    await vi.advanceTimersByTimeAsync(2 * REPOS_MS);
+    expect(journal.map((l) => l.cle), "fermé deux fois").toEqual(["calcul.arret.repos"]);
+  });
+
+  it("À LA FERMETURE D'ATTIC, le délai en cours ne laisse rien derrière lui", async () => {
+    await calculer();
+    app.emit("will-quit");
+    await vi.advanceTimersByTimeAsync(2 * REPOS_MS);
+    expect(enfants[0].tue).toBe(1);
+    expect(journal).toEqual([]);
   });
 });
