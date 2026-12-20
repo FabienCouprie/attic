@@ -30,12 +30,29 @@ function monter(o: { sortieDuCorps?: boolean; valeur?: unknown; transposition?: 
     a("e1", "src", "d"), a("e2", "d", "tr"), a("e3", "tr", "f"), a("e4", "f", "ec"),
     ...(o.sortieDuCorps ? [a("e5", "tr", "vu")] : []),
   ];
+  return preparer(noeuds, aretes, o.valeur);
+}
+
+/**
+ * Une boucle dont le composant `x` reçoit deux câbles du corps, de `t` et de `u`, posés dans l'ordre donné :
+ * « t@0 » est le câble de `t` vers l'entrée 0 de `x`.
+ */
+function monterDeuxCables(...ordre: string[]) {
+  return preparer(
+    [n("src", "generateur-frequence"), n("d", FICHE_DEBUT, { Tours: 2 }), n("t", "transposition"), n("u", "transposition"), n("x", "melange"), n("f", FICHE_FIN)],
+    [a("e1", "src", "d"), a("e2", "d", "t"), a("e3", "d", "u"), a("e4", "x", "f"),
+      ...ordre.map((c) => { const [de, entree] = c.split("@"); return a(`e-${c}`, de, "x", 0, Number(entree)); })],
+  );
+}
+
+/** La boucle dépliée, et le moteur d'un run qui n'a encore rien rangé. */
+function preparer(noeuds: NoeudG[], aretes: AreteG[], valeur?: unknown) {
   const r = deplierBoucles(noeuds, aretes, rolesDEssai);
   const cache = new Map<string, CacheDeFin>();
   const jamais = new Set<string>();
   const m: MoteurDuRun = {
     noeuds: r.noeuds, aretes: r.aretes, cache, reglages: REGLAGES, toursDesCopies: r.toursDesCopies,
-    resultats: new Map<string, unknown[]>([["src", [o.valeur ?? "un son de 2 s"]]]),
+    resultats: new Map<string, unknown[]>([["src", [valeur ?? "un son de 2 s"]]]),
     jamaisCache: (id) => jamais.has(id),
   };
   const boucle = r.depliees[0];
@@ -149,6 +166,51 @@ describe("le saut d'une boucle", () => {
     expect(peutSauterLaBoucle(x.boucle, x.m, new Set())).toBe(true);
     x.cache.set("f", { ...neuve, hashEntree: `${ancienne},une-autre-source` });
     expect(peutSauterLaBoucle(x.boucle, x.m, new Set())).toBe(false);
+  });
+});
+
+describe("l'ordre des câbles dans le corps", () => {
+  /** La boucle finie sous `avant`, retrouvée câblée comme `apres` : se saute-t-elle ? */
+  const seSaute = (avant: string[], apres: string[]) => {
+    const x = monterDeuxCables(...apres);
+    x.cache.set("f", finAyantTourne(monterDeuxCables(...avant)));
+    return peutSauterLaBoucle(x.boucle, x.m, new Set());
+  };
+
+  it("DEUX CÂBLES D'UNE MÊME ENTRÉE INTERVERTIS la font recalculer : le composant les lit dans cet ordre", () => {
+    expect(seSaute(["t@0", "u@0"], ["t@0", "u@0"]), "le même câblage se saute").toBe(true);
+    expect(seSaute(["t@0", "u@0"], ["u@0", "t@0"])).toBe(false);
+    expect(seSaute(["u@0", "t@0"], ["t@0", "u@0"])).toBe(false);
+  });
+
+  it("MAIS PAS LES MÊMES CÂBLES POSÉS DANS UN AUTRE ORDRE SUR DEUX ENTRÉES : rien ne change à ce qu'il reçoit", () => {
+    expect(seSaute(["t@0", "u@1"], ["u@1", "t@0"])).toBe(true);
+    expect(seSaute(["t@0", "u@1"], ["t@1", "u@0"]), "intervertis d'une entrée à l'autre, si").toBe(false);
+  });
+});
+
+describe("une empreinte écrite avant que l'ordre des câbles n'y entre, le 2026-12-20", () => {
+  // Relevées sur le code d'avant : c'est ce que porte un paquet `.attic` déjà enregistré.
+  // La seconde y valait pour les deux ordres, et c'était le défaut.
+  const UN_CABLE_PAR_ENTREE = "1452c23aig6";
+  const DEUX_SUR_LA_MEME = "1cxr69ehgi5";
+
+  it("SE RETROUVE quand aucune entrée du corps ne reçoit plusieurs câbles : la boucle du paquet se saute", () => {
+    const x = monter();
+    x.cache.set("f", { ...finAyantTourne(x), empreinteBoucle: UN_CABLE_PAR_ENTREE });
+    expect(empreinteDeBoucle(x.boucle, x.m)).toBe(UN_CABLE_PAR_ENTREE);
+    expect(peutSauterLaBoucle(x.boucle, x.m, new Set())).toBe(true);
+  });
+
+  it("NE SE RETROUVE DANS AUCUN ORDRE quand une entrée en reçoit deux : elle ne dit pas lequel a été joué", () => {
+    for (const ordre of [["t@0", "u@0"], ["u@0", "t@0"]]) {
+      const x = monterDeuxCables(...ordre);
+      x.cache.set("f", { ...finAyantTourne(x), empreinteBoucle: DEUX_SUR_LA_MEME });
+      expect(peutSauterLaBoucle(x.boucle, x.m, new Set()), ordre.join(" puis ")).toBe(false);
+      // Recalculée une fois, la fin range l'empreinte neuve, et la boucle se saute de nouveau.
+      x.cache.set("f", finAyantTourne(x));
+      expect(peutSauterLaBoucle(x.boucle, x.m, new Set())).toBe(true);
+    }
   });
 });
 

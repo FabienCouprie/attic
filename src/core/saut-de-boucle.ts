@@ -86,6 +86,21 @@ const aretesDeLaBoucle = (b: BoucleDepliee, aretes: readonly AreteG[], corps: Re
  *
  * ELLE NE DÉPEND QUE DE CE QUI DÉCIDE DE CE QUE REND LA FIN : les réglages et le tour de chaque copie,
  * les réglages de la fin, le câblage du corps, et l'empreinte de chaque valeur qui entre du dehors.
+ *
+ * LE CÂBLAGE DU CORPS COMPREND L'ORDRE DES CÂBLES D'UNE MÊME ENTRÉE, depuis le 2026-12-20. Les parties sont
+ * triées, et cet ordre s'y perdait. MESURÉ : dans une boucle de séquences, « t puis u » recâblé « u puis
+ * t » sur un « Réunir des voix » gardait son empreinte, et la boucle sautée rendait les voix de l'ancien
+ * câblage. C'est la règle d'un nœud seul, et c'est `empreinteEntrees` qui la tient : l'ordre compte sur
+ * une même entrée, et non entre deux entrées différentes.
+ *
+ * L'ORDRE N'Y ENTRE QUE POUR UNE COPIE DONT UNE ENTRÉE REÇOIT PLUSIEURS CÂBLES : partout ailleurs
+ * l'empreinte reste celle d'avant, et la boucle d'un paquet `.attic` déjà écrit se saute encore. Quand il
+ * y entre, l'ancienne empreinte ne se retrouve pas et la boucle se recalcule une fois : elle ne disait pas
+ * dans quel ordre son résultat avait été joué.
+ *
+ * UNE FIN DE BOUCLE REÇOIT UN CÂBLE PAR TOUR. Celle de cette boucle-ci n'est pas du nombre :
+ * `peutSauterLaBoucle` compare son câblage à part. Celle d'une boucle emboîtée, recopiée dans le corps,
+ * en est : l'extérieure d'un paquet d'avant se recalcule donc une fois, elle aussi.
  */
 export function empreinteDeBoucle(b: BoucleDepliee, m: MoteurDuRun): string | null {
   const corps = new Set(b.copies);
@@ -93,13 +108,19 @@ export function empreinteDeBoucle(b: BoucleDepliee, m: MoteurDuRun): string | nu
   const reglagesDe = (id: string) => empreinteParametres((parId.get(id)?.data ?? {}) as Record<string, unknown>);
   const parties = [`r ${m.reglages}`, `f ${b.finId} ${reglagesDe(b.finId)}`];
   for (const id of corps) parties.push(`n ${id} ${reglagesDe(id)} ${m.toursDesCopies.get(id) ?? ""}`);
-  for (const a of aretesDeLaBoucle(b, m.aretes, corps)) {
+  const aretes = aretesDeLaBoucle(b, m.aretes, corps);
+  const entreesVues = new Set<string>(), aPlusieursCables = new Set<string>();
+  for (const a of aretes) {
     const lien = `${a.source}[${a.sourceHandle ?? ""}]>${a.target}[${a.targetHandle ?? ""}]`;
+    const entree = `${a.target}[${indexDe(a.targetHandle, "in:-1")}]`;
+    if (corps.has(a.target) && entreesVues.has(entree)) aPlusieursCables.add(a.target);
+    entreesVues.add(entree);
     if (corps.has(a.source)) { parties.push(`i ${lien}`); continue; }
     const valeurs = m.resultats.get(a.source);
     if (!valeurs) return null;
     parties.push(`e ${lien} ${empreinteValeur(valeurs[indexDe(a.sourceHandle, "out:0")] ?? null)}`);
   }
+  for (const id of aPlusieursCables) parties.push(`o ${id} ${empreinteEntrees(id, aretes)}`);
   return hacher(parties.sort().join("\n"));
 }
 
