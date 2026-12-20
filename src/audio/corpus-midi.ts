@@ -14,7 +14,7 @@
 // batterie. L'écriture d'une voix pose ce bend depuis le 2026-12-05, et la lecture l'ignorait : une
 // pièce à 60,5 relue d'un fichier écrit ici revenait à 61.
 
-import { parseMidi } from "midi-file";
+import { parseMidi } from "./lire-midi";
 import { fusionnerMidis, notesVersFichierMidi } from "./midi-ecriture";
 import { CONTROLEURS_DE_HAUTEUR, ecartAuTick, ecartsParCanal, type ReglageHauteur } from "./midi-pitch-bend";
 import { CANAL_PERCUSSION } from "./batterie-midi";

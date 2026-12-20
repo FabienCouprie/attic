@@ -11,7 +11,7 @@ import { langueCourante, traduire } from "../i18n";
 import { hasardDuNoeud } from "../core";
 import { genererModulationSynth, genererPluckSynth, rendreBatterieMidi } from "../audio/tone-synths";
 import { analyserMidi } from "../audio/midi";
-import { parseMidi } from "midi-file";
+import { parseMidi } from "../audio/lire-midi";
 import { avecDoc } from "./notices";
 import { hauteurOuRefus, nomAnglais } from "../audio/noms-de-notes";
 import { notesDuMidi } from "../audio/midi";

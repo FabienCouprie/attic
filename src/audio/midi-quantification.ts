@@ -4,7 +4,8 @@
 // de calcul n'a ete retouchee au passage. La transposition au centième et le canal 10 laissé en
 // place datent du 2026-12-05 : voir `transposerEtQuantifier`.
 
-import { parseMidi, writeMidi } from "midi-file";
+import { writeMidi } from "midi-file";
+import { parseMidi } from "./lire-midi";
 import { comparerEvenementsMidi } from "./midi-ordre";
 import { CANAL_PERCUSSIONS, desaccorderParBend, type Desaccord, type EvenementMidi } from "./midi-pitch-bend-ecriture";
 

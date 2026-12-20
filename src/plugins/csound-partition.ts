@@ -8,7 +8,7 @@
 // éprouvées contre les valeurs de Csound lui-même (`cpspch(8.00)` = 261,63 Hz, `cpsoct(8.75)` = 440).
 
 import { fiche } from "./fiche";
-import { parseMidi } from "midi-file";
+import { parseMidi } from "../audio/lire-midi";
 import type { FicheAudio } from "../audio/types-domaine";
 import { traduire, langueCourante } from "../i18n";
 import { avecDoc } from "./notices";

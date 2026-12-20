@@ -10,7 +10,8 @@
 // résolution, ses pistes, ses canaux, ses programmes et sa carte des tempos, lue par
 // `temposDuFichier` (`audio/midi-lecture-sequence.ts`). Seules ses notes changent.
 
-import { parseMidi, writeMidi, type MidiEvent } from "midi-file";
+import { writeMidi, type MidiEvent } from "midi-file";
+import { parseMidi } from "./lire-midi";
 import { comparerEvenementsMidi } from "./midi-ordre";
 import type { ChangementDeTempo } from "./midi-lecture-sequence";
 

@@ -11,7 +11,8 @@
 // UNE HARMONIE VENUE D'AILLEURS se lit aussi : ses accords sont les notes qui partent ensemble, triées,
 // et chacun dure jusqu'au départ du suivant ; sans marqueur, le morceau n'a qu'une section.
 
-import { parseMidi, writeMidi, type MidiEvent } from "midi-file";
+import { writeMidi, type MidiEvent } from "midi-file";
+import { parseMidi } from "./lire-midi";
 import { comparerEvenementsMidi } from "./midi-ordre";
 import { DO_CENTRAL_MIDI, MARQUEUR_SECTION } from "./soundhelix-harmonie-midi";
 

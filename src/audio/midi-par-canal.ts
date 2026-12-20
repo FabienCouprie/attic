@@ -12,7 +12,8 @@
 // messages système exclusifs et la fin de piste. Un méta-événement « préfixe de canal » porte un
 // canal, et il suit le sien.
 
-import { parseMidi, writeMidi } from "midi-file";
+import { writeMidi } from "midi-file";
+import { parseMidi } from "./lire-midi";
 
 type Evt = { deltaTime: number; type: string; channel?: number; [k: string]: unknown };
 type Midi = { header: { format: number; numTracks: number; ticksPerBeat?: number }; tracks: Evt[][] };

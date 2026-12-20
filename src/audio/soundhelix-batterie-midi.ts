@@ -6,7 +6,8 @@
 // reçoit le millième qui la rend à sa vélocité MIDI, si bien qu'un fichier relu puis récrit garde
 // chacune de ses notes à l'identique.
 
-import { parseMidi, writeMidi, type MidiEvent } from "midi-file";
+import { writeMidi, type MidiEvent } from "midi-file";
+import { parseMidi } from "./lire-midi";
 import { comparerEvenementsMidi } from "./midi-ordre";
 import { velociteMidi } from "./soundhelix-midi";
 import { placerAuGroove, type NoteBatterie } from "./soundhelix-batterie";

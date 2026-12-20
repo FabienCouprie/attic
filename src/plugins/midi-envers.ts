@@ -10,7 +10,7 @@ import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
 import { traduire } from "../i18n";
 import { avecDoc } from "./notices";
-import { parseMidi } from "midi-file";
+import { parseMidi } from "../audio/lire-midi";
 import { ErreurAnnulation } from "../core/annulation";
 import { respirer } from "../core/respirer";
 import { analyserMidi } from "../audio";

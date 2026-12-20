@@ -3,7 +3,7 @@
 // Une part de ce qui tenait dans un seul fichier, decoupee selon ses dependances. Aucune ligne
 // de calcul n'a ete retouchee au passage.
 
-import { parseMidi } from "midi-file";
+import { parseMidi } from "./lire-midi";
 import { CONTROLEURS_DE_HAUTEUR, ecartAuTick, ecartsParCanal, type ReglageHauteur } from "./midi-pitch-bend";
 import { instrumentAuTick, instrumentsParCanal, type ReglageInstrument } from "./midi-programmes";
 

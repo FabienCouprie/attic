@@ -34,7 +34,8 @@
 // le reste par le pitch bend des canaux rendus. Un canal n'a qu'une molette : deux entrées qui s'y
 // retrouvent se la partagent, et le bilan le dit aussi.
 
-import { parseMidi, writeMidi } from "midi-file";
+import { writeMidi } from "midi-file";
+import { parseMidi } from "./lire-midi";
 import { VOLUME_PAR_DEFAUT } from "./sf2-controleurs";
 import { comparerEvenementsMidi } from "./midi-ordre";
 import { fusionnerMidis } from "./midi-ecriture";

@@ -23,7 +23,8 @@
 // L'ENTRÉE « TEMPO » EXISTE POUR QUE LE CHIFFRE VIENNE D'AILLEURS. Un détecteur de tempo le rend
 // sur un port de contrôle ; le brancher ici évite de recopier à la main un nombre qui se mesure.
 import { fiche } from "./fiche";
-import { parseMidi, writeMidi } from "midi-file";
+import { writeMidi } from "midi-file";
+import { parseMidi } from "../audio/lire-midi";
 import { analyserMidi } from "../audio/midi";
 import { bpmInitial } from "../audio/midi-ecriture";
 import { mesurerAlignement, reancrerTempo } from "../audio/tempo-reancrage";

@@ -18,7 +18,8 @@
 //    autre genre, un kit, où une touche est un son et non une hauteur.
 //  · LES CANAUX SE COMPTENT DE 1 À 16 pour qui les lit, de 0 à 15 dans les octets. Les paramètres du
 //    nœud parlent la langue de l'utilisateur, et la conversion se fait ici, une fois.
-import { parseMidi, writeMidi } from "midi-file";
+import { writeMidi } from "midi-file";
+import { parseMidi } from "./lire-midi";
 
 /** Le canal de percussion du General MIDI, en numérotation humaine. */
 export const CANAL_BATTERIE_HUMAIN = 10;

@@ -20,7 +20,8 @@
 // LES NOTES À CHEVAL SUR UN BORD (D4), LE PLACEMENT (D5) ET LE CHOIX DES PASSAGES (D8) sont la règle
 // commune au MIDI et à la séquence, écrite dans `zones-passages.ts` ; ce module la lit en ticks.
 
-import { parseMidi, writeMidi } from "midi-file";
+import { writeMidi } from "midi-file";
+import { parseMidi } from "./lire-midi";
 import { resoudreRecouvrements, type EvenementTick } from "./midi-recouvrement";
 import type { Zone } from "./dosage";
 import { appliquerEtat, canauxDe, etatVide, pedaleDe, rappelEtat, type EtatPiste } from "./zones-midi-etat";

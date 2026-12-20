@@ -13,7 +13,8 @@
 // Décision de Fabien du 2026-11-30 : le placement des voix passe par le MIDI, par un nœud posé à la
 // fin de la chaîne de chaque voix, qu'on garde ou qu'on retire.
 
-import { parseMidi, writeMidi } from "midi-file";
+import { writeMidi } from "midi-file";
+import { parseMidi } from "./lire-midi";
 
 /** Le numéro du contrôleur de panoramique. */
 export const CONTROLEUR_PANORAMIQUE = 10;

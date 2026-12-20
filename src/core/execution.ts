@@ -291,7 +291,10 @@ export function enregistrerLEchec(n: NoeudQuiATourne, e: unknown, p: PretsDuReto
   p.noeudsEnErreur.add(nodeId);
   p.resultats.set(nodeId, [null]);
   // LE DOMAINE DIT LA CAUSE quand il la reconnaît ; la console garde l'exception telle quelle.
-  const message = servicesDomaine().messageDEchec(e) ?? (e as { message?: unknown } | null | undefined)?.message;
+  // UNE BIBLIOTHÈQUE PEUT LEVER UN TEXTE, et non une erreur : il est alors la cause. Mesuré le 2026-12-20,
+  // un fichier qui n'était pas du MIDI laissait un nœud rouge sans un mot.
+  const message = servicesDomaine().messageDEchec(e)
+    ?? (typeof e === "string" ? e : (e as { message?: unknown } | null | undefined)?.message);
   p.poserStatut(nodeId, "erreur", message ? String(message) : undefined);
   p.marquerMetaEnEchec(nodeId, node.data.ficheId as string);
   ajouterTemps(p, nodeId, elapsed);

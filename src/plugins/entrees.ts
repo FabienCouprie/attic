@@ -190,7 +190,7 @@ const entrees: FicheAudio[] = [
       const sf2 = sf2Chargee();
       if (sf2) {
         ctx.onProgress(traduire("progress.rendu_soundfont"));
-        const { parseMidi } = await import("midi-file");
+        const { parseMidi } = await import("../audio/lire-midi");
         const parsed = parseMidi(midiBytes);
         const { notes, dureeTotale, canauxInstrument } = analyserMidi(parsed);
         const sr = frequenceDeTravail();

@@ -1,7 +1,7 @@
 // audio/echecs-lisibles.test.ts — Les deux refus de Web Audio vus le 2026-12-13, dits par leur cause.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { messageLisibleDeLAudio } from "./echecs-lisibles";
+import { ECHANTILLONS_REFUSES, messageLisibleDeLAudio, refuserTropLong } from "./echecs-lisibles";
 
 /** Le message que Chromium a levé, mot pour mot, sur un écho ping-pong page pleine. */
 const TAMPON_REFUSE = "Failed to execute 'startRendering' on 'OfflineAudioContext': startRendering failed to create AudioBuffer(2, 286650, 44100)";
@@ -31,6 +31,21 @@ describe("les échecs de Web Audio", () => {
     // Une longueur invalide n'est pas un manque de mémoire, et une autre erreur du même texte non plus.
     expect(messageLisibleDeLAudio(new RangeError("Invalid array buffer length"))).toBeNull();
     expect(messageLisibleDeLAudio(new Error("Array buffer allocation failed"))).toBeNull();
+  });
+
+  it("UN TAMPON REFUSÉ PAR SON CONSTRUCTEUR dit trop long, ou la mémoire, et jamais une durée tirée de son compte", () => {
+    const refuse = (n: number) => messageLisibleDeLAudio(
+      new DOMException(`Failed to construct 'AudioBuffer': createBuffer(2, ${n}, 44100) failed.`, "NotSupportedError"));
+    // Douze heures, le message vu dans Electron sur un fichier MIDI abîmé.
+    expect(refuse(1905120000)).toContain("plus long que ce qu'un tampon audio peut tenir, 6 h 45 min au plus à 44,1 kHz");
+    expect(refuse(ECHANTILLONS_REFUSES)).toContain("plus long");
+    expect(refuse(ECHANTILLONS_REFUSES - 1)).toContain("la mémoire de la page est sans doute pleine");
+    expect(refuse(ECHANTILLONS_REFUSES - 1)).not.toContain("44,1 kHz");
+  });
+
+  it("UNE LONGUEUR QU'AUCUN TAMPON NE TIENT SE REFUSE D'AVANCE, où Chromium la ramène sur 32 bits sans un mot", () => {
+    expect(() => refuserTropLong(2 ** 32 + 44100, 44100)).toThrow("6 h 45 min au plus à 44,1 kHz");
+    expect(() => refuserTropLong(ECHANTILLONS_REFUSES - 1, 44100)).not.toThrow();
   });
 
   it("EN ANGLAIS aussi", () => {

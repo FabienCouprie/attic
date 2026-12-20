@@ -4,7 +4,8 @@
 // liste par piste, chaque événement mêlant notes et méta-événements. On passe par `midi-file`, déjà
 // employé par le dépôt, et l'on refait les deux conversions que `MIDI.py` faisait : fusion d'une
 // note en un seul événement à sa fin, et éclatement d'une note en note_on et note_off à l'écriture.
-import { parseMidi, writeMidi } from "midi-file";
+import { writeMidi } from "midi-file";
+import { parseMidi } from "../lire-midi";
 import type { EvenementScore, Score } from "./constantes";
 
 type EvenementMidi = Record<string, unknown>;

@@ -33,7 +33,8 @@
 // LA PÉDALE DE MAINTIEN EST UN RÉGLAGE COMME UN AUTRE : elle est enfoncée sur les mêmes passages. La
 // convertir en durées ferait partir ensemble toutes les notes d'un arpège tenu, puisqu'elles finissent ensemble.
 
-import { parseMidi, writeMidi } from "midi-file";
+import { writeMidi } from "midi-file";
+import { parseMidi } from "./lire-midi";
 import { CANAL_PERCUSSIONS } from "./midi-pitch-bend-ecriture";
 import { comparerEvenementsMidi } from "./midi-ordre";
 import { instrumentAuTick, instrumentsParCanal, type ReglageInstrument } from "./midi-programmes";

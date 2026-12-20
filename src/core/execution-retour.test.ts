@@ -9,6 +9,9 @@
 // L'HORLOGE ET LA CONSOLE SONT ESPIONNÉES, et c'est ce qui tient l'ordre : chaque `performance.now()`
 // rend la valeur suivante d'un compteur, de sorte qu'un appel de plus ou de moins décale tous les
 // temps rangés, et chaque avertissement ou erreur est relevé avec ses arguments.
+//
+// UN TEXTE LEVÉ N'EST PLUS DANS LES SITUATIONS DU TÉMOIN depuis le 2026-12-20 : l'ancien bloc en perdait la cause,
+// le moteur la dit désormais, et un cas à lui le tient.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { enregistrerLEchec, enregistrerLeRetour, estResultatEnErreur, type PretsDuRetour, type QuestionsDuRetour, type RetourDeNoeud } from "./execution";
@@ -200,7 +203,7 @@ const SITUATIONS: [string, Situation][] = [
   ["un échec déclaré", { executer: async () => ({ valeurs: [son("x")], erreur: true, message: "refusé" }) }],
   ["un nœud sans sortie", { fiche: "muet", executer: async () => ({ valeurs: [] }) }],
   ["une exception de l'exécuteur", { executer: async () => { throw new Error("boum"); } }],
-  ["une exception qui n'est pas une erreur", { executer: async () => { throw "texte nu"; } }],
+  ["une exception qui n'est pas une erreur", { executer: async () => { throw 42; } }],
   ["une conversion qui lève", { conversionLeve: true, executer: async () => ({ valeurs: [son("x")] }) }],
   ["un jeton périmé", { jeton: { generation: 7, perime: () => true }, executer: async () => ({ valeurs: [son("x")] }) }],
   ["un jeton frais", { jeton: { generation: 8, perime: () => false }, executer: async () => ({ valeurs: [son("x")] }) }],
@@ -262,6 +265,13 @@ describe("le retour d'un exécuteur", () => {
       expect(typeof x.statuts[0]?.[3]).toBe("string");
       expect(x.cache.size).toBe(0);
     }
+  });
+
+  it("UN TEXTE LEVÉ EST LA CAUSE : des bibliothèques lèvent une chaîne, et le nœud rougissait sans un mot", async () => {
+    const s: Situation = { executer: async () => { throw "Bad MIDI file."; } };
+    const x = monter(s);
+    await nouveau(s, x);
+    expect(x.statuts[0]).toEqual(["statut", "fx", "erreur", "Bad MIDI file."]);
   });
 
   it("LE DOMAINE DIT LA CAUSE D'UN ÉCHEC QU'IL RECONNAÎT, la console garde l'exception telle quelle", async () => {

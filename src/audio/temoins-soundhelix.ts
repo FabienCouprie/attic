@@ -26,7 +26,7 @@
 // LA LECTURE EST STRICTE. Une ligne qu'elle ne reconnaît pas la fait lever, avec son numéro : un
 // témoin mal lu qui passerait pour vide ferait passer au vert n'importe quel nœud.
 
-import { parseMidi } from "midi-file";
+import { parseMidi } from "./lire-midi";
 
 /** Une entrée de séquence, posée à son tic. `hauteur` vaut `null` pour un silence. */
 export interface EntreeTemoin {
