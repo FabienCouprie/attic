@@ -15,6 +15,7 @@ import { frequenceDeTravail } from "./frequence-de-travail";
 import { traduire } from "../i18n";
 import { frequenceDeNoteMidi } from "./commun";
 import { demiTonDeCle } from "./cles";
+import { enveloppeDeNote } from "./enveloppe-de-note";
 
 export interface ConfigMultiReservoir {
   cle: string;
@@ -211,7 +212,7 @@ export function genererMultiReservoir(config: ConfigMultiReservoir): MultiReserv
       const debutEch = Math.floor(n.debut * sr);
       const finEch = Math.min(debutEch + Math.ceil(n.duree * sr), len);
       const dureeNote = (finEch - debutEch) / sr;
-      const a = 0.005, d = 0.05, s = 0.7, r = 0.05;
+      const enveloppe = enveloppeDeNote(dureeNote, { a: 0.005, d: 0.05, sVal: 0.7, r: 0.05 });
 
       for (let i = debutEch; i < finEch; i++) {
         const t = (i - debutEch) / sr;
@@ -223,13 +224,7 @@ export function genererMultiReservoir(config: ConfigMultiReservoir): MultiReserv
           case "triangle": echantillon = 2 * Math.abs(2 * ((freq * t) % 1) - 1) - 1; break;
           default: echantillon = Math.sin(phase);
         }
-        let env: number;
-        if (t < a) env = t / a;
-        else if (t < a + d) env = 1 - (1 - s) * ((t - a) / d);
-        else if (t < dureeNote - r) env = s;
-        else env = s * Math.max(0, 1 - (t - (dureeNote - r)) / r);
-
-        const v = echantillon * vol * volRole * env * (n.velocite / 127);
+        const v = echantillon * vol * volRole * enveloppe(t) * (n.velocite / 127);
         gauche[i] += v * (1 - pan);
         droite[i] += v * (1 + pan);
       }

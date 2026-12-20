@@ -15,6 +15,7 @@ import { frequenceDeNoteMidi } from "./commun";
 import { CANAL_PERCUSSION } from "./batterie-midi";
 import { rangDemande, voieDuCanal } from "./midi-canal-percussion";
 import { noterRang, noterSynthetiseur, presetDuRang } from "./sf2-repli";
+import { enveloppeDeNote, type Adsr } from "./enveloppe-de-note";
 
 export type NoteEvenement = Note;
 
@@ -35,7 +36,7 @@ export type NoteEvenement = Note;
  * de l'énergie sous 500 Hz et en porte 98,8 % entre 500 Hz et 4 kHz** : le spectre entendu n'est
  * pas celui qui a été calculé. À indice nul, la note est la sinusoïde qu'on lui a demandée.
  */
-const CARACTERES_FM: Record<CaractereTimbreId | "origine" | "pur", { ratio: number; idxMod: number; a: number; d: number; sVal: number; r: number }> = {
+const CARACTERES_FM: Record<CaractereTimbreId | "origine" | "pur", { ratio: number; idxMod: number } & Adsr> = {
   origine: { ratio: 2, idxMod: 3, a: 0.005, d: 0.08, sVal: 0.7, r: 0.04 },
   pur: { ratio: 1, idxMod: 0, a: 0.02, d: 0.05, sVal: 1, r: 0.15 },
   brillante: { ratio: 2, idxMod: 3, a: 0.005, d: 0.08, sVal: 0.7, r: 0.04 },
@@ -235,7 +236,8 @@ async function rendreHauteurs(
     const freq = frequenceDeNoteMidi(hauteurJouee(n));
     const gain = gainDeNote(n.velocite, volume);
     // Le caractère du timbre, s'il est demandé ; sans lui, le réglage d'origine, inchangé.
-    const { ratio, idxMod, a, d, sVal, r } = CARACTERES_FM[caractere ?? "origine"];
+    const { ratio, idxMod, ...adsr } = CARACTERES_FM[caractere ?? "origine"];
+    const enveloppe = enveloppeDeNote(dureeNote, adsr);
     const debutEch = Math.floor(n.debut * srInterne);
     const finEch = Math.min(debutEch + Math.ceil(dureeNote * srInterne), length);
 
@@ -243,12 +245,7 @@ async function rendreHauteurs(
       const t = (i - debutEch) / srInterne;
       const mod = idxMod * Math.sin(2 * Math.PI * freq * ratio * t);
       const echantillon = Math.sin(2 * Math.PI * freq * t + mod);
-      let env: number;
-      if (t < a) env = t / a;
-      else if (t < a + d) env = 1 - (1 - sVal) * ((t - a) / d);
-      else if (t < dureeNote - r) env = sVal;
-      else env = sVal * (1 - (t - (dureeNote - r)) / r);
-      const val = echantillon * gain * env;
+      const val = echantillon * gain * enveloppe(t);
       gauche[i] += val;
       droite[i] += val;
     }
