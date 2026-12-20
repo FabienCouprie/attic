@@ -1,0 +1,60 @@
+// audio/souffle-de-rendu.ts — Rendre la main pendant un long rendu MIDI, et s'arrêter quand on le demande.
+//
+// ═══ LE GEL, MESURÉ DANS ELECTRON LE 2026-12-20 ═══
+//
+// « Le Lecteur MIDI fige l'application au run », Fabien. Le rendu d'un fichier tenait le fil de la page d'un
+// seul tenant : 1,3 s pour un MIDI de 167 notes, 60,7 s pour un de 5 531. Pas une image, « Arrêter » hors
+// d'atteinte, aucun avancement. `rendreAvecSF2Async` savait rendre la main et ne servait que deux composants.
+//
+// UNE SEULE HORLOGE POUR TOUT LE RENDU, voix, mélange et normalisation : celle des seules voix laissait le
+// mélange de chaque canal, dix millions d'échantillons sur un morceau de quatre minutes, d'un seul tenant.
+//
+// LE SON N'EN SAIT RIEN : les mêmes opérations, dans le même ordre, coupées entre deux échantillons.
+
+/** Ce qu'il faut pour rendre la main pendant un long rendu. */
+export interface RenduCoopératif {
+  /** Appelé avant et après chaque pause : lève si la passe est annulée. */
+  verifier?: () => void;
+  /** Rend la main au navigateur ; `setTimeout(0)` en pratique. */
+  respirer: () => Promise<void>;
+  /** Avancement, pour le statut du nœud : en notes rendues, ou en voix pour un appel seul. */
+  progres?: (faites: number, total: number) => void;
+  /** Au-delà de ce délai sans rendre la main, on respire. */
+  delaiMs?: number;
+}
+
+/** Les échantillons qu'un traitement court parcourt entre deux regards sur l'horloge : de un à quatre millièmes de seconde. */
+const TRANCHE = 65536;
+
+/** L'horloge d'un rendu. Sans options, elle ne presse jamais : le rendu va d'un seul tenant, comme avant. */
+export class SouffleDeRendu {
+  private readonly options: RenduCoopératif | undefined;
+  private readonly delai: number;
+  private dernier = Date.now();
+
+  constructor(options: RenduCoopératif | undefined) {
+    this.options = options;
+    this.delai = options?.delaiMs ?? 40;
+  }
+
+  /** Le délai est passé : il est temps de rendre la main. */
+  presse(): boolean {
+    return this.options !== undefined && Date.now() - this.dernier >= this.delai;
+  }
+
+  /** Rend la main, et lève si la passe a été arrêtée avant ou pendant la pause. */
+  async ceder(): Promise<void> {
+    this.options?.verifier?.();
+    await this.options?.respirer();
+    this.options?.verifier?.();
+    this.dernier = Date.now();
+  }
+
+  /** Mène un traitement de 0 à `longueur` par tranches, en cédant quand le délai est passé. */
+  async parTranches(longueur: number, traiter: (de: number, a: number) => void): Promise<void> {
+    for (let de = 0; de < longueur; de += TRANCHE) {
+      traiter(de, Math.min(longueur, de + TRANCHE));
+      if (this.presse()) await this.ceder();
+    }
+  }
+}

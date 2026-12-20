@@ -9,7 +9,8 @@ import { sf2Chargee } from "../plugins/soundfontGlobal";
 import { traduire } from "../i18n";
 import { analyserMidi } from "./midi";
 import { notesParInstrument } from "./midi-programmes";
-import { mixerCouche, normaliserBuffer, rendreAvecSF2, rendreAvecSF2Async, type NoteAuRang, type RenduCoopératif } from "./midi-soundfont";
+import { mixerCouche, mixerCoucheAsync, normaliserBufferAsync, rendreAvecSF2, rendreAvecSF2Async, type NoteAuRang } from "./midi-soundfont";
+import { SouffleDeRendu, type RenduCoopératif } from "./souffle-de-rendu";
 import { joindreMorceaux } from "./midi-jointure";
 import { frequenceDeTravail } from "./frequence-de-travail";
 import { frequenceDeNoteMidi } from "./commun";
@@ -88,9 +89,10 @@ export async function rendreMidi(
   banque?: number,
   salle?: Salle,
   sf2?: StructureSF2,
+  cooperatif?: RenduCoopératif,
 ): Promise<AudioBuffer> {
   const bytes = new Uint8Array(await fichier.arrayBuffer());
-  return rendreMidiDepuisBytes(bytes, mode, volume, instrument, banque, salle, sf2);
+  return rendreMidiDepuisBytes(bytes, mode, volume, instrument, banque, salle, sf2, cooperatif);
 }
 
 
@@ -111,6 +113,9 @@ export async function rendreMidi(
  *
  * UN RANG ABSENT DU SOUNDFONT JOUE SON REMPLAÇANT GENERAL MIDI (`sf2-repli.ts`), et chaque
  * remplacement est noté, canal par canal, au recueil du nœud qui tourne : le moteur le dit.
+ *
+ * SANS `cooperatif`, LE RENDU TIENT LE FIL DE LA PAGE D'UN SEUL TENANT, une minute sur un morceau de cinq
+ * mille notes : un composant le passe par `plugins/rendu-cooperatif.ts`. Le son est le même, au bit près.
  */
 export async function rendreMidiDepuisBytes(
   bytes: Uint8Array,
@@ -138,6 +143,7 @@ export async function rendreMidiDepuisBytes(
   const vol = Math.max(0, Math.min(1, volume / 100));
   const salleOuverte = salle ? new BusDeReverbe(salle, sr, controleurs) : null;
   const bus = salleOuverte?.ouvert(notes.map((n) => n.canal)) ? salleOuverte : null;
+  const souffle = new SouffleDeRendu(cooperatif);
 
   if (mode === "SoundFont") {
     const sf2Global = sf2 ?? sf2Chargee();
@@ -195,14 +201,14 @@ export async function rendreMidiDepuisBytes(
         // Le volume, le panoramique et l'expression du canal suivent ses voix : voir `sf2-controleurs.ts`.
         // Chaque note porte son rang : le programme et la banque de l'appel n'en servent aucune.
         const couche = coopCanal
-          ? await rendreAvecSF2Async(sf2Global, an, volume, 0, 0, controleurs.get(canal) ?? [], coopCanal)
+          ? await rendreAvecSF2Async(sf2Global, an, volume, 0, 0, controleurs.get(canal) ?? [], coopCanal, souffle)
           : rendreAvecSF2(sf2Global, an, volume, 0, 0, controleurs.get(canal) ?? []);
         bus?.ajouter(canal, couche.getChannelData(0), couche.getChannelData(1));
-        master = mixerCouche(master, couche);
+        master = await mixerCoucheAsync(master, couche, souffle);
       }
       master = await ajouterBatterie(master, auSynthetiseur, volume, bus);
       if (bus) master = bus.retourner(master);
-      normaliserBuffer(master);
+      await normaliserBufferAsync(master, souffle);
       return master;
     }
 
@@ -216,7 +222,10 @@ export async function rendreMidiDepuisBytes(
   // LE CANAL DIX N'EST PAS UNE HAUTEUR : ses frappes vont au synthétiseur de percussions, et les
   // autres canaux à la FM. Voir `midi-canal-percussion.ts`.
   const { frappes, hauteurs } = separerPercussions(notes);
-  for (const n of hauteurs) ecrireNoteFm(n, sr, vol, gauche, droite);
+  for (const [rang, n] of hauteurs.entries()) {
+    await ecrireNoteFm(n, sr, vol, gauche, droite, souffle);
+    cooperatif?.progres?.(rang + 1, hauteurs.length);
+  }
 
   // LA SALLE REÇOIT LES CANAUX QUI Y ENVOIENT, rejoués chacun à part : le son sec reste écrit tel
   // qu'avant, note par note, dans le même ordre.
@@ -226,7 +235,7 @@ export async function rendreMidiDepuisBytes(
       if (!bus.envoie(canal)) continue;
       partG.fill(0);
       partD.fill(0);
-      for (const n of hauteurs) if ((n.canal ?? 0) === canal) ecrireNoteFm(n, sr, vol, partG, partD);
+      for (const n of hauteurs) if ((n.canal ?? 0) === canal) await ecrireNoteFm(n, sr, vol, partG, partD, souffle);
       bus.ajouter(canal, partG, partD);
     }
   }
@@ -235,8 +244,13 @@ export async function rendreMidiDepuisBytes(
   return bus ? bus.retourner(rendu) : rendu;
 }
 
-/** Une note en FM, ajoutée aux deux voies : deux sinus, le modulateur à l'octave, une enveloppe ADSR. */
-function ecrireNoteFm(n: Note, sr: number, vol: number, gauche: Float32Array, droite: Float32Array): void {
+/**
+ * Une note en FM, ajoutée aux deux voies : deux sinus, le modulateur à l'octave, une enveloppe ADSR.
+ * Chaque échantillon se calcule de son seul rang dans la note : la couper en tranches n'y change rien.
+ */
+async function ecrireNoteFm(
+  n: Note, sr: number, vol: number, gauche: Float32Array, droite: Float32Array, souffle: SouffleDeRendu,
+): Promise<void> {
   const dureeNote = n.fin - n.debut;
   if (dureeNote <= 0.001) return;
   const freq = frequenceDeNoteMidi(hauteurJouee(n));
@@ -247,14 +261,16 @@ function ecrireNoteFm(n: Note, sr: number, vol: number, gauche: Float32Array, dr
   const finEch = Math.min(debutEch + Math.ceil(dureeNote * sr), gauche.length);
   const enveloppe = enveloppeDeNote(dureeNote, { a: 0.005, d: 0.08, sVal: 0.7, r: 0.04 });
 
-  for (let i = debutEch; i < finEch; i++) {
-    const t = (i - debutEch) / sr;
-    const mod = idxMod * Math.sin(2 * Math.PI * freq * ratio * t);
-    const echantillon = Math.sin(2 * Math.PI * freq * t + mod);
-    const val = echantillon * gain * enveloppe(t);
-    gauche[i] += val;
-    droite[i] += val;
-  }
+  await souffle.parTranches(finEch - debutEch, (de, a) => {
+    for (let i = debutEch + de; i < debutEch + a; i++) {
+      const t = (i - debutEch) / sr;
+      const mod = idxMod * Math.sin(2 * Math.PI * freq * ratio * t);
+      const echantillon = Math.sin(2 * Math.PI * freq * t + mod);
+      const val = echantillon * gain * enveloppe(t);
+      gauche[i] += val;
+      droite[i] += val;
+    }
+  });
 }
 
 /**

@@ -11,6 +11,7 @@ import { decoderFichier, rendreAvecEchantillon, analyserMidi, rendreSequence, re
 import { parseMidi } from "../audio/lire-midi";
 import { genererGrooveBox, type ConfigGrooveBox } from "../audio/groove-box";
 import { rendreBatterieMidi } from "../audio/tone-synths";
+import { renduCooperatif } from "./rendu-cooperatif";
 import { sf2Chargee, normaliserModeSynthèse, PARAMETRE_SYNTHESE, PARAMETRE_INSTRUMENT_SF2_SUIVI } from "./soundfontGlobal";
 import { optionsPatrons, PATRONS } from "./patrons-rythme";
 import { avecDoc } from "./notices";
@@ -429,7 +430,8 @@ export const fiches: FicheAudio[] = ([
           filtrerCanauxMidi(midiBytes, batterieAuSoundFont ? [0, 1, 2, 9] : [0, 1, 2]),
           instrumentsParCanal,
         );
-        melodicBuf = await rendreMidiDepuisBytes(melodicBytes, "SoundFont", volume);
+        melodicBuf = await rendreMidiDepuisBytes(melodicBytes, "SoundFont", volume,
+          undefined, undefined, undefined, undefined, renduCooperatif(ctx));
       } else {
         const melodic = notesMidi
           .filter((n) => n.canal !== 9)

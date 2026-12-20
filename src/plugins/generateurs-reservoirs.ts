@@ -10,6 +10,7 @@ import { traduire } from "../i18n";
 import { sf2Chargee, normaliserModeSynthèse, PARAMETRE_SYNTHESE, PARAMETRE_INSTRUMENT_SF2, PARAMETRE_INSTRUMENT_SF2_SUIVI, decoderInstrumentSF2 } from "./soundfontGlobal";
 import { avecDoc } from "./notices";
 import { hasardDuNoeud } from "../core";
+import { renduCooperatif } from "./rendu-cooperatif";
 import { PARAMETRE_CLE } from "../audio/cles";
 import { FORMES_ONDE_CHOIX, LIBELLES_HERITES_FORMES } from "../audio/timbres";
 import { LIBELLES_HERITES_GAMMES, completer } from "../audio/gammes";
@@ -279,7 +280,8 @@ export const fiches: FicheAudio[] = ([
         const { fusionnerMidis, rendreMidiDepuisBytes } = await import("../audio");
         const parties = await Promise.all([midis.melody, midis.bass, midis.harmony, midis.rhythm]
           .map(async (f) => new Uint8Array(await f.arrayBuffer())));
-        audio = await rendreMidiDepuisBytes(fusionnerMidis(parties), "SoundFont", config.volume);
+        audio = await rendreMidiDepuisBytes(fusionnerMidis(parties), "SoundFont", config.volume,
+          undefined, undefined, undefined, undefined, renduCooperatif(ctx));
       }
       return {
         valeurs: [audio, midis.melody, midis.bass, midis.harmony, midis.rhythm],

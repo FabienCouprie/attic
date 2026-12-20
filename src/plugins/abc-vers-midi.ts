@@ -9,6 +9,7 @@ import { avecDoc } from "./notices";
 import { decouperMorceaux, lireMorceau, morceauVersMidi } from "../audio/abc";
 import { refusAbc } from "../audio/abc-fautes";
 import { rendreMidiDepuisBytes } from "../audio/midi-montage";
+import { renduCooperatif } from "./rendu-cooperatif";
 import { sf2Chargee, normaliserModeSynthèse, PARAMETRE_SYNTHESE, PARAMETRE_INSTRUMENT_SF2 } from "./soundfontGlobal";
 
 const EXEMPLE = `X:1
@@ -89,7 +90,8 @@ export const fiches: FicheAudio[] = ([
       const mode = normaliserModeSynthèse(ctx.paramTexte("Synthèse", "Automatique"));
       const modeRendu: "FM/Oscillateurs" | "SoundFont" = mode === "SoundFont" || (mode === "Automatique" && sf2Chargee()) ? "SoundFont" : "FM/Oscillateurs";
       ctx.onProgress(traduire("progress.abc.rendu"));
-      const audio = await rendreMidiDepuisBytes(octets, modeRendu, ctx.paramNombre("Volume", 80));
+      const audio = await rendreMidiDepuisBytes(octets, modeRendu, ctx.paramNombre("Volume", 80),
+        undefined, undefined, undefined, undefined, renduCooperatif(ctx));
       const midi = new File([octets as unknown as BlobPart], `${(m.titre || "abc").replace(/[^\w\-]+/g, "_")}.mid`, { type: "audio/midi" });
 
       // Le message nomme ce qui n'a pas été lu : une partition rendue en partie
