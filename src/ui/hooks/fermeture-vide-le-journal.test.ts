@@ -131,6 +131,23 @@ describe("à la fermeture, l'en-cours que le journal tient en attente s'écrit (
     expect(pret).toHaveBeenCalledTimes(1);
   });
 
+  it("ET LA COPIE DU STOCKAGE PREND CE DERNIER ÉTAT AVANT QUE LA FENÊTRE NE PARTE (D79-A)", async () => {
+    avecChemin = false;
+    const ordre: string[] = [];
+    pret.mockImplementation(() => { ordre.push("prête"); });
+    (globalThis as unknown as { api: Record<string, unknown> }).api.stockageCopier = async (texte: string) => {
+      const encours = JSON.parse(JSON.parse(texte).entrees["attic-encours"]) as { nodes: Noeud[] };
+      await new Promise((r) => setTimeout(r, 20));
+      ordre.push(`copie x=${encours.nodes[0].position.x}`);
+      return true;
+    };
+    await monter();
+    await ouvrir();
+    await deplacer(444);
+    await fermer();
+    expect(ordre).toEqual(["copie x=444", "prête"]);
+  });
+
   it("UN PROJET FERMÉ JUSTE APRÈS SON OUVERTURE : l'en-cours est le sien, et son fichier n'est pas réécrit", async () => {
     await monter();
     await ouvrir();

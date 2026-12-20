@@ -299,6 +299,10 @@ contextBridge.exposeInMainWorld("api", /** @satisfies {import("../types/pont-pri
   majRestaurerBackupSync: () => ipcRenderer.sendSync("maj:restaurer-backup-sync"),
   majBackupDemande: (callback) => ipcRenderer.on("maj:backup-demande", () => callback()),
 
+  // La copie du stockage de la page, dans un fichier à part, et sa reprise quand il revient vide (D79-A).
+  stockageCopier: (texte) => ipcRenderer.invoke("stockage:copier", texte),
+  stockageReprendre: () => ipcRenderer.invoke("stockage:reprendre"),
+
   // La configuration lue au démarrage, en lecture seule : aucun canal ne l'écrit. Voir
   // `electron/configuration.cjs` et `src/ui/configuration.ts`.
   configuration: () => ipcRenderer.invoke("configuration:lire"),

@@ -11,7 +11,7 @@ const requerir = createRequire(import.meta.url);
 const { installerMoteursAPart, MOTEURS, SERVICE_DE_CALCUL } = requerir("./moteurs-a-part.cjs");
 const { etatDuCalcul } = requerir("./calcul-automatique.cjs");
 const { detacher, GRAND } = requerir("./grands-tableaux.cjs");
-const { annulerLesTravaux, avecProprietaire } = requerir("./travaux.cjs");
+const { annulerLesTravaux, arreterAvecLaPage, avecProprietaire } = requerir("./travaux.cjs");
 
 type Demande = { id: number; canal: string; options: { numero?: number } };
 
@@ -51,6 +51,8 @@ beforeEach(() => {
   journal = [];
   app = new EventEmitter();
   etat.langue = "fr";
+  // Comme dans `main.cjs`, avant les moteurs : c'est lui qui sait qu'une page n'est plus là.
+  arreterAvecLaPage(app);
   ({ demander } = installerMoteursAPart({
     app, etat,
     journal: { noter: (e: (typeof journal)[number]) => { journal.push(e); return e; } },
@@ -235,11 +237,11 @@ describe("la mort du processus", () => {
     expect(journal).toEqual([]);
   });
 
-  it("UNE FENÊTRE FERMÉE PENDANT LE TÉLÉCHARGEMENT DE SON MODÈLE ne lance pas le calcul ensuite", async () => {
-    const contenu = Object.assign(new EventEmitter(), { id: 7 });
+  it.each([["FERMÉE", "destroyed", 7], ["RECHARGÉE", "did-navigate", 8], ["TOMBÉE", "render-process-gone", 9]])("UNE PAGE %s PENDANT LE TÉLÉCHARGEMENT DE SON MODÈLE ne lance pas le calcul ensuite", async (_mot, evenement, id) => {
+    const contenu = Object.assign(new EventEmitter(), { id });
     app.emit("web-contents-created", {}, contenu);
-    const demande = depuis(7, async () => {
-      contenu.emit("destroyed");
+    const demande = depuis(id, async () => {
+      contenu.emit(evenement);
       return bruit();
     });
     expect(await Promise.race([issue(demande), tour().then(() => "calcule pour personne")])).toEqual({ erreur: "Calcul arrêté." });

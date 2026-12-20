@@ -21,6 +21,7 @@ import { BoiteAttic } from "./ui/BoiteAttic";
 import App from "./ui/App";
 import { chargerLeBudget } from "./ui/budget-memoire";
 import { demarrerAtelier } from "./ui/demarrage-atelier";
+import { reprendreLaCopie, tenirLaCopie } from "./ui/copie-du-stockage";
 
 import { enMo } from "./core/octets";
 
@@ -62,8 +63,12 @@ void chargerLeBudget();
 // qui ne se charge pas laisse la page vide, comme le faisait un plugin qui levait à l'import quand le
 // catalogue s'importait d'un bloc ; la cause est dite dans la console, sous la marque qui en fait une
 // erreur du journal d'Attic (D11-B, `ui/marque-frontiere.ts`).
-domainePret.then(() => {
-  demarrerAtelier();
+//
+// ET QU'UN STOCKAGE REVENU VIDE AIT REPRIS SA COPIE (D79-A), avant que le démarrage ou une fenêtre ne le
+// lise. La copie ne se tient qu'ensuite : elle ne relève jamais un stockage d'avant sa reprise.
+Promise.all([domainePret, reprendreLaCopie()]).then(([, copieDu]) => {
+  demarrerAtelier(copieDu);
+  tenirLaCopie();
   createRoot(document.getElementById("root")!).render(
     <StrictMode><I18nProvider>
       {/* La boîte d'Attic (D41-A) en tête : montée avant l'atelier, elle reçoit ce qu'il dit au

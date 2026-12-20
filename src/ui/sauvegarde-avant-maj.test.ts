@@ -13,7 +13,7 @@ import { CLE_LISTE_NODES, PREFIXE_NODE_INSTALLE } from "../core/nodes-installes"
 import { CLE_ENCOURS, CLE_FICHIER, lireDemarrage } from "./fenetre";
 import { CLE_LISTE_METAS, PREFIXE_META } from "./metasLocaux";
 import { CLE_REPRISE } from "./reprise-des-fenetres";
-import { instantaneAvantMiseAJour, rendreLaSauvegarde } from "./sauvegarde-avant-maj";
+import { CLE_TEMOIN, instantaneAvantMiseAJour, rendreLaSauvegarde } from "./sauvegarde-avant-maj";
 
 class Memoire {
   m = new Map<string, string>();
@@ -53,7 +53,7 @@ describe("la sauvegarde d'avant une mise à jour, au lancement suivant", () => {
     expect(lancement(s)).toMatchObject({ encours: AVANT, fichier: null });
   });
 
-  it.each([CLE_ENCOURS, "attic-lang", CLE_LISTE_METAS, CLE_LISTE_NODES, CLE_REPRISE + "f", PREFIXE_META + "m", PREFIXE_NODE_INSTALLE + "n"])(
+  it.each([CLE_TEMOIN, CLE_ENCOURS, "attic-lang", CLE_LISTE_METAS, CLE_LISTE_NODES, CLE_REPRISE + "f", PREFIXE_META + "m", PREFIXE_NODE_INSTALLE + "n"])(
     "UNE SEULE CLÉ DE CE QU'ELLE GARDE SUFFIT À DIRE LE STOCKAGE VIVANT : %s", (cle) => {
       // Un graphe fermé sans l'enregistrer (D64-A) laisse un stockage vivant SANS en-cours : il ne doit pas revenir.
       const s = new Memoire({ "attic-palette-ouverte": "true", [cle]: "x" });
