@@ -8,6 +8,7 @@ import { rendreMidi, appliquerInstrumentMidi } from "../audio";
 import { sf2Chargee, normaliserModeSynthèse, PARAMETRE_SYNTHESE, PARAMETRE_INSTRUMENT_SF2_SUIVI, decoderInstrumentSF2 } from "./soundfontGlobal";
 import { entreeAudio, sansEntree } from "./lire-entree";
 import { SALLE_PAR_DEFAUT, type Salle } from "../audio/reverbe-de-bus";
+import { renduCooperatif } from "./rendu-cooperatif";
 import { pochetteDuRun } from "./pochette-entree";
 import { messagePresetsRecus, soundFontDuRendu } from "./presets-recus";
 import { rangsDe } from "../audio/soundfont-attic";
@@ -68,7 +69,7 @@ export const fiches: FicheAudio[] = ([
       const volume = ctx.paramNombre("Volume", 80);
       const { programme: instrument, banque } = decoderInstrumentSF2(ctx.paramNombre("Instrument", -1));
       const modeRendu: "FM/Oscillateurs" | "SoundFont" = mode === "SoundFont" || (mode === "Automatique" && sf2Chargee()) ? "SoundFont" : "FM/Oscillateurs";
-      const buffer = await rendreMidi(fichier, modeRendu, volume, instrument, banque);
+      const buffer = await rendreMidi(fichier, modeRendu, volume, instrument, banque, undefined, undefined, renduCooperatif(ctx));
       const midiFinal = await appliquerInstrumentMidi(fichier, ctx.paramNombre("Instrument", -1));
       return { valeurs: [buffer, midiFinal, { debut: 0, duree: buffer.duration }] };
    },
@@ -95,7 +96,7 @@ export const fiches: FicheAudio[] = ([
       const volume = ctx.paramNombre("Volume", 80);
       const { programme: instrument, banque } = decoderInstrumentSF2(ctx.paramNombre("Instrument", -1));
       const modeRendu: "FM/Oscillateurs" | "SoundFont" = mode === "SoundFont" || (mode === "Automatique" && sf2Chargee()) ? "SoundFont" : "FM/Oscillateurs";
-      const buffer = await rendreMidi(midi, modeRendu, volume, instrument, banque);
+      const buffer = await rendreMidi(midi, modeRendu, volume, instrument, banque, undefined, undefined, renduCooperatif(ctx));
       const midiFinal = await appliquerInstrumentMidi(midi, ctx.paramNombre("Instrument", -1));
       return { valeurs: [buffer, midiFinal] };
    },
@@ -147,7 +148,7 @@ export const fiches: FicheAudio[] = ([
         taille: ctx.paramNombre("Taille de la salle", SALLE_PAR_DEFAUT.taille),
         duree: ctx.paramNombre("Durée de la réverbe", SALLE_PAR_DEFAUT.duree),
       };
-      const buffer = await rendreMidi(midi, modeRendu, volume, instrument, banque, salle, recus && sf2 ? sf2 : undefined);
+      const buffer = await rendreMidi(midi, modeRendu, volume, instrument, banque, salle, recus && sf2 ? sf2 : undefined, renduCooperatif(ctx));
       const midiFinal = await appliquerInstrumentMidi(midi, ctx.paramNombre("Instrument", -1));
       console.log(`[attic] Point d'écoute MIDI : buffer rendu, durée=${buffer.duration}`);
       // Un rang absent du SoundFont, le moteur le dit à la ligne suivante (`audio/sf2-repli.ts`).

@@ -7,7 +7,9 @@ import { avecDoc } from "./notices";
 import { sf2Chargee, normaliserModeSynthèse, PARAMETRE_SYNTHESE, PARAMETRE_INSTRUMENT_SF2, decoderInstrumentSF2 } from "./soundfontGlobal";
 import { decoderSansReechantillonner } from "../audio/frequence-source";
 import { decrire } from "../audio/metadonnees";
+import { estAnnulation } from "../core/annulation";
 import { choixOuiNon } from "../core/oui-non";
+import { renduCooperatif } from "./rendu-cooperatif";
 import { ecrireOuLever } from "./pont-electron";
 
 export const fiches: FicheAudio[] = ([
@@ -139,7 +141,8 @@ export const fiches: FicheAudio[] = ([
           const rep = await fetch(lu.url);
           const ab = await rep.arrayBuffer();
           const { rendreMidiDepuisBytes } = await import("../audio");
-          const buf = await rendreMidiDepuisBytes(new Uint8Array(ab), modeRendu, vol, instrument, banque);
+          const buf = await rendreMidiDepuisBytes(new Uint8Array(ab), modeRendu, vol, instrument, banque,
+            undefined, undefined, renduCooperatif(ctx));
           const { bufferVersMp3Blob } = await import("../audio");
           const nomSortie = f.nom.replace(/\.[^.]+$/,"")+".mp3";
           const blob = await bufferVersMp3Blob(buf, qualite, undefined,
@@ -149,6 +152,7 @@ export const fiches: FicheAudio[] = ([
           await ecrireOuLever(window.api, dOut.replace(/\\$/,"")+"\\"+nomSortie, arr);
           ok++;
         } catch (e: any) {
+          if (estAnnulation(e)) throw e;
           err++;
           errs.push(f.nom + ": " + (e?.message ?? String(e)));
         }

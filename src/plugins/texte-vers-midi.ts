@@ -12,6 +12,7 @@ import type { FicheAudio } from "../audio/types-domaine";
 import { traduire } from "../i18n";
 import { avecDoc } from "./notices";
 import { notesVersFichierMidi, rendreMidi, appliquerInstrumentMidi } from "../audio";
+import { renduCooperatif } from "./rendu-cooperatif";
 import { sf2Chargee, normaliserModeSynthèse, PARAMETRE_SYNTHESE, PARAMETRE_INSTRUMENT_SF2, decoderInstrumentSF2 } from "./soundfontGlobal";
 
 /** Le message d'un texte refusé : le nombre de lignes fautives, puis chacune, huit au plus. */
@@ -72,7 +73,8 @@ export const fiches: FicheAudio[] = ([
       const mode = normaliserModeSynthèse(ctx.paramTexte("Synthèse", "Automatique"));
       const { programme: instrument, banque } = decoderInstrumentSF2(ctx.paramNombre("Instrument", 0));
       const modeRendu: "FM/Oscillateurs" | "SoundFont" = mode === "SoundFont" || (mode === "Automatique" && sf2Chargee()) ? "SoundFont" : "FM/Oscillateurs";
-      const audio = await rendreMidi(midiFichier, modeRendu, ctx.paramNombre("Volume", 80), instrument, banque);
+      const audio = await rendreMidi(midiFichier, modeRendu, ctx.paramNombre("Volume", 80), instrument, banque,
+        undefined, undefined, renduCooperatif(ctx));
       const midiFinal = await appliquerInstrumentMidi(midiFichier, ctx.paramNombre("Instrument", 0));
       return { valeurs: [audio, midiFinal], message: traduire("msg.var_0_note_s_var_1_bpm_var_2_s", notes.length, tempos.map((t) => t.bpm).join(" → "), audio.duration.toFixed(1)) };
    },

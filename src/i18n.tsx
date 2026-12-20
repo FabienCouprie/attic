@@ -2072,6 +2072,7 @@ const DICO_RUNTIME: Record<string, Record<Langue, string>> = {
   "progress.convolution": { fr: "Convolution…", en: "Convolution..." },
   "progress.analyse_lpc": { fr: "Analyse LPC…", en: "LPC analysis..." },
   "progress.g_n_ration_du_script": { fr: "Génération du script…", en: "Generating the script..." },
+  "progress.rendu_midi": { fr: "Rendu audio {__VAR_0__} %", en: "Audio rendering {__VAR_0__}%" },
   "progress.rendu_soundfont": { fr: "Rendu SoundFont…", en: "Made SoundFont..." },
   // La note sur le modèle, la même pour les onze nœuds qui en tirent un de la release des assets.
   // Elle ne paraît que si le paquet manque vraiment, et elle en donne la taille : de 33 Mo à 1,8 Go.

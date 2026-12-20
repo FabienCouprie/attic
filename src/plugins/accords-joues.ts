@@ -33,6 +33,7 @@ import {
 } from "./soundfontGlobal";
 import { avecDoc } from "./notices";
 import { choixOuiNon } from "../core/oui-non";
+import { renduCooperatif } from "./rendu-cooperatif";
 
 const en = () => langueCourante() === "en";
 
@@ -243,7 +244,8 @@ The « Notation » output writes the chord as text, one onset per line with its 
       const { programme: instrument, banque } = decoderInstrumentSF2(ctx.paramNombre("Instrument", 0));
       const rendu: "FM/Oscillateurs" | "SoundFont" =
         mode === "SoundFont" || (mode === "Automatique" && sf2Chargee()) ? "SoundFont" : "FM/Oscillateurs";
-      const audio = await rendreMidi(midiFichier, rendu, ctx.paramNombre("Volume", 80), instrument, banque);
+      const audio = await rendreMidi(midiFichier, rendu, ctx.paramNombre("Volume", 80), instrument, banque,
+        undefined, undefined, renduCooperatif(ctx));
       const midiFinal = await appliquerInstrumentMidi(midiFichier, ctx.paramNombre("Instrument", 0));
 
       const q = QUALITES.find((x) => x.id === qualite);
