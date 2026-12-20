@@ -50,13 +50,13 @@ function voix(): { notes: NoteMidi[]; r: ReglagesSynthe; programme: number }[] {
 }
 
 describe.skipIf(!existsSync(FLUIDR3))("le temps de rendu du synthétiseur soustractif", () => {
-  it("LE SYNTHÉ NE COÛTE PAS PLUS DU DOUBLE DU SOUNDFONT, sur trente-deux mesures de quatre voix", () => {
+  it("LE SYNTHÉ NE COÛTE PAS PLUS DU DOUBLE DU SOUNDFONT, sur trente-deux mesures de quatre voix", async () => {
     const sf2 = analyserSF2(readFileSync(FLUIDR3).buffer as ArrayBuffer);
     const v = voix();
     let synthe = 0, soundfont = 0;
     for (const { notes, r, programme } of v) {
       let t = performance.now();
-      rendreSynthe(notes, new Map(), r, SR, () => 0.5);
+      await rendreSynthe(notes, new Map(), r, SR, () => 0.5);
       synthe += performance.now() - t;
       t = performance.now();
       rendreAvecSF2(sf2, notes.map((n) => ({ note: n.note, velocite: n.velocite, debut: n.debut, fin: n.fin })), 100, programme, 0);

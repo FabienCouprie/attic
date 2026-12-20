@@ -156,7 +156,7 @@ describe("la salle", () => {
     };
     const silence = new AudioBuffer({ numberOfChannels: 2, length: n, sampleRate: SR });
     const horsDuFil = await bus().retourner(silence, { respirer: async () => { pauses++; }, delaiMs: 0, reseau });
-    const { gauche, droite } = bus().retournerDans({ gauche: new Float32Array(n), droite: new Float32Array(n) });
+    const { gauche, droite } = await bus().retournerDans({ gauche: new Float32Array(n), droite: new Float32Array(n) });
     expect(horsDuFil.length).toBe(gauche.length);
     expect(gauche.length).toBeGreaterThan(n);
     for (const [c, attendu] of [gauche, droite].entries()) {

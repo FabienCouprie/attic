@@ -43,6 +43,14 @@ export function enPart(cooperatif: RenduCoopératif, avant: number, part: number
 
 /** Les échantillons qu'un traitement court parcourt entre deux regards sur l'horloge : de un à quatre millièmes de seconde. */
 const TRANCHE = 65536;
+/**
+ * La même durée pour une synthèse, dont un échantillon coûte dix fois celui d'un mélange. Un multiple de 64,
+ * pour que les blocs où se recalculent enveloppes, filtres et contrôleurs ne soient jamais coupés.
+ */
+export const TRANCHE_DE_SYNTHESE = 8192;
+
+/** L'avancement d'un rendu, en notes. */
+export type Progres = NonNullable<RenduCoopératif["progres"]>;
 
 /** L'horloge d'un rendu. Sans options, elle ne presse jamais : le rendu va d'un seul tenant, comme avant. */
 export class SouffleDeRendu {
@@ -53,6 +61,11 @@ export class SouffleDeRendu {
   constructor(options: RenduCoopératif | undefined) {
     this.options = options;
     this.delai = options?.delaiMs ?? 40;
+  }
+
+  /** Le réseau d'une salle calculé hors du fil, quand les options en donnent un : voir `RenduCoopératif.reseau`. */
+  get reseau(): RenduCoopératif["reseau"] {
+    return this.options?.reseau;
   }
 
   /** Le délai est passé : il est temps de rendre la main. */
@@ -68,10 +81,14 @@ export class SouffleDeRendu {
     this.dernier = Date.now();
   }
 
-  /** Mène un traitement de 0 à `longueur` par tranches, en cédant quand le délai est passé. */
-  async parTranches(longueur: number, traiter: (de: number, a: number) => void): Promise<void> {
-    for (let de = 0; de < longueur; de += TRANCHE) {
-      traiter(de, Math.min(longueur, de + TRANCHE));
+  /**
+   * Mène un traitement de 0 à `longueur` par tranches, en cédant quand le délai est passé. Sans options, il
+   * n'y a pas de tranches : un essai qui compare les deux a donc une référence qui ne les connaît pas.
+   */
+  async parTranches(longueur: number, traiter: (de: number, a: number) => void, tranche = TRANCHE): Promise<void> {
+    const pas = this.options ? tranche : Math.max(1, longueur);
+    for (let de = 0; de < longueur; de += pas) {
+      traiter(de, Math.min(longueur, de + pas));
       if (this.presse()) await this.ceder();
     }
   }

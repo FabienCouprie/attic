@@ -30,10 +30,12 @@
 // LE CANAL 10 (décision 6) n'est pas joué : ses notes sont des touches de batterie, et non des hauteurs.
 
 import { frequenceDeNoteMidi } from "./commun";
-import { algorithmeDe, synthetiserFm, type Operateur } from "./fm-operateurs";
+import { algorithmeDe, synthetiserFmAsync, type Operateur } from "./fm-operateurs";
 import type { ChangementControleur, NoteMidi } from "./midi";
 import { hauteurJouee } from "./note";
+import type { DeuxVoies } from "./reverbe-de-bus";
 import { CourbeControleurs, GainParBlocs } from "./sf2-controleurs";
+import { type Progres, SouffleDeRendu, TRANCHE_DE_SYNTHESE } from "./souffle-de-rendu";
 
 /** Le logarithme de mille : une exponentielle de constante τ perd 60 dB en τ fois lui. */
 const LN_MILLE = Math.log(1000);
@@ -80,9 +82,15 @@ export function vieDesPorteuses(algorithme: string, operateurs: readonly Operate
 /** Les notes jouées : toutes, sauf celles du canal 10. */
 export const notesJouees = (notes: readonly NoteMidi[]): NoteMidi[] => notes.filter((n) => n.canal !== CANAL_BATTERIE);
 
-/** Le rendu de toutes les notes, sauf celles du canal 10, en deux côtés de la longueur du morceau. */
-export function rendreFmMidi(notes: readonly NoteMidi[], controleurs: ReadonlyMap<number, ChangementControleur[]>,
-  r: ReglagesFmMidi, sr: number): { gauche: Float32Array; droite: Float32Array } {
+/**
+ * Le rendu de toutes les notes, sauf celles du canal 10, en deux côtés de la longueur du morceau.
+ *
+ * IL REND LA MAIN PAR LE SOUFFLE QU'ON LUI DONNE, entre deux notes et au milieu d'une longue ; sans lui, il tient
+ * le fil de la page d'un seul tenant, deux minutes pour un morceau de 711 notes longues (mesuré dans Electron
+ * le 2026-12-20). Le son est le même, au bit près.
+ */
+export async function rendreFmMidi(notes: readonly NoteMidi[], controleurs: ReadonlyMap<number, ChangementControleur[]>,
+  r: ReglagesFmMidi, sr: number, souffle = new SouffleDeRendu(undefined), progres?: Progres): Promise<DeuxVoies> {
   const jouees = notesJouees(notes);
   const vie = vieDesPorteuses(r.algorithme, r.operateurs);
   const duree = (n: NoteMidi) => Math.min(Math.max(0, n.fin - n.debut) + Math.max(0, r.relachement), vie);
@@ -91,42 +99,46 @@ export function rendreFmMidi(notes: readonly NoteMidi[], controleurs: ReadonlyMa
   const gauche = new Float32Array(longueur);
   const droite = new Float32Array(longueur);
   const courbes = new Map<number, CourbeControleurs>();
-  for (const n of jouees) {
+  for (const [rang, n] of jouees.entries()) {
     let courbe = courbes.get(n.canal);
     if (!courbe) { courbe = new CourbeControleurs(controleurs.get(n.canal) ?? []); courbes.set(n.canal, courbe); }
-    rendreNote(n, duree(n), r, sr, courbe, gauche, droite);
+    await rendreNote(n, duree(n), r, sr, courbe, gauche, droite, souffle);
+    progres?.(rang + 1, jouees.length);
   }
   return { gauche, droite };
 }
 
 /** Une note, ajoutée aux deux côtés à son instant. */
-function rendreNote(n: NoteMidi, duree: number, r: ReglagesFmMidi, sr: number,
-  courbe: CourbeControleurs, gauche: Float32Array, droite: Float32Array): void {
+async function rendreNote(n: NoteMidi, duree: number, r: ReglagesFmMidi, sr: number,
+  courbe: CourbeControleurs, gauche: Float32Array, droite: Float32Array, souffle: SouffleDeRendu): Promise<void> {
   const debutEch = Math.max(0, Math.floor(n.debut * sr));
   if (duree <= 0 || debutEch >= gauche.length) return;
   const algo = algorithmeDe(r.algorithme);
   const indice = facteurDeVelocite(r.velociteIndice, n.velocite);
   const operateurs = r.operateurs.map((op, o) => (algo.porteuses.includes(o) ? op : { ...op, niveau: op.niveau * indice }));
-  const onde = synthetiserFm({
+  const onde = await synthetiserFmAsync({
     frequence: frequenceDeNoteMidi(hauteurJouee(n)), duree, algorithme: r.algorithme, operateurs, retroaction: r.retroaction,
     relache: { debut: Math.max(0, n.fin - n.debut), duree: Math.max(0, r.relachement) },
-  }, sr);
+  }, sr, souffle);
   let crete = 0;
   for (let i = 0; i < onde.length; i++) { const a = Math.abs(onde[i]); if (a > crete) crete = a; }
   const gainNote = crete > SEUIL_DE_CRETE ? NIVEAU_NOTE / crete : NIVEAU_NOTE;
   const echelle = gainNote * facteurDeVelocite(r.velociteVolume, n.velocite) * r.volume;
   const gainControleurs = new GainParBlocs((t) => 10 ** (-(courbe.attenuationA(t) - courbe.initiale) / 200), debutEch, sr, n.debut);
   const nb = Math.min(onde.length, gauche.length - debutEch);
-  let gg = 0, gd = 0;
-  for (let i = 0; i < nb; i++) {
-    // LA PLACE DE LA NOTE : le panoramique du canal, borné, partagé en racine entre les deux côtés.
-    if (i % BLOC === 0) {
-      const p = Math.max(-500, Math.min(500, courbe.panoramiqueA(n.debut + i / sr))) / 500;
-      gg = Math.sqrt((1 - p) / 2);
-      gd = Math.sqrt((1 + p) / 2);
+  await souffle.parTranches(nb, (de, a) => {
+    let gg = 0, gd = 0;
+    for (let i = de; i < a; i++) {
+      // LA PLACE DE LA NOTE : le panoramique du canal, borné, partagé en racine entre les deux côtés. Une
+      // tranche commence toujours par un bloc entier, et le recalcule donc à son premier échantillon.
+      if (i % BLOC === 0) {
+        const p = Math.max(-500, Math.min(500, courbe.panoramiqueA(n.debut + i / sr))) / 500;
+        gg = Math.sqrt((1 - p) / 2);
+        gd = Math.sqrt((1 + p) / 2);
+      }
+      const x = onde[i] * echelle * gainControleurs.suivant();
+      gauche[debutEch + i] += x * gg;
+      droite[debutEch + i] += x * gd;
     }
-    const x = onde[i] * echelle * gainControleurs.suivant();
-    gauche[debutEch + i] += x * gg;
-    droite[debutEch + i] += x * gd;
-  }
+  }, TRANCHE_DE_SYNTHESE);
 }

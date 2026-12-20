@@ -18,12 +18,14 @@ import type { FicheAudio } from "../audio/types-domaine";
 import { langueCourante } from "../i18n";
 import { avecDoc } from "./notices";
 import { creerAleatoire } from "../core/hasard";
-import { plafonnerCrete } from "../audio/commun";
 import { frequenceDeTravail } from "../audio/frequence-de-travail";
 import { type ChangementControleur, type NoteMidi, lireMidi } from "../audio/midi";
 import { type ReglagesSynthe, rendreSynthe } from "../audio/synthe-soustractif";
-import { avecLaSalle } from "../audio/reverbe-de-bus";
+import { rendreAvecLaSalle } from "../audio/reverbe-de-bus";
+import { SouffleDeRendu } from "../audio/souffle-de-rendu";
+import { enTamponPlafonne } from "./instruments-communs";
 import { lireSalle, reglagesDeLaSalle } from "./reglages-de-la-salle";
+import { renduCooperatif } from "./rendu-cooperatif";
 import type { Onde } from "../audio/synthe-ondes";
 import type { OndeLfo } from "../audio/synthe-enveloppes";
 import { FAMILLES, type FamilleId } from "../audio/table-onde";
@@ -181,13 +183,11 @@ export const fiches = ([
         lfoOnde: texte("Onde du LFO", "sine") as OndeLfo, lfoVitesse: p("Vitesse du LFO", 5),
         lfoHauteur: p("LFO vers la hauteur", 0), lfoCoupure: p("LFO vers la coupure", 0), volume: p("Volume", 70) / 100,
       };
-      const rendre = (n: readonly NoteMidi[]) => rendreSynthe(n, controleurs, reglagesDuSon, sr, creerAleatoire(GRAINE_DU_SOUFFLE));
-      const { gauche, droite } = avecLaSalle(rendre(jouees), jouees.map((x) => x.canal), lireSalle(ctx), sr, controleurs,
-        (canal) => rendre(jouees.filter((x) => x.canal === canal)));
-      const sortie = new AudioBuffer({ numberOfChannels: 2, length: gauche.length, sampleRate: sr });
-      sortie.getChannelData(0).set(gauche);
-      sortie.getChannelData(1).set(droite);
-      plafonnerCrete(sortie);
+      const cooperatif = renduCooperatif(ctx), souffle = new SouffleDeRendu(cooperatif);
+      const rendu = await rendreAvecLaSalle(jouees, lireSalle(ctx), sr, controleurs,
+        (n, progres) => rendreSynthe(n, controleurs, reglagesDuSon, sr, creerAleatoire(GRAINE_DU_SOUFFLE), souffle, progres),
+        souffle, cooperatif.progres);
+      const sortie = await enTamponPlafonne(rendu, sr, souffle);
       const secondes = (sortie.length / sr).toFixed(1);
       return { valeurs: [sortie], message: `${jouees.length} notes · ${secondes} s` };
     },

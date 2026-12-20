@@ -18,7 +18,9 @@
 import { frequenceDeNoteMidi } from "./commun";
 import { RESONANCE_MAX, FiltreEchelle } from "./filtre-echelle";
 import type { ChangementControleur, NoteMidi } from "./midi";
+import type { DeuxVoies } from "./reverbe-de-bus";
 import { CourbeControleurs, GainParBlocs } from "./sf2-controleurs";
+import { type Progres, SouffleDeRendu, TRANCHE_DE_SYNTHESE } from "./souffle-de-rendu";
 import { type OndeLfo, type ReglagesEnveloppe, traine, valeurEnveloppe, valeurLfo } from "./synthe-enveloppes";
 import { type LectureOnde, type Onde, lectureOnde, rangPour } from "./synthe-ondes";
 import type { FamilleId } from "./table-onde";
@@ -80,30 +82,40 @@ const OR = 0.6180339887498949;
 /** Le bruit blanc, tiré par un générateur à graine fixe : un même morceau rend toujours le même souffle. */
 export type Hasard = () => number;
 
-/** Le rendu de toutes les notes, sauf celles du canal 10, en deux côtés de la longueur du morceau. */
-export function rendreSynthe(notes: readonly NoteMidi[], controleurs: ReadonlyMap<number, ChangementControleur[]>,
-  r: ReglagesSynthe, sr: number, hasard: Hasard): { gauche: Float32Array; droite: Float32Array } {
+/**
+ * Le rendu de toutes les notes, sauf celles du canal 10, en deux côtés de la longueur du morceau.
+ *
+ * IL REND LA MAIN PAR LE SOUFFLE QU'ON LUI DONNE, entre deux notes et au milieu d'une longue ; sans lui, il tient
+ * le fil de la page d'un seul tenant. Le son est le même, au bit près.
+ */
+export async function rendreSynthe(notes: readonly NoteMidi[], controleurs: ReadonlyMap<number, ChangementControleur[]>,
+  r: ReglagesSynthe, sr: number, hasard: Hasard, souffle = new SouffleDeRendu(undefined), progres?: Progres): Promise<DeuxVoies> {
   const jouees = notes.filter((n) => n.canal !== 9);
   const tenue = traine(r.enveloppeVolume);
   const longueur = Math.max(1, ...jouees.map((n) => Math.ceil((n.fin + tenue) * sr) + BLOC + 1));
   const gauche = new Float32Array(longueur);
   const droite = new Float32Array(longueur);
   const courbes = new Map<number, CourbeControleurs>();
-  for (const n of jouees) {
+  for (const [rang, n] of jouees.entries()) {
     let courbe = courbes.get(n.canal);
     if (!courbe) { courbe = new CourbeControleurs(controleurs.get(n.canal) ?? []); courbes.set(n.canal, courbe); }
-    rendreNote(n, r, sr, courbe, gauche, droite, hasard);
+    const { nb, rendre } = voixDeNote(n, r, sr, courbe, gauche, droite, hasard);
+    await souffle.parTranches(nb, rendre, TRANCHE_DE_SYNTHESE);
+    progres?.(rang + 1, jouees.length);
   }
   return { gauche, droite };
 }
 
-/** Une note, ajoutée aux deux côtés à son instant. */
-function rendreNote(n: NoteMidi, r: ReglagesSynthe, sr: number, courbe: CourbeControleurs,
-  gauche: Float32Array, droite: Float32Array, hasard: Hasard): void {
+/**
+ * Une note, ajoutée aux deux côtés à son instant : sa longueur, et de quoi la rendre par tranches qui se
+ * suivent. Une tranche commence par un bloc entier ; phases, filtres et hasard passent de l'une à l'autre.
+ */
+function voixDeNote(n: NoteMidi, r: ReglagesSynthe, sr: number, courbe: CourbeControleurs,
+  gauche: Float32Array, droite: Float32Array, hasard: Hasard): { nb: number; rendre: (de: number, jusque: number) => void } {
   const debutEch = Math.max(0, Math.floor(n.debut * sr));
   const duree = Math.max(0, n.fin - n.debut);
   const nb = Math.min(gauche.length - debutEch, Math.ceil((duree + traine(r.enveloppeVolume)) * sr) + 1);
-  if (nb <= 0) return;
+  if (nb <= 0) return { nb: 0, rendre: () => {} };
   // La hauteur jouée, écart du pitch bend compris ; le suivi de clavier du filtre reste sur la touche.
   const f0 = frequenceDeNoteMidi(hauteurJouee(n));
   const U = Math.min(7, Math.max(1, Math.round(r.unisson)));
@@ -139,7 +151,7 @@ function rendreNote(n: NoteMidi, r: ReglagesSynthe, sr: number, courbe: CourbeCo
   const echelle = NIVEAU * r.volume * gainVelocite;
   const gg = new Float64Array(U), gd = new Float64Array(U);
 
-  for (let b = 0; b < nb; b += BLOC) {
+  const rendreBloc = (b: number) => {
     const t = b / sr, absolu = n.debut + t;
     const lfo = avecLfo ? valeurLfo(r.lfoOnde, r.lfoVitesse, absolu) : 0;
     const vibrato = r.lfoHauteur > 0 ? 2 ** ((r.lfoHauteur * lfo) / 1200) : 1;
@@ -186,5 +198,6 @@ function rendreNote(n: NoteMidi, r: ReglagesSynthe, sr: number, courbe: CourbeCo
       }
       a += pasA;
     }
-  }
+  };
+  return { nb, rendre: (de, jusque) => { for (let b = de; b < jusque; b += BLOC) rendreBloc(b); } };
 }

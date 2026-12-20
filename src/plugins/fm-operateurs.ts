@@ -26,13 +26,14 @@ import { fiche, reglagePartage } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
 import { langueCourante, traduire } from "../i18n";
 import { avecDoc } from "./notices";
-import { FREQUENCE_ECH, versBuffer } from "./instruments-communs";
+import { FREQUENCE_ECH, enTamponPlafonne, versBuffer } from "./instruments-communs";
 import { ALGORITHMES, OPERATEURS, algorithmeDe, synthetiserFm } from "../audio/fm-operateurs";
 import { notesJouees, rendreFmMidi } from "../audio/fm-midi";
-import { type NoteMidi, lireMidi } from "../audio/midi";
-import { avecLaSalle } from "../audio/reverbe-de-bus";
+import { lireMidi } from "../audio/midi";
+import { rendreAvecLaSalle } from "../audio/reverbe-de-bus";
+import { SouffleDeRendu } from "../audio/souffle-de-rendu";
 import { lireSalle, reglagesDeLaSalle } from "./reglages-de-la-salle";
-import { plafonnerCrete } from "../audio/commun";
+import { renduCooperatif } from "./rendu-cooperatif";
 
 // LES DEUX PILES PARTENT ÉQUILIBRÉES, et un balayage de tous les réglages dans l'application
 // l'a imposé. Avec une seconde porteuse à quinze pour cent, les opérateurs cinq et six et la
@@ -162,13 +163,10 @@ export const fiches: FicheAudio[] = ([
           velociteIndice: ctx.paramNombre("Vélocité vers l'indice", 50) / 100,
           volume: Math.max(0, Math.min(1, ctx.paramNombre("Volume", 80) / 100)),
         };
-        const rendre = (n: readonly NoteMidi[]) => rendreFmMidi(n, lu.controleurs, reglagesDesNotes, sr);
-        const { gauche, droite } = avecLaSalle(rendre(jouees), jouees.map((x) => x.canal), lireSalle(ctx), sr, lu.controleurs,
-          (canal) => rendre(jouees.filter((x) => x.canal === canal)));
-        const sortie = new AudioBuffer({ numberOfChannels: 2, length: gauche.length, sampleRate: sr });
-        sortie.getChannelData(0).set(gauche);
-        sortie.getChannelData(1).set(droite);
-        plafonnerCrete(sortie);
+        const cooperatif = renduCooperatif(ctx), souffle = new SouffleDeRendu(cooperatif);
+        const rendu = await rendreAvecLaSalle(jouees, lireSalle(ctx), sr, lu.controleurs,
+          (n, progres) => rendreFmMidi(n, lu.controleurs, reglagesDesNotes, sr, souffle, progres), souffle, cooperatif.progres);
+        const sortie = await enTamponPlafonne(rendu, sr, souffle);
         return { valeurs: [sortie], message: traduire("msg.fm.midi", nomDuBranchement, jouees.length, (sortie.length / sr).toFixed(1)) };
       }
 
