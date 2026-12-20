@@ -13,6 +13,7 @@ import type { FicheAudio } from "../audio/types-domaine";
 import { langueCourante, traduire } from "../i18n";
 import { avecDoc } from "./notices";
 import { apparierFlou } from "./appariement-flou";
+import { couperAuSignal } from "./arret-des-travaux";
 import { estDicible } from "./lexique-vosk";
 // Import DYNAMIQUE (pas d'`import … from` statique) : audio/adaptateur importe
 // plugins/index qui importe CE fichier (pour enregistrer sa propre fiche) —
@@ -457,7 +458,7 @@ function construireCatalogue(dictionnaire: EntreeDictionnaire[]): string {
   return lignes.join("\n");
 }
 
-async function genererViaOllama(prompt: string, model: string, timeoutMs: number): Promise<{ nodes: SpecNode[]; edges: SpecEdge[] } | null> {
+async function genererViaOllama(prompt: string, model: string, timeoutMs: number, signal?: AbortSignal): Promise<{ nodes: SpecNode[]; edges: SpecEdge[] } | null> {
   const { ollamaGenerer } = await import("./ollama");
   const dictionnaire = await construireDictionnaire();
   const catalogue = construireCatalogue(dictionnaire);
@@ -473,7 +474,7 @@ async function genererViaOllama(prompt: string, model: string, timeoutMs: number
   // avant le JSON même si le modèle raisonne quand même un peu.
   const instructions = `/no_think\nTu es un générateur de graphe de traitement audio nodal. Voici le catalogue des blocs disponibles (un par ligne, "identifiant — nom") :\n${catalogue}\n\nÀ partir de la description utilisateur ci-dessous, choisis les blocs pertinents et l'ordre de connexion (source → effets → sortie). Réponds UNIQUEMENT par l'objet JSON demandé — aucune explication, aucun raisonnement, aucun texte avant ou après.\n\nExemple de réponse attendue pour "un delay avec une réverbération puis la sortie" :\n{"nodes":[{"ficheId":"entree-audio","label":"Entrée"},{"ficheId":"delay-stereo","label":"Delay"},{"ficheId":"reverberation","label":"Réverbération"},{"ficheId":"sortie-audio","label":"Sortie"}],"edges":[{"source":0,"target":1},{"source":1,"target":2},{"source":2,"target":3}]}\n\n"ficheId" DOIT être copié tel quel depuis la colonne identifiant du catalogue ci-dessus — n'invente aucun identifiant. "source"/"target" sont les index (0-based) dans le tableau "nodes". Inclus toujours au moins un bloc source et un bloc de sortie.\n\nDescription utilisateur : ${prompt}`;
 
-  const res = await ollamaGenerer({ model, prompt: instructions, options: { temperature: 0.2, num_predict: 2000 }, timeout: timeoutMs, format: "json" });
+  const res = await couperAuSignal(signal, () => ollamaGenerer({ model, prompt: instructions, options: { temperature: 0.2, num_predict: 2000 }, timeout: timeoutMs, format: "json" }));
   if (res.erreur || !res.reponse) return null;
   const brut = extraireJson(res.reponse);
   if (!brut) return null;
@@ -519,7 +520,7 @@ export const fiches: FicheAudio[] = ([
       let viaOllama = false;
       if (methode === "ollama") {
         ctx.onProgress(traduire("progress.ollama_var_0", ctx.paramTexte("Modèle", "qwen3:4b")));
-        resultat = await genererViaOllama(prompt, ctx.paramTexte("Modèle", "qwen3:4b"), ctx.paramNombre("Délai max", 600) * 1000);
+        resultat = await genererViaOllama(prompt, ctx.paramTexte("Modèle", "qwen3:4b"), ctx.paramNombre("Délai max", 600) * 1000, ctx.signal);
         viaOllama = resultat !== null;
       }
       const { nodes, edges } = resultat ?? await parserPrompt(prompt);

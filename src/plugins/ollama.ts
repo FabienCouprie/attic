@@ -8,6 +8,7 @@ import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
 import { traduire } from "../i18n";
 import { avecDoc } from "./notices";
+import { couperAuSignal } from "./arret-des-travaux";
 import type { DemandeA, ReponseDe } from "../../types/canaux-des-moteurs";
 
 // `format` : forçage de sortie côté décodeur Ollama ("json", ou un schéma
@@ -108,11 +109,11 @@ export const fiches: FicheAudio[] = ([
       if (!prompt.trim()) return { valeurs: [null], message: traduire("msg.aucun_prompt_param_tre_ou_entr_e_texte") };
       const model = ctx.paramTexte("Modèle", "llama3.2").trim() || "llama3.2";
       ctx.onProgress(traduire("progress.ollama_var_0", model));
-      const res = await ollamaGenerer({
+      const res = await couperAuSignal(ctx.signal, () => ollamaGenerer({
         model, prompt,
         options: { temperature: ctx.paramNombre("Température", 0.8), num_predict: ctx.paramNombre("Max tokens", 4096) },
         timeout: ctx.paramNombre("Délai max", 600) * 1000,
-      });
+      }));
       if (res.erreur) return { valeurs: [null], erreur: true, message: traduire("msg.ollama_var_0", res.erreur) };
       const texte = (res.reponse || "").trim();
       if (!texte) return { valeurs: [null], erreur: true, message: traduire("msg.r_ponse_vide_d_ollama_rifiez_le_mod_le_et_le_serveur") };

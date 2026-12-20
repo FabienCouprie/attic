@@ -34,6 +34,7 @@ import type { FicheAudio } from "../audio/types-domaine";
 import { resoudreGraine } from "../core/hasard";
 import { traduire } from "../i18n";
 import { avecDoc } from "./notices";
+import { couperAuSignal } from "./arret-des-travaux";
 import { annoncerModele } from "./message-modele";
 import { estMiseEnPage, MODELE_MISE_EN_PAGE, redigerMiseEnPage } from "./moss-mise-en-page";
 import { ollamaGenerer } from "./ollama";
@@ -218,7 +219,9 @@ export const fiches = ([
       if (ctx.paramTexte("Réécriture", "aucune") === "mise-en-page" && !estMiseEnPage(prompt)) {
         const modele = ctx.paramTexte("Modèle de langue", MODELE_MISE_EN_PAGE).trim() || MODELE_MISE_EN_PAGE;
         ctx.onProgress(traduire("progress.moss.mise_en_page", modele));
-        const m = await redigerMiseEnPage({ demande: prompt, largeur, hauteur, modele, graine, generer: ollamaGenerer });
+        const m = await redigerMiseEnPage({
+          demande: prompt, largeur, hauteur, modele, graine, generer: (o) => couperAuSignal(ctx.signal, () => ollamaGenerer(o)),
+        });
         if (!m.ok) {
           const message = m.raison === "ollama" ? traduire("msg.ollama_var_0", m.detail) : traduire("msg.moss.mise_en_page_refusee", m.detail);
           return { valeurs: [null, null], erreur: true, message };

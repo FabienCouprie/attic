@@ -11,6 +11,7 @@ import {
 } from "../audio/abc-contraintes";
 import { editerAbc, type OperationEdition } from "../audio/abc-edition-llm";
 import { refusAbc } from "../audio/abc-fautes";
+import { couperAuSignal } from "./arret-des-travaux";
 import { ollamaGenerer } from "./ollama";
 
 const CONSIGNE_DEFAUT = "Reharmonize with a different, richer harmonization (seventh chords, relative minors, secondary dominants), consonant with the melody.";
@@ -138,11 +139,11 @@ export const fiches: FicheAudio[] = ([
         operation, consigne,
         essais: Math.round(ctx.paramNombre("Essais", 3)),
         tonaliteCible: ctx.paramTexte("Tonalité du résultat", "Garder"),
-      }, (prompt, format) => ollamaGenerer({
+      }, (prompt, format) => couperAuSignal(ctx.signal, () => ollamaGenerer({
         model: modele, prompt, format,
         options: { temperature: ctx.paramNombre("Température", 0.7), num_predict: 2048 },
         timeout: ctx.paramNombre("Délai max", 600) * 1000,
-      }), (etape) => ctx.onProgress(traduire("progress.abc_edition.var_0_var_1", modele, etape)));
+      })), (etape) => ctx.onProgress(traduire("progress.abc_edition.var_0_var_1", modele, etape)));
 
       const secondes = Math.round((Date.now() - debut) / 1000);
       const lignesEssais = r.essais.map((e) => e.erreurs.length
