@@ -31,24 +31,24 @@ export const fiches: FicheAudio[] = ([
 
 « Billes » fixe le nombre de billes en jeu, de 2 à 10. Chaque bille a sa couleur propre.
 
-Lorsqu'une bille frappe une paroi, un tirage aléatoire remplace sa fréquence et déclenche une note brève à cette nouvelle fréquence. Lorsque deux billes se percutent, leurs deux fréquences courantes sont jouées simultanément. Chaque note dure 120 ms.
+Lorsqu'une bille frappe une paroi, un tirage aléatoire remplace sa fréquence et déclenche une note brève à cette nouvelle fréquence. Lorsque deux billes se percutent, leurs deux fréquences courantes sont jouées simultanément, chacune par sa bille, même quand elles tombent sur le même demi-ton. Une bille ne fait sonner qu'une note à la fois : chaque note dure 120 ms, ou s'arrête plus tôt au nouvel impact de la même bille.
 
 « Vitesse » choisit comment la vitesse d'une bille évolue à chaque rebond sur une paroi : « Aléatoire » tire une nouvelle vitesse à chaque rebond, « Décroissante » ralentit la bille sans l'arrêter, « Croissante » l'accélère jusqu'à un plafond.
 
 « Durée » fixe la durée de la séquence, de 10 à 60 secondes. « Graine » fixe tous les tirages, vitesses et fréquences comprises : 0 tire une graine au sort à chaque exécution et l'écrit dans le message ; toute autre valeur rejoue exactement la même séquence et le même tracé.
 
-La sortie « Séquence » porte les notes datées et la durée demandée. La sortie « Audio » fait entendre cette séquence en synthèse locale et timbre sinus. Le tracé animé est affiché dans le composant et n'est pas disponible sur un port de sortie.`,
+La sortie « Séquence » porte les notes datées et la durée demandée. Chaque bille y forme une voix, sur son propre canal MIDI, le dixième canal, celui de la batterie, étant sauté. La sortie « Audio » fait entendre cette séquence en synthèse locale et timbre sinus. Le tracé animé est affiché dans le composant et n'est pas disponible sur un port de sortie.`,
     noticeEn: `Sound Billiards launches balls of distinct colours in a square and makes them bounce off its walls and off one another. Each ball receives a starting frequency drawn at random between 110 and 880 Hz.
 
 « Balls » sets the number of balls in play, from 2 to 10. Each ball has its own colour.
 
-When a ball hits a wall, a random draw replaces its frequency and triggers a brief note at that new frequency. When two balls collide, their two current frequencies play simultaneously. Each note lasts 120 ms.
+When a ball hits a wall, a random draw replaces its frequency and triggers a brief note at that new frequency. When two balls collide, their two current frequencies play simultaneously, each from its own ball, even when they fall on the same semitone. A ball sounds one note at a time: each note lasts 120 ms, or stops earlier at the next impact of the same ball.
 
 « Speed » chooses how a ball's speed changes at each wall bounce: « Random » draws a new speed at every bounce, « Decreasing » slows the ball without stopping it, « Increasing » speeds it up up to a ceiling.
 
 « Duration » sets the length of the sequence, from 10 to 60 seconds. « Seed » fixes all draws, speeds and frequencies included: 0 draws a seed at random on each run and writes it in the message; any other value replays exactly the same sequence and path.
 
-The « Sequence » output carries the dated notes and the requested length. The « Audio » output plays that sequence in local synthesis with a sine timbre. The animated path is shown in the component and is not available on an output port.`,
+The « Sequence » output carries the dated notes and the requested length. Each ball forms a voice in it, on its own MIDI channel, the tenth channel, the drum channel, being skipped. The « Audio » output plays that sequence in local synthesis with a sine timbre. The animated path is shown in the component and is not available on an output port.`,
     entrees: [],
     sorties: [
       { nom: "Séquence", nomEn: "Sequence", type: "sequence" },
