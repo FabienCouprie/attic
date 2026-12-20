@@ -19,6 +19,8 @@ export interface Demarrage {
    * qu'aucune trace n'explique pourquoi.
    */
   metasNonRestaures: ReturnType<typeof chargerMetasLocaux>;
+  /** La date de la copie remise dans un stockage revenu vide, ou `null` (D79-A) : voir `copie-du-stockage.ts`. */
+  copieDu: string | null;
   /** Diagnostic : le nombre de plugins au registre une fois le démarrage fait. */
   nbPlugins: number;
 }
@@ -32,7 +34,7 @@ export interface Demarrage {
 let demarrage: Demarrage | null = import.meta.hot?.data.demarrage ?? null;
 
 /** Restaure, relit et installe, une seule fois. Le registre doit être rempli : voir `main.tsx`. */
-export function demarrerAtelier(): void {
+export function demarrerAtelier(copieDu: string | null = null): void {
   if (demarrage) return;
   const tousLesPlugins = () => registreUI().tousLesPlugins();
   // La sauvegarde prise avant une mise à jour (synchrone), pour un stockage qui a tout perdu : voir
@@ -52,7 +54,7 @@ export function demarrerAtelier(): void {
 
   // Diagnostic : vérifier que les plugins sont bien chargés
   const nbPlugins = tousLesPlugins().length; console.log("[attic] Plugins charg�s:", nbPlugins);
-  demarrage = { metasNonRestaures, nbPlugins };
+  demarrage = { metasNonRestaures, nbPlugins, copieDu };
   if (import.meta.hot) import.meta.hot.data.demarrage = demarrage;
 }
 
