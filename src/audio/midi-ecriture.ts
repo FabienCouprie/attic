@@ -278,26 +278,3 @@ export function bpmInitial(midi: any): number {
   }
   return 120;
 }
-
-export function evenementsAbsolus(
-  midi: any,
-  tpmSortie: number,
-  supprimerTempoDebut: boolean,
-): { tick: number; evt: any }[] {
-  const ratio = tpmSortie / (midi.header.ticksPerBeat || 480);
-  const result: { tick: number; evt: any }[] = [];
-  for (const piste of midi.tracks) {
-    let tick = 0;
-    for (const evt of piste) {
-      tick += evt.deltaTime;
-      if (evt.type === "endOfTrack") continue;
-      if (supprimerTempoDebut && tick === 0 && (evt.type === "setTempo" || evt.type === "timeSignature")) continue;
-      result.push({ tick: Math.round(tick * ratio), evt: { ...evt } });
-    }
-  }
-  return result;
-}
-
-/** Concatène deux fichiers MIDI. La seconde piste commence à la fin de la première,
- * moins le chevauchement (en secondes). Le chevauchement nul donne une simple
- * concaténation. Les événements sont conservés et les canaux restent inchangés. */

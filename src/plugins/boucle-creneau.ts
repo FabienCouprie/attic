@@ -27,10 +27,10 @@ import { poserMaquette, type Bloc } from "../audio/maquette";
 import { champDe, deployer, lireChamp } from "../audio/matrice-parametres";
 import { choixOuiNon } from "../core/oui-non";
 import {
-  boucleDeLaFin, boucleDuDebut, decouvrirPour, FICHE_CRENEAU_DEBUT, FICHE_CRENEAU_FIN, morceauPour, recolterPour, recoltesDe,
-  REGLAGE_GRAINES_DES_PASSES,
+  boucleDuDebut, decouvrirPour, FICHE_CRENEAU_DEBUT, FICHE_CRENEAU_FIN, morceauPour, REGLAGE_GRAINES_DES_PASSES,
 } from "./boucleSequencesGlobal";
 import { COMPTE_DEPUIS, direLeCompte, lireDepart } from "./boucle-creneau-fins";
+import { finirLaPasse } from "./fin-de-passes";
 
 const en = () => langueCourante() === "en";
 
@@ -110,8 +110,8 @@ export const fiches: FicheAudio[] = ([
     univers: "Traitement", famille: "Montage",
     resume: "Referme une boucle par créneau : chaque passe est pliée à son créneau, puis toutes sont réunies.",
     resumeEn: "Closes a slot loop: each pass is folded to its slot, then all are reunited.",
-    notice: "Referme une boucle par créneau et rend une séquence où ce que chaque passe a produit occupe son créneau.\n\nCe que la passe rend est posé à son créneau et, quand « Plier » le demande, étiré ou resserré pour en occuper exactement la durée. Les départs et les longueurs des notes sont multipliés par un même facteur, donc les rapports du rythme sont gardés et c'est la pulsation qui change.\n\nC'est ce pliage qui donne une largeur à la boîte. Sans lui le créneau ne serait qu'une étiquette, et ce que la chaîne a produit déborderait ou laisserait un vide.\n\n« Plier » à « Non » laisse chaque passe à sa durée propre ; deux passes peuvent alors se recouvrir.\n\n« Contenu compté depuis » dit ce que vaut l'instant zéro de ce que les passes rendent :\n• « Le début du créneau » : la chaîne commence à zéro, et la passe est posée au début de son créneau.\n• « Le début de la pièce » : la chaîne joue déjà à l'instant du créneau, comme celle qui transforme la note que le début rend ; la passe est laissée à sa place.\n• « Automatique » : le second, quand toutes les passes se taisent jusqu'au début de leur créneau, le premier sinon.\nSous « Le début du créneau », une chaîne qui joue déjà à l'instant du sien garde son silence de départ : elle arrive trop tard, ou se plie avec lui.\n\n« Une voix par créneau » donne à chaque passe son propre numéro de voix, ce qui grave autant de portées qu'il y a de créneaux. Sans ce réglage, tout se fond en une seule ligne.\n\nLes passes intermédiaires rendent ce qu'elles ont reçu, non la réunion : tant que la boucle tourne, la réunion n'existe pas encore.\n\nLa sortie « Séquence » porte la réunion. Le message donne le rang de la passe, et à la dernière le nombre de créneaux remplis, la durée totale, et le compte retenu quand il part du début de la pièce.",
-    noticeEn: "Closes a slot loop and returns a sequence in which what each pass produced occupies its slot.\n\nWhat the pass returns is laid in its slot and, when « Fold » asks for it, stretched or compressed to occupy exactly its length. The onsets and lengths of the notes are multiplied by one same factor, so the ratios of the rhythm are kept and it is the pulse that changes.\n\nIt is this folding that gives the box a width. Without it the slot would be a mere label, and what the chain produced would overflow or leave a gap.\n\n« Fold » set to « No » leaves each pass at its own length; two passes may then overlap.\n\n« Content counted from » says what time zero means in what the passes return:\n• « The start of the slot »: the chain starts at zero, and the pass is laid at the start of its slot.\n• « The start of the piece »: the chain already plays at the instant of the slot, like one that transforms the note the start returns; the pass is left in its place.\n• « Automatic »: the second, when every pass is silent until the start of its slot, the first otherwise.\nUnder « The start of the slot », a chain that already plays at the instant of its own keeps its opening silence: it arrives too late, or is folded along with it.\n\n« One voice per slot » gives each pass its own voice number, which engraves as many staves as there are slots. Without this setting, everything merges into a single line.\n\nThe intermediate passes return what they received, not the reunion: as long as the loop runs, the reunion does not yet exist.\n\nThe « Sequence » output carries the reunion. The message gives the rank of the pass, and at the last one the number of slots filled, the total length, and the count used when it starts from the start of the piece.",
+    notice: "Referme une boucle par créneau et rend une séquence où ce que chaque passe a produit occupe son créneau.\n\nCe que la passe rend est posé à son créneau et, quand « Plier » le demande, étiré ou resserré pour en occuper exactement la durée. Les départs et les longueurs des notes sont multipliés par un même facteur, donc les rapports du rythme sont gardés et c'est la pulsation qui change.\n\nC'est ce pliage qui donne une largeur à la boîte. Sans lui le créneau ne serait qu'une étiquette, et ce que la chaîne a produit déborderait ou laisserait un vide.\n\n« Plier » à « Non » laisse chaque passe à sa durée propre ; deux passes peuvent alors se recouvrir.\n\n« Contenu compté depuis » dit ce que vaut l'instant zéro de ce que les passes rendent :\n• « Le début du créneau » : la chaîne commence à zéro, et la passe est posée au début de son créneau.\n• « Le début de la pièce » : la chaîne joue déjà à l'instant du créneau, comme celle qui transforme la note que le début rend ; la passe est laissée à sa place.\n• « Automatique » : le second, quand toutes les passes se taisent jusqu'au début de leur créneau, le premier sinon.\nSous « Le début du créneau », une chaîne qui joue déjà à l'instant du sien garde son silence de départ : elle arrive trop tard, ou se plie avec lui.\n\n« Une voix par créneau » donne à chaque passe son propre numéro de voix, ce qui grave autant de portées qu'il y a de créneaux. Sans ce réglage, tout se fond en une seule ligne.\n\nUne passe qui ne rend aucune note laisse son créneau vide. Une passe qui échoue le laisse vide aussi ; les autres sont réunies, et le message la nomme.\n\nLes passes intermédiaires rendent ce qu'elles ont reçu, non la réunion : tant que la boucle tourne, la réunion n'existe pas encore.\n\nLa sortie « Séquence » porte la réunion. Le message donne le rang de la passe, et à la dernière le nombre de créneaux remplis, la durée totale, et le compte retenu quand il part du début de la pièce.",
+    noticeEn: "Closes a slot loop and returns a sequence in which what each pass produced occupies its slot.\n\nWhat the pass returns is laid in its slot and, when « Fold » asks for it, stretched or compressed to occupy exactly its length. The onsets and lengths of the notes are multiplied by one same factor, so the ratios of the rhythm are kept and it is the pulse that changes.\n\nIt is this folding that gives the box a width. Without it the slot would be a mere label, and what the chain produced would overflow or leave a gap.\n\n« Fold » set to « No » leaves each pass at its own length; two passes may then overlap.\n\n« Content counted from » says what time zero means in what the passes return:\n• « The start of the slot »: the chain starts at zero, and the pass is laid at the start of its slot.\n• « The start of the piece »: the chain already plays at the instant of the slot, like one that transforms the note the start returns; the pass is left in its place.\n• « Automatic »: the second, when every pass is silent until the start of its slot, the first otherwise.\nUnder « The start of the slot », a chain that already plays at the instant of its own keeps its opening silence: it arrives too late, or is folded along with it.\n\n« One voice per slot » gives each pass its own voice number, which engraves as many staves as there are slots. Without this setting, everything merges into a single line.\n\nA pass that returns no note leaves its slot empty. A pass that fails leaves it empty too; the others are reunited, and the message names it.\n\nThe intermediate passes return what they received, not the reunion: as long as the loop runs, the reunion does not yet exist.\n\nThe « Sequence » output carries the reunion. The message gives the rank of the pass, and at the last one the number of slots filled, the total length, and the count used when it starts from the start of the piece.",
     entrees: [{ nom: "Séquence", nomEn: "Sequence", type: "sequence" }],
     sorties: [{ nom: "Séquence", nomEn: "Sequence", type: "sequence" }],
     parametres: [
@@ -129,78 +129,55 @@ export const fiches: FicheAudio[] = ([
         doc: "Donne à chaque passe son propre numéro de voix, ce qui grave autant de portées qu'il y a de créneaux.",
         docEn: "Gives each pass its own voice number, which engraves as many staves as there are slots." },
     ],
+    // Une passe en échec en amont arrive ici, et les autres se réunissent sans elle : voir `fin-de-passes.ts`.
+    recoitLesEchecs: true,
     async executer(ctx) {
       const entree = ctx.entree(0);
-      if (!estSequence(entree)) {
-        return {
-          valeurs: [null], erreur: true,
-          message: en() ? "No usable sequence." : "Aucune séquence exploitable.",
-        };
-      }
-      recolterPour(ctx.noeud.id, entree);
-
-      const b = boucleDeLaFin(ctx.noeud.id);
-      if (!b) {
-        return {
-          valeurs: [entree],
-          message: en() ? "no loop open, passed through" : "aucune boucle ouverte, laissé tel quel",
-        };
-      }
-      if (b.index < b.morceaux.length - 1) {
-        return {
-          valeurs: [entree],
-          message: `${en() ? "pass" : "passe"} ${b.index + 1}/${b.morceaux.length}`,
-        };
-      }
-
       const plier = ctx.paramTexte("Plier", "oui") !== "non";
       const depart = lireDepart(ctx.paramTexte("Contenu compté depuis", "creneau"));
       const enVoix = ctx.paramTexte("Une voix par créneau", "non") === "oui";
-      const blocs: Bloc[] = [];
-      const recoltes = recoltesDe(ctx.noeud.id);
-      // Les morceaux et les récoltes d'une boucle sont de type ouvert, le pilote n'en lisant que la
-      // longueur ; c'est ici, dans la boucle qui les a posés, qu'ils retrouvent le leur.
-      (b.morceaux as Sequence[]).forEach((creneau, i) => {
-        const produite = recoltes[i] as Sequence | undefined;
-        if (!produite || produite.notes.length === 0) return;
-        const note = creneau.notes[0];
-        blocs.push({
-          sequence: produite,
-          debut: note.debut,
-          // LE CRÉNEAU IMPOSE SA LARGEUR, et c'est là que la boîte prend son sens : `poserMaquette`
-          // étire dans le rapport de la durée demandée sur la durée propre.
-          duree: plier ? note.fin - note.debut : 0,
-          nom: `${en() ? "Slot" : "Créneau"} ${i + 1}`,
-        });
-      });
-      if (blocs.length === 0) {
-        return {
-          valeurs: [null], erreur: true,
-          message: en() ? "Every pass came back empty." : "Toutes les passes sont revenues vides.",
-        };
-      }
+      // Le pluriel même pour un seul : c'est le message que cette fin a toujours rendu.
+      const mot = en() ? "slots filled" : "créneaux remplis";
+      return finirLaPasse<Sequence, Sequence>({
+        noeudId: ctx.noeud.id, en: en(), rendu: estSequence(entree) ? entree : null,
+        mot: [mot, mot], nommer: (rang) => `${en() ? "slot" : "créneau"} ${rang + 1}`, videsTus: true, sansAttendreLeDedans: true,
+        async reunir(passes) {
+          const blocs: Bloc[] = passes.filter((p) => p.rendu.notes.length > 0).map((p) => {
+            const note = p.morceau.notes[0];
+            return {
+              sequence: p.rendu,
+              debut: note.debut,
+              // LE CRÉNEAU IMPOSE SA LARGEUR, et c'est là que la boîte prend son sens : `poserMaquette`
+              // étire dans le rapport de la durée demandée sur la durée propre.
+              duree: plier ? note.fin - note.debut : 0,
+              nom: `${en() ? "Slot" : "Créneau"} ${p.rang + 1}`,
+            };
+          });
+          if (blocs.length === 0) return null;
 
-      const depuisLaPiece = depart === "piece" || (depart === "automatique"
-        && compteDepuisLaPiece(blocs.map((b) => b.debut), blocs.map((b) => b.sequence.notes.reduce((m, n) => Math.min(m, n.debut), Infinity))));
-      const posee = poserMaquette(
-        depuisLaPiece ? blocs.map((b) => ({ ...b, sequence: compterDepuis(b.sequence, b.debut) })) : blocs, { enVoix });
-      const poses = posee.blocs;
-      // RIEN NE JOUE AVANT LA PIÈCE : une note partie en avance sur son créneau, et étirée avec lui, passerait
-      // avant zéro. Sous l'autre compte, la question ne se pose pas.
-      const sequence: Sequence = depuisLaPiece
-        ? { ...posee.sequence, notes: posee.sequence.notes.filter((n) => n.fin > 0).map((n) => ({ ...n, debut: Math.max(0, n.debut) })) }
-        : posee.sequence;
-      const infos: InfoVoix[] = enVoix
-        ? poses.map((_p, i) => ({ numero: i, nom: blocs[i].nom }))
-        : [];
-      const sortie: Sequence = enVoix ? { ...sequence, voix: infos } : sequence;
-      const etires = poses.filter((p) => Math.abs(p.facteur - 1) > 1e-9).length;
-      return {
-        valeurs: [sortie],
-        message: `${blocs.length} ${en() ? "slots filled" : "créneaux remplis"} · `
-          + `${sortie.notes.length} notes · ${dureeSequence(sortie).toFixed(2)} s`
-          + (etires > 0 ? ` · ${etires} ${en() ? "folded" : "pliés"}` : "") + direLeCompte(depuisLaPiece),
-      };
+          const depuisLaPiece = depart === "piece" || (depart === "automatique"
+            && compteDepuisLaPiece(blocs.map((b) => b.debut), blocs.map((b) => b.sequence.notes.reduce((m, n) => Math.min(m, n.debut), Infinity))));
+          const posee = poserMaquette(
+            depuisLaPiece ? blocs.map((b) => ({ ...b, sequence: compterDepuis(b.sequence, b.debut) })) : blocs, { enVoix });
+          const poses = posee.blocs;
+          // RIEN NE JOUE AVANT LA PIÈCE : une note partie en avance sur son créneau, et étirée avec lui, passerait
+          // avant zéro. Sous l'autre compte, la question ne se pose pas.
+          const sequence: Sequence = depuisLaPiece
+            ? { ...posee.sequence, notes: posee.sequence.notes.filter((n) => n.fin > 0).map((n) => ({ ...n, debut: Math.max(0, n.debut) })) }
+            : posee.sequence;
+          const infos: InfoVoix[] = enVoix
+            ? poses.map((_p, i) => ({ numero: i, nom: blocs[i].nom }))
+            : [];
+          const sortie: Sequence = enVoix ? { ...sequence, voix: infos } : sequence;
+          const etires = poses.filter((p) => Math.abs(p.facteur - 1) > 1e-9).length;
+          return {
+            valeur: sortie,
+            detail: `${sortie.notes.length} notes · ${dureeSequence(sortie).toFixed(2)} s`
+              + (etires > 0 ? ` · ${etires} ${en() ? "folded" : "pliés"}` : "") + direLeCompte(depuisLaPiece),
+            reunies: blocs.length, vides: passes.flatMap((p, i) => (p.rendu.notes.length > 0 ? [] : [i])),
+          };
+        },
+      });
     },
   }),
 ] as FicheAudio[]).map(avecDoc);

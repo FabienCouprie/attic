@@ -187,9 +187,13 @@ describe("bouclerMidi", () => {
     expect(ons.length).toBe(2);
     expect(ons[0]).toBeCloseTo(0, 3);
     expect(ons[1]).toBeCloseTo(0.5, 3);
+    // LA MÊME HAUTEUR REJOUÉE REFERME LA PREMIÈRE NOTE À L'ATTAQUE DE LA SECONDE, depuis le 2026-12-19.
+    // La première fin restait écrite à 1 s, et tout lecteur y éteignait la seconde note, une demi-seconde
+    // trop tôt : un canal n'a qu'une voix par hauteur (`midi-recouvrement.ts`).
     expect(offs.length).toBe(2);
-    expect(offs[0]).toBeCloseTo(1, 3);
+    expect(offs[0]).toBeCloseTo(0.5, 3);
     expect(offs[1]).toBeCloseTo(1.5, 3);
+    expect(analyserMidi(parsed).notes.map((n) => +(n.fin - n.debut).toFixed(3))).toEqual([0.5, 1]);
   });
 
   it("ne modifie pas le fichier pour une seule répétition", async () => {

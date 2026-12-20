@@ -251,11 +251,11 @@ const inachevee = (b: BoucleCourante): boolean =>
  *
  * LES BOUCLES QUI LA MÈNENT NE COMPTENT PAS : à chaque tour d'elles, cette fin réunit et rend un ensemble.
  * POUR UNE FIN DONT LA RÉUNION COÛTE, étirer des sons par exemple : au dernier créneau, une boucle du dedans
- * la ferait recommencer à chacun de ses tours, sur un morceau.
+ * la ferait recommencer à chacun de ses tours, sur un morceau. `leDedans` à faux ne regarde que sa boucle.
  */
-export function finAttend(finId: string): boolean {
+export function finAttend(finId: string, leDedans = true): boolean {
   const rang = pile.findIndex((b) => b.finsIds.includes(finId));
-  return rang >= 0 && (inachevee(pile[rang]) || pile.slice(rang + 1).some((b) => b.aval?.has(finId) && inachevee(b)));
+  return rang >= 0 && (inachevee(pile[rang]) || (leDedans && pile.slice(rang + 1).some((b) => b.aval?.has(finId) && inachevee(b))));
 }
 
 /**

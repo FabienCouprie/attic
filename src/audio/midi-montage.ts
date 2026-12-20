@@ -6,10 +6,10 @@
 import { parseMidi, writeMidi } from "midi-file";
 import { sf2Chargee } from "../plugins/soundfontGlobal";
 import { traduire } from "../i18n";
-import { analyserMidi, midiDuFichier } from "./midi";
+import { analyserMidi } from "./midi";
 import { notesParInstrument } from "./midi-programmes";
 import { mixerCouche, normaliserBuffer, rendreAvecSF2, rendreAvecSF2Async, type NoteAuRang, type RenduCoopératif } from "./midi-soundfont";
-import { bpmInitial, evenementsAbsolus } from "./midi-ecriture";
+import { joindreMorceaux } from "./midi-jointure";
 import { frequenceDeTravail } from "./frequence-de-travail";
 import { frequenceDeNoteMidi } from "./commun";
 import { ajouterBatterieSynthetisee, rangDemande, voieDuCanal } from "./midi-canal-percussion";
@@ -19,50 +19,20 @@ import { BusDeReverbe, type Salle } from "./reverbe-de-bus";
 import { ecartDe, hauteurJouee, type Note } from "./note";
 import type { StructureSF2 } from "./soundfont";
 
+const octetsDe = async (fichier: File): Promise<Uint8Array> => new Uint8Array(await fichier.arrayBuffer());
+
+/** Des morceaux mis l'un après l'autre, en un fichier d'une piste : le calcul est dans `midi-jointure.ts`. */
+const enJointure = (morceaux: Uint8Array[], chevauchementSec: number): File =>
+  new File([joindreMorceaux(morceaux, chevauchementSec) as BlobPart], "jointure.mid", { type: "audio/midi" });
+
+/** Met deux fichiers MIDI l'un après l'autre, le second partant `chevauchementSec` secondes avant la fin
+ * du premier, silence de fin compris. Chacun garde son tempo et ses réglages. */
 export async function joindreMidi(
   fichier1: File,
   fichier2: File,
   chevauchementSec: number,
 ): Promise<File> {
-  const tpmSortie = 480;
-  const midi1 = await midiDuFichier(fichier1);
-  const midi2 = await midiDuFichier(fichier2);
-
-  const evts1 = evenementsAbsolus(midi1, tpmSortie, false);
-  const evts2 = evenementsAbsolus(midi2, tpmSortie, true);
-
-  const maxTick1 = evts1.reduce((m, e) => Math.max(m, e.tick), 0);
-  const bpm1 = bpmInitial(midi1);
-  const chevTicks = Math.max(
-    0,
-    Math.min(maxTick1, Math.round(chevauchementSec * ((tpmSortie * bpm1) / 60))),
-  );
-  const decalage2 = maxTick1 - chevTicks;
-  for (const e of evts2) e.tick += decalage2;
-
-  const evts = [...evts1, ...evts2];
-  evts.sort((a, b) => {
-    if (a.tick !== b.tick) return a.tick - b.tick;
-    if (a.evt.type === "noteOff" && b.evt.type !== "noteOff") return -1;
-    if (a.evt.type !== "noteOff" && b.evt.type === "noteOff") return 1;
-    return 0;
-  });
-
-  let tickCourant = 0;
-  const outEvts: any[] = [];
-  for (const { tick, evt } of evts) {
-    const deltaTime = Math.max(0, tick - tickCourant);
-    outEvts.push({ ...evt, deltaTime });
-    tickCourant = tick;
-  }
-  outEvts.push({ deltaTime: 0, type: "endOfTrack" });
-
-  const midi = {
-    header: { format: 1 as const, numTracks: 1, ticksPerBeat: tpmSortie },
-    tracks: [outEvts],
-  };
-  const bytes = new Uint8Array(writeMidi(midi as any));
-  return new File([bytes], "jointure.mid", { type: "audio/midi" });
+  return enJointure([await octetsDe(fichier1), await octetsDe(fichier2)], chevauchementSec);
 }
 
 /** Répète un fichier MIDI un nombre de fois donné. Le fondu (en ms) est
@@ -75,12 +45,8 @@ export async function bouclerMidi(
 ): Promise<File> {
   const reps = Math.max(1, Math.round(repetitions));
   if (reps === 1) return fichier;
-  const chevSec = Math.max(0, fonduMs) / 1000;
-  let resultat = fichier;
-  for (let i = 1; i < reps; i++) {
-    resultat = await joindreMidi(resultat, fichier, chevSec);
-  }
-  return resultat;
+  const octets = await octetsDe(fichier);
+  return enJointure(Array.from({ length: reps }, () => octets), fonduMs / 1000);
 }
 
 /** Filtre un fichier MIDI pour ne conserver que les canaux demandés.

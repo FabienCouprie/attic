@@ -152,25 +152,12 @@ export function deplierInstruments(noeuds: NoeudG[], aretes: AreteG[]): Resultat
   const problemes: { noeudId: string; code: ProblemeInstrument }[] = [];
   const notesTraitees = new Set<string>();
 
-  for (const fin of fins) {
-    const enAmont = ancetres(fin.id, courantE);
-    const notesAmont = [...enAmont].filter(
-      (id) => courantN.find((n) => n.id === id)?.data.ficheId === FICHE_NOTE && !notesTraitees.has(id),
-    );
-    if (notesAmont.length === 0) { problemes.push({ noeudId: fin.id, code: "fin-sans-note" }); continue; }
-    if (notesAmont.length > 1) { problemes.push({ noeudId: fin.id, code: "notes-multiples" }); continue; }
-
-    const noteId = notesAmont[0];
-    const note = courantN.find((n) => n.id === noteId)!;
-    const enAval = descendants(noteId, courantE);
-    const interieur = [...enAval].filter((id) => id !== fin.id && enAmont.has(id));
-    if (interieur.length === 0) { problemes.push({ noeudId: noteId, code: "instrument-vide" }); continue; }
-
-    const racines = racinesInstrument(fin);
-    if (racines.length > ZONES_MAX) { problemes.push({ noeudId: fin.id, code: "trop-de-zones" }); continue; }
-
-    notesTraitees.add(noteId);
-    const r = deplierUn(courantN, courantE, note, fin, interieur, racines, origines);
+  for (const [rang, fin] of fins.entries()) {
+    const chaine = chaineDe(fin, courantN, courantE, notesTraitees);
+    if ("code" in chaine) { problemes.push(chaine); continue; }
+    const gardes = encoreAttendus(fin, chaine, fins.slice(rang + 1), courantN, courantE, notesTraitees);
+    if (!gardes.has(chaine.note.id)) notesTraitees.add(chaine.note.id);
+    const r = deplierUn(courantN, courantE, fin, chaine, gardes, origines);
     courantN = r.noeuds;
     courantE = r.aretes;
   }
@@ -185,22 +172,60 @@ export function deplierInstruments(noeuds: NoeudG[], aretes: AreteG[]): Resultat
   return { noeuds: courantN, aretes: courantE, origines, problemes };
 }
 
+/** Ce qu'une fin referme : sa note, les nœuds entre les deux, et les notes à rendre. */
+interface Chaine { note: NoeudG; interieur: string[]; racines: number[] }
+
+/** La chaîne d'une fin, ou ce qui empêche de la déplier. */
+function chaineDe(
+  fin: NoeudG, noeuds: NoeudG[], aretes: AreteG[], notesTraitees: ReadonlySet<string>,
+): Chaine | { noeudId: string; code: ProblemeInstrument } {
+  const enAmont = ancetres(fin.id, aretes);
+  const notesAmont = noeuds.filter((n) => n.data.ficheId === FICHE_NOTE && enAmont.has(n.id) && !notesTraitees.has(n.id));
+  if (notesAmont.length === 0) return { noeudId: fin.id, code: "fin-sans-note" };
+  if (notesAmont.length > 1) return { noeudId: fin.id, code: "notes-multiples" };
+
+  const note = notesAmont[0];
+  const interieur = [...descendants(note.id, aretes)].filter((id) => id !== fin.id && enAmont.has(id));
+  if (interieur.length === 0) return { noeudId: note.id, code: "instrument-vide" };
+
+  const racines = racinesInstrument(fin);
+  if (racines.length > ZONES_MAX) return { noeudId: fin.id, code: "trop-de-zones" };
+  return { note, interieur, racines };
+}
+
+/**
+ * Les nœuds de la chaîne dont une fin suivante a encore besoin, la note comprise.
+ *
+ * DEUX FINS SUR UNE MÊME NOTE ont chacune leurs copies, tirées de la chaîne posée sur le canevas. La
+ * seconde se dépliait sur la copie 0 de la première, et y réécrivait la note. MESURÉ le 2026-12-20 : une
+ * fin de 48 à 72 et une autre de 73 à 98, et la touche 54 de la première jouait 79.
+ *
+ * UNE FIN PLACÉE DANS LA CHAÎNE D'UNE AUTRE n'en fait pas partie : elle se refuse, comme avant.
+ */
+function encoreAttendus(
+  fin: NoeudG, chaine: Chaine, suivantes: NoeudG[], noeuds: NoeudG[], aretes: AreteG[], notesTraitees: ReadonlySet<string>,
+): Set<string> {
+  const dedans = new Set([chaine.note.id, ...chaine.interieur]);
+  const attendus = new Set<string>();
+  for (const autre of suivantes) {
+    const sienne = chaineDe(autre, noeuds, aretes, notesTraitees);
+    if ("code" in sienne || sienne.note.id !== chaine.note.id) continue;
+    if (dedans.has(autre.id) || sienne.interieur.includes(fin.id)) continue;
+    for (const id of [sienne.note.id, ...sienne.interieur]) if (dedans.has(id)) attendus.add(id);
+  }
+  return attendus;
+}
+
 function deplierUn(
   noeuds: NoeudG[],
   aretes: AreteG[],
-  note: NoeudG,
   fin: NoeudG,
-  interieur: string[],
-  racines: number[],
+  { note, interieur, racines }: Chaine,
+  gardes: ReadonlySet<string>,
   origines: Map<string, string>,
 ): { noeuds: NoeudG[]; aretes: AreteG[] } {
   const dedans = new Set([note.id, ...interieur]);
   const parId = new Map(noeuds.map((n) => [n.id, n]));
-
-  const versLaFin = aretes.filter((a) => a.target === fin.id && dedans.has(a.source));
-  const interneInterne = aretes.filter((a) => dedans.has(a.source) && dedans.has(a.target));
-  const dehorsVersInterieur = aretes.filter((a) => dedans.has(a.target) && !dedans.has(a.source));
-  const interieurVersDehors = aretes.filter((a) => dedans.has(a.source) && !dedans.has(a.target) && a.target !== fin.id);
 
   const idCopie = (k: number, id: string) => `${fin.id}@${k}::${id}`;
   const nouveauxN: NoeudG[] = [];
@@ -223,33 +248,45 @@ function deplierUn(
       nouveauxN.push(copie);
       origines.set(copie.id, origines.get(id) ?? id);
     }
-    for (const a of interneInterne) {
-      nouvellesA.push({ ...a, id: `${a.id}@${k}`, source: idCopie(k, a.source), target: idCopie(k, a.target) });
-    }
-    for (const a of dehorsVersInterieur) {
-      // Une entrée venue de l'extérieur alimente CHAQUE copie à l'identique : c'est un réglage ou
-      // une source commune, pas ce qui distingue les notes.
-      nouvellesA.push({ ...a, id: `${a.id}@${k}`, target: idCopie(k, a.target) });
-    }
-    for (const a of versLaFin) {
-      // Chaque copie dépose son rendu sur la fin, DANS L'ORDRE DES RACINES : c'est cet ordre que la
-      // fin lit pour construire la banque, et il doit correspondre à celui de `racinesInstrument`.
-      nouvellesA.push({ ...a, id: `${a.id}@${k}`, source: idCopie(k, a.source) });
-    }
-    if (k === 0) {
-      for (const a of interieurVersDehors) {
-        // Ce qui sort de l'instrument ailleurs que par la fin ne sort qu'une fois, depuis la copie
-        // de la note la plus GRAVE : sinon un même nœud extérieur recevrait dix-huit valeurs sans
-        // savoir laquelle est la bonne. La plus grave plutôt que la dernière, parce que c'est la
-        // première de la grille et que le choix doit être prévisible.
-        nouvellesA.push({ ...a, id: `${a.id}@${k}`, source: idCopie(k, a.source) });
+    // CHAQUE CÂBLE DE LA CHAÎNE EST REFAIT À SON RANG, décidé par Fabien le 2026-12-20, comme dans une boucle :
+    // un composant à entrée dynamique lit ses câbles dans l'ordre du tableau. Ils étaient refaits par sorte,
+    // internes puis venus du dehors. MESURÉ : « Réunir des voix », câblé sur une séquence du dehors puis sur
+    // celle de la note, donnait la voix 0 à la note, dans quelque ordre qu'on pose les deux câbles.
+    //
+    // L'IDENTIFIANT D'UN CÂBLE COPIÉ PORTE SA FIN, comme celui d'un nœud : le même câble est copié une fois
+    // par fin quand deux fins partagent la chaîne.
+    for (const a of aretes) {
+      const part = dedans.has(a.source), arrive = dedans.has(a.target);
+      if (part && arrive) {
+        nouvellesA.push({ ...a, id: idCopie(k, a.id), source: idCopie(k, a.source), target: idCopie(k, a.target) });
+      } else if (arrive) {
+        // Une entrée venue de l'extérieur alimente CHAQUE copie à l'identique : c'est un réglage ou
+        // une source commune, pas ce qui distingue les notes.
+        nouvellesA.push({ ...a, id: idCopie(k, a.id), target: idCopie(k, a.target) });
+      } else if (part && a.target === fin.id) {
+        // Chaque copie dépose son rendu sur la fin, DANS L'ORDRE DES RACINES : c'est cet ordre que la
+        // fin lit pour construire la banque, et il doit correspondre à celui de `racinesInstrument`.
+        nouvellesA.push({ ...a, id: idCopie(k, a.id), source: idCopie(k, a.source) });
       }
     }
   });
 
-  const aSupprimer = new Set([note.id, ...interieur]);
+  const aSupprimer = new Set([...dedans].filter((id) => !gardes.has(id)));
+  // CE QUI VA VERS LE DEHORS EST REFAIT À SA PLACE, pour la même raison : ces câbles partaient en fin de
+  // liste. MESURÉ : deux fins sur une même chaîne, et la première recevait sa touche la plus grave en
+  // dernier ; les dix-huit touches jouaient celle d'à côté, et le message annonçait « 18 notes rendues ».
+  const restantes = aretes.flatMap((a) => {
+    const part = dedans.has(a.source);
+    if (part && a.target === fin.id) return [];
+    // Ce qui sort de l'instrument ailleurs que par la fin ne sort qu'une fois, depuis la copie
+    // de la note la plus GRAVE : sinon un même nœud extérieur recevrait dix-huit valeurs sans
+    // savoir laquelle est la bonne. La plus grave plutôt que la dernière, parce que c'est la
+    // première de la grille et que le choix doit être prévisible.
+    if (part && !dedans.has(a.target) && !gardes.has(a.source)) return [{ ...a, id: idCopie(0, a.id), source: idCopie(0, a.source) }];
+    return aSupprimer.has(a.source) || aSupprimer.has(a.target) ? [] : [a];
+  });
   return {
     noeuds: [...noeuds.filter((n) => !aSupprimer.has(n.id)), ...nouveauxN],
-    aretes: [...aretes.filter((a) => !aSupprimer.has(a.source) && !aSupprimer.has(a.target)), ...nouvellesA],
+    aretes: [...restantes, ...nouvellesA],
   };
 }

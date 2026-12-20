@@ -11,6 +11,7 @@ import { langueCourante, traduire } from "../i18n";
 import { avecDoc } from "./notices";
 import { hasardDuNoeud } from "../core";
 import { appliquerInstrumentMidi, joindreMidi, bouclerMidi, lireMidi, notesDuMidi } from "../audio";
+import { RefusDeTour } from "../audio/boucle-midi-assemblage";
 import { eclaircir, echoNotes, evenements, imposerRythme, palindrome, repeterEtTourner, type SensMotif } from "../audio/motifs-midi";
 import { PARAMETRE_INSTRUMENT_SF2, PARAMETRE_SYNTHESE, decoderInstrumentSF2, normaliserModeSynthèse, sf2Chargee } from "./soundfontGlobal";
 import { PARAMETRE_TONIQUE } from "../audio/cles";
@@ -32,6 +33,16 @@ import { ARPEGIATEUR_MIDI } from "./arpegiateur-midi";
 // fraction s'écrit aussi bien, la pointée comme la ronde.
 const HISTORIQUE_QUANTIFICATION = ["1/4", "1/8", "1/16", "1/32", "1/8t", "1/16t"];
 const VALEURS_QUANTIFICATION = [...HISTORIQUE_QUANTIFICATION, ...VALEURS_NOTE.map((v) => v.id).filter((id) => !HISTORIQUE_QUANTIFICATION.includes(id))];
+
+/** Ce qu'un fichier refusé par l'assemblage devient à l'écran, nommé par son entrée ; toute autre erreur se propage. */
+function direLeMidiRefuse(e: unknown, entree: (rang: number) => string) {
+  if (!(e instanceof RefusDeTour)) throw e;
+  const nom = entree(e.rang), en = langueCourante() === "en";
+  const message = e.raison === "illisible"
+    ? (en ? `The file on « ${nom} » cannot be read.` : `Le fichier reçu sur « ${nom} » ne se lit pas.`)
+    : (en ? `The file on « ${nom} » counts its time in SMPTE frames, which is not read.` : `Le fichier reçu sur « ${nom} » compte son temps en images SMPTE, qui ne se lisent pas.`);
+  return { valeurs: [null], erreur: true, message };
+}
 
 export const fiches: FicheAudio[] = ([
   fiche({
@@ -412,8 +423,8 @@ export const fiches: FicheAudio[] = ([
     sorties: [{ nom: "MIDI", type: "midi" }],
     parametres: [
       { nom: "Chevauchement", nomEn: "Overlap", plage: [0, 600], pas: 0.1, defaut: 0, unite: "s",
-        doc: "Durée pendant laquelle le deuxième MIDI démarre avant la fin du premier. 0 = concaténation simple. Un chevauchement plus long que le premier fichier est ramené à sa durée, les deux partant alors ensemble : seul le second se déplace, et il ne peut pas reculer avant le début.",
-        docEn: "Duration for which the second MIDI starts before the first ends. 0 = simple concatenation. An overlap longer than the first file is brought back to its duration, the two then starting together: only the second one moves, and it cannot go back before the start." },
+        doc: "Durée pendant laquelle le deuxième MIDI démarre avant la fin du premier, silence de fin compris. 0 = l'un après l'autre, sans superposition. Un chevauchement plus long que le premier fichier est ramené à sa durée, les deux partant alors ensemble : seul le second se déplace, et il ne peut pas reculer avant le début.",
+        docEn: "Duration for which the second MIDI starts before the first ends, closing silence included. 0 = one after the other, without superimposing. An overlap longer than the first file is brought back to its duration, the two then starting together: only the second one moves, and it cannot go back before the start." },
     ],
     async executer(ctx) {
       const fichier1 = ctx.entree(0);
@@ -422,9 +433,13 @@ export const fiches: FicheAudio[] = ([
         return { valeurs: [null], message: traduire("msg.aucun_fichier_midi_en_entr_e") };
       }
       const chevauchement = ctx.paramNombre("Chevauchement", 0);
-      const nouvFichier = await joindreMidi(fichier1, fichier2, chevauchement);
-      const { notes, dureeTotale } = await lireMidi(nouvFichier);
-      return { valeurs: [nouvFichier], message: traduire("msg.jointure_midi_var_0_notes_var_1_s", notes.length, dureeTotale.toFixed(2)) };
+      try {
+        const nouvFichier = await joindreMidi(fichier1, fichier2, chevauchement);
+        const { notes, dureeTotale } = await lireMidi(nouvFichier);
+        return { valeurs: [nouvFichier], message: traduire("msg.jointure_midi_var_0_notes_var_1_s", notes.length, dureeTotale.toFixed(2)) };
+      } catch (e) {
+        return direLeMidiRefuse(e, (rang) => `MIDI ${rang + 1}`);
+      }
     },
   }),
   fiche({
@@ -439,17 +454,21 @@ export const fiches: FicheAudio[] = ([
         doc: "Nombre de fois où le fichier MIDI est rejoué à la suite.",
         docEn: "Number of times the MIDI file is replayed in a row." },
       { nom: "Fondu", nomEn: "Fade", plage: [0, 1000], pas: 1, defaut: 0, unite: "ms",
-        doc: "Chevauchement entre deux répétitions. 0 = pas de chevauchement (raccord sec).",
-        docEn: "Overlap between two repetitions. 0 = no overlap (hard join)." },
+        doc: "Chevauchement entre deux répétitions, compté depuis la fin du fichier, silence de fin compris. 0 = pas de chevauchement (raccord sec).",
+        docEn: "Overlap between two repetitions, counted from the end of the file, closing silence included. 0 = no overlap (hard join)." },
     ],
     async executer(ctx) {
       const fichier = ctx.entree(0);
       if (!(fichier instanceof File)) return { valeurs: [null], message: traduire("msg.aucun_fichier_midi_en_entr_e") };
       const repetitions = Math.round(ctx.paramNombre("Répétitions", 4));
       const fondu = ctx.paramNombre("Fondu", 0);
-      const nouvFichier = await bouclerMidi(fichier, repetitions, fondu);
-      const { notes, dureeTotale } = await lireMidi(nouvFichier);
-      return { valeurs: [nouvFichier], message: traduire("msg.boucle_midi_var_0_repetitions_var_1_notes_var_2_s", repetitions, notes.length, dureeTotale.toFixed(2)) };
+      try {
+        const nouvFichier = await bouclerMidi(fichier, repetitions, fondu);
+        const { notes, dureeTotale } = await lireMidi(nouvFichier);
+        return { valeurs: [nouvFichier], message: traduire("msg.boucle_midi_var_0_repetitions_var_1_notes_var_2_s", repetitions, notes.length, dureeTotale.toFixed(2)) };
+      } catch (e) {
+        return direLeMidiRefuse(e, () => "MIDI");
+      }
     },
   }),
   fiche({
