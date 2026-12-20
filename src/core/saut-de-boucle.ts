@@ -42,7 +42,6 @@ import { resultatRetenu } from "./memoire";
 export interface BoucleDepliee {
   finId: string;
   copies: readonly string[];
-  sortiesVersDehors: number;
 }
 
 /** Ce que le cache garde d'une fin de boucle : ses empreintes ordinaires, et celle de sa boucle. */
@@ -107,9 +106,13 @@ export function empreinteDeBoucle(b: BoucleDepliee, m: MoteurDuRun): string | nu
 /** Peut-on sauter le corps de cette boucle et reprendre sa fin telle quelle ? Voir l'en-tête. */
 export function peutSauterLaBoucle(b: BoucleDepliee, m: MoteurDuRun, retraites: ReadonlySet<string>): boolean {
   const fin = m.cache.get(b.finId);
-  if (!fin?.empreinteBoucle || b.sortiesVersDehors > 0 || b.copies.length === 0) return false;
+  if (!fin?.empreinteBoucle || b.copies.length === 0) return false;
   if ([b.finId, ...b.copies].some(m.jamaisCache)) return false;
   const corps = new Set(b.copies);
+  // CE QUI SORT DU CORPS SE LIT SUR LES CÂBLES, et non dans le compte que le dépliage affiche. Ce compte
+  // porte aussi les câbles tirés du début, qui n'attendent une copie que si le dernier tour part du
+  // précédent : un plan relié au dehors ferait sinon refaire toute sa boucle à chaque lancement.
+  if (m.aretes.some((a) => corps.has(a.source) && !corps.has(a.target) && a.target !== b.finId)) return false;
   if (aretesDeLaBoucle(b, m.aretes, corps).some((a) => !corps.has(a.source) && retraites.has(a.source))) return false;
   const finNoeud = m.noeuds.find((n) => n.id === b.finId);
   const hashParams = empreinteParametres((finNoeud?.data ?? {}) as Record<string, unknown>) + m.reglages;
