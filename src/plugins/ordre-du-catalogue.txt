@@ -544,6 +544,9 @@ continuation-spectrale-lstm
 composer-midi
 composer-midi-skytnt
 continuer-midi-skytnt
+continuer-midi-midigenai
+accompagner-midi-midigenai
+inserer-midi-midigenai
 apprendre-style
 accords-vers-notation
 glissando-risset

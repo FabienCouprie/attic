@@ -1,4 +1,4 @@
-// electron/operations-des-moteurs.cjs — Ce que les six moteurs ONNX savent faire, une opération par canal.
+// electron/operations-des-moteurs.cjs — Ce que les sept moteurs ONNX savent faire, une opération par canal.
 //
 // CE FICHIER TOURNE DANS LES PROCESSUS DE CALCUL, et le principal ne doit jamais le charger : il mène à
 // `onnxruntime-node`, dont chaque pas tient le fil qui l'appelle jusqu'à sa fin. Voir
@@ -9,7 +9,7 @@
 // ouvert, et `text2midi:encoder` le rouvre par son nom, que le moteur retrouve dans son cache.
 //
 // CHAQUE MOTEUR SE CHARGE À SON PREMIER APPEL : un processus ne sert qu'un moteur, et n'a pas à payer les
-// cinq autres. Les cas de test remplacent ainsi un moteur dans son module, et l'opération le prend.
+// six autres. Les cas de test remplacent ainsi un moteur dans son module, et l'opération le prend.
 "use strict";
 
 const OPERATIONS = {
@@ -53,6 +53,20 @@ const OPERATIONS = {
   "skytnt:token": async (/** @type {{ numero: number, hidden?: Float32Array, jeton?: number }} */ { numero, ...options }) =>
     ({ logits: await require("./skytnt.cjs").tokenPas(numero, options) }),
   "skytnt:liberer": (/** @type {{ numero: number }} */ { numero }) => require("./skytnt.cjs").liberer(numero),
+
+  "midigenai:ouvrir": async (/** @type {{ dossier: string }} */ { dossier }) => {
+    const { tokenizer, fournisseur, paquet, dossier: ouvert } = await require("./midigenai.cjs").ouvrirModele(dossier);
+    return { tokenizer, fournisseur, paquet, dossier: ouvert };
+  },
+  // LE PAQUET SE ROUVRE S'IL LE FAUT, comme à `skytnt:demarrer`.
+  "midigenai:demarrer": async (/** @type {{ dossier: string }} */ { dossier }) => {
+    const { ouvrirModele, demarrer } = require("./midigenai.cjs");
+    await ouvrirModele(dossier);
+    return { numero: demarrer() };
+  },
+  "midigenai:pas": async (/** @type {{ numero: number, ids: number[] }} */ { numero, ids }) =>
+    ({ logits: await require("./midigenai.cjs").pas(numero, ids) }),
+  "midigenai:liberer": (/** @type {{ numero: number }} */ { numero }) => require("./midigenai.cjs").liberer(numero),
 };
 
 /**

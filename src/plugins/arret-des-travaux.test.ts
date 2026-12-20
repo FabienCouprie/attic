@@ -196,7 +196,7 @@ function canauxDeTravail(): string[] {
     const noms = nomsImportes(texte, travail);
     // `python:executer` et `julia:executer` engendrent DANS LEUR MODULE, `ipc-scripts.cjs` : leur
     // gestionnaire ne cite aucun module de travail, mais appelle `execFile` et `inscrireTravail`
-    // lui-même. Les six moteurs ONNX, eux, sont demandés à leur processus par `calculs.demander`.
+    // lui-même. Les sept moteurs ONNX, eux, sont demandés à leur processus par `calculs.demander`.
     const morceaux = texte.split(/ipcMain\.handle\(/).slice(1);
     for (const corps of morceaux) {
       const nom = /^\s*["']([^"']+)["']/.exec(corps)?.[1];
@@ -286,9 +286,10 @@ describe("les nœuds qui lancent un travail", () => {
     // chiffre ne le dise : leur gestionnaire ne passe par aucun module, et seule sa lecture les trouve.
     expect(canaux, "un interprète lance un travail que ce garde ne voit plus")
       .toEqual(expect.arrayContaining(["python:executer", "julia:executer"]));
-    // ET UN CANAL DE CHACUN DES SIX MOTEURS ONNX, dont le calcul passe par `calculs.demander`.
+    // ET UN CANAL DE CHACUN DES SEPT MOTEURS ONNX, dont le calcul passe par `calculs.demander`.
     expect(canaux, "un moteur ONNX calcule sans que ce garde le voie").toEqual(expect.arrayContaining([
       "demucs:separer", "stable-audio-3:generer", "esthetique:noter-tranche", "sdxs-image:generer", "text2midi:pas", "skytnt:base",
+      "midigenai:pas",
     ]));
     // ET OLLAMA, qui n'a pas de processus à tuer : sa demande est une connexion à fermer (`ollama.cjs`).
     expect(canaux, "une demande à Ollama part sans que ce garde la voie").toContain("ollama:generer");

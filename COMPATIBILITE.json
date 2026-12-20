@@ -38,6 +38,22 @@
     {"nom":"Volume","type":"nombre","defaut":80,"min":0,"max":100,"unite":"%"}
    ]
   },
+  "accompagner-midi-midigenai": {
+   "version": 1,
+   "entrees": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "sorties": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "reglages": [
+    {"nom":"Instrument","type":"choix","defaut":"","choix":["","Piano","Bass","Guitar","Strings","Ensemble","Brass","Reed","Pipe","SynthLead","SynthPad","Organ","Drums","Percussive"]},
+    {"nom":"Mesures","type":"curseur","defaut":8,"min":1,"max":32,"unite":"mesures"},
+    {"nom":"Température","type":"curseur","defaut":1,"min":0.1,"max":2},
+    {"nom":"Top-k","type":"curseur","defaut":50,"min":1,"max":200},
+    {"nom":"Graine","type":"curseur","defaut":0,"min":0,"max":999999,"graine":true}
+   ]
+  },
   "accompagner-voix": {
    "version": 1,
    "entrees": [
@@ -2381,6 +2397,21 @@
     {"nom":"Graine","type":"nombre","defaut":1,"min":0,"max":999999,"graine":true},
     {"nom":"Budget","type":"nombre","defaut":0,"min":0,"max":300000,"unite":"ms"},
     {"nom":"Unités cachées","type":"nombre","defaut":128,"min":16,"max":512}
+   ]
+  },
+  "continuer-midi-midigenai": {
+   "version": 1,
+   "entrees": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "sorties": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "reglages": [
+    {"nom":"Longueur","type":"curseur","defaut":512,"min":32,"max":2048,"unite":"jetons"},
+    {"nom":"Température","type":"curseur","defaut":1.2,"min":0.1,"max":2},
+    {"nom":"Top-k","type":"curseur","defaut":50,"min":1,"max":200},
+    {"nom":"Graine","type":"curseur","defaut":0,"min":0,"max":999999,"graine":true}
    ]
   },
   "continuer-midi-skytnt": {
@@ -5023,6 +5054,22 @@
     {"nom":"Bourrage","type":"curseur","defaut":400,"min":20,"max":1000,"unite":"ms"},
     {"nom":"Fréquence min","type":"curseur","defaut":0,"min":0,"max":2000,"unite":"Hz"},
     {"nom":"Fréquence max","type":"curseur","defaut":10000,"min":1000,"max":22050,"unite":"Hz"}
+   ]
+  },
+  "inserer-midi-midigenai": {
+   "version": 1,
+   "entrees": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "sorties": [
+    {"nom":"MIDI","type":"midi"}
+   ],
+   "reglages": [
+    {"nom":"Début","type":"curseur","defaut":2,"min":2,"max":512,"unite":"mesure"},
+    {"nom":"Mesures réécrites","type":"curseur","defaut":2,"min":1,"max":4,"unite":"mesures"},
+    {"nom":"Température","type":"curseur","defaut":1,"min":0.1,"max":2},
+    {"nom":"Top-k","type":"curseur","defaut":50,"min":1,"max":200},
+    {"nom":"Graine","type":"curseur","defaut":0,"min":0,"max":999999,"graine":true}
    ]
   },
   "instrument-fin": {

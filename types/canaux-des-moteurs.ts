@@ -1,5 +1,5 @@
 // types/canaux-des-moteurs.ts — Séparer, transcrire, générer, faire dire ou chanter : ce que la page demande
-// aux moteurs du principal, et ce qu'ils lui répondent, canal par canal. Les six moteurs ONNX calculent chacun dans
+// aux moteurs du principal, et ce qu'ils lui répondent, canal par canal. Les sept moteurs ONNX calculent chacun dans
 // son processus (`electron/moteurs-a-part.cjs`), et les exécutables dans le leur : le principal ne fait que demander.
 //
 // MÊME PRINCIPE QUE `canaux-des-fichiers.ts` : une seule déclaration, vérifiée dans le principal
@@ -123,7 +123,7 @@ export interface CanauxDesMoteurs {
     } | EchecDit;
   "directml:cartes": () => CarteDeCalcul[];
 
-  // --- « Composer un MIDI » et midi-model : les graphes ici, la boucle dans la page ---
+  // --- « Composer un MIDI », midi-model et midigenai : les graphes ici, la boucle dans la page ---
   "text2midi:ouvrir": (options: { precision: string; calcul: string }) =>
     { ok: true; jetons: string[]; spiece: OctetsRecus; fournisseur: string; paquet: string; dossier: string } | EchecDit;
   "text2midi:encoder": (options: { precision: string; calcul: string; ids: number[] }) => { ok: true; numero: number } | EchecDit;
@@ -134,6 +134,11 @@ export interface CanauxDesMoteurs {
   "skytnt:base": (options: { numero: number; x: number[][] }) => { ok: true; hidden: Float32Array } | EchecDit;
   "skytnt:token": (options: { numero: number; hidden?: Float32Array; jeton?: number }) => { ok: true; logits: Float32Array } | EchecDit;
   "skytnt:liberer": (options: { numero: number }) => { ok: true };
+  "midigenai:ouvrir": (options?: Record<string, never>) =>
+    { ok: true; tokenizer: string; fournisseur: string; paquet: string; dossier: string } | EchecDit;
+  "midigenai:demarrer": () => { ok: true; numero: number } | EchecDit;
+  "midigenai:pas": (options: { numero: number; ids: number[] }) => { ok: true; logits: Float32Array } | EchecDit;
+  "midigenai:liberer": (options: { numero: number }) => { ok: true };
 
   // --- Ollama ---
   "ollama:generer": (options: {
@@ -313,6 +318,10 @@ export interface PontDesMoteurs {
   skytntBasePas: Appel<"skytnt:base">;
   skytntTokenPas: Appel<"skytnt:token">;
   skytntLiberer: Appel<"skytnt:liberer">;
+  midigenaiOuvrir: Appel<"midigenai:ouvrir">;
+  midigenaiDemarrer: Appel<"midigenai:demarrer">;
+  midigenaiPas: Appel<"midigenai:pas">;
+  midigenaiLiberer: Appel<"midigenai:liberer">;
   ollamaGenerer: Appel<"ollama:generer">;
   ollamaModeles: Appel<"ollama:modeles">;
   genererSongsee: Appel<"songsee:generer">;

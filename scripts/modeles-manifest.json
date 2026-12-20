@@ -1552,6 +1552,50 @@
       ]
     },
     {
+      "id": "midigenai-v5",
+      "nom": "Assistant MIDI (midigenai)",
+      "nomEn": "MIDI assistant (midigenai)",
+      "noeuds": [
+        "continuer-midi-midigenai",
+        "accompagner-midi-midigenai",
+        "inserer-midi-midigenai"
+      ],
+      "octets": 114574582,
+      "source": {
+        "type": "archive",
+        "url": "https://github.com/FabienCouprie/attic/releases/download/assets/midigenai-v5.zip",
+        "octets": 77841453,
+        "sha256": "ca9e52ae0683929802e574fcfab35a1d930b17d52865647e3c0711ad1ac11c31"
+      },
+      "fichiers": [
+        {
+          "chemin": "oonx/midigenai-v5/LICENSE",
+          "octets": 1091,
+          "sha256": "8cc310c77a56aa265c4c61ffb0dacbfc39fa673678893eca721883f6c6cdfcff"
+        },
+        {
+          "chemin": "oonx/midigenai-v5/README.md",
+          "octets": 1165,
+          "sha256": "cf4503e633c1dc14e61fae09e85cb987a066ee0b11ede0fa7deb36c3821e017c"
+        },
+        {
+          "chemin": "oonx/midigenai-v5/decoder-wasm-int8.onnx",
+          "octets": 114561179,
+          "sha256": "5ca00f42ba3900aeb6d98821d4e8b559a880c8d99d62dbdc0d1555a38c1eed65"
+        },
+        {
+          "chemin": "oonx/midigenai-v5/manifest.json",
+          "octets": 742,
+          "sha256": "6ec1dc85dda31e1761dbc29d1e9be6003aa5d7a4c8cf8960a085354aaabfe72c"
+        },
+        {
+          "chemin": "oonx/midigenai-v5/tokenizer.json",
+          "octets": 10405,
+          "sha256": "2cb58beac8be709a12967383503d6de9078730e179ba3edccdf82b46a106df18"
+        }
+      ]
+    },
+    {
       "id": "vosk-fr",
       "nom": "Vosk français (petit)",
       "nomEn": "Vosk French (small)",

@@ -148,6 +148,7 @@ export const FAMILLES_GENERATION: Record<string, string[]> = {
   // 2026-12-17) : le nom du modèle suit « Gen AI midi », et ses nœuds s'y rangent ensemble.
   "Gen AI midi (text2midi)": ["composer-midi", "apprendre-style"],
   "Gen AI midi (SkyTNT)": ["composer-midi-skytnt", "continuer-midi-skytnt"],
+  "Gen AI midi (midigenai)": ["continuer-midi-midigenai", "accompagner-midi-midigenai", "inserer-midi-midigenai"],
   // Ce qui ne sonne pas mais pilote : la sortie est une courbe, non un son. La rubrique reçoit les
   // formes préformées et la courbe dessinée à la main.
   "Contrôle": ["generateur-courbe", "courbe-libre"],

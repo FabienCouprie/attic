@@ -40,7 +40,7 @@ const quiCharge = (depart: string) =>
 describe("le principal et les moteurs ONNX", () => {
   it("LE PROCESSUS DE CALCUL LES CHARGE, sinon cette garde ne lit rien", () => {
     expect(quiCharge("calcul-enfant.cjs")).toEqual([
-      "demucs.cjs", "esthetique.cjs", "sdxs-image.cjs", "skytnt.cjs", "stable-audio-3.cjs", "text2midi.cjs",
+      "demucs.cjs", "esthetique.cjs", "midigenai.cjs", "sdxs-image.cjs", "skytnt.cjs", "stable-audio-3.cjs", "text2midi.cjs",
     ]);
   });
 
