@@ -22,6 +22,7 @@ class ContexteFactice {
   currentTime = 0;
   destination = {};
   resume = vi.fn(() => { this.state = "running"; return Promise.resolve(); });
+  close = vi.fn(() => Promise.resolve());
   createOscillator = vi.fn(noeud);
   createGain = vi.fn(noeud);
   constructor() { contextes.push(this); }
