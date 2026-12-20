@@ -8,7 +8,7 @@ import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
 import { langueCourante, traduire } from "../i18n";
 import { decoderFichier, rendreAvecEchantillon, analyserMidi, rendreSequence, rendreMidiDepuisBytes, filtrerCanauxMidi, normaliserPic, limiterPic, appliquerInstrumentsParCanal, GAMMES_ACCORDS } from "../audio";
-import { parseMidi } from "midi-file";
+import { parseMidi } from "../audio/lire-midi";
 import { genererGrooveBox, type ConfigGrooveBox } from "../audio/groove-box";
 import { rendreBatterieMidi } from "../audio/tone-synths";
 import { sf2Chargee, normaliserModeSynthèse, PARAMETRE_SYNTHESE, PARAMETRE_INSTRUMENT_SF2_SUIVI } from "./soundfontGlobal";

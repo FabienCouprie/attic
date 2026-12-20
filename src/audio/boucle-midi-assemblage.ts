@@ -18,7 +18,8 @@
 // EMPILER EST LE TRAVAIL DU MÉLANGEUR, et `melange-midi.ts` le fait : les instants en secondes vers le
 // tempo du premier tour, une piste par tour. Ce module ne choisit que le canal de chacun.
 
-import { parseMidi, writeMidi } from "midi-file";
+import { writeMidi } from "midi-file";
+import { parseMidi } from "./lire-midi";
 import { melangerMidis, type EntreeMelange } from "./melange-midi";
 import { resoudreRecouvrements, type EvenementTick } from "./midi-recouvrement";
 import { CANAL_BATTERIE } from "./repartition-midi";

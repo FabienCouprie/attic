@@ -903,6 +903,9 @@ const DICO_RUNTIME: Record<string, Record<Langue, string>> = {
     fr: "Attic n'a pas pu réserver de mémoire : la mémoire de la page est sans doute pleine. Rechargez la fenêtre par son bouton de la barre (le graphe est gardé, la mémoire libérée), puis relancez.",
     en: "Attic could not reserve memory: the page's memory is probably full. Reload the window with its button in the toolbar (the graph is kept, memory is freed), then run again.",
   },
+  "erreur.tampon.trop_long_var_0_var_1": { fr: "Ce calcul demande un son plus long que ce qu'un tampon audio peut tenir, {__VAR_0__} au plus à {__VAR_1__} kHz. Si un fichier MIDI l'alimente, l'une de ses notes est sans doute placée très loin par erreur.", en: "This computation needs a sound longer than an audio buffer can hold, {__VAR_0__} at most at {__VAR_1__} kHz. If a MIDI file feeds it, one of its notes is probably placed very far away by mistake." },
+  // Un fichier abîmé se lisait sans fin, et figeait la page : voir `audio/lire-midi.ts`.
+  "erreur.midi.illisible": { fr: "Ce fichier MIDI ne se lit pas : il est abîmé, ou ce n'est pas un fichier MIDI.", en: "This MIDI file cannot be read: it is damaged, or it is not a MIDI file." },
   "erreur.canaux.mono": { fr: "mono", en: "mono" },
   "erreur.canaux.stereo": { fr: "stéréo", en: "stereo" },
   "erreur.canaux.n_var_0": { fr: "{__VAR_0__} canaux", en: "{__VAR_0__} channels" },

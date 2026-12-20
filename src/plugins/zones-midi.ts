@@ -6,7 +6,7 @@
 // coupe dans le temps et seulement dans le temps, rappelle l'état au début de chaque passage, et rend
 // les zones à leur nouvelle place, dans la forme de zones que lit tout le catalogue.
 
-import { parseMidi } from "midi-file";
+import { parseMidi } from "../audio/lire-midi";
 import { fiche } from "./fiche";
 import type { DesigneSelecteurMidi } from "./formes-des-canaux";
 import type { FicheAudio } from "../audio/types-domaine";

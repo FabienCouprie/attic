@@ -14,6 +14,11 @@
 //   • « Array buffer allocation failed » : la même cause, levée par JavaScript quand un nœud fabrique
 //     lui-même un tableau. Vu à l'épreuve de D22-A, page pleine, sur un oscillateur analogique. Le
 //     message ne dit ni durée ni canaux ; le nôtre non plus.
+//   • « Failed to construct 'AudioBuffer': createBuffer(2, 1905120000, 44100) failed. » : le même refus,
+//     par le constructeur. Vu le 2026-12-20 sur un fichier MIDI abîmé, dont une note finissait à la
+//     douzième heure. Il a deux causes : un tampon d'un milliard d'échantillons ou plus ne se fabrique
+//     jamais, et un plus court a manqué de mémoire. SON COMPTE N'EST PAS SÛR : Chromium le ramène sur
+//     32 bits, et dirait 1 s pour 27 h. Le message n'en tire donc aucune durée.
 //
 // LE MOTEUR POSE LA QUESTION, LE DOMAINE RÉPOND : `ServicesDomaine.messageDEchec`. Le cœur ne sait
 // pas ce qu'est un tampon audio, et un seul endroit traduit l'échec de tous les nœuds.
@@ -27,6 +32,23 @@ import { traduire } from "../i18n";
 import { dureeDecodable, dureeLisible, kHz } from "./duree-decodable";
 
 const TAMPON_REFUSE = /failed to create AudioBuffer\((\d+), (\d+), (\d+(?:\.\d+)?)\)/;
+const CONSTRUCTEUR_REFUSE = /createBuffer\(\d+, (\d+), (\d+(?:\.\d+)?)\) failed/;
+
+/** La longueur à partir de laquelle Chromium refuse tout tampon, mémoire libre ou non : 6 h 45 min à 44,1 kHz. */
+export const ECHANTILLONS_REFUSES = 2 ** 30;
+
+const tropLong = (frequence: number): string =>
+  traduire("erreur.tampon.trop_long_var_0_var_1", dureeLisible(ECHANTILLONS_REFUSES / frequence, "bas"), kHz(frequence));
+
+/**
+ * Lève si aucun tampon ne peut tenir cette longueur.
+ *
+ * LE CONSTRUCTEUR NE LE DIT PAS TOUJOURS : il ramène la longueur sur 32 bits, si bien qu'un rendu de 27 h
+ * reçoit un tampon d'une seconde, sans erreur. Mesuré dans Electron 43 le 2026-12-20.
+ */
+export function refuserTropLong(longueur: number, frequence: number): void {
+  if (longueur >= ECHANTILLONS_REFUSES) throw new Error(tropLong(frequence));
+}
 
 // ═══ UN FICHIER CHOISI QUI N'EST PLUS SUR LE DISQUE (D28-B, décision de Fabien du 2026-12-13) ═══
 //
@@ -77,6 +99,10 @@ export function messageLisibleDeLAudio(erreur: unknown): string | null {
     return traduire("erreur.memoire.tampon_var_0_var_1_var_2",
       dureeLisible(longueur / frequence, "haut"), canaux(n), kHz(frequence));
   }
+  const c = typeof e?.message === "string" ? CONSTRUCTEUR_REFUSE.exec(e.message) : null;
+  if (c) return Number(c[1]) >= ECHANTILLONS_REFUSES ? tropLong(Number(c[2])) : traduire("erreur.memoire.tableau");
+  // UN FICHIER MIDI ABÎMÉ, ou qui n'en est pas un : voir `audio/lire-midi.ts`.
+  if (e?.name === "MidiIllisible") return traduire("erreur.midi.illisible");
   if (erreur instanceof RangeError && erreur.message === "Array buffer allocation failed") {
     return traduire("erreur.memoire.tableau");
   }

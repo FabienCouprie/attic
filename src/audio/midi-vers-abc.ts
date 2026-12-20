@@ -24,7 +24,7 @@
 // décide : les notes de la gamme prennent son orthographe, les autres des dièses
 // en tonalité à dièses et des bémols en tonalité à bémols.
 
-import { parseMidi } from "midi-file";
+import { parseMidi } from "./lire-midi";
 import { traduire } from "../i18n";
 import { lireMetrique, lireTonalite, type Armure } from "./abc";
 import { tonaliteDepuisChroma } from "./accords";

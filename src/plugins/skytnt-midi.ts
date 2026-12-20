@@ -4,7 +4,7 @@
 // `skytnt/midi-model-tv2o-medium` (Apache-2.0, 0,2 milliard de paramètres, deux graphes ONNX de
 // 821,7 et 116,7 Mo). La boucle, le tokeniseur et l'écriture du MIDI sont en TypeScript dans
 // `audio/skytnt/` ; seuls les graphes et leurs caches vivent dans leur processus de calcul.
-import { parseMidi } from "midi-file";
+import { parseMidi } from "../audio/lire-midi";
 import type { FicheAudio } from "../audio/types-domaine";
 import {
   amorceComposition, genererSkyTnt, ouvrirSkyTnt, type PontSkyTnt,

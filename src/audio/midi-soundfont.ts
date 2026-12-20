@@ -24,6 +24,7 @@ import type { ChangementControleur } from "./midi";
 import { CourbeControleurs, GainParBlocs } from "./sf2-controleurs";
 import { noterRang } from "./sf2-repli";
 import { boucleJouee, type BoucleJouee } from "./sf2-boucle";
+import { refuserTropLong } from "./echecs-lisibles";
 
 /** Une note jouée par une zone, prête à rendre : tout ce que la boucle d'échantillons lit. */
 interface Voix {
@@ -292,6 +293,8 @@ function preparerRenduAvecSF2(
     voix.push(v);
     length = Math.max(length, v.debutEch + v.nbEch);
   });
+  // UNE NOTE PLACÉE À LA 27e HEURE par un fichier abîmé rendait un tampon d'une seconde, sans un mot.
+  refuserTropLong(length, sr);
   return { sr, voix, length };
 }
 

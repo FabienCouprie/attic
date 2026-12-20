@@ -4,7 +4,8 @@
 // de calcul n'a ete retouchee au passage ; le recalage sur la premiere note l'a ete depuis, le
 // 2026-11-21, et `notesVersFichierMidi` dit pourquoi.
 
-import { parseMidi, writeMidi } from "midi-file";
+import { writeMidi } from "midi-file";
+import { parseMidi } from "./lire-midi";
 import { CANAL_PERCUSSION } from "./batterie-midi";
 import { comparerEvenementsMidi } from "./midi-ordre";
 import { sansRecouvrementDeHauteur } from "./recouvrement-hauteur";

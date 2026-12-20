@@ -13,7 +13,7 @@
 // découpage par canaux ou par pistes, et la garantie qui compte : la somme des notes des parties
 // égale celle du fichier d'origine.
 import { fiche } from "./fiche";
-import { parseMidi } from "midi-file";
+import { parseMidi } from "../audio/lire-midi";
 import type { FicheAudio } from "../audio/types-domaine";
 import { langueCourante, traduire } from "../i18n";
 import { avecDoc } from "./notices";

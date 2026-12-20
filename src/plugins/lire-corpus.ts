@@ -13,6 +13,7 @@ import type { Corpus, PieceDuCorpus } from "../audio/corpus";
 import type { Sequence } from "../audio/sequence";
 import { corpusDepuisJson, type EnteteCorpus } from "../audio/corpus-fichier";
 import { sequenceDepuisMidiParPiste } from "../audio/corpus-midi";
+import { MidiIllisible } from "../audio/lire-midi";
 import { tonaliteDesNotes } from "../audio/corpus-tonalite";
 import { lirePartitionSource, octetsLus } from "./partition-source";
 import { baseModeleLivre } from "./base-modeles";
@@ -47,9 +48,9 @@ type PieceLue = PieceDuCorpus | { refus: string };
 /**
  * La séquence d'un fichier MIDI, ou `null` s'il est abîmé.
  *
- * L'ANALYSEUR LÈVE UNE CHAÎNE, jamais une `Error`, qui dit en anglais quel octet lui manque : c'est le
- * fichier qui compte ici. Une `Error` ne dit rien du fichier, et continue sa route : un MIDI sain de
- * 130 000 notes dépasse la pile, et le dire illisible serait faux.
+ * LE REFUS DE L'ANALYSEUR DIT EN ANGLAIS quel octet lui manque : c'est le fichier qui compte ici. Toute
+ * autre erreur ne dit rien du fichier, et continue sa route : un MIDI sain de 130 000 notes dépasse la
+ * pile, et le dire illisible serait faux.
  *
  * ET IL NE LÈVE PAS TOUJOURS : un fichier coupé au milieu d'un tempo rend des notes sans instant, que le
  * corpus gardait.
@@ -59,7 +60,7 @@ function sequenceDuMidi(octets: Uint8Array): Sequence | null {
     const { sequence } = sequenceDepuisMidiParPiste(octets);
     return sequence.notes.every((n) => [n.note, n.debut, n.fin].every(Number.isFinite)) ? sequence : null;
   } catch (e: unknown) {
-    if (typeof e === "string") return null;
+    if (e instanceof MidiIllisible) return null;
     throw e;
   }
 }

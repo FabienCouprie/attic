@@ -3,7 +3,7 @@
 // La logique est dans `audio/clavier-banque.ts`, testée ; ce fichier n'est que la prise.
 
 import { fiche } from "./fiche";
-import { parseMidi } from "midi-file";
+import { parseMidi } from "../audio/lire-midi";
 import type { FicheAudio } from "../audio/types-domaine";
 import { langueCourante, traduire } from "../i18n";
 import { degresParPeriode, type Accordage } from "../audio/accordage";

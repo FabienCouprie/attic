@@ -11,7 +11,7 @@
 // DEUX SORTIES À LA NAISSANCE, SEIZE SI ON LES DEMANDE, comme le séparateur de canaux audio : les
 // seize existent toujours pour le moteur et les projets enregistrés, et un câble ne disparaît jamais
 // parce qu'on a raccourci le nœud (`ui/ports-extensibles.ts`).
-import { parseMidi } from "midi-file";
+import { parseMidi } from "../audio/lire-midi";
 import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
 import { langueCourante, traduire } from "../i18n";

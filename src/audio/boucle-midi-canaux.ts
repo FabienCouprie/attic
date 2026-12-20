@@ -16,7 +16,8 @@
 // LE SÉPARATEUR PAR CANAL (`midi-par-canal.ts`) N'Y SUFFIT PAS : il recopie tout ce qui n'est d'aucun canal
 // dans chaque fichier, ce qui convient à des fichiers qui partent chacun de leur côté.
 
-import { parseMidi, writeMidi } from "midi-file";
+import { writeMidi } from "midi-file";
+import { parseMidi } from "./lire-midi";
 import { ecrirePistes, estOuverture, lireTour, type CanauxDesTours, type Tour } from "./boucle-midi-assemblage";
 import type { EvenementTick } from "./midi-recouvrement";
 import { CANAL_BATTERIE } from "./repartition-midi";

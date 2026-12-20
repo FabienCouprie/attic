@@ -17,7 +17,8 @@
 // de trois notes et une octave, les cinq directions d'avant et les motifs rendent les mêmes hauteurs
 // qu'avant.
 
-import { parseMidi, writeMidi } from "midi-file";
+import { writeMidi } from "midi-file";
+import { parseMidi } from "./lire-midi";
 import { resoudreRecouvrements } from "./midi-recouvrement";
 import { analyserMidi } from "./midi";
 import { ecartAEcrire, planDeMolette, toucheAEcrire, type NoteAEcrire } from "./midi-pitch-bend-ecriture";
