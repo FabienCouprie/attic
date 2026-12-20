@@ -36,6 +36,7 @@ import type { Note } from "./note";
 import { versDb } from "./decibels";
 import { nomsEchantillons } from "./sfz-noms";
 import { enteteSfz } from "./sfz-entete";
+import { separerZones } from "./zones-separees";
 /** La0, première touche d'un piano. */
 export const NOTE_LA0 = 21;
 /** Do8, dernière touche. */
@@ -826,6 +827,7 @@ export function versSfz(banque: Banque, o: OptionsSfz): string {
  * Les bornes suivent la même règle que `planZones` : ±`largeur` autour de la racine, rognées au
  * clavier, et la première et la dernière zone s'étendent jusqu'aux bords pour qu'aucune touche ne
  * reste sans zone.
+ * Deux zones qui se recouvriraient sont ensuite coupées entre leurs racines (`zones-separees.ts`).
  */
 export function banqueDepuisRendus(
   racines: number[], audios: AudioBuffer[], o: {
@@ -847,6 +849,7 @@ export function banqueDepuisRendus(
     }
     zones.push(zone);
   });
+  separerZones(zones);
   return {
     zones,
     racineSource: racines[Math.floor(racines.length / 2)] ?? 60,
