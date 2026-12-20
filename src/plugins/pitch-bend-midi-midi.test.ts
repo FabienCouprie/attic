@@ -90,6 +90,9 @@ const EXEMPTES: Record<string, string> = {
   "magenta-generer-batterie": "un modèle engendre une batterie, sur le canal 10",
   "magenta-humaniser-groove": "un modèle rejoue une batterie, sur le canal 10",
   "continuer-midi-skytnt": "un modèle écrit la suite en jetons neufs, sans pitch bend",
+  "continuer-midi-midigenai": "un modèle écrit la suite en jetons neufs, sans pitch bend",
+  "accompagner-midi-midigenai": "un modèle écrit une partie neuve en jetons, sans pitch bend",
+  "inserer-midi-midigenai": "un modèle réécrit les mesures en jetons, sans pitch bend",
 };
 
 const fichesMidiMidi = () => toutesLesFiches.filter((f) =>

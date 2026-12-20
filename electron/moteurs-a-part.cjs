@@ -1,4 +1,4 @@
-// electron/moteurs-a-part.cjs — Les six moteurs ONNX calculent chacun dans son processus, hors du principal.
+// electron/moteurs-a-part.cjs — Les sept moteurs ONNX calculent chacun dans son processus, hors du principal.
 //
 // LE DÉFAUT, MESURÉ LE 2026-12-19 DANS ELECTRON : `onnxruntime-node` ouvre un modèle et fait chaque pas sans
 // rendre la main au fil qui l'appelle, et ce fil était celui de la fenêtre. Les clics attendaient jusqu'à
@@ -10,8 +10,8 @@
 // tomber Attic trois fois sur trois. Un processus se termine à tout instant, rend toute sa mémoire au
 // système, et sa chute ne touche pas la fenêtre.
 //
-// UN PAR MOTEUR ET NON UN POUR LES SIX : « Arrêter » termine le processus, et un processus commun emporterait
-// les modèles ouverts des cinq autres. À vide, chacun pèse 65 Mo. Les fenêtres partagent le même, pour que
+// UN PAR MOTEUR ET NON UN POUR LES SEPT : « Arrêter » termine le processus, et un processus commun emporterait
+// les modèles ouverts des six autres. À vide, chacun pèse 65 Mo. Les fenêtres partagent le même, pour que
 // deux d'entre elles n'ouvrent pas deux fois un modèle de plusieurs gigaoctets.
 //
 // CE QUI PASSE D'UN PROCESSUS À L'AUTRE EST RECOPIÉ : les modèles et les états des compositions restent dans
@@ -25,7 +25,7 @@ const { rattacher } = require("./grands-tableaux.cjs");
 const { formuler } = require("./plantages-textes.cjs");
 const { inscrireTravail, pagePartie, proprietaireCourant } = require("./travaux.cjs");
 
-/** Les six moteurs, par le préfixe de leurs canaux, et le nom sous lequel le journal et la page les citent. */
+/** Les sept moteurs, par le préfixe de leurs canaux, et le nom sous lequel le journal et la page les citent. */
 const MOTEURS = {
   demucs: "Demucs",
   "stable-audio-3": "Stable Audio 3",
@@ -33,6 +33,7 @@ const MOTEURS = {
   "sdxs-image": "SDXS",
   text2midi: "text2midi",
   skytnt: "midi-model (SkyTNT)",
+  midigenai: "midigenai",
 };
 
 /** Le nom de service d'un processus de calcul, celui qu'Electron et le gestionnaire de tâches montrent. */
@@ -49,13 +50,17 @@ const PROGRAMME = path.join(__dirname, "calcul-enfant.cjs");
 const A_ETATS = {
   text2midi: { ouvre: "text2midi:encoder", ferme: "text2midi:liberer" },
   skytnt: { ouvre: "skytnt:demarrer", ferme: "skytnt:liberer" },
+  midigenai: { ouvre: "midigenai:demarrer", ferme: "midigenai:liberer" },
 };
 
 /**
  * LES PAS D'UNE COMPOSITION, courts d'ordinaire (une trentaine de millisecondes) : « Arrêter » les laisse finir,
  * et garde ainsi le modèle ouvert. Un pas qui dépasse `GRACE_MS` est coupé comme le reste.
  */
-const PAS_COURTS = new Set(["text2midi:pas", "text2midi:liberer", "skytnt:demarrer", "skytnt:base", "skytnt:token", "skytnt:liberer"]);
+const PAS_COURTS = new Set([
+  "text2midi:pas", "text2midi:liberer", "skytnt:demarrer", "skytnt:base", "skytnt:token", "skytnt:liberer",
+  "midigenai:demarrer", "midigenai:pas", "midigenai:liberer",
+]);
 const GRACE_MS = 500;
 
 /** Le temps laissé à un processus tué pour sortir ; au-delà, le suivant s'ouvre sans l'attendre. */
@@ -294,7 +299,7 @@ function creerMoteur(cle, { lancer, noter, enAnglais, graceMs, sortieMs }) {
 }
 
 /**
- * Les six moteurs, prêts à être demandés ; aucun processus ne s'ouvre avant son premier calcul.
+ * Les sept moteurs, prêts à être demandés ; aucun processus ne s'ouvre avant son premier calcul.
  *
  * @param {object} options
  * @param {Pick<import("electron").App, "on">} options.app
@@ -329,7 +334,7 @@ function installerMoteursAPart({ app, lancer, journal, etat, graceMs = GRACE_MS,
       // UN CANAL PEUT DEMANDER SON CALCUL APRÈS LE DÉPART DE SA PAGE : il prend d'abord le modèle qui manque, et
       // ce téléchargement finit sans elle.
       if (pagePartie()) throw new Error(etat.langue === "en" ? "Computation stopped." : "Calcul arrêté.");
-      // UN CANAL INCONNU NE COMPILE PAS : son préfixe est toujours celui d'un des six.
+      // UN CANAL INCONNU NE COMPILE PAS : son préfixe est toujours celui d'un des sept.
       return /** @type {ReturnType<typeof creerMoteur>} */ (moteurs.get(canal.split(":")[0])).demander(canal, options, proprietaire);
     },
   };

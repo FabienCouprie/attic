@@ -6,20 +6,21 @@
 // Aucune ligne de calcul n'a été retouchée : les deux blocs sont les mêmes, indentés d'un cran dans
 // la fonction qui les installe, et mis bout à bout dans leur ordre d'avant.
 //
-// LES VINGT-CINQ CANAUX : les cinq moteurs ONNX du premier bloc (`demucs:`, `stable-audio-3:`,
-// `esthetique:`, `sdxs-image:`, `text2midi:`), puis Ollama et les moteurs du second (`songsee:`, `acestep:`,
+// LES CANAUX : les sept moteurs ONNX du premier bloc (`demucs:`, `stable-audio-3:`, `esthetique:`,
+// `sdxs-image:`, `text2midi:`, `skytnt:`, `midigenai:`), puis Ollama et les moteurs du second (`songsee:`, `acestep:`,
 // `muscriptor:`, `sdcpp:`, `chatterbox:`, `qwen3asr:`, `parakeet:`, `apollo:`, `parole:`, `ced:`,
 // `roformer:`). OLLAMA EN EST, bien qu'il ne tourne ni dans un processus enfant ni par ONNX : c'est
 // un modèle de langue servi par un serveur local, et il génère comme les autres.
 //
 // ILS S'ENREGISTRENT ENSEMBLE, juste après les modèles, et non à la place de leur premier bloc.
-// Quatre d'entre eux, `stable-audio-3:generer`, `sdcpp:moss`, `sdcpp:klein` et `text2midi:ouvrir`, prennent eux-mêmes leur paquet par
-// ce que l'appel d'`ipc-modeles.cjs` rend : posé plus haut, cet appel-ci lirait ces noms avant
+// Six d'entre eux, `stable-audio-3:generer`, `sdcpp:moss`, `sdcpp:klein`, `text2midi:ouvrir`,
+// `skytnt:ouvrir` et `midigenai:ouvrir`, prennent eux-mêmes leur paquet par ce que l'appel d'`ipc-modeles.cjs`
+// rend : posé plus haut, cet appel-ci lirait ces noms avant
 // qu'ils existent. Les canaux du premier bloc s'inscrivent donc un peu plus tard qu'avant, ceux du
 // second un peu plus tôt, toujours au chargement et avant toute fenêtre ; aucun canal ne dépend de
 // l'ordre où les autres s'inscrivent.
 //
-// LES SIX MOTEURS ONNX NE CALCULENT PAS ICI : chacun a son processus, que `calculs.demander` sert
+// LES SEPT MOTEURS ONNX NE CALCULENT PAS ICI : chacun a son processus, que `calculs.demander` sert
 // (`moteurs-a-part.cjs`). Ce module cherche les modèles, les prend s'ils manquent, et rend la réponse. Il
 // ne requiert aucun de ces moteurs, qui chargeraient `onnxruntime-node` dans le processus de la fenêtre.
 //
@@ -34,7 +35,10 @@ const path = require("path");
 const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { lecturePermise } = require("./partages.cjs");
 const { resoudreCheminDeModele } = require("./chemin-de-modele.cjs");
-const { MODELE_ESTHETIQUE, PAQUETS_TEXT2MIDI, PAQUET_SKYTNT, BASE_SKYTNT, TOKEN_SKYTNT } = require("./paquets-des-moteurs.cjs");
+const {
+  MODELE_ESTHETIQUE, PAQUETS_TEXT2MIDI, PAQUET_SKYTNT, BASE_SKYTNT, TOKEN_SKYTNT,
+  PAQUET_MIDIGENAI, MODELE_MIDIGENAI, TOKENISEUR_MIDIGENAI,
+} = require("./paquets-des-moteurs.cjs");
 const { genererSongsee } = require("./songsee.cjs");
 const { inventaire: inventaireModeles } = require("./telechargement-modeles.cjs");
 const { genererParOllama, listerLesModelesDOllama } = require("./ollama.cjs");
@@ -62,7 +66,7 @@ const { genererParOllama, listerLesModelesDOllama } = require("./ollama.cjs");
  * @param {() => boolean | null} options.telechargementEnCours
  *   ce qui dit si un téléchargement tourne, rendu par `ipc-modeles.cjs`.
  * @param {{ demander: import("./moteurs-a-part.cjs").Demander }} options.calculs
- *   les six moteurs ONNX, chacun dans son processus.
+ *   les sept moteurs ONNX, chacun dans son processus.
  * @param {string} [options.ollama]
  *   l'adresse du serveur Ollama : la clé `ollama` de `config.json`, ou `ATTIC_OLLAMA_URL` qui l'emporte
  *   (pièce C4) ; lue par `configuration.cjs`.
@@ -306,6 +310,51 @@ function installerIpcMoteurs({
   });
   ipcMain.handle("skytnt:liberer", async (_event, options) => {
     await calculs.demander("skytnt:liberer", options).catch(() => {});
+    return { ok: true };
+  });
+
+  // --- IPC : midigenai, le décodeur de continuation, d'accompagnement et d'insertion (onnxruntime-node) ---
+  // La boucle, le tokeniseur et l'écriture du MIDI vivent dans la page : voir `midigenai.cjs`.
+  const dossierMidigenai = () => resoudreRessource(path.join("oonx", PAQUET_MIDIGENAI.dossier), contexteRessources());
+  /** @type {(dossier: string | null) => dossier is string} */
+  const paquetMidigenaiPresent = (dossier) => !!dossier
+    && fs.existsSync(path.join(dossier, MODELE_MIDIGENAI)) && fs.existsSync(path.join(dossier, TOKENISEUR_MIDIGENAI));
+  ipcMain.handle("midigenai:ouvrir", async (evenement, _options) => {
+    try {
+      let dossier = dossierMidigenai();
+      if (!paquetMidigenaiPresent(dossier)) {
+        const entree = (lireManifesteModeles().modeles ?? []).find((m) => m.id === PAQUET_MIDIGENAI.id && m.source?.url);
+        if (!entree) return { ok: false, erreur: `Paquet « ${PAQUET_MIDIGENAI.dossier} » introuvable, et absent du manifeste des modèles.` };
+        if (telechargementEnCours()) return { ok: false, erreur: "Un téléchargement de modèle est déjà en cours ; relancez quand il sera fini." };
+        const pris = await telechargerModeles([entree], (etat) => {
+          if (!evenement.sender.isDestroyed()) evenement.sender.send("modeles:progression", etat);
+        });
+        if (!pris.ok) return { ok: false, erreur: `Le paquet « ${entree.nom} » n'a pas pu être récupéré : ${pris.erreur ?? "annulé"}` };
+        dossier = dossierMidigenai();
+      }
+      if (!paquetMidigenaiPresent(dossier)) return { ok: false, erreur: `Paquet « ${PAQUET_MIDIGENAI.dossier} » introuvable, même après téléchargement.` };
+      return { ok: true, ...await calculs.demander("midigenai:ouvrir", { dossier }) };
+    } catch (err) {
+      return { ok: false, erreur: String(err && err.message ? err.message : err) };
+    }
+  });
+  ipcMain.handle("midigenai:demarrer", async () => {
+    try {
+      // `midigenai:ouvrir` passe toujours avant, et prend le paquet s'il manque.
+      return { ok: true, ...await calculs.demander("midigenai:demarrer", { dossier: dossierMidigenai() ?? "" }) };
+    } catch (err) {
+      return { ok: false, erreur: String(err && err.message ? err.message : err) };
+    }
+  });
+  ipcMain.handle("midigenai:pas", async (_event, options) => {
+    try {
+      return { ok: true, ...await calculs.demander("midigenai:pas", options) };
+    } catch (err) {
+      return { ok: false, erreur: String(err && err.message ? err.message : err) };
+    }
+  });
+  ipcMain.handle("midigenai:liberer", async (_event, options) => {
+    await calculs.demander("midigenai:liberer", options).catch(() => {});
     return { ok: true };
   });
 

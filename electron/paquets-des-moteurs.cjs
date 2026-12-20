@@ -26,4 +26,12 @@ const PAQUET_SKYTNT = { dossier: "skytnt-midi", id: "skytnt-midi" };
 const BASE_SKYTNT = "model_base.onnx";
 const TOKEN_SKYTNT = "model_token.onnx";
 
-module.exports = { MODELE_ESTHETIQUE, PAQUETS_TEXT2MIDI, PAQUET_SKYTNT, BASE_SKYTNT, TOKEN_SKYTNT };
+/** midigenai : son paquet, son décodeur, et le tokeniseur que la page demande à l'ouverture. */
+const PAQUET_MIDIGENAI = { dossier: "midigenai-v5", id: "midigenai-v5" };
+const MODELE_MIDIGENAI = "decoder-wasm-int8.onnx";
+const TOKENISEUR_MIDIGENAI = "tokenizer.json";
+
+module.exports = {
+  MODELE_ESTHETIQUE, PAQUETS_TEXT2MIDI, PAQUET_SKYTNT, BASE_SKYTNT, TOKEN_SKYTNT,
+  PAQUET_MIDIGENAI, MODELE_MIDIGENAI, TOKENISEUR_MIDIGENAI,
+};

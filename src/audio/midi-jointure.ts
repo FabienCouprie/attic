@@ -24,9 +24,9 @@ import { carteDesTempos } from "./zones-midi";
 /** La résolution la plus basse du fichier rendu : sous elle, l'arrondi d'un instant s'entendrait. */
 const RESOLUTION_MIN = 480;
 /** Ce qui règle le temps du fichier entier, et que seul le morceau qui entre décide. */
-const METAS_DU_TEMPS = new Set(["setTempo", "timeSignature", "keySignature"]);
+export const METAS_DU_TEMPS: ReadonlySet<string> = new Set(["setTempo", "timeSignature", "keySignature"]);
 /** Ce qui règle un canal entier. Une note et la pression d'une touche n'en sont pas. */
-const REGLAGES_DE_CANAL = new Set(["controller", "programChange", "pitchBend", "channelAftertouch"]);
+export const REGLAGES_DE_CANAL: ReadonlySet<string> = new Set(["controller", "programChange", "pitchBend", "channelAftertouch"]);
 
 /** Un morceau ramené sur une piste, à la résolution du fichier rendu. */
 interface Morceau { piste: EvenementTick[]; fin: number; canaux: Set<number>; versSec: (t: number) => number; versTick: (s: number) => number }

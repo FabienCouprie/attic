@@ -18,7 +18,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 - **Lecteur générique** : `non` veut dire qu'une vue de ce composant déclare porter elle-même un
   moyen d'écouter, et que le nœud retire donc le sien.
 
-**586 composants**, dont **108** avec une vue propre et **12** sans lecteur générique.
+**589 composants**, dont **108** avec une vue propre et **12** sans lecteur générique.
 
 ## Les composants habillés d'une vue
 
@@ -142,6 +142,7 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | ▸ Entrée exposée | `__entree-frontiere` | 240 × 118 |
 | Sortie exposée ◂ | `__sortie-frontiere` | 240 × 118 |
 | ABC → MIDI | `abc-vers-midi` | 240 × 162 |
+| Accompagner un MIDI (midigenai) | `accompagner-midi-midigenai` | 240 × 118 |
 | Accompagner une voix | `accompagner-voix` | 240 × 162 |
 | Accordage → notes | `accordage-notes` | 240 × 162 |
 | Accords joués | `accords-joues` | 240 × 162 |
@@ -251,6 +252,7 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Compresseur multibande | `compresseur-multibande` | 240 × 338 |
 | Continuation AR | `continuation-spectrale-ar` | 240 × 118 |
 | Continuation LSTM | `continuation-spectrale-lstm` | 240 × 118 |
+| Continuer un MIDI (midigenai) | `continuer-midi-midigenai` | 240 × 118 |
 | Continuer un MIDI (SkyTNT) | `continuer-midi-skytnt` | 240 × 118 |
 | Continuum hauteur ↔ rythme | `continuum-stockhausen` | 240 × 118 |
 | Contraintes ABC | `contraintes-abc` | 240 × 140 |
@@ -381,6 +383,7 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Haut-parleur rotatif | `haut-parleur-rotatif` | 240 × 206 |
 | Illusion d'octave | `illusion-octave` | 240 × 140 |
 | Image → spectrogramme | `image-spectrogramme` | 240 × 118 |
+| Insérer dans un MIDI (midigenai) | `inserer-midi-midigenai` | 240 × 118 |
 | Fin d'instrument | `instrument-fin` | 240 × 140 |
 | Lecture inversée | `inverseur-audio` | 240 × 118 |
 | Inversion de polarité | `inversion-polarite` | 240 × 118 |

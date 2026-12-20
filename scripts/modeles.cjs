@@ -218,6 +218,18 @@ const CONNUS = {
       note: "Poids et configuration publiés en Apache-2.0 par SkyTNT au commit 0f8f265d de skytnt/midi-model-tv2o-medium ; les graphes ONNX sont ceux de l'auteur. La fiche Hugging Face cite Los-Angeles-MIDI, Monster-MIDI et SymphonyNet comme données d'entraînement ; aucune donnée n'est rediffusée." },
   },
 
+  // MIDIGENAI v5, UN PAQUET CPU INT8 DE 114,6 Mo. L'auteur publie deux exports ONNX du même
+  // modèle de 113 millions de paramètres : 4 bits pour WebGPU (73,2 Mo) et 8 bits pour CPU (114,6 Mo).
+  // C'est le second que le pont ouvre par onnxruntime-node, dont le manifeste porte la disposition
+  // « new-rows, time-major » et 12 couches, 12 têtes, dimension 64. Les trois composants partagent le
+  // même paquet. Le code des modules web de l'auteur est repris sous MIT dans `src/audio/midigenai/`.
+  "midigenai-v5": {
+    id: "midigenai-v5", nom: "Assistant MIDI (midigenai)", nomEn: "MIDI assistant (midigenai)",
+    noeuds: ["continuer-midi-midigenai", "accompagner-midi-midigenai", "inserer-midi-midigenai"], archive: true,
+    licence: { nom: "MIT", credit: "Nicholas Bien — midigenai v5 (nicholasbien/midigenai), export ONNX int8 par l'auteur avec onnxruntime 1.31", rediffusable: true,
+      note: "Code et poids publiés sous MIT par l'auteur. Le paquet ne porte que le décodeur CPU int8 (114 561 179 octets), son tokeniseur et son manifeste ; l'export WebGPU 4 bits n'est pas livré. L'auteur déclare un entraînement sur environ 800 000 fichiers MIDI et des transcriptions audio, citant Lakh, LAMD, Aria, GigaMIDI, MAESTRO, POP909, GiantMIDI et des transcriptions MuScriptor de Free Music Archive : aucune donnée d'entraînement n'est rediffusée." },
+  },
+
   // ── LES DEUX MODÈLES VOSK ──
   //
   // Vosk est un troisième moteur de reconnaissance vocale, et non un doublon : il rend les mots

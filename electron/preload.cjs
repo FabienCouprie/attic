@@ -58,6 +58,11 @@ contextBridge.exposeInMainWorld("api", /** @satisfies {import("../types/pont-pri
   skytntBasePas: (options) => ipcRenderer.invoke("skytnt:base", options),
   skytntTokenPas: (options) => ipcRenderer.invoke("skytnt:token", options),
   skytntLiberer: (options) => ipcRenderer.invoke("skytnt:liberer", options),
+  // midigenai : le décodeur, pas par pas. La boucle de génération vit dans la page.
+  midigenaiOuvrir: (options) => ipcRenderer.invoke("midigenai:ouvrir", options),
+  midigenaiDemarrer: () => ipcRenderer.invoke("midigenai:demarrer"),
+  midigenaiPas: (options) => ipcRenderer.invoke("midigenai:pas", options),
+  midigenaiLiberer: (options) => ipcRenderer.invoke("midigenai:liberer", options),
   // Les cartes que DirectML peut prendre, par leur nom, pour le réglage « Calcul ». Vide sous Linux.
   cartesDirectML: () => ipcRenderer.invoke("directml:cartes"),
   noterTrancheEsthetique: (options) => ipcRenderer.invoke("esthetique:noter-tranche", options),

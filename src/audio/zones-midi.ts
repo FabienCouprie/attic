@@ -70,7 +70,7 @@ const estFermeture = (e: EvenementTick) => e.type === "noteOff" || (e.type === "
  * Les notes d'une piste, appariées premier entré premier sorti par canal et hauteur, comme
  * `resoudreRecouvrements` les apparie. Une note jamais refermée finit avec la piste.
  */
-function apparier(piste: readonly EvenementTick[], finPiste: number): Appariee[] {
+export function apparier(piste: readonly EvenementTick[], finPiste: number): Appariee[] {
   const ouvertes = new Map<string, EvenementTick[]>();
   const notes: Appariee[] = [];
   for (const e of piste) {
@@ -147,7 +147,7 @@ function zonesEnTicks(zonesSec: readonly ZoneHauteurs[], fin: number, versTick: 
 }
 
 /** Remet une piste en temps relatifs, avec sa fin de piste. */
-function enDeltas(evenements: readonly EvenementTick[], fin: number): Record<string, unknown>[] {
+export function enDeltas(evenements: readonly EvenementTick[], fin: number): Record<string, unknown>[] {
   let avant = 0;
   const piste: Record<string, unknown>[] = evenements.map(({ tick, ...reste }) => { const e = { ...reste, deltaTime: tick - avant }; avant = tick; return e; });
   piste.push({ type: "endOfTrack", meta: true, deltaTime: Math.max(0, fin - avant) });

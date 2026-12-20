@@ -3,13 +3,13 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **586 components** in **7 categories** and **67 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **589 components** in **7 categories** and **68 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
 | Category | Components | Families |
 |---|---:|---|
-| [Inputs](#inputs) | 127 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (2) · [Fractals](#fractals) (7) · [Gen AI MIDI (SkyTNT)](#gen-ai-midi-skytnt) (2) · [Gen AI MIDI (text2midi)](#gen-ai-midi-text2midi) (2) · [Generation](#generation) (33) · [Image](#image) (5) · [Keyboards](#keyboards) (6) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix variant](#soundhelix-variant) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
+| [Inputs](#inputs) | 130 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (2) · [Fractals](#fractals) (7) · [Gen AI MIDI (midigenai)](#gen-ai-midi-midigenai) (3) · [Gen AI MIDI (SkyTNT)](#gen-ai-midi-skytnt) (2) · [Gen AI MIDI (text2midi)](#gen-ai-midi-text2midi) (2) · [Generation](#generation) (33) · [Image](#image) (5) · [Keyboards](#keyboards) (6) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix variant](#soundhelix-variant) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
 | [Processing](#processing) | 272 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (57) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (12) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
 | [Visualization](#visualization) | 48 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (10) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
 | [Outputs](#outputs) | 15 | [Export](#export) (7) · [Monitoring](#monitoring) (8) |
@@ -696,6 +696,76 @@ Scans a view of the Mandelbrot set and turns each point into a note. For each po
 | Seed | number | 42 | 0 – 999999, step 1 | Seed for the pseudo-random distribution of sampling points. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
 | Synthesis | choice | Auto | Auto / FM/Oscillators / SoundFont | Auto = SoundFont if an SF2 file is loaded, else FM. FM = local synthesis. SoundFont = samples. |
 | Instrument | SoundFont preset | program 0 |  | Preset of the loaded global SoundFont to use for rendering (ignored in FM mode). Load an SF2 file from the toolbar first. Drum kits (bank 128) are included if present. |
+
+### Gen AI MIDI (midigenai)
+
+| Component | Summary |
+|---|---|
+| [Accompany a MIDI (midigenai)](#accompany-a-midi-midigenai) | Adds an accompaniment part to the first bars of a MIDI piece with midigenai. |
+| [Continue a MIDI (midigenai)](#continue-a-midi-midigenai) | Extends a received MIDI piece with a continuation written by midigenai. |
+| [Insert into a MIDI (midigenai)](#insert-into-a-midi-midigenai) | Replaces a few bars of a MIDI piece with a new version written by midigenai. |
+
+#### Accompany a MIDI (midigenai)
+
+`accompagner-midi-midigenai` · Inputs → Gen AI MIDI (midigenai)
+
+*Adds an accompaniment part to the first bars of a MIDI piece with midigenai.*
+
+The « Accompany a MIDI (midigenai) » component takes a MIDI file on the « MIDI » input and returns a MIDI file holding the whole piece and a new part, played with its first bars by the midigenai model. The model reads all the tracks of those bars. When they hold too many notes for it, it reads those that fit, the busiest first, and the message says how many; the others stay in the piece. « Instrument » names the instrument family of the added part, and the model writes no other; at « Automatic », the model adds the instruments the piece calls for. « Bars » is the number of bars to accompany, counted from the first note. When it exceeds the length of the file, all its bars are accompanied, and the message says how many. The piece then goes on without the added part. « Temperature » sets how far the model strays from its preferred choice: low, it follows that choice; high, it strays from it. « Top-k » bounds each token draw to the k most probable choices; at 1, the model always takes the most probable one. « Seed » fixes the draw: at zero, a seed is drawn at each run, and the message gives it; the same seed and settings return the same file. The « MIDI » output returns the piece with the added part. Its tracks, controls and tempos do not change; the part takes a channel the piece does not play, except drums, which play on channel 10. When none is left, it plays on a channel of the piece, with the instrument found there. The message gives the number of bars and added notes, the requested instrument, the seed and the computing time. The component refuses, and says so, a passage holding too many notes for the model, or whose time signature is not among those it knows: 2/2, 3/2, 4/2, 1/4, 2/4, 3/4, 4/4, 5/4, 6/4, 7/4, 3/8, 5/8, 6/8, 7/8, 9/8 and 12/8. The model requires the desktop application; its files are downloaded on the first run.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | MIDI | MIDI |  |
+| output | MIDI | MIDI |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Instrument | choice | Automatic | Automatic / Piano / Bass / Guitar / Strings / Ensemble / Brass / Reed / Flutes / Synth lead / Synth pad / Organ / Drums / Percussion | The instrument family of the added part; « Automatic » lets the model add the instruments the piece calls for. |
+| Bars | slider | 8 bars | 1 – 32 bars, step 1 | The number of bars to accompany from the first one; bounded by the length of the file. |
+| Temperature | slider | 1 | 0.1 – 2, step 0.05 | The departure from the model's preferred choice: low, it takes what it prefers; high, it strays from it. |
+| Top-k | slider | 50 | 1 – 200, step 1 | The number of most probable choices the draw is made among at each token; at 1, the model always takes the most probable one. |
+| Seed | slider | 0 | 0 – 999999, step 1 | Fixes the draw. At zero, a seed is drawn at each run, and the message gives which one. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
+
+#### Continue a MIDI (midigenai)
+
+`continuer-midi-midigenai` · Inputs → Gen AI MIDI (midigenai)
+
+*Extends a received MIDI piece with a continuation written by midigenai.*
+
+The « Continue a MIDI (midigenai) » component takes a MIDI file on the « MIDI » input and returns a MIDI file holding the received piece followed by the continuation written by the midigenai model. The model extends the end of the piece from its notes, instruments and tempo. The received piece stays whole: its notes, instruments, controls and tempos do not change up to the first note of the continuation. The model reads eight thousand tokens, continuation included, which is about two thousand notes; of a longer piece, it reads the last bars, as many as it can hold, and the message says from which one. The continuation starts after the last note. It plays at the tempo of the last sixteen sounding bars, leaving a final slowdown aside. An instrument the piece already plays keeps its channel, and the settings it had at the start of those sixteen bars; a new instrument takes a channel the piece does not play, at its starting settings. A pedal still held at the end of the piece is released there. The model knows the time signatures 2/2, 3/2, 4/2, 1/4, 2/4, 3/4, 4/4, 5/4, 6/4, 7/4, 3/8, 5/8, 6/8, 7/8, 9/8 and 12/8. It reads a passage written in another one with the known time signature before it, or in 4/4 if there is none; the message then names the unknown one. « Length » is the maximum number of tokens the model writes past the received piece. Generation stops earlier when the model considers the continuation finished. « Temperature » sets how far the model strays from its preferred choice: low, it follows that choice; high, it strays from it. « Top-k » bounds each token draw to the k most probable choices; at 1, the model always takes the most probable one. « Seed » fixes the draw: at zero, a seed is drawn at each run, and the message gives it; the same seed and settings return the same file. The « MIDI » output returns the received piece followed by the continuation. The message gives the number of tokens written and of notes added, the tempo of the continuation, the seed used and the computing time. The component refuses, and says so, a piece whose last bar alone holds too many notes for the model. The model requires the desktop application; its files are downloaded on the first run.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | MIDI | MIDI |  |
+| output | MIDI | MIDI |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Length | slider | 512 tokens | 32 – 2048 tokens, step 32 | The maximum number of tokens written past the received piece; generation may stop earlier. |
+| Temperature | slider | 1.2 | 0.1 – 2, step 0.05 | The departure from the model's preferred choice: low, it takes what it prefers; high, it strays from it. |
+| Top-k | slider | 50 | 1 – 200, step 1 | The number of most probable choices the draw is made among at each token; at 1, the model always takes the most probable one. |
+| Seed | slider | 0 | 0 – 999999, step 1 | Fixes the draw. At zero, a seed is drawn at each run, and the message gives which one. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
+
+#### Insert into a MIDI (midigenai)
+
+`inserer-midi-midigenai` · Inputs → Gen AI MIDI (midigenai)
+
+*Replaces a few bars of a MIDI piece with a new version written by midigenai.*
+
+The « Insert into a MIDI (midigenai) » component takes a MIDI file on the « MIDI » input and replaces a few bars of the piece with a new version written by the midigenai model, keeping the context before and after them. The first and last bars of the file are always kept. Outside the rewritten passage, the notes of the piece do not change; a note held into the passage stops where it begins. Controls and tempos stay those of the piece throughout, and an instrument it already plays keeps its channel. « Start » is the number of the first rewritten bar, counting from 1. « Rewritten bars » is the number of replaced bars, from 1 to 4. « Temperature » sets how far the model strays from its preferred choice: low, it follows that choice; high, it strays from it. « Top-k » bounds each token draw to the k most probable choices; at 1, the model always takes the most probable one. « Seed » fixes the draw: at zero, a seed is drawn at each run, and the message gives it; the same seed and settings return the same file. The « MIDI » output returns the whole piece with the replaced bars. The message gives the starting bar, the number of bars, the number of notes written, the seed and the computing time. The component refuses, and says so, bars that fall outside the file or that nothing surrounds, a passage holding too many notes for the model, which reads sixteen bars around it, and a passage whose time signature is not among those it knows: 2/2, 3/2, 4/2, 1/4, 2/4, 3/4, 4/4, 5/4, 6/4, 7/4, 3/8, 5/8, 6/8, 7/8, 9/8 and 12/8. The model requires the desktop application; its files are downloaded on the first run.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | MIDI | MIDI |  |
+| output | MIDI | MIDI |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Start | slider | 2 bar | 2 – 512 bar, step 1 | The number of the first rewritten bar, counting from 1; the first and last bars of the file remain untouched. |
+| Rewritten bars | slider | 2 bars | 1 – 4 bars, step 1 | The number of replaced bars, from 1 to 4. |
+| Temperature | slider | 1 | 0.1 – 2, step 0.05 | The departure from the model's preferred choice: low, it takes what it prefers; high, it strays from it. |
+| Top-k | slider | 50 | 1 – 200, step 1 | The number of most probable choices the draw is made among at each token; at 1, the model always takes the most probable one. |
+| Seed | slider | 0 | 0 – 999999, step 1 | Fixes the draw. At zero, a seed is drawn at each run, and the message gives which one. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
 
 ### Gen AI MIDI (SkyTNT)
 

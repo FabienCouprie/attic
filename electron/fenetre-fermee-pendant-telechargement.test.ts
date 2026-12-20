@@ -102,6 +102,7 @@ const CANAUX: [string, object][] = [
   ["stable-audio-3:generer", { prompt: "x", seconds: 1, paquet: "sfx" }],
   ["text2midi:ouvrir", {}],
   ["skytnt:ouvrir", {}],
+  ["midigenai:ouvrir", {}],
   ["openutau:rendre", {}],
   ["sdcpp:moss", { prompt: "x" }],
   ["sdcpp:klein", { prompt: "x" }],

@@ -36,6 +36,7 @@ import { fiches as f_pca_neuronale } from "../pca-neuronale";
 import { fiches as f_continuation_spectrale } from "../continuation-spectrale";
 import { fiches as f_composer_midi } from "../composer-midi";
 import { fiches as f_skytnt_midi } from "../skytnt-midi";
+import { fiches as f_midigenai } from "../midigenai";
 import { fiches as f_apprendre_style } from "../apprendre-style";
 import { fiches as f_accords_vers_notation } from "../accords-vers-notation";
 import { fiches as f_risset } from "../risset";
@@ -89,6 +90,7 @@ export const fiches = [
   ...f_continuation_spectrale,
   ...f_composer_midi,
   ...f_skytnt_midi,
+  ...f_midigenai,
   ...f_apprendre_style,
   ...f_accords_vers_notation,
   ...f_risset,
