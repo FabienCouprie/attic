@@ -41,11 +41,11 @@
 // 4 446 Mio. Un son plus court qu'une tranche passe d'un seul graphe, mesuré identique.
 const path = require("path");
 const fs = require("fs");
-const os = require("os");
 
 const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { cheminBinaire, dosEtCarte, lancer, relevesDuJournal } = require("./muscriptor.cjs");
 const { cadenceWav } = require("./parole.cjs");
+const { creerDossierTemporaire, effacerTemporaire } = require("./temporaires.cjs");
 
 /** @typedef {import("./chemins-ressources.cjs").ContexteRessources} ContexteRessources */
 /** @typedef {import("../types/canaux-des-moteurs").DemandeA<"apollo:restaurer">} Demande */
@@ -117,11 +117,6 @@ function cheminModele(contexte) {
     ?? path.resolve(__dirname, "..", "public", "audiocpp", MODELE);
 }
 
-/** @param {string} chemin */
-function nettoyer(chemin) {
-  try { if (fs.existsSync(chemin)) fs.rmSync(chemin, { recursive: true, force: true }); } catch { /* le temporaire reste, sans conséquence */ }
-}
-
 /**
  * Restaure un son abîmé par la compression.
  *
@@ -135,7 +130,7 @@ function nettoyer(chemin) {
  * @returns {Promise<Reponse>}
  */
 async function restaurer(options = {}, surAvancement, contexte) {
-  const travail = fs.mkdtempSync(path.join(os.tmpdir(), "attic-apollo-"));
+  const travail = creerDossierTemporaire("apollo");
   try {
     // CE QUI NE DEMANDE RIEN SE VÉRIFIE D'ABORD, et ce n'est pas qu'une question d'ordre : un refus
     // d'entrée doit se prononcer que le modèle soit sur le disque ou non. L'ordre inverse a fait
@@ -174,7 +169,7 @@ async function restaurer(options = {}, surAvancement, contexte) {
     }
     return { ok: true, audio: fs.readFileSync(sortie), releves: relevesDuJournal(journal), journal, tranche };
   } finally {
-    nettoyer(travail);
+    effacerTemporaire(travail);
   }
 }
 

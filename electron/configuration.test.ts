@@ -50,8 +50,8 @@ describe("le fichier de configuration, sous Windows et sous Linux", () => {
   it("LE SCHÉMA PORTE LES CLÉS DES PIÈCES LIVRÉES, et seulement elles", () => {
     // C0 n'en portait aucune ; C1 ajoute le plafond du paquet, C2 le budget mémoire, C3 le dossier des
     // modèles, C4 les variables d'environnement absorbées, C5 le sens d'« Automatique », C6 l'affichage
-    // sous Linux, C7 le mode hors ligne strict.
-    expect(Object.keys(SCHEMA)).toEqual(["plafondPaquetMio", "budgetMemoireGio", "dossierModeles", "racines", "python", "julia", "ollama", "calcul", "affichage", "horsLigne"]);
+    // sous Linux, C7 le mode hors ligne strict ; D80-C, les fichiers temporaires.
+    expect(Object.keys(SCHEMA)).toEqual(["plafondPaquetMio", "budgetMemoireGio", "dossierModeles", "racines", "python", "julia", "ollama", "calcul", "affichage", "horsLigne", "dossierTemporaire", "temporairesLaisses"]);
   });
 
   it("LES VARIABLES D'ENVIRONNEMENT ABSORBÉES GARDENT LEUR NOM ET L'EMPORTENT SUR LE FICHIER", () => {
@@ -102,6 +102,21 @@ describe("le fichier de configuration, sous Windows et sous Linux", () => {
     expect(relatif.valeurs.dossierModeles).toBe("C:\\Users\\f\\AppData\\Roaming\\attic\\ressources");
     // SANS `userData` (un contexte incomplet), aucun défaut, et le fichier proposé ne l'écrit pas.
     expect(lireConfiguration({ plateforme: "win32", schema: SCHEMA }).valeurs.dossierModeles).toBeNull();
+  });
+
+  it("LES TEMPORAIRES VONT PAR DÉFAUT DANS LE DOSSIER DU SYSTÈME, et ce qu'une séance morte laisse se garde", () => {
+    const vu = (machine: Record<string, unknown>, texte = "") => lireConfiguration({ ...machine, texte, schema: SCHEMA });
+    const w = { ...WINDOWS, temporaire: "C:\\Users\\f\\AppData\\Local\\Temp" }, l = { ...LINUX, temporaire: "/tmp" };
+    expect(vu(w).valeurs).toMatchObject({ dossierTemporaire: w.temporaire, temporairesLaisses: "garder" });
+    expect(vu(l).valeurs).toMatchObject({ dossierTemporaire: "/tmp", temporairesLaisses: "garder" });
+    // UN MÊME FICHIER POUR LES DEUX SYSTÈMES : l'action en commun, chaque dossier dans sa section.
+    const fichier = JSON.stringify({ temporairesLaisses: "effacer", windows: { dossierTemporaire: "E:/attic-temp" }, linux: { dossierTemporaire: "~/temp" } });
+    expect(vu(w, fichier).valeurs).toMatchObject({ dossierTemporaire: "E:\\attic-temp", temporairesLaisses: "effacer" });
+    expect(vu(l, fichier).valeurs).toMatchObject({ dossierTemporaire: "/home/f/temp", temporairesLaisses: "effacer" });
+    // UNE VALEUR FAUSSE EST NOMMÉE, et n'efface rien.
+    const faux = vu(w, JSON.stringify({ temporairesLaisses: "supprimer", dossierTemporaire: "temp" }));
+    expect(codes(faux)).toEqual(["choix:temporairesLaisses", "chemin:dossierTemporaire"]);
+    expect(faux.valeurs).toMatchObject({ dossierTemporaire: w.temporaire, temporairesLaisses: "garder" });
   });
 
   it("LE BUDGET PAR DÉFAUT EST LA MÉMOIRE DE LA MACHINE, et sous Linux la limite de son groupe de contrôle si elle est plus basse", () => {

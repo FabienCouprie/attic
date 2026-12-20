@@ -24,13 +24,13 @@
 "use strict";
 
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { lancerTravail } = require("./travaux.cjs");
 const {
   voyellesDuDictionnaire, syllabesLues, grouperParoles, syllabesNecessaires, repartirParoles,
 } = require("./openutau-syllabes.cjs");
+const { creerDossierTemporaire, effacerTemporaire } = require("./temporaires.cjs");
 
 const PAQUET = { id: "chiaki" };
 const RACINE_VOIX = "openutau/Chiaki";
@@ -265,11 +265,6 @@ async function syllabesDesMots({ binaire, voix, travail }, partition, paroles) {
   return { ok: true, syllabes: syllabesLues(mots, resultat.parts?.[0]?.phonemes ?? [], voyelles) };
 }
 
-/** @param {string} chemin */
-function nettoyer(chemin) {
-  try { if (fs.existsSync(chemin)) fs.rmSync(chemin, { recursive: true, force: true }); } catch { /* le temporaire reste */ }
-}
-
 /**
  * @param {DemandeDeChant} [options]
  * @param {(ligne: string) => void} [surAvancement]
@@ -292,7 +287,7 @@ async function rendre(options = {}, surAvancement, contexte) {
     return { ok: false, journal: `Partition OpenUtau illisible : ${paroles.length} paroles pour ${compteDeNotes} notes.` };
   }
 
-  const travail = fs.mkdtempSync(path.join(os.tmpdir(), "attic-openutau-"));
+  const travail = creerDossierTemporaire("openutau");
   try {
     const ustxPath = path.join(travail, "chant.ustx");
     const wavPath = path.join(travail, "chant.wav");
@@ -358,7 +353,7 @@ async function rendre(options = {}, surAvancement, contexte) {
       },
     };
   } finally {
-    nettoyer(travail);
+    effacerTemporaire(travail);
   }
 }
 

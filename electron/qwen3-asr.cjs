@@ -28,10 +28,10 @@
 // voudrait ajouter l'horodatage un jour.
 const path = require("path");
 const fs = require("fs");
-const os = require("os");
 
 const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { cheminBinaire, dosEtCarte, lancer, relevesDuJournal } = require("./muscriptor.cjs");
+const { creerDossierTemporaire, effacerTemporaire } = require("./temporaires.cjs");
 
 /** @typedef {import("./chemins-ressources.cjs").ContexteRessources} ContexteRessources */
 /** @typedef {import("../types/canaux-des-moteurs").DemandeA<"qwen3asr:transcrire">} Demande */
@@ -43,11 +43,6 @@ const MODELE = "qwen3-asr-0.6b-q8_0.gguf";
 function cheminModele(contexte) {
   return resoudreRessource(path.join("audiocpp", MODELE), contexte)
     ?? path.resolve(__dirname, "..", "public", "audiocpp", MODELE);
-}
-
-/** @param {string} chemin */
-function nettoyer(chemin) {
-  try { if (fs.existsSync(chemin)) fs.rmSync(chemin, { recursive: true, force: true }); } catch { /* le temporaire reste, sans conséquence */ }
 }
 
 /**
@@ -62,7 +57,7 @@ function nettoyer(chemin) {
  * @returns {Promise<Reponse>}
  */
 async function transcrire(options = {}, surAvancement, contexte) {
-  const travail = fs.mkdtempSync(path.join(os.tmpdir(), "attic-qwen3asr-"));
+  const travail = creerDossierTemporaire("qwen3asr");
   try {
     // CE QUI NE DEMANDE RIEN SE VÉRIFIE D'ABORD : un refus d'entrée doit se prononcer que le
     // giga-octet de poids soit sur le disque ou non. L'ordre inverse a fait tomber l'intégration
@@ -98,7 +93,7 @@ async function transcrire(options = {}, surAvancement, contexte) {
       journal,
     };
   } finally {
-    nettoyer(travail);
+    effacerTemporaire(travail);
   }
 }
 

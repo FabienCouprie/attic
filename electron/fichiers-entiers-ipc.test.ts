@@ -106,8 +106,9 @@ describe("les handlers IPC et les fichiers entiers", () => {
 /**
  * Le nombre d'exceptions déclarées, écrit à la main : le faire monter est une décision.
  *
- * QUATRE, CELLES DE PYTHON ET DE JULIA, décidées par Fabien le 2026-11-07 : leur chemin
- * d'exécutable et le script tapé dans le nœud s'écrivent en synchrone, et ces deux familles restent
- * telles quelles, comme leurs sondes au lancement. Ce sont de petits fichiers.
+ * DEUX, LES CHEMINS D'EXÉCUTABLE DE PYTHON ET DE JULIA, décidées par Fabien le 2026-11-07 : ces deux
+ * familles restent en synchrone, comme leurs sondes au lancement. Ce sont de petits fichiers. Elles étaient
+ * quatre : le script tapé dans le nœud s'écrit depuis le 2026-12-20 par `temporaires.cjs`, en synchrone
+ * aussi.
  */
-const EXCEPTIONS_ATTENDUES = 4;
+const EXCEPTIONS_ATTENDUES = 2;

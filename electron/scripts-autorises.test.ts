@@ -118,7 +118,7 @@ describe("le branchement dans le processus principal", () => {
         .toBe(-1);
       const corps = principal.slice(debut, debut + 2500);
       const autorisation = corps.indexOf(`autorisationDuScript(event, "${langage}"`);
-      const ecriture = corps.indexOf("fs.writeFileSync(scriptPath");
+      const ecriture = corps.indexOf("scriptPath = ecrireFichierTemporaire(");
       expect(autorisation, "le gestionnaire ne demande plus l'autorisation").toBeGreaterThan(-1);
       expect(ecriture, "le gestionnaire n'ecrit plus son script : le cas doit etre revu").toBeGreaterThan(-1);
       expect(autorisation, "le script est ecrit avant d'avoir ete autorise").toBeLessThan(ecriture);

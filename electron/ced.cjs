@@ -30,10 +30,10 @@
 // présence d'une voix sont justes ; le genre ne l'est pas, et c'est écrit dans la notice du nœud.
 const path = require("path");
 const fs = require("fs");
-const os = require("os");
 
 const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { cheminBinaire, dosEtCarte, lancer, relevesDuJournal } = require("./muscriptor.cjs");
+const { creerDossierTemporaire, effacerTemporaire } = require("./temporaires.cjs");
 
 /** @typedef {import("./chemins-ressources.cjs").ContexteRessources} ContexteRessources */
 /** @typedef {import("../types/canaux-des-moteurs").DemandeA<"ced:etiqueter">} Demande */
@@ -54,11 +54,6 @@ const MODELE = "ced-base-f32.gguf";
 function cheminModele(contexte) {
   return resoudreRessource(path.join("audiocpp", MODELE), contexte)
     ?? path.resolve(__dirname, "..", "public", "audiocpp", MODELE);
-}
-
-/** @param {string} chemin */
-function nettoyer(chemin) {
-  try { if (fs.existsSync(chemin)) fs.rmSync(chemin, { recursive: true, force: true }); } catch { /* le temporaire reste, sans conséquence */ }
 }
 
 /**
@@ -96,7 +91,7 @@ function etiquettesDuJournal(journal) {
  * @returns {Promise<Reponse>}
  */
 async function etiqueter(options = {}, surAvancement, contexte) {
-  const travail = fs.mkdtempSync(path.join(os.tmpdir(), "attic-ced-"));
+  const travail = creerDossierTemporaire("ced");
   try {
     const modele = cheminModele(contexte);
     if (!fs.existsSync(modele)) return { ok: false, journal: `Modèle absent : ${modele}` };
@@ -124,7 +119,7 @@ async function etiqueter(options = {}, surAvancement, contexte) {
     if (!etiquettes) return { ok: false, journal };
     return { ok: true, etiquettes, releves: relevesDuJournal(journal), journal };
   } finally {
-    nettoyer(travail);
+    effacerTemporaire(travail);
   }
 }
 

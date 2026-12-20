@@ -28,6 +28,7 @@ const { inscrireTravail, borneParDelai } = require("./travaux.cjs");
 const { scriptAutorise, autoriserScript, questionPourScript, messageDelaiDepasse } = require("./scripts-autorises.cjs");
 const { infoExecutable } = require("./executables.cjs");
 const { fenetreDe } = require("./fenetres.cjs");
+const { ecrireFichierTemporaire, effacerTemporaire } = require("./temporaires.cjs");
 
 /**
  * Détecte Python et Julia, puis installe les sept canaux `python:`, `julia:` et `scripts:`.
@@ -44,7 +45,7 @@ const { fenetreDe } = require("./fenetres.cjs");
  *   | "julia:info" | "julia:choisir-executable" | "julia:executer" | "scripts:ecrit-ici">>} options.ipcMain
  *   le récepteur des IPC, déjà emballé par `main.cjs` ;
  * @param {Pick<import("electron").App, "getPath" | "getLocale">} options.app
- *   pour `userData`, le dossier temporaire et la langue ;
+ *   pour `userData` et la langue ;
  * @param {Pick<typeof import("electron").BrowserWindow, "fromWebContents">} options.BrowserWindow
  *   pour trouver la fenêtre qui pose la question ;
  * @param {Pick<import("electron").Dialog, "showMessageBox">} options.dialog
@@ -296,9 +297,7 @@ function installerIpcScripts({
     if (!(await autorisationDuScript(event, "python", options?.code))) return SCRIPT_REFUSE;
     try {
       // Écrire le script dans un fichier temporaire
-      const scriptPath = path.join(app.getPath("temp"), `attic-script-${Date.now()}.py`);
-      // fichier entier accepté : le script tapé dans le nœud ; Python reste tel quel, décidé le 2026-11-07.
-      fs.writeFileSync(scriptPath, options.code, "utf-8");
+      const scriptPath = ecrireFichierTemporaire(`script-${Date.now()}.py`, options.code);
 
       // Arguments : chemin du script + variables d'env
       const args = [scriptPath];
@@ -328,7 +327,7 @@ function installerIpcScripts({
           borne?.annuler();
           retirer();
           // Nettoyer le script temporaire
-          try { fs.unlinkSync(scriptPath); } catch {}
+          effacerTemporaire(scriptPath);
           if (err) {
             const erreur = borne?.expire ? messageDelaiDepasse("python", delai, anglais()) : stderr || err.message;
             resolve({ ok: false, erreur, stdout, python: /** @type {string} */ (CHEMIN_PYTHON) });
@@ -380,9 +379,7 @@ function installerIpcScripts({
     }
     if (!(await autorisationDuScript(event, "julia", options?.code))) return SCRIPT_REFUSE;
     try {
-      const scriptPath = path.join(app.getPath("temp"), `attic-script-${Date.now()}.jl`);
-      // fichier entier accepté : le script tapé dans le nœud ; Julia reste tel quel, décidé le 2026-11-07.
-      fs.writeFileSync(scriptPath, options.code, "utf-8");
+      const scriptPath = ecrireFichierTemporaire(`script-${Date.now()}.jl`, options.code);
 
       const args = [scriptPath];
       const env = {
@@ -408,7 +405,7 @@ function installerIpcScripts({
         }, (err, stdout, stderr) => {
           borne?.annuler();
           retirer();
-          try { fs.unlinkSync(scriptPath); } catch {}
+          effacerTemporaire(scriptPath);
           if (err) {
             const erreur = borne?.expire ? messageDelaiDepasse("julia", delai, anglais()) : stderr || err.message;
             resolve({ ok: false, erreur, stdout, python: /** @type {string} */ (CHEMIN_JULIA) });

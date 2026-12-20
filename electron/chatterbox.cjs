@@ -21,13 +21,13 @@
 // 3 668 MiB de mémoire de carte sur les 6 144 disponibles, sortie en 24 kHz mono.
 const path = require("path");
 const fs = require("fs");
-const os = require("os");
 
 const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { cheminBinaire, dosEtCarte, lancer, relevesDuJournal } = require("./muscriptor.cjs");
 // LE REFUS DE MÉMOIRE SE LIT PAR LA FONCTION D'APOLLO, premier pont à en avoir eu besoin : le journal
 // qu'elle lit est celui de tout audio.cpp, et une seconde lecture écrite ici divergerait de la sienne.
 const { memoireRefusee } = require("./apollo.cjs");
+const { creerDossierTemporaire, effacerTemporaire } = require("./temporaires.cjs");
 
 /** @typedef {import("./chemins-ressources.cjs").ContexteRessources} ContexteRessources */
 /** @typedef {import("../types/canaux-des-moteurs").DemandeA<"chatterbox:cloner">} DemandeDeClonage */
@@ -136,11 +136,6 @@ function cheminModele(contexte) {
     ?? path.resolve(__dirname, "..", "public", "audiocpp", MODELE);
 }
 
-/** @param {string} chemin */
-function nettoyer(chemin) {
-  try { if (fs.existsSync(chemin)) fs.rmSync(chemin, { recursive: true, force: true }); } catch { /* le temporaire reste, sans conséquence */ }
-}
-
 /**
  * Clone une voix : dit `options.texte` avec le timbre de `options.voix`.
  *
@@ -153,7 +148,7 @@ function nettoyer(chemin) {
  * @returns {Promise<ReponseDuClonage>}
  */
 async function cloner(options = {}, surAvancement, contexte) {
-  const travail = fs.mkdtempSync(path.join(os.tmpdir(), "attic-chatterbox-"));
+  const travail = creerDossierTemporaire("chatterbox");
   try {
     // MÊME ORDRE QUE LA CONVERSION, POUR LA MÊME RAISON : un refus d'entrée doit se prononcer que
     // les deux giga-octets de poids soient sur le disque ou non. C'est aussi le message le plus
@@ -184,7 +179,7 @@ async function cloner(options = {}, surAvancement, contexte) {
     if (code !== 0 || !fs.existsSync(sortie)) return { ok: false, journal, memoire: memoireRefusee(journal) };
     return { ok: true, donnees: fs.readFileSync(sortie), releves: relevesDuJournal(journal), journal };
   } finally {
-    nettoyer(travail);
+    effacerTemporaire(travail);
   }
 }
 
@@ -212,7 +207,7 @@ async function cloner(options = {}, surAvancement, contexte) {
  * @returns {Promise<ReponseDeLaConversion>}
  */
 async function convertir(options = {}, surAvancement, contexte) {
-  const travail = fs.mkdtempSync(path.join(os.tmpdir(), "attic-chatterbox-vc-"));
+  const travail = creerDossierTemporaire("chatterbox-vc");
   try {
     // LES DEUX ENTRÉES SE VÉRIFIENT AVANT LE MODÈLE, et l'ordre compte : un refus d'entrée doit se
     // prononcer que les deux giga-octets de poids soient sur le disque ou non. L'ordre inverse a
@@ -245,7 +240,7 @@ async function convertir(options = {}, surAvancement, contexte) {
     if (code !== 0 || !fs.existsSync(sortie)) return { ok: false, journal };
     return { ok: true, donnees: fs.readFileSync(sortie), releves: relevesDuJournal(journal), journal };
   } finally {
-    nettoyer(travail);
+    effacerTemporaire(travail);
   }
 }
 
