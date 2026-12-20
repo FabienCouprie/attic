@@ -319,7 +319,7 @@ export function deplierBoucles(
     // CE QUI TRAVERSE LE VENTRE SE COMPTE ICI, sur le graphe tel qu'il est avant d'être recopié :
     // après, chaque traversée existe en autant d'exemplaires qu'il y a de tours, et le compte ne
     // dirait plus rien de ce que l'on a câblé. Les deux catégories sont celles que `deplierUne`
-    // traite, et elles sont nommées de la même façon des deux côtés.
+    // traite.
     const dedans = new Set(interieur);
     const entreesDuDehors = courantE.filter(
       (a) => dedans.has(a.target) && !dedans.has(a.source) && a.source !== debutId).length;
@@ -396,7 +396,6 @@ function deplierUne(
   const parId = new Map(noeuds.map((n) => [n.id, n]));
 
   const entreesDuDebut = aretes.filter((a) => a.target === debut.id);
-  const duDebutVersInterieur = aretes.filter((a) => a.source === debut.id && dedans.has(a.target));
   // CE QUI PART DU DÉBUT SANS MENER À SA FIN REÇOIT CE DONT PART LE DERNIER TOUR, décidé par Fabien le
   // 2026-12-19 : la règle de ce qui sort du ventre, et ce que fait déjà une boucle par passes. Ces câbles
   // disparaissaient avec le début. MESURÉ : le composant du dehors se disait « non connecté » sur une
@@ -408,9 +407,8 @@ function deplierUne(
   const duDebutVersDehors = new Set(
     aretes.filter((a) => a.source === debut.id && !dedans.has(a.target) && a.target !== fin.id));
   const versLaFin = aretes.filter((a) => a.target === fin.id && dedans.has(a.source));
-  const interneInterne = aretes.filter((a) => dedans.has(a.source) && dedans.has(a.target));
-  const dehorsVersInterieur = aretes.filter((a) => dedans.has(a.target) && !dedans.has(a.source) && a.source !== debut.id);
-  const interieurVersDehors = aretes.filter((a) => dedans.has(a.source) && !dedans.has(a.target) && a.target !== fin.id);
+  const interieurVersDehors = new Set(
+    aretes.filter((a) => dedans.has(a.source) && !dedans.has(a.target) && a.target !== fin.id));
 
   const idCopie = (k: number, id: string) => `${debut.id}#${k}::${id}`;
   const nouveauxN: NoeudG[] = [];
@@ -441,35 +439,40 @@ function deplierUne(
       nouveauxN.push(copie);
       origines.set(copie.id, origines.get(id) ?? id);
     }
-    for (const a of interneInterne) {
-      nouvellesA.push({ ...a, id: `${a.id}#${k}`, source: idCopie(k, a.source), target: idCopie(k, a.target) });
-    }
-    for (const a of dehorsVersInterieur) {
-      // Une entrée venue de l'extérieur alimente CHAQUE tour à l'identique : c'est un
-      // réglage ou une source constante, pas ce qui circule dans la boucle.
-      nouvellesA.push({ ...a, id: `${a.id}#${k}`, target: idCopie(k, a.target) });
-    }
-    for (const a of duDebutVersInterieur) nouvellesA.push(...refaire(a, k, idCopie(k, a.target)));
-    for (const a of versLaFin) {
-      // Chaque tour dépose son résultat sur le nœud de fin, dans l'ordre : c'est cet
-      // ordre d'arêtes que la fin de boucle lit pour mettre les tours bout à bout.
-      nouvellesA.push({ ...a, id: `${a.id}#${k}`, source: idCopie(k, a.source) });
-    }
-    if (k === tours - 1) {
-      for (const a of interieurVersDehors) {
-        // Ce qui sort de la boucle ailleurs que par la fin ne sort qu'une fois, au
-        // dernier tour : sinon un même nœud extérieur recevrait n valeurs sans savoir
-        // laquelle est la bonne.
+    // CHAQUE CÂBLE DU VENTRE EST REFAIT À SON RANG, décidé par Fabien le 2026-12-20 : un composant à entrée
+    // dynamique lit ses câbles dans l'ordre du tableau. Ils étaient refaits par sorte, internes, venus du
+    // dehors, puis venus du début. MESURÉ : « Réunir des voix », câblé sur le début puis sur sa
+    // transposition, donnait la voix 0 à la transposition, dans quelque ordre qu'on pose les deux câbles.
+    for (const a of aretes) {
+      const part = dedans.has(a.source), arrive = dedans.has(a.target);
+      if (part && arrive) {
+        nouvellesA.push({ ...a, id: `${a.id}#${k}`, source: idCopie(k, a.source), target: idCopie(k, a.target) });
+      } else if (arrive && a.source === debut.id) {
+        nouvellesA.push(...refaire(a, k, idCopie(k, a.target)));
+      } else if (arrive) {
+        // Une entrée venue de l'extérieur alimente CHAQUE tour à l'identique : c'est un
+        // réglage ou une source constante, pas ce qui circule dans la boucle.
+        nouvellesA.push({ ...a, id: `${a.id}#${k}`, target: idCopie(k, a.target) });
+      } else if (part && a.target === fin.id) {
+        // Chaque tour dépose son résultat sur le nœud de fin, dans l'ordre : c'est cet
+        // ordre d'arêtes que la fin de boucle lit pour mettre les tours bout à bout.
         nouvellesA.push({ ...a, id: `${a.id}#${k}`, source: idCopie(k, a.source) });
       }
     }
   }
 
   const aSupprimer = new Set([debut.id, ...interieur]);
-  // UN CÂBLE DU DÉBUT VERS LE DEHORS EST REFAIT À SA PLACE : un composant qui met ses entrées bout à bout
-  // les lit dans l'ordre des câbles, et l'original câblé avant le résultat doit rester le premier.
+  const dernier = tours - 1;
+  // CE QUI VA VERS LE DEHORS EST REFAIT À SA PLACE, pour la même raison : l'original câblé avant le résultat
+  // doit rester le premier. Les câbles du ventre partaient en fin de liste. MESURÉ : une boucle dans un
+  // instrument, la fin d'instrument câblée sur l'intérieur et sur la fin de la boucle, rendait quatre
+  // touches fausses sur six, et annonçait « 6 notes rendues ».
   const restantes = aretes.flatMap((a) => {
-    if (duDebutVersDehors.has(a)) return refaire(a, tours - 1, a.target);
+    if (duDebutVersDehors.has(a)) return refaire(a, dernier, a.target);
+    // Ce qui sort de la boucle ailleurs que par la fin ne sort qu'une fois, au
+    // dernier tour : sinon un même nœud extérieur recevrait n valeurs sans savoir
+    // laquelle est la bonne.
+    if (interieurVersDehors.has(a)) return [{ ...a, id: `${a.id}#${dernier}`, source: idCopie(dernier, a.source) }];
     return aSupprimer.has(a.source) || aSupprimer.has(a.target) ? [] : [a];
   });
   return {
