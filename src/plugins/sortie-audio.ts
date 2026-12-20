@@ -18,7 +18,8 @@
 // une écoute rapide, en synthèse locale, timbre sinus, à un niveau fixe. Qui veut choisir son
 // moteur, son timbre ou son volume branche le point d'écoute, qui est fait pour cela.
 
-import type { ContexteAudio, FicheAudio } from "../audio/types-domaine";
+import type { FicheAudio } from "../audio/types-domaine";
+import { lecteurDe, type ContexteQuiDeclare } from "./fiche";
 
 /** Le niveau de cette écoute rapide, celui que le point d'écoute prend par défaut. */
 const VOLUME = 80;
@@ -61,6 +62,8 @@ export function avecSortieAudio(def: FicheAudio): FicheAudio {
   if (typeof original !== "function") return def;
 
   const rangAudio = sorties.length;
+  // LA GRAINE DU NŒUD, S'IL EN PORTE UNE, vaut aussi pour le bruit de la batterie qu'on entend.
+  const aUneGraine = (def.parametres ?? []).some((p) => p.graine && p.nom === "Graine");
   return {
     ...def,
     sorties: [...sorties, { nom: "Audio", nomEn: "Audio", type: "audio" }],
@@ -70,14 +73,16 @@ export function avecSortieAudio(def: FicheAudio): FicheAudio {
       const rendu = await original.call(def, ctx);
       const valeurs = [...(rendu?.valeurs ?? [])];
       while (valeurs.length < rangAudio) valeurs.push(null);
-      valeurs[rangAudio] = await rendreSiBranche(ctx, rangAudio, rendu?.erreur ? null : valeurs[rangSequence]);
+      valeurs[rangAudio] = await rendreSiBranche(ctx, rangAudio, rendu?.erreur ? null : valeurs[rangSequence], aUneGraine);
       return { ...rendu, valeurs };
     },
   } as FicheAudio;
 }
 
 /** Le son d'une séquence, ou rien : rien quand le port est libre, quand la séquence est vide, ou en cas d'échec. */
-async function rendreSiBranche(ctx: ContexteAudio, rang: number, valeur: unknown): Promise<AudioBuffer | null> {
+async function rendreSiBranche<N extends string>(
+  ctx: ContexteQuiDeclare<N, "Graine">, rang: number, valeur: unknown, aUneGraine: boolean,
+): Promise<AudioBuffer | null> {
   if (typeof ctx?.sortieBranchee !== "function" || !ctx.sortieBranchee(rang)) return null;
   const { estSequence, dureeSequence } = await import("../audio/sequence");
   if (!estSequence(valeur) || valeur.notes.length === 0) return null;
@@ -86,7 +91,8 @@ async function rendreSiBranche(ctx: ContexteAudio, rang: number, valeur: unknown
   // vient serait pire que son absence : ce qui la précède a réussi, et doit sortir.
   try {
     return await rendreSequence(
-      valeur.notes, "FM/Oscillateurs", VOLUME, undefined, undefined, "pur", dureeSequence(valeur));
+      valeur.notes, "FM/Oscillateurs", VOLUME, undefined, undefined, "pur", dureeSequence(valeur),
+      aUneGraine ? lecteurDe<"Graine">(ctx).paramNombre("Graine", 0) : undefined);
   } catch {
     return null;
   }

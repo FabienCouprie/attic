@@ -173,7 +173,8 @@ export const fiches: FicheAudio[] = ([
       // LE SON EST RENDU PAR LE MÊME SYNTHÉTISEUR QUE LES AUTRES RYTHMES, et non par un moteur écrit
       // ici : c'est ce qui fait qu'une caisse claire y sonne comme une caisse claire ailleurs.
       const { rendreBatterieMidi } = await import("../audio/tone-synths");
-      const audio = await rendreBatterieMidi({ notes, volume: ctx.paramNombre("Volume", 80) });
+      const { GRAINE_BATTERIE_MIDI } = await import("../audio/midi-canal-percussion");
+      const audio = await rendreBatterieMidi({ notes, volume: ctx.paramNombre("Volume", 80), graine: GRAINE_BATTERIE_MIDI });
       const lignes = [
         `${a.a} ${en ? "against" : "contre"} ${a.b}   ${en ? "cycle" : "cycle"} ${a.cycle}`,
         `${en ? "Attacks" : "Frappes"} : ${a.instants.join(", ")}`,

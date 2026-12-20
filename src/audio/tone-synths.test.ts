@@ -174,6 +174,7 @@ describe("rendreBatterieMidi", () => {
       ],
       volume: 80,
       sampleRate: 44100,
+      graine: 1,
     });
 
     expect(buffer).toBeDefined();

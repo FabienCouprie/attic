@@ -11,6 +11,7 @@ import type { ContexteExecution, ParametreDef } from "../core";
 import { lecteurDe, reglagePartage, type ContexteQuiDeclare } from "./fiche";
 import { estCourbe, progressionPour, valeursParametre } from "../audio/courbe";
 import { appliquerInstrumentMidi, notesVersFichierMidi, rendreSequence } from "../audio";
+import { GRAINE_BATTERIE_MIDI } from "../audio/midi-canal-percussion";
 import { rendreBatterieMidi } from "../audio/tone-synths";
 import { type NoteMotif } from "../audio/motifs-midi";
 import { PARAMETRE_INSTRUMENT_SF2, PARAMETRE_SYNTHESE, decoderInstrumentSF2, normaliserModeSynthèse, sf2Chargee } from "./soundfontGlobal";
@@ -515,17 +516,19 @@ export function canalDominant(notes: NoteMotif[]): number {
  * de flûte sur les notes de grosse caisse —, et l'instrument mélodique n'est alors pas
  * imposé au fichier, ce qui ferait taire la batterie chez les autres lecteurs.
  *
- * LA FICHE QUI L'APPELLE DÉCLARE LES QUATRE RÉGLAGES DU RENDU, et le compilateur l'exige.
+ * LA FICHE QUI L'APPELLE DÉCLARE LES QUATRE RÉGLAGES DU RENDU, et le compilateur l'exige. Celle qui
+ * porte en plus une « Graine » la passe : elle fixe aussi le bruit de la caisse claire et du clap.
  */
 export async function rendreMotif<N extends string>(
   ctx: ContexteQuiDeclare<N, NomDuRenduMidi>, notes: NoteMotif[], canal: number,
+  graine: number = GRAINE_BATTERIE_MIDI,
 ): Promise<[AudioBuffer, File]> {
   const lu = lecteurDe<NomDuRenduMidi>(ctx);
   const tempo = lu.paramNombre("Tempo", 120);
   const volume = lu.paramNombre("Volume", 80);
   const brut = notesVersFichierMidi(notes, tempo, canal);
   if (canal === 9) {
-    return [await rendreBatterieMidi({ notes, volume }), brut];
+    return [await rendreBatterieMidi({ notes, volume, graine }), brut];
   }
   const mode = normaliserModeSynthèse(lu.paramTexte("Synthèse", "Automatique"));
   const modeRendu: "FM/Oscillateurs" | "SoundFont" =

@@ -38,11 +38,12 @@ import type { PresetSF2 } from "./soundfont";
 export const BANQUE_PERCUSSION_SF2 = 128;
 
 /**
- * La graine du bruit des percussions rendues par le synthétiseur interne.
+ * La graine du bruit des percussions rendues par le synthétiseur interne, quand le composant n'en a pas.
  *
- * FIXE, PARCE QUE CE RENDU N'A PAS DE RÉGLAGE DE GRAINE et qu'un fichier MIDI joué deux fois doit
- * sonner deux fois pareil. Sans elle, la caisse claire et le charley tireraient leur bruit au hasard
- * à chaque passe, là où la voie FM des autres canaux est entièrement déterministe.
+ * FIXE, PARCE QUE CES RENDUS N'ONT PAS DE RÉGLAGE DE GRAINE et qu'un même graphe joué deux fois doit
+ * sonner deux fois pareil. Sans elle, la caisse claire et le clap tireraient leur bruit au hasard à
+ * chaque passe, là où la voie FM des autres canaux est entièrement déterministe. Un composant qui porte
+ * un réglage « Graine » passe la sienne (décision G2-A de Fabien, 2026-12-20).
  */
 export const GRAINE_BATTERIE_MIDI = 1;
 

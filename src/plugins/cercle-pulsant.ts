@@ -60,7 +60,7 @@ La couleur détermine la tonalité par la roue de Camelot :
 
 La roue de Camelot classe les douze tonalités en cercle suivant la règle d'enchaînement employée par les disc-jockeys : case voisine, même numéro dans l'autre anneau, ou sept cases plus loin. La teinte étant également circulaire, deux teintes voisines correspondent à deux tonalités compatibles, et le réglage « Parcours de teinte » produit une suite de modulations cohérentes. Une correspondance directe entre teinte et demi-tons associerait au contraire deux tonalités sans relation à deux couleurs voisines.
 
-« Graine » décide de tout ce qui est tiré au sort : la phase et la vitesse de la respiration, l'irrégularité des instants, la taille de chaque pulsation et l'errance de la tonalité. Deux graines donnent deux pièces dont les blocs de son et de silence tombent à des endroits différents.
+« Graine » décide de tout ce qui est tiré au sort : la phase et la vitesse de la respiration, l'irrégularité des instants, la taille de chaque pulsation et l'errance de la tonalité, ainsi que le bruit de la caisse claire et du clap quand le synthétiseur de percussions les joue. Deux graines donnent deux pièces dont les blocs de son et de silence tombent à des endroits différents.
 
 « Irrégularité » décide de combien chaque intervalle entre deux pulsations s'écarte de la cadence réglée, en part de cette cadence. À zéro, les pulsations tombent sur une grille exacte et seule la taille des cercles varie. L'écart étant relatif, une pièce qui accélère garde la même irrégularité perçue d'un bout à l'autre.
 
@@ -108,7 +108,7 @@ Colour determines the key through the Camelot wheel:
 
 The Camelot wheel arranges the twelve keys in a circle following the mixing rule used by disc jockeys: adjacent position, same number in the other ring, or seven positions away. Hue being circular as well, two neighbouring hues correspond to two compatible keys, and the « Hue journey » setting produces a coherent sequence of modulations. A direct mapping from hue to semitones would instead assign two unrelated keys to two neighbouring colours.
 
-« Seed » sets everything that is drawn: the phase and speed of the breathing, the irregularity of the instants, the size of each pulse and the wander of the key. Two seeds give two pieces whose blocks of sound and silence fall in different places.
+« Seed » sets everything that is drawn: the phase and speed of the breathing, the irregularity of the instants, the size of each pulse and the wander of the key, as well as the noise of the snare and clap when the drum synthesizer plays them. Two seeds give two pieces whose blocks of sound and silence fall in different places.
 
 « Irregularity » sets how far each interval between two pulses departs from the set rate, as a share of that rate. At zero, the pulses fall on an exact grid and only the size of the circles varies. The departure being relative, a piece that accelerates keeps the same perceived irregularity throughout.
 
@@ -335,7 +335,7 @@ The animation is displayed in the node and is not available on an output port. I
           canal: CANAL_PERCUSSION,
         }));
         midi = coups.length ? notesVersFichierMidi(coups, tempo, CANAL_PERCUSSION, banc, prog) : null;
-        audio = await rendreSequence(coups, modeRendu, volume, prog, banc);
+        audio = await rendreSequence(coups, modeRendu, volume, prog, banc, undefined, undefined, o.graine);
         sonnantes = coups.length;
       } else if (modeDuCercle === "accords") {
         // L'HARMONIE SEULE, et elle sort par les DEUX ports MIDI. « Accords » la porte à sa place,

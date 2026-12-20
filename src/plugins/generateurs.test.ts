@@ -247,9 +247,9 @@ describe("Groove Box : une seule fréquence pour le mix", () => {
     const da = a.getChannelData(0), db = b.getChannelData(0);
     let ecartMax = 0;
     for (let i = 0; i < da.length; i++) ecartMax = Math.max(ecartMax, Math.abs(da[i] - db[i]));
-    // Les voix `NoiseSynth` de la batterie tirent du bruit aléatoire : l'égalité
-    // n'est donc pas au bit près, mais le signal doit rester du même ordre.
-    expect(ecartMax).toBeLessThan(0.3);
+    // AU BIT PRÈS, batterie comprise : la graine fixe aussi le bruit de la caisse
+    // claire. Ce cas tolérait 0,3 tant que Tone tirait ce bruit au hasard.
+    expect(ecartMax).toBe(0);
   });
 });
 

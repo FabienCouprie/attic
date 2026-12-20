@@ -9,6 +9,7 @@ import type { FicheAudio } from "../audio/types-domaine";
 import { langueCourante, traduire } from "../i18n";
 import { genererBoiteRythmes, notesVersFichierMidi, rendreSequence, genererRythmeCantor, genererGrilleCantor, grilleBoiteRythmes, signatureJouee, degresGammeMelodie, GAMMES_MELODIE_FR, GAMMES_MELODIE_EN, GAMMES_MELODIE_IDS, DEMI_TONS_CLE } from "../audio";
 import { CANAL_PERCUSSION, choixPercussion, frappesDePistesBooleennes, notesDepuisFrappes } from "../audio/batterie-midi";
+import { GRAINE_BATTERIE_MIDI } from "../audio/midi-canal-percussion";
 import { rendreBatterieMidi } from "../audio/tone-synths";
 import { motifEnTexte, motifEuclidien, nomTraditionnel, notesEuclidiennes } from "../audio/euclidien";
 import { EXEMPLES, interpreter, lireRegles, reecrire } from "../audio/lsysteme";
@@ -204,7 +205,7 @@ export const fiches: FicheAudio[] = ([
       if (notes.length === 0) {
         return { valeurs: [null, null], message: traduire("msg.euclidien.aucune_frappe") };
       }
-      const buffer = await rendreBatterieMidi({ notes, volume: ctx.paramNombre("Volume", 80) });
+      const buffer = await rendreBatterieMidi({ notes, volume: ctx.paramNombre("Volume", 80), graine: GRAINE_BATTERIE_MIDI });
       const midiFile = notesVersFichierMidi(notes, config.tempo, 9);
       const nom = nomTraditionnel(config.pas, config.frappes, langueCourante() === "en");
       const rotation = config.rotation > 0 ? ` · rotation ${config.rotation}` : "";

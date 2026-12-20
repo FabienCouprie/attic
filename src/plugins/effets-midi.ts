@@ -129,8 +129,8 @@ export const fiches: FicheAudio[] = ([
         doc: "Ce qui compte pour un temps, en secondes. À 120 BPM, la noire fait 0,5 s. Ne sert que lorsque « Garder les temps » vaut « Oui ».",
         docEn: "What counts as a beat, in seconds. At 120 BPM, a quarter note is 0.5 s. Used only when « Keep beats » is « Yes »." },
       { nom: "Graine", graine: true, nomEn: "Seed", type: "nombre", plage: [0, 999999], pas: 1, defaut: 0,
-        doc: "0 = tirée au sort à chaque exécution, et affichée dans le message. Toute autre valeur rejoue exactement le même éclaircissement.",
-        docEn: "0 = drawn at random on every run, and shown in the message. Any other value replays the exact same thinning." },
+        doc: "0 = tirée au sort à chaque exécution, et affichée dans le message. Toute autre valeur rejoue exactement le même éclaircissement. Elle fixe aussi le bruit de la caisse claire et du clap quand les notes sont des percussions.",
+        docEn: "0 = drawn at random on every run, and shown in the message. Any other value replays the exact same thinning. It also fixes the noise of the snare and clap when the notes are drums." },
       ...PARAMETRES_RENDU_MOTIF,
     ],
     async executer(ctx) {
@@ -143,7 +143,7 @@ export const fiches: FicheAudio[] = ([
         dureeTemps: ctx.paramNombre("Durée d'un temps", 0.5),
       });
       if (sortie.length === 0) return { valeurs: [null, null], message: traduire("msg.motif.toutRetire") };
-      const [audio, midi] = await rendreMotif(ctx, sortie, canalDominant(notes));
+      const [audio, midi] = await rendreMotif(ctx, sortie, canalDominant(notes), graine);
       return {
         valeurs: [audio, midi],
         message: traduire("msg.motif.eclaircir", notes.length - sortie.length, notes.length, graine),

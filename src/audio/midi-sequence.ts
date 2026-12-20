@@ -13,7 +13,7 @@ import { sansRecouvrementDeHauteur } from "./recouvrement-hauteur";
 import { frequenceDeTravail } from "./frequence-de-travail";
 import { frequenceDeNoteMidi } from "./commun";
 import { CANAL_PERCUSSION } from "./batterie-midi";
-import { rangDemande, voieDuCanal } from "./midi-canal-percussion";
+import { GRAINE_BATTERIE_MIDI, rangDemande, voieDuCanal } from "./midi-canal-percussion";
 import { noterRang, noterSynthetiseur, presetDuRang } from "./sf2-repli";
 import { enveloppeDeNote, type Adsr } from "./enveloppe-de-note";
 
@@ -94,6 +94,8 @@ export async function rendreSequence(
   banque?: number,
   caractere?: CaractereTimbreId | "pur",
   dureeMin?: number,
+  /** La graine du bruit de la batterie au synthétiseur : celle du nœud, s'il en a une. */
+  graineBatterie: number = GRAINE_BATTERIE_MIDI,
 ): Promise<AudioBuffer> {
   if (notes.length === 0) {
     const ctx = new OfflineAudioContext(2, Math.ceil(0.5 * frequenceDeTravail()), frequenceDeTravail());
@@ -119,7 +121,7 @@ export async function rendreSequence(
 
   const { frappes, hauteurs } = separerPercussions(notes);
   if (frappes.length > 0) {
-    const { tampon, auKit } = await rendreFrappes(frappes, mode, volume, instrument, banque);
+    const { tampon, auKit } = await rendreFrappes(frappes, mode, volume, instrument, banque, graineBatterie);
     // Un kit du SoundFont rend la queue de ses enveloppes : elle est coupée à la durée, avec le fondu.
     const batterie = auKit ? ajusterA(tampon, duree) : tampon;
     const melodie = hauteurs.length > 0
@@ -152,6 +154,7 @@ async function rendreFrappes(
   volume: number,
   instrument: number | undefined,
   banque: number | undefined,
+  graine: number,
 ): Promise<{ tampon: AudioBuffer; auKit: boolean }> {
   const sf2 = mode === "SoundFont" ? sf2Chargee() : null;
   if (sf2) {
@@ -171,7 +174,7 @@ async function rendreFrappes(
   // LA MÊME RÉSERVE QUE LA SYNTHÈSE DES HAUTEURS, et le niveau est un gain : multiplier le volume
   // revient exactement à multiplier le rendu. Voir `RESERVE_BATTERIE` pour la mesure qui l'exige.
   // Le synthétiseur rend sa demi-seconde de queue, que `melangerTampons` coupe sans fondu, comme avant.
-  return { tampon: await rendreBatterieMidi({ notes: frappes, volume: volume * RESERVE_BATTERIE }), auKit: false };
+  return { tampon: await rendreBatterieMidi({ notes: frappes, volume: volume * RESERVE_BATTERIE, graine }), auKit: false };
 }
 
 /**

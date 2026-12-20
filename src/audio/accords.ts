@@ -164,12 +164,12 @@ export function detecterAccords(
     // déplacer les arrondis. Le changement ne devait profiter qu'à l'estimation de
     // tonalité, qui SOMME les fenêtres.
     //
-    // Un avertissement pour qui voudrait comparer deux listes d'accords : sur un
-    // Groove Box, elles ne sont pas comparables. Deux rendus de la MÊME graine
-    // donnent 31 et 32 accords avec 26 différences, les voix de batterie
-    // `NoiseSynth` tirant du bruit aléatoire à chaque rendu. Une première version
-    // de ce commentaire imputait justement un tel écart au changement de chroma —
-    // c'était cette variation, pas le changement.
+    // Un avertissement pour qui relirait d'anciennes listes d'accords d'un Groove
+    // Box : jusqu'au 2026-12-20, elles n'étaient pas comparables. Deux rendus de la
+    // MÊME graine donnaient 31 et 32 accords avec 26 différences, le bruit de la
+    // batterie changeant à chaque rendu (voir `bruit-percussion.ts`). Une première
+    // version de ce commentaire imputait justement un tel écart au changement de
+    // chroma — c'était cette variation, pas le changement.
     const chroma = normaliserChroma(chromaFenetre(mono, debut, fftTaille, sr));
     const { root, typeIdx, corr } = meilleurAccord(chroma);
     const t = debut / sr;

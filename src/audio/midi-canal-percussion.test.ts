@@ -243,8 +243,9 @@ describe("le canal dix d'une séquence, au SoundFont", () => {
     poserSF2(sf2Factice([PIANO]));
     const b = await rendreSequence(FRAPPES_CANAL_DIX, "SoundFont", VOLUME);
     const { rendreBatterieMidi } = await import("./tone-synths");
-    // La grosse caisse est une membrane sans bruit : deux rendus en donnent les mêmes échantillons.
-    const attendu = await rendreBatterieMidi({ notes: FRAPPES_CANAL_DIX, volume: VOLUME * RESERVE_BATTERIE });
+    const attendu = await rendreBatterieMidi({
+      notes: FRAPPES_CANAL_DIX, volume: VOLUME * RESERVE_BATTERIE, graine: GRAINE_BATTERIE_MIDI,
+    });
     expect(crete(b)).toBeGreaterThan(0.05);
     expect(ecartMax(b, attendu)).toBeLessThan(1e-6);
   });
