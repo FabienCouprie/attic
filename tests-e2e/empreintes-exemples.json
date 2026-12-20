@@ -175,12 +175,12 @@
     "cercle-des-gammes.json": {
       "lecteurs": {
         "ecoute": {
-          "rms": 0.17391848184950626,
+          "rms": 0.1736878795014314,
           "crete": 0.5038090944290161,
           "trames": 220500,
           "canaux": 2,
           "taux": 44100,
-          "centroide": 368.04159966306634,
+          "centroide": 356.74138045664034,
           "blocs": [
             "fmt",
             "fact",
@@ -801,12 +801,12 @@
     "patch-openmusic.json": {
       "lecteurs": {
         "rendu1": {
-          "rms": 0.048109088840922944,
-          "crete": 0.09921017289161682,
+          "rms": 0.04452111497060732,
+          "crete": 0.09921000897884369,
           "trames": 352800,
           "canaux": 2,
           "taux": 44100,
-          "centroide": 749.8864887480898,
+          "centroide": 470.23597198440984,
           "blocs": [
             "fmt",
             "fact",
@@ -853,12 +853,12 @@
           ]
         },
         "ecoute": {
-          "rms": 0.07199221249364358,
+          "rms": 0.07130540026393094,
           "crete": 0.3040107190608978,
           "trames": 1409868,
           "canaux": 2,
           "taux": 44100,
-          "centroide": 348.3361737008906,
+          "centroide": 298.14817112997196,
           "blocs": [
             "fmt",
             "fact",

@@ -17,6 +17,7 @@ import { noterRang, noterSynthetiseur, presetDuRang } from "./sf2-repli";
 import { separerPercussions } from "./sequence-percussion";
 import { BusDeReverbe, type Salle } from "./reverbe-de-bus";
 import { ecartDe, hauteurJouee, type Note } from "./note";
+import { enveloppeDeNote } from "./enveloppe-de-note";
 import type { StructureSF2 } from "./soundfont";
 
 const octetsDe = async (fichier: File): Promise<Uint8Array> => new Uint8Array(await fichier.arrayBuffer());
@@ -243,21 +244,13 @@ function ecrireNoteFm(n: Note, sr: number, vol: number, gauche: Float32Array, dr
   const idxMod = 3;
   const debutEch = Math.floor(n.debut * sr);
   const finEch = Math.min(debutEch + Math.ceil(dureeNote * sr), gauche.length);
-  const a = 0.005;
-  const d = 0.08;
-  const sVal = 0.7;
-  const r = 0.04;
+  const enveloppe = enveloppeDeNote(dureeNote, { a: 0.005, d: 0.08, sVal: 0.7, r: 0.04 });
 
   for (let i = debutEch; i < finEch; i++) {
     const t = (i - debutEch) / sr;
     const mod = idxMod * Math.sin(2 * Math.PI * freq * ratio * t);
     const echantillon = Math.sin(2 * Math.PI * freq * t + mod);
-    let env: number;
-    if (t < a) env = t / a;
-    else if (t < a + d) env = 1 - (1 - sVal) * ((t - a) / d);
-    else if (t < dureeNote - r) env = sVal;
-    else env = sVal * (1 - (t - (dureeNote - r)) / r);
-    const val = echantillon * gain * env;
+    const val = echantillon * gain * enveloppe(t);
     gauche[i] += val;
     droite[i] += val;
   }

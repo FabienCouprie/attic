@@ -93,7 +93,7 @@
     },
     "arpege-koch": {
       "empreintes": [
-        "0.138968377/0.636229753",
+        "0.135078417/0.635068536",
         null
       ],
       "message": "Koch · Majeur · 11.6 s"
@@ -144,7 +144,7 @@
       },
       "empreintes": [
         null,
-        "0.074667452/0.735358000"
+        "0.061696033/0.548861742"
       ],
       "message": "4 billes · 23 impacts · 10.0 s · graine 1"
     },
@@ -1219,7 +1219,7 @@
       },
       "empreintes": [
         null,
-        "0.035944368/0.251960993"
+        "0.028904129/0.251730084"
       ],
       "message": "7 rebonds · 10.0 s · graine 1"
     },
@@ -1448,7 +1448,7 @@
     },
     "sequenceur-accords": {
       "empreintes": [
-        "0.082688078/0.632680297",
+        "0.081893987/0.632680297",
         null
       ],
       "message": "16 pas · 2 mesure(s) · 120 BPM · 4 accord(s)"

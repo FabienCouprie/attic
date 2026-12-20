@@ -16,6 +16,7 @@ import { creerAleatoire } from "../core/hasard";
 import { frequenceDeTravail } from "./frequence-de-travail";
 import { frequenceDeNoteMidi } from "./commun";
 import { demiTonDeCle } from "./cles";
+import { enveloppeDeNote } from "./enveloppe-de-note";
 
 export interface ConfigReservoir {
   taille: number;          // nombre de neurones (10-50)
@@ -320,7 +321,7 @@ export function rendreReservoirAudio(
     const dureeNote = (finEch - debutEch) / sr;
 
     // Enveloppe ADSR simple
-    const a = 0.005, d = 0.05, s = 0.7, r = 0.05;
+    const enveloppe = enveloppeDeNote(dureeNote, { a: 0.005, d: 0.05, sVal: 0.7, r: 0.05 });
 
     for (let i = debutEch; i < finEch; i++) {
       const t = (i - debutEch) / sr;
@@ -332,13 +333,7 @@ export function rendreReservoirAudio(
         case "triangle": echantillon = 2 * Math.abs(2 * ((freq * t) % 1) - 1) - 1; break;
         default: echantillon = Math.sin(phase);
       }
-      let env: number;
-      if (t < a) env = t / a;
-      else if (t < a + d) env = 1 - (1 - s) * ((t - a) / d);
-      else if (t < dureeNote - r) env = s;
-      else env = s * Math.max(0, 1 - (t - (dureeNote - r)) / r);
-
-      const v = echantillon * vol * env * (n.velocite / 127);
+      const v = echantillon * vol * enveloppe(t) * (n.velocite / 127);
       // Panning stéréo subtil selon la hauteur
       const pan = Math.max(-0.4, Math.min(0.4, (n.note - 60) / 60));
       gauche[i] += v * (1 - pan);
