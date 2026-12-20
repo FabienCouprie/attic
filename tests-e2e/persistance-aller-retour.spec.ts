@@ -376,7 +376,15 @@ test.describe("l'aller-retour d'un projet par le disque", () => {
       const r = await relever();
       expect(r.vue, "l'exemple s'est ouvert sous la vue de son fichier").not.toEqual(vueDuFichier);
       expect(r.entiers, "cadré, l'exemple montre au moins un nœud entier").toBeGreaterThan(0);
-      expect(await page.evaluate(() => localStorage.getItem("attic-current-file-path")), "un exemple n'est le fichier de personne").toBeNull();
+      // L'EXEMPLE EST LE FICHIER COURANT, décision N15-A de Fabien le 2026-12-20. Ce cas attendait le
+      // contraire, « un exemple n'est le fichier de personne », ce qui n'est plus vrai depuis le
+      // 2026-12-07 : il garde son chemin, et c'est le côté qui écrit qui refuse de l'écraser (voir
+      // `ouvrirExemple`, dans `ui/App.tsx`). Le cas passait par chance : mesuré, le chemin partagé
+      // s'écrit 250 à 500 ms après cette lecture, celui de la fenêtre dès l'ouverture. La passe de nuit
+      // l'a vu rougir (run 49404192133). Le fichier intact se vérifie plus bas, une fois Attic fermé.
+      await expect.poll(() => page.evaluate(() => [sessionStorage, localStorage].map((s) => s.getItem("attic-current-file-path"))), {
+        timeout: 15_000, message: "l'exemple ouvert doit être le fichier courant, de la fenêtre puis de l'en-cours partagé",
+      }).toEqual([exemple, exemple]);
 
       await ouvrirUnExemple();
       expect((await relever()).vue, "un projet pris hors des exemples a perdu sa vue").toEqual(g.viewport);
