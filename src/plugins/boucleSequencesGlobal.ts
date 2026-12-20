@@ -259,7 +259,7 @@ export function finAttend(finId: string, leDedans = true): boolean {
 }
 
 /**
- * Ce que la fin a recueilli à la passe PRÉCÉDENTE, pour ce début.
+ * Ce que la fin a recueilli à la passe PRÉCÉDENTE qui a rendu quelque chose, pour ce début.
  *
  * C'EST LA RÉTROACTION, ET ELLE NE PASSE PAS PAR UNE ARÊTE. Une boucle qui transforme veut donner à
  * la passe k ce que la passe k−1 a produit : trois rotations d'une place sont une rotation de trois,
@@ -270,11 +270,19 @@ export function finAttend(finId: string, leDedans = true): boolean {
  *
  * RIEN À LA PREMIÈRE PASSE, et l'appelant y met sa source : c'est ce qui amorce la chaîne. De plusieurs
  * fins, c'est la première du graphe qui a recueilli quelque chose qui répond.
+ *
+ * UNE PASSE EN ÉCHEC NE ROMPT PAS LA CHAÎNE : on remonte au dernier résultat rendu (décision de Fabien,
+ * 2026-12-20). Faute de rien trouver à la passe d'avant, l'appelant reprenait sa source, et trois rotations
+ * dont la deuxième échouait rendaient deux fois le même cercle.
  */
 export function recoltePrecedentePour(debutId: string): unknown {
   const b = boucleDuDebut(debutId);
-  if (!b || b.index <= 0) return null;
-  return b.finsIds.map((fin) => b.recoltes.get(fin)?.[b.index - 1]).find((r) => r !== undefined && r !== null) ?? null;
+  if (!b) return null;
+  for (let passe = b.index - 1; passe >= 0; passe--) {
+    const rendu = b.finsIds.map((fin) => b.recoltes.get(fin)?.[passe]).find((r) => r !== undefined && r !== null);
+    if (rendu !== undefined) return rendu;
+  }
+  return null;
 }
 
 /** Ce qu'une planification rend au pilote. */

@@ -1,4 +1,4 @@
-// plugins/fin-de-passes.ts — Ce que fait, à chaque passe, une fin de boucle par voix, par canal ou par créneau.
+// plugins/fin-de-passes.ts — Ce que fait, à chaque passe, une fin de boucle par voix, par canal, par créneau ou par cercle.
 //
 // CES FINS ONT LE MÊME DÉROULÉ (2026-12-19) : déposer ce que la passe a rendu, laisser passer le morceau tant
 // que la boucle tourne, réunir à la dernière. Seule la réunion change, avec le type.
@@ -30,6 +30,11 @@ export interface DemandeDeFin<M, R extends ValeurAudio> {
   /** Ce qui désigne un morceau dans le message : « canal 10 », « créneau 2 ». */
   nommer: (rang: number, morceau: M) => string;
   /**
+   * Nomme d'un coup trois passes ou plus qui se suivent, du premier rang au dernier : « variations 3 à 6 ». Pour
+   * une boucle qui réinjecte, où l'échec d'une passe revient à toutes les suivantes tant que rien n'y change.
+   */
+  nommerLaPlage?: (premier: number, dernier: number) => string;
+  /**
    * Vrai pour une fin qui ne dit une passe vide que si une autre a échoué. Les deux fins de séquence ont
    * toujours laissé se retirer sans un mot la voix ou le créneau que la chaîne a vidé : sans échec, leur
    * message reste celui d'avant.
@@ -37,7 +42,7 @@ export interface DemandeDeFin<M, R extends ValeurAudio> {
   videsTus?: boolean;
   /**
    * Vrai pour une fin qui réunit dès son dernier morceau, et recommence à chaque tour de la boucle qu'elle
-   * contient. Les deux fins de séquence l'ont toujours fait, et ce que leur aval montre entre deux tours en
+   * contient. Les fins de séquence et de cercle l'ont toujours fait, et ce que leur aval montre entre deux tours en
    * dépend : `journal-de-passe.spec.ts` l'a vu (2026-12-20). Réunir des notes ne coûte rien, au contraire d'un son.
    */
   sansAttendreLeDedans?: boolean;
@@ -46,7 +51,17 @@ export interface DemandeDeFin<M, R extends ValeurAudio> {
    * `vides` sont les rangs des passes qui ont rendu quelque chose sans rien à jouer. `echec` dit qu'une passe
    * au moins n'a rien rendu.
    */
-  reunir: (passes: PasseRecoltee<M, R>[], echec: boolean) => Promise<{ valeur: R; detail: string; reunies: number; vides: number[] } | null>;
+  reunir: (passes: PasseRecoltee<M, R>[], echec: boolean) => Promise<Reunion<R> | null>;
+}
+
+interface Reunion<R> {
+  valeur: R;
+  detail: string;
+  /** Le nombre de passes réunies. */
+  reunies: number;
+  vides: number[];
+  /** Ce que le message compte à la place des passes, quand une passe peut en rendre plusieurs : des cercles. */
+  compte?: number;
 }
 
 /** Dépose ce que la passe a rendu, et rend le morceau ou la réunion. */
@@ -93,13 +108,30 @@ export async function finirLaPasse<M, R extends ValeurAudio>(d: DemandeDeFin<M, 
 
   const tus = d.videsTus && manquees.length === 0 ? r.vides.length : 0;
   const vides = tus > 0 ? [] : r.vides.map((i) => recoltees[i].rang);
-  const dire = (rangs: number[], quoi: string) =>
-    (rangs.length > 0 ? ` · ${quoi}${en ? ":" : " :"} ${rangs.map((rang) => d.nommer(rang, b.morceaux[rang] as M)).join(", ")}` : "");
+  const noms = (rangs: number[]) => suites(rangs).flatMap((s) => (d.nommerLaPlage && s.length > 2
+    ? [d.nommerLaPlage(s[0], s[s.length - 1])] : s.map((rang) => d.nommer(rang, b.morceaux[rang] as M)))).join(", ");
+  const dire = (rangs: number[], quoi: string) => (rangs.length > 0 ? ` · ${quoi}${en ? ":" : " :"} ${noms(rangs)}` : "");
   // LE NOMBRE DEMANDÉ SE DIT QUAND IL N'EST PAS ATTEINT, que des passes manquent ou que la borne totale ait coupé.
   const sur = r.reunies + tus < b.morceaux.length ? `/${b.morceaux.length}` : "";
+  // CE NOMBRE EST CELUI DES PASSES : quand le message compte autre chose, les deux se disent à part.
+  const compte = r.compte ?? r.reunies;
+  const combien = compte === r.reunies || !sur
+    ? `${compte}${sur} ${d.mot[compte > 1 || sur ? 1 : 0]}`
+    : `${compte} ${d.mot[compte > 1 ? 1 : 0]} ${en ? "in" : "en"} ${r.reunies}${sur} passes`;
   return {
     valeurs: [r.valeur],
-    message: `${r.reunies}${sur} ${d.mot[r.reunies > 1 || sur ? 1 : 0]} · ${r.detail}`
+    message: `${combien} · ${r.detail}`
       + dire(vides, en ? "nothing to play" : "rien à jouer") + dire(manquees, en ? "no result" : "sans résultat"),
   };
+}
+
+/** Des rangs croissants, coupés en suites de rangs consécutifs. */
+function suites(rangs: readonly number[]): number[][] {
+  const s: number[][] = [];
+  for (const rang of rangs) {
+    const derniere = s[s.length - 1];
+    if (derniere && derniere[derniere.length - 1] === rang - 1) derniere.push(rang);
+    else s.push([rang]);
+  }
+  return s;
 }

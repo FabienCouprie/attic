@@ -277,6 +277,21 @@ test.describe("la boucle par canal et les fins par créneau dans l'application",
     expect(await partition(page, "r")).toEqual([61, 61]);
   });
 
+  test("UNE BOUCLE PAR CERCLE DONT LES PASSES ÉCHOUENT À PARTIR DE LA TROISIÈME : les deux premières se jouent", async ({ page }) => {
+    // Chaque passe allonge le cercle de huit places puis le superpose à seize autres : seize places, puis quarante-huit.
+    // La troisième en demanderait cent douze, que le mélangeur refuse ; les suivantes repartent du même cercle, et lui aussi.
+    const rythme = (id: string, motif: string): Noeud => ({ id, ficheId: "cercle-rythmique", parametres: { Rythme: "libre", Motif: motif } });
+    await mener(page, graphe([rythme("s", "10010010"), rythme("huit", "10000000"), rythme("seize", "1001001000101000"),
+      { id: "d", ficheId: "cercle-boucle-debut", parametres: { Variations: 6 } }, { id: "j", ficheId: "cercle-jointure", parametres: { Assemblage: "cycle" } },
+      { id: "m", ficheId: "cercle-melangeur" }, { id: "f", ficheId: "cercle-boucle-fin" }, { id: "r", ficheId: "rendu-cercles", parametres: { Tours: 1 } }],
+    ["s.0 > d.0", "d.0 > j.0", "huit.0 > j.1", "j.0 > m.0", "seize.0 > m.0", "m.0 > f.0", "f.0 > r.0"]));
+    const e = await etats(page);
+    expect(Object.values(e).filter((x) => x.statut === "erreur").map((x) => x.id), "le mélangeur seul échoue").toEqual(["m"]);
+    expect(e.f.message).toBe("2/6 variations · 16 / 48 places · sans résultat : variations 3 à 6");
+    // Six attaques au premier cercle, onze au second.
+    expect(e.r.message).toContain("2 variations · 1 au canal de batterie · 17 notes · 4.00 s");
+  });
+
   test("DES CANAUX DANS DES CRÉNEAUX, MIDI et son à la fois : chaque créneau rend les deux canaux", async ({ page }) => {
     // [créneau ×2 → [canal ×2 → +12 → fin] → son → fin de son]. Les notes du dedans sont réunies, puis jouées, puis posées.
     await mener(page, graphe([...deuxCanaux, creneaux("d", 2, "0 4"), { id: "dc", ficheId: "boucle-canal-midi-debut" }, monter("t", 12), { id: "fc", ficheId: "boucle-canal-midi-fin" },
