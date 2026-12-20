@@ -19,6 +19,8 @@ import { extraireZonesSequence } from "../audio/zones-sequence";
 import { avecPlage, type NotesACheval, type OptionsZones, type PlacementZones } from "../audio/zones-passages";
 import { estSequence } from "../audio/sequence";
 import { rendreMidi } from "../audio";
+import { estAnnulation } from "../core/annulation";
+import { renduCooperatif } from "./rendu-cooperatif";
 import { sf2Chargee } from "./soundfontGlobal";
 
 const NOTES_A_CHEVAL: readonly NotesACheval[] = ["raccourcies", "entieres", "coupees", "contenues"];
@@ -113,8 +115,10 @@ export const fiches = ([
       // câble. Un rendu qui échoue ne fait pas échouer le nœud : le rouleau et les zones restent justes.
       let son: AudioBuffer | null = null;
       try {
-        son = await rendreMidi(fichier, sf2Chargee() ? "SoundFont" : "FM/Oscillateurs", VOLUME_ECOUTE);
+        son = await rendreMidi(fichier, sf2Chargee() ? "SoundFont" : "FM/Oscillateurs", VOLUME_ECOUTE,
+          undefined, undefined, undefined, undefined, renduCooperatif(ctx));
       } catch (e) {
+        if (estAnnulation(e)) throw e;
         console.warn("[attic] Sélecteur multi-zones MIDI : rendu du son impossible", e);
       }
       // LES ZONES SONT LUES SUR LE NŒUD, où la vue les écrit par le geste commun des zones, et rendues

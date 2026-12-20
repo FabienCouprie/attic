@@ -9,6 +9,7 @@ import { langueCourante, traduire } from "../i18n";
 import { avecDoc } from "./notices";
 import { reprendreAbc, estStyle, ACCORDS_TENUS } from "../audio/abc-reprise";
 import { rendreMidiDepuisBytes } from "../audio/midi-montage";
+import { renduCooperatif } from "./rendu-cooperatif";
 import { sf2Chargee, normaliserModeSynthèse, PARAMETRE_SYNTHESE, PARAMETRE_INSTRUMENT_SF2 } from "./soundfontGlobal";
 import { optionsPatrons } from "./patrons-rythme";
 
@@ -99,7 +100,8 @@ export const fiches: FicheAudio[] = ([
       const mode = normaliserModeSynthèse(ctx.paramTexte("Synthèse", "Automatique"));
       const modeRendu: "FM/Oscillateurs" | "SoundFont" = mode === "SoundFont" || (mode === "Automatique" && sf2Chargee()) ? "SoundFont" : "FM/Oscillateurs";
       ctx.onProgress(traduire("progress.abc_reprise.rendu"));
-      const audio = await rendreMidiDepuisBytes(r.midi!, modeRendu, ctx.paramNombre("Volume", 80));
+      const audio = await rendreMidiDepuisBytes(r.midi!, modeRendu, ctx.paramNombre("Volume", 80),
+        undefined, undefined, undefined, undefined, renduCooperatif(ctx));
       const midi = new File([r.midi! as unknown as BlobPart], "reprise.mid", { type: "audio/midi" });
 
       const q = r.verification!.qualite;

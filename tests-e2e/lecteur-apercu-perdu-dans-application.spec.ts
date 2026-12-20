@@ -113,7 +113,8 @@ async function perdreLesOctets(page: Page, profil: string): Promise<{ origine: s
     // 90 S, ET CE QUI RESTE ÉCRIT QUAND L'EFFACEMENT MANQUE, décision N10-A de Fabien le 2026-12-14.
     // Sur le runner de la passe de nuit (run 49365826186), le dossier était encore là au bout de 30 s,
     // quand ce poste le voit effacé à chaque fois ; la cause n'est pas connue. Le temps de
-    // l'effacement s'écrit aussi quand il a lieu : c'est ce que la passe suivante doit dire.
+    // l'effacement s'écrit aussi quand il a lieu. La passe suivante l'a vu encore là au bout de 90 s :
+    // ces cas se sautent désormais sur ce runner (N16-A, plus bas).
     const debut = Date.now();
     let restantes = premiere;
     for (;;) {
@@ -139,6 +140,12 @@ async function perdreLesOctets(page: Page, profil: string): Promise<{ origine: s
 
 test.describe("le lecteur d'un nœud dont l'aperçu a perdu ses octets", () => {
   test.skip(!existsSync(BUILD), "Aucun build : lancer « npm run build » avant cette épreuve.");
+  // SAUTÉ SUR LE RUNNER DE GITHUB, ET JOUÉ PARTOUT AILLEURS, décision N16-A de Fabien le 2026-12-20. Le
+  // second processus n'y efface pas le dossier de la première instance, et sans cette perte le cas
+  // n'éprouve rien : encore là au bout de 30 s (run 49365826186), puis de 90 s (run 49404192133), quand
+  // ce poste le voit effacé en moins d'une seconde. Plus de temps n'y change donc rien, et le mécanisme est inconnu.
+  test.skip(!!process.env.GITHUB_ACTIONS,
+    "Runner de GitHub : le second Electron n'y efface pas les blobs de la première instance (90 s d'attente), et le cas n'aurait rien à éprouver. Il se joue en local.");
   test.setTimeout(240000);
 
   let profil = "";

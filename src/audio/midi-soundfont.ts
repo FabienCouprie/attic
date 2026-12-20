@@ -25,6 +25,7 @@ import { CourbeControleurs, GainParBlocs } from "./sf2-controleurs";
 import { noterRang } from "./sf2-repli";
 import { boucleJouee, type BoucleJouee } from "./sf2-boucle";
 import { refuserTropLong } from "./echecs-lisibles";
+import { SouffleDeRendu, type RenduCoopératif } from "./souffle-de-rendu";
 
 /** Une note jouée par une zone, prête à rendre : tout ce que la boucle d'échantillons lit. */
 interface Voix {
@@ -321,19 +322,11 @@ export function rendreAvecSF2(
   return resultat;
 }
 
-/** Ce qu'il faut pour rendre la main pendant un long rendu SoundFont. */
-export interface RenduCoopératif {
-  /** Appelé avant et après chaque pause : lève si la passe est annulée. */
-  verifier?: () => void;
-  /** Rend la main au navigateur ; `setTimeout(0)` en pratique. */
-  respirer: () => Promise<void>;
-  /** Avancement en voix rendues, pour le statut du nœud. */
-  progres?: (voixFaites: number, voixTotal: number) => void;
-  /** Au-delà de ce délai sans rendre la main, on respire. */
-  delaiMs?: number;
-}
-
-/** Le même rendu que `rendreAvecSF2`, mais coopératif : il rend la main régulièrement. */
+/**
+ * Le même rendu que `rendreAvecSF2`, mais coopératif : il rend la main régulièrement.
+ *
+ * `souffle` est l'horloge de l'appelant, quand ce rendu n'est qu'une part du sien : un canal d'un fichier.
+ */
 export async function rendreAvecSF2Async(
   sf: StructureSF2,
   notes: NoteAuRang[],
@@ -342,6 +335,7 @@ export async function rendreAvecSF2Async(
   banque: number,
   controleurs: readonly ChangementControleur[],
   options: RenduCoopératif,
+  souffle = new SouffleDeRendu(options),
 ): Promise<AudioBuffer> {
   if (notes.length === 0) {
     const ctx = new OfflineAudioContext(2, 22050, frequenceDeTravail());
@@ -351,30 +345,20 @@ export async function rendreAvecSF2Async(
   const resultat = new AudioBuffer({ numberOfChannels: 2, length, sampleRate: sr });
   const gauche = resultat.getChannelData(0);
   const droite = resultat.getChannelData(1);
-  const delai = options.delaiMs ?? 40;
-  let dernier = Date.now();
   let voixFaites = 0;
   options.progres?.(0, voix.length);
   for (const v of voix) {
     for (const _ of jouerVoixEtapes(v, gauche, droite)) {
-      if (Date.now() - dernier >= delai) {
-        options.verifier?.();
-        await options.respirer();
-        options.verifier?.();
-        dernier = Date.now();
-      }
+      if (souffle.presse()) await souffle.ceder();
     }
     voixFaites++;
-    if (Date.now() - dernier >= delai) {
+    if (souffle.presse()) {
       options.progres?.(voixFaites, voix.length);
-      options.verifier?.();
-      await options.respirer();
-      options.verifier?.();
-      dernier = Date.now();
+      await souffle.ceder();
     }
   }
   options.progres?.(voixFaites, voix.length);
-  normaliserBuffer(resultat);
+  await normaliserBufferAsync(resultat, souffle);
   return resultat;
 }
 
@@ -386,33 +370,61 @@ export async function rendreAvecSF2Async(
  * donc la couche la plus longue. Rend `melange` lui-même quand il suffit.
  */
 export function mixerCouche(melange: AudioBuffer, couche: AudioBuffer): AudioBuffer {
-  let cible = melange;
-  if (couche.length > melange.length) {
-    cible = new AudioBuffer({ numberOfChannels: melange.numberOfChannels, length: couche.length, sampleRate: melange.sampleRate });
-    for (let c = 0; c < melange.numberOfChannels; c++) cible.copyToChannel(melange.getChannelData(c), c, 0);
-  }
+  const cible = allongeA(melange, couche.length);
+  ajouterEntre(cible, couche, 0, couche.length);
+  return cible;
+}
+
+/** Le même mélange, qui rend la main : `souffle` le coupe en tranches. */
+export async function mixerCoucheAsync(melange: AudioBuffer, couche: AudioBuffer, souffle: SouffleDeRendu): Promise<AudioBuffer> {
+  const cible = allongeA(melange, couche.length);
+  await souffle.parTranches(couche.length, (de, a) => ajouterEntre(cible, couche, de, a));
+  return cible;
+}
+
+/** Le tampon lui-même s'il tient cette longueur, sinon sa copie allongée de silence. */
+function allongeA(melange: AudioBuffer, longueur: number): AudioBuffer {
+  if (longueur <= melange.length) return melange;
+  const cible = new AudioBuffer({ numberOfChannels: melange.numberOfChannels, length: longueur, sampleRate: melange.sampleRate });
+  for (let c = 0; c < melange.numberOfChannels; c++) cible.copyToChannel(melange.getChannelData(c), c, 0);
+  return cible;
+}
+
+function ajouterEntre(cible: AudioBuffer, couche: AudioBuffer, de: number, a: number): void {
   // Canaux sortis de la boucle : appeler `getChannelData` par échantillon coûtait 40× le temps du
   // même calcul, pour un résultat identique.
   const mixL = cible.getChannelData(0), mixR = cible.getChannelData(1);
   const srcL = couche.getChannelData(0), srcR = couche.getChannelData(1);
-  for (let i = 0; i < couche.length; i++) { mixL[i] += srcL[i]; mixR[i] += srcR[i]; }
-  return cible;
+  for (let i = de; i < a; i++) { mixL[i] += srcL[i]; mixR[i] += srcR[i]; }
 }
 
 export function normaliserBuffer(buffer: AudioBuffer, ceiling = 1): void {
+  const peak = creteEntre(buffer, 0, buffer.length);
+  if (peak > ceiling) multiplierEntre(buffer, ceiling / peak, 0, buffer.length);
+}
+
+/** La même normalisation, qui rend la main : `souffle` la coupe en tranches. */
+export async function normaliserBufferAsync(buffer: AudioBuffer, souffle: SouffleDeRendu, ceiling = 1): Promise<void> {
+  let peak = 0;
+  await souffle.parTranches(buffer.length, (de, a) => { peak = Math.max(peak, creteEntre(buffer, de, a)); });
+  if (peak > ceiling) await souffle.parTranches(buffer.length, (de, a) => multiplierEntre(buffer, ceiling / peak, de, a));
+}
+
+function creteEntre(buffer: AudioBuffer, de: number, a: number): number {
   let peak = 0;
   for (let c = 0; c < buffer.numberOfChannels; c++) {
     const ch = buffer.getChannelData(c);
-    for (let i = 0; i < ch.length; i++) {
-      const a = Math.abs(ch[i]);
-      if (a > peak) peak = a;
+    for (let i = de; i < a; i++) {
+      const v = Math.abs(ch[i]);
+      if (v > peak) peak = v;
     }
   }
-  if (peak > ceiling) {
-    const s = ceiling / peak;
-    for (let c = 0; c < buffer.numberOfChannels; c++) {
-      const ch = buffer.getChannelData(c);
-      for (let i = 0; i < ch.length; i++) ch[i] *= s;
-    }
+  return peak;
+}
+
+function multiplierEntre(buffer: AudioBuffer, s: number, de: number, a: number): void {
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const ch = buffer.getChannelData(c);
+    for (let i = de; i < a; i++) ch[i] *= s;
   }
 }

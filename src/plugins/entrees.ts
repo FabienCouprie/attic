@@ -11,6 +11,7 @@ import { completer } from "../audio/gammes";
 // LES DEUX D'ORIGINE EN TÊTE, et tout le reste à la suite : un projet enregistré résout sa gamme par
 // la POSITION du libellé, donc réordonner ferait changer de gamme en silence.
 const GAMMES_GENERATEUR = completer(["majeur", "mineur"]);
+import { renduCooperatif } from "./rendu-cooperatif";
 import { sf2Chargee, normaliserModeSynthèse, PARAMETRE_SYNTHESE, PARAMETRE_INSTRUMENT_SF2_SUIVI, decoderInstrumentSF2 } from "./soundfontGlobal";
 import { PARAMETRE_CLE } from "../audio/cles";
 import { GENRES_SANS_PERSONNALISE, LIBELLES_HERITES_GENRES } from "./generateurs-aides";
@@ -127,7 +128,7 @@ const entrees: FicheAudio[] = [
       const volume = ctx.paramNombre("Volume", 80);
       const { programme: instrument, banque } = decoderInstrumentSF2(ctx.paramNombre("Instrument", -1));
       const modeRendu: "FM/Oscillateurs" | "SoundFont" = mode === "SoundFont" || (mode === "Automatique" && sf2Chargee()) ? "SoundFont" : "FM/Oscillateurs";
-      const buffer = await rendreMidi(midi, modeRendu, volume, instrument, banque);
+      const buffer = await rendreMidi(midi, modeRendu, volume, instrument, banque, undefined, undefined, renduCooperatif(ctx));
       const midiFinal = await appliquerInstrumentMidi(midi, ctx.paramNombre("Instrument", -1));
       return { valeurs: [buffer, midiFinal] };
     },
