@@ -60,6 +60,12 @@ export interface SauvegardeDeMiseAJour {
   nodesInstalles: string | null;
 }
 
+/** Tout le stockage de la page à une date : chaque clé et son texte. Voir `electron/copie-du-stockage.cjs`. */
+export interface CopieDuStockage {
+  date: string;
+  entrees: Record<string, string>;
+}
+
 /** Chaque canal, sous la forme d'une fonction : ce que la page envoie, et la réponse attendue. */
 export interface CanauxDeLApplication {
   // --- Un lot en un fichier, sous un nom de travail jusqu'à sa fin ---
@@ -96,6 +102,11 @@ export interface CanauxDeLApplication {
   "maj:installer-relancer": () => void;
   "maj:telecharger": () => void;
   "maj:sauvegarder-backup": (donnees: SauvegardeDeMiseAJour) => boolean;
+  // --- La copie du stockage de la page ---
+  /** Une `CopieDuStockage` déjà sérialisée. Vrai une fois la copie en place. */
+  "stockage:copier": (texte: string) => boolean;
+  /** `null` sans copie, ou quand elle ne se lit pas. */
+  "stockage:reprendre": () => CopieDuStockage | null;
 }
 
 /** Ce que la page envoie sans attendre de réponse. */
@@ -158,4 +169,6 @@ export interface PontDeLApplication {
   majBackupDemande: (rappel: () => void) => unknown;
   majSauvegarderBackup: AppelDe<CanauxDeLApplication["maj:sauvegarder-backup"]>;
   majRestaurerBackupSync: () => SauvegardeDeMiseAJour | null;
+  stockageCopier: AppelDe<CanauxDeLApplication["stockage:copier"]>;
+  stockageReprendre: AppelDe<CanauxDeLApplication["stockage:reprendre"]>;
 }

@@ -9,6 +9,7 @@ import { demander } from "../boite-attic";
 import { demarrage, partirSeule, stockage } from "../fenetre";
 import type { Demander } from "../ouvrir-par-dessus";
 import { preparerLeDepart } from "../prises-sans-fichier";
+import { copierEnPartant } from "../copie-du-stockage";
 
 /** Ce que la fermeture accorde aux prises en cours pour s'arrêter et s'écrire. */
 export const BORNE_DES_CAPTURES_MS = 1500;
@@ -118,6 +119,8 @@ export function useSauvegardeAutomatique(o: OptionsSauvegardeAutomatique) {
           try { viderLeJournalRef.current?.(); } catch (err) { console.error("[attic] En-cours non écrit à la fermeture", err); }
           // Après le journal, qui vient d'écrire l'en-cours partagé à son nom.
           if (seule) partirSeule(stockage("localStorage"), demarrage().id);
+          // Et la copie du stockage prend ce dernier état (D79-A), une seconde au plus : voir `ui/copie-du-stockage.ts`.
+          await copierEnPartant();
           api.fermeturePrete?.();
         } else api.fermetureAnnulee?.();
       }

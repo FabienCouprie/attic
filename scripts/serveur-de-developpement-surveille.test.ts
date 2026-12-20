@@ -66,6 +66,6 @@ describe("l'atelier ouvert pendant une mise à jour du dépôt", () => {
   it("son démarrage survit au remplacement à chaud de son module, jusqu'au rechargement de la page", () => {
     const source = readFileSync(resolve(import.meta.dirname, "../src/ui/demarrage-atelier.ts"), "utf8");
     expect(source, "relu à la naissance du module").toContain("let demarrage: Demarrage | null = import.meta.hot?.data.demarrage ?? null;");
-    expect(source, "gardé une fois fait").toMatch(/demarrage = \{ metasNonRestaures, nbPlugins \};\s*if \(import\.meta\.hot\) import\.meta\.hot\.data\.demarrage = demarrage;/);
+    expect(source, "gardé une fois fait").toMatch(/demarrage = \{ metasNonRestaures, [^}]*\};\s*if \(import\.meta\.hot\) import\.meta\.hot\.data\.demarrage = demarrage;/);
   });
 });

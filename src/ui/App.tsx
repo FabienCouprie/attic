@@ -72,6 +72,7 @@ import { demarrage, noterFichierPropre, ouvrirNouvelleFenetre } from "./fenetre"
 // LE DÉMARRAGE ATTEND LE CATALOGUE, et ne se fait donc plus au chargement de ce module : voir
 // `demarrage-atelier.ts`, que `main.tsx` appelle avant de peindre.
 import { demarrageAtelier } from "./demarrage-atelier";
+import { messageDeLaCopie } from "./copie-du-stockage";
 import { alerter } from "./boite-attic";
 
 // Le type d'un nœud du canevas vit dans `ui/noeud-atelier.ts` ; nodeTypes/edgeTypes dans
@@ -97,7 +98,7 @@ export default function App() {
 
 function Atelier() {
   const { t, lang } = useI18n();
-  const { metasNonRestaures, nbPlugins } = demarrageAtelier();
+  const { metasNonRestaures, nbPlugins, copieDu } = demarrageAtelier();
   // Références stables pour React Flow : évite l'avertissement #002 lors des
   // re-rendus / hot-reload, même si le module importé est ré-évalué.
   const nodeTypes = useMemo(() => nodeTypesImport, []);
@@ -175,8 +176,9 @@ function Atelier() {
   // perte de données côté sauvegarde alors que la cause est un plugin renommé
   // ou supprimé depuis. Toujours en stockage (metasLocaux.ts) : rien n'est perdu.
   // Un méta que le registre refuse est dit de même, dans un second message : `ui/metasLocaux.ts`.
+  // Avant eux, la copie remise dans un stockage revenu vide (D79-A) : `ui/copie-du-stockage.ts`.
   useEffect(() => {
-    for (const message of messagesDesMetasNonRestaures(metasNonRestaures)) void alerter(message);
+    for (const message of [...messageDeLaCopie(copieDu), ...messagesDesMetasNonRestaures(metasNonRestaures)]) void alerter(message);
   }, []);
 
   // ── Le SoundFont global, dans hooks/useSoundFont.ts ──

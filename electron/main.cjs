@@ -671,6 +671,8 @@ ecrireLaProposition(interpretesEnUsage());
 // Les mises à jour vivent dans `ipc-maj.cjs` depuis le 2026-11-07. L'appel reste ici, à la place
 // du code qu'il remplace, pour que les canaux s'enregistrent dans le même ordre qu'avant.
 installerIpcMaj({ app, ipcMain, BrowserWindow, autoUpdater, CHEMIN_SAUVEGARDE_MAJ, fenetresAtelier: ateliers.ouverts });
+// LE STOCKAGE DE LA PAGE A SA COPIE DANS UN FICHIER À PART (D79-A) : voir `copie-du-stockage.cjs`.
+require("./copie-du-stockage.cjs").installerCopieDuStockage({ ipcMain, app, plantages });
 
 // L'impression d'un SVG en PDF, pour « SVG vers PDF » : une vue détachée, sans script ni réseau.
 installerIpcPdf({ ipcMain, WebContentsView, session });

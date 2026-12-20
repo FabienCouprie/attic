@@ -20,6 +20,8 @@ import { CLE_LISTE_METAS, listeDesMetasStockes, PREFIXE_META } from "./metasLoca
 import { CLE_REPRISE } from "./reprise-des-fenetres";
 
 const CLE_LANGUE = "attic-lang";
+/** Écrite à chaque lancement par `ui/copie-du-stockage.ts` : sa présence dit que le stockage n'a pas été perdu. */
+export const CLE_TEMOIN = "attic-stockage-vivant";
 
 export function instantaneAvantMiseAJour(): SauvegardeDeMiseAJour {
   return {
@@ -32,12 +34,13 @@ export function instantaneAvantMiseAJour(): SauvegardeDeMiseAJour {
 
 /**
  * Le stockage porte-t-il encore une des choses que la sauvegarde garde ? Une seule suffit : il est plus récent
- * qu'elle. Les méta-composants d'exemple, posés à chaque lancement, en sont : un stockage vivant en a toujours.
+ * qu'elle. LE TÉMOIN EN EST (D79-A) : un stockage vivant peut n'avoir rien d'autre, quand son seul graphe a été
+ * fermé sans l'enregistrer. MESURÉ DANS ELECTRON LE 2026-12-20 : après un premier lancement, aucune clé.
  */
-function aSurvecu(s: Storage): boolean {
+export function aSurvecu(s: Storage): boolean {
   for (let i = 0; i < s.length; i++) {
     const cle = s.key(i) ?? "";
-    if ([CLE_ENCOURS, CLE_LANGUE, CLE_LISTE_METAS, CLE_LISTE_NODES].includes(cle)) return true;
+    if ([CLE_TEMOIN, CLE_ENCOURS, CLE_LANGUE, CLE_LISTE_METAS, CLE_LISTE_NODES].includes(cle)) return true;
     if ([CLE_REPRISE, PREFIXE_META, PREFIXE_NODE_INSTALLE].some((p) => cle.startsWith(p))) return true;
   }
   return false;
