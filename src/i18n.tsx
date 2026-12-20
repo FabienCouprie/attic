@@ -61,6 +61,14 @@ const DICO: Record<string, Record<Langue, string>> = {
   },
   "persistance.ouvrirPendantFilm": { fr: "Un film de l'application est en cours : Échap l'arrête, puis ouvrez le projet.", en: "An application film is being recorded: press Escape to stop it, then open the project." },
   "persistance.importInvalide": { fr: "Fichier invalide : ce n'est pas un workflow Attic (JSON illisible).", en: "Invalid file: not an Attic workflow (unreadable JSON)." },
+  // UN JSON QUI SE LIT, MAIS QUI N'EST PAS UN PROJET D'ATTIC, devenait le fichier courant, et la sauvegarde
+  // automatique le réécrivait. Mesuré le 2026-12-20 : voir `ui/projet-lu.ts`.
+  "persistance.importEtranger": { fr: "Ce fichier n'est pas un projet d'Attic : il n'a pas été ouvert, et rien n'y a été écrit. Le projet ouvert est gardé.", en: "This file is not an Attic project: it was not opened, and nothing was written to it. The open project is kept." },
+  // LA REPRISE DE LA SÉANCE QUI ÉCHOUE SE DIT, et son projet n'est plus rattaché au canevas vide : voir
+  // `ui/reprise-ratee.ts`.
+  "reprise.ratee": { fr: "La séance précédente n'a pas pu être reprise : {cause}", en: "The previous session could not be resumed: {cause}" },
+  "reprise.ratee.fichier": { fr: "Son projet est resté tel quel sur le disque, et « Importer un projet » le rouvre : {chemin}", en: "Its project is untouched on disk, and “Import a project” reopens it: {chemin}" },
+  "reprise.ratee.question": { fr: "Enregistrer le graphe de cette séance dans un fichier ? Sans cela, le premier geste sur le canevas le remplacera.", en: "Save this session's graph to a file? Otherwise the first edit on the canvas will replace it." },
   // UN FICHIER DE PROJET COUPÉ OU ABÎMÉ SUR LE DISQUE (D66-A et D67-A, décidées par Fabien le 2026-12-14) :
   // l'ouverture le dit coupé, et où ; le fichier que la séance reprend se réécrit depuis elle. Voir
   // `ui/fichier-coupe.ts`.
@@ -134,6 +142,7 @@ const DICO: Record<string, Record<Langue, string>> = {
   "chargement.formatFutur": { fr: "Il a été écrit au format {v}, et cette version d'Attic lit le format {n} : ce qu'elle ne connaît pas est perdu. Enregistrer par-dessus l'effacerait définitivement.", en: "It was written in format {v}, and this version of Attic reads format {n}: whatever it does not know is lost. Saving over it would erase that for good." },
   "chargement.fichesInconnues": { fr: "{nb} composant(s) dont la fiche n'existe pas dans cette version — sans ports ni réglages, et leurs câbles sont retirés :", en: "{nb} node(s) whose definition does not exist in this version — no ports, no settings, and their cables are removed:" },
   "chargement.reglagesPerdus": { fr: "{nb} réglage(s) enregistré(s) que leur composant ne déclare plus : la valeur par défaut s'applique à la place.", en: "{nb} saved setting(s) their node no longer declares: the default value applies instead." },
+  "chargement.noeudsAbimes": { fr: "{nb} nœud(s) abîmé(s) dans le fichier, sans identifiant ou sans composant : rien n'a pu en être repris, et leurs câbles sont retirés.", en: "{nb} node(s) damaged in the file, with no identifier or no component: nothing could be restored from them, and their cables are removed." },
   "chargement.aretesRejetees": { fr: "{nb} câble(s) retiré(s), faute d'un port à chaque bout :", en: "{nb} cable(s) removed, for want of a port at each end:" },
   // LES FICHIERS QU'UN NŒUD NOMME SANS LES PORTER, prises comprises, que le projet garde par leur
   // chemin : voir `ui/fichiers-relus.ts`. Les prises le disaient seules jusqu'au 2026-12-13.
