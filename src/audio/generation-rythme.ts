@@ -6,6 +6,7 @@
 import { PATRONS_RYTHME } from "./generation-patrons";
 import type { Patron } from "./generation-patrons";
 import { frequenceDeTravail } from "./frequence-de-travail";
+import { relierEnArbre } from "./somme-en-arbre";
 
 function genererPatronDefaut(tempsParMesure: number, uniteBattement: number): Patron {
   const subParTemps = 4 / (uniteBattement / 4);
@@ -79,6 +80,8 @@ export async function genererBoiteRythmes(
   const { kick, snare, hat, hatOuvert } = grilleBoiteRythmes(
     patronNom, mesures, tempsParMesure, uniteBattement);
   const triggers = { kick, snare, hat, hatOuvert };
+  // LES VOIX REJOIGNENT LA DESTINATION EN ARBRE, et non une à une : voir `somme-en-arbre.ts`.
+  const voix: AudioNode[] = [];
 
   function jouerKick(debut: number, vol: number) {
     const gVol = vol * 0.8;
@@ -90,7 +93,7 @@ export async function genererBoiteRythmes(
     g.gain.setValueAtTime(gVol, debut);
     g.gain.exponentialRampToValueAtTime(0.001, debut + 0.25);
     osc.connect(g);
-    g.connect(offline.destination);
+    voix.push(g);
     osc.start(debut);
     osc.stop(debut + 0.3);
 
@@ -101,7 +104,7 @@ export async function genererBoiteRythmes(
     cG.gain.setValueAtTime(gVol * 0.2, debut);
     cG.gain.exponentialRampToValueAtTime(0.001, debut + 0.003);
     cOsc.connect(cG);
-    cG.connect(offline.destination);
+    voix.push(cG);
     cOsc.start(debut);
     cOsc.stop(debut + 0.01);
   }
@@ -115,7 +118,7 @@ export async function genererBoiteRythmes(
     g.gain.setValueAtTime(gVol * 0.4, debut);
     g.gain.exponentialRampToValueAtTime(0.001, debut + 0.08);
     osc.connect(g);
-    g.connect(offline.destination);
+    voix.push(g);
     osc.start(debut);
     osc.stop(debut + 0.1);
 
@@ -133,7 +136,7 @@ export async function genererBoiteRythmes(
     nG.gain.exponentialRampToValueAtTime(0.001, debut + 0.12);
     src.connect(f);
     f.connect(nG);
-    nG.connect(offline.destination);
+    voix.push(nG);
     src.start(debut);
     src.stop(debut + 0.15);
   }
@@ -155,7 +158,7 @@ export async function genererBoiteRythmes(
     nG.gain.exponentialRampToValueAtTime(0.001, debut + dureeSon);
     src.connect(f);
     f.connect(nG);
-    nG.connect(offline.destination);
+    voix.push(nG);
     src.start(debut);
     src.stop(debut + dureeSon + 0.01);
   }
@@ -172,6 +175,7 @@ export async function genererBoiteRythmes(
     if (triggers.hatOuvert[i]) jouerHat(t, vh, true);
   }
 
+  relierEnArbre(offline, voix, offline.destination);
   return offline.startRendering();
 }
 

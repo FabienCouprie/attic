@@ -10,6 +10,7 @@ import { degresDeGamme } from "./gammes";
 import { frequenceDeTravail } from "./frequence-de-travail";
 import { frequenceDeNoteMidi } from "./commun";
 import { demiTonDeCle } from "./cles";
+import { relierEnArbre } from "./somme-en-arbre";
 
 export const NB_RANGEES_MELO = 13; // ~2 octaves de la gamme + 1 note
 
@@ -89,6 +90,8 @@ export async function rendreSequenceurMelodique(
   const offline = new OfflineAudioContext(2, Math.ceil(duree * sr), sr);
   const v = Math.max(0, Math.min(1, volume / 100));
   const notes: NoteEvenement[] = [];
+  // LES VOIX REJOIGNENT LA DESTINATION EN ARBRE, et non une à une : voir `somme-en-arbre.ts`.
+  const voix: AudioNode[] = [];
 
   // Repli « triangle » conservé à l'identique (valeur inconnue ou absente).
   const typeOsc: OscillatorType = formeOndeDepuisTimbre(timbre) ?? "triangle";
@@ -109,16 +112,14 @@ export async function rendreSequenceurMelodique(
     g.gain.setValueAtTime(gVol, t1 - 0.02);
     g.gain.exponentialRampToValueAtTime(0.001, t1);
     osc.connect(g);
-    g.connect(offline.destination);
     osc.start(t0);
     osc.stop(t1 + 0.05);
 
     // Panner stéréo subtil selon la hauteur (aigu → droite, grave → gauche)
     const pan = offline.createStereoPanner();
     pan.pan.value = Math.max(-0.5, Math.min(0.5, (midi - 60) / 48));
-    g.disconnect(offline.destination);
     g.connect(pan);
-    pan.connect(offline.destination);
+    voix.push(pan);
   }
 
   for (let pas = 0; pas < totalPas; pas++) {
@@ -135,6 +136,7 @@ export async function rendreSequenceurMelodique(
     }
   }
 
+  relierEnArbre(offline, voix, offline.destination);
   const rendu = await offline.startRendering();
   // Longueur musicale exacte (sans les 0,5 s de silence de fin) + repli de la
   // queue de décroissance sur le début → bouclage sans couture (cf. batterie).

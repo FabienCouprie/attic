@@ -81,6 +81,8 @@ export async function rendreSequenceurBatterieAvance(
   const duree = totalPas * stepDur + 0.8;
   const offline = new OfflineAudioContext(2, Math.ceil(duree * sr), sr);
   const v = Math.max(0, Math.min(1, volume / 100));
+  // LES VOIX REJOIGNENT LA DESTINATION EN ARBRE, et non une à une : voir `somme-en-arbre.ts`.
+  const voix: AudioNode[] = [];
 
   // Pas de son si velocity == 0.
   function jouer(debut: number, vel: number, fn: (t: number, vol: number) => void) {
@@ -97,14 +99,14 @@ export async function rendreSequenceurBatterieAvance(
     const g = offline.createGain();
     g.gain.setValueAtTime(gVol, debut);
     g.gain.exponentialRampToValueAtTime(0.001, debut + 0.25);
-    osc.connect(g); g.connect(offline.destination);
+    osc.connect(g); voix.push(g);
     osc.start(debut); osc.stop(debut + 0.3);
     const cOsc = offline.createOscillator();
     cOsc.type = "square"; cOsc.frequency.value = 1000;
     const cG = offline.createGain();
     cG.gain.setValueAtTime(gVol * 0.2, debut);
     cG.gain.exponentialRampToValueAtTime(0.001, debut + 0.003);
-    cOsc.connect(cG); cG.connect(offline.destination);
+    cOsc.connect(cG); voix.push(cG);
     cOsc.start(debut); cOsc.stop(debut + 0.01);
   }
 
@@ -115,7 +117,7 @@ export async function rendreSequenceurBatterieAvance(
     const g = offline.createGain();
     g.gain.setValueAtTime(gVol * 0.4, debut);
     g.gain.exponentialRampToValueAtTime(0.001, debut + 0.08);
-    osc.connect(g); g.connect(offline.destination);
+    osc.connect(g); voix.push(g);
     osc.start(debut); osc.stop(debut + 0.1);
     const nLen = Math.ceil(0.12 * sr);
     const buf = offline.createBuffer(1, nLen, sr);
@@ -126,7 +128,7 @@ export async function rendreSequenceurBatterieAvance(
     const nG = offline.createGain();
     nG.gain.setValueAtTime(gVol, debut);
     nG.gain.exponentialRampToValueAtTime(0.001, debut + 0.12);
-    src.connect(f); f.connect(nG); nG.connect(offline.destination);
+    src.connect(f); f.connect(nG); voix.push(nG);
     src.start(debut); src.stop(debut + 0.15);
   }
 
@@ -142,7 +144,7 @@ export async function rendreSequenceurBatterieAvance(
     const nG = offline.createGain();
     nG.gain.setValueAtTime(gVol, debut);
     nG.gain.exponentialRampToValueAtTime(0.001, debut + dureeSon);
-    src.connect(f); f.connect(nG); nG.connect(offline.destination);
+    src.connect(f); f.connect(nG); voix.push(nG);
     src.start(debut); src.stop(debut + dureeSon + 0.01);
   }
 
@@ -158,7 +160,7 @@ export async function rendreSequenceurBatterieAvance(
       const g = offline.createGain(); const t0 = debut + off;
       g.gain.setValueAtTime(gVol * (off === 0 ? 0.6 : 1), t0);
       g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.05);
-      src.connect(f); f.connect(g); g.connect(offline.destination);
+      src.connect(f); f.connect(g); voix.push(g);
       src.start(t0); src.stop(t0 + 0.06);
     }
   }
@@ -175,7 +177,7 @@ export async function rendreSequenceurBatterieAvance(
     const nG = offline.createGain();
     nG.gain.setValueAtTime(gVol, debut);
     nG.gain.exponentialRampToValueAtTime(0.001, debut + dureeSon);
-    src.connect(f); f.connect(nG); nG.connect(offline.destination);
+    src.connect(f); f.connect(nG); voix.push(nG);
     src.start(debut); src.stop(debut + dureeSon + 0.02);
   }
 
@@ -188,7 +190,7 @@ export async function rendreSequenceurBatterieAvance(
     const g = offline.createGain();
     g.gain.setValueAtTime(gVol, debut);
     g.gain.exponentialRampToValueAtTime(0.001, debut + 0.18);
-    osc.connect(g); g.connect(offline.destination);
+    osc.connect(g); voix.push(g);
     osc.start(debut); osc.stop(debut + 0.25);
   }
 
@@ -207,6 +209,7 @@ export async function rendreSequenceurBatterieAvance(
     jouer(t, row[7]?.[s] ?? 0, (time, vol) => jouerTom(time, vol, 180));
   }
 
+  relierEnArbre(offline, voix, offline.destination);
   const rendu = await offline.startRendering();
   const barLen = Math.round(totalPas * stepDur * sr);
   if (barLen >= rendu.length) return plafonnerCrete(rendu);

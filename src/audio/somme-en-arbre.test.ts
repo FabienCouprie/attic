@@ -4,20 +4,23 @@
 // `tests-e2e/graines-tenues.spec.ts`.
 import { describe, expect, it } from "vitest";
 
-import { relierEnArbre } from "./somme-en-arbre";
+import { OSCILLATEURS_DU_METAL, relierEnArbre, relierMetalEnArbre } from "./somme-en-arbre";
 
 class Noeud {
   readonly sorties: Noeud[] = [];
   entrees = 0;
+  channelCount = 2;
+  channelCountMode = "max";
   connect(n: Noeud): Noeud { this.sorties.push(n); n.entrees++; return n; }
+  disconnect(n: Noeud): void { this.sorties.splice(this.sorties.indexOf(n), 1); n.entrees--; }
 }
 
-function monter(n: number) {
+function monter(n: number, canaux?: number) {
   const fabriques: Noeud[] = [];
   const ctx = { createGain: () => { const g = new Noeud(); fabriques.push(g); return g; } };
   const voix = Array.from({ length: n }, () => new Noeud());
   const destination = new Noeud();
-  relierEnArbre(ctx as never, voix as never, destination as never);
+  relierEnArbre(ctx as never, voix as never, destination as never, canaux);
   return { voix, destination, fabriques };
 }
 
@@ -50,5 +53,41 @@ describe("relierEnArbre", () => {
     const aucune = monter(0);
     expect(aucune.fabriques).toEqual([]);
     expect(aucune.destination.entrees).toBe(0);
+  });
+
+  it("un nombre de canaux donné s'impose à chaque somme, et rien n'est imposé sans lui", () => {
+    const modes = (canaux?: number) =>
+      new Set(monter(7, canaux).fabriques.map((g) => `${g.channelCountMode} ${g.channelCount}`));
+    expect([...modes(6)]).toEqual(["explicit 6"]);
+    expect([...modes()]).toEqual(["max 2"]);
+  });
+});
+
+describe("relierMetalEnArbre", () => {
+  /** Le graphe que Tone construit : chaque oscillateur relié au passe-haut. */
+  function metal(n: number) {
+    const _highpass = new Noeud();
+    const _oscillators = Array.from({ length: n }, () => new Noeud());
+    for (const o of _oscillators) o.connect(_highpass);
+    return { _highpass, _oscillators };
+  }
+
+  it("les six oscillateurs quittent le passe-haut et le retrouvent par l'arbre", () => {
+    const synthe = metal(OSCILLATEURS_DU_METAL);
+    const sommes: Noeud[] = [];
+    relierMetalEnArbre(synthe, () => { const g = new Noeud(); sommes.push(g); return g; });
+    expect(synthe._highpass.entrees).toBe(1);
+    expect(Math.max(...sommes.map((g) => g.entrees))).toBe(2);
+    expect(synthe._oscillators.map((o) => chemin(o, synthe._highpass)).includes(null)).toBe(false);
+  });
+
+  // TONE NE PROMET RIEN DE SES CHAMPS PRIVÉS. Une mise à jour qui les renomme, ou qui change le nombre
+  // d'oscillateurs, doit se voir : sans erreur, le rendu redeviendrait irreproductible en silence.
+  it.each([
+    ["sans oscillateurs", { _highpass: new Noeud() }],
+    ["sans passe-haut", { _oscillators: metal(OSCILLATEURS_DU_METAL)._oscillators }],
+    ["à cinq oscillateurs", metal(5)],
+  ])("%s, l'aide lève", (_, synthe) => {
+    expect(() => relierMetalEnArbre(synthe, () => new Noeud())).toThrow(/MetalSynth/);
   });
 });

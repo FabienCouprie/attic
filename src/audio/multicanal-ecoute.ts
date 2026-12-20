@@ -15,6 +15,7 @@
 // l'autre est un calcul pur : on éprouve le second pas à pas, on vérifie le premier dans l'application.
 
 import { decoder, dispositionDe, dispositionParId, replierEnStereo, sphereVirtuelle, vecteur, type Disposition, type HautParleur } from "./multicanal";
+import { relierEnArbre } from "./somme-en-arbre";
 
 /**
  * La position d'une direction dans le repère du moteur audio.
@@ -49,6 +50,8 @@ export async function rendreBinaural(entree: AudioBuffer, d: Disposition): Promi
   const signaux = d.famille === "ambisonie" ? decoder(canaux, d.ordre ?? 1, sources) : canaux;
 
   const ctx = new OfflineAudioContext(2, entree.length, sr);
+  // LES VOIX REJOIGNENT LA DESTINATION EN ARBRE, et non une à une : voir `somme-en-arbre.ts`.
+  const voix: AudioNode[] = [];
   sources.forEach((h, k) => {
     const s = signaux[k];
     if (!s) return;
@@ -60,7 +63,7 @@ export async function rendreBinaural(entree: AudioBuffer, d: Disposition): Promi
       const g = ctx.createGain();
       g.gain.value = 0.5;
       lecture.connect(g);
-      g.connect(ctx.destination);
+      voix.push(g);
     } else {
       const p = ctx.createPanner();
       p.panningModel = "HRTF";
@@ -69,10 +72,11 @@ export async function rendreBinaural(entree: AudioBuffer, d: Disposition): Promi
       const [x, y, z] = positionMoteur(h.azimut, h.elevation);
       p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z;
       lecture.connect(p);
-      p.connect(ctx.destination);
+      voix.push(p);
     }
     lecture.start(0);
   });
+  relierEnArbre(ctx, voix, ctx.destination);
   const rendu = await ctx.startRendering();
 
   let pic = 0;

@@ -6,6 +6,7 @@ import { plafonnerCrete } from "./commun";
 import { calculerCordePincee } from "./corde-pincee";
 import { Note } from "tonal";
 import { frequenceDeTravail } from "./frequence-de-travail";
+import { relierMetalEnArbre } from "./somme-en-arbre";
 import {
   cleEchantillon, echantillonsRequis, placerPercussions, secondesDeclenchement,
   type Echantillon,
@@ -105,6 +106,12 @@ export interface OptionsPolySynth {
 /**
  * Genere un accord polyphonique avec Tone.PolySynth (Synth + ADSR).
  * Le rendu est fait en offline pour obtenir un AudioBuffer directement.
+ *
+ * TROIS NOTES ENSEMBLE NE SONT PAS REPRODUCTIBLES AU DERNIER BIT, et c'est accepté, décision O4-B de
+ * Fabien (2026-12-20). Chaque voix rejoint une même sortie, et Chromium les somme dans un ordre qui
+ * change d'un rendu à l'autre (`somme-en-arbre.ts`) : 41 630 échantillons sur 136 710 diffèrent,
+ * jusqu'à 1,2e-7, et l'empreinte à neuf décimales n'a pas bougé sur cinq rendus. Les voix naissent
+ * dans une méthode privée de Tone, qu'il faudrait recouvrir pour les relier autrement.
  */
 export async function genererPolySynth(opts: OptionsPolySynth): Promise<AudioBuffer> {
   const {
@@ -460,7 +467,7 @@ export async function rendreBatterieMidi(opts: OptionsDrumSynth): Promise<AudioB
   const droite = new Float32Array(longueur);
 
   if (notes.length > 0) {
-    const { MembraneSynth, MetalSynth, NoiseSynth, Offline } = await import("tone");
+    const { Gain, MembraneSynth, MetalSynth, NoiseSynth, Offline } = await import("tone");
 
     const echantillons = new Map<string, Echantillon>();
     for (const d of echantillonsRequis(notes)) {
@@ -476,6 +483,7 @@ export async function rendreBatterieMidi(opts: OptionsDrumSynth): Promise<AudioB
           const synthe = def.type === "membrane" ? new MembraneSynth(def.options as any)
             : def.type === "metal" ? new MetalSynth(def.options as any)
             : new NoiseSynth(def.options as any);
+          if (synthe instanceof MetalSynth) relierMetalEnArbre(synthe, () => new Gain());
           synthe.toDestination();
           if (d.hauteur === null) (synthe as any).triggerAttackRelease(d.duree, 0, 1);
           else (synthe as any).triggerAttackRelease(d.hauteur, d.duree, 0, 1);
@@ -535,7 +543,7 @@ export async function genererMetalSynth(opts: OptionsMetalSynth): Promise<AudioB
     sampleRate = frequenceDeTravail(),
   } = opts;
 
-  const { MetalSynth, Offline } = await import("tone");
+  const { Gain, MetalSynth, Offline } = await import("tone");
 
   const dureeTotale = Math.max(0.1, duree, decay + release + 0.05);
   const velocity = Math.max(0, Math.min(1, volume / 100));
@@ -555,6 +563,7 @@ export async function genererMetalSynth(opts: OptionsMetalSynth): Promise<AudioB
           attackCurve: "linear",
         },
       }).toDestination();
+      relierMetalEnArbre(synth, () => new Gain());
       synth.volume.value = 0;
       synth.triggerAttackRelease(note, "16n", 0, velocity);
     },

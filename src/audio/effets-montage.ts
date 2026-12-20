@@ -2,6 +2,7 @@
 import { type PositionZone } from "./commun";
 import { convertirVersFrequence } from "./convertir-frequence";
 import { depuisDb } from "./decibels";
+import { relierEnArbre } from "./somme-en-arbre";
 
 // `fonduMs` applique un fondu linéaire en entrée ET en sortie de l'extrait.
 // C'est ce qui évite le clic à la coupe : trancher au milieu d'une période
@@ -151,12 +152,16 @@ export async function melangerPistes(entrees: AudioBuffer[], niveauDb: number): 
   gainSortie.gain.value = depuisDb(niveauDb);
   gainSortie.connect(offline.destination);
 
-  for (const buffer of entrees) {
+  // LES PISTES SE SOMMENT EN ARBRE, chaque somme au nombre de canaux de la sortie : des pistes mono,
+  // stéréo et 5.1 se rencontrent ici, et chacune doit y être portée d'un coup (`somme-en-arbre.ts`).
+  // Trois pistes reliées une à une donnaient deux crêtes selon le rendu, mesuré le 2026-12-14.
+  const pistes = entrees.map((buffer) => {
     const source = offline.createBufferSource();
     source.buffer = buffer;
-    source.connect(gainSortie);
     source.start(0);
-  }
+    return source;
+  });
+  relierEnArbre(offline, pistes, gainSortie, canaux);
 
   return offline.startRendering();
 }

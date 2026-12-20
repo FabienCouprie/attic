@@ -8,6 +8,7 @@ import { DEMI_TONS_CLE, frequenceDeNoteMidi } from "./commun";
 import { degresGammeAccords } from "./generation";
 import { completer, degresDeGamme } from "./gammes";
 import { frequenceDeTravail } from "./frequence-de-travail";
+import { relierEnArbre } from "./somme-en-arbre";
 
 export function degresGammeMelodie(id: string): number[] {
   // LES DEGRÉS VIENNENT DE LA TABLE COMMUNE, `gammes.ts`. Ils étaient écrits ici à la main, sous un
@@ -58,6 +59,8 @@ export async function genererMelodieAleatoire(
   const dureeTotale = nbBattements * dureeBattement;
   const offline = new OfflineAudioContext(2, Math.ceil(dureeTotale * sampleRate), sampleRate);
   const notes: NoteEvenement[] = [];
+  // LES VOIX REJOIGNENT LA DESTINATION EN ARBRE, et non une à une : voir `somme-en-arbre.ts`.
+  const voix: AudioNode[] = [];
 
   const noteCentrale = 60; // Do central
   let tempsCourant = 0;
@@ -91,7 +94,7 @@ export async function genererMelodieAleatoire(
         gain.gain.linearRampToValueAtTime(0, debut + dureeNote);
 
         osc.connect(gain);
-        gain.connect(offline.destination);
+        voix.push(gain);
         osc.start(debut);
         osc.stop(debut + dureeNote + 0.02);
         notes.push({ note: midi, velocite: 80 + Math.floor(hasard() * 40), debut, fin });
@@ -101,6 +104,7 @@ export async function genererMelodieAleatoire(
     tempsCourant += dureeBattement;
   }
 
+  relierEnArbre(offline, voix, offline.destination);
   const audio = await offline.startRendering();
   return { audio, notes };
 }
