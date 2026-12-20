@@ -71,6 +71,39 @@ describe("la page qui a lancé un moteur n'est plus là", () => {
     expect(travauxEnCours(une.id)).toBe(0);
   });
 
+  // LA PAGE RECHARGÉE GARDE SON NUMÉRO : lui seul ne dit pas que celle qui a demandé n'est plus là. Mesuré le
+  // 2026-12-20 dans Electron : rechargée pendant que klein prenait ses modèles, son moteur partait ensuite, et
+  // le nœud relancé en faisait tourner un second.
+  it.each(["render-process-gone", "did-navigate"])("%s pendant que le modèle descend : le moteur ne part pas, et la page d'après en lance un", async (evenement) => {
+    const une = page();
+    let pris = () => {};
+    const demande = avecProprietaire(une.id, async () => {
+      await new Promise<void>((r) => { pris = r; });
+      return lancerTravail(process.execPath, DORT);
+    });
+    une.emit(evenement);
+    pris();
+    expect(await Promise.race([demande, new Promise((r) => setTimeout(() => r("calcule pour personne"), 500))]))
+      .toMatchObject({ code: -1, journal: expect.stringContaining("rechargee") });
+    expect(travauxEnCours(une.id)).toBe(0);
+    void calculer(une.id);
+    expect(travauxEnCours(une.id)).toBe(1);
+  });
+
+  it("le départ d'une autre page ne retient pas le moteur", async () => {
+    const [une, autre] = [page(), page()];
+    let pris = () => {};
+    void avecProprietaire(une.id, async () => {
+      await new Promise<void>((r) => { pris = r; });
+      return lancerTravail(process.execPath, DORT);
+    });
+    autre.emit("did-navigate");
+    autre.emit("destroyed");
+    pris();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(travauxEnCours(une.id)).toBe(1);
+  });
+
   it("le script de l'utilisateur et le modèle qu'un moteur prend vont au bout", async () => {
     const une = page();
     let coupe = 0;
