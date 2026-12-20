@@ -241,7 +241,7 @@ async function temoin(r: Run) {
       resultats.set(nodeId, valeurs as ValeurTransportee[]);
       const entrantes = () => valeursEntrantes<ValeurTransportee>(nodeId, aretesG, resultats) as unknown[];
       servicesApercu().heriterDesEntrees(valeurs, entrantes());
-      const ecart = servicesApercu().ecartNiveau(valeurs, entrantes());
+      const ecart = await servicesApercu().ecartNiveau(valeurs, entrantes());
       if (ecart !== undefined) ecartsParNoeud.set(nodeId, ecart);
       const melees = servicesApercu().frequencesMelees(entrantes()); if (melees.length) console.warn(`[frequence] ${nodeId}(${node.data.ficheId}) reçoit ${melees.join(" et ")} Hz : la conversion du moteur n'a pas eu lieu`);
       if (res.message) messages.set(nodeId, res.message);
