@@ -51,12 +51,33 @@ afterEach(async () => {
 
 const debutDe = (req: http.IncomingMessage) => Number(/bytes=(\d+)-/.exec(req.headers.range ?? "")?.[1] ?? 0);
 
+/** La taille du partiel, où qu'il soit : les canaux d'Attic rangent le leur dans `oonx/`. */
+const tailleDuPartiel = () => {
+  const nom = (fs.readdirSync(dossier, { recursive: true }) as string[]).find((f) => f.endsWith(".partiel"));
+  return nom === undefined ? 0 : fs.statSync(path.join(dossier, nom)).size;
+};
+
+/**
+ * Coupe la connexion dès que le partiel tient `n` octets sur le disque.
+ *
+ * ON ATTEND LE DISQUE, ET NON UN DÉLAI. Vingt millisecondes suffisaient ici, pas sur la CI chargée du
+ * 2026-12-20 : le fichier n'était pas encore ouvert à la coupure, et la reprise repartait justement de zéro.
+ */
+const couperUneFoisEcrit = (res: http.ServerResponse, n: number) => {
+  const tour = setInterval(() => {
+    if (tailleDuPartiel() < n) return;
+    clearInterval(tour);
+    res.destroy();
+  }, 5);
+  res.on("close", () => clearInterval(tour));
+};
+
 /** Sert la suite du fichier, et coupe la connexion après `n` octets ; sans `n`, va au bout. */
 const suite = (n?: number): Servir => (req, res) => {
   const debut = debutDe(req);
   res.writeHead(debut > 0 ? 206 : 200, { "Content-Length": CORPS.length - debut });
   if (n === undefined) { res.end(CORPS.subarray(debut)); return; }
-  res.write(CORPS.subarray(debut, debut + n), () => { setTimeout(() => res.destroy(), 20); });
+  res.write(CORPS.subarray(debut, debut + n), () => couperUneFoisEcrit(res, debut + n));
 };
 /** Un comportement par requête, le dernier valant pour toutes les suivantes. */
 const tour = (...suites: Servir[]): Servir => (req, res) => suites[Math.min(plages.length, suites.length) - 1](req, res);
@@ -77,7 +98,7 @@ describe("une coupure se reprend (D78-A)", () => {
 
   it("UN SERVEUR QUI SE TAIT aussi", async () => {
     servir = tour((_req, res) => { res.writeHead(200, { "Content-Length": CORPS.length }); res.write(CORPS.subarray(0, 40_000)); }, suite());
-    expect(await reprendre({ silenceMs: 300 })(`${base}/m`, dest)).toMatchObject({ ok: true, sha256: SHA });
+    expect(await reprendre({ silenceMs: 1_500 })(`${base}/m`, dest)).toMatchObject({ ok: true, sha256: SHA });
     expect(plages).toEqual([undefined, "bytes=40000-"]);
   });
 
@@ -115,7 +136,7 @@ describe("une coupure se reprend (D78-A)", () => {
   });
 
   it("UN SERVEUR QUI REPART DE ZÉRO ET COUPE AU MÊME ENDROIT N'AVANCE PAS : les essais s'épuisent", async () => {
-    servir = (_req, res) => { res.writeHead(200, { "Content-Length": CORPS.length }); res.write(CORPS.subarray(0, 40_000), () => { setTimeout(() => res.destroy(), 20); }); };
+    servir = (_req, res) => { res.writeHead(200, { "Content-Length": CORPS.length }); res.write(CORPS.subarray(0, 40_000), () => couperUneFoisEcrit(res, 40_000)); };
     expect((await reprendre()(`${base}/m`, dest)).erreur).toContain("3 reprises sans succès");
     expect(plages).toHaveLength(4);
   });

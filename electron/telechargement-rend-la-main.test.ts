@@ -54,8 +54,8 @@ describe("un serveur qui se tait", () => {
   it("AU MILIEU DU FICHIER : l'appel rend, dit pourquoi, et garde ce qui est arrivé", async () => {
     servir = (_req, res) => { res.writeHead(200, { "Content-Length": CORPS.length }); res.write(CORPS.subarray(0, 40_000)); };
     const dest = path.join(dossier, "m.bin");
-    const r = await telechargerFichier(`${base}/m`, dest, { silenceMs: 300 });
-    expect(r).toMatchObject({ ok: false, annule: false, erreur: messageDeSilence(300) });
+    const r = await telechargerFichier(`${base}/m`, dest, { silenceMs: 1_500 });
+    expect(r).toMatchObject({ ok: false, annule: false, erreur: messageDeSilence(1_500) });
     expect(fs.statSync(`${dest}.partiel`).size).toBe(40_000);
     servir = honorer(CORPS);
     expect(await telechargerFichier(`${base}/m`, dest)).toMatchObject({ ok: true, sha256: SHA });
@@ -73,16 +73,17 @@ describe("un serveur qui se tait", () => {
     const dans = (ms: number) => new Promise((r) => { setTimeout(r, ms); });
     servir = async (_req, res) => {
       // Il met du temps à répondre, puis à envoyer son premier octet : deux attentes, aucune trop longue.
-      await dans(400);
+      // Chacune reste loin de la borne : à 200 ms près, une machine chargée a fait tomber ce cas (CI, 2026-12-20).
+      await dans(1_000);
       res.writeHead(200, { "Content-Length": CORPS.length });
       res.flushHeaders();
-      await dans(400);
+      await dans(1_000);
       for (let i = 0; i < CORPS.length; i += 10_000) { res.write(CORPS.subarray(i, i + 10_000)); await dans(40); }
       res.end();
     };
     const debut = Date.now();
-    expect(await telechargerFichier(`${base}/m`, path.join(dossier, "m.bin"), { silenceMs: 600 })).toMatchObject({ ok: true, sha256: SHA });
-    expect(Date.now() - debut, "le cas ne durait pas plus que la borne").toBeGreaterThan(600);
+    expect(await telechargerFichier(`${base}/m`, path.join(dossier, "m.bin"), { silenceMs: 1_800 })).toMatchObject({ ok: true, sha256: SHA });
+    expect(Date.now() - debut, "le cas ne durait pas plus que la borne").toBeGreaterThan(1_800);
   });
 
   it("une minute, comptée en tours : une machine qui a dormi une heure n'accuse personne", () => {
