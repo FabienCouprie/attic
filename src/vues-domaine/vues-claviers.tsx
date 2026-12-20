@@ -9,6 +9,7 @@ import { NodeResizer } from "@xyflow/react";
 import { useI18n, traduire } from "../i18n";
 import { nomNote } from "./clavier-disposition";
 import { TouchesClavier, nomDeTouche, useClavierJouable } from "./clavier-jouable";
+import { useContexteDeClavier } from "./hooks/useContexteDeClavier";
 import { useStatut } from "../ui/statuts";
 import { ecouterTampon } from "../ui/niveau-ecoute";
 import { parametresLecture, rendreNotes, voixPourNote, type Banque } from "../audio/clavier-banque";
@@ -40,8 +41,7 @@ export function ClavierMelodie({ id, data }: VueProps) {
   // touche sous le curseur et l'enregistrement vivent dans `clavier-jouable.tsx`, partages
   // avec « Clavier SFZ » : ce qui reste ici est la SEULE chose qui les distingue, la facon
   // de faire du son.
-  const ctxRef = useRef<AudioContext | null>(null);
-  function getCtx() { if (!ctxRef.current) ctxRef.current = new AudioContext(); return ctxRef.current; }
+  const getCtx = useContexteDeClavier();
   /** Les reglages du noeud, lus a chaque note : ils peuvent changer entre deux touches. */
   function reglages() {
     const params = data.parametres as Record<string, unknown> | undefined;
@@ -109,7 +109,6 @@ export function ClavierMelodie({ id, data }: VueProps) {
       ? jouerSoundFont(note, velocite, ctx, r)
       : jouerFM(note, velocite, ctx, r);
   });
-  useEffect(() => () => { ctxRef.current?.close(); ctxRef.current = null; }, []);
   /**
    * « Rejouer » fait entendre CE QUE LE NOEUD RENDRA : la sequence passe par
    * `rendreSequence`, la meme fonction que l'execution, avec le meme mode et le meme
@@ -164,13 +163,12 @@ export function ClavierMelodie({ id, data }: VueProps) {
  */
 export function ClavierSfz({ id, data }: VueProps) {
   const { t } = useI18n();
-  const ctxRef = useRef<AudioContext | null>(null);
+  const getCtx = useContexteDeClavier();
   const banqueRef = useRef<Banque | null>(null);
   const [etat, setEtat] = useState<{ zones: number; basse: number; haute: number; nom: string } | null>(null);
   const [progres, setProgres] = useState("");
   const [erreur, setErreur] = useState("");
   const setNodes = useSetNodesTenu();
-  function getCtx() { if (!ctxRef.current) ctxRef.current = new AudioContext(); return ctxRef.current; }
 
   const adopter = useCallback((banque: Banque, nom: string) => {
     banqueRef.current = banque;
@@ -255,7 +253,6 @@ export function ClavierSfz({ id, data }: VueProps) {
       },
     };
   });
-  useEffect(() => () => { ctxRef.current?.close(); ctxRef.current = null; }, []);
 
   /** « Rejouer » passe par `rendreNotes` : la fonction meme que l'execution du noeud. */
   function rejouer() {
