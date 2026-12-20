@@ -64,6 +64,12 @@ export function venuDuFutur(json: unknown): boolean {
  * `console.warn`.
  */
 export interface PerteAuChargement {
+  /**
+   * Les nœuds que le fichier porte abîmés, sans identifiant ou sans composant : rien n'en est repris.
+   * `id (ficheId)`, ou leur rang. Ajouté le 2026-12-20 : un seul faisait refuser tout le projet. Voir
+   * `ui/projet-lu.ts`.
+   */
+  noeuds: string[];
   /** Les arêtes écartées parce qu'elles ne mènent plus à un port existant. */
   aretes: string[];
   /** Les nœuds dont la fiche n'est connue de personne : `id (ficheId)`. */
@@ -87,11 +93,11 @@ export interface PerteAuChargement {
 }
 
 export function perteAuChargementVide(): PerteAuChargement {
-  return { aretes: [], fiches: [], reglages: [], formatFutur: null, medias: [], nomsSeuls: [] };
+  return { noeuds: [], aretes: [], fiches: [], reglages: [], formatFutur: null, medias: [], nomsSeuls: [] };
 }
 
 export function rienDePerduAuChargement(p: PerteAuChargement): boolean {
-  return p.aretes.length === 0 && p.fiches.length === 0
+  return p.noeuds.length === 0 && p.aretes.length === 0 && p.fiches.length === 0
     && p.reglages.length === 0 && p.formatFutur === null && p.medias.length === 0 && p.nomsSeuls.length === 0;
 }
 
@@ -104,7 +110,7 @@ export function rienDePerduAuChargement(p: PerteAuChargement): boolean {
 export function rapportDuChargement(p: PerteAuChargement, libelles: {
   format: (v: number) => string; aretes: (n: number) => string;
   fiches: (n: number) => string; reglages: (n: number) => string; medias: (n: number) => string;
-  nomsSeuls: (n: number) => string;
+  nomsSeuls: (n: number) => string; noeuds: (n: number) => string;
 }, max = 8): string {
   const lignes: string[] = [];
   const bloc = (titre: string, items: string[]) => {
@@ -114,6 +120,7 @@ export function rapportDuChargement(p: PerteAuChargement, libelles: {
     if (items.length > max) lignes.push(`  • … ${items.length - max}`);
   };
   if (p.formatFutur !== null) lignes.push(libelles.format(p.formatFutur));
+  bloc(libelles.noeuds(p.noeuds.length), p.noeuds);
   bloc(libelles.fiches(p.fiches.length), p.fiches);
   bloc(libelles.reglages(p.reglages.length), p.reglages);
   bloc(libelles.aretes(p.aretes.length), p.aretes);

@@ -129,10 +129,13 @@ export function fichiersIntrouvables(
  *
  * LE MÊME RAPPORT QUE L'OUVERTURE D'UN FICHIER, `rapportDuChargement` du cœur, sous un titre qui dit
  * la séance et non un fichier. Les autres natures ne se calculent pas à la reprise : la séance a été
- * écrite par cette version, avec ses fiches.
+ * écrite par cette version, avec ses fiches. `ecartes` : les nœuds et les câbles abîmés que la reprise
+ * n'a pas pu tenir, depuis le 2026-12-20 (`ui/projet-lu.ts`).
  */
-export function rapportDeLaSeance(noeuds: readonly { id: string; data?: Record<string, unknown> }[]): string {
-  const perte = perteAuChargementVide();
+export function rapportDeLaSeance(
+  noeuds: readonly { id: string; data?: Record<string, unknown> }[], ecartes?: { noeuds: string[]; aretes: string[] },
+): string {
+  const perte = { ...perteAuChargementVide(), ...ecartes };
   const { medias, nomsSeuls } = fichiersIntrouvables(noeuds);
   perte.medias.push(...medias);
   perte.nomsSeuls.push(...nomsSeuls);
@@ -141,7 +144,7 @@ export function rapportDeLaSeance(noeuds: readonly { id: string; data?: Record<s
   const detail = rapportDuChargement(perte, {
     format: () => "", fiches: nombre("chargement.fichesInconnues"), reglages: nombre("chargement.reglagesPerdus"),
     aretes: nombre("chargement.aretesRejetees"), medias: nombre("chargement.fichiersIntrouvables"),
-    nomsSeuls: nombre("chargement.fichiersNomSeul"),
+    nomsSeuls: nombre("chargement.fichiersNomSeul"), noeuds: nombre("chargement.noeudsAbimes"),
   });
   return `${traduire("chargement.titreSeance")}\n\n${detail}`;
 }

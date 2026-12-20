@@ -22,6 +22,7 @@ const LIBELLES = {
   aretes: (n: number) => `aretes ${n}`,
   medias: (n: number) => `medias ${n}`,
   nomsSeuls: (n: number) => `nomsSeuls ${n}`,
+  noeuds: (n: number) => `noeuds ${n}`,
 };
 
 describe("la version du format de projet", () => {
@@ -64,6 +65,7 @@ describe("le rapport de chargement", () => {
   it("chaque nature compte, et une seule suffit à faire parler le rapport", () => {
     for (const remplir of [
       (p: ReturnType<typeof perteAuChargementVide>) => p.aretes.push("e-1"),
+      (p: ReturnType<typeof perteAuChargementVide>) => p.noeuds.push("n° 3"),
       (p: ReturnType<typeof perteAuChargementVide>) => p.fiches.push("n-1 (parti)"),
       (p: ReturnType<typeof perteAuChargementVide>) => p.reglages.push("n-1 · Fréquence"),
       (p: ReturnType<typeof perteAuChargementVide>) => { p.formatFutur = 9; },

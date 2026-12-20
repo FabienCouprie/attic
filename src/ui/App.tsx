@@ -221,7 +221,7 @@ function Atelier() {
   // ── Chargement automatique de l'en-cours sauvegardé, dans hooks/useEnCours.ts ──
   // Le drapeau dit à `usePersistance` qu'un graphe vient d'être posé et que son fichier le porte déjà.
   const ouvertureANoterRef = useRef(false);
-  useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges, ouvertureANoterRef });
+  useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges, ouvertureANoterRef, detacherLeFichier: () => setCurrentFilePath(null) });
 
   // ── Exécution du graphe, dans hooks/useExecutionGraphe.ts : lancer et arrêter ──
   const poserGrapheEngendre = usePoseGrapheEngendre({ noeudsRef, aretesRef, setNodes, setEdges, pushHistorique, lang });

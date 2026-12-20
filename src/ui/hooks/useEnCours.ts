@@ -28,6 +28,8 @@ import { rapportDesPrisesCoupees } from "../prise-au-fil";
 import { fichierDejaAJour } from "../sauvegarde-auto";
 import { filtrerAretesInvalides } from "../validerGraphe";
 import { alerter } from "../boite-attic";
+import { projetLu } from "../projet-lu";
+import { direLaRepriseRatee } from "../reprise-ratee";
 
 export interface OptionsEnCours {
   /** Monte quand le catalogue change ; l'en-cours attend qu'il soit là. */
@@ -37,14 +39,17 @@ export interface OptionsEnCours {
   setEdges: Dispatch<SetStateAction<Edge[]>>;
   /** Levé quand la séance reprise est posée et que son fichier la porte déjà : voir `usePersistance`. */
   ouvertureANoterRef: { current: boolean };
+  /** Détache le canevas du fichier courant, quand la reprise échoue : voir `ui/reprise-ratee.ts`. */
+  detacherLeFichier?: () => void;
 }
 
-export function useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges, ouvertureANoterRef }: OptionsEnCours) {
+export function useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges, ouvertureANoterRef, detacherLeFichier }: OptionsEnCours) {
   const enCoursCharge = useRef(false);
   useEffect(() => {
     if (enCoursCharge.current) return;
     enCoursCharge.current = true;
     (async () => {
+      let pose = false;
       try {
         const { encours: brut, origine, id: fenetre, autres = [] } = demarrage();
         const lancement = origine === "lancement";
@@ -53,15 +58,18 @@ export function useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges, ouv
         rouvrirLesAutres(autres);
         if (!brut) { reprendreLesPrises([], null, lancement, fenetre, undefined, autres); return; }
         const data = JSON.parse(brut);
-        if (!data.nodes || !Array.isArray(data.nodes)) return;
+        // LA SÉANCE SE LIT COMME UN FICHIER (2026-12-20) : un seul câble sans port, ou un nœud abîmé,
+        // vidait le canevas. Voir `ui/projet-lu.ts`.
+        const lus = projetLu(data);
+        if (!lus) throw new Error("l'en-cours n'est pas un projet d'Attic");
         // Les nœuds remis en forme par `ui/en-cours-a-relire.ts`, qu'un cas éprouve sans ce crochet.
-        const nodesRestaures = noeudsRelus(data.nodes);
+        const nodesRestaures = noeudsRelus(lus.nodes);
         // LES PRISES QUE CETTE SÉANCE ÉCRIVAIT AU FIL quand elle s'est arrêtée reviennent à leurs
         // nœuds, par leur chemin, que la relecture suit (D21-C) : voir `ui/prises-notees.ts`. Leurs
         // notes restent, à cette fenêtre, jusqu'à ce que son en-cours les porte (D34-A).
         const { noeuds: avecLesPrises, reprises } = reprendreLesPrises(
           nodesRestaures, typeof data.fenetre === "string" ? data.fenetre : null, lancement, fenetre, undefined, autres);
-        const edgesRestaures = (data.edges ?? []).map((e: any) => ({
+        const edgesRestaures = lus.edges.map((e: any) => ({
           ...e, type: "arete-personnalisee",
           style: { stroke: couleurArete(nodesRestaures, e.source, e.sourceHandle), strokeWidth: 2.5 },
         }));
@@ -83,11 +91,13 @@ export function useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges, ouv
         if (garde.secours) noterLesSautes(relus);
         setNodes(relus);
         setEdges(edgesValides);
+        pose = true;
         // UN FICHIER QUE LE DISQUE N'A PAS RENDU SE DIT, comme à l'ouverture d'un fichier : la séance
         // ne le garde que par son chemin. Voir `ui/fichiers-relus.ts`. Une prise coupée se dit aussi.
         // Rouverte sans ses fichiers, la séance dit pourquoi, au lieu de les dire introuvables.
         const manques = garde.secours
-          ? rapportDeSecours([...relus, ...sousNoeudsDesOutils(relus)], garde.morts) : rapportDeLaSeance(relus);
+          ? [rapportDeSecours([...relus, ...sousNoeudsDesOutils(relus)], garde.morts), rapportDeLaSeance([], lus.ecartes)].filter(Boolean).join("\n\n")
+          : rapportDeLaSeance(relus, lus.ecartes);
         const rapport = [manques, rapportDesPrisesCoupees(relus, reprises)].filter(Boolean).join("\n\n");
         if (rapport) void alerter(rapport);
         // LA SÉANCE REPRISE N'EST PAS À ÉCRIRE QUAND SON FICHIER LA PORTE DÉJÀ. Mesuré le 2026-12-06 :
@@ -100,9 +110,12 @@ export function useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges, ouv
         // Les réglages de domaine de l'en-cours, comme le cadrage : une séance reprise rend ce
         // qu'elle rendait. Côté audio, sa fréquence de travail ; un en-cours sans elle vaut 44 100.
         servicesDomaine().appliquerReglagesDeProjet(data);
-        if (data.viewport && rfInstance) queueMicrotask(() => rfInstance.setViewport(data.viewport));
+        if (lus.viewport && rfInstance) queueMicrotask(() => rfInstance.setViewport(lus.viewport));
       } catch (e) {
         console.warn("[attic] Restauration de l'en-cours échouée", e);
+        // LE CANEVAS VIDE NE RESTE PAS RATTACHÉ AU PROJET : mesuré, le premier nœud posé y remplaçait les
+        // huit du fichier. Un graphe déjà posé, lui, est à l'écran : il garde son fichier.
+        if (!pose) await direLaRepriseRatee(e, { fichier: demarrage().fichier, detacher: detacherLeFichier });
       }
     })();
   }, [pluginsVersion]); // après chargement des plugins

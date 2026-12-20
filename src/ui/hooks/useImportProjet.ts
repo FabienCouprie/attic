@@ -49,6 +49,7 @@ import { alerter, demander } from "../boite-attic";
 import { RefusPaquet } from "../paquet/zip";
 import { refuserPendantUnePrise } from "../ouvrir-pendant-une-prise";
 import { coupeAvantSaFin } from "../fichier-coupe";
+import { projetLu } from "../projet-lu";
 
 // Le même typage souple que `usePersistance`, d'où ce code vient : il manipulait déjà tout en `any`.
 type NoeudAtelier = any;
@@ -178,6 +179,18 @@ export async function importerProjet(
       : t("persistance.importInvalide"));
     return false;
   }
+  // UN JSON QUI N'EST PAS UN PROJET D'ATTIC NE S'OUVRE PAS, et le refus vient avant toute question et avant
+  // la première ligne qui touche l'atelier. MESURÉ LE 2026-12-20 : un `package.json` choisi par erreur
+  // devenait le fichier courant d'un canevas vide, sans un mot, et la sauvegarde automatique le réécrivait
+  // 24 s après le premier nœud posé. Un nœud ou un câble abîmé, lui, ne fait plus refuser le projet : il
+  // est écarté ou réparé, et le rapport le nomme. Voir `ui/projet-lu.ts`.
+  const lus = projetLu(json);
+  if (!lus) {
+    console.error(`[attic] Import : ${chemin ?? "ce fichier"} n'est pas un projet d'Attic`);
+    void alerter(t("persistance.importEtranger"));
+    return false;
+  }
+  json = { ...json, nodes: lus.nodes, edges: lus.edges, metas: lus.metas, viewport: lus.viewport };
   // UNE EXÉCUTION EN COURS SERAIT ABANDONNÉE, et le projet ouvert remplacé avec ses résultats : on
   // conseille de sauvegarder d'abord, et l'on peut renoncer. Demandé par Fabien le 2026-12-13 ; rien
   // ne le disait. LA QUESTION VIENT ICI, une fois le fichier choisi et lu, et avant la première
@@ -267,6 +280,8 @@ export async function importerProjet(
   // Vérifié, et vrai — et une ligne de console n'est lue par personne, d'autant moins sous
   // Windows où celle du processus principal d'Electron n'apparaît pas.
   const perte: PerteAuChargement = perteAuChargementVide();
+  perte.noeuds.push(...lus.ecartes.noeuds);
+  perte.aretes.push(...lus.ecartes.aretes);
   const versionLue = versionDuProjet(json);
   if (versionLue > FORMAT_PROJET) perte.formatFutur = versionLue;
   // LES RÉGLAGES DE DOMAINE DU FICHIER DEVIENNENT CEUX DE LA SÉANCE. Côté audio, sa fréquence de
@@ -346,6 +361,7 @@ export async function importerProjet(
       aretes: (n) => t("chargement.aretesRejetees").replace("{nb}", String(n)),
       medias: (n) => t("chargement.fichiersIntrouvables").replace("{nb}", String(n)),
       nomsSeuls: (n) => t("chargement.fichiersNomSeul").replace("{nb}", String(n)),
+      noeuds: (n) => t("chargement.noeudsAbimes").replace("{nb}", String(n)),
     });
     console.warn(`[attic] chargement : pertes\n${detail}`);
   }
