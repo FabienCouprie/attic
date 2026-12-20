@@ -14,6 +14,11 @@
 // les modèles ouverts des six autres. À vide, chacun pèse 65 Mo. Les fenêtres partagent le même, pour que
 // deux d'entre elles n'ouvrent pas deux fois un modèle de plusieurs gigaoctets.
 //
+// IL SE FERME ET REND SA MÉMOIRE, par deux décisions de Fabien du 2026-12-20 :
+//   — à « Arrêter », qu'il calcule ou qu'il soit entre deux pas d'une composition (D75) ;
+//   — après `REPOS_MS` sans calcul ni composition en cours (D76).
+// Avant elles, un modèle ouvert le restait jusqu'à la sortie d'Attic, et une composition arrêtée gardait le sien.
+//
 // CE QUI PASSE D'UN PROCESSUS À L'AUTRE EST RECOPIÉ : les modèles et les états des compositions restent dans
 // l'enfant, seuls voyagent les entrées et les résultats. Voir `operations-des-moteurs.cjs`, qui dit ce qu'un
 // moteur sait faire, et `grands-tableaux.cjs`, pour les résultats de plusieurs centaines de mégaoctets.
@@ -23,7 +28,7 @@ const path = require("path");
 const { etatDuCalcul } = require("./calcul-automatique.cjs");
 const { rattacher } = require("./grands-tableaux.cjs");
 const { formuler } = require("./plantages-textes.cjs");
-const { inscrireTravail, pagePartie, proprietaireCourant } = require("./travaux.cjs");
+const { aChaqueAnnulation, inscrireTravail, pagePartie, proprietaireCourant } = require("./travaux.cjs");
 
 /** Les sept moteurs, par le préfixe de leurs canaux, et le nom sous lequel le journal et la page les citent. */
 const MOTEURS = {
@@ -54,14 +59,17 @@ const A_ETATS = {
 };
 
 /**
- * LES PAS D'UNE COMPOSITION, courts d'ordinaire (une trentaine de millisecondes) : « Arrêter » les laisse finir,
- * et garde ainsi le modèle ouvert. Un pas qui dépasse `GRACE_MS` est coupé comme le reste.
+ * Le temps qu'un moteur garde son modèle ouvert sans calculer.
+ *
+ * MESURÉ LE 2026-12-20 dans Electron, trois fois par modèle. Rouvrir coûte 1 à 3 s pour Audiobox Aesthetics et
+ * les trois compositeurs, 3 à 7 s pour SDXS, Demucs et Stable Audio 3 (musique), 10 à 14 s pour Stable Audio 3
+ * (bruitage). Rester ouvert tient 0,2 à 7,9 Go de mémoire, et jusqu'à 2 Go de carte graphique.
+ *
+ * DEUX MINUTES, parce qu'un modèle ne se rouvre alors qu'après deux minutes passées à autre chose : même dans une
+ * boucle dont chaque passe attend juste plus, rouvrir allonge le travail d'un huitième au plus. La notice de trois
+ * nœuds donne cette durée : `texte-image`, `bruitage-ia` et `composer-midi`.
  */
-const PAS_COURTS = new Set([
-  "text2midi:pas", "text2midi:liberer", "skytnt:demarrer", "skytnt:base", "skytnt:token", "skytnt:liberer",
-  "midigenai:demarrer", "midigenai:pas", "midigenai:liberer",
-]);
-const GRACE_MS = 500;
+const REPOS_MS = 120_000;
 
 /** Le temps laissé à un processus tué pour sortir ; au-delà, le suivant s'ouvre sans l'attendre. */
 const SORTIE_MS = 5000;
@@ -85,7 +93,7 @@ const SORTIE_MS = 5000;
  * @property {(erreur: Error) => void} rompre
  * @property {() => void} retirer  l'ôte du registre des travaux.
  * @property {ArrayBufferView[]} tableaux  les grands tableaux de la réponse, reçus avant elle.
- * @property {NodeJS.Timeout} [grace]
+ * @property {boolean} [orphelin]  sa page est partie pendant qu'elle calculait.
  */
 /** @typedef {Pick<import("electron").UtilityProcess, "on" | "postMessage" | "kill">} Enfant */
 /** Un processus ouvert. `tue` : c'est Attic qui l'a terminé. @typedef {{ enfant: Enfant, pret: Promise<void>, tue: boolean }} Processus */
@@ -94,7 +102,7 @@ const SORTIE_MS = 5000;
  * @property {(programme: string, args: string[], options: import("electron").ForkOptions) => Enfant} lancer  `utilityProcess.fork`.
  * @property {(niveau: import("../types/ponts-des-pages").NiveauDuJournal, cle: string, valeurs: Record<string, unknown>, pile?: unknown) => void} noter
  * @property {() => boolean} enAnglais
- * @property {number} graceMs
+ * @property {number} reposMs
  * @property {number} sortieMs
  */
 
@@ -104,7 +112,7 @@ const SORTIE_MS = 5000;
  * @param {keyof typeof MOTEURS} cle
  * @param {Contexte} contexte
  */
-function creerMoteur(cle, { lancer, noter, enAnglais, graceMs, sortieMs }) {
+function creerMoteur(cle, { lancer, noter, enAnglais, reposMs, sortieMs }) {
   const moteur = MOTEURS[cle];
   const aEtats = A_ETATS[cle];
   /** @type {Travail[]} */
@@ -116,12 +124,23 @@ function creerMoteur(cle, { lancer, noter, enAnglais, graceMs, sortieMs }) {
    * Le numéro que tient la page, celui de l'enfant, et la page qui le tient. DEUX NUMÉROS, parce qu'un
    * processus relancé recompte depuis un : le numéro d'avant désignerait l'état d'une autre page.
    *
-   * @type {Map<number, { interne: number, proprietaire: unknown }>}
+   * `interne` EST NUL APRÈS « ARRÊTER » : l'état est parti avec le processus. Le numéro reste jusqu'à ce que la
+   * page le rende, car elle peut demander encore un pas avant d'apprendre l'arrêt.
+   *
+   * @type {Map<number, { interne: number | null, proprietaire: unknown }>}
    */
   const etats = new Map();
   let prochainEtat = 1;
+  /** La page qui s'est servie du moteur la dernière. @type {unknown} */
+  let derniere;
+  let repos = /** @type {NodeJS.Timeout | undefined} */ (undefined);
 
   const dire = (/** @type {string} */ fr, /** @type {string} */ en) => new Error(enAnglais() ? en : fr);
+  const arretDemande = () => dire("Calcul arrêté.", "Computation stopped.");
+
+  /** Les compositions que le processus tient, entre deux pas comprises. */
+  const compositions = () => [...etats.values()].filter((e) => e.interne !== null);
+  const composeAilleurs = (/** @type {unknown} */ proprietaire) => compositions().some((e) => e.proprietaire !== proprietaire);
 
   /** @returns {Processus} */
   function ouvrir() {
@@ -141,16 +160,12 @@ function creerMoteur(cle, { lancer, noter, enAnglais, graceMs, sortieMs }) {
   }
 
   function suivant() {
-    const travail = enVol ? undefined : file.shift();
-    if (!travail) return;
-    // RENDRE UN ÉTAT PARTI AVEC SON PROCESSUS NE DEMANDE RIEN, et surtout pas un processus neuf pour le dire.
-    // Cela se juge quand son tour vient : le processus a pu s'arrêter pendant qu'il attendait.
-    if (aEtats?.ferme === travail.canal && !etats.has(travail.options?.numero)) {
-      clore(travail);
-      travail.resoudre(undefined);
-      suivant();
-      return;
-    }
+    clearTimeout(repos);
+    // UN PROCESSUS TERMINÉ MET UN INSTANT À SORTIR : `sortir` reprendra la file, et la demande en ouvrira un neuf.
+    if (enVol || processus?.tue) return;
+    const travail = file.shift();
+    if (!travail) { attendreLeRepos(); return; }
+    if (repondreSansCalcul(travail)) { suivant(); return; }
     enVol = travail;
     faire(travail).catch((e) => {
       if (enVol !== travail) return;
@@ -160,24 +175,53 @@ function creerMoteur(cle, { lancer, noter, enAnglais, graceMs, sortieMs }) {
     });
   }
 
+  /**
+   * UN ÉTAT PARTI AVEC SON PROCESSUS NE SE DEMANDE PLUS À PERSONNE, et surtout pas à un processus neuf qui
+   * s'ouvrirait pour le dire : il se rend sans calcul, et un pas qui le nomme se refuse. Cela se juge quand le
+   * tour de la demande vient, le processus ayant pu se fermer pendant qu'elle attendait.
+   *
+   * @param {Travail} travail
+   * @returns {boolean} la demande a eu sa réponse.
+   */
+  function repondreSansCalcul(travail) {
+    const numero = travail.options?.numero;
+    if (numero === undefined) return false;
+    const etat = etats.get(numero);
+    if (etat && etat.interne !== null) return false;
+    if (aEtats?.ferme === travail.canal) {
+      etats.delete(numero);
+      travail.retirer();
+      travail.resoudre(undefined);
+    } else if (etat) {
+      travail.retirer();
+      travail.rompre(arretDemande());
+    } else {
+      echouer(travail, dire("Ce que le moteur gardait de cette composition n'est plus là : relancer la composition.",
+        "What the engine kept for this composition is gone: run the composition again."));
+    }
+    return true;
+  }
+
+  /**
+   * Plus rien à calculer, et aucune composition à tenir : le processus se ferme au bout de `reposMs`. `suivant`
+   * lève cette attente, et toute demande passe par lui.
+   */
+  function attendreLeRepos() {
+    const p = processus;
+    if (!p || compositions().length > 0) return;
+    repos = setTimeout(() => terminer(p, "calcul.repos", { duree: Math.round(reposMs / 1000) }), reposMs);
+    repos.unref();
+  }
+
   /** @param {Travail} travail */
   async function faire(travail) {
     const p = (processus ??= ouvrir());
     await p.pret;
     // ARRÊTÉ, OU LE PROCESSUS MORT, PENDANT L'ATTENTE : `arreter` ou `sortir` en a déjà disposé.
     if (enVol !== travail || processus !== p || p.tue) return;
-    p.enfant.postMessage({ id: travail.id, canal: travail.canal, options: traduire(travail.options) });
-  }
-
-  /** Le numéro de la page devient celui de l'enfant. @param {any} options */
-  function traduire(options) {
-    if (options?.numero === undefined) return options;
-    const etat = etats.get(options.numero);
-    if (!etat) {
-      throw dire("Ce que le moteur gardait de cette composition n'est plus là : relancer la composition.",
-        "What the engine kept for this composition is gone: run the composition again.");
-    }
-    return { ...options, numero: etat.interne };
+    // Le numéro de la page devient celui de l'enfant.
+    const etat = etats.get(travail.options?.numero);
+    p.enfant.postMessage({ id: travail.id, canal: travail.canal, options: etat ? { ...travail.options, numero: etat.interne } : travail.options });
   }
 
   /** @param {{ id?: number, valeur?: any, tableau?: ArrayBufferView, erreur?: string, pile?: string }} message */
@@ -193,12 +237,30 @@ function creerMoteur(cle, { lancer, noter, enAnglais, graceMs, sortieMs }) {
         const numero = prochainEtat++;
         etats.set(numero, { interne: valeur.numero, proprietaire: travail.proprietaire });
         valeur = { ...valeur, numero };
+        if (travail.orphelin) demander(aEtats.ferme, { numero }, undefined).catch(() => {});
       }
       if (aEtats?.ferme === travail.canal) etats.delete(travail.options.numero);
-      clore(travail);
+      travail.retirer();
       travail.resoudre(rattacher(valeur, travail.tableaux));
     }
     suivant();
+  }
+
+  /**
+   * Ferme le processus exprès : sa mémoire revient au système, et sa sortie n'est pas une chute à écrire au
+   * journal. La demande suivante en ouvre un autre, celui-ci sorti.
+   *
+   * @param {Processus} p
+   * @param {"calcul.arret" | "calcul.arret.repos" | "calcul.repos"} cle  ce que le journal en dit.
+   * @param {Record<string, unknown>} [valeurs]
+   */
+  function terminer(p, cle, valeurs) {
+    p.tue = true;
+    clearTimeout(repos);
+    for (const etat of etats.values()) etat.interne = null;
+    noter("info", cle, { moteur, ...valeurs });
+    p.enfant.kill();
+    setTimeout(() => sortir(p, null), sortieMs).unref();
   }
 
   /**
@@ -211,13 +273,13 @@ function creerMoteur(cle, { lancer, noter, enAnglais, graceMs, sortieMs }) {
   function sortir(p, code) {
     if (processus !== p) return;
     processus = null;
-    etats.clear();
-    const travail = enVol;
-    enVol = null;
     if (!p.tue) {
+      etats.clear();
+      const travail = enVol;
+      enVol = null;
       noter("erreur", travail ? "calcul.mort" : "calcul.mort.repos", { moteur, canal: travail?.canal, code });
       if (travail) {
-        clore(travail);
+        travail.retirer();
         travail.rompre(dire(`Le moteur ${moteur} s'est arrêté pendant son calcul (code ${code}). Le prochain calcul le relance.`,
           `The ${moteur} engine stopped during its computation (code ${code}). The next computation starts it again.`));
       }
@@ -225,18 +287,12 @@ function creerMoteur(cle, { lancer, noter, enAnglais, graceMs, sortieMs }) {
     suivant();
   }
 
-  /** @param {Travail} travail */
-  function clore(travail) {
-    clearTimeout(travail.grace);
-    travail.retirer();
-  }
-
   /**
    * @param {Travail} travail
    * @param {Error} erreur
    */
   function echouer(travail, erreur) {
-    clore(travail);
+    travail.retirer();
     noter("erreur", "calcul.echec", { moteur, canal: travail.canal, message: erreur.message }, erreur.stack);
     travail.rompre(erreur);
   }
@@ -246,7 +302,8 @@ function creerMoteur(cle, { lancer, noter, enAnglais, graceMs, sortieMs }) {
    * TERMINÉ, seule façon d'interrompre un pas natif, et la suivante en ouvre un autre.
    *
    * SAUF SI UNE AUTRE PAGE Y TIENT UNE COMPOSITION, qu'elle perdrait. Le pas finit alors, et sa réponse n'a
-   * plus personne pour l'attendre.
+   * plus personne pour l'attendre. Le processus se fermera quand l'autre composition aura fini à son tour, par
+   * « Arrêter » ou par le repos.
    *
    * @param {Travail} travail
    */
@@ -255,19 +312,28 @@ function creerMoteur(cle, { lancer, noter, enAnglais, graceMs, sortieMs }) {
     if (rang >= 0) file.splice(rang, 1);
     else {
       const p = processus;
-      if (enVol !== travail || !p || p.tue) return;
-      if ([...etats.values()].some((e) => e.proprietaire !== travail.proprietaire)) return;
-      if (PAS_COURTS.has(travail.canal) && !travail.grace) {
-        travail.grace = setTimeout(() => arreter(travail), graceMs);
-        return;
-      }
-      p.tue = true;
-      noter("info", "calcul.arret", { moteur, canal: travail.canal });
-      p.enfant.kill();
-      setTimeout(() => sortir(p, null), sortieMs).unref();
+      if (enVol !== travail || !p || p.tue || composeAilleurs(travail.proprietaire)) return;
+      enVol = null;
+      terminer(p, "calcul.arret", { canal: travail.canal });
     }
-    clore(travail);
-    travail.rompre(dire("Calcul arrêté.", "Computation stopped."));
+    travail.retirer();
+    travail.rompre(arretDemande());
+  }
+
+  /**
+   * « Arrêter », quand le moteur n'a rien à calculer à cet instant. ENTRE DEUX PAS D'UNE COMPOSITION, ou deux
+   * tranches d'Audiobox Aesthetics, aucune demande n'est là pour être arrêtée, et le modèle resterait ouvert.
+   *
+   * IL SE FERME POUR LA PAGE QUI S'EN EST SERVIE LA DERNIÈRE, et pour elle seule : une autre fenêtre garde le
+   * modèle qu'elle vient d'ouvrir, et la composition qu'elle y tient.
+   *
+   * @param {unknown} proprietaire  la page qui arrête, ou `undefined` pour toutes.
+   */
+  function arreterAuRepos(proprietaire) {
+    const p = processus;
+    if (!p || p.tue || enVol) return;
+    if (proprietaire !== undefined && (derniere !== proprietaire || composeAilleurs(proprietaire))) return;
+    terminer(p, "calcul.arret.repos");
   }
 
   /** @type {(canal: CanalDeCalcul, options: any, proprietaire: unknown) => Promise<any>} */
@@ -275,6 +341,7 @@ function creerMoteur(cle, { lancer, noter, enAnglais, graceMs, sortieMs }) {
     /** @type {Travail} */
     const travail = { id: prochain++, canal, options, proprietaire, resoudre, rompre, retirer: () => {}, tableaux: [] };
     travail.retirer = inscrireTravail({ kill: () => arreter(travail) });
+    if (proprietaire !== undefined) derniere = proprietaire;
     file.push(travail);
     suivant();
   });
@@ -283,6 +350,9 @@ function creerMoteur(cle, { lancer, noter, enAnglais, graceMs, sortieMs }) {
   function oublier(proprietaire) {
     for (const travail of enVol ? [...file, enVol] : [...file]) if (travail.proprietaire === proprietaire) arreter(travail);
     if (!aEtats) return;
+    // CELLE QUI CALCULE ENCORE, pour ne pas fermer le moteur sous une autre page, peut ouvrir un état : personne
+    // ne le rendrait, et il garderait le modèle en mémoire.
+    if (enVol && enVol.proprietaire === proprietaire) enVol.orphelin = true;
     for (const [numero, etat] of [...etats]) {
       if (etat.proprietaire === proprietaire) demander(aEtats.ferme, { numero }, undefined).catch(() => {});
     }
@@ -290,12 +360,13 @@ function creerMoteur(cle, { lancer, noter, enAnglais, graceMs, sortieMs }) {
 
   /** Attic se ferme : le processus est terminé, et sa sortie n'est pas une chute à écrire au journal. */
   function fermer() {
+    clearTimeout(repos);
     if (!processus || processus.tue) return;
     processus.tue = true;
     processus.enfant.kill();
   }
 
-  return { demander, oublier, fermer };
+  return { demander, oublier, arreterAuRepos, fermer };
 }
 
 /**
@@ -306,16 +377,16 @@ function creerMoteur(cle, { lancer, noter, enAnglais, graceMs, sortieMs }) {
  * @param {Contexte["lancer"]} options.lancer
  * @param {Pick<import("./plantages.cjs").Journal, "noter">} options.journal
  * @param {{ langue: string }} options.etat  la langue de l'interface, telle que le journal la suit.
- * @param {number} [options.graceMs]
+ * @param {number} [options.reposMs]
  * @param {number} [options.sortieMs]
  * @returns {{ demander: Demander }}
  */
-function installerMoteursAPart({ app, lancer, journal, etat, graceMs = GRACE_MS, sortieMs = SORTIE_MS }) {
+function installerMoteursAPart({ app, lancer, journal, etat, reposMs = REPOS_MS, sortieMs = SORTIE_MS }) {
   /** @type {Contexte["noter"]} */
   const noter = (niveau, cle, valeurs, pile) => {
     journal.noter({ niveau, source: "processus", cle, valeurs, message: formuler(etat.langue, cle, valeurs), ...(pile ? { pile } : {}) });
   };
-  const contexte = { lancer, noter, enAnglais: () => etat.langue === "en", graceMs, sortieMs };
+  const contexte = { lancer, noter, enAnglais: () => etat.langue === "en", reposMs, sortieMs };
   const moteurs = new Map(/** @type {(keyof typeof MOTEURS)[]} */ (Object.keys(MOTEURS)).map((cle) => [String(cle), creerMoteur(cle, contexte)]));
   // UNE PAGE FERMÉE, MORTE OU RECHARGÉE NE REND PAS SES NUMÉROS : le principal les rend pour elle, sans quoi
   // ils empêcheraient une autre page d'arrêter le moteur.
@@ -326,6 +397,7 @@ function installerMoteursAPart({ app, lancer, journal, etat, graceMs = GRACE_MS,
     contenu.on("render-process-gone", oublier);
     contenu.on("did-navigate", oublier);
   });
+  aChaqueAnnulation((proprietaire) => { for (const m of moteurs.values()) m.arreterAuRepos(proprietaire); });
   // Les calculs en cours, eux, sont arrêtés par `arreterALaSortie`, comme tout travail inscrit.
   app.on("will-quit", () => { for (const m of moteurs.values()) m.fermer(); });
   return {
@@ -340,4 +412,4 @@ function installerMoteursAPart({ app, lancer, journal, etat, graceMs = GRACE_MS,
   };
 }
 
-module.exports = { installerMoteursAPart, MOTEURS, SERVICE_DE_CALCUL };
+module.exports = { installerMoteursAPart, MOTEURS, REPOS_MS, SERVICE_DE_CALCUL };
