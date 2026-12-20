@@ -116,6 +116,7 @@ const { chargerConfiguration, cheminDe, formulerProbleme, proposition } = requir
 const { poserCalculAutomatique, calculAutomatique, armerCarteDirectML, cartesDirectML } = require("./calcul-automatique.cjs");
 const { appliquerAffichage } = require("./affichage-linux.cjs");
 const { poserHorsLigne } = require("./hors-ligne.cjs");
+const { installerTemporaires } = require("./temporaires.cjs");
 const { armerRequetesDeLaSession } = require("./requetes-de-la-session.cjs");
 const { fermerWebRTC } = require("./webrtc-ferme.cjs");
 const { poserProfilDeDeveloppement } = require("./profil-developpement.cjs");
@@ -183,7 +184,7 @@ const CONFIGURATION = chargerConfiguration({
   // LES DÉFAUTS SE CALCULENT CONTRE LE PROFIL QU'ELECTRON A CHOISI, et non contre celui du
   // développement : le seul qui en dépende, `dossierModeles`, garde ainsi en développement les modèles
   // du profil installé (30,11 Go chez Fabien le 2026-12-06), au lieu d'en retélécharger une part.
-  userData: PROFIL_D_ELECTRON, ressources: process.resourcesPath,
+  userData: PROFIL_D_ELECTRON, ressources: process.resourcesPath, temporaire: os.tmpdir(),
   // LA MÉMOIRE DE LA MACHINE, pour le défaut du budget (pièce C2) : `constrainedMemory` dit sous Linux
   // la limite d'un groupe de contrôle, et rend 0 sans contrainte.
   memoire: { totale: os.totalmem(), contrainte: typeof process.constrainedMemory === "function" ? process.constrainedMemory() : 0 },
@@ -203,6 +204,9 @@ for (const option of appliquerAffichage(app.commandLine, CONFIGURATION.valeurs.a
 // Ollama le consultent à chaque appel ; la session est coupée quand l'application est prête.
 poserHorsLigne(CONFIGURATION.valeurs.horsLigne);
 if (CONFIGURATION.valeurs.horsLigne) console.log("[attic] hors ligne strict : rien ne sortira de la machine, et chaque sortie coupée sera nommée");
+// LES FICHIERS TEMPORAIRES (D80-C), avant le premier moteur : où ils se posent, et ce que deviennent ceux
+// qu'une séance morte a laissés. Voir `electron/temporaires.cjs`.
+void installerTemporaires({ app, valeurs: CONFIGURATION.valeurs });
 if (CONFIGURATION.valeurs.calcul !== "auto") {
   const c = calculAutomatique();
   console.log(`[attic] calcul : « Automatique » vaut « ${c.pont || "le choix du moteur"} » pour les moteurs du pont et « ${c.directML} » pour DirectML`
@@ -742,7 +746,7 @@ app.whenReady().then(async () => {
   // ET LES DOSSIERS RÉSEAU, avant les racines qui peuvent en être : ceux de l'application, puis ceux
   // qu'on a choisis (D18-A).
   admettreLesPartagesConnus({
-    dossiersDeLApplication: [app.getAppPath(), process.resourcesPath, app.getPath("userData"), app.getPath("temp"), RACINE_NODES()],
+    dossiersDeLApplication: [app.getAppPath(), process.resourcesPath, app.getPath("userData"), app.getPath("temp"), CONFIGURATION.valeurs.dossierTemporaire, RACINE_NODES()],
     fichier: path.join(app.getPath("userData"), "partages-choisis.json"),
   });
   const accords = memoriserLesAccords(path.join(app.getPath("userData"), "racines-accordees.json"));

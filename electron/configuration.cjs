@@ -59,6 +59,7 @@ const { dossierRessourcesVoulu } = require("./dossier-ressources.cjs");
  * @property {string} home
  * @property {string} userData
  * @property {string} ressources
+ * @property {string} temporaire  le dossier temporaire du système ;
  * @property {Record<string, string | undefined>} env
  * @property {{ totale?: number, contrainte?: number } | null} memoire  en octets.
  */
@@ -149,6 +150,14 @@ const SCHEMA = Object.freeze({
    * processus principal, et chaque sortie coupée est nommée. Voir `electron/hors-ligne.cjs`.
    */
   horsLigne: Object.freeze({ type: "booleen", defaut: false, env: "ATTIC_HORS_LIGNE" }),
+  /**
+   * LES FICHIERS TEMPORAIRES (D80-C, décision de Fabien du 2026-12-20) : où les moteurs, les scripts et
+   * l'impression PDF posent les leurs, et ce que deviennent au lancement ceux qu'une séance morte a
+   * laissés. Les deux défauts sont ce qu'Attic faisait : le dossier du système, et rien n'est effacé.
+   * Voir `electron/temporaires.cjs`.
+   */
+  dossierTemporaire: Object.freeze({ type: "chemin", defaut: (/** @type {ContexteDeLaMachine} */ c) => c.temporaire || null }),
+  temporairesLaisses: Object.freeze({ type: "choix", valeurs: Object.freeze(["garder", "effacer"]), defaut: "garder" }),
 });
 
 /**
@@ -338,11 +347,11 @@ function verifier(d, v, contexte) {
  * l'environnement.
  *
  * @param {{ texte?: string, plateforme?: string, env?: Record<string, string | undefined>, home?: string,
- *   userData?: string, ressources?: string, memoire?: ContexteDeLaMachine["memoire"],
+ *   userData?: string, ressources?: string, temporaire?: string, memoire?: ContexteDeLaMachine["memoire"],
  *   schema?: Readonly<Record<string, Cle>> }} [options]
  * @returns {Pick<Configuration, "valeurs" | "sources" | "problemes">}
  */
-function lireConfiguration({ texte = "", plateforme, env = {}, home = "", userData = "", ressources = "", memoire = null, schema = SCHEMA } = {}) {
+function lireConfiguration({ texte = "", plateforme, env = {}, home = "", userData = "", ressources = "", temporaire = "", memoire = null, schema = SCHEMA } = {}) {
   const systeme = systemeDe(plateforme);
   /** @type {Record<string, any>} chaque clé a le type de son schéma : nombre, chemin, liste ou choix. */
   const valeurs = {};
@@ -352,7 +361,7 @@ function lireConfiguration({ texte = "", plateforme, env = {}, home = "", userDa
   const problemes = [];
   // LE DÉFAUT D'UN CHEMIN EST CELUI DE CETTE MACHINE, calculé depuis ce que l'installeur a posé ;
   // celui du budget, depuis la mémoire qu'elle offre (`memoire`, `{ totale, contrainte }` en octets).
-  const contexte = Object.freeze({ systeme, home, userData, ressources, env, memoire });
+  const contexte = Object.freeze({ systeme, home, userData, ressources, temporaire, env, memoire });
   for (const [cle, d] of Object.entries(schema)) {
     valeurs[cle] = typeof d.defaut === "function" ? d.defaut(contexte) : d.defaut;
     sources[cle] = "defaut";
@@ -422,13 +431,13 @@ function fichierAppliquable({ plateforme, mode }) {
  * @typedef {import("../types/canaux-de-l-application").ConfigurationLue & { valeurs: Readonly<Record<string, any>> }} Configuration
  *
  * @param {{ chemin: string, plateforme: string, env?: Record<string, string | undefined>, home?: string,
- *   userData?: string, ressources?: string, memoire?: ContexteDeLaMachine["memoire"],
+ *   userData?: string, ressources?: string, temporaire?: string, memoire?: ContexteDeLaMachine["memoire"],
  *   lire: (chemin: string) => string, statut: (chemin: string) => { mode: number },
  *   schema?: Readonly<Record<string, Cle>> }} options
  * @returns {Configuration}
  */
-function chargerConfiguration({ chemin, plateforme, env = {}, home = "", userData = "", ressources = "", memoire = null, lire, statut, schema = SCHEMA }) {
-  const commun = { plateforme, env, home, userData, ressources, memoire, schema };
+function chargerConfiguration({ chemin, plateforme, env = {}, home = "", userData = "", ressources = "", temporaire = "", memoire = null, lire, statut, schema = SCHEMA }) {
+  const commun = { plateforme, env, home, userData, ressources, temporaire, memoire, schema };
   let info;
   try {
     info = statut(chemin);

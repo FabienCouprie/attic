@@ -31,10 +31,10 @@
 // traverse le pont pour un gain que rien ne mesure.
 const path = require("path");
 const fs = require("fs");
-const os = require("os");
 
 const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { cheminBinaire, dosEtCarte, lancer, relevesDuJournal } = require("./muscriptor.cjs");
+const { creerDossierTemporaire, effacerTemporaire } = require("./temporaires.cjs");
 
 /** @typedef {import("./chemins-ressources.cjs").ContexteRessources} ContexteRessources */
 /** @typedef {import("../types/canaux-des-moteurs").DemandeA<"roformer:separer">} Demande */
@@ -55,11 +55,6 @@ function cheminModele(contexte) {
     ?? path.resolve(__dirname, "..", "public", "audiocpp", MODELE);
 }
 
-/** @param {string} chemin */
-function nettoyer(chemin) {
-  try { if (fs.existsSync(chemin)) fs.rmSync(chemin, { recursive: true, force: true }); } catch { /* le temporaire reste, sans conséquence */ }
-}
-
 /**
  * Sépare un audio en voix et accompagnement.
  *
@@ -72,7 +67,7 @@ function nettoyer(chemin) {
  * @returns {Promise<Reponse>}
  */
 async function separer(options = {}, surAvancement, contexte) {
-  const travail = fs.mkdtempSync(path.join(os.tmpdir(), "attic-roformer-"));
+  const travail = creerDossierTemporaire("roformer");
   try {
     const modele = cheminModele(contexte);
     if (!fs.existsSync(modele)) return { ok: false, journal: `Modèle absent : ${modele}` };
@@ -104,7 +99,7 @@ async function separer(options = {}, surAvancement, contexte) {
     }
     return { ok: true, pistes, releves: relevesDuJournal(journal), journal };
   } finally {
-    nettoyer(travail);
+    effacerTemporaire(travail);
   }
 }
 

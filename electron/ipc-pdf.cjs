@@ -33,9 +33,9 @@
 "use strict";
 
 const fsp = require("fs/promises");
-const os = require("os");
 const path = require("path");
 const { pathToFileURL } = require("url");
+const { creerDossierTemporaire, effacerTemporaire } = require("./temporaires.cjs");
 
 /** Les formats de page, en millimètres, portrait. */
 const FORMATS = {
@@ -192,8 +192,8 @@ function sessionDImpression(session) {
 async function imprimerSvgEnPdf({ WebContentsView, session }, demande) {
   // LE CHEMIN LONG, et non celui que donne `TEMP` : sur la CI Windows, il porte un nom court
   // (`RUNNER~1`), et l'adresse que Chromium demanderait ne serait plus celle qu'on a permise.
-  const temporaire = await fsp.realpath(await fsp.mkdtemp(path.join(os.tmpdir(), "attic-pdf-")));
-  const page = path.join(temporaire, "page.html");
+  const travail = creerDossierTemporaire("pdf");
+  const page = path.join(await fsp.realpath(travail), "page.html");
   const adresse = pathToFileURL(page).href;
   /** @type {import("electron").WebContentsView | null} */
   let vue = null;
@@ -221,7 +221,7 @@ async function imprimerSvgEnPdf({ WebContentsView, session }, demande) {
   } finally {
     pagesPermises.delete(adresse);
     if (vue) vue.webContents.close();
-    await fsp.rm(temporaire, { recursive: true, force: true });
+    effacerTemporaire(travail);
   }
 }
 

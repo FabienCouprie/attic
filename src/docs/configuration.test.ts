@@ -41,8 +41,8 @@ function sources(): string[] {
 }
 
 const MACHINES = [
-  { plateforme: "win32", home: "C:\\Users\\f", userData: "C:\\Users\\f\\AppData\\Roaming\\attic", ressources: "C:\\Users\\f\\AppData\\Local\\Programs\\attic\\resources" },
-  { plateforme: "linux", home: "/home/f", userData: "/home/f/.config/attic", ressources: "/tmp/.mount_attic/resources" },
+  { plateforme: "win32", home: "C:\\Users\\f", userData: "C:\\Users\\f\\AppData\\Roaming\\attic", ressources: "C:\\Users\\f\\AppData\\Local\\Programs\\attic\\resources", temporaire: "C:\\Users\\f\\AppData\\Local\\Temp" },
+  { plateforme: "linux", home: "/home/f", userData: "/home/f/.config/attic", ressources: "/tmp/.mount_attic/resources", temporaire: "/tmp" },
 ];
 
 describe("les clés du fichier de configuration", () => {

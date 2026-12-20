@@ -4,7 +4,7 @@ const path = require("path");
 const fs = require("fs");
 const { execFile } = require("child_process");
 const { inscrireTravail } = require("./travaux.cjs");
-const os = require("os");
+const { creerDossierTemporaire, effacerTemporaire } = require("./temporaires.cjs");
 
 /** @typedef {import("../types/canaux-des-moteurs").DemandeA<"songsee:generer">["options"]} Options */
 
@@ -22,15 +22,6 @@ function cheminBinaire() {
   if (fs.existsSync(dev)) return dev;
   // 3. Fallback : PATH
   return nom;
-}
-
-function dossierTemp() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), "attic-songsee-"));
-}
-
-/** @param {string} chemin */
-function nettoyer(chemin) {
-  try { if (fs.existsSync(chemin)) fs.rmSync(chemin, { recursive: true, force: true }); } catch {}
 }
 
 /** @param {Options} opts */
@@ -63,7 +54,7 @@ async function genererSongsee(cheminEntree, opts = {}) {
   const duration = opts.duration;
 
   const binaire = cheminBinaire();
-  const tmp = dossierTemp();
+  const tmp = creerDossierTemporaire("songsee");
   const baseNom = `songsee-${Date.now()}`;
   const ext = format === "png" ? "png" : "jpg";
   const cheminSortie = path.join(tmp, `${baseNom}.${ext}`);
@@ -77,20 +68,20 @@ async function genererSongsee(cheminEntree, opts = {}) {
     const child = execFile(binaire, args, { timeout: 120000 }, (err) => {
       retirer();
       if (err) {
-        nettoyer(tmp);
+        effacerTemporaire(tmp);
         return reject(new Error(`Songsee a échoué : ${err.message}`));
       }
       try {
         if (!fs.existsSync(cheminSortie)) {
-          nettoyer(tmp);
+          effacerTemporaire(tmp);
           return reject(new Error("Songsee n'a pas produit de fichier image."));
         }
         const donnees = fs.readFileSync(cheminSortie);
         const mime = format === "png" ? "image/png" : "image/jpeg";
-        nettoyer(tmp);
+        effacerTemporaire(tmp);
         resolve({ donnees, mime, format, width, height, viz: String(viz) });
       } catch (e) {
-        nettoyer(tmp);
+        effacerTemporaire(tmp);
         reject(e);
       }
     });

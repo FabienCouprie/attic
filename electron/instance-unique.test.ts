@@ -131,8 +131,9 @@ describe("main.cjs prend le verrou après le profil et avant toute écriture", (
     expect(verrou, "le verrou précède le profil : le développement prendrait celui de l'installée").toBeGreaterThan(profil);
   });
 
-  it("le verrou précède le journal, la navigation, la configuration et la fenêtre", () => {
-    for (const apres of ["installerPlantages(", "installerNavigationEtPont(", "chargerConfiguration(", "app.whenReady("]) {
+  // LES TEMPORAIRES AUSSI : sous « effacer » (D80-C), une seconde instance effacerait ceux du calcul de la première.
+  it("le verrou précède le journal, la navigation, la configuration, les temporaires et la fenêtre", () => {
+    for (const apres of ["installerPlantages(", "installerNavigationEtPont(", "chargerConfiguration(", "installerTemporaires(", "app.whenReady("]) {
       const i = code.indexOf(apres);
       expect(i, `${apres} n'est plus dans main.cjs : ce cas ne garde plus rien`).toBeGreaterThan(-1);
       expect(verrou, `${apres} précède le verrou`).toBeLessThan(i);

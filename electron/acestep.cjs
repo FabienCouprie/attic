@@ -10,7 +10,6 @@
 // passe par un tampon explicite plutôt que par un encodage nommé.
 const path = require("path");
 const fs = require("fs");
-const os = require("os");
 
 const EXECUTABLES = { planifier: "ace-lm", rendre: "ace-synth" };
 
@@ -31,6 +30,7 @@ const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { appliquerTache, requetePlanification } = require("./acestep-plan.cjs");
 const { lancerTravail } = require("./travaux.cjs");
 const { calculDuPont } = require("./calcul-automatique.cjs");
+const { creerDossierTemporaire, effacerTemporaire } = require("./temporaires.cjs");
 
 /**
  * @param {keyof typeof EXECUTABLES} quoi
@@ -73,15 +73,6 @@ function dossierModeles(contexte) {
 function dossierDuDebruiteur(fichier, contexte) {
   const chemin = resoudreRessource(`acestep/${fichier}`, contexte);
   return chemin ? path.dirname(chemin) : dossierModeles(contexte);
-}
-
-function dossierTemp() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), "attic-acestep-"));
-}
-
-/** @param {string} chemin */
-function nettoyer(chemin) {
-  try { if (fs.existsSync(chemin)) fs.rmSync(chemin, { recursive: true, force: true }); } catch { /* le temporaire reste, sans conséquence */ }
 }
 
 const ecrireJson = (/** @type {string} */ chemin, /** @type {object} */ objet) =>
@@ -195,7 +186,7 @@ function drapeauxAudio(options, travail) {
  * @returns {Promise<ReponseDuPlan>}
  */
 async function planifier(options = {}, surAvancement, contexte) {
-  const travail = dossierTemp();
+  const travail = creerDossierTemporaire("acestep");
   try {
     const requete = path.join(travail, "requete.json");
     ecrireJson(requete, requetePlanification(options));
@@ -209,7 +200,7 @@ async function planifier(options = {}, surAvancement, contexte) {
     if (code !== 0 || !fs.existsSync(plan)) return { ok: false, journal };
     return { ok: true, plan: fs.readFileSync(plan, "utf8"), journal };
   } finally {
-    nettoyer(travail);
+    effacerTemporaire(travail);
   }
 }
 
@@ -220,7 +211,7 @@ async function planifier(options = {}, surAvancement, contexte) {
  * @returns {Promise<ReponseDuRendu>}
  */
 async function rendre(options = {}, surAvancement, contexte) {
-  const travail = dossierTemp();
+  const travail = creerDossierTemporaire("acestep");
   try {
     const requete = path.join(travail, "plan0.json");
     let plan;
@@ -267,7 +258,7 @@ async function rendre(options = {}, surAvancement, contexte) {
     if (code !== 0 || !audio) return { ok: false, journal };
     return { ok: true, donnees: fs.readFileSync(audio), nom: path.basename(audio), journal };
   } finally {
-    nettoyer(travail);
+    effacerTemporaire(travail);
   }
 }
 

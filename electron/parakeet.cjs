@@ -29,10 +29,10 @@
 // `keep_language_tags` ne change rien à la sortie. Aucune n'est donc offerte.
 const path = require("path");
 const fs = require("fs");
-const os = require("os");
 
 const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { cheminBinaire, dosEtCarte, lancer, relevesDuJournal } = require("./muscriptor.cjs");
+const { creerDossierTemporaire, effacerTemporaire } = require("./temporaires.cjs");
 
 /** @typedef {import("./chemins-ressources.cjs").ContexteRessources} ContexteRessources */
 /** @typedef {import("../types/canaux-des-moteurs").DemandeA<"parakeet:transcrire">} Demande */
@@ -47,11 +47,6 @@ const CADENCE_MOTEUR = 16000;
 function cheminModele(contexte) {
   return resoudreRessource(path.join("audiocpp", MODELE), contexte)
     ?? path.resolve(__dirname, "..", "public", "audiocpp", MODELE);
-}
-
-/** @param {string} chemin */
-function nettoyer(chemin) {
-  try { if (fs.existsSync(chemin)) fs.rmSync(chemin, { recursive: true, force: true }); } catch { /* le temporaire reste, sans conséquence */ }
 }
 
 /**
@@ -76,7 +71,7 @@ function secondes(indice) {
  * @returns {Promise<Reponse>}
  */
 async function transcrire(options = {}, surAvancement, contexte) {
-  const travail = fs.mkdtempSync(path.join(os.tmpdir(), "attic-parakeet-"));
+  const travail = creerDossierTemporaire("parakeet");
   try {
     // CE QUI NE DEMANDE RIEN SE VÉRIFIE D'ABORD : un refus d'entrée doit se prononcer que les neuf
     // cents mégaoctets de poids soient sur le disque ou non. L'ordre inverse a fait tomber
@@ -124,7 +119,7 @@ async function transcrire(options = {}, surAvancement, contexte) {
       journal,
     };
   } finally {
-    nettoyer(travail);
+    effacerTemporaire(travail);
   }
 }
 

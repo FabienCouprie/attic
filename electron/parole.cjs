@@ -19,10 +19,10 @@
 // qui dit quoi faire, là où le moteur refuserait avec la sienne après avoir chargé un giga-octet.
 const path = require("path");
 const fs = require("fs");
-const os = require("os");
 
 const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { cheminBinaire, dosEtCarte, lancer, relevesDuJournal } = require("./muscriptor.cjs");
+const { creerDossierTemporaire, effacerTemporaire } = require("./temporaires.cjs");
 
 /** @typedef {import("./chemins-ressources.cjs").ContexteRessources} ContexteRessources */
 /** @typedef {import("../types/canaux-des-moteurs").DemandeA<"parole:diariser">} DemandeDeDiarisation */
@@ -51,11 +51,6 @@ const CADENCE_EXIGEE = 16000;
 function cheminModele(nom, contexte) {
   return resoudreRessource(path.join("audiocpp", nom), contexte)
     ?? path.resolve(__dirname, "..", "public", "audiocpp", nom);
-}
-
-/** @param {string} chemin */
-function nettoyer(chemin) {
-  try { if (fs.existsSync(chemin)) fs.rmSync(chemin, { recursive: true, force: true }); } catch { /* le temporaire reste, sans conséquence */ }
 }
 
 /**
@@ -119,7 +114,7 @@ function lireJson(chemin) {
  *   | { ok: false, journal: string }>}
  */
 async function surUnWav(options, contexte, construire) {
-  const travail = fs.mkdtempSync(path.join(os.tmpdir(), "attic-parole-"));
+  const travail = creerDossierTemporaire("parole");
   try {
     const { modele, args, apres, exigeCadence } = construire(travail);
     if (!fs.existsSync(modele)) return { ok: false, journal: `Modèle absent : ${modele}` };
@@ -149,7 +144,7 @@ async function surUnWav(options, contexte, construire) {
     if (code !== 0) return { ok: false, journal };
     return { ok: true, ...apres(), releves: relevesDuJournal(journal), journal };
   } finally {
-    nettoyer(travail);
+    effacerTemporaire(travail);
   }
 }
 

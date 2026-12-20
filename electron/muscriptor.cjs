@@ -19,11 +19,11 @@
 // carte et près d'une minute sur un processeur ; un nœud muet pendant ce temps passe pour un gel.
 const path = require("path");
 const fs = require("fs");
-const os = require("os");
 
 const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { lancerTravail } = require("./travaux.cjs");
 const { calculDuPont } = require("./calcul-automatique.cjs");
+const { creerDossierTemporaire, effacerTemporaire } = require("./temporaires.cjs");
 
 /** @typedef {import("./chemins-ressources.cjs").ContexteRessources} ContexteRessources */
 /** @typedef {import("../types/canaux-des-moteurs").DemandeA<"muscriptor:transcrire">} Demande */
@@ -99,11 +99,6 @@ function argumentsMuscriptor({ modele, backend, device, entree, midi, evenements
   return args;
 }
 
-/** @param {string} chemin */
-function nettoyer(chemin) {
-  try { if (fs.existsSync(chemin)) fs.rmSync(chemin, { recursive: true, force: true }); } catch { /* le temporaire reste, sans conséquence */ }
-}
-
 /**
  * Lance l'exécutable et rend sa sortie, en versant l'avancement au fur et à mesure.
  *
@@ -144,7 +139,7 @@ function relevesDuJournal(journal) {
  * @returns {Promise<Reponse>}
  */
 async function transcrire(options = {}, surAvancement, contexte) {
-  const travail = fs.mkdtempSync(path.join(os.tmpdir(), "attic-muscriptor-"));
+  const travail = creerDossierTemporaire("muscriptor");
   try {
     const variante = options.modele === "moyen" ? "moyen" : "petit";
     const { guidage } = choixModele(variante);
@@ -172,7 +167,7 @@ async function transcrire(options = {}, surAvancement, contexte) {
       journal,
     };
   } finally {
-    nettoyer(travail);
+    effacerTemporaire(travail);
   }
 }
 

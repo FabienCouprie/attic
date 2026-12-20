@@ -77,6 +77,8 @@ Chaque pièce du plan ajoute la sienne ici ; le socle (pièce C0) n'en portait a
 | `calcul` | `auto`, `processeur` ou `carte` | `auto` | `auto` | — | le sens d'« Automatique » dans le réglage « Calcul » des nœuds |
 | `affichage` | `auto`, `x11` ou `wayland`, dans la section `linux` | sans objet | `auto` | — | le démarrage, sous Linux ; **non vérifié** |
 | `horsLigne` | `true` ou `false` | `false` | `false` | `ATTIC_HORS_LIGNE` (`1`, `true`, `oui`) | le navigateur, les téléchargements, Ollama, la mise à jour |
+| `dossierTemporaire` | chemin | le dossier temporaire du système, `%TEMP%` | celui du système, `$TMPDIR` ou `/tmp` | — | les moteurs d'inférence, les nœuds Python et Julia, l'impression PDF |
+| `temporairesLaisses` | `garder` ou `effacer` | `garder` | `garder` | — | le lancement, pour ce qu'une séance morte a laissé |
 
 ### `plafondPaquetMio`, le plafond d'un paquet `.attic`
 
@@ -226,6 +228,30 @@ Ce qui reste permis : la machine elle-même (`localhost`, `127.0.0.1`, `[::1]`) 
 pas l'application (ses fichiers, `data:`, `blob:`). Un nœud dont le modèle n'est pas encore sur le
 disque échoue au lieu de le tirer. Un lien de documentation ouvert dans le navigateur du système
 n'est pas concerné : il quitte l'application.
+
+### `dossierTemporaire` et `temporairesLaisses`, les fichiers temporaires
+
+Un moteur d'inférence reçoit son entrée et rend son résultat par des fichiers ; un nœud Python ou
+Julia écrit son script dans un fichier ; l'impression PDF écrit sa page. Chacun est temporaire, et
+effacé dès la fin du calcul, ou quand on quitte Attic. Une chanson en occupe quelques dizaines de
+mégaoctets.
+
+```json
+{ "temporairesLaisses": "effacer", "windows": { "dossierTemporaire": "E:/attic-temp" } }
+```
+
+- **`dossierTemporaire`** dit où ils se posent, sous des noms en `attic-…`. Le dossier est créé s'il
+  manque. S'il refuse l'écriture, celui du système sert à sa place, et le journal le dit
+  (`[attic] temporaires : …`).
+- **`temporairesLaisses`** dit ce que deviennent ceux qui restent quand Attic est tuée pendant un
+  calcul. `garder`, le défaut, les laisse où ils sont. `effacer` les efface au lancement suivant, et le
+  journal en dit le nombre. **Attic n'efface que ce qu'elle a inscrit** dans son profil
+  (`temporaires-en-cours`), jamais d'après un nom : le reste du dossier n'est pas touché. Elle tient
+  cette liste sous `garder` aussi : passer plus tard à `effacer` emporte ce qui restait.
+
+Ce qui reste à effacer à la main : les temporaires laissés par une version d'avant ces deux clés, que
+rien n'inscrivait. Et ce que les moteurs ou un script écrivent eux-mêmes dans le dossier du système n'est
+pas déplacé par cette clé.
 
 ## Ce qui n'y sera jamais
 

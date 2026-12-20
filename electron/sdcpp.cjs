@@ -26,11 +26,11 @@
 // leur contenu, mais le WebP SEULEMENT SOUS L'EXTENSION `.webp`, d'où `extensionDepart`.
 const path = require("path");
 const fs = require("fs");
-const os = require("os");
 
 const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { lancerTravail } = require("./travaux.cjs");
 const { calculDuPont } = require("./calcul-automatique.cjs");
+const { creerDossierTemporaire, effacerTemporaire } = require("./temporaires.cjs");
 
 /** @typedef {import("./chemins-ressources.cjs").ContexteRessources} ContexteRessources */
 /** @typedef {import("../types/canaux-des-moteurs").DemandeA<"sdcpp:moss">} DemandeDeMoss */
@@ -195,11 +195,6 @@ function etapeDeLigne(ligne) {
   return m ? { faite: Number(m[1]), total: Number(m[2]) } : null;
 }
 
-/** @param {string} chemin */
-function nettoyer(chemin) {
-  try { if (fs.existsSync(chemin)) fs.rmSync(chemin, { recursive: true, force: true }); } catch { /* le temporaire reste, sans conséquence */ }
-}
-
 /**
  * Tire une image d'un texte, en PNG, depuis le bruit ou depuis l'image de départ dont `options.depart`
  * porte les octets, redessinée à la part `options.force`.
@@ -212,7 +207,7 @@ function nettoyer(chemin) {
  * @returns {Promise<ReponseDImage>}
  */
 async function genererMoss(options = {}, surAvancement, contexte) {
-  const travail = fs.mkdtempSync(path.join(os.tmpdir(), "attic-moss-"));
+  const travail = creerDossierTemporaire("moss");
   try {
     const manquants = fichiersManquants(contexte);
     if (manquants.length > 0) return { ok: false, modeleAbsent: true, journal: `Modèle absent : ${manquants.join(", ")}` };
@@ -236,7 +231,7 @@ async function genererMoss(options = {}, surAvancement, contexte) {
     if (code !== 0 || !fs.existsSync(sortie)) return { ok: false, journal };
     return { ok: true, png: fs.readFileSync(sortie), journal };
   } finally {
-    nettoyer(travail);
+    effacerTemporaire(travail);
   }
 }
 
@@ -252,7 +247,7 @@ async function genererMoss(options = {}, surAvancement, contexte) {
  * @returns {Promise<ReponseDImage>}
  */
 async function genererKlein(options = {}, surAvancement, contexte) {
-  const travail = fs.mkdtempSync(path.join(os.tmpdir(), "attic-klein-"));
+  const travail = creerDossierTemporaire("klein");
   try {
     const manquants = fichiersManquants(contexte, "klein");
     if (manquants.length > 0) return { ok: false, modeleAbsent: true, journal: `Modèle absent : ${manquants.join(", ")}` };
@@ -270,7 +265,7 @@ async function genererKlein(options = {}, surAvancement, contexte) {
     if (code !== 0 || !fs.existsSync(sortie)) return { ok: false, journal };
     return { ok: true, png: fs.readFileSync(sortie), journal };
   } finally {
-    nettoyer(travail);
+    effacerTemporaire(travail);
   }
 }
 
