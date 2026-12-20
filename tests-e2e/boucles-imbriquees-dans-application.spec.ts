@@ -337,3 +337,43 @@ test.describe("un câble tiré d'un début vers le dehors de sa boucle", () => {
     expect(await partition(page, "y"), "tiré du début du dehors").toEqual([75]);
   });
 });
+
+// UN COMPOSANT QUI LIT SES CÂBLES DANS L'ORDRE LES LIT DANS CELUI OÙ ILS SONT POSÉS, décidé par Fabien le
+// 2026-12-20, au dehors de la boucle comme au dedans. Le dépliage mettait en dernier ceux qui sortent de
+// l'intérieur, et rangeait par sorte ceux du ventre.
+test.describe("l'ordre des câbles d'une boucle", () => {
+  test.setTimeout(300_000);
+
+  test("LES VOIX, au dehors et dans le ventre : la voix 0 est celle du premier câble", async ({ page }) => {
+    const hausser = (id: string, demiTons: number): Noeud => ({ id, ficheId: "transposition-sequence", parametres: { Transposition: demiTons } });
+    const debut = (id: string, tours: number): Noeud => ({ id, ficheId: "boucle-graphe-sequence-debut", parametres: { Tours: tours } });
+    const fin = (id: string): Noeud => ({ id, ficheId: "boucle-graphe-sequence-fin-b" });
+    const voix = (source: string, numero: number, p: string): [Noeud[], Cable[]] => [
+      [{ id: `${p}v`, ficheId: "extraire-voix", parametres: { Voix: numero } }, { id: `${p}r`, ficheId: "rendu-sequence" }, ...lire(p)],
+      [`${source}.0 > ${p}v.0`, `${p}v.0 > ${p}r.0`, `${p}r.1 > ${p}abc.0`, `${p}abc.0 > ${p}texte.0`] as Cable[]];
+    const lues = [voix("x", 0, "a"), voix("x", 1, "b"), voix("fw", 0, "c"), voix("fw", 1, "e")];
+    await mener(page, graphe([texteMidi("s", "C4 1"), { id: "q", ficheId: "midi-vers-sequence" },
+      // Au dehors : deux tours d'un demi-ton puis d'un ton. Le dernier passe par 64 et rend 66.
+      debut("d", 2), hausser("t", 1), hausser("u", 2), fin("f"), { id: "x", ficheId: "reunir-voix" },
+      // Dans le ventre : l'original, 60, puis sa transposition, 65.
+      debut("dw", 1), hausser("tw", 5), { id: "xw", ficheId: "reunir-voix" }, fin("fw"), ...lues.flatMap(([noeuds]) => noeuds)],
+    ["s.1 > q.0", "q.0 > d.0", "d.0 > t.0", "t.0 > u.0", "u.0 > f.0", "t.0 > x.0", "f.0 > x.0",
+      "q.0 > dw.0", "dw.0 > tw.0", "dw.0 > xw.0", "tw.0 > xw.0", "xw.0 > fw.0", ...lues.flatMap(([, cables]) => cables)]));
+    await toutAbouti(page, ["x", "fw"]);
+    expect([await partition(page, "a"), await partition(page, "b")], "au dehors, l'intérieur puis la fin").toEqual([[64], [66]]);
+    expect([await partition(page, "c"), await partition(page, "e")], "dans le ventre, l'original puis sa transposition").toEqual([[60], [65]]);
+  });
+
+  test("UNE BOUCLE DANS UN INSTRUMENT : la touche jouée rend sa note", async ({ page }) => {
+    // Quatre zones, de racines 54, 67, 80 et 84 ; la touche 67 jouait 80, la fin d'instrument recevant à la
+    // fois l'intérieur de la boucle et sa fin.
+    await mener(page, graphe([{ id: "n", ficheId: "frontiere-note", parametres: { Forme: "sine", Durée: 1 } }, { id: "d", ficheId: "boucle-graphe-debut", parametres: { Tours: 2 } },
+      { id: "t", ficheId: "amplificateur", parametres: { Gain: -1 } }, { id: "u", ficheId: "amplificateur", parametres: { Gain: -1 } }, { id: "f", ficheId: "boucle-graphe-fin-b" },
+      { id: "fin", ficheId: "instrument-fin", parametres: { "Largeur de zone": 6, "Note basse": 48, "Note haute": 84 } },
+      texteMidi("m", "G4 1"), { id: "jeu", ficheId: "sequence-sur-banque" }, ...sonVersMidi("x"), ...lire("r")],
+    ["n.0 > d.0", "d.0 > t.0", "t.0 > u.0", "u.0 > f.0", "t.0 > fin.0", "f.0 > fin.0", "fin.0 > jeu.1", "m.1 > jeu.2", ...cablesSonVersMidi("jeu.0", "x"), ...cablesLire("xzones", "r")]));
+    const e = await toutAbouti(page, ["f", "fin", "jeu"]);
+    expect(e.fin.message).toContain("4 notes rendues");
+    expect(await partition(page, "r")).toEqual([67]);
+  });
+});
