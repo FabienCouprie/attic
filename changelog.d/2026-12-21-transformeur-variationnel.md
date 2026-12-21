@@ -15,17 +15,13 @@
     accords, contre 52 % et 19 % sous deux idées. Sans idée, ces parts ne bougent pas.
   - **Mesuré sur 1 174 vrais MIDI**, un quart d'heure : 2,411 de perte sur 400 extraits jamais lus, contre 2,389 pour le
     simple, soit le prix de l'idée et rien de plus. Au bout d'une heure, l'idée porte encore dix bits par pièce.
-  - **Ce qui s'entend, sur le modèle d'une heure et « Fantaisie » à 0,6.** À force 3, la valeur par défaut, une même
-    idée rapproche les pièces de 4,4 ± 1,2 points pour les instruments, 3,4 ± 0,8 pour les hauteurs et 5,1 ± 1,3 pour les
-    durées (64 demandes) ; à force 6, de 11 à 13 points (32 demandes) ; à force 1, mesurée à 0,9, d'aucun.
+  - **Ce qui s'entend, sur le modèle d'une heure et « Fantaisie » à 0,75.** À force 3, la valeur par défaut, une même
+    idée rapproche les pièces de 4,5 ± 1,2 points pour les instruments, 4,6 ± 1,2 pour les hauteurs et 5,4 ± 1,6 pour les
+    durées (64 demandes) ; à force 6, de 9 à 15 points (64 demandes) ; à force 1, mesurée à 0,9, d'aucun.
     L'effet d'une pièce branchée sur « Pièce A » est léger : 4,6 ± 1,7 points pour les places et 5,5 ± 2,1 pour les
     durées (48 pièces).
   - **L'idée n'appuie que sur les signes plausibles**, ceux dont la chance vaut au moins un vingtième de celle du plus
-    probable. À charge égale, elle s'entend mieux que grossie sur tous : 6,5 instruments par mesure à force 6, contre 6,2
-    pour une idée grossie trois fois partout, qui ne rapprochait les pièces que de 1 à 7 points.
-  - **Reste un défaut, commun aux trois transformeurs** : sur de vrais MIDI, ils jouent trop d'instruments à la fois. Sur
-    48 pièces à « Fantaisie » 0,6 : 4,8 ± 1,0 par mesure pour le variationnel à force 3 et 6,8 ± 2,4 pour le simple de
-    deux heures, contre 3,4 ± 0,5 dans les vraies pièces.
+    probable. Grossie trois fois sur tous, elle ne rapprochait les pièces que de 1 à 7 points.
   - **Gardes** : `tests-e2e/apprentissage-moteur.spec.ts` compare la perte de la carte à celle du processeur et chaque
     gradient à la pente mesurée, idée comprise ; `audio/apprentissage/idee.test.ts` tient le tirage, l'échelle, ce qui
     est retranché et l'appui ; `plugins/modele-usage.test.ts` tient les réglages ; `tests-e2e/modele-midi-dans-application.spec.ts`

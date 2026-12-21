@@ -34,9 +34,8 @@
 // deux pièces de deux idées, de 3 à 5 points selon la mesure et trois à quatre fois la marge ; à un, rien de tel.
 //
 // ELLE N'APPUIE QUE SUR CE QUI ÉTAIT DÉJÀ PLAUSIBLE (`appuyer`). Grossie partout, elle peut rendre probables des signes
-// que le modèle tenait pour absurdes. Ainsi retenue, elle s'appuie plus fort sans charger la pièce davantage : à force
-// six, 11 à 13 points de ressemblance pour 6,5 instruments par mesure ; grossie trois fois partout, 1 à 7 points pour 6,2.
-// Cela n'ôte pas les instruments en trop, que les trois transformeurs jouent sur de vrais MIDI (3,4 dans les vraies pièces).
+// que le modèle tenait pour absurdes. Ainsi retenue, elle s'appuie plus fort : à force six, 9 à 15 points de
+// ressemblance ; grossie trois fois partout, 1 à 7 points.
 //
 // Une idée de 64 nombres moins bruités s'entendait sans être appuyée, mais le modèle en apprenait moins bien.
 
