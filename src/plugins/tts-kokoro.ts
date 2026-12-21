@@ -109,7 +109,6 @@ export const fiches: FicheAudio[] = ([
       const voix = isVoixKokoro(voixParam) ? voixParam : "af_heart";
       const vitesse = ctx.paramNombre("Vitesse", 1.0);
 
-      const w = getWorker();
       const lang = langueCourante();
       const labels = {
         load: traduire("progress.kokoro.load_model"),
@@ -120,6 +119,9 @@ export const fiches: FicheAudio[] = ([
       // Le worker rapporte un POURCENTAGE pendant la prise du paquet, ce qui ne prévient de rien
       // avant qu'elle commence : la note dit la taille d'abord, et seulement si elle manque.
       await annoncerModele(ctx, "tts-kokoro", "");
+      // LE WORKER SE PREND APRÈS L'ATTENTE : mort pendant elle, il n'avait encore aucune demande à fermer,
+      // et celle-ci, partie vers un mort, laissait le composant « en cours » pour toujours.
+      const w = getWorker();
       return terminerSurArret(w, ctx.signal, () => new Promise((resolve, reject) => {
         const requestId = makeRequestId();
         const onMessage = (e: MessageEvent) => {
