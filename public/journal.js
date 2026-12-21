@@ -173,7 +173,13 @@
     /** @type {EntreeDuJournal[]} */
     const enAttente = [];
     let pret = false;
-    api.surEntree((e) => { if (pret) { if (!entrees.some((x) => x.n === e.n)) ajouter(e); } else enAttente.push(e); });
+    // ET LES EFFACÉES PAR LE MÊME NUMÉRO : rien ne dit que la réponse à « Vider » et les envois du principal
+    // arrivent dans l'ordre où ils sont partis.
+    let effaceJusqua = 0;
+    api.surEntree((e) => {
+      if (!pret) enAttente.push(e);
+      else if (e.n > effaceJusqua && !entrees.some((x) => x.n === e.n)) ajouter(e);
+    });
     // LES COULEURS DU THÈME DE LA PAGE D'ATTIC (D45-A), et le suivant s'il change, journal ouvert.
     const poserTheme = (/** @type {ThemeDAttic} */ theme) => {
       if (theme === "black") document.documentElement.dataset.theme = "black";
@@ -198,6 +204,16 @@
     const dossier = /** @type {HTMLElement} */ (document.getElementById("dossier"));
     dossier.textContent = t("page.dossier");
     dossier.addEventListener("click", () => api.ouvrirDossier());
+    // LE PRINCIPAL DEMANDE, PUIS EFFACE ; la liste ne se vide que s'il l'a fait.
+    const vider = /** @type {HTMLElement} */ (document.getElementById("vider"));
+    vider.textContent = t("page.vider");
+    vider.addEventListener("click", async () => {
+      const jusqua = await api.vider();
+      if (jusqua === null) return;
+      effaceJusqua = jusqua;
+      entrees = entrees.filter((e) => e.n > jusqua);
+      rendre();
+    });
     poserLesModes();
     entrees =Array.isArray(etat.entrees) ? etat.entrees : [];
     for (const e of enAttente) if (!entrees.some((x) => x.n === e.n)) entrees.push(e);

@@ -34,6 +34,14 @@
 // elles pousseraient dehors l'erreur qui les précède. Le détail a donc la sienne, et la fenêtre
 // reçoit les deux fusionnées par leur numéro d'ordre.
 //
+// ═══ VIDER, demande de Fabien du 2026-12-21 ═══
+//
+// `vider` efface les deux réserves, les erreurs non vues et les deux fichiers, puis écrit sa marque,
+// `journal.vide`, dans le fichier seul. LA MARQUE EST CE QUI TIENT LA DÉTECTION D'UNE CHUTE : un fichier
+// laissé vide se relit comme un premier lancement (`seancePrecedente` rend `null`), et une séance vidée
+// puis morte aussitôt n'aurait rien dit. Avec elle, la séance vidée se relit comme toute autre : finie
+// si une fin suit, arrêtée d'un coup sinon.
+//
 // CE MODULE EST PUR : le système de fichiers et l'horloge sont injectés, sans Electron, pour que ses
 // cas le chargent sous Node. Il ne lève jamais : un journal qui ferait tomber ce qu'il observe serait
 // pire que pas de journal. Une écriture refusée est comptée, et `etat()` la dit.
@@ -64,8 +72,8 @@ const FINS_DE_SEANCE = ["seance.fin", "seance.fin.systeme"];
  * Comment la séance précédente s'est finie, lue dans ses lignes reprises : `null` quand il n'y a rien
  * à lire (premier lancement), sinon `{ finie, derniere }`, `derniere` étant l'heure de sa dernière
  * ligne, et `figee` quand il y a lieu. La séance est ce qui suit son dernier « demarrage ». Quand celui-ci n'est plus dans
- * les lignes reprises (le fichier a tourné pendant la séance, ou elle en a écrit plus que la reprise),
- * tout ce qui a été relu est d'elle.
+ * les lignes reprises (le fichier a tourné pendant la séance, elle en a écrit plus que la reprise, ou
+ * le journal a été vidé), tout ce qui a été relu est d'elle.
  *
  * `figee` (D68-A) est l'heure ISO du début d'un blocage du principal qui durait encore quand la séance
  * a pris fin : sa ligne `principal.fige`, qu'écrit le veilleur (`veilleur-principal.cjs`), n'est suivie
@@ -107,7 +115,8 @@ function dernieresLignes(texte, n) {
  * et l'écriture le crée.
  *
  * @param {{ dossier: string,
- *   fs: Pick<typeof import("fs"), "readFileSync" | "statSync" | "renameSync" | "appendFileSync" | "mkdirSync">,
+ *   fs: Pick<typeof import("fs"), "readFileSync" | "statSync" | "renameSync" | "appendFileSync" | "mkdirSync"
+ *     | "unlinkSync" | "writeFileSync">,
  *   maintenant?: () => Date, limiteOctets?: number, capacite?: number, capaciteDetail?: number }} options
  */
 function creerJournal({ dossier, fs, maintenant = () => new Date(), limiteOctets = LIMITE_OCTETS,
@@ -161,13 +170,15 @@ function creerJournal({ dossier, fs, maintenant = () => new Date(), limiteOctets
   };
 
   /**
-   * Note un événement. `cle` et `valeurs` permettent à la fenêtre de le redire dans sa langue ;
-   * `message` est la forme écrite au moment, celle du fichier.
+   * L'entrée d'un événement, numérotée et datée, que rien ne garde encore. `cle` et `valeurs` permettent
+   * à la fenêtre de le redire dans sa langue ; `message` est la forme écrite au moment, celle du fichier.
    *
-   * @param {{ niveau: string, source: string, message?: unknown, cle?: string, valeurs?: object,
-   *   pile?: unknown, ephemere?: boolean }} evenement
+   * @typedef {{ niveau: string, source: string, message?: unknown, cle?: string, valeurs?: object,
+   *   pile?: unknown }} Evenement
+   *
+   * @param {Evenement} evenement
    */
-  function noter({ niveau, source, message, cle, valeurs, pile, ephemere = false }) {
+  function composer({ niveau, source, message, cle, valeurs, pile }) {
     /** @type {EntreeDuJournal} */
     const e = {
       n: ++numero,
@@ -180,6 +191,16 @@ function creerJournal({ dossier, fs, maintenant = () => new Date(), limiteOctets
     if (cle) e.cle = String(cle);
     if (valeurs && typeof valeurs === "object") e.valeurs = /** @type {Record<string, unknown>} */ (valeurs);
     if (pile) e.pile = String(pile);
+    return e;
+  }
+
+  /**
+   * Note un événement : la mémoire, le disque sauf pour un éphémère, puis les abonnés.
+   *
+   * @param {Evenement & { ephemere?: boolean }} evenement
+   */
+  function noter({ ephemere = false, ...evenement }) {
+    const e = composer(evenement);
     garder(e);
     if (!ephemere) ecrire(e);
     if (e.niveau === "erreur") nonVues++;
@@ -189,9 +210,48 @@ function creerJournal({ dossier, fs, maintenant = () => new Date(), limiteOctets
     return e;
   }
 
+  /**
+   * Ce que le disque refuse d'effacer, ou `null`. Un fichier absent n'a rien à effacer.
+   *
+   * @param {string} fichier
+   * @param {() => void} effacer
+   */
+  function refusDe(fichier, effacer) {
+    try { effacer(); return null; } catch (erreur) {
+      const code = String((erreur && (erreur.code || erreur.message)) || erreur);
+      return code === "ENOENT" ? null : { fichier: path.basename(fichier), code };
+    }
+  }
+
+  /**
+   * Efface tout le journal, et écrit sa marque, `message`, dans le fichier. Rend `jusqua`, le numéro
+   * jusqu'auquel tout est effacé : une fenêtre ouverte peut avoir reçu une entrée plus récente avant de
+   * l'apprendre. Ou rend `refus`, le fichier que le disque refuse et le code du système.
+   *
+   * LE DISQUE D'ABORD, et la mémoire ne se vide que s'il accepte : une liste vide dont les lignes
+   * reviendraient au lancement suivant mentirait. LE FICHIER COURANT SE TRONQUE au lieu d'être supprimé :
+   * cela passe partout où le journal peut encore écrire. Mesuré le 2026-12-21 sous Windows : un programme
+   * qui tient le fichier en partageant la lecture et l'écriture bloque la suppression (EBUSY), et ni la
+   * troncature ni l'ajout ; sans partager l'écriture, il bloque les trois.
+   *
+   * @param {string} message
+   * @returns {{ jusqua: number, refus?: undefined } | { jusqua?: undefined, refus: { fichier: string, code: string } }}
+   */
+  function vider(message) {
+    const refus = refusDe(ancien, () => fs.unlinkSync(ancien)) ?? refusDe(chemin, () => fs.writeFileSync(chemin, ""));
+    if (refus) return { refus };
+    principales.length = 0;
+    details.length = 0;
+    nonVues = 0;
+    const marque = composer({ niveau: "info", source: "principal", cle: "journal.vide", message });
+    ecrire(marque);
+    return { jusqua: marque.n };
+  }
+
   return {
     chemin,
     noter,
+    vider,
     /** Toutes les entrées gardées, dans l'ordre où elles sont arrivées. */
     entrees: () => [...principales, ...details].sort((a, b) => a.n - b.n),
     /** Appelé à chaque entrée. Rend de quoi se désabonner. */

@@ -417,10 +417,10 @@ function installerPlantages({ electron, dev, releve = creerReleve(), proc = proc
   journal.noter({ niveau: "info", source: "principal", cle: "demarrage", valeurs: lancement, message: T.formuler(etat.langue, "demarrage", lancement) });
   const interruption = constaterInterruption({ journal, etat, precedente });
 
-  const fenetre = installerFenetreJournal({ app, BrowserWindow, ipcMain, shell, clipboard, journal, etat, dev });
   // D42-A : LES TROIS DIALOGUES D'ICI PARAISSENT DANS LA BOÎTE D'ATTIC, aux couleurs du thème, et la boîte
   // du système revient si elle ne paraît pas. Même contrat que `dialog` : voir `boite-attic.cjs`.
   const boite = installerBoiteAttic({ BrowserWindow, ipcMain, dialog, etat, dev });
+  const fenetre = installerFenetreJournal({ app, BrowserWindow, ipcMain, shell, clipboard, journal, etat, boite, dev });
   // UNE SEULE BOÎTE DIT AU LANCEMENT CE QUE LA SÉANCE PRÉCÉDENTE A LAISSÉ, la cause d'abord : sa mort
   // pendant un blocage (D68-A), puis les écritures et les lots coupés. Voir `boite-du-lancement.cjs`.
   const boiteDuLancement = creerBoiteDuLancement({ app, boite, formuler: (cle, valeurs) => T.formuler(etat.langue, cle, valeurs),
