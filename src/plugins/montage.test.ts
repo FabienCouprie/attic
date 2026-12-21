@@ -5,6 +5,7 @@ import { registre } from "../audio/adaptateur";
 import "./catalogue-pret";
 import { ctxDEssai } from "../core/contexte-essai";
 import { lancerFiche } from "../audio/lancer-fiche";
+import { valeursParametre } from "../audio/courbe";
 import { pertesDesNoeuds, traduireNomsHerites } from "../ui/pertes-chargement";
 
 function ctx(audio: AudioBuffer, zones: any[], action: string) {
@@ -241,5 +242,42 @@ describe("fins de boucle A, B et C", () => {
 
   it("l'identifiant historique de A reste résolu, pour les graphes déjà enregistrés", () => {
     expect(registre.trouverDef("boucle-graphe-fin-a")?.id).toBe("boucle-graphe-fin");
+  });
+});
+
+// L'« AMPLIFICATEUR » GELAIT 1,96 S sur 3 min 56, relevé le 2026-12-21 dans Electron : la conversion de ses gains par
+// `Float32Array.from`. Le témoin est son ancien calcul recopié, et la sortie doit en rendre les octets.
+describe("Amplificateur", () => {
+  const SR = 8000;
+  const son = () => {
+    const b = new AudioBuffer({ numberOfChannels: 2, length: SR, sampleRate: SR });
+    for (let c = 0; c < 2; c++) b.copyToChannel(Float32Array.from({ length: SR }, (_, i) => Math.sin(i / (5 + 3 * c)) * 0.7), c);
+    return b;
+  };
+  /** L'ancien calcul, tel quel. */
+  const temoin = (a: AudioBuffer, courbe: unknown, gain: number, min: number, max: number) => {
+    const decibels = valeursParametre(courbe, a.length, gain, { min, max });
+    const gains = Float32Array.from(decibels, (db) => Math.pow(10, db / 20));
+    return [0, 1].map((ch) => Float32Array.from(a.getChannelData(ch), (v, i) => v * gains[i]));
+  };
+
+  it("REND LE SON D'AVANT, AU BIT PRÈS, réglage fixe ou courbe branchée", async () => {
+    const courbe = { valeurs: Float32Array.from({ length: 40 }, (_, i) => (i % 8) / 7), cadence: 40 };
+    const cas: [unknown, Record<string, number>][] = [
+      [null, { Gain: -6 }], [null, { Gain: 12.5 }], [null, { Gain: 0 }],
+      [courbe, { Gain: 0, "Modulation min": -24, "Modulation max": 6 }],
+    ];
+    for (const [modulation, reglages] of cas) {
+      const a = son();
+      const res = await registre.trouverDef("amplificateur")!.executer(ctxDEssai([a, modulation], reglages) as any);
+      const out = res.valeurs[0] as AudioBuffer;
+      const attendu = temoin(a, modulation, reglages.Gain, reglages["Modulation min"] ?? -24, reglages["Modulation max"] ?? 0);
+      for (const ch of [0, 1]) {
+        const x = out.getChannelData(ch), y = attendu[ch];
+        let differents = 0;
+        for (let i = 0; i < x.length; i++) if (!Object.is(x[i], y[i])) differents++;
+        expect(differents, `${JSON.stringify(reglages)}, voie ${ch}`).toBe(0);
+      }
+    }
   });
 });

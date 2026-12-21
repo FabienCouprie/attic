@@ -26,6 +26,7 @@
 // c'est exactement ce qu'un lecteur de bande ne sait pas faire.
 
 import { creerAleatoire } from "../core/hasard";
+import { float32Depuis } from "./boucle-de-tableau";
 
 /** Générateur pseudo-aléatoire reproductible : une graine donnée rejoue le même brassage. */
 function tirage(graine: number): () => number {
@@ -115,5 +116,5 @@ export function brasser(source: Float32Array, frequence: number, o: OptionsBrass
   // On ne normalise que là où les segments se recouvrent vraiment : sous ce seuil, diviser
   // amplifierait le silence entre deux grains d'un nuage clairsemé, ce qui est tout le contraire
   // de ce qu'on veut entendre.
-  return Float32Array.from(sortie, (v, i) => (poids[i] > 0.5 ? v / poids[i] : v));
+  return float32Depuis(sortie, (v, i) => (poids[i] > 0.5 ? v / poids[i] : v));
 }

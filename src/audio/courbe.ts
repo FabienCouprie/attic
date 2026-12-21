@@ -28,6 +28,7 @@
 import { fft } from "./fft";
 import { fenetreHann } from "./stft";
 import { creerAleatoire } from "../core/hasard";
+import { float32Depuis } from "./boucle-de-tableau";
 
 /** Cadence par défaut des courbes, en valeurs par seconde. */
 export const CADENCE = 200;
@@ -134,7 +135,7 @@ export function mettreEnForme(valeurs: Float32Array, o: MiseEnForme): Float32Arr
   const log = o.echelle === "logarithmique" && o.min > 0 && o.max > 0;
   const rapport = log ? o.max / o.min : 1;
   const pas = o.pas && o.pas > 0 ? o.pas : 0;
-  return Float32Array.from(valeurs, (v) => {
+  return float32Depuis(valeurs, (v) => {
     const borne = Math.min(1, Math.max(0, v));
     const courbe = p === 1 ? borne : borne ** p;
     const u = o.inverser ? 1 - courbe : courbe;
@@ -151,7 +152,7 @@ export function normaliser(valeurs: Float32Array): Float32Array {
   let min = Infinity, max = -Infinity;
   for (const v of valeurs) { if (v < min) min = v; if (v > max) max = v; }
   if (!Number.isFinite(min) || max - min < 1e-12) return new Float32Array(valeurs.length).fill(0.5);
-  return Float32Array.from(valeurs, (v) => (v - min) / (max - min));
+  return float32Depuis(valeurs, (v) => (v - min) / (max - min));
 }
 
 /**
@@ -717,5 +718,5 @@ export function valeurTransformee(
  * modulation a changé autre chose que ce qu'elle devait.
  */
 export function appliquerGain(x: Float32Array, gains: Float32Array): Float32Array {
-  return Float32Array.from(x, (v, i) => v * (gains[i] ?? gains[gains.length - 1] ?? 1));
+  return float32Depuis(x, (v, i) => v * (gains[i] ?? gains[gains.length - 1] ?? 1));
 }

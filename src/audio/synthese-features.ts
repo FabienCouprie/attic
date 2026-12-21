@@ -24,6 +24,7 @@
 
 import { creerAleatoire } from "../core/hasard";
 import { frequenceDeTravail } from "./frequence-de-travail";
+import { float64Depuis } from "./boucle-de-tableau";
 
 /** L'échelle mel, dans la forme usuelle — celle des bancs de filtres. */
 export const melDepuisHz = (hz: number) => 1127 * Math.log(1 + Math.max(0, hz) / 700);
@@ -141,7 +142,7 @@ export function enveloppeDepuisCepstre(coeffs: readonly number[], nBandes = 26):
     bandes[n] = Math.exp(somme / nBandes);
   }
   const max = Math.max(...bandes);
-  return max > 0 ? Float64Array.from(bandes, (v) => v / max) : bandes.fill(1);
+  return max > 0 ? float64Depuis(bandes, (v) => v / max) : bandes.fill(1);
 }
 
 /** Le gain de l'enveloppe à une fréquence donnée, par interpolation entre bandes mel. */

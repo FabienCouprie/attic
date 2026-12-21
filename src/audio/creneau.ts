@@ -18,6 +18,7 @@
 // qu'on cherche est la forme du son, non sa force.
 
 import { valeurA } from "./courbe";
+import { float32Depuis } from "./boucle-de-tableau";
 
 /** Le nombre de bandes où le plan temps-fréquence se découpe. */
 export const BANDES = 12;
@@ -97,10 +98,10 @@ function energieDeTranche(x: Float32Array, debut: number, fin: number): number {
  * ce qu'il fait ailleurs.
  */
 export function profilDeBandes(x: Float32Array, sampleRate: number): Float32Array {
-  const brut = Float32Array.from(bancDeBandes(x, sampleRate), (b) => energieDeTranche(b, 0, b.length));
+  const brut = float32Depuis(bancDeBandes(x, sampleRate), (b) => energieDeTranche(b, 0, b.length));
   let somme = 0;
   for (const v of brut) somme += v;
-  return somme > 0 ? Float32Array.from(brut, (v) => v / somme) : new Float32Array(BANDES).fill(1 / BANDES);
+  return somme > 0 ? float32Depuis(brut, (v) => v / somme) : new Float32Array(BANDES).fill(1 / BANDES);
 }
 
 export interface Creneau {

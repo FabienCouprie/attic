@@ -24,6 +24,7 @@
 
 import { TIERS_COMPARES, REGISTRES } from "./ecart-reference-couleur";
 import type { DescriptionSon } from "./ecart-reference-mesures";
+import { float64Par } from "./boucle-de-tableau";
 
 /** La durée d'un bloc de chroma, en secondes. */
 export const BLOC_CHROMA_S = 0.5;
@@ -75,7 +76,7 @@ export function blocsChroma(d: DescriptionSon): Float64Array[] {
 
 /** Les blocs de `b` lus `t` demi-tons plus haut : la classe k de `a` répond à la classe k + t de `b`. */
 const tournes = (b: readonly Float64Array[], t: number): Float64Array[] =>
-  b.map((v) => Float64Array.from({ length: 12 }, (_, k) => v[(k + t) % 12]));
+  b.map((v) => float64Par(12, (k) => v[(k + t) % 12]));
 
 /** Le coût moyen le long du chemin de DTW, distance cosinus, pas diagonal, vertical et horizontal. */
 export function coutDtw(a: readonly Float64Array[], b: readonly Float64Array[]): number {

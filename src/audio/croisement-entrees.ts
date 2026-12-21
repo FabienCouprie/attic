@@ -18,6 +18,7 @@ import { lireTableDcml } from "./dcml-tsv";
 import { TABLE_175 } from "./choral-175-dcml";
 import { MODES_CHORAL } from "./choral-regles";
 import { TONIQUE_REFERENCE } from "./champ-corpus";
+import { float32Par } from "./boucle-de-tableau";
 
 /** Quatre accords d'une seconde : do, fa majeur septième, sol septième, la mineur. */
 const ACCORDS_D_ESSAI = [[60, 64, 67], [65, 69, 72, 76], [67, 71, 74, 77], [57, 60, 64]];
@@ -190,7 +191,7 @@ export const ENTREES_PROPRES: Record<string, Record<string, { valeur: () => unkn
   },
   "evolution-melodie": {
     Courbe: {
-      valeur: () => ({ valeurs: Float32Array.from({ length: 16 }, (_, k) => k / 15), cadence: 4 }),
+      valeur: () => ({ valeurs: float32Par(16, (k) => k / 15), cadence: 4 }),
       raison: "sans courbe, sans séquence et l'ampleur à zéro, aucun objectif ne pèse : le nœud rendait son premier tirage, et la recherche n'avait pas lieu",
     },
   },
@@ -200,7 +201,7 @@ export const ENTREES_PROPRES: Record<string, Record<string, { valeur: () => unkn
       raison: "des zones qui portent leur niveau, et une qui n'en porte pas : les zones communes n'en avaient aucun, et la vélocité par le niveau n'avait rien à lire",
     },
     Hauteur: {
-      valeur: () => ({ cadence: 200, valeurs: Float32Array.from({ length: 650 }, (_, i) => (i < 600 ? (27 + Math.floor(i / 50)) / 60 : 0)) }),
+      valeur: () => ({ cadence: 200, valeurs: float32Par(650, (i) => (i < 600 ? (27 + Math.floor(i / 50)) / 60 : 0)) }),
       raison: "une courbe qui monte d'un demi-ton par zone, de 60 à 71, et se tait sur la dernière : sans courbe, la hauteur venait partout de la note fixe",
     },
   },

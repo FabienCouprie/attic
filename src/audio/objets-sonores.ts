@@ -22,6 +22,7 @@ import {
   type EspeceAllure, type EspeceMasse, type FormeDynamique,
 } from "./criteres-schaefferiens";
 import { versDb, depuisDb } from "./decibels";
+import { float64Depuis } from "./boucle-de-tableau";
 
 export type CritereDecoupage = "attaques" | "silences" | "timbre" | "masse";
 
@@ -161,7 +162,7 @@ function maxDe(t: ArrayLike<number>, de = 0, a = t.length): number {
 /** Les maxima locaux d'une courbe de nouveauté, au-dessus d'un seuil adaptatif (médiane glissante). */
 function pics(nouveaute: Float64Array, sensibilite: number, ecartMin: number, demiFenetre = 8): number[] {
   const max = Math.max(maxDe(nouveaute), 1e-12);
-  const v = Float64Array.from(nouveaute, (x) => x / max);
+  const v = float64Depuis(nouveaute, (x) => x / max);
   // Sensibilité 100 : un pic de 2 % au-dessus de la médiane suffit ; 0 : il en faut 40 %.
   const delta = 0.02 + (1 - Math.max(0, Math.min(100, sensibilite)) / 100) * 0.38;
   const res: number[] = [];
@@ -252,15 +253,15 @@ export function decouperEnObjets(b: AudioBuffer, o: OptionsDecoupage): ObjetSono
       const f: [Float64Array, number][] = o.critere === "masse"
         ? [[tr.occupation, 0.02]]
         : [
-          [Float64Array.from(tr.centre, (c) => Math.log(c + 20)), DEMI_TON],
+          [float64Depuis(tr.centre, (c) => Math.log(c + 20)), DEMI_TON],
           [tr.platitude, 0.02],
-          [Float64Array.from(tr.rms, db), 1],
+          [float64Depuis(tr.rms, db), 1],
         ];
       const z = f.map(([v, plancher]) => {
         const m = v.reduce((s, a) => s + a, 0) / v.length;
         const ecart = Math.sqrt(v.reduce((s, a) => s + (a - m) ** 2, 0) / v.length);
         const e = Math.max(ecart, plancher);
-        return Float64Array.from(v, (a) => (a - m) / e);
+        return float64Depuis(v, (a) => (a - m) / e);
       });
       const L = Math.max(2, Math.round(0.15 * sr / SAUT));
       nouveaute = new Float64Array(tr.nb);

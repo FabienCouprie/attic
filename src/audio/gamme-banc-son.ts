@@ -11,6 +11,7 @@
 import { fft } from "./fft";
 import { suivreHauteur } from "./hauteur";
 import type { HauteurRendue } from "./gamme-banc-hauteurs";
+import { float64Par } from "./boucle-de-tableau";
 
 const versMidi = (f: number) => 69 + 12 * Math.log2(f / 440);
 
@@ -106,7 +107,7 @@ export interface TrameDePics { t0: number; t1: number; pics: { f: number; energi
 /** Les pics de chaque trame d'un son, au-dessus d'un vingtième du plus fort, interpolés au logarithme. */
 export function picsParTrames(buf: AudioBuffer): TrameDePics[] {
   const x = mono(buf), sr = buf.sampleRate, taille = 2 * TRAME, hz = sr / taille;
-  const fenetre = Float64Array.from({ length: TRAME }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (TRAME - 1)));
+  const fenetre = float64Par(TRAME, (i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (TRAME - 1)));
   const trames: TrameDePics[] = [];
   for (let i0 = 0; i0 + TRAME <= x.length; i0 += TRAME / 2) {
     const re = new Float64Array(taille), im = new Float64Array(taille);

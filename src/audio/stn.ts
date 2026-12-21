@@ -30,6 +30,7 @@ import {
   medianeFrequentielle, medianeTemporelle, spectrogrammeModules,
 } from "./hpss";
 import { analyseSynthese } from "./stft";
+import { float32Depuis } from "./boucle-de-tableau";
 
 export interface ReglagesStn {
   /** Fenêtre longue, où une partielle a le temps de se montrer. */
@@ -136,14 +137,14 @@ export function separerStn(signal: Float32Array, o: ReglagesStn = {}): ResultatS
   // Passe 1 — la fenêtre longue, et le rapport tel quel : haut pour ce qui tient.
   const modsS = spectrogrammeModules(signal, tailleS);
   const rS = rapportTonal(modsS, mt, mf);
-  const masquesS = rS.map((r) => Float32Array.from(r, (v) => masqueFlou(v, bas, haut)));
+  const masquesS = rS.map((r) => float32Depuis(r, (v) => masqueFlou(v, bas, haut)));
   const [sinus, reste] = couper(signal, tailleS, masquesS);
 
   // Passe 2 — la fenêtre courte, sur le RESTE, et le rapport RETOURNÉ : ce qui est bref est ce
   // que le filtre fréquentiel garde et que le temporel efface, soit `1 − rapport`.
   const modsT = spectrogrammeModules(reste, tailleT);
   const rT = rapportTonal(modsT, mt, mf);
-  const masquesT = rT.map((r) => Float32Array.from(r, (v) => masqueFlou(1 - v, bas, haut)));
+  const masquesT = rT.map((r) => float32Depuis(r, (v) => masqueFlou(1 - v, bas, haut)));
   const [transitoires, bruit] = couper(reste, tailleT, masquesT);
 
   let eS = 0, eT = 0, eN = 0;

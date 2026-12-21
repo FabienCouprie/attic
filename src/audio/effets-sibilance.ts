@@ -6,6 +6,7 @@
 import { poserParam } from "./automation";
 import { coefficientSuiveur, valeurA, valeurTransformee } from "./courbe";
 import { versDb, depuisDb } from "./decibels";
+import { float32Par } from "./boucle-de-tableau";
 
 export async function deEsser(
   buffer: AudioBuffer,
@@ -41,7 +42,7 @@ export async function deEsser(
   );
   const q = n === 0
     ? qFixe(frequenceCentrale as number, largeur as number)
-    : Float32Array.from({ length: n }, (_, i) => qFixe(valeurA(frequenceCentrale, i), valeurA(largeur, i)));
+    : float32Par(n, (i) => qFixe(valeurA(frequenceCentrale, i), valeurA(largeur, i)));
   poserParam(bp.Q, q, duree);
   source.connect(bp);
   bp.connect(ctx.destination);

@@ -30,6 +30,7 @@ export interface ChampB {
   Z: Float32Array;
 }
 import { valeurA } from "./courbe";
+import { float32Par } from "./boucle-de-tableau";
 
 const RACINE2 = Math.SQRT2;
 
@@ -160,8 +161,8 @@ export function encoderStereo(
   const zero = new Float32Array(n);
   const angleG = new Float32Array(n).fill(ecart / 2);
   const angleD = new Float32Array(n).fill(-ecart / 2);
-  const g = encoder(gauche.length === n ? gauche : Float32Array.from({ length: n }, (_, i) => gauche[i] ?? 0), angleG, zero);
-  const d = encoder(droite.length === n ? droite : Float32Array.from({ length: n }, (_, i) => droite[i] ?? 0), angleD, zero);
-  const somme = (a: Float32Array, b: Float32Array) => Float32Array.from({ length: n }, (_, i) => a[i] + b[i]);
+  const g = encoder(gauche.length === n ? gauche : float32Par(n, (i) => gauche[i] ?? 0), angleG, zero);
+  const d = encoder(droite.length === n ? droite : float32Par(n, (i) => droite[i] ?? 0), angleD, zero);
+  const somme = (a: Float32Array, b: Float32Array) => float32Par(n, (i) => a[i] + b[i]);
   return { W: somme(g.W, d.W), X: somme(g.X, d.X), Y: somme(g.Y, d.Y), Z: somme(g.Z, d.Z) };
 }

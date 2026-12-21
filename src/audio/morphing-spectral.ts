@@ -31,6 +31,7 @@
 // sont les AMPLITUDES qui portent le timbre, la phase porte le grain.
 
 import { fft } from "./fft";
+import { float32Par } from "./boucle-de-tableau";
 
 export interface OptionsMorphing {
   /** 0 rend le premier son, 1 le second. */
@@ -67,8 +68,7 @@ export function morphingSpectral(
   const n = Math.max(a.length, b.length);
   const sortie = new Float32Array(n);
   const poids = new Float32Array(n);
-  const fenetre = Float32Array.from({ length: taille }, (_, i) =>
-    0.5 * (1 - Math.cos((2 * Math.PI * i) / taille)));
+  const fenetre = float32Par(taille, (i) => 0.5 * (1 - Math.cos((2 * Math.PI * i) / taille)));
 
   const reA = new Float64Array(taille), imA = new Float64Array(taille);
   const reB = new Float64Array(taille), imB = new Float64Array(taille);

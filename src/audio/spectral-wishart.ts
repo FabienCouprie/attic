@@ -25,6 +25,7 @@
 import { fft } from "./fft";
 import { creerFenetreHann, type TrameFFT } from "./commun";
 import { frequenceDeTravail } from "./frequence-de-travail";
+import { float32Depuis } from "./boucle-de-tableau";
 
 /** Taille de trame par défaut : 2048 échantillons, soit 46 ms à 44 100 Hz. */
 export const TAILLE_TRAME = 2048;
@@ -129,7 +130,7 @@ export function recoller(trames: TrameFFT[], longueur: number, taille = TAILLE_T
       poids[j] += fenetre[i] * fenetre[i];
     }
   });
-  return Float32Array.from(sortie, (v, i) => (poids[i] > 1e-9 ? v / poids[i] : 0));
+  return float32Depuis(sortie, (v, i) => (poids[i] > 1e-9 ? v / poids[i] : 0));
 }
 
 /** Les modules d'une trame, un par case. */

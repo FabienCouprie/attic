@@ -30,6 +30,7 @@
 // sans écart elle vaut un, et une position entière rend l'échantillon tel quel.
 
 import { lireTabule, tableSinc } from "./lecture-sinc";
+import { float64Depuis } from "./boucle-de-tableau";
 
 /** Cadence de la courbe d'écart rendue, en valeurs par seconde : celle des courbes du domaine. */
 const CADENCE_ECART = 200;
@@ -336,7 +337,7 @@ export function corrigerPleurage(d: DemandePleurage): ResultatPleurage {
     crete = Math.max(crete, Math.abs(e));
     carres += e * e;
   }
-  const relative = Float64Array.from(v, (x) => x / moyenne);
+  const relative = float64Depuis(v, (x) => x / moyenne);
   const horloge = d.vitesseMoyenne === "garder" ? relative : v;
   const pentes = vitessesAuxCentres(horloge, centres);
   return {

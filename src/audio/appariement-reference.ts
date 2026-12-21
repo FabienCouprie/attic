@@ -25,6 +25,7 @@
 import { creerFenetreHann, mixdownMono } from "./commun";
 import { analyserSpectrogramme, synthetiserSpectrogramme } from "./spectrogramme-fenetre";
 import { versDb, depuisDb } from "./decibels";
+import { float32Depuis } from "./boucle-de-tableau";
 
 export interface OptionsAppariement {
   /** Recopier le niveau efficace de la référence. */
@@ -192,7 +193,7 @@ export function apparierSurReference(
   let correctionBasse = 0, correctionHaute = 0, bornees = 0, nbBins = 0;
   if (o.spectre) {
     const specCible = spectreMoyen(
-      Float32Array.from(monoCible, (v) => v * gainNiveau), o.fftSize);
+      float32Depuis(monoCible, (v) => v * gainNiveau), o.fftSize);
     const specRef = spectreMoyen(monoRef, o.fftSize);
     nbBins = specCible.length;
     const brut = new Float64Array(nbBins);

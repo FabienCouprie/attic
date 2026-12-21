@@ -40,6 +40,7 @@
 import { valeurA, valeurMax } from "./courbe";
 import { courbeSchroeder } from "./velours";
 import { energieSignal, facteurCalageEnergie, gainsMelange } from "./reverbes-niveau";
+import { float64Par } from "./boucle-de-tableau";
 
 export interface OptionsFdn {
   sampleRate: number;
@@ -196,9 +197,9 @@ function humideFdn(x: Float32Array, o: OptionsFdn): { gauche: Float32Array; droi
 
   // Entrées et sorties : des signes alternés donnent deux voies décorrélées sans rien coûter, et
   // c'est le procédé usuel. La voie droite prend un motif de signes différent.
-  const entree = Float64Array.from({ length: N }, (_, i) => (i % 2 === 0 ? 1 : -1) / Math.sqrt(N));
-  const sortieG = Float64Array.from({ length: N }, (_, i) => ((i >> 1) % 2 === 0 ? 1 : -1) / Math.sqrt(N));
-  const sortieD = Float64Array.from({ length: N }, (_, i) => ((i >> 2) % 2 === 0 ? 1 : -1) / Math.sqrt(N));
+  const entree = float64Par(N, (i) => (i % 2 === 0 ? 1 : -1) / Math.sqrt(N));
+  const sortieG = float64Par(N, (i) => ((i >> 1) % 2 === 0 ? 1 : -1) / Math.sqrt(N));
+  const sortieD = float64Par(N, (i) => ((i >> 2) % 2 === 0 ? 1 : -1) / Math.sqrt(N));
 
   const gauche = new Float32Array(n), droite = new Float32Array(n);
   const u = new Float64Array(N);

@@ -17,6 +17,7 @@
 import { fft } from "./fft";
 import { creerFenetreHann } from "./commun";
 import { creerAleatoire } from "../core/hasard";
+import { float32Depuis } from "./boucle-de-tableau";
 
 export const TAILLE = 2048;
 export const SAUT = TAILLE / 4;
@@ -88,7 +89,7 @@ export function synthetiserPV(a: AnalysePV, trames: TramePV[] = a.trames, longue
       poids[j] += fen[i] * fen[i];
     }
   });
-  return Float32Array.from(sortie, (v, i) => (poids[i] > 1e-9 ? v / poids[i] : 0));
+  return float32Depuis(sortie, (v, i) => (poids[i] > 1e-9 ? v / poids[i] : 0));
 }
 
 const crete = (b: AudioBuffer) => {

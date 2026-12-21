@@ -21,6 +21,7 @@ import {
 import { analyser, modules, TAILLE_TRAME, SAUT } from "../audio/spectral-wishart";
 import { entreeAudio, sansEntree } from "./lire-entree";
 import { lireListe } from "../audio/listes-musicales";
+import { float32Depuis } from "../audio/boucle-de-tableau";
 
 /** Les partiels d'un son : ceux de la trame la plus forte, là où le timbre est le plus net. */
 export function partielsDuSon(
@@ -132,7 +133,7 @@ export const fiches: FicheAudio[] = ([
           // La courbe sort RETOURNÉE — un creux de dissonance devient un sommet — pour qu'une
           // modulation branchée dessus monte là où le timbre est consonant, ce qui est le sens
           // dans lequel on veut s'en servir.
-          { valeurs: Float32Array.from(rapports, (v) => 1 - v / max), cadence: 200 },
+          { valeurs: float32Depuis(rapports, (v) => 1 - v / max), cadence: 200 },
           accordage,
         ],
         message: `${traduire("msg.dissonance.creux",
@@ -192,7 +193,7 @@ export const fiches: FicheAudio[] = ([
       return {
         valeurs: [
           lignes.join("\n"),
-          { valeurs: Float32Array.from(valeurs, (v) => (max > 0 ? v / max : 0)), cadence: e.sampleRate / saut },
+          { valeurs: float32Depuis(valeurs, (v) => (max > 0 ? v / max : 0)), cadence: e.sampleRate / saut },
         ],
         message: traduire("msg.rugosite.resume", chiffre(moyenne), chiffre(max), instant.toFixed(2)),
       };

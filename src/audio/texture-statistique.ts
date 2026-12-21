@@ -32,6 +32,7 @@
 
 import { fft } from "./fft";
 import { creerAleatoire } from "../core/hasard";
+import { float32Depuis, float32Par, float64Par } from "./boucle-de-tableau";
 
 /** Nombre de bandes cochléaires par défaut : l'article en emploie une trentaine. */
 const BANDES_DEFAUT = 28;
@@ -51,7 +52,7 @@ export const depuisErb = (erb: number) => (10 ** (erb / 21.4) - 1) / 0.00437;
  */
 export function centresErb(nombre: number, basse = 50, haute = 16000): Float64Array {
   const e0 = versErb(basse), e1 = versErb(haute);
-  return Float64Array.from({ length: nombre }, (_, i) => depuisErb(e0 + ((e1 - e0) * i) / (nombre - 1)));
+  return float64Par(nombre, (i) => depuisErb(e0 + ((e1 - e0) * i) / (nombre - 1)));
 }
 
 const prochainePuissanceDeDeux = (n: number) => {
@@ -307,13 +308,13 @@ export function synthetiserTexture(
   const cible = bandesEtEnveloppes(modele, sampleRate, nombre);
   const statsCible = statistiques(cible.enveloppes);
 
-  const bruit = Float32Array.from({ length: longueur }, () => alea() * 2 - 1);
+  const bruit = float32Par(longueur, () => alea() * 2 - 1);
   const source = bandesEtEnveloppes(bruit, sampleRate, nombre);
   // On garde la STRUCTURE FINE du bruit — sa phase, son grain — et l'on ne remplace que les
   // enveloppes : c'est ce qui rend le résultat neuf tout en le faisant ressembler au modèle.
   const structure = source.bandes.map((b, i) => {
     const e = source.enveloppes[i];
-    return Float32Array.from(b, (v, k) => (e[k] > 1e-9 ? v / e[k] : 0));
+    return float32Depuis(b, (v, k) => (e[k] > 1e-9 ? v / e[k] : 0));
   });
 
   // TOUT LE TRAVAIL STATISTIQUE SE FAIT SUR DES ENVELOPPES DÉCIMÉES, et c'est ce qui rend le

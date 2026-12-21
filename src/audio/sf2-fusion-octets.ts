@@ -169,7 +169,8 @@ class Assemblage {
   ajouter(o: Uint8Array) { this.morceaux.push(o); this.taille += o.length; }
   u16(x: number) { this.ajouter(Uint8Array.of(x & 0xff, (x >> 8) & 0xff)); }
   u32(x: number) { this.ajouter(Uint8Array.of(x & 0xff, (x >> 8) & 0xff, (x >> 16) & 0xff, (x >>> 24) & 0xff)); }
-  cc(id: string) { this.ajouter(Uint8Array.from(id, (c) => c.charCodeAt(0))); }
+  // Les mêmes octets que `Uint8Array.from(id, …)`, que `audio/boucle-de-tableau.test.ts` refuse : quatre caractères.
+  cc(id: string) { this.ajouter(new Uint8Array(Array.from(id, (c) => c.charCodeAt(0)))); }
   texte(s: string, max = 255) {
     const t = Array.from(s.slice(0, max), (c) => (c.charCodeAt(0) < 256 ? c.charCodeAt(0) : 0x3f));
     t.push(0);

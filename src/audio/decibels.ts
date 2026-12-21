@@ -15,3 +15,23 @@ export const versDb = (x: number): number => 20 * Math.log10(x);
 
 /** L'inverse : le rapport d'amplitude que vaut `db` décibels. */
 export const depuisDb = (db: number): number => Math.pow(10, db / 20);
+
+/**
+ * Les rapports d'amplitude de décibels donnés échantillon par échantillon : `depuisDb`, une fois par palier.
+ *
+ * POURQUOI UNE BOUCLE, mesuré le 2026-12-21 dans la page d'Electron sur 3 min 56 à 44,1 kHz : écrite
+ * `Float32Array.from(decibels, depuisDb)`, la conversion tenait le fil 1,85 s, et c'était le gel de l'« Amplificateur » ;
+ * en boucle, 0,25 s, aux mêmes bits. PAR PALIER : un gain constant, le cas sans courbe branchée, ne calcule plus
+ * qu'une puissance, et le même chemin sert la courbe.
+ */
+export function depuisDbParEchantillon(decibels: ArrayLike<number>): Float32Array<ArrayBuffer> {
+  const rapports = new Float32Array(decibels.length);
+  let db = Number.NaN;
+  let rapport = Number.NaN;
+  for (let i = 0; i < decibels.length; i++) {
+    const v = decibels[i];
+    if (v !== db) { db = v; rapport = depuisDb(v); }
+    rapports[i] = rapport;
+  }
+  return rapports;
+}

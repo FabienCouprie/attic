@@ -6,6 +6,7 @@
 import { estCourbe, progressionPour, valeurA, valeursParametre } from "./courbe";
 import { cyclesAccumules, formeLfo, frequencesModulees } from "./lfo";
 import { formeOndeDepuisTimbre } from "./timbres";
+import { float64Depuis } from "./boucle-de-tableau";
 
 export function amplitudeVibrato(cents: number, frequence: number, sr: number): number {
   const k = Math.sinh((Math.max(0, cents) * Math.LN2) / 1200);
@@ -113,7 +114,7 @@ export function tremolo(
     const u = cyclesAccumules(valeursParametre(courbeFrequence, a.length, freq, {
       min: bornesFrequence.min, max: bornesFrequence.max, ...progressionPour({ unite: "Hz" }),
     }), sr);
-    const lfo = Float64Array.from(u, (x) => formeLfo(forme, x));
+    const lfo = float64Depuis(u, (x) => formeLfo(forme, x));
     for (let c = 0; c < a.numberOfChannels; c++) {
       const src = a.getChannelData(c);
       const dst = resultat.getChannelData(c);
