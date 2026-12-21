@@ -38,7 +38,7 @@ export interface PieceEnSignes {
 }
 
 /** Ce qu'un pas reçoit : les jetons lus, pour chacun celui qui suit, et le jeu des notes finies. */
-export interface Lot { jetons: Uint32Array; cibles: Uint32Array; jeux?: Float32Array }
+export interface Lot { jetons: Uint32Array; cibles: Uint32Array; jeux?: Float32Array; /** De quoi tirer l'idée de chaque extrait. */ graine: number }
 
 /** Un extrait : les mesures `debut` à `fin` (exclue) d'une pièce. */
 export interface Extrait { piece: number; debut: number; fin: number }
@@ -121,7 +121,8 @@ export function monterLot(
       cibles[i * rangee + j] = suivant + (deLaFiche && poidsDeLaFiche > 1 ? Math.min(65535, Math.round(poidsDeLaFiche)) * 65536 : 0);
     }
   });
-  return { jetons, cibles, ...(jeux ? { jeux } : {}) };
+  // LE HASARD DE L'IDÉE SE TIRE EN DERNIER : les demandes d'un lot ne dépendent pas de lui.
+  return { jetons, cibles, ...(jeux ? { jeux } : {}), graine: r ? Math.floor(r() * 2 ** 32) : 1 };
 }
 
 /** L'ordre des extraits d'une passe : tous une fois, mélangés, et toujours de même pour une graine donnée. */

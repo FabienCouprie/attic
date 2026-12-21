@@ -9,6 +9,7 @@
 // posé sur le même corpus avec les mêmes réglages, repart du même point.
 
 import { creerAleatoire } from "../../core/hasard";
+import { COUCHES_DE_LECTURE } from "./idee";
 import { normale, SORTIES_DU_JEU } from "./jeu";
 import type { FormeModele, TailleModele } from "./modele-valeur";
 
@@ -24,7 +25,7 @@ export const TAILLES: Record<TailleModele, Omit<FormeModele, "contexte">> = {
 /** Les mémoires offertes, en signes. L'attention de chaque signe à tous les autres coûte leur carré. */
 export const CONTEXTES = [256, 512, 1024].map(String);
 
-/** Un poids du modèle : son nom, son compte, l'écart de son tirage (0 : il part à un), et s'il décroît. */
+/** Un poids du modèle : son nom, son compte, l'écart de son tirage (0 : il part à un ; `RIEN` : à presque zéro), et s'il décroît. */
 export interface PoidsDuModele {
   nom: string;
   nombre: number;
@@ -32,26 +33,36 @@ export interface PoidsDuModele {
   decroit: boolean;
 }
 
+const RIEN = 1e-9;
+/** Ce qui distingue, dans les noms, les couches qui lisent l'idée de celles qui composent. */
+export const LECTURE = "lire.";
+
 /** Tous les poids d'un modèle de `mots` jetons, dans l'ordre du fichier. */
 export function poidsDuModele(f: FormeModele, mots: number): PoidsDuModele[] {
   const d = f.largeur, s = 0.02, sortie = s / Math.sqrt(2 * f.couches);
   const p = (nom: string, nombre: number, ecart: number, decroit: boolean): PoidsDuModele => ({ nom, nombre, ecart, decroit });
+  const blocs = (n: number, avant = "") => Array.from({ length: n }, (_, i) => [
+    p(`${avant}gainA.${i}`, d, 0, false),
+    p(`${avant}question.${i}`, d * d, s, true),
+    p(`${avant}cle.${i}`, d * d, s, true),
+    p(`${avant}valeur.${i}`, d * d, s, true),
+    p(`${avant}rendu.${i}`, d * d, sortie, true),
+    p(`${avant}gainB.${i}`, d, 0, false),
+    p(`${avant}monte.${i}`, 4 * d * d, s, true),
+    p(`${avant}descend.${i}`, 4 * d * d, sortie, true),
+  ]).flat();
   return [
     p("table", mots * d, s, false),
     p("places", f.contexte * d, s, false),
     p("gainFinal", d, 0, false),
-    ...Array.from({ length: f.couches }, (_, i) => [
-      p(`gainA.${i}`, d, 0, false),
-      p(`question.${i}`, d * d, s, true),
-      p(`cle.${i}`, d * d, s, true),
-      p(`valeur.${i}`, d * d, s, true),
-      p(`rendu.${i}`, d * d, sortie, true),
-      p(`gainB.${i}`, d, 0, false),
-      p(`monte.${i}`, 4 * d * d, s, true),
-      p(`descend.${i}`, 4 * d * d, sortie, true),
-    ]).flat(),
+    ...blocs(f.couches),
     // LES POIDS DU JEU VIENNENT EN DERNIER : le reste d'un modèle probabiliste a les poids de départ du simple.
     ...(f.jeu ? [p("jeuLu", 2 * d, s, false), p("jeuRendu", d * SORTIES_DU_JEU, s, false)] : []),
+    // Le petit réseau qui lit l'idée dans la pièce, puis ce qui la résume, son échelle, et ce qui la rend aux notes.
+    // L'IDÉE PART PRESQUE MUETTE. Rendue aussi fort que les signes, elle en couvrait la voix à chaque place, et le modèle
+    // apprenait deux fois moins bien : 0,34 à la validation contre 0,14 pour le simple, mesuré le 2026-12-21.
+    // L'ÉCHELLE ET CE QUE LA FICHE FAIT ATTENDRE NE S'APPRENNENT PAS : ils se relèvent lot après lot, et se gardent avec le reste.
+    ...(f.idee ? [...blocs(COUCHES_DE_LECTURE, LECTURE), p("gainIdee", d, 0, false), p("ideeLue", d * f.idee, s, false), p("ideeEchelle", (1 + f.idee) * f.idee, 0, false), p("ideeAttendue", mots * f.idee, RIEN, false), p("ideeRendue", f.idee * d, s / 20, false)] : []),
   ];
 }
 
@@ -90,9 +101,8 @@ export function poidsDeDepart(f: FormeModele, mots: number, graine: number): Flo
  */
 export function etendreLesPoids(f: FormeModele, avant: number, apres: number, poids: Float32Array, graine: number): Float32Array {
   if (apres === avant) return poids.slice();
-  const neufs = poidsDeDepart(f, apres, graine);
-  neufs.set(poids.subarray(0, avant * f.largeur), 0);
-  neufs.set(poids.subarray(avant * f.largeur), apres * f.largeur);
+  const neufs = poidsDeDepart(f, apres, graine), places = vuesDesPoids(f, apres, neufs);
+  for (const [nom, sus] of vuesDesPoids(f, avant, poids)) places.get(nom)!.set(sus);
   return neufs;
 }
 

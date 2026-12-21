@@ -20,7 +20,7 @@ import { depotDeModeles, type DepotDeModeles } from "./modeles-sur-disque";
 
 const TRAVAIL = "D:/travail";
 const aBlanc: ModeleMidi = { nom: "", taille: "petite", forme: { ...TAILLES.petite, contexte: 256 }, graine: 1, appris: null };
-let corpus: Corpus, appris: ApprentissageEnCours, modele: ModeleQuiSait, probabiliste: ModeleQuiSait;
+let corpus: Corpus, appris: ApprentissageEnCours, modele: ModeleQuiSait, probabiliste: ModeleQuiSait, variationnel: ModeleQuiSait;
 
 const def = (id: string) => registre.trouverDef(id) as unknown as FicheLancable;
 const lancer = (id: string, reglages: Record<string, string | number> = {}, entrees: unknown[] = []) =>
@@ -43,6 +43,9 @@ beforeAll(async () => {
   appris = await apprendre("exercices", aBlanc, corpus);
   modele = appris.modele;
   probabiliste = (await apprendre("à la main", { ...aBlanc, forme: { ...aBlanc.forme, jeu: true } }, etiquete(true))).modele;
+  variationnel = (await apprendre("à idées", { ...aBlanc, forme: { ...aBlanc.forme, idee: 16 } }, corpus)).modele;
+  // Les poids du départ sont presque nuls, et l'idée n'y pèse rien : agrandis, elle se voit dans les notes.
+  variationnel.appris.poids = variationnel.appris.poids.map((x) => (Math.abs(x) < 0.5 ? x * 6 : x));
   const disque = new Map<string, Uint8Array>();
   vi.stubGlobal("window", { api: {
     ecrireFichier: async (c: string, d: unknown) => { disque.set(c, typeof d === "string" ? new TextEncoder().encode(d) : new Uint8Array(d as Uint8Array)); return c; },
@@ -123,6 +126,48 @@ describe("« Composer avec un modèle »", () => {
     // La fantaisie élargit la loi montrée, et non sa moyenne.
     const large = (r: typeof simple) => notes(r)[0].lois!.force[1];
     expect(large(droit)).toBeLessThan(large(prob) / 4);
+  });
+
+  it("tire l'idée d'un numéro : le garder garde le caractère, en changer change la pièce", async () => {
+    const jouer = (reglages: Record<string, number>) => lancer("composer-modele", { Graine: 7, Mesures: 3, "Graine de l'idée": 4, Demande: "une valse lente", ...reglages }, [variationnel]);
+    const r = await jouer({}), octets = async (x: typeof r) => [...new Uint8Array(await (x.valeurs[0] as File).arrayBuffer())];
+    expect(r.erreurRendue, r.message).toBe(false);
+    expect(r.message).toContain("graine 7 · idée 4");
+    expect(String(r.valeurs[1])).toMatch(/^idée : 4$/m);
+    expect((r.affichage as unknown as AffichageDuJeu).idee).toHaveLength(16);
+    expect(await octets(await jouer({}))).toEqual(await octets(r));
+    const autre = await jouer({ "Graine de l'idée": 5 });
+    expect(await octets(autre)).not.toEqual(await octets(r));
+    expect((autre.affichage as unknown as AffichageDuJeu).idee).not.toEqual((r.affichage as unknown as AffichageDuJeu).idee);
+    // À force nulle, l'idée ne compte plus : deux idées rendent la même pièce. Plus forte, elle en rend une autre.
+    const force = async (f: number, idee: number) => octets(await jouer({ "Force de l'idée": f, "Graine de l'idée": idee }));
+    expect(await force(0, 4)).toEqual(await force(0, 5));
+    expect(await force(3, 4)).toEqual(await octets(r));
+    expect(await force(6, 4)).not.toEqual(await octets(r));
+    // À zéro, une idée neuve, dont le message donne le numéro.
+    expect((await jouer({ "Graine de l'idée": 0 })).message).toMatch(/ · idée [1-9]\d*/);
+  });
+
+  it("lit l'idée dans une pièce branchée, et va de l'une à l'autre", async () => {
+    const piece = async (demande: string, idee: number) => (await lancer("composer-modele", { Graine: idee, Mesures: 6, "Graine de l'idée": idee, Demande: demande }, [variationnel])).valeurs[0];
+    const [a, b] = [await piece("une valse à la flûte", 1), await piece("un tango mineur", 2)];
+    const jouer = async (entrees: unknown[], part: number) => {
+      const r = await lancer("composer-modele", { Graine: 7, Mesures: 2, "Graine de l'idée": 4, "De A à B": part }, [variationnel, "une valse", ...entrees]);
+      expect(r.erreurRendue, r.message).toBe(false);
+      return { idee: (r.affichage as unknown as AffichageDuJeu).idee!, message: r.message };
+    };
+    const [deA, deB, milieu, loin, tiree] = [await jouer([a], 0), await jouer([a, b], 100), await jouer([a, b], 50), await jouer([a], 100), await jouer([], 0)];
+    expect([deA.message, milieu.message, loin.message]).toEqual([expect.stringContaining("idée de la pièce A"), expect.stringContaining("idée à 50 % du chemin de A à B"), expect.stringContaining("idée à 100 % du chemin de la pièce A à l'idée 4")]);
+    expect(deA.idee).not.toEqual(deB.idee);
+    milieu.idee.forEach((x, i) => expect(x).toBeCloseTo((deA.idee[i] + deB.idee[i]) / 2, 5));
+    loin.idee.forEach((x, i) => expect(x).toBeCloseTo(tiree.idee[i], 5));
+  });
+
+  it("dit qu'une pièce branchée ne sert pas à un modèle sans idée, et refuse ce qui n'est pas un MIDI", async () => {
+    const midi = (await composer({ Demande: "une valse" })).valeurs[0], vaine = await lancer("composer-modele", { Graine: 7, Mesures: 2 }, [modele, "une valse", midi]);
+    expect([vaine.erreurRendue, vaine.message]).toEqual([false, expect.stringContaining("⚠ ce modèle n'a pas d'idée")]);
+    const faux = await lancer("composer-modele", { Graine: 7, Mesures: 2 }, [variationnel, "une valse", new File(["rien"], "x.mid")]);
+    expect([faux.erreurRendue, faux.message]).toEqual([true, expect.stringContaining("« Pièce A » n'est pas un MIDI lisible")]);
   });
 
   it("refuse un modèle à blanc", async () => {

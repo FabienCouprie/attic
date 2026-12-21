@@ -45,6 +45,20 @@ function Bande({ notes, quoi, fin, vise }: { notes: readonly Note[]; quoi: Quoi;
   );
 }
 
+/** Les nombres de l'idée, de −3 à 3 : deux pièces nées de deux idées se distinguent d'un coup d'œil. */
+function Idee({ nombres }: { nombres: readonly number[] }) {
+  const { t } = useI18n(), pas = L / nombres.length, y = (v: number) => 18 - Math.max(-3, Math.min(3, v)) * 5.4;
+  return (
+    <section>
+      <h4>{t("modele.idee.nombres")}</h4>
+      <svg viewBox={`0 0 ${L} 36`} className="attic-modele-courbes" role="img" aria-label={`${t("modele.idee.nombres")} : ${nombres.map((v) => v.toFixed(1)).join(" ; ")}`}>
+        <line x1={0} x2={L} y1={18} y2={18} className="attic-modele-grille" />
+        {nombres.map((v, i) => <rect key={i} x={i * pas + pas * 0.2} width={pas * 0.6} y={Math.min(18, y(v))} height={Math.max(1, Math.abs(y(v) - 18))} rx={1.5} className="attic-modele-idee"><title>{v.toFixed(2)}</title></rect>)}
+      </svg>
+    </section>
+  );
+}
+
 export function VueJeuCompose({ data }: VueProps) {
   const { t } = useI18n(), a = affichageDe<AffichageDuJeu>(data), [choisie, setChoisie] = useState(0), [rang, setRang] = useState<number | null>(null);
   const voix = a?.voix?.[Math.min(choisie, (a.voix.length || 1) - 1)];
@@ -61,6 +75,7 @@ export function VueJeuCompose({ data }: VueProps) {
   };
   return (
     <div className="attic-modele nodrag nowheel" onPointerDown={(e) => e.stopPropagation()}>
+      {a.idee && <Idee nombres={a.idee} />}
       <div className="attic-modele-voix">
         {a.voix.map((v, i) => <button key={v.nom} type="button" aria-pressed={v === voix} onClick={() => { setChoisie(i); setRang(null); }}>{v.nom}</button>)}
       </div>

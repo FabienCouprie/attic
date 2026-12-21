@@ -90,7 +90,7 @@ export type AffichageDeLApprentissage = {
   /** Ce que le nœud fait, ou pourquoi il s'est arrêté. */
   etat: Etape | "boucle" | Fin;
   /** Les deux courbes : la perte sur l'apprentissage, et celle sur la validation. */
-  courbe: { passe: number; apprentissage: number; validation: number; jeu?: Jeu }[];
+  courbe: { passe: number; apprentissage: number; validation: number; jeu?: Jeu; /** Ce que l'idée d'une pièce en dit, en bits. */ idee?: number }[];
   /** Le rang du point gardé : la plus basse validation. */
   meilleur: number;
   /** Les passes demandées, au bout de l'axe. */
@@ -107,6 +107,8 @@ export type AffichageDuBilan = Pick<BilanDEpreuve, "demandes" | "entieres" | "li
  * millisecondes ; les lois, une moyenne et un écart chacune, viennent d'un transformeur probabiliste.
  */
 export type AffichageDuJeu = {
+  /** Les nombres de l'idée, pour un transformeur variationnel. */
+  idee?: number[];
   voix: { nom: string; notes: { t: number; force: number; retard: number; lois?: { force: [number, number]; retard: [number, number] } }[] }[];
 };
 

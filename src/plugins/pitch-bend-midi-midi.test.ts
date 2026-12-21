@@ -73,6 +73,7 @@ const EPROUVES: Record<string, Cas> = {
 
 /** Les composants dont les notes sorties ne viennent pas d'une note reçue, et pourquoi. */
 const EXEMPTES: Record<string, string> = {
+  "composer-modele": "il compose des notes neuves ; une pièce branchée n'y donne que son caractère",
   "markov-midi": "il engendre des notes neuves, dont la hauteur ne vient pas d'une note reçue",
   "serie-dodecaphonique": "il engendre une série neuve des classes de hauteurs reçues",
   "tonnetz": "le MIDI n'y sert qu'à reconnaître l'accord de départ ; les notes jouées sont neuves",

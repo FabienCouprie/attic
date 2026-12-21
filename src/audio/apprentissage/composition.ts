@@ -10,51 +10,36 @@
 // extraits du corpus lui ont appris (`suites.ts`).
 
 import type { FormeModele } from "./configuration";
-import { vuesDesPoids } from "./configuration";
+import { LECTURE, vuesDesPoids } from "./configuration";
 import { Grammaire, type Contraintes } from "./grammaire";
+import { aLEchelle, appuyer, COUCHES_DE_LECTURE, ouvreLesNotes, signesDits } from "./idee";
 import { reduire, SANS_JEU, SORTIES_DU_JEU, surpriseDuJeu, tirerLeJeu, type JeuDeNote } from "./jeu";
 import { FIN, SUITE, type Codeur } from "./vocabulaire";
 
-/** Un modèle prêt à lire et à prédire, un signe à la fois. */
-export class Lecteur {
-  readonly forme: FormeModele;
-  readonly mots: number;
-  /** Les deux lois du dernier signe lu : elles ne valent que s'il finit une note, chez un transformeur probabiliste. */
-  readonly loisDuJeu = new Float32Array(SORTIES_DU_JEU);
+/** Une suite de blocs qui lit une ligne à la fois, en gardant les clés et les valeurs de chaque attention. */
+class Traversee {
   private readonly w: Map<string, Float32Array>;
+  private readonly prefixe: string;
   private readonly cles: Float32Array[];
   private readonly valeurs: Float32Array[];
-  private place = 0;
+  private readonly d: number;
+  private readonly h: number;
 
-  constructor(forme: FormeModele, mots: number, poids: Float32Array) {
-    this.forme = forme;
-    this.mots = mots;
-    this.w = vuesDesPoids(forme, mots, poids);
-    const n = forme.contexte * forme.largeur;
-    this.cles = Array.from({ length: forme.couches }, () => new Float32Array(n));
-    this.valeurs = Array.from({ length: forme.couches }, () => new Float32Array(n));
+  constructor(forme: FormeModele, w: Map<string, Float32Array>, couches: number, prefixe = "") {
+    const n = forme.contexte * forme.largeur, caches = () => Array.from({ length: couches }, () => new Float32Array(n));
+    this.w = w; this.prefixe = prefixe; this.d = forme.largeur; this.h = forme.tetes;
+    this.cles = caches(); this.valeurs = caches();
   }
 
-  /** Combien de signes ont été lus depuis le départ. */
-  get lus(): number { return this.place; }
-  recommencer(): void { this.place = 0; }
-
-  /**
-   * Lit un signe, et rend la note que le modèle donne à chaque signe qui pourrait suivre. `force` et `retard`
-   * sont ceux de la note que le signe d'avant a finie, en unités réduites.
-   */
-  lire(signe: number, force = 0, retard = 0): Float32Array {
-    const { largeur: d, tetes: h, couches } = this.forme, dh = d / h, p = this.place++, w = this.w;
-    if (p >= this.forme.contexte) throw new Error("le modèle ne voit pas plus loin");
-    const x = new Float32Array(d), table = w.get("table")!, places = w.get("places")!;
-    for (let i = 0; i < d; i++) x[i] = table[signe * d + i] + places[p * d + i];
-    const lu = w.get("jeuLu"), rendu = w.get("jeuRendu");
-    if (lu && (force || retard)) for (let i = 0; i < d; i++) x[i] += force * lu[i] + retard * lu[d + i];
-    for (let c = 0; c < couches; c++) {
-      const y = norme(x, w.get(`gainA.${c}`)!), k = this.cles[c], v = this.valeurs[c];
-      const q = produit(y, w.get(`question.${c}`)!, d, new Float32Array(d));
-      produit(y, w.get(`cle.${c}`)!, d, k.subarray(p * d, p * d + d));
-      produit(y, w.get(`valeur.${c}`)!, d, v.subarray(p * d, p * d + d));
+  /** Fait passer la ligne `x`, de la place `p`, par tous les blocs, sur place. */
+  passer(x: Float32Array, p: number): void {
+    const { d, h } = this, dh = d / h;
+    for (let c = 0; c < this.cles.length; c++) {
+      const w = (nom: string) => this.w.get(`${this.prefixe}${nom}.${c}`)!;
+      const y = norme(x, w("gainA")), k = this.cles[c], v = this.valeurs[c];
+      const q = produit(y, w("question"), d, new Float32Array(d));
+      produit(y, w("cle"), d, k.subarray(p * d, p * d + d));
+      produit(y, w("valeur"), d, v.subarray(p * d, p * d + d));
       const s = new Float32Array(d), a = new Float32Array(p + 1);
       for (let t = 0; t < h; t++) {
         const b = t * dh;
@@ -71,12 +56,89 @@ export class Lecteur {
           for (let i = 0; i < dh; i++) s[b + i] += z * v[j * d + b + i];
         }
       }
-      ajouter(x, produit(s, w.get(`rendu.${c}`)!, d, new Float32Array(d)));
-      const m = produit(norme(x, w.get(`gainB.${c}`)!), w.get(`monte.${c}`)!, 4 * d, new Float32Array(4 * d));
+      ajouter(x, produit(s, w("rendu"), d, new Float32Array(d)));
+      const m = produit(norme(x, w("gainB")), w("monte"), 4 * d, new Float32Array(4 * d));
       for (let i = 0; i < m.length; i++) if (m[i] < 0) m[i] = 0;
-      ajouter(x, produit(m, w.get(`descend.${c}`)!, d, new Float32Array(d)));
+      ajouter(x, produit(m, w("descend"), d, new Float32Array(d)));
     }
+  }
+}
+
+/** Un modèle prêt à lire et à prédire, un signe à la fois. */
+export class Lecteur {
+  readonly forme: FormeModele;
+  readonly mots: number;
+  /** Les deux lois du dernier signe lu : elles ne valent que s'il finit une note, chez un transformeur probabiliste. */
+  readonly loisDuJeu = new Float32Array(SORTIES_DU_JEU);
+  private readonly w: Map<string, Float32Array>;
+  private readonly corps: Traversee;
+  private place = 0;
+  /** Ce que l'idée ajoute à chaque choix, une fois les notes ouvertes ; ce qu'elle pèse de plus sur chaque signe, si on l'appuie ; et si l'on y est. */
+  private pensee: Float32Array | null = null;
+  private appui: Float32Array | null = null;
+  private dansLesNotes = false;
+
+  constructor(forme: FormeModele, mots: number, poids: Float32Array) {
+    this.forme = forme;
+    this.mots = mots;
+    this.w = vuesDesPoids(forme, mots, poids);
+    this.corps = new Traversee(forme, this.w, forme.couches);
+  }
+
+  /** Combien de signes ont été lus depuis le départ. */
+  get lus(): number { return this.place; }
+  recommencer(): void { this.place = 0; this.dansLesNotes = false; }
+
+  /**
+   * Donne au modèle l'idée de la pièce, ou la lui retire : elle vaut jusqu'à la suivante. À force un, elle pèse comme
+   * pendant l'apprentissage ; au-delà, elle ne pèse plus qu'entre les signes plausibles (`appuyer`).
+   */
+  penser(idee: Float32Array | null, force = 1): void {
+    const d = this.forme.largeur, table = this.w.get("table")!;
+    const pensee = idee && this.forme.idee ? produit(idee.map((x) => Math.min(1, force) * x), this.w.get("ideeRendue")!, d, new Float32Array(d)) : null;
+    this.pensee = pensee;
+    this.appui = pensee && force > 1 ? new Float32Array(this.mots).map((_, v) => (force - 1) * pensee.reduce((s, x, i) => s + x * table[v * d + i], 0)) : null;
+  }
+
+  private plonger(signe: number, p: number): Float32Array {
+    const d = this.forme.largeur, x = new Float32Array(d), table = this.w.get("table")!, places = this.w.get("places")!;
+    for (let i = 0; i < d; i++) x[i] = table[signe * d + i] + places[p * d + i];
+    return x;
+  }
+
+  /** L'idée d'un extrait, là où se rangent celles que l'on tire. */
+  lireLIdee(suite: readonly number[]): Float32Array { return aLEchelle(this.resumer(suite), this.w.get("ideeEchelle")!); }
+
+  /** Ce que le petit réseau tire d'un extrait entier, moins ce que sa fiche en faisait attendre, avant de le ramener à l'échelle des autres. */
+  resumer(suite: readonly number[]): Float32Array {
+    const d = this.forme.largeur, n = this.forme.idee!, t = new Traversee(this.forme, this.w, COUCHES_DE_LECTURE, LECTURE), resume = new Float32Array(d), gain = this.w.get("gainIdee")!;
+    let notes = 0;
+    suite.slice(0, this.forme.contexte).forEach((signe, p) => {
+      const x = this.plonger(signe, p);
+      t.passer(x, p);
+      if (!notes && !ouvreLesNotes(signe)) return;
+      notes++;
+      ajouter(resume, norme(x, gain));
+    });
+    const lue = produit(resume.map((x) => x / Math.max(1, notes)), this.w.get("ideeLue")!, n, new Float32Array(n));
+    const attendue = produit(signesDits(suite, suite.length, this.mots), this.w.get("ideeAttendue")!, n, new Float32Array(n));
+    return lue.map((x, i) => x - attendue[i]);
+  }
+
+  /**
+   * Lit un signe, et rend la note que le modèle donne à chaque signe qui pourrait suivre. `force` et `retard`
+   * sont ceux de la note que le signe d'avant a finie, en unités réduites.
+   */
+  lire(signe: number, force = 0, retard = 0): Float32Array {
+    const d = this.forme.largeur, p = this.place++, w = this.w, table = w.get("table")!;
+    if (p >= this.forme.contexte) throw new Error("le modèle ne voit pas plus loin");
+    const x = this.plonger(signe, p);
+    this.dansLesNotes ||= ouvreLesNotes(signe);
+    const lu = w.get("jeuLu"), rendu = w.get("jeuRendu");
+    if (lu && (force || retard)) for (let i = 0; i < d; i++) x[i] += force * lu[i] + retard * lu[d + i];
+    this.corps.passer(x, p);
     const z = norme(x, w.get("gainFinal")!), notes = new Float32Array(this.mots);
+    if (this.pensee && this.dansLesNotes) ajouter(z, this.pensee);
     if (rendu) produit(z, rendu, SORTIES_DU_JEU, this.loisDuJeu);
     for (let j = 0; j < this.mots; j++) {
       let u = 0;
@@ -84,6 +146,7 @@ export class Lecteur {
       for (let i = 0; i < d; i++) u += z[i] * table[b + i];
       notes[j] = u;
     }
+    if (this.appui && this.dansLesNotes) appuyer(notes, this.appui);
     return notes;
   }
 }
@@ -154,6 +217,9 @@ export interface DemandeDeComposition {
   phrase: string;
   contraintes?: Contraintes;
   fantaisie: number;
+  /** L'idée de la pièce, pour un transformeur variationnel, et combien elle penche les choix. */
+  idee?: Float32Array;
+  force?: number;
   /** Combien de signes le modèle a appris à voir : au-delà, ses places n'ont jamais servi. */
   vus: number;
 }
@@ -168,6 +234,7 @@ export interface Composition { suite: number[]; jeux?: (JeuDeNote | undefined)[]
 export function composer(l: Lecteur, co: Codeur, o: DemandeDeComposition, r: () => number, progres?: (mesures: number) => void): Composition {
   const fenetre = Math.min(o.vus, l.forme.contexte), grammaire = new Grammaire(co, o.contraintes);
   const demande = co.demande(o.phrase).slice(-Math.floor(fenetre / 4));
+  l.penser(o.idee ?? null, o.force);
   let notes = lireLaSuite(l, demande), dernieres = 0;
   const suite: number[] = [], jeux: (JeuDeNote | undefined)[] = [];
   const rendre = (s: number[]): Composition => ({ suite: s, ...(l.forme.jeu ? { jeux: jeux.slice(0, s.length) } : {}) });
