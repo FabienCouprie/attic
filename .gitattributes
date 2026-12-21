@@ -27,3 +27,4 @@
 *.onnx binary
 *.sf2 binary
 *.bin binary
+*.pdf binary
