@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ErreurAnnulation, estAnnulation } from "./annulation";
 import { annoterValeursInconnues, contexteDePasse, executerEtRecueillir } from "./contexte-de-passe";
 import { configurerServicesDomaine, oublierServicesDomaine } from "./services-domaine";
-import { resoudreEntree, valeursEntrantes } from "./graphe";
+import { empreinteSorties, resoudreEntree, valeursEntrantes } from "./graphe";
 import type { AreteG } from "./meta";
 import type { ParametreDef } from "./types";
 
@@ -128,6 +128,23 @@ describe("le contexte d'une passe", () => {
     expect(n.ctx.sortieBranchee!(1)).toBe(true);
     expect(n.aConsulteSesSorties()).toBe(true);
   });
+
+  it.each([["absente", undefined], ["nulle", null]] as const)(
+    "UNE SORTIE À POIGNÉE %s EST LA SORTIE 0, pour la question des sorties, la clé et la valeur reçue",
+    (_, poignee) => {
+      // Relevé le 2026-12-20 par une sonde du moteur : `resoudreEntree` donnait à l'aval la sortie 0
+      // d'un câble sans `sourceHandle`, et `sortieBranchee(0)` répondait non à la source, qui ne la
+      // calculait pas : l'aval recevait `null`. Les trois lecteurs disent maintenant la même sortie.
+      const aretes = [{ id: "e", source: "n", target: "s", sourceHandle: poignee, targetHandle: "in:0" } as AreteG];
+      const n = contexteDePasse<unknown, null>({
+        noeud: noeud({}), aretes, resultats: new Map(), runtime: null, repertoireTravail: "W",
+        trouverDef, canoniser, graineDuNoeud, signal: new AbortController().signal, poserProgression: () => {},
+      });
+      expect([n.ctx.sortieBranchee!(0), n.ctx.sortieBranchee!(1)]).toEqual([true, false]);
+      expect(empreinteSorties("n", aretes)).toBe(empreinteSorties("n", [{ ...aretes[0], sourceHandle: "out:0" }]));
+      expect(resoudreEntree("s", 0, aretes, new Map([["n", [7, 8]]]))).toBe(7);
+    },
+  );
 
   it("un onProgress après annulation lève, avant il pose", () => {
     const controller = new AbortController();
