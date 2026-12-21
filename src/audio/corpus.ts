@@ -44,6 +44,18 @@ export interface PieceDuCorpus {
    * en porte une. Un style appris en a besoin pour écrire les barres et les temps.
    */
   metrique?: string;
+  /**
+   * Ce qu'on sait de la pièce, étiquette par étiquette : « genre » vaut « valse », « tempo » vaut
+   * « lent ». Mesurées sur les notes (`audio/apprentissage/etiquettes.ts`) ou données par la personne.
+   * C'est ce qu'un modèle apprend à lier aux mots d'une demande.
+   */
+  etiquettes?: Record<string, string>;
+  /** Des façons de demander cette pièce, en mots ordinaires. */
+  phrases?: string[];
+  /** Les versions d'une même œuvre portent le même groupe, et un partage ne les sépare jamais. */
+  groupe?: string;
+  /** Le corpus d'où vient la pièce, quand plusieurs ont été réunis. */
+  provenance?: string;
 }
 
 /** Un corpus : des pièces dans un ordre fixe, celui de la lecture ou de la fabrication. */
@@ -54,6 +66,12 @@ export interface Corpus {
    * dernière rend les pièces faites jusqu'à elle. Ce qui coûte, un apprentissage, peut l'attendre.
    */
   enCours?: { piece: number; pieces: number };
+  /** Le nom du corpus, quand il en a un : celui de son dossier, ou de sa fabrication. */
+  nom?: string;
+  /** La langue des étiquettes et des phrases. Absente, le français. */
+  langue?: "fr" | "en";
+  /** La part d'un corpus partagé que celui-ci est : ce qui sert à apprendre, à surveiller ou à éprouver. */
+  part?: "apprentissage" | "validation" | "test";
 }
 
 export function estCorpus(valeur: unknown): valeur is Corpus {

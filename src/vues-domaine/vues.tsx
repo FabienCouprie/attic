@@ -5,9 +5,9 @@
 // « avant » et « après » veulent dire, comment on en trouve une — et la liste ci-dessous, qui nomme
 // des identifiants de composants AUDIO, avec les modules de vues qui vont avec.
 //
-// LE COMPTE SE LIT SUR LE FICHIER, et nulle part ailleurs : **87 entrées**, nommant 91 identifiants
+// LE COMPTE SE LIT SUR LE FICHIER, et nulle part ailleurs : **100 entrées**, nommant 107 identifiants
 // de composants par `parId` — un composant peut porter plusieurs identifiants, par alias —, et
-// **22 modules de vues** importés ci-dessous. Ces chiffres sont ceux de ce fichier-ci : ils ne sont
+// **27 modules de vues** importés ci-dessous. Ces chiffres sont ceux de ce fichier-ci : ils ne sont
 // pas recopiés dans une seconde liste, parce qu'une liste recopiée vieillit.
 //
 // ET CELUI-CI AVAIT VIEILLI QUAND MÊME : il annonçait 81 entrées et 85 identifiants là où le fichier
@@ -52,6 +52,8 @@ import { VueDemonstration, VueFilmApplication, VueModifierTexte, VueSortieTexte,
 import { VueCarteSonore, VueCoordonneesSurCarte, VueCourbe, VueFichierEnregistrable } from "./vues-cartes";
 import { CourbeLibreVue } from "./CourbeLibreVue";
 import { MelangeSoundFontVue } from "./MelangeSoundFontVue";
+import { VueDescriptionCorpus, VuePartageCorpus } from "./VueCorpus";
+import { VueBilanDuModele, VueCourbesDuModele } from "./VueModele";
 import { declarerVues, parId } from "../ui/registre-vues";
 
 // ── Plusieurs pistes sur un axe commun ──
@@ -120,6 +122,10 @@ declarerVues([
   { correspond: parId("vu-metre"), vue: VueVuMetre, position: "avant" },
   { correspond: parId("score-esthetique"), vue: VueEsthetique, position: "avant" },
   { correspond: parId("comparaison-esthetique"), vue: VueComparaisonEsth, position: "avant" },
+  { correspond: parId("decrire-corpus"), vue: VueDescriptionCorpus, position: "avant" },
+  { correspond: parId("partager-corpus"), vue: VuePartageCorpus, position: "avant" },
+  { correspond: parId("apprentissage", "modele-appris"), vue: VueCourbesDuModele, position: "avant" },
+  { correspond: parId("eprouver-modele"), vue: VueBilanDuModele, position: "avant" },
   { correspond: parId("colorsynth"), vue: VueColorSynth, position: "avant" },
   { correspond: parId("generateur-pochette"), vue: VuePochette, position: "avant" },
   { correspond: parId("visualisation-songsee"), vue: VueImageDepuisAudio, position: "avant" },

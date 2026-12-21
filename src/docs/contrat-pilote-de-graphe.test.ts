@@ -316,7 +316,7 @@ describe("le pilote de graphe", () => {
         "journal-de-passe.spec.ts",
         "lecteur-apercu-perdu-dans-application.spec.ts",
         "melange-frequences-dans-application.spec.ts", "melange-soundfont-dans-application.spec.ts",
-        "menu-contextuel-dans-application.spec.ts",
+        "menu-contextuel-dans-application.spec.ts", "modele-midi-dans-application.spec.ts",
         "montage-gains-pistes.spec.ts", "montage-piste-branchee.spec.ts",
         "paquet-attic-dans-application.spec.ts", "partition-guitare-dans-application.spec.ts",
         "partition-piano-dans-application.spec.ts", "prise-midi-dans-application.spec.ts",

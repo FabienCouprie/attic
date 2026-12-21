@@ -342,7 +342,7 @@ export interface PlanDeLaBoucle {
  * statut d'un nœud visible, l'état d'un nœud invisible rattaché au visible qu'il sert, et la fin d'un
  * nœud qui vient de tourner, avec ce que le nœud visible montre, choisi au cœur depuis la pièce P4b.
  */
-export type EvenementDeLaBoucle = Extract<EvenementDuMoteur<unknown>, { genre: "statut" | "statutOmbre" | "noeudFini" }>;
+export type EvenementDeLaBoucle = Extract<EvenementDuMoteur<unknown>, { genre: "statut" | "statutOmbre" | "enDirect" | "noeudFini" }>;
 
 /** Ce que le crochet prête à la boucle. */
 export interface PretsDeLaBoucle<TRuntime> {
@@ -511,6 +511,7 @@ export async function executerLesNoeuds<TRuntime>(
       noeud: node, aretes: aretesG, resultats, noeudsEnErreur, runtime: p.runtime, repertoireTravail: p.repertoireTravail,
       trouverDef, canoniser: p.canoniser, graineDuNoeud: p.graineDuNoeud, signal,
       poserProgression: (msg) => poserStatut(nodeId, "en_cours", msg, true),
+      montrer: (donnees) => { p.emettre({ genre: "enDirect", generation, id: nodeId, donnees }); },
     });
     // Le `try` couvre l'exécuteur ET son retour : ce qui lève dans l'un ou l'autre est l'échec du nœud.
     const quiATourne = { id: nodeId, noeud: node, empreintes: decision.empreintes, aConsulteSesSorties, debut: start };

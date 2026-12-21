@@ -12,6 +12,12 @@
     "entreeRequiseAutre": false
   },
   {
+    "id": "apprentissage",
+    "vue": "VueCourbesDuModele",
+    "entreeAudio": false,
+    "entreeRequiseAutre": true
+  },
+  {
     "id": "arbre-rythmique",
     "vue": "ArbreRythmiqueVue",
     "entreeAudio": false,
@@ -186,6 +192,12 @@
     "entreeRequiseAutre": false
   },
   {
+    "id": "decrire-corpus",
+    "vue": "VueDescriptionCorpus",
+    "entreeAudio": false,
+    "entreeRequiseAutre": true
+  },
+  {
     "id": "demonstration",
     "vue": "VueDemonstration",
     "entreeAudio": false,
@@ -232,6 +244,12 @@
     "vue": "VueADSR",
     "entreeAudio": true,
     "entreeRequiseAutre": false
+  },
+  {
+    "id": "eprouver-modele",
+    "vue": "VueBilanDuModele",
+    "entreeAudio": false,
+    "entreeRequiseAutre": true
   },
   {
     "id": "explorateur-musique",
@@ -348,6 +366,12 @@
     "entreeRequiseAutre": false
   },
   {
+    "id": "modele-appris",
+    "vue": "VueCourbesDuModele",
+    "entreeAudio": false,
+    "entreeRequiseAutre": false
+  },
+  {
     "id": "modifier-texte",
     "vue": "VueModifierTexte",
     "entreeAudio": false,
@@ -394,6 +418,12 @@
     "vue": "VueGout",
     "entreeAudio": false,
     "entreeRequiseAutre": false
+  },
+  {
+    "id": "partager-corpus",
+    "vue": "VuePartageCorpus",
+    "entreeAudio": false,
+    "entreeRequiseAutre": true
   },
   {
     "id": "partition-guitare",

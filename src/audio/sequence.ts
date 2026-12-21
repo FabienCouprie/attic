@@ -90,6 +90,13 @@ export interface InfoVoix {
   nom?: string;
   /** L'écriture mesurée de cette seule voix, en notation de listes. */
   arbre?: string;
+  /**
+   * L'instrument de la voix, par son programme General MIDI, de 0 à 127. Un corpus d'apprentissage en a
+   * besoin (`audio/apprentissage/`) ; les autres traitements l'ignorent.
+   */
+  programme?: number;
+  /** La voix est une batterie : ses hauteurs désignent des tambours, et non des notes. */
+  batterie?: boolean;
 }
 
 /**

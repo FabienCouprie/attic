@@ -78,6 +78,12 @@ export function tailleDefaut(def: FicheUI): { width: number; height: number } {
   if (def.id === "goniometre") return { width: 330, height: 470 };
   if (def.id === "score-esthetique") return { width: 420, height: 380 };
   if (def.id === "comparaison-esthetique") return { width: 380, height: 300 };
+  // Une barre par valeur d'étiquette, et la vue défile au-delà : de quoi lire trois étiquettes sans défiler.
+  if (def.id === "decrire-corpus") return { width: 340, height: 420 };
+  if (def.id === "partager-corpus") return { width: 340, height: 460 };
+  // Les deux courbes, leur légende et l'état : de quoi suivre un apprentissage sans agrandir le nœud.
+  if (def.id === "apprentissage" || def.id === "modele-appris") return { width: 380, height: 400 };
+  if (def.id === "eprouver-modele") return { width: 360, height: 400 };
   if (def.id === "colorsynth") return { width: 280, height: 220 };
   if (def.id === "generateur-pochette") return { width: 300, height: 420 };
   if (VUES_IMAGE.has(def.id)) return { width: 320, height: 320 };

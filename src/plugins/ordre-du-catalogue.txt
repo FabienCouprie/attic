@@ -508,6 +508,17 @@ lire-corpus
 corpus-fabriquer-debut
 corpus-fabriquer-fin
 apprendre-corpus
+corpus-exercice
+lire-corpus-etiquete
+ecrire-corpus-etiquete
+reunir-corpus
+decrire-corpus
+partager-corpus
+modele-a-blanc
+apprentissage
+eprouver-modele
+composer-modele
+modele-appris
 pure-data
 visualisation-songsee
 export-image

@@ -9,7 +9,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 
 - **rendu** : 32 · ne peut pas aller dans un worker, mais ne fige pas
 - **récipient** : 109 · fige, transposable après extraction d'un cœur par voie
-- **pur** : 417 · transposable tel quel
+- **pur** : 419 · transposable tel quel
 
 | module | classe | marqueur |
 | --- | --- | --- |
@@ -224,6 +224,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | egaliseur-parametrique.ts | rendu | OfflineAudioContext |
 | emotion-mesures.ts | pur | — |
 | emotion.ts | recipient | AudioBuffer |
+| empreinte-de-corpus.ts | pur | — |
 | empreinte-wav.ts | recipient | AudioBuffer |
 | enveloppe-de-note.ts | pur | — |
 | enveloppe-tb303.ts | pur | — |

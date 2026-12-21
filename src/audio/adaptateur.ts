@@ -31,7 +31,9 @@ import { estCourbe } from "./courbe";
 import { estObjet } from "./multicanal";
 import { estCercle } from "./cercle";
 import { estSequence } from "./sequence";
+import { estModeleMidi } from "./apprentissage/modele-valeur";
 import { estCorpus } from "./corpus";
+import { empreinteEntiere } from "./empreinte-de-corpus";
 import { estModeleHarmonique } from "./modele-harmonique";
 import { estStyleAppris } from "./text2midi-style-valeur";
 import { estSoundFontAttic } from "./soundfont-attic";
@@ -246,6 +248,17 @@ if (typeof window !== "undefined") {
   // un corpus n'est ni du son ni des notes, c'est ce que « Composer un MIDI » suit en écrivant. Voir
   // `audio/text2midi-style.ts`.
   registre.enregistrerTypeFlux({ id: "style-appris", couleur: "#b4c3ff", forme: "losange", libelle: "Style appris", estDuType: estStyleAppris });
+  // CITRON VERT TRÈS PÂLE ET POINT EN LOSANGE, choisis par la mesure le 2026-12-21 sur les dix-neuf
+  // couleurs du registre et le fond #0f0b17, parmi les teintes de clarté L* 55 au moins, sur une grille de
+  // quinze en quinze.
+  //
+  // LE MEILLEUR EN CIEDE2000 ÉTAIT ENCORE L'OLIVE TERNE (#968700), à 20,5 du MIDI, écarté comme pour le
+  // style appris : il voisine avec l'accordage, un losange lui aussi. Celle-ci est à 18,7 de l'objet, dont
+  // le point est rond, et à 20,7 du plus proche losange. C'est la plus claire, L* 96, et la plus loin
+  // de toutes en CIE76, la mesure du garde : 39,6.
+  //
+  // LE LOSANGE est celui de ce qu'on applique et qu'on n'entend pas. Voir `audio/apprentissage/modele.ts`.
+  registre.enregistrerTypeFlux({ id: "modele-midi", couleur: "#e1ffb4", forme: "losange", libelle: "Modèle MIDI", estDuType: estModeleMidi });
 
 let domaine: Promise<void> | null = null;
 
@@ -292,9 +305,11 @@ configurerServicesDomaine({
   // Les trois nombres qui font qu'un tampon est celui-là et pas un autre. Deux sons différents de
   // mêmes dimensions ont la même empreinte, et c'est assumé : le cœur ne lit pas les échantillons.
   // La remarque est écrite en tête de `core/cache-execution.ts`.
+  // Un corpus et un modèle appris, eux, se lisent en entier, sans en écrire le texte : voir
+  // `audio/empreinte-de-corpus.ts`.
   empreinte: (v) => (typeof AudioBuffer !== "undefined" && v instanceof AudioBuffer
     ? `AudioBuffer(${v.length},${v.sampleRate},${v.numberOfChannels})`
-    : null),
+    : estCorpus(v) ? `Corpus(${empreinteEntiere(v)})` : estModeleMidi(v) ? `ModeleMidi(${empreinteEntiere(v)})` : null),
   nomDeType: (v) => (typeof AudioBuffer !== "undefined" && v instanceof AudioBuffer ? "AudioBuffer" : null),
   // Un tampon ne survit pas à `JSON.stringify` : une sauvegarde doit le dire au lieu de le perdre.
   typesNonSerialisables: ["AudioBuffer"],

@@ -27,6 +27,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { CALCULS_RETIRES, IDS_CALCUL, IDS_CALCUL_DML, PREFIXE_CARTE } from "./parametre-calcul";
+import { PREFIXE_MODELE } from "./modeles-sur-disque";
 import { registre } from "../audio/adaptateur";
 import "./catalogue-pret";
 import "../composition";
@@ -155,8 +156,10 @@ describe("le réglage de périphérique", () => {
     const sansPrefixe = directml.filter((r) => r.p.prefixeMachine !== PREFIXE_CARTE).map((r) => r.id);
     expect(sansPrefixe, "ces nœuds DirectML n'offrent pas les cartes de la machine").toEqual([]);
     // Un autre réglage qui le porterait laisserait passer une valeur que son moteur ne sait pas lire.
+    // LA LISTE DES MODÈLES APPRIS a son préfixe à elle, « modele: », que ce nœud retire avant de lire.
+    const SIEN: Record<string, string> = { "modele-appris : Modèle": PREFIXE_MODELE };
     const ailleurs = fiches().flatMap((d) => ((d as unknown as { parametres?: ParametreDef[] }).parametres ?? [])
-      .filter((p) => p?.prefixeMachine !== undefined && !(p.nom === "Calcul" && SOUS_DIRECTML[d.id]))
+      .filter((p) => p?.prefixeMachine !== undefined && !(p.nom === "Calcul" && SOUS_DIRECTML[d.id]) && SIEN[`${d.id} : ${p.nom}`] !== p.prefixeMachine)
       .map((p) => `${d.id} : ${p.nom}`));
     expect(ailleurs).toEqual([]);
   });

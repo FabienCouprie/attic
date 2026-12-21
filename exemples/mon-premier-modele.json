@@ -1,0 +1,44 @@
+{
+  "nodes": [
+    {
+      "id": "note",
+      "type": "atelier",
+      "position": { "x": 40, "y": -400 },
+      "width": 1560,
+      "height": 330,
+      "data": {
+        "ficheId": "comment",
+        "parametres": {},
+        "nom": "MON PREMIER MODÈLE\n\nCe graphe entraîne un modèle qui compose, depuis rien, et le met à l'épreuve. Il se lit de gauche à droite.\n\n1. « Corpus d'exercice » fabrique mille cinq cents pièces courtes, avec leur genre et trois phrases qui les demandent. « Décrire un corpus » y ajoute ce que les notes disent : tempo, mesure, mode, instrument, batterie.\n2. « Partager un corpus » en fait trois parts : apprentissage, validation, test.\n3. « Modèle à blanc » ne sait rien. « Apprentissage » en prend une copie, lui fait lire la première part six fois, et surveille la seconde. Les deux courbes descendent ensemble : il apprend. Le modèle est enregistré sous le nom « mon-premier-modele ».\n4. « Éprouver un modèle » lui donne les demandes de la troisième part, qu'il n'a jamais lue, et compte ce que ses notes tiennent.\n5. « Composer avec un modèle » lui demande une pièce. La fiche dit ce qu'il a compris et ce qu'il a joué.\n\nLe calcul demande une carte graphique : deux à trois minutes sur une carte de jeu, bien plus sur la puce d'un portable. Au lancement suivant, le modèle est relu, et rien ne se recalcule.\n\nPour voir un modèle retenir par cœur : 60 pièces, 200 passes, un autre nom. La validation remonte, et le calcul s'arrête de lui-même.",
+        "nomEn": "MY FIRST MODEL\n\nThis graph trains a model that composes, from nothing, and puts it to the test. It reads from left to right.\n\n1. « Practice Corpus » makes fifteen hundred short pieces, with their genre and three phrases that ask for them. « Describe a Corpus » adds what the notes tell: tempo, time signature, mode, instrument, drums.\n2. « Split a Corpus » makes three parts of it: training, validation, test.\n3. « Blank Model » knows nothing. « Training » takes a copy of it, has it read the first part six times, and watches the second. The two curves go down together: it is learning. The model is saved under the name « mon-premier-modele ».\n4. « Test a Model » gives it the requests of the third part, which it has never read, and counts what its notes hold.\n5. « Compose with a Model » asks it for a piece. The card tells what it understood and what it played.\n\nThe computation needs a graphics card: two to three minutes on a gaming card, far more on the chip of a laptop. On the next run, the model is read back, and nothing is computed again.\n\nTo see a model learn by heart: 60 pieces, 200 epochs, another name. The validation rises, and the computation stops by itself."
+      }
+    },
+    { "id": "exercice", "type": "atelier", "position": { "x": 40, "y": 0 }, "data": { "ficheId": "corpus-exercice", "parametres": { "Pièces": 1500, "Graine": 1 } } },
+    { "id": "decrire", "type": "atelier", "position": { "x": 380, "y": 0 }, "data": { "ficheId": "decrire-corpus", "parametres": {} } },
+    { "id": "partager", "type": "atelier", "position": { "x": 780, "y": 0 }, "data": { "ficheId": "partager-corpus", "parametres": { "Graine": 1 } } },
+    { "id": "blanc", "type": "atelier", "position": { "x": 780, "y": 900 }, "data": { "ficheId": "modele-a-blanc", "parametres": { "Taille": "moyenne", "Graine": 1 } } },
+    { "id": "apprendre", "type": "atelier", "position": { "x": 1200, "y": 0 }, "data": { "ficheId": "apprentissage", "parametres": { "Nom": "mon-premier-modele", "Passes": 6, "Graine": 1 } } },
+    { "id": "eprouver", "type": "atelier", "position": { "x": 1660, "y": 0 }, "data": { "ficheId": "eprouver-modele", "parametres": { "Demandes": 60, "Graine": 1 } } },
+    { "id": "demande", "type": "atelier", "position": { "x": 1200, "y": 620 }, "data": { "ficheId": "source-texte", "parametres": { "Texte": "une valse lente en mineur à la trompette" } } },
+    { "id": "composer", "type": "atelier", "position": { "x": 1660, "y": 520 }, "data": { "ficheId": "composer-modele", "parametres": { "Tonique": "9", "Graine": 3 } } },
+    { "id": "ecoute", "type": "atelier", "position": { "x": 2080, "y": 520 }, "data": { "ficheId": "point-ecoute-midi", "parametres": {} } },
+    { "id": "fiche", "type": "atelier", "position": { "x": 2080, "y": 820 }, "data": { "ficheId": "sortie-texte", "parametres": {} } },
+    { "id": "bilan", "type": "atelier", "position": { "x": 2080, "y": 0 }, "data": { "ficheId": "sortie-texte", "parametres": {} } }
+  ],
+  "edges": [
+    { "id": "e1", "source": "exercice", "sourceHandle": "out:0", "target": "decrire", "targetHandle": "in:0", "type": "arete-personnalisee" },
+    { "id": "e2", "source": "decrire", "sourceHandle": "out:0", "target": "partager", "targetHandle": "in:0", "type": "arete-personnalisee" },
+    { "id": "e3", "source": "blanc", "sourceHandle": "out:0", "target": "apprendre", "targetHandle": "in:0", "type": "arete-personnalisee" },
+    { "id": "e4", "source": "partager", "sourceHandle": "out:0", "target": "apprendre", "targetHandle": "in:1", "type": "arete-personnalisee" },
+    { "id": "e5", "source": "partager", "sourceHandle": "out:1", "target": "apprendre", "targetHandle": "in:2", "type": "arete-personnalisee" },
+    { "id": "e6", "source": "apprendre", "sourceHandle": "out:0", "target": "eprouver", "targetHandle": "in:0", "type": "arete-personnalisee" },
+    { "id": "e7", "source": "partager", "sourceHandle": "out:2", "target": "eprouver", "targetHandle": "in:1", "type": "arete-personnalisee" },
+    { "id": "e8", "source": "eprouver", "sourceHandle": "out:0", "target": "bilan", "targetHandle": "in:0", "type": "arete-personnalisee" },
+    { "id": "e9", "source": "apprendre", "sourceHandle": "out:0", "target": "composer", "targetHandle": "in:0", "type": "arete-personnalisee" },
+    { "id": "e10", "source": "demande", "sourceHandle": "out:0", "target": "composer", "targetHandle": "in:1", "type": "arete-personnalisee" },
+    { "id": "e11", "source": "composer", "sourceHandle": "out:0", "target": "ecoute", "targetHandle": "in:0", "type": "arete-personnalisee" },
+    { "id": "e12", "source": "composer", "sourceHandle": "out:1", "target": "fiche", "targetHandle": "in:0", "type": "arete-personnalisee" }
+  ],
+  "metas": [],
+  "viewport": { "x": 60, "y": 360, "zoom": 0.5 }
+}

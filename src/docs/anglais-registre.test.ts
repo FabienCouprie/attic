@@ -143,6 +143,9 @@ describe("familles de la palette", () => {
       "Entrées : Gen AI midi (SkyTNT) / Gen AI midi (text2midi)",
       "Entrées : Gen AI midi (midigenai) / Gen AI midi (SkyTNT)",
       "Entrées : Gen AI midi (SkyTNT) / Gen AI midi (midigenai)",
+      // Et « Générateur de modèle », le menu demandé par Fabien le 2026-12-21, à côté de « Génération ».
+      "Autres : Génération / Générateur de modèle",
+      "Autres : Générateur de modèle / Génération",
     ]);
     const doublons: string[] = [];
     const parUnivers = new Map<string, Set<string>>();

@@ -94,7 +94,10 @@ function runtimeDEssai(): unknown {
  */
 export async function lancerFiche(
   fiche: FicheLancable, reglages: Reglages = {},
-  o: { entrees?: unknown[]; graine?: number; runtime?: unknown } = {},
+  o: {
+    entrees?: unknown[]; graine?: number; runtime?: unknown; repertoireTravail?: string; signal?: AbortSignal;
+    montrer?: (donnees: Readonly<Record<string, unknown>>) => void;
+  } = {},
 ): Promise<Lancer> {
   const entrees = o.entrees ?? entreesDEssai(fiche);
   const aretes = entrees.flatMap((v, i) => (v == null ? [] : [{
@@ -105,12 +108,13 @@ export async function lancerFiche(
     aretes,
     resultats: new Map([["amont", entrees]]),
     runtime: "runtime" in o ? o.runtime : runtimeDEssai(),
-    repertoireTravail: "",
+    repertoireTravail: o.repertoireTravail ?? "",
     trouverDef: (id) => (id === fiche.id ? fiche : undefined),
     canoniser: valeurCanoniqueChoix,
     graineDuNoeud: (_id, _nom, brut) => (brut > 0 ? brut : (o.graine ?? GRAINE_FIXE)),
-    signal: new AbortController().signal,
+    signal: o.signal ?? new AbortController().signal,
     poserProgression: () => {},
+    ...(o.montrer ? { montrer: o.montrer } : {}),
   });
   try {
     // LE MESSAGE EST CELUI QUE LE MOTEUR POSERAIT, valeurs de choix inconnues et recueil du domaine compris.
