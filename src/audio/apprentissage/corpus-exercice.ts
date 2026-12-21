@@ -16,6 +16,8 @@ import type { Corpus, PieceDuCorpus } from "../corpus";
 import { degresDeGamme } from "../gammes";
 import type { Note } from "../note";
 import { nomDInstrument, type Langue } from "./etiquettes";
+import { PAS_PAR_NOIRE } from "./grille";
+import { normale, type Loi } from "./jeu";
 
 type Genre = "valse" | "marche" | "berceuse" | "boogie" | "tango";
 interface Regle { mesure: string; pas: number; nuance: number; motifs: number[][] }
@@ -71,6 +73,32 @@ function des(graine: number): Des {
   return r;
 }
 
+/**
+ * Comment une note se joue à la main : la loi de sa force, et celle de son retard en pas de grille.
+ *
+ * UNE LOI ÉCRITE, donc connue : on peut demander à un transformeur probabiliste de la retrouver. La mélodie
+ * traîne un peu, la basse la devance, le deuxième temps de la valse arrive en avance et la caisse claire du
+ * boogie en retard ; les temps forts pèsent plus, et la pièce enfle puis retombe.
+ */
+export function loiDuJeu(genre: Genre, voix: number, mesure: number, pos: number, velocite: number): { force: Loi; retard: Loi } {
+  const temps = genre === "berceuse" ? 6 : 4, accent = pos === 0 ? 14 : pos % temps === 0 ? 0 : -8;
+  const retard = voix === 0 ? 0.15 : voix === 1 ? -0.05 : genre === "valse" && pos === 4 ? -0.3 : genre === "boogie" && voix === 3 && pos % 8 === 4 ? 0.2 : 0;
+  return {
+    force: { moyenne: velocite + accent + 10 * Math.sin((Math.PI * (mesure + 0.5)) / MESURES) - 5, ecart: voix === 0 ? 7 : 4 },
+    retard: { moyenne: retard, ecart: voix === 0 ? 0.1 : 0.05 },
+  };
+}
+
+/** Rejoue des notes à la main, sans changer lesquelles : la même graine donne les mêmes notes sur la grille et à la main. */
+function jouerALaMain(notes: readonly Note[], genre: Genre, bpm: number, r: () => number): Note[] {
+  const { pas } = GENRES[genre], parSeconde = (bpm / 60) * 4, tirer = (l: Loi) => l.moyenne + l.ecart * normale(r);
+  return notes.map((n) => {
+    const place = Math.round(n.debut * parSeconde), { force, retard } = loiDuJeu(genre, n.voix ?? 0, Math.floor(place / pas), place % pas, n.velocite);
+    const decalage = Math.max(-0.45, Math.min(0.45, tirer(retard))) * (60 / bpm / PAS_PAR_NOIRE), debut = Math.max(0, n.debut + decalage);
+    return { ...n, velocite: Math.max(1, Math.min(127, Math.round(tirer(force)))), debut, fin: debut + n.fin - n.debut };
+  }).sort((x, y) => x.debut - y.debut || (x.voix ?? 0) - (y.voix ?? 0));
+}
+
 /** Les notes d'une pièce : une mélodie sur six accords, une basse, un accompagnement propre au genre. */
 function composer(c: Choix, ton: number, bpm: number, r: Des): Note[] {
   const { pas, nuance, motifs } = GENRES[c.genre], gamme = DEGRES[c.mode], croche = 60 / bpm / 4, notes: Note[] = [];
@@ -118,7 +146,7 @@ function phraser(c: Choix, l: Langue, r: Des, tout: boolean): string {
 }
 
 /** Fabrique `n` pièces étiquetées par leur seul genre, chacune avec trois phrases, la première complète. */
-export function corpusDExercice(n: number, graine: number, langue: Langue): Corpus {
+export function corpusDExercice(n: number, graine: number, langue: Langue, aLaMain = false): Corpus {
   const genres = Object.keys(GENRES) as Genre[], pieces: PieceDuCorpus[] = [];
   for (let i = 0; i < n; i++) {
     // UNE GRAINE PAR PIÈCE : demander plus de pièces garde les premières telles quelles.
@@ -127,12 +155,13 @@ export function corpusDExercice(n: number, graine: number, langue: Langue): Corp
     const ton = Math.floor(r() * 12), [bas, haut] = TEMPOS[c.tempo], bpm = Math.round(bas + r() * (haut - bas));
     const { mesure } = GENRES[c.genre], source = `exercice-${String(i + 1).padStart(4, "0")}`;
     const nom = (p: number) => nomDInstrument(p, langue);
+    const notes = composer(c, ton, bpm, r);
     pieces.push({
       source, metrique: mesure,
       // LA TONALITÉ EST ÉCRITE, puisque la règle l'a choisie : rien à estimer.
       tonalite: { tonique: ton, mode: c.mode, origine: "armure" },
       sequence: {
-        notes: composer(c, ton, bpm, r), tempo: bpm, titre: source,
+        notes: aLaMain ? jouerALaMain(notes, c.genre, bpm, creerAleatoire((graine * 100003 + i + 0x4d41494e) >>> 0)) : notes, tempo: bpm, titre: source,
         voix: [
           { numero: 0, nom: nom(c.solo), programme: c.solo }, { numero: 1, nom: nom(BASSE), programme: BASSE },
           ...(c.genre === "berceuse" ? [] : [{ numero: 2, nom: nom(ACCORDS), programme: ACCORDS }]),

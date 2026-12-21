@@ -13,6 +13,7 @@ import { useState } from "react";
 import { useI18n } from "../i18n";
 import { useEnDirect } from "../ui/en-direct";
 import type { VueProps } from "../ui/registre-vues";
+import { PAS_PAR_NOIRE } from "../audio/apprentissage/grille";
 import type { AffichageDeLApprentissage, AffichageDuBilan } from "../plugins/formes-des-canaux";
 import { affichageDe } from "./lire-canaux";
 import { COULEUR_DE_PART } from "./VueCorpus";
@@ -54,6 +55,7 @@ function Courbes({ a }: { a: AffichageDeLApprentissage }) {
       <div className="attic-modele-legende">
         {SERIES.map((s) => <span key={s}><i style={{ background: COULEUR_DE_PART[s] }} />{t(`modele.part.${s}`)} <b>{ecrire(lu[s], 3)}</b></span>)}
         <span className="attic-modele-note">{t("modele.passe")} {ecrire(lu.passe, 1)}</span>
+        {lu.jeu && <span className="attic-modele-note">{t("modele.jeu")} : {t("modele.jeu.precision").replace("{__VAR_0__}", String(Math.round(lu.jeu.force))).replace("{__VAR_1__}", ecrire((lu.jeu.retard * 100) / PAS_PAR_NOIRE, 1))}</span>}
       </div>
       <svg viewBox={`0 0 ${L} ${H}`} className="attic-modele-courbes" role="img" onPointerMove={viser} onPointerLeave={() => setVise(null)}
         aria-label={SERIES.map((s) => `${t(`modele.part.${s}`)} ${ecrire(courbe.at(-1)![s], 3)}`).join(", ")}>
@@ -85,6 +87,30 @@ function Courbes({ a }: { a: AffichageDeLApprentissage }) {
   );
 }
 
+const HI = 62;
+/** Ce que l'idée d'une pièce apprend de ses notes, en bits, passe après passe : à zéro, le modèle se passe d'elle. */
+function CourbeDeLIdee({ a }: { a: AffichageDeLApprentissage }) {
+  const { t, lang } = useI18n(), points = a.courbe.filter((p) => p.idee !== undefined);
+  if (!points.length) return null;
+  const haut = Math.max(10, ...points.map((p) => p.idee!)) * 1.1, fin = Math.max(a.passes, a.courbe.at(-1)!.passe), dernier = points.at(-1)!.idee!.toFixed(1);
+  const x = (passe: number) => GAUCHE + (passe / fin) * (L - GAUCHE - DROITE), y = (bits: number) => 6 + (1 - Math.max(0, bits) / haut) * (HI - 12);
+  const milieu = Math.round(haut / 2 / 5) * 5 || 5;
+  return (
+    <section>
+      <h4>{t("modele.idee")} <span className="attic-modele-note">{t("modele.idee.bits").replace("{__VAR_0__}", lang === "en" ? dernier : dernier.replace(".", ","))}</span></h4>
+      <svg viewBox={`0 0 ${L} ${HI}`} className="attic-modele-courbes" role="img" aria-label={`${t("modele.idee")} ${dernier}`}>
+        {[0, milieu].map((g) => (
+          <g key={g}>
+            <line x1={GAUCHE} x2={L - DROITE} y1={y(g)} y2={y(g)} className="attic-modele-grille" />
+            <text x={GAUCHE - 5} y={y(g) + 3} textAnchor="end">{g}</text>
+          </g>
+        ))}
+        <path d={points.map((p, i) => `${i ? "L" : "M"}${x(p.passe).toFixed(1)} ${y(p.idee!).toFixed(1)}`).join("")} className="attic-modele-idee" />
+      </svg>
+    </section>
+  );
+}
+
 const duree = (s: number) => (s < 60 ? `${Math.ceil(s)} s` : `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, "0")} s`);
 
 export function VueCourbesDuModele({ id, data }: VueProps) {
@@ -96,6 +122,7 @@ export function VueCourbesDuModele({ id, data }: VueProps) {
         {t(`modele.etat.${a.etat}`)}{a.restantes ? ` · ${t("modele.reste")} ${duree(a.restantes)}` : ""}
       </div>
       {a.courbe.length > 0 && <Courbes a={a} />}
+      <CourbeDeLIdee a={a} />
     </div>
   );
 }

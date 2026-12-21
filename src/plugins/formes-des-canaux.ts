@@ -24,6 +24,7 @@
 import type { Accordage } from "../audio/accordage";
 import type { CompteDEtiquette } from "../audio/apprentissage/description";
 import type { Etape } from "../audio/apprentissage/entrainement";
+import type { Jeu } from "../audio/apprentissage/jeu";
 import type { Fin } from "../audio/apprentissage/modele-valeur";
 import type { BilanDEpreuve } from "../audio/apprentissage/usage";
 import type { AnalyseEsthetique } from "../audio/esthetique";
@@ -89,7 +90,7 @@ export type AffichageDeLApprentissage = {
   /** Ce que le nœud fait, ou pourquoi il s'est arrêté. */
   etat: Etape | "boucle" | Fin;
   /** Les deux courbes : la perte sur l'apprentissage, et celle sur la validation. */
-  courbe: { passe: number; apprentissage: number; validation: number }[];
+  courbe: { passe: number; apprentissage: number; validation: number; jeu?: Jeu; /** Ce que l'idée d'une pièce en dit, en bits. */ idee?: number }[];
   /** Le rang du point gardé : la plus basse validation. */
   meilleur: number;
   /** Les passes demandées, au bout de l'axe. */
@@ -100,6 +101,16 @@ export type AffichageDeLApprentissage = {
 
 /** « Éprouver un modèle » : le bilan, les noms des étiquettes dans la langue du modèle. */
 export type AffichageDuBilan = Pick<BilanDEpreuve, "demandes" | "entieres" | "lignes" | "perte" | "perteDeValidation" | "fuites">;
+
+/**
+ * « Composer avec un modèle » : le jeu de chaque note, par instrument. `t` est en secondes, le retard en
+ * millisecondes ; les lois, une moyenne et un écart chacune, viennent d'un transformeur probabiliste.
+ */
+export type AffichageDuJeu = {
+  /** Les nombres de l'idée, pour un transformeur variationnel. */
+  idee?: number[];
+  voix: { nom: string; notes: { t: number; force: number; retard: number; lois?: { force: [number, number]; retard: [number, number] } }[] }[];
+};
 
 // ── Ce qu'un exécuteur DÉSIGNE de ses entrées, sous `designe` ──
 

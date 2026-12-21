@@ -10,6 +10,7 @@
 import type { AffichageDuBilan } from "./formes-des-canaux";
 import { lireEtiquettes, nomDeCle, nomDInstrument, type Langue } from "../audio/apprentissage/etiquettes";
 import { grilleVersSequence, versDo } from "../audio/apprentissage/grille";
+import { FORCE_DE_L_IDEE } from "../audio/apprentissage/idee";
 import { ceQueDit } from "../audio/apprentissage/lexique";
 import { sequenceVersMidiDInstruments } from "../audio/apprentissage/midi-corpus";
 import { estModeleMidi, saitQuelqueChose, type ModeleQuiSait } from "../audio/apprentissage/modele";
@@ -25,6 +26,8 @@ import { fiche } from "./fiche";
 import { parLot } from "./hors-lot";
 import { assainirNomFichier } from "./lotGlobal";
 import { courbesDuModele, presenterModele } from "./modele-apprentissage";
+import { ideeDemandee } from "./modele-idee";
+import { direLeJeu, montrerLeJeu } from "./modele-jeu";
 import {
   NOTICE_COMPOSER, NOTICE_COMPOSER_EN, NOTICE_EPROUVER, NOTICE_EPROUVER_EN, NOTICE_MODELE_APPRIS, NOTICE_MODELE_APPRIS_EN,
 } from "./modele-notices";
@@ -144,6 +147,8 @@ export const fiches: FicheAudio[] = ([
     entrees: [
       { nom: "Modèle", nomEn: "Model", type: "modele-midi", requis: true },
       { nom: "Demande", nomEn: "Request", type: "texte", requis: false },
+      { nom: "Pièce A", nomEn: "Piece A", type: "midi", requis: false },
+      { nom: "Pièce B", nomEn: "Piece B", type: "midi", requis: false },
     ],
     sorties: [
       { nom: "MIDI", nomEn: "MIDI", type: "midi" },
@@ -164,11 +169,20 @@ export const fiches: FicheAudio[] = ([
         doc: "La longueur de la pièce. À zéro, le modèle finit quand il veut.",
         docEn: "The length of the piece. At zero, the model ends when it wants." },
       { nom: "Fantaisie", nomEn: "Fancy", type: "curseur", plage: [0.1, 2], pas: 0.05, defaut: 0.9,
-        doc: "À quel point le tirage s'écarte du signe le plus probable. Bas, la pièce se répète ; haut, elle s'égare.",
-        docEn: "How far the draw strays from the most likely sign. Low, the piece repeats itself; high, it wanders." },
+        doc: "À quel point le tirage s'écarte du signe le plus probable. Bas, la pièce se répète ; haut, elle s'égare. Avec un transformeur probabiliste, elle élargit d'autant le jeu de chaque note.",
+        docEn: "How far the draw strays from the most likely sign. Low, the piece repeats itself; high, it wanders. With a probabilistic transformer, it widens the playing of every note as much." },
       { nom: "Graine", nomEn: "Seed", type: "nombre", graine: true, plage: [0, 999999], pas: 1, defaut: 0,
         doc: "La même graine rend la même pièce. À zéro, une graine est tirée à chaque exécution, et le message la donne.",
         docEn: "The same seed returns the same piece. At zero, a seed is drawn at each run, and the message gives it." },
+      { nom: "Graine de l'idée", nomEn: "Idea Seed", type: "nombre", graine: true, plage: [0, 999999], pas: 1, defaut: 0,
+        doc: "Pour un transformeur variationnel : le numéro de l'idée tirée. Le garder et changer « Graine » donne une autre pièce du même caractère. À zéro, une idée neuve à chaque exécution, et le message donne son numéro.",
+        docEn: "For a variational transformer: the number of the idea drawn. Keeping it and changing « Seed » gives another piece of the same character. At zero, a new idea at each run, and the message gives its number." },
+      { nom: "Force de l'idée", nomEn: "Idea Strength", type: "curseur", plage: [0, 6], pas: 0.5, defaut: FORCE_DE_L_IDEE,
+        doc: "Pour un transformeur variationnel : à quel point l'idée penche chaque choix du modèle. À 0, elle ne compte pas. À 1, elle pèse comme pendant l'apprentissage, et ne s'entend pas. Plus haut, deux idées donnent des pièces plus différentes.",
+        docEn: "For a variational transformer: how much the idea leans each choice of the model. At 0, it does not count. At 1, it weighs as during training, and is not heard. Higher, two ideas give pieces that differ more." },
+      { nom: "De A à B", nomEn: "From A to B", type: "curseur", plage: [0, 100], pas: 5, defaut: 0, unite: "%",
+        doc: "Pour un transformeur variationnel, avec une pièce sur « Pièce A » : à 0, l'idée de cette pièce ; à 100, celle de « Pièce B », ou l'idée tirée si « Pièce B » est vide.",
+        docEn: "For a variational transformer, with a piece on « Piece A »: at 0, the idea of that piece; at 100, that of « Piece B », or the idea drawn if « Piece B » is empty." },
     ],
     async executer(ctx) {
       const refus = (message: string) => ({ valeurs: [null, null], erreur: true, message });
@@ -180,10 +194,12 @@ export const fiches: FicheAudio[] = ([
       if (!phrase && Object.keys(imposee.fiche).length === 0) return refus(dire("La demande est vide.", "The request is empty."));
 
       const graine = resoudreGraine(ctx.paramNombre("Graine", 0)), tonique = Number(ctx.paramTexte("Tonique", "0")) || 0;
+      const idee = await ideeDemandee(ctx, m, [ctx.entree(2), ctx.entree(3)]);
+      if ("refus" in idee) return refus(idee.refus);
       ctx.onProgress(dire("Compose…", "Composing…"));
       const [fruit] = await travailler({
         modele: m, aMesurer: [],
-        aComposer: [{ phrase, fiche: imposee.fiche, mesures: Math.max(0, Math.round(ctx.paramNombre("Mesures", 0))), fantaisie: ctx.paramNombre("Fantaisie", 0.9), graine }],
+        aComposer: [{ phrase, fiche: imposee.fiche, mesures: Math.max(0, Math.round(ctx.paramNombre("Mesures", 0))), fantaisie: ctx.paramNombre("Fantaisie", 0.9), graine, ...(idee.choix ? { idee: idee.choix } : {}) }],
       }, ctx.signal);
       const p = (fruit as Extract<FruitDeTache, { composee: unknown }>).composee, dites = ceQueDit(m.appris.lexique, phrase);
       const sequence = grilleVersSequence(p.grille, -versDo(tonique), (i) => nomDInstrument(i, l), phrase || undefined);
@@ -196,10 +212,15 @@ export const fiches: FicheAudio[] = ([
           [
             ...(phrase ? [`${dire("demande", "request")} : ${phrase}`] : []), ...lignes,
             `${mesures} · ${compte(p.grille.tempo)} ${dire("noires par minute", "quarter notes per minute")} · ${compte(sequence.notes.length)} notes`,
+            ...(m.forme.jeu ? [direLeJeu(p.grille)] : []),
+            ...(idee.dite ? [`${dire("idée", "idea")} : ${idee.dite}`] : []),
             ...(inconnus.length ? [`${dire("mots que le modèle ne connaît pas", "words the model does not know")} : ${inconnus.join(", ")}`] : []),
           ].join("\n"),
         ],
+        affichage: { ...montrerLeJeu(p.grille, l), ...(p.idee ? { idee: p.idee } : {}) },
         message: `${mesures} · ${dire("graine", "seed")} ${graine}`
+          + (idee.dite ? ` · ${dire("idée", "idea")} ${idee.dite}` : "")
+          + (idee.vaine ? ` · ⚠ ${dire("ce modèle n'a pas d'idée : les pièces reçues ne servent pas", "this model has no idea: the pieces received are not used")}` : "")
           + (manquees.length ? ` · ⚠ ${dire("non tenu", "not held")} : ${manquees.join(", ")}` : "")
           + (inconnus.length ? ` · ⚠ ${dire("mots inconnus", "unknown words")} : ${inconnus.join(", ")}` : ""),
       };

@@ -53,6 +53,7 @@ import { VueCarteSonore, VueCoordonneesSurCarte, VueCourbe, VueFichierEnregistra
 import { CourbeLibreVue } from "./CourbeLibreVue";
 import { MelangeSoundFontVue } from "./MelangeSoundFontVue";
 import { VueDescriptionCorpus, VuePartageCorpus } from "./VueCorpus";
+import { VueJeuCompose } from "./VueJeu";
 import { VueBilanDuModele, VueCourbesDuModele } from "./VueModele";
 import { declarerVues, parId } from "../ui/registre-vues";
 
@@ -126,6 +127,7 @@ declarerVues([
   { correspond: parId("partager-corpus"), vue: VuePartageCorpus, position: "avant" },
   { correspond: parId("apprentissage", "modele-appris"), vue: VueCourbesDuModele, position: "avant" },
   { correspond: parId("eprouver-modele"), vue: VueBilanDuModele, position: "avant" },
+  { correspond: parId("composer-modele"), vue: VueJeuCompose, position: "avant" },
   { correspond: parId("colorsynth"), vue: VueColorSynth, position: "avant" },
   { correspond: parId("generateur-pochette"), vue: VuePochette, position: "avant" },
   { correspond: parId("visualisation-songsee"), vue: VueImageDepuisAudio, position: "avant" },

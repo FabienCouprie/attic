@@ -28,6 +28,20 @@
 .attic-modele-repere { stroke: var(--text-tertiary); stroke-width: 1; stroke-dasharray: 3 3; }
 .attic-modele-reticule { stroke: var(--text-secondary); stroke-width: 1; }
 .attic-modele-point { stroke: var(--bg-node); stroke-width: 2; }
+/* Le jeu d'une pièce composée : un trait pour la loi, un point pour ce qui y a été tiré. */
+.attic-modele-voix { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+.attic-modele-voix button {
+  padding: 1px 7px; border: 1px solid var(--border); border-radius: 9px; background: transparent;
+  font: inherit; font-size: 10px; color: var(--text-secondary); cursor: pointer;
+}
+.attic-modele-voix button[aria-pressed="true"] { background: var(--bg-input); color: var(--text-primary); border-color: var(--text-tertiary); }
+line.attic-modele-loi { stroke: var(--text-secondary); stroke-width: 3; stroke-linecap: round; opacity: 0.45; }
+circle.attic-modele-tire { fill: #2a9d8f; }
+.attic-modele-legende i.attic-modele-tire { border-radius: 50%; background: #2a9d8f; }
+.attic-modele-legende em.attic-modele-loi { width: 3px; border-radius: 2px; background: var(--text-secondary); opacity: 0.45; }
+/* L'idée d'un transformeur variationnel : ce qu'elle porte, passe après passe, et ses nombres. */
+path.attic-modele-idee { fill: none; stroke: #8e5bb5; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+rect.attic-modele-idee { fill: #8e5bb5; }
 /* La piste montre le tout, la barre ce qui est tenu, et le trait ce que le hasard tiendrait. */
 .attic-modele-jauge { position: relative; background: var(--bg-input); border-radius: 0 4px 4px 0; }
 .attic-modele-jauge > em { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--text-primary); }

@@ -9,6 +9,9 @@
 // charge un bloc de chaque matrice en mémoire partagée, puis le multiplie ; relire la mémoire de la
 // carte à chaque produit coûtait plusieurs fois plus.
 
+import { BRUIT, LARGEUR_LUE, RETRAIT } from "./idee";
+import { COUDE, SANS_JEU, SORTIES_DU_JEU } from "./jeu";
+
 /** Le produit C = échelle × A × B, par lots et par têtes d'attention, avec cumul au besoin. */
 export const PRODUIT = /* wgsl */ `
 struct U { lignes:u32, cols:u32, dedans:u32, lots:u32,  ai:u32, ak:u32, a1:u32, a2:u32,  bk:u32, bj:u32, b1:u32, b2:u32,  ci:u32, cj:u32, c1:u32, c2:u32,  tetes:u32, cumul:u32, ech:f32, z:u32 }
@@ -98,6 +101,38 @@ export const NUANCEURS = {
    */
   croisee: parCase([["l", E], ["c", L, "u32"], ["p", E]],
     `if (i >= u.n) {return;} let o = i*u.d; if (c[i] == 0xffffffffu) { p[i]=0.0; for (var j=0u;j<u.d;j++){ l[o+j]=0.0; } return; } let k = c[i] & 0xffffu; let po = f32(max(1u, c[i] >> 16u)); var m = -1e30; for (var j=0u;j<u.d;j++){ m = max(m, l[o+j]); } var t = 0.0; for (var j=0u;j<u.d;j++){ t += exp(l[o+j]-m); } p[i] = log(t) + m - l[o+k]; for (var j=0u;j<u.d;j++){ var g1 = exp(l[o+j]-m)/t; if (j==k) { g1 -= 1.0; } l[o+j] = g1*u.x*po; }`),
+  /**
+   * La surprise du jeu et son gradient, sur place : pour la force puis le retard, une moyenne et un écart brut
+   * dans `l`, la valeur jouée dans `c`. y et z sont les deux planchers. Les pertes se rangent après celles des
+   * signes. Le même calcul que `surpriseDuJeu` de `jeu.ts`, où ses choix sont dits.
+   */
+  loiNormale: parCase([["l", E], ["c", L], ["p", E]],
+    `if (i >= u.n) {return;} for (var k=0u;k<2u;k++){ let o = i*${SORTIES_DU_JEU}u+2u*k; let q = u.n+2u*i+k; let v = c[2u*i+k];
+    if (v >= ${SANS_JEU / 2}) { p[q]=0.0; l[o]=0.0; l[o+1u]=0.0; continue; }
+    let brut = l[o+1u]; let e = exp(clamp(brut, -20.0, 3.0)); let pl = select(u.y, u.z, k==1u); let s = pl+e; let r = (v-l[o])/s; let a = abs(r); let loin = a > ${COUDE}.0;
+    p[q] = log(s/pl) + select(0.5*r*r, ${COUDE}.0*(a-${COUDE / 2}.0), loin);
+    l[o] = -clamp(r, -${COUDE}.0, ${COUDE}.0)/s*u.x;
+    l[o+1u] = select((1.0-min(a, ${COUDE}.0)*a)/s*e*u.x, 0.0, brut < -20.0 || brut > 3.0); }`),
+  /**
+   * L'idée de chaque extrait : ce qui a été lu, `h`, ramené à son échelle comme par `aLEchelle`, plus le hasard `e`.
+   * Une seule invocation fait tout le lot : seize nombres et dix extraits ne valent pas mieux.
+   *
+   * En apprenant, une part x de la moyenne et des covariances du lot passe d'abord dans l'échelle gardée, `q` ; `R` en est
+   * la racine. `b` donne à chaque extrait l'idée d'un autre, pour mesurer ce que la sienne lui apprenait.
+   */
+  tirerIdee: parCase([["h", L], ["f", L], ["e", L], ["z", E], ["q", E], ["R", E]],
+    `if (i != 0u) {return;} let K = u.d;
+    if (u.x > 0.0) { var n = 0.0; for (var b=0u;b<u.a;b++){ n += f[b]; } n = max(n, 1.0);
+      for (var j=0u;j<K;j++){ var m = 0.0; for (var b=0u;b<u.a;b++){ m += f[b]*h[b*K+j]; } q[j] += u.x*(m/n-q[j]); }
+      for (var j=0u;j<K;j++){ for (var k=0u;k<K;k++){ var c = 0.0; for (var b=0u;b<u.a;b++){ c += f[b]*(h[b*K+j]-q[j])*(h[b*K+k]-q[k]); } let o = K+j*K+k; q[o] += u.x*(c/n-q[o]); } } }
+    for (var j=0u;j<K;j++){ for (var k=0u;k<=j;k++){ var s = q[K+j*K+k]; if (j == k) { s *= 1.0+${RETRAIT}; } for (var p=0u;p<k;p++){ s -= R[j*K+p]*R[k*K+p]; }
+      if (j == k) { R[j*K+k] = sqrt(max(s, 1e-12)); } else { R[j*K+k] = s/R[k*K+k]; } } }
+    for (var b=0u;b<u.a;b++){ var r = (b+u.b)%u.a; if (f[b] > 0.0) { while (f[r] == 0.0) { r = (r+1u)%u.a; } }
+      for (var k=0u;k<K;k++){ var s = h[r*K+k]-q[k]; for (var p=0u;p<k;p++){ s -= R[k*K+p]*z[b*K+p]; } z[b*K+k] = s/R[k*K+k]; }
+      for (var k=0u;k<K;k++){ z[b*K+k] = f[b]*(${LARGEUR_LUE}*z[b*K+k] + ${BRUIT}*e[b*K+k]); } }`),
+  /** Son gradient, un extrait par ligne ; l'échelle, elle, ne bouge pas. */
+  ideeArriere: parCase([["R", L], ["f", L], ["dz", L], ["dh", E]],
+    `if (i >= u.a) {return;} let o = i*u.d; for (var j=u.d;j>0u;j--){ let k = j-1u; var s = f[i]*${LARGEUR_LUE}*dz[o+k]; for (var p=j;p<u.d;p++){ s -= R[p*u.d+k]*dh[o+p]; } dh[o+k] = s/R[k*u.d+k]; }`),
   /** Le gradient de la table : pour chaque mot, la somme des lignes où il paraît. */
   tableArriere: parCase([["t", L, "u32"], ["dx", L], ["dE", E]],
     `if (i >= u.a*u.d) {return;} let v = i/u.d; let j = i%u.d; var s = 0.0; for (var r=0u;r<u.n;r++){ if (t[r]==v) { s += dx[r*u.d+j]; } } dE[i] += s;`),
