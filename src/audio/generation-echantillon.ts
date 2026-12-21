@@ -5,6 +5,7 @@
 
 import { type NoteEvenement } from "./midi-sequence";
 import { hauteurJouee } from "./note";
+import { moletteBouge, RapportParBlocs } from "./molette";
 import { echantillonCubique } from "./interpolation";
 import { frequenceDeTravail } from "./frequence-de-travail";
 
@@ -39,8 +40,11 @@ export function rendreAvecEchantillon(
     const dureeEchantillon = srcLen / sr;
     const dureeJouee = dureeEchantillon / ratio;
     const dureeCible = n.fin - n.debut;
-    const dureeEffective = Math.min(dureeJouee, dureeCible);
+    // Une note dont la molette bouge s'arrête où son échantillon finit, que la boucle trouve.
+    const dureeEffective = moletteBouge(n) ? dureeCible : Math.min(dureeJouee, dureeCible);
     const debutEch = Math.max(0, Math.floor(n.debut * sr));
+    const glisse = moletteBouge(n) ? new RapportParBlocs(n, sr, debutEch, n.debut) : null;
+    let parcouru = 0;
     const finEch = Math.min(length, Math.ceil((n.debut + dureeEffective) * sr));
     const gain = (n.velocite / 127) * vol * 0.5;
     const nbEchantJoues = Math.floor(dureeEffective * sr);
@@ -48,7 +52,8 @@ export function rendreAvecEchantillon(
     for (let j = 0; j < nbEchantJoues; j++) {
       const posSortie = debutEch + j;
       if (posSortie >= length || posSortie >= finEch) break;
-      const srcPos = j * ratio;
+      const srcPos = glisse ? parcouru : j * ratio;
+      if (glisse) parcouru += ratio * glisse.suivant();
       if (Math.floor(srcPos) + 1 >= srcLen) break;
       // ═══ CUBIQUE, ET NON PLUS LINÉAIRE : C'EST LA QUALITÉ MÊME D'UN SAMPLER ═══
       //

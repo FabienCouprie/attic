@@ -17,14 +17,19 @@
 // touche, qui désigne un tambour, et son écart à part.
 
 import type { Note } from "./note";
+import { ecartTransforme } from "./molette";
 import type { Sequence } from "./sequence";
 import { estFrappe } from "./sequence-percussion";
 
-/** Une note lue dans un MIDI, sa hauteur de séquence faite : touche plus écart, sauf pour une frappe. */
+/**
+ * Une note lue dans un MIDI, sa hauteur de séquence faite : touche plus écart, sauf pour une frappe.
+ * Sa molette (`Note.molette`) la suit, chaque changement compté désormais depuis cette hauteur-là.
+ */
 function enHauteurDeSequence(n: Note): Note {
   if (!n.ecart || estFrappe(n)) return n;
   const { ecart, ...reste } = n;
-  return { ...reste, note: n.note + ecart };
+  // L'écart rangé dans la touche, la transformation rend un écart d'attaque nul, donc aucun.
+  return { ...reste, note: n.note + ecart, ...ecartTransforme(n, (e) => e - ecart) };
 }
 
 export interface LectureMidi {

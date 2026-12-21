@@ -1,4 +1,5 @@
 import type { Note } from "./note";
+import { ecartTransforme } from "./molette";
 // audio/harmonie-negative.ts — Réflexion des hauteurs autour de l'axe tonique-dominante.
 //
 // L'idée vient de la théorie de l'harmonie duale d'Hugo Riemann, reprise par Ernst Levy
@@ -98,8 +99,8 @@ export function refleterNotes(notes: NoteReflet[], tonique: number, mode: ModeRe
       : refleterDansOctave(n.note, tonique)),
     // UNE RÉFLEXION RETOURNE AUSSI L'ÉCART DU PITCH BEND (`Note.ecart`) : la hauteur jouée `note + ecart`
     // a pour image celle de la touche, moins l'écart. Recopié tel quel, il déplacerait l'image du
-    // mauvais côté.
-    ...(n.ecart ? { ecart: -n.ecart } : {}),
+    // mauvais côté. Sa molette se retourne de même, changement par changement.
+    ...ecartTransforme(n, (e) => -e),
   }));
 }
 

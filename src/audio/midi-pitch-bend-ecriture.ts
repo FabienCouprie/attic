@@ -18,6 +18,7 @@
 // molette, est suivie d'un bend qui rend la fraction.
 
 import { ETENDUE_PAR_DEFAUT } from "./midi-pitch-bend";
+import type { ChangementEcart } from "./note";
 
 /** Le canal des percussions, en base zéro. */
 export const CANAL_PERCUSSIONS = 9;
@@ -140,22 +141,38 @@ export function desaccorderParBend(pistes: EvenementMidi[][], fraction: number):
   return bilan;
 }
 
-/** Une note à écrire sur un canal : ses ticks, et l'écart que sa touche entière ne porte pas. */
-export interface NoteAEcrire { debut: number; fin: number; ecart: number }
+/**
+ * Une note à écrire sur un canal : ses ticks, l'écart que sa touche entière ne porte pas, et la courbe
+ * de cet écart après l'attaque (`Note.molette`), chaque changement à son tick.
+ */
+export interface NoteAEcrire { debut: number; fin: number; ecart: number; molette?: readonly { tick: number; ecart: number }[] }
 
 /**
  * La note ramenée sur le clavier MIDI, de 0 à 127, quand sa touche ou sa hauteur jouée en sort ;
- * telle quelle sinon. Une note ramenée perd son écart : elle sonne à la borne.
+ * telle quelle sinon. Une note ramenée perd son écart et sa molette : elle sonne à la borne.
  *
  * UN NUMÉRO DE NOTE TIENT EN SEPT BITS, et `midi-file` écrit l'octet sans le vérifier : 130 partait
  * en 0x82, que la relecture prend pour un octet de statut, et le fichier se lisait de travers à partir
  * de là. La règle est celle de « Transposition de séquence » (`transposerNotes`).
  */
-export function bornerAuClavier<T extends { note: number; ecart?: number }>(n: T): T {
+export function bornerAuClavier<T extends { note: number; ecart?: number; molette?: readonly ChangementEcart[] }>(n: T): T {
   const touche = Math.round(n.note), jouee = n.note + (n.ecart ?? 0);
   if (touche >= 0 && touche <= 127 && jouee >= 0 && jouee <= 127) return n;
-  const { ecart: _, ...sans } = n;
+  const { ecart: _, molette: __, ...sans } = n;
   return { ...sans, note: Math.min(127, Math.max(0, jouee)) } as T;
+}
+
+/**
+ * La molette d'une note à écrire : chaque changement à son tick, l'écart augmenté de ce que la touche
+ * ne porte pas, comme `ecartAEcrire`. Rien sans courbe, ni pour une note ramenée au clavier.
+ */
+export function moletteAEcrire(
+  n: { note: number; ecart?: number; molette?: readonly ChangementEcart[]; debut: number }, versTick: (instant: number) => number,
+): { molette?: { tick: number; ecart: number }[] } {
+  const b = bornerAuClavier(n);
+  if (!b.molette || b.molette.length === 0) return {};
+  const fraction = b.note - Math.round(b.note);
+  return { molette: b.molette.map((c) => ({ tick: versTick(b.debut + c.instant), ecart: Math.round((fraction + c.ecart) * 1e6) / 1e6 })) };
 }
 
 /** La touche qu'une note écrit : sa hauteur arrondie au demi-ton le plus proche, sur le clavier MIDI. */
@@ -173,10 +190,12 @@ export const ecartAEcrire = (n: { note: number; ecart?: number }): number => {
 /**
  * Les notes qu'un fichier écrit d'un seul canal ferait sonner à une autre hauteur que la leur, parce
  * qu'un bend posé pour une note voisine les déplace : ce qu'un composant dit dans son message. Les
- * instants sont ceux des notes, en secondes ou en ticks.
+ * instants sont ceux des notes, en secondes : ceux de leur molette s'y ajoutent.
  */
-export function notesDeplacees(notes: readonly { note: number; ecart?: number; debut: number; fin: number }[], canal = 0): number {
-  return planDeMolette(notes.map((n) => ({ debut: n.debut, fin: n.fin, ecart: ecartAEcrire(n) })), canal).deplacees;
+export function notesDeplacees(
+  notes: readonly { note: number; ecart?: number; molette?: readonly ChangementEcart[]; debut: number; fin: number }[], canal = 0,
+): number {
+  return planDeMolette(notes.map((n) => ({ debut: n.debut, fin: n.fin, ecart: ecartAEcrire(n), ...moletteAEcrire(n, (t) => t) })), canal).deplacees;
 }
 
 /** Ce qu'il faut écrire sur un canal pour que ses notes sonnent à leur hauteur. */
@@ -197,19 +216,29 @@ export interface PlanDeMolette {
  *   ensemble prennent l'écart du plus grand nombre d'entre elles. `deplacees` compte les notes ainsi
  *   déplacées, pour que le message le dise.
  *
+ * - LA MOLETTE D'UNE NOTE (`NoteAEcrire.molette`) S'ÉCRIT APRÈS SON DÉPART, changement par changement,
+ *   depuis le 2026-12-20 : pendant sa tenue toujours, la dernière l'emportant ; après sa fin, dans son
+ *   relâchement, seulement tant qu'aucune autre note du canal ne sonne. Une note qui sonne alors et qui
+ *   vient du même canal porte ce même changement dans sa propre courbe ; une note venue d'ailleurs n'a
+ *   pas à être déplacée par la queue d'une autre. Au même tick, le départ d'une note passe après les
+ *   changements des courbes : il règle la molette pour elle.
+ *
  * L'étendue est de deux demi-tons, ou du plus grand écart arrondi au-dessus quand il la dépasse ; elle
  * s'écrit par le RPN 0 dès qu'un bend s'écrit, pour qu'un lecteur réglé autrement l'entende.
  */
 export function planDeMolette(notes: readonly NoteAEcrire[], canal: number): PlanDeMolette {
-  if (canal === CANAL_PERCUSSIONS || notes.every((n) => n.ecart === 0)) return { evenements: [], deplacees: 0 };
-  const etendue = Math.min(127, Math.max(ETENDUE_PAR_DEFAUT, Math.ceil(Math.max(...notes.map((n) => Math.abs(n.ecart))))));
+  const avecCourbe = notes.some((n) => n.molette !== undefined && n.molette.length > 0);
+  if (canal === CANAL_PERCUSSIONS || (!avecCourbe && notes.every((n) => n.ecart === 0))) return { evenements: [], deplacees: 0 };
+  // UNE RÉDUCTION ET NON `Math.max(...)` : cent mille changements passeraient la pile des arguments.
+  const plusGrand = notes.reduce((m, n) => (n.molette ?? []).reduce((k, c) => Math.max(k, Math.abs(c.ecart)), Math.max(m, Math.abs(n.ecart))), 0);
+  const etendue = Math.min(127, Math.max(ETENDUE_PAR_DEFAUT, Math.ceil(plusGrand)));
   const valeur = (ecart: number) => Math.max(-8192, Math.min(8191, Math.round((ecart / etendue) * 8192)));
   const a = (tick: number, evt: EvenementMidi) => ({ ...evt, tick });
   const evenements = [
     a(0, cc(canal, 101, 0)), a(0, cc(canal, 100, 0)), a(0, cc(canal, 6, etendue)), a(0, cc(canal, 38, 0)),
     a(0, cc(canal, 101, 127)), a(0, cc(canal, 100, 127)),
   ];
-  if (notes.every((n) => n.ecart === notes[0].ecart)) {
+  if (!avecCourbe && notes.every((n) => n.ecart === notes[0].ecart)) {
     evenements.push(a(0, bend(canal, valeur(notes[0].ecart))));
     return { evenements, deplacees: 0 };
   }
@@ -222,19 +251,50 @@ export function planDeMolette(notes: readonly NoteAEcrire[], canal: number): Pla
     compte.set(n.ecart, (compte.get(n.ecart) ?? 0) + 1);
     parDepart.set(n.debut, compte);
   }
-  const tours: { tick: number; ecart: number }[] = [];
+  const departs: { tick: number; ecart: number }[] = [];
   for (const [tick, compte] of parDepart) {
     let ecart = 0, plus = 0;
     // Une clé déjà vue garde sa place : l'égalité se tranche pour l'écart apparu le dernier.
     for (const [e, k] of compte) if (k >= plus) { ecart = e; plus = k; }
-    if (ecart !== (tours.at(-1)?.ecart ?? 0)) tours.push({ tick, ecart });
+    departs.push({ tick, ecart });
+  }
+  const tours: { tick: number; ecart: number }[] = [];
+  for (const t of avecCourbe ? avecLesCourbes(departs, notes) : departs) {
+    if (t.ecart !== (tours.at(-1)?.ecart ?? 0)) tours.push(t);
   }
   for (const t of tours) evenements.push(a(t.tick, bend(canal, valeur(t.ecart))));
   // UNE NOTE EST DÉPLACÉE quand la molette, pendant qu'elle sonne, vaut autre chose que son écart :
   // à son départ, parce qu'une note partie au même instant l'a emporté, ou après, parce qu'une
-  // note suivante l'a tournée.
+  // note suivante l'a tournée. Une note à courbe se compare à sa courbe, instant par instant.
   const molette = (tick: number) => tours.reduce((v, t) => (t.tick <= tick ? t.ecart : v), 0);
+  const voulu = (n: NoteAEcrire, tick: number) => (n.molette ?? []).reduce((v, c) => (c.tick <= tick ? c.ecart : v), n.ecart);
   const deplacees = notes.filter((n) => molette(n.debut) !== n.ecart
-    || tours.some((t) => t.tick > n.debut && t.tick < n.fin && t.ecart !== n.ecart)).length;
+    || tours.some((t) => t.tick > n.debut && t.tick < n.fin && t.ecart !== voulu(n, t.tick))
+    || (n.molette ?? []).some((c) => c.tick > n.debut && c.tick < n.fin && molette(c.tick) !== c.ecart)).length;
   return { evenements, deplacees };
+}
+
+/**
+ * Les réglages de la molette d'un canal, dans l'ordre où elle les reçoit : les départs, et les
+ * changements des courbes que `planDeMolette` garde. Au même tick, les changements avant les départs.
+ */
+function avecLesCourbes(departs: readonly { tick: number; ecart: number }[], notes: readonly NoteAEcrire[]): { tick: number; ecart: number }[] {
+  const debuts = notes.map((n) => n.debut).sort((x, y) => x - y), fins = notes.map((n) => n.fin).sort((x, y) => x - y);
+  // Le nombre de valeurs d'une liste triée qui sont au plus `tick`.
+  const auPlus = (liste: number[], tick: number) => {
+    let bas = 0, haut = liste.length;
+    while (bas < haut) { const m = (bas + haut) >> 1; if (liste[m] <= tick) bas = m + 1; else haut = m; }
+    return bas;
+  };
+  const reglages: { tick: number; ecart: number; rang: number }[] = departs.map((d) => ({ ...d, rang: 1 }));
+  for (const n of notes) {
+    for (const c of n.molette ?? []) {
+      if (c.tick <= n.debut) continue;
+      // Après sa fin, une note ne tourne la molette que si aucune autre ne sonne : une note sonne de son
+      // départ, inclus, à sa fin, exclue.
+      if (c.tick >= n.fin && auPlus(debuts, c.tick) - auPlus(fins, c.tick) > 0) continue;
+      reglages.push({ tick: c.tick, ecart: c.ecart, rang: 0 });
+    }
+  }
+  return reglages.sort((x, y) => x.tick - y.tick || x.rang - y.rang);
 }

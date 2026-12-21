@@ -28,6 +28,7 @@
 import { creerAleatoire, resoudreGraine } from "../core/hasard";
 import { bruitRoseKellet } from "../core/bruit-rose";
 import { coefficientPasseTout, pasPasseTout } from "./passe-tout";
+import { BLOC_HAUTEUR, rapportLePlusBas, rapportsDesBlocs } from "./molette";
 
 export interface ReglagesCorde {
   /** La fréquence de la note, en hertz. */
@@ -68,6 +69,11 @@ export interface ReglagesCorde {
    * rendus diffèrent ; une graine le rend à l'identique.
    */
   aleatoire?: () => number;
+  /**
+   * Le rapport de la fréquence à `frequence`, à un instant compté depuis le début du rendu : la molette
+   * d'une note MIDI (`molette.ts`). Absent, la corde garde sa longueur, et le son est celui d'avant.
+   */
+  glisse?: (instant: number) => number;
 }
 
 /** Le passe-bas de Butterworth du second ordre, par les formules de Web Audio, normalisé. */
@@ -122,13 +128,21 @@ export function calculerCordePincee(r: ReglagesCorde): Float32Array<ArrayBuffer>
   const sr = r.sampleRate;
   const n = Math.max(1, Math.round(r.duree * sr));
   const filtre = r.etirement !== undefined ? moyennePonderee(poidsDEtirement(r.etirement)) : passeBas(r.coupure ?? 4000, sr);
-  const w = (2 * Math.PI * r.frequence) / sr;
 
   // LA PÉRIODE SE PARTAGE : la ligne à retard prend l'entier, le passe-tout la fraction, entre un
   // dixième et un échantillon un dixième, où son retard varie le moins avec la fréquence.
-  const reste = sr / r.frequence - retardDuPasseBas(filtre, w);
-  const ligne = Math.max(1, Math.floor(reste - 0.1));
-  const eta = coefficientPasseTout(Math.max(0.1, reste - ligne), w);
+  const accord = (frequence: number) => {
+    const w = (2 * Math.PI * frequence) / sr;
+    const reste = sr / frequence - retardDuPasseBas(filtre, w);
+    const ligne = Math.max(1, Math.floor(reste - 0.1));
+    return { ligne, eta: coefficientPasseTout(Math.max(0.1, reste - ligne), w) };
+  };
+  const { ligne, eta } = accord(r.frequence);
+  // LA MOLETTE ALLONGE OU RACCOURCIT LA CORDE À CHAQUE BLOC (`molette.ts`) : la ligne se lit à son retard
+  // du moment, dans un tampon assez long pour la note la plus grave. Sans molette, le tampon a la longueur
+  // de la ligne et la lecture tombe où l'on écrit : le calcul d'avant, au bit près.
+  const rapports = r.glisse ? rapportsDesBlocs(r.glisse, n, sr) : null;
+  const capacite = rapports ? Math.max(ligne, accord(r.frequence * rapportLePlusBas(rapports)).ligne) + 2 : ligne;
 
   const resonance = Math.min(1, Math.max(0, r.resonance));
   const debut = r.debutRelache * sr, longueurRelache = r.relache * sr;
@@ -149,13 +163,20 @@ export function calculerCordePincee(r: ReglagesCorde): Float32Array<ArrayBuffer>
   const excitation = r.excitation ?? bruitRose(Math.max(1, Math.round((r.bruit ?? 0) * sr)), aleatoire);
   // À b = 1, AUCUN SIGNE N'EST TIRÉ : la suite du hasard reste celle de la corde sans tambour.
   const melange = Math.min(1, Math.max(0, r.melange ?? 1));
-  const retard = new Float32Array(ligne);
+  const retard = new Float32Array(capacite);
   const sortie = new Float32Array(n);
   let curseur = 0, entreeAvant = 0, passeToutAvant = 0;
   let y1 = 0, y2 = 0, f1 = 0, f2 = 0;
+  let ligneJouee = ligne, etaJoue = eta;
   for (let i = 0; i < n; i++) {
-    const lu = retard[curseur];
-    const y = pasPasseTout(eta, lu, entreeAvant, passeToutAvant);
+    const bloc = i / BLOC_HAUTEUR;
+    if (rapports && i > 0 && i % BLOC_HAUTEUR === 0 && rapports[bloc] !== rapports[bloc - 1]) {
+      const a = accord(r.frequence * rapports[bloc]);
+      ligneJouee = Math.min(capacite, a.ligne);
+      etaJoue = a.eta;
+    }
+    const lu = retard[(curseur - ligneJouee + capacite) % capacite];
+    const y = pasPasseTout(etaJoue, lu, entreeAvant, passeToutAvant);
     entreeAvant = lu;
     passeToutAvant = y;
     const f = filtre.b0 * y + filtre.b1 * y1 + filtre.b2 * y2 - filtre.a1 * f1 - filtre.a2 * f2;
@@ -164,7 +185,7 @@ export function calculerCordePincee(r: ReglagesCorde): Float32Array<ArrayBuffer>
     const entree = (i < excitation.length ? excitation[i] : 0) + gain(i) * signe * f;
     retard[curseur] = entree;
     sortie[i] = (r.priseALEntree ? entree : y) * r.volume;
-    curseur = (curseur + 1) % ligne;
+    curseur = (curseur + 1) % capacite;
   }
   return sortie;
 }

@@ -25,6 +25,7 @@ import { SECOUEURS, secoueur, secoussesRegulieres, synthetiserSecoueur, type Sec
 import { synthetiserVent, type Vent } from "../audio/guides-onde";
 import { BARRES, barre, synthetiserBarre } from "../audio/barre-modale";
 import { hauteurJouee } from "../audio/note";
+import { glisseDe } from "../audio/molette";
 
 // UNE FONCTION ET NON UNE CONSTANTE : `const FS = FREQUENCE_ECH` gelait la valeur à l'import, de
 // sorte qu'ouvrir un projet à 48 kHz après le chargement du module n'y changeait rien.
@@ -171,6 +172,7 @@ export const fiches: FicheAudio[] = ([
           duree,
           pression: commun.pression * nuance,
           niveau: nuance,
+          ...glisseDe(n),
         }, aleatoire);
         // Une note soufflée trop doucement reste muette : elle n'est ni comptée ni mêlée.
         if (!parle) continue;
@@ -253,6 +255,7 @@ export const fiches: FicheAudio[] = ([
           duree: Math.min(queue + 0.2, fin - n.debut),
           // Une note forte est frappée plus sèchement : c'est le geste du percussionniste.
           durete: Math.max(0, Math.min(1, commun.durete * (0.5 + (n.velocite / 127)))),
+          ...glisseDe(n),
         });
         melanger(melange, signal, n.debut);
       }

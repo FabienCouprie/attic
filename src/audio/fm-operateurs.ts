@@ -28,6 +28,7 @@
 import { decimer, decimerEntre, longueurDecimee, noyauDecimation } from "./oscillateur-analogique";
 import { frequenceDeTravail } from "./frequence-de-travail";
 import { TRANCHE_DE_SYNTHESE, type SouffleDeRendu } from "./souffle-de-rendu";
+import { BLOC_HAUTEUR } from "./molette";
 
 export const OPERATEURS = 6;
 /** Le facteur de suréchantillonnage du calcul. */
@@ -114,6 +115,12 @@ export interface ReglagesFm {
    * graphes enregistrés tiennent au bit près.
    */
   relache?: { debut: number; duree: number };
+  /**
+   * Le rapport de la fréquence à celle de l'attaque, à un instant compté depuis elle en secondes : la
+   * molette d'une note MIDI (`molette.ts`), lue tous les `BLOC_HAUTEUR` échantillons du calcul. Absent,
+   * la fréquence reste celle de l'attaque, et le son, celui d'avant au bit près.
+   */
+  glisse?: (instant: number) => number;
 }
 
 /** Le logarithme de mille : une exponentielle de constante τ perd 60 dB en τ fois lui. */
@@ -182,6 +189,9 @@ export class OndeFm {
   private readonly retour: number;
   private readonly debutRelache: number;
   private readonly dureeRelache: number;
+  private readonly glisse?: (instant: number) => number;
+  /** Les pas joués : ceux de l'attaque multipliés par la molette, ou `pas` lui-même quand elle ne joue pas. */
+  private readonly pasJoues: Float64Array;
   private precedent = 0;
 
   constructor(r: ReglagesFm, echantillonnage: number) {
@@ -201,15 +211,21 @@ export class OndeFm {
     this.retour = Math.max(0, Math.min(1, r.retroaction)) * INDICE_MAX;
     this.debutRelache = r.relache ? r.relache.debut : Infinity;
     this.dureeRelache = r.relache ? r.relache.duree : 0;
+    this.glisse = r.glisse;
+    this.pasJoues = r.glisse ? Float64Array.from(this.pas) : this.pas;
   }
 
   /** Écrit les échantillons de `de` à `a`, qui suivent ceux de l'appel précédent. */
   avancer(sortie: Float32Array, de: number, a: number): void {
-    const { echantillonnage, phases, valeurs, pas, niveaux, declins, echelles, bornes, modulateurs, porteuses, retour, debutRelache, dureeRelache } = this;
+    const { echantillonnage, phases, valeurs, pas, niveaux, declins, echelles, bornes, modulateurs, porteuses, retour, debutRelache, dureeRelache, glisse, pasJoues } = this;
     const combien = porteuses.length;
     let precedent = this.precedent;
     for (let i = de; i < a; i++) {
       const t = i / echantillonnage;
+      if (glisse && i % BLOC_HAUTEUR === 0) {
+        const rapport = glisse(t);
+        for (let o = 0; o < OPERATEURS; o++) pasJoues[o] = pas[o] * rapport;
+      }
       // LA DESCENTE DE LA FIN D'UNE NOTE, commune aux six. Elle vaut exactement un tant qu'elle n'a pas
       // commencé, et un produit par un est exact : le son d'une note seule ne change pas d'un bit.
       const descente = t > debutRelache
@@ -226,7 +242,7 @@ export class OndeFm {
         const valeur = Math.sin(phase) * (niveaux[o] * (montee * Math.exp(-t / declins[o])) * descente);
         valeurs[o] = valeur * echelles[o];
         if (o === OPERATEURS - 1) precedent = valeur;
-        let suivante = phases[o] + pas[o];
+        let suivante = phases[o] + pasJoues[o];
         if (suivante >= 1) suivante -= Math.floor(suivante);
         phases[o] = suivante;
       }

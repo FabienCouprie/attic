@@ -116,6 +116,11 @@ export interface ConfigFof {
    * déclare ici, et la normalisation le porte.
    */
   niveau?: number;
+  /**
+   * Le rapport de la fréquence à `frequence`, à un instant compté depuis le début du rendu : la molette
+   * d'une note MIDI (`molette.ts`), lue à chaque période. Absent, le son est celui d'avant.
+   */
+  glisse?: (instant: number) => number;
 }
 
 export interface ResultatFof {
@@ -158,7 +163,8 @@ export function synthetiserFof(config: ConfigFof, aleatoire: () => number): Resu
     // Le jitter est ce qui empêche une voix de sonner comme un orgue : d'une période à
     // l'autre, la fondamentale d'une vraie voix varie de quelques millièmes.
     const gigue = 1 + config.jitter * 0.03 * (2 * aleatoire() - 1);
-    const periode = Math.max(2, fs / Math.max(20, config.frequence * vib * gigue));
+    // La molette s'ajoute au vibrato, période par période ; sans elle, le produit par un est exact.
+    const periode = Math.max(2, fs / Math.max(20, config.frequence * vib * gigue * (config.glisse ? config.glisse(t) : 1)));
     for (const b of bouffees) {
       const n = Math.min(b.length, longueur - debut);
       for (let i = 0; i < n; i++) signal[debut + i] += b[i];

@@ -16,8 +16,21 @@
 // L'ÉTENDUE EN VIGUEUR S'APPLIQUE AU BEND EN VIGUEUR, même réglée après lui : c'est leur produit que le
 // synthétiseur applique à chaque instant, et non la valeur figée au moment du bend.
 //
-// CE QUI N'EST PAS SUIVI. Un bend qui bouge pendant la note : l'écart d'une note est celui de son
-// départ, et une hauteur fixe pendant toute la note est ce que portent les notes du dépôt.
+// UN BEND QUI BOUGE PENDANT LA NOTE EST SUIVI depuis le 2026-12-20, décision de Fabien : la note porte
+// l'écart de son départ (`Note.ecart`) et la courbe des changements qui suivent (`Note.molette`,
+// `moletteDeNote`). Jusque-là, la hauteur de l'attaque tenait toute la note : relevé le 2026-12-20 sur
+// un fichier sur vingt du Lakh (8 847 fichiers, 34,7 millions de notes), 0,676 % des notes entendaient
+// la molette bouger pendant leur tenue, de 103 cents en médiane, et 0,942 % dans la demi-seconde qui
+// suit leur fin.
+
+import type { ChangementEcart } from "./note";
+
+/**
+ * Ce que la courbe d'une note garde après sa fin, en secondes : la molette agit sur la queue de
+ * relâchement, et un synthétiseur la fait entendre (FluidSynth). Une seconde, décision de Fabien du
+ * 2026-12-20 ; au-delà, la queue garde le dernier écart.
+ */
+export const RELACHEMENT_SUIVI = 1;
 
 /** L'étendue de la molette, en demi-tons, tant que le fichier ne la règle pas : celle du General MIDI. */
 export const ETENDUE_PAR_DEFAUT = 2;
@@ -91,4 +104,39 @@ export function ecartAuTick(liste: readonly EcartAuTick[] | undefined, tick: num
     if (liste[milieu].tick <= tick) bas = milieu; else haut = milieu - 1;
   }
   return liste[bas].ecart;
+}
+
+/**
+ * La molette d'une note : les changements de l'écart de son canal après son attaque, jusqu'à
+ * `RELACHEMENT_SUIVI` après sa fin, en secondes depuis l'attaque. Rien quand l'écart n'y bouge pas.
+ *
+ * DEUX CHANGEMENTS DU MÊME TICK N'EN FONT QU'UN, le dernier : c'est lui qui tient quand le tick est
+ * passé. Un changement qui rend l'écart déjà en vigueur ne s'écrit pas.
+ */
+export function moletteDeNote(
+  liste: readonly EcartAuTick[] | undefined, tickDebut: number, tickFin: number, enSecondes: (tick: number) => number,
+): ChangementEcart[] | undefined {
+  if (!liste || liste.length === 0 || liste[liste.length - 1].tick <= tickDebut) return undefined;
+  // Le premier changement après l'attaque, par dichotomie.
+  let bas = 0, haut = liste.length;
+  while (bas < haut) {
+    const milieu = (bas + haut) >> 1;
+    if (liste[milieu].tick <= tickDebut) bas = milieu + 1; else haut = milieu;
+  }
+  const debut = enSecondes(tickDebut), borne = enSecondes(tickFin) + RELACHEMENT_SUIVI;
+  const points: { tick: number; instant: number; ecart: number }[] = [];
+  for (let k = bas; k < liste.length; k++) {
+    const c = liste[k], instant = enSecondes(c.tick);
+    if (instant > borne) break;
+    if (points.at(-1)?.tick === c.tick) points[points.length - 1].ecart = c.ecart;
+    else points.push({ tick: c.tick, instant: instant - debut, ecart: c.ecart });
+  }
+  const molette: ChangementEcart[] = [];
+  let courant = ecartAuTick(liste, tickDebut);
+  for (const p of points) {
+    if (p.ecart === courant) continue;
+    molette.push({ instant: p.instant, ecart: p.ecart });
+    courant = p.ecart;
+  }
+  return molette.length > 0 ? molette : undefined;
 }

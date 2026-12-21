@@ -10,7 +10,7 @@ import { degresParPeriode, type Accordage } from "../audio/accordage";
 import { avecDoc } from "./notices";
 import { entreeAudio, sansEntree } from "./lire-entree";
 import { analyserMidi } from "../audio/midi";
-import { ecartDe } from "../audio/note";
+import { ecartTransforme } from "../audio/molette";
 import { CANAL_BATTERIE } from "../audio/repartition-midi";
 import { ecrireDemiTons } from "./ecrire-demi-tons";
 import { hauteurMediane, suivreHauteur } from "../audio/hauteur";
@@ -268,8 +268,8 @@ export const fiches: FicheAudio[] = ([
         jouees.push({
           note: frappe ? n.note : Math.max(0, Math.min(127, n.note + entier)),
           velocite: n.velocite ?? 100, debut: n.debut, fin: n.fin,
-          // L'écart du pitch bend suit la note jusqu'au rendu : voir `Note.ecart`.
-          ...ecartDe({ ecart: (n.ecart ?? 0) + (frappe ? 0 : fraction) }),
+          // L'écart du pitch bend et sa molette suivent la note jusqu'au rendu : voir `Note.ecart`.
+          ...ecartTransforme(n, (e) => e + (frappe ? 0 : fraction)),
         });
       }
       if (jouees.length === 0) {

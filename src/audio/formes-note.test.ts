@@ -113,9 +113,10 @@ const FORMES_ADMISES = new Set([
   // L'écart du pitch bend aussi, depuis le 2026-12-05 : seule une note lue dans un fichier MIDI en
   // porte un, et la touche reste `note` (`audio/midi-pitch-bend.ts`). L'instrument, lui, n'est que sur
   // la note lue, depuis le 2026-12-19 : seul un canal qui en change en route en pose un
-  // (`audio/midi-programmes.ts`).
-  "canal?,debut,ecart?,fin,note,velocite,voix?",
-  "canal,debut,ecart?,fin,instrument?,note,velocite",
+  // (`audio/midi-programmes.ts`). La molette, la courbe de l'écart après l'attaque, depuis le
+  // 2026-12-20 : seule une note lue dans un fichier dont le bend bouge pendant qu'elle sonne en porte une.
+  "canal?,debut,ecart?,fin,molette?,note,velocite,voix?",
+  "canal,debut,ecart?,fin,instrument?,molette?,note,velocite",
   // Sans nuance : une note de théorie, qui ne dit que sa place.
   "debut,fin,note",
   // Une partition importée ne donne pas toujours la nuance, et une contrainte de clavier ne
@@ -143,12 +144,14 @@ const FORMES_ADMISES = new Set([
   // `Note` ici mentirait sur l'unité du temps, et obligerait à porter une nuance et une fin dont le
   // dessin n'a que faire ; les fractions, elles, sont ce qui rend le tracé insensible à l'étirement.
   "debut,duree,note",
-  // Les réglages des quatre synthétiseurs de Tone : une hauteur à jouer, pas une note en place.
-  "decay?,duree,note,octaves?,pitchDecay?,release?,sampleRate?,volume",
-  "attack?,decay?,duree,harmonicity?,modulationIndex?,note,octaves?,release?,resonance?,sampleRate?,volume",
-  "attack?,decay?,duree,harmonicity?,mode,modulationIndex?,note,release?,sampleRate?,sustain?,volume",
-  // La corde pincée porte aussi le hasard du bruit qui la pince (2026-11-15), pour sa graine.
-  "aleatoire?,attackNoise?,dampening?,duree,note,release?,resonance?,sampleRate?,volume",
+  // Les réglages des quatre synthétiseurs de Tone : une hauteur à jouer, pas une note en place. Les
+  // désaccords suivent la molette après l'attaque, en cents, depuis le 2026-12-20.
+  "decay?,desaccords?,duree,note,octaves?,pitchDecay?,release?,sampleRate?,volume",
+  "attack?,decay?,desaccords?,duree,harmonicity?,modulationIndex?,note,octaves?,release?,resonance?,sampleRate?,volume",
+  "attack?,decay?,desaccords?,duree,harmonicity?,mode,modulationIndex?,note,release?,sampleRate?,sustain?,volume",
+  // La corde pincée porte aussi le hasard du bruit qui la pince (2026-11-15), pour sa graine, et le
+  // rapport de fréquence que la molette lui donne après l'attaque (2026-12-20).
+  "aleatoire?,attackNoise?,dampening?,duree,glisse?,note,release?,resonance?,sampleRate?,volume",
 ]);
 
 describe("les formes de note", () => {

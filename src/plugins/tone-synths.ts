@@ -7,6 +7,7 @@
 import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
 import { frequenceDeTravail } from "../audio/frequence-de-travail";
+import { desaccordsDe } from "../audio/molette";
 import { traduire } from "../i18n";
 import { genererMembraneSynth, genererMetalSynth, genererPolySynth } from "../audio/tone-synths";
 import { avecDoc } from "./notices";
@@ -120,7 +121,7 @@ export const fiches: FicheAudio[] = ([
       try {
         if (midi && midi.length > 0) {
           const buffer = await jouerLeMidi(midi, (n, note) => genererMembraneSynth({
-            note, duree: Math.max(0.1, n.fin - n.debut), volume, pitchDecay, octaves, decay, release, sampleRate,
+            note, duree: Math.max(0.1, n.fin - n.debut), volume, pitchDecay, octaves, decay, release, sampleRate, ...desaccordsDe(n),
           }));
           return { valeurs: [buffer], message: messageMidi(midi.length, buffer) };
         }
@@ -287,7 +288,7 @@ export const fiches: FicheAudio[] = ([
         if (midi && midi.length > 0) {
           const buffer = await jouerLeMidi(midi, (n, note) => genererMetalSynth({
             note, duree: Math.max(0.1, n.fin - n.debut), volume, harmonicity, modulationIndex, resonance, octaves,
-            attack, decay, release, sampleRate,
+            attack, decay, release, sampleRate, ...desaccordsDe(n),
           }));
           return { valeurs: [buffer], message: messageMidi(midi.length, buffer) };
         }
@@ -437,7 +438,7 @@ export const fiches: FicheAudio[] = ([
         };
         try {
           const buffer = await jouerLeMidi(midi, (n, note) => genererPolySynth({
-            ...commun, notes: [note], dureeNote: Math.max(0.05, n.fin - n.debut),
+            ...commun, notes: [note], dureeNote: Math.max(0.05, n.fin - n.debut), ...desaccordsDe(n),
           }));
           return { valeurs: [buffer], message: messageMidi(midi.length, buffer) };
         } catch (e: any) {

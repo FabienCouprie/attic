@@ -18,6 +18,8 @@
 // est CONSTANT le long d'un cercle centré : il ne donne alors aucun son, et il faut décaler
 // le centre de l'orbite pour l'entendre.
 
+import { BLOC_HAUTEUR, rapportsDesBlocs } from "./molette";
+
 export type Terrain = "classique" | "selle" | "produit" | "ondes" | "personnalise";
 export type Orbite = "cercle" | "ellipse" | "lissajous" | "spirale";
 
@@ -42,6 +44,11 @@ export interface ConfigTerrain {
   /** Décalage du centre de l'orbite, qui déplace la zone explorée. */
   centreX: number;
   centreY: number;
+  /**
+   * Le rapport de la fréquence à `frequence`, à un instant compté depuis le début du rendu : la molette
+   * d'une note MIDI (`molette.ts`). Absent, l'orbite garde sa vitesse, et le son est celui d'avant.
+   */
+  glisse?: (instant: number) => number;
 }
 
 /**
@@ -118,11 +125,16 @@ export function synthetiserTerrain(
     ? evaluer
     : (x: number, y: number) => altitude(config.terrain, x, y);
 
+  // LA MOLETTE PRESSE OU RALENTIT L'ORBITE, bloc par bloc (`molette.ts`) : le temps de l'orbite est la
+  // somme des rapports, et vaut exactement `i` sans elle.
+  const rapports = config.glisse ? rapportsDesBlocs(config.glisse, longueur, fs) : null;
+  let tempsOrbite = 0;
   let minimum = Infinity, maximum = -Infinity;
   for (let i = 0; i < longueur; i++) {
     const avance = i / longueur;
     const rayon = Math.max(0, config.rayon * (1 + config.derive * avance));
-    const p = positionOrbite(config, (i * f) / fs, rayon);
+    const p = positionOrbite(config, ((rapports ? tempsOrbite : i) * f) / fs, rayon);
+    if (rapports) tempsOrbite += rapports[Math.floor(i / BLOC_HAUTEUR)];
     let z = hauteurEn(p.x, p.y);
     if (!Number.isFinite(z)) z = 0;
     signal[i] = z;

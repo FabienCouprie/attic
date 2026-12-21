@@ -7,6 +7,7 @@
 import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
 import { frequenceDeTravail } from "../audio/frequence-de-travail";
+import { desaccordsDe, glisseDe } from "../audio/molette";
 import { langueCourante, traduire } from "../i18n";
 import { hasardDuNoeud } from "../core";
 import { estAnnulation } from "../core/annulation";
@@ -158,7 +159,7 @@ export const fiches: FicheAudio[] = ([
         if (midi && midi.length > 0) {
           const buffer = await jouerLeMidi(midi, (n, note) => genererModulationSynth({
             note, duree: Math.max(0.05, n.fin - n.debut) + release, volume, mode, harmonicity, modulationIndex,
-            attack, decay, sustain, release, sampleRate: frequenceDeTravail(),
+            attack, decay, sustain, release, sampleRate: frequenceDeTravail(), ...desaccordsDe(n),
           }));
           return { valeurs: [buffer], message: messageMidi(midi.length, buffer) };
         }
@@ -299,7 +300,7 @@ export const fiches: FicheAudio[] = ([
         if (midi && midi.length > 0) {
           const buffer = await jouerLeMidi(midi, (n, note) => genererPluckSynth({
             note, duree: Math.max(0.05, n.fin - n.debut) + release, volume, attackNoise, dampening, resonance, release,
-            sampleRate: frequenceDeTravail(), aleatoire,
+            sampleRate: frequenceDeTravail(), aleatoire, ...glisseDe(n),
           }), frequenceDeTravail(), renduCooperatif(ctx));
           return { valeurs: [buffer], message: traduire("msg.var_0_graine_var_1", messageMidi(midi.length, buffer), graine) };
         }
