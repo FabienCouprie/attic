@@ -14259,7 +14259,7 @@ Queries a local Ollama server (port 11434). Install Ollama (ollama.com), run « 
 
 *Translates text between language pairs (OPUS-MT, lightweight model).*
 
-Translates text between language pairs using OPUS-MT (Helsinki-NLP, Marian models). Connect a « Text Source » node to the input (blue port). Settings: the language pair (18 pairs available: French↔English, English↔Spanish, German, Italian, Japanese, Chinese, Russian, Portuguese, Dutch, Arabic, Hindi). Each pair has its own model, 420 to 510 MB, which downloads from Hugging Face on first use and stays cached. Runs in a Web Worker. Fast direct text→text translation.
+Translates text between language pairs using OPUS-MT (Helsinki-NLP, Marian models), and FuguMT (staka, CC BY-SA 4.0) from English to Japanese. Connect a « Text Source » node to the input (blue port). Settings: the language pair (18 pairs available: French↔English, English↔Spanish, German, Italian, Japanese, Chinese, Russian, Portuguese, Dutch, Arabic, Hindi). Each pair has its own model, 315 to 510 MB, which downloads from Hugging Face on first use and stays cached. Runs in a Web Worker. Fast direct text→text translation. From English to Japanese, a text of more than about a hundred words may lose sentences: give it in several pieces.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -14268,7 +14268,7 @@ Translates text between language pairs using OPUS-MT (Helsinki-NLP, Marian model
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Pair | choice | French → English | French → English / English → French / English → Spanish / Spanish → English / English → German / German → English / English → Italian / Italian → English / English → Japanese / Japanese → English / English → Chinese / Chinese → English / English → Russian / Russian → English / English → Portuguese / English → Dutch / English → Arabic / English → Hindi | Source → target language pair. Each pair uses a dedicated OPUS-MT model (~30 MB). |
+| Pair | choice | French → English | French → English / English → French / English → Spanish / Spanish → English / English → German / German → English / English → Italian / Italian → English / English → Japanese / Japanese → English / English → Chinese / Chinese → English / English → Russian / Russian → English / English → Portuguese / English → Dutch / English → Arabic / English → Hindi | Source → target language pair. Each pair has its own model, 315 to 510 MB. |
 
 #### Prompt → graph
 

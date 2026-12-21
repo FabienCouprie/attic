@@ -114,7 +114,7 @@ const partage = () => {
   return w;
 };
 /** Celui à qui l'on a posté une traduction, dans le cas courant. */
-const traducteur = () => FauxWorker.tous.find((w) => w.postes.some((p) => p.modelId?.includes("opus")));
+const traducteur = () => FauxWorker.tous.find((w) => w.postes.some((p) => p.text !== undefined));
 
 /**
  * Le scénario ordinaire : le worker répond ce qu'on lui demande.
@@ -311,10 +311,20 @@ describe("nllb : générer en anglais, puis traduire", () => {
   });
 
   it("LA LANGUE CHOISIE DÉCIDE DU MODÈLE DE TRADUCTION", async () => {
-    for (const [code, modele] of [["fr", "en-fr"], ["ja", "en-ja"], ["ar", "en-ar"]] as [string, string][]) {
+    for (const [code, modele] of [["fr", "en-fr"], ["ja", "Kadonox/fugumt-en-ja-onnx"], ["ar", "en-ar"]] as [string, string][]) {
       for (const w of FauxWorker.tous) w.postes.length = 0;
       await lancer("nllb-paroles", [null], { "Langue cible": code });
       expect(traducteur()!.postes[0].modelId, `${code}`).toContain(modele);
+    }
+  });
+
+  it("LE PORTUGAIS PASSE PAR LE MODÈLE ROMAN, AVEC SON CODE ; les autres langues n'en portent pas", async () => {
+    // Le modèle d'une seule paire a disparu de l'amont (401, relevé le 2026-12-21), et le roman mélange les
+    // langues quand on ne lui dit pas laquelle.
+    for (const [code, modele, codeDeLangue] of [["pt", "Xenova/opus-mt-en-ROMANCE", ">>pt<<"], ["es", "Xenova/opus-mt-en-es"]] as [string, string, string?][]) {
+      for (const w of FauxWorker.tous) w.postes.length = 0;
+      await lancer("nllb-paroles", [null], { "Langue cible": code });
+      expect(traducteur()!.postes[0]).toMatchObject({ modelId: modele, code: codeDeLangue });
     }
   });
 
@@ -359,12 +369,12 @@ describe("ce que les fiches déclarent, et ce que la source doit tenir", () => {
     // LE GARDE DE COHÉRENCE DE CE FICHIER. La liste des langues et la table des modèles sont deux
     // écritures séparées du même savoir : ajouter une langue à la liste sans ajouter son modèle
     // ferait rendre l'anglais, sans erreur et sans trace. Le garde lit la table dans la source,
-    // par sa FORME — un code suivi d'un modèle `opus-mt-en-…` — et la compare aux identifiants
+    // par sa FORME — un code suivi d'un modèle `opus-mt-en-…`, ou d'une constante de `traduction.ts` — et la compare aux identifiants
     // déclarés par le réglage.
     const p = (fiche("nllb-paroles").parametres ?? []).find((x) => x.nom === "Langue cible")!;
     const codes = (p.optionIds ?? []).map(String);
     expect(codes.length, "dix langues déclarées").toBe((p.options ?? []).length);
-    const table = new Set([...SOURCE.matchAll(/(\w+): "Xenova\/opus-mt-en-([\w-]+)"/g)].map((m) => m[1]));
+    const table = new Set([...SOURCE.matchAll(/(\w+): (?:"Xenova\/opus-mt-en-[\w-]+"|VERS_LE_\w+\.model)/g)].map((m) => m[1]));
     for (const code of codes) {
       expect(table, `« ${code} » est proposé sans modèle de traduction`).toContain(code);
     }

@@ -34,6 +34,24 @@ export interface InventaireDesModeles {
   sansAdresse: string[];
 }
 
+/** Des modèles qui ne sont pas dans le dossier choisi, et que « Déplacer » y amène. */
+export interface AncienDossier {
+  dossier: string;
+  vers: string;
+  octets: number;
+  /** En fichiers. */
+  nombre: number;
+  /** Vrai quand l'ancien sert encore, faute d'avoir pu changer de disque au lancement. */
+  sert: boolean;
+}
+
+/** En octets. */
+export interface PlaceManquante { besoin: number; libre: number }
+
+export type ReponseDuDeplacement =
+  | { ok: true; nombre: number; octets: number }
+  | { ok: false; annule?: boolean; erreur?: string; place?: PlaceManquante };
+
 /** Où en est une file de téléchargements, toutes ses parts comptées. */
 export interface AvancementDeLaFile {
   octets: number;
@@ -49,8 +67,10 @@ export type ProgressionDesModeles =
   | ({ phase: "telechargement"; modele: string; nom: string } & AvancementDeLaFile)
   /** `extraction` dit le dépliage de l'archive, après chaque fichier posé ; il manque à la première annonce. */
   | ({ phase: "extraction"; modele: string; nom: string; extraction?: { fait: number; nombre: number; fraction: number } } & AvancementDeLaFile)
+  /** Des modèles amenés d'un dossier à un autre : ils se comptent en fichiers, et `nom` est celui en cours. */
+  | ({ phase: "deplacement"; nom: string } & AvancementDeLaFile)
   | { phase: "annule" }
-  | { phase: "erreur"; erreur: string; modele?: string }
+  | { phase: "erreur"; erreur: string; modele?: string; deplacement?: { place?: PlaceManquante } }
   | ({ phase: "fini" } & AvancementDeLaFile);
 
 /**
@@ -63,7 +83,9 @@ export type ReponseDeLaFile =
 
 /** Chaque canal, sous la forme d'une fonction : ce que la page envoie, et la réponse attendue. */
 export interface CanauxDesModeles {
-  "modeles:etat": () => InventaireDesModeles & { dossier: string };
+  "modeles:etat": () => InventaireDesModeles & { dossier: string; ancien: AncienDossier | null };
+  /** Amène dans le dossier choisi ce que l'ancien garde. Lui seul sait lequel : la page ne nomme aucun dossier. */
+  "modeles:deplacer": () => ReponseDuDeplacement;
   /** Sans identifiants, tout ce qui manque. `rien` quand aucun des modèles voulus n'a d'adresse. */
   "modeles:telecharger": (ids?: string[]) => ReponseDeLaFile & { rien?: boolean; etat?: InventaireDesModeles };
   "modeles:annuler": () => { ok: true };
@@ -82,6 +104,7 @@ export interface AnnoncesDesModeles {
 export interface PontDesModeles {
   modelesEtat: AppelDe<CanauxDesModeles["modeles:etat"]>;
   modelesTelecharger: AppelDe<CanauxDesModeles["modeles:telecharger"]>;
+  modelesDeplacer: AppelDe<CanauxDesModeles["modeles:deplacer"]>;
   modelesAnnuler: AppelDe<CanauxDesModeles["modeles:annuler"]>;
   modelesProgression: AbonnementA<ProgressionDesModeles>;
   telechargerUrl: AppelDe<CanauxDesModeles["telecharger:url"]>;
