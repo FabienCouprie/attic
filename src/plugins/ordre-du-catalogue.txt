@@ -434,6 +434,7 @@ ecrire-chanson
 accompagner-voix
 composer-plan
 chanter-melodie
+dire-melodie
 transcription-midi
 qui-parle-quand
 aligner-texte

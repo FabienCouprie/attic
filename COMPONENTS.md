@@ -3,13 +3,13 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **600 components** in **7 categories** and **69 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **601 components** in **7 categories** and **69 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
 | Category | Components | Families |
 |---|---:|---|
-| [Inputs](#inputs) | 130 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (2) · [Fractals](#fractals) (7) · [Gen AI MIDI (midigenai)](#gen-ai-midi-midigenai) (3) · [Gen AI MIDI (SkyTNT)](#gen-ai-midi-skytnt) (2) · [Gen AI MIDI (text2midi)](#gen-ai-midi-text2midi) (2) · [Generation](#generation) (33) · [Image](#image) (5) · [Keyboards](#keyboards) (6) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix variant](#soundhelix-variant) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (5) · [Xenakis](#xenakis) (3) |
+| [Inputs](#inputs) | 131 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (2) · [Fractals](#fractals) (7) · [Gen AI MIDI (midigenai)](#gen-ai-midi-midigenai) (3) · [Gen AI MIDI (SkyTNT)](#gen-ai-midi-skytnt) (2) · [Gen AI MIDI (text2midi)](#gen-ai-midi-text2midi) (2) · [Generation](#generation) (33) · [Image](#image) (5) · [Keyboards](#keyboards) (6) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix variant](#soundhelix-variant) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (6) · [Xenakis](#xenakis) (3) |
 | [Processing](#processing) | 272 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (57) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (12) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
 | [Visualization](#visualization) | 48 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (10) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
 | [Outputs](#outputs) | 15 | [Export](#export) (7) · [Monitoring](#monitoring) (8) |
@@ -3426,6 +3426,7 @@ Outputs user-entered text on its text output (blue port). Its output feeds any t
 | [Kokoro TTS](#kokoro-tts) | Local English text-to-speech with Kokoro-82M (ONNX). |
 | [MMS-TTS Multilingual](#mms-tts-multilingual) | Multilingual text-to-speech (Meta MMS, seven languages). |
 | [Piper TTS](#piper-tts) | Local multilingual text-to-speech via Piper TTS (ONNX). |
+| [Speak a Melody](#speak-a-melody) | Says a French text in a spoken voice that follows the rhythm and pitch of a melody. |
 | [SpeechT5 TTS](#speecht5-tts) | High-quality text-to-speech (Microsoft SpeechT5, English). |
 
 #### French TTS
@@ -3496,6 +3497,25 @@ Local multilingual text-to-speech using Piper TTS (ONNX). Connect a « Text Sour
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
 | Voice | choice | RU-irina-medium | RU-irina-medium / RU-ruslan-medium / EN-libritts_r-medium / FR-siwis-medium / DE-thorsten-medium / ES-davefx-medium | Piper voice to use. Russian voices are recommended for Russian. The ONNX voice model is downloaded from HuggingFace on first use, then cached. |
+
+#### Speak a Melody
+
+`dire-melodie` · Inputs → Text to Speech
+
+*Says a French text in a spoken voice that follows the rhythm and pitch of a melody.*
+
+This component says a French text in a spoken voice whose rhythm and intonation are those of a melody. The voice is Siwis, from the Kokoro-82M model. The « Sequence » input carries a melody with a single voice. A sequence carrying several voices, or whose two notes overlap by more than 60 ms, is refused. The « Text » input carries the text to say. The rests of the melody divide it into phrases, and the text is shared among them: • a cut falls preferably at a line break, then at a punctuation mark, then between two words; • in each phrase, each syllable receives a note, and its vowel starts with it; • when there are more syllables than notes, the longest notes carry several of them, at the same pitch; • when there are fewer, the shortest notes join the syllable before them, and the voice glides from one to the next; • when the text is shorter than the melody, the voice is silent over the last phrases. A text of more than eight syllables per second of melody is refused. The melody moves by whole octaves to the range of the voice, from C2 to E4 (MIDI notes 36 to 64). A note that is still outside it changes octave on its own. « Rhythm of the music » sets when the syllables fall. At 100%, each vowel starts on its note; at 0%, the voice keeps its own pace and only the start of each phrase follows the music; in between, the instant is intermediate. « Intervals » sets the extent of the intonation. At 100%, the voice covers the intervals of the melody; below that, they narrow around its median pitch; at 0%, the voice stays on a single pitch. The « Audio » output returns the voice in mono at 24,000 Hz. It starts with the sequence, and lasts at least as long. When the melody starts without a rest, the first vowel waits for the consonants before it to be said. The message gives the number of syllables, notes and phrases, the shift in octaves and, above 150 ms, the largest delay of the voice behind the music. The model and its voices, 121 MB, are fetched with the « Fetch the AI models » icon of the toolbar. Without them, the component takes the model (92 MB) and the voice from Hugging Face on first use, and keeps them cached.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Sequence | sequence |  |
+| input | Text | text |  |
+| output | Audio | audio (mono) |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Rhythm of the music | slider | 100 % | 0 – 100 %, step 1 | When the syllables fall: on the notes at 100%, at the pace of the voice at 0%, intermediate in between. |
+| Intervals | slider | 100 % | 0 – 100 %, step 1 | The extent of the intonation: the intervals of the melody at 100%, narrowed around its median pitch below that, a single pitch at 0%. |
 
 #### SpeechT5 TTS
 

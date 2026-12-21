@@ -153,9 +153,9 @@ const CONNUS = {
   },
   "kokoro-82m": {
     id: "kokoro-82m", nom: "Synthèse vocale Kokoro", nomEn: "Kokoro speech synthesis",
-    noeuds: ["tts-kokoro", "tts-francais"], archive: true,
+    noeuds: ["tts-kokoro", "tts-francais", "dire-melodie"], archive: true,
     licence: { nom: "Apache-2.0", credit: "hexgrad — Kokoro-82M ; export ONNX par onnx-community", rediffusable: true,
-      note: "Le miroir ne prend que le poids quantifié q8, la configuration, le tokeniseur et les 55 voix : les exports fp32, fp16 et q4 du dépôt amont ne sont jamais chargés par l'application. Les deux composants, anglais et français, partagent ce seul dépôt." },
+      note: "Le miroir ne prend que le poids quantifié q8, la configuration, le tokeniseur et les 55 voix : les exports fp32, fp16 et q4 du dépôt amont ne sont jamais chargés par l'application. Les trois composants, l'anglais et les deux français, partagent ce seul dépôt." },
   },
   "sdxs-512-texte-image": {
     id: "sdxs-512", nom: "Texte → image", nomEn: "Text → image",
