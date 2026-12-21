@@ -8,13 +8,22 @@
 // UNE PIÈCE PLUS LONGUE QUE CE QUE LE MODÈLE VOIT se compose par une fenêtre qui glisse : quand elle est
 // pleine, le modèle relit la demande, la fiche, puis les dernières mesures, et continue. C'est ce que les
 // extraits du corpus lui ont appris (`suites.ts`).
+//
+// DEUX ENDROITS OÙ LA GRAMMAIRE FAISAIT JOUER CE QUE LE MODÈLE NE VOULAIT PAS, mesurés le 2026-12-21 sur un
+// modèle appris de 6 586 vrais MIDI :
+//   · UNE NUANCE AU MILIEU D'UN ACCORD. Un accord s'écrit du grave à l'aigu. Après une nuance, dans un accord déjà
+//     chargé, le modèle croit ouvrir un autre accord et veut une note plus basse ; seule une plus haute est permise,
+//     et l'accord grimpait jusqu'à la note 127. La nuance est donc reprise si, après elle, moins de la moitié des
+//     chances va à ce qui est permis. Dans de vraies pièces, cette part ne descend pas sous 97 %.
+//   · LA DERNIÈRE MESURE. Une mesure de plus y est interdite, et ses chances allaient à d'autres instruments :
+//     quatre fois plus que dans une mesure ordinaire. Vouloir une mesure de plus, c'est y vouloir finir.
 
 import type { FormeModele } from "./configuration";
 import { LECTURE, vuesDesPoids } from "./configuration";
 import { Grammaire, type Contraintes } from "./grammaire";
 import { aLEchelle, appuyer, COUCHES_DE_LECTURE, ouvreLesNotes, signesDits } from "./idee";
 import { reduire, SANS_JEU, SORTIES_DU_JEU, surpriseDuJeu, tirerLeJeu, type JeuDeNote } from "./jeu";
-import { FIN, SUITE, type Codeur } from "./vocabulaire";
+import { BARRE, FIN, SUITE, type Codeur } from "./vocabulaire";
 
 /** Une suite de blocs qui lit une ligne à la fois, en gardant les clés et les valeurs de chaque attention. */
 class Traversee {
@@ -88,6 +97,8 @@ export class Lecteur {
   /** Combien de signes ont été lus depuis le départ. */
   get lus(): number { return this.place; }
   recommencer(): void { this.place = 0; this.dansLesNotes = false; }
+  /** Oublie le dernier signe lu : le suivant prendra sa place. Il ne doit pas avoir ouvert les notes. */
+  oublier(): void { this.place--; }
 
   /**
    * Donne au modèle l'idée de la pièce, ou la lui retire : elle vaut jusqu'à la suivante. À force un, elle pèse comme
@@ -213,6 +224,25 @@ export function tirer(notes: Float32Array, permis: (i: number) => boolean, fanta
   return rangs[rangs.length - 1];
 }
 
+/** La part des chances qui va aux signes permis : à un, le modèle est libre ; près de zéro, il ne voulait rien de ce qu'on lui laisse. */
+export function partPermise(notes: Float32Array, permis: (i: number) => boolean): number {
+  let haut = -Infinity, toutes = 0, permises = 0;
+  for (const x of notes) if (x > haut) haut = x;
+  for (let i = 0; i < notes.length; i++) {
+    const x = Math.exp(notes[i] - haut);
+    toutes += x;
+    if (permis(i)) permises += x;
+  }
+  return permises / toutes;
+}
+
+/** Donne à la fin les chances d'une mesure de plus, sur place. */
+export function finirPlutot(notes: Float32Array, barre: number): void {
+  const haut = Math.max(notes[FIN], notes[barre]);
+  notes[FIN] = haut + Math.log(Math.exp(notes[FIN] - haut) + Math.exp(notes[barre] - haut));
+  notes[barre] = -Infinity;
+}
+
 export interface DemandeDeComposition {
   phrase: string;
   contraintes?: Contraintes;
@@ -235,11 +265,12 @@ export function composer(l: Lecteur, co: Codeur, o: DemandeDeComposition, r: () 
   const fenetre = Math.min(o.vus, l.forme.contexte), grammaire = new Grammaire(co, o.contraintes);
   const demande = co.demande(o.phrase).slice(-Math.floor(fenetre / 4));
   l.penser(o.idee ?? null, o.force);
-  let notes = lireLaSuite(l, demande), dernieres = 0;
-  const suite: number[] = [], jeux: (JeuDeNote | undefined)[] = [];
+  let notes = lireLaSuite(l, demande), dernieres = 0, sansNuance = false;
+  const suite: number[] = [], jeux: (JeuDeNote | undefined)[] = [], estNuance = (i: number) => co.signes[i].famille === "NUANCE", permis = (i: number) => grammaire.permis(i);
   const rendre = (s: number[]): Composition => ({ suite: s, ...(l.forme.jeu ? { jeux: jeux.slice(0, s.length) } : {}) });
   while (suite.length < SIGNES_AU_PLUS) {
-    const s = tirer(notes, (i) => grammaire.permis(i), o.fantaisie, r);
+    const s = tirer(notes, sansNuance ? (i) => permis(i) && !estNuance(i) : permis, o.fantaisie, r), aVerifier = grammaire.dansUnAccord && estNuance(s);
+    sansNuance = false;
     suite.push(s);
     jeux.push(undefined);
     if (s === FIN) return rendre(suite);
@@ -252,9 +283,20 @@ export function composer(l: Lecteur, co: Codeur, o: DemandeDeComposition, r: () 
       notes = lireLaSuite(l, [...demande, ...rangs.map((i) => suite[i] ?? SUITE)], [...demande.map(() => undefined), ...rangs.map((i) => jeux[i])]
         .flatMap((j) => (j ? reduire(j) : [SANS_JEU, SANS_JEU])));
     } else {
-      const avant = jeux[suite.length - 2];
-      notes = avant ? l.lire(s, ...reduire(avant)) : l.lire(s);
+      const avant = jeux[suite.length - 2], suivantes = avant ? l.lire(s, ...reduire(avant)) : l.lire(s);
+      if (aVerifier && partPermise(suivantes, permis) < 0.5) {
+        // LA NUANCE EST REPRISE, et l'on tire de nouveau, sans nuance. Quand la fenêtre glisse, un signe sur
+        // plusieurs centaines, elle ne l'est pas : le modèle a déjà relu autre chose.
+        l.oublier();
+        grammaire.oublierLaNuance();
+        suite.pop();
+        jeux.pop();
+        sansNuance = true;
+        continue;
+      }
+      notes = suivantes;
     }
+    if (grammaire.mesuresFaites) finirPlutot(notes, BARRE);
     if (l.forme.jeu && co.finitUneNote(s)) jeux[suite.length - 1] = tirerLeJeu(l.loisDuJeu, o.fantaisie, r);
   }
   // Coupée à la dernière mesure entière, et refermée.

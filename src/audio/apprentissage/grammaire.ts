@@ -7,6 +7,10 @@
 // ELLE NE MÈNE JAMAIS À UNE IMPASSE, et c'est vérifié (`apprentissage.test.ts`). Celle de l'essai du
 // 2026-12-21 y menait trois fois sur 660 : elle permettait une nuance après la plus haute frappe, quand
 // aucune hauteur ne pouvait plus suivre. Un signe n'est permis ici que si une suite existe après lui.
+//
+// QU'UNE SUITE EXISTE NE DIT PAS QUE LE MODÈLE Y CROIE. Interdire un signe reporte ses chances sur ceux qui
+// restent, et quand le modèle voulait surtout l'interdit, le tirage se fait sur des restes. Deux endroits en
+// souffraient, la nuance au milieu d'un accord et la dernière mesure : `composition.ts` dit ce qu'il y fait.
 
 import { pasDeLaMesure } from "./grille";
 import { SANS_VALEUR, type Codeur } from "./vocabulaire";
@@ -51,6 +55,12 @@ export class Grammaire {
 
   /** Le nombre de mesures ouvertes jusqu'ici. */
   get ouvertes(): number { return this.barres; }
+  /** Toutes les mesures demandées sont ouvertes : une de plus est interdite. */
+  get mesuresFaites(): boolean { return this.voulu.mesures !== undefined && this.barres >= this.voulu.mesures; }
+  /** Un instrument vient de jouer une note ou une frappe : une autre peut s'y ajouter, plus haute. */
+  get dansUnAccord(): boolean { return this.attente === "apres"; }
+  /** Revient à l'accord d'avant la nuance que l'on vient d'avancer. */
+  oublierLaNuance(): void { this.nuanceDite = false; this.attente = "apres"; }
 
   permis(rang: number): boolean {
     const s = this.co.signes[rang];
