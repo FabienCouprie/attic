@@ -91,6 +91,38 @@ const SANS_TACHES_DE_BASE = {
  */
 const MODELES = { rapide: MODELE_RAPIDE, base: MODELE_BASE, sft: MODELE_SFT };
 
+/** Les raisons d'un refus, dans les deux langues de l'interface. */
+const REFUS_DU_DEBRUITEUR = Object.freeze({
+  vide: { fr: "un débruiteur se nomme par un texte non vide", en: "a denoiser is named by a non-empty text" },
+  dossier: { fr: "un nom de fichier seul est attendu, sans dossier", en: "a bare file name is expected, without a folder" },
+  lecteur: { fr: "« : » et le caractère nul n'entrent pas dans un nom de fichier", en: "« : » and the null character do not belong in a file name" },
+  extension: { fr: "un débruiteur est un fichier .gguf", en: "a denoiser is a .gguf file" },
+});
+
+/**
+ * Pourquoi le débruiteur que nomme un plan est refusé ; `null` s'il est admis (D19-A).
+ *
+ * LE PLAN VIENT D'UNE ENTRÉE DU NŒUD, donc d'un graphe reçu aussi bien que du planificateur. Son
+ * `synth_model` se joint sous `acestep/`, et le dossier où il arrive est celui que `ace-synth --models`
+ * parcourt : le moteur y ouvre et analyse chaque GGUF. Mesuré le 2026-12-21 : un nom qui remontait par
+ * `..` faisait parcourir un paquet déplié dans Téléchargements, à cinq dossiers du dossier des
+ * ressources, sans connaître le nom de la personne.
+ *
+ * UN NOM DE FICHIER SEUL RESTE DANS L'UN DES DOSSIERS `acestep`, celui de la personne ou celui des
+ * ressources livrées : un plan qui nomme ainsi son modèle le garde. « : » écarte à la fois un chemin
+ * relatif à un lecteur (`C:x.gguf`) et un flux de fichier NTFS.
+ *
+ * @param {unknown} nom
+ * @returns {{ fr: string, en: string } | null}
+ */
+function refusDuDebruiteur(nom) {
+  if (typeof nom !== "string" || nom === "") return REFUS_DU_DEBRUITEUR.vide;
+  if (/[\\/]/.test(nom)) return REFUS_DU_DEBRUITEUR.dossier;
+  if (/[:\0]/.test(nom)) return REFUS_DU_DEBRUITEUR.lecteur;
+  if (!/\.gguf$/i.test(nom)) return REFUS_DU_DEBRUITEUR.extension;
+  return null;
+}
+
 /**
  * Le guidage de chaque débruiteur, quand le nœud ne le pose pas.
  *
@@ -241,7 +273,8 @@ function appliquerTache(plan, options = {}) {
   }
 
   // LE DÉBRUITEUR SUIT LA TÂCHE, et non l'appelant : c'est ici que se trouve le relevé de ce que
-  // chacune réclame, et un nœud n'a donc pas à nommer un fichier de modèle.
+  // chacune réclame, et un nœud n'a donc pas à nommer un fichier de modèle. Un plan qui nomme le
+  // sien le garde, une fois son nom jugé par `refusDuDebruiteur` (`acestep.cjs` l'appelle avant).
   /** @type {Record<string, any>} */
   const sortie = { synth_model: fiche.base ? MODELE_BASE : MODELE_RAPIDE, ...plan, task_type: tache };
   if (options.modele !== undefined && options.modele !== "") {
@@ -367,5 +400,6 @@ function requetePlanification(options = {}) {
 module.exports = {
   TACHES, MODES, MODELE_RAPIDE, MODELE_BASE, MODELE_SFT, MODELES, GUIDAGE_DU_MODELE, DCW_OFFICIEL,
   appliquerTache, plageProlongement, plageDemandee, modeValide, requetePlanification,
+  REFUS_DU_DEBRUITEUR, refusDuDebruiteur,
   TEMPO_DU_PLAN,
 };
