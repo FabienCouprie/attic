@@ -10,8 +10,9 @@
 // de la fenêtre qui le demande, et coupe le modèle qu'un de ses moteurs est en train de prendre. Le
 // téléchargement lancé depuis le panneau n'est pas une exécution : seul `modeles:annuler` l'arrête.
 //
-// IL SORT AVANT LES MOTEURS, PARCE QUE TROIS MOTEURS EN DÉPENDENT. `stable-audio-3:generer`,
-// `sdcpp:moss` et `sdcpp:klein` prennent eux-mêmes leur paquet à la première utilisation, par le même
+// IL SORT AVANT LES MOTEURS, PARCE QUE SEPT MOTEURS EN DÉPENDENT. `stable-audio-3:generer`,
+// `sdcpp:moss`, `sdcpp:klein`, `text2midi:ouvrir`, `skytnt:ouvrir`, `midigenai:ouvrir` et
+// `openutau:rendre` prennent eux-mêmes leur paquet à la première utilisation, par le même
 // téléchargement que le bouton des modèles. La fonction qui installe les canaux leur rend donc le
 // manifeste, les sondes et le téléchargement, et `main.cjs` les leur passera quand ils partiront à
 // leur tour.

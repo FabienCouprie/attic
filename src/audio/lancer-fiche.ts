@@ -21,6 +21,7 @@
 // dire qu'un réglage n'a RIEN changé, et un échantillonnage peut taire un changement réel.
 
 import { annoterValeursInconnues, contexteDePasse, executerEtRecueillir } from "../core/contexte-de-passe";
+import { estResultatEnErreur } from "../core/execution";
 import { creerAleatoire } from "../core/hasard";
 import type { ParametreDef } from "../core/types";
 import { valeurCanoniqueChoix } from "../i18n";
@@ -35,6 +36,8 @@ export interface FicheLancable {
   id: string;
   entrees?: readonly { nom?: string; type: string; sousType?: string; requis?: boolean }[];
   parametres: readonly ParametreDef[];
+  /** Ce qui décide, avec `sortieNullePermise`, qu'un résultat tout nul est un échec. Une fiche d'essai peut s'en passer. */
+  sorties?: readonly { nom?: string; type: string }[];
   executer: (ctx: never) => Promise<unknown>;
 }
 
@@ -118,7 +121,8 @@ export async function lancerFiche(
   });
   try {
     // LE MESSAGE EST CELUI QUE LE MOTEUR POSERAIT, valeurs de choix inconnues et recueil du domaine compris.
-    const r = annoterValeursInconnues((await executerEtRecueillir(() => fiche.executer(ctx as never), undefined)) as {
+    const aEchoue = (rendu: unknown) => estResultatEnErreur(fiche.sorties ? (fiche as never) : undefined, rendu as { valeurs: unknown[]; erreur?: boolean });
+    const r = annoterValeursInconnues((await executerEtRecueillir(() => fiche.executer(ctx as never), undefined, aEchoue)) as {
       valeurs?: unknown[]; message?: string; erreur?: boolean; affichage?: Record<string, unknown>;
     } | undefined, valeursInconnues(), direValeursInconnues);
     return { valeurs: r?.valeurs ?? [], message: r?.message ?? "", erreurRendue: r?.erreur === true, levee: null,

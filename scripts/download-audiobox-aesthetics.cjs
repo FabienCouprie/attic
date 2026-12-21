@@ -3,10 +3,10 @@
 // Modèle des nœuds « Score esthétique » et « Comparaison esthétique » : WavLM Base et quatre
 // têtes (Meta, poids CC-BY 4.0, noté dans THIRD_PARTY.md), exporté en ONNX FP32 par
 // scripts/export-audiobox-aesthetics.py, 420 Mo. Il n'est pas dans git ; il est publié sur la
-// release `assets` et embarqué dans l'installeur depuis public/oonx (extraResources).
+// release `assets`, d'où l'application le prend par l'icône des modèles : l'installeur ne le porte pas.
 //
-// Pas dans le postinstall : 420 Mo à chaque `npm install` pour deux nœuds, c'est trop. Le
-// workflow de release le lance explicitement, en bloquant ; en développement, la commande est
+// Pas dans le postinstall : 420 Mo à chaque `npm install` pour deux nœuds, c'est trop. Ce script
+// sert un poste de développement ; la commande est
 // rappelée par le message d'erreur du nœud.
 //
 // L'EMPREINTE N'EST PAS DÉCORATIVE : on télécharge un modèle qui sera exécuté. Le fichier est

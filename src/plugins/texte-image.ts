@@ -2,7 +2,8 @@
 // (ONNX Runtime, dans son processus de calcul). Pipeline lourd (encodeur CLIP + UNet 1 pas
 // + décodeur TAESD) exécuté en natif — voir electron/sdxs-image.cjs.
 //
-// Modèle embarqué dans l'app via extraResources (~680 Mo, quantifié int8).
+// Modèle pris par l'icône des modèles, sur la release `assets` (~680 Mo, quantifié int8) : l'installeur
+// ne le porte pas.
 // L'utilisateur peut aussi choisir un autre paquet via le paramètre « Chemin modèle »,
 // pourvu qu'il soit rangé dans le dossier des modèles (D16-A).
 import { fiche } from "./fiche";
@@ -85,7 +86,8 @@ export const fiches: FicheAudio[] = ([
       if (seed < 0) seed = Math.floor(Math.random() * 1_000_000);
       const modelPath = ctx.paramTexte("Chemin modèle", "");
 
-      await annoncerModele(ctx, "texte-image", traduire("progress.g_n_ration_image_en_cours"));
+      // Un paquet nommé par « Chemin modèle » remplace celui du manifeste, qui n'est alors pas demandé.
+      await annoncerModele(ctx, "texte-image", traduire("progress.g_n_ration_image_en_cours"), modelPath.trim() ? ["sdxs-512"] : []);
 
       try {
         const rep = await couperAuSignal(ctx.signal, () => api.genererImageSdxs({

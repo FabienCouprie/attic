@@ -4,7 +4,8 @@
 // ou un enregistrement. Le texte est émis sur la sortie texte (port bleu).
 // La transcription tourne dans un Web Worker.
 //
-// LE MODÈLE EST LIVRÉ AVEC L'APPLICATION, et ne vient plus de HuggingFace. Il s'y chargeait au
+// LE MODÈLE SE PREND À L'ICÔNE DES MODÈLES, sur la release `assets`, et ne vient plus de HuggingFace :
+// l'installeur ne le porte pas. Il se chargeait chez HuggingFace au
 // premier usage — 281 Mo en fp32, et non les 75 Mo que la notice annonçait, qui sont ceux d'une
 // variante quantifiée que ce nœud ne charge pas. Trois conséquences, contre la règle du dépôt : pas
 // d'usage sans réseau, aucune empreinte vérifiée puisqu'il était absent de `modeles-manifest.json`,
@@ -61,8 +62,8 @@ export const fiches: FicheAudio[] = ([
       if (sansEntree(audio)) return audio;
       // Whisper veut du 16 kHz ; le linéaire suffit à des mots.
       const mono = reechantillonnerLineaire(mixdownMono(audio), audio.sampleRate, 16000);
-      // LE PAQUET PEUT MANQUER, dans l'installeur allégé qui ne l'embarque pas : c'est ce message
-      // qui le dit et qui le fait prendre, au lieu de laisser le worker échouer sur un fichier
+      // LE PAQUET PEUT MANQUER, l'installeur n'en portant aucun : cette note le dit et renvoie à l'icône
+      // des modèles, et le message d'échec le répète, au lieu de laisser le worker échouer sur un fichier
       // absent. Le manifeste relie le paquet à cette fiche, et un test refuse qu'un nœud nommé par
       // lui reste muet.
       await annoncerModele(ctx, "whisper-en", traduire("progress.asr.chargement_whisper"));

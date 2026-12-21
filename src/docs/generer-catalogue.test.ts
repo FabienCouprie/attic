@@ -118,6 +118,7 @@ it.skipIf(ecrire)("AGENTS.md annonce le nombre réel de composants, et de gardes
     35: "trente-cinq", 36: "trente-six", 37: "trente-sept", 38: "trente-huit", 39: "trente-neuf",
     40: "quarante", 41: "quarante et un", 42: "quarante-deux", 43: "quarante-trois", 44: "quarante-quatre",
     45: "quarante-cinq", 46: "quarante-six", 47: "quarante-sept", 48: "quarante-huit", 49: "quarante-neuf",
+    50: "cinquante",
   };
   const attendu = EN_LETTRES[combien];
   expect(attendu, `le compte de ${combien} gardes n'a pas son écriture en lettres dans ce cas`).toBeDefined();

@@ -22,10 +22,10 @@
 //   ne rend aucun export, il POSE `globalThis.Vosk`. D'où la forme ci-dessous, qui importe pour
 //   l'effet puis lit le global — vérifié, un `import { createModel }` rend `undefined`.
 //
-//   ELLE PORTE SON PROPRE WORKER. `createModel` en lance un et y tient le WebAssembly : le calcul
+//   ELLE PORTE SON PROPRE WORKER. `Model` en lance un et y tient le WebAssembly : le calcul
 //   est donc déjà hors du fil principal, et ce fichier n'a pas de worker à lui. C'est la raison pour
 //   laquelle il n'y a pas de `garde-worker` ici — il n'y a pas de worker à garder, et la
-//   bibliothèque rend ses erreurs par son propre canal.
+//   bibliothèque rend ses erreurs par son propre canal, qu'`ouvrir` écoute.
 import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
 import { mixdownMono } from "../audio/commun";
@@ -37,11 +37,15 @@ import { annoncerModele } from "./message-modele";
 import { entreeAudio, sansEntree } from "./lire-entree";
 import { choixLangues } from "../core/langues";
 
-/** Les modèles livrés, et le fichier de chacun sous `oonx/`. */
+/** Les modèles, et le fichier de chacun sous `oonx/`. */
 export const MODELES: Record<string, { fichier: string; id: string }> = {
   fr: { fichier: "vosk-model-small-fr-0.22.tar.gz", id: "vosk-fr" },
   en: { fichier: "vosk-model-small-en-us-0.15.tar.gz", id: "vosk-en" },
 };
+
+/** Les paquets des autres langues : le nœud n'emploie que celui de la sienne, et n'annonce que lui. */
+export const autresLangues = (choisi: { id: string }): string[] =>
+  Object.values(MODELES).map((m) => m.id).filter((id) => id !== choisi.id);
 
 /** Vosk travaille à seize kilohertz, comme les deux autres moteurs. */
 export const FREQUENCE_VOSK = 16000;
@@ -62,8 +66,44 @@ type Reconnaisseur = {
 /** Un modèle chargé, tel que la bibliothèque le rend. Exporté : `parole-vers-sequence` en tient un. */
 export type ModeleVosk = { KaldiRecognizer: new (frequence: number, grammaire?: string) => Reconnaisseur; terminate(): void };
 
+/** Le modèle tel que la bibliothèque le construit : il se charge seul, et dit s'il y est parvenu. */
+type ModeleQuiSOuvre = ModeleVosk & {
+  on(evenement: "load" | "error", ecouteur: (m: { result?: boolean; error?: string }) => void): void;
+  worker?: { terminate(): void; addEventListener(evenement: "error", ecouteur: (e: { message?: string }) => void): void };
+};
 /** Ce que la bibliothèque expose, par son module ou par son global selon la forme qu'elle prend. */
-type ApiVosk = { createModel(url: string): Promise<ModeleVosk> };
+type ApiVosk = { Model: new (url: string) => ModeleQuiSOuvre };
+
+/**
+ * Attend que le modèle soit chargé, ou qu'il dise pourquoi il ne l'est pas.
+ *
+ * `createModel`, QUE LA BIBLIOTHÈQUE OFFRE POUR CELA, N'EST PAS EMPLOYÉ : il n'écoute que « load », alors
+ * que le worker annonce un échec par « error ». Relevé le 2026-12-21 dans l'application construite, sans
+ * l'archive : le nœud restait « en cours » pour toujours, et la file avec lui. Un modèle qui ne s'est pas
+ * ouvert voit son worker arrêté, sans quoi il en resterait un par tentative : le `terminate` de la
+ * bibliothèque échoue avant de le fermer, faute d'un modèle à libérer.
+ */
+export function ouvrir(modele: ModeleQuiSOuvre): Promise<ModeleVosk> {
+  return new Promise((resoudre, rejeter) => {
+    // UNE SEULE RÉPONSE COMPTE : « error » sert aussi, plus tard, aux ennuis d'un modèle ouvert, qui ne
+    // doivent pas le terminer sous le nœud qui s'en sert.
+    let attendu = true;
+    const echouer = (cause?: string) => {
+      if (!attendu) return;
+      attendu = false;
+      modele.worker?.terminate();
+      rejeter(new Error(cause ? traduire("msg.vosk.modele_illisible", cause) : traduire("msg.vosk.modele_muet")));
+    };
+    modele.on("load", (m) => {
+      if (!m.result) { echouer(m.error); return; }
+      attendu = false;
+      resoudre(modele);
+    });
+    modele.on("error", (m) => echouer(m.error));
+    // Et un worker qui meurt avant de répondre, que la bibliothèque n'écoute pas non plus.
+    modele.worker?.addEventListener("error", (e) => echouer(e.message));
+  });
+}
 
 /**
  * Les modèles déjà chargés, par fichier.
@@ -97,9 +137,9 @@ export async function chargerModele(fichier: string): Promise<ModeleVosk> {
     // On lit les deux, le module d'abord puisque c'est la forme que livre l'application.
     const module = await import("vosk-browser") as unknown as Partial<ApiVosk>;
     const global = (globalThis as unknown as { Vosk?: Partial<ApiVosk> }).Vosk;
-    const api = typeof module?.createModel === "function" ? module : global;
-    if (!api?.createModel) throw new Error("vosk-browser n'expose createModel ni par son module ni par son global");
-    return api.createModel(`${baseModeleLivre("oonx")}/${fichier}`);
+    const api = typeof module?.Model === "function" ? module : global;
+    if (!api?.Model) throw new Error("vosk-browser n'expose Model ni par son module ni par son global");
+    return ouvrir(new api.Model(`${baseModeleLivre("oonx")}/${fichier}`));
   })();
   modeles.set(fichier, promesse);
   // Un chargement raté ne doit pas rester en cache : la tentative suivante le reprendrait.
@@ -232,7 +272,7 @@ export const fiches: FicheAudio[] = ([
       if (sansEntree(audio)) return audio;
       const langue = ctx.paramTexte("Langue", "fr");
       const choisi = MODELES[langue] ?? MODELES.fr;
-      await annoncerModele(ctx, "vosk-asr", traduire("progress.vosk.chargement"));
+      await annoncerModele(ctx, "vosk-asr", traduire("progress.vosk.chargement"), autresLangues(choisi));
       const modele = await chargerModele(choisi.fichier);
       const mono = await vers16k(mixdownMono(audio), audio.sampleRate);
       const vocabulaire = String(ctx.paramTexte("Vocabulaire", ""))

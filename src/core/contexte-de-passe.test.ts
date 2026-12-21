@@ -218,6 +218,49 @@ describe("le recueil du domaine autour d'un nœud (décision de Fabien du 2026-1
     expect(await executerEtRecueillir(async () => ({ message: "fait" }), undefined)).toEqual({ message: "fait" });
   });
 
+  // LE DOMAINE SAIT À LA FERMETURE SI LE NŒUD A ÉCHOUÉ, et sur quel message : un modèle absent ne se dit
+  // que d'un nœud qui n'a pas pu s'en passer (2026-12-21).
+  describe("la fermeture dit l'échec", () => {
+    const recus: ({ message: string } | undefined)[] = [];
+    const poser = (ligne?: string) => {
+      recus.length = 0;
+      configurerServicesDomaine({ ouvrirRecueil: () => (echec) => { recus.push(echec); return echec ? ligne : undefined; } });
+    };
+
+    it("RENDU OU LEVÉ, avec le message que le nœud porte déjà ; et rien d'un nœud qui a réussi", async () => {
+      poser("prenez-le ici");
+      expect(await executerEtRecueillir(async () => ({ message: "fait" }), undefined)).toEqual({ message: "fait" });
+      expect(await executerEtRecueillir(async () => ({ erreur: true, message: "absent" }), undefined))
+        .toEqual({ erreur: true, message: "absent\nprenez-le ici" });
+      await expect(executerEtRecueillir(async () => { throw new Error("404"); }, undefined)).rejects.toThrow("404\nprenez-le ici");
+      expect(recus).toEqual([undefined, { message: "absent" }, { message: "404" }]);
+    });
+
+    it("LE MOTEUR EN SAIT PLUS QUE LE RETOUR : une sortie nulle est un échec pour une fiche qui a des sorties", async () => {
+      poser("prenez-le ici");
+      const toutNul = (r: { valeurs: unknown[] }) => r.valeurs.every((v) => v === null);
+      expect(await executerEtRecueillir(async () => ({ valeurs: [null], message: "rien" }), undefined, toutNul))
+        .toEqual({ valeurs: [null], message: "rien\nprenez-le ici" });
+    });
+
+    it("CE QUI A LEVÉ GARDE SA CAUSE, et repart tel quel quand le domaine n'ajoute rien", async () => {
+      const origine = new Error("404");
+      poser("prenez-le ici");
+      expect((await executerEtRecueillir(async () => { throw origine; }, undefined).catch((e) => e)).cause).toBe(origine);
+      // Une bibliothèque peut rejeter sans un mot : la ligne du domaine est alors tout le message.
+      expect((await executerEtRecueillir(() => Promise.reject(), undefined).catch((e) => e)).message).toBe("prenez-le ici");
+      poser();
+      expect(await executerEtRecueillir(async () => { throw origine; }, undefined).catch((e) => e)).toBe(origine);
+    });
+
+    it("UN ARRÊT N'EST PAS UN ÉCHEC : l'annulation passe telle quelle, et le domaine n'en dit rien", async () => {
+      poser("prenez-le ici");
+      const arret = new ErreurAnnulation();
+      expect(await executerEtRecueillir(async () => { throw arret; }, undefined).catch((e) => e)).toBe(arret);
+      expect(recus).toEqual([undefined]);
+    });
+  });
+
   // L'ARRÊT N'ATTEND PAS LE NŒUD, relevé le 2026-12-12 : la passe attendait la promesse d'un
   // exécuteur qui ignore son signal, et « Arrêter » ne changeait rien pendant tout son calcul.
   it("L'ARRÊT LÈVE AUSSITÔT UNE ANNULATION, sans attendre un nœud qui ne rend jamais, et ferme le recueil", async () => {

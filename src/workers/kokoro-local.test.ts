@@ -12,11 +12,14 @@
 //      et sa page d'accueil pour un chemin inconnu ; le repli de Transformers.js ne teste que 404,
 //      donc c'est ici qu'il faut refuser.
 //   4. LA VOIX FRANÇAISE est dans le miroir, alors qu'aucune liste de l'interface ne la nomme.
+//   5. LA BASE VIENT DE LA PAGE. Écrite en dur à la racine, elle ne désignait rien dans l'application
+//      construite, et le paquet pris au panneau n'y était jamais lu (2026-12-21).
+//      `tests-e2e/kokoro-dans-electron.spec.ts` le tient dans l'application elle-même.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  AMONT, AMONT_VOIX, MIROIR, MODEL_ID, miroirPresent, oublierMiroir, poserRelais,
+  AMONT, AMONT_VOIX, MIROIR, MODEL_ID, installerMiroirKokoro, miroirPresent, oublierMiroir, poserRelais, reglerBase,
 } from "./kokoro-local.js";
 
 const RACINE = resolve(__dirname, "../..");
@@ -34,7 +37,7 @@ describe("la parité des deux workers", () => {
     for (const w of WORKERS) {
       const s = lire(w);
       expect(s, w).toContain('from "./kokoro-local.js"');
-      expect(s, w).toContain("installerMiroirKokoro()");
+      expect(s, w).toContain("installerMiroirKokoro(baseMiroir)");
     }
   });
 
@@ -47,7 +50,51 @@ describe("la parité des deux workers", () => {
   it("les deux appellent le miroir AVANT de charger le modèle", () => {
     for (const w of WORKERS) {
       const s = lire(w);
-      expect(s.indexOf("installerMiroirKokoro()"), w).toBeLessThan(s.indexOf("from_pretrained"));
+      expect(s.indexOf("installerMiroirKokoro(baseMiroir)"), w).toBeLessThan(s.indexOf("from_pretrained"));
+    }
+  });
+});
+
+describe("la base que la page transmet", () => {
+  it("SUIVIE par le sondage et par le relais, sans quoi le paquet ne sert qu'en développement", async () => {
+    const vues: string[] = [];
+    const original = vi.fn(async (url: string) => { vues.push(url); return reponse("application/json"); });
+    const cible = { fetch: original } as unknown as { fetch: typeof fetch };
+    reglerBase("attic-res://oonx/");
+    try {
+      await miroirPresent(original as unknown as typeof fetch);
+      poserRelais(cible);
+      await cible.fetch(`${AMONT}onnx/model_quantized.onnx`);
+    } finally {
+      reglerBase("/oonx");
+    }
+    expect(vues).toEqual([
+      `attic-res://oonx/kokoro-82m/${MODEL_ID}/config.json`,
+      `attic-res://oonx/kokoro-82m/${MODEL_ID}/onnx/model_quantized.onnx`,
+    ]);
+  });
+
+  it("UN MIROIR ABSENT EST SONDÉ DE NOUVEAU au lancement suivant : le paquet a pu être pris entre-temps", async () => {
+    expect(await miroirPresent(async () => reponse("text/plain", "{}", false))).toBe(false);
+    reglerBase("/oonx");
+    expect(await miroirPresent(async () => reponse("application/json"))).toBe(true);
+  });
+
+  it("LA BASE REÇUE EST CELLE QUI SERT au branchement du miroir", async () => {
+    const vues: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => { vues.push(url); return reponse("text/plain", "{}", false); });
+    try {
+      expect(await installerMiroirKokoro("attic-res://oonx")).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+      reglerBase("/oonx");
+    }
+    expect(vues).toEqual([`attic-res://oonx/kokoro-82m/${MODEL_ID}/config.json`]);
+  });
+
+  it("LES DEUX composants la transmettent depuis la page", () => {
+    for (const p of ["src/plugins/tts-kokoro.ts", "src/plugins/tts-francais.ts"]) {
+      expect(lire(p), p).toContain('baseMiroir: baseModeleLivre("oonx")');
     }
   });
 });

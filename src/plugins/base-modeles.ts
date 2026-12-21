@@ -1,6 +1,8 @@
-// plugins/base-modeles.ts — Où lire un modèle livré, selon l'endroit où le code tourne.
+// plugins/base-modeles.ts — Où lire un modèle posé sur le disque, selon l'endroit où le code tourne.
 //
-// LES MODÈLES SONT LIVRÉS AVEC L'APPLICATION, et ne viennent pas d'un tiers. C'est la règle du
+// LES MODÈLES SE LISENT SUR LE DISQUE, et ne viennent pas d'un tiers. L'installeur ne porte que les
+// points de contrôle Magenta ; tous les autres se prennent par l'icône des modèles, sur la release
+// `assets`, et se posent dans le dossier de l'utilisateur, que le schéma sert aussi. C'est la règle du
 // dépôt, et elle a trois raisons, toutes vérifiées sur les points de contrôle Magenta avant de
 // l'être sur les deux modèles de reconnaissance vocale : une installation SANS RÉSEAU doit pouvoir
 // employer le nœud ; l'intégrité de ce qui arrive doit être vérifiable, ce que `modeles-manifest`
@@ -22,7 +24,7 @@
 // construisent leur configuration dans la page, et la lui passent.
 
 /**
- * La base d'où lire un paquet de modèle livré sous `public/`.
+ * La base d'où lire un paquet de modèle, rangé comme sous `public/`.
  *
  * @param dossier le dossier du paquet, par exemple `"oonx/whisper-base-en"`. Il doit être sous un
  *   dossier que `electron/ressource-locale.cjs` déclare servir, sans quoi le schéma le refusera.

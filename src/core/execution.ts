@@ -21,7 +21,7 @@ import type { DemandeAuMoteur, FonctionPlugin, PluginDef } from "./types";
 import {
   peutReutiliserLeCache, sourceRetraitee, type CachePrecedent, type EmpreintesDuRun, type EntreeDeCache,
 } from "./cache-execution";
-import { annoterValeursInconnues, contexteDePasse, executerEtRecueillir, type OptionsContexteDePasse, type ValeurInconnue } from "./contexte-de-passe";
+import { annoterValeursInconnues, contexteDePasse, executerEtRecueillir, messageDeCeQuiALeve, type OptionsContexteDePasse, type ValeurInconnue } from "./contexte-de-passe";
 import {
   empreinteEntrees, empreinteParametres, empreinteSorties, empreinteSourcesEntrantes, empreinteValeursEntrantes,
   estCleDAvantLesPoignees, valeursEntrantes,
@@ -292,11 +292,7 @@ export function enregistrerLEchec(n: NoeudQuiATourne, e: unknown, p: PretsDuReto
   p.noeudsEnErreur.add(nodeId);
   p.resultats.set(nodeId, [null]);
   // LE DOMAINE DIT LA CAUSE quand il la reconnaît ; la console garde l'exception telle quelle.
-  // UNE BIBLIOTHÈQUE PEUT LEVER UN TEXTE, et non une erreur : il est alors la cause. Mesuré le 2026-12-20,
-  // un fichier qui n'était pas du MIDI laissait un nœud rouge sans un mot.
-  const message = servicesDomaine().messageDEchec(e)
-    ?? (typeof e === "string" ? e : (e as { message?: unknown } | null | undefined)?.message);
-  p.poserStatut(nodeId, "erreur", message ? String(message) : undefined);
+  p.poserStatut(nodeId, "erreur", messageDeCeQuiALeve(e) || undefined);
   p.marquerMetaEnEchec(nodeId, node.data.ficheId as string);
   ajouterTemps(p, nodeId, elapsed);
 }
@@ -518,7 +514,8 @@ export async function executerLesNoeuds<TRuntime>(
     try {
       // UNE VALEUR DE CHOIX INCONNUE SE DIT dans le message du nœud, défaut H du contrôle des gammes,
       // et ce que le domaine a noté pendant que le nœud tournait aussi (`ouvrirRecueil`).
-      const res = annoterValeursInconnues(await executerEtRecueillir(() => fn(contexteDuNoeud), signal), valeursInconnues(), p.direValeursInconnues);
+      const aEchoue = (r: Awaited<ReturnType<typeof fn>>) => estResultatEnErreur(trouverDef(node.data.ficheId as string), r);
+      const res = annoterValeursInconnues(await executerEtRecueillir(() => fn(contexteDuNoeud), signal, aEchoue), valeursInconnues(), p.direValeursInconnues);
       // Le nœud a été réinitialisé pendant que sa promesse était en vol (il a fini pile au moment
       // de l'annulation) : ne pas écraser l'état déjà remis à « attente » par le reset avec un
       // résultat ou un statut périmé. Un nœud qui ignore `signal` n'arrive plus ici après un arrêt :

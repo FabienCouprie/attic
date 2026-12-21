@@ -3,6 +3,7 @@
 import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
 import { langueCourante, traduire } from "../i18n";
+import { baseModeleLivre } from "./base-modeles";
 import { annoncerModele } from "./message-modele";
 import { avecDoc } from "./notices";
 import { installerGardeWorker, terminerSurArret } from "./garde-worker";
@@ -85,8 +86,8 @@ export const fiches: FicheAudio[] = ([
         optionsEn: [...VOIX_KOKORO],
         defaut: "af_heart",
         defautEn: "af_heart",
-        doc: "Voix Kokoro à utiliser. Le modèle (≈82 M de paramètres) et la voix sont téléchargés depuis HuggingFace au premier usage.",
-        docEn: "Kokoro voice to use. The model (~82 M parameters) and voice are downloaded from HuggingFace on first use.",
+        doc: "Voix Kokoro à utiliser. Le modèle (≈82 M de paramètres) et ses voix se lisent sur le disque une fois pris par l'icône « Récupérer les modèles IA » ; sans elle, ils viennent de Hugging Face au premier usage.",
+        docEn: "Kokoro voice to use. The model (~82 M parameters) and its voices are read from disk once taken from the \"Fetch the AI models\" icon; without it, they come from Hugging Face on first use.",
       },
       {
         nom: "Vitesse",
@@ -145,7 +146,7 @@ export const fiches: FicheAudio[] = ([
           }
         };
         w.addEventListener("message", onMessage);
-        w.postMessage({ text: texte, voice: voix, speed: vitesse, lang, labels, requestId });
+        w.postMessage({ text: texte, voice: voix, speed: vitesse, lang, labels, baseMiroir: baseModeleLivre("oonx"), requestId });
       }));
     },
   }),

@@ -575,8 +575,7 @@ Il tient aussi six faits :
   résout dans `src/core/` ;
 - le cœur fonctionne sans domaine : il traite alors un tampon comme n'importe
   quel objet ;
-- les poteaux n'importent rien du domaine (le garde en tient six ; `ui/options-machine.ts`, le
-  septième, n'y est pas encore inscrit) ;
+- les sept poteaux n'importent rien du domaine, et leur liste est celle du tableau ci-dessus ;
 - aucun fichier du shell n'importe la déclaration des vues du domaine ;
 - le registre des vues est vide tant que le domaine ne s'est pas déclaré.
 

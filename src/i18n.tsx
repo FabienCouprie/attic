@@ -1285,6 +1285,8 @@ const DICO_RUNTIME: Record<string, Record<Langue, string>> = {
   "msg.masquage.tropCourt": { fr: "Les deux sons sont trop courts pour une trame d’analyse.", en: "Both sounds are too short for one analysis frame." },
   "msg.resultante.resume": { fr: "{__VAR_0__} · cycle de {__VAR_1__} battements", en: "{__VAR_0__} · cycle of {__VAR_1__} beats" },
   "msg.gammesMonde.resume": { fr: "{__VAR_0__} degrés · {__VAR_1__} injouables au clavier", en: "{__VAR_0__} degrees · {__VAR_1__} unplayable on a keyboard" },
+  "msg.vosk.modele_illisible": { fr: "Le modèle Vosk ne s'est pas ouvert ({__VAR_0__}).", en: "The Vosk model did not open ({__VAR_0__})." },
+  "msg.vosk.modele_muet": { fr: "Le modèle Vosk ne s'est pas ouvert.", en: "The Vosk model did not open." },
   "msg.vosk.resume": { fr: "{__VAR_0__} mots datés · {__VAR_1__}", en: "{__VAR_0__} timed words · {__VAR_1__}" },
   "msg.parole.sequence": { fr: "{__VAR_0__} notes sur {__VAR_1__} mots · {__VAR_2__} sans hauteur · {__VAR_3__}", en: "{__VAR_0__} notes from {__VAR_1__} words · {__VAR_2__} without pitch · {__VAR_3__}" },
   "msg.parole.aucunMot": { fr: "Aucun mot reconnu : il n’y a rien à mettre en notes.", en: "No word recognised: there is nothing to turn into notes." },
@@ -2100,14 +2102,17 @@ const DICO_RUNTIME: Record<string, Record<Langue, string>> = {
   "progress.g_n_ration_du_script": { fr: "Génération du script…", en: "Generating the script..." },
   "progress.rendu_midi": { fr: "Rendu audio {__VAR_0__} %", en: "Audio rendering {__VAR_0__}%" },
   "progress.rendu_soundfont": { fr: "Rendu SoundFont…", en: "Made SoundFont..." },
-  // La note sur le modèle, la même pour les onze nœuds qui en tirent un de la release des assets.
-  // Elle ne paraît que si le paquet manque vraiment, et elle en donne la taille : de 33 Mo à 1,8 Go.
+  // LA NOTE SUR LE MODÈLE DIT CE QUI VA SE PASSER, et trois choses peuvent se passer : le moteur prend
+  // le paquet lui-même, le nœud se rabat sur Hugging Face, ou il échoue faute de modèle. Voir
+  // `plugins/message-modele.ts`, qui choisit. Elle ne paraît que si le paquet manque vraiment.
   "progress.modele.premiere_fois": { fr: "Le modèle ({__VAR_0__}) est récupéré d'abord : la première fois seulement, et cela peut prendre plusieurs minutes.", en: "The model ({__VAR_0__}) is fetched first: on the first run only, and this can take several minutes." },
+  "progress.modele.repli": { fr: "Modèle absent du disque : il est pris chez Hugging Face. L'icône « Récupérer les modèles IA » de la barre d'outils le garde sur le disque ({__VAR_0__}).", en: "Model missing from the disk: it is taken from Hugging Face. The « Fetch the AI models » icon in the toolbar keeps it on the disk ({__VAR_0__})." },
+  "progress.modele.absent": { fr: "Modèle absent du disque ({__VAR_0__}) : prenez-le par l'icône « Récupérer les modèles IA » de la barre d'outils.", en: "Model missing from the disk ({__VAR_0__}): take it from the « Fetch the AI models » icon in the toolbar." },
   "progress.bruitage.generation": { fr: "Génération du son…", en: "Generating the sound..." },
   "progress.text2midi.ouverture": { fr: "Ouverture du modèle…", en: "Opening the model..." },
   "progress.text2midi.jetons": { fr: "Composition : {__VAR_0__} jetons sur {__VAR_1__}", en: "Composing: {__VAR_0__} of {__VAR_1__} tokens" },
-  // Les sept nœuds Magenta annoncent leur modèle avant de le charger : l'installeur allégé peut ne
-  // pas l'avoir, et l'annonce est ce qui le dit puis propose de le prendre.
+  // Les sept nœuds Magenta annoncent leur modèle avant de le charger. L'installeur le porte, mais un
+  // arbre de développement ou une installation abîmée peut en manquer, et l'annonce le dit alors.
   "msg.progress.magenta.batterie": { fr: "Génération de la batterie…", en: "Generating the drums..." },
   "msg.progress.magenta.continuation": { fr: "Continuation de la mélodie…", en: "Continuing the melody..." },
   "msg.progress.magenta.melodie": { fr: "Génération de la mélodie…", en: "Generating the melody..." },

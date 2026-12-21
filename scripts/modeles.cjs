@@ -3,8 +3,8 @@
 
 // scripts/modeles.cjs — Le manifeste des modèles ONNX téléchargeables à la demande.
 //
-// POURQUOI UN MANIFESTE. L'installeur complet embarque 1,5 Go de modèles ONNX ; l'installeur
-// allégé ne les embarque pas et les fait télécharger. Pour que le second sache QUOI télécharger,
+// POURQUOI UN MANIFESTE. L'installeur n'embarque aucun modèle ONNX : l'application les prend à la
+// demande, par l'icône « Récupérer les modèles IA ». Pour qu'elle sache QUOI télécharger,
 // OÙ le prendre et COMMENT vérifier ce qu'il a reçu, il faut une liste — versionnée, lisible, et
 // engendrée depuis les fichiers eux-mêmes plutôt que recopiée à la main.
 //

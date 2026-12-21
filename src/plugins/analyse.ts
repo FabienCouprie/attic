@@ -326,7 +326,6 @@ export const fiches: FicheAudio[] = ([
       { nom: "Durée", plage: [5,120], defaut: 30, unite: "s", nomEn: "Duration" },
     ],
     async executer(ctx) {
-      await annoncerModele(ctx, "classificateur-genre", traduire("progress.extraction_des_caract_ristiques"));
       const audio = entreeAudio(ctx, 0, { sorties: 2 });
       if (sansEntree(audio)) return audio;
       const duree = ctx.paramNombre("Durée", 30);
@@ -336,6 +335,8 @@ export const fiches: FicheAudio[] = ([
         // UN MODÈLE NOMMÉ QUE LE NŒUD NE PORTE PLUS échoue et se nomme, au lieu du modèle intégré (V4).
         const manque = fichierManquant(ctx, "modele", { sorties: 2, cle: "msg.modele_introuvable", cleSansChemin: "msg.modele_introuvable_sans_chemin" });
         if (manque) return manque;
+        // Un modèle personnel remplace l'intégré, et l'heuristique n'en a pas : rien ne manque alors.
+        await annoncerModele(ctx, "classificateur-genre", traduire("progress.extraction_des_caract_ristiques"), ctx.noeud.data.modeleFichier ? ["genre"] : []);
         if (ctx.noeud.data.modeleFichier) {
           buf = await (ctx.noeud.data.modeleFichier as File).arrayBuffer();
         } else if (typeof window !== "undefined" && window.api?.lireBinaire) {

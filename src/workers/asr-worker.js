@@ -1,7 +1,8 @@
 // src/workers/asr-worker.js — Web Worker pour ASR (Whisper, Transformers.js).
 // Transcrit un AudioBuffer en texte.
 //
-// LE MODÈLE EST LIVRÉ AVEC L'APPLICATION, et ne vient plus de HuggingFace. Transformers.js va le
+// LE MODÈLE SE LIT SUR LE DISQUE, où l'icône des modèles le pose, et ne vient plus de HuggingFace.
+// L'installeur ne le porte pas. Transformers.js va le
 // chercher chez son hébergeur par défaut ; on le lui interdit et on lui donne le dossier local.
 // Trois raisons, les mêmes que pour les points de contrôle Magenta : une installation sans réseau
 // doit pouvoir employer le nœud, l'intégrité de ce qui arrive doit être vérifiable — c'est l'affaire

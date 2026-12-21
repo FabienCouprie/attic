@@ -1,10 +1,11 @@
 // plugins/tts-francais.ts — Nœud « TTS Français » : synthèse vocale en français
 // via Kokoro-82M (ONNX) + ephone pour la phonémisation. Utilise la voix ff_siwis.
-// Le modèle et le pack de phonémisation sont téléchargés depuis HuggingFace au
-// premier usage, puis mis en cache. Tourne dans un Web Worker.
+// Le modèle se lit sur le disque une fois son paquet pris au panneau des modèles, et vient sinon de
+// Hugging Face (`workers/kokoro-local.js`) ; la phonémisation est livrée avec le worker, qui la porte.
 import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
 import { langueCourante, traduire } from "../i18n";
+import { baseModeleLivre } from "./base-modeles";
 import { annoncerModele } from "./message-modele";
 import { avecDoc } from "./notices";
 import { installerGardeWorker, terminerSurArret } from "./garde-worker";
@@ -97,7 +98,7 @@ export const fiches: FicheAudio[] = ([
           }
         };
         w.addEventListener("message", onMessage);
-        w.postMessage({ text: texte, voice: VOIX_FRANCAISE, speed: vitesse, lang, labels, requestId });
+        w.postMessage({ text: texte, voice: VOIX_FRANCAISE, speed: vitesse, lang, labels, baseMiroir: baseModeleLivre("oonx"), requestId });
       }));
     },
   }),
