@@ -171,6 +171,19 @@ export function planDesGroupes(plan: string, fragments: string): string {
   }).join(",");
 }
 
+/**
+ * LE GROOVE D'UN TEMPS TERNAIRE. « Groove » compte ses pas par noire, et ce temps est une noire pointée :
+ * une moitié de temps n'y est pas un nombre entier de pas. Chaque pas du groove s'écrit donc en doubles
+ * croches, quatre par noire et six par temps : « 120,80 », à deux pas par temps, devient trois fois 120
+ * puis trois fois 80. Un groove droit ne déplace rien, et reste tel quel.
+ */
+export function grooveDuTemps(g: Readonly<{ valeurs: string; tics: string }>, ternaire: boolean): { valeurs: string; tics: string } {
+  const pas = g.valeurs.split(",");
+  if (!ternaire || pas.length === 1) return g;
+  const fois = 6 / Number(g.tics);
+  return { valeurs: pas.flatMap((p) => new Array<string>(fois).fill(p)).join(","), tics: "4" };
+}
+
 /** La part d'une ligne de contraintes remplacée, les autres contraintes gardées. */
 const avecPart = (contraintes: string, part: string) =>
   /\bpart=\S*/.test(contraintes) ? contraintes.replace(/\bpart=\S*/, `part=${part}`) : `part=${part} ${contraintes}`;
@@ -207,11 +220,14 @@ export function composer(r: ReglagesComposition): Composition {
   const autre = r.mesure !== "style" && r.mesure !== s.mesure;
   const variante = autre ? s.mesures?.[r.mesure as Mesure] : undefined;
   if (autre && !variante) {
-    ecarts.push({ fr: `${s.nom} n'a pas de motifs en ${r.mesure} : il garde ${s.mesure}`, en: `${s.nomEn} has no patterns in ${r.mesure}: it keeps ${s.mesure}` });
+    ecarts.push({ fr: `${s.nom} n'a pas de motifs en ${r.mesure} : il garde ${s.mesure}`, en: `${s.nomEn} has no patterns in ${r.mesure}: it keeps ${s.mesure}`, auMessage: true });
   }
-  const { temps, tics } = MESURES[variante ? (r.mesure as Mesure) : s.mesure];
+  const mesure = variante ? (r.mesure as Mesure) : s.mesure;
+  const { temps, tics } = MESURES[mesure];
+  const ternaire = mesure === "6/8" || mesure === "12/8";
   poser("harmonie", "Temps par mesure", temps);
   poser("harmonie", "Tics par temps", tics);
+  if (ternaire) poser("harmonie", "Division du temps", "ternaire");
   const t = s.tempo;
   const tempo = r.tempo === "style" ? t.defaut
     : { lent: t.min, modere: Math.round(t.min + (t.max - t.min) / 3), vif: Math.round(t.min + (2 * (t.max - t.min)) / 3), rapide: t.max }[r.tempo];
@@ -234,7 +250,7 @@ export function composer(r: ReglagesComposition): Composition {
   if (r.tonalite !== "style") poser(null, "tonalite", r.tonalite);
   if (r.couleur === "sombre") poser("harmonie", "Registre", 0);
   if (r.couleur === "claire") poser("harmonie", "Registre", 6);
-  const g = GROOVES[r.groove === "style" ? s.groove : r.groove];
+  const g = grooveDuTemps(GROOVES[r.groove === "style" ? s.groove : r.groove], ternaire);
   poser("groove", "Groove", g.valeurs);
   poser("groove", "Tics par temps", g.tics);
   poser("matrice", "Changement par section", v.changement);

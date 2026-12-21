@@ -74,6 +74,27 @@ describe("le nœud Harmonie par motifs", () => {
       "192:section", "fin 216"]);
   });
 
+  it("à Ternaire, écrit la mesure en croches et le tempo en noires pointées, sans changer la durée", async () => {
+    const ecrit = async (reglages: Record<string, string | number>) => {
+      const r = await lancerFiche(fiche, { "Motifs d'accords": "Am/1,F/1", Mesures: 4, "Temps par mesure": 2, Tempo: 80, ...reglages }, { entrees: [] });
+      const midi = await lu(r.valeurs[0]);
+      const evts = midi.tracks[0];
+      const s = evts.find((e) => e.type === "timeSignature");
+      const t = evts.find((e) => e.type === "setTempo");
+      if (s?.type !== "timeSignature" || t?.type !== "setTempo") throw new Error("ni mesure ni tempo");
+      const ppq = midi.header.ticksPerBeat!;
+      const noires = evts.reduce((somme, e) => somme + e.deltaTime, 0) / ppq;
+      return { mesure: `${s.numerator}/${s.denominator}`, ppq, noiresParMinute: Math.round(60_000_000 / t.microsecondsPerBeat),
+        secondes: Math.round((noires * t.microsecondsPerBeat) / 1000) / 1000 };
+    };
+    expect(await ecrit({ "Tics par temps": "6" })).toEqual({ mesure: "2/4", ppq: 6, noiresParMinute: 80, secondes: 6 });
+    expect(await ecrit({ "Tics par temps": "6", "Division du temps": "ternaire" }))
+      .toEqual({ mesure: "6/8", ppq: 4, noiresParMinute: 120, secondes: 6 });
+    // UNE GRILLE DE QUATRE TICS n'a pas de tiers de temps : elle est triplée, douze tics par temps.
+    expect(await ecrit({ "Tics par temps": "4", "Division du temps": "ternaire", "Temps par mesure": 4 }))
+      .toEqual({ mesure: "12/8", ppq: 8, noiresParMinute: 120, secondes: 12 });
+  });
+
   it("dit les accords en symboles usuels, une ligne par section", async () => {
     // Un seul cycle du motif en quatre mesures : deux sections. Le septième de SoundHelix n'a pas de
     // quinte, et son symbole le dit.
@@ -95,7 +116,7 @@ describe("le nœud Harmonie par motifs", () => {
       "Motifs d'accords": "Am/4,C/4", "Tables d'accords": "Am\nG,C,F\nE7,E", Mesures: 12, "Temps par mesure": 3,
       // Le premier accord, ré mineur, donne le renversement de tous les autres : le registre 0 le
       // descend d'une octave, quand 4 à 11 le placeraient comme 3.
-      "Tics par temps": "3", Tempo: 96, Registre: 0, "Renversement au plus proche": 0, Graine: 12, Instrument: 48,
+      "Tics par temps": "3", "Division du temps": "ternaire", Tempo: 96, Registre: 0, "Renversement au plus proche": 0, Graine: 12, Instrument: 48,
     };
     for (const p of fiche.parametres) {
       expect(variantes[p.nom], `variante de « ${p.nom} »`).toBeDefined();

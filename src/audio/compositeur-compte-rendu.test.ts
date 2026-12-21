@@ -77,6 +77,16 @@ describe("le message", () => {
     expect(messageDeLecture(c, g, "fr")).toContain(" · 2 écarts · ");
     expect(messageDeLecture(c, g, "en")).toContain(" · 2 deviations · ");
   });
+
+  // LA NOTICE LE PROMETTAIT, et « 1 écart » ne disait pas lequel (relevé de Fabien du 2026-12-21).
+  it("dit en clair une mesure refusée, et elle seule parmi les écarts", () => {
+    const { c, g } = composerEtBatir("tango", { mode: "dorien", mesure: "3/4" });
+    expect(messageDeLecture(c, g, "fr")).toContain(" · 2 écarts · Tango n'a pas de motifs en 3/4 : il garde 4/4 · ");
+    expect(messageDeLecture(c, g, "en")).toContain(" · 2 deviations · Tango has no patterns in 3/4: it keeps 4/4 · ");
+    const dorien = composerEtBatir("tango", { mode: "dorien" });
+    expect(messageDeLecture(dorien.c, dorien.g, "fr")).toBe(
+      `Tango · graine 7 · 6 voix · 1 écart · ${dorien.g.noeuds.length} nœuds, ${dorien.g.aretes.length} câbles demandés`);
+  });
 });
 
 describe("la demande au moteur", () => {

@@ -90,13 +90,24 @@ export function lireNotesMidi(octets: Uint8Array): MidiLu {
 const GRILLES = [1, 2, 3, 4, 6, 8, 12, 16, 24, 32];
 
 /**
+ * L'écart, en ticks, qu'une note garde avec sa case sans être dite déplacée : un tick, l'arrondi des
+ * écrivains de MIDI, et jamais plus d'un quatre-vingt-seizième de noire.
+ *
+ * UN TICK N'EST PAS TOUJOURS PETIT. Une voix de SoundHelix a quatre ou six ticks par noire : un tick y
+ * est une double croche, et toute note tombait « exactement » sur la grille des croches. Les triolets et
+ * les doubles croches s'y fondaient en accords, sous « aucune note déplacée » (relevé le 2026-12-21).
+ */
+const toleranceDeGrille = (ppq: number): number => Math.min(1, ppq / 96);
+
+/**
  * La grille la plus grossière sur laquelle TOUS les débuts et fins tombent, à
- * un tick près — l'arrondi des écrivains de MIDI. null si aucune.
+ * la tolérance près. null si aucune.
  */
 export function grilleExacte(notes: NoteBrute[], ppq: number): number | null {
+  const tolerance = toleranceDeGrille(ppq);
   for (const s of GRILLES) {
     const pas = ppq / s;
-    if (notes.every((n) => [n.debut, n.fin].every((t) => Math.abs(t - Math.round(t / pas) * pas) <= 1))) return s;
+    if (notes.every((n) => [n.debut, n.fin].every((t) => Math.abs(t - Math.round(t / pas) * pas) <= tolerance))) return s;
   }
   return null;
 }
@@ -238,6 +249,7 @@ export function midiVersAbc(octets: Uint8Array, o: OptionsMidiVersAbc): Resultat
   const tempsPour = (x: number) => (compose ? (3 * x) / 2 : (4 * x) / metrique.denominateur);
   while ((metrique.numerateur * 4 * s) % metrique.denominateur !== 0 || !Number.isInteger(tempsPour(s))) s *= 2;
   const pas = lu.ppq / s;
+  const tolerance = toleranceDeGrille(lu.ppq);
   const mesure = (metrique.numerateur * 4 * s) / metrique.denominateur;
   const temps = tempsPour(s);
 
@@ -245,7 +257,7 @@ export function midiVersAbc(octets: Uint8Array, o: OptionsMidiVersAbc): Resultat
   const quantifiees = notes.map((n) => {
     const debut = Math.round(n.debut / pas);
     const fin = Math.max(debut + 1, Math.round(n.fin / pas));
-    if (Math.abs(n.debut - debut * pas) > 1 || Math.abs(n.fin - fin * pas) > 1) deplacees++;
+    if (Math.abs(n.debut - debut * pas) > tolerance || Math.abs(n.fin - fin * pas) > tolerance) deplacees++;
     return { ...n, debut, fin };
   });
 

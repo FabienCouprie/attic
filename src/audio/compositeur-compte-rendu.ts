@@ -76,8 +76,11 @@ export function messageDeLecture(c: Composition, g: GrapheBati, langue: LangueLe
   // UN SON DEMANDÉ ET NON BRANCHÉ SE DIT ICI, et non seulement parmi les écarts : la voix sonne, mais
   // pas comme on l'a voulu.
   const absents = g.sonsAbsents.map((k) => (langue === "en" ? `Sound ${k} not connected` : `Son ${k} non branché`));
+  // DE MÊME UNE MESURE REFUSÉE : le morceau se joue dans une autre que celle du réglage, et « 1 écart »
+  // ne le disait pas (relevé par Fabien le 2026-12-21).
+  const dits = [...c.ecarts, ...g.ecarts].filter((x) => x.auMessage).map((x) => x[langue]);
   const parties = langue === "en"
-    ? [c.titre.en, `${v} voice${s(v)}`, e ? `${e} deviation${s(e)}` : "", ...absents, `${nn} node${s(nn)}, ${na} cable${s(na)} requested`]
-    : [c.titre.fr, `${v} voix`, e ? `${e} écart${s(e)}` : "", ...absents, `${nn} nœud${s(nn)}, ${na} câble${s(na)} demandé${s(na)}`];
+    ? [c.titre.en, `${v} voice${s(v)}`, e ? `${e} deviation${s(e)}` : "", ...dits, ...absents, `${nn} node${s(nn)}, ${na} cable${s(na)} requested`]
+    : [c.titre.fr, `${v} voix`, e ? `${e} écart${s(e)}` : "", ...dits, ...absents, `${nn} nœud${s(nn)}, ${na} câble${s(na)} demandé${s(na)}`];
   return parties.filter((x) => x !== "").join(" · ");
 }

@@ -116,7 +116,7 @@ export const fiches: FicheAudio[] = ([
             transposition, velocite, VELOCITE_MAX)))
           .filter((e) => e.hauteur !== null)
           .map((e) => ({ tic: e.tic, tics: e.tics, hauteur: e.hauteur!, velocite: e.velocite }));
-        const octets = morceauEnMidi(notes, { ticsParTemps: h.ticsParTemps, tics: h.tics, tempo: h.tempo, tempsParMesure: h.tempsParMesure });
+        const octets = morceauEnMidi(notes, { ticsParTemps: h.ticsParTemps, tics: h.tics, tempo: h.tempo, tempsParMesure: h.tempsParMesure, ternaire: h.ternaire });
         const fichier = await appliquerInstrumentMidi(new File([octets], "voix.mid", { type: "audio/midi" }),
           ctx.paramNombre("Instrument", 0));
         const lignes = motifs.length * paralleles.length;

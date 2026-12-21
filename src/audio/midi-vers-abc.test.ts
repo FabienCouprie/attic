@@ -69,6 +69,36 @@ describe("grille", () => {
     expect(grilleExacte(lireNotesMidi(midi([[60, 0, 0.25], [62, 1 / 3, 1 / 3]])).notes, 480)).toBe(12);
   });
 
+  // UNE VOIX DE SOUNDHELIX A QUATRE OU SIX TICKS PAR NOIRE : un tick de tolérance y valait une double
+  // croche, et la partition fondait ces notes en accords (relevé le 2026-12-21).
+  it.each([
+    ["quatre doubles croches à 4 ticks par noire", 4, 4, "C/D/E/F/ z2"],
+    ["trois croches de triolet à 6 ticks par noire", 6, 3, "(3CDE z2"],
+    ["trois croches de triolet à 3 ticks par noire", 3, 3, "(3CDE z2"],
+  ])("garde %s", (_, ppq, parNoire, ecrit) => {
+    const notes = [60, 62, 64, 65].slice(0, parNoire);
+    const pas = ppq / parNoire;
+    const evts = notes.flatMap((noteNumber) => [
+      { deltaTime: 0, type: "noteOn", channel: 0, noteNumber, velocity: 80 },
+      { deltaTime: pas, type: "noteOff", channel: 0, noteNumber, velocity: 0 },
+    ]);
+    const octets = new Uint8Array(writeMidi({ header: { format: 0, numTracks: 1, ticksPerBeat: ppq }, tracks: [[
+      { deltaTime: 0, type: "timeSignature", numerator: 2, denominator: 4, metronome: 24, thirtyseconds: 8 }, ...evts, { deltaTime: 0, type: "endOfTrack" },
+    ]] } as any));
+    const r = midiVersAbc(octets, { ...OPTS, tonalite: "C" });
+    expect([r.subdivisions, r.grilleExacte, r.notesDeplacees, r.notesEcrites]).toEqual([parNoire, true, 0, parNoire]);
+    expect(corps(r.abc).trim()).toBe(`${ecrit} |]`);
+    // Une grille trop grossière se dit : les notes qu'elle déplace d'un tick sont comptées.
+    expect(midiVersAbc(octets, { ...OPTS, tonalite: "C", grille: 2 }).notesDeplacees).toBeGreaterThan(0);
+  });
+
+  it("laisse un tick d'arrondi à un fichier de 96 ticks par noire et plus", () => {
+    const note = (debut: number, fin: number) => [{ canal: 0, hauteur: 60, debut, fin }];
+    expect(grilleExacte(note(1, 95), 96)).toBe(1);
+    expect(grilleExacte(note(1, 481), 480)).toBe(1);
+    expect(grilleExacte(note(1, 4), 4)).toBe(4);
+  });
+
   it("n'en trouve pas sur un jeu humanisé, applique 1/16 et compte les notes déplacées", () => {
     const humain = midi([[60, 0, 1], [62, 1, 1], [64, 2, 1], [65, 3, 1]], { decalages: [7, -11, 0, 13] });
     expect(grilleExacte(lireNotesMidi(humain).notes, 480)).toBeNull();
