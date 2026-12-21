@@ -45,7 +45,7 @@
     d'Electron, que l'arbre de travail n'avait pas.
   - **Rejoués après ces corrections** : les 145 fichiers de test qui passent par cette aide ou gardent le dépôt, 2 833 cas
     verts.
-  - **Un échec resté sans cause.** `modele-absent-dans-electron.spec.ts` est tombée une fois à son délai de 120 s, sans que le
-    nœud resté bloqué ait été noté. Cinquante-six passages depuis, dont dix-sept pendant une passe vitest, sont verts. Son message nomme les
-    nœuds en attente, si cela revient.
+  - **Un échec resté sans cause.** `modele-absent-dans-electron.spec.ts` est tombée une fois. Seul son titre a été gardé : ni
+    le nœud ni le délai ne sont connus. Cent dix-sept passages depuis, dont soixante sur une machine saturée, sont verts. Son
+    message nomme les nœuds en attente, si cela revient.
   - **L'application installée n'a pas été éprouvée**, seulement l'application construite, sous Windows.

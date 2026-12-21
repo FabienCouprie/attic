@@ -62,7 +62,6 @@ export const fiches: FicheAudio[] = ([
       }
       const vitesse = ctx.paramNombre("Vitesse", 1.0);
 
-      const w = getWorker();
       const lang = langueCourante();
       const labels = {
         load: traduire("progress.kokoro.load_model"),
@@ -72,6 +71,9 @@ export const fiches: FicheAudio[] = ([
       };
       // Même paquet que la voix anglaise, et même raison : le pourcentage arrive trop tard.
       await annoncerModele(ctx, "tts-francais", "");
+      // LE WORKER SE PREND APRÈS L'ATTENTE : mort pendant elle, il n'avait encore aucune demande à fermer,
+      // et celle-ci, partie vers un mort, laissait le composant « en cours » pour toujours.
+      const w = getWorker();
       return terminerSurArret(w, ctx.signal, () => new Promise((resolve, reject) => {
         const requestId = makeRequestId();
         const onMessage = (e: MessageEvent) => {

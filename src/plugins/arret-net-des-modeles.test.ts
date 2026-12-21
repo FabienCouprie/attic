@@ -86,6 +86,33 @@ const CAS: Cas[] = [
   { nom: "OCR, pendant la lecture", module: () => import("./ocr"), id: "ocr", entree: image, worker: "tesseract", pret: true },
 ];
 
+/**
+ * UN MORT NE RÉPOND PAS. Le garde-fou ferme les demandes en vol au moment où le worker meurt ; un nœud qui
+ * tient son worker pendant qu'il attend l'inventaire des modèles n'en a encore aucune, et lui parle après sa
+ * mort : il resterait « en cours » pour toujours, et la file avec lui. Relevé à la lecture le 2026-12-21.
+ */
+describe("un worker mort pendant que le nœud attend l'inventaire", () => {
+  it.each(CAS.filter((c) => !c.repondre && !c.la && c.worker !== "tesseract"))("$nom parle à un worker vivant", async (cas) => {
+    const morts = new Set<FauxWorker>();
+    const tuer = async () => {
+      for (const w of FauxWorker.tous) { morts.add(w); w.dispatchEvent(new Event("error")); }
+      return null;
+    };
+    vi.stubGlobal("window", { api: { modelesEtat: tuer } });
+    await cas.module();
+    const arret = new AbortController();
+    const issue = lancer(cas, arret.signal).catch(() => {});
+    const w = await vi.waitFor(() => {
+      const x = FauxWorker.tous.find((y) => y.postes.length > 0);
+      if (!x) throw new Error("aucun worker n'a reçu de demande");
+      return x;
+    }, { timeout: 30000, interval: 5 });
+    expect(morts.has(w), "la demande est partie vers un mort").toBe(false);
+    arret.abort();
+    await issue;
+  });
+});
+
 /** Le worker du cas, une fois le nœud arrivé là où on veut l'arrêter. ATTENDU PAR SON ÉTAT, jamais par un délai. */
 const arrive = (cas: Cas, sauf: ReadonlySet<FauxWorker> = new Set()) => vi.waitFor(() => {
   const w = FauxWorker.tous.find((x) => !sauf.has(x) && (!cas.worker || x.url.includes(cas.worker)));
