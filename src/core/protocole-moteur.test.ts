@@ -77,6 +77,7 @@ const EVENEMENTS = {
   },
   statut: { genre: "statut", generation: 7, id: "noeud-1", statut: "en_cours", progression: "Étape 1/3", progressionDuNoeud: false },
   statutOmbre: { genre: "statutOmbre", generation: 7, id: "debut#2::echo", visible: "echo", statut: "termine" },
+  enDirect: { genre: "enDirect", generation: 7, id: "noeud-1", donnees: { courbe: [{ pas: 10, validation: 1.2 }], restantes: 40 } },
   noeudFini: {
     genre: "noeudFini", generation: 7, id: "noeud-1",
     rendu: {
@@ -131,7 +132,8 @@ describe("le protocole entre l'interface et le moteur", () => {
     expect(Object.keys(COMMANDES)).toHaveLength(7);
     // HUIT DEPUIS LA PIÈCE P5B, qui ajoute `passeArretee` : le récepteur lisait le signal de la passe.
     // NEUF DEPUIS LA PIÈCE P6, qui ajoute `perimes` : ce qu'une passe dit d'un nœud remis à zéro.
-    expect(Object.keys(EVENEMENTS)).toHaveLength(9);
+    // DIX DEPUIS LE GÉNÉRATEUR DE MODÈLE, qui ajoute `enDirect` : les courbes d'un apprentissage en route.
+    expect(Object.keys(EVENEMENTS)).toHaveLength(10);
     for (const [cle, message] of [...Object.entries(COMMANDES), ...Object.entries(EVENEMENTS)]) {
       expect(message.genre).toBe(cle);
     }

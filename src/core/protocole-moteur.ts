@@ -188,6 +188,8 @@ export type EvenementDuMoteur<TValeur> =
   | ({ genre: "statut"; generation: Generation; progressionDuNoeud: boolean } & StatutAPoser)
   /** L'état d'un nœud invisible, copie de boucle ou nœud interne, rattaché au nœud visible qu'il sert. */
   | { genre: "statutOmbre"; generation: Generation; id: string; visible: string; statut: StatutAPoser["statut"] }
+  /** Ce qu'un nœud montre pendant qu'il calcule, dit par `ctx.montrer` : sa vue le lit jusqu'à ce qu'il ait fini. */
+  | { genre: "enDirect"; generation: Generation; id: string; donnees: Readonly<Record<string, unknown>> }
   /**
    * Ce nœud vient de tourner, en succès comme en erreur. `rendu` manque quand il n'y a rien à
    * montrer : l'identifiant n'est pas celui d'un nœud visible, un nœud interne de méta ou une copie

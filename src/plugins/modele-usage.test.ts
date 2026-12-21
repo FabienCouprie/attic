@@ -1,0 +1,150 @@
+// plugins/modele-usage.test.ts — Composer, éprouver, reprendre : les trois nœuds qui se servent d'un modèle.
+//
+// LE MODÈLE DE CES ESSAIS N'A RIEN APPRIS, ses poids sont ceux du départ : la grammaire rend ses pièces
+// jouables, et tout ce que les nœuds disent d'elles se vérifie. Qu'un modèle appris tienne ses demandes se
+// mesure avec une carte graphique, dans `tests-e2e/`.
+
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { registre } from "../audio/adaptateur";
+import "./catalogue-pret";
+import { lancerFiche, type FicheLancable } from "../audio/lancer-fiche";
+import type { AffichageDeLApprentissage, AffichageDuBilan } from "./formes-des-canaux";
+import { TAILLES } from "../audio/apprentissage/configuration";
+import { corpusDExercice } from "../audio/apprentissage/corpus-exercice";
+import { etiqueter } from "../audio/apprentissage/etiquettes";
+import { entrainer } from "../audio/apprentissage/entrainement";
+import { sequenceDepuisMidiDInstruments } from "../audio/apprentissage/midi-corpus";
+import type { ApprentissageEnCours, ModeleMidi, ModeleQuiSait } from "../audio/apprentissage/modele";
+import type { Corpus } from "../audio/corpus";
+import { depotDeModeles, type DepotDeModeles } from "./modeles-sur-disque";
+
+const TRAVAIL = "D:/travail";
+const aBlanc: ModeleMidi = { nom: "", taille: "petite", forme: { ...TAILLES.petite, contexte: 256 }, graine: 1, appris: null };
+let corpus: Corpus, appris: ApprentissageEnCours, modele: ModeleQuiSait;
+
+const def = (id: string) => registre.trouverDef(id) as unknown as FicheLancable;
+const lancer = (id: string, reglages: Record<string, string | number> = {}, entrees: unknown[] = []) =>
+  lancerFiche(def(id), reglages, { entrees, repertoireTravail: TRAVAIL });
+const composer = (reglages: Record<string, string | number>, demande?: string) =>
+  lancer("composer-modele", { Graine: 7, Mesures: 3, ...reglages }, [modele, ...(demande === undefined ? [] : [demande])]);
+
+beforeAll(async () => {
+  const exercice = corpusDExercice(60, 3, "fr");
+  corpus = { ...exercice, pieces: exercice.pieces.map((p) => etiqueter(p, "fr")) };
+  appris = await entrainer({
+    nom: "exercices", modele: aBlanc, apprentissage: corpus.pieces.slice(0, 48), validation: corpus.pieces.slice(48, 54), corpus: "exercice", langue: "fr",
+    reglages: { passes: 1, taux: 1e-3, poidsDeLaFiche: 30, arreterSiRemonte: true, graine: 1 }, enCours: null,
+  }, async (o) => ({
+    carte: "papier", evaluer: async () => 1, apprendre: () => {}, souffler: async () => {}, fermer: () => {},
+    lirePoids: async () => o.poids.slice(), lireReprise: async () => ({ pas: 1, m: new Float32Array(o.poids.length), v: new Float32Array(o.poids.length) }),
+  }));
+  modele = appris.modele;
+  const disque = new Map<string, Uint8Array>();
+  vi.stubGlobal("window", { api: {
+    ecrireFichier: async (c: string, d: unknown) => { disque.set(c, typeof d === "string" ? new TextEncoder().encode(d) : new Uint8Array(d as Uint8Array)); return c; },
+    lireBinaire: async (c: string) => disque.get(c) ?? null,
+    lireDossier: async () => [...disque.keys()].filter((c) => c.endsWith(".json")).map((chemin) => ({ chemin, nom: chemin.split("/").at(-1)! })),
+  } });
+});
+afterAll(() => { vi.unstubAllGlobals(); });
+
+describe("« Composer avec un modèle »", () => {
+  it("rend un MIDI à plusieurs instruments, de la longueur voulue, et la même graine rend la même pièce", async () => {
+    const r = await composer({ Demande: "une valse lente à la flûte" }), midi = r.valeurs[0] as File;
+    expect(r.erreurRendue, r.message).toBe(false);
+    expect(midi.name).toBe("une valse lente à la flûte.mid");
+    const lue = sequenceDepuisMidiDInstruments(new Uint8Array(await midi.arrayBuffer()));
+    expect(lue.sequence.notes.length).toBeGreaterThan(3);
+    expect(r.message).toContain("3 mesures · graine 7");
+    const encore = await composer({ Demande: "une valse lente à la flûte" }), autre = await composer({ Demande: "une valse lente à la flûte", Graine: 8 });
+    const octets = async (v: unknown) => [...new Uint8Array(await (v as File).arrayBuffer())];
+    expect(await octets(encore.valeurs[0])).toEqual(await octets(midi));
+    expect(await octets(autre.valeurs[0])).not.toEqual(await octets(midi));
+  });
+
+  it("met côte à côte ce qui est demandé, compris et joué, et nomme ce qui n'est pas tenu", async () => {
+    const r = await composer({ Demande: "une valse lente à la flûte" }), fiche = String(r.valeurs[1]).split("\n");
+    const genre = fiche.find((x) => x.startsWith("genre : "))!, [, compris, joue] = /demandé valse · compris (.+) · joué (.+)$/.exec(genre)!;
+    expect(["valse", "marche", "berceuse", "boogie", "tango"]).toEqual(expect.arrayContaining([compris, joue]));
+    expect(r.message.includes("genre : valse"), "un genre joué autrement se dit, et lui seul").toBe(joue !== "valse");
+    expect(fiche.find((x) => x.startsWith("instrument : "))).toContain("demandé flûte");
+    expect(fiche.find((x) => x.startsWith("mode : ")), "la demande ne parle pas du mode").not.toContain("demandé");
+  });
+
+  it("nomme les mots que le modèle ne connaît pas, comme ils sont tapés", async () => {
+    const r = await composer({ Demande: "une valse Élégiaque pour lutins" });
+    expect(r.message).toContain("mots inconnus : Élégiaque, lutins");
+    expect(String(r.valeurs[1])).toContain("mots que le modèle ne connaît pas : Élégiaque, lutins");
+  });
+
+  it("prend les étiquettes imposées telles quelles, et refuse une valeur ou une étiquette inconnue en disant ce qu'il connaît", async () => {
+    const r = await composer({ Demande: "", "Étiquettes imposées": "genre : Tango ; mesure : 4/4 ; mode : mineur" }), fiche = String(r.valeurs[1]);
+    expect(fiche).toMatch(/genre : demandé tango · compris tango/);
+    expect(fiche).toMatch(/mesure : demandé 4\/4 · compris 4\/4 · joué 4\/4/);
+    expect(fiche).toMatch(/mode : demandé mineur · compris mineur/);
+    const valeur = await composer({ "Étiquettes imposées": "genre : polka" }), cle = await composer({ "Étiquettes imposées": "humeur : gaie" });
+    expect([valeur.erreurRendue, valeur.message]).toEqual([true, expect.stringMatching(/ne connaît pas « genre : polka »\. Il connaît : .*valse/)]);
+    expect([cle.erreurRendue, cle.message]).toEqual([true, expect.stringMatching(/n'a pas d'étiquette « humeur »\. Il a : .*genre, .*mesure\./)]);
+    expect((await composer({ Demande: "" })).message).toBe("La demande est vide.");
+  });
+
+  it("transpose à la tonique voulue sans toucher aux tambours, et un câble passe avant le réglage", async () => {
+    const notes = async (reglages: Record<string, string | number>, demande?: string) => {
+      const r = await composer({ Demande: "un boogie avec batterie", "Étiquettes imposées": "batterie : avec batterie", ...reglages }, demande);
+      const s = sequenceDepuisMidiDInstruments(new Uint8Array(await (r.valeurs[0] as File).arrayBuffer())).sequence, tambour = new Set((s.voix ?? []).filter((v) => v.batterie).map((v) => v.numero));
+      return s.notes.map((n) => ({ note: n.note, tambour: tambour.has(n.voix ?? -1) }));
+    };
+    const [do_, fa, si] = [await notes({ Graine: 11 }), await notes({ Graine: 11, Tonique: "5" }), await notes({ Graine: 11, Tonique: "11" })];
+    const ecarts = (l: typeof do_, t: boolean) => [...new Set(l.flatMap((n, i) => (n.tambour === t ? [n.note - do_[i].note] : [])))];
+    expect(do_.some((n) => n.tambour)).toBe(true);
+    expect([ecarts(fa, false), ecarts(si, false), ecarts(fa, true)]).toEqual([[5], [-1], [0]]);
+    expect(await notes({ Graine: 11 }, "un boogie avec batterie")).toEqual(do_);
+    expect(await notes({ Graine: 11 }, "une berceuse")).not.toEqual(do_);
+  });
+
+  it("refuse un modèle à blanc", async () => {
+    const r = await lancer("composer-modele", {}, [aBlanc]);
+    expect([r.erreurRendue, r.message]).toEqual([true, expect.stringContaining("à blanc")]);
+  });
+});
+
+describe("« Éprouver un modèle »", () => {
+  const eprouver = (pieces: Corpus["pieces"], n = 3) => lancer("eprouver-modele", { Demandes: n }, [modele, { ...corpus, pieces }]);
+
+  it("compte étiquette par étiquette ce qui est compris et joué, à côté du hasard et de la relecture", async () => {
+    const r = await eprouver(corpus.pieces.slice(54)), b = r.affichage as unknown as AffichageDuBilan, texte = String(r.valeurs[0]);
+    expect(r.erreurRendue, r.message).toBe(false);
+    expect([b.demandes, b.fuites, b.perteDeValidation]).toEqual([3, 0, 1]);
+    expect(b.lignes[0].cle, "l'étiquette libre d'abord").toBe("genre");
+    for (const l of b.lignes) {
+      expect(l.dites).toBeGreaterThan(0);
+      for (const n of [l.comprises, l.jouees]) expect(n).toBeLessThanOrEqual(l.dites);
+      expect(texte).toContain(`${l.cle} : compris ${l.comprises}/${l.dites} · joué ${l.jouees}/${l.dites}`);
+    }
+    expect(b.perte, "un modèle qui ne sait rien répartit ses chances sur tous ses signes").toBeCloseTo(Math.log(modele.appris.vocabulaire.signes.length), 0);
+    expect(r.message).toBe(`${b.entieres}/3 demandes tenues en entier · graine 1`);
+    expect((await eprouver(corpus.pieces.slice(54))).valeurs).toEqual(r.valeurs);
+  });
+
+  it("dit combien de pièces le modèle avait déjà lues, et refuse un test qui ne parle pas ses mots", async () => {
+    const r = await eprouver(corpus.pieces.slice(48, 56), 1);
+    expect(r.message).toContain("6 pièces déjà lues");
+    expect(String(r.valeurs[0])).toContain("ce bilan ne dit pas ce que le modèle vaut sur des pièces neuves");
+    const muet = await eprouver(corpus.pieces.slice(54).map((p) => ({ ...p, etiquettes: {}, phrases: ["lutins"] })));
+    expect([muet.erreurRendue, muet.message]).toEqual([true, expect.stringContaining("Aucune demande du test")]);
+  });
+});
+
+describe("« Modèle appris »", () => {
+  it("rend le dernier appris ou celui qu'on nomme, avec ses courbes, et dit celui qui manque", async () => {
+    expect((await lancer("modele-appris")).message).toContain("Aucun modèle appris");
+    const depot = depotDeModeles({ repertoireTravail: TRAVAIL }) as DepotDeModeles;
+    for (const nom of ["un", "deux"]) await depot.enregistrer({ ...appris, modele: { ...modele, nom } });
+    const dernier = await lancer("modele-appris"), un = await lancer("modele-appris", { "Modèle": "modele:un" });
+    expect([(dernier.valeurs[0] as ModeleMidi).nom, (un.valeurs[0] as ModeleMidi).nom]).toEqual(["deux", "un"]);
+    expect((un.affichage as unknown as AffichageDeLApprentissage).courbe).toHaveLength(modele.appris.courbe.length);
+    expect(String(un.valeurs[1])).toContain("corpus : exercice · 48 pièces apprises, 6 de validation");
+    const absent = await lancer("modele-appris", { "Modèle": "modele:trois" });
+    expect([absent.erreurRendue, absent.message]).toEqual([true, "Le modèle « trois » n'est pas dans le répertoire de travail."]);
+  });
+});

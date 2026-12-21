@@ -78,10 +78,12 @@ export interface OptionsContexteDePasse<TValeur, TRuntime> {
   signal: AbortSignal;
   /** Ce que le nœud dit de son avancement, posé sur son statut. */
   poserProgression: (msg: string) => void;
+  /** Ce que le nœud montre en route, dit à l'interface. Sans lui, `ctx.montrer` n'existe pas. */
+  montrer?: (donnees: Readonly<Record<string, unknown>>) => void;
 }
 
 export function contexteDePasse<TValeur, TRuntime>({
-  noeud, aretes, resultats, noeudsEnErreur, runtime, repertoireTravail, trouverDef, canoniser, graineDuNoeud, signal, poserProgression,
+  noeud, aretes, resultats, noeudsEnErreur, runtime, repertoireTravail, trouverDef, canoniser, graineDuNoeud, signal, poserProgression, montrer,
 }: OptionsContexteDePasse<TValeur, TRuntime>): {
   ctx: ContexteExecution<TValeur, TRuntime>; aConsulteSesSorties: () => boolean; valeursInconnues: () => readonly ValeurInconnue[];
 } {
@@ -191,6 +193,7 @@ export function contexteDePasse<TValeur, TRuntime>({
     // le travail. Le `catch` de la boucle du moteur reconnaît déjà le cas : il sort sans
     // marquer le nœud en erreur. Voir `core/annulation.ts`.
     onProgress: (msg: string) => { if (signal.aborted) throw new ErreurAnnulation(); poserProgression(msg); },
+    ...(montrer ? { montrer: (donnees: Readonly<Record<string, unknown>>) => { if (!signal.aborted) montrer(donnees); } } : {}),
     signal,
   };
   return { ctx, aConsulteSesSorties: () => aConsulteSesSorties, valeursInconnues: () => inconnues };

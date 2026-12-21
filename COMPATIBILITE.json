@@ -392,6 +392,26 @@
     {"nom":"Octave","type":"case","defaut":1,"min":0,"max":1}
    ]
   },
+  "apprentissage": {
+   "version": 1,
+   "entrees": [
+    {"nom":"Modèle","type":"modele-midi"},
+    {"nom":"Apprentissage","type":"corpus"},
+    {"nom":"Validation","type":"corpus"}
+   ],
+   "sorties": [
+    {"nom":"Modèle","type":"modele-midi"},
+    {"nom":"Rapport","type":"texte"}
+   ],
+   "reglages": [
+    {"nom":"Nom","type":"texte","defaut":"mon-modele"},
+    {"nom":"Passes","type":"nombre","defaut":6,"min":1,"max":500},
+    {"nom":"Taux d'apprentissage","type":"nombre","defaut":1.5,"min":0.1,"max":10,"unite":"‰"},
+    {"nom":"Poids de la fiche","type":"nombre","defaut":30,"min":1,"max":100},
+    {"nom":"Arrêter si la validation remonte","type":"case","defaut":1,"min":0,"max":1},
+    {"nom":"Graine","type":"nombre","defaut":1,"min":0,"max":999999,"graine":true}
+   ]
+  },
   "arbre-rythmique": {
    "version": 1,
    "entrees": [],
@@ -2195,6 +2215,25 @@
     {"nom":"Graine","type":"curseur","defaut":0,"min":0,"max":999999,"graine":true}
    ]
   },
+  "composer-modele": {
+   "version": 1,
+   "entrees": [
+    {"nom":"Modèle","type":"modele-midi"},
+    {"nom":"Demande","type":"texte","requis":false}
+   ],
+   "sorties": [
+    {"nom":"MIDI","type":"midi"},
+    {"nom":"Fiche","type":"texte"}
+   ],
+   "reglages": [
+    {"nom":"Demande","type":"texte","defaut":"une valse lente"},
+    {"nom":"Étiquettes imposées","type":"texte","defaut":""},
+    {"nom":"Tonique","type":"choix","defaut":"0","choix":["0","1","2","3","4","5","6","7","8","9","10","11"],"optionsHeritees":{"A":"9","A#":"10","B":"11","Bb":"10","C":"0","C#":"1","D":"2","D#":"3","Do":"0","Do#":"1","Do♯":"1","E":"4","Eb":"3","F":"5","F#":"6","Fa":"5","Fa#":"6","Fa♯":"6","G":"7","G#":"8","La":"9","La#":"10","La♯":"10","Mi":"4","Mib":"3","Mi♭":"3","Ré":"2","Ré#":"3","Ré♯":"3","Si":"11","Sib":"10","Si♭":"10","Sol":"7","Sol#":"8","Sol♯":"8","a":"9","a#":"10","b":"11","bb":"10","b♭":"10","c":"0","c#":"1","d":"2","d#":"3","do":"0","do#":"1","do♯":"1","e":"4","eb":"3","e♭":"3","f":"5","f#":"6","fa":"5","fa#":"6","fa♯":"6","g":"7","g#":"8","la":"9","la#":"10","la♯":"10","mi":"4","mib":"3","mi♭":"3","ré":"2","ré#":"3","ré♯":"3","si":"11","sib":"10","si♭":"10","sol":"7","sol#":"8","sol♯":"8"}},
+    {"nom":"Mesures","type":"nombre","defaut":0,"min":0,"max":256},
+    {"nom":"Fantaisie","type":"curseur","defaut":0.9,"min":0.1,"max":2},
+    {"nom":"Graine","type":"nombre","defaut":0,"min":0,"max":999999,"graine":true}
+   ]
+  },
   "composer-plan": {
    "version": 1,
    "entrees": [
@@ -2567,6 +2606,18 @@
     {"nom":"Graine","type":"curseur","defaut":0,"min":0,"max":999999,"graine":true}
    ]
   },
+  "corpus-exercice": {
+   "version": 1,
+   "entrees": [],
+   "sorties": [
+    {"nom":"Corpus","type":"corpus"}
+   ],
+   "reglages": [
+    {"nom":"Pièces","type":"nombre","defaut":1500,"min":10,"max":20000},
+    {"nom":"Langue des phrases","type":"choix","defaut":"fr","choix":["fr","en"],"optionsHeritees":{"Auto":"","auto":""}},
+    {"nom":"Graine","type":"nombre","defaut":1,"min":0,"max":999999,"graine":true}
+   ]
+  },
   "corpus-fabriquer-debut": {
    "version": 1,
    "entrees": [],
@@ -2587,7 +2638,9 @@
    "version": 1,
    "entrees": [
     {"nom":"Séquence","type":"sequence"},
-    {"nom":"Rang","type":"texte","requis":false}
+    {"nom":"Rang","type":"texte","requis":false},
+    {"nom":"Étiquettes","type":"texte","requis":false},
+    {"nom":"Phrase","type":"texte","requis":false}
    ],
    "sorties": [
     {"nom":"Corpus","type":"corpus"},
@@ -3087,6 +3140,19 @@
     {"nom":"Calcul","type":"choix","defaut":"","choix":["","CPU","Vulkan0","Vulkan1"],"optionsHeritees":{"CUDA 0":"","CUDA0":""}}
    ]
   },
+  "decrire-corpus": {
+   "version": 1,
+   "entrees": [
+    {"nom":"Corpus","type":"corpus"}
+   ],
+   "sorties": [
+    {"nom":"Corpus","type":"corpus"},
+    {"nom":"Rapport","type":"texte"}
+   ],
+   "reglages": [
+    {"nom":"Langue des étiquettes","type":"choix","defaut":"","choix":["","fr","en"],"optionsHeritees":{"Auto":"","auto":""}}
+   ]
+  },
   "delay-stereo": {
    "version": 1,
    "entrees": [
@@ -3510,6 +3576,20 @@
     {"nom":"Calcul","type":"choix","defaut":"","choix":["","CPU","Vulkan0","Vulkan1"],"optionsHeritees":{"CUDA 0":"","CUDA0":""}}
    ]
   },
+  "ecrire-corpus-etiquete": {
+   "version": 1,
+   "entrees": [
+    {"nom":"Corpus","type":"corpus"}
+   ],
+   "sorties": [
+    {"nom":"Rapport","type":"texte"}
+   ],
+   "reglages": [
+    {"nom":"Dossier","type":"dossier","defaut":""},
+    {"nom":"Nom","type":"texte","defaut":""},
+    {"nom":"Si un corpus s'y trouve","type":"choix","defaut":"erreur","choix":["erreur","ecraser"]}
+   ]
+  },
   "ecrire-metadonnees-audio": {
    "version": 1,
    "entrees": [
@@ -3633,6 +3713,21 @@
     {"nom":"Déclin","type":"curseur","defaut":100,"min":0,"max":2000,"unite":"ms"},
     {"nom":"Maintien","type":"curseur","defaut":70,"min":0,"max":100,"unite":"%"},
     {"nom":"Relâchement","type":"curseur","defaut":200,"min":0,"max":3000,"unite":"ms"}
+   ]
+  },
+  "eprouver-modele": {
+   "version": 1,
+   "entrees": [
+    {"nom":"Modèle","type":"modele-midi"},
+    {"nom":"Test","type":"corpus"}
+   ],
+   "sorties": [
+    {"nom":"Bilan","type":"texte"}
+   ],
+   "reglages": [
+    {"nom":"Demandes","type":"nombre","defaut":60,"min":1,"max":500},
+    {"nom":"Fantaisie","type":"curseur","defaut":0.9,"min":0.1,"max":2},
+    {"nom":"Graine","type":"nombre","defaut":1,"min":0,"max":999999,"graine":true}
    ]
   },
   "equaliseur": {
@@ -5331,6 +5426,18 @@
     {"nom":"Limite","type":"nombre","defaut":0,"min":0,"max":10000}
    ]
   },
+  "lire-corpus-etiquete": {
+   "version": 1,
+   "entrees": [],
+   "sorties": [
+    {"nom":"Corpus","type":"corpus"},
+    {"nom":"Rapport","type":"texte"}
+   ],
+   "reglages": [
+    {"nom":"Dossier","type":"dossier","defaut":""},
+    {"nom":"Limite","type":"nombre","defaut":0,"min":0,"max":100000}
+   ]
+  },
   "lire-partition": {
    "version": 1,
    "entrees": [
@@ -6024,6 +6131,29 @@
     {"nom":"Pivot","type":"nombre","defaut":632,"min":100,"max":4000,"unite":"Hz"},
     {"nom":"Tours","type":"nombre","defaut":1,"min":1,"max":8},
     {"nom":"Fondu","type":"nombre","defaut":60,"min":0,"max":500,"unite":"ms"}
+   ]
+  },
+  "modele-a-blanc": {
+   "version": 1,
+   "entrees": [],
+   "sorties": [
+    {"nom":"Modèle","type":"modele-midi"}
+   ],
+   "reglages": [
+    {"nom":"Taille","type":"choix","defaut":"moyenne","choix":["petite","moyenne","grande"]},
+    {"nom":"Contexte","type":"choix","defaut":"512","choix":["256","512","1024"]},
+    {"nom":"Graine","type":"nombre","defaut":1,"min":0,"max":999999,"graine":true}
+   ]
+  },
+  "modele-appris": {
+   "version": 1,
+   "entrees": [],
+   "sorties": [
+    {"nom":"Modèle","type":"modele-midi"},
+    {"nom":"Rapport","type":"texte"}
+   ],
+   "reglages": [
+    {"nom":"Modèle","type":"choix","defaut":"dernier","choix":["dernier"]}
    ]
   },
   "modifier-texte": {
@@ -6818,6 +6948,24 @@
     {"nom":"Gamme","type":"choix","defaut":"chromatique","choix":["majeur","mineur","dorien","phrygien","lydien","mixolydien","locrien","pentatonique-majeure","pentatonique-mineure","blues","chromatique","mineur-harmonique","mineur-melodique","alteree","lydien-dominant","phrygien-dominant","bebop-dominant","ton-entier","diminuee-ton-demi","diminuee-demi-ton","augmentee","double-seconde-augmentee","hongroise-mineure","hirajoshi","in-sen"],"optionsHeritees":{"Chromatic":"chromatique","Chromatique":"chromatique","Harmonic minor":"mineur-harmonique","Majeur":"majeur","Major":"majeur","Major pentatonic":"pentatonique-majeure","Mineur harmonique":"mineur-harmonique","Mineur naturel":"mineur","Minor pentatonic":"pentatonique-mineure","Natural minor":"mineur","Pentatonique majeure":"pentatonique-majeure","Pentatonique mineure":"pentatonique-mineure","blues":"blues","chromatic":"chromatique","chromatique":"chromatique","chromatonic":"chromatique","dorian":"dorien","dorien":"dorien","locrian":"locrien","locrien":"locrien","lydian":"lydien","lydien":"lydien","majeur":"majeur","major":"majeur","major pentatonic":"pentatonique-majeure","mineur":"mineur","minor":"mineur","minor pentatonic":"pentatonique-mineure","mixolydian":"mixolydien","mixolydien":"mixolydien","pentatonique majeur":"pentatonique-majeure","pentatonique mineur":"pentatonique-mineure","phrygian":"phrygien","phrygien":"phrygien"}},
     {"nom":"Transposition","type":"curseur","defaut":-12,"min":-48,"max":24,"unite":"demi-tons"},
     {"nom":"Tempo du fichier MIDI","type":"curseur","defaut":120,"min":40,"max":240,"unite":"BPM"}
+   ]
+  },
+  "partager-corpus": {
+   "version": 1,
+   "entrees": [
+    {"nom":"Corpus","type":"corpus"}
+   ],
+   "sorties": [
+    {"nom":"Apprentissage","type":"corpus"},
+    {"nom":"Validation","type":"corpus"},
+    {"nom":"Test","type":"corpus"},
+    {"nom":"Rapport","type":"texte"}
+   ],
+   "reglages": [
+    {"nom":"Validation","type":"curseur","defaut":10,"min":1,"max":40,"unite":"%"},
+    {"nom":"Test","type":"curseur","defaut":10,"min":1,"max":40,"unite":"%"},
+    {"nom":"Façon","type":"choix","defaut":"hasard","choix":["hasard","alliances"]},
+    {"nom":"Graine","type":"nombre","defaut":1,"min":0,"max":999999,"graine":true}
    ]
   },
   "particules": {
@@ -8084,6 +8232,24 @@
     {"nom":"Tuile du décodeur","type":"nombre","defaut":256,"min":64,"max":1024,"unite":"trames"},
     {"nom":"Recouvrement","type":"nombre","defaut":32,"min":0,"max":128,"unite":"trames"}
    ]
+  },
+  "reunir-corpus": {
+   "version": 1,
+   "entrees": [
+    {"nom":"Corpus 1","type":"corpus","requis":false},
+    {"nom":"Corpus 2","type":"corpus","requis":false},
+    {"nom":"Corpus 3","type":"corpus","requis":false},
+    {"nom":"Corpus 4","type":"corpus","requis":false},
+    {"nom":"Corpus 5","type":"corpus","requis":false},
+    {"nom":"Corpus 6","type":"corpus","requis":false},
+    {"nom":"Corpus 7","type":"corpus","requis":false},
+    {"nom":"Corpus 8","type":"corpus","requis":false}
+   ],
+   "sorties": [
+    {"nom":"Corpus","type":"corpus"},
+    {"nom":"Rapport","type":"texte"}
+   ],
+   "reglages": []
   },
   "reunir-voix": {
    "version": 1,

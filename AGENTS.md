@@ -1,7 +1,7 @@
 # AGENTS.md — travailler sur Attic
 
 Attic est un éditeur nodal pour la musique et le son : Electron, Vite, React 19, TypeScript,
-589 composants. Le cœur (`src/core/`) ignore l'audio ; l'audio est un adaptateur branché dessus
+600 composants. Le cœur (`src/core/`) ignore l'audio ; l'audio est un adaptateur branché dessus
 (voir `PORTING-A-DOMAIN.md`). L'interface et les notices sont bilingues français / anglais.
 
 **La règle qui gouverne toutes les autres : ici, une affirmation se mesure.** Un chiffre annoncé
@@ -548,8 +548,9 @@ COMPOSANTS=boite-groove,markov-midi npm run graines
 
   Il lance chaque composant à graine fixée **deux fois** et compare ce qu'il entend. La liste vient
   du rôle `graine: true` au **registre**, jamais du libellé, et la valeur est ramenée dans la plage
-  du réglage. Le registre porte **114 composants à graine** depuis le 2026-12-20, les trois composants
-  midigenai étant nés avec la leur ; « Rebond sonore » et « Billard sonore » l'avaient reçue le 2026-12-18 ; « Chanter une mélodie » et les deux composants
+  du réglage. Le registre porte **120 composants à graine** depuis le 2026-12-21, six composants du
+  « Générateur de modèle » étant nés avec la leur ; les trois composants
+  midigenai l'étaient le 2026-12-20 ; « Rebond sonore » et « Billard sonore » l'avaient reçue le 2026-12-18 ; « Chanter une mélodie » et les deux composants
   SkyTNT étaient nés avec la leur le 2026-12-17 ; « Texte → image (Klein) » l'était le même jour ;
   « Composer un MIDI » l'était le 2026-12-05,
   « Composer à la SoundHelix » ayant gagné la sienne le

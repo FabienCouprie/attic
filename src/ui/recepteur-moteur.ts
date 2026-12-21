@@ -34,6 +34,7 @@ import { creerRemises } from "../core/remises";
 import { Respiration } from "../core/respirer";
 import type { DemandeAuMoteur, GrapheACreer } from "../core/types";
 import { calculerCorrectifResultat, type PretsDeLAffichage } from "./correctif-resultat";
+import { effacerEnDirect, poserEnDirect } from "./en-direct";
 import { definirPrioritaire, noeudPrioritaire } from "./priorite";
 import { poserResultat } from "./resultats";
 import { poserApercu, poserStatut, poserStatutOmbre, reinitialiserStatuts, statutDe, statutsPoses } from "./statuts";
@@ -341,11 +342,15 @@ export function creerRecepteurDuMoteur(p: PretsDuRecepteur): RecepteurDuShell {
       case "perimes":
         // CES NŒUDS VIENNENT D'ÊTRE REMIS À ZÉRO, OU LEUR GRAPHE ABANDONNÉ, et les internes de leurs
         // métas avec eux : ce que la passe partie avant en dira encore est écarté.
+        effacerEnDirect(e.ids);
         remises.noter(e.numero, e.ids, true);
         return;
       case "statut":
         if (perime(e.id)) return;
         definirStatut(e.id, e.statut, e.progression, e.progressionDuNoeud);
+        return;
+      case "enDirect":
+        if (!perime(e.id)) poserEnDirect(e.id, e.donnees);
         return;
       case "statutOmbre":
         if (perime(e.id) || perime(e.visible)) return;
@@ -355,6 +360,7 @@ export function creerRecepteurDuMoteur(p: PretsDuRecepteur): RecepteurDuShell {
         if (perime(e.id)) return;
         // CE NŒUD-CI A FINI, ET C'EST MAINTENANT QU'IL A QUELQUE CHOSE À MONTRER : il rejoint ce qui
         // est à poser, et il est posé aussitôt s'il est regardé.
+        effacerEnDirect([e.id]);
         passe.aPoser.add(e.id);
         // SEUL LE NŒUD QU'ON REGARDE EST POSÉ PENDANT LE RUN, et les autres à la fin.
         //

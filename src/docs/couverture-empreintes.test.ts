@@ -86,6 +86,11 @@ const DU_MOTEUR: Record<string, string> = {
 const SANS_SORTIE_AUDIO: Record<string, string> = {
   "apprendre-corpus-worker.ts": "apprendre-corpus-dans-application.spec.ts",
   "ecart-reference-worker.ts": "ecart-reference-dans-application.spec.ts",
+  // Le modèle MIDI qui compose : la même pièce par ses ouvriers et dans le fil, à l'octet.
+  "composer-modele-worker.ts": "composer-modele-dans-application.spec.ts",
+  // Et l'ouvrier qui l'entraîne, sur la carte graphique : il n'a pas de calcul dans le fil à qui se
+  // comparer, et la même spec tient sa perte et ses gradients contre le processeur.
+  "apprentissage-worker.ts": "apprentissage-moteur.spec.ts",
 };
 
 function workersDeCalcul(): string[] {

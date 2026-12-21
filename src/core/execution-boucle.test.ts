@@ -293,7 +293,7 @@ async function nouveau(r: Run) {
       evenements.push(e);
       if (e.genre === "statut") journal.push(["statut", e.id, e.statut, e.progression, e.progressionDuNoeud]);
       else if (e.genre === "statutOmbre") journal.push(["ombre", e.id, e.visible, e.statut]);
-      else {
+      else if (e.genre === "noeudFini") {
         aPoser.add(e.id);
         if (!r.regardes.includes(e.id)) return;
         if (e.rendu) journal.push(["rendu", e.id, e.rendu.valeurs, e.rendu.message, e.rendu.affichage, e.rendu.designe]);

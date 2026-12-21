@@ -123,8 +123,15 @@ type Empreinte = { lecteurs: Record<string, MesureLecteur>; erreurs: string[] };
  * résultat dépend du fichier. Une empreinte en serait flottante d'une machine à l'autre. La règle
  * est MÉCANIQUE — elle lit le graphe, elle ne tient aucune liste de noms — et le motif est écrit
  * dans la base.
+ *
+ * UN EXEMPLE QUI ENTRAÎNE UN MODÈLE NON PLUS (2026-12-21). « Apprentissage » se calcule sur la carte
+ * graphique : une CI n'en a pas, deux cartes n'arrondissent pas pareil, et le modèle s'enregistre dans le
+ * répertoire de travail. `modele-midi-dans-application.spec.ts` le joue dans l'application.
  */
-const ATTEND_UN_FICHIER = "entree-audio";
+const HORS_DE_PORTEE: Record<string, string> = {
+  "entree-audio": "attend un fichier de l'utilisateur par « entree-audio »",
+  apprentissage: "se calcule sur une carte graphique par « apprentissage »",
+};
 
 /**
  * Les exemples dont le son NE SE REPRODUIT PAS, avec la mesure qui le dit.
@@ -161,12 +168,14 @@ const tous = readdirSync(join(RACINE, "exemples"))
   .filter((n) => !SEUL || n === `${SEUL}.json` || n === SEUL)
   .sort();
 
-const horsDePortee = tous.filter((f) => {
+/** Pourquoi un exemple ne se surveille pas, d'après les composants de son graphe ; `undefined` s'il se surveille. */
+const motifHorsDePortee = (f: string): string | undefined => {
   const g = JSON.parse(readFileSync(join(RACINE, "exemples", f), "utf8")) as
     { nodes?: { data?: { ficheId?: string } }[] };
-  return (g.nodes ?? []).some((n) => n.data?.ficheId === ATTEND_UN_FICHIER);
-});
-const exemples = tous.filter((f) => !horsDePortee.includes(f) && !SON_NON_REPRODUCTIBLE[f]);
+  return (g.nodes ?? []).map((n) => HORS_DE_PORTEE[n.data?.ficheId ?? ""]).find(Boolean);
+};
+const horsDePortee = tous.flatMap((f) => { const motif = motifHorsDePortee(f); return motif ? [[f, motif] as const] : []; });
+const exemples = tous.filter((f) => !horsDePortee.some(([h]) => h === f) && !SON_NON_REPRODUCTIBLE[f]);
 
 /**
  * Les morceaux d'un relevé, en une ligne. UNE RÉFÉRENCE SANS EUX NE PASSE PAS POUR VIDE : elle dit
@@ -316,8 +325,7 @@ test.describe("le son que rendent les exemples", () => {
       }
       writeFileSync(CHEMIN, `${JSON.stringify({
         profondeurExport: 32, toleranceEfficace: TOLERANCE, toleranceCrete: TOLERANCE_CRETE, toleranceCentroideDemiTons: TOLERANCE_CENTROIDE_DEMI_TONS,
-        horsDePortee: Object.fromEntries(horsDePortee.map((f) =>
-          [f, `attend un fichier de l'utilisateur par « ${ATTEND_UN_FICHIER} »`])),
+        horsDePortee: Object.fromEntries(horsDePortee),
         defautsConnus: SON_NON_REPRODUCTIBLE,
         variables, exemples: stables,
       }, null, 2)}\n`, "utf8");
@@ -356,8 +364,7 @@ test.describe("le son que rendent les exemples", () => {
     const nonTenus = [
       ...Object.entries(fichier.variables ?? {}).filter(([f]) => dansCettePasse(f)).map(([f, m]) =>
         `${f.padEnd(42)} NON SURVEILLÉ · son variable · ${m.replace(/\s+/g, " ").slice(0, 110)}`),
-      ...horsDePortee.map((f) =>
-        `${f.padEnd(42)} hors de portée · attend un fichier de l'utilisateur`),
+      ...horsDePortee.map(([f, motif]) => `${f.padEnd(42)} hors de portée · ${motif}`),
       ...Object.entries(SON_NON_REPRODUCTIBLE).filter(([f]) => dansCettePasse(f))
         .map(([f, r]) => `${f.padEnd(42)} ÉCARTÉ · ${r}`),
     ];

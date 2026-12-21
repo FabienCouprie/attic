@@ -33,6 +33,7 @@ import { apprendreSurCorpus } from "./champ-apprentissage";
 import { ajouterAuStyle, jetonsDeSequence, nouveauStyle, type ModeleDeStyle } from "./text2midi-style";
 import { calculerHarmonie } from "./soundhelix-harmonie";
 import { harmonieEnMidi } from "./soundhelix-harmonie-midi";
+import { modeleMidiDEssai } from "./apprentissage/modele-essai";
 
 export interface OptionsEssai {
   /** Le son d'essai, quand la valeur demandée en a besoin. C'est l'appelant qui le détient. */
@@ -315,6 +316,7 @@ export function valeurDEssai(type: string, sousType?: string, o: OptionsEssai = 
     case "corpus": return corpusDEssai();
     case "modele-harmonique": return modeleDEssai();
     case "style-appris": return styleDEssai();
+    case "modele-midi": return modeleMidiDEssai();
     case "midi": return sousType === "harmonie" ? harmonieDEssai() : midiDEssai();
     case "texte": return texteDEssai(sousType);
     case "accordage": return accordageDEssai();

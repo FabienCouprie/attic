@@ -142,6 +142,8 @@ const DOMAINES: Domaine[] = [
     exceptions: [
       { motif: /\b(kick|snare|hat|hatOuvert)\s*:/,
         raison: "des positions de frappe dans une grille de batterie : « hat: [0, 4, 8] » sont trois croches, non une triade augmentée" },
+      { motif: /\bmotifs\s*:/,
+        raison: "les attaques d'une mesure du corpus d'exercice, en doubles croches : « [0, 4, 8] » sont les trois temps d'une valse, non une triade augmentée" },
     ],
     remede: "déclarer les intervalles dans audio/qualites-accords.ts, et dériver d'elle par `intervallesDaccord`",
   },

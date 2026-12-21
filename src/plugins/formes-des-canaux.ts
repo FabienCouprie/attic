@@ -22,6 +22,10 @@
 // fiche seule, le 2026-11-12, dix exécuteurs sont tombés. C'est le piège que React Flow avait déjà
 // tendu à `DonneesNoeud`.
 import type { Accordage } from "../audio/accordage";
+import type { CompteDEtiquette } from "../audio/apprentissage/description";
+import type { Etape } from "../audio/apprentissage/entrainement";
+import type { Fin } from "../audio/apprentissage/modele-valeur";
+import type { BilanDEpreuve } from "../audio/apprentissage/usage";
 import type { AnalyseEsthetique } from "../audio/esthetique";
 import type { GrilleMesures } from "../audio/grille-mesures";
 import type { Pochette } from "../audio/pochette";
@@ -69,6 +73,33 @@ export type AffichageFilm = { url?: string; nom?: string; octets?: number };
 
 /** Un fichier produit, à enregistrer par le bouton de sa vue. */
 export type AffichageFichier = { url?: string; nom?: string; octets?: number };
+
+/** « Décrire un corpus ». Les noms des étiquettes sont ceux de la langue du corpus. */
+export type AffichageDuCorpus = { etiquettes: CompteDEtiquette[]; pieces: number; rare: number };
+
+/** « Partager un corpus » : chaque valeur, et ce que chaque part en contient, dans l'ordre de `PARTS`. */
+export type AffichageDuPartage = {
+  nombres: number[];
+  etiquettes: { cle: string; valeurs: { valeur: string; n: number[] }[] }[];
+  alliances: string[];
+};
+
+/** « Apprentissage », pendant le calcul puis à la fin ; « Modèle appris » rend les mêmes courbes. */
+export type AffichageDeLApprentissage = {
+  /** Ce que le nœud fait, ou pourquoi il s'est arrêté. */
+  etat: Etape | "boucle" | Fin;
+  /** Les deux courbes : la perte sur l'apprentissage, et celle sur la validation. */
+  courbe: { passe: number; apprentissage: number; validation: number }[];
+  /** Le rang du point gardé : la plus basse validation. */
+  meilleur: number;
+  /** Les passes demandées, au bout de l'axe. */
+  passes: number;
+  /** Les secondes qui restent, pendant le calcul. */
+  restantes?: number;
+};
+
+/** « Éprouver un modèle » : le bilan, les noms des étiquettes dans la langue du modèle. */
+export type AffichageDuBilan = Pick<BilanDEpreuve, "demandes" | "entieres" | "lignes" | "perte" | "perteDeValidation" | "fuites">;
 
 // ── Ce qu'un exécuteur DÉSIGNE de ses entrées, sous `designe` ──
 

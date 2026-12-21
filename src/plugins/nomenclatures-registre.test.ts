@@ -329,8 +329,11 @@ describe("un concept, des formes déclarées", () => {
     // PUIS DE CINQUANTE-HUIT À CINQUANTE-NEUF, le 2026-12-07, ET LA MONTÉE EST LÉGITIME : la « Gamme de
     // la mélodie » du compositeur SoundHelix offre la table commune des gammes, précédée de « Du mode »
     // (décisions 2 et 3 de Fabien du 2026-11-30).
+    // PUIS DE CINQUANTE-NEUF À SOIXANTE, le 2026-12-21, ET LA MONTÉE EST LÉGITIME : « Décrire un corpus »
+    // offre le français et l'anglais précédés d'« Automatique », la langue du corpus reçu, tous trois pris
+    // dans la table commune des langues.
     const enTrop = DOMAINES.reduce((s, d) => s + d.formesAssumees - 1, 0);
     expect(enTrop, "unifier un domaine fait baisser ce nombre ; en laisser un nouveau le fait monter")
-      .toBe(59);
+      .toBe(60);
   });
 });

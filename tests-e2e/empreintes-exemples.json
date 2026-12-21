@@ -5,6 +5,7 @@
   "toleranceCentroideDemiTons": 0.1,
   "horsDePortee": {
     "audio-vers-midi.json": "attend un fichier de l'utilisateur par « entree-audio »",
+    "mon-premier-modele.json": "se calcule sur une carte graphique par « apprentissage »",
     "une-chanson-a-l-envers-et-salee.json": "attend un fichier de l'utilisateur par « entree-audio »",
     "une-chanson-elargie.json": "attend un fichier de l'utilisateur par « entree-audio »",
     "une-piste-devient-une-chanson.json": "attend un fichier de l'utilisateur par « entree-audio »",

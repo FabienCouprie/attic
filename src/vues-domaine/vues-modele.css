@@ -1,0 +1,34 @@
+/* vues-domaine/vues-modele.css — Les dessins des nœuds du générateur de modèle : corpus, parts, courbes, bilan. */
+.attic-modele {
+  max-height: 100%; overflow-y: auto; padding: 4px 8px 6px;
+  font-size: 11px; line-height: 1.35; color: var(--text-primary);
+}
+.attic-modele section { margin-top: 8px; }
+.attic-modele section:first-child { margin-top: 0; }
+.attic-modele h4 { margin: 0 0 3px; font-size: 11px; font-weight: 600; color: var(--text-secondary); }
+.attic-modele-note { font-weight: 400; font-size: 10px; color: var(--text-secondary); }
+.attic-modele-ligne { display: flex; align-items: center; gap: 6px; min-height: 15px; }
+.attic-modele-ligne:hover { background: var(--bg-input); }
+.attic-modele-nom { width: 34%; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.attic-modele-piste { flex: 1; display: flex; height: 8px; }
+.attic-modele-piste > i { display: block; border-radius: 0 4px 4px 0; min-width: 2px; }
+.attic-modele-empile { gap: 2px; }
+.attic-modele-empile > i { border-radius: 0; }
+.attic-modele-empile > i:last-child { border-radius: 0 4px 4px 0; }
+.attic-modele-nombre { width: 46px; flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.attic-modele-parts { display: flex; gap: 2px; height: 18px; margin-bottom: 5px; }
+.attic-modele-parts > i { display: block; border-radius: 4px; min-width: 3px; }
+.attic-modele-legende { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-bottom: 2px; }
+.attic-modele-legende i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
+.attic-modele-etat, .attic-modele-tete { margin-bottom: 4px; color: var(--text-secondary); }
+.attic-modele-tete b { font-size: 16px; color: var(--text-primary); }
+.attic-modele-courbes { display: block; width: 100%; height: auto; touch-action: none; }
+.attic-modele-courbes text { font-size: 9px; fill: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.attic-modele-grille { stroke: var(--border); stroke-width: 1; }
+.attic-modele-repere { stroke: var(--text-tertiary); stroke-width: 1; stroke-dasharray: 3 3; }
+.attic-modele-reticule { stroke: var(--text-secondary); stroke-width: 1; }
+.attic-modele-point { stroke: var(--bg-node); stroke-width: 2; }
+/* La piste montre le tout, la barre ce qui est tenu, et le trait ce que le hasard tiendrait. */
+.attic-modele-jauge { position: relative; background: var(--bg-input); border-radius: 0 4px 4px 0; }
+.attic-modele-jauge > em { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--text-primary); }
+.attic-modele-legende em { display: inline-block; width: 2px; height: 9px; margin-right: 6px; background: var(--text-primary); }

@@ -157,6 +157,19 @@ describe("le contexte d'une passe", () => {
     expect(progressions).toEqual(["à mi-chemin"]);
   });
 
+  it("CE QUE LE NŒUD MONTRE EN ROUTE passe au moteur, se tait après annulation, et manque sans prêt", () => {
+    const controller = new AbortController(), montres: unknown[] = [];
+    const { ctx } = contexteDePasse<unknown, null>({
+      noeud: noeud({}), aretes: ARETES, resultats: RESULTATS, runtime: null, repertoireTravail: "W",
+      trouverDef, canoniser, graineDuNoeud, signal: controller.signal, poserProgression: () => {}, montrer: (d) => montres.push(d),
+    });
+    ctx.montrer?.({ pas: 10 });
+    controller.abort();
+    ctx.montrer?.({ pas: 20 });
+    expect(montres).toEqual([{ pas: 10 }]);
+    expect("montrer" in neuf(noeud({}), new AbortController().signal, []).ctx).toBe(false);
+  });
+
   it("sert les entrées par les arêtes et les résultats", () => {
     const n = contexteDePasse<unknown, null>({
       noeud: { id: "s", data: { ficheId: "f", parametres: {} } }, aretes: [{ id: "e", source: "amont", target: "s", sourceHandle: "out:1", targetHandle: "in:0" } as AreteG],
