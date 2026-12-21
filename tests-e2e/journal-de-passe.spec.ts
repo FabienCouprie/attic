@@ -38,7 +38,8 @@
 // CE QUI EST RETIRÉ, ET POURQUOI. Les adresses `blob:`, neuves à chaque passe ; `tempsExecution`,
 // sa valeur toujours, et sa réécriture, dont seule la première pose reste, voir `DUREES` ;
 // l'avancement des lecteurs posé par `poserApercu`, qui suit
-// l'écriture d'un WAV tranche par tranche et dépend donc du temps ; le nombre d'une graine dans un
+// l'écriture d'un WAV tranche par tranche et dépend donc du temps ; l'avancement d'un rendu
+// coopératif, pour la même raison, voir `AVANCEMENT_A_L_HORLOGE` ; le nombre d'une graine dans un
 // message, et les décimales d'un écart de niveau au-delà du millième, voir `valeurComparee`. Les
 // autres valeurs sont décrites par `decrire` : un tampon par ses canaux, sa longueur et son taux.
 //
@@ -171,7 +172,22 @@ function valeurComparee(cle: string, v: string): string {
  */
 const DUREES = new Set(["tempsExecution"]);
 
-/** Une écriture relevée, en ligne. Rend `null` pour ce qui n'est que l'avancement d'un lecteur, ou une durée réécrite. */
+/**
+ * L'avancement d'un rendu coopératif, « Rendu audio 28 % » : retiré, ligne entière.
+ *
+ * C'EST L'HORLOGE QUI L'ÉCRIT. `plugins/rendu-cooperatif.ts` le dit toutes les 150 ms, et rien du tout
+ * sous cette durée : le nombre de lignes suit la vitesse de la machine, et leur pourcentage change à
+ * chaque passe. Relevé sur la passe hebdomadaire du 2026-12-21 : 49 scénarios en écart sur le runner,
+ * le même rendu disant 28, 65 et 98 % puis 24, 60 et 94 %. La base, établie avant que ces rendus disent
+ * leur avancement, n'en a aucune, et la réinscrire n'y changerait rien : un « * » masque une valeur, pas
+ * une ligne de plus ou de moins.
+ *
+ * SEUL CE MESSAGE EST RETIRÉ. Les autres avancements d'un nœud, « Zone 1/7… » ou « Coconet · 3/8 »,
+ * suivent le calcul et non l'horloge, et restent surveillés.
+ */
+const AVANCEMENT_A_L_HORLOGE = /^Rendu audio \d+ %$/;
+
+/** Une écriture relevée, en ligne. Rend `null` pour ce qui n'est que l'avancement d'un lecteur ou d'un rendu, ou une durée réécrite. */
 function enLigne(e: Brut): Ligne | null {
   if (e.magasin === "geste") return ligneFixe(`— ${e.texte} —`);
   if (e.magasin === "priorite") return ligneFixe(`priorite ${e.apres ?? "aucune"}`);
@@ -179,6 +195,7 @@ function enLigne(e: Brut): Ligne | null {
     const { avant: a, apres: b } = e;
     if (a.statut === b.statut && a.progression === b.progression
       && a.progressionDuNoeud === b.progressionDuNoeud) return null;
+    if (b.progressionDuNoeud && AVANCEMENT_A_L_HORLOGE.test(b.progression ?? "")) return null;
     const tete = `statut ${e.id} ${b.statut}${b.progressionDuNoeud ? " ·nœud" : ""}`;
     const p = b.progression;
     const rendre = (m: ReadonlySet<string>) => (p === undefined ? tete : `${tete} « ${m.has("progression") ? MASQUE : p} »`);
