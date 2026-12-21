@@ -8,11 +8,12 @@
 // Un modèle qui comprend sans jouer a trop peu appris les notes ; un modèle qui joue bien autre chose que
 // ce qu'on lui dit n'a pas appris les mots.
 
-import { creerAleatoire } from "../../core/hasard";
+import { creerAleatoire, graineDuTour } from "../../core/hasard";
 import type { PieceDuCorpus } from "../corpus";
 import { composer, Lecteur, pertesDe } from "./composition";
 import { mesurerSurGrille } from "./etiquettes";
 import type { PieceSurGrille } from "./grille";
+import { autourDe, FORCE_DE_L_IDEE, PRIX_D_UN_NOMBRE, tirerDesIdees } from "./idee";
 import { juger, justesseDu } from "./juge";
 import { ceQueDit } from "./lexique";
 import { empreinteDeGrille, type ModeleQuiSait } from "./modele";
@@ -34,6 +35,29 @@ export interface ReglagesDeComposition {
   mesures: number;
   fantaisie: number;
   graine: number;
+  /** L'idée de la pièce, pour un transformeur variationnel. */
+  idee?: ChoixDeLIdee;
+}
+
+/**
+ * D'où vient l'idée d'une pièce : tirée de `graine`, ou lue dans les pièces données.
+ *
+ * `part` va de la première à la seconde. Sans seconde pièce, le chemin mène à l'idée tirée de la graine : à
+ * zéro on garde le caractère de la pièce donnée, et l'on s'en éloigne à mesure. `force` dit combien l'idée penche
+ * les choix du modèle : un, comme pendant l'apprentissage ; zéro, pas du tout.
+ */
+export interface ChoixDeLIdee { graine: number; pieces?: PieceDuCorpus[]; part?: number; force?: number }
+
+/** L'idée que le modèle lit dans une pièce : dans son début, autant qu'il en voit d'un coup. */
+export function lireLIdeeDe(m: ModeleQuiSait, pret: ModelePret, p: PieceDuCorpus): Float32Array | null {
+  const signes = enSignes(pret.codeur, p), [extrait] = decouper([signes], m.appris.vus);
+  return extrait ? pret.lecteur.lireLIdee(ecrireExtrait(pret.codeur, signes, extrait).suite.slice(0, m.appris.vus)) : null;
+}
+
+export function ideeVoulue(m: ModeleQuiSait, pret: ModelePret, { graine, pieces = [], part = 0 }: ChoixDeLIdee): Float32Array {
+  const tiree = tirerDesIdees(m.forme.idee!, graineDuTour(graine, 0));
+  const [de, vers = tiree] = pieces.map((p) => lireLIdeeDe(m, pret, p) ?? tiree);
+  return de ? de.map((x, i) => x + (vers[i] - x) * part) : tiree;
 }
 
 export interface PieceComposee {
@@ -42,6 +66,8 @@ export interface PieceComposee {
   jouees: Record<string, string>;
   grille: PieceSurGrille;
   signes: number;
+  /** Les nombres de l'idée suivie, pour un transformeur variationnel. */
+  idee?: number[];
 }
 
 /** Ce que des notes jouent : les étiquettes mesurées, et l'avis des juges sur les autres. */
@@ -54,12 +80,13 @@ export function cequeJouent(m: ModeleQuiSait, g: PieceSurGrille): Record<string,
 
 export function composerUnePiece(m: ModeleQuiSait, pret: ModelePret, o: ReglagesDeComposition, progres?: (mesures: number) => void): PieceComposee {
   const { mesure, ...fiche } = o.fiche;
+  const idee = m.forme.idee && o.idee ? ideeVoulue(m, pret, o.idee) : undefined;
   const { suite, jeux } = composer(pret.lecteur, pret.codeur, {
-    phrase: o.phrase, fantaisie: o.fantaisie, vus: m.appris.vus,
+    phrase: o.phrase, fantaisie: o.fantaisie, vus: m.appris.vus, ...(idee ? { idee, force: o.idee?.force ?? FORCE_DE_L_IDEE } : {}),
     contraintes: { fiche, ...(mesure ? { mesure } : {}), ...(o.mesures > 0 ? { mesures: o.mesures } : {}) },
   }, creerAleatoire(o.graine), progres);
   const { etiquettes, grille } = pret.codeur.relire(suite, jeux);
-  return { fiche: { ...etiquettes, mesure: grille.mesure }, jouees: cequeJouent(m, grille), grille, signes: suite.length };
+  return { fiche: { ...etiquettes, mesure: grille.mesure }, jouees: cequeJouent(m, grille), grille, signes: suite.length, ...(idee ? { idee: [...idee] } : {}) };
 }
 
 /** Une demande d'épreuve : la phrase, et ce qu'elle dit. */
@@ -109,12 +136,18 @@ export interface BilanDEpreuve {
 /** La perte d'un modèle sur des pièces, un extrait chacune : la même mesure que celle de la validation. */
 export function perteSur(m: ModeleQuiSait, pret: ModelePret, pieces: readonly PieceDuCorpus[]): number {
   let somme = 0, places = 0;
-  for (const p of pieces) {
+  pieces.forEach((p, rang) => {
     const signes = enSignes(pret.codeur, p), [extrait] = decouper([signes], m.appris.vus);
-    if (!extrait) continue;
-    const { suite, des, jeux } = ecrireExtrait(pret.codeur, signes, extrait);
-    for (const x of pertesDe(pret.lecteur, suite.slice(0, m.appris.vus), des, jeux)) { somme += x; places++; }
-  }
+    if (!extrait) return;
+    const { suite, des, jeux } = ecrireExtrait(pret.codeur, signes, extrait), lue = suite.slice(0, m.appris.vus);
+    if (m.forme.idee) {
+      // LA PERTE COMPTE CE QUE L'IDÉE A DIT D'AVANCE, comme pendant l'apprentissage : un bit par nombre.
+      somme += PRIX_D_UN_NOMBRE * m.forme.idee;
+      pret.lecteur.penser(autourDe(pret.lecteur.lireLIdee(lue), tirerDesIdees(m.forme.idee, rang + 1)));
+    }
+    for (const x of pertesDe(pret.lecteur, lue, des, jeux)) { somme += x; places++; }
+  });
+  pret.lecteur.penser(null);
   return places ? somme / places : NaN;
 }
 

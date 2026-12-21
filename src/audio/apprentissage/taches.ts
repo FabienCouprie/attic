@@ -33,7 +33,7 @@ export function tachesDEpreuve(
   const mesurees = Math.min(24, test.length), pieces = Array.from({ length: mesurees }, (_, i) => test[Math.floor((i * test.length) / mesurees)]);
   return {
     modele,
-    aComposer: phrases.map((phrase, i) => ({ phrase, fiche: {}, mesures: 0, fantaisie, graine: graineDuTour(graine, i + 1) })),
+    aComposer: phrases.map((phrase, i) => ({ phrase, fiche: {}, mesures: 0, fantaisie, graine: graineDuTour(graine, i + 1), idee: { graine: graineDuTour(graine, i + 1) } })),
     aMesurer: Array.from({ length: Math.ceil(mesurees / 6) }, (_, i) => pieces.slice(i * 6, (i + 1) * 6)),
   };
 }

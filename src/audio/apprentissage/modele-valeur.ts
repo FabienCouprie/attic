@@ -20,6 +20,8 @@ export interface FormeModele {
   contexte: number;
   /** Un transformeur probabiliste : il rend le jeu de chaque note par deux lois normales. Voir `jeu.ts`. */
   jeu?: true;
+  /** Un transformeur variationnel : une idée de tant de nombres est tirée avant la première note. Voir `idee.ts`. */
+  idee?: number;
 }
 export type TailleModele = "petite" | "moyenne" | "grande";
 
@@ -57,6 +59,8 @@ export interface PointDeCourbe {
   validation: number;
   /** À combien près le jeu se prévoit à la validation : la force sur 127, le retard en pas de grille. */
   jeu?: { force: number; retard: number };
+  /** Ce que l'idée d'une pièce de validation en dit, en bits. */
+  idee?: number;
 }
 
 /** Pourquoi un apprentissage s'est arrêté : les passes faites, la validation qui remonte, ou la personne. */

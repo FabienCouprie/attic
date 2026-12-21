@@ -19,7 +19,7 @@ import { ecartsEquivalents } from "./jeu";
 import { decouper, longueurDesExtraits, monterLot, ordreDeLaPasse, type Extrait, type Lot, type PieceEnSignes } from "./suites";
 
 /** Ce qu'une évaluation rend : la surprise moyenne d'un signe, jeu compris, et celle du jeu seul, par note. */
-export interface Mesure { perte: number; jeu?: [force: number, retard: number] }
+export interface Mesure { perte: number; jeu?: [force: number, retard: number]; /** Ce que l'idée d'un extrait apprend de ses notes, en nats. */ idee?: number }
 
 /** Ce que la boucle demande à un moteur. */
 export interface MoteurApprenant {
@@ -118,7 +118,7 @@ export async function apprendre(
   const perte = async (lots: readonly Lot[]): Promise<Mesure> => {
     const l: Mesure[] = [], moyenne = (f: (m: Mesure) => number) => l.reduce((s, m) => s + f(m), 0) / Math.max(1, l.length);
     for (const x of lots) l.push(await moteur.evaluer(x));
-    return { perte: moyenne((m) => m.perte), ...(l[0]?.jeu ? { jeu: [moyenne((m) => m.jeu![0]), moyenne((m) => m.jeu![1])] } : {}) };
+    return { perte: moyenne((m) => m.perte), ...(l[0]?.jeu ? { jeu: [moyenne((m) => m.jeu![0]), moyenne((m) => m.jeu![1])] } : {}), ...(l[0]?.idee === undefined ? {} : { idee: moyenne((m) => m.idee!) }) };
   };
 
   const courbe = [...(depart?.courbe ?? [])];
@@ -131,7 +131,7 @@ export async function apprendre(
   const mesurer = async () => {
     const a = await perte(surApprentissage), v = await perte(surValidation);
     const p: PointDeCourbe = {
-      pas, passe: pas / pasParPasse, secondes: secondes(), apprentissage: a.perte, validation: v.perte, ...(v.jeu ? { jeu: ecartsEquivalents(v.jeu) } : {}),
+      pas, passe: pas / pasParPasse, secondes: secondes(), apprentissage: a.perte, validation: v.perte, ...(v.jeu ? { jeu: ecartsEquivalents(v.jeu) } : {}), ...(v.idee === undefined ? {} : { idee: v.idee / Math.LN2 }),
     };
     if (!Number.isFinite(p.apprentissage) || !Number.isFinite(p.validation)) throw new ApprentissageDiverge();
     // Le même pas mesuré deux fois, à une reprise, ne fait qu'un point.

@@ -14,7 +14,7 @@ import type { Corpus } from "../audio/corpus";
 import { empreinteEntiere } from "../audio/empreinte-de-corpus";
 import { depotDeModeles, ModeleIllisible, type DepotDeModeles } from "./modeles-sur-disque";
 
-const papier = vi.hoisted(() => ({ pas: 0, absente: false, validation: (pas: number): number => 5 / (1 + pas) }));
+const papier = vi.hoisted(() => ({ pas: 0, absente: false, idee: 0, validation: (pas: number): number => 5 / (1 + pas) }));
 
 // LE MOTEUR DE PAPIER : ses poids disent combien de pas il a faits, et sa perte se lit sur eux. Sur les 60
 // pièces de ces essais, une mesure fait deux lots d'apprentissage, puis un de validation.
@@ -28,7 +28,7 @@ vi.mock("../audio/apprentissage/moteur-carte", () => {
       let faits = o.reprise?.pas ?? 0, mesures = 0;
       return {
         carte: "papier",
-        evaluer: async () => ({ perte: mesures++ % 3 === 2 ? papier.validation(faits) : 4 / (1 + faits), ...(o.forme.jeu ? { jeu: [Math.log(4) + 0.5, Math.log(2) + 0.5] } : {}) }),
+        evaluer: async () => ({ perte: mesures++ % 3 === 2 ? papier.validation(faits) : 4 / (1 + faits), ...(o.forme.jeu ? { jeu: [Math.log(4) + 0.5, Math.log(2) + 0.5] } : {}), ...(o.forme.idee ? { idee: papier.idee } : {}) }),
         apprendre: () => { faits++; papier.pas++; poids[0] = faits; },
         souffler: () => new Promise((r) => setTimeout(r)),
         lirePoids: async () => poids.slice(),
@@ -63,7 +63,7 @@ const TRAVAIL = "D:/travail", DOSSIER = `${TRAVAIL}/modeles-midi`;
 let disque: Map<string, Uint8Array>;
 beforeEach(() => {
   disque = new Map();
-  Object.assign(papier, { pas: 0, absente: false, validation: (pas: number) => 5 / (1 + pas) });
+  Object.assign(papier, { pas: 0, absente: false, idee: 0, validation: (pas: number) => 5 / (1 + pas) });
   vi.stubGlobal("Worker", Ouvrier);
   vi.stubGlobal("window", { api: {
     ecrireFichier: async (chemin: string, d: unknown) => { disque.set(chemin.replace(/\\/g, "/"), typeof d === "string" ? new TextEncoder().encode(d) : new Uint8Array(d as Uint8Array)); return chemin; },
@@ -179,6 +179,28 @@ describe("un transformeur probabiliste", () => {
     const simple = await lancer("apprentissage", { Nom: "deux", Passes: 1 }, [await aBlanc(), a, v]);
     expect(simple.message + String(simple.valeurs[1])).not.toMatch(/grille|jeu prévu/);
     expect((simple.affichage as unknown as AffichageDeLApprentissage).courbe[0].jeu).toBeUndefined();
+  });
+});
+
+describe("un transformeur variationnel", () => {
+  it("se choisit dans « Modèle à blanc », apprend, dit ce que l'idée porte, et se relit du disque", async () => {
+    const [a, v] = await parts(), m = await aBlanc({ Transformeur: "Variationnel" });
+    expect(m.forme).toEqual({ largeur: 128, couches: 4, tetes: 4, contexte: 256, idee: 16 });
+    papier.idee = 10 * Math.LN2;
+    const r = await lancer("apprentissage", { Nom: "varie", Passes: 2 }, [m, a, v]), appris = r.valeurs[0] as ModeleQuiSait;
+    expect(r.erreurRendue, r.message).toBe(false);
+    expect((r.affichage as unknown as AffichageDeLApprentissage).courbe.at(-1)!.idee).toBeCloseTo(10, 6);
+    expect(String(r.valeurs[1])).toMatch(/^idée : 10,0 bits par pièce à la validation$/m);
+    const relu = (await depot().lire("varie"))!;
+    expect(empreinteEntiere(relu)).toBe(empreinteEntiere(appris as ModeleMidi));
+    expect(relu.forme.idee).toBe(16);
+  });
+
+  it("prévient quand le modèle a appris à se passer de l'idée", async () => {
+    const [a, v] = await parts();
+    papier.idee = 0.3;
+    const r = await lancer("apprentissage", { Nom: "muette", Passes: 1 }, [await aBlanc({ Transformeur: "Variationnel" }), a, v]);
+    expect(String(r.valeurs[1])).toContain("le modèle s'en passe : deux idées donneront des pièces voisines");
   });
 });
 

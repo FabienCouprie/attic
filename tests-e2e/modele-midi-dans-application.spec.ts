@@ -142,6 +142,33 @@ test.describe("entraîner son modèle MIDI, dans l'application", () => {
     });
   });
 
+  test("UN TRANSFORMEUR VARIATIONNEL apprend une idée par pièce, montre ce qu'elle porte, et compose d'après une pièce branchée", async () => {
+    await ouvrir(travail, async (page) => {
+      test.skip(await carteDeLaPage(page) === null, "Aucune carte graphique : l'apprentissage se calcule sur elle.");
+      const graphe = {
+        nodes: [
+          noeud("exercice", "corpus-exercice", 0, { "Pièces": 200, Graine: 1 }), noeud("partager", "partager-corpus", 400),
+          noeud("blanc", "modele-a-blanc", 400, { Taille: "petite", Transformeur: "variationnel" }), noeud("apprendre", "apprentissage", 800, { Nom: "idees", Passes: 6 }),
+          noeud("premiere", "composer-modele", 1300, { Demande: "une valse lente à la flûte", Graine: 5, "Graine de l'idée": 3 }),
+          noeud("seconde", "composer-modele", 1800, { Demande: "une valse lente à la flûte", Graine: 5, "Graine de l'idée": 4 }), noeud("fiche", "sortie-texte", 2300),
+        ],
+        edges: [
+          arete("exercice", 0, "partager", 0), arete("blanc", 0, "apprendre", 0), arete("partager", 0, "apprendre", 1), arete("partager", 1, "apprendre", 2),
+          arete("apprendre", 0, "premiere", 0), arete("apprendre", 0, "seconde", 0), arete("premiere", 0, "seconde", 2), arete("seconde", 1, "fiche", 0),
+        ],
+      };
+      await semerEtLancer(page, page.url(), JSON.stringify(graphe), { delaiRunMs: 400_000 });
+      const e = await etats(page);
+      expect(Object.values(e).filter((n) => n.statut !== "termine")).toEqual([]);
+      // LA TROISIÈME COURBE dit ce que l'idée porte. Six passes sur 200 pièces n'en font que peu : on lit qu'elle est dite.
+      const courbes = page.locator('[data-id="apprendre"] .attic-modele');
+      expect(await courbes.textContent()).toMatch(/Idée -?\d+,\d bits par pièce/);
+      expect(await courbes.locator("path.attic-modele-idee").count()).toBe(1);
+      expect(await page.locator('[data-id="premiere"] rect.attic-modele-idee').count()).toBe(16);
+      expect(await page.locator('[data-id="fiche"] textarea').inputValue()).toMatch(/^idée : de la pièce A$/m);
+    });
+  });
+
   test("« MON PREMIER MODÈLE » apprend, s'éprouve, compose, et se relit au lancement suivant", async () => {
     await ouvrir(travail, async (page) => {
       test.skip(await carteDeLaPage(page) === null, "Aucune carte graphique : l'apprentissage se calcule sur elle.");
