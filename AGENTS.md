@@ -31,11 +31,11 @@ npx oxlint
 npx vitest run
 ```
 
-3. **Vérifier dans l'application.** Un test vert ne dit pas qu'un composant fait ce qu'il annonce.
+4. **Vérifier dans l'application.** Un test vert ne dit pas qu'un composant fait ce qu'il annonce.
    Lancer le serveur de développement (`npm run dev`), puis mesurer le composant par le banc
    (section 5) ou exercer le chemin réel. Un comportement non vérifié à l'écran se dit « non
    vérifié », jamais « corrigé ».
-4. **Écrire l'entrée dans un fragment neuf**, `changelog.d/AAAA-MM-JJ-<sujet>.md`, avec les
+5. **Écrire l'entrée dans un fragment neuf**, `changelog.d/AAAA-MM-JJ-<sujet>.md`, avec les
    chiffres relevés, et jamais dans `CHANGELOG.md`, que seul le versement touche, sur l'ordre de
    Fabien (contrat `scripts/contrat-changelog.mjs`, section 3). La forme est dans
    `changelog.d/README.md`, et `npm run changelog:essai` la vérifie.
@@ -58,9 +58,10 @@ pour empêcher.
 - **Un commit ne contient que ce qui a été demandé.** Un nettoyage repéré en passant se signale, il
   ne se glisse pas dans le diff.
 - Les tables générées (`COMPONENTS.md`, `DEPENDANCES-AUDIO.md`, `INTERFACE.md`,
-  `MODULABLES.md`, `COMPATIBILITE.json`) et `tests-e2e/empreintes.json` ne peuvent être
-  cohérentes qu'en un point de l'arbre : les régénérer avant de committer, et préférer un commit
-  entier à plusieurs commits dont certains échoueraient à leurs propres gardes.
+  `MODULABLES.md`, `COMPATIBILITE.json`, `src/plugins/ordre-du-catalogue.txt`,
+  `tests-e2e/composants-vues.json`) et les deux bases d'empreintes ne peuvent être cohérentes
+  qu'en un point de l'arbre : les régénérer avant de committer, et préférer un commit entier à
+  plusieurs commits dont certains échoueraient à leurs propres gardes.
 
 ## 3. Les huit contrats
 
@@ -298,10 +299,10 @@ Ceux-là ne dépendent d'aucun harnais : `npx vitest run` les heurte tous.
   par `ui/DessinSur.tsx`, qui le refait balise par balise** —, **les options lues —
   qu'aucun champ du type des options d'un module audio ne reste sans lecteur** —, **le fichier de
   configuration — qu'aucune de ses clés ne reste sans lecteur ni sans sa ligne dans `CONFIGURATION.md`** —,
-  **le processus principal et les outils sans `any` implicite — qu'aucun fichier d'`electron/` ni de
-  `scripts/` hors de la dette, et donc aucun fichier neuf, ne laisse un paramètre sans type, et
-  qu'aucun fichier en dette n'en prenne un de plus : chacun a son plafond d'erreurs, qui ne fait que
-  baisser** —, **le type du pont — qu'aucun fichier de `src/` ne lise `window.api` sous un
+  **les outils sans `any` implicite — qu'aucun fichier de `scripts/` hors de la dette, et donc aucun
+  fichier neuf, ne laisse un paramètre sans type, et qu'aucun fichier en dette n'en prenne un de plus :
+  chacun a son plafond d'erreurs, qui ne fait que baisser ; `electron/`, sorti de la dette, est tenu par
+  `tsc -b` lui-même** —, **le type du pont — qu'aucun fichier de `src/` ne lise `window.api` sous un
   transtypage, `as any` ou copie à la main** —,
   **les indices du moteur — que chacun soit porté par une vraie fiche d'un exemple que jouent le journal
   de passe et la base du son, ou déclaré non éprouvé ou hors de portée avec sa raison** —, **les gammes
@@ -310,8 +311,8 @@ Ceux-là ne dépendent d'aucun harnais : `npx vitest run` les heurte tous.
   bâtit sur un degré est celui de la gamme, un degré sur deux ; le relevé entier est sous
   `npm run controle-gammes`, et la passe profonde, les douze clés, les réglages croisés et le son
   comparé au MIDI, sous `npm run controle-gammes-profond`** —, le classement des écarts d'une famille comparée, et la fraîcheur des tables générées. **La norme de taille y est contraignante** :
-  aucun fichier neuf ne dépasse quatre cents lignes de code, les quinze qui la dépassaient déjà ne
-  grossissent plus, et celui qui redescend dans la norme sort de la dette. Elle ne peut que
+  aucun fichier neuf ne dépasse quatre cents lignes de code, les dix encore en dette, de quinze au
+  départ, ne grossissent plus, et celui qui redescend dans la norme sort de la dette. Elle ne peut que
   décroître, et la liste est dans `src/docs/generer-compte-lignes.test.ts`.
 - **`tests-e2e/empreintes.json` + `empreintes.spec.ts`** — l'empreinte du son de 95 composants
   surveillés, valeur efficace et crête à neuf décimales, plus leur message. Toute modification qui
@@ -394,7 +395,8 @@ npm run test:lexique-dictee
   trait pour trait à celui d'une grammaire parfaite. Les avertissements sortent du **worker** de
   `vosk-browser` et non du fil principal, d'où l'attache CDP à toutes les cibles.
 - **`src/docs/couverture-empreintes.test.ts`** — refuse qu'un worker de calcul existe sans être
-  réclamé par un composant surveillé, et exige que tout dialogue de worker soit inscrit dans la
+  réclamé par un composant surveillé, ou, s'il sert le moteur ou un composant sans sortie audio, par la
+  spec nommée qui en tient le résultat dans l'application ; et exige que tout dialogue de worker soit inscrit dans la
   liste qu'il consulte. Sortir un calcul du fil force donc à étendre la surveillance. **Il tient
   aussi le catalogue entier** : chaque composant est dans la base rapide ou dans la base complète,
   jamais les deux, ou déclaré dans `tests-e2e/empreintes-hors-de-portee.json` sous une raison d'une
@@ -469,7 +471,7 @@ GPU=1 GRAPHE=work/un-graphe-avec-coconet.json npm run executer
   sortie vaut un si un nœud a levé, jamais sur ce qu'on a entendu : exécuter n'est pas juger.
 
   **Le pilotage est dans `tests-e2e/pilote-graphe.ts`, et ne se recopie pas.** Semer un graphe,
-  presser Lancer, savoir quand le run est fini et quand les aperçus se sont posés : trois
+  presser Lancer, savoir quand le run est fini et quand les aperçus se sont posés : six
   corrections y sont écrites, chacune payée d'une mesure fausse. `empreintes-exemples.spec.ts`
   l'emploie aussi, et c'est tout ce qui les sépare.
 - **Entendre tout le catalogue d'un coup**, parce que savoir ce que fait un composant qu'on n'a

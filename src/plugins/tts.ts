@@ -127,8 +127,8 @@ const synthesesVocales: FicheAudio[] = ([
   fiche({
     id: "tts-mms", nom: "MMS-TTS Multilingue", nomEn: "MMS-TTS Multilingual",
     univers: "Entrées", famille: "Text to Speech",
-    resume: "Synthèse vocale multilingue (Meta MMS, 10+ langues).",
-    resumeEn: "Multilingual text-to-speech (Meta MMS, 10+ languages).",
+    resume: "Synthèse vocale multilingue (Meta MMS, sept langues).",
+    resumeEn: "Multilingual text-to-speech (Meta MMS, seven languages).",
     entrees: [{ nom: "Texte", nomEn: "Text", type: "texte" }],
     sorties: [{ nom: "Audio", type: "audio" }],
     parametres: [

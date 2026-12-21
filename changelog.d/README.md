@@ -40,7 +40,7 @@ rien.
 - **Un changement qui touche deux sections** reste un seul fragment, avec deux titres : une entrée
   sous `### Added`, par exemple, et sa correction sous `### Fixed`. Le renvoi de l'une à l'autre
   (« voir « Fixed » ») reste dans le même fichier.
-- **Les chiffres** sont ceux que la session a relevés, comme le veut l'étape 4 de l'ordre de
+- **Les chiffres** sont ceux que la session a relevés, comme le veut l'étape 5 de l'ordre de
   vérification (`AGENTS.md`, section 1).
 
 Un fragment se corrige comme tout fichier de la branche tant qu'il n'est pas versé. Un commentaire

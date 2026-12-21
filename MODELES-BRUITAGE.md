@@ -5,6 +5,10 @@
 > modèle qui l'alimente. Tout ce qui est chiffré ici a été mesuré sur cette machine, sauf mention
 > contraire.
 
+> **Clos depuis.** Les sections 1 à 3 décrivent l'état du 25 septembre 2026. Le nœud tourne sur
+> `stable-audio-3-small-sfx`, seul paquet Stable Audio du manifeste depuis la version 5.0.5 ; le paquet
+> musical n'est plus téléchargé.
+
 ## 1. Le défaut, et sa cause
 
 Le nœud retombe sur de la musique, de façon apparemment aléatoire. **La cause n'est ni le prompt ni
@@ -61,9 +65,9 @@ quand la musique sort à **0,209**, dix fois plus bas. D'où la normalisation pa
 porte la crête à −1 dBFS. Relevé de bout en bout sur le prompt par défaut : crête brute −7,9 dBFS,
 gain 6,9 dB, crête obtenue −1,00 dBFS.
 
-## 3. Le palliatif en place, et sa limite
+## 3. Le palliatif d'alors, retiré depuis
 
-Le prompt de départ du nœud porte désormais le cadre :
+Le prompt de départ du nœud a porté le cadre :
 
 ```
 sound effect, foley recording of a heavy wooden door creaking open slowly, dry,
@@ -74,7 +78,9 @@ Repassé sur les cinq mêmes graines : 0,122 · 0,144 · 0,148 · 0,187 · **0,3
 de 0,253 à 0,194, **mais l'étendue s'élargit** et la cinquième graine fait pire que n'importe
 laquelle sans cadre. Quatre exécutions sur cinq y gagnent, la cinquième repart vers la boucle.
 
-**C'est un palliatif.** Il abaisse le cas courant, il ne corrige pas la cause.
+**C'était un palliatif.** Il abaissait le cas courant, il ne corrigeait pas la cause. **Il a été retiré
+avec le paquet de bruitage**, sur lequel il ne fait plus rien : sur deux graines, 0,207 et 0,230 sans le
+cadre, 0,172 et 0,280 avec.
 
 ## 4. Le vrai remède, et il est plus proche qu'annoncé
 
@@ -148,15 +154,14 @@ attend.
   dossier : `sessions.dit.inputNames.includes("t5_hidden")` suffit à trancher. Les deux chemins de
   conditionnement cohabitent, la sortie du DiT et les ports du décodeur sont pris par leur rang
   plutôt que par leur nom, et `number_conditioner` n'est chargé que s'il existe.
-- `electron/main.cjs` accepte un `paquet` nommé, « music » ou « sfx », plutôt qu'un chemin.
+- `electron/ipc-moteurs.cjs` accepte un `paquet` nommé, « music » ou « sfx », plutôt qu'un chemin.
   **Aucun repli de l'un sur l'autre** : un paquet absent le dit, faute de quoi le bruitage
   repasserait par le modèle musical, c'est-à-dire par le défaut qu'on répare.
 - Le nœud « Bruitage IA » demande `paquet: "sfx"`.
 
-Reste ouvert : l'encodeur de texte officiel expose `full_mask` et `sliding_mask` en plus du masque
-d'attention, T5Gemma alternant couches globales et couches à fenêtre glissante. Le code ne fournit
-ces masques que si le graphe les déclare, et la largeur de fenêtre retenue, 512, est à confirmer sur
-le graphe lui-même.
+Un point restait ouvert, il est clos : les `full_mask` et `sliding_mask` que laissait entrevoir le
+fichier de l'encodeur de texte ne sont que des tenseurs internes, relevé en le chargeant. Le graphe ne
+demande que `input_ids` et `attention_mask`.
 
 ### Deux défauts trouvés au branchement
 
@@ -195,6 +200,11 @@ question ait trouvé** : aucune de mes mesures ne concluait.
 Le prix est réel : **quatre fois plus lent**, le paquet officiel étant en fp16 quand l'autre est en
 int4. La piste, si cela gêne à l'usage, serait une quantisation int4 du paquet officiel, ce qui
 ramènerait à un export.
+
+**Depuis, la carte change ce prix.** Par DirectML, dix secondes de son passent de 65,0 s au processeur à
+35,1 s sur l'Intel UHD ; une fois les sessions ouvertes, ce qui coûte environ 28 s, la RTX 2060 en met
+1,3 (relevé du 2026-12-04). Le paquet musical, en int4, est refusé par DirectML : une quantisation int4
+du paquet de bruitage risquerait de perdre la carte.
 
 ### La livraison
 
@@ -302,7 +312,7 @@ officiel de Stability rend la question sans objet pour la piste principale.
 
 - [`stabilityai/stable-audio-3-small-sfx`](https://huggingface.co/stabilityai/stable-audio-3-small-sfx)
 - [`stabilityai/stable-audio-3-optimized`](https://huggingface.co/stabilityai/stable-audio-3-optimized), les graphes ONNX officiels
-- [`stabilityai/stable-audio-3-small-music`](https://huggingface.co/stabilityai/stable-audio-3-small-music), le paquet en place
+- [`stabilityai/stable-audio-3-small-music`](https://huggingface.co/stabilityai/stable-audio-3-small-music), le premier paquet, retiré depuis la version 5.0.5
 - [`OpenMOSS/MOSS-TTS`](https://github.com/OpenMOSS/MOSS-TTS) et [`MOSS-SoundEffect-v2.0`](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0)
 - [`SonyResearch/Woosh`](https://github.com/SonyResearch/Woosh)
 - [TTA-Bench](https://arxiv.org/pdf/2509.02398), le banc qui recense les treize modèles

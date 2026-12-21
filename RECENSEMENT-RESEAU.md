@@ -1,7 +1,7 @@
 # Ce qu'Attic tire de l'extérieur
 
 Recensement de chaque accès réseau sortant du code livré : `src/`, `electron/`, `scripts/`,
-`public/`, `index.html`, la configuration de Vite et d'electron-builder, et les deux workflows de
+`public/`, `index.html`, la configuration de Vite et d'electron-builder, et les trois workflows de
 `.github/`. Pour chacun : le fichier et la ligne, le fournisseur, ce qui est tiré, et le moment.
 
 Relevé le 2026-10-31. Les numéros de ligne sont ceux de `master` à `a89b24a`. La lecture du code a
@@ -9,6 +9,14 @@ Relevé le 2026-10-31. Les numéros de ligne sont ceux de `master` à `a89b24a`.
 dans Electron, chaque composant du catalogue exécuté, chaque requête sortie relevée. La mesure a
 tourné sur `6f1c135` ; les deux pull requests fusionnées depuis, le retrait de « CUDA 0 » (#240) et
 le choix du modèle d'ACE-Step (#241), n'ajoutent ni adresse ni téléchargement, relu dans leur diff.
+
+> **Ce qui a changé depuis, relevé dans le code le 2026-12-21, sans nouvelle mesure.** Le moteur
+> d'onnxruntime-web, l'ouvrier et le cœur de Tesseract viennent du paquet : la page ne prend plus aucun
+> code chez un tiers, et `cdn.jsdelivr.net` ne sert plus que les langues de Tesseract. SpeechT5 et MMS
+> lisent leur miroir. Cinq entrées du manifeste viennent de Hugging Face, au lieu de deux. Et la clé
+> `horsLigne` de `config.json` (`ATTIC_HORS_LIGNE`) coupe les requêtes de la page, les téléchargements de
+> modèles, un Ollama distant et la recherche de mise à jour : voir [`CONFIGURATION.md`](CONFIGURATION.md).
+> Les lignes touchées le disent sur place. La section 2, elle, reste celle du relevé.
 
 **Le moment** prend cinq valeurs :
 
@@ -36,13 +44,13 @@ que « couleur-suno-ia » venait de tirer.
 
 | Fichier (ligne) | Fournisseur | Ce qui est tiré | Quand | Mesuré |
 |---|---|---|---|---|
-| `src/plugins/ocr.ts:13` (`createWorker` sans chemin), défauts de la bibliothèque : `node_modules/tesseract.js/src/worker/browser/defaultOptions.js:11`, `node_modules/tesseract.js/src/worker-script/browser/getCore.js:14`, `node_modules/tesseract.js/src/worker-script/index.js:130` | `cdn.jsdelivr.net` | le worker de Tesseract, son cœur WebAssembly, et les données de chaque langue demandée, sept par défaut (`eng`, `fra`, `deu`, `spa`, `rus`, `ell`, `ara`) | exécution (« OCR ») | navigateur, Electron |
-| `src/audio/ia.ts:20`, chargé par `src/plugins/debruitage-ia.ts:78` et `src/plugins/separation.ts:78` | `cdn.jsdelivr.net` | `ort-wasm-simd-threaded.jsep.mjs` et `.wasm` d'onnxruntime-web 1.27.0 : le moteur d'inférence lui-même, exécuté par la page | exécution (« Débruitage IA », « Séparateur IA » en MDX-Net) | navigateur, Electron (débruitage) |
-| `src/workers/textgen-worker.js:3`, `opus-worker.js:3`, `image-to-text-worker.js:3`, `tts-worker.js:4`, `asr-worker.js:12` ; défaut de Transformers.js 4.2.0, `node_modules/@huggingface/transformers/src/backends/onnx.js:350` | `cdn.jsdelivr.net` | `ort-wasm-simd-threaded.asyncify.mjs` et `.wasm` d'onnxruntime-web 1.26.0-dev, que Transformers.js va chercher quand aucun chemin n'est posé, ce qu'aucun de ces cinq workers ne fait | exécution | navigateur (« couleur-suno-ia », « gpt2-paroles », « nllb-paroles », « tts-mms », « whisper-en ») ; Electron (« couleur-suno-ia », les suivantes le trouvant en cache) |
+| `src/plugins/ocr.ts:13` (`createWorker` sans chemin), défauts de la bibliothèque : `node_modules/tesseract.js/src/worker/browser/defaultOptions.js:11`, `node_modules/tesseract.js/src/worker-script/browser/getCore.js:14`, `node_modules/tesseract.js/src/worker-script/index.js:130` | `cdn.jsdelivr.net` | le worker de Tesseract, son cœur WebAssembly, et les données de chaque langue demandée, sept par défaut (`eng`, `fra`, `deu`, `spa`, `rus`, `ell`, `ara`). **Depuis le 2026-12-13**, les langues seules ; l'ouvrier et le cœur viennent du paquet | exécution (« OCR ») | navigateur, Electron |
+| `src/audio/ia.ts:20`, chargé par `src/plugins/debruitage-ia.ts:78` et `src/plugins/separation.ts:78` | `cdn.jsdelivr.net` | `ort-wasm-simd-threaded.jsep.mjs` et `.wasm` d'onnxruntime-web 1.27.0 : le moteur d'inférence lui-même, exécuté par la page. **Retiré le 2026-11-06** : le moteur est celui du paquet | exécution (« Débruitage IA », « Séparateur IA » en MDX-Net) | navigateur, Electron (débruitage) |
+| `src/workers/textgen-worker.js:3`, `opus-worker.js:3`, `image-to-text-worker.js:3`, `tts-worker.js:4`, `asr-worker.js:12` ; défaut de Transformers.js 4.2.0, `node_modules/@huggingface/transformers/src/backends/onnx.js:350` | `cdn.jsdelivr.net` | `ort-wasm-simd-threaded.asyncify.mjs` et `.wasm` d'onnxruntime-web 1.26.0-dev, que Transformers.js va chercher quand aucun chemin n'est posé, ce qu'aucun de ces cinq workers ne faisait. **Retiré le 2026-12-13** : le moteur vient du paquet, par `src/workers/moteur-onnx-transformers.js` | exécution | navigateur (« couleur-suno-ia », « gpt2-paroles », « nllb-paroles », « tts-mms », « whisper-en ») ; Electron (« couleur-suno-ia », les suivantes le trouvant en cache) |
 | `src/plugins/textgen.ts:297`, `:405`, `:460`, `:490` ; `src/plugins/couleur-suno-ia.ts:129` | `huggingface.co` puis `us.aws.cdn.hf.co` | `Xenova/distilgpt2`, `onnx-community/Qwen2.5-0.5B`, et les `Xenova/opus-mt-*` de la traduction des paroles : l'identifiant devient une adresse dans Transformers.js | exécution (« gpt2-paroles », « nllb-paroles », « qwen2.5-lyrics », « couleur-suno-ia ») | navigateur, Electron |
 | `src/plugins/traduction.ts:13`, `:29` → `src/workers/opus-worker.js` | `huggingface.co` puis `us.aws.cdn.hf.co` | le modèle `Xenova/opus-mt-<paire>`, dix-huit paires | exécution (« traduction-opus ») | navigateur, Electron |
 | `src/plugins/legende-image.ts:66` → `src/workers/image-to-text-worker.js` | `huggingface.co` puis `us.aws.cdn.hf.co` | `Mozilla/distilvit` | exécution (« legende-image ») | navigateur, Electron |
-| `src/plugins/tts.ts:68`, `:122` → `src/workers/tts-worker.js` | `huggingface.co` puis `us.aws.cdn.hf.co` | `Xenova/speecht5_tts`, `Xenova/speecht5_hifigan` et les `Xenova/mms-tts-*`, **alors que le miroir local est présent et complet** : voir la section 3 | exécution (« tts-speecht5 », « tts-mms ») | navigateur, Electron |
+| `src/plugins/tts.ts:68`, `:122` → `src/workers/tts-worker.js` | `huggingface.co` puis `us.aws.cdn.hf.co` | `Xenova/speecht5_tts`, `Xenova/speecht5_hifigan` et les `Xenova/mms-tts-*`, **alors que le miroir local est présent et complet** : voir la section 3. **Corrigé le 2026-10-31** (#242) : l'amont n'est joint que si le miroir manque | exécution (« tts-speecht5 », « tts-mms ») | navigateur, Electron |
 | `src/plugins/tts.ts:36` → `src/workers/tts-worker.js:60` | `huggingface.co` (jeu de données `Xenova/cmu-arctic-xvectors-extracted`) | le vecteur de la voix de SpeechT5 ; le relais de `src/workers/tts-local.js:28` le détourne vers le miroir quand il est là | exécution, miroir absent | non (le délai de 90 s est tombé avant) |
 | `src/workers/kokoro-local.js:32`, `:83`, par `src/workers/kokoro-tts-worker.js` et `kokoro-francais-worker.js` | `huggingface.co` puis `us.aws.cdn.hf.co` | `onnx-community/Kokoro-82M-v1.0-ONNX` et ses voix, **seulement quand le miroir manque** : il n'est pas posé par le `postinstall`, donc un clone fraîchement installé le tire | exécution, miroir absent | navigateur (clone frais) ; rien avec le miroir, dans le navigateur comme dans Electron |
 | `src/workers/piper-tts-worker.js:31` (`PiperWebEngine` sans fournisseur de voix), défaut de la bibliothèque : `node_modules/piper-tts-web/dist/piper-tts-web.js:52959` | `huggingface.co` puis `us.aws.cdn.hf.co` | la voix choisie du dépôt `rhasspy/piper-voices`, `.onnx` et `.onnx.json` (par défaut `ru_RU-irina-medium`) | exécution (« tts-piper ») | navigateur, Electron |
@@ -62,13 +70,13 @@ pose les autres, et la SoundFont absente ne se cherche nulle part.
 |---|---|---|---|---|
 | `electron/main.cjs:845`, `:870` (`telecharger:url`), appelé par `src/plugins/electronFetch.ts:36` | `storage.googleapis.com`, `tfhub.dev`, `www.kaggle.com` | les points de contrôle de « DDSP » et le modèle SPICE, pour le compte de la page ; seuls les hôtes de `electron/hotes-telechargement.cjs:32` passent, à chaque redirection. **Depuis le 2026-11-23**, l'adresse qu'on écrit dans « URL modèle » seule, les autres étant livrées | exécution | Electron |
 | `electron/main.cjs:972` (`telechargerModeles`), `electron/telechargement-modeles.cjs:148`, adresses lues dans `scripts/modeles-manifest.json` | `github.com` (release `assets`) puis `release-assets.githubusercontent.com` | les paquets de modèles du manifeste ; aucune liste d'hôtes, la redirection est suivie où qu'elle mène | action (panneau des modèles, `main.cjs:1028`) | Electron (`gtcrn`) |
-| idem, deux entrées du manifeste (`modeles-manifest.json:1415`, `:1437`) | `huggingface.co` puis `us.aws.cdn.hf.co` | MOSS-Image et Qwen3.5-9B, les deux fichiers au-delà du plafond de 2 Gio d'un asset | action (panneau) | 1 octet |
-| `electron/main.cjs:770` (« Bruitage IA ») et `:1687` (« Texte → image (MOSS) ») | les mêmes, par le même téléchargeur | le paquet manquant du seul composant lancé | exécution, quand le paquet manque | non : les paquets sont présents sur ce poste ; le chemin est celui du panneau, mesuré |
+| idem, deux entrées du manifeste (`modeles-manifest.json:1415`, `:1437`) | `huggingface.co` puis `us.aws.cdn.hf.co` | MOSS-Image et Qwen3.5-9B, les deux fichiers au-delà du plafond de 2 Gio d'un asset ; **depuis**, FLUX.2 [klein] 4B et Qwen3-4B, au-delà eux aussi, et la voix CHiAKi (`chiakic/chiaki-diffsinger`), qui reste chez son auteur pour sa licence et non pour sa taille (`THIRD_PARTY.md`) | action (panneau) | 1 octet |
+| `electron/main.cjs:770` (« Bruitage IA ») et `:1687` (« Texte → image (MOSS) ») | les mêmes, par le même téléchargeur | le paquet manquant du seul composant lancé. **Depuis**, aussi « Composer un MIDI », les nœuds de midi-model (SkyTNT) et de midigenai, « Chanter une mélodie » et « Texte → image (Klein) », dans `electron/ipc-moteurs.cjs` | exécution, quand le paquet manque | non : les paquets sont présents sur ce poste ; le chemin est celui du panneau, mesuré |
 | `electron/main.cjs:1437`, `:1449`, `:1506` | Ollama local, `127.0.0.1:11434` (`ATTIC_OLLAMA_URL` le déplace où l'on veut) | la génération de texte et la liste des modèles | exécution (composants Ollama) ; action (listes) | Electron (liste) |
 | `electron/main.cjs:177`, `:1894`, `:1923` (electron-updater, `package.json` `build.publish`) | `github.com` (`releases.atom`, `releases/latest`, `releases/tag/…`, `latest.yml`) puis `release-assets.githubusercontent.com` | la description de la dernière version ; l'installeur seulement sur le second clic, `autoDownload` étant faux | action (bouton de mise à jour) | paquet (5.0.4, version 5.1.0 trouvée) |
 | `electron/main.cjs`, au démarrage | aucun | rien : ni le processus principal ni la page ne sortent au lancement | démarrage | Electron (sondes, puis connexions TCP de tous ses processus pendant 30 s : zéro) ; paquet (sondes) |
 | `electron/main.cjs:1047`, `:1050` | `github.com/FabienCouprie/attic/wiki` | la documentation, ouverte dans le navigateur du système | action | Electron (`shell.openExternal`, relevé sans ouvrir) |
-| `electron/main.cjs:375`, `:376` | tout lien `http(s)` d'une page : les dix-neuf favoris de `src/audio/favoris.ts:19` à `:37`, les liens des notices (`src/ui/texteAvecLiens.tsx`) | rien n'est tiré par Attic : le lien s'ouvre dans le navigateur du système | action | Electron (`window.open`) |
+| `electron/main.cjs:375`, `:376` | tout lien `http(s)` d'une page : les favoris de `src/audio/favoris.ts`, dix-neuf au relevé et vingt depuis, les liens des notices (`src/ui/texteAvecLiens.tsx`) | rien n'est tiré par Attic : le lien s'ouvre dans le navigateur du système | action | Electron (`window.open`) |
 
 ### 1.3 À l'installation d'un clone : `npm ci`
 
@@ -77,7 +85,7 @@ pose les autres, et la SoundFont absente ne se cherche nulle part.
 | `package.json`, `package-lock.json` | `registry.npmjs.org` | les paquets, et l'audit de sécurité que `npm ci` envoie de lui-même | installation | installation |
 | `package.json:57` → `scripts/download-sherpa-wasm.cjs:28` | `github.com` (release `assets`) puis `release-assets.githubusercontent.com` | les cinq fichiers WASM de Sherpa-ONNX, 13 Mo | installation | installation |
 | `package.json:57` → `scripts/download-gtcrn.cjs:33` | `raw.githubusercontent.com` (dépôt `Xiaobin-Rong/gtcrn`) | le modèle GTCRN, 344 ko, **chez l'auteur** et non sur la release, alors que le manifeste l'y porte | installation | installation |
-| `package.json:57` → `scripts/download-magenta.cjs:30` | `storage.googleapis.com` (`magentadata`) | les cinq points de contrôle Magenta, 30 fichiers, 76,78 Mo, **chez Google** et non sur la release, alors que le manifeste les y porte | installation | installation |
+| `package.json:57` → `scripts/download-magenta.cjs:30` | `storage.googleapis.com` (`magentadata`) | les six points de contrôle Magenta, 32 fichiers, 77,37 Mo (cinq au relevé, `coconet_bach` ajouté le 2026-11-22), **chez Google** et non sur la release, alors que le manifeste les y porte | installation | installation |
 | `package.json:57` → `scripts/download-asr-models.cjs` | `github.com` (release `assets`) | les paquets Whisper et Sherpa-Whisper, 59,5 et 168 Mo | installation | installation |
 | `package.json:57` → `scripts/download-vosk-models.cjs` | `github.com` (release `assets`) | les deux modèles Vosk, 42,9 et 41,7 Mo | installation | installation |
 | `node_modules/electron/index.js` (premier lancement), `node_modules/electron/install.js` | `github.com/electron/electron` puis `release-assets.githubusercontent.com` | le binaire d'Electron, quand il manque | installation, premier lancement | 1 octet |
@@ -94,19 +102,23 @@ pose les autres, et la SoundFont absente ne se cherche nulle part.
 | `ci.yml:137` (`npx playwright install chromium`) | `cdn.playwright.dev` | Chrome for Testing, son shell sans tête, FFmpeg et Winldd | construction | journal CI |
 | `release.yml:68` (`gh release download`) | `github.com` (release `assets`) | `assets.zip`, 2 060 571 648 octets, pour en extraire la SoundFont | construction | journal CI |
 | `release.yml:85` → `scripts/download-music-collection.cjs:36` | `github.com` (release `assets`) | `music-collection.zip` | construction | journal CI |
-| `release.yml:99` → `scripts/outils-natifs.cjs:231` | `github.com` (release `assets`) | Songsee, acestep.cpp, audio.cpp, stable-diffusion.cpp, aux versions épinglées | construction | journal CI |
+| `release.yml:99` → `scripts/outils-natifs.cjs:231` | `github.com` (release `assets`) | Songsee, acestep.cpp, audio.cpp, stable-diffusion.cpp et, depuis, OpenUtau, aux versions épinglées | construction | journal CI |
 | `release.yml:122` | `registry.npmjs.org` | `electron-builder@26.15.3` | construction | journal CI |
 | `release.yml:143` (electron-builder, `package.json` `build.toolsets`) | `github.com/electron-userland/electron-builder-binaries` puis `release-assets.githubusercontent.com` | `nsis-bundle-3.12` et `7zip-win-x64` | construction | journal CI, 1 octet |
 | `release.yml:165`, `:169` (`gh release create`, `upload`) | `api.github.com`, `uploads.github.com` | rien n'est tiré : l'installeur part sur la release de l'étiquette | construction | journal CI |
+| `release.yml`, job `release-linux`, depuis le 2026-11-04 | ceux du job Windows | les mêmes ressources, les outils en version Linux, et les outils d'electron-builder pour l'AppImage | construction | non (lu) |
+| `.github/workflows/e2e-nuit.yml`, depuis le 2026-12-14 | ceux de `ci.yml`, et la release `assets` | `npm ci`, Electron, Chromium, et les ressources que les épreuves demandent | construction | non (lu) |
 
 ### 1.5 Les scripts du mainteneur
 
 | Fichier (ligne) | Fournisseur | Ce qui est tiré | Quand | Mesuré |
 |---|---|---|---|---|
-| `scripts/modeles.cjs:47` (`--telecharger`, `npm run assets`) | `github.com` (release `assets`) ; `huggingface.co` pour les deux fichiers de MOSS | les paquets du manifeste, par le téléchargeur d'Electron | mainteneur | non (même tuyau que 1.2, mesuré) |
+| `scripts/modeles.cjs:47` (`--telecharger`, `npm run assets`) | `github.com` (release `assets`) ; `huggingface.co` pour les cinq entrées de la section 1.2 | les paquets du manifeste, par le téléchargeur d'Electron | mainteneur | non (même tuyau que 1.2, mesuré) |
 | `scripts/modeles.cjs:695`, `:825` (`--publier`) | `api.github.com`, `uploads.github.com` (`gh`) | la liste des assets ; puis le téléversement | mainteneur | non |
 | `scripts/outils-natifs.cjs:75`, `:78`, `:81` (`--construire`) | `github.com` : `openclaw/songsee`, `ServeurpersoCom/acestep.cpp` et ses sous-modules | les sources, clonées à la version épinglée ; `go build` tire en plus les modules Go de Songsee | mainteneur | non |
 | `scripts/outils-natifs.cjs:99` (`--construire`, `amontAsset`) | `github.com` : `0xShug0/audio.cpp`, `leejet/stable-diffusion.cpp`, puis `release-assets.githubusercontent.com` | les binaires publiés par l'amont, vérifiés par empreinte | mainteneur | 1 octet |
+| `scripts/outils-natifs.cjs --construire openutau` | `github.com` : `chiakich/OpenUtau-chiaki` | les sources, à la version épinglée ; `dotnet publish` restaure en plus les paquets NuGet | mainteneur | non |
+| `scripts/outils-linux.sh`, `scripts/outils-linux.Containerfile` | `docker.io`, les dépôts d'Ubuntu, `sdk.lunarg.com`, `nodejs.org` | l'image Ubuntu 22.04, les compilateurs, le SDK Vulkan et Node | mainteneur | non |
 | `scripts/outils-natifs.cjs:203`, `:231` | `github.com` (release `assets`), `gh` | téléversement, et `npm run outils` | mainteneur, construction | journal CI (`:231`) |
 | `scripts/download-music-collection.cjs:36`, `scripts/download-audiobox-aesthetics.cjs:25` | `github.com` (release `assets`) | la collection de démonstration ; le modèle Audiobox, 420 Mo | mainteneur | non (même release, mesurée) |
 | `scripts/download-asr-models.cjs:49`, `:55` (`--amorcer`) | `huggingface.co` (`csukuangfj`, `Xenova`) | l'amont des deux paquets Whisper, avant leur première publication | mainteneur | 1 octet |
@@ -115,6 +127,7 @@ pose les autres, et la SoundFont absente ne se cherche nulle part.
 | `scripts/download-tts.cjs:108`, `:141` (`--amorcer`) | `huggingface.co` (API, modèles et jeux de données `Xenova`) | l'amont des miroirs SpeechT5 et MMS | mainteneur | non |
 | `scripts/download-sa3-sfx.cjs:16`, `:17` | `huggingface.co` (`stabilityai`), `raw.githubusercontent.com` (`Stability-AI`) | le paquet Stable Audio 3 SFX, **toujours chez l'amont**, sans empreinte ni manifeste | mainteneur | 1 octet |
 | `scripts/export-audiobox-aesthetics.py:6` | PyPI (`pip install`) ; les poids pris à la main sur `huggingface.co/facebook/audiobox-aesthetics` | PyTorch et les bibliothèques de l'export | mainteneur | non |
+| `scripts/export-text2midi.py` | PyPI ; les sources prises à la main sur `huggingface.co` (`amaai-lab/text2midi`, `google/flan-t5-base`) | PyTorch et les bibliothèques de l'export | mainteneur | non |
 | `scripts/build-electron.cjs:165`, `:175` | `registry.npmjs.org` ; ceux d'electron-builder (1.4) | `electron-builder@26.15.3` et ses outils | mainteneur | non |
 | `package.json:40` (`publish:electron`, `-p always`), `build.publish` | `api.github.com`, `uploads.github.com`, et ceux d'electron-builder (1.4) | les outils de construction ; puis l'installeur part sur la release, par electron-builder lui-même | mainteneur | non |
 
@@ -127,13 +140,13 @@ pose les autres, et la SoundFont absente ne se cherche nulle part.
 | `node_modules/resonance-audio/build/resonance-audio.js:6257` (Omnitone) | `raw.githubusercontent.com/GoogleChrome/omnitone` | sert au seul `FOADecoder`, le décodeur d'un élément vidéo, qu'Attic ne crée pas ; les rendus ambisoniques prennent leurs réponses impulsionnelles en base64 dans la bibliothèque |
 | `src/workers/asr-worker.js:15` | `huggingface.co`, l'hôte par défaut de Transformers.js | `allowRemoteModels = false` : le modèle ne vient que du dossier local |
 | `src/audio/musicxml.ts:152`, `src/audio/musicxml-arbre.ts:197` | `www.musicxml.org` | la DTD est écrite dans le fichier exporté ; rien ne la lit |
-| `src/audio/favoris.ts:37` | `huggingface.co/datasets/…` | un favori, ouvert par l'utilisateur, comme les dix-huit autres |
+| `src/audio/favoris.ts:37` | `huggingface.co/datasets/…` | un favori, ouvert par l'utilisateur, comme les autres |
 | `electron/main.cjs:387` | `localhost:5175` | le serveur de développement, en mode développement seulement |
 | les en-têtes de `src/audio/` (`arxiv.org`, `dafx.de`…) | articles cités | des commentaires |
 
 ## 2. Les hôtes, et ce que les listes du dépôt en savent
 
-Trois listes d'hôtes vivent dans le dépôt, pour trois usages :
+Au relevé, trois listes d'hôtes vivaient dans le dépôt, pour trois usages :
 
 - **le garde de provenance**, `src/plugins/provenance-modeles.test.ts:32` : les hébergeurs de
   modèles dont aucune source de composant ne doit écrire l'adresse. Il connaît `huggingface.co`,
@@ -203,12 +216,14 @@ et `localhost:11434` (politique). La redirection de SPICE aboutit aujourd'hui à
   de `src/workers/tts-local.js` remplace `self.fetch` après coup. À la lecture, le relais ne sert
   plus que le vecteur de voix, que le worker va chercher lui-même par le `fetch` global. Kokoro,
   qui embarque sa propre copie de la bibliothèque, est bien servi par son miroir. **Ce relevé ne
-  corrige rien** ; la correction suit à part, par la pull request #242.
+  corrigeait rien** ; la correction est venue le même jour, par la pull request #242, et
+  `tests-e2e/tts-provenance.spec.ts` la tient.
 - **Les fins de redirection** : `us.aws.cdn.hf.co`, `release-assets.githubusercontent.com`,
   `www.kaggle.com` et `storage.googleapis.com/kagglesdsdata` ne sont écrits nulle part dans le
   dépôt. Ce sont pourtant eux qui servent les octets.
 - **Le moteur d'onnxruntime-web 1.26.0-dev** que Transformers.js va chercher sur `cdn.jsdelivr.net`
-  n'est écrit que dans la bibliothèque. Il part pour Whisper aussi, dont le modèle est local.
+  n'est écrit que dans la bibliothèque. Il partait pour Whisper aussi, dont le modèle est local.
+  **Il vient du paquet depuis le 2026-12-13.**
 - **L'audit de `npm ci`**, `registry.npmjs.org/-/npm/v1/security/advisories/bulk`, part de
   lui-même à chaque installation.
 - **Dans Electron, la politique de sécurité n'a rien refusé** : aucun message de refus sur les 499

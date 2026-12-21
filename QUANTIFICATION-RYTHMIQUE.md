@@ -4,6 +4,9 @@
 > littérature récente éviterait un redéveloppement pur et simple. Elle prépare l'étape 3 de
 > [`COMPOSITION-ASSISTEE.md`](COMPOSITION-ASSISTEE.md), que cette note-là qualifiait de « fonction la
 > plus demandée d'OpenMusic, et la plus difficile à écrire soi-même ».
+>
+> **Fait depuis** : le nœud « Quantifier » rend l'arbre, la séquence réécrite et les écritures
+> examinées.
 
 ## 1. Verdict
 

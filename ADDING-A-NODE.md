@@ -84,6 +84,7 @@ executes in the graph.
 | `parametres` | ✅ (array, possibly empty) | Settings exposed in the inspector. See below. |
 | `anciensReglages` | optional | Parameters the sheet no longer declares and that `executer` still reads, for projects saved before they were replaced. They are never shown. |
 | `reglagesScindes` | optional | Old parameters that loading a project shares among today's parameters, each receiving the old value times its factor: `[{ ancien: "Fondu", vers: { "Fondu d'entrée": 0.5, "Fondu de sortie": 0.5 } }]`. `executer` then reads only today's names. |
+| `reglagesHerites` | optional | Values set on load when a node still carries the old id of a component merged into this one by `ALIAS`: `{ "fractales-film": { Fractal: 1 } }`. A value present in the file is never overwritten. |
 | `executer` | ✅ | The computation function. See the contract below. |
 | `etiquettes` | optional | Search keywords, read by the palette search (`src/ui/recherche-palette.ts`) besides the names, summaries, family and notice: the name of a device or a use that the notice does not need to say (`"leslie"`, `"dx7"`). `src/ui/recherche-palette.test.ts` checks that every declared keyword finds its node. |
 | engine hints | optional | `jamaisCache`, `sortieNullePermise`, `entreesExtensibles`, `sortiesExtensibles` and the others of the "Indices pour le moteur" block of `PluginDef`, each documented there. |
@@ -97,7 +98,8 @@ executes in the graph.
 - `type` = **id of a flow type**. The audio domain registers its flow types in
   [`src/audio/adaptateur.ts`](src/audio/adaptateur.ts): `audio`, `midi`, `controle`, `texte`,
   `fichier`, `image`, `courbe`, `banque`, `objet`, `video`, `sequence`, `cercle`, `spectrogramme`,
-  `accordage`, and the internal `frontiere`. The port **color** and **connection compatibility**
+  `accordage`, `corpus`, `modele-harmonique`, `soundfont`, `style-appris`, `modele-midi`, and the
+  internal `frontiere`. The port **color** and **connection compatibility**
   follow automatically — you don't write any color. (For a new type → *Create a flow type*, below.)
 - `sousType` refines the content: `stereo` or `mono` on an audio port; on a `texte` port, the content
   of `src/audio/sous-types-texte.ts` (a plan, a notation, an ABC score, lyrics, a prompt); on a
@@ -130,7 +132,9 @@ executes in the graph.
 A domain can add its own genres (the audio domain declares `"sf2instrument"` in
 `src/composition.ts`). `hidden: true` hides a parameter the program writes itself. A parameter
 renamed keeps its old name in `nomsHerites`, and a seed declares `graine: true`
-(`src/docs/contrat-graines.test.ts`).
+(`src/docs/contrat-graines.test.ts`). `inerte`, with `inerteRaison` and `inerteRaisonEn`, says when and
+why a parameter does nothing; `visible` hides it, and `defautSelon` ties its default to another
+setting.
 
 The `defaut` (number or string) is applied at node creation. `doc`/`docEn`
 feed the parameter's "?" tooltip (otherwise falls back to `DOCS_PARAM`).
@@ -186,6 +190,8 @@ result, and a parameter that is legitimately inert says why, next to it.
 | `ctx.onProgress(msg)` | updates the node's status message during a long computation |
 | `ctx.sortieBranchee?.(j)` | whether output `j` is wired: an expensive output that nobody reads can be skipped |
 | `ctx.signal` | the run's `AbortSignal`, to check in a long loop |
+| `ctx.montrer?.(donnees)` | what the computation shows on the way (the curves of a training): plain data, read by the view with `useEnDirect` of `src/ui/en-direct.ts` until the node returns its `affichage` |
+| `ctx.entreeEnEchec?.(i)` | whether input `i` comes from a node in error; only for a sheet that carries `recoitLesEchecs` |
 
 **Manipulated values**: `ValeurAudio`
 ([`src/audio/types-domaine.ts`](src/audio/types-domaine.ts)) lists everything that travels on an
@@ -241,8 +247,9 @@ a sheet without `id`/`nom`/`resume`/`executer`, a port of an unregistered flow t
 that the cache hash would not capture; in dev it *warns* if the notice or a parameter doc is missing.
 
 ### 3. Document (notice)
-Add the entry in `NOTICES` of [`src/plugins/notices.ts`](src/plugins/notices.ts)
-(`"mon-id": { fr, en }`), by the notice contract above. Documentation is first-class in this
+Write `notice` and `noticeEn` on the sheet, as recent nodes do, or add the entry in `NOTICES` of
+[`src/plugins/notices.ts`](src/plugins/notices.ts) (`"mon-id": { fr, en }`), by the notice contract
+above. Documentation is first-class in this
 project (educational purpose), and `src/docs/style-documentation.test.ts` refuses a word shouted in
 capitals.
 
@@ -276,7 +283,10 @@ The Listening Point needs none of them. Add them only if relevant:
   `registre.enregistrerTypeFlux({ id: "mon-flux", couleur: "#…", libelle: "…" })`, with a `forme`
   and an `estDuType` if needed. Color and connection compatibility follow automatically. Add the
   type of its values to `ValeurAudio`, keep its colour apart from the others
-  (`src/audio/couleurs-flux.test.ts`), and give it its English label in `src/i18n.tsx`.
+  (`src/audio/couleurs-flux.test.ts`), and give it its English label in `src/i18n.tsx`. Give it a test
+  value in `src/audio/valeurs-essai.ts`, or its reason in `SANS_VALEUR_DESSAI`
+  (`src/audio/valeurs-essai.test.ts`). When its value is large, as a corpus is, give it an `empreinte`
+  in `configurerServicesDomaine`: that is what tells the cache whether an input changed.
 
 - **Rename an existing node** — never change a published `id` outright. Add
   `ancien-id → nouvel-id` in the `ALIAS` table of
@@ -305,7 +315,16 @@ The Listening Point needs none of them. Add them only if relevant:
 
 - **A computation moved into a worker** — the worker is claimed by a watched component, which
   means adding that component to the sound fingerprints (`src/docs/couverture-empreintes.test.ts`,
-  `tests-e2e/empreintes.json`).
+  `tests-e2e/empreintes.json`). A component that renders no sound cannot enter that base: its worker
+  goes into `SANS_SORTIE_AUDIO` of the same test, with the spec that checks its result in the
+  application.
+
+- **A call to the main process** (engine, file, script) — the page reaches it through `window.api`,
+  read by its type and never under a cast (`src/docs/contrat-pont-type.test.ts`). A new channel is
+  declared once in its family, `types/canaux-*.ts`, then handled in `electron/ipc-*.cjs` and exposed in
+  `electron/preload.cjs`; undeclared, it does not compile. A downloaded model goes into
+  `scripts/modeles.cjs` and `scripts/modeles-manifest.json`, an executable into
+  `scripts/outils-manifest.json`, and either into `THIRD_PARTY.md`.
 
 ---
 
@@ -316,7 +335,8 @@ to date:
 
 - **The generated tables.** `npm run docs:components` rewrites `COMPONENTS.md` and the catalogue
   order, `src/plugins/ordre-du-catalogue.txt`; `npm run docs:interface` rewrites `INTERFACE.md`,
-  which lists every node with its size; `npm run docs:compatibilite` adds the node to
+  which lists every node with its size, and `tests-e2e/composants-vues.json`;
+  `npm run docs:compatibilite` adds the node to
   `COMPATIBILITE.json`. The whole line, `docs:dependances` and `docs:modulables` included, is in
   `AGENTS.md` §5.
 - **The sound fingerprints.** `src/docs/couverture-empreintes.test.ts` requires every catalogue
@@ -328,7 +348,15 @@ to date:
   `ECRIRE_EMPREINTES_CATALOGUE=1 npx playwright test tests-e2e/empreintes-catalogue.spec.ts`. The
   fast base is `tests-e2e/empreintes.json` with `SURVEILLES` of `tests-e2e/empreintes.spec.ts`
   (`AGENTS.md` §5). Both bases run on every pull request. A node that renders sound reproducibly
-  goes into a base, not into the `aEmpreindre` debt, whose ceiling only goes down.
+  goes into a base, not into the `aEmpreindre` debt: that debt holds only the `sequence` nodes whose
+  automatic audio output is rendered when wired, which the bench does not do yet.
+- **The lists some nodes must join.** A node that takes MIDI and returns MIDI or sound is tested or
+  exempted, with its reason, in `src/plugins/pitch-bend-midi-midi.test.ts` and
+  `src/plugins/pitch-bend-rendus.test.ts`. A view with `porteLecteur` on a node that renders sound is
+  listed in `src/docs/generer-inventaire-ui.test.ts`. A choice that offers only part of a shared
+  vocabulary (keys, scales, languages) declares why in `src/plugins/nomenclatures.ts`. A text port with
+  a `sousType` changes the counts of `src/plugins/sous-types-texte.test.ts`. A spec that drives a graph
+  joins the callers in `src/docs/contrat-pilote-de-graphe.test.ts`.
 - **The announced counts.** `src/docs/generer-catalogue.test.ts` checks the number of nodes written
   in `README.md`, `package.json` and `AGENTS.md`, and in `AGENTS.md` the number of components that
   render audio, that have a seed, and that are watched by the fingerprints.

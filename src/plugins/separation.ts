@@ -18,8 +18,8 @@ const separateurSixPistes: FicheAudio[] = ([
     id: "separateur-ia", nom: "Séparateur IA", nomEn: "AI Separator", univers: "Traitement", famille: "Effets",
     resume: "Sépare les sources audio via IA (Demucs 4/6 stems, MDX-Net).",
     resumeEn: "Separates audio sources via AI (Demucs 4/6 stems, MDX-Net).",
-    notice: "Sépare une piste en stems. Demucs (HT) = 4 pistes (batterie, basse, voix, autre). Demucs 6s = 6 pistes (batterie, basse, voix, autre, guitare, piano). MDX-Net = voix + instrumental. Les modèles par défaut sont embarqués (public/oonx/) et chargés automatiquement. Un modèle .onnx personnel se charge par le bouton du composant, ou par une URL.",
-    noticeEn: "Splits a track into stems. Demucs (HT) = 4 stems (drums, bass, vocals, other). Demucs 6s = 6 stems (drums, bass, vocals, other, guitar, piano). MDX-Net = vocals + instrumental. Default models are bundled (public/oonx/) and loaded automatically. An .onnx model of one's own is loaded from the node's button, or given by a URL.",
+    notice: "Sépare une piste en stems. Demucs (HT) = 4 pistes (batterie, basse, voix, autre). Demucs 6s = 6 pistes (batterie, basse, voix, autre, guitare, piano). MDX-Net = voix + instrumental. Les modèles par défaut se récupèrent par l'icône « Récupérer les modèles IA » de la barre d'outils : 258 Mo pour Demucs 6s, 166 Mo pour Demucs (HT), 30 Mo pour MDX-Net. Un modèle .onnx personnel se charge par le bouton du composant, ou par une URL.",
+    noticeEn: "Splits a track into stems. Demucs (HT) = 4 stems (drums, bass, vocals, other). Demucs 6s = 6 stems (drums, bass, vocals, other, guitar, piano). MDX-Net = vocals + instrumental. The default models are fetched with the « Fetch the AI models » icon of the toolbar: 258 MB for Demucs 6s, 166 MB for Demucs (HT), 30 MB for MDX-Net. An .onnx model of one's own is loaded from the node's button, or given by a URL.",
     // Ses sorties audio sont des pairs : aucune ne represente le noeud a elle seule, et un
     // lecteur generique en designerait une au hasard.
     sansApercuAudio: true,
@@ -29,7 +29,7 @@ const separateurSixPistes: FicheAudio[] = ([
       { nom:"Modèle", nomEn:"Model", type:"choix", options:["Demucs 6s","Demucs (HT)","MDX-Net"], optionsEn:["Demucs 6s","Demucs (HT)","MDX-Net"], defaut:"Demucs 6s",
         doc:"Architecture de séparation. Demucs (HT) = 4 pistes, Demucs 6s = 6 pistes (+ guitare + piano), MDX-Net = voix/instrumental.",
         docEn:"Separation architecture. Demucs (HT) = 4 stems, Demucs 6s = 6 stems (+ guitar + piano), MDX-Net = vocals/instrumental.", defautEn: "Demucs 6s" },
-      { nom:"URL du modèle", nomEn:"Model URL", type:"texte", defaut:"", doc:"URL d'un modèle .onnx. Vide = modèle par défaut du dossier public/oonx/.", docEn:"URL of an .onnx model. Empty = default model from public/oonx/.", defautEn: "" },
+      { nom:"URL du modèle", nomEn:"Model URL", type:"texte", defaut:"", doc:"Adresse d'un modèle .onnx, lue quand « Modèle » vaut MDX-Net. Vide = le modèle par défaut.", docEn:"Address of an .onnx model, read when « Model » is MDX-Net. Empty = the default model.", defautEn: "" },
     ],
     async executer(ctx) {
       const a = entreeAudio(ctx, 0, { sorties: 6 }); if (sansEntree(a)) return a;
