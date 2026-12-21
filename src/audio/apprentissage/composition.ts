@@ -12,12 +12,15 @@
 import type { FormeModele } from "./configuration";
 import { vuesDesPoids } from "./configuration";
 import { Grammaire, type Contraintes } from "./grammaire";
+import { reduire, SANS_JEU, SORTIES_DU_JEU, surpriseDuJeu, tirerLeJeu, type JeuDeNote } from "./jeu";
 import { FIN, SUITE, type Codeur } from "./vocabulaire";
 
 /** Un modèle prêt à lire et à prédire, un signe à la fois. */
 export class Lecteur {
   readonly forme: FormeModele;
   readonly mots: number;
+  /** Les deux lois du dernier signe lu : elles ne valent que s'il finit une note, chez un transformeur probabiliste. */
+  readonly loisDuJeu = new Float32Array(SORTIES_DU_JEU);
   private readonly w: Map<string, Float32Array>;
   private readonly cles: Float32Array[];
   private readonly valeurs: Float32Array[];
@@ -36,12 +39,17 @@ export class Lecteur {
   get lus(): number { return this.place; }
   recommencer(): void { this.place = 0; }
 
-  /** Lit un signe, et rend la note que le modèle donne à chaque signe qui pourrait suivre. */
-  lire(signe: number): Float32Array {
+  /**
+   * Lit un signe, et rend la note que le modèle donne à chaque signe qui pourrait suivre. `force` et `retard`
+   * sont ceux de la note que le signe d'avant a finie, en unités réduites.
+   */
+  lire(signe: number, force = 0, retard = 0): Float32Array {
     const { largeur: d, tetes: h, couches } = this.forme, dh = d / h, p = this.place++, w = this.w;
     if (p >= this.forme.contexte) throw new Error("le modèle ne voit pas plus loin");
     const x = new Float32Array(d), table = w.get("table")!, places = w.get("places")!;
     for (let i = 0; i < d; i++) x[i] = table[signe * d + i] + places[p * d + i];
+    const lu = w.get("jeuLu"), rendu = w.get("jeuRendu");
+    if (lu && (force || retard)) for (let i = 0; i < d; i++) x[i] += force * lu[i] + retard * lu[d + i];
     for (let c = 0; c < couches; c++) {
       const y = norme(x, w.get(`gainA.${c}`)!), k = this.cles[c], v = this.valeurs[c];
       const q = produit(y, w.get(`question.${c}`)!, d, new Float32Array(d));
@@ -69,6 +77,7 @@ export class Lecteur {
       ajouter(x, produit(m, w.get(`descend.${c}`)!, d, new Float32Array(d)));
     }
     const z = norme(x, w.get("gainFinal")!), notes = new Float32Array(this.mots);
+    if (rendu) produit(z, rendu, SORTIES_DU_JEU, this.loisDuJeu);
     for (let j = 0; j < this.mots; j++) {
       let u = 0;
       const b = j * d;
@@ -102,18 +111,29 @@ function ajouter(x: Float32Array, y: Float32Array): void {
   for (let i = 0; i < x.length; i++) x[i] += y[i];
 }
 
-/** La perte d'une suite : de combien le modèle s'étonne de chaque signe à partir du rang `des`. */
-export function pertesDe(l: Lecteur, suite: readonly number[], des: number): number[] {
+/** Lit une suite entière avec le jeu de ses notes, deux nombres par signe, et rend ce que le modèle dit du signe suivant. */
+function lireLaSuite(l: Lecteur, suite: readonly number[], jeux?: ArrayLike<number>, surChaque?: (notes: Float32Array, i: number) => void): Float32Array {
   l.recommencer();
+  let notes: Float32Array = new Float32Array(0);
+  for (let i = 0; i < suite.length; i++) {
+    const joue = jeux && i > 0 && jeux[2 * i - 2] !== SANS_JEU;
+    notes = joue ? l.lire(suite[i], jeux[2 * i - 2], jeux[2 * i - 1]) : l.lire(suite[i]);
+    surChaque?.(notes, i);
+  }
+  return notes;
+}
+
+/** La perte d'une suite : de combien le modèle s'étonne de chaque signe à partir du rang `des`, et du jeu de la note qu'il suit. */
+export function pertesDe(l: Lecteur, suite: readonly number[], des: number, jeux?: ArrayLike<number>): number[] {
   const pertes: number[] = [];
-  for (let i = 0; i + 1 < suite.length && i < l.forme.contexte; i++) {
-    const notes = l.lire(suite[i]);
-    if (i + 1 < des) continue;
+  lireLaSuite(l, suite.slice(0, Math.min(suite.length - 1, l.forme.contexte)), jeux, (notes, i) => {
+    if (i + 1 < des) return;
     let haut = -Infinity, somme = 0;
     for (const x of notes) if (x > haut) haut = x;
     for (const x of notes) somme += Math.exp(x - haut);
-    pertes.push(Math.log(somme) + haut - notes[suite[i + 1]]);
-  }
+    const [force, retard] = jeux && jeux[2 * i] !== SANS_JEU ? surpriseDuJeu(l.loisDuJeu, jeux[2 * i], jeux[2 * i + 1]) : [0, 0];
+    pertes.push(Math.log(somme) + haut - notes[suite[i + 1]] + force + retard);
+  });
   return pertes;
 }
 
@@ -141,37 +161,48 @@ export interface DemandeDeComposition {
 /** Au-delà, une pièce qui ne s'arrête pas est coupée à sa dernière mesure. */
 export const SIGNES_AU_PLUS = 20000;
 
-/** Compose une pièce : la suite de ses signes, fiche comprise, la demande ôtée. */
-export function composer(l: Lecteur, co: Codeur, o: DemandeDeComposition, r: () => number, progres?: (mesures: number) => void): number[] {
+/** Une composition : ses signes, fiche comprise et demande ôtée, et le jeu de chaque note au rang du signe qui la finit. */
+export interface Composition { suite: number[]; jeux?: (JeuDeNote | undefined)[] }
+
+/** Compose une pièce. La fantaisie élargit le choix des signes et, de même, les lois normales du jeu. */
+export function composer(l: Lecteur, co: Codeur, o: DemandeDeComposition, r: () => number, progres?: (mesures: number) => void): Composition {
   const fenetre = Math.min(o.vus, l.forme.contexte), grammaire = new Grammaire(co, o.contraintes);
   const demande = co.demande(o.phrase).slice(-Math.floor(fenetre / 4));
-  const lire = (signes: readonly number[]) => signes.reduce<Float32Array | null>((_, s) => l.lire(s), null)!;
-  l.recommencer();
-  let notes = lire(demande), dernieres = 0;
-  const suite: number[] = [];
+  let notes = lireLaSuite(l, demande), dernieres = 0;
+  const suite: number[] = [], jeux: (JeuDeNote | undefined)[] = [];
+  const rendre = (s: number[]): Composition => ({ suite: s, ...(l.forme.jeu ? { jeux: jeux.slice(0, s.length) } : {}) });
   while (suite.length < SIGNES_AU_PLUS) {
     const s = tirer(notes, (i) => grammaire.permis(i), o.fantaisie, r);
     suite.push(s);
-    if (s === FIN) return suite;
+    jeux.push(undefined);
+    if (s === FIN) return rendre(suite);
     grammaire.avancer(s);
     if (grammaire.ouvertes !== dernieres) { dernieres = grammaire.ouvertes; progres?.(dernieres); }
     if (l.lus >= fenetre - 1) {
       // LA FENÊTRE GLISSE : la demande, la fiche, le signe qui dit « ceci est une suite », puis les
       // dernières mesures, jusqu'à la moitié de ce que le modèle voit.
-      l.recommencer();
-      notes = lire([...demande, ...reprise(co, suite, Math.floor(fenetre / 2))]);
-    } else notes = l.lire(s);
+      const rangs = reprise(co, suite, Math.floor(fenetre / 2));
+      notes = lireLaSuite(l, [...demande, ...rangs.map((i) => suite[i] ?? SUITE)], [...demande.map(() => undefined), ...rangs.map((i) => jeux[i])]
+        .flatMap((j) => (j ? reduire(j) : [SANS_JEU, SANS_JEU])));
+    } else {
+      const avant = jeux[suite.length - 2];
+      notes = avant ? l.lire(s, ...reduire(avant)) : l.lire(s);
+    }
+    if (l.forme.jeu && co.finitUneNote(s)) jeux[suite.length - 1] = tirerLeJeu(l.loisDuJeu, o.fantaisie, r);
   }
   // Coupée à la dernière mesure entière, et refermée.
-  return [...suite.slice(0, Math.max(1, suite.lastIndexOf(co.rang("BARRE")!))), FIN];
+  return rendre([...suite.slice(0, Math.max(1, suite.lastIndexOf(co.rang("BARRE")!))), FIN]);
 }
 
-/** La fiche, puis `SUITE`, puis les dernières mesures d'une composition en cours, dans la place offerte. */
+/**
+ * Ce que le modèle relit d'une composition en cours quand sa vue est pleine : la fiche, puis `SUITE`, puis les
+ * dernières mesures, dans la place offerte. Rend des rangs de `suite`, et -1 pour `SUITE`.
+ */
 export function reprise(co: Codeur, suite: readonly number[], place: number): number[] {
   const barre = co.rang("BARRE")!, debuts = suite.flatMap((s, i) => (s === barre ? [i] : []));
-  const tete = suite.slice(0, debuts[0] ?? suite.length);
+  const rangs = [...suite.keys()], tete = rangs.slice(0, debuts[0] ?? suite.length);
   let depart = debuts.find((i) => suite.length - i <= place);
   // Une mesure plus longue que la place se reprend par sa fin, et non par rien.
   depart ??= Math.max(debuts[0] ?? 0, suite.length - place);
-  return depart === debuts[0] ? [...suite] : [...tete, SUITE, ...suite.slice(depart)];
+  return depart === debuts[0] ? rangs : [...tete, -1, ...rangs.slice(depart)];
 }

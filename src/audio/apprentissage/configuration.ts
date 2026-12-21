@@ -9,6 +9,7 @@
 // posé sur le même corpus avec les mêmes réglages, repart du même point.
 
 import { creerAleatoire } from "../../core/hasard";
+import { normale, SORTIES_DU_JEU } from "./jeu";
 import type { FormeModele, TailleModele } from "./modele-valeur";
 
 export type { FormeModele, TailleModele } from "./modele-valeur";
@@ -49,6 +50,8 @@ export function poidsDuModele(f: FormeModele, mots: number): PoidsDuModele[] {
       p(`monte.${i}`, 4 * d * d, s, true),
       p(`descend.${i}`, 4 * d * d, sortie, true),
     ]).flat(),
+    // LES POIDS DU JEU VIENNENT EN DERNIER : le reste d'un modèle probabiliste a les poids de départ du simple.
+    ...(f.jeu ? [p("jeuLu", 2 * d, s, false), p("jeuRendu", d * SORTIES_DU_JEU, s, false)] : []),
   ];
 }
 
@@ -64,9 +67,6 @@ export function vuesDesPoids(f: FormeModele, mots: number, tous: Float32Array): 
   if (o !== tous.length) throw new Error(`ce modèle demande ${o} poids, il en porte ${tous.length}`);
   return vues;
 }
-
-/** Une loi normale centrée, d'écart un, tirée par Box et Muller. */
-const normale = (r: () => number) => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
 
 /** Les poids de départ d'un modèle neuf, tirés de sa graine. */
 export function poidsDeDepart(f: FormeModele, mots: number, graine: number): Float32Array {

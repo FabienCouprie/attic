@@ -54,11 +54,11 @@ export function cequeJouent(m: ModeleQuiSait, g: PieceSurGrille): Record<string,
 
 export function composerUnePiece(m: ModeleQuiSait, pret: ModelePret, o: ReglagesDeComposition, progres?: (mesures: number) => void): PieceComposee {
   const { mesure, ...fiche } = o.fiche;
-  const suite = composer(pret.lecteur, pret.codeur, {
+  const { suite, jeux } = composer(pret.lecteur, pret.codeur, {
     phrase: o.phrase, fantaisie: o.fantaisie, vus: m.appris.vus,
     contraintes: { fiche, ...(mesure ? { mesure } : {}), ...(o.mesures > 0 ? { mesures: o.mesures } : {}) },
   }, creerAleatoire(o.graine), progres);
-  const { etiquettes, grille } = pret.codeur.relire(suite);
+  const { etiquettes, grille } = pret.codeur.relire(suite, jeux);
   return { fiche: { ...etiquettes, mesure: grille.mesure }, jouees: cequeJouent(m, grille), grille, signes: suite.length };
 }
 
@@ -112,8 +112,8 @@ export function perteSur(m: ModeleQuiSait, pret: ModelePret, pieces: readonly Pi
   for (const p of pieces) {
     const signes = enSignes(pret.codeur, p), [extrait] = decouper([signes], m.appris.vus);
     if (!extrait) continue;
-    const { suite, des } = ecrireExtrait(pret.codeur, signes, extrait);
-    for (const x of pertesDe(pret.lecteur, suite.slice(0, m.appris.vus), des)) { somme += x; places++; }
+    const { suite, des, jeux } = ecrireExtrait(pret.codeur, signes, extrait);
+    for (const x of pertesDe(pret.lecteur, suite.slice(0, m.appris.vus), des, jeux)) { somme += x; places++; }
   }
   return places ? somme / places : NaN;
 }

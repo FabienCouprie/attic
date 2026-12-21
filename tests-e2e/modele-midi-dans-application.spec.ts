@@ -105,6 +105,43 @@ test.describe("entraîner son modèle MIDI, dans l'application", () => {
     });
   });
 
+  test("UN TRANSFORMEUR PROBABILISTE apprend le jeu, dit à combien près, et montre la loi de chaque note composée", async () => {
+    await ouvrir(travail, async (page) => {
+      test.skip(await carteDeLaPage(page) === null, "Aucune carte graphique : l'apprentissage se calcule sur elle.");
+      const graphe = {
+        nodes: [
+          noeud("exercice", "corpus-exercice", 0, { "Pièces": 200, Graine: 1, Jeu: "main" }), noeud("partager", "partager-corpus", 400),
+          noeud("blanc", "modele-a-blanc", 400, { Taille: "petite", Transformeur: "probabiliste" }), noeud("apprendre", "apprentissage", 800, { Nom: "jeu", Passes: 6 }),
+          noeud("composer", "composer-modele", 1300, { Demande: "une valse lente à la flûte", Graine: 5 }), noeud("fiche", "sortie-texte", 1800),
+        ],
+        edges: [
+          arete("exercice", 0, "partager", 0), arete("blanc", 0, "apprendre", 0), arete("partager", 0, "apprendre", 1), arete("partager", 1, "apprendre", 2),
+          arete("apprendre", 0, "composer", 0), arete("composer", 1, "fiche", 0),
+        ],
+      };
+      await semerEtLancer(page, page.url(), JSON.stringify(graphe), { delaiRunMs: 400_000 });
+      const e = await etats(page);
+      expect(Object.values(e).filter((n) => n.statut !== "termine")).toEqual([]);
+
+      // CE QUE LE MODÈLE SAIT DU JEU se lit sous les courbes. À blanc il s'y trompe de plus de 25 ; après six
+      // passes de 160 pièces, relevé le 2026-12-21, de 12.
+      const jeu = await page.locator('[data-id="apprendre"] .attic-modele').textContent();
+      expect(Number(/force ± (\d+)/.exec(jeu!)![1])).toBeLessThan(18);
+
+      // UN TRAIT ET UN POINT PAR NOTE, dans chacune des deux bandes, et la lecture sous la souris.
+      const vue = page.locator('[data-id="composer"] .attic-modele'), bandes = vue.locator("svg");
+      const compter = (i: number, quoi: string) => bandes.nth(i).locator(quoi).count();
+      const notes = await compter(0, "circle");
+      expect(notes).toBeGreaterThan(0);
+      expect([await compter(0, "line.attic-modele-loi"), await compter(1, "circle"), await compter(1, "line.attic-modele-loi")]).toEqual([notes, notes, notes]);
+      const b = (await bandes.first().boundingBox())!;
+      await page.mouse.move(b.x + b.width * 0.4, b.y + b.height / 2);
+      await page.mouse.move(b.x + b.width * 0.5, b.y + b.height / 2, { steps: 4 });
+      await expect(vue.locator("h4").first()).toHaveText(/Force, sur 127 \d+ \(\d+ ± \d+\)/);
+      expect(await page.locator('[data-id="fiche"] textarea').inputValue()).toMatch(/^jeu : force de \d+ à \d+, placement de /m);
+    });
+  });
+
   test("« MON PREMIER MODÈLE » apprend, s'éprouve, compose, et se relit au lancement suivant", async () => {
     await ouvrir(travail, async (page) => {
       test.skip(await carteDeLaPage(page) === null, "Aucune carte graphique : l'apprentissage se calcule sur elle.");

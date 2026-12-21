@@ -28,7 +28,7 @@ vi.mock("../audio/apprentissage/moteur-carte", () => {
       let faits = o.reprise?.pas ?? 0, mesures = 0;
       return {
         carte: "papier",
-        evaluer: async () => (mesures++ % 3 === 2 ? papier.validation(faits) : 4 / (1 + faits)),
+        evaluer: async () => ({ perte: mesures++ % 3 === 2 ? papier.validation(faits) : 4 / (1 + faits), ...(o.forme.jeu ? { jeu: [Math.log(4) + 0.5, Math.log(2) + 0.5] } : {}) }),
         apprendre: () => { faits++; papier.pas++; poids[0] = faits; },
         souffler: () => new Promise((r) => setTimeout(r)),
         lirePoids: async () => poids.slice(),
@@ -77,11 +77,11 @@ afterEach(() => { vi.unstubAllGlobals(); });
 const def = (id: string) => registre.trouverDef(id) as unknown as FicheLancable;
 const lancer = (id: string, reglages: Record<string, string | number> = {}, entrees: unknown[] = [], o: { signal?: AbortSignal; montrer?: (d: AffichageDeLApprentissage) => void } = {}) =>
   lancerFiche(def(id), reglages, { entrees, repertoireTravail: TRAVAIL, signal: o.signal, montrer: o.montrer as never });
-const parts = async (graine = 3, n = 60) => {
-  const corpus = (await lancer("corpus-exercice", { "Pièces": n, "Graine": graine })).valeurs[0];
+const parts = async (graine = 3, n = 60, reglages: Record<string, string> = {}) => {
+  const corpus = (await lancer("corpus-exercice", { "Pièces": n, "Graine": graine, ...reglages })).valeurs[0];
   return (await lancer("partager-corpus", {}, [corpus])).valeurs.slice(0, 3) as Corpus[];
 };
-const aBlanc = async () => (await lancer("modele-a-blanc", { Taille: "Petite", Contexte: "256" })).valeurs[0] as ModeleMidi;
+const aBlanc = async (reglages: Record<string, string> = {}) => (await lancer("modele-a-blanc", { Taille: "Petite", Contexte: "256", ...reglages })).valeurs[0] as ModeleMidi;
 const depot = () => depotDeModeles({ repertoireTravail: TRAVAIL }) as DepotDeModeles;
 const fichiers = () => [...disque.keys()].map((k) => k.slice(DOSSIER.length + 1)).sort();
 // PAR EMPREINTE : comparer treize mégaoctets nombre par nombre prenait trente-cinq secondes.
@@ -146,6 +146,39 @@ describe("un modèle à blanc qui apprend", () => {
     expect(bis.appris.carte.depart).toBe("un");
     expect(bis.appris.carte.empreintes).toHaveLength(a.pieces.length + v.pieces.length + b.pieces.length + w.pieces.length);
     expect(String(r.valeurs[1])).toContain("parti d'une copie de un");
+  });
+});
+
+describe("un transformeur probabiliste", () => {
+  it("se choisit dans « Modèle à blanc », et le simple reste celui d'avant", async () => {
+    const simple = await lancer("modele-a-blanc", { Taille: "Petite", Contexte: "256" }), prob = await lancer("modele-a-blanc", { Taille: "Petite", Contexte: "256", Transformeur: "Probabiliste" });
+    expect((simple.valeurs[0] as ModeleMidi).forme).toEqual({ largeur: 128, couches: 4, tetes: 4, contexte: 256 });
+    expect((prob.valeurs[0] as ModeleMidi).forme).toEqual({ largeur: 128, couches: 4, tetes: 4, contexte: 256, jeu: true });
+    expect([simple.message, prob.message]).toEqual([expect.stringContaining("transformeur simple"), expect.stringContaining("transformeur probabiliste")]);
+  });
+
+  it("apprend le jeu d'un corpus joué à la main, dit à combien près il le prévoit, et se relit du disque", async () => {
+    const [a, v] = await parts(3, 60, { Jeu: "À la main" }), m = await aBlanc({ Transformeur: "Probabiliste" });
+    const r = await lancer("apprentissage", { Nom: "main", Passes: 2 }, [m, a, v]), appris = r.valeurs[0] as ModeleQuiSait, texte = String(r.valeurs[1]);
+    expect(r.erreurRendue, r.message).toBe(false);
+    expect(appris.appris.vocabulaire.signes.some((s) => s.startsWith("NUANCE"))).toBe(false);
+    // Quatre fois le plancher de la force, deux fois celui du placement : 8 points sur 127, et 0,05 pas.
+    expect((r.affichage as unknown as AffichageDeLApprentissage).courbe.at(-1)!.jeu).toEqual({ force: expect.closeTo(8, 6), retard: expect.closeTo(0.05, 6) });
+    expect(texte).toContain("transformeur probabiliste");
+    expect(texte).toMatch(/jeu prévu à la validation : force à ± 8 sur 127, quand le corpus varie de ± \d+ ; placement à ± 0,4 % de noire, quand il varie de ± \d,\d$/m);
+    expect(r.message).not.toContain("sur la grille");
+    const relu = (await depot().lire("main"))!;
+    expect(empreinteEntiere(relu)).toBe(empreinteEntiere(appris as ModeleMidi));
+    expect(relu.forme.jeu).toBe(true);
+  });
+
+  it("prévient quand le corpus est joué sur la grille, et un modèle simple ne parle pas de jeu", async () => {
+    const [a, v] = await parts(), prob = await lancer("apprentissage", { Nom: "un", Passes: 1 }, [await aBlanc({ Transformeur: "Probabiliste" }), a, v]);
+    expect(prob.message).toContain("⚠ corpus joué sur la grille");
+    expect(String(prob.valeurs[1])).toContain("les notes du corpus tombent toutes sur la grille");
+    const simple = await lancer("apprentissage", { Nom: "deux", Passes: 1 }, [await aBlanc(), a, v]);
+    expect(simple.message + String(simple.valeurs[1])).not.toMatch(/grille|jeu prévu/);
+    expect((simple.affichage as unknown as AffichageDeLApprentissage).courbe[0].jeu).toBeUndefined();
   });
 });
 

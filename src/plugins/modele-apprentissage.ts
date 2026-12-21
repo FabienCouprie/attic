@@ -16,7 +16,7 @@ import type { AffichageDeLApprentissage } from "./formes-des-canaux";
 import { CONTEXTES, ecrireNombre, nombreDePoids, TAILLES } from "../audio/apprentissage/configuration";
 import { nomDeCle, type Langue } from "../audio/apprentissage/etiquettes";
 import { compteDesPoids, empreinteDeGrille, estModeleMidi, type ApprentissageEnCours, type ModeleMidi, type ModeleQuiSait } from "../audio/apprentissage/modele";
-import type { TailleModele } from "../audio/apprentissage/modele-valeur";
+import type { FormeModele, TailleModele } from "../audio/apprentissage/modele-valeur";
 import { poserSurGrille } from "../audio/apprentissage/grille";
 import type { Corpus } from "../audio/corpus";
 import type { FicheAudio } from "../audio/types-domaine";
@@ -25,16 +25,18 @@ import { compte, corpusRecu, dire, duree, en, nombre, pieces, pourCent } from ".
 import { FAMILLE_MODELE } from "./corpus-etiquete";
 import { fiche } from "./fiche";
 import { ApprentissageEchoue, chacunSonTour, menerApprentissage } from "./mener-apprentissage";
+import { precisionDuJeu, surLaGrille } from "./modele-jeu";
 import { NOTICE_A_BLANC, NOTICE_A_BLANC_EN, NOTICE_APPRENTISSAGE, NOTICE_APPRENTISSAGE_EN } from "./modele-notices";
 import { depotDeModeles, ModeleIllisible, nomDeModele } from "./modeles-sur-disque";
 import { avecDoc } from "./notices";
 
 const nomDeTaille = (t: TailleModele): string => ({ petite: dire("petite", "small"), moyenne: dire("moyenne", "medium"), grande: dire("grande", "large") })[t];
+const nomDuTransformeur = (m: Pick<ModeleMidi, "forme">): string => (m.forme.jeu ? dire("transformeur probabiliste", "probabilistic transformer") : dire("transformeur simple", "simple transformer"));
 const poids = (n: number): string => `${ecrireNombre(n, en())} ${dire("poids", "weights")}`;
 
 /** Les points d'une courbe, réduits à ce que la vue dessine. */
 type PointMontre = AffichageDeLApprentissage["courbe"][number];
-export const pointsMontres = (l: readonly PointMontre[]): PointMontre[] => l.map(({ passe, apprentissage, validation }) => ({ passe, apprentissage, validation }));
+export const pointsMontres = (l: readonly PointMontre[]): PointMontre[] => l.map(({ passe, apprentissage, validation, jeu }) => ({ passe, apprentissage, validation, ...(jeu ? { jeu } : {}) }));
 
 /** Les courbes d'un modèle appris, telles que la vue les attend. */
 export const courbesDuModele = (m: ModeleQuiSait): AffichageDeLApprentissage => ({
@@ -52,13 +54,14 @@ export function presenterModele(m: ModeleQuiSait): string {
   }[carte.fin];
   const libres = juges.map((j) => `${nomDeCle(j.cle, langue)}${j.justesse === null ? "" : ` ${pourCent(j.justesse)}`}`);
   return [
-    `${m.nom} · ${dire("taille", "size")} ${nomDeTaille(m.taille)} · ${poids(compteDesPoids(m))}`,
+    `${m.nom} · ${nomDuTransformeur(m)} · ${dire("taille", "size")} ${nomDeTaille(m.taille)} · ${poids(compteDesPoids(m))}`,
     `${dire("corpus", "corpus")} : ${carte.corpus || dire("sans nom", "unnamed")} · ${pieces(carte.pieces)} ${dire("apprises", "learned")}, ${compte(carte.validation)} ${dire("de validation", "for validation")}`,
     `${compte(vocabulaire.signes.length)} ${dire("signes", "signs")} · ${dire("étiquettes", "labels")} : ${vocabulaire.cles.map((k) => nomDeCle(k, langue)).join(", ")}`,
     ...(carte.depart ? [`${dire("parti d'une copie de", "started from a copy of")} ${carte.depart}`] : []),
     "",
     ...(fini ? [`${dire("passe", "epoch")} ${nombre(fini.passe, 1)} · ${duree(carte.secondes)} · ${fin}`] : []),
     ...(garde ? [`${dire("modèle gardé : celui de la passe", "model kept: the one of epoch")} ${nombre(garde.passe, 1)} · ${dire("perte", "loss")} ${nombre(garde.apprentissage, 3)} ${dire("à l'apprentissage", "on training")}, ${nombre(garde.validation, 3)} ${dire("à la validation", "on validation")}`] : []),
+    ...(garde?.jeu && carte.variation ? [precisionDuJeu(garde.jeu, carte.variation)] : []),
     ...(libres.length ? [`${dire("étiquettes relues dans les notes, justes à la validation", "labels read back in the notes, right on validation")} : ${libres.join(", ")}`] : []),
     ...(carte.carteGraphique ? [`${dire("carte graphique", "graphics card")} : ${carte.carteGraphique}`] : []),
   ].join("\n");
@@ -100,6 +103,11 @@ export const fiches: FicheAudio[] = ([
     entrees: [],
     sorties: [{ nom: "Modèle", nomEn: "Model", type: "modele-midi" }],
     parametres: [
+      { nom: "Transformeur", nomEn: "Transformer", type: "choix",
+        options: ["Simple", "Probabiliste"], optionsEn: ["Simple", "Probabilistic"], optionIds: ["simple", "probabiliste"],
+        defaut: "Simple", defautEn: "Simple",
+        doc: "« Simple » joue chaque note sur la grille, à l'une de huit forces. « Probabiliste » rend pour chaque note une loi normale de sa force et une de son avance ou de son retard, et tire dedans.",
+        docEn: "« Simple » plays every note on the grid, at one of eight velocities. « Probabilistic » returns for every note a normal law of its velocity and one of how early or late it is, and draws from them." },
       { nom: "Taille", nomEn: "Size", type: "choix",
         options: ["Petite", "Moyenne", "Grande"], optionsEn: ["Small", "Medium", "Large"], optionIds: ["petite", "moyenne", "grande"],
         defaut: "Moyenne", defautEn: "Medium",
@@ -116,14 +124,17 @@ export const fiches: FicheAudio[] = ([
     ],
     async executer(ctx) {
       const choisie = ctx.paramTexte("Taille", "moyenne"), taille: TailleModele = choisie === "petite" || choisie === "grande" ? choisie : "moyenne";
-      const forme = { ...TAILLES[taille], contexte: Number(ctx.paramTexte("Contexte", "512")) || 512 };
+      const forme: FormeModele = {
+        ...TAILLES[taille], contexte: Number(ctx.paramTexte("Contexte", "512")) || 512,
+        ...(ctx.paramTexte("Transformeur", "simple") === "probabiliste" ? { jeu: true } : {}),
+      };
       const graine = resoudreGraine(ctx.paramNombre("Graine", 1));
       const modele: ModeleMidi = { nom: "", taille, forme, graine, appris: null };
       return {
         valeurs: [modele],
         message: dire(
-          `à blanc · ${poids(nombreDePoids(forme, 0))} sans ses mots · ${forme.couches} couches de ${forme.largeur} · ${forme.tetes} têtes · graine ${graine}`,
-          `blank · ${poids(nombreDePoids(forme, 0))} without its words · ${forme.couches} layers of ${forme.largeur} · ${forme.tetes} heads · seed ${graine}`),
+          `à blanc · ${nomDuTransformeur(modele)} · ${poids(nombreDePoids(forme, 0))} sans ses mots · ${forme.couches} couches de ${forme.largeur} · ${forme.tetes} têtes · graine ${graine}`,
+          `blank · ${nomDuTransformeur(modele)} · ${poids(nombreDePoids(forme, 0))} without its words · ${forme.couches} layers of ${forme.largeur} · ${forme.tetes} heads · seed ${graine}`),
       };
     },
   }),
@@ -245,7 +256,8 @@ export const fiches: FicheAudio[] = ([
           affichage: { ...courbesDuModele(m) },
           message: `${nom} · ${fait.dejaFait ? dire("déjà appris", "already trained") : duree(m.appris.carte.secondes)}`
             + (garde ? ` · validation ${nombre(garde.validation, 3)} ${dire("à la passe", "at epoch")} ${nombre(garde.passe, 1)}` : "")
-            + (doubles ? ` · ⚠ ${compte(doubles)} ${dire("pièces en double", "duplicate pieces")}` : ""),
+            + (doubles ? ` · ⚠ ${compte(doubles)} ${dire("pièces en double", "duplicate pieces")}` : "")
+            + (m.appris.carte.variation && surLaGrille(m.appris.carte.variation) ? ` · ⚠ ${dire("corpus joué sur la grille", "corpus played on the grid")}` : ""),
         };
       });
     },

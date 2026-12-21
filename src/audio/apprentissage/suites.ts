@@ -17,6 +17,7 @@ import { creerAleatoire } from "../../core/hasard";
 import type { PieceDuCorpus } from "../corpus";
 import { phraseDesEtiquettes } from "./etiquettes";
 import { poserSurGrille } from "./grille";
+import { SANS_JEU } from "./jeu";
 import { FIN, INCONNU, SANS_VALEUR, SUITE, type Codeur, type PieceAEcrire } from "./vocabulaire";
 
 /** Une cible muette : la place ne compte pas dans la perte. */
@@ -32,7 +33,12 @@ export interface PieceEnSignes {
   phrases: string[];
   etiquettes: Record<string, string>;
   perdus: number;
+  /** Le jeu des notes de chaque mesure, pour un transformeur probabiliste : voir `Codeur.piece`. */
+  jeux?: number[][];
 }
+
+/** Ce qu'un pas reçoit : les jetons lus, pour chacun celui qui suit, et le jeu des notes finies. */
+export interface Lot { jetons: Uint32Array; cibles: Uint32Array; jeux?: Float32Array }
 
 /** Un extrait : les mesures `debut` à `fin` (exclue) d'une pièce. */
 export interface Extrait { piece: number; debut: number; fin: number }
@@ -81,25 +87,31 @@ export function formuler(p: Pick<PieceEnSignes, "phrases" | "etiquettes">, r?: (
   return phraseDesEtiquettes(p.etiquettes, cles);
 }
 
-/** Un extrait en une suite de signes, et le rang du premier que le modèle doit prédire. */
-export function ecrireExtrait(co: Codeur, p: PieceEnSignes, e: Extrait, r?: () => number): { suite: number[]; des: number } {
+/** Un extrait en une suite de signes, le rang du premier que le modèle doit prédire, et le jeu de chaque note : deux nombres par signe. */
+export function ecrireExtrait(co: Codeur, p: PieceEnSignes, e: Extrait, r?: () => number): { suite: number[]; des: number; jeux?: Float32Array } {
   const demande = co.demande(formuler(p, r)).slice(-DEMANDE_AU_PLUS)
     .map((s) => (r && co.signes[s].famille === "mot" && r() < PART_INCONNUE ? INCONNU : s));
   const suite = [...demande, ...p.tete, ...(e.debut > 0 ? [SUITE] : [])];
   for (let b = e.debut; b < e.fin; b++) suite.push(...p.barres[b]);
   if (e.fin === p.barres.length) suite.push(FIN);
-  return { suite, des: demande.length };
+  if (!p.jeux) return { suite, des: demande.length };
+  const paires = p.jeux.slice(e.debut, e.fin).flat(), jeux = new Float32Array(2 * suite.length).fill(SANS_JEU);
+  let k = 0;
+  suite.forEach((s, i) => { if (co.finitUneNote(s)) { jeux[2 * i] = paires[k++]; jeux[2 * i + 1] = paires[k++]; } });
+  return { suite, des: demande.length, jeux };
 }
 
 /** Un lot : les jetons lus, et pour chacun celui qui suit, avec son poids dans ses seize bits hauts. */
 export function monterLot(
   co: Codeur, pieces: readonly PieceEnSignes[], extraits: readonly Extrait[],
   { rangee, lot, poidsDeLaFiche }: { rangee: number; lot: number; poidsDeLaFiche: number }, r?: () => number,
-): { jetons: Uint32Array; cibles: Uint32Array } {
+): Lot {
   const jetons = new Uint32Array(rangee * lot), cibles = new Uint32Array(rangee * lot).fill(MUETTE);
+  const jeux = co.voc.jeu ? new Float32Array(2 * rangee * lot).fill(SANS_JEU) : undefined;
   extraits.slice(0, lot).forEach((e, i) => {
-    const { suite, des } = ecrireExtrait(co, pieces[e.piece], e, r);
-    for (let j = 0; j + 1 < suite.length && j < rangee; j++) {
+    const { suite, des, jeux: siens } = ecrireExtrait(co, pieces[e.piece], e, r), places = Math.min(rangee, suite.length - 1);
+    if (jeux && siens) jeux.set(siens.subarray(0, 2 * places), 2 * i * rangee);
+    for (let j = 0; j < places; j++) {
       jetons[i * rangee + j] = suite[j];
       const suivant = suite[j + 1], s = co.signes[suivant];
       // LA DEMANDE NE SE PRÉDIT PAS : elle vient de la personne. Ni une étiquette absente, qui n'apprend
@@ -109,7 +121,7 @@ export function monterLot(
       cibles[i * rangee + j] = suivant + (deLaFiche && poidsDeLaFiche > 1 ? Math.min(65535, Math.round(poidsDeLaFiche)) * 65536 : 0);
     }
   });
-  return { jetons, cibles };
+  return { jetons, cibles, ...(jeux ? { jeux } : {}) };
 }
 
 /** L'ordre des extraits d'une passe : tous une fois, mélangés, et toujours de même pour une graine donnée. */

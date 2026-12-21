@@ -9,6 +9,7 @@ import { apprendre, planifier, type EtatDApprentissage, type MoteurApprenant, ty
 import { etendreLesPoids, poidsDeDepart } from "./configuration";
 import type { Langue } from "./etiquettes";
 import { clesJugeables, formerUnJuge } from "./juge";
+import { variationDuJeu } from "./jeu";
 import { lexiqueDuCorpus } from "./lexique";
 import { empreinteDeGrille, identiteDe, type ApprentissageEnCours, type ModeleMidi } from "./modele";
 import type { OptionsDuMoteur } from "./moteur-carte";
@@ -54,7 +55,7 @@ export async function entrainer(
 
   const depart = d.modele.appris;
   const phrases = d.apprentissage.flatMap((p) => p.phrases ?? []);
-  const vocabulaire = d.enCours?.modele.appris.vocabulaire ?? vocabulaireDuCorpus(ecrites, phrases, depart?.vocabulaire);
+  const vocabulaire = d.enCours?.modele.appris.vocabulaire ?? vocabulaireDuCorpus(ecrites, phrases, depart?.vocabulaire, d.modele.forme.jeu);
   const co = new Codeur(vocabulaire);
   const signes = d.apprentissage.map((p, i) => enSignes(co, p, ecrites[i]));
   const deValidation = d.validation.map((p, i) => enSignes(co, p, surveillees[i]));
@@ -74,6 +75,7 @@ export async function entrainer(
   const poids = d.enCours?.capture.derniers
     ?? (depart ? etendreLesPoids(d.modele.forme, depart.vocabulaire.signes.length, co.taille, depart.poids, d.modele.graine)
       : poidsDeDepart(d.modele.forme, co.taille, d.modele.graine));
+  const variation = d.modele.forme.jeu ? variationDuJeu(surveillees.flatMap((p) => p.grille.barres.flat())) : undefined;
   suivi.etape?.("carte");
   const moteur = await creerMoteur({ forme: d.modele.forme, mots: co.taille, rangee: plan.rangee, lot: plan.lot, poids, reprise: d.enCours?.capture.reprise });
   const rassembler = (c: Awaited<ReturnType<typeof apprendre>>): ApprentissageEnCours => {
@@ -90,6 +92,7 @@ export async function entrainer(
             corpus: d.corpus, pieces: d.apprentissage.length, validation: d.validation.length,
             empreintes: [...(depart?.carte.empreintes ?? []), ...empreintes], identite,
             passes: d.reglages.passes, secondes: c.secondes, fin: c.fin, depart: d.modele.nom, carteGraphique: moteur.carte,
+            ...(variation ? { variation } : {}),
           },
         },
       },

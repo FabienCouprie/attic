@@ -13,7 +13,14 @@
 export type Langue = "fr" | "en";
 
 /** La forme d'un modèle : sa largeur, ses couches, ses têtes, et combien de signes il voit à la fois. */
-export interface FormeModele { largeur: number; couches: number; tetes: number; contexte: number }
+export interface FormeModele {
+  largeur: number;
+  couches: number;
+  tetes: number;
+  contexte: number;
+  /** Un transformeur probabiliste : il rend le jeu de chaque note par deux lois normales. Voir `jeu.ts`. */
+  jeu?: true;
+}
 export type TailleModele = "petite" | "moyenne" | "grande";
 
 export interface Vocabulaire {
@@ -21,6 +28,8 @@ export interface Vocabulaire {
   signes: string[];
   /** Les étiquettes de la fiche, dans l'ordre où elles s'écrivent. */
   cles: string[];
+  /** Les nuances ne sont pas des signes : la force de chaque note est rendue par une loi normale. */
+  jeu?: true;
 }
 
 /** Un juge d'étiquette libre : voir `juge.ts`. */
@@ -46,6 +55,8 @@ export interface PointDeCourbe {
   secondes: number;
   apprentissage: number;
   validation: number;
+  /** À combien près le jeu se prévoit à la validation : la force sur 127, le retard en pas de grille. */
+  jeu?: { force: number; retard: number };
 }
 
 /** Pourquoi un apprentissage s'est arrêté : les passes faites, la validation qui remonte, ou la personne. */
@@ -79,6 +90,8 @@ export interface CarteDuModele {
   /** Le modèle dont celui-ci est parti, ou vide s'il part d'un modèle à blanc. */
   depart: string;
   carteGraphique: string;
+  /** De combien varient la force et le retard des notes surveillées, pour un transformeur probabiliste. */
+  variation?: { force: number; retard: number };
 }
 
 export interface ModeleAppris {
