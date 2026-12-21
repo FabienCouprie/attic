@@ -14,6 +14,10 @@
 //
 // LES ERREURS NON VUES, celles qui font monter la pastille de l'icône, sont les entrées de niveau
 // « erreur » arrivées pendant que la fenêtre n'était pas à l'écran. L'ouvrir les marque vues.
+//
+// « VIDER » DEMANDE D'ABORD, dans la boîte d'Attic, « Annuler » par défaut : l'effacement est définitif,
+// comme celui de tous les méta-composants du catalogue, qui demande aussi. Le vidage lui-même est dans
+// `journal-plantages.cjs`.
 const path = require("path");
 const { NIVEAUX } = require("./journal-plantages.cjs");
 const T = require("./plantages-textes.cjs");
@@ -22,7 +26,7 @@ const { ADRESSE_DE_DEVELOPPEMENT, adresseDeFichier } = require("./fenetres.cjs")
 const PAGE = "journal.html";
 
 /**
- * Installe la fenêtre du journal, ses trois canaux, et les deux que la barre d'outils emploie.
+ * Installe la fenêtre du journal, ses quatre canaux, et les deux que la barre d'outils emploie.
  *
  * @typedef {import("../types/canaux-de-l-application").CanauxDeLApplication} CanauxDeLApplication
  * @typedef {import("../types/ipc-du-principal").Page} Page
@@ -37,11 +41,13 @@ const PAGE = "journal.html";
  * @param {ReturnType<typeof import("./journal-plantages.cjs").creerJournal>} options.journal
  * @param {{ langue: string, annoncee: boolean, theme?: import("../types/ponts-des-pages").ThemeDAttic }} options.etat
  *   la langue et le thème que la page annonce, partagés avec la boîte du principal.
+ * @param {Pick<ReturnType<typeof import("./boite-attic.cjs").installerBoiteAttic>, "showMessageBox">} options.boite
+ *   la boîte d'Attic, où « Vider » demande.
  * @param {boolean} options.dev
  * @param {string} [options.adresseDev]
  * @param {string} [options.dist]
  */
-function installerFenetreJournal({ app, BrowserWindow, ipcMain, shell, clipboard, journal, etat, dev,
+function installerFenetreJournal({ app, BrowserWindow, ipcMain, shell, clipboard, journal, etat, boite, dev,
   adresseDev = ADRESSE_DE_DEVELOPPEMENT, dist = path.join(__dirname, "..", "dist", PAGE) }) {
   // `vivante()` en est la garde, que TypeScript ne suit pas d'une fonction à l'autre : d'où `any`.
   /** @type {any} */
@@ -118,6 +124,33 @@ function installerFenetreJournal({ app, BrowserWindow, ipcMain, shell, clipboard
   });
   ipcMain.handle("journal:copier", (e, texte) => {
     if (depuisLeJournal(e)) clipboard.writeText(String(texte ?? ""));
+  });
+
+  // UNE QUESTION À LA FOIS : la boîte met un instant à paraître, et un double clic en poserait deux.
+  let questionPosee = false;
+  ipcMain.handle("journal:vider", async (e) => {
+    if (!depuisLeJournal(e) || questionPosee) return null;
+    questionPosee = true;
+    const dire = (/** @type {string} */ cle, /** @type {Record<string, unknown>} */ valeurs = {}) => T.formuler(etat.langue, cle, valeurs);
+    try {
+      const { response } = await boite.showMessageBox(fenetre, {
+        type: "warning", message: dire("dialogue.vider.message"), detail: dire("dialogue.vider.detail"),
+        buttons: [dire("dialogue.vider.vider"), dire("dialogue.vider.annuler")], defaultId: 1, cancelId: 1,
+      });
+      if (response !== 0) return null;
+      const { jusqua, refus } = journal.vider(dire("journal.vide"));
+      if (refus) {
+        const message = dire("journal.vider.refus", refus);
+        journal.noter({ niveau: "avertissement", source: "principal", cle: "journal.vider.refus", valeurs: refus, message });
+        // LA BOÎTE AUSSI : le mode « Erreurs » de la fenêtre ne montre pas cette ligne.
+        await boite.showMessageBox(fenetre, { type: "warning", message, buttons: [dire("dialogue.ok")], defaultId: 0, cancelId: 0 });
+        return null;
+      }
+      pousserNonVues();
+      return jusqua;
+    } finally {
+      questionPosee = false;
+    }
   });
 
   app.on("browser-window-created", (_e, w) => {

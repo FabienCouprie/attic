@@ -24,4 +24,5 @@ contextBridge.exposeInMainWorld("journal", /** @satisfies {import("../types/pont
   },
   ouvrirDossier: () => ipcRenderer.invoke("journal:ouvrir-dossier"),
   copier: (texte) => ipcRenderer.invoke("journal:copier", texte),
+  vider: () => ipcRenderer.invoke("journal:vider"),
 }));

@@ -51,6 +51,11 @@ export interface CanauxDuJournal {
   "journal:etat": () => EtatDuJournal | null;
   "journal:ouvrir-dossier": () => void;
   "journal:copier": (texte: string) => void;
+  /**
+   * Demande, puis efface. Rend le numéro jusqu'auquel tout est effacé ; `null` quand rien ne l'est : question
+   * annulée ou déjà posée, disque qui refuse, appel venu d'ailleurs.
+   */
+  "journal:vider": () => number | null;
 }
 
 /** `window.journal`, posé par `preload-journal.cjs`. Les abonnements rendent de quoi s'en défaire. */
@@ -61,6 +66,8 @@ export interface PontDuJournal {
   surTheme(rappel: (theme: ThemeDAttic) => void): () => void;
   ouvrirDossier(): Promise<void>;
   copier(texte: string): Promise<void>;
+  /** Le numéro jusqu'auquel tout est effacé, ou `null` quand rien ne l'est. */
+  vider(): Promise<number | null>;
 }
 
 /** La réponse à `boite:etat`. */
