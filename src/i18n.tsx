@@ -844,6 +844,10 @@ const DICO: Record<string, Record<Langue, string>> = {
   // refuse désormais qu'un texte affiché ne passe pas par ici.
   "vumetre.plageDynamique": { fr: "Plage dyn. (LRA)", en: "Dyn. range (LRA)" },
   "noeud.indicateurNiveau": { fr: "Pic : {__VAR_0__} | RMS : {__VAR_1__}%", en: "Peak: {__VAR_0__} | RMS: {__VAR_1__}%" },
+  "apercuSortie.crete": { fr: "Crête : {__VAR_0__} dB", en: "Peak: {__VAR_0__} dB" },
+  "apercuSortie.silence": { fr: "Silence", en: "Silence" },
+  "apercuSortie.nonCalculee": { fr: "non calculée", en: "not computed" },
+  "apercuSortie.absente": { fr: "Le modèle choisi ne calcule pas cette sortie", en: "The chosen model does not compute this output" },
   "erreurInterface.titre": { fr: "Erreur", en: "Error" },
   "erreurInterface.reessayer": { fr: "Réessayer", en: "Try again" },
   "erreurInterface.sansLeGraphe": { fr: "Ouvrir sans le graphe en cours", en: "Open without the current graph" },

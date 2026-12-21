@@ -11,9 +11,13 @@
 import { Handle, Position } from "@xyflow/react";
 import type { CSSProperties } from "react";
 
+import { FrontiereLocale } from "./FrontiereLocale";
+import type { DonneesNoeud } from "./noeud-atelier";
 import type { EtatPorts } from "./ports-extensibles";
 import type { FormePort } from "../core/typesFlux";
 import { registreUI } from "./registre-actif";
+import { vuesPourNoeud } from "./registre-vues";
+import "./ports-vues.css";
 
 export interface PortDessine {
   nom: string;
@@ -22,6 +26,9 @@ export interface PortDessine {
 }
 
 export interface ProprietesColonnePorts {
+  /** Le nœud qui porte la colonne, et ses données : ce que lisent les vues de ses sorties. */
+  id: string;
+  data: DonneesNoeud;
   /** `entree` dessine à gauche, la poignée avant le libellé ; `sortie` l'inverse. */
   cote: "entree" | "sortie";
   ports: readonly PortDessine[];
@@ -44,8 +51,11 @@ export function ColonnePorts(p: ProprietesColonnePorts) {
   // LES PORTS AU-DELÀ DU COMPTE VISIBLE NE SONT PAS DESSINÉS, et ils existent toujours : le moteur,
   // la validation et les fichiers déjà enregistrés les voient tous. C'est un fait d'affichage.
   const dessines = p.ports.slice(0, p.etat.visibles);
+  // CE QU'UN COMPOSANT MONTRE EN FACE DE CHAQUE SORTIE, s'il en déclare une vue : une par port, à gauche de
+  // son nom. Les positions sont dans `ports-vues.css` ; une vue qui lève ne prend que sa place.
+  const vues = entree ? [] : vuesPourNoeud(p.data.ficheId, "sortie");
   return (
-    <div className={`attic-node-ports-col ${entree ? "left" : "right"}`}>
+    <div className={`attic-node-ports-col ${entree ? "left" : "right"}${vues.length ? " avec-vues" : ""}`}>
       {!p.ports.length && <div className="attic-node-port-vide">—</div>}
       {dessines.map((port, i) => {
         const hid = `${prefixe}:${i}`;
@@ -64,6 +74,14 @@ export function ColonnePorts(p: ProprietesColonnePorts) {
         return (
           <div key={hid} className={`attic-node-port${entree ? "" : " sortie"}`}
             onMouseEnter={() => p.setSurvolPort(hid)} onMouseLeave={() => p.setSurvolPort(null)}>
+            {vues.map((Vue, k) => (
+              <div key={k} className="attic-node-port-vue">
+                <FrontiereLocale lieu="frontiere.vue" forme="vue" reprise={p.data}
+                  repli={(erreur) => <span className="attic-node-port-vue-tombee" title={erreur.message}>!</span>}>
+                  <Vue id={p.id} data={p.data} rang={i} />
+                </FrontiereLocale>
+              </div>
+            ))}
             {entree ? poignee : libelle}
             {entree ? libelle : null}
             {p.survolPort === hid && (

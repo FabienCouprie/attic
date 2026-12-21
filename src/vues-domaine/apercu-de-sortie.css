@@ -1,0 +1,23 @@
+/* vues-domaine/apercu-de-sortie.css — La petite onde en face d'un port de sortie (`ApercuDeSortie.tsx`).
+   Elle remplit la place que `ui/ports-vues.css` lui fait, sans rien ajouter à la hauteur de la ligne. */
+
+/* L'ONDE PREND LA COULEUR D'ACCENT DU THÈME, demandé par Fabien le 2026-12-21 : « Les formes d'ondes en bleu
+   clair pour respecter le thème ». C'est le bleu clair du plan technique ; dans le violet, le mauve, le bleu
+   en ayant été retiré à sa demande (`ui/theme-violet.css`, les glissières). DÉFINIE À LA RACINE, et c'est ce
+   qui donne ce bleu-là : un nœud du plan technique redéfinit `--accent` pour lui, en un bleu plus sombre. */
+:root { --onde-sortie: var(--accent); }
+
+.attic-apercu-sortie { position: absolute; inset: 0; display: flex; align-items: center; }
+.attic-apercu-sortie svg { width: 100%; height: 100%; display: block; overflow: visible; }
+/* Le contour d'un pixel, gardé à cette épaisseur malgré l'étirement : un son très faible reste un trait. */
+.attic-apercu-sortie path {
+  fill: var(--onde-sortie); fill-opacity: 0.75; stroke: var(--onde-sortie); stroke-width: 1; stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+/* Une sortie calculée et muette : un trait, de la couleur des noms de ports et non de celle du son. */
+.attic-apercu-muet::before { content: ""; width: 100%; border-top: 1px solid var(--text-tertiary); }
+/* Une sortie que le calcul ne remplit pas : un mot, et aucun trait. */
+.attic-apercu-absent {
+  justify-content: flex-end; font-size: 9px; font-style: italic; line-height: 1; color: var(--text-tertiary);
+  overflow: hidden; white-space: nowrap; user-select: none;
+}

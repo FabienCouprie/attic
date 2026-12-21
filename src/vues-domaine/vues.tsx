@@ -5,9 +5,9 @@
 // « avant » et « après » veulent dire, comment on en trouve une — et la liste ci-dessous, qui nomme
 // des identifiants de composants AUDIO, avec les modules de vues qui vont avec.
 //
-// LE COMPTE SE LIT SUR LE FICHIER, et nulle part ailleurs : **100 entrées**, nommant 107 identifiants
+// LE COMPTE SE LIT SUR LE FICHIER, et nulle part ailleurs : **102 entrées**, nommant 109 identifiants
 // de composants par `parId` — un composant peut porter plusieurs identifiants, par alias —, et
-// **27 modules de vues** importés ci-dessous. Ces chiffres sont ceux de ce fichier-ci : ils ne sont
+// **29 modules de vues** importés ci-dessous. Ces chiffres sont ceux de ce fichier-ci : ils ne sont
 // pas recopiés dans une seconde liste, parce qu'une liste recopiée vieillit.
 //
 // ET CELUI-CI AVAIT VIEILLI QUAND MÊME : il annonçait 81 entrées et 85 identifiants là où le fichier
@@ -30,6 +30,7 @@ import { Quiz } from "./Quiz";
 import { Parcours } from "./Parcours";
 import { EditeurFormule } from "./EditeurFormule";
 
+import { ApercuDeSortie } from "./ApercuDeSortie";
 import { ArbreRythmiqueVue } from "./ArbreRythmiqueVue";
 import { RouleauSequence } from "./RouleauSequence";
 import { SelecteurZonesMidi } from "./SelecteurZonesMidi";
@@ -182,6 +183,8 @@ declarerVues([
   { correspond: parId("explorateur-musique"), vue: VueExplorateur, position: "avant", porteLecteur: true },
   { correspond: parId("lecteur-midi"), vue: VueUploadMidi, position: "avant" },
   { correspond: parId("classificateur-genre", "separateur-ia"), vue: VueUploadOnnx, position: "avant" },
+  // Une petite onde en face de chaque sortie, pour savoir laquelle porte quelque chose avant de la brancher.
+  { correspond: parId("separateur-ia"), vue: ApercuDeSortie, position: "sortie" },
   { correspond: parId("reverbe-convolution"), vue: VueUploadIR, position: "apres" },
   { correspond: parId("pure-data"), vue: VueUploadPd, position: "avant" },
   { correspond: (f) => f.startsWith("collection-") && f !== "collection-lecteur-musique", vue: VueCollections, position: "apres" },

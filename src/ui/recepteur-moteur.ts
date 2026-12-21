@@ -36,7 +36,8 @@ import type { DemandeAuMoteur, GrapheACreer } from "../core/types";
 import { calculerCorrectifResultat, type PretsDeLAffichage } from "./correctif-resultat";
 import { effacerEnDirect, poserEnDirect } from "./en-direct";
 import { definirPrioritaire, noeudPrioritaire } from "./priorite";
-import { poserResultat } from "./resultats";
+import { aUneVueDeSortie } from "./registre-vues";
+import { poserResultat, resultatDe } from "./resultats";
 import { poserApercu, poserStatut, poserStatutOmbre, reinitialiserStatuts, statutDe, statutsPoses } from "./statuts";
 
 type Bilan = Extract<EvenementDuMoteur<unknown>, { genre: "bilan" }>;
@@ -190,6 +191,18 @@ export function creerRecepteurDuMoteur(p: PretsDuRecepteur): RecepteurDuShell {
     dansUnMeta: (passe.affichage.pileMetaRef?.current?.length ?? 0) > 0,
     cacheParBulle: estCacheParBulle(passe.affichage.tousNoeudsG, id),
   });
+  /**
+   * Ce nœud-ci montre-t-il quelque chose en face de ses ports de sortie (`position: "sortie"`) ?
+   *
+   * CES VUES SE LISENT POUR DÉCIDER QUOI BRANCHER, d'où deux règles que les autres n'ont pas. Elles sont
+   * posées dès que le nœud a fini, regardé ou non : à la fin de la chaîne, elles viendraient après ce
+   * qu'elles servent à choisir. Et l'aperçu d'avant s'efface dès que le nœud repart : arrêté en route, le
+   * nouveau calcul laisserait l'ancien passer pour le sien.
+   */
+  const aUnApercuDePorts = (id: string) => {
+    const ficheId = noeudsVisibles().find((x) => x.id === id)?.data?.ficheId;
+    return typeof ficheId === "string" && aUneVueDeSortie(ficheId);
+  };
   /** Pose dans le magasin le correctif d'un nœud, d'après ce qu'il a rendu. */
   const poserUnNoeud = async (ici: EtatDeLaPasse, id: string, rendu: RenduDuVisible<unknown> | undefined) => {
     ici.aPoser.delete(id);
@@ -348,6 +361,8 @@ export function creerRecepteurDuMoteur(p: PretsDuRecepteur): RecepteurDuShell {
       case "statut":
         if (perime(e.id)) return;
         definirStatut(e.id, e.statut, e.progression, e.progressionDuNoeud);
+        // LE CANAL D'ABORD, LE REGISTRE ENSUITE : un nœud dit « en cours » à chaque pas de son avancement.
+        if (e.statut === "en_cours" && "_affichage" in resultatDe(e.id) && aUnApercuDePorts(e.id)) poserResultat(e.id, { _affichage: undefined });
         return;
       case "enDirect":
         if (!perime(e.id)) poserEnDirect(e.id, e.donnees);
@@ -376,7 +391,7 @@ export function creerRecepteurDuMoteur(p: PretsDuRecepteur): RecepteurDuShell {
         // voit sans attendre ce que l'on avait sous les yeux. Relevé par Fabien : « les lecteurs
         // apparaissent longtemps après que les nœuds soient notés comme terminés dans les workflows
         // longs ». La promesse n'est rendue, et attendue, que pour le nœud regardé.
-        if (estRegarde(e.id)) return poserUnNoeud(passe, e.id, e.rendu);
+        if (estRegarde(e.id) || aUnApercuDePorts(e.id)) return poserUnNoeud(passe, e.id, e.rendu);
         return;
       case "demande":
         if (perime(e.id)) return;
