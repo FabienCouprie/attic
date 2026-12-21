@@ -28,9 +28,7 @@
   - **Sur de vrais MIDI, il faut des heures**, et la notice le dit. Deux heures sur 6 586 pièces : « Moyenne » (2 M de
     poids) descend à 1,46 de perte sur 400 extraits jamais lus, et descend encore ; un modèle de 11 M de poids n'en
     est qu'à 1,82 au bout d'une heure quarante. Aucune taille au-delà de « Grande » n'est donc ajoutée.
-    La notice conseille aussi « Fantaisie » à 0,6 pour ces modèles : à 0,9, celui de deux heures joue 8,8 ± 2,5
-    instruments par mesure sur 48 pièces, contre 3,4 ± 0,5 dans les vraies ; à 0,6, il en joue 6,8 ± 2,4, soit 0,71 fois
-    autant pièce à pièce (de 0,52 à 0,98). Une pièce sur quatre en garde plus de huit : le conseil aide, sans suffire.
+    La notice conseille « Fantaisie » vers 0,75 pour ces modèles.
   - **Gardes** : `tests-e2e/apprentissage-moteur.spec.ts` compare la perte de la carte à celle du processeur et chaque
     gradient à la pente mesurée, pour les deux transformeurs ; `audio/apprentissage/jeu.test.ts` tient les lois, leur
     tirage et leur largeur ; `tests-e2e/modele-midi-dans-application.spec.ts` joue la démarche entière dans Electron.
