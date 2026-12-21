@@ -89,12 +89,18 @@ async function rendreSiBranche<N extends string>(
   const { estSequence, dureeSequence } = await import("../audio/sequence");
   if (!estSequence(valeur) || valeur.notes.length === 0) return null;
   const { rendreSequence } = await import("../audio/midi-sequence");
+  const { estFrappe } = await import("../audio/sequence-percussion");
+  // LA GRAINE NE SE LIT QUE SI UNE FRAPPE EN A BESOIN (N22-A, 2026-12-21). Elle ne fixe que le bruit de
+  // la batterie au synthétiseur. Lue sur une séquence sans frappe, une graine nulle était tirée au sort,
+  // et le moteur, qui rend toute graine tirée (`ui/moteur/menage-apres-passe.ts`), l'affichait au
+  // message d'un nœud qu'elle ne change pas : l'harmoniseur à température nulle finissait par
+  // « · graine … ».
+  const graine = aUneGraine && valeur.notes.some(estFrappe) ? lecteurDe<"Graine">(ctx).paramNombre("Graine", 0) : undefined;
   // LE RENDU NE FAIT PAS ÉCHOUER LE NŒUD. Une sortie d'appoint qui casserait le calcul dont elle
   // vient serait pire que son absence : ce qui la précède a réussi, et doit sortir.
   try {
     return await rendreSequence(
-      valeur.notes, "FM/Oscillateurs", VOLUME, renduCooperatif(ctx), undefined, undefined, "pur", dureeSequence(valeur),
-      aUneGraine ? lecteurDe<"Graine">(ctx).paramNombre("Graine", 0) : undefined);
+      valeur.notes, "FM/Oscillateurs", VOLUME, renduCooperatif(ctx), undefined, undefined, "pur", dureeSequence(valeur), graine);
   } catch (e) {
     // UN ARRÊT N'EST PAS UN ÉCHEC : avalé ici, il rendait un nœud « Terminé » sans son.
     if (estAnnulation(e)) throw e;
