@@ -16,6 +16,7 @@
 
 import { valeurTransformee } from "./courbe";
 import { depuisDb } from "./decibels";
+import { float32Depuis } from "./boucle-de-tableau";
 
 export interface OptionsDucking {
   /** Niveau du déclencheur, en dB, au-dessus duquel l'atténuation s'engage. */
@@ -84,5 +85,5 @@ export function gainsDucking(declencheur: Float32Array, n: number, o: OptionsDuc
 
 export function ducking(cible: Float32Array, declencheur: Float32Array, o: OptionsDucking): Float32Array {
   const gains = gainsDucking(declencheur, cible.length, o);
-  return Float32Array.from(cible, (v, i) => v * gains[i]);
+  return float32Depuis(cible, (v, i) => v * gains[i]);
 }

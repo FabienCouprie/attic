@@ -5,6 +5,7 @@
 
 import { CADENCE, valeurA, valeursParametre } from "./courbe";
 import { cyclesAccumules, frequencesModulees, type BornesFrequence } from "./lfo";
+import { float32Depuis } from "./boucle-de-tableau";
 
 export function trajectoirePanoramique(
   courbe: unknown,
@@ -21,7 +22,7 @@ export function trajectoirePanoramique(
   //
   // × 5 : l'unité du `PannerNode` est une distance, et cinq mètres de part et d'autre placent la
   // source assez loin pour que les deux oreilles entendent vraiment autre chose.
-  return Float32Array.from(positions, (p, i) => p * valeurA(largeur, i) * 5);
+  return float32Depuis(positions, (p, i) => p * valeurA(largeur, i) * 5);
 }
 
 export async function spatialiserStereo(

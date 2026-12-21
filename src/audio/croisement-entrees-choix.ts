@@ -11,6 +11,7 @@ import { construireBanque } from "./clavier-banque";
 import { DEUX_NOTES, midiParCanal, notesDesAccords, sonDe, sonSecond } from "./croisement-entrees";
 import { sonDEssai } from "./lancer-fiche";
 import { notesVersFichierMidi } from "./midi-ecriture";
+import { float32Par } from "./boucle-de-tableau";
 
 type Entrees = Record<string, Record<string, { valeur: () => unknown; raison: string }>>;
 
@@ -212,7 +213,7 @@ export const ENTREES_DES_CHOIX: Entrees = {
   },
   "matrice-parametres": {
     "Courbe du champ piloté": {
-      valeur: () => ({ valeurs: Float32Array.from({ length: 16 }, (_, k) => k / 15), cadence: 4 }),
+      valeur: () => ({ valeurs: float32Par(16, (k) => k / 15), cadence: 4 }),
       raison: "sans courbe, le champ piloté et ses bornes n'avaient rien à remplacer ; une rampe de seize points leur en donne une, et le port ne prend la main sur un champ que si « Champ piloté » le demande",
     },
   },

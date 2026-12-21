@@ -19,6 +19,7 @@
 import { creerAleatoire } from "../core/hasard";
 import { creerFenetreHann } from "./commun";
 import { lireTabule, tableSinc } from "./lecture-sinc";
+import { float32Par } from "./boucle-de-tableau";
 
 /**
  * Lecture à retard variable, par le sinus cardinal fenêtré tabulé de `audio/lecture-sinc.ts`.
@@ -101,7 +102,7 @@ export function lateralite(n: number, o: OptionsDoppler): Float32Array {
  * l'inverser d'un seul parcours.
  */
 export function arrivees(n: number, d: Float32Array, o: OptionsDoppler): Float32Array {
-  return Float32Array.from({ length: n }, (_, j) => j + (d[j] / o.celerite) * o.frequence);
+  return float32Par(n, (j) => j + (d[j] / o.celerite) * o.frequence);
 }
 
 /**

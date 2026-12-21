@@ -16,6 +16,7 @@
 
 import { decoder, dispositionDe, dispositionParId, replierEnStereo, sphereVirtuelle, vecteur, type Disposition, type HautParleur } from "./multicanal";
 import { relierEnArbre } from "./somme-en-arbre";
+import { float32Depuis } from "./boucle-de-tableau";
 
 /**
  * La position d'une direction dans le repère du moteur audio.
@@ -115,8 +116,8 @@ export function tamponPourApercu(b: AudioBuffer): AudioBuffer {
   for (let i = 0; i < g.length; i++) pic = Math.max(pic, Math.abs(g[i]), Math.abs(dr[i]));
   const k = pic > 0.99 ? 0.99 / pic : 1;
   const out = new AudioBuffer({ numberOfChannels: 2, length: b.length, sampleRate: b.sampleRate });
-  out.copyToChannel(new Float32Array(k === 1 ? g : Float32Array.from(g, (v) => v * k)), 0);
-  out.copyToChannel(new Float32Array(k === 1 ? dr : Float32Array.from(dr, (v) => v * k)), 1);
+  out.copyToChannel(new Float32Array(k === 1 ? g : float32Depuis(g, (v) => v * k)), 0);
+  out.copyToChannel(new Float32Array(k === 1 ? dr : float32Depuis(dr, (v) => v * k)), 1);
   return out;
 }
 

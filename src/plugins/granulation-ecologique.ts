@@ -16,6 +16,7 @@ import { bornesModulation, modulationNommee, portModulation, reglageModule } fro
 import { FENETRES, type Fenetre } from "../audio/micromontage";
 import { EST_MODELE, granulationEcologique, rapportDeRebond } from "../audio/granulation-ecologique";
 import { entreeAudio, sansEntree } from "./lire-entree";
+import { float32Depuis } from "../audio/boucle-de-tableau";
 
 const FENETRES_FR = ["Gaussienne", "Trapèze", "Expodec", "Rexpodec"];
 const FENETRES_EN = ["Gaussian", "Trapezoid", "Expodec", "Rexpodec"];
@@ -154,7 +155,7 @@ The « Audio » output carries the render. The message gives the number of grain
       // faire chez le cœur obligerait à ranger le quotient dans un tableau en simple précision, et
       // une courbe plate ne rendrait plus ce que rend le réglage.
       const enSecondes = (v: number | Float32Array) =>
-        typeof v === "number" ? v / 1000 : Float32Array.from(v, (x) => x / 1000);
+        typeof v === "number" ? v / 1000 : float32Depuis(v, (x) => x / 1000);
 
       const options = {
         sampleRate: sr, modele, duree: n,

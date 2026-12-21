@@ -23,6 +23,7 @@
 // mesurer ce que le second apporte plutôt que de l'affirmer.
 import { fft } from "./fft";
 import { CADENCE, type Courbe } from "./courbe";
+import { float32Depuis, float64Depuis } from "./boucle-de-tableau";
 
 export interface OptionsHauteur {
   /** Hauteur la plus grave cherchée, en Hz. Fixe la longueur de fenêtre. */
@@ -226,7 +227,7 @@ function decoder(
   const poidsSaut = new Float64Array(sautMaxBins + 1);
   let sommeSaut = 0;
   for (let d = 0; d <= sautMaxBins; d++) { poidsSaut[d] = 1 - d / (sautMaxBins + 1); sommeSaut += d === 0 ? poidsSaut[d] : 2 * poidsSaut[d]; }
-  const logSaut = Float64Array.from(poidsSaut, (w) => Math.log(w / sommeSaut));
+  const logSaut = float64Depuis(poidsSaut, (w) => Math.log(w / sommeSaut));
 
   let precedent = new Float64Array(nEtats).fill(-Infinity);
   const chemins: Int32Array[] = [];
@@ -368,7 +369,7 @@ export function courbeDepuisHauteur(
   s: SuiviHauteur, fMin: number, fMax: number,
 ): Courbe {
   const etendue = Math.max(1e-6, Math.log2(fMax / fMin));
-  const valeurs = Float32Array.from(s.hauteurs, (f) =>
+  const valeurs = float32Depuis(s.hauteurs, (f) =>
     f <= 0 ? 0 : Math.min(1, Math.max(0, Math.log2(f / fMin) / etendue)));
   return { valeurs, cadence: s.cadence };
 }

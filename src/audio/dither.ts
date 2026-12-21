@@ -32,6 +32,7 @@
 // cela évite qu'un aperçu change d'octets à chaque exécution sans que rien n'ait bougé.
 
 import { creerAleatoire } from "../core/hasard";
+import { float32Depuis } from "./boucle-de-tableau";
 
 /** La plus grande valeur d'un entier 16 bits signé. */
 export const PLEINE_ECHELLE_16 = 32767;
@@ -108,5 +109,5 @@ export function erreurQuantification(
   const bits = o.bits ?? 16;
   const quantifier = creerQuantificateur(bits, o);
   const haut = pleineEchelle(bits);
-  return Float32Array.from(signal, (x) => quantifier(x) - x * haut);
+  return float32Depuis(signal, (x) => quantifier(x) - x * haut);
 }

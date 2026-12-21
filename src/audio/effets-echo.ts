@@ -4,6 +4,7 @@
 // de calcul n'a ete retouchee au passage.
 
 import { estCourbe, valeursParametre } from "./courbe";
+import { float32Depuis } from "./boucle-de-tableau";
 
 export interface ModulationsEcho {
   temps?: unknown;
@@ -32,12 +33,12 @@ export async function appliquerEchoPingPong(
   // de ces lignes ne s'exécute : le graphe est exactement celui d'avant.
   const points = Math.max(2, Math.ceil(entree.duration * POINTS_PAR_SECONDE));
   const retards = estCourbe(modulations.temps)
-    ? Float32Array.from(valeursParametre(modulations.temps, points, tempsMs, {
+    ? float32Depuis(valeursParametre(modulations.temps, points, tempsMs, {
         min: modulations.bornesTemps?.min ?? 100, max: modulations.bornesTemps?.max ?? 800,
       }), (ms) => Math.min(5, Math.max(0.001, ms / 1000)))
     : null;
   const reinjections = estCourbe(modulations.feedback)
-    ? Float32Array.from(valeursParametre(modulations.feedback, points, feedbackPct, {
+    ? float32Depuis(valeursParametre(modulations.feedback, points, feedbackPct, {
         min: modulations.bornesFeedback?.min ?? 0, max: modulations.bornesFeedback?.max ?? 80,
       }), (pct) => Math.min(0.95, Math.max(0, pct / 100)))
     : null;
@@ -98,7 +99,7 @@ export async function appliquerEchoPingPong(
     delay.delayTime.setValueCurveAtTime(retards, 0, entree.duration);
     // Le ping-pong garde son pas : un aller-retour par deux répétitions, quel que soit le retard.
     // L'oscillateur intègre sa phase lui-même — une fréquence qui varie y est exacte.
-    lfo.frequency.setValueCurveAtTime(Float32Array.from(retards, (d) => 1 / (2 * d)), 0, entree.duration);
+    lfo.frequency.setValueCurveAtTime(float32Depuis(retards, (d) => 1 / (2 * d)), 0, entree.duration);
   }
   if (reinjections) feedbackGain.gain.setValueCurveAtTime(reinjections, 0, entree.duration);
 

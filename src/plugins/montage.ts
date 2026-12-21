@@ -11,6 +11,7 @@ import {
 import { avecDoc } from "./notices";
 import { entreeAudio, sansEntree } from "./lire-entree";
 import { valeursParametre } from "../audio/courbe";
+import { depuisDbParEchantillon } from "../audio/decibels";
 import { enveloppeDeZones } from "../audio/dosage";
 import { creerAleatoire, GRAINES_PAR_TOUR, REGLAGE_GRAINES, REGLAGE_TOURS } from "../core";
 // LE DÉBUT DE BOUCLE SUR UN PLAN EST GREFFÉ ICI, ET NON AU BARIL : `plugins/index.ts` est en dette
@@ -120,7 +121,8 @@ export const fiches: FicheAudio[] = ([
       // de la version modulée — c'est l'invariant, tenu par construction plutôt que promis.
       const decibels = valeursParametre(ctx.entree(1), a.length, ctx.paramNombre("Gain",0),
         { min: ctx.paramNombre("Modulation min",-24), max: ctx.paramNombre("Modulation max",0) });
-      const gains = Float32Array.from(decibels, (db) => Math.pow(10, db/20));
+      // Une boucle, et une puissance par palier : `Float32Array.from` gelait 1,85 s sur 3 min 56 (`audio/decibels.ts`).
+      const gains = depuisDbParEchantillon(decibels);
       const r = new AudioBuffer({numberOfChannels:a.numberOfChannels,length:a.length,sampleRate:a.sampleRate});
       for (let ch=0;ch<a.numberOfChannels;ch++) { const s=a.getChannelData(ch),d=r.getChannelData(ch); for(let i=0;i<s.length;i++) d[i]=s[i]*gains[i]; }
       return { valeurs:[r] };

@@ -1,3 +1,4 @@
+import { float64Depuis } from "./boucle-de-tableau";
 // audio/masquage.ts — Ce qu'une piste rend inaudible dans une autre.
 //
 // D'après Eberhard Zwicker, « Subdivision of the Audible Frequency Range into Critical Bands »,
@@ -94,7 +95,7 @@ export function enDecibels(energie: number, plancherDb = -120): number {
  */
 export function seuilMasquage(bandesMasquant: Float64Array, offsetDb: number): Float64Array {
   const seuils = new Float64Array(NB_BANDES).fill(-Infinity);
-  const niveaux = Float64Array.from(bandesMasquant, (e) => enDecibels(e));
+  const niveaux = float64Depuis(bandesMasquant, (e) => enDecibels(e));
   for (let i = 0; i < NB_BANDES; i++) {
     for (let j = 0; j < NB_BANDES; j++) {
       const candidat = niveaux[j] + etalement(i - j) - offsetDb;

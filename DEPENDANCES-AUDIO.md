@@ -66,6 +66,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | bext.ts | pur | — |
 | billard-sonore.ts | pur | — |
 | boucle-audio-creneaux.ts | recipient | AudioBuffer |
+| boucle-de-tableau.ts | pur | — |
 | boucle-midi-assemblage.ts | pur | — |
 | boucle-midi-canaux.ts | pur | — |
 | boucle-midi-creneaux.ts | pur | — |

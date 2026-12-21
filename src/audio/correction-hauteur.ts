@@ -31,6 +31,7 @@ import { suivreHauteur } from "./hauteur";
 import type { Courbe } from "./courbe";
 import { completer, degresDeGamme, gammeDe } from "./gammes";
 import { noteMidiDeFrequence } from "./commun";
+import { float32Depuis } from "./boucle-de-tableau";
 
 export interface OptionsCorrection {
   /** Les classes de hauteur permises, de 0 (do) à 11. */
@@ -292,10 +293,10 @@ export function corrigerHauteur(x: Float32Array, o: OptionsCorrection): Resultat
   }
 
   const demiTons = lisser(brut, o.transitionMs, cadence);
-  const rapports = Float32Array.from(demiTons, (d) => Math.pow(2, d / 12));
+  const rapports = float32Depuis(demiTons, (d) => Math.pow(2, d / 12));
   // Les périodes viennent du même suivi que les hauteurs : PSOLA a besoin de savoir où sont les
   // périodes, et c'est précisément ce qu'un suiveur de hauteur calcule.
-  const periodes = Float32Array.from(suivi.hauteurs, (f) => (f > 0 ? o.frequence / f : 0));
+  const periodes = float32Depuis(suivi.hauteurs, (f) => (f > 0 ? o.frequence / f : 0));
   return {
     audio: psola(x, periodes, rapports, cadence, o.frequence),
     demiTons, cadence,
@@ -313,7 +314,7 @@ export function corrigerHauteur(x: Float32Array, o: OptionsCorrection): Resultat
 export function courbeDeCorrection(r: ResultatCorrection, ecartMaxDemiTons: number): Courbe {
   const etendue = Math.max(1e-6, ecartMaxDemiTons);
   return {
-    valeurs: Float32Array.from(r.demiTons, (d) => Math.min(1, Math.max(0, 0.5 + d / (2 * etendue)))),
+    valeurs: float32Depuis(r.demiTons, (d) => Math.min(1, Math.max(0, 0.5 + d / (2 * etendue)))),
     cadence: r.cadence,
   };
 }

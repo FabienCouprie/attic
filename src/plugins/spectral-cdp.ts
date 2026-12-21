@@ -20,6 +20,7 @@ import { melangerPeignes, peignesVoie, type OptionsPeigneVoie } from "../audio/p
 import { lireListe } from "../audio/listes-musicales";
 import { entreeAudio, sansEntree } from "./lire-entree";
 import { SENS_D_UN_BALAYAGE, choixSensArpege, sensParmi } from "../audio/sens-arpege";
+import { float32Depuis, float32Par } from "../audio/boucle-de-tableau";
 
 const en = () => langueCourante() === "en";
 
@@ -54,7 +55,7 @@ async function voiesMisesEnForme(a: AudioBuffer, o: OptionsCdp, ctx: ContexteAud
 /** Une valeur par trame, évaluée d'avance : un worker ne reçoit pas de fonction. */
 function parTrameEnTableau(f: (t: number) => number, longueur: number): Float32Array {
   const trames = Math.ceil(longueur / SAUT) + 2;
-  return Float32Array.from({ length: trames }, (_, t) => f(t));
+  return float32Par(trames, (t) => f(t));
 }
 
 function parTrame(courbe: unknown, a: AudioBuffer, defaut: number, forme: Parameters<typeof valeursParametre>[3]): (t: number) => number {
@@ -318,7 +319,7 @@ export const fiches: FicheAudio[] = ([
       const courbe = ctx.entree(1);
       const n = a.length + Math.round(Math.min(20, Math.max(0.01, valeurMax(t60))) * a.sampleRate);
       const transpositions = estCourbe(courbe)
-        ? Float32Array.from(valeursParametre(courbe, n, f0, {
+        ? float32Depuis(valeursParametre(courbe, n, f0, {
             min: ctx.paramNombre("Fondamentale min", 55), max: ctx.paramNombre("Fondamentale max", 220), ...progressionPour({ unite: "Hz" }),
           }), (f) => f / f0)
         : null;

@@ -5,8 +5,8 @@
 // onze sites écrivaient `2 ** x` ou `10 ** x` et appellent désormais une fonction qui écrit
 // `Math.pow`. La spécification permet aux deux de différer ; V8 les a alignés, et ce cas le MESURE
 // sur les arguments que le dépôt leur donne, au lieu de le croire.
-import { describe, expect, it } from "vitest";
-import { depuisDb, versDb } from "./decibels";
+import { describe, expect, it, vi } from "vitest";
+import { depuisDb, depuisDbParEchantillon, versDb } from "./decibels";
 import { frequenceDeNoteMidi, noteMidiDeFrequence } from "./commun";
 
 describe("décibels", () => {
@@ -45,6 +45,38 @@ describe("décibels", () => {
     for (let n = 0; n <= 127; n++) {
       expect(frequenceDeNoteMidi(n)).toBe(440 * 2 ** ((n - 69) / 12));
       expect(frequenceDeNoteMidi(n + 0.37)).toBe(440 * Math.pow(2, (n + 0.37 - 69) / 12));
+    }
+  });
+});
+
+// LE GEL DE L'« AMPLIFICATEUR », mesuré le 2026-12-21 dans la page d'Electron sur 3 min 56 à 44,1 kHz :
+// `Float32Array.from(decibels, (db) => Math.pow(10, db / 20))` tenait le fil 1,85 s, la boucle 0,25 s. Le témoin est
+// cette écriture d'avant, et la boucle doit en rendre les octets.
+describe("les décibels d'un son, échantillon par échantillon", () => {
+  /** Des paliers, une rampe, un saut, et les valeurs que la puissance traite à part. */
+  const decibels = Float32Array.from([
+    ...Array(300).fill(-6), ...Array.from({ length: 400 }, (_, i) => -60 + i * 0.17), ...Array(50).fill(12.5),
+    0, -0, 0, Number.NaN, Number.NaN, -Infinity, Infinity, -6, -6, 3, -6,
+  ]);
+
+  it("SONT `depuisDb` DE CHAQUE ÉCHANTILLON, au bit près, NaN et infinis compris", () => {
+    const temoin = Float32Array.from(decibels, depuisDb);
+    const r = depuisDbParEchantillon(decibels);
+    expect(r).toBeInstanceOf(Float32Array);
+    expect(r.length).toBe(decibels.length);
+    for (let i = 0; i < r.length; i++) expect(Object.is(r[i], temoin[i]), `échantillon ${i}, ${decibels[i]} dB`).toBe(true);
+  });
+
+  it("UN PALIER NE CALCULE QU'UNE PUISSANCE : un gain constant, le cas sans courbe, n'en calcule qu'une", () => {
+    const puissance = vi.spyOn(Math, "pow");
+    try {
+      depuisDbParEchantillon(new Float32Array(100_000).fill(-6));
+      expect(puissance).toHaveBeenCalledTimes(1);
+      puissance.mockClear();
+      depuisDbParEchantillon([...Array(1000).fill(-6), ...Array(500).fill(3), ...Array(10).fill(-6)]);
+      expect(puissance).toHaveBeenCalledTimes(3);
+    } finally {
+      puissance.mockRestore();
     }
   });
 });

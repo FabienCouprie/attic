@@ -32,6 +32,7 @@
 
 import { analyseSynthese } from "./stft";
 import { versDb, depuisDb } from "./decibels";
+import { float32Depuis } from "./boucle-de-tableau";
 
 export const TAILLE_TRAME = 2048;
 
@@ -355,5 +356,5 @@ export function recalerEnergie(y: Float32Array, reference: Float32Array): Float3
   for (let i = 0; i < reference.length; i++) er += reference[i] * reference[i];
   if (ey <= 1e-20 || er <= 1e-20) return y;
   const g = Math.sqrt(er / ey);
-  return Float32Array.from(y, (v) => v * g);
+  return float32Depuis(y, (v) => v * g);
 }

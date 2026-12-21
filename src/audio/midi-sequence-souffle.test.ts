@@ -137,9 +137,12 @@ describe("le mélange des deux moitiés, par tranches", () => {
     const a = rampe(150_000, 0.013), b = rampe(90_000, 0.029, 1), longueur = 140_000;
     const m = await melangerTampons(a, b, longueur / 44100, new SouffleDeRendu(quiCede().options));
     for (const c of [0, 1]) {
+      // Les canaux lus une fois : sous `node-web-audio-api`, chaque `getChannelData` rend un tableau neuf et coûte
+      // 17 µs, et l'appeler à chaque échantillon faisait durer ce cas 11 s seul, plus de 60 s dans la passe complète.
+      const voieA = a.getChannelData(c), voieB = b.getChannelData(0);
       const attendu = new Float32Array(longueur);
-      for (let i = 0; i < longueur; i++) attendu[i] += a.getChannelData(c)[i];
-      for (let i = 0; i < 90_000; i++) attendu[i] += b.getChannelData(0)[i];
+      for (let i = 0; i < longueur; i++) attendu[i] += voieA[i];
+      for (let i = 0; i < 90_000; i++) attendu[i] += voieB[i];
       expect(memesOctets(m.getChannelData(c), attendu)).toBe(true);
     }
   });

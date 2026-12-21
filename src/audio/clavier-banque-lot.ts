@@ -14,6 +14,7 @@ import { hauteurDuDegre, type Accordage } from "./accordage";
 import { changerTonaliteVoie } from "./effets-spectral";
 import { separerStn } from "./stn";
 import { planZones, type Boucle, type PlanZone } from "./clavier-banque";
+import { float32Depuis } from "./boucle-de-tableau";
 
 /** Comment la zone est transposée depuis la source. Les trois méthodes du composant. */
 export type MethodeBanque = "duree" | "bande" | "attaque";
@@ -87,7 +88,7 @@ export function preparerBanque(o: OptionsLotBanque): PrepareBanque {
   const parties = o.voies.map((v) => separerStn(v));
   return {
     plan,
-    tenu: parties.map((p) => Float32Array.from(p.sinus, (v, i) => v + p.bruit[i])),
+    tenu: parties.map((p) => float32Depuis(p.sinus, (v, i) => v + p.bruit[i])),
     transitoires: parties.map((p) => p.transitoires),
   };
 }

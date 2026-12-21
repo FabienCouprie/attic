@@ -14,6 +14,7 @@ import { vocoder, pitchShift } from "time-stretch";
 import { bornesModulation, reglageModule } from "./effets-aides";
 import { valeurA, valeurUnique } from "../audio/courbe";
 import { etirerParSegmentsVoie, transposerParSegmentsVoie } from "../audio/effets-spectral";
+import { float32Depuis } from "../audio/boucle-de-tableau";
 
 function plage(valeur: number | Float32Array): [number, number] {
   if (typeof valeur === "number") return [valeur, valeur];
@@ -112,7 +113,7 @@ export const fiches: FicheAudio[] = ([
       }
       const factor = typeof tempo === "number"
         ? 1 / tempo
-        : Float32Array.from(tempo, (v) => 1 / Math.max(1e-6, v));
+        : float32Depuis(tempo, (v) => 1 / Math.max(1e-6, v));
       const out = appliquerVocoder(buffer, factor);
       if (typeof tempo === "number") {
         return { valeurs: [out], message: traduire("msg.tempo_x_var_0_var_1_s", tempo.toFixed(2), out.duration.toFixed(1)) };

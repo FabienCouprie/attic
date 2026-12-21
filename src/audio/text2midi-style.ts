@@ -28,6 +28,7 @@ import { encoderRemi } from "./text2midi-encodage";
 import { mesuresDuTokeniseur } from "./text2midi-remi";
 import type { Sequence } from "./sequence";
 import type { Cellule, ModeleDeStyle } from "./text2midi-style-valeur";
+import { float32Depuis } from "./boucle-de-tableau";
 
 // La forme du style vit à part, sans import, pour l'union des valeurs : voir `text2midi-style-valeur.ts`.
 export { estStyleAppris, type ModeleDeStyle } from "./text2midi-style-valeur";
@@ -144,7 +145,7 @@ export function suivreLeStyle(m: ModeleDeStyle, noms: readonly string[]): (jeton
     const distincts = [...new Set(parJeton)];
     const p = loiDuStyle(m, vue.slice(Math.max(0, vue.length - m.ordre + 1)), distincts);
     const logDe = new Map(distincts.map((s, i) => [s, Math.log(p[i])]));
-    return Float32Array.from(parJeton, (s) => logDe.get(s)!);
+    return float32Depuis(parJeton, (s) => logDe.get(s)!);
   };
 }
 

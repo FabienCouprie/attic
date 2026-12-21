@@ -9,6 +9,7 @@
 import { reechantillonnerParLeNavigateur } from "./convertir-frequence";
 import { estCourbe, valeurA, valeurMax, valeurTransformee, valeursParametre } from "./courbe";
 import { intervallesDaccord } from "./qualites-accords";
+import { float32Depuis } from "./boucle-de-tableau";
 
 // ── Vitesse variable ─────────────────────────────────────────────────────────────────────────
 
@@ -35,7 +36,7 @@ export function rapportsDeVitesse(
   const demiTons = estCourbe(courbe)
     ? valeursParametre(courbe, n, transposition, { min: bornee(bornes.min), max: bornee(bornes.max) })
     : new Float32Array(n).fill(bornee(transposition));
-  return Float32Array.from(demiTons, (st) => Math.pow(2, bornee(st) / 12));
+  return float32Depuis(demiTons, (st) => Math.pow(2, bornee(st) / 12));
 }
 
 /** Les positions de lecture dans la source, une par échantillon de sortie. */
