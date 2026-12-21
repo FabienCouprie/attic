@@ -53,7 +53,7 @@ async function rendre<N extends string>(
   const transposition = Math.round(lu.paramNombre("Transposition", 0));
   const notes = lignes.flatMap((l) => appliquerPiste(l, transposition, VELOCITE_MAX, VELOCITE_MAX))
     .filter((e) => e.hauteur !== null).map((e) => ({ tic: e.tic, tics: e.tics, hauteur: e.hauteur!, velocite: e.velocite }));
-  const octets = morceauEnMidi(notes, { ticsParTemps: h.ticsParTemps, tics: h.tics, tempo: h.tempo, tempsParMesure: h.tempsParMesure });
+  const octets = morceauEnMidi(notes, { ticsParTemps: h.ticsParTemps, tics: h.tics, tempo: h.tempo, tempsParMesure: h.tempsParMesure, ternaire: h.ternaire });
   const fichier = await appliquerInstrumentMidi(new File([octets], nom, { type: "audio/midi" }), lu.paramNombre("Instrument", 0));
   const n = lignes.length;
   const message = en

@@ -7,6 +7,7 @@
 //   - le tempo et la mesure ;
 //   - LA RÉSOLUTION EST LA GRILLE DU MORCEAU : un fichier à 4 tics par temps a une noire de 4 tics.
 //     C'est la grille sur laquelle les voix posent leurs motifs, et elle voyage avec l'harmonie.
+//     Un temps ternaire est une noire pointée, dont `soundhelix-mesure.ts` tire la noire du fichier.
 //
 // LES HAUTEURS se comptent depuis le do central, 60 : la tonalité du morceau se choisit plus loin,
 // par une transposition, comme SoundHelix le fait (décision D6). La fin de piste tombe à la fin du
@@ -22,6 +23,7 @@ import { comparerEvenementsMidi } from "./midi-ordre";
 import { symboleDesNotes } from "./symboles-accords";
 import type { AccordSH } from "./soundhelix-accords";
 import type { HarmonieSH } from "./soundhelix-harmonie";
+import { enteteDeMesure, type MesureDuMorceau, ticsParNoire } from "./soundhelix-mesure";
 
 /** La hauteur MIDI du do central de SoundHelix, son 0. */
 export const DO_CENTRAL_MIDI = 60;
@@ -32,23 +34,15 @@ export const MARQUEUR_SECTION = "section";
 /** La vélocité des accords de l'harmonie, de 1 à 127. */
 export const VELOCITE_HARMONIE = 80;
 
-export interface OptionsMidiHarmonie {
-  tempo: number;
-  tempsParMesure: number;
-  ticsParTemps: number;
-}
-
 /** Un événement à son tic absolu, avant le calcul des écarts. */
 type Pose = { tick: number; evt: MidiEvent };
 
 const velociteDe = (e: MidiEvent) => (e.type === "noteOn" || e.type === "noteOff" ? e.velocity : undefined);
 
 /** Le fichier MIDI de l'harmonie, à la résolution du morceau. */
-export function harmonieEnMidi(h: HarmonieSH, o: OptionsMidiHarmonie): Uint8Array<ArrayBuffer> {
+export function harmonieEnMidi(h: HarmonieSH, o: MesureDuMorceau): Uint8Array<ArrayBuffer> {
   const poses: Pose[] = [
-    { tick: 0, evt: { deltaTime: 0, meta: true, type: "setTempo", microsecondsPerBeat: Math.round(60_000_000 / o.tempo) } },
-    { tick: 0, evt: { deltaTime: 0, meta: true, type: "timeSignature", numerator: o.tempsParMesure, denominator: 4,
-      metronome: 24, thirtyseconds: 8 } },
+    ...enteteDeMesure(o).map((evt): Pose => ({ tick: 0, evt })),
     ...h.sections.map((tick): Pose => ({ tick, evt: { deltaTime: 0, meta: true, type: "marker", text: MARQUEUR_SECTION } })),
   ];
   for (const a of h.accords) {
@@ -68,7 +62,7 @@ export function harmonieEnMidi(h: HarmonieSH, o: OptionsMidiHarmonie): Uint8Arra
     return { ...evt, deltaTime };
   });
   piste.push({ deltaTime: Math.max(0, h.tics - avant), meta: true, type: "endOfTrack" });
-  return new Uint8Array(writeMidi({ header: { format: 0, numTracks: 1, ticksPerBeat: o.ticsParTemps }, tracks: [piste] }));
+  return new Uint8Array(writeMidi({ header: { format: 0, numTracks: 1, ticksPerBeat: ticsParNoire(o) }, tracks: [piste] }));
 }
 
 /** Le symbole usuel d'un accord de SoundHelix : `Am`, `F/A`, `E7/G#`. */

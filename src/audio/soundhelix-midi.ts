@@ -1,9 +1,10 @@
 // audio/soundhelix-midi.ts — Le MIDI des nœuds de SoundHelix : écrire un morceau à sa grille, et
 // relire l'harmonie qu'un autre nœud a écrite.
 //
-// LA GRILLE VOYAGE AVEC LE FICHIER : sa résolution est le nombre de tics par temps du morceau. Une
+// LA GRILLE VOYAGE AVEC LE FICHIER : sa résolution est le nombre de tics par noire du morceau. Une
 // harmonie écrite à 4 tics par temps a une noire de 4 tics, et toute voix qui la lit pose ses motifs
-// sur cette grille-là (décision D3 du chantier SoundHelix, 2026-11-28).
+// sur cette grille-là (décision D3 du chantier SoundHelix, 2026-11-28). En 6/8 et en 12/8 le temps est
+// une noire pointée : `soundhelix-mesure.ts` passe des temps du morceau aux noires du fichier.
 //
 // LES HAUTEURS se comptent depuis le do central, 60 : le 0 de SoundHelix. La tonalité du morceau se
 // choisit plus loin, par une transposition (décision D6).
@@ -15,6 +16,7 @@ import { writeMidi, type MidiEvent } from "midi-file";
 import { parseMidi } from "./lire-midi";
 import { comparerEvenementsMidi } from "./midi-ordre";
 import { DO_CENTRAL_MIDI, MARQUEUR_SECTION } from "./soundhelix-harmonie-midi";
+import { enteteDeMesure, type MesureDuMorceau, mesureLue, type SignatureLue, ticsParNoire } from "./soundhelix-mesure";
 
 export { DO_CENTRAL_MIDI, MARQUEUR_SECTION };
 
@@ -32,12 +34,9 @@ export interface NotePosee {
   velocite: number;
 }
 
-export interface Morceau {
-  ticsParTemps: number;
+export interface Morceau extends MesureDuMorceau {
   /** La longueur, en tics : la fin de piste y tombe. */
   tics: number;
-  tempo: number;
-  tempsParMesure: number;
   /** Le premier tic de chaque section ; ne s'écrivent en marqueurs que si on les donne. */
   sections?: readonly number[];
 }
@@ -49,9 +48,7 @@ const velociteDe = (e: MidiEvent) => (e.type === "noteOn" || e.type === "noteOff
 /** Un fichier MIDI d'une piste, à la grille du morceau, les notes sur le canal donné. */
 export function morceauEnMidi(notes: readonly NotePosee[], m: Morceau, canal = 0): Uint8Array<ArrayBuffer> {
   const poses: Pose[] = [
-    { tick: 0, evt: { deltaTime: 0, meta: true, type: "setTempo", microsecondsPerBeat: Math.round(60_000_000 / m.tempo) } },
-    { tick: 0, evt: { deltaTime: 0, meta: true, type: "timeSignature", numerator: m.tempsParMesure, denominator: 4,
-      metronome: 24, thirtyseconds: 8 } },
+    ...enteteDeMesure(m).map((evt): Pose => ({ tick: 0, evt })),
     ...(m.sections ?? []).map((tick): Pose => ({ tick, evt: { deltaTime: 0, meta: true, type: "marker", text: MARQUEUR_SECTION } })),
   ];
   for (const n of notes) {
@@ -72,7 +69,7 @@ export function morceauEnMidi(notes: readonly NotePosee[], m: Morceau, canal = 0
     return { ...evt, deltaTime };
   });
   piste.push({ deltaTime: Math.max(0, m.tics - avant), meta: true, type: "endOfTrack" });
-  return new Uint8Array(writeMidi({ header: { format: 0, numTracks: 1, ticksPerBeat: m.ticsParTemps }, tracks: [piste] }));
+  return new Uint8Array(writeMidi({ header: { format: 0, numTracks: 1, ticksPerBeat: ticsParNoire(m) }, tracks: [piste] }));
 }
 
 /** Un accord relu : son tic, sa durée, ses hauteurs triées depuis le do central. */
@@ -91,9 +88,8 @@ export interface HarmonieLue extends Required<Morceau> {
 /** Relit une harmonie : la grille, la longueur, le tempo, la mesure, les sections, les accords. */
 export function lireHarmonie(octets: Uint8Array): HarmonieLue {
   const midi = parseMidi(octets);
-  const ticsParTemps = midi.header.ticksPerBeat ?? 480;
-  let tempo = 120;
-  let tempsParMesure = 4;
+  let noiresParMinute = 120;
+  let signature: SignatureLue | null = null;
   let tics = 0;
   const sections: number[] = [];
   const departs = new Map<number, number[]>();
@@ -102,8 +98,8 @@ export function lireHarmonie(octets: Uint8Array): HarmonieLue {
     let premierTempo = true;
     for (const e of piste) {
       tick += e.deltaTime;
-      if (e.type === "setTempo" && premierTempo) { tempo = 60_000_000 / e.microsecondsPerBeat; premierTempo = false; }
-      if (e.type === "timeSignature") tempsParMesure = e.numerator;
+      if (e.type === "setTempo" && premierTempo) { noiresParMinute = 60_000_000 / e.microsecondsPerBeat; premierTempo = false; }
+      if (e.type === "timeSignature") signature = e;
       if (e.type === "marker" && e.text === MARQUEUR_SECTION && !sections.includes(tick)) sections.push(tick);
       if (e.type === "noteOn" && e.velocity > 0) departs.set(tick, [...(departs.get(tick) ?? []), e.noteNumber - DO_CENTRAL_MIDI]);
       if (e.type === "noteOff" || e.type === "endOfTrack") tics = Math.max(tics, tick);
@@ -125,5 +121,5 @@ export function lireHarmonie(octets: Uint8Array): HarmonieLue {
     }
     return trouve ? trouve.hauteurs : null;
   };
-  return { ticsParTemps, tics, tempo, tempsParMesure, sections, accords, accordAuTic };
+  return { ...mesureLue(midi.header.ticksPerBeat ?? 480, noiresParMinute, signature), tics, sections, accords, accordAuTic };
 }

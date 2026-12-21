@@ -109,7 +109,7 @@ export const fiches: FicheAudio[] = ([
         const ligne = rendreMelodie({ harmonie: h, motif, segments, melodiesParSection: melodies, min: Math.min(bas, haut), max: Math.max(bas, haut), pas, aleatoire, gamme, tonique });
         const notes = appliquerPiste(ligne, Math.round(ctx.paramNombre("Transposition", 0)), Math.round(ctx.paramNombre("Vélocité", 100) * 10), VELOCITE_MAX)
           .filter((e) => e.hauteur !== null).map((e) => ({ tic: e.tic, tics: e.tics, hauteur: e.hauteur!, velocite: e.velocite }));
-        const octets = morceauEnMidi(notes, { ticsParTemps: h.ticsParTemps, tics: h.tics, tempo: h.tempo, tempsParMesure: h.tempsParMesure });
+        const octets = morceauEnMidi(notes, { ticsParTemps: h.ticsParTemps, tics: h.tics, tempo: h.tempo, tempsParMesure: h.tempsParMesure, ternaire: h.ternaire });
         const fichier = await appliquerInstrumentMidi(new File([octets], "melodie.mid", { type: "audio/midi" }), ctx.paramNombre("Instrument", 0));
         const message = en
           ? `${notes.length} notes${segments ? ` · voice « ${nomVoix} »` : ""} · seed ${graine}`

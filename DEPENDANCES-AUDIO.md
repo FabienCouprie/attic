@@ -9,7 +9,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 
 - **rendu** : 32 · ne peut pas aller dans un worker, mais ne fige pas
 - **récipient** : 109 · fige, transposable après extraction d'un cœur par voie
-- **pur** : 419 · transposable tel quel
+- **pur** : 420 · transposable tel quel
 
 | module | classe | marqueur |
 | --- | --- | --- |
@@ -487,6 +487,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | soundhelix-harmonie.ts | pur | — |
 | soundhelix-masque.ts | pur | — |
 | soundhelix-melodie.ts | pur | — |
+| soundhelix-mesure.ts | pur | — |
 | soundhelix-midi.ts | pur | — |
 | soundhelix-motifs.ts | pur | — |
 | soundhelix-recherche.ts | pur | — |

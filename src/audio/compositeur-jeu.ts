@@ -96,10 +96,12 @@ export async function notesDuRole(jeu: Jeu, g: GrapheBati, role: string): Promis
   // LE TEMPO QUE LE FICHIER PORTE, EN MICROSECONDES ENTIÈRES PAR NOIRE (476 190 pour 126), et non le
   // tempo exact : compté avec ce dernier, l'écart grandissait avec le morceau, 0,24 ms au bout de 128
   // mesures, et une note du premier temps se lisait à 3,999 (relevé le 2026-12-01, décision F1).
-  const usParNoire = Math.round(60_000_000 / tempo);
+  // En 6/8 et en 12/8 un temps est une noire et demie, et c'est la noire que le fichier arrondit.
+  const noires = g.noeuds.find((n) => n.cle === "harmonie")?.parametres["Division du temps"] === "ternaire" ? 1.5 : 1;
+  const usParTemps = noires * Math.round(60_000_000 / (tempo * noires));
   const notes = cle ? await notesDuMidi(jeu.valeurs.get(cle)?.[0]) : null;
   return (notes ?? [])
-    .map((x) => ({ temps: Math.round(((x.debut * 1_000_000) / usParNoire) * 1000) / 1000, hauteur: x.note }))
+    .map((x) => ({ temps: Math.round(((x.debut * 1_000_000) / usParTemps) * 1000) / 1000, hauteur: x.note }))
     .sort((a, b) => a.temps - b.temps || a.hauteur - b.hauteur);
 }
 

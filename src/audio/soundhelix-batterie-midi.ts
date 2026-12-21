@@ -9,6 +9,7 @@
 import { writeMidi, type MidiEvent } from "midi-file";
 import { parseMidi } from "./lire-midi";
 import { comparerEvenementsMidi } from "./midi-ordre";
+import { enteteDeMesure, type MesureDuMorceau, ticsParNoire } from "./soundhelix-mesure";
 import { velociteMidi } from "./soundhelix-midi";
 import { placerAuGroove, type NoteBatterie } from "./soundhelix-batterie";
 
@@ -19,7 +20,6 @@ import { placerAuGroove, type NoteBatterie } from "./soundhelix-batterie";
  */
 export const millieme = (velocite: number): number => Math.ceil(((velocite - 1) * 999) / 126) + 1;
 
-/** Les notes d'un fichier, toutes pistes et tous canaux, ramenées à la grille de `ticsParTemps` par temps. */
 /**
  * Le kit qu'un fichier de batterie désigne : le dernier changement de programme du canal 10, 0 sans lui.
  * LOT L2 DU 2026-11-29 : un motif conditionnel le recopie dans le fichier qu'il récrit, pour que le kit
@@ -33,9 +33,13 @@ export function kitDuFichierBatterie(octets: Uint8Array): number {
   return kit;
 }
 
-export function notesDuFichierBatterie(octets: Uint8Array, ticsParTemps: number): NoteBatterie[] {
+/**
+ * Les notes d'un fichier, toutes pistes et tous canaux, ramenées à une grille de `parNoire` tics par
+ * noire : la noire est ce que deux fichiers ont en commun, quel que soit le temps de leur mesure.
+ */
+export function notesDuFichierBatterie(octets: Uint8Array, parNoire: number): NoteBatterie[] {
   const midi = parseMidi(octets);
-  const echelle = ticsParTemps / (midi.header.ticksPerBeat ?? 480);
+  const echelle = parNoire / (midi.header.ticksPerBeat ?? 480);
   const out: NoteBatterie[] = [];
   for (const piste of midi.tracks) {
     let tick = 0;
@@ -104,11 +108,8 @@ export function grooverMidi(octets: Uint8Array, groove: readonly number[], ticsP
 }
 
 /** Les notes de batterie en fichier, sur le canal 10, à la grille et au tempo donnés. */
-export function batterieEnMidi(notes: readonly NoteBatterie[], m: { ticsParTemps: number; tics: number; tempo: number; tempsParMesure: number }): Uint8Array<ArrayBuffer> {
-  const poses: { tick: number; evt: MidiEvent }[] = [
-    { tick: 0, evt: { deltaTime: 0, meta: true, type: "setTempo", microsecondsPerBeat: Math.round(60_000_000 / m.tempo) } },
-    { tick: 0, evt: { deltaTime: 0, meta: true, type: "timeSignature", numerator: m.tempsParMesure, denominator: 4, metronome: 24, thirtyseconds: 8 } },
-  ];
+export function batterieEnMidi(notes: readonly NoteBatterie[], m: MesureDuMorceau & { tics: number }): Uint8Array<ArrayBuffer> {
+  const poses: { tick: number; evt: MidiEvent }[] = enteteDeMesure(m).map((evt) => ({ tick: 0, evt }));
   for (const n of notes) {
     const velocity = velociteMidi(n.velocite);
     if (velocity <= 0 || n.tics <= 0 || n.hauteur < 0 || n.hauteur > 127) continue;
@@ -121,5 +122,5 @@ export function batterieEnMidi(notes: readonly NoteBatterie[], m: { ticsParTemps
   let avant = 0;
   const piste: MidiEvent[] = poses.map(({ tick, evt }) => { const d = tick - avant; avant = tick; return { ...evt, deltaTime: d }; });
   piste.push({ deltaTime: Math.max(0, m.tics - avant), meta: true, type: "endOfTrack" });
-  return new Uint8Array(writeMidi({ header: { format: 0, numTracks: 1, ticksPerBeat: m.ticsParTemps }, tracks: [piste] }));
+  return new Uint8Array(writeMidi({ header: { format: 0, numTracks: 1, ticksPerBeat: ticsParNoire(m) }, tracks: [piste] }));
 }

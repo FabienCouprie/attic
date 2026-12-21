@@ -56,8 +56,8 @@ export interface Catalogue {
   canoniserChoix(p: ParametreDef, valeur: string): string | number;
 }
 
-/** Un écart entre la lecture et le graphe bâti, dit dans les deux langues. */
-export interface Ecart { fr: string; en: string }
+/** Un écart entre la lecture et le graphe bâti, dit dans les deux langues ; `auMessage`, dit en clair dans le message du nœud. */
+export interface Ecart { fr: string; en: string; auMessage?: true }
 
 export interface NoeudBati {
   cle: string;
