@@ -85,11 +85,15 @@ function clonerEpingle(amont, dossier) {
 /**
  * L'archive que l'amont publie lui-même, dépliée dans le dossier de travail.
  *
- * TOUS LES AMONTS NE SE COMPILENT PAS, ET CELUI QUI PUBLIE SES BINAIRES N'A PAS À L'ÊTRE. audio.cpp
- * livre une archive par plateforme et par dos de calcul ; la recompiler demanderait le kit Vulkan et
- * rendrait un exécutable différent du leur, donc non comparable au nôtre. On prend donc le leur,
- * épinglé à son étiquette et vérifié par empreinte, et on le republie sur la release `assets` comme
+ * TOUS LES AMONTS NE SE COMPILENT PAS, ET CELUI QUI PUBLIE SES BINAIRES N'A PAS À L'ÊTRE.
+ * stable-diffusion.cpp livre une archive par plateforme et par dos de calcul. On prend donc la sienne,
+ * épinglée à son étiquette et vérifiée par empreinte, et on la republie sur la release `assets` comme
  * tout le reste : rien ne se télécharge chez un tiers à l'installation.
+ *
+ * AUDIO.CPP EN EST SORTI LE 2026-12-21, SOUS WINDOWS COMME SOUS LINUX. Son archive Windows était compilée
+ * pour le processeur de la machine de l'amont : elle employait l'AVX-512, et mourait au premier calcul
+ * sur le processeur d'un i7-10875H. Compilé ici avec toutes les variantes de processeur, ggml choisit la
+ * sienne au lancement. Voir `bin/audiocpp/README.md`.
  */
 async function recupererAmont(outil, ici, travail) {
   const a = ici.amontAsset;
@@ -156,7 +160,8 @@ async function construire(ids) {
     // UN FICHIER EMPRUNTÉ VIENT DU DOSSIER D'UN AUTRE OUTIL, déjà construit. stable-diffusion.cpp
     // publie ses binaires sans le runtime de Microsoft qu'ils appellent, et audio.cpp le livre : sur
     // une machine sans redistribuable Visual C++, le moteur ne démarrerait pas. Mesuré avec ces DLL
-    // en 14.44 à côté de lui : il démarre, et rend une image identique au bit près.
+    // en 14.44 à côté de lui : il démarre, et rend une image identique au bit près. Audio.cpp, compilé
+    // ici depuis le 2026-12-21, prend les siennes au redistribuable du compilateur, 14.51 à cette date.
     const emprunte = (f) => {
       if (!ici.emprunts?.fichiers.includes(f)) return null;
       const preteur = manifeste.outils.find((o) => o.id === ici.emprunts.depuis);
