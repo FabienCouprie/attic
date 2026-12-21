@@ -37,6 +37,7 @@ import { configurerFavoris } from "./ui/favoris";
 import { declarerGenresParametre } from "./ui/widgets-parametre";
 import { declarerOptionsMachine } from "./ui/options-machine";
 import { PREFIXE_CARTE, cartesDeLaMachine } from "./plugins/parametre-calcul";
+import { modelesDeLaMachine, PREFIXE_MODELE } from "./plugins/modeles-sur-disque";
 import { SelecteurInstrumentSF2 } from "./vues-domaine/SelecteurInstrumentSF2";
 // LES VUES DE NŒUD DU DOMAINE, déclarées par l'effet de bord de cet import. Le shell ne connaît
 // aucune vue : `ui/registre-vues.ts` est vide tant que personne n'a déclaré, et `AtelierNode` ne
@@ -74,6 +75,8 @@ declarerGenresParametre({
 // LES CARTES DE LA MACHINE, que le réglage « Calcul » des nœuds DirectML offre par leur nom. Le shell
 // ne sait pas ce qu'est une carte : il demande au préfixe, et le domaine répond ici.
 declarerOptionsMachine({ [PREFIXE_CARTE]: cartesDeLaMachine });
+// LES MODÈLES APPRIS DU RÉPERTOIRE DE TRAVAIL, que « Modèle appris » offre par leur nom.
+declarerOptionsMachine({ [PREFIXE_MODELE]: modelesDeLaMachine }, { vivantes: true });
 
 // CE QUE LE MOTEUR D'EXÉCUTION DEMANDE AU DOMAINE SUR LES VALEURS PRODUITES. Six fonctions audio
 // étaient importées par `ui/hooks/useExecutionGraphe.ts`, sur le chemin d'exécution de tous les

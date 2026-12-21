@@ -198,7 +198,7 @@ describe("terminerSurArret", () => {
 
 describe("aucun nœud à worker gardé n'oublie l'arrêt", () => {
   // Ceux qui terminent leur worker par leur propre chemin, lu et éprouvé dans leurs cas.
-  const PAR_LEUR_CHEMIN = ["hors-fil.ts", "hors-lot.ts", "magenta.ts", "onnx-hors-fil.ts"];
+  const PAR_LEUR_CHEMIN = ["hors-fil.ts", "hors-lot.ts", "magenta.ts", "mener-apprentissage.ts", "onnx-hors-fil.ts"];
 
   it("chaque fichier qui pose le garde-fou termine aussi son worker", () => {
     const dossier = "src/plugins";

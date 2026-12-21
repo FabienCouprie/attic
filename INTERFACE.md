@@ -18,7 +18,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 - **Lecteur générique** : `non` veut dire qu'une vue de ce composant déclare porter elle-même un
   moyen d'écouter, et que le nœud retire donc le sien.
 
-**589 composants**, dont **108** avec une vue propre et **12** sans lecteur générique.
+**600 composants**, dont **113** avec une vue propre et **12** sans lecteur générique.
 
 ## Les composants habillés d'une vue
 
@@ -26,6 +26,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Accord mets-musique | `accord-mets-musique` | VueAccordMets | — | 240 × 162 | non | oui | non |
 | Analyseur de spectre | `analyseur-spectre` | VueSpectre | — | 420 × 300 | non | oui | non |
+| Apprentissage | `apprentissage` | VueCourbesDuModele | — | 380 × 400 | non | oui | non |
 | Arbre rythmique | `arbre-rythmique` | ArbreRythmiqueVue | — | 620 × 280 | non | oui | non |
 | Attracteur / IFS | `attracteur-ifs` | VueAttracteurIFS | — | 320 × 480 | oui | oui | non |
 | Banque SFZ | `banque-sfz` | — | VueBanqueSfz | 240 × 140 | non | oui | non |
@@ -55,6 +56,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 | Coordonnées sur carte | `coordonnees-sur-carte` | VueCoordonneesSurCarte | — | 240 × 140 | non | oui | non |
 | Couleur → Son IA | `couleur-suno-ia` | VueCouleurSunoIA | — | 300 × 260 | non | oui | non |
 | Courbe libre | `courbe-libre` | CourbeLibreVue | — | 300 × 240 | non | oui | non |
+| Décrire un corpus | `decrire-corpus` | VueDescriptionCorpus | — | 340 × 420 | non | oui | non |
 | Démonstration | `demonstration` | — | VueDemonstration | 240 × 118 | non | oui | non |
 | Détecteur d'accords | `detecteur-accords` | VueDetecteurAccords | — | 320 × 340 | non | oui | oui |
 | Écrire les métadonnées | `ecrire-metadonnees-audio` | VueDepotAudio + VueFichierEnregistrable | — | 240 × 118 | non | oui | non |
@@ -63,6 +65,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 | Entrée image | `entree-image` | VueUploadImage + VueRenduImage | — | 320 × 320 | oui | oui | non |
 | Entrée PDF | `entree-pdf` | VueUploadPdf | — | 240 × 118 | non | oui | non |
 | Enveloppe ADSR | `enveloppe-adsr` | VueADSR | — | 420 × 300 | non | oui | non |
+| Éprouver un modèle | `eprouver-modele` | VueBilanDuModele | — | 360 × 400 | non | oui | non |
 | Explorateur musique | `explorateur-musique` | VueExplorateur | — | 240 × 118 | non | non | non |
 | Extrait vidéo | `extrait-video` | VueExtraitVideo | — | 480 × 420 | non | oui | non |
 | Film de l'application | `film-application` | — | VueFilmApplication | 240 × 118 | non | oui | non |
@@ -82,6 +85,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 | Maquette | `maquette` | VueMontage | — | 560 × 380 | non | non | non |
 | Mélange SoundFont | `melange-soundfont` | MelangeSoundFontVue | — | 300 × 430 | non | non | non |
 | Métadonnées audio | `metadonnees-audio` | VueUploadAudio | — | 240 × 118 | non | non | non |
+| Modèle appris | `modele-appris` | VueCourbesDuModele | — | 380 × 400 | non | oui | non |
 | Modifier le texte | `modifier-texte` | VueModifierTexte | — | 300 × 280 | non | oui | non |
 | Montage | `montage` | VueMontage | — | 560 × 420 | non | non | non |
 | Montage vidéo | `montage-video` | VueMontageVideo | — | 520 × 560 | non | oui | non |
@@ -90,6 +94,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 | Oscillateur | `oscillateur` | VueOscillo | — | 420 × 340 | non | oui | non |
 | Parcours | `parcours` | Parcours | — | 400 × 430 | non | oui | non |
 | Parfum → motif | `parfum-motif` | VueGout | — | 240 × 162 | non | oui | non |
+| Partager un corpus | `partager-corpus` | VuePartageCorpus | — | 340 × 460 | non | oui | non |
 | Partition guitare | `partition-guitare` | VueGravure | — | 420 × 320 | non | oui | non |
 | Partition piano | `partition-piano` | VueGravure | — | 420 × 320 | non | oui | non |
 | Partition gravée | `partition-verovio` | VueGravure | — | 420 × 320 | non | oui | non |
@@ -246,6 +251,7 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Color Looper | `color-looper` | 240 × 140 |
 | Composer un MIDI | `composer-midi` | 240 × 140 |
 | Composer un MIDI (SkyTNT) | `composer-midi-skytnt` | 240 × 118 |
+| Composer avec un modèle | `composer-modele` | 240 × 140 |
 | Composer un plan | `composer-plan` | 240 × 184 |
 | Composer à la SoundHelix | `composer-soundhelix` | 240 × 184 |
 | Compresseur | `compresseur` | 240 × 228 |
@@ -260,8 +266,9 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Écrire un contrepoint | `contrepoint-solveur` | 240 × 162 |
 | Convertir une voix | `convertir-voix` | 240 × 140 |
 | Convolution de deux sons | `convolution-deux-sons` | 240 × 162 |
+| Corpus d'exercice | `corpus-exercice` | 240 × 118 |
 | Fabriquer un corpus (début) | `corpus-fabriquer-debut` | 240 × 184 |
-| Fabriquer un corpus (fin) | `corpus-fabriquer-fin` | 240 × 140 |
+| Fabriquer un corpus (fin) | `corpus-fabriquer-fin` | 240 × 184 |
 | Correction de hauteur | `correction-hauteur` | 240 × 140 |
 | Correction du pleurage | `correction-pleurage` | 240 × 140 |
 | Couleur RGB | `couleur-rgb` | 240 × 118 |
@@ -311,6 +318,7 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Écoute binaurale | `ecoute-binaurale` | 240 × 118 |
 | Écrans (Xenakis) | `ecrans-xenakis` | 240 × 140 |
 | Écrire une chanson | `ecrire-chanson` | 240 × 140 |
+| Écrire un corpus étiqueté | `ecrire-corpus-etiquete` | 240 × 118 |
 | Édition ABC par LLM | `edition-abc-llm` | 240 × 140 |
 | Égaliseur paramétrique | `egaliseur-parametrique` | 240 × 118 |
 | Enregistreur | `enregistreur-audio` | 240 × 118 |
@@ -398,6 +406,7 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Limiteur | `limiteur` | 240 × 184 |
 | Limiteur à crête vraie | `limiteur-crete-vraie` | 240 × 118 |
 | Lire un corpus | `lire-corpus` | 240 × 140 |
+| Lire un corpus étiqueté | `lire-corpus-etiquete` | 240 × 140 |
 | Lire une partition | `lire-partition` | 240 × 162 |
 | Lire un SoundFont | `lire-soundfont` | 240 × 118 |
 | Magenta Continuation | `magenta-continuation` | 240 × 118 |
@@ -430,6 +439,7 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | MIDI → ABC | `midi-vers-abc` | 240 × 140 |
 | MIDI → séquence | `midi-vers-sequence` | 240 × 162 |
 | Miroir d'inversion | `miroir-inversion` | 240 × 118 |
+| Modèle à blanc | `modele-a-blanc` | 240 × 118 |
 | Grave en mono | `mono-grave` | 240 × 118 |
 | Montage par grains | `montage-grains` | 240 × 140 |
 | Morphing spectral | `morphing-spectral` | 240 × 162 |
@@ -517,6 +527,7 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Retard granulaire | `retard-granulaire` | 240 × 228 |
 | Retard spectral | `retard-spectral` | 240 × 162 |
 | Retoucher une chanson | `retoucher-chanson` | 240 × 162 |
+| Réunir des corpus | `reunir-corpus` | 240 × 140 |
 | Réunir des voix | `reunir-voix` | 240 × 162 |
 | Réverbération fractale | `reverb-fractale` | 240 × 118 |
 | Reverb Progressive | `reverb-progressive` | 240 × 118 |

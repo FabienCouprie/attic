@@ -68,6 +68,12 @@ export interface ContexteExecution<TValeur, TRuntime, TNom extends string = stri
   paramNombre(nom: TNom, defaut: number): number;
   paramTexte(nom: TNom, defaut: string): string;
   onProgress: (msg: string) => void;
+  // CE QUE LE CALCUL VOIT EN CHEMIN, pour la vue de ce nœud : les courbes d'un apprentissage. Des données
+  // simples, qui traversent un `postMessage`. La vue les lit par `useEnDirect` (`ui/en-direct.ts`) jusqu'à
+  // ce que le nœud rende son `affichage`. Sans effet une fois le run arrêté.
+  //
+  // FACULTATIF : un banc qui ne le fournit pas laisse le calcul se faire sans rien montrer.
+  montrer?: (donnees: Readonly<Record<string, unknown>>) => void;
   // Signal d'annulation du run courant (posé par le moteur si l'utilisateur
   // réinitialise un nœud pendant qu'il tourne — cf. useExecutionGraphe.ts).
   // Optionnel : la plupart des plugins sont assez rapides pour l'ignorer sans

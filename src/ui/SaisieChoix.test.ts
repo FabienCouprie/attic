@@ -66,8 +66,22 @@ describe("la liste d'un choix", () => {
     declarerOptionsMachine({ "absente:": async () => [{ valeur: "absente:Carte A", libelle: "Carte A" }] });
     const m = await monter(avecPrefixe("absente:"), "absente:Carte Z");
     expect(m.select.value).toBe("absente:Carte Z");
-    expect(m.options.at(-1)).toEqual(["absente:Carte Z", "Carte Z — absente de cette machine"]);
+    expect(m.options.at(-1)).toEqual(["absente:Carte Z", "Carte Z — introuvable sur cette machine"]);
     await m.demonter();
+  });
+
+  it("UNE LISTE VIVANTE SE REDEMANDE À CHAQUE OUVERTURE, et les autres une seule fois", async () => {
+    let appels = 0;
+    const compter = (prefixe: string) => async () => [{ valeur: `${prefixe}${++appels}`, libelle: String(appels) }];
+    declarerOptionsMachine({ "vive:": compter("vive:") }, { vivantes: true });
+    declarerOptionsMachine({ "fixe:": compter("fixe:") });
+    const vues = [];
+    for (const prefixe of ["vive:", "vive:", "fixe:", "fixe:"]) {
+      const m = await monter(avecPrefixe(prefixe), undefined);
+      vues.push(m.options.at(-1)![0]);
+      await m.demonter();
+    }
+    expect(vues).toEqual(["vive:1", "vive:2", "fixe:3", "fixe:3"]);
   });
 
   it("UNE SOURCE QUI ÉCHOUE N'AJOUTE RIEN, et ne fait pas tomber la liste", async () => {

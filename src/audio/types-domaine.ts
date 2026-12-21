@@ -18,6 +18,7 @@ import type { PluginDef, ContexteExecution } from "../core";
 import type { Accordage } from "./accordage";
 import type { Corpus } from "./corpus";
 import type { ModeleHarmonique } from "./modele-harmonique";
+import type { ModeleMidi } from "./apprentissage/modele-valeur";
 import type { ModeleDeStyle } from "./text2midi-style-valeur";
 import type { Cercle, Suite } from "./cercle";
 import type { Banque } from "./clavier-banque";
@@ -74,6 +75,7 @@ export type ValeurAudio =
   | Corpus
   | ModeleHarmonique
   | ModeleDeStyle
+  | ModeleMidi
   | SoundFontAttic
   | null;
 

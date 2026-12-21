@@ -327,6 +327,7 @@ export const DOMAINES: Domaine[] = [
       { ou: "stn-sinus-transitoires-bruit·Fenêtre transitoires", raison: "la seconde passe doit être courte, une attaque se dilue dans une fenêtre longue : au-delà de 1024 points, elle rejoindrait la première passe" },
       { ou: "masquage·Finesse", raison: "sous 1024 points, une case de la transformée dépasse à 88,2 ou 96 kHz la centaine de hertz des bandes critiques les plus graves, et jusqu'à quatre d'entre elles restent vides ; compté pour chaque fréquence de travail" },
       { ou: "continuation-spectrale-ar·FFT", raison: "le modèle autorégressif apprend une matrice pleine de Historique × bins vers bins, qui pèse au carré du nombre de bins : à 8192 points et 32 trames, ses seuls poids font 2,1 Go avant les moments d'Adam" },
+      { ou: "modele-a-blanc·Contexte", raison: "un nombre de signes que le modèle garde en mémoire, et non une fenêtre d'analyse : la carte calcule l'attention de chaque signe à tous les autres, donc seize fois plus à 4096 qu'à 1024" },
     ],
   },
   {
@@ -554,7 +555,8 @@ export const DOMAINES: Domaine[] = [
     // sans que rien ne le dise.
     // PUIS DE SIX À SEPT, SANS QUE RIEN N'EMPIRE : la septième est la paire français et anglais de
     // cinq réglages, que le seuil de trois cachait.
-    formesAssumees: 7,
+    // PUIS HUIT : « Décrire un corpus » offre la même paire précédée d'« Automatique », la langue du corpus.
+    formesAssumees: 8,
     pourquoi: "chaque composant est borné par les langues que SON modèle tient, et chacun l'écrit à côté de sa liste, la paire français et anglais de cinq réglages comprise ; les NOMS, eux, viennent d'une table unique depuis que six d'entre eux les recopiaient",
     remede: "déclarer une table centrale des noms de langue, chaque composant n'offrant que les codes que SON modèle tient",
     // CHAQUE COUPE EST CELLE DU MODÈLE, que la documentation du réglage dit à l'écran.
@@ -573,8 +575,7 @@ export const DOMAINES: Domaine[] = [
         "tts-mms·Langue"),
       ...coupesPour("un modèle dédié par langue, et le dépôt n'en fournit que pour le français et l'anglais",
         "couper-aux-mots·Langue", "vosk-asr·Langue", "sous-titres-srt·Langue", "parole-vers-sequence·Langue", "chanter-melodie·Langue"),
-      ...coupesPour("les paroles se tirent de lexiques écrits pour le français et l'anglais, et pour eux seuls",
-        "generateur-paroles·Langue"),
+      ...coupesPour("les paroles, les phrases et les étiquettes se tirent de lexiques écrits pour le français et l'anglais, et pour eux seuls", "generateur-paroles·Langue", "corpus-exercice·Langue des phrases", "decrire-corpus·Langue des étiquettes"),
     ],
   },
   {

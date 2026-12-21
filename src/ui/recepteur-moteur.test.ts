@@ -31,6 +31,7 @@ import type { EvenementDuMoteur } from "../core/protocole-moteur";
 import { definirPrioritaire, noeudPrioritaire } from "./priorite";
 import { effacerResultats, resultatDe, surEcriture as surResultats } from "./resultats";
 import { oublierServicesApercu } from "./services-apercu";
+import { enDirectDe } from "./en-direct";
 import { poserStatut, reinitialiserStatuts, statutDe, statutsPoses, surEcriture } from "./statuts";
 import { Respiration } from "../core/respirer";
 
@@ -177,6 +178,20 @@ describe("le récepteur des événements de la boucle", () => {
     expect(statutDe("d#2::tr").statut).toBe("termine");
     reinitialiserStatuts(["tr"]);
     expect(statutsPoses()).toEqual(["a"]);
+  });
+
+  it("CE QU'UN NŒUD MONTRE EN ROUTE se pose dans son magasin, et s'efface quand il a fini ou qu'on le remet à zéro", () => {
+    const { r } = recepteur([]), dire = (id: string, pas: number) => r.recevoir({ genre: "enDirect", generation: 3, id, donnees: { pas } });
+    dire("a", 1);
+    dire("a", 2);
+    dire("b", 5);
+    expect([enDirectDe("a"), enDirectDe("b")]).toEqual([{ pas: 2 }, { pas: 5 }]);
+    r.recevoir({ genre: "noeudFini", generation: 3, id: "a" });
+    expect([enDirectDe("a"), enDirectDe("b")]).toEqual([undefined, { pas: 5 }]);
+    r.recevoir({ genre: "perimes", generation: 3, numero: 1, ids: ["b"] });
+    expect(enDirectDe("b")).toBeUndefined();
+    dire("b", 6);
+    expect(enDirectDe("b"), "un nœud remis à zéro pendant la passe ne montre plus rien d'elle").toBeUndefined();
   });
 
   it("UN NŒUD FINI REGARDÉ EST POSÉ AUSSITÔT, D'APRÈS SON RENDU, et seul lui rend une promesse", async () => {

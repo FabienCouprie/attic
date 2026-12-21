@@ -3,7 +3,7 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **589 components** in **7 categories** and **68 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **600 components** in **7 categories** and **69 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
@@ -15,7 +15,7 @@ Attic ships **589 components** in **7 categories** and **68 families**. Every na
 | [Outputs](#outputs) | 15 | [Export](#export) (7) · [Monitoring](#monitoring) (8) |
 | [Collections](#collections) | 21 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (13) · [Export](#export-1) (5) · [Playback](#playback) (1) |
 | [Meta-components](#meta-components) | 2 | [Boundary](#boundary) (2) |
-| [Other & lab](#other--lab) | 101 | [Circle](#circle) (14) · [Csound wrapper](#csound-wrapper) (10) · [Generation](#generation-2) (7) · [Harmonization](#harmonization) (8) · [Installation](#installation) (1) · [Learning](#learning) (2) · [Magenta](#magenta) (7) · [Multichannel](#multichannel) (6) · [Processors](#processors) (3) · [Speech to Text](#speech-to-text) (6) · [Test zone](#test-zone) (4) · [Text](#text-2) (16) · [Theory](#theory) (10) · [Video](#video) (7) |
+| [Other & lab](#other--lab) | 112 | [Circle](#circle) (14) · [Csound wrapper](#csound-wrapper) (10) · [Generation](#generation-2) (7) · [Harmonization](#harmonization) (8) · [Installation](#installation) (1) · [Learning](#learning) (2) · [Magenta](#magenta) (7) · [Model builder](#model-builder) (11) · [Multichannel](#multichannel) (6) · [Processors](#processors) (3) · [Speech to Text](#speech-to-text) (6) · [Test zone](#test-zone) (4) · [Text](#text-2) (16) · [Theory](#theory) (10) · [Video](#video) (7) |
 
 ## How to read this catalog
 
@@ -13045,12 +13045,14 @@ This component learns from a corpus of four-part chorales a harmonic model: a sc
 
 *Closes the loop that makes a corpus: every pass lays one piece in it, written to a file when asked.*
 
-This component closes the loop opened by « Make a Corpus (Start) »: at every pass, the received sequence becomes a piece of the corpus, with its voices and its key estimated on its notes. « Format » says whether every piece is also written to a file. « MIDI » writes one track per voice, each on its channel; « MusicXML » writes one part per voice, in bass clef for a voice most of whose notes are below middle C; « None » writes nothing, and the corpus only lives in the graph. Files go to the folder named by « Folder ». « Prefix » begins the name of every file, followed by the number of the piece on at least three digits: piece-001.mid, piece-002.mid. When the start of the loop reads a folder, every piece takes the name of its file without extension, after the prefix and a hyphen; an empty prefix leaves the name of the file alone: piece-gymnopedie.mid, or gymnopedie.mid. No piece is then written into the folder of the files read, and the log gives the reason. « If the file exists » decides what happens when a file of that name is already in the folder: « Error » leaves the file in place and does not write the piece, « Overwrite » replaces it. The « Rank » input receives the number of the piece returned by the start of the loop; without it, the number is that of the pass. When the start reads a folder, the name comes from the file, and the number does not enter the name. The « Corpus » output returns the pieces made up to the current pass, marked as a corpus being made; at the last one, the whole corpus. A stopped run thus keeps what was done. The « Log » output gives one line per piece: its name, its number of notes and voices, its key, and the file written or the reason for the refusal. The message gives, at the last pass, the number of pieces and a fingerprint of the corpus: two corpora with the same fingerprint are the same.
+This component closes the loop opened by « Make a Corpus (Start) »: at every pass, the received sequence becomes a piece of the corpus, with its voices and its key estimated on its notes. « Format » says whether every piece is also written to a file. « MIDI » writes one track per voice, each on its channel; « MusicXML » writes one part per voice, in bass clef for a voice most of whose notes are below middle C; « None » writes nothing, and the corpus only lives in the graph. Files go to the folder named by « Folder ». « Prefix » begins the name of every file, followed by the number of the piece on at least three digits: piece-001.mid, piece-002.mid. When the start of the loop reads a folder, every piece takes the name of its file without extension, after the prefix and a hyphen; an empty prefix leaves the name of the file alone: piece-gymnopedie.mid, or gymnopedie.mid. No piece is then written into the folder of the files read, and the log gives the reason. « If the file exists » decides what happens when a file of that name is already in the folder: « Error » leaves the file in place and does not write the piece, « Overwrite » replaces it. The « Rank » input receives the number of the piece returned by the start of the loop; without it, the number is that of the pass. When the start reads a folder, the name comes from the file, and the number does not enter the name. The « Labels » input says what the piece is: « genre: waltz; period: baroque », one label per line or separated by semicolons; a word alone is a genre. The « Phrase » input gives a way of asking for the piece in ordinary words, or several, one per line. They serve a model that learns to compose on request; without them, the piece has neither label nor phrase. The « Corpus » output returns the pieces made up to the current pass, marked as a corpus being made; at the last one, the whole corpus. A stopped run thus keeps what was done. The « Log » output gives one line per piece: its name, its number of notes and voices, its key, and the file written or the reason for the refusal. The message gives, at the last pass, the number of pieces and a fingerprint of the corpus: two corpora with the same fingerprint are the same.
 
 | Port | Name | Type | |
 |---|---|---|---|
 | input | Sequence | sequence | required |
 | input | Rank | text |  |
+| input | Labels | text |  |
+| input | Phrase | text |  |
 | output | Corpus | corpus |  |
 | output | Log | text |  |
 
@@ -13345,6 +13347,245 @@ Generates an intermediate MIDI file between two MIDI files with @magenta/music (
 | Interpolations | slider | 5 | 3 – 11, step 2 | Number of interpolation steps between the two MIDI files (odd recommended). |
 | Position | slider | 0.5 | 0 – 1, step 0.05 | Position of the intermediate between MIDI A (0) and MIDI B (1). |
 | Instrument | SoundFont preset | program 0 |  | Preset of the loaded global SoundFont to use for rendering (ignored in FM mode). Load an SF2 file from the toolbar first. Drum kits (bank 128) are included if present. |
+
+### Model builder
+
+| Component | Summary |
+|---|---|
+| [Blank Model](#blank-model) | Returns a model that has learned nothing, of the chosen size, ready to read a corpus. |
+| [Compose with a Model](#compose-with-a-model) | Composes a MIDI piece for several instruments from a request in words, with a trained model. |
+| [Describe a Corpus](#describe-a-corpus) | Reads in the notes of every piece its tempo, time signature, mode, instrument and drums, and shows what the corpus contains. |
+| [Join Corpora](#join-corpora) | Joins several corpora into one, every piece keeping its labels and the name of its corpus of origin. |
+| [Practice Corpus](#practice-corpus) | Makes a corpus of short pieces labelled by genre, to train a first model. |
+| [Read a Labelled Corpus](#read-a-labelled-corpus) | Reads a folder of MIDI files and its table of labels, and returns them as a corpus. |
+| [Split a Corpus](#split-a-corpus) | Splits a corpus into three parts, training, validation and test, and shows what each contains. |
+| [Test a Model](#test-a-model) | Has a model compose on the requests of the « Test » part, reads its notes back, and tells label by label what is held. |
+| [Trained Model](#trained-model) | Returns a model already trained, chosen in the list of those of the working directory. |
+| [Training](#training) | Trains a copy of a model on a corpus, shows its two curves while it learns, and saves it under its name. |
+| [Write a Labelled Corpus](#write-a-labelled-corpus) | Writes a corpus into a folder: one MIDI file per piece, and a table of labels to open in a spreadsheet. |
+
+#### Blank Model
+
+`modele-a-blanc` · Other & lab → Model builder
+
+*Returns a model that has learned nothing, of the chosen size, ready to read a corpus.*
+
+This component returns a composition model that has learned nothing yet. A model is a large table of numbers, its weights. It reads a run of signs and gives its chances to every sign that may come next. When blank, the weights are drawn at random: the model knows neither word nor note. Its vocabulary comes from the corpus it will read. « Size » sets the number of weights. A large model retains more and needs more pieces; on a small corpus, it learns them by heart. A small model reads faster, and needs more epochs to learn as much. « Context » sets how many signs the model sees at once. A longer piece is learned in excerpts, cut at the start of a bar. « Seed » draws the starting weights. The same seed returns the same model. The « Model » output carries the blank model. One cable can serve several trainings: each works on its own copy, and the blank model stays what it is.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| output | Model | modele-midi |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Size | choice | Medium | Small / Medium / Large | How many weights the model has to learn with: about 0.8, 1.9 or 4.9 million. The more it has, the more pieces and time it needs. |
+| Context | choice | 512 | 256 / 512 / 1024 | How many signs the model sees at once, the request included. A note takes three to five. |
+| Seed | number | 1 | 0 – 999999, step 1 | Draws the starting weights. The same seed returns the same blank model. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
+
+#### Compose with a Model
+
+`composer-modele` · Other & lab → Model builder
+
+*Composes a MIDI piece for several instruments from a request in words, with a trained model.*
+
+This component composes a MIDI piece from a request in words, with a trained model. The model reads the request, first writes a card where it tells what it has understood, then the piece, note after note. It only knows the words, the labels and the instruments of its corpus. A word it has never read is ignored and named in the message. « Request » receives the request, « a slow waltz on the trumpet » for example. A text connected to the « Request » input comes before the setting. « Imposed labels » sets lines of the card, such as « genre: waltz ; mode: minor ». The model takes them as they are and composes in agreement with them. A value it does not know is refused, with the list of those it knows. « Tonic » chooses the key. The model has learned everything in C; the piece is transposed afterwards. « Bars » sets the length. At zero, the model ends when it wants, in the way of the pieces of its corpus. « Fancy » sets the draw. Around 0.5, the model nearly always takes the most likely sign and repeats itself. Beyond 1.2, it wanders. « Seed » draws the piece. The same seed and the same request return the same piece. At zero, a new seed is drawn at each run. The « MIDI » output carries the piece, one instrument per track. The « Card » output sets side by side, for every label, what was asked, what the model understood, and what the notes play. The message points out what is not held.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Model | modele-midi | required |
+| input | Request | text |  |
+| output | MIDI | MIDI |  |
+| output | Card | text |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Request | text | `a slow waltz` |  | What the piece should be, in ordinary words. A cable on the « Request » input comes first. |
+| Imposed labels | text | — |  | Labels the model writes in its card whatever it thinks, separated by semicolons. Empty, it writes them all itself. |
+| Tonic | choice | C | C / C# / D / Eb / E / F / F# / G / G# / A / Bb / B | The tonic of the piece. The model composes in C, and the piece is transposed to the nearest. |
+| Bars | number | 0 | 0 – 256, step 1 | The length of the piece. At zero, the model ends when it wants. |
+| Fancy | slider | 0.9 | 0.1 – 2, step 0.05 | How far the draw strays from the most likely sign. Low, the piece repeats itself; high, it wanders. |
+| Seed | number | 0 | 0 – 999999, step 1 | The same seed returns the same piece. At zero, a seed is drawn at each run, and the message gives it. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
+
+#### Describe a Corpus
+
+`decrire-corpus` · Other & lab → Model builder
+
+*Reads in the notes of every piece its tempo, time signature, mode, instrument and drums, and shows what the corpus contains.*
+
+This component reads every piece of a corpus, gives it the labels that its notes tell, and counts what the corpus contains. Five labels are read in the notes. The tempo is slow under 88 quarter notes per minute, fast from 125, moderate in between. The time signature is that of the piece. The mode is major or minor, after its key. The instrument is the one that holds the highest note for the longest time. The drums are present or absent. A label already carried by a piece is never changed: a value written in the table of the corpus comes before the reading of the notes. « Language of the labels » chooses the language of the five labels. « Automatic » keeps the one of its phrases. The component shows one bar per value of every label, with its number of pieces. A value carried by fewer than 30 pieces is pointed out: a model learns it badly. Under 1,000 pieces, a corpus is small, and a model may learn it by heart. The « Corpus » output returns the pieces with their labels. The « Report » output gives the number of pieces, notes and bars, the total length, the values of every label, the rare values, the number of different words in the phrases, the words said by a single piece, the pieces without a phrase, and those whose notes are the same as another's, in any key.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Corpus | corpus | required |
+| output | Corpus | corpus |  |
+| output | Report | text |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Language of the labels | choice | Automatic | Automatic / French / English | The language of the labels read in the notes. In English: « slow », « with drums ». In French: their translation. Automatic: that of the phrases of the corpus. |
+
+#### Join Corpora
+
+`reunir-corpus` · Other & lab → Model builder
+
+*Joins several corpora into one, every piece keeping its labels and the name of its corpus of origin.*
+
+This component joins several corpora into one, the pieces of the first one first, then those of the second, and so on. It shows two inputs to begin with; the « + » and « − » buttons under its inputs show up to eight. An input left free does not count. Every piece keeps its labels, its phrases and the name of the corpus it comes from. Two pieces of the same name are told apart by a number. A group, which links the versions of one work, only holds within its corpus of origin: two corpora that use the same group number are not linked. The « Corpus » output returns the joined pieces, in the language of the first corpus. The « Report » output gives the number of pieces of each, and reports the corpora whose labels are in another language: one value then has two names, « lent » and « slow », and a model learns them as two things.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Corpus 1 | corpus |  |
+| input | Corpus 2 | corpus |  |
+| input | Corpus 3 | corpus |  |
+| input | Corpus 4 | corpus |  |
+| input | Corpus 5 | corpus |  |
+| input | Corpus 6 | corpus |  |
+| input | Corpus 7 | corpus |  |
+| input | Corpus 8 | corpus |  |
+| output | Corpus | corpus |  |
+| output | Report | text |  |
+
+*No parameters.*
+
+#### Practice Corpus
+
+`corpus-exercice` · Other & lab → Model builder
+
+*Makes a corpus of short pieces labelled by genre, to train a first model.*
+
+This component makes a corpus of short pieces written by rules, for a first model. Every piece lasts six bars. A solo instrument plays a melody over a bass and chords, with or without drums. The genre is drawn among five: waltz, march, lullaby, boogie and tango; it sets the time signature and the figures of the accompaniment and of the melody. The tempo, the key, the mode, the drums and the soloist are drawn too; the soloists are the piano, the flute, the violin, the trumpet and the church organ. Every piece carries a single label, its genre, and three phrases that ask for it in ordinary words. The first says everything the piece is; the other two leave out some of its features. « Pieces » sets the number of pieces. A piece depends only on the seed and on its rank: asking for more pieces keeps the first ones. « Language of the phrases » chooses the language of the genre and of the phrases. « Seed » sets every draw; at zero, a seed is drawn at each run, and the message gives it. The « Corpus » output returns the pieces, labelled by their genre alone. The tempo, the time signature, the mode, the instrument and the drums are then read in the notes.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| output | Corpus | corpus |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Pieces | number | 1500 | 10 – 20000, step 10 | The number of pieces made. Under a thousand, a model has few examples of each genre. |
+| Language of the phrases | choice | French | French / English | The language of the genre and of the phrases of every piece, hence that of the requests the model will understand. |
+| Seed | number | 1 | 0 – 999999, step 1 | The same seed makes the same corpus again. At zero, a seed is drawn at each run. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
+
+#### Read a Labelled Corpus
+
+`lire-corpus-etiquete` · Other & lab → Model builder
+
+*Reads a folder of MIDI files and its table of labels, and returns them as a corpus.*
+
+This component reads a folder of MIDI files and the table that says what every piece is, and returns them as a corpus. The table is the file « pieces.tsv » of the folder: one line per piece, columns separated by tabs, readable in a spreadsheet. A « file » column is required and gives the path of every piece in the folder. The « key » column gives its key, the « group » column links the versions of one work, and every « phrase » column carries a way of asking for the piece in ordinary words. Any other column is a label, named after its header: genre, period, mood. The same headers in French are recognised too. With a table, only the pieces it names are read, and the report counts the others. Without a table, all the .mid and .midi files of the folder and of its subfolders are read, in alphabetical order, without labels. Every file keeps its instruments: one voice per instrument of every track, the drums of channel 10 apart. The tempo and the time signature kept are those that last the longest in the piece. A key that the table does not give is estimated on the notes. « Folder » names the folder read. « Limit » stops reading after that many pieces; at zero, all are read. The « Corpus » output returns the pieces, under the name written in « corpus.json » or, failing that, the name of the folder. The « Report » output gives the number of pieces read, and names the unreadable files, those the table quotes and the folder does not have, and the keys that were not recognised.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| output | Corpus | corpus |  |
+| output | Report | text |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Folder | folder | — |  | The folder of the corpus, the one that holds « pieces.tsv ». The « … » button opens the system picker. |
+| Limit | number | 0 | 0 – 100000, step 1 | The number of pieces read, the first ones of the table. At zero, all are read. |
+
+#### Split a Corpus
+
+`partager-corpus` · Other & lab → Model builder
+
+*Splits a corpus into three parts, training, validation and test, and shows what each contains.*
+
+This component splits a corpus into three parts: one to learn from, another to watch the training, the last to try the model. A model judged on the pieces it has read may know them by heart. The validation part is never learned: during the training, it tells whether the model still understands or merely remembers. The model kept is chosen on it; the test part, which serves neither to learn nor to choose, tells what it is worth. « Validation » and « Test » set the share of each, in percent of the pieces. The rest is used to learn. « Method » chooses the pieces of the test: • « At random » draws them. • « Combinations never seen » sets aside whole combinations of labels. When all the slow waltzes on the trumpet go to the test, the model learns waltzes, slow tunes and trumpet tunes, and the test asks for the three at once. Every value is still learned in other combinations. The labels used are those that vary from one piece to the next, except the time signature, which most often follows the genre. Two pieces of one group, or whose notes are the same in any key, always go to the same part. The parts obtained may therefore differ a little from those asked for. « Seed » sets the draw; at zero, a seed is drawn at each run, and the message gives it. The same seed on the same corpus returns the same parts. The component shows the three parts, and for every label what each of them contains. The « Training », « Validation » and « Test » outputs return the three parts, each as a corpus. The « Report » output gives their numbers of pieces, the pieces kept together, the combinations of labels set aside, and the values that the training part does not contain.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Corpus | corpus | required |
+| output | Training | corpus |  |
+| output | Validation | corpus |  |
+| output | Test | corpus |  |
+| output | Report | text |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Validation | slider | 10 % | 1 – 40 %, step 1 | The share of the pieces that watches the training, without being learned. |
+| Test | slider | 10 % | 1 – 40 %, step 1 | The share of the pieces kept to try the model once trained. |
+| Method | choice | At random | At random / Combinations never seen | « At random » draws the pieces of the test; « Combinations never seen » puts whole combinations of labels there, which the training does not meet. |
+| Seed | number | 1 | 0 – 999999, step 1 | The same seed on the same corpus returns the same parts. At zero, a seed is drawn at each run. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
+
+#### Test a Model
+
+`eprouver-modele` · Other & lab → Model builder
+
+*Has a model compose on the requests of the « Test » part, reads its notes back, and tells label by label what is held.*
+
+This component tests a model on the « Test » part of a corpus, made of pieces it has never read. It takes the requests of these pieces, has the model compose on each, and reads the resulting notes back with the measurements used to describe the corpus. A label is held when the notes play what the request said. A request is fully held when all its labels are. The report gives one line per label. « Understood » counts the times the model wrote the right value in its card, before the notes. « Played » counts those where the notes play it. « Chance » tells what would be obtained by comparing every piece with the request of another: a model that does not pass this mark does not listen to the request. « Reading back » tells how rightly the label is read back in the real pieces of the test. A free label, the genre for example, is read back by a judge formed on the training part. The loss on the test is to be compared with that of the validation. Two close losses tell that the model is worth as much on new pieces. The report also counts the pieces of the test that the model has already read while learning. « Requests » sets the number of requests composed, one per piece at most. « Fancy » sets the draw of the signs, as in composition. « Seed » draws the compositions: the same seed returns the same report. The « Report » output gives it all as text. The drawing of the component shows, for every label, the share held and the mark of chance.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Model | modele-midi | required |
+| input | Test | corpus | required |
+| output | Report | text |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Requests | number | 60 | 1 – 500, step 1 | How many requests of the test are composed, at most one per piece, spread over the whole part. |
+| Fancy | slider | 0.9 | 0.1 – 2, step 0.05 | How far the draw strays from the most likely sign. |
+| Seed | number | 1 | 0 – 999999, step 1 | Draws the compositions of the test. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
+
+#### Trained Model
+
+`modele-appris` · Other & lab → Model builder
+
+*Returns a model already trained, chosen in the list of those of the working directory.*
+
+This component reads a trained model back from the disk and returns it, ready to compose. The models are found in « modeles-midi », under the working directory, one folder each. The name of the folder is that of the model: renaming the folder renames the model, and copying it makes a second one. « Model » chooses in the list of these folders. « The last trained » returns the one saved most recently. The component shows the two curves of the model's training and the point kept. The « Model » output carries the model, to compose with, to test or to continue on another corpus. The « Report » output tells its size, the corpus it has read, its labels, how long its training took and its losses.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| output | Model | modele-midi |  |
+| output | Report | text |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Model | choice | The last trained | The last trained | The model to return. The list shows those of the « modeles-midi » folder of the working directory. |
+
+#### Training
+
+`apprentissage` · Other & lab → Model builder
+
+*Trains a copy of a model on a corpus, shows its two curves while it learns, and saves it under its name.*
+
+This component trains a copy of the model it receives on a corpus, and saves it. Every piece is written as a run of signs: the request in words, the card of its labels, then its notes. The model reads this run and guesses every sign from those before it. At each step, its weights are corrected to make the right sign more likely. The loss measures its surprise at the right sign: the lower it is, the better the model predicts. Two curves are drawn during the computation. The training curve is the loss on pieces the model reads. The validation curve is the loss on pieces it never reads. As long as both go down, it is learning. When the first goes down and the second rises, it is learning its pieces by heart. The model kept is the one at the lowest point of the validation, marked on the curve. « Model » receives a blank model, or a trained model to be continued on another corpus. « Training » and « Validation » receive two parts of a corpus. The « Test » part is refused. « Name » names the model. It is saved in « modeles-midi », under the working directory, in a folder of that name. Run again under the same name and with the same corpus, the training resumes where it was; with another corpus, it is refused. « Epochs » counts the readings of the whole corpus, those already done included: asking for 10 epochs of a model that has done 6 adds 4. « Learning rate » sets the size of the corrections. It rises during the first steps, then falls until the last epoch. « Weight of the card » gives more importance to the labels than to the notes. A piece has hundreds of notes for a few labels: without this weight, the model composes without heeding the request. « Stop if validation rises » ends the training before its epochs when the validation has passed its lowest point for six measurements. « Seed » draws the order of the pieces and the requests shown with them. The « Stop » button keeps what is learned: the model is saved, and the next run continues. The computation takes place on the graphics card. The « Model » output carries the trained model. The « Report » output tells its size, what it has read, its duration, its losses, and how rightly its free labels are read back in the notes.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Model | modele-midi | required |
+| input | Training | corpus | required |
+| input | Validation | corpus | required |
+| output | Model | modele-midi |  |
+| output | Report | text |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Name | text | `my-model` |  | The name of the trained model, and of its folder. Another name makes another model. |
+| Epochs | number | 6 | 1 – 500, step 1 | How many times the corpus is read in all, epochs already done under this name included. |
+| Learning rate | number | 1.5 ‰ | 0.1 – 10 ‰, step 0.1 | The size of the corrections made at each step, in thousandths. Too large, the training diverges; too small, it drags. |
+| Weight of the card | number | 30 | 1 – 100, step 1 | How much more a label counts than a note in what the model corrects. At 1, it learns the notes and neglects the request. |
+| Stop if validation rises | checkbox | 1 | 0 / 1 | Stops before the end of the epochs when the validation curve has left its lowest point for good. |
+| Seed | number | 1 | 0 – 999999, step 1 | Draws the order of the pieces at each epoch, and the request shown with each. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
+
+#### Write a Labelled Corpus
+
+`ecrire-corpus-etiquete` · Other & lab → Model builder
+
+*Writes a corpus into a folder: one MIDI file per piece, and a table of labels to open in a spreadsheet.*
+
+This component writes a corpus into a folder, in a form that can be read and corrected outside the application. The folder receives three things. The « midi » subfolder holds the pieces, one MIDI file each, with its instruments. The file « pieces.tsv » is a tab-separated table: one line per piece, with the path of its file, its labels, its key and its phrases, one column each. It opens in a spreadsheet, where labels and phrases can be corrected. The file « corpus.json » keeps the name of the corpus, its language and the number of its pieces. « Folder » names the place where the corpus is written. Empty, the corpus goes to « corpus-midi », under the working directory, in a folder of its own name. « Name » names the corpus; empty, it keeps its own. « If a corpus is there » decides what happens when the folder already holds a table. « Error » leaves everything in place and says so. « Overwrite » replaces the table and the files of the same name; the other files stay, and the new table does not name them. When the folder already holds this same corpus, written by this component, nothing is written again, and the corrections made to the table stay. Pieces without a note are not written. A note between two keys of the keyboard is rounded to the nearest semitone. The « Report » output gives the path of the folder, the number of pieces written, that of the pieces left out and that of the rounded notes.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Corpus | corpus | required |
+| output | Report | text |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Folder | folder | — |  | The folder the corpus fills. Empty, a folder named after the corpus under « corpus-midi », in the working directory. |
+| Name | text | — |  | The name of the corpus, kept in « corpus.json ». Empty, the one the corpus already has. |
+| If a corpus is there | choice | Error | Error / Overwrite | « Error » leaves another corpus in place; « Overwrite » replaces its table and the files of the same name. |
 
 ### Multichannel
 

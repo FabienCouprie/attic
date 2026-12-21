@@ -115,6 +115,7 @@ const { installerPermissions } = require("./permissions.cjs");
 const { chargerConfiguration, cheminDe, formulerProbleme, proposition } = require("./configuration.cjs");
 const { poserCalculAutomatique, calculAutomatique, armerCarteDirectML, cartesDirectML } = require("./calcul-automatique.cjs");
 const { appliquerAffichage } = require("./affichage-linux.cjs");
+const { demanderLaCarteRapide } = require("./carte-graphique.cjs");
 const { poserHorsLigne } = require("./hors-ligne.cjs");
 const { installerTemporaires } = require("./temporaires.cjs");
 const { armerRequetesDeLaSession } = require("./requetes-de-la-session.cjs");
@@ -200,6 +201,8 @@ poserCalculAutomatique(CONFIGURATION.valeurs.calcul, CONFIGURATION.systeme);
 for (const option of appliquerAffichage(app.commandLine, CONFIGURATION.valeurs.affichage, CONFIGURATION.systeme)) {
   console.log(`[attic] affichage : ${option} posé par config.json`);
 }
+// LA CARTE GRAPHIQUE RAPIDE, quand la machine en a deux : voir `electron/carte-graphique.cjs`.
+demanderLaCarteRapide(app.commandLine);
 // LE MODE HORS LIGNE STRICT (pièce C7), posé avant tout module qui sort : les téléchargements et
 // Ollama le consultent à chaque appel ; la session est coupée quand l'application est prête.
 poserHorsLigne(CONFIGURATION.valeurs.horsLigne);

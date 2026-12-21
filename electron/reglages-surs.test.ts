@@ -11,8 +11,9 @@
 //   · LES RÉGLAGES D'UNE FENÊTRE : `webSecurity: false`, `allowRunningInsecureContent`,
 //     `experimentalFeatures`, `nodeIntegrationInWorker` à `true`, tout `enableBlinkFeatures`,
 //     `contextIsolation: false` ; et `contextIsolation: true` écrit dans toute fenêtre préchargée ;
-//   · LES COMMUTATEURS DE CHROMIUM qui affaiblissent la sécurité. Un seul module en pose
-//     (`affichage-linux.cjs`), par une liste fermée qui ne rend que `ozone-platform` ;
+//   · LES COMMUTATEURS DE CHROMIUM qui affaiblissent la sécurité. Deux modules en posent, le choix de
+//     l'affichage (`affichage-linux.cjs`), par une liste fermée qui ne rend que `ozone-platform`, et
+//     celui de la carte graphique (`carte-graphique.cjs`), qui ne pose que `force_high_performance_gpu` ;
 //   · LA CONFIANCE ACCORDÉE À UN CERTIFICAT refusé (`certificate-error`, `setCertificateVerifyProc`) ;
 //   · UN SCHÉMA QUI PASSERAIT AU-DESSUS DE LA CSP (`bypassCSP: true`).
 //
@@ -24,6 +25,7 @@ import { readFileSync, readdirSync } from "node:fs";
 
 const require_ = createRequire(import.meta.url);
 const { optionsDAffichage } = require_("./affichage-linux.cjs");
+const { demanderLaCarteRapide } = require_("./carte-graphique.cjs");
 
 /** Le code seul : un nom cité en commentaire n'est pas un réglage. Même lecture que `navigation-et-pont.test.ts`. */
 const codeSeul = (texte: string) => texte
@@ -70,9 +72,9 @@ describe("les commutateurs de Chromium", () => {
     expect(trouver(motif)).toEqual([]);
   });
 
-  it("UN SEUL MODULE EN POSE, affichage-linux.cjs, et il ne rend que ozone-platform, x11 ou wayland", () => {
+  it("DEUX MODULES EN POSENT : affichage-linux.cjs ne rend que ozone-platform, x11 ou wayland, et carte-graphique.cjs que la carte rapide", () => {
     const poses = trouver(/\.append(Switch|Argument)\(/g).map((l) => l.split(" : ")[0]);
-    expect(poses, "un commutateur est posé ailleurs : le nommer ici après l'avoir relu").toEqual(["affichage-linux.cjs"]);
+    expect(poses, "un commutateur est posé ailleurs : le nommer ici après l'avoir relu").toEqual(["affichage-linux.cjs", "carte-graphique.cjs"]);
     const rendues = new Set<string>();
     for (const systeme of ["linux", "win32", "darwin"]) {
       for (const affichage of ["auto", "x11", "wayland", "no-sandbox", "", undefined, null, 42]) {
@@ -80,6 +82,9 @@ describe("les commutateurs de Chromium", () => {
       }
     }
     expect([...rendues].sort()).toEqual(["ozone-platform=wayland", "ozone-platform=x11"]);
+    const cartes: unknown[] = [];
+    demanderLaCarteRapide({ hasSwitch: () => false, appendSwitch: (...a: unknown[]) => { cartes.push(a); } });
+    expect(cartes).toEqual([["force_high_performance_gpu"]]);
   });
 });
 
