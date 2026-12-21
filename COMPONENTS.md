@@ -9060,7 +9060,7 @@ Late reverberation whose tail takes whatever shape one wants. After Vesa Valimak
 
 *Separates audio sources via AI (Demucs 4/6 stems, MDX-Net).*
 
-Splits a track into stems. Demucs (HT) = 4 stems (drums, bass, vocals, other). Demucs 6s = 6 stems (drums, bass, vocals, other, guitar, piano). MDX-Net = vocals + instrumental. The default models are fetched with the « Fetch the AI models » icon of the toolbar: 258 MB for Demucs 6s, 166 MB for Demucs (HT), 30 MB for MDX-Net. An .onnx model of one's own is loaded from the node's button, or given by a URL.
+Splits a track into stems. Demucs (HT) = 4 stems (drums, bass, vocals, other). Demucs 6s = 6 stems (drums, bass, vocals, other, guitar, piano). MDX-Net = vocals + instrumental. The default models are fetched with the « Fetch the AI models » icon of the toolbar: 258 MB for Demucs 6s, 166 MB for Demucs (HT), 30 MB for MDX-Net. An .onnx model of one's own is loaded from the node's button, or given by a URL. Once the computation is done, a small waveform appears beside each output. All of them share one scale, set by the highest peak of the computation, and their height follows the square root of the level: a quiet stem stays visible, a residue shrinks to a line. A grey line marks a silent output, « not computed » an output that the chosen model does not return. Hovering gives the peak in decibels.
 
 | Port | Name | Type | |
 |---|---|---|---|

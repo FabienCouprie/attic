@@ -367,7 +367,7 @@ export function AtelierNode({ id, data: donneesDuGraphe, selected }: NodeProps<N
   }, [getEdges, deleteElements, updateNodeInternals, id]);
 
   /** Ce que les deux colonnes de ports partagent : tout sauf le côté, les ports et leur compte. */
-  const communPorts = { lang, survolPort, setSurvolPort, supprimerAretesHandle, couleurFlux, stylePort, t };
+  const communPorts = { id, data, lang, survolPort, setSurvolPort, supprimerAretesHandle, couleurFlux, stylePort, t };
 
   // Remesure forcée des ports dès que l'ensemble des connexions du nœud change.
   //

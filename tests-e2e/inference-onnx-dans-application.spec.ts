@@ -93,6 +93,31 @@ test.describe("les inférences ONNX de la page, dans l'application", () => {
       expect(rendu.debruite, `« Débruitage IA » n'a pas rendu de son : ${textes.dbr}`).not.toBe(null);
       expect(rendu.voix, `le séparateur n'a pas rendu la voix : ${textes.sep}`).not.toBe(null);
       expect(rendu.autre, `le séparateur n'a pas rendu le reste : ${textes.sep}`).not.toBe(null);
+
+      // CE QUE LE NŒUD MONTRE EN FACE DE SES PORTS (`vues-domaine/ApercuDeSortie.tsx`) : la voix et le
+      // reste ont leur aperçu, les quatre autres sorties disent que ce modèle ne les calcule pas.
+      const vues = page.locator('[data-id="sep"] .attic-node-port.sortie .attic-apercu-sortie');
+      await expect(vues).toHaveCount(6);
+      expect(await vues.evaluateAll((l) => l.map((v) => v.classList.contains("attic-apercu-absent"))))
+        .toEqual([true, true, false, false, true, true]);
+      // ET LES POIGNÉES N'ONT PAS BOUGÉ, ce que jsdom ne sait pas dire : au même écart du bord que celle
+      // du nœud voisin, qui n'a pas de vue, et une tous les vingt-deux pixels, à la hauteur de son nom.
+      const poignees = (id: string) => page.locator(`[data-id="${id}"]`).evaluate((n) => {
+        const bord = n.getBoundingClientRect();
+        const zoom = bord.width / (n as HTMLElement).offsetWidth;
+        const milieu = (e: Element) => { const r = e.getBoundingClientRect(); return { x: (r.x + r.width / 2 - bord.right) / zoom, y: (r.y + r.height / 2) / zoom }; };
+        return [...n.querySelectorAll(".attic-node-port.sortie")].map((ligne) => {
+          const p = milieu(ligne.querySelector(".react-flow__handle")!);
+          return { ecartDuBord: p.x, y: p.y, ecartDuNom: p.y - milieu(ligne.querySelector(".attic-node-port-label")!).y };
+        });
+      });
+      const [temoin] = await poignees("dbr");
+      const lues = await poignees("sep");
+      lues.forEach((p, i) => {
+        expect(p.ecartDuBord, `poignée ${i} : écart du bord`).toBeCloseTo(temoin.ecartDuBord, 0);
+        expect(Math.abs(p.ecartDuNom - temoin.ecartDuNom), `poignée ${i} : hauteur du nom`).toBeLessThan(1);
+        if (i > 0) expect(p.y - lues[i - 1].y, `poignée ${i} : écart de la précédente`).toBeCloseTo(22, 0);
+      });
     } finally {
       await app.close();
     }

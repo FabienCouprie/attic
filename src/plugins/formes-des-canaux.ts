@@ -22,6 +22,7 @@
 // fiche seule, le 2026-11-12, dix exécuteurs sont tombés. C'est le piège que React Flow avait déjà
 // tendu à `DonneesNoeud`.
 import type { Accordage } from "../audio/accordage";
+import type { ApercuDUneSortie } from "../audio/apercu-de-sorties";
 import type { CompteDEtiquette } from "../audio/apprentissage/description";
 import type { Etape } from "../audio/apprentissage/entrainement";
 import type { Jeu } from "../audio/apprentissage/jeu";
@@ -74,6 +75,12 @@ export type AffichageFilm = { url?: string; nom?: string; octets?: number };
 
 /** Un fichier produit, à enregistrer par le bouton de sa vue. */
 export type AffichageFichier = { url?: string; nom?: string; octets?: number };
+
+/**
+ * Ce que contient chaque sortie d'un exécuteur à plusieurs sorties audio, AU RANG DE SA SORTIE, et `null`
+ * pour celle que le calcul ne remplit pas. Dessiné en face des ports par `vues-domaine/ApercuDeSortie.tsx`.
+ */
+export type AffichageDesSorties = { apercus: (ApercuDUneSortie | null)[] };
 
 /** « Décrire un corpus ». Les noms des étiquettes sont ceux de la langue du corpus. */
 export type AffichageDuCorpus = { etiquettes: CompteDEtiquette[]; pieces: number; rare: number };
