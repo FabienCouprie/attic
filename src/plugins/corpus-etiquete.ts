@@ -46,13 +46,18 @@ export const fiches: FicheAudio[] = ([
         ...choixLangues(["fr", "en"]), defaut: "Français", defautEn: "French",
         doc: "La langue du genre et des phrases de chaque pièce, donc celle des demandes que le modèle comprendra.",
         docEn: "The language of the genre and of the phrases of every piece, hence that of the requests the model will understand." },
+      { nom: "Jeu", nomEn: "Playing", type: "choix",
+        options: ["Sur la grille", "À la main"], optionsEn: ["On the grid", "By hand"], optionIds: ["grille", "main"],
+        defaut: "Sur la grille", defautEn: "On the grid",
+        doc: "« Sur la grille » pose chaque note à sa place exacte. « À la main » y ajoute des accents, une avance ou un retard, tirés de lois normales : c'est ce qu'un transformeur probabiliste apprend.",
+        docEn: "« On the grid » puts every note at its exact place. « By hand » adds accents, and being early or late, drawn from normal laws: that is what a probabilistic transformer learns." },
       { nom: "Graine", nomEn: "Seed", type: "nombre", graine: true, plage: [0, 999999], pas: 1, defaut: 1,
         doc: "La même graine refait le même corpus. À zéro, une graine est tirée à chaque exécution.",
         docEn: "The same seed makes the same corpus again. At zero, a seed is drawn at each run." },
     ],
     async executer(ctx) {
       const n = Math.max(1, Math.round(ctx.paramNombre("Pièces", 1500))), graine = resoudreGraine(ctx.paramNombre("Graine", 1));
-      const corpus = corpusDExercice(n, graine, ctx.paramTexte("Langue des phrases", "fr") === "en" ? "en" : "fr");
+      const corpus = corpusDExercice(n, graine, ctx.paramTexte("Langue des phrases", "fr") === "en" ? "en" : "fr", ctx.paramTexte("Jeu", "grille") === "main");
       return { valeurs: [corpus], message: `${pieces(n)} · ${dire("graine", "seed")} ${graine}` };
     },
   }),

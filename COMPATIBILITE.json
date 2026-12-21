@@ -2615,6 +2615,7 @@
    "reglages": [
     {"nom":"Pièces","type":"nombre","defaut":1500,"min":10,"max":20000},
     {"nom":"Langue des phrases","type":"choix","defaut":"fr","choix":["fr","en"],"optionsHeritees":{"Auto":"","auto":""}},
+    {"nom":"Jeu","type":"choix","defaut":"grille","choix":["grille","main"]},
     {"nom":"Graine","type":"nombre","defaut":1,"min":0,"max":999999,"graine":true}
    ]
   },
@@ -6140,6 +6141,7 @@
     {"nom":"Modèle","type":"modele-midi"}
    ],
    "reglages": [
+    {"nom":"Transformeur","type":"choix","defaut":"simple","choix":["simple","probabiliste"]},
     {"nom":"Taille","type":"choix","defaut":"moyenne","choix":["petite","moyenne","grande"]},
     {"nom":"Contexte","type":"choix","defaut":"512","choix":["256","512","1024"]},
     {"nom":"Graine","type":"nombre","defaut":1,"min":0,"max":999999,"graine":true}

@@ -15,13 +15,17 @@
 import { creerAleatoire } from "../../core/hasard";
 import type { Capture, EtatDApprentissage, Fin, PointDeCourbe, ReprisePoids } from "./modele-valeur";
 import type { Codeur } from "./vocabulaire";
-import { decouper, longueurDesExtraits, monterLot, ordreDeLaPasse, type Extrait, type PieceEnSignes } from "./suites";
+import { ecartsEquivalents } from "./jeu";
+import { decouper, longueurDesExtraits, monterLot, ordreDeLaPasse, type Extrait, type Lot, type PieceEnSignes } from "./suites";
+
+/** Ce qu'une évaluation rend : la surprise moyenne d'un signe, jeu compris, et celle du jeu seul, par note. */
+export interface Mesure { perte: number; jeu?: [force: number, retard: number] }
 
 /** Ce que la boucle demande à un moteur. */
 export interface MoteurApprenant {
   readonly carte: string;
-  evaluer(jetons: Uint32Array, cibles: Uint32Array): Promise<number>;
-  apprendre(jetons: Uint32Array, cibles: Uint32Array, taux: number, decroissance: number): void;
+  evaluer(lot: Lot): Promise<Mesure>;
+  apprendre(lot: Lot, taux: number, decroissance: number): void;
   souffler(): Promise<void>;
   lirePoids(): Promise<Float32Array>;
   lireReprise(): Promise<ReprisePoids>;
@@ -111,10 +115,10 @@ export async function apprendre(
     return Array.from({ length: Math.ceil(l.length / lot) }, (_, i) => monterLot(co, source, l.slice(i * lot, (i + 1) * lot), { ...forme, poidsDeLaFiche: 1 }));
   };
   const surApprentissage = fixes(pieces, extraits), surValidation = fixes(validation, plan.surveilles);
-  const perte = async (lots: readonly { jetons: Uint32Array; cibles: Uint32Array }[]) => {
-    let s = 0;
-    for (const l of lots) s += await moteur.evaluer(l.jetons, l.cibles);
-    return s / Math.max(1, lots.length);
+  const perte = async (lots: readonly Lot[]): Promise<Mesure> => {
+    const l: Mesure[] = [], moyenne = (f: (m: Mesure) => number) => l.reduce((s, m) => s + f(m), 0) / Math.max(1, l.length);
+    for (const x of lots) l.push(await moteur.evaluer(x));
+    return { perte: moyenne((m) => m.perte), ...(l[0]?.jeu ? { jeu: [moyenne((m) => m.jeu![0]), moyenne((m) => m.jeu![1])] } : {}) };
   };
 
   const courbe = [...(depart?.courbe ?? [])];
@@ -125,7 +129,10 @@ export async function apprendre(
   let gardee = maintenant();
 
   const mesurer = async () => {
-    const p: PointDeCourbe = { pas, passe: pas / pasParPasse, secondes: secondes(), apprentissage: await perte(surApprentissage), validation: await perte(surValidation) };
+    const a = await perte(surApprentissage), v = await perte(surValidation);
+    const p: PointDeCourbe = {
+      pas, passe: pas / pasParPasse, secondes: secondes(), apprentissage: a.perte, validation: v.perte, ...(v.jeu ? { jeu: ecartsEquivalents(v.jeu) } : {}),
+    };
     if (!Number.isFinite(p.apprentissage) || !Number.isFinite(p.validation)) throw new ApprentissageDiverge();
     // Le même pas mesuré deux fois, à une reprise, ne fait qu'un point.
     if (courbe.at(-1)?.pas === pas) courbe.pop();
@@ -145,7 +152,7 @@ export async function apprendre(
     if (passe !== passeDeLOrdre) { ordre = ordreDeLaPasse(extraits.length, o.graine, passe); passeDeLOrdre = passe; }
     const choisis = ordre.slice(dans * lot, (dans + 1) * lot).map((i) => extraits[i]);
     const l = monterLot(co, pieces, choisis, forme, creerAleatoire((o.graine * 31 + pas * 65537 + 1) >>> 0));
-    moteur.apprendre(l.jetons, l.cibles, tauxDuPas(pas, total, o.taux), DECROISSANCE);
+    moteur.apprendre(l, tauxDuPas(pas, total, o.taux), DECROISSANCE);
     pas++;
     if (pas % 4 === 0) await moteur.souffler();
     if (pas % ecart === 0 || pas === total) {

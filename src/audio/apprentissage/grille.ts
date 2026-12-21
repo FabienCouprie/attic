@@ -14,6 +14,7 @@ import type { PieceDuCorpus } from "../corpus";
 import type { InfoVoix, Sequence } from "../sequence";
 import { CANAL_PERCUSSION } from "../batterie-midi";
 import { lireSignature } from "../signatures";
+import type { JeuDeNote } from "./jeu";
 
 /** Les pas de la grille dans une noire. */
 export const PAS_PAR_NOIRE = 12;
@@ -33,6 +34,8 @@ export interface NoteSurGrille {
   hauteur: number;
   /** La nuance, de 0 à 7. */
   nuance: number;
+  /** Ce que la grille arrondit : la force exacte et le retard. Absent, la note est à sa place et au milieu de sa nuance. */
+  jeu?: JeuDeNote;
 }
 
 export interface PieceSurGrille {
@@ -53,6 +56,9 @@ const plusProche = (liste: readonly number[], x: number): number =>
   liste.reduce((m, v) => (Math.abs(v - x) < Math.abs(m - x) ? v : m), liste[0]);
 
 const borner = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
+
+/** La nuance d'une force de 0 à 127. */
+export const nuanceDe = (force: number): number => borner(Math.floor(force / (128 / NUANCES)), 0, NUANCES - 1);
 
 /** Le tempo ramené à son échelon : cinq battements d'écart ne s'entendent guère, et font un signe. */
 export const tempoSurGrille = (bpm: number): number =>
@@ -83,7 +89,7 @@ export function poserSurGrille(p: PieceDuCorpus): PieceSurGrille {
   const decalage = p.tonalite ? versDo(p.tonalite.tonique) : 0;
   const barres: NoteSurGrille[][] = [];
   for (const n of p.sequence.notes) {
-    const debut = Math.max(0, Math.round(n.debut * parSeconde));
+    const exact = Math.max(0, n.debut * parSeconde), debut = Math.round(exact);
     const inst = instrument(n);
     const m = Math.floor(debut / pas);
     while (barres.length <= m) barres.push([]);
@@ -91,7 +97,9 @@ export function poserSurGrille(p: PieceDuCorpus): PieceSurGrille {
       inst, pos: debut - m * pas,
       dur: inst === BATTERIE ? 1 : plusProche(DUREES, Math.max(1, (n.fin - n.debut) * parSeconde)),
       hauteur: borner(Math.round(n.note) + (inst === BATTERIE ? 0 : decalage), 0, 127),
-      nuance: borner(Math.floor(n.velocite / (128 / NUANCES)), 0, NUANCES - 1),
+      nuance: nuanceDe(n.velocite),
+      // Au millième de pas : au-delà, ce ne serait que le bruit du calcul en secondes.
+      jeu: { force: borner(Math.round(n.velocite), 1, 127), retard: Math.round((exact - debut) * 1000) / 1000 || 0 },
     });
   }
   const registre = registres(barres);
@@ -136,13 +144,16 @@ export function grilleVersSequence(
   const voix: InfoVoix[] = instruments.map((inst, numero) => ({
     numero, nom: nommer(inst), ...(inst === BATTERIE ? { batterie: true } : { programme: inst }),
   }));
-  const notes = p.barres.flatMap((barre, m) => barre.map((n) => ({
-    note: n.inst === BATTERIE ? n.hauteur : borner(n.hauteur + decalage, 0, 127),
-    velocite: Math.round((n.nuance + 0.5) * (128 / NUANCES)),
-    debut: (m * pas + n.pos) * secondes,
-    fin: (m * pas + n.pos + n.dur) * secondes,
-    voix: instruments.indexOf(n.inst),
-    ...(n.inst === BATTERIE ? { canal: CANAL_PERCUSSION } : {}),
-  })));
+  const notes = p.barres.flatMap((barre, m) => barre.map((n) => {
+    const debut = Math.max(0, m * pas + n.pos + (n.jeu?.retard ?? 0));
+    return {
+      note: n.inst === BATTERIE ? n.hauteur : borner(n.hauteur + decalage, 0, 127),
+      velocite: n.jeu?.force ?? Math.round((n.nuance + 0.5) * (128 / NUANCES)),
+      debut: debut * secondes,
+      fin: (debut + n.dur) * secondes,
+      voix: instruments.indexOf(n.inst),
+      ...(n.inst === BATTERIE ? { canal: CANAL_PERCUSSION } : {}),
+    };
+  }));
   return { notes, tempo: p.tempo, voix, ...(titre ? { titre } : {}), duree: p.barres.length * pas * secondes };
 }

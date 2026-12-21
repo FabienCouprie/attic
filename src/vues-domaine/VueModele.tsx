@@ -13,6 +13,7 @@ import { useState } from "react";
 import { useI18n } from "../i18n";
 import { useEnDirect } from "../ui/en-direct";
 import type { VueProps } from "../ui/registre-vues";
+import { PAS_PAR_NOIRE } from "../audio/apprentissage/grille";
 import type { AffichageDeLApprentissage, AffichageDuBilan } from "../plugins/formes-des-canaux";
 import { affichageDe } from "./lire-canaux";
 import { COULEUR_DE_PART } from "./VueCorpus";
@@ -54,6 +55,7 @@ function Courbes({ a }: { a: AffichageDeLApprentissage }) {
       <div className="attic-modele-legende">
         {SERIES.map((s) => <span key={s}><i style={{ background: COULEUR_DE_PART[s] }} />{t(`modele.part.${s}`)} <b>{ecrire(lu[s], 3)}</b></span>)}
         <span className="attic-modele-note">{t("modele.passe")} {ecrire(lu.passe, 1)}</span>
+        {lu.jeu && <span className="attic-modele-note">{t("modele.jeu")} : {t("modele.jeu.precision").replace("{__VAR_0__}", String(Math.round(lu.jeu.force))).replace("{__VAR_1__}", ecrire((lu.jeu.retard * 100) / PAS_PAR_NOIRE, 1))}</span>}
       </div>
       <svg viewBox={`0 0 ${L} ${H}`} className="attic-modele-courbes" role="img" onPointerMove={viser} onPointerLeave={() => setVise(null)}
         aria-label={SERIES.map((s) => `${t(`modele.part.${s}`)} ${ecrire(courbe.at(-1)![s], 3)}`).join(", ")}>

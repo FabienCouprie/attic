@@ -37,9 +37,9 @@ test.beforeAll(async () => {
 test.afterAll(async () => { await navigateur?.close(); });
 test.beforeEach(() => { test.skip(!carte, "aucune carte graphique WebGPU sur cette machine"); });
 
-test("la perte de la carte est celle du processeur, et chaque gradient en est la pente", async () => {
+for (const jeu of [false, true]) test(`la perte de la carte est celle du processeur, et chaque gradient en est la pente : transformeur ${jeu ? "probabiliste" : "simple"}`, async () => {
   test.setTimeout(120_000);
-  const r = await page.evaluate(async () => {
+  const r = await page.evaluate(async (jeu) => {
     const { corpusDExercice } = await import("/src/audio/apprentissage/corpus-exercice.ts");
     const { etiqueter } = await import("/src/audio/apprentissage/etiquettes.ts");
     const { aEcrire, decouper, enSignes, monterLot, MUETTE } = await import("/src/audio/apprentissage/suites.ts");
@@ -48,20 +48,25 @@ test("la perte de la carte est celle du processeur, et chaque gradient en est la
     const { Lecteur } = await import("/src/audio/apprentissage/composition.ts");
     const { MoteurCarte } = await import("/src/audio/apprentissage/moteur-carte.ts");
     const { creerAleatoire } = await import("/src/core/hasard.ts");
-    const forme = { largeur: 32, couches: 2, tetes: 2, contexte: 96 }, rangee = 80, lot = 3;
-    const pieces = corpusDExercice(12, 1, "fr").pieces.map((p) => etiqueter(p, "fr"));
-    const ecrites = pieces.map(aEcrire), co = new Codeur(vocabulaireDuCorpus(ecrites, pieces.flatMap((p) => p.phrases ?? [])));
+    const { POIDS_DU_JEU, SANS_JEU, surpriseDuJeu } = await import("/src/audio/apprentissage/jeu.ts");
+    const forme = { largeur: 32, couches: 2, tetes: 2, contexte: 96, ...(jeu ? { jeu: true as const } : {}) }, rangee = 80, lot = 3;
+    const pieces = corpusDExercice(12, 1, "fr").pieces.map((p) => etiqueter(p, "fr")), hasard = creerAleatoire(3);
+    // Un jeu tiré au sort, large : quelques notes tombent au-delà du coude de la surprise, et le prouvent aussi.
+    for (const p of pieces) for (const n of p.sequence.notes) { n.velocite = 20 + Math.floor(hasard() * 100); n.debut += (hasard() - 0.3) * 0.02; }
+    const ecrites = pieces.map(aEcrire), co = new Codeur(vocabulaireDuCorpus(ecrites, pieces.flatMap((p) => p.phrases ?? []), undefined, forme.jeu));
     const signes = pieces.map((p) => enSignes(co, p)), extraits = decouper(signes, rangee).slice(0, lot);
     // Des poids plus grands que ceux du départ : à deux centièmes, presque tout gradient d'attention est nul.
     const poids = poidsDeDepart(forme, co.taille, 4).map((x) => (Math.abs(x) < 0.5 ? x * 6 : x * 0.9));
-    const { jetons, cibles } = monterLot(co, signes, extraits, { rangee, lot, poidsDeLaFiche: 30 });
+    const l0 = monterLot(co, signes, extraits, { rangee, lot, poidsDeLaFiche: 30 }), { jetons, cibles, jeux } = l0;
     const mesurer = (w: Float32Array, pese: boolean) => {
       const l = new Lecteur(forme, co.taille, w);
       let somme = 0, utiles = 0;
       for (let b = 0; b < lot; b++) {
         l.recommencer();
         for (let i = 0; i < rangee; i++) {
-          const notes = l.lire(jetons[b * rangee + i]), c = cibles[b * rangee + i];
+          const k = b * rangee + i, joue = jeux && i > 0 && jeux[2 * k - 2] !== SANS_JEU;
+          const notes = joue ? l.lire(jetons[k], jeux[2 * k - 2], jeux[2 * k - 1]) : l.lire(jetons[k]), c = cibles[k];
+          if (jeux && jeux[2 * k] !== SANS_JEU) somme += (pese ? POIDS_DU_JEU : 1) * surpriseDuJeu(l.loisDuJeu, jeux[2 * k], jeux[2 * k + 1]).reduce((s, x) => s + x);
           if (c === MUETTE) continue;
           const haut = Math.max(...notes), total = notes.reduce((s, x) => s + Math.exp(x - haut), 0);
           somme += (pese ? Math.max(1, c >>> 16) : 1) * (Math.log(total) + haut - notes[c & 0xffff]);
@@ -71,10 +76,10 @@ test("la perte de la carte est celle du processeur, et chaque gradient en est la
       return somme / utiles;
     };
     const moteur = await MoteurCarte.creer({ forme, mots: co.taille, rangee, lot, poids });
-    const surCarte = await moteur.evaluer(jetons, cibles), surProcesseur = mesurer(poids, false);
-    const g = await moteur.gradients(jetons, cibles);
+    const { perte: surCarte, jeu: duJeu } = await moteur.evaluer(l0), surProcesseur = mesurer(poids, false);
+    const g = await moteur.gradients(l0);
     moteur.fermer();
-    const hasard = creerAleatoire(3), ecarts: { nom: string; annonce: number; mesure: number }[] = [];
+    const ecarts: { nom: string; annonce: number; mesure: number }[] = [];
     let o = 0;
     for (const p of poidsDuModele(forme, co.taille)) {
       const morceau = g.slice(o, o + p.nombre), norme = Math.sqrt(morceau.reduce((s, x) => s + x * x, 0));
@@ -89,8 +94,10 @@ test("la perte de la carte est celle du processeur, et chaque gradient en est la
       }
       o += p.nombre;
     }
-    return { surCarte, surProcesseur, ecarts, carte: moteur.carte };
-  });
+    return { surCarte, surProcesseur, ecarts, carte: moteur.carte, duJeu, jouees: jeux ? jeux.filter((x) => x !== SANS_JEU).length / 2 : 0 };
+  }, jeu);
+  expect(!!r.duJeu).toBe(jeu);
+  expect(r.jouees > 20).toBe(jeu);
   console.log(`carte ${r.carte} : perte ${r.surCarte.toFixed(6)} contre ${r.surProcesseur.toFixed(6)} au processeur`);
   expect(Math.abs(r.surCarte - r.surProcesseur)).toBeLessThan(1e-4 * r.surProcesseur);
   const pires = r.ecarts.map((e) => ({ ...e, ecart: Math.abs(e.mesure - e.annonce) / Math.abs(e.annonce) })).sort((a, b) => b.ecart - a.ecart);

@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { registre } from "../audio/adaptateur";
 import "./catalogue-pret";
 import { lancerFiche, type FicheLancable } from "../audio/lancer-fiche";
-import type { AffichageDeLApprentissage, AffichageDuBilan } from "./formes-des-canaux";
+import type { AffichageDeLApprentissage, AffichageDuBilan, AffichageDuJeu } from "./formes-des-canaux";
 import { TAILLES } from "../audio/apprentissage/configuration";
 import { corpusDExercice } from "../audio/apprentissage/corpus-exercice";
 import { etiqueter } from "../audio/apprentissage/etiquettes";
@@ -20,7 +20,7 @@ import { depotDeModeles, type DepotDeModeles } from "./modeles-sur-disque";
 
 const TRAVAIL = "D:/travail";
 const aBlanc: ModeleMidi = { nom: "", taille: "petite", forme: { ...TAILLES.petite, contexte: 256 }, graine: 1, appris: null };
-let corpus: Corpus, appris: ApprentissageEnCours, modele: ModeleQuiSait;
+let corpus: Corpus, appris: ApprentissageEnCours, modele: ModeleQuiSait, probabiliste: ModeleQuiSait;
 
 const def = (id: string) => registre.trouverDef(id) as unknown as FicheLancable;
 const lancer = (id: string, reglages: Record<string, string | number> = {}, entrees: unknown[] = []) =>
@@ -28,17 +28,21 @@ const lancer = (id: string, reglages: Record<string, string | number> = {}, entr
 const composer = (reglages: Record<string, string | number>, demande?: string) =>
   lancer("composer-modele", { Graine: 7, Mesures: 3, ...reglages }, [modele, ...(demande === undefined ? [] : [demande])]);
 
-beforeAll(async () => {
-  const exercice = corpusDExercice(60, 3, "fr");
-  corpus = { ...exercice, pieces: exercice.pieces.map((p) => etiqueter(p, "fr")) };
-  appris = await entrainer({
-    nom: "exercices", modele: aBlanc, apprentissage: corpus.pieces.slice(0, 48), validation: corpus.pieces.slice(48, 54), corpus: "exercice", langue: "fr",
+const apprendre = (nom: string, blanc: ModeleMidi, { pieces }: Corpus) =>
+  entrainer({
+    nom, modele: blanc, apprentissage: pieces.slice(0, 48), validation: pieces.slice(48, 54), corpus: "exercice", langue: "fr",
     reglages: { passes: 1, taux: 1e-3, poidsDeLaFiche: 30, arreterSiRemonte: true, graine: 1 }, enCours: null,
   }, async (o) => ({
-    carte: "papier", evaluer: async () => 1, apprendre: () => {}, souffler: async () => {}, fermer: () => {},
+    carte: "papier", evaluer: async () => ({ perte: 1 }), apprendre: () => {}, souffler: async () => {}, fermer: () => {},
     lirePoids: async () => o.poids.slice(), lireReprise: async () => ({ pas: 1, m: new Float32Array(o.poids.length), v: new Float32Array(o.poids.length) }),
   }));
+const etiquete = (aLaMain: boolean): Corpus => { const c = corpusDExercice(60, 3, "fr", aLaMain); return { ...c, pieces: c.pieces.map((p) => etiqueter(p, "fr")) }; };
+
+beforeAll(async () => {
+  corpus = etiquete(false);
+  appris = await apprendre("exercices", aBlanc, corpus);
   modele = appris.modele;
+  probabiliste = (await apprendre("à la main", { ...aBlanc, forme: { ...aBlanc.forme, jeu: true } }, etiquete(true))).modele;
   const disque = new Map<string, Uint8Array>();
   vi.stubGlobal("window", { api: {
     ecrireFichier: async (c: string, d: unknown) => { disque.set(c, typeof d === "string" ? new TextEncoder().encode(d) : new Uint8Array(d as Uint8Array)); return c; },
@@ -100,6 +104,25 @@ describe("« Composer avec un modèle »", () => {
     expect([ecarts(fa, false), ecarts(si, false), ecarts(fa, true)]).toEqual([[5], [-1], [0]]);
     expect(await notes({ Graine: 11 }, "un boogie avec batterie")).toEqual(do_);
     expect(await notes({ Graine: 11 }, "une berceuse")).not.toEqual(do_);
+  });
+
+  it("montre le jeu de chaque note, avec sa loi quand le transformeur est probabiliste", async () => {
+    const jouer = (m: ModeleQuiSait, fantaisie = 1) => lancer("composer-modele", { Graine: 7, Mesures: 4, Demande: "une valse lente à la flûte", Fantaisie: fantaisie }, [m]);
+    const simple = await jouer(modele), prob = await jouer(probabiliste), droit = await jouer(probabiliste, 0.2);
+    const notes = (r: typeof simple) => (r.affichage as unknown as AffichageDuJeu).voix.flatMap((v) => v.notes);
+    const jouees = sequenceDepuisMidiDInstruments(new Uint8Array(await (prob.valeurs[0] as File).arrayBuffer())).sequence.notes;
+    expect(notes(simple).length).toBeGreaterThan(0);
+    for (const n of notes(simple)) expect([n.lois, n.retard, (n.force - 8) % 16]).toEqual([undefined, 0, 0]);
+    expect(String(simple.valeurs[1])).not.toContain("jeu : ");
+    // Ce qui est montré est ce qui est joué : la force exacte, et la place à la milliseconde.
+    expect(notes(prob).map((n) => n.force).sort((a, b) => a - b)).toEqual(jouees.map((n) => n.velocite).sort((a, b) => a - b));
+    const places = notes(prob).map((n) => Math.max(0, n.t + n.retard / 1000)).sort((a, b) => a - b), entendues = jouees.map((n) => n.debut).sort((a, b) => a - b);
+    places.forEach((t, i) => expect(Math.abs(t - entendues[i])).toBeLessThan(0.002));
+    expect(notes(prob).some((n) => n.retard !== 0)).toBe(true);
+    expect(String(prob.valeurs[1])).toMatch(/^jeu : force de \d+ à \d+, placement de -?\d+ à \+?-?\d+ ms$/m);
+    // La fantaisie élargit la loi montrée, et non sa moyenne.
+    const large = (r: typeof simple) => notes(r)[0].lois!.force[1];
+    expect(large(droit)).toBeLessThan(large(prob) / 4);
   });
 
   it("refuse un modèle à blanc", async () => {

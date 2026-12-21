@@ -162,6 +162,12 @@
     "entreeRequiseAutre": false
   },
   {
+    "id": "composer-modele",
+    "vue": "VueJeuCompose",
+    "entreeAudio": false,
+    "entreeRequiseAutre": true
+  },
+  {
     "id": "convertisseur-audio",
     "vue": "VueExport",
     "entreeAudio": true,

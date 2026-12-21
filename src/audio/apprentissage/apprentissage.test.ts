@@ -6,10 +6,10 @@ import { creerAleatoire } from "../../core/hasard";
 import type { PieceDuCorpus } from "../corpus";
 import { corpusDExercice, MESURES } from "./corpus-exercice";
 import { etiqueter, mesurerSurGrille, motsDe, phraseDesEtiquettes, type Langue } from "./etiquettes";
-import { grilleVersSequence, instrumentsDesVoix, poserSurGrille, versDo } from "./grille";
+import { grilleVersSequence, instrumentsDesVoix, poserSurGrille, versDo, type PieceSurGrille } from "./grille";
 import { Codeur, FIN, SUITE, vocabulaireDuCorpus, type PieceAEcrire } from "./vocabulaire";
 import { Grammaire } from "./grammaire";
-import { aEcrire, decouper, ecrireExtrait, enSignes, monterLot, MUETTE, ordreDeLaPasse, type PieceEnSignes } from "./suites";
+import { aEcrire, decouper, ecrireExtrait, enSignes, monterLot, MUETTE, ordreDeLaPasse, type Lot, type PieceEnSignes } from "./suites";
 import { ceQueDit, lexiqueDuCorpus } from "./lexique";
 import { formerUnJuge, clesJugeables, justesseDu } from "./juge";
 import { composer, Lecteur, pertesDe, reprise } from "./composition";
@@ -26,6 +26,9 @@ function preparer(n: number, langue: Langue = "fr", graine = 5) {
   const co = new Codeur(vocabulaireDuCorpus(ecrites, pieces.flatMap((p) => p.phrases ?? [])));
   return { pieces, ecrites, co, signes: pieces.map((p, i) => enSignes(co, p, ecrites[i])) };
 }
+
+/** Une pièce telle qu'un transformeur simple l'écrit : à sa place et à sa nuance, sans la force exacte ni le retard. */
+const sansJeu = (g: PieceSurGrille): PieceSurGrille => ({ ...g, barres: g.barres.map((b) => b.map(({ jeu: _, ...n }) => n)) });
 
 describe("le corpus d'exercice", () => {
   it("se refait à l'identique, et demander plus de pièces garde les premières", () => {
@@ -94,7 +97,7 @@ describe("l'écriture en signes", () => {
     signes.forEach((s, i) => {
       const lue = co.relire([...s.tete, ...s.barres.flat(), FIN]);
       expect(lue.finie).toBe(true);
-      expect(lue.grille).toEqual(ecrites[i].grille);
+      expect(lue.grille).toEqual(sansJeu(ecrites[i].grille));
       const { mesure: _, ...fiche } = ecrites[i].etiquettes;
       expect(lue.etiquettes).toEqual(fiche);
       expect(s.perdus).toBe(0);
@@ -122,7 +125,7 @@ describe("l'écriture en signes", () => {
     p.grille.barres[1].push({ inst: 60, pos: 40, dur: 3, hauteur: 60, nuance: 2 });
     const s = co.piece(p);
     expect(s.barres).toHaveLength(p.grille.barres.length);
-    expect(co.relire([...s.tete, ...s.barres.flat()]).grille.barres[1]).toEqual(ecrites[0].grille.barres[1]);
+    expect(co.relire([...s.tete, ...s.barres.flat()]).grille.barres[1]).toEqual(sansJeu(ecrites[0].grille).barres[1]);
     expect(s.barres.flat().every(Number.isInteger)).toBe(true);
   });
 });
@@ -235,17 +238,18 @@ describe("la composition", () => {
 
   it("compose au-delà de ce qu'il voit, et rend exactement les mesures demandées", () => {
     const l = new Lecteur(PETIT, co.taille, poids);
-    const suite = composer(l, co, { phrase: pieces[0].phrases![0], contraintes: { mesures: 24, fiche: { genre: "valse" } }, fantaisie: 1, vus: 160 }, creerAleatoire(4));
+    const { suite, jeux } = composer(l, co, { phrase: pieces[0].phrases![0], contraintes: { mesures: 24, fiche: { genre: "valse" } }, fantaisie: 1, vus: 160 }, creerAleatoire(4));
     const lue = co.relire(suite);
     expect(lue.grille.barres).toHaveLength(24);
     expect(lue.etiquettes.genre).toBe("valse");
     expect(suite.length).toBeGreaterThan(160);
-    expect(composer(l, co, { phrase: pieces[0].phrases![0], contraintes: { mesures: 24, fiche: { genre: "valse" } }, fantaisie: 1, vus: 160 }, creerAleatoire(4))).toEqual(suite);
+    expect(jeux).toBeUndefined();
+    expect(composer(l, co, { phrase: pieces[0].phrases![0], contraintes: { mesures: 24, fiche: { genre: "valse" } }, fantaisie: 1, vus: 160 }, creerAleatoire(4)).suite).toEqual(suite);
   });
 
   it("la reprise garde la fiche, et repart à une mesure", () => {
     const s = signes[2], suite = [...s.tete, ...s.barres.flat()];
-    const r = reprise(co, suite, 120), barre = co.rang("BARRE")!;
+    const r = reprise(co, suite, 120).map((i) => suite[i] ?? SUITE), barre = co.rang("BARRE")!;
     expect(r.slice(0, s.tete.length)).toEqual(s.tete);
     expect(r.slice(s.tete.length, s.tete.length + 2)).toEqual([SUITE, barre]);
     expect(suite.slice(-(r.length - s.tete.length - 1))).toEqual(r.slice(s.tete.length + 1));
@@ -271,8 +275,8 @@ class MoteurDePapier implements MoteurApprenant {
     this.perte = perte;
     if (depart) { this.pas = depart.pas; this.trace = depart.trace; }
   }
-  async evaluer(): Promise<number> { return this.perte(this.pas, this.mesures++ % 3 === 2); }
-  apprendre(jetons: Uint32Array, cibles: Uint32Array, taux: number): void {
+  async evaluer() { return { perte: this.perte(this.pas, this.mesures++ % 3 === 2) }; }
+  apprendre({ jetons, cibles }: Lot, taux: number): void {
     this.pas++;
     let h = this.trace;
     for (const x of jetons) h = (Math.imul(h, 31) + x) >>> 0;

@@ -18,7 +18,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 - **Lecteur générique** : `non` veut dire qu'une vue de ce composant déclare porter elle-même un
   moyen d'écouter, et que le nœud retire donc le sien.
 
-**600 composants**, dont **113** avec une vue propre et **12** sans lecteur générique.
+**600 composants**, dont **114** avec une vue propre et **12** sans lecteur générique.
 
 ## Les composants habillés d'une vue
 
@@ -51,6 +51,7 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 | ColorSynth | `colorsynth` | VueColorSynth | — | 280 × 220 | non | oui | non |
 | Comparaison esthétique | `comparaison-esthetique` | VueComparaisonEsth | — | 380 × 300 | non | oui | non |
 | Comparateur A/B | `comparateur-ab` | VueComparateurAB | — | 240 × 140 | non | oui | non |
+| Composer avec un modèle | `composer-modele` | VueJeuCompose | — | 380 × 470 | non | oui | non |
 | WAV → MP3 | `convertisseur-audio` | — | VueExport | 240 × 140 | non | oui | non |
 | MP3 → WAV | `convertisseur-mp3-wav` | — | VueExport | 240 × 140 | non | oui | non |
 | Coordonnées sur carte | `coordonnees-sur-carte` | VueCoordonneesSurCarte | — | 240 × 140 | non | oui | non |
@@ -251,7 +252,6 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Color Looper | `color-looper` | 240 × 140 |
 | Composer un MIDI | `composer-midi` | 240 × 140 |
 | Composer un MIDI (SkyTNT) | `composer-midi-skytnt` | 240 × 118 |
-| Composer avec un modèle | `composer-modele` | 240 × 140 |
 | Composer un plan | `composer-plan` | 240 × 184 |
 | Composer à la SoundHelix | `composer-soundhelix` | 240 × 184 |
 | Compresseur | `compresseur` | 240 × 228 |

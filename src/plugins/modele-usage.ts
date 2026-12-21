@@ -25,6 +25,7 @@ import { fiche } from "./fiche";
 import { parLot } from "./hors-lot";
 import { assainirNomFichier } from "./lotGlobal";
 import { courbesDuModele, presenterModele } from "./modele-apprentissage";
+import { direLeJeu, montrerLeJeu } from "./modele-jeu";
 import {
   NOTICE_COMPOSER, NOTICE_COMPOSER_EN, NOTICE_EPROUVER, NOTICE_EPROUVER_EN, NOTICE_MODELE_APPRIS, NOTICE_MODELE_APPRIS_EN,
 } from "./modele-notices";
@@ -164,8 +165,8 @@ export const fiches: FicheAudio[] = ([
         doc: "La longueur de la pièce. À zéro, le modèle finit quand il veut.",
         docEn: "The length of the piece. At zero, the model ends when it wants." },
       { nom: "Fantaisie", nomEn: "Fancy", type: "curseur", plage: [0.1, 2], pas: 0.05, defaut: 0.9,
-        doc: "À quel point le tirage s'écarte du signe le plus probable. Bas, la pièce se répète ; haut, elle s'égare.",
-        docEn: "How far the draw strays from the most likely sign. Low, the piece repeats itself; high, it wanders." },
+        doc: "À quel point le tirage s'écarte du signe le plus probable. Bas, la pièce se répète ; haut, elle s'égare. Avec un transformeur probabiliste, elle élargit d'autant le jeu de chaque note.",
+        docEn: "How far the draw strays from the most likely sign. Low, the piece repeats itself; high, it wanders. With a probabilistic transformer, it widens the playing of every note as much." },
       { nom: "Graine", nomEn: "Seed", type: "nombre", graine: true, plage: [0, 999999], pas: 1, defaut: 0,
         doc: "La même graine rend la même pièce. À zéro, une graine est tirée à chaque exécution, et le message la donne.",
         docEn: "The same seed returns the same piece. At zero, a seed is drawn at each run, and the message gives it." },
@@ -196,9 +197,11 @@ export const fiches: FicheAudio[] = ([
           [
             ...(phrase ? [`${dire("demande", "request")} : ${phrase}`] : []), ...lignes,
             `${mesures} · ${compte(p.grille.tempo)} ${dire("noires par minute", "quarter notes per minute")} · ${compte(sequence.notes.length)} notes`,
+            ...(m.forme.jeu ? [direLeJeu(p.grille)] : []),
             ...(inconnus.length ? [`${dire("mots que le modèle ne connaît pas", "words the model does not know")} : ${inconnus.join(", ")}`] : []),
           ].join("\n"),
         ],
+        affichage: { ...montrerLeJeu(p.grille, l) },
         message: `${mesures} · ${dire("graine", "seed")} ${graine}`
           + (manquees.length ? ` · ⚠ ${dire("non tenu", "not held")} : ${manquees.join(", ")}` : "")
           + (inconnus.length ? ` · ⚠ ${dire("mots inconnus", "unknown words")} : ${inconnus.join(", ")}` : ""),

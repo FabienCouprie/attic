@@ -84,6 +84,8 @@ export function tailleDefaut(def: FicheUI): { width: number; height: number } {
   // Les deux courbes, leur légende et l'état : de quoi suivre un apprentissage sans agrandir le nœud.
   if (def.id === "apprentissage" || def.id === "modele-appris") return { width: 380, height: 400 };
   if (def.id === "eprouver-modele") return { width: 360, height: 400 };
+  // Les instruments, deux bandes de notes et leur légende.
+  if (def.id === "composer-modele") return { width: 380, height: 470 };
   if (def.id === "colorsynth") return { width: 280, height: 220 };
   if (def.id === "generateur-pochette") return { width: 300, height: 420 };
   if (VUES_IMAGE.has(def.id)) return { width: 320, height: 320 };
