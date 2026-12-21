@@ -19,12 +19,15 @@ import { traduire } from "../i18n";
 import { apparenceModeles, aPrendre, sansAdresse, inventaireAffiche, formaterOctets, type EtatLigne, type EtatModeles, type LigneModele, type ProgressionModeles } from "./etat-modeles";
 import { langueCourante } from "../i18n";
 import { messageDuRejet } from "./rejets-non-tenus";
+import type { PlaceManquante } from "../../types/canaux-des-modeles";
+import { AncienDossierDesModeles } from "./AncienDossierDesModeles";
 
 const COULEURS: Record<string, string | undefined> = {
   complet: "#2a9d8f",
   manquants: "#e9a13b",
   telechargement: "#4c6ef5",
   extraction: "#4c6ef5",
+  deplacement: "#4c6ef5",
   erreur: "#e44",
 };
 
@@ -90,7 +93,7 @@ export function BoutonModeles({ etiquette }: { etiquette: string }) {
   // ouvre donc la liste de ce qui manque, avec le poids de chacun, et l'on prend ce qu'on veut —
   // un modèle, ou tout. Pendant un téléchargement, le bouton redevient ce qu'il était : un clic
   // l'interrompt.
-  const telecharger = useCallback(async (ids?: string[]) => {
+  const lancer = useCallback(async (geste: "telecharger" | "deplacer", ids?: string[]) => {
     const api = window.api;
     if (!api || enVol.current) return;
     enVol.current = true;
@@ -98,17 +101,20 @@ export function BoutonModeles({ etiquette }: { etiquette: string }) {
     setProgression(null);
     // UN PONT QUI LÈVE NE LAISSE PLUS LE BOUTON MORT (D29-C, 2026-12-13) : `enVol` restait levé, et
     // tout clic suivant était ignoré jusqu'au rechargement. L'erreur se dit comme un échec rendu.
-    let res: { ok?: boolean; annule?: boolean; erreur?: string } | undefined;
+    let res: { ok?: boolean; annule?: boolean; erreur?: string; place?: PlaceManquante } | undefined;
     try {
-      res = await api.modelesTelecharger?.(ids);
+      res = await (geste === "deplacer" ? api.modelesDeplacer?.() : api.modelesTelecharger?.(ids));
     } catch (e) {
       res = { ok: false, erreur: messageDuRejet(e) };
     } finally {
       enVol.current = false;
     }
-    if (res && !res.ok && !res.annule) setProgression({ phase: "erreur", erreur: res.erreur });
+    if (res && !res.ok && !res.annule) {
+      setProgression({ phase: "erreur", erreur: res.erreur, ...(geste === "deplacer" ? { deplacement: { place: res.place } } : {}) });
+    }
     await rafraichir();
   }, [rafraichir]);
+  const telecharger = useCallback((ids?: string[]) => lancer("telecharger", ids), [lancer]);
 
   const cliquer = async () => {
     const api = window.api;
@@ -171,6 +177,13 @@ export function BoutonModeles({ etiquette }: { etiquette: string }) {
         style={ancrage === "gauche" ? { left: 0, right: "auto" } : { left: "auto", right: 0 }}
         onClick={(e) => e.stopPropagation()}
       >
+        {etat?.ancien && !apparence.enCours && (
+          <AncienDossierDesModeles
+            ancien={etat.ancien}
+            echec={progression?.phase === "erreur" && progression.deplacement ? traduire(apparence.cle, ...apparence.vars) : null}
+            deplacer={() => { void lancer("deplacer"); }}
+          />
+        )}
         {apparence.enCours ? (
           // L'ARRÊT EST UN GESTE NOMMÉ, et il ne vit que pendant un téléchargement. Il remplace le
           // bouton « tout prendre », qui n'aurait rien à proposer tant que le précédent tourne.
@@ -183,7 +196,7 @@ export function BoutonModeles({ etiquette }: { etiquette: string }) {
             style={{ color: COULEURS.erreur }}
             onClick={() => { void window.api?.modelesAnnuler?.(); }}
           >
-            {traduire("modeles.interrompre")}
+            {traduire(apparence.variante === "deplacement" ? "modeles.deplacement.interrompre" : "modeles.interrompre")}
           </button>
         ) : liste.length > 0 ? (
           <button className="attic-modeles-tout" onClick={() => telecharger()}>

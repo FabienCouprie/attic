@@ -125,8 +125,11 @@ export interface ServicesDomaine {
    *
    * LE MOTEUR EXÉCUTE UN NŒUD À LA FOIS (`ui/moteur/ordonnanceur-runs.ts`, et la boucle de
    * `execution.ts`), et c'est ce qui permet au domaine de savoir à qui il parle sans qu'on le lui dise.
+   *
+   * L'ÉCHEC DU NŒUD EST DIT À LA FERMETURE, avec le message qu'il porte déjà : certaines lignes n'ont de
+   * sens que là. Un modèle absent se dit d'un nœud qui a échoué, non d'un nœud qui a pu s'en passer.
    */
-  ouvrirRecueil(): () => string | undefined;
+  ouvrirRecueil(): (echec?: { message: string }) => string | undefined;
 
   /**
    * Le message LISIBLE de ce qu'un nœud a levé, ou `null` quand le domaine n'y reconnaît rien.

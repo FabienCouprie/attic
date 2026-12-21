@@ -21,12 +21,15 @@
 // page d'accueil pour tout chemin inconnu. Se fier au code de retour ferait donc recevoir deux
 // kilo-octets de HTML comme un modèle ONNX, et l'erreur parlerait d'analyse ONNX sans dire sa
 // cause. Chaque réponse du miroir est donc vérifiée sur son type déclaré, et le réseau reste
-// autorisé : l'application installée n'a pas le miroir et doit continuer de fonctionner.
+// autorisé : une application dont le paquet n'a pas été pris doit continuer de fonctionner.
 
 export const MODEL_ID = "onnx-community/Kokoro-82M-v1.0-ONNX";
 
-/** Racine du miroir, servie depuis `public/oonx/kokoro-82m/`. */
-export const MIROIR = "/oonx/kokoro-82m/";
+/** Le dossier du paquet, sous la base des modèles. */
+const PAQUET = "kokoro-82m";
+
+/** Racine du miroir en développement, servie depuis `public/oonx/kokoro-82m/`. */
+export const MIROIR = `/oonx/${PAQUET}/`;
 
 /** Le dépôt amont, tel que le construisent la bibliothèque et son `remotePathTemplate`. */
 export const AMONT = `https://huggingface.co/${MODEL_ID}/resolve/main/`;
@@ -34,7 +37,26 @@ export const AMONT = `https://huggingface.co/${MODEL_ID}/resolve/main/`;
 /** L'adresse des voix, écrite en dur dans `kokoro-js`. Un cas particulier de la précédente. */
 export const AMONT_VOIX = `${AMONT}voices/`;
 
-const BASE_LOCALE = `${MIROIR}${MODEL_ID}/`;
+let miroirConnu = null;
+
+/**
+ * La base d'où lire le miroir. Elle vient de la PAGE, comme pour `tts-local.js`.
+ *
+ * LE DÉFAUT QUE CELA RÉPARE, relevé le 2026-12-21 dans l'application construite : la base était
+ * écrite en dur, `/oonx/…`. La page empaquetée vient de `file://`, où ce chemin ne désigne rien ; le
+ * sondage répondait « absent », et le paquet de 121 Mo pris au panneau n'était jamais lu.
+ * `plugins/base-modeles.ts` porte le calcul et son pourquoi ; la page le fait et nous le passe.
+ */
+let base = "/oonx";
+
+/** Pose la base transmise par la page. À appeler avant le premier chargement. */
+export function reglerBase(nouvelle) {
+  if (typeof nouvelle === "string" && nouvelle) base = nouvelle.replace(/\/+$/, "");
+  miroirConnu = null;
+}
+
+/** Le dépôt local, sous la base courante. */
+const depotLocal = () => `${base}/${PAQUET}/${MODEL_ID}/`;
 
 /**
  * Une réponse est-elle le fichier demandé, ou la page de repli du serveur ?
@@ -48,8 +70,6 @@ function estVraiFichier(reponse) {
   return !type.includes("text/html");
 }
 
-let miroirConnu = null;
-
 /**
  * Le miroir est-il réellement en place ? Sondé une seule fois, sur `config.json`, qui pèse
  * quarante-quatre octets : la question ne mérite pas de télécharger davantage.
@@ -57,7 +77,7 @@ let miroirConnu = null;
 export async function miroirPresent(chercher = fetch) {
   if (miroirConnu !== null) return miroirConnu;
   try {
-    const rep = await chercher(`${BASE_LOCALE}config.json`, { cache: "no-store" });
+    const rep = await chercher(`${depotLocal()}config.json`, { cache: "no-store" });
     if (!estVraiFichier(rep)) { miroirConnu = false; return false; }
     await rep.json();
     miroirConnu = true;
@@ -83,7 +103,7 @@ export function poserRelais(cible = /** @type {any} */ (self)) {
     if (typeof url === "string" && url.startsWith(AMONT)) {
       const reste = url.slice(AMONT.length).split("?")[0];
       try {
-        const local = await original(`${BASE_LOCALE}${reste}`, { cache: "force-cache" });
+        const local = await original(`${depotLocal()}${reste}`, { cache: "force-cache" });
         if (estVraiFichier(local)) return local;
       } catch { /* le miroir est muet sur ce fichier : l'amont répondra */ }
     }
@@ -98,8 +118,11 @@ export function poserRelais(cible = /** @type {any} */ (self)) {
  *
  * Rien n'est imposé à la bibliothèque : elle construit ses adresses comme d'habitude, et c'est le
  * relais qui les sert. Un miroir absent laisse donc le comportement d'origine, intact.
+ *
+ * `baseTransmise` vient de la page, par le message du composant : voir `reglerBase`.
  */
-export async function installerMiroirKokoro() {
+export async function installerMiroirKokoro(baseTransmise) {
+  if (baseTransmise) reglerBase(baseTransmise);
   if (!(await miroirPresent())) return false;
   poserRelais();
   return true;

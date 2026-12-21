@@ -3,6 +3,7 @@
 import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
 import { langueCourante, traduire } from "../i18n";
+import { baseModeleLivre } from "./base-modeles";
 import { annoncerModele } from "./message-modele";
 import { avecDoc } from "./notices";
 import { installerGardeWorker, terminerSurArret } from "./garde-worker";
@@ -85,8 +86,8 @@ export const fiches: FicheAudio[] = ([
         optionsEn: [...VOIX_KOKORO],
         defaut: "af_heart",
         defautEn: "af_heart",
-        doc: "Voix Kokoro à utiliser. Le modèle (≈82 M de paramètres) et la voix sont téléchargés depuis HuggingFace au premier usage.",
-        docEn: "Kokoro voice to use. The model (~82 M parameters) and voice are downloaded from HuggingFace on first use.",
+        doc: "Voix Kokoro à utiliser. Le modèle (≈82 M de paramètres) et ses voix se lisent sur le disque une fois pris par l'icône « Récupérer les modèles IA » ; sans elle, ils viennent de Hugging Face au premier usage.",
+        docEn: "Kokoro voice to use. The model (~82 M parameters) and its voices are read from disk once taken from the \"Fetch the AI models\" icon; without it, they come from Hugging Face on first use.",
       },
       {
         nom: "Vitesse",
@@ -108,7 +109,6 @@ export const fiches: FicheAudio[] = ([
       const voix = isVoixKokoro(voixParam) ? voixParam : "af_heart";
       const vitesse = ctx.paramNombre("Vitesse", 1.0);
 
-      const w = getWorker();
       const lang = langueCourante();
       const labels = {
         load: traduire("progress.kokoro.load_model"),
@@ -119,6 +119,9 @@ export const fiches: FicheAudio[] = ([
       // Le worker rapporte un POURCENTAGE pendant la prise du paquet, ce qui ne prévient de rien
       // avant qu'elle commence : la note dit la taille d'abord, et seulement si elle manque.
       await annoncerModele(ctx, "tts-kokoro", "");
+      // LE WORKER SE PREND APRÈS L'ATTENTE : mort pendant elle, il n'avait encore aucune demande à fermer,
+      // et celle-ci, partie vers un mort, laissait le composant « en cours » pour toujours.
+      const w = getWorker();
       return terminerSurArret(w, ctx.signal, () => new Promise((resolve, reject) => {
         const requestId = makeRequestId();
         const onMessage = (e: MessageEvent) => {
@@ -145,7 +148,7 @@ export const fiches: FicheAudio[] = ([
           }
         };
         w.addEventListener("message", onMessage);
-        w.postMessage({ text: texte, voice: voix, speed: vitesse, lang, labels, requestId });
+        w.postMessage({ text: texte, voice: voix, speed: vitesse, lang, labels, baseMiroir: baseModeleLivre("oonx"), requestId });
       }));
     },
   }),

@@ -179,6 +179,7 @@ contextBridge.exposeInMainWorld("api", /** @satisfies {import("../types/pont-pri
   modelesEtat: () => ipcRenderer.invoke("modeles:etat"),
   modelesTelecharger: (ids) => ipcRenderer.invoke("modeles:telecharger", ids),
   modelesAnnuler: () => ipcRenderer.invoke("modeles:annuler"),
+  modelesDeplacer: () => ipcRenderer.invoke("modeles:deplacer"),
   modelesProgression: (callback) => {
     const ecouteur = (/** @type {unknown} */ _e, /** @type {import("../types/canaux-des-modeles").ProgressionDesModeles} */ etat) => callback(etat);
     ipcRenderer.on("modeles:progression", ecouteur);

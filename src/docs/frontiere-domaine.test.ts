@@ -364,7 +364,7 @@ describe("la frontière entre le cœur, le shell et le domaine", () => {
   });
 
   // ─────────────────────────────────────────────────────────────────────────────────────────────
-  // LES SIX POTEAUX DE LA FRONTIÈRE. C'est par eux que le domaine se fait connaître du shell, et
+  // LES SEPT POTEAUX DE LA FRONTIÈRE. C'est par eux que le domaine se fait connaître du shell, et
   // c'est ce qui donne enfin un nom à une limite qui n'en avait aucun : elle ne correspondait à
   // aucun répertoire, si bien qu'aucun geste ne se reconnaissait comme « je viens de la franchir ».
   //
@@ -372,6 +372,7 @@ describe("la frontière entre le cœur, le shell et le domaine", () => {
   //   registre-vues      ce que chaque nœud montre sous son en-tête
   //   favoris            les liens que la barre d'outils propose
   //   widgets-parametre  les genres de paramètre propres au domaine
+  //   options-machine    les valeurs qu'une machine ajoute à un choix
   //   services-apercu    ce qu'une valeur produite donne à voir et à entendre
   //   services-orchestration  ce que le moteur pose et demande autour d'un run
   //
@@ -380,8 +381,16 @@ describe("la frontière entre le cœur, le shell et le domaine", () => {
   // ─────────────────────────────────────────────────────────────────────────────────────────────
   const POTEAUX = [
     "ui/registre-actif.ts", "ui/registre-vues.ts", "ui/favoris.ts",
-    "ui/widgets-parametre.ts", "ui/services-apercu.ts", "ui/services-orchestration.ts",
+    "ui/widgets-parametre.ts", "ui/options-machine.ts", "ui/services-apercu.ts", "ui/services-orchestration.ts",
   ];
+
+  it("LA LISTE EST CELLE QUE LE GUIDE DU PORTAGE DONNE, et chaque poteau y a son dépôt", () => {
+    // `ui/options-machine.ts` était dans le guide et non ici, du jour de son arrivée au 2026-12-21 : rien
+    // ne gardait donc le septième poteau.
+    const guide = readFileSync(resolve(RACINE, "..", "PORTING-A-DOMAIN.md"), "utf8");
+    const nommes = [...guide.matchAll(/^\| `(ui\/[\w-]+\.ts)` \|/gm)].map((m) => m[1]);
+    expect([...nommes].sort()).toEqual([...POTEAUX].sort());
+  });
 
   it("LES POTEAUX DE LA FRONTIÈRE N'IMPORTENT RIEN DU DOMAINE", () => {
     const fautifs = POTEAUX
@@ -488,7 +497,7 @@ describe("la frontière entre le cœur, le shell et le domaine", () => {
   // parce qu'une telle liste vieillit.
   //
   // LA DÉFINITION EST MÉCANIQUE, et n'exclut aucun fichier par son nom : un fichier du domaine, HORS
-  // des vues, qui prend une VALEUR au shell. Les dépôts qui remplissent les six poteaux n'en sont
+  // des vues, qui prend une VALEUR au shell. Les dépôts qui remplissent les sept poteaux n'en sont
   // pas — ils ne prennent qu'un type —, et c'est la règle qui les écarte, non une exemption.
   const EXECUTEURS_QUI_LISENT_LE_SHELL = [
     // Une profondeur d'export lue sur l'interface : ce que le composant rend dépend d'un réglage

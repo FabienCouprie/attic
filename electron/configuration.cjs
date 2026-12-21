@@ -112,7 +112,8 @@ const SCHEMA = Object.freeze({
    * LE DOSSIER DES MODÈLES TÉLÉCHARGÉS (pièce C3). Le défaut est CELUI QUE L'APPLICATION SERT
    * AUJOURD'HUI, calculé par `dossierRessourcesVoulu` : `userData\ressources` sous Windows,
    * `$XDG_DATA_HOME/attic/ressources` sous Linux. Écrit, il le remplace, et la migration par
-   * renommage de `dossier-ressources.cjs` s'y applique, sans copie entre disques.
+   * renommage de `dossier-ressources.cjs` s'y applique, sans copie entre disques ; ce qui est resté
+   * ailleurs s'amène par le bouton « Déplacer », voir `dossier-des-modeles.cjs`.
    */
   dossierModeles: Object.freeze({ type: "chemin", defaut: dossierModelesDeLaMachine }),
   /**

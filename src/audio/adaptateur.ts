@@ -40,6 +40,7 @@ import { estSoundFontAttic } from "./soundfont-attic";
 import { depuisPaquetAudio, versPaquetAudio } from "./paquet-audio";
 import { ouvrirRecueilDesRangs } from "./sf2-repli";
 import { messageRangsRemplaces } from "../plugins/presets-recus";
+import { ouvrirRecueilDuModele } from "../plugins/message-modele";
 import { registre } from "./registre-du-domaine";
 
 // LE REGISTRE EST CRÉÉ DANS SON PROPRE MODULE, ET RÉEXPORTÉ ICI. Un second chargement de ce module,
@@ -382,11 +383,14 @@ configurerServicesDomaine({
 
   // UN RANG ABSENT DU SOUNDFONT, JOUÉ PAR UN AUTRE, SE DIT DANS LE MESSAGE DU NŒUD QUI L'A RENDU,
   // décision de Fabien du 2026-12-04 : le rendu le note (`sf2-repli.ts`), le moteur l'écrit.
+  // UN MODÈLE ABSENT AUSSI, quand le nœud a échoué : voir `plugins/message-modele.ts`.
   ouvrirRecueil: () => {
-    const fermer = ouvrirRecueilDesRangs();
-    return () => {
-      const remplaces = fermer();
-      return remplaces.length > 0 ? messageRangsRemplaces(remplaces) : undefined;
+    const fermerRangs = ouvrirRecueilDesRangs();
+    const fermerModele = ouvrirRecueilDuModele();
+    return (echec) => {
+      const remplaces = fermerRangs();
+      const lignes = [remplaces.length > 0 ? messageRangsRemplaces(remplaces) : undefined, fermerModele(echec)].filter(Boolean);
+      return lignes.length > 0 ? lignes.join("\n") : undefined;
     };
   },
 });

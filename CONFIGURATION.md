@@ -147,13 +147,25 @@ Un chemin s'écrit de préférence dans la section du système, puisqu'il n'est 
 
 **Le dossier `ressources` du profil** (`%APPDATA%\attic\ressources`, ou `~/.config/attic/ressources`)
 **est déplacé par un renommage, une fois, au lancement**, quand le nouveau n'existe pas encore :
-instantané sur le même disque. **Rien n'est jamais recopié d'un disque à l'autre** : recopier des
-dizaines de gigaoctets sans l'avoir demandé figerait l'application. L'ancien dossier sert alors encore,
-et le journal (`[attic] ressources : conserve …`) dit de le déplacer à la main. Si le nouveau dossier
-existe déjà, il sert, et l'ancien reste où il est.
+instantané sur le même disque. **Rien n'est recopié d'un disque à l'autre sans qu'on le demande** :
+l'ancien dossier sert alors encore. Si le nouveau dossier existe déjà, il sert, et l'ancien reste où il
+est.
 
-**Tout autre dossier se déplace à la main** : celui que la clé désignait déjà, et sous Linux le dossier
-par défaut. Sans cela, Attic n'y trouve plus ses modèles et propose de les reprendre.
+**Le bouton « Déplacer » amène ce qui est resté ailleurs.** Au lancement qui suit un changement de cette
+clé, Attic cherche des modèles dans le dossier d'avant, dans celui du profil et dans le dossier par
+défaut. S'il en trouve, l'icône « Récupérer les modèles IA » porte une flèche ; la tête de son panneau et
+le journal nomment l'ancien dossier, le nouveau et le poids à déplacer.
+
+- **Seuls les sous-dossiers des modèles se déplacent** (`oonx`, `magenta`, `sdcpp`…), avec tout ce qu'ils
+  portent. Le reste d'un dossier choisi n'est pas touché.
+- **Aucun fichier n'est écrasé** : ce que le nouveau dossier a déjà reste aussi dans l'ancien.
+- **D'un disque à l'autre, chaque fichier est copié, sa taille vérifiée, puis il s'efface de l'ancien.**
+  Sans la place qu'il faut, la copie est refusée avant de commencer.
+- **Interrompu, il ne perd aucun modèle**, et le bouton propose la suite.
+
+Le dossier servi est retenu dans `dossier-des-modeles.json`, à côté de `config.json`. **Un changement fait
+avant le premier lancement de la version qui écrit ce fichier ne se voit donc pas** : ce dossier-là se
+déplace à la main.
 
 ### `racines`, `python`, `julia`, `ollama` : les variables d'environnement d'avant
 

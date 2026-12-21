@@ -37,7 +37,7 @@ function sendProgress(msg, requestId) {
 }
 
 async function processRequest(req) {
-  const { text, voice, speed, labels, requestId } = req;
+  const { text, voice, speed, labels, baseMiroir, requestId } = req;
   const label = (key, fallback) => labels?.[key] ?? fallback;
   const basename = (path) => {
     if (!path) return "";
@@ -65,7 +65,7 @@ async function processRequest(req) {
     if (!tts) {
       sendProgress(formatLoad(0), requestId);
       // Le miroir local, s'il est là, pour le dépôt du modèle comme pour les voix.
-      await installerMiroirKokoro();
+      await installerMiroirKokoro(baseMiroir);
       tts = await KokoroTTS.from_pretrained(MODEL_ID, {
         dtype: "q8",
         device: "wasm",

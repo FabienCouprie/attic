@@ -9,6 +9,7 @@ import type { FicheAudio } from "../audio/types-domaine";
 import { traduire } from "../i18n";
 import { avecDoc } from "./notices";
 import { installerGardeWorker, terminerSurArret } from "./garde-worker";
+import { VERS_LE_JAPONAIS, VERS_LE_PORTUGAIS } from "./traduction";
 import { creerAleatoire } from "../core/hasard";
 import { choixLangues, libelleLangue } from "../core/langues";
 
@@ -470,8 +471,8 @@ export const fiches: FicheAudio[] = ([
       // libellés français sont acceptés en repli pour les projets existants.
       const pairesEn: Record<string, string> = {
         fr: "Xenova/opus-mt-en-fr", es: "Xenova/opus-mt-en-es", de: "Xenova/opus-mt-en-de",
-        it: "Xenova/opus-mt-en-it", pt: "Xenova/opus-mt-en-pt", ru: "Xenova/opus-mt-en-ru",
-        ja: "Xenova/opus-mt-en-ja", zh: "Xenova/opus-mt-en-zh", ar: "Xenova/opus-mt-en-ar",
+        it: "Xenova/opus-mt-en-it", pt: VERS_LE_PORTUGAIS.model, ru: "Xenova/opus-mt-en-ru",
+        ja: VERS_LE_JAPONAIS.model, zh: "Xenova/opus-mt-en-zh", ar: "Xenova/opus-mt-en-ar",
         hi: "Xenova/opus-mt-en-hi",
       };
       const LEGACY_LANGUES: Record<string, string> = {
@@ -504,7 +505,7 @@ export const fiches: FicheAudio[] = ([
           }
         };
         opusW.addEventListener("message", onMessage);
-        opusW.postMessage({ text: texteEn, modelId: modelTrad });
+        opusW.postMessage({ text: texteEn, modelId: modelTrad, code: codeCible === "pt" ? VERS_LE_PORTUGAIS.code : undefined });
       }));
 
       if (!texteTraduit) {

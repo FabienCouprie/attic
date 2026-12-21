@@ -108,7 +108,8 @@ const {
   registreDesAteliers,
 } = require("./fenetres.cjs");
 const { resoudreRessource } = require("./chemins-ressources.cjs");
-const { dossierRessourcesVoulu, migrerRessources } = require("./dossier-ressources.cjs");
+const { dossierRessourcesVoulu } = require("./dossier-ressources.cjs");
+const { servirLeDossierDesModeles } = require("./dossier-des-modeles.cjs");
 const { SCHEMA: SCHEMA_MEDIA, cheminDepuisUrl, typeMedia, analyserPlage } = require("./plage-media.cjs");
 const { SCHEMA: SCHEMA_RESSOURCE, servir: servirRessource } = require("./ressource-locale.cjs");
 const { installerPermissions } = require("./permissions.cjs");
@@ -262,29 +263,33 @@ const CHEMIN_SAUVEGARDE_MAJ = () => path.join(app.getPath("userData"), "attic-ba
  * `electron/dossier-ressources.cjs`. Le premier appel, au démarrage, y renomme l'ancien dossier ;
  * le résultat est retenu, si bien qu'un renommage refusé laisse servir l'ancien jusqu'au bout.
  *
- * LA CLÉ `dossierModeles` DE `config.json` LE CHOISIT (pièce C3) ; son défaut est ce même calcul. Un
- * dossier écrit sur un autre disque ne reçoit pas l'ancien par renommage (EXDEV), et rien n'est
- * recopié : l'ancien sert encore, et le journal dit de le déplacer à la main.
+ * LA CLÉ `dossierModeles` DE `config.json` LE CHOISIT (pièce C3) ; son défaut est ce même calcul. Ce qui
+ * est resté dans un dossier d'avant se dit au journal et en tête du panneau des modèles, et le bouton
+ * « Déplacer » l'amène : voir `electron/dossier-des-modeles.cjs`.
  *
- * @type {string | null}
+ * @type {ReturnType<typeof servirLeDossierDesModeles> | null}
  */
-let dossierRessourcesRetenu = null;
-const dossierRessourcesUtilisateur = () => {
-  if (dossierRessourcesRetenu) return dossierRessourcesRetenu;
-  const ancien = path.join(app.getPath("userData"), "ressources");
-  const voulu = CONFIGURATION.valeurs.dossierModeles ?? dossierRessourcesVoulu({
-    plateforme: process.platform, userData: app.getPath("userData"),
-    home: app.getPath("home"), env: process.env,
+let dossierDesModelesRetenu = null;
+const dossierDesModeles = () => {
+  if (dossierDesModelesRetenu) return dossierDesModelesRetenu;
+  const defaut = dossierRessourcesVoulu({
+    plateforme: process.platform, userData: PROFIL_D_ELECTRON, home: app.getPath("home"), env: process.env,
   });
-  const migration = migrerRessources(ancien, voulu);
-  if (migration.action !== "aucune") {
-    console.log(`[attic] ressources : ${migration.action} ${ancien} → ${migration.dossier}`
-      + (migration.erreur ? ` (${migration.erreur})` : "")
-      + (migration.action === "conserve" ? ` ; pour servir ${voulu}, y déplacer ce dossier à la main` : ""));
-  }
-  dossierRessourcesRetenu = migration.dossier;
-  return dossierRessourcesRetenu;
+  dossierDesModelesRetenu = servirLeDossierDesModeles({
+    profil: path.join(app.getPath("userData"), "ressources"),
+    voulu: CONFIGURATION.valeurs.dossierModeles ?? defaut,
+    defaut,
+    memoire: path.join(app.getPath("userData"), "dossier-des-modeles.json"),
+    lireManifeste: () => lireManifesteModeles(),
+    // EN DÉVELOPPEMENT, LE DÉFAUT EST LE DOSSIER DE L'APPLICATION INSTALLÉE : proposer de le vider la
+    // laisserait sans ses modèles.
+    jamais: PROFIL_DE_DEVELOPPEMENT ? [defaut] : [],
+    // La page écrit et lit sous le dossier servi, comme au lancement.
+    surChangement: () => declarerRacine(dossierRessourcesUtilisateur()),
+  });
+  return dossierDesModelesRetenu;
 };
+const dossierRessourcesUtilisateur = () => dossierDesModeles().dossier();
 
 const contexteRessources = () => ({
   empaquete: app.isPackaged,
@@ -468,13 +473,13 @@ plantages.installerIpcLots({ ipcMain, verdictDuMorceau, BrowserWindow });
 require("./fichiers-ouverts.cjs").installerFichiersOuverts({ ipcMain, BrowserWindow });
 
 // ─── Les téléchargements et les modèles ───
-// Leurs cinq canaux vivent dans `ipc-modeles.cjs` depuis le 2026-11-08, et s'enregistrent ici, à
+// Leurs six canaux vivent dans `ipc-modeles.cjs` depuis le 2026-11-08, et s'enregistrent ici, à
 // la place de leur bloc. L'appel rend ce dont deux moteurs ont besoin pour prendre eux-mêmes leur
 // paquet à la première utilisation : le manifeste, les sondes, le téléchargement, et de quoi savoir
 // s'il en tourne déjà un.
 const {
   lireManifesteModeles, sondesModeles, telechargerModeles, telechargementEnCours,
-} = installerIpcModeles({ ipcMain, contexteRessources, dossierRessourcesUtilisateur });
+} = installerIpcModeles({ ipcMain, contexteRessources, dossierRessourcesUtilisateur, dossierDesModeles });
 
 // ─── Les moteurs ───
 // Leurs vingt-quatre canaux, Ollama compris, vivent dans `ipc-moteurs.cjs` depuis le 2026-11-08. Ils

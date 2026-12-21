@@ -1,8 +1,8 @@
 // electron/sdxs-image.cjs — Génération d'image texte→image via SDXS-512-0.9
 // (UNet 0,3 Md paramètres, distillation 1 pas, quantifié int8) + décodeur TAESD.
 // Uses onnxruntime-node (CPU) et le tokenizer CLIP via @huggingface/tokenizers.
-// Le bundle modèle est embarqué via extraResources dans
-// resources/oonx/sdxs-512-texte-image/. L'utilisateur peut aussi fournir un
+// Le modèle se prend par l'icône des modèles et se pose sous
+// oonx/sdxs-512-texte-image/, dans le dossier des modèles. L'utilisateur peut aussi fournir un
 // chemin explicite via le paramètre « Chemin modèle ».
 
 const ort = require("onnxruntime-node");

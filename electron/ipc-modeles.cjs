@@ -5,13 +5,14 @@
 // `main.cjs`, après `ipc-maj.cjs`, `ipc-scripts.cjs` et `ipc-fichiers.cjs`. Aucune ligne de calcul
 // n'a été retouchée : le bloc est le même, indenté d'un cran dans la fonction qui l'installe.
 //
-// LES CINQ CANAUX : `telecharger:url`, `modeles:etat`, `modeles:annuler`, `travail:annuler` et
-// `modeles:telecharger`. `travail:annuler` est l'arrêt d'une exécution : il tue les processus enfants
+// LES SIX CANAUX : `telecharger:url`, `modeles:etat`, `modeles:annuler`, `modeles:deplacer`, `travail:annuler`
+// et `modeles:telecharger`. `travail:annuler` est l'arrêt d'une exécution : il tue les processus enfants
 // de la fenêtre qui le demande, et coupe le modèle qu'un de ses moteurs est en train de prendre. Le
 // téléchargement lancé depuis le panneau n'est pas une exécution : seul `modeles:annuler` l'arrête.
 //
-// IL SORT AVANT LES MOTEURS, PARCE QUE TROIS MOTEURS EN DÉPENDENT. `stable-audio-3:generer`,
-// `sdcpp:moss` et `sdcpp:klein` prennent eux-mêmes leur paquet à la première utilisation, par le même
+// IL SORT AVANT LES MOTEURS, PARCE QUE SEPT MOTEURS EN DÉPENDENT. `stable-audio-3:generer`,
+// `sdcpp:moss`, `sdcpp:klein`, `text2midi:ouvrir`, `skytnt:ouvrir`, `midigenai:ouvrir` et
+// `openutau:rendre` prennent eux-mêmes leur paquet à la première utilisation, par le même
 // téléchargement que le bouton des modèles. La fonction qui installe les canaux leur rend donc le
 // manifeste, les sondes et le téléchargement, et `main.cjs` les leur passera quand ils partiront à
 // leur tour.
@@ -43,7 +44,7 @@ const {
 const { telechargeurQuiReprend } = require("./telechargement-repris.cjs");
 
 /**
- * Installe les cinq canaux `telecharger:url`, `modeles:` et `travail:annuler`.
+ * Installe les six canaux `telecharger:url`, `modeles:` et `travail:annuler`.
  *
  * LA FORME DE CHAQUE CANAL est dans `types/canaux-des-modeles.ts`, et celle de `travail:annuler` dans
  * `types/canaux-des-moteurs.ts` : le type d'`ipcMain` la fait vérifier à chaque `handle`.
@@ -57,11 +58,16 @@ const { telechargeurQuiReprend } = require("./telechargement-repris.cjs");
  * @param {() => import("./chemins-ressources.cjs").ContexteRessources} options.contexteRessources
  *   le contexte de résolution des ressources de `main.cjs` ;
  * @param {() => string} options.dossierRessourcesUtilisateur
- *   le dossier où les modèles descendent, que `main.cjs` retient.
+ *   le dossier où les modèles descendent, que `main.cjs` retient ;
+ * @param {() => Pick<ReturnType<typeof import("./dossier-des-modeles.cjs").servirLeDossierDesModeles>, "ancien" | "deplacer">} [options.dossierDesModeles]
+ *   ce qui est resté dans l'ancien dossier, et de quoi l'amener : voir `dossier-des-modeles.cjs`.
  * @returns ce dont les moteurs qui prennent leur paquet ont besoin : `lireManifesteModeles`,
  *   `sondesModeles`, `telechargerModeles`, que « Arrêter » coupe, et `telechargementEnCours`.
  */
-function installerIpcModeles({ ipcMain, contexteRessources, dossierRessourcesUtilisateur }) {
+function installerIpcModeles({
+  ipcMain, contexteRessources, dossierRessourcesUtilisateur,
+  dossierDesModeles = () => ({ ancien: () => null, deplacer: async () => ({ ok: true, nombre: 0, octets: 0 }) }),
+}) {
   // --- IPC : télécharger le contenu d'une URL (via Node.js, sans CORS) ---
   /**
    * @param {URL} url
@@ -153,15 +159,37 @@ function installerIpcModeles({ ipcMain, contexteRessources, dossierRessourcesUti
 
   ipcMain.handle("modeles:etat", () => {
     const inv = inventaireModeles(lireManifesteModeles(), sondesModeles());
-    return { ...inv, dossier: dossierRessourcesUtilisateur() };
+    return { ...inv, dossier: dossierRessourcesUtilisateur(), ancien: dossierDesModeles().ancien() };
   });
 
-  /** @type {AbortController | null} */
+  /**
+   * Ce qui interrompt le téléchargement en cours, ou le déplacement : l'un ou l'autre, jamais les deux, parce
+   * qu'ils écrivent dans le même dossier.
+   *
+   * @type {AbortController | null}
+   */
   let annulationModeles = null;
 
   ipcMain.handle("modeles:annuler", () => {
     annulationModeles?.abort();
     return { ok: true };
+  });
+
+  // « DÉPLACER » : la page le demande sans nommer aucun dossier, et le principal sait lequel. La fin s'annonce
+  // aussi, comme celle d'un téléchargement : une barre d'outils remontée entre-temps n'a pas reçu la réponse.
+  ipcMain.handle("modeles:deplacer", async (evenement) => {
+    if (telechargementEnCours()) return { ok: false, erreur: "Un téléchargement est déjà en cours" };
+    const dire = (/** @type {import("../types/canaux-des-modeles").ProgressionDesModeles} */ etat) => {
+      if (!evenement.sender.isDestroyed()) evenement.sender.send("modeles:progression", etat);
+    };
+    const arret = new AbortController();
+    annulationModeles = arret;
+    const res = await dossierDesModeles()
+      .deplacer({ signal: arret.signal, dire: (etat) => dire({ phase: "deplacement", ...etat }) })
+      .finally(() => { annulationModeles = null; });
+    if (res.ok) dire({ phase: "fini", octets: res.octets, total: res.octets, fraction: 1, fait: res.nombre, nombre: res.nombre });
+    else dire(res.annule ? { phase: "annule" } : { phase: "erreur", erreur: res.erreur ?? "", deplacement: { place: res.place } });
+    return res;
   });
 
   // ═══ LE SECOND CANAL D'ANNULATION, ET IL MANQUAIT ═══

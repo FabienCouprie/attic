@@ -66,7 +66,7 @@ async function phonemizeFrench(text) {
   return ipa;
 }
 
-async function loadTts(requestId, labels) {
+async function loadTts(requestId, labels, baseMiroir) {
   const label = (key, fallback) => labels?.[key] ?? fallback;
   const basename = (path) => {
     if (!path) return "";
@@ -93,7 +93,7 @@ async function loadTts(requestId, labels) {
 
   sendProgress(formatLoad(0), requestId);
   // Le miroir local, s'il est là, pour le dépôt du modèle comme pour les voix.
-  await installerMiroirKokoro();
+  await installerMiroirKokoro(baseMiroir);
   return KokoroTTS.from_pretrained(MODEL_ID, {
     dtype: "q8",
     device: "wasm",
@@ -115,12 +115,12 @@ async function loadTts(requestId, labels) {
 }
 
 async function processRequest(req) {
-  const { text, speed, labels, requestId } = req;
+  const { text, speed, labels, baseMiroir, requestId } = req;
   const label = (key, fallback) => labels?.[key] ?? fallback;
   try {
     // Charge le modèle et initialise ephone en parallèle au premier usage.
     if (!tts || !ephone) {
-      const [loadedTts] = await Promise.all([loadTts(requestId, labels), getEphone()]);
+      const [loadedTts] = await Promise.all([loadTts(requestId, labels, baseMiroir), getEphone()]);
       tts = loadedTts;
     }
 

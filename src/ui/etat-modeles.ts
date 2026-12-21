@@ -12,6 +12,7 @@
 // sont vérifiées par `i18n.test.ts`, qui exige que toute clé citée dans le code existe dans le
 // dictionnaire — une clé oubliée en anglais se voit donc à la compilation des tests, et non à
 // l'écran d'un anglophone.
+import type { AncienDossier, PlaceManquante } from "../../types/canaux-des-modeles";
 
 /** Un modèle, tel que l'inventaire du processus principal le décrit. */
 export interface ModeleEtat {
@@ -34,6 +35,8 @@ export interface EtatModeles {
   manquants: string[];
   sansAdresse: string[];
   modeles?: ModeleEtat[];
+  /** Ce qui est resté hors du dossier choisi, et que « Déplacer » y amène. */
+  ancien?: AncienDossier | null;
 }
 
 /**
@@ -95,10 +98,12 @@ export function inventaireAffiche(etat: EtatModeles | null, anglais = false): Li
 
 /** Un message de progression du processus principal. */
 export interface ProgressionModeles {
-  phase: "telechargement" | "extraction" | "fini" | "erreur" | "annule";
+  phase: "telechargement" | "extraction" | "deplacement" | "fini" | "erreur" | "annule";
   modele?: string;
   nom?: string;
   erreur?: string;
+  /** Posé quand c'est un déplacement qui a échoué, avec la place qui manquait. */
+  deplacement?: { place?: PlaceManquante };
   fraction?: number;
   fait?: number;
   nombre?: number;
@@ -110,7 +115,7 @@ export interface ProgressionModeles {
 }
 
 export type VarianteModeles =
-  | "inconnu" | "complet" | "manquants" | "telechargement" | "extraction" | "erreur";
+  | "inconnu" | "complet" | "manquants" | "telechargement" | "extraction" | "deplacement" | "erreur";
 
 export interface ApparenceModeles {
   variante: VarianteModeles;
@@ -122,7 +127,7 @@ export interface ApparenceModeles {
   /** Un clic fait-il quelque chose ? Faux tant qu'on ne sait pas ce qu'il y a. */
   actionnable: boolean;
   /**
-   * Un téléchargement est en cours.
+   * Un téléchargement est en cours, ou un déplacement.
    *
    * LE CLIC N'INTERROMPT PLUS, et c'est un renversement. Il le faisait, et le bouton le disait ;
    * mais on clique dessus pour VOIR où ça en est, et l'interruption partait alors sans rien
@@ -175,10 +180,20 @@ export function apparenceModeles(
       enCours: true,
     };
   }
+  if (progression?.phase === "deplacement") {
+    return {
+      variante: "deplacement", badge: pourcent(progression.fraction ?? 0), cle: "modeles.deplacement",
+      vars: [(progression.fait ?? 0) + 1, progression.nombre ?? 1],
+      actionnable: true, enCours: true,
+    };
+  }
   if (progression?.phase === "erreur") {
+    const place = progression.deplacement?.place;
     return {
       variante: "erreur", badge: "!",
-      cle: "modeles.erreur", vars: [progression.erreur ?? ""],
+      ...(place
+        ? { cle: "modeles.deplacement.place", vars: [formaterOctets(place.besoin), formaterOctets(place.libre)] }
+        : { cle: progression.deplacement ? "modeles.deplacement.erreur" : "modeles.erreur", vars: [progression.erreur ?? ""] }),
       actionnable: true, enCours: false,
     };
   }
@@ -186,6 +201,16 @@ export function apparenceModeles(
     // Tant que l'inventaire n'est pas revenu, ne rien promettre : un bouton qui paraît prêt et ne
     // fait rien au clic est pire qu'un bouton visiblement en attente.
     return { variante: "inconnu", badge: null, cle: "modeles.verification", vars: [], actionnable: false, enCours: false };
+  }
+
+  // AVANT CE QUI MANQUE : ce qui manque est peut-être là, dans l'ancien dossier, et le dire en premier évite
+  // de reprendre des gigaoctets qu'on a déjà.
+  if (etat.ancien) {
+    return {
+      variante: "manquants", badge: "→",
+      cle: "modeles.ancien.infobulle", vars: [formaterOctets(etat.ancien.octets)],
+      actionnable: true, enCours: false,
+    };
   }
 
   const nombreAPrendre = etat.manquants.length;

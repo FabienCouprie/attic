@@ -3434,7 +3434,7 @@ Outputs user-entered text on its text output (blue port). Its output feeds any t
 
 *French text-to-speech using Kokoro-82M (Siwis voice).*
 
-French text-to-speech using Kokoro-82M (ONNX, Transformers.js) with the Siwis voice. French phonemization is handled by ephone (eSpeak-NG WASM). Connect a « Text Source » node to the text input (blue port). Settings: the speed. The model downloads from HuggingFace on first use (92 MB, cached). Runs in a Web Worker.
+French text-to-speech using Kokoro-82M (ONNX, Transformers.js) with the Siwis voice. French phonemization is handled by ephone (eSpeak-NG WASM). Connect a « Text Source » node to the text input (blue port). Settings: the speed. The model and its voices, 121 MB, are fetched with the « Fetch the AI models » icon of the toolbar. Without them, the node takes the model (92 MB) and the Siwis voice from Hugging Face on first use, and keeps them cached. Runs in a Web Worker.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -3451,7 +3451,7 @@ French text-to-speech using Kokoro-82M (ONNX, Transformers.js) with the Siwis vo
 
 *Local English text-to-speech with Kokoro-82M (ONNX).*
 
-Local English text-to-speech using Kokoro-82M (ONNX, Transformers.js). Connect a « Text Source » node to the text input (blue port). Pick a voice (US or British English) and adjust the speed. The model downloads from HuggingFace on first use (92 MB, cached). Runs in a Web Worker.
+Local English text-to-speech using Kokoro-82M (ONNX, Transformers.js). Connect a « Text Source » node to the text input (blue port). Pick a voice (US or British English) and adjust the speed. The model and its voices, 121 MB, are fetched with the « Fetch the AI models » icon of the toolbar. Without them, the node takes the model (92 MB) and the chosen voice from Hugging Face on first use, and keeps them cached. Runs in a Web Worker.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -3460,7 +3460,7 @@ Local English text-to-speech using Kokoro-82M (ONNX, Transformers.js). Connect a
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Voice | choice | af_heart | af_heart / af_alloy / af_aoede / af_bella / af_jessica / af_kore / af_nicole / af_nova / af_river / af_sarah / af_sky / am_adam / am_echo / am_eric / am_fenrir / am_liam / am_michael / am_onyx / am_puck / am_santa / bf_alice / bf_emma / bf_isabella / bf_lily / bm_daniel / bm_fable / bm_george / bm_lewis | Kokoro voice to use. The model (~82 M parameters) and voice are downloaded from HuggingFace on first use. |
+| Voice | choice | af_heart | af_heart / af_alloy / af_aoede / af_bella / af_jessica / af_kore / af_nicole / af_nova / af_river / af_sarah / af_sky / am_adam / am_echo / am_eric / am_fenrir / am_liam / am_michael / am_onyx / am_puck / am_santa / bf_alice / bf_emma / bf_isabella / bf_lily / bm_daniel / bm_fable / bm_george / bm_lewis | Kokoro voice to use. The model (~82 M parameters) and its voices are read from disk once taken from the "Fetch the AI models" icon; without it, they come from Hugging Face on first use. |
 | Speed | slider | 1 | 0.5 – 2, step 0.1 | Speaking speed (1 = normal speed). |
 
 #### MMS-TTS Multilingual
@@ -14266,7 +14266,7 @@ Queries a local Ollama server (port 11434). Install Ollama (ollama.com), run « 
 
 *Translates text between language pairs (OPUS-MT, lightweight model).*
 
-Translates text between language pairs using OPUS-MT (Helsinki-NLP, Marian models). Connect a « Text Source » node to the input (blue port). Settings: the language pair (18 pairs available: French↔English, English↔Spanish, German, Italian, Japanese, Chinese, Russian, Portuguese, Dutch, Arabic, Hindi). Each pair has its own model, 420 to 510 MB, which downloads from Hugging Face on first use and stays cached. Runs in a Web Worker. Fast direct text→text translation.
+Translates text between language pairs using OPUS-MT (Helsinki-NLP, Marian models), and FuguMT (staka, CC BY-SA 4.0) from English to Japanese. Connect a « Text Source » node to the input (blue port). Settings: the language pair (18 pairs available: French↔English, English↔Spanish, German, Italian, Japanese, Chinese, Russian, Portuguese, Dutch, Arabic, Hindi). Each pair has its own model, 315 to 510 MB, which downloads from Hugging Face on first use and stays cached. Runs in a Web Worker. Fast direct text→text translation. From English to Japanese, a text of more than about a hundred words may lose sentences: give it in several pieces.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -14275,7 +14275,7 @@ Translates text between language pairs using OPUS-MT (Helsinki-NLP, Marian model
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Pair | choice | French → English | French → English / English → French / English → Spanish / Spanish → English / English → German / German → English / English → Italian / Italian → English / English → Japanese / Japanese → English / English → Chinese / Chinese → English / English → Russian / Russian → English / English → Portuguese / English → Dutch / English → Arabic / English → Hindi | Source → target language pair. Each pair uses a dedicated OPUS-MT model (~30 MB). |
+| Pair | choice | French → English | French → English / English → French / English → Spanish / Spanish → English / English → German / German → English / English → Italian / Italian → English / English → Japanese / Japanese → English / English → Chinese / Chinese → English / English → Russian / Russian → English / English → Portuguese / English → Dutch / English → Arabic / English → Hindi | Source → target language pair. Each pair has its own model, 315 to 510 MB. |
 
 #### Prompt → graph
 

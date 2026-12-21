@@ -13,8 +13,10 @@
 // un modèle de langue servi par un serveur local, et il génère comme les autres.
 //
 // ILS S'ENREGISTRENT ENSEMBLE, juste après les modèles, et non à la place de leur premier bloc.
-// Six d'entre eux, `stable-audio-3:generer`, `sdcpp:moss`, `sdcpp:klein`, `text2midi:ouvrir`,
-// `skytnt:ouvrir` et `midigenai:ouvrir`, prennent eux-mêmes leur paquet par ce que l'appel d'`ipc-modeles.cjs`
+// Sept d'entre eux, `stable-audio-3:generer`, `sdcpp:moss`, `sdcpp:klein`, `text2midi:ouvrir`,
+// `skytnt:ouvrir`, `midigenai:ouvrir` et `openutau:rendre`, prennent eux-mêmes leur paquet, que les autres
+// attendent de l'icône des modèles (`paquets-pris-par-les-moteurs.test.ts` les relève). Ils le font par ce
+// que l'appel d'`ipc-modeles.cjs`
 // rend : posé plus haut, cet appel-ci lirait ces noms avant
 // qu'ils existent. Les canaux du premier bloc s'inscrivent donc un peu plus tard qu'avant, ceux du
 // second un peu plus tôt, toujours au chargement et avant toute fenêtre ; aucun canal ne dépend de

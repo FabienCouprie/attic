@@ -16,7 +16,8 @@
 //
 // LES DEUX DOSSIERS PRÉSENTS : on prend le nouveau et l'on ne touche pas à l'ancien. Fusionner
 // supposerait de décider, fichier par fichier, lequel est le bon ; l'inventaire retéléchargera ce
-// qui manque, et l'ancien dossier reste là pour qui veut le récupérer à la main.
+// qui manque. CE QUI RESTE AILLEURS se dit et s'amène à la demande, par le bouton « Déplacer » du panneau
+// des modèles : voir `dossier-des-modeles.cjs`.
 
 const fs = require("fs");
 const path = require("path");

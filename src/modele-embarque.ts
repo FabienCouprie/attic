@@ -1,4 +1,4 @@
-// modele-embarque.ts — Lire un modèle ONNX livré avec l'application.
+// modele-embarque.ts — Lire un modèle ONNX posé sur le disque.
 //
 // UN SEUL CHEMIN POUR LES DEUX ENVIRONNEMENTS, et c'est tout l'objet du module.
 //
@@ -6,7 +6,7 @@
 // à la racine du site : `fetch("oonx/x.onnx")` le trouve. Une fois l'application
 // installée, il n'y est plus. La page est chargée depuis
 // `resources/app/dist/index.html`, `dist/oonx` est exclu du paquet, et
-// electron-builder copie les modèles dans `resources/oonx/`. Le même `fetch`
+// les modèles pris par l'icône vivent dans le dossier de l'utilisateur. Le même `fetch`
 // cherche alors `resources/app/dist/oonx/x.onnx` — qui n'existe pas.
 //
 // C'est le défaut qu'avait « Débruitage IA » en 3.2.0 : le nœud marchait en
@@ -22,7 +22,7 @@ type ApiBinaire = {
 };
 
 /**
- * Octets d'un modèle livré, ou `null` s'il est introuvable.
+ * Octets d'un modèle, ou `null` s'il est introuvable.
  *
  * @param cheminRelatif chemin sous `oonx/`, par exemple `"oonx/gtcrn.onnx"`.
  * @param api l'API du preload ; par défaut `window.api`. Paramètre pour les tests.

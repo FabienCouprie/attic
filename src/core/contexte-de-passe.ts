@@ -7,7 +7,7 @@
 // `core/contexte-essai.ts` imite au banc ; les deux lecteurs de réglage n'ont plus qu'une écriture à
 // imiter. Le cœur ne connaît ni le registre ni la langue : la fiche et la canonisation d'un choix
 // lui sont prêtées.
-import { ErreurAnnulation, jusquALArret } from "./annulation";
+import { ErreurAnnulation, estAnnulation, jusquALArret } from "./annulation";
 import { resoudreEntree, valeursEntrantes } from "./graphe";
 import type { AreteG } from "./meta";
 import { servicesDomaine } from "./services-domaine";
@@ -42,23 +42,45 @@ function ajouterLigne<R>(res: R, ligne: string): R {
 }
 
 /**
+ * Ce qu'une exception dit d'elle-même : dans les mots du domaine quand il la reconnaît, dans les siens
+ * sinon. UNE BIBLIOTHÈQUE PEUT LEVER UN TEXTE, et non une erreur : il est alors la cause. Mesuré le
+ * 2026-12-20, un fichier qui n'était pas du MIDI laissait un nœud rouge sans un mot.
+ */
+export function messageDeCeQuiALeve(e: unknown): string {
+  const dit = servicesDomaine().messageDEchec(e)
+    ?? (typeof e === "string" ? e : (e as { message?: unknown } | null | undefined)?.message);
+  return dit ? String(dit) : "";
+}
+
+/** Le retour déclare-t-il lui-même son échec ? Le moteur, qui connaît la fiche, en sait davantage. */
+const declareSonEchec = (res: unknown): boolean => (res as { erreur?: unknown } | null | undefined)?.erreur === true;
+
+/**
  * Exécute un nœud, le recueil du domaine ouvert, et ajoute à son message ce que le domaine y a noté.
  * Le recueil se ferme aussi quand le nœud lève. Voir `ouvrirRecueil` dans `services-domaine.ts`.
+ *
+ * CE QUI A LEVÉ GARDE SA CAUSE quand une ligne s'y ajoute : l'erreur neuve la porte dans `cause`, que la
+ * console écrit. Une annulation n'est pas un échec, et passe telle quelle.
  *
  * L'ARRÊT N'ATTEND PAS LE NŒUD : la promesse lève une annulation dès que `signal` s'abat, que
  * l'exécuteur l'ait lu ou non, et le recueil se ferme alors. Voir `jusquALArret`, qui dit ce qui
  * arrivait sans cela.
  */
-export async function executerEtRecueillir<R>(executer: () => R | Promise<R>, signal: AbortSignal | undefined): Promise<R> {
+export async function executerEtRecueillir<R>(
+  executer: () => R | Promise<R>, signal: AbortSignal | undefined, aEchoue: (res: R) => boolean = declareSonEchec,
+): Promise<R> {
   const fermer = servicesDomaine().ouvrirRecueil();
   let res: R;
   try {
     res = await jusquALArret(executer, signal);
   } catch (e) {
-    fermer();
-    throw e;
+    if (estAnnulation(e)) { fermer(); throw e; }
+    const message = messageDeCeQuiALeve(e);
+    const ligne = fermer({ message });
+    throw ligne ? new Error(message ? `${message}\n${ligne}` : ligne, { cause: e }) : e;
   }
-  const ligne = fermer();
+  const enEchec = res != null && aEchoue(res);
+  const ligne = fermer(enEchec ? { message: String((res as { message?: unknown }).message ?? "") } : undefined);
   return ligne ? ajouterLigne(res, ligne) : res;
 }
 
