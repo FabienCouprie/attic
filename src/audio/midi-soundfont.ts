@@ -26,6 +26,7 @@ import { noterRang } from "./sf2-repli";
 import { boucleJouee, type BoucleJouee } from "./sf2-boucle";
 import { refuserTropLong } from "./echecs-lisibles";
 import { SouffleDeRendu, type RenduCoopératif } from "./souffle-de-rendu";
+import { RapportParBlocs, echantillonsPourParcourir, moletteBouge } from "./molette";
 
 /** Une note jouée par une zone, prête à rendre : tout ce que la boucle d'échantillons lit. */
 interface Voix {
@@ -33,7 +34,10 @@ interface Voix {
   debutEch: number;
   /** Échantillons de sortie qu'elle occupe, relâchement compris et fin d'échantillon comprise. */
   nbEch: number;
+  /** Le pas de lecture de l'échantillon à l'attaque. */
   ratio: number;
+  /** Le rapport du pas à celui de l'attaque, par blocs, quand la molette de la note bouge, sinon rien. */
+  rapport: RapportParBlocs | null;
   gain: number;
   /** Le gain par blocs quand le volume ou l'expression du canal change pendant la voix, sinon rien. */
   parBlocs: GainParBlocs | null;
@@ -90,9 +94,14 @@ function preparerVoix(
   const f = zone.filtre ?? FILTRE_PAR_DEFAUT;
   const filtre = filtreOuvert(f) ? null : new FiltreVoix(f, sr,
     f.versCoupure !== 0 ? new CourseModulation(modulationEnSecondes(f, n.note), sr, tenue, etouffement) : null);
+  // LA MOLETTE DE LA NOTE (`Note.molette`) fait varier le pas de lecture par blocs de 64 échantillons,
+  // comme FluidSynth : voir `molette.ts`. Une note sans elle garde son pas fixe, au bit près.
+  const rapport = moletteBouge(n) ? new RapportParBlocs(n, sr, debutEch, n.debut) : null;
   // Sans boucle, la voix ne dure pas plus que son échantillon, quoi que dise le relâchement : un
   // relâchement de vingt-neuf secondes sur une frappe de trois dixièmes n'allonge pas le tampon.
-  const finEchantillon = boucle ? Infinity : Math.ceil(srcLen / ratio);
+  const finEchantillon = boucle ? Infinity
+    : rapport ? echantillonsPourParcourir(n, ratio, srcLen, sr, debutEch, n.debut, enveloppe.longueur)
+    : Math.ceil(srcLen / ratio);
   const nbEch = Math.min(enveloppe.longueur, finEchantillon);
   const parBlocs = courbe.constanteEntre(n.debut, (debutEch + nbEch) / sr) ? null : new GainParBlocs(gainA, debutEch, sr, n.debut);
   // UN PANORAMIQUE QUI BOUGE PENDANT LA VOIX la déplace par blocs, comme le volume : voir `sf2-controleurs.ts`.
@@ -101,13 +110,13 @@ function preparerVoix(
     droite: new GainParBlocs((t) => Math.sqrt((1 + place(t)) / 2), debutEch, sr, n.debut),
   };
   return {
-    match, debutEch, nbEch, ratio, gain, parBlocs, cotesParBlocs,
+    match, debutEch, nbEch, ratio, rapport, gain, parBlocs, cotesParBlocs,
     gainGauche: Math.sqrt((1 - pan) / 2), gainDroite: Math.sqrt((1 + pan) / 2), boucle, enveloppe, filtre,
   };
 }
 
 function* jouerVoixEtapes(v: Voix, gauche: Float32Array, droite: Float32Array): Generator<void, void, void> {
-  const { match, ratio, gain, parBlocs, gainGauche, gainDroite, cotesParBlocs, boucle, enveloppe, debutEch, filtre } = v;
+  const { match, ratio, rapport, gain, parBlocs, gainGauche, gainDroite, cotesParBlocs, boucle, enveloppe, debutEch, filtre } = v;
   const donnees = match.donnees;
   // UN FICHIER EN 24 BITS ajoute à chaque point ses huit bits bas, en fraction de l'unité de seize bits
   // (`sm24Entendu`, dans `soundfont.ts`) : la suite du calcul reste celle d'un point de seize bits.
@@ -120,11 +129,14 @@ function* jouerVoixEtapes(v: Voix, gauche: Float32Array, droite: Float32Array): 
   const longueurBoucle = finBoucle - debutBoucle;
 
   let dansLaBoucle = false;
+  // Le chemin parcouru dans l'échantillon, déroulé, quand le pas varie : la somme des pas déjà faits.
+  let parcouru = 0;
   for (let j = 0; j < v.nbEch; j++) {
     const posSortie = debutEch + j;
     if (posSortie >= gauche.length) break;
 
-    let srcPos = j * ratio;
+    let srcPos = rapport ? parcouru : j * ratio;
+    if (rapport) parcouru += ratio * rapport.suivant();
 
     // ON BOUCLE AVANT DE LIRE, comme avant : la position revient dans la boucle, puis on lit
     // autour d'elle. `dansLaBoucle` retient qu'on y est, et ce drapeau compte — voir plus bas.

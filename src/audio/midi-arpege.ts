@@ -20,9 +20,11 @@
 import { writeMidi } from "midi-file";
 import { parseMidi } from "./lire-midi";
 import { resoudreRecouvrements } from "./midi-recouvrement";
-import { analyserMidi } from "./midi";
-import { ecartAEcrire, planDeMolette, toucheAEcrire, type NoteAEcrire } from "./midi-pitch-bend-ecriture";
-import { hauteurJouee } from "./note";
+import { analyserMidi, type NoteMidi } from "./midi";
+import { ecartAEcrire, moletteAEcrire, planDeMolette, toucheAEcrire, type NoteAEcrire } from "./midi-pitch-bend-ecriture";
+import { RELACHEMENT_SUIVI } from "./midi-pitch-bend";
+import { ecartDepuis, moletteBouge } from "./molette";
+import { hauteurJouee, type Note } from "./note";
 import { SENS_ARPEGE } from "./sens-arpege";
 
 /**
@@ -123,6 +125,34 @@ function secondesEnNoires(c: { tpm: number; tempos: ChangementTempo[] }, s: numb
   return t.tick / c.tpm + ((s - t.sec) * 1e6) / t.usParNoire;
 }
 
+/** Un instant en noires depuis le début du fichier, rendu en secondes : l'inverse de `secondesEnNoires`. */
+function noiresEnSecondes(c: { tpm: number; tempos: ChangementTempo[] }, q: number): number {
+  let t = c.tempos[0];
+  for (const x of c.tempos) { if (x.tick / c.tpm <= q + 1e-12) t = x; else break; }
+  return t.sec + ((q - t.tick / c.tpm) * t.usParNoire) / 1e6;
+}
+
+/**
+ * La note d'arpège de hauteur `hauteur`, partie à `debut` secondes, telle qu'elle suit la molette de la
+ * note de l'accord dont elle vient (`Note.molette`) : à son départ, l'écart de la source à cet instant,
+ * puis ce qui reste de sa courbe, jusqu'à une seconde après sa fin. La source est la note de l'accord
+ * dont elle est la hauteur jouée, à quelques octaves près, la plus proche d'abord. Une source sans
+ * molette rend la hauteur seule, comme avant.
+ */
+function noteQuiSuitSaSource(sources: readonly NoteMidi[], hauteur: number, debut: number, fin: number): Note {
+  const octaves = (s: NoteMidi) => (hauteur - hauteurJouee(s)) / 12;
+  const source = sources
+    .filter((s) => moletteBouge(s) && Math.abs(octaves(s) - Math.round(octaves(s))) < 1e-9)
+    .sort((x, y) => Math.abs(octaves(x)) - Math.abs(octaves(y)))[0];
+  if (!source) return { note: hauteur, velocite: 0, debut, fin };
+  // L'écart de départ passe dans la hauteur ; la courbe se compte depuis elle.
+  const suite = ecartDepuis(source, debut - source.debut), e = suite.ecart ?? 0;
+  const molette = (suite.molette ?? [])
+    .filter((c) => c.instant <= fin - debut + RELACHEMENT_SUIVI)
+    .map((c) => ({ instant: c.instant, ecart: c.ecart - e }));
+  return { note: hauteur - (source.ecart ?? 0) + e, velocite: 0, debut, fin, ...(molette.length > 0 ? { molette } : {}) };
+}
+
 export async function arpegerMidi(
   fichier: File,
   motif: string,
@@ -156,17 +186,18 @@ export async function arpegerMidiAvecBilan(
   // Deux notes sont dans le même accord quand elles commencent à moins de 30 ms l'une de l'autre.
   // L'ordre d'arrivée des notes est gardé, pour la direction « ordre de jeu ».
   const tol = 0.03;
-  const accords: { temps: number; jouees: number[]; velocite: number; fin: number }[] = [];
+  const accords: { temps: number; jouees: number[]; sources: NoteMidi[]; velocite: number; fin: number }[] = [];
   // LA HAUTEUR JOUÉE, écart du pitch bend compris (`Note.ecart`) : l'arpège la déroule comme une autre,
   // et l'écriture rend à la touche sa part entière, au pitch bend le reste.
   for (const n of [...notes].sort((a, b) => a.debut - b.debut)) {
     const dernier = accords[accords.length - 1];
     if (dernier && Math.abs(n.debut - dernier.temps) < tol) {
       dernier.jouees.push(hauteurJouee(n));
+      dernier.sources.push(n);
       dernier.velocite = Math.max(dernier.velocite, n.velocite);
       dernier.fin = Math.max(dernier.fin, n.fin);
     } else {
-      accords.push({ temps: n.debut, jouees: [hauteurJouee(n)], velocite: n.velocite, fin: n.fin });
+      accords.push({ temps: n.debut, jouees: [hauteurJouee(n)], sources: [n], velocite: n.velocite, fin: n.fin });
     }
   }
 
@@ -189,10 +220,12 @@ export async function arpegerMidiAvecBilan(
         const t = debut + (c * suite.length + i) * pas;
         const tickDebut = Math.round(t * carte.tpm);
         const tickFin = Math.max(tickDebut + 1, Math.round((t + dureeNote) * carte.tpm));
-        const noteNumber = Math.max(0, Math.min(127, toucheAEcrire({ note: hauteur })));
+        const jouee = noteQuiSuitSaSource(accord.sources, hauteur, noiresEnSecondes(carte, t), noiresEnSecondes(carte, t + dureeNote));
+        const noteNumber = Math.max(0, Math.min(127, toucheAEcrire(jouee)));
         lignes.push({ tick: tickDebut, type: "noteOn", channel: 0, noteNumber, velocity });
         lignes.push({ tick: tickFin, type: "noteOff", channel: 0, noteNumber, velocity: 0 });
-        aEcrire.push({ debut: tickDebut, fin: tickFin, ecart: ecartAEcrire({ note: hauteur }) });
+        const versTick = (s: number) => Math.round(secondesEnNoires(carte, s) * carte.tpm);
+        aEcrire.push({ debut: tickDebut, fin: tickFin, ecart: ecartAEcrire(jouee), ...moletteAEcrire(jouee, versTick) });
       });
     }
   }

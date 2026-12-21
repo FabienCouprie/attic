@@ -25,6 +25,7 @@ import { type OndeLfo, type ReglagesEnveloppe, traine, valeurEnveloppe, valeurLf
 import { type LectureOnde, type Onde, lectureOnde, rangPour } from "./synthe-ondes";
 import type { FamilleId } from "./table-onde";
 import { hauteurJouee } from "./note";
+import { moletteBouge, rapportA, rapportMaximal } from "./molette";
 
 export interface ReglagesSynthe {
   onde1: Onde;
@@ -121,8 +122,9 @@ function voixDeNote(n: NoteMidi, r: ReglagesSynthe, sr: number, courbe: CourbeCo
   const U = Math.min(7, Math.max(1, Math.round(r.unisson)));
   const ratio2 = 2 ** r.octave2 * 2 ** (r.desaccord2 / 1200);
   // LA TABLE SE CHOISIT POUR LA HAUTEUR LA PLUS HAUTE DE LA NOTE : la voix d'unisson la plus aiguë,
-  // au sommet du vibrato. Rien de ce qui est lu ne passe donc Nyquist.
-  const montee = 2 ** (((U > 1 ? r.desaccordUnisson / 2 : 0) + r.lfoHauteur) / 1200);
+  // au sommet du vibrato et de la molette. Rien de ce qui est lu ne passe donc Nyquist.
+  const montee = 2 ** (((U > 1 ? r.desaccordUnisson / 2 : 0) + r.lfoHauteur) / 1200) * rapportMaximal(n);
+  const glisse = moletteBouge(n);
   const m = Math.min(1, Math.max(0, r.melange));
   const lecture1: LectureOnde | null = m < 1 ? lectureOnde(r.onde1, rangPour(f0 * montee, sr), r.largeurImpulsion, r.famille, r.position) : null;
   const lecture2: LectureOnde | null = m > 0 ? lectureOnde(r.onde2, rangPour(f0 * ratio2 * montee, sr), r.largeurImpulsion, r.famille, r.position) : null;
@@ -154,7 +156,8 @@ function voixDeNote(n: NoteMidi, r: ReglagesSynthe, sr: number, courbe: CourbeCo
   const rendreBloc = (b: number) => {
     const t = b / sr, absolu = n.debut + t;
     const lfo = avecLfo ? valeurLfo(r.lfoOnde, r.lfoVitesse, absolu) : 0;
-    const vibrato = r.lfoHauteur > 0 ? 2 ** ((r.lfoHauteur * lfo) / 1200) : 1;
+    // LA MOLETTE S'AJOUTE AU VIBRATO, au même bloc : voir `molette.ts`. Sans elle, le produit par un est exact.
+    const vibrato = (r.lfoHauteur > 0 ? 2 ** ((r.lfoHauteur * lfo) / 1200) : 1) * (glisse ? rapportA(n, t) : 1);
     const enveloppeF = valeurEnveloppe(r.enveloppeFiltre, t, duree);
     const fc = r.coupure * 2 ** ((r.suivi * (n.note - 60)) / 12 + r.quantite * enveloppeF * velociteFiltre + r.lfoCoupure * lfo);
     filtreG.regler(fc, k, sr);

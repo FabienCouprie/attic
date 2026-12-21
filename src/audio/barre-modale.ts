@@ -18,6 +18,8 @@
 // La synthèse est donc directe : un banc de résonateurs aux bons rapports, frappé par une
 // impulsion courte. C'est peu de code pour beaucoup d'instruments.
 
+import { BLOC_HAUTEUR, rapportsDesBlocs } from "./molette";
+
 export interface Mode {
   /** Rapport à la fréquence fondamentale. */
   rapport: number;
@@ -119,12 +121,18 @@ export interface ConfigBarre {
   /** Profondeur du trémolo du vibraphone, de 0 à 1. */
   tremolo: number;
   frequenceTremolo: number;
+  /**
+   * Le rapport de la fréquence à `frequence`, à un instant compté depuis le début du rendu : la molette
+   * d'une note MIDI (`molette.ts`). Absent, chaque mode garde sa fréquence, et le son est celui d'avant.
+   */
+  glisse?: (instant: number) => number;
 }
 
 export function synthetiserBarre(config: ConfigBarre): Float32Array {
   const fs = config.frequenceEch;
   const longueur = Math.max(1, Math.ceil(config.duree * fs));
   const signal = new Float32Array(longueur);
+  const rapports = config.glisse ? rapportsDesBlocs(config.glisse, longueur, fs) : null;
   const f0 = Math.max(20, config.frequence);
   const durete = Math.max(0, Math.min(1, config.durete));
   const amorti = 1 - 0.9 * Math.max(0, Math.min(1, config.amortissement));
@@ -142,10 +150,16 @@ export function synthetiserBarre(config: ConfigBarre): Float32Array {
     // Un résonateur amorti : rayon donné par la durée de décroissance de 60 dB.
     const r = Math.exp(Math.log(0.001) / Math.max(1, duree * fs));
     const w = (2 * Math.PI * f) / fs;
-    const a1 = -2 * r * Math.cos(w), a2 = r * r;
+    let a1 = -2 * r * Math.cos(w);
+    const a2 = r * r;
     const b0 = (1 - a2) * mode.gain;
     let y1 = 0, y2 = 0;
     for (let i = 0; i < longueur; i++) {
+      // LA MOLETTE ACCORDE CHAQUE MODE À CHAQUE BLOC (`molette.ts`), tant qu'il reste sous Nyquist.
+      if (rapports && i > 0 && i % BLOC_HAUTEUR === 0) {
+        const fm = f * rapports[i / BLOC_HAUTEUR];
+        if (fm < fs / 2) a1 = -2 * r * Math.cos((2 * Math.PI * fm) / fs);
+      }
       const y = b0 * impulsion(i) - a1 * y1 - a2 * y2;
       y2 = y1;
       y1 = y;

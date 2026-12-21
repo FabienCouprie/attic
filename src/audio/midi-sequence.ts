@@ -17,6 +17,7 @@ import { CANAL_PERCUSSION } from "./batterie-midi";
 import { GRAINE_BATTERIE_MIDI, rangDemande, voieDuCanal } from "./midi-canal-percussion";
 import { noterRang, noterSynthetiseur, presetDuRang } from "./sf2-repli";
 import { enveloppeDeNote, type Adsr } from "./enveloppe-de-note";
+import { moletteBouge, tempsDePhase } from "./molette";
 
 export type NoteEvenement = Note;
 
@@ -271,12 +272,15 @@ async function rendreHauteurs(
     const enveloppe = enveloppeDeNote(dureeNote, adsr);
     const debutEch = Math.floor(n.debut * srInterne);
     const finEch = Math.min(debutEch + Math.ceil(dureeNote * srInterne), length);
+    // La molette fait avancer la phase au rapport de chaque bloc du calcul : voir `molette.ts`.
+    const phase = moletteBouge(n) ? tempsDePhase(n, srInterne, finEch - debutEch, debutEch, n.debut) : null;
 
     await souffle.parTranches(finEch - debutEch, (de, a) => {
       for (let i = debutEch + de; i < debutEch + a; i++) {
         const t = (i - debutEch) / srInterne;
-        const mod = idxMod * Math.sin(2 * Math.PI * freq * ratio * t);
-        const echantillon = Math.sin(2 * Math.PI * freq * t + mod);
+        const tp = phase ? phase[i - debutEch] / srInterne : t;
+        const mod = idxMod * Math.sin(2 * Math.PI * freq * ratio * tp);
+        const echantillon = Math.sin(2 * Math.PI * freq * tp + mod);
         const val = echantillon * gain * enveloppe(t);
         gauche[i] += val;
         droite[i] += val;

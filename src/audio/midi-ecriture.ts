@@ -10,7 +10,7 @@ import { CANAL_PERCUSSION } from "./batterie-midi";
 import { comparerEvenementsMidi } from "./midi-ordre";
 import { sansRecouvrementDeHauteur } from "./recouvrement-hauteur";
 import type { NoteEvenement } from "./midi-sequence";
-import { bornerAuClavier, ecartAEcrire, planDeMolette, toucheAEcrire, type NoteAEcrire } from "./midi-pitch-bend-ecriture";
+import { bornerAuClavier, ecartAEcrire, moletteAEcrire, planDeMolette, toucheAEcrire, type NoteAEcrire } from "./midi-pitch-bend-ecriture";
 
 /**
  * Des notes écrites en fichier MIDI, chacune à son instant.
@@ -93,7 +93,8 @@ export function notesVersFichierMidi(
     const tickArret = Math.max(tickDebut + 1, tickFin);
     lignes.push({ tick: tickDebut, type: "noteOn", channel: canal, noteNumber: numero, velocity: Math.max(1, n.velocite) });
     lignes.push({ tick: tickArret, type: "noteOff", channel: canal, noteNumber: numero, velocity: 0 });
-    aEcrire.push({ debut: tickDebut, fin: tickArret, ecart: ecartAEcrire(n) });
+    // LA MOLETTE DE LA NOTE (`Note.molette`) S'ÉCRIT APRÈS SON DÉPART, chaque changement à son tick.
+    aEcrire.push({ debut: tickDebut, fin: tickArret, ecart: ecartAEcrire(n), ...moletteAEcrire(n, secEnTicks) });
   }
   for (const { tick, deltaTime: _, ...evt } of planDeMolette(aEcrire, canal).evenements) lignes.push({ tick, ...evt });
 

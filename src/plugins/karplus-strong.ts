@@ -25,6 +25,7 @@ import { excitationDeCorde, type GenreExcitation } from "../audio/excitation-cor
 import { versMono } from "../audio/multicanal";
 import { FREQUENCE_ECH, frequenceDe, melanger, versBuffer } from "./instruments-communs";
 import { hauteurJouee } from "../audio/note";
+import { glisseDe } from "../audio/molette";
 
 /** La plus haute vélocité MIDI, celle à laquelle la nuance vaut la « Brillance ». */
 const VELOCITE_PLEINE = 127;
@@ -135,6 +136,8 @@ export const fiches: FicheAudio[] = ([
           frequence, sampleRate: sr, duree: tenue + queue + 0.05,
           resonance: reglages.resonance, debutRelache: tenue, relache: 0, t60Relache: relache, volume: 1, aleatoire,
           etirement: reglages.etirement, melange: reglages.melange, excitation, priseALEntree: true,
+          // La molette de la note suit la corde : voir `molette.ts`.
+          ...glisseDe(n),
         }), n.debut);
       }
       return {

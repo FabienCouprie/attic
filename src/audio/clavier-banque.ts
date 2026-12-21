@@ -33,6 +33,7 @@ import { changerTonalite } from "./effets-spectral";
 
 import { degresParPeriode, hauteurDuDegre, type Accordage } from "./accordage";
 import type { Note } from "./note";
+import { moletteBouge, rapportMinimal, RapportParBlocs } from "./molette";
 import { versDb } from "./decibels";
 import { nomsEchantillons } from "./sfz-noms";
 import { enteteSfz } from "./sfz-entete";
@@ -635,7 +636,7 @@ export function rendreNotes(
   // la contenir. Sans elle, la durée est celle d'avant, au bit près.
   const finUnCoup = (m: number, n: NoteJouee): number => {
     const v = n.fin > n.debut ? voixPourNote(banque, n.note, n.velocite, volume, sr, n.ecart) : null;
-    return v?.zone.unCoup ? Math.max(m, n.debut + v.zone.audio.length / v.ratio / sr) : m;
+    return v?.zone.unCoup ? Math.max(m, n.debut + v.zone.audio.length / (v.ratio * rapportMinimal(n)) / sr) : m;
   };
   const duree = Math.max(notes.reduce((m, n) => Math.max(m, n.fin), 0) + relachement, notes.reduce(finUnCoup, 0));
   const longueur = Math.max(1, Math.ceil(duree * sr));
@@ -662,11 +663,13 @@ export function rendreNotes(
     // `one_shot` : « from start to end, ignoring note off ». Ni la fin de la touche ni le
     // relâchement ne l'arrêtent.
     const finEch = zone.unCoup
-      ? Math.min(longueur, debutEch + Math.ceil(zone.audio.length / ratio))
+      ? Math.min(longueur, debutEch + Math.ceil(zone.audio.length / (ratio * rapportMinimal(n))))
       : Math.min(longueur, Math.round((n.fin + relachement) * sr));
     const finTenue = Math.min(longueur, Math.round(n.fin * sr));
     const fonduEch = Math.max(1, Math.round(relachement * sr));
 
+    // La molette fait avancer la lecture au rapport de chaque bloc : voir `molette.ts`.
+    const glisse = moletteBouge(n) ? new RapportParBlocs(n, sr, debutEch, n.debut) : null;
     let pos = 0; // position de lecture dans l'échantillon, en échantillons source
     for (let i = debutEch; i < finEch; i++) {
       // Fin de l'échantillon : on boucle si l'on peut, sinon la note s'éteint.
@@ -685,7 +688,7 @@ export function rendreNotes(
       if (i >= finTenue && !zone.unCoup) env = Math.max(0, 1 - (i - finTenue) / fonduEch);
       g[i] += vg * gain * env;
       d[i] += vd * gain * env;
-      pos += ratio;
+      pos += glisse ? ratio * glisse.suivant() : ratio;
     }
   }
   return sortie;

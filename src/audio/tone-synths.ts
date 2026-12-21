@@ -4,6 +4,12 @@
 import { graineDEchantillon, poserFrappeDeBruit, type FrappeDeBruit } from "./bruit-percussion";
 import { plafonnerCrete } from "./commun";
 import { calculerCordePincee } from "./corde-pincee";
+import type { Desaccord } from "./molette";
+
+/** Programme la molette d'une note sur le désaccord d'un synthé de Tone.js, en cents à chaque changement. */
+function programmerDesaccords(detune: { setValueAtTime(cents: number, instant: number): unknown }, desaccords: readonly Desaccord[] = []): void {
+  for (const d of desaccords) detune.setValueAtTime(d.cents, d.instant);
+}
 import { Note } from "tonal";
 import { frequenceDeTravail } from "./frequence-de-travail";
 import { relierMetalEnArbre } from "./somme-en-arbre";
@@ -22,6 +28,8 @@ export interface OptionsMembraneSynth {
   decay?: number;
   release?: number;
   sampleRate?: number;
+  /** La molette de la note, programmée sur le désaccord du synthé : voir `molette.ts`. */
+  desaccords?: readonly Desaccord[];
 }
 
 export interface OptionsMetalSynth {
@@ -37,6 +45,8 @@ export interface OptionsMetalSynth {
   decay?: number;
   release?: number;
   sampleRate?: number;
+  /** La molette de la note, programmée sur le désaccord du synthé : voir `molette.ts`. */
+  desaccords?: readonly Desaccord[];
 }
 
 function audioBufferDepuisTone(toneBuffer: unknown): AudioBuffer {
@@ -81,6 +91,7 @@ export async function genererMembraneSynth(opts: OptionsMembraneSynth): Promise<
       }).toDestination();
       synth.volume.value = 0;
       synth.triggerAttackRelease(note, "8n", 0, velocity);
+      programmerDesaccords(synth.detune, opts.desaccords);
     },
     dureeTotale,
     2,
@@ -101,6 +112,8 @@ export interface OptionsPolySynth {
   sustain?: number;
   release?: number;
   sampleRate?: number;
+  /** La molette de la note, programmée sur le désaccord du synthé : voir `molette.ts`. */
+  desaccords?: readonly Desaccord[];
 }
 
 /**
@@ -139,6 +152,8 @@ export async function genererPolySynth(opts: OptionsPolySynth): Promise<AudioBuf
       }).toDestination();
       synth.volume.value = 0;
       synth.triggerAttackRelease(notes, dureeNote, 0, velocity);
+      // Le désaccord d'un synthé polyphonique est celui de chaque voix, que le déclenchement vient de créer.
+      for (const voix of (synth as unknown as { _voices: { detune: Parameters<typeof programmerDesaccords>[0] }[] })._voices) programmerDesaccords(voix.detune, opts.desaccords);
     },
     dureeTotale,
     2,
@@ -172,6 +187,8 @@ export interface OptionsModulationSynth {
   sustain?: number;
   release?: number;
   sampleRate?: number;
+  /** La molette de la note, programmée sur le désaccord du synthé : voir `molette.ts`. */
+  desaccords?: readonly Desaccord[];
 }
 
 /**
@@ -213,6 +230,7 @@ export async function genererModulationSynth(opts: OptionsModulationSynth): Prom
       // l'a vu inerte sous chaque mode (lot 3e, 2026-11-15). Elle ne se relâche jamais avant d'avoir
       // fini son attaque et sa décroissance.
       synth.triggerAttackRelease(note, Math.max(attack + decay, duree - release), 0, velocity);
+      programmerDesaccords(synth.detune, opts.desaccords);
     },
     dureeTotale,
     2,
@@ -234,6 +252,8 @@ export interface OptionsPluckSynth {
   sampleRate?: number;
   /** Le hasard du bruit qui pince la corde ; absent, il est tiré au sort à chaque rendu. */
   aleatoire?: () => number;
+  /** La molette de la note, en rapport de fréquence à un instant : la corde la suit (`molette.ts`). */
+  glisse?: (instant: number) => number;
 }
 
 /**
@@ -273,6 +293,7 @@ export async function genererPluckSynth(opts: OptionsPluckSynth): Promise<AudioB
     relache: release,
     volume: Math.max(0, Math.min(1, volume / 100)),
     aleatoire,
+    ...(opts.glisse ? { glisse: opts.glisse } : {}),
   });
   const tampon = new AudioBuffer({ numberOfChannels: 2, length: son.length, sampleRate });
   tampon.copyToChannel(son, 0);
@@ -529,6 +550,7 @@ export async function genererMetalSynth(opts: OptionsMetalSynth): Promise<AudioB
       relierMetalEnArbre(synth, () => new Gain());
       synth.volume.value = 0;
       synth.triggerAttackRelease(note, "16n", 0, velocity);
+      programmerDesaccords(synth.detune, opts.desaccords);
     },
     dureeTotale,
     2,

@@ -20,6 +20,8 @@
 // commence donc à son seuil, comme celui de la flûte commence à 0,85. Le modèle, lui, refuse
 // toujours : c'est l'échelle du réglage qui ne descend plus jusque-là.
 
+import { BLOC_HAUTEUR, rapportLePlusBas, rapportsDesBlocs } from "./molette";
+
 export type Vent = "clarinette" | "flute" | "cuivre";
 
 export interface ConfigVent {
@@ -51,6 +53,11 @@ export interface ConfigVent {
    * nuance ; le mélange, lui, se normalise une fois, comme `versBuffer` l'énonce.
    */
   niveau?: number;
+  /**
+   * Le rapport de la fréquence à `frequence`, à un instant compté depuis le début du rendu : la molette
+   * d'une note MIDI (`molette.ts`). Absent, le tuyau garde sa longueur, et le son est celui d'avant.
+   */
+  glisse?: (instant: number) => number;
 }
 
 /** Une ligne de retard à longueur fractionnaire, interpolée linéairement. */
@@ -215,20 +222,25 @@ export function synthetiserVent(config: ConfigVent, aleatoire: () => number): Re
   // octavier — d'où la longueur de tuyau une fois et demie plus grande.
   const polePertes = config.instrument === "flute" ? 0.85 : 0.7;
   const pertes = unPole(polePertes, config.instrument === "flute" ? -0.95 : 1);
-  const retardBrut = config.instrument === "clarinette"
-    ? fs / f / 2
-    : config.instrument === "flute"
-      ? fs / (f * (2 / 3))
-      : fs / f;
-  // La flûte parle sur son troisième mode, où le filtre de pertes ne retarde plus autant
-  // qu'au continu : la compenser comme la clarinette la rendrait trop haute d'un demi-ton.
-  const retard = config.instrument === "clarinette"
-    ? Math.max(2, retardBrut - retardDuPole(polePertes))
-    : retardBrut;
-  const tuyau = ligneRetard(retardBrut + 8);
+  const longueurs = (fr: number) => {
+    const brut = config.instrument === "clarinette"
+      ? fs / fr / 2
+      : config.instrument === "flute"
+        ? fs / (fr * (2 / 3))
+        : fs / fr;
+    // La flûte parle sur son troisième mode, où le filtre de pertes ne retarde plus autant
+    // qu'au continu : la compenser comme la clarinette la rendrait trop haute d'un demi-ton.
+    return { brut, retard: config.instrument === "clarinette" ? Math.max(2, brut - retardDuPole(polePertes)) : brut };
+  };
+  const { brut: retardBrut, retard } = longueurs(f);
+  // LA MOLETTE ALLONGE OU RACCOURCIT LE TUYAU À CHAQUE BLOC (`molette.ts`), dans des lignes assez longues
+  // pour la note la plus grave. Sans elle, les lignes et leurs longueurs sont celles d'avant.
+  const rapports = config.glisse ? rapportsDesBlocs(config.glisse, longueur, fs) : null;
+  const plusLong = rapports ? Math.max(retardBrut, longueurs(Math.max(20, f * rapportLePlusBas(rapports))).brut) : retardBrut;
+  const tuyau = ligneRetard(plusLong + 8);
   tuyau.regler(retard);
 
-  const jet = ligneRetard(retardBrut + 8);
+  const jet = ligneRetard(plusLong + 8);
   jet.regler(retard * 0.32); // rapport jet/tuyau d'une flûte
   const continu = bloqueurContinu();
   const continuLevre = bloqueurContinu();
@@ -247,6 +259,11 @@ export function synthetiserVent(config: ConfigVent, aleatoire: () => number): Re
 
   let energie = 0;
   for (let i = 0; i < longueur; i++) {
+    if (rapports && i % BLOC_HAUTEUR === 0) {
+      const l = longueurs(Math.max(20, Math.min(fs / 4, f * rapports[i / BLOC_HAUTEUR]))).retard;
+      tuyau.regler(l);
+      jet.regler(l * 0.32);
+    }
     const env = enveloppe(i, longueur, config.attaque, config.extinction, fs);
     const vib = 1 + config.vibrato * 0.1 * Math.sin((2 * Math.PI * config.frequenceVibrato * i) / fs);
     const bruit = config.souffle * (2 * aleatoire() - 1);

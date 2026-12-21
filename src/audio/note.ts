@@ -75,22 +75,57 @@ export interface Note {
    * est là. Lu par `analyserMidi` depuis le 2026-12-05, à la demande de Fabien (`midi-pitch-bend.ts`).
    */
   ecart?: number;
+  /**
+   * Les changements de cet écart après l'attaque, dans l'ordre du temps : la molette qui bouge pendant
+   * que la note sonne, glissando, vibrato ou retour au centre.
+   *
+   * `ecart` RESTE CELUI DE L'ATTAQUE, et chaque changement pose l'écart en vigueur à partir de son
+   * instant, compté en secondes depuis le début de la note, sur la même touche (`ecartA`). La courbe
+   * couvre la tenue et une seconde de relâchement, que le synthétiseur fait entendre aussi. Absente
+   * quand la molette ne bouge pas : une note sans elle sonne exactement comme avant. Lue par
+   * `analyserMidi` depuis le 2026-12-20, décision de Fabien (`midi-pitch-bend.ts`).
+   */
+  molette?: readonly ChangementEcart[];
 }
 
-/** La hauteur qu'une note fait entendre, en demi-tons : sa touche, plus l'écart du pitch bend. */
+/** Un changement de l'écart d'une note : son instant, en secondes depuis l'attaque, et l'écart qu'il pose. */
+export interface ChangementEcart {
+  instant: number;
+  ecart: number;
+}
+
+/** La hauteur qu'une note fait entendre à son attaque, en demi-tons : sa touche, plus l'écart du pitch bend. */
 export function hauteurJouee(n: { note: number; ecart?: number }): number {
   return n.note + (n.ecart ?? 0);
 }
 
 /**
- * L'écart d'une note, à étaler dans une note recopiée champ par champ : `{ ...ecartDe(n) }`.
+ * L'écart d'une note à un instant compté depuis son attaque : le dernier changement de sa molette à
+ * cet instant ou avant, ou l'écart d'attaque. Un changement posé à l'instant même s'applique.
+ */
+export function ecartA(n: { ecart?: number; molette?: readonly ChangementEcart[] }, instant: number): number {
+  const m = n.molette;
+  if (!m || m.length === 0 || m[0].instant > instant) return n.ecart ?? 0;
+  let bas = 0, haut = m.length - 1;
+  while (bas < haut) {
+    const milieu = (bas + haut + 1) >> 1;
+    if (m[milieu].instant <= instant) bas = milieu; else haut = milieu - 1;
+  }
+  return m[bas].ecart;
+}
+
+/**
+ * L'écart d'une note et sa molette, à étaler dans une note recopiée champ par champ : `{ ...ecartDe(n) }`.
  *
  * UNE RECOPIE QUI NOMME SES CHAMPS PERD CELUI QU'ELLE NE NOMME PAS, et c'est ainsi qu'un pitch bend
- * lu disparaîtrait avant le rendu. Rien n'est ajouté quand l'écart est nul : la note recopiée reste
- * alors exactement celle d'avant.
+ * lu disparaîtrait avant le rendu. Rien n'est ajouté quand l'écart est nul et que la molette ne bouge
+ * pas : la note recopiée reste alors exactement celle d'avant.
  */
-export function ecartDe(n: { ecart?: number }): { ecart?: number } {
-  return n.ecart ? { ecart: n.ecart } : {};
+export function ecartDe(n: { ecart?: number; molette?: readonly ChangementEcart[] }): { ecart?: number; molette?: readonly ChangementEcart[] } {
+  return {
+    ...(n.ecart ? { ecart: n.ecart } : {}),
+    ...(n.molette && n.molette.length > 0 ? { molette: n.molette } : {}),
+  };
 }
 
 /** Une note dont le canal est connu : ce qui part vers un fichier MIDI ou un instrument. */

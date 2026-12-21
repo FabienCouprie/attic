@@ -4,8 +4,9 @@
 // de calcul n'a ete retouchee au passage.
 
 import { parseMidi } from "./lire-midi";
-import { CONTROLEURS_DE_HAUTEUR, ecartAuTick, ecartsParCanal, type ReglageHauteur } from "./midi-pitch-bend";
+import { CONTROLEURS_DE_HAUTEUR, ecartAuTick, ecartsParCanal, moletteDeNote, type ReglageHauteur } from "./midi-pitch-bend";
 import { instrumentAuTick, instrumentsParCanal, type ReglageInstrument } from "./midi-programmes";
+import type { ChangementEcart } from "./note";
 
 export interface NoteMidi {
   note: number;
@@ -15,9 +16,11 @@ export interface NoteMidi {
   canal: number;
   /**
    * L'écart de hauteur, en demi-tons, que le pitch bend de son canal porte au départ de la note.
-   * Absent quand il est nul ; la hauteur jouée est `note + ecart`. Voir `Note.ecart`.
+   * Absent quand il est nul ; la hauteur jouée à l'attaque est `note + ecart`. Voir `Note.ecart`.
    */
   ecart?: number;
+  /** Les changements de cet écart après l'attaque, quand la molette bouge pendant la note. Voir `Note.molette`. */
+  molette?: readonly ChangementEcart[];
   /**
    * L'instrument en vigueur à l'attaque de la note, quand son canal en change en route. Absent quand
    * c'est celui que `canauxInstrument` donne au canal, donc toujours absent d'un fichier à un seul
@@ -191,9 +194,18 @@ export function analyserMidi(midi: ReturnType<typeof parseMidi>): {
     return instrument.programme === duCanal?.programme && instrument.banque === duCanal.banque ? {} : { instrument };
   };
 
+  // UNE NOTE SE FERME AVEC SA MOLETTE, les changements de l'écart de son canal entre son attaque et une
+  // seconde après sa fin (`moletteDeNote`). Sans changement, la note est celle d'avant, sans le champ.
+  const fermer = (actif: { note: Omit<NoteMidi, "fin">; tick: number }, tickFin: number): void => {
+    const t = tickEnSecondes(tickFin);
+    const molette = moletteDeNote(ecarts.get(actif.note.canal), actif.tick, tickFin, tickEnSecondes);
+    notes.push({ ...actif.note, fin: t, ...(molette ? { molette } : {}) });
+    if (t > dureeMax) dureeMax = t;
+  };
+
   for (const piste of midi.tracks) {
     let tick = 0;
-    const actifs = new Map<string, Omit<NoteMidi, "fin">>();
+    const actifs = new Map<string, { note: Omit<NoteMidi, "fin">; tick: number }>();
 
     for (const evt of piste) {
       tick += evt.deltaTime;
@@ -201,29 +213,20 @@ export function analyserMidi(midi: ReturnType<typeof parseMidi>): {
         const t = tickEnSecondes(tick);
         const cle = `${evt.channel}-${evt.noteNumber}`;
         const existant = actifs.get(cle);
-        if (existant) {
-          notes.push({ ...existant, fin: t });
-          if (t > dureeMax) dureeMax = t;
-        }
+        if (existant) fermer(existant, tick);
         const ecart = ecartAuTick(ecarts.get(evt.channel), tick);
-        actifs.set(cle, { note: evt.noteNumber, debut: t, velocite: evt.velocity, canal: evt.channel, ...(ecart !== 0 ? { ecart } : {}), ...instrumentDe(evt.channel, tick) });
+        actifs.set(cle, { tick, note: { note: evt.noteNumber, debut: t, velocite: evt.velocity, canal: evt.channel, ...(ecart !== 0 ? { ecart } : {}), ...instrumentDe(evt.channel, tick) } });
       }
       if (evt.type === "noteOff" || (evt.type === "noteOn" && evt.velocity === 0)) {
-        const t = tickEnSecondes(tick);
         const cle = `${evt.channel}-${evt.noteNumber}`;
         const actif = actifs.get(cle);
         if (actif) {
           actifs.delete(cle);
-          notes.push({ ...actif, fin: t });
-          if (t > dureeMax) dureeMax = t;
+          fermer(actif, tick);
         }
       }
       if (evt.type === "endOfTrack") {
-        for (const [, actif] of actifs) {
-          const t = tickEnSecondes(tick);
-          notes.push({ ...actif, fin: t });
-          if (t > dureeMax) dureeMax = t;
-        }
+        for (const [, actif] of actifs) fermer(actif, tick);
         actifs.clear();
       }
     }

@@ -20,6 +20,7 @@ import { separerPercussions } from "./sequence-percussion";
 import { BusDeReverbe, type Salle } from "./reverbe-de-bus";
 import { ecartDe, hauteurJouee, type Note } from "./note";
 import { enveloppeDeNote } from "./enveloppe-de-note";
+import { moletteBouge, tempsDePhase } from "./molette";
 import type { StructureSF2 } from "./soundfont";
 
 const octetsDe = async (fichier: File): Promise<Uint8Array> => new Uint8Array(await fichier.arrayBuffer());
@@ -260,12 +261,15 @@ async function ecrireNoteFm(
   const debutEch = Math.floor(n.debut * sr);
   const finEch = Math.min(debutEch + Math.ceil(dureeNote * sr), gauche.length);
   const enveloppe = enveloppeDeNote(dureeNote, { a: 0.005, d: 0.08, sVal: 0.7, r: 0.04 });
+  // LA MOLETTE FAIT AVANCER LA PHASE au rapport de chaque bloc (`molette.ts`) ; sans elle, le temps de phase est `t`.
+  const phase = moletteBouge(n) ? tempsDePhase(n, sr, finEch - debutEch, debutEch, n.debut) : null;
 
   await souffle.parTranches(finEch - debutEch, (de, a) => {
     for (let i = debutEch + de; i < debutEch + a; i++) {
       const t = (i - debutEch) / sr;
-      const mod = idxMod * Math.sin(2 * Math.PI * freq * ratio * t);
-      const echantillon = Math.sin(2 * Math.PI * freq * t + mod);
+      const tp = phase ? phase[i - debutEch] / sr : t;
+      const mod = idxMod * Math.sin(2 * Math.PI * freq * ratio * tp);
+      const echantillon = Math.sin(2 * Math.PI * freq * tp + mod);
       const val = echantillon * gain * enveloppe(t);
       gauche[i] += val;
       droite[i] += val;

@@ -18,8 +18,10 @@
 //    vaut mieux qu'un rendu qui claque sans qu'on sache pourquoi, et le nombre de notes
 //    écourtées est rendu à l'appelant pour qu'il puisse le dire.
 
-/** Ce qu'il faut d'une note pour l'étirer. Le reste des champs est conservé tel quel. */
-export interface NoteTemps {
+import { moletteEtiree, type PorteEcart } from "./molette";
+
+/** Ce qu'il faut d'une note pour l'étirer. Le reste des champs est conservé tel quel, sauf la molette qui suit. */
+export interface NoteTemps extends PorteEcart {
   debut: number;
   fin: number;
 }
@@ -63,7 +65,8 @@ export function etirerNotes<T extends NoteTemps>(
     const debut = n.debut / f;
     const duree = (n.fin - n.debut) / f;
     if (duree < dureeMin && n.fin > n.debut) ecourtees++;
-    return { ...n, debut, fin: debut + Math.max(dureeMin, duree) };
+    // LA MOLETTE D'UNE NOTE (`Note.molette`) VA À LA MÊME VITESSE QU'ELLE : ses instants se divisent aussi.
+    return { ...n, debut, fin: debut + Math.max(dureeMin, duree), ...moletteEtiree(n, f) };
   });
   return { notes: sortie, ecourtees };
 }

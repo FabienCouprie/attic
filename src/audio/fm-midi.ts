@@ -33,6 +33,7 @@ import { frequenceDeNoteMidi } from "./commun";
 import { algorithmeDe, synthetiserFmAsync, type Operateur } from "./fm-operateurs";
 import type { ChangementControleur, NoteMidi } from "./midi";
 import { hauteurJouee } from "./note";
+import { moletteBouge, rapportA } from "./molette";
 import type { DeuxVoies } from "./reverbe-de-bus";
 import { CourbeControleurs, GainParBlocs } from "./sf2-controleurs";
 import { type Progres, SouffleDeRendu, TRANCHE_DE_SYNTHESE } from "./souffle-de-rendu";
@@ -119,6 +120,8 @@ async function rendreNote(n: NoteMidi, duree: number, r: ReglagesFmMidi, sr: num
   const onde = await synthetiserFmAsync({
     frequence: frequenceDeNoteMidi(hauteurJouee(n)), duree, algorithme: r.algorithme, operateurs, retroaction: r.retroaction,
     relache: { debut: Math.max(0, n.fin - n.debut), duree: Math.max(0, r.relachement) },
+    // La molette suit la note : voir `molette.ts`.
+    ...(moletteBouge(n) ? { glisse: (t: number) => rapportA(n, t) } : {}),
   }, sr, souffle);
   let crete = 0;
   for (let i = 0; i < onde.length; i++) { const a = Math.abs(onde[i]); if (a > crete) crete = a; }

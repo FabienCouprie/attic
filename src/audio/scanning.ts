@@ -16,6 +16,8 @@
 // Max Mathews, qui avait écrit le premier programme de synthèse en 1957, considérait le
 // scanning comme l'aboutissement de sa recherche d'un timbre « vivant » sans échantillon.
 
+import { BLOC_HAUTEUR, rapportsDesBlocs } from "./molette";
+
 export interface ConfigScanning {
   /** Fréquence lue, en hertz : elle ne dépend que de la vitesse de balayage. */
   frequence: number;
@@ -45,6 +47,11 @@ export interface ConfigScanning {
    * un modèle ne normalise pas, il rend son niveau, et c'est le mélange qui se normalise une fois.
    */
   force: number;
+  /**
+   * Le rapport de la fréquence à `frequence`, à un instant compté depuis le début du rendu : la molette
+   * d'une note MIDI (`molette.ts`). Absent, le balayage garde sa vitesse, et le son est celui d'avant.
+   */
+  glisse?: (instant: number) => number;
 }
 
 export interface EtatChaine {
@@ -137,6 +144,7 @@ export function synthetiserScanning(
 
   // La table est lue à la fréquence voulue : un tour complet par période.
   const avance = (Math.max(1, config.frequence) * n) / fs;
+  const rapports = config.glisse ? rapportsDesBlocs(config.glisse, longueur, fs) : null;
   const echantillonsParPas = Math.max(1, Math.floor(fs / Math.max(1, config.cadence)));
   let phase = 0, pas = 0;
   // L'état précédent, pour passer de l'un à l'autre en fondu. Sans cela, la table change
@@ -160,7 +168,8 @@ export function synthetiserScanning(
     const avant = precedent[a] * (1 - f) + precedent[b] * f;
     const apres = etat.position[a] * (1 - f) + etat.position[b] * f;
     signal[i] = avant * (1 - melange) + apres * melange;
-    phase += avance;
+    // La molette presse ou ralentit le balayage, bloc par bloc : voir `molette.ts`.
+    phase += rapports ? avance * rapports[Math.floor(i / BLOC_HAUTEUR)] : avance;
     if (phase >= n) phase -= n;
   }
 
