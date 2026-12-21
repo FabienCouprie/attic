@@ -5,6 +5,10 @@
 > dans Attic ? Les recoupements avec le catalogue actuel ont été relevés dans le code ; ce qui vient
 > d'OpenMusic vient de son manuel et de ses dépôts.
 
+> **Levé depuis.** Le blocage que décrivent les sections 1 et 3 est celui du 26 septembre 2026. Le flux
+> `sequence` porte désormais les notes, leur voix et leur arbre rythmique ; les sections 5 et 6 disent
+> ce qui en a découlé.
+
 ## 1. Verdict
 
 **Envelopper OpenMusic : non. Porter son code : impossible. Reprendre ses idées : oui, et c'est déjà
@@ -28,12 +32,13 @@ sont les mêmes primitives, trouvées deux fois.
 | mode réactif, chapitre 14 du manuel | le moteur d'Attic l'est par nature |
 | bibliothèque Tonnetz | le nœud `tonnetz` |
 | Alea, Chaos, Clouds | la famille Xenakis, les fractales, les réservoirs |
-| OM2Csound, OMChroma | les neuf nœuds du enrobage Csound |
-| OMCS, Situation, OMRC (contraintes) | « Contrepoint d'espèce », « Contraintes ABC » |
+| OM2Csound, OMChroma | les nœuds de l'enrobage Csound |
+| OMCS, Situation, OMRC (contraintes) | « Contrepoint d'espèces », « Contraintes ABC » |
 | Esquisse (harmonie spectrale) | la famille Spectre |
 
 Une différence de forme, pas de fond, sur les boucles : OpenMusic répète un processus, Attic déplie
-la chaîne en autant de copies, plafonnées à trente-deux tours. La sémantique visée est la même.
+la chaîne en autant de copies, dont le total est borné à mille vingt-quatre, toutes boucles comprises.
+La sémantique visée est la même.
 
 ## 3. Ce qui bloque, et c'est une seule chose
 
@@ -108,8 +113,8 @@ Relevé le 26 septembre 2026. Le côté OpenMusic vient du manuel et du catalogu
 | OM-ModTile : canons rythmiques modulo 2 | `canon-pavage` |
 | Tonnetz | `tonnetz`, plus six autres surfaces refermées |
 | Pixels, COMUS : image vers son | `couleur-rgb`, `color-looper`, `spectre-visible`, `dessin-sonore`, `mappeur-mandelbrot` |
-| OM2Csound, OM-Faust, OMCollider, OM-pd : piloter un moteur externe | les neuf nœuds Csound, les processeurs Python et Julia, le pont Ollama |
-| OM-SuperVP, OM-pm2 : analyse et resynthèse spectrales | `sms-sinusoides-bruit`, `stn-sinus-transitoires-bruit`, `phase-pghi`, `griffin-lim`, les dix-neuf nœuds Spectre |
+| OM2Csound, OM-Faust, OMCollider, OM-pd : piloter un moteur externe | les nœuds Csound, les processeurs Python et Julia, le pont Ollama |
+| OM-SuperVP, OM-pm2 : analyse et resynthèse spectrales | `sms-sinusoides-bruit`, `stn-sinus-transitoires-bruit`, `phase-pghi`, `griffin-lim`, les nœuds Spectre |
 | OMLily, export de partitions | `musicxml`, `midi-vers-abc`, la gravure ABC, MEI et Humdrum |
 | TextFile, Picture | les quinze nœuds Texte, la famille Image |
 | Patterns, LZ : modèles de style | `markov-midi`, `generateur-musical`, `boite-groove` |
@@ -132,7 +137,7 @@ les deux catalogues sont arrivés aux mêmes objets par le même chemin, celui d
 | ~~Profile : le contrôle des profils mélodiques~~ | **fait** : nœud « Profil mélodique », piloté par le flux `courbe` qui existait déjà |
 | ~~Streamsep : la séparation de voix **symbolique**~~ | **faite**, l'obstacle ayant disparu avec la représentation : nœud « Séparer les voix », d'après le principe des contigs de Chew et Wu. Ce qu'elle ne peut pas rendre est un croisement, dont l'information n'est pas dans les hauteurs |
 | ~~la maquette~~, et la Sheet | **faite** : « Maquette » pose des boîtes déjà calculées, et « Début » et « Fin de boucle par créneau » calculent le contenu une fois par boîte, en lui donnant sa place. Une valeur ne consulte toujours pas l'aval : elle reçoit sa place en amont, ce qui est la même chose vue du bon côté. La Sheet reste à écrire |
-| ~~Situation, OMCS, OMRC, Cluster Engine, OMGecode : les solveurs de contraintes~~ | **un solveur est écrit** : retour sur trace avec élagage sur les préfixes, budget borné, et la distinction entre l'absence de solution et l'abandon. Il ne cherche que sur des SUITES, et les règles s'écrivent en TypeScript, non dans l'interface |
+| ~~Situation, OMCS, OMRC, Cluster Engine, OMGecode : les solveurs de contraintes~~ | **un solveur est écrit** : retour sur trace avec élagage sur les préfixes, budget borné, et la distinction entre l'absence de solution et l'abandon. Il ne cherche que sur des SUITES ; les règles s'écrivent dans l'interface, par le nœud « Chercher sous contraintes » |
 | ~~Morphologie : l'analyse contrastive de suites~~ | **faite** : nœud « Morphologie », profil primaire et distance d'édition |
 | ~~OM-Darwin, GA : les algorithmes génétiques~~ | **faits** : nœud « Faire évoluer une mélodie », et un pont qui reprend les règles du solveur comme coût, de sorte qu'un problème déclaré sans solution rende la ligne la moins mauvaise au lieu de rien |
 | ~~class-array : la matrice de paramètres d'OMChroma~~ | **faite** : nœud « Matrice de paramètres », une ligne par p-field pour des centaines d'événements, rendue en partition Csound |
@@ -207,8 +212,8 @@ promettrait une notation là où ne circule qu'un convoi d'événements.
    avant d'écrire quoi que ce soit**, à la demande de Fabien : voir
    [`QUANTIFICATION-RYTHMIQUE.md`](QUANTIFICATION-RYTHMIQUE.md). En bref, la lignée Kant, RQ, qparse
    rend précisément un arbre rythmique, sa méthode est publiée, et aucune de ses implémentations
-   n'est réutilisable, toutes étant en copyleft ; elle est donc réimplémentée d'après les
-   publications. Le nœud « Quantifier » reçoit une séquence et rend l'arbre, la séquence réécrite
+   n'était réutilisable tant qu'Attic était en MIT, toutes étant en copyleft ; elle est donc
+   réimplémentée d'après les publications. Le nœud « Quantifier » reçoit une séquence et rend l'arbre, la séquence réécrite
    sur ce rythme, et les écritures examinées avec leur écart et leur complexité. Les nombres du
    compromis sont exposés, GTTM disant ce qu'il faut peser et jamais combien.
    **Ce que cette étape ne règle pas** : la profondeur permise borne la grille atteignable, et deux
@@ -229,27 +234,26 @@ promettrait une notation là où ne circule qu'un convoi d'événements.
    plutôt que gravée.
    `poly` obéit à la même règle : la voix est portée par la note, et non par un découpage gardé à
    côté d'elle, qui se désaccorderait au premier tri. Deux nœuds font le va-et-vient, « Réunir des
-   voix » et « Extraire une voix », et la gravure rend une portée par voix. **Ce que cela ne fait
-   pas** : séparer les voix d'un flux qui les mêle, qui est le problème de Streamsep et reste
-   ouvert ; et graver une polyphonie dont toutes les voix ne sont pas écrites, une voix sans arbre
-   n'ayant pas de mesures à mettre sur sa portée.
-5. **La maquette**, **à moitié faite**. Le nœud « Maquette » pose des séquences sur une ligne de
-   temps, chacune avec son début, sa durée et sa transposition, et chaque boîte peut devenir une
-   voix. Une boîte s'ADAPTE à sa place, son contenu étant étiré dans le rapport de sa durée, les
-   rapports du rythme étant gardés. **Ce qui manque est la seconde moitié, et c'est bien la plus
-   dure** : une boîte qui CALCULE sa valeur en connaissant sa place, ce qu'un graphe acyclique ne
-   sait pas faire, une valeur y remontant d'amont en aval sans jamais consulter l'aval. Il manque
-   aussi la ligne de temps visuelle, celle du montage audio codant en dur les réglages de fondus.
+   voix » et « Extraire une voix », et la gravure rend une portée par voix. Séparer les voix d'un flux
+   qui les mêle, le problème de Streamsep, est venu ensuite, par le nœud « Séparer les voix ». **Ce que
+   cela ne fait pas** : graver une polyphonie dont toutes les voix ne sont pas écrites, une voix sans
+   arbre n'ayant pas de mesures à mettre sur sa portée.
+5. ~~**La maquette**~~ **faite**. Le nœud « Maquette » pose des séquences sur une ligne de temps,
+   chacune avec son début, sa durée et sa transposition, et chaque boîte peut devenir une voix. Une
+   boîte s'ADAPTE à sa place, son contenu étant étiré dans le rapport de sa durée, les rapports du
+   rythme étant gardés. Une boîte qui CALCULE sa valeur en connaissant sa place passe par « Début » et
+   « Fin de boucle par créneau », qui rejouent la chaîne une fois par créneau. La ligne de temps se
+   voit et se règle à la souris, comme celle du montage audio.
 6. ~~**Voir une séquence**~~ **fait**, et ce point ne figurait pas au plan : il s'est imposé une fois
-   les précédents clos. Vingt-cinq nœuds produisent des séquences, et le seul moyen de regarder ce
-   qu'ils rendent était de les graver — un détour qui demande un arbre rythmique, passe par un
+   les précédents clos. Vingt-cinq nœuds produisaient alors des séquences, et le seul moyen de regarder
+   ce qu'ils rendaient était de les graver — un détour qui demande un arbre rythmique, passe par un
    graveur, et ne montre les hauteurs qu'à la note écrite près. Le nœud « Rouleau de séquence »
    dessine les notes sur un axe de hauteurs **continu**, où une hauteur qui ne tombe pas sur un
    demi-ton se pose entre deux rangées au lieu de recevoir une altération. Il montre en outre trois
    choses que la notation tait : le recouvrement des voix dans le temps, la nuance de chaque note,
    et le silence final. **Ce que cela ne fait pas** : rien ne s'y retouche, c'est un affichage ; et
    ce n'est pas la ligne de temps de la maquette, qui demande de placer et de déplacer des boîtes.
-   La géométrie vit hors du dessin, dans `ui/rouleau-calcul.ts`, de sorte qu'une telle ligne de
+   La géométrie vit hors du dessin, dans `src/vues-domaine/rouleau-calcul.ts`, de sorte qu'une telle ligne de
    temps puisse s'appuyer dessus le jour venu.
 
 **Un pont de données est disponible aujourd'hui, et ne coûte rien** : OpenMusic exporte MusicXML et

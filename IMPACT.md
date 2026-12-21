@@ -21,12 +21,8 @@ gardes de vitest, ceux de `src/docs/` compris. La CI (`.github/workflows/ci.yml`
 
 - `tests-e2e/pont-electron-vivant.spec.ts` ;
 - `tests-e2e/gestes-pendant-un-run-dans-electron.spec.ts`, ce qu'un geste fait au run en cours ;
-- depuis le 2026-12-13, cinq épreuves de sécurité :
-  - `tests-e2e/navigation-et-pont-dans-application.spec.ts` ;
-  - `tests-e2e/csp-dans-application.spec.ts` ;
-  - `tests-e2e/permissions-dans-application.spec.ts` ;
-  - `tests-e2e/cadre-sans-fichiers-locaux-dans-application.spec.ts` ;
-  - `tests-e2e/moteurs-du-paquet-dans-application.spec.ts`.
+- les épreuves de sécurité de l'application construite, et les autres que nomme le script
+  `test:electron` de `package.json`, qui seul fait foi.
 
 La deuxième est `npm run test:empreintes`, la base du son des composants surveillés
 (`tests-e2e/empreintes.json`). La troisième est
@@ -86,7 +82,8 @@ valent pour toutes :
   et ce qu'une copie emporte ; `src/core/cycle-de-vie.ts` applique ces transitions ; `src/ui/noeud-atelier.ts`
   en tire le type `DonneesNoeud`. L'état d'une passe n'est pas dans `data` : le statut vit dans
   `src/ui/statuts.ts`, la priorité dans `src/ui/priorite.ts`, les résultats dans `src/ui/resultats.ts`,
-  les gestes dans `src/ui/gestes-noeud.ts`.
+  ce qu'un nœud montre pendant qu'il calcule (`ctx.montrer`) dans `src/ui/en-direct.ts`, que le résultat
+  remplace, les gestes dans `src/ui/gestes-noeud.ts`.
 - **Ce qu'une modification touche** : les données de la personne. Un champ que ces tables ne déclarent
   pas est perdu à la sauvegarde ; un champ mal classé est effacé par une remise à zéro, ou emporté par
   un copier-coller.
@@ -183,7 +180,8 @@ valent pour toutes :
   tout domaine inclut), `src/core/metastore.ts`, `src/core/bulles.ts`, `src/core/conteneurs.ts` (ce qu'une bulle ou un
   méta contient et ce que son statut en dit), `src/core/boucle-graphe.ts` (une boucle de graphe
   dépliée en chaîne, le rôle de chaque nœud lu sur sa fiche : `debutDeBoucle`, `finDeBoucle`,
-  `boucleParPasses`), et les pilotes des boucles par passes et du lot dans `src/ui/moteur/pilotes.ts`.
+  `boucleParPasses`), `src/core/boucle-emboitement.ts` (quel début une fin referme, quand des boucles de
+  types différents s'emboîtent), et les pilotes des boucles par passes et du lot dans `src/ui/moteur/pilotes.ts`.
 - **Ce qu'une modification touche** : tout graphe qui emboîte ; un défaut n'y apparaît souvent qu'à
   la rencontre de deux conteneurs, jamais sur un composant seul.
 - **Ce qui le tient** : `src/core/meta.test.ts`, `src/core/fiches-du-coeur.test.ts` (un domaine de
@@ -191,6 +189,11 @@ valent pour toutes :
   `src/core/conteneurs.test.ts`, `src/core/boucle-graphe.test.ts`, `src/core/saut-de-boucle.test.ts`,
   `src/core/boucle-role.test.ts` et `src/plugins/boucle-role.test.ts` (le rôle déclaré, et la fin
   posée sous un ancien identifiant), et `src/docs/indices-moteur.test.ts` pour les trois indices.
+  L'emboîtement est tenu par `src/core/boucle-emboitement.test.ts` ; l'ordre des câbles par
+  `src/core/boucle-ordre-des-cables.test.ts`, `src/plugins/ordre-des-cables-d-une-boucle.test.ts` et,
+  pour l'instrument, `src/audio/instrument-ordre-des-cables.test.ts` ; le câble tiré du début vers le
+  dehors par `src/core/boucle-cable-du-debut.test.ts` ; une passe en échec par
+  `src/plugins/fins-de-boucle-en-echec.test.ts`.
   Les graines d'une boucle à passes qui les demande, la seule étant celle qui fabrique un corpus
   (`grainesDeLaBoucle`, `src/plugins/boucleSequencesGlobal.ts`), passent du pilote à la passe et se
   résolvent dans `src/core/graines-de-passe.ts` : `src/core/graines-de-passe.test.ts` tient la règle,
@@ -200,7 +203,11 @@ valent pour toutes :
   bulle et un méta, dont le son est comparé à un attendu calculé à la main ; et les specs
   `tests-e2e/conteneurs-dans-application.spec.ts`, `tests-e2e/boucle-dans-lot-dans-application.spec.ts`,
   `tests-e2e/boucle-reprise-dans-application.spec.ts`, `tests-e2e/boucle-collection.spec.ts`,
-  `tests-e2e/lot-verif.spec.ts` et `tests-e2e/zones-dans-une-boucle-dans-application.spec.ts`.
+  `tests-e2e/lot-verif.spec.ts`, `tests-e2e/zones-dans-une-boucle-dans-application.spec.ts`,
+  `tests-e2e/boucles-imbriquees-dans-application.spec.ts`,
+  `tests-e2e/boucles-de-collection-dans-application.spec.ts`,
+  `tests-e2e/boucle-collection-un-fichier.spec.ts` et
+  `tests-e2e/recablage-dans-application.spec.ts`.
   Pour le dépliage d'une boucle de graphe et celui de l'instrument (`src/audio/instrument-depliage.ts`,
   que la préparation reçoit du domaine par `DepliageDuDomaine` ; ses cas sont dans
   `src/audio/instrument-depliage.test.ts` et `src/plugins/instrument-depliage-passe.test.ts`),
@@ -228,7 +235,7 @@ valent pour toutes :
 
 ## 7. Les frontières entre le cœur, le shell et le domaine
 
-- **Où** : `src/core/` (le cœur), les six poteaux de `src/ui/` décrits au §6 de
+- **Où** : `src/core/` (le cœur), les poteaux de `src/ui/` décrits au §6 de
   `PORTING-A-DOMAIN.md`, et `src/composition.ts`, seul fichier qui connaît les deux côtés.
 - **Ce qu'une modification touche** : la possibilité de brancher un autre domaine, et l'exécution
   sans interface. Un import du domaine dans le shell, ou du shell dans le cœur, passe `tsc`, `oxlint`
@@ -311,25 +318,36 @@ valent pour toutes :
 
 - **Où** : `src/core/format-projet.ts` (la version du format et ce qu'un chargement a perdu),
   `src/ui/projet-a-ecrire.ts`, `src/ui/ecriture-projet.ts`, `src/ui/hooks/useImportProjet.ts`,
-  `src/ui/paquet/`, et `src/ui/urls-medias.ts`, le registre qui révoque une URL de média quand plus
-  rien ne la tient.
+  `src/ui/paquet/`, `src/ui/projet-lu.ts` (ce qu'un JSON lu porte d'un projet),
+  `electron/ecriture-sure.cjs` (l'ancien fichier reste entier si l'écriture est coupée),
+  `src/ui/fichier-change-ailleurs.ts` (le disque relu avant d'écrire), `src/ui/copie-du-stockage.ts` et
+  `electron/copie-du-stockage.cjs` (la copie de la séance), et `src/ui/urls-medias.ts`, le registre qui
+  révoque une URL de média quand plus rien ne la tient.
 - **Ce qu'une modification touche** : chaque projet déjà enregistré, et l'annulation : une URL
   révoquée trop tôt rend un média mort à Ctrl+Z.
 - **Ce qui le tient** : `src/ui/projet-a-ecrire.test.ts`, `src/ui/paquet/format-v1.test.ts`,
   `src/ui/urls-medias.test.ts` et `src/ui/urls-medias-naissances.test.ts`, qui refuse une URL d'objet
-  créée à côté du registre.
+  créée à côté du registre ; pour la lecture, l'écriture et la copie, les tests du même nom que leur
+  module.
 - **À relancer** : `npx playwright test tests-e2e/format-projet.spec.ts`,
   `tests-e2e/urls-medias-dans-application.spec.ts` et `tests-e2e/retablir-dans-application.spec.ts` ;
-  après `npm run build`, `tests-e2e/persistance-aller-retour.spec.ts` et
-  `tests-e2e/paquet-attic-dans-application.spec.ts`.
+  après `npm run build`, `tests-e2e/persistance-aller-retour.spec.ts`,
+  `tests-e2e/paquet-attic-dans-application.spec.ts`,
+  `tests-e2e/projet-mal-forme-dans-application.spec.ts` et
+  `tests-e2e/copie-du-stockage-dans-application.spec.ts`.
 
 ## 13. Le pont Electron et le fichier de configuration
 
 - **Où** : `electron/main.cjs`, les modules `electron/ipc-*.cjs` par famille de canaux,
-  `electron/preload.cjs`, et `electron/configuration.cjs`, que `CONFIGURATION.md` documente.
+  `electron/preload.cjs`, la forme de chaque canal dans `types/`, que le principal, le préchargement et
+  l'interface lisent, `electron/moteurs-a-part.cjs`, qui ouvre un processus par moteur ONNX, et
+  `electron/configuration.cjs`, que `CONFIGURATION.md` documente.
 - **Ce qu'une modification touche** : tout composant qui passe par le pont, et le démarrage de
   l'application construite, que le serveur de développement ne montre pas.
-- **Ce qui le tient** : `electron/pont-canaux.test.ts`, `electron/fichiers-entiers-ipc.test.ts`
+- **Ce qui le tient** : `npx tsc -b`, qui refuse un canal non déclaré et un champ renommé d'un seul
+  côté ; `src/docs/contrat-pont-type.test.ts` (aucun fichier de `src/` ne lit `window.api` sous un
+  transtypage) ; `electron/moteurs-a-part.test.ts` et `electron/moteurs-hors-du-principal.test.ts` (le
+  principal ne charge aucun moteur ONNX) ; `electron/pont-canaux.test.ts`, `electron/fichiers-entiers-ipc.test.ts`
   (aucun handler ne lit ni n'écrit un fichier entier d'un bloc, hors exceptions déclarées),
   `electron/frontiere-des-modules.test.ts`, `electron/configuration.test.ts`,
   `electron/profil-developpement.test.ts` (le développement sur `attic-dev`, posé avant toute
@@ -362,4 +380,4 @@ moteur ni React. Le moteur et l'interface ne sont éprouvés ensemble que par le
 - **Le comportement d'un composant.** `COMPONENTS.md` le dit, et `npm run comparer` mesure ce qui
   sépare deux composants d'une même famille.
 - **Ses propres chemins ne sont tenus par aucun garde.** Un module déplacé laisse ici un chemin mort
-  jusqu'à la relecture suivante. Ce fichier a été relevé contre `master` le 2026-11-19.
+  jusqu'à la relecture suivante. Ce fichier a été relevé contre `master` le 2026-12-21.

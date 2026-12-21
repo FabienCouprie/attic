@@ -1,7 +1,7 @@
 ﻿# Songsee binary directory
 
 This directory must contain the Songsee CLI binary (`songsee.exe` on Windows, `songsee` on
-macOS/Linux). Songsee is a Go CLI that generates audio visualization images (spectrogram, mel,
+Linux). Songsee is a Go CLI that generates audio visualization images (spectrogram, mel,
 chroma, hpss, selfsim, loudness), used by the « Songsee Visualizer » component.
 
 ## Installation

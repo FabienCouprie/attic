@@ -27,6 +27,9 @@ construction doit rester court, MSVC refusant de poser un objet au-delà de 250 
 `--device` nomme un périphérique précis, `Vulkan0` pouvant être le circuit intégré plutôt que la
 carte graphique.
 
+Sous Linux, les binaires se compilent dans un conteneur Ubuntu 22.04, par
+`scripts/outils-linux.sh acestep`, qui demande `podman` (`BUILD-LINUX.md`, §5.6).
+
 Une fois construits, `npm run outils:publier acestep` les téléverse sur la release et inscrit
 taille et empreinte au manifeste.
 

@@ -44,11 +44,11 @@ Le graphe nodal d'Attic est composé de trois couches qui partagent trop d'état
    deux gardes (`jamaisCache`, `sansApercuAudio`, `sortieNullePermise`, `apercuEstLeFichier` depuis
    que la base du son relève les morceaux de chaque WAV, le 2026-11-20, `relanceAutomatique` depuis
    que le journal change un réglage dans son troisième scénario, le même jour, et `debutDeBoucle` et
-   `finDeBoucle`, que le dépliage des boucles lit depuis le 2026-11-21) ; trois ne sont pas
-   éprouvés, `memoire` faute de lecteur, et `sortieHorsPlagePossible` et `boucleParPasses` parce
-   que leur faute laisse les deux gardes verts ; trois sont hors de portée, `affichageAutonome`,
-   `executerEnDernier` et `recoitLesEchecs`, ce dernier ajouté le 2026-12-12 pour les fins d'un lot.
-   La table du garde dit pourquoi, indice par indice. `IMPACT.md` dit, zone par
+   `finDeBoucle`, que le dépliage des boucles lit depuis le 2026-11-21) ; quatre ne sont pas
+   éprouvés, `memoire` faute de lecteur, `sortieHorsPlagePossible` et `boucleParPasses` parce
+   que leur faute laisse les deux gardes verts, et `recoitLesEchecs`, ajouté le 2026-12-12 pour les
+   fins d'un lot, que trois fins de boucle d'un exemple surveillé portent sans qu'aucune entrée y soit
+   en échec ; deux sont hors de portée, `affichageAutonome` et `executerEnDernier`. La table du garde dit pourquoi, indice par indice. `IMPACT.md` dit, zone par
    zone, quels gardes tiennent ce qu'une modification touche.
    Le diagnostic d'origine suit.  
    `App.tsx` et `useExecutionGraphe.ts` concentrent la création des nœuds, la suppression, la réinitialisation, l'exécution, le cache, la gestion des URLs blob, etc. Une modification dans la logique de reset ou de cache peut se propager à l'ensemble des 200+ nœuds, car il n'y a pas de garde-fou par famille de nœud. (`App.tsx` était passé de 437 à 1013 lignes depuis l'extraction de hooks documentée dans `APP-BREAKDOWN.md`, et à 1449 le 2026-10-31 ; `useExecutionGraphe.ts` était à 1777, dont une seule fermeture, `lancerUnePasse`, de 1166 lignes. Relu le 2026-11-06, après le lot 2 : `App.tsx` compte 393 lignes de code pour 575 en tout, `useExecutionGraphe.ts` 289 pour 681, et `lancerUnePasse` 482 lignes, de la ligne 180 à la ligne 661. La passe reste une seule fermeture React.)
@@ -68,7 +68,13 @@ Le graphe nodal d'Attic est composé de trois couches qui partagent trop d'état
    rapporte sans le refuser. Et des `any` restent dans `src/plugins/` hors tests : 228 par le motif
    `(:|as|<|\|) *any\b`, dont 34 `catch (e: any)`, relevés le 2026-11-19. La revue du 2026-10-31 en
    comptait 221, dont 53 `catch (e: any)`, par un motif qu'elle n'écrit pas : les deux totaux ne se
-   comparent pas.
+   comparent pas. Relevé de nouveau par le même motif le 2026-12-21 : 180, dont 41 `catch (e: any)`.
+   Le contrat avec le processus principal, lui, est écrit depuis le 2026-12-19 : `window.api` est typé
+   par `types/pont-principal.ts`, chaque canal dit dans `types/` ce qu'il prend et ce qu'il rend, et
+   `npx tsc -b` le vérifie des deux côtés du pont ; `src/docs/contrat-pont-type.test.ts` refuse qu'un
+   fichier de `src/` s'en passe par un transtypage. `tsc -b` ne se borne plus à `src/` : il vérifie aussi
+   `electron/`, sans plus aucun `any` implicite, `scripts/`, `public/` et les specs. La dette d'`any`
+   implicites de `scripts/` est tenue par `src/docs/javascript-sans-any-implicite.test.ts`.
    Le diagnostic d'origine suit.
    Chaque plugin lit `ctx.paramTexte`, `ctx.entree(0)`, etc. sans contrat fort sur le type, le format attendu, ou la valeur canonique des paramètres. Le type `any` est très répandu dans les fonctions `executer`, ce qui empêche TypeScript de détecter les ruptures.
 
@@ -124,7 +130,7 @@ Attic devrait être organisé en trois couches avec des interfaces explicites :
 ## Feuille de route concrète
 
 > **Statut re-vérifié le 2026-11-19** contre le code réel d'`origin/master` 42f13986, toujours en
-> **v5.1.2**, aucune version n'ayant été publiée depuis (les relevés précédents dataient du
+> **v5.1.2**, et relu en partie le 2026-12-21, en v5.1.3, sortie le 2026-11-25 (les relevés précédents dataient du
 > 2026-11-06, en v5.1.2, du 2026-10-31, en v5.1.0, et du 2026-08-03, en v3.1.5). Chaque case
 > porte sa note datée ; `CHANGELOG.md` fait foi pour ce qui a bougé entre deux relevés. Le plan de
 > correction en cinq lots qui en découle est dans la revue du 2026-10-31
@@ -190,7 +196,9 @@ Attic devrait être organisé en trois couches avec des interfaces explicites :
 >   `electron/fichiers-entiers-ipc.test.ts` refuse depuis qu'un handler lise ou écrive un fichier
 >   entier d'un bloc, hormis quatre exceptions déclarées. L'autre moitié, les sondes Python et Julia
 >   au lancement, reste telle quelle, décidé par Fabien le 2026-11-07, comme l'écriture synchrone de
->   leurs chemins et de leurs scripts : ce sont les quatre exceptions. Basic Pitch, qui gelait la
+>   leurs chemins et de leurs scripts : ce sont les quatre exceptions. Elles ne sont plus que deux
+>   depuis le 2026-12-20, les chemins des deux interprètes : le script tapé dans le nœud s'écrit par
+>   `electron/temporaires.cjs`, en synchrone aussi. Basic Pitch, qui gelait la
 >   page de 22 à 43 ms dans le Transcripteur polyphonique, a calculé dans le worker d'inférence ONNX
 >   jusqu'au retrait de ce composant (PR 309) : 35 ms ramenés à 2 ou 3 sur le son d'essai ; sur deux minutes, ce qui reste est
 >   l'envoi de l'entrée au worker, 20 ms pour deux canaux. Reste dans la page l'analyse du genre,
@@ -198,6 +206,12 @@ Attic devrait être organisé en trois couches avec des interfaces explicites :
 >   lot, la borne en octets de `cacheExec`, n'est pas fait, et ne le sera pas sans autre raison :
 >   `src/core/cache-execution.ts` consigne la mesure du 2026-10-26, ce cache ne gardant que des
 >   tampons que le magasin des résultats retient déjà.
+>   Repris en décembre, hors du plan du lot : depuis le 2026-12-19, les moteurs d'`onnxruntime-node`
+>   calculent chacun dans son processus (`electron/moteurs-a-part.cjs`), fermé à « Arrêter » et après
+>   deux minutes sans calcul, et `electron/moteurs-hors-du-principal.test.ts` refuse que le principal en
+>   charge un. Depuis le 2026-12-20, le rendu d'un MIDI ou d'une séquence reste dans la page mais lui
+>   rend la main toutes les quarante millisecondes, et l'écart de niveau d'un long son se mesure dans un
+>   worker.
 > - **Lot 4, les canoniques ignorés** : fait du 2026-10-31 au 2026-11-01, en six PR, de la 251 à
 >   la 256. `ia.ts` garde sa STFT, et `CHANGELOG.md` dit pourquoi.
 > - **Lot 5, à décider** : une seule de ses quatre propositions est décidée, par Fabien le
@@ -215,11 +229,14 @@ Attic devrait être organisé en trois couches avec des interfaces explicites :
 >   `configuration:lire`, né avec le fichier de configuration, en 685 lignes dont 405 de code.
 >   Restent les six canaux `node:`, qui feront un septième module, décidé par Fabien le 2026-11-08,
 >   et les fenêtres, où `doc:ouvrir` rejoindra `app:quitter` : ni l'un ni l'autre n'est fait au
->   2026-11-19. La norme de taille ne compte que `src/`.
+>   2026-11-19, ni au 2026-12-21, où `main.cjs` garde 15 appels sur 109, en 862 lignes ; les canaux
+>   `node:` sont huit, dont sept y restent, `node:exporter-zip` étant né dans
+>   `electron/export-node-zip.cjs`. La norme de taille ne compte que `src/`.
 >   Les trois autres propositions, le regroupement par familles, le chargement par catégorie et la
 >   règle de nommage, restent à décider.
 >
-> La dette de taille compte douze fichiers au 2026-11-19, contre quinze le 2026-10-19 : `App.tsx`
+> La dette de taille compte dix fichiers au 2026-12-21, contre douze le 2026-11-19 et quinze le
+> 2026-10-19 : `App.tsx`
 > et `useExecutionGraphe.ts` en sont sortis avec le lot 2, et `plugins/index.ts` le 2026-11-14,
 > coupé en huit catégories sous `plugins/categories/` (PR 356). La liste est dans
 > `src/docs/generer-compte-lignes.test.ts`.
@@ -300,6 +317,10 @@ Attic devrait être organisé en trois couches avec des interfaces explicites :
   Depuis le 2026-11-17, `tests-e2e/graphe-complexite-dans-application.spec.ts` compare en plus le
   son d'un graphe à trois boucles emboîtées à un attendu calculé à la main (PR 375), et
   `tests-e2e/journal-de-passe.spec.ts` l'ordre des écritures d'une passe dans les magasins (PR 374).
+  Relu le 2026-12-21 : 95 dans la base rapide. Depuis le 2026-12-14, `tests-e2e/empreintes-catalogue.json`
+  en tient 229 de plus, et chaque composant est dans l'une des deux bases ou déclaré hors de portée avec
+  sa raison (`src/docs/couverture-empreintes.test.ts`). Les deux bases tournent sur chaque pull request,
+  et tout `tests-e2e/` une nuit par semaine, par `.github/workflows/e2e-nuit.yml`.
 - [x] **Limiter la taille des fichiers `App.tsx` et `useExecutionGraphe.ts`** en extrayant des hooks spécialisés (cache, reset, persistance, URL blob).
   Pas fait au relevé du 2026-08-03 — et la tendance s'est inversée : `App.tsx` était descendu à 437
   lignes après l'extraction documentée dans `APP-BREAKDOWN.md`, il est
@@ -342,7 +363,8 @@ Attic devrait être organisé en trois couches avec des interfaces explicites :
 - [ ] **Ajouter des feature flags** pour les changements de runtime afin de pouvoir les désactiver rapidement.
   Relu le 2026-11-19 : pas fait. Le fichier de configuration (`CONFIGURATION.md`, PR 392 à 400) règle
   la machine, ses chemins, sa mémoire et le mode hors ligne ; aucune de ses clés ne bascule un
-  changement du moteur.
+  changement du moteur. Relu le 2026-12-21 : toujours pas fait ; les deux clés ajoutées depuis,
+  `dossierTemporaire` et `temporairesLaisses`, règlent le disque.
 - [x] **Créer un manifeste de compatibilité** des plugins (version de contrat, paramètres, entrées/sorties) pour détecter les ruptures automatiquement.
   Fait le 2026-11-16, pour le socle : `COMPATIBILITE.json` est engendré du registre par
   `npm run docs:compatibilite` et versionné, 513 composants, 2 980 réglages, 1 537 ports, 14 alias,

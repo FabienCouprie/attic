@@ -63,17 +63,18 @@ entry would have nothing to point at.
 
 **It is not in the shipped application.** Verified with `npm ls sprintf-js
 --omit=dev`, which returns an empty tree. It reaches the repository only through
-development dependencies, by two paths: `@huggingface/transformers` →
-`onnxruntime-node` → `global-agent` → `roarr`, and `@tensorflow/tfjs` →
-`argparse`. Dependabot classifies the alert as `development` scope for the same
-reason.
+development dependencies, in two copies: 1.1.3 through `global-agent` →
+`roarr`, asked for by `electron-builder` and by the `onnxruntime-node` copies of
+`@huggingface/transformers` and `kokoro-js`, and 1.0.3 through
+`@tensorflow/tfjs` → `argparse`. Dependabot classifies the alert as
+`development` scope for the same reason.
 
 **What the advisory needs is an attacker-controlled format string.** `roarr` is
 a logger and `argparse` formats usage messages; both build their format strings
 from literals in their own source. Nothing in Attic passes user input, file
 content or network data to either as a format.
 
-**We cannot remove the dependency.** Both paths are transitive and start at
+**We cannot remove the dependency.** These paths are transitive and start at
 packages we need at build time. `argparse` 2.x did drop `sprintf-js` and
 declares no dependencies at all, but it is a rewrite with a different API, and
 `@tensorflow/tfjs` declares `argparse@1.0.10`: forcing 2.x on it through
@@ -131,7 +132,7 @@ this defect.
   builder, never runs, and neither does the `temp` → `rimraf` 2 chain under
   it.
 - The release workflow cuts the dependencies down to four packages before
-  packaging. Their production closure, 34 packages read from the lockfile,
+  packaging. Their production closure, 33 packages read from the lockfile,
   contains no glob. The same walk over all our dependencies does find 7.2.3,
   through `@csound/browser`.
 - Since the `minimatch` override of alerts 127 and 128, glob 7.2.3 runs with
@@ -177,8 +178,8 @@ fixed on 2026-09-20.
 
 **Where the extraction APIs run.** The application itself calls none of them.
 In `electron/`, the node importer (`electron/extraire-node-zip.cjs`, and its Zip
-Slip tests) and the model download (`electron/ipc-modeles.cjs`) read each entry
-and write it with `fs.writeFileSync`, after checking that its resolved path
+Slip tests) and the model download (`electron/extraire-archive.cjs`, run in a
+worker thread) read each entry and write it with `fs.writeFileSync`, after checking that its resolved path
 stays inside the destination. Three places do call them, none of them in the
 shipped application:
 

@@ -145,11 +145,15 @@ Un chemin s'écrit de préférence dans la section du système, puisqu'il n'est 
 { "windows": { "dossierModeles": "E:/modeles" }, "linux": { "dossierModeles": "~/modeles" } }
 ```
 
-**Changer de dossier déplace l'ancien par un renommage, une fois, au lancement**, quand le nouveau
-n'existe pas encore : instantané sur le même disque. **Rien n'est jamais recopié d'un disque à
-l'autre** : recopier des dizaines de gigaoctets sans l'avoir demandé figerait l'application. L'ancien
-dossier sert alors encore, et le journal (`[attic] ressources : conserve …`) dit de le déplacer à la
-main. Si le nouveau dossier existe déjà, il sert, et l'ancien reste où il est.
+**Le dossier `ressources` du profil** (`%APPDATA%\attic\ressources`, ou `~/.config/attic/ressources`)
+**est déplacé par un renommage, une fois, au lancement**, quand le nouveau n'existe pas encore :
+instantané sur le même disque. **Rien n'est jamais recopié d'un disque à l'autre** : recopier des
+dizaines de gigaoctets sans l'avoir demandé figerait l'application. L'ancien dossier sert alors encore,
+et le journal (`[attic] ressources : conserve …`) dit de le déplacer à la main. Si le nouveau dossier
+existe déjà, il sert, et l'ancien reste où il est.
+
+**Tout autre dossier se déplace à la main** : celui que la clé désignait déjà, et sous Linux le dossier
+par défaut. Sans cela, Attic n'y trouve plus ses modèles et propose de les reprendre.
 
 ### `racines`, `python`, `julia`, `ollama` : les variables d'environnement d'avant
 
@@ -163,8 +167,9 @@ rend écrivables à la main.
   la liste avec elle. Ils ne sont pas retenus d'un lancement à l'autre : retirés du fichier, ils
   cessent d'en être. **Un lien ou une jonction posé dans une racine ne mène pas au dehors** : le
   chemin est comparé à ce qu'il désigne. **Un dossier réseau** (`\\serveur\partage`), sous Windows,
-  ne se lit que s'il est déclaré ici, choisi dans un dialogue, ou si un de ses fichiers a été chargé
-  dans un nœud ; un lecteur monté (`Z:`) se lit comme un disque.
+  ne se lit que s'il est déclaré ici, écrit dans `dossierModeles` ou `dossierTemporaire`, choisi dans un
+  dialogue, ou si un de ses fichiers a été chargé dans un nœud ; un lecteur monté (`Z:`) se lit comme un
+  disque.
 - **`python`** et **`julia`**, ou `ATTIC_PYTHON` et `ATTIC_JULIA` : l'interprète des nœuds de
   script. **Le fichier n'en donne que le défaut** : l'exécutable choisi dans le nœud passe avant lui,
   et sans les deux l'application cherche elle-même, aux emplacements connus puis dans le `PATH`.
@@ -179,11 +184,14 @@ Les nœuds à modèle ont un réglage « Calcul », dont la valeur par défaut e
 ne change aucun nœud ni aucun graphe** : elle dit ce que « Automatique » veut dire sur cette machine.
 Un choix explicite dans un nœud l'emporte toujours.
 
-| | Moteurs du pont (audio.cpp, acestep.cpp, stable-diffusion.cpp) | Moteurs DirectML (Bruitage IA, image SDXS) |
+| | Moteurs du pont (audio.cpp, acestep.cpp, stable-diffusion.cpp) | Moteurs DirectML (Bruitage IA, image SDXS, Composer un MIDI) |
 |---|---|---|
 | auto | le moteur choisit | la carte, puis le processeur si elle refuse le modèle |
 | processeur | le processeur | le processeur |
 | carte | le moteur choisit | la carte, sans repli ; **sans effet sous Linux**, où DirectML n'existe pas |
+
+**« Composer un MIDI » en Float16 ne se calcule que sur la carte** : « auto » n'y retombe pas sur le
+processeur, et « processeur » le fait échouer en le disant.
 
 **« carte » laisse les moteurs du pont choisir**, parce que le numéro d'une carte dépend de la
 machine : sur une machine à deux circuits, `Vulkan0` est souvent le circuit intégré. Pour imposer une
@@ -210,8 +218,9 @@ section `linux` :
 `auto` ne pose rien. `x11` et `wayland` posent `--ozone-platform` au démarrage, et le journal le dit.
 Une option `--ozone-platform` déjà donnée au lanceur l'emporte.
 
-**Non vérifié** : aucune construction Linux n'existe encore, et que Chromium entende l'option posée
-par l'application, si tôt soit-elle posée, reste à éprouver. Si le journal la dit posée et que
+**Non vérifié** : l'AppImage est publiée depuis la v5.1.2, mais aucune machine Linux n'a éprouvé cette
+clé, et que Chromium entende l'option posée par l'application, si tôt soit-elle posée, reste à éprouver.
+Si le journal la dit posée et que
 l'affichage ne change pas, la passer au lanceur : `attic --ozone-platform=x11`.
 
 ### `horsLigne`, rien ne sort de la machine
@@ -227,7 +236,9 @@ journal du processus principal, une fois par adresse :
 Ce qui reste permis : la machine elle-même (`localhost`, `127.0.0.1`, `[::1]`) et ce qui ne quitte
 pas l'application (ses fichiers, `data:`, `blob:`). Un nœud dont le modèle n'est pas encore sur le
 disque échoue au lieu de le tirer. Un lien de documentation ouvert dans le navigateur du système
-n'est pas concerné : il quitte l'application.
+n'est pas concerné : il quitte l'application. Un script Python ou Julia n'est pas filtré : il exécute le
+code qu'on lui donne, et peut joindre ce qu'il veut. Un dossier réseau non plus : c'est le système qui
+s'y connecte.
 
 ### `dossierTemporaire` et `temporairesLaisses`, les fichiers temporaires
 

@@ -1855,7 +1855,7 @@ Generates a 512×512 image from a text prompt using SDXS-512 (1-step distilled U
 |---|---|---|---|---|
 | Prompt | text | `a red apple on a wooden table, photo` |  | Text description of the image to generate (English for best results). |
 | Seed | slider | -1 | -1 – 999999, step 1 | Random seed. -1 = random. A seed left at zero or below is drawn at each run, and the message says which one: putting it back here plays the same result again. |
-| Model path | folder | — |  | Folder of an SDXS-512 bundle kept in the models folder, under oonx/ (empty = bundled model in resources/oonx/sdxs-512-texte-image). A folder taken elsewhere is refused. |
+| Model path | folder | — |  | Folder of an SDXS-512 bundle kept in the models folder, under oonx/ (empty = the default model, oonx/sdxs-512-texte-image). A folder taken elsewhere is refused. |
 | Compute | choice | Automatic | Automatic / Graphics card / Processor | The compute device. On a dedicated graphics card with six gigabytes, the image renders in a third of a second, against a dozen seconds on the processor; the first image costs a few seconds more, while the driver compiles. « Automatic » tries the graphics card and falls back to the processor if it refuses the model. « Graphics card » and « Processor » impose one or the other, and report a refusal rather than using the other without warning. On a machine with several cards, the graphics card is the one the system designates as the highest-performing. The machine's cards follow in the list, by name, to impose another one; a graph that names a card absent from the machine where it opens refuses to run rather than take another. On Linux, where DirectML does not exist, no card is offered, « Graphics card » refuses and « Automatic » computes on the processor. |
 
 #### Text to image (Klein)
@@ -3424,7 +3424,7 @@ Outputs user-entered text on its text output (blue port). Its output feeds any t
 |---|---|
 | [French TTS](#french-tts) | French text-to-speech using Kokoro-82M (Siwis voice). |
 | [Kokoro TTS](#kokoro-tts) | Local English text-to-speech with Kokoro-82M (ONNX). |
-| [MMS-TTS Multilingual](#mms-tts-multilingual) | Multilingual text-to-speech (Meta MMS, 10+ languages). |
+| [MMS-TTS Multilingual](#mms-tts-multilingual) | Multilingual text-to-speech (Meta MMS, seven languages). |
 | [Piper TTS](#piper-tts) | Local multilingual text-to-speech via Piper TTS (ONNX). |
 | [SpeechT5 TTS](#speecht5-tts) | High-quality text-to-speech (Microsoft SpeechT5, English). |
 
@@ -3434,7 +3434,7 @@ Outputs user-entered text on its text output (blue port). Its output feeds any t
 
 *French text-to-speech using Kokoro-82M (Siwis voice).*
 
-French text-to-speech using Kokoro-82M (ONNX, Transformers.js) with the Siwis voice. French phonemization is handled by ephone (eSpeak-NG WASM). Connect a « Text Source » node to the text input (blue port). Settings: the speed. The model downloads from HuggingFace on first use (~80 MB in q8, cached). Runs in a Web Worker.
+French text-to-speech using Kokoro-82M (ONNX, Transformers.js) with the Siwis voice. French phonemization is handled by ephone (eSpeak-NG WASM). Connect a « Text Source » node to the text input (blue port). Settings: the speed. The model downloads from HuggingFace on first use (92 MB, cached). Runs in a Web Worker.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -3451,7 +3451,7 @@ French text-to-speech using Kokoro-82M (ONNX, Transformers.js) with the Siwis vo
 
 *Local English text-to-speech with Kokoro-82M (ONNX).*
 
-Local English text-to-speech using Kokoro-82M (ONNX, Transformers.js). Connect a « Text Source » node to the text input (blue port). Pick a voice (US or British English) and adjust the speed. The model downloads from HuggingFace on first use (~80 MB in q8, cached). Runs in a Web Worker.
+Local English text-to-speech using Kokoro-82M (ONNX, Transformers.js). Connect a « Text Source » node to the text input (blue port). Pick a voice (US or British English) and adjust the speed. The model downloads from HuggingFace on first use (92 MB, cached). Runs in a Web Worker.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -3467,9 +3467,9 @@ Local English text-to-speech using Kokoro-82M (ONNX, Transformers.js). Connect a
 
 `tts-mms` · Inputs → Text to Speech
 
-*Multilingual text-to-speech (Meta MMS, 10+ languages).*
+*Multilingual text-to-speech (Meta MMS, seven languages).*
 
-Multilingual text-to-speech using Meta MMS (Massively Multilingual Speech). Connect a « Text Source » node to the text input (blue port). Settings: the language, among 10+ (English, French, Spanish, German, Italian, Portuguese, Dutch, Romanian, Polish, Russian). Each language uses a dedicated MMS model that downloads on first use (~60 MB each, cached). Runs in a Web Worker.
+Multilingual text-to-speech using Meta MMS (Massively Multilingual Speech). Connect a « Text Source » node to the text input (blue port). Settings: the language, among seven (English, French, Spanish, German, Portuguese, Romanian, Russian). Each language has its own model. The seven, 800 MB together, are fetched with the « Fetch the AI models » icon of the toolbar. Without them, the node downloads the chosen language's from Hugging Face on first use and keeps it cached. Runs in a Web Worker.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -3503,7 +3503,7 @@ Local multilingual text-to-speech using Piper TTS (ONNX). Connect a « Text Sour
 
 *High-quality text-to-speech (Microsoft SpeechT5, English).*
 
-High-quality text-to-speech using Microsoft SpeechT5. Connect a « Text Source » node to the text input (blue port). The model generates English speech with a natural voice. Settings: • one of 7 preset voices (CMU Arctic embeddings): 2 US females (SLT, CLB) • 2 US males (BDL, RMS) • 1 Canadian male (JMK) • 1 Scottish male (AWB) • 1 Indian male (KSP). The model downloads from HuggingFace on first use (~150 MB, cached). Runs in a Web Worker.
+High-quality text-to-speech using Microsoft SpeechT5. Connect a « Text Source » node to the text input (blue port). The model generates English speech with a natural voice. Settings: • one of 7 preset voices (CMU Arctic embeddings): 2 US females (SLT, CLB) • 2 US males (BDL, RMS) • 1 Canadian male (JMK) • 1 Scottish male (AWB) • 1 Indian male (KSP). The model, 698 MB, is fetched with the « Fetch the AI models » icon of the toolbar. Without it, the node downloads it from Hugging Face on first use and keeps it cached. Runs in a Web Worker.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -3984,7 +3984,7 @@ Reduces a rhythm tree to its shortest form and returns the notation obtained. A 
 
 *Puts a note on each spoken word: the word's duration, the voice's pitch, the level as dynamics.*
 
-Puts a note on each word spoken in the audio input. The speech is first transcribed, which gives each word its start instant and its end instant; the voice's pitch is then tracked over the whole take by a pYIN follower, and the median of each word's voiced frames sets the note. The word's duration becomes the note's duration, its level becomes the dynamics. The « Audio » input takes the spoken recording. It is mixed to mono and resampled to sixteen kilohertz for recognition; the pitch tracking itself works on the original signal. « Language » selects the recognition model. Both models ship with the application and weigh some forty megabytes each. « Vocabulary » restricts what the engine may recognise. Words are separated by spaces or commas; when given, they form the only list the engine can return, which raises accuracy on a closed lexicon and tightens the timing. Left empty, the model's whole vocabulary is used. « Root » and « Scale » decide the allowed degrees: each note is brought onto the nearest degree, across all octaves. Chromatic holds all twelve degrees and therefore moves no note; the root is then without effect. A speaking voice covers an interval of the order of five semitones over a phrase, so a scale with few degrees brings several words onto the same note. « Transpose » shifts the whole sequence after the scale is imposed, from forty-eight semitones below the voice to twenty-four above. The speaking voice sitting around middle C, the default value drops one octave. « MIDI tempo » is the tempo written into the produced file. The notes keep the instants of the speech: the tempo only decides the bar grid a sequencer will show them on. The « MIDI » output carries the file of notes. The « Text » output carries the transcription. The « Notes » output carries a table with one line per word: start, duration, pitch in hertz, MIDI note, dynamics, word. The « Audio » output returns the input as is. A word with no voiced frame has no measurable pitch, and receives no note. Its table line then carries a dash in the note and dynamics columns, and the node's message counts those words. Voiceless consonants and very short words are where this happens.
+Puts a note on each word spoken in the audio input. The speech is first transcribed, which gives each word its start instant and its end instant; the voice's pitch is then tracked over the whole take by a pYIN follower, and the median of each word's voiced frames sets the note. The word's duration becomes the note's duration, its level becomes the dynamics. The « Audio » input takes the spoken recording. It is mixed to mono and resampled to sixteen kilohertz for recognition; the pitch tracking itself works on the original signal. « Language » selects the recognition model. Both models, some forty megabytes each, are fetched with the « Fetch the AI models » icon of the toolbar. « Vocabulary » restricts what the engine may recognise. Words are separated by spaces or commas; when given, they form the only list the engine can return, which raises accuracy on a closed lexicon and tightens the timing. Left empty, the model's whole vocabulary is used. « Root » and « Scale » decide the allowed degrees: each note is brought onto the nearest degree, across all octaves. Chromatic holds all twelve degrees and therefore moves no note; the root is then without effect. A speaking voice covers an interval of the order of five semitones over a phrase, so a scale with few degrees brings several words onto the same note. « Transpose » shifts the whole sequence after the scale is imposed, from forty-eight semitones below the voice to twenty-four above. The speaking voice sitting around middle C, the default value drops one octave. « MIDI tempo » is the tempo written into the produced file. The notes keep the instants of the speech: the tempo only decides the bar grid a sequencer will show them on. The « MIDI » output carries the file of notes. The « Text » output carries the transcription. The « Notes » output carries a table with one line per word: start, duration, pitch in hertz, MIDI note, dynamics, word. The « Audio » output returns the input as is. A word with no voiced frame has no measurable pitch, and receives no note. Its table line then carries a dash in the note and dynamics columns, and the node's message counts those words. Voiceless consonants and very short words are where this happens.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -5115,7 +5115,7 @@ Closes a slot loop and returns a sound in which what each pass produced is laid 
 
 *Edits a take at the boundaries of the recognised words, and not at a level threshold.*
 
-Edits a take by keeping only the intervals where a word was recognised. The speech is transcribed, which gives each word its start instant and its end instant; the retained intervals are then spliced end to end. The decision is therefore taken on what was said, and not on a sound level: a word spoken quietly is kept, a loud breath is not. The « Audio » input takes the recording. It is mixed to mono and resampled to sixteen kilohertz for recognition; the edit itself works on the original signal and on all its channels, cut at the same places. « Language » selects the recognition model. Both models ship with the application and weigh some forty megabytes each. « Vocabulary » restricts what the engine may recognise, and therefore acts on the word boundaries. Words are separated by spaces or commas. Left empty, the model's whole vocabulary is used. « Words » is the list « Action » acts on, separated by spaces or commas as well. Matching is done in lower case and without accents. Left empty, all the recognised speech is kept. « Action » says whether the list designates what is kept or what is removed. The setting is without effect as long as the list is empty. « Scope » decides how far the edit goes. At the edges, only the start and the end fall: what happened between the first and the last kept word is left as it is. Everywhere, the intervals between the kept words fall too. « Margin » is what is given back on either side of each word. A word boundary falls on the consonant's attack, and cutting there removes its beginning. The margin also joins neighbouring words: two words less than two margins apart form a single piece, which keeps a phrase whole and removes only the breaths. The « Audio » output carries the edit. The « Remainder » output carries what was taken out of it, spliced the same way, so that what the cut removed can be listened to. The « Text » output carries the kept words, in the order they were spoken.
+Edits a take by keeping only the intervals where a word was recognised. The speech is transcribed, which gives each word its start instant and its end instant; the retained intervals are then spliced end to end. The decision is therefore taken on what was said, and not on a sound level: a word spoken quietly is kept, a loud breath is not. The « Audio » input takes the recording. It is mixed to mono and resampled to sixteen kilohertz for recognition; the edit itself works on the original signal and on all its channels, cut at the same places. « Language » selects the recognition model. Both models, some forty megabytes each, are fetched with the « Fetch the AI models » icon of the toolbar. « Vocabulary » restricts what the engine may recognise, and therefore acts on the word boundaries. Words are separated by spaces or commas. Left empty, the model's whole vocabulary is used. « Words » is the list « Action » acts on, separated by spaces or commas as well. Matching is done in lower case and without accents. Left empty, all the recognised speech is kept. « Action » says whether the list designates what is kept or what is removed. The setting is without effect as long as the list is empty. « Scope » decides how far the edit goes. At the edges, only the start and the end fall: what happened between the first and the last kept word is left as it is. Everywhere, the intervals between the kept words fall too. « Margin » is what is given back on either side of each word. A word boundary falls on the consonant's attack, and cutting there removes its beginning. The margin also joins neighbouring words: two words less than two margins apart form a single piece, which keeps a phrase whole and removes only the breaths. The « Audio » output carries the edit. The « Remainder » output carries what was taken out of it, spliced the same way, so that what the cut removed can be listened to. The « Text » output carries the kept words, in the order they were spoken.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -7120,7 +7120,7 @@ Optical character recognition (OCR) using Tesseract.js (WASM). Connect an image 
 
 *Transfers the timbre of an audio clip to an instrument via a DDSP model (violin, flute, saxophone, trumpet).*
 
-Transfers the timbre of an audio clip to another instrument via DDSP (Differentiable Digital Signal Processing). The spice model extracts pitch and loudness from the input audio, then a pretrained DDSP model resynthesizes the signal with the chosen timbre (violin, flute, tenor saxophone, trumpet). The spice model and the four instrument models ship with the application (25.8 MB): the node works offline. Output is mono at 48 kHz.
+Transfers the timbre of an audio clip to another instrument via DDSP (Differentiable Digital Signal Processing). The spice model extracts pitch and loudness from the input audio, then a pretrained DDSP model resynthesizes the signal with the chosen timbre (violin, flute, tenor saxophone, trumpet). The spice model and the four instrument models, 25.8 MB, are fetched with the « Fetch the AI models » icon of the toolbar; the node then works without a network. Output is mono at 48 kHz.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -9060,7 +9060,7 @@ Late reverberation whose tail takes whatever shape one wants. After Vesa Valimak
 
 *Separates audio sources via AI (Demucs 4/6 stems, MDX-Net).*
 
-Splits a track into stems. Demucs (HT) = 4 stems (drums, bass, vocals, other). Demucs 6s = 6 stems (drums, bass, vocals, other, guitar, piano). MDX-Net = vocals + instrumental. Default models are bundled (public/oonx/) and loaded automatically. An .onnx model of one's own is loaded from the node's button, or given by a URL.
+Splits a track into stems. Demucs (HT) = 4 stems (drums, bass, vocals, other). Demucs 6s = 6 stems (drums, bass, vocals, other, guitar, piano). MDX-Net = vocals + instrumental. The default models are fetched with the « Fetch the AI models » icon of the toolbar: 258 MB for Demucs 6s, 166 MB for Demucs (HT), 30 MB for MDX-Net. An .onnx model of one's own is loaded from the node's button, or given by a URL.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -9075,7 +9075,7 @@ Splits a track into stems. Demucs (HT) = 4 stems (drums, bass, vocals, other). D
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
 | Model | choice | Demucs 6s | Demucs 6s / Demucs (HT) / MDX-Net | Separation architecture. Demucs (HT) = 4 stems, Demucs 6s = 6 stems (+ guitar + piano), MDX-Net = vocals/instrumental. |
-| Model URL | text | — |  | URL of an .onnx model. Empty = default model from public/oonx/. |
+| Model URL | text | — |  | Address of an .onnx model, read when « Model » is MDX-Net. Empty = the default model. |
 
 #### Atomic Decomposition
 
@@ -11249,7 +11249,7 @@ This node engraves a guitar score from a notation text: the staff, in treble cle
 
 *Writes a MIDI file in ABC notation: a text score, readable and editable by a language model.*
 
-Writes a MIDI file in ABC notation, so that a melody produced here (Groove Box, sequencers, Magenta, capture) becomes a readable text score, correctable, and usable by a language model, which cannot read MIDI. MIDI says when notes sound, not how to write them: four decisions are made, and the message states them. The meter: the nodes all write 4/4 into their files, even for a waltz; it is therefore picked by hand, not guessed. The key: inferred from the notes by Krumhansl's method, or imposed; it sets the key signature, hence F sharp or G flat. Inference is only reliable on harmony: on a chord part it is right, on a melody alone rarely, on a bass alone never, and the confidence figure does not reveal it. A single line is therefore flagged in the message: the key is then imposed by hand, or the full file converted. The grid: the coarsest one on which every note falls exactly, a generated MIDI then does not move by a single tick, or failing that a chosen grid, the message counting moved notes. The voices: notes starting and ending together form a chord, a bass held under a moving melody creates a second voice, or, with « Shorten into one line », the held note is cut at the next attack, keeping a legato melody readable on a single line at the cost of exactness. Each channel is written separately; drums (channel 10) are ignored, ABC having no standard percussion notation. Notes crossing a bar line are split and tied, triplets written as (3. Only the first tempo is written, instruments appear as comments, dynamics are not written. Read back by « ABC → MIDI », the score gives exactly the same notes on grid-aligned material.
+Writes a MIDI file in ABC notation, so that a melody produced here (Groove Box, sequencers, Magenta, capture) becomes a readable text score, correctable, and usable by a language model, which cannot read MIDI. MIDI says when notes sound, not how to write them: four decisions are made, and the message states them. The meter: the file's own is used, 4/4 when it carries none; a file may carry 4/4 for music in three, and the meter is then picked by hand. It is not guessed. The key: inferred from the notes by Krumhansl's method, or imposed; it sets the key signature, hence F sharp or G flat. Inference is only reliable on harmony: on a chord part it is right, on a melody alone rarely, on a bass alone never, and the confidence figure does not reveal it. A single line is therefore flagged in the message: the key is then imposed by hand, or the full file converted. The grid: the coarsest one on which every note falls exactly, a generated MIDI then does not move by a single tick, or failing that a chosen grid, the message counting moved notes. The voices: notes starting and ending together form a chord, a bass held under a moving melody creates a second voice, or, with « Shorten into one line », the held note is cut at the next attack, keeping a legato melody readable on a single line at the cost of exactness. Each channel is written separately; drums (channel 10) are ignored, ABC having no standard percussion notation. Notes crossing a bar line are split and tied, triplets written as (3. Only the first tempo is written, instruments appear as comments, dynamics are not written. Read back by « ABC → MIDI », the score gives exactly the same notes on grid-aligned material.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -11259,7 +11259,7 @@ Writes a MIDI file in ABC notation, so that a melody produced here (Groove Box, 
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Meter | choice | From file | From file / 2/2 / 3/2 / 4/2 / 1/4 / 2/4 / 3/4 / 4/4 / 5/4 / 6/4 / 7/4 / 3/8 / 4/8 / 5/8 / 6/8 / 7/8 / 8/8 / 9/8 / 10/8 / 11/8 / 12/8 / 13/8 / 14/8 / 15/8 / 5/16 / 7/16 / 9/16 / 11/16 / 12/16 / 13/16 / 15/16 | Where to put the bar lines. Note: the nodes all write « 4/4 » into their files, even for a waltz, « From file » therefore almost always gives 4/4. Settings: the real meter by hand; it is not guessed, because a wrongly guessed meter gives an unreadable score without saying so. |
+| Meter | choice | From file | From file / 2/2 / 3/2 / 4/2 / 1/4 / 2/4 / 3/4 / 4/4 / 5/4 / 6/4 / 7/4 / 3/8 / 4/8 / 5/8 / 6/8 / 7/8 / 8/8 / 9/8 / 10/8 / 11/8 / 12/8 / 13/8 / 14/8 / 15/8 / 5/16 / 7/16 / 9/16 / 11/16 / 12/16 / 13/16 / 15/16 | Where to put the bar lines. « From file » takes the meter written in the MIDI, and 4/4 when it carries none. A file may carry 4/4 for music in three: the meter is then given by hand. It is not guessed, because a wrongly guessed meter gives an unreadable score without saying so. |
 | Key | text | `Auto` |  | « Auto » infers it from the notes (Krumhansl's method, the same as the harmonic analysis on audio). Reliable on harmony only: measured on the Groove Box, right 24 times out of 24 on the chord part, 4 out of 24 on the melody alone, 0 out of 24 on the bass alone, and the displayed confidence does not reveal the error. A single line is therefore flagged: the key is then imposed by hand, as an ABC K: field (« G », « Am », « Ddor », « Bb »…). It sets the key signature, hence the spelling: F sharp or G flat. |
 | Grid | choice | Automatic | Automatic / Eighths (1/8) / Sixteenths (1/16) / 32nds (1/32) / Eighth triplets / Sixteenth triplets / Sixteenths and triplets | Grid the notes are snapped to. Automatic: the coarsest one on which every note falls exactly, if any, a generated MIDI then does not move by a single tick, otherwise sixteenths. On captured or humanised playing, notes are moved and the message counts them. Under a « Meter » in sixteenths, from 5/16 to 15/16, the beat is the sixteenth, and an eighth grid is refined to sixteenths there. |
 | Overlaps | choice | Separate voices (exact) | Separate voices (exact) / Shorten into one line | What to do with a note still sounding when the next one starts. Separate voices: it goes into an extra voice, and the score read back gives exactly the same notes. Shorten: it is cut at the next attack, so a legato melody stays on a single line, more readable, and easier for a language model to edit, but the length of the cut notes is lost. Chords are never cut. The Groove Box melody, whose same-pitch notes overlap, comes out on two voices in the first mode and one in the second. |
@@ -12938,7 +12938,7 @@ SoundFont Blend renders the received MIDI three times with the global SoundFont,
 | [Learn from a Corpus](#learn-from-a-corpus) | Learns from a corpus of four-part chorales a model that scores every column and every passage. |
 | [Make a Corpus (End)](#make-a-corpus-end) | Closes the loop that makes a corpus: every pass lays one piece in it, written to a file when asked. |
 | [Make a Corpus (Start)](#make-a-corpus-start) | Opens a loop that makes a corpus: what feeds the end is computed once per piece. |
-| [Read a Corpus](#read-a-corpus) | Reads a folder of pieces in parts, or the bundled Bach chorales, and returns them as a corpus. |
+| [Read a Corpus](#read-a-corpus) | Reads a folder of pieces in parts, or the Bach chorales, and returns them as a corpus. |
 | [Read a Score](#read-a-score) | Reads a MusicXML, MEI, Humdrum or ABC score, or a DCML notes table, and returns a sequence with one voice per staff layer. |
 
 #### Check a Chorale
@@ -13090,9 +13090,9 @@ This component opens a loop that makes a corpus: everything that feeds « Make a
 
 `lire-corpus` · Other & lab → Harmonization
 
-*Reads a folder of pieces in parts, or the bundled Bach chorales, and returns them as a corpus.*
+*Reads a folder of pieces in parts, or the Bach chorales, and returns them as a corpus.*
 
-This component reads pieces in several parts and returns them together, each kept apart from the others, with its voices, the name of its file and its key. « Source » chooses where they come from. « Bach chorales (corrected DCML) » takes the 361 chorales of the Digital and Cognitive Musicology Lab, in four parts but one in five (DCMLab/bach_chorales, version 2.0, public domain), bundled with the application and fetched on first use. 489 of their pitches were corrected after Craig Sapp's encoding; six chorales that this encoding does not surely match are delivered unchecked, and the report names them. « Folder » reads the files of the folder named by the setting of the same name. In a folder, every file is read according to its extension: a MIDI file, .mid or .midi, gives one voice per track that carries notes; MusicXML, .musicxml, .xml or .mxl, MEI, Humdrum, .krn, and ABC give one voice per layer of each staff; a DCML notes table, .tsv, one voice per layer of each staff. Files are read in the alphabetical order of their names. « Voices » is the number of voices a piece must have: a piece with another number is left out, and the report names it with that number. « Limit » stops reading after that many kept pieces; at zero, all are read. The key of every piece is read in what the piece writes before being estimated. The Bach chorales carry it by their key signature and their final, the lowest note of the last chord: the interval from the final to the major tonic of the key signature gives the mode, major, minor, Dorian, Phrygian or Mixolydian, and the final is the tonic. A MusicXML, MEI, Humdrum or ABC score that writes one of these five modes keeps it. Elsewhere, the key is estimated on the notes, by the method of Carol Krumhansl and Mark Schmuckler: the duration of every pitch class is compared with the profiles of the twenty-four keys, and the closest is kept, except when the key whose tonic is the lowest note of the last chord stays close to it: that key is then kept. This estimate only returns major or minor; it is what a MIDI file, a DCML table from a folder, a score that writes only its key signature, and a chorale whose final belongs to none of the five modes receive. The « Corpus » output returns the kept pieces. The « Report » output gives the number of pieces read and left out, every piece left out with its reason, and for the Bach chorales the number of corrected pitches and the chorales delivered unchecked.
+This component reads pieces in several parts and returns them together, each kept apart from the others, with its voices, the name of its file and its key. « Source » chooses where they come from. « Bach chorales (corrected DCML) » takes the 361 chorales of the Digital and Cognitive Musicology Lab, in four parts but one in five (DCMLab/bach_chorales, version 2.0, public domain). They are fetched with the « Fetch the AI models » icon of the toolbar. 489 of their pitches were corrected after Craig Sapp's encoding; six chorales that this encoding does not surely match are delivered unchecked, and the report names them. « Folder » reads the files of the folder named by the setting of the same name. In a folder, every file is read according to its extension: a MIDI file, .mid or .midi, gives one voice per track that carries notes; MusicXML, .musicxml, .xml or .mxl, MEI, Humdrum, .krn, and ABC give one voice per layer of each staff; a DCML notes table, .tsv, one voice per layer of each staff. Files are read in the alphabetical order of their names. « Voices » is the number of voices a piece must have: a piece with another number is left out, and the report names it with that number. « Limit » stops reading after that many kept pieces; at zero, all are read. The key of every piece is read in what the piece writes before being estimated. The Bach chorales carry it by their key signature and their final, the lowest note of the last chord: the interval from the final to the major tonic of the key signature gives the mode, major, minor, Dorian, Phrygian or Mixolydian, and the final is the tonic. A MusicXML, MEI, Humdrum or ABC score that writes one of these five modes keeps it. Elsewhere, the key is estimated on the notes, by the method of Carol Krumhansl and Mark Schmuckler: the duration of every pitch class is compared with the profiles of the twenty-four keys, and the closest is kept, except when the key whose tonic is the lowest note of the last chord stays close to it: that key is then kept. This estimate only returns major or minor; it is what a MIDI file, a DCML table from a folder, a score that writes only its key signature, and a chorale whose final belongs to none of the five modes receive. The « Corpus » output returns the kept pieces. The « Report » output gives the number of pieces read and left out, every piece left out with its reason, and for the Bach chorales the number of corrected pitches and the chorales delivered unchecked.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -13101,7 +13101,7 @@ This component reads pieces in several parts and returns them together, each kep
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Source | choice | Bach chorales (corrected DCML) | Bach chorales (corrected DCML) / Folder | The Bach chorales bundled with the application, or the files of the folder named by « Folder ». |
+| Source | choice | Bach chorales (corrected DCML) | Bach chorales (corrected DCML) / Folder | The Bach chorales, or the files of the folder named by « Folder ». |
 | Folder | folder | — |  | The folder read when « Source » is « Folder ». The « … » button opens the system picker. |
 | Voices | number | 4 | 2 – 4, step 1 | The number of voices a piece must have to be kept. |
 | Limit | number | 0 | 0 – 10000, step 1 | The number of kept pieces after which reading stops. At zero, all are read. |
@@ -13214,7 +13214,7 @@ Six themes, and one of them is not written by hand. Acronyms, concepts, formulas
 
 *Continues a MIDI melody with MusicRNN (melody_rnn).*
 
-Continues a MIDI melody with @magenta/music (MusicRNN melody_rnn). The model ships with the application (13.9 MB): the node works offline. Connect a MIDI file to the input. The output holds the continuation only, not the input melody: the requested steps are those of the continuation, to be placed after the melody when editing. The continuation keeps the tempo of the input file: continuing a piece at 90 returns a continuation at 90. The step count is the generated duration, not a note count: a continuation contains rests, so it always holds fewer notes than steps. Adjustable temperature, steps and quantization.
+Continues a MIDI melody with @magenta/music (MusicRNN melody_rnn). The model, 13.9 MB, is fetched with the « Fetch the AI models » icon of the toolbar; the node then works without a network. Connect a MIDI file to the input. The output holds the continuation only, not the input melody: the requested steps are those of the continuation, to be placed after the melody when editing. The continuation keeps the tempo of the input file: continuing a piece at 90 returns a continuation at 90. The step count is the generated duration, not a note count: a continuation contains rests, so it always holds fewer notes than steps. Adjustable temperature, steps and quantization.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -13234,7 +13234,7 @@ Continues a MIDI melody with @magenta/music (MusicRNN melody_rnn). The model shi
 
 *Generates a neural drum loop with MusicVAE (2 bars, repeatable).*
 
-Generates a neural drum loop with @magenta/music (MusicVAE drums_2bar_nade_9_q2). The model ships with the application (27.6 MB): the node works offline. MIDI output; connect to a MIDI Output to listen. Temperature, Tempo and Bars parameters control the style and length.
+Generates a neural drum loop with @magenta/music (MusicVAE drums_2bar_nade_9_q2). The model, 27.6 MB, is fetched with the « Fetch the AI models » icon of the toolbar; the node then works without a network. MIDI output; connect to a MIDI Output to listen. Temperature, Tempo and Bars parameters control the style and length.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -13253,7 +13253,7 @@ Generates a neural drum loop with @magenta/music (MusicVAE drums_2bar_nade_9_q2)
 
 *Generates a drum loop with MusicVAE. An optional MIDI seed can guide the style.*
 
-Generates a drum loop with @magenta/music (MusicVAE drums_2bar_nade). The model ships with the application (27.6 MB): the node works offline. Without input, the node generates a random pattern. With a MIDI seed, it produces a variation. Adjustable: temperature, tempo, bars, similarity.
+Generates a drum loop with @magenta/music (MusicVAE drums_2bar_nade). The model, 27.6 MB, is fetched with the « Fetch the AI models » icon of the toolbar; the node then works without a network. Without input, the node generates a random pattern. With a MIDI seed, it produces a variation. Adjustable: temperature, tempo, bars, similarity.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -13274,7 +13274,7 @@ Generates a drum loop with @magenta/music (MusicVAE drums_2bar_nade). The model 
 
 *Generates a melody from a seed MIDI file with MusicRNN (melody_rnn).*
 
-Generates a melody from a seed MIDI file with @magenta/music (MusicRNN melody_rnn). The model ships with the application (13.9 MB): the node works offline. Connect a MIDI to the input. The output holds the generated melody only, not the seed: the requested steps are those of the generated melody, to be placed after the seed when editing. It keeps the tempo of the input file. The step count is the generated duration, not a note count. Adjustable temperature, steps and quantization.
+Generates a melody from a seed MIDI file with @magenta/music (MusicRNN melody_rnn). The model, 13.9 MB, is fetched with the « Fetch the AI models » icon of the toolbar; the node then works without a network. Connect a MIDI to the input. The output holds the generated melody only, not the seed: the requested steps are those of the generated melody, to be placed after the seed when editing. It keeps the tempo of the input file. The step count is the generated duration, not a note count. Adjustable temperature, steps and quantization.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -13294,7 +13294,7 @@ Generates a melody from a seed MIDI file with @magenta/music (MusicRNN melody_rn
 
 *Humanizes a MIDI drum pattern with GrooVAE (velocity and timing variations).*
 
-Humanizes a MIDI drum pattern with @magenta/music (GrooVAE). The model ships with the application (16.3 MB): the node works offline. Connect a drum MIDI to the input; the node adds velocity and timing variations. The result keeps the tempo of the input file, without which shifting the attacks would mean nothing. Adjustable temperature and quantization.
+Humanizes a MIDI drum pattern with @magenta/music (GrooVAE). The model, 16.3 MB, is fetched with the « Fetch the AI models » icon of the toolbar; the node then works without a network. Connect a drum MIDI to the input; the node adds velocity and timing variations. The result keeps the tempo of the input file, without which shifting the attacks would mean nothing. Adjustable temperature and quantization.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -13313,7 +13313,7 @@ Humanizes a MIDI drum pattern with @magenta/music (GrooVAE). The model ships wit
 
 *Generates a piano improvisation with Piano Genie (8 virtual buttons).*
 
-Generates a piano improvisation with @magenta/music (Piano Genie). The model ships with the application (1.2 MB): the node works offline. Eight virtual buttons are driven by a pattern (random, walk, up, down, arpeggio) and mapped to 88 piano keys. MIDI output; connect to a MIDI Output to listen. Adjustable: duration, tempo, temperature, mode and seed.
+Generates a piano improvisation with @magenta/music (Piano Genie). The model, 1.2 MB, is fetched with the « Fetch the AI models » icon of the toolbar; the node then works without a network. Eight virtual buttons are driven by a pattern (random, walk, up, down, arpeggio) and mapped to 88 piano keys. MIDI output; connect to a MIDI Output to listen. Adjustable: duration, tempo, temperature, mode and seed.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -13334,7 +13334,7 @@ Generates a piano improvisation with @magenta/music (Piano Genie). The model shi
 
 *Generates an intermediate MIDI file between two MIDI files with MusicVAE.*
 
-Generates an intermediate MIDI file between two MIDI files with @magenta/music (MusicVAE mel_2bar_small). The model ships with the application (17.7 MB): the node works offline. Connect two MIDI files to inputs A and B; choose the number of interpolations and the position. The result keeps the tempo of file A, the one it starts from. MIDI output.
+Generates an intermediate MIDI file between two MIDI files with @magenta/music (MusicVAE mel_2bar_small). The model, 17.7 MB, is fetched with the « Fetch the AI models » icon of the toolbar; the node then works without a network. Connect two MIDI files to inputs A and B; choose the number of interpolations and the position. The result keeps the tempo of file A, the one it starts from. MIDI output.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -13850,7 +13850,7 @@ The « Qwen3-ASR » component transcribes the speech received on the « Audio »
 
 *Local speech recognition via Sherpa-ONNX (multilingual Whisper tiny).*
 
-Transcribes to text the speech received on the « Audio » input, after the multilingual Whisper tiny model run by Sherpa-ONNX. The sound is mixed to mono and resampled to 16 kHz before recognition. « Language » sets the language of the speech, among thirteen. « Automatic » lets the model detect it. « Resampling quality » chooses the resampling to 16 kHz. « High (Web Audio) » hands it to the browser's audio engine, and falls back to linear interpolation when that engine is unavailable. « Standard (linear) » interpolates linearly between two neighbouring samples. « Model cache » concerns the copy of the model kept in the browser's storage (IndexedDB). « Auto (kept across sessions) » reuses it from one session to the next. « Clear and re-download » erases it and reads the model again from the application's files. The « Text » output returns the transcription. The ONNX model ships with the application, under `oonx/sherpa-asr-whisper-tiny`, and is not downloaded: the node works without a network. It weighs 99 MB. It runs in a dedicated Web Worker.
+Transcribes to text the speech received on the « Audio » input, after the multilingual Whisper tiny model run by Sherpa-ONNX. The sound is mixed to mono and resampled to 16 kHz before recognition. « Language » sets the language of the speech, among thirteen. « Automatic » lets the model detect it. « Resampling quality » chooses the resampling to 16 kHz. « High (Web Audio) » hands it to the browser's audio engine, and falls back to linear interpolation when that engine is unavailable. « Standard (linear) » interpolates linearly between two neighbouring samples. « Model cache » concerns the copy of the model kept in the browser's storage (IndexedDB). « Auto (kept across sessions) » reuses it from one session to the next. « Clear and re-download » erases it and reads the model again from the disk. The « Text » output returns the transcription. The model, 104 MB, is fetched with the « Fetch the AI models » icon of the toolbar; the node then works without a network. It runs in a dedicated Web Worker.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -13887,7 +13887,7 @@ This component transcribes the speech of the recording received on the « Audio 
 
 *Transcribes speech, and returns each word with its instant and confidence.*
 
-Transcribes the speech on the audio input, and returns each word with its start instant, its end instant and its confidence. After Vosk, an engine built on Kaldi, used here through its WebAssembly port. The « Audio » input takes the signal to transcribe. It is mixed to mono and resampled to sixteen kilohertz, the rate the engine works at. « Language » selects the model. Each language has its own, dedicated: a French model is not a multilingual model set to French. Both models ship with the application and weigh some forty megabytes each. « Vocabulary » restricts what the engine may recognise. Words are separated by spaces or commas; when given, they form the only list the engine can return, which greatly raises accuracy on a closed lexicon. Left empty, the model's whole vocabulary is used. The « Text » output carries the transcription. The « Words » output carries a table with one line per word: start, end, confidence, word. Instants are in seconds from the start of the input. Recognition advances along the signal, and partial results appear in the node's progress line.
+Transcribes the speech on the audio input, and returns each word with its start instant, its end instant and its confidence. After Vosk, an engine built on Kaldi, used here through its WebAssembly port. The « Audio » input takes the signal to transcribe. It is mixed to mono and resampled to sixteen kilohertz, the rate the engine works at. « Language » selects the model. Each language has its own, dedicated: a French model is not a multilingual model set to French. Both models, some forty megabytes each, are fetched with the « Fetch the AI models » icon of the toolbar. « Vocabulary » restricts what the engine may recognise. Words are separated by spaces or commas; when given, they form the only list the engine can return, which greatly raises accuracy on a closed lexicon. Left empty, the model's whole vocabulary is used. The « Text » output carries the transcription. The « Words » output carries a table with one line per word: start, end, confidence, word. Instants are in seconds from the start of the input. Recognition advances along the signal, and partial results appear in the node's progress line.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -13906,7 +13906,7 @@ Transcribes the speech on the audio input, and returns each word with its start 
 
 *English speech recognition (OpenAI Whisper base).*
 
-Transcribes to text the English speech received on the « Audio » input, after OpenAI's Whisper base model. The sound is mixed to mono and resampled to 16 kHz before recognition. The « Text » output returns the transcription. The model ships with the application, under `oonx/whisper-base-en`, and is not downloaded: the node works without a network. It weighs 281 MB, the two single-precision weights being the ones the node loads. Transcription runs in a Web Worker.
+Transcribes to text the English speech received on the « Audio » input, after OpenAI's Whisper base model. The sound is mixed to mono and resampled to 16 kHz before recognition. The « Text » output returns the transcription. The model, 295 MB, is fetched with the « Fetch the AI models » icon of the toolbar; the node then works without a network. Transcription runs in a Web Worker.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -14201,7 +14201,7 @@ Generates structured song lyrics (verse, chorus, bridge, outro) without an AI mo
 
 *Generates lyrics in English via DistilGPT-2 then translates them to the chosen language.*
 
-Generates multilingual lyrics via AI in two steps: (1) DistilGPT-2 generates lyrics in English from the prompt, (2) OPUS-MT translates the lyrics to the chosen target language (French, Spanish, German, Italian, Portuguese, Russian, Japanese, Chinese, Arabic, Hindi). Connect a « Text Input » or enter a prompt in English for best results. First use downloads DistilGPT-2 (~330 MB) then the translation model (~30 MB), both cached. If translation fails, the English lyrics are returned. Runs in Web Workers.
+Generates multilingual lyrics via AI in two steps: (1) DistilGPT-2 generates lyrics in English from the prompt, (2) OPUS-MT translates the lyrics to the chosen target language (French, Spanish, German, Italian, Portuguese, Russian, Japanese, Chinese, Arabic, Hindi). Connect a « Text Input » or enter a prompt in English for best results. First use downloads DistilGPT-2 (~330 MB) then the translation model (420 to 510 MB depending on the language), both cached. If translation fails, the English lyrics are returned. Runs in Web Workers.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -14259,7 +14259,7 @@ Queries a local Ollama server (port 11434). Install Ollama (ollama.com), run « 
 
 *Translates text between language pairs (OPUS-MT, lightweight model).*
 
-Translates text between language pairs using OPUS-MT (Helsinki-NLP, Marian models). Connect a « Text Source » node to the input (blue port). Settings: the language pair (18 pairs available: French↔English, English↔Spanish, German, Italian, Japanese, Chinese, Russian, Portuguese, Dutch, Arabic, Hindi). Each pair uses a dedicated lightweight model (~30 MB) that downloads on first use and is cached. Runs in a Web Worker. Fast direct text→text translation.
+Translates text between language pairs using OPUS-MT (Helsinki-NLP, Marian models). Connect a « Text Source » node to the input (blue port). Settings: the language pair (18 pairs available: French↔English, English↔Spanish, German, Italian, Japanese, Chinese, Russian, Portuguese, Dutch, Arabic, Hindi). Each pair has its own model, 420 to 510 MB, which downloads from Hugging Face on first use and stays cached. Runs in a Web Worker. Fast direct text→text translation.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -14276,7 +14276,7 @@ Translates text between language pairs using OPUS-MT (Helsinki-NLP, Marian model
 
 *Generates a node graph from a natural language text prompt.*
 
-Generates a node graph on the canvas from a natural language prompt. Enter a description (e.g. « stereo delay with short feedback on a hall reverb then compressor and output ») or connect a « Text Source » node. Two methods (Method parameter): Keywords (default, offline, recognizes ~40 keywords in French and English across sources, effects, analysis and outputs) or Ollama (AI), a local model interprets free-form phrasing and picks the relevant blocks from the whole installed catalog itself; requires « ollama serve » and automatically falls back to Keywords on failure. Detected nodes are chained (source → effects → analysis → output) and added to the canvas. Magical for discovering the app's possibilities without knowing the catalog.
+Generates a node graph on the canvas from a natural language prompt. Enter a description (e.g. « stereo delay with short feedback on a hall reverb then compressor and output ») or connect a « Text Source » node. Two methods (Method parameter): Keywords (default, offline, recognizes by name, in French and English, about a hundred nodes across sources, effects, analysis and outputs) or Ollama (AI), a local model interprets free-form phrasing and picks the relevant blocks from the whole installed catalog itself; requires « ollama serve » and automatically falls back to Keywords on failure. Detected nodes are chained (source → effects → analysis → output) and added to the canvas. Magical for discovering the app's possibilities without knowing the catalog.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -14286,7 +14286,7 @@ Generates a node graph on the canvas from a natural language prompt. Enter a des
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
 | Prompt | text | `stereo delay with feedback on hall reverberation, then co…` |  | Natural language description of the graph to generate. The parser automatically recognizes all installed nodes (names, synonyms, aliases). Newly installed nodes (.zip or meta-components) are recognized without restart. |
-| Method | choice | Keywords | Keywords / Ollama (AI) | Keywords = fast, offline, literal matching (~40 keywords). Ollama = understands free-form phrasing via a local model, but requires « ollama serve ». On Ollama failure (unreachable server, invalid reply), automatically falls back to Keywords. |
+| Method | choice | Keywords | Keywords / Ollama (AI) | Keywords = fast, offline, literal matching (about a hundred nodes). Ollama = understands free-form phrasing via a local model, but requires « ollama serve ». On Ollama failure (unreachable server, invalid reply), automatically falls back to Keywords. |
 | Model | text | `qwen3:4b` |  | Ollama model to use (Ollama mode only). See « ollama list ». |
 | Timeout | number | 600 s | 30 – 1800 s, step 30 | Timeout before aborting (Ollama mode only). The first call to a model must load it into memory. Has no effect when « Method » is « Keywords », which calls no model. |
 

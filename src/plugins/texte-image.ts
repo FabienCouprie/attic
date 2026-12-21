@@ -63,8 +63,8 @@ export const fiches: FicheAudio[] = ([
         // réglage, et le dossier qu'il nommait s'ouvrait en natif, où qu'il soit. C'est le principal
         // qui juge, et non le sélecteur : voir `electron/chemin-de-modele.cjs`.
         nom: "Chemin modèle", nomEn: "Model path", type: "dossier", defaut: "",
-        doc: "Dossier d’un paquet SDXS-512 rangé dans le dossier des modèles, sous oonx/ (vide = modèle embarqué dans resources/oonx/sdxs-512-texte-image). Un dossier pris ailleurs est refusé.",
-        docEn: "Folder of an SDXS-512 bundle kept in the models folder, under oonx/ (empty = bundled model in resources/oonx/sdxs-512-texte-image). A folder taken elsewhere is refused.", defautEn: "",
+        doc: "Dossier d’un paquet SDXS-512 rangé dans le dossier des modèles, sous oonx/ (vide = le modèle par défaut, oonx/sdxs-512-texte-image). Un dossier pris ailleurs est refusé.",
+        docEn: "Folder of an SDXS-512 bundle kept in the models folder, under oonx/ (empty = the default model, oonx/sdxs-512-texte-image). A folder taken elsewhere is refused.", defautEn: "",
       },
       parametreCalculDirectML(
         "Sur une carte graphique dédiée de six gigaoctets, l'image se rend en un tiers de seconde, contre une douzaine de secondes au processeur ; la première image coûte quelques secondes de plus, le temps que le pilote compile.",

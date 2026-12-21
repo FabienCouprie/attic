@@ -19,7 +19,7 @@ remove it from the category of [`src/plugins/categories/`](src/plugins/categorie
 
 ### 2. Remove the notice
 
-Delete the entry from `src/plugins/notices.ts`:
+If the notice is not on the sheet itself, delete the entry from `src/plugins/notices.ts`:
 
 ```ts
 "node-id": { fr: "...", en: "..." },
@@ -66,6 +66,8 @@ the old node's ports at the same ranks, or its settings under the same names. Ea
 migration or a declaration in `src/docs/ruptures-declarees.json`, with its reason; then
 `npm run docs:compatibilite` rewrites `COMPATIBILITE.json`. With no replacement, add no alias and
 declare the break. **Never remove an existing alias**: that is a break too.
+When the replacement does the old node's work in one of its modes, `reglagesHerites` on its sheet sets
+that mode on load, for the graphs that carry the old id.
 
 ### 7. Update the shipped examples
 
@@ -80,7 +82,8 @@ Check the plugin file for imports that are no longer used after the deletion (fu
 `../audio`, `midi-file`, etc.). They are errors, not warnings: `noUnusedLocals` fails `npx tsc -b`,
 and `no-unused-vars` fails `npx oxlint`. A module of `src/audio/` that only this node used leaves
 with it, and `npm run docs:dependances` rewrites `DEPENDANCES-AUDIO.md`. A model that only this node
-downloaded leaves `scripts/modeles-manifest.json`, and its notice leaves `THIRD_PARTY.md`.
+downloaded leaves `scripts/modeles.cjs` and `scripts/modeles-manifest.json`, and its notice leaves
+`THIRD_PARTY.md`.
 
 ### 8.5. Check build-time dependencies (Vite plugins / worker fixes)
 
@@ -121,6 +124,8 @@ If the node has special handling in `src/ui/Inspector.tsx` (e.g. recorder UI, fi
   `src/audio/croisement-entrees.ts`, `src/audio/croisement-entrees-choix.ts`,
   `src/audio/croisement-inscriptions.ts`.
 - **The modulable list.** A node named in `ECARTES` of `src/docs/modulables.ts` leaves it.
+- **The shared vocabularies.** A setting of the node named in `src/plugins/nomenclatures.ts` leaves it
+  (`src/plugins/nomenclatures-registre.test.ts`).
 - **Tests and specs** that name the node, found by searching for its id.
 
 ### 12. Regenerate the tables and the counts

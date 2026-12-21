@@ -44,14 +44,14 @@ Measured state (2026-12-12, master `b2d16a3d`, that is v5.1.3 of 2026-11-25 plus
 - ✅ **MIDI player** — added a MIDI output (orange port) to chain to the arpeggiator/transposer.
 
 ### Generative AI (Transformers.js + ONNX)
-- ❌ **MusicGen** — retiré en 5.0.5 : mono, trente secondes, calcul sur le processeur, et des poids tirés de HuggingFace à l'exécution sans passer par le manifeste.
+- ❌ **MusicGen** — removed in 5.0.5: mono, thirty seconds, computed on the CPU, and weights fetched from Hugging Face at run time outside the manifest.
 - ✅ **SpeechT5 TTS** — English speech synthesis, 7 voices (CMU Arctic embeddings).
-- ✅ **MMS-TTS Multilingual** — 10 languages (Meta MMS, one model per language).
+- ✅ **MMS-TTS Multilingual** — 7 languages (Meta MMS, one model per language); Italian, Dutch and Polish left when their models disappeared upstream.
 - ✅ **Whisper (English)** — vocal ASR transcription (`whisper-base.en`, ~75 MB).
 - ❌ **Whisper (Multilingual)** — 99 languages + translate-to-English option (`whisper-large-v2`, ~1.5 GB). Removed in v2.0.0 (2026-07-27), in favour of Sherpa-ONNX ASR.
 - ❌ **Whisper translation** — text → TTS → Whisper translate → English text (internal chain). Removed in v2.0.0 with the multilingual node.
-- ✅ **OPUS-MT translation** — 18 text→text language pairs (lightweight models ~30 MB).
-- ✅ **Text-to-image (`texte-image`, SDXS-512-0.9)** — revisited after the pause below turned up a genuinely small option: SDXS-512 (0.3B-param 1-step distilled UNet + TAESD decoder) instead of LCM Dreamshaper. Converted to ONNX by hand (`torch.onnx.export`, no ready-made export existed), quantized to int8 (text_encoder/unet ~340/330 MB each, TAESD decoder ~5 MB fp32) — runs natively via `onnxruntime-node` in the Electron main process (same pattern as Demucs/Stable Audio 3), ~8-11 s/image on CPU, no GPU. **Never actually bundled**, although this entry said so: the `extraResources` filter excluded it. It is fetched on demand like every other model (`sdxs-512` in the manifest, 680.4 MB unpacked; licensing provenance caveat accepted — see below). The node's "Chemin modèle" parameter (folder picker) still allows a user-provided local copy. License note: SDXS-512 is distilled from SD-Turbo (Stability AI Community License, more restrictive than openrail++); the base model's own authors withheld newer versions "to avoid possible commercial and copyright risks" — a residual, unresolved provenance caveat, accepted knowingly rather than blocking on it.
+- ✅ **OPUS-MT translation** — 18 text→text language pairs (one model per pair, 420 to 510 MB).
+- ✅ **Text-to-image (`texte-image`, SDXS-512-0.9)** — revisited after the pause below turned up a genuinely small option: SDXS-512 (0.3B-param 1-step distilled UNet + TAESD decoder) instead of LCM Dreamshaper. Converted to ONNX by hand (`torch.onnx.export`, no ready-made export existed), quantized to int8 (text_encoder/unet ~340/330 MB each, TAESD decoder ~5 MB fp32) — runs natively via `onnxruntime-node`, since 2026-12-19 in a process of its own (`electron/moteurs-a-part.cjs`, like Demucs and Stable Audio 3), on the graphics card through DirectML or on the CPU (0.34 s per image on an RTX 2060, 13.6 s on the CPU). **Never actually bundled**, although this entry said so: the `extraResources` filter excluded it. It is fetched on demand like every other model (`sdxs-512` in the manifest, 680.4 MB unpacked; licensing provenance caveat accepted — see below). The node's "Chemin modèle" parameter (folder picker) still allows a user-provided local copy. License note: SDXS-512 is distilled from SD-Turbo (Stability AI Community License, more restrictive than openrail++); the base model's own authors withheld newer versions "to avoid possible commercial and copyright risks" — a residual, unresolved provenance caveat, accepted knowingly rather than blocking on it.
   - Superseded finding from the initial investigation (2026-08-04): LCM Dreamshaper v7 was the first candidate considered and rejected — ~4.28 GB ONNX, no clean pre-quantized export, and CPU/WASM diffusion inference confirmed unreliable by reference implementations (`lacerbi/web-txt2img`). SDXS-512's far smaller UNet (0.3B vs ~0.86B) and single-step distillation made hand-conversion + quantization actually worth doing.
 - ✅ **Image captioning (`legende-image`, Mozilla/distilvit)** — describes an image's content as an English sentence. Unlike text-to-image, this fits the existing Transformers.js pattern exactly: one `pipeline("image-to-text", ...)` call in a Web Worker, downloaded/cached on first use like Whisper/MusicGen (no custom Electron pipeline, no manual ONNX export, no hosting). ~0.2B params, Apache 2.0 (clean license, no caveats). fp32 only (~730 MB) per the app-wide constraint below — quantized variants exist upstream but aren't used here.
 
@@ -110,9 +110,9 @@ that the list grows (PORTING-A-DOMAIN.md §6.a).
   2026-10-25 after a critical review flagged it: `ui/registre-actif.ts` **exists**, and none of the
   five files named here imports `registre` from `audio/adaptateur` any more. `AtelierNode.tsx`,
   `useExecutionGraphe.ts`, `useMetaComposants.ts` and `metasLocaux.ts` go through `registre-actif`
-  only; `App.tsx` goes through it too and keeps `import "../audio/adaptateur"` for its **side
-  effect** alone — registering the domain — which is the injection the design calls for, not a
-  direct dependency on the registry. See PORTING-A-DOMAIN.md §6.a.
+  only. So does `App.tsx`, which imports nothing from the audio domain any more: the domain is
+  registered by `src/composition.ts`, the only file that knows both sides. See PORTING-A-DOMAIN.md
+  §6.a.
 - ~~**Domain-provided result materialisation**~~ — **done.** Re-verified
   2026-12-12: `useExecutionGraphe.ts` (now under `src/ui/hooks/`) no longer
   contains `instanceof AudioBuffer`, `instanceof File` or `bufferVersWavBlob`;
@@ -131,7 +131,7 @@ that the list grows (PORTING-A-DOMAIN.md §6.a).
   `image-to-text-worker.js` (image captioning), `opus-worker.js` (OPUS-MT
   translation) and `textgen-worker.js` (DistilGPT-2, Qwen2.5). The mitigations from 2026-07-18 (explicit
   `persistent-storage` permission grant, single consolidated
-  `setPermissionRequestHandler` in `electron/main.cjs`, boot-time
+  `setPermissionRequestHandler` in `electron/permissions.cjs`, boot-time
   `persisted()`/`estimate()` logging in `main.tsx`) are in place and appear to
   have held — no further eviction reports since.
 - ✅ **Build ops (EPERM)** — fixed, and further hardened.
@@ -149,10 +149,11 @@ keyboard/controller (`navigator.requestMIDIAccess` was absent from the code).
 Scoped into three independent tiers by how much of the current — fully
 offline/batch — rendering engine each one touches (every effect is a pure
 `(buffer, params) → AudioBuffer` run once inside an `OfflineAudioContext`;
-there is no live Web Audio graph anywhere):
+the engine keeps no live Web Audio graph, and only a few node views play one,
+such as the montage and the SoundFont blend):
 
-- ✅ **Tier 1 — capture node.** Done, this session. See the `capture-midi`
-  entry in `CHANGELOG.md` (Unreleased). Mirrors the microphone recorder
+- ✅ **Tier 1 — capture node.** Done on 2026-08-04. See the `capture-midi`
+  entry in `CHANGELOG.md` (2.4.4). Mirrors the microphone recorder
   exactly: no core/engine changes.
 - **Tier 2 — MIDI Learn onto Inspector parameters** (map a hardware
   knob/fader to a node parameter for the *next* Lancer, not live during
@@ -203,7 +204,7 @@ above and 4.4 (live mode) would need lots 3 and 4.
 offline keyword parser; Ollama is now an additional `Méthode` option, not a
 replacement — the LLM reads the full installed catalog and picks blocks
 itself for phrasing the keyword matcher can't parse, with automatic fallback
-to keywords on any Ollama failure. See the CHANGELOG (Unreleased) for the
+to keywords on any Ollama failure. See the CHANGELOG (2.4.4) for the
 untrusted-output hardening (hallucinated `ficheId` filtering) and the real
 before/after numbers on the `format: "json"` fix below.
 
@@ -275,7 +276,7 @@ Textual markers on the waveform ("chorus", "verse", "solo") — persisted with t
 
 ### 2.1 MIDI neural reservoir
 ✅ **Done — my 2026-08-03 verification of this file was wrong.** `reservoir-musical`
-(`src/plugins/generateurs.ts`) already exposes a second output port typed
+(`src/plugins/generateurs-reservoirs.ts`) already exposes a second output port typed
 `midi` alongside `Audio` (`sorties: [{Audio}, {MIDI, type:"midi"}]`); it
 chains directly into Transposer/Quantizer/Arpeggiator/MIDI Output like any
 other MIDI source. No separate node was ever needed. (My earlier grep only
@@ -283,7 +284,7 @@ searched for a literal `id: "reservoir-midi"` and missed the port.)
 MIDI version of the reservoir — generates MIDI files that can be plugged into Transposer/Quantizer, Arpeggiator or MIDI Output. Allows chaining multiple reservoirs.
 
 ### 2.2 Multi-reservoir network
-✅ **Done.** Shipped as the `multi-reservoirs` node (`src/plugins/generateurs.ts`).
+✅ **Done.** Shipped as the `multi-reservoirs` node (`src/plugins/generateurs-reservoirs.ts`).
 A node that connects multiple reservoirs in parallel/series (melody, bass, harmony, rhythm). Each reservoir "listens" to the others via a control input → polyphonic emergence.
 
 ### 2.3 Genetic evolution of reservoirs
@@ -344,8 +345,11 @@ shared-graph gallery.
 A web page or an "Import from gallery" node listing shared graphs. Description, tags, audio preview. One-click import. Storage on HuggingFace or GitHub (JSON files).
 
 ### 4.2 Audio export + embedded graph
-✅ **Done.** `src/audio/graphe-embarque.ts` + `_grapheEmbarque` wired into
-`useExecutionGraphe.ts` — the producing graph is embedded when exporting audio.
+❌ **Withdrawn on 2026-11-01 (5.1.1).** It had shipped: the converters wrote the whole canvas into each
+file and "Audio Input" put it back on the canvas, which made unrelated nodes appear at run time. An
+audio file carries no graph any more, in either direction, and
+`src/plugins/graphe-embarque-retire.test.ts` holds it. The `.attic` package (PR #370) is what carries a
+project with its sounds.
 
 ### 4.3 Plugin system (user-defined nodes)
 Still open, deprioritized by owner decision (2026-08-03): redundant with the
@@ -370,7 +374,7 @@ Full-screen mode: collapsed palette, macro controls (knobs), MIDI learn (assign 
 | 2 | **`lienExterne?`** in `PluginDef` ("to go further") + rendered in the notice | Medium |
 | 3 | ✅ **File persistence** — served by the `.attic` package (PR #370, merged 2026-11-16), which writes the project with its cache and its loaded media, and reopens it without recomputing; judged sufficient by the owner on 2026-12-12 | — |
 | 4 | ✅ **Relocate `TypeValeur`** out of the core into the audio domain — done 2026-10-04. The union lives in `audio/types-domaine.ts` as `ValeurAudio`; `src/core/` no longer names a domain type anywhere in its code, not even a browser global, and `src/docs/frontiere-domaine.test.ts` holds it | — |
-| 6 | ✅ **Split** `ui/vues.tsx` — done. The file is now `src/vues-domaine/vues.tsx`, 155 lines, and holds nothing but the declaration list; the views themselves are 21 modules beside it | — |
+| 6 | ✅ **Split** `ui/vues.tsx` — done. The file is now `src/vues-domaine/vues.tsx`, and holds nothing but the declaration list; the views themselves are modules beside it | — |
 | 7 | **`compatible` compatibility** for stereo/mono subtyping | Low |
 
 Row 5, the split of `audio/generation.ts` and `audio/analyse.ts`, is done (250
@@ -383,8 +387,8 @@ and no flux type declares it yet.
 
 ## Suggested order
 
-Shipped items (2.1, 2.2, 2.4, 2.5, 4.2) removed from the queue below — see
-their ✅ notes in the sections above. **Owner decision, 2026-08-03**: 2.3
+Shipped items (2.1, 2.2, 2.4, 2.5) and the withdrawn 4.2 removed from the queue
+below — see their notes in the sections above. **Owner decision, 2026-08-03**: 2.3
 (genetic evolution) and 4.3 (user-defined JS plugin editor) are deprioritized
 — 2.3 was judged not valuable enough to justify wiring `evolution.ts` to a
 node, and 4.3 is redundant with the existing Python/Julia processor nodes,

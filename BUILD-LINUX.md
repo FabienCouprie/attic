@@ -24,8 +24,8 @@ champ.
   v5.1.2. C'est le seul format Linux pour lequel `electron-updater` sait faire la mise à jour sans
   droits d'administrateur, et il ne demande ni dépôt de paquets ni adresse de mainteneur. Le `.deb`
   n'est pas produit ; il viendrait s'il est demandé (§ 3).
-- **Les quatre exécutables tiers ont leur version Linux** : songsee, acestep.cpp, audio.cpp et
-  stable-diffusion.cpp. Chacun est compilé depuis ses sources d'après son entrée `linux-x64` de
+- **Les cinq exécutables tiers ont leur version Linux** : songsee, acestep.cpp, audio.cpp,
+  stable-diffusion.cpp et OpenUtau.Cli. Chacun est compilé depuis ses sources d'après son entrée `linux-x64` de
   `scripts/outils-manifest.json`, et publié sur la release `assets` (§ 5).
 - **Le défaut des `.so` est corrigé** : `build.files` (dans `package.json`) excluait tous les
   `.so`, donc `libonnxruntime.so.1`, et tous les ponts ONNX du processus principal seraient tombés
@@ -87,7 +87,7 @@ requiert `electron/*.cjs`, ni plus ni moins.
 |---|---|---|---|
 | `electron/travaux.cjs`, `tuerArbre` | `taskkill /T /F` pour tuer l'arbre d'un travail | Déjà gardé par `process.platform === "win32"` ; ailleurs `enfant.kill()`, qui ne tue que l'enfant direct | Voir § 6.3 |
 | `electron/travaux.cjs`, `lancerTravail` | `spawn(binaire, args, { windowsHide: true })` | Le chargeur Linux ne cherche pas les `.so` à côté de l'exécutable, contrairement à Windows pour les DLL | Voir § 5.5 |
-| `electron/sdxs-image.cjs:73-77`, `electron/stable-audio-3.cjs:125-129` | Fournisseur `dml` (DirectML) | N'existe pas ; « auto » doit retomber sur `cpu`, « carte » et une carte nommée échouent | Voir § 10.1 |
+| `FOURNISSEURS` d'`electron/sdxs-image.cjs`, d'`electron/stable-audio-3.cjs` et d'`electron/text2midi.cjs` | Fournisseur `dml` (DirectML) | N'existe pas ; « auto » doit retomber sur `cpu`, « carte » et une carte nommée échouent | Voir § 10.1 |
 | `electron/ipc-scripts.cjs`, `detecterPython` et `detecterJulia` | Chemins connus de Python et Julia sous `C:\` et `%LOCALAPPDATA%` | Listes vides hors Windows ; on passe au `PATH` | Rien, sauf § 6.2 |
 | `electron/ipc-scripts.cjs`, canal `python:choisir-executable` | Filtre `.exe` du dialogue Python | Déjà « Tous » hors Windows | Rien |
 
@@ -105,10 +105,10 @@ requiert `electron/*.cjs`, ni plus ni moins.
 L'AppImage est le seul format qui reproduit ce que l'installeur Windows fait aujourd'hui : un
 fichier publié sur la release, une mise à jour proposée par l'application (`autoUpdater` dans `electron/main.cjs`, canaux `maj:*` posés par `installerIpcMaj` dans `electron/ipc-maj.cjs`).
 
-## 4. La configuration electron-builder à ajouter
+## 4. La configuration electron-builder
 
-Le bloc ci-dessous s'ajoute à `build` dans `package.json`, à côté de `win`.
-Il n'est **pas** encore éprouvé.
+Le bloc ci-dessous est celui de `build.linux` dans `package.json`, à côté de `win`. Les AppImage 5.1.2
+et 5.1.3 en sont sorties.
 
 ```json
 "linux": {
@@ -164,7 +164,8 @@ sous Linux, `${platform}` suivant la machine.
 **Vérifier** que Windows n'a pas bougé : `scripts/verify-bundled-resources.cjs --paquet
 release/win-unpacked/resources` passe, et le nombre de fichiers de `release/win-unpacked` est le
 même avant et après (`find release/win-unpacked -type f | wc -l`). **Vérifier** Linux :
-`find release/linux-unpacked -name 'libonnxruntime.so*'` rend un fichier.
+`find release/linux-unpacked -name 'libonnxruntime.so*'` rend deux fichiers, `libonnxruntime.so.1` et
+celui de `bin/openutau`.
 
 `build.extraResources` (`package.json`) n'est **pas** touché par ces motifs : chaque entrée a son
 propre filtre. Les `.so` de `bin/` partent donc tels quels.
@@ -186,13 +187,14 @@ ponts :
 
 | Outil | Pont | Nom cherché sous Linux |
 |---|---|---|
-| songsee | `electron/songsee.cjs:14` | `bin/songsee/songsee` |
-| acestep.cpp | `electron/acestep.cjs:15`, `29` | `bin/acestep/ace-lm`, `bin/acestep/ace-synth` |
+| songsee | `electron/songsee.cjs`, `cheminBinaire` | `bin/songsee/songsee` |
+| acestep.cpp | `electron/acestep.cjs`, `EXECUTABLES` | `bin/acestep/ace-lm`, `bin/acestep/ace-synth` |
 | audio.cpp | `electron/muscriptor.cjs`, `cheminBinaire` | `bin/audiocpp/audiocpp_cli` |
 | stable-diffusion.cpp | `electron/sdcpp.cjs`, `cheminBinaire` | `bin/sdcpp/sd-cli` |
+| OpenUtau.Cli | `electron/openutau.cjs`, `cheminBinaire` | `bin/openutau/OpenUtau.Cli` (sans repli sur le `PATH`) |
 
 Quand le fichier manque, les trois ponts ggml rendent le nom nu, cherché dans le `PATH`
-(`electron/acestep.cjs:31`, et `cheminBinaire` dans `muscriptor.cjs` et `sdcpp.cjs`) : un binaire installé à la main
+(`cheminBinaire` dans `acestep.cjs`, `muscriptor.cjs` et `sdcpp.cjs`) : un binaire installé à la main
 par la personne peut donc servir.
 
 ### 5.1 songsee (Go)
@@ -278,6 +280,9 @@ construit sans cgo et ne demande aucune glibc. Electron (2.25) et onnxruntime (2
 - **`libgomp.so.1` part avec chaque outil** : les exécutables y sont liés, et une installation
   minimale ne l'a pas. Redistribuable sous la GCC Runtime Library Exception. `libvulkan.so.1`, lui,
   ne part pas : le moteur Vulkan est chargé à la demande, et sans lui ggml reste sur le processeur.
+- **OpenUtau.Cli n'est pas construit dans ce conteneur** : c'est un paquet .NET autonome
+  (`dotnet publish -r linux-x64 --self-contained`), qui porte ses `libonnxruntime.so` et `libSDL3.so`.
+  Son plancher de glibc n'est **pas mesuré**.
 - **Mesuré** : dans des conteneurs `ubuntu:22.04` et `debian:12` nus, `ldd` ne signale plus rien
   de manquant, et `audiocpp_cli` rend une transcription MIDI sous Debian 12 sans Vulkan ni OpenMP
   installés. Plancher relevé : `GLIBC_2.35`, `GLIBCXX_3.4.30` (libstdc++ de 22.04 et de Debian 12).
@@ -307,13 +312,13 @@ construit sans cgo et ne demande aucune glibc. Electron (2.25) et onnxruntime (2
 - **Les dossiers de l'application** passent par `app.getPath` : `userData`
   (`DOSSIER_CONFIGURATION`, `CHEMIN_SAUVEGARDE_MAJ` et l'appel d'`armerJournal` dans
   `electron/main.cjs`), `documents` pour le dossier de travail (`dossierDeTravailParDefaut`,
-  `electron/ipc-fichiers.cjs`), `temp` pour les scripts (`python:executer` et `julia:executer`,
-  `electron/ipc-scripts.cjs`), `home` pour les nœuds installés (`RACINE_NODES`, `electron/main.cjs`). Sous Linux, `userData` devient
+  `electron/ipc-fichiers.cjs`), `temp`, ou le dossier de la clé `dossierTemporaire`, pour les scripts et
+  les moteurs (`electron/temporaires.cjs`), `home` pour les nœuds installés (`RACINE_NODES`, `electron/main.cjs`). Sous Linux, `userData` devient
   `~/.config/attic` (mesuré avec l'AppImage), et `documents` le dossier XDG des documents. Les
   modèles téléchargés n'y sont pas : ils vont dans `~/.local/share/attic/ressources`. Aucun `%APPDATA%` n'est lu en dur hors
   des chemins de Julia, eux-mêmes gardés par la plateforme (`detecterJulia`,
   `electron/ipc-scripts.cjs`).
-- **Les ressources** passent par `resoudreRessource` (`electron/chemins-ressources.cjs:46-77`), sur
+- **Les ressources** passent par `resoudreRessource` (`electron/chemins-ressources.cjs`), sur
   `process.resourcesPath` : dans un AppImage, c'est le dossier `resources` du montage.
 - **La comparaison de chemins** n'abaisse la casse que sous Windows
   (`comparable`, `electron/capacites-chemins.cjs`) : juste sous Linux, où la casse compte.
@@ -374,7 +379,7 @@ Une machine Linux réelle (ou une VM Ubuntu 24.04) reste le seul endroit où **t
 version tenue, et c'est lui qui fait foi. Il s'écarte de l'ébauche ci-dessous sur trois points :
 il est en `bash` et non en `pwsh` ; il tire le SoundFont seul par `tar -xf assets.zip
 public/sf2/FluidR3_GM.sf2`, `assets.zip` étant en réalité une archive tar (mesuré : `7z l` y lit
-« Type = tar », `unzip` le refuse) ; et il vérifie que les cinq exécutables restent exécutables
+« Type = tar », `unzip` le refuse) ; et il vérifie que les six exécutables restent exécutables
 dans le paquet. Mesuré hors CI : `electron-builder --linux AppImage -p never` rend l'AppImage et
 `latest-linux.yml`, sans `.blockmap` à part (la table est embarquée). **Non lancé sur GitHub** à
 cette date.
@@ -459,9 +464,11 @@ s'y ignorera, faute de `makensis` (`.github/workflows/ci.yml:35-39`). Le harnais
 Puis, dans `squashfs-root/` :
 
 - `node scripts/verify-bundled-resources.cjs --paquet squashfs-root/resources` passe ;
-- `find squashfs-root -name 'libonnxruntime.so*'` rend un fichier (§ 4.1) ;
-- `find squashfs-root -name '*.dll' -o -name '*.exe'` ne rend rien ;
-- `ls -l squashfs-root/resources/bin/*/` montre le bit d'exécution sur les quatre outils ;
+- `find squashfs-root -name 'libonnxruntime.so*'` rend deux fichiers, `libonnxruntime.so.1` et celui de
+  `bin/openutau` (§ 4.1) ;
+- `find squashfs-root \( -name '*.dll' -o -name '*.exe' \) -not -path '*/bin/openutau/*'` ne rend
+  rien ; les `.dll` de `bin/openutau` sont des assemblages .NET, attendus sous Linux ;
+- `ls -l squashfs-root/resources/bin/*/` montre le bit d'exécution sur les cinq outils ;
 - `ldd` et `objdump -T` sur chacun, comme au § 5.5 et au § 5.6.
 
 ### 9.2 Le lancer
@@ -488,12 +495,13 @@ Lancé depuis un terminal, les erreurs du processus principal s'y lisent.
 | Transcription MIDI | `bin/audiocpp`, Vulkan, le `RUNPATH` |
 | Texte → image (MOSS) | `bin/sdcpp`, Vulkan, le `RUNPATH`, la glibc |
 | Génération de chanson | `bin/acestep` |
+| Chanter une mélodie | `bin/openutau`, et la voix CHiAKi prise au premier lancement |
 | Stable Audio 3 ou SDXS en « auto » | onnxruntime chargé, repli de `dml` sur `cpu` |
 | Le même en « carte » | Le message d'échec est lisible (§ 10.1) |
 | Le même sur une carte nommée, venue d'un graphe Windows | Refusé : « DirectML ne voit aucune carte » ; la liste « Calcul » n'offre aucune carte |
 | Arrêter un travail en cours, puis `ps --ppid <pid d'attic>` | Aucun orphelin (§ 6.3) |
 | Un nœud script Python | `python3` trouvé ; puis lancé depuis le menu (§ 6.2) |
-| Télécharger un modèle, relancer, il est trouvé | `userData` sous `~/.config` |
+| Télécharger un modèle, relancer, il est trouvé | Le dossier `~/.local/share/attic/ressources` |
 | « Vérifier les mises à jour » | `latest-linux.yml` lu ; la mise à jour d'un AppImage (**non vérifié**) |
 | Le harnais `tests-e2e/pont-electron-vivant.spec.ts` | Les canaux du pont, sous `xvfb-run` |
 
@@ -502,8 +510,8 @@ Lancé depuis un terminal, les erreurs du processus principal s'y lisent.
 ### 10.1 Le calcul ONNX sur la carte graphique
 
 Les ponts qui proposent la carte ne connaissent que DirectML : `auto: ["dml", "cpu"]`,
-`carte: ["dml"]` (`electron/sdxs-image.cjs:73-77`, `electron/stable-audio-3.cjs:125-129`). DirectML
-est une API Windows ; onnxruntime ne le porte pas sous Linux (la liste `linux/x64` de son paquet n'a
+`carte: ["dml"]` (`FOURNISSEURS` d'`electron/sdxs-image.cjs`, d'`electron/stable-audio-3.cjs` et
+d'`electron/text2midi.cjs`). DirectML est une API Windows ; onnxruntime ne le porte pas sous Linux (la liste `linux/x64` de son paquet n'a
 que `libonnxruntime.so.1` et la liaison, mesuré dans `node_modules`). La liaison `linux/x64` de la
 1.29.0 connaît `cpu`, `tensorrt` et `webgpu`, celle de `linux/arm64` `cpu` seul, et toutes deux
 portent le refus « Invalid argument: sessionOptions.executionProviders[…] is unsupported: '…' ».
@@ -511,9 +519,11 @@ Lu dans les binaires le 2026-12-05, **non exécuté** : ni WSL ni la CI ne lance
 Linux. Donc, sous Linux :
 
 - **« Automatique »** retombe sur le processeur : l'ouverture sur `dml` lève ce refus, et la boucle
-  de `loadSessions` passe au suivant (`electron/sdxs-image.cjs:101-108`).
-- **« Carte graphique »** échoue. C'est le comportement voulu (`electron/stable-audio-3.cjs:122-123` :
-  qui demande un périphérique veut savoir s'il répond), mais le message doit dire que la carte n'est
+  de `loadSessions` passe au suivant (`electron/sdxs-image.cjs`).
+- **« Composer un MIDI » en Float16** échoue : cette précision refuse le processeur (`fournisseursPour`,
+  `electron/text2midi.cjs`). En Float32, « Automatique » retombe sur lui.
+- **« Carte graphique »** échoue. C'est le comportement voulu (le commentaire de `FOURNISSEURS`,
+  `electron/stable-audio-3.cjs` : qui demande un périphérique veut savoir s'il répond), mais le message doit dire que la carte n'est
   pas offerte sous Linux plutôt que de rendre l'erreur brute d'onnxruntime.
 - **Une carte nommée** (`carte:<nom>`, choisie par son nom dans la liste sous Windows) est refusée
   avant onnxruntime, par un message lisible : la liste des cartes n'est armée que sous Windows, et
@@ -525,8 +535,7 @@ Ce que coûte le processeur est mesuré sous Windows, sessions ouvertes, les 202
 Stable Audio 3, paquet de bruitage, une minute environ (69,1 s, sous charge) pour dix secondes de
 son à huit étapes, contre 1,3 s sur une carte dédiée (RTX 2060) et 15,8 s sur un circuit intégré
 (Intel UHD) ; SDXS, 13,6 s par image contre 0,34 s et 8,0 s. Les chiffres que ce paragraphe donnait
-auparavant, 35,1 s et 7,6 s « sur la carte », étaient ceux de l'Intel
-(`electron/stable-audio-3.cjs:113-119`).
+auparavant, 35,1 s et 7,6 s « sur la carte », étaient ceux de l'Intel (même commentaire).
 
 ### 10.2 CUDA
 
@@ -542,8 +551,8 @@ besoin : Vulkan les sert sur NVIDIA, AMD et Intel.
 acestep.cpp, audio.cpp et stable-diffusion.cpp sont construits avec Vulkan
 (les `asset` en `-vulkan` de leurs entrées, `scripts/outils-manifest.json`). Sous Windows, `vulkan-1.dll` vient du pilote ;
 sous Linux il faut `libvulkan1` et un pilote Vulkan (Mesa RADV / ANV, ou le pilote NVIDIA
-propriétaire). Sans pilote, ces moteurs retombent-ils sur le processeur ou échouent-ils ? **Non
-vérifié** ; `dosEtCarte` (`electron/muscriptor.cjs`) choisit `backend: "best"` par défaut. Un `.deb`
+propriétaire). Sans pilote, audio.cpp retombe sur le processeur (mesuré, § 5.6) ; **non vérifié** pour
+acestep.cpp et stable-diffusion.cpp. `dosEtCarte` (`electron/muscriptor.cjs`) choisit `backend: "best"` par défaut. Un `.deb`
 déclarerait `libvulkan1` ; un AppImage ne peut que le dire dans sa notice.
 
 ### 10.4 Le bac à sable de Chromium dans un AppImage
@@ -560,7 +569,8 @@ s'ouvrir.
 
 Electron 43 (`devDependencies` de `package.json`) choisit lui-même entre X11 et Wayland ; le rendu de React Flow, les
 canevas et l'audio n'ont pas été vus sous Wayland. **Non vérifié.** En cas de défaut,
-`--ozone-platform=x11` est le repli.
+`--ozone-platform=x11` est le repli ; la clé `affichage` de `config.json` le pose (`CONFIGURATION.md`),
+**non vérifié** sous Linux.
 
 ## 11. Taille attendue
 
@@ -571,12 +581,13 @@ Mesures sous Windows :
   712 Mo de `resources` (`bin` 216 Mo, `sf2` 142 Mo, l'application 95 + 112 Mo, `music collection`
   75 Mo, `magenta` 74 Mo) et le reste pour Electron.
 
-Ce qui change sous Linux : onnxruntime pèse 44 Mo au lieu de 64 ; les quatre outils Vulkan Linux
+Ce qui change sous Linux : onnxruntime pèse 44 Mo au lieu de 64 ; les trois outils Vulkan Linux
 sont d'un ordre comparable (37,6 Mo d'archive pour stable-diffusion.cpp contre 29,7 Mo sous Windows,
 82,6 Mo contre 63,4 Mo pour audio.cpp). **Mesuré : `Attic-5.1.3-x86_64.AppImage` pèse
 625 840 109 octets**, contre 500 560 902 pour `Attic-Setup-5.1.3.exe` de la même release, et
-l'AppImage de la v5.1.2 600 819 487 (relevé le 2026-12-12 par `gh release view`). Le chiffre se
-relève sur l'artefact, jamais de mémoire.
+l'AppImage de la v5.1.2 600 819 487 (relevé le 2026-12-12 par `gh release view`). Ces chiffres sont
+d'avant OpenUtau.Cli, dont l'archive Linux pèse 121 122 047 octets : la prochaine AppImage en grossira.
+Le chiffre se relève sur l'artefact, jamais de mémoire.
 
 ## 12. L'ordre de travail proposé
 

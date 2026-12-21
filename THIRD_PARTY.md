@@ -11,8 +11,10 @@ their own licences.
 The full texts of the licences under which components are shipped are at the end of this file:
 the GNU Lesser General Public License 2.1, the MIT License, the GNU General Public License 3, the
 GNU Lesser General Public License 3 (which is read together with the former), the Apache License
-2.0 and the Mozilla Public License 2.0. Creative Commons licences are given by their address, as
-they allow.
+2.0, the Mozilla Public License 2.0, the BSD 3-Clause and 2-Clause licences and the zlib License.
+Creative Commons licences are given by their address, as they allow. So are the Mozilla Public
+License 1.1 (https://www.mozilla.org/MPL/1.1/) and the Microsoft Public License
+(https://spdx.org/licenses/MS-PL.html), under which three libraries of `OpenUtau.Cli` are published.
 
 ## Bundled Assets (extraResources)
 
@@ -29,7 +31,7 @@ they allow.
 | `audiobox-aesthetics.onnx` | CC-BY 4.0 (weights and most code); MIT (WavLM components derived from microsoft/unilm) | Copyright (c) Meta Platforms, Inc. — Audiobox Aesthetics (https://github.com/facebookresearch/audiobox-aesthetics), weights `facebook/audiobox-aesthetics` on Hugging Face, exported to ONNX (FP32) for Attic. Changes: the positional convolution's weight normalization is folded into a constant weight, and the output de-normalization is included in the graph; scores are unchanged (measured within 2e-5). |
 | `stable-audio-3-small-music/` | Stability AI Community License; **Gemma Terms of Use** for its text encoder | Stability AI — Stable Audio 3 small-music (ONNX export by lsb). The archive carries the Gemma Terms of Use (`LICENSE_GEMMA.md`) and their `NOTICE` (see the note on Gemma below) |
 | `stable-audio-3-small-music/onnx/encoder_q4.onnx` | Stability AI Community License | Stability AI — Stable Audio 3 small-music audio encoder (ONNX export by bgkb) |
-| `sdcpp/moss-image-sft-q4_k.gguf` | Apache-2.0 | OpenMOSS — MOSS-Image SFT (`OpenMOSS-Team/MOSS-Image-SFT`), converted to GGUF Q4_K by leejet (`leejet/MOSS-Image-SFT-GGUF`, commit `238daf4`). Downloaded from Hugging Face at that pinned commit, its size exceeding a release asset |
+| `sdcpp/moss-image-sft-q4_k.gguf` | Apache-2.0 | OpenMOSS — MOSS-Image SFT (`OpenMOSS-Team/MOSS-Image-SFT`), converted to GGUF Q4_K by leejet (`leejet/MOSS-Image-SFT-GGUF`, commit `238daf4`). Downloaded from Hugging Face at that pinned commit, its size exceeding a release asset. The layout compiler `compile_prompt.py` of `OpenMOSS/MOSS-Image` (Apache-2.0, commit `2b46b1e`) is ported to TypeScript in `src/plugins/moss-mise-en-page.ts` |
 | `sdcpp/qwen3.5-9b-q4_k_m.gguf` | Apache-2.0 | Qwen — Qwen3.5-9B, converted to GGUF Q4_K_M by Unsloth (`unsloth/Qwen3.5-9B-GGUF`, commit `3885219`), the text encoder of MOSS-Image. Downloaded from Hugging Face at that pinned commit, its size exceeding a release asset |
 | `sdcpp/flux-2-klein-4b-q4_0.gguf` | Apache-2.0 | Black Forest Labs — FLUX.2 [klein] 4B (`black-forest-labs/FLUX.2-klein-4B`), converted to GGUF Q4_0 by leejet (`leejet/FLUX.2-klein-4B-GGUF`, commit `3b1f5a9`). Downloaded from Hugging Face at that pinned commit, its size exceeding a release asset |
 | `sdcpp/qwen3-4b-q4_k_m.gguf` | Apache-2.0 | Qwen — Qwen3-4B, converted to GGUF Q4_K_M by Unsloth (`unsloth/Qwen3-4B-GGUF`, commit `22c9fc8`), the text encoder of FLUX.2 [klein] 4B. Downloaded from Hugging Face at that pinned commit, its size exceeding a release asset |
@@ -298,9 +300,11 @@ Fabien Couprie wrote; it claims no right over those texts. The files are shipped
 |---|---|---|
 | `songsee` (CLI) | MIT | Copyright (c) Peter Steinberger / openclaw — Spectrogram/visualization CLI (https://github.com/openclaw/songsee), pinned at v0.1.3 |
 | `OpenUtau.Cli` (`bin/openutau/`, without any voicebank) | MIT | Copyright (c) 2014 StAkira and OpenUtau contributors — OpenUtau (https://github.com/openutau/OpenUtau), from the OpenUtau-Chiaki fork (https://github.com/chiakich/OpenUtau-chiaki) at v1.2.1; the DiffSinger engine is Team OpenVPI, Apache-2.0. Built with the .NET 10 SDK and Microsoft ONNX Runtime, MIT |
+| .NET libraries shipped with `OpenUtau.Cli` | LGPL-3.0, MPL-2.0, MPL-1.1, BSD-3-Clause, BSD-2-Clause, MS-PL, zlib, Apache-2.0, MIT | LGPL-3.0: NetMQ 4.0.1.13. MPL-2.0: NaCl.Net 0.1.13, AsyncIO 0.1.69. MPL-1.1: UTF.Unknown 2.5.1. BSD-3-Clause: Concentus 2.2.1 (Copyright (c) Skype Limited, Xiph.Org Foundation, CSIRO, Microsoft Corp. and others), Acornima 1.7.0 (Adam Simon). BSD-2-Clause: Jint 4.17.0 (Sebastien Ros). MS-PL: Concentus.Oggfile 1.0.6 (Copyright © Logan Stromberg, Andrew Ward), BunLabs.NAudio.Flac 2.0.1. zlib: SDL3, and SDL3-CS 3.4.14 (Copyright (C) 2024-2026 Eduard Gushchin). Apache-2.0: NumSharp 0.30.0, NeoLua 1.3.19, Serilog 4.1.0, csharp-kana 1.0.2, csharp-pinyin 1.0.0, Microsoft.Extensions.ObjectPool 5.0.10. The others are under the MIT License |
 | `acestep.cpp` (`ace-lm`, `ace-synth`, `ggml*`) | MIT | Copyright (c) ServeurpersoCom — local song generation on ggml (https://github.com/ServeurpersoCom/acestep.cpp), pinned at commit `de858d8e` |
 | `stable-diffusion.cpp` (`sd-cli`, `stable-diffusion.dll`, `ggml*`) | MIT | Copyright (c) 2023 leejet — image diffusion on ggml (https://github.com/leejet/stable-diffusion.cpp), pinned at commit `be48649`; ggml Copyright (c) 2023-2026 The ggml authors. Both licence texts ship next to the binaries |
-| `libwebp.dll`, `libwebpmux.dll`, `libsharpyuv.dll`, `webm.dll` (with stable-diffusion.cpp) | BSD-3-Clause | Copyright (c) Google Inc. — libwebp and libwebm, as built into the upstream stable-diffusion.cpp package |
+| `libwebp.dll`, `libwebpmux.dll`, `libsharpyuv.dll`, `webm.dll`, and on Linux `libwebp.so.7`, `libwebpmux.so.3`, `libsharpyuv.so.0`, `libwebm.so` (with stable-diffusion.cpp) | BSD-3-Clause | Copyright (c) Google Inc. — libwebp and libwebm: on Windows as built into the upstream stable-diffusion.cpp package, on Linux built with it from its sources |
+| `libgomp.so.1` (Linux only, with acestep.cpp, audio.cpp and stable-diffusion.cpp) | GPL-3.0-or-later with the GCC Runtime Library Exception (https://www.gnu.org/licenses/gcc-exception-3.1.html) | Free Software Foundation, Inc. — the GNU OpenMP runtime, taken unmodified from Ubuntu 22.04 |
 | `msvcp140*.dll`, `vcruntime140*.dll`, `vcomp140.dll` (with stable-diffusion.cpp) | Microsoft Visual C++ Redistributable | Copyright (c) Microsoft Corporation — the runtime that the stable-diffusion.cpp binaries call, version 14.44, taken from the audio.cpp package that already ships it |
 | `audio.cpp` (`audiocpp_cli.exe`, with the Visual C++ runtime it ships) | Apache-2.0 | Copyright 2026 ShugoAI LLC — audio.cpp, speech and audio models on ggml (https://github.com/0xShug0/audio.cpp), pinned at `v0.9.2-drama3-base-small` |
 | `onnxruntime.dll`, `onnxruntime_binding.node` (with `onnxruntime-node`, Windows) | MIT | Copyright (c) Microsoft Corporation — ONNX Runtime 1.29.0 (https://github.com/microsoft/onnxruntime) |
@@ -329,9 +333,12 @@ used unmodified, and their source is published by their authors: Verovio 6.3.0
 (https://github.com/rism-digital/verovio), `@csound/browser` 6.17.3 (https://github.com/csound/csound),
 `lamejs` 1.2.1 (https://github.com/zhuker/lamejs), `soundtouchjs` 0.3.0
 (https://github.com/cutterbl/SoundTouchJS), the Melange runtime 6.0.1
-(https://github.com/melange-re/melange) and `mediabunny` 1.59.0
-(https://github.com/Vanilagy/mediabunny). Requests about the source of any of these components can be
-made at https://github.com/FabienCouprie/attic/issues.
+(https://github.com/melange-re/melange), `mediabunny` 1.59.0
+(https://github.com/Vanilagy/mediabunny), and, shipped with `OpenUtau.Cli`, NetMQ 4.0.1.13
+(https://github.com/zeromq/netmq), NaCl.Net 0.1.13 (https://github.com/somdoron/nacl.net), AsyncIO
+0.1.69 (https://github.com/somdoron/AsyncIO) and UTF.Unknown 2.5.1
+(https://github.com/CharsetDetector/UTF-unknown). Requests about the source of any of these
+components can be made at https://github.com/FabienCouprie/attic/issues.
 
 ### Csound
 
@@ -392,7 +399,7 @@ a cleared licence.
 | `vitest` | MIT | Vitest |
 | `typescript` | Apache 2.0 | Microsoft |
 | `tonal` | MIT | danigb |
-| `@magenta/music` | Apache 2.0 | Google — Magenta.js (https://github.com/magenta/magenta-js), the models behind the Magenta nodes and « Harmonize (Coconet) » |
+| `@magenta/music` | Apache 2.0 | Google — Magenta.js (https://github.com/magenta/magenta-js), the models behind the Magenta nodes and « Harmonize (Coconet) ». The Gibbs sampling loop of Coconet (`esm/coconet/model.js` of version 1.23.1, Copyright 2019 Google LLC) is copied, modified, in `src/plugins/coconet-helpers.ts` |
 | `@tensorflow/tfjs` | Apache 2.0 | Copyright 2018 Google LLC — TensorFlow.js, on which `@magenta/music` runs |
 | `verovio` | LGPL-3.0-or-later | Laurent Pugin and others — Verovio (https://www.verovio.org), the engraving and score-reading engine. Its two WebAssembly modules, `verovio-module.mjs` and `verovio-module-hum.mjs`, are used unmodified, loaded at runtime as separate files |
 | `vexflow` | MIT | 0xfe |
@@ -412,7 +419,7 @@ a cleared licence.
 | `piper-tts-web` | MIT, with eSpeak NG under GPL-3.0-or-later inside | Copyright (c) 2024 Jonas Plamann — Piper voices in the browser (https://github.com/Poket-Jony/piper-tts-web), after piper-wasm (Jozef Chutka, David Christ) and vits-web (Konstantin Paulus); see « eSpeak NG » above |
 | `vosk-browser` | Apache-2.0 | Ciaran O'Reilly — Vosk speech recognition compiled to WebAssembly (https://github.com/ccoreilly/vosk-browser), on Vosk (Alpha Cephei) and Kaldi |
 | `mediabunny` | MPL-2.0 | Vanilagy — media reading and writing (https://github.com/Vanilagy/mediabunny), used unmodified |
-| `tesseract.js` | Apache-2.0 | tesseract.js contributors — Tesseract OCR in JavaScript (https://github.com/naptha/tesseract.js). Its worker, its WebAssembly core and its language data are fetched at run time from public CDNs (jsDelivr for the first two), and are not redistributed |
+| `tesseract.js`, `tesseract.js-core` | Apache-2.0 | tesseract.js contributors — Tesseract OCR in JavaScript (https://github.com/naptha/tesseract.js) and its WebAssembly core (https://github.com/naptha/tesseract.js-core), shipped with the application. Only the language data is fetched, on first use, from jsDelivr (`@tesseract.js-data`), and is not redistributed |
 | `@firecrawl/pdf-inspector-wasm` | MIT | Copyright (c) 2026 Firecrawl — PDF reading in WebAssembly (https://github.com/firecrawl/pdf-inspector) |
 | `melange`, `melange.js` | LGPL-2.1-or-later | Antonio Nuno Monteiro and the Melange contributors — the OCaml runtime that `libpd-wasm` calls (https://github.com/melange-re/melange) |
 
@@ -2410,3 +2417,70 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   This Source Code Form is "Incompatible With Secondary Licenses", as
   defined by the Mozilla Public License, v. 2.0.
 ```
+
+## BSD 3-Clause License
+
+This licence applies to libwebp, libwebm, `libpd-wasm`, `wavesurfer.js`, `node-web-audio-api`, and, with
+`OpenUtau.Cli`, to Concentus and Acornima. The copyright of each is in its row above.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted
+provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions
+   and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions
+   and the following disclaimer in the documentation and/or other materials provided with the
+   distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse
+   or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR
+IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE
+USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+## BSD 2-Clause License
+
+This licence applies to Jint, shipped with `OpenUtau.Cli`.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted
+provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions
+   and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions
+   and the following disclaimer in the documentation and/or other materials provided with the
+   distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR
+IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE
+USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+## zlib License
+
+This licence applies to SDL3 and SDL3-CS, shipped with `OpenUtau.Cli`.
+
+This software is provided 'as-is', without any express or implied warranty. In no event will the
+authors be held liable for any damages arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose, including commercial
+applications, and to alter it and redistribute it freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not claim that you wrote the
+   original software. If you use this software in a product, an acknowledgment in the product
+   documentation would be appreciated but is not required.
+2. Altered source versions must be plainly marked as such, and must not be misrepresented as being
+   the original software.
+3. This notice may not be removed or altered from any source distribution.

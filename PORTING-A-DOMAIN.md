@@ -262,6 +262,8 @@ ctx.paramNombre(nom, defaut)  // nom : un réglage que la fiche déclare (TNom)
 ctx.paramTexte(nom, defaut)
 ctx.onProgress(msg)    // remonte un texte de progression sur le nœud
 ctx.signal             // AbortSignal du run, à consulter dans une boucle longue (facultatif)
+ctx.montrer?.(donnees) // ce que le calcul voit en chemin, pour la vue du nœud : des données simples (facultatif)
+ctx.entreeEnEchec?.(i) // l'entrée i vient-elle d'un nœud en erreur ? pour une fiche `recoitLesEchecs` (facultatif)
 ```
 
 Le cœur **garantit** que `ctx.entree(i)` est non-null pour les ports
@@ -447,8 +449,8 @@ livrés en `.zip` et installés à chaud.
 
 ### Les verbes de pilotage — ce que vous n'héritez pas
 
-Le dépôt se pilote de l'extérieur par des commandes, que le §5 d'`AGENTS.md`
-décrit toutes. Six en sont la base : `npm run decrire`
+Le dépôt se pilote de l'extérieur par des commandes, que les §5 et §7
+d'`AGENTS.md` décrivent. Six en sont la base : `npm run decrire`
 projette le catalogue en données, `GRAPHE=… npm run valider` relit un graphe écrit
 à la main, `COMPOSANT=… npm run mesurer` passe un composant au banc,
 `FAMILLE=… npm run comparer` dit ce qui sépare des composants interchangeables,
@@ -500,7 +502,7 @@ l'écoute multicanal du nœud, l'ordre des univers de la palette, les courbes de
 l'inspecteur.
 
 **Le shell demande au lieu d'importer.** C'est le domaine qui vient se faire
-connaître, par **six poteaux** déclarés dans `src/ui/`, chacun **vide par
+connaître, par **sept poteaux** déclarés dans `src/ui/`, chacun **vide par
 défaut** et n'important rien du domaine :
 
 | Poteau | Ce que le domaine y dépose |
@@ -509,6 +511,7 @@ défaut** et n'important rien du domaine :
 | `ui/registre-vues.ts` | ce que chaque nœud montre sous son en-tête |
 | `ui/favoris.ts` | les liens que la barre d'outils propose |
 | `ui/widgets-parametre.ts` | ses genres de paramètre, avec leur saisie |
+| `ui/options-machine.ts` | les valeurs qu'une machine ajoute à un choix (`prefixeMachine`), une carte graphique par exemple |
 | `ui/services-apercu.ts` | ce qu'une valeur produite donne à voir et à entendre |
 | `ui/services-orchestration.ts` | ce que le moteur pose et demande autour d'un run, et les dépliages du graphe qu'il applique avant les boucles |
 
@@ -544,13 +547,13 @@ export const domainePret: Promise<void> = Promise.resolve();
 > audio charge son catalogue par catégories, par `import()` (voir
 > `src/plugins/index.ts`), et son adaptateur l'enregistre dans `chargerLeDomaine()`.
 
-> **Et `ui/App.tsx` importe encore l'adaptateur audio et les métas d'exemple**
-> (`../audio/adaptateur`, `../plugins/meta-exemples`), une dette épinglée au §6.a.
-> L'adaptateur audio configure au chargement de son module le metastore, les nœuds
-> installés et les services du domaine (`configurerRegistreMeta`,
-> `configurerRegistreNodes`, `configurerServicesDomaine`) : tant que ces imports
-> restent, il s'évalue après votre racine de composition et réécrit ce que votre
-> adaptateur avait configuré. Ce sont les premiers imports à retirer en portant.
+> **Et `ui/demarrage-atelier.ts` importe encore les métas d'exemple**
+> (`../plugins/meta-exemples`), une dette épinglée au §6.a, et ce module importe
+> l'adaptateur audio. Celui-ci configure au chargement de son module le metastore, les
+> nœuds installés et les services du domaine (`configurerRegistreMeta`,
+> `configurerRegistreNodes`, `configurerServicesDomaine`) : tant que cet import reste,
+> il s'évalue après votre racine de composition et réécrit ce que votre adaptateur
+> avait configuré. C'est le premier import à retirer en portant.
 
 Ce qui n'est pas déposé n'existe pas, et le shell le supporte : aucune vue
 déclarée, aucun bouton de favoris, aucun genre de paramètre propre. Rien ne
@@ -572,7 +575,8 @@ Il tient aussi six faits :
   résout dans `src/core/` ;
 - le cœur fonctionne sans domaine : il traite alors un tampon comme n'importe
   quel objet ;
-- les six poteaux n'importent rien du domaine ;
+- les poteaux n'importent rien du domaine (le garde en tient six ; `ui/options-machine.ts`, le
+  septième, n'y est pas encore inscrit) ;
 - aucun fichier du shell n'importe la déclaration des vues du domaine ;
 - le registre des vues est vide tant que le domaine ne s'est pas déclaré.
 
@@ -689,6 +693,8 @@ neutres par défaut :
 | `reglagesDeProjet()` + `appliquerReglagesDeProjet(json)` | les réglages du domaine qui voyagent dans le fichier de projet | `{}`, rien |
 | `versTransport(valeur)` + `depuisTransport(valeur)` | faire traverser une valeur jusqu'au cadre isolé d'un node installé | la valeur telle quelle |
 | `versPaquet(valeur)` + `depuisPaquet(forme)` | écrire une valeur dans un paquet `.attic`, et la relire | `null` |
+| `ouvrirRecueil()` | ce que le calcul a remplacé en profondeur pendant qu'un nœud tournait, à dire dans son message | rien |
+| `messageDEchec(erreur)` | le message lisible de ce qu'un nœud a levé | `null` : le message d'origine |
 
 Le cœur connaît de son côté ce qui vient du langage et du navigateur :
 primitifs, `File`, `Blob`, `ArrayBuffer`, tableaux typés, tableaux et objets
@@ -789,8 +795,9 @@ Pour une vraie cohabitation, il faudrait namespacer ces deux-là. Les clés
    attend avant de démarrer. **Faites-en le premier import de `main.tsx`** : sans
    cela l'application meurt sur « Registre UI non configuré » sans peindre une
    seule fois, les imports s'évaluant avant le corps du module. Retirez ensuite
-   d'`ui/App.tsx` ses imports de l'adaptateur audio et des métas d'exemple, qui
-   réécriraient votre configuration (§6).
+   d'`ui/demarrage-atelier.ts` l'import des métas d'exemple et son appel,
+   `installerMetasExemples()` : il charge l'adaptateur audio, qui réécrirait votre
+   configuration (§6).
 6. Répondez aux questions du cœur (§6.b) si vos valeurs ne sont pas
    sérialisables, sans quoi un cache et une sauvegarde JSON se tromperont en
    silence.
@@ -816,5 +823,5 @@ nu quelque part. Cherchez-le.
 - `IMPACT.md` — pour chaque zone du dépôt, ce qu'une modification y touche, les gardes qui la tiennent et les épreuves à relancer
 - `src/core/cloisonnement.test.ts` — la preuve que deux domaines n'interfèrent pas
 - `ADDING-A-NODE.md` — ajouter un nœud dans le domaine audio existant
-- `AGENTS.md` — l'ordre de vérification, les règles de commit et les sept contrats du dépôt
+- `AGENTS.md` — l'ordre de vérification, les règles de commit et les huit contrats du dépôt
 - `ARCHITECTURE.md` — la feuille de route architecture : le diagnostic d'origine et ce qui en a été fait
