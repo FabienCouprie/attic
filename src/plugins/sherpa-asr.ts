@@ -1,12 +1,13 @@
 // plugins/sherpa-asr.ts — Nœud « Sherpa ASR » : reconnaissance vocale locale
 // via Sherpa-ONNX (Whisper tiny multilingue) dans un Web Worker classique.
 //
-// LE MODÈLE EST LIVRÉ AVEC L'APPLICATION, et ne vient plus de HuggingFace. Il était chargé chez un
+// LE MODÈLE SE PREND À L'ICÔNE DES MODÈLES, sur la release `assets`, et ne vient plus de HuggingFace :
+// l'installeur ne le porte pas. Il était chargé chez un
 // tiers au premier usage — 98,8 Mo —, ce qui faisait trois choses contre la règle du dépôt : une
 // installation sans réseau ne pouvait pas employer ce nœud, rien ne vérifiait l'intégrité de ce qui
 // arrivait puisqu'il était absent de `modeles-manifest.json`, et l'hébergeur pouvait le déplacer.
 // Il est maintenant sous `public/oonx/sherpa-asr-whisper-tiny/`, au manifeste avec son empreinte, et
-// publié sur la release `assets` d'où l'installeur allégé le prend.
+// publié sur la release `assets`, d'où l'application le prend.
 import { fiche } from "./fiche";
 import type { FicheAudio } from "../audio/types-domaine";
 import { mixdownMono } from "../audio/commun";
@@ -189,7 +190,7 @@ export function sendInit(w: Worker, config: SherpaWorkerConfig, onProgress?: (de
     const requestId = makeRequestId();
     // Ce délai était auparavant une échéance ABSOLUE de 120 s couvrant toute
     // l'initialisation — téléchargement des modèles compris. Or au premier
-    // usage sur une machine, le worker récupère ~104 Mo depuis HuggingFace
+    // usage sur une machine, le worker récupérait alors ~104 Mo depuis HuggingFace
     // (tiny-decoder 90 Mo, tiny-encoder 13 Mo, tokens 0,8 Mo) : tenir dans
     // 120 s exige plus de 6,9 Mbit/s soutenus. En deçà, un téléchargement qui
     // se déroulait parfaitement était tué en cours de route, et l'erreur
@@ -344,8 +345,8 @@ export const fiches: FicheAudio[] = ([
     async executer(ctx) {
       const audio = entreeAudio(ctx, 0);
       if (sansEntree(audio)) return audio;
-      // LE PAQUET PEUT MANQUER, dans l'installeur allégé qui ne l'embarque pas : c'est ce message
-      // qui le dit et qui le fait prendre, au lieu de laisser le worker échouer sur un fichier
+      // LE PAQUET PEUT MANQUER, l'installeur n'en portant aucun : cette note le dit et renvoie à l'icône
+      // des modèles, et le message d'échec le répète, au lieu de laisser le worker échouer sur un fichier
       // absent. Le manifeste relie le paquet à cette fiche, et un test refuse qu'un nœud nommé par
       // lui reste muet.
       await annoncerModele(ctx, "sherpa-asr", traduire("progress.asr.chargement_sherpa"));

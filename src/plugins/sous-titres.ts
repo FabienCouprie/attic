@@ -15,7 +15,7 @@ import { traduire } from "../i18n";
 import { avecDoc } from "./notices";
 import { annoncerModele } from "./message-modele";
 import { cheminDansTravail } from "./pont-electron";
-import { MODELES, chargerModele, transcrire, vers16k } from "./vosk-asr";
+import { MODELES, autresLangues, chargerModele, transcrire, vers16k } from "./vosk-asr";
 import { mixdownMono } from "../audio/commun";
 import { decouperEnSousTitres, versSrt } from "../audio/sous-titres";
 import { choixLangues } from "../core/langues";
@@ -100,7 +100,7 @@ export const fiches = ([
       }
       const langue = ctx.paramTexte("Langue", "fr");
       const choisi = MODELES[langue] ?? MODELES.fr;
-      await annoncerModele(ctx, "sous-titres-srt", traduire("progress.vosk.chargement"));
+      await annoncerModele(ctx, "sous-titres-srt", traduire("progress.vosk.chargement"), autresLangues(choisi));
       const modele = await chargerModele(choisi.fichier);
       const mono = await vers16k(mixdownMono(audio), audio.sampleRate);
       const vocabulaire = String(ctx.paramTexte("Vocabulaire", ""))

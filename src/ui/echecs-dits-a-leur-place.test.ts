@@ -159,16 +159,14 @@ describe("le micro", () => {
 });
 
 describe("les modèles", () => {
-  it("UN PONT QUI LÈVE NE LAISSE PLUS LE BOUTON MORT : l'échec se dit, et un second clic repart", async () => {
-    const modelesTelecharger = vi.fn(async () => { throw IPC("modeles:telecharger", "ECONNRESET"); });
-    vi.stubGlobal("api", {
-      modelesEtat: async () => ({
-        complets: 0, total: 1, octetsAPrendre: 10, manquants: ["m1"], sansAdresse: [],
-        modeles: [{ id: "m1", nom: "M1", octets: 10, complet: false, partiel: false, telechargeable: true }],
-      }),
-      modelesTelecharger,
-      modelesProgression: () => () => {},
-    });
+  const ETAT = {
+    complets: 0, total: 1, octetsAPrendre: 10, manquants: ["m1"], sansAdresse: [],
+    modeles: [{ id: "m1", nom: "M1", octets: 10, complet: false, partiel: false, telechargeable: true }],
+  };
+
+  /** Le bouton, monté sur ce faux pont, et de quoi cliquer dedans. */
+  async function monter(pont: object) {
+    vi.stubGlobal("api", { modelesEtat: async () => ETAT, modelesProgression: () => () => {}, ...pont });
     const conteneur = document.createElement("div");
     const racine = createRoot(conteneur);
     const attendre = async () => { await act(async () => { await new Promise((r) => setTimeout(r, 5)); }); };
@@ -178,6 +176,12 @@ describe("les modèles", () => {
     };
     await act(async () => { racine.render(createElement(BoutonModeles, { etiquette: "Modèles" })); });
     await attendre();
+    return { conteneur, cliquer, demonter: () => act(async () => { racine.unmount(); }) };
+  }
+
+  it("UN PONT QUI LÈVE NE LAISSE PLUS LE BOUTON MORT : l'échec se dit, et un second clic repart", async () => {
+    const modelesTelecharger = vi.fn(async () => { throw IPC("modeles:telecharger", "ECONNRESET"); });
+    const { conteneur, cliquer, demonter } = await monter({ modelesTelecharger });
     await cliquer("button.attic-btn-icon");
     await cliquer("button.attic-modeles-tout");
     expect(modelesTelecharger).toHaveBeenCalledTimes(1);
@@ -185,6 +189,27 @@ describe("les modèles", () => {
     await cliquer("button.attic-btn-icon");
     await cliquer("button.attic-modeles-tout");
     expect(modelesTelecharger).toHaveBeenCalledTimes(2);
-    await act(async () => { racine.unmount(); });
+    await demonter();
+  });
+
+  it("LES MODÈLES RESTÉS DANS L'ANCIEN DOSSIER SE DISENT EN TÊTE, « Déplacer » les amène, et son échec s'écrit là", async () => {
+    let ancien: object | null = { dossier: "C:\\vieux", vers: "E:\\neuf", octets: 30.1e9, nombre: 412, sert: false };
+    const modelesDeplacer = vi.fn(async () => {
+      if (modelesDeplacer.mock.calls.length === 1) return { ok: false, erreur: "x", place: { besoin: 30.1e9, libre: 12e9 } };
+      ancien = null;
+      return { ok: true, nombre: 412, octets: 30.1e9 };
+    });
+    const { conteneur, cliquer, demonter } = await monter({ modelesEtat: async () => ({ ...ETAT, ancien }), modelesDeplacer });
+    const avis = () => conteneur.querySelector(".attic-modeles-panneau > :first-child")!;
+    await cliquer("button.attic-btn-icon");
+    expect(avis().textContent).toMatch(/30,1 Go.*C:\\vieux.*E:\\neuf.*Déplacer/);
+    await cliquer(".attic-modeles-ancien button");
+    await cliquer("button.attic-btn-icon");
+    expect(avis().textContent).toMatch(/Place insuffisante.*30,1 Go.*12,0 Go/);
+    await cliquer(".attic-modeles-ancien button");
+    await cliquer("button.attic-btn-icon");
+    expect(modelesDeplacer).toHaveBeenCalledTimes(2);
+    expect(conteneur.querySelector(".attic-modeles-ancien")).toBeNull();
+    await demonter();
   });
 });

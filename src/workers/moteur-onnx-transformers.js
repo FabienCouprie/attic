@@ -7,7 +7,7 @@
 // `https://cdn.jsdelivr.net/npm/onnxruntime-web@<sa version>/dist/` si personne ne l'a fait avant lui.
 // Au premier modèle chargé, le worker importait donc le code du moteur depuis ce CDN, script et wasm.
 // Whisper, SpeechT5 et MMS-TTS échouaient alors hors ligne sur « no available backend found », alors
-// que leur modèle est livré avec l'application. En ligne, le worker exécutait un script venu d'un
+// que leur modèle était sur le disque. En ligne, le worker exécutait un script venu d'un
 // tiers.
 //
 // ═══ LA VERSION EST CELLE QUE TRANSFORMERS.JS DÉCLARE ═══

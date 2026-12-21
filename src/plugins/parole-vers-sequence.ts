@@ -24,7 +24,7 @@ import type { FicheAudio } from "../audio/types-domaine";
 import { traduire } from "../i18n";
 import { avecDoc } from "./notices";
 import { annoncerModele } from "./message-modele";
-import { MODELES, chargerModele, transcrire, vers16k, type MotVosk } from "./vosk-asr";
+import { MODELES, autresLangues, chargerModele, transcrire, vers16k, type MotVosk } from "./vosk-asr";
 import { mixdownMono } from "../audio/commun";
 import { suivreVoie, type OptionsVoieHauteur, type SuiviHauteur } from "../audio/hauteur";
 import { parCanal } from "./hors-fil";
@@ -246,7 +246,7 @@ export const fiches: FicheAudio[] = ([
       }
       const langue = ctx.paramTexte("Langue", "fr");
       const choisi = MODELES[langue] ?? MODELES.fr;
-      await annoncerModele(ctx, "parole-vers-sequence", traduire("progress.vosk.chargement"));
+      await annoncerModele(ctx, "parole-vers-sequence", traduire("progress.vosk.chargement"), autresLangues(choisi));
       const modele = await chargerModele(choisi.fichier);
       const mono = mixdownMono(audio);
       const seize = await vers16k(mono, audio.sampleRate);

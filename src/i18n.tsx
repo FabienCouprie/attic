@@ -805,6 +805,15 @@ const DICO: Record<string, Record<Langue, string>> = {
   // D31-A : la page peint encore quand le processus principal est occupé, et le dit.
   "principal.occupe": { fr: "Attic est occupé depuis {__VAR_0__} s : la fenêtre ne répond plus aux clics. Si Windows propose de fermer le programme, choisissez d'attendre : Attic reprendra à la fin de ce travail.", en: "Attic has been busy for {__VAR_0__} s: the window no longer responds to clicks. If Windows offers to close the program, choose to wait: Attic will resume when this work is done." },
   "modeles.erreur": { fr: "Échec du téléchargement : {__VAR_0__}. Cliquez pour reprendre.", en: "Download failed: {__VAR_0__}. Click to resume." },
+  // LES MODÈLES RESTÉS DANS UN AUTRE DOSSIER QUE CELUI DE `dossierModeles`, et le bouton qui les y amène.
+  "modeles.ancien.infobulle": { fr: "{__VAR_0__} de modèles IA sont dans l'ancien dossier. Cliquez pour les déplacer dans le nouveau.", en: "{__VAR_0__} of AI models are in the old folder. Click to move them to the new one." },
+  "modeles.ancien.reste": { fr: "{__VAR_0__} de modèles sont restés dans {__VAR_1__}, où Attic ne les cherche plus : il lit {__VAR_2__}.", en: "{__VAR_0__} of models are still in {__VAR_1__}, where Attic no longer looks for them: it reads {__VAR_2__}." },
+  "modeles.ancien.sert": { fr: "Les modèles ({__VAR_0__}) sont encore lus dans {__VAR_1__} : ils n'ont pas pu passer d'eux-mêmes dans le nouveau dossier, {__VAR_2__}.", en: "The models ({__VAR_0__}) are still read from {__VAR_1__}: they could not move by themselves to the new folder, {__VAR_2__}." },
+  "modeles.deplacer": { fr: "Déplacer — {__VAR_0__}", en: "Move — {__VAR_0__}" },
+  "modeles.deplacement": { fr: "Déplacement des modèles, fichier {__VAR_0__} sur {__VAR_1__} — cliquez pour voir où ça en est.", en: "Moving the models, file {__VAR_0__} of {__VAR_1__} — click to see where it stands." },
+  "modeles.deplacement.interrompre": { fr: "Interrompre le déplacement — aucun modèle n'est perdu", en: "Stop the move — no model is lost" },
+  "modeles.deplacement.erreur": { fr: "Échec du déplacement des modèles : {__VAR_0__}. Aucun n'est perdu ; cliquez pour recommencer.", en: "Moving the models failed: {__VAR_0__}. None is lost; click to try again." },
+  "modeles.deplacement.place": { fr: "Place insuffisante pour déplacer les modèles : il faut {__VAR_0__}, il en reste {__VAR_1__}.", en: "Not enough room to move the models: {__VAR_0__} needed, {__VAR_1__} left." },
   "maj.erreur": { fr: "Erreur de mise à jour", en: "Update error" },
   // « Grouper en outil », et non « Grouper » : depuis que les bulles replient le schéma sans rien
   // ranger au catalogue, le mot seul ne disait plus lequel des deux gestes on demandait. Celui-ci
@@ -1295,6 +1304,8 @@ const DICO_RUNTIME: Record<string, Record<Langue, string>> = {
   "msg.masquage.tropCourt": { fr: "Les deux sons sont trop courts pour une trame d’analyse.", en: "Both sounds are too short for one analysis frame." },
   "msg.resultante.resume": { fr: "{__VAR_0__} · cycle de {__VAR_1__} battements", en: "{__VAR_0__} · cycle of {__VAR_1__} beats" },
   "msg.gammesMonde.resume": { fr: "{__VAR_0__} degrés · {__VAR_1__} injouables au clavier", en: "{__VAR_0__} degrees · {__VAR_1__} unplayable on a keyboard" },
+  "msg.vosk.modele_illisible": { fr: "Le modèle Vosk ne s'est pas ouvert ({__VAR_0__}).", en: "The Vosk model did not open ({__VAR_0__})." },
+  "msg.vosk.modele_muet": { fr: "Le modèle Vosk ne s'est pas ouvert.", en: "The Vosk model did not open." },
   "msg.vosk.resume": { fr: "{__VAR_0__} mots datés · {__VAR_1__}", en: "{__VAR_0__} timed words · {__VAR_1__}" },
   "msg.parole.sequence": { fr: "{__VAR_0__} notes sur {__VAR_1__} mots · {__VAR_2__} sans hauteur · {__VAR_3__}", en: "{__VAR_0__} notes from {__VAR_1__} words · {__VAR_2__} without pitch · {__VAR_3__}" },
   "msg.parole.aucunMot": { fr: "Aucun mot reconnu : il n’y a rien à mettre en notes.", en: "No word recognised: there is nothing to turn into notes." },
@@ -2110,14 +2121,17 @@ const DICO_RUNTIME: Record<string, Record<Langue, string>> = {
   "progress.g_n_ration_du_script": { fr: "Génération du script…", en: "Generating the script..." },
   "progress.rendu_midi": { fr: "Rendu audio {__VAR_0__} %", en: "Audio rendering {__VAR_0__}%" },
   "progress.rendu_soundfont": { fr: "Rendu SoundFont…", en: "Made SoundFont..." },
-  // La note sur le modèle, la même pour les onze nœuds qui en tirent un de la release des assets.
-  // Elle ne paraît que si le paquet manque vraiment, et elle en donne la taille : de 33 Mo à 1,8 Go.
+  // LA NOTE SUR LE MODÈLE DIT CE QUI VA SE PASSER, et trois choses peuvent se passer : le moteur prend
+  // le paquet lui-même, le nœud se rabat sur Hugging Face, ou il échoue faute de modèle. Voir
+  // `plugins/message-modele.ts`, qui choisit. Elle ne paraît que si le paquet manque vraiment.
   "progress.modele.premiere_fois": { fr: "Le modèle ({__VAR_0__}) est récupéré d'abord : la première fois seulement, et cela peut prendre plusieurs minutes.", en: "The model ({__VAR_0__}) is fetched first: on the first run only, and this can take several minutes." },
+  "progress.modele.repli": { fr: "Modèle absent du disque : il est pris chez Hugging Face. L'icône « Récupérer les modèles IA » de la barre d'outils le garde sur le disque ({__VAR_0__}).", en: "Model missing from the disk: it is taken from Hugging Face. The « Fetch the AI models » icon in the toolbar keeps it on the disk ({__VAR_0__})." },
+  "progress.modele.absent": { fr: "Modèle absent du disque ({__VAR_0__}) : prenez-le par l'icône « Récupérer les modèles IA » de la barre d'outils.", en: "Model missing from the disk ({__VAR_0__}): take it from the « Fetch the AI models » icon in the toolbar." },
   "progress.bruitage.generation": { fr: "Génération du son…", en: "Generating the sound..." },
   "progress.text2midi.ouverture": { fr: "Ouverture du modèle…", en: "Opening the model..." },
   "progress.text2midi.jetons": { fr: "Composition : {__VAR_0__} jetons sur {__VAR_1__}", en: "Composing: {__VAR_0__} of {__VAR_1__} tokens" },
-  // Les sept nœuds Magenta annoncent leur modèle avant de le charger : l'installeur allégé peut ne
-  // pas l'avoir, et l'annonce est ce qui le dit puis propose de le prendre.
+  // Les sept nœuds Magenta annoncent leur modèle avant de le charger. L'installeur le porte, mais un
+  // arbre de développement ou une installation abîmée peut en manquer, et l'annonce le dit alors.
   "msg.progress.magenta.batterie": { fr: "Génération de la batterie…", en: "Generating the drums..." },
   "msg.progress.magenta.continuation": { fr: "Continuation de la mélodie…", en: "Continuing the melody..." },
   "msg.progress.magenta.melodie": { fr: "Génération de la mélodie…", en: "Generating the melody..." },

@@ -13,6 +13,9 @@ import { fichierManquant } from "./fichier-attendu";
 import { inferer, telechargerDepuisUrl } from "./onnx-hors-fil";
 import type { ResultatSeparation } from "../audio/ia";
 
+/** Le paquet du manifeste que chaque choix de « Modèle » emploie. */
+const PAQUETS: Record<string, string> = { "Demucs 6s": "htdemucs-6s", "Demucs (HT)": "htdemucs-fp16", "MDX-Net": "separation-mdx" };
+
 const separateurSixPistes: FicheAudio[] = ([
   fiche({
     id: "separateur-ia", nom: "Séparateur IA", nomEn: "AI Separator", univers: "Traitement", famille: "Effets",
@@ -37,10 +40,14 @@ const separateurSixPistes: FicheAudio[] = ([
       const api = window.api;
       const nulls6 = [null,null,null,null,null,null];
 
-      // TROIS PAQUETS POUR CE SEUL NŒUD — les deux Demucs et le MDX — et le réglage « Modèle » dit
-      // lequel sert. L'annonce se fait ici, avant la branche : les trois manquent ou non ensemble
-      // du point de vue de l'inventaire, qui les rattache tous à cette fiche.
-      await annoncerModele(ctx, "separateur-ia", "");
+      // UN MODÈLE NOMMÉ QUE LE NŒUD NE PORTE PLUS échoue et se nomme, au lieu du MDX embarqué (V4).
+      const manque = modele === "MDX-Net" ? fichierManquant(ctx, "modele", { sorties: 6, cle: "msg.modele_introuvable", cleSansChemin: "msg.modele_introuvable_sans_chemin" }) : null;
+      if (manque) return manque;
+      // TROIS PAQUETS POUR CE SEUL NŒUD, et le réglage « Modèle » dit lequel sert : les deux autres sont
+      // écartés, sans quoi l'annonce réclamait 454 Mo pour un MDX-Net de 30. Un modèle personnel, par
+      // le bouton ou par une URL, les écarte tous les trois.
+      const personnel = modele === "MDX-Net" && !!(ctx.noeud.data.modeleFichier || ctx.paramTexte("URL du modèle", ""));
+      await annoncerModele(ctx, "separateur-ia", "", Object.entries(PAQUETS).filter(([m]) => personnel || m !== modele).map(([, p]) => p));
 
       // ── Demucs 4-stem (natif) ──
       if (modele === "Demucs (HT)") {
@@ -83,9 +90,6 @@ const separateurSixPistes: FicheAudio[] = ([
       // ── MDX-Net : par le worker d'inférence, hors du fil (modèle plus léger) ──
       const url = ctx.paramTexte("URL du modèle","");
       let octets: ArrayBuffer | null = null;
-      // UN MODÈLE NOMMÉ QUE LE NŒUD NE PORTE PLUS échoue et se nomme, au lieu du MDX embarqué (V4).
-      const manque = fichierManquant(ctx, "modele", { sorties: 6, cle: "msg.modele_introuvable", cleSansChemin: "msg.modele_introuvable_sans_chemin" });
-      if (manque) return manque;
       const fichier = ctx.noeud.data.modeleFichier as File | undefined;
       if (fichier) {
         octets = await fichier.arrayBuffer();

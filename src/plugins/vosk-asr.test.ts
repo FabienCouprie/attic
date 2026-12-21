@@ -26,7 +26,7 @@ import "node-web-audio-api/polyfill.js";
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import {
-  FREQUENCE_VOSK, MODELES, fiches, tableauDesMots, transcrire, vers16k,
+  FREQUENCE_VOSK, MODELES, fiches, ouvrir, tableauDesMots, transcrire, vers16k,
 } from "./vosk-asr";
 import { mixdownMono as versMono } from "../audio/commun";
 
@@ -256,6 +256,42 @@ describe("déclarations", () => {
     }
     expect(fiche().nomEn).toBeTruthy();
     expect(fiche().resumeEn).toBeTruthy();
+  });
+
+  // LE DÉFAUT (2026-12-21) : le `createModel` de la bibliothèque n'écoute que « load », et son worker
+  // annonce une archive absente par « error ». Le nœud attendait pour toujours, et la file avec lui.
+  describe("un modèle qui ne s'ouvre pas", () => {
+    /** Un modèle qui se charge, et dont le banc dit la suite. */
+    const enChargement = () => {
+      const ecouteurs = new Map<string, (m: { result?: boolean; error?: string }) => void>();
+      const worker = Object.assign(new EventTarget(), { terminate: vi.fn() });
+      const modele = { KaldiRecognizer: class {}, terminate: vi.fn(), worker, on: (e: string, f: never) => { ecouteurs.set(e, f); } };
+      return { modele, worker, dire: (e: string, m: object) => ecouteurs.get(e)!(m) };
+    };
+
+    it("FAIT ÉCHOUER LE NŒUD, avec la cause, et n'y laisse pas son worker", async () => {
+      const { modele, worker, dire } = enChargement();
+      const attente = ouvrir(modele as never);
+      dire("error", { error: "fetch: 404" });
+      await expect(attente).rejects.toThrow("fetch: 404");
+      expect(worker.terminate).toHaveBeenCalledTimes(1);
+    });
+
+    it("ET QUAND SON WORKER MEURT SANS UN MOT", async () => {
+      const { modele, worker } = enChargement();
+      const attente = ouvrir(modele as never);
+      worker.dispatchEvent(new Event("error"));
+      await expect(attente).rejects.toThrow("ne s'est pas ouvert");
+    });
+
+    it("se rend une fois chargé, et un ennui ultérieur ne l'arrête pas sous le nœud qui s'en sert", async () => {
+      const { modele, worker, dire } = enChargement();
+      const attente = ouvrir(modele as never);
+      dire("load", { result: true });
+      expect(await attente).toBe(modele);
+      dire("error", { error: "un ennui" });
+      expect(worker.terminate).not.toHaveBeenCalled();
+    });
   });
 
   it("offre une langue par modèle livré, et pas une de plus", () => {

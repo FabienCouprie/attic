@@ -140,6 +140,28 @@ describe("quand ça a échoué", () => {
   });
 });
 
+describe("quand des modèles sont restés dans l'ancien dossier", () => {
+  const ancien = { dossier: "C:\\vieux", vers: "E:\\neuf", octets: 30.1e9, nombre: 412, sert: false };
+
+  it("LE DIT AVANT CE QUI MANQUE : ce qui manque est peut-être là", () => {
+    const a = apparenceModeles(etat({ manquants: ["a", "b"], octetsAPrendre: 5e9, ancien }), null);
+    expect(a).toMatchObject({ variante: "manquants", cle: "modeles.ancien.infobulle", vars: ["30,1 Go"], actionnable: true, enCours: false });
+    expect(apparenceModeles(etat({ ancien: null }), null).variante).toBe("complet");
+  });
+
+  it("montre le déplacement qui tourne, et qui s'interrompt", () => {
+    const a = apparenceModeles(etat({ ancien }), { phase: "deplacement", nom: "oonx\\a.onnx", fraction: 0.42, fait: 3, nombre: 412 });
+    expect(a).toMatchObject({ variante: "deplacement", badge: "42 %", cle: "modeles.deplacement", vars: [4, 412], enCours: true });
+  });
+
+  it("un échec dit la place qui manque, ou sa raison, et jamais « téléchargement »", () => {
+    const echec = (place?: { besoin: number; libre: number }) =>
+      apparenceModeles(etat({ ancien }), { phase: "erreur", erreur: "EACCES", deplacement: { place } });
+    expect(echec({ besoin: 30.1e9, libre: 12e9 })).toMatchObject({ cle: "modeles.deplacement.place", vars: ["30,1 Go", "12,0 Go"] });
+    expect(echec()).toMatchObject({ variante: "erreur", cle: "modeles.deplacement.erreur", vars: ["EACCES"] });
+  });
+});
+
 describe("tant que l'inventaire n'est pas revenu", () => {
   it("n'est pas cliquable : un bouton prêt qui ne fait rien est pire qu'un bouton en attente", () => {
     const a = apparenceModeles(null, null);
