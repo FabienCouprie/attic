@@ -27,7 +27,7 @@ const { resoudreRessource } = require("./chemins-ressources.cjs");
 
 // CE QUE CHAQUE TÂCHE RÉCLAME EST RELEVÉ À PART, et éprouvé à part : `acestep-plan.test.ts` tient
 // la table des sept tâches du moteur et le calcul des plages, sans avoir besoin du binaire.
-const { appliquerTache, requetePlanification } = require("./acestep-plan.cjs");
+const { appliquerTache, refusDuDebruiteur, requetePlanification } = require("./acestep-plan.cjs");
 const { lancerTravail } = require("./travaux.cjs");
 const { calculDuPont } = require("./calcul-automatique.cjs");
 const { creerDossierTemporaire, effacerTemporaire } = require("./temporaires.cjs");
@@ -208,9 +208,10 @@ async function planifier(options = {}, surAvancement, contexte) {
  * @param {Partial<DemandeDeRendu>} [options]
  * @param {(ligne: string) => void} [surAvancement]
  * @param {ContexteRessources} [contexte]
+ * @param {{ anglais?: boolean }} [langue]  la langue d'un refus, celle de l'interface.
  * @returns {Promise<ReponseDuRendu>}
  */
-async function rendre(options = {}, surAvancement, contexte) {
+async function rendre(options = {}, surAvancement, contexte, { anglais = false } = {}) {
   const travail = creerDossierTemporaire("acestep");
   try {
     const requete = path.join(travail, "plan0.json");
@@ -219,6 +220,22 @@ async function rendre(options = {}, surAvancement, contexte) {
       plan = JSON.parse(/** @type {string} */ (options.plan));
     } catch {
       return { ok: false, journal: "Le plan reçu n'est pas un JSON lisible." };
+    }
+    // LE DÉBRUITEUR QUE NOMME LE PLAN SE JUGE SUR SON NOM, AVANT TOUT ACCÈS AU DISQUE (D19-A) : le plan
+    // peut venir d'un graphe reçu. Voir `refusDuDebruiteur`. Le nom cité est coupé : le nœud ne montre
+    // que la fin du journal, où doit rester la raison.
+    if (plan && typeof plan === "object" && Object.hasOwn(plan, "synth_model")) {
+      const refus = refusDuDebruiteur(plan.synth_model);
+      if (refus) {
+        const cite = String(plan.synth_model);
+        const nom = cite.length > 60 ? `${cite.slice(0, 60)}…` : cite;
+        return {
+          ok: false,
+          journal: anglais
+            ? `The plan names the denoiser « ${nom} », refused: ${refus.en}.`
+            : `Le plan nomme le débruiteur « ${nom} », refusé : ${refus.fr}.`,
+        };
+      }
     }
     // LES PAROLES REÇUES REMPLACENT CELLES DU PLAN, et rien d'autre n'est touché : le reste du
     // plan — forme, tempo, tonalité, codes — est ce que le planificateur a décidé, et on ne

@@ -1,4 +1,4 @@
-// tests-e2e/modeles-dans-leurs-dossiers.spec.ts — Un modèle ne se prend que dans les dossiers de modèles (D16-A).
+// tests-e2e/modeles-dans-leurs-dossiers.spec.ts — Un modèle ne se prend que dans les dossiers de modèles (D16-A, D19-A).
 //
 // ═══ POURQUOI CETTE ÉPREUVE ═══
 //
@@ -14,6 +14,13 @@
 //
 // LE TÉMOIN EST LE MÊME PAQUET, RANGÉ DANS LE DOSSIER DES MODÈLES : il s'ouvre et fait échouer
 // le parseur. Sans lui, un moteur qui n'aurait rien ouvert du tout passerait l'épreuve.
+//
+// LE PLAN D'ACE-STEP (D19-A) arrive sur une entrée des nœuds de chanson, donc d'un nœud Texte d'un
+// graphe reçu. « Accompagner une voix » n'a pas de réglage « Modèle » : le `synth_model` du plan y
+// choisissait le dossier où `ace-synth` ouvre chaque GGUF. Il ne nomme plus qu'un fichier seul. Le
+// TÉMOIN est le même nœud, dont le plan nomme un fichier seul : le nom va jusqu'au contrôle du disque
+// du principal, et le nœud montre ce que celui-ci dit. Sans lui, un nœud qui ne passerait jamais le
+// nom du plan passerait l'épreuve.
 //
 // RIEN NE SORT DE LA MACHINE : hors ligne strict, profil jetable, et un dossier des modèles jetable
 // posé par `config.json`.
@@ -55,7 +62,33 @@ async function lancerAvec(chemin: string): Promise<{ statut: string; texte: stri
   };
 }
 
-test.describe.serial("un modèle ne se prend que dans les dossiers de modèles (D16-A)", () => {
+/**
+ * Pose un « Accompagner une voix » dont le plan vient d'un nœud Texte et la voix d'un oscillateur, le
+ * lance, et rend ce qu'en dit le nœud.
+ */
+async function accompagnerAvec(plan: Record<string, unknown>): Promise<string> {
+  const graphe = {
+    nodes: [
+      { id: "plan", type: "atelier", position: { x: 0, y: 0 }, data: { ficheId: "source-texte", parametres: { Texte: JSON.stringify({ caption: "x", duration: 5, ...plan }) } } },
+      { id: "voix", type: "atelier", position: { x: 0, y: 250 }, data: { ficheId: "oscillateur", parametres: {} } },
+      { id: "chant", type: "atelier", position: { x: 400, y: 100 }, data: { ficheId: "accompagner-voix", parametres: {} } },
+    ],
+    edges: [
+      { id: "e1", source: "plan", target: "chant", sourceHandle: "out:0", targetHandle: "in:0" },
+      { id: "e2", source: "voix", target: "chant", sourceHandle: "out:0", targetHandle: "in:1" },
+    ],
+  };
+  await page.evaluate((g) => { localStorage.setItem("attic-encours", g); localStorage.setItem("attic-lang", "fr"); }, JSON.stringify(graphe));
+  await page.reload();
+  await page.waitForSelector(".attic-app", { timeout: 60000 });
+  await page.waitForSelector('.react-flow__node[data-id="chant"]', { timeout: 30000 });
+  await page.locator(".attic-btn-lancer").click();
+  const statut = page.locator('.react-flow__node[data-id="chant"] .attic-node-statut-label');
+  await expect(statut, "le nœud doit aller jusqu'à l'erreur").toHaveText(/Erreur/, { timeout: 90000 });
+  return ((await page.locator('.react-flow__node[data-id="chant"]').textContent()) ?? "").replace(/\s+/g, " ");
+}
+
+test.describe.serial("un modèle ne se prend que dans les dossiers de modèles (D16-A, D19-A)", () => {
   test.skip(!existsSync(BUILD), "pas de build : `npx vite build` d'abord");
   test.setTimeout(240000);
 
@@ -65,6 +98,10 @@ test.describe.serial("un modèle ne se prend que dans les dossiers de modèles (
     ailleurs = join(dossier, "ailleurs", "faux-sdxs");
     fauxPaquet(join(modeles, "oonx", "faux-sdxs"));
     fauxPaquet(ailleurs);
+    // LE PAQUET D'UN PLAN REÇU (D19-A) : deux remontées mènent de `modeles/acestep` à `dossier`, et il
+    // est à deux dossiers sous lui. Sans le refus, il passerait le contrôle d'existence du principal.
+    mkdirSync(join(dossier, "paquet", "a"), { recursive: true });
+    writeFileSync(join(dossier, "paquet", "a", "poids.gguf"), "GGUF, pas un modèle");
     mkdirSync(join(dossier, "profil"), { recursive: true });
     writeFileSync(join(dossier, "profil", "config.json"), JSON.stringify({ dossierModeles: modeles }));
     // LE REFUS EST ÉCRIT PAR LE PRINCIPAL, DANS LA LANGUE DU SYSTÈME, et non dans celle de la page : sans
@@ -99,6 +136,17 @@ test.describe.serial("un modèle ne se prend que dans les dossiers de modèles (
     const vu = await lancerAvec("../../ailleurs/faux-sdxs");
     expect(vu.texte).toContain("il remonte par");
     expect(vu.texte, "rien n'a été ouvert").not.toContain("Protobuf");
+  });
+
+  test("TÉMOIN : le débruiteur que nomme le plan d'un nœud Texte va jusqu'au contrôle du disque du principal", async () => {
+    const texte = await accompagnerAvec({ synth_model: "absent.gguf" });
+    expect(texte).toContain("« absent.gguf » n'est pas sur le disque");
+  });
+
+  test("un plan d'ACE-Step qui nomme un dossier est refusé avant le disque (D19-A)", async () => {
+    const texte = await accompagnerAvec({ synth_model: "../../paquet/a/poids.gguf" });
+    expect(texte).toContain("« ../../paquet/a/poids.gguf », refusé : un nom de fichier seul est attendu");
+    expect(texte, "le disque n'a pas été consulté").not.toContain("n'est pas sur le disque");
   });
 
   test("par le pont, Demucs ignore le chemin que donne la page", async () => {

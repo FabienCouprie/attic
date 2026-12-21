@@ -399,7 +399,7 @@ function installerIpcMoteurs({
 
   ipcMain.handle("acestep:rendre", async (event, options) => {
     try {
-      return await acestepRendre(options, avancementVers(event, "rendu"), contexteRessources());
+      return await acestepRendre(options, avancementVers(event, "rendu"), contexteRessources(), { anglais: enAnglais() });
     } catch (err) {
       console.error("[attic] acestep:rendre a échoué :", err);
       return { ok: false, journal: err?.message || String(err) };
