@@ -14,8 +14,8 @@ import { tailleDefaut } from "../tailles-noeuds";
 import { registreUI } from "../registre-actif";
 import { rechargerFichiersPersistes } from "../rechargerFichiers";
 import {
-  ecrireDansLePressePapiers, lireCopie, lireLePressePapiers, nouveauJeton, serialiserCopie, trierCollage,
-  type ContenuCopie, type ElementCopie,
+  dataDuNoeudColle, ecrireDansLePressePapiers, lireCopie, lireLePressePapiers, nouveauJeton, serialiserCopie,
+  trierCollage, type ContenuCopie, type ElementCopie,
 } from "../presse-papiers-noeuds";
 import { useRacineDesUrls } from "./useUrlsMedias";
 import { alerter } from "../boite-attic";
@@ -88,9 +88,8 @@ export function useCopierColler(o: OptionsCopierColler) {
       const ajoutes: any[] = [];
       // Venus d'une autre fenêtre par une coupe, les médias se relisent depuis leur chemin.
       const aRelire = contenu !== locale && contenu.coupe;
-      const lus = elements.map((item) => ({
-        item, data: { ficheId: item.ficheId, parametres: { ...item.parametres }, ...item.data },
-      }));
+      // LA FICHE JUGÉE PAR LE TRI EST CELLE QUI SE POSE : voir `dataDuNoeudColle`.
+      const lus = elements.map((item) => ({ item, data: dataDuNoeudColle(item) }));
       // Les données rechargées sont rendues, et non écrites en place : voir `ui/rechargerFichiers.ts`.
       const relus = aRelire ? await rechargerFichiersPersistes(lus.map((p) => ({ data: p.data }))) : null;
       const poses = relus ? lus.map((p, i) => ({ item: p.item, data: relus[i].data })) : lus;

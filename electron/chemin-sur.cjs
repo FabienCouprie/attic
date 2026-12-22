@@ -47,10 +47,22 @@ const EXECUTABLES = new Set([
   ".bat", ".cmd", ".com", ".exe", ".pif", ".scr", ".msi", ".msp", ".lnk", ".url",
   ".ps1", ".psm1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".hta", ".reg",
   ".jar", ".app", ".command", ".sh", ".csh", ".zsh", ".py", ".rb", ".pl", ".jl",
+  ".dll", ".ocx", ".cpl", ".msc", ".chm", ".inf", ".scf", ".library-ms", ".searchconnector-ms",
+  ".settingcontent-ms", ".appref-ms", ".application", ".desktop",
 ]);
 // `.jl` MANQUAIT, et c'est un cas de ce fichier qui l'a dit : il exigeait qu'un script
 // d'interpreteur puisse s'ecrire SANS pouvoir s'ouvrir, et Julia etait absent de la liste. Si
 // l'extension est associee sur la machine, l'ouvrir execute le script.
+//
+// LA CINQUIEME LIGNE MANQUAIT AUSSI, relevee par une revue le 2026-12-22 : cette liste etait restee
+// celle d'avant le 2026-10-26, quand l'OUVERTURE est passee a une liste d'autorisation. Une `.dll`
+// ou une `.ocx` posee a cote d'un programme se charge a sa place ; `.cpl`, `.msc`, `.chm`, `.inf`,
+// `.settingcontent-ms`, `.appref-ms` et `.application` se lancent a l'ouverture ; `.scf`,
+// `.library-ms` et `.searchconnector-ms` agissent des que l'Explorateur AFFICHE leur dossier ;
+// `.desktop` est le lanceur de Linux. AUCUNE ECRITURE DU PONT N'EN PRODUIT, releve dans `src/`.
+//
+// ELLE RESTE UNE LISTE DE REFUS, donc incomplete par nature : c'est le bornage par racines qui
+// tient l'endroit, et cette liste ne tient que la forme.
 
 /**
  * L'extension d'un chemin, en minuscules, point compris. Vide quand il n'y en a pas.
@@ -123,16 +135,46 @@ function ouvertureAutorisee(chemin) {
  */
 
 /**
+ * Ce chemin vise-t-il un FLUX NTFS, sous Windows ?
+ *
+ * ═══ LE CONTOURNEMENT, RELEVE PAR UNE REVUE LE 2026-12-22 ET MESURE LE MEME JOUR ═══
+ *
+ * Sous NTFS, `piege.bat::$DATA` DESIGNE LE CONTENU DE `piege.bat`. L'extension lue etait
+ * `.bat::$data`, absente de la liste de refus, et l'ecriture passait. MESURE sous Node 26, sur deux
+ * volumes NTFS : `fs.copyFileSync(source, "a.bat::$DATA")` et `fs.writeFileSync("b.bat::$DATA", …)`
+ * creent `a.bat` et `b.bat`, dix-neuf octets chacun ; `d.txt:flux` ecrit un flux cache sous `d.txt`.
+ * Seul un renommage vers un tel nom leve.
+ *
+ * LA REGLE NE CHERCHE PAS A RECONNAITRE UN FLUX : sous Windows, « : » n'a que deux sens dans un
+ * chemin, la lettre d'un lecteur et un flux. Tout segment qui en porte un sans etre exactement une
+ * lettre de lecteur est donc refuse, `C:piege.bat` compris, que personne n'ecrit.
+ *
+ * AILLEURS, « : » EST UN CARACTERE COMME UN AUTRE : « prise 12:30.wav » est un nom de fichier sous
+ * Linux, et le refuser casserait un usage sans rien proteger. D'ou la plateforme en parametre.
+ *
+ * @param {string} texte
+ * @param {string} plateforme
+ */
+function viseUnFlux(texte, plateforme) {
+  if (plateforme !== "win32") return false;
+  return texte.split(/[/\\]/).some((segment) => segment.includes(":") && !/^[A-Za-z]:$/.test(segment));
+}
+
+/**
  * Ce chemin peut-il etre ecrit par le pont ?
  *
  * REND LA RAISON, pour la meme raison que l'ouverture : un refus muet enverrait chercher la panne
  * ailleurs, et c'est exactement ce que ce depot reproche a ses propres messages d'erreur.
  *
  * @param {unknown} chemin
+ * @param {string} [plateforme]  celle du processus ; un cas la nomme pour eprouver les deux.
  */
-function ecritureAutorisee(chemin) {
+function ecritureAutorisee(chemin, plateforme = process.platform) {
   const texte = String(chemin ?? "");
   if (!texte.trim()) return { ok: false, raison: "chemin vide" };
+  if (viseUnFlux(texte, plateforme)) {
+    return { ok: false, raison: "un nom qui porte « : » designe un flux du fichier, et non un fichier : il ne s'ecrit pas" };
+  }
   const ext = extensionDe(texte.replace(/[\s.]+$/, ""));
   if (EXECUTABLES.has(ext)) {
     return { ok: false, raison: `ecrire un « ${ext} » deposerait un programme executable` };

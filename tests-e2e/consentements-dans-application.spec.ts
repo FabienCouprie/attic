@@ -31,6 +31,9 @@ const BUILD = join(RACINE, "dist", "index.html");
 
 const SCRIPT_RECU = "print('attic-script-recu')";
 const SCRIPT_ECRIT = "print('attic-script-ecrit-ici')";
+// Un script reçu que la boîte n'a jamais montré, et le même après la retouche d'un caractère.
+const SCRIPT_JAMAIS_MONTRE = "print('attic-script-jamais-montre')\nchemin = 'a'";
+const SCRIPT_RETOUCHE = "print('attic-script-jamais-montre')\nchemin = 'b'";
 
 test.describe("les consentements, dans l'application qui tourne", () => {
   test.skip(!existsSync(BUILD), "Aucun build : lancer « npm run build » avant cette épreuve.");
@@ -88,13 +91,25 @@ test.describe("les consentements, dans l'application qui tourne", () => {
       expect(encore.ok, "un script autorisé a été redemandé et refusé").toBe(true);
       expect(await boites(), "un script autorisé a été redemandé").toHaveLength(2);
 
-      // ── 3. Un script écrit ici : aucune question ──
-      await page.evaluate(async (c) => {
-        await (globalThis as unknown as { api: { scriptsEcritIci: (s: string) => Promise<unknown> } }).api.scriptsEcritIci(c);
-      }, SCRIPT_ECRIT);
+      // ── 3. Un script écrit ici, sur un éditeur vide : aucune question ──
+      const declarer = (code: string, avant: string) => page.evaluate(async ([c, a]) => {
+        const api = (globalThis as unknown as { api: { scriptsEcritIci: (s: string, avant: string) => Promise<{ ok: boolean }> } }).api;
+        return api.scriptsEcritIci(c, a);
+      }, [code, avant]);
+      expect((await declarer(SCRIPT_ECRIT, "")).ok, "un script tapé sur un éditeur vide n'a pas été inscrit").toBe(true);
       const ecrit = await executer(SCRIPT_ECRIT);
       expect(ecrit.ok, "un script écrit ici a été refusé").toBe(true);
       expect(await boites(), "un script écrit ici a été questionné").toHaveLength(2);
+
+      // ── 3 bis. La retouche d'un script reçu, jamais montré : rien ne s'inscrit, et la boîte se pose ──
+      expect((await declarer(SCRIPT_RETOUCHE, SCRIPT_JAMAIS_MONTRE)).ok, "une retouche a autorisé un script reçu").toBe(false);
+      const retouche = await executer(SCRIPT_RETOUCHE);
+      expect(retouche.refuse, "un script reçu puis retouché s'est exécuté sans être montré").toBe(true);
+      vues = await boites();
+      expect(vues, "aucune boîte n'a été posée avant le script retouché").toHaveLength(3);
+      expect(vues[2].detail, "la boîte ne montre pas le script retouché").toContain(SCRIPT_RETOUCHE);
+      // La retouche d'un script déjà accepté, elle, ne demande rien.
+      expect((await declarer(`${SCRIPT_RECU}\nprint('suite')`, SCRIPT_RECU)).ok, "la retouche d'un script accepté a été refusée").toBe(true);
 
       // ── 4. Un composant reçu : nommé avant d'être déplié, et le refus n'écrit rien ──
       expect(maisonVue, "`home` n'a pas été détourné : on n'installe rien").toBe(maison);
@@ -124,11 +139,11 @@ test.describe("les consentements, dans l'application qui tourne", () => {
       expect(annule.jeton, "un import refusé a rendu de quoi déplier").toBeUndefined();
       expect(existsSync(dossierDuNoeud), "un import refusé a déplié l'archive").toBe(false);
       vues = await boites();
-      expect(vues).toHaveLength(3);
-      expect(vues[2].detail).toContain("Essai de consentement");
+      expect(vues).toHaveLength(4);
+      expect(vues[3].detail).toContain("Essai de consentement");
       // LA BOÎTE PARLE LA LANGUE DU SYSTÈME, et le cas ne suppose pas laquelle.
-      expect(/Réglages : Gain|Settings: Gain/.test(vues[2].detail), "la boîte ne nomme pas les réglages").toBe(true);
-      expect(vues[2].detail).toContain(createHash("sha256").update(code, "utf8").digest("hex"));
+      expect(/Réglages : Gain|Settings: Gain/.test(vues[3].detail), "la boîte ne nomme pas les réglages").toBe(true);
+      expect(vues[3].detail).toContain(createHash("sha256").update(code, "utf8").digest("hex"));
 
       // ── 5. L'import accepté ne déplie rien : le registre, dans la fenêtre, décide d'abord ──
       await repondre(0);

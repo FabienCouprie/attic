@@ -6,7 +6,7 @@
 // le choix du message.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { traduire } from "../i18n";
-import { causeDuRefus, dossierDe, messageDuRefus, SANS_CREER_DOSSIER } from "./dossier-du-projet";
+import { causeDuRefus, cheminDans, dossierDe, messageDuRefus, SANS_CREER_DOSSIER } from "./dossier-du-projet";
 
 const t = (cle: string) => traduire(cle);
 const AUTO = { general: "persistance.sauvegardeAutoRefusee", sansDossier: "persistance.sauvegardeAutoSansDossier" };
@@ -26,6 +26,25 @@ describe("le dossier d'un chemin", () => {
     expect(dossierDe("C:\\a/b\\projet.json")).toBe("C:\\a/b");
     expect(dossierDe("/projet.json")).toBe("/projet.json");
     expect(dossierDe("projet.json")).toBe("projet.json");
+  });
+
+  // RELEVÉ PAR UNE REVUE LE 2026-12-22 : le chemin proposé au dialogue d'enregistrement était joint
+  // par « \ » écrit en dur, et « /home/moi/Attic\projet.json » est, hors de Windows, un nom de
+  // fichier d'un seul tenant. Le premier cas est celui qui tombait.
+  it("UN NOM SE JOINT À SON DOSSIER PAR LE SÉPARATEUR DE CE DOSSIER, sans le doubler", () => {
+    expect(cheminDans("/home/moi/Attic", "projet.json")).toBe("/home/moi/Attic/projet.json");
+    expect(cheminDans("/Users/moi/Attic/", "projet.json")).toBe("/Users/moi/Attic/projet.json");
+    expect(cheminDans("/", "projet.json")).toBe("/projet.json");
+    expect(cheminDans("E:\\musique\\projet", "projet.json")).toBe("E:\\musique\\projet\\projet.json");
+    expect(cheminDans("E:\\musique\\projet\\", "projet.json")).toBe("E:\\musique\\projet\\projet.json");
+    expect(cheminDans("E:\\", "projet.json")).toBe("E:\\projet.json");
+    expect(cheminDans("\\\\serveur\\partage", "projet.json")).toBe("\\\\serveur\\partage\\projet.json");
+    // UN LECTEUR ÉCRIT AVEC DES BARRES OBLIQUES reste de Windows, qui lit les deux.
+    expect(cheminDans("C:/p", "projet.json")).toBe("C:/p\\projet.json");
+    // ET UNE BARRE INVERSE DANS UN NOM DE DOSSIER, permise hors de Windows, n'en fait pas un chemin de Windows.
+    expect(cheminDans("/home/moi/a\\b", "projet.json")).toBe("/home/moi/a\\b/projet.json");
+    // SANS SÉPARATEUR, la barre oblique : Windows la lit, et l'inverse n'est pas vrai.
+    expect(cheminDans("projets", "projet.json")).toBe("projets/projet.json");
   });
 
   it("L'OPTION DES ÉCRITURES D'UN PROJET demande au pont de ne pas recréer le dossier", () => {

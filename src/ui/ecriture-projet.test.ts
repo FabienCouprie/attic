@@ -95,6 +95,24 @@ describe("la cascade qui choisit où un projet s'écrit", () => {
     expect(c.appels).toEqual([["sauvegarderFichier", { defaultPath: NOM_DU_JOUR, filters: FILTRES, data: JSON_PROJET, messageExemple: MSG }]]);
   });
 
+  it("LE CHEMIN PROPOSÉ PREND LE SÉPARATEUR DU DOSSIER : « / » hors de Windows, pour un projet neuf comme pour un exemple", async () => {
+    // RELEVÉ PAR UNE REVUE LE 2026-12-22 : « \ » était écrit en dur. Sous Linux et sous macOS, le
+    // dialogue recevait « /home/moi/Attic\attic-….json », un nom de fichier d'un seul tenant.
+    const a = pont({ dialogue: [undefined] });
+    await ecrireParLePont(a.api, demande({ repertoire: "/home/moi/Attic" }));
+    expect((a.appels[0][1] as { defaultPath: string }).defaultPath).toBe(`/home/moi/Attic/${NOM_DU_JOUR}`);
+    const b = pont({ dialogue: [undefined], dossier: "/Users/moi/Attic/" });
+    await ecrireParLePont(b.api, demande());
+    expect((b.appels[1][1] as { defaultPath: string }).defaultPath, "la barre finale du dossier n'est pas doublée").toBe(`/Users/moi/Attic/${NOM_DU_JOUR}`);
+    const c = pont({ protege: true, dialogue: [undefined] });
+    await ecrireParLePont(c.api, demande({ currentFilePath: "/opt/Attic/exemples/un-tango.json", repertoire: "/home/moi/Attic" }));
+    expect((c.appels[1][1] as { defaultPath: string }).defaultPath).toBe("/home/moi/Attic/un-tango.json");
+    for (const { appels } of [a, b, c]) {
+      const propose = (appels.find((x) => x[0] === "sauvegarderFichier")![1] as { defaultPath: string }).defaultPath;
+      expect(propose, "une barre inverse dans un chemin de Linux").not.toContain("\\");
+    }
+  });
+
   it("UN DIALOGUE FERMÉ REND UN CHEMIN VIDE, ET NON UN ABANDON : la sauvegarde écrit quand même l'en-cours", async () => {
     const { api } = pont({ dialogue: [undefined] });
     expect(await ecrireParLePont(api, demande({ repertoire: "D:\\travail" }))).toEqual({ abandon: false, chemin: undefined });

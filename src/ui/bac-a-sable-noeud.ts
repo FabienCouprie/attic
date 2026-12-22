@@ -81,13 +81,24 @@ interface Cadre {
   frame: HTMLIFrameElement;
   pret: Promise<void>;
   pose: Promise<void> | null;
+  /** Le code pour lequel ce cadre a été ouvert : il n'en reçoit jamais d'autre, voir `executer`. */
+  code: string;
+  /** Vrai une fois le cadre fermé : plus rien ne s'y poste. */
+  ferme: boolean;
+  /** Tient `pret` pour qui l'attendait encore à la fermeture. */
+  liberer: () => void;
   enVol: Map<number, EnVol>;
 }
+
+/** Ce que rend une exécution dont le cadre a été fermé sous elle, dans les deux langues. */
+const CADRE_FERME = "Le cadre de ce composant installé a été fermé pendant son exécution, par une "
+  + "réinstallation du composant : le relancer. — The frame of this installed component was closed "
+  + "while it was running, because the component was reinstalled: run it again.";
 
 const cadres = new Map<string, Cadre>();
 let compteur = 0;
 
-function ouvrirCadre(cle: string): Cadre {
+function ouvrirCadre(cle: string, code: string): Cadre {
   const frame = document.createElement("iframe");
   // SANS `allow-same-origin` : c'est ce mot qui donne l'origine opaque, et donc l'impossibilité de
   // remonter au parent. L'ajouter rendrait le bac inutile.
@@ -96,8 +107,9 @@ function ouvrirCadre(cle: string): Cadre {
   frame.style.display = "none";
   frame.src = new URL(PAGE_CADRE, document.baseURI).href;
 
-  const cadre: Cadre = { frame, pret: null as never, pose: null, enVol: new Map() };
+  const cadre: Cadre = { frame, pret: null as never, pose: null, code, ferme: false, liberer: () => {}, enVol: new Map() };
   cadre.pret = new Promise<void>((resoudre) => {
+    cadre.liberer = resoudre;
     const ecoute = (e: MessageEvent) => {
       if (e.source !== frame.contentWindow) return;
       const d = e.data as { id?: number; type?: string; message?: string; resultat?: Record<string, unknown> };
@@ -135,14 +147,24 @@ function poster(
 
 export const BAC_A_SABLE: BacASable = {
   async executer(cleNoeud, code, contexte, surProgres, signal, transferables) {
-    const cadre = cadres.get(cleNoeud) ?? ouvrirCadre(cleNoeud);
+    // UN CODE NOUVEAU DEMANDE UN CADRE NEUF. Le cadre se retrouvait par le seul identifiant du nœud :
+    // un composant réimporté sous le même identifiant gardait celui de son ancienne version, où le
+    // code est posé une fois pour toutes, et c'est l'ancien code qui continuait de tourner jusqu'au
+    // prochain lancement d'Attic. Un code qui ne se posait pas, sur une faute de syntaxe, restait
+    // de même refusé une fois corrigé. Relevé par une revue le 2026-12-22. `public/cadre-noeud.html`
+    // l'écrivait déjà : l'application « ouvre un autre cadre pour un code nouveau ».
+    let cadre = cadres.get(cleNoeud);
+    if (cadre && cadre.code !== code) { BAC_A_SABLE.oublier(cleNoeud); cadre = undefined; }
+    cadre ??= ouvrirCadre(cleNoeud, code);
     await cadre.pret;
+    if (cadre.ferme) throw new Error(CADRE_FERME);
 
     // LE CODE N'EST POSÉ QU'UNE FOIS PAR CADRE, comme `new Function` ne s'évaluait qu'une fois.
     if (!cadre.pose) {
       cadre.pose = poster(cadre, { type: "poser", code }).then(() => undefined);
     }
     await cadre.pose;
+    if (cadre.ferme) throw new Error(CADRE_FERME);
 
     const surArret = () => cadre.frame.contentWindow?.postMessage({ type: "arreter" }, "*");
     signal?.addEventListener("abort", surArret, { once: true });
@@ -161,6 +183,13 @@ export const BAC_A_SABLE: BacASable = {
     if (ecoute) window.removeEventListener("message", ecoute);
     cadre.frame.remove();
     cadres.delete(cleNoeud);
+    // CE QUI ATTENDAIT CE CADRE NE L'ATTEND PLUS : un cadre retiré ne répond à rien, et une exécution
+    // en vol y serait restée sans fin, l'ordonnanceur avec elle.
+    cadre.ferme = true;
+    cadre.liberer();
+    const enVol = [...cadre.enVol.values()];
+    cadre.enVol.clear();
+    for (const vol of enVol) vol.rejeter(new Error(CADRE_FERME));
   },
 };
 

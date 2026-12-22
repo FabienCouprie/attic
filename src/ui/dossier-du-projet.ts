@@ -31,6 +31,19 @@ export function dossierDe(chemin: string): string {
 }
 
 /**
+ * Le chemin de `nom` dans `dossier`, joint par le séparateur que ce dossier emploie.
+ *
+ * « \ » ÉTAIT ÉCRIT EN DUR dans le chemin proposé au dialogue d'enregistrement (revue du 2026-12-22) :
+ * hors de Windows, « /home/moi/Attic\projet.json » est un nom de fichier d'un seul tenant. Un dossier
+ * est de Windows s'il commence par un lecteur ou par un partage, ou s'il ne porte que des barres
+ * inverses ; partout ailleurs, la barre oblique, que Windows lit aussi.
+ */
+export function cheminDans(dossier: string, nom: string): string {
+  const windows = /^[A-Za-z]:|^\\\\/.test(dossier) || (dossier.includes("\\") && !dossier.includes("/"));
+  return `${dossier.replace(/[\\/]+$/, "")}${windows ? "\\" : "/"}${nom}`;
+}
+
+/**
  * La vraie cause du refus d'écrire `chemin`, quand c'est son dossier ; `null` sinon.
  *
  * NULL QUAND ON NE SAIT PAS : sans pont qui réponde, sur un dossier qui existe bien, ou sur une

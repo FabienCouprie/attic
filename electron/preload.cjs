@@ -133,9 +133,9 @@ contextBridge.exposeInMainWorld("api", /** @satisfies {import("../types/pont-pri
   selectionnerNodeZip: () => ipcRenderer.invoke("node:selectionner-zip"),
   pythonInfo: () => ipcRenderer.invoke("python:info"),
   pythonExecuter: (options) => ipcRenderer.invoke("python:executer", options),
-  // Un script écrit dans l'éditeur du nœud s'inscrit parmi les scripts autorisés. Voir
-  // `electron/scripts-autorises.cjs`.
-  scriptsEcritIci: (code) => ipcRenderer.invoke("scripts:ecrit-ici", code),
+  // Un script écrit dans l'éditeur du nœud s'inscrit parmi les scripts autorisés, si le texte qu'il
+  // remplace (`avant`) était vide ou déjà autorisé. Voir `electron/scripts-autorises.cjs`.
+  scriptsEcritIci: (code, avant) => ipcRenderer.invoke("scripts:ecrit-ici", code, avant),
   // L'INTERPRÈTE SE CHOISIT DANS LA BOÎTE NATIVE, qui le retient elle-même, et le rendu n'en nomme
   // aucun (D10-A). Rend `null` si la boîte est fermée, sinon `{ ok, chemin, version, erreur }`.
   pythonChoisirExecutable: () => ipcRenderer.invoke("python:choisir-executable"),

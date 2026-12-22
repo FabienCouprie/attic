@@ -36,6 +36,7 @@ const { declarerDossierExemples, sousLesExemples, verdictExemple, messageDuDossi
 const { resoudreRessource } = require("./chemins-ressources.cjs");
 const { fenetreDe } = require("./fenetres.cjs");
 const { listerDossier } = require("./lister-dossier.cjs");
+const { typeDImage } = require("./type-d-image.cjs");
 
 /**
  * Installe les vingt et un canaux `fichier:`, `dossier:`, `exemples:` et `mp3:`.
@@ -402,10 +403,9 @@ function installerIpcFichiers({
           if (frameId === "APIC") {
             let pos = offset + 10;
             const encoding = buf[pos]; pos++;
-            // MIME type (null-terminated ASCII)
+            // MIME type (null-terminated ASCII). IL EST SAUTÉ, ET NON LU : voir `type-d-image.cjs`.
             let mimeEnd = pos;
             while (mimeEnd < pos + 80 && buf[mimeEnd] !== 0) mimeEnd++;
-            const mime = buf.toString("ascii", pos, mimeEnd);
             pos = mimeEnd + 1;
             pos++;
             // Description (null-terminated, encoding-dependent)
@@ -422,8 +422,11 @@ function installerIpcFichiers({
             const imgEnd = offset + 10 + frameSize;
             if (imgEnd > imgStart && imgEnd <= buf.length) {
               const imgData = buf.subarray(imgStart, imgEnd);
-              const b64 = imgData.toString("base64");
-              return { ok: true, mime: mime || "image/jpeg", data: b64 };
+              // LE TYPE EST CELUI QUE LES OCTETS DISENT, l'un des quatre de `type-d-image.cjs` : celui
+              // que l'étiquette déclare est un texte libre, qui finissait dans la page d'une galerie.
+              // Une image d'un autre format n'est pas rendue, et la trame suivante est lue.
+              const type = typeDImage(imgData);
+              if (type) return { ok: true, mime: type, data: imgData.toString("base64") };
             }
           }
           offset += 10 + frameSize;

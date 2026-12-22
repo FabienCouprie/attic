@@ -146,6 +146,13 @@ wavwrite(audio, sample_rate, output_path)
 println("Processed: $(size(audio, 1)) samples, $channels channels")
 `;
 
+/**
+ * Les scripts que l'application pose elle-même sur le nœud. Ils ne viennent de personne : ils
+ * s'inscrivent sans question au Lancer, et l'éditeur tient leur retouche pour un texte écrit ici.
+ * Voir `electron/scripts-autorises.cjs`.
+ */
+export const SCRIPTS_JULIA_LIVRES: readonly string[] = [CODE_DEFAUT, CODE_DEFAUT_EN];
+
 export const fiches: FicheAudio[] = ([
   fiche({
     id: "julia-processor", nomDicte: "programme julia", nom: "Julia Processor", nomEn: "Julia Processor",
@@ -222,7 +229,8 @@ export const fiches: FicheAudio[] = ([
       // l'atteindre. Voir `arret-des-travaux.ts`.
       // LE SCRIPT LIVRÉ PAR DÉFAUT EST CELUI DE L'APPLICATION : il s'inscrit sans question. Tout
       // autre script inconnu est montré avant de s'exécuter. Voir `electron/scripts-autorises.cjs`.
-      if (code === CODE_DEFAUT || code === CODE_DEFAUT_EN) await api.scriptsEcritIci?.(code);
+      // Il ne remplace aucun texte : son « avant » est vide.
+      if (SCRIPTS_JULIA_LIVRES.includes(code)) await api.scriptsEcritIci?.(code, "");
       const lacherLesTravaux = arreterLesTravauxAuSignal(ctx.signal);
       const result = await api.juliaExecuter({
         code,

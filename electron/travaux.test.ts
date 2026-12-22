@@ -23,7 +23,7 @@ import { describe, expect, it } from "vitest";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const {
   lancerTravail, inscrireTravail, annulerLesTravaux, travauxEnCours, avecProprietaire,
-  arreterTousLesTravaux, arreterALaSortie, borneParDelai,
+  arreterTousLesTravaux, arreterALaSortie, borneParDelai, descendantsDe,
 } = require("./travaux.cjs");
 
 /** Un Node qui dort, et qui ne s arretera donc que si on le tue. */
@@ -204,6 +204,58 @@ describe("l annulation vise la fenetre qui la demande", () => {
     expect(annulerLesTravaux(9)).toBe(1);
     await travail;
     expect(await attendreLaMort(pidPetitEnfant), "le petit-enfant a survecu a l arret").toBe(true);
+  });
+});
+
+describe("hors de Windows, l arbre se lit dans `ps`", () => {
+  // ═══ LE DEFAUT, RELEVE PAR UNE REVUE LE 2026-12-22 ═══
+  //
+  // Hors de Windows, `tuerArbre` n envoyait qu un `kill()` a l enfant direct : le sous-processus d un
+  // script Python ou Julia survivait a « Arreter », au delai et a la sortie, sous Linux comme sous macOS.
+  //
+  // CE QUE CES CAS TIENNENT, ET CE QU ILS NE TIENNENT PAS. La lecture de la table est tenue ici, sur
+  // toute plateforme. La mise a mort elle-meme passe par les cas d arbre de ce fichier, qui ne
+  // tournent sous Linux que si la passe y tourne : la CI est sous Windows.
+
+  // RELEVEE LE 2026-12-22 dans Ubuntu, par `ps -A -o pid= -o ppid=` (procps-ng 4.0.4), telle quelle : le
+  // script 340, son enfant 580, le sommeil 595 de cet enfant, et deux autres enfants du script.
+  const TABLE = [
+    "      1       0", "      2       1", "      3       2", "    339       1", "    340     339",
+    "    580     340", "    595     580", "    643     340", "    644     340", "",
+  ].join("\n");
+
+  it("REND L ENFANT ET LE PETIT-ENFANT, les plus proches d abord, et rien de ce qui est au-dessus", () => {
+    expect(descendantsDe(TABLE, 340)).toEqual([580, 643, 644, 595]);
+    expect(descendantsDe(TABLE, 580)).toEqual([595]);
+    expect(descendantsDe(TABLE, 595), "une feuille n a pas de descendant").toEqual([]);
+    expect(descendantsDe(TABLE, 99999), "un numero absent non plus").toEqual([]);
+  });
+
+  it("LIT LES FINS DE LIGNE DES DEUX SORTES, et saute ce qui n est pas deux nombres", () => {
+    const sale = "PID PPID\r\n  10   5\r\n  11  10\r\nmot  10\r\n  12\r\n  13  11  7\r\n";
+    expect(descendantsDe(sale, 5)).toEqual([10, 11]);
+    expect(descendantsDe("", 5)).toEqual([]);
+  });
+
+  it("NE REND JAMAIS LE NUMERO 0, LE 1 NI CELUI D ATTIC, meme si la table les donne pour descendants", () => {
+    // `process.kill(0, …)` atteint tout le groupe de celui qui l envoie : une table fausse ferait
+    // tomber Attic avec le travail.
+    const fausse = ["0 50", "1 50", `${process.pid} 50`, "51 50", `52 ${process.pid}`].join("\n");
+    expect(descendantsDe(fausse, 50)).toEqual([51]);
+  });
+
+  it("UNE TABLE QUI BOUCLE S ARRETE, et la racine n est pas sa propre descendante", () => {
+    expect(descendantsDe(["20 21", "21 20", "22 21"].join("\n"), 20)).toEqual([21, 22]);
+  });
+
+  it("ET `tuerArbre` PASSE PAR ELLE HORS DE WINDOWS, par la forme de `ps` que POSIX ecrit", () => {
+    // LE BRANCHEMENT SE LIT DANS LA SOURCE, faute de Linux dans la CI : la fonction eprouvee ci-dessus
+    // ne servirait a rien si la mise a mort ne l appelait pas.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const source = (require("fs").readFileSync(new URL("travaux.cjs", import.meta.url), "utf8") as string)
+      .split(/\r?\n/).filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join("\n");
+    expect(source, "`ps` n est plus appele par la forme a deux `-o`").toContain('execFile("ps", ["-A", "-o", "pid=", "-o", "ppid="]');
+    expect(source, "les descendants ne recoivent plus de signal").toMatch(/descendantsDe\(String\(table\), racine\)[\s\S]{0,80}process\.kill\(pid, "SIGTERM"\)/);
   });
 });
 

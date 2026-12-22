@@ -8,8 +8,8 @@ import { useState, useEffect } from "react";
 import { NodeResizer } from "@xyflow/react";
 import { useI18n } from "../i18n";
 import { EditeurCode } from "./EditeurCode";
-import { tokenizePython } from "../plugins/python-processor";
-import { tokenizeJulia } from "../plugins/julia-processor";
+import { tokenizePython, SCRIPTS_PYTHON_LIVRES } from "../plugins/python-processor";
+import { tokenizeJulia, SCRIPTS_JULIA_LIVRES } from "../plugins/julia-processor";
 import { COULEURS_PYTHON } from "./vues-analyse";
 import type { InfoDInterprete } from "../../types/canaux-des-scripts";
 import type { VueProps } from "../ui/registre-vues";
@@ -17,16 +17,23 @@ import { useGestes } from "../ui/gestes-noeud";
 import { alerter } from "../ui/boite-attic";
 
 /**
- * Un script MODIFIÉ dans l'éditeur est déclaré écrit ici, et s'exécutera sans question.
+ * Un script MODIFIÉ dans l'éditeur est déclaré écrit ici, avec le texte qu'il remplace.
  *
- * SEULEMENT S'IL DIFFÈRE DU RÉGLAGE EN PLACE, et c'est toute la règle. L'éditeur synchronise aussi
- * à la fermeture, frappe ou non : ouvrir puis refermer un script arrivé dans un projet reçu
- * l'aurait déclaré écrit ici, et il se serait exécuté sans être montré. Lire n'est pas écrire.
- * Voir `electron/scripts-autorises.cjs`.
+ * SEULEMENT S'IL DIFFÈRE DU RÉGLAGE EN PLACE : l'éditeur synchronise aussi à la fermeture, frappe
+ * ou non, et ouvrir puis refermer un script arrivé dans un projet reçu l'aurait déclaré écrit ici.
+ * Lire n'est pas écrire.
+ *
+ * ET RETOUCHER N'EST PAS ÉCRIRE (revue du 2026-12-22) : le texte d'avant part avec le nouveau, et
+ * le processus principal n'inscrit le script que si ce texte d'avant était vide ou déjà autorisé.
+ * Corriger une ligne d'un script reçu ne l'autorise donc plus en entier : la boîte se pose au
+ * Lancer suivant. `livres` nomme les scripts que l'application pose elle-même sur le nœud : ils ne
+ * viennent de personne, et les retoucher, c'est écrire ici. Voir `electron/scripts-autorises.cjs`.
+ *
+ * Rend vrai quand une déclaration est partie ; c'est le processus principal qui décide de l'inscrire.
  */
-export function declarerSiEcritIci(synchronise: string, enPlace: string): boolean {
+export function declarerSiEcritIci(synchronise: string, enPlace: string, livres: readonly string[] = []): boolean {
   if (synchronise === enPlace) return false;
-  window.api?.scriptsEcritIci?.(synchronise);
+  void window.api?.scriptsEcritIci?.(synchronise, livres.includes(enPlace) ? "" : enPlace);
   return true;
 }
 
@@ -83,7 +90,7 @@ export function VuePythonProcessor({ id, data }: VueProps) {
       </div>
       {/* Éditeur partagé, NON-CONTRÔLÉ (voir ui/EditeurCode.tsx) */}
       <EditeurCode codeInitial={code} tokenize={tokenizePython} couleurs={COULEURS_PYTHON}
-        onSync={(v) => { declarerSiEcritIci(v, code); gestes.onChangerParametre(id, "Code", v); }}
+        onSync={(v) => { declarerSiEcritIci(v, code, SCRIPTS_PYTHON_LIVRES); gestes.onChangerParametre(id, "Code", v); }}
         suffixePied={t("python.requis")} titre={t("python.titre")} langage="python" />
     </div>
   );
@@ -145,7 +152,7 @@ export function VueJuliaProcessor({ id, data }: VueProps) {
       </div>
       {/* Éditeur partagé, NON-CONTRÔLÉ (voir ui/EditeurCode.tsx) */}
       <EditeurCode codeInitial={code} tokenize={tokenizeJulia} couleurs={COULEURS_JULIA}
-        onSync={(v) => { declarerSiEcritIci(v, code); gestes.onChangerParametre(id, "Code", v); }}
+        onSync={(v) => { declarerSiEcritIci(v, code, SCRIPTS_JULIA_LIVRES); gestes.onChangerParametre(id, "Code", v); }}
         suffixePied={t("julia.requis")} titre={t("julia.titre")} langage="julia" />
     </div>
   );

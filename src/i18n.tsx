@@ -965,6 +965,8 @@ const DICO_RUNTIME: Record<string, Record<Langue, string>> = {
   "erreur.tampon.trop_long_var_0_var_1": { fr: "Ce calcul demande un son plus long que ce qu'un tampon audio peut tenir, {__VAR_0__} au plus à {__VAR_1__} kHz. Si un fichier MIDI l'alimente, l'une de ses notes est sans doute placée très loin par erreur.", en: "This computation needs a sound longer than an audio buffer can hold, {__VAR_0__} at most at {__VAR_1__} kHz. If a MIDI file feeds it, one of its notes is probably placed very far away by mistake." },
   // Un fichier abîmé se lisait sans fin, et figeait la page : voir `audio/lire-midi.ts`.
   "erreur.midi.illisible": { fr: "Ce fichier MIDI ne se lit pas : il est abîmé, ou ce n'est pas un fichier MIDI.", en: "This MIDI file cannot be read: it is damaged, or it is not a MIDI file." },
+  // Un MP3 n'écrivait que les deux premiers canaux, sans rien dire : voir `voiesPourMp3`, dans `audio/io.ts`.
+  "erreur.mp3.canaux_var_0": { fr: "Un MP3 porte deux canaux au plus, et ce son en a {__VAR_0__}, sans disposition déclarée : rien ne dit comment les réduire à deux. Le réduire à deux canaux avant de le convertir, ou l'écrire en WAV, qui les garde tous.", en: "An MP3 holds two channels at most, and this sound has {__VAR_0__}, with no declared layout: nothing says how to fold them down to two. Reduce it to two channels before converting it, or write it as WAV, which keeps them all." },
   "erreur.canaux.mono": { fr: "mono", en: "mono" },
   "erreur.canaux.stereo": { fr: "stéréo", en: "stereo" },
   "erreur.canaux.n_var_0": { fr: "{__VAR_0__} canaux", en: "{__VAR_0__} channels" },

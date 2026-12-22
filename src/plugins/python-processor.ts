@@ -189,6 +189,13 @@ with wave.open(output_path, 'wb') as w:
 print(f"Processed: {len(audio)} samples, {channels} channels")
 `;
 
+/**
+ * Les scripts que l'application pose elle-même sur le nœud. Ils ne viennent de personne : ils
+ * s'inscrivent sans question au Lancer, et l'éditeur tient leur retouche pour un texte écrit ici.
+ * Voir `electron/scripts-autorises.cjs`.
+ */
+export const SCRIPTS_PYTHON_LIVRES: readonly string[] = [CODE_DEFAUT, CODE_DEFAUT_EN];
+
 export const fiches: FicheAudio[] = ([
   fiche({
     id: "python-processor", nomDicte: "programme python", nom: "Python Processor", nomEn: "Python Processor",
@@ -276,8 +283,8 @@ export const fiches: FicheAudio[] = ([
       // trente secondes : « Arrêter » doit l'atteindre. Voir `arret-des-travaux.ts`.
       // LE SCRIPT LIVRÉ PAR DÉFAUT EST CELUI DE L'APPLICATION : il s'inscrit sans question, comme un
       // script écrit dans l'éditeur. Tout autre script inconnu est montré avant de s'exécuter. Voir
-      // `electron/scripts-autorises.cjs`.
-      if (code === CODE_DEFAUT || code === CODE_DEFAUT_EN) await api.scriptsEcritIci?.(code);
+      // `electron/scripts-autorises.cjs`. Il ne remplace aucun texte : son « avant » est vide.
+      if (SCRIPTS_PYTHON_LIVRES.includes(code)) await api.scriptsEcritIci?.(code, "");
       const lacherLesTravaux = arreterLesTravauxAuSignal(ctx.signal);
       const result = await api.pythonExecuter({
         code,
