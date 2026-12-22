@@ -71,6 +71,7 @@
 // `src/plugins/arret-des-travaux.test.ts` du cote du rendu.
 const { spawn, execFile } = require("child_process");
 const { AsyncLocalStorage } = require("async_hooks");
+const { journalDeFin } = require("./instruction-absente.cjs");
 
 /**
  * Un enfant qu'on peut tuer. Un calcul des moteurs ONNX n'a pas de `pid` à lui : son `kill` décide s'il faut
@@ -320,9 +321,11 @@ function lancerTravail(binaire, args, surLigne, { separateur = /\r?\n/ } = {}) {
       enCours.delete(enfant);
       resoudre({ code: -1, journal: `${journal}\n${e.message}` });
     });
-    enfant.on("close", (code) => {
+    // LE SIGNAL COMPTE AUTANT QUE LE CODE : sous Linux, une instruction absente du processeur tue par
+    // `SIGILL`, et le code est `null`. Voir `instruction-absente.cjs`.
+    enfant.on("close", (code, signal) => {
       enCours.delete(enfant);
-      resoudre({ code, journal });
+      resoudre({ code, journal: journalDeFin(binaire, { code, signal, journal }) });
     });
   });
 }

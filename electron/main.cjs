@@ -161,6 +161,7 @@ const { regle: estPageDeLApplication } = require("./navigation-et-pont.cjs").ins
 // ligne de console qu'ils doivent recueillir. Voir `electron/plantages.cjs`.
 const plantages = installerPlantages({ electron: require("electron"), dev: DEV, releve });
 liensExternes.brancherBoite({ boite: plantages.boite, langue: () => plantages.etat.langue, fenetre: () => BrowserWindow.getFocusedWindow() });
+require("./instruction-absente.cjs").poserLangueDesMoteurs(() => plantages.etat.langue);
 
 // UNE SORTIE PROPRE EMPORTE L'ARBRE DE CHAQUE TRAVAIL (D19-A) : le sous-processus d'un script Python
 // survivait à Attic. Après les plantages, dont la fin de séance s'écrit au premier `will-quit`.

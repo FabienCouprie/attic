@@ -80,12 +80,13 @@ export const CALCULS_RETIRES: Readonly<Record<string, string>> = { CUDA0: "", "C
 
 const COMMUN_FR = "« Automatique » laisse le moteur prendre ce qu'il juge le meilleur, ce qui n'est"
   + " pas toujours la carte graphique : une machine à deux cartes expose souvent le circuit intégré"
-  + " en premier, et les deux numéros sont là pour les départager. « Processeur » tourne partout,"
-  + " et bien plus lentement.";
+  + " en premier, et les deux numéros sont là pour les départager. « Processeur » se passe de"
+  + " carte graphique, et tourne bien plus lentement.";
 
 const COMMUN_EN = "« Automatic » lets the engine take what it deems best, which is not always the"
   + " graphics card: a machine with two cards often exposes the integrated one first, and the two"
-  + " numbers are there to tell them apart. « Processor » runs everywhere, and far more slowly.";
+  + " numbers are there to tell them apart. « Processor » does without a graphics"
+  + " card, and runs far more slowly.";
 
 /**
  * Le réglage de périphérique d'un nœud du pont.
