@@ -9,7 +9,7 @@
 // n'est refait que si le texte change : un nœud qui se redessine garde le sien, et l'animation SMIL
 // qu'il porte ne repart pas de zéro.
 import { useLayoutEffect, useRef, type RefObject } from "react";
-import { dessinSur } from "./dessin-sur";
+import { ATTRIBUT_DU_CADRE, dessinSur } from "./dessin-sur";
 
 interface Props {
   /** Le texte SVG, tel que le nœud l'a reçu. */
@@ -31,5 +31,7 @@ export function DessinSur({ svg, className, boite }: Props) {
     // écrire une balise que la liste ne connaît pas se lirait ici, et non à l'œil.
     if (ecartes.length > 0) console.warn(`[attic] dessin SVG : ${ecartes.length} forme(s) écartée(s) — ${ecartes.join(", ")}`);
   }, [svg, cadre]);
-  return <div ref={cadre} className={className} />;
+  // LE CADRE SE DÉSIGNE : une feuille de style n'est gardée que si son identifiant n'est porté par
+  // rien d'autre qu'un dessin, et c'est à cet attribut qu'un dessin se reconnaît.
+  return <div ref={cadre} className={className} {...{ [ATTRIBUT_DU_CADRE]: "" }} />;
 }

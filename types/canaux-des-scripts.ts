@@ -88,8 +88,12 @@ export interface CanauxDesScripts {
   "julia:info": () => InfoDInterprete;
   "julia:choisir-executable": () => InterpreteChoisi;
   "julia:executer": (options: DemandeDeScript) => ReponseDeScript;
-  /** Un script écrit dans l'éditeur s'inscrit parmi les scripts autorisés, sous son empreinte. */
-  "scripts:ecrit-ici": (code: string) => { ok: true; empreinte: string } | { ok: false };
+  /**
+   * Un script écrit dans l'éditeur s'inscrit parmi les scripts autorisés, sous son empreinte.
+   * `avant` est le texte qu'il remplace, `""` s'il n'en remplace aucun : la retouche d'un texte qui
+   * n'était ni vide ni autorisé n'inscrit rien, et rend `ok: false`.
+   */
+  "scripts:ecrit-ici": (code: string, avant: string) => { ok: true; empreinte: string } | { ok: false };
 }
 
 /** La part de `window.api` qui touche aux nœuds installés et aux scripts, telle que le préchargement l'expose. */

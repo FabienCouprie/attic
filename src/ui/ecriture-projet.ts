@@ -24,7 +24,7 @@
 // LE PONT EST PRÊTÉ : `sauvegarder` lui passe `window.api`. Un test lui passe un pont témoin, à qui
 // peuvent manquer les fonctions facultatives de `PontDEcriture`, et parcourt ainsi chacun de
 // ses chemins sans Electron.
-import { messageDuRefus, SANS_CREER_DOSSIER } from "./dossier-du-projet";
+import { cheminDans, messageDuRefus, SANS_CREER_DOSSIER } from "./dossier-du-projet";
 
 import { messageDuRejet } from "./rejets-non-tenus";
 import { alerter } from "./boite-attic";
@@ -86,7 +86,10 @@ async function cascade(api: PontDEcriture, demande: DemandeEcriture): Promise<Is
     let dossier: string | null | undefined = repertoire;
     if (!dossier) dossier = await api.obtenirRepertoireTravail?.();
     const nom = exemple ? nomDuFichier(filePath!) : defaultName;
-    const defaultPath = (!exemple && filePath) || (dossier ? `${dossier}\\${nom}` : nom);
+    // LE SÉPARATEUR EST CELUI DU DOSSIER, et non « \ » écrit en dur : sous Linux et sous macOS, le
+    // dialogue recevait « /home/moi/Attic\projet.json », un nom de fichier d'un seul tenant, et
+    // s'ouvrait ailleurs que dans le dossier de travail (revue du 2026-12-22).
+    const defaultPath = (!exemple && filePath) || (dossier ? cheminDans(dossier, nom ?? "") : nom);
     filePath = await api.sauvegarderFichier({
       defaultPath,
       filters: [{ name: "Workflow Attic", extensions: ["json"] }],

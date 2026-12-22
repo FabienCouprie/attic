@@ -6,7 +6,7 @@
 // `dessin-sur.ts`. Un premier cas le fait juger l'arbre BRUT de chaque texte hostile, celui que
 // `innerHTML` posait : il doit y trouver une faute, sans quoi le vert des cas suivants ne dirait rien.
 import { describe, expect, it } from "vitest";
-import { BALISES_PERMISES, dessinSur } from "./dessin-sur";
+import { ATTRIBUT_DU_CADRE, BALISES_PERMISES, dessinSur } from "./dessin-sur";
 
 const SVG = "http://www.w3.org/2000/svg";
 const AILLEURS = "https://ailleurs.example/x";
@@ -151,5 +151,101 @@ describe("un dessin reçu", () => {
     expect(dessinSur("").racines).toEqual([]);
     expect(dessinSur("12 notes · 4 mesures").racines).toEqual([]);
     expect(dessinSur("<div><svg></svg></div>").racines).toEqual([]);
+  });
+});
+
+describe("la feuille de style d'un dessin ne vaut que pour lui", () => {
+  // ═══ LE DÉFAUT, RELEVÉ PAR UNE REVUE LE 2026-12-22 ═══
+  //
+  // Une feuille `<style>` gardée valait pour toute la page : celle d'un dessin fabriqué masquait
+  // l'atelier tant que le projet restait ouvert. Elle n'exécutait rien, et c'est pourquoi elle passait.
+  //
+  // LE JUGE EST LE NAVIGATEUR DE JSDOM, ET NON LA LECTURE DE `dessin-sur.ts` : la feuille est posée
+  // dans une page qui porte un atelier témoin, et c'est `getComputedStyle` qui dit si elle l'atteint.
+  // Un premier cas lui fait juger chaque feuille hostile telle qu'elle était posée : il doit voir
+  // l'atelier masqué, sans quoi le vert des suivants ne dirait rien.
+
+  /** Une page : un atelier témoin, et un cadre où un dessin est déjà posé si `dejaPose` le donne. */
+  function page(dejaPose = ""): HTMLElement {
+    document.head.replaceChildren();
+    document.body.innerHTML = `<div id="atelier" class="attic-app"><button class="barre">Lancer</button></div>`
+      + `<div ${ATTRIBUT_DU_CADRE}="">${dejaPose}</div>`;
+    return document.querySelector(".barre") as HTMLElement;
+  }
+  /** La feuille atteint-elle le témoin ? Elle est posée dans l'en-tête, où jsdom l'applique. */
+  function masque(css: string, temoin: HTMLElement): boolean {
+    const feuille = document.createElement("style");
+    feuille.textContent = css;
+    document.head.appendChild(feuille);
+    const cache = [temoin, temoin.parentElement!].some((e) => getComputedStyle(e).display === "none");
+    feuille.remove();
+    return cache;
+  }
+  /** La feuille que le dessin sûr garde d'un dessin d'identifiant `id`, vide s'il l'écarte. */
+  function gardee(css: string, id = "s1"): { css: string; ecartes: string[]; formes: number } {
+    const { racines, ecartes } = dessinSur(`<svg xmlns="${SVG}" id="${id}"><style>${css}</style><g class="tempo"><rect width="1" height="1"/></g></svg>`);
+    return { css: racines[0]?.querySelector("style")?.textContent ?? "", ecartes, formes: racines[0]?.querySelectorAll("g, rect").length ?? 0 };
+  }
+
+  const QUI_MASQUENT: Record<string, string> = {
+    "toute boîte et tout bouton": "div, button { display: none }",
+    "l'atelier par sa classe": ".attic-app { display: none }",
+    "l'atelier par son identifiant": "#atelier { display: none }",
+    "l'atelier, à la suite d'une règle du dessin": "#s1 g.tempo, .attic-app { display: none }",
+    "l'atelier, dans une seconde règle": "#s1 g.tempo { font-weight: bold } body .barre { display: none }",
+  };
+
+  it("LE JUGE VOIT L'ATELIER MASQUÉ par chaque feuille hostile, tant qu'elle est posée telle quelle", () => {
+    const aveugle = Object.entries(QUI_MASQUENT).filter(([, css]) => !masque(css, page())).map(([nom]) => nom);
+    expect(aveugle, "le juge ne voit rien sous ces feuilles : il ne peut pas dire qu'elles sont écartées").toEqual([]);
+  });
+
+  it("AUCUNE FEUILLE GARDÉE N'ATTEINT L'ATELIER, et le reste du dessin est gardé", () => {
+    for (const [nom, css] of Object.entries(QUI_MASQUENT)) {
+      const temoin = page();
+      const g = gardee(css);
+      expect(masque(g.css, temoin), nom).toBe(false);
+      expect(g.ecartes, nom).toEqual(["<style> qui sort de son dessin"]);
+      expect(g.formes, `${nom} : le dessin a perdu ses formes avec sa feuille`).toBe(2);
+    }
+  });
+
+  it("UNE RÈGLE QUI QUITTE LE DESSIN PAR UN VOISIN, OU QUI N'A PAS LA FORME SIMPLE, FAIT ÉCARTER LA FEUILLE", () => {
+    page();
+    for (const css of [
+      "#s1 ~ div { display: none }", "#s1 + div { display: none }", "#s10 g { display: none }", "#S1 g { display: none }",
+      "#s1.x ~ * { display: none }", "#s1 g { :root:has(&) { display: none } }", "#s1 :is(g, body) { display: none }",
+      "#s1 g { content: \"} body { display: none\" }", "#s1 g { color: red } /* } body { display: none } */", "g { color: red }",
+    ]) {
+      expect(gardee(css).ecartes, css).toHaveLength(1);
+      expect(gardee(css).css, css).toBe("");
+    }
+  });
+
+  it("UN IDENTIFIANT QUE LA PAGE PORTE DÉJÀ NE REND PAS À LA FEUILLE CE QUE LE PRÉFIXE LUI RETIRE", () => {
+    const css = "#atelier .barre { display: none }";
+    expect(masque(css, page()), "le juge ne voit rien : le cas ne prouverait rien").toBe(true);
+    const temoin = page();
+    const g = gardee(css, "atelier");
+    expect(masque(g.css, temoin)).toBe(false);
+    expect(g.ecartes).toEqual(["<style> qui sort de son dessin"]);
+  });
+
+  it("MAIS LE MÊME DESSIN DÉJÀ POSÉ NE FAIT PAS ÉCARTER LA FEUILLE DU SECOND : deux gravures du même texte partagent leurs identifiants", () => {
+    page(`<svg xmlns="${SVG}" id="s1"><g class="tempo"></g></svg>`);
+    const g = gardee("#s1 g.tempo { font-weight: bold }");
+    expect(g.ecartes).toEqual([]);
+    expect(g.css).toBe("#s1 g.tempo { font-weight: bold }");
+  });
+
+  it("LES FORMES QUE VEROVIO ÉCRIT RESTENT : la racine seule, un descendant, un enfant, une liste", () => {
+    page();
+    for (const css of ["#s1 { overflow: visible }", "#s1 g.ending, #s1 g.tempo {font-weight:bold;}#s1 path, #s1 rect {stroke:currentColor}", "#s1 > g { fill: currentColor }", "#s1>g{fill:none}"]) {
+      expect(gardee(css), css).toMatchObject({ css, ecartes: [] });
+    }
+    // ET L'IDENTIFIANT D'UNE BALISE INTÉRIEURE VAUT AUSSI, si c'est elle qui contient la feuille.
+    const { racines, ecartes } = dessinSur(`<svg xmlns="${SVG}"><svg id="dedans"><style>#dedans path{stroke:red}</style><path d="M0 0"/></svg><style>#dedans path{stroke:blue}</style></svg>`);
+    expect(Array.from(racines[0].querySelectorAll("style")).map((s) => s.textContent)).toEqual(["#dedans path{stroke:red}"]);
+    expect(ecartes).toEqual(["<style> qui sort de son dessin"]);
   });
 });

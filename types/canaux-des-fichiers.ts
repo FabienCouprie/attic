@@ -71,7 +71,12 @@ export interface CanauxDesFichiers {
   "fichier:lire-plage": (demande: { chemin: string; debut: number; fin: number }) => OctetsRecus | null;
   "fichier:taille": (chemin: string) => number | null;
   "fichier:nature": (chemin: string) => "dossier" | "fichier" | "absent" | null;
-  "mp3:extraire-pochette": (chemin: string) => { ok: true; mime: string; data: string } | { ok: false };
+  /**
+   * `mime` EST LU DANS LES OCTETS DE L'IMAGE, l'un de ces quatre, et jamais dans l'étiquette du MP3, qui est
+   * un texte libre (`electron/type-d-image.cjs`). `data` est l'image en base64.
+   */
+  "mp3:extraire-pochette": (chemin: string) =>
+    { ok: true; mime: "image/jpeg" | "image/png" | "image/gif" | "image/webp"; data: string } | { ok: false };
   /** Rend le chemin écrit. */
   "fichier:ecrire": (demande: { chemin: string; buffer: Octets | string; sansCreerDossier: boolean }) => string | null;
   "fichier:ajouter": (demande: { chemin: string; buffer: Octets }) => string | null;

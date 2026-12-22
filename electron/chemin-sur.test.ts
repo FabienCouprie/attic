@@ -129,6 +129,55 @@ describe("ce que l'ecriture refuse", () => {
     expect(ecritureAutorisee("p.BAT.").ok).toBe(false);
     expect(ecritureAutorisee("").ok).toBe(false);
   });
+
+  // ═══ LE FLUX NTFS, RELEVE PAR UNE REVUE LE 2026-12-22 ═══
+  //
+  // `piege.bat::$DATA` designe le contenu de `piege.bat`, et son extension lue, `.bat::$data`,
+  // n'etait dans aucune liste. MESURE sous Node 26 sur deux volumes NTFS : `copyFileSync` et
+  // `writeFileSync` vers ce nom creent `piege.bat`. La plateforme est nommee dans chaque cas, pour
+  // que la regle soit eprouvee de la meme facon sur la machine de developpement et sur la CI.
+  it("SOUS WINDOWS, UN NOM QUI PORTE « : » NE S'ECRIT PAS : il designe un flux, et `x.bat::$DATA` ecrit `x.bat`", () => {
+    for (const nom of ["D:\\Sons\\piege.bat::$DATA", "D:/Sons/piege.bat::$DATA", "piege.bat::$DATA",
+      "piege.bat::$data  ", "D:\\Sons\\note.txt:cache", "D:\\Sons\\son.wav:Zone.Identifier",
+      "D:\\Sons:flux\\son.wav", "C:piege.bat", "\\\\?\\D:\\Sons\\piege.cmd::$DATA"]) {
+      const v = ecritureAutorisee(nom, "win32");
+      expect(v.ok, nom).toBe(false);
+      expect(v.raison, "un refus muet enverrait chercher la panne ailleurs").toMatch(/flux/);
+    }
+  });
+
+  it("ET LA LETTRE D'UN LECTEUR N'EST PAS UN FLUX : ce que l'application ecrit passe encore", () => {
+    for (const nom of ["D:\\Sons\\son.wav", "d:/Sons/son.wav", "\\\\?\\D:\\Sons\\son.wav",
+      "\\\\serveur\\partage\\son.wav", "son.wav", "C:\\Users\\u\\Documents\\Attic\\projet.json"]) {
+      expect(ecritureAutorisee(nom, "win32").ok, nom).toBe(true);
+    }
+  });
+
+  it("HORS DE WINDOWS, « : » EST UN CARACTERE COMME UN AUTRE, et le refuser casserait un nom legitime", () => {
+    for (const plateforme of ["linux", "darwin"]) {
+      expect(ecritureAutorisee("/home/u/Sons/prise 12:30:05.wav", plateforme).ok, plateforme).toBe(true);
+      // Et la liste de refus y tient toujours : sans flux, l'extension se lit comme avant.
+      expect(ecritureAutorisee("/home/u/Sons/prise 12:30.sh", plateforme).ok, plateforme).toBe(false);
+    }
+  });
+
+  it("SANS PLATEFORME NOMMEE, C'EST CELLE DU PROCESSUS QUI DECIDE", () => {
+    // Hors de Windows, ce nom est celui d'un fichier ordinaire, dont l'extension n'est dans aucune liste.
+    expect(ecritureAutorisee("piege.bat::$DATA").ok, "la plateforme du processus n'a pas ete lue")
+      .toBe(process.platform !== "win32");
+  });
+
+  it("ET CE QUI MANQUAIT A LA LISTE DE REFUS DE L'ECRITURE Y EST", () => {
+    // La liste de l'OUVERTURE est devenue une liste d'autorisation le 2026-10-26 ; celle de
+    // l'ECRITURE etait restee telle quelle, sans ces formes. Une `.dll` posee a cote d'un programme
+    // se charge a sa place ; un `.scf` agit des que l'Explorateur affiche son dossier.
+    for (const nom of ["a.dll", "a.ocx", "b.cpl", "c.msc", "d.chm", "e.scf", "f.inf", "g.settingcontent-ms",
+      "h.appref-ms", "i.application", "j.library-ms", "k.searchConnector-ms", "l.desktop", "M.DLL"]) {
+      const v = ecritureAutorisee(nom, "win32");
+      expect(v.ok, nom).toBe(false);
+      expect(v.raison, nom).toMatch(/executable/);
+    }
+  });
 });
 
 // ═══ LE RELEVE N'EST PAS UNE BARRIERE, ET IL EST INERTE QUAND ON NE LE DEMANDE PAS ═══

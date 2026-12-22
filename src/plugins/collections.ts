@@ -11,6 +11,10 @@ import { estAnnulation } from "../core/annulation";
 import { choixOuiNon } from "../core/oui-non";
 import { renduCooperatif } from "./rendu-cooperatif";
 import { ecrireOuLever } from "./pont-electron";
+// LE FICHIER ÉCRIT PREND LE SÉPARATEUR DU DOSSIER DE SORTIE. Les trois conversions collaient le nom par
+// « \ » écrit en dur : sous Linux et sous macOS, « /home/moi/mp3\a.mp3 » est un seul nom de fichier, et
+// chaque conversion s'écrivait à côté du dossier choisi, sous ce nom (revue du 2026-12-22).
+import { joindre } from "./lotGlobal";
 
 export const fiches: FicheAudio[] = ([
   fiche({
@@ -49,7 +53,7 @@ export const fiches: FicheAudio[] = ([
             decrire(buf, { noeud: "Conversion WAV → MP3", source: f.nom, nomFichier: nomSortie }));
           const arr = await blob.arrayBuffer();
           // UN REFUS LÈVE, et le `catch` le compte parmi les erreurs au lieu de l'annoncer écrit.
-          await ecrireOuLever(window.api, dOut.replace(/\\$/,"")+"\\"+nomSortie, arr);
+          await ecrireOuLever(window.api, joindre(dOut, nomSortie), arr);
           ok++;
         } catch (e: any) {
           err++;
@@ -93,7 +97,7 @@ export const fiches: FicheAudio[] = ([
           const blob = bufferVersWavBlob(buf, undefined, false, { ixml });
           const arr = await blob.arrayBuffer();
           // UN REFUS LÈVE, et le `catch` le compte parmi les erreurs au lieu de l'annoncer écrit.
-          await ecrireOuLever(window.api, dOut.replace(/\\$/,"")+"\\"+nomSortie, arr);
+          await ecrireOuLever(window.api, joindre(dOut, nomSortie), arr);
           ok++;
         } catch (e: any) {
           err++;
@@ -149,7 +153,7 @@ export const fiches: FicheAudio[] = ([
             decrire(buf, { noeud: "Conversion MIDI → MP3", source: f.nom, nomFichier: nomSortie }));
           const arr = await blob.arrayBuffer();
           // UN REFUS LÈVE, et le `catch` le compte parmi les erreurs au lieu de l'annoncer écrit.
-          await ecrireOuLever(window.api, dOut.replace(/\\$/,"")+"\\"+nomSortie, arr);
+          await ecrireOuLever(window.api, joindre(dOut, nomSortie), arr);
           ok++;
         } catch (e: any) {
           if (estAnnulation(e)) throw e;

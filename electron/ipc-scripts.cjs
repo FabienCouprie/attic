@@ -25,7 +25,7 @@ const fs = require("fs");
 const path = require("path");
 const { execSync, execFile } = require("child_process");
 const { inscrireTravail, borneParDelai } = require("./travaux.cjs");
-const { scriptAutorise, autoriserScript, questionPourScript, messageDelaiDepasse } = require("./scripts-autorises.cjs");
+const { scriptAutorise, autoriserScript, inscrireEcritIci, questionPourScript, messageDelaiDepasse } = require("./scripts-autorises.cjs");
 const { infoExecutable } = require("./executables.cjs");
 const { fenetreDe } = require("./fenetres.cjs");
 const { ecrireFichierTemporaire, effacerTemporaire } = require("./temporaires.cjs");
@@ -282,10 +282,13 @@ function installerIpcScripts({
   //
   // SEUL L'ÉDITEUR DE CODE L'EMPRUNTE (`vues-domaine/vues-code.tsx`), avec le script livré par défaut :
   // on ne demande pas à quelqu'un s'il accepte ce qu'il vient de taper. Un script arrivé dans un
-  // fichier n'y passe jamais. Le rendu ne transmet qu'un texte ; l'empreinte est calculée ici.
-  ipcMain.handle("scripts:ecrit-ici", (_event, code) => {
-    if (typeof code !== "string") return { ok: false };
-    return { ok: true, empreinte: autoriserScript(code) };
+  // fichier n'y passe jamais. Le rendu ne transmet que des textes ; l'empreinte est calculée ici.
+  //
+  // `avant` EST LE TEXTE QUE LE SCRIPT REMPLACE : la retouche d'un script reçu, jamais montré, ne
+  // l'inscrit pas, et la boîte se pose au Lancer suivant. Voir `inscrireEcritIci`.
+  ipcMain.handle("scripts:ecrit-ici", (_event, code, avant) => {
+    const empreinte = inscrireEcritIci(code, avant);
+    return empreinte ? { ok: true, empreinte } : { ok: false };
   });
 
   // --- IPC : Exécuter un script Python ---

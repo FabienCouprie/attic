@@ -29,6 +29,19 @@
 // script ecrit ailleurs que dans l'editeur -- dans le champ de l'inspecteur, par exemple -- passe
 // simplement par la premiere porte.
 //
+// ═══ RETOUCHER N'EST PAS ECRIRE, RELEVE PAR UNE REVUE LE 2026-12-22 ═══
+//
+// L'editeur declarait « ecrit ici » TOUT texte qui differait du reglage en place. Un script de trois
+// cents lignes arrive dans un projet recu, dont on corrigeait un chemin a la ligne 3, s'inscrivait
+// donc en entier : deux cent quatre-vingt-dix-neuf lignes que personne n'avait tapees, et que la
+// boite n'avait jamais montrees.
+//
+// LA SECONDE PORTE DEMANDE DONC D'OU VIENT LE TEXTE. `scripts:ecrit-ici` recoit, avec le script, le
+// texte qu'il REMPLACE, et `inscrireEcritIci` n'inscrit que si ce texte d'avant etait lui-meme
+// autorise, ou vide. Une retouche d'un script deja lu ou deja ecrit ici ne demande toujours rien ;
+// celle d'un script recu, jamais montre, laisse la boite se poser une fois, au Lancer suivant, sur le
+// texte entier. Ensuite la chaine tient : chaque etat autorise fait passer le suivant.
+//
 // LA LISTE VIT ICI, sous `userData`, et le rendu n'a aucun canal pour y ecrire autre chose qu'une
 // empreinte calculee par ce processus sur un texte qu'il a recu. Elle est BORNEE : au-dela, la plus
 // ancienne tombe, et un script oublie se redemande.
@@ -114,6 +127,25 @@ function autoriserScript(code) {
 }
 
 /**
+ * Inscrit un script declare « ecrit ici » et rend son empreinte, ou `null` s'il ne l'a pas ete.
+ *
+ * `avant` EST LE TEXTE QUE LE SCRIPT REMPLACE, et c'est lui qui decide : vide, tout le script vient
+ * d'etre tape ; autorise, la personne retouche un texte qu'elle a deja lu ou ecrit. Tout autre texte
+ * d'avant est un script recu que la boite n'a pas montre, et sa retouche ne l'autorise pas.
+ *
+ * UN `avant` ABSENT REFUSE, au lieu de valoir « vide » : un appelant qui oublie de dire d'ou vient
+ * le texte ne passe pas par defaut.
+ *
+ * @param {unknown} code
+ * @param {unknown} avant
+ */
+function inscrireEcritIci(code, avant) {
+  if (typeof code !== "string" || typeof avant !== "string") return null;
+  if (avant.trim() !== "" && !scriptAutorise(avant)) return null;
+  return autoriserScript(code);
+}
+
+/**
  * Le texte de la question posee avant d'executer un script inconnu.
  *
  * LE SCRIPT EST MONTRE, et c'est tout l'objet : une autorisation donnee sans le lire serait le
@@ -170,6 +202,6 @@ function messageDelaiDepasse(langage, delaiMs, en) {
 }
 
 module.exports = {
-  empreinteDuScript, memoriserLesScripts, scriptAutorise, autoriserScript, questionPourScript,
-  messageDelaiDepasse, EMPREINTES_GARDEES, LIGNES_MONTREES,
+  empreinteDuScript, memoriserLesScripts, scriptAutorise, autoriserScript, inscrireEcritIci,
+  questionPourScript, messageDelaiDepasse, EMPREINTES_GARDEES, LIGNES_MONTREES,
 };

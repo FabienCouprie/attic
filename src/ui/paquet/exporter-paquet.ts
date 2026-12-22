@@ -15,6 +15,7 @@ import { mioDuPlafond, plafondDuPaquet } from "./plafond-du-paquet";
 import { telechargerContenu } from "../ecriture-projet";
 import { enregistrerParLeDialogue } from "../enregistrer-par-le-dialogue";
 import { alerter } from "../boite-attic";
+import { cheminDans } from "../dossier-du-projet";
 import type { PontDesFichiers } from "../../../types/canaux-des-fichiers";
 
 /** Ce que l'export lit de l'atelier. */
@@ -78,7 +79,8 @@ export async function exporterPaquet(
   let chemin: string | null = null;
   if (api?.sauvegarderBinaire) {
     const dossier = d.repertoire || (await api.obtenirRepertoireTravail?.()) || "";
-    const defaut = d.currentFilePath ? d.currentFilePath.replace(/\.[^.\\/]*$/, "") + `.${EXTENSION_PAQUET}` : dossier ? `${dossier}\\${nom}` : nom;
+    // LE SÉPARATEUR EST CELUI DU DOSSIER : « \ » écrit en dur donnait, hors de Windows, un nom d'un seul tenant.
+    const defaut = d.currentFilePath ? d.currentFilePath.replace(/\.[^.\\/]*$/, "") + `.${EXTENSION_PAQUET}` : dossier ? cheminDans(dossier, nom) : nom;
     // UN ÉCHEC DE L'ÉCRITURE SE DIT, et rend ce que rend un dialogue fermé (D29-C) : voir
     // `ui/enregistrer-par-le-dialogue.ts`.
     chemin = await enregistrerParLeDialogue(api,
