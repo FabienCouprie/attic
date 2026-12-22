@@ -1,0 +1,320 @@
+{
+  "nodes": [
+    {
+      "id": "note",
+      "type": "atelier",
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "width": 700,
+      "height": 400,
+      "data": {
+        "ficheId": "comment",
+        "parametres": {},
+        "nom": "UN INSTRUMENT PARLE\n\nUn violoncelle joue une mélodie et articule un texte. La mélodie est le début du menuet en sol de Christian Petzold, une octave plus bas que l'original, dans le registre du violoncelle ; une voix parlée la dit à la même hauteur, et c'est d'elle que le violoncelle prend ses mots.\n\nLE CHEMIN. « Dire une mélodie » dit le texte sur la mélodie, et « La voix à la durée du violoncelle » lui donne la durée exacte du violoncelle : sans cela, « Le spectre de la voix » la lirait en boucle. « Aigu relevé à 1 000 Hz » et « Aigu relevé à 2 500 Hz » relèvent l'aigu du violoncelle de 12 dB : un instrument en a peu, et c'est là que s'entendent les consonnes. « Le spectre de la voix » ne laisse passer du violoncelle que ce que la voix contient à chaque instant, et « Le contour de la voix » lui donne les attaques et les silences de la voix.\n\nÀ ÉCOUTER AUSSI : l'aperçu de « Dire une mélodie » donne la voix seule, celui de « La mélodie » le violoncelle seul.\n\nCHANGER LE TEXTE dans « Le texte », une ligne par phrase de la mélodie. CHANGER L'INSTRUMENT par le réglage « Instrument » de « La mélodie » : 71 donne une clarinette.\n\nLES MOTS SE COMPRENNENT MOINS BIEN QUE DANS LA VOIX : le violoncelle n'a pas toutes les fréquences d'une voix, et ce qu'il n'a pas, le filtrage ne peut pas le faire passer.\n\nLE MODÈLE DE LA VOIX, Kokoro, se récupère par l'icône « Récupérer les modèles IA ». Sans lui, il est pris chez Hugging Face au premier usage. La voix se calcule sur le processeur, et son avancement s'affiche sur « Dire une mélodie ».",
+        "nomEn": "AN INSTRUMENT SPEAKS\n\nA cello plays a melody and articulates a text. The melody is the start of Christian Petzold's Minuet in G, one octave lower than the original, in the range of the cello; a speaking voice says it at the same pitch, and the cello takes its words from that voice.\n\nTHE PATH. « Dire une mélodie » says the text on the melody, and « La voix à la durée du violoncelle » gives it the exact duration of the cello: without it, « Le spectre de la voix » would loop it. « Aigu relevé à 1 000 Hz » and « Aigu relevé à 2 500 Hz » raise the treble of the cello by 12 dB: an instrument has little of it, and that is where consonants are heard. « Le spectre de la voix » lets through only what the voice contains at each instant, and « Le contour de la voix » gives the cello the attacks and silences of the voice.\n\nALSO TO HEAR: the preview of « Dire une mélodie » gives the voice alone, the preview of « La mélodie » the cello alone.\n\nCHANGE THE TEXT in « Le texte », one line per phrase of the melody. CHANGE THE INSTRUMENT with the « Instrument » setting of « La mélodie »: 71 gives a clarinet.\n\nTHE WORDS ARE LESS CLEAR THAN IN THE VOICE: the cello does not have all the frequencies of a voice, and what it does not have, the filtering cannot let through.\n\nTHE VOICE MODEL, Kokoro, is fetched with the « Fetch the AI models » icon. Without it, it is taken from Hugging Face on first use. The voice is computed on the processor, and its progress shows on « Dire une mélodie »."
+      }
+    },
+    {
+      "id": "melodie",
+      "type": "atelier",
+      "position": {
+        "x": 40,
+        "y": 520
+      },
+      "data": {
+        "ficheId": "abc-vers-midi",
+        "parametres": {
+          "ABC": "X:1\nT:Menuet en sol\nC:Christian Petzold\nM:3/4\nL:1/8\nQ:1/4=110\nK:G\nD2 G, A, B, C | D2 G,2 G,3/2 z/2 | E2 C D E F | G2 G,2 G,3/2 z/2 |\nC2 D C B, A, | B,2 C B, A, G,/2 z/2 | F,2 G, A, B, G, | A,5 z |\n",
+          "Instrument": 42,
+          "Volume": 80
+        },
+        "nom": "La mélodie"
+      }
+    },
+    {
+      "id": "sequence",
+      "type": "atelier",
+      "position": {
+        "x": 440,
+        "y": 760
+      },
+      "data": {
+        "ficheId": "midi-vers-sequence",
+        "parametres": {},
+        "nom": "La séquence"
+      }
+    },
+    {
+      "id": "texte",
+      "type": "atelier",
+      "position": {
+        "x": 440,
+        "y": 1060
+      },
+      "data": {
+        "ficheId": "source-texte",
+        "parametres": {
+          "Texte": "Écoute bien, je vais te dire un secret,\nle violoncelle a appris à parler.\nIl ne connaît que cette chanson,\nil la joue pour toi ce soir."
+        },
+        "nom": "Le texte"
+      }
+    },
+    {
+      "id": "voix",
+      "type": "atelier",
+      "position": {
+        "x": 840,
+        "y": 880
+      },
+      "data": {
+        "ficheId": "dire-melodie",
+        "parametres": {},
+        "nom": "Dire une mélodie"
+      }
+    },
+    {
+      "id": "aligner",
+      "type": "atelier",
+      "position": {
+        "x": 1240,
+        "y": 760
+      },
+      "data": {
+        "ficheId": "aligneur-piste",
+        "parametres": {
+          "Position": "Après"
+        },
+        "nom": "La voix à la durée du violoncelle"
+      }
+    },
+    {
+      "id": "aigu1",
+      "type": "atelier",
+      "position": {
+        "x": 840,
+        "y": 440
+      },
+      "data": {
+        "ficheId": "egaliseur-parametrique",
+        "parametres": {
+          "Fréquence aiguë": 1000,
+          "Gain aigu": 12
+        },
+        "nom": "Aigu relevé à 1 000 Hz"
+      }
+    },
+    {
+      "id": "aigu2",
+      "type": "atelier",
+      "position": {
+        "x": 1240,
+        "y": 440
+      },
+      "data": {
+        "ficheId": "egaliseur-parametrique",
+        "parametres": {
+          "Fréquence aiguë": 2500,
+          "Gain aigu": 12
+        },
+        "nom": "Aigu relevé à 2 500 Hz"
+      }
+    },
+    {
+      "id": "niveau",
+      "type": "atelier",
+      "position": {
+        "x": 1620,
+        "y": 440
+      },
+      "data": {
+        "ficheId": "normaliseur",
+        "parametres": {
+          "Mode": "Sonie (LUFS)",
+          "Sonie cible": -20,
+          "Plafond": -1
+        },
+        "nom": "Le violoncelle à −20 LUFS"
+      }
+    },
+    {
+      "id": "filtrage",
+      "type": "atelier",
+      "position": {
+        "x": 1960,
+        "y": 600
+      },
+      "data": {
+        "ficheId": "filtrage-spectre",
+        "parametres": {
+          "Profondeur": 100,
+          "Lissage": 100
+        },
+        "nom": "Le spectre de la voix"
+      }
+    },
+    {
+      "id": "enveloppe",
+      "type": "atelier",
+      "position": {
+        "x": 2320,
+        "y": 600
+      },
+      "data": {
+        "ficheId": "transfert-enveloppe",
+        "parametres": {
+          "Résolution": 10,
+          "Aplatir": "Oui",
+          "Plancher": -60,
+          "Mix": 100
+        },
+        "nom": "Le contour de la voix"
+      }
+    },
+    {
+      "id": "parle",
+      "type": "atelier",
+      "position": {
+        "x": 2680,
+        "y": 600
+      },
+      "data": {
+        "ficheId": "normaliseur",
+        "parametres": {
+          "Mode": "Sonie (LUFS)",
+          "Sonie cible": -20,
+          "Plafond": -1
+        },
+        "nom": "Le violoncelle qui parle, à −20 LUFS"
+      }
+    },
+    {
+      "id": "sortie",
+      "type": "atelier",
+      "position": {
+        "x": 3040,
+        "y": 600
+      },
+      "data": {
+        "ficheId": "sortie-audio",
+        "parametres": {},
+        "nom": "Sortie"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "melodie-sequence",
+      "source": "melodie",
+      "target": "sequence",
+      "sourceHandle": "out:1",
+      "targetHandle": "in:0",
+      "type": "arete-personnalisee"
+    },
+    {
+      "id": "sequence-voix",
+      "source": "sequence",
+      "target": "voix",
+      "sourceHandle": "out:0",
+      "targetHandle": "in:0",
+      "type": "arete-personnalisee"
+    },
+    {
+      "id": "texte-voix",
+      "source": "texte",
+      "target": "voix",
+      "sourceHandle": "out:0",
+      "targetHandle": "in:1",
+      "type": "arete-personnalisee"
+    },
+    {
+      "id": "melodie-aligner",
+      "source": "melodie",
+      "target": "aligner",
+      "sourceHandle": "out:0",
+      "targetHandle": "in:0",
+      "type": "arete-personnalisee"
+    },
+    {
+      "id": "voix-aligner",
+      "source": "voix",
+      "target": "aligner",
+      "sourceHandle": "out:0",
+      "targetHandle": "in:1",
+      "type": "arete-personnalisee"
+    },
+    {
+      "id": "melodie-aigu1",
+      "source": "melodie",
+      "target": "aigu1",
+      "sourceHandle": "out:0",
+      "targetHandle": "in:0",
+      "type": "arete-personnalisee"
+    },
+    {
+      "id": "aigu1-aigu2",
+      "source": "aigu1",
+      "target": "aigu2",
+      "sourceHandle": "out:0",
+      "targetHandle": "in:0",
+      "type": "arete-personnalisee"
+    },
+    {
+      "id": "aigu2-niveau",
+      "source": "aigu2",
+      "target": "niveau",
+      "sourceHandle": "out:0",
+      "targetHandle": "in:0",
+      "type": "arete-personnalisee"
+    },
+    {
+      "id": "niveau-filtrage",
+      "source": "niveau",
+      "target": "filtrage",
+      "sourceHandle": "out:0",
+      "targetHandle": "in:0",
+      "type": "arete-personnalisee"
+    },
+    {
+      "id": "aligner-filtrage",
+      "source": "aligner",
+      "target": "filtrage",
+      "sourceHandle": "out:1",
+      "targetHandle": "in:1",
+      "type": "arete-personnalisee"
+    },
+    {
+      "id": "filtrage-enveloppe",
+      "source": "filtrage",
+      "target": "enveloppe",
+      "sourceHandle": "out:0",
+      "targetHandle": "in:0",
+      "type": "arete-personnalisee"
+    },
+    {
+      "id": "aligner-enveloppe",
+      "source": "aligner",
+      "target": "enveloppe",
+      "sourceHandle": "out:1",
+      "targetHandle": "in:1",
+      "type": "arete-personnalisee"
+    },
+    {
+      "id": "enveloppe-parle",
+      "source": "enveloppe",
+      "target": "parle",
+      "sourceHandle": "out:0",
+      "targetHandle": "in:0",
+      "type": "arete-personnalisee"
+    },
+    {
+      "id": "parle-sortie",
+      "source": "parle",
+      "target": "sortie",
+      "sourceHandle": "out:0",
+      "targetHandle": "in:0",
+      "type": "arete-personnalisee"
+    }
+  ]
+}

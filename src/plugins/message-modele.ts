@@ -43,7 +43,7 @@ export const PRENNENT_LEUR_PAQUET: ReadonlySet<string> = new Set([
 
 /** Les nœuds dont le worker prend chez Hugging Face ce que le disque n'a pas. */
 export const SE_RABATTENT_SUR_HUGGING_FACE: ReadonlySet<string> = new Set([
-  "tts-francais", "tts-kokoro", "tts-mms", "tts-speecht5",
+  "tts-francais", "tts-kokoro", "tts-mms", "tts-speecht5", "dire-melodie",
 ]);
 
 /**

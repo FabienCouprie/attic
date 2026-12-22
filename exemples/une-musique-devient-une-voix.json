@@ -1,0 +1,204 @@
+{
+  "nodes": [
+    {
+      "id": "note",
+      "type": "atelier",
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "width": 700,
+      "height": 400,
+      "data": {
+        "ficheId": "comment",
+        "parametres": {},
+        "nom": "UNE MUSIQUE DEVIENT UNE VOIX\n\nUne voix parlée dit un texte sur le rythme et la hauteur d'une mélodie. La mélodie est le début du menuet en sol de Christian Petzold, joué au violon ; la voix le dit une octave plus bas, là où elle parle.\n\nCHANGER LE TEXTE dans « Le texte ». Les silences de la mélodie la séparent en phrases, et chaque ligne du texte va de préférence sur l'une d'elles : le menuet en a quatre, et le texte a quatre lignes. Un texte plus court laisse la musique finir seule ; un texte de plus de huit syllabes par seconde de mélodie est refusé. Le message de « Dire une mélodie » donne le nombre de syllabes, de notes et de phrases dites.\n\nCHANGER LA MÉLODIE dans « La mélodie », en notation ABC : une seule voix, et un silence là où la voix doit respirer.\n\nDEUX RÉGLAGES, sur « Dire une mélodie ». « Rythme de la musique » à 0 % rend à la voix son propre débit : seul le début de chaque phrase reste sur la musique. « Intervalles » resserre l'intonation, et à 0 % la voix dit tout sur une seule hauteur.\n\nLE MÉLANGE. La voix est ramenée à −20 LUFS et le violon à −30, de sorte qu'il reste dessous. Les aperçus de « La mélodie » et de « Dire une mélodie » se jouent aussi l'un sans l'autre.\n\nLE MODÈLE DE LA VOIX, Kokoro, se récupère par l'icône « Récupérer les modèles IA ». Sans lui, il est pris chez Hugging Face au premier usage. La voix se calcule sur le processeur, et son avancement s'affiche sur « Dire une mélodie ».",
+        "nomEn": "MUSIC BECOMES A VOICE\n\nA speaking voice says a text on the rhythm and pitch of a melody. The melody is the start of Christian Petzold's Minuet in G, played on the violin; the voice says it one octave lower, where it speaks.\n\nCHANGE THE TEXT in « Le texte ». The rests of the melody divide it into phrases, and each line of the text preferably goes on one of them: the minuet has four, and the text has four lines. A shorter text lets the music end alone; a text of more than eight syllables per second of melody is refused. The message of « Dire une mélodie » gives the number of syllables, notes and spoken phrases.\n\nCHANGE THE MELODY in « La mélodie », in ABC notation: a single voice, and a rest where the voice should breathe.\n\nTWO SETTINGS, on « Dire une mélodie ». « Rhythm of the music » at 0% gives the voice back its own pace: only the start of each phrase stays on the music. « Intervals » narrows the intonation, and at 0% the voice says everything on a single pitch.\n\nTHE MIX. The voice is brought to −20 LUFS and the violin to −30, so that it stays underneath. The previews of « La mélodie » and « Dire une mélodie » also play one without the other.\n\nTHE VOICE MODEL, Kokoro, is fetched with the « Fetch the AI models » icon. Without it, it is taken from Hugging Face on first use. The voice is computed on the processor, and its progress shows on « Dire une mélodie »."
+      }
+    },
+    {
+      "id": "melodie",
+      "type": "atelier",
+      "position": {
+        "x": 40,
+        "y": 520
+      },
+      "data": {
+        "ficheId": "abc-vers-midi",
+        "parametres": {
+          "ABC": "X:1\nT:Menuet en sol\nC:Christian Petzold\nM:3/4\nL:1/8\nQ:1/4=110\nK:G\nd2 G A B c | d2 G2 G3/2 z/2 | e2 c d e f | g2 G2 G3/2 z/2 |\nc2 d c B A | B2 c B A G/2 z/2 | F2 G A B G | A5 z |\n",
+          "Instrument": 40,
+          "Volume": 80
+        },
+        "nom": "La mélodie"
+      }
+    },
+    {
+      "id": "sequence",
+      "type": "atelier",
+      "position": {
+        "x": 440,
+        "y": 640
+      },
+      "data": {
+        "ficheId": "midi-vers-sequence",
+        "parametres": {},
+        "nom": "La séquence"
+      }
+    },
+    {
+      "id": "texte",
+      "type": "atelier",
+      "position": {
+        "x": 440,
+        "y": 940
+      },
+      "data": {
+        "ficheId": "source-texte",
+        "parametres": {
+          "Texte": "Il pleut sur la ville ce soir,\net les lampes s'allument une à une.\nQuelqu'un rentre chez lui sans se presser,\nen écoutant tomber la pluie."
+        },
+        "nom": "Le texte"
+      }
+    },
+    {
+      "id": "voix",
+      "type": "atelier",
+      "position": {
+        "x": 840,
+        "y": 760
+      },
+      "data": {
+        "ficheId": "dire-melodie",
+        "parametres": {},
+        "nom": "Dire une mélodie"
+      }
+    },
+    {
+      "id": "niveauVoix",
+      "type": "atelier",
+      "position": {
+        "x": 1240,
+        "y": 760
+      },
+      "data": {
+        "ficheId": "normaliseur",
+        "parametres": {
+          "Mode": "Sonie (LUFS)",
+          "Sonie cible": -20,
+          "Plafond": -1
+        },
+        "nom": "La voix à −20 LUFS"
+      }
+    },
+    {
+      "id": "niveauViolon",
+      "type": "atelier",
+      "position": {
+        "x": 1240,
+        "y": 440
+      },
+      "data": {
+        "ficheId": "normaliseur",
+        "parametres": {
+          "Mode": "Sonie (LUFS)",
+          "Sonie cible": -30,
+          "Plafond": -1
+        },
+        "nom": "Le violon à −30 LUFS"
+      }
+    },
+    {
+      "id": "melange",
+      "type": "atelier",
+      "position": {
+        "x": 1620,
+        "y": 600
+      },
+      "data": {
+        "ficheId": "melangeur",
+        "parametres": {},
+        "nom": "Le mélange"
+      }
+    },
+    {
+      "id": "sortie",
+      "type": "atelier",
+      "position": {
+        "x": 1960,
+        "y": 600
+      },
+      "data": {
+        "ficheId": "sortie-audio",
+        "parametres": {},
+        "nom": "Sortie"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "melodie-sequence",
+      "source": "melodie",
+      "target": "sequence",
+      "sourceHandle": "out:1",
+      "targetHandle": "in:0",
+      "type": "arete-personnalisee"
+    },
+    {
+      "id": "sequence-voix",
+      "source": "sequence",
+      "target": "voix",
+      "sourceHandle": "out:0",
+      "targetHandle": "in:0",
+      "type": "arete-personnalisee"
+    },
+    {
+      "id": "texte-voix",
+      "source": "texte",
+      "target": "voix",
+      "sourceHandle": "out:0",
+      "targetHandle": "in:1",
+      "type": "arete-personnalisee"
+    },
+    {
+      "id": "voix-niveauVoix",
+      "source": "voix",
+      "target": "niveauVoix",
+      "sourceHandle": "out:0",
+      "targetHandle": "in:0",
+      "type": "arete-personnalisee"
+    },
+    {
+      "id": "melodie-niveauViolon",
+      "source": "melodie",
+      "target": "niveauViolon",
+      "sourceHandle": "out:0",
+      "targetHandle": "in:0",
+      "type": "arete-personnalisee"
+    },
+    {
+      "id": "niveauVoix-melange",
+      "source": "niveauVoix",
+      "target": "melange",
+      "sourceHandle": "out:0",
+      "targetHandle": "in:0",
+      "type": "arete-personnalisee"
+    },
+    {
+      "id": "niveauViolon-melange",
+      "source": "niveauViolon",
+      "target": "melange",
+      "sourceHandle": "out:0",
+      "targetHandle": "in:0",
+      "type": "arete-personnalisee"
+    },
+    {
+      "id": "melange-sortie",
+      "source": "melange",
+      "target": "sortie",
+      "sourceHandle": "out:0",
+      "targetHandle": "in:0",
+      "type": "arete-personnalisee"
+    }
+  ]
+}

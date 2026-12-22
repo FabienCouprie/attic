@@ -92,8 +92,8 @@ describe("la base que la page transmet", () => {
     expect(vues).toEqual([`attic-res://oonx/kokoro-82m/${MODEL_ID}/config.json`]);
   });
 
-  it("LES DEUX composants la transmettent depuis la page", () => {
-    for (const p of ["src/plugins/tts-kokoro.ts", "src/plugins/tts-francais.ts"]) {
+  it("LES TROIS composants la transmettent depuis la page", () => {
+    for (const p of ["src/plugins/tts-kokoro.ts", "src/plugins/tts-francais.ts", "src/plugins/dire-melodie.ts"]) {
       expect(lire(p), p).toContain('baseMiroir: baseModeleLivre("oonx")');
     }
   });

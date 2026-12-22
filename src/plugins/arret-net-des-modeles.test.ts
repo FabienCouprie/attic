@@ -55,6 +55,8 @@ const anglaisRendu = (m: Poste, w: FauxWorker) => {
 
 interface Cas {
   nom: string; module: () => Promise<{ fiches: unknown }>; id: string; entree?: () => unknown; reglages?: Record<string, string>;
+  /** Les entrées après la première, pour un nœud qui en exige plusieurs. */
+  suite?: unknown[];
   /** Le worker attendu, s'il n'est pas le premier créé ; et ce qu'il faut répondre pour l'atteindre. */
   worker?: string; repondre?: (m: Poste, w: FauxWorker) => void; pret?: boolean;
   /** Ce que le worker a reçu quand le nœud est là où on veut l'arrêter ; sa première demande, sinon. */
@@ -72,6 +74,8 @@ const CAS: Cas[] = [
   { nom: "MMS", module: () => import("./tts"), id: "tts-mms", entree: () => texte },
   { nom: "Kokoro", module: () => import("./tts-kokoro"), id: "tts-kokoro", entree: () => texte },
   { nom: "Kokoro français", module: () => import("./tts-francais"), id: "tts-francais", entree: () => texte },
+  { nom: "Dire une mélodie", module: () => import("./dire-melodie"), id: "dire-melodie",
+    entree: () => ({ notes: [{ note: 55, velocite: 80, debut: 0, fin: 1 }] }), suite: [texte] },
   { nom: "Piper", module: () => import("./tts-piper"), id: "tts-piper", entree: () => texte },
   { nom: "Whisper", module: () => import("./speech-to-text"), id: "whisper-en", entree: son },
   { nom: "Légende d'image", module: () => import("./legende-image"), id: "legende-image", entree: image },
@@ -124,7 +128,7 @@ async function lancer(cas: Cas, signal: AbortSignal, journal: string[] = []) {
   const fiches = (await cas.module()).fiches as { id: string; executer(ctx: unknown): Promise<unknown> }[];
   const fiche = fiches.find((f) => f.id === cas.id);
   if (!fiche) throw new Error(`fiche introuvable : ${cas.id}`);
-  const entrees = cas.entree ? [cas.entree()] : [null];
+  const entrees = cas.entree ? [cas.entree(), ...(cas.suite ?? [])] : [null];
   return Promise.resolve(fiche.executer(ctxDEssai(entrees, cas.reglages ?? {}, { signal, onProgress: (m) => journal.push(m) })));
 }
 

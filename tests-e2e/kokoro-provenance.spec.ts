@@ -29,6 +29,14 @@ const CAS = [
     message: { text: "Hello, this is a test.", voice: "af_heart", speed: 1, requestId: 1 },
     voix: "af_heart",
   },
+  {
+    nom: "sur une mélodie", worker: "src/workers/dire-melodie-worker.ts",
+    message: {
+      requestId: "1", texte: "Bonjour.", duree: 1, rythme: 1, baseMiroir: "/oonx", libelles: { charger: "", dire: "" },
+      notes: [{ debut: 0.2, fin: 0.6, midi: 55 }, { debut: 0.6, fin: 1, midi: 52 }],
+    },
+    voix: "ff_siwis",
+  },
 ];
 
 for (const cas of CAS) {
@@ -62,7 +70,7 @@ for (const cas of CAS) {
         worker.onmessage = (e) => {
           if (e.data?.type === "done") {
             clearTimeout(fin); worker.terminate();
-            resolve({ ok: true, msg: "ok", n: e.data.length });
+            resolve({ ok: true, msg: "ok", n: e.data.length ?? e.data.resultat?.son?.length });
           } else if (e.data?.type === "error") {
             clearTimeout(fin); worker.terminate();
             resolve({ ok: false, msg: e.data.msg });

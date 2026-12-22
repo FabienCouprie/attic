@@ -3284,6 +3284,20 @@
     {"nom":"Plage haute","type":"nombre","defaut":160,"min":80,"max":240}
    ]
   },
+  "dire-melodie": {
+   "version": 1,
+   "entrees": [
+    {"nom":"Séquence","type":"sequence"},
+    {"nom":"Texte","type":"texte"}
+   ],
+   "sorties": [
+    {"nom":"Audio","type":"audio","sousType":"mono"}
+   ],
+   "reglages": [
+    {"nom":"Rythme de la musique","type":"curseur","defaut":100,"min":0,"max":100,"unite":"%"},
+    {"nom":"Intervalles","type":"curseur","defaut":100,"min":0,"max":100,"unite":"%"}
+   ]
+  },
   "distance-conduite-voix": {
    "version": 1,
    "entrees": [

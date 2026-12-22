@@ -131,6 +131,9 @@ type Empreinte = { lecteurs: Record<string, MesureLecteur>; erreurs: string[] };
 const HORS_DE_PORTEE: Record<string, string> = {
   "entree-audio": "attend un fichier de l'utilisateur par « entree-audio »",
   apprentissage: "se calcule sur une carte graphique par « apprentissage »",
+  // La passe de nuit ne pose pas le modèle Kokoro, et le prendre chez Hugging Face ferait dépendre
+  // la base du réseau.
+  "dire-melodie": "prend le modèle Kokoro, que la passe de nuit n'a pas, par « dire-melodie »",
 };
 
 /**

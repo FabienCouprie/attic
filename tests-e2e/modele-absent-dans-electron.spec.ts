@@ -24,7 +24,7 @@ const ICONE = "« Récupérer les modèles IA »";
 const ARCHIVE_VOSK = join(RACINE, "public", "oonx", "vosk-model-small-fr-0.22.tar.gz");
 
 /** Chaque nœud, et la source de chacune de ses entrées. */
-const NOEUDS: Record<string, ("son" | "texte")[]> = {
+const NOEUDS: Record<string, ("son" | "texte" | "sequence")[]> = {
   "vosk-asr": ["son"], "sous-titres-srt": ["son"], "parole-vers-sequence": ["son"], "couper-aux-mots": ["son"],
   "whisper-en": ["son"], "sherpa-asr": ["son"], "qwen3-asr": ["son"], "transcrire": ["son"], "dater-les-mots": ["son"],
   "aligner-texte": ["son", "texte"], "qui-parle-quand": ["son"], "decrire-audio": ["son"], "transcription-midi": ["son"],
@@ -32,6 +32,7 @@ const NOEUDS: Record<string, ("son" | "texte")[]> = {
   "ddsp-tone-transfer": ["son"], "score-esthetique": ["son"], "comparaison-esthetique": ["son", "son"],
   "cloner-voix": ["son", "texte"], "convertir-voix": ["son", "son"],
   "tts-kokoro": ["texte"], "tts-francais": ["texte"], "tts-mms": ["texte"], "tts-speecht5": ["texte"],
+  "dire-melodie": ["sequence", "texte"],
   "ecrire-chanson": ["texte"], "planifier-chanson": ["texte"], "rendre-chanson": ["texte"], "texte-image": ["texte"],
   "magenta-improvisation": [], "magenta-drums": [],
 };
@@ -40,15 +41,20 @@ const noeud = (ficheId: string, rang: number, parametres: Record<string, unknown
   ({ id: ficheId, type: "atelier", position: { x: 400 * (1 + (rang % 8)), y: 320 * Math.floor(rang / 8) }, data: { ficheId, parametres } });
 
 function graphe(ids: string[]) {
-  const source = { son: "generateur-frequence", texte: "source-texte" };
+  const source = { son: "generateur-frequence", texte: "source-texte", sequence: "midi-vers-sequence" };
   return {
     nodes: [
       { ...noeud(source.son, 0), position: { x: 0, y: 0 } },
       { ...noeud(source.texte, 0, { Texte: "Bonjour." }), position: { x: 0, y: 320 } },
+      { ...noeud("abc-vers-midi", 0, { ABC: "X:1\nM:4/4\nL:1/4\nQ:1/4=100\nK:C\nC D |" }), position: { x: 0, y: 640 } },
+      { ...noeud(source.sequence, 0), position: { x: 0, y: 960 } },
       ...ids.map((id, i) => noeud(id, i)),
     ],
-    edges: ids.flatMap((id) => NOEUDS[id].map((sorte, i) =>
-      ({ id: `${id}-${i}`, source: source[sorte], target: id, sourceHandle: "out:0", targetHandle: `in:${i}` }))),
+    edges: [
+      { id: "melodie", source: "abc-vers-midi", target: source.sequence, sourceHandle: "out:1", targetHandle: "in:0" },
+      ...ids.flatMap((id) => NOEUDS[id].map((sorte, i) =>
+        ({ id: `${id}-${i}`, source: source[sorte], target: id, sourceHandle: "out:0", targetHandle: `in:${i}` }))),
+    ],
   };
 }
 

@@ -151,6 +151,7 @@ const ALIAS_MANUELS: { ficheId: string; mots: string[]; category: Category }[] =
   { ficheId: "tts-mms", mots: ["mms", "mms tts", "multilingue tts"], category: "texte" },
   { ficheId: "tts-kokoro", mots: ["kokoro", "kokoro tts", "text to speech"], category: "texte" },
   { ficheId: "tts-francais", mots: ["voix française", "français tts", "french tts", "kokoro français", "kokoro french", "siwis"], category: "texte" },
+  { ficheId: "dire-melodie", mots: ["dire une mélodie", "speak a melody", "voix parlée sur une mélodie", "spoken melody"], category: "texte" },
   { ficheId: "whisper-en", mots: ["whisper", "transcription", "speech to text", "asr"], category: "texte" },
   { ficheId: "sherpa-asr", mots: ["sherpa", "sherpa asr", "speech to text", "asr", "transcription"], category: "texte" },
   { ficheId: "traduction-opus", mots: ["traduction", "translate", "opus", "translator"], category: "texte" },
