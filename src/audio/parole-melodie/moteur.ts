@@ -124,7 +124,10 @@ export async function direSurMelodie(
     const signes = ["$", ...phrase.ipa, "$"];
     const rang = Math.min(Math.max(signes.length - 2, 0), p.voix.length / 256 - 1);
     const style = reel(p.voix.slice(256 * rang, 256 * (rang + 1)), [1, 256]);
-    const ids = new ort.Tensor("int64", BigInt64Array.from(signes, (c) => BigInt(p.signes[c] ?? 0)), [1, signes.length]);
+    // EN BOUCLE, et non par `from` avec une fonction (`audio/boucle-de-tableau.ts`).
+    const rangs = new BigInt64Array(signes.length);
+    for (const [j, c] of signes.entries()) rangs[j] = BigInt(p.signes[c] ?? 0);
+    const ids = new ort.Tensor("int64", rangs, [1, signes.length]);
     const r = await durees.run({ input_ids: ids, style, speed: reel(Float32Array.of(1), [1]) });
     parties.push({ phrase, ids, style, etats: r[T.etats], noyau: noyaux(signes), naturelles: Array.from(r[T.durees].data as Float32Array) });
   }
