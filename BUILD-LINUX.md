@@ -234,6 +234,10 @@ contenu de l'archive (exécutable seul, ou avec ses `.so`) non plus — il donne
 de l'entrée. Le format `.tar.gz` demande le second chemin de dépliage, par `tar`, de `recupererAmont`
 (`scripts/outils-natifs.cjs`).
 
+**Dépassé** : aucune archive de l'amont n'est plus prise, ni sous Linux (§ 5.6) ni, depuis le
+2026-12-21, sous Windows. Celle de Windows employait l'AVX-512 et mourait sur un i7-10875H ; elle
+est remplacée par la même compilation « toutes variantes » que sous Linux (`bin/audiocpp/README.md`).
+
 ### 5.4 stable-diffusion.cpp
 
 L'amont publie pour `master-1017-be48649` :

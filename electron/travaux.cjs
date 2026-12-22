@@ -48,7 +48,14 @@
 //
 // Sous Windows, `kill()` termine le processus direct et lui seul : un script Python qui lance ses
 // propres sous-processus les laissait vivre, la carte graphique avec. `taskkill /T /F` emporte
-// l arbre. Ailleurs, `kill()` suffit au cas present, aucun lanceur ne passant par un shell.
+// l arbre.
+//
+// AILLEURS AUSSI, ET CE FICHIER DISAIT LE CONTRAIRE (releve par une revue le 2026-12-22). Il ecrivait
+// que « `kill()` suffit, aucun lanceur ne passant par un shell » : la raison vaut pour les moteurs, et
+// non pour un script Python ou Julia, qui lance ce qu il veut. Sous Linux et sous macOS, un signal
+// n atteint que le processus qu il nomme : « Arreter », le delai depasse et la sortie laissaient donc
+// vivre les sous-processus d un script, que rien ne rattachait plus a Attic. L arbre se lit dans
+// `ps`, comme `taskkill /T` le lit sous Windows : voir `descendantsDe`.
 //
 // LE TELECHARGEMENT LANCE DU PANNEAU DES MODELES GARDE LE SIEN, `modeles:annuler`. Celui qu un
 // moteur lance pour prendre son modele s inscrit ici, sans processus a tuer : son `kill` coupe la
@@ -64,6 +71,7 @@
 // `src/plugins/arret-des-travaux.test.ts` du cote du rendu.
 const { spawn, execFile } = require("child_process");
 const { AsyncLocalStorage } = require("async_hooks");
+const { journalDeFin } = require("./instruction-absente.cjs");
 
 /**
  * Un enfant qu'on peut tuer. Un calcul des moteurs ONNX n'a pas de `pid` à lui : son `kill` décide s'il faut
@@ -154,8 +162,55 @@ function vise(enfant, proprietaire) {
 }
 
 /**
- * Tue l enfant et, sous Windows, tout ce qu il a engendre. La promesse est tenue quand `taskkill` a
- * fini : la sortie l attend (voir `arreterALaSortie`). Elle n est jamais rompue.
+ * Les descendants de `racine` dans la table que rend `ps -A -o pid= -o ppid=`, les plus proches d abord.
+ *
+ * LA TABLE EST CELLE DE `ps`, MESUREE LE 2026-12-22 sous Ubuntu (procps-ng 4.0.4) : une ligne par processus,
+ * son numero puis celui de son parent, cadres a droite par des espaces, sans entete. Les DEUX `-o` sont la
+ * forme de POSIX : apres « = », le texte d entete court jusqu a la fin de l argument, et `-o pid=,ppid=`
+ * ne rendrait qu une colonne sous macOS (ce dernier point est lu dans la norme, non mesure).
+ *
+ * NI LE NUMERO 0, NI LE 1, NI CELUI D ATTIC NE SONT JAMAIS RENDUS, quoi que dise la table : un signal envoye
+ * au numero 0 atteint tout le groupe de celui qui l envoie, Attic compris.
+ *
+ * @param {string} table
+ * @param {number} racine
+ * @returns {number[]}
+ */
+function descendantsDe(table, racine) {
+  /** @type {Map<number, number[]>} */
+  const enfantsDe = new Map();
+  for (const ligne of String(table).split(/\r?\n/)) {
+    const m = /^\s*(\d+)\s+(\d+)\s*$/.exec(ligne);
+    if (!m) continue;
+    const pid = Number(m[1]);
+    const parent = Number(m[2]);
+    if (pid <= 1 || pid === process.pid) continue;
+    const freres = enfantsDe.get(parent);
+    if (freres) freres.push(pid); else enfantsDe.set(parent, [pid]);
+  }
+  /** @type {number[]} */
+  const trouves = [];
+  // `vus` ARRETE UNE TABLE QUI BOUCLE : un numero repris entre deux lignes ne fait pas tourner sans fin.
+  const vus = new Set([racine]);
+  const aLire = [racine];
+  for (let i = 0; i < aLire.length; i++) {
+    for (const pid of enfantsDe.get(aLire[i]) ?? []) {
+      if (vus.has(pid)) continue;
+      vus.add(pid);
+      trouves.push(pid);
+      aLire.push(pid);
+    }
+  }
+  return trouves;
+}
+
+/**
+ * Tue l enfant et tout ce qu il a engendre. La promesse est tenue quand `taskkill`, ou `ps` hors de
+ * Windows, a fini : la sortie l attend (voir `arreterALaSortie`). Elle n est jamais rompue.
+ *
+ * HORS DE WINDOWS, LA TABLE SE LIT AVANT DE TUER : un processus dont le parent est mort est rattache
+ * au numero 1, et plus rien ne dit de qui il descendait. L enfant recoit ensuite le signal qu il
+ * recevait deja, puis chacun de ses descendants le meme, `SIGTERM`.
  *
  * @param {Enfant} enfant
  * @returns {Promise<void>}
@@ -168,6 +223,18 @@ function tuerArbre(enfant) {
           // UN REFUS DE TASKKILL NE LAISSE PAS L ENFANT VIVANT : on retombe sur `kill`, qui atteint au
           // moins le processus direct.
           if (err) { try { enfant.kill(); } catch { /* deja mort */ } }
+          fini();
+        });
+        return;
+      }
+      if (enfant.pid) {
+        const racine = enfant.pid;
+        execFile("ps", ["-A", "-o", "pid=", "-o", "ppid="], { timeout: 2000 }, (err, table) => {
+          // UN `ps` ABSENT OU MUET NE LAISSE PAS L ENFANT VIVANT : il meurt comme avant, seul.
+          try { enfant.kill(); } catch { /* deja mort */ }
+          for (const pid of err ? [] : descendantsDe(String(table), racine)) {
+            try { process.kill(pid, "SIGTERM"); } catch { /* deja mort */ }
+          }
           fini();
         });
         return;
@@ -254,9 +321,11 @@ function lancerTravail(binaire, args, surLigne, { separateur = /\r?\n/ } = {}) {
       enCours.delete(enfant);
       resoudre({ code: -1, journal: `${journal}\n${e.message}` });
     });
-    enfant.on("close", (code) => {
+    // LE SIGNAL COMPTE AUTANT QUE LE CODE : sous Linux, une instruction absente du processeur tue par
+    // `SIGILL`, et le code est `null`. Voir `instruction-absente.cjs`.
+    enfant.on("close", (code, signal) => {
       enCours.delete(enfant);
-      resoudre({ code, journal });
+      resoudre({ code, journal: journalDeFin(binaire, { code, signal, journal }) });
     });
   });
 }
@@ -383,5 +452,5 @@ function borneParDelai(enfant, delaiMs) {
 module.exports = {
   lancerTravail, inscrireTravail, aChaqueAnnulation, annulerLesTravaux, travauxEnCours, avecProprietaire,
   proprietaireCourant, pagePartie,
-  arreterTousLesTravaux, arreterALaSortie, arreterAvecLaPage, borneParDelai,
+  arreterTousLesTravaux, arreterALaSortie, arreterAvecLaPage, borneParDelai, descendantsDe,
 };

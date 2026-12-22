@@ -286,7 +286,7 @@ export const fiches = ([
   fiche({
     id: "inserer-midi-midigenai",
     nom: "Insérer dans un MIDI (midigenai)", nomEn: "Insert into a MIDI (midigenai)",
-    nomDicte: "reecrire des mesures", nomDicteEn: "rewrite bars",
+    nomDicte: "réécrire des mesures", nomDicteEn: "rewrite bars",
     univers: "Entrées", famille: "Gen AI midi (midigenai)",
     resume: "Remplace quelques mesures d'un morceau MIDI par une version neuve écrite avec midigenai.",
     resumeEn: "Replaces a few bars of a MIDI piece with a new version written by midigenai.",

@@ -1,0 +1,17 @@
+/* ui/ports-vues.css — La place d'une vue en face d'un port de sortie (`ColonnePorts.tsx`).
+
+   LES POIGNÉES NE BOUGENT PAS, et c'est la contrainte : un câble s'y accroche. La colonne prend la largeur
+   que les entrées laissent, et rien de plus ; la ligne garde sa hauteur, la vue y étant posée hors du flux.
+   Les noms restent alignés à droite, et les vues commencent et finissent toutes au même endroit, pour
+   que deux d'entre elles se comparent d'un coup d'œil : c'est ce que la sous-grille fait. */
+.attic-node-ports-col.avec-vues {
+  flex: 1 1 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start;
+}
+.attic-node-ports-col.avec-vues > .attic-node-port {
+  display: grid; grid-column: 1 / -1; grid-template-columns: subgrid;
+}
+.attic-node-ports-col.avec-vues .attic-node-port-label { grid-column: 2; justify-self: end; }
+.attic-node-ports-col.avec-vues > .attic-node-ports-plus { grid-column: 1 / -1; justify-self: end; }
+.attic-node-port-vue { grid-column: 1; align-self: stretch; position: relative; min-width: 0; margin: -1px 0; }
+/* La vue est tombée : un signe à sa place, son message au survol. */
+.attic-node-port-vue-tombee { position: absolute; right: 0; font-size: 10px; font-weight: 700; color: var(--arret); }

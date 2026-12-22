@@ -278,6 +278,15 @@ The Listening Point needs none of them. Add them only if relevant:
   node does not add a second player. Then `npm run docs:interface`.
   (This is the UI extension point — cf. PORTING-A-DOMAIN.md §6.)
 
+- **View beside each output port** — the same declaration with `position: "sortie"`. The view is
+  rendered once per output port, left of the port name, and receives the port index as `rang`. It
+  fills the row and never makes it taller (`src/ui/ports-vues.css`), so the handles stay in place.
+  A node with several audio outputs gets a small waveform per output in two steps: its executor
+  returns `affichage: { apercus: await apercusDeSorties(input, valeurs) }`
+  ([`src/audio/apercu-de-sorties.ts`](src/audio/apercu-de-sorties.ts), one scale for all outputs),
+  and its id joins the `ApercuDeSortie` entry of `vues.tsx`. Such a view is shown as soon as the
+  node finishes, and cleared as soon as it starts again.
+
 - **New flow type** (port of a new type) — register it in
   [`src/audio/adaptateur.ts`](src/audio/adaptateur.ts):
   `registre.enregistrerTypeFlux({ id: "mon-flux", couleur: "#…", libelle: "…" })`, with a `forme`

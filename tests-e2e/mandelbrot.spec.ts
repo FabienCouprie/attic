@@ -42,8 +42,16 @@ test.describe("mappeur Mandelbrot, dans l'application", () => {
 
   test("LE TIMBRE CHANGE LE SON", async ({ browser }) => {
     test.setTimeout(120000);
-    const douce = await rendre(await browser.newPage(), { Timbre: "douce" });
-    const perc = await rendre(await browser.newPage(), { Timbre: "percutante" });
+    // CHAQUE PAGE SE FERME APRÈS SON RENDU (N23-A, 2026-12-22). Laissées ouvertes, les deux vivaient,
+    // Attic dedans, jusqu'à la fin du worker : et Playwright photographie le plus ancien contexte
+    // ouvert, si bien que l'instantané de `meta-ungroup:285`, tombé le 2026-12-21, montrait ce
+    // Mandelbrot et non sa page.
+    const surUnePageNeuve = async (parametres: Record<string, unknown>) => {
+      const page = await browser.newPage();
+      try { return await rendre(page, parametres); } finally { await page.close(); }
+    };
+    const douce = await surUnePageNeuve({ Timbre: "douce" });
+    const perc = await surUnePageNeuve({ Timbre: "percutante" });
     const ecart = Math.max(...douce.empreinte.map((v: number, i: number) => Math.abs(v - perc.empreinte[i])));
     console.log("écart douce / percutante :", ecart);
     expect(ecart).toBeGreaterThan(0.01);

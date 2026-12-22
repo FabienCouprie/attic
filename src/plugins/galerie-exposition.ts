@@ -76,9 +76,13 @@ function genererGalerieHTML(titre: string, pistes: { nom: string; url: string; i
       return `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}`;
     })();
     const nomPiste = p.nom.replace(/\.mp3$/i, "");
+    // L'ADRESSE DE LA POCHETTE EST ÉCHAPPÉE COMME LES AUTRES ATTRIBUTS. C'était le seul qui ne l'était
+    // pas, et son type MIME venait de l'étiquette du MP3 : un type déclaré `x" onerror="…` fermait
+    // l'attribut, et la page écrite portait un script (revue du 2026-12-22). Le processus principal
+    // ne rend plus qu'un type lu dans les octets de l'image ; cette page n'a pas à s'y fier.
     return `
     <div class="card">
-      <div class="card-cover"><img src="${coverSrc}" alt="${esc(nomPiste)}" width="200" height="200"/></div>
+      <div class="card-cover"><img src="${esc(coverSrc)}" alt="${esc(nomPiste)}" width="200" height="200"/></div>
       <div class="card-body">
         <div class="card-num">${(i + 1).toString().padStart(2, "0")}</div>
         <div class="card-title">${esc(nomPiste)}</div>

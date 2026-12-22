@@ -4,7 +4,853 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ## [Unreleased]
 
+## [6.0.0] — 2026-12-22
+
+**COMPOSER PAR STYLES, ENTRAÎNER SON PROPRE MODÈLE MIDI, ET DES BOUCLES SUR TOUS LES TYPES.** Attic compose un morceau entier à la SoundHelix, par styles, et le joue par ses synthés, sa batterie synthétisée et des presets SoundFont faits de ses propres sons. Il compose un MIDI depuis une description (text2midi), le continue et l'accompagne (SkyTNT, midigenai), et entraîne un modèle MIDI de zéro dans l'application. « Chanter une mélodie » chante une séquence et ses paroles. Les boucles de graphe portent l'audio, le MIDI et les séquences. Le pont avec le processus principal est typé de bout en bout. Le catalogue compte 600 composants. L'installeur Windows et l'AppImage Linux sortent ensemble.
+
 ### Added
+
+- **TROIS DOCUMENTS À LA RACINE DU DÉPÔT.** Demande de Fabien du 2026-12-22 (« Ces trois documents
+  iront sur Git hub à la racine »).
+  - **`Apprendre-a-composer-du-MIDI-sur-une-carte-grand-public.pdf`** : l'article qui rend compte
+    de l'apprentissage de modèles de composition MIDI dans Attic, sur une carte graphique de 6 Go.
+    Le nom est écrit sans espace ni accent, comme tous les fichiers du dépôt ; le contenu est
+    celui du document remis, octet pour octet.
+  - **`attic_couches_de_la_page.svg`** : les couches du code de la page, de l'interface aux
+    workers de calcul.
+  - **`attic_processus_et_frontieres.svg`** : le processus principal, le pont et la page de
+    l'atelier, avec ce que chacun atteint.
+  - **`.gitattributes`** déclare `*.pdf` binaire, comme les autres extensions binaires du dépôt.
+
+- **CHANGER LE DOSSIER DES MODÈLES NE LES PERD PLUS : UN BOUTON « DÉPLACER » LES AMÈNE.** Décision de Fabien du
+  2026-12-21 (« bouton déplacer »). Passer `dossierModeles` d'un dossier à un autre dans `config.json`, ou revenir
+  au défaut, ne déplaçait rien et n'écrivait rien : Attic ne trouvait plus ses modèles et proposait de les
+  télécharger une seconde fois.
+  - **Attic retient le dossier qu'il sert**, dans `dossier-des-modeles.json`, à côté de `config.json`. Quand des
+    modèles sont restés dans un dossier d'avant, l'icône « Récupérer les modèles IA » porte une flèche ; la tête de
+    son panneau et le journal nomment l'ancien dossier, le nouveau et le poids.
+  - **« Déplacer » les amène**, avec son avancement et un bouton pour l'interrompre. Sur un même disque, ce sont des
+    renommages. D'un disque à l'autre, chaque fichier est copié, sa taille vérifiée, puis il s'efface de l'ancien ;
+    sans la place qu'il faut, la copie est refusée avant de commencer.
+  - **Rien ne se perd** : aucun fichier n'est écrasé, un dossier choisi garde ce qui n'est pas à Attic, et un
+    déplacement interrompu laisse chaque modèle entier d'un côté ou de l'autre.
+  - **Quand le nouveau dossier est sur un autre disque que le profil**, l'ancien sert encore, comme avant, et le même
+    bouton fait la copie. Le nouveau sert dès qu'elle est entière, sans relancer.
+  - **En développement**, le dossier de l'application installée n'est jamais proposé.
+  - **Limite** : un changement fait avant le premier lancement de cette version ne se voit pas.
+  - **Gardes** : `electron/dossier-des-modeles.test.ts`, dix-neuf cas sur de vrais dossiers ;
+    `src/ui/etat-modeles.test.ts` et `src/ui/echecs-dits-a-leur-place.test.ts` pour le panneau ;
+    `tests-e2e/dossier-modeles-dans-electron.spec.ts`, où le bouton est cliqué dans l'application construite, une
+    fois sur un même disque et une fois de C: vers E:.
+
+- **ON ENTRAÎNE SON PROPRE MODÈLE MIDI DANS L'APPLICATION, DE ZÉRO, PAR DES COMPOSANTS.** Demande de Fabien du
+  2026-12-21 (« Il s'agit de donner à un utilisateur le moyen d'entraîner son modèle », puis « ok lance la
+  réalisation »). Onze composants neufs, dans « Autres et lab », menu « Générateur de modèle ».
+  - **Le corpus** : « Corpus d'exercice » fabrique des pièces par des règles, avec leur genre et trois phrases qui les
+    demandent ; « Lire un corpus étiqueté » et « Écrire un corpus étiqueté » échangent un dossier fait d'une table
+    lisible, `pieces.tsv`, et de fichiers MIDI ; « Réunir des corpus » en joint jusqu'à huit ; « Décrire un corpus »
+    lit dans les notes le tempo, la mesure, le mode, l'instrument et la batterie, et compte ce que le corpus contient.
+  - **Le partage est à l'écran** : « Partager un corpus » rend trois câbles, « Apprentissage », « Validation » et
+    « Test », et montre ce que chaque part contient. Les versions d'une même œuvre ne se séparent pas.
+  - **« Modèle à blanc » ne sait rien, et le reste.** « Apprentissage » en prend une copie, l'entraîne et l'enregistre
+    sous le nom donné : autant de noms, autant de modèles, dans `modeles-midi`, sous le répertoire de travail. Un
+    modèle appris peut servir de départ à un autre.
+  - **Les deux courbes se dessinent pendant le calcul**, apprentissage et validation. « Arrêter » garde ce qui est
+    appris, et le lancement suivant reprend au même pas ; l'apprentissage s'arrête de lui-même quand la validation
+    remonte.
+  - **« Éprouver un modèle »** lui donne les demandes de la part « Test », qu'il n'a jamais lue, et compte ce que ses
+    notes tiennent, étiquette par étiquette, à côté de ce que le hasard tiendrait. **« Composer avec un modèle »** rend
+    un MIDI d'après une demande en mots, et met côte à côte ce qui est demandé, compris et joué. **« Modèle appris »**
+    reprend un modèle du disque.
+  - **L'exemple « Mon premier modèle »** porte toute la démarche, de la fabrication du corpus à la pièce composée.
+  - **Le calcul se fait sur la carte graphique**, par un moteur WebGPU écrit pour cela, sans dépendance neuve ; composer
+    se fait sur le processeur.
+  - **Mesuré** sur une RTX 2060, 1 500 pièces d'exercice et un modèle moyen de 1,9 million de poids : six passes en
+    135 s, 58 demandes sur 60 tenues en entier ; quatre passes, de 26 à 53 selon le taux
+    d'apprentissage, le mode étant ce qui s'apprend en dernier.
+  - **Gardes** : `tests-e2e/apprentissage-moteur.spec.ts` compare la perte de la carte à celle du processeur, et chaque
+    gradient à la pente mesurée ; `tests-e2e/composer-modele-dans-application.spec.ts` compare l'ouvrier au calcul dans
+    le fil, à l'octet ; `tests-e2e/modele-midi-dans-application.spec.ts` joue l'exemple entier, l'arrêt et la reprise
+    dans Electron ; les essais de `audio/apprentissage/`, `plugins/corpus-etiquete.test.ts`,
+    `plugins/modele-apprentissage.test.ts` et `plugins/modele-usage.test.ts` tiennent le reste.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans rien de neuf ; passe complète de Vitest, 17 964 cas verts et un
+    fichier, `electron/chemin-de-modele.test.ts`, faute d'une ressource que cet arbre n'a pas, vert une fois posée.
+    Dans Electron : l'exemple entier (59 demandes sur 60), sa relecture au lancement suivant, l'arrêt et la reprise, et
+    le même graphe sur 60 pièces et 200 passes, où la validation remonte et arrête le calcul.
+
+- **UN COMPOSANT PEUT MONTRER CE QU'IL CALCULE PENDANT QU'IL CALCULE.** `ctx.montrer(donnees)` envoie à la vue du nœud
+  ce qu'elle dessine en route (événement `enDirect` du moteur, `ui/en-direct.ts`) ; le résultat le remplace à la fin.
+
+- **« HARMONIE PAR MOTIFS » A UN RÉGLAGE « DIVISION DU TEMPS », QUI ÉCRIT LE 6/8 ET LE 12/8.** À Binaire, le défaut, le
+  temps est une noire, et le fichier rendu est celui d'avant, à l'octet près. À Ternaire, le temps est une noire pointée :
+  deux temps s'écrivent 6/8, trois 9/8, quatre 12/8, et une grille qui n'est pas un multiple de trois est triplée. Les voix,
+  la batterie et la matrice qui relisent l'harmonie y retrouvent leurs temps. Voir « Fixed ».
+
+- **LE SÉPARATEUR IA MONTRE CE QUE CONTIENT CHACUNE DE SES SORTIES.** Demande de Fabien du 2026-12-21
+  (« sur le composant Séparateur IA, mettre une waveform sommaire en face de chaque sortie sur le
+  composant. Cela nous servira à savoir à l'avance si les sorties contiennent quelque chose
+  d'intéressant »). Une petite forme d'onde paraît en face de chaque port de sortie à la fin de la
+  séparation, sans rien brancher ni écouter ; le survol donne la crête en décibels.
+  - **L'échelle est commune aux six sorties**, prise sur la plus forte crête du calcul, entrée comprise, et
+    la hauteur suit la racine carrée du niveau. Une piste à −30 dB garde trois pixels sur seize, un résidu
+    à −50 dB n'est plus qu'un trait. En échelle droite, la première disparaissait ; ramenées chacune à sa
+    propre crête, toutes les pistes auraient paru pleines.
+  - **Quatre états ne se confondent pas** : rien avant le calcul ; une onde ; un trait gris pour une sortie
+    calculée et muette ; « non calculée » pour celle que le modèle choisi ne rend pas.
+  - **Un ancien résultat ne passe pas pour le neuf.** L'aperçu part dès que le réglage change ou que le nœud
+    repart, et un calcul arrêté en route n'en laisse aucun. Il paraît dès que la séparation finit, sans
+    attendre la fin de la chaîne, puisqu'il sert à choisir quoi brancher.
+  - **La couleur est celle du thème**, demandée par Fabien le même jour (« les formes d'ondes en bleu clair
+    pour respecter le thème ») : le bleu clair du plan technique, le mauve du violet.
+  - **Les poignées ne bougent pas** : mesurées au même endroit avec et sans les vues, sur un nœud de 240 et
+    de 200 pixels. La taille du nœud ne change pas.
+  - **Le calcul se fait une fois, à la fin de la séparation, et rend la main.** Mesuré dans la page
+    d'Electron sur une entrée et six pistes stéréo de dix minutes : 0,7 s en tout, et la fenêtre jamais tenue plus de 0,1 s.
+  - **Le registre des vues gagne une position « sortie »**, une vue par port, que tout composant peut
+    employer (`ADDING-A-NODE.md`) ; `INTERFACE.md` dit lesquels en ont une. Seul le Séparateur IA s'en sert.
+  - **Gardes** : vingt-quatre cas neufs en cinq fichiers, vus rouges avant le code, et quinze défauts plantés
+    un à un, tous rouges. `tests-e2e/inference-onnx-dans-application.spec.ts` lit les six aperçus dans
+    l'application construite et mesure les poignées ; rouge quand une vue agrandit la ligne du port.
+  - **Vérifié** : les trois modèles, Demucs 6s, Demucs (HT) et MDX-Net, dans l'application construite, sur
+    une chanson et sur une voix seule ; les deux thèmes, les deux langues, nœud replié, membre d'une bulle
+    ouverte et d'une bulle dépliée après coup.
+    `npx tsc -b` et `npx oxlint` à 0. Passe vitest complète en 18 min, 1 306 fichiers et 18 302 cas : huit
+    rouges. Sept sont des dépassements de temps de rendus lourds (synthés, Griffin-Lim, Lucier, gammes de la
+    boîte à groove), verts relancés seuls, 106 cas ; le huitième est la garde du binaire d'Electron, absent de
+    l'arbre de travail. L'exécutable installé n'a pas été éprouvé.
+  - **Dans un méta-composant ouvert, rien ne paraît**, comme pour tout ce qu'un nœud montre : ses membres y
+    restent « En attente ».
+
+- **UN TRANSFORMEUR PROBABILISTE, AU CHOIX DANS « MODÈLE À BLANC » : LA FORCE ET LE PLACEMENT DE CHAQUE NOTE SONT DES
+  LOIS NORMALES.** Demande de Fabien du 2026-12-21 (« en plus d'un transformer simple l'utilisateur peut choisir
+  d'utiliser un transformer probabiliste », puis « au lieu de retourner une valeur unique, on retourne un distribution
+  de probabilité, une loi normale »).
+  - **« Transformeur »** vaut « Simple » ou « Probabiliste ». Le simple reste celui d'avant, au bit près : chaque note
+    tombe sur la grille, à l'une de huit forces. Le probabiliste écrit les mêmes notes, et rend pour chacune une
+    moyenne et un écart pour sa force, une moyenne et un écart pour son avance ou son retard. Il tire dedans, puis relit
+    ce qu'il a tiré avant la note suivante.
+  - **« Apprentissage » dit à combien près le jeu est prévu**, sous les courbes et dans le rapport, à côté de ce dont le
+    corpus varie. Il prévient quand toutes les notes du corpus tombent sur la grille : il n'y a alors aucun placement à
+    apprendre.
+  - **« Composer avec un modèle » montre le jeu de la pièce**, un instrument à la fois : un point par note pour ce qui
+    est joué, un trait pour la loi dont il est tiré. « Fantaisie » élargit ou resserre ces lois.
+  - **« Corpus d'exercice » gagne « Jeu »** : « Sur la grille », comme avant, ou « À la main », qui tire la force et le
+    placement de chaque note dans des lois connues. Sans vrais MIDI joués, un transformeur probabiliste n'aurait rien à
+    apprendre.
+  - **Les notices donnent des réglages conseillés**, demande de Fabien (« tu écriras tes conseils de bon paramétrage
+    dans la notice du node pour un jeu correct »), tirés des mesures ci-dessous.
+  - **Mesuré** sur une RTX 2060, 1 275 pièces d'exercice jouées à la main, dont la loi est connue, un modèle « Moyenne »
+    et 40 demandes tirées de pièces jamais lues. « Fantaisie » à 1. Six passes (5 min) : 38 demandes tenues, des
+    forces 22 % trop dispersées. Douze passes (9 min) : 40 demandes tenues, forces et placements dispersés comme ceux du
+    corpus, à 2 % près. À six passes, « Petite » en tient 22, et « Grande » 39, pour presque trois fois plus de temps.
+  - **Le jeu pèse quatre fois moins que les notes dans ce que le modèle corrige.** À poids égal, il étouffait les notes.
+    Sur 1 174 vrais MIDI, quatorze minutes et 60 pièces jamais lues, la surprise des notes elles-mêmes passe de 7,49 à
+    6,53 par note, contre 6,94 pour le transformeur simple.
+  - **Sur de vrais MIDI, il faut des heures**, et la notice le dit. Deux heures sur 6 586 pièces : « Moyenne » (2 M de
+    poids) descend à 1,46 de perte sur 400 extraits jamais lus, et descend encore ; un modèle de 11 M de poids n'en
+    est qu'à 1,82 au bout d'une heure quarante. Aucune taille au-delà de « Grande » n'est donc ajoutée.
+    La notice conseille « Fantaisie » vers 0,75 pour ces modèles.
+  - **Gardes** : `tests-e2e/apprentissage-moteur.spec.ts` compare la perte de la carte à celle du processeur et chaque
+    gradient à la pente mesurée, pour les deux transformeurs ; `audio/apprentissage/jeu.test.ts` tient les lois, leur
+    tirage et leur largeur ; `tests-e2e/modele-midi-dans-application.spec.ts` joue la démarche entière dans Electron.
+
+- **UN TRANSFORMEUR VARIATIONNEL, TROISIÈME CHOIX DE « MODÈLE À BLANC » : UNE IDÉE TIRÉE AU SORT AVANT LA PREMIÈRE
+  NOTE.** Demande de Fabien du 2026-12-21 (« ajoute et mesure un transformer variationnel comme tu le proposais avant »).
+  - **Une idée est faite de seize nombres**, tirés d'une loi normale. Chacun penche tous les choix de la pièce d'un côté
+    ou de l'autre. Un second petit réseau apprend à lire l'idée d'une pièce, et le modèle à récrire la pièce avec elle.
+    Ce que la demande et la fiche disent déjà en est retranché : l'idée ne peut pas les contredire.
+  - **« Apprentissage » trace une troisième courbe** : ce que l'idée d'une pièce apprend de ses notes, en bits. Le
+    rapport prévient quand le modèle a appris à se passer d'elle.
+  - **« Composer avec un modèle » gagne trois réglages et deux entrées.** « Graine de l'idée » garde ou change le
+    caractère de la pièce ; « Force de l'idée » dit combien elle s'entend ; « Pièce A » et « Pièce B » reçoivent un MIDI
+    dont le modèle lit l'idée, et « De A à B » va de l'une à l'autre. Le dessin montre les seize nombres.
+  - **Mesuré sur l'exercice** (1 275 pièces, « Moyenne », six passes, RTX 2060) : 40 demandes tenues sur 40, contre 39
+    pour le transformeur simple. Deux pièces d'une même idée ont 67 % de leurs hauteurs en commun et 36 % de leurs
+    accords, contre 52 % et 19 % sous deux idées. Sans idée, ces parts ne bougent pas.
+  - **Mesuré sur 1 174 vrais MIDI**, un quart d'heure : 2,411 de perte sur 400 extraits jamais lus, contre 2,389 pour le
+    simple, soit le prix de l'idée et rien de plus. Au bout d'une heure, l'idée porte encore dix bits par pièce.
+  - **Ce qui s'entend, sur le modèle d'une heure et « Fantaisie » à 0,75.** À force 3, la valeur par défaut, une même
+    idée rapproche les pièces de 4,5 ± 1,2 points pour les instruments, 4,6 ± 1,2 pour les hauteurs et 5,4 ± 1,6 pour les
+    durées (64 demandes) ; à force 6, de 9 à 15 points (64 demandes) ; à force 1, mesurée à 0,9, d'aucun.
+    L'effet d'une pièce branchée sur « Pièce A » est léger : 4,6 ± 1,7 points pour les places et 5,5 ± 2,1 pour les
+    durées (48 pièces).
+  - **L'idée n'appuie que sur les signes plausibles**, ceux dont la chance vaut au moins un vingtième de celle du plus
+    probable. Grossie trois fois sur tous, elle ne rapprochait les pièces que de 1 à 7 points.
+  - **Gardes** : `tests-e2e/apprentissage-moteur.spec.ts` compare la perte de la carte à celle du processeur et chaque
+    gradient à la pente mesurée, idée comprise ; `audio/apprentissage/idee.test.ts` tient le tirage, l'échelle, ce qui
+    est retranché et l'appui ; `plugins/modele-usage.test.ts` tient les réglages ; `tests-e2e/modele-midi-dans-application.spec.ts`
+    joue la démarche dans Electron.
+
+- **LE JOURNAL DE L'APPLICATION SE VIDE.** Demande de Fabien du 2026-12-21 (« dans le journal d'attic
+  ajoute une option : vider le journal »). La fenêtre du journal, ouverte par l'icône de la barre du
+  haut, a un bouton « Vider » à côté de « Copier » et d'« Ouvrir le dossier », en français et en anglais.
+  - **Il demande d'abord**, dans la boîte d'Attic, « Annuler » par défaut : l'effacement est définitif,
+    comme celui de tous les méta-composants du catalogue, qui demande aussi.
+  - **Il efface tout** : les lignes de la fenêtre, la pastille des erreurs non vues, `plantages.log` et
+    sa génération gardée, `plantages.log.1`. Rouvrir le journal ou relancer Attic ne ramène aucune
+    ancienne ligne, et ce qui arrive ensuite s'affiche et s'écrit comme avant.
+  - **Une chute se voit encore.** Un fichier laissé vide se relirait comme un premier lancement. Le
+    vidage écrit donc une ligne, « Journal vidé. », dans le fichier seul : le lancement suivant la
+    montre, reconnaît la séance fermée si une fin la suit, et la dit arrêtée d'un coup sinon.
+  - **Un fichier que le disque refuse d'effacer** se dit dans la boîte et au journal, avec son nom et le
+    code du système, et les lignes affichées restent. Le fichier courant est tronqué, non supprimé :
+    mesuré sous Windows, un programme qui le tient ouvert en partageant l'écriture bloque la suppression
+    (EBUSY) et pas la troncature.
+  - **Gardes** :
+    - `electron/vider-le-journal.test.ts`, sur un vrai dossier, `electron/page-du-journal.test.ts`, sur
+      la page livrée, et cinq cas dans `electron/fenetre-journal.test.ts` : dix-neuf cas, vus rouges avant
+      le code. Quinze défauts plantés un à un : quatorze rougissent, le quinzième ne change rien à ce que
+      fait la page ;
+    - `tests-e2e/vider-le-journal-dans-application.spec.ts`, dans l'application construite et sur un
+      profil jetable : le geste, la relance, Attic tuée net après le vidage, le disque qui refuse. Trois
+      cas verts en 12 s, et rouges sur deux défauts plantés.
+  - **Vérifié** : `npx tsc -b` et `npx oxlint` à 0 ; passe vitest complète en 9,9 min, 1 282 fichiers et
+    17 988 cas verts. L'exécutable installé et les autres systèmes n'ont pas été éprouvés.
+
+- **DEUX GARDES POUR LA GRAINE DES PERCUSSIONS.** Décision G3-A de Fabien (2026-12-20). Les bases
+  d'empreintes et `graines-tenues` rechargent la page à chaque mesure, et ne pouvaient pas voir ce défaut.
+  - `src/audio/bruit-percussion.test.ts` rend la graine A, puis la B, puis la A, sans rien recharger, et
+    refuse un seul échantillon d'écart. `src/plugins/graine-des-percussions.test.ts` le fait sur huit
+    composants, et vérifie que la « Graine » des trois qui en ont une change bien la caisse claire.
+  - **La graine du rendu de batterie est obligatoire à la compilation** : cinq appels sur sept l'avaient
+    oubliée.
+  - **« Résultante (Schillinger) » entre dans la base complète** : sa déclaration « non reproductible » n'a
+    plus lieu d'être.
+  - **Vu rouge** : l'ancien rendu remis (8 864 échantillons différents par canal pour la caisse claire, 4 454
+    pour le clap), le bruit gardé d'un rendu à l'autre, le décalage tiré de `Math.random`, une suite commune à
+    toutes les voix, et la graine oubliée à chacun des trois composants.
+  - **Vérifié** : `npx tsc -b` et `npx oxlint` sans erreur. Passe complète de Vitest : 17 663 cas verts et cinq
+    rouges, tous sur une limite de temps pendant que deux autres passes occupaient la machine ; leurs quatre
+    fichiers, repassés seuls, sont verts (79 cas). Dans Chromium : 33 composants rendus trois fois de suite
+    dans une même page, aucun échantillon d'écart et aucun tirage ; douze empreintes de la base complète et
+    dix exemples livrés, inchangés. Electron n'a pas été lancé.
+
+- **LE DOSSIER DES FICHIERS TEMPORAIRES SE RÈGLE DANS « config.json », ET CE QU'UNE PANNE Y LAISSE AUSSI.** Les
+  moteurs d'inférence, les nœuds Python et Julia et l'impression PDF y écrivent leurs fichiers le temps d'un
+  calcul. Attic tuée net pendant ce temps les laissait pour toujours : vingt sur une machine en deux mois, 74 Mo.
+  - **`dossierTemporaire`** dit où ils vont. Sans la clé, c'est le dossier temporaire du système, comme avant. Un
+    dossier qui refuse l'écriture n'arrête pas le calcul : celui du système sert à sa place, et le journal le dit.
+  - **`temporairesLaisses`** vaut `garder`, le défaut, ou `effacer` : Attic efface alors à son lancement ce qu'une
+    séance morte a laissé. Elle n'efface que ce qu'elle a inscrit dans son profil, jamais d'après un nom.
+  - Ceux qu'une version d'avant a laissés ne sont inscrits nulle part : ils restent à effacer à la main. Voir
+    `CONFIGURATION.md`.
+
+- **MIDIGENAI : TROIS COMPOSANTS POUR PROLONGER, ACCOMPAGNER ET RÉÉCRIRE UN MIDI.** Ils sont sous « Entrées › Gen AI
+  midi (midigenai) », chacun avec une entrée et une sortie MIDI, et les réglages de tirage communs : température,
+  top-k et graine.
+  - « Continuer un MIDI (midigenai) » écrit la suite du morceau reçu, jusqu'à 2 048 jetons, et le garde entier. Le
+    modèle lit un morceau trop long par ses dernières mesures, autant qu'il en tient.
+  - « Accompagner un MIDI (midigenai) » joint au morceau entier une partie jouée avec ses premières mesures, de 1 à
+    32, avec l'instrument choisi. Toutes ses pistes restent.
+  - « Insérer dans un MIDI (midigenai) » réécrit de 1 à 4 mesures d'après ce qui les entoure. Hors du passage, les
+    notes, les contrôles et les tempos du morceau ne changent pas.
+  - **Les instruments du morceau gardent leurs canaux**, jusqu'à seize, et une partie neuve en prend un que le morceau
+    ne joue pas.
+  - **Le message dit ce que le modèle n'a pas lu :** depuis quelle mesure il lit un morceau trop long, combien de pistes
+    il a retenues, et quelle mesure il ne connaît pas. Un fichier sans note, un fichier compté en images SMPTE, des
+    mesures hors du morceau, un passage trop dense ou dans une mesure inconnue se refusent en clair.
+  - **Le modèle** est midigenai v5 (MIT, Nicholas Bien ; 113 millions de paramètres), un paquet de 77,8 Mo qui se
+    télécharge à la première exécution. Il calcule au processeur, dans un processus à part : la fenêtre reste libre, et
+    « Arrêter » coupe le calcul.
+  - **Mesuré dans Electron, sur quatre morceaux de 167 à 5 531 notes :** accompagner 4 mesures prend de 1,1 à 4,3 s,
+    réécrire 2 mesures de 1,9 à 22,6 s. Prolonger de 128 jetons prend 3,1 s après 167 notes et environ une minute
+    quand le morceau remplit la mémoire du modèle, soit environ 2 100 notes : la lecture fait presque tout ce temps.
+    « Arrêter » répond en 0,2 s, pendant la lecture comme pendant l'écriture.
+
+- **LES BASES D'EMPREINTES REFUSENT UN RENDU QUI SOMME PLUS DE DEUX SORTIES À UNE MÊME ENTRÉE.** Décision
+  O5-A de Fabien (2026-12-20). `tests-e2e/sommes-hors-ligne.ts`, posé par le banc, compte les liens de
+  chaque entrée au départ de chaque rendu hors ligne ; les deux bases échouent en nommant le composant et le
+  fichier. Le défaut se voit ainsi à la forme du graphe, sans attendre qu'une crête bouge.
+  - La liste des exceptions, `SOMMES_DECLAREES`, est vide.
+  - Chaque base éprouve d'abord le relevé sur un graphe à réponse connue, pour qu'un instrument muet ne passe
+    pas pour un catalogue sans défaut.
+  - **« Metal Synth » entre dans la base complète** : sa déclaration « non reproductible » n'a plus lieu d'être.
+  - **Vu rouge** : toutes les voix reliées droit à la destination, sept composants nommés ; le compteur
+    désarmé, le graphe d'essai échoue.
+  - **Vérifié** : `npx tsc -b` et `npx oxlint` sans erreur ; passe complète en 523 s, 1 254 fichiers et
+    17 610 cas. Au banc : base rapide, base complète et `graines-tenues` entières, et quatre exemples livrés
+    touchés, son et journal de passe. Rien n'a été écouté : aucun écart ne dépasse le dernier bit.
+
+- **LES BOUCLES DE COLLECTION EXISTENT POUR LES TROIS TYPES.** Demande de Fabien du 2026-12-19 : « Les
+  trois types doivent bénéficier des mêmes boucles », « y compris pour les boucles de collection ».
+  Troisième lot, sept composants (575 → 582) :
+  - **« Début de boucle collection MIDI »** exécute le graphe une fois par fichier MIDI d'un dossier ;
+  - **« Fin de boucle collection MIDI »** écrit un fichier par passe, sous le nom de sa source ;
+  - **« Fin de boucle collection MIDI, un seul fichier »** met les passes bout à bout, chacune gardant
+    son tempo, ses canaux et ses instruments ;
+  - **« Début de boucle collection de séquences »** lit un dossier de fichiers MIDI et de partitions
+    MusicXML ;
+  - **« Fin de boucle collection de séquences »** et sa variante **« un seul fichier »** écrivent en MIDI
+    ou en MusicXML ;
+  - **« Début de boucle collection par nombre »** fabrique une collection sans dossier de départ : tout
+    ce qui alimente une fin de collection est recalculé à chaque pièce, générateur sans entrée compris.
+  - Un début et une fin de types différents vont ensemble : un dossier de MIDI sort en dossier de sons,
+    un dossier de sons en dossier de MIDI. Une boucle de graphe, par voix, par créneau ou par cercle se
+    place dans le lot, quel que soit son type.
+
+- **UNE BOUCLE DE GRAPHE PORTE AUSSI UN FICHIER MIDI.** Demande de Fabien du 2026-12-19 : « Les trois
+  types doivent bénéficier des mêmes boucles. » Premier lot d'un plan qui en compte cinq, quatre
+  composants (566 → 570) :
+  - **« Début de boucle MIDI »** rejoue la chaîne qui le suit autant de fois que « Tours » le demande,
+    chaque tour partant du résultat du précédent ;
+  - **« Fin de boucle MIDI A »** met les tours bout à bout. Chaque tour garde son tempo et ses canaux,
+    et ce qu'il a réglé (instrument, volume, pédale, pitch bend) ne passe pas au suivant. « Fin de
+    tour » le termine à la fin du fichier ou à la barre de mesure, « Silence » ajoute un repos ;
+  - **« Fin de boucle MIDI B »** ne garde que le dernier tour ;
+  - **« Fin de boucle MIDI C »** les empile, un canal par tour et la batterie au canal 10.
+  - Les trois fins referment aussi « Début de boucle sur un plan ».
+
+- **DES BOUCLES DE TYPES DIFFÉRENTS S'EMBOÎTENT**, un son autour d'un MIDI, un MIDI autour d'un son, un
+  plan autour des deux. Le dépliage apparie chaque fin à un début de son type
+  (`src/core/boucle-emboitement.ts`). Un début dont la fin est d'un autre type est refusé, et les deux
+  nœuds le disent, là où le deuxième tour aurait reçu un son sur une entrée MIDI.
+  - **Gardes** : `src/core/boucle-emboitement.test.ts`, `src/plugins/boucles-imbriquees.test.ts` sur
+    les vrais composants, `src/audio/boucle-midi-assemblage.test.ts` pour les tours réunis, et
+    `tests-e2e/boucles-imbriquees-dans-application.spec.ts` dans l'application.
+
+- **LA BOUCLE PAR CRÉNEAU SE REFERME SUR LES TROIS TYPES, ET LE MIDI A SA BOUCLE PAR CANAL.** Demande de
+  Fabien du 2026-12-19 : « Les trois types doivent bénéficier des mêmes boucles », avec « une attention
+  soutenue aux boucles imbriquées de différents types ». Quatrième et dernier lot, quatre composants
+  (582 → 586) :
+  - **« Début de boucle par canal MIDI »** exécute le graphe une fois par canal qui porte des notes, avec
+    l'instrument, les contrôleurs et le tempo de chacun ;
+  - **« Fin de boucle par canal MIDI »** les réunit dans un seul fichier. Une passe que la chaîne a réécrite
+    sur le canal 1 revient sur celui dont elle est partie ; la batterie reste au canal 10 ;
+  - **« Fin de boucle par créneau MIDI »** pose chaque passe à son créneau dans un fichier à un seul tempo,
+    pliée à sa durée ou non, sur des pistes partagées ou une par créneau ;
+  - **« Fin de boucle par créneau audio »** additionne les passes, chacune à son créneau. « Plier » y est à
+    « Non » par défaut : étirer un son l'abîme un peu, et une résonance dépasse presque toujours son créneau.
+  - **« Contenu compté depuis »**, sur les deux fins par créneau neuves, dit si la chaîne part de zéro ou joue
+    déjà à l'instant du créneau. « Automatique » le reconnaît sur l'ensemble des passes, et le message le dit.
+  - **Une passe en échec ne perd pas les autres** : ces trois fins réunissent ce qui a été rendu, et nomment
+    le canal ou le créneau manquant.
+
+- **UNE BOUCLE DE GRAPHE PORTE AUSSI UNE SÉQUENCE.** Demande de Fabien du 2026-12-19 : « Les trois
+  types doivent bénéficier des mêmes boucles. » Deuxième lot, cinq composants (570 → 575) :
+  - **« Début de boucle de séquences »** rejoue la chaîne qui le suit autant de fois que « Tours » le
+    demande, chaque tour partant du résultat du précédent. Les hauteurs ne sont pas arrondies d'un
+    tour à l'autre : un quart de ton s'accumule juste ;
+  - **« Fin de boucle de séquences A »** met les tours bout à bout. Les voix continuent d'un tour au
+    suivant, ou chaque tour reçoit les siennes sous « Une voix par tour ». L'écriture rythmique suit
+    quand les tours se touchent et gardent le même tempo ; sinon elle s'efface ;
+  - **« Fin de boucle de séquences B »** ne garde que le dernier tour ;
+  - **« Fin de boucle de séquences C »** les empile, chaque tour sous ses propres voix ;
+  - **« Boucle de séquence »** répète une séquence à l'identique, de 1 à 32 fois.
+  - Les trois fins referment aussi « Début de boucle sur un plan ». Une boucle de séquences s'emboîte
+    avec une boucle de son, de MIDI ou de plan, et se place dans une boucle par voix.
+
+- **LES CANAUX DES MOTEURS ONT UNE FORME, LA MÊME DU PROCESSUS PRINCIPAL AU NŒUD.**
+  `types/canaux-des-moteurs.ts` dit ce que chacun des 33 canaux prend et rend, et ce que les treize canaux
+  d'avancement annoncent : séparer, transcrire, générer, cloner, restaurer, chanter, étiqueter. Chaque nœud
+  écrivait jusque-là à la main la réponse qu'il attendait, et rien ne la comparait à celle du moteur : un champ
+  renommé ne se voyait qu'à l'exécution. `tsc -b` le refuse maintenant dans le moteur, dans le préchargement et
+  dans le nœud.
+  - **Les copies à la main sont parties** : 25 fichiers de `src/` lisent la déclaration. Aucune copie ne
+    contredisait le moteur.
+  - **La dette d'`electron/` baisse** : 627 erreurs dans 29 fichiers, contre 1 133 dans 44. `ipc-moteurs.cjs` et
+    quatorze autres modules en sortent. Les calculs de Stable Audio 3, de SDXS et de text2midi y restent ; seules
+    leurs entrées sont typées.
+  - **Aucun code exécuté n'a changé** : les 23 fichiers d'`electron/` touchés ont le même arbre syntaxique
+    qu'avant, et ceux de `src/` donnent le même JavaScript.
+
+- **« FIN DE BOUCLE PAR CRÉNEAU » DIT D'OÙ SE COMPTE LE CONTENU, COMME SES SŒURS MIDI ET SON.** Décision de Fabien
+  du 2026-12-19 : « Ajoute-le ». Une chaîne qui transforme la note que le début rend joue déjà à l'instant de son
+  créneau, et cette fin la posait une seconde fois au début du sien : trois créneaux à 0, 2 et 4 s sortaient à
+  0, 4 et 8 s, « Plier » à « Non », et sur « Oui » le silence de départ se pliait avec les notes.
+  - **« Contenu compté depuis »** a les trois choix des deux autres fins : « Automatique », « Le début du
+    créneau », « Le début de la pièce ». La même chaîne tombe alors aux mêmes instants en séquence, en MIDI et
+    en son, et le message dit le compte retenu quand il part du début de la pièce ;
+  - **rien ne change dans un graphe existant** : le défaut est « Le début du créneau », ce que cette fin a
+    toujours fait, et non « Automatique » comme sur les deux autres. L'épreuve de complexité du graphe, qui
+    emploie cette boucle, garde sa durée et ses notes ;
+  - **« Plier » n'étire que la passe**, jamais le silence qui la précède, et une note partie un peu en avance ne
+    joue pas avant le début de la pièce.
+  - **Gardes** : `src/plugins/boucle-creneau.test.ts`, l'ancien compte compris ;
+    `src/plugins/boucles-par-canal-et-creneau.test.ts`, qui mène les trois types côte à côte et un créneau dans
+    un autre ; `tests-e2e/boucles-imbriquees-dans-application.spec.ts`, dans l'application.
+    Sept corrections ont été défaites une à une, et chacune a fait rougir au moins un cas.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur ; passe complète de 17 215 cas verts, aucun rouge ;
+    quinze essais verts dans l'application.
+
+- **L'AIFF SE LIT.** Décision de Fabien du 2026-12-19 : « les lire vraiment ». « Début de boucle
+  collection » annonçait les `.aif` et les `.aiff`, et le décodeur du navigateur les refuse
+  (`Unable to decode audio data`). Attic les décode lui-même (`src/audio/aiff.ts`) :
+  - **ce qui se lit** : sans compression, en 8, 16, 24 ou 32 bits et en flottant de 32 ou 64 bits, dans
+    les deux ordres d'octets, à toute fréquence. Un AIFF compressé se met en erreur en nommant son codage ;
+  - **où** : aux deux points par lesquels passe tout décodage (`src/audio/io.ts`,
+    `src/audio/frequence-source.ts`), donc dans « Entrée audio », dans un fichier posé sur le canevas et
+    dans un lot sur un dossier ;
+  - **à l'écoute** : l'élément audio du navigateur refuse aussi l'AIFF. Le lecteur lui donne alors le même
+    son en WAV (`src/ui/source-ecoutable.ts`, `versionEcoutable` du domaine audio).
+
+- **UN GARDE TIENT LE TYPE DU PONT DANS L'INTERFACE.** `window.api` est typé, mais un seul `(window as any).api`
+  suffisait à s'en passer, et `tsc` ne peut pas refuser un transtypage. `src/docs/contrat-pont-type.test.ts` le
+  refuse : l'interface lit le pont par `window.api`, ou par `(globalThis as unknown as Window).api` là où `window`
+  peut manquer.
+  - Il refuse `as any`, les copies à la main du pont, les alias, la déstructuration, `["api"]` et
+    `window.api as any`. Il lit l'arbre syntaxique, non le texte.
+  - **Quinze copies d'avant restent en dette**, dans quatorze fichiers, et la dette ne fait que baisser.
+  - Il ne voit pas une fonction qui reçoit le pont par un paramètre `api: any` : il y en a dix.
+
+- **UN COMPOSANT « MIDI À L'ENVERS » (`midi-envers`).** Demande de Fabien du 2026-12-19
+  (« pourrait-on construire un node qui prend un midi et le retourne joué à l'envers ? », puis
+  « Oui, construis-le »). Il retourne un fichier MIDI entier : ses pistes, ses instruments, sa
+  batterie et ses tempos. Il est dans la palette sous « Ordre et inversions ».
+  - **Une note se retourne, un réglage non.** Une note qui va de s à e va de T − e à T − s. Un tempo,
+    une mesure, un volume, un panoramique, un pitch bend ou une pédale vaut à partir de son instant :
+    c'est l'état qui se rejoue à l'envers, et chacun vaut sur le même passage qu'avant. Chaque note
+    garde le programme de son attaque.
+  - **La batterie se retourne par ses attaques.** La durée écrite d'une frappe du canal 10 n'est pas
+    entendue : retournée par sa fin, une frappe tomberait à côté du temps, et 30 % des frappes
+    simultanées se sépareraient (66 732 groupes sur 225 479, relevé sur 791 fichiers réels, dont
+    neuf sur dix du Lakh MIDI Dataset).
+  - **Le retournement se fait autour d'une barre de mesure**, celle qui ferme le morceau. Les barres
+    restent des barres, et un silence à la fin du fichier passe au début ; le message donne alors
+    l'instant de la première note.
+  - **Retourner deux fois rend le morceau de départ** : mêmes notes, mêmes instants, mêmes tempos,
+    mêmes réglages. Vrai pour 786 des 790 fichiers réels essayés, 2,9 millions de notes. Dans les
+    quatre autres, une levée ou une signature posée au milieu d'une mesure est complétée, et le morceau
+    revient décalé d'un silence.
+  - **Ce qui est retiré** : les messages système exclusifs placés après la première note. Le message les
+    compte.
+  - **Ce que la sortie « Audio » ne rend pas** : un canal qui change d'instrument en cours de morceau y
+    joue d'un seul, comme dans tous les rendus d'un MIDI par l'application (101 des 791 fichiers relevés).
+    Le fichier MIDI rendu les garde tous.
+  - **« Rétrograde et palindrome » ne change pas** : les graphes qui l'emploient gardent leur son.
+  - **Éprouvé dans l'application**, SoundFont chargée, sur deux vrais morceaux de 8 et 9 canaux,
+    batterie comprise, à 21 et 35 tempos : mêmes instruments, l'harmonie du retourné suit celle de
+    l'original lu à rebours, et les frappes attaquent à l'instant attendu. Le son a été mesuré, pas
+    écouté.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur ; passe complète en 555 s,
+    1 194 fichiers et 16 764 cas verts, 49 ignorés ; vingt-neuf fautes plantées une à une dans le
+    module et le composant, toutes vues rouges.
+
+- **TOUT LE PONT DE L'APPLICATION A UNE FORME DÉCLARÉE.** Quarante-neuf fonctions de `window.api` n'avaient
+  encore que leur nom : les modèles, les nœuds installés, les scripts Python et Julia, les fenêtres et leur
+  fermeture, la configuration, le journal, les mises à jour, le lot en un fichier et le PDF. Leurs 39 canaux,
+  quatre messages, cinq annonces et une demande synchrone disent maintenant ce qu'ils prennent et ce qu'ils
+  rendent, dans `types/canaux-des-modeles.ts`, `types/canaux-des-scripts.ts` et
+  `types/canaux-de-l-application.ts`. `tsc -b` les vérifie dans le processus principal, dans le préchargement et
+  dans l'interface.
+  - **Un canal non déclaré ne compile plus**, qu'il réponde, qu'il envoie ou qu'il écoute : un nom mal écrit se
+    voit avant l'exécution. Sur 28 fautes plantées une à une, `tsc` en voyait 3 ; il les voit toutes.
+  - **La dette d'`electron/` baisse** : 417 erreurs dans 20 fichiers, contre 627 dans 29. Le préchargement et
+    huit autres modules en sortent.
+  - **Aucun code exécuté n'a changé** : les 19 fichiers d'`electron/` touchés ont le même arbre syntaxique
+    qu'avant, et ceux de `src/` donnent le même JavaScript.
+
+- **BILLARD SONORE : DES BILLES COLORÉES QUI REBONDISSENT ET S'ENTRECHOQUENT EN SON.** Le composant `billard-sonore` (565e du catalogue, 389e à rendre de l'audio), rangé dans **Autres et lab → Génération**, est un générateur sans entrée qui rend une `Séquence` de notes datées et un son `Audio` en synthèse locale et timbre sinus.
+  - **Billes.** `Billes` en met de 2 à 10 en jeu (4 par défaut), chacune avec sa couleur distincte et sa fréquence de départ tirée entre 110 et 880 Hz. À chaque impact sur une paroi, un tirage aléatoire remplace la fréquence de la bille et déclenche une note brève à cette fréquence, selon la règle de Rebond sonore. Quand deux billes se percutent, leurs deux fréquences courantes sont jouées simultanément.
+  - **Réglages et mouvement.** `Vitesse` choisit l'évolution à chaque rebond sur une paroi : `Aléatoire`, `Décroissante` ou `Croissante`. `Durée` va de 10 à 60 s (défaut 30 s) et `Graine` fixe les tirages : 0 tire une graine au sort et l'écrit dans le message, toute autre valeur rejoue la même séquence et le même tracé. Les chocs entre billes sont élastiques à masses égales.
+  - **Animation.** Une animation SVG SMIL montre les billes de leurs couleurs, chacune sur sa propre trajectoire aux instants calculés ; le lecteur de la vue s'ouvre à `NIVEAU_ECOUTE` (0,3).
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur ; `npx vitest run` : 1 190 fichiers et 16 682 cas verts, 44 cas sautés ; 2 cas du contrat du serveur des specs rouges parce que le serveur Vite de développement ouvert sur 5175 tient le verrou `vite:command-lock` (1 198 fichiers, 16 728 cas) ; les 10 cas des deux fichiers de test du composant sont verts ; empreinte de la base complète pour 4 billes, 10 s et graine 1 : 23 impacts, `0.074667452/0.735358000`, message « 4 billes · 23 impacts · 10.0 s · graine 1 » ; `DEV_URL=http://localhost:5175 npx playwright test tests-e2e/billard-sonore-dans-application.spec.ts` : 1 cas vert en 12,3 s (4 billes de couleurs distinctes, animation et lecteur à 0,3, inspecteur 2-10 billes, passage à 5 billes puis relance) ; tables régénérées (`COMPONENTS.md` 565 composants, `INTERFACE.md` 108 vues propres).
+
+- **LES CANAUX QUI LISENT ET ÉCRIVENT DES FICHIERS ONT UNE FORME, VÉRIFIÉE DES DEUX CÔTÉS DU PONT.**
+  `types/canaux-des-fichiers.ts` dit ce que chacun des vingt-quatre canaux prend et rend. Un garde tenait
+  leurs noms ; leurs formes n'étaient tenues par rien, et un champ renommé dans une réponse ne se voyait
+  qu'à l'exécution. `tsc -b` le refuse maintenant, dans le principal comme dans le préchargement.
+  - **Une annotation par module** : `types/ipc-du-principal.ts` donne à `ipcMain` et à `ipcRenderer` un type
+    où le nom du canal porte sa forme. Les autres familles de canaux s'y ajouteront une à une.
+  - **La dette d'`electron/` baisse** : 1 133 erreurs dans 44 fichiers, contre 1 242 dans 47.
+    `ipc-fichiers.cjs`, `ipc-ecriture-au-fil.cjs` et `lister-dossier.cjs` en sortent.
+  - **Aucun code exécuté n'a changé** : les quatre fichiers JavaScript touchés ont le même arbre syntaxique
+    qu'avant, commentaires et parenthèses mis à part.
+  - **Prouvé rouge** : douze divergences, chacune vue dans le fichier où elle est faite, ou dans celui qui
+    ne suit plus la déclaration.
+
+- **MÉLANGE SOUNDFONT : TROIS SONS DU SOUNDFONT MÊLÉS PAR UN POINT DANS UN TRIANGLE.** Le composant `melange-soundfont` (563e du catalogue, 387e à rendre de l'audio), rangé dans **Autres et lab → Génération**, reçoit un MIDI, rend trois couches au SoundFont global avec `Son 1`, `Son 2` et `Son 3` (défauts 0 piano, 48 cordes, 73 flûte) au `Volume` choisi (80 % par défaut), puis mélange linéairement les trois couches.
+  - **Poids.** Au centre du triangle équilatéral, les trois parts valent 1/3 chacune ; ailleurs, chaque part suit l'inverse du carré de la distance au point jaune correspondant ; sur un sommet, la couche correspondante sonne seule. Le mélange de trois couches normalisées sous 1 reste borné par 1.
+  - **Écoute vivante.** Le point rouge se déplace au clic ou au glissé ; ses poids sont écrits sur trois `GainNode` par `setTargetAtTime` (20 ms) sans reprendre les sources. Le lecteur maître passe par `NIVEAU_ECOUTE` (0,3) ; `Arrêter` coupe l'écoute. Le canal `designe` garde les couches et leur signature (MIDI, SoundFont, trois sons, volume), de sorte qu'un lancement à réglages égaux ne coupe pas la lecture, tandis qu'un changement de son ou de volume l'arrête.
+  - **Position.** Réglage caché `Position` au format `x:y`, écrit une seule fois au relâchement par `onChangerParametre` ; la sortie `Audio` est rendue à cette position au lancement. Le nœud ne relance pas automatiquement.
+  - **Rendu coopératif et cache.** Le rendu SoundFont rend la main régulièrement (`rendreAvecSF2Async`, pause toutes les ~40 ms, annulation vérifiée) et affiche la progression `Couche 1/3 · x %`, `Couche 2/3`, `Couche 3/3` ; sa boucle interne est accélérée sans changer les opérations. Mesuré dans Chromium sur un MIDI de 199,29 s et 3 456 notes : 74,4 s au premier lancement, 190 messages de progression, plus long gel du fil 638 ms, sortie de 206,5 s. Les trois couches sont gardées en cache par nœud et par signature (MIDI, SoundFont, trois sons, volume) : déplacer `Position` et relancer ne refait pas les rendus.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur ; `npx vitest run` : 1 186 fichiers et 16 660 cas verts, 44 cas sautés ; 2 cas du contrat du serveur des specs rouges parce que le serveur Vite de développement ouvert sur 5175 tient le verrou `vite:command-lock` (1 194 fichiers, 16 706 cas) ; `npx playwright test tests-e2e/melange-soundfont-dans-application.spec.ts` : 1 cas vert en 13,5 s (trois sources lancées ensemble, poids déplacés pendant la lecture, `Position` enregistrée au relâchement, lecture conservée après relance à signature égale, arrêt et bouton désactivé après changement de `Son 1`) ; tables régénérées ; `npm run changelog:essai` valide.
+
+- **`npm run types` : LES TYPES DE TOUS LES PROJETS EN 11 S AU LIEU D'UNE CINQUANTAINE, PENDANT LE
+  TRAVAIL.** Décision T3-B de Fabien du 2026-12-18. `npx tsc -b` refait tout à chaque lancement.
+  `scripts/types.mjs` lance `tsc -p --incremental` sur chaque projet que nomme `tsconfig.json`, deux à
+  la fois, et garde un état par arbre de travail sous `node_modules/.tmp/`.
+  - **`npx tsc -b` reste la référence**, avant un commit et en CI.
+  - **`incremental` reste interdit dans les `tsconfig`**, et `scripts/types.test.ts` le garde. Il
+    rendrait `tsc -b` faux vert : `tsc -b` ne compare que les fichiers racines d'un projet, et sortait à
+    0 sur une fonction de `src/` renommée et oubliée dans quatre specs, neuf erreurs sous `--force`.
+  - **Durées relevées** : 10,8 s sans changement, 13,7 s après une feuille, 29,3 s après un type
+    central, 34,8 s sans état ; crête de 2,5 Gio. Lancer sept compilations de front ne gagne rien :
+    le projet de `src/` fixe la durée.
+  - **Éprouvé contre `tsc -b --force`** sur dix altérations du dépôt, les mêmes erreurs à chaque fois,
+    et à la relance : renommages oubliés dans un autre projet, déclaration d'une dépendance changée,
+    option resserrée, fichier neuf, fichier supprimé, états coupés ou vidés.
+  - **Six cas**, chacun prouvé rouge par une altération.
+
+- **REBOND SONORE : UN CERCLE ROUGE QUI FRAPPE LES PAROIS ET DÉCLENCHE UNE FRÉQUENCE À CHAQUE CHOC.** Le composant `rebond-sonore` (564e du catalogue, 388e à rendre de l'audio), rangé dans **Autres et lab → Génération**, est un générateur sans entrée qui rend une `Séquence` de notes datées et un son `Audio` en synthèse locale et timbre sinus.
+  - **Rebond.** Le cercle part du centre d'un carré, rebondit sur ses parois et tire à chaque impact une fréquence entre 110 et 880 Hz. La hauteur portée par la séquence est celle de la fréquence, sans arrondi ; chaque note dure 120 ms, bornée par la fin de la séquence.
+  - **Réglages.** `Vitesse` choisit l'évolution entre deux rebonds : `Aléatoire` tire une nouvelle vitesse à chaque rebond, `Décroissante` ralentit le cercle sans l'arrêter, `Croissante` l'accélère jusqu'à un plafond. `Durée` va de 10 à 60 s (défaut 30 s). `Graine` fixe les vitesses et les fréquences : 0 tire une graine au sort à chaque exécution et l'écrit dans le message, toute autre valeur rejoue la même séquence et le même tracé.
+  - **Animation.** Le tracé animé en SVG SMIL est posé dans la vue par `affichage` : le cercle rouge suit exactement les points et les instants de la trajectoire qui a produit la séquence. Le lecteur de la vue s'ouvre à `NIVEAU_ECOUTE` (0,3).
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur ; `npx vitest run` : 1 189 fichiers et 16 674 cas verts, 44 cas sautés (1 196 fichiers, 16 718 cas) ; les 12 cas des deux fichiers de test du composant sont verts ; empreinte de la base complète pour la graine 1 et 10 s : 7 rebonds, `0.035944368/0.251960993`, message « 7 rebonds · 10.0 s · graine 1 » ; `DEV_URL=http://localhost:5175 npx playwright test tests-e2e/rebond-sonore-dans-application.spec.ts` : 1 cas vert en 12,5 s (animation SVG et lecteur à 0,3 après lancement, inspecteur à 10-60 s, vitesse changée en `Décroissante` puis relance avec un tracé différent) ; tables régénérées (`COMPONENTS.md` 564 composants, `INTERFACE.md` 107 vues propres).
+
+- **LE GARDE DE L'`any` IMPLICITE TIENT AUSSI `scripts/`.** Dernière étape du remède contre « tsc -b ne
+  couvre que src/ » pour les outils : depuis le lot 4, `tsc -b` les vérifie, mais sans `noImplicitAny`.
+  Sous cette option, 30 de leurs 31 fichiers portaient 444 erreurs.
+  - **Les mêmes règles que pour `electron/`** : un fichier hors de la dette, et donc tout script neuf,
+    doit être à zéro ; un fichier en dette a son plafond d'erreurs, qui ne fait que baisser. Le garde
+    s'appelle désormais `src/docs/javascript-sans-any-implicite.test.ts`, et ses six refus sont prouvés
+    rouges dans chacun des deux dossiers.
+  - **Les 11 fichiers qui portaient au plus six erreurs sont typés** : 38 erreurs réparées par JSDoc,
+    sans aucune ligne exécutée changée. Il en reste 20 en dette, et 406 erreurs.
+  - **Chaque dossier est tenu par son projet** : les scripts chargent deux fichiers d'`electron/`, dont
+    les 38 erreurs sont déjà comptées par le projet d'`electron/`, et ne le sont pas deux fois.
+
+- **`tsc -b` VÉRIFIE AUSSI `public/*.js`, LES DERNIERS SCRIPTS QUI LUI ÉCHAPPAIENT.** La fenêtre du
+  journal, la boîte du processus principal, l'objet `global` du navigateur et le worker de Sherpa ASR :
+  quatre fichiers, 387 lignes, 89 erreurs sous les règles strictes. Ils sont typés par JSDoc, et sans
+  dette : un script neuf de `public/` doit l'être aussi.
+  - **Les deux pages et le principal lisent la même déclaration**, `types/ponts-des-pages.ts`. L'IPC ne
+    porte aucun type : un champ renommé d'un seul côté n'était vu par rien. Il fait maintenant tomber
+    `tsc -b`, côté principal, côté préchargement et côté page.
+  - **Deux projets**, `tsconfig.public.json` pour les pages et `tsconfig.public-worker.json` pour le
+    worker, dont la portée globale n'est pas celle d'une page.
+  - **La dette d'`electron/` baisse au passage** : 1 242 erreurs dans 47 fichiers, contre 1 261 dans 48.
+  - **Aucun code exécuté n'a changé** : les neuf fichiers JavaScript touchés ont le même arbre
+    syntaxique qu'avant, commentaires et parenthèses mis à part.
+  - **Prouvé rouge** : dix divergences faites d'un seul côté, et un script neuf à un paramètre sans type.
+
+- **L'INTERFACE ATTEINT LE PONT PAR UN `window.api` TYPÉ, CELUI QUE LE PRÉCHARGEMENT EXPOSE.**
+  Elle passait par `(window as any).api` en 117 endroits de 61 fichiers : une fonction mal nommée, un argument
+  déplacé ou un champ lu sous un autre nom ne se voyaient qu'à l'exécution. `types/pont-principal.ts` porte
+  maintenant les 121 noms du pont, et `tsc -b` refuse un nom qui manque d'un côté ou de l'autre.
+  - **Deux parts** : les vingt-cinq fonctions de fichiers ont leur forme entière, la même que le processus
+    principal respecte ; les quatre-vingt-quinze autres n'ont encore que leur nom. Une famille de canaux qui
+    recevra sa forme la donnera à l'interface sans qu'on y retouche.
+  - **Quatorze erreurs de types parues, aucun défaut** : deux signatures écrites à la main disaient moins que le
+    pont, et trois appels suivaient un test que `tsc` ne relie pas.
+  - **Aucun code exécuté n'a changé** : les 63 fichiers de `src/` touchés donnent le même JavaScript qu'avant,
+    et `preload.cjs` a le même arbre syntaxique.
+
+- **ÉCRIRE LES MÉTADONNÉES : RÉÉCRIRE LES ÉTIQUETTES D'UN WAV OU D'UN MP3 SANS TOUCHER AU SON.** Le composant `ecrire-metadonnees-audio`, rangé dans Visualisation → Descripteurs, charge un fichier WAV ou MP3 sur son nœud, reçoit un texte de lignes « Libellé : valeur » en français ou en anglais, et rend sur sa sortie « Audio » le son du fichier pour les composants en aval, « Sortie audio » comprise ; le bouton de sa vue enregistre le fichier réécrit sur le disque.
+  - **Écriture par octets.** Sur un WAV, les blocs `LIST/INFO`, `bext` et `id3 ` sont mis à jour ou créés s'ils manquent, les autres blocs (`fmt `, `data`, `JUNK`, `iXML`) restant intacts octet pour octet, pochette comprise. Sur un MP3, l'étiquette ID3v2.4 est fusionnée avec ses trames existantes (pochette `APIC`, `TXXX`, trames inconnues conservées), une étiquette 2.2 ou 2.3 est convertie en 2.4 et l'ID3v1 final reste intact.
+  - **Champs et refus.** Les libellés reconnus sont ceux du lecteur dans les deux langues ; un champ absent du texte, une ligne technique, inconnue ou vide laisse l'existant en place. Un fichier non WAV/MP3, tronqué ou indécodable rend une erreur traduite, sans fichier produit.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur (avertissements déjà présents) ; `npx vitest run` : 1 178 fichiers, 16 594 cas, 16 550 passés et 41 ignorés, les deux échecs restants de `src/docs/contrat-serveur-de-specs.test.ts` tenant au verrou `vite:command-lock` d'un serveur de développement local (PID 220720 sur le port 5175), hors de ces changements ; `src/audio/ecrire-metadonnees.test.ts` et `src/plugins/ecrire-metadonnees-audio.test.ts` : 18 cas verts avec `metadonnees-audio.test.ts` ; `DEV_URL=http://localhost:5175 npx playwright test tests-e2e/ecrire-metadonnees-audio.spec.ts` : 1 test vert en 9,4 s (graphe Entrée texte → Écrire les métadonnées → Sortie audio, lecteurs des deux nœuds présents, fichier livré portant `INAM`, `IART`, `TIT2` et `TPE1`) ; tables régénérées (`COMPONENTS.md` 557 composants, `INTERFACE.md` 104 vues, `COMPATIBILITE.json` sortie Audio).
+
+- **MUSCRIPTOR MOYEN : UNE DEUXIÈME TAILLE DU TRANSCRIPTEUR MIDI, 307 MILLIONS DE PARAMÈTRES.** Le composant « Transcription MIDI » gagne un réglage « Modèle » : « Petit » (103 M, 411 908 672 octets, défaut, comportement inchangé) ou « Moyen » (307 M, 1 228 154 944 octets, empreinte `24302a7d…50ce9`). Même famille MuScriptor, même licence CC-BY-NC-4.0, même exécutable audio.cpp épinglé v0.9.2 : le GGUF moyen est publié sur la release `assets` et déclaré dans `scripts/modeles.cjs`, `scripts/modeles-manifest.json` et `THIRD_PARTY.md`.
+  - **Le pont.** `electron/muscriptor.cjs` choisit le fichier selon le modèle ; le moyen reçoit `--guidance-scale 2`, sans quoi il ne rendait aucune note sur les essais (0 note à guidage 1 contre 23 à guidage 2 sur `vocal-da-80bpm.wav`), tandis que le petit garde le défaut du moteur. L'annonce du téléchargement n'annonce que le paquet du modèle choisi, par `ecartes` de `annoncerModele`.
+  - **Mesuré sur la RTX 2060 (6 Go, Vulkan), `vocal-da-80bpm.wav` (12 s) :** petit, 32 notes, 1,32 s (RTF 0,110), RSS crête 469 Mo ; moyen, 23 notes, 2,82 s (RTF 0,235), RSS crête 1 254 Mo. Par le pont, le moyen a rendu les mêmes 23 notes et 267 octets de MIDI sur deux passes, le petit 32 notes et 345 octets.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur (28 avertissements préexistants, aucun sur les fichiers touchés) ; `npm run build` vert ; `npx vitest run src electron` : 1 155 fichiers et 16 359 cas verts, un seul rouge `contrat-serveur-de-specs.test.ts` (délai de 60 s dépassé sous la charge de 1 162 workers), revérifié seul vert ; les gardes des modèles, du changelog et du nœud : 81 cas verts ; le pont essayé sur `vocal-da-80bpm.wav` avec le petit et le moyen ; `node scripts/modeles.cjs --publier muscriptor-medium` a téléversé l'asset de 1 228 154 944 octets sur la release `assets` et inscrit son adresse dans le manifeste.
+
+- **QWEN3-ASR : UN AUDIO EN ENTRÉE, UN TEXTE EN SORTIE.** Le composant `qwen3-asr`, rangé dans Autres → Speech to Text, transcrit la parole reçue sur son entrée « Audio » avec le modèle Qwen3-ASR 0.6B, dont la langue est reconnue seule parmi trente et une, et rend la transcription sur sa sortie « Texte ».
+  - **Le pont existant réutilisé.** Le composant passe par le pont `qwen3asr:transcrire` et le poids `qwen3-asr-0.6b-q8_0.gguf`, déclaré au manifeste pour `qwen3-asr` et `transcrire` ; « Calcul » choisit le périphérique (`Automatique`, `Processeur`, `Vulkan 0`, `Vulkan 1`) et change le temps de calcul, non le texte. Hors application de bureau, il répond « Nécessite Electron. ».
+  - **Nom parlé.** Le nom `Qwen3-ASR` ne se prononce pas dans la dictée (`qwen3` absent du lexique) : la fiche porte `transcription audio` et `audio transcription` comme noms parlés.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur ; `src/plugins/qwen3-asr.test.ts` : 5 cas verts ; gardes ciblés : 28 fichiers, 207 cas passés et 4 ignorés ; `npm run build` vert ; `npx playwright test tests-e2e/transcrire-dans-application.spec.ts -g "QWEN3-ASR"` : 1 cas vert en 39,3 s dans l'application construite, la phrase prononcée par Piper revient sur le port Texte ; `src/plugins/lexique-vosk.test.ts` : liste anglaise à 91 mots (`qwen3` inclus) ; tables régénérées (559 composants avec FLUX.2 [klein] 4B, fusionné de #738).
+
+- **MIDI-MODEL DE SKYTNT : COMPOSER ET CONTINUER UN MIDI MULTI-PISTES.** Le paquet `skytnt-midi` (Apache-2.0, SkyTNT, variante `tv2o-medium`, 0,2 milliard de paramètres) réunit deux graphes ONNX publiés par l'auteur, `model_base.onnx` (821 713 887 octets) et `model_token.onnx` (116 661 381 octets), avec sa configuration, sa licence et une notice ; le tout part en une archive sur la release `assets` et entre au manifeste (`scripts/modeles.cjs`, `scripts/modeles-manifest.json`, `THIRD_PARTY.md`).
+  - **Deux composants :** « Composer un MIDI (SkyTNT) » écrit un morceau à partir des instruments, du kit de batterie, du tempo, de la mesure et de la tonalité choisis (ou laissés au modèle), avec température, top-k, top-p, contrôle des changements de contrôle et graine ; « Continuer un MIDI (SkyTNT) » reçoit un fichier MIDI sur l'entrée « MIDI », en prend les premiers événements comme amorce et rend le morceau suivi de la suite. Les réglages « Événements », « Température », « Top-k », « Top-p », « Contrôles » et « Graine » sont communs aux deux.
+  - **Jusqu'à quinze instruments :** « Instrument 1 » à « Instrument 15 » choisissent chacun un programme du General MIDI sur son propre canal, le canal 10 restant à la batterie ; dès qu'un instrument est choisi, le modèle n'emploie que ceux-là, comme dans l'application de l'auteur. Mesuré par le chemin complet des nœuds sur le processeur : basse électrique (programme 33), nappe chaude (89), cordes (48) et batterie standard sur 128 événements rendent 16, 8, 4 et 100 notes sur les canaux 0, 1, 2 et 9, en 8 pistes et 18,3 s.
+  - **Tonalité complète :** les trente armures que le modèle connaît, de sept bémols à sept dièses en majeur et mineur, remplacent les onze qui n'étaient offertes. La liste est un vocabulaire d'armure (`sf:mi`), distinct des douze toniques du domaine « clé » ; aucune nomenclature centrale n'est modifiée.
+  - **Mesure complète :** les trente signatures de la table commune `SIGNATURES` remplacent les neuf qui n'étaient offertes ; une case « Écrire la mesure » laisse le modèle choisir la mesure à « Non ». Aucune nomenclature centrale n'est modifiée, la liste entière rejoignant la forme déjà partagée par les autres composants.
+  - **Rangement dans les Entrées :** les deux composants sont rangés sous « Entrées › Gen AI midi (SkyTNT) » ; « Composer un MIDI » et « Apprendre un style », qui étaient dans « Autres et lab › Test zone » pour text2midi, passent sous « Entrées › Gen AI midi (text2midi) ».
+  - **Le pont.** `electron/skytnt.cjs` ouvre les deux sessions au processeur et tient par flux le cache de base, qui grandit d'un événement par pas, et le cache de jetons, refait à chaque événement ; cinq canaux, `skytnt:ouvrir`, `skytnt:demarrer`, `skytnt:base`, `skytnt:token` et `skytnt:liberer`, avec téléchargement du paquet à la première exécution. DirectML, mesuré sept fois plus lent ici (34,5 s contre 3,9 s pour 48 événements), n'est pas offert.
+  - **Le tokeniseur.** `src/audio/skytnt/tokeniseur.ts` et `detokenisation.ts` portent le `MIDITokenizerV2` de SkyTNT (option `optimise_midi` vraie) ; `score.ts` lit et écrit les MIDI par `midi-file`. La parité est éprouvée contre le Python de l'auteur sur trois fichiers MIDI (205, 38 et 878 jetons) : score lu identique, suites de jetons identiques, score détokénisé identique.
+  - **Mesuré par le chemin complet des nœuds (processeur, onnxruntime-node 1.29.0) :** composer 32 événements prend 4,4 s et rend 22 notes (340 octets de MIDI) ; continuer avec une amorce de 64 événements et 32 événements écrits prend 3,4 s et rend 90 notes (836 octets). L'ouverture des deux sessions prend 4,25 s pour la base et 0,62 s pour les jetons.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur (28 avertissements préexistants, aucun sur les fichiers touchés) ; `npm run build` vert ; `electron/skytnt.test.ts`, `src/audio/skytnt/*.test.ts` et `src/plugins/skytnt-midi.test.ts` : 24 cas verts ; les 46 fichiers de gardes `src/docs` (1 013 cas) verts ; gardes `noms-parles`, `lexique-vosk`, `pitch-bend-midi-midi`, `style-documentation`, `contrat-reglages`, `anglais-registre`, `arret-des-travaux`, `pont-canaux` et `frontiere-des-modules` verts ; `node scripts/modeles.cjs --publier skytnt-midi` a téléversé l'archive de 401,2 Mo et inscrit son adresse.
+
+- **FLUX.2 [KLEIN] 4B : TIRER UNE IMAGE D'UN TEXTE OU ÉDITER UNE IMAGE DE RÉFÉRENCE.** Le composant `texte-image-klein`, rangé dans Entrées → Image, reçoit un texte sur son entrée « Prompt » et, facultativement, une image sur son entrée « Image », et rend sur sa sortie « Image » un PNG tiré par FLUX.2 [klein] 4B distillé. Sans image, le modèle part du bruit seul ; avec l'entrée « Image », le moteur passe la référence par `-r` (présélection `flux2`, latents de référence) et édite l'image selon le prompt. Le PNG, le JPEG et le WebP sont lus ; un SVG est refusé avant le moteur.
+  - **Les réglages.** « Prompt » (remplacé par l'entrée du même nom quand elle reçoit un texte), « Largeur » et « Hauteur » (1024 px par défaut, 256 à 1536, pas de 64, ramenées à un multiple de seize), « Étapes » (4 par défaut, 1 à 20), « Guidage » (1 par défaut, 1 à 10, pas de 0,5), « Graine » (-1 à 999999, tirée au sort à moins un) et « Calcul » (Automatique, Processeur, Vulkan 0, Vulkan 1). Les valeurs par défaut sont celles de `docs/flux2.md` et de la recette `flux2-klein-4b.json` de la version épinglée de stable-diffusion.cpp, `be48649`, qui porte déjà Klein : aucun binaire n'a été reconstruit.
+  - **Les modèles.** Le transformeur `flux-2-klein-4b-q4_0.gguf` (2 460 378 560 octets, `leejet/FLUX.2-klein-4B-GGUF` au commit `3b1f5a9`, SHA-256 `d1023499…f9ff4`) et l'encodeur de texte Qwen3-4B `qwen3-4b-q4_k_m.gguf` (2 497 281 312 octets, `unsloth/Qwen3-4B-GGUF` au commit `22c9fc8`, SHA-256 `f6f85177…5813a`) tous deux Apache-2.0, tirés de Hugging Face par l'exception nommée du 2026-10-27 car au-delà du plafond d'un asset de release, et inscrits dans `scripts/modeles.cjs`, `scripts/modeles-manifest.json`, `scripts/modeles.test.ts` et `THIRD_PARTY.md`. Le VAE de FLUX.2, `flux2-vae.safetensors` (336 211 292 octets), est partagé avec « Texte → image (MOSS) » dans le manifeste et le pont `electron/sdcpp.cjs` (`FICHIERS_KLEIN`, `argumentsKlein`, `genererKlein`, `sdcpp:klein`, canal d'avancement `sdcpp:klein:progression`). Les fichiers sont pris à la première exécution, comme pour MOSS-Image.
+  - **Les gardes.** `electron/sdcpp.test.ts` éprouve les trois fichiers sans tokeniseur, les réglages, l'absence de `-r` sans image, `--backend`, l'écriture de la référence sous son extension réelle (PNG, JPEG, WebP) et le partage du VAE. `src/plugins/texte-image-klein.test.ts` (13 cas) tient les ports, les réglages par défaut, l'arrondi à seize, la priorité de l'entrée « Prompt », la graine tirée au sort, le refus du SVG et du prompt vide, le passage des octets de référence et le message. `tests-e2e/klein-dans-application.spec.ts` lance l'application construite sur les vrais poids.
+  - **Mesuré sur la RTX 2060 (6 Go), 512 × 512, 4 étapes, guidage 1, graine 42.** L'auto-fit de `sd-cli` place le DiT (2 346 Mio) sur Vulkan1 et l'encodeur Qwen3 (2 376 Mio) et le VAE (160 Mio) en RAM. Un tirage direct prend 35,6 s à froid et 15,5 s à chaud ; deux tirages de même graine rendent le même SHA-256 (`793A8323EB9D943B13595204B03557A714BAB394D19F622D1E0C5AF6148C2373`). Une édition `-r` d'une image 512 × 512 prend 40,7 s.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur (28 avertissements, dont les deux `async ({}, info)` de la nouvelle spec repris de la spec MOSS) ; `npx vitest run` : 1 181 fichiers, 16 625 cas, 16 579 passés et 41 ignorés au premier passage ; ses 5 échecs comprenaient 3 cas à corriger (compte de graines dans AGENTS.md passé à 106, COMPONENTS.md régénéré, dixième entrée « Prompt » et 61 ports dans `sous-types-texte.test.ts`), corrigés puis repassés verts dans un ciblé de 13 fichiers (113 passés, 2 ignorés) ; les 2 échecs restants de `src/docs/contrat-serveur-de-specs.test.ts` tiennent au verrou `vite:command-lock` d'un serveur local resté sur le port 5175 (PID 72324), hors de ces changements. `npx playwright test tests-e2e/klein-dans-application.spec.ts` : 2 cas verts en 51,3 s ; le tirage rend 512 × 512, 493 338 octets, 4 étapes sur 4 vues sur le nœud et l'image s'affiche (306 × 165 px dans le nœud) ; l'édition par image de référence rend 512 × 512, 406 511 octets en 25 s et le message porte « image de référence ». Tables régénérées : COMPONENTS.md 558 composants, INTERFACE.md 105 vues, COMPATIBILITE.json, `tests-e2e/composants-vues.json`, `ordre-du-catalogue.txt`.
+
+- **« CHANTER UNE MÉLODIE » : UNE SÉQUENCE ET DES PAROLES DEVIENNENT UN CHANT, PAR OPENUTAU ET LA VOIX CHiAKi.** Le composant reçoit une séquence monophonique et ses paroles, écrit la partition au format d'OpenUtau, puis rend l'audio par `OpenUtau.Cli` (fork OpenUtau-Chiaki v1.2.1, MIT) et la voix CHiAKi v1.8.1. La sortie « Audio » est en mono à 44 100 Hz et la sortie « Phonèmes » donne les phonèmes avec leurs instants et le numéro de leur note. Six réglages : langue français ou anglais, étapes acoustiques (20 par défaut), de variance (40) et de hauteur (10), chargement de la hauteur chantée (coché) et graine (1).
+  - **Mesures du chemin complet.** Sur la phrase française « bonjour + tout le monde » à 100 BPM, cinq notes : le pont rend **8,5 s** sur le processeur, la WAV fait **330 796 octets** et **3,750 s** après retrait des **2,345 s** de silence de tête, avec une crête de **−6,78 dBFS** et une valeur efficace de **0,169** ; les onze phonèmes français sont rendus. La même graine et le même projet rendent un WAV identique octet pour octet (`sha256 e514eb3402662eb00da17a877ea5e378418e437cc22bd9bcd9aeefe374068720`).
+  - **Voix et provenance.** CHiAKi v1.8.1 : archive officielle Hugging Face `Chiaki.zip` de **451 351 649 octets** (`sha256 3fed3be7…`, révision `43420b48…`), **81 fichiers** et **514 923 554 octets** décompressés. Ses conditions interdisent la redistribution du voicebank seul ; **décision de Fabien du 2026-12-17**, l'exception de licence est enregistrée dans `THIRD_PARTY.md`, `scripts/modeles.cjs` et `scripts/modeles.test.ts` : la voix n'est pas publiée sur la release `assets` et se télécharge depuis Hugging Face à la révision épinglée. Crédit requis : « Vocal: CHiAKi (DiffSinger) ».
+  - **Outil.** `OpenUtau.Cli` v1.2.1 est construit sans voix ni interface graphique : **249 fichiers, 114 656 706 octets** compressés sous Windows (`sha256 e5c5e00b…`), **245 fichiers, 121 122 047 octets** sous Linux (`sha256 b26f2aac…`), déclaré dans `scripts/outils-manifest.json` et `THIRD_PARTY.md`.
+  - **Seconds.** La phrase anglaise « hello world », deux notes à 100 BPM, rend **121 900 octets** en **1,382 s** après retrait des **2,315 s** de silence de tête, avec une crête de **−8,72 dBFS**, une valeur efficace de **0,123** et **8 phonèmes** en **4,9 s** (`sha256 5ad8547631c97f86a3ec69cc6f03f3e0189562c9b49319159f01549b079be93a`).
+  - **Limites écrites.** Le pont passe toujours `--runner cpu` : sur ce poste, DirectML échoue sur un nœud `Conv` du modèle acoustique (`80070057`). La voix française est classée « Practicing » par son auteure, l'anglais en natif. Une séquence à plusieurs voix, des notes qui se chevauchent ou plus de paroles que de notes sont refusées avant l'appel au moteur ; les microtons sont arrondis au demi-ton et les notes hors de C3-G5 sont comptées dans le message. Une indication phonétique dont le phonémiseur ne reconnaît pas un phonème arrête le rendu et le message nomme la parole fautive (mesuré sur `mot[zzzz]` : `Unrecognized phoneme "zzzz"`).
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur ; `npm run build` vert (Vite, 4,87 s) ; `tests-e2e/pont-electron-vivant.spec.ts` : 4 cas verts, 3 ignorés faute de modèles, le canal `openutau:rendre` est tenu dans l'application construite et le préchargement se pose ; tables `COMPONENTS.md`, `COMPATIBILITE.json`, `INTERFACE.md`, `DEPENDANCES-AUDIO.md`, `MODULABLES.md` et `ordre-du-catalogue.txt` régénérées ; `npm run changelog:essai` sans faute. Suite complète après fusion de `master` : **1 181 fichiers verts, 16 637 cas verts, 49 ignorés, 0 échec** (1 191 fichiers, 16 686 cas), la coupe `chanter-melodie·Langue` étant déclarée dans `src/plugins/nomenclatures.ts`. Le rendu réel a été mesuré par le pont hors interface ; le parcours à l'écran n'a pas été cliqué.
+
+- **UNE COURBE LIBRE, DESSINÉE À LA MAIN SUR SON NŒUD.** Demande de Fabien du 2026-12-16 : au lieu de ne choisir que des formes préformées, un composant permet de tracer sa propre courbe de modulation en déplaçant ses points de contrôle. Il naît plat à 0,5 sur cinq points, porte le réglage « Durée » de 0,5 à 120 s et rend une courbe de 200 valeurs par seconde, entre 0 et 1.
+  - **Le geste.** Un point s'attrape et se déplace de haut en bas entre 0 et 1 ; un clic sur le tracé ajoute un point intérieur à cet endroit, un double-clic l'enlève, et le bouton de remise à plat revient aux cinq points à 0,5. Les points sont écrits dans le réglage caché « Points » ; ils suivent la sauvegarde, la copie et l'annulation.
+  - **Le tracé.** Entre deux points, la courbe suit une interpolation cubique monotone de Fritsch et Carlson : elle passe exactement par chaque point et ne dépasse ni 0 ni 1. Le tracé du nœud appelle la même fonction que l'exécuteur.
+  - **Mesuré.** À durée 10 s, la courbe par défaut rend 2 000 valeurs égales à 0,5, identiques à `constante(0.5, 10)` ; avec les points `0:0.2;0.25:0.8;0.5:0.1;0.75:0.9;1:0.4`, l'empreinte relève `courbe 0.598471734/0.899999380 · 2000 valeurs · 1999 paliers`. Le catalogue passe à 556 composants, dont 95 surveillés par la base rapide.
+  - **Vérifié dans l'application** (Chromium, Playwright) : le glissé du point du milieu déforme le tracé, l'en-cours relu après rechargement le retrouve, un clic ajoute un sixième point et un double-clic le retire, la remise à plat rend la ligne plate, et le nœud lancé termine en annonçant « 2000 valeurs · 10.0 s ».
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur ; `src/audio/courbe-libre.test.ts` et `src/plugins/courbe-libre.test.ts` verts (12 cas) ; gardes de documentation, de compatibilité, de couverture d'empreintes et de comptage verts ; tables régénérées ; `COMPOSANT=courbe-libre npm run mesurer` : durée 2 ms, message « 2000 valeurs · 10.0 s », sortie `courbe 0.500000000/0.500000000 · 2000 valeurs · 1 paliers` ; `COMPOSANTS=courbe-libre npm run messages-anglais` : 1 message, 0 en français ; passe complète : 1 177 fichiers et 16 539 cas, 16 495 verts, 41 ignorés, 3 rouges repassés seuls (`contrat-serveur-de-specs`, 10 cas sur 10, après démarrage de Vite sous charge ; `scripts/modules-du-paquet.test.ts`, 1 cas, sur un `node_modules` local antérieur à la fusion #729, remis à l'accord du verrou par `npm prune` puis 22 cas sur 22).
+
+- **ONZE RÉGLAGES DE TEMPS, DE HAUTEUR ET DE VITESSE ACCEPTENT UNE COURBE.** Demande de Fabien du 2026-12-16 : la série « Temps, hauteur et vitesse » ouvre son entrée Modulation sur neuf composants.
+  - **Les réglages ouverts.** `changement-tempo` : « Tempo (%) » ; `changement-tonalite` : « Demi-tons » ; `glissando-tonalite` : « Début » et « Fin » ; `etirement-glissant` : « Début » et « Fin » ; `phase-vocoder-tempo` : « Tempo » ; `phase-vocoder-tonalite` : « Tonalité » ; `soundtouch-tempo` : « Tempo » ; `soundtouch-tonalite` : « Tonalité » ; `soundtouch-rate` : « Vitesse ». Le recensement passe de 171 réglages pilotés sur 71 composants à 182 sur 80.
+  - **La lecture des courbes.** La courbe se lit sur la source : la durée de sortie d'un changement de tempo est la somme des facteurs qu'elle demande, et une transposition conserve la durée de l'entrée. Les facteurs de vitesse et d'étirement se parcourent en multipliant : entre 50 et 200 pour cent, le milieu vaut 100 ; entre 0,5 et 2, il vaut 1. Mesuré sur allure : `changement-tempo` à 0,3 s rend 0,600 s à 50 %, 0,150 s à 200 % et 0,332 s sur une rampe 50 → 200 % ; `phase-vocoder-tempo` sur 0,5 s rend 0,500 s à 1×, 0,250 s à 2× et 0,361 s sur une rampe 1 → 2× ; `soundtouch-tempo` sur 0,6 s rend 0,600 s à 1×, 0,300 s à 2× et 0,433 s sur une rampe 1 → 2× ; `soundtouch-tonalite` en rampe −12 → +12 st reste à 0,600 s.
+  - **Sans courbe, rien ne bouge.** Le scalaire garde son chemin exact, et une courbe plate prend le même : chaque réglage ouvert assure qu'une courbe plate rend le réglage fixe échantillon pour échantillon, et qu'une rampe diffère de son premier point.
+  - **Une courbe branchée sur SoundTouch Tempo ne rend plus de trous.** Le recollement indexait les tableaux de sortie avec une position flottante : à partir du deuxième segment, l'écriture tombait sur une propriété hors indices et disparaissait, ne laissant que le premier segment. Les positions sont désormais arrondies à l'indice entier, et le dernier segment se cale sur la fin de la source ; le même défaut est corrigé dans l'étirement par segments du Phase Vocoder Tempo. Le garde de modulation exige qu'aucune fenêtre de 20 ms ne soit muette sur la sortie modulée, et les tests Playwright décodent l'audio rendu pour vérifier son niveau efficace.
+  - **`pitch-progressif` est écarté nommément.** Sa « Progression » est le pas ajouté à chaque reprise, un palier par passage, et le plan du montage, pauses comprises, se calcule avant le rendu ; une courbe n'y décide d'aucun instant du son. `MODULABLES.md` compte désormais 51 composants écartés.
+  - **Les gardes.** `src/plugins/modulation-temps-hauteur-vitesse.test.ts` tient les vingt cas de courbe plate, de rampe et de course multiplicative ; `src/plugins/modulation-cablage.test.ts` couvre cent neuf ports, dont les onze nouveaux, en 328 cas ; `tests-e2e/modulation-inspecteur.spec.ts` vérifie les plages et l'exécution des neuf composants dans l'application.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur ; `npm run docs:components`, `docs:dependances`, `docs:interface`, `docs:modulables` et `docs:compatibilite` régénérés ; `npm run changelog:essai` valide le fragment ; passe complète : 1 176 fichiers et 16 580 cas, 16 536 verts et 41 ignorés, trois rouges. Le garde des 44 100 relevait le `sr = 44100` par défaut de `changerTonaliteVoie` : remplacé par `frequenceDeTravail()`, et les deux cas de `contrat-serveur-de-specs.test.ts` où Vite n'a pas annoncé son port sous la charge de la passe ; ces trois fichiers repassés ensemble donnent 26 cas verts. Les neuf fichiers ciblés des gardes de modulation, de documentation, de compatibilité et de fréquence de travail repassent après la correction avec 402 cas verts et un ignoré ; `npx playwright test tests-e2e/modulation-inspecteur.spec.ts` sur les neuf composants : 9 cas verts en 1,2 min.
+
+- **UN GÉNÉRATEUR VIDÉO FRACTAL ENCHAÎNE SIX FIGURES ANIMÉES.** Demande de Fabien du 2026-12-16 : une autre version du générateur vidéo qui enchaîne des figures fractales à l'écran. Le composant `fractales-film`, rangé dans Collections › Export comme le générateur vidéo du cercle, produit un film MP4 muet sur sa sortie Vidéo et l'affiche dans sa vue.
+  - **Les figures.** Flocon de Koch, Triangle de Sierpiński, Poussière de Cantor, Courbe du dragon, Fougère de Barnsley et Ensemble de Mandelbrot se succèdent dans cet ordre, en boucle, à raison de « Durée par figure » secondes chacune ; « Figure de départ » choisit celle par laquelle le cycle commence. Chaque figure se construit pendant sa durée : les récurrences descendent niveau par niveau, la fougère se densifie point par point, Mandelbrot grandit par un zoom. La rémanence efface les traits précédents sous la figure suivante et la composition additive éclaircit les croisements.
+  - **Le dessin.** `src/audio/fractales-film.ts` sépare l'état à un instant, calculé sans canevas, du dessin sur le canevas. Koch, Sierpiński, Cantor, dragon et fougère sont vectoriels ; Mandelbrot est calculé sur une grille de cases peintes, ce qui garde le rendu dans le même ordre de grandeur que l'encodeur. L'état est recalculé à chaque instant, sans accumulation, de sorte que le film se rend par tranches.
+  - **Les réglages.** Outre les figures et leur durée, le composant reprend ceux du générateur vidéo : durée, pulsations initiale et finale, teinte, parcours de teinte, saturation, clarté, respiration, graine, définition, cadence, débit, rémanence et prompt pour la palette.
+  - **Les gardes.** `src/audio/fractales-film.test.ts` tient les géométries (nombre de segments et de triangles par niveau, déterminisme de la fougère et de Mandelbrot), le cycle des six figures, la progression et le dessin des six figures sur un contexte factice. `src/plugins/fractales-film.test.ts` tient la fiche et ses dix-sept réglages documentés. `tests-e2e/films-des-noeuds.spec.ts` rend le composant dans l'application et lit son film.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur (26 avertissements antérieurs) ; 17 cas ciblés verts dans `src/audio/fractales-film.test.ts` et `src/plugins/fractales-film.test.ts` ; dans l'application, le film fractal se lit (24 images, 960 × 540, 1,3 Mo, 0,2 s) ; `npx vitest run` : 1 163 fichiers et 16 454 cas verts, 1 échec sur `src/docs/contrat-serveur-de-specs.test.ts` (Vite n'annonce pas son port sous charge), qui repasse seul à 10/10.
+
+- **UN MAGNÉTOPHONE À BANDES ANIME L'INSPECTEUR DE L'ENREGISTREUR ET DE LA CAPTURE SYSTÈME AUDIO PENDANT LA PRISE.** Les composants « Enregistreur » et « Capture système audio » (Entrées → Audio) montrent, sous leur section « Périphérique », un petit magnétophone décoratif qui suit l'état réel de la capture.
+  - **Ce qui est montré.** Un SVG à deux bobines, bande et témoin rouge, dans une nouvelle feuille `src/ui/animation-enregistreur.css` : à l'arrêt il est immobile, pendant la prise les bobines tournent, la bande défile et le témoin clignote. L'animation est `aria-hidden`, sans texte à traduire, et coupée par `prefers-reduced-motion`.
+  - **Pourquoi l'état de la capture et non le clic.** `EnregistreurInspecteur` et `CaptureSystemeInspecteur` lisent `useCapture(noeud.id)` : l'animation démarre quand la prise commence réellement, s'arrête avec elle, et ne s'allume pas si le micro ou le partage d'écran refuse de s'ouvrir.
+  - **Emplacement.** Sous la section « Périphérique » quand elle est présente ; celle-ci est masquée pendant la prise, et le magnétophone reste alors sous le compteur et « Arrêter ».
+  - **Tenu par** trois cas neufs de `src/ui/InspecteurCaptures.test.ts` : l'état à l'arrêt, actif à l'enregistrement, inactif à l'arrêt pour l'Enregistreur, l'ordre DOM sous le sélecteur de périphérique, et le même comportement sur « Capture système audio ».
+  - **Vérifié** : `npx tsc -b` sans erreur ; `npx oxlint` sans erreur sur les fichiers touchés ; `npx vitest run src/ui/InspecteurCaptures.test.ts src/docs/generer-compte-lignes.test.ts src/docs/vues-anglais.test.ts src/docs/style-documentation.test.ts` : 4 fichiers, 34 cas passés ; recette dans l'application par Chromium avec faux micro (`--use-fake-device-for-media-stream`, port 5305) pour l'Enregistreur : `data-actif` passe de `non` à `oui` au clic sur Enregistrer, la classe `actif` suit, le compteur apparaît, puis tout revient à `non` à l'arrêt ; 1 cas vert en 37,2 s ; capture d'écran vérifiée : le magnétophone s'affiche bien sous la section « Périphérique » ; recette du même état pour « Capture système audio » dans l'application avec `getDisplayMedia` simulé sur une vraie piste du faux micro (port 5306) : 1 cas vert en 37,8 s.
+
+- **LE CONTRAT DES CONTRÔLES DISTANTS RETIENT LA MAIN TANT QU'UNE PR N'EST PAS VERTE.** Né le 2026-12-15 de la PR #719, poussée avec `tsc`, `oxlint` et les tests ciblés verts mais CodeQL rouge (`Incomplete multi-character sanitization` sur un `.replace(/<[^>]+>/g, "")` de `audio/metadonnees-fichier.ts`). CodeQL n'est pas dans `npx vitest run`, et la PR avait été annoncée prête sans lire ses contrôles GitHub.
+  - **Ce qui est ajouté.** `scripts/contrat-controles.mjs` lit la pull request ouverte de la branche courante (`gh pr view --json statusCheckRollup`). Il classe chaque contrôle en vert (`SUCCESS`, `NEUTRAL`, `SKIPPED`), en attente (non terminé, `PENDING`, `IN_PROGRESS`, `QUEUED`…) ou en rouge (échec, annulation, délai). Sans aucun contrôle publié, la PR n'est pas prête. Branché en `Stop` dans `.claude/settings.json`, il rend le code 2 et nomme ce qui bloque tant que la PR ouverte n'est pas toute verte ; une PR absente, fermée ou fusionnée, `master`, un dépôt hors réseau ou sans `gh` le laissent se taire.
+  - **La règle écrite.** `AGENTS.md` passe à huit contrats et dit, au §2 et au §3, qu'une PR n'est dite prête qu'après lecture de `gh pr checks <n>` et que tout rouge se corrige sur la branche avant de repousser et relire.
+  - **Tenu par** `scripts/contrat-controles.test.ts` (7 cas) : tous verts, attente sous ses trois formes, échec sous cinq formes, absence de contrôle, PR absente ou fermée, hook `Stop` déclaré dans `.claude/settings.json`, et le message qui nomme la PR, ce qui bloque et `gh pr checks --watch`.
+  - **Vérifié** : `npx tsc -b` sans erreur ; `npx oxlint` sans erreur sur les fichiers touchés ; `npx vitest run scripts/contrat-controles.test.ts` : 7 cas passés ; `npm run changelog:essai` à 0.
+
+- **MÉTADONNÉES AUDIO : LIRE LES ÉTIQUETTES D'UN WAV OU D'UN MP3.** Le composant `metadonnees-audio`, rangé dans Visualisation → Descripteurs, charge un fichier son sur son nœud comme « Entrée audio » et rend sur sa sortie « Métadonnées » un texte d'une ligne par renseignement présent.
+  - **WAV** : blocs d'information `INFO` (titre, artiste, album, date, genre, commentaire, logiciel), bloc BWF `bext` (description, origine, référence, date, heure, historique de codage), document `iXML`, étiquette ID3v2 éventuelle, et caractéristiques du flux (`fmt ` et `data` : encodage, fréquence, canaux, profondeur, durée, débit).
+  - **MP3** : étiquettes ID3v2.2, 2.3 et 2.4 et ID3v1 (titre, artiste, album, année, genre, piste, commentaire, compositeur, logiciel, champs personnalisés `TXXX`), présence de pochette sans ses octets, et caractéristiques de la première trame MPEG ou de l'en-tête Xing/Info (version, couche, fréquence, canaux, débit, débit moyen, durée).
+  - **Lecture sûre** : les blocs sont lus par tranches bornées, jamais le fichier entier ; une taille incohérente arrête la lecture au lieu de boucler ; un format étranger, une étiquette ID3 sans trame audio, un WAV sans `fmt ` ou un fichier trop court rendent une erreur traduite.
+  - **Vérifié** : `npx tsc -b` sans erreur ; `npx oxlint` sans erreur (26 avertissements, comme avant) ; 13 cas neufs verts dans `src/audio/metadonnees-fichier.test.ts` et `src/plugins/metadonnees-audio.test.ts` ; `npx vitest run` : 1 161 fichiers, 16 406 cas, 16 363 passés et 41 ignorés, les deux rouges de la première passe étant le garde des 44 100 (raison de `metadonnees-fichier.ts` ajoutée, relancé vert, 5 cas) et `contrat-serveur-de-specs` (relancé seul vert, 10 cas) ; `COMPOSANT=metadonnees-audio npm run mesurer` : composant mesuré en 1 ms, message « Aucun fichier chargé. » sur le banc sans fichier ; `ANGLAIS=1 COMPOSANTS=metadonnees-audio npm run messages-anglais` : 1 fiche passée, 1 message, 0 en français ; le chargement d'un fichier par le bouton dans l'interface n'a pas été cliqué à la main.
+
+- **LE NUMÉRO DE CHAQUE NŒUD S'AFFICHE ENTRE SON STATUT ET SON TEMPS D'EXÉCUTION.** La ligne qui porte « En attente », « Terminé » ou l'erreur montre désormais le numéro du nœud dans le workflow.
+  - **Ce qui est montré.** Le numéro seul : `3` pour un nœud enregistré sous l'identifiant interne `noeud-3`, sans le préfixe français `noeud-`, et l'identifiant tel quel pour un nœud d'un graphe importé, dans une puce monospace discrète. L'infobulle est « Numéro du nœud dans le workflow » en français et « Node number in the workflow » en anglais.
+  - **Tenu par**
+    - `numeroNoeud` dans `src/ui/ids.ts`, avec trois cas dans `src/ui/ids.test.ts` : `noeud-3 → 3`, un identifiant importé inchangé, et `idUnique` toujours en `noeud-N` ;
+    - `src/ui/numero-noeud-rendu.test.ts`, qui monte le vrai `AtelierNode` sous `I18nProvider` en anglais avec un identifiant `noeud-3` et exige `3`, l'infobulle anglaise, l'ordre entre le libellé du statut et le temps d'exécution, et aucun `noeud-` dans la page. Vu rouge en remettant `{id}` brut : attendu `3`, reçu `noeud-3` ;
+    - la puce partage la classe de style `.attic-node-temps` déjà présente, pour ne pas grossir `src/ui/atelier.css`, fichier en dette de taille.
+  - **La règle écrite** : `AGENTS.md` §6 dit qu'un identifiant interne n'est pas un texte d'interface, et l'en-tête de `src/docs/vues-anglais.test.ts` nomme ce cas parmi ce que son garde statique ne voit pas.
+  - **Recette dans l'application** (`npm run dev`, port 5173) : deux Oscillateur posés dans le même graphe portent `1` et `2` ; après lancement, le premier affiche « Terminé », puis `1`, puis `7 ms` dans cet ordre, et le second reste « En attente » avec son propre numéro. La bascule de langue en anglais a été vérifiée : `Done`, `1`, `5 ms`, et aucun `noeud-` dans la page.
+  - **Vérifié** : `npx tsc -b` sans erreur ; `npx oxlint` sans erreur sur les fichiers touchés ; `npx vitest run src/ui/ids.test.ts src/ui/numero-noeud-rendu.test.ts src/docs/generer-compte-lignes.test.ts` verts ; les gardes voisins `src/i18n.test.ts`, `src/docs/contrat-pilote-de-graphe.test.ts` et `src/docs/vues-anglais.test.ts` passent.
+
+- **UNE BASE COMPLÈTE D'EMPREINTES : 223 COMPOSANTS DE PLUS, REJOUÉS PAR LA PASSE E2E HEBDOMADAIRE.** Lot 2 de la demande de Fabien du 2026-12-14 (« Oui, les trois », puis « lot 2 »). Le classement du lot 1 avait rangé 246 composants `aEmpreindre` : mesurés reproductibles au banc, mais dans aucune base.
+  - **Ce qui change.**
+    - `tests-e2e/empreintes-catalogue.json` tient l'empreinte des 222 que le banc mesure tels quels. Chaque entrée porte ses conditions de mesure : toute graine épinglée à 1, les rangs d'entrée nourris quand le premier seul ne suffit pas (22 composants), un réglage imposé (« Déclarer la disposition », en stéréo).
+    - `tests-e2e/empreintes-catalogue.spec.ts` les rejoue. Il ne tourne pas sur les pull requests : la passe e2e hebdomadaire (`e2e-nuit.yml`) lance tout `tests-e2e/`, et lui avec. La CI des pull requests garde sa base rapide de 94, le partage que Fabien a validé.
+    - Il ne s'arrête pas au premier échec : il recueille les échecs et les écarts, puis les rend tous ensemble.
+    - Chaque composant a six minutes, et une ligne d'avancement avant sa mesure. Le banc attend le calcul sans borne : au premier contrôle, la passe est restée vingt-deux minutes sans calculer, sans dire sur quel composant. Ce blocage ne s'est pas reproduit et sa cause n'est pas connue. Un composant qui ne répond plus devient désormais un échec nommé, et le suivant prend une page neuve.
+    - Il n'écrit que les entrées sans empreinte. Une empreinte déjà écrite ne se réécrit que nommée par `REECRIRE=<id>`.
+    - Il coupe la banque SoundFont par `tests-e2e/couper-le-soundfont.ts`, comme `empreintes.spec.ts` (N7-A).
+    - La dette `aEmpreindre` descend de 246 à 24 : restent les séquences, dont la sortie Audio n'est rendue que branchée.
+    - « Rythme de Cantor » entre aussi dans la base complète, et sa déclaration `nonReproductible` est retirée. Le classement l'avait vu rendre deux crêtes à la même graine ; N9-A (#711) l'a réparé en sommant ses voix en arbre. Huit passages sur le code fusionné rendent tous `0.098780089/0.899122119`.
+  - **Le garde.** `src/docs/couverture-empreintes.test.ts` compte les deux bases pour le catalogue entier, refuse un composant dans les deux, et exige de la base complète :
+    - des empreintes écrites ;
+    - des réglages imposés qui existent dans la fiche, puisqu'un nom qui ne mord sur rien ferait mesurer le défaut sans rien dire ;
+    - des rangs d'entrée valides ;
+    - les réglages du banc de la base rapide.
+  - **Les empreintes écrites sont celles du relevé.**
+    - Écrites en 9,3 min, avec les modèles que `npm ci` pose et la banque SoundFont posée puis coupée.
+    - Les 222 sont identiques, empreinte et message, à ce que la sonde du classement avait relevé par deux passages.
+    - Rejouées en contrôle : les 222 passent, en 10,2 min. Les deux plus longues sont « Continuation spectrale AR » (96 s) et « Continuation spectrale LSTM » (79 s).
+    - Aucune empreinte de la base rapide n'a été touchée.
+    - **Une seule a été réécrite, celle de « PCA neuronale », après la fusion de master.**
+      - Elle passe de `0.261550588/0.514942765` (« perte 1.0036 · arrêté par budget temps ») à `0.254196938/0.503183603` (« perte 0.8923 »). Huit passages rendent la nouvelle valeur.
+      - La raison : N12-A (#716). Le mode automatique arrêtait l'entraînement sur l'horloge ; il compte désormais une quantité de travail fixe.
+      - Le classement l'avait donc trouvée reproductible par la seule régularité de ce poste : son arrêt dépendait de la vitesse de la machine. Son message le disait (« arrêté par budget temps »).
+      - Aucun autre composant de la base complète ne s'arrête sur l'horloge : les continuations comptent leurs époques depuis le 2026-10-27, et les autres ne lisent l'horloge que pour annoncer une durée ou rendre la main.
+  - **Vu rouge.**
+    - Garde, huit fautes plantées, chacune rouge sur le cas visé et sur lui seul, puis les fichiers restaurés à l'identique et le garde vert, 11 sur 11 :
+      - un composant dans les deux bases ;
+      - un réglage au nom faux ;
+      - une empreinte nulle ;
+      - des empreintes toutes nulles ;
+      - un rang d'entrée négatif ;
+      - un composant retiré de la base sans déclaration ;
+      - une autre fréquence ;
+      - la dette remontée à 25.
+    - Spec, en trois passes :
+      - délai ramené à 20 s et empreinte d'« Ampleur » faussée d'un chiffre : « Continuation spectrale AR » tombe par le délai, « Ampleur » est mesuré sur la page neuve, et l'échec et l'écart sont rendus ensemble ;
+      - l'écriture sans `REECRIRE` laisse l'empreinte faussée telle quelle ;
+      - `REECRIRE=ampleur` la rend au caractère près.
+  - **Vérifié dans l'ordre.**
+    - `tsc -b` rend 0, le spec neuf compris. `oxlint` rend 0, aucun avertissement dans les fichiers touchés.
+    - `npx vitest run`, seul sur la machine : 1 154 fichiers (1 147 passés, 7 ignorés), 16 343 tests (16 299 passés, 44 ignorés), en 625 s.
+    - Après la fusion de master (#709 à #716) : `tsc -b` 0, `oxlint` 0, `npx vitest run` 1 160 fichiers (1 150 passés, 10 ignorés), 16 399 tests (16 350 passés, 49 ignorés), en 507 s.
+    - `npm run changelog:essai` rend 0.
+  - **Ce qui reste.**
+    - Ces empreintes n'ont été vues passer que sur la machine qui les a écrites. Seule la passe e2e les lance, et sa dernière passe complète durait 105 min pour une borne de 200 ; la base complète y ajoute une dizaine de minutes.
+    - Les 24 séquences attendent que le banc branche leur sortie Audio (E4).
+    - Les trois composants non reproductibles qui restent attendent E5 (« Metal Synth », « Resonance Audio », « Résultante de Schillinger »), et les sorties non sonores E2.
+
+- **CHAQUE COMPOSANT DU CATALOGUE EST DANS LA BASE D'EMPREINTES, OU DÉCLARÉ HORS DE PORTÉE AVEC SA RAISON.** Demande de Fabien du 2026-12-14 (« Oui, les trois »), sur la critique « 93 composants sur 550 ont une empreinte sonore ». La base couvrait 94 composants sur 554. Rien ne disait pourquoi les 460 autres n'y étaient pas, et un composant neuf pouvait rester hors de toute surveillance sans que rien ne tombe.
+  - **Ce qui change.** `tests-e2e/empreintes-hors-de-portee.json` range les 460 sous l'une de huit raisons, chacune expliquée dans le fichier, avec le détail qu'elle exige :
+    - `aEmpreindre`, 246 : mesurés reproductibles au banc, pas encore dans la base ;
+    - `sortieNonEmpreintable`, 160 : ni son, ni courbe, ni spectrogramme ;
+    - `bureau`, 18 : un appel au processus principal d'Electron ;
+    - `rienDeMesurable`, 14 : ils attendent ce que seul un composant précis en amont, ou une passe du moteur, fournirait ;
+    - `saisie`, 12 : un fichier déposé, un enregistrement, une performance jouée ;
+    - `reseau`, 5 : un modèle que le navigateur télécharge de huggingface.co ;
+    - `nonReproductible`, 4 ;
+    - `modele`, 1.
+  - **Le garde.** `src/docs/couverture-empreintes.test.ts` gagne six cas, qui exigent ceci :
+    - la base et la liste `SURVEILLES` du spec sont les mêmes ;
+    - chaque identifiant du catalogue est dans la base ou déclaré, jamais les deux, et rien n'est déclaré hors du catalogue ;
+    - les raisons sont exactement celles de la liste fermée ; chacune est expliquée et porte le détail qu'elle exige ;
+    - ce qu'une raison affirme du registre y est vrai : un composant `sortieNonEmpreintable` n'a aucune sortie empreintable, un `aEmpreindre` en a une ;
+    - la dette `aEmpreindre` ne dépasse pas son plafond, 246, et l'égale : elle ne fait que descendre ;
+    - le nombre de composants et de workers que la CI annonce est celui de la base (voir « Fixed »).
+  - **Le classement est mesuré, pas deviné.** Chacun des 300 composants hors de la base qui ont une sortie empreintable est passé deux fois au banc de `tests-e2e/banc-mesure.ts`, par une sonde non versionnée, la page rechargée à chaque mesure et la graine épinglée à 1.
+    - Le réseau était coupé hors du serveur de la page, par un mandataire mort donné à Chromium. Ollama, qui écoute sur `localhost:11434` sur cette machine et pas sur la CI, était coupé lui aussi ; la sonde le vérifiait en démarrant.
+    - Premier passage : 218 reproductibles. Les 82 autres ont été relus un à un, puis remesurés quand le banc pouvait mieux les nourrir : une sortie branchée, deux entrées, un réglage imposé, ou les modèles que `npm ci` pose sur la CI (GTCRN, Vosk, Magenta, Piper, Sherpa), liés depuis `E:\attic\public`.
+  - **Ce que le relevé a appris.**
+    - **24 composants à séquence ne rendent rien au banc**, sans être en faute : `plugins/sortie-audio.ts` ne calcule leur sortie « Audio » que si un câble en part, et le banc ne pose pas `sortieBranchee`. La sortie branchée le temps du relevé, les 24 rendent une empreinte reproductible.
+    - **Resonance Audio n'est pas reproductible** : l'impulsion de sa réverbération tardive est un bruit tiré par `Math.random` (`node_modules/resonance-audio/src/late-reflections.js:164`).
+    - **« Résultante de Schillinger » non plus** : elle appelle `rendreBatterieMidi` sans graine, et elle n'a pas de réglage « Graine ».
+    - **« Rythme de Cantor » et « Metal synth » varient de très peu.** Le premier, graine 1, a la crête 0.899122119, ou 0.899122179 deux passages sur huit. Le second a le RMS 0.072048746, 747 ou 748, sur huit passages.
+    - **Trois composants sont lents** : `continuation-spectrale-ar` (85 s), `continuation-spectrale-lstm` (76 s) et `harmoniser-coconet` (53 s).
+  - **Vu rouge.** Dix fautes plantées tour à tour, les fichiers remis ensuite à l'identique (SHA-1 comparés). Chacune fait tomber le cas visé :
+    - un identifiant retiré ;
+    - un composant à sortie audio rangé en `sortieNonEmpreintable` ;
+    - la dette poussée à 247, puis abaissée à 245 ;
+    - une raison inconnue ;
+    - un détail trop court ;
+    - un composant hors du catalogue ;
+    - un composant à la fois dans la base et déclaré ;
+    - une ligne de base que le spec ne rejoue pas ;
+    - la CI qui annonce de nouveau 72 composants.
+  - **Vérifié dans l'ordre.**
+    - `npx tsc -b` passe.
+    - `npx oxlint` ne relève rien dans les fichiers touchés. Il les lit bien depuis cet arbre : une variable inutile plantée dans le garde, puis dans le spec, y a été relevée, puis retirée.
+    - `npx playwright test tests-e2e/empreintes.spec.ts --list` lit le spec.
+    - `npx vitest run`, seule sur la machine : 1 148 fichiers, dont 1 138 verts et 10 sautés ; 16 271 cas, dont 16 222 verts et 49 sautés, en 670 s.
+    - `npm run changelog:essai` lit ce fragment.
+  - **Ce qui reste.**
+    - Faire entrer les 246 dans la base : c'est le lot 2.
+    - Apprendre au banc à poser `sortieBranchee` : cela changerait la sortie audio, aujourd'hui nulle, des composants à séquence déjà dans la base, et chacun de ces changements devra être dit.
+    - Remesurer sur la CI « DDSP Tone Transfer », dont SPICE manquait à la machine du relevé alors que le `postinstall` l'y pose.
+
+- **UN GARDE TIENT LE PROCESSUS PRINCIPAL SANS `any` IMPLICITE, HORS D'UNE DETTE QUI NE PEUT QUE
+  DÉCROÎTRE.** Lot 3 du remède contre « tsc -b ne couvre que src/ ». Les lots 2a à 2c font vérifier
+  les 71 fichiers `electron/*.cjs` par `tsc -b`, mais sans `noImplicitAny` : un paramètre sans type
+  y reste un `any`. Sous cette option, ils portaient 1 299 erreurs, et aucun n'en était exempt.
+  - **Le garde, `src/docs/electron-sans-any-implicite.test.ts`**, compile `electron/` comme
+    `tsconfig.electron.json`, avec `noImplicitAny`. Un fichier hors de sa dette, et donc tout `.cjs`
+    neuf, doit être à zéro ; un fichier de la dette doit exister, porter encore une erreur, sans quoi
+    il doit en sortir, et ne pas dépasser son plafond. 2,7 s par passe.
+  - **Pourquoi un garde, et non un second projet de `tsc -b`** (décision T5-B) : TypeScript ne règle
+    pas `noImplicitAny` fichier par fichier, et il rapporte les erreurs de tout fichier qu'un
+    programme charge. Un projet strict qui exclurait les fichiers à faire les lirait encore à travers
+    leurs `require` : l'ordre de sortie serait imposé par le graphe, `main.cjs` en dernier derrière
+    1 156 erreurs, et un `.cjs` neuf qui requiert un fichier à faire ne pourrait s'écrire. Une erreur
+    d'`any` implicite se rapporte au fichier qui déclare le paramètre : avec le garde, l'ordre est libre.
+  - **Prouvé rouge sur ses six refus** : un `.cjs` neuf à un paramètre sans type, un fichier fautif
+    retiré de la dette, un nom de la dette qui n'existe pas, un fichier nettoyé resté en dette, un
+    paramètre sans type ajouté à un fichier en dette, un plafond trop haut.
+  - **Les 23 fichiers qui portaient au plus six erreurs sortent de la dette** : 99 erreurs réparées
+    par JSDoc, sans aucune ligne exécutée changée. Il en reste 48, et 1 196 erreurs. Ces types plus
+    précis ont fait paraître six erreurs dans le projet relâché, toutes de typage : trois dans les
+    fichiers typés, trois chez `main.cjs`, que `creerFenetre` et deux fonctions de `fenetres.cjs`,
+    typées à leur tour, ont levées.
+  - **Les sept `.cjs` que master a ajoutés pendant ce lot entrent typés** : `liens-externes.cjs`,
+    `sorties-de-la-page.cjs` et `veilleur-principal.cjs`, 49 erreurs, puis `ecritures-interrompues.cjs`,
+    `lots-en-cours.cjs`, `openutau.cjs` et `skytnt.cjs`, 144 erreurs ; et les lignes neuves de
+    `ecriture-sure.cjs`, de `hotes-telechargement.cjs` et de `requetes-de-la-session.cjs`. Le garde
+    les refuse tant qu'ils ne sont pas typés : c'est ce qu'il doit faire d'un fichier neuf.
+  - **Chaque fichier de la dette a son plafond d'erreurs, qui ne fait que baisser** (décision T7-A).
+    Du 14 au 18 décembre, `ipc-moteurs.cjs`, `muscriptor.cjs`, `preload.cjs` et `sdcpp.cjs`, déjà en
+    dette, en avaient pris 65 de plus, que la liste seule ne pouvait voir : la dette porte 1 261
+    erreurs, et non plus 1 196. Un paramètre ajouté sans type à l'un des 48 fait désormais rougir le
+    garde ; un fichier qui s'allège doit abaisser son plafond, et le message donne la ligne à écrire.
+  - `AGENTS.md` passe à quarante-huit gardes et nomme celui-ci.
+
+- **LA PASSE DE BOUT EN BOUT COMPLÈTE TOURNE UNE NUIT PAR SEMAINE.** Remède à la critique « 2 des 114 specs
+  Playwright tournent en CI, sans passe planifiée pour les autres », accepté par Fabien le
+  2026-12-14 (« Oui, les trois »). Relevé ce jour-là sur `master` : `tests-e2e/` compte 126 specs et
+  344 cas, et `ci.yml` n'en lance que neuf. Aucun workflow n'était planifié. La passe complète n'est
+  pas mise dans la CI requise, qui doit rester rapide.
+  - **`.github/workflows/e2e-nuit.yml`** tourne le lundi à 01:17 UTC, la nuit du dimanche au lundi
+    (décision N3-B), et sur demande. `gh workflow disable e2e-nuit.yml` l'arrête sans commit, et
+    son en-tête dit comment le rétablir. Il prépare
+    le runner Windows comme `ci.yml` : `npm ci`, le build, le binaire d'Electron, Chromium installé
+    et vérifié. Il pose en plus le SoundFont FluidR3 tiré d'`assets.zip` et vérifié à l'octet
+    (décision N2-A) : sans lui, les 32 specs qui pilotent un graphe attendraient deux minutes, puis
+    tomberaient. Il lance ensuite `npx playwright test` en entier.
+  - **Ce n'est pas un contrôle requis** : seul « Lint, build and test » l'est. Il tourne aussi sur
+    une pull request qui touche ce workflow ou son bilan, et sur celles-là seulement (décision N1-A).
+    C'est la voie pour mesurer une modification du workflow avant sa fusion.
+  - **La durée est bornée** : Playwright s'arrête de lui-même à 190 min en écrivant ses rapports,
+    l'étape à 200, le job à 240.
+  - **Le rapport HTML et le rapport JSON partent en artefact, même après un rouge ou un arrêt à la
+    borne.** Une passe longue se branche en étape à part, sur le modèle écrit dans le workflow, et
+    l'artefact comme le bilan la prennent d'eux-mêmes.
+  - **`scripts/bilan-passe-e2e.mjs` écrit le bilan dans le résumé du run** : la durée ; les verts,
+    rouges, instables et sautés, par cas et par spec ; chaque rouge avec sa première ligne
+    d'erreur ; les sauts regroupés par raison ; les specs les plus longues.
+  - **Le bilan distingue trois cas que Playwright range tous sous `skipped`** : le cas qui s'est
+    sauté lui-même, celui que la borne a interrompu, et celui qu'elle a empêché de partir. Il
+    confronte aussi ses comptes à ceux de Playwright, et dit l'écart s'il y en a un.
+  - **Le bilan est calibré sur un vrai rapport JSON de Playwright 1.62**, produit par des specs
+    témoins : il y a retrouvé les comptes que Playwright imprime, 1 vert, 1 rouge, 1 instable,
+    5 sautés et 4 cas qui n'ont pas tourné. `scripts/bilan-passe-e2e.test.ts` (13 cas) tient ce
+    calibrage. Cinq fautes y ont été plantées :
+    - l'interruption confondue avec un saut ;
+    - la raison lue sur le cas seul ;
+    - la confrontation aux comptes de Playwright retirée ;
+    - un rapport absent rendu en zéro ;
+    - la barre oblique inverse laissée sans échappement, que CodeQL avait relevée sur la PR.
+
+    Chacune fait tomber son cas.
+  - **`IMPACT.md` et le commentaire des empreintes de `ci.yml`** disent désormais que les autres
+    épreuves tournent une nuit par semaine, sur `master`, après la fusion.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur sur les fichiers neufs ; passe
+    vitest complète en 584 s, 1139 fichiers passés et 10 sautés, 16 228 cas passés et 49 sautés.
+
+- **UNE ÉPREUVE DANS ELECTRON GARDE LES QUATRE CORRECTIONS DE L'INTERRUPTION D'UN RUN : « ARRÊTER », UN RÉGLAGE HORS DE LA PASSE ET CTRL+Z, CHACUN PENDANT UN CALCUL.** Demande de Fabien du 2026-12-13 (« Oui, écris-la »). Les corrections des PR #614, #628, #634 et #636 n'étaient tenues que par des cas unitaires, chacun sur son morceau, et par des sondes jetables restées hors du dépôt.
+  - **Ce qui est mesuré.** `tests-e2e/gestes-pendant-un-run-dans-electron.spec.ts` lance l'application de `dist/` sur un profil jetable, hors ligne, et sème un Oscillateur → PGHI, dont le calcul part dans un worker. Quatre cas : « Arrêter » coupe le calcul en moins de 10 s et le nœud dit « Arrêté avant la fin » ; régler un Oscillateur posé après le départ laisse PGHI finir « Terminé » ; Ctrl+Z qui rend un commentaire supprimé laisse PGHI finir « Terminé » ; Ctrl+Z qui défait le réglage d'Ampleur, que la passe exécute après PGHI, coupe la passe en moins de 10 s, le nœud dit « Arrêté avant la fin », et le commentaire et le réglage reviennent.
+  - **Aucun cas ne conclut d'une horloge seule.** Un cas qui exige que le run aille au bout vérifie d'abord que PGHI calculait encore au moment du geste. Un cas qui exige une coupure la demande en 10 s, quand il reste plus de 25 s de calcul. Chaque cas vérifie aussi que l'adresse chargée est celle de `dist/`, jamais un serveur de développement, et que `dist/` n'est pas plus vieux que `src/`.
+  - **Vert sur `master` dd8e1464**, après `npm run build`, deux fois : 4 cas verts en 1,9 min puis en 1,6 min. Les deux coupures prennent de 5,8 à 6,5 s par cas, lancement compris ; les deux cas qui vont au bout, de 40,6 à 49,6 s.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans avertissement sur la spec ; les seize fichiers de gardes qui lisent `tests-e2e/` ou `changelog.d/`, dont `contrat-profil-jetable`, `contrat-pilote-de-graphe`, `contrat-cles-de-reglage` et `verser-changelog`, verts : 306 cas verts et 2 sautés. Pas de passe complète de vitest : le changement n'ajoute qu'une spec et ce fragment.
+  - **Rouge sur chaque correction défaite seule**, ses tests exceptés, l'application reconstruite par `vite build` :
+    - #634 défaite : les deux cas de coupure tombent, le nœud dit « En attente » ;
+    - #628 défaite : « Arrêter » tombe, PGHI calcule encore 10 s après le clic ;
+    - #614 défaite : le réglage tombe, PGHI finit « En attente ». Le premier Ctrl+Z tombe aussi, dès le × du commentaire, qui abat alors le run avant le geste mesuré ;
+    - #636 défaite : les deux Ctrl+Z tombent, l'un sur « En attente », l'autre sur un calcul qui continue 10 s après la touche.
+  - **Le contrôle d'âge du build s'est prouvé en route** : trois constructions rouges ont d'abord échoué sur `tsc -b`, et chacune des épreuves suivantes a refusé de mesurer un `dist/` en retard de 2 à 6 minutes sur `src/`.
+  - **Hors de l'intégration continue**, comme les autres épreuves Electron sauf `pont-electron-vivant.spec.ts` : elle se lance par `npx playwright test tests-e2e/gestes-pendant-un-run-dans-electron.spec.ts`, après `npm run build`.
+
+- **SÉLECTION MIDI PAR ZONES, LOT 4 : L'EXTRACTEUR PREND UNE SÉQUENCE, LE SÉLECTEUR S'ÉCOUTE, ET UNE ZONE PEUT BORNER LES HAUTEURS.** Demande de Fabien du 2026-12-12 (« lance le lot 4 »), dernier lot de l'étude du même jour : décisions D10, D11 B et D6 C. Pour D6 C, Fabien a choisi le même jour la forme « bornes dans la zone ». Le catalogue reste à 554 composants.
+  - **D10, une séquence en entrée d'« Extraire zones MIDI (sélecteur) ».**
+    - L'entrée « Séquence » et la sortie « Séquence » s'ajoutent après les ports existants, et les câbles déjà posés gardent leurs rangs.
+    - L'enveloppe commune des séquences ajoute une sortie « Audio », calculée seulement si un câble en part. **Elle ne fait entendre que la séquence extraite** : avec un fichier MIDI seul en entrée, elle reste muette, et l'extrait du fichier s'écoute par un point d'écoute MIDI.
+    - Le fichier MIDI n'est plus requis. Avec un fichier et une séquence, les mêmes zones coupent l'un et l'autre, et le message a deux parties. Sans l'un ni l'autre, le nœud échoue (« Ni fichier MIDI ni séquence en entrée. »).
+    - La séquence suit les mêmes règles que le fichier : les quatre façons de traiter une note à cheval, les deux placements, le mode inverse et la zone seule. La règle commune est sortie dans `audio/zones-passages.ts`, et le découpage de la séquence est dans `audio/zones-sequence.ts`.
+    - Chaque note garde sa hauteur hors du demi-ton, son canal, sa voix et son écart. La durée de l'extrait comprend le silence de fin. Le tempo, le titre et les voix sont gardés ; l'écriture mesurée (`arbre`) ne l'est pas, puisque la coupe la rendrait fausse.
+  - **D11 B, l'écoute dans le sélecteur.**
+    - « Sélecteur multi-zones MIDI » rend le fichier reçu à chaque lancement, au SoundFont chargé ou à défaut en synthèse FM, au volume 80, celui du point d'écoute MIDI. Ce son sort sur une quatrième sortie, « Audio ».
+    - La vue a un bouton de lecture, et affiche l'instant joué à côté. Une tête de lecture rouge suit le son sur le rouleau. Quand elle sort de la fenêtre, la vue la ramène au tiers de sa largeur. Un clic sans glisser, à moins de 4 px, place la tête à cet instant.
+    - La lecture s'ouvre au niveau d'écoute des composants. Le lecteur générique n'est pas dessiné sous la vue (`porteLecteur`), et `docs/generer-inventaire-ui.test.ts` l'inscrit parmi les fiches dont la vue porte son propre lecteur.
+    - Le sélecteur devient un composant MIDI → audio : `plugins/pitch-bend-rendus.test.ts` l'éprouve, et un bend de 0,38 demi-ton fait monter son son de 37,988 cents. L'extracteur y est exempté, avec sa raison : sa sortie « Audio » joue la séquence, et non le fichier.
+    - La lecture est dans `vues-domaine/hooks/useLectureDuRendu.ts`. Le crochet rend `onLoadedMetadata` à part, pour qu'il soit écrit en clair sur l'élément `<audio>`, là où `ui/niveau-ecoute.test.ts` le cherche.
+  - **D6 C, des zones bornées en hauteur.**
+    - Une zone peut porter `basse` et `haute`, en numéros de note, bornes comprises. Une zone sans ces deux champs prend toutes les hauteurs, et les graphes déjà enregistrés ne changent pas.
+    - Quand la case « Hauteurs » de la vue est cochée, un glissé trace un rectangle, de la rangée de départ à celle d'arrivée. Un rectangle se déplace dans le temps et dans les hauteurs. Sa zone est dite avec sa plage : « 2.1 → 4.1 · C3–B3 ».
+    - L'extracteur ne garde, sous une telle zone, que les notes de la plage, lue sur le numéro de note. Ce qui n'est pas une note suit le temps du passage.
+    - « À leur place », deux zones qui se recouvrent forment un seul passage, où chacune juge ses notes sur ses propres bords et sa propre plage.
+    - En mode inverse, une zone bornée n'ôte pas son temps : elle ôte les notes de sa plage qui y commencent.
+    - Les composants audio qui reçoivent ces zones n'en lisent que le temps, et la notice du sélecteur le dit.
+  - **Choix pris dans le code, que l'étude ne tranchait pas.**
+    - Le sélecteur rend son son même quand sa sortie « Audio » n'est pas branchée, puisque la vue le joue.
+    - Une plage se lit sur la touche de la note, sans son écart.
+    - Le mode inverse juge une note bornée à son attaque : une note commencée avant la zone et qui y sonne encore est gardée.
+    - Les bords d'une zone sont comparés à une microseconde près dans une séquence. Sans cette marge, une zone qui commence à 0,1 + 0,2 s perdait la note posée à 0,3 s.
+  - **L'exemple « Des passages choisis dans un MIDI »** a désormais quatre aperçus : le son du sélecteur s'ajoute dans la base du son (449 825 trames, 10,20 s, stable). Le journal de passe a été rétabli pour cet exemple seul. Chacun de ses trois scénarios compte une écriture de plus (29, 52 et 32), et le diff ne touche que les champs du son du sélecteur.
+  - **`AGENTS.md`** compte désormais 384 composants qui rendent de l'audio, contre 382 : le sélecteur et l'extracteur s'y ajoutent.
+  - **Tenu par**
+    - `audio/zones-passages.test.ts` (11 cas) ;
+    - `audio/zones-sequence.test.ts` (13 cas) ;
+    - `plugins/zones-midi.test.ts` (7 cas, les fiches lancées sous le polyfill Web Audio, dont le son du sélecteur, qui commence à 1 s comme le fichier) ;
+    - un cas neuf de zone bornée dans `audio/zones-midi.test.ts` ;
+    - six cas neufs dans `vues-domaine/selecteur-zones-midi-calcul.test.ts`.
+  - **Une seconde épreuve de bout en bout** dans `tests-e2e/zones-midi-dans-application.spec.ts`.
+    - Un rectangle tracé à la souris, des mesures 2 et 3, de do3 à si3, doit rendre le message de l'extracteur et le son du point d'écoute qu'y rend la même zone écrite avec sa plage. La zone pleine du même temps doit dire autre chose.
+    - Un clic place la tête sans tracer de sélection. Le bouton joue le son au niveau d'écoute, la tête suit, et un second appui arrête.
+    - Les deux épreuves passent en 1,3 min.
+  - **Le croisement** de l'extracteur passe ses 33 cas.
+  - **Passe complète verte**, après la fusion de master (#631, #634 à #638) : 1 066 fichiers, 15 626 cas, en 9 min 18 s. La première passe, avant la fusion, avait relevé deux gardes de recensement, réparés depuis et décrits plus haut : celui du niveau d'écoute et celui du pitch bend.
+  - **Quinze fautes plantées**, une à la fois, ont chacune fait rougir le cas visé : douze dans les tests unitaires, trois dans la seconde épreuve (le clic qui ne place plus la tête, la lecture ouverte à pleine échelle, la plage perdue au tracé).
+  - **Vérifié dans le volet navigateur**, sur un serveur à part (port 5291), avec l'exemple livré.
+    - Le bouton lance le son du sélecteur, de 10,20 s, au volume 0,3, et la tête suit. La pause et la reprise depuis la tête marchent.
+    - À l'arrêt, un clic sur le rouleau place la tête à 6,05 s sans relancer la lecture ni tracer de sélection.
+    - Case « Hauteurs » cochée, un glissé trace un rectangle aimanté aux temps, de 2,40 à 7,20 s, sur dix rangées. Une fois ajouté, il est dit « 2.1 → 4.1 · C♯3–A♯3 » et remet l'aval en attente.
+    - Après relance, l'extracteur rend « 1 zone(s) · 1 note(s) · 4.80 s ». Le dessin le confirme : une seule note y attaque, contre dix sur le même temps sans borne.
+    - Un rectangle glissé d'une seconde vers la gauche et de deux rangées vers l'aigu retombe sur le temps, à 6,00 s, et garde sa taille.
+    - La console ne relève aucune erreur. Avec le rendu, le lancement du sélecteur a pris 0,9 à 1,0 s, pendant qu'une passe complète de vitest tournait.
+    - Le premier appui sur la pause a semblé manqué une fois. Ce raté ne s'est pas reproduit en trois essais, dont un qui rejouait la même suite de gestes.
 
 - **« SÉLECTEUR MULTI-ZONES MIDI » : TRACER DES ZONES SUR LE ROULEAU D'UN FICHIER MIDI.** Demande de Fabien du 2026-12-12 (« lance lot 2 »), deuxième lot de l'étude du même jour (décisions D1 et D3). Les zones d'« Extraire zones MIDI (sélecteur) » ne se traçaient jusqu'ici que sur le rendu audio du MIDI. Le catalogue passe à 554 composants.
   - **Le nœud.** Il est rangé sous Montage, avant « Extraire zones MIDI (sélecteur) ». Il a une entrée « MIDI » et trois sorties : le fichier tel quel, « Zones » en secondes sous la forme `{ debut, duree }`, et « Durée ». Il n'a aucun réglage. Les zones vivent sur le nœud, sous `zonesSelectionnees`, et passent par le geste commun des zones : `core/saisies.ts`, `core/graphe.ts` et ce geste n'ont pas changé.
@@ -1565,6 +2411,383 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
 
 ### Changed
 
+- **L'APPLICATION DEMANDE LA CARTE GRAPHIQUE RAPIDE QUAND LA MACHINE EN A DEUX.** Choix E2 du plan, lancé par Fabien.
+  Chromium prenait celle du processeur, et l'apprentissage y lisait 5 807 signes par seconde contre 47 353 sur la
+  RTX 2060. L'option vaut pour toute l'application, affichage compris ; `--force_low_power_gpu` au lancement garde
+  l'autre carte.
+
+- **« FABRIQUER UN CORPUS (FIN) » GAGNE DEUX ENTRÉES**, « Étiquettes » et « Phrase » : une pièce fabriquée peut dire ce
+  qu'elle est.
+
+- **UN CHOIX DE L'INSPECTEUR QUI N'EST PLUS LÀ SE DIT « introuvable sur cette machine »**, et non « absente » : la liste
+  porte maintenant des modèles aussi, et se relit à chaque ouverture pour montrer celui qu'on vient d'apprendre.
+
+- **LES DOCUMENTATIONS SONT RELUES CONTRE LE CODE.** Demande de Fabien du 2026-12-21 (« tu reverra toutes les documentations
+  du projet pour les compléter si besoin est »). Vingt et un documents écrits à la main sont corrigés ou complétés.
+  - **`README.md`** compte les modèles tels qu'ils sont, 51, dont 46 sur la release `assets` et cinq pris à Hugging Face ;
+    il présente les familles d'intelligence artificielle, l'entraînement d'un modèle MIDI, les boucles, le fichier de
+    configuration, l'AppImage Linux et tous les documents du dépôt.
+  - **`THIRD_PARTY.md`** crédite les bibliothèques .NET livrées avec OpenUtau.Cli, `libgomp`, le cœur de Tesseract et deux
+    portages, celui de Coconet et celui de la mise en page de MOSS-Image ; il porte le texte des licences BSD et zlib.
+  - **`RECENSEMENT-RESEAU.md`** dit, à côté de chaque mesure, ce qui a changé depuis.
+  - **`ADDING-A-NODE.md`, `REMOVING-A-NODE.md` et `PORTING-A-DOMAIN.md`** nomment les champs, les listes et les gardes nés
+    depuis leur écriture.
+  - **`ARCHITECTURE.md`, `ROADMAP.md`, `IMPACT.md` et `APP-BREAKDOWN.md`** portent les relevés du 2026-12-21. Le graphe
+    embarqué dans un fichier audio, que la feuille de route disait livré, y est dit retiré.
+  - **`BUILD-LINUX.md`, `CONFIGURATION.md` et `SECURITY.md`** suivent OpenUtau.Cli, le déplacement du dossier des modèles et
+    l'extraction des archives. `AGENTS.md`, `CLAUDE.md`, les trois documents d'étude et deux notices d'outils sont mis à
+    jour.
+
+- **LA PASSE HEBDOMADAIRE A PLUS DE TEMPS (N21-A).** Elle a pris 177,4 min le 2026-12-21, pour une borne de
+  200. Les trois bornes d'`e2e-nuit.yml` passent à 260 min pour Playwright, 270 pour l'étape et 300 pour le
+  job.
+  - **Vérifié** : `npx tsc -b` et `npx oxlint` à 0 ; passe vitest complète en 11,7 min, 1 295 fichiers et
+    18 239 cas verts, dont un cas de `rendu-cooperatif-synthes` tombé à sa borne de 60 s sous la charge
+    d'autres sessions, puis vert rejoué seul ; `ouverture-sans-reecriture` verte dans Electron (36 exemples ouverts, aucun
+    réécrit) ; `lexique-dictee` verte dans les deux langues. La passe hebdomadaire sur le runner n'a pas
+    été rejouée.
+
+- **UN MODÈLE ONNX NE RESTE PLUS EN MÉMOIRE JUSQU'À LA FERMETURE D'ATTIC.** Décision de Fabien du 2026-12-20
+  (D76 : « entre deux runs, le modèle reste en mémoire »). Demucs, Stable Audio 3, Audiobox Aesthetics, SDXS,
+  text2midi, SkyTNT et midigenai se ferment après deux minutes sans calcul, et le calcul suivant rouvre le modèle.
+  - **Mesuré dans Electron, les sept modèles ouverts ensemble** : deux minutes après leur dernier calcul, ils
+    tenaient toujours 9,1 Go de mémoire vive et 4,4 Go de carte graphique ; ils n'en tiennent plus rien.
+  - **Le prix** : le calcul suivant rouvre le modèle, ce qui prend 1 à 3 s pour Audiobox Aesthetics et les trois
+    compositeurs MIDI, 3 à 7 s pour SDXS, Demucs et Stable Audio 3 (musique), 10 à 14 s pour Stable Audio 3
+    (bruitage).
+  - **Ce qui ne se ferme pas** : un moteur qui calcule, qu'une demande attend, ou qui tient une composition en
+    cours dans l'une des fenêtres. Vingt passes d'une boucle n'ouvrent le modèle qu'une fois.
+  - **Le journal le dit** par une ligne d'information, et n'en fait pas une chute.
+  - Les notices de « Composer un MIDI », « Bruitage IA » et « Texte → image » le disent.
+
+- **« ARRÊTER » ARRÊTE AUSSI LE MODÈLE.** Décision de Fabien du 2026-12-19 (D74-A). Le bouton libérait la passe
+  aussitôt, mais le modèle d'un nœud de texte, de traduction, de voix, de transcription ou d'image calculait
+  jusqu'à sa fin pour un résultat que personne n'attendait, et le lancement suivant faisait la queue derrière
+  lui. Le modèle est maintenant arrêté net, et la machine rendue.
+  - **Mesuré** dans Electron sur Whisper et cinq minutes de son, arrêté pendant la transcription. Avant : un
+    cœur encore pris 28 s plus tard, et la transcription relancée commençait au bout de 53 s. Maintenant : plus
+    rien ne calcule 7 s après l'arrêt, et elle recommence en 5 s, rechargement compris.
+  - **Le prix** : il se recharge au lancement suivant, depuis le disque. Arrêté pendant son tout premier
+    téléchargement, il le reprend au début.
+  - **Les nœuds** : « DistilGPT-2 », « Qwen2.5-0.5B », « Paroles multilingues (IA) », « Traduction OPUS-MT »,
+    « Couleur → Son IA », les voix SpeechT5, MMS, Kokoro, « TTS Français » et Piper, les transcriptions
+    Whisper et « Sherpa ASR », « Légende d'image » et « OCR ».
+  - **« Vosk » n'en est pas** : son modèle sert aussi la dictée vocale, qu'un arrêt couperait.
+  - **Le chemin** : `terminerSurArret` (`src/plugins/garde-worker.ts`) termine le worker et le déclare mort par
+    le garde-fou, qui ferme les demandes en vol et le fait oublier.
+  - **Garde** : `src/plugins/arret-net-des-modeles.test.ts` lance puis arrête chacun de ces nœuds, et refuse un
+    nœud à worker gardé qui oublierait l'arrêt.
+
+- **LA BASE COMPLÈTE DES EMPREINTES TOURNE SUR CHAQUE PULL REQUEST.** Décision E7-A de Fabien, le 2026-12-19.
+  - **Ce qui change.** L'étape de `ci.yml` qui lance `tests-e2e/empreintes-catalogue.spec.ts` n'est plus « temporaire ». La passe e2e hebdomadaire continue de rejouer ce spec.
+  - **D'où elle vient.** Elle avait été posée pour la seule #718, le temps de voir la base passer sur le coureur de la CI, et devait être retirée avant la fusion. La PR a été fusionnée avec elle.
+  - **Ce qu'elle a montré.** Les composants passent sur le coureur comme sur la machine qui a écrit la base. Sur 80 runs entre le 15 et le 18 décembre, elle en a arrêté deux, tous deux sur #723 : cinq sons changés par le retrait des silences, puis un message. La passe hebdomadaire ne les aurait montrés qu'après la fusion.
+  - **Ce qu'elle coûte.** De 9 à 14 min, mesurées sur six runs de 32 à 49 min.
+  - **Les textes suivent.** `AGENTS.md`, `IMPACT.md`, `ADDING-A-NODE.md`, l'en-tête du spec et celui de `src/docs/couverture-empreintes.test.ts` disaient qu'elle ne tournait que dans la passe hebdomadaire. `IMPACT.md` ne compte plus les épreuves Playwright de la CI : il en annonçait huit, elles étaient quinze.
+
+- **LE PILOTAGE DES LOTS CONNAÎT LES QUATRE DÉBUTS ET LES SIX FINS** (`src/plugins/lotGlobal.ts`,
+  `src/ui/moteur/pilotes.ts`). La conduite d'une fin est commune aux trois types : un fichier par passe
+  dans `lot-fichier-par-passe.ts`, un seul fichier dans `lot-rassemblement.ts`.
+
+- **UN SECOND DÉBUT DE BOUCLE COLLECTION LE DIT**, et se met en erreur. Il rendait le fichier du premier,
+  et seule la console l'écrivait.
+
+- **UN FICHIER ÉCRIT PAR LE LOT EN COURS N'EST JAMAIS REMPLACÉ**, même sous « Écraser » : deux sources dont
+  les noms ne diffèrent que par l'extension donnent le même nom de sortie, et la seconde effaçait la
+  première sans un mot. Deux fins « un seul fichier » réglées sur le même nom ne s'y mêlent plus.
+
+- **UN DÉBUT PAR CRÉNEAU PEUT AVOIR PLUSIEURS FINS**, de types différents ou non. Chaque fin garde ce qu'elle a
+  recueilli (`src/plugins/boucleSequencesGlobal.ts`) : d'une seule liste pour toutes, la dernière à passer
+  écrasait les autres.
+
+- **LE PLACEMENT BOUT À BOUT DE « JOINTURE DE SÉQUENCES » EST PARTAGÉ** avec les boucles, dans
+  `src/audio/boucle-sequence-assemblage.ts`. Ce qu'elle rend ne change pas.
+
+- **UN DÉBUT DE BOUCLE NE REÇOIT PAS LA SORTIE « AUDIO »** ajoutée aux composants à séquence : le
+  dépliage le retire du graphe, et le nœud branché sur cette sortie aurait reçu une séquence sur une
+  entrée de son (`src/plugins/sortie-audio.ts`).
+  - **Gardes** : `src/audio/boucle-sequence-assemblage.test.ts`, `src/plugins/boucle-graphe-sequence.test.ts`,
+    `src/plugins/boucles-imbriquees.test.ts` pour les types mêlés, et
+    `tests-e2e/boucles-imbriquees-dans-application.spec.ts` dans l'application.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur ; passe complète de 16 946 cas verts et
+    deux rouges, corrigés depuis et rejoués ; vingt-quatre essais de boucles verts dans l'application.
+
+- **LA DETTE DES EMPREINTES PASSE DE 24 À 28.** Les trois fins et « Boucle de séquence » rendent un son
+  que le banc ne prend pas encore, comme les vingt-quatre autres séquences : il ne branche pas leur
+  sortie « Audio ». Mesurées reproductibles une fois branchée.
+
+- **LES QUATRE MODULES DES MOTEURS ONNX SONT TYPÉS EN ENTIER.** Stable Audio 3, SDXS, et les deux modules de
+  text2midi disent la forme de ce qu'ils gardent ouvert, de leurs tenseurs et de leur cache : un graphe mal
+  nommé, ou un tableau de flottants donné pour des jetons, ne compile plus.
+  - **Sur dix-huit fautes plantées une à une**, `tsc` n'en voyait aucune ; il les voit toutes.
+  - **La dette d'`electron/` baisse** : 14 erreurs dans 2 fichiers, contre 115 dans 6. Restent
+    `capacites-chemins.cjs` et deux lignes de `main.cjs`.
+  - **Aucun code exécuté n'a changé** : les cinq fichiers d'`electron/` touchés ont le même arbre syntaxique
+    qu'avant.
+
+- **L'INTERFACE N'A PLUS AUCUNE COPIE À LA MAIN DU PONT.** Les quinze copies que le garde du type du pont
+  tolérait encore, dans quatorze fichiers, lisent maintenant `window.api` sous sa déclaration, et les dix
+  fonctions qui recevaient le pont par un paramètre `api: any` nomment ce qu'elles lui demandent. Rien ne change
+  à l'exécution.
+  - **Le pont ne passe plus dans aucun `any`** : le vérificateur de TypeScript en trouvait dix endroits dans
+    `src/`, il n'en trouve plus.
+  - **Le garde n'a plus d'exception** : `src/docs/contrat-pont-type.test.ts` refuse la première copie, où qu'elle
+    soit.
+  - Sept des fonctions lues n'ont pas encore de forme déclarée : l'inventaire des modèles, le pouls, la
+    configuration, les fenêtres, la fermeture et les scripts. Leur nom est tenu, leurs arguments ne le sont pas.
+
+- **QUATORZE MODULES DU PROCESSUS PRINCIPAL SONT TYPÉS EN ENTIER.** Le journal et les dialogues de plantage, la
+  boîte d'Attic, la configuration, la garde du pont et de la navigation, les permissions, le mode hors ligne,
+  les scripts autorisés, les fenêtres, les fichiers de l'application, le relevé des chemins, l'extraction des
+  archives et le téléchargement des modèles ne laissent plus aucun paramètre sans type.
+  - **Sur vingt fautes plantées une à une**, un champ mal nommé ou un argument pour un autre, `tsc` en voyait
+    deux ; il les voit toutes.
+  - **La dette d'`electron/` baisse** : 115 erreurs dans 6 fichiers, contre 417 dans 20. Restent les quatre
+    modules des moteurs ONNX, `capacites-chemins.cjs`, et deux lignes de `main.cjs`.
+  - **Aucun code exécuté n'a changé** : les 16 fichiers d'`electron/` touchés ont le même arbre syntaxique
+    qu'avant.
+
+- **LE PROCESSUS PRINCIPAL N'A PLUS AUCUN `any` IMPLICITE, ET `tsc -b` LE TIENT.** Les quatorze dernières
+  erreurs, dans `capacites-chemins.cjs` et `main.cjs`, sont typées. `tsconfig.electron.json` ne relâche plus
+  `noImplicitAny` : un paramètre sans type dans `electron/` arrête la compilation, sans attendre un test.
+  - **De 1 299 erreurs à zéro** depuis le 2026-12-14. Le garde qui tenait cette dette ne garde plus que
+    `scripts/`.
+  - **Sur dix-sept fautes plantées une à une**, `tsc` en voyait une ; il les voit toutes.
+  - **Aucun code exécuté n'a changé** : les deux modules ont le même arbre syntaxique qu'avant.
+
+- **UN SEUL GÉNÉRATEUR VIDÉO, AVEC UNE CASE « FRACTAL » QUI ISOLE LES RÉGLAGES DE CHAQUE MODE.** Demande de Fabien du 2026-12-16 : les deux générateurs issus de la journée, le cercle et les figures fractales, sont réunis sous le nom et l'identifiant du premier, `cercle-film`, et le composant `fractales-film` quitte le catalogue (556 composants ramenés à 555, 105 composants à graine).
+  - **La case et les modes.** « Fractal », décochée par défaut, laisse le film suivre la figure animée du cercle ; cochée, elle enchaîne les six figures fractales (Koch, Sierpiński, Cantor, dragon, fougère de Barnsley, Mandelbrot). Les dix-sept réglages de l'ancien générateur fractal gardent leurs noms et leurs valeurs, parmi les vingt-quatre de la fiche fusionnée.
+  - **Les réglages sont isolés.** Un réglage peut déclarer `visible(data)` dans `core/types.ts` ; l'inspecteur masque la ligne quand la condition est fausse. Décochée, la case laisse voir les réglages du cercle (Particules, Vie d'un anneau, Figure, Figure d'arrivée, Style, Morphing) et masque ceux des fractales (Durée par figure, Profondeur, Figure de départ) ; cochée, elle fait l'inverse. Les réglages communs restent visibles dans les deux modes.
+  - **Les graphes déjà enregistrés avec `fractales-film`.** L'ancien identifiant devient un alias vers `cercle-film` dans `src/audio/alias.ts`, et la fiche porte `reglagesHerites` : au chargement, `ui/pertes-chargement.ts` pose `Fractal: 1` sur un nœud qui porte encore l'ancien identifiant et n'a pas cette clé. Une valeur déjà choisie n'est jamais écrasée.
+  - **Les gardes.** `src/plugins/cercle-film.test.ts` tient la fiche unique, ses vingt-quatre réglages documentés, l'isolation des deux modes et l'héritage ; `src/ui/parametres-visibles.test.ts` monte l'inspecteur et vérifie le masquage ; `src/ui/pertes-chargement.test.ts` et `src/ui/en-cours-a-relire.test.ts` tiennent la valeur héritée et l'alias.
+  - **Vérifié dans l'application** (Chromium, Playwright) : le film du cercle et le film fractal se rendent chacun en 35,1 s et se lisent ; le nœud `cercle-film` décoché montre Fractal, Durée et les réglages du cercle sans ceux des fractales, la case cochée montre Fractal, Durée, Durée par figure, Profondeur et Figure de départ sans les réglages du cercle, et un nœud enregistré sous `fractales-film` s'ouvre avec la case cochée.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur ; gardes de documentation, de compatibilité, de frontière, de comptage et cas ciblés verts (133 cas) ; `npm run docs:components`, `docs:dependances`, `docs:interface`, `docs:modulables` et `docs:compatibilite` régénérés ; passe complète : 1 167 fichiers et 16 483 cas verts, 41 ignorés, 3 rouges, tous les trois repassés seuls — `options-lues.test.ts` voyait `OptionsFilm.palette` et `OptionsFilmFractal.palette` sans lecteur après la fusion, corrigé en passant `options.palette` et `film.palette` aux fonctions de dessin, puis vert avec `cercle-film.test.ts` et `contrat-serveur-de-specs.test.ts` (19 cas sur 19) —, les deux cas de `contrat-serveur-de-specs.test.ts` étant le défaut connu de Vite qui n'annonce pas son port sous charge.
+
+- **LES ACTIONS DES MÉTA-COMPOSANTS ET LES ICÔNES DE LA BARRE DU HAUT PRENNENT LA COULEUR DE SURVOL DU THÈME.** Demande de Fabien du 2026-12-16 : « Grouper en outil », « Dégrouper » et « Renommer » passent au jaune `#f2d600` au survol dans le plan technique et à l'orange `#ff9f43` dans le mode sombre violet, comme les noms du catalogue et le nom d'un nœud sélectionné ; les icônes de la barre du haut suivent la même règle. Le fond du bouton reste celui de son survol.
+  - **Tenu par** `tests-e2e/meta-survol-theme.spec.ts`, qui survole les trois actions et la première icône de la barre dans les deux thèmes et lit leur couleur calculée.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur sur les fichiers touchés ; `tests-e2e/meta-survol-theme.spec.ts` 1 cas vert (4,0 s, sur le serveur de développement déjà lancé, `DEV_URL=http://localhost:5175`) ; `npm run changelog:essai` à 0.
+
+- **`tsc -b` VÉRIFIE LE PROCESSUS PRINCIPAL, SOIXANTE FICHIERS SUR SOIXANTE-DIX, ET SES CAS.** Lot 2
+  du remède validé par Fabien le 2026-12-14 (« Oui, les trois »), contre la critique « tsc -b ne
+  couvre que src/ ». Les 70 fichiers `electron/*.cjs` (11 689 lignes) et leurs 68 cas
+  `electron/*.ts` (9 811 lignes) n'étaient vérifiés par rien.
+  - **Deux projets, branchés dans `tsconfig.json`.** `tsconfig.electron.json` vérifie les `.cjs`
+    par `checkJs`, en strict sauf `noImplicitAny` et `useUnknownInCatchVariables` : c'est le premier
+    temps, le second rendra `noImplicitAny` fichier par fichier. `tsconfig.electron-cas.json`
+    vérifie les cas `.ts` en strict entier. Un seul projet aurait relâché `noImplicitAny` sur les
+    cas aussi, et un `const notees = []` y devenait `never[]` : deux fausses erreurs dans
+    `esthetique.test.ts`.
+  - **Dix fichiers restent exclus**, la liste ne pouvant que rétrécir : `main.cjs`,
+    `configuration.cjs`, `ipc-fichiers.cjs`, `ipc-modeles.cjs`, `ipc-moteurs.cjs`,
+    `ipc-scripts.cjs`, `plantages.cjs`, `sdcpp.cjs`, `telechargement-modeles.cjs` et
+    `text2midi.cjs`. Ils portent 71 des 108 erreurs, et aucun des soixante autres ne les requiert :
+    rien ne les tire dans le programme. Un `.cjs` neuf est vérifié d'office.
+  - **Ce que la vérification a trouvé dans le reste** : 35 erreurs, 26 dans 9 `.cjs` et 9 dans 3
+    cas, sans aucun défaut d'exécution. Des typedefs JSDoc les réparent : objets d'options lus sans
+    type, rappels par défaut `() => {}` qui figeaient une signature sans argument, `@returns`
+    écrits en prose que TypeScript lisait comme un type, gardes que TypeScript ne voit pas
+    (`Boolean(u)`, `parentPort` dans un fil) dites par des transtypages commentés. Aucune ligne
+    exécutée n'a changé.
+  - **Le relâchement des `catch` est mesuré** : `catch (e) { e?.message }` lit un `unknown` en
+    strict, et le code a été écrit pour un `any`. Le garder strict coûtait 72 erreurs de plus, de
+    180 à 108, sur ce seul idiome.
+  - **Ce que cela coûte** : 2,3 s pour les `.cjs` (327 fichiers, bibliothèques comprises), 2,6 s
+    pour les cas (300 fichiers), machine chargée.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur, aucune remarque sur `electron/` ;
+    vitest sur `electron/` et sur les gardes qui lisent ses sources, 95 fichiers, 942 cas verts.
+
+- **`tsc -b` VÉRIFIE TOUT LE PROCESSUS PRINCIPAL, `main.cjs` EXCEPTÉ.** Lot 2b du remède
+  contre « tsc -b ne couvre que src/ ». Le lot 2a en laissait dix hors de `tsconfig.electron.json` ;
+  neuf y entrent, soit 3 136 lignes : `configuration.cjs`, `ipc-fichiers.cjs`, `ipc-modeles.cjs`,
+  `ipc-moteurs.cjs`, `ipc-scripts.cjs`, `plantages.cjs`, `sdcpp.cjs`, `telechargement-modeles.cjs`
+  et `text2midi.cjs`. Seul `main.cjs` reste exclu, pour le lot 2c.
+  - **47 erreurs : 45 ne tenaient qu'au typage, les deux autres montrent un défaut.** 17 dans
+    `configuration.cjs`, que deux
+    typedefs réparent : le contexte de la machine, et une clé du schéma. Ailleurs, des rappels par
+    défaut `() => {}` qui figeaient une signature sans argument, un `statusCode` qu'une réponse
+    obtenue par `get` porte toujours, et des options lues sans type. Aucune ligne exécutée n'a changé.
+  - **Un défaut latent est laissé en l'état, en attente de décision.** Dans `ipc-moteurs.cjs`, le
+    message « Modèle de séparation introuvable » lit `fichier6s` et `fichier4s` hors du bloc qui les
+    déclare. Une sonde le mesure : avec le contexte que pose `main.cjs`, le message est juste ; sans
+    racine de ressources, il devient « fichier6s is not defined ». `main.cjs` en donne toujours une :
+    le cas ne se produit pas aujourd'hui. La ligne porte un `@ts-expect-error` commenté.
+  - **Ce que cela coûte** : 1,9 s pour le projet des `.cjs`, 336 fichiers, bibliothèques comprises.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur, aucune remarque sur `electron/` ;
+    vitest sur `electron/` et sur les gardes qui lisent ses sources, 95 fichiers, 942 cas verts.
+
+- **`tsc -b` VÉRIFIE TOUT LE PROCESSUS PRINCIPAL.** Lot 2c du remède contre « tsc -b ne couvre que
+  src/ ». `main.cjs` (près de 800 lignes), le dernier fichier exclu, entre dans
+  `tsconfig.electron.json`, qui n'exclut plus rien : tous les fichiers `electron/*.cjs` sont
+  vérifiés, ceux des #703 à #710 compris.
+  - **22 erreurs, toutes de typage.** Treize tenaient aux `valeurs` et aux `sources` que rend
+    `lireConfiguration`, nées d'un `{}` vide : elles sont typées par clé. Les options de
+    `chargerConfiguration` et de `politiquePour` reçoivent leur type ; celles d'une boîte de
+    dialogue, `MessageBoxOptions`.
+  - **Trois transtypages commentés**, qui ne changent rien à l'exécution : les deux dialogues suivis
+    passent leurs arguments aux deux surcharges d'Electron, que TypeScript ne sait pas répartir ; le
+    `ReadableStream` de Node et celui que `Response` attend sont le même objet, que TypeScript, qui
+    lit aussi les types du DOM, tient pour deux.
+  - **Un `@ts-expect-error` commenté** : le `return` qui arrête le chargement d'une seconde instance
+    est au niveau du module. Node enveloppe un module CommonJS dans une fonction et le permet ;
+    TypeScript lit le fichier comme un script.
+  - **Ce que cela coûte** : 5,7 s pour le projet des `.cjs`, 369 fichiers, bibliothèques comprises,
+    machine chargée.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur, aucune remarque sur `electron/` ;
+    vitest sur `electron/` et sur les gardes qui lisent ses sources, 100 fichiers, 1 006 cas verts.
+
+- **`tsc -b` VÉRIFIE `scripts/` : SES OUTILS ET LEURS CAS.** Lot 4 du remède contre « tsc -b ne
+  couvre que src/ » (décision T6-A). Rien ne vérifiait les 21 `.cjs` et 10 `.mjs` de `scripts/`
+  (6 500 lignes), dont les contrats que les crochets appliquent, ni leurs 21 cas `.ts` (3 700 lignes).
+  Deux projets, référencés par `tsconfig.json`, les font vérifier, sur le modèle d'`electron/`.
+  - **`tsconfig.scripts.json`** vérifie les `.cjs` et `.mjs` par `checkJs`, en strict, avec les deux
+    mêmes relâchements qu'`electron/` : `noImplicitAny`, que porterait plus tard une extension du
+    garde de l'`any` implicite, et `useUnknownInCatchVariables`.
+  - **`tsconfig.scripts-cas.json`** vérifie les cas en strict entier. Il lit les `.mjs` qu'ils
+    importent par `allowJs`, sans les vérifier : sans lui, chacun de ces imports était une erreur.
+  - **17 erreurs, toutes de typage, réparées par JSDoc ; aucune ligne exécutée n'a changé.** Un
+    tableau vide que le mode relâché lit `never[]`, des réponses de `fetch` lues sans forme, un
+    statut que TypeScript dit facultatif, une vérification qu'il perd dans une fonction fléchée, le
+    `process` d'Electron où s'évalue une fonction de `lancer-le-paquet.cjs`. La section que
+    `verser-changelog.mjs` chercherait sans la trouver est refusée dès la lecture. Trois des 17
+    sont dans `electron/telechargement-modeles.cjs`, que deux scripts requièrent : ils y sont
+    réparés à l'identique du lot 2b (#712), pour que les deux PR se fusionnent sans conflit.
+  - **Ce que cela coûte** : 1,4 s par projet.
+  - **Ce qui reste hors de `tsc -b`** : les 4 fichiers de `public/` (387 lignes), servis tels quels
+    à la page.
+
+- **`tsc -b` VÉRIFIE LES SPECS DE BOUT EN BOUT.** Remède validé par Fabien le 2026-12-14 (« Oui,
+  les trois »), contre la critique « tsc -b ne couvre que src/ ». Les 133 fichiers TypeScript de
+  `tests-e2e/` (23 289 lignes) et `playwright.config.ts` n'étaient vérifiés par rien : ni `tsc`, ni
+  vitest, ni oxlint ne lisent leurs types.
+  - **Ce qui change.** `tsconfig.e2e.json`, référencé par `tsconfig.json`, les fait vérifier en mode
+    strict par `npx tsc -b`, donc par `npm run build` et l'intégration continue. Son `paths` résout
+    vers les vrais fichiers de `src/` les `import("/src/…")` que les specs font dans
+    `page.evaluate` : 37 imports dans 17 fichiers, qui sortaient en TS2307. Ce que la page importe
+    est donc typé, et un export renommé dans `src/` fait tomber la compilation de la spec qui le lit.
+  - **Ce que la vérification a trouvé** : 16 erreurs dans 8 specs. Quatorze, dans sept specs, ne
+    tenaient qu'au typage, une valeur rendue par `page.evaluate` ou un tableau trop étroitement
+    inféré ; des annotations les réparent, sans rien changer à ce que fait une spec. Les deux
+    dernières, dans `lexique-dictee.spec.ts`, montrent un vrai défaut, laissé tel quel sous
+    `@ts-expect-error` : la spec passe un `sessionId` en troisième argument de `CDPSession.send`,
+    que Playwright 1.62 ne lit pas. `Runtime.enable` et `Log.enable` partent donc sur la session de
+    la page, et non sur celle du worker de `vosk-browser`. Mesuré par une sonde, les lignes d'un
+    worker dédié arrivent quand même, par `page.on("console")` et par `Log.entryAdded` ; ce que
+    l'en-tête de la spec dit de `page.on("console")` est donc faux.
+  - **Ce que cela coûte** : `tsc -b --force` passe de 27,6 s à 48,9 s, moyenne de deux passes
+    chacun, machine au repos ; machine chargée par d'autres passes, de 94 s à 142 s de temps
+    processeur, en alternance. Le programme des specs revérifie les 2 777 fichiers de `src/` que tire
+    `import("/src/plugins/index.ts")`, sous les globaux d'Electron et de Node, qui ne doivent pas
+    entrer dans celui de l'application.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur, aucune remarque sur les fichiers
+    touchés ; `playwright test --list` charge les 8 specs retouchées (19 cas) ; les gardes de
+    `src/docs/` et les trois cas qui lisent les tsconfig, 49 fichiers verts et 1 sauté, 1 037 cas.
+    Pas de passe complète de vitest : aucun fichier de `src/` n'a changé.
+
+- **OUVRIR UN PROJET OU VIDER LE CANEVAS PENDANT UN RUN DEMANDE D'ABORD, EN CONSEILLANT DE SAUVEGARDER.** Demande de Fabien du 2026-12-13 (« mettre une alerte pour conseiller une sauvegarde avant »). Les deux gestes abandonnaient l'exécution en cours sans un mot : ses résultats n'étaient jamais posés, et le projet ouvert était remplacé, ou le canevas vidé, avec les siens.
+  - **Ce qui change.** Pendant un run, « Importer un projet », l'ouverture d'un exemple, « Recharger le fichier » de l'avis d'un fichier changé ailleurs et le ✕ de l'onglet (« Nouveau workflow ») ouvrent une confirmation. Elle dit que l'exécution sera abandonnée et que les résultats seront perdus, conseille de sauvegarder d'abord, et rappelle qu'« Exporter le projet avec ses données (.attic) » garde aussi les résultats déjà calculés. Renoncer ne touche à rien : ni le graphe, ni le moteur, ni les résultats, ni l'historique. Hors d'un run, rien n'est demandé.
+  - **La question de l'import vient après le choix du fichier**, une fois le fichier lu, et avant la première ligne qui touche l'atelier (`importerProjet`, `ui/hooks/useImportProjet.ts`) : un dialogue fermé, un fichier illisible ou un projet déjà ouvert dans une autre fenêtre, que cette fenêtre-là ramène, ne demandent rien. « Recharger le fichier » a sa propre question : il ne remplace pas le projet par un autre, mais par ce que le disque porte de lui, et conseille « Enregistrer sous… ». `importerProjet` rend désormais `true` si le graphe a été posé. L'ouverture d'un exemple ne pose son fichier courant qu'après ce `true` : renoncer laissait sinon le projet d'avant à l'écran sous le chemin de l'exemple. Le ✕ demande dans `fermerOnglet` (`ui/hooks/useHistorique.ts`). Les deux lisent `enExecRef` par un rappel stable d'`App.tsx`, comme « Recharger » de la barre le fait déjà.
+  - **Tenu par** `src/ui/hooks/import-pendant-un-run.test.ts` (six cas) et trois cas neufs de `src/ui/hooks/useHistorique-pendant-un-run.test.ts`. Sur l'import de master, les six cas de l'import tombent ; sur l'historique d'avant, un des trois, « demande d'abord », les deux autres gardant l'ancien comportement du ✕. Avec une seule question pour l'import et le rechargement, le cas de « Recharger le fichier » tombe seul.
+  - **Vérifié dans l'application**, Electron sur le `dist/` de l'arbre, profil jetable, pendant un calcul de PGHI : ✕ puis « Annuler », le canevas et le calcul restent ; « Importer un projet » puis « Annuler », de même ; « Importer » puis « OK », le projet choisi remplace le graphe ; le run fini, le ✕ vide le canevas sans rien demander.
+  - **Pas changé.** Après « OK », la passe abandonnée calcule encore jusqu'à sa fin sans rien écrire, et le bouton reste « Arrêter » pendant ce temps : 62 puis 27 s dans deux épreuves. « Arrêter » la coupe.
+
+- **`BUILD-LINUX.md` DÉSIGNE LE CODE PAR FICHIER ET SYMBOLE, RETIRE CE QUI EST FAIT ET DONNE LA TAILLE MESURÉE DE L'APPIMAGE.** Décisions de Fabien du 2026-12-12 (« Oui, par symbole » ; « retirer les lignes déjà faites du § 2.1, du § 2.2 et du § 12 » ; « remplacer la taille du 11 par la mesure »), à la suite de la remise d'accord de la PR #620.
+  - **Les renvois par symbole.** Relevés un par un, les renvois que le code a déplacés nomment le fichier et le symbole qui portent le fait : une clé de `package.json`, un job ou une étape de `release.yml`, une fonction, un canal. Une vingtaine désignaient `electron/main.cjs`, qui fait 756 lignes et en citait jusqu'à la 2 074 : la recherche de Python et de Julia et leurs dialogues sont dans `electron/ipc-scripts.cjs`, les canaux `maj:*` dans `electron/ipc-maj.cjs`, le dossier de travail dans `electron/ipc-fichiers.cjs`. Les renvois encore justes gardent leur ligne, relevée à nouveau, et l'en-tête du document dit la règle.
+  - **Les lignes déjà faites, retirées**, chacune vérifiée dans le code :
+    - au § 2.1, il ne reste que le bloc `nsis`, sans action, et la CI sous Linux, toujours à faire ;
+    - le § 2.2 était fait en entier et part avec son titre (entrées `linux-x64` des quatre outils, dépliage `.tar.gz`, `chmod`). Les § 2.3 et 2.4 gardent leur numéro, que `release.yml` cite ;
+    - au § 12, il reste les contrôles du § 9 sur une machine Linux, et le point 8. Pour une carte nommée, le message de « carte » est écrit, mais un choix « Carte graphique » rend encore sous Linux l'erreur brute d'onnxruntime. La notice d'installation Linux manque toujours. Le `patchelf` du point 3 est remplacé par `-DCMAKE_INSTALL_RPATH=$ORIGIN` dans le manifeste.
+  - **La taille, mesurée.** Le § 11 donne la mesure au lieu de l'estimation de 450 à 600 Mo : `Attic-5.1.3-x86_64.AppImage` pèse 625 840 109 octets, contre 500 560 902 pour l'installeur Windows de la même release ; l'AppImage de la v5.1.2 en pesait 600 819 487. Chiffres relevés sur les releases par `gh release view`.
+  - **Vérifié** : chaque renvoi par ligne qui reste a été relu contre son fichier par script, et aucun renvoi interne du document ne vise plus une partie retirée. Les gardes de `src/docs` : 1 006 cas verts et 7 sautés sur master `d8f117ca`. Après la fusion de master `4ffd1595`, dont la PR #643 déplaçait `tuerArbre` et le `spawn` de `lancerTravail`, désignés depuis par leur symbole : ces gardes, `scripts/verser-changelog.test.ts` et les tests d'`electron/` qui touchent `ipc-scripts.cjs` et `travaux.cjs` comptent 52 fichiers, 1 077 cas verts et 7 sautés, en 246 s. Rien d'exécuté n'a changé : rien à vérifier dans l'application.
+  - **Reste à décider** : le statut du document, dont l'en-tête dit encore que rien de ce qui suit n'est fait.
+
+- **L'EN-TÊTE ET LE § 1 DE `BUILD-LINUX.md` NE DISENT PLUS QUE RIEN N'EST FAIT : ILS DISENT CE QUI EST PUBLIÉ, CE QUI EST ÉPROUVÉ ET CE QUI RESTE.** Décisions de Fabien du 2026-12-13 (« Oui, réécris-le », puis « corrige aussi le paragraphe 1 »). L'en-tête disait que le dépôt ne produisait qu'un installeur Windows et que rien de ce qui suit n'était fait, alors que chaque release publie une AppImage depuis la v5.1.2.
+  - **Ce qu'il dit désormais**, chaque fait relevé le 2026-12-13 :
+    - le document est le plan écrit le 2026-11-02, sans rien construire ni lancer sous Linux ;
+    - depuis la v5.1.2 (2026-11-05), chaque release publie une AppImage pour Linux x86-64, construite sur `ubuntu-24.04` par le job `release-linux` (né le 2026-11-04, c6a7244f) ;
+    - depuis le 2026-12-06 (c6e01c5f), ce job lance l'application dépliée sous `xvfb-run`, sans le bac à sable de Chromium, avant de publier. Ce lancement n'a tourné qu'à l'essai du 2026-12-06, sans publication : 4 paquets chargés, la page montée, 100 fonctions sur le pont, d'après le journal du job. Les AppImage 5.1.2 et 5.1.3 lui sont antérieures ;
+    - reste ce que liste le § 12, d'abord les contrôles du § 9 sur une machine Linux.
+  - **Le § 1, « En bref »**, disait à faire ce qui est fait. Il dit désormais :
+    - la cible est l'AppImage seule (`build.linux.target`), publiée depuis la v5.1.2 ; le `.deb` n'est pas produit ;
+    - les quatre exécutables tiers ont leur version Linux. Il en disait deux à compiler et deux à prendre chez l'amont : les quatre entrées `linux-x64` de `scripts/outils-manifest.json` se compilent depuis les sources, et leurs archives sont sur la release `assets` ;
+    - le défaut des `.so`, qu'il donnait pour bloquant, est corrigé (§ 4.1) : `build.files` n'exclut plus que les dossiers d'onnxruntime des autres plateformes ;
+    - le lieu de construction n'est plus « un job `ubuntu-24.04` » à créer, mais le job `release-linux` ;
+    - le bac à sable de Chromium dans un AppImage reste parmi ce qui ne marchera pas tout de suite, mais **non mesuré**, comme le dit le § 10.4.
+  - **Vérifié** : les releases et leurs AppImage, et les archives Linux de la release `assets`, par `gh release view` ; la cible et les motifs de `build.files` dans `package.json` ; les exécutions du workflow par `gh run list`, et le lancement dans le journal du job Linux de l'essai du 2026-12-06. Les gardes de `src/docs` et `scripts/verser-changelog.test.ts`, sur master `5364797c` : 1 030 cas verts et 7 sautés. Rien d'exécuté n'a changé : rien à vérifier dans l'application.
+
+- **L'ÉPREUVE DES GESTES PENDANT UN RUN TOURNE DANS L'INTÉGRATION CONTINUE.** Demande de Fabien du 2026-12-13 (« A ajouter »). `tests-e2e/gestes-pendant-un-run-dans-electron.spec.ts`, qui tient « Arrêter », un réglage hors de la passe et Ctrl+Z pendant un calcul, ne tournait que si on la lançait.
+  - **Ce qui change.** `npm run test:electron`, que l'étape « Electron end-to-end » de `.github/workflows/ci.yml` lance après `npm run build`, la lance avec `pont-electron-vivant.spec.ts`. `IMPACT.md` le dit : trois épreuves Playwright en CI, par deux commandes. Les deux cas qui laissent le run aller au bout passent de 12 à 8 s de son, pour coûter moins à chaque passe.
+  - **Vérifié** : `npm run test:electron -- --list` liste les quatre cas de la spec avec ceux du pont. La spec, sur le `dist/` de l'arbre : 4 cas verts en 1,3 min, contre 1,6 min à 12 s de son ; les deux cas qui vont au bout en 31,8 et 30,9 s, lancement compris.
+
+- **LES MESSAGES D'ATTIC NE PARAISSENT PLUS DANS LES BOÎTES GRISES DE WINDOWS, MAIS AUX COULEURS DE L'APPLICATION.** Demande de Fabien du 2026-12-13 (« les nouveaux messages d'alerte de l'application en cas de panne ne sont pas en accord avec l'esthétique de l'application », puis « je parle avant tout des box type windows sur fond gris clair habituelles »). Décisions D41-A, D42-A, D43-A, D44-A et D45-A, toutes les recommandées. Aucun texte n'a changé, ni le moment où il paraît.
+  - **Les messages de la page, D41-A.** Les 45 appels à `alert()` et `confirm()` de `src/` passent par une boîte d'Attic dessinée dans la page (`ui/BoiteAttic.tsx`, `ui/boite-attic.ts`).
+    - Elle prend la surface, la bordure et le liseré rouge du thème. Son bouton principal est dessiné comme « Lancer », le second comme les boutons de la barre du canevas.
+    - Ses boutons suivent la langue de l'interface. Une question disait « OK / Annuler » dans la langue de Windows, et son titre était « attic », en minuscules.
+    - Entrée valide, Échap annule, Tab passe d'un bouton à l'autre. Tant qu'elle est ouverte, l'atelier ne reçoit aucune touche. Le focus revient où il était.
+    - Plusieurs messages à la suite attendent leur tour. Un message de plusieurs paragraphes montre le premier en titre.
+    - Elle est montée hors de la frontière globale : un message reste lisible quand l'atelier est tombé. Sans boîte montée, la boîte du système prend le relais.
+    - Une question ne bloque plus la page : `demander()` rend une promesse. Les cinq gestes qui en posaient une, vider le canevas, importer, recharger, retirer un méta-composant et l'effacer de la palette, attendent la réponse avant d'agir.
+    - Un projet exemple protégé dit son refus avant que s'ouvre le dialogue « Enregistrer sous », comme avant.
+  - **Les trois messages du processus principal, D42-A** : la page arrêtée, l'erreur interne et l'arrêt du processus graphique.
+    - Ils paraissent dans une petite fenêtre d'Attic sans cadre, modale sur sa fenêtre quand elle en a une (`electron/boite-attic.cjs`, `public/boite.html`).
+    - Elle a son propre processus et son préchargement en bac à sable. Ses trois canaux ne répondent qu'à elle.
+    - Elle se dessine aux couleurs et dans la langue que la page a annoncées. Un avertissement a un liseré ambre, une erreur un liseré rouge.
+    - Le contrat de `dialog.showMessageBox` est tenu : mêmes options, même bouton par défaut, même annulation quand la fenêtre se ferme ou que le signal est levé.
+    - Si elle n'a pas paru en 2 s, si sa page meurt ou ne se charge pas, ou si elle ne peut pas se créer, la boîte du système dit le message à sa place.
+  - **Les écrans de chute, D44-A.**
+    - Le repli d'une frontière locale et l'écran de la frontière globale prennent les variables du thème (`ui/frontieres.css`). Ils étaient en rouge `#e44` codé en dur et en monospace, avec des boutons en Arial.
+    - L'écran global replie la pile sous « Détails », et son « Réessayer » est dessiné comme « Lancer ».
+    - **Un nœud tombé se lit en entier.** Son repli tombait à 180 × 18 px, et son texte défilait dans une boîte à ascenseur. Il prend désormais la hauteur de son texte.
+  - **Le journal, D45-A.** Sa fenêtre prend les couleurs du thème courant, et les suit s'il change pendant qu'elle est ouverte. Elle avait une palette grise à elle.
+    - La page annonce son thème au principal avec sa langue, par `journal:suivre`. Les couleurs des deux thèmes sont copiées dans `public/fenetres-attic.css`.
+  - **Pas changé, D43-A.** Restent natives : les questions de sécurité (autoriser un script, installer un composant), le refus d'enregistrer sous les exemples livrés, et la page « Build introuvable ».
+  - **Tenu par** :
+    - onze cas de `src/ui/BoiteAttic.test.ts`. Le dernier est une garde : aucune `alert(` ni `confirm(` dans `src/` hors de `ui/boite-attic.ts`. Une `window.alert(` remise dans `useSoundFont.ts` la fait tomber ;
+    - treize cas de `electron/boite-attic.test.ts`, qui tiennent aussi que `public/fenetres-attic.css` garde les valeurs de `src/ui/atelier.css` ;
+    - un cas de plus dans `electron/fenetre-journal.test.ts`, pour le thème.
+    - Les épreuves Playwright qui relevaient les dialogues natifs lisent la boîte d'Attic (`tests-e2e/boite-attic.ts`).
+  - **Vérifié dans l'application**, Electron sur un profil jetable, avec le témoin des dialogues du principal posé. Captures avant et après dans les notes de la session.
+    - Page tuée : la boîte paraît, modale sur la fenêtre morte, en plan technique, « Recharger » choisi. Entrée recharge, et les 5 nœuds reviennent.
+    - Erreur interne : « Ouvrir le journal » ouvre le journal en plan technique. Le thème passé au violet dans la page, le journal suit, ouvert.
+    - Processus graphique tué : boîte en violet, liseré ambre ; Échap la ferme.
+    - Séance rouverte après deux morts, et vider le canevas pendant un run : la boîte de la page. « Annuler » garde le graphe, « OK » le vide.
+    - En anglais : « OK / Cancel » dans la page, « Reload / Close the window » dans la boîte du principal.
+    - Le témoin n'a vu aucune boîte du système, sauf une : avec `dist/boite.html` retiré, la page tuée, la boîte du système a dit le même message et aucune fenêtre d'Attic n'est restée.
+    - Palette, inspecteur, vue d'un nœud, nœud entier et atelier entier tombés : chacun aux couleurs du thème ; le nœud tombé mesure 200 × 139 px, sans ascenseur.
+  - `npx tsc -b` est vert, et `npx oxlint` sans erreur. Côté vitest :
+    - tous les cas d'`electron/` : 674 cas verts, 5 ignorés comme avant ;
+    - les fichiers qui touchent `alert`, `confirm` ou un module changé : 36 fichiers, 278 cas verts.
+  - Playwright, sur 21 fichiers : les 14 épreuves qui relevaient les dialogues, et les 7 épreuves de sécurité que la CI lance. 59 cas verts, et 4 ignorés, ceux qui demandent un modèle absent.
+
+- **LES ÉPREUVES DE SÉCURITÉ DE L'APPLICATION CONSTRUITE TOURNENT EN CI.** Décision D7-A de Fabien du
+  2026-12-13 (« Oui, A »). `npm run test:electron`, que l'étape « Electron end-to-end » de
+  `.github/workflows/ci.yml` lance, ne lançait que `pont-electron-vivant` et
+  `gestes-pendant-un-run-dans-electron`. Une régression de sécurité ne se voyait donc qu'en lançant
+  les autres épreuves à la main. Elle lance désormais aussi :
+  - `navigation-et-pont-dans-application` ;
+  - `csp-dans-application` ;
+  - `permissions-dans-application` ;
+  - `cadre-sans-fichiers-locaux-dans-application` ;
+  - `moteurs-du-paquet-dans-application`.
+
+  `IMPACT.md` le dit.
+
+- **UNE PULL REQUEST N'ÉCRIT PLUS DANS `CHANGELOG.md` : SON ENTRÉE EST UN FRAGMENT NEUF DE `changelog.d/`, VERSÉ SUR L'ORDRE DE FABIEN.** Demande de Fabien du 2026-12-12. Chaque pull request écrivait en tête de la même section de `## [Unreleased]`, et chaque fusion remettait toutes les autres en conflit : ce jour-là, #624, #628, #630, #631, #632 et #635, parfois deux fois chacune, l'intégration continue verte. Six décisions du même jour, toutes prises sur la recommandation (« Oui, toutes »), et le contrat sur sa consigne : « contractualise cette solution dans agent.md elle y a sa place ».
+  - **Le fragment.** `changelog.d/AAAA-MM-JJ-<sujet>.md` porte, sous `### Added`, `### Changed`, `### Removed`, `### Fixed` ou `### Security`, les entrées telles qu'elles seront dans le CHANGELOG, mot pour mot. Un changement qui touche deux sections reste un seul fichier. `changelog.d/README.md` en donne la forme.
+  - **Le versement.** `npm run changelog:verser` (`scripts/verser-changelog.mjs`) range chaque entrée en tête de sa section, la date la plus récente d'abord, puis le sujet dans l'ordre alphabétique. Il crée une section absente à sa place, puis retire les fragments versés. `npm run changelog:essai` montre ce qui serait versé, sans rien écrire.
+  - **Tout ou rien.** Une seule faute suffit pour que rien ne soit écrit ni retiré : un nom hors de la forme, une date qui n'existe pas, du texte avant le premier titre, une section inconnue, vide ou en double, une entrée qui ne commence pas par `- **`, un titre `#` ou `##`, une entrée déjà versée ou apportée deux fois. Chaque faute est dite avec son fichier et sa ligne.
+  - **Le septième contrat**, `scripts/contrat-changelog.mjs`, branché avant Edit, Write et MultiEdit, et avant Bash et PowerShell. Hors d'une branche `changelog/…`, il refuse une écriture dans le `CHANGELOG.md` de la racine. Il refuse aussi un `git commit` dont le CHANGELOG de l'index ou de l'arbre n'est ni celui de `HEAD`, ni celui d'`origin/master`, ni celui de `MERGE_HEAD` : une écriture par un script est arrêtée au commit, et la fusion de `master` qui apporte un versement passe. Le versement, la publication d'une version et la correction d'une entrée déjà versée se font sur une branche `changelog/…`, ouverte sur l'ordre de Fabien.
+  - **Les documents.** `AGENTS.md` passe à sept contrats et réécrit l'étape 4 de l'ordre de vérification et sa table. `CLAUDE.md`, `PORTING-A-DOMAIN.md`, `ADDING-A-NODE.md` et `REMOVING-A-NODE.md` suivent.
+  - **Relevé avant de coder.** Rien ne lit `CHANGELOG.md` : ni garde, ni workflow, ni hook, et `release.yml` publie « Attic $tag » comme notes. Il est cité en prose par 7 commentaires de `src/`, 2 d'`electron/` et 3 de `tests-e2e/`, laissés tels quels : leur entrée y est déjà.
+  - **Les pull requests ouvertes** qui écrivaient encore dans le CHANGELOG, #631, #632, #634 et #635, sont laissées telles quelles. À leur prochain conflit sur le CHANGELOG, elles reprennent la version de `master` et déplacent leur entrée en fragment.
+  - **Tenu par** `scripts/verser-changelog.test.ts` et `scripts/contrat-changelog.test.ts`.
+    - Le premier a 24 cas. Le texte versé y est comparé ligne pour ligne, chaque faute a son cas, et le script est lancé sur une copie. Le dernier cas est le garde du dépôt : chaque fragment en attente se verse sans faute sur le vrai CHANGELOG.
+    - Le second a 10 cas, sur un vrai dépôt git jetable, le contrat lancé comme le hook le lance.
+    - Le motif qui reconnaît `git … commit` est linéaire. Le premier lisait `""` de deux façons, et CodeQL a relevé sur la PR un retour arrière exponentiel : 347 ms à 22 répétitions de `-C ""`, le quadruple à chaque paire de plus. Un mot sans guillemets ne commence plus par un guillemet, et 10 000 répétitions se lisent en 0,6 ms. Un cas à 26 répétitions rougit sous le premier motif.
+    - Fautes plantées une à une : neuf dans le versement, dix dans le contrat. Chacune fait rougir au moins un cas, en plus du garde.
+  - **Éprouvé sur l'arbre réel.** Une charge Edit sur le `CHANGELOG.md` de la branche est refusée en code 2, avec le fragment à écrire. Un fragment, et un `git commit` lancé par `-C` sans CHANGELOG modifié, passent. `E:\attic`, qui n'a pas encore `changelog.d/`, n'est pas touché. Le contrat coûte environ 170 ms par commande ordinaire et 510 ms par `git commit`, relevés pendant une passe de vitest.
+  - **Versement d'essai.** Ce fragment, versé sur une copie du CHANGELOG, prend la tête de « ### Changed » ; aucune autre ligne ne bouge.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` à 26 avertissements et 0 erreur, aucun dans les fichiers neufs ; `scripts/` et `src/docs/` verts, 66 fichiers et 1 223 cas, 1 fichier et 9 cas sautés, en 122 s. La passe complète n'a pas été lancée sur la machine : rien n'a changé hors de `scripts/`, de deux lignes de `package.json`, de la configuration des hooks et des documents, et l'intégration continue la fait.
+
 - **`SECURITY.md`, LE README, `ROADMAP.md` ET `BUILD-LINUX.md` REMIS D'ACCORD AVEC CE QUI EST PUBLIÉ ET MESURÉ.** Points de la revue du programme du 2026-12-06, revérifiés le 2026-12-12 sur master `b2d16a3d`.
   - **`SECURITY.md`** soutient la ligne 5.1.x, et non plus 3.1.x (« latest: 3.1.7 », alors que la v5.1.3 est publiée depuis le 2026-11-25). Sur décision de Fabien du 2026-12-12, le tableau ne nomme plus la dernière version : elle se périmait à chaque publication. L'entrée `adm-zip` quitte les risques acceptés pour une section « Resolved advisories » : l'alerte 56 est close comme corrigée depuis le 2026-09-20, adm-zip 0.6.1 refusant d'écrire à travers un lien symbolique. Elle affirmait aussi qu'Attic n'appelle jamais `extractAllTo` : `scripts/outils-natifs.cjs` l'appelle deux fois, après avoir vérifié l'empreinte de l'archive, dont une fois sous `npm run outils`, que la release lance aussi. L'application, dans `electron/`, ne l'appelle pas.
   - **`README.md`** : Node.js 22.12 au moins, ni 23 ni 25, au lieu de « 18+ » (Vitest 5.0.5 exige `^22.12.0 || ^24.0.0 || >=26.0.0`, Electron 43.8.3 et Vite 8.3.4 au moins 22.12). Le lien vers `EXERCISE-WORKBOOK.md` est retiré : ce fichier a été retiré en 1.2.6 (3d1d80a6) et la refonte 10cffe36 avait remis son lien. Le second lien mort relevé par la revue, `TERMS_OF_USE.md`, était déjà réparé par la PR #610. Le manifeste compte 45 modèles, et non vingt : 43 sur la release `assets`, deux de MOSS-Image sur Hugging Face, de 0,4 Mo à 5,7 Go le paquet. Le tableau de tailles mesuré sur la v5.0.0, release qui n'existe plus sur GitHub, est retiré ; la méthode de mesure reste. Le renvoi à `ROADMAP.md` ne dit plus qu'il est « re-verified against the code periodically », ce que rien ne tient.
@@ -2027,6 +3250,2661 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
   - **Vérifié**, sur l'arbre rebasé sur master a13da3c9 : `npx tsc -b` vert, par `npm run build` ; `npx oxlint` à 26 avertissements et 0 erreur, les mêmes que sur master, aucun dans les fichiers touchés ; les gardes de `src/docs` verts, 46 fichiers et un sauté, 1 000 cas et 7 sautés ; les 23 specs touchées se chargent (`playwright test --list`, 62 cas). Sur `dist/` construit dans l'arbre et des profils jetables, `pont-electron-vivant.spec.ts`, `hors-ligne-dans-electron.spec.ts` et `navigation-et-pont-dans-application.spec.ts` rendent 18 passés et 0 sauté, en 36,6 s. Les deux premières rendaient déjà 9 passés et 0 sauté sur master 204a6460, avant le retrait comme après (26,1 s et 23,9 s), et la troisième 9 passés dans sa version de master, qui pose la variable (11,8 s). Le paquet Whisper et les deux GGUF d'`audio.cpp` étaient posés, de sorte que les sept cas du pont ont tourné, et non cinq comme sur la CI. **Non relancées** : les vingt autres specs touchées.
 
 ### Fixed
+
+- **L'INSTANTANÉ D'UN ROUGE NE MONTRE PLUS LA PAGE D'UN AUTRE TEST (N23-A).** Le cas « LE TIMBRE CHANGE LE SON »
+  de `koch.spec.ts` et de `mandelbrot.spec.ts` ouvrait deux pages sans les fermer : elles vivaient, Attic
+  dedans, jusqu'à la fin du worker. Quand la page d'un test rouge ne répond pas en 5 s, Playwright
+  photographie le plus ancien contexte encore ouvert : le 2026-12-21, l'instantané de `meta-ungroup:285`
+  montrait ainsi un « Mappeur Mandelbrot » qu'il ne pose pas. Chaque page se ferme désormais après son rendu.
+  - **Ce que cela apprend sur `meta-ungroup:285`** : sa page ne répondait plus au moment de l'échec, juste
+    après « Dégrouper ». Sa cause reste inconnue.
+  - **Vérifié** par une sonde temporaire, retirée : derrière Koch et Mandelbrot, 4 contextes restaient
+    ouverts, puis 0. Un rouge voulu sur une page figée montrait le Mandelbrot avec l'ancienne spec, et
+    n'a plus d'instantané avec la nouvelle. Les deux specs restent vertes.
+
+- **HORS DE WINDOWS, « ARRÊTER » EMPORTE L'ARBRE D'UN TRAVAIL.** Revue du 2026-12-22. Sous Linux et macOS, « Arrêter »,
+  le délai d'un script et la sortie de l'application ne tuaient que le processus direct : ce qu'un script Python avait
+  lancé continuait de tourner.
+  - **Ce qui change.** `tuerArbre` (`electron/travaux.cjs`) lit la table des processus par
+    `ps -A -o pid= -o ppid=`, arrête l'enfant, puis chacun de ses descendants par SIGTERM. Sans `ps`, il arrête
+    l'enfant seul, comme avant. Sous Windows, rien ne change.
+  - **Relevé** dans Ubuntu (WSL 2, procps-ng 4.0.4) : une ligne par processus, deux nombres, pas d'en-tête ; la table
+    relevée est celle du cas.
+  - **Non vérifié** : la mise à mort elle-même sous Linux ou macOS, faute d'un Node sous Linux sur ce poste. Seule la
+    lecture de la table est éprouvée, par `electron/travaux.test.ts`.
+
+- **UN COMPOSANT RÉIMPORTÉ TOURNE SOUS SON CODE NEUF.** Revue du 2026-12-22. Le cadre d'un composant installé était
+  gardé par identifiant et son code n'y était posé qu'une fois : après un réimport, l'ancienne version tournait jusqu'au
+  redémarrage, et une version qui ne se posait pas faisait échouer sa correction avec la même erreur.
+  - **Ce qui change.** `ui/bac-a-sable-noeud.ts` garde le code avec le cadre : un code différent ferme le cadre et en
+    ouvre un neuf. Une exécution en vol dans le cadre fermé est rendue par un refus qui demande de relancer.
+  - **Gardes** : `src/ui/bac-a-sable-noeud.test.ts`, cinq cas rouges sur le code d'avant ;
+    `tests-e2e/bac-a-sable-noeud.spec.ts`, quatre cas verts dans Chromium sur l'application construite : la version 2
+    répond dans un cadre neuf, un seul cadre reste ouvert, et le code corrigé se pose après une faute de syntaxe.
+  - **Non vérifié** : le réimport d'un `.zip` par la boîte d'installation ; l'épreuve appelle le bac par sa couture.
+
+- **HORS DE WINDOWS, LE CHEMIN PROPOSÉ À L'ENREGISTREMENT EST DANS LE DOSSIER DE TRAVAIL.** Revue du 2026-12-22. Le
+  premier « Enregistrer » et l'export d'un paquet `.attic` joignaient le dossier et le nom par « \ » : sous Linux et
+  macOS, le dialogue recevait « /home/moi/Attic\projet.json », un nom de fichier d'un seul tenant.
+  - **Ce qui change.** `cheminDans` (`src/ui/dossier-du-projet.ts`) joint par le séparateur du dossier ; sous Windows,
+    le chemin proposé est le même qu'avant.
+  - **Gardes** : `src/ui/dossier-du-projet.test.ts`, `src/ui/ecriture-projet.test.ts` et
+    `src/ui/paquet/plafond-du-paquet.test.ts`, trois cas rouges sur le code d'avant.
+  - **Non vérifié** sous Linux ni macOS : le dialogue lui-même.
+
+- **HORS DE WINDOWS, LES CONVERSIONS PAR DOSSIER ÉCRIVENT DANS LEUR DOSSIER DE SORTIE.** Revue du 2026-12-22.
+  « Conversion WAV→MP3 », « MP3→WAV » et « MIDI→MP3 » joignaient le dossier de sortie et le nom par « \ » : sous Linux
+  et macOS, chaque écriture visait un fichier à côté du dossier voulu, ou était refusée.
+  - **Ce qui change.** Les trois joignent par `joindre` de `src/plugins/lotGlobal.ts`, comme le traitement par lot.
+  - **Limite connue** : un dossier de sortie sans aucun séparateur, ou la racine « / », garde « \ ».
+  - **Garde** : `src/plugins/collections-chemin-de-sortie.test.ts`, les trois conversions sur quatre dossiers, rouges
+    toutes les trois sur le code d'avant.
+  - **Non vérifié** sous Linux ni macOS : une conversion réelle.
+
+- **UN SON DE PLUS DE DEUX CANAUX SE REPLIE AVANT D'ÊTRE ÉCRIT EN MP3.** Revue du 2026-12-22. Un MP3 n'écrivait que les
+  deux premiers canaux, sans message : d'un 5.1, la voix du canal central disparaissait.
+  - **Ce qui change.** `voiesPourMp3` (`src/audio/io.ts`) replie en stéréo d'après la disposition déclarée du son, puis
+    ramène la crête à 0,99 si le repli la dépasse. Un son de plus de deux canaux sans disposition déclarée est refusé
+    par un message, en français et en anglais, qui dit de le réduire ou de l'écrire en WAV.
+  - **Ce qui ne change pas.** Un son mono ou stéréo s'écrit comme avant.
+  - **Garde** : `src/audio/mp3-canaux.test.ts`, huit cas rouges sur le code d'avant, dont le fichier d'un 5.1 où seul
+    le centre sonne : relu, il était muet.
+  - **Non vérifié** dans l'application : le nœud « WAV → MP3 » sur un son multicanal.
+
+- **AUDIO.CPP CALCULE SUR TOUS LES PROCESSEURS, ET UN MOTEUR QUI BUTE SUR UNE INSTRUCTION LE DIT.**
+  Défaut relevé le 2026-12-21 pendant un essai d'écoute, corrigé sur l'ordre de Fabien (« Compiler
+  nous-mêmes »). Sous Windows, l'`audiocpp_cli.exe` livré était l'archive de l'amont, compilée pour le
+  processeur de sa machine de construction : il employait l'AVX-512 et mourait sur l'i7-10875H
+  (0xC000001D) dès qu'il calculait sur le processeur. « Processeur » échouait donc pour les onze
+  composants servis par audio.cpp, et « Automatique » aussi sur une machine sans carte Vulkan. Le
+  nœud affichait la fin de la liste des cartes graphiques, sans un mot du processeur.
+  - **Audio.cpp se compile désormais sous Windows**, à la même version épinglée et avec toutes les
+    variantes de processeur, comme sous Linux : `ggml` charge au lancement la variante que le
+    processeur accepte. La recette est dans `scripts/outils-manifest.json` et `bin/audiocpp/README.md`.
+    Le paquet passe de 86,4 à 94,6 Mo installés. L'asset neuf,
+    `audiocpp-v0.9.2-drama3-base-small-win32-x64-vulkan-variantes.zip` (32,1 Mo), est publié sur la
+    release `assets` : retéléchargé, son empreinte correspond, et le binaire déplié transcrit juste.
+  - **Un moteur mort d'une instruction absente le dit**, pour tous ceux que lance `lancerTravail` :
+    « audiocpp_cli.exe s'est arrêté : il demande une instruction que ce processeur n'a pas. », dans la
+    langue de l'interface, à la place de la fin de sa sortie, qui part au journal d'Attic. Windows le
+    signale par le code 0xC000001D, Linux par le signal `SIGILL` (code `null`) : les deux sont lus.
+  - **La notice du réglage « Calcul »** ne dit plus que « Processeur » tourne partout, ce qui restait
+    faux pour ACE-Step : il se passe de carte graphique, et tourne bien plus lentement.
+  - **Au processeur, sur l'i7-10875H**, mesuré en alternance avec le paquet `cpu-portable` de l'amont
+    sous la même charge, deux tours : qwen3-asr va 3 à 6 fois plus vite, parakeet 6 à 11 fois,
+    muscriptor 17 à 19 fois ; la séparation des locuteurs, un tour sur une machine libre, 7 fois.
+    Apollo restaure 2 s de son en 5,5 s, là où le portable n'avait pas fini en une minute. Sur l'Intel UHD, le texte rendu est le même. Sur la RTX 2060, le calcul aboutit,
+    et le binaire compilé ne va pas moins vite que l'ancien, mesurés en alternance.
+  - **Gardes** : `electron/instruction-absente.test.ts`, cinq cas, dont un qui fait mourir un vrai
+    processus de la façon du système ; rouge sans la correction. Le même rendu a été joué sous Linux
+    (Ubuntu de WSL, Node 22, `SIGILL`), en français et en anglais.
+  - **Vérifié** : `npx tsc -b` à 0 ; `npx oxlint` sans erreur ; passe vitest complète en 605 s,
+    1 292 fichiers et 18 233 cas verts. Dans l'application, code de cette branche et profil jetable :
+    « Transcrire » réglé sur « Processeur » rend ses 15 mots en 7 s, « Automatique » sans carte
+    visible aussi, et l'ancien binaire fait afficher la phrase au nœud, dans les deux langues. Non
+    éprouvés : l'exécutable empaqueté, un processeur sans AVX2, `npm run outils:construire audiocpp`
+    de bout en bout (sa configuration et sa compilation ont été lancées à la main avec les mêmes
+    options, ses copies par le même chemin que le script), et le paquet Linux, inchangé.
+
+- **« COMPOSER AVEC UN MODÈLE » N'EMPILE PLUS DE NOTES QUE LE MODÈLE NE VOULAIT PAS.** Fabien, à l'écoute, a jugé les
+  pièces décevantes. Une composition n'autorise que des signes jouables ; interdire un signe reporte ses chances sur
+  ceux qui restent, et deux endroits en souffraient.
+  - **Une nuance au milieu d'un accord.** Un accord s'écrit du grave à l'aigu. Après une nouvelle nuance, dans un accord
+    chargé, le modèle croyait en ouvrir un autre et voulait une note plus basse ; seule une plus haute était permise, et
+    l'accord grimpait jusqu'à la note 127. La nuance est maintenant reprise quand moins de la moitié des chances va à ce
+    qui est permis après elle.
+  - **La dernière mesure.** Une mesure de plus y est interdite, et ses chances allaient à d'autres instruments. Elles vont
+    maintenant à la fin de la pièce.
+  - **Mesuré** sur un modèle qui a appris 55 minutes de vrais MIDI, « Fantaisie » à 0,9, 24 pièces de 12 mesures aux mêmes
+    demandes, avant puis après : 25 % puis 2 % de notes au-dessus de 96 ; 12 % puis 5 % des attaques avec six notes ou
+    plus d'un même instrument ; 32 puis 3,3 instruments dans la dernière mesure, contre 4 dans les autres. « Fantaisie » à
+    0,75, 48 pièces de six mesures : 9,3 ± 3,4 puis 2,9 ± 0,6 instruments par mesure, contre 3,4 ± 0,5 dans les vraies.
+  - **Il en reste** : ces 5 % d'attaques à six notes ou plus sont 0,3 % dans les vraies pièces.
+  - **Une même graine peut désormais rendre une autre pièce**, avec les trois transformeurs.
+  - **Les notices conseillaient « Fantaisie » à 0,6 sur de vrais MIDI**, d'après des comptes que ces deux défauts
+    faussaient. Elles conseillent 0,75 : à 0,9, les notes frottent deux fois plus souvent ; à 0,6, 46 % des attaques sont
+    des accords de trois notes ou plus, contre 29 % à 0,75 et 20 % dans les vraies pièces.
+  - **Gardes** : `audio/apprentissage/composition.test.ts` donne à la composition un modèle dont les envies sont écrites,
+    et tient l'accord, la nuance permise, l'oubli d'un signe lu et la dernière mesure.
+
+- **LA TRADUCTION DE L'ANGLAIS VERS LE PORTUGAIS MARCHE DE NOUVEAU.** Son modèle, `Xenova/opus-mt-en-pt`, n'est plus
+  publié (Hugging Face répond 401). « Traduction OPUS-MT » et « Paroles multilingues (IA) » prennent
+  `Xenova/opus-mt-en-ROMANCE`, sous le même choix : les graphes enregistrés n'ont rien à changer.
+  - **Ce modèle connaît plusieurs langues, et le code de la langue voulue lui est donné par son numéro.** Écrit dans
+    le texte, ce code est découpé comme un mot : relevé dans l'application construite, « The train to Lisbon leaves
+    at half past eight. » devient « O comboio para Lisboa sai às oito e meia. » avec le numéro, et « Le train de
+    Lisboa parte a 8:30. » sans lui.
+  - **Relevé sur douze phrases** : onze justes, une avec un mot faux (« croissants » rendu par « centavos »).
+  - **Le poids annoncé par le réglage « Paire » est corrigé** : de 315 à 510 Mo par paire, et non 30.
+  - **Gardes** : `src/plugins/traduction.test.ts`, `src/workers/opus-code-de-langue.test.ts` et
+    `src/plugins/textgen-ia.test.ts`.
+
+- **LA TRADUCTION DE L'ANGLAIS VERS LE JAPONAIS MARCHE DE NOUVEAU.** `Xenova/opus-mt-en-ja` n'est plus publié non plus.
+  Décision de Fabien du 2026-12-21 (« Essayer ce modèle ») : les deux mêmes composants prennent FuguMT, de staka,
+  sous licence CC BY-SA 4.0, dans sa conversion `Kadonox/fugumt-en-ja-onnx` (316 Mo), sous le même choix.
+  - **`Xenova/opus-mt-en-jap`, essayé d'abord, est écarté** : il ne connaît que la langue de la Bible, et rendait une
+    phrase sur la colère pour la sortie d'un album.
+  - **Relevé sur les douze mêmes phrases** : du japonais courant ; « Turn up the bass » devient une phrase sur un bus.
+  - **Limite** : des paroles de 78 jetons sont rendues entières ; à 232 jetons, des lignes manquent. La notice le dit.
+  - **Garde** : les mêmes fichiers.
+
+- **UN KOKORO DONT LE WORKER MEURT AVANT SA DEMANDE NE RESTE PLUS « EN COURS ».** « Kokoro TTS » et la voix française
+  prenaient leur worker, attendaient l'inventaire des modèles, puis lui parlaient. Mort pendant cette attente, il n'avait
+  aucune demande à fermer, et celle qui suivait partait vers un mort : le nœud attendait pour toujours, et la file avec lui.
+  Trouvé à la lecture, jamais vu dans l'application. Le worker se prend maintenant après l'attente.
+  - **Garde** : `src/plugins/arret-net-des-modeles.test.ts` tue le worker pendant l'inventaire, sur tous les nœuds à worker
+    gardé qui n'ont qu'une demande ; rouge sur ces deux-là avant.
+
+- **« COMPOSER À LA SOUNDHELIX » DIT LA MESURE QU'IL REFUSE, ET ÉCRIT SON 6/8 ET SON 12/8 SOUS LEUR NOM.** Demande de Fabien
+  du 2026-12-21 (« Vérifie si les mesure tempo mode gamme de la mélodie de soundhelix sortent bien ce qu'il doivent
+  sortir », puis « Oui, corrige les trois »). Les quatre réglages arrivent au bon nœud, relevé sur les vingt styles et 874
+  câbles. Le tempo, le mode et la gamme sortent juste ; la mesure avait deux défauts.
+  - **Une mesure refusée se lit dans le message.** Un style n'écrit des motifs que pour quelques mesures : 23 des 120
+    couples de style et de mesure. Un tango en 3/4 restait en 4/4 sous « 1 écart ». Le message dit maintenant « Tango n'a
+    pas de motifs en 3/4 : il garde 4/4 », dans les deux langues.
+  - **Le 6/8 s'annonçait 2/4, et le 12/8, 4/4.** Le rythme était ternaire, mais l'harmonie, les voix, la batterie et le
+    morceau mêlé écrivaient des noires là où le temps est une noire pointée. Ils écrivent 6/8 et 12/8, avec le tempo et la
+    résolution qui vont avec (`src/audio/soundhelix-mesure.ts`). Le blues, en 12/8 par défaut, est concerné, comme la
+    marche en 6/8, la ballade et le rock en 12/8.
+  - **Le son est le même.** Vingt morceaux joués jusqu'au groove, avant et après : mêmes notes, mêmes hauteurs, mêmes
+    canaux. Plus grand écart de départ : 0 en 2/4, 3/4 et 4/4, 0,26 ms en 6/8 et 12/8, 1,4 ms sous « Shuffle ».
+  - **« Groove » compte ses pas par noire**, et sa notice le dit. Le compositeur écrit donc le swing d'un temps ternaire en
+    doubles croches, 120,120,120,80,80,80 pour 120,80, et chaque note se pose où elle se posait.
+  - **Un 6/8 venu d'ailleurs se lit comme avant**, quand sa signature compte vingt-quatre horloges par battement. Un graphe
+    déjà posé garde ses réglages : il s'annonce sous sa mesure une fois recomposé.
+
+- **« MIDI VERS ABC » GARDE LES TRIOLETS ET LES DOUBLES CROCHES D'UN FICHIER À PEU DE TICKS PAR NOIRE.** Relevé le
+  2026-12-21 sur les voix du compositeur, qui en ont quatre ou six. La tolérance d'un tick y valait une double croche : la
+  partition fondait ces notes en accords et annonçait « grille exacte », aucune note déplacée. La tolérance reste d'un tick,
+  et ne dépasse plus un quatre-vingt-seizième de noire ; à 96 ticks par noire et plus, rien ne change.
+
+- **UN NŒUD DONT LE MODÈLE MANQUE DIT PAR OÙ LE PRENDRE, AU LIEU DE PROMETTRE UN TÉLÉCHARGEMENT.** Relevé le 2026-12-21
+  en relisant les documentations contre le code. La même note, « le modèle est récupéré d'abord : la première fois
+  seulement », servait aux cinquante-quatre nœuds à modèle. Elle n'était vraie que de dix, dont le moteur prend le paquet.
+  - **Trois notes au lieu d'une**, selon ce qui va se passer : le moteur prend le paquet (dix nœuds) ; le nœud le prend chez
+    Hugging Face si le réseau répond (quatre nœuds de parole) ; ou il ne peut pas aboutir, et la note renvoie à l'icône
+    « Récupérer les modèles IA ».
+  - **Le message d'échec garde ce renvoi**, avec le poids du paquet : la note d'avancement disparaissait avec l'échec, qui ne
+    disait souvent qu'un chemin de fichier. Rien ne s'ajoute quand le modèle est là, quand c'est une entrée qui manque, ni
+    quand le message nomme déjà l'icône.
+  - **Seul le paquet employé est annoncé** : « Séparateur IA » réclamait les trois siens, les quatre nœuds de Vosk les deux
+    langues, « Classificateur de genre » et « Texte → image » le leur même remplacé par un modèle personnel.
+  - **Gardes** : `src/plugins/message-modele-echec.test.ts` lance chaque nœud du manifeste sur un disque vide ;
+    `electron/paquets-pris-par-les-moteurs.test.ts` relève les paquets que les canaux prennent, et les compare à la liste des
+    dix ; quatre cas dans `src/core/contexte-de-passe.test.ts`.
+
+- **SANS LEUR ARCHIVE, LES NŒUDS DE VOSK NE RESTENT PLUS « EN COURS » POUR TOUJOURS.** Trouvé par l'épreuve du défaut
+  précédent, dans l'application construite : le `createModel` de `vosk-browser` n'écoute que « load », et son worker annonce
+  une archive absente par « error ». Le nœud attendait sans fin, et la file avec lui ; la dictée vocale passe par le même
+  chargement. Attic écoute désormais les deux, et la mort du worker, qu'elle arrête alors.
+  - **Gardes** : trois cas dans `src/plugins/vosk-asr.test.ts`, et `tests-e2e/modele-absent-dans-electron.spec.ts`, qui lance
+    trente-deux nœuds dans l'application construite, hors ligne et sans modèle. Avant la correction, le premier nœud de Vosk
+    était encore en cours après 40 s et les autres en attente ; tous échouent maintenant en une dizaine de secondes, avec le renvoi à l'icône.
+
+- **LE PAQUET DE KOKORO PRIS AU PANNEAU SERT DANS L'APPLICATION INSTALLÉE.** Le worker le cherchait à la racine, `/oonx/…`, ce
+  qui ne désigne rien depuis `file://` : les 121 Mo étaient sur le disque, et « Kokoro TTS » comme la voix française
+  repartaient chez Hugging Face, donc échouaient sans réseau. La page transmet maintenant l'adresse au worker, comme pour les
+  autres modèles.
+  - **Un paquet pris en cours de séance sert dès le lancement suivant du nœud.**
+  - **Gardes** : quatre cas dans `src/workers/kokoro-local.test.ts`, et `tests-e2e/kokoro-dans-electron.spec.ts`, dans
+    l'application construite et hors ligne : les deux cas rouges avant (« Failed to fetch »), les deux synthèses verts après.
+
+- **DES COMMENTAIRES NE DISENT PLUS LIVRÉS DES MODÈLES QUE L'INSTALLEUR NE PORTE PLUS.** « Whisper », « Sherpa », SDXS et le
+  module commun le disaient depuis le 2026-10-08. `src/docs/modeles-dans-l-installeur.test.ts` le refuse, d'après
+  `build.extraResources`. Les fichiers de Magenta et de DDSP, qui le disent aussi, ont raison : `public/magenta` est dans
+  l'installeur, et l'application installée le contient.
+  - **Le septième poteau de la frontière est gardé** : `ui/options-machine.ts` entre dans la liste de
+    `src/docs/frontiere-domaine.test.ts`, que le garde compare désormais au tableau de `PORTING-A-DOMAIN.md`.
+
+- **Vérifications de ces quatre corrections.** `npx tsc -b` et `npx oxlint` à 0 ; quinze défauts plantés un à un, tous vus
+  rouges ; passe vitest complète en deux moitiés parallèles, 18 195 cas, dix-sept tombés.
+  - **Neuf tenaient à ce travail**, dans l'aide de banc `lancer-fiche.ts` et le compte des gardes d'`AGENTS.md` : corrigés.
+  - **Six avaient dépassé leur délai ou leur seuil sous la charge**, et passent rejoués seuls ; deux demandent l'exécutable
+    d'Electron, que l'arbre de travail n'avait pas.
+  - **Rejoués après ces corrections** : les 145 fichiers de test qui passent par cette aide ou gardent le dépôt, 2 833 cas
+    verts.
+  - **Un échec resté sans cause.** `modele-absent-dans-electron.spec.ts` est tombée une fois. Seul son titre a été gardé : ni
+    le nœud ni le délai ne sont connus. Cent dix-sept passages depuis, dont soixante sur une machine saturée, sont verts. Son
+    message nomme les nœuds en attente, si cela revient.
+  - **L'application installée n'a pas été éprouvée**, seulement l'application construite, sous Windows.
+
+- **LE PITCH BEND EST SUIVI PENDANT TOUTE LA NOTE, ET UNE SECONDE APRÈS SA FIN.** Demande de Fabien du 2026-12-20 (« Oui, trois lots »). Chaque note lue dans un fichier MIDI prenait la hauteur de la molette à son attaque et la gardait jusqu'au bout : un glissé, un vibrato à la molette ou une note qu'on tire d'un ton se jouaient comme une note droite. Sur un vingtième du Lakh (8 847 fichiers, 34,7 millions de notes), 0,676 % des notes, et 0,932 % hors batterie, voient la molette bouger pendant qu'elles sonnent ; en médiane, de 103 cents, pendant 0,22 s, soit 78 % de la note. 0,942 % la voient bouger dans la demi-seconde qui suit leur fin.
+  - **Ce qui change** : une note lue porte sa courbe, `Note.molette`, les changements de l'écart après l'attaque, en secondes depuis l'attaque, jusqu'à une seconde après la fin. `ecart` reste l'écart à l'attaque. Une note dont la molette ne bouge pas n'a pas de courbe, et son son ne change pas d'un bit.
+  - **Les rendus la suivent**, par blocs de 64 échantillons comme FluidSynth : le SoundFont (fichier et séquence), les trois rendus FM d'un fichier, d'une séquence et des « FM à six opérateurs », le « Synthé soustractif », le rendu par échantillon, la banque de clavier, « Karplus-Strong », les modèles physiques (vent, barre), les synthèses exotiques (balayage, terrain d'onde, formants) et les synthés de Tone.js (« Membrane », « Metal », « Poly », « FM / AM Synth », « Pluck »).
+  - **La courbe suit la note** dans les recopies et les transformations : séquence, harmonie négative (signe inversé), vitesse (instants étirés), arpège, banque de clavier. L'export MIDI l'écrit, et une note qu'Attic écrit puis relit garde sa courbe.
+  - **Csound reste à la hauteur d'attaque** : p4 est la fréquence d'attaque, pitch bend compris. Les notices de « Csound », « Csound (instrument) » et « Csound, instruments physiques » le disent.
+  - **Mesuré sur un vrai fichier**, `lmd_full/0/0018adc7…`, avant et après, au code de `HEAD` puis à celui de la branche : une basse tenue (canal 1, 61,2 s), que la molette porte à +739 cents, jouait à +1 cent en SoundFont ; elle joue à +740. Une note du canal 4 (225,3 s) que la molette monte d'une octave restait à 0 cent en FM ; elle joue à +1 200. En SoundFont, le fichier entier est identique au bit près jusqu'à 35,8 s, puis diffère au-delà de −60 dB sur 1 414 tranches de 50 ms sur 6 769 (20,9 %), toutes entre le premier changement de molette d'une note et sa fin, plus une seconde et demie. Ailleurs, l'écart reste sous −70 dB : dans la queue de relâchement des mêmes notes, jusqu'à 3 s après leur fin, et avant leur premier changement, où la position de lecture s'additionne bloc par bloc.
+  - **Dans l'application**, le fichier déposé sur le canevas et joué par le « Lecteur MIDI » : le WAV en SoundFont est celui de la mesure à 2,4e-7 près, et la note du canal 4, jouée seule en FM, monte de +1 200 cents.
+  - **Rien ne bouge sans molette qui tourne** : les 123 composants qui reçoivent un MIDI ou une séquence, lancés sur leurs entrées d'essai puis sur un MIDI à molette fixe, 210 lancers, rendent la même empreinte au code de `HEAD` et à celui de la branche. Aucune empreinte enregistrée n'est touchée : le banc du catalogue et les exemples ne lisent aucun fichier dont la molette bouge.
+  - **Gardes** : `audio/molette.test.ts` (lecture, recopies, séquence, harmonie négative, vitesse, export aller et retour, relâchement, arpège, SoundFont), `audio/molette-rendus.test.ts` (trois FM, soustractif, échantillon, banque), `audio/molette-moteurs.test.ts` (corde, vent, barre, balayage, terrain, formants, quatre synthés de Tone) et `plugins/molette-noeuds.test.ts` (onze nœuds) : trente-sept cas. Trente-sept fautes plantées une à une, chacune fait rougir au moins un cas.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur ; passe complète en 628 s, 1 279 fichiers et 17 875 cas, dont trois rouges, l'inventaire des formes de note et deux tables générées, `COMPONENTS.md` et `DEPENDANCES-AUDIO.md`, remis à jour et repassés au vert.
+
+- **DES NOTICES DISAIENT LEUR MODÈLE LIVRÉ AVEC L'APPLICATION, CE QU'IL N'EST PLUS DEPUIS LE 2026-10-08.** Elles disent de le
+  prendre par l'icône « Récupérer les modèles IA », avec son poids. Les nœuds de parole, de Magenta, de timbre, de
+  séparation, d'image et de corpus sont concernés.
+  - **« Métrique » de « MIDI → ABC »** et le nombre de mots reconnus par « Prompt → graphe » sont corrigés aussi.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur ; les tables régénérées ; passe complète en deux moitiés
+    parallèles, 1 293 fichiers et 18 059 cas, 18 003 passés, 55 sautés et un tombé, plus un fichier arrêté à sa
+    préparation. Les deux passent rejoués seuls : « rendu-cooperatif-synthes » (23 cas) avait dépassé son délai sous la
+    charge, et « chemin-de-modele » (17 cas) demande un fichier du modèle Whisper que l'arbre de travail n'avait pas.
+  - **Non corrigé** : le message d'un nœud dont le modèle manque annonce encore à tous que le modèle est récupéré d'abord,
+    ce que la plupart des nœuds ne font pas.
+
+- **UN PROJET OUVERT PENDANT QU'ATTIC FINIT DE SE DESSINER N'EST PLUS RÉÉCRIT SANS QU'ON Y TOUCHE (N18-A).**
+  Trouvé par la passe de bout en bout hebdomadaire du 2026-12-21 (run 50749741610), où deux cas de
+  `ouverture-sans-reecriture` sont tombés, chaque fois sur la première ouverture après le lancement.
+  Trente secondes plus tard, la sauvegarde automatique réécrivait le fichier ouvert ; un projet d'un
+  format plus récent y aurait perdu ce que cette version ne lit pas.
+  - **La cause.** L'effet qui note ce que le fichier porte se déclenchait au premier effet venu. Quand le
+    disque répondait entre un rendu et ses effets, il notait l'ancien canevas. Il ne note plus qu'au
+    rendu commencé après l'ouverture (`ui/hooks/usePersistance.ts`).
+  - **La séance reprise au lancement avait le même défaut**, par le même drapeau, et la même correction
+    la tient.
+  - **Gardes** : `usePersistance-ouverture-pendant-un-rendu.test.ts`, deux cas, l'ouverture et la reprise,
+    avec le vrai ordonnanceur de React, vus rouges avant la correction. Chacun vérifie que la course a eu
+    lieu.
+  - **Non reproduit dans l'application** : 22 ouvertures juste après le lancement, dont dix ralenties, n'ont
+    rien réécrit avant la correction. Que ce soit la cause sur le runner est donc déduit du code et de
+    l'épreuve.
+
+- **« INSÉRER DANS UN MIDI (MIDIGENAI) » SE DICTE EN ENTIER (N17-A).** Son nom dicté était écrit « reecrire
+  des mesures », sans accents, et le modèle vocal français, qui ne connaît que « réécrire », jetait le mot.
+  `lexique-dictee` le disait seule, hors de l'intégration continue requise.
+
+- **LE JOURNAL DE PASSE NE SURVEILLE PLUS CE QUE L'HORLOGE ÉCRIT (N19-A).** Depuis les PR #814, #816 et #817,
+  un rendu MIDI ou de séquence dit « Rendu audio 28 % » toutes les 150 ms : le nombre de ces lignes et leur
+  pourcentage changent à chaque passe. `journal-de-passe` tombait donc sur 49 scénarios. Elle retire ce
+  message, et lui seul ; la base `journaux-de-passe.json` ne change pas.
+  - **Vérifié sur ce poste** : l'ancienne version tombe sur `canon-de-proportions` (« Rendu audio 3 % »),
+    la nouvelle la trouve identique.
+  - **Elle cachait un second écart, sur 8 scénarios sur 108**, corrigé dans l'entrée suivante (N22-A).
+
+- **L'HARMONISEUR À TEMPÉRATURE NULLE NE DIT PLUS DE GRAINE (N22-A).** Depuis ff9c374f, la sortie « Audio »
+  de tout composant à séquence lisait sa « Graine » pour le bruit de la batterie. Une graine nulle était
+  alors tirée au sort, et le message finissait par « · graine … », même quand la séquence n'avait pas de
+  batterie, donc rien que cette graine change. Elle ne se lit plus que si la séquence porte une frappe
+  (`plugins/sortie-audio.ts`).
+  - **Gardes** : trois cas dans `sortie-audio.test.ts`, avec le vrai contexte et le vrai résolveur de
+    graines. Sans frappe, l'écoute ne tire rien ; avec une caisse claire, elle tire la graine qui fixe son
+    bruit ; l'harmoniseur écouté n'en dit aucune. Le premier et le dernier étaient rouges avant la correction.
+  - **Vérifié** : `journal-de-passe` trouve identiques `un-corpus-appris`, `un-corpus-fabrique` et
+    `deux-corpus-trois-harmonisations` sur leurs trois scénarios. La base `journaux-de-passe.json` ne
+    change pas.
+
+- **L'« AMPLIFICATEUR » NE FIGE PLUS L'APPLICATION SUR UN LONG SON, ET LA MÊME CAUSE EST RETIRÉE DE SOIXANTE AUTRES
+  ENDROITS.** Demande de Fabien du 2026-12-21 (« L'Amplificateur seul », puis « l'amplificateur sert de test ensuite
+  fait les 40 autres »). Sur un son de 3 min 56, l'« Amplificateur » tenait le fil de la page 1,96 s, dont 1,85 s pour
+  la seule ligne qui convertit ses gains de décibels en rapports, `Float32Array.from(decibels, (db) => Math.pow(10, db
+  / 20))`. `XxxArray.from(source, fonction)` suit le protocole d'itération et range chaque valeur avant de la
+  convertir : dans la page d'Electron, sur 10,4 millions d'éléments, il coûte dix fois la même boucle, aux mêmes octets.
+  - **L'« Amplificateur »** convertit ses gains en boucle, et ne calcule qu'une puissance tant que le gain ne change
+    pas (`depuisDbParEchantillon`, `audio/decibels.ts`) : une seule, sans courbe branchée.
+  - **Les cinquante-neuf autres appels** de `Float32Array.from` et `Float64Array.from` avec une fonction, dans
+    trente-sept fichiers de `src/`, passent par les boucles de `audio/boucle-de-tableau.ts` : `float32Depuis(source,
+    f)`, `float32Par(n, f)` et leurs pareils en Float64. Le dernier, un `Uint8Array` de quatre caractères, s'écrit
+    autrement. Ils touchent « Ducking », le dither, la synthèse SMS, la correction de hauteur, les échos modulés, la
+    réverbe FDN, la granulation et une trentaine d'autres calculs.
+  - **Mesuré dans Electron**, plus long gel de la fenêtre avant et après, « Amplificateur » à −6 dB sur le son du
+    « Lecteur MIDI » : 2,71 s puis 0,33 s pour 3 min 56, 1,23 s puis 0,16 s pour 2 min 17, 0,17 s puis 0,09 s pour
+    20 s. Sons et pastilles identiques, au bit près pour les sons. Les boucles, mesurées seules sur 10,4 millions
+    d'éléments : `v * g`, 1,6 s puis 0,15 s ; `Math.pow(10, v / 20)`, 2,0 s puis 0,37 s ; la forme `{ length: n }`,
+    1,1 s puis 0,62 s.
+  - **Les mêmes octets** : les boucles rangent chaque valeur par la même conversion, appellent la fonction avec la
+    valeur et son rang, dans le même ordre et autant de fois, et lisent une longueur comme `{ length: n }` la lisait.
+  - **Garde** : `src/audio/boucle-de-tableau.test.ts` compare chaque boucle à `XxxArray.from` sur NaN, −0, les infinis,
+    les nombres que le Float32 ne tient pas, les trous de tableau et les longueurs fractionnaires ou négatives, et
+    refuse désormais `XxxArray.from(source, fonction)` dans `src/` ; `src/audio/decibels.test.ts` compte les
+    puissances calculées ; `src/plugins/montage.test.ts` compare la sortie de l'« Amplificateur » à son ancien calcul.
+    Dix morceaux de la correction, défaits un à un, font chacun tomber un essai au moins.
+
+- **« BILLARD SONORE » : UNE BILLE NE SONNE PLUS QU'UNE NOTE À LA FOIS, ET DEUX BILLES AU MÊME DEMI-TON
+  S'ENTENDENT TOUTES LES DEUX.** Demande de Fabien du 2026-12-20 (« l'ancienne note d'une bille sonne
+  encore au choc suivant (558 chocs sur 1 761), et 60 fois deux notes se fondent en une »). Une note
+  de 120 ms sonnait encore sous la nouvelle quand sa bille était frappée de nouveau avant la fin ; et
+  quand deux billes de fréquences voisines se percutaient, 454 et 477 Hz par exemple, le rendu les
+  prenait pour une seule note écrite deux fois et n'en jouait qu'une.
+  - **Une bille ne fait sonner qu'une note à la fois** : sa note s'arrête au nouvel impact de la même
+    bille, et s'éteint par l'enveloppe commune, sans saut. Choix de Fabien du 2026-12-20, l'arrêt plutôt
+    qu'une note laissée finir sous la suivante.
+  - **Chaque bille est une voix de la séquence, sur son propre canal MIDI**, le dixième, celui de la
+    batterie, étant sauté. Le rendu ne fond ni ne raccourcit plus la note d'une bille à cause d'une
+    autre. « Point d'écoute séquence » écrit désormais une piste par bille : à la graine 1, quatre pistes
+    au lieu d'une, et plus aucune des 14 notes sur 30 que le pitch bend partagé déplaçait.
+  - **Relevé sur trois cents graines**, à quatre billes et dix secondes, le réglage de l'empreinte :
+    1 761 chocs entre billes et 9 107 impacts de bille. Avant : 262 impacts où la note précédente de
+    la bille s'entendait encore sous la nouvelle, 60 chocs dont les deux notes se fondaient en une, et
+    112 notes raccourcies par la note d'une autre bille tombée sur le même demi-ton. Après : zéro,
+    zéro et zéro. La correction arrête 805 notes avant leurs 120 ms ; 555 l'étaient déjà au rendu, la
+    note suivante tombant sur le même demi-ton, et 250 changent à l'oreille.
+  - **Le 558 de la demande se retrouve exactement**, mais il comptait toute note plus ancienne encore
+    sonore au choc, de n'importe quelle bille : 14 seulement venaient de l'une des deux billes du choc,
+    545 d'autres billes frappées juste avant. Celles-là sont la polyphonie de la table, et la correction
+    ne les touche pas : après elle, 567 chocs en entendent encore une, aucune n'étant plus fondue ni
+    raccourcie.
+  - **Empreinte** de la base complète, quatre billes, dix secondes, graine 1 : `0.061696033/0.548861742`
+    devient `0.060698323/0.548861742`. Deux notes s'arrêtent plus tôt, 725 Hz sous 268 Hz à 4,418 s et
+    359 Hz sous 302 Hz à 7,209 s ; la crête ne bouge pas. Aucun exemple livré n'emploie ce composant.
+  - **Gardes** : `src/audio/billard-sonore.test.ts` et `src/plugins/billard-sonore.test.ts`, chacun vu
+    rouge sous la faute plantée : 805 impacts où la note propre sonne encore sans l'arrêt ; 60 notes
+    fondues, 101 raccourcies et un écart de 0,251 à l'oreille sans le canal ; 34 sauts sous l'enveloppe
+    d'avant la PR #800.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur, aucun avertissement dans les fichiers
+    touchés ; passe complète de Vitest, 1 263 fichiers et 17 767 cas verts, 49 sautés, en 584 s.
+    Dans l'application servie par Vite, sous Chromium : `billard-sonore-dans-application.spec.ts` vert ;
+    à la graine 21, au choc de 0,391 s, 454 Hz passe de 0,0043 à 0,1545 d'amplitude et 477 Hz de 0,1509
+    à 0,1545 ; à la graine 2, l'ancienne fréquence après la coupe passe de 0,081 à 0,0000 (752,9 Hz) et
+    de 0,089 à 0,0001 (453,2 Hz) ; le plus grand pas d'un échantillon au suivant vaut 0,486 fois celui
+    que permettent les notes qui sonnent. Base complète des empreintes, bornée au composant, verte
+    après réécriture.
+
+- **UNE PASSE EN ÉCHEC NE FAIT PLUS PERDRE LES AUTRES DANS « FIN DE BOUCLE PAR CERCLE », NI REPARTIR LA CHAÎNE DE
+  ZÉRO.** Mesuré le 2026-12-20 par le vrai moteur, sur trois rotations d'une place : la dernière en échec, la fin ne
+  rendait rien et n'en disait rien, les deux cercles réussis perdus ; la deuxième en échec, elle annonçait
+  « 2 variations » sans dire laquelle manquait, et rendait deux fois le même cercle, la passe suivante étant repartie
+  du cercle d'entrée. La fin passe maintenant par `src/plugins/fin-de-passes.ts`, comme celles par voix, par canal et
+  par créneau :
+  - **les variations réussies sont rendues, quelle que soit la passe en échec**, et le message nomme celle qui
+    manque : « 2/3 variations · 16 places · sans résultat : variation 2 » ;
+  - **la passe qui suit un échec repart du dernier cercle réussi**, décision de Fabien du 2026-12-20 : 1, 4, 7, 11, 13
+    puis 2, 5, 8, 12, 14 dans le cas ci-dessus. Tant qu'aucune passe n'a réussi, c'est le cercle d'entrée ;
+  - **un échec qui revient à chaque passe se dit d'un coup** : « sans résultat : variations 3 à 6 ». Une chaîne dont
+    rien ne change d'une passe à l'autre échoue en effet à toutes les suivantes, puisqu'elles repartent du même cercle ;
+  - **quand une passe rend plusieurs cercles**, parce qu'une boucle en contient une autre ou que l'entrée porte déjà
+    une suite, le message compte à part les cercles et les passes : « 4 variations en 2/3 passes » ;
+  - **au-delà de 256 passes, la suite est rendue aussi** : 300 variations rendaient « passe 256/300 » et le seul cercle
+    de la dernière passe ; elles rendent « 256/300 variations » et leurs 256 cercles ;
+  - **rien d'autre ne change dans un graphe sans échec** : mêmes cercles et mêmes messages, à chaque tour.
+  - **Gardes** : `src/plugins/cercle-boucle-en-echec.test.ts`, dix-huit cas, dont les graphes sont menés par le vrai
+    moteur, et dont les quatre cas sans échec passent aussi sur le code d'avant ;
+    `tests-e2e/boucles-imbriquees-dans-application.spec.ts`, dans l'application, sur un échec qui n'y est pas simulé. Le
+    code d'avant remis, les quatorze autres cas rougissent ; quinze fautes plantées une à une ont chacune fait rougir
+    au moins un cas.
+  - **Vérifié** : `npx tsc -b` vert, `npx oxlint` sans erreur, passe complète de vitest en 588 s, 1 226 fichiers et
+    17 285 cas verts, aucun rouge. Dans l'application, les seize épreuves des boucles imbriquées et du graphe de
+    complexité sont vertes, et le journal de `gestion_graphe_complexite` est identique dans ses trois scénarios.
+
+- **LA MÊME GRAINE REND LA MÊME BATTERIE, QUOI QUE LA SESSION AIT JOUÉ AVANT.** Décisions G1-A, G2-A et G3-A
+  de Fabien (2026-12-20, « les trois A »). Tone fabrique le bruit de la caisse claire et du clap une seule
+  fois par page, puis le garde : semer `Math.random` avant chaque frappe n'agissait en entier que sur la
+  première. Ensuite la graine ne choisissait plus que l'endroit où lire le bruit du premier demandeur.
+  - **Ce que l'utilisateur entendait**, relevé dans l'interface, « Boîte à groove » à la graine 4242 :
+    `0.188704993` au premier lancement, `0.190652715` après une remise à zéro, après un réglage changé puis
+    remis, ou dans une seconde boîte identique du même graphe. Le message annonçait « graine 4242 » partout.
+    Les quatre cas rendent désormais `0.188704993`, sans un échantillon d'écart.
+  - **Le bruit se refait de la graine à chaque frappe rendue** (G1-A, `src/audio/bruit-percussion.ts`), par la
+    recette de Tone et ses briques publiques. C'est le son du premier rendu d'avant, au bit près : aucune
+    empreinte enregistrée ne change, ni la base complète ni les exemples livrés.
+  - **Une « Graine » va jusqu'aux percussions** (G2-A) dans « Éclaircir », « Cercle pulsant » en mode
+    « Rythme » et « Déplacement de Cantor » sur sa sortie « Audio » : elle n'y fixait que les notes.
+  - **Vingt-cinq composants sans réglage « Graine » ne changent plus de son à chaque lancement**, dont
+    « Rythme euclidien », « Batterie synthétique », « Écho de notes », « Point d'écoute séquence » et les fins
+    de boucle par voix. Ils prennent la graine fixe que le rendu d'un fichier MIDI employait déjà. En échange,
+    leur caisse claire et leur clap ne varient plus d'un lancement à l'autre.
+  - **`Math.random` n'est plus remplacé nulle part** : `avecHasardSeme` part, avec l'exception que
+    `hasard-couverture.test.ts` lui accordait.
+
+- **UN CÂBLE SANS POIGNÉE EST REFUSÉ PAR `valider`, ET LA VALIDATION LE LIT COMME LE MOTEUR.** Décision de Fabien du 2026-12-20, sur un défaut relevé le 2026-11-25 (« Câble sans port d'entrée : npm run valider ne le signale pas. L'application, elle, n'en crée pas. »). Un câble sans `targetHandle` passait pour l'entrée 0 aux yeux de la validation, et le moteur ne le donnait à aucune entrée : une entrée obligatoire ainsi branchée partait à l'exécution et recevait `null`.
+  - **Ce que `valider` dit maintenant** (`signalerPortsInexistants`, `core/validation.ts`). Chaque câble sans poignée, d'un côté ou de l'autre, est nommé avec ce que le moteur en fera : « câble « e1 » sans poignée d'entrée (g → s) : le moteur ne le donne à aucune entrée de s, et le canevas le retire à l'ouverture ; écrire « in:N », le rang de l'entrée compté de 0 ». Vers un port dynamique, le message dit que le moteur le lui donne. Sans poignée de sortie, il dit que le moteur y lit la sortie 0 de la source. Une poignée vide, `""`, se dit illisible, d'un côté comme de l'autre : le moteur n'en tire rien. Les frontières de méta gardent leur exemption.
+  - **Ce que l'exécution fait maintenant** (`validerGraphe`). Une poignée d'entrée absente ou illisible ne compte pour aucune entrée, comme pour `resoudreEntree`, sauf sur un port déclaré dynamique, que `ctx.entrees()` nourrit de tous ses câbles. Une entrée obligatoire nourrie par ce seul câble se dit « non connectée », et le nœud ne part pas. Un câble qui touche une frontière garde l'entrée 0, comme pour `redériverMeta`.
+  - **Une sortie sans poignée est la sortie 0 pour tout le moteur** (décision de Fabien du 2026-12-20). `resoudreEntree` y lisait déjà la valeur, mais `sortieBranchee` (`core/contexte-de-passe.ts`) comparait les poignées à la lettre et la disait non branchée : une source qui ne calcule que ses sorties branchées n'y rendait rien, et l'aval recevait `null`. Elle répond oui maintenant, et `empreinteSorties` (`core/graphe.ts`) écrit `out:0` dans la clé de cache, qui omettait ce câble : en ajouter un derrière un nœud qui consulte ses sorties ne le faisait pas rejouer.
+  - **Ce qui n'est pas tenu.** Les fins de boucle MIDI et séquence et les nœuds installés lisent `ctx.entrees()` sur un port qu'ils ne déclarent pas dynamique : le moteur leur donne le câble sans poignée, et la validation dit leur entrée non connectée.
+  - **Graphes touchés : aucun.** Les 379 câbles des graphes JSON du dépôt portent leurs deux poignées. Le témoin `src/ui/paquet/temoin-format-v1.attic` en porte deux sans poignée, entre des fiches fictives : il éprouve le format du paquet, ne se valide ni ne se lance, et reste tel quel.
+  - **Vérifié.** Une sonde du moteur réel : sans `targetHandle`, l'entrée reçoit `null` ; vers un port dynamique, le câble arrive par `entrees()` ; sans `sourceHandle`, la sortie 0 arrive, sauf d'une source qui consulte `sortieBranchee`, et l'entrée recevait alors `null` ; rejouée après l'alignement, elle reçoit la valeur, 7. `GRAPHE=… npm run valider` sur un graphe écrit à deux câbles sans poignée : « rien à signaler » avant, deux messages et le guichet rouge après. `src/core/validation-poignees.test.ts`, 22 cas, et un cas neuf de `src/plugins/verbes.test.ts` : l'ancien `validation.ts`, servi sous son vrai chemin, en fait tomber 12 ; sans l'exception du port dynamique, 8 ; sans celle des frontières, 1 ; la poignée vide lue comme absente, 1. Deux cas neufs de `src/core/contexte-de-passe.test.ts`, une sortie à poignée absente et une à poignée nulle : l'ancien `contexte-de-passe.ts` seul les fait tomber tous deux, l'ancien `graphe.ts` seul aussi. `npx tsc -b` vert ; `npx oxlint` sans erreur ; passe complète de Vitest après l'alignement de `sortieBranchee` : 1 266 fichiers et 17 813 cas verts, 10 fichiers et 49 cas sautés, en 555,2 s ; après la poignée vide, `vitest related src/core/validation.ts` : 425 fichiers et 6 939 cas verts.
+  - **Non vérifié dans l'application**, et sans objet : le canevas ne pose aucun câble sans poignée, et retire à l'ouverture d'un fichier comme à la reprise de séance ceux qu'un graphe écrit en porterait.
+  - **Documentation.** Le §3 de `PORTING-A-DOMAIN.md` dit ce que chaque lecture fait d'une poignée, et le trou fermé ; le §5, `AGENTS.md`, `IMPACT.md` et l'en-tête de `plugins/assemblage.ts` ne le disent plus ouvert.
+
+- **DEUX CÂBLES INTERVERTIS DANS UNE BOUCLE LA FONT REFAIRE.** Un composant qui met ses entrées bout à bout,
+  « Réunir des voix » par exemple, les lit dans l'ordre des câbles. Placé dans une boucle de graphe et
+  recâblé dans l'autre ordre, il rendait encore l'ancien résultat : la boucle se croyait inchangée et se
+  sautait.
+  - **Mesuré dans l'application**, sur deux tours et deux voix : après l'interversion, le lancement ne
+    refaisait aucun composant et rendait les notes 62, 73, 73, 84 ; il refait la boucle et rend 84, 73, 73,
+    62, comme ce câblage lancé de zéro.
+  - **Une boucle inchangée se saute toujours**, et des câbles posés dans un autre ordre sur des entrées
+    différentes ne la font pas refaire.
+  - **Un projet `.attic` déjà enregistré** rend ses boucles sans les recalculer, sauf dans deux cas : un
+    composant de la boucle reçoit plusieurs câbles sur une même entrée, ou la boucle en contient une autre.
+    Elle reste alors en attente à l'ouverture, et le premier lancement la recalcule, une fois.
+  - **Gardes** : `src/plugins/cables-intervertis-dans-une-boucle.test.ts`, `src/core/saut-de-boucle.test.ts`
+    et `tests-e2e/recablage-dans-application.spec.ts`. Correction défaite, ils rougissent.
+  - **Vérifié** : `npx tsc -b` et `npx oxlint` sans erreur ; passe complète en 625 s, 1 236 fichiers et
+    17 353 cas, dont un fichier relancé seul, deux pièces d'un modèle hors de git manquant à l'arbre.
+
+- **CINQ DES SEPT ROUGES DU SECOND PASSAGE DE NUIT ONT LEUR REMÈDE (N14-A À N16-A).** La passe complète
+  lancée sur #711 (run 49404192133, 2026-12-14) a rendu 326 verts, 26 sautés et 7 rouges. Seules trois
+  specs changent ; le code de l'application n'est pas touché.
+  - **Le mode hors ligne strict est de nouveau éprouvé sur le téléchargement (N14-A).** Depuis D13-A,
+    le pont refuse huggingface.co au départ, avant d'en venir au mode hors ligne :
+    `hors-ligne-dans-electron` lisait ce refus-là. Elle demande désormais un départ admis, sous
+    `storage.googleapis.com/magentadata/`. Vue rouge avec le garde hors ligne retiré du
+    téléchargement.
+  - **Un exemple ouvert est le fichier courant, et la spec l'attend (N15-A).**
+    `persistance-aller-retour` voulait qu'il ne soit « le fichier de personne », ce qui n'est plus
+    vrai depuis le 2026-12-07, et passait par chance : mesuré, le chemin partagé s'écrit 250 à 500 ms
+    après la lecture. Elle attend maintenant le chemin de la fenêtre et celui de l'en-cours partagé.
+    Vue rouge avec un exemple ouvert sans chemin.
+  - **`lecteur-apercu-perdu` se saute sur le runner de GitHub, et dit pourquoi (N16-A).** Le second
+    Electron n'y efface pas les blobs de la première instance, même en 90 s, et le cas n'aurait rien
+    à éprouver. Il reste joué partout ailleurs : 2 cas sur 2 verts sur ce poste.
+  - **Deux rouges restent sans cause connue** : `paquet-attic-dans-application` (« Lancer » recalcule
+    cinq nœuds) et `demonstration` (le calque du film encore là après 20 s), tous deux verts au premier
+    passage.
+
+- **« CLAVIER MÉLODIE » ET « CLAVIER SFZ » SONNENT DE NOUVEAU APRÈS UNE PANNE DU SERVICE AUDIO.** Le service
+  audio de Chromium peut mourir et renaître de lui-même ; un clavier déjà joué gardait son contexte suspendu.
+  - **Mesuré dans Electron avant**, sur « Clavier mélodie » : service tué, plus une note ne sonnait, jusqu'à ce
+    que la vue soit refaite. Après : la note suivante sonne.
+  - « Clavier isomorphe » le faisait déjà ; les trois partagent maintenant le même code, et celui-ci ferme aussi
+    son contexte en partant.
+  - **Garde** : `src/vues-domaine/hooks/useContexteDeClavier.test.ts`.
+
+- **LE STOCKAGE OÙ ATTIC GARDE LA SÉANCE A DÉSORMAIS SA COPIE, ET ELLE REVIENT S'IL SE PERD.** Le projet en
+  cours, les méta-composants, les nœuds installés et les réglages n'étaient que dans la base que Chromium tient
+  pour la page.
+  - **Mesuré dans Electron avant**, sur un profil jetable. Le fichier de la base refusé à l'écriture pendant
+    45 s, Chromium la recréait vide et n'y écrivait plus : la page montrait tout jusqu'au bout, et la relance
+    n'avait plus une clé. L'un de ses deux fichiers de repère à zéro, comme après une coupure de courant : tout
+    perdu au lancement. Dans les deux cas, rien ne le disait.
+  - **Après**, dans les mêmes cas : la relance rend le projet, les méta-composants et les réglages, avec le
+    dernier geste. Une boîte le dit et donne l'heure de la copie ; le journal aussi.
+  - **La copie** est le fichier `attic-stockage.json` du profil. Elle prend ce qui a changé toutes les cinq
+    secondes, et en partant ; Attic tuée d'un coup, il peut y manquer ces cinq secondes. Rien ne s'écrit sans
+    geste. Relever et sérialiser 2,9 millions de caractères prend 6 ms à la page.
+  - **Elle ne sert qu'à un stockage perdu.** Un projet fermé sans l'enregistrer ne revient pas par elle.
+  - **Une copie abîmée** est gardée sous `attic-stockage-illisible.json`, et le journal le dit.
+  - **Gardes** : `electron/copie-du-stockage.test.ts`, `src/ui/copie-du-stockage.test.ts`,
+    `tests-e2e/copie-du-stockage-dans-application.spec.ts`.
+
+- **LES SORTIES « VOIX » ET « AUTRE » DU SÉPARATEUR IA NE SONT PLUS INVERSÉES AVEC DEMUCS.** Demande de
+  Fabien du 2026-12-20 (« Vérifie si dans le séparateur demucs les sorties "voix" et "autres" ne sont pas
+  inversées selon les modèles », puis « Oui, corrige-le »). Avec « Demucs (HT) » et « Demucs 6s », la voix
+  sortait par « Autre » et le reste par « Voix ». Les deux modèles rendent leurs pistes dans l'ordre de
+  Demucs (batterie, basse, autre, voix, puis guitare et piano), et la v2.4.2 les nommait batterie, basse,
+  voix, autre. « MDX-Net », qui calcule ses deux pistes par un autre chemin, était juste et ne change pas.
+  - **Mesuré** sur les deux modèles embarqués : une voix chantée seule sortait par « Autre » à −17 dB,
+    « Voix » restant sous −65 dB ; un funk instrumental sortait par « Voix » à −40 dB avec Demucs (HT).
+    Après correction, la voix sort par « Voix ».
+  - **Ce qui change** : un graphe dont un câble part de « Voix » ou d'« Autre » avec l'un des deux modèles
+    Demucs reçoit maintenant l'autre son, celui que la sortie annonce. Les ports, leur ordre et les messages
+    du nœud ne changent pas.
+  - **Garde** : `electron/demucs-ordre-des-pistes.test.ts`, une fausse session qui met une valeur connue
+    dans chaque rang de la sortie. Correction défaite, ses deux cas rougissent.
+
+- **LA PASTILLE D'ÉCART DE NIVEAU NE FIGE PLUS L'APPLICATION APRÈS UN LONG SON.** Demande de Fabien du 2026-12-20
+  (« Les deux remèdes »). Le moteur mesure, après chaque nœud qui reçoit et rend du son, de combien il en a changé
+  le niveau, et cette mesure tenait le fil de la page : 750 ms pour un son de 3 min 56 en stéréo, entrée et sortie,
+  relevé au profileur de Chromium. C'était le gel de 0,9 s laissé par le port « Audio » des composants à séquence,
+  que la mesure payait sur le « Point d'écoute » qui le suit.
+  - **Un son rendu tel quel n'est plus mesuré** : quand chaque entrée audio d'un nœud est le tampon même qu'il rend,
+    l'écart vaut zéro. Un silence rendu tel quel dit donc zéro au lieu de rien ; la pastille, qui ne paraît qu'à
+    un décibel, n'en montre pas davantage.
+  - **Un long son se mesure hors du fil**, par le même calcul dans un ouvrier, au-delà d'un million d'échantillons
+    (une douzaine de secondes de stéréo, entrée et sortie). Ses voies partent en copies faites par tranches, en
+    rendant la main, puis cédées à l'ouvrier : laissées à la copie de `postMessage`, elles tenaient encore le fil
+    196 ms. Sous le seuil, la mesure se fait sur le fil, en moins de 20 ms.
+  - **Mesuré dans Electron**, plus long gel de la fenêtre avant et après. Port « Audio » de « Transposition de
+    séquence » vers un « Point d'écoute », 5 531 notes : 0,88 s puis 0,28 s, le gel d'après le rendu ayant disparu.
+    « Amplificateur » à −6 dB sur le son du « Lecteur MIDI » : 2,71 s puis 1,96 s pour 3 min 56, 1,66 s puis 1,22 s
+    pour 2 min 17, 0,22 s puis 0,14 s pour 20 s. Ce qui reste est le calcul de l'« Amplificateur » lui-même, d'après
+    le profileur, où la mesure n'apparaît plus.
+  - **Les pastilles et les sons sont les mêmes** sur ces quatre cas, au bit près pour les sons.
+  - **Garde** : `src/plugins/ecart-niveau-hors-du-fil.test.ts`, qui compare l'écart rendu par l'ouvrier à celui de
+    la mesure d'un seul tenant, au bit près, et vérifie que le son du nœud n'est pas cédé ; un cas de
+    `src/core/execution-retour.test.ts`, où l'écart répond plus tard ; dans l'application,
+    `tests-e2e/ecart-de-niveau-dans-application.spec.ts`, que `src/docs/couverture-empreintes.test.ts` exige de
+    l'ouvrier, vue rouge sur un millième ajouté au premier échantillon qu'il reçoit. Dix morceaux de la correction,
+    défaits un à un, font chacun tomber un essai au moins.
+  - **Vérifié** : `npx tsc -b` et `npx oxlint` sans erreur ; passe complète en 595 s, 17 773 cas verts. Un seul rouge,
+    `electron/chemin-de-modele.test.ts`, qui copie un modèle Whisper de `public/oonx/`, absent de l'arbre de travail
+    parce que git l'ignore.
+
+- **LA BASE DU SON DES EXEMPLES SUIT LE RETRAIT DES SILENCES FINAUX.** Demande de Fabien du 2026-12-20 (« oui
+  relève les empreinte des 4 exemples »). Sur master, `npm run test:empreintes-exemples` tombait sur quinze
+  aperçus de quatre exemples : le commit `613cbe17` du 2026-12-16 avait raccourci leur rendu sans relever la base,
+  qui ne tourne que dans la passe de bout en bout hebdomadaire.
+  - **Ce qui a changé dans ces exemples** : seulement le silence de la fin. `deux-sons-deux-roles`,
+    `une-partition-pour-deux-timbres` et `un-son-projete-en-microtonal` perdent 0,1 s sur quatorze aperçus, ceux
+    d'une banque qui joue (`rendreNotes`) et ce qui vient après elle ; `une-valse-a-la-soundhelix` perd 0,569 s sur
+    `euclide`, que la batterie synthétisée arrête à sa dernière trace de son (`rendreBatterieMidi`).
+  - **Mesuré échantillon par échantillon**, sur les trois états du code. Le parent de `613cbe17` rend la base : mêmes
+    trames, même valeur efficace, même crête. `613cbe17` ne retire que des zéros exacts. De `613cbe17` à
+    aujourd'hui, rien n'a bougé. Les trames gardées sont identiques au bit près dans les deux premiers exemples ;
+    dans les deux autres, elles diffèrent de moins de 2e-6, autant qu'entre deux rendus du même code.
+  - **Ce qui change dans la base** : la durée, la valeur efficace et le centroïde de ces quinze aperçus, deux
+    moyennes où le silence comptait. La crête, l'énergie totale et tous les autres aperçus sont inchangés.
+  - **Vérifié** : chaque exemple établi sur trois passes, stable ; puis la spec entière sans écrire, les 29 exemples
+    surveillés identiques, en 11,3 min, la PR 798 posée sur master, qui relève pour sa part
+    `un-echo-en-boucle-et-un-instrument`. Six exemples restent hors de la surveillance : cinq attendent un fichier,
+    un a un son variable. `npx tsc -b` vert ; `npx oxlint` sans erreur.
+
+- **UNE NOTE BRÈVE NE CLAQUE PLUS.** Dans « Billard sonore », un bruit parasite s'ajoutait aux deux
+  fréquences quand deux billes se touchaient. Une note plus courte que son attaque, sa chute et son
+  extinction réunies gardait son plein niveau jusqu'à la fin de la chute, puis tombait d'un coup là où
+  l'extinction, déjà commencée, aurait dû en être : un saut dans le son, donc un clic.
+  - **La note s'éteint désormais depuis le niveau où elle est**, sans saut. Une note plus longue que son
+    enveloppe sonne exactement comme avant, à l'échantillon près.
+  - **Le défaut venait de la synthèse locale**, pas du billard : il touchait toute note de moins de
+    220 ms au timbre « Sinus », 270 ms à « Douce », 125 ms à « Brillante » et 91 ms à « Percutante », et
+    de moins de 105 ms dans les réservoirs. Les quatre copies de la formule n'en font plus qu'une.
+  - **Mesuré sur un choc** : une note de 120 ms tombait de 0,252 à 0,082 d'un coup. L'énergie hors des
+    fréquences voulues passe de −20 dB à −43 dB.
+  - **Quatre composants de la base des empreintes changent de son**, parce qu'ils jouent des notes
+    brèves : « Arpège flocon de Koch », « Billard sonore », « Rebond sonore » et « Séquenceur d'accords ».
+  - **Deux exemples livrés changent** de la même façon, un peu moins brillants : « cercle-des-gammes » et
+    « patch-openmusic ». Leurs empreintes sont mises à jour, celles des autres exemples n'ont pas bougé
+    de ce fait.
+  - **Garde** : `src/audio/enveloppe-de-note.test.ts`.
+  - **Vérifié** : `npx tsc -b` et `npx oxlint` sans erreur ; passe complète de vitest, 1 235 fichiers et
+    17 350 cas verts. Un seul fichier rouge, `electron/chemin-de-modele.test.ts`, faute d'un modèle absent de
+    l'arbre de travail : vert, 17 cas sur 17, une fois le modèle présent. Reporté ensuite sur `master`,
+    364 fichiers liés à la correction, 6 425 cas verts.
+
+- **LES ESSAIS DE TÉLÉCHARGEMENT NE ROUGISSENT PLUS SUR UNE MACHINE CHARGÉE.** Relevé par Fabien le 2026-12-20
+  (« pr 801 EN ERREUR ») : la PR #801, qui ne touche que la base du son des exemples, tombait sur
+  `electron/telechargement-repris.test.ts`.
+  - **Le téléchargement n'était pas en faute.** L'essai coupait la connexion vingt millisecondes après l'envoi,
+    en supposant que tout était déjà sur le disque. Quand l'ouverture du fichier prend plus longtemps, rien n'est
+    écrit à la coupure : la reprise repart de zéro, à raison, et le fichier rendu est juste.
+  - **L'essai coupe désormais une fois les octets sur le disque**, quel que soit le temps qu'il y met.
+  - **Trois cas de silence sont desserrés** dans `telechargement-repris.test.ts` et
+    `telechargement-rend-la-main.test.ts`, dont celui qui avait fait tomber une passe de la PR #798 : la borne y
+    était à 200 ou 300 ms de ce qu'ils mesurent.
+  - **Prouvé avec un disque ralenti** : pour 60 ms de plus à l'ouverture, six cas rougissaient avant, aucun
+    maintenant ; aucun non plus pour 700 ms.
+  - **Vérifié** : `npx tsc -b` vert, `npx oxlint` sans erreur ; passe vitest complète, 1 244 fichiers et
+    17 496 cas verts, 10 fichiers et 49 cas sautés. Rien à voir dans l'application : seuls des essais changent.
+
+- **UNE PASSE EN ÉCHEC NE FAIT PLUS PERDRE LES AUTRES DANS « FIN DE BOUCLE PAR VOIX » ET « FIN DE BOUCLE PAR
+  CRÉNEAU ».** Mesuré le 2026-12-19 par le vrai moteur, sur trois passes : la dernière en échec, la fin ne rendait
+  rien et n'en disait rien, les deux passes réussies perdues ; une autre en échec, elle annonçait « 2 voix
+  réunies » sans dire laquelle manquait. Les deux fins passent maintenant par `src/plugins/fin-de-passes.ts`, comme
+  la fin par canal MIDI et les fins par créneau MIDI et audio :
+  - **ce qui a réussi est réuni, quelle que soit la passe en échec**, et le message la nomme : « 2/3 voix
+    réunies · 4 notes · 1.00 s · sans résultat : voix 3 » ;
+  - **une voix garde son nom quand une autre a échoué**, décision de Fabien du 2026-12-19 : la troisième sortait
+    sous le nom « Voix 2 », celui de la manquante. Elle reste « Voix 3 », et les numéros se suivent sans trou ;
+  - **au-delà de 256 passes, la réunion se fait aussi** : 300 créneaux rendaient « passe 256/300 » et la seule note
+    de la dernière passe ; ils rendent « 256/300 créneaux remplis » et leurs 256 notes ;
+  - **rien d'autre ne change dans un graphe sans échec** : mêmes notes, mêmes voix, même durée, même message. Une
+    voix ou un créneau que la chaîne vide sans échouer se retire toujours sans être nommé.
+  - **Gardes** : `src/plugins/fins-de-boucle-en-echec.test.ts`, qui mène les deux boucles par le vrai moteur, seules
+    et emboîtées, et dont les cas sans échec passent aussi sur le code d'avant ; `src/plugins/boucle-creneau.test.ts`
+    pour la borne de passes ; `tests-e2e/boucles-imbriquees-dans-application.spec.ts`, dans l'application, l'échec
+    n'y étant pas simulé. Le code d'avant remis, quatorze cas rougissent ; treize fautes plantées une à une ont
+    chacune fait rougir au moins un cas.
+  - **Trouvé par `tests-e2e/journal-de-passe.spec.ts`** : dans deux boucles emboîtées, la fin du dehors attendait le
+    dernier tour du dedans et disait « passe 2/2 » là où elle réunissait déjà. Le son final était le même, pas ce
+    que l'aval montrait entre deux tours. Ces deux fins réunissent de nouveau à chaque tour, et un cas le tient.
+  - **Vérifié** : passe complète de vitest, 17 261 cas verts et un seul fichier rouge sur 1 235,
+    `electron/chemin-de-modele.test.ts`, faute de deux fichiers de modèle hors du dépôt, et vert une fois qu'ils y
+    sont. Après la retouche des boucles emboîtées, 13 fichiers de boucles et leurs 204 cas. Dans l'application, 17
+    épreuves vertes ; le journal de `gestion_graphe_complexite` est identique dans ses trois scénarios.
+
+- **LA BASE DES JOURNAUX DE PASSE RATTRAPE MASTER, SUR DIX EXEMPLES.** Demande de Fabien du 2026-12-20 (« Oui,
+  réinscrire »). Sur master, `npm run test:journal-de-passe` tombait sur 25 des 87 scénarios : quatre commits voulus
+  avaient changé des durées et des niveaux sans relever cette base, qui ne tourne pas en intégration continue.
+  - **Le silence final retiré** (`613cbe17`, 2026-12-16), 73 lignes : `deux-sons-deux-roles`,
+    `un-echo-en-boucle-et-un-instrument`, `un-son-projete-en-microtonal`, `un-tango-a-deux-sons-compose`,
+    `une-partition-pour-deux-timbres` et `une-valse-a-la-soundhelix`. « 5 notes · 3,50 s » devient « 5 notes ·
+    3,40 s », et les niveaux mesurés sur ces sons bougent de moins de 0,14 dB.
+  - **Le niveau des réverbérations harmonisé** (`fa8100f9`), 33 lignes : `canon-de-proportions`,
+    `composer-un-tango`, `groove-etire-et-tourne` et `un-tango-a-deux-sons-compose`. La réverbération de
+    `composer-un-tango`, qui perdait 4,8 dB, n'en perd plus que 0,3.
+  - **Une seule zone par touche d'instrument** (`396f68b4`), 2 lignes : le niveau de « banque » dans
+    `un-echo-en-boucle-et-un-instrument`, que `613cbe17` avait déjà changé.
+  - **La fin des notes brèves** (`94b43eba`), 2 lignes : le niveau de « mix » dans `compositeur-sur-une-pulsion`,
+    de 11,898 à 11,897.
+  - **Chaque cause est mesurée** : les exemples rejoués juste avant les changements du 2026-12-16 rendent la
+    base à la lettre, et chaque ligne bascule au commit cité. Le limiteur (`43c37332`), l'ordre des câbles et les
+    fins de boucle en échec ne changent aucune ligne.
+  - **Ce qui change dans la base** : 110 lignes, toutes au même rang. Aucune écriture de plus ni de moins, aucun ordre
+    changé, et les 19 autres exemples restent intacts.
+  - **Vérifié** : chaque exemple réinscrit seul par `EXEMPLE=`, stable sur trois passes ; le journal entier relu sans
+    écrire, 87 scénarios identiques sur 87, sur master à la PR 801 (31,7 min) puis à la PR 806 (29,6 min).
+    `npx tsc -b` vert ; `npx oxlint` sans erreur.
+
+- **LE « LECTEUR MIDI » NE FIGE PLUS L'APPLICATION PENDANT SON RENDU.** Relevé par Fabien le 2026-12-20
+  (« Il fige l'application au run »). Le rendu du fichier tenait le fil de la page d'un bout à l'autre :
+  aucune image, aucun clic, « Arrêter » hors d'atteinte. Il rend maintenant la main toutes les quarante
+  millisecondes, le nœud dit son avancement (« Rendu audio 17 % ») et « Arrêter » arrête aussi le calcul.
+  - **Mesuré dans Electron**, plus long gel de la fenêtre avant et après, au SoundFont FluidR3 : 1,3 s puis
+    0,14 s pour 167 notes ; 6,0 s puis 0,11 s pour 2 172 ; 6,3 s puis 0,10 s pour 711 notes longues ; 40,9 s
+    puis 0,17 s pour 11 687 ; 60,7 s puis 0,10 s pour 5 531 notes sur neuf canaux. En FM, sur ce dernier
+    fichier : 6,5 s puis 0,28 s, le reste étant la batterie. « Arrêter », demandé après 8 s de rendu, répond en
+    0,15 s.
+  - **Le son est identique au bit près** sur ces cinq fichiers au SoundFont et sur deux en FM.
+  - **Ce que cela coûte** : le rendu entier dure de 7 à 22 % de plus, soit 72 s au lieu de 64 s pour le plus long.
+  - **Douze autres composants en profitent**, qui rendent un fichier MIDI par le même chemin : « Sortie MIDI »,
+    « Point d'écoute MIDI », « Capture MIDI », « Sélecteur multi-zones MIDI », « Texte → MIDI », « Gamme jouée »,
+    « Accords joués », « ABC → MIDI », « Reprise ABC », « Conversion MIDI→MP3 », « Groove Box » et
+    « Multi-réservoirs ».
+  - **Ce qui reste** : au « Point d'écoute MIDI », la salle se calcule encore d'un seul tenant quand « Réverbe »
+    est ouverte, 1,0 s pour un fichier de 2 min 17 (6,7 s avant, rendu compris). Les composants qui jouent une
+    séquence au lieu d'un fichier, « Vitesse MIDI » par exemple, passent par un autre chemin et n'ont pas changé.
+  - **Garde** : `src/plugins/rendu-cooperatif.test.ts`, dont onze des treize cas rougissent sans la correction,
+    et `src/audio/souffle-de-rendu.test.ts`, qui compare le rendu coupé à celui d'un seul tenant.
+  - **Vérifié** : `npx tsc -b` et `npx oxlint` sans erreur ; passe complète en 499 s, 1 259 fichiers et 17 680 cas
+    verts. Un seul rouge, celui qui cherche l'exécutable d'Electron, absent de l'arbre de travail installé sans lui.
+
+- **« ARRÊTER » REND AUSSI LA MÉMOIRE DES COMPOSITEURS MIDI.** Décision de Fabien du 2026-12-20 (D75 :
+  « "Arrêter" ferme le moteur et rend sa mémoire, sauf pour les deux compositeurs MIDI »). text2midi, SkyTNT et
+  midigenai finissaient leur pas et gardaient leur modèle ouvert.
+  - **Le pas en cours est coupé et le processus se ferme.** Mesuré dans Electron : après l'arrêt, text2midi tenait
+    0,7 Go de mémoire vive et 1 Go de carte graphique, SkyTNT 1 Go, midigenai 0,2 Go ; ils n'en tiennent plus rien.
+    Dans l'application, onze arrêts sur onze ont fermé le processus, en un quart de seconde au plus.
+  - **Entre deux pas aussi**, quand aucune demande n'est là pour être arrêtée : le moteur se ferme pour la fenêtre
+    qui s'en est servie la dernière.
+  - **Une composition en cours dans une autre fenêtre n'est pas coupée** : le moteur reste ouvert pour elle, et se
+    ferme quand elle a fini, par « Arrêter » ou après deux minutes.
+  - **Gardes** : `electron/moteurs-a-part.test.ts` tient les deux décisions pour chaque moteur concerné.
+  - **Vérifié** : `npx tsc -b` et `npx oxlint` sans erreur ; passe complète de 17 682 cas verts, aucun rouge.
+
+- **UN FICHIER MIDI ABÎMÉ NE FIGE PLUS L'APPLICATION.** Une longueur abîmée faisait reculer la bibliothèque qui
+  lit le MIDI : elle relisait les mêmes octets sans fin, et « Lancer » ne rendait plus la main.
+  - **Mesuré** sur 600 fichiers portant huit octets abîmés : la lecture reculait dans 157, et ne finissait jamais
+    dans 43 d'entre eux. Dans Electron, la page ne répondait plus et passait 4,3 Go en 19 s. Les 157 sont
+    maintenant refusés en moins de 2 ms, et le nœud le dit. Toutes les lectures de MIDI passent par cette garde ;
+    un fichier sain, ou coupé, se lit comme avant.
+
+- **UN FICHIER QUI N'EST PAS DU MIDI DIT POURQUOI IL EST REFUSÉ.** Le nœud devenait rouge sans aucun message.
+
+- **UN SON TROP LONG POUR UN TAMPON AUDIO SE DIT EN CLAIR**, au lieu d'un message anglais du navigateur. Une note
+  qu'un fichier abîmé place à la douzième heure faisait échouer le rendu. Placée à la vingt-septième, elle
+  donnait avec un SoundFont un son vide d'une seconde, sans erreur : ce rendu est refusé aussi.
+
+- **UNE CHAÎNE D'INSTRUMENT GARDE L'ORDRE DE SES CÂBLES, ET CHAQUE « FIN D'INSTRUMENT » SES NOTES.** Un
+  composant qui lit ses entrées dans l'ordre des câbles recevait toujours en dernier celui sorti d'une chaîne
+  d'instrument. Placé dans la chaîne, il recevait en dernier ce qui vient du dehors. Décidé par Fabien :
+  « Les deux défauts ».
+  - **Deux « Fin d'instrument » sur une même chaîne**, une banque sèche et une traitée par exemple : la
+    première était fausse sur toutes ses touches. Aux réglages d'origine, la touche 23 jouait 28, la 28 jouait
+    33, et la 108 jouait 23, sous le message « 18 notes rendues · de 23 à 108 ». Chaque touche joue sa note.
+  - **Avec des bornes différentes**, la touche la plus grave de la première jouait celle de la seconde : une
+    banque de 48 à 72 et une autre de 73 à 98, et la touche 54 jouait 79. Chaque fin a maintenant ses propres
+    copies de la chaîne ; une chaîne partagée est donc jouée une fois de plus par fin supplémentaire.
+  - **« Réunir des voix » et « Mélangeur de séquences »** inversaient les numéros de voix, et prenaient le tempo
+    de l'autre séquence.
+  - **« Rendu d'objets »** nommait les objets à l'envers. **« Mélangeur »** rend le même son ; seule l'étiquette
+    de disposition suit maintenant le premier câble.
+  - **Un graphe enregistré qui porte ce câblage change en conséquence** : notes d'instrument, numéros de voix,
+    tempo. Aucun graphe livré n'est concerné : dans les 35 exemples, chaque entrée lit la même chose dans le
+    même ordre, avant et après.
+  - **Gardes** : `src/audio/instrument-ordre-des-cables.test.ts` et
+    `src/plugins/ordre-des-cables-d-un-instrument.test.ts`. Correction défaite, 13 de leurs 19 cas rougissent.
+  - **Vérifié dans l'application**, sur les sons rendus : trois fins sur une même chaîne jouent chacune leurs
+    notes, et la voix 0 est celle du premier câble, au dehors de la chaîne comme au dedans.
+
+- **UNE BOUCLE DE GRAPHE GARDE L'ORDRE DE SES CÂBLES.** Un composant qui lit ses entrées dans l'ordre des
+  câbles recevait toujours en dernier celui tiré de l'intérieur d'une boucle. Placé dans la boucle, il
+  recevait le début après les autres. Retirer les câbles et les reposer n'y changeait rien.
+  - **L'ordre est maintenant celui où les câbles sont posés**, au dehors de la boucle comme au dedans, décidé
+    par Fabien. Cela vaut aussi dans des boucles emboîtées.
+  - **« Fin d'instrument » rendait des notes fausses** quand elle recevait à la fois l'intérieur d'une boucle et
+    sa fin : les touches 46, 59, 72, 85, 98 et 100 jouaient 46, 72, 98, 46, 72 et 98, et le message annonçait
+    « 6 notes rendues ». Chaque touche joue sa note.
+  - **« Réunir des voix » et « Mélangeur de séquences »** inversaient les numéros de voix, et prenaient le tempo
+    de l'autre séquence.
+  - **« Rendu d'objets »** nommait les objets à l'envers. **« Mélangeur »** rend le même son ; seule l'étiquette
+    de disposition suit maintenant le premier câble.
+  - **Un graphe enregistré qui porte ce câblage change en conséquence** : numéros de voix, tempo, notes
+    d'instrument. Aucun graphe livré n'est concerné : dans les 35 exemples, chaque entrée lit la même chose dans
+    le même ordre, avant et après.
+  - **Gardes** : `src/core/boucle-ordre-des-cables.test.ts`, `src/plugins/ordre-des-cables-d-une-boucle.test.ts`
+    et `tests-e2e/boucles-imbriquees-dans-application.spec.ts`. Correction défaite, ils rougissent.
+
+- **UNE PAGE RECHARGÉE PENDANT QU'UN MOTEUR PREND SON MODÈLE NE LANCE PLUS LE CALCUL ENSUITE.** Le cas vaut
+  pour une page qui tombe et qu'on recharge. Il touchait « Texte → image » par FLUX.2 [klein] et par
+  MOSS-Image, « Chanter une mélodie », Stable Audio 3 et text2midi.
+  - **Mesuré dans Electron avant**, avec de faux modèles de klein : le téléchargement fini, le moteur partait
+    pour la page d'avant, dont personne ne lirait la réponse. Le même nœud relancé en faisait tourner un second
+    à côté, sur la même carte graphique.
+  - **Après** : rien ne part pour l'ancienne page, et la nouvelle lance le sien, seul.
+  - Le téléchargement commencé va toujours au bout : son modèle sert au lancement suivant.
+  - **Gardes** : `electron/moteur-sans-sa-page.test.ts`, `electron/moteurs-a-part.test.ts`.
+
+- **UN FICHIER QUI N'EST PAS UN PROJET D'ATTIC N'EST PLUS OUVERT, NI RÉÉCRIT.** Choisir par erreur un
+  `package.json`, un fichier de réglages ou le flux d'un autre logiciel ouvrait un canevas vide, sans un mot, et
+  ce fichier devenait le fichier courant : la sauvegarde automatique le remplaçait par un projet d'Attic.
+  - **Mesuré dans Electron**, sur un profil jetable : cinq fichiers étrangers essayés sur six étaient réécrits
+    24 s après le premier nœud posé. Les six sont maintenant refusés, avec un message, et restent intacts.
+
+- **UNE SÉANCE ABÎMÉE NE VIDE PLUS LE CANEVAS, ET NE COÛTE PLUS SON PROJET.** Un seul câble sans port dans la
+  séance à reprendre ouvrait un canevas vide sous le titre du projet ; rien ne le disait, et le premier nœud posé
+  remplaçait ceux du fichier.
+  - **Mesuré** : un projet de huit nœuds n'en avait plus qu'un, 27 s après ce geste. Les huit reviennent
+    désormais, et un message nomme le câble perdu.
+  - **Si la reprise échoue quand même**, la fenêtre se détache du projet, qui reste tel quel sur le disque ; un
+    message dit la cause et le chemin, et offre d'enregistrer le graphe de la séance dans un fichier.
+
+- **UN NŒUD ABÎMÉ NE FAIT PLUS REFUSER TOUT LE PROJET.** L'ouverture s'arrêtait sur un message du moteur, en
+  anglais. Un nœud sans identifiant ou sans composant est écarté et nommé ; une position, une taille, des réglages
+  ou l'identifiant d'un câble illisibles sont réparés. Un projet sain s'ouvre exactement comme avant. Le nœud
+  écarté disparaît du fichier à l'enregistrement suivant, sauvegarde automatique comprise.
+
+- **« REBOND SONORE » : LE CERCLE NE FAIT PLUS SONNER QU'UNE NOTE À LA FOIS.** Relevé du 2026-12-20.
+  Chaque note durait 120 ms, et quand le cercle frappait la paroi suivante avant la fin, l'ancienne
+  fréquence sonnait encore sous la nouvelle.
+  - **La note s'arrête à l'impact suivant**, et l'enveloppe commune (`audio/enveloppe-de-note.ts`)
+    l'éteint sans saut. Une note de durée nulle, deux impacts confondus en flottants, serait retirée ;
+    aucune ne l'a été sur le relevé. La notice le dit dans les deux langues : chaque note dure 120 ms,
+    ou s'arrête plus tôt à l'impact suivant.
+  - **Relevé sur trois cents graines à trente secondes**, après la résolution des hauteurs que le
+    rendu applique (`sansRecouvrementDeHauteur`). Avant : 167 notes sur 4 868 en « Aléatoire », 730
+    sur 10 486 en « Croissante » et 54 sur 2 571 en « Décroissante » commençaient sous la précédente
+    encore sonore. Après : zéro dans les trois modes. La correction arrête 171, 755 et 55 notes avant
+    leurs 120 ms ; 4, 25 et 1 l'étaient déjà au rendu, la note suivante tombant sur le même demi-ton,
+    et 167, 730 et 54 changent à l'oreille.
+  - **À l'oreille**, graine 11, « Croissante », 10 s, rendue par Chromium au banc d'écoute : dans les
+    25 ms qui suivent l'impact, l'ancienne fréquence ne vaut plus que 0,0060 d'amplitude (765,1 Hz
+    sous 524,3 Hz à 1,785 s) et 0,0068 (171,6 Hz sous 518,5 Hz à 4,628 s), la nouvelle note étant à
+    0,167. Sans la correction, au rendu de la fiche sous Node, qui donne les mêmes 0,0060 et 0,0068
+    une fois corrigé : 0,1689 et 0,0356. Le plus grand pas d'un échantillon au suivant, 0,0271, est
+    celui de la sinusoïde de 765 Hz ; sous Node, sur les graines 1 à 5, 7, 11, 13, 17, 19 et 23, aucun
+    pas ne dépasse la moitié de ce que permettent les notes qui sonnent.
+  - **Empreinte** de la base complète, « Aléatoire », 10 s, graine 1 : `0.028904129/0.251730084`,
+    inchangée, relevée dans l'application servie par Vite. Ses sept impacts sont espacés d'au moins
+    0,56 s, si bien qu'aucune note n'y est arrêtée. La base rapide ne porte pas ce composant, et aucun
+    exemple livré ne l'emploie.
+  - **Garde** : `src/audio/rebond-sonore.test.ts` refait le relevé dans les trois modes. Vu rouge sous
+    la faute plantée, le module d'avant servi par un greffon `load` de Vitest hors de l'arbre, avec les
+    chiffres du relevé : 167, 730 et 54 notes sous la précédente, 4, 25 et 1 raccourcies au rendu.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur, aucun avertissement dans les fichiers
+    touchés ; passe complète de Vitest, 1 265 fichiers et 17 765 cas verts, 49 sautés, en 598 s,
+    `electron/chemin-de-modele.test.ts` et `scripts/arbre-des-dependances.test.ts` rouges faute des
+    fichiers ignorés par git qu'ils lisent, absents de l'arbre de session, et verts une fois ceux-ci
+    posés. Dans l'application servie par Vite, sous Chromium : `rebond-sonore-dans-application.spec.ts`
+    vert, et la base complète des empreintes, bornée au composant, verte.
+
+- **LES COMPOSANTS QUI JOUENT UNE SÉQUENCE NE FIGENT PLUS L'APPLICATION PENDANT LEUR RENDU.** Demande de Fabien du
+  2026-12-20 (« Les trois lots »), à la suite du « Lecteur MIDI ». Le rendu au SoundFont ou en FM tenait le fil de la
+  page d'un bout à l'autre : aucune image, aucun clic, « Arrêter » sans effet. Il rend maintenant la main toutes les
+  quarante millisecondes, le nœud dit son avancement (« Rendu audio 17 % ») et « Arrêter » arrête aussi le calcul.
+  - **Qui en profite** : « Vitesse MIDI », « Point d'écoute séquence », « Générateur musical », « Générateur
+    d'accords », « Preset SoundFont », la trentaine d'autres composants qui jouent une séquence, et le port « Audio »
+    que trente-cinq composants à séquence reçoivent.
+  - **La salle du « Point d'écoute MIDI »** se calcule hors du fil de la page, par l'ouvrier qui sert déjà la réverbe
+    à réseau de retards.
+  - **Mesuré dans Electron**, plus long gel de la fenêtre avant et après, sur 44 cas. « Vitesse MIDI » au SoundFont
+    FluidR3 : 24,4 s puis 0,28 s pour 5 531 notes, 5,0 s puis 0,09 s pour 2 172, 1,1 s puis 0,08 s pour 167 ; en FM,
+    9,4 s puis 0,27 s pour 5 531 notes. « Point d'écoute séquence » : 24,8 s puis 0,26 s. « Écho de notes » : 18,8 s
+    puis 0,10 s. « Générateur musical », deux minutes : 7,9 s puis 0,09 s. Salle ouverte : 1,0 s puis 0,12 s pour
+    2 min 17, 2,0 s puis 0,34 s pour 3 min 56. « Arrêter », demandé après douze secondes, répond en 0,18 s.
+  - **Le son est identique au bit près** sur ces 44 cas.
+  - **Ce que cela coûte** : sur les cas de plus de cinq secondes, le lancement entier dure jusqu'à 16 % de plus, soit
+    38,8 s au lieu de 35,2 s pour « Vitesse MIDI » sur 5 531 notes.
+  - **Ce qui reste** : par le port « Audio », un gel de 0,9 s subsiste sur la pièce de 3 min 56, une fois le rendu
+    fini. Il y était avant, à la même place ; sa cause n'est pas cherchée.
+  - **L'oubli ne se compile plus** : `rendreSequence` et les fonctions qui l'appellent exigent leurs options de rendu
+    coopératif, sans valeur par défaut.
+  - **Garde** : `src/plugins/sequences-rendent-la-main.test.ts`, qui arrête 45 composants ou modes au premier
+    avancement, `src/audio/midi-sequence-souffle.test.ts` et `src/audio/reverbe-de-bus.test.ts`, qui comparent le
+    rendu coupé à celui d'un seul tenant. Dix-sept morceaux de la correction, défaits un à un, font chacun tomber un
+    essai au moins.
+  - **Vérifié** : `npx tsc -b` et `npx oxlint` sans erreur ; passe complète en 593 s, 1 273 fichiers et 17 743 cas
+    verts. Un seul rouge, `electron/chemin-de-modele.test.ts`, qui copie un modèle Whisper de `public/oonx/`, absent
+    de l'arbre de travail parce que git l'ignore.
+
+- **LE MÊME GRAPHE REND DEUX FOIS LE MÊME SON, AU BIT PRÈS, DANS DIX AUTRES RENDUS.** Décisions O1-A à O5-A
+  de Fabien, sauf O4-B (2026-12-20, « tes recommendations sont acceptées »). Chromium additionne les
+  sorties reliées à une même entrée dans un ordre qui change d'un rendu à l'autre, et au-delà de deux
+  termes le dernier bit change avec lui. Le rythme de Cantor avait été réparé le 2026-12-14 (N9-A) ; les
+  autres rendus gardaient le défaut sous le neuvième chiffre de leur empreinte.
+  - **Ce qui passe par l'arbre de sommes** (`src/audio/somme-en-arbre.ts`) : « Séquenceur de batterie
+    avancé », « Boîte à rythmes », « Séquenceur mélodique », « Mélodie aléatoire » et « Musique
+    fractale » (O1) ; « Mélangeur », « Écoute binaurale » et « Chorus » (O2) ; les six oscillateurs du
+    `MetalSynth` de Tone, dans « Metal Synth » et dans les charleys et cymbales de toute batterie de
+    synthèse (O3).
+  - **Mesuré** sur dix-sept cas, cinq rendus dans une même page puis cinq en pages neuves. Avant, à trois
+    pistes, « Mélangeur » donnait deux empreintes, et « Metal Synth » jusqu'à quatre, 115 000 à 135 000 de
+    ses 454 230 échantillons différant. Après, aucun échantillon ne diffère d'une page neuve à l'autre,
+    sauf pour l'accord ci-dessous. Aucune empreinte déjà enregistrée ne change.
+  - **Un 5.1 mélangé à une piste mono et à une stéréo garde la mono au centre.** Deux pistes sommées
+    ensemble prennent d'ordinaire le plus grand de leurs deux nombres de canaux : la mono serait sortie
+    stéréo, puis entrée par la gauche et la droite, écart 0,15 mesuré dans Chromium. Chaque somme du
+    mélangeur est donc fixée au nombre de canaux de la sortie.
+  - **Laissé tel quel, et écrit dans le code** (O4-B) : un accord de trois notes ou plus de « Poly Synth ».
+    Ses voix naissent dans une méthode privée de Tone ; 41 630 échantillons sur 136 710 y diffèrent encore,
+    jusqu'à 1,2e-7.
+  - **`relierMetalEnArbre` lit deux champs privés de Tone 14.9.17 et lève une erreur s'ils disparaissent**,
+    pour qu'une mise à jour casse bruyamment.
+
+- **« FM À SIX OPÉRATEURS », « SYNTHÉ SOUSTRACTIF », « CORDE PINCÉE » ET « BATTERIE SYNTHÉTISÉE » NE FIGENT PLUS L'APPLICATION QUAND ILS JOUENT UN FICHIER MIDI.** Même défaut que le « Lecteur MIDI », même remède, décidé par Fabien le 2026-12-20 (« Les quatre »). Leur rendu tenait le fil de la page d'un bout à l'autre : aucune image, aucun clic, et « Arrêter » attendait la fin du calcul. Ils rendent maintenant la main toutes les quarante millisecondes, entre deux notes et au milieu d'une note longue ; le nœud dit son avancement et « Arrêter » arrête le calcul.
+  - **Mesuré dans Electron**, plus long gel de la fenêtre avant et après, machine libre, une application par cas, le fichier venant d'un « Lecteur MIDI » en FM. Un gel de 0,23 à 0,30 s sur les fichiers de plus de 3 000 notes, et un de 0,7 s sur celui de 11 687 coups, étaient déjà là avant, au passage du « Lecteur MIDI » au nœud ; ils ne sont pas comptés ici.
+    - « FM à six opérateurs » : 14,4 s puis 0,09 s pour 167 notes ; 96,6 s puis 0,09 s pour 711 notes longues ; 109,8 s puis 0,09 s pour 2 172 notes ; 101,3 s puis 0,12 s pour 711 notes, « Réverbe » à 40 %.
+    - « Synthé soustractif » : 0,7 s puis 0,08 s pour 167 notes ; 5,7 s puis 0,14 s pour 2 172 ; 18,5 s puis 0,09 s pour 711 notes en « Unisson » 7 ; 16,6 s puis 0,11 s pour 3 890 notes sur huit canaux ; 35,7 s puis 0,12 s pour les mêmes, « Réverbe » à 40 %.
+    - « Corde pincée » : 5,7 s puis 0,08 s pour 711 notes ; 7,3 s puis 0,09 s pour 2 172.
+    - « Batterie synthétisée » : 5,0 s puis 0,11 s pour 11 687 coups ; 2,5 s puis 0,08 s pour 1 641 coups envoyés dans la salle.
+    - « Arrêter », demandé en cours de rendu, répond en 0,1 à 0,2 s ; il attendait avant 92,5 s pour la FM, 13,5 s pour le synthé, 4,3 s pour la corde, 2,6 s pour la batterie.
+  - **Le son est identique au bit près.** Dans Electron, sur les dix-sept rendus mesurés, l'empreinte du WAV est la même avant et après. Dans vitest, les quatre fiches d'avant, extraites de `HEAD`, ont été comparées à celles d'après par une sonde jetable, sur des fichiers entiers : les huit branchements de la FM, avec et sans rétroaction, la salle, le bruit, l'unisson, la corde à graine fixée, et le son sans MIDI.
+  - **« FM à six opérateurs » calcule aussi plus vite**, sans changer un bit : de 15 à 20 % de moins pour un morceau entier, 88 s au lieu de 103 s pour 711 notes longues, 91 s au lieu de 115 s pour 2 172 notes. L'onde lit une fois par note ce qui ne change pas d'un échantillon à l'autre, et la décimation sort ses bornes de la boucle, ce qui la rend trois fois plus rapide ; `decimer` sert aussi à l'oscillateur analogique. Les seize empreintes de `plugins/fm-operateurs.test.ts` tiennent le son d'une note seule.
+  - **La salle cède aussi** : chaque canal qu'elle rejoue, son entrée dans le bus et l'ajout de son retour. L'avancement compte les notes rejouées dès le départ, et ne revient jamais en arrière.
+  - **Ce que cela coûte** : rien pour la FM, qui va plus vite. Pour les trois autres, le rendu entier, « Lecteur MIDI » compris, dure jusqu'à 10 % de plus, 45 s au lieu de 42 s pour le plus long ; d'un passage à l'autre, cela reste dans l'écart de la machine.
+  - **La salle se calcule hors du fil** : le réseau de la salle, `traiterFdn`, part dans l'ouvrier de « Réverbération à réseau (FDN) », comme pour le « Point d'écoute MIDI » depuis la correction des séquences. Calculé sur le fil, il tenait encore la page de 1,3 à 1,5 s sur ces fichiers ; hors du fil, le plus long gel de ces rendus tombe entre 0,08 et 0,13 s, au même son sur les sept rendus mesurés avec et sans salle.
+  - **Ce qui reste** : les quatre autres synthés de Tone.js qui jouent un MIDI, « Membrane », « Metal », « Poly » et « FM / AM Synth », n'ont pas été touchés : ils figeaient de 0,34 à 0,44 s pour 711 notes.
+  - **Garde** : `src/plugins/rendu-cooperatif-synthes.test.ts`, vingt-trois cas : la page prend un tour par note, et en route d'une note longue ; « Arrêter » arrête, aussi pendant que la salle rejoue ; l'avancement ; la salle part hors du fil une fois par rendu, et jamais sans elle ; le son coupé à chaque tranche, la salle passée par l'ouvrier, est celui d'un seul tenant calculé sur le fil. Un cas de `src/audio/souffle-de-rendu.test.ts` garantit qu'un rendu sans options n'a pas de tranches, ce qui fait de lui la référence. Treize fautes plantées une à une, chacune fait rougir au moins un cas ; la salle remise sur le fil en fait rougir huit.
+
+- **CHAQUE TOUCHE D'UN INSTRUMENT N'A PLUS QU'UNE ZONE.** Demande de Fabien du 2026-12-20 (« Corriger »).
+  Les deux dernières zones d'une banque de « Fin d'instrument » se recouvraient : la dernière note rendue est
+  ramenée à « Note haute », plus près de l'avant-dernière que les autres entre elles. Dans Attic, la première
+  des deux zones jouait les touches communes, et le dernier rendu pouvait ne servir à aucune touche. Dans un
+  fichier d'« Export SFZ », ces touches étaient dans deux régions, qu'un échantillonneur fait sonner ensemble.
+  - **Mesuré** sur toutes les bornes de 21 à 108 et les douze largeurs : 35 469 des 39 436 réglages à
+    plusieurs zones se recouvraient, jusqu'à treize touches ; aucun ne se recouvre plus. Les réglages
+    d'origine n'étaient pas touchés.
+  - **Ce qui change** : chaque touche va à la note rendue la plus proche, la plus grave à égale distance. De
+    48 à 72 avec une largeur de 6, les touches 70 à 72 jouent désormais le rendu de la note 72, et non plus
+    celui de la note 67 transposé. Une à six touches du haut changent selon les réglages ; une banque sans
+    recouvrement ne change pas. Un SFZ déjà exporté reste tel qu'il est : l'exporter de nouveau le corrige.
+  - **L'exemple « Un écho en boucle et un instrument rejoué »** a ces réglages : la troisième note de son
+    aperçu a maintenant le timbre de sa propre hauteur, son deuxième harmonique passant de −6,2 à −10,6 dB
+    sous le premier. Les deux autres sont identiques au bit près. Son empreinte est relevée ; elle l'est aussi
+    de la durée, 1,05 s au lieu de 1,15 s, que le retrait des silences finaux du 2026-12-16 avait changée.
+  - **Vérifié dans l'application** : le SFZ écrit par Electron, de 48 à 72 avec une largeur de 6, porte les
+    régions 48 à 60, 61 à 69 et 70 à 72. Aucun échantillonneur extérieur n'a été lancé.
+  - **Garde** : `src/plugins/instrument-une-zone-par-touche.test.ts`. Correction défaite, cinq de ses sept cas
+    rougissent.
+  - **Vérifié** : `npx tsc -b` et `npx oxlint` sans erreur ; passe complète en 635 s, 1 237 fichiers et
+    17 400 cas.
+
+- **« ARRÊTER » COUPE AUSSI LE MODÈLE QU'UN COMPOSANT EST EN TRAIN DE PRENDRE.** Demande de Fabien du 2026-12-19
+  (« Corrige l'arrêt dans le téléchargement »). À sa première utilisation, un composant prend lui-même son modèle.
+  « Arrêter » ne tuait que des programmes lancés, et il n'y en a pas encore à ce moment : le téléchargement allait
+  au bout, plusieurs gigaoctets pour FLUX.2 [klein] ou MOSS-Image, puis le calcul partait pour un composant arrêté.
+  - **Ce qui change.** Le téléchargement appartient à la fenêtre qui a lancé le composant, comme un programme : son
+    « Arrêter » le coupe, et le moteur ne part pas. Ce qui est descendu se garde, et le lancement suivant le reprend.
+    Celui d'une autre fenêtre n'y touche pas, ni au téléchargement lancé depuis le panneau des modèles.
+  - **Six composants** : « Bruitage IA », « Composer un MIDI », « Composer un MIDI (SkyTNT) », « Chanter une
+    mélodie », « Texte → image (MOSS) » et « Texte → image (Klein) ».
+  - **Ce qui ne se coupe pas** : la relecture de l'empreinte et le dépliage d'une archive vont au bout, car un modèle
+    déplié à moitié passerait pour présent. Le composant rend la main sans les attendre, et un second
+    téléchargement est refusé jusque-là.
+  - **Un arrêt avant la réponse du serveur** laissait descendre le fichier entier avant de l'abandonner, depuis le
+    panneau des modèles aussi. La connexion se ferme maintenant aussitôt.
+  - **Vérifié** dans Electron, de faux modèles de 24 Mo servis par la machine : quatre composants arrêtés à un tiers
+    du premier fichier rendent la main en 45 à 89 ms, la connexion est coupée et aucun moteur ne part. Les trois
+    relancés sur le même fichier l'ont repris à l'octet près. « Composer un MIDI » et « Composer un MIDI (SkyTNT) »
+    n'ont été éprouvés que par la garde, `electron/arret-pendant-telechargement.test.ts`.
+
+- **L'AVIS « UNE ACTION N'A PAS ABOUTI » NE PARAÎT PLUS POUR CE QU'ON A SOI-MÊME ARRÊTÉ, ET S'EFFACE APRÈS CINQ
+  SECONDES.** Demande de Fabien du 2026-12-19, sur un avis « Une action n'a pas abouti. ×46 — exécution annulée »
+  qui ne s'en allait plus.
+  - **D'où venait le « ×46 »** : après « Arrêter », le modèle d'un nœud de texte, de voix ou de traduction
+    continue de calculer à part, et chaque ligne d'avancement levait une annulation que rien n'attendait.
+    Reproduit dans l'application sur « DistilGPT-2 », son modèle remplacé par un faux qui avance dix fois par
+    seconde : « ×85 » en huit secondes, et autant d'erreurs rouges au journal.
+  - **Une annulation voulue ne se dit plus** : ni avis, ni erreur au journal, ni pastille. Le nœud dit toujours
+    « Arrêté avant la fin ».
+  - **Une vraie faute paraît cinq secondes**, puis s'efface ; sa croix la ferme avant. Le même message qui
+    revient entre-temps se compte sans prolonger l'avis. Le journal garde l'erreur.
+  - **Ce qui ne change pas** : le modèle arrêté calcule encore jusqu'à sa fin, comme avant, sans se faire voir.
+
+- **UNE SEULE BOÎTE DIT AU LANCEMENT CE QUE LA SÉANCE PRÉCÉDENTE A LAISSÉ.** Demande de Fabien du 2026-12-19.
+  Attic tuée pendant qu'elle était figée et qu'elle écrivait un fichier ouvrait à la relance deux boîtes l'une
+  par-dessus l'autre, celle du blocage et celle de l'écriture coupée. Une seule les dit maintenant, la cause
+  d'abord (`electron/boite-du-lancement.cjs`). Le journal garde ses deux lignes.
+  - **Éprouvé dans l'application** sur les mêmes traces, une écriture de 600 Mo coupée par la mort : deux boîtes
+    avec l'ancien code, une avec le nouveau.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur ; dix-neuf défauts plantés un à un, tous vus
+    rouges.
+
+- **UNE FIN DE COLLECTION PLACÉE APRÈS UNE BOUCLE PAR VOIX, PAR CRÉNEAU OU PAR CERCLE N'ÉCRIVAIT QU'UN
+  MORCEAU**, audio compris : elle écrivait à la première passe de la boucle intérieure, puis refusait le
+  résultat entier comme déjà présent. Elle attend maintenant la dernière.
+
+- **DEUX FINS DE COLLECTION DANS UN MÊME GRAPHE MÊLAIENT LEURS JOURNAUX.** Chacune a le sien.
+  - **Gardes** : `src/plugins/boucles-de-collection.test.ts`, qui mène des lots entiers par le vrai moteur
+    sur un disque simulé, types mêlés et boucles dedans ; `src/plugins/lot-types.test.ts` ;
+    `tests-e2e/boucles-de-collection-dans-application.spec.ts`, sur un vrai dossier dans Electron. Huit
+    corrections ont été défaites une à une, et chacune a fait rougir au moins un cas.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur ; passe complète de 16 981 cas verts et un
+    rouge, l'essai neuf à déclarer au contrat du pilote, déclaré depuis et rejoué avec 4 239 cas sur la
+    base à jour ; les essais du lot audio, inchangés, verts dans l'application.
+
+- **DEUX BOUCLES PAR CRÉNEAU L'UNE DANS L'AUTRE PERDAIENT DES NOTES.** Chaque début prenait toutes les fins de
+  sa sorte, et la fin du dehors recueillait des morceaux : trois créneaux de deux rendaient cinq notes au
+  lieu de six. Une fin relève maintenant d'un seul début, comme des parenthèses.
+
+- **UNE BOUCLE PAR VOIX PLACÉE À LA SUITE D'UNE BOUCLE PAR CRÉNEAU NE RENDAIT QU'UNE VOIX SUR TROIS.** Chacune
+  passait pour contenir l'autre. Le début qui reçoit ce que l'autre boucle produit est maintenant mené par
+  elle (`src/plugins/plan-des-passes.ts`).
+  - **Gardes** : `src/plugins/boucles-par-canal-et-creneau.test.ts`, qui mène ces boucles par le vrai moteur,
+    seules, emboîtées, à la suite, dans un méta et en échec ; `src/plugins/plan-des-passes.test.ts` ;
+    `src/audio/boucle-midi-canaux.test.ts`, `boucle-midi-creneaux.test.ts` et `boucle-audio-creneaux.test.ts`.
+    Treize corrections ont été défaites une à une, et chacune a fait rougir au moins un cas.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur ; passe complète de 17 207 cas verts et un rouge, la
+    corde pincée de `src/audio/tone-synths.test.ts`, que ce lot ne touche pas et qui a passé aux deux passes
+    d'avant et dix-huit fois seule ; vingt-sept essais verts dans l'application, dont l'épreuve de complexité du
+    graphe, inchangée, et les lots sur un vrai dossier dans Electron.
+
+- **LA NOTICE DE « BRUITAGE IA » n'annonce plus deux choses fausses.** Elle parlait de six secondes de marge
+  ajoutées par le modèle, que le paquet de bruitage n'a plus depuis septembre, et renvoyait à un composant
+  retiré en octobre. L'aide du réglage « Durée » est corrigée de même.
+
+- **« BRUITAGE IA » DIT QUAND LA DESCRIPTION EST TROP LONGUE.** Le modèle lit 256 jetons, soit environ deux
+  cents mots anglais ou cent cinquante mots français. Le reste était ignoré sans un mot. Le message du nœud
+  cite maintenant les derniers mots lus, comme celui de « Texte → image ».
+  - **Les sons ne changent pas** : le modèle reçoit les mêmes jetons qu'avant, descriptions longues comprises.
+
+- **UN CÂBLE TIRÉ D'UN DÉBUT DE BOUCLE VERS LE DEHORS NE DISPARAÎT PLUS.** Un composant relié au début
+  d'une boucle, sans mener à sa fin, ne recevait rien. Si son entrée était obligatoire, il se disait « non
+  connecté » alors que le câble était là ; si elle était facultative, il se disait terminé, et la valeur
+  manquait sans un mot.
+  - **Il reçoit maintenant ce dont part le dernier tour**, décidé par Fabien. Un do monté d'un demi-ton par
+    tour donne un ré au bout de trois tours ; un câble tiré de l'intérieur donne le ré dièse que ce tour rend.
+  - **Pour les boucles de son, de MIDI, de séquences et « sur un plan »**, seules ou emboîtées. Le début
+    annonce ces câbles avec les autres : « 1 sortie(s) prise(s) au dernier tour seulement ».
+  - **L'ordre des câbles est gardé** : un mélangeur relié au début puis à la fin les joue dans cet ordre.
+  - **Les notices des quatre débuts le disent**, dans les deux langues.
+  - **Aucun graphe livré ne change** : les 35 exemples se déplient à l'identique avant et après.
+  - **Gardes** : `src/core/boucle-cable-du-debut.test.ts`, `src/plugins/cable-du-debut-vers-le-dehors.test.ts`
+    et `tests-e2e/boucles-imbriquees-dans-application.spec.ts`. Correction défaite, ils rougissent.
+
+- **Le journal nomme ce qui a bloqué Attic (D77-A).** Il disait qu'elle avait été occupée, et combien de
+  temps, jamais par quoi. Une ligne suit maintenant chaque blocage :
+  - « Cause du blocage : doc:ouvrir (5 s). », quand la fonction a tenu Attic d'une traite, ce qui se mesure ;
+  - « Fonctions en cours pendant le blocage, dont l'une peut en être la cause : … », quand elle avait déjà
+    attendu une fois ;
+  - « Aucune fonction suivie n'était en cours… : sa cause reste inconnue. »
+  - **Le nom s'écrit pendant que le blocage dure** : une Attic tuée à ce moment le laisse au journal.
+  - **Ce qui est suivi** : chaque fonction que la fenêtre demande au processus principal, sous le nom de son
+    canal, les deux protocoles d'Attic et l'écriture périodique du stockage.
+  - **Vérifié** dans Electron : un appel natif de 5 s fait d'emblée, puis après une attente ; un blocage sans
+    fonction ; Attic tuée pendant un blocage, puis relancée. Moins d'une microseconde par appel.
+
+- **« CHANTER UNE MÉLODIE » S'ARRÊTAIT SUR UNE SÉQUENCE QUI A PLUS DE NOTES QUE DE MOTS ET DES
+  SILENCES.** Relevé par Fabien le 2026-12-19 sur `Unrecognized phoneme "+"`, sans qu'aucun `+` ne
+  soit dans ses paroles. Le composant donnait un mot entier à chaque note et posait `+` sur toutes
+  celles qui restaient ; OpenUtau ne rattache `+` au mot d'avant que si la note touche la précédente,
+  et un silence d'un seul tic suffit à l'en empêcher. Une séquence tirée d'un fichier MIDI a presque
+  toujours de ces silences.
+  - **Ce qui change.** Quand il y a moins de paroles que de notes, chaque syllabe reçoit sa note,
+    dans l'ordre des mots. Les syllabes se comptent dans les phonèmes qu'OpenUtau rend de chaque mot
+    (`electron/openutau-syllabes.cjs`). Un mot qu'un silence coupe reprend à la syllabe suivante, ou
+    sur la même voyelle ; les notes qui restent après la dernière syllabe tiennent la dernière
+    voyelle, et le message en donne le nombre.
+  - **Ce qui sonne autrement.** Un chant où les paroles étaient moins nombreuses que les notes
+    répartit désormais ses syllabes, là où il chantait un mot par note puis tenait la fin. Un chant
+    où chaque note a sa parole ne bouge pas : même empreinte du fichier WAV avant et après.
+  - **Ce que dit le message.** Un reproche qu'OpenUtau répète à chaque note se lit une seule fois, un
+    journal trop long est coupé au début d'une ligne, et des paroles qui commencent par `+` sont
+    refusées en le disant.
+  - **Le prix.** De 1,2 à 3,9 s de plus par rendu, sur trois mesures d'une phrase de onze notes, et
+    rien quand chaque note a sa parole.
+  - **Éprouvé dans l'application** : ABC → MIDI → séquence → chant, « Au clair de la lune mon ami
+    Pierrot » sur onze notes, puis un seul mot sur onze notes, et les deux refus.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur ; passe complète en
+    523 s, 1 192 fichiers et 16 722 cas verts, 49 ignorés ; dix-huit fautes plantées une à une dans
+    le module, le pont, la partition et le composant, toutes vues rouges.
+
+- **CINQ AUTRES LECTURES DE DOSSIER MANQUAIENT DES FICHIERS.** Même cause que pour les boucles de
+  collection : sans extension demandée, le pont ne rend que l'audio courant et le MIDI. Chaque lecture
+  nomme maintenant les siennes :
+  - **« Lire un corpus »** sur un dossier ne voyait aucune partition MusicXML ni aucun relevé
+    `.notes.tsv`, seulement les fichiers MIDI ;
+  - **« Conversion WAV→MP3 »** ne voyait pas les `.wave` ;
+  - **« Carte sonore »** et **« Classification de pistes »** ne voyaient ni les `.wave` ni les `.webm` ;
+  - **la recherche d'un `.sf2` dans le dossier de travail**, qui ne joue que si aucun SoundFont n'a été
+    choisi et que celui d'Attic manque, ne trouvait jamais rien.
+  - **Gardes** : `src/plugins/dossiers-lus-en-entier.test.ts`, sur un vrai dossier et le vrai listage du
+    processus principal ; `src/plugins/soundfontGlobal.test.ts`.
+  - **Vérifié** : les cinq essais rouges avant, verts après ; les cinq lectures menées dans Electron sur de
+    vrais dossiers : deux pièces lues d'un relevé et d'une partition, quatre fichiers convertis sur quatre,
+    quatre points sur la carte, quatre pistes classées, une banque de cinq programmes chargée.
+
+- **« FABRIQUER UN CORPUS (FIN) » EN MUSICXML ÉCRASAIT UN FICHIER DÉJÀ LÀ**, réglé sur « Erreur ». Il
+  demandait la liste du dossier de sortie sans nommer d'extension, et le pont ne rend alors que l'audio et
+  le MIDI : la partition présente n'était pas vue. Il demande maintenant l'extension qu'il écrit.
+
+- **« DÉBUT DE BOUCLE COLLECTION » NE TROUVAIT NI LES `.wave`, NI LES `.aif`, NI LES `.aiff`**, pour la même
+  raison. Les extensions de chaque début sont toujours demandées au pont.
+
+- **UN DÉBUT DE COLLECTION RANGÉ DANS UN OUTIL NE MENAIT AUCUN LOT.** Le plan se faisait sur les nœuds du
+  canevas, où un outil n'en est qu'un, et la fin répondait « Aucun lot en cours ». Il se fait sur le graphe
+  aplati, comme celui des autres boucles (`src/ui/moteur/pilotes.ts`).
+  - **Gardes** : `src/audio/aiff.test.ts`, sur des fichiers écrits par libsndfile 1.2.2 ;
+    `src/plugins/lot-types.test.ts` et `src/plugins/fabriquer-corpus.test.ts`, sur un vrai dossier et le
+    vrai listage du processus principal ; `src/plugins/boucles-de-collection.test.ts`, qui compare chaque
+    graphe groupé en outil à lui-même avant ; `src/ui/lecteur-audio.test.ts` ;
+    `tests-e2e/dossiers-mal-lus-dans-application.spec.ts`, dans Electron.
+  - **Vérifié** : chaque essai rouge avant, vert après ; les trois cas d'Electron tombent sur la
+    construction d'avant (rien d'écrit, partition écrasée, AIFF refusé) et passent sur celle-ci ; huit
+    codages d'AIFF d'une seconde, menés en lot dans l'application, rendent le son du WAV à 3,1e-5 près, et
+    à 7,8e-3 en 8 bits, qui est son pas ; `npx tsc -b` vert ; `npx oxlint` sans erreur ; passe complète de
+    17 078 cas verts ; six cas hors de leur limite de temps, la machine chargée par d'autres passes, et deux
+    fichiers non joués, dont un faute de son modèle ; tous rejoués verts seuls (146 cas).
+
+- **ATTIC S'OUVRE QUAND UN DOSSIER RÉSEAU DÉJÀ CHOISI NE RÉPOND PLUS.** Trouvé en préparant la
+  règle ci-dessus. Un dossier réseau désigné dans une boîte, puis éteint ou débranché, empêchait
+  l'ouverture de toute fenêtre au lancement suivant : la relecture des dossiers accordés le joignait
+  et s'arrêtait sur l'erreur. Elle ne le joint plus, et l'accord est gardé pour quand il reviendra.
+
+- **FERMER UNE FENÊTRE NE COUPE PLUS LE MODÈLE QU'ELLE TÉLÉCHARGE.** Relevé dans le journal de Fabien le
+  2026-12-18, puis rejoué dans Electron avec deux fenêtres ouvertes. L'avancement envoyé à la fenêtre fermée
+  levait « Object has been destroyed » : le téléchargement s'arrêtait en route, et l'autre fenêtre recevait une
+  boîte d'erreur dont elle n'était pour rien. Il va maintenant à son terme, et le modèle sert à la fenêtre qui reste.
+  - **Les six envois** sans garde étaient dans `electron/ipc-modeles.cjs` et `electron/ipc-moteurs.cjs` : le
+    panneau des modèles, Stable Audio 3, text2midi, SkyTNT, MOSS-Image et FLUX.2 [klein].
+  - **Garde** : `electron/fenetre-fermee-pendant-telechargement.test.ts` ferme la fenêtre en cours de route sur
+    chacun de ces canaux, et refuse dans `electron/` un envoi à la page qui a demandé sans regarder si elle vit.
+
+- **UN CANAL MIDI QUI CHANGE D'INSTRUMENT EN COURS DE MORCEAU LES JOUE TOUS.** Décision de Fabien du
+  2026-12-19 (« Corriger »). La lecture d'un fichier MIDI ne gardait qu'un instrument par canal, le
+  dernier lu, et le rendu au SoundFont jouait tout le canal avec lui : une « Jointure MIDI » d'un piano
+  et d'un violon sortait entièrement au violon, et un fichier qui remet ses instruments à zéro à la fin,
+  entièrement au piano.
+  - **La règle** (`src/audio/midi-programmes.ts`) : chaque note joue le programme et la banque en vigueur
+    à son attaque, toutes pistes confondues, dans l'ordre du temps. Il n'y a pas de réglage neuf, et les
+    graphes déjà faits suivent la règle.
+  - **Les cas limites** :
+    - les notes placées avant le premier instrument d'un canal jouent ce premier instrument ;
+    - un instrument écrit au même instant qu'une note s'applique à elle ;
+    - une banque attend le programme qui la suit, comme le veut la norme MIDI.
+  - **Ce qui change de son** : dans 672 des 4 428 fichiers lus du Lakh MIDI Dataset (15 %), des notes
+    demandent un autre instrument que celui qui les jouait. Les nœuds concernés sont ceux qui rendent un
+    fichier MIDI au SoundFont avec « Instrument » sur « Suivre le MIDI », ainsi que « Sélecteur
+    multi-zones MIDI » et « MIDI à l'envers », qui n'ont pas ce réglage. Le canal 10 change aussi de kit
+    en cours de morceau, même sous un instrument mélodique imposé.
+  - **Ce qui ne change pas** : le rendu FM, un instrument imposé, et un fichier à un seul instrument par
+    canal. Relevé entre l'ancien code et le nouveau, au SoundFont FluidR3 : les 52 fichiers de ce genre
+    qui ont été rendus sont identiques au bit près, et les 4 428 fichiers lus donnent les mêmes notes,
+    aux mêmes instants.
+  - **La notice de « MIDI à l'envers »** ne dit plus que sa sortie « Audio » joue un seul instrument par
+    canal.
+  - **Éprouvé dans l'application**, SoundFont FluidR3 chargé, sur deux vrais fichiers joués par « Lecteur
+    MIDI » et « Point d'écoute MIDI » : un quatuor joue ses saxophones, puis ses cuivres, puis ses cordes,
+    et un fichier remis à zéro à la fin joue ses sept instruments. Le son a été mesuré, pas écouté.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur ; passe complète en 504 s, 1 200 fichiers et
+    16 834 cas verts, 44 ignorés, un rouge (`scripts/arbre-des-dependances.test.ts`, faute de l'exécutable
+    d'Electron dans l'arbre de travail) ; seize fautes plantées une à une, toutes vues rouges.
+
+- **« JOINTURE MIDI » ET « BOUCLE MIDI » GARDENT LE TEMPO ET LE SILENCE DE FIN DE CHAQUE MORCEAU.** Décision de
+  Fabien du 2026-12-19 : « Corriger pour tous », instrument et volume compris. La suite se jouait au tempo où le
+  premier morceau finissait, et partait à sa dernière note.
+  - **Le tempo.** Un fichier à 60 placé après un fichier à 120 rendait des noires de 0,5 s au lieu de 1 s, et
+    l'inverse dans l'autre sens. Un fichier qui passe de 120 à 60, bouclé deux fois, repartait à 60.
+  - **Le silence de fin.** Après un fichier à 120 qui finit par deux temps de silence, la suite partait à 1 s au
+    lieu de 2 s.
+  - **Le chevauchement et le fondu** se comptaient au premier tempo du fichier : sur un fichier de 1,5 s qui passe de
+    120 à 60, une seconde de chevauchement faisait partir le second à 0 s au lieu de 0,5 s. Ils se comptent
+    maintenant en secondes depuis la fin du premier, silence compris, et les deux morceaux gardent leurs instants
+    pendant qu'ils sonnent ensemble, même à des tempos différents.
+  - **L'instrument, le volume, le pitch bend et les autres contrôleurs** reviennent à leur départ entre deux
+    morceaux, sur les canaux où le second joue. Un second fichier sans instrument prenait celui du premier ; un
+    fichier bouclé qui finissait à un volume de 5 y restait pendant tout le second tour. Un canal où le second ne
+    joue pas garde les réglages du premier.
+  - **Une même hauteur rejouée pendant un chevauchement** tient toute sa durée : la fin de la première note
+    coupait la seconde, qui durait 0,5 s au lieu de 1 s.
+  - **Un fichier illisible est nommé par son entrée**, dans la langue de l'interface. Un fichier qui compte son
+    temps en images SMPTE est refusé de même ; il se joignait avec des instants faux.
+  - **Ce qui change dans les graphes enregistrés** : ceux qui joignent des tempos différents, qui bouclent un
+    fichier changeant de tempo, d'instrument ou de volume, ou dont un fichier finit par un silence.
+    `exemples/gammes-au-clavier.json`, le seul exemple qui emploie ces composants, garde ses 39 notes, leurs
+    instants et leurs instruments.
+  - **Le calcul** est dans `src/audio/midi-jointure.ts`, sur l'assemblage des boucles de graphe MIDI, qui ne savait
+    pas faire chevaucher deux morceaux. `evenementsAbsolus`, sans appelant, quitte `src/audio/midi-ecriture.ts`.
+  - **Gardes** : `src/audio/midi-jointure.test.ts`, et deux cas de `src/plugins/effets-midi.test.ts`. Seize
+    corrections ont été défaites une à une, et chacune a fait rougir au moins un cas. Un cas de
+    `src/audio/midi.test.ts` exigeait deux notes de même hauteur qui se recouvrent ; il tient maintenant leur durée.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur ; passe complète de 17 372 cas verts,
+    aucun rouge. Dans l'application, une gamme de 4 s à 120 puis une de 8 s à 60 rendent 12,00 s bout à bout,
+    11,00 s avec une seconde de chevauchement, et le tout bouclé deux fois avec 500 ms de fondu 23,50 s.
+
+- **« JULIA PROCESSOR » DONNE AU SCRIPT LA FRÉQUENCE DU PROJET.** Sans son d'entrée, `ATTIC_SAMPLE_RATE` valait
+  toujours 44 100 : dans un projet à 48, 88,2 ou 96 kHz, le script fabriquait son son à 44,1 kHz, et Attic le
+  convertissait ensuite. Il reçoit maintenant la fréquence du projet. Avec un son d'entrée, il reçoit celle de
+  ce son, comme avant. Décision T13-A.
+  - **Un projet à 44,1 kHz ne change pas.**
+  - **Vu rouge** : `src/plugins/frequence-des-scripts.test.ts` lit la fréquence envoyée au script par les deux
+    nœuds de script, aux quatre fréquences de projet. Trois de ses dix cas échouaient avant la correction, tous
+    sur Julia.
+
+- **« MIDI À L'ENVERS » GARDE À CHAQUE NOTE SON INSTRUMENT.** Dans 119 des 4 428 fichiers lus du Lakh MIDI
+  Dataset (un sur quarante), 21 032 notes sur 17,3 millions changeaient d'instrument une fois le fichier
+  retourné, alors que la notice promet le contraire. Le défaut a été vu en corrigeant le rendu au
+  SoundFont, qui jouait un seul instrument par canal et le cachait.
+  - **Quatre causes**, relevées canal par canal :
+    - deux passages au même programme et à deux banques (61 canaux, 9 282 notes) : la banque était
+      réémise seule, et une banque n'agit qu'avec le programme qui la suit ;
+    - une banque écrite après le dernier programme du canal (21 canaux, 10 001 notes) : la lecture
+      l'applique à ce programme, le fichier retourné ne le faisait pas ;
+    - des notes placées avant le premier programme (57 canaux, 1 571 notes) : elles passaient au piano,
+      au lieu de jouer ce premier programme ;
+    - des notes d'un même canal qui finissent ensemble avec deux instruments (26 canaux, 178 notes).
+  - **La correction** (`src/audio/midi-envers.ts`) : l'instrument de chaque note vient de la règle de
+    lecture elle-même (`src/audio/midi-programmes.ts`), et le programme se réécrit dès que la banque
+    change. Un canal sans programme n'en reçoit toujours pas.
+  - **Ce qui reste** : 185 notes au même compte, 217 en suivant chaque note, dans 23 fichiers, dont 20 en
+    ont quatre ou moins. Des notes qui finissaient ensemble partent ensemble dans le retourné, et un canal
+    ne joue qu'un instrument à la fois : elles jouent toutes celui du plus grand nombre. La notice le dit.
+  - **Retourner deux fois rend le morceau de départ**, instruments compris, à ces notes près. L'épreuve
+    d'avant comparait les réglages écrits, et ne pouvait pas voir le défaut ; elle compare maintenant
+    l'instrument que la lecture donne à chaque note. Six fichiers coupés, dont une piste n'a pas de fin,
+    rendent en plus les notes que la lecture y abandonne ouvertes ; c'était déjà le cas.
+  - **Éprouvé dans l'application**, SoundFont FluidR3 chargé, sur deux vrais fichiers, avec l'ancien module
+    puis le nouveau. Dans l'un, 204 notes de « Slow Violin » passaient au violon ordinaire et le gardent
+    maintenant ; le son du composant ne change que de 55,7 s à 155,5 s, là où elles jouent. Dans l'autre,
+    133 notes de guitare passaient au piano et restent à la guitare. Le son a été mesuré, pas écouté.
+
+- **« SCORE ESTHÉTIQUE », « COMPARAISON ESTHÉTIQUE » ET « TEXTE → IMAGE » TROUVENT LE MODÈLE TÉLÉCHARGÉ.** Dans
+  l'application installée, le panneau des modèles disait leur modèle complet, et les trois nœuds le disaient
+  absent en renvoyant au panneau. Ils ne cherchaient que dans les dossiers livrés avec l'application, où il n'y a
+  plus de modèle, jamais dans celui de l'utilisateur, où le panneau pose ce qu'il télécharge. Ils cherchent
+  maintenant comme les autres moteurs, d'abord dans ce dossier-là.
+  - **Vérifié dans l'application**, sans modèle livré et avec les vrais modèles dans le dossier de l'utilisateur :
+    les trois nœuds échouaient, ils rendent leurs notes, leur comparaison et leur image.
+  - `electron/modeles-telecharges.test.ts` compare ce que le panneau voit à ce que chaque moteur reçoit.
+
+- **FERMER UNE FENÊTRE ARRÊTE LE MOTEUR QU'ELLE FAISAIT CALCULER.** Demande de Fabien du 2026-12-19, sur FLUX.2
+  [klein], MOSS-Image et OpenUtau. Quand une autre fenêtre restait ouverte, le moteur allait au bout pour personne,
+  la carte graphique prise.
+  - **Ce qui change.** Le moteur s'arrête quand sa fenêtre se ferme, se recharge, ou que son rendu tombe. Il ne part
+    pas non plus si la fenêtre s'est fermée pendant que son modèle descendait.
+  - **Tous les moteurs du même lanceur en profitent** : la génération de chanson, les transcriptions, les voix et les
+    séparations qui passent par un programme à part.
+  - **Ce qui va au bout, fenêtre fermée** : un script de l'utilisateur, qui peut écrire des fichiers, et le modèle en
+    cours de téléchargement, qui sert à la fenêtre qui reste.
+  - **Vérifié** dans Electron avec les vrais modèles, la fenêtre fermée en plein calcul et une autre ouverte. Le
+    programme s'arrêtait 65 s après la fermeture pour OpenUtau, 174 s pour Klein et 280 s pour MOSS ; il s'arrête en
+    0,3 s, 1,1 s et 1,6 s.
+  - **Gardes** : `electron/moteur-sans-sa-page.test.ts`, et un cas de
+    `tests-e2e/arret-des-travaux-dans-application.spec.ts` qui ferme une vraie fenêtre.
+
+- **LA FENÊTRE NE SE FIGE PLUS PENDANT UN CALCUL DES SIX MOTEURS ONNX.** Demande de Fabien du 2026-12-19,
+  après des lignes « Le processus principal a été occupé » au journal. Stable Audio 3, SDXS, Demucs, Audiobox
+  Aesthetics, text2midi et SkyTNT calculaient dans le processus de la fenêtre, et chaque étape bloquait les
+  clics jusqu'à sa fin. Désormais :
+  - **Chaque moteur calcule dans son processus** (`electron/moteurs-a-part.cjs`), ouvert à son premier
+    calcul et gardé ensuite avec son modèle.
+  - **« Arrêter » rend la main aussitôt**, l'ouverture d'un modèle comprise : moins de 0,12 s dans les huit
+    essais. Le processus est terminé, sa mémoire est rendue, et le run suivant rouvre le modèle. Une
+    composition MIDI garde le sien : ses pas sont courts, et le dernier finit.
+  - **Deux fenêtres ne s'arrêtent pas l'une l'autre** : un calcul qui attendait son tour se fait dans un
+    processus neuf, et une composition en cours dans l'autre fenêtre n'est jamais coupée. Une fenêtre fermée
+    emporte ses calculs, même celui qui attendait le téléchargement de son modèle.
+  - **Un moteur qui tombe ne touche pas Attic.** Le nœud dit quel moteur s'est arrêté, le journal nomme le
+    moteur et le canal, et le run suivant repart. Fermer Attic pendant un calcul n'y laisse aucun processus.
+  - **Mesuré dans Electron sur les dix-neuf mêmes calculs, avant et après** : le journal passe de 130 lignes
+    « occupé » à aucune. Le plus long blocage passe de 17,6 s à 0,9 s, pendant le passage vers la page des
+    508 Mo d'une séparation de quatre minutes en six pistes ; il ne dépasse pas 0,12 s ailleurs.
+  - **Le prix** : les durées restent dans le bruit de la mesure, sauf une composition SkyTNT, de l'ordre d'une
+    seconde plus longue sur cinq. L'application prend jusqu'à 2 Go de plus au plus fort d'un calcul.
+  - **Les résultats sont les mêmes à l'octet** pour SDXS, Demucs, Audiobox Aesthetics, text2midi et SkyTNT, en
+    développement et dans l'application construite. Pour Stable Audio 3, c'est ce qui entre dans son décodeur
+    qui est identique : le décodeur tire un bruit que la graine ne fixe pas, et deux rendus de même graine y
+    différaient déjà.
+  - **Gardes** :
+    - `electron/moteurs-hors-du-principal.test.ts` refuse qu'un module du principal mène à
+      `onnxruntime-node` ;
+    - `electron/moteurs-a-part.test.ts` tient la file, l'arrêt, la mort, la relance et les deux fenêtres ;
+    - `src/plugins/arret-des-travaux.test.ts` exige maintenant un chemin vers l'arrêt des nœuds de ces six
+      moteurs ;
+    - `scripts/lancer-le-paquet.cjs` vérifie qu'un processus de calcul s'ouvre dans l'application construite.
+
+- **« ARRÊTER » COUPE AUSSI OLLAMA, ET « DÉLAI MAX » EST TENU JUSQU'AU BOUT.** Les quatre nœuds qui font
+  parler un modèle de langue, « LLM Ollama », « Édition ABC par LLM », « Prompt → graphe » et la mise en page
+  de « Texte → image (MOSS) », passaient par une demande que rien n'arrêtait.
+  - **Mesuré dans Electron avant**, contre un serveur qui tarde : après « Arrêter », une page rechargée ou une
+    fenêtre fermée, la demande restait ouverte, et Ollama générait pour personne en tenant la carte graphique.
+  - **Désormais la connexion se ferme dans les trois cas**, et c'est à cela qu'Ollama arrête son modèle.
+  - **Un modèle long à charger n'est plus abandonné à cinq minutes.** « Délai max » réglé à trente minutes, la
+    demande tombait à 306 s sous « UND_ERR_HEADERS_TIMEOUT ».
+  - **Un serveur qui coupe sans répondre le dit en clair**, au lieu d'un code.
+  - **Gardes** : `electron/ollama.test.ts`, `src/plugins/ollama-arret.test.ts`,
+    `src/plugins/arret-des-travaux.test.ts`.
+
+- **UN SEUL FICHIER MIDI ABÎMÉ FAISAIT ÉCHOUER « LIRE UN CORPUS » SUR UN DOSSIER ENTIER.** L'analyseur
+  levait, « Bad MIDI file… », et rien ne l'attrapait. La pièce est maintenant comptée parmi les écartées
+  et nommée au rapport, « MIDI illisible », et les autres sont gardées (`src/plugins/lire-corpus.ts`).
+  - **Quoi que porte un fichier, sa lecture ne lève plus.** Un MIDI sain de 130 000 notes faisait lui
+    aussi tomber le dossier. Il est écarté sous ce que la lecture a dit, « Maximum call stack size
+    exceeded », et non comme illisible ; il n'est pas encore lu.
+  - **Un MIDI coupé au milieu d'un tempo** ne faisait rien lever et entrait au corpus avec des notes sans
+    instant de fin : 9 des 265 coupes d'un même fichier. Il est écarté de même.
+  - **Une archive `.mxl` abîmée** était bien écartée, mais sous la raison « [object WebAssembly.Exception] ».
+    La raison est maintenant « MusicXML refusé par Verovio : vérifiez la notation. », dans « Lire une
+    partition » aussi (`src/plugins/partition-source.ts`).
+  - **« Début de boucle collection de séquences »**, qui lit par le même chemin, dit « MIDI illisible »
+    au lieu de « fichier illisible », comme le début de boucle MIDI ; son statut et les journaux des fins
+    sont inchangés.
+  - **Gardes** : cinq cas neufs dans `src/plugins/lire-corpus.test.ts`, et le lot de séquences au cas
+    « LE DERNIER FICHIER ILLISIBLE » de `src/plugins/boucles-de-collection.test.ts`. Les corrections ont été
+    défaites une à une, de cinq façons, et chacune a fait rougir au moins un cas.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur ; passe complète de 17 088 cas verts, une
+    suite rouge faute d'un fichier de modèle absent de l'arbre, verte une fois le fichier prêté ; dans
+    Electron, sur un vrai dossier, le corpus garde ses deux pièces saines et le lot écrit les deux fichiers.
+
+- **UNE MISE À JOUR NE FAIT PLUS REVENIR UN GRAPHE D'AVANT.** Attic garde une copie de la séance quand une
+  mise à jour a fini de se télécharger, et l'installe quand on quitte. La relance remettait cette copie
+  sans regarder si l'on avait travaillé entre les deux.
+  - **Ce qui se perdait, mesuré dans Electron** : sur une séance laissée par la 5.1.3, un graphe de trois
+    nœuds fait après le téléchargement avait disparu à la relance. Celui d'avant s'affichait à sa place,
+    sous le nom du fichier du suivant. Le fichier lui-même restait intact.
+  - **Sans même installer** : la mise à jour téléchargée, une page rechargée revenait au graphe du
+    téléchargement, et la copie n'était plus là pour l'installation.
+  - **La copie ne sert plus qu'à une séance qui a tout perdu**, et attend l'installation. La langue et les
+    méta-composants supprimés entre-temps ne reviennent plus en arrière non plus.
+  - **Vérifié dans Electron**, sur les mêmes séances : le travail récent reste dans les trois cas, et une
+    séance perdue est toujours rendue. L'installation d'une vraie mise à jour n'a pas été éprouvée.
+  - **Gardes** : `src/ui/sauvegarde-avant-maj.test.ts`, `electron/ipc-maj.test.ts`.
+
+- **« INSTALLER ET RELANCER » ATTEND QU'ATTIC SOIT FERMÉE.** L'installeur partait au clic, et il arrête de
+  force une Attic encore ouverte.
+  - **Ce qui se perdait, mesuré dans Electron** avec le contrôle de cet installeur : une prise au micro
+    qu'aucun fichier ne gardait, la question « L'enregistrer d'abord ? » à l'écran, et Attic arrêtée neuf
+    secondes après le clic, sans attendre la réponse.
+  - **L'installeur part maintenant une fois les fenêtres fermées** : la question a eu sa réponse, les projets
+    sont écrits. **Choisir de rester annule l'installation**, qui se fera à la prochaine sortie.
+  - **Garde** : `electron/ipc-maj.test.ts`.
+
+- **RELANCER ATTIC PENDANT QU'ELLE EST BLOQUÉE ramène sa fenêtre même sur un disque lent.** Le second
+  lancement laisse une marque, lue à la fin du blocage. L'heure était prise après cette lecture : si le disque
+  tardait de plus d'une demi-seconde, une marque posée au début du blocage passait pour trop vieille, et la
+  fenêtre restait réduite.
+
+- **EN DÉVELOPPEMENT, LES ARBRES DES SESSIONS NE RECHARGENT PLUS L'ATELIER OUVERT.** Le serveur de
+  `npm run dev:electron` surveillait tout `E:\attic`, donc aussi `.claude/worktrees` : 97 547 de ses
+  102 000 fichiers.
+  - **Créer ou effacer l'arbre d'une session rechargeait la page**, et un dossier d'épreuve effacé puis
+    refait y occupait le serveur à plus d'un cœur, sans fin. `vite.config.ts` écarte désormais `.claude`
+    et `work`, par des motifs ancrés sur la racine : une session qui lance son serveur depuis son arbre
+    voit toujours ses propres sources.
+  - **Une mise à jour du dépôt pendant que l'atelier est ouvert ne le fait plus tomber.** Entre le
+    remplacement d'`App.tsx` et le rechargement de la page, il montrait « L'atelier est peint avant son
+    démarrage », onze fois au journal de Fabien du 13 au 16 décembre. La page se recharge toujours.
+  - **Vérifié** dans Electron en développement, deux mises à jour réelles rejouées : cinq essais sur six
+    tombaient, aucun des six depuis.
+  - **Rien ne change dans l'application construite.**
+  - **Garde** : `scripts/serveur-de-developpement-surveille.test.ts`, qui lance un vrai serveur Vite.
+
+- **UN TÉLÉCHARGEMENT DE MODÈLE REND TOUJOURS LA MAIN.** Trois cas où il restait bloqué :
+  - **une archive arrivée entière mais pas encore dépliée**, parce qu'Attic s'est arrêtée ou que le
+    disque était plein, rendait « HTTP 416 » à chaque essai, jusqu'à ce qu'on efface le fichier à la
+    main. Elle est reprise telle quelle, sans rien retélécharger ;
+  - **un serveur qui se tait** laissait la barre immobile sans fin, et tout autre modèle refusé. Après
+    60 s sans un octet, le téléchargement s'arrête et le dit ; ce qui est arrivé est gardé, et
+    relancer reprend la suite ;
+  - **l'adresse écrite dans « URL modele » de DDSP** laissait le composant attendre sans fin, sur un
+    silence comme sur une coupure en cours de réponse. Il rend une erreur.
+  - **Une erreur du serveur le nomme**, au lieu de recopier son adresse signée, longue de mille
+    caractères.
+  - **Vérifié** : `electron/telechargement-rend-la-main.test.ts`, contre un serveur local ; dans
+    Electron, contre GitHub, un modèle arrivé entier est posé au premier essai.
+
+- **UN TÉLÉCHARGEMENT DE MODÈLE COUPÉ SE REPREND SEUL (D78-A).** Une coupure d'une seconde arrêtait le
+  graphe qui attendait un modèle de plusieurs gigaoctets, et il fallait relancer à la main.
+  - Attic reprend là où elle en était, au bout de 2, 5, 15 puis 30 secondes, et ne le dit que si tous
+    ces essais échouent. Un essai qui avance rend tous les autres : un long téléchargement peut être
+    coupé dix fois et aboutir. Le journal garde une ligne par coupure.
+  - **« Arrêter » coupe aussi l'attente** entre deux essais.
+  - **Ce qui n'est pas une coupure se dit tout de suite** : disque plein, fichier absent du serveur,
+    empreinte fausse, certificat refusé, et l'absence de réseau dès le départ.
+  - **Non concerné** : l'adresse écrite dans « URL modele » de DDSP, qui descend en mémoire et ne laisse
+    rien à reprendre.
+  - **Vérifié** dans Electron, contre GitHub, la connexion coupée deux fois : le modèle est posé, et la
+    page n'a vu aucune erreur. Arrêt pendant l'attente : 35 ms.
+
+- **« TEXTE → IMAGE » DIT QUAND LE TEXTE EST TROP LONG.** Le modèle lit 77 jetons, soit une soixantaine de
+  mots anglais ou une quarantaine de mots français. Le reste était ignoré sans un mot : une scène décrite en
+  fin de texte manquait à l'image, et rien ne l'expliquait. Le message du nœud cite maintenant les derniers
+  mots lus.
+  - **Les images ne changent pas** : à texte et graine égaux, quatre images refaites sur le vrai modèle sont
+    identiques octet pour octet, textes longs compris.
+  - **Trois options que le tokeniseur ne lit pas sont retirées**, ici et dans Stable Audio 3. Elles laissaient
+    croire qu'il coupait le texte lui-même ; les jetons sont les mêmes sans elles.
+
+- **UNE MISE EN VEILLE DE L'ORDINATEUR NE S'ÉCRIT PLUS COMME UN BLOCAGE D'ATTIC.** Au réveil, le journal
+  des plantages disait le processus principal « occupé » pendant toute la veille : « au moins 65628 s »
+  au journal de Fabien du 15 décembre, soit plus de dix-huit heures.
+  - **Le journal dit la veille pour ce qu'elle est**, à titre d'information : « Attic n'a pas tourné
+    depuis 02:30:52 : l'ordinateur était en veille, ou le programme suspendu. »
+  - **Un vrai blocage reste signalé**, pour sa seule durée, même quand une veille le précède ou le coupe.
+  - **Vérifié dans Electron** : le processus suspendu cinq fois, de 4 à 9 s, cinq lignes de veille et
+    aucun blocage ; le processus tenu 6 s, le blocage écrit comme avant. La mise en veille de l'ordinateur
+    lui-même n'a pas été éprouvée.
+  - **Gardes** : `electron/principal-occupe.test.ts`, `electron/veilleur-principal.test.ts`.
+
+- **SANS POIDS DE DEMUCS NI RACINE DE RESSOURCES, LE MESSAGE DIT LE FICHIER CHERCHÉ.** La séparation
+  répondait « fichier4s is not defined », ou « fichier6s is not defined » en six stems, au lieu de
+  « Modèle de séparation introuvable : oonx/htdemucs_fp16weights.onnx ». `electron/ipc-moteurs.cjs`
+  lisait deux noms hors du bloc qui les déclarait.
+  - **L'application n'était pas touchée** : `main.cjs` donne toujours une racine de ressources, et le
+    message dit alors le chemin complet, avant comme après. `tsc` a trouvé le défaut quand ce fichier
+    est entré sous `checkJs` ; il y était noté en attente, sous un `@ts-expect-error` qui disparaît.
+  - **Vérifié** par `electron/demucs-introuvable.test.ts`, quatre cas, dont deux rouges avant la
+    correction.
+
+- **LA ROUE DE CAMELOT AFFICHE DE NOUVEAU SON IMAGE DANS SON NŒUD.** Le correctif des résultats ne cherchait l'image et le fichier MIDI que dans le premier `File` des sorties d'un nœud ; « Roue de Camelot » rend `[Audio, MIDI, Image]`, et son premier `File` est le MIDI. L'image n'était donc jamais reconnue, et la vue restait sur le message d'attente.
+  - **Ce qui change.** `src/ui/correctif-resultat.ts` cherche l'image et le MIDI parmi tous les `File` des sorties, chacun selon son type MIME, sans dépendre de l'ordre des ports.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur ; `src/ui/correctif-resultat.test.ts` : 25 cas verts, dont le cas neuf `[Audio, MIDI, Image]` vu rouge avant le correctif ; 5 fichiers de gardes ciblés, 69 cas verts ; `DEV_URL=http://localhost:5175 npx playwright test tests-e2e/camelot-image.spec.ts` : 1 cas vert en 11,5 s, l'image SVG de la roue est affichée dans le nœud après le run (`naturalWidth > 0`).
+
+- **L'ANNOTATION DES SEIZE BITS DANS LA BARRE D'OUTILS SE LIMITE AU SUPPORT.** Demande de Fabien du 2026-12-16 : l'infobulle de l'option « 16 bits » du sélecteur de profondeur portait encore deux phrases sur sa légèreté et son ancienneté. Elle dit désormais seulement « Disque compacte » en français et « compact disk » en anglais.
+  - **Tenu par** `src/ui/profondeur-export.test.ts`, qui vérifie les deux annotations exactes, et un cas de `tests-e2e/profondeur-dans-application.spec.ts`, qui lit l'infobulle de l'option dans l'application en français puis en anglais.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur sur les fichiers touchés ; `src/ui/profondeur-export.test.ts` 7 cas verts ; Playwright `profondeur-dans-application.spec.ts -g "ANNOTATION DES SEIZE BITS"` 1 cas vert (36,1 s) ; `npm run changelog:essai` à 0.
+
+- **LE LIMITEUR NE RATTRAPE PLUS UN SON QUI RESTE SOUS SON SEUIL.** Relevé de Fabien du 2026-12-16 : aux réglages par défaut (seuil −3 dB, plafond −1 dB), le gain de rattrapage `plafond / seuil`, environ +2 dB, s'appliquait même quand le signal restait sous le seuil ; sur le son d'essai du banc, dont la crête est à −5,5 dBFS, le limiteur sortait à −7,2 LUFS au lieu de −9,2.
+  - **Ce qui change.** Dans `limiter`, la cible de gain vaut `plafond / pic` quand le pic dépasse le seuil, et 1 sinon : le rattrapage n'agit que lorsque la limitation s'active. Un signal sous le seuil ressort intact ; un pic au-dessus du seuil est ramené au plafond, le seuil et le plafond restant lus échantillon par échantillon pour leurs courbes.
+  - **Ce qui est mesuré.** `COMPOSANTS=limiteur npm run comparer` lit −9,2 LUFS pour le limiteur, écart à l'entrée −120,0 dB (sortie identique au son d'essai). Dans la base complète, son empreinte passe de `0.339741155/0.665694952` à `0.269865992/0.528780282`, celle du son d'essai.
+  - **Le garde.** `src/audio/effets-verification.test.ts` ajoute « NE TOUCHE PAS UN SIGNAL SOUS LE SEUIL, même quand le plafond diffère du seuil » : un sinus à −14 dB, sous −3 dB avec un plafond à −1 dB, ressort inchangé de crête et de valeur efficace ; le cas existant du pic au-dessus du seuil ramené au plafond passe toujours.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur (26 avertissements antérieurs) ; 391 cas ciblés verts dans 5 fichiers ; `npx vitest run` : 1 168 fichiers, 16 480 cas, 16 437 passés, 41 ignorés, les deux rouges de `contrat-serveur-de-specs.test.ts` repassés seuls à 10/10 ; base complète `limiteur` réécrite (36,3 s) ; `npm run changelog:essai` lit ce fragment.
+
+- **LES HUIT RÉVERBÉRATIONS PARTAGENT UNE MÊME LOI DE « MIX » ET UN MOUILLÉ CALÉ SUR L'ÉNERGIE.** Demande de Fabien du 2026-12-16. `FAMILLE=Réverbération npm run comparer` les trouvait séparées de 8,5 LU sur le son d'essai tonal du banc alors qu'aucune ne porte de réglage de niveau : six faisaient un fondu croisé linéaire, `reverbe-hachee` et `shimmer` ajoutaient le mouillé au sec, et le chemin mouillé dépendait de la normalisation propre au convolueur ou d'un calage sur la crête.
+  - **Ce qui change.** Le mélange est un fondu croisé à puissance constante, `sec = cos(m·π/2)`, `mouillé = sin(m·π/2)` : à 0 % la sortie est l'entrée, à 100 % le mouillé seul, à 50 % deux signaux décorrélés gardent leur énergie. Les réponses impulsionnelles sont ramenées à l'unité d'énergie par canal, le convolueur est réglé avec `normalize = false` posé avant l'affectation du tampon, et le mouillé rendu est recalé sur l'énergie de chaque canal d'entrée. Le réseau FDN est étalonné sur l'énergie de sa réponse et calé sur celle de l'entrée ; la réverbération velours n'est plus calée sur la crête ; la part du shimmer et de la réverbération hachée n'est plus ajoutée au son sec. Enfin la sortie entière, sec et mouillé mêlés, est recalée sur l'énergie de l'entrée : l'interférence entre les deux ne fait plus sortir le niveau de sa cible.
+  - **Le garde.** `src/plugins/reverbes-niveau.test.ts` lance les huit réverbérations sur un bruit stéréo déterministe : à leurs réglages par défaut l'écart de sonie pendant le son reste sous 2 LU et l'énergie totale à 0,1 dB près ; à 100 % de mouillé le mouillé seul porte l'énergie de l'entrée à 0,1 dB près ; à 0 % la sortie est l'entrée au bit près, sans reste après elle. `src/audio/reverbes-niveau.test.ts` tient la loi de puissance constante et le calage.
+  - **Ce qui est mesuré.** Sur le son d'essai du banc, entrée à −9,18 LUFS, `FAMILLE=Réverbération npm run comparer` lit désormais de −12,0 (`reverb-fractale`) à −9,0 LUFS (`shimmer`), soit une plage de 3,0 LU au lieu de 8,5. Le garde mesure sur un spectre large : un son tenu à deux raisons excite les modes propres de chaque réponse et mesure le timbre de la salle autant que son niveau.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur (26 avertissements antérieurs, aucun dans les fichiers touchés) ; `npx vitest run` : 1 170 fichiers, 16 487 cas, 16 444 passés, 41 ignorés, les deux rouges de `contrat-serveur-de-specs.test.ts` repassés seuls à 10/10 ; `npm run test:empreintes` vert après réécriture (4,3 min) ; `reverb-progressive` réécrit dans la base complète (34,4 s) ; `groove-etire-et-tourne` et `canon-de-proportions` identiques après réécriture ; `npm run changelog:essai` lit ce fragment.
+
+- **LA PUCE DU NUMÉRO D'UN NŒUD NE MASQUE PLUS LE BAS DES COMPOSANTS POSÉS PAR « COMPOSER À LA SOUNDHELIX ».** Relevé par Fabien après l'affichage du numéro de nœud : les composants engendrés par le compositeur portent un identifiant long (`compositeur-<signature>-n0`), que `numeroNoeud` laisse intact comme tout identifiant importé. La puce partageait `.attic-node-temps`, dont la règle de troncature avait été retirée pour ne pas grossir `atelier.css` : elle prenait presque toute la ligne de statut et réduisait « En attente » ou « Terminé » à une colonne de quelques pixels.
+  - **La correction.** `.attic-node-temps` retrouve `max-width: 96px`, `overflow: hidden`, `text-overflow: ellipsis`, `white-space: nowrap` et `flex: none`, sur une ligne existante, sans ajouter de ligne de code à `atelier.css` (fichier en dette de taille, toujours 1 412 lignes de code).
+  - **Mesure dans l'application** (Chromium, Playwright, nœud `harmonie-motifs` de 240 × 162, zoom d'ajustement 1,69, identifiant `compositeur-abcdef0123456789-n0`) : avant, la puce fait 308,5 px, le libellé du statut est réduit à 17,8 px de large, la ligne de statut passe de 49,0 à 69,3 px de haut et le nœud de 211,4 à 231,7 px ; après, la puce fait 162,3 px (96 px en CSS), le libellé retrouve 164,0 px, la ligne de statut et le nœud reprennent 49,0 et 211,4 px, identiques à ceux du nœud `noeud-1`. Sur le graphe réellement posé par « Composer un tango » (`exemples/composer-un-tango.json`), les composants engendrés `compositeur-compose-1d3c6e71-n*` gardent « En attente » sur une ligne de 123 px de large et 18 px de haut, avec une puce de 122 px et aucun débordement hors du nœud.
+  - **Le garde.** `src/ui/numero-noeud-rendu.test.ts` vérifie que la puce porte bien `.attic-node-temps` et que la règle de cette classe garde la largeur bornée, l'ellipse, le non-retour à la ligne et la non-réduction. Vu rouge en retirant ces propriétés de la règle : l'assertion `max-width` échoue.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur ; `npx vitest run src/ui/numero-noeud-rendu.test.ts src/ui/ids.test.ts src/docs/generer-compte-lignes.test.ts` : 3 fichiers, 25 cas passés ; passe complète : 1 162 fichiers et 16 445 cas verts, 41 ignorés, 3 rouges, tous les trois repassés seuls — `contrat-serveur-de-specs.test.ts` (2 cas, Vite n'annonce pas son port sous charge) et `contrat-pilote-de-graphe.test.ts` (qui voyait la sonde Playwright temporaire de la mesure, retirée ensuite) ; les cinq fichiers relancés ensemble donnent 43 cas sur 43.
+
+- **LES GÉNÉRATEURS MIDI ET SÉQUENCE N'AJOUTENT PLUS DE SILENCE FINAL À LEUR AUDIO.** Revue des sorties MIDI et séquence du 2026-12-16 : quatre générateurs et deux rendus partagés ajoutaient une durée fixe après leur dernière note.
+  - **Pulsation** : la durée suit « Longueur du battement » au lieu d'un plancher fixe de 0,5 s ; à 120 ms, la séquence et l'audio font 0,12 s au lieu de 0,5 s avec 16 758 échantillons de silence final, et à 600 ms ils font 0,60 s au lieu d'être coupés à 0,5 s.
+  - **Mélodie aléatoire**, synthèse interne : `generation-melodie.ts` retire la seconde finale ; quatre mesures à 100 BPM rendent 9,60 s au lieu de 10,60 s.
+  - **Réservoir musical** et **Multi-réservoirs**, synthèse interne : les 0,3 s finales sont retirées ; les deux rendent 8,00 s au lieu de 8,30 s.
+  - **Sampler multi-zones** et **Clavier SFZ** : `rendreNotes` retire les 0,10 s qui suivaient le relâchement ; une note de 0,2 s relâchée à 50 ms rend 0,25 s au lieu de 0,35 s, soit 4 410 échantillons de silence en moins.
+  - **Batterie synthétisée** : `rendreBatterieMidi` s'arrête à la dernière trace de son au-delà de 1e-7 au lieu de garder 0,5 s après la dernière note ; `resultante-schillinger` rend 2,75 s au lieu de 2,95 s, sans zéro final.
+  - Cinq cas neufs dans `src/plugins/silences-generateurs.test.ts`. La borne basse de `src/plugins/banque-sfz.test.ts` comptait les 0,10 s retirées ; elle est ramenée aux quatre notes réelles, 1,685 s.
+  - **Vérifié** : `npx tsc -b` sans erreur ; `npx oxlint` sans erreur ; 417 cas ciblés verts dans 18 fichiers ; dans l'application, `GRAPHE=… npm run executer` : `Pulsation` 0,12 s (5 292 trames, silence final 0), `Mélodie aléatoire` 9,60 s (423 360 trames, silence final 0), `Réservoir musical` et `Multi-réservoirs` 8,00 s (352 800 trames, silence final 0), `Résultante (Schillinger)` 2,75 s (121 251 trames, silence final 0). Passe complète en 613,74 s : 1 170 fichiers et 16 493 cas, 16 449 passés et 41 ignorés ; les deux rouges de `contrat-serveur-de-specs.test.ts` et celui de `banque-sfz.test.ts` repassent ensemble à 22/22. Le retrait des silences finaux change aussi la valeur efficace de cinq entrées de `tests-e2e/empreintes-catalogue.json`, relevées par la CI (`melodie-aleatoire`, `multi-reservoirs`, `reservoir-musical`, `sampler-multizones`, `sequence-sur-banque`), et la durée annoncée par `sequence-sur-banque`, passée de 4,20 à 4,10 s ; ces valeurs sont reportées telles quelles.
+
+- **UN LOT QUI RASSEMBLE UN DOSSIER EN UN SEUL FICHIER L'ÉCRIT SOUS UN NOM DE TRAVAIL, NE LUI DONNE SON NOM QU'À LA FIN, ET UN LOT COUPÉ EN ROUTE SE DIT.** Décisions de Fabien du 2026-12-14 : D72-A et D73-A.
+  - **Ce qui se passait.** « Fin de boucle collection, un seul fichier » écrit le fichier au fil des passes, en place, et réécrit son en-tête après chacune. Mesuré dans Electron, sur un profil jetable, avec trente pistes de 20 s :
+    - Attic tuée, ou sa page abattue, à 10 passes sur 30 : restait sous le nom final un WAV à l'en-tête valide de 10 passes, 3 min 20 s au lieu de 10 min. Rien dans le fichier ne disait qu'il en manquait vingt.
+    - Rien ne le disait non plus : la relance notait seulement « La séance précédente s'est arrêtée sans se fermer », la boîte de plantage « les résultats calculés sont perdus », et les nœuds revenaient « En attente ».
+    - En mode « Écraser », la première passe remplaçait le fichier d'avant : un lot coupé le perdait, et ne laissait que son début.
+  - **La correction.**
+    - Le lot s'ouvre au processus principal, qui choisit un nom de travail à côté de la cible, `compilation.attic-lot.wav` pour `compilation.wav`. Les passes s'y écrivent, et le principal le renomme sur la cible à la fin du lot (`electron/lots-en-cours.cjs`). Jusque-là, la cible garde son contenu d'avant, ou n'existe pas.
+    - Le lot s'inscrit au registre du profil, `ecritures-en-cours/lot-*.json`, avec les passes faites, mises à jour à chaque passe. Il s'en efface à sa fin.
+    - Un lot resté inscrit au lancement suivant a été coupé par une mort d'Attic. Une page qui se recharge ne mène plus le lot qu'elle menait avant sa chute : sa fenêtre le dit dès le rechargement. Le journal et la boîte d'Attic nomment la cible, les passes faites, et le fichier de travail qui garde ce qui a été écrit.
+    - « Arrêter » en cours de lot laisse le fichier de travail sous son nom. Le journal le note, sans boîte : c'est un geste de l'utilisateur.
+    - Un renommage refusé, la cible tenue par un autre programme, laisse le résultat sous le nom de travail. Le nœud le dit sur sa dernière ligne, et le journal aussi.
+    - Un fichier arrêté en route par une écriture refusée, ou par la limite de 4 Gio d'un WAV, ne prend pas le nom final : il lui manque des passes.
+    - Le pilote du lot appelle, à la sortie du lot, ce que chaque fin a à clore, en disant si toutes les passes ont tourné (`aLaFin`, `src/plugins/lotGlobal.ts`). Une dernière passe qui n'atteint pas la fin donne ainsi son nom au fichier.
+    - La notice du nœud dit le nom de travail, et que « Écraser » remplace le fichier à la fin du lot.
+  - **Tenu par** 22 cas de `electron/lots-en-cours.test.ts`, 5 de `src/ui/moteur/pilotes-a-la-fin.test.ts`, 6 cas neufs de `src/plugins/lot-un-fichier.test.ts`, et la spec `tests-e2e/boucle-collection-un-fichier.spec.ts`, dont le faux pont apprend les trois appels du lot.
+    - Seize défauts plantés, un à la fois, font chacun tomber leurs cas :
+      - la clôture qui ne renomme jamais ;
+      - une page morte qui garde ses lots ;
+      - un lot dit au rechargement qui reste inscrit ;
+      - le constat qui garde les inscriptions ;
+      - le nom de travail sans verdict d'écriture ;
+      - le rechargement qui ne dit rien ;
+      - la fin qui ne clôt pas à sa dernière passe ;
+      - un fichier arrêté en route qui prend son nom ;
+      - la fin qui ne compte pas ses passes ;
+      - la fin qui écrit sous le nom final ;
+      - la fin qui ne pose pas sa clôture ;
+      - le pilote qui croit tout lot allé au bout ;
+      - le pilote qui n'appelle pas les clôtures ;
+      - le lancement qui ne lit pas les lots ;
+      - les écritures qui lisent les inscriptions des lots ;
+      - la boîte d'un lot qui parle d'écriture.
+  - **Vérifié dans l'application**, Electron sur un profil jetable, la page reconstruite, trente pistes de 20 s en mode « Écraser », avec un `compilation.wav` d'avant.
+    - **Le principal tué** quand le fichier de travail atteint 50 Mo : le fichier d'avant garde son empreinte, et le fichier de travail tient 11 passes. À la relance, la boîte d'Attic dit « Le lot qui écrivait compilation.wav s'est arrêté en route », avec « passes faites : 11 sur 30 » et le nom du fichier de travail. Le journal porte la même ligne, et le registre est vide.
+    - **La page abattue seule** à 50 Mo : après « Recharger », la même boîte paraît, avec 10 passes sur 30. Le fichier d'avant est intact, et le registre vide.
+    - **« Arrêter »** à 50 Mo : pas de boîte, une ligne d'information au journal. Le nœud affiche « 10/30 · compilation.attic-lot.wav », et le fichier d'avant est intact.
+    - **Un lot complet** : `compilation.wav` prend son nom, 158 760 044 octets, les mêmes octets que le témoin mesuré avant la correction. Le fichier de travail a disparu, et le registre est vide.
+    - **La cible tenue ouverte sans partage** par un autre processus : le résultat reste sous le nom de travail, et le nœud comme le journal le disent.
+    - **Témoin.** Après une sortie propre, la relance n'affiche ni boîte ni ligne neuve. Le journal ne porte d'erreur que la chute de page voulue.
+  - **Ce que cela coûte.** Pendant le lot, la place du fichier d'avant et celle du fichier neuf, côte à côte. Une inscription de quelques centaines d'octets est réécrite dans le profil à chaque passe. Lu, non mesuré.
+  - **Pas changé.** Un fichier de travail laissé par un lot coupé reste où il est : la boîte le nomme, et le lot suivant sur la même cible le remplace.
+
+- **LA PCA NEURONALE COMPTE UN TRAVAIL, ET NON PLUS UN TEMPS, ET SA GRAINE TIENT (N12-A).** Son mode
+  automatique coupait l'entraînement sur l'horloge, comme les continuations spectrales jusqu'au
+  2026-10-27 : le premier passage de nuit (run 49365826186, 2026-12-14) rendait deux sons à la
+  graine 4242, « arrêté par budget temps ». Sur ce poste au repos, dans une même page, sur l'entrée
+  du banc, les 3 s laissaient une époque au premier appel et trois aux suivants (perte 1,0087 puis
+  0,9061).
+  - `coutParEpoque` compte les multiplications-additions des couches denses, et `TRAVAIL_AUTO`
+    est calibré sur les trois époques que l'horloge laissait à chaud. Trois appels rendent
+    désormais la même perte, 0,9061, le premier compris ; le son du premier appel change donc.
+  - `pca-epoques.test.ts` (5 cas) est vu rouge sur un travail mal calibré (5 époques au lieu de 3).
+  - Un budget positif, donné à la main, coupe toujours sur l'horloge, et les docs de « Époques »,
+    « Graine » et « Budget » le disent.
+  - N8-A, qui aurait borné par le temps tout réglage `budget: true`, n'est pas codé : il aurait
+    cassé la graine des continuations spectrales.
+
+- **LE POINT D'ÉCOUTE SÉQUENCE N'AJOUTE PLUS DE SILENCE FINAL AUX SÉQUENCES COURTES.** `rendreSequence` prenait un plancher de 0,5 s : toute séquence plus courte était allongée jusqu'à 0,5 s, une note de 0,2 s rendant 0,5 s avec 13 230 échantillons de silence final à 44 100 Hz.
+  - La durée se prend désormais exactement sur la fin des notes ou la durée déclarée ; seul un tampon `AudioBuffer` ne peut être vide, une séquence de durée nulle recevant un seul échantillon.
+  - Quatre cas neufs : trois dans `src/plugins/sequence.test.ts` (séquence courte sans silence ajouté, silence final déclaré gardé sous 0,5 s, frappe de batterie courte) et un dans `src/audio/sf2-enveloppe-rendu.test.ts` (durée exacte en SoundFont). Replanté en remettant le plancher : les quatre tombent (durées 0,5 au lieu de 0,45, 0,2 et 0,1 ; 22 050 échantillons au lieu de 8 820).
+  - **Vérifié** : `npx tsc -b` sans erreur ; `npx oxlint` sans erreur ; 62 cas ciblés verts ; dans l'application, `GRAPHE=… npm run executer` : le `Point d'écoute séquence` rend 0,20 s pour une note de 0,2 s (8 820 trames, aucun silence au début ni à la fin) et 0,45 s pour une note de 0,30 à 0,45 s (19 845 trames, 13 230 échantillons de silence initial correspondant exactement au début de 0,3 s, aucun à la fin).
+
+- **LE POINT D'ÉCOUTE MIDI N'AJOUTE PLUS DE SILENCE FINAL AUX FICHIERS COURTS.** `rendreMidiDepuisBytes` et `rendreAvecSF2` prenaient le même plancher de 0,5 s : une note MIDI de 0,2 s rendait 0,5 s, avec 13 230 échantillons de silence final en FM et 12 540 au SoundFont pour une note dont le relâchement finissait à 0,2156 s ; une note de 0,30 à 0,45 s rendait 0,5 s.
+  - La durée suit désormais exactement la fin du fichier, ou la fin de la note et son relâchement au SoundFont ; un tampon `AudioBuffer` ne peut pas être vide, une durée nulle recevant un seul échantillon. Les réglages de réverbération allongent toujours le rendu de leur queue.
+  - Cinq cas neufs dans `src/plugins/points-ecoute-duree.test.ts` couvrent `Point d'écoute`, `Sortie audio` et `Point d'écoute MIDI` en FM et au SoundFont, note courte et note décalée ; les deux premiers étaient déjà justes et sont désormais gardés. Plancher remis dans `midi-montage.ts` : les quatre cas MIDI tombent (durée 0,5 au lieu de 0,2, 0,45, 0,2156 et 0,4656) ; remis seulement dans `midi-soundfont.ts` : les deux cas SoundFont tombent.
+  - **Vérifié** : `npx tsc -b` sans erreur ; `npx oxlint` sans erreur ; 154 cas ciblés verts dans 11 fichiers ; dans l'application, `GRAPHE=… npm run executer` : `Point d'écoute MIDI` (FM, douze notes de 0,1 temps à 300 BPM) rend 0,24 s (10 493 trames, aucun silence final ajouté), `Point d'écoute` rend 0,20 s comme le générateur (8 820 trames, bords inchangés), et `Sortie audio` à 50 % rend 0,20 s, crête 0,280 au lieu de 0,560. Passe complète en 571,10 s : 1 166 fichiers et 16 474 cas, 16 431 passés et 41 ignorés ; les deux rouges de `src/docs/contrat-serveur-de-specs.test.ts` viennent du délai de démarrage de Vite sous charge, relancé seul vert (10 cas).
+
+- **SUR L'ÉCRAN DE CHUTE, « ARRÊTER LA PRISE » N'EST PLUS DÉCALÉ SOUS LA PHRASE QUI DIT LA PRISE.**
+  - **Ce qui se passait.** Vu dans Electron 43 le 2026-12-14, sur un profil jetable, avec un faux micro et l'atelier tombé pendant une prise. La phrase « Une prise tourne encore sur « Enregistreur » : 11 s. Elle continue tant que vous ne l'arrêtez pas. » remplit la ligne de la carte. Le bouton passait donc à la ligne suivante en gardant sa marge de gauche, et restait décalé de 12 px sous le texte, dans les deux thèmes.
+  - **La correction.** La ligne de chaque prise range la phrase et le bouton côte à côte, avec 12 px entre eux. Quand la phrase remplit la ligne, le bouton passe dessous, aligné sur le bord de la phrase. Un chemin sans coupure (« Prise arrêtée et écrite : … ») se coupe au lieu de déborder de la carte (`ui/frontieres.css`).
+  - **Vérifié dans l'application**, sur le même montage :
+    - le bouton commence au bord de la phrase, à 0 px, contre 12 px avant, en plan technique comme en violet, à la première chute comme à la seconde ;
+    - avec une phrase courte, posée le temps d'une mesure, il reste sur la ligne, 12 px après le texte ;
+    - le chemin de la prise arrêtée tient en deux lignes, sans rien qui déborde de la carte.
+
+- **L'AVIS D'UNE ACTION QUI N'A PAS ABOUTI NE CACHE PLUS LA MINICARTE NI LES BOUTONS DU ZOOM.**
+  Décision D61-A de Fabien du 2026-12-14.
+  - **Avant, mesuré dans Electron** sur l'application construite, profil jetable, à huit tailles de
+    fenêtre, avec un avis puis trois, levés par des promesses rejetées dans la page. L'avis, centré
+    sur la fenêtre à 16 px du bas, couvrait la minicarte sous 1 540 px de fenêtre : à 1 400 × 900,
+    la taille par défaut, 72 px de ses 202, soit 13 % de sa surface avec un avis et 34 % avec trois ;
+    à 1 024 × 768, toute sa largeur. Sous 1 160 px, il couvrait aussi les boutons du zoom. Le clic y
+    allait à l'avis, et un avis reste jusqu'à sa croix.
+  - **Le correctif.** `src/ui/avis-rejets.css` pose les avis à 178 px du bas : la minicarte monte à
+    162 px (150 px de React Flow, sa bordure, sa marge de 10 px), et l'avis se pose 16 px plus haut, à
+    toutes les largeurs. Les boutons du zoom, plus bas que la minicarte, sont libres du même coup.
+  - **Après, mesuré par la même sonde** sur l'application construite avec le correctif : aux huit
+    tailles, avec un avis comme avec trois, la minicarte et les boutons du zoom sont libres ; à
+    1 400 × 900, 16 px séparent le bas de l'avis du haut de la minicarte.
+  - **Tenu par** `src/ui/avis-sur-la-minicarte.test.ts` (2 cas), qui lit les deux feuilles par
+    l'analyseur de jsdom : le bas de l'avis est au moins 16 px au-dessus du haut de la minicarte, et
+    l'avis reste fixe et centré.
+  - **Preuve rouge.** L'avis remis à 16 px du bas fait tomber le cas ; la marge de la minicarte portée
+    à 40 px aussi. Fautes retirées, vérifié.
+
+- **SUR UNE FENÊTRE ÉTROITE, L'AVIS D'UNE ACTION QUI N'A PAS ABOUTI NE DÉBORDE PLUS SUR LA PALETTE
+  NI SUR L'INSPECTEUR.** Décision D62-A de Fabien du 2026-12-14.
+  - **Avant, mesuré dans Electron** sur l'application construite, profil jetable, à quatre largeurs,
+    le compositeur SoundHelix de l'exemple sélectionné, palette ouverte puis repliée, avec un avis
+    puis trois. L'avis de 560 px, centré sur la fenêtre, débordait du canevas sous 1 100 px de
+    fenêtre, et le clic y allait à l'avis. À 900 × 600, un avis cachait « Tempo », son « ? » et
+    « Tonalité » dans l'inspecteur, et quatre catégories de la palette ; trois en cachaient huit et
+    sept. À 1 024 × 768, trois réglages de l'inspecteur. À 1 100 × 700, encore la poignée qui étend
+    l'inspecteur ; à 1 280 × 800, plus rien. Replier la palette la libérait, l'inspecteur restait
+    couvert. Le débordement
+    existait aussi à 16 px du bas, avant D61-A, qui l'avait porté plus haut.
+  - **Le correctif.** `src/ui/avis-rejets.css` garde l'avis à 560 px, plafonné à la largeur de la
+    fenêtre moins 572 px : la palette ouverte (260), l'inspecteur (280) et 16 px de chaque côté.
+    Centré sur la fenêtre, il reste ainsi dans le canevas, palette ouverte ou repliée ; il ne
+    raccourcit que sous 1 132 px de fenêtre.
+  - **Après, mesuré par les mêmes sondes** sur l'application construite avec le correctif : aux
+    quatre largeurs, palette ouverte ou repliée, avec un avis comme avec trois, ni la palette ni
+    l'inspecteur ne sont couverts ; à 900 × 600, l'avis tient entre x 286 et 614 dans un canevas qui
+    va de 260 à 620, et trois avis restent sous le haut du canevas. La minicarte et les boutons du
+    zoom restent libres aux huit tailles de la mesure de D61-A.
+  - **Tenu par** `src/ui/avis-sur-la-minicarte.test.ts` (1 cas de plus) : la largeur que l'avis ôte à
+    la fenêtre couvre les colonnes les plus larges qu'`App.tsx` pose et 16 px de chaque côté. La
+    règle s'écrit `width` et `max-width` plutôt que `min()`, que l'analyseur de jsdom efface.
+  - **Preuve rouge.** Le plafond remis à 32 px fait tomber le cas ; la palette d'`App.tsx` portée à
+    300 px aussi. Fautes retirées, vérifié.
+
+- **LA CI ANNONÇAIT 72 COMPOSANTS ET 38 WORKERS SOUS SURVEILLANCE ; LA BASE EN TIENT 94 ET 43.** Le commentaire de l'étape « Empreintes sonores » de `.github/workflows/ci.yml` dit désormais 94 et 43, et le dernier cas du garde ci-dessus relit ces deux nombres.
+
+- **LES EMPREINTES NE DÉPENDENT PLUS DE LA BANQUE SOUNDFONT POSÉE DANS `public/sf2/`, NI DU TEMPS QU'ELLE MET À SE CHARGER.** La base a été écrite sans la banque, et la passe de nuit la pose. Un générateur en synthèse « Automatique » la prend si elle est déjà chargée : `accord-mets.ts` lit `sf2Chargee()` à l'exécution, sans attendre le chargement que le démarrage de la page a lancé.
+  - **Ce qui se passait.** Mesuré le 2026-12-14, `public/sf2/FluidR3_GM.sf2` posé. Sur cette machine, « Accord mets-musique » s'écarte de la base, sa crête passant de 0.235495374 à 0.474666268 ; c'est le seul écart sur les 94. Sur la CI, la passe de nuit éprouvée (run 49365826186) a passé ce spec, la banque posée elle aussi. Le même spec, la même banque, deux résultats : la lecture du code les explique par la vitesse du chargement, que le relevé n'a pas mesurée sur la CI.
+  - **La correction.** `tests-e2e/empreintes.spec.ts` bloque `*/sf2/*` par le protocole de Chromium (`Network.setBlockedURLs`), et la requête échoue comme un fichier absent. Avec la banque posée, les 94 passent, en 3,4 min. Une route `page.route` aurait fait passer chaque requête par Node et coupé le cache HTTP. Mesuré sur la sonde de classement, qui recharge la page à chaque mesure, elle portait chaque composant de 6 à 8 s à quelque 50 s.
+
+- **UNE ÉCRITURE DE FICHIER QU'UNE MORT D'ATTIC COUPE EFFACE SON TEMPORAIRE AU LANCEMENT SUIVANT, ET LE JOURNAL ET LA BOÎTE D'ATTIC NOMMENT LE FICHIER.** Décisions de Fabien du 2026-12-14 : D70-A et D71-A.
+  - **Ce qui se passait.** Depuis D18-A, un fichier s'écrit d'abord dans un temporaire placé à côté de lui, puis le temporaire est renommé à sa place. Mesuré dans Electron, sur un profil jetable : le processus principal est tué net pendant l'écriture de 300 ou 400 Mo par le pont, aussitôt le temporaire paru.
+    - Un fichier neuf n'existait pas, et son temporaire `<nom>.<pid>-<t>-<n>.attic-tmp` restait à côté : 154 Mo.
+    - Un fichier réécrit gardait son ancien contenu, à l'octet près, et un second temporaire de 163 Mo restait à côté.
+    - Les temporaires s'additionnaient. Ni la relance ni une écriture suivante ne les effaçaient.
+    - Le journal n'en disait rien. La relance notait seulement « La séance précédente s'est arrêtée sans se fermer ». Qui réexportait sous le même nom retrouvait l'ancien fichier, et rien ne lui disait que ce n'était pas le neuf.
+  - **La correction.**
+    - Chaque écriture de `fichier:ecrire` et de `fichier:sauvegarder` s'inscrit dans un registre du profil, `ecritures-en-cours/`, avant d'ouvrir son temporaire. Elle s'en efface une fois finie, réussie ou non (`electron/ecriture-sure.cjs`).
+    - Au lancement suivant, avant le premier canal d'écriture, ce qui reste au registre est une écriture qu'une mort a coupée (`electron/ecritures-interrompues.cjs`). Son temporaire est effacé, et le journal nomme le fichier : il garde son contenu d'avant, ou il n'a pas été créé.
+    - Sans temporaire, une cible de la taille attendue est une écriture finie, dont la mort a seulement devancé l'oubli : rien n'est dit. Une cible absente, ou d'une autre taille, est dite incertaine.
+    - Un temporaire qu'un autre programme tient ne s'efface pas. Le journal le dit, et l'inscription reste pour le lancement suivant.
+    - Seul le temporaire de la cible inscrite s'efface : même dossier, son nom, `.attic-tmp`.
+    - La boîte d'Attic le dit une fois, sur la première fenêtre chargée, avec « Ouvrir le journal » et « OK ». Au-delà de quatre écritures, elle en nomme quatre, et le journal les nomme toutes.
+  - **Tenu par** 19 cas de `electron/ecritures-interrompues.test.ts`.
+    - L'un lance un vrai processus qui écrit par `ecrireSurement` avec le registre. Il est tué pendant l'écriture, et le constat qui suit efface son temporaire et laisse la cible intacte.
+    - Onze défauts plantés, un à la fois, font chacun tomber leurs cas :
+      - l'écriture qui ne s'inscrit pas ;
+      - un échec qui garde l'inscription ;
+      - le temporaire jamais effacé ;
+      - une écriture finie dite incertaine ;
+      - un fichier étranger effacé ;
+      - un temporaire tenu oublié ;
+      - la boîte sur chaque fenêtre ;
+      - la boîte sans écriture coupée ;
+      - la langue figée à l'installation ;
+      - `fichier:sauvegarder` sans le registre ;
+      - `main.cjs` qui ne le donne pas.
+  - **Vérifié dans l'application**, Electron sur un profil jetable, la page reconstruite, le principal tué aussitôt le temporaire paru.
+    - **Réécriture de `export.wav` en 300 Mo** : à la relance, le temporaire de 156 Mo est effacé, `export.wav` garde son empreinte d'avant, et le registre est vide. Le journal porte « L'écriture de … export.wav n'avait pas fini quand Attic s'est arrêtée : le fichier garde son contenu d'avant », et la boîte d'Attic le dit.
+    - **Fichier neuf de 400 Mo** : « le fichier n'a pas été créé », le temporaire de 148 Mo est effacé. « Ouvrir le journal » ouvre le journal.
+    - **Un temporaire tenu ouvert sans partage par un autre processus** pendant la relance : il est dit, et l'inscription reste. Au lancement suivant, une fois relâché, il est effacé.
+    - **Témoins.** Après une sortie propre, la relance n'affiche ni boîte ni ligne neuve. Le registre est vide après chaque écriture réussie, et le journal ne porte aucune erreur.
+  - **Ce que cela coûte**, lu, non mesuré en alternance : deux petites opérations de fichier par écriture, dans le profil. Une écriture de 1 Mo par le pont a pris 10 à 12 ms, contre 8,4 ms au relevé de D18-A, sous une autre charge.
+  - **Pas changé.**
+    - Ce qui n'a pas gagné le disque reste perdu : la cible garde son contenu d'avant, comme depuis D18-A.
+    - Hors du registre : l'écriture par morceaux (`fichier:ajouter`, `fichier:reecrire`), qui écrit en place sans temporaire, et les `.attic-tmp` laissés avant cette version. Lu, non mesuré. Le lot en un fichier a son propre suivi : voir l'entrée de D72-A et D73-A.
+
+- **UNE FENÊTRE FERMÉE QUAND D'AUTRES RESTENT NE REVIENT PLUS À LA RELANCE.** Décision de Fabien du 2026-12-14 : D64-A.
+  - **Ce qui se passait.** Mesuré dans Electron 43, sur un profil jetable, la seule fenêtre restée étant neuve et jamais touchée, donc sans reprise (D60-A) :
+    - une fenêtre au graphe sans fichier, fermée par « Fermer sans l'enregistrer », puis Attic quitté : la relance rouvrait ce graphe, sans un mot ;
+    - une fenêtre sur P1.json, fermée sans question puisqu'elle a son fichier, puis Attic quitté : la relance rouvrait P1.json ;
+    - sans aucune reprise, le lancement prend l'en-cours partagé tel quel, et la fenêtre partie l'avait écrit la dernière.
+  - **La correction.** La fenêtre qui part seule efface aussi l'en-cours partagé et son fichier quand c'est elle qui les a écrits (`partirSeule`, `ui/fenetre.ts`), après la dernière écriture du journal. Une fenêtre restée sans reprise revient vide, comme elle était. Le lancement ne pouvait pas l'écarter lui-même : la version 5.1.3 laisse un en-cours signé sans reprise, à reprendre à la mise à jour.
+  - **Tenu par** 4 cas neufs : `ui/reprise-des-fenetres.test.ts` (2), `ui/hooks/fermer-une-fenetre.test.ts` (2, par `useSauvegardeAutomatique`, sans fichier et avec).
+    - Défauts plantés, quatre, et chacun fait tomber ses cas :
+      - l'en-cours effacé sans regarder sa signature (1 cas) ;
+      - l'en-cours jamais effacé (3) ;
+      - l'effacement avant la dernière écriture du journal (3) ;
+      - le crochet qui n'oublie que la reprise, comme avant (2).
+  - **Vérifié dans l'application**, Electron sur un profil jetable, page reconstruite :
+    - « Fermer sans l'enregistrer » : l'en-cours partagé n'est plus dans le stockage, et la relance ouvre un canevas vide, sans reprise ;
+    - la fenêtre de P1.json fermée : de même, la relance ouvre un canevas vide ;
+    - témoin : Attic quitté avec sa seule fenêtre sur P1.json, la relance la rouvre.
+  - **Pas changé.**
+    - Une fenêtre fermée quand d'autres restent, l'une ayant bougé : la relance rouvre celles-là, comme avant.
+    - La dernière fenêtre fermée garde sa reprise, et la relance la rouvre.
+    - Une fenêtre dont la page est tombée, fermée par « Fermer la fenêtre » de la boîte de plantage, ne passe pas par sa page : sa reprise et l'en-cours restent, et la relance la rouvre.
+
+- **FERMER UNE FENÊTRE QUAND D'AUTRES RESTENT DEMANDE AVANT DE PERDRE SON GRAPHE, ET LA RELANCE ROUVRE CHAQUE FENÊTRE.** Décisions de Fabien du 2026-12-14 : D59-A, D60-A.
+  - **Ce qui se passait.** Mesuré dans Electron 43, sur un profil jetable, sur la page de master 69b37de0.
+    - La seconde fenêtre, son graphe détaché de son fichier puis touché, fermée par sa croix : aucune question. L'en-cours partagé la tenait jusqu'au premier geste de l'autre fenêtre, puis plus rien : après relance, ses nœuds n'étaient dans aucune clé du stockage.
+    - Deux fenêtres, deux graphes sans fichier, Attic quitté : aucune question, et la relance n'ouvrait qu'une fenêtre, celle qui avait bougé en dernier. L'autre graphe était perdu.
+    - Une fenêtre sur un projet enregistré, fermée deux secondes après un geste : le fichier recevait le geste, mais la relance ne la rouvrait pas.
+  - **La correction.** La règle est dans `ui/reprise-des-fenetres.ts` et `electron/reprise-des-fenetres.cjs`.
+    - Le processus principal dit à la page pourquoi elle se ferme : elle part seule, d'autres fenêtres restant ouvertes ; ou la séance finit (la dernière fenêtre, ou Attic qu'on quitte). Une fermeture annulée arrête la sortie.
+    - D59-A : la fenêtre qui part seule pose les questions de l'ouverture d'un autre projet (D56-A, D57-A). Son fichier reçoit ce qu'il n'a pas, sans question ; une écriture refusée demande en nommant le fichier. Un graphe qu'aucun fichier ne porte fait demander « Ce graphe n'est enregistré dans aucun fichier : fermer cette fenêtre le perdrait, et la relance ne le rendrait pas. L'enregistrer d'abord ? », puis « Fermer sans l'enregistrer ? Rien ne le rendrait. ». « Annuler » garde la fenêtre ouverte. Le délai de secours du principal cesse dès la première question. Partie, la fenêtre oublie sa reprise.
+    - D60-A : chaque fenêtre tient sa reprise, écrite avec son en-cours, même quand une autre fenêtre a bougé après elle. À la relance, la première fenêtre prend la reprise que l'en-cours partagé signe, ou la plus récente, et demande au principal de rouvrir les autres, chacune avec son graphe et son fichier. Le principal n'admet qu'un identifiant de fenêtre, et ne rouvre chacun qu'une fois. Les prises au micro des fenêtres rouvertes leur restent.
+    - Une fenêtre lancée sans reprise, sur l'en-cours partagé, prend la sienne tout de suite : sans un geste, elle n'en écrirait aucune, et la relance la perdrait dès qu'une autre fenêtre aurait bougé après elle.
+    - Un en-cours sans signature (un graphe semé dans le stockage) est pris comme avant, et toutes les reprises se rouvrent à côté. « Ouvrir sans le graphe en cours », après une chute, oublie aussi la reprise.
+    - Les textes sont en français et en anglais.
+  - **Tenu par** 23 cas neufs : `ui/reprise-des-fenetres.test.ts` (11), `ui/hooks/fermer-une-fenetre.test.ts` (6, les crochets rendus ensemble), `electron/reprise-des-fenetres.test.ts` (5), `electron/fermeture-sauvegarde.test.ts` (1, et un cas qui lit désormais le motif).
+    - Défauts plantés, onze, et chacun fait tomber ses cas :
+      - le motif de la fermeture ignoré par la page (4 cas) ;
+      - le délai du principal laissé courir pendant la question (3) ;
+      - la reprise d'une fenêtre fermée seule, gardée (1) ;
+      - la reprise jamais écrite avec l'en-cours (1) ;
+      - la reprise jamais prise par une fenêtre lancée sans elle (1) ;
+      - la reprise que l'en-cours partagé signe ignorée au lancement (1) ;
+      - l'identifiant repris non gardé pour le rechargement (1) ;
+      - les prises des fenêtres rouvertes jetées au lancement (1) ;
+      - une reprise rouverte deux fois par le principal (1) ;
+      - la sortie d'Attic ignorée par le principal (1) ;
+      - la mise de côté d'un graphe tombé qui garde la reprise (1).
+    - `tsc -b` 0, oxlint 0, passe complète de vitest verte : 1 140 fichiers, 16 216 cas. Les specs d'Electron `deux-fenetres-dans-application` et `navigation-et-pont-dans-application` passent : 15 cas.
+  - **Vérifié dans l'application**, Electron sur un profil jetable, page reconstruite avec ce changement :
+    - D59-A : la seconde fenêtre, P2.json détaché puis h3 supprimé, fermée par sa croix. La question paraît ; sept secondes plus tard la fenêtre vit encore, le délai de secours étant retenu. « Annuler » aux deux questions la garde, avec h1,h2.
+    - Refermée, « Fermer sans l'enregistrer » : elle part, et sa reprise avec elle.
+    - Une fenêtre rouverte, « L'enregistrer d'abord » : le dialogue écrit H.json (h1,h2), puis la fenêtre part sans autre question.
+    - Une fenêtre sur P2.json, h3 supprimé puis fermée une seconde après : aucune question, et P2.json reçoit le geste.
+    - D60-A : une fenêtre sur P1.json (g3 supprimé), une autre sur h1,h2 sans fichier, Attic quitté : aucune question, P1.json reçoit le geste. La relance rouvre les deux fenêtres, chacune sous son identifiant, l'une sur P1.json (g1,g2), l'autre sur h1,h2 sans fichier.
+    - La dernière fenêtre fermée par sa croix : aucune question, Attic sort. La relance rend une seule fenêtre, sur P1.json : les fenêtres fermées seules ne reviennent pas.
+  - **Pas changé.**
+    - Une fenêtre fermée pendant que sa page est tombée part sans question ; sa reprise reste, et la relance la rouvre (mesuré par « Fermer la fenêtre » de la boîte de plantage).
+    - L'en-cours partagé garde le graphe d'une fenêtre fermée « sans l'enregistrer » jusqu'au geste suivant d'une autre fenêtre. La relance l'ignore dès qu'une autre fenêtre a sa reprise (mesuré). Si la seule fenêtre restée n'en a aucune, un canevas neuf jamais touché, il reviendrait à la relance (lu, non mesuré).
+    - Une fenêtre neuve jamais touchée n'a pas de reprise, et la relance ne la rouvre pas : elle ne portait rien.
+    - La mise à jour qui redémarre Attic passe par la sortie, comme « Quitter » (lu, non mesuré).
+    - Le mode web : un onglet n'a pas de reprise, et sa fermeture ne demande rien.
+
+- **UN FICHIER DE PROJET COUPÉ SUR LE DISQUE SE RÉÉCRIT À LA RELANCE, ET S'OUVRE EN SE DISANT COUPÉ.** Décisions de Fabien du 2026-12-14 : D66-A et D67-A.
+  - **Ce qui se passait.** Mesuré dans Electron 43, sur un profil jetable. Un fichier coupé reste possible malgré l'écriture sûre : quand un autre programme tient le fichier, elle se replie sur une écriture en place ; la version 5.1.3 écrit en place ; une clé peut être retirée pendant l'écriture. P1.json enregistré, Attic quitté, puis le fichier coupé au milieu d'un nœud :
+    - à la relance, la fenêtre « P1.json » montrait le graphe de la séance, sans un mot ;
+    - sans geste, rien ne réécrivait le fichier, ni au battement de la sauvegarde automatique ni à la sortie : il restait coupé ;
+    - après un geste, l'avis de D20-A disait le fichier « changé dans une autre fenêtre, ou par un autre programme », une cause fausse ;
+    - ouvrir un fichier coupé, ou « Recharger le fichier » sur lui, disait « ce n'est pas un workflow Attic », alors que c'en est un.
+  - **La correction.**
+    - Le fichier que la séance reprend est relu une fois, au premier battement. S'il est illisible, la séance le réécrit, sans geste ni question, et un avis le dit une fois. La sauvegarde automatique coupée, l'avis dit que Ctrl+S le réécrit (`ui/fichier-coupe.ts`, `hooks/usePersistance.ts`).
+    - L'ouverture d'un fichier qui s'arrête avant sa fin le dit coupé, avec la ligne et le nombre de caractères où il s'arrête. Un fichier qui se trompe avant sa fin garde l'alerte d'un fichier invalide (`hooks/useImportProjet.ts`).
+  - **Tenu par** 15 cas neufs : `ui/fichier-coupe.test.ts` (9) et `ui/hooks/usePersistance-fichier-coupe.test.ts` (6, par le crochet rendu sur un disque témoin).
+    - Défauts plantés, sept, et chacun fait tomber ses cas :
+      - le fichier coupé pas forcé à l'écriture (1 cas) ;
+      - l'empreinte du disque coupé pas reprise, ce qui ramène l'avis de conflit (2) ;
+      - le fichier repris relu à chaque battement (2) ;
+      - un fichier coupé jamais dit coupé (3) ;
+      - un fichier faux dit coupé (2) ;
+      - les échappements des chaînes pas suivis (2) ;
+      - tout nombre en fin de texte pris pour un début de nombre (1).
+  - **Vérifié dans l'application**, Electron sur un profil jetable, page reconstruite :
+    - relancé sur un P1.json coupé, au premier battement : l'avis « … était coupé ou abîmé sur le disque : il vient d'être réécrit avec le graphe de la séance », et P1.json se relit, avec le graphe de la séance ;
+    - Ctrl+O d'un fichier coupé : « Fichier coupé : il s'arrête avant sa fin, ligne 13, après 200 caractères… », et le graphe ouvert reste ; Ctrl+O de `{pas du json` : l'alerte d'un fichier invalide, comme avant ;
+    - un fichier coupé pendant la séance, puis « Recharger le fichier » : l'alerte le dit coupé, et le graphe reste.
+  - **Pas changé.**
+    - Un fichier coupé ou changé pendant la séance, et non à la relance : l'avis de D20-A, et rien ne s'écrit sans que la personne choisisse.
+    - Un fichier repris intact ne se réécrit pas.
+
+- **UNE FENÊTRE ROUVERTE QUI FAIT TOMBER LA PAGE EN RELISANT SES FICHIERS SE ROUVRE SANS EUX, ELLE SEULE.** Décision de Fabien du 2026-12-14 : D63-A.
+  - **Ce qui se passait.** Mesuré dans Electron 43, sur un profil jetable, avec la relance qui rouvre chaque fenêtre (D60-A) : P1 (un son court) dans la première fenêtre, P2 (un WAV de quinze minutes) dans la seconde, la page de la seconde tuée pendant sa relecture.
+    - La marque qui compte les morts pendant la relecture (D23-B) était une seule pour toutes les fenêtres, et la relance en fait relire plusieurs.
+    - La mort de la fenêtre rouverte laissait la marque ; à la relance, la première fenêtre la lisait, la comptait pour elle, puis l'ôtait en finissant. La fautive repartait de zéro à chaque relance : elle n'atteignait jamais le secours.
+    - Tuée deux fois puis fermée, la fenêtre fautive revenait à la relance et relisait son WAV ; la première, innocente, se rouvrait sans ses fichiers : « Attic s'est arrêté 2 fois de suite en rouvrant cette séance… retirez ces fichiers un à un », en nommant son son court.
+    - Une relecture lente de la première suffisait à mêler les comptes sans aucune mort : la rouverte prenait sa marque pour une mort, et la première l'ôtait 10 ms après.
+  - **La correction.** Dans Electron, chaque fenêtre a sa marque, nommée par l'identifiant qu'elle reprend (`ui/ouverture-gardee.ts`) : elle ne compte que ses morts, et les garde d'une relance à l'autre. Sa marque part avec sa reprise quand elle part seule. Hors d'Electron, la marque unique d'avant.
+  - **Tenu par** 4 cas neufs : `ui/hooks/reprise-sous-garde.test.ts` (1, deux fenêtres par `useEnCours`), `ui/ouverture-gardee.test.ts` (2), `ui/reprise-des-fenetres.test.ts` (1).
+    - Défauts plantés, quatre, et chacun fait tomber ses cas :
+      - la marque unique gardée dans Electron (2 cas) ;
+      - la marque écrite sous la clé unique (2) ;
+      - une clé neuve à chaque chargement (1) ;
+      - la marque laissée quand la reprise est oubliée (1).
+  - **Vérifié dans l'application**, Electron sur un profil jetable, page reconstruite, la marque de chaque fenêtre suivie toutes les 10 ms depuis le principal :
+    - première relance, la page rouverte tuée pendant sa relecture : la première pose et ôte sa marque, la rouverte laisse la sienne à une mort ;
+    - deuxième relance, tuée de nouveau : sa marque compte deux morts, et celle de la première ne bouge pas ;
+    - troisième relance : la rouverte seule se rouvre sans relire son WAV, et le nomme ; la première relit son son, sans rien dire ;
+    - la rouverte fermée seule : ni sa reprise ni sa marque ne restent.
+  - **Pas changé.**
+    - Une marque laissée par une version d'avant, sous la clé unique, n'est plus lue dans Electron : aucune version publiée n'en pose.
+    - Plusieurs onglets du mode web partagent encore la marque unique.
+
+- **OUVRIR UN AUTRE PROJET NE PERD PLUS LE GRAPHE À L'ÉCRAN, ET CTRL+Z APRÈS L'OUVERTURE NE L'ÉCRIT PLUS DANS LE FICHIER OUVERT.** Décisions de Fabien du 2026-12-14 : D56-A, D57-A, D58-A.
+  - **Ce qui se passait.** Mesuré dans Electron 43, sur un profil jetable, sur la page de master cde57cfa, par « Importer un projet ».
+    - Aucune question, sauf pendant une exécution.
+    - Un graphe qu'aucun fichier ne portait était remplacé. Fermer puis relancer rendait le projet ouvert, et Ctrl+Z ne rendait plus rien : l'historique ne vit qu'en mémoire.
+    - Un nœud supprimé sur un projet enregistré, puis un autre projet ouvert deux secondes après : le fichier quitté ne recevait jamais ce geste, que la sauvegarde automatique n'écrit qu'au battement.
+    - Ctrl+Z après l'ouverture rendait l'ancien graphe, mais le fichier courant restait le fichier ouvert. Le battement suivant y écrivait l'ancien graphe, et le projet ouvert disparaissait du disque. L'ouverture n'était pas un pas de l'historique, alors que vider le canevas et détacher le fichier en sont un, avec leur fichier.
+  - **La correction.** La règle est dans `ui/ouvrir-par-dessus.ts`.
+    - D56-A : avant d'ouvrir un autre projet, le fichier courant reçoit ce qu'il n'a pas, sans question. L'écriture passe par la sauvegarde automatique elle-même, avec toutes ses gardes : coupée, elle n'écrit pas ; un fichier changé ailleurs ne s'écrase pas ; un dossier disparu ne se recrée pas. Si l'écriture n'a pas lieu, l'ouverture demande : « Ce graphe porte des changements que « … » n'a pas, et qui n'ont pas pu y être écrits. Ouvrir un autre projet les remplacerait : ouvrir quand même ? Ctrl+Z les rendrait, tant que cette fenêtre reste ouverte. « Annuler » garde le graphe tel qu'il est. »
+    - D57-A : un graphe qu'aucun fichier ne porte fait demander « Ce graphe n'est enregistré dans aucun fichier : ouvrir un autre projet le remplacerait. L'enregistrer d'abord ? ». « OK » ouvre le dialogue d'enregistrement, puis le projet. Sans enregistrement : « Ouvrir sans l'enregistrer ? Seul Ctrl+Z le rendrait, tant que cette fenêtre reste ouverte. ». Un canevas vide, un graphe détaché que son ancien fichier porte encore, ou un exemple ouvert et pas touché ne demandent rien. Un exemple livré modifié, que son fichier ne recevra pas, suit ce chemin.
+    - D58-A : l'ouverture est un pas de l'historique, qui porte le fichier. Ctrl+Z rend le graphe d'avant avec son fichier, Ctrl+Y le projet ouvert avec le sien, et chacun s'écrit dans son propre fichier. Ce que la sauvegarde automatique savait du fichier quitté lui est rendu avec lui : sans cela, elle le comparait à l'empreinte du projet ouvert, et le disait changé ailleurs.
+    - « Importer un projet » et « Ouvrir un exemple » passent par là, paquets `.attic` compris. Rouvrir son propre fichier reste à la question de D53-A. « Recharger le fichier » d'un conflit abandonne exprès le graphe : ni question, ni pas d'historique.
+    - Les textes sont en français et en anglais.
+  - **Tenu par** 17 cas neufs : `ui/ouvrir-par-dessus.test.ts` (12), `ui/hooks/ouvrir-par-dessus-import.test.ts` (3), `ui/hooks/useHistorique-ouverture.test.ts` (2, le crochet rendu).
+    - Défauts plantés, six, et chacun fait tomber ses cas :
+      - une écriture refusée tenue pour faite (3 cas) ;
+      - un graphe sans fichier laissé sans question (2) ;
+      - le pas d'historique jamais pris (1) ;
+      - Ctrl+Z qui ne dit pas à la persistance qu'il rend un autre fichier (1) ;
+      - l'état d'un fichier quitté rendu deux fois (1) ;
+      - « Recharger le fichier » qui demande aussi (1).
+    - `tsc -b` 0, oxlint 0, passe complète de vitest verte : 1 136 fichiers, 16 168 cas.
+    - Aucun cas ne tient le branchement dans `hooks/usePersistance.ts` et `App.tsx` : l'épreuve dans l'application le tient de bout en bout.
+  - **Vérifié dans l'application**, Electron sur un profil jetable, page reconstruite avec ce changement :
+    - D57-A : un graphe sans fichier, un nœud supprimé, P2 ouvert. La question paraît ; « OK » enregistre le graphe (G.json), puis P2 s'ouvre.
+    - D58-A : Ctrl+Z rend ce graphe avec G.json ; un battement plus tard, P2.json n'a pas bougé, et aucun avis « changé ailleurs » ne paraît. Ctrl+Y rend P2 avec P2.json.
+    - D56-A : P1 ouvert, un nœud supprimé, P2 ouvert deux secondes après, sans question ; P1.json porte le geste.
+    - D56-A refusé : P3 sur une clé débranchée (`subst`), un nœud supprimé, P2 ouvert. L'alerte du refus, puis la question qui nomme `Q:\P3.json`. « Annuler » garde le graphe ; « OK » ouvre P2. Ctrl+Z rend P3 ; la clé rebranchée, le battement écrit le geste dans P3.json, sans avis de conflit, et P2.json n'a pas bougé.
+    - D57-A refusé : un graphe détaché sans changement s'efface sans question ; détaché puis touché, « Annuler » aux deux questions le garde, « OK » à la seconde ouvre, et Ctrl+Z le rend, sans fichier.
+    - Un exemple livré pas touché ne demande rien ; modifié de trois nœuds, il pose les deux questions de D57-A, et son fichier reste intact.
+  - **Pas changé.**
+    - L'historique ne survit pas à une relance : un graphe ouvert « sans l'enregistrer » est perdu à la fermeture, comme la question le dit.
+    - Ctrl+Z ne rend pas la vue : le battement réécrit le fichier rendu avec la vue du moment, les mêmes nœuds (mesuré sur G.json).
+    - Un fichier à la racine d'un disque débranché (`Q:\P3.json`) : l'alerte du refus donne la cause générale, et non que son disque n'est plus branché (mesuré).
+    - Ctrl+Z vers un fichier qu'une autre fenêtre a ouvert entre-temps : deux fenêtres le tiennent, et seule l'empreinte de D20-A les empêche de s'écraser (lu, non mesuré).
+    - Le mode web : « Enregistrer d'abord » y télécharge le graphe, que rien ne tient pour écrit, et la seconde question suit (lu, non mesuré).
+
+- **UN BLOCAGE DU PROCESSUS PRINCIPAL S'ÉCRIT AU JOURNAL PENDANT QU'IL DURE, UNE MORT PENDANT LUI SE DIT À LA RELANCE, ET UN SECOND LANCEMENT PENDANT LUI N'EST PLUS PERDU.** Décisions de Fabien du 2026-12-14 : D68-A et D69-A.
+  - **Ce qui se passait.** Mesuré dans Electron 43, sur un profil jetable, le principal tenu occupé par une boucle :
+    - tué net pendant le blocage, comme le fait « Fermer le programme » de Windows, il perdait le geste fait 0,3 s avant le blocage, et ce que la page avait changé d'elle-même pendant lui. L'en-cours ne gagne le disque que par le principal ;
+    - le journal n'en disait rien : la ligne d'un blocage ne s'écrivait qu'à sa fin. La relance notait seulement « La séance précédente s'est arrêtée sans se fermer », avec une heure antérieure de 49 s à la mort, et rien ne paraissait à l'écran ;
+    - un second lancement d'Attic pendant le blocage sortait en 0,2 s sans rien montrer, et la fenêtre réduite restait réduite après lui. Sans blocage, elle revenait.
+  - **La correction.**
+    - **D68-A.** Un fil veilleur du principal (`electron/veilleur-principal.cjs`) lit le battement de la minuterie du témoin de D31-A. Quand ce battement manque depuis 3 s, le veilleur écrit lui-même au journal que le principal est occupé, et depuis quand. Il le fait une fois par blocage. Une séance relue dont ce blocage n'a pas de fin est morte pendant lui : la relance l'écrit, et le dit dans la boîte d'Attic, sur la première fenêtre. Rien n'est gardé de plus : ce qui n'a pas gagné le disque reste perdu.
+    - **D69-A.** Un second lancement laisse sa marque dans le profil (`electron/instance-unique.cjs`). À la fin d'un blocage, la première instance la lit : quand elle date du blocage, la fenêtre revient, ou Attic se relance si elle sortait. Une marque plus ancienne s'efface sans rien faire.
+  - **Tenu par** 28 cas neufs : `electron/veilleur-principal.test.ts` (20) et `electron/instance-unique-blocage.test.ts` (8). L'un d'eux lance un vrai fil, qui écrit le blocage pendant que le fil des cas est tenu ; un autre fait tenir une vraie boucle pendant qu'une marque est posée.
+    - Douze défauts plantés, et chacun fait tomber ses cas :
+      - le veilleur qui n'écrit jamais (4 cas) ;
+      - sa propre suspension qui accuse le principal (1) ;
+      - le veilleur armé avant le premier battement (1) ;
+      - le blocage écrit à chaque tour (3) ;
+      - la fin d'un blocage qui ne l'efface pas à la relecture (1) ;
+      - la relance qui ignore le blocage (1) ;
+      - le témoin qui ne transmet pas le battement (1) ;
+      - la boîte du lancement sur chaque fenêtre (1) ;
+      - le second lancement sans marque (1) ;
+      - la marque lue sans son âge (1) ;
+      - la marque jamais effacée (2) ;
+      - la fin du blocage qui ramène la fenêtre pendant la sortie (1).
+  - **Vérifié dans l'application**, Electron sur un profil jetable, page reconstruite :
+    - un blocage de 15 s : la ligne du veilleur est sur le disque 3,7 s après son début, pendant le blocage, et celle du témoin à sa fin ;
+    - tué net pendant un blocage de 30 s, puis relancé : la boîte « Attic s'est arrêtée pendant qu'elle était occupée, depuis 22:08:04 » paraît, et le journal le dit ;
+    - un second lancement pendant un blocage de 20 s, la fenêtre réduite : à la fin du blocage, la fenêtre est restaurée et montrée, et la marque est effacée. Elle n'a pas pris le focus, que Windows ne donne qu'à un processus au premier plan ;
+    - témoins : une marque laissée hors blocage s'efface au blocage suivant, et la fenêtre reste réduite. Une relance après une sortie propre ne montre rien.
+  - **Pas changé.**
+    - Un blocage écrit pendant qu'il dure l'est aussi à sa fin, par le témoin. Le seuil du veilleur dépasse le sien d'une période et plus.
+    - Un second lancement hors blocage ramène la fenêtre comme avant.
+    - La durée du second lancement n'a pas bougé, sous la même charge de la machine : 1,2 à 8,4 s sans la marque, 1,6 à 4,7 s avec.
+
+- **UN PROJET SUR UNE CLÉ DÉBRANCHÉE PUIS REBRANCHÉE RETROUVE SES SONS SANS ÊTRE ROUVERT, ET LE ROUVRIR NE PERD PLUS UN GESTE SANS UNE QUESTION.** Décisions de Fabien du 2026-12-14 : D52-A, D53-A, D54-A.
+  - **Ce qui se passait.** Mesuré dans Electron 43, sur un profil jetable, sur la page de master 344f65f7. Le projet et son son étaient sur une lettre de lecteur (`subst Q:`) retirée en pleine séance, comme une clé USB qu'on débranche.
+    - Ce qui tenait déjà (D26 à D28) : la sauvegarde automatique refusée le disait une fois, en nommant un disque qui n'est plus branché ; l'en-cours gardait les gestes ; fermer puis relancer rendait la séance ; la clé rebranchée, le battement suivant écrivait le projet.
+    - Un son choisi pendant la séance, clé débranchée, disait « …déplacé, renommé ou supprimé depuis. Choisissez-le de nouveau. ». Il suffisait pourtant de rebrancher la clé : l'exécution suivante le relisait.
+    - Après une relance clé débranchée, la clé rebranchée, l'exécution disait encore « Fichier introuvable : Q:\projet\son.wav. Replacez-le à ce chemin puis rouvrez le projet », alors que le fichier y était : un nœud ne relisait son fichier qu'à l'ouverture.
+    - Rouvrir le projet, comme le conseillaient ce message et le rapport de la reprise, avant le battement suivant : le graphe repris était remplacé par le fichier resté sur la clé. Un nœud supprimé clé débranchée revenait, et le geste était perdu sans une question.
+  - **La correction.**
+    - D52-A : avant chaque passe, Attic relit les fichiers que les nœuds du canevas nomment sans les tenir, dès que leur chemin les rend (`ui/fichiers-revenus.ts`), comme il le faisait déjà pour les sous-nœuds des outils (R4). Ce qu'une séance rouverte en secours a sauté (D23-B) n'est jamais relu à une passe : sa lecture avait tué la page. Les messages disent « Replacez-le à ce chemin puis relancez » au lieu de « rouvrez le projet », pour le son, la réponse impulsionnelle, le modèle et le rapport de la reprise.
+    - D53-A : rouvrir le projet courant quand le graphe porte des changements que son fichier n'a pas demande d'abord : « Ce graphe porte des changements que « … » n'a pas encore. Le rouvrir les remplacerait par ce que ce fichier porte : rouvrir quand même ? « Annuler » garde le graphe tel qu'il est. » La règle est dans `ui/rouvrir-le-projet.ts` : ou rien ne dit que ce fichier porte le graphe (une séance reprise que l'en-cours ne marque pas à jour), ou ce que la sauvegarde automatique écrirait en diffère. Ni un autre projet, ni un paquet `.attic`, ni « Recharger le fichier » d'un conflit ne posent cette question.
+    - D54-A : le message d'un son choisi dont le fichier a disparu dit aussi « …ou son disque n'est plus branché. Rebranchez ce disque, ou choisissez le fichier de nouveau, puis relancez. »
+    - Les textes sont en français et en anglais.
+  - **Tenu par** 21 cas neufs : `ui/fichiers-revenus.test.ts` (6), `ui/rouvrir-le-projet.test.ts` (8), `ui/hooks/rouvrir-son-projet.test.ts` (5), l'option `seulement` de la relecture (1), le secours de la reprise (1) ; et 4 cas de `audio/fichier-disparu.test.ts` accordés au nouveau texte.
+    - Défauts plantés, trois au premier tour et deux au second, et chacun fait tomber ses cas : la relecture qui ignore les chemins écartés (2 cas) ; la question de la réouverture retirée (2) ; la référence de la passe laissée sans le fichier (1) ; le secours qui ne note plus ce qu'il a sauté (1) ; une séance sans repère tenue pour écrite (1).
+    - `npx tsc -b` est vert, `npx oxlint` sans erreur ni avertissement dans les fichiers touchés. La passe complète de vitest : 1 130 fichiers, 16 125 cas, aucun rouge.
+    - Aucun cas ne tient le branchement de la relecture dans `avantLaPasse` (`hooks/useExecutionGraphe.ts`), pas plus que celui de R4 : l'épreuve dans l'application le tient de bout en bout.
+  - **Vérifié dans l'application**, Electron sur un profil jetable, page reconstruite avec ce changement, projet et son sur `Q:\`.
+    - D54-A : clé retirée, l'entrée audio dit « …ou son disque n'est plus branché. Rebranchez ce disque, ou choisissez le fichier de nouveau, puis relancez. » ; clé remise, l'exécution termine.
+    - D52-A : un nœud supprimé clé débranchée, fermer, relancer clé débranchée : le rapport dit « Replacez chaque fichier à son chemin puis relancez ». La clé rebranchée, une exécution sans rien rouvrir termine, et le nœud tient de nouveau son son.
+    - D53-A : rouvrir `projet.json` aussitôt la clé rebranchée pose la question, en nommant le fichier ; « Annuler » garde le graphe repris, nœud supprimé compris. Le battement suivant écrit le projet sans ce nœud ; le rouvrir alors ne demande rien. Un geste neuf puis rouvrir : la question revient, et « OK » rend le graphe du fichier.
+  - **Pas changé.**
+    - Les nœuds d'export (SVG, image, PDF) disent « Impossible d'écrire … sur disque. », sans la cause, quand le disque du dossier de travail est débranché (lu, non mesuré).
+    - Ouvrir un AUTRE projet par-dessus des changements que le fichier courant n'a pas ne demande rien (lu, non mesuré).
+    - La relecture des sous-nœuds des outils avant la passe (R4) ne connaît pas le secours de D23-B : elle relit aussi ce qu'il a sauté.
+    - Une clé rebranchée sous une autre lettre : la sauvegarde automatique reste refusée, et son message dit, une fois, que Ctrl+S ouvre le dialogue d'enregistrement (lu, non mesuré).
+
+- **UNE PAGE QUI TOMBE PENDANT UNE QUESTION DE FERMETURE NE BLOQUE PLUS LA SORTIE D'ATTIC.** Décision de Fabien du 2026-12-14 : D65-A.
+  - **Ce qui se passait.** Mesuré dans Electron 43, sur un profil jetable. Une fenêtre au graphe sans fichier est fermée et pose « L'enregistrer d'abord ? », et sa page tombe pendant la question :
+    - après « Recharger », la fenêtre refermée partait aussitôt, sans question ni écriture de fermeture ; sa reprise restait, et la relance la rouvrait ;
+    - les écoutes de cette fermeture restaient dans le processus principal, de même quand la fenêtre était fermée par « Fermer la fenêtre » de la boîte de plantage ou par un second clic pendant la question ;
+    - Attic quitté depuis une autre fenêtre, l'accusé de celle-ci atteignait l'écoute de la fenêtre détruite : « Object has been destroyed » levait dans le principal, et la boîte « Une erreur interne s'est produite dans Attic. » restait seule à l'écran, la sortie suspendue jusqu'à « OK ».
+  - **La correction.** Dans `electron/fermeture-sauvegarde.cjs` :
+    - une page qui meurt pendant la question abandonne la fermeture : ses écoutes partent, et la fermeture suivante repose ses questions ;
+    - les écoutes d'une fermeture partent avec la fenêtre (`closed`).
+  - **Tenu par** 4 cas neufs dans `electron/fermeture-sauvegarde.test.ts`.
+    - Défauts plantés, quatre, et chacun fait tomber ses cas :
+      - les écoutes gardées à la fermeture de la fenêtre (1 cas) ;
+      - l'abandon aussi sans question, qui ôterait le délai à une page morte avant d'avoir répondu (1) ;
+      - l'abandon qui laisse la fermeture marquée en cours (1) ;
+      - aucun abandon à la mort de la page (1).
+  - **Vérifié dans l'application**, Electron sur un profil jetable, une fenêtre neuve laissée à côté :
+    - page tuée pendant la question, puis « Recharger » et un geste : la fermeture repose « L'enregistrer d'abord ? », « Fermer sans l'enregistrer » ferme sans laisser de reprise, et Attic quitté depuis l'autre fenêtre se ferme sans erreur ;
+    - second clic pendant la question : la fenêtre se ferme, et Attic quitté se ferme sans erreur ;
+    - page tuée, puis « Fermer la fenêtre » : Attic quitté se ferme sans erreur, et la relance rouvre la fenêtre et son graphe.
+  - **Pas changé.**
+    - La boîte de plantage, ses deux boutons et ce qu'ils font.
+    - Une page qui tombe pendant une fermeture sans question : le délai de trois secondes ferme la fenêtre, comme avant.
+    - Une fenêtre fermée par « Fermer la fenêtre » ou par un second clic ne passe pas par sa page : sa reprise reste, et la relance la rouvre.
+
+- **RELANCER ATTIC PENDANT QU'IL FINIT DE SE FERMER NE SE PERD PLUS.** Décision D55-A de Fabien du
+  2026-12-14.
+  - **Avant, mesuré dans Electron** sur l'application construite, profil jetable, relance 300 ms après
+    la disparition de la fenêtre. Quand la sortie est retenue, comme `arreterALaSortie` la retient le
+    temps de tuer les travaux en cours, le second lancement passait la main à l'instance qui sortait
+    et s'arrêtait en 0,36 s. Cette instance créait une fenêtre neuve, visible, qui reprenait la
+    séance ; la sortie, en reprenant, la refermait, et plus aucune Attic ne tournait. Une relance
+    arrivée après la sortie, ou pendant la fin du processus après `quit`, démarrait normalement.
+  - **Le correctif.** `electron/instance-unique.cjs` tient la sortie ouverte dès `before-quit`. Un
+    second lancement qui arrive alors ne crée plus de fenêtre : l'instance demande `app.relaunch()`,
+    une seule fois, et finit de sortir ; Electron lance une instance neuve une fois sortie. Une
+    fermeture de fenêtre retenue pour sauvegarder retarde la sortie sans jamais l'annuler.
+  - **Après, mesuré par la même sonde** sur l'application construite avec le correctif. L'instance qui
+    sort ne crée aucune fenêtre, écrit « second lancement pendant la sortie : Attic sera relancée une
+    fois sortie », et sort à 6,1 s ; une instance neuve démarre alors sur le même profil, et son
+    journal suit la fin propre de la séance (« démarrage », « fin de séance », « démarrage »). Sa
+    fenêtre n'a pas été vue par la sonde, qui ne la pilote pas : seul son démarrage est lu.
+  - **Tenu par** `electron/instance-unique.test.ts` (3 cas de plus) : hors de la sortie, la fenêtre
+    revient et rien n'est relancé ; pendant la sortie, une relance est demandée sans créer ni montrer
+    de fenêtre ; deux relances pendant la même sortie n'en demandent qu'une.
+  - **Preuve rouge.** Sans le cas de la sortie, les deux cas visés tombent ; sans la garde d'une
+    seule relance, le dernier tombe. Fautes retirées, vérifié.
+
+- **LES DIX ROUGES DU PREMIER PASSAGE DE NUIT ONT LEUR REMÈDE, ET LE RYTHME DE CANTOR TIENT SA GRAINE.**
+  Le premier passage complet de `e2e-nuit.yml` (run 49365826186, 2026-12-14) a pris 104,7 min pour
+  345 cas : 309 verts, 26 sautés avec leur raison, 10 rouges dans 8 specs. Chaque rouge a reçu une
+  cause et une décision de Fabien (N4-A à N11-A, sauf N8, reposée).
+  - **Le rythme de Cantor rendait deux sons à la même graine (N9-A), et la faute était réelle**, ce
+    poste la reproduisant comme le runner : crête `0.899122119` puis `0.899122179`. La graine n'y
+    était pour rien. Chromium additionne les voix reliées à une même entrée dans un ordre qui change
+    d'un rendu à l'autre, et la virgule flottante n'est pas associative. Mesuré dans une même page :
+    cent vingt voix sur la destination d'un `OfflineAudioContext` diffèrent sur quelque 122 000
+    échantillons des 192 000 d'un rendu à l'autre ; en arbre de sommes à deux entrées, aucun écart
+    sur six rendus. `src/audio/somme-en-arbre.ts` relie désormais les voix de Cantor ainsi ; cinq
+    rendus à la graine 4242 sont identiques, contre 6 000 à 7 700 échantillons d'écart avant.
+    `somme-en-arbre.test.ts` (6 cas) vérifie la forme de l'arbre ; vu rouge sur une faute plantée,
+    toutes les voix reliées droit à la destination (5 cas sur 6).
+  - **Deux specs étaient périmées depuis des semaines** sans que rien ne le dise, faute de tourner
+    sur une pull request. `compositeur-dans-application` attendait 46 réglages : « Gamme de la
+    mélodie » en fait 47 depuis le 2026-12-07 (N4-A). `crossmodal` attendait qu'un parfum inconnu ne
+    joue rien : depuis le 2026-11-22, le moteur le remplace par le défaut déclaré et le dit (N5-A).
+  - **Le corpus des chorals de Bach manquait au runner** (N6-A) : l'exemple
+    `deux-corpus-trois-harmonisations` rougissait dans `empreintes-exemples` et `journal-de-passe`
+    sur « Unexpected token '<' ». Le workflow le tire par `scripts/modeles.cjs`, empreinte vérifiée.
+  - **`graines-tenues` coupe la banque sf2** (N7-A, `tests-e2e/couper-le-soundfont.ts`) : en
+    synthèse « Automatique », « Boîte à groove » et « Camelot » changeaient de son selon que la
+    banque avait fini de charger. Sans banque, ce poste rend exactement la seconde valeur du runner.
+    `empreintes.spec.ts`, qui avait écrit la même coupure en ligne, emploie désormais cette aide.
+  - **L'écran du runner passe en 1920 × 1080** (N11-A, `scripts/ecran-du-runner.ps1`) : à 1024 × 768,
+    la fenêtre d'Electron tombait à 1008 × 681 et l'inspecteur couvrait le nœud que
+    `ouverture-sans-reecriture` et `persistance-aller-retour` déplacent. L'étape ne bloque pas la
+    passe, et écrit l'écran obtenu dans le résumé du run.
+  - **`lecteur-apercu-perdu-dans-application` attend 90 s au lieu de 30 et écrit ce qui reste**
+    (N10-A) : le runner n'a pas vu l'effacement des blobs que ce poste voit à chaque fois, pour une
+    cause encore inconnue. Le temps de l'effacement s'écrit aussi quand il a lieu.
+  - Vérifié : `tsc -b`, oxlint, vitest complet (1 147 fichiers, 16 297 cas ; la table
+    `DEPENDANCES-AUDIO.md` régénérée pour le module neuf). Rejouées sur ce poste : les deux cas du
+    compositeur, le cas crossmodal, les deux de l'aperçu perdu (effacement en 0,3 s), et
+    `graines-tenues` sur boite-groove, camelot et rythme-cantor. Le script d'écran est essayé à blanc
+    (le pilote accepte 1920 × 1080). Ce poste ne reproduit pas la course de la banque, ni l'écran
+    du runner : la passe complète de cette pull request, sur le runner, les mesure.
+
+- **LA SAUVEGARDE PRISE AVANT D'INSTALLER UNE MISE À JOUR EST DEMANDÉE À UNE FENÊTRE D'ATELIER, ET NON PLUS AU JOURNAL OU À UNE BOÎTE DE PANNE.** À `update-downloaded`, `electron/ipc-maj.cjs` envoyait `maj:backup-demande` à la première fenêtre vivante de `BrowserWindow.getAllWindows()`. Cette liste rend aussi la fenêtre du journal et les boîtes de panne (D42-A), et aucun de leurs préchargements n'écoute ce canal.
+  - **Ce qui se passait.** Mesuré par une sonde sur Electron 43.9.2 et 43.8.3, Windows, profil jetable, l'arbre lancé hors du mode développement : la sonde ouvre le journal et les ateliers par leurs canaux, puis émet `update-downloaded` sur l'`autoUpdater` que prend `main.cjs`.
+    - `getAllWindows()` rend la plus récente d'abord, ce que la documentation d'Electron ne dit pas. L'atelier A puis le journal J : `[J, A]`. Puis l'atelier B : `[B, J, A]`. A fermé : `[B, J]`. Puis l'atelier C : `[C, B, J]`.
+    - L'atelier A ouvert, puis le journal : la demande partait au journal. Rien n'était sauvegardé avant l'installation. Une boîte de panne ouverte après l'atelier passait devant lui de même : déduit de l'ordre mesuré et tenu par les cas, non mesuré dans Electron.
+    - Ouvrir A, J, B, puis fermer A ne perdait rien dans Electron : B passait devant le journal.
+  - **La correction.** `registreDesAteliers` (`electron/fenetres.cjs`) tient les fenêtres que `creerFenetre` ouvre, la plus ancienne d'abord ; une fenêtre en sort à sa fermeture. `main.cjs` y inscrit chaque fenêtre d'atelier et le donne à `installerIpcMaj`, qui prend la demande parmi elles seules. Toujours à une seule fenêtre, puisque toutes lisent le même stockage.
+    - Avec la correction, la même sonde envoie la demande à A, à A, à A, à B, puis à B : la plus ancienne des fenêtres d'atelier ouvertes.
+  - **Inchangé.** `maj:info` part encore à toutes les fenêtres. Le journal et les boîtes le reçoivent sans dommage : leurs préchargements n'écoutent pas ce canal.
+  - **Les cas.** `electron/ipc-maj.test.ts`, 10 cas. Le journal et la boîte y sont ouverts par `fenetre-journal.cjs` et `boite-attic.cjs` eux-mêmes. Quatre cas tournent sous les deux ordres de la liste, la plus récente d'abord et l'ordre d'ouverture : l'atelier puis le journal, puis un second atelier et le premier fermé ; la même chose avec une boîte de panne ; trois ateliers, une seule demande, à la plus ancienne ; une boîte seule, aucune demande. S'y ajoutent la lecture de `main.cjs`, qui doit inscrire chaque fenêtre et donner le registre, et le registre lui-même.
+  - **Vu rouge.** La correction d'`ipc-maj.cjs` défaite, 7 cas sur 10 tombent. Sous l'ordre d'Electron, le premier rend `[0, 1]` pour `[atelier A, journal]`. Sans l'inscription dans `creerFenetre`, ou sans le registre donné à `installerIpcMaj`, la lecture de `main.cjs` tombe.
+  - **Vérifié dans l'ordre.**
+    - `npx tsc -b` passe.
+    - `npx oxlint` ne relève rien dans les fichiers touchés. Il lit bien `electron/` depuis cet arbre : une variable inutile plantée dans un `.cjs` et dans un `.test.ts` y a été relevée, puis retirée.
+    - `npx vitest run electron/` : 64 fichiers, dont 63 verts et 1 sauté ; 694 cas, dont 689 verts et 5 sautés, qui demandent un modèle absent ou une autre casse de chemins. Avec les gardes de `src/docs/` qui lisent `electron/` (configuration, hasard commun, caractères de contrôle) et `scripts/verser-changelog.test.ts` : 68 fichiers, 725 cas, 720 verts et 5 sautés.
+    - `npm run changelog:essai` lit ce fragment.
+  - **Ce qui reste.**
+    - Non éprouvé : la réponse de la page et l'écriture du fichier de sauvegarde. La sonde a tourné sans `dist/`, sur la page « Build introuvable » ; ce chemin n'a pas changé. Un vrai `update-downloaded` ne part que d'une application empaquetée qui trouve une version plus neuve publiée.
+    - Le second lancement (`instance-unique.cjs`, D13-A) choisit sa fenêtre dans `[fenetre, ...getAllWindows()]`. La première fenêtre fermée, il peut ramener au premier plan le journal ou une boîte plutôt qu'un atelier. Lu dans le code, non mesuré, non corrigé.
+    - Une fenêtre d'atelier dont la page est morte reste dans le registre jusqu'à sa fermeture, et la demande peut partir vers elle, comme avant. Lu dans le code, non corrigé.
+
+- **ATTIC S'OUVRE SOUS UN DOSSIER D'INSTALLATION DONT LE NOM PORTE UN « % ».** Relevé le 2026-12-13 en éprouvant l'exe empaqueté ; corrigé sur la demande de Fabien (« Oui, corrige »). Installé sous un dossier dont le nom porte un `%` suivi de deux chiffres hexadécimaux (`%20`, `%41`…), Attic n'ouvrait qu'une fenêtre blanche : sa page était introuvable (`ERR_FILE_NOT_FOUND`).
+  - **Ce qui se passait.** `loadFile` d'Electron bâtit l'adresse de la page par `url.format`, qui n'échappe que `#` et `?`. Un `%20` du chemin y restait tel quel, et Chromium le lisait comme une espace.
+    - Mesuré sur l'exe construit comme la publication, sous `…\Programmes d'essai #1 %20 [é]\Attic éprouvé`. Espaces, accents, apostrophe, `#` et crochets passaient déjà.
+    - La page temporaire de l'impression en PDF se chargeait de même, sous le dossier temporaire du compte.
+  - **La correction.** Les pages se chargent par `loadURL`, sur une adresse où chaque caractère du chemin est échappé (`adresseDeFichier`, dans `electron/fenetres.cjs`). Cela vaut pour la fenêtre principale et ses fenêtres neuves, la fenêtre du journal, et la page d'impression en PDF.
+  - **Tenu par** cinq cas de `electron/fenetres.test.ts` et un de `electron/fenetre-journal.test.ts`.
+    - L'adresse désigne le fichier même, `%`, `#`, `?`, accents et apostrophe compris.
+    - Le témoin : l'adresse que bâtit `loadFile` désigne un autre fichier.
+    - Une fenêtre neuve garde sa marque.
+    - La règle des pages de l'application reconnaît l'adresse.
+    - Aucun fichier d'`electron/` n'appelle `loadFile`.
+    - Défauts plantés, chacun rouge : une adresse bâtie comme `loadFile` (trois cas) ; un `loadFile` remis dans `ipc-pdf.cjs` (le garde).
+  - **Vérifié sur l'exe**, construit comme la publication (`resources\app`, sans asar), sur un profil jetable, hors ligne strict, sous `…\Programmes d'essai #1 %20 [é]\win-unpacked`.
+    - Le contrôle de lancement de la publication (`scripts/lancer-le-paquet.cjs`) passe : page montée, 108 fonctions sur le pont, 35 exemples. Avant la correction, sous le même nom de dossier, il échouait sur une page non montée.
+    - L'épreuve de la navigation et du pont, dirigée sur l'exe avec le dossier temporaire sous `…\temp %20 #2 [é]` : 12 cas sur 12, dont l'impression en PDF, une fenêtre neuve et la fenêtre du journal.
+    - Le témoin : l'ancien `loadFile` replanté dans le seul `ipc-pdf.cjs` du paquet, l'impression échoue sous ce dossier temporaire (`ERR_BLOCKED_BY_CLIENT`, l'adresse demandée n'étant plus celle qui est permise), et passe sous un dossier temporaire ordinaire.
+  - **Vérifié en mode construit**, Electron sur le `dist/` de l'arbre : les épreuves de la navigation et du pont, des deux fenêtres, de la CSP et de l'impression en PDF, 20 cas sur 20. L'épreuve de la navigation ramenait la page de l'application par `loadFile` ; elle la ramène désormais par son adresse.
+  - **Pas changé.** Le mode développement charge toujours ses pages depuis le serveur de développement.
+  - `npx tsc -b` est vert et `npx oxlint` sans erreur. Passe complète de vitest en 524 s : 1 089 fichiers et 15 812 cas verts. Un seul échec, propre à l'arbre de session : `scripts/arbre-des-dependances.test.ts`, faute du `path.txt` d'Electron.
+
+- **CSOUND NE RAPPORTE PLUS QUE LA TENTATIVE RETENUE : UN RENDU REPRIS NE MONTRE PLUS CHAQUE LIGNE EN DOUBLE.** Relevé le 2026-12-08 en finissant le chantier des formules Csound, corrigé sur l'accord de Fabien du 2026-12-13 (« Oui, corrige-le »). Quand une tentative de rendu se perdait puis était reprise, `rendreCsd` gardait ses messages, et la reprise imprimait tout une seconde fois.
+  - **Ce qui se voyait.**
+    - Le rapport du nœud « Csound » et la sortie « Messages » de « Particules » montraient chaque ligne deux fois, de part et d'autre de la trace « (tentative 1 perdue : …) ».
+    - Le rapport s'arrête à quarante lignes : la tentative perdue pouvait en chasser celle qui avait été retenue.
+    - C'est aussi ce qui faisait lire chaque note deux fois à l'épreuve des p-fields, une passe sur trois. Elle ne lisait depuis que la fin des messages.
+  - **Ce qui change.**
+    - Au début de chaque reprise, les messages ne gardent que les traces des tentatives perdues.
+    - Un rendu repris rapporte donc ces traces, puis les messages de la tentative retenue. Un rendu qui échoue après cinq pertes rapporte les cinq traces et les messages de la dernière tentative.
+    - L'épreuve des p-fields lit de nouveau tous les messages, sans rien couper.
+  - **Pourquoi couper à cet endroit.** Les messages de Csound arrivent en retard sur les appels : ceux de la compilation n'arrivent qu'après qu'elle a rendu la main. Mesuré dans le moteur le 2026-12-13, sur cent cinquante rendus, aucun message n'est arrivé après le `reset()` de sa tentative, ni dans les cent millisecondes suivantes.
+  - **Tenu par** `audio/csound-reprise.test.ts`, quatre cas. Le moteur y est remplacé par un faux qui perd les tentatives qu'on lui désigne, puisque le vrai moteur n'en perd plus assez pour qu'une épreuve puisse l'attendre. Sur le code d'avant, trois cas sur quatre sont rouges, les trois qui perdent une tentative ; celui des deux pertes rapportait huit messages au lieu de quatre.
+  - **Vérifié** :
+    - `npx tsc -b` est vert, et `npx oxlint`, lancé depuis la racine, ne relève rien sur les trois fichiers touchés.
+    - La passe complète dure 561,3 s, sur 1 096 fichiers et 15 833 cas : 15 789 verts, 44 sautés, aucun rouge.
+    - `csound-relit.spec.ts` a tourné trois fois de suite dans le navigateur, et les 27 cas sont verts. Son épreuve des p-fields lit désormais tous les messages.
+  - **Non vérifié à l'écran.** Une perte ne se provoque pas dans l'application, et ce chemin n'est tenu que par le faux moteur. Le chemin ordinaire, sans perte, est éprouvé dans le vrai moteur par `csound-relit.spec.ts`.
+
+- **UN FICHIER TROP LONG POUR ÊTRE DÉCODÉ LE DIT, AVEC SA DURÉE ET CELLE QUI PASSE, ET UNE PAGE PLEINE DIT QU'ELLE L'EST.** Décision D22-A de Fabien, le 2026-12-13 : dire la cause.
+  - **Ce qui se passait.** Mesuré dans Electron 43, par un nœud « Entrée audio ».
+    - Un enregistrement de deux heures ne s'ouvrait pas. Le nœud affichait « Unable to decode audio data », en anglais, le même message que pour un fichier abîmé.
+    - La borne de `decodeAudioData` porte sur la longueur, 2²⁸ échantillons par canal, et non sur les octets ni sur les canaux. En stéréo à 44,1 kHz, 6 085 s se décodent et 6 090 s non ; un mono de deux heures est refusé ; un 8 canaux de 30 min à 48 kHz, 2,76 Go une fois décodé, passe. Cela fait 1 h 41 à 44,1 kHz, 1 h 33 à 48 kHz, 46 min à 96 kHz.
+    - Page pleine (vers 16,8 Go dans le processus de rendu), un écho levait « Failed to execute 'startRendering' on 'OfflineAudioContext': startRendering failed to create AudioBuffer(2, 286650, 44100) », un oscillateur « Array buffer allocation failed ». La suite disait « Entrée en erreur ». Rien ne parlait de mémoire.
+  - **La correction.**
+    - Avant de décoder, la longueur est lue dans l'en-tête du WAV (et du RF64), de l'AIFF ou du FLAC (`audio/duree-decodable.ts`). Au-delà de la borne, comptée à la fréquence du décodeur, le nœud dit : « Ce fichier dure 2 h 00 min : le décodeur n'en lit pas plus de 1 h 41 min d'un bloc à 44,1 kHz. Découpez-le en morceaux plus courts, ou baissez sa fréquence d'échantillonnage, avant de l'ouvrir. » La garde est dans les deux points de décodage, `decoderFichier`/`decoderBlob` (`audio/io.ts`) et `decoderSansReechantillonner` (`audio/frequence-source.ts`).
+    - Le moteur demande au domaine le message lisible d'un échec (`ServicesDomaine.messageDEchec`, neutre par défaut), et l'adaptateur audio y répond (`audio/echecs-lisibles.ts`). Un refus du décodeur dit ses trois causes possibles et la borne ; un tampon ou un tableau refusé dit que la mémoire de la page est sans doute pleine et propose « Recharger la fenêtre ». Une erreur que rien ne reconnaît garde son message, et la console garde toujours l'exception d'origine.
+    - Les messages sont en français et en anglais.
+  - **Tenu par** 21 cas : 14 dans `audio/duree-decodable.test.ts` (en-têtes fabriqués octet par octet, la borne éprouvée par la fréquence du décodeur, les points mesurés rendus tels quels), 6 dans `audio/echecs-lisibles.test.ts` (dont la réponse de l'adaptateur au moteur), et 1 dans `core/execution-retour.test.ts`.
+    - Défauts plantés, chacun rouge sur son cas : la garde retirée de `io.ts`, puis de `frequence-source.ts` ; la fréquence du décodeur ignorée ; la borne prise stricte ; la taille annoncée prise sans la borner par ce qui est là ; le bloc `ds64` ignoré ; le fichier arrondi vers le bas dans le message ; le moteur qui ne demande plus au domaine ; l'adaptateur qui ne répond plus ; le refus du décodeur non reconnu ; le tableau refusé non reconnu.
+  - **Vérifié dans l'application**, Electron sur un profil jetable, page reconstruite.
+    - Un WAV stéréo de deux heures : le nœud dit « Ce fichier dure 2 h 00 min : le décodeur n'en lit pas plus de 1 h 41 min d'un bloc à 44,1 kHz. … ».
+    - 100 Ko d'octets au hasard nommés `.mp3` : le nœud dit « Le décodeur n'a pas pu lire ce fichier. Il est peut-être abîmé, dans un format qu'il ne connaît pas, ou trop long : il refuse tout son de plus de 1 h 41 min à 44,1 kHz, ou de 1 h 33 min à 48 kHz. »
+    - Page remplie jusqu'au refus, un oscillateur suivi d'un écho : l'oscillateur dit « Attic n'a pas pu réserver de mémoire : la mémoire de la page est sans doute pleine. Rechargez la fenêtre … ».
+    - Le message du tampon refusé n'a pas été revu après la correction : quatre essais, l'oscillateur est chaque fois tombé avant l'écho. Il est tenu par son texte, relevé mot pour mot dans Electron.
+  - `npx tsc -b` est vert et `npx oxlint` sans erreur. La passe complète de vitest a donné deux gardes rouges, dues aux modules neufs : `contrat-frequence-de-travail` (44 100 écrit dans `echecs-lisibles.ts`, raison déclarée : la borne dite à deux fréquences de référence) et `generer-dependances-audio` (table régénérée par `npm run docs:dependances`). Les deux sont vertes après.
+  - **Pas changé.**
+    - Un MP3, un Ogg ou un MP4 ne portent pas leur longueur de façon sûre : trop longs, ils reçoivent le message général du décodeur, pas leur durée.
+    - Les vues qui décodent elles-mêmes pour s'afficher (spectre, spectrogramme, oscilloscope, vumètre) n'ont pas la garde.
+    - Un méta-composant dont un nœud interne échoue affiche « Erreur » sans la cause de ce nœud, comme avant.
+
+- **SOUS LINUX, LE DIALOGUE QUI DÉSIGNE JULIA MONTRE L'EXÉCUTABLE.** Demande de Fabien du 2026-12-12 (« à corriger »), sur un relevé fait en relisant `BUILD-LINUX.md`.
+  - **Le défaut** : `julia:choisir-executable` (`electron/ipc-scripts.cjs`) ne proposait qu'un filtre `exe`, sur tout système. Sous Linux, `julia` n'a pas d'extension : le dialogue ne l'aurait pas montré, et la personne n'aurait pu désigner son Julia que par `config.json` ou `ATTIC_JULIA`. Le dialogue de Python, lui, passe à « Tous » hors de Windows.
+  - **La correction** : le même partage que pour Python. Sous Windows, le filtre `exe` reste le seul, comme avant ; ailleurs, « Tous ».
+  - **Garde** : `electron/dialogues-interpretes.test.ts` installe pour de bon les canaux de `ipc-scripts.cjs`, avec de faux objets d'Electron, et lit les filtres que le dialogue reçoit, Python et Julia, `process.platform` posé à `linux` puis à `win32` le temps de l'appel. La détection ne lance aucun interprète : les fichiers de chemin enregistré désignent un fichier qui existe. Rouge avant la correction, sur le seul cas de Julia sous Linux ; vert après.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` à 0 erreur et 26 avertissements, aucun dans les fichiers touchés ; passe complète sur master `d8f117ca` en 601 s, 1 063 fichiers et 15 552 cas, 15 503 verts et 49 sautés, aucun rouge. Après la fusion de master `4ffd1595`, qui change le même fichier (PR #643), `tsc -b` et `oxlint` donnent le même résultat, et le garde passe avec ceux de la documentation et les tests d'`electron/` qui touchent `ipc-scripts.cjs` (voir l'entrée de `BUILD-LINUX.md`).
+  - **Non vérifié sous Linux** : aucune machine Linux ne l'a ouvert. Sous Windows, rien ne change, et il n'y a donc rien à voir dans l'application.
+
+- **LE DOSSIER D'UN PROJET SUPPRIMÉ OU DÉPLACÉ PENDANT LA SÉANCE N'EST PLUS RECRÉÉ EN SILENCE, UNE ÉCRITURE REFUSÉE PAR SON DOSSIER DIT SA VRAIE CAUSE, ET UN SON CHOISI PUIS EFFACÉ DIT LEQUEL.** Décisions D26-A, D27-A et D28-B de Fabien, le 2026-12-13.
+  - **Ce qui se passait.** Mesuré dans Electron 43, sur un profil jetable, avec un projet enregistré à côté de deux sons.
+    - Le dossier supprimé pendant la séance, Windows l'accepte : Attic ne tient aucun de ces fichiers ouverts. Au battement suivant de la sauvegarde automatique, le dossier revenait avec le seul projet, sans un mot : `fichier:ecrire` créait les dossiers manquants.
+    - Le dossier déplacé, il était recréé à l'ancienne place, et la copie déplacée ne recevait plus rien. Deux projets divergeaient ; rouvrir la copie déplacée perdait tout ce qui avait été fait depuis.
+    - Le dossier remplacé par un fichier de même nom, Ctrl+S et la sauvegarde automatique échouaient en donnant pour causes « disque plein, fichier verrouillé, ou dossier non autorisé ». Aucune n'était la vraie.
+    - Un son choisi par le sélecteur d'un nœud n'est lu qu'au calcul. Effacé entre-temps, le nœud tombait en erreur avec pour seule cause, en infobulle, le texte anglais de Chromium : « A requested file or directory could not be found at the time an operation was processed. » Un son relu à l'ouverture de la séance, lui, est en mémoire et passait.
+  - **La correction.**
+    - D26-A : les écritures d'un projet à son chemin courant (Ctrl+S, la sauvegarde automatique et celle de la fermeture, qui passe par elle, et « Garder cette fenêtre ») demandent au pont de ne pas recréer le dossier (`sansCreerDossier`, `electron/ipc-fichiers.cjs`). Elles échouent ; la sauvegarde automatique réessaie à chaque battement, et réécrit dès que le dossier est de retour. Les autres écritures du pont créent leurs dossiers comme avant.
+    - Un refus de la sauvegarde automatique met le graphe dans l'en-cours, avant l'alerte, comme le fait déjà un fichier changé ailleurs : à la fermeture, rien d'autre ne garde le dernier geste. Cela vaut pour tout refus, et plus seulement pour le dossier disparu.
+    - D27-A : après un refus, la page demande au pont ce qu'est devenu le dossier (canal `fichier:nature`, en lecture seule). Absent, ou devenu un fichier, le message le dit avec son chemin (`ui/dossier-du-projet.ts`) ; sinon, il garde ses trois causes.
+    - D28-B : la lecture reste au calcul. `decoderFichier` reconnaît le refus de Chromium et le désigne par le chemin du fichier, que le pont connaît, à défaut par son nom ; la réponse au moteur (`audio/echecs-lisibles.ts`) le dit. Le même refus levé ailleurs dit « le fichier de ce nœud ». Le micro absent, qui lève aussi une `NotFoundError`, n'est pas confondu.
+    - Les messages sont en français et en anglais.
+  - **Tenu par** 32 cas neufs : 8 dans `electron/ecriture-sans-dossier.test.ts` (l'option du canal, ce que `fichier:nature` répond, le préchargement chargé sur un faux « electron »), 10 dans `src/ui/dossier-du-projet.test.ts` (la question posée au pont, le choix du message, un chemin qui porte `$&`, l'anglais), 2 dans `src/ui/ecriture-projet.test.ts`, dont trois cas existants attendent désormais l'option, 6 dans `src/ui/hooks/usePersistance-dossier-disparu.test.ts` (le crochet rendu sur un disque témoin qui tient ses dossiers) et 6 dans `src/audio/fichier-disparu.test.ts`.
+    - Dix-sept défauts plantés, chacun rouge sur son banc : le principal qui recrée quand même ; toute erreur de `stat` prise pour une absence ; le préchargement qui ne passe pas l'option ; Ctrl+S qui recrée le dossier, puis qui garde les trois causes ; la sauvegarde automatique qui recrée le dossier, puis qui garde les trois causes ; un refus qui ne va pas dans l'en-cours ; l'en-cours écrit après l'alerte ; « Garder cette fenêtre » qui recrée le dossier, puis qui garde les trois causes ; le fichier demandé au pont au lieu de son dossier ; un `$&` du chemin lu comme un motif ; toute `NotFoundError` prise pour un fichier disparu ; le décodeur qui laisse passer le texte de Chromium ; le décodeur qui ne demande pas le chemin ; un fichier désigné qui n'est pas nommé.
+  - **Vérifié dans l'application**, Electron sur un profil jetable, page reconstruite, avec un projet enregistré par Ctrl+S à côté de `son.wav` (relu par le nœud « relu ») et de `voix.wav` (choisi par le sélecteur du nœud « choisi »).
+    - D28-B : le dossier supprimé, les composants réinitialisés et le calcul relancé, « relu » se termine et « choisi » tombe en erreur avec pour cause « Le fichier « E:/…/projet/voix.wav » n'est plus là où il a été choisi : il a été déplacé, renommé ou supprimé depuis. Choisissez-le de nouveau. »
+    - D26-A et D27-A : un nœud supprimé, trois battements de suite sont refusés, à 30 s d'écart, et le dossier n'est pas revenu en 70 s. Le journal dit « fichier:ecrire REFUSE: … — son dossier n'existe plus, et il n'est pas recréé ». Le message, dit une fois : « La sauvegarde automatique n'a pas écrit « …/projet/projet.json » : son dossier, « …/projet », n'existe plus : il a été déplacé, renommé ou supprimé, ou son disque n'est plus branché. Attic ne le recrée pas. […] »
+    - La page rechargée garde la suppression du nœud, et la reprise dit le fichier introuvable de « choisi ».
+    - À la fermeture : le dernier nœud supprimé, Attic quitté aussitôt, avant le battement suivant. La sauvegarde de la fermeture est refusée sans recréer le dossier. Relancé sur le même profil, Attic reprend la séance sans ce nœud, avec `projet.json` pour fichier courant : le dernier geste a passé par l'en-cours.
+    - D27-A par Ctrl+S, un fichier `projet` à la place du dossier : le dialogue d'enregistrement s'ouvre, la sonde le ferme, et le message dit « Le projet n'a pas été enregistré dans « …/projet/projet.json » : son dossier, « …/projet », n'en est plus un : un fichier porte maintenant ce nom. […] ». Le fichier n'est pas touché.
+    - Le dossier remis, le battement suivant écrit le projet.
+  - `npx oxlint` ne relève ni erreur ni avertissement dans les fichiers touchés. Sur la base d'origine (9f639dda), `npx tsc -b` est vert, et la passe complète de vitest fait passer 1 101 fichiers et 15 896 cas. Un seul tombe, dans `src/docs/contrat-serveur-de-specs.test.ts` (« vite n'a pas annoncé le port … après 60 s », pendant que la passe et une spec Playwright d'une autre session chargeaient la machine) ; relancé seul, ce fichier passe, ses 10 cas compris.
+  - Reporté sur master 76148419, sans conflit. Sur cette base, `npx tsc -b` relève trois erreurs, toutes dans `src/ui/ouverture-gardee.ts`, qui n'est pas touché ici : la PR #664 a changé ce que rend `fichiersIntrouvables`, qu'appelle le secours de D23 (PR #662). La passe complète de vitest fait passer 1 103 fichiers et 15 926 cas ; les 5 qui tombent sont ceux de ce secours, dans `ouverture-gardee.test.ts` et `reprise-sous-garde.test.ts`.
+  - **Pas changé.**
+    - Les écritures faites par le dialogue d'enregistrement, vers un dossier qu'on vient de choisir, et toutes les autres écritures du pont (exports, prises, nœuds qui écrivent) créent leurs dossiers comme avant.
+    - Ctrl+S sur un dossier disparu ouvre le dialogue d'enregistrement, comme pour tout refus ; il s'ouvre où Windows le décide, le dossier proposé n'existant plus (non mesuré).
+    - Un son choisi puis modifié sur le disque lève un autre refus de Chromium, `NotReadableError`, qui garde son texte (non mesuré).
+    - Une clé USB ou un lecteur réseau qui disparaît n'a pas été mesuré.
+
+- **DEUX ÉPREUVES ELECTRON PERMANENTES REPASSENT AU VERT : L'APERÇU PERDU ET L'ALLER-RETOUR D'UN PROJET.** Relevées rouges le 2026-12-13 sur l'application construite, sous Electron 43.8.3 comme 43.9.2, sur master 78c3c383 puis 9f639dda. Les deux specs étaient périmées ; le code qu'elles tiennent est juste.
+  - **`lecteur-apercu-perdu-dans-application.spec.ts`**, deux cas tombés sur « Target page, context or browser has been closed ». Le verrou d'instance unique (D13-A, PR #631) ferme la seconde instance d'Attic que la spec lançait sur le profil de la première, pour que Chromium y efface ses blobs.
+    - Mesuré sur le `dist/` de master : cette seconde instance sort en 416 ms, code 0, et les 182 fichiers de blobs de la première restent en place ; un Electron sans application, sur le même profil, les efface. Le verrou ferme donc aussi le déclencheur réel du défaut que la spec tient, relevé le 2026-11-08, que l'entrée du verrou disait « non remesuré ».
+    - La spec fait désormais démarrer ce second processus par `tests-e2e/electron-sans-application.cjs`, neuf : une fenêtre vide et cachée, aucun verrou.
+  - **`persistance-aller-retour.spec.ts`**, deux cas tombés sur « une alerte a paru ». Depuis V3 (PR #649), l'ouverture dit tout fichier qu'un nœud nomme sans le porter, et le nœud porteur de l'épreuve en nomme quatre : `C:/sons/voix.wav`, `theme.mid`, `pochette.png` et `trace.svg`. La spec attend désormais à chaque ouverture cette alerte seule, avec ces quatre lignes seules ; l'exemple livré s'ouvre toujours sans alerte.
+  - **Prouvé** : sur master, les quatre cas rouges. Le verrou seul neutralisé dans `electron/main.cjs`, la spec du lecteur inchangée : son premier cas passe, en 23,2 s. La ligne de V3 seule retirée de `useImportProjet.ts`, le rendu reconstruit, la spec de l'aller-retour inchangée : ses 2 cas passent, en 41,4 s.
+  - **Le commentaire de `src/ui/refaire-apercus.ts`** donnait encore trois causes de la perte : une seconde instance, l'Electron de développement et une épreuve Playwright sans `--user-data-dir`. Il dit désormais ce qui ferme chacune : le verrou (PR #631, mesuré ci-dessus), le profil `attic-dev` (PR #585) et `contrat-profil-jetable.test.ts`. Il dit aussi ce qui reste : un autre Electron sur le profil, mesuré, et une Attic d'avant le verrou, l'installée tant qu'elle n'est pas à jour, lu dans le code et non mesuré.
+  - **L'en-tête d'`electron/instance-unique.cjs`** disait la perte des aperçus « non remesurée ». Il porte désormais la mesure : le verrou garde les octets des aperçus de la première, et un Electron sans application les efface encore.
+  - **Vérifié** : les deux specs corrigées sur le `dist/` de master, 4 cas verts en 1,9 min ; `npx tsc -b` vert ; oxlint sans avertissement sur les quatre fichiers touchés ; les quatorze gardes de `src/docs/` et `scripts/` qui lisent `tests-e2e/`, 272 cas verts et 2 sautés ; après le commentaire, sur master ca8466af, `src/docs/` entier et `verser-changelog.test.ts`, 1 030 cas verts et 7 sautés. La passe complète de vitest n'a pas été lancée : hors de `tests-e2e/`, seul un commentaire change.
+
+- **UNE ERREUR SYNCHRONE QUE RIEN N'ATTRAPE SE DIT À L'ÉCRAN.** Décision D51-A de Fabien du
+  2026-12-13.
+  - **Avant, mesuré dans Electron** sur l'application construite, profil jetable, fautes plantées
+    puis retirées. Le filet de D29-C n'écoutait que les promesses rejetées. React 19 rend l'erreur
+    d'un gestionnaire d'événement par `reportError` : elle va, comme celle d'un minuteur ou d'une
+    écoute posée sur la fenêtre, à l'événement `error` de la fenêtre, et aucune frontière ne la voit.
+    Une faute dans le clic du bouton du thème, dans l'écoute de Ctrl+A ou dans un minuteur ne
+    laissait aucun avis : le clic ne faisait rien, sans un mot, et seule la pastille du journal
+    montait. Dans le navigateur, sans journal, rien du tout. Ces chemins sont nombreux : 232
+    `onClick`, dont 7 tenus par `tenirGeste`, 27 écoutes de la fenêtre ou du document, 48 minuteurs.
+  - **Le correctif.** `poserLeFilet` (`ui/rejets-non-tenus.ts`) écoute aussi l'événement `error` de
+    la fenêtre : l'erreur devient le même avis qu'un rejet (« Une action n'a pas abouti. »), qui ne
+    bloque rien. Elle n'est ni retenue ni réécrite : la ligne « Uncaught » de Chromium reste celle que
+    le journal d'Electron compte, avec le fichier et la ligne. Un événement sans objet d'erreur (la
+    boucle de ResizeObserver, « Script error. ») passe sans avis. Comme pour les rejets, l'avis dit
+    quoi, et non où.
+  - **Après, mesuré par la même sonde** sur l'application construite avec le correctif. Le minuteur,
+    Ctrl+A et le clic du thème font chacun l'avis « Une action n'a pas abouti. » avec leur message ;
+    la pastille du journal monte d'une erreur par cas, comme avant, sans compte double. Sans faute, le
+    thème change et aucun avis ne paraît.
+  - **Tenu par** `src/ui/rejets-non-tenus.test.ts` (5 cas de plus) : l'erreur devient un avis sans
+    être retenue ni réécrite ; l'événement sans objet passe ; ce qui est levé sans être une erreur se
+    dit ; le filet retiré n'écoute plus ; un vrai clic de React qui lève s'affiche.
+  - **Preuve rouge.** Sans l'écoute, les trois cas visés tombent, et le clic de React sur son avis,
+    non sur son témoin ; sans l'écart des erreurs sans objet, puis avec une retenue et une ligne de
+    plus, chacun son cas. Fautes retirées, vérifié.
+
+- **FERMER L'APPLICATION APRÈS UNE CHUTE NE VIDE PLUS LE PROJET.** Décision D4-B de Fabien du 2026-12-13, sur un défaut trouvé en éprouvant D3-C (PR #650) dans Electron, et antérieur à elle.
+  - **Ce qui se passait, mesuré dans Electron** sur `master` 9aa914d4 (construction de l'arbre, profil jetable, faute plantée dans le rendu d'`Atelier` sur un graphe non vide). Un projet de 7 nœuds ouvert, la séance reprise, l'atelier tombé dans la frontière globale, puis la fenêtre fermée au lieu d'un clic. Le fichier du projet a été réécrit avec 0 nœud, 5 051 octets devenus 100, et l'en-cours avec lui. La relance ouvrait un canevas vide : le projet était perdu.
+  - **La cause, lue dans le code.** L'écoute de la demande de sauvegarde à la fermeture (`ui/hooks/useSauvegardeAutomatique.ts`) ne se retirait jamais. L'atelier démonté, elle appelait encore la sauvegarde du dernier rendu qui l'avait atteinte : celui d'avant la reprise, au graphe vide, puisque `useEnCours` pose le graphe dans un effet. Rien n'y étant noté comme déjà écrit, la décision était « à écrire ».
+  - **La correction.**
+    - `electron/preload.cjs` : `fermetureDemandeSauvegarde` rend de quoi se désabonner, comme les écoutes de progression du même fichier.
+    - `ui/hooks/useSauvegardeAutomatique.ts` : l'écoute part avec l'atelier.
+    - `ui/ErreurBoundary.tsx` : tant qu'elle montre son écran, la frontière globale répond elle-même à la fermeture, sans écrire le projet. Les prises en cours, qui vivent hors de l'atelier, s'arrêtent et s'écrivent d'abord, comme à toute fermeture (D21-C) ; sans prise, la réponse part aussitôt, et le processus principal n'attend pas ses 3 s.
+  - **Vu rouge sur le code d'avant.** Deux cas neufs de `ui/fermeture-apres-chute.test.ts` tombent :
+    - la fermeture après une chute à la reprise y écrit le graphe vide d'avant la reprise ;
+    - l'écoute survit au démontage.
+    - Le premier cas de `electron/preload-fermeture.test.ts`, qui charge le vrai préchargement sur un faux « electron », tombe aussi : le pont ne rendait pas de quoi se désabonner.
+    - Deux fautes plantées puis retirées tiennent la réponse de la frontière. Sans l'arrêt des prises, le cas de la prise tombe. Sans aucune réponse, ce qui serait D4-A, trois cas tombent.
+  - **Vérifié dans Electron** sur la construction de l'arbre (`master` 5364797c plus ce changement), même faute, profil jetable, par une sonde hors du dépôt.
+    - Après une chute, la fenêtre se ferme en 142 ms, et le projet reste identique à l'octet près (5 757 octets, 7 nœuds).
+    - La relance reprend l'en-cours de 7 nœuds et retombe, avec « Réessayer » seul : la marque de D3-C part avec la fenêtre. Un « Réessayer » suffit à offrir « Ouvrir sans le graphe en cours ». Refermée là, la fenêtre se ferme en 95 ms, et le projet est toujours intact.
+    - En séance, sans chute, la sauvegarde de fermeture écrit toujours par le vrai pont. Un caractère effacé dans la note du projet arrive dans le fichier (5 051 → 5 710 octets). Sans geste, rien ne s'écrit.
+  - **Vérifié dans l'ordre.** `npx tsc -b` passe. `npx oxlint`, lancé sans argument depuis la racine de l'arbre, ne relève rien dans les fichiers touchés. Les cas voisins de vitest ont été relancés : `electron`, `src/docs`, `ui/hooks`, la frontière, les prises, `sans-le-graphe`, la sauvegarde, `fenetre` et le journal. Il y a 131 fichiers, dont 129 verts et 2 sautés, et 1 850 cas, dont 1 838 verts et 12 sautés, en 161 s. `npm run changelog:essai` lit ce fragment.
+  - **Ce qui reste.**
+    - Une chute en pleine séance n'écrit plus le dernier graphe affiché à la fermeture. Le fichier reste celui de la dernière sauvegarde automatique, et l'en-cours celui du journal, qui perd au plus les 1,5 dernières secondes de gestes, comme avant ce changement.
+    - En mode dev, `StrictMode` posait deux écoutes, donc deux sauvegardes à chaque fermeture, et n'en pose plus qu'une (lu, non mesuré).
+    - Les fermetures en séance qui écrivent ont pris 0,23 s, puis 7,6 s, 20,5 s et 3,07 s, sur une machine à 100 % de processeur, prise par les passes d'autres sessions. Sans écriture, elles prennent moins de 0,2 s. Le fichier était chaque fois entier. Ce chemin est celui d'avant, sauf le désabonnement, et la lenteur n'est pas comparée à `master` : non attribuée.
+
+- **UN PATCH PURE DATA OU UN MODÈLE CHOISI APRÈS UN RUN EST PRIS, LE MÊME FICHIER RECHOISI COMPTE, ET UN PROJET ROUVERT NE GARDE PLUS LES RÉSULTATS D'AVANT.** Décisions V5, V6 et V7 de Fabien du 2026-12-12 (« Les recommandées »). C'est le premier lot des voisines de la prise au micro (PR #632) ; le second suit.
+  - **Ce qui se passait.**
+    - Les vues du patch Pure Data et du modèle .onnx écrivaient le fichier choisi sur `data`. Or, après un run, `AtelierNode` passe à ses vues une copie fusionnée avec le résultat : le fichier tombait sur cette copie, et le nœud du canevas gardait l'ancien. Un patch à 880 Hz choisi après un run à 440 Hz rendait encore 440 Hz, à l'octet près, sous le nom de l'ancien patch. Le modèle n'était, en outre, ni purgé du cache ni remis à zéro.
+    - Les huit champs de fichier des vues gardaient leur sélection. Rechoisir le même fichier ne déclenchait donc rien, et reposer celui qu'un projet rouvert avait perdu restait sans effet.
+    - L'ouverture d'un projet n'oubliait que les résultats des identifiants absents du graphe importé. Rouvert dans la même fenêtre, un projet reprend les identifiants de celui qu'on avait à l'écran : ses huit nœuds gardaient leurs « Terminé » et leurs lecteurs, alors que six d'entre eux avaient perdu leur fichier.
+  - **Un geste commun pour les fichiers gardés sans « Chemin »**, `poserFichierLocal` (`ui/hooks/useChargementMedias.ts`) : oubli du cache, écriture sur le nœud du canevas, remise à zéro. La réponse impulsionnelle y passe, ainsi que deux gestes neufs de `ui/gestes-noeud.ts`, `onChargerPatchPd` (qui écrit aussi le réglage « Patch ») et `onChargerModele`. Les vues du patch, du modèle et de l'IR n'écrivent plus rien sur `data`.
+  - **`fichierChoisi`** (`ui/champ-fichier.ts`) lit le fichier et vide le champ ; les huit champs des vues y passent.
+  - **L'ouverture oublie tous les résultats d'avant** (`oublierNoeuds([])`, `ui/hooks/useImportProjet.ts`). Pour un .attic, ce que le projet ouvert a produit revient par le cache de son paquet.
+  - **Vérifié dans l'application** (Electron sur `dist/`, profil jetable, hors ligne, fichiers posés par `DOM.setFileInputFiles` du CDP) :
+    - Pure Data à 440 Hz exécuté (empreinte baadcf24299e8d21), puis un patch à 880 Hz choisi : le nœud repasse « en attente », et le run rend 880 Hz (b9e5d0b853b2d507) avec « Pure Data · synth-880.pd ».
+    - Le champ ne tient plus rien après chaque dépôt, et le même patch rechoisi remet le nœud en attente.
+    - Le modèle posé après un run arrive sur le nœud du canevas. L'IR, qui passait déjà par un geste, reste prise après un run (« IR : 0.5 s »).
+    - Exporté en .json et rouvert dans la même fenêtre, le projet montre ses huit nœuds « en attente », sans lecteur.
+    - Exporté en .attic (4 résultats, 2 médias) et rouvert dans la même fenêtre : les quatre nœuds du cache reviennent « Terminé » avec leurs lecteurs, le Pure Data rejouant 440 Hz à la même empreinte, et les quatre nœuds sans résultat sont « en attente ».
+    - Aucune erreur dans la page.
+    - Repris le 2026-12-13 sur le code fusionné avec `master` (PR #632 à #642), dans un profil neuf : mêmes empreintes, mêmes états, aucune erreur.
+  - **Tenu par** :
+    - `vues-domaine/vues-fichier-local.test.ts` : les vues du patch, du modèle et de l'IR, montées sur des données gelées, passent par leur geste et vident leur champ ; celle du MIDI vide le sien ;
+    - `ui/hooks/fichier-local.test.ts` : les trois gestes purgent le cache, écrivent sur le nœud et le remettent à zéro, et celui du patch écrit « Patch » ;
+    - `ui/champ-fichier.test.ts` : chaque `<input type="file">` des sources passe par `fichierChoisi` ou vide sa valeur ;
+    - `ui/hooks/import-oublie-resultats.test.ts` : un nœud que le projet ouvert reprend perd le résultat et le statut d'avant.
+  - **Rouge sur l'ancien code** : dix des douze cas neufs tombent, et le garde nomme les huit champs. Les deux autres tenaient déjà : le geste de l'IR, et l'oubli d'un nœud absent du projet.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur sur les fichiers touchés ; passe complète sur la branche, 1 056 fichiers et 15 517 cas verts en 573 s, puis sur le code fusionné avec `master`, 1 069 fichiers et 15 656 cas verts, 10 fichiers et 49 cas sautés, en 687 s.
+
+- **UN PROJET ROUVERT RELIT L'IR, LE PATCH, LE MODÈLE, LE PDF, L'ÉCHANTILLON D'UN SAMPLER ET LA CAPTURE MIDI, ET DIT CE QU'IL N'A PAS RETROUVÉ.** Décisions V1, V2, V3, V4 et V8 de Fabien du 2026-12-12 (« Les recommandées »). C'est le second lot des voisines de la prise au micro (PR #632) ; il part du premier (PR #646).
+  - **Ce qui se passait.**
+    - Le `.json` et la séance reprise ne gardaient rien de la réponse impulsionnelle, du patch Pure Data, du modèle, du PDF, de l'échantillon des deux Samplers ni de la performance d'une Capture MIDI. Rouvert, le nœud revenait vide, et rien ne le disait : seule la prise au micro était signalée.
+    - Plusieurs nœuds se repliaient alors en silence. Mesuré dans l'application le 2026-12-12 : la réverbération rendait une IR générée de 2,4 s au lieu de la sienne de 0,5 s, le Sampler MIDI finissait « Terminé » sans un son, et l'Entrée PDF échouait sans message. Le code fait aussi retomber le classificateur sur son modèle intégré, puis sur l'heuristique, et le séparateur sur le MDX embarqué.
+    - Le Sampler personnalisé recevait un réglage « Chemin » que sa fiche ne déclare pas : l'ouverture le disait « réglage perdu », et ne relisait pas l'échantillon.
+    - « Rechargeable » disait deux choses dans `core/saisies.ts` : que l'ouverture relit le fichier, ce qui taisait sa perte à l'export, et que le paquet `.attic` l'emporte. Le PDF n'était ni l'un ni l'autre. Le modèle non plus, et le paquet se taisait sur son absence.
+  - **V1 : le nom et le chemin sont gardés, et relus.**
+    - `core/saisies.ts` déclare pour chaque genre son fichier, son nom et son chemin.
+    - Le projet écrit désormais `irNom`, `irChemin`, `pureDataNom`, `pureDataChemin`, `modeleNom`, `modeleChemin`, `pdfNom` et `midiChemin`.
+    - `ui/rechargerFichiers.ts` relit par genre et non plus par fiche, du chemin que `ui/fichiers-relus.ts` lui donne : le réglage « Chemin » des cinq fiches qui en ont un, ou le champ de chemin du genre pour les autres.
+    - Le geste de chargement pose le chemin au même endroit, et le Sampler personnalisé ne reçoit plus de « Chemin ». Un projet ancien qui en porte un le voit passer dans `audioChemin` à l'ouverture.
+  - **V2 : la performance d'une Capture MIDI est écrite à l'arrêt**, sous `prises/` du dossier de travail, comme la prise au micro (`changerCaptureMidi`, `ui/hooks/useChargementMedias.ts`).
+  - **V3 : l'ouverture et la reprise disent tout fichier non rendu.** Le rapport nomme le nœud, sa fiche et le chemin, ou le nom à défaut (`fichiersIntrouvables`, `ui/fichiers-relus.ts`).
+  - **V4 : plus de repli muet.** Un nœud qui nomme un fichier qu'il ne porte plus échoue, et l'erreur nomme ce fichier (`plugins/fichier-attendu.ts`). Huit fiches sont concernées : la réverbération, le classificateur, le séparateur, les deux Samplers, Pure Data, l'Entrée PDF et la Capture MIDI. La réverbération et les deux nœuds à modèle ont un bouton « Retirer », qui fait oublier le fichier et ramène à l'IR générée ou au modèle intégré. Un nœud qui n'a jamais eu de fichier garde son comportement.
+  - **V8 : les deux sens de « rechargeable » sont séparés**, en `fichier` et `dansLePaquet`, avec un garde. Le PDF part dans le paquet. Le modèle n'y part pas, et l'export le dit (« un modèle, que le paquet n'emporte pas »).
+  - **Vérifié dans l'application** (Electron sur `dist/`, profil jetable, hors ligne, fichiers posés par `DOM.setFileInputFiles` du CDP, clavier MIDI simulé dans la page) :
+    - Les neuf nœuds lancés, le projet exporté en `.json` (4 625 o) garde le nom et le chemin de l'IR, du modèle, des deux échantillons, du patch, du PDF et de la performance MIDI. Le Sampler personnalisé n'y a plus de « Chemin ».
+    - La performance MIDI est écrite à l'arrêt sous `prises/` (`prise-…-cm.mid`, 50 o) quand le dossier de travail est une racine accordée. Hors racine, le pont refuse, et le refus se dit.
+    - Rouvert dans la même fenêtre, le projet relit tout, sans rapport : la réverbération retrouve son IR de 0,5 s, le Sampler MIDI son `ech-2.wav`, Pure Data son patch, l'Entrée PDF son PDF, la Capture MIDI sa performance. Les neuf nœuds finissent « Terminé ».
+    - L'IR et le modèle déplacés, l'ouverture nomme les deux avec leur chemin. Le lancer fait échouer les deux nœuds sur un message qui nomme le fichier. « Retirer » ramène la réverbération à l'IR générée (2,4 s), et le classificateur à son comportement sans fichier.
+    - La page rechargée, le rapport de la séance reprise ne nomme plus que le modèle manquant.
+    - L'export `.attic` (5,1 Mo) dit « un modèle, que le paquet n'emporte pas : il ne reviendra que de son chemin sur ce disque : cg · modeleFichier · modele.onnx ». Le PDF et le modèle écartés du disque, le `.attic` rouvert ne nomme que le modèle : le PDF est revenu du paquet.
+    - Aucune erreur dans la page.
+  - **Les épreuves de l'inspecteur** `tests-e2e/inspecteur-echantillon-dans-application.spec.ts` et `tests-e2e/prise-midi-dans-application.spec.ts` passent sur le geste neuf de la Capture MIDI.
+  - **Tenu par** :
+    - `core/saisies.test.ts` : les fichiers relus, ceux du paquet, et le nom et le chemin conservés de chaque genre ;
+    - `ui/rechargerFichiers.test.ts` : chaque genre se relit de son chemin, et un garde compare les genres relus à la table ;
+    - `ui/fichiers-relus.test.ts` : le relevé des fichiers non rendus, la place du chemin, la migration du « Chemin » non déclaré, et un garde qui compare la table des fiches à « Chemin » au catalogue ;
+    - `plugins/fichier-attendu.test.ts` : les huit fiches échouent en nommant le fichier, avec autant de valeurs que de sorties ;
+    - `ui/prises.test.ts` : la performance MIDI s'écrit en `.mid` sous ses champs ;
+    - `ui/paquet/paquet.test.ts` : le modèle est un écart nommé du paquet.
+  - **Rouge sur l'ancien code** (code du lot défait, tests et modules neufs gardés) : 31 cas tombent. Ce sont les huit fiches du repli muet, les six relectures neuves, le garde des genres relus, l'écart du modèle dans le paquet, la performance MIDI et les cas de la table. Les sept cas de `ui/fichiers-relus.test.ts` tombent aussi, mais parce que le module lit la table neuve : ils ne prouvent rien de l'ancien comportement.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans rien sur les fichiers touchés ; passe complète, 1 072 fichiers et 15 695 cas verts, 10 fichiers et 49 cas sautés, en 701 s.
+
+- **LE FILM DE L'APPLICATION NE FAIT PLUS PERDRE SON NŒUD AU PROJET, ET IL FINIT TOUJOURS.** Décision D33-B de Fabien du 2026-12-13 : pendant un film, on écrit le graphe tel qu'il était au départ, et la fin du film ne peut plus rester suspendue.
+  - **Ce qui se passait.** Le film joue sur le vrai canevas : il cache les nœuds, retire le sien, efface les résultats et déplace la vue, puis rend le graphe à la fin. Mesuré dans Electron sur `dist/`, profil jetable, exemple « gammes au clavier » augmenté d'un nœud « Film de l'application », projet ouvert depuis un fichier, sans faute plantée :
+    - **Un film sans encombre**, dix secondes par nœud : la sauvegarde automatique passée 33 s après le départ écrivait le fichier sans le nœud du film (8 → 7 nœuds), et l'en-cours de même. Fermer l'application pendant le tournage aussi. À la relance, le nœud du film était perdu.
+    - **Échap pressé pendant l'attente de la première image** de la capture : le film ne finissait jamais, la fin attendant l'arrêt d'un enregistreur qui n'avait jamais démarré. Le canevas restait réduit à sa note, le nœud du film retiré, et aucun autre film ne pouvait partir. L'en-cours perdait le nœud en 5 s, puis la sauvegarde automatique et la fermeture l'écrivaient ainsi. Cette attente a duré de 62 à 87 ms sur la machine de mesure ; le code note des attentes de plusieurs secondes, et 3 s pour une fenêtre couverte par une autre.
+    - Échap pressé juste avant cette attente ne bloquait rien, mais l'enregistreur démarrait pour un film de 400 ms.
+    - Lu dans le code : une erreur entre le début du film et le tournage (la reprise de l'audio, la création de l'enregistreur) laissait le film marqué en cours, sans rien dire, et la capture d'écran ouverte, jusqu'au rechargement.
+  - **Le graphe mis de côté.** `ui/graphe-mis-de-cote.ts` garde, le temps du film, les nœuds, les arêtes et la vue du départ. Le contexte courant (`sauvegarderContexteCourant` de `hooks/useMetaComposants.ts`) et le projet (`buildExportData` de `hooks/usePersistance.ts`) les lisent à la place du canevas. Tout ce qui écrit le projet ou l'en-cours passe par eux : Ctrl+S, la sauvegarde automatique, la fermeture, le journal de séance et l'export. Le film rend la place une fois que le canevas a repris son graphe.
+  - **Le film finit toujours** (`ui/demo/useRealisateurDemo.tsx`).
+    - La fin n'attend l'enregistreur que s'il a démarré.
+    - L'attente de la première image voit un Échap déjà pressé, et l'enregistreur ne démarre pas.
+    - La prise de son et l'enregistreur se préparent dans `preparerPrise`. Un échec y referme le silence et la capture, libère le film, et le dit : « La capture de la fenêtre n'a pas pu démarrer. », suivi du message.
+  - **Les cas.**
+    - `ui/demo/film-sans-verrou.test.ts` (5 cas) rend le crochet du film avec des témoins à la place de la capture, de l'enregistreur, de la vidéo et de la prise de son. Échap après le départ de l'enregistreur sert de témoin. Puis : Échap pendant l'attente de la première image, suivi d'un second film ; Échap déjà pressé ; une préparation qui échoue, suivie d'un second film ; et le graphe mis de côté pendant le film.
+    - `ui/hooks/graphe-mis-de-cote.test.ts` (1 cas) rend ensemble `useMetaComposants` et `usePersistance`, comme App, sur un pont témoin qui tient un disque. Pendant un film, la sauvegarde automatique, Ctrl+S et l'en-cours gardent le nœud du film et la vue. Le même banc écrit le décor dès que le graphe est repris.
+  - **Vu rouge.** Six fautes plantées puis retirées, en deux tours pour qu'aucune n'en masque une autre.
+    - Premier tour : la fin attend toujours l'enregistreur ; l'attente ignore un Échap déjà pressé ; une préparation qui échoue lève sans rien refermer ; le contexte courant lit le canevas. 5 cas sur 6 tombent, chacun sous la sienne, et le témoin passe.
+    - Second tour : le film ne met rien de côté ; la vue écrite est celle du canevas. Les 2 cas visés tombent, et le témoin passe.
+    - Un premier essai du second tour avait fait tomber le témoin aussi. Le banc demandait le film avant que l'écoute du crochet soit posée, au premier montage à froid. Sans aucune attente après le montage, les cinq cas tombent avec la même signature. Le banc attend désormais que l'écoute soit posée ; quatre passes de suite sont vertes.
+  - **Vérifié dans l'application.** La même sonde, sur le `dist/` reconstruit après la correction, dans les mêmes conditions :
+    - Échap pendant l'attente de la première image : le film finit sans démarrer l'enregistreur. Moins d'une seconde après, les 8 nœuds sont rendus, nœud du film compris, et un autre film peut partir. Le fichier ne change pas pendant les 45 s qui suivent, ni à la fermeture ; la relance rend les 8 nœuds.
+    - Un film sans encombre, dix secondes par nœud : pendant le tournage, le canevas montre le décor (7 nœuds), mais l'en-cours garde les 8. Le fichier ne change pas pendant 45 s de tournage, ni quand l'application est fermée en plein film ; la relance rend les 8 nœuds, nœud du film compris.
+    - Échap après le départ de l'enregistreur, en témoin : le film finit et le graphe revient, comme avant.
+  - **Vérifié dans l'ordre.** `npx tsc -b` passe : il avait refusé un paramètre-propriété de classe dans le banc, interdit par `erasableSyntaxOnly`. `npx oxlint` ne relève rien dans les fichiers touchés. vitest sur `src/ui`, `src/vues-domaine`, `src/docs` et les deux tests d'`i18n` : 205 fichiers, dont 204 verts et 1 sauté, et 2 529 cas, dont 2 522 verts et 7 sautés, en 114 s. Après la correction du banc pour `tsc`, ses deux fichiers et la garde du compte des lignes repassent (26 cas). `npm run changelog:essai` lit ce fragment.
+  - **Ce qui reste.**
+    - Un film qui échoue en cours de tournage ne le dit qu'à la console, comme avant.
+    - Lu, non mesuré : un projet ou un exemple ouvert pendant un film est remplacé, à la fin, par le graphe d'avant le film, comme avant. Désormais, c'est aussi ce graphe qui s'écrit pendant le film.
+    - Deux clics rapprochés sur « Filmer l'application » peuvent ouvrir deux captures avant que le premier film ne se marque en cours, comme avant.
+
+- **CE QUE LÈVE UN GESTE DE NŒUD SE DIT À SA PLACE, ET NE FAIT PLUS TOMBER L'ÉCRAN ENTIER.** Décision D5-B de Fabien du 2026-12-13, la suite de D1-A et D2-A (PR #644) pour les gestes des nœuds.
+  - **Ce qui se passait, mesuré dans l'application** le 2026-12-13 sur `master` (page Vite de l'arbre, exemple « gammes au clavier », 7 nœuds, deux fautes plantées puis retirées).
+    - ↺ dont le gestionnaire lève : l'erreur n'allait qu'à la console, en « Uncaught ». Rien à l'écran, et le geste semblait n'avoir rien fait.
+    - × dont la mise à jour passée à `setNodes` lève : elle s'exécute dans le rendu d'`Atelier`, sous aucune frontière locale, et la frontière globale remplaçait l'écran entier. « Réessayer » rendait les 7 nœuds, mais le même geste refait faisait retomber l'application en proposant « Ouvrir sans le graphe en cours », dont le texte accusait le graphe, qui n'y était pour rien.
+  - **La correction.**
+    - `ui/gestes-noeud.ts` : `useGestes` rend des gestes tenus (`tenirGeste`). Ce qui lève se dit dans le composant qui a appelé le geste, sous sa frontière : le nœud, la vue ou l'inspecteur. Chaque geste garde son identité d'un rendu à l'autre, et rend ce que le geste rend, l'écrivain d'une prise au fil compris.
+    - `ui/App.tsx` : `setNodes`, `setEdges` et `setSel` sont tenus (`tenirMiseAJour`) dès leur création, pour tous les crochets qui les reçoivent. Une mise à jour qui lève laisse l'état d'avant elle, et son erreur se dit à la place du canevas, par un relais posé sous sa frontière (`useRelais` et `RelaisDeChute`, `ui/gestes-tenus.ts`). La barre d'outils, le catalogue, la barre des métas, l'inspecteur et le graphe restent. Le canevas déjà tombé, la suivante est dite dans la console, sous la marque du journal.
+    - `ui/gestes-tenus.ts` : `useRelance` rend la même fonction d'un rendu à l'autre, et `tenirGeste` rend ce que le geste rend.
+  - **Vu rouge.** Trois fautes plantées puis retirées font tomber 7 des 11 cas de `ui/gestes-des-noeuds-tenus.test.ts` :
+    - `useGestes` rendu au contexte nu, comme avant : l'erreur de ↺ et celle de la vue vont à la fenêtre, en « Uncaught » ;
+    - le relais jamais posé : le canevas ne dit pas la mise à jour qui lève ;
+    - `setNodes` nu donné au moteur : la garde de forme d'`App.tsx` le refuse.
+  - **Vérifié dans l'application**, sur la page Vite de l'arbre servie sur un port à part, avec les deux mêmes fautes plantées puis retirées.
+    - ↺ qui lève : le nœud dit « Ce nœud ne peut pas s'afficher. » et le message de la faute. Rien ne va à la fenêtre, les 6 autres nœuds restent, et son « Réessayer » le relève.
+    - × dont la mise à jour lève : seul le canevas est remplacé, par « Le canevas a levé une erreur. ». L'en-cours garde ses 7 nœuds, et la marque de D3-C n'est pas posée.
+    - Après « Réessayer », les 7 nœuds reviennent. Le même geste refait ne fait retomber que le canevas, et ne propose rien sur le graphe. Après un second « Réessayer », un × sain supprime son nœud, et un clic en montre un autre dans l'inspecteur.
+    - La console ne porte que trois lignes marquées, une pour le nœud et une par chute du canevas.
+  - **Vérifié dans l'ordre.** `npx tsc -b` passe. `npx oxlint` ne relève rien dans les fichiers touchés. vitest sur `src/ui`, `src/vues-domaine` et `src/docs` : 193 fichiers, dont 192 verts et 1 sauté, et 2 438 cas, dont 2 431 verts et 7 sautés, en 102 s. `npm run changelog:essai` lit ce fragment.
+  - **Ce qui reste.**
+    - Les textes des replis ont été écrits pour un rendu qui lève : un geste qui lève dans un nœud y dit « Ce nœud ne peut pas s'afficher. », et dans une vue « L'affichage de ce nœud a levé une erreur. ».
+    - Les mises à jour qu'un nœud ou une vue passe au `setNodes` de React Flow lui-même (`useReactFlow` : le texte d'une note, le repli, la taille, dans `AtelierNode` et six fichiers de `src/vues-domaine`) ne passent pas par `Atelier`. Elles s'exécutent dans le `BatchProvider` de React Flow, au-dessus d'`Atelier` d'après la pile des composants lue dans la console : lu, non mesuré.
+    - Ce qui lève après le premier `await` d'une promesse qu'un geste lance n'est pas tenu. Les gestes eux-mêmes sont tous synchrones.
+    - Le × tombé a déjà remis le nœud à zéro et pris un instantané d'historique avant la mise à jour qui lève : l'état d'avant vaut pour le graphe, non pour ses résultats. Lu dans `supprimerNoeud`, comme avant ce changement.
+
+- **LE NOM D'EXPORT TAPÉ APRÈS UN RUN EST GARDÉ, UN PROJET PURE DATA D'AVANT NOMME SON PATCH, ET AUCUNE VUE N'ÉCRIT PLUS SUR LES DONNÉES DU NŒUD.** Décisions H1, H2 et H3 de Fabien du 2026-12-13 (« Les recommandées »). Ce sont trois des points restés hors des lots de la prise au micro (PR #632, #646, #649).
+  - **Ce qui se passait.**
+    - Sur une Sortie audio, la vue d'export écrivait le nom sur `data`, qui est, après un run, une copie fusionnée avec le résultat. Mesuré dans l'application le 2026-12-13 : « apres-run », tapé après un run, était proposé par 💾 dans l'instant ; le projet exporté gardait « avant-run », et la séance reprise le reproposait.
+    - Un projet Pure Data enregistré avant le 2026-12-13 ne garde de son patch que le réglage « Patch » (`synth.pd@1797120000000`). Rouvert, le rapport d'ouverture n'en disait rien, et le lancer répondait « Aucun patch Pure Data chargé. ».
+    - C'était la troisième vue mesurée qui écrivait sur `data`, après celles du patch Pure Data et du modèle `.onnx` le 2026-12-12. Rien ne l'interdisait.
+  - **H1 : le nom d'export passe par un geste**, `onChangerNomFichier` de `ui/gestes-noeud.ts`, que `App.tsx` pose sur le graphe par `setNodes`. Le nom n'entre dans aucun calcul : le nœud n'est ni remis à zéro ni relancé.
+  - **H2 : un composant n'écrit pas sur `data`.** C'est la règle 4 du contrat de nœud (`AGENTS.md`). `scripts/contrat-noeud.mjs` relève toute écriture dans un `.tsx` modifié : affectation, même composée ou imbriquée, indice, `delete`, `Object.assign`. Il la nomme, une fois par relevé. `scripts/contrat-noeud.test.ts` tient tout `src/` à zéro. Les pixels d'une `ImageData` (`img.data[o] = r`) ne sont pas des données de nœud, et le relevé les laisse.
+  - **H3 : sans nom gardé, le réglage qui nommait le fichier en tient lieu**, et `core/fichier-nomme.ts` en ôte la date qui sert au cache. Le cœur ne nomme aucune fiche : c'est le domaine qui le lui donne. L'exécuteur Pure Data passe son « Patch » à `fichierManquant`, et `ui/fichiers-relus.ts` tient la table `NOMS_AU_REGLAGE`, comme `FICHES_AU_CHEMIN`. Le rapport d'ouverture, celui de la séance reprise et l'erreur du lancer nomment donc `synth.pd`. Un « Patch » d'une autre fiche ne désigne pas un patch.
+  - **Vérifié dans l'application** (Electron sur `dist/`, profil jetable, hors ligne) :
+    - Sur une Sortie audio, « avant-run » est tapé avant un lancement, puis « apres-run » après. Le `.json` exporté garde « apres-run », et la sortie reste « Terminé » : la frappe ne l'a ni remise à zéro ni relancée.
+    - La séance reprise puis relancée, 💾 propose « apres-run ».
+    - Un projet Pure Data écrit comme avant le 2026-12-13 (`Patch: "synth.pd@1797120000000"`, sans `pureDataNom`) s'ouvre sur un rapport qui nomme « pd (pure-data) · synth.pd ». Le lancer échoue sur « Fichier introuvable : synth.pd ». La séance reprise le nomme aussi.
+    - Aucune erreur dans la page.
+  - **Tenu par** :
+    - `vues-domaine/vue-export-nom.test.ts` : le nom tapé part par le geste, sur des données gelées ;
+    - `scripts/contrat-noeud.test.ts` : les formes d'écriture relevées, aucune dans `src/`, et le crochet qui parle devant une vue plantée ;
+    - `plugins/fichier-attendu.test.ts` et `ui/fichiers-relus.test.ts` : l'erreur et le rapport nomment le patch d'après le seul réglage, et un garde vérifie que chaque réglage de la table est déclaré par sa fiche ;
+    - `docs/frontiere-identifiants.test.ts`, qui a refusé une première version où `core/saisies.ts` nommait la fiche `pure-data`.
+    - Sur l'ancien code, cinq cas des quatre fichiers neufs ou complétés sont rouges.
+
+- **UN OUTIL GARDE LES FICHIERS DE SES SOUS-NŒUDS : l'ouverture et la reprise les relisent, le rapport nomme ceux qui manquent, et le paquet `.attic` les emporte.** Décisions H4 et H5 de Fabien du 2026-12-13 (« Les recommandées »), puis, pour le format du paquet, « Format 2 avec outil ». Ce sont les deux derniers points restés hors des lots de la prise au micro (PR #632, #646, #649, puis #652 pour H1 à H3).
+  - **Ce qui se passait**, mesuré dans l'application le 2026-12-13 :
+    - Une entrée audio et une réverbération étaient groupées en outil. Dans la séance, tout finissait « Terminé ». Après une reprise comme après une réouverture, l'outil échouait sur « Branche sans résultat : entree-audio », et aucun rapport ne paraissait.
+    - Un oscillateur et une réverbération chargée d'une IR de 0,5 s étaient groupés. Après une reprise puis un dégroupement, la réverbération rendait une IR générée de 2,4 s, sans rien dire.
+    - La définition d'un outil, écrite par `serialiserMeta`, ne gardait d'un sous-nœud que le nom d'un son, d'un MIDI, d'une image ou d'un SVG. Elle ne gardait aucun chemin, ni l'IR, le patch, le modèle, le PDF ou la prise. Rien ne relisait les sous-nœuds, et le paquet n'emportait que les fichiers des nœuds du canevas.
+  - **H4 : un outil garde de chaque sous-nœud ce que le projet garde d'un nœud**, `CHAMPS_ENREGISTRES` de `core/saisies.ts`, au lieu d'une liste écrite à la main dans `ui/metasLocaux.ts`. Cela couvre le nom et le chemin de chaque fichier, mais aussi le nom donné au nœud, sa couleur, la mélodie jouée au clavier, les coupes d'un montage et le chemin d'un SFZ. Le fichier lui-même reste dehors, comme pour un nœud.
+    - `ui/outils-relus.ts` relit, à l'ouverture et à la reprise, les fichiers des sous-nœuds des outils que le graphe emploie, imbriqués compris. Il les pose dans la définition de l'outil, sans adresse `blob:`.
+    - `fichiersIntrouvables` descend dans les outils : « noeud-1 › r2 (reverbe-convolution) · chemin ». Le premier identifiant est le nœud de l'outil sur le canevas, le second le sous-nœud dans sa définition.
+  - **H5 : le paquet emporte aussi les fichiers des sous-nœuds**, sous les règles des nœuds du canevas : le PDF part, le modèle non. Un modèle laissé dehors se dit à l'export : « Groupe 1 › cg · modeleFichier · modele.onnx ».
+    - C'est un changement de ce que le paquet porte, donc le **format 2** (règle du 2026-11-16). `donnees.json` y gagne la clé `outils`.
+    - Un paquet ne passe au format 2 que s'il emporte un tel fichier. Sans outil, il reste au format 1, octet pour octet, et une version d'Attic d'avant le lit encore. Une version d'avant refuse un paquet au format 2, au lieu d'en perdre les fichiers en silence.
+    - À l'ouverture, ce que le paquet porte passe avant le disque.
+  - **Vérifié dans l'application** (Electron sur `dist/`, profil jetable, hors ligne) : un oscillateur et une réverbération à IR de 0,5 s, groupés en « Groupe 1 » devant un point d'écoute.
+    - La bibliothèque des outils (`localStorage`) et le `.json` exporté gardent `irNom` et `irChemin` du sous-nœud.
+    - La séance reprise : l'outil finit « Terminé », sans rapport. Dégroupé puis relancé, la réverbération dit « IR : 0.5 s ». Avant, elle disait 2,4 s.
+    - L'IR ôtée du disque, la séance reprise nomme « noeud-1 › r2 (reverbe-convolution) · …\ir.wav », et l'outil lancé échoue au lieu de rendre une IR générée. Le `.json` rouvert sans l'IR la nomme aussi.
+    - Le paquet exporté est au format 2 et porte l'IR (44 144 octets). Rouvert, l'IR toujours ôtée du disque, il s'ouvre sans rapport. Dégroupé puis relancé, la réverbération dit « IR : 0.5 s ».
+    - Un classificateur groupé avec son modèle : l'export dit l'écart du modèle, et le paquet reste au format 1.
+    - Aucune erreur dans la page.
+  - **Vu en passant, non corrigé** : un outil qui échoue faute d'un fichier dit « Branche sans résultat : reverbe-convolution », et non le message de son sous-nœud, qui nomme le fichier.
+  - **Tenu par** :
+    - `ui/metasLocaux.test.ts` : un sous-nœud garde exactement `CHAMPS_ENREGISTRES` ;
+    - `ui/outils-relus.test.ts` : le trajet réel, de `serialiserMeta` à JSON puis à la relecture, la place du paquet, les outils imbriqués et les outils non employés ;
+    - `ui/fichiers-relus.test.ts` : le rapport par outil, à chaque niveau, une fois par chemin ;
+    - `ui/paquet/format-v2.test.ts` et son témoin versionné `temoin-format-v2.attic` ; `ui/paquet/format-v1.test.ts` garde ses deux sens ; `ui/paquet/import-paquet.test.ts` ouvre un format 2 ; `ui/paquet/paquet.test.ts` refuse un format 2 sans ses outils.
+    - Sur l'ancien code, quatre cas de H4 et sept de H5 sont rouges.
+
+- **CE QUE LÈVE UN GESTE DE L'INSPECTEUR SE DIT DANS SON PANNEAU, ET UNE MISE À JOUR QUI LÈVE NE REMPLACE PLUS L'ÉCRAN ENTIER.** Décisions D1-A et D2-A de Fabien du 2026-12-12, restées ouvertes après la PR #619.
+  - **Ce qui se passait, mesuré dans l'application** (une page Vite servie par l'arbre de travail, l'exemple « Un synthé et sa bulle d'effets » semé). Une levée plantée dans le gestionnaire « Réinitialiser » de l'inspecteur n'allait qu'à la console, en « Uncaught » : le panneau n'en disait rien, et le geste semblait n'avoir rien fait. Une levée plantée dans la mise à jour que l'inspecteur passe à `setSel`, quand on tire la glissière de « Sortie audio », remplaçait l'écran entier par la frontière globale : la pile montre cette mise à jour exécutée dans le rendu d'`Atelier`, qui tient l'état, et non dans celui de l'inspecteur.
+  - **La correction** (`ui/gestes-tenus.ts`, `ui/InspecteurDuCanevas.tsx`). Chaque gestionnaire que l'inspecteur reçoit passe par `tenirGeste`, et ses `setNodes` et `setSel` par `tenirMiseAJour`. Une erreur est rendue au rendu d'`InspecteurRelie` par `useRelance`, qui la lève là, sous la frontière intérieure : le panneau la dit, sa poignée reste, et sélectionner un autre nœud ou « Réessayer » le relève. Une mise à jour qui lève rend l'état d'avant elle. React peut l'appeler plusieurs fois, et l'exécute dans le rendu d'un autre composant, où changer l'état de l'inspecteur est refusé : son erreur ne part qu'une fois, à la microtâche suivante.
+  - **Seule la mise à jour qui lève est perdue.** Un réglage changé passe d'abord par `changerReglage`, le chemin du nœud, qui l'applique au graphe ; c'est la recopie de la sélection qui suit qui est abandonnée. Mesuré : la glissière reste à la valeur tirée.
+  - **Vu rouge sur le code d'avant.** Le test neuf `ui/inspecteur-gestes-tenus.test.ts` monte un atelier réduit, qui tient le graphe et la sélection dans son état comme `Atelier`, sous la vraie `ErreurBoundary`. Ses trois cas, un gestionnaire qui lève, une mise à jour de `setNodes` qui lève sur le nom d'un échantillon chargé et une mise à jour de `setSel` qui lève en recopiant la sélection, tombent tous sur l'inspecteur d'avant : le panneau ne dit pas l'erreur du geste, puis deux fois « la frontière globale a remplacé l'écran ». `ui/gestes-tenus.test.ts` tient ce qu'un rendu ne montre pas : une mise à jour appelée trois fois ne dit son erreur qu'une fois, et pas pendant le rendu. Retirer la garde « une fois », puis le report à la microtâche, fait tomber chacun son cas.
+  - **Vérifié dans l'application**, même page, mêmes fautes plantées puis retirées. La levée du gestionnaire se dit dans le panneau, sans « Uncaught » ; la mise à jour fautive, exécutée dans le rendu d'`Atelier`, est tenue par la frontière de l'inspecteur : les cinq nœuds, la barre et la palette restent, avec une ligne `[attic:frontiere]` par chute et aucun avertissement de React. Sélectionner Courbe relève le panneau. Sans faute, cinq sélections, un réglage tiré de 100 à 55 et « Réinitialiser » se font sans chute. `tests-e2e/inspecteur-echantillon-dans-application.spec.ts` et `tests-e2e/prise-midi-dans-application.spec.ts`, qui passent par les `setNodes` tenus, sont verts contre cette page.
+  - **Vérifié dans l'ordre.** `npx tsc -b` passe. `npx oxlint` ne relève rien dans les fichiers touchés. La passe complète de vitest, sur `master` dd8e1464 plus ce changement : 1 077 fichiers, dont 1 067 verts et 10 sautés, et 15 697 cas, dont 15 648 verts et 49 sautés, aucun rouge, en 684 s. `npm run changelog:essai` lit ce fragment.
+  - **Ce qui reste, et n'est pas traité ici.** Les gestes d'`Atelier` que l'inspecteur appelle, `changerReglage`, `supprimerNoeud`, `reinitialiserNoeud` et la prise de `ui/hooks/useChargementMedias.ts`, servent aussi aux nœuds : ce qu'ils lèvent dans l'appel est tenu, mais leurs propres mises à jour ne sont pas enveloppées, et une levée y va encore à la frontière globale. Ce que les gestionnaires écrits dans `Inspector.tsx` lèvent avant d'appeler ceux de l'inspecteur va toujours à la console, comme une promesse rejetée ou un minuteur. La décision D3, le rendu propre d'`Atelier`, reste ouverte.
+
+- **UNE CHUTE QUI REVIENT APRÈS « RÉESSAYER » OFFRE D'OUVRIR L'APPLICATION SANS LE GRAPHE EN COURS, QUI EST MIS DE CÔTÉ DANS UN FICHIER.** Décision D3-C de Fabien du 2026-12-13, sur le rendu propre d'`Atelier` (D3), laissé ouvert par les PR #619 et #644.
+  - **Ce qui se passait, mesuré dans l'application** (une page Vite servie par l'arbre de travail). Une faute plantée fait lever le rendu d'`Atelier` quand le graphe contient un nœud donné, et ce graphe est semé en en-cours. L'application tombe dès le lancement dans la frontière globale. « Réessayer », qui recharge la page (D10-A), relit le même en-cours et retombe, avec ce seul bouton. Rien ne permettait d'en sortir, sauf à vider le stockage à la main. Le rendu d'`Atelier` calcule 69 choses hors de toute frontière locale, relevées par `ui/frontieres-posees.test.ts` : 66 crochets et 3 calculs directs. Son exemption reste, comme le veut D12-A.
+  - **La correction** (`ui/sans-le-graphe.ts`, neuf ; `ui/ErreurBoundary.tsx`). La frontière globale note sa chute dans le `sessionStorage` de la fenêtre, qui survit au rechargement. La page suivante relève la marque et l'efface, une fois par chargement, puisque `StrictMode` construit deux fois la frontière. Si elle tombe à son tour, la frontière offre en plus « Ouvrir sans le graphe en cours », avec une ligne qui dit ce qu'il fait.
+    - Le bouton enregistre d'abord ce que le rechargement relirait dans un fichier `attic-mis-de-cote-AAAA-MM-JJ.json` : par le dialogue d'enregistrement dans Electron (`fichier:sauvegarder`), par un téléchargement en mode web. Il efface ensuite l'en-cours et le fichier courant de la fenêtre, puis recharge.
+    - Un dialogue fermé n'efface rien. L'en-cours partagé n'est effacé que si c'est lui que la fenêtre relit : signé d'une autre fenêtre, il reste.
+    - Le fichier courant est oublié pour que la sauvegarde automatique n'écrive pas un canevas vide dans le projet, qui reste sur le disque tel qu'il a été enregistré.
+  - **Le fichier se relit par « Importer un projet », arêtes comprises** (`ui/hooks/useImportProjet.ts`). L'en-cours ne garde de ses arêtes que leurs deux bouts : réimporté, il rendait les trois arêtes de l'exemple sous le type par défaut de React Flow, sans couleur, mesuré. Une arête sans type reçoit désormais à l'import le type du canevas et la couleur de son port, comme à la reprise de séance. Une arête qui porte son type, celle de tout projet qu'Attic écrit, reste telle quelle. Les 35 exemples livrés n'ont aucune arête sans type, compté.
+  - **Vu rouge sur le code d'avant.** Les trois cas neufs de `ui/ErreurBoundary.test.ts` tombent sur la frontière d'avant : la chute n'y est pas notée, et la chute revenue n'offre pas d'issue. Le cas neuf de `ui/hooks/import-aretes-sans-type.test.ts` tombe sur l'import d'avant. `ui/sans-le-graphe.test.ts` (7 cas) tient ce qui part dans le fichier et ce qui est effacé. Cinq défauts plantés un à un y font chacun tomber un cas : effacer toujours l'en-cours partagé, garder le fichier courant, relever la marque à chaque appel, effacer la copie de la fenêtre ou l'en-cours partagé quand le dialogue est fermé. Le cas du dialogue fermé laissait d'abord passer ces deux derniers, faute d'une copie de la fenêtre à effacer : il en a une désormais.
+  - **Vérifié dans l'application**, même page, faute plantée puis retirée, sur un en-cours écrit par le journal de session (signé, daté).
+    - Première chute : « Réessayer » seul, et la marque posée. « Réessayer » : la chute revient, avec « Ouvrir sans le graphe en cours » et sa ligne.
+    - Le bouton : un téléchargement `attic-mis-de-cote-2026-12-13.json` de 6 808 octets, la taille de l'en-cours relu, puis l'application rouverte sur un canevas vide, faute toujours allumée, sans en-cours ni fichier courant.
+    - Ce texte réimporté par « Importer un projet », faute éteinte : les 5 nœuds, les 3 arêtes avec le type et les couleurs de la reprise de séance, et le réglage de Courbe tiré à 64 avant la chute.
+    - Sans faute, un rechargement reprend le graphe, sans chute ni issue offerte.
+    - `tests-e2e/format-projet.spec.ts` et `tests-e2e/ouverture-sans-reecriture.spec.ts`, contre cette page : 3 cas verts, et 4 sautés, qui demandent un build d'Electron.
+  - **Vérifié dans l'ordre.** `npx tsc -b` passe. `npx oxlint` ne relève rien dans les fichiers touchés. La passe complète de vitest, sur `master` adecb63b plus ce changement : 1 088 fichiers, dont 1 078 verts et 10 sautés, et 15 761 cas, dont 15 712 verts et 49 sautés, aucun rouge, en 643 s. Reporté sur `master` 9aa914d4, dont la PR #649 touche aussi l'import : `tsc` et `oxlint` repassés, et les cas de `ui/hooks`, de la frontière, de `fenetre`, des fichiers relus et de `src/docs` relancés, 1 180 verts et 7 sautés. `npm run changelog:essai` lit ce fragment.
+  - **Ce qui reste.** Le chemin d'Electron, par le dialogue d'enregistrement, n'est éprouvé que par les cas, avec un pont simulé. Le fichier mis de côté est l'en-cours tel quel : il n'emporte pas les méta-composants personnels du graphe, que garde la bibliothèque de la machine. Une fenêtre fermée après une chute perd sa marque avec son `sessionStorage` (lu, non mesuré dans Electron) : rouverte, elle tombe une fois de plus avant d'offrir l'issue. Les 66 crochets d'`Atelier` restent hors de toute frontière locale (D12-A).
+
+- **LA BASE DES JOURNAUX DE PASSE RATTRAPE MASTER, SUR SIX EXEMPLES.** Demande de Fabien du 2026-12-13 (« Oui, réinscris »). Sur master, `npm run test:journal-de-passe` tombait sur 18 des 87 scénarios, dans sept exemples : deux commits avaient changé ce qu'une passe écrit sans réécrire la base, qui ne tourne pas en intégration continue.
+  - **Le message du Point d'écoute séquence** (10cd81fd, la transposition au centième, décision D7) : « N hauteurs arrondies dans le MIDI » est devenu « N hauteurs hors du demi-ton, par le pitch bend dans le MIDI », suivi du compte des notes qu'une molette partagée déplace, et « aucune hauteur arrondie » est devenu « toutes les hauteurs sur un demi-ton ». C'est le seul écart de quatre exemples : `canon-de-proportions` (4 lignes), `cercle-des-gammes` (3), `compositeur-sur-une-pulsion` (2) et `patch-openmusic` (8, sur « ecoute » et « rendu1 »).
+  - **Les nœuds que pose « Composer à la SoundHelix »** portent dans leur identifiant l'empreinte du graphe demandé (`audio/compositeur-ecriture.ts`). La salle que 571b0f55 pose sur le point d'écoute MIDI, « Taille de la salle » 50 et « Durée de la réverbe » 2, change cette empreinte sans changer le son : `bb85bb20` devient `1d3c6e71` dans `composer-un-tango` (206 lignes), `85dabc55` devient `5e34ae00` dans `un-tango-a-deux-sons-compose` (340 lignes). L'empreinte ramenée à un jeton, leurs six scénarios sont identiques ligne pour ligne. Une sonde vitest qui lance la fiche rend les deux anciennes signatures au parent de 571b0f55, et les deux neuves sur 571b0f55.
+  - **`deux-corpus-trois-harmonisations` n'est pas réinscrit.** Sur master, il est identique sur ses trois scénarios, et son établissement redonne la base à l'octet. L'écart relevé, aux rangs 7, 28 et 29 avec 1 046 lignes au lieu de 1 003, se reproduit exactement sans `oonx/corpus-chorals-bach-dcml-*.json` ni `magenta/coconet_bach`, que git ne suit pas.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur ; passe complète en 522 s, 1 115 fichiers et 15 997 cas, un seul échec, propre à l'arbre de session (`scripts/arbre-des-dependances.test.ts`, le `path.txt` d'Electron absent de son `node_modules`) ; chaque exemple réinscrit seul par `EXEMPLE=` sur master à la PR 664, stable sur trois passes, et identique à son établissement sur master à la PR 661 ; 563 lignes changent, toutes au même rang, et les 23 autres exemples restent intacts ; `src/docs/indices-moteur.test.ts` vert ; le journal entier relu sans écrire, 87 scénarios identiques sur 87, aucune écriture sur l'instantané, une fois sur master à la PR 664 (42,5 min), puis sur master à la PR 668 (49,6 min).
+
+- **UN PROJET QUI NOMME UN SON DE PLUS DE 1,6 GO NE FAIT PLUS PLANTER LA PAGE À CHAQUE OUVERTURE, ET UNE SÉANCE QUI LA TUE DEUX FOIS DE SUITE EN RELISANT SES FICHIERS SE ROUVRE SANS EUX.** Décision D23-C′ de Fabien, le 2026-12-13 : A′ et B.
+  - **Ce qui se passait.** Mesuré dans Electron 43, sur un profil jetable.
+    - Une séance qui nommait un WAV de 2,07 Go (6 canaux, 48 kHz, une heure) faisait planter la page à sa reprise, 7 à 9 s après chaque chargement, code −2147483645. « Recharger » la refaisait planter, cinq fois de suite, et relancer Attic aussi. Un WAV de 1,27 Go se rouvrait. Rien dans l'application ne permettait de rouvrir la séance autrement.
+    - Le transfert du fichier n'était pas en cause : 2,07 Go passent du principal à la page en 4,8 s. C'est l'adresse `data:` que le pont fabriquait en plus, pour tout son lu par `lireFichierAudio`. `FileReader.readAsDataURL` la rend jusqu'à 536 870 888 caractères, la plus longue chaîne de V8 (536 870 881 rendus, 536 870 889 non), soit un fichier de 402 Mo ; au-delà, une chaîne vide, sans erreur (800 Mo, 1,5 Go, 1,60 Go) ; à 1,62 Go et 1,7 Go, la page plante.
+    - La relecture d'une séance ne se sert de cette adresse que pour le type du son, qu'elle tire aussi de l'extension.
+  - **La correction.**
+    - A′ : passé la borne, le pont ne fabrique plus l'adresse (`electron/preload.cjs`). Elle reste vide, comme elle l'était déjà de 402 Mo à 1,6 Go, et les octets sont rendus. Rien ne change pour un son plus petit.
+    - B : la reprise de la séance pose une marque dans `localStorage` avant de relire ses fichiers, et l'ôte après (`ui/ouverture-gardee.ts`, appelée par `useEnCours`). La trouver au chargement suivant, c'est savoir que la page est morte pendant la relecture. Après deux morts de suite, la séance se rouvre sans relire ses fichiers, ni ceux des sous-nœuds de ses outils (`relireLesOutils`), et le dit : « Attic s'est arrêté 2 fois de suite en rouvrant cette séance, pendant la relecture de ses fichiers. Il l'a rouverte sans les relire. », puis chaque fichier sauté par son nœud et son chemin, celui d'un outil sous la forme « Salle › ea (entree-audio) · chemin ». Les nœuds gardent leurs chemins, et l'ouverture suivante les relit. Une fermeture pendant la relecture n'est pas une mort : `pagehide` ôte la marque.
+    - Les messages sont en français et en anglais.
+  - **Tenu par** 22 cas : 6 dans `electron/preload-adresse-data.test.ts` (le pont chargé sur un faux « electron », les deux points mesurés, la borne, l'en-tête du type, le fichier mesuré), 10 dans `ui/ouverture-gardee.test.ts` (la marque et le rapport), 6 dans `ui/hooks/reprise-sous-garde.test.ts` (la reprise par `useEnCours`, une mort y étant une relecture qui ne revient jamais, les outils compris).
+    - Défauts plantés, chacun rouge sur son cas : la garde du pont retirée ; la borne exclue ; le type ignoré dans la longueur ; le secours qui relit quand même ; le secours qui dit les fichiers introuvables ; la relecture qui ignore son option ; la marque dans `sessionStorage` ; la fermeture non écoutée ; l'écoute de la fermeture laissée après la relecture ; le secours qui garde la marque ; les morts qui ne s'additionnent pas ; le secours qui relit les outils ; le secours qui tait les fichiers des outils.
+  - **Vérifié dans l'application**, Electron sur un profil jetable, page reconstruite.
+    - A′ : la séance qui nomme le WAV de 2,07 Go se rouvre sans une mort. L'« Entrée audio » montre `six-1h.wav` et un lecteur de 1:00:00, et son calcul se termine (204,64 s).
+    - B au rechargement, l'ancien pont planté : deux morts de suite (13:55:26 et 13:55:53), chacune rechargée ; le troisième chargement rouvre la séance sans relire le fichier, dit le message ci-dessus avec `gros (entree-audio) · …\six-1h.wav`, et la page vit.
+    - B à la relance, l'ancien pont toujours planté : une mort au lancement, Attic tué par son identifiant de processus, relancé ; une seconde mort au lancement ; le rechargement rouvre la séance sans le fichier, avec le même message, et la page vit.
+    - Rejoué après le report sur master (relecture des outils de la PR #659) : la séance au WAV de 2,07 Go se rouvre sans une mort et son calcul se termine (109,18 s) ; l'ancien pont planté, deux morts de suite puis le secours, avec le même message.
+  - `npx tsc -b` est vert, `npx oxlint` sans erreur ni avertissement dans les fichiers touchés, et la passe complète de vitest est verte sur la base reportée (1 101 fichiers, 15 887 cas).
+  - **Pas changé.**
+    - Les autres lecteurs de `lireFichierAudio` (l'explorateur, les collections, l'algèbre musicale, le clavier SFZ) reçoivent une adresse vide au-delà de 402 Mo, comme ils la recevaient déjà jusqu'à 1,6 Go ; au-delà, ils ne font plus planter la page.
+    - Seule la reprise de la séance est gardée. L'ouverture d'un fichier de projet et le collage ne bouclent pas : une mort pendant eux laisse l'en-cours d'avant (lu, non mesuré).
+    - Une mort après la relecture, à l'affichage ou au calcul, ne compte pas. Deux fenêtres qui reprendraient une séance ensemble partageraient la marque (non mesuré).
+
+- **LA CAPTURE MIDI S'OUVRE DE NOUVEAU DANS L'APPLICATION.** Electron 43 nomme `midiSysex` la demande
+  d'un simple `requestMIDIAccess()`. La liste des permissions n'accordait que `midi`, si bien que
+  l'inspecteur de la « Capture MIDI » affichait « MIDI non disponible : … accès refusé ». Mesuré le
+  2026-12-13 dans l'application construite. `midiSysex` rejoint la liste, pour le seul cadre principal
+  d'une page de l'application (voir l'entrée de sécurité). `prise-midi-dans-application.spec.ts`
+  simule l'accès MIDI dans un navigateur, et ne pouvait pas le voir.
+
+- **L'EXTRACTION D'UN MODÈLE NE FIGE PLUS LA FENÊTRE, ET UN PROCESSUS PRINCIPAL OCCUPÉ SE DIT À L'ÉCRAN ET S'ÉCRIT AU JOURNAL.** Décisions de Fabien du 2026-12-13 : D30-A, D31-A, D32-B.
+  - **Ce qui se passait.** Mesuré dans Electron 43, sur un profil jetable.
+    - Le principal tenu occupé par une boucle : Windows a dit la fenêtre « ne répond pas » 5 s après le début, et ce jusqu'à la fin ; chaque appel de la page au principal a attendu la fin du blocage (29,9 s sur 30 s). La page, elle, a continué de calculer et de peindre : un compteur posé dans la page a avancé à l'écran pendant le blocage.
+    - Tenu 90 s, le processus a survécu, et rien n'en est resté au journal des plantages.
+    - La cause réelle la plus longue : l'extraction des modèles livrés en archive (`ipc-modeles.cjs`), faite par adm-zip dans le principal. Une archive de 450 Mo en six entrées, faite comme un modèle, l'y a tenu 37,4 s d'un seul tenant. Dix-sept modèles s'installent ainsi ; celui de stable-audio-3-sfx pèse 1,50 Go, et l'une de ses entrées fait 921 Mo.
+    - Les écritures par le pont tiennent aussi le principal, moins : 0,19 s pour 100 Mo, 0,93 s pour 400 Mo, 1,8 s pour 600 Mo ; pour 800 Mo, 14,4 s au premier essai puis 2,0 s. Lire 800 Mo : 0,45 s.
+  - **La correction.**
+    - D30-A : l'extraction tourne dans un fil (`worker_threads`) que lance `electron/extraire-archive.cjs`, avec le même adm-zip, la même règle contre une entrée qui sort du dossier et le même message. Après chaque fichier posé, le principal transmet l'avancement à la page ; le bouton des modèles montre la part posée, en octets, et le compte des fichiers.
+    - D31-A, dans le principal : une minuterie mesure son propre retard toutes les 0,5 s ; un retard de 2 s ou plus s'écrit au journal, « Le processus principal a été occupé au moins N s » (`electron/principal-occupe.cjs`).
+    - D31-A, dans la page : elle envoie au principal un appel qui ne fait rien, un à la fois (`api.pouls`). Resté sans réponse plus de 3 s, il fait paraître le bandeau « Attic est occupé depuis N s », qui compte les secondes, conseille d'attendre si Windows propose de fermer le programme, et s'efface à la réponse (`ui/principal-occupe.ts`, `ui/AvisPrincipalOccupe.tsx`). Une page elle-même en retard (un calcul, une fenêtre cachée) remet la mesure à zéro au lieu de conclure.
+    - D32-B : les grosses écritures par le pont restent telles quelles ; un blocage de plus de 2 s qu'elles causeraient est désormais dit et écrit au journal.
+    - Les textes sont en français et en anglais.
+  - **Tenu par** 29 cas nouveaux : 10 dans `electron/extraire-archive.test.ts` (une vraie archive dépliée par le vrai fil, octet pour octet ; la boucle de l'appelant qui tourne pendant l'extraction ; une archive illisible, un fil qui sort, un avancement qui lève ; la règle du chemin ; `ipc-modeles.cjs` qui passe par le fil et relaie l'avancement), 10 dans `electron/principal-occupe.test.ts` (le seuil, sur une horloge à la main puis sur une vraie boucle tenue ; le pouls, le préchargement, le journal, la sortie), 5 dans `src/ui/principal-occupe.test.ts`, 3 dans `src/ui/AvisPrincipalOccupe.test.ts` (le bandeau monté, posé dans l'atelier), 1 dans `src/ui/etat-modeles.test.ts`.
+    - Défauts plantés, vingt ; dix-neuf font tomber leur cas : l'extraction faite sur place dans le principal ; le chemin plus vérifié ; un fil qui sort sans répondre ; l'extraction pas attendue ; adm-zip revenu dans `ipc-modeles.cjs` ; l'avancement pas relayé ; le seuil exact manqué ; la période comptée dans le retard ; le pouls qui ne répond rien ; le témoin pas arrêté à la sortie ; la durée arrondie par excès ; le témoin pas branché ; le pouls absent du préchargement ; la page qui conclut sur un tour en retard ; plusieurs pouls en vol ; le bandeau qui ne s'efface pas ; le seuil de la page à 1 s ; le bandeau pas posé ; l'avancement ignoré par le bouton des modèles. Le vingtième, un avancement qui lève sans être attrapé, ne fait tomber aucun cas : il fait sortir la passe en code 1, sur trois erreurs non attrapées.
+  - **Vérifié dans l'application**, Electron sur un profil jetable, page reconstruite.
+    - D30-A : la même archive de 450 Mo, sur une machine calme, dépliée l'une après l'autre. Sur place dans le principal : 42,3 s, et le principal tenu 42,3 s. Par le module neuf, dans le principal d'Electron : 38,6 s, et le retard du principal n'a pas dépassé 53 ms. Un premier essai par le fil, pendant la passe complète d'une autre session (processeur à 100 %), a duré 85,3 s : la fenêtre a répondu tout du long, le retard du principal n'a pas dépassé 228 ms, et aucun appel au pont n'a attendu plus de 151 ms.
+    - Le bouton des modèles, recevant l'avancement : « 43 % », et l'infobulle « Extraction de « Effets sonores » — fichiers posés : 2 sur 7. ».
+    - D31-A : le principal tenu 1,5 s n'écrit rien ; tenu 3 s, le journal reçoit « Le processus principal a été occupé au moins 2 s : la fenêtre ne répondait plus aux clics. » ; rien n'y est écrit au démarrage. Tenu 9 s, le bandeau est à l'écran 7,3 s après le début, « Attic est occupé depuis 6 s », et il a disparu 4 s après la fin.
+  - `npx tsc -b` est vert, `npx oxlint` sans erreur ni avertissement dans les fichiers touchés, et la passe complète de vitest est verte : 1 105 fichiers et 15 930 cas sur la base d'origine (a560b9af), 1 115 fichiers et 16 014 cas après le report sur master 1bfbe41b.
+  - **Pas changé.**
+    - Une annulation demandée pendant l'extraction ne l'interrompt pas ; elle prend effet après, entre deux modèles, comme avant.
+    - L'extraction des nœuds `.zip` reçus (`node:importer-zip`) reste dans le principal ; leurs archives sont petites.
+    - Le fil n'a pas été éprouvé dans une construction en asar ; l'exe publié est déplié. Le vrai téléchargement d'un modèle n'a pas été rejoué : l'instance d'épreuve tourne hors ligne, et l'extraction a été éprouvée par le module lui-même dans le principal.
+    - Le journal ne dit pas ce qui a tenu le principal, seulement combien de temps. Les clics faits pendant un blocage, et la boîte de Windows qui propose de fermer le programme, n'ont pas été essayés.
+
+- **UNE PRISE QUI TOURNE QUAND L'ATELIER TOMBE SE DIT ET S'ARRÊTE À LA DEMANDE, ET NI « RÉESSAYER » NI « OUVRIR SANS LE GRAPHE EN COURS » NE LA PERDENT.** Décisions de Fabien du 2026-12-13 : D46-A (présentée D38, renumérotée parce que ce numéro était pris), D39-A, D40-A, pour les trois captures (micro, son du système, MIDI).
+  - **Ce qui se passait.** Mesuré dans Electron 43, sur un profil jetable, avec un faux micro, l'atelier tombé par une vraie chute de son rendu pendant une prise.
+    - L'écran de la frontière globale ne montrait que « Réessayer ». La prise continuait dessous, micro ouvert (14,9 s puis 21,2 s), sans un bouton pour l'arrêter, et rien ne le disait.
+    - « Réessayer » rechargeait sans arrêter la prise : elle revenait dite « coupée par l'arrêt d'Attic », 20,34 s décodées pour 21,15 s entre son départ et le clic.
+    - « Ouvrir sans le graphe en cours » mettait de côté un fichier qui portait, sur le nœud, la prise d'avant. La nouvelle, entière sous `prises/` (13,2 s), n'était plus rattachée à rien, et rien ne le disait.
+    - Fermer la fenêtre après la chute arrêtait la prise et l'écrivait entière ; le lancement suivant la rendait à son nœud. Cela tenait déjà, et ne change pas.
+  - **La correction.**
+    - D46-A : l'écran de la chute dit chaque prise qui tourne, le nœud qui enregistre et sa durée, recomptée chaque seconde : « Une prise tourne encore sur « Enregistreur » : 14 s. Elle continue tant que vous ne l'arrêtez pas. » « Arrêter la prise » l'arrête et l'écrit, puis dit où (« Prise arrêtée et écrite : … »), ou qu'aucun fichier ne la garde. Jusque-là elle continue. Sa note la rendra à son nœud (`ui/prises-sous-la-chute.tsx`).
+    - D39-A : « Réessayer » arrête chaque prise et attend son écriture, une seconde et demie au plus, puis recharge, comme « Recharger la fenêtre » (D36-A). La page rechargée la rend entière, sans la dire coupée (`ui/ErreurBoundary.tsx`).
+    - D40-A : « Ouvrir sans le graphe en cours » arrête et écrit les prises d'abord. Le fichier mis de côté porte chacune sur son nœud, par la règle de la reprise : le nœud qui garde encore le chemin d'avant la prise la reçoit. Les prises que la fenêtre avait reprises après une mort (D34-A) y vont aussi. Leurs notes partent une fois le fichier écrit, et restent si le dialogue est fermé (`porterLesPrises`, `ui/prises-notees.ts` ; `ui/sans-le-graphe.ts`).
+    - Les textes sont en français et en anglais.
+  - **Tenu par** 10 cas nouveaux : 6 dans `src/ui/prise-sous-la-chute.test.ts` (la prise du registre, écrite au fil sur un disque simulé : l'écran la dit et recompte sa durée, elle continue ; « Arrêter la prise » l'écrit jusqu'à son dernier morceau et dit où ; une prise que rien n'a écrite le dit ; sans prise l'écran n'en dit rien ; « Réessayer » la rend entière et sa note complète avant de recharger ; la mise de côté la trouve écrite) et 4 dans `src/ui/sans-le-graphe.test.ts` (le fichier porte la prise sur le nœud qui gardait le chemin d'avant, et la note d'une autre fenêtre reste ; une prise reprise après une mort y va aussi, en mode web ; un dialogue fermé garde la note ; un nœud qui a reçu une autre prise depuis garde la sienne, et le graphe part au caractère près). Le cas de « Réessayer » de `src/ui/ErreurBoundary.test.ts` attend le clic, l'arrêt des prises le rendant asynchrone.
+    - Défauts plantés, cinq, et chacun fait tomber ses cas : l'écran sans le bloc des prises (3 cas) ; la mise de côté qui n'efface plus les notes portées (2) ; « Réessayer » sans l'arrêt des prises (1) ; la mise de côté sans l'arrêt des prises (1) ; le fichier qui ne porte plus les prises (2).
+  - `npx tsc -b` est vert, `npx oxlint` sans erreur ni avertissement dans les fichiers touchés. La passe complète de vitest, avant le report sur la tête de #681 fusionnée avec master : 1 121 fichiers, 16 054 cas, aucun rouge ; après le report, tsc et 52 fichiers ciblés (1 049 cas) verts.
+  - **Vérifié dans l'application**, Electron sur un profil jetable, page reconstruite avec ce changement, faux micro sur un ton de 523,25 Hz, l'atelier tombé par une vraie chute de son rendu.
+    - D46-A : l'écran dit « Une prise tourne encore sur « Enregistreur » : 10 s. », puis 15 s cinq secondes plus tard, et offre « Arrêter la prise » ; la prise tourne dessous. Cliqué : le micro se ferme, l'écran dit « Prise arrêtée et écrite : …\prises\prise-…-r.webm ». Le fichier se décode entier (20,16 s, 524 Hz). « Réessayer » ensuite : la page rechargée la rend à son nœud, sans aucun message, et sa note est effacée.
+    - D39-A : « Réessayer » cliqué sous la chute, 13,62 s après le départ de la prise. La page rechargée la rend à son nœud, entière (13,68 s, 522 Hz, le dernier morceau compris), sans la dire coupée, et sa note est effacée.
+    - D40-A : « Ouvrir sans le graphe en cours » cliqué sous la seconde chute, 14,6 s après le départ de la prise. Le fichier mis de côté porte sur le nœud la prise qui tournait (14,7 s, entière), et non plus celle d'avant. Le canevas rouvre vide, sans note restante. « Importer un projet » rouvre ce fichier, et le nœud retrouve sa prise et son lecteur.
+    - Pas éprouvés dans l'application : la capture du son du système et la capture MIDI, qui passent par le même registre des prises ; le mode web.
+  - **Pas changé.**
+    - Une prise qui s'arrête d'elle-même sous la chute (micro débranché) quitte l'écran sans un mot ; sa note la rend à son nœud comme les autres (lu, non mesuré).
+    - Une prise dont l'écriture dépasse une seconde et demie revient dite coupée, comme à la fermeture (lu, non mesuré).
+
+- **UNE PRISE INTERROMPUE AVANT SON ARRÊT N'EST PLUS PERDUE, ET L'INSPECTEUR MONTRE CELLE DE SON NŒUD.** Décision D21-C de Fabien, le 2026-12-13, pour les trois captures : Enregistreur (micro), Capture système audio, Capture MIDI.
+  - **Ce qui se passait.** Mesuré dans Electron, avec un faux micro de Chromium qui joue un ton de 523,25 Hz.
+    - La prise vivait dans le panneau de l'inspecteur. Pendant une prise, choisir une note démontait le panneau : l'enregistreur continuait, micro ouvert, et revenu sur le nœud on ne voyait plus que « Enregistrer ». Le son était perdu.
+    - Choisir un autre enregistreur lui prêtait le panneau : il montrait « Arrêter » et le compteur du premier.
+    - La prise n'existait qu'en mémoire jusqu'à « Arrêter ». La page tuée, la fenêtre fermée pendant 6 s de prise, ou l'application quittée pendant 5 s : il ne restait pas un octet, et rien ne le disait.
+  - **La correction.**
+    - La prise vit hors du panneau, une par nœud (`ui/captures-en-cours.ts`), et le panneau ne fait que la montrer. Les trois panneaux quittent `ui/Inspector.tsx` pour `ui/InspecteurCaptures.tsx`. `Inspector.tsx` rentre ainsi dans la norme de taille et sort de la dette.
+    - La prise s'écrit au fil, sous `prises/` du dossier de travail (`ui/prise-au-fil.ts`). Le son reçoit un morceau par seconde, ajouté au fichier ; le `.mid` est réécrit entier au plus une seconde après chaque note close.
+    - Une note de la prise en cours est posée dans le stockage local, signée de sa fenêtre (`ui/prises-notees.ts`). La séance reprise rend chaque prise à son nœud par son chemin, et dit celles qui ont été coupées. Une note s'efface dès que l'en-cours porte son chemin.
+    - La fermeture et « Quitter » arrêtent chaque prise et attendent sa dernière seconde écrite, 1,5 s au plus, avant la sauvegarde.
+    - Un enregistreur qui s'arrête de lui-même rend sa prise comme un arrêt cliqué. Une prise dont le nœud est supprimé est abandonnée, micro fermé ; son fichier reste sur le disque.
+  - **Tenu par** 40 cas dans cinq fichiers neufs : `ui/prises-notees.test.ts`, `ui/prise-au-fil.test.ts`, `ui/captures-en-cours.test.ts`, `ui/InspecteurCaptures.test.ts`, et `ui/hooks/prise-interrompue.test.ts`. Ce dernier passe par les vrais crochets de la reprise, de la sauvegarde et des médias.
+    - Défauts plantés, chacun rouge sur son cas : la fermeture qui n'arrête plus les prises ; la reprise qui ne les rend plus ; la note jamais posée ; les notes d'une autre fenêtre reprises ; une note périmée qui écrase une prise plus récente ; chacune des deux écritures de l'en-cours qui ne purge plus ; l'abandon qui ne se fait plus ; un enregistreur arrêté de lui-même qui ne rend rien ; la fermeture sans borne ; une seconde prise sur le même nœud ; le panneau qui garde la prise du premier nœud ; la prise qui meurt avec son panneau ; changer de niveau de méta qui abandonne ; la présence qui remplace le diff.
+  - **Vérifié dans l'application**, Electron sur un profil jetable, le faux micro jouant le ton.
+    - Prise sur r, une note choisie, puis r2 : r2 montre « Enregistrer » et aucun compteur. Revenu sur r : « Arrêter » et le compteur. L'arrêt rend la prise à r ; le fichier pèse autant que les morceaux rendus (237 055 octets) et se décode en 14,7 s à 522 Hz.
+    - Page tuée au sixième morceau d'une prise sur r2 : après « Recharger », r2 porte sa prise, 7,08 s jouées à 523 Hz par le lecteur de l'inspecteur, et l'alerte la dit coupée en nommant son fichier.
+    - Fenêtre fermée pendant une prise, puis relance : r porte la prise entière, 6,48 s à 522,9 Hz, sans alerte. La poignée de main de la fermeture répond en 10 ms.
+    - « Quitter » pendant une prise : l'application sort avec le code 0 et la prise est écrite entière ; une prise de dix minutes aussi (9 503 771 octets, 589,68 s à 523 Hz à la relance).
+    - Un nœud supprimé pendant sa prise : l'enregistreur s'arrête et le micro se ferme. Ctrl+Z rend le nœud avec sa prise d'avant, sans prise fantôme.
+    - Capture MIDI, avec un clavier simulé dans la page : le `.mid` s'écrit pendant la prise. Page tuée après quatre notes : le nœud porte le fichier, et ses quatre notes y sont, relues sur le disque.
+    - Capture système audio : choisir la note puis revenir montre « Arrêter » ; la page tuée, la prise revient à son nœud (13,2 s décodées).
+    - Premier relevé de la suppression : la prise continuait. La règle d'alors gardait toute prise dont le nœud figurait dans `grapheRacineRef`, où chaque sauvegarde range à la racine un instantané du graphe. Elle est remplacée par le diff du graphe affiché, sans changement de niveau de méta.
+  - `npx tsc -b` est vert et `npx oxlint` sans erreur. La passe complète de vitest a donné trois gardes rouges, toutes dues au déplacement des panneaux (une note redéclarée, des gestes lus par la propriété, une table exemptée qui a quitté React) ; corrigées, elles passent avec les 76 fichiers qui touchent ce qui a changé. Playwright : `prise-midi-dans-application.spec.ts` et `urls-medias-dans-application.spec.ts`, 11 cas verts.
+  - **Pas changé.**
+    - Juste après une reprise, tant que l'en-cours n'a pas été réécrit (quelques secondes), une seconde mort perdrait le lien entre le nœud et sa prise ; le fichier resterait sur le disque (lu, non mesuré).
+    - Ouvrir un autre projet pendant une prise n'arrête pas la prise (non mesuré).
+    - Une prise abandonnée ou coupée laisse son fichier sous `prises/`, comme une prise refaite.
+
+- **UNE PRISE DONT LE DOSSIER DE TRAVAIL DISPARAÎT LE DIT, REPREND SON ÉCRITURE QUAND IL REVIENT, ET NE SE PERD PLUS SANS UN MOT.** Décisions de Fabien du 2026-12-13 : D47-A, D48-A, D49-A, D50-A.
+  - **Ce qui se passait.** Mesuré dans Electron 43, sur un profil jetable, avec un faux micro. Le dossier de travail était une lettre de lecteur (`subst Q:`) retirée pendant la prise, comme une clé USB qu'on débranche.
+    - Clé retirée : le fichier de la prise cessait de grandir (179 998 octets), mais la prise continuait. L'inspecteur montrait toujours son compteur et « Arrêter », et rien ne disait que plus un octet ne s'écrivait.
+    - Clé remise avant l'arrêt : rien ne reprenait. À l'arrêt, la prise s'écrivait d'un bloc dans un AUTRE fichier (33,96 s, entière), et le morceau coupé (11,16 s) restait orphelin sous `prises/`.
+    - Clé absente à l'arrêt : une alerte disait que la prise n'avait pas pu être écrite, et conseillait de « refaire la prise ». Son son était pourtant encore là, en mémoire, avec son lecteur. La clé remise, rien ne réessayait.
+    - Fermer puis relancer : le nœud revenait vide, sans un mot. La prise d'avant, entière sur la clé, ne lui revenait pas non plus.
+  - **La correction.**
+    - D47-A : l'inspecteur dit, sous le compteur, « Cette prise ne s'écrit plus sur le disque : le dossier de travail est absent, protégé ou plein. Elle continue en mémoire, et son écriture reprendra d'elle-même si le dossier revient. » La ligne part quand l'écriture reprend. Cela vaut pour la prise au micro, la capture du son du système et la capture MIDI (`ui/InspecteurCaptures.tsx`, `ui/captures-en-cours.ts`).
+    - D48-A : après un refus, l'écriture au fil ne s'arrête plus pour de bon. Toutes les deux secondes au plus, elle retente de tout réécrire depuis la mémoire, au même chemin, puis reprend au fil. Jamais un ajout après un trou, qui ne se décoderait pas. Le fichier entier remplace le morceau coupé au lieu de le laisser orphelin. L'arrêt fait toujours une dernière tentative. La note de la prise reste posée pendant l'interruption, si bien qu'une mort à ce moment rend encore la partie écrite (`ui/prise-au-fil.ts`).
+    - D49-A : à l'arrêt, une prise que le disque refuse pose une question : « … L'enregistrer ailleurs maintenant ? » « OK » ouvre le dialogue d'enregistrement, qui propose son nom, et le nœud reçoit le chemin choisi. Le projet et la séance reprise l'écrivent comme tout autre (`ui/prises-sans-fichier.ts`, `ui/hooks/useChargementMedias.ts`).
+    - D50-A : fermer la fenêtre, ou la recharger par la barre d'outils, avec une prise qu'aucun fichier ne garde le dit : « Une prise n'est écrite nulle part : fermer ou recharger maintenant la perdrait. L'enregistrer d'abord ? » « OK » ouvre le dialogue pour chacune. Si une prise reste sans fichier, une seconde question demande « Continuer sans cette prise ? Elle sera perdue. » ; « Annuler » garde la fenêtre ouverte. Le processus principal cesse de compter ses trois secondes pendant la question (`fermeture:retenir`), et rend la fenêtre telle quelle quand on reste (`fermeture:annulee`, `electron/fermeture-sauvegarde.cjs`).
+    - Les textes sont en français et en anglais.
+  - **Tenu par** 25 cas nouveaux et 3 cas réécrits.
+    - 6 nouveaux et 2 réécrits dans `src/ui/prise-au-fil.test.ts` : l'interruption se dit et se défait ; le dossier revenu, tout se réécrit au même chemin puis s'ajoute au fil, sans doublon, une tentative par intervalle ; la note reste posée ; la performance MIDI reprend ; le mode web n'est jamais interrompu ; un premier morceau refusé naît à l'arrêt ; une prise refusée jusqu'à l'arrêt ne laisse rien.
+    - 1 cas dans `src/ui/InspecteurCaptures.test.ts` (la ligne sous le compteur) et 1 dans `src/ui/captures-en-cours.test.ts` (le registre prévient et cesse de suivre à l'arrêt).
+    - 10 dans `src/ui/prises-sans-fichier.test.ts`, pour la question de l'arrêt et celles du départ.
+    - 1 nouveau et 1 réécrit dans `src/ui/hooks/prise-au-micro.test.ts`, sur l'atelier monté : « OK » ouvre le dialogue, le nœud reçoit le chemin, et la séance reprise rend la prise.
+    - 1 dans `src/ui/hooks/recharger-pendant-une-prise.test.ts` : qui reste ne recharge pas, et l'en-cours ne s'écrit pas.
+    - 4 dans `electron/fermeture-sauvegarde.test.ts` (retenir, annuler, l'autre fenêtre ignorée, le second clic qui ferme quand même) et 1 dans `electron/preload-fermeture.test.ts`.
+    - Défauts plantés, cinq, et chacun fait tomber ses cas : l'écrivain qui ne retente plus (3 cas) ; la ligne de l'inspecteur jamais montrée (1) ; la retenue du principal sans effet (1) ; le départ qui ignore les prises sans fichier et l'arrêt qui pose sa question pendant un départ, plantés ensemble (4), puis le second seul (1).
+  - Reporté sur master après la fusion de D38-A (#683) : à la fermeture, l'en-cours que le journal tient en attente s'écrit quand on part, et non quand on reste.
+  - Reporté sur master après la fusion de D41-A à D45-A (#686) : les questions de D49-A et de D50-A passent par la boîte d'Attic (`demander` de `ui/boite-attic.ts`) au lieu de `confirm`, et la garde qui refuse tout `confirm(` hors de la boîte tombe sur l'ancienne forme. Éprouvé de nouveau dans l'application, page reconstruite sur la fusion : la question de l'arrêt dans la boîte, « OK » et le dialogue, 11,94 s décodées hors de la clé ; « Recharger la fenêtre » puis la fermeture, chacune refusée par « Annuler » deux fois, la fenêtre encore là 6 s après ; puis « OK » à la fermeture : la prise écrite (6,06 s), la fenêtre fermée, et la relance rend le chemin et le lecteur.
+  - `npx tsc -b` est vert, `npx oxlint` sans erreur ni avertissement dans les fichiers touchés. La passe complète de vitest sur l'état reporté : 1 126 fichiers, 16 104 cas, aucun rouge.
+  - **Vérifié dans l'application**, Electron sur un profil jetable, page reconstruite avec ce changement, faux micro sur un ton de 523,25 Hz. Le dossier de travail est `Q:\`, une lettre posée par `subst` et retirée pendant la prise.
+    - D47-A : la clé retirée, l'inspecteur dit sous le compteur « ⚠ Cette prise ne s'écrit plus sur le disque… » ; le compteur (9 s) et « Arrêter » restent.
+    - D48-A : la clé remise, la ligne part en moins de 4 s, et le même fichier passe de 97 808 à 295 064 octets (réécrit entier), puis grandit au fil. À l'arrêt, un seul fichier sous `prises/`, de 519 399 octets, se décode en 32,22 s pour 32,1 s entre le départ et l'arrêt, à 522 Hz. Le nœud porte son chemin, et aucun orphelin ne reste.
+    - D49-A : arrêtée clé absente, la prise pose la question, qui nomme le chemin refusé. « OK » ouvre le dialogue, qui propose `prise-…-r.webm`. Le fichier choisi hors de la clé se décode en 9,36 s pour 9,37 s de prise, et le nœud porte ce chemin.
+    - D50-A : une prise laissée en mémoire (« Annuler » à la question de l'arrêt). « Recharger la fenêtre » pose les deux questions ; « Annuler » deux fois, la page ne recharge pas et la prise reste. Fermer la fenêtre, « Annuler » deux fois : elle est toujours ouverte 6 s plus tard, la prise avec elle. Fermer encore et répondre « OK » : le dialogue l'écrit hors de la clé, puis la fenêtre se ferme. La relance rend au nœud ce chemin et son lecteur ; le fichier se décode en 7,2 s pour 7,26 s de prise.
+    - Pas éprouvés dans l'application : la capture du son du système et la capture MIDI, qui passent par le même écrivain et le même registre ; un disque plein ; le mode web.
+  - **Pas changé.**
+    - Le morceau qu'une prise a écrit avant le retrait de la clé reste orphelin sur la clé quand la prise s'enregistre ailleurs (D49-A, D50-A).
+    - Une prise laissée en mémoire sous la chute de l'atelier n'est pas proposée à l'enregistrement : son nœud est parti avec l'atelier (lu, non mesuré).
+    - Une prise MIDI interrompue ne retente qu'à sa prochaine note close, et à l'arrêt.
+
+- **UNE PRISE SURVIT À UNE SECONDE MORT D'ATTIC, AUCUN PROJET NE S'OUVRE PENDANT UNE PRISE, ET « RECHARGER LA FENÊTRE » ÉCRIT LA PRISE AU LIEU DE LA COUPER.** Décisions de Fabien du 2026-12-13 : D34-A, D35-B, D36-A, pour les trois captures (micro, son du système, MIDI).
+  - **Ce qui se passait.** Mesuré dans Electron 43, sur un profil jetable, avec un faux micro, sur des prises d'environ 10 s.
+    - Attic tué pendant une prise, la séance suivante la rendait à son nœud. Mais la note qui la retrouve s'effaçait dès sa lecture, et l'en-cours qui porte la prise ne s'écrivait qu'après. Le dialogue de la reprise laissé ouvert 21 s puis Attic tué, la séance d'après rendait le nœud sans sa prise, sans rien dire. Tué 1,2 s après avoir fermé le dialogue, le nœud gardait la prise d'avant. Tué 6,2 s après, la prise restait.
+    - « Importer un projet » pendant une prise de 11 s l'arrêtait. Le fichier était entier sous `prises/` (11,28 s), mais ni le projet ouvert ni celui d'avant ne le portaient, et rien ne le disait.
+    - « Recharger la fenêtre » pendant une prise la coupait : la page rechargée la rendait jusqu'à sa dernière seconde écrite, et la disait « coupée par l'arrêt d'Attic ».
+  - **La correction.**
+    - D34-A : une note rendue à son nœud reste, jusqu'à ce qu'un en-cours qui porte la prise sur ce nœud soit écrit (`ui/prises-notees.ts`). La fenêtre qui la reprend la signe aussi (`reprisePar`) : elle tire un identifiant neuf au lancement, et son en-cours ne reconnaîtrait pas sinon une note signée de la fenêtre morte. Une note qui ne rend rien s'efface, comme avant.
+    - D35-B : « Importer un projet », Ctrl+O, « Ouvrir un exemple » et « Recharger le fichier » refusent tant qu'une prise tourne, avant tout dialogue de fichier, en nommant le nœud : « Arrêtez la prise de « Enregistreur » avant d'ouvrir un autre projet. » (`ui/ouvrir-pendant-une-prise.ts`). La prise continue, le projet ouvert ne change pas.
+    - D36-A : « Recharger la fenêtre » arrête chaque prise et attend son écriture, une seconde et demie au plus, puis écrit l'en-cours et recharge, comme la fermeture (`rechargerLaFenetre`, `ui/hooks/useCommandesBarre.ts`). La note de la prise, complète, la rend au rechargement sans un mot.
+    - Les textes sont en français et en anglais.
+  - **Tenu par** 12 cas nouveaux : 5 dans `src/ui/prises-notees.test.ts` (une note rendue deux fois de suite par deux séances, effacée par l'en-cours de la fenêtre qui reprend et par lui seul, laissée par un en-cours écrit sans la prise, effacée quand le nœud a reçu une autre prise), 5 dans `src/ui/ouvrir-pendant-une-prise.test.ts` (le nom des trois captures, le pluriel, la phrase de « Recharger le fichier », l'import refusé avant le dialogue, l'import sans prise comme avant), 2 dans `src/ui/hooks/recharger-pendant-une-prise.test.ts` (la prise arrêtée, écrite jusqu'à son dernier morceau et rendue avant l'en-cours, l'en-cours avant le rechargement, et la note complète, qui revient sans être dite coupée). Trois cas existants changent d'attente : ils affirmaient que la reprise efface la note ; ils disent maintenant qu'elle reste jusqu'à l'en-cours qui porte la prise, puis s'efface.
+    - Défauts plantés, quatre, et chacun fait tomber ses cas : la note effacée dès la reprise (4 cas) ; l'en-cours qui ignore la fenêtre qui reprend (2) ; l'import sans le refus (1) ; le rechargement sans l'arrêt des prises (1).
+  - `npx tsc -b` est vert, `npx oxlint` sans erreur, sans avertissement neuf. La passe complète de vitest, sur la base 44fd14a1 : 1 127 fichiers, 16 088 cas, dont 3 rouges dans 2 fichiers. `src/i18n.tsx` dépassait la norme des 400 lignes de code par ses quatre entrées écrites sur plusieurs lignes ; elles tiennent sur une ligne chacune. `src/ui/hooks/prise-interrompue.test.ts` attendait l'effacement à la reprise ; voir ci-dessus. Ces deux fichiers et les gardes des traductions ont été repassés, verts ; la passe complète n'a pas été relancée.
+  - **Vérifié dans l'application**, Electron sur un profil jetable, page reconstruite depuis d141d3bb, faux micro sur un ton de 523,25 Hz.
+    - D34-A : une prise commencée, puis Attic tué. À la séance suivante, le dialogue de la reprise est laissé ouvert 15 s, puis Attic tué. À la troisième, Attic est tué 1,9 s après OK. La quatrième rend encore la prise au nœud, avec le même message « Prise coupée… » ; son en-cours la porte, et la note s'efface. Le fichier se décode : 16,26 s, 520 Hz.
+    - D35-B : pendant une prise, « Importer un projet », Ctrl+O et « Ouvrir un exemple » disent chacun « Arrêtez la prise de « Enregistreur » avant d'ouvrir un autre projet. », et aucun dialogue de fichier ne s'ouvre. La prise continue (19,6 s), et son arrêt la pose sur son nœud. Sans prise, « Importer un projet » ouvre son dialogue, comme avant.
+    - D36-A : « Recharger la fenêtre » cliqué 10,69 s après le début d'une prise. La page rechargée la rend à son nœud, entière (10,86 s, 524 Hz, le dernier morceau compris), sans aucun message, et la note est effacée.
+    - Pas éprouvés dans l'application : la capture du son du système et la capture MIDI, qui passent par le même registre des prises ; « Recharger le fichier ».
+  - **Pas changé.**
+    - « Vider le canevas » pendant une prise l'abandonne toujours, son fichier restant sous `prises/` ; non mesuré.
+    - « Recharger » de l'écran qui suit une chute recharge sans arrêter la prise ; la reprise la rend, dite coupée (lu, non mesuré).
+    - Une prise dont l'écriture dépasse une seconde et demie au rechargement revient dite coupée, comme à la fermeture (lu, non mesuré).
+
+- **UN PROJET CHANGÉ HORS DE SA FENÊTRE N'EST PLUS ÉCRASÉ, ET UN PROJET DÉJÀ OUVERT NE S'OUVRE PAS UNE SECONDE FOIS.** Décision D20-C de Fabien, le 2026-12-13.
+  - **Le défaut, mesuré dans l'application la nuit du 2026-12-13.** Le même fichier s'ouvrait dans deux fenêtres sans un mot. A déplaçait un nœud, et sa sauvegarde automatique l'écrivait ; B en déplaçait un autre et l'écrivait, et le premier déplacement revenait à son ancienne place sur le disque, alors que l'écran de A le montrait toujours. Chaque fenêtre gardait son propre graphe, et l'en-cours partagé suivait la dernière qui avait écrit. Un nœud déplacé dans le fichier par un autre programme restait invisible dans la fenêtre, et la sauvegarde automatique suivant le premier geste l'effaçait. La sauvegarde comparait le graphe à ce que sa fenêtre avait écrit, jamais au disque.
+  - **Avant d'écrire, Attic relit le fichier (D20-A).** Une empreinte de ce que le disque portait est notée à l'ouverture et après chaque écriture de la fenêtre. Elle voyage dans l'en-cours, pour qu'une séance reprise au lancement suivant la retrouve. Si le fichier ne porte plus cela, rien ne s'écrit : ni la sauvegarde automatique, ni Ctrl+S, ni la sauvegarde de la fermeture. Un avis le dit en tête du canevas, sans dialogue. Il offre trois réponses : recharger le fichier (en perdant les changements de la fenêtre), garder la fenêtre (elle remplace le fichier), ou enregistrer sous un autre nom. Tant qu'on n'a pas choisi, le graphe de la fenêtre va dans l'en-cours à chaque battement, sans la marque d'un fichier à jour, et la séance reprise au lancement suivant retrouve l'avis. Sans empreinte connue, sans pont qui lise, ou sans fichier sur le disque, l'écriture se fait comme avant. Voir `src/ui/fichier-change-ailleurs.ts`.
+  - **Le dernier geste avant une fermeture en conflit, perdu au premier essai.** La sauvegarde de la fermeture était, jusque-là, ce qui écrivait l'en-cours au moment où la fenêtre se ferme. Le principal détruit ensuite la fenêtre, ce qui ne déclenche pas `pagehide` d'après la documentation d'Electron (lu, non mesuré), si bien que le journal de session ne vide rien. En conflit, rien ne s'écrivait : la séance reprise rendait le graphe d'avant le dernier geste. L'en-cours s'écrit désormais même quand le fichier ne s'écrit pas.
+  - **Ouvrir un fichier qu'une autre fenêtre tient ramène celle-ci (D20-B).** Chaque page dit au principal quel fichier elle tient. Ouvrir celui d'une autre fenêtre la ramène au premier plan, même réduite, au lieu de l'ouvrir une seconde fois. Un principal qui ne répond pas n'empêche pas d'ouvrir. « Recharger le fichier » relit celui de la fenêtre, et n'en ramène aucune autre. Voir `electron/fichiers-ouverts.cjs`.
+  - **Ce qui reste possible.** Deux fenêtres peuvent encore tenir le même fichier, par exemple quand l'une enregistre sous le nom du fichier de l'autre. Dans ce cas, c'est la relecture qui empêche l'une d'effacer l'autre.
+  - **Les épreuves.** Sept cas pour l'empreinte et la relecture, neuf cas pour le crochet de persistance rendu avec un disque témoin, et sept cas pour le registre du principal, dont son branchement dans `main.cjs`. Chaque protection a été retirée une à une, et son cas est devenu rouge.
+  - **Dans l'application, sur une instance jetable, avec l'exemple `un-synthe-et-sa-bulle-d-effets`.**
+    - Une seconde fenêtre qui ouvre le même fichier, sous une autre casse et avec des barres obliques, reste vide. La fenêtre qui le tient est restaurée et montrée, même réduite. Windows lui donne le focus quand Attic est l'application au premier plan, et pas sinon.
+    - Un autre programme déplace un nœud dans le fichier, et la fenêtre en déplace un autre. Le battement suivant n'écrit rien et fait paraître l'avis. Ctrl+S ne réécrit pas non plus, et fait paraître l'avis aussitôt ; sans conflit, Ctrl+S écrit aussitôt.
+    - « Garder cette fenêtre » écrit son graphe. « Recharger le fichier » montre ce que le disque porte, sans écrire, et le battement suivant écrit sans fausse alerte.
+    - Une fenêtre fermée en conflit, ou l'application quittée, laisse le fichier intact. La séance reprise au lancement suivant rend le geste fait juste avant la fermeture, et son premier battement fait paraître l'avis au lieu d'écraser le fichier.
+
+- **UN PROJET OUVERT PENDANT UN FILM DE L'APPLICATION N'EST PLUS ÉCRASÉ PAR LE GRAPHE FILMÉ : AUCUN PROJET NE S'OUVRE PENDANT UN FILM, ET LE REFUS SE DIT.** Décision D37-A de Fabien du 2026-12-13, présentée sous le numéro D34 et renommée avant le commit : D34-A, D35-B et D36-A sont posés par le chantier des prises.
+  - **Ce qui se passait.** Mesuré dans Electron sur `dist/`, profil jetable, sans faute plantée. Le projet A est l'exemple « gammes au clavier » augmenté d'un nœud « Film de l'application » (8 nœuds) ; le projet B, l'exemple « composer un tango » (4 nœuds). Les deux ont un nœud `note`.
+    - Pendant le film, « Importer un projet » ouvrait B sans un mot, et le film continuait sur B.
+    - À la fin, le film reposait le graphe de son départ, A, sous le titre et le chemin de B. Il reprenait chaque nœud courant de même identifiant : la note affichée était celle de B.
+    - Dans les 30 s, sans aucun geste, la sauvegarde automatique écrivait ce graphe dans le fichier de B (2 368 → 5 560 octets). Les nœuds de B n'étaient plus sur le disque. Ctrl+S le réécrivait de même. À la relance, A s'ouvrait sous le nom de B. Le fichier de A n'avait pas bougé.
+    - Le calque du film laisse passer les clics, et toutes les ouvertures restaient possibles pendant le tournage : Importer, Ctrl+O, les exemples, « Recharger le fichier ».
+  - **Le refus.** `refuserPendantUnFilm` (`ui/graphe-mis-de-cote.ts`) refuse tant qu'un film tient sa place, et le dit : « Un film de l'application est en cours : Échap l'arrête, puis ouvrez le projet. »
+    - `importerProjet` (`hooks/useImportProjet.ts`), par où passe toute ouverture, refuse d'entrée, avant tout dialogue. Il refuse encore juste avant de toucher l'atelier, pour un film parti pendant que le fichier se lisait.
+    - Ctrl+O et le bouton Importer hors d'Electron (`ui/BarreOutils.tsx`), puis les exemples (`ui/App.tsx`), refusent avant d'ouvrir leur sélecteur ou leur dialogue.
+    - Le film (`ui/demo/useRealisateurDemo.tsx`) met son graphe de côté dès qu'il le copie, avant d'ouvrir la capture : un projet ouvert dans cet intervalle aurait été remplacé par la copie. Une capture refusée rend la place, comme une préparation qui échoue.
+  - **Les cas.**
+    - `ui/hooks/ouvrir-pendant-un-film.test.ts` (5 cas) : sans film, en témoin, le dialogue s'ouvre et le projet est posé. Pendant un film, Importer refuse avant le dialogue ; un fichier déjà donné et « Recharger le fichier » sont refusés ; un film parti pendant le dialogue est refusé avant que l'atelier soit touché ; le film fini, on ouvre comme avant.
+    - `ui/ctrl-o-pendant-un-film.test.ts` (2 cas) monte la barre d'outils : sans film, en témoin, Ctrl+O et Importer ouvrent le sélecteur ; pendant un film, aucun des deux ne l'ouvre, et chacun le dit.
+    - `ui/demo/film-sans-verrou.test.ts` gagne 1 cas : le graphe est mis de côté avant que la capture s'ouvre, et une capture refusée le rend ; un film suivant part et finit.
+  - **Vu rouge.** Cinq fautes plantées puis retirées, en trois tours.
+    - Premier tour : pas de refus avant le dialogue ; le film ne met son graphe de côté qu'au tournage. Les 2 cas visés tombent, les 9 autres passent.
+    - Second tour : pas de refus après la lecture ; une capture refusée garde la place. Les 2 cas visés tombent, les 9 autres passent.
+    - Troisième tour : la barre ouvre le sélecteur sans refus. Le cas visé tombe, et son témoin passe.
+    - Le refus des exemples dans `App.tsx` n'a pas de cas ; il est éprouvé dans Electron, ci-dessous.
+  - **Vérifié dans l'application.** La même sonde, sur le `dist/` reconstruit après la correction, dans les mêmes conditions :
+    - Pendant le film, Importer, Ctrl+O et « Ouvrir un exemple » disent chacun le refus. Aucun dialogue de fichier ni sélecteur ne s'ouvre, et le décor du film reste à l'écran.
+    - Le fichier de B ne change jamais : ni à la fin du film, ni à la sauvegarde automatique, ni à Ctrl+S, ni à la fermeture.
+    - À la fin du film, A revient avec ses 8 nœuds, sous son nom. La relance rend A.
+    - Le film fini, Importer ouvre B comme avant.
+    - Le fichier de A est réécrit une fois après le film, dans la forme d'Attic. Ses nœuds, leurs positions et ses arêtes sont identiques. S'y ajoutent la version du format, la fréquence de travail et la taille mesurée des nœuds ; le champ `parametres` vide de la note disparaît.
+  - **Vérifié dans l'ordre.**
+    - `npx tsc -b` passe. Il avait refusé un paramètre sans type dans le cas de la barre ; une première construction a donc échoué, et sa sonde, faite sur l'ancien `dist/`, est écartée.
+    - `npx oxlint` ne relève rien dans les fichiers touchés. Son avertissement sur `BarreOutils.tsx` est celui de la barre d'espace, déjà présent sur master.
+    - vitest sur `src/ui`, `src/vues-domaine`, `src/docs` et les deux tests d'`i18n` : 211 fichiers, dont 210 verts et 1 sauté, et 2 568 cas, dont 2 561 verts et 7 sautés, en 105 s.
+    - `npm run changelog:essai` lit ce fragment.
+  - **Ce qui reste.**
+    - Lu dans le code, non mesuré : les autres gestes faits pendant un film sont défaits à sa fin, comme avant ; un nœud supprimé revient. Ils ne remplacent pas le projet, et n'écrivent dans aucun autre fichier.
+    - Vu en passant dans la sonde, non mesuré à part : B ouvert juste avant de fermer l'application, la relance a rendu A, la séance d'avant. Les deux fichiers étaient intacts.
+    - Deux clics rapprochés sur « Filmer l'application » peuvent ouvrir deux captures, comme avant.
+
+- **LA SÉANCE ROUVERTE SANS SES FICHIERS DIT DE NOUVEAU CE QU'ELLE A SAUTÉ, ET `tsc -b` REPASSE AU VERT SUR MASTER.** Deux pull requests fusionnées le 2026-12-13 se contredisaient sans conflit de texte : la #662 (D23-B) lisait `fichiersIntrouvables` comme une liste, et la #664 (R2) l'a scindée en `{ medias, nomsSeuls }`. Depuis la fusion de la #664 (76148419), `npx tsc -b` échouait sur master, trois erreurs dans `src/ui/ouverture-gardee.ts`, et l'intégration continue requise était rouge.
+  - **Ce qui se passait dans l'application**, mesuré en mode web sur le code de master, une séance semée avec une mort déjà comptée puis rouverte : la reprise de secours levait `TypeError: sautes.map is not a function`, que la reprise attrapait. Le graphe paraissait, sans aucun rapport : ni le nombre d'arrêts, ni les fichiers sautés. À lire le code, ce qui suit le rapport dans `useEnCours` était sauté aussi, dont la fréquence de travail de la séance et son cadrage ; non mesuré.
+  - **Ce qui change.** `rapportDeSecours` dit chaque sorte sous son libellé. Les fichiers que le projet garde par leur chemin, que le secours a sautés, sous « Fichiers non relus », suivis de « La prochaine ouverture les relira ». Ceux qu'il ne connaît que par leur nom, qu'aucune ouverture ne relit, après eux, sous le libellé de l'ouverture ordinaire (`chargement.fichiersNomSeul`) : ce rapport remplace celui de la séance, et rien d'autre ne les dirait. Une séance qui ne garde aucun fichier par son chemin dit qu'elle n'avait rien à relire et que la cause des arrêts est ailleurs, par une clé neuve, `ouverture.secoursRienAuChemin`, en français et en anglais.
+  - **Et chaque fichier d'un outil se dit une fois.** La #664 fait descendre `fichiersIntrouvables` dans les outils (H4), et la reprise de secours lui passait déjà leurs sous-nœuds, nommés par leur outil (`sousNoeudsDesOutils`) : le fichier d'un outil sortait deux fois, mesuré au test de la reprise, 2 occurrences au lieu de 1. La liste du secours ne redescend plus dans les outils.
+  - **Vu dans l'application**, en mode web sur `localhost:5191`, la même séance rouverte, l'alerte gardée en entier : un fichier gardé par son chemin, un fichier d'outil et un fichier connu par son nom seul se disent chacun une fois, sous leur libellé ; une séance qui ne nomme son fichier que par son nom dit qu'elle n'avait rien à relire.
+  - **Prouvé** : les trois cas neufs de `ouverture-gardee.test.ts` rouges, les noms seuls retirés du rapport ; le cas des outils de `reprise-sous-garde.test.ts` rouge tant que la liste redescendait dans les outils.
+  - **Vérifié** : `npx tsc -b` vert ; oxlint sans erreur sur tout l'arbre, sa configuration sans le motif `.claude` ; les 21 fichiers de test qui touchent l'ouverture, la reprise et `fichiersIntrouvables`, 166 cas verts ; les gardes du dictionnaire, de la taille des fichiers et des caractères de contrôle, 51 cas verts. La passe complète de vitest n'a pas été lancée : une autre session tenait la sienne.
+
+- **UNE ACTION QUI ÉCHOUE APRÈS UN `await` SE DIT, AU LIEU DE NE RIEN LAISSER À L'ÉCRAN.** Décision D29-C de Fabien du 2026-12-13 : un filet pour tout, et un message à leur place pour les chemins graves.
+  - **Ce qui se passait.** Une erreur levée après le premier `await` d'un gestionnaire ne passe par aucune frontière de React, ni par `tenirGeste`. Elle devenait une promesse rejetée que personne n'écoutait.
+    - Mesuré dans la page le 2026-12-13, sur un ↺ rendu asynchrone par une faute plantée puis retirée : rien à l'écran, une ligne « Uncaught (in promise) » dans la console.
+    - Dans Electron, `electron/plantages.cjs` l'écrivait au journal en avertissement, que la pastille rouge du bouton du journal ne compte pas.
+    - Mesuré dans l'application construite, profil jetable : Ctrl+S sur un projet en lecture seule, puis le dialogue prérempli confirmé, n'écrivait rien et ne disait rien. « Enregistrer sous » vers un fichier en lecture seule, de même. Le titre restait celui du projet.
+    - Un inventaire du même jour compte 39 gestes asynchrones dans 19 composants, sans aucun écouteur `unhandledrejection` dans la page.
+  - **Le filet.** `ui/rejets-non-tenus.ts`, posé par `main.tsx` avant tout le reste.
+    - Un rejet que personne n'attend s'affiche dans un avis qui ne bloque rien (`ui/AvisDesRejets.tsx`), en bas de la fenêtre : « Une action n'a pas abouti. » et son message. Il reste jusqu'à ce qu'on le ferme. Le même message revenu se compte (×2) au lieu de se doubler, et trois avis au plus restent affichés.
+    - Il s'écrit dans la console sous la marque du journal d'Attic : le journal le compte en erreur, et la pastille monte. Le rejet est retenu, pour que Chromium n'écrive pas en plus son avertissement.
+    - Le préfixe qu'Electron met devant l'erreur d'un gestionnaire du processus principal est retiré : l'avis dit « EPERM: operation not permitted, open '…\projet.json' ».
+    - Un `AbortError`, un `play()` interrompu par une pause par exemple, n'est pas une faute : il passe comme avant, sans avis.
+    - L'avis a sa propre frontière, hors de la frontière globale : il reste lisible quand l'atelier est tombé.
+  - **Les chemins graves disent leur échec à leur place.**
+    - L'enregistrement du projet (`ui/ecriture-projet.ts`) : « Le projet n'a pas été enregistré : … ». Rien n'est tenu pour écrit, et l'en-cours garde le graphe, comme après un dialogue fermé.
+    - Les sept 💾 des films, des vidéos, des sons exportés et de la démonstration, et l'export du paquet, passent par une seule aide, `ui/enregistrer-par-le-dialogue.ts` : « Le fichier n'a pas été enregistré : … ». Un échec de la lecture des octets, une adresse révoquée par exemple, se dit de même.
+    - Le micro qui ne s'ouvre pas (`ui/InspecteurCaptures.tsx`) : « Le micro n'a pas pu s'ouvrir : … ». Le « Périphérique » d'un projet ouvert sur une autre machine a sa phrase : il n'est pas branché, ou n'existe pas ici. Un flux ouvert dont la capture ne démarre pas est refermé.
+    - Le téléchargement des modèles (`ui/BoutonModeles.tsx`) dont le pont lève : le bouton restait mort jusqu'au rechargement. Il dit l'échec comme un échec rendu, et un second clic repart.
+    - Les textes sont dans `i18n.tsx`, en français et en anglais.
+  - **Les cas.** `ui/rejets-non-tenus.test.ts` (11 cas) éprouve le message, le filet, la langue de sa ligne, le retrait, le compte des avis et l'avis à l'écran. `ui/echecs-dits-a-leur-place.test.ts` (11 cas) éprouve chaque chemin grave avec un pont témoin qui lève, et garde la forme : seule l'aide appelle `sauvegarderBinaire`.
+  - **Vu rouge.** Six fautes plantées ensemble puis retirées, une par réparation et un 💾 qui appelle le pont sans l'aide : 12 cas sur 22 tombent, chacun sous la sienne, et vitest relève quatre rejets non attrapés.
+  - **Vérifié dans l'application.**
+    - Page Vite de l'arbre, exemple « gammes au clavier » : le chargement et une exécution ne montrent aucun avis et aucune erreur. Un ↺ dont la promesse rejette, deux fois, montre un avis « Une action n'a pas abouti. ×2 » et le message ; la console porte deux lignes marquées et aucune « Uncaught (in promise) ». Le × ferme l'avis.
+    - Electron sur `dist/`, profil jetable, projet ouvert par « Importer un projet » : Ctrl+S sur le projet en lecture seule dit « Le projet n'a pas été enregistré : EPERM: operation not permitted, open '…\projet.json' » ; « Enregistrer sous » vers un autre fichier en lecture seule le dit de même. Aucun des deux fichiers ne change, et l'en-cours est réécrit avec ses 7 nœuds. Le journal ne porte plus d'avertissement de rejet.
+    - Dans le même Electron, le ↺ planté montre l'avis, la pastille du journal passe à « 1 erreur(s) non vue(s) », et le journal porte « Erreur attrapée dans la page : Une action n'a pas abouti. Error: … » en erreur.
+  - **Vérifié dans l'ordre.** `npx tsc -b` passe. `npx oxlint` ne relève rien dans les fichiers touchés. vitest sur `src/ui`, `src/vues-domaine`, `src/docs`, les deux tests d'`i18n` et `electron/plantages.test.ts` : 204 fichiers, dont 203 verts et 1 sauté, et 2 556 cas, dont 2 549 verts et 7 sautés, en 119 s. Une première passe avait relevé `i18n.tsx` à 409 lignes de code : une entrée sur plusieurs lignes compte comme du code, et les trois entrées longues tiennent désormais sur une ligne chacune. `npm run changelog:essai` lit ce fragment.
+  - **Ce qui reste.**
+    - Le filet ne sait pas où l'action a échoué : les 30 autres gestes asynchrones ne disent que leur message.
+    - Une erreur synchrone levée hors de React, dans un minuteur ou un écouteur posé à la main, va au journal en erreur, mais sans avis.
+    - Dans une fenêtre large, l'avis couvre un coin de la minicarte du canevas.
+
+- **UN OUTIL DIT POURQUOI SA BRANCHE ÉCHOUE, UN FICHIER CONNU PAR SON SEUL NOM NE DEMANDE PLUS QU'ON LE REPLACE À UN CHEMIN, ET LES FICHIERS D'UN OUTIL SONT RELUS AVANT CHAQUE LANCER.** Décisions R1-A à R4-A de Fabien, le 2026-12-13, après les deux lots « hors du lot » (#652, #659).
+  - **Ce qui se passait**, mesuré dans Electron sur un profil jetable :
+    - **R1.** Un outil dont la réverbération avait perdu son IR disait « Branche sans résultat : reverbe-convolution ». Le message de la réverbération, qui nomme le fichier, ne paraissait nulle part, ni à l'écran, ni dans la console, ni dans l'outil ouvert.
+    - **R2.** Une IR dont le projet ne garde que le nom, « salle.wav », disait « Replacez-la à ce chemin », alors qu'aucun chemin n'est connu. Le rapport de la reprise la rangeait parmi les fichiers « introuvables à leur chemin ». C'est le cas d'un projet d'avant les chemins, d'un fichier chargé dans le navigateur, et du « Patch » d'un ancien Pure Data.
+    - **R3.** L'entrée audio disait « Aucun fichier chargé. » quand son fichier manquait, sans le nommer. C'était la seule fiche à fichier à le faire.
+    - **R4.** Seules l'ouverture d'un projet et la reprise d'une séance relisaient les fichiers des sous-nœuds d'un outil (#659). Un outil posé depuis la palette sur une séance qui ne l'employait pas, ou renommé dans une autre fenêtre, arrivait sans ses fichiers : sa branche restait sans résultat alors que le fichier était à son chemin.
+  - **La correction.**
+    - **R1.** Le premier sous-nœud resté sans résultat rend aussi son identifiant dans l'outil et son message (`core/rendu-du-visible.ts`, `brancheEnEchec` de `core/protocole-moteur.ts`). L'outil dit « r2 (reverbe-convolution) : Réponse impulsionnelle introuvable : … » ; un outil imbriqué donne « in › rv ». Sans message, rien ne change.
+    - **R2.** `fichierManquant` choisit une tournure sans chemin quand le projet n'a que le nom : « Le projet n'en garde que le nom, sans chemin : chargez-le de nouveau. » L'IR et les modèles gardent leur recours « Retirer ». `fichiersIntrouvables` rend deux listes, et le rapport de l'ouverture comme celui de la reprise disent ces fichiers dans un groupe à part, sous les introuvables à leur chemin.
+    - **R3.** L'entrée audio passe par `fichierManquant` et nomme son fichier, par son chemin ou son nom. Sans aucun fichier, elle dit toujours « Aucun fichier chargé. ».
+    - **R4.** Chaque passe attend, avant de prendre son numéro de départ et son instantané, une question neuve du shell, `avantLaPasse`, qui relit les fichiers absents des outils employés (`relireLesOutils`). Une seule place pour toutes les voies d'un lancer. Pendant cette relecture, une remise à zéro n'abat pas la passe, et l'instantané pris ensuite la voit ; un arrêt l'abat. Une relecture qui échoue n'arrête rien : le sous-nœud dit son fichier manquant.
+  - **Tenu par** des cas neufs de `src/core/rendu-du-visible.test.ts`, `src/ui/correctif-resultat.test.ts`, `src/plugins/fichier-attendu.test.ts`, `src/ui/fichiers-relus.test.ts`, `src/core/format-projet.test.ts` et `src/ui/moteur/passe.test.ts`. Sources remises à HEAD, 18 cas tombent, R1 à R4 compris ; replacées, tous passent.
+  - **Vérifié dans l'application**, Electron sur `dist/` et un profil jetable, hors ligne :
+    - IR ôtée, séance reprise : le rapport la nomme sous l'outil, et l'outil dit « r2 (reverbe-convolution) : Réponse impulsionnelle introuvable : …\ir.wav. Replacez-la à ce chemin… ».
+    - IR remise à son chemin sans rouvrir : le lancer suivant la relit, et l'outil finit « Terminé ».
+    - Outil posé depuis la palette sur une séance qui ne l'employait pas : « Terminé ».
+    - Outil renommé dans une seconde fenêtre : la première, après ↺ et un lancer, finit « Terminé », la seconde aussi.
+    - Projet qui ne garde que les noms : le rapport dit « 2 fichier(s) dont le projet ne garde que le nom, sans chemin… », puis l'entrée audio et l'IR. L'entrée audio dit « Fichier introuvable : voix.wav. Le projet n'en garde que le nom, sans chemin : chargez-le de nouveau. » ; l'IR seule, sa tournure avec « Retirer ».
+    - Aucune erreur de page, dans l'une ou l'autre fenêtre.
+  - `npx tsc -b` est vert et `npx oxlint` sans remarque sur le lot. Passe complète de vitest : 1 097 fichiers et 15 858 cas passent, aucun ne tombe.
+  - **Le journal de passe**, que `IMPACT.md` § 3 demande quand la passe change : 69 scénarios sur 87 sont identiques à la base. Les 18 autres, dans 7 exemples, s'écartent au même rang et avec le même nombre de lignes quand les sources du lot sont remises à HEAD : ils ne viennent pas du lot. Rien n'y est réinscrit. Leurs causes, relevées depuis :
+    - `canon-de-proportions`, `cercle-des-gammes`, `compositeur-sur-une-pulsion` et `patch-openmusic` : depuis 10cd81fd (2026-12-05), « Point d'écoute séquence » (le nœud `ecoute`, et `rendu1` dans `patch-openmusic`) écrit dans le MIDI les hauteurs hors du demi-ton par le pitch bend, et son message le dit. La base attend encore l'ancien message : « hauteurs arrondies dans le MIDI » ou, pour `compositeur-sur-une-pulsion`, « aucune hauteur arrondie ».
+    - `deux-corpus-trois-harmonisations` : l'arbre de vérification n'avait ni le corpus de chorals (`public/oonx/`) ni Coconet (`public/magenta/`), que git ignore. Le nœud `bach` y a lu la page d'accueil de Vite au lieu du corpus (« Unexpected token '<' »). Avec eux, l'exemple est identique sur ses trois scénarios ; sans eux, il redonne cet écart au même rang et au même nombre de lignes.
+    - `composer-un-tango` et `un-tango-a-deux-sons-compose` : le nom des nœuds composés porte une empreinte du graphe que le compositeur pose. 571b0f55 (2026-12-04) y a ajouté deux réglages du point d'écoute MIDI, « Taille de la salle » et « Durée de la réverbe », sans changer le son. L'empreinte change (`bb85bb20` devient `1d3c6e71` dans `composer-un-tango`), et tous les nœuds composés sont renommés.
+  - **Pas changé.** Seuls les fichiers des sous-nœuds d'un outil sont relus au lancer. Un nœud posé sur le canevas ne relit son fichier qu'à l'import d'un projet, à la reprise de la séance ou au collage. Les messages d'un fichier introuvable à son chemin disent donc toujours de rouvrir le projet, ce qui vaut dans les deux cas.
+
+- **LE DERNIER GESTE AVANT DE FERMER L'APPLICATION EST DANS LA SÉANCE REPRISE.** Décision D38-A de
+  Fabien du 2026-12-13.
+  - **Avant, mesuré dans Electron** sur l'application construite, profil jetable, fermeture par la
+    fenêtre comme la croix. Le processus principal ferme par `destroy()` (`fermeture-sauvegarde.cjs`) :
+    ni `pagehide` ni `beforeunload` ne partaient, et le journal de séance, qui n'écrit qu'après 1,5 s
+    de calme, ne se vidait jamais. La page ne faisait que la sauvegarde automatique, qui n'écrit
+    l'en-cours qu'avec le fichier.
+    - Un nœud déplacé 0,4 s avant de fermer un graphe sans fichier : perdu à la relance, sans un mot.
+    - Un projet ouvert 0,5 s avant de fermer : la relance rendait le projet d'avant (les fichiers
+      restaient intacts).
+    - En témoin : ouvert 3 s avant, la relance le rendait ; un nœud déplacé dans un projet à fichier
+      était gardé, la fermeture écrivant le fichier.
+  - **Le correctif.** `useJournalDeSession` rend le vidage du journal ; `useSauvegardeAutomatique`
+    l'appelle dans sa réponse à la demande de fermeture, après la sauvegarde, réussie ou non, et avant
+    de répondre au processus principal. Après une chute, la page ne répond pas par ce chemin : D4-B
+    reste tenue, et aucun graphe vide n'est écrit.
+  - **Tenu par** `src/ui/hooks/fermeture-vide-le-journal.test.ts` (neuf, 5 cas), qui rend ensemble
+    `useMetaComposants`, `usePersistance` et `useSauvegardeAutomatique`, comme App. Le graphe sans
+    fichier, le projet fermé juste après son ouverture (fichier non réécrit), la bascule coupée, le
+    projet à fichier changé, et la sauvegarde qui échoue.
+  - **Après, mesuré par la même sonde** sur l'application construite avec le correctif. Le graphe
+    sans fichier revient avec le nœud déplacé, et le fichier ouvert avant reste intact. Le projet
+    ouvert 0,5 s avant de fermer revient, avec les deux fichiers intacts. Le projet à fichier garde son
+    geste comme avant.
+  - **Preuve rouge.** Sans le vidage, les quatre cas visés tombent et celui du projet à fichier
+    passe ; le vidage seulement après une sauvegarde réussie, seul le cas de l'échec tombe. Fautes
+    retirées, vérifié.
+
+- **UNE MISE À JOUR PASSÉE AU `setNodes` DE REACT FLOW, QUI LÈVE, SE DIT DANS SON NŒUD OU SA VUE, ET NE FAIT PLUS TOMBER L'ÉCRAN ENTIER.** Décision D24-A de Fabien du 2026-12-13, le reste nommé par D5-B (PR #660).
+  - **Ce qui se passait, mesuré dans l'application** le 2026-12-13, sur la branche de D5-B (page Vite de l'arbre, exemple « gammes au clavier », faute plantée dans la mise à jour du repli − d'un nœud, puis retirée). La frontière globale a remplacé l'écran entier, avec « Réessayer » seul. Après « Réessayer », le même geste a fait retomber l'application en offrant « Ouvrir sans le graphe en cours », dont le texte accusait le graphe. L'en-cours restait intact.
+  - **La cause, lue dans `@xyflow/react`.** `useReactFlow().setNodes` n'exécute pas la mise à jour sur place : il la range dans une file, vidée dans un effet de mise en page de son `BatchProvider`. Ce dernier est posé par le `ReactFlowProvider` d'`App.tsx`, au-dessus d'`Atelier` et de toute frontière locale. Seize écritures passaient par là : sept dans `AtelierNode` (le nombre de ports visibles, la taille mesurée et la taille tirée à la poignée, le texte d'une note, le texte et la couleur d'un cadre, le repli), neuf dans six fichiers de `src/vues-domaine` (arbre rythmique, cercles, claviers, explorateur).
+  - **La correction.**
+    - `ui/gestes-noeud.ts` : `useSetNodesTenu` rend le `setNodes` de React Flow passé par `tenirMiseAJour`, avec la relance du composant qui le lit. Une mise à jour qui lève laisse le graphe tel qu'avant elle, et se dit sous la frontière du nœud ou de la vue qui l'a demandée. Le crochet garde son identité d'un rendu à l'autre.
+    - `AtelierNode` et les six fichiers de vues le prennent au lieu de `useReactFlow().setNodes`, une ligne chacun.
+  - **La garde.** `ui/setnodes-react-flow-tenu.test.ts` lit tout `src/` et refuse qu'un composant prenne nu de `useReactFlow()` un écrivain du graphe (`setNodes`, `setEdges`, `updateNode`, `updateNodeData`, `updateEdge`, `updateEdgeData`), déstructuré ou lu sur son résultat. `ui/gestes-noeud.ts` seul le prend, pour le tenir.
+  - **Vu rouge.** Deux fautes plantées puis retirées font tomber 4 des 5 cas du même fichier, qui monte le vrai nœud sous le vrai `ReactFlowProvider` :
+    - le crochet rendant le `setNodes` nu : le repli dont la mise à jour lève fait tomber la frontière globale, comme dans l'application ;
+    - une vue remise sur `useReactFlow().setNodes` : la garde la nomme.
+  - **Vérifié dans l'application**, même page, même faute plantée puis retirée.
+    - Le − dont la mise à jour lève : seul le nœud dit « Ce nœud ne peut pas s'afficher. » et le message de la faute. Rien ne va à la fenêtre, les 6 autres nœuds restent, la marque de D3-C n'est pas posée, et l'en-cours garde ses 7 nœuds.
+    - Après « Réessayer », le nœud revient déplié ; un − sain le replie. Un texte tapé dans la note arrive dans la page et dans l'en-cours.
+    - La console porte une ligne marquée par chute, et la pile y passe par la mise à jour tenue, dans l'effet de React Flow.
+  - **Vérifié dans l'ordre.** `npx tsc -b` passe. `npx oxlint` ne relève rien dans les fichiers touchés. vitest sur `src/ui`, `src/vues-domaine` et `src/docs` : 194 fichiers, dont 193 verts et 1 sauté, et 2 443 cas, dont 2 436 verts et 7 sautés, en 99 s. `npm run changelog:essai` lit ce fragment.
+  - **Ce qui reste.** `deleteElements`, que `AtelierNode` appelle pour retirer les câbles d'un port masqué, ne prend pas de mise à jour à exécuter et n'est pas tenu.
+
+- **`tests-e2e/csp-dans-application.spec.ts` efface ses profils.** Chacun de ses trois lancements
+  laissait dans le dossier temporaire un profil `attic-csp-*`, de 2 à 4 Mo ; 47 s'y étaient
+  accumulés sur le poste de développement.
+
+- **UNE FRONTIÈRE TOMBÉE SUR UN GESTE DIT LE GESTE, ET NON UN AFFICHAGE QUI AURAIT LEVÉ.** Décision D25-A de Fabien du 2026-12-13.
+  - **Ce qui se passait.** Les décisions D1-A et D2-A, puis D5-B et D24-A, font dire dans la frontière du composant qui l'a demandé ce qu'un geste fait lever : un réglage de l'inspecteur, ↺, −, ×, l'écriture d'une vue. Cette frontière avait été écrite pour un affichage qui lève.
+    - Le titre disait « Ce nœud ne peut pas s'afficher. » d'un nœud qui s'affichait très bien, ou « L'affichage de ce nœud a levé une erreur. » d'une vue. Vu dans la page le 2026-12-13, sur un repli qui levait.
+    - La ligne de la console, que le journal d'Attic relève, portait le même titre.
+    - « Réessayer » ne refaisait pas le geste : il remontrait le morceau tel qu'il était.
+  - **La correction.**
+    - `ui/gestes-tenus.ts` : ce que `tenirGeste` et `tenirMiseAJour` relancent est enveloppé dans une `ChuteDeGeste`, qui garde le message, la pile et l'erreur levée en `cause`. Elle dit si c'est une mise à jour qui a levé : celle-là n'a pas été appliquée.
+    - `ui/FrontiereLocale.tsx` : devant une `ChuteDeGeste`, le titre devient « Ce geste n'a pas pu se faire. », et le bouton « Revenir ». Pour une mise à jour s'ajoute « Le changement qui a échoué n'a pas été appliqué. ». La console porte le même titre. Un affichage qui lève garde ses textes et « Réessayer ».
+    - Pour un gestionnaire, rien n'est promis : il a pu agir avant de lever. Et un geste fait parfois plusieurs changements : × remet le nœud à zéro, le retire, puis retire ses câbles. Si le retrait du nœud lève seul, les câbles partent quand même. La ligne ne parle donc que du changement qui a échoué.
+    - Les textes sont dans `i18n.tsx`, en français et en anglais (« This action could not be completed. », « The change that failed was not applied. », « Go back »).
+    - L'en-tête de `FrontiereLocale.tsx` disait encore qu'une erreur de gestionnaire ne passait pas par elle : il dit désormais ce qui y passe.
+  - **Les cas.** `ui/textes-des-chutes.test.ts` (5 cas) monte la frontière sous la vraie `ErreurBoundary` :
+    - un affichage qui lève garde ses textes ;
+    - un gestionnaire qui lève se dit comme un geste, sans la ligne du changement ;
+    - « Revenir » rend le morceau ;
+    - une mise à jour qui lève ajoute la ligne, et le compte reste celui d'avant ;
+    - les textes anglais.
+
+    `ui/gestes-tenus.test.ts` éprouve la marque. Les cas de l'inspecteur, des nœuds et de `setNodes` attendent désormais ces textes.
+  - **Vu rouge.** Trois fautes plantées puis retirées, sur les cinq fichiers de cas :
+    - deux ensemble, une frontière qui ignore la marque pour le bouton et la ligne, et une mise à jour marquée comme un gestionnaire : 13 cas sur 31 tombent ;
+    - la troisième seule, un titre qui ignore la marque : 13 cas sur 31 tombent.
+  - **Vérifié dans l'application** (page Vite de l'arbre, exemple « gammes au clavier », trois fautes plantées puis retirées) :
+    - le − d'un nœud dont la mise à jour lève : « Ce geste n'a pas pu se faire. », le message, « Le changement qui a échoué n'a pas été appliqué. », « Le reste de l'application reste utilisable. » et « Revenir » ;
+    - le ↺ d'un autre nœud dont le gestionnaire lève : les mêmes textes, sans la ligne du changement ;
+    - un troisième nœud dont l'affichage lève : « Ce nœud ne peut pas s'afficher. » et « Réessayer » ;
+    - « Revenir » et « Réessayer » relèvent chacun leur nœud, et un repli sans faute s'applique ensuite ;
+    - rien ne va à la fenêtre, la frontière globale ne tombe pas, aucune marque de D3-C n'est posée, et l'en-cours garde ses 7 nœuds ;
+    - la console porte quatre lignes marquées : trois « Ce geste n'a pas pu se faire. », une « Ce nœud ne peut pas s'afficher. ».
+  - **Vérifié dans l'ordre.** `npx tsc -b` passe. `npx oxlint` ne relève rien dans les fichiers touchés. vitest sur `src/ui`, `src/vues-domaine`, `src/docs` et les deux tests d'`i18n` : 199 fichiers, dont 198 verts et 1 sauté, et 2 482 cas, dont 2 475 verts et 7 sautés, en 102 s. `npm run changelog:essai` lit ce fragment.
+  - **Ce qui reste.** « Revenir » remonte le morceau tombé : ce qu'il tenait dans son propre état repart de zéro. Le graphe et la sélection, tenus au-dessus, ne bougent pas.
+
+- **QUITTER ATTIC ET LE DÉLAI D'UN SCRIPT EMPORTENT LES PROGRAMMES QU'IL A LANCÉS.** Décision D19-A de Fabien, le 2026-12-13.
+  - **Ce qui se passait.** Un script Python ou Julia qui lance un sous-processus laissait ce sous-processus vivant, orphelin, dans trois cas : à la fermeture d'Attic, à sa mort brutale, et quand le délai du script était dépassé. Seul « Arrêter » emportait tout l'arbre, par `taskkill /T`.
+    - Mesuré dans Electron, avec un script de 180 s qui lance un second Python. Dans les trois cas, le Python lancé par Attic meurt, et le second survit.
+    - Au délai dépassé, le nœud ne disait que « Command failed: …python.exe …py », sans nommer le délai.
+  - **La correction.**
+    - À la fermeture, Attic retient sa sortie le temps de tuer l'arbre de chaque travail en cours, toutes fenêtres comprises, au plus 3 s (`arreterALaSortie`, dans `electron/travaux.cjs`). Sans travail en cours, rien ne change.
+    - Le délai d'un script est tenu par Attic et non plus par `execFile` : à l'expiration, tout l'arbre tombe (`borneParDelai`). Le nœud dit « Le script Python a dépassé son délai de 5 s : il a été arrêté, avec les programmes qu'il avait lancés. »
+  - **Tenu par** six cas de `electron/travaux.test.ts` et quatre de `electron/scripts-delai.test.ts`. Ce second fichier passe par les vrais gestionnaires `python:executer` et `julia:executer`, avec Node pour interprète. Un cas de `electron/travaux-inscrits.test.ts` tient le branchement dans `main.cjs`.
+    - Les témoins sont des sous-processus détachés, comme celui d'un script Python. Un sous-processus Node ordinaire meurt avec son parent quoi qu'on fasse.
+    - Défauts plantés, chacun rouge sur son cas : une sortie qui n'attend pas `taskkill` ; une sortie qui ne se retient pas ; un délai qui ne tue que l'enfant direct ; le `timeout` d'`execFile` remis à côté de la borne ; une borne retirée de Julia ; le branchement retiré de `main.cjs`.
+  - **Vérifié dans l'application**, Electron sur un profil jetable, avec le script de 180 s.
+    - Quitter pendant le script : les deux Python meurent, et Electron part en 1,1 s, contre 0,7 s sans travail en cours. Le journal écrit « Attic se ferme » une seule fois.
+    - Délai de 5 s : les deux meurent, et le nœud nomme le délai.
+    - « Arrêter » : les deux meurent, comme avant.
+    - Défaut planté, une sortie qui lance `taskkill` sans l'attendre : le second Python survit. Le premier meurt avec Attic, et `taskkill` ne trouve plus d'arbre à parcourir (lu, non mesuré).
+  - `npx tsc -b` est vert et `npx oxlint` sans erreur. Les cas d'`electron` et de `src/docs` : 98 fichiers, 1 590 cas verts.
+  - **Pas changé.** Une mort brutale d'Attic laisse toujours vivre le sous-processus d'un script (D19-B, non retenue).
+
+- **CTRL+Z PENDANT UN RUN NE REMET À ZÉRO QUE CE QU'IL CHANGE, ET NE PERD PLUS LE RUN.** Demande de Fabien du 2026-12-12 (« corrige controle Z pendant un run »). Il a choisi que Ctrl+Z vaille le geste qu'il défait, plutôt qu'arrêter le run ou être refusé pendant un run.
+  - **Ce qui se passait.** Ctrl+Z et Ctrl+Y déclaraient le graphe entier abandonné (D2, décidé en P6), quoi qu'ils défassent. La passe en cours allait jusqu'au bout, le bouton restait sur « Arrêter », puis tout ce qu'elle rendait était écarté, en silence, et le cache était vidé en entier.
+    - Mesuré dans Electron, sur un Oscillateur de 20 s qui alimente PGHI (affinage 60). Pendant le calcul, on supprime un commentaire, puis Ctrl+Z le rend. PGHI calcule encore 34,9 s, puis revient « En attente », sans résultat ni message.
+    - Même graphe suivi d'une Ampleur dont la densité avait été changée après l'instantané : Ctrl+Z rend l'ancienne densité. Le calcul continue 88,7 s, puis tout revient « En attente ».
+  - **La correction.** Ctrl+Z compare le graphe à l'écran avec celui qu'il rend (`ceQueChangeLaPose`, dans `ui/historique.ts`). Il remet à zéro les nœuds qui changent, et leur aval dans l'un et l'autre graphe, par la même porte qu'un ↺ (`hooks/useRemiseAZero.ts`).
+    - Un nœud change s'il apparaît ou disparaît, si l'une de ses saisies diffère, ou s'il est la cible d'un câble posé ou retiré.
+    - La place d'un nœud, sa bulle, ses ports montrés et les arêtes de substitution d'une bulle fermée ne comptent pas. La source d'un câble changé non plus : sa clé de cache retient son aval quand elle le consulte.
+    - Le moteur coupe la passe seulement si elle exécute l'un de ces nœuds, comme pour un réglage depuis la PR #614. Le nœud qu'elle calculait dit alors « Arrêté avant la fin ». Sinon elle continue, et ce qu'elle rend s'affiche et reste au cache.
+    - Une entrée qui change de niveau de méta, celle du canevas vidé depuis l'intérieur d'un méta, abandonne encore le graphe entier : le canevas qu'elle remplace montrait un autre graphe.
+  - **Tenu par** cinq cas de `ui/historique.test.ts` sur ce qui change, et par `ui/hooks/useHistorique-pendant-un-run.test.ts`. Ce second fichier rend le crochet et regarde ce que Ctrl+Z demande ; trois de ses quatre cas sont rouges sur le crochet d'avant, qui abandonnait tout.
+  - **Vérifié dans l'application**, Electron sur le `dist/` construit depuis l'arbre, profil jetable, avec les deux scénarios ci-dessus.
+    - Commentaire rendu : PGHI va au bout et dit « Terminé », avec son lecteur de 20 s et sa convergence de −25,0 dB.
+    - Densité rendue : moins de 0,3 s après Ctrl+Z, PGHI dit « Arrêté avant la fin » et le bouton revient à « Lancer ».
+  - `npx tsc -b` est vert et `npx oxlint` sans erreur. L'historique, le cycle de vie des nœuds, l'oubli des nœuds, le récepteur, le moteur, les URL de médias, les saisies et les gardes de la documentation : 22 fichiers, 241 cas verts. Les quatre specs de bout en bout qui jouent Ctrl+Z (rétablissement, URL de médias, fichier détaché, dégroupage d'un méta) : 21 cas verts en 1,8 min.
+  - **Pas changé.** Fermer l'onglet et importer un projet abandonnent encore le graphe pendant un run (D2).
+
+- **UNE MORT D'ATTIC PENDANT L'ENREGISTREMENT NE LAISSE PLUS UN PROJET COUPÉ ET ILLISIBLE : L'ANCIEN FICHIER RESTE ENTIER.** Décision D18-A de Fabien du 2026-12-12, prise sur la mesure du même jour. Ctrl+S, la sauvegarde automatique, celle de la fermeture et « Enregistrer sous » vidaient le fichier, puis le réécrivaient.
+  - **Ce qui se passait, mesuré dans l'application** (Electron, profil jetable). Le principal a été abattu, comme par un `taskkill /F`, pendant l'écriture d'un projet de 20 Mo par `fichier:ecrire`. Le projet d'avant, 2 752 octets qui se relisaient, est devenu 2,5 Mio de JSON coupé : ni l'ancien, ni le neuf.
+  - **Ce qui change** (`electron/ecriture-sure.cjs`, neuf). `fichier:ecrire` et `fichier:sauvegarder` écrivent d'abord un temporaire à côté de la cible (`<nom>.<…>.attic-tmp`), le poussent sur le disque, le ferment, puis le renomment par-dessus la cible.
+    - Mesuré sous Windows le même jour : renommer par-dessus un fichier qu'un autre programme tient ouvert échoue (EPERM), même quand il partage tout. Un renommage refusé (EPERM, EBUSY, EACCES) s'écrit donc en place, comme avant, et le journal du principal le dit (« en place »).
+    - Une écriture du temporaire qui échoue, un disque plein par exemple, ne se replie pas : elle viderait aussi la cible. L'échec remonte, et l'ancien fichier reste entier.
+    - Un lien symbolique s'écrit au travers, comme avant.
+  - **Éprouvé dans l'application**, Electron sur la branche, avec un profil jetable.
+    - Le principal a été abattu dès que le temporaire d'un projet de 20 Mo avait des octets (1 Mio). Le projet est resté à 2 752 octets et se relit. Le temporaire inachevé reste à côté du projet.
+    - Un projet tenu par un autre programme qui partage l'écriture s'écrit en place (11,2 ms pour 1 Mo). Verrouillé en lecture seule, il est refusé (EBUSY) et reste entier, comme avant.
+    - L'écriture prend plus de temps, surtout pour pousser le contenu sur le disque : 8,4 ms pour 1 Mo, 73,5 ms pour 20 Mo et 369 ms pour 100 Mo, contre 5,4, 51 et 226 ms avant, aller-retour par le pont compris.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` propre sur les trois fichiers touchés. Vitest sur `electron/` et `src/docs` : 98 fichiers et 1 590 cas verts.
+  - **Tenu par** `electron/ecriture-sure.test.ts` (11 cas, neuf), dont un qui arrête l'écriture du temporaire à mi-chemin, l'instant d'une mort. Quatre séries de défauts plantés ont toutes fait tomber des cas : pas de `sync`, le canal rebranché en place, un repli sur toute erreur, l'écriture faite sur la cible.
+
+- **UN CALCUL NE RALENTIT PLUS QUAND LA FENÊTRE D'ATTIC EST CACHÉE PAR UNE AUTRE.** Décision D17-A de Fabien du 2026-12-12, prise sur la mesure du même jour. On lançait un long run et on passait à une autre fenêtre : Chromium bridait la page cachée, et le calcul prenait jusqu'à vingt fois plus de temps.
+  - **Ce qui se passait, mesuré dans l'application** (Electron, profil jetable).
+    - Il suffisait que la fenêtre soit recouverte par une autre, sans être réduite, pour que la page passe cachée : vu une fois.
+    - Le moteur rend la main par `setTimeout(0)` (`core/respirer.ts`) : avant chaque nœud, et toutes les 50 ms dans les nœuds qui calculent en JavaScript. Dans une page cachée, Chromium limite ces minuteurs enchaînés à environ un par seconde : 20 pauses prenaient 13 380 ms au lieu de 70 ms.
+    - Fenêtre réduite, un glissando de Risset de 60 s calculait en 88,06 s au lieu de 4,32 s, et le run entier durait 149 s au lieu de 6,6 s. Les effets rendus par le moteur audio souffraient moins : 30 phasers en chaîne, 5,79 s au lieu de 3,3 s.
+  - **Ce qui change.** La fenêtre principale est créée avec `backgroundThrottling: false` (`electron/main.cjs`). La page se dit alors visible même réduite ; aucun module ne lit la visibilité de la page. Le mode développement dans un navigateur garde le bridage de son onglet.
+  - **Éprouvé dans l'application**, Electron sur le `dist/` de la branche, avec un profil jetable, fenêtre réduite.
+    - La fenêtre porte la préférence (`getBackgroundThrottling()` rend `false`).
+    - 20 pauses enchaînées prennent 71 ms.
+    - Le glissando de Risset de 60 s calcule en 2,33 s puis 2,11 s, pour un run de 3,68 s puis 3,29 s.
+    - Au repos, sur 30 s, la page prend 1,1 à 1,3 % d'un cœur (1,8 % juste après un run), et le processus graphique 0,2 à 0,5 %. Avec le bridage, la veille : 1,1 % et 0,3 %.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` propre sur les deux fichiers touchés. Vitest sur `electron/` et `src/docs` : 97 fichiers et 1 580 cas verts.
+  - **Tenu par** un cas neuf de `electron/fenetres.test.ts`, qui lit les préférences de la fenêtre principale. Il tombe sans la ligne, et avec `backgroundThrottling: true`.
+
+- **UN SECOND LANCEMENT D'ATTIC RAMÈNE LA FENÊTRE OUVERTE, AU LIEU DE DÉMARRER UNE INSTANCE SANS SAUVEGARDE QUI FAISAIT MENTIR LE JOURNAL.** Décision D13-A de Fabien du 2026-12-12, prise sur la mesure du même jour.
+  - **Ce qui se passait, mesuré dans l'application** (Electron, deux instances sur un même profil jetable). Rien n'empêchait un second lancement, par un double-clic ou le menu Démarrer, de démarrer une seconde instance sur le profil de la première.
+    - La seconde partait d'un graphe vide, sans voir l'en-cours de la première. Son stockage ne vivait qu'en mémoire : un graphe qu'on y faisait était perdu à sa fermeture, même propre. Rien à l'écran ne le disait.
+    - Le journal s'y trompait dans les deux sens. Au second lancement, il écrivait que « la séance précédente s'est arrêtée sans se fermer » alors que la première tournait. Et quand la seconde se fermait proprement après la mort brutale de la première, cette mort n'était pas dite au lancement suivant.
+    - Relevé le 2026-11-08, non remesuré : un processus qui démarre sur un profil efface les fichiers de blobs des autres sessions, et les aperçus de la première perdent leurs octets.
+  - **La correction** (`electron/instance-unique.cjs`, neuf) : un verrou d'instance unique, pris sur le profil.
+    - Le second lancement se ferme aussitôt. La fenêtre ouverte revient au premier plan, restaurée si elle était réduite, et le journal porte « second lancement : la fenêtre ouverte revient au premier plan ».
+    - Le verrou se pose dans `main.cjs` après le choix du profil, sans quoi le développement prendrait celui de l'application installée, et avant le journal et toute écriture dans le profil, sans quoi la seconde instance écrirait encore son faux constat avant de partir.
+    - Deux profils distincts ont chacun leur verrou. C'est le cas de chaque épreuve e2e, qui prend un profil neuf, et du profil `attic-dev` du développement (lu dans le code, non mesuré).
+  - **Éprouvé dans l'application**, Electron sur le `dist/` de l'arbre, avec un profil jetable.
+    - Une première instance, sa fenêtre réduite. Une seconde lancée sur le même profil sort en 0,2 s, avec le code 0, sans écrire au journal ni toucher aux caches. La fenêtre de la première est revenue, ni réduite ni cachée, et a la main.
+    - Une instance sur un autre profil démarre et tourne à côté de la première.
+    - Après une fermeture propre, un lancement reprend le profil sans faux constat et retrouve le graphe.
+    - **Principal de la première gelé.** Pour un gel de 20 s, le second lancement attend la fin du gel, sort, et la fenêtre revient. Pour un gel de 60 s, il abandonne au bout de 20 s et sort sans rien montrer ; la première n'est pas tuée, mais sa fenêtre ne revient pas après le gel.
+  - **Tenu par** `electron/instance-unique.test.ts` (7 cas, neuf) : la pose, le retour de la fenêtre, et l'ordre dans `main.cjs`. Trois défauts plantés ont été vérifiés, et chacun fait tomber son cas : la fenêtre réduite non restaurée, `main.cjs` qui ne s'arrête pas sans le verrou, et le verrou posé après le journal.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` propre sur les fichiers touchés. Vitest sur `electron/`, `src/docs` et `scripts/` : 1 735 cas verts et un rouge, `arbre-des-dependances`, qui tient à l'arbre de travail : son `node_modules` a été installé sans scripts.
+  - `electron/main.cjs` passe de 444 à 449 lignes de code : il dépassait déjà la norme, que le garde de taille ne vérifie que dans `src/`.
+  - **La réserve de la fin de séance est levée.** L'entrée de la fin de séance disait que deux instances lancées sur le même profil mêlent leurs lignes dans le même fichier, faute de verrou d'instance unique. Ce verrou les empêche désormais.
+
+- **QUAND LE SERVICE AUDIO DE CHROMIUM MEURT PENDANT UNE ÉCOUTE, LE LECTEUR REPREND LÀ OÙ IL ÉTAIT, ET LE CLAVIER ISOMORPHE REJOUE À LA NOTE SUIVANTE.** Décisions D14-C et D15-A de Fabien du 2026-12-12, prises sur la mesure du même jour.
+  - **Ce qui se passait, mesuré dans l'application** (Electron, profil jetable, son coupé à la sortie par `--mute-audio`, lecteur au volume 1). Le service audio tué pendant une écoute est relancé seul en moins de 3 s.
+    - Le lecteur lève `MediaError` code 3, « PipelineStatus::AUDIO_RENDERER_ERROR ». Attic le prenait pour une source perdue : l'aperçu était réencodé, son adresse révoquée, et la lecture reprenait du début sur un élément neuf.
+    - Le journal n'en gardait que « [audio player] error [object MediaError] ».
+    - Un contexte audio ouvert passe à `suspended` et y reste jusqu'à un `resume()`. Celui du moteur est repris au run suivant ; celui du Clavier isomorphe ne l'était jamais.
+    - Au volume 0, le lecteur ne passe pas par le service : rien ne tombe. La mesure se fait au volume 1.
+  - **D14-A, un rendu tombé se recharge sur place** (`ui/lecteur-audio.tsx`). L'erreur de rendu, code 3 et « AUDIO_RENDERER_ERROR » dans le message, se distingue de la perte des octets, qui lève les codes 2 et 4. Le même élément se recharge, revient à sa position et à son volume, et reprend s'il jouait. Une seule reprise par chute : un rendu qui retombe avant d'avoir rejoué laisse le lecteur rechargé à l'arrêt. Les autres erreurs gardent le chemin de la source perdue.
+  - **D14-B, l'erreur en texte.** La ligne de la console écrit le code et le message ; une seconde ligne dit la position du rechargement et s'il reprend. Les deux restent des détails du journal, selon la règle D9.
+  - **D15-A, le Clavier isomorphe reprend son contexte** (`vues-domaine/ClavierIsomorphe.tsx`) à chaque note, comme la lecture vive, le montage vidéo et la friction du pointeur le font déjà.
+  - **Éprouvé dans l'application**, Electron sur le `dist/` de l'arbre, avec un profil jetable et le son coupé à la sortie.
+    - L'exemple par défaut a été lancé et son aperçu de 11,5 s joué en boucle au volume 0,8. Le service audio a été tué à 7,44 s : le même élément, à la même adresse, a repris à 7,44 s, au volume 0,8, 90 ms après l'erreur. Tué une seconde fois, il a repris de même.
+    - Le journal, en mode détail, lit « [audio player] error 3 PipelineStatus::AUDIO_RENDERER_ERROR: audio render error », puis « le lecteur se recharge à 0:07.44 et reprend ».
+    - Un Clavier isomorphe seul : son contexte tourne après une note, passe à `suspended` quand le service est tué, et tourne de nouveau, son temps avançant, après la note suivante. Sans le correctif, rien n'a été éprouvé dans l'application : l'absence de reprise est lue dans le code.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` propre sur les fichiers touchés. Vitest sur `src/ui`, `src/vues-domaine` et `src/docs` : 2 260 cas verts.
+  - **Tenu par** `ui/lecteur-audio.test.ts` (6 cas, neuf) et `vues-domaine/ClavierIsomorphe.test.ts` (1 cas, neuf). Cinq défauts ont été plantés en quatre fois, deux ensemble, et chaque plantage a fait tomber des cas. La position non rendue est d'abord passée : le faux `load()` du cas ne remettait pas le temps à zéro, comme le fait celui du navigateur. Il le fait désormais, et ce défaut fait tomber deux cas.
+
+- **APRÈS UNE CHUTE DU PROCESSUS GRAPHIQUE, LE SÉPARATEUR MDX-NET REPART SUR UNE SESSION NEUVE, AU LIEU D'ÉCHOUER PUIS DE BLOQUER LE RUN SANS FIN.** Décision D16-C de Fabien du 2026-12-12, prise sur la mesure du même jour.
+  - **Ce qui se passait, mesuré dans l'application** (Electron, profil jetable, WebGPU sur l'adaptateur Intel). « Séparateur IA » en MDX-Net est le seul nœud de la page qui calcule sur la carte : il demande « Auto », donc WebGPU d'abord, et le worker ONNX garde sa session d'un run à l'autre.
+    - Le processus graphique de Chromium tombe, et un WebGPU neuf remarche. Mais la session gardée appartient à un appareil perdu.
+    - Le run suivant échouait en 296 ms : « createBuffer failed, size (8388608) is too large for the implementation ». Le run d'après restait bloqué sur « Préparation de la session… », 109 s et plus, jusqu'à « Arrêter ». C'était reproduit à une seconde chute.
+    - onnxruntime-web n'initialise son appareil qu'une fois par worker : il faut quitter le worker, et non seulement la session.
+  - **D16-B, la perte de l'appareil se dit** (`audio/carte-onnx.ts`). Le worker écoute la perte de l'appareil sur lequel sa session a été créée, et l'annonce à la page. La page quitte alors le worker, même au repos (`plugins/onnx-hors-fil.ts`). Une demande en vol échoue avec la raison, au lieu d'attendre.
+  - **D16-A, le filet.** Une erreur levée par une session sur la carte est tenue pour une carte perdue, et suit le même chemin. Une session repliée sur le wasm n'est pas sur la carte : ses erreurs gardent le worker.
+  - Le journal garde une ligne de détail : « [attic] onnx : la carte graphique a lâché (…) ; le prochain calcul repartira sur un worker neuf. »
+  - **Éprouvé dans l'application**, Electron sur le `dist/` de la branche, avec un profil jetable.
+    - Le processus graphique est tombé deux fois entre deux runs. À la seconde même, la perte a été annoncée (« A valid external Instance reference no longer exists. »). Le run suivant a recréé sa session et séparé en 4,80 s puis 4,66 s, au même niveau qu'avant (−27,2 dB) ; les runs d'après ont pris 3,03 s et 2,91 s.
+    - Le processus graphique est tombé pendant une séparation. Le nœud a échoué en 1,46 s avec « La carte graphique a lâché pendant le calcul (…). Le prochain lancement repartira sur une session neuve. », et le run suivant a séparé en 4,88 s.
+    - D16-A n'a pas été éprouvé dans l'application : la perte y a toujours été annoncée d'abord. Il est tenu par les cas.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` propre sur les fichiers touchés. Vitest sur les cas touchés, la garde des workers, `src/workers`, l'i18n et `src/docs` : 1 198 cas verts et un rouge, la table de `DEPENDANCES-AUDIO.md`. Régénérée (`npm run docs:dependances`), elle ajoute `carte-onnx.ts`, et ses 7 cas passent.
+  - **Tenu par** `audio/carte-onnx.test.ts` (5 cas, neuf) et trois cas neufs de `plugins/onnx-hors-fil.test.ts`. Cinq défauts ont été plantés en trois fois, et chaque plantage a fait tomber des cas. Sans la ligne qui fait échouer la demande en vol, le cas attend jusqu'à son délai de 60 s : c'est le blocage mesuré.
+
+- **UN NŒUD QU'UN ARRÊT A COUPÉ DIT « ARRÊTÉ AVANT LA FIN », AU LIEU DE REVENIR « EN ATTENTE » SANS RIEN DIRE.** Demande de Fabien du 2026-12-12 (« corrige le message du node arrêté »), sur le point que la PR #628 laissait ouvert.
+  - **Ce qui se passait.** À la fin d'une passe arrêtée, le récepteur (`ui/recepteur-moteur.ts`) remettait à zéro le nœud resté « en cours ». Il revenait « En attente », comme un nœud que rien n'a encore touché : rien ne disait que son calcul avait été abandonné, ni que son résultat manquait.
+  - **La correction.** Le nœud visible qu'un arrêt a coupé porte la mention « Arrêté avant la fin » (« Stopped before the end »), posée avec l'attente, comme le « Dépliée en 32 tours » d'un début de boucle. Son statut reste l'attente : la puce grise et le compte d'une bulle, qui le lit, ne changent pas. La mention part quand le nœud repart, ou à son ↺.
+    - Un nœud qu'on vient de remettre à zéro, ou dont le graphe a été abandonné, reste muet.
+    - Les ombres, internes d'un méta ou copies de boucle, que l'écran ne montre pas, se vident comme avant.
+    - Les deux causes d'arrêt sont couvertes : « Arrêter », et le réglage, le ↺ ou la suppression d'un nœud que la passe exécute. Dans ce second cas, le nœud en cours dit la mention s'il n'est pas celui qu'on remet à zéro.
+  - **Tenu par** un cas neuf de `ui/recepteur-moteur.test.ts`, rouge sur le code d'avant, où le nœud revenait sans mention. Le nœud coupé dit la mention ; son ombre, le nœud remis à zéro et un identifiant aplati se vident ; un nœud terminé garde son statut ; une passe qui finit ou qui tombe ne dit rien d'un arrêt.
+  - **Vérifié dans l'application**, Electron sur le `dist/` construit depuis l'arbre, profil jetable : un Oscillateur de 20 s alimente PGHI, et « Arrêter » tombe 1,5 s après le départ. Le nœud dit « Arrêté avant la fin » 3 ms après le clic, et « Stopped before the end » en anglais, sur une ligne dans les deux langues. Le ↺ le ramène à « En attente ». « Lancer » le fait repartir (« Étape 2/2 »), et un second arrêt remet la mention.
+  - `npx tsc -b` est vert et `npx oxlint` sans erreur. Le récepteur, le moteur, les traductions et les gardes de la documentation : 17 fichiers, 186 cas verts. La passe complète, sur `master` d8f117ca plus ce changement, dure 11 min 55 s : 1 049 fichiers verts, 10 sautés et 3 rouges, 15 496 cas verts, 49 sautés et 4 rouges. Les quatre sont des délais dépassés, sous la charge des passes d'autres sessions : deux cas de Griffin-Lim dans `plugins/integration.test.ts`, la Boîte à groove de `docs/gammes-tenues-tous.test.ts`, qui rend alors un message vide, et `scripts/contrat-poussee.test.ts`. Relancés seuls, les trois fichiers sont verts, 86 cas en 208 s.
+  - **Pas changé.** La mention n'a pas d'infobulle. Ctrl+Z pendant un run, qui jetait le résultat sans rien dire, est réparé par l'entrée qui précède.
+
+- **`THIRD_PARTY.md` ET LA TABLE DES MODÈLES NE DISENT PLUS QU'ATTIC EST « NON COMMERCIAL ».** Demandes de Fabien du 2026-12-12.
+  - **Le défaut.** Deux paragraphes fondaient l'emploi de poids à usage restreint sur la phrase « Attic is free, open-source and non-commercial » : celui des poids de Demucs, sous réserve non commerciale, et celui de Stable Audio, dont la licence réserve l'usage commercial aux organisations sous le million de dollars de revenu annuel. Or la GPL, comme la MIT avant elle, permet à quiconque un usage commercial d'Attic. La phrase présentait une restriction des poids comme une propriété d'Attic.
+  - **La reformulation.** Pour Demucs : ces poids sont employés dans Attic à des fins non commerciales seulement ; la GPL permet à chacun un usage commercial d'Attic, mais elle ne s'étend pas à ces poids et ne lève pas leur restriction, si bien qu'un usage commercial d'Attic doit se passer d'eux. Pour Stable Audio : la condition de revenu lie quiconque emploie le modèle, et la GPL ne s'y étend pas et ne la lève pas.
+  - **La table des modèles dit la même chose.** Dans `scripts/modeles.cjs`, les notes de licence de Demucs (`htdemucs-6s`, que celle de la variante fp16 reprend par renvoi), Stable Audio, MMS-TTS et MuScriptor disaient « Attic est libre et non commercial » : elles reprennent la reformulation ci-dessus. Celle d'Apollo disait « Le code d'Attic reste sous MIT », oublié par le passage à la GPL : elle dit désormais GPL-3.0-or-later. Aucun code ne lit ces notes.
+  - **Laissé tel quel.** La note du classifieur de genre (« on the same non-commercial terms as the rest ») parle des poids, et non d'Attic. Le README et `TERMS_OF_USE.txt` ne parlent de la MIT que pour les versions publiées jusqu'à la 5.1.3, ce qui reste exact.
+  - **Le reste du passage à la GPL.** Parmi ce que l'entrée du passage à la GPL laissait à Fabien, la reformulation de la phrase « Attic is free, open-source and non-commercial » est faite le même jour, par celle-ci.
 
 - **UNE PRISE AU MICRO EST ÉCRITE SUR LE DISQUE DÈS L'ARRÊT, ET LE PROJET .JSON LA GARDE PAR SON CHEMIN.** Relevé par la revue du programme : « Une prise au micro n'est pas écrite dans le projet .json, et sa perte n'est pas dite. Seul l'export .attic l'emporte. » Vérifié le 2026-12-12, et corrigé selon les décisions de Fabien du même jour (« Les recommandées »).
   - **Ce qui se passait, mesuré dans l'application** avec un faux micro de Chromium qui joue un do à 523,25 Hz. Une prise de 3 s faite par « Enregistreur » pèse 55 358 octets en WebM/Opus. Le projet enregistré en .json pèse 903 octets et ne garde du nœud que sa fiche et ses réglages, sans message ni ligne de console. Rouvert puis lancé, l'enregistreur tombe en « Aucun enregistrement. », et le point d'écoute qu'il alimente en « Entrée en erreur ». La séance reprise au lancement suivant perd la prise de même, sans rien dire. Seul l'export avec données (.attic) la rend, identique à l'octet.
@@ -3218,6 +7096,483 @@ All notable changes to Attic. Format based on [Keep a Changelog](https://keepach
   - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur ni avertissement dans les fichiers touchés ; aucune tournure relevée par le contrat des notices, lancé à la main, le crochet ne lisant pas un arbre de session ; `COMPONENTS.md` régénéré, les cinq autres tables inchangées ; passe complète en 23 min 31 s, 888 fichiers et 13 356 cas, 13 333 verts et 23 sautés, aucun rouge. **Non vérifié** : dans l'application de bureau, seul Chromium ayant été mené.
 
 ### Security
+
+- **RETOUCHER UN SCRIPT REÇU NE L'AUTORISE PLUS EN ENTIER.** Revue du 2026-12-22. L'éditeur de « Python » et de
+  « Julia » déclarait « écrit ici » tout texte qui différait du réglage en place : un script arrivé dans un projet reçu,
+  dont on corrigeait un caractère, s'exécutait ensuite sans la boîte d'autorisation.
+  - **Ce qui change.** `scripts:ecrit-ici` reçoit le script et le texte qu'il remplace, et `inscrireEcritIci`
+    (`electron/scripts-autorises.cjs`) n'inscrit que si ce texte d'avant était vide ou déjà autorisé ; un texte d'avant
+    absent refuse. Les scripts que l'application pose elle-même sur le nœud comptent pour un texte vide.
+  - **Ce qui ne change pas.** Retoucher un script déjà lu, ou écrit ici, ne demande toujours rien. La retouche d'un
+    script reçu laisse la boîte se poser une fois, au Lancer suivant, sur le texte entier.
+  - **Gardes** : `electron/scripts-autorises.test.ts` et `src/vues-domaine/vues-code.test.ts`, seize cas rouges sur le
+    code d'avant ; l'étape « 3 bis » de `tests-e2e/consentements-dans-application.spec.ts`, verte dans Electron sur
+    l'application construite, et rouge sur le processus principal d'avant (« une retouche a autorisé un script reçu »).
+  - **Vérifié, pour les dix corrections de cette revue** : `tsc -b` à 0 ; `oxlint` à 0, 31 avertissements dont aucun
+    dans un fichier touché ; passe complète de vitest en 543 s, 1 313 fichiers. Depuis un arbre sans `node_modules`,
+    1 276 sont verts et 27 ne se chargent pas ; 19 de ceux-ci sont verts relancés depuis le dépôt principal, et les 8
+    qui restent lisent le `node_modules` ou les modèles de l'arbre, absents. 59 cas de vitest, neufs ou retouchés, vus
+    rouges sur le code d'avant, une correction défaite à la fois.
+
+- **UN NOM DE FLUX NTFS NE CONTOURNE PLUS LA LISTE DE REFUS À L'ÉCRITURE.** Revue du 2026-12-22. `piege.bat::$DATA` avait
+  pour extension lue `.bat::$data`, absente de la liste, alors que NTFS écrit `piege.bat`. Mesuré sous Node 26, sur deux
+  volumes NTFS : `copyFile` et `writeFile` vers `a.bat::$DATA` créent `a.bat`, dix-neuf octets ; `d.txt:flux` écrit un
+  flux caché ; seul un renommage vers un tel nom lève.
+  - **Ce qui change.** Sous Windows, `ecritureAutorisee` (`electron/chemin-sur.cjs`) refuse tout segment de chemin qui
+    porte « : » sans être une lettre de lecteur. La liste de refus reçoit `.dll`, `.ocx`, `.cpl`, `.msc`, `.chm`, `.inf`,
+    `.scf`, `.library-ms`, `.searchconnector-ms`, `.settingcontent-ms`, `.appref-ms`, `.application` et `.desktop`.
+  - **Sous Linux et macOS**, « : » reste un caractère de nom de fichier (« prise 12:30.wav ») et n'est pas refusé ;
+    `.desktop`, le lanceur de Linux, l'est partout.
+  - **Garde** : `electron/chemin-sur.test.ts`, les deux plateformes nommées ; trois cas rouges sur le code d'avant.
+
+- **COLLER UN TEXTE NE POSE PLUS QUE LES SAISIES QU'UN PROJET CONSERVE.** Revue du 2026-12-22. Un texte au format
+  `attic/noeuds`, copié depuis n'importe où, posait sur le nœud tous les champs de `data` qu'il portait : une autre fiche
+  que celle que le tri avait jugée, des réglages qui n'étaient pas un objet, des champs de résultat montrés sans Lancer.
+  - **Ce qui change.** `lireCopie` (`src/ui/presse-papiers-noeuds.ts`) ne garde de `data` que les champs de
+    `CHAMPS_ENREGISTRES`, et la fiche et les réglages du nœud collé sont ceux que le tri a lus, posés en dernier.
+  - **Garde** : `src/ui/presse-papiers-noeuds.test.ts`, sept cas rouges sur le code d'avant ; un autre tient qu'une
+    copie faite ici n'y perd aucune saisie.
+  - **Non vérifié** dans l'application : le collage lui-même, au clavier.
+
+- **LE TYPE D'UNE POCHETTE DE MP3 SE LIT DANS SES OCTETS, ET LA GALERIE L'ÉCHAPPE.** Revue du 2026-12-22. Le type
+  déclaré par la trame APIC d'un MP3 entrait tel quel dans l'attribut `src` de la page que « Galerie d'exposition »
+  écrit : un type fabriqué y fermait l'attribut et posait un gestionnaire, exécuté chez quiconque ouvrait la galerie.
+  - **Ce qui change.** `mp3:extraire-pochette` ne lit plus le type déclaré : `electron/type-d-image.cjs` reconnaît
+    JPEG, PNG, GIF et WebP à leur signature, et une image d'un autre format n'est pas rendue. La galerie échappe
+    l'adresse de la pochette comme ses autres attributs.
+  - **Gardes** : `electron/type-d-image.test.ts`, par le vrai canal sur un MP3 fabriqué, et
+    `src/plugins/galerie-exposition.test.ts`, qui relit la page écrite par un analyseur HTML ; cinq cas rouges sur le
+    code d'avant, dont la page qui portait `<img onerror>`.
+  - **Non vérifié** dans l'application : une galerie écrite depuis un vrai dossier de MP3.
+
+- **LA FEUILLE DE STYLE D'UN DESSIN NE VAUT PLUS QUE POUR LUI.** Revue du 2026-12-22. La feuille `<style>` d'un dessin
+  SVG reçu s'appliquait à toute la page : elle pouvait masquer ou déguiser l'atelier tant que le projet restait ouvert.
+  - **Ce qui change.** `ui/dessin-sur.ts` ne garde une feuille que si chacun de ses sélecteurs commence par
+    l'identifiant d'une balise du dessin qui la contient, suivi d'un descendant, et si la page ne porte pas déjà cet
+    identifiant hors d'un dessin. Une feuille qui porte une chaîne, un commentaire, une parenthèse dans un sélecteur ou
+    une règle imbriquée est écartée entière, et la console le dit.
+  - **Ce qui ne change pas.** Les partitions de Verovio, qui préfixent déjà leurs règles, passent intactes :
+    `src/docs/puits-html.test.ts` le tient sur les graveurs du dépôt.
+  - **Ce que cela ne fait pas.** Un dessin règle toujours ses propres formes, leur place comprise, par ses attributs
+    comme par sa feuille.
+  - **Garde** : `src/ui/dessin-sur.test.ts`, où le navigateur de jsdom juge si l'atelier témoin est atteint ; quatre
+    cas rouges sur le code d'avant.
+  - **Non vérifié** dans l'application : une partition gravée à l'écran.
+
+- **LE PLAN D'UNE CHANSON NE NOMME SON DÉBRUITEUR QUE PAR UN NOM DE FICHIER.** Décision D19-A de Fabien
+  du 2026-12-21 (« Oui, A »). Les nœuds de chanson d'ACE-Step reçoivent leur plan sur une entrée, donc
+  aussi d'un graphe reçu, et ce plan peut nommer le fichier du débruiteur. Le moteur natif cherchait ce
+  fichier sans borner le nom. Désormais (`electron/acestep-plan.cjs`, `refusDuDebruiteur`) :
+  - **le nom est un fichier `.gguf` seul**, sans dossier, cherché comme avant dans les dossiers des
+    modèles d'ACE-Step. Tout autre nom est refusé avant que le disque soit consulté, et le message dit
+    pourquoi, dans la langue de l'interface ;
+  - **rien ne change pour un plan du planificateur**, qui ne nomme pas de débruiteur, ni pour un
+    réglage « Modèle », qui choisit toujours parmi les trois.
+  - **Gardes** :
+    - `electron/acestep-debruiteur-du-plan.test.ts` : la règle, puis le canal du rendu appelé comme la
+      page le ferait, avec un témoin ;
+    - `tests-e2e/modeles-dans-leurs-dossiers.spec.ts`, dans l'application construite et dans
+      `npm run test:electron` : un graphe dont le plan nomme un dossier est refusé. Témoin : un plan qui
+      nomme un fichier seul va, comme avant, jusqu'au contrôle du disque.
+
+- **UN DOSSIER RÉSEAU NE S'OUVRE QUE S'IL A ÉTÉ CHOISI SUR CETTE MACHINE.** Décision de Fabien du
+  2026-12-19 (sécurité, D18-A : « Oui, A »). Un projet nomme ses fichiers par leur chemin, et Attic
+  relisait un dossier réseau (`\\serveur\partage`) comme un dossier du disque. Elle ne s'y connecte
+  plus que si la personne l'a choisi :
+  - **dans une boîte**, en ouvrant ou en enregistrant un fichier, ou en désignant un dossier ;
+  - **en chargeant un de ses fichiers** dans un nœud, ou en l'y déposant ;
+  - **dans `config.json`**, par `racines` ou `dossierModeles`.
+  - **Le choix est gardé** d'un lancement à l'autre, pour les 64 derniers dossiers, et vaut pour les
+    sous-dossiers. Il ne donne que la lecture : l'écriture garde ses propres règles.
+  - **Ce qui change pour un projet existant** : s'il lit un dossier réseau chargé avant cette
+    version, Attic le nomme dans un avis et demande de le choisir, une seule fois. Un lecteur monté
+    (`Z:`) n'est pas concerné, et la règle ne vaut que sous Windows.
+  - **Où** : la règle est dans `electron/partages.cjs`, qui juge le chemin sur son texte, avant tout
+    accès au disque. `electron/ipc-partages.cjs` la relie aux fenêtres, et
+    `src/ui/partages-refuses.ts` affiche l'avis.
+  - **Gardes** :
+    - `electron/partages.test.ts` passe un chemin réseau local à chaque canal de fichiers et compte
+      les connexions, avec un témoin ;
+    - `tests-e2e/dossiers-reseau-dans-application.spec.ts`, dans l'application construite et dans
+      `npm run test:electron` : ouvrir un projet, le lancer et reprendre la séance.
+
+- **SOUS WINDOWS, UN PROGRAMME NOMMÉ SEUL NE SE PREND PLUS DANS LE DOSSIER COURANT.** Décision D17-A de
+  Fabien du 2026-12-19. Attic lance quelques programmes par leur seul nom, et Windows les cherchait
+  d'abord dans le dossier d'où l'application avait été lancée. Désormais :
+  - **la recherche s'en tient au `PATH` et aux dossiers de Windows** (`electron/dossier-courant.cjs`).
+    La règle est posée avant tout autre module du processus principal, et couvre aussi les lancements
+    ajoutés plus tard ;
+  - **les scripts Python et Julia en héritent.** Un script qui lance par son seul nom un programme de
+    son propre dossier ne le trouve plus ; par `.\nom.exe` ou par son chemin, si.
+  - **Gardes** :
+    - `electron/dossier-courant.test.ts` : la règle, sa place en tête de `main.cjs`, et ce que Windows
+      en fait, témoin compris ;
+    - `tests-e2e/programmes-du-dossier-courant.spec.ts`, dans l'application construite et dans
+      `npm run test:electron`.
+
+- **SEMVER EST ÉPINGLÉ À SA VERSION CORRIGÉE DANS CHAQUE BRANCHE MAJEURE.** L'alerte Dependabot #159 (GHSA-rfgr-cjwv-66j6, CVE-2026-137201) touchait `semver` avant 5.7.3, de 6.0.0 à 6.3.1 et de 7.0.0 à 7.8.5. L'arbre en portait quatre versions : 5.7.2 par `tiny-async-pool`, 6.3.1 par `@electron/get` sous `app-builder-lib`, 7.7.4 sous `electron-updater` et `app-builder-lib`, et 7.8.5 pour le reste. Dependabot ne parvenait pas à soumettre sa mise à jour, son chemin de résolution rétrogradant `electron-updater` de 6.8.9 à 6.6.8.
+  - **Ce qui change.** Trois sélecteurs d'`overrides` dans `package.json` : `semver@^5.0.0` à 5.7.3, `semver@^6.0.0` à 6.3.2 et `semver@^7.0.0` à 7.8.6. `electron-updater` garde sa version 6.8.9 et résout `semver` 7.8.6.
+  - **Vérifié** : `npm install --package-lock-only` puis lecture de `package-lock.json` : trois entrées `semver` seulement, 5.7.3, 6.3.2 et 7.8.6 ; `npm audit` ne remonte plus aucune entrée `semver` ; `npm ci --dry-run --ignore-scripts` rapporte les mêmes versions.
+
+- **UN MODÈLE NE SE PREND QUE DANS LES DOSSIERS DE MODÈLES.** Décision D16-A de Fabien du 2026-12-15
+  (« Oui, A »). Trois canaux du processus principal ouvraient, avec un moteur natif, le chemin de
+  modèle que donnait la page : Texte vers image, Stable Audio et Demucs. Le premier le prenait d'un
+  réglage qu'un graphe reçu pose. Désormais (`electron/chemin-de-modele.cjs`) :
+  - **un modèle désigné se trouve sous `oonx/`**, dans le dossier des modèles ou dans les ressources
+    livrées, liens suivis. Tout le reste est refusé, et le message dit pourquoi ;
+  - **le réglage « Chemin modèle » de Texte vers image garde son sélecteur de dossier**, et n'ouvre
+    plus qu'un paquet rangé là. Un graphe enregistré qui nomme un dossier pris ailleurs le dira : le
+    paquet est à déplacer sous `oonx/`, dans le dossier des modèles ;
+  - **Stable Audio et Demucs ne prennent plus de chemin** de la page, qui ne leur en passait pas.
+  - **Gardes** :
+    - `electron/chemin-de-modele.test.ts` : la règle, une jonction qui mène au dehors, puis les trois
+      canaux appelés comme la page le ferait ;
+    - `tests-e2e/modeles-dans-leurs-dossiers.spec.ts`, dans l'application construite et dans
+      `npm run test:electron` : un graphe qui nomme un dossier pris ailleurs n'ouvre rien. Témoin : le
+      même paquet, rangé dans le dossier des modèles, s'ouvre.
+
+- **L'EXPORT D'UN NŒUD EN .ZIP N'ÉCRIT PLUS QUE LÀ OÙ L'ON ÉCRIT.** Décision D11-A de Fabien du
+  2026-12-14 (« Oui, A »). Toutes les écritures du pont passaient par les contrôles de l'écriture de
+  fichier, sauf l'export d'un nœud en archive, qui prenait de la page son chemin de sortie et son
+  dossier d'assets. Désormais :
+  - **le chemin de sortie passe par les trois mêmes contrôles** : extension, dossier des exemples,
+    racines. Il est aussi inscrit au journal des chemins. Un refus est dit à l'écran. La boîte
+    d'enregistrement accorde déjà le dossier choisi : rien ne change à l'écran ;
+  - **les assets se prennent par l'identifiant du nœud**, dans son dossier d'installation, et non
+    plus dans un dossier que la page nomme ;
+  - le handler quitte `electron/main.cjs` pour `electron/export-node-zip.cjs`.
+  - **Gardes** :
+    - `electron/export-node-zip.test.ts` : hors des racines, rien n'est écrit ni écrasé ; une
+      extension exécutable et le dossier des exemples sont refusés ; un dossier nommé par la page
+      n'est pas emballé ; un identifiant refusé exporte sans assets ;
+    - `tests-e2e/export-zip-dans-application.spec.ts`, dans l'application construite et dans
+      `npm run test:electron` : les mêmes refus, et deux témoins qui passent toujours, une racine
+      déclarée et le fichier rendu par la boîte d'enregistrement.
+
+- **LE DOCUMENT N'ADMET PLUS DE FICHIER PRIS HORS DE L'APPLICATION.** Décision D9-A de Fabien du
+  2026-12-13 (« Oui, A »). Pour une page `file:`, la source `'self'` admet tout fichier du disque :
+  des balises injectées dans le document, sans aucun script, y faisaient entrer des fichiers pris
+  hors de l'application. Trois couches :
+  - **Le processus principal refuse toute requête `file:` hors du dossier de l'application**
+    (`electron/fichiers-de-l-application.cjs`), quel qu'en soit le type, et la nomme dans le journal.
+    Le chemin est résolu avant d'être comparé. Le filtre vit dans l'unique `onBeforeRequest` de la
+    session (`electron/requetes-de-la-session.cjs`), avec la coupure du mode hors ligne strict, que
+    `electron/hors-ligne.cjs` décide toujours.
+  - **La politique du document ferme `base-uri`, `object-src` et `form-action`**
+    (`electron/politique-securite.cjs`). L'application n'emploie ni `<base>`, ni objet, ni formulaire.
+  - **La politique du cadre des nœuds installés ne va plus qu'à sa page, à son adresse exacte**, et
+    porte `sandbox allow-scripts` : chargée sans l'attribut, la page reste isolée. De même, la
+    politique de l'ouvrier de Vosk ne va plus qu'à son fichier.
+  - **Gardes** :
+    - `electron/fichiers-de-l-application.test.ts` : le dossier de l'application passe ; tout autre
+      fichier est refusé, y compris par un chemin échappé qui remonterait ;
+    - `electron/requetes-de-la-session.test.ts` : le filtre toujours armé, le mode hors ligne en
+      plus, et un seul `onBeforeRequest` sur la session de l'application ;
+    - `electron/politique-securite.test.ts` : les trois directives, et la politique du cadre à son
+      adresse exacte seulement ;
+    - `tests-e2e/fichiers-hors-application-dans-application.spec.ts`, dans l'application construite
+      et dans `npm run test:electron` : aucun fichier étranger n'entre par des balises, la page du
+      cadre chargée sans attribut reste isolée, et une page de l'application se charge en témoin.
+  - `tests-e2e/cadre-sans-fichiers-locaux-dans-application.spec.ts` prend pour témoin un fichier de
+    l'application : le document ne lit plus, lui non plus, un fichier hors de l'application.
+
+- **LE NAVIGATEUR DU SYSTÈME NE S'OUVRE, SANS QUESTION, QUE SUR LES ADRESSES QUE CITE ATTIC.**
+  Décision D12-A de Fabien du 2026-12-14 (« Oui, A »). Un lien qui sort de l'application s'ouvre
+  dans le navigateur du système. Avant, la page pouvait demander à l'ouvrir pour toute adresse,
+  sans que la personne ait rien cliqué. Trois changements :
+  - **Les hôtes que citent les favoris, les notices et l'aide s'ouvrent comme avant**
+    (`electron/liens-externes.cjs`). Toute autre adresse web passe par la boîte d'Attic, qui
+    montre l'hôte et attend « Ouvrir » : sans ce oui, rien ne s'ouvre. Une seule boîte à la
+    fois. Une adresse qui n'est pas du web ne s'ouvre jamais.
+  - **Les quatre chemins vers le navigateur passent par cette seule décision** : `window.open`,
+    un lien qui fait quitter la page, le lien d'aide et la navigation refusée
+    (`electron/main.cjs`, `electron/navigation-et-pont.cjs`). Le journal n'en note que l'hôte.
+  - **Gardes** :
+    - `electron/liens-externes.test.ts` : la décision, la boîte, et la liste des hôtes, recalculée
+      depuis `src/`. Une adresse neuve citée sans entrer dans la liste fait tomber la garde ;
+    - `tests-e2e/liens-externes-dans-application.spec.ts`, dans l'application construite et dans
+      `npm run test:electron` : les trois chemins de la page vers un hôte non cité ouvrent la
+      boîte, « Annuler » n'ouvre rien, « Ouvrir » ouvre. En témoins, un lien cité et l'aide
+      s'ouvrent sans boîte.
+  - `tests-e2e/navigation-et-pont-dans-application.spec.ts` répond à la boîte pour son hôte
+    d'épreuve, que l'application ne cite pas.
+
+- **LES RÉGLAGES DU PROCESSUS PRINCIPAL NE SONT PLUS À LA PAGE.** Décision D10-A de Fabien du
+  2026-12-14 (« Oui, A »). Le processus principal range ses propres réglages dans son dossier de
+  données : la configuration, les racines accordées, les scripts autorisés et le chemin des
+  interprètes. Ce dossier était en entier une racine d'écriture du pont, et un interprète pouvait
+  être désigné par un chemin que la page nommait. Deux changements :
+  - **Le dossier de données n'est plus une racine d'écriture en entier** (`electron/main.cjs`).
+    Restent des racines, chacun déclaré pour lui-même, les deux sous-dossiers que la page écrit :
+    le dossier de travail de repli et celui des modèles téléchargés.
+  - **Un interprète Python ou Julia ne se désigne plus que dans la boîte native**, qui le retient
+    elle-même (`electron/ipc-scripts.cjs`). Les canaux `python:definir-chemin` et
+    `julia:definir-chemin` quittent le pont. Le bouton du nœud enchaînait déjà le choix et sa
+    mémorisation : rien ne change à l'écran.
+  - **Gardes** :
+    - `electron/reglages-du-principal.test.ts` : aucun module ne déclare le dossier de données
+      comme racine, et le pont n'a plus de canal qui reçoive un chemin d'interprète. La boîte retient
+      le choix, et une boîte fermée ou un choix inerte ne change rien ;
+    - `tests-e2e/reglages-du-principal-dans-application.spec.ts`, dans l'application construite et
+      dans `npm run test:electron` : la page n'écrit, ne copie ni ne supprime aucun réglage du
+      principal, l'interprète reste le même au lancement suivant, et une écriture dans une racine
+      déclarée passe toujours, en témoin.
+  - `tests-e2e/racines-liens-dans-electron.spec.ts` pose sa jonction dans le dossier des modèles du
+    profil, puisque le profil n'est plus une racine en entier.
+
+- **UN COMPOSANT INSTALLÉ NE PARLE PLUS AU MOTEUR.** Décision D15-A de Fabien du 2026-12-14
+  (« Oui, A »). Le code d'un composant installé tourne dans le cadre isolé, et le retour de son run
+  passait tel quel au moteur. Il pouvait donc employer le canal fait pour les composants livrés, et
+  faire poser des nœuds réglés sur le canevas. Le retour est désormais filtré à la frontière
+  (`src/core/retour-du-cadre.ts`) :
+  - **seuls passent** `valeurs`, `message`, `erreur`, `affichage` et `designe`, chacun dans sa
+    forme ;
+  - **le canal `moteur` et tout champ inconnu sont jetés**, et le journal le dit une fois par
+    composant ;
+  - les composants livrés gardent le canal.
+  - **Gardes** :
+    - `src/core/retour-du-cadre.test.ts` : le filtre, et l'exécuteur d'un composant installé qui le
+      traverse ;
+    - `tests-e2e/retour-des-noeuds-installes.spec.ts`, dans l'application construite et dans
+      `npm run test:electron` : un composant installé qui demande une pose ne pose rien. Son message
+      paraît, ce qui montre que le retour a traversé.
+
+- **LA PAGE, SES CADRES ET SES WORKERS NE JOIGNENT PLUS QUE CE DONT ILS SE SERVENT, ET EN LECTURE
+  SEULE.** Décision D13-A de Fabien du 2026-12-14 (« Oui, A »), avec le filtre de la session pour
+  les workers. Les adresses que la page pouvait joindre comptaient des hôtes dont elle ne se sert
+  plus. Rien n'y bornait la méthode. Les workers n'y étaient pas soumis. Trois changements :
+  - **Une seule liste des sorties** (`electron/sorties-de-la-page.cjs`) : Hugging Face, pour les
+    modèles que le miroir local n'a pas, et le chemin des langues de Tesseract sur jsdelivr. Elle
+    est tenue dans la politique de la page et du cadre des nœuds, et dans le filtre de la session,
+    toujours armé, qui voit aussi les workers. tfhub, `storage.googleapis.com`, Kaggle et
+    googleusercontent en sortent.
+  - **Hors de la machine, seuls GET, HEAD et OPTIONS partent** : toute autre méthode est coupée,
+    même vers un hôte de la liste. Le journal nomme l'origine coupée. Ollama, en local, garde la
+    sienne.
+  - **L'« URL modèle » de DDSP ne part que d'un point de contrôle publié** : tfhub.dev, kaggle.com,
+    ou le dossier de Magenta sur `storage.googleapis.com` (`electron/hotes-telechargement.cjs`). Une
+    autre adresse est refusée, avec un message qui le dit.
+  - **Gardes** :
+    - `electron/sorties-de-la-page.test.ts` : la liste, la règle des méthodes, l'ordre du filtre et
+      le départ des téléchargements ;
+    - `tests-e2e/sorties-de-la-page-dans-application.spec.ts`, dans l'application construite et
+      dans `npm run test:electron` : les hôtes retirés sont refusés dans la page et dans le cadre,
+      une écriture vers un hôte admis est coupée, un worker l'est aussi, et l'« URL modèle » ne
+      part que d'une source publiée. Hugging Face et les langues de Tesseract restent joignables,
+      en témoins.
+  - `tests-e2e/csp-dans-application.spec.ts` fait chercher au worker de Vosk son modèle d'essai
+    sur Hugging Face, qui est dans la liste.
+
+- **WEBRTC NE SORT PLUS DE LA MACHINE.** Décision D14-A de Fabien du 2026-12-14 (« Oui, A »).
+  WebRTC n'est pas une requête HTTP. Ni la politique de la page, ni le filtre de la session, ni le
+  mode hors ligne strict ne le voyaient : la page et le cadre des nœuds pouvaient joindre toute
+  adresse par ce chemin. Attic ne se sert pas de WebRTC. La fermeture se fait là où le trafic quitte
+  la machine (`electron/webrtc-ferme.cjs`), et non dans chaque page :
+  - **chaque contenu** reçoit à sa création la politique `disable_non_proxied_udp` ;
+  - **la session** reçoit un mandataire mort sur la machine, que seule la liste des sorties
+    contourne (`contournementsDuMandataire`, tiré de `electron/sorties-de-la-page.cjs`) ;
+  - les deux sont posés, et attendus, avant la première fenêtre.
+  - Les requêtes de la page vers Hugging Face et jsdelivr ne passent plus par le mandataire du
+    système, comme les téléchargements du processus principal.
+  - **Gardes** :
+    - `electron/webrtc-ferme.test.ts` : le frein, présent et à venir ; le mandataire et ses
+      contournements ; l'ordre dans `main.cjs` ; aucun autre module qui les règle ;
+    - `tests-e2e/webrtc-dans-application.spec.ts`, dans l'application construite et dans
+      `npm run test:electron` : rien n'atteint les serveurs de l'épreuve, depuis le document, depuis
+      le cadre d'un nœud installé ou depuis un cadre qu'il crée. Un témoin montre qu'ils sont
+      atteints quand la fermeture est ôtée.
+
+- **UNE SPEC ELECTRON TIENT QUE LE CODE D'UN NŒUD INSTALLÉ NE LIT AUCUN FICHIER DE LA MACHINE, DANS
+  L'APPLICATION CONSTRUITE.** Décision D4-B de Fabien du 2026-12-13 (« Oui, B »). Les pages restent
+  servies depuis `file:`, et rien du code de l'application ne change.
+  - **Ce qui manquait.** `bac-a-sable-noeud.spec.ts` tient l'isolation du cadre des nœuds installés
+    dans un navigateur, sur le serveur de développement. La page y vient de `http:`. Ce qu'Electron
+    accorde à une page `file:` n'y était donc éprouvé nulle part.
+  - **`tests-e2e/cadre-sans-fichiers-locaux-dans-application.spec.ts`** (neuf, 1 cas) lance
+    l'application construite sur un profil jetable, hors ligne. Il pose un code de nœud dans le vrai
+    cadre de l'application. Ce code tente de lire un fichier canari par `fetch`, par XHR et depuis un
+    ouvrier qu'il crée, puis tente de lire un fichier de l'application. Tout doit être refusé.
+    - Témoins : le document lit le même canari, dans le même lancement. Le cadre et son ouvrier
+      lisent une adresse `data:`.
+  - **Vu rouge**, par deux défauts plantés puis retirés :
+    - le cadre ouvert avec `allow-same-origin` : il lit alors le canari par les trois chemins ;
+    - la politique du cadre sans `worker-src blob:` : l'ouvrier ne naît pas, et le témoin le dit au
+      lieu de le compter comme refusé.
+
+- **ELECTRON PASSE DE 43.8.3 À 43.9.2, LA DERNIÈRE VERSION DE SA BRANCHE.** Demande de Fabien du
+  2026-12-13 (« D1 seule d'abord »). Attic tournait sur une version du 2026-10-21, quatorze versions
+  derrière la dernière de la branche 43.
+  - **Ce que la montée apporte**, d'après les notes de version d'Electron : neuf lots de correctifs
+    reportés de Chromium, V8, ANGLE, Dawn, Skia, PDFium, FFmpeg, WebRTC et d'autres bibliothèques ;
+    Node.js 24.22.0 → 24.23.0 ; la lecture des archives asar malformées ; un plantage du rendu sur une
+    boucle de redirection de `webRequest`. La chaîne de version de Chromium reste 150.0.7871.250 : les
+    correctifs y sont reportés.
+  - **Ce qui change dans le dépôt** : `package.json` (`^43.9.2`) et `package-lock.json`, rien d'autre.
+  - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur (26 avertissements, tous antérieurs) ;
+    passe complète en 511 s, 1 094 fichiers et 15 841 cas, aucun échec. Les 33 épreuves qui lancent
+    Electron, sur l'application construite : 63 cas passent, 15 se sautent, 4 échouent, et les mêmes 4
+    échouent à l'identique sous 43.8.3 (`lecteur-apercu-perdu-dans-application`, deux cas : l'application
+    se ferme au lancement ; `persistance-aller-retour`, deux cas : une alerte de fichiers introuvables).
+    L'exe construit comme la publication (forme dépliée) : ses 34 modules sont présents, le lancement
+    par l'inspecteur compte 108 fonctions sur le pont et 35 exemples, l'épreuve de la navigation et du
+    pont y passe 12 cas sur 12, et il rapporte Electron 43.9.2 et Node 24.23.0.
+
+- **L'EXÉCUTABLE PUBLIÉ COUPE TROIS FUSIBLES D'ELECTRON : LE MODE NODE, `NODE_OPTIONS` ET
+  L'INSPECTEUR.** Décision D3-B de Fabien du 2026-12-13 (« Oui, B »). L'exécutable gardait les
+  fusibles par défaut d'Electron.
+  - **Ce qui change.**
+    - `build.electronFuses` de `package.json` coupe `runAsNode`,
+      `enableNodeOptionsEnvironmentVariable` et `enableNodeCliInspectArguments`. electron-builder les
+      retourne à l'empaquetage, sous Windows comme sous Linux.
+    - Le contrôle de lancement de la publication (`scripts/lancer-le-paquet.cjs`) vérifie d'abord que
+      l'exécutable construit les a coupés. Il se lance ensuite sur une copie posée à côté de lui, où
+      seul l'inspecteur est rouvert, puis l'efface. L'installeur est déjà construit à ce moment.
+    - `scripts/fusibles-electron.cjs` (neuf) lit et rouvre ces fusibles, sans dépendance, comme le
+      contrôle qu'il sert.
+  - **Pas changé.** Les autres fusibles gardent leur état, dont celui des pages servies depuis
+    `file:`.
+  - **Tenu par** `scripts/fusibles-electron.test.ts` (neuf, 9 cas) et un cas neuf de
+    `scripts/lancer-le-paquet.test.ts`.
+    - Les trois fusibles de `package.json` sont ceux que le contrôle exige, et electron-builder
+      connaît chacun de leurs noms : une clé mal écrite serait ignorée sans un mot.
+    - La lecture est égale à celle de `@electron/fuses` sur le binaire d'Electron du dépôt.
+    - La copie rouvre l'inspecteur sur elle seule.
+  - **Quatre défauts plantés** ont chacun fait tomber au moins un cas : un fusible laissé ouvert,
+    une clé mal écrite, une mauvaise place sur le fil, une copie qui écrit dans l'original.
+  - **Éprouvé** sur un exe déplié construit comme la publication.
+    - Les trois fusibles y sont coupés, et les autres sont inchangés.
+    - Le contrôle de lancement passe par sa copie, puis l'efface.
+    - Ni le mode Node, ni `NODE_OPTIONS`, ni `--inspect=0` n'y ouvrent plus rien.
+    - Une copie aux trois fusibles rouverts est refusée par le contrôle, qui les nomme.
+    - La forme de l'intégration (`electron.exe --app .`) passe toujours.
+  - **Vérifié**
+    - `npx tsc -b` est vert, et `npx oxlint` est sans erreur.
+    - La passe complète, en 626 s : 15 905 cas verts, 1 rouge. Ce rouge était
+      `imports-declares`, parce que le test requérait `@electron/fuses` par le hissage de npm. Le
+      test le résout désormais par la chaîne d'electron-builder, et ses quatre fichiers (49 cas)
+      passent.
+
+- **LE CODE DES MOTEURS D'INFÉRENCE VIENT DE L'APPLICATION, ET PLUS DU RÉSEAU.** Décision D2-A de
+  Fabien du 2026-12-13 (« Oui, corrige D2 »). Plusieurs nœuds prenaient sur un CDN, au premier
+  emploi, le code de leur moteur, alors que l'application le livre : Whisper, SpeechT5, MMS-TTS, la
+  légende d'image, la génération de texte (et la couleur Suno), la traduction, l'OCR.
+  - **Ce qui se passait, mesuré dans l'application construite**, réseau coupé, le 2026-12-13.
+    Whisper, SpeechT5 et MMS-TTS tombaient sur « no available backend found » alors que leur modèle
+    était livré. L'OCR tombait avant même de lire l'image.
+  - **Ce qui change.**
+    - Les cinq workers de Transformers.js posent le moteur ONNX livré avec la bibliothèque, à sa
+      version exacte (`src/workers/moteur-onnx-transformers.js`, neuf).
+    - L'OCR lance l'ouvrier et le cœur de Tesseract livrés avec l'application (`src/plugins/ocr.ts`).
+    - La politique de sécurité de la page n'admet plus aucun script venu d'un hôte distant
+      (`electron/politique-securite.cjs`).
+  - **Ce qui se voit.** Réseau coupé, Whisper transcrit quand son modèle est livré. L'OCR, dont les
+    langues se téléchargent au premier emploi, dit son échec au lieu de rester figé sur « loading
+    language traineddata 0% ».
+  - **Pas changé.** Les langues de l'OCR et les modèles non livrés se téléchargent encore au premier
+    emploi : ce sont des données, pas du code.
+  - **Tenu par**
+    - `src/workers/moteur-onnx-transformers.test.ts` (neuf, 6 cas) : tout fichier qui importe
+      Transformers.js pose le moteur livré, le moteur est présent à la version que la bibliothèque
+      attend, les deux chemins de Tesseract existent et le cœur porte son wasm ;
+    - un cas neuf de `electron/politique-securite.test.ts` ;
+    - `tests-e2e/moteurs-du-paquet-dans-application.spec.ts` (neuf), qui lance l'application
+      construite réseau coupé et relève chaque requête coupée.
+  - **Trois défauts plantés** ont chacun fait tomber leur cas : un worker sans le moteur livré, le
+    CDN remis dans la politique, le cœur de Tesseract sans son wasm.
+  - **Vérifié**
+    - `npx tsc -b` ne relève que les trois erreurs de `src/ui/ouverture-gardee.ts`, venues de master
+      depuis la fusion de la PR #664 et étrangères à ce changement. `npx oxlint` est sans erreur.
+    - La passe complète, en 657 s : 15 896 cas verts, 49 sautés, 5 rouges. Les 5 rouges sont ceux de
+      la même cassure de master (`ouverture-gardee`, `reprise-sous-garde`).
+    - Dans l'application construite, réseau coupé, l'épreuve neuve passe ses deux cas :
+      - l'OCR ne demande au réseau que ses sept langues, puis tombe sans exception et ferme son
+        ouvrier ;
+      - Whisper rend son texte, sans une seule requête coupée.
+    - Les épreuves Electron voisines passent : la politique de sécurité, le mode hors ligne, le pont,
+      les inférences ONNX de la page.
+    - En développement, sur un Vite à part, SpeechT5 et MMS-TTS synthétisent avec le moteur servi par
+      Vite, sans une requête distante.
+    - L'exe construit comme la publication (forme dépliée) : ses 34 modules sont présents, il se
+      lance, et l'épreuve neuve y passe ses deux cas, le modèle de Whisper pris dans ses ressources.
+
+- **UNE PERMISSION NE S'ACCORDE QU'AU CADRE PRINCIPAL D'UNE PAGE DE L'APPLICATION, ET LA VÉRIFICATION
+  DIT LA MÊME CHOSE QUE LA DEMANDE.** Décision D5-A de Fabien du 2026-12-13 (« Oui, A »).
+  - **Avant.** Le gestionnaire de `main.cjs` jugeait le type de la permission, et non le demandeur.
+    Aucun gestionnaire ne répondait aux vérifications, si bien que `navigator.permissions.query`
+    répondait « granted » à tout.
+  - **`electron/permissions.cjs`** (neuf) pose une seule règle sur les demandes et sur les
+    vérifications de la session par défaut. Les types de la liste ne vont qu'au cadre principal
+    d'une page de l'application, selon la règle du pont (`navigation-et-pont.cjs`). Un sous-cadre,
+    une page du disque ou du web n'obtient rien. `main.cjs` perd sa liste et son gestionnaire.
+  - **Tenu par**
+    - `electron/permissions.test.ts` (neuf, 12 cas) : la décision par demandeur et par type, en
+      construit comme en développement ; le repli d'un cadre principal sans adresse ; la même
+      réponse à la demande et à la vérification ; la pose dans `main.cjs` ; nul autre gestionnaire
+      que celui de la session de l'impression, qui refuse tout.
+    - `tests-e2e/permissions-dans-application.spec.ts` (neuf, 1 cas), sur l'application construite,
+      avec un faux micro. Le document obtient le micro, le nom de ses micros, le MIDI et le stockage
+      persistant, et se voit refuser les notifications. Un cadre muni de `allow=` atteint le
+      gestionnaire et n'obtient rien. `permissions.query` dit vrai.
+  - **Quatre défauts plantés** font tomber les deux gardes ou l'une d'elles :
+    - `midiSysex` retiré de la liste ;
+    - une décision qui ne juge que le type ;
+    - pas de gestionnaire de vérification ;
+    - `main.cjs` qui ne pose pas la règle.
+
+- **UNE GARDE TIENT QUE LE PROCESSUS PRINCIPAL NE ROUVRE AUCUNE PORTE QUE LA LISTE DE SÉCURITÉ
+  D'ELECTRON DEMANDE DE GARDER FERMÉE.** Décision D6-A de Fabien du 2026-12-13 (« Oui, A »). Aucun
+  code ne change : relevé ce jour-là, aucun de ces réglages n'est posé dans `electron/`, mais rien
+  ne l'empêchait.
+  - **`electron/reglages-surs.test.ts`** (neuf, 7 cas) lit chaque `electron/*.cjs`, commentaires
+    ôtés. Il complète la garde de `navigation-et-pont.test.ts`.
+    - Réglages d'une fenêtre refusés : `webSecurity: false`, `allowRunningInsecureContent`,
+      `experimentalFeatures` et `nodeIntegrationInWorker` à `true`, tout `enableBlinkFeatures`,
+      `contextIsolation: false`. Toute fenêtre préchargée doit écrire `contextIsolation: true`.
+    - Commutateurs de Chromium qui affaiblissent la sécurité : aucun n'est nommé. Un seul module
+      en pose (`affichage-linux.cjs`), et sa liste fermée ne rend que `ozone-platform`.
+    - Aucun gestionnaire `certificate-error` ni `setCertificateVerifyProc`.
+    - Aucun schéma déclaré avec `bypassCSP: true`.
+  - **Vu rouge** : sept défauts plantés puis retirés font chacun tomber au moins un cas :
+    - `webSecurity: false` ;
+    - `contextIsolation: false` ;
+    - `enableBlinkFeatures` ;
+    - `no-sandbox` dans la liste d'affichage ;
+    - un commutateur posé dans `main.cjs` ;
+    - un gestionnaire `certificate-error` ;
+    - `bypassCSP: true`.
+
+    Témoin inverse : les mêmes réglages écrits en commentaire laissent la garde verte.
+
+- **LA POLITIQUE DE SÉCURITÉ DU DOCUMENT N'ADMET PLUS DE SCRIPT EN LIGNE.** Décision D8-A de Fabien
+  du 2026-12-13 (« Oui, A »). `'unsafe-inline'` quitte le `script-src` du document
+  (`electron/politique-securite.cjs`) : ni balise `<script>` sans fichier, ni gestionnaire `on…` en
+  attribut, ni adresse `javascript:`. Il reste au style.
+  - **Le polyfill `global`** de Magenta était le seul script en ligne de la page. Il est servi par
+    son fichier, `public/global-navigateur.js`, chargé avant le module de l'application.
+  - **En développement seulement**, le document du serveur de Vite garde le script en ligne, pour le
+    préambule de React que Vite y pose : `politiquePour` ne le lui accorde que si le processus
+    principal tourne en développement et que l'adresse est celle du serveur.
+  - **Gardes** :
+    - `electron/politique-securite.test.ts`, 5 cas neufs : le `script-src` du document, la politique
+      de développement réservée à son origine, aucune page livrée avec un script en ligne, le
+      polyfill servi par son fichier. Les pages y sont lues par un analyseur HTML (jsdom), comme le
+      navigateur les lit : un commentaire abrégé ou une adresse écrite en entités ne trompent pas
+      la garde ;
+    - un cas de `tests-e2e/csp-dans-application.spec.ts`, dans l'application construite : le
+      polyfill a tourné, un gestionnaire en attribut et un script créé par le DOM sont refusés, et
+      un gestionnaire posé par propriété, témoin, se déclenche ;
+    - `tests-e2e/csp-stricte-catalogue.spec.ts` relève aussi le script en ligne. Sur le serveur de
+      développement, il admet les seuls scripts en ligne de la page servie, par leur empreinte.
+  - **Vu rouge** : quatre défauts plantés puis retirés font tomber au moins une garde :
+    - `'unsafe-inline'` remis ;
+    - le polyfill remis en ligne ;
+    - l'adresse du serveur donnée hors du développement ;
+    - la politique de développement accordée sans regarder l'origine.
+  - **Éprouvé** dans l'application construite, sur les 35 exemples livrés ouverts puis lancés, et en
+    développement par un relais local. Sans la politique de développement, la page de Vite ne se
+    monte pas.
+  - `tests-e2e/navigation-et-pont-dans-application.spec.ts` sert le script de sa page étrangère par
+    un fichier. En ligne, il ne tournerait plus.
 
 - **UNE FENÊTRE D'ATTIC NE QUITTE PLUS LES PAGES DE L'APPLICATION, ET LE PONT DU PROCESSUS PRINCIPAL NE RÉPOND QU'À ELLES.** Durcissement mené le 2026-12-12 sur les recommandations 13 et 17 de la liste de sécurité d'Electron : limiter la navigation, et vérifier l'expéditeur de chaque message. Décisions de Fabien du même jour (« Toutes les recommandées »). Le constat qui l'a motivé reste hors du dépôt jusqu'à la publication de la version qui le corrige.
   - **Ce qu'est une page de l'application**, une seule règle pour les deux gardes : dans l'application construite, `index.html` ou `journal.html` du `dist/` livré, quels que soient la requête et le fragment ; en développement, l'origine `http://localhost:5175` et elle seule. L'adresse du serveur de développement n'est plus écrite qu'une fois, dans `electron/fenetres.cjs`, que la fenêtre principale, celle du journal et la garde lisent.

@@ -2,7 +2,8 @@
 import { decoderAiff, estAiff } from "./aiff";
 import { reechantillonnerParLeNavigateur } from "./convertir-frequence";
 import { creerQuantificateur } from "./dither";
-import { dispositionDe } from "./multicanal";
+import { dispositionDe, nombreDeCanaux, replierEnStereo } from "./multicanal";
+import { traduire } from "../i18n";
 import { blocBext, type ChampsBext } from "./bext";
 import { blocId3, blocIxml, etiquetteId3 } from "./metadonnees";
 import type { Pochette } from "./pochette";
@@ -392,18 +393,52 @@ export function extraireGrapheWav(arrayBuffer: ArrayBuffer): string | null {
 }
 
 
+/**
+ * Les voies qu'un MP3 écrit d'un son : une pour un mono, deux pour tout le reste.
+ *
+ * ═══ LE DÉFAUT, RELEVÉ PAR UNE REVUE LE 2026-12-22 ═══
+ *
+ * UN MP3 PORTE DEUX CANAUX AU PLUS, et l'encodage prenait les deux premiers du tampon sans rien dire.
+ * D'un 5.1, il restait la gauche et la droite : le centre, les arrières et le grave manquaient au
+ * fichier, que rien ne distinguait d'une conversion réussie.
+ *
+ * UN SON DONT LA DISPOSITION EST DÉCLARÉE SE REPLIE, par le repliement que son aperçu emploie déjà
+ * (`replierEnStereo`), sous la même protection de crête : plusieurs haut-parleurs repliés du même côté
+ * peuvent dépasser le plein calibre, et le fichier écrêterait. UN SON SANS DISPOSITION EST REFUSÉ, et
+ * le refus dit pourquoi : quatre canaux sont une quadriphonie ou un champ ambisonique, personne ne
+ * peut le savoir, et `multicanal.ts` ne le devine nulle part.
+ */
+export function voiesPourMp3(tampon: AudioBuffer, disposition = dispositionDe(tampon)): Float32Array[] {
+  const n = tampon.numberOfChannels;
+  const canaux = Array.from({ length: n }, (_, c) => tampon.getChannelData(c));
+  if (n <= 2) return canaux;
+  if (!disposition || nombreDeCanaux(disposition) !== n) throw new Error(traduire("erreur.mp3.canaux_var_0", n));
+  const [gauche, droite] = replierEnStereo(canaux, disposition);
+  let pic = 0;
+  for (let i = 0; i < gauche.length; i++) pic = Math.max(pic, Math.abs(gauche[i]), Math.abs(droite[i]));
+  if (pic > 0.99) {
+    const k = 0.99 / pic;
+    for (let i = 0; i < gauche.length; i++) { gauche[i] *= k; droite[i] *= k; }
+  }
+  return [gauche, droite];
+}
+
 export async function bufferVersMp3Blob(
   buffer: AudioBuffer, bitrate = 192, grapheJson?: string, etiquette: { titre?: string; ixml?: string } = {},
 ): Promise<Blob> {
   const SUPPORTED = [32000, 44100, 48000];
+  // LA DISPOSITION SE LIT SUR LE TAMPON REÇU : le rééchantillonnage en rend un autre, qui ne la porte pas.
+  const disposition = dispositionDe(buffer);
   let buf = buffer;
   if (!SUPPORTED.includes(buf.sampleRate)) buf = await reechantillonnerParLeNavigateur(buf, 44100);
-  const canaux = buf.numberOfChannels;
+  // HORS DU `try` : un refus des canaux n'est pas un échec de l'encodeur, et garde son propre message.
+  const voies = voiesPourMp3(buf, disposition);
+  const canaux = voies.length;
   const sr = buf.sampleRate;
   try {
     const encodeur = new Mp3Encoder(canaux, sr, bitrate);
-    const gauche = buf.getChannelData(0);
-    const droite = canaux > 1 ? buf.getChannelData(1) : gauche;
+    const gauche = voies[0];
+    const droite = canaux > 1 ? voies[1] : gauche;
     const morceaux: Int8Array[] = [];
     const bloc = 1152;
 

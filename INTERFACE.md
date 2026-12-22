@@ -139,6 +139,14 @@ modification touche sans qu'on l'ait voulu. Une ligne qui change ici est un comp
 | Visualiseur multipiste | `visualiseur-multipiste` | VuePistesMultiples | — | 420 × 340 | non | oui | non |
 | VU-mètre / LUFS | `vu-metre` | VueVuMetre | — | 300 × 260 | non | oui | non |
 
+## Les vues posées en face des ports de sortie
+
+Une par port, dans la ligne du port, sans rien ajouter à la taille du nœud.
+
+| Composant | id | Vue de chaque sortie |
+| --- | --- | --- |
+| Séparateur IA | `separateur-ia` | ApercuDeSortie |
+
 ## Les composants sans vue propre
 
 Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message, les ports.

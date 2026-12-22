@@ -26,7 +26,7 @@
 // répondre toute seule.
 //
 // Régénération : `npm run docs:interface`.
-import { vuesPourNoeud, vueAvantMasqueMessage, vueAvantPorteLecteur } from "../ui/registre-vues";
+import { vuesPourNoeud, vueAvantMasqueMessage, vueAvantPorteLecteur, type PositionDeVue } from "../ui/registre-vues";
 // LES VUES DU DOMAINE SE DECLARENT PAR UN EFFET DE BORD : ce generateur decrit ce que l audio
 // montre, il doit donc provoquer cette declaration comme le fait la racine de composition.
 import "../vues-domaine/vues";
@@ -51,7 +51,7 @@ export interface LigneInventaire {
 /** Les vues qui embarquent leur propre `NodeResizer`, et posent donc une hauteur sur leur nœud. */
 const VUES_AVEC_REDIMENSIONNEUR = new Set(["VueAttracteurIFS", "VueRenduImage", "SongseeVue"]);
 
-const nomsDeVues = (ficheId: string, position: "avant" | "apres"): string[] =>
+const nomsDeVues = (ficheId: string, position: PositionDeVue): string[] =>
   vuesPourNoeud(ficheId, position).map((v) => v.name || "(anonyme)");
 
 export function inventorier(fiches: readonly FicheUI[]): LigneInventaire[] {
@@ -113,6 +113,15 @@ export function genererInventaireMarkdown(fiches: readonly FicheUI[]): string {
   ];
   for (const l of habilles) {
     out.push(`| ${l.nom} | \`${l.id}\` | ${l.vueAvant} | ${l.vueApres} | ${l.largeur} × ${l.hauteur} | ${oui(l.redimensionnable)} | ${oui(l.lecteurGenerique)} | ${oui(l.masqueMessage)} |`);
+  }
+  // LES VUES DES PORTS À PART, et non dans une colonne de plus : elle aurait récrit chaque ligne du tableau
+  // pour les quelques composants qui en ont une.
+  const vuesDePorts = lignes.map((l) => ({ ...l, vues: nomsDeVues(l.id, "sortie") })).filter((l) => l.vues.length > 0);
+  if (vuesDePorts.length > 0) {
+    out.push("", "## Les vues posées en face des ports de sortie", "",
+      "Une par port, dans la ligne du port, sans rien ajouter à la taille du nœud.", "",
+      "| Composant | id | Vue de chaque sortie |", "| --- | --- | --- |",
+      ...vuesDePorts.map((l) => `| ${l.nom} | \`${l.id}\` | ${l.vues.join(" + ")} |`));
   }
   out.push("", "## Les composants sans vue propre", "",
     "Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message, les ports.", "",

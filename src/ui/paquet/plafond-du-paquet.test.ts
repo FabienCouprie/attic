@@ -89,6 +89,27 @@ describe("l'export écrit sous le plafond de la configuration", () => {
   });
 });
 
+describe("le chemin que l'export propose au dialogue", () => {
+  // RELEVÉ PAR UNE REVUE LE 2026-12-22 : sans fichier courant, le nom était collé au dossier de travail
+  // par « \ » écrit en dur, et le dialogue de Linux ou de macOS recevait un nom d'un seul tenant.
+  const propose = async (repertoire: string, currentFilePath: string | null) => {
+    const demandes: { defaultPath?: string }[] = [];
+    const api = { sauvegarderBinaire: async (o: { defaultPath?: string }) => { demandes.push(o); return null; } };
+    await exporterPaquet(api as never, { json: PROJET, noeuds: [], cache: new Map(), jamaisCache: () => false, currentFilePath, repertoire, t });
+    expect(demandes, "le dialogue n'a pas été demandé : le cas ne prouverait rien").toHaveLength(1);
+    return demandes[0].defaultPath ?? "";
+  };
+
+  it("PREND LE SÉPARATEUR DU DOSSIER DE TRAVAIL, sous Windows comme ailleurs", async () => {
+    expect(await propose("/home/moi/Attic", null)).toMatch(/^\/home\/moi\/Attic\/attic-\d{4}-\d{2}-\d{2}\.attic$/);
+    expect(await propose("D:\\travail", null)).toMatch(/^D:\\travail\\attic-\d{4}-\d{2}-\d{2}\.attic$/);
+  });
+
+  it("ET CELUI DU FICHIER COURANT QUAND IL Y EN A UN, son extension seule changée", async () => {
+    expect(await propose("/home/moi/Attic", "/home/moi/sons/un.projet.json")).toBe("/home/moi/sons/un.projet.attic");
+  });
+});
+
 describe("l'import lit sous le plafond de la configuration", () => {
   const temoins = () => ({
     setNodes: vi.fn(), setEdges: vi.fn(), setPile: vi.fn(), setCurrentFilePath: vi.fn(), rfInstance: null, repertoire: "",

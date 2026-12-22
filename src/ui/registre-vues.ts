@@ -27,10 +27,18 @@ export interface VueProps {
   id: string;
   data: DonneesNoeud;
   def?: FicheUI;
+  /** Le rang du port, à partir de zéro, pour une vue de position « sortie », et pour elle seule. */
+  rang?: number;
 }
 
-/** Une vue de nœud : elle se rend sous l'en-tête, avant ou après le lecteur générique. */
+/**
+ * Une vue de nœud : elle se rend sous l'en-tête, avant ou après le lecteur générique, ou bien en face de
+ * chaque port de sortie, une fois par port, dans la ligne du port et sans rien ajouter à sa hauteur.
+ */
 export type Vue = (props: VueProps) => ReactNode;
+
+/** Où une vue se pose. */
+export type PositionDeVue = "avant" | "apres" | "sortie";
 
 /**
  * Une entrée du registre.
@@ -44,7 +52,7 @@ export type Vue = (props: VueProps) => ReactNode;
 export interface EntreeVue {
   correspond: (ficheId: string) => boolean;
   vue: Vue;
-  position: "avant" | "apres";
+  position: PositionDeVue;
   masqueMessage?: boolean;
   porteLecteur?: boolean;
 }
@@ -78,9 +86,17 @@ export const nombreDeVues = (): number => entrees.length;
  */
 const idPourVue = (ficheId: string): string => registreUI().trouverDef(ficheId)?.id ?? ficheId;
 
-export function vuesPourNoeud(ficheId: string, position: "avant" | "apres"): Vue[] {
+export function vuesPourNoeud(ficheId: string, position: PositionDeVue): Vue[] {
   const id = idPourVue(ficheId);
   return entrees.filter((e) => e.position === position && e.correspond(id)).map((e) => e.vue);
+}
+
+/**
+ * Ce composant montre-t-il quelque chose en face de ses ports de sortie ? Le registre des fiches n'est lu
+ * que si une vue de sortie est déclarée : le récepteur du moteur pose cette question à chaque nœud fini.
+ */
+export function aUneVueDeSortie(ficheId: string): boolean {
+  return entrees.some((e) => e.position === "sortie" && e.correspond(idPourVue(ficheId)));
 }
 
 /** Une vue « avant » de ce composant donne-t-elle déjà un moyen d'écouter ? */

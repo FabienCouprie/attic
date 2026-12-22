@@ -190,8 +190,14 @@ export function usePersistance(o: OptionsPersistance) {
   //
   // LA SÉANCE REPRISE AU LANCEMENT SUIVANT PASSE PAR LE MÊME DRAPEAU, levé par `hooks/useEnCours.ts`
   // quand l'en-cours dit que son fichier le porte déjà : voir `enCoursMarque`.
+  //
+  // LE DRAPEAU SE LIT PENDANT LE RENDU, ET NON DANS L'EFFET (N18-A, 2026-12-21). React passe les effets
+  // d'un rendu dans une tâche suivante, et une ouverture qui reprenait entre les deux levait le drapeau
+  // devant les effets du rendu d'AVANT : ils notaient l'ancien canevas, et le battement réécrivait le
+  // fichier ouvert. Un rendu commencé avant l'ouverture l'a lu baissé, et le laisse au suivant.
+  const porteLeGrapheOuvert = o.ouvertureANoterRef.current;
   useEffect(() => {
-    if (!o.ouvertureANoterRef.current) return;
+    if (!porteLeGrapheOuvert) return;
     o.ouvertureANoterRef.current = false;
     dejaEcritRef.current = { contenu: contenuEtRendu(buildExportData().json).contenu };
   });

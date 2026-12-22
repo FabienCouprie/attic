@@ -58,9 +58,10 @@ jobs:
     # LA DURÉE EST BORNÉE À TROIS NIVEAUX, et chacun tient ce que l'autre ne tient pas. Playwright
     # s'arrête de lui-même à `--global-timeout` en écrivant ses rapports ; l'étape tombe dix minutes
     # plus tard s'il ne l'a pas fait ; le job tombe après la préparation et le dépôt de l'artefact.
-    # Les trois sont larges : la première passe de ce workflow, le 2026-12-14 (run 49365826186), a
-    # pris 104,7 min pour 345 cas.
-    timeout-minutes: 240
+    # Les trois sont larges, et se relèvent quand la passe s'en approche. Mesuré : 104,7 min pour 345
+    # cas le 2026-12-14 (run 49365826186), 177,4 min pour 441 cas le 2026-12-21 (run 50749741610), sur
+    # les 200 min d'alors. Portées à 260, 270 et 300 min (N21-A) ; GitHub coupe un job à 360.
+    timeout-minutes: 300
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -154,8 +155,8 @@ jobs:
       # CHAQUE PASSE ÉCRIT SOUS `rapport-e2e/<nom>/` : le rapport HTML, le rapport JSON que lit le
       # bilan, et ce que les cas ont joint. Le dossier part entier dans l'artefact.
       - name: Playwright, passe complète
-        timeout-minutes: 200
-        run: npx playwright test --reporter=list,html,json --output=rapport-e2e/passe-complete/resultats --global-timeout=11400000
+        timeout-minutes: 270
+        run: npx playwright test --reporter=list,html,json --output=rapport-e2e/passe-complete/resultats --global-timeout=15600000
         env:
           PLAYWRIGHT_HTML_OUTPUT_DIR: rapport-e2e/passe-complete/html
           PLAYWRIGHT_HTML_OPEN: never

@@ -75,6 +75,48 @@ describe("la liste des scripts autorises", () => {
   });
 });
 
+// ═══ RETOUCHER N'EST PAS ECRIRE, RELEVE PAR UNE REVUE LE 2026-12-22 ═══
+//
+// `scripts:ecrit-ici` inscrivait tout texte que l'editeur lui envoyait, et l'editeur envoyait tout
+// texte qui differait du reglage en place : un script recu, retouche d'un caractere, s'autorisait en
+// entier. La porte recoit donc aussi le texte REMPLACE, et c'est lui qui decide.
+describe("ce qui s'inscrit comme ecrit ici", () => {
+  const RECU = "import os\nos.remove('x')\nchemin = 'a'";
+  const RETOUCHE = RECU.replace("'a'", "'b'");
+
+  it("LA RETOUCHE D'UN SCRIPT RECU, JAMAIS MONTRE, N'INSCRIT RIEN : la boite se posera", () => {
+    expect(S.inscrireEcritIci(RETOUCHE, RECU)).toBeNull();
+    expect(S.scriptAutorise(RETOUCHE), "un script recu s'est autorise par une retouche").toBe(false);
+    expect(existsSync(fichier), "le refus a ecrit la liste").toBe(false);
+  });
+
+  it("UNE FOIS LE SCRIPT RECU LU ET ACCEPTE, SA RETOUCHE S'INSCRIT, et la chaine tient", () => {
+    S.autoriserScript(RECU);
+    expect(S.inscrireEcritIci(RETOUCHE, RECU)).toBe(S.empreinteDuScript(RETOUCHE));
+    expect(S.inscrireEcritIci(`${RETOUCHE}\nprint(1)`, RETOUCHE)).toBe(S.empreinteDuScript(`${RETOUCHE}\nprint(1)`));
+    expect(S.scriptAutorise(`${RETOUCHE}\nprint(1)`)).toBe(true);
+  });
+
+  it("UN TEXTE TAPE SUR UN EDITEUR VIDE S'INSCRIT : il n'y avait rien a recevoir", () => {
+    expect(S.inscrireEcritIci("x = 1", "")).toBe(S.empreinteDuScript("x = 1"));
+    expect(S.inscrireEcritIci("y = 2", " \n\t")).toBe(S.empreinteDuScript("y = 2"));
+  });
+
+  it("UNE RETOUCHE REFUSEE NE FAIT PAS PASSER LA SUIVANTE : l'etat d'avant reste inconnu", () => {
+    expect(S.inscrireEcritIci(RETOUCHE, RECU)).toBeNull();
+    expect(S.inscrireEcritIci(`${RETOUCHE}\nprint(1)`, RETOUCHE)).toBeNull();
+  });
+
+  it.each([[undefined], [null], [0], [{}]])("UN AVANT QUI N'EST PAS UN TEXTE (%j) REFUSE, au lieu de valoir « vide »", (avant) => {
+    expect(S.inscrireEcritIci("x = 1", avant)).toBeNull();
+    expect(S.scriptAutorise("x = 1")).toBe(false);
+  });
+
+  it("UN SCRIPT QUI N'EST PAS UN TEXTE REFUSE", () => {
+    expect(S.inscrireEcritIci({ code: "x" }, "")).toBeNull();
+  });
+});
+
 describe("la question posee avant un script inconnu", () => {
   it("MONTRE LE SCRIPT, son nombre de lignes et son empreinte entiere", () => {
     const code = "import os\nos.remove('x')";
@@ -124,6 +166,20 @@ describe("le branchement dans le processus principal", () => {
       expect(autorisation, "le script est ecrit avant d'avoir ete autorise").toBeLessThan(ecriture);
     });
   }
+
+  it("« scripts:ecrit-ici » PASSE PAR `inscrireEcritIci`, avec le texte d'avant, et n'inscrit rien d'autre", () => {
+    const debut = principal.indexOf('ipcMain.handle("scripts:ecrit-ici"');
+    expect(debut, "gestionnaire introuvable").toBeGreaterThan(-1);
+    const corps = principal.slice(debut, principal.indexOf("});", debut));
+    expect(corps).toMatch(/\(_event, code, avant\)/);
+    expect(corps).toMatch(/inscrireEcritIci\(code, avant\)/);
+    expect(corps, "le gestionnaire inscrit sans regarder le texte d'avant").not.toMatch(/autoriserScript\(/);
+  });
+
+  it("LE PONT TRANSMET LE TEXTE D'AVANT : sans lui, toute declaration serait refusee", () => {
+    const pont = readFileSync(new URL("preload.cjs", import.meta.url), "utf8");
+    expect(pont).toMatch(/scriptsEcritIci: \(code, avant\) => ipcRenderer\.invoke\("scripts:ecrit-ici", code, avant\)/);
+  });
 
   it("LA LISTE SE RELIT AU DEMARRAGE, sous userData", () => {
     expect(main).toMatch(/memoriserLesScripts\(path\.join\(app\.getPath\("userData"\), "scripts-autorises\.json"\)\)/);

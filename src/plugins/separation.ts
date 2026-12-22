@@ -12,6 +12,8 @@ import { entreeAudio, sansEntree } from "./lire-entree";
 import { fichierManquant } from "./fichier-attendu";
 import { inferer, telechargerDepuisUrl } from "./onnx-hors-fil";
 import type { ResultatSeparation } from "../audio/ia";
+import { apercusDeSorties } from "../audio/apercu-de-sorties";
+import type { AffichageDesSorties } from "./formes-des-canaux";
 
 /** Le paquet du manifeste que chaque choix de « Modèle » emploie. */
 const PAQUETS: Record<string, string> = { "Demucs 6s": "htdemucs-6s", "Demucs (HT)": "htdemucs-fp16", "MDX-Net": "separation-mdx" };
@@ -21,8 +23,8 @@ const separateurSixPistes: FicheAudio[] = ([
     id: "separateur-ia", nom: "Séparateur IA", nomEn: "AI Separator", univers: "Traitement", famille: "Effets",
     resume: "Sépare les sources audio via IA (Demucs 4/6 stems, MDX-Net).",
     resumeEn: "Separates audio sources via AI (Demucs 4/6 stems, MDX-Net).",
-    notice: "Sépare une piste en stems. Demucs (HT) = 4 pistes (batterie, basse, voix, autre). Demucs 6s = 6 pistes (batterie, basse, voix, autre, guitare, piano). MDX-Net = voix + instrumental. Les modèles par défaut se récupèrent par l'icône « Récupérer les modèles IA » de la barre d'outils : 258 Mo pour Demucs 6s, 166 Mo pour Demucs (HT), 30 Mo pour MDX-Net. Un modèle .onnx personnel se charge par le bouton du composant, ou par une URL.",
-    noticeEn: "Splits a track into stems. Demucs (HT) = 4 stems (drums, bass, vocals, other). Demucs 6s = 6 stems (drums, bass, vocals, other, guitar, piano). MDX-Net = vocals + instrumental. The default models are fetched with the « Fetch the AI models » icon of the toolbar: 258 MB for Demucs 6s, 166 MB for Demucs (HT), 30 MB for MDX-Net. An .onnx model of one's own is loaded from the node's button, or given by a URL.",
+    notice: "Sépare une piste en stems. Demucs (HT) = 4 pistes (batterie, basse, voix, autre). Demucs 6s = 6 pistes (batterie, basse, voix, autre, guitare, piano). MDX-Net = voix + instrumental. Les modèles par défaut se récupèrent par l'icône « Récupérer les modèles IA » de la barre d'outils : 258 Mo pour Demucs 6s, 166 Mo pour Demucs (HT), 30 Mo pour MDX-Net. Un modèle .onnx personnel se charge par le bouton du composant, ou par une URL. À la fin du calcul, une petite forme d'onde paraît en face de chaque sortie. Toutes ont la même échelle, celle de la plus forte crête du calcul, et leur hauteur suit la racine carrée du niveau : une piste faible reste visible, un résidu se réduit à un trait. Un trait gris signale une sortie muette, « non calculée » une sortie que le modèle choisi ne rend pas. Le survol donne la crête en décibels.",
+    noticeEn: "Splits a track into stems. Demucs (HT) = 4 stems (drums, bass, vocals, other). Demucs 6s = 6 stems (drums, bass, vocals, other, guitar, piano). MDX-Net = vocals + instrumental. The default models are fetched with the « Fetch the AI models » icon of the toolbar: 258 MB for Demucs 6s, 166 MB for Demucs (HT), 30 MB for MDX-Net. An .onnx model of one's own is loaded from the node's button, or given by a URL. Once the computation is done, a small waveform appears beside each output. All of them share one scale, set by the highest peak of the computation, and their height follows the square root of the level: a quiet stem stays visible, a residue shrinks to a line. A grey line marks a silent output, « not computed » an output that the chosen model does not return. Hovering gives the peak in decibels.",
     // Ses sorties audio sont des pairs : aucune ne represente le noeud a elle seule, et un
     // lecteur generique en designerait une au hasard.
     sansApercuAudio: true,
@@ -39,6 +41,10 @@ const separateurSixPistes: FicheAudio[] = ([
       const modele = ctx.paramTexte("Modèle","Demucs (HT)");
       const api = window.api;
       const nulls6 = [null,null,null,null,null,null];
+      // CE QUE CONTIENT CHAQUE SORTIE, réduit une fois ici : la vue en face des ports n'a plus qu'à le dessiner
+      // (`audio/apercu-de-sorties.ts`). Un échec n'en rend aucun, et les ports restent nus.
+      const separe = async (valeurs: (AudioBuffer | null)[], message: string) =>
+        ({ valeurs, message, affichage: { apercus: await apercusDeSorties(a, valeurs) } satisfies AffichageDesSorties });
 
       // UN MODÈLE NOMMÉ QUE LE NŒUD NE PORTE PLUS échoue et se nomme, au lieu du MDX embarqué (V4).
       const manque = modele === "MDX-Net" ? fichierManquant(ctx, "modele", { sorties: 6, cle: "msg.modele_introuvable", cleSansChemin: "msg.modele_introuvable_sans_chemin" }) : null;
@@ -65,7 +71,7 @@ const separateurSixPistes: FicheAudio[] = ([
           return buf;
         };
         const s = rep.stems;
-        return { valeurs: [versBuffer(s.batterie), versBuffer(s.basse), versBuffer(s.voix), versBuffer(s.autre), null, null], message: traduire("msg.s_par_4_pistes_batterie_basse_voix_autre") };
+        return separe([versBuffer(s.batterie), versBuffer(s.basse), versBuffer(s.voix), versBuffer(s.autre), null, null], traduire("msg.s_par_4_pistes_batterie_basse_voix_autre"));
       }
 
       // ── Demucs 6-stem (natif) ──
@@ -84,7 +90,7 @@ const separateurSixPistes: FicheAudio[] = ([
           return buf;
         };
         const s = rep.stems;
-        return { valeurs: [versBuffer(s.batterie), versBuffer(s.basse), versBuffer(s.voix), versBuffer(s.autre), versBuffer(s.guitare), versBuffer(s.piano)], message: traduire("msg.s_par_6_pistes_batterie_basse_voix_autre_guitare_piano") };
+        return separe([versBuffer(s.batterie), versBuffer(s.basse), versBuffer(s.voix), versBuffer(s.autre), versBuffer(s.guitare), versBuffer(s.piano)], traduire("msg.s_par_6_pistes_batterie_basse_voix_autre_guitare_piano"));
       }
 
       // ── MDX-Net : par le worker d'inférence, hors du fil (modèle plus léger) ──
@@ -116,7 +122,7 @@ const separateurSixPistes: FicheAudio[] = ([
         piste.forEach((c, i) => buf.copyToChannel(new Float32Array(c), i));
         return buf;
       };
-       return { valeurs:[null, null, enSon(r.voix), enSon(r.autre), null, null], message:traduire("msg.s_par_voix_instrumental") };
+       return separe([null, null, enSon(r.voix), enSon(r.autre), null, null], traduire("msg.s_par_voix_instrumental"));
    },
  }),
 ] as FicheAudio[]).map(avecDoc);

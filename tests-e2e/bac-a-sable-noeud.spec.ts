@@ -157,4 +157,45 @@ test.describe("le bac à sable d'un nœud installé", () => {
     expect(releve.envois, "le nœud A n'a atteint aucun cadre : le cas ne prouverait rien").toBeGreaterThan(1);
     expect(releve.apres, "un nœud voisin a remplacé le code de B").toBe("B");
   });
+
+  test("UN NŒUD RÉIMPORTÉ TOURNE SOUS SON CODE NEUF, sans relancer Attic", async ({ page }) => {
+    // ═══ LE DÉFAUT, RELEVÉ PAR UNE REVUE LE 2026-12-22 ═══
+    //
+    // Le cadre se retrouvait par le seul identifiant du nœud, et son code n'y est posé qu'une fois :
+    // un composant réimporté sous le même identifiant gardait le cadre de son ancienne version, et
+    // c'est l'ancien code qui tournait jusqu'au prochain lancement. Un code qui ne se posait pas,
+    // sur une faute de syntaxe, restait refusé une fois corrigé.
+    test.setTimeout(120_000);
+    await page.goto(devUrl);
+    await page.waitForSelector(".attic-app", { timeout: 30_000 });
+
+    const releve = await page.evaluate(async () => {
+      const bac = (globalThis as unknown as { __attic_bac__?: {
+        executer: (cle: string, code: string, ctx: Record<string, unknown>, p: (m: string) => void) => Promise<Record<string, unknown>>;
+        oublier: (cle: string) => void;
+      } }).__attic_bac__!;
+      const ctx = { noeud: { id: "n", data: {} }, repertoireTravail: "", parametres: {}, entrees: [], sortiesBranchees: [], reglagesDeProjet: {} };
+      const version = (n: number) => `let passes = 0; module.exports = async () => ({ valeurs: [], version: ${n}, passes: ++passes });`;
+      const cadres = () => document.querySelectorAll("iframe[sandbox='allow-scripts']").length;
+      const avant = cadres();
+      const un = await bac.executer("noeud-reimporte", version(1), ctx, () => {});
+      const encore = await bac.executer("noeud-reimporte", version(1), ctx, () => {});
+      const deux = await bac.executer("noeud-reimporte", version(2), ctx, () => {});
+      const ouverts = cadres() - avant;
+      // UNE FAUTE DE SYNTAXE, PUIS SA CORRECTION, sous un autre identifiant.
+      const faute = await bac.executer("noeud-corrige", "module.exports = async () => ({", ctx, () => {}).then(() => "POSÉ", (e) => `REFUS:${(e as Error).message}`);
+      const corrige = await bac.executer("noeud-corrige", version(3), ctx, () => {}).then((r) => r.version, (e) => `REFUS:${(e as Error).message}`);
+      bac.oublier("noeud-reimporte");
+      bac.oublier("noeud-corrige");
+      return { un: [un.version, un.passes], encore: [encore.version, encore.passes], deux: [deux.version, deux.passes], ouverts, faute, corrige, restants: cadres() - avant };
+    });
+    console.log("[bac] nœud réimporté :", JSON.stringify(releve));
+    expect(releve.un).toEqual([1, 1]);
+    expect(releve.encore, "le même code garde son cadre, et son état d'une passe à l'autre").toEqual([1, 2]);
+    expect(releve.deux, "le code neuf n'a pas tourné : l'ancien cadre a servi").toEqual([2, 1]);
+    expect(releve.ouverts, "l'ancien cadre est resté ouvert à côté du neuf").toBe(1);
+    expect(releve.faute, "la faute de syntaxe n'a pas été refusée : le cas ne prouverait rien").toMatch(/^REFUS:/);
+    expect(releve.corrige, "le code corrigé reste refusé").toBe(3);
+    expect(releve.restants).toBe(0);
+  });
 });
