@@ -3,7 +3,7 @@
 > Generated from the live node registry by `src/docs/catalogue-markdown.ts` — do not edit by hand.  
 > Regenerate with `npm run docs:components`.
 
-Attic ships **601 components** in **7 categories** and **69 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
+Attic ships **602 components** in **7 categories** and **69 families**. Every name, summary, description and parameter note below is the English text the application itself displays.
 
 ## Contents
 
@@ -11,7 +11,7 @@ Attic ships **601 components** in **7 categories** and **69 families**. Every na
 |---|---:|---|
 | [Inputs](#inputs) | 131 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (2) · [Fractals](#fractals) (7) · [Gen AI MIDI (midigenai)](#gen-ai-midi-midigenai) (3) · [Gen AI MIDI (SkyTNT)](#gen-ai-midi-skytnt) (2) · [Gen AI MIDI (text2midi)](#gen-ai-midi-text2midi) (2) · [Generation](#generation) (33) · [Image](#image) (5) · [Keyboards](#keyboards) (6) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix variant](#soundhelix-variant) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (6) · [Xenakis](#xenakis) (3) |
 | [Processing](#processing) | 272 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (57) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (12) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
-| [Visualization](#visualization) | 48 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (10) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
+| [Visualization](#visualization) | 49 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (11) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
 | [Outputs](#outputs) | 16 | [Export](#export) (7) · [Monitoring](#monitoring) (9) |
 | [Collections](#collections) | 21 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (13) · [Export](#export-1) (5) · [Playback](#playback) (1) |
 | [Meta-components](#meta-components) | 2 | [Boundary](#boundary) (2) |
@@ -10820,6 +10820,7 @@ Displays the waveform of the received signal, with wheel zoom, and passes it thr
 | [ColorSynth](#colorsynth) | Derives a color palette from the audio spectrum (see the timbre). |
 | [Describe an Audio](#describe-an-audio) | Says in words what is heard: instruments, sources, place, presence of a voice. |
 | [Emotional Analysis](#emotional-analysis) | Associates an emotion with a track from its music alone (tempo, mode, energy, timbre), no text or lyrics analyzed. |
+| [Erase Metadata](#erase-metadata) | Removes all metadata from a loaded WAV or MP3 file, its sound unchanged. |
 | [Genre Classifier](#genre-classifier) | Identifies the musical genre of a song via AI or heuristics. |
 | [Roughness](#roughness) | Measures a sound's sensory dissonance over time, after Plomp and Levelt's model. |
 | [The Taste of a Sound](#the-taste-of-a-sound) | Places a sound between sweet, sour, bitter and salty, after the published music-taste correspondences, and says what puts it there. |
@@ -10922,6 +10923,23 @@ Heuristic estimate combining tempo, major/minor mode, loudness and spectral brig
 | output | Analysis | text |  |
 
 *No parameters.*
+
+#### Erase Metadata
+
+`effacer-metadonnees-audio` · Visualization → Descriptors
+
+*Removes all metadata from a loaded WAV or MP3 file, its sound unchanged.*
+
+The « Erase Metadata » component removes from a WAV or MP3 file loaded on its node everything that describes the file without being sound: tags, texts, cover art, data specific to a piece of software. The bytes of the sound are not changed. For a WAV, only the chunks needed for playback remain: • « fmt », the format; • « data », the sound; • « fact », the sample count of a format other than PCM; • « ds64 », the sizes of an RF64 file. All other chunks are removed, known or not: textual information, cue point names, « bext », « iXML », « axml », « cart », XMP metadata, the « id3 » tag with its cover art, padding, as well as the bytes that follow the last chunk. The container size is rewritten. For an MP3, the ID3v2 tags at the start and at the end of the file, the ID3v1 tag and its extension, the APEv1 and APEv2 tags, Lyrics3 lyrics, and the bytes that precede the first frame or follow the last one are removed. The Xing, Info or VBRI header frame remains: it gives the exact duration, the seek table, and the encoder delay and padding, which make the sound start and end on the right sample. Its LAME header keeps only these values and the four letters of the encoder family, « LAME », « Lavf » or « Lavc »; the version, settings, peak and replay gains are set to zero, and its checksum is recomputed. The quality of a VBRI frame is set to zero. The « copyright », « original » and « private » bits of each frame header are part of the sound and stay as they are. The « Cues and loops » setting acts on a WAV. « Remove » also removes the « cue », « smpl », « inst », « acid » and « plst » chunks; « Keep » keeps them, without the manufacturer and product of the « smpl » chunk or the manufacturer-specific data that follows its loops. These chunks carry cue points, loops, root note, key range and loop tempo. The setting has no effect on an MP3. The « Audio » output returns the sound of the cleaned file. The « Removed » output returns one line per item removed or emptied, with its name and size in bytes, without its content. The view's button saves the cleaned file to disk, under the name of the loaded file; until it is saved, the file exists only in memory. The message gives the number of items removed or emptied and the number of bytes fewer. A file of another format is refused with a message. The dates, owner and attributes that the file system associates with a file are not part of its content and are not handled.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| output | Audio | audio |  |
+| output | Removed | text |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Cues and loops | choice | Remove | Remove / Keep | For a WAV: « Remove » removes the « cue », « smpl », « inst », « acid » and « plst » chunks; « Keep » keeps them, without the manufacturer and product of the « smpl » chunk or its manufacturer-specific data. |
 
 #### Genre Classifier
 

@@ -254,7 +254,7 @@ async function lireWav(src: Source, entete: Uint8Array): Promise<MetadonneesAudi
   return { format: "WAV", technique, etiquettes };
 }
 
-interface EnteteMpeg {
+export interface EnteteMpeg {
   version: number;
   layer: number;
   bitrate: number;
@@ -270,7 +270,8 @@ const DEBITS_MPEG1_L3 = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224,
 const DEBITS_MPEG2_L1 = [0, 32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256];
 const DEBITS_MPEG2_L23 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160];
 
-function enteteMpeg(o: Uint8Array, p: number): EnteteMpeg | null {
+/** L'en-tête de la trame MPEG qui commence en `p`, ou null s'il n'est pas valide. */
+export function enteteMpeg(o: Uint8Array, p: number): EnteteMpeg | null {
   if (p + 4 > o.length || o[p] !== 0xff || (o[p + 1] & 0xe0) !== 0xe0) return null;
   const versionBits = (o[p + 1] >> 3) & 3;
   const layerBits = (o[p + 1] >> 1) & 3;
