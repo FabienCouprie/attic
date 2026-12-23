@@ -6,6 +6,7 @@ import {
 import {
   AUCUN_DECALAGE_FILTRE, FILTRE_PAR_DEFAUT, additionnerFiltres, filtreDeZone, lireGenerateurFiltre, type GenerateursFiltre,
 } from "./sf2-filtre";
+import { deZone, lireDans, type Champs } from "./sf2-generateurs";
 import { presetDuRang } from "./sf2-repli";
 import {
   chercherList, chercherSousChunk, lireChaine, lireInt8, lireQuatreCc, lireUint16, lireUint32, lireUint8,
@@ -121,15 +122,25 @@ export function nomDeBanqueSF2(v: DataView, limite: number): string {
 // GenOper types used in SF2
 const GEN_KEY_RANGE = 43;
 const GEN_VEL_RANGE = 44;
-const GEN_PAN = 17;
-const GEN_INITIAL_ATTENUATION = 48;
-const GEN_COARSE_TUNE = 51;
 const GEN_INSTRUMENT = 41;
-const GEN_FINE_TUNE = 52;
 const GEN_SAMPLE_ID = 53;
 const GEN_SAMPLE_MODES = 54;
 const GEN_OVERRIDING_ROOT_KEY = 58;
 const GEN_EXCLUSIVE_CLASS = 57;
+
+/**
+ * LE NIVEAU, LA PLACE ET L'ACCORD D'UNE ZONE, que l'instrument et le preset écrivent tous deux.
+ *
+ * SIGNÉS, comme `lireDans` les lit. Lu sans signe, un panoramique de −500 devenait 65036, et toute zone
+ * placée à gauche sortait à droite ; une atténuation de −214 dans un preset devenait 65 322 centibels,
+ * et cinq presets de FluidR3 se taisaient.
+ */
+interface NiveauEtAccord { pan: number; attenuation: number; coarseTune: number; fineTune: number }
+const NIVEAU_ET_ACCORD: Champs<NiveauEtAccord> = { 17: "pan", 48: "attenuation", 51: "coarseTune", 52: "fineTune" };
+const AUCUN_REGLAGE: Readonly<NiveauEtAccord> = { pan: 0, attenuation: 0, coarseTune: 0, fineTune: 0 };
+
+/** Comment une zone d'instrument lit son échantillon : ce que le preset, lui, ne peut pas écrire. */
+type LectureEchantillon = Pick<ZoneInstrument, "boucleActive" | "rootKey">;
 
 export function analyserSF2(buffer: ArrayBuffer): StructureSF2 {
   const v = new DataView(buffer);
@@ -196,14 +207,15 @@ export function analyserSF2(buffer: ArrayBuffer): StructureSF2 {
     const zoneFin = i + 1 <= nbInstruments ? lireUint16(v, instChunk.pos + (i + 1) * 22 + 20) : nbIbag;
 
     const zones: ZoneInstrument[] = [];
-    // ═══ LA ZONE GLOBALE D'UN INSTRUMENT, LUE POUR SON ENVELOPPE ═══
+    // ═══ LA ZONE GLOBALE D'UN INSTRUMENT VAUT POUR TOUTE ZONE QUI N'ÉCRIT PAS LE SIEN ═══
     //
     // La première zone d'un instrument qui ne nomme aucun échantillon donne ses générateurs par défaut
-    // aux autres. Elle était jetée entière, et c'est là que FluidR3 écrit l'enveloppe : 132 de ses 193
-    // instruments y posent leur relâchement. Les générateurs des deux enveloppes et du filtre en sont
-    // lus ici, et sa classe exclusive ; ce qu'elle porte d'autre (atténuation, accord) reste à décider,
-    // et n'est pas lu.
+    // aux autres. FluidR3 y écrit l'enveloppe de 132 de ses 193 instruments ; Timbres of Heaven, la
+    // boucle qu'emploient 126 de ses 366 presets, dont les notes s'arrêtaient à la fin de l'échantillon
+    // tant qu'elle n'était pas lue. Un générateur local REMPLACE le global, même quand il vaut zéro,
+    // comme dans FluidSynth : voir `soundfont-zone-globale.test.ts`.
     let enveloppeGlobale: Partial<GenerateursEnveloppe> = {}, filtreGlobal: Partial<GenerateursFiltre> = {};
+    let reglagesGlobaux: Partial<NiveauEtAccord> = {}, lectureGlobale: Partial<LectureEchantillon> = {};
     let classeGlobale = 0;
     for (let zi = zoneDebut; zi < Math.min(zoneFin, nbIbag); zi++) {
       const genDebut = lireIbagIndex(zi);
@@ -212,13 +224,8 @@ export function analyserSF2(buffer: ArrayBuffer): StructureSF2 {
       let noteMin = 0, noteMax = 127;
       let velMin = 0, velMax = 127;
       let echantillonId = -1;
-      let boucleActive = false;
-      let rootKey: number | undefined;
-      let coarseTune = 0;
-      let fineTune = 0;
-      let attenuation = 0;
-      let pan = 0;
       const enveloppe: Partial<GenerateursEnveloppe> = {}, filtre: Partial<GenerateursFiltre> = {};
+      const reglages: Partial<NiveauEtAccord> = {}, lecture: Partial<LectureEchantillon> = {};
       let classeExclusive: number | undefined;
 
       for (let gi = genDebut; gi < Math.min(genFin, nbIgen); gi++) {
@@ -226,7 +233,8 @@ export function analyserSF2(buffer: ArrayBuffer): StructureSF2 {
         const type = lireUint16(v, genBase);
         const valeur = lireUint16(v, genBase + 2);
 
-        if (lireGenerateurEnveloppe(enveloppe, type, valeur) || lireGenerateurFiltre(filtre, type, valeur)) continue;
+        if (lireGenerateurEnveloppe(enveloppe, type, valeur) || lireGenerateurFiltre(filtre, type, valeur)
+          || lireDans(NIVEAU_ET_ACCORD, reglages, type, valeur)) continue;
         if (type === GEN_KEY_RANGE) {
           noteMin = valeur & 0xFF;
           noteMax = (valeur >> 8) & 0xFF;
@@ -237,19 +245,10 @@ export function analyserSF2(buffer: ArrayBuffer): StructureSF2 {
           echantillonId = valeur;
         } else if (type === GEN_SAMPLE_MODES) {
           const loopMode = valeur & 0x03;
-          boucleActive = (loopMode === 1 || loopMode === 3);
+          lecture.boucleActive = (loopMode === 1 || loopMode === 3);
         } else if (type === GEN_OVERRIDING_ROOT_KEY) {
-          rootKey = valeur & 0x7F;
-        } else if (type === GEN_COARSE_TUNE) {
-          coarseTune = (valeur & 0x8000) ? (valeur - 65536) : valeur;
-        } else if (type === GEN_FINE_TUNE) {
-          fineTune = (valeur & 0x8000) ? (valeur - 65536) : valeur;
-        } else if (type === GEN_INITIAL_ATTENUATION) {
-          attenuation = (valeur & 0x8000) ? (valeur - 65536) : valeur;
-        } else if (type === GEN_PAN) {
-          // SIGNÉ, comme l'accord : −500 tout à gauche. Lu sans signe, −500 devenait 65036, ramené à
-          // +500 par la borne de `zonesDeLInstrument`, et toute zone placée à gauche sortait à droite.
-          pan = (valeur & 0x8000) ? (valeur - 65536) : valeur;
+          // −1, soit 65535, rend la touche de l'échantillon, et remplace donc celle de la zone globale.
+          lecture.rootKey = valeur === 0xFFFF ? undefined : valeur & 0x7F;
         } else if (type === GEN_EXCLUSIVE_CLASS) {
           classeExclusive = valeur;
         }
@@ -257,13 +256,17 @@ export function analyserSF2(buffer: ArrayBuffer): StructureSF2 {
 
       if (echantillonId >= 0 && echantillonId < nbEchantillons) {
         zones.push({
-          noteMin, noteMax, velMin, velMax, echantillonId, boucleActive, rootKey, coarseTune, fineTune, attenuation, pan,
+          noteMin, noteMax, velMin, velMax, echantillonId,
+          ...deZone(lectureGlobale, lecture, { boucleActive: false }),
+          ...deZone(reglagesGlobaux, reglages, AUCUN_REGLAGE),
           enveloppe: enveloppeDeZone(enveloppeGlobale, enveloppe, ENVELOPPE_PAR_DEFAUT),
           classeExclusive: classeExclusive ?? classeGlobale, filtre: filtreDeZone(filtreGlobal, filtre, FILTRE_PAR_DEFAUT),
         });
       } else if (zi === zoneDebut && echantillonId === -1) {
         enveloppeGlobale = enveloppe;
         filtreGlobal = filtre;
+        reglagesGlobaux = reglages;
+        lectureGlobale = lecture;
         classeGlobale = classeExclusive ?? 0;
       }
     }
@@ -295,13 +298,12 @@ export function analyserSF2(buffer: ArrayBuffer): StructureSF2 {
       : nbPbag;
 
     const zones: PresetZone[] = [];
-    let globalCoarseTune = 0;
-    let globalFineTune = 0;
-    let globalAttenuation = 0;
-    let globalPan = 0;
-    // L'enveloppe d'une zone de preset DÉCALE celle de l'instrument. Sa zone globale suit la norme :
-    // un générateur local la remplace, il ne s'y ajoute pas, à la différence des accumulateurs voisins.
+    // Une zone de preset DÉCALE ce que l'instrument écrit. Sa zone globale, elle, suit la même règle que
+    // celle de l'instrument : un générateur local la REMPLACE, il ne s'y ajoute pas. L'atténuation,
+    // l'accord et le panoramique s'y ajoutaient jusqu'au 2026-12-22 : 300 centibels en global et 100 en
+    // local en valaient 400.
     let enveloppeGlobale: Partial<GenerateursEnveloppe> = {}, filtreGlobal: Partial<GenerateursFiltre> = {};
+    let reglagesGlobaux: Partial<NiveauEtAccord> = {};
     for (let zi = zoneDebut; zi < Math.min(zoneFin, nbPbag); zi++) {
       const genDebut = lirePbagIndex(zi);
       const genFin = lirePbagIndex(zi + 1);
@@ -309,18 +311,16 @@ export function analyserSF2(buffer: ArrayBuffer): StructureSF2 {
       let noteMin = 0, noteMax = 127;
       let velMin = 0, velMax = 127;
       let instrumentIdx = -1;
-      let coarseTune = 0;
-      let fineTune = 0;
-      let attenuation = 0;
-      let pan = 0;
       const enveloppe: Partial<GenerateursEnveloppe> = {}, filtre: Partial<GenerateursFiltre> = {};
+      const reglages: Partial<NiveauEtAccord> = {};
 
       for (let gi = genDebut; gi < Math.min(genFin, nbPgen); gi++) {
         const genBase = pgenChunk.pos + gi * 4;
         const type = lireUint16(v, genBase);
         const valeur = lireUint16(v, genBase + 2);
 
-        if (lireGenerateurEnveloppe(enveloppe, type, valeur) || lireGenerateurFiltre(filtre, type, valeur)) continue;
+        if (lireGenerateurEnveloppe(enveloppe, type, valeur) || lireGenerateurFiltre(filtre, type, valeur)
+          || lireDans(NIVEAU_ET_ACCORD, reglages, type, valeur)) continue;
         if (type === GEN_KEY_RANGE) {
           noteMin = valeur & 0xFF;
           noteMax = (valeur >> 8) & 0xFF;
@@ -329,16 +329,6 @@ export function analyserSF2(buffer: ArrayBuffer): StructureSF2 {
           velMax = (valeur >> 8) & 0xFF;
         } else if (type === GEN_INSTRUMENT) {
           instrumentIdx = valeur;
-        } else if (type === GEN_COARSE_TUNE) {
-          coarseTune = (valeur & 0x8000) ? (valeur - 65536) : valeur;
-        } else if (type === GEN_FINE_TUNE) {
-          fineTune = (valeur & 0x8000) ? (valeur - 65536) : valeur;
-        } else if (type === GEN_INITIAL_ATTENUATION) {
-          // SIGNÉE : une zone de preset décale l'atténuation de l'instrument, et peut la diminuer.
-          // Lue sans signe, −214 devenait 65 322 centibels, et cinq presets de FluidR3 se taisaient.
-          attenuation = (valeur & 0x8000) ? (valeur - 65536) : valeur;
-        } else if (type === GEN_PAN) {
-          pan = (valeur & 0x8000) ? (valeur - 65536) : valeur;
         }
       }
 
@@ -346,21 +336,15 @@ export function analyserSF2(buffer: ArrayBuffer): StructureSF2 {
         zones.push({
           noteMin, noteMax, velMin, velMax,
           instrumentIdx,
-          coarseTune: coarseTune + globalCoarseTune,
-          fineTune: fineTune + globalFineTune,
-          attenuation: attenuation + globalAttenuation,
-          pan: pan + globalPan,
+          ...deZone(reglagesGlobaux, reglages, AUCUN_REGLAGE),
           enveloppe: enveloppeDeZone(enveloppeGlobale, enveloppe, AUCUN_DECALAGE),
           filtre: filtreDeZone(filtreGlobal, filtre, AUCUN_DECALAGE_FILTRE),
         });
-      } else if (instrumentIdx === -1) {
-        // Zone globale (pas d'instrument) : accumulateurs pour les zones suivantes
-        globalCoarseTune += coarseTune;
-        globalFineTune += fineTune;
-        globalAttenuation += attenuation;
-        globalPan += pan;
-        enveloppeGlobale = { ...enveloppeGlobale, ...enveloppe };
-        filtreGlobal = { ...filtreGlobal, ...filtre };
+      } else if (zi === zoneDebut && instrumentIdx === -1) {
+        // La première zone, et elle seule : FluidSynth écarte une zone sans instrument qui vient après.
+        enveloppeGlobale = enveloppe;
+        filtreGlobal = filtre;
+        reglagesGlobaux = reglages;
       }
     }
 

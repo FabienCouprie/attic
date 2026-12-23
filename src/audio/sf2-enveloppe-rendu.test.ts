@@ -13,8 +13,8 @@
 // vélocité sont ramenées à deux. Les échantillons sont des sinusoïdes, jouées à leur hauteur
 // d'origine sauf mention : le niveau qu'on mesure est celui de l'enveloppe, et lui seul.
 //
-// LES NIVEAUX SE MESURENT L'UN CONTRE L'AUTRE, dans le même rendu : l'atténuation que porte la zone
-// globale n'est pas lue (décision ouverte), et aucun cas n'en dépend.
+// LES NIVEAUX SE MESURENT L'UN CONTRE L'AUTRE, dans le même rendu : aucun cas ne dépend de l'atténuation
+// que porte la zone globale, tenue par `soundfont-zone-globale.test.ts`.
 import { describe, expect, it } from "vitest";
 import { notesVersFichierMidi } from "./midi-ecriture";
 import { rendreMidiDepuisBytes } from "./midi-montage";
