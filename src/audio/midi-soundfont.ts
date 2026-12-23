@@ -28,6 +28,18 @@ import { refuserTropLong } from "./echecs-lisibles";
 import { SouffleDeRendu, type RenduCoopératif } from "./souffle-de-rendu";
 import { RapportParBlocs, echantillonsPourParcourir, moletteBouge } from "./molette";
 
+/**
+ * LE GAIN GÉNÉRAL DU SOUNDFONT, par lequel toute voix est multipliée : 0,8 jusqu'au 2026-12-23, et 4,5 dB de
+ * moins depuis, par décision de Fabien. L'atténuation des zones ne se joue plus qu'à quarante pour cent
+ * (`PART_D_ATTENUATION`, `soundfont.ts`), ce qui rendait le General MIDI de FluidR3 plus fort de 3 à 8 dB que
+ * les synthés du compositeur, accordés sur lui et sans la marge de volume pour le suivre.
+ *
+ * CE N'EST PAS UNE NORME : un synthétiseur choisit son gain, et FluidSynth laisse régler le sien. Changer
+ * cette valeur déplace tout rendu au SoundFont, et demande d'accorder de nouveau `dosageSynthe` et les
+ * batteries de `communs.json`. Tenu par `soundfont-gain-general.test.ts`.
+ */
+export const GAIN_GENERAL_SF2 = 0.8 * 10 ** (-4.5 / 20);
+
 /** Une note jouée par une zone, prête à rendre : tout ce que la boucle d'échantillons lit. */
 interface Voix {
   match: ZoneJouee;
@@ -80,7 +92,7 @@ function preparerVoix(
   // l'atténuation des zones, en courbe concave, avant le bornage, comme les modulateurs par défaut de
   // FluidSynth. Voir `sf2-velocite.ts` et `sf2-controleurs.ts`.
   const gainA = (instant: number) =>
-    vol * 0.8 * Math.pow(10, -attenuationJouee(match.attenuationDesZones + courbe.attenuationA(instant), n.velocite) / 200);
+    vol * GAIN_GENERAL_SF2 * Math.pow(10, -attenuationJouee(match.attenuationDesZones + courbe.attenuationA(instant), n.velocite) / 200);
   const gain = gainA(n.debut);
   const place = placeA(match, courbe);
   const pan = place(n.debut);

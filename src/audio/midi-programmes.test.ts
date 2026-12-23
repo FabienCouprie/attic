@@ -16,6 +16,7 @@ import { joindreMidi, rendreMidiDepuisBytes } from "./midi-montage";
 import { rendreSequence } from "./midi-sequence";
 import { ouvrirRecueilDesRangs } from "./sf2-repli";
 import type { StructureSF2 } from "./soundfont";
+import { GAIN_GENERAL_SF2 } from "./midi-soundfont";
 
 const VOLUME = 80;
 const VELOCITE = 100;
@@ -61,7 +62,7 @@ function poserSF2(presets: PresetFactice[]): void {
 
 /** Ce qu'un preset fait entendre à gauche, pour une note seule : voir `midi-canal-percussion.test.ts`. */
 function niveauDe(p: PresetFactice, velocite = VELOCITE): number {
-  return (p.valeur / 32768) * (velocite / 127) ** 2 * (100 / 127) ** 2 * (VOLUME / 100) * 0.8 * Math.sqrt(0.5);
+  return (p.valeur / 32768) * (velocite / 127) ** 2 * (100 / 127) ** 2 * (VOLUME / 100) * GAIN_GENERAL_SF2 * Math.sqrt(0.5);
 }
 
 /** La valeur de la voie gauche à l'instant donné. */
@@ -251,11 +252,11 @@ describe("le rendu SoundFont : chaque note au sien", () => {
   });
 
   it("LE NIVEAU D'UN PASSAGE PAR RAPPORT À L'AUTRE EST CELUI DU FICHIER, même quand le premier sature", async () => {
-    // Huit saxophones ensemble passent la pleine échelle ; le violon qui suit doit baisser avec eux.
-    const forts = Array.from({ length: 8 }, () => note(0, { velocity: 127 }));
+    // Seize saxophones ensemble passent la pleine échelle ; le violon qui suit doit baisser avec eux.
+    const forts = Array.from({ length: 16 }, () => note(0, { velocity: 127 }));
     const bytes = fichier([programme(0, 65)], ...forts, [programme(1, 40), ...note(1)]);
     const b = await rendre(bytes);
-    const plein = 8 * niveauDe(SAXO, 127);
+    const plein = 16 * niveauDe(SAXO, 127);
     expect(plein).toBeGreaterThan(1);
     expect(valeurA(b, 0.05)).toBeCloseTo(1, 3);
     expect(valeurA(b, 0.55)).toBeCloseTo(niveauDe(VIOLON) / plein, 3);

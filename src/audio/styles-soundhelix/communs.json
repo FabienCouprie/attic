@@ -94,7 +94,7 @@
       "Onde du LFO": "sine", "Vitesse du LFO": 5, "LFO vers la hauteur": 0, "LFO vers la coupure": 0, "Volume": 19
     }
   },
-  "dosageSynthe": { "melodie": 0.5, "contre": -5, "accomp": -2.5, "arpege": -5.5, "nappe": -9, "basse": -1.5 },
+  "dosageSynthe": { "melodie": 2, "contre": -6.5, "accomp": -2, "arpege": -4, "nappe": -11, "basse": 2 },
   "batteries": {
     "808": {
       "Niveau de la grosse caisse": 90, "Accord de la grosse caisse": -3, "Déclin de la grosse caisse": 0.9, "Glissement de la grosse caisse": 1, "Clic de la grosse caisse": 20,
@@ -104,7 +104,7 @@
       "Niveau des charleys": 60, "Accord des charleys": 0, "Déclin des charleys": 0.06,
       "Niveau des cymbales": 55, "Accord des cymbales": 0, "Déclin des cymbales": 1.5,
       "Niveau des percussions": 65, "Accord des percussions": 0, "Déclin des percussions": 0.25,
-      "Largeur du kit": 50, "Vélocité vers le volume": 100, "Volume": 96
+      "Largeur du kit": 50, "Vélocité vers le volume": 100, "Volume": 62
     },
     "909": {
       "Niveau de la grosse caisse": 100, "Accord de la grosse caisse": 0, "Déclin de la grosse caisse": 0.5, "Glissement de la grosse caisse": 2, "Clic de la grosse caisse": 70,
@@ -114,7 +114,7 @@
       "Niveau des charleys": 100, "Accord des charleys": 3, "Déclin des charleys": 0.07,
       "Niveau des cymbales": 90, "Accord des cymbales": 2, "Déclin des cymbales": 1.8,
       "Niveau des percussions": 100, "Accord des percussions": 0, "Déclin des percussions": 0.25,
-      "Largeur du kit": 60, "Vélocité vers le volume": 100, "Volume": 100
+      "Largeur du kit": 60, "Vélocité vers le volume": 100, "Volume": 67
     }
   },
   "harmonies": {

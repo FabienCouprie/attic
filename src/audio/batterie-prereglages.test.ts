@@ -12,7 +12,8 @@
 // techno, la house et la trance, à la place de leurs kits TR-808 et Électronique : −0,95, −0,22 et −0,06 dB
 // du synthé au SoundFont, −0,41 en moyenne. Le 808 sous l'électro-pop, à la place du kit Électronique :
 // 0,00 dB. Le 909 a demandé son Volume et ses niveaux presque au plus haut : à 80 partout, il sonnait 4,1 dB
-// sous les kits.
+// sous les kits. LEUR VOLUME EST DESCENDU LE 2026-12-23, de 96 à 62 et de 100 à 67, avec le gain général du
+// SoundFont (`GAIN_GENERAL_SF2`) : ils sortaient de 3,8 et 3,5 dB au-dessus de lui.
 
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";

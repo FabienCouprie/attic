@@ -28,6 +28,9 @@ const bornes = (x: Float32Array, seuil = 1e-7) => {
   return { debut, fin, silenceFin: x.length - 1 - fin };
 };
 
+/** Le seuil du SoundFont suit son gain général : plus bas, la queue d'un relâchement passe plus tôt sous un seuil fixe. */
+const SEUIL_SF2 = 5e-8;
+
 const sinusBordsPleins = (duree: number, sr = 44100) => {
   const b = new AudioBuffer({ numberOfChannels: 1, length: Math.ceil(duree * sr), sampleRate: sr });
   const d = b.getChannelData(0);
@@ -105,7 +108,7 @@ describe("le point d'écoute MIDI", () => {
     const audio = (await jouerMidi(midi(0, 0.2), { Synthèse: "SoundFont", Volume: 80 })).valeurs[0] as AudioBuffer;
     expect(audio.duration).toBeGreaterThan(0.2);
     expect(audio.duration).toBeLessThan(0.25);
-    const b = bornes(audio.getChannelData(0));
+    const b = bornes(audio.getChannelData(0), SEUIL_SF2);
     expect(b.debut).toBeLessThan(4);
     expect(b.silenceFin).toBeLessThan(4);
   });
@@ -115,7 +118,7 @@ describe("le point d'écoute MIDI", () => {
     const audio = (await jouerMidi(midi(0.3, 0.45), { Synthèse: "SoundFont", Volume: 80 })).valeurs[0] as AudioBuffer;
     expect(audio.duration).toBeGreaterThan(0.45);
     expect(audio.duration).toBeLessThan(0.5);
-    const b = bornes(audio.getChannelData(0));
+    const b = bornes(audio.getChannelData(0), SEUIL_SF2);
     expect(b.debut / audio.sampleRate).toBeCloseTo(0.3, 3);
     expect(b.silenceFin).toBeLessThan(4);
   });
