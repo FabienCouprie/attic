@@ -267,6 +267,7 @@
       "clavier-melodie": "« Aucune séquence. » : aucune entrée, la mélodie se joue au clavier de l'inspecteur",
       "clavier-sfz": "« banque du graphe · 5 zones · rien de joué : enregistrez au clavier du composant »",
       "ecrire-metadonnees-audio": "« Aucun fichier chargé. » : le fichier WAV ou MP3 se charge sur le nœud depuis l'inspecteur",
+      "effacer-metadonnees-audio": "« Aucun fichier chargé. » : le fichier WAV ou MP3 se charge sur le nœud depuis l'inspecteur",
       "enregistreur-audio": "« Aucun enregistrement. » : le son vient du micro, enregistré dans l'inspecteur",
       "entree-audio": "« Aucun fichier chargé. » : le son vient d'un fichier que l'utilisateur dépose",
       "explorateur-musique": "« Aucun fichier. » : il parcourt un dossier de l'utilisateur",

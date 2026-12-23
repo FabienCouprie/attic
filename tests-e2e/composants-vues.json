@@ -222,6 +222,12 @@
     "entreeRequiseAutre": true
   },
   {
+    "id": "effacer-metadonnees-audio",
+    "vue": "VueDepotAudio + VueFichierEnregistrable",
+    "entreeAudio": false,
+    "entreeRequiseAutre": false
+  },
+  {
     "id": "emotions",
     "vue": "VueEmotions",
     "entreeAudio": false,

@@ -5,6 +5,7 @@ capture-midi
 generateur-musical
 metadonnees-audio
 ecrire-metadonnees-audio
+effacer-metadonnees-audio
 delay-stereo
 reverberation
 reverb-fractale

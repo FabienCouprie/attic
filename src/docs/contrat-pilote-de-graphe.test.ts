@@ -308,7 +308,7 @@ describe("le pilote de graphe", () => {
         "copier-coller-annotations-dans-application.spec.ts",
         "copies-remises-a-zero-dans-application.spec.ts",
         "dossiers-mal-lus-dans-application.spec.ts",
-        "ecrire-metadonnees-audio.spec.ts",
+        "ecrire-metadonnees-audio.spec.ts", "effacer-metadonnees-audio.spec.ts",
         "empreintes-exemples.spec.ts", "executer.spec.ts",
         "frequence-de-travail-dans-application.spec.ts", "gel-de-conversion-dans-application.spec.ts",
         "graphe-complexite-dans-application.spec.ts", "harmoniser-coconet-dans-application.spec.ts",

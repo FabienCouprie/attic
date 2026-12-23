@@ -25,6 +25,7 @@ import { traduire } from "../i18n";
 /** Les fiches dont le réglage « Chemin » est le chemin du fichier chargé, et le genre de ce fichier. */
 export const FICHES_AU_CHEMIN: Readonly<Record<string, string>> = {
   "entree-audio": "audio", "metadonnees-audio": "audio", "ecrire-metadonnees-audio": "audio",
+  "effacer-metadonnees-audio": "audio",
   "lecteur-midi": "midi", "entree-image": "image", "lecteur-svg": "svg", "entree-pdf": "pdf",
 };
 

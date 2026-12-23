@@ -1,7 +1,7 @@
 # Attic
 
 > **A visual node-editor for AI-powered music & sound design.**  
-> 600 nodes · local ML models · bilingual FR/EN · one-click workflows.
+> 601 nodes · local ML models · bilingual FR/EN · one-click workflows.
 
 [![GitHub release](https://img.shields.io/github/v/release/FabienCouprie/attic)](https://github.com/FabienCouprie/attic/releases)
 [![License](https://img.shields.io/github/license/FabienCouprie/attic)](LICENSE)
@@ -13,7 +13,7 @@ Build audio processing graphs by connecting plugin nodes on a canvas, then execu
 
 ## Features
 
-- **600 plugin nodes** — effects, generators, AI models, collections, separation, visualization, color↔sound, math-formula synthesis (see [`COMPONENTS.md`](COMPONENTS.md), regenerate with `npm run docs:components`)
+- **601 plugin nodes** — effects, generators, AI models, collections, separation, visualization, color↔sound, math-formula synthesis (see [`COMPONENTS.md`](COMPONENTS.md), regenerate with `npm run docs:components`)
 - **AI integration** — every model runs on the machine, in the page (Transformers.js, ONNX Runtime Web, TensorFlow.js) or beside it (ONNX Runtime, acestep.cpp, audio.cpp, stable-diffusion.cpp, OpenUtau):
   - **Speech to text** — Whisper (English), Sherpa-ONNX (Whisper tiny, thirteen languages), Vosk (French and English, one instant per word), Qwen3-ASR, Parakeet (dated words), speaker diarisation, and the alignment of a known text
   - **Voices** — SpeechT5 (7 voices), MMS-TTS (7 languages), Kokoro and Piper; voice cloning and conversion (Chatterbox); **Sing a Melody**, which sings a sequence and its lyrics (OpenUtau, CHiAKi voice)
@@ -159,7 +159,7 @@ The SDXS-512 node (`texte-image`) also accepts another bundle through its "Chemi
 src/
   core/          # Framework (registry, DAG, types, metacomponents)
   audio/         # Audio domain (DSP, effects, generators, MIDI, FFT, model training)
-  plugins/       # Plugin node definitions (600 nodes)
+  plugins/       # Plugin node definitions (601 nodes)
   ui/            # React UI (canvas, inspector, views, hooks)
   vues-domaine/  # The views drawn inside the nodes (scores, circles, editors)
   parcours/      # Guided exercises

@@ -3628,6 +3628,18 @@
     {"nom":"Délai max","type":"nombre","defaut":600,"min":30,"max":1800,"unite":"s"}
    ]
   },
+  "effacer-metadonnees-audio": {
+   "version": 1,
+   "entrees": [],
+   "sorties": [
+    {"nom":"Audio","type":"audio"},
+    {"nom":"Retiré","type":"texte"}
+   ],
+   "reglages": [
+    {"nom":"Chemin","type":"texte","defaut":""},
+    {"nom":"Repères et boucles","type":"choix","defaut":"retirer","choix":["retirer","garder"]}
+   ]
+  },
   "egaliseur-parametrique": {
    "version": 1,
    "entrees": [

@@ -27,6 +27,10 @@ const SIGLES = new Set([
   // APIC : l'identifiant de la trame ID3v2 qui porte l'image de couverture, écrit ainsi dans la
   // norme. La notice de « Sortie audio » dit où la pochette s'inscrit, et doit pouvoir la nommer.
   "APIC",
+  // Ce que « Effacer les métadonnées » dit garder ou retirer, nommé comme le fichier l'écrit : PCM, le
+  // codage d'un WAV non compressé ; XMP, la norme ISO 16684 des métadonnées d'Adobe ; VBRI, la trame
+  // d'en-tête de l'encodeur de Fraunhofer ; LAME, l'encodeur dont l'en-tête porte ces quatre lettres.
+  "PCM", "XMP", "VBRI", "LAME",
   // Audio, traitement du signal
   "FFT", "IFFT", "STFT", "DSP", "LFO", "ADSR", "RMS", "EQ", "BPF", "LPF", "HPF", "FIR", "IIR",
   "RT60", "FDN", "PGHI", "ZCR", "MFCC", "YIN", "HPSS", "STN", "SNR", "THD", "DC", "AM", "FM",
