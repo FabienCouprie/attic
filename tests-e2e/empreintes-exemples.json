@@ -6,8 +6,10 @@
   "horsDePortee": {
     "audio-vers-midi.json": "attend un fichier de l'utilisateur par « entree-audio »",
     "mon-premier-modele.json": "se calcule sur une carte graphique par « apprentissage »",
+    "un-instrument-parle.json": "prend le modèle Kokoro, que la passe de nuit n'a pas, par « dire-melodie »",
     "une-chanson-a-l-envers-et-salee.json": "attend un fichier de l'utilisateur par « entree-audio »",
     "une-chanson-elargie.json": "attend un fichier de l'utilisateur par « entree-audio »",
+    "une-musique-devient-une-voix.json": "prend le modèle Kokoro, que la passe de nuit n'a pas, par « dire-melodie »",
     "une-piste-devient-une-chanson.json": "attend un fichier de l'utilisateur par « entree-audio »",
     "une-voix-devient-de-la-musique.json": "attend un fichier de l'utilisateur par « entree-audio »"
   },

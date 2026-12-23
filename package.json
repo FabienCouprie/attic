@@ -3,7 +3,7 @@
   "private": true,
   "license": "GPL-3.0-or-later",
   "version": "6.0.0",
-  "description": "Visual node-editor for AI-powered music and sound design — 601 nodes, local ML models, bilingual FR/EN.",
+  "description": "Visual node-editor for AI-powered music and sound design — 602 nodes, local ML models, bilingual FR/EN.",
   "engines": {
     "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
   },

@@ -628,7 +628,8 @@
       "nomEn": "Kokoro speech synthesis",
       "noeuds": [
         "tts-kokoro",
-        "tts-francais"
+        "tts-francais",
+        "dire-melodie"
       ],
       "octets": 121090018,
       "source": {

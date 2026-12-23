@@ -277,6 +277,7 @@
       "sampler-personnalise": "« Glissez un fichier audio sur le composant. »"
     },
     "reseau": {
+      "dire-melodie": "huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX : requêtes coupées (tokenizer.json, voices/ff_siwis.bin, onnx/model_quantized.onnx)",
       "tts-francais": "huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX : requêtes coupées (config.json, tokenizer.json)",
       "tts-kokoro": "huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX : requêtes coupées (config.json, tokenizer.json)",
       "tts-mms": "huggingface.co/Xenova/mms-tts-eng, que transformers.js télécharge : requête coupée (config.json)",
