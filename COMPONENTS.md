@@ -12,10 +12,10 @@ Attic ships **601 components** in **7 categories** and **69 families**. Every na
 | [Inputs](#inputs) | 131 | [AI generators](#ai-generators) (11) · [Audio](#audio) (6) · [Control](#control) (2) · [Fractals](#fractals) (7) · [Gen AI MIDI (midigenai)](#gen-ai-midi-midigenai) (3) · [Gen AI MIDI (SkyTNT)](#gen-ai-midi-skytnt) (2) · [Gen AI MIDI (text2midi)](#gen-ai-midi-text2midi) (2) · [Generation](#generation) (33) · [Image](#image) (5) · [Keyboards](#keyboards) (6) · [Reservoirs and randomness](#reservoirs-and-randomness) (5) · [Rhythms](#rhythms) (7) · [Sensory resonance](#sensory-resonance) (7) · [Sequencers](#sequencers) (2) · [SoundHelix variant](#soundhelix-variant) (13) · [Synthesizers](#synthesizers) (9) · [Text](#text) (2) · [Text to Speech](#text-to-speech) (6) · [Xenakis](#xenakis) (3) |
 | [Processing](#processing) | 272 | [Conversion](#conversion) (23) · [Denoising](#denoising) (8) · [Distortion and modulation](#distortion-and-modulation) (19) · [Echo](#echo) (6) · [Editing](#editing) (57) · [Envelope control](#envelope-control) (2) · [Equalisation and filters](#equalisation-and-filters) (20) · [Generation](#generation-1) (1) · [Image](#image-1) (2) · [Instruments](#instruments) (14) · [Mels](#mels) (6) · [MIDI patterns](#midi-patterns) (4) · [Order and inversions](#order-and-inversions) (12) · [Other effects](#other-effects) (21) · [Pitch](#pitch) (12) · [Reverberation](#reverberation) (8) · [Spectrum](#spectrum) (21) · [Stereo](#stereo) (14) · [Stretching](#stretching) (4) · [Tempo](#tempo) (10) · [Text](#text-1) (1) · [Topology](#topology) (7) |
 | [Visualization](#visualization) | 48 | [Analysis](#analysis) (21) · [Descriptors](#descriptors) (10) · [Detectors](#detectors) (3) · [Image](#image-2) (1) · [Meyda](#meyda) (4) · [Notation](#notation) (9) |
-| [Outputs](#outputs) | 15 | [Export](#export) (7) · [Monitoring](#monitoring) (8) |
+| [Outputs](#outputs) | 16 | [Export](#export) (7) · [Monitoring](#monitoring) (9) |
 | [Collections](#collections) | 21 | [Analysis](#analysis-1) (2) · [Conversion](#conversion-1) (13) · [Export](#export-1) (5) · [Playback](#playback) (1) |
 | [Meta-components](#meta-components) | 2 | [Boundary](#boundary) (2) |
-| [Other & lab](#other--lab) | 112 | [Circle](#circle) (14) · [Csound wrapper](#csound-wrapper) (10) · [Generation](#generation-2) (7) · [Harmonization](#harmonization) (8) · [Installation](#installation) (1) · [Learning](#learning) (2) · [Magenta](#magenta) (7) · [Model builder](#model-builder) (11) · [Multichannel](#multichannel) (6) · [Processors](#processors) (3) · [Speech to Text](#speech-to-text) (6) · [Test zone](#test-zone) (4) · [Text](#text-2) (16) · [Theory](#theory) (10) · [Video](#video) (7) |
+| [Other & lab](#other--lab) | 111 | [Circle](#circle) (14) · [Csound wrapper](#csound-wrapper) (10) · [Generation](#generation-2) (7) · [Harmonization](#harmonization) (8) · [Installation](#installation) (1) · [Learning](#learning) (2) · [Magenta](#magenta) (7) · [Model builder](#model-builder) (11) · [Multichannel](#multichannel) (6) · [Processors](#processors) (3) · [Speech to Text](#speech-to-text) (6) · [Test zone](#test-zone) (4) · [Text](#text-2) (15) · [Theory](#theory) (10) · [Video](#video) (7) |
 
 ## How to read this catalog
 
@@ -11549,6 +11549,7 @@ Writes the film received on its input to disk, in the working directory, and ret
 |---|---|
 | [A/B Comparator](#ab-comparator) | Compares two signals at matched level; toggles A/B listening. |
 | [Audio output](#audio-output) | Final output. Plays the received signal and enables export. |
+| [Edit Text](#edit-text) | Displays incoming text, lets it be edited by hand, and returns what the area contains. |
 | [Listening Point](#listening-point) | Auditions the signal at a point in the chain without interrupting it. |
 | [MIDI Listening Point](#midi-listening-point) | Auditions the MIDI without interrupting the chain. |
 | [MIDI output](#midi-output) | Receives a MIDI file, synthesizes it to audio and passes it along. |
@@ -11592,6 +11593,23 @@ Final output: plays the received signal, applies the volume and enables export o
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
 | Volume | number | 100 % | 0 – 100 % | Output level, from 0 (silence) to 100%. |
+
+#### Edit Text
+
+`modifier-texte` · Outputs → Monitoring
+
+*Displays incoming text, lets it be edited by hand, and returns what the area contains.*
+
+This node displays the text received on its input and returns it on its output after hand editing. The text is written directly in the node's area, which is resized by its edges. On a run, the content of the area is what goes out on the « Text » output. An empty area lets the input text through untouched: a node just placed can therefore be connected without changing anything, and a run drops the received text into it, to be edited afterwards. The « Take the input back » button empties the area and gives the input text back, which undoes the edits. The « Text » setting holds what is written in the area; it is saved with the project and comes back when it is reopened. The « Text » output returns the content of the area, or the input text if the area is empty. The message gives the number of characters returned and whether the text was edited.
+
+| Port | Name | Type | |
+|---|---|---|---|
+| input | Text | text |  |
+| output | Text | text |  |
+
+| Parameter | Type | Default | Values | Description |
+|---|---|---|---|---|
+| Text | text | — |  | The text returned on the output. Empty, the input text passes through unchanged. |
 
 #### Listening Point
 
@@ -14050,7 +14068,6 @@ Neural PCA: trains a non-linear autoencoder on the input track's magnitude spect
 | [ABC Editing by LLM](#abc-editing-by-llm) | Edits an ABC score with a local Ollama model (new chords, or new pitches on the same rhythm) without it being able to break what must stay fixed. |
 | [AI Script Generator](#ai-script-generator) | Generates a prompt for a music AI (Suno, Udio…) by randomly combining instruments, styles, emotions and vocal ranges. |
 | [DistilGPT-2](#distilgpt-2) | Generates text via AI (DistilGPT-2, English). |
-| [Edit Text](#edit-text) | Displays incoming text, lets it be edited by hand, and returns what the area contains. |
 | [Emotions](#emotions) | Outputs a collection of human emotions by category as text. |
 | [Graph Documentation](#graph-documentation) | Documents the graph it sits in: every node, its set values, its wiring, and the notice of every component used. |
 | [Instrument Names](#instrument-names) | Outputs a long list of musical instrument names as text. |
@@ -14131,23 +14148,6 @@ Generates text via AI using DistilGPT-2 (Transformers.js, ONNX). Connect a « Te
 | Length | number | 100  tokens | 30 – 300  tokens, step 10 | Maximum number of generated tokens (~0.75 word/token). |
 | Temperature | number | 0.9 | 0.1 – 1.5, step 0.1 | Temperature. High = more creative/random; low = more predictable. |
 | Repetition penalty | number | 1.3 | 1 – 2, step 0.1 | Repetition penalty. High = avoids repeating the same words. |
-
-#### Edit Text
-
-`modifier-texte` · Other & lab → Text
-
-*Displays incoming text, lets it be edited by hand, and returns what the area contains.*
-
-This node displays the text received on its input and returns it on its output after hand editing. The text is written directly in the node's area, which is resized by its edges. On a run, the content of the area is what goes out on the « Text » output. An empty area lets the input text through untouched: a node just placed can therefore be connected without changing anything, and a run drops the received text into it, to be edited afterwards. The « Take the input back » button empties the area and gives the input text back, which undoes the edits. The « Text » setting holds what is written in the area; it is saved with the project and comes back when it is reopened. The « Text » output returns the content of the area, or the input text if the area is empty. The message gives the number of characters returned and whether the text was edited.
-
-| Port | Name | Type | |
-|---|---|---|---|
-| input | Text | text |  |
-| output | Text | text |  |
-
-| Parameter | Type | Default | Values | Description |
-|---|---|---|---|---|
-| Text | text | — |  | The text returned on the output. Empty, the input text passes through unchanged. |
 
 #### Emotions
 
