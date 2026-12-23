@@ -20,6 +20,7 @@ import { rendreSequence } from "./midi-sequence";
 import type { Note } from "./note";
 import { RESERVE_BATTERIE } from "./sequence-percussion";
 import type { StructureSF2 } from "./soundfont";
+import { GAIN_GENERAL_SF2 } from "./midi-soundfont";
 
 const VOLUME = 80;
 const VELOCITE = 100;
@@ -77,7 +78,7 @@ async function octets(notes: Note[], canal: number, banque?: number, programme?:
  * (`sf2-controleurs.ts`).
  */
 function niveauDe(p: PresetFactice): number {
-  return (p.valeur / 32768) * (VELOCITE / 127) ** 2 * (100 / 127) ** 2 * (VOLUME / 100) * 0.8 * Math.sqrt(0.5);
+  return (p.valeur / 32768) * (VELOCITE / 127) ** 2 * (100 / 127) ** 2 * (VOLUME / 100) * GAIN_GENERAL_SF2 * Math.sqrt(0.5);
 }
 
 /** Le preset entendu au milieu de la première frappe, ou `null` s'il n'est aucun d'eux. */

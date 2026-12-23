@@ -178,7 +178,8 @@ export interface Communs {
    * LE DOSAGE DES VOIX AU SYNTHÉ (lot 3 du plan du synthé, 2026-12-02), en dB par rôle, appliqué au « Volume »
    * du préréglage : chaque préréglage sonne à −27 LUFS sur sa phrase, et ce gain met la voix où la même
    * voix sonnait au SoundFont, en moyenne sur les cinq styles électroniques. Tenu par
-   * `compositeur-synthes-niveau.test.ts`, sur FluidR3.
+   * `compositeur-synthes-niveau.test.ts`, sur FluidR3. Accordé de nouveau le 2026-12-23, comme les batteries
+   * plus bas, quand le niveau du SoundFont a changé (`GAIN_GENERAL_SF2`, `midi-soundfont.ts`).
    */
   dosageSynthe: Readonly<Partial<Record<Role, number>>>;
   /**

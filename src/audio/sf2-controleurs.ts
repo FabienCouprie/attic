@@ -25,10 +25,11 @@
 //   1 440 centibels : `attenuationJouee` la reçoit entière.
 //
 // LE VOLUME PAR DÉFAUT DÉPLACE LE BORNAGE DE LA VÉLOCITÉ. Sur un canal neuf, les 41,52 centibels du
-// CC 7 s'ajoutent aux cinq presets de FluidR3 dont la somme est négative : « Ukulele » (−12) et « Solo
-// Vox » (−20) repassent au-dessus de zéro et retrouvent la courbe entière, −16,19 dB à la vélocité 50 ;
-// « Sweep Pad » et « Goblin » (−100) nuancent sous la vélocité 90,7 au lieu de 71,4 ; « Hawaiian
-// Guitar » (−214) sous 47,1 au lieu de 37,1.
+// CC 7 s'ajoutent aux cinq presets de FluidR3 dont la somme est négative, et qui n'en jouent que
+// quarante pour cent (`PART_D_ATTENUATION`, `soundfont.ts`) : « Ukulele » (−12), « Solo Vox » (−20),
+// « Sweep Pad » et « Goblin » (−100, soit −40 joués) repassent au-dessus de zéro et retrouvent la courbe
+// entière, −16,19 dB à la vélocité 50 ; « Hawaiian Guitar » (−214, soit −85,6) nuance sous la vélocité
+// 98,5 au lieu de 77,6.
 //
 // UN ÉCART, ÉCRIT : les blocs sont ceux du tampon de sortie, comptés à la fréquence de travail, et non
 // ceux d'un synthétiseur qui tournerait en continu.

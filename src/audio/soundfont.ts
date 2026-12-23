@@ -411,9 +411,24 @@ export interface ZoneJouee {
   debutSample: number;
   finSample: number;
   instrumentIdx: number;
-  /** L'atténuation de l'instrument et du preset additionnés, NON bornée : la vélocité s'y ajoute avant le bornage (`sf2-velocite.ts`). */
+  /** L'atténuation de l'instrument et du preset additionnés, à `PART_D_ATTENUATION`, NON bornée : la vélocité s'y ajoute avant le bornage (`sf2-velocite.ts`). */
   attenuationDesZones: number;
 }
+
+/**
+ * LA PART DE L'ATTÉNUATION ÉCRITE QUI SE JOUE : quarante pour cent, et non la totalité, depuis le
+ * 2026-12-22. Le matériel E-mu, sur lequel les banques se règlent à l'oreille, n'applique que cette part
+ * du générateur 48 d'une zone d'instrument ou de preset, et FluidSynth le suit (`EMU_ATTENUATION_FACTOR`
+ * de `fluid_defsfont.c`). Appliquée en entier, elle déséquilibrait de quinze décibels les instruments de
+ * FluidR3.
+ *
+ * LA RÈGLE EST CELLE DE FLUIDSYNTH 2.6.3, mesurée sur un fichier d'essai : l'instrument et le preset
+ * s'additionnent avec leur signe et SANS BORNAGE, 2 000 centibels écrits en jouant 800 ; la part s'y
+ * applique ; la vélocité et les contrôleurs s'ajoutent ENSUITE, en entier ; la somme est bornée en
+ * dernier. Voir `soundfont-attenuation-fluidsynth.test.ts`. La structure lue du fichier garde les
+ * valeurs écrites : seule la zone jouée porte la part.
+ */
+const PART_D_ATTENUATION = 0.4;
 
 export function chercherZonesInstrument(sf: StructureSF2, noteMidi: number, velocite: number, programme = 0, banque = 0): ZoneJouee[] {
   // Le preset demandé, sinon son remplaçant General MIDI : voir `sf2-repli.ts`.
@@ -455,7 +470,7 @@ function zonesDeLInstrument(
     if (!ech || ech.debut >= ech.fin) continue;
 
     // La norme borne la somme de 0 à 1440 centibels : une atténuation négative ne devient pas un gain.
-    const sommeAttenuation = (zone.attenuation ?? 0) + (presetZone?.attenuation ?? 0);
+    const sommeAttenuation = PART_D_ATTENUATION * ((zone.attenuation ?? 0) + (presetZone?.attenuation ?? 0));
     const finalAttenuation = Math.max(0, Math.min(1440, sommeAttenuation));
     const finalPan = Math.max(-500, Math.min(500, (zone.pan ?? 0) + (presetZone?.pan ?? 0)));
     const combinedZone: ZoneInstrument = {
