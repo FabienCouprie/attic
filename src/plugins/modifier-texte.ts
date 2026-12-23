@@ -21,7 +21,7 @@ import { avecDoc } from "./notices";
 export const fiches: FicheAudio[] = ([
   fiche({
     id: "modifier-texte", nom: "Modifier le texte", nomEn: "Edit Text",
-    univers: "Autres", famille: "Texte",
+    univers: "Sorties", famille: "Écoute",
     resume: "Affiche le texte reçu, le laisse corriger à la main, et rend ce que contient la zone.",
     resumeEn: "Displays incoming text, lets it be edited by hand, and returns what the area contains.",
     notice: "Ce composant affiche le texte reçu sur son entrée et le rend sur sa sortie après correction à la main.\n\nLe texte s'écrit directement dans la zone du composant, qui se redimensionne par ses bords. À l'exécution, c'est le contenu de la zone qui part sur la sortie « Texte ».\n\nUne zone vide laisse passer le texte d'entrée sans y toucher : un composant qu'on vient de poser se branche donc sans rien changer, et l'exécution y dépose le texte reçu, qu'on corrige ensuite.\n\nLe bouton « Reprendre l'entrée » vide la zone et rend la main au texte d'entrée, ce qui défait les corrections.\n\nLe réglage « Texte » porte ce qui est écrit dans la zone ; il est enregistré avec le projet et se retrouve à la réouverture.\n\nLa sortie « Texte » rend le contenu de la zone, ou le texte d'entrée si la zone est vide. Le message indique le nombre de caractères rendus et si le texte a été corrigé.",
