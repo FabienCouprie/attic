@@ -78,8 +78,8 @@ describe("une voix au synthé se câble port pour port", () => {
       expect(g.noeuds.find((n) => n.cle === `${v.role}.synthe`)?.parametres, v.role).toEqual({ ...p, Volume: dose, ...COMMUNS.salle });
     }
     expect(g.synthes.find((v) => v.role === "melodie")?.prereglage).toBe("supersaw");
-    // La nappe à −9 dB : 32 % du préréglage deviennent 11 %.
-    expect(reglage(g, "nappe.synthe", "Volume")).toBe(11);
+    // La nappe à −11 dB : 32 % du préréglage deviennent 9 %.
+    expect(reglage(g, "nappe.synthe", "Volume")).toBe(9);
   });
 
   it("LE GROOVE D'UNE VOIX AU SYNTHÉ EST CELUI DU MORCEAU, et le suit quand on le change", () => {

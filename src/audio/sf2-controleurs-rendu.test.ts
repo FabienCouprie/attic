@@ -12,7 +12,7 @@
 import "node-web-audio-api/polyfill.js";
 import { describe, expect, it } from "vitest";
 import { writeMidi } from "midi-file";
-import { rendreAvecSF2 } from "./midi-soundfont";
+import { GAIN_GENERAL_SF2, rendreAvecSF2 } from "./midi-soundfont";
 import { rendreMidiDepuisBytes } from "./midi-montage";
 import { ecrireSF2 } from "./sf2-essai";
 import { analyserSF2 } from "./soundfont";
@@ -39,8 +39,8 @@ const OUVERT: Changement = { instant: 0, controleur: 7, valeur: 127 };
 
 describe("le volume et l'expression d'un canal SoundFont", () => {
   it("UN CANAL QUI N'ÉCRIT RIEN PART À CC 7 = 100, comme chez FluidSynth : 41,52 cB, une amplitude × (100 / 127)²", () => {
-    // Le sinus au quart de la pleine échelle, × 0,8, au centre.
-    expect(crete(rendre(), 0.1, 0.35)).toBeCloseTo(0.25 * 0.8 * Math.SQRT1_2 * (100 / 127) ** 2, 3);
+    // Le sinus au quart de la pleine échelle, au gain général, au centre.
+    expect(crete(rendre(), 0.1, 0.35)).toBeCloseTo(0.25 * GAIN_GENERAL_SF2 * Math.SQRT1_2 * (100 / 127) ** 2, 3);
     expect(ecartDb(rendre(), rendre([OUVERT]))).toBeCloseTo(-4.152, 2);
   });
 

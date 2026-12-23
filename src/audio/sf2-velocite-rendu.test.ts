@@ -8,13 +8,14 @@
 //
 // ET LA VÉLOCITÉ S'AJOUTE AVANT LE BORNAGE de 0 à 1440 centibels : FluidSynth additionne l'instrument,
 // le preset et le modulateur, puis borne la somme (`fluid_voice_update_param`, GEN_ATTENUATION). Une
-// zone de preset qui retranche 214 centibels, comme « Hawaiian Guitar » de FluidR3, avale donc la
-// courbe au-dessus de la vélocité 37. Borner d'abord lui rendrait la courbe pleine.
+// zone de preset qui retranche 214 centibels, comme « Hawaiian Guitar » de FluidR3, en joue 85,6
+// (quarante pour cent, `soundfont.ts`) et avale donc la courbe au-dessus de la vélocité 77. Borner
+// d'abord lui rendrait la courbe pleine.
 //
 // Chaque rapport compare deux rendus de la même note, qui ne diffèrent que par leur gain : il est exact
 // sur toute fenêtre, et la fenêtre est prise dans le palier pour que l'extinction n'y entre pas.
 import { describe, expect, it } from "vitest";
-import { rendreAvecSF2 } from "./midi-soundfont";
+import { GAIN_GENERAL_SF2, rendreAvecSF2 } from "./midi-soundfont";
 import { ecrireSF2 } from "./sf2-essai";
 import { analyserSF2 } from "./soundfont";
 
@@ -56,21 +57,21 @@ describe("la vélocité d'une note SoundFont", () => {
   });
 
   it("LAISSE LA VÉLOCITÉ 127 AU NIVEAU D'AVANT : le modulateur y ajoute zéro centibel", () => {
-    // Le sinus au quart de la pleine échelle, × 0,8, au centre. La crête, et non la valeur efficace :
+    // Le sinus au quart de la pleine échelle, au gain général, au centre. La crête, et non la valeur efficace :
     // une fenêtre qui ne tient pas un nombre entier de périodes biaise celle-ci de 0,09 dB.
     const b = rendreAvecSF2(SF2, [{ note: 69, velocite: 127, debut: 0, fin: 0.4 }], 100, 0, 0, OUVERT);
     const crete = b.getChannelData(0).reduce((m, x) => Math.max(m, Math.abs(x)), 0);
-    expect(crete).toBeCloseTo(0.25 * 0.8 * Math.SQRT1_2, 3);
+    expect(crete).toBeCloseTo(0.25 * GAIN_GENERAL_SF2 * Math.SQRT1_2, 3);
   });
 
-  it("S'AJOUTE AVANT LE BORNAGE : un preset à −214 cB ne nuance plus rien au-dessus de la vélocité 37", () => {
+  it("S'AJOUTE AVANT LE BORNAGE : un preset à −214 cB, 85,6 joués, ne nuance plus rien au-dessus de la vélocité 77", () => {
     expect(ecartDb(100, 26, 8)).toBeCloseTo(0, 2);
-    expect(ecartDb(50, 26, 8)).toBeCloseTo(0, 2);
-    // 400 · log10(127 / 30) = 250,6 cB, moins 214 : 36,6 cB au-dessus du bornage.
-    expect(ecartDb(30, 26, 8)).toBeCloseTo(-3.66, 1);
+    expect(ecartDb(78, 26, 8)).toBeCloseTo(0, 2);
+    // 400 · log10(127 / 50) = 161,9 cB, moins 85,6 : 76,3 cB au-dessus du bornage.
+    expect(ecartDb(50, 26, 8)).toBeCloseTo(-7.633, 2);
   });
 
-  it("ET UN PRESET À −12 cB EN PERD LES DOUZE PREMIERS : −14,99 dB à la vélocité 50, et non −16,19", () => {
-    expect(ecartDb(50, 24, 8)).toBeCloseTo(-14.993, 2);
+  it("ET UN PRESET À −12 cB, 4,8 JOUÉS, EN PERD LES 4,8 PREMIERS : −15,71 dB à la vélocité 50, et non −16,19", () => {
+    expect(ecartDb(50, 24, 8)).toBeCloseTo(-15.713, 2);
   });
 });

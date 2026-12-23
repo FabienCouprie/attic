@@ -14,6 +14,11 @@
 // mélodie de la trance jouant au supersaw, plus discret qu'un lead sur une ligne seule, la mélodie se dose
 // à +0,5 dB et non à −0,5.
 //
+// ACCORDÉ DE NOUVEAU LE 2026-12-23, le SoundFont ayant changé de niveau deux fois : l'atténuation de ses zones
+// ne se joue plus qu'à quarante pour cent (`soundfont.ts`), et son gain général est descendu de 4,5 dB
+// (`GAIN_GENERAL_SF2`). Sous l'ancien dosage, les synthés sortaient de 1,3 à 3,5 dB trop bas à la mélodie, aux
+// accords, à l'arpège et à la basse, et de 0,9 à 1,6 dB trop haut à la nappe et au contrechant.
+//
 // CE QUI EST MESURÉ : chaque voix telle que le compositeur la pose, au bout de sa place, sur la moitié
 // centrale du morceau. Le synthé joue les réglages que le graphe lui donne, dosage compris ; le SoundFont
 // joue le programme du style, au volume du point d'écoute, 80. Le contrechant et les accords, que nul style

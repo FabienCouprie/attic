@@ -20,8 +20,11 @@
 // LA VÉLOCITÉ S'AJOUTE AVANT LE BORNAGE. FluidSynth ajoute les générateurs du preset à ceux de
 // l'instrument (`fluid_voice_gen_incr`), puis le modulateur, et borne la somme de 0 à 1440 centibels
 // (`fluid_voice_update_param`, GEN_ATTENUATION). Dans FluidR3, 42 couples de zones ont une somme
-// négative, tous dans cinq presets : « Hawaiian Guitar » (8/26, −214 cB) n'y nuance plus rien
-// au-dessus de la vélocité 37. Borner d'abord leur rendrait la courbe pleine.
+// négative, tous dans cinq presets : « Hawaiian Guitar » (8/26, −214 cB, dont 85,6 se jouent) n'y
+// nuance plus rien au-dessus de la vélocité 77. Borner d'abord leur rendrait la courbe pleine.
+//
+// LA VÉLOCITÉ COMPTE EN ENTIER, quand les zones ne comptent que pour quarante pour cent de ce qu'elles
+// écrivent : la part est appliquée avant d'arriver ici (`PART_D_ATTENUATION`, `soundfont.ts`).
 //
 // DEUX ÉCARTS À FLUIDSYNTH, écrits. Il lit sa table de centibels en amplitude à l'entier tronqué
 // (`fluid_cb2amp`) : il rend jusqu'à 0,1 dB plus fort que la courbe continue suivie ici. Et sa
@@ -40,8 +43,9 @@ export function attenuationDeVelocite(velocite: number): number {
 }
 
 /**
- * L'atténuation que joue une voix, en centibels : celle de ses zones, instrument et preset additionnés
- * sans bornage, plus la vélocité, la somme bornée ensuite de 0 à 1440 comme FluidSynth le fait.
+ * L'atténuation que joue une voix, en centibels : celle que jouent ses zones, instrument et preset
+ * additionnés sans bornage (`attenuationDesZones`), plus la vélocité, la somme bornée ensuite de 0 à
+ * 1440 comme FluidSynth le fait.
  */
 export function attenuationJouee(sommeDesZones: number, velocite: number): number {
   return Math.max(0, Math.min(1440, sommeDesZones + attenuationDeVelocite(velocite)));
