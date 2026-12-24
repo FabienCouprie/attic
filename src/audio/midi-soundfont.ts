@@ -19,6 +19,7 @@ import { hauteurJouee } from "./note";
 import { frequenceDeTravail } from "./frequence-de-travail";
 import { CourseEnveloppe, ENVELOPPE_PAR_DEFAUT, RELACHEMENT_ETOUFFE, enveloppeEnSecondes } from "./sf2-enveloppe";
 import { CourseModulation, FILTRE_PAR_DEFAUT, FiltreVoix, filtreOuvert, modulationEnSecondes } from "./sf2-filtre";
+import { HAUTEUR_PAR_DEFAUT, hauteurFixe, modulationDeHauteur } from "./sf2-hauteur";
 import { attenuationJouee } from "./sf2-velocite";
 import type { ChangementControleur } from "./midi";
 import { CourbeControleurs, GainParBlocs, partADroite, partAGauche } from "./sf2-controleurs";
@@ -48,7 +49,7 @@ interface Voix {
   nbEch: number;
   /** Le pas de lecture de l'échantillon à l'attaque. */
   ratio: number;
-  /** Le rapport du pas à celui de l'attaque, par blocs, quand la molette de la note bouge, sinon rien. */
+  /** Le rapport du pas à `ratio`, par blocs, quand la molette ou la zone fait bouger la hauteur, sinon rien. */
   rapport: RapportParBlocs | null;
   gain: number;
   /** Le gain par blocs quand le volume ou l'expression du canal change pendant la voix, sinon rien. */
@@ -105,17 +106,22 @@ function preparerVoix(
   const debutEch = Math.max(0, Math.floor(n.debut * sr));
   const etouffement = etouffe === undefined ? undefined : { debut: etouffe - debutEch, relachement: RELACHEMENT_ETOUFFE };
   const enveloppe = new CourseEnveloppe(enveloppeEnSecondes(zone.enveloppe ?? ENVELOPPE_PAR_DEFAUT, n.note), sr, tenue, etouffement);
-  const f = zone.filtre ?? FILTRE_PAR_DEFAUT;
-  const filtre = filtreOuvert(f) ? null : new FiltreVoix(f, sr,
-    f.versCoupure !== 0 ? new CourseModulation(modulationEnSecondes(f, n.note), sr, tenue, etouffement) : null);
-  // LA MOLETTE DE LA NOTE (`Note.molette`) fait varier le pas de lecture par blocs de 64 échantillons,
-  // comme FluidSynth : voir `molette.ts`. Une note sans elle garde son pas fixe, au bit près.
-  const rapport = moletteBouge(n) ? new RapportParBlocs(n, sr, debutEch, n.debut) : null;
+  const f = zone.filtre ?? FILTRE_PAR_DEFAUT, h = zone.hauteur ?? HAUTEUR_PAR_DEFAUT;
+  // UNE SEULE ENVELOPPE DE MODULATION, pour la coupure (11) et pour la hauteur (7).
+  const modulation = f.versCoupure !== 0 || h.deLEnveloppe !== 0
+    ? new CourseModulation(modulationEnSecondes(f, n.note), sr, tenue, etouffement) : null;
+  const filtre = filtreOuvert(f) ? null : new FiltreVoix(f, sr, modulation);
+  // LA MOLETTE DE LA NOTE (`Note.molette`), LES LFO ET L'ENVELOPPE DE LA ZONE font varier le pas de lecture par
+  // blocs de 64 échantillons, comme FluidSynth : voir `molette.ts` et `sf2-hauteur.ts`. Une voix sans rien de
+  // cela garde son pas fixe, au bit près.
+  const fixe = hauteurFixe(h);
+  const rapport = fixe && !moletteBouge(n) ? null
+    : new RapportParBlocs(n, sr, debutEch, n.debut, fixe ? null : modulationDeHauteur(h, sr, modulation));
   // Sans boucle, la voix ne dure pas plus que son échantillon, quoi que dise le relâchement : un
   // relâchement de vingt-neuf secondes sur une frappe de trois dixièmes n'allonge pas le tampon.
   const srcLen = lecture.fin - lecture.debut;
   const finEchantillon = lecture.boucle ? Infinity
-    : rapport ? echantillonsPourParcourir(n, ratio, srcLen, sr, debutEch, n.debut, enveloppe.longueur)
+    : rapport ? echantillonsPourParcourir(rapport, ratio, srcLen, enveloppe.longueur)
     : Math.ceil(srcLen / ratio);
   const nbEch = Math.min(enveloppe.longueur, finEchantillon);
   const parBlocs = courbe.constanteEntre(n.debut, (debutEch + nbEch) / sr) ? null : new GainParBlocs(gainA, debutEch, sr, n.debut);

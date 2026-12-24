@@ -9,7 +9,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 
 - **rendu** : 32 · ne peut pas aller dans un worker, mais ne fige pas
 - **récipient** : 111 · fige, transposable après extraction d'un cœur par voie
-- **pur** : 424 · transposable tel quel
+- **pur** : 425 · transposable tel quel
 
 | module | classe | marqueur |
 | --- | --- | --- |
@@ -462,6 +462,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | sf2-fusion-valeurs.ts | pur | — |
 | sf2-fusion.ts | pur | — |
 | sf2-generateurs.ts | pur | — |
+| sf2-hauteur.ts | pur | — |
 | sf2-presets.ts | recipient | AudioBuffer |
 | sf2-repli.ts | pur | — |
 | sf2-riff.ts | pur | — |

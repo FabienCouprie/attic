@@ -117,26 +117,33 @@ export function rapportMinimal(n: PorteEcart): number {
  *
  * `debutEch` est le premier échantillon de la note dans ce tampon, et `debut` son instant en
  * secondes : le bloc entamé par l'attaque garde l'écart d'attaque, et le rapport y vaut exactement un.
+ *
+ * `modulation`, quand la voix en a une, donne le rapport de plus que ses LFO et son enveloppe ajoutent au bloc
+ * qui commence à un échantillon compté depuis l'attaque (`sf2-hauteur.ts`) : les cents s'additionnent, donc les
+ * rapports se multiplient.
  */
 export class RapportParBlocs {
   private readonly n: PorteEcart;
   private readonly sr: number;
   private readonly debut: number;
-  private readonly debutEch: number;
+  private readonly modulation: ((i: number) => number) | null;
+  readonly debutEch: number;
   private position: number;
   private courant = 1;
 
-  constructor(n: PorteEcart, sr: number, debutEch: number, debut: number) {
+  constructor(n: PorteEcart, sr: number, debutEch: number, debut: number, modulation: ((i: number) => number) | null = null) {
     this.n = n;
     this.sr = sr;
     this.debut = debut;
     this.debutEch = debutEch;
+    this.modulation = modulation;
     this.position = debutEch;
   }
 
   /** Le rapport du bloc qui commence à `position`, un échantillon du tampon de sortie. */
   rapportDuBloc(position: number): number {
-    return rapportA(this.n, position <= this.debutEch ? 0 : Math.max(0, position / this.sr - this.debut));
+    const molette = rapportA(this.n, position <= this.debutEch ? 0 : Math.max(0, position / this.sr - this.debut));
+    return this.modulation ? molette * this.modulation(Math.max(0, position - this.debutEch)) : molette;
   }
 
   suivant(): number {
@@ -165,13 +172,12 @@ export function tempsDePhase(n: PorteEcart, sr: number, longueur: number, debutE
 
 /**
  * Le nombre d'échantillons de sortie qu'il faut pour parcourir `longueurSource` échantillons d'une
- * source lue au rapport `ratio` à l'attaque, la molette de la note jouant ensuite, borné à `maximum` :
- * la fin d'un échantillon sans boucle quand la hauteur bouge. Sans molette, c'est `ceil(longueurSource / ratio)`.
+ * source lue au pas `ratio` multiplié par le rapport `r` de la voix, borné à `maximum` : la fin d'un
+ * échantillon sans boucle quand la hauteur bouge. Un rapport d'un partout donne `ceil(longueurSource / ratio)`.
+ * `r` n'est pas consommé : le rendu le lit ensuite depuis son premier échantillon.
  */
-export function echantillonsPourParcourir(
-  n: PorteEcart, ratio: number, longueurSource: number, sr: number, debutEch: number, debut: number, maximum: number,
-): number {
-  const r = new RapportParBlocs(n, sr, debutEch, debut);
+export function echantillonsPourParcourir(r: RapportParBlocs, ratio: number, longueurSource: number, maximum: number): number {
+  const debutEch = r.debutEch;
   let position = 0, j = 0;
   while (j < maximum) {
     // Le bloc courant : jusqu'au prochain multiple de BLOC_HAUTEUR du tampon de sortie.

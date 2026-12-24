@@ -8,6 +8,9 @@ import {
   AUCUN_DECALAGE_FILTRE, FILTRE_PAR_DEFAUT, additionnerFiltres, filtreDeZone, lireGenerateurFiltre, type GenerateursFiltre,
 } from "./sf2-filtre";
 import { deZone, lireDans, type Champs } from "./sf2-generateurs";
+import {
+  AUCUN_DECALAGE_HAUTEUR, HAUTEUR_PAR_DEFAUT, additionnerHauteurs, hauteurDeZone, lireGenerateurHauteur, type GenerateursHauteur,
+} from "./sf2-hauteur";
 import { presetDuRang } from "./sf2-repli";
 import {
   chercherList, chercherSousChunk, lireChaine, lireInt8, lireQuatreCc, lireUint16, lireUint32, lireUint8,
@@ -53,6 +56,8 @@ export interface ZoneInstrument {
   classeExclusive?: number;
   /** Le filtre et l'enveloppe de modulation, valeurs absolues ; absents, un filtre ouvert. */
   filtre?: GenerateursFiltre;
+  /** Ce qui fait bouger la hauteur, valeurs absolues (`sf2-hauteur.ts`) ; absent, rien. */
+  hauteur?: GenerateursHauteur;
   /** Ce qui déplace les bornes de l'échantillon et de sa boucle (`sf2-boucle.ts`) ; absent, rien. */
   bornes?: DeplacementDesBornes;
 }
@@ -74,9 +79,10 @@ export interface PresetZone {
   pan?: number;
   /** Les cents par touche que la zone de preset ajoute à ceux de l'instrument ; absent, aucun. */
   suiviClavier?: number;
-  /** Ce que la zone de preset ajoute à l'enveloppe et au filtre de l'instrument ; absents, rien. */
+  /** Ce que la zone de preset ajoute à l'enveloppe, au filtre et à la hauteur de l'instrument ; absents, rien. */
   enveloppe?: GenerateursEnveloppe;
   filtre?: GenerateursFiltre;
+  hauteur?: GenerateursHauteur;
 }
 
 export interface PresetSF2 {
@@ -231,7 +237,7 @@ export function analyserSF2(buffer: ArrayBuffer): StructureSF2 {
     // comme dans FluidSynth : voir `soundfont-zone-globale.test.ts`.
     let enveloppeGlobale: Partial<GenerateursEnveloppe> = {}, filtreGlobal: Partial<GenerateursFiltre> = {};
     let reglagesGlobaux: Partial<NiveauEtAccord> = {}, lectureGlobale: Partial<LectureEchantillon> = {};
-    let bornesGlobales: Partial<BornesEcrites> = {}, classeGlobale = 0;
+    let bornesGlobales: Partial<BornesEcrites> = {}, hauteurGlobale: Partial<GenerateursHauteur> = {}, classeGlobale = 0;
     for (let zi = zoneDebut; zi < Math.min(zoneFin, nbIbag); zi++) {
       const genDebut = lireIbagIndex(zi);
       const genFin = lireIbagIndex(zi + 1);
@@ -241,6 +247,7 @@ export function analyserSF2(buffer: ArrayBuffer): StructureSF2 {
       let echantillonId = -1;
       const enveloppe: Partial<GenerateursEnveloppe> = {}, filtre: Partial<GenerateursFiltre> = {};
       const reglages: Partial<NiveauEtAccord> = {}, lecture: Partial<LectureEchantillon> = {}, bornes: Partial<BornesEcrites> = {};
+      const hauteur: Partial<GenerateursHauteur> = {};
       let classeExclusive: number | undefined;
 
       for (let gi = genDebut; gi < Math.min(genFin, nbIgen); gi++) {
@@ -249,6 +256,7 @@ export function analyserSF2(buffer: ArrayBuffer): StructureSF2 {
         const valeur = lireUint16(v, genBase + 2);
 
         if (lireGenerateurEnveloppe(enveloppe, type, valeur) || lireGenerateurFiltre(filtre, type, valeur)
+          || lireGenerateurHauteur(hauteur, type, valeur)
           || lireDans(NIVEAU_ET_ACCORD, reglages, type, valeur) || lireDans(BORNES, bornes, type, valeur)) continue;
         if (type === GEN_KEY_RANGE) {
           noteMin = valeur & 0xFF;
@@ -276,7 +284,7 @@ export function analyserSF2(buffer: ArrayBuffer): StructureSF2 {
           ...deZone(reglagesGlobaux, reglages, REGLAGES_D_INSTRUMENT),
           enveloppe: enveloppeDeZone(enveloppeGlobale, enveloppe, ENVELOPPE_PAR_DEFAUT),
           classeExclusive: classeExclusive ?? classeGlobale, filtre: filtreDeZone(filtreGlobal, filtre, FILTRE_PAR_DEFAUT),
-          bornes: bornesDeZone(bornesGlobales, bornes),
+          hauteur: hauteurDeZone(hauteurGlobale, hauteur, HAUTEUR_PAR_DEFAUT), bornes: bornesDeZone(bornesGlobales, bornes),
         });
       } else if (zi === zoneDebut && echantillonId === -1) {
         enveloppeGlobale = enveloppe;
@@ -284,6 +292,7 @@ export function analyserSF2(buffer: ArrayBuffer): StructureSF2 {
         reglagesGlobaux = reglages;
         lectureGlobale = lecture;
         bornesGlobales = bornes;
+        hauteurGlobale = hauteur;
         classeGlobale = classeExclusive ?? 0;
       }
     }
@@ -320,7 +329,7 @@ export function analyserSF2(buffer: ArrayBuffer): StructureSF2 {
     // l'accord et le panoramique s'y ajoutaient jusqu'au 2026-12-22 : 300 centibels en global et 100 en
     // local en valaient 400.
     let enveloppeGlobale: Partial<GenerateursEnveloppe> = {}, filtreGlobal: Partial<GenerateursFiltre> = {};
-    let reglagesGlobaux: Partial<NiveauEtAccord> = {};
+    let reglagesGlobaux: Partial<NiveauEtAccord> = {}, hauteurGlobale: Partial<GenerateursHauteur> = {};
     for (let zi = zoneDebut; zi < Math.min(zoneFin, nbPbag); zi++) {
       const genDebut = lirePbagIndex(zi);
       const genFin = lirePbagIndex(zi + 1);
@@ -329,7 +338,7 @@ export function analyserSF2(buffer: ArrayBuffer): StructureSF2 {
       let velMin = 0, velMax = 127;
       let instrumentIdx = -1;
       const enveloppe: Partial<GenerateursEnveloppe> = {}, filtre: Partial<GenerateursFiltre> = {};
-      const reglages: Partial<NiveauEtAccord> = {};
+      const reglages: Partial<NiveauEtAccord> = {}, hauteur: Partial<GenerateursHauteur> = {};
 
       for (let gi = genDebut; gi < Math.min(genFin, nbPgen); gi++) {
         const genBase = pgenChunk.pos + gi * 4;
@@ -337,7 +346,7 @@ export function analyserSF2(buffer: ArrayBuffer): StructureSF2 {
         const valeur = lireUint16(v, genBase + 2);
 
         if (lireGenerateurEnveloppe(enveloppe, type, valeur) || lireGenerateurFiltre(filtre, type, valeur)
-          || lireDans(NIVEAU_ET_ACCORD, reglages, type, valeur)) continue;
+          || lireGenerateurHauteur(hauteur, type, valeur) || lireDans(NIVEAU_ET_ACCORD, reglages, type, valeur)) continue;
         if (type === GEN_KEY_RANGE) {
           noteMin = valeur & 0xFF;
           noteMax = (valeur >> 8) & 0xFF;
@@ -356,12 +365,14 @@ export function analyserSF2(buffer: ArrayBuffer): StructureSF2 {
           ...deZone(reglagesGlobaux, reglages, AUCUN_REGLAGE),
           enveloppe: enveloppeDeZone(enveloppeGlobale, enveloppe, AUCUN_DECALAGE),
           filtre: filtreDeZone(filtreGlobal, filtre, AUCUN_DECALAGE_FILTRE),
+          hauteur: hauteurDeZone(hauteurGlobale, hauteur, AUCUN_DECALAGE_HAUTEUR),
         });
       } else if (zi === zoneDebut && instrumentIdx === -1) {
         // La première zone, et elle seule : FluidSynth écarte une zone sans instrument qui vient après.
         enveloppeGlobale = enveloppe;
         filtreGlobal = filtre;
         reglagesGlobaux = reglages;
+        hauteurGlobale = hauteur;
       }
     }
 
@@ -481,6 +492,7 @@ function zonesDeLInstrument(
       pan: finalPan,
       enveloppe: additionnerEnveloppes(zone.enveloppe ?? ENVELOPPE_PAR_DEFAUT, presetZone?.enveloppe),
       filtre: additionnerFiltres(zone.filtre ?? FILTRE_PAR_DEFAUT, presetZone?.filtre),
+      hauteur: additionnerHauteurs(zone.hauteur ?? HAUTEUR_PAR_DEFAUT, presetZone?.hauteur),
     };
 
     matches.push({

@@ -25,9 +25,8 @@
 //
 // L'enveloppe de modulation, générateurs 25 à 32, a les phases de l'enveloppe de volume, mais en
 // VALEUR, de zéro à un, et non en décibels : attaque convexe, chute et relâchement linéaires à raison
-// d'une course entière par temps écrit, palier en millièmes sous le plein. Ni plancher de
-// relâchement, ni d'autre destination ici que la coupure : sa part vers la hauteur, générateur 7,
-// n'est pas lue.
+// d'une course entière par temps écrit, palier en millièmes sous le plein. Pas de plancher de
+// relâchement. La même enveloppe fait bouger la hauteur, générateur 7 : voir `sf2-hauteur.ts`.
 //
 // ═══ TROIS ÉCARTS À FLUIDSYNTH, ET LEUR RAISON ═══
 //
