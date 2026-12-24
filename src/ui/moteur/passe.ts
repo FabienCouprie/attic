@@ -61,10 +61,17 @@ export interface PerimetreCible {
 }
 
 /**
+ * Comment une passe a fini. LE PILOTE QUI EN MÈNE PLUSIEURS LE LIT : une passe abattue par une remise à zéro
+ * comptait comme faite, et son fichier manquait au lot sans un mot. « vide » : il n'y avait rien à
+ * exécuter, et rien n'a été dit au récepteur.
+ */
+export type FinDePasse = "fin" | "arret" | "erreur" | "vide";
+
+/**
  * Une passe. `graines` vient du pilote d'une boucle à passes qui demande ses graines : le corps de la
  * boucle, la passe en cours et des bases partagées par tout le run (`core/graines-de-passe.ts`).
  */
-export type LancerUnePasse = (noeudPrioritaireId?: string, perimetre?: PerimetreCible, jeton?: JetonDeRun, graines?: GrainesDesPasses) => Promise<void>;
+export type LancerUnePasse = (noeudPrioritaireId?: string, perimetre?: PerimetreCible, jeton?: JetonDeRun, graines?: GrainesDesPasses) => Promise<FinDePasse>;
 
 /** Une case que le moteur lit et écrit : le contrôleur de la passe en cours, l'arrêt du lot. */
 export interface Emplacement<T> { current: T }
@@ -132,6 +139,7 @@ export function creerLancerUnePasse(p: PretsDeLaPasse): LancerUnePasse {
     // main avant de rien poser. Le graphe se lit dans le `try`, où une exception est relevée.
     let vide = false;
     let tombee = false;
+    const raison = () => (controller.signal.aborted ? "arret" : tombee ? "erreur" : "fin");
     try {
       // LES FICHIERS DES OUTILS EMPLOYÉS SONT RELUS D'ABORD (R4, décidé par Fabien le 2026-12-13). Mesuré
       // dans l'application : un outil posé depuis la palette, ou renommé dans une autre fenêtre, n'avait
@@ -139,7 +147,7 @@ export function creerLancerUnePasse(p: PretsDeLaPasse): LancerUnePasse {
       // Ici, et non à chaque voie d'entrée : toutes passent par une passe. Son échec n'arrête rien ; le
       // sous-nœud dira son fichier manquant.
       try { await p.avantLaPasse?.(); } catch (e) { console.warn("[lancer] relecture avant la passe", e); }
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted) return "arret";
       // TANT QUE LA PASSE N'A PAS DIT CE QU'ELLE EXÉCUTE, toute remise à zéro qui nomme un nœud l'abat.
       p.executes.current = null;
       // LE NUMÉRO DU DÉPART, pris avec l'instantané du graphe, dans le même tour : ce qui est remis à
@@ -148,7 +156,7 @@ export function creerLancerUnePasse(p: PretsDeLaPasse): LancerUnePasse {
       // LE GRAPHE DE LA PASSE EST CELUI DE CET INSTANT, COPIÉ, ses métas compris, et chaque `data` y
       // est scellé : ce qu'un exécuteur y écrirait se relève à la fin de la passe.
       const instantane = p.graphe();
-      if (instantane.noeuds.length === 0) { vide = true; return; }
+      if (instantane.noeuds.length === 0) { vide = true; return "vide"; }
       console.log(`[lancer] priorite=${noeudPrioritaireId} estGlobal=${!noeudPrioritaireId} nodes=${instantane.noeuds.length} cacheSize=${cache.taille()}`);
       ecrituresDeLaPasse = scellerLInstantane(instantane);
       // LES ARÊTES DE SUBSTITUTION NE CALCULENT PAS. Replier une bulle cache les arêtes qui la
@@ -210,7 +218,7 @@ export function creerLancerUnePasse(p: PretsDeLaPasse): LancerUnePasse {
       // temps, le clic sur « Lancer » n'a encore produit aucun retour à l'écran — l'application
       // paraît n'avoir rien entendu. Une image ici, et le lancement se voit.
       await respirer();
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted) return "arret";
 
       // LES TABLES DU MOTEUR, que lit son ménage. L'affichage du récepteur n'en reçoit aucune.
       const passe: EtatDePasse = {
@@ -260,10 +268,8 @@ export function creerLancerUnePasse(p: PretsDeLaPasse): LancerUnePasse {
       if (p.controleur.current === controller) { p.controleur.current = null; p.executes.current = null; }
       // LA PASSE EST FINIE, ARRÊTÉE OU TOMBÉE, et le récepteur range ce qu'elle laisse : les « en
       // cours » d'un arrêt, le drapeau d'une passe globale, la priorité. Voir `ui/recepteur-moteur.ts`.
-      if (!vide) {
-        const raison = controller.signal.aborted ? "arret" : tombee ? "erreur" : "fin";
-        p.recevoir({ genre: "passeTerminee", generation, ...cible, raison });
-      }
+      if (!vide) p.recevoir({ genre: "passeTerminee", generation, ...cible, raison: raison() });
     }
+    return raison();
   };
 }

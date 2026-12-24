@@ -65,7 +65,10 @@ export interface LotCourant {
   fichiers: FichierDuLot[];
   /**
    * Les chemins que le lot a déjà écrits, en minuscules, pour repérer une collision
-   * (`lot-fichier-par-passe.ts`).
+   * (`lot-fichier-par-passe.ts`), et qui les a écrits : quelle fin, à quel rang.
+   *
+   * L'AUTEUR COMPTE PARCE QU'UNE PASSE PEUT REVENIR : un réglage changé pendant le lot fait rejouer son
+   * fichier, et la fin qui l'avait déjà écrit se serait refusé la place à elle-même. Voir `lot-fin.ts`.
    *
    * INDISPENSABLE DÈS QUE LE NOM SE COMMANDE PAR UN PORT. Tant que le nom venait de la source, deux
    * fichiers ne pouvaient pas s'appeler pareil — un dossier l'interdit. Un renommage, lui, peut
@@ -76,7 +79,7 @@ export interface LotCourant {
    * ET DEUX SOURCES QUI NE DIFFÈRENT QUE PAR L'EXTENSION donnent aussi le même nom : « air.mid » et
    * « air.musicxml » d'un même dossier.
    */
-  nomsEcrits: string[];
+  nomsEcrits: Map<string, { noeudId: string; index: number }>;
   /**
    * Ce qu'une fin garde d'une passe à l'autre, par identifiant de nœud, pour la durée du lot : son
    * journal d'abord. Il était commun au lot, et deux fins d'un même graphe y mêlaient leurs lignes.

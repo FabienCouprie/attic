@@ -111,6 +111,7 @@ const EVENEMENTS = {
   },
   passeArretee: { genre: "passeArretee", generation: 7 },
   perimes: { genre: "perimes", generation: 7, numero: 12, ids: ["noeud-1", "meta-1"] },
+  lotEnCours: { genre: "lotEnCours", generation: 7, cible: "noeud-3", enCours: true },
   passeTerminee: { genre: "passeTerminee", generation: 7, cible: "noeud-3", raison: "arret" },
 } satisfies ParGenre<EvenementDuMoteur<Poignee>>;
 
@@ -133,7 +134,8 @@ describe("le protocole entre l'interface et le moteur", () => {
     // HUIT DEPUIS LA PIÈCE P5B, qui ajoute `passeArretee` : le récepteur lisait le signal de la passe.
     // NEUF DEPUIS LA PIÈCE P6, qui ajoute `perimes` : ce qu'une passe dit d'un nœud remis à zéro.
     // DIX DEPUIS LE GÉNÉRATEUR DE MODÈLE, qui ajoute `enDirect` : les courbes d'un apprentissage en route.
-    expect(Object.keys(EVENEMENTS)).toHaveLength(10);
+    // ONZE DEPUIS LE 2026-12-24, avec `lotEnCours` : un lot attend la fin d'un geste pour rejouer son fichier.
+    expect(Object.keys(EVENEMENTS)).toHaveLength(11);
     for (const [cle, message] of [...Object.entries(COMMANDES), ...Object.entries(EVENEMENTS)]) {
       expect(message.genre).toBe(cle);
     }

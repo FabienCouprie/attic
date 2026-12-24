@@ -207,7 +207,7 @@ describe("LE NOM VENU DU GRAPHE EST ASSAINI AVANT DE DEVENIR UN CHEMIN", () => {
 describe("l'état ambiant", () => {
   it("se pose, se lit, et s'efface", () => {
     expect(lotCourant()).toBeNull();
-    publierLot({ debutId: "d", index: 1, fichiers: [{ nom: "a.wav", chemin: "C:\\a.wav" }], nomsEcrits: [], etatsDesFins: new Map(), aLaFin: new Map() });
+    publierLot({ debutId: "d", index: 1, fichiers: [{ nom: "a.wav", chemin: "C:\\a.wav" }], nomsEcrits: new Map(), etatsDesFins: new Map(), aLaFin: new Map() });
     expect(lotCourant()?.index).toBe(1);
     publierLot(null);
     expect(lotCourant()).toBeNull();
@@ -219,9 +219,9 @@ describe("l'état ambiant", () => {
     const journal: string[] = [];
     const etatsDesFins = new Map<string, unknown>([["f", journal]]);
     const aLaFin = new Map<string, (auBout: boolean) => Promise<unknown>>();
-    publierLot({ debutId: "d", index: 0, fichiers: [], nomsEcrits: [], etatsDesFins, aLaFin });
+    publierLot({ debutId: "d", index: 0, fichiers: [], nomsEcrits: new Map(), etatsDesFins, aLaFin });
     (lotCourant()!.etatsDesFins.get("f") as string[]).push("premier");
-    publierLot({ debutId: "d", index: 1, fichiers: [], nomsEcrits: [], etatsDesFins, aLaFin });
+    publierLot({ debutId: "d", index: 1, fichiers: [], nomsEcrits: new Map(), etatsDesFins, aLaFin });
     (lotCourant()!.etatsDesFins.get("f") as string[]).push("second");
     expect(journal).toEqual(["premier", "second"]);
     publierLot(null);

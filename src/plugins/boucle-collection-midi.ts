@@ -114,7 +114,7 @@ export const fiches: FicheAudio[] = [
     async executer(ctx) {
       const entree = ctx.entree(0);
       return ecrireLeFichierDeLaPasse({
-        noeudId: ctx.noeud.id, en: en(), echecEnAmont: ctx.entreeEnEchec?.(0) === true,
+        noeudId: ctx.noeud.id, signal: ctx.signal, en: en(), echecEnAmont: ctx.entreeEnEchec?.(0) === true,
         valeur: entree instanceof File ? entree : null,
         dossier: ctx.paramTexte("Dossier sortie", ""), suffixe: ctx.paramTexte("Suffixe", ""), extension: "mid",
         ecraser: ctx.paramTexte("Si le fichier existe", "erreur") === "ecraser", api: window.api,
@@ -177,7 +177,7 @@ export const fiches: FicheAudio[] = [
       const reunir = async (fichiers: readonly File[], entreDeux: number) =>
         mettreToursBoutABout(await Promise.all(fichiers.map(octetsDe)), { silence: entreDeux, finDeTour });
       return rassemblerEnUnFichier<File>({
-        lot: lotCourant(), noeudId: ctx.noeud.id, en: en(), echecEnAmont: ctx.entreeEnEchec?.(0) === true,
+        lot: lotCourant(), noeudId: ctx.noeud.id, signal: ctx.signal, en: en(), echecEnAmont: ctx.entreeEnEchec?.(0) === true,
         valeur: entree instanceof File ? entree : null,
         dossier: ctx.paramTexte("Dossier sortie", ""), nom: ctx.paramTexte("Nom", "compilation"), extension: "mid",
         ecraser: ctx.paramTexte("Si le fichier existe", "erreur") === "ecraser",

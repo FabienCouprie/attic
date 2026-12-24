@@ -15,14 +15,19 @@
 //
 // LES TROIS RÉPÉTITIONS S'EMBOÎTENT DANS L'ORDRE OÙ ELLES SE LISENT : le lot dehors, les boucles par
 // passes dedans, et l'exécution du graphe au fond. Le drapeau d'arrêt du lot reste au moteur, qui le
-// lève dans `arreter` ; il est reçu ici par son emplacement.
+// lève dans `arreter` et quand le graphe est abandonné ; il est reçu ici par son emplacement.
+//
+// UNE PASSE COUPÉE N'EST PAS UNE PASSE FAITE (revue du 2026-12-24). Une remise à zéro arrête la passe et non
+// le lot (P6), et les deux pilotes passaient à la suite : il manquait un fichier au lot, sans une ligne au
+// journal, ou une voix à l'ensemble. Le lot rejoue désormais le fichier coupé ; une boucle, elle, s'arrête
+// avec sa passe, parce qu'elle ne rend qu'un résultat, qui mêlerait deux réglages.
 import type { CacheDuMoteur } from "./cache";
 
 import { ancetres, aplatirGraphe, descendants, estSubstitution, type AreteG, type NoeudG } from "../../core";
 import { metaDeLInstantane } from "../../core/instantane-de-graphe";
 import type { InstantaneDeGraphe } from "../../core/protocole-moteur";
 import type { Sequence } from "../../audio/sequence";
-import { FICHES_LOT_FIN, planifierLot, publierLot } from "../../plugins/lotGlobal";
+import { FICHES_LOT_FIN, planifierLot, publierLot, type LotCourant } from "../../plugins/lotGlobal";
 // LES BORNES SONT DÉCLARÉES AVEC LE COMPTEUR, ET NON ICI. Recopiées des deux côtés, elles auraient
 // dérivé à la première qu'on aurait changée, et le test ne garderait plus que la copie du module.
 import { avancerBoucles, grainesDeLaBoucle, planifierBoucles, publierBoucles, PASSES_MAX_TOTAL } from "../../plugins/boucleSequencesGlobal";
@@ -30,7 +35,7 @@ import { GRAINES_PAR_TOUR, REGLAGE_GRAINES } from "../../core/boucle-graphe";
 import { passesDesCorps, type BoucleAPasses, type GrainesDesPasses } from "../../core/graines-de-passe";
 import type { JetonDeRun } from "./ordonnanceur-runs";
 import { servicesOrchestration } from "../services-orchestration";
-import type { Emplacement, LancerUnePasse, PerimetreCible } from "./passe";
+import type { Emplacement, FinDePasse, LancerUnePasse, PerimetreCible } from "./passe";
 
 export interface OptionsPilotesDePasse {
   lancerUnePasse: LancerUnePasse;
@@ -40,13 +45,15 @@ export interface OptionsPilotesDePasse {
    */
   graphe: () => InstantaneDeGraphe;
   cache: CacheDuMoteur;
-  /** Levé par « Arrêter » : le lot s'arrête au fichier en cours, et non à la seule passe. */
+  /** Levé par « Arrêter », ou quand le graphe est abandonné : le lot s'arrête au fichier en cours, et non à la seule passe. */
   arretDuLot: Emplacement<boolean>;
+  /** Attend que les remises à zéro se taisent, ou l'arrêt du lot, avant de rejouer le fichier qu'une d'elles a coupé. */
+  attendreLeCalme: () => Promise<void>;
 }
 
 /** Ce que les pilotes rendent : le lot, qui mène les boucles par passes, qui mènent la passe. */
 export interface PilotesDePasse {
-  lancerLeLot: LancerUnePasse;
+  lancerLeLot: (noeudPrioritaireId?: string, perimetre?: PerimetreCible, jeton?: JetonDeRun) => Promise<void>;
 }
 
 /** La passe du lot que `lancerLeLot` transmet au pilote des boucles : le fichier en cours, et des bases pour tout le lot. */
@@ -85,7 +92,7 @@ function corpsDuLot(debutId: string, parNombre: boolean, noeuds: readonly NoeudG
   return corps;
 }
 
-export function creerPilotesDePasse({ lancerUnePasse, graphe, cache, arretDuLot }: OptionsPilotesDePasse): PilotesDePasse {
+export function creerPilotesDePasse({ lancerUnePasse, graphe, cache, arretDuLot, attendreLeCalme }: OptionsPilotesDePasse): PilotesDePasse {
   /**
    * La boucle sur une VALEUR : le graphe entier, rejoué une fois par morceau de ce qui circule.
    *
@@ -105,8 +112,13 @@ export function creerPilotesDePasse({ lancerUnePasse, graphe, cache, arretDuLot 
    * aplatissement, c'est-à-dire un parcours du graphe qui n'exécute rien ; c'est le prix pour que le
    * contenu d'un méta-composant soit vu, et il se paie une fois par exécution, non une fois par
    * passe.
+   *
+   * ELLE REND COMMENT SA DERNIÈRE PASSE A FINI, et s'arrête à la première qu'on coupe. Continuer rendait un
+   * ensemble auquel la passe coupée manquait, les autres sous deux réglages différents. Seule, elle finit
+   * comme une passe simple qu'un réglage coupe : on relance quand on veut. Dans un lot, son fichier reprend
+   * à la première de ses passes.
    */
-  const lancerBoucleValeur = async (noeudPrioritaireId?: string, perimetre?: PerimetreCible, jeton?: JetonDeRun, lot?: PasseDuLot): Promise<void> => {
+  const lancerBoucleValeur = async (noeudPrioritaireId?: string, perimetre?: PerimetreCible, jeton?: JetonDeRun, lot?: PasseDuLot): Promise<FinDePasse> => {
     // LE PLAN SE FAIT SUR LE GRAPHE APLATI, ET NON SUR CELUI QU'ON VOIT — relevé par Fabien, qui
     // demandait si les changements faits sur les boucles valaient aussi pour les autres.
     //
@@ -189,20 +201,21 @@ export function creerPilotesDePasse({ lancerUnePasse, graphe, cache, arretDuLot 
       // défauts à trouver. Relevé sur une boucle par créneau relancée deux fois de suite.
       oublierLeCorps(0);
       // La passe de découverte : chaque début y remplit ses morceaux.
-      await lancerUnePasse(noeudPrioritaireId, perimetre, jeton, grainesDesPasses());
+      let raison = await lancerUnePasse(noeudPrioritaireId, perimetre, jeton, grainesDesPasses());
 
       // LE COMPTEUR EST DANS `boucleSequencesGlobal.ts`, AVEC SES BORNES ET SES TESTS. Une mécanique
       // dont toute la valeur est de s'arrêter ne peut pas vivre dans un composant, où aucun test de
       // ce dépôt ne l'atteint.
       let faites = 1;
-      while (avancerBoucles(etats)) {
+      while (raison !== "arret" && raison !== "vide" && avancerBoucles(etats)) {
         if (arretDuLot.current || faites >= PASSES_MAX_TOTAL) break;
         // LA DERNIÈRE QUE LA BORNE ACCORDE SE DIT : il n'y en aura pas d'autre où écrire un résultat.
         if (faites + 1 >= PASSES_MAX_TOTAL) for (const e of etats) e.derniere = true;
         oublierLeCorps(0);
-        await lancerUnePasse(noeudPrioritaireId, perimetre, jeton, grainesDesPasses());
+        raison = await lancerUnePasse(noeudPrioritaireId, perimetre, jeton, grainesDesPasses());
         faites++;
       }
+      return raison;
     } finally {
       publierBoucles([]);
     }
@@ -246,19 +259,22 @@ export function creerPilotesDePasse({ lancerUnePasse, graphe, cache, arretDuLot 
       const extensions = orch.extensionsALire(avant, d);
       dossiers.set(d, api?.lireDossier ? orch.fichiersUtiles(await api.lireDossier(d, extensions && { extensions: [...extensions] })) : []);
     }
+    // LE GRAPHE A PU ÊTRE ABANDONNÉ, OU LE LOT ARRÊTÉ, PENDANT CETTE LECTURE, qu'un dossier réseau fait durer.
+    if (arretDuLot.current) return;
     const { noeuds } = aplatir(graphe());
     const plan = planifierLot(noeuds, (d) => (dossiers.get(d) ?? []) as never);
 
     // Le cas courant est celui-ci, et il ne coûte qu'un parcours du graphe : pas de lot, une passe, rien de plus.
     if (!plan) {
       publierLot(null);
-      return lancerBoucleValeur(noeudPrioritaireId, perimetre, jeton);
+      await lancerBoucleValeur(noeudPrioritaireId, perimetre, jeton);
+      return;
     }
     if (plan.plusieursDebuts) {
       console.warn("[attic] Deux débuts de boucle collection : chacun voudrait commander le nombre de passes.");
     }
 
-    const nomsEcrits: string[] = [];
+    const nomsEcrits: LotCourant["nomsEcrits"] = new Map();
     // Ce que chaque fin garde d'une passe à l'autre, pour ce lot seulement : `lotGlobal.ts` dit pourquoi.
     const etatsDesFins = new Map<string, unknown>();
     // Ce que chaque fin clôt à la sortie du lot, et si le lot est allé au bout : `lotGlobal.ts` encore.
@@ -269,13 +285,16 @@ export function creerPilotesDePasse({ lancerUnePasse, graphe, cache, arretDuLot 
     const modeDuLot = grainesDeLaBoucle(noeuds.find((n) => n.id === plan.debutId), REGLAGE_GRAINES, GRAINES_PAR_TOUR);
     const basesDuLot = new Map<string, number>();
     try {
-      for (let index = 0; index < plan.passes; index++) {
-        if (arretDuLot.current) break;
+      let index = 0;
+      while (index < plan.passes && !arretDuLot.current) {
+        const aplati = aplatir(graphe());
+        // LE DÉBUT A QUITTÉ LE GRAPHE : on l'a supprimé, ou son outil. Le lot n'a plus rien à mener, et chaque
+        // passe restante exécutait ce qui n'en dépend pas.
+        if (!aplati.noeuds.some((n) => n.id === plan.debutId)) break;
         publierLot({ debutId: plan.debutId, index, fichiers: plan.fichiers, nomsEcrits, etatsDesFins, aLaFin });
         // Le début de boucle et tout son aval doivent rejouer : leur empreinte n'a pas bougé d'une
         // passe à l'autre — le nœud n'a ni entrée ni paramètre qui change —, et le cache les
         // sauterait donc tous, le lot rendant trente fois le premier fichier.
-        const aplati = aplatir(graphe());
         const corps = corpsDuLot(plan.debutId, plan.parNombre, aplati.noeuds, aplati.aretes);
         cache.oublier(corps);
         // CE QUI ALIMENTE LES FINS D'UN LOT PAR NOMBRE AUSSI, par le nœud visible, qui emporte ses
@@ -288,11 +307,16 @@ export function creerPilotesDePasse({ lancerUnePasse, graphe, cache, arretDuLot 
         // passe, la boucle ne bouclait pas, et rien ne le disait. Les trois répétitions s'emboîtent
         // maintenant dans l'ordre où elles se lisent : le lot dehors, les boucles par passes dedans,
         // et l'exécution du graphe au fond.
-        await lancerBoucleValeur(noeudPrioritaireId, perimetre, jeton,
+        const raison = await lancerBoucleValeur(noeudPrioritaireId, perimetre, jeton,
           { debutId: plan.debutId, passe: index, mode: modeDuLot, basesDeGraine: basesDuLot, parNombre: plan.parNombre });
+        // UNE REMISE À ZÉRO ARRÊTE LA PASSE ET NON LE LOT (P6) : son fichier se rejoue, une fois les gestes finis,
+        // sous ce que la personne vient de régler. Les fins savent qu'une passe peut revenir : voir
+        // `lot-fichier-par-passe.ts` et `lot-rassemblement.ts`.
+        if (raison === "arret" && !arretDuLot.current) await attendreLeCalme();
+        else index++;
       }
       // « Arrêter » pendant la dernière passe la laisse finir ici sans qu'elle soit allée au bout.
-      auBout = !arretDuLot.current;
+      auBout = index >= plan.passes && !arretDuLot.current;
     } finally {
       publierLot(null);
       // CE QUE LES FINS ONT À CLORE, quelle que soit la sortie : voir `aLaFin` dans `lotGlobal.ts`.

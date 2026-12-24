@@ -122,7 +122,7 @@ export const fiches: FicheAudio[] = [
       const entree = ctx.entree(0);
       const format = formatDe(ctx.paramTexte("Format", "midi"));
       return ecrireLeFichierDeLaPasse<Sequence>({
-        noeudId: ctx.noeud.id, en: en(), echecEnAmont: ctx.entreeEnEchec?.(0) === true,
+        noeudId: ctx.noeud.id, signal: ctx.signal, en: en(), echecEnAmont: ctx.entreeEnEchec?.(0) === true,
         valeur: estSequence(entree) ? entree : null,
         dossier: ctx.paramTexte("Dossier sortie", ""), suffixe: ctx.paramTexte("Suffixe", ""), extension: EXTENSION[format],
         ecraser: ctx.paramTexte("Si le fichier existe", "erreur") === "ecraser", api: window.api,
@@ -178,7 +178,7 @@ export const fiches: FicheAudio[] = [
       const nom = ctx.paramTexte("Nom", "compilation");
       const silence = ctx.paramNombre("Silence", 0);
       return rassemblerEnUnFichier<Sequence>({
-        lot: lotCourant(), noeudId: ctx.noeud.id, en: en(), echecEnAmont: ctx.entreeEnEchec?.(0) === true,
+        lot: lotCourant(), noeudId: ctx.noeud.id, signal: ctx.signal, en: en(), echecEnAmont: ctx.entreeEnEchec?.(0) === true,
         valeur: estSequence(entree) ? entree : null,
         dossier: ctx.paramTexte("Dossier sortie", ""), nom, extension: EXTENSION[format],
         ecraser: ctx.paramTexte("Si le fichier existe", "erreur") === "ecraser",

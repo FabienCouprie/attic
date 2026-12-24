@@ -23,12 +23,13 @@ async function mener(pendant: (index: number, arret: { current: boolean }) => vo
   const { lancerLeLot } = creerPilotesDePasse({
     graphe: () => ({ noeuds, aretes: [{ id: "L-F", source: "L", target: "F" }], metas: [] }),
     cache: creerCacheDuMoteur(),
-    arretDuLot,
+    arretDuLot, attendreLeCalme: async () => {},
     lancerUnePasse: async () => {
       const lot = lotCourant()!;
       // Ce que fait la fin à sa première passe : elle pose sa clôture, une fois.
       if (!lot.aLaFin.has("F")) lot.aLaFin.set("F", async (auBout) => { clotures.push(auBout); });
       pendant(lot.index, arretDuLot);
+      return "fin";
     },
   });
   const erreur = await lancerLeLot().then(() => null, (e: unknown) => e);
@@ -70,11 +71,12 @@ describe("la sortie du lot clôt ce que les fins ont ouvert", () => {
     const vues: string[] = [];
     const arretDuLot = { current: false };
     const { lancerLeLot } = creerPilotesDePasse({
-      graphe: () => ({ noeuds, aretes: [], metas: [] }), cache: creerCacheDuMoteur(), arretDuLot,
+      graphe: () => ({ noeuds, aretes: [], metas: [] }), cache: creerCacheDuMoteur(), arretDuLot, attendreLeCalme: async () => {},
       lancerUnePasse: async () => {
         const lot = lotCourant()!;
         lot.aLaFin.set("A", async () => { vues.push("A"); throw new Error("refus"); });
         lot.aLaFin.set("B", async () => { vues.push("B"); });
+        return "fin";
       },
     });
     await lancerLeLot();

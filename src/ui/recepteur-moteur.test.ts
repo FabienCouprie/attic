@@ -117,6 +117,19 @@ describe("le début et la fin d'une passe", () => {
     expect(journal).toEqual([]);
   });
 
+  // Un réglage coupe le fichier d'un lot, et le lot attend la fin du geste pour le rejouer : rien ne tourne, et
+  // « Arrêter » redevenait « Lancer ». Voir `lotEnCours` dans `core/protocole-moteur.ts`.
+  it("UN LOT QUI ATTEND DIT QUE LE MOTEUR TOURNE, sa passe finie, et celui d'un ▶ n'en dit rien", () => {
+    const { r, journal } = recepteur([]);
+    r.recevoir({ genre: "passeTerminee", generation: 1, raison: "arret" });
+    r.recevoir({ genre: "lotEnCours", generation: 1, enCours: true });
+    r.recevoir({ genre: "lotEnCours", generation: 1, enCours: false });
+    expect(journal).toEqual(["enExecution false", "enExecution true", "enExecution false"]);
+    journal.length = 0;
+    r.recevoir({ genre: "lotEnCours", generation: 1, cible: "c", enCours: true });
+    expect(journal).toEqual([]);
+  });
+
   it("LA FIN D'UNE PASSE EFFACE LA PRIORITÉ, et seul un arrêt remet à zéro ce qui restait « en cours »", () => {
     const fin = recepteur([]);
     poserStatut("x", "en_cours"); poserStatut("y", "termine"); definirPrioritaire("x");

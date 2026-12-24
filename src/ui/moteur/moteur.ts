@@ -29,7 +29,15 @@ import { creerRemises } from "../../core/remises";
 import { creerMoteurDuCache } from "./commandes";
 import { creerOrdonnanceurDuMoteur, fusionDeLot } from "./ordonnanceur-runs";
 import { creerLancerUnePasse, type Emplacement, type PerimetreCible, type PretsDeLaPasse } from "./passe";
-import { creerPilotesDePasse } from "./pilotes";
+import { creerPilotesDePasse, type PilotesDePasse } from "./pilotes";
+
+/**
+ * Le temps sans remise à zéro au bout duquel un geste est tenu pour fini, et le fichier d'un lot rejoué.
+ *
+ * UN CURSEUR QU'ON TRAÎNE EN FAIT UNE PAR CRAN, et chacune couperait la passe à peine repartie. C'est le délai
+ * de la relance d'un réglage (`DELAI_RELANCE_MS` de `ui/hooks/useRelanceApresReglage.ts`), pour la même raison.
+ */
+const CALME_MS = 350;
 
 /** Ce que le pont donne au moteur, une fois, à sa construction. */
 export interface PretsDuMoteur {
@@ -123,17 +131,41 @@ export function creerMoteur(p: PretsDuMoteur): Moteur {
     if (direAuRecepteur) p.recepteur({ genre: "perimes", generation: ordonnanceur.generation(), numero, ids });
   };
 
+  /** Attend que les remises à zéro se taisent, ou l'arrêt du lot. Le compteur dit s'il en est venu une. */
+  const attendreLeCalme = async (): Promise<void> => {
+    let vu: number;
+    do {
+      vu = numero;
+      await new Promise((r) => setTimeout(r, CALME_MS));
+    } while (numero !== vu && !arretDuLot.current);
+  };
+
   const lancer = (c: Extract<CommandeAuMoteur, { genre: "lancer" }>): Promise<void> => {
     // LA DEMANDE LIE SA LANGUE ET SON DOSSIER MAINTENANT, et la passe les garde jusqu'au bout.
     const { t, repertoire } = q.demande();
+    // LE GRAPHE, LUI, SE LIT AU DÉPART, et un lot ou une boucle relit ensuite celui d'où il est parti, même si
+    // la personne ouvre un outil entre-temps : voir `suivreLeGraphe` dans `core/protocole-moteur.ts`.
+    let lireLeGraphe = () => q.graphe();
+    const graphe = () => lireLeGraphe();
     const lancerUnePasse = creerLancerUnePasse({
-      graphe: () => q.graphe(), avantLaPasse: async () => { await q.avantLaPasse?.(); },
+      graphe, avantLaPasse: async () => { await q.avantLaPasse?.(); },
       priorite: () => q.priorite(), noeudVisible: (id) => q.noeudVisible(id),
       noeudsVisibles: () => q.noeudsVisibles(), economieMemoire: () => q.economieMemoire(),
       recevoir: p.recepteur, cache, audio: p.audio, canoniser: p.canoniser, direValeursInconnues: p.direValeursInconnues, repertoire, t, controleur, executes,
       numero: () => numero, oublieDepuis: (id, depart, visible) => oublis.depuis(id, depart, visible),
     });
-    const { lancerLeLot } = creerPilotesDePasse({ lancerUnePasse, graphe: () => q.graphe(), cache, arretDuLot });
+    const partir: PilotesDePasse["lancerLeLot"] = async (noeud, perimetre, jeton) => {
+      lireLeGraphe = q.suivreLeGraphe?.() ?? lireLeGraphe;
+      // LE LOT QUI ATTEND TOURNE ENCORE, et l'interface le sait : voir `lotEnCours` dans le protocole.
+      const dire = (enCours: boolean) =>
+        p.recepteur({ genre: "lotEnCours", generation: jeton?.generation ?? 0, ...(noeud ? { cible: noeud } : {}), enCours });
+      let dit = false;
+      const { lancerLeLot } = creerPilotesDePasse({
+        lancerUnePasse, graphe, cache, arretDuLot,
+        attendreLeCalme: () => { dit = true; dire(true); return attendreLeCalme(); },
+      });
+      try { await lancerLeLot(noeud, perimetre, jeton); } finally { if (dit) dire(false); }
+    };
     // LE PÉRIMÈTRE EST CELUI QUE L'APPELANT A DONNÉ, champ pour champ, et rien s'il n'en a donné aucun :
     // la fusion de deux demandes distingue l'absence d'un périmètre vide.
     const { genre: _genre, cible, ...reste } = c;
@@ -146,10 +178,10 @@ export function creerMoteur(p: PretsDuMoteur): Moteur {
           console.warn("[lancer] repose du cache abandonnée : les nœuds importés ne sont pas dans l'atelier");
           return;
         }
-        return lancerUnePasse(undefined, { cacheSeulement: true }, j);
+        await lancerUnePasse(undefined, { cacheSeulement: true }, j);
       }) as Promise<void>;
     }
-    return ordonnanceur.demander((j) => lancerLeLot(cible, perimetre, j), fusionDeLot(cible, perimetre, lancerLeLot)) as Promise<void>;
+    return ordonnanceur.demander((j) => partir(cible, perimetre, j), fusionDeLot(cible, perimetre, partir)) as Promise<void>;
   };
 
   /**
@@ -179,7 +211,15 @@ export function creerMoteur(p: PretsDuMoteur): Moteur {
     regler: (c) => { noter([c.id], false, false); envoyerAuCache(c); },
     // UN GRAPHE ABANDONNÉ SE DIT AU RÉCEPTEUR, et la passe qui tourne sur lui continue sans plus rien
     // écrire, ni au cache ni à l'écran (D2). La décision d'arrêter la passe est à part.
-    oublier: (c) => { noter(c.ids, false, c.grapheAbandonne === true); envoyerAuCache(c); },
+    //
+    // LE LOT, LUI, S'ARRÊTE, ET LA FILE SE VIDE : ses passes suivantes relisaient le graphe, et exécutaient en
+    // entier le projet qu'on venait d'ouvrir, une fois par fichier restant, écritures comprises. Relevé par la
+    // revue du 2026-12-24 ; la question posée avant d'ouvrir annonce que l'exécution est abandonnée.
+    oublier: (c) => {
+      if (c.grapheAbandonne) { arretDuLot.current = true; ordonnanceur.viderLaFile(); }
+      noter(c.ids, false, c.grapheAbandonne === true);
+      envoyerAuCache(c);
+    },
     exporterCache: (c) => envoyerAuCache(c),
     importerCache: (c) => envoyerAuCache(c),
   };
