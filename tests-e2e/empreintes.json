@@ -109,7 +109,9 @@
       "empreintes": [
         "0.269865992/0.528780282",
         null,
-        null
+        null,
+        null,
+        "courbe 0.136207539/0.153846160 · 600 valeurs · 3 paliers"
       ],
       "message": "82 BPM · fiabilité faible"
     },

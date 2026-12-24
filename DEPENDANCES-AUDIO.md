@@ -521,6 +521,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | stockhausen.ts | recipient | AudioBuffer |
 | styles-film.ts | pur | — |
 | suites-entieres.ts | pur | — |
+| suivi-temps.ts | pur | — |
 | superforme.ts | pur | — |
 | suppression-clics.ts | recipient | AudioBuffer |
 | surechantillonnage-double.ts | pur | — |

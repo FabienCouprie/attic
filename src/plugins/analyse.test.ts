@@ -154,6 +154,89 @@ describe("detecteur-tempo : la correction d'octave, et ce que le rapport avoue",
   });
 });
 
+/** Le tempo imposé : 100 battements par minute, ±30, sur une période de quarante secondes. */
+const TEMPO_VARIABLE = (t: number) => 100 + 30 * Math.sin((2 * Math.PI * t) / 40);
+
+/** Des frappes dont le tempo suit `TEMPO_VARIABLE` : un rubato qu'on a fabriqué, donc qu'on connaît. */
+function pulsationVariable(secondes = 40): { audio: AudioBuffer; temps: number[] } {
+  const n = Math.round(secondes * SR);
+  const audio = new AudioBuffer({ numberOfChannels: 1, length: n, sampleRate: SR });
+  const d = audio.getChannelData(0);
+  const temps: number[] = [];
+  for (let t = 0.5; t < secondes - 0.5; t += 60 / TEMPO_VARIABLE(t)) temps.push(t);
+  for (const t of temps) {
+    const depart = Math.round(t * SR);
+    for (let i = 0; i < Math.min(600, n - depart); i++) d[depart + i] = Math.exp(-i / 90) * Math.sin(2 * Math.PI * 180 * i / SR);
+  }
+  return { audio, temps };
+}
+
+describe("detecteur-tempo : les temps suivis et la courbe de tempo", () => {
+  it("LES TEMPS RENDUS TOMBENT SUR LES TEMPS D'UNE PULSATION DONT LE TEMPO VARIE", async () => {
+    const { audio, temps } = pulsationVariable();
+    const res = await lancer("detecteur-tempo", [audio], { "Plage basse": 60, "Plage haute": 180 });
+    expect(res.valeurs, "cinq sorties").toHaveLength(5);
+    const sequence = res.valeurs[3] as { notes: { debut: number }[]; duree: number };
+    expect(sequence.notes.length, "un temps rendu par temps imposé").toBe(temps.length);
+    const ecarts = temps.map((v, i) => Math.abs(sequence.notes[i].debut - v));
+    expect(Math.max(...ecarts), "écart le plus grand, en secondes").toBeLessThan(0.04);
+    expect(sequence.duree).toBeCloseTo(40, 6);
+  });
+
+  it("LA COURBE DE TEMPO SUIT LA COURBE IMPOSÉE, zéro à « Plage basse », un à « Plage haute »", async () => {
+    const { audio } = pulsationVariable();
+    const res = await lancer("detecteur-tempo", [audio], { "Plage basse": 60, "Plage haute": 180 });
+    const courbe = res.valeurs[4] as { valeurs: Float32Array; cadence: number };
+    expect(courbe.valeurs.length).toBe(Math.round(40 * courbe.cadence));
+    // Lue en battements par minute, entre deux et trente-huit secondes, loin des bords.
+    const ecarts: number[] = [];
+    for (let t = 2; t < 38; t += 0.25) {
+      const bpm = 60 + 120 * courbe.valeurs[Math.round(t * courbe.cadence)];
+      ecarts.push(Math.abs(bpm / TEMPO_VARIABLE(t) - 1));
+    }
+    ecarts.sort((a, b) => a - b);
+    // L'intervalle de chaque temps est arrondi à la trame : la médiane dit le suivi, le pire l'arrondi.
+    expect(ecarts[ecarts.length >> 1], "écart relatif médian").toBeLessThan(0.02);
+    expect(ecarts[ecarts.length - 1], "écart relatif le plus grand").toBeLessThan(0.08);
+  });
+
+  // LA PLAGE BASSE N'EST PAS UN HASARD. Elle couvre une octave et laisse le tempo brut au-dessus d'elle :
+  // si elle agissait sur « Tempo » sous « Aucune », le repli le ramènerait dedans, et le cas le verrait.
+  // Ce cas tient ce que disaient les deux inerties retirées de `croisement-choix.ts` pour « Tempo ».
+  it("« Tempo » et le message ne dépendent pas du suivi : la plage du suivi ne les change pas", async () => {
+    const { audio } = pulsationVariable(20);
+    const large = await lancer("detecteur-tempo", [audio], { "Correction d'octave": "aucune", "Plage basse": 40, "Plage haute": 240 });
+    const basse = await lancer("detecteur-tempo", [audio], { "Correction d'octave": "aucune", "Plage basse": 40, "Plage haute": 90 });
+    expect(large.valeurs[1], "le tempo brut doit être hors de la plage basse").toBeGreaterThan(90);
+    expect(basse.valeurs[1]).toBe(large.valeurs[1]);
+    expect(basse.message).toBe(large.message);
+    expect(basse.valeurs[2]).toBe(large.valeurs[2]);
+    // Et le suivi, lui, a bien changé : sans quoi le cas ne prouverait rien sur sa séparation.
+    const nombre = (r: typeof large) => (r.valeurs[3] as { notes: unknown[] }).notes.length;
+    expect(nombre(basse)).not.toBe(nombre(large));
+  });
+
+  it("« Plage basse » et « Plage haute » bornent le suivi, même sans correction d'octave", async () => {
+    const { audio } = pulsationVariable(20);
+    for (const [bas, haut] of [[140, 240], [40, 70]]) {
+      const res = await lancer("detecteur-tempo", [audio], { "Correction d'octave": "aucune", "Plage basse": bas, "Plage haute": haut });
+      const debuts = (res.valeurs[3] as { notes: { debut: number }[] }).notes.map((n) => n.debut);
+      const tempi = debuts.slice(1).map((t, i) => 60 / (t - debuts[i]));
+      // Une trame d'arrondi sur la période la plus courte et la plus longue.
+      expect(Math.min(...tempi), `plage ${bas}-${haut}`).toBeGreaterThan(bas * 0.97);
+      expect(Math.max(...tempi), `plage ${bas}-${haut}`).toBeLessThan(haut * 1.03);
+    }
+  });
+
+  it("un son sans attaque ne rend ni temps ni courbe, et garde ses cinq sorties", async () => {
+    const silence = new AudioBuffer({ numberOfChannels: 1, length: SR * 3, sampleRate: SR });
+    const res = await lancer("detecteur-tempo", [silence]);
+    expect(res.valeurs).toHaveLength(5);
+    expect(res.valeurs[3]).toBeNull();
+    expect(res.valeurs[4]).toBeNull();
+  });
+});
+
 describe("goniometre : la corrélation a un signe, et il ne doit pas s'inverser", () => {
   it("DEUX CANAUX IDENTIQUES DONNENT UNE CORRÉLATION DE UN", async () => {
     const res = await lancer("goniometre", [sonEssai(1, { correle: true })]);

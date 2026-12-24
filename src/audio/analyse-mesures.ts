@@ -4,9 +4,11 @@
 // l'internationalisation, et `analyse.ts` rédige son rapport avec `traduire` : la mesure et la
 // rédaction y étaient mêlées ligne à ligne. Ici, les seuls calculs, tels quels : l'enveloppe et le
 // flux du tempo, les trois chromagrammes, les écarts du type. `analyse.ts` en garde la rédaction, et
-// `analyserAudio` reste la somme des deux.
+// `analyserAudio` reste la somme des deux. Le suivi des temps de `suivi-temps.ts` s'y ajoute sur
+// demande, dans le même worker : il lit le même canal, et un second aller-retour ne gagnerait rien.
 
 import { creerFenetreHann, tramesDepuisBuffer, noteMidiDeFrequence } from "./commun";
+import { suivreTemps, type BornesSuivi } from "./suivi-temps";
 
 export function chromagramme(donnees: Float32Array, sampleRate: number): number[] {
   const fftTaille = 2048;
@@ -77,6 +79,11 @@ export function chromagrammeParTrame(donnees: Float32Array, sampleRate: number):
 export interface DemandeAnalyse {
   mono: Float32Array;
   sampleRate: number;
+  /**
+   * Les bornes du suivi des temps, quand il est demandé. Seul le « Détecteur de tempo » le demande :
+   * l'analyse d'ensemble n'en a pas l'usage, et ne paie pas son calcul.
+   */
+  suivi?: BornesSuivi;
 }
 
 export interface TempoMesure {
@@ -97,6 +104,8 @@ export interface MesuresAnalyse {
   ecCent: number;
   ecZCR: number;
   ecBand: number;
+  /** Les instants des temps suivis, en secondes, quand la demande porte des bornes de suivi. */
+  suivi?: number[];
 }
 
 function ecartTypeVals(valeurs: number[]): number {
@@ -106,7 +115,7 @@ function ecartTypeVals(valeurs: number[]): number {
   return Math.sqrt(var_);
 }
 
-export function mesurerAnalyse({ mono, sampleRate }: DemandeAnalyse): MesuresAnalyse {
+export function mesurerAnalyse({ mono, sampleRate, suivi }: DemandeAnalyse): MesuresAnalyse {
   const duree = mono.length / sampleRate;
   const hopTempo = 512;
 
@@ -210,5 +219,6 @@ export function mesurerAnalyse({ mono, sampleRate }: DemandeAnalyse): MesuresAna
     ecCent: ecartTypeVals(centroides),
     ecZCR: ecartTypeVals(zcrs),
     ecBand: ecartTypeVals(bandRatios),
+    ...(suivi ? { suivi: suivreTemps(mono, sampleRate, suivi) } : {}),
   };
 }
