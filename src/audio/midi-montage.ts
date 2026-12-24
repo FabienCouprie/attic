@@ -8,6 +8,7 @@ import { parseMidi } from "./lire-midi";
 import { sf2Chargee } from "../plugins/soundfontGlobal";
 import { traduire } from "../i18n";
 import { analyserMidi } from "./midi";
+import { notesTenuesParLesPedales } from "./midi-pedales";
 import { notesParInstrument } from "./midi-programmes";
 import { mixerCouche, mixerCoucheAsync, normaliserBufferAsync, rendreAvecSF2, rendreAvecSF2Async, type NoteAuRang } from "./midi-soundfont";
 import { SouffleDeRendu, type RenduCoopératif } from "./souffle-de-rendu";
@@ -129,13 +130,18 @@ export async function rendreMidiDepuisBytes(
   cooperatif?: RenduCoopératif,
 ): Promise<AudioBuffer> {
   const midi = parseMidi(bytes);
-  const { notes, dureeTotale, canauxInstrument, controleurs } = analyserMidi(midi);
+  const lu = analyserMidi(midi);
+  const { canauxInstrument, controleurs } = lu;
 
-  if (notes.length === 0) {
+  if (lu.notes.length === 0) {
     const ctx = new OfflineAudioContext(2, Math.ceil(0.5 * frequenceDeTravail()), frequenceDeTravail());
     return ctx.startRendering();
   }
 
+  // LES PÉDALES TIENNENT LE SON D'UNE NOTE AU-DELÀ DE SA TOUCHE (`midi-pedales.ts`) : chaque note rendue finit
+  // au relâchement de la pédale qui la tient. Un fichier sans pédale rend les notes lues, au bit près.
+  const notes = notesTenuesParLesPedales(lu.notes, controleurs, lu.finDuFichier);
+  const dureeTotale = notes === lu.notes ? lu.dureeTotale : notes.reduce((m, n) => Math.max(m, n.fin), 0);
   const sr = frequenceDeTravail();
   // SANS PLANCHER D'UNE DEMI-SECONDE : un fichier plus court voyait son tampon allongé de silence
   // final jusqu'à 0,5 s. Un tampon AudioBuffer ne peut pas être vide : une durée nulle reçoit un
@@ -156,7 +162,7 @@ export async function rendreMidiDepuisBytes(
     let master = new AudioBuffer({ numberOfChannels: 2, length: Math.ceil(duree * sr), sampleRate: sr });
       const canaux = [...new Set(notes.map((n) => n.canal))].sort((a, b) => a - b);
       // Les frappes du canal dix, quand le SoundFont n'a aucun kit : voir `midi-canal-percussion.ts`.
-      const auSynthetiseur: typeof notes = [];
+      const auSynthetiseur: typeof lu.notes = [];
       let notesVues = 0;
       for (const canal of canaux) {
         const nc = notes.filter((n) => n.canal === canal);
