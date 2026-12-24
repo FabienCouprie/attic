@@ -13,7 +13,7 @@
 import type { Edge } from "@xyflow/react";
 
 import {
-  enregistrerMeta, frontieresPourEdition, redériverMeta, trouverMeta, type AreteG, type NoeudG,
+  enregistrerMeta, frontieresPourEdition, indexPort, redériverMeta, trouverMeta, type AreteG, type NoeudG, type PortsExposes,
 } from "../core";
 import { registreUI } from "./registre-actif";
 
@@ -25,9 +25,24 @@ export interface GrapheDeNiveau { nodes: any[]; edges: Edge[] }
 
 type GrapheRacineRef = { current: GrapheDeNiveau | null };
 
+/**
+ * Ce que chaque outil ouvert exposait en s'ouvrant. LES RANGS SE COMPTENT DEPUIS LÀ, et non depuis le rangement d'avant : le
+ * canevas se range à chaque battement, et un port ajouté puis retiré dans la même visite, que rien ne nomme encore au
+ * dehors, laisserait sinon un port fermé derrière lui.
+ */
+const exposesALOuverture = new Map<string, PortsExposes>();
+
 /** Deux piles de navigation désignent-elles le même niveau ? Un outil renommé reste le même. */
 export const memeNiveau = (a: readonly { metaId: string }[], b: readonly { metaId: string }[]): boolean =>
   a.length === b.length && a.every((n, i) => n.metaId === b[i].metaId);
+
+/** Les câbles que le canevas peut montrer : ceux d'un port que l'outil a fermé partent avec lui. */
+function sansPortsFermes(nodes: readonly any[], edges: readonly Edge[]): Edge[] {
+  const fiches = new Map(nodes.map((n) => [n.id, String(n.data?.ficheId ?? "")]));
+  const ferme = (id: string, cote: "entrees" | "sorties", poignee?: string | null) =>
+    trouverMeta(fiches.get(id) ?? "")?.[cote][indexPort(poignee, 0)]?.ferme === true;
+  return edges.filter((e) => !ferme(e.source, "sorties", e.sourceHandle) && !ferme(e.target, "entrees", e.targetHandle));
+}
 
 /** Range le graphe que le canevas montre là où ce niveau vit : l'atelier, ou la définition de l'outil ouvert. */
 export function rangerLeNiveau(pile: readonly { metaId: string }[], graphe: GrapheDeNiveau, racine: GrapheRacineRef): void {
@@ -40,6 +55,7 @@ export function rangerLeNiveau(pile: readonly { metaId: string }[], graphe: Grap
   // Re-dérive les ports exposés depuis les nœuds-frontière de l'intérieur édité.
   const r = redériverMeta(
     graphe.nodes as unknown as NoeudG[], graphe.edges as unknown as AreteG[], (fid) => registreUI().trouverDef(fid),
+    exposesALOuverture.get(meta.id) ?? meta,
   );
   meta.entrees = r.entrees;
   meta.sorties = r.sorties;
@@ -64,15 +80,16 @@ export function grapheDuNiveau(pile: readonly { metaId: string }[], racine: Grap
     // l'intérieur n'apparaissait pas sur le méta, et il fallait relancer l'application pour la
     // voir. La fiche, elle, était juste depuis le début. Les nœuds de méta repartent donc avec
     // une donnée neuve, ce qui suffit à les faire relire leur fiche.
-    return { nodes: g.nodes.map((n) => (trouverMeta(n.data?.ficheId) ? { ...n, data: { ...n.data } } : n)), edges: g.edges };
+    return { nodes: g.nodes.map((n) => (trouverMeta(n.data?.ficheId) ? { ...n, data: { ...n.data } } : n)), edges: sansPortsFermes(g.nodes, g.edges) };
   }
   if (pile.some((n) => !trouverMeta(n.metaId))) return null;
   const meta = trouverMeta(pile[pile.length - 1].metaId)!;
   // Nœuds réels + nœuds-frontière (ports exposés matérialisés pour l'édition).
+  exposesALOuverture.set(meta.id, { entrees: meta.entrees, sorties: meta.sorties, mapEntrees: meta.mapEntrees, mapSorties: meta.mapSorties });
   const fr = frontieresPourEdition(meta);
   return {
     nodes: [...meta.sousNoeuds, ...fr.noeuds]
       .map((sn) => ({ ...sn, type: "atelier", position: sn.position ?? { x: 0, y: 0 }, data: { ...sn.data } })),
-    edges: [...meta.sousAretes, ...fr.aretes].map((a) => ({ ...a })) as unknown as Edge[],
+    edges: sansPortsFermes(meta.sousNoeuds, [...meta.sousAretes, ...fr.aretes].map((a) => ({ ...a })) as unknown as Edge[]),
   };
 }

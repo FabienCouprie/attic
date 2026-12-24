@@ -75,6 +75,24 @@ describe("méta-composants", () => {
     expect(fE.some((a) => a.source === "m3::B" && a.target === "C")).toBe(true);
   });
 
+  // Deux exemplaires de lui-même doublaient à chaque passage : la garde de cent n'arrivait jamais, la mémoire si.
+  it("UN OUTIL POSÉ DANS LUI-MÊME NE S'Y DÉPLIE QU'UNE FOIS, deux exemplaires compris, et le dit en restant", () => {
+    const soi = { id: "meta-soi", nom: "Soi", entrees: [], sorties: [], mapEntrees: [], mapSorties: [], sousAretes: [],
+      sousNoeuds: [{ id: "g", data: { ficheId: "effet" } }, ...["x", "y"].map((id) => ({ id, data: { ficheId: "meta-soi" } }))] };
+    const { noeuds: plats } = aplatirGraphe([{ id: "m", data: { ficheId: "meta-soi" } }], [], getMetaFrom(soi));
+    expect(plats.map((n) => n.id)).toEqual(["m::g", "m::x", "m::y"]);
+  });
+
+  it("DEUX OUTILS QUI SE CONTIENNENT L'UN L'AUTRE S'ARRÊTENT DE MÊME, et un outil posé deux fois côte à côte se déplie deux fois", () => {
+    const outil = (id: string, ...dedans: string[]) => ({ id, nom: id, entrees: [], sorties: [], mapEntrees: [], mapSorties: [], sousAretes: [],
+      sousNoeuds: dedans.map((ficheId, i) => ({ id: `n${i}`, data: { ficheId } })) });
+    const metas = [outil("meta-a", "effet", "meta-b"), outil("meta-b", "effet", "meta-a")];
+    const { noeuds: plats } = aplatirGraphe(["p", "q"].map((id) => ({ id, data: { ficheId: "meta-a" } })), [], (id) => metas.find((m) => m.id === id));
+    expect(plats.map((n) => `${n.id} ${n.data.ficheId}`)).toEqual([
+      "p::n0 effet", "p::n1::n0 effet", "p::n1::n1 meta-a", "q::n0 effet", "q::n1::n0 effet", "q::n1::n1 meta-a",
+    ]);
+  });
+
   it("mutualise une sortie interne qui alimente plusieurs cibles externes", () => {
     const n2: NoeudG[] = [
       { id: "B", data: { ficheId: "effet" } },

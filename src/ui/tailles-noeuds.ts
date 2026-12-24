@@ -36,8 +36,8 @@ export function tailleDefaut(def: FicheUI): { width: number; height: number } {
   // déclare seize sorties et n'en dessine deux, et la règle le faisait naître haut de 448 pixels
   // pour en montrer quatorze vides. Voir `ui/ports-extensibles.ts`.
   const nbPorts = Math.max(
-    def.entreesExtensibles?.defaut ?? def.entrees.length,
-    def.sortiesExtensibles?.defaut ?? def.sorties.length,
+    def.entreesExtensibles?.defaut ?? def.entrees.filter((p) => !p.ferme).length,
+    def.sortiesExtensibles?.defaut ?? def.sorties.filter((p) => !p.ferme).length,
     1,
   );
   const nbParams = def.parametres.length;

@@ -58,7 +58,7 @@ export interface SourceTypes {
   libelleType: (type: string) => string;
 }
 
-type Port = { nom?: string; nomEn?: string; type?: string };
+type Port = { nom?: string; nomEn?: string; type?: string; ferme?: boolean };
 
 const port = (p: Port, lang: string, types: SourceTypes): PortInfobulle => {
   const type = p.type ?? "";
@@ -76,8 +76,8 @@ export function contenuInfobulle(def: FicheUI, lang: string, types: SourceTypes)
   return {
     nom: nomFiche(def, lang),
     resume: resumeFiche(def, lang),
-    entrees: (def.entrees ?? []).map((p) => port(p as Port, lang, types)),
-    sorties: (def.sorties ?? []).map((p) => port(p as Port, lang, types)),
+    entrees: (def.entrees ?? []).filter((p) => !p.ferme).map((p) => port(p as Port, lang, types)),
+    sorties: (def.sorties ?? []).filter((p) => !p.ferme).map((p) => port(p as Port, lang, types)),
     seDit: def.nomDicte,
   };
 }

@@ -9,7 +9,7 @@ import { useCallback } from "react";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import type { Connection, Edge, OnConnect } from "@xyflow/react";
 
-import { estSubstitution, fermeraitUnCycle, traduireConnexion, type AreteG, type NoeudG } from "../../core";
+import { estSubstitution, fermeraitUnCycle, ID_ENTREE_FRONTIERE, traduireConnexion, type AreteG, type NoeudG } from "../../core";
 import type { Langue } from "../../i18n";
 import { couleurArete, trouverDef } from "../ports-canevas";
 import { validerArete } from "../validerGraphe";
@@ -77,9 +77,11 @@ export function useConnexions({ noeudsRef, aretesRef, setEdges, pushHistorique, 
     const c = couleurArete(noeudsRef.current, conn.source, conn.sourceHandle);
     setEdges((eds) => {
       // Remplacer une connexion existante sur un port d'entrée non dynamique.
-      const nettoyees = portTarget && !portTarget.dynamique
-        ? eds.filter((e) => !(e.target === conn.target && e.targetHandle === conn.targetHandle))
-        : eds;
+      // UNE ENTRÉE EXPOSÉE N'A QU'UN CÂBLE NON PLUS, comme une sortie exposée : un port d'outil mène à un seul port, et le
+      // second câble disparaissait en sortant de l'outil (seconde revue du 2026-12-24).
+      const nettoyees = eds.filter((e) =>
+        !(portTarget && !portTarget.dynamique && e.target === conn.target && e.targetHandle === conn.targetHandle)
+        && !(ficheSource === ID_ENTREE_FRONTIERE && e.source === conn.source));
       return [...nettoyees, { ...conn, id: `e-${conn.source}-${conn.target}-${Date.now()}`, type: "arete-personnalisee", style: { stroke: c, strokeWidth: 2.5 } }];
     });
   }, [setEdges, pushHistorique]);

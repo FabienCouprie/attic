@@ -232,21 +232,26 @@ export function aplatirGraphe(
   let courantN = noeuds.map((n) => ({ ...n }));
   let courantE = aretes.map((a) => ({ ...a }));
   let encore = true;
-  let garde = 0;
+  // LES OUTILS D'OÙ VIENT CHAQUE NŒUD DÉPLIÉ : posé dans lui-même, un outil ne s'y déplie pas une seconde fois, et reste. Une
+  // garde de cent passages arrêtait le dépliage ; deux exemplaires doublaient à chacun, et « Lancer » figeait la page (seconde
+  // revue du 2026-12-24). Un chemin ne passe donc qu'une fois par chaque outil, et la boucle finit d'elle-même.
+  const venuDe = new Map<string, readonly string[]>();
 
-  while (encore && garde++ < 100) {
+  while (encore) {
     encore = false;
     const outN: NoeudG[] = [];
     const outE: AreteG[] = courantE.map((a) => ({ ...a }));
     for (const n of courantN) {
       const meta = getMeta(n.data.ficheId);
-      if (!meta) { outN.push(n); continue; }
+      const chemin = venuDe.get(n.id) ?? [];
+      if (!meta || chemin.includes(meta.id)) { outN.push(n); continue; }
       encore = true;
       const prefixe = `${n.id}::`;
       const racine = expansions.get(n.id) ?? n.id;
       for (const sn of meta.sousNoeuds) {
         const nid = prefixe + sn.id;
         expansions.set(nid, racine);
+        venuDe.set(nid, [...chemin, meta.id]);
         outN.push({ ...sn, id: nid });
       }
       for (const se of meta.sousAretes) {
@@ -286,14 +291,14 @@ export function frontieresPourEdition(meta: MetaComposant): { noeuds: NoeudG[]; 
   const baseY = ys.length ? Math.min(...ys) : 0;
   meta.entrees.forEach((p, i) => {
     const m = meta.mapEntrees[i];
-    if (!m) return;
+    if (!m?.noeudInterne) return;
     const id = `__fe-${i}`;
     noeuds.push({ id, type: "atelier", position: { x: minX - 200, y: baseY + i * 96 }, data: { ficheId: ID_ENTREE_FRONTIERE, parametres: {}, frontiereNom: p.nom } });
     aretes.push({ id: `__fe-e-${i}`, source: id, sourceHandle: "out:0", target: m.noeudInterne, targetHandle: `in:${m.portIndex}` });
   });
   meta.sorties.forEach((p, i) => {
     const m = meta.mapSorties[i];
-    if (!m) return;
+    if (!m?.noeudInterne) return;
     const id = `__fs-${i}`;
     noeuds.push({ id, type: "atelier", position: { x: maxX + 240, y: baseY + i * 96 }, data: { ficheId: ID_SORTIE_FRONTIERE, parametres: {}, frontiereNom: p.nom } });
     aretes.push({ id: `__fs-e-${i}`, source: m.noeudInterne, sourceHandle: `out:${m.portIndex}`, target: id, targetHandle: "in:0" });
@@ -301,52 +306,68 @@ export function frontieresPourEdition(meta: MetaComposant): { noeuds: NoeudG[]; 
   return { noeuds, aretes };
 }
 
+/** Ce qu'un outil exposait à l'ouverture : les câbles du dehors nomment ces ports par leur rang. */
+export type PortsExposes = Pick<MetaComposant, "entrees" | "sorties" | "mapEntrees" | "mapSorties">;
+
+/** Où mène un port fermé : nulle part. Un nœud sans nom, et non une place vide, qu'une version antérieure lirait mal. */
+const NULLE_PART: PortInterne = { noeudInterne: "", portIndex: 0 };
+
 // Reconstruit les ports exposés d'un méta à partir de son intérieur édité :
 // chaque nœud-frontière relié à un port interne devient un port exposé (type
 // hérité du port interne). Les nœuds réels et leurs arêtes forment le sous-graphe.
+//
+// CHAQUE PORT GARDE SON RANG, que nomment les câbles du dehors : « __fe-i » est au rang i, et une frontière ajoutée se range
+// après ceux d'`avant`. Un port retiré, ou décâblé, laisse à sa place un port FERMÉ, qui ne se montre pas. Les suivants
+// descendaient d'un rang, et le câble de l'un nourrissait l'autre sans que rien le dise (seconde revue du 2026-12-24).
 export function redériverMeta(
   noeuds: NoeudG[],
   aretes: AreteG[],
   getDef: (ficheId: string) => DefPorts | undefined,
-): { entrees: PortDef[]; sorties: PortDef[]; mapEntrees: PortInterne[]; mapSorties: PortInterne[]; sousNoeuds: NoeudG[]; sousAretes: AreteG[] } {
+  avant: PortsExposes = { entrees: [], sorties: [], mapEntrees: [], mapSorties: [] },
+): PortsExposes & { sousNoeuds: NoeudG[]; sousAretes: AreteG[] } {
   const reels = noeuds.filter((n) => !estFrontiere(n.data.ficheId));
   const idsReels = new Set(reels.map((n) => n.id));
   const ficheDe = (id: string) => noeuds.find((n) => n.id === id)?.data.ficheId ?? "";
-  // Ordre stable des ports : les frontières pré-existantes (id « __fe-i » / « __fs-i »)
-  // gardent leur index d'origine ; les nouvelles (ajoutées à la main) sont ajoutées
-  // ensuite, triées par position verticale. Préserve la validité des arêtes externes
-  // du méta-nœud pour les ports déjà exposés.
-  const ordre = (n: NoeudG) => {
-    const m = /^__f[es]-(\d+)$/.exec(n.id);
-    return m ? parseInt(m[1]) : 1000 + (n.position?.y ?? 0);
+
+  const exposer = (entree: boolean): { ports: PortDef[]; mene: PortInterne[] } => {
+    const ouverts = avant[entree ? "entrees" : "sorties"], menait = avant[entree ? "mapEntrees" : "mapSorties"];
+    const parRang = new Map<number, { nom: string; type: string; mene: PortInterne }>();
+    const neufs: { y: number; nom: string; type: string; mene: PortInterne }[] = [];
+    for (const f of noeuds) {
+      if (f.data.ficheId !== (entree ? ID_ENTREE_FRONTIERE : ID_SORTIE_FRONTIERE)) continue;
+      const e = aretes.find((a) => (entree ? a.source === f.id && idsReels.has(a.target) : a.target === f.id && idsReels.has(a.source)));
+      if (!e) continue; // frontière non reliée → son port est fermé
+      const noeudInterne = entree ? e.target : e.source;
+      const portIndex = indexPort(entree ? e.targetHandle : e.sourceHandle, 0);
+      const def = getDef(ficheDe(noeudInterne));
+      const port = {
+        nom: (f.data.frontiereNom as string) || "", type: (entree ? def?.entrees : def?.sorties)?.[portIndex]?.type ?? "audio",
+        mene: { noeudInterne, portIndex },
+      };
+      const rang = /^__f[es]-(\d+)$/.exec(f.id);
+      if (rang) parRang.set(parseInt(rang[1]), port); else neufs.push({ ...port, y: f.position?.y ?? 0 });
+    }
+    // UNE FRONTIÈRE AJOUTÉE QUE CTRL+Z RAPPORTE D'UNE VISITE PRÉCÉDENTE retrouve son rang par ce qu'elle nourrit : l'outil,
+    // rouvert depuis, la montrait sous « __fe-i ».
+    for (const { y: _, ...port } of neufs.sort((a, b) => a.y - b.y)) {
+      const connu = menait.findIndex((m, r) => !parRang.has(r)
+        && m.noeudInterne === port.mene.noeudInterne && m.portIndex === port.mene.portIndex);
+      parRang.set(connu >= 0 ? connu : Math.max(ouverts.length, ...[...parRang.keys()].map((r) => r + 1)), port);
+    }
+    const ports: PortDef[] = [], mene: PortInterne[] = [];
+    for (let r = 0; r < Math.max(ouverts.length, ...[...parRang.keys()].map((k) => k + 1)); r++) {
+      const p = parRang.get(r);
+      ports.push(p ? { nom: p.nom || `${entree ? "In" : "Out"} ${r + 1}`, type: p.type }
+        : { ...(ouverts[r] ?? { nom: "", type: "audio" }), requis: false, ferme: true });
+      mene.push(p?.mene ?? NULLE_PART);
+    }
+    return { ports, mene };
   };
-  const parOrdre = (a: NoeudG, b: NoeudG) => ordre(a) - ordre(b);
-  const entreesN = noeuds.filter((n) => n.data.ficheId === ID_ENTREE_FRONTIERE).sort(parOrdre);
-  const sortiesN = noeuds.filter((n) => n.data.ficheId === ID_SORTIE_FRONTIERE).sort(parOrdre);
 
-  const entrees: PortDef[] = [];
-  const mapEntrees: PortInterne[] = [];
-  const sorties: PortDef[] = [];
-  const mapSorties: PortInterne[] = [];
-
-  for (const bn of entreesN) {
-    const e = aretes.find((a) => a.source === bn.id && idsReels.has(a.target));
-    if (!e) continue; // frontière non reliée → ignorée
-    const ti = indexPort(e.targetHandle, 0);
-    const type = getDef(ficheDe(e.target))?.entrees[ti]?.type ?? "audio";
-    entrees.push({ nom: (bn.data.frontiereNom as string) || `In ${entrees.length + 1}`, type });
-    mapEntrees.push({ noeudInterne: e.target, portIndex: ti });
-  }
-  for (const bn of sortiesN) {
-    const e = aretes.find((a) => a.target === bn.id && idsReels.has(a.source));
-    if (!e) continue;
-    const si = indexPort(e.sourceHandle, 0);
-    const type = getDef(ficheDe(e.source))?.sorties[si]?.type ?? "audio";
-    sorties.push({ nom: (bn.data.frontiereNom as string) || `Out ${sorties.length + 1}`, type });
-    mapSorties.push({ noeudInterne: e.source, portIndex: si });
-  }
-
-  const sousNoeuds = reels.map(nettoyerNoeud);
-  const sousAretes = aretes.filter((a) => idsReels.has(a.source) && idsReels.has(a.target)).map((a) => ({ ...a }));
-  return { entrees, sorties, mapEntrees, mapSorties, sousNoeuds, sousAretes };
+  const e = exposer(true), s = exposer(false);
+  return {
+    entrees: e.ports, mapEntrees: e.mene, sorties: s.ports, mapSorties: s.mene,
+    sousNoeuds: reels.map(nettoyerNoeud),
+    sousAretes: aretes.filter((a) => idsReels.has(a.source) && idsReels.has(a.target)).map((a) => ({ ...a })),
+  };
 }

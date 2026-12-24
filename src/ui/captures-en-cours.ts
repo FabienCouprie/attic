@@ -195,19 +195,25 @@ export function commencerCaptureMidi(o: OptionsCaptureMidi): CaptureEnCours {
     arreter: () => (fin ??= conclure(true)),
     abandonner: () => (fin ??= conclure(false)),
   };
+  const clore = (note: number) => {
+    const o2 = ouvertes.get(note);
+    if (!o2) return;
+    closes.push({ note, velocite: o2.velocite, debut: o2.debut, fin: temps() });
+    ouvertes.delete(note);
+    capture.notes = closes.length;
+    prevenir();
+    minuteur ??= setTimeout(() => { minuteur = null; void reecrire(jusquIci()); }, o.delaiEcritureMs ?? TRANCHE_MS);
+  };
   o.entree.onmidimessage = (e) => {
     const [statut, note, velocite] = e.data;
     const type = statut & 0xf0;
     if (type === 0x90 && velocite > 0) {
+      // REPRISE AVANT SON RELÂCHEMENT, LA NOTE PRÉCÉDENTE SE CLÔT ICI : deux canaux, ou deux claviers réunis, tiennent la même
+      // hauteur à la fois, et la seconde frappe effaçait la première de la prise (seconde revue du 2026-12-24).
+      clore(note);
       ouvertes.set(note, { debut: temps(), velocite });
     } else if (type === 0x80 || (type === 0x90 && velocite === 0)) {
-      const o2 = ouvertes.get(note);
-      if (!o2) return;
-      closes.push({ note, velocite: o2.velocite, debut: o2.debut, fin: temps() });
-      ouvertes.delete(note);
-      capture.notes = closes.length;
-      prevenir();
-      minuteur ??= setTimeout(() => { minuteur = null; void reecrire(jusquIci()); }, o.delaiEcritureMs ?? TRANCHE_MS);
+      clore(note);
     }
   };
   poser(capture);

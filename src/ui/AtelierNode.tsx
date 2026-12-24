@@ -333,7 +333,7 @@ export function AtelierNode({ id, data: donneesDuGraphe, selected }: NodeProps<N
   // l'on vient d'éditer revient avec une entrée ou une sortie de plus : le nœud se redessine avec
   // la bonne rangée, mais ReactFlow garde les coordonnées de poignées d'avant, et un câble tiré
   // ensuite se collerait au milieu du bord. Le compte de ports suffit à déclencher la relecture.
-  const compteDePorts = `${def?.entrees.length ?? 0}/${def?.sorties.length ?? 0}`;
+  const compteDePorts = [def?.entrees, def?.sorties].map((ps) => ps?.map((p) => (p.ferme ? "-" : "o")).join("")).join("/");
   useEffect(() => { updateNodeInternals(id); }, [compteDePorts, id, updateNodeInternals]);
 
   // LES SORTIES SUIVENT LA MÊME RÈGLE, et c'est le séparateur de canaux qui l'a demandée : il
