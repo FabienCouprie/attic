@@ -43,7 +43,18 @@ let cached = null;
 /** @param {number} x */
 function sigmoid(x) { return 1 / (1 + Math.exp(-x)); }
 
-/** @param {number} steps */
+/**
+ * Le calendrier des pas, en logSNR de −6,2 à 2,0, borné à 1 au début et à 0 à la fin.
+ *
+ * LA FIN VAUT ZÉRO, COMME DANS LE CALENDRIER DE RÉFÉRENCE (`LogSNRShift` de stable-audio-tools, qui
+ * force `t_original <= 0` à zéro). Laissée à sigmoid(−2) = 0,119, elle faisait re-bruiter de 12 % le
+ * latent après la dernière prédiction du modèle, et c'est ce latent que le décodeur recevait : un
+ * brouhaha de 50 Hz à 2 kHz, le même sous chaque son, à −58 à −65 dBFS en sortie brute, que la mise
+ * au niveau du nœud relevait jusqu'à −25 dBFS. Aucun réglage ne l'effaçait, le nombre d'étapes ne
+ * changeant pas cette fin. Fini à zéro, le plancher des passages calmes descend de 17 à 39 dB.
+ *
+ * @param {number} steps
+ */
 function buildSchedule(steps) {
   const n = steps + 1;
   const arr = new Float32Array(n);
@@ -55,6 +66,7 @@ function buildSchedule(steps) {
     arr[i] = sigmoid(-logsnr);
   }
   arr[0] = 1.0;
+  arr[n - 1] = 0;
   return arr;
 }
 
@@ -514,4 +526,4 @@ async function generate(options) {
   return diffuseAndDecode(sessions, tokenizer, prompt, seconds, T_lat, localAddCond, seed, steps, null);
 }
 
-module.exports = { generate, tokenize };
+module.exports = { generate, tokenize, diffuseAndDecode };
