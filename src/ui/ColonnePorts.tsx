@@ -23,6 +23,8 @@ export interface PortDessine {
   nom: string;
   nomEn?: string;
   type: string;
+  /** Un port retiré d'un outil : son rang reste, lui ne se montre plus. Voir `core/meta.ts`. */
+  ferme?: boolean;
 }
 
 export interface ProprietesColonnePorts {
@@ -56,8 +58,9 @@ export function ColonnePorts(p: ProprietesColonnePorts) {
   const vues = entree ? [] : vuesPourNoeud(p.data.ficheId, "sortie");
   return (
     <div className={`attic-node-ports-col ${entree ? "left" : "right"}${vues.length ? " avec-vues" : ""}`}>
-      {!p.ports.length && <div className="attic-node-port-vide">—</div>}
+      {p.ports.every((port) => port.ferme) && <div className="attic-node-port-vide">—</div>}
       {dessines.map((port, i) => {
+        if (port.ferme) return null;
         const hid = `${prefixe}:${i}`;
         const couleur = p.couleurFlux(port.type);
         const libelleType = registreUI().typeFlux(port.type)?.libelle ?? port.type;

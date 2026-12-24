@@ -37,9 +37,10 @@ export function estMeta(id: string): boolean {
 
 /** Ce qu'on sait dire d'un méta sans son auteur : sa forme. */
 function resumeCalcule(meta: MetaComposant, langue: "fr" | "en"): string {
+  const [entrees, sorties] = [meta.entrees, meta.sorties].map((ports) => ports.filter((p) => !p.ferme).length);
   return langue === "en"
-    ? `Subgraph: ${meta.sousNoeuds.length} node(s), ${meta.entrees.length} input(s), ${meta.sorties.length} output(s).`
-    : `Sous-graphe : ${meta.sousNoeuds.length} nœud(s), ${meta.entrees.length} entrée(s), ${meta.sorties.length} sortie(s).`;
+    ? `Subgraph: ${meta.sousNoeuds.length} node(s), ${entrees} input(s), ${sorties} output(s).`
+    : `Sous-graphe : ${meta.sousNoeuds.length} nœud(s), ${entrees} entrée(s), ${sorties} sortie(s).`;
 }
 
 /**

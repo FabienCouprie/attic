@@ -87,7 +87,7 @@ export function planInsertion(
 }
 
 /** Un port, réduit à ce que l'appariement a besoin d'en connaître. */
-export interface PortDicte { type: string }
+export interface PortDicte { type: string; ferme?: boolean }
 
 /**
  * Les ports d'un nœud, tels que l'appelant les lit dans sa fiche.
@@ -135,7 +135,7 @@ export function premierLienCompatible(
   const entrees = arrivee?.entrees ?? [];
   for (let s = 0; s < sorties.length; s++) {
     for (let e = 0; e < entrees.length; e++) {
-      if (compatibles(sorties[s], entrees[e])) return { sortie: s, entree: e };
+      if (!sorties[s].ferme && !entrees[e].ferme && compatibles(sorties[s], entrees[e])) return { sortie: s, entree: e };
     }
   }
   return null;

@@ -242,6 +242,11 @@ export interface PortDef {
    * liste des réglages effectivement pilotés.
    */
   module?: string;
+  /**
+   * Un port retiré de l'intérieur d'un outil : il garde son rang, que nomment les câbles des autres, et ne se montre plus.
+   * Seul `redériverMeta` en pose : voir `core/meta.ts`.
+   */
+  ferme?: boolean;
 }
 
 /**

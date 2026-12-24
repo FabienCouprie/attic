@@ -214,6 +214,22 @@ describe("une capture MIDI", () => {
     ]);
   });
 
+  it("UNE NOTE REPRISE AVANT SON RELÂCHEMENT RESTE DANS LA PRISE, close là où la suivante commence", async () => {
+    const { c, en, ecrites, avancer } = capture();
+    jouer(en, 0x90, 60, 100);
+    avancer(500);
+    jouer(en, 0x91, 60, 80);
+    avancer(250);
+    jouer(en, 0x80, 60, 0);
+    jouer(en, 0x81, 60, 0);
+    expect(c.notes).toBe(2);
+    await c.arreter();
+    expect(ecrites.at(-1)).toEqual([
+      { note: 60, velocite: 100, debut: 0, fin: 0.5 },
+      { note: 60, velocite: 80, debut: 0.5, fin: 0.75 },
+    ]);
+  });
+
   it("ARRÊTÉE, ELLE REND LE FICHIER DE TOUTES SES NOTES ET SON CHEMIN, et l'entrée se tait", async () => {
     const { c, en, livrees } = capture({ delai: 10_000 });
     jouer(en, 0x90, 60, 100);

@@ -54,8 +54,8 @@ export interface GrapheSansConteneurs {
    * Les conteneurs retirés, avec les arêtes qui les touchaient.
    *
    * DEUX CAS S'Y TROUVENT. Le conteneur purement visuel, qui n'a rien à déplier puisque son contenu
-   * est déjà dans le graphe. Et celui qui se contient lui-même : l'aplatissement s'arrête alors sur
-   * sa garde de boucle et le laisse en place, or le garder trahirait la règle.
+   * est déjà dans le graphe. Et celui qui se contient lui-même : l'aplatissement ne le déplie pas une
+   * seconde fois et le laisse en place, or le garder trahirait la règle.
    *
    * CE QUI N'Y EST PAS : un nœud dont la définition a disparu. Le cœur ne peut pas savoir qu'un
    * identifiant inconnu désignait un conteneur, et le deviner par son préfixe serait le substitut que
@@ -81,8 +81,8 @@ export function grapheSansConteneurs(
   const plat = aplatirGraphe([...noeuds], [...aretes], getMeta);
   const aRetirer = new Set<string>();
   for (const n of plat.noeuds) {
-    // Un méta encore là malgré l'aplatissement se contient lui-même : la garde de boucle a arrêté
-    // son expansion. Un conteneur visuel, lui, n'avait rien à déplier.
+    // Un méta encore là malgré l'aplatissement se contient lui-même, et ne s'y déplie qu'une fois. Un
+    // conteneur visuel, lui, n'avait rien à déplier.
     if (getMeta(n.data.ficheId) || estConteneur(n.data.ficheId)) aRetirer.add(n.id);
   }
   if (aRetirer.size === 0) {

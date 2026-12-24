@@ -32,7 +32,7 @@ export function validerArete(source: any, target: any, edge: Edge | Connection):
   const portT = defT.entrees[ti];
   const typeS = portS?.type;
   const typeT = portT?.type;
-  if (!typeS || !typeT) return false;
+  if (!typeS || !typeT || portS?.ferme || portT?.ferme) return false;
   // LES SOUS-TYPES SONT PASSÉS ICI, ET NULLE PART AILLEURS. Poser une arête est un geste : on peut
   // le refuser sans rien détruire. La validation d'un graphe à l'exécution, elle, appelle la même
   // fonction SANS eux, et accepte donc ce qu'elle a toujours accepté : un graphe enregistré avant
@@ -73,6 +73,8 @@ export function filtrerAretesInvalides(nodes: any[], edges: Edge[], collecteur?:
         rejetees.push(e.id);
         continue;
       }
+      // LE CÂBLE D'UN PORT QUE L'OUTIL A FERMÉ part sans se dire perdu : la personne a retiré ce port (`core/meta.ts`).
+      if (def.sorties[idx].ferme) continue;
     }
 
     if (!targetFrontiere) {
@@ -82,6 +84,7 @@ export function filtrerAretesInvalides(nodes: any[], edges: Edge[], collecteur?:
         rejetees.push(e.id);
         continue;
       }
+      if (def.entrees[idx].ferme) continue;
     }
 
     valides.push(e);

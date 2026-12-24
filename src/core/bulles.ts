@@ -222,14 +222,14 @@ export function portsDeBulle(
       def.entrees.forEach((p: PortDef, i: number) => {
         const cle = `${m.id}#${i}`;
         const garder = traversants ? cleEntrees.has(cle) : !prisEntrees.has(cle);
-        if (!garder) return;
+        if (!garder || p.ferme) return;
         entrees.push({ ...anonyme(p), requis: false });
         mapEntrees.push({ noeudInterne: m.id, portIndex: i });
       });
       def.sorties.forEach((p: PortDef, i: number) => {
         const cle = `${m.id}#${i}`;
         const garder = traversants ? cleSorties.has(cle) : !prisSorties.has(cle);
-        if (!garder) return;
+        if (!garder || p.ferme) return;
         sorties.push(anonyme(p));
         mapSorties.push({ noeudInterne: m.id, portIndex: i });
       });

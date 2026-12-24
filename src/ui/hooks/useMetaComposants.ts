@@ -95,8 +95,8 @@ export function useMetaComposants(o: OptionsMeta) {
     }
     const nouvellesA = o.aretesRef.current.filter((e) => e.source !== cible.id && e.target !== cible.id).slice() as unknown as AreteG[];
     for (const e of o.aretesRef.current) {
-      if (e.target === cible.id) { const m = meta.mapEntrees[indexPort(e.targetHandle)]; if (m) nouvellesA.push({ ...e, id: `${e.id}-dg`, target: prefixe + m.noeudInterne, targetHandle: `in:${m.portIndex}` } as AreteG); }
-      if (e.source === cible.id) { const m = meta.mapSorties[indexPort(e.sourceHandle)]; if (m) nouvellesA.push({ ...e, id: `${e.id}-dg`, source: prefixe + m.noeudInterne, sourceHandle: `out:${m.portIndex}` } as AreteG); }
+      if (e.target === cible.id) { const m = meta.mapEntrees[indexPort(e.targetHandle)]; if (m?.noeudInterne) nouvellesA.push({ ...e, id: `${e.id}-dg`, target: prefixe + m.noeudInterne, targetHandle: `in:${m.portIndex}` } as AreteG); }
+      if (e.source === cible.id) { const m = meta.mapSorties[indexPort(e.sourceHandle)]; if (m?.noeudInterne) nouvellesA.push({ ...e, id: `${e.id}-dg`, source: prefixe + m.noeudInterne, sourceHandle: `out:${m.portIndex}` } as AreteG); }
     }
     for (const se of meta.sousAretes) nouvellesA.push({ ...se, id: prefixe + se.id, source: prefixe + se.source, target: prefixe + se.target });
     o.setNodes(nouveaux as unknown as any[]);
@@ -121,9 +121,11 @@ export function useMetaComposants(o: OptionsMeta) {
     o.setSel(null);
   }, [o]);
 
+  // PENDANT UN FILM DE L'APPLICATION, ON N'ENTRE DANS AUCUN OUTIL ET L'ON N'EN SORT PAS : il repose à sa fin le graphe de son
+  // départ, qui s'écrirait dans l'outil ouvert entre-temps. Ctrl+Z attend de même : voir `ui/graphe-mis-de-cote.ts`.
   const ouvrirMeta = useCallback((metaId: string) => {
     const meta = trouverMeta(metaId);
-    if (!meta) return;
+    if (!meta || grapheMisDeCote()) return;
     sauvegarderContexteCourant();
     montrer(grapheDuNiveau([{ metaId }], o.grapheRacineRef));
     o.setPile((p) => [...p, { metaId, nom: meta.nom, nomEn: meta.nomEn }]);
@@ -131,6 +133,7 @@ export function useMetaComposants(o: OptionsMeta) {
 
   // Remonte le fil d'Ariane à un niveau donné (-1 = racine).
   const remonterA = useCallback((niveauCible: number) => {
+    if (grapheMisDeCote()) return;
     sauvegarderContexteCourant();
     const nouvellePile = o.pileRef.current.slice(0, niveauCible + 1);
     montrer(grapheDuNiveau(nouvellePile, o.grapheRacineRef));
