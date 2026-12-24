@@ -5,6 +5,7 @@
 
 import { poserParam } from "./automation";
 import { valeurMax } from "./courbe";
+import { Q_BUTTERWORTH_DB } from "./egaliseur-parametrique";
 
 const FENETRES_PUISSANCE_2 = [64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536];
 
@@ -114,10 +115,16 @@ export async function appliquerDelay(
     poserParam(delai.delayTime, tempsMs, duree, versSec);
     const fb = offline.createGain(); poserParam(fb.gain, feedbackPct, duree, versFeedback);
     const flt = offline.createBiquadFilter(); flt.type = "lowpass"; flt.frequency.value = 8000;
+    // LE FILTRE QUI TOURNE DANS LA BOUCLE N'AMPLIFIE RIEN, et n'est donc pas celui qui s'entend. Le Q d'un passe-bas
+    // vaut 1 dB s'il n'est pas réglé : sa bosse, 1,96 dB vers 6,2 kHz, repassait à chaque tour, et la boucle gagnait
+    // dès 80 % de réinjection. Mesuré sur une seconde de bruit : à 95 %, la queue montait à 7 498 en seize secondes.
+    // En Butterworth, son gain ne dépasse 1 nulle part. La première répétition garde son timbre, au bit près.
+    const dansLaBoucle = offline.createBiquadFilter(); dansLaBoucle.type = "lowpass"; dansLaBoucle.frequency.value = 8000;
+    dansLaBoucle.Q.value = Q_BUTTERWORTH_DB;
     const wet = offline.createGain(); poserParam(wet.gain, mixPct, duree, versGain);
     splitter.connect(delai, chan, 0);
-    delai.connect(flt).connect(fb).connect(delai);
-    flt.connect(wet).connect(merger, 0, chan);
+    delai.connect(dansLaBoucle).connect(fb).connect(delai);
+    delai.connect(flt).connect(wet).connect(merger, 0, chan);
   }
 
   faireCanal(0, tempsGaucheMs);

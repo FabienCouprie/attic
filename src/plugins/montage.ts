@@ -498,6 +498,9 @@ export const fiches: FicheAudio[] = ([
         const f = Math.min(a.length, Math.ceil((zone.debut + zone.duree) * sr));
         return sum + Math.max(0, f - d);
       }, 0);
+      // UNE ZONE PEUT COMMENCER APRÈS LA FIN DU SON : tracée sur un son plus long, ou traînée jusqu'au bord. Un tampon de
+      // zéro échantillon ne se crée pas, et le nœud tombait sur « Invalid length: 0 ».
+      if (totalSamples === 0) return { valeurs: [null, null], message: traduire("msg.zones_apres_la_fin", dureeTotale.toFixed(2)) };
       const resultat = new AudioBuffer({ numberOfChannels: a.numberOfChannels, length: totalSamples, sampleRate: sr });
       const extractedZones: any[] = [];
       let offset = 0;

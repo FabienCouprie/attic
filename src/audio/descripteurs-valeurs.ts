@@ -67,6 +67,19 @@ export function valeursCentroideHz(mono: Float32Array, sr: number, options: Opti
   return extraireValeursMeyda(mono, sr, "spectralCentroid", options).map((v) => v * facteurHz);
 }
 
+/**
+ * Le rang de la plus grande valeur, la première s'il y en a plusieurs.
+ *
+ * UNE BOUCLE, ET NON `Math.max(...valeurs)` : au-delà de 125 000 valeurs environ, l'étalement déborde la pile. Au pas le
+ * plus fin de l'analyse, 64 échantillons, un son de trois minutes y suffisait, et le nœud tombait sur « Maximum call stack
+ * size exceeded ». Relevé par la revue du 2026-12-24.
+ */
+export function rangDuPlusGrand(valeurs: readonly number[]): number {
+  let rang = 0;
+  for (let i = 1; i < valeurs.length; i++) if (valeurs[i] > valeurs[rang]) rang = i;
+  return rang;
+}
+
 export function agregerValeurs(
   valeurs: number[],
   aggregation: OptionsCentroidSpectral["aggregation"] = "moyenne",
@@ -79,7 +92,7 @@ export function agregerValeurs(
       return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
     }
     case "maximum":
-      return Math.max(...valeurs);
+      return valeurs[rangDuPlusGrand(valeurs)];
     case "moyenne":
     default:
       return valeurs.reduce((a, b) => a + b, 0) / valeurs.length;

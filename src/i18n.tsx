@@ -1878,6 +1878,7 @@ const DICO_RUNTIME: Record<string, Record<Langue, string>> = {
   "msg.var_0_var_1_s_var_2_s": { fr: "{__VAR_0__} × {__VAR_1__}s = {__VAR_2__}s", en: "{__VAR_0__} × {__VAR_1__}s = {__VAR_2__}s" },
   "msg.aucune_zone_re_ue_branchez_le_s_lecteur_multi_zones": { fr: "Aucune zone reçue — branchez le sélecteur multi-zones.", en: "No zone received — connect the multi-zone selector." },
   "msg.aucune_zone_extraite": { fr: "Aucune zone à extraire.", en: "No zone to extract." },
+  "msg.zones_apres_la_fin": { fr: "Aucune zone dans le son : elles commencent toutes après sa fin, à {__VAR_0__}s.", en: "No zone inside the sound: they all start after it ends, at {__VAR_0__}s." },
   "msg.var_0_zones_rabout_es_var_1_s": { fr: "{__VAR_0__} zone(s) raboutée(s) · {__VAR_1__}s", en: "{__VAR_0__} zone(s) joined · {__VAR_1__}s" },
   "msg.aucun_prompt_param_tre_ou_entr_e_texte": { fr: "Aucun prompt (paramètre ou entrée texte).", en: "No prompt (parameter or text input)." },
   "msg.ollama_var_0": { fr: "Ollama : {__VAR_0__}", en: "Ollama: {__VAR_0__}" },

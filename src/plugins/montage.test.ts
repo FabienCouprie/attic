@@ -106,6 +106,19 @@ describe("montage plugin", () => {
     expect(d[d.length - 1]).toBe(1);
   });
 
+  // Une sélection traînée jusqu'au bord droit, ou des zones gardées d'un son plus long : la zone commence où le son finit.
+  it("Extraire zones : DES ZONES HORS DU SON SE DISENT, au lieu de faire tomber le nœud", async () => {
+    const f = registre.trouverDef("extraire-zones-selecteur")!;
+    const audio = makeBuffer(SR);
+    const dehors = await f.executer(ctxExtraire(audio, [{ debut: 1, duree: 0.5 }, { debut: 4, duree: 1 }], "selected") as any);
+    expect(dehors.valeurs).toEqual([null, null]);
+    expect(dehors.message).toBe("Aucune zone dans le son : elles commencent toutes après sa fin, à 1.00s.");
+    // CELLE QUI DÉPASSE EST COUPÉE À LA FIN DU SON, et celle du dedans reste entière.
+    const res = await f.executer(ctxExtraire(audio, [{ debut: 0.1, duree: 0.1 }, { debut: 0.9, duree: 5 }, { debut: 2, duree: 1 }], "selected") as any);
+    expect((res.valeurs[0] as AudioBuffer).length).toBe(600);
+    expect(res.valeurs[1]).toHaveLength(2);
+  });
+
   it("Extraire zones : retourne une erreur si aucune zone n'est connectée", async () => {
     const f = registre.trouverDef("extraire-zones-selecteur")!;
     const audio = makeBuffer(SR);
