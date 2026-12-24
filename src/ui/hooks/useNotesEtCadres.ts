@@ -17,9 +17,11 @@ export interface OptionsNotesEtCadres {
   rfInstanceRef: MutableRefObject<any>;
   setNodes: Dispatch<SetStateAction<any[]>>;
   setSel: (n: null) => void;
+  /** L'instantané que Ctrl+Z rendra : une note et un cadre s'annulent comme tout nœud posé. */
+  pushHistorique: () => void;
 }
 
-export function useNotesEtCadres({ noeudsRef, rfInstanceRef, setNodes, setSel }: OptionsNotesEtCadres) {
+export function useNotesEtCadres({ noeudsRef, rfInstanceRef, setNodes, setSel, pushHistorique }: OptionsNotesEtCadres) {
   // Placement des éléments décoratifs (note / cadre) : après un clic sur la barre
   // d'outils, le prochain clic sur le canevas pose l'élément à l'endroit cliqué.
   const [pendingAdd, setPendingAdd] = useState<null | "comment" | "frame">(null);
@@ -76,6 +78,9 @@ export function useNotesEtCadres({ noeudsRef, rfInstanceRef, setNodes, setSel }:
       // Même correctif qu'au dépôt : des coordonnées client, sans retirer l'enveloppe.
       const position = rfInstanceRef.current.screenToFlowPosition({ x: e.clientX, y: e.clientY });
       setPendingAdd(null);
+      // Sans lui, Ctrl+Z emportait la note AVEC l'action d'avant : le canevas revenait à l'instantané
+      // précédent, que rien n'avait pris depuis. Relevé par la revue du 2026-12-24.
+      pushHistorique();
       if (type === "comment") {
         creerCommentaire(position);
       } else {
@@ -84,7 +89,7 @@ export function useNotesEtCadres({ noeudsRef, rfInstanceRef, setNodes, setSel }:
       return;
     }
     setSel(null);
-  }, [creerCommentaire, creerCadre]);
+  }, [creerCommentaire, creerCadre, pushHistorique]);
 
   // Échap annule un placement de note/cadre en attente.
   useEffect(() => {

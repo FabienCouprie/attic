@@ -14,9 +14,9 @@
 // `ui/fenetres-partagees.ts`.
 import { useCallback, useEffect, useRef } from "react";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
-import { surChangementMetas, supprimerMeta, trouverMeta, appliquerNodeInstalleDistant } from "../../core";
+import { surChangementMetas, supprimerMeta, tousLesMetas, trouverMeta, appliquerNodeInstalleDistant, type MetaComposant } from "../../core";
 import { appliquerMetaDistant, sauvegarderMeta } from "../metasLocaux";
-import { demanderEmploi, metaEmploye, repondreEmploi } from "../fenetres-partagees";
+import { demanderEmploi, emploisCaches, metaEmploye, repondreEmploi } from "../fenetres-partagees";
 import { alerter, demander } from "../boite-attic";
 
 type Noeud = { id: string; data: Record<string, unknown> };
@@ -27,11 +27,22 @@ export interface OptionsFenetresPartagees {
   pileRef: MutableRefObject<{ metaId: string }[]>;
   setNodes: Dispatch<SetStateAction<any[]>>;
   setPluginsVersion: Dispatch<SetStateAction<number>>;
-  pushHistorique: () => void;
+  /** L'instantané que Ctrl+Z rendra, avec les outils que l'action retire du catalogue. */
+  pushHistorique: (contexte: undefined, metas: readonly MetaComposant[]) => void;
   supprimerNoeud: (ids: string[]) => void;
   t: (cle: string) => string;
   lang: string;
 }
+
+/**
+ * Les nœuds de l'atelier pendant qu'on est dans un outil, et rien dans l'atelier lui-même.
+ *
+ * LE GRAPHE RACINE NE COMPTE QU'À L'INTÉRIEUR D'UN MÉTA. À la racine, `grapheRacineRef` garde l'instantané
+ * pris au dernier passage du journal : un nœud supprimé depuis y est encore, et la fenêtre se disait
+ * employer un méta qu'elle venait de retirer de son graphe. Vu dans l'épreuve.
+ */
+const atelierMisDeCote = (racine: OptionsFenetresPartagees["grapheRacineRef"], pile: OptionsFenetresPartagees["pileRef"]) =>
+  (pile.current.length > 0 ? racine.current?.nodes : null);
 
 export function useFenetresPartagees(o: OptionsFenetresPartagees) {
   const oRef = useRef(o);
@@ -44,11 +55,7 @@ export function useFenetresPartagees(o: OptionsFenetresPartagees) {
 
   const estEmployeIci = useCallback((id: string) => {
     const { noeudsRef, grapheRacineRef, pileRef } = oRef.current;
-    // LE GRAPHE RACINE NE COMPTE QU'À L'INTÉRIEUR D'UN MÉTA. À la racine, `grapheRacineRef` garde
-    // l'instantané pris au dernier passage du journal : un nœud supprimé depuis y est encore, et la
-    // fenêtre se disait employer un méta qu'elle venait de retirer de son graphe. Vu dans l'épreuve.
-    const racine = pileRef.current.length > 0 ? grapheRacineRef.current?.nodes : null;
-    return metaEmploye(id, [noeudsRef.current, racine], pileRef.current);
+    return metaEmploye(id, [noeudsRef.current, atelierMisDeCote(grapheRacineRef, pileRef)], pileRef.current);
   }, []);
 
   // Persistance des méta-composants : chacun sous sa clé, à chacun de ses changements (création,
@@ -82,10 +89,18 @@ export function useFenetresPartagees(o: OptionsFenetresPartagees) {
 
   useEffect(() => repondreEmploi(estEmployeIci), [estEmployeIci]);
 
-  /** Retire un méta du catalogue, SAUF s'il est employé dans une autre fenêtre. */
+  /** Retire un méta du catalogue, SAUF s'il est employé là où le canevas ne le montre pas, ici ou dans une autre fenêtre. */
   const supprimerMetaDuCatalogue = useCallback(async (id: string) => {
-    const { t, noeudsRef, pushHistorique, supprimerNoeud } = oRef.current;
+    const { t, noeudsRef, grapheRacineRef, pileRef, pushHistorique, supprimerNoeud } = oRef.current;
     const nom = nomDe(id);
+    // CE QU'ON NE VOIT PAS PARTIR NE PART PAS : le refus dit où l'outil est employé. Voir `emploisCaches`.
+    const caches = emploisCaches(id, atelierMisDeCote(grapheRacineRef, pileRef), pileRef.current, tousLesMetas());
+    if (caches.length > 0) {
+      const lieux = caches.map((c) => (c.lieu === "outil" ? t("meta.lieuOutil").replace("{outil}", nomDe(c.outil.id))
+        : t(c.lieu === "ouvert" ? "meta.lieuOuvert" : "meta.lieuAtelier"))).join(", ");
+      void alerter(t("meta.employeIci").replace("{nom}", nom).replace("{lieux}", lieux));
+      return;
+    }
     const ailleurs = await demanderEmploi(id);
     if (ailleurs > 0) {
       void alerter(t("meta.employeAilleurs").replace("{nom}", nom).replace("{nb}", String(ailleurs)));
@@ -94,8 +109,11 @@ export function useFenetresPartagees(o: OptionsFenetresPartagees) {
     if (!(await demander(t("meta.confirmSupprimerCatalogue").replace("{nom}", nom)))) return;
     // Retire aussi ses instances éventuelles du graphe courant (sinon nœuds orphelins).
     const aRetirer = noeudsRef.current.filter((n) => n.data.ficheId === id).map((n) => n.id);
+    // L'INSTANTANÉ EMPORTE L'OUTIL, pris avant qu'il ne quitte le catalogue : Ctrl+Z rendait ses nœuds sans
+    // lui, orphelins à leur tour. Relevé par la revue du 2026-12-24.
+    const outil = trouverMeta(id);
+    pushHistorique(undefined, outil ? [outil] : []);
     supprimerMeta(id);
-    pushHistorique();
     supprimerNoeud(aRetirer);
   }, []);
 

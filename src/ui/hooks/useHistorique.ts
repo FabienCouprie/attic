@@ -10,38 +10,43 @@
 // LE RÉTABLISSEMENT, demandé par Fabien le 2026-11-10 : la seconde pile. Annuler et rétablir posent
 // une entrée de la même façon, gestionnaires rattachés, navigation et fichier rendus, ce qu'elle change
 // remis à zéro, résultats des nœuds abandonnés oubliés ; ils ne diffèrent que par la pile qu'ils vident.
+//
+// UNE ACTION SE DÉFAIT LÀ OÙ ELLE A ÉTÉ FAITE, dans l'atelier ou dans un outil : voir `rejoindre`.
 import { useCallback, useRef } from "react";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import type { EnvoiDuCache } from "../moteur";
 import type { Edge } from "@xyflow/react";
 
+import { enregistrerMeta, trouverMeta, type MetaComposant } from "../../core";
 import { useI18n } from "../../i18n";
 import {
   annuler, ceQueChangeLaPose, instantane, noterAction, pilesVides, retablir,
   type ContexteHistorique, type EntreeHistorique, type PilesHistorique,
 } from "../historique";
+import { grapheMisDeCote } from "../graphe-mis-de-cote";
+import { grapheDuNiveau, memeNiveau, rangerLeNiveau, type GrapheDeNiveau, type NiveauDeMeta } from "../niveaux-de-meta";
 import { idsDe, oublierNoeuds } from "../oubli-noeuds";
 import { urlsDUnFige } from "../urls-medias";
 import { budgetCourant } from "../budget-memoire";
 import { demander } from "../boite-attic";
 import { useBalayageDesUrls, useRacineDesUrls } from "./useUrlsMedias";
 
-type Niveau = { metaId: string; nom: string; nomEn?: string };
-type GrapheRacine = { nodes: any[]; edges: Edge[] } | null;
+/** Ce que le canevas montre, et à quel niveau : ce qu'un pas de l'historique remplace. */
+interface Affiche extends GrapheDeNiveau { niveau: NiveauDeMeta[] }
 
 export interface OptionsHistorique {
   noeudsRef: MutableRefObject<any[]>;
   aretesRef: MutableRefObject<Edge[]>;
-  grapheRacineRef: MutableRefObject<GrapheRacine>;
+  grapheRacineRef: MutableRefObject<GrapheDeNiveau | null>;
   envoyer: EnvoiDuCache;
   /** La remise à zéro de ce qu'une entrée posée change : `reinitialiserApresHistorique` de `useRemiseAZero`. */
   remettreAZero: (ids: ReadonlySet<string>) => void;
   setNodes: Dispatch<SetStateAction<any[]>>;
   setEdges: Dispatch<SetStateAction<Edge[]>>;
-  setPile: Dispatch<SetStateAction<Niveau[]>>;
+  setPile: Dispatch<SetStateAction<NiveauDeMeta[]>>;
   setSel: (n: null) => void;
   setCurrentFilePath: Dispatch<SetStateAction<string | null>>;
-  pile: Niveau[];
+  pile: NiveauDeMeta[];
   currentFilePath: string | null;
   /** Les nœuds de l'état : leur changement déclenche le balayage des URL de médias. */
   nodes: readonly unknown[];
@@ -80,25 +85,52 @@ export function useHistorique({
   // canevas. La copie garde les fichiers chargés par référence (voir ui/historique.ts).
   // LA PROFONDEUR SUIT LE BUDGET MÉMOIRE (pièce C2) : 50 sur une machine courante, chaque état tenant
   // les adresses de ses médias. Lue à chaque action, elle vaut dès que la configuration est reçue.
-  const pushHistorique = useCallback((contexte?: ContexteHistorique<any, any>) => {
-    noterAction(pilesRef.current, instantane(noeudsRef.current, aretesRef.current, contexte), budgetCourant().profondeurHistorique);
+  // CHAQUE INSTANTANÉ DIT SON NIVEAU, et `metas` les outils que l'action retire du catalogue.
+  const pushHistorique = useCallback((contexte?: ContexteHistorique<any, any>, metas?: readonly MetaComposant[]) => {
+    const suite = { niveau: pileRef.current, ...(metas ? { metas } : {}) };
+    noterAction(pilesRef.current, instantane(noeudsRef.current, aretesRef.current, contexte, suite), budgetCourant().profondeurHistorique);
   }, []);
 
-  /** L'état à l'écran, que la pile d'en face rendra. */
-  const etatCourant = useCallback((avecContexte: boolean) => instantane(noeudsRef.current, aretesRef.current,
-    avecContexte ? { pile: pileRef.current, racine: grapheRacineRef.current, cheminFichier: cheminRef.current } : undefined), []);
+  /**
+   * Va au niveau de méta d'où vient cette entrée, et rend ce que le canevas y montre ; `null` si l'on ne
+   * peut plus s'y rendre, un outil ayant quitté le catalogue depuis.
+   *
+   * L'ENTRÉE NE SE POSE JAMAIS SUR LE GRAPHE D'UN AUTRE NIVEAU. On a pu ouvrir un outil, ou en sortir, depuis
+   * l'action : le canevas montre alors un autre graphe, que l'entrée remplacerait sous la navigation en
+   * place. Relevé par la revue du 2026-12-24 : l'atelier s'écrivait ainsi dans l'outil, au battement suivant
+   * ou en en sortant, et son contenu était perdu. Ce que le canevas montre se range donc d'abord, comme par
+   * le double-clic et le fil d'Ariane, puis le graphe du niveau de l'entrée est repris ; c'est lui que le
+   * pas compare, photographie pour l'autre pile, et remplace.
+   *
+   * UNE ENTRÉE QUI PORTE SON CONTEXTE S'Y REND D'ELLE-MÊME, avec l'atelier et le fichier qu'elle rend.
+   */
+  const rejoindre = useCallback((entree: EntreeHistorique<any, any>): Affiche | null => {
+    const ici = { nodes: noeudsRef.current, edges: aretesRef.current, niveau: pileRef.current };
+    const niveau = [...(entree.contexte?.pile ?? entree.niveau ?? ici.niveau)];
+    if (memeNiveau(niveau, ici.niveau)) return ici;
+    rangerLeNiveau(ici.niveau, ici, grapheRacineRef);
+    if (entree.contexte) return ici;
+    const la = grapheDuNiveau(niveau, grapheRacineRef);
+    if (!la) return null;
+    // LES RÉFÉRENCES SUIVENT TOUT DE SUITE : la remise à zéro qui vient lit le graphe par elles.
+    noeudsRef.current = la.nodes;
+    aretesRef.current = la.edges;
+    pileRef.current = niveau;
+    setPile(niveau);
+    envoyer({ genre: "oublier", ids: "tout" });
+    return { ...la, niveau };
+  }, [setPile, envoyer]);
 
-  /** Pose une entrée de l'une ou l'autre pile. */
-  const poser = useCallback((prev: EntreeHistorique<any, any>) => {
-    // CE QUE L'ENTRÉE CHANGE SE LIT AVANT DE LA POSER, sur le graphe à l'écran : voir
-    // `ceQueChangeLaPose`. Une entrée qui change de niveau de méta ne se compare pas au canevas
-    // qu'elle remplace, qui montre un autre graphe : elle seule abandonne encore le graphe entier.
-    const pileRendue = prev.contexte?.pile ?? pileRef.current;
-    const memeNiveau = pileRendue.length === pileRef.current.length
-      && pileRendue.every((niveau, i) => niveau.metaId === pileRef.current[i].metaId);
-    const touches = memeNiveau
-      ? ceQueChangeLaPose({ nodes: noeudsRef.current, edges: aretesRef.current }, prev)
-      : null;
+  /** Pose une entrée de l'une ou l'autre pile à la place de ce que le canevas montre. */
+  const poser = useCallback((prev: EntreeHistorique<any, any>, ici: Affiche) => {
+    // CE QUE L'ENTRÉE CHANGE SE LIT AVANT DE LA POSER, sur le graphe qu'elle remplace : voir
+    // `ceQueChangeLaPose`. Une entrée dont le contexte change de niveau de méta ne se compare pas au
+    // canevas, qui montre un autre graphe : elle seule abandonne encore le graphe entier.
+    const niveau = prev.contexte?.pile ?? ici.niveau;
+    const touches = memeNiveau(niveau, ici.niveau) ? ceQueChangeLaPose(ici, prev) : null;
+    // LES OUTILS QUE L'ACTION AVAIT RETIRÉS DU CATALOGUE Y REVIENNENT AVANT LEURS NŒUDS, sans quoi ceux-ci
+    // reparaîtraient sous un identifiant brut, sans un port.
+    for (const m of prev.metas ?? []) if (!trouverMeta(m.id)) enregistrerMeta(m);
     setNodes(prev.nodes.map((n: any) => ({ ...n, data: { ...n.data } })));
     setEdges(prev.edges);
     if (prev.contexte) {
@@ -121,23 +153,37 @@ export function useHistorique({
     // CE QUE L'ANNULATION ABANDONNE S'OUBLIE AUSSI. Les résultats et les statuts vivent hors du
     // tableau des nœuds, et remettre un graphe d'avant les laissait en place : un nœud du graphe
     // annulé gardait son entrée, qu'un nœud neuf portant le même identifiant retrouvait ensuite.
-    // Voir `ui/oubli-noeuds.ts`.
-    oublierNoeuds([...idsDe(prev.nodes), ...idsDe(prev.contexte?.racine?.nodes)]);
-  }, [setNodes, setEdges, remettreAZero]);
+    // Voir `ui/oubli-noeuds.ts`. DANS UN OUTIL, L'ATELIER MIS DE CÔTÉ GARDE LES SIENS : seule une entrée
+    // qui portait son contexte le comptait, et tout autre Ctrl+Z les effaçait.
+    oublierNoeuds([...idsDe(prev.nodes), ...(niveau.length > 0 ? idsDe(grapheRacineRef.current?.nodes) : [])]);
+  }, [setNodes, setEdges, setPile, remettreAZero]);
+
+  /**
+   * Un pas dans l'historique : `pile` est celle dont l'entrée sort, `prendre` ce qui l'en sort.
+   *
+   * PENDANT UN FILM DE L'APPLICATION, RIEN NE SE DÉFAIT : le canevas est son décor, et il repose à la fin
+   * le graphe de son départ. Le pas serait perdu, et un changement de niveau lui ferait reposer l'atelier
+   * dans un outil. Voir `ui/graphe-mis-de-cote.ts`.
+   */
+  const faireUnPas = useCallback((pile: "annulation" | "retablissement", prendre: typeof annuler) => {
+    if (grapheMisDeCote()) return;
+    const entrees = pilesRef.current[pile];
+    let ici: Affiche | null = null;
+    // UNE ENTRÉE DONT LE NIVEAU N'EXISTE PLUS SE JETTE, et la suivante répond à sa place.
+    while (entrees.length > 0 && !(ici = rejoindre(entrees[entrees.length - 1]))) entrees.pop();
+    if (!ici) return;
+    const { nodes: noeuds, edges: aretes, niveau } = ici;
+    const entree = prendre<any, any>(pilesRef.current, (avecContexte) => instantane(noeuds, aretes,
+      avecContexte ? { pile: niveau, racine: grapheRacineRef.current, cheminFichier: cheminRef.current } : undefined, { niveau }));
+    if (entree) poser(entree, ici);
+  }, [rejoindre, poser]);
 
   // LES GESTES NE SE RÉ-ATTACHENT PLUS. Un instantané perdait ceux que les nœuds portaient, et l'on
   // les recopiait sur chaque nœud rendu, faute de quoi ses boutons restaient sans effet ; Ctrl+Z
   // attendait donc qu'ils existent pour poser quoi que ce soit. Ils viennent désormais du contexte de
   // `ui/gestes-noeud.ts`, et un nœud rendu les a d'office.
-  const undo = useCallback(() => {
-    const prev = annuler(pilesRef.current, etatCourant);
-    if (prev) poser(prev);
-  }, [etatCourant, poser]);
-
-  const redo = useCallback(() => {
-    const suivant = retablir(pilesRef.current, etatCourant);
-    if (suivant) poser(suivant);
-  }, [etatCourant, poser]);
+  const undo = useCallback(() => faireUnPas("annulation", annuler), [faireUnPas]);
+  const redo = useCallback(() => faireUnPas("retablissement", retablir), [faireUnPas]);
 
   // Un seul onglet wf-1. Le bouton × vide le canevas — et Ctrl+Z le rend.
   //
