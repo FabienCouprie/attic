@@ -56,7 +56,6 @@
 // vivre dans les bandes de la source pour etre reconnue.
 
 import { fft } from "./fft";
-import { valeurA } from "./courbe";
 import { TAILLE_FFT, SAUT_FFT, creerFenetreHann } from "./commun";
 
 export function dererverberer(
@@ -158,74 +157,6 @@ export function dererverberer(
 
 
 
-/**
- * LE SEUIL DE DÉTECTION ACCEPTE UNE COURBE, et la médiane qui lui sert de référence reste globale.
- * Le seuil est un multiple de cette médiane, comparé à la dérivée en chaque point : le moduler resserre
- * ou relâche la détection au fil du son, sur un passage abîmé plutôt que sur tout le fichier.
- */
-export function supprimerClics(
-  buffer: AudioBuffer,
-  seuil: number | Float32Array,
-  fenetreMs: number,
-): AudioBuffer {
-  const fenetre = Math.max(1, Math.round((fenetreMs / 1000) * buffer.sampleRate));
-  const resultat = new AudioBuffer({
-    numberOfChannels: buffer.numberOfChannels,
-    length: buffer.length,
-    sampleRate: buffer.sampleRate,
-  });
-
-  for (let c = 0; c < buffer.numberOfChannels; c++) {
-    const entree = buffer.getChannelData(c);
-    const sortie = resultat.getChannelData(c);
-    const n = entree.length;
-
-    // Dérivée première absolue
-    const diff = new Float32Array(n);
-    let somme = 0;
-    for (let i = 1; i < n; i++) {
-      diff[i] = Math.abs(entree[i] - entree[i - 1]);
-      somme += diff[i];
-    }
-    const mediane = somme / n;
-
-    // Marquage : seuil est un multiple de la médiane (seuil > 1 = moins sensible)
-    const marque = new Uint8Array(n);
-    for (let i = 1; i < n; i++) {
-      if (diff[i] > valeurA(seuil, i) * mediane) {
-        const debut = Math.max(0, i - fenetre);
-        const fin = Math.min(n - 1, i + fenetre);
-        for (let j = debut; j <= fin; j++) marque[j] = 1;
-      }
-    }
-
-    // Correction par interpolation cosinusoïdale sur chaque zone marquée
-    let i = 0;
-    while (i < n) {
-      if (marque[i]) {
-        const debut = i;
-        while (i < n && marque[i]) i++;
-        const fin = i - 1;
-        const avant = Math.max(0, debut - 1);
-        const apres = Math.min(n - 1, fin + 1);
-        const longueur = apres - avant;
-        if (longueur < 2) { i++; continue; }
-        const valAvant = entree[avant];
-        const valApres = entree[apres];
-        for (let j = avant; j <= apres; j++) {
-          const t = (j - avant) / longueur;
-          const poids = 0.5 * (1 - Math.cos(Math.PI * t));
-          sortie[j] = valAvant * (1 - poids) + valApres * poids;
-        }
-      } else {
-        sortie[i] = entree[i];
-        i++;
-      }
-    }
-  }
-
-  return resultat;
-}
 
 // --- Boîte à rythmes (synthèse percussive) ----------------------------------
 

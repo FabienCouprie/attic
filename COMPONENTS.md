@@ -4183,7 +4183,7 @@ Denoises speech with GTCRN, a 344 kB learned model (Xiaobin-Rong/gtcrn, MIT lice
 
 *Click detection and removal.*
 
-Detects brief clicks and crackles and replaces them with an interpolation of the neighbouring signal.
+Finds brief clicks and crackles where the signal stops being predictable: an autoregressive model predicts each sample from the ones before it, and a prediction error above « Threshold » times the usual level around it marks a click. The passage is then replaced by an autoregressive interpolation of the neighbouring signal, provided the click exceeds the expected error of that interpolation. A note attack, after which the sound stays loud, is left intact, and so is an event longer than « Window ». Each channel is processed on its own.
 
 | Port | Name | Type | |
 |---|---|---|---|
@@ -4193,8 +4193,8 @@ Detects brief clicks and crackles and replaces them with an interpolation of the
 
 | Parameter | Type | Default | Values | Description |
 |---|---|---|---|---|
-| Threshold | number | 5 × | 1 – 50 ×, step 1 | Detection sensitivity (multiple of median derivative). Higher = less sensitive (only big clicks). Lower = more sensitive. |
-| Window | number | 5 ms |  | Replacement window width. |
+| Threshold | number | 5 × | 1 – 50 ×, step 1 | Detection sensitivity, in multiples of the level the prediction error usually reaches around each instant: the median of neighbouring maxima, taken on the louder side. Lower finds fainter clicks; higher finds only the strongest. A curve connected to the Modulation input varies the sensitivity along the sound. |
+| Window | number | 5 ms |  | Longest duration of a click. A longer event is left as it is. |
 | Modulation min | slider | 1 × | 1 – 50 ×, step 1 | Value of « Threshold » that a connected curve's zero means. With no curve, this setting does nothing. |
 | Modulation max | slider | 50 × | 1 – 50 ×, step 1 | Value of « Threshold » that the curve's one means. With no curve, this setting does nothing. |
 
