@@ -41,6 +41,11 @@ export interface GestesNoeud {
   onChargerIR: (id: string, fichier: File) => void;
   onChargerPatchPd: (id: string, fichier: File) => void;
   onChargerModele: (id: string, fichier: File) => void;
+  /**
+   * Un fichier qu'une vue a choisi elle-même, champs compris : le cache du nœud est purgé, et son aval repart en
+   * attente. Une vue qui les écrivait par `setNodes` ne changeait rien au run suivant : voir `poserFichierLocal`.
+   */
+  onPoserFichierLocal: (id: string, champs: Record<string, unknown>) => void;
   /** Le nœud oublie son fichier de ce genre, son nom et son chemin : voir `retirerFichier`. */
   onRetirerFichier: (id: string, genre: string) => void;
   /** Une prise rendue ; `ecrite`, le chemin où elle est déjà tout entière, écrite au fil. */

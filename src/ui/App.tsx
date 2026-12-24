@@ -274,7 +274,7 @@ function Atelier() {
   const { supprimerMetaDuCatalogue } = useFenetresPartagees({
     noeudsRef, grapheRacineRef, pileRef, setNodes, setPluginsVersion, pushHistorique, supprimerNoeud, t, lang });
 
-  const { chargerMedia, changerEnregistrement, changerCaptureMidi, ouvrirUnePrise, chargerIR, chargerPatchPd, chargerModele, retirerFichier } =
+  const { chargerMedia, changerEnregistrement, changerCaptureMidi, ouvrirUnePrise, chargerIR, chargerPatchPd, chargerModele, retirerFichier, poserFichierLocal } =
     useChargementMedias({ envoyer, setNodes, reinitialiserNoeud, repertoire });
   // UNE PRISE DONT LE NŒUD A QUITTÉ LE GRAPHE EST ABANDONNÉE : rien ne la montrerait plus, et le micro
   // resterait ouvert. Changer de niveau de méta n'en abandonne aucune. Voir `captures-en-cours.ts`.
@@ -320,10 +320,10 @@ function Atelier() {
     onChangerNomFichier: (nid: string, nom: string) => setNodes((nds2) => nds2.map((n) => n.id === nid ? { ...n, data: { ...n.data, nomFichier: nom } } : n)),
     onChargerIR: chargerIR,
     onChargerPatchPd: chargerPatchPd,
-    onChargerModele: chargerModele, onRetirerFichier: retirerFichier, onChangerCaptureMidi: changerCaptureMidi,
+    onChargerModele: chargerModele, onRetirerFichier: retirerFichier, onPoserFichierLocal: poserFichierLocal, onChangerCaptureMidi: changerCaptureMidi,
     onOuvrirPrise: ouvrirUnePrise,
   }), [setNodes, setEdges, reinitialiserNoeud, changerZones, supprimerNoeud, pushHistorique, lancerRef, perimerEtRelancer,
-    chargerMedia, changerEnregistrement, chargerIR, chargerPatchPd, chargerModele, retirerFichier, changerCaptureMidi, ouvrirUnePrise]);
+    chargerMedia, changerEnregistrement, chargerIR, chargerPatchPd, chargerModele, retirerFichier, poserFichierLocal, changerCaptureMidi, ouvrirUnePrise]);
   callbacksNoeudRef.current = callbacksNoeud;
   // LES MÊMES GESTES, FOURNIS PAR UN CONTEXTE dont la valeur ne change jamais : chaque appel lit la
   // version courante de `callbacksNoeud`. Le nœud et ses vues les lisent là. Voir `ui/gestes-noeud.ts`.

@@ -109,15 +109,24 @@ export function useRelanceApresReglage({
    * deux copies d'une règle finissent toujours par se séparer.
    *
    * Rend les réglages obtenus, dont l'inspecteur a besoin pour se mettre à jour lui-même.
+   *
+   * DEUX RÉGLAGES CHANGÉS DANS LE MÊME GESTE TIENNENT TOUS LES DEUX (revue du 2026-12-24). Le calcul se faisait sur le nœud
+   * du dernier rendu, et ses réglages étaient tous remplacés : le second appel effaçait ce que le premier venait de poser.
+   * « Nouveau tour » du quiz, qui change la graine puis vide les réponses, reposait les mêmes questions ; une portée
+   * redimensionnée gardait son ancienne largeur. Il se fait donc sur les réglages que le nœud porte au moment de les
+   * poser, et la référence suit tout de suite, pour l'appel d'après.
    */
   const changerReglage = useCallback((nid: string, nom: string, val: number | string) => {
     const noeud = noeudsRef.current.find((n) => n.id === nid);
     if (!noeud) return null;
     // LA LIAISON SE LIT SUR LA FICHE : un réglage peut déclarer que son défaut dépend d'un autre.
-    const suite = reglagesApresChangement(trouverDef(String(noeud.data.ficheId)), noeud.data.parametres, nom, val);
-    setNodes((nds) => nds.map((n) => (n.id === nid ? { ...n, data: { ...n.data, parametres: suite } } : n)));
+    const fiche = trouverDef(String(noeud.data.ficheId));
+    const poser = <N extends Noeud>(nds: readonly N[]): N[] => nds.map((n) => (n.id === nid
+      ? { ...n, data: { ...n.data, parametres: reglagesApresChangement(fiche, n.data.parametres, nom, val) } } : n));
+    setNodes(poser);
+    noeudsRef.current = poser(noeudsRef.current);
     perimerEtRelancer(nid);
-    return suite;
+    return reglagesApresChangement(fiche, noeud.data.parametres, nom, val);
   }, [noeudsRef, setNodes, perimerEtRelancer]);
 
   // Les minuteurs en vol meurent avec la fenêtre : sans cela, une relance pourrait partir après le

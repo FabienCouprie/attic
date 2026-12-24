@@ -4,7 +4,6 @@
 // identifiant de fiche vit dans `vues.tsx`, avec le type `VueProps` que toutes recoivent.
 // Aucune ligne n'a ete retouchee au passage.
 
-import { useState } from "react";
 import { useI18n, defautParametre, uniteParametre } from "../i18n";
 import { bufferVersWavBlob } from "../audio/io";
 import { decrire } from "../audio/metadonnees";
@@ -12,6 +11,7 @@ import { lireProfondeurExport } from "../ui/profondeur-export";
 
 import type { VueProps } from "../ui/registre-vues";
 import { useGestes } from "../ui/gestes-noeud";
+import { useTexteEnCours } from "../ui/texte-en-cours";
 import { enregistrerParLeDialogue, octetsDe } from "../ui/enregistrer-par-le-dialogue";
 import { registreUI } from "../ui/registre-actif";
 import { affichageDe } from "./lire-canaux";
@@ -92,7 +92,11 @@ function optionsMulticanal(b: AudioBuffer, ficheId: unknown, pochette: Pochette 
 export function VueExport({ id, data }: VueProps) {
   const { t } = useI18n();
   const gestes = useGestes();
-  const [nomFichierLocal, setNomFichierLocal] = useState(String(data.nomFichier ?? ""));
+  // PAR SON GESTE, et non plus sur `data` : après un run, `data` est une copie fusionnée avec le résultat, et le nom tapé y
+  // restait. Mesuré le 2026-12-13 : le projet gardait le nom d'avant le run, et la séance reprise le reproposait (H1).
+  // `contrat-noeud.mjs` refuse désormais toute écriture sur `data` dans un composant. ET LE CHAMP SUIT LE GRAPHE dès
+  // qu'on le quitte : il gardait le nom d'un projet quitté sur le nœud du suivant, quand les deux portent le même numéro.
+  const nomFichier = useTexteEnCours(String(data.nomFichier ?? ""), (v) => gestes.onChangerNomFichier(id, v));
   const api = window.api;
   const mp3Url = affichageDe<AffichageMp3>(data)?.mp3Url;
   const pochette = pochetteDe(affichageDe<AffichagePochette>(data));
@@ -100,12 +104,8 @@ export function VueExport({ id, data }: VueProps) {
   return (
     <div className="attic-node-fichier" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
       <input className="attic-node-export-nom" type="text" placeholder={t("export.nomFichier")}
-        value={nomFichierLocal}
-        // PAR SON GESTE, et non plus sur `data` : après un run, `data` est une copie fusionnée avec le
-        // résultat, et le nom tapé y restait. Mesuré le 2026-12-13 : le projet gardait le nom d'avant
-        // le run, et la séance reprise le reproposait (H1). `contrat-noeud.mjs` refuse désormais
-        // toute écriture sur `data` dans un composant.
-        onChange={(e) => { setNomFichierLocal(e.target.value); gestes.onChangerNomFichier(id, e.target.value); }} />
+        value={nomFichier.texte} onChange={(e) => nomFichier.changer(e.target.value)}
+        onFocus={nomFichier.onFocus} onBlur={nomFichier.onBlur} />
       {data.audioResultatUrl ? (
         <>
           {data.midiFichierSortie && (

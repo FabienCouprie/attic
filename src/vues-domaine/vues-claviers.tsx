@@ -169,7 +169,7 @@ export function ClavierSfz({ id, data }: VueProps) {
   const [etat, setEtat] = useState<{ zones: number; basse: number; haute: number; nom: string } | null>(null);
   const [progres, setProgres] = useState("");
   const [erreur, setErreur] = useState("");
-  const setNodes = useSetNodesTenu();
+  const gestes = useGestes();
 
   const adopter = useCallback((banque: Banque, nom: string) => {
     banqueRef.current = banque;
@@ -190,18 +190,26 @@ export function ClavierSfz({ id, data }: VueProps) {
     }
   }, [statutClavier, id, adopter, t]);
 
-  /** Charge un `.sfz` designe par l'utilisateur, et retient son chemin dans le noeud. */
+  /**
+   * Charge un `.sfz` designe par l'utilisateur, et retient son chemin dans le noeud.
+   *
+   * LE DERNIER CHOISI L'EMPORTE, et non le dernier charge : le bouton reste actif pendant la lecture, et une grosse banque
+   * demandee d'abord finissait apres la petite qu'on lui avait preferee, et prenait sa place (revue du 2026-12-24).
+   */
+  const demande = useRef(0);
   async function choisirFichier() {
     const api = window.api;
     if (!api?.ouvrirFichier) { setErreur(traduire("msg.n_cessite_electron")); return; }
     setErreur("");
     const choix = await api.ouvrirFichier({ filters: [{ name: "SFZ", extensions: ["sfz"] }] });
     if (!choix?.chemin || typeof choix.contenu !== "string") return;
+    const celleCi = ++demande.current, estLaDerniere = () => celleCi === demande.current;
     setProgres(traduire("clavier.sfz.chargement", "0", "?"));
     try {
       const charge = await chargerSfz(choix.contenu, dossierDe(choix.chemin),
         decodeurElectron(api, getCtx()),
-        { surProgres: (faits, total) => setProgres(traduire("clavier.sfz.chargement", String(faits), String(total))) });
+        { surProgres: (faits, total) => { if (estLaDerniere()) setProgres(traduire("clavier.sfz.chargement", String(faits), String(total))); } });
+      if (!estLaDerniere()) return;
       setProgres("");
       if (charge.banque.zones.length === 0) {
         setErreur(traduire("clavier.sfz.echec", choix.nom ?? choix.chemin));
@@ -210,10 +218,11 @@ export function ClavierSfz({ id, data }: VueProps) {
       adopter(charge.banque, choix.nom ?? choix.chemin);
       oublierBanque(id);
       // Le chemin part dans les donnees du noeud : l'execution relira le meme fichier, et
-      // il survit a la sauvegarde du graphe.
-      setNodes((nds) => nds.map((nd) => nd.id === id
-        ? { ...nd, data: { ...nd.data, sfzChemin: choix.chemin, sfzNom: choix.nom } } : nd));
+      // il survit a la sauvegarde du graphe. PAR SON GESTE, qui purge le cache : ecrit par `setNodes`,
+      // il ne changeait rien au run suivant, qui resservait la banque d'avant (revue du 2026-12-24).
+      gestes.onPoserFichierLocal(id, { sfzChemin: choix.chemin, sfzNom: choix.nom });
     } catch (e: any) {
+      if (!estLaDerniere()) return;
       setProgres("");
       setErreur(traduire("clavier.sfz.echec", e?.message ?? String(e)));
     }
@@ -317,7 +326,7 @@ export function ClavierSfz({ id, data }: VueProps) {
  */
 export function VueBanqueSfz({ id, data }: VueProps) {
   const { t } = useI18n();
-  const setNodes = useSetNodesTenu();
+  const gestes = useGestes();
   const [erreur, setErreur] = useState("");
   const params = (data.parametres ?? {}) as Record<string, unknown>;
   const surFichier = String(params["Source"] ?? "") === "fichier"
@@ -330,8 +339,8 @@ export function VueBanqueSfz({ id, data }: VueProps) {
     setErreur("");
     const choix = await api.ouvrirFichier({ filters: [{ name: "SFZ", extensions: ["sfz"] }] });
     if (!choix?.chemin) return;
-    setNodes((nds) => nds.map((nd) => nd.id === id
-      ? { ...nd, data: { ...nd.data, sfzChemin: choix.chemin, sfzNom: choix.nom } } : nd));
+    // Par son geste, qui purge le cache : voir `ClavierSfz.choisirFichier`.
+    gestes.onPoserFichierLocal(id, { sfzChemin: choix.chemin, sfzNom: choix.nom });
   }
 
   return (

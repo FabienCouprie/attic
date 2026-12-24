@@ -179,5 +179,8 @@ export function useChargementMedias({ envoyer, setNodes, reinitialiserNoeud, rep
   const retirerFichier = useCallback((nid: string, genre: string) =>
     poserFichierLocal(nid, fichierDuGenre(genre, undefined)), [poserFichierLocal]);
 
-  return { chargerMedia, changerEnregistrement, changerCaptureMidi, ouvrirUnePrise, chargerIR, chargerPatchPd, chargerModele, retirerFichier };
+  return {
+    chargerMedia, changerEnregistrement, changerCaptureMidi, ouvrirUnePrise,
+    chargerIR, chargerPatchPd, chargerModele, retirerFichier, poserFichierLocal,
+  };
 }

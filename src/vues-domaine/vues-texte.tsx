@@ -5,12 +5,12 @@
 // Aucune ligne n'a ete retouchee au passage.
 
 import { EVENEMENT_FILMER } from "../ui/demo/useRealisateurDemo";
-import { useState, useEffect } from "react";
 import { NodeResizer } from "@xyflow/react";
 import { useI18n, traduire } from "../i18n";
 import { copierTexte } from "../ui/copier";
 import type { VueProps } from "../ui/registre-vues";
 import { useGestes } from "../ui/gestes-noeud";
+import { useTexteEnCours } from "../ui/texte-en-cours";
 import { enregistrerParLeDialogue, octetsDe } from "../ui/enregistrer-par-le-dialogue";
 import { affichageDe, designeDe } from "./lire-canaux";
 import type { AffichageDemonstration, DesigneTexte } from "../plugins/formes-des-canaux";
@@ -18,14 +18,19 @@ import type { AffichageDemonstration, DesigneTexte } from "../plugins/formes-des
 export function VueSourceTexte({ id, data }: VueProps) {
   const { t } = useI18n();
   const gestes = useGestes();
-  const texte = String(data.parametres?.["Texte"] ?? "");
+  const ecrit = String(data.parametres?.["Texte"] ?? "");
+  // LE CHAMP GARDE SON TEXTE PENDANT LA FRAPPE, et suit le graphe dès qu'on le quitte : voir `ui/texte-en-cours.ts`. Il
+  // montrait encore l'ancien après un changement fait ailleurs, un Ctrl+Z ou l'ouverture d'un autre projet, et la frappe
+  // suivante l'écrivait par-dessus le nouveau.
+  const { texte, changer, onFocus, onBlur } = useTexteEnCours(ecrit, (v) => gestes.onChangerParametre(id, "Texte", v));
   return (
     <div className="nodrag attic-node-source-texte" onPointerDown={(e) => e.stopPropagation()} style={{ padding: "4px 2px" }}>
       <NodeResizer minWidth={220} minHeight={120} />
       <textarea
-        defaultValue={texte}
-        key={`${id}-texte`}
-        onChange={(e) => gestes.onChangerParametre(id, "Texte", e.target.value)}
+        value={texte}
+        onChange={(e) => changer(e.target.value)}
+        onFocus={onFocus}
+        onBlur={onBlur}
         style={{
           width: "100%", flex: "1 1 auto", minHeight: 80,
           resize: "none",
@@ -137,10 +142,11 @@ export function VueSortieTexte({ data }: VueProps) {
 // LA VALEUR EST TENUE EN LOCAL, ET LE RÉGLAGE SUIT. Écrire dans une zone dont le contenu vient du
 // graphe fait remonter chaque frappe jusqu'au canevas avant de la réafficher : le curseur saute dès
 // que le graphe est un peu gros. La zone garde donc sa valeur pour elle, et n'écrit dans le réglage
-// que pour la sauvegarde et pour l'exécution.
+// que pour la sauvegarde et pour l'exécution. Quittée, elle suit de nouveau le graphe : voir `ui/texte-en-cours.ts`.
 //
-// TANT QUE LA ZONE EST VIDE, ELLE MONTRE CE QUI ARRIVE. C'est le texte que l'exécution vient d'y
-// déposer ; la première frappe le recopie dans le réglage, et il devient le texte du nœud.
+// TANT QUE RIEN N'EST ÉCRIT, ELLE MONTRE CE QUI ARRIVE. C'est le texte que l'exécution vient d'y
+// déposer ; la première frappe le recopie dans le réglage, et il devient le texte du nœud. Tout effacer le fait
+// revenir quand on quitte la zone, et non sous le curseur.
 export function VueModifierTexte({ id, data }: VueProps) {
   const { t } = useI18n();
   // Le texte reçu vient du canal déclaré de l'exécuteur, sous `designe` : il décrit l'ENTRÉE, donc
@@ -148,11 +154,8 @@ export function VueModifierTexte({ id, data }: VueProps) {
   const gestes = useGestes();
   const recu = String(designeDe<DesigneTexte>(data)?.texteRecu ?? "");
   const ecrit = String(data.parametres?.["Texte"] ?? "");
-  const [valeur, setValeur] = useState(ecrit || recu);
-
-  useEffect(() => { if (ecrit === "") setValeur(recu); }, [recu, ecrit]);
-
-  const changer = (v: string) => { setValeur(v); gestes.onChangerParametre(id, "Texte", v); };
+  const { texte: valeur, changer, onFocus, onBlur } =
+    useTexteEnCours(ecrit || recu, (v) => gestes.onChangerParametre(id, "Texte", v));
 
   return (
     <div className="nodrag attic-node-sortie-texte" onPointerDown={(e) => e.stopPropagation()} style={{ padding: "4px 2px" }}>
@@ -171,6 +174,8 @@ export function VueModifierTexte({ id, data }: VueProps) {
         <textarea
           value={valeur}
           onChange={(e) => changer(e.target.value)}
+          onFocus={onFocus}
+          onBlur={onBlur}
           placeholder={t("node.source_texte.placeholder")}
           style={{
             width: "100%", flex: "1 1 auto", minHeight: 80,
@@ -187,7 +192,7 @@ export function VueModifierTexte({ id, data }: VueProps) {
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 10, marginTop: 3, color: "var(--text-muted, #666)" }}>
         <button className="attic-node-fichier-btn" disabled={ecrit === ""}
-          onClick={(e) => { e.stopPropagation(); changer(""); setValeur(recu); }}>
+          onClick={(e) => { e.stopPropagation(); changer(""); }}>
           {t("modifierTexte.reprendre")}
         </button>
         <span>{traduire("msg.var_0_caract_res", valeur.length)}</span>

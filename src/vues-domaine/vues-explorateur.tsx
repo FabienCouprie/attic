@@ -7,7 +7,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useI18n } from "../i18n";
 import type { VueProps } from "../ui/registre-vues";
-import { useGestes, useSetNodesTenu } from "../ui/gestes-noeud";
+import { useGestes } from "../ui/gestes-noeud";
 
 import { LecteurAudio } from "../ui/lecteur-audio";
 import { creerUrlMedia } from "../ui/urls-medias";
@@ -21,7 +21,6 @@ export function VueExplorateur({ id, data }: VueProps) {
   // LA VUE GARDE SA PISTE DE CÔTÉ, et son lecteur la joue quand le nœud n'en porte plus, après un
   // Ctrl+Z par exemple : elle tient donc son URL tant qu'elle vit. Voir `ui/urls-medias.ts`.
   useRacineDesUrls(`explorateur ${id}`, () => audioLocale);
-  const setNodes = useSetNodesTenu();
   const api = window.api;
 
   // Restaurer la sélection de piste si le workflow a été rechargé.
@@ -83,6 +82,10 @@ export function VueExplorateur({ id, data }: VueProps) {
     setChoisi(f.chemin);                         // la ligne cliquée est en surbrillance dès maintenant
     if (f.chemin === data.audioChemin) return;   // déjà chargée : rien à refaire
     const resultat = await api?.lireFichierAudio(f.chemin);
+    // LA DERNIÈRE PISTE DEMANDÉE L'EMPORTE, et non la dernière lue. Parcourir la liste aux flèches demande une lecture
+    // par ligne : une grosse piste traversée finissait après la petite sur laquelle on s'était arrêté, et prenait sa
+    // place (revue du 2026-12-24).
+    if (demande.current !== f.chemin) return;
     if (!resultat) {
       // Le fichier n'a pas pu être lu : la surbrillance revient là où elle était, plutôt que de
       // montrer comme choisie une piste que le nœud n'a pas.
@@ -95,10 +98,8 @@ export function VueExplorateur({ id, data }: VueProps) {
     // Par le registre : la piste qu'elle remplace part quand plus rien ne la tient.
     const url = creerUrlMedia(fichier);
     setAudioLocale(url);
-    setNodes((nds) => nds.map((nd) => nd.id === id ? {
-      ...nd,
-      data: { ...nd.data, audioFichier: fichier, audioNom: fichier.name, audioUrl: url, audioChemin: f.chemin },
-    } : nd));
+    // PAR SON GESTE : le nœud et son aval repartent en attente, au lieu de montrer encore le son de la piste d'avant.
+    gestes.onPoserFichierLocal(id, { audioFichier: fichier, audioNom: fichier.name, audioUrl: url, audioChemin: f.chemin });
   }
 
   return (
