@@ -20,7 +20,7 @@ import { contenuEtRendu, decisionSauvegardeAuto, enCoursMarque, type DecisionSau
 import { demarrage, ecrireEncours, ecrireEncoursPropre } from "../fenetre";
 import { changeSurLeDisque, empreinteDeLEnCours, empreinteTexte } from "../fichier-change-ailleurs";
 import { repriseDuFichier } from "../fichier-coupe";
-import { tenueDuFichier } from "../fichier-tenu";
+import { tenueDuFichier, type TenueDuFichier } from "../fichier-tenu";
 import { messageDuRefus, SANS_CREER_DOSSIER } from "../dossier-du-projet";
 import { exporterPaquet } from "../paquet/exporter-paquet";
 import { metasEmployes, tousLesMetas, type NoeudG } from "../../core";
@@ -64,6 +64,8 @@ export interface OptionsPersistance {
   retenirAvantOuverture?: (cheminFichier: string | null) => void;
   /** Où l'historique dit qu'une entrée rend un autre fichier (D58-A) ; rend le débranchement. */
   brancherFichierRendu?: (f: (chemin: string | null) => void) => () => void;
+  /** Le graphe et le fichier que la fenêtre tient, partagés avec la reprise de la séance et l'historique : `ui/fichier-tenu.ts`. */
+  tenue?: TenueDuFichier;
 }
 
 export function usePersistance(o: OptionsPersistance) {
@@ -105,7 +107,7 @@ export function usePersistance(o: OptionsPersistance) {
     (currentFilePathRef.current && empreinteDisqueRef.current ? { ...encours, empreinteDisque: empreinteDisqueRef.current } : encours), []);
   // UNE ÉCRITURE NE PARLE QUE DU GRAPHE D'OÙ ELLE EST PARTIE : après chaque attente, elle demande si la
   // fenêtre le tient encore. Voir `ui/fichier-tenu.ts`.
-  const [tenue] = useState(tenueDuFichier);
+  const [propre] = useState(tenueDuFichier), tenue = o.tenue ?? propre;
   /** Ce qui dira l'ouverture finie, au rendu qui la montre. Voir `remplacer`, plus bas. */
   const ouvertureARendreRef = useRef<(() => void) | null>(null);
   // CE QUE LA SAUVEGARDE SAIT DES FICHIERS QUITTÉS, pour Ctrl+Z qui les rend : voir `ui/ouvrir-par-dessus.ts`.
@@ -407,7 +409,9 @@ export function usePersistance(o: OptionsPersistance) {
   /** Le graphe à l'écran, tel qu'une ouverture (D56-A, D57-A) ou une fermeture (D59-A) le laisse. */
   const grapheQuitte = (): GrapheQuitte => ({
     courant: currentFilePathRef.current, aPerdre,
-    vide: () => (o.grapheRacineRef.current?.nodes ?? o.nodes).length === 0,
+    // UN GRAPHE QU'UN AUTRE REMPLACE DÉJÀ N'EST PLUS À QUITTER, une séance qui se relit n'est pas encore là.
+    seRelit: tenue.perdraitEnRoute,
+    vide: () => tenue.seRemplace() || (o.grapheRacineRef.current?.nodes ?? o.nodes).length === 0,
     ecrire: () => sauvegarderAuto(o.sauvegardeAutoActive ?? true),
     enregistrerSous: async () => { await sauvegarder(); return !aPerdre(); },
   });
@@ -427,10 +431,13 @@ export function usePersistance(o: OptionsPersistance) {
     },
     // ROUVRIR SON PROPRE FICHIER PAR-DESSUS DES CHANGEMENTS QU'IL N'A PAS DEMANDE D'ABORD (D53-A) : voir
     // `ui/rouvrir-le-projet.ts`. Ce que ce fichier porte est ce que la sauvegarde automatique compare.
-    rouvrirPerdrait: (chemin: string) => rouvrirPerdrait(chemin, {
-      courant: currentFilePathRef.current, dejaEcrit: dejaEcritRef.current?.contenu,
-      contenuActuel: () => contenuEtRendu(buildExportData().json).contenu, plateforme: window.api?.platform,
-    }),
+    // Une séance qui se relit n'est pas à l'écran : c'est elle qui dit ce qu'elle porte de plus.
+    rouvrirPerdrait: (chemin: string) => (tenue.seRemplace()
+      ? tenue.perdraitEnRoute() && memeFichier(chemin, currentFilePathRef.current, window.api?.platform)
+      : rouvrirPerdrait(chemin, {
+        courant: currentFilePathRef.current, dejaEcrit: dejaEcritRef.current?.contenu,
+        contenuActuel: () => contenuEtRendu(buildExportData().json).contenu, plateforme: window.api?.platform,
+      })),
     // UN AUTRE PROJET : le fichier courant reçoit d'abord ce qu'il n'a pas, ou l'on demande (D56-A, D57-A).
     // Son propre fichier relève de la question de D53-A, juste au-dessus dans l'import.
     laisserLeGraphe: (chemin: string | null) => (chemin && memeFichier(chemin, currentFilePathRef.current, window.api?.platform)
@@ -444,11 +451,15 @@ export function usePersistance(o: OptionsPersistance) {
     // LE PROJET EST POSÉ QUAND LE CANEVAS LE MONTRE, et non quand l'import rend la main : entre les deux, le
     // canevas et le fichier courant sont encore ceux d'avant. Une ouverture qui a levé, elle, est finie.
     remplacer: () => {
-      const fini = tenue.remplacer();
-      return () => {
-        if (!o.ouvertureANoterRef.current) { fini(); return; }
-        ouvertureARendreRef.current?.();
-        ouvertureARendreRef.current = fini;
+      const { finir, estLeDernier } = tenue.remplacer();
+      return {
+        estLeDernier,
+        finir: () => {
+          // Dépassée par une autre, une ouverture ne finit pas à sa place.
+          if (!estLeDernier() || !o.ouvertureANoterRef.current) { finir(); return; }
+          ouvertureARendreRef.current?.();
+          ouvertureARendreRef.current = finir;
+        },
       };
     },
   }, t);
