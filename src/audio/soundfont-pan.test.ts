@@ -6,7 +6,7 @@
 // `chercherZonesInstrument` ramenait à +500. Toute zone placée à gauche partait tout à droite.
 // FluidR3 range ainsi ses cordes : « Strings C#4L » et « Strings C#4R », deux échantillons mono que
 // leurs zones placent à −500 et à +500. Le piano y échappait, ses échantillons étant typés gauche et
-// droite, ce que le rendu lit avant le panoramique.
+// droite, ce que le rendu lisait alors avant le panoramique ; il ne lit plus ce type depuis le 2026-12-24.
 //
 // Le fichier est écrit puis relu par `analyserSF2`, comme ailleurs : voir `sf2-essai.ts`.
 import { describe, expect, it } from "vitest";

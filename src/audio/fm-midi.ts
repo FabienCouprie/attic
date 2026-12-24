@@ -24,7 +24,7 @@
 //
 // LES CONTRÔLEURS (décision 4) suivent la loi du synthé soustractif et du rendu du SoundFont
 // (`sf2-controleurs.ts`) : le volume et l'expression en centibels relativement au canal neuf, recalculés
-// par blocs de 64 ; le panoramique par la loi en racine, recalculé par blocs de huit. Au centre, chaque
+// par blocs de 64 ; le panoramique par la courbe du SoundFont, recalculé par blocs de huit. Au centre, chaque
 // côté reçoit donc la note à −3 dB, comme une voix sans unisson du synthé soustractif.
 //
 // LE CANAL 10 (décision 6) n'est pas joué : ses notes sont des touches de batterie, et non des hauteurs.
@@ -35,7 +35,7 @@ import type { ChangementControleur, NoteMidi } from "./midi";
 import { hauteurJouee } from "./note";
 import { moletteBouge, rapportA } from "./molette";
 import type { DeuxVoies } from "./reverbe-de-bus";
-import { CourbeControleurs, GainParBlocs } from "./sf2-controleurs";
+import { CourbeControleurs, GainParBlocs, partADroite, partAGauche } from "./sf2-controleurs";
 import { type Progres, SouffleDeRendu, TRANCHE_DE_SYNTHESE } from "./souffle-de-rendu";
 
 /** Le logarithme de mille : une exponentielle de constante τ perd 60 dB en τ fois lui. */
@@ -132,12 +132,12 @@ async function rendreNote(n: NoteMidi, duree: number, r: ReglagesFmMidi, sr: num
   await souffle.parTranches(nb, (de, a) => {
     let gg = 0, gd = 0;
     for (let i = de; i < a; i++) {
-      // LA PLACE DE LA NOTE : le panoramique du canal, borné, partagé en racine entre les deux côtés. Une
+      // LA PLACE DE LA NOTE : le panoramique du canal, partagé entre les deux côtés comme au SoundFont. Une
       // tranche commence toujours par un bloc entier, et le recalcule donc à son premier échantillon.
       if (i % BLOC === 0) {
-        const p = Math.max(-500, Math.min(500, courbe.panoramiqueA(n.debut + i / sr))) / 500;
-        gg = Math.sqrt((1 - p) / 2);
-        gd = Math.sqrt((1 + p) / 2);
+        const place = courbe.panoramiqueA(n.debut + i / sr);
+        gg = partAGauche(place);
+        gd = partADroite(place);
       }
       const x = onde[i] * echelle * gainControleurs.suivant();
       gauche[debutEch + i] += x * gg;

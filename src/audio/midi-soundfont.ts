@@ -21,7 +21,7 @@ import { CourseEnveloppe, ENVELOPPE_PAR_DEFAUT, RELACHEMENT_ETOUFFE, enveloppeEn
 import { CourseModulation, FILTRE_PAR_DEFAUT, FiltreVoix, filtreOuvert, modulationEnSecondes } from "./sf2-filtre";
 import { attenuationJouee } from "./sf2-velocite";
 import type { ChangementControleur } from "./midi";
-import { CourbeControleurs, GainParBlocs } from "./sf2-controleurs";
+import { CourbeControleurs, GainParBlocs, partADroite, partAGauche } from "./sf2-controleurs";
 import { noterRang } from "./sf2-repli";
 import { lectureJouee, type LectureJouee } from "./sf2-boucle";
 import { refuserTropLong } from "./echecs-lisibles";
@@ -64,15 +64,12 @@ interface Voix {
   filtre: FiltreVoix | null;
 }
 
-/** Le panoramique de la zone, en dixièmes de pour cent : un échantillon stéréo est tout d'un côté. */
-const panDe = (match: ZoneJouee) => {
-  const t = match.echantillon.type;
-  return (t === 2 || t === 0x8002) ? 500 : (t === 4 || t === 0x8004) ? -500 : (match.zone.pan ?? 0);
-};
-
-/** La place d'une voix, de −1 à 1 : la zone et le panoramique du canal, bornés ensemble (`fluid_pan`). */
+/**
+ * La place d'une voix, en dixièmes de pour cent : la zone plus le canal, que `partADroite` borne ensemble. LE TYPE
+ * DE L'ÉCHANTILLON, gauche ou droite, n'y entre pas : FluidSynth l'ignore, et une paire stéréo tient ses côtés de ses zones.
+ */
 const placeA = (match: ZoneJouee, courbe: CourbeControleurs) => (instant: number) =>
-  Math.max(-500, Math.min(500, panDe(match) + courbe.panoramiqueA(instant))) / 500;
+  (match.zone.pan ?? 0) + courbe.panoramiqueA(instant);
 
 function preparerVoix(
   match: ZoneJouee, n: NoteEvenement, sr: number, vol: number, courbe: CourbeControleurs, etouffe?: number,
@@ -124,12 +121,12 @@ function preparerVoix(
   const parBlocs = courbe.constanteEntre(n.debut, (debutEch + nbEch) / sr) ? null : new GainParBlocs(gainA, debutEch, sr, n.debut);
   // UN PANORAMIQUE QUI BOUGE PENDANT LA VOIX la déplace par blocs, comme le volume : voir `sf2-controleurs.ts`.
   const cotesParBlocs = courbe.panoramiqueConstantEntre(n.debut, (debutEch + nbEch) / sr) ? null : {
-    gauche: new GainParBlocs((t) => Math.sqrt((1 - place(t)) / 2), debutEch, sr, n.debut),
-    droite: new GainParBlocs((t) => Math.sqrt((1 + place(t)) / 2), debutEch, sr, n.debut),
+    gauche: new GainParBlocs((t) => partAGauche(place(t)), debutEch, sr, n.debut),
+    droite: new GainParBlocs((t) => partADroite(place(t)), debutEch, sr, n.debut),
   };
   return {
     match, debutEch, nbEch, ratio, rapport, gain, parBlocs, cotesParBlocs,
-    gainGauche: Math.sqrt((1 - pan) / 2), gainDroite: Math.sqrt((1 + pan) / 2), lecture, enveloppe, filtre,
+    gainGauche: partAGauche(pan), gainDroite: partADroite(pan), lecture, enveloppe, filtre,
   };
 }
 
@@ -308,7 +305,7 @@ function preparerRenduAvecSF2(
       const zone = first.zone;
       const root = zone.rootKey ?? ech.noteOriginale;
       const env = enveloppeEnSecondes(zone.enveloppe ?? ENVELOPPE_PAR_DEFAUT, n.note);
-      console.log(`[attic] SF2 note ${n.note} vel=${n.velocite} -> inst=${first.instrumentIdx} zones=${matches.length} sample="${ech.nom}" root=${root} sr=${ech.taux || 44100} loop=${zone.boucleActive} att=${zone.attenuation ?? 0} type=${ech.type} pan=${zone.pan ?? 0} effPan=${(panDe(first) / 500).toFixed(2)} palier=${env.palier}cB rel=${env.relachement.toFixed(3)}s`);
+      console.log(`[attic] SF2 note ${n.note} vel=${n.velocite} -> inst=${first.instrumentIdx} zones=${matches.length} sample="${ech.nom}" root=${root} sr=${ech.taux || 44100} loop=${zone.boucleActive} att=${zone.attenuation ?? 0} type=${ech.type} pan=${zone.pan ?? 0} palier=${env.palier}cB rel=${env.relachement.toFixed(3)}s`);
     }
     for (const match of matches) jouees.push({ match, n, debutEch: Math.max(0, Math.floor(n.debut * sr)) });
   });

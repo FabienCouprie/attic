@@ -13,13 +13,13 @@
 // recalculés par blocs (`sf2-controleurs.ts`), mais relativement au canal neuf : au volume et à
 // l'expression par défaut, le synthé joue à son niveau, et un changement retranche les mêmes décibels
 // qu'au SoundFont. LE PANORAMIQUE (CC 10) s'ajoute à la place de chaque voix d'unisson, et la somme se
-// borne de même, avant le partage en racine des deux côtés.
+// partage entre les deux côtés par la courbe du SoundFont (`partADroite`), qui la borne de même.
 
 import { frequenceDeNoteMidi } from "./commun";
 import { RESONANCE_MAX, FiltreEchelle } from "./filtre-echelle";
 import type { ChangementControleur, NoteMidi } from "./midi";
 import type { DeuxVoies } from "./reverbe-de-bus";
-import { CourbeControleurs, GainParBlocs } from "./sf2-controleurs";
+import { CourbeControleurs, GainParBlocs, partADroite, partAGauche } from "./sf2-controleurs";
 import { type Progres, SouffleDeRendu, TRANCHE_DE_SYNTHESE } from "./souffle-de-rendu";
 import { type OndeLfo, type ReglagesEnveloppe, traine, valeurEnveloppe, valeurLfo } from "./synthe-enveloppes";
 import { type LectureOnde, type Onde, lectureOnde, rangPour } from "./synthe-ondes";
@@ -168,9 +168,9 @@ function voixDeNote(n: NoteMidi, r: ReglagesSynthe, sr: number, courbe: CourbeCo
     // LA PLACE DE CHAQUE VOIX : son étalement, plus le panoramique du canal, bornés ensemble.
     const panCanal = courbe.panoramiqueA(absolu);
     for (let u = 0; u < U; u++) {
-      const p = Math.max(-500, Math.min(500, places[u] * 500 + panCanal)) / 500;
-      gg[u] = Math.sqrt((1 - p) / 2);
-      gd[u] = Math.sqrt((1 + p) / 2);
+      const place = places[u] * 500 + panCanal;
+      gg[u] = partAGauche(place);
+      gd[u] = partADroite(place);
     }
     let a = a0;
     for (let i = b; i < fin; i++) {
@@ -182,7 +182,7 @@ function voixDeNote(n: NoteMidi, r: ReglagesSynthe, sr: number, courbe: CourbeCo
         if (stereo) { g += o * gg[u]; d += o * gd[u]; } else g += o;
       }
       // LE FILTRE REÇOIT LE MÊME NIVEAU dans les deux chemins : la somme des voix ramenée par la racine
-      // de leur nombre, et, en stéréo, chaque côté relevé de ce que la loi en racine lui a retranché.
+      // de leur nombre, et, en stéréo, chaque côté relevé des 3 dB que le partage retranche au centre.
       const gain = echelle * a * gainControleurs.suivant();
       if (filtreD) {
         const bruitCote = r.bruit > 0 ? r.bruit * (2 * hasard() - 1) * Math.SQRT1_2 : 0;
