@@ -56,7 +56,7 @@ export interface Etage {
   q: number;
 }
 
-/** Le Q d'un Butterworth du second ordre, exprimé en décibels comme la norme le lit pour un passe-haut. */
+/** Le Q d'un Butterworth du second ordre, exprimé en décibels comme la norme le lit pour un passe-haut ou un passe-bas. */
 export const Q_BUTTERWORTH_DB = versDb(Math.SQRT1_2);
 
 /**

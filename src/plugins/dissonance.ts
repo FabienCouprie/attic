@@ -19,6 +19,7 @@ import {
   timbreEtire, timbreHarmonique, type Partiel,
 } from "../audio/dissonance";
 import { analyser, modules, TAILLE_TRAME, SAUT } from "../audio/spectral-wishart";
+import { rangDuPlusGrand } from "../audio/descripteurs-valeurs";
 import { entreeAudio, sansEntree } from "./lire-entree";
 import { lireListe } from "../audio/listes-musicales";
 import { float32Depuis } from "../audio/boucle-de-tableau";
@@ -177,8 +178,8 @@ export const fiches: FicheAudio[] = ([
       if (valeurs.length === 0) return { valeurs: [null, null], message: traduire("msg.dissonance.tropPeu") };
 
       const moyenne = valeurs.reduce((a, b) => a + b, 0) / valeurs.length;
-      const max = Math.max(...valeurs);
-      const iMax = valeurs.indexOf(max);
+      const iMax = rangDuPlusGrand(valeurs);
+      const max = valeurs[iMax];
       const instant = (iMax * saut) / e.sampleRate;
       // QUATRE DÉCIMALES NE SUFFISENT PAS EN BAS DE L'ÉCHELLE. Une octave pure rend une rugosité
       // de l'ordre du millionième — ce qui est le bon résultat, et non une erreur —, et l'afficher
