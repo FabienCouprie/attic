@@ -235,7 +235,7 @@ const SURVEILLES: {
   { id: "transfert-enveloppe", entreesAudio: [0, 1] },
   { id: "transient-shaper" },
   { id: "montage-grains" },
-  { id: "suppression-clics" },
+  { id: "suppression-clics", worker: "suppression-clics-worker.ts" },
   { id: "doppler" },
   // Son et filtre : deux entrees.
   { id: "filtrage-spectre", entreesAudio: [0, 1] },

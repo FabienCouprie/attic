@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { fft } from "./fft";
 import type { ChangementControleur, NoteMidi } from "./midi";
-import { attenuationDesControleurs, modulationDePanoramique } from "./sf2-controleurs";
+import { attenuationDesControleurs } from "./sf2-controleurs";
 import { type ReglagesSynthe, rendreSynthe } from "./synthe-soustractif";
 
 const SR = 44100;
@@ -140,10 +140,10 @@ describe("le synthétiseur soustractif", () => {
     expect(efficace(volume.gauche, SR / 4, SR / 2) / reference).toBeCloseTo(attendu, 3);
     const expression = await rendre({}, [note(69, 0, 1)], cc(11, 90));
     expect(efficace(expression.gauche, SR / 4, SR / 2) / reference).toBeCloseTo(10 ** (-(attenuationDesControleurs(100, 90) - attenuationDesControleurs(100, 127)) / 200), 3);
-    // Le panoramique se partage en racine : à 96, la place vaut la moitié du chemin vers la droite.
+    // À 96, la moitié du chemin vers la droite : les deux parts sont relevées sur FluidSynth 2.6.3
+    // (`sf2-panoramique-rendu.test.ts`).
     const place = await rendre({}, [note(69, 0, 1)], cc(10, 96));
-    const p = modulationDePanoramique(96) / 500;
-    expect(efficace(place.droite, SR / 4, SR / 2) / efficace(place.gauche, SR / 4, SR / 2)).toBeCloseTo(Math.sqrt((1 + p) / (1 - p)), 3);
+    expect(efficace(place.droite, SR / 4, SR / 2) / efficace(place.gauche, SR / 4, SR / 2)).toBeCloseTo(0.923428 / 0.382321, 3);
     expect(efficace((await rendre({}, [note(69, 0, 1)], cc(10, 0))).droite, SR / 4, SR / 2)).toBe(0);
   });
 

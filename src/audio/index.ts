@@ -15,6 +15,7 @@ export * from "./effets-grains";
 export * from "./effets-dynamique";
 export * from "./effets-bruit";
 export * from "./effets-restauration";
+export * from "./suppression-clics";
 export * from "./effets-sibilance";
 export * from "./effets-mastering";
 export * from "./effets-spectral";

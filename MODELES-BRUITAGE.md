@@ -220,6 +220,25 @@ du paquet de bruitage risquerait de perdre la carte.
   elle seule connaît le dossier inscriptible où les modèles téléchargés se posent, si bien qu'un
   paquet pris par la barre d'outils n'y aurait **jamais** été trouvé.
 
+### Le brouhaha de fond, le 24 décembre 2026
+
+Fabien : toutes les sorties portent en fond le même brouhaha, et les réglages du modèle n'y
+pouvaient rien. **La cause était l'échantillonneur, et non le modèle.** Le calendrier logSNR de
+`buildSchedule` finissait à sigmoid(−2) = 0,119 au lieu de zéro : le dernier pas re-bruitait de 12 %
+le latent après la dernière prédiction du modèle, et c'est ce latent que le décodeur recevait. Le
+calendrier de référence (`LogSNRShift` de `stable-audio-tools`) a les mêmes bornes et force sa fin à
+zéro. Aucun réglage ne pouvait l'effacer : le bruit entrait après le dernier appel au modèle, à vingt
+étapes comme à huit.
+
+Relevé sur cinquante tirages, dix-neuf descriptions et cinq graines : un plancher de −58 à −65 dBFS
+en sortie brute, de même forme d'une sortie à l'autre à 1,2 à 2,9 dB près par tiers d'octave, plat
+de 50 Hz à 2 kHz puis −14 dB à 4 kHz, que la mise au niveau relevait jusqu'à −25 dBFS. Fini à zéro,
+le plancher des passages calmes descend de 17 à 39 dB, et le niveau du son utile reste à 1,5 dB près.
+Un filtre de Wiener sur un profil appris a été mesuré aussi, puis écarté : 0 à 18 dB seulement, et il
+réécrivait 21 à 92 % des trames d'un son propre faible (une allumette, une goutte, une voix). Le
+bruit tiré par le décodeur lui-même (`RandomNormalLike`, à 0,001 de l'écart-type du latent) n'y est
+pour rien.
+
 ## 5. Ce qui est déjà en magasin
 
 À vérifier avant de chercher ailleurs, faute de quoi on recense un modèle qu'on possède.

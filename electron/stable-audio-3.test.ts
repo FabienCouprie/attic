@@ -76,3 +76,46 @@ describe("où la lecture s'arrête", () => {
     expect(tokenize(parCaractere, `${"a".repeat(MAX)} b`).texteLuJusqua).toBe("a".repeat(40));
   });
 });
+
+// LE BROUHAHA. Le dernier pas de l'échantillonneur finissait à t = sigmoid(−2) = 0,119 au lieu de zéro, et
+// re-bruitait de 12 % le latent après la dernière prédiction du modèle : c'est ce latent que le décodeur
+// recevait. Le faux modèle ci-dessous prédit toujours la même cible, donc le décodeur doit la recevoir
+// telle quelle, quel que soit le nombre d'étapes.
+describe("ce que le décodeur reçoit", () => {
+  type Tenseur = { data: Float32Array; dims: readonly number[] };
+  type Session = { inputNames: string[]; outputNames: string[]; run: (e: Record<string, Tenseur>) => Promise<Record<string, unknown>> };
+  type Diffuser = (sessions: object, tokenizer: Tokeniseur, prompt: string, seconds: number, T_lat: number,
+    localAddCond: Float32Array, seed: number, steps: number, prefixLatent: null) => Promise<{ left: Float32Array }>;
+  const { diffuseAndDecode } = requerir("./stable-audio-3.cjs") as { diffuseAndDecode: Diffuser };
+  const T_LAT = 4, LATENT = 256 * T_LAT;
+  const cible = Float32Array.from({ length: LATENT }, (_, j) => Math.sin(j) * 0.7);
+
+  async function recuParLeDecodeur(etapes: number, graine: number) {
+    let recu: Float32Array | null = null;
+    const encodeur: Session = { inputNames: ["input_ids", "attention_mask"], outputNames: ["etats"],
+      run: async () => ({ etats: { data: new Float32Array(MAX * 768) } }) };
+    // La vitesse qui rend `x − t·v` égal à la cible, à chaque pas.
+    const modele: Session = { inputNames: ["x", "t", "local_add_cond", "t5_hidden", "t5_mask", "seconds_total"], outputNames: ["velocity"],
+      run: async ({ x, t }) => ({ velocity: { data: x.data.map((v, j) => (v - cible[j]) / t.data[0]) } }) };
+    const decodeur: Session = { inputNames: ["latent"], outputNames: ["pcm"], run: async ({ latent }) => {
+      recu = Float32Array.from(latent.data);
+      return { pcm: { data: new Int32Array(T_LAT * 4096 * 2), dims: [1, T_LAT * 4096, 2] } };
+    } };
+    const sessions = { textEncoder: encodeur, dit: modele, decoder: decodeur, fournisseur: "cpu", officiel: true };
+    await diffuseAndDecode(sessions, tokeniseur, "mot1", 1, T_LAT, new Float32Array(257 * T_LAT), graine, etapes, null);
+    return recu as unknown as Float32Array;
+  }
+
+  it("LA DERNIÈRE PRÉDICTION DU MODÈLE, SANS BRUIT NEUF, à une, huit et vingt étapes", async () => {
+    for (const etapes of [1, 8, 20]) {
+      const recu = await recuParLeDecodeur(etapes, 2024);
+      const ecart = recu.reduce((m, v, j) => Math.max(m, Math.abs(v - cible[j])), 0);
+      expect(ecart, `${etapes} étapes`).toBeLessThan(1e-6);
+    }
+  });
+
+  it("la graine ne change plus ce que le décodeur reçoit quand le modèle prédit la même chose", async () => {
+    const a = await recuParLeDecodeur(8, 11), b = await recuParLeDecodeur(8, 777777);
+    expect(a.reduce((m, v, j) => Math.max(m, Math.abs(v - b[j])), 0)).toBeLessThan(1e-6);
+  });
+});

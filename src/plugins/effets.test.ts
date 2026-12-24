@@ -54,6 +54,27 @@ function sonEssai(secondes = 0.5): AudioBuffer {
   return b;
 }
 
+/**
+ * Un son tenu qui porte des clics de toutes tailles, faibles et forts.
+ *
+ * L'ANCRAGE DE LA SUPPRESSION DE CLICS NE SE FAIT PAS SUR DU BRUIT : un bruit blanc n'a presque rien
+ * qui ressemble à un clic, la fiche et le calcul le rendent tous deux intact, et l'ancrage passerait
+ * avec « Seuil » et « Fenêtre » intervertis.
+ */
+function sonAClics(secondes = 0.5): AudioBuffer {
+  const n = Math.round(secondes * SR);
+  const b = new AudioBuffer({ numberOfChannels: 2, length: n, sampleRate: SR });
+  for (let c = 0; c < 2; c++) {
+    const d = b.getChannelData(c);
+    for (let i = 0; i < n; i++) d[i] = 0.3 * Math.sin((2 * Math.PI * (220 + 110 * c) * i) / SR) + 0.1 * Math.sin((2 * Math.PI * 660 * i) / SR);
+    for (let k = 0, p = 600; p < n - 600; k++, p += 700) {
+      const amplitude = 0.02 * 1.5 ** (k % 10) * (k % 2 ? 1 : -1);
+      for (let j = 0; j < 6; j++) d[p + j] += amplitude * Math.exp(-j / 2);
+    }
+  }
+  return b;
+}
+
 function contexte(entrees: unknown[], reglages: Record<string, number | string> = {}) {
   return ctxDEssai(entrees, reglages) as never;
 }
@@ -178,9 +199,9 @@ describe("chaque effet câble ses paramètres dans le bon ordre et la bonne unit
   });
 
   it("suppression-clics : [Seuil, Fenêtre] → (a, seuil, fenetre)", async () => {
-    const a = sonEssai();
-    const res = await lancer("suppression-clics", [a], { "Seuil": 12, "Fenêtre": 8 });
-    expect(ecartMax(res.valeurs[0] as AudioBuffer, await supprimerClics(a, 12, 8))).toBeLessThan(1e-9);
+    const a = sonAClics();
+    const res = await lancer("suppression-clics", [a], { "Seuil": 3, "Fenêtre": 8 });
+    expect(ecartMax(res.valeurs[0] as AudioBuffer, await supprimerClics(a, 3, 8))).toBeLessThan(1e-9);
   });
 
   it("changement-tonalite : [Demi-tons] → (a, demiTons)", async () => {

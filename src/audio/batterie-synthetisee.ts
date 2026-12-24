@@ -12,11 +12,11 @@
 // « Vélocité vers le volume » lui donne : à 100 %, les mêmes décibels qu'au SoundFont, à 0 %, aucun. LE
 // VOLUME ET L'EXPRESSION DU CANAL (CC 7 et 11) suivent la loi du rendu du SoundFont, relativement au canal
 // neuf, comme pour le synthé soustractif ; LE PANORAMIQUE (CC 10) s'ajoute à la place de chaque frappe,
-// la somme bornée à ±500 avant le partage en racine des deux côtés. Les trois se recalculent par blocs de
-// 64 échantillons et glissent sur eux (`sf2-controleurs.ts`).
+// et la somme, bornée à ±500, se partage par la courbe du SoundFont (`partADroite`). Les trois se
+// recalculent par blocs de 64 échantillons et glissent sur eux (`sf2-controleurs.ts`).
 
 import type { ChangementControleur, NoteMidi } from "./midi";
-import { CourbeControleurs, GainParBlocs } from "./sf2-controleurs";
+import { CourbeControleurs, GainParBlocs, partADroite, partAGauche } from "./sf2-controleurs";
 import { attenuationDeVelocite } from "./sf2-velocite";
 import { type Progres, SouffleDeRendu, TRANCHE_DE_SYNTHESE } from "./souffle-de-rendu";
 import { FRAPPES, type Hasard, type ReglagesFrappes, synthetiserFrappe } from "./batterie-frappes";
@@ -87,10 +87,9 @@ export async function rendreBatterie(notes: readonly NoteMidi[], controleurs: Re
     const { debut, coupe, nb } = etendues[k];
     const gain = r.volume * r.groupes[fr.groupe].niveau * 10 ** ((-r.velocite * attenuationDeVelocite(n.velocite)) / 200);
     const place = fr.place * Math.min(1, Math.max(0, r.largeur)) * 500;
-    const p = (t: number) => Math.max(-500, Math.min(500, place + courbe.panoramiqueA(t))) / 500;
     const gV = new GainParBlocs((t) => 10 ** (-(courbe.attenuationA(t) - courbe.initiale) / 200), debut, sr, n.debut);
-    const gG = new GainParBlocs((t) => Math.sqrt((1 - p(t)) / 2), debut, sr, n.debut);
-    const gD = new GainParBlocs((t) => Math.sqrt((1 + p(t)) / 2), debut, sr, n.debut);
+    const gG = new GainParBlocs((t) => partAGauche(place + courbe.panoramiqueA(t)), debut, sr, n.debut);
+    const gD = new GainParBlocs((t) => partADroite(place + courbe.panoramiqueA(t)), debut, sr, n.debut);
     const pose: CoupPose = { x, gain, gV, gG, gD, coupe, fondu, debut, gauche, droite };
     await souffle.parTranches(nb, (de, a) => poserCoup(pose, de, a), TRANCHE_DE_SYNTHESE);
     progres?.(k + 1, coups.length);
