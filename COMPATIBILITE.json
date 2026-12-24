@@ -3276,7 +3276,9 @@
    "sorties": [
     {"nom":"Audio","type":"audio"},
     {"nom":"Tempo","type":"controle","sousType":"tempo"},
-    {"nom":"Rapport","type":"texte"}
+    {"nom":"Rapport","type":"texte"},
+    {"nom":"Temps","type":"sequence"},
+    {"nom":"Courbe de tempo","type":"courbe"}
    ],
    "reglages": [
     {"nom":"Correction d'octave","type":"choix","defaut":"plage","choix":["plage","aucune"]},

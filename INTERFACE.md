@@ -308,7 +308,7 @@ Ils reçoivent l'habillage ordinaire : le lecteur audio générique, le message,
 | Déphasage de Reich | `dephasage-reich` | 240 × 118 |
 | Déréverbération | `dereverberation` | 240 × 118 |
 | Dessin sonore | `dessin-sonore` | 240 × 140 |
-| Détecteur de tempo | `detecteur-tempo` | 240 × 162 |
+| Détecteur de tempo | `detecteur-tempo` | 240 × 206 |
 | Dire une mélodie | `dire-melodie` | 240 × 140 |
 | Distance de conduite de voix | `distance-conduite-voix` | 240 × 140 |
 | Distorsion | `distorsion` | 240 × 118 |

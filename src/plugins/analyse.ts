@@ -28,6 +28,8 @@ import { arbreDe, voixDe } from "../audio/voix";
 import { decrireAnalyse, type AnalyseResultat } from "../audio/analyse";
 import { mesurerAnalyse, type DemandeAnalyse, type MesuresAnalyse } from "../audio/analyse-mesures";
 import { parUneFois } from "./hors-lot";
+import { bornesOrdonnees, courbeDeTempo, sequenceDesTemps, type BornesSuivi } from "../audio/suivi-temps";
+import { CADENCE } from "../audio/courbe";
 import { decrireEmotion, demandeEmotion } from "../audio/emotion";
 import { mesurerEmotion, type DemandeEmotion, type MesuresEmotion } from "../audio/emotion-mesures";
 
@@ -36,16 +38,19 @@ import { mesurerEmotion, type DemandeEmotion, type MesuresEmotion } from "../aud
  * amont, et seul le rapport se rédige ici, `traduire` n'ayant pas sa place dans un worker. Sans
  * worker, en test, la même mesure tourne dans le fil.
  */
-async function analyserHorsDuFil(audio: AudioBuffer, signal: AbortSignal | undefined): Promise<AnalyseResultat> {
-  const mesures = await parUneFois<DemandeAnalyse, MesuresAnalyse>(
-    { mono: audio.getChannelData(0), sampleRate: audio.sampleRate },
+function mesurerHorsDuFil(audio: AudioBuffer, signal: AbortSignal | undefined, suivi?: BornesSuivi): Promise<MesuresAnalyse> {
+  return parUneFois<DemandeAnalyse, MesuresAnalyse>(
+    { mono: audio.getChannelData(0), sampleRate: audio.sampleRate, ...(suivi ? { suivi } : {}) },
     {
       signal,
       creerWorker: () => new Worker(new URL("../workers/analyse-worker.ts", import.meta.url), { type: "module" }),
       calcul: mesurerAnalyse,
     },
   );
-  return decrireAnalyse(mesures);
+}
+
+async function analyserHorsDuFil(audio: AudioBuffer, signal: AbortSignal | undefined): Promise<AnalyseResultat> {
+  return decrireAnalyse(await mesurerHorsDuFil(audio, signal));
 }
 
 export const fiches: FicheAudio[] = ([
@@ -213,6 +218,10 @@ export const fiches: FicheAudio[] = ([
       { nom: "Audio", type: "audio" },
       { nom: "Tempo", nomEn: "Tempo", type: "controle", sousType: "tempo" },
       { nom: "Rapport", nomEn: "Report", type: "texte" },
+      // DEUX SORTIES AJOUTÉES EN FIN DE LISTE, et non entre les autres : les arêtes enregistrées
+      // visent les ports par leur rang, et « Tempo » comme « Rapport » gardent le leur.
+      { nom: "Temps", nomEn: "Beats", type: "sequence" },
+      { nom: "Courbe de tempo", nomEn: "Tempo curve", type: "courbe" },
     ],
     parametres: [
       { nom: "Correction d'octave", nomEn: "Octave correction", type: "choix",
@@ -223,16 +232,18 @@ export const fiches: FicheAudio[] = ([
         doc: "Une détection de tempo ne distingue pas 70 BPM d'un 140 BPM compté un temps sur deux : les deux expliquent le signal, et aucune règle ne tranche à tous les coups. Mesuré sur des motifs de boîte à rythmes, la détection brute divise volontiers par deux : 100 ressort à 50, 140 à 70, mais un vrai 75 ressort bien à 75. Replier dans 80 : 160 redresse les deux premiers et double le troisième. Le repli est donc actif par défaut, parce que c'est le cas le plus fréquent quand on veut alimenter un paramètre Tempo, mais rien n'est caché : le rapport donne toujours la valeur brute et les lectures également plausibles. Mettez « Aucune » pour un morceau que vous savez lent.",
         docEn: "Tempo detection cannot tell 70 BPM from a 140 BPM counted every other beat: both explain the signal, and NO rule settles it every time. Measured on drum-machine patterns, raw detection readily halves: 100 comes out as 50, 140 as 70, but a genuine 75 does come out as 75. Folding into 80-160 fixes the first two and doubles the third. Folding is therefore on by default, because that is the common case when feeding a Tempo parameter, but nothing is hidden: the report always gives the raw value and the equally plausible readings. Settings: « None » for a track you know to be slow." },
       { nom: "Plage basse", nomEn: "Range low", type: "nombre", plage: [40, 140], pas: 1, defaut: 80,
-        doc: "Borne basse de la plage de repli. Sans effet quand « Correction d'octave » vaut « Aucune ».", docEn: "Lower bound of the folding range. No effect when « Octave correction » is « None »." },
+        doc: "Borne basse de la plage de repli, et tempo le plus lent que le suivi des temps admet. Sur « Tempo », sans effet quand « Correction d'octave » vaut « Aucune » ; sur « Temps » et « Courbe de tempo », toujours lue.", docEn: "Lower bound of the folding range, and slowest tempo the beat tracking allows. On « Tempo », no effect when « Octave correction » is « None »; on « Beats » and « Tempo curve », always read." },
       { nom: "Plage haute", nomEn: "Range high", type: "nombre", plage: [80, 240], pas: 1, defaut: 160,
-        doc: "Borne haute de la plage de repli. La plage doit couvrir au moins une octave (le double de la borne basse) : plus étroite, aucun tempo n'a toujours un double ou une moitié dedans, et le repli est abandonné. Sans effet quand « Correction d'octave » vaut « Aucune ».", docEn: "Upper bound of the folding range. The range must span at least an octave (twice the lower bound): narrower, no tempo is sure to have its double or half inside, and folding is dropped. No effect when « Octave correction » is « None »." },
+        doc: "Borne haute de la plage de repli, et tempo le plus rapide que le suivi des temps admet. Pour le repli, la plage doit couvrir au moins une octave (le double de la borne basse) : plus étroite, aucun tempo n'a toujours un double ou une moitié dedans, et le repli est abandonné. Sur « Tempo », sans effet quand « Correction d'octave » vaut « Aucune » ; sur « Temps » et « Courbe de tempo », toujours lue. Le suivi prend les deux bornes dans l'ordre croissant, quel que soit l'ordre où elles sont réglées.", docEn: "Upper bound of the folding range, and fastest tempo the beat tracking allows. For folding, the range must span at least an octave (twice the lower bound): narrower, no tempo is sure to have its double or half inside, and folding is dropped. On « Tempo », no effect when « Octave correction » is « None »; on « Beats » and « Tempo curve », always read. The tracking takes the two bounds in increasing order, whatever order they are set in." },
     ],
     async executer(ctx) {
-      const audio = entreeAudio(ctx, 0, { sorties: 3 });
+      const audio = entreeAudio(ctx, 0, { sorties: 5 });
       if (sansEntree(audio)) return audio;
-      const brut = await analyserHorsDuFil(audio, ctx.signal);
       const correction = ctx.paramTexte("Correction d'octave", "plage");
       const bas = ctx.paramNombre("Plage basse", 80), haut = ctx.paramNombre("Plage haute", 160);
+      const bornes = bornesOrdonnees(bas, haut);
+      const mesures = await mesurerHorsDuFil(audio, ctx.signal, bornes);
+      const brut = decrireAnalyse(mesures);
       const bpm = correction === "aucune" ? Math.round(brut.tempo) : ramenerDansPlage(brut.tempo, bas, haut);
       const fiabilite = traduire(`msg.tempo.${fiabiliteTempo(brut.tempoConfiance, brut.tempo)}`);
       const autres = candidatsOctave(bpm).filter((v) => v !== bpm);
@@ -241,7 +252,17 @@ export const fiches: FicheAudio[] = ([
         `${traduire("msg.tempo.brut")} ${Math.round(brut.tempo)} BPM`,
         `${traduire("msg.tempo.autres")} ${autres.join(", ")} BPM`,
       ].join("\n");
-      return { valeurs: [audio, bpm, rapport], message: `${bpm} BPM · ${fiabilite}` };
+      // LES TEMPS SUIVIS NE TOUCHENT NI À « TEMPO » NI AU MESSAGE : un graphe enregistré qui lit le
+      // tempo reçoit la même valeur qu'avant, et l'empreinte du composant reste la même.
+      const temps = mesures.suivi ?? [];
+      return {
+        valeurs: [
+          audio, bpm, rapport,
+          temps.length > 0 ? sequenceDesTemps(temps, audio.duration) : null,
+          courbeDeTempo(temps, audio.duration, bornes, CADENCE),
+        ],
+        message: `${bpm} BPM · ${fiabilite}`,
+      };
     },
   }),
   fiche({
