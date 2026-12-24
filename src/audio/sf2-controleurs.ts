@@ -49,11 +49,11 @@
 // - Un changement agit sur les notes qui sonnent, comme le volume : les gains de gauche et de droite
 //   se recalculent à chaque bloc de 64 et glissent sur lui.
 //
-// UN SECOND ÉCART, ÉCRIT : la loi de partage reste celle du rendu, `√((1 ∓ p) / 2)`, que suivent déjà les
-// zones de batterie placées par le SoundFont. FluidSynth lit une table en sinus (`fluid_pan.cpp`). Les
-// deux gardent la puissance et valent −3,01 dB au centre ; le côté qui monte s'en écarte de 0,56 dB au
-// plus, celui qui baisse davantage : à mi-course, CC 10 = 96, −6,02 dB ici contre −8,35 dB chez
-// FluidSynth, à CC 10 = 120, −12,04 dB contre −20,18 dB.
+// LE PARTAGE ENTRE LES DEUX CÔTÉS suit la table en quart de sinus de `fluid_pan.cpp` depuis le 2026-12-24,
+// pour les zones comme pour les canaux : voir `partADroite`. Il était en racine, `√((1 ∓ p) / 2)`, qui garde
+// la puissance de même mais laisse déborder l'autre côté : à CC 10 = 96, −6,02 dB au lieu de −8,35 dB, à
+// CC 10 = 120, −12,04 dB au lieu de −20,11 dB. Le synthé soustractif, la batterie synthétisée et la FM
+// partagent leurs côtés par la même courbe, par décision de Fabien du même jour.
 import type { ChangementControleur } from "./midi";
 import { attenuationDeVelocite } from "./sf2-velocite";
 
@@ -76,6 +76,29 @@ export function modulationDePanoramique(valeur: number): number {
   const v = valeur / 128;
   return 500 * (v === 127 / 128 ? v : -1 + 2 * v);
 }
+
+/**
+ * Le quart de sinus de `fluid_pan.cpp`, au rang de la place plus 500. TENU EN TABLE POUR SON COÛT : le synthé
+ * soustractif lit deux parts par voix d'unisson tous les huit échantillons, et le sinus recalculé à chaque
+ * lecture allongeait de 22 % le rendu d'une nappe à sept voix.
+ */
+const QUART_DE_SINUS = new Float64Array(1001);
+for (let i = 0; i < QUART_DE_SINUS.length; i++) QUART_DE_SINUS[i] = Math.sin((i * Math.PI) / 2 / 1001);
+
+/**
+ * La part d'une voix qui sort à droite, `fluid_pan` : `place` est la somme de la zone et du canal, en
+ * dixièmes de pour cent. FluidSynth lit une table de 1002 sinus au rang de la somme TRONQUÉE vers zéro ; le
+ * centre y vaut donc 0,70655, soit −3,017 dB, un cheveu sous la racine d'un demi. Relevé sur FluidSynth
+ * 2.6.3 : 538 parts, zones et CC 10, retrouvées à 3·10⁻⁸ près.
+ */
+export function partADroite(place: number): number {
+  if (place <= -500) return 0;
+  if (place >= 500) return 1;
+  return QUART_DE_SINUS[Math.trunc(place) + 500];
+}
+
+/** La part qui sort à gauche : la même courbe, lue à la place opposée. */
+export const partAGauche = (place: number): number => partADroite(-place);
 
 /** Une grandeur qui tient par paliers : la valeur du dernier changement à un instant, ou l'initiale. */
 export class Paliers {

@@ -162,7 +162,8 @@ describe("un MIDI joué par les six opérateurs", () => {
         for (const hauteur of [36, 60, 84]) {
           // Une note courte : la crête tombe dans l'attaque, et quarante-huit notes d'une seconde coûtaient 5 s.
           const { gauche, droite } = await rendre({ algorithme: a.id, operateurs, volume: 0.8, relachement: 0.05 }, [note(hauteur, 0, 0.3)]);
-          expect(crete(gauche), `${a.fr} · ${hauteur}`).toBeCloseTo(0.5 * 0.8 * Math.SQRT1_2, 6);
+          // La part de chaque côté au centre, relevée sur FluidSynth 2.6.3 : 0,706552, soit −3,017 dB.
+          expect(crete(gauche), `${a.fr} · ${hauteur}`).toBeCloseTo(0.5 * 0.8 * 0.706552, 6);
           expect(ecart(gauche, droite), a.fr).toBe(0);
         }
       }

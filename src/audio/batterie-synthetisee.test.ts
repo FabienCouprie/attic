@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { creerAleatoire } from "../core/hasard";
 import type { ChangementControleur, NoteMidi } from "./midi";
-import { attenuationDesControleurs, modulationDePanoramique } from "./sf2-controleurs";
+import { attenuationDesControleurs } from "./sf2-controleurs";
 import { DECLINS, GROUPES, type Groupe, type ReglagesGroupe } from "./batterie-frappes";
 import { type ReglagesBatterie, rendreBatterie } from "./batterie-synthetisee";
 
@@ -86,9 +86,11 @@ describe("le morceau de la batterie synthétisée", () => {
     expect(volume / reference).toBeCloseTo(10 ** (-(attenuationDesControleurs(64, 127) - attenuationDesControleurs(100, 127)) / 200), 3);
     const expression = efficace((await rendre([coup(36, 0)], {}, cc(11, 90))).gauche, 0.05, 0.3);
     expect(expression / reference).toBeCloseTo(10 ** (-(attenuationDesControleurs(100, 90) - attenuationDesControleurs(100, 127)) / 200), 3);
-    // Le panoramique se partage en racine : la grosse caisse, au centre, va à mi-chemin vers la droite à 96.
-    const place = await rendre([coup(36, 0)], {}, cc(10, 96)), p = modulationDePanoramique(96) / 500;
-    expect(efficace(place.droite, 0.05, 0.3) / efficace(place.gauche, 0.05, 0.3)).toBeCloseTo(Math.sqrt((1 + p) / (1 - p)), 3);
+    // La grosse caisse, au centre, va à mi-chemin vers la droite à 96 : les deux parts sont relevées sur
+    // FluidSynth 2.6.3 (`sf2-panoramique-rendu.test.ts`). Le tom grave, placé à −0,5, les rend en miroir.
+    const place = await rendre([coup(36, 0)], {}, cc(10, 96)), tom = await rendre([coup(41, 0)], { largeur: 1 });
+    expect(efficace(place.droite, 0.05, 0.3) / efficace(place.gauche, 0.05, 0.3)).toBeCloseTo(0.923428 / 0.382321, 3);
+    expect(efficace(tom.gauche, 0.05, 0.3) / efficace(tom.droite, 0.05, 0.3)).toBeCloseTo(0.923428 / 0.382321, 3);
     expect(efficace((await rendre([coup(36, 0)], {}, cc(10, 0))).droite, 0.05, 0.3)).toBe(0);
   });
 
