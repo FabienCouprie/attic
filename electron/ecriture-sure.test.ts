@@ -152,7 +152,7 @@ function canaux(): (nom: string) => Canal {
   return (nom) => m.get(nom) ?? (() => { throw new Error(`canal absent : ${nom}`); });
 }
 
-describe("les deux canaux qui écrivent un projet", () => {
+describe("les canaux qui écrivent un fichier choisi", () => {
   it("`fichier:ecrire` ET `fichier:sauvegarder` PASSENT PAR LE TEMPORAIRE RENOMMÉ", async () => {
     const canal = canaux();
     const rename = vi.spyOn(fsp, "rename");
@@ -163,6 +163,28 @@ describe("les deux canaux qui écrivent un projet", () => {
     expect(await canal("fichier:sauvegarder")({}, { data: NEUF, defaultPath: cible })).toBe(cible);
     expect(readFileSync(cible, "utf8")).toBe(NEUF);
     expect(rename).toHaveBeenCalledTimes(2);
+    expect(temporaires()).toEqual([]);
+  });
+
+  // Relevé par la revue du 2026-12-24 : ce canal-ci écrivait encore sur la destination même. Il porte le paquet
+  // `.attic`, les sons et les films exportés, donc les fichiers les plus longs à écrire.
+  it("`fichier:sauvegarder-binaire` AUSSI, et une écriture qui échoue laisse l'ancien fichier entier", async () => {
+    const canal = canaux();
+    const rename = vi.spyOn(fsp, "rename");
+    const octets = Uint8Array.from([0, 1, 2, 255]);
+    for (const buffer of [octets, octets.buffer]) {
+      expect(await canal("fichier:sauvegarder-binaire")({}, { buffer, defaultPath: cible })).toBe(cible);
+      expect([...readFileSync(cible)]).toEqual([0, 1, 2, 255]);
+      expect(rename).toHaveBeenLastCalledWith(expect.stringMatching(/\.attic-tmp$/), cible);
+    }
+    writeFileSync(cible, ANCIEN);
+    // LE DISQUE SE REMPLIT, où que l'écriture se fasse : dans le temporaire, ou sur la cible comme avant.
+    const plein = async () => { throw erreur("ENOSPC"); };
+    const ouvrir = fsp.open;
+    vi.spyOn(fsp, "open").mockImplementation(async (...a) => Object.assign(await ouvrir(...a), { writeFile: plein }));
+    vi.spyOn(fsp, "writeFile").mockImplementation(async (c) => { writeFileSync(c as string, "coupé"); return plein(); });
+    await expect(canal("fichier:sauvegarder-binaire")({}, { buffer: octets, defaultPath: cible })).rejects.toMatchObject({ code: "ENOSPC" });
+    expect(readFileSync(cible, "utf8"), "la version d'avant est perdue").toBe(ANCIEN);
     expect(temporaires()).toEqual([]);
   });
 

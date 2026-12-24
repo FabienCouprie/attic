@@ -25,7 +25,7 @@ function seance(valeurs: Record<string, unknown> = {}) {
     valeurs: { dossierTemporaire: choisi, temporairesLaisses: "garder", ...valeurs },
   });
   return { ...t, fini } as {
-    creerDossierTemporaire(nom: string): string; ecrireFichierTemporaire(nom: string, texte: string): string;
+    creerDossierTemporaire(nom: string): string; ecrireScriptTemporaire(nom: string, texte: string): { dossier: string; chemin: string };
     effacerTemporaire(chemin: string): void; estANous(chemin: unknown): boolean; fini: Promise<void>;
   };
 }
@@ -42,13 +42,22 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); rmSync(bac, { recursive: true, force: true }); });
 
 describe("le dossier des temporaires", () => {
-  it("LE DOSSIER DE « config.json » SERT, créé au besoin, aux dossiers comme aux fichiers", () => {
+  it("LE DOSSIER DE « config.json » SERT, créé au besoin, aux dossiers comme aux scripts, chacun dans le sien", () => {
     const t = seance();
-    const dossier = t.creerDossierTemporaire("ced"), script = t.ecrireFichierTemporaire("script-1.py", "print(1)");
-    expect(dirname(dossier)).toBe(choisi);
+    const dossier = t.creerDossierTemporaire("ced"), script = t.ecrireScriptTemporaire("script.py", "print(1)");
+    expect([dirname(dossier), dirname(script.dossier)]).toEqual([choisi, choisi]);
     expect(basename(dossier)).toMatch(/^attic-ced-.{6}$/);
-    expect(script).toBe(join(choisi, "attic-script-1.py"));
-    expect(readFileSync(script, "utf8")).toBe("print(1)");
+    expect(basename(script.dossier)).toMatch(/^attic-script-.{6}$/);
+    expect(script.chemin).toBe(join(script.dossier, "script.py"));
+    expect(readFileSync(script.chemin, "utf8")).toBe("print(1)");
+  });
+
+  it("UN SCRIPT QUI NE S'ÉCRIT PAS NE LAISSE NI DOSSIER NI INSCRIPTION", () => {
+    const t = seance();
+    vi.spyOn(fs, "writeFileSync").mockImplementation((c) => { if (String(c).endsWith("script.py")) throw Object.assign(new Error("plein"), { code: "ENOSPC" }); });
+    expect(() => t.ecrireScriptTemporaire("script.py", "print(1)")).toThrow("plein");
+    vi.restoreAllMocks();
+    expect([readdirSync(choisi), registre()]).toEqual([[], []]);
   });
 
   it("SANS RIEN D'ÉCRIT, celui du système", () => {
@@ -63,7 +72,7 @@ describe("le dossier des temporaires", () => {
     const fichier = join(bac, "un-fichier");
     writeFileSync(fichier, "");
     const t = seance({ dossierTemporaire: join(fichier, "impossible") });
-    const crees = [t.creerDossierTemporaire("essai"), t.creerDossierTemporaire("essai"), t.ecrireFichierTemporaire(`essai-${process.pid}.py`, "")];
+    const crees = [t.creerDossierTemporaire("essai"), t.creerDossierTemporaire("essai"), t.ecrireScriptTemporaire("essai.py", "").dossier];
     expect(crees.map((c) => dirname(c))).toEqual([tmpdir(), tmpdir(), tmpdir()]);
     expect(console.warn).toHaveBeenCalledTimes(1);
     crees.forEach(t.effacerTemporaire);
@@ -107,7 +116,7 @@ describe("le registre des temporaires", () => {
 describe("ce qu'une séance morte a laissé", () => {
   it("« EFFACER » EFFACE CE QUE LE REGISTRE NOMME, et rien d'autre, serait-ce au nom d'Attic", async () => {
     const morte = seance();
-    const dossier = morte.creerDossierTemporaire("acestep"), script = morte.ecrireFichierTemporaire("script-1.py", "");
+    const dossier = morte.creerDossierTemporaire("acestep"), script = morte.ecrireScriptTemporaire("script.py", "").dossier;
     writeFileSync(join(dossier, "chanson.wav"), "son");
     const autre = join(choisi, "attic-acestep-autre1");
     mkdirSync(autre);

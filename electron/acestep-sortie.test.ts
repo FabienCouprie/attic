@@ -15,10 +15,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const { sortieAudio, drapeauxAudio } =
+const { sortieAudio, drapeauxAudio, drapeauxDesTuiles } =
   createRequire(import.meta.url)("./acestep.cjs") as {
     sortieAudio: (dossier: string) => string | null;
     drapeauxAudio: (options: Record<string, unknown>, travail: string) => string[];
+    drapeauxDesTuiles: (options: { tuile?: number; recouvrement?: number }) => string[];
   };
 
 const temporaires: string[] = [];
@@ -93,5 +94,18 @@ describe("l'audio reçu et l'audio rendu", () => {
     const travail = travailNeuf();
     fs.writeFileSync(path.join(travail, "plan0.json"), "{}");
     expect(sortieAudio(travail)).toBeNull();
+  });
+});
+
+// Relevé par la revue du 2026-12-24 : `if (options.recouvrement)` tenait zéro pour absent. Le moteur prenait alors son
+// propre défaut, 64 trames, et « Recouvrement » à zéro en donnait plus que le défaut du nœud, 32.
+describe("les tuiles du décodeur, dites au moteur", () => {
+  it("UN RECOUVREMENT À ZÉRO SE TRANSMET, comme toute valeur de sa plage", () => {
+    expect(drapeauxDesTuiles({ tuile: 256, recouvrement: 0 })).toEqual(["--vae-chunk", "256", "--vae-overlap", "0"]);
+    expect(drapeauxDesTuiles({ tuile: 64, recouvrement: 128 })).toEqual(["--vae-chunk", "64", "--vae-overlap", "128"]);
+  });
+
+  it("CE QUE LA DEMANDE NE DIT PAS RESTE AU MOTEUR", () => {
+    expect(drapeauxDesTuiles({})).toEqual([]);
   });
 });

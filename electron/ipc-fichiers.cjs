@@ -206,9 +206,11 @@ function installerIpcFichiers({
     const vB = ecritureAutorisee(choisi);
     inscrireChemin("sauvegarder-binaire", choisi, vB.ok, true);
     if (!vB.ok) { console.error(`[attic] fichier:sauvegarder-binaire REFUSE: ${choisi} — ${vB.raison}`); return null; }
-    // `Buffer.from` prend aussi un `ArrayBuffer` : le transtypage, ici et plus bas, choisit une surcharge.
-    const buf = Buffer.from(/** @type {Uint8Array} */ (buffer));
-    await fs.promises.writeFile(choisi, buf);
+    // PAR UN TEMPORAIRE RENOMMÉ, comme les deux autres canaux (D18-A). Il écrivait sur la destination même :
+    // une écriture coupée, par un disque plein ou un arrêt d'Attic, laissait un paquet `.attic`, un son ou un
+    // film tronqué à la place de celui qu'on remplaçait. Relevé par la revue du 2026-12-24.
+    // Les octets partent tels quels : `ecrireSurement` en fait un `Buffer`, d'un `ArrayBuffer` aussi.
+    await ecrireSurement(choisi, /** @type {Uint8Array} */ (buffer), undefined, registreEcritures);
     return choisi;
   });
 
