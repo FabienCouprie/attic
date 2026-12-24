@@ -2,22 +2,20 @@
 // navigation dans l'intérieur (double-clic, fil d'Ariane).
 // Extrait d'App.tsx à l'identique (comportement inchangé). La logique pure (créer /
 // aplatir / redériver / frontières) vit dans core/meta.ts (testée) ; ce hook ne fait
-// que l'orchestrer avec l'état React (nœuds/arêtes/pile de navigation).
+// que l'orchestrer avec l'état React (nœuds/arêtes/pile de navigation). Où le graphe de
+// chaque niveau se range et se relit est dans ui/niveaux-de-meta.ts, que Ctrl+Z emploie aussi.
 import { useCallback, useRef } from "react";
 import type { Dispatch, SetStateAction, MutableRefObject } from "react";
 import type { EnvoiDuCache } from "../moteur";
 import type { Edge } from "@xyflow/react";
-import {
-  creerMeta, enregistrerMeta, trouverMeta, indexPort,
-  redériverMeta, frontieresPourEdition, renommerMeta,
-  type NoeudG, type AreteG,
-} from "../../core";
+import { creerMeta, enregistrerMeta, trouverMeta, indexPort, renommerMeta, type NoeudG, type AreteG } from "../../core";
 
 const trouverDef = (id: string) => registreUI().trouverDef(id);
 import { idUnique } from "../ids";
 import { useI18n } from "../../i18n";
 import { registreUI } from "../registre-actif";
 import { grapheMisDeCote } from "../graphe-mis-de-cote";
+import { grapheDuNiveau, rangerLeNiveau, type GrapheDeNiveau } from "../niveaux-de-meta";
 import { alerter } from "../boite-attic";
 
 // Typage souple : le code d'origine castait déjà tout en `unknown`/`any` pour passer
@@ -34,6 +32,8 @@ export interface OptionsMeta {
   setEdges: Dispatch<SetStateAction<Edge[]>>;
   setPile: Dispatch<SetStateAction<{ metaId: string; nom: string }[]>>;
   setSel: (n: any) => void;
+  /** L'instantané que Ctrl+Z rendra : dégrouper en prend un. Grouper prend le sien dans `App.tsx`, avant les bulles. */
+  pushHistorique: () => void;
 }
 
 export function useMetaComposants(o: OptionsMeta) {
@@ -69,6 +69,9 @@ export function useMetaComposants(o: OptionsMeta) {
   const degrouper = useCallback(() => {
     const cible = o.noeudsRef.current.find((n) => (n as { selected?: boolean }).selected && trouverMeta(n.data.ficheId as string));
     if (!cible) { void alerter(t("meta.degrouperSelection")); return; }
+    // APRÈS LE REFUS, ET NON AVANT : un instantané pris pour rien ferait un Ctrl+Z sans effet, et
+    // effacerait ce que Ctrl+Y aurait rendu.
+    o.pushHistorique();
     const meta = trouverMeta(cible.data.ficheId as string)!;
     const prefixe = `${cible.id}::`;
     // Le sous-graphe est replacé sous le méta-nœud : on translate les positions
@@ -106,37 +109,14 @@ export function useMetaComposants(o: OptionsMeta) {
   const sauvegarderContexteCourant = useCallback(() => {
     // PENDANT UN FILM, LE CONTEXTE EST LE GRAPHE QUE LE FILM A MIS DE CÔTÉ, et non son décor (D33-B) :
     // voir `ui/graphe-mis-de-cote.ts`.
-    const deCote = grapheMisDeCote();
-    const N = deCote?.nodes ?? o.noeudsRef.current;
-    const E = deCote?.edges ?? o.aretesRef.current;
-    if (o.pileRef.current.length === 0) {
-      o.grapheRacineRef.current = { nodes: N.map((n) => ({ ...n })), edges: E.map((e) => ({ ...e })) };
-    } else {
-      const meta = trouverMeta(o.pileRef.current[o.pileRef.current.length - 1].metaId);
-      if (meta) {
-        // Re-dérive les ports exposés depuis les nœuds-frontière de l'intérieur édité.
-        const r = redériverMeta(N as unknown as NoeudG[], E as unknown as AreteG[], (fid) => trouverDef(fid));
-        meta.entrees = r.entrees;
-        meta.sorties = r.sorties;
-        meta.mapEntrees = r.mapEntrees;
-        meta.mapSorties = r.mapSorties;
-        meta.sousNoeuds = r.sousNoeuds;
-        meta.sousAretes = r.sousAretes;
-        enregistrerMeta(meta);
-      }
-    }
+    rangerLeNiveau(o.pileRef.current, grapheMisDeCote() ?? { nodes: o.noeudsRef.current, edges: o.aretesRef.current }, o.grapheRacineRef);
   }, [o]);
 
-  // ── Charger l'intérieur d'un méta pour édition ──
-  const chargerContexteMeta = useCallback((metaId: string) => {
-    const meta = trouverMeta(metaId);
-    if (!meta) return;
-    // Nœuds réels + nœuds-frontière (ports exposés matérialisés pour l'édition).
-    const fr = frontieresPourEdition(meta);
-    const tous = [...meta.sousNoeuds, ...fr.noeuds];
-    const inner = tous.map((sn) => ({ ...sn, type: "atelier", position: sn.position ?? { x: 0, y: 0 }, data: { ...sn.data } }));
-    o.setNodes(inner as unknown as any[]);
-    o.setEdges([...meta.sousAretes, ...fr.aretes].map((a) => ({ ...a })) as unknown as Edge[]);
+  // ── Montrer le graphe d'un niveau : l'intérieur d'un méta, ou l'atelier retrouvé ──
+  const montrer = useCallback((graphe: GrapheDeNiveau | null) => {
+    if (!graphe) return;
+    o.setNodes(graphe.nodes);
+    o.setEdges(graphe.edges);
     o.envoyer({ genre: "oublier", ids: "tout" });
     o.setSel(null);
   }, [o]);
@@ -145,34 +125,17 @@ export function useMetaComposants(o: OptionsMeta) {
     const meta = trouverMeta(metaId);
     if (!meta) return;
     sauvegarderContexteCourant();
-    chargerContexteMeta(metaId);
+    montrer(grapheDuNiveau([{ metaId }], o.grapheRacineRef));
     o.setPile((p) => [...p, { metaId, nom: meta.nom, nomEn: meta.nomEn }]);
-  }, [sauvegarderContexteCourant, chargerContexteMeta, o]);
+  }, [sauvegarderContexteCourant, montrer, o]);
 
   // Remonte le fil d'Ariane à un niveau donné (-1 = racine).
   const remonterA = useCallback((niveauCible: number) => {
     sauvegarderContexteCourant();
     const nouvellePile = o.pileRef.current.slice(0, niveauCible + 1);
-    if (nouvellePile.length === 0) {
-      const g = o.grapheRacineRef.current;
-      if (g) {
-        // LES PORTS D'UN MÉTA ONT PU CHANGER PENDANT QU'ON ÉTAIT DEDANS, et le graphe restauré est
-        // l'INSTANTANÉ pris avant d'y entrer : ses objets sont les mêmes, donc rien ne dit au nœud
-        // de se redessiner, et il garde les ports d'avant. Relevé par Fabien : une sortie ajoutée à
-        // l'intérieur n'apparaissait pas sur le méta, et il fallait relancer l'application pour la
-        // voir. La fiche, elle, était juste depuis le début. Les nœuds de méta repartent donc avec
-        // une donnée neuve, ce qui suffit à les faire relire leur fiche.
-        o.setNodes(g.nodes.map((n: any) =>
-          trouverMeta(n.data?.ficheId) ? { ...n, data: { ...n.data } } : n) as unknown as any[]);
-        o.setEdges(g.edges as unknown as Edge[]);
-        o.envoyer({ genre: "oublier", ids: "tout" });
-        o.setSel(null);
-      }
-    } else {
-      chargerContexteMeta(nouvellePile[nouvellePile.length - 1].metaId);
-    }
+    montrer(grapheDuNiveau(nouvellePile, o.grapheRacineRef));
     o.setPile(nouvellePile);
-  }, [sauvegarderContexteCourant, chargerContexteMeta, o]);
+  }, [sauvegarderContexteCourant, montrer, o]);
 
   // ── Renommer un méta-composant sélectionné ──
   const renommer = useCallback(() => {

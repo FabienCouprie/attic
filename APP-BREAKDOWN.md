@@ -130,5 +130,6 @@ Final structure:
 | `ui/ids.ts` | node id generation (shared) |
 | `ui/hooks/usePersistance.ts` | JSON export / import (+ meta) |
 | `ui/hooks/useMetaComposants.ts` | group / ungroup / navigation (§3.8) |
+| `ui/niveaux-de-meta.ts` | where the graph of each meta level is stored and read back, shared by navigation and Ctrl+Z |
 | `ui/hooks/useExecutionGraphe.ts` | `lancer` loop + reset + statuses |
 | `ui/App.tsx` | orchestration (state, tabs, JSX, node callbacks) |

@@ -56,7 +56,7 @@ async function monter() {
     const moteur = useRef(creerMoteurDuCache());
     const { sauvegarderContexteCourant } = useMetaComposants({
       noeudsRef, aretesRef, pileRef: useRef([]), grapheRacineRef, envoyer: moteur.current.envoyer,
-      setNodes: setNodes as never, setEdges, setPile: () => {}, setSel: () => {},
+      setNodes: setNodes as never, setEdges, setPile: () => {}, setSel: () => {}, pushHistorique: () => {},
     });
     const p = usePersistance({
       nodes, edges, setNodes, setEdges, rfInstance, repertoire: "",

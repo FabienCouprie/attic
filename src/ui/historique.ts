@@ -15,19 +15,37 @@
 // quel, par référence : un File ou un AudioBuffer ne sont jamais modifiés en place,
 // et c'est justement eux qu'il faut retrouver.
 
-import { descendants, estSubstitution, type AreteG } from "../core";
+import { descendants, estSubstitution, type AreteG, type MetaComposant } from "../core";
 import { CHAMPS_DE_SAISIE } from "../core/saisies";
+import type { NiveauDeMeta } from "./niveaux-de-meta";
 
 export interface ContexteHistorique<N, E> {
   /** Chemin de navigation dans les méta-composants. */
-  pile: { metaId: string; nom: string; nomEn?: string }[];
+  pile: NiveauDeMeta[];
   /** Graphe racine mis de côté pendant qu'on est dans un méta-composant, sinon null. */
   racine: { nodes: N[]; edges: E[] } | null;
   /** Fichier de workflow ouvert, sinon null. */
   cheminFichier: string | null;
 }
 
-export interface EntreeHistorique<N = unknown, E = unknown> {
+/** Ce qu'un instantané retient en plus du graphe, sans changer ni la navigation ni le fichier. */
+export interface SuiteDeLInstantane {
+  /**
+   * Le niveau de méta-composant dont ce graphe vient : la pile de navigation, vide dans l'atelier.
+   *
+   * ═══ SANS LUI, CTRL+Z POSAIT LE GRAPHE D'UN NIVEAU À LA PLACE D'UN AUTRE (revue du 2026-12-24) ═══
+   *
+   * Un seul canevas montre l'atelier et l'intérieur de chaque outil, et l'historique n'a qu'une suite pour
+   * tous. Un instantané qui ne dit pas d'où il vient passait pour celui du niveau affiché : poser un nœud,
+   * ouvrir un outil, Ctrl+Z, et l'atelier s'écrivait dans l'outil au battement suivant. Ctrl+Z va donc
+   * d'abord au niveau de l'entrée, puis la pose : voir `rejoindre` dans `hooks/useHistorique.ts`.
+   */
+  niveau?: readonly NiveauDeMeta[];
+  /** Les outils que l'action retire du catalogue : Ctrl+Z, qui rend leurs nœuds, les y remet. */
+  metas?: readonly MetaComposant[];
+}
+
+export interface EntreeHistorique<N = unknown, E = unknown> extends SuiteDeLInstantane {
   nodes: N[];
   edges: E[];
   /** Présent quand l'action a aussi changé la navigation ou le fichier : vider le canevas. */
@@ -60,10 +78,13 @@ export function copierPourHistorique<T>(valeur: T, vus = new WeakMap<object, unk
   return copie as unknown as T;
 }
 
-export function instantane<N, E>(nodes: N[], edges: E[], contexte?: ContexteHistorique<N, E>): EntreeHistorique<N, E> {
+export function instantane<N, E>(
+  nodes: N[], edges: E[], contexte?: ContexteHistorique<N, E>, suite: SuiteDeLInstantane = {},
+): EntreeHistorique<N, E> {
   return {
     nodes: copierPourHistorique(nodes),
     edges: copierPourHistorique(edges),
+    ...copierPourHistorique(suite),
     ...(contexte ? { contexte: copierPourHistorique(contexte) } : {}),
   };
 }

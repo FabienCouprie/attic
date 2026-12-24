@@ -1,5 +1,5 @@
 // ui/hooks/useConnexions.ts — Poser une arête à la souris : ce qui est permis au survol, et ce qui se
-// pose au relâchement.
+// pose au relâchement. Et l'instantané que prend la touche Suppr, qui en retire une.
 //
 // Sorti d'`App.tsx` le 2026-11-01, à l'identique : même traduction par les bulles, même refus d'un
 // cycle aux deux endroits, même remplacement d'une connexion sur un port non dynamique, même
@@ -84,5 +84,21 @@ export function useConnexions({ noeudsRef, aretesRef, setEdges, pushHistorique, 
     });
   }, [setEdges, pushHistorique]);
 
-  return { isValidConnection, onConnect };
+  /**
+   * L'instantané que Ctrl+Z rendra, pris avant que la touche Suppr ne retire quoi que ce soit.
+   *
+   * UN SEUL POUR TOUT LE GESTE, nœuds et câbles ensemble. `onNodesDelete` le prenait, si bien qu'un câble
+   * supprimé seul n'en prenait aucun : Ctrl+Z revenait à l'état d'avant l'action PRÉCÉDENTE, et l'emportait
+   * avec lui. Relevé par la revue du 2026-12-24. React Flow passe ici avant de rien retirer, même quand
+   * rien n'est sélectionné.
+   *
+   * LE SUBSTITUT D'UNE BULLE REPLIÉE NE COMPTE PAS : la vraie arête est toujours là, `useRepliBulles` le
+   * redessine aussitôt, et l'instantané ne défairait rien.
+   */
+  const avantDeSupprimer = useCallback(async ({ nodes, edges }: { nodes: readonly unknown[]; edges: readonly Edge[] }) => {
+    if (nodes.length > 0 || edges.some((e) => !estSubstitution(e as unknown as AreteG))) pushHistorique();
+    return true;
+  }, [pushHistorique]);
+
+  return { isValidConnection, onConnect, avantDeSupprimer };
 }

@@ -337,7 +337,7 @@ function Atelier() {
 
   // ── Notes et cadres, dans hooks/useNotesEtCadres.ts ──
   const { pendingAdd, ajouterCommentaire, ajouterCadre, onPaneClick } = useNotesEtCadres({
-    noeudsRef, rfInstanceRef, setNodes, setSel,
+    noeudsRef, rfInstanceRef, setNodes, setSel, pushHistorique,
   });
 
   // ── Copier / Couper / Coller (Ctrl+C / Ctrl+X / Ctrl+V), Ctrl+Z et Ctrl+Y, dans hooks/useCopierColler.ts ──
@@ -347,7 +347,7 @@ function Atelier() {
   // Dans hooks/useMetaComposants.ts ; la logique pure vit dans core/meta.ts.
   const { grouper, degrouper, renommer, sauvegarderContexteCourant, ouvrirMeta, remonterA } = useMetaComposants({
     noeudsRef, aretesRef, pileRef, grapheRacineRef, envoyer,
-    setNodes, setEdges, setPile, setSel,
+    setNodes, setEdges, setPile, setSel, pushHistorique,
   });
 
   // ── Bulles : clarifier / développer / ouvrir ──
@@ -409,7 +409,7 @@ function Atelier() {
   const { onDrop, poserAuCentre } = useDepot({ rfInstance, ajouterNoeud, setNodes, pushHistorique, lang, vueRef: rfRef });
 
   // ── Poser une arête à la souris, dans hooks/useConnexions.ts ──
-  const { isValidConnection, onConnect } = useConnexions({ noeudsRef, aretesRef, setEdges, pushHistorique, lang });
+  const { isValidConnection, onConnect, avantDeSupprimer } = useConnexions({ noeudsRef, aretesRef, setEdges, pushHistorique, lang });
 
   const nodeColor = useCallback((node: any) => {
     const cat = categorieNoeud(node.data?.ficheId, registreUI().trouverDef(node.data?.ficheId));
@@ -563,8 +563,8 @@ function Atelier() {
           panOnDrag={[2]}
           selectionOnDrag={true}
           selectNodesOnDrag={false}
+          onBeforeDelete={avantDeSupprimer}
           onNodesDelete={(deletedNodes) => {
-            pushHistorique();
             supprimerNoeud(deletedNodes.map((n) => n.id), { filterNodes: false });
           }}
         >

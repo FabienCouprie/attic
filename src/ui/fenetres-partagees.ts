@@ -18,6 +18,7 @@
 // répondrait trop tard est rattrapée de l'autre côté : `appliquerMetaDistant` garde le méta employé
 // et le réécrit, ce qui défait la suppression.
 
+import type { MetaComposant } from "../core";
 import { identifiantAuHasard } from "./fenetre";
 
 export const CANAL_FENETRES = "attic-fenetres";
@@ -60,7 +61,38 @@ type Vue = { data?: { ficheId?: unknown } }[] | null | undefined;
  */
 export function metaEmploye(id: string, vues: Vue[], pile: { metaId: string }[]): boolean {
   if (pile.some((p) => p.metaId === id)) return true;
-  return vues.some((v) => (v ?? []).some((n) => n?.data?.ficheId === id));
+  return vues.some((v) => porte(v, id));
+}
+
+/** Ce graphe porte-t-il un nœud de cette fiche ? */
+const porte = (vue: Vue, id: string): boolean => (vue ?? []).some((n) => n?.data?.ficheId === id);
+
+/** Un endroit de cette fenêtre qui emploie un outil sans que le canevas le montre. */
+export type EmploiCache = { lieu: "ouvert" } | { lieu: "atelier" } | { lieu: "outil"; outil: MetaComposant };
+
+/**
+ * Où cette fenêtre emploie-t-elle l'outil `id` SANS QUE LE CANEVAS LE MONTRE ?
+ *
+ * LA RÈGLE DU REFUS VAUT ICI AUSSI, depuis la revue du 2026-12-24. Supprimer un outil retire ses exemplaires
+ * du canevas affiché, que la personne voit partir ; ceux d'ailleurs restaient, sous un identifiant brut et
+ * sans un port, ce que cette règle existe pour empêcher. Trois endroits : l'outil est ouvert, ou l'un de
+ * ceux que la navigation a traversés ; l'atelier, mis de côté pendant qu'on est dans un outil ; et tout
+ * autre outil du catalogue qui le contient, que le démarrage suivant ne restaurerait plus.
+ *
+ * L'OUTIL QU'ON A OUVERT NE COMPTE PAS : son contenu est le canevas même, et sa définition se réécrit en en
+ * sortant. `racine` est nul dans l'atelier, où la copie mise de côté date du dernier passage du journal.
+ */
+export function emploisCaches(
+  id: string, racine: Vue, pile: readonly { metaId: string }[], metas: readonly MetaComposant[],
+): EmploiCache[] {
+  const affiche = pile[pile.length - 1]?.metaId;
+  const emplois: EmploiCache[] = [];
+  if (pile.some((p) => p.metaId === id)) emplois.push({ lieu: "ouvert" });
+  if (porte(racine, id)) emplois.push({ lieu: "atelier" });
+  for (const outil of metas) {
+    if (outil.id !== id && outil.id !== affiche && porte(outil.sousNoeuds, id)) emplois.push({ lieu: "outil", outil });
+  }
+  return emplois;
 }
 
 /**
