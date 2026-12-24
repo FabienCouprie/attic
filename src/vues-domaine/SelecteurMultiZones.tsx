@@ -5,6 +5,7 @@ import { useRef, useState, useEffect, useCallback } from "react";
 import { NodeResizer } from "@xyflow/react";
 import { useI18n } from "../i18n";
 import { actionBoutonLecture } from "./lecteur-onde";
+import { selectionDeplacee, selectionTracee } from "./selection-onde";
 
 import { ouvrirAuNiveauDEcoute } from "../ui/niveau-ecoute";
 export type Zone = { debut: number; duree: number };
@@ -370,13 +371,10 @@ export function SelecteurMultiZones({ audioUrl, zones, onZonesChange }: Props) {
       return;
     }
     const t = tempsDepuisX(e.nativeEvent.offsetX);
-    if (dragRef.current.type === "selectionner") {
-      const debut = Math.min(dragRef.current.debutSec, t);
-      const fin = Math.max(dragRef.current.debutSec, t);
-      selectionRef.current = { debut, duree: fin - debut };
-    } else {
-      selectionRef.current = { debut: Math.max(0, t - dragRef.current.debutSec), duree: selectionRef.current.duree };
-    }
+    const { type, debutSec } = dragRef.current;
+    selectionRef.current = type === "selectionner"
+      ? selectionTracee(debutSec, t)
+      : selectionDeplacee(t, debutSec, selectionRef.current.duree, buffer.duration);
     setSelAffichee({ ...selectionRef.current });
     dessiner();
   }, [buffer, tempsDepuisX, dessiner, finirPointer]);

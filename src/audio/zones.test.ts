@@ -14,6 +14,14 @@ describe("zones { debut, duree }", () => {
     expect(fusionnerZones([])).toEqual([]);
   });
 
+  // Les zones reçues sont celles d'un autre nœud : « Extraire zones » y écrivait, et tout ce qui était branché sur le même
+  // sélecteur lisait ensuite des zones qu'il n'avait pas rendues.
+  it("FUSIONNER NE TOUCHE PAS AUX ZONES REÇUES", () => {
+    const recues = [{ debut: 0, duree: 2 }, { debut: 1, duree: 2 }];
+    expect(fusionnerZones(recues)).toEqual([{ debut: 0, duree: 3 }]);
+    expect(recues).toEqual([{ debut: 0, duree: 2 }, { debut: 1, duree: 2 }]);
+  });
+
   it("rend le complement entre zero et la duree totale", () => {
     expect(complementZones([{ debut: 1, duree: 1 }, { debut: 3, duree: 1 }], 6))
       .toEqual([{ debut: 0, duree: 1 }, { debut: 2, duree: 1 }, { debut: 4, duree: 2 }]);

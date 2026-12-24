@@ -10,10 +10,10 @@
 // LES FONCTIONS IGNORENT L'UNITÉ. Une zone est un début et une durée, en secondes pour l'audio ; le
 // MIDI les passe en ticks avant de les fusionner. Rien ici ne suppose l'une ou l'autre.
 //
-// `fusionnerZones` ÉCRIT DANS LA PREMIÈRE ZONE DE CHAQUE GROUPE fusionné, qui est un objet reçu :
-// c'est le comportement relevé dans `montage.ts` le 2026-12-12, gardé tel quel par ce déplacement et
-// signalé à Fabien. Un appelant qui ne veut pas toucher la valeur d'un autre nœud lui passe des
-// copies, ce que fait l'extraction MIDI.
+// `fusionnerZones` REND DES ZONES NEUVES, et ne touche pas à celles qu'elle reçoit. Elle écrivait dans la
+// première de chaque groupe, comme `montage.ts` avant elle, relevé le 2026-12-12 : ces zones sont celles
+// d'un autre nœud, et tout ce qui était branché sur le même sélecteur lisait ensuite une zone agrandie.
+// Corrigé par la revue du 2026-12-24.
 
 import type { Zone } from "./dosage";
 
@@ -25,7 +25,7 @@ export function zonesValides(z: unknown): Zone[] {
 /** Les zones triées par début, celles qui se touchent ou se recouvrent réunies en une. */
 export function fusionnerZones(zones: Zone[]): Zone[] {
   if (zones.length === 0) return [];
-  const tri = [...zones].sort((a, b) => a.debut - b.debut);
+  const tri = zones.map((z) => ({ ...z })).sort((a, b) => a.debut - b.debut);
   const res = [tri[0]];
   for (let i = 1; i < tri.length; i++) {
     const last = res[res.length - 1];
