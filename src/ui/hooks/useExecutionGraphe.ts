@@ -25,6 +25,7 @@ import { trouverMeta, type NoeudG, type AreteG } from "../../core";
 import { prendreInstantane } from "../../core/instantane-de-graphe";
 import type { EnvoiAuMoteur } from "../../core/protocole-moteur";
 import { copierPourHistorique } from "../historique";
+import { grapheDuNiveau, memeNiveau, type GrapheDeNiveau } from "../niveaux-de-meta";
 import { noeudPrioritaire } from "../priorite";
 import { relireLesOutils } from "../outils-relus";
 import { poserLesFichiersRevenus } from "../fichiers-revenus";
@@ -61,12 +62,14 @@ export interface OptionsDuMoteur {
   economieMemoireRef?: MutableRefObject<boolean>;
   /** Pile de navigation des méta-composants : non vide, on regarde le dedans d'un méta. */
   pileMetaRef?: MutableRefObject<{ metaId: string; nom: string }[]>;
+  /** L'atelier mis de côté pendant qu'un méta est ouvert : un lot qui en part l'y relit. */
+  grapheRacineRef?: MutableRefObject<GrapheDeNiveau | null>;
   setNodes: Dispatch<SetStateAction<any[]>>;
 }
 
 /** Construit le moteur, ses questions et son récepteur. Une fois par composant : voir `useMoteur`. */
 function construireLePont(o: OptionsDuMoteur): Pont {
-  const { noeudsRef, aretesRef, enExecRef, setEnExecution, audioCtxRef, economieMemoireRef, pileMetaRef, setNodes } = o;
+  const { noeudsRef, aretesRef, enExecRef, setEnExecution, audioCtxRef, economieMemoireRef, pileMetaRef, grapheRacineRef, setNodes } = o;
   const liaison: Liaison = { t: (cle) => cle, repertoire: "" };
   const recepteur = creerRecepteurDuMoteur({
     affichage: { trouverDef, aretesRef, economieMemoireRef, pileMetaRef },
@@ -84,13 +87,24 @@ function construireLePont(o: OptionsDuMoteur): Pont {
     }
     return audioCtxRef.current;
   };
+  const copieDe = (nodes: readonly unknown[], edges: readonly unknown[]) => prendreInstantane({
+    noeuds: nodes as NoeudG[], aretes: edges as AreteG[], trouverMeta, copier: copierPourHistorique,
+  });
   const moteur = creerMoteur({
     questions: {
       // LE GRAPHE QU'UNE PASSE LIRA, copié à l'instant où on la pose. Voir `core/instantane-de-graphe.ts`.
-      graphe: () => prendreInstantane({
-        noeuds: noeudsRef.current as unknown as NoeudG[], aretes: aretesRef.current as unknown as AreteG[],
-        trouverMeta, copier: copierPourHistorique,
-      }),
+      graphe: () => copieDe(noeudsRef.current, aretesRef.current),
+      // UN LOT ET UNE BOUCLE RESTENT AU NIVEAU D'OÙ ILS SONT PARTIS, que la personne ouvre un outil ou en sorte
+      // pendant leurs passes. Le canevas montre alors un autre graphe, et les passes restantes l'exécutaient :
+      // relevé par la revue du 2026-12-24. Un niveau qui n'existe plus rend un graphe vide, et le lot s'arrête.
+      suivreLeGraphe: () => {
+        const depart = pileMetaRef?.current ?? [];
+        return () => {
+          if (memeNiveau(depart, pileMetaRef?.current ?? [])) return copieDe(noeudsRef.current, aretesRef.current);
+          const la = grapheRacineRef ? grapheDuNiveau(depart, grapheRacineRef) : null;
+          return copieDe(la?.nodes ?? [], la?.edges ?? []);
+        };
+      },
       // LES FICHIERS DES NŒUDS QUE L'OUVERTURE N'A PAS TROUVÉS, relus avant chaque passe dès que leur
       // chemin les rend (D52-A) : voir `ui/fichiers-revenus.ts`. Puis ceux des outils employés (R4) :
       // voir `ui/outils-relus.ts`.

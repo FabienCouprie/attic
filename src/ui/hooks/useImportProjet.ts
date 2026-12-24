@@ -89,6 +89,11 @@ export interface OptionsImportProjet {
   laisserLeGraphe?: (chemin: string | null) => Promise<boolean>;
   /** Juste avant que le graphe ouvert ne remplace l'autre : l'ouverture devient un pas de l'historique (D58-A). */
   avantDeRemplacer?: (chemin: string | null) => void;
+  /**
+   * Le graphe à l'écran commence à partir : plus rien ne s'écrit de lui. Ce qui est rendu dit que l'import a
+   * rendu la main, qu'il ait réussi ou levé. Voir `ui/fichier-tenu.ts`.
+   */
+  remplacer?: () => () => void;
 }
 
 /**
@@ -221,6 +226,28 @@ export async function importerProjet(
   // son fichier. Mesuré, il le rendait sous le fichier ouvert, et le battement l'y écrivait. Avant la première
   // ligne qui touche l'atelier. « Recharger le fichier » reste hors de l'historique, comme avant.
   if (!ouverture.lu) o.avantDeRemplacer?.(paquet ? null : chemin ?? null);
+  const fini = o.remplacer?.();
+  try {
+    return await remplacerLeGraphe(o, t, { json, lus, paquet, chemin, texte, cadrer: ouverture.cadrer === true });
+  } finally {
+    fini?.();
+  }
+}
+
+/** Ce que les questions et les refus de `importerProjet` ont laissé passer : le projet lu, prêt à être posé. */
+interface ProjetAPoser {
+  json: any;
+  lus: NonNullable<ReturnType<typeof projetLu>>;
+  paquet: PaquetLu | null;
+  chemin: string | null;
+  texte: string;
+  cadrer: boolean;
+}
+
+/** Pose le projet lu à la place du graphe à l'écran : ses outils, ses fichiers relus, puis son graphe. */
+async function remplacerLeGraphe(
+  o: OptionsImportProjet, t: (cle: string) => string, { json, lus, paquet, chemin, texte, cadrer }: ProjetAPoser,
+): Promise<boolean> {
   // Fichier sans nœud de canevas mais avec des métas : le canevas sera vide (les
   // métas ne sont que des définitions de catalogue). Prévenir pour qu'un canevas
   // vide ne soit pas pris pour un échec d'import (cf. workflow aux nœuds perdus).
@@ -243,7 +270,7 @@ export async function importerProjet(
   // LA VUE DU FICHIER EST DÉPOSÉE AVANT : cette remise à zéro déclenche le recadrage d'`App.tsx`,
   // qui écrasait la vue posée plus bas. Il la pose désormais au lieu de cadrer ; sans vue, ou pour
   // un exemple, il cadre.
-  o.vueAPoserRef.current = ouverture.cadrer ? null : json.viewport ?? null;
+  o.vueAPoserRef.current = cadrer ? null : json.viewport ?? null;
   o.setPile([]);
   o.grapheRacineRef.current = null;
   const nodesLus = (json.nodes || []).map((n: any) => ({
@@ -347,7 +374,7 @@ export async function importerProjet(
   // LE CACHE DU PAQUET ARRIVE APRÈS L'OUBLI, sous les identifiants qu'il portait à l'export : ceux
   // du fichier, que l'import garde. Le moteur le lit comme celui d'un run précédent.
   if (paquet) o.envoyer({ genre: "importerCache", entrees: [...paquet.cache] });
-  if (json.viewport && o.rfInstance && !ouverture.cadrer) o.rfInstance.setViewport(json.viewport);
+  if (json.viewport && o.rfInstance && !cadrer) o.rfInstance.setViewport(json.viewport);
 
   // LE RAPPORT PARAÎT APRÈS QUE LE GRAPHE EST POSÉ, et non avant : ce qui s'est ouvert est à
   // l'écran derrière le message, et l'on peut donc rapprocher les deux.

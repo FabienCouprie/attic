@@ -17,9 +17,12 @@
 // travail, l'inscrit et le suit passe après passe ; il le renomme sur la cible à la dernière passe, ou
 // à la sortie du lot quand la dernière passe n'atteint pas ce nœud (`aLaFin` du lot). Un lot coupé
 // reste sous le nom de travail, et le principal le dit.
+//
+// UNE PASSE COUPÉE PAR UN RÉGLAGE REVIENT (`lot-fin.ts`). Si elle avait déjà joint son résultat, il reste : un son
+// déjà au milieu du fichier ne se retire pas, et ce rang garde le réglage d'avant, comme ceux qui le précèdent.
 
 import { traduire } from "../i18n";
-import { attenteDeLaFin, estLeDossierDEntree } from "./lot-fin";
+import { apresLEcriture, attenteDeLaFin, estLeDossierDEntree } from "./lot-fin";
 import { assainirNomFichier, joindre, type LotCourant } from "./lotGlobal";
 
 /** Les appels du pont dont une fin a besoin. Chacun rend une valeur fausse sur un refus. */
@@ -51,6 +54,8 @@ export interface Rassembleur<T> {
 export interface DemandeDeRassemblement<T, P extends PontDuRassemblement = PontDuRassemblement> {
   lot: LotCourant | null;
   noeudId: string;
+  /** Celui de la passe : voir `apresLEcriture`. */
+  signal?: AbortSignal;
   /** Ce que l'entrée porte, ou `null` quand elle ne porte rien de son type. */
   valeur: T | null;
   /** L'entrée vient d'un nœud en erreur : la fiche porte `recoitLesEchecs`, et la passe a échoué en amont. */
@@ -80,6 +85,8 @@ interface Etat<T> {
   journal: string[];
   /** Le rang de la dernière passe vue, pour nommer celles qui ne sont pas arrivées jusqu'ici. */
   dernierIndex: number;
+  /** Vrai quand cette passe-là est au fichier. Sinon, rejouée, elle peut encore y entrer. */
+  jointe: boolean;
   /** Pourquoi plus rien ne se joint : une fois posé, les passes suivantes le redisent sans écrire. */
   arret: string | null;
 }
@@ -109,22 +116,38 @@ export async function rassemblerEnUnFichier<T, P extends PontDuRassemblement = P
 
   let etat = lot.etatsDesFins.get(d.noeudId) as Etat<T> | undefined;
   if (!etat) {
-    etat = { chemin: "", cible: "", lotId: null, clos: false, rassembleur: null, journal: [], dernierIndex: -1, arret: null };
+    etat = { chemin: "", cible: "", lotId: null, clos: false, rassembleur: null, journal: [], dernierIndex: -1, jointe: false, arret: null };
     lot.etatsDesFins.set(d.noeudId, etat);
   }
   const e = etat;
+  // LUE TOUT DE SUITE, et non après l'écriture d'avant : l'état des boucles est celui de l'instant.
+  const attente = attenteDeLaFin(d.noeudId, `${lot.index + 1}/${lot.fichiers.length}`);
+  return apresLEcriture(e, d.signal, () => joindreLaPasse(d, lot, e, attente));
+}
+
+/** Le travail d'une passe, seule à toucher l'état de cette fin. */
+async function joindreLaPasse<T, P extends PontDuRassemblement>(
+  d: DemandeDeRassemblement<T, P>, lot: LotCourant, e: Etat<T>, attente: string | null,
+): Promise<{ valeurs: [string | null]; message: string }> {
+  const { en } = d;
   const total = lot.fichiers.length;
   const rang = (i: number) => `${i + 1}/${total}`;
   const ligne = (i: number, texte: string) => `  ${rang(i).padStart(7)}  ${texte}`;
   const rendre = (message: string) => ({ valeurs: [e.journal.join("\n")] as [string], message });
 
-  // UNE PASSE NE SE JOINT QU'UNE FOIS, et c'est la dernière de la boucle intérieure qui porte le
-  // résultat entier : voir `attenteDeLaFin`.
-  if (lot.index <= e.dernierIndex) {
-    return rendre(`${rang(lot.index)}\n${en ? "pass already joined" : "passe déjà jointe"}`);
+  // UNE PASSE NE SE JOINT QU'UNE FOIS, la passe rejouée comprise, et c'est la dernière de la boucle
+  // intérieure qui porte le résultat entier : voir `attenteDeLaFin`. CELLE QUI N'AVAIT PAS PU Y ENTRER Y ENTRE,
+  // rejouée : c'est souvent le réglage fautif qu'on vient de corriger. La ligne qui disait son échec s'en va,
+  // et elle est la dernière du journal, le fichier n'étant pas clos.
+  const rejouee = lot.index === e.dernierIndex && !e.jointe;
+  if (lot.index <= e.dernierIndex && (!rejouee || e.clos)) {
+    const pourquoi = rejouee
+      ? (en ? "the file is already finished, without this pass" : "le fichier est déjà fini, sans cette passe")
+      : (en ? "pass already joined" : "passe déjà jointe");
+    return rendre(`${rang(lot.index)}\n${pourquoi}`);
   }
-  const attente = attenteDeLaFin(d.noeudId, rang(lot.index));
   if (attente) return rendre(attente);
+  if (rejouee) e.journal.pop();
 
   // UNE PASSE EN ÉCHEC EN AMONT ARRIVE ICI, la fiche portant `recoitLesEchecs` : un fichier illisible,
   // ou un composant en échec entre le début et cette fin. Elle se nomme à son rang, plus bas, et le
@@ -135,6 +158,7 @@ export async function rassemblerEnUnFichier<T, P extends PontDuRassemblement = P
     e.journal.push(ligne(i, `${lot.fichiers[i]?.nom ?? "?"}  — ${enAmont}`));
   }
   e.dernierIndex = lot.index;
+  e.jointe = false;
 
   const fichier = lot.fichiers[lot.index];
   // LA FIN DU LOT : le principal renomme le fichier de travail sur la cible, ou le laisse sous son nom.
@@ -218,7 +242,7 @@ export async function rassemblerEnUnFichier<T, P extends PontDuRassemblement = P
     const cible = joindre(dossier, nomFichier);
     // UNE AUTRE FIN DU MÊME LOT ÉCRIT DÉJÀ CE FICHIER : une fin MIDI et une fin de séquences proposent
     // toutes deux « compilation.mid », et mêleraient leurs octets dans un même fichier de travail.
-    if (lot.nomsEcrits.includes(cible.toLowerCase())) {
+    if (lot.nomsEcrits.has(cible.toLowerCase())) {
       e.arret = en ? `already written by this batch: ${nomFichier}` : `déjà écrit par ce lot : ${nomFichier}`;
       return echouer(e.arret);
     }
@@ -237,7 +261,7 @@ export async function rassemblerEnUnFichier<T, P extends PontDuRassemblement = P
     e.chemin = ouvert.travail;
     e.cible = cible;
     e.lotId = ouvert.id;
-    lot.nomsEcrits.push(cible.toLowerCase());
+    lot.nomsEcrits.set(cible.toLowerCase(), { noeudId: d.noeudId, index: lot.index });
     lot.aLaFin.set(d.noeudId, clore);
     e.rassembleur = d.commencer(d.valeur, e.chemin, api);
     e.journal.push(`  → ${cible}`);
@@ -249,6 +273,7 @@ export async function rassemblerEnUnFichier<T, P extends PontDuRassemblement = P
     if (joint.arret) e.arret = joint.refus;
     return echouer(joint.refus);
   }
+  e.jointe = true;
   e.journal.push(ligne(lot.index, `${fichier.nom.padEnd(40)}${joint.detail}`));
   return terminer((nom) => `${rang(lot.index)} · ${nom}\n${joint.resume}`);
 }

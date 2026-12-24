@@ -105,7 +105,7 @@ export const fiches: FicheAudio[] = ([
       const entree = ctx.entree(0);
       const format = ctx.paramTexte("Format", "wav") === "mp3" ? "mp3" : "wav";
       return ecrireLeFichierDeLaPasse({
-        noeudId: ctx.noeud.id, en: langueCourante() === "en", echecEnAmont: ctx.entreeEnEchec?.(0) === true,
+        noeudId: ctx.noeud.id, signal: ctx.signal, en: langueCourante() === "en", echecEnAmont: ctx.entreeEnEchec?.(0) === true,
         valeur: entree instanceof AudioBuffer ? entree : null,
         dossier: ctx.paramTexte("Dossier sortie", ""), suffixe: ctx.paramTexte("Suffixe", ""), extension: format,
         ecraser: ctx.paramTexte("Si le fichier existe", "erreur") === "ecraser", api: window.api,
@@ -151,7 +151,7 @@ export const fiches: FicheAudio[] = ([
     ],
     async executer(ctx) {
       return joindreAuFichierUnique({
-        lot: lotCourant(), noeudId: ctx.noeud.id, audio: ctx.entree(0), echecEnAmont: ctx.entreeEnEchec?.(0) === true,
+        lot: lotCourant(), noeudId: ctx.noeud.id, signal: ctx.signal, audio: ctx.entree(0), echecEnAmont: ctx.entreeEnEchec?.(0) === true,
         dossier: ctx.paramTexte("Dossier sortie", ""), nom: ctx.paramTexte("Nom", "compilation"),
         ecraser: ctx.paramTexte("Si le fichier existe", "erreur") === "ecraser",
         chevauchement: ctx.paramNombre("Chevauchement", 0),

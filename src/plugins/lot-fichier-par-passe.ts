@@ -5,13 +5,15 @@
 // Sorti de la fin audio le 2026-12-19, quand le MIDI et les séquences ont reçu la leur.
 
 import type { PontDesFichiers } from "../../types/canaux-des-fichiers";
-import { attenteDeLaFin, estLeDossierDEntree } from "./lot-fin";
-import { joindre, lotCourant, nomDuResultat } from "./lotGlobal";
+import { apresLEcriture, attenteDeLaFin, auteurDuChemin, estLeDossierDEntree } from "./lot-fin";
+import { joindre, lotCourant, nomDuResultat, type LotCourant } from "./lotGlobal";
 import { ecrireOuLever } from "./pont-electron";
 
 /** Ce que l'exécuteur a lu, et ce qu'il sait produire. */
 export interface DemandeFichierParPasse<T> {
   noeudId: string;
+  /** Celui de la passe : voir `apresLEcriture`. */
+  signal?: AbortSignal;
   en: boolean;
   /** L'entrée vient d'un nœud en erreur : la fiche porte `recoitLesEchecs`, et la passe a échoué en amont. */
   echecEnAmont: boolean;
@@ -27,24 +29,32 @@ export interface DemandeFichierParPasse<T> {
   produire: (valeur: T, nom: string, source: string) => Promise<{ octets: ArrayBuffer | Uint8Array; detail: string }>;
 }
 
-/** Une passe du lot : écrire le résultat sous le nom de sa source, ou dire pourquoi il ne l'est pas. */
-export async function ecrireLeFichierDeLaPasse<T>(d: DemandeFichierParPasse<T>): Promise<{ valeurs: [string | null]; message: string }> {
-  const { en } = d;
-  const lot = lotCourant();
-  if (!lot) return { valeurs: [null], message: en ? "No batch running." : "Aucun lot en cours." };
+interface Rendu { valeurs: [string | null]; message: string }
 
-  const fichier = lot.fichiers[lot.index];
-  const rang = `${lot.index + 1}/${lot.fichiers.length}`;
-  // SON JOURNAL À ELLE : un lot peut porter une fin par type, et chacune rend compte de ses fichiers.
+/** Une passe du lot : écrire le résultat sous le nom de sa source, ou dire pourquoi il ne l'est pas. */
+export async function ecrireLeFichierDeLaPasse<T>(d: DemandeFichierParPasse<T>): Promise<Rendu> {
+  const lot = lotCourant();
+  if (!lot) return { valeurs: [null], message: d.en ? "No batch running." : "Aucun lot en cours." };
+
+  // SON JOURNAL À ELLE : un lot peut porter une fin par type, et chacune rend compte de ses fichiers. UNE LIGNE
+  // PAR RANG, rangée à sa place : une passe rejouée remplace la sienne (`lot-fin.ts`).
   const journal = (lot.etatsDesFins.get(d.noeudId) as string[] | undefined) ?? [];
   lot.etatsDesFins.set(d.noeudId, journal);
-  const rendre = (message: string) => ({ valeurs: [journal.join("\n")] as [string], message });
+  const rendre = (message: string): Rendu => ({ valeurs: [Object.values(journal).join("\n")], message });
 
-  const attente = attenteDeLaFin(d.noeudId, rang);
-  if (attente) return rendre(attente);
+  // LUE TOUT DE SUITE, et non après l'écriture d'avant : l'état des boucles est celui de l'instant.
+  const attente = attenteDeLaFin(d.noeudId, rangDe(lot));
+  return attente ? rendre(attente) : apresLEcriture(journal, d.signal, () => ecrire(d, lot, journal, rendre));
+}
 
+const rangDe = (lot: LotCourant) => `${lot.index + 1}/${lot.fichiers.length}`;
+
+async function ecrire<T>(d: DemandeFichierParPasse<T>, lot: LotCourant, journal: string[], rendre: (message: string) => Rendu): Promise<Rendu> {
+  const { en } = d;
+  const fichier = lot.fichiers[lot.index];
+  const rang = rangDe(lot);
   const echouer = (raison: string) => {
-    journal.push(`  ${rang.padStart(7)}  ${fichier?.nom ?? "?"}  — ${raison}`);
+    journal[lot.index] = `  ${rang.padStart(7)}  ${fichier?.nom ?? "?"}  — ${raison}`;
     return rendre(`${rang}\n${raison}`);
   };
 
@@ -76,8 +86,10 @@ export async function ecrireLeFichierDeLaPasse<T>(d: DemandeFichierParPasse<T>):
 
     // CE QUE CE LOT VIENT D'ÉCRIRE NE S'ÉCRASE PAS, même sous « Écraser » : « air.mid » et
     // « air.musicxml » d'un même dossier donnent le même nom, et le second effacerait le premier sans
-    // un mot. Le réglage parle des fichiers d'avant le lot.
-    if (lot.nomsEcrits.includes(chemin.toLowerCase())) {
+    // un mot. Le réglage parle des fichiers d'avant le lot. SAUF CE QUE CETTE FIN A ÉCRIT ELLE-MÊME À CE
+    // RANG : la passe a été coupée ensuite, puis rejouée, et son fichier porte le réglage d'avant.
+    const auteur = auteurDuChemin(lot, chemin, d.noeudId);
+    if (auteur === "autre") {
       return echouer(en ? `already written by this batch: ${nom}` : `déjà écrit par ce lot : ${nom}`);
     }
 
@@ -87,7 +99,7 @@ export async function ecrireLeFichierDeLaPasse<T>(d: DemandeFichierParPasse<T>):
     // à chaque passe plutôt que gardé en mémoire : entre deux passes, l'utilisateur peut avoir
     // vidé ou rempli le dossier, et c'est l'état au moment d'écrire qui décide.
     // L'EXTENSION SE DEMANDE : sans elle, la liste ne porte ni MusicXML ni rien d'autre que l'audio et le MIDI.
-    if (!d.ecraser) {
+    if (!d.ecraser && auteur === "personne") {
       const presents = (await api.lireDossier(dossier, { extensions: [`.${d.extension}`] })) ?? [];
       if (presents.some((f: { nom: string }) => f.nom.toLowerCase() === nom.toLowerCase())) {
         return echouer(en ? `already in the output folder: ${nom}` : `déjà dans le dossier de sortie : ${nom}`);
@@ -98,8 +110,8 @@ export async function ecrireLeFichierDeLaPasse<T>(d: DemandeFichierParPasse<T>):
     // UN REFUS LÈVE, et le `catch` ci-dessous le rend comme l'échec de ce fichier : le lot ne
     // l'inscrit pas parmi les fichiers écrits.
     await ecrireOuLever({ ecrireFichier: api.ecrireFichier }, chemin, octets);
-    lot.nomsEcrits.push(chemin.toLowerCase());
-    journal.push(`  ${rang.padStart(7)}  ${nom.padEnd(40)}${detail.padStart(9)}`);
+    lot.nomsEcrits.set(chemin.toLowerCase(), { noeudId: d.noeudId, index: lot.index });
+    journal[lot.index] = `  ${rang.padStart(7)}  ${nom.padEnd(40)}${detail.padStart(9)}`;
     return rendre(`${rang} · ${nom}\n${detail}`);
   } catch (e: unknown) {
     return echouer(e instanceof Error ? e.message : String(e));

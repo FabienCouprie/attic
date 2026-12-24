@@ -56,7 +56,12 @@ export type DecisionSauvegarde =
    * un autre programme l'a écrit. Rien ne s'écrit, pour ne pas effacer ce changement, et l'avis
    * demande quoi faire (D20-A). Décidée par `hooks/usePersistance.ts`, qui seul relit le disque.
    */
-  | "change-ailleurs";
+  | "change-ailleurs"
+  /**
+   * La fenêtre a quitté ce fichier pendant qu'on attendait le disque, ou un projet est en train de le
+   * remplacer à l'écran : rien ne se note du graphe d'avant sur celui d'après. Voir `ui/fichier-tenu.ts`.
+   */
+  | "fichier-quitte";
 
 export function decisionSauvegardeAuto(etat: {
   /** La bascule de la barre d'outils. Absente : active, comme avant qu'elle existe. */

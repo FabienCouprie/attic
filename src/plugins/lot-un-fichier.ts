@@ -32,6 +32,7 @@ export interface PontAuFil extends PontDuRassemblement {
 export interface DemandeUnFichier {
   lot: LotCourant | null;
   noeudId: string;
+  signal?: AbortSignal;
   audio: unknown;
   /** L'entrée vient d'un nœud en erreur : la fiche porte `recoitLesEchecs`, et la passe a échoué en amont. */
   echecEnAmont: boolean;

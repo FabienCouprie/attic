@@ -155,7 +155,7 @@ function Atelier() {
   // LE MOTEUR EST CONSTRUIT UNE FOIS PAR LE PONT, avec ses questions et son récepteur, et l'interface ne
   // lui parle que par commandes : `envoyer`. Voir `ui/hooks/useExecutionGraphe.ts` et `ui/moteur/`.
   const pont = useMoteur({
-    noeudsRef, aretesRef, enExecRef, setEnExecution, audioCtxRef, economieMemoireRef, pileMetaRef: pileRef, setNodes,
+    noeudsRef, aretesRef, enExecRef, setEnExecution, audioCtxRef, economieMemoireRef, pileMetaRef: pileRef, grapheRacineRef, setNodes,
   });
   const envoyer = pont.envoyer;
   const callbacksNoeudRef = useRef<(() => Record<string, (...args: any[]) => any>) | null>(null);

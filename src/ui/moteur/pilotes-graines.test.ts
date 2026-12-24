@@ -37,11 +37,12 @@ async function graines(noeuds: NoeudG[], aretes: AreteG[], brut: number, tirer: 
   const { lancerLeLot } = creerPilotesDePasse({
     graphe: () => ({ noeuds, aretes, metas: [] }),
     cache: creerCacheDuMoteur(),
-    arretDuLot: { current: false },
+    arretDuLot: { current: false }, attendreLeCalme: async () => {},
     lancerUnePasse: async (_prio, _perimetre, _jeton, g) => {
       decouvrirPour("c", ["a", "b"]);
       decouvrirPour("v", ["x", "y", "z"]);
       recues.push(g);
+      return "fin";
     },
   });
   await lancerLeLot();

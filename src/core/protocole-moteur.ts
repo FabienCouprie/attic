@@ -110,9 +110,9 @@ export type CommandeAuMoteur =
      * Vrai quand l'interface abandonne le graphe lui-même, à l'import, en fermant l'onglet, ou par un
      * Ctrl+Z qui rend, à un autre niveau de méta, un canevas vidé, un fichier détaché ou un projet
      * remplacé : ce que la passe en cours dirait encore de ces nœuds est périmé, et le récepteur
-     * l'écarte. Le SoundFont et l'ouverture d'un méta ne l'abandonnent pas. Tout autre Ctrl+Z n'abandonne
-     * rien, même quand il va d'abord au niveau de l'action qu'il défait : il remet à zéro ce qu'il change
-     * (`ui/historique.ts`).
+     * l'écarte ; un lot s'arrête là, et ce qui attendait dans la file n'a pas lieu. Le SoundFont et
+     * l'ouverture d'un méta ne l'abandonnent pas. Tout autre Ctrl+Z n'abandonne rien, même quand il va
+     * d'abord au niveau de l'action qu'il défait : il remet à zéro ce qu'il change (`ui/historique.ts`).
      */
     grapheAbandonne?: boolean;
   }
@@ -252,6 +252,13 @@ export type EvenementDuMoteur<TValeur> =
    * est celle de la passe en cours, ou de la dernière.
    */
   | { genre: "perimes"; generation: Generation; numero: number; ids: readonly string[] | "tout" }
+  /**
+   * Un lot tourne encore alors qu'aucune passe ne tourne : une remise à zéro a coupé son fichier, et il
+   * attend la fin des gestes pour le rejouer. Sans cet événement, « Arrêter » redevenait « Lancer » pendant
+   * l'attente, et le cliquer mettait un second lot entier en file. `enCours` à faux : ce lot-là est fini,
+   * qu'il ait repris ou non.
+   */
+  | { genre: "lotEnCours"; generation: Generation; cible?: string; enCours: boolean }
   /** La passe est finie, arrêtée ou tombée. */
   | {
     genre: "passeTerminee";
@@ -300,6 +307,13 @@ export interface InstantaneDeGraphe {
 export interface QuestionsAuShell {
   /** Le graphe à exécuter, lu au départ de chaque passe, et pour un lot avant chacune des siennes. */
   graphe(): InstantaneDeGraphe;
+  /**
+   * De quoi relire, à chacune de ses passes, le graphe d'où part un lot ou une boucle ; demandé à son
+   * départ. UN SEUL CANEVAS MONTRE TOUR À TOUR L'ATELIER ET L'INTÉRIEUR DES OUTILS, et `graphe()` rend ce
+   * qu'il montre : ouvrir un outil par double-clic pendant un lot en faisait exécuter l'intérieur par les
+   * passes restantes. Facultatif ; sans elle, `graphe()`.
+   */
+  suivreLeGraphe?(): () => InstantaneDeGraphe;
   /** Le nœud prioritaire posé sur le canevas, lu à la préparation. */
   priorite(): string | null;
   /** Le nœud visible de cet identifiant au moment de la pose, ou rien s'il n'en est pas un. */

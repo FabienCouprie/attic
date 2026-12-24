@@ -352,6 +352,12 @@ export function creerRecepteurDuMoteur(p: PretsDuRecepteur): RecepteurDuShell {
       case "passeArretee":
         passe.arretee = true;
         return;
+      case "lotEnCours":
+        // LE LOT ATTEND LA FIN D'UN GESTE POUR REJOUER SON FICHIER : `passeTerminee` vient de dire que rien ne
+        // tourne, et ce n'est vrai que de la passe. Les deux arrivent dans le même tour, donc le bouton ne
+        // clignote pas.
+        if (!e.cible) p.enExecution(e.enCours);
+        return;
       case "perimes":
         // CES NŒUDS VIENNENT D'ÊTRE REMIS À ZÉRO, OU LEUR GRAPHE ABANDONNÉ, et les internes de leurs
         // métas avec eux : ce que la passe partie avant en dira encore est écarté.

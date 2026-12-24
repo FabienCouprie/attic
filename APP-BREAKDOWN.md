@@ -129,6 +129,7 @@ Final structure:
 | `core/graphe.ts` | pure graph logic (topo, cache, resolution) — **tested** |
 | `ui/ids.ts` | node id generation (shared) |
 | `ui/hooks/usePersistance.ts` | JSON export / import (+ meta) |
+| `ui/fichier-tenu.ts` | whether the window still holds the graph a write started from, asked after each wait |
 | `ui/hooks/useMetaComposants.ts` | group / ungroup / navigation (§3.8) |
 | `ui/niveaux-de-meta.ts` | where the graph of each meta level is stored and read back, shared by navigation and Ctrl+Z |
 | `ui/hooks/useExecutionGraphe.ts` | `lancer` loop + reset + statuses |
