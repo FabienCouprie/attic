@@ -97,7 +97,9 @@ export function reinsererZone(
 ): AudioBuffer {
   const sampleRate = pisteOriginale.sampleRate;
   const debutEch = Math.max(0, Math.min(pisteOriginale.length, Math.round(debutSec * sampleRate)));
-  const fonduEch = Math.max(1, Math.round((fonduMs / 1000) * sampleRate));
+  // LE FONDU NE DÉPASSE PAS LA MOITIÉ DE LA ZONE, comme dans `extraireZone` : sur une zone plus courte que deux
+  // fondus, la montée s'arrêtait pour passer d'un coup à la descente, et le claquement que le fondu évite revenait.
+  const fonduEch = Math.max(1, Math.min(Math.round((fonduMs / 1000) * sampleRate), Math.floor(zoneTraitee.length / 2)));
   const resultat = new AudioBuffer({
     numberOfChannels: pisteOriginale.numberOfChannels,
     length: pisteOriginale.length,
