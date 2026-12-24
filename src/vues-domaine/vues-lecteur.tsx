@@ -43,9 +43,13 @@ export function VueLecteurMusique({ id, data }: VueProps) {
   // dépôt fabrique dure moins de deux secondes.
   const formatTime = tempsAuCentieme;
 
+  // LA DERNIÈRE PISTE DEMANDÉE L'EMPORTE, et non la dernière lue : deux « suivant » rapprochés lisent deux fichiers, et le
+  // plus lent, fini en dernier, jouait sous le nom de l'autre (revue du 2026-12-24). Relire le dossier annule de même.
+  const demande = useRef(0);
   const rafraichir = useCallback(async () => {
     if (!api) return;
     setChargement(true);
+    demande.current++;
     try {
       const rel = chemin.replace(/^[/\\]+|[/\\]+$/g, "");
       const liste = (await api?.lireDossier(rel)) ?? [];
@@ -66,11 +70,11 @@ export function VueLecteurMusique({ id, data }: VueProps) {
 
   const loadTrack = useCallback(async (i: number, andPlay = false) => {
     if (!api || !fichiers || !fichiers[i]) return;
-    const f = fichiers[i];
+    const f = fichiers[i], celleCi = ++demande.current;
     setCurrentIndex(i);
     setAudioNom(f.nom);
     const res: { nom: string; donnees: ArrayBufferView | ArrayBuffer } | null = await api.lireFichierAudio(f.chemin);
-    if (!res) return;
+    if (!res || celleCi !== demande.current) return;
       const blob = new Blob([res.donnees as ArrayBuffer], { type: "audio/mpeg" });
     const fichier = new File([blob], res.nom, { type: "audio/mpeg" });
     const url = URL.createObjectURL(fichier);

@@ -377,7 +377,13 @@ export function FormeOnde({ audioUrl, multi, zones, onZonesChange }: Props) {
       {!audioUrl && !chargement && (
         <div className="attic-node-onde-attente">{t("onde.connecterAudio")}</div>
       )}
-      <div ref={wrapperRef} style={{ position: "relative", width: "100%" }}>
+      <div ref={wrapperRef} className="nowheel" style={{ position: "relative", width: "100%" }}
+        // LA MOLETTE S'ÉCOUTE ICI, et non sur le calque : WaveSurfer pose ses dessins par-dessus lui, et le calque n'en a
+        // jamais reçu une. Elle zoomait donc le canevas, jamais l'onde. `nowheel` la rend à l'onde, comme à la ligne de temps.
+        onWheel={(e) => {
+          const facteur = e.deltaY > 0 ? 1 / 1.3 : 1.3;
+          setZoomPct((z) => Math.max(100, Math.min(50000, Math.round(z * facteur))));
+        }}>
         <div
           ref={waveRef}
           style={{ width: "100%", height: hauteur, borderRadius: 4, overflow: "hidden", background: "#0d1117" }}
@@ -389,11 +395,6 @@ export function FormeOnde({ audioUrl, multi, zones, onZonesChange }: Props) {
           onPointerUp={surPointeurLeve}
           onPointerCancel={surPointeurLeve}
           onLostPointerCapture={surPointeurLeve}
-          onWheel={(e) => {
-            e.preventDefault();
-            const facteur = e.deltaY > 0 ? 1 / 1.3 : 1.3;
-            setZoomPct((z) => Math.max(100, Math.min(50000, Math.round(z * facteur))));
-          }}
           onClick={(e) => {
             if (dragRef.current) return;
             const t = tempsDepuisX(e.nativeEvent.offsetX);

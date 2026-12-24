@@ -63,6 +63,16 @@ describe("un fichier gardé sans « Chemin »", () => {
     await c.demonter();
   });
 
+  it("UN FICHIER QU'UNE VUE A CHOISI ELLE-MÊME, un SFZ ou une piste, s'écrit de même, cache purgé et nœud remis à zéro", async () => {
+    const c = await monter();
+    const reglages = c.noeud("autre").data.parametres;
+    c.gestes.poserFichierLocal("autre", { sfzChemin: "C:/sons/kit.sfz", sfzNom: "kit.sfz" });
+    expect(c.journal).toEqual(['oublier:["autre"]', "setNodes", "reinitialiser:autre"]);
+    expect(c.noeud("autre").data).toMatchObject({ sfzChemin: "C:/sons/kit.sfz", sfzNom: "kit.sfz" });
+    expect(c.noeud("autre").data.parametres).toBe(reglages);
+    await c.demonter();
+  });
+
   it("LA RÉPONSE IMPULSIONNELLE garde son geste d'avant : fichier et nom, réglages intacts", async () => {
     const c = await monter();
     const reglages = c.noeud("autre").data.parametres;

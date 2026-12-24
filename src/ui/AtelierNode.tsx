@@ -619,13 +619,11 @@ export function AtelierNode({ id, data: donneesDuGraphe, selected }: NodeProps<N
           lineClassName="attic-node-vexflow-resize-line"
           handleClassName="attic-node-vexflow-resize-handle"
           onResizeEnd={(_, { width, height }) => {
-            const w = Math.round(width);
-            const h = Math.round(height);
-            gestes.onChangerParametre(id, "Largeur", w);
-            gestes.onChangerParametre(id, "Hauteur", h);
-            // Persister explicitement les nouvelles dimensions du nœud,
-            // sinon ReactFlow le réinitialise à sa taille initiale après le setNodes.
-            setNodes((nds) => nds.map((n) => n.id === id ? { ...n, width, height } : n));
+            // LES DEUX RÉGLAGES, ET EUX SEULS : la taille du nœud est déjà sur le graphe, le geste l'y écrit au fil. La
+            // reposer ici par le `setNodes` de React Flow, qui part des nœuds du dernier rendu, reposait aussi leurs
+            // anciens réglages, et la partition gardait sa taille d'avant (revue du 2026-12-24).
+            gestes.onChangerParametre(id, "Largeur", Math.round(width));
+            gestes.onChangerParametre(id, "Hauteur", Math.round(height));
           }}
         />
       )}

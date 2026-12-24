@@ -318,7 +318,8 @@ export function SelecteurMultiZones({ audioUrl, zones, onZonesChange }: Props) {
     return () => ro.disconnect();
   }, [dessiner]);
 
-  // Molette : zoom
+  // Molette : zoom. LE CONTENEUR PORTE `nowheel`, comme la ligne de temps : sans elle, React Flow zoomait aussi le canevas,
+  // et l'onde partait sous le pointeur (revue du 2026-12-24).
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !buffer) return;
@@ -425,7 +426,7 @@ export function SelecteurMultiZones({ audioUrl, zones, onZonesChange }: Props) {
       {!buffer && !chargement && (
         <div className="attic-node-onde-attente">{t("onde.connecterAudio")}</div>
       )}
-      <div ref={containerRef} style={{ position: "relative", width: "100%" }}>
+      <div ref={containerRef} className="nowheel" style={{ position: "relative", width: "100%" }}>
         <canvas
           ref={canvasRef}
           onPointerDown={surPointeurBas}
