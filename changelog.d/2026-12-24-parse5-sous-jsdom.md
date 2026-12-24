@@ -1,6 +1,6 @@
 ### Security
 
-- **`PARSE5` PASSE DE 8.0.1 À 8.1.1 SOUS `JSDOM`, PAR LE VERROU SEUL, ET `NPM AUDIT` NE LE RELÈVE PLUS.** Relevé par
+- **`parse5` PASSE DE 8.0.1 À 8.1.1 SOUS `jsdom`, PAR LE VERROU SEUL, ET `npm audit` NE LE RELÈVE PLUS.** Relevé par
   `npm audit` le 2026-12-24, sans alerte Dependabot sur le dépôt : GHSA-wp8c-jm64-5g84 (CVE-2026-133245, haute),
   `parse5 >= 7.0.0, < 8.1.1`. Deux basses de substitution qui se suivent, U+DC00 U+DC00, sont appariées en un code
   hors plage, et l'analyse lève une `RangeError` au lieu de rendre un document.
