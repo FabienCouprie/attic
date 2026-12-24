@@ -30,6 +30,7 @@ import { filtrerAretesInvalides } from "../validerGraphe";
 import { alerter } from "../boite-attic";
 import { projetLu } from "../projet-lu";
 import { direLaRepriseRatee } from "../reprise-ratee";
+import type { Remplacement, TenueDuFichier } from "../fichier-tenu";
 
 export interface OptionsEnCours {
   /** Monte quand le catalogue change ; l'en-cours attend qu'il soit là. */
@@ -41,15 +42,21 @@ export interface OptionsEnCours {
   ouvertureANoterRef: { current: boolean };
   /** Détache le canevas du fichier courant, quand la reprise échoue : voir `ui/reprise-ratee.ts`. */
   detacherLeFichier?: () => void;
+  /** Le graphe et le fichier que la fenêtre tient : voir `ui/fichier-tenu.ts`. */
+  tenue?: TenueDuFichier;
 }
 
-export function useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges, ouvertureANoterRef, detacherLeFichier }: OptionsEnCours) {
+export function useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges, ouvertureANoterRef, detacherLeFichier, tenue }: OptionsEnCours) {
   const enCoursCharge = useRef(false);
+  // LA SÉANCE EST REPRISE QUAND LE CANEVAS LA MONTRE, et non quand elle est relue : entre les deux, il est encore vide.
+  const aMontrerRef = useRef<Remplacement | null>(null);
+  useEffect(() => { aMontrerRef.current?.finir(); aMontrerRef.current = null; });
   useEffect(() => {
     if (enCoursCharge.current) return;
     enCoursCharge.current = true;
     (async () => {
       let pose = false;
+      let remplacement: Remplacement | undefined;
       try {
         const { encours: brut, origine, id: fenetre, autres = [] } = demarrage();
         const lancement = origine === "lancement";
@@ -74,6 +81,10 @@ export function useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges, ouv
           style: { stroke: couleurArete(nodesRestaures, e.source, e.sourceHandle), strokeWidth: 2.5 },
         }));
         const edgesValides = filtrerAretesInvalides(nodesRestaures, edgesRestaures);
+        const aJour = fichierDejaAJour(data) && reprises.length === 0;
+        // DÈS ICI, RIEN NE S'ÉCRIT DU CANEVAS ENCORE VIDE (seconde revue du 2026-12-24) : le fichier courant est déjà celui
+        // de la séance, et fermer Attic pendant qu'elle relisait ses sons y écrivait ce vide. Voir `ui/fichier-tenu.ts`.
+        remplacement = tenue?.remplacer(!aJour);
         // Les nœuds rechargés sont rendus, et non écrits en place : voir `ui/rechargerFichiers.ts`.
         // LA RELECTURE EST GARDÉE (D23-B) : après deux morts de la page pendant elle, la séance se
         // rouvre sans relire ses fichiers, ni ceux de ses outils. Voir `ui/ouverture-gardee.ts`.
@@ -86,6 +97,9 @@ export function useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges, ouv
         } finally {
           garde.finir();
         }
+        // UN AUTRE PROJET A ÉTÉ OUVERT PENDANT LA RELECTURE : il reste, et la séance ne se pose pas par-dessus. Ce qu'elle
+        // portait de plus que son fichier s'est demandé avant lui : voir `ui/ouvrir-par-dessus.ts`.
+        if (remplacement && !remplacement.estLeDernier()) return;
         // CE QUE LE SECOURS A SAUTÉ, AUCUNE PASSE NE LE RELIT (D52-A) : sa lecture a tué la page. Voir
         // `ui/fichiers-revenus.ts`.
         if (garde.secours) noterLesSautes(relus);
@@ -106,7 +120,7 @@ export function useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges, ouv
         // ce que cette version ne lit pas. L'en-cours le dit lui-même (`enCoursMarque` de
         // `ui/sauvegarde-auto.ts`), et le drapeau se lève avec le graphe, dans le même rendu.
         // Une prise rendue n'est pas dans le fichier : la séance diffère de lui, et doit s'y écrire.
-        if (fichierDejaAJour(data) && reprises.length === 0) ouvertureANoterRef.current = true;
+        if (aJour) ouvertureANoterRef.current = true;
         // Les réglages de domaine de l'en-cours, comme le cadrage : une séance reprise rend ce
         // qu'elle rendait. Côté audio, sa fréquence de travail ; un en-cours sans elle vaut 44 100.
         servicesDomaine().appliquerReglagesDeProjet(data);
@@ -115,7 +129,12 @@ export function useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges, ouv
         console.warn("[attic] Restauration de l'en-cours échouée", e);
         // LE CANEVAS VIDE NE RESTE PAS RATTACHÉ AU PROJET : mesuré, le premier nœud posé y remplaçait les
         // huit du fichier. Un graphe déjà posé, lui, est à l'écran : il garde son fichier.
-        if (!pose) await direLaRepriseRatee(e, { fichier: demarrage().fichier, detacher: detacherLeFichier });
+        // Un projet ouvert entre-temps garde le sien.
+        if (!pose && (remplacement?.estLeDernier() ?? true)) {
+          await direLaRepriseRatee(e, { fichier: demarrage().fichier, detacher: detacherLeFichier });
+        }
+      } finally {
+        if (pose) aMontrerRef.current = remplacement ?? null; else remplacement?.finir();
       }
     })();
   }, [pluginsVersion]); // après chargement des plugins

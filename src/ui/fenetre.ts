@@ -94,6 +94,13 @@ export function identifiantAuHasard(): string {
 const idAuHasard = identifiantAuHasard;
 
 /**
+ * UN FICHIER SANS SON GRAPHE NE SE REPREND PAS : la fenêtre s'ouvrirait sur un canevas vide rattaché à ce projet, et la
+ * sauvegarde automatique l'écrirait dedans. Le fichier se note au rendu qui suit une ouverture, et le graphe une seconde et
+ * demie plus tard : une page tombée entre les deux laissait l'un sans l'autre (seconde revue du 2026-12-24).
+ */
+const avecSonGraphe = (d: Demarrage): Demarrage => (d.encours === null && d.fichier !== null ? { ...d, fichier: null } : d);
+
+/**
  * Ce que la fenêtre reprend en s'ouvrant.
  *
  * LE RECHARGEMENT SE RECONNAÎT À DEUX SIGNES, et il faut les deux : le type de navigation dit qu'on
@@ -106,14 +113,14 @@ export function lireDemarrage(s: SourcesDemarrage): Demarrage {
   const idGarde = lire(s.propre, CLE_ID);
   if (s.navigation === "reload" && idGarde) {
     const { encours, fichier } = relectureAuRechargement(s.partage, s.propre, idGarde);
-    return { origine: "rechargement", encours, fichier, id: idGarde };
+    return avecSonGraphe({ origine: "rechargement", encours, fichier, id: idGarde });
   }
   const id = (s.nouvelId ?? idAuHasard)();
   const params = new URLSearchParams(s.recherche);
   const sorte = params.get(PARAMETRE_FENETRE);
-  const d: Demarrage = sorte === VALEUR_NOUVELLE ? { origine: "nouvelle", encours: null, fichier: null, id }
+  const d = avecSonGraphe(sorte === VALEUR_NOUVELLE ? { origine: "nouvelle", encours: null, fichier: null, id }
     : sorte === VALEUR_REPRISE ? rouverte(s.partage, params.get(PARAMETRE_REPRISE), id)
-    : auLancement(s.partage, id);
+    : auLancement(s.partage, id));
   // LA COPIE DE LA FENÊTRE PART DE CE QU'ELLE REPREND, et ce qu'une copie héritée aurait apporté est
   // effacé.
   try {

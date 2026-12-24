@@ -114,6 +114,17 @@ describe("ce qu'une fenêtre écrit", () => {
     expect(propre.getItem(CLE_FICHIER)).toBe("E:/autre.json");
   });
 
+  // Le fichier se note au rendu qui suit une ouverture, le graphe une seconde et demie plus tard : une page tombée entre les
+  // deux rouvrait un canevas vide rattaché au projet, que la sauvegarde automatique écrivait dedans.
+  it("UN FICHIER SANS SON GRAPHE NE SE REPREND PAS, ni au rechargement ni au lancement", () => {
+    const neuve = fenetre(new Memoire(), NOUVELLE, "B");
+    noterFichierPropre("E:/projet.json", neuve.propre);
+    expect(neuve.recharger()).toEqual({ origine: "rechargement", encours: null, fichier: null, id: "B" });
+    const partage = new Memoire();
+    partage.setItem(CLE_FICHIER, "E:/projet.json");
+    expect(fenetre(partage).ouverture).toMatchObject({ origine: "lancement", encours: null, fichier: null });
+  });
+
   it("le fichier courant ne s'écrit que dans la copie de la fenêtre", () => {
     const propre = new Memoire();
     noterFichierPropre("E:/projet.json", propre);

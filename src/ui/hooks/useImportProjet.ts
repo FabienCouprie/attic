@@ -50,6 +50,7 @@ import { RefusPaquet } from "../paquet/zip";
 import { refuserPendantUnePrise } from "../ouvrir-pendant-une-prise";
 import { coupeAvantSaFin } from "../fichier-coupe";
 import { projetLu } from "../projet-lu";
+import type { Remplacement } from "../fichier-tenu";
 
 // Le même typage souple que `usePersistance`, d'où ce code vient : il manipulait déjà tout en `any`.
 type NoeudAtelier = any;
@@ -91,9 +92,9 @@ export interface OptionsImportProjet {
   avantDeRemplacer?: (chemin: string | null) => void;
   /**
    * Le graphe à l'écran commence à partir : plus rien ne s'écrit de lui. Ce qui est rendu dit que l'import a
-   * rendu la main, qu'il ait réussi ou levé. Voir `ui/fichier-tenu.ts`.
+   * rendu la main, qu'il ait réussi ou levé, et si un autre projet a été demandé après lui. Voir `ui/fichier-tenu.ts`.
    */
-  remplacer?: () => () => void;
+  remplacer?: () => Remplacement;
 }
 
 /**
@@ -226,11 +227,11 @@ export async function importerProjet(
   // son fichier. Mesuré, il le rendait sous le fichier ouvert, et le battement l'y écrivait. Avant la première
   // ligne qui touche l'atelier. « Recharger le fichier » reste hors de l'historique, comme avant.
   if (!ouverture.lu) o.avantDeRemplacer?.(paquet ? null : chemin ?? null);
-  const fini = o.remplacer?.();
+  const remplacement = o.remplacer?.();
   try {
-    return await remplacerLeGraphe(o, t, { json, lus, paquet, chemin, texte, cadrer: ouverture.cadrer === true });
+    return await remplacerLeGraphe(o, t, { json, lus, paquet, chemin, texte, cadrer: ouverture.cadrer === true, remplacement });
   } finally {
-    fini?.();
+    remplacement?.finir();
   }
 }
 
@@ -242,11 +243,12 @@ interface ProjetAPoser {
   chemin: string | null;
   texte: string;
   cadrer: boolean;
+  remplacement?: Remplacement;
 }
 
 /** Pose le projet lu à la place du graphe à l'écran : ses outils, ses fichiers relus, puis son graphe. */
 async function remplacerLeGraphe(
-  o: OptionsImportProjet, t: (cle: string) => string, { json, lus, paquet, chemin, texte, cadrer }: ProjetAPoser,
+  o: OptionsImportProjet, t: (cle: string) => string, { json, lus, paquet, chemin, texte, cadrer, remplacement }: ProjetAPoser,
 ): Promise<boolean> {
   // Fichier sans nœud de canevas mais avec des métas : le canevas sera vide (les
   // métas ne sont que des définitions de catalogue). Prévenir pour qu'un canevas
@@ -299,6 +301,8 @@ async function remplacerLeGraphe(
   // LES SOUS-NŒUDS DES OUTILS RELISENT LEURS FICHIERS AUSSI, dans la définition de l'outil, avant le
   // relevé de ce qui manque : voir `ui/outils-relus.ts` (H4). Ceux qu'un paquet porte passent avant (H5).
   await relireLesOutils(importedNodes, paquet?.outils);
+  // LE DERNIER PROJET DEMANDÉ L'EMPORTE, et non le dernier lu : un autre a été ouvert pendant cette relecture, et reste.
+  if (remplacement && !remplacement.estLeDernier()) return false;
 
   // ═══ CE QUE LE CHARGEMENT A PERDU SE DIT, au lieu de n'être qu'un `console.warn` ═══
   //

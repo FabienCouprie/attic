@@ -29,6 +29,7 @@ import { idsDe, oublierNoeuds } from "../oubli-noeuds";
 import { urlsDUnFige } from "../urls-medias";
 import { budgetCourant } from "../budget-memoire";
 import { demander } from "../boite-attic";
+import type { TenueDuFichier } from "../fichier-tenu";
 import { useBalayageDesUrls, useRacineDesUrls } from "./useUrlsMedias";
 
 /** Ce que le canevas montre, et à quel niveau : ce qu'un pas de l'historique remplace. */
@@ -52,11 +53,13 @@ export interface OptionsHistorique {
   nodes: readonly unknown[];
   /** Vrai si une exécution tourne : vider le canevas l'abandonnerait, et demande donc confirmation. */
   runEnCours?: () => boolean;
+  /** Un graphe remplace-t-il celui de l'écran ? Aucun pas ne se prend ni ne se défait alors : voir `ui/fichier-tenu.ts`. */
+  tenue?: Pick<TenueDuFichier, "seRemplace">;
 }
 
 export function useHistorique({
   noeudsRef, aretesRef, grapheRacineRef, envoyer, remettreAZero,
-  setNodes, setEdges, setPile, setSel, setCurrentFilePath, pile, currentFilePath, nodes, runEnCours,
+  setNodes, setEdges, setPile, setSel, setCurrentFilePath, pile, currentFilePath, nodes, runEnCours, tenue,
 }: OptionsHistorique) {
   const { t } = useI18n();
   const pilesRef = useRef<PilesHistorique<any, any>>(pilesVides());
@@ -87,6 +90,9 @@ export function useHistorique({
   // les adresses de ses médias. Lue à chaque action, elle vaut dès que la configuration est reçue.
   // CHAQUE INSTANTANÉ DIT SON NIVEAU, et `metas` les outils que l'action retire du catalogue.
   const pushHistorique = useCallback((contexte?: ContexteHistorique<any, any>, metas?: readonly MetaComposant[]) => {
+    // PENDANT QU'UN GRAPHE EN REMPLACE UN AUTRE, aucun pas : il ne dirait pas de quel fichier il vient, et Ctrl+Z rendrait
+    // l'ancien graphe sous le fichier ouvert, où le battement l'écrirait. L'ouverture a déjà pris le sien.
+    if (tenue?.seRemplace()) return;
     const suite = { niveau: pileRef.current, ...(metas ? { metas } : {}) };
     noterAction(pilesRef.current, instantane(noeudsRef.current, aretesRef.current, contexte, suite), budgetCourant().profondeurHistorique);
   }, []);
@@ -166,7 +172,7 @@ export function useHistorique({
    * dans un outil. Voir `ui/graphe-mis-de-cote.ts`.
    */
   const faireUnPas = useCallback((pile: "annulation" | "retablissement", prendre: typeof annuler) => {
-    if (grapheMisDeCote()) return;
+    if (grapheMisDeCote() || tenue?.seRemplace()) return;
     const entrees = pilesRef.current[pile];
     let ici: Affiche | null = null;
     // UNE ENTRÉE DONT LE NIVEAU N'EXISTE PLUS SE JETTE, et la suivante répond à sa place.

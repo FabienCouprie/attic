@@ -69,6 +69,7 @@ import { useFenetresPartagees } from "./hooks/useFenetresPartagees";
 import "./bac-a-sable-noeud";
 import { registreUI } from "./registre-actif";
 import { demarrage, noterFichierPropre, ouvrirNouvelleFenetre } from "./fenetre";
+import { tenueDuFichier } from "./fichier-tenu";
 // LE DÉMARRAGE ATTEND LE CATALOGUE, et ne se fait donc plus au chargement de ce module : voir
 // `demarrage-atelier.ts`, que `main.tsx` appelle avant de peindre.
 import { demarrageAtelier } from "./demarrage-atelier";
@@ -162,6 +163,8 @@ function Atelier() {
 
   // LE FICHIER EST À LA FENÊTRE : une fenêtre neuve n'en a pas. Voir `ui/fenetre.ts`.
   const [currentFilePath, setCurrentFilePath] = useState<string | null>(() => demarrage().fichier);
+  // CE QUE LA FENÊTRE TIENT, que la reprise de la séance, les ouvertures, les écritures et l'historique se disent.
+  const [tenue] = useState(tenueDuFichier);
 
   // Met à jour le titre de la fenêtre et sa copie quand le fichier courant change. L'en-cours
   // partagé ne le reçoit qu'avec le graphe qui va avec, dans `usePersistance`.
@@ -193,7 +196,7 @@ function Atelier() {
   const { pushHistorique, undo, redo, fermerOnglet, detacherFichier, retenirAvantOuverture, brancherFichierRendu } = useHistorique({
     noeudsRef, aretesRef, grapheRacineRef, envoyer, remettreAZero: reinitialiserApresHistorique,
     setNodes, setEdges, setPile, setSel, setCurrentFilePath, pile, currentFilePath, nodes,
-    runEnCours,
+    runEnCours, tenue,
   });
 
   // LA PRIORITÉ N'EST PLUS RECOPIÉE DANS LES NŒUDS : elle vit dans `ui/priorite.ts`, et seul le bouton
@@ -223,7 +226,7 @@ function Atelier() {
   // ── Chargement automatique de l'en-cours sauvegardé, dans hooks/useEnCours.ts ──
   // Le drapeau dit à `usePersistance` qu'un graphe vient d'être posé et que son fichier le porte déjà.
   const ouvertureANoterRef = useRef(false);
-  useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges, ouvertureANoterRef, detacherLeFichier: () => setCurrentFilePath(null) });
+  useEnCours({ pluginsVersion, rfInstance, setNodes, setEdges, ouvertureANoterRef, tenue, detacherLeFichier: () => setCurrentFilePath(null) });
 
   // ── Exécution du graphe, dans hooks/useExecutionGraphe.ts : lancer et arrêter ──
   const poserGrapheEngendre = usePoseGrapheEngendre({ noeudsRef, aretesRef, setNodes, setEdges, pushHistorique, lang });
@@ -429,7 +432,7 @@ function Atelier() {
     nodes, edges, setNodes, setEdges, rfInstance, repertoire,
     sauvegarderContexteCourant, grapheRacineRef, setPile, vueAPoserRef,
     reinitialiserNoeud, supprimerNoeud, lancerRef, envoyer,
-    currentFilePath, setCurrentFilePath, ouvertureANoterRef, runEnCours,
+    currentFilePath, setCurrentFilePath, ouvertureANoterRef, runEnCours, tenue,
     sauvegardeAutoActive, retenirAvantOuverture, brancherFichierRendu, // D56-A, D58-A : voir `ui/ouvrir-par-dessus.ts`
   });
 

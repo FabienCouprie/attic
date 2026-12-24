@@ -20,37 +20,52 @@
 // sauvegarde passée dans cet intervalle écrivait cet intérieur dans le projet quitté, à la place de son
 // atelier. Rien ne se perd à attendre : le fichier quitté vient de recevoir ce qu'il n'avait pas, ou la
 // personne a choisi de s'en passer (D56-A, D57-A, `ui/ouvrir-par-dessus.ts`).
+//
+// LA SÉANCE QUI SE RELIT AU LANCEMENT EN EST UN AUSSI, et c'est là que la perte était la plus grande (seconde revue du
+// 2026-12-24) : le fichier courant est déjà le sien, et le canevas est encore vide. Fermer Attic pendant qu'elle relisait ses
+// sons, un par un, écrivait ce canevas vide dans le projet. L'ORDRE DES DEMANDES DÉCIDE, et non celui des lectures : un
+// graphe relu après qu'un autre a été demandé ne se pose plus. Et un pas d'historique pris dans l'intervalle ne dirait pas
+// de quel fichier il vient : `hooks/useHistorique.ts` n'en prend aucun.
+
+/** Un graphe en train d'en remplacer un autre à l'écran. */
+export interface Remplacement {
+  /** Il est à l'écran, ou ne s'y posera pas. */
+  finir(): void;
+  /** Vrai tant qu'aucun autre n'a été demandé après lui : sinon il ne se pose plus. */
+  estLeDernier(): boolean;
+}
 
 export interface TenueDuFichier {
   /** La fenêtre quitte son graphe ou son fichier. */
   quitter(): void;
   /** À prendre avant une attente : dit, après elle, si la fenêtre n'a rien quitté depuis. */
   prendre(): () => boolean;
-  /** Un projet commence à remplacer le graphe à l'écran ; ce qui est rendu le dit fini, réussi ou non. */
-  remplacer(): () => void;
-  /** Vrai tant qu'un projet remplace le graphe à l'écran. */
+  /** Un graphe commence à remplacer celui de l'écran ; `aPerdre`, quand il porte ce qu'aucun fichier n'a : une séance. */
+  remplacer(aPerdre?: boolean): Remplacement;
+  /** Vrai tant qu'un graphe remplace celui de l'écran. */
   seRemplace(): boolean;
+  /** Vrai tant que le dernier demandé, encore en route, porte ce qu'aucun fichier n'a. */
+  perdraitEnRoute(): boolean;
 }
 
 export function tenueDuFichier(): TenueDuFichier {
   let departs = 0;
-  let remplacements = 0;
+  // LE DERNIER DEMANDÉ, ET LUI SEUL : un graphe dépassé ne se posera plus, et sa relecture, si longue soit-elle, n'empêche pas
+  // d'enregistrer celui qui l'a remplacé.
+  let dernier: { readonly aPerdre: boolean; enRoute: boolean } | null = null;
   return {
     quitter: () => { departs += 1; },
     prendre: () => {
       const alors = departs;
       return () => departs === alors;
     },
-    remplacer: () => {
+    remplacer: (aPerdre = false) => {
       departs += 1;
-      remplacements += 1;
-      let fini = false;
-      return () => {
-        if (fini) return;
-        fini = true;
-        remplacements -= 1;
-      };
+      const celuiCi = { aPerdre, enRoute: true };
+      dernier = celuiCi;
+      return { finir: () => { celuiCi.enRoute = false; }, estLeDernier: () => dernier === celuiCi };
     },
-    seRemplace: () => remplacements > 0,
+    seRemplace: () => dernier?.enRoute === true,
+    perdraitEnRoute: () => dernier?.enRoute === true && dernier.aPerdre,
   };
 }

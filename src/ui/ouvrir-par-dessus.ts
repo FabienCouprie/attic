@@ -37,6 +37,8 @@ export interface GrapheQuitte {
   readonly courant: string | null;
   /** Vrai si le canevas est vide : il n'y a rien à perdre. */
   vide(): boolean;
+  /** Vrai tant que ce graphe est une séance qui se relit encore, et qu'elle porte ce que son fichier n'a pas. */
+  seRelit?(): boolean;
   /** Vrai si ce graphe porte ce que son fichier n'a pas, ou si rien ne dit qu'un fichier le porte. */
   aPerdre(): boolean;
   /** Écrit le graphe dans son fichier, par la sauvegarde automatique, et rend ce qu'elle a décidé. */
@@ -52,11 +54,12 @@ export interface GrapheQuitte {
 const PORTE: ReadonlySet<DecisionSauvegarde> = new Set<DecisionSauvegarde>(["a-ecrire", "inchange"]);
 
 /** Les trois questions, par leur clé de traduction : l'écriture refusée, puis les deux d'un graphe sans fichier. */
-export interface Questions { readonly perdrait: string; readonly sansFichier: string; readonly sansLui: string }
+export interface Questions { readonly perdrait: string; readonly sansFichier: string; readonly sansLui: string; readonly seRelit: string }
 
 /** Celles de l'ouverture d'un autre projet (D56-A, D57-A). */
 export const POUR_OUVRIR: Questions = {
   perdrait: "persistance.ouvrirPerdrait", sansFichier: "persistance.ouvrirSansFichier", sansLui: "persistance.ouvrirSansLui",
+  seRelit: "persistance.ouvrirSeanceEnRoute",
 };
 
 /**
@@ -65,12 +68,16 @@ export const POUR_OUVRIR: Questions = {
  */
 export const POUR_FERMER: Questions = {
   perdrait: "persistance.fermerPerdrait", sansFichier: "persistance.fermerSansFichier", sansLui: "persistance.fermerSansLui",
+  seRelit: "persistance.fermerSeanceEnRoute",
 };
 
 /** Vrai si le graphe à l'écran peut partir ; faux, on y renonce et rien ne change. */
 export async function laisserLeGraphe(
   g: GrapheQuitte, t: (cle: string) => string, demander: Demander = demanderParLaBoite, q: Questions = POUR_OUVRIR,
 ): Promise<boolean> {
+  // UNE SÉANCE QUI SE RELIT N'EST PAS ENCORE À L'ÉCRAN, et ne peut pas s'enregistrer : on demande, si elle porte ce que son
+  // fichier n'a pas (seconde revue du 2026-12-24). Arrivée pendant la question, elle se quitte comme un autre graphe.
+  if (g.seRelit?.() && !(await demander(t(q.seRelit)))) return false;
   if (g.vide() || !g.aPerdre()) return true;
   if (g.courant) {
     const decision = await g.ecrire();
