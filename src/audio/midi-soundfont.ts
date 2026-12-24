@@ -13,7 +13,7 @@
 // à sa fin, comme avant.
 
 import type { StructureSF2, ZoneJouee } from "./soundfont";
-import { chercherZonesInstrument } from "./soundfont";
+import { SUIVI_ENTIER, chercherZonesInstrument } from "./soundfont";
 import type { NoteEvenement } from "./midi-sequence";
 import { hauteurJouee } from "./note";
 import { frequenceDeTravail } from "./frequence-de-travail";
@@ -23,7 +23,7 @@ import { attenuationJouee } from "./sf2-velocite";
 import type { ChangementControleur } from "./midi";
 import { CourbeControleurs, GainParBlocs } from "./sf2-controleurs";
 import { noterRang } from "./sf2-repli";
-import { boucleJouee, type BoucleJouee } from "./sf2-boucle";
+import { lectureJouee, type LectureJouee } from "./sf2-boucle";
 import { refuserTropLong } from "./echecs-lisibles";
 import { SouffleDeRendu, type RenduCoopératif } from "./souffle-de-rendu";
 import { RapportParBlocs, echantillonsPourParcourir, moletteBouge } from "./molette";
@@ -57,8 +57,8 @@ interface Voix {
   gainDroite: number;
   /** Les deux côtés par blocs quand le panoramique du canal change pendant la voix, sinon rien. */
   cotesParBlocs: { gauche: GainParBlocs; droite: GainParBlocs } | null;
-  /** La boucle jouée, corrigée à la règle de FluidSynth (`sf2-boucle.ts`), ou rien. */
-  boucle: BoucleJouee | null;
+  /** Où elle lit son échantillon, et la boucle où elle tourne, à la règle de FluidSynth (`sf2-boucle.ts`). */
+  lecture: LectureJouee;
   enveloppe: CourseEnveloppe;
   /** Le passe-bas de la zone, ou rien quand il est ouvert : voir `sf2-filtre.ts`. */
   filtre: FiltreVoix | null;
@@ -79,13 +79,20 @@ function preparerVoix(
 ): Voix | null {
   const ech = match.echantillon;
   const zone = match.zone;
-  const srcLen = match.finSample - match.debutSample;
-  if (srcLen < 2) return null;
+  // UNE BOUCLE ÉCRITE HORS DE L'ÉCHANTILLON se corrige comme FluidSynth le fait, et la zone déplace la boucle
+  // et les bornes : voir `sf2-boucle.ts`.
+  const lecture = lectureJouee(ech, match.donnees.length, zone.boucleActive, zone.bornes);
+  if (!lecture) return null;
 
   const rootNote = zone.rootKey ?? ech.noteOriginale;
   // LA HAUTEUR JOUÉE, ÉCART DU PITCH BEND COMPRIS ; la zone, elle, a été choisie sur la touche entière,
   // comme le fait un synthétiseur. Voir `Note.ecart`.
-  const noteDiff = hauteurJouee(n) - rootNote + (zone.coarseTune ?? 0) + (ech.correction + (zone.fineTune ?? 0)) / 100;
+  //
+  // LE SUIVI DU CLAVIER (générateur 56) ne réduit que la distance de la touche à la touche d'origine : l'accord
+  // de la zone, la correction de l'échantillon et le pitch bend jouent en entier, comme dans FluidSynth. Écrit en
+  // écart au suivi entier, il laisse au bit près la hauteur d'une zone qui ne le règle pas.
+  const suivi = ((zone.suiviClavier ?? SUIVI_ENTIER) - SUIVI_ENTIER) / 100 * (n.note - rootNote);
+  const noteDiff = hauteurJouee(n) - rootNote + (zone.coarseTune ?? 0) + (ech.correction + (zone.fineTune ?? 0)) / 100 + suivi;
   const sampleRate = ech.taux || sr;
   const ratio = (sampleRate / sr) * (2 ** (noteDiff / 12));
   // La vélocité, le volume et l'expression du canal ne multiplient pas l'amplitude : ils s'ajoutent à
@@ -97,8 +104,6 @@ function preparerVoix(
   const place = placeA(match, courbe);
   const pan = place(n.debut);
 
-  // UNE BOUCLE ÉCRITE HORS DE L'ÉCHANTILLON se corrige comme FluidSynth le fait : voir `sf2-boucle.ts`.
-  const boucle = zone.boucleActive ? boucleJouee(ech, match.donnees.length) : null;
   const tenue = Math.floor((n.fin - n.debut) * sr);
   const debutEch = Math.max(0, Math.floor(n.debut * sr));
   const etouffement = etouffe === undefined ? undefined : { debut: etouffe - debutEch, relachement: RELACHEMENT_ETOUFFE };
@@ -111,7 +116,8 @@ function preparerVoix(
   const rapport = moletteBouge(n) ? new RapportParBlocs(n, sr, debutEch, n.debut) : null;
   // Sans boucle, la voix ne dure pas plus que son échantillon, quoi que dise le relâchement : un
   // relâchement de vingt-neuf secondes sur une frappe de trois dixièmes n'allonge pas le tampon.
-  const finEchantillon = boucle ? Infinity
+  const srcLen = lecture.fin - lecture.debut;
+  const finEchantillon = lecture.boucle ? Infinity
     : rapport ? echantillonsPourParcourir(n, ratio, srcLen, sr, debutEch, n.debut, enveloppe.longueur)
     : Math.ceil(srcLen / ratio);
   const nbEch = Math.min(enveloppe.longueur, finEchantillon);
@@ -123,18 +129,19 @@ function preparerVoix(
   };
   return {
     match, debutEch, nbEch, ratio, rapport, gain, parBlocs, cotesParBlocs,
-    gainGauche: Math.sqrt((1 - pan) / 2), gainDroite: Math.sqrt((1 + pan) / 2), boucle, enveloppe, filtre,
+    gainGauche: Math.sqrt((1 - pan) / 2), gainDroite: Math.sqrt((1 + pan) / 2), lecture, enveloppe, filtre,
   };
 }
 
 function* jouerVoixEtapes(v: Voix, gauche: Float32Array, droite: Float32Array): Generator<void, void, void> {
-  const { match, ratio, rapport, gain, parBlocs, gainGauche, gainDroite, cotesParBlocs, boucle, enveloppe, debutEch, filtre } = v;
+  const { match, ratio, rapport, gain, parBlocs, gainGauche, gainDroite, cotesParBlocs, enveloppe, debutEch, filtre } = v;
+  const { depart, boucle } = v.lecture;
   const donnees = match.donnees;
   // UN FICHIER EN 24 BITS ajoute à chaque point ses huit bits bas, en fraction de l'unité de seize bits
   // (`sm24Entendu`, dans `soundfont.ts`) : la suite du calcul reste celle d'un point de seize bits.
   const bas = match.bas;
-  const srcDebut = match.debutSample;
-  const srcLen = match.finSample - srcDebut;
+  const srcDebut = v.lecture.debut;
+  const srcLen = v.lecture.fin - srcDebut;
   const boucleActive = boucle !== null;
   const debutBoucle = boucle?.debut ?? 0;
   const finBoucle = boucle?.fin ?? 0;
@@ -142,12 +149,12 @@ function* jouerVoixEtapes(v: Voix, gauche: Float32Array, droite: Float32Array): 
 
   let dansLaBoucle = false;
   // Le chemin parcouru dans l'échantillon, déroulé, quand le pas varie : la somme des pas déjà faits.
-  let parcouru = 0;
+  let parcouru = depart;
   for (let j = 0; j < v.nbEch; j++) {
     const posSortie = debutEch + j;
     if (posSortie >= gauche.length) break;
 
-    let srcPos = rapport ? parcouru : j * ratio;
+    let srcPos = rapport ? parcouru : depart + j * ratio;
     if (rapport) parcouru += ratio * rapport.suivant();
 
     // ON BOUCLE AVANT DE LIRE, comme avant : la position revient dans la boucle, puis on lit
