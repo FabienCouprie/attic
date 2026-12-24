@@ -11,7 +11,7 @@ import type { FicheAudio } from "../audio/types-domaine";
 import { traduire } from "../i18n";
 import { avecDoc, avecNomDicte } from "./notices";
 import { creerAleatoire } from "../core";
-import { appliquerDelay, appliquerReverberation, appliquerDistorsion, appliquerFlanger, appliquerChorus, compresser, normaliser, supprimerClics, dererverberer, changerTempo, changerTonalite, changerTonaliteVoie, glissandoTonalite, glissandoTonaliteVoie, bitcrusher, gateExpandeur, deEsser, ringModulator, reverberationFractale, limiter, transientShaper, compresserMultiBande, exciter, harmoniser, harmoniserVoie, type OptionsHarmoniser, type OptionsGlissando, vocoder } from "../audio";
+import { appliquerDelay, appliquerReverberation, appliquerDistorsion, appliquerFlanger, appliquerChorus, compresser, normaliser, supprimerClics, supprimerClicsVoie, dererverberer, changerTempo, changerTonalite, changerTonaliteVoie, glissandoTonalite, glissandoTonaliteVoie, bitcrusher, gateExpandeur, deEsser, ringModulator, reverberationFractale, limiter, transientShaper, compresserMultiBande, exciter, harmoniser, harmoniserVoie, type OptionsHarmoniser, type OptionsGlissando, vocoder } from "../audio";
 import { quadrafuzz } from "../audio/quadrafuzz";
 import { TEMPS_REVERB_MAX } from "../audio/effets-reverbe";
 import { fiches as limiteurCreteVraie } from "./limiteur-crete-vraie";
@@ -431,11 +431,15 @@ export const fiches: FicheAudio[] = ([
       };
     },
   }),
-  effet("suppression-clics", "Suppression de clics", "Click Removal", "Détection et suppression de clicks.", "Click detection and removal.",
-    [param("Seuil", 5, "Threshold", "×", "Sensibilité de détection (multiple de la dérivée médiane). Plus élevé = moins sensible (détecte seulement les gros clics). Plus bas = plus sensible.", "Detection sensitivity (multiple of median derivative). Higher = less sensitive (only big clicks). Lower = more sensitive.", [1, 50], 1),
-     param("Fenêtre", 5, "Window", "ms", "Largeur de la fenêtre de remplacement.", "Replacement window width.")],
+  effet("suppression-clics", "Suppression de clics", "Click Removal", "Détection et suppression de clics.", "Click detection and removal.",
+    [param("Seuil", 5, "Threshold", "×", "Sensibilité de la détection, en multiples du niveau que l'écart de prédiction atteint d'ordinaire autour de chaque instant : la médiane des maxima voisins, prise du côté le plus fort. Plus bas, des clics plus faibles sont trouvés ; plus haut, seuls les plus forts. Une courbe branchée sur l'entrée Modulation fait varier la sensibilité au fil du son.", "Detection sensitivity, in multiples of the level the prediction error usually reaches around each instant: the median of neighbouring maxima, taken on the louder side. Lower finds fainter clicks; higher finds only the strongest. A curve connected to the Modulation input varies the sensitivity along the sound.", [1, 50], 1),
+     param("Fenêtre", 5, "Window", "ms", "Durée la plus longue d'un clic. Un événement plus long est laissé tel quel.", "Longest duration of a click. A longer event is left as it is.")],
     (a,s,f) => supprimerClics(a, s, f),
-    undefined,
+    {
+      creerWorker: () => new Worker(new URL("../workers/suppression-clics-worker.ts", import.meta.url), { type: "module" }),
+      voix: (x, o) => supprimerClicsVoie(x, { seuil: o.seuil, fenetreMs: Number(o.fenetre), sr: Number(o.sr) }).signal,
+      cles: ["seuil", "fenetre"],
+    },
     { parametre: "Seuil", bornes: [1, 50], unite: "×" }),
   effet("dereverberation", "Déréverbération", "Dereverb", "Atténuation de la réverbération.", "Reverb attenuation.",
     [param("Réduction", 60, "Reduction", "%", "Force de l'atténuation de la réverb.", "Reverb reduction strength."),
