@@ -36,10 +36,11 @@ export interface InstrumentCanal {
 }
 
 /**
- * Un changement du volume (CC 7), du panoramique (CC 10), de l'expression (CC 11), de l'envoi de
- * réverbe (CC 91) ou une remise à zéro des contrôleurs (CC 121) sur un canal, à son instant en
- * secondes. Les rendus en tirent l'atténuation et la place de chaque voix au fil du temps (voir
- * `sf2-controleurs.ts`), et son envoi vers la salle (voir `reverbe-de-bus.ts`).
+ * Un changement du volume (CC 7), du panoramique (CC 10), de l'expression (CC 11), de la pédale de
+ * maintien (CC 64), de la pédale tonale (CC 66), de l'envoi de réverbe (CC 91) ou une remise à zéro des
+ * contrôleurs (CC 121) sur un canal, à son instant en secondes. Les rendus en tirent l'atténuation et la
+ * place de chaque voix au fil du temps (voir `sf2-controleurs.ts`), la fin de son son (voir
+ * `midi-pedales.ts`), et son envoi vers la salle (voir `reverbe-de-bus.ts`).
  */
 export interface ChangementControleur {
   instant: number;
@@ -48,10 +49,10 @@ export interface ChangementControleur {
 }
 
 /**
- * Les contrôleurs que les rendus lisent : volume, panoramique, expression, envoi de réverbe (CC 91,
- * `reverbe-de-bus.ts`), remise à zéro.
+ * Les contrôleurs que les rendus lisent : volume, panoramique, expression, les deux pédales
+ * (`midi-pedales.ts`), envoi de réverbe (CC 91, `reverbe-de-bus.ts`), remise à zéro.
  */
-const CONTROLEURS_DU_RENDU = new Set([7, 10, 11, 91, 121]);
+const CONTROLEURS_DU_RENDU = new Set([7, 10, 11, 64, 66, 91, 121]);
 
 /**
  * La banque d'un canal, de ses deux contrôleurs de sélection : CC 0 (`msb`) et CC 32 (`lsb`).
@@ -118,6 +119,11 @@ export function analyserMidi(midi: ReturnType<typeof parseMidi>): {
   canauxInstrument: Map<number, InstrumentCanal>;
   /** Par canal, ses changements de volume, d'expression et ses remises à zéro, dans l'ordre du temps. */
   controleurs: Map<number, ChangementControleur[]>;
+  /**
+   * L'instant du dernier événement du fichier, fin de piste comprise, en secondes : une pédale que le
+   * fichier ne relève pas s'y relève (`midi-pedales.ts`). `dureeTotale`, elle, finit avec la dernière note.
+   */
+  finDuFichier: number;
 } {
   const tpm = midi.header.ticksPerBeat ?? 480;
   const controlesEnTicks: { tick: number; canal: number; controleur: number; valeur: number }[] = [];
@@ -133,10 +139,12 @@ export function analyserMidi(midi: ReturnType<typeof parseMidi>): {
     bankLsb.set(c, 0);
   }
 
+  let tickFinal = 0;
   for (const piste of midi.tracks) {
     let tick = 0;
     for (const evt of piste) {
       tick += evt.deltaTime;
+      tickFinal = Math.max(tickFinal, tick);
       if (evt.type === "setTempo") changementsTempo.push({ tick, tempo: evt.microsecondsPerBeat });
       if (evt.type === "pitchBend") reglagesHauteur.push({ tick, canal: evt.channel, valeur: evt.value });
       if (evt.type === "controller" && CONTROLEURS_DE_HAUTEUR.has(evt.controllerType)) {
@@ -240,7 +248,7 @@ export function analyserMidi(midi: ReturnType<typeof parseMidi>): {
     controleurs.set(c.canal, liste);
   }
 
-  return { notes, dureeTotale: dureeMax, canauxInstrument, controleurs };
+  return { notes, dureeTotale: dureeMax, canauxInstrument, controleurs, finDuFichier: tickEnSecondes(tickFinal) };
 }
 
 
