@@ -21,8 +21,10 @@
     2026-11-07, porte selon ses notes de version vingt et un autres correctifs de l'analyseur, aucun sous avis
     GitHub. `entities` 9 échappe `<` et `>` dans les valeurs d'attribut quand un document est sérialisé. `jsdom` 31, qui exigerait la même version, n'est pas
     pris : deux versions majeures et Node 22.22.2 au moins, pour rien de plus.
-  - **`npm audit`** passe de deux vulnérabilités hautes à une, `axios` sous `wait-on`, traitée à part.
-    `npm audit signatures` : 701 signatures vérifiées.
+  - **`npm audit` passe d'une vulnérabilité haute à zéro**, de toute sévérité. Mesuré par
+    `npm audit --package-lock-only` sur le verrou de `master` après la correction d'`axios` (PR #847, 3f875576), puis
+    sur ce même verrou avec ce changement, les deux ne touchant pas les mêmes entrées. `npm audit signatures` : 701
+    signatures vérifiées.
   - **Vérifié** : `npx tsc -b` vert ; `npx oxlint` sans erreur, 31 avertissements anciens ; les tests sous `jsdom` qui
     lisent du HTML et les gardes du verrou, 11 fichiers et 128 cas ; passe complète en 1 039 s, 1 325 fichiers et
     18 539 cas, 18 483 passés et 50 sautés, sous la passe complète d'une autre session lancée pendant la sienne. Six cas
