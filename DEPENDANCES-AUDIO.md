@@ -463,6 +463,7 @@ Un module de classe « rendu », lui, n'est ni transposable ni gênant, son rend
 | sf2-fusion-valeurs.ts | pur | — |
 | sf2-fusion.ts | pur | — |
 | sf2-generateurs.ts | pur | — |
+| sf2-hauteur.ts | pur | — |
 | sf2-presets.ts | recipient | AudioBuffer |
 | sf2-repli.ts | pur | — |
 | sf2-riff.ts | pur | — |
