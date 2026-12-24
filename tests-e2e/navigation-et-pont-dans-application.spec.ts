@@ -20,6 +20,8 @@
 // 3. Ce qui doit marcher comme avant : la page de l'application appelle le pont, se recharge, ouvre
 //    une seconde fenêtre qui a le sien ; un fichier déposé sur le canevas y pose un nœud, et hors de lui
 //    ne fait pas naviguer ; la vue PDF imprime.
+// 4. F12 ouvre et ferme les outils de développement dans la première fenêtre. L'écouteur se posait après
+//    elle, et n'agissait que dans les suivantes : relevé par la revue du 2026-12-24.
 //
 // RIEN NE SORT DE LA MACHINE : la page étrangère est servie sur 127.0.0.1, l'application tourne hors
 // ligne strict sur un profil jetable, et `shell.openExternal` est remplacé par un relevé, pour que
@@ -238,6 +240,20 @@ test.describe.serial("la fenêtre reste sur l'application, et le pont ne répond
       return r.pdf ? String.fromCharCode(...r.pdf.slice(0, 5)) : JSON.stringify(r);
     });
     expect(debut).toBe("%PDF-");
+  });
+
+  test("F12 OUVRE PUIS FERME LES OUTILS DE DÉVELOPPEMENT DE LA PREMIÈRE FENÊTRE", async () => {
+    const ouverts = () => application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((f) => f.webContents.isDevToolsOpened()));
+    // PAR LE PRINCIPAL, ET NON PAR `page.keyboard` : une touche envoyée par le protocole de débogage ne passe pas
+    // par l'événement que l'écouteur attend, mesuré le même jour. Celle-ci y passe, comme une vraie touche.
+    const f12 = () => application.evaluate(({ BrowserWindow }) => {
+      for (const type of ["keyDown", "keyUp"] as const) BrowserWindow.getAllWindows()[0].webContents.sendInputEvent({ type, keyCode: "F12" });
+    });
+    expect(await ouverts(), "l'épreuve ne porte que sur une fenêtre, outils fermés").toEqual([false]);
+    await f12();
+    await expect.poll(ouverts, { message: "F12 est sans effet" }).toEqual([true]);
+    await f12();
+    await expect.poll(ouverts).toEqual([false]);
   });
 
   test("UNE SECONDE FENÊTRE A SON PONT", async () => {

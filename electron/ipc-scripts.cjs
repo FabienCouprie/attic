@@ -28,7 +28,7 @@ const { inscrireTravail, borneParDelai } = require("./travaux.cjs");
 const { scriptAutorise, autoriserScript, inscrireEcritIci, questionPourScript, messageDelaiDepasse } = require("./scripts-autorises.cjs");
 const { infoExecutable } = require("./executables.cjs");
 const { fenetreDe } = require("./fenetres.cjs");
-const { ecrireFichierTemporaire, effacerTemporaire } = require("./temporaires.cjs");
+const { ecrireScriptTemporaire, effacerTemporaire } = require("./temporaires.cjs");
 
 /**
  * Détecte Python et Julia, puis installe les sept canaux `python:`, `julia:` et `scripts:`.
@@ -299,8 +299,8 @@ function installerIpcScripts({
     }
     if (!(await autorisationDuScript(event, "python", options?.code))) return SCRIPT_REFUSE;
     try {
-      // Écrire le script dans un fichier temporaire
-      const scriptPath = ecrireFichierTemporaire(`script-${Date.now()}.py`, options.code);
+      // Écrire le script, seul dans un dossier neuf : voir `ecrireScriptTemporaire`.
+      const { dossier, chemin: scriptPath } = ecrireScriptTemporaire("script.py", options.code);
 
       // Arguments : chemin du script + variables d'env
       const args = [scriptPath];
@@ -329,8 +329,8 @@ function installerIpcScripts({
         }, (err, stdout, stderr) => {
           borne?.annuler();
           retirer();
-          // Nettoyer le script temporaire
-          effacerTemporaire(scriptPath);
+          // Nettoyer le script temporaire, et ce qu'il a laissé à côté de lui
+          effacerTemporaire(dossier);
           if (err) {
             const erreur = borne?.expire ? messageDelaiDepasse("python", delai, anglais()) : stderr || err.message;
             resolve({ ok: false, erreur, stdout, python: /** @type {string} */ (CHEMIN_PYTHON) });
@@ -382,7 +382,7 @@ function installerIpcScripts({
     }
     if (!(await autorisationDuScript(event, "julia", options?.code))) return SCRIPT_REFUSE;
     try {
-      const scriptPath = ecrireFichierTemporaire(`script-${Date.now()}.jl`, options.code);
+      const { dossier, chemin: scriptPath } = ecrireScriptTemporaire("script.jl", options.code);
 
       const args = [scriptPath];
       const env = {
@@ -408,7 +408,7 @@ function installerIpcScripts({
         }, (err, stdout, stderr) => {
           borne?.annuler();
           retirer();
-          effacerTemporaire(scriptPath);
+          effacerTemporaire(dossier);
           if (err) {
             const erreur = borne?.expire ? messageDelaiDepasse("julia", delai, anglais()) : stderr || err.message;
             resolve({ ok: false, erreur, stdout, python: /** @type {string} */ (CHEMIN_JULIA) });

@@ -835,13 +835,10 @@ app.whenReady().then(async () => {
     });
   }));
 
-  await webrtcFerme;
-  creerFenetre();
-  if (DEV && fenetre) {
-    fenetre.webContents.openDevTools({ mode: "detach" });
-  }
   // F12 pour ouvrir/fermer les devTools (le menu par défaut qui le permettait a été supprimé),
   // CEUX DE LA FENÊTRE OÙ L'ON A APPUYÉ, et non ceux de la dernière ouverte.
+  // POSÉ AVANT LA PREMIÈRE FENÊTRE, dont le contenu naît avec elle : posé après, F12 restait sans effet
+  // dans la seule fenêtre ouverte au lancement. Relevé par la revue du 2026-12-24.
   app.on("web-contents-created", (_e, contents) => {
     contents.on("before-input-event", (event, input) => {
       if (input.key === "F12") {
@@ -857,6 +854,12 @@ app.whenReady().then(async () => {
       }
     });
   });
+
+  await webrtcFerme;
+  creerFenetre();
+  if (DEV && fenetre) {
+    fenetre.webContents.openDevTools({ mode: "detach" });
+  }
 });
 
 app.on("window-all-closed", () => {

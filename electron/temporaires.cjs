@@ -98,19 +98,29 @@ function creerDossierTemporaire(nom) {
 }
 
 /**
- * Un fichier temporaire, `attic-<nom>`, avec ce texte. Le rendre par `effacerTemporaire`.
+ * Un script à exécuter, seul dans un dossier neuf : `attic-script-XXXXXX/<nom>`. Rend le dossier, à rendre
+ * par `effacerTemporaire`, et le chemin du script.
+ *
+ * UN DOSSIER NEUF, ET NON UN NOM DANS LE DOSSIER COMMUN (revue du 2026-12-24). Le script s'écrivait sous
+ * `attic-script-<millisecondes>.py`. Deux fenêtres qui en lançaient un dans la même milliseconde écrivaient le
+ * même fichier, et l'une exécutait le code de l'autre. Sur un poste partagé, un autre compte pouvait préparer
+ * ce nom, par un lien ou un fichier à lui, et changer le code après l'autorisation. Et Python met le dossier
+ * du script en tête de ceux où il cherche ses modules : un `numpy.py` posé là par un autre passait avant le
+ * vrai. `mkdtemp` crée le dossier sous un nom tiré au hasard, et pour ce compte seul.
  *
  * @param {string} nom
  * @param {string} texte
  */
-function ecrireFichierTemporaire(nom, texte) {
-  const chemin = poserDans((d) => {
-    const c = path.join(d, `${PREFIXE}${nom}`);
-    fs.writeFileSync(c, texte, "utf-8");
-    return c;
-  });
-  inscrire(chemin);
-  return chemin;
+function ecrireScriptTemporaire(nom, texte) {
+  const dossier = creerDossierTemporaire("script");
+  const chemin = path.join(dossier, nom);
+  try {
+    fs.writeFileSync(chemin, texte, { encoding: "utf-8", flag: "wx" });
+  } catch (e) {
+    effacerTemporaire(dossier);
+    throw e;
+  }
+  return { dossier, chemin };
 }
 
 /**
@@ -212,5 +222,5 @@ function installerTemporaires({ app, valeurs }) {
 }
 
 module.exports = {
-  creerDossierTemporaire, ecrireFichierTemporaire, effacerTemporaire, estANous, installerTemporaires,
+  creerDossierTemporaire, ecrireScriptTemporaire, effacerTemporaire, estANous, installerTemporaires,
 };

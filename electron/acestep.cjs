@@ -160,6 +160,22 @@ const FICHIERS_AUDIO = [
 ];
 
 /**
+ * Les deux réglages du décodage par tuiles, tels que la ligne de commande les prend.
+ *
+ * ZÉRO SE TRANSMET : c'est une valeur de la plage de « Recouvrement », et le moteur l'accepte. Tenu pour
+ * absent, il laissait le moteur prendre son défaut, 64 trames, deux fois celui du nœud. Relevé par la revue
+ * du 2026-12-24, et lu dans la source du moteur (`tools/ace-synth.cpp` et `src/vae.h`, de858d8e1a94).
+ *
+ * @param {Pick<DemandeDeRendu, "tuile" | "recouvrement">} options
+ */
+function drapeauxDesTuiles(options) {
+  const args = [];
+  if (options.tuile) args.push("--vae-chunk", String(options.tuile));
+  if (options.recouvrement !== undefined) args.push("--vae-overlap", String(options.recouvrement));
+  return args;
+}
+
+/**
  * Écrit les audio reçus dans `entrees/` et rend les drapeaux qui les désignent.
  *
  * @param {Pick<DemandeDeRendu, "audioSource" | "audioTimbre">} options
@@ -266,9 +282,7 @@ async function rendre(options = {}, surAvancement, contexte, { anglais = false }
     const args = ["--models", modeles, "--request", requete];
     const peripherique = calculDuPont(options.peripherique);
     if (peripherique) args.push("--device", peripherique);
-    if (options.tuile) args.push("--vae-chunk", String(options.tuile));
-    if (options.recouvrement) args.push("--vae-overlap", String(options.recouvrement));
-    args.push(...drapeauxAudio(options, travail));
+    args.push(...drapeauxDesTuiles(options), ...drapeauxAudio(options, travail));
     const { code, journal } = await lancerAvecRepli(
       cheminBinaire("rendre", contexte), args, peripherique, surAvancement);
     const audio = sortieAudio(travail);
@@ -280,6 +294,6 @@ async function rendre(options = {}, surAvancement, contexte, { anglais = false }
 }
 
 module.exports = {
-  planifier, rendre, cheminBinaire, dossierModeles, dossierDuDebruiteur, sortieAudio, drapeauxAudio,
+  planifier, rendre, cheminBinaire, dossierModeles, dossierDuDebruiteur, sortieAudio, drapeauxAudio, drapeauxDesTuiles,
   doitRepasserSurProcesseur,
 };
