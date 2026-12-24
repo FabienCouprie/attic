@@ -1,4 +1,5 @@
 import { traduire } from "../i18n";
+import { BORNES, bornesDeZone, type BornesEcrites, type DeplacementDesBornes } from "./sf2-boucle";
 import {
   AUCUN_DECALAGE, ENVELOPPE_PAR_DEFAUT, additionnerEnveloppes, enveloppeDeZone, lireGenerateurEnveloppe,
   type GenerateursEnveloppe,
@@ -44,12 +45,16 @@ export interface ZoneInstrument {
   fineTune?: number;
   attenuation?: number;
   pan?: number;
+  /** Les cents qui séparent deux touches (générateur 56) ; absent, cent. */
+  suiviClavier?: number;
   /** L'enveloppe de volume, valeurs absolues ; absente, ce sont les défauts de la norme. */
   enveloppe?: GenerateursEnveloppe;
   /** Générateur 57 : une note plus jeune de la même classe étouffe celle-ci. Zéro ou absent, aucune. */
   classeExclusive?: number;
   /** Le filtre et l'enveloppe de modulation, valeurs absolues ; absents, un filtre ouvert. */
   filtre?: GenerateursFiltre;
+  /** Ce qui déplace les bornes de l'échantillon et de sa boucle (`sf2-boucle.ts`) ; absent, rien. */
+  bornes?: DeplacementDesBornes;
 }
 
 export interface InstrumentSF2 {
@@ -67,6 +72,8 @@ export interface PresetZone {
   fineTune?: number;
   attenuation?: number;
   pan?: number;
+  /** Les cents par touche que la zone de preset ajoute à ceux de l'instrument ; absent, aucun. */
+  suiviClavier?: number;
   /** Ce que la zone de preset ajoute à l'enveloppe et au filtre de l'instrument ; absents, rien. */
   enveloppe?: GenerateursEnveloppe;
   filtre?: GenerateursFiltre;
@@ -134,10 +141,18 @@ const GEN_EXCLUSIVE_CLASS = 57;
  * SIGNÉS, comme `lireDans` les lit. Lu sans signe, un panoramique de −500 devenait 65036, et toute zone
  * placée à gauche sortait à droite ; une atténuation de −214 dans un preset devenait 65 322 centibels,
  * et cinq presets de FluidR3 se taisaient.
+ *
+ * LE SUIVI DU CLAVIER, générateur 56, lu depuis le 2026-12-24, est le seul dont le défaut n'est pas nul : une
+ * zone d'instrument qui ne l'écrit pas joue cent cents par touche, et une zone de preset n'y ajoute rien.
  */
-interface NiveauEtAccord { pan: number; attenuation: number; coarseTune: number; fineTune: number }
-const NIVEAU_ET_ACCORD: Champs<NiveauEtAccord> = { 17: "pan", 48: "attenuation", 51: "coarseTune", 52: "fineTune" };
-const AUCUN_REGLAGE: Readonly<NiveauEtAccord> = { pan: 0, attenuation: 0, coarseTune: 0, fineTune: 0 };
+interface NiveauEtAccord { pan: number; attenuation: number; coarseTune: number; fineTune: number; suiviClavier: number }
+const NIVEAU_ET_ACCORD: Champs<NiveauEtAccord> = {
+  17: "pan", 48: "attenuation", 51: "coarseTune", 52: "fineTune", 56: "suiviClavier",
+};
+const AUCUN_REGLAGE: Readonly<NiveauEtAccord> = { pan: 0, attenuation: 0, coarseTune: 0, fineTune: 0, suiviClavier: 0 };
+/** Cent cents par touche, un demi-ton : le défaut de la norme pour une zone d'instrument. */
+export const SUIVI_ENTIER = 100;
+const REGLAGES_D_INSTRUMENT: Readonly<NiveauEtAccord> = { ...AUCUN_REGLAGE, suiviClavier: SUIVI_ENTIER };
 
 /** Comment une zone d'instrument lit son échantillon : ce que le preset, lui, ne peut pas écrire. */
 type LectureEchantillon = Pick<ZoneInstrument, "boucleActive" | "rootKey">;
@@ -216,7 +231,7 @@ export function analyserSF2(buffer: ArrayBuffer): StructureSF2 {
     // comme dans FluidSynth : voir `soundfont-zone-globale.test.ts`.
     let enveloppeGlobale: Partial<GenerateursEnveloppe> = {}, filtreGlobal: Partial<GenerateursFiltre> = {};
     let reglagesGlobaux: Partial<NiveauEtAccord> = {}, lectureGlobale: Partial<LectureEchantillon> = {};
-    let classeGlobale = 0;
+    let bornesGlobales: Partial<BornesEcrites> = {}, classeGlobale = 0;
     for (let zi = zoneDebut; zi < Math.min(zoneFin, nbIbag); zi++) {
       const genDebut = lireIbagIndex(zi);
       const genFin = lireIbagIndex(zi + 1);
@@ -225,7 +240,7 @@ export function analyserSF2(buffer: ArrayBuffer): StructureSF2 {
       let velMin = 0, velMax = 127;
       let echantillonId = -1;
       const enveloppe: Partial<GenerateursEnveloppe> = {}, filtre: Partial<GenerateursFiltre> = {};
-      const reglages: Partial<NiveauEtAccord> = {}, lecture: Partial<LectureEchantillon> = {};
+      const reglages: Partial<NiveauEtAccord> = {}, lecture: Partial<LectureEchantillon> = {}, bornes: Partial<BornesEcrites> = {};
       let classeExclusive: number | undefined;
 
       for (let gi = genDebut; gi < Math.min(genFin, nbIgen); gi++) {
@@ -234,7 +249,7 @@ export function analyserSF2(buffer: ArrayBuffer): StructureSF2 {
         const valeur = lireUint16(v, genBase + 2);
 
         if (lireGenerateurEnveloppe(enveloppe, type, valeur) || lireGenerateurFiltre(filtre, type, valeur)
-          || lireDans(NIVEAU_ET_ACCORD, reglages, type, valeur)) continue;
+          || lireDans(NIVEAU_ET_ACCORD, reglages, type, valeur) || lireDans(BORNES, bornes, type, valeur)) continue;
         if (type === GEN_KEY_RANGE) {
           noteMin = valeur & 0xFF;
           noteMax = (valeur >> 8) & 0xFF;
@@ -258,15 +273,17 @@ export function analyserSF2(buffer: ArrayBuffer): StructureSF2 {
         zones.push({
           noteMin, noteMax, velMin, velMax, echantillonId,
           ...deZone(lectureGlobale, lecture, { boucleActive: false }),
-          ...deZone(reglagesGlobaux, reglages, AUCUN_REGLAGE),
+          ...deZone(reglagesGlobaux, reglages, REGLAGES_D_INSTRUMENT),
           enveloppe: enveloppeDeZone(enveloppeGlobale, enveloppe, ENVELOPPE_PAR_DEFAUT),
           classeExclusive: classeExclusive ?? classeGlobale, filtre: filtreDeZone(filtreGlobal, filtre, FILTRE_PAR_DEFAUT),
+          bornes: bornesDeZone(bornesGlobales, bornes),
         });
       } else if (zi === zoneDebut && echantillonId === -1) {
         enveloppeGlobale = enveloppe;
         filtreGlobal = filtre;
         reglagesGlobaux = reglages;
         lectureGlobale = lecture;
+        bornesGlobales = bornes;
         classeGlobale = classeExclusive ?? 0;
       }
     }
@@ -392,8 +409,6 @@ export interface ZoneJouee {
   donnees: Int16Array;
   /** Les huit bits bas de `donnees`, d'un fichier en 24 bits ; absents, les points sont sur seize bits. */
   bas?: Uint8Array;
-  debutSample: number;
-  finSample: number;
   instrumentIdx: number;
   /** L'atténuation de l'instrument et du preset additionnés, à `PART_D_ATTENUATION`, NON bornée : la vélocité s'y ajoute avant le bornage (`sf2-velocite.ts`). */
   attenuationDesZones: number;
@@ -461,6 +476,7 @@ function zonesDeLInstrument(
       ...zone,
       coarseTune: (zone.coarseTune ?? 0) + (presetZone?.coarseTune ?? 0),
       fineTune: (zone.fineTune ?? 0) + (presetZone?.fineTune ?? 0),
+      suiviClavier: (zone.suiviClavier ?? SUIVI_ENTIER) + (presetZone?.suiviClavier ?? 0),
       attenuation: finalAttenuation,
       pan: finalPan,
       enveloppe: additionnerEnveloppes(zone.enveloppe ?? ENVELOPPE_PAR_DEFAUT, presetZone?.enveloppe),
@@ -472,8 +488,6 @@ function zonesDeLInstrument(
       zone: combinedZone,
       donnees: ech.donnees ?? sf.smpl,
       bas: ech.donnees ? ech.bas : sf.sm24,
-      debutSample: ech.debut,
-      finSample: ech.fin,
       instrumentIdx,
       attenuationDesZones: sommeAttenuation,
     });
